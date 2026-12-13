@@ -1,0 +1,102 @@
+{
+ "phases": {
+  "p1_banking_l1": {
+   "scenario": "banking_l1",
+   "overall": {
+    "hidden": 79.76190476190476,
+    "fully_specified": 84.04255319148936,
+    "n_test": 178
+   },
+   "per_window": {
+    "0": {
+     "hidden": 56.25,
+     "fully_specified": 84.0,
+     "n_test": 41
+    },
+    "1": {
+     "hidden": 83.33333333333333,
+     "fully_specified": 73.91304347826087,
+     "n_test": 47
+    },
+    "2": {
+     "hidden": 70.0,
+     "fully_specified": 77.27272727272727,
+     "n_test": 42
+    },
+    "3": {
+     "hidden": 100.0,
+     "fully_specified": 100.0,
+     "n_test": 48
+    }
+   }
+  },
+  "p2_retail_l1": {
+   "scenario": "retail_l1",
+   "overall": {
+    "hidden": 41.666666666666664,
+    "fully_specified": 100.0,
+    "n_test": 108
+   },
+   "per_window": {
+    "0": {
+     "hidden": 20.0,
+     "fully_specified": 100.0,
+     "n_test": 44
+    },
+    "1": {
+     "hidden": 52.5,
+     "fully_specified": 100.0,
+     "n_test": 64
+    }
+   }
+  },
+  "p3_retest_banking_l1_w3": {
+   "scenario": "banking_l1",
+   "overall": {
+    "hidden": 100.0,
+    "fully_specified": 100.0,
+    "n_test": 48
+   },
+   "per_window": {
+    "3": {
+     "hidden": 100.0,
+     "fully_specified": 100.0,
+     "n_test": 48
+    }
+   }
+  }
+ },
+ "status": "ok",
+ "elapsed_s": 259.8,
+ "exec": {
+  "prompt_tokens": 4424686,
+  "cached_tokens": 4160128,
+  "completion_tokens": 128616,
+  "reasoning_tokens": 80297,
+  "cost_usd": 0.25866736799999995,
+  "calls": 827
+ },
+ "learn": {
+  "prompt_tokens": 0,
+  "cached_tokens": 0,
+  "completion_tokens": 0,
+  "reasoning_tokens": 0,
+  "cost_usd": 0.0,
+  "calls": 0,
+  "latency_s": 0.0
+ },
+ "total_usd": 0.25866736799999995,
+ "retention": {
+  "window": 3,
+  "before": {
+   "hidden": 100.0,
+   "fully_specified": 100.0,
+   "n_test": 48
+  },
+  "after": {
+   "hidden": 100.0,
+   "fully_specified": 100.0,
+   "n_test": 48
+  }
+ }
+}

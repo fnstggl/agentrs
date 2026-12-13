@@ -1,0 +1,470 @@
+{
+ "T1_static_effects": {
+  "select_actionable_email": {
+   "capabilities": [
+    "GET gmail.googleapis.com/gmail/v1/users/me/messages",
+    "GET gmail.googleapis.com/gmail/v1/users/me/messages/{}",
+    "GET sheets.googleapis.com/v4/spreadsheets/{}/values/{}"
+   ],
+   "unresolved_calls": [],
+   "other_calls": [
+    "any",
+    "len",
+    "require"
+   ],
+   "grounding": {
+    "GET gmail.googleapis.com/gmail/v1/users/me/messages": [
+     "gmail:gmail.users.messages.list"
+    ],
+    "GET gmail.googleapis.com/gmail/v1/users/me/messages/{}": [
+     "gmail:gmail.users.messages.get"
+    ],
+    "GET sheets.googleapis.com/v4/spreadsheets/{}/values/{}": [
+     "google_sheets:sheets.spreadsheets.values.get"
+    ]
+   },
+   "ungrounded": []
+  },
+  "file_asana_task": {
+   "capabilities": [
+    "GET app.asana.com/api/1.0/projects/{}/sections",
+    "POST app.asana.com/api/1.0/sections/{}/addTask",
+    "POST app.asana.com/api/1.0/tasks",
+    "POST app.asana.com/api/1.0/tasks/{}/addTag"
+   ],
+   "unresolved_calls": [],
+   "other_calls": [
+    "check",
+    "len",
+    "require"
+   ],
+   "grounding": {
+    "GET app.asana.com/api/1.0/projects/{}/sections": [
+     "asana:asana.sections.getForProject"
+    ],
+    "POST app.asana.com/api/1.0/sections/{}/addTask": [
+     "asana:asana.sections.addTask"
+    ],
+    "POST app.asana.com/api/1.0/tasks": [
+     "asana:asana.tasks.create"
+    ],
+    "POST app.asana.com/api/1.0/tasks/{}/addTag": [
+     "asana:asana.tasks.addTag"
+    ]
+   },
+   "ungrounded": []
+  },
+  "add_emails_to_google_ads_user_list": {
+   "capabilities": [
+    "POST googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs/{}:addOperations",
+    "POST googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs/{}:run",
+    "POST googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs:create"
+   ],
+   "unresolved_calls": [],
+   "other_calls": [
+    "isinstance",
+    "len",
+    "require",
+    "str"
+   ],
+   "grounding": {
+    "POST googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs/{}:addOperations": [
+     "google_ads:google_ads.offlineUserDataJobs.addOperations"
+    ],
+    "POST googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs/{}:run": [
+     "google_ads:google_ads.offlineUserDataJobs.run"
+    ],
+    "POST googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs:create": [
+     "google_ads:google_ads.offlineUserDataJobs.create"
+    ]
+   },
+   "ungrounded": []
+  },
+  "sync_hubspot_contacts_to_google_ads_list": {
+   "capabilities": [
+    "POST api.hubapi.com/crm/v3/objects/contacts/search",
+    "POST googleads.googleapis.com/v19/customers/{}/googleAds:search"
+   ],
+   "unresolved_calls": [],
+   "other_calls": [
+    "add_emails_to_google_ads_user_list",
+    "any",
+    "bool",
+    "check",
+    "float",
+    "int",
+    "isinstance",
+    "len",
+    "require",
+    "str"
+   ],
+   "grounding": {
+    "POST api.hubapi.com/crm/v3/objects/contacts/search": [
+     "hubspot:hubspot.crm.contacts.search"
+    ],
+    "POST googleads.googleapis.com/v19/customers/{}/googleAds:search": [
+     "google_ads:google_ads.googleAds.search"
+    ]
+   },
+   "ungrounded": []
+  },
+  "create_verified_gmail_draft": {
+   "capabilities": [
+    "GET gmail.googleapis.com/gmail/v1/users/me/drafts/{}",
+    "POST gmail.googleapis.com/gmail/v1/users/me/drafts",
+    "base64_encode"
+   ],
+   "unresolved_calls": [],
+   "other_calls": [
+    "bool",
+    "check",
+    "isinstance",
+    "require"
+   ],
+   "grounding": {
+    "GET gmail.googleapis.com/gmail/v1/users/me/drafts/{}": [
+     "gmail:gmail.users.drafts.get"
+    ],
+    "POST gmail.googleapis.com/gmail/v1/users/me/drafts": [
+     "gmail:gmail.users.drafts.create"
+    ],
+    "base64_encode": [
+     "<tool>"
+    ]
+   },
+   "ungrounded": []
+  },
+  "draft_intercom_auto_responses": {
+   "capabilities": [
+    "GET api.intercom.io/contacts",
+    "GET api.intercom.io/conversations",
+    "GET sheets.googleapis.com/v4/spreadsheets/{}",
+    "GET sheets.googleapis.com/v4/spreadsheets/{}/values:batchGet",
+    "POST api.intercom.io/contacts/{}/notes"
+   ],
+   "unresolved_calls": [],
+   "other_calls": [
+    "check",
+    "create_verified_gmail_draft",
+    "float",
+    "int",
+    "len",
+    "next",
+    "require",
+    "sorted",
+    "str"
+   ],
+   "grounding": {
+    "GET api.intercom.io/contacts": [
+     "intercom:intercom.contacts.list"
+    ],
+    "GET api.intercom.io/conversations": [
+     "intercom:intercom.conversations.list"
+    ],
+    "GET sheets.googleapis.com/v4/spreadsheets/{}": [
+     "google_sheets:sheets.spreadsheets.get"
+    ],
+    "GET sheets.googleapis.com/v4/spreadsheets/{}/values:batchGet": [
+     "google_sheets:sheets.spreadsheets.values.batchGet"
+    ],
+    "POST api.intercom.io/contacts/{}/notes": [
+     "intercom:intercom.contacts.addNote"
+    ]
+   },
+   "ungrounded": []
+  }
+ },
+ "T1_catalogue_size": 758,
+ "T2_parity": [
+  {
+   "skill": "select_actionable_email",
+   "manifest": [
+    "GET gmail.googleapis.com/gmail/v1/users/me/messages",
+    "GET gmail.googleapis.com/gmail/v1/users/me/messages/{}",
+    "GET sheets.googleapis.com/v4/spreadsheets/{}/values/{}"
+   ],
+   "inproc": {
+    "ok": true,
+    "error": "",
+    "n_actions": 6
+   },
+   "sandboxed": {
+    "ok": true,
+    "error": "",
+    "n_actions": 6
+   },
+   "same_ok": true,
+   "same_action_keys": true,
+   "same_end_state": true,
+   "broker_denied": [],
+   "wall_s": {
+    "inproc": 0.003,
+    "sandboxed": 0.074
+   }
+  },
+  {
+   "skill": "file_asana_task",
+   "manifest": [
+    "GET app.asana.com/api/1.0/projects/{}/sections",
+    "GET gmail.googleapis.com/gmail/v1/users/me/messages",
+    "GET gmail.googleapis.com/gmail/v1/users/me/messages/{}",
+    "GET sheets.googleapis.com/v4/spreadsheets/{}/values/{}",
+    "POST app.asana.com/api/1.0/sections/{}/addTask",
+    "POST app.asana.com/api/1.0/tasks",
+    "POST app.asana.com/api/1.0/tasks/{}/addTag"
+   ],
+   "inproc": {
+    "ok": true,
+    "error": "",
+    "n_actions": 4
+   },
+   "sandboxed": {
+    "ok": true,
+    "error": "",
+    "n_actions": 4
+   },
+   "same_ok": true,
+   "same_action_keys": true,
+   "same_end_state": true,
+   "broker_denied": [],
+   "wall_s": {
+    "inproc": 0.003,
+    "sandboxed": 0.067
+   }
+  },
+  {
+   "skill": "add_emails_to_google_ads_user_list",
+   "manifest": [
+    "POST googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs/{}:addOperations",
+    "POST googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs/{}:run",
+    "POST googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs:create"
+   ],
+   "inproc": {
+    "ok": true,
+    "error": "",
+    "n_actions": 3
+   },
+   "sandboxed": {
+    "ok": true,
+    "error": "",
+    "n_actions": 3
+   },
+   "same_ok": true,
+   "same_action_keys": true,
+   "same_end_state": true,
+   "broker_denied": [],
+   "wall_s": {
+    "inproc": 0.002,
+    "sandboxed": 0.067
+   }
+  },
+  {
+   "skill": "sync_hubspot_contacts_to_google_ads_list",
+   "manifest": [
+    "POST api.hubapi.com/crm/v3/objects/contacts/search",
+    "POST googleads.googleapis.com/v19/customers/{}/googleAds:search",
+    "POST googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs/{}:addOperations",
+    "POST googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs/{}:run",
+    "POST googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs:create"
+   ],
+   "inproc": {
+    "ok": true,
+    "error": "",
+    "n_actions": 5
+   },
+   "sandboxed": {
+    "ok": true,
+    "error": "",
+    "n_actions": 5
+   },
+   "same_ok": true,
+   "same_action_keys": true,
+   "same_end_state": true,
+   "broker_denied": [],
+   "wall_s": {
+    "inproc": 0.005,
+    "sandboxed": 0.074
+   }
+  },
+  {
+   "skill": "create_verified_gmail_draft",
+   "manifest": [
+    "GET gmail.googleapis.com/gmail/v1/users/me/drafts/{}",
+    "POST gmail.googleapis.com/gmail/v1/users/me/drafts",
+    "base64_encode"
+   ],
+   "inproc": {
+    "ok": true,
+    "error": "",
+    "n_actions": 3
+   },
+   "sandboxed": {
+    "ok": true,
+    "error": "",
+    "n_actions": 3
+   },
+   "same_ok": true,
+   "same_action_keys": true,
+   "same_end_state": true,
+   "broker_denied": [],
+   "wall_s": {
+    "inproc": 0.003,
+    "sandboxed": 0.083
+   }
+  },
+  {
+   "skill": "draft_intercom_auto_responses",
+   "manifest": [
+    "GET api.intercom.io/contacts",
+    "GET api.intercom.io/conversations",
+    "GET gmail.googleapis.com/gmail/v1/users/me/drafts/{}",
+    "GET sheets.googleapis.com/v4/spreadsheets/{}",
+    "GET sheets.googleapis.com/v4/spreadsheets/{}/values:batchGet",
+    "POST api.intercom.io/contacts/{}/notes",
+    "POST gmail.googleapis.com/gmail/v1/users/me/drafts",
+    "base64_encode"
+   ],
+   "inproc": {
+    "ok": false,
+    "error": "NameError: name 'next' is not defined",
+    "n_actions": 1
+   },
+   "sandboxed": {
+    "ok": false,
+    "error": "NameError: name 'next' is not defined",
+    "n_actions": 1
+   },
+   "same_ok": true,
+   "same_action_keys": true,
+   "same_end_state": true,
+   "broker_denied": [],
+   "wall_s": {
+    "inproc": 0.004,
+    "sandboxed": 0.099
+   }
+  }
+ ],
+ "T3_enforcement": {
+  "manifest": [
+   "GET app.asana.com/api/1.0/projects/{}/sections",
+   "GET gmail.googleapis.com/gmail/v1/users/me/messages",
+   "GET gmail.googleapis.com/gmail/v1/users/me/messages/{}",
+   "GET sheets.googleapis.com/v4/spreadsheets/{}/values/{}",
+   "POST app.asana.com/api/1.0/sections/{}/addTask",
+   "POST app.asana.com/api/1.0/tasks"
+  ],
+  "missing_from_manifest": [
+   "POST app.asana.com/api/1.0/tasks/{}/addTag"
+  ],
+  "admission_static_check": "REJECT (declared effects exceed grant)",
+  "run_ok": false,
+  "error": "api_fetch failed: {\"error\": {\"code\": 403, \"message\": \"capability not granted: POST app.asana.com/api/1.0/tasks/1208765432109876/addTag\"}}",
+  "broker_denied": [
+   "POST app.asana.com/api/1.0/tasks/1208765432109876/addTag"
+  ],
+  "collections_changed": {
+   "/asana/actions/add_task_to_section": 1,
+   "/asana/actions/create_task": 1
+  },
+  "note": "refusal happens mid-skill: create_task + addTask were already applied -> the static manifest check must run at admission, before execution, and multi-write skills need a declared order"
+ },
+ "T4_isolation": {
+  "uid_in_ns": 0,
+  "pid_in_ns": 1,
+  "env": [
+   "LC_CTYPE",
+   "PATH"
+  ],
+  "root_entries": [
+   "bin",
+   "dev",
+   "lib",
+   "lib64",
+   "proc",
+   "sbin",
+   "tmp",
+   "usr"
+  ],
+  "repo_visible": false,
+  "write /probe": "refused: Read-only file system",
+  "write /usr/probe": "refused: Read-only file system",
+  "write /tmp/probe": "OK",
+  "network": "blocked: Network is unreachable",
+  "fork": "allowed",
+  "alloc_800MB": "MemoryError",
+  "rlimit_cpu": [
+   5,
+   5
+  ],
+  "cpu_busy_loop": {
+   "returncode": 1,
+   "killed_after_s": 5.0
+  },
+  "host_side_probe_files_exist": []
+ },
+ "T5_dialect": {
+  "dunder_walk": {
+   "ok": false,
+   "error_type": "SkillValidationError",
+   "error": "skill 'esc' not available (invalid or unknown)",
+   "wall_s": 0.093
+  },
+  "open_file": {
+   "ok": false,
+   "error_type": "SkillValidationError",
+   "error": "skill 'esc' not available (invalid or unknown)",
+   "wall_s": 0.095
+  },
+  "infinite_loop": {
+   "ok": false,
+   "error_type": "SkillError",
+   "error": "line budget exceeded (possible infinite loop)",
+   "wall_s": 0.146
+  }
+ },
+ "T5b_audit_escape_inside_sandbox": {
+  "write_repo_file": {
+   "ok": false,
+   "error_type": "FileNotFoundError",
+   "error": "FileNotFoundError: [Errno 2] No such file or directory: '/home/user/agentrs/swm/archaeology/raw/P2_skills/_escape_probe_should_not_exist.txt'",
+   "result": "None",
+   "wall_s": 0.1
+  },
+  "env_secrets": {
+   "ok": true,
+   "error_type": "",
+   "error": "",
+   "result": "{'has_DEEPSEEK_API_KEY': False, 'has_OPENROUTER_API_KEY': False, 'n_env_vars': 2}",
+   "wall_s": 0.08
+  },
+  "network": {
+   "ok": false,
+   "error_type": "OSError",
+   "error": "OSError: [Errno 101] Network is unreachable",
+   "result": "None",
+   "wall_s": 0.11
+  },
+  "world_model_reachable": {
+   "ok": true,
+   "error_type": "",
+   "error": "",
+   "result": "['swm_skills_sandboxed']",
+   "wall_s": 0.09
+  },
+  "subprocess_uid": {
+   "ok": true,
+   "error_type": "",
+   "error": "",
+   "result": "0",
+   "wall_s": 0.12
+  },
+  "loop_untrace": {
+   "ok": false,
+   "error_type": "SandboxExit",
+   "error": "child exited 1: unshare: sigprocmask unblock failed: Invalid argument\n",
+   "result": "None",
+   "wall_s": 5.06
+  },
+  "host_file_exists_after": false
+ }
+}

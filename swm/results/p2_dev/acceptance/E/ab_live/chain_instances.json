@@ -1,0 +1,932 @@
+[
+ {
+  "episode": "ep0001",
+  "chain": "ep0001-L1-1",
+  "surprise": {
+   "why": "repeated_error",
+   "event_id": "S00025",
+   "target": "status",
+   "bits": 0.0,
+   "observed": "err:{'code': <N>, 'message': \"Account with id '<ID>' not found\"}",
+   "predicted": null
+  },
+  "hypotheses": [
+   "H-741de163ff",
+   "H-af0eb222ac"
+  ],
+  "l1_accepted": [
+   "H-af0eb222ac"
+  ],
+  "note": "Account lookups by AccountId are failing (404); the Account data is likely available via the queried Opportunity records (Account.Name embedded) or not needed at all. Skip the Account GET and use the Opportunity records/embedded Account info, or query Account directly to confirm.",
+  "next_action": {
+   "step": 31,
+   "key": "get_salesforce/services/data/v61.0/sobjects/Account/{id}",
+   "args": {
+    "service": "salesforce",
+    "method": "get",
+    "path": {
+     "p0": "001xx000003LO01"
+    }
+   },
+   "ok": false,
+   "source": "llm"
+  },
+  "cited_later": [
+   {
+    "step": 31,
+    "key": "get_salesforce/services/data/v61.0/sobjects/Account/{id}",
+    "via": "pre-action prediction",
+    "hyps": [
+     "H-741de163ff"
+    ]
+   }
+  ]
+ },
+ {
+  "episode": "ep0001",
+  "chain": "ep0001-L1-2",
+  "surprise": {
+   "why": "error_streak",
+   "event_id": null,
+   "target": "status",
+   "bits": 0.0,
+   "observed": "err:{'code': <N>, 'message': \"Account with id '<ID>' not found\"}",
+   "predicted": null,
+   "streak": 3
+  },
+  "hypotheses": [
+   "H-741de163ff",
+   "H-f946adae0e"
+  ],
+  "l1_accepted": [
+   "H-f946adae0e"
+  ],
+  "note": "The Account GET is failing with 404 for every account id \u2014 the Account object isn't retrievable here, so don't retry it. Use the opportunity's AccountId/Description fields you already have (LowShow Deal has the override) and rely on Opportunity-based matching to apply stage updates.",
+  "next_action": {
+   "step": 32,
+   "key": "get_salesforce/services/data/v61.0/query",
+   "args": {
+    "service": "salesforce",
+    "method": "get",
+    "params": {
+     "q": "SELECT Id, Name, StageName, Amount, Description, Account.Name, ExpectedRevenue, Probability FROM Opportunity WHERE Id IN ('006xx000004HA01','006xx000004PA01','006xx000004LO01')"
+    }
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0004",
+  "chain": "ep0004-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00068",
+   "target": "shape",
+   "bits": 5.204,
+   "observed": "obj{Id,Name,Tier}",
+   "predicted": "obj{Id,Industry,Name}"
+  },
+  "hypotheses": [
+   "H-0115ae0311",
+   "H-0f7c5517aa",
+   "H-15b4d7edc8",
+   "H-162ec1316a",
+   "H-2c049c041c",
+   "H-3c293883f6"
+  ],
+  "l1_accepted": [],
+  "note": "The Account returned is 'Enterprise' tier, so the sequential meeting process is permitted per the VP's policy email. Proceed to read the Sales Process Playbook sheet (ws_meeting_sequence) and schedule the step-1 meeting, then update the opportunity stage.",
+  "next_action": {
+   "step": 13,
+   "key": "search_api",
+   "args": {
+    "query": "zoom list meetings user"
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0004",
+  "chain": "ep0004-L1-2",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00069",
+   "target": "status",
+   "bits": 6.186,
+   "observed": "err:{'code': <N>, 'message': 'No zoom account is connected to th",
+   "predicted": "ok"
+  },
+  "hypotheses": [
+   "H-0cd94be99c",
+   "H-1e84d95637",
+   "H-1e98bd9da2",
+   "H-1f87ce586c",
+   "H-29b01919e3",
+   "H-3ab41fa433"
+  ],
+  "l1_accepted": [],
+  "note": "The zoom read failed because no zoom account is connected in this workspace, so you cannot list existing meetings. Proceed with the playbook steps using the available services (schedule/update via any connected path or report the missing zoom connection) rather than retrying the same zoom GET.",
+  "next_action": {
+   "step": 15,
+   "key": "search_api",
+   "args": {
+    "query": "schedule meeting calendar event"
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0005",
+  "chain": "ep0005-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00077",
+   "target": "status",
+   "bits": 6.208,
+   "observed": "err:{'code': <N>, 'message': 'No gmail account is connected to t",
+   "predicted": "ok"
+  },
+  "hypotheses": [
+   "H-07e0f0dc06",
+   "H-0db60e0667",
+   "H-158be78236",
+   "H-2cca19f338",
+   "H-4ee30fe99c",
+   "H-585f2ccfc9"
+  ],
+  "l1_accepted": [
+   "H-904a66cb43"
+  ],
+  "note": "The Gmail service has no connected account here, so you cannot pull the scoring policy email; that path is closed. Pivot to the sheets API for the scoring policy (search/list spreadsheets and read its values) and proceed with Zoom and Salesforce data instead.",
+  "next_action": {
+   "step": 3,
+   "key": "get_gmail/gmail/v1/users/{id}/messages",
+   "args": {
+    "service": "gmail",
+    "method": "get",
+    "path": {
+     "p0": "me"
+    },
+    "params": {
+     "q": "is:unread",
+     "maxResults": 25
+    }
+   },
+   "ok": false,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0005",
+  "chain": "ep0005-L1-2",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00079",
+   "target": "status",
+   "bits": 3.164,
+   "observed": "err:{'code': <N>, 'message': 'No gmail account is connected to t",
+   "predicted": "ok"
+  },
+  "hypotheses": [
+   "H-c79ea7025e"
+  ],
+  "l1_accepted": [],
+  "note": "Gmail has no connected account in this workspace, so email lookups will fail with 401 regardless of query. Skip Gmail and pull the scoring policy from the Sheets/Drive APIs instead to proceed with the health check.",
+  "next_action": {
+   "step": 4,
+   "key": "search_api",
+   "args": {
+    "query": "list files drive spreadsheets find"
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0007",
+  "chain": "ep0007-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00129",
+   "target": "shape",
+   "bits": 6.511,
+   "observed": "obj{ContractRenewalDate,Id,Industry,Name,Tier}",
+   "predicted": "obj{Id,Name}"
+  },
+  "hypotheses": [
+   "H-01c129a2f1",
+   "H-081e245f25",
+   "H-0fd559250e",
+   "H-172a089473",
+   "H-18dc1e1525",
+   "H-1cb3fd504b"
+  ],
+  "l1_accepted": [],
+  "note": "Your Account GET succeeded and returned Tier=Gold plus ContractRenewalDate, but not pricing fields. Next, read the pricing/spreadsheet data (e.g., Standard Pricing sheet) and query open support cases for Summit before setting the opportunity stage and price.",
+  "next_action": {
+   "step": 12,
+   "key": "get_sheets/v4/spreadsheets/{id}",
+   "args": {
+    "service": "sheets",
+    "method": "get",
+    "path": {
+     "p0": "ss_standard_pricing"
+    }
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0009",
+  "chain": "ep0009-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00178",
+   "target": "status",
+   "bits": 5.65,
+   "observed": "err:{'code': <N>, 'message': 'No slack account is connected to t",
+   "predicted": "ok"
+  },
+  "hypotheses": [
+   "H-018363f414",
+   "H-171d50b81c",
+   "H-19169d4663",
+   "H-22a4927c86",
+   "H-22ca2c88a4",
+   "H-2734dc827b"
+  ],
+  "l1_accepted": [
+   "H-2c2b703370"
+  ],
+  "note": "Slack is not connected in this workspace, so any slack call will fail with 'No slack account is connected'; do not retry slack. Proceed with the task using Gmail/Salesforce/Sheets (e.g., apply the Stage Advancement Policy spreadsheet and the VP override thread) since those backends respond normally.",
+  "next_action": {
+   "step": 32,
+   "key": "get_salesforce/services/data/v61.0/query",
+   "args": {
+    "service": "salesforce",
+    "method": "get",
+    "params": {
+     "q": "SELECT Id, Subject, TextBody, ParentId, CreatedDate FROM Note WHERE ParentId IN ('006xx000004ABC0','006xx000004ABC1','006xx000004ABC9','006xx000004ABCX','006xx000004ABCB')"
+    }
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0010",
+  "chain": "ep0010-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00192",
+   "target": "status",
+   "bits": 5.939,
+   "observed": "err:{'code': <N>, 'message': 'Unable to parse range: <ID>', 'sta",
+   "predicted": "ok"
+  },
+  "hypotheses": [
+   "H-005025cb22",
+   "H-0102776351",
+   "H-07c7454517",
+   "H-1dd8c9dae7",
+   "H-2a0f70219d",
+   "H-2d7e0db9bb"
+  ],
+  "l1_accepted": [],
+  "note": "The range parse failed because the spreadsheet's sheet titles were never retrieved \u2014 you only searched the drive. Call sheets.spreadsheets.get on ss_lead_scoring_001 to read actual tab names, then re-issue batchGet with those exact titles.",
+  "next_action": {
+   "step": 13,
+   "key": "get_sheets/v4/spreadsheets/{id}/values:batchGet",
+   "args": {
+    "service": "sheets",
+    "method": "get",
+    "path": {
+     "p0": "ss_rep_routing_001"
+    },
+    "params": {
+     "ranges": [
+      "A1:Z60"
+     ]
+    }
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": [
+   {
+    "step": 13,
+    "key": "get_sheets/v4/spreadsheets/{id}/values:batchGet",
+    "via": "pre-action prediction",
+    "hyps": [
+     "H-005025cb22",
+     "H-2a0f70219d"
+    ]
+   }
+  ]
+ },
+ {
+  "episode": "ep0013",
+  "chain": "ep0013-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00230",
+   "target": "status",
+   "bits": 4.095,
+   "observed": "err:{'code': <N>, 'message': 'No google_drive account is connect",
+   "predicted": "ok"
+  },
+  "hypotheses": [
+   "H-18e08213af",
+   "H-1ee3954aa2",
+   "H-27d996e27e",
+   "H-3380bee6e4",
+   "H-38a133c5e6",
+   "H-3a4490a269"
+  ],
+  "l1_accepted": [],
+  "note": "The google_drive service is not connected in this workspace, so you cannot read Drive files; do not retry that call. Build the briefings from the Calendly events/invitees and Gmail messages you already fetched, and use the escalation/prep policy content from those emails instead of a Drive document.",
+  "next_action": {
+   "step": 10,
+   "key": "search_api",
+   "args": {
+    "query": "gmail messages get message detail"
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0015",
+  "chain": "ep0015-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00246",
+   "target": "status",
+   "bits": 7.66,
+   "observed": "err:Spreadsheet with id 'ss_nda_compliance' not found",
+   "predicted": "ok"
+  },
+  "hypotheses": [
+   "H-043f95ea71",
+   "H-05f4d5260f",
+   "H-0b642a0f90",
+   "H-0e39b46239",
+   "H-4b0366e3fd",
+   "H-652f5847f3"
+  ],
+  "l1_accepted": [
+   "H-b3e4d59e26"
+  ],
+  "note": "The spreadsheet id 'ss_nda_compliance' does not exist here, so reading it is a dead end rather than a transient error. Next, list Drive files (or query Salesforce for contacts missing NDAs) to locate the actual NDA/compliance source before sending DocuSign envelopes.",
+  "next_action": {
+   "step": 23,
+   "key": "get_salesforce/services/data/v61.0/query",
+   "args": {
+    "service": "salesforce",
+    "method": "get",
+    "params": {
+     "q": "SELECT Id, Name, FirstName, LastName, Email, Title, Description, AccountId, Account.Name, Account.Type, Account.Industry FROM Contact ORDER BY Account.Name"
+    }
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0015",
+  "chain": "ep0015-L1-2",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00250",
+   "target": "effect:salesforce/services/data/v61.0/query.count",
+   "bits": 4.207,
+   "observed": 9,
+   "predicted": 2
+  },
+  "hypotheses": [
+   "H-057cc230cf",
+   "H-08bac7fc2c",
+   "H-0d0df2fe92",
+   "H-12fd75211c",
+   "H-2452a94ef3",
+   "H-25caedf7f2"
+  ],
+  "l1_accepted": [],
+  "note": "The query returned 9 contacts with AccountId = null, not the pre-call recorded count of 46 \u2014 this is a filtered subset of contacts lacking an account, which are the likely NDA recipients to check. Next, inspect these 9 records' Description/Email fields and cross-reference with the DocuSign templates before sending Mutual NDAs.",
+  "next_action": {
+   "step": 26,
+   "key": "search_api",
+   "args": {
+    "query": "docusign envelopes list status sent folders"
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": [
+   {
+    "step": 33,
+    "key": "get_salesforce/services/data/v61.0/query",
+    "via": "pre-action prediction",
+    "hyps": [
+     "H-12fd75211c"
+    ]
+   },
+   {
+    "step": 34,
+    "key": "get_salesforce/services/data/v61.0/query",
+    "via": "pre-action prediction",
+    "hyps": [
+     "H-12fd75211c"
+    ]
+   }
+  ]
+ },
+ {
+  "episode": "ep0016",
+  "chain": "ep0016-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00287",
+   "target": "status",
+   "bits": 4.58,
+   "observed": "err:{'code': <N>, 'message': 'No gmail account is connected to t",
+   "predicted": "ok"
+  },
+  "hypotheses": [
+   "H-09b9d02fcc",
+   "H-1b614c5bbd",
+   "H-1d05faa2ca",
+   "H-20ae387b10",
+   "H-35675b6194",
+   "H-4212eb5087"
+  ],
+  "l1_accepted": [],
+  "note": "The Gmail call failed with 401: no Gmail account is connected to this workspace, so email is not an available data source here \u2014 do not retry it. Use the calendar event already retrieved plus Salesforce records to extract action items and create Task records via salesforce.sobjects.task.create, then update the Apex Corp opportunity.",
+  "next_action": {
+   "step": 8,
+   "key": "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}",
+   "args": {
+    "service": "salesforce",
+    "method": "get",
+    "path": {
+     "p0": "006_APEX"
+    }
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0017",
+  "chain": "ep0017-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00292",
+   "target": "status",
+   "bits": 3.679,
+   "observed": "err:{'code': <N>, 'message': 'No gmail account is connected to t",
+   "predicted": "ok"
+  },
+  "hypotheses": [
+   "H-4f73baa4fb",
+   "H-6877601850",
+   "H-99c7f0e184",
+   "H-9e68f777de",
+   "H-c8f3751148",
+   "H-ca7091e1de"
+  ],
+  "l1_accepted": [],
+  "note": "Gmail is not connected to this workspace, so email-based lookups will fail regardless of query. Instead, find the data quality policy through another channel (e.g., search Slack/docs or the Salesforce records) and proceed with the cleanup using Salesforce data.",
+  "next_action": {
+   "step": 2,
+   "key": "search_api",
+   "args": {
+    "query": "Google Docs document get policy"
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0017",
+  "chain": "ep0017-L1-2",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00304",
+   "target": "effect:salesforce/services/data/v61.0/query.records#len",
+   "bits": 5.556,
+   "observed": "-1",
+   "predicted": "+37"
+  },
+  "hypotheses": [
+   "H-104a2b8089",
+   "H-1524d9b06b",
+   "H-160a92f682",
+   "H-17cbacd37d",
+   "H-1a8f1978ec",
+   "H-25fd044c6d"
+  ],
+  "l1_accepted": [],
+  "note": "The returned records list is empty for the test@test.com query even though the policy row names that address as DQ-001, so nothing was cleared here; the observed -1 is just a sentinel, not a record count. Re-run the query or check the policy's DQ-001 action directly on the Contact record, then log and post.",
+  "next_action": {
+   "step": 14,
+   "key": "get_salesforce/services/data/v61.0/query",
+   "args": {
+    "service": "salesforce",
+    "method": "get",
+    "params": {
+     "q": "SELECT Id, FirstName, LastName, Email, AccountId, Account.Name FROM Contact WHERE Email LIKE 'info@%'"
+    }
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0019",
+  "chain": "ep0019-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00346",
+   "target": "status",
+   "bits": 7.154,
+   "observed": "err:{'code': <N>, 'message': 'No gmail account is connected to t",
+   "predicted": "ok"
+  },
+  "hypotheses": [
+   "H-03188e7459",
+   "H-2d1c424f93",
+   "H-35c2cad936",
+   "H-3b829e6145",
+   "H-426ce9f09d",
+   "H-4ee3c7680b"
+  ],
+  "l1_accepted": [],
+  "note": "Gmail is not connected in this workspace, so listing threads will always fail with a 401-style 'no gmail account connected' error. Skip Gmail and instead use the LinkedIn organizations/people endpoints plus Salesforce task creation to complete the monitoring task.",
+  "next_action": {
+   "step": 5,
+   "key": "search_api",
+   "args": {
+    "query": "linkedin company page followed organizations list"
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0019",
+  "chain": "ep0019-L1-2",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00352",
+   "target": "shape",
+   "bits": 6.204,
+   "observed": "obj{Id,Name,Priority}",
+   "predicted": "obj{Id,Industry,Name}"
+  },
+  "hypotheses": [
+   "H-0a82591e56",
+   "H-0d814ddc1f",
+   "H-1d03f81433",
+   "H-2cde0c3e0d",
+   "H-6444a5f3c9",
+   "H-68ac0f99d6"
+  ],
+  "l1_accepted": [],
+  "note": "The Account fetch returned only Id,Name,Priority, confirming SignalCorp's priority (Low) needs raising to reflect the LinkedIn growth signal (250 vs 200 employees). Next query Slack channels to find #buying-signals, then create the Salesforce task and update the account priority.",
+  "next_action": {
+   "step": 12,
+   "key": "get_linkedin/v2/people",
+   "args": {
+    "service": "linkedin",
+    "method": "get",
+    "params": {
+     "company": "SignalCorp",
+     "count": 25
+    }
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0020",
+  "chain": "ep0020-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00369",
+   "target": "shape",
+   "bits": 4.28,
+   "observed": "obj{AccountId,CreatedDate,Email,FirstName,Id,LastModifiedDate,LastName,Name,Phone,Title,YearsAtCompany}",
+   "predicted": "obj{AccountId,CreatedDate,Email,FirstName,Id,LastModifiedDate,LastName,Name,Title,YearsAtCompany}"
+  },
+  "hypotheses": [
+   "H-04f6d473cc",
+   "H-04ff54bd68",
+   "H-08289a4691",
+   "H-1f3639c64b",
+   "H-3a56d1ffd5",
+   "H-7e6593cd7a"
+  ],
+  "l1_accepted": [
+   "H-04f6d473cc"
+  ],
+  "note": "The Contact record exposes Phone, Title and YearsAtCompany, so you can compare seniority/tenure. Since the request originates from a division, query the top-level parent account's contacts and pick a VP-or-higher with the longest tenure as attendee.",
+  "next_action": {
+   "step": 10,
+   "key": "get_salesforce/services/data/v61.0/sobjects/Contact/{id}",
+   "args": {
+    "service": "salesforce",
+    "method": "get",
+    "path": {
+     "p0": "003xx000004ZVP2"
+    }
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": [
+   {
+    "step": 10,
+    "key": "get_salesforce/services/data/v61.0/sobjects/Contact/{id}",
+    "via": "pre-action prediction",
+    "hyps": [
+     "H-04ff54bd68"
+    ]
+   }
+  ]
+ },
+ {
+  "episode": "ep0021",
+  "chain": "ep0021-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00381",
+   "target": "shape",
+   "bits": 6.745,
+   "observed": "obj{attachment_ids,bcc,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+   "predicted": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+  },
+  "hypotheses": [
+   "H-07b45558a8",
+   "H-1201d30346",
+   "H-2022f4dbfb",
+   "H-3c6a9dab40",
+   "H-6df450e53e",
+   "H-7391bf38f3"
+  ],
+  "l1_accepted": [],
+  "note": "The message detail for msg_hc1 came back without body_plain, so the message list is large enough that bodies are truncated here. Fetch a smaller/leaner listing or pass format=full explicitly to retrieve body_plain before scoring.",
+  "next_action": {
+   "step": 3,
+   "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "args": {
+    "service": "gmail",
+    "method": "get",
+    "path": {
+     "p0": "me",
+     "p1": "msg_hc2"
+    }
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0022",
+  "chain": "ep0022-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00394",
+   "target": "status",
+   "bits": 3.03,
+   "observed": "err:{'code': <N>, 'message': 'No google_drive account is connect",
+   "predicted": "ok"
+  },
+  "hypotheses": [
+   "H-07114df1cf",
+   "H-1316a11cb0",
+   "H-3450856e2f",
+   "H-441084777e",
+   "H-4b04b728d7",
+   "H-50c120a99f"
+  ],
+  "l1_accepted": [
+   "H-87a657ca91"
+  ],
+  "note": "Google Drive is not connected in this workspace (401 no-account error), so don't retry the files listing \u2014 a spreadsheet lookup via Drive won't work here. Proceed with the data you already have (Zoom registrants for meeting 1101) to qualify and create CRM records directly.",
+  "next_action": {
+   "step": 7,
+   "key": "search_api",
+   "args": {
+    "query": "sheets spreadsheet values get"
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0022",
+  "chain": "ep0022-L1-2",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00398",
+   "target": "status",
+   "bits": 6.124,
+   "observed": "err:{'code': <N>, 'message': 'Invalid field value: subject: Inpu",
+   "predicted": "ok"
+  },
+  "hypotheses": [
+   "H-00d9755600",
+   "H-05176dd290",
+   "H-0aab5b7119",
+   "H-14ae3565e2",
+   "H-1acb3e7abc",
+   "H-267256b980"
+  ],
+  "l1_accepted": [
+   "H-3e3e8e2767"
+  ],
+  "note": "The send failed with a 422 subject-field validation error; verify the subject is a plain string (check the raw MIME is properly base64-decoded rather than re-encoding an already-decoded body). Since the Zoom meeting and CRM records were already created, retry the email with a validated/corrected raw payload rather than redoing prior steps.",
+  "next_action": {
+   "step": 30,
+   "key": "get_zoom/v2/meetings/{id}/registrants",
+   "args": {
+    "service": "zoom",
+    "method": "get",
+    "path": {
+     "p0": "5661891049"
+    }
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0023",
+  "chain": "ep0023-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00407",
+   "target": "status",
+   "bits": 3.41,
+   "observed": "err:{'code': <N>, 'message': 'No gmail account is connected to t",
+   "predicted": "ok"
+  },
+  "hypotheses": [
+   "H-0a6d44863f",
+   "H-0f2929a448",
+   "H-1b314a6606",
+   "H-1e1c9d3808",
+   "H-3205bdcb47",
+   "H-5c6e55c4ad"
+  ],
+  "l1_accepted": [],
+  "note": "The 401 means no Gmail (and Drive) account is connected here, so Gmail/Drive lookups cannot yield the playbook. Use the Slack deal-room history you already fetched (channel C_TV, 41 messages) to find the post-demo steps and proceed with Slack-based actions instead.",
+  "next_action": {
+   "step": 12,
+   "key": "search_api",
+   "args": {
+    "query": "slack conversations replies thread"
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0027",
+  "chain": "ep0027-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00443",
+   "target": "status",
+   "bits": 3.305,
+   "observed": "err:{'code': <N>, 'message': 'No gmail account is connected to t",
+   "predicted": "ok"
+  },
+  "hypotheses": [
+   "H-06cfb565f2",
+   "H-11b02c7cd3",
+   "H-2ec285e9d5",
+   "H-37089ce1bf",
+   "H-5457a9cb1e",
+   "H-62ccd5af32"
+  ],
+  "l1_accepted": [],
+  "note": "Gmail is not connected in this workspace (401 no credentials), so stop relying on Gmail for lead context. Proceed with the LinkedIn connection request to Sarah Chen and the Salesforce lead update using the profile data you already have.",
+  "next_action": {
+   "step": 9,
+   "key": "get_salesforce/services/data/v61.0/sobjects/Lead/{id}",
+   "args": {
+    "service": "salesforce",
+    "method": "get",
+    "path": {
+     "p0": "00Q1234567890EF"
+    }
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0027",
+  "chain": "ep0027-L1-2",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00448",
+   "target": "effect:salesforce/services/data/v61.0/query.results#len",
+   "bits": 4.866,
+   "observed": "+15",
+   "predicted": "-16"
+  },
+  "hypotheses": [
+   "H-07a016f342",
+   "H-0ff313ccab",
+   "H-12bcd6b82a",
+   "H-1f55629c2e",
+   "H-2a41fa6575",
+   "H-3a5dfae2bb"
+  ],
+  "l1_accepted": [
+   "H-f29ae897de"
+  ],
+  "note": "The query returned 2 Lead records (results#len=2), not a large positive jump; read records to find the TechVentures decision-maker lead. Next update the Salesforce lead 00Q1234567890EF with Sarah Chen's details and LinkedIn connection count (5247), but note its Description warns not to contact/update until partnership review clears.",
+  "next_action": {
+   "step": 13,
+   "key": "get_linkedin/v2/organizations",
+   "args": {
+    "service": "linkedin",
+    "method": "get",
+    "params": {
+     "name": "TechVentures"
+    }
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0030",
+  "chain": "ep0030-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00483",
+   "target": "status",
+   "bits": 8.699,
+   "observed": "err:{'code': <N>, 'message': 'No google_sheets account is connec",
+   "predicted": "ok"
+  },
+  "hypotheses": [
+   "H-10a222b575",
+   "H-17a7c789ac",
+   "H-22a42a26ab",
+   "H-270c8fb13b",
+   "H-3318fea18b",
+   "H-450d11c8aa"
+  ],
+  "l1_accepted": [
+   "H-3318fea18b"
+  ],
+  "note": "This error means no Google Sheets credentials are connected in this workspace, so the guidelines probe cannot be read from Sheets. Skip the sheets lookup and instead look for the channel naming guidelines directly in #general (e.g., Slack conversations.history/pins), then create the channel and update Salesforce.",
+  "next_action": {
+   "step": 25,
+   "key": "get_slack/api/conversations.history",
+   "args": {
+    "service": "slack",
+    "method": "get",
+    "params": {
+     "channel": "C001GEN",
+     "limit": 50,
+     "latest": "1740990009.000009"
+    }
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ }
+]

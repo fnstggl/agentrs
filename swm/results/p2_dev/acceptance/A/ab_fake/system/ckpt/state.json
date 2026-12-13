@@ -1,0 +1,100 @@
+{
+ "config": {
+  "briefing_tokens": 1500,
+  "engine": "E4",
+  "exec_max_tokens": 4096,
+  "in_task_learning": true,
+  "l1": null,
+  "l1_max_calls": 2,
+  "l1_max_tokens": 1200,
+  "l1_threshold_bits": 3.0,
+  "l2": true,
+  "l2_max_tokens": 3000,
+  "l2_max_tool_calls": 12,
+  "l2_max_turns": 6,
+  "l2_max_writes": 6,
+  "l3_every": 10,
+  "l3_held_back": 200,
+  "l3_margin": 0.02,
+  "max_actions": 40,
+  "max_turns": 20,
+  "note_bits": 2.0,
+  "obs_limit": 3000,
+  "use_knowledge_plugin": true,
+  "use_wm_plugin": true,
+  "wm_predict_tool": true
+ },
+ "episode_ids": [
+  "automationbench:ep0001",
+  "automationbench:ep0002",
+  "automationbench:ep0003",
+  "automationbench:ep0004"
+ ],
+ "feedback_ids": [
+  "automationbench:ep0001:feedback",
+  "automationbench:ep0002:feedback",
+  "automationbench:ep0003:feedback",
+  "automationbench:ep0004:feedback"
+ ],
+ "format": "swm2.core/1",
+ "l3_runs": 0,
+ "n_episodes": 4,
+ "repo_head": "1c9b91cfa608d1a222b901720e41feaf8d521f2f",
+ "repo_tree": "762672dcaffc6f0d6ed7acf776cb0e271a640e63",
+ "saved": "2026-12-09T23:45:59+00:00",
+ "scopes": [
+  "ab/sales"
+ ],
+ "since_l3": 4,
+ "stream": {
+  "A": 3
+ },
+ "t": 4,
+ "usage": {
+  "executor": {
+   "cached_tokens": 0,
+   "calls": 20,
+   "completion_tokens": 388,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 0,
+   "reasoning_tokens": 0
+  },
+  "learner_L1": {
+   "cached_tokens": 0,
+   "calls": 4,
+   "completion_tokens": 369,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 8360,
+   "reasoning_tokens": 0
+  },
+  "learner_L2": {
+   "cached_tokens": 0,
+   "calls": 6,
+   "completion_tokens": 1450,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 16165,
+   "reasoning_tokens": 0
+  },
+  "learner_L3": {
+   "cached_tokens": 0,
+   "calls": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 0,
+   "reasoning_tokens": 0
+  },
+  "learner_total": {
+   "cached_tokens": 0,
+   "calls": 10,
+   "completion_tokens": 1819,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 24525,
+   "reasoning_tokens": 0
+  }
+ }
+}

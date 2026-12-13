@@ -1,0 +1,29 @@
+Read ./CONTRACT.md first — it is the operating contract for this repository and you are judged against it.
+
+REVIEW SESSION #2.
+
+Below is what the hosts did in this block, one entry per episode; the complete records are at the addresses given (/evidence/README.md describes them).
+
+This block covers cases 13-24; the current tick is 24.
+
+======================================================================
+## Case e17 (t=17)
+instruction: Current timestamp: 15 Customer: A B (zip 1) writes: "return item 9 to my card"
+submitted: return_delivered_order_items({"item_ids": ["9"], "order_id": "#W1", "payment_method_id": "credit_card_1", "reason": "no longer needed"})
+reward: 1.0
+raw record: /evidence/block002/e0017.json
+======================================================================
+
+Repository check on your last session: nothing to report.
+
+Follow the session agenda in CONTRACT.md.
+
+[Wrapper-computed status]
+Open cases (meta/cases/ — your tracking surface; delete a case when it settles):
+meta/cases/01-split-refund.md: 70/3000 chars
+
+
+[Memory index] one line per entry — [id] t=<its last_confirmed_t> · brief — newest edit first, the order and brief the hosts see:
+[refund-destination] t=17 · Refunds to the original card were accepted at t=17 although the policy doc says gift card only
+world model: 1 memory entries, 0 admitted tools
+consumption/brief.md: 145/30000 chars

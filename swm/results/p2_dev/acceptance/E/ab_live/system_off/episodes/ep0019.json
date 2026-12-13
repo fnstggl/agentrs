@@ -1,0 +1,2560 @@
+{
+ "episode": "ep0019",
+ "evidence_id": "automationbench:ep0019",
+ "ref": "sales.linkedin_signal_monitoring",
+ "t": 18,
+ "scope": "ab/sales",
+ "config": {
+  "engine": "E4",
+  "l1": null,
+  "in_task_learning": false,
+  "l2": true,
+  "l3_every": 10,
+  "briefing_tokens": 1500,
+  "use_knowledge_plugin": true,
+  "use_wm_plugin": true,
+  "wm_predict_tool": true,
+  "note_bits": 2.0,
+  "l1_threshold_bits": 3.0,
+  "l1_max_calls": 2,
+  "l1_max_tokens": 1200,
+  "l2_max_turns": 6,
+  "l2_max_tool_calls": 12,
+  "l2_max_tokens": 3000,
+  "l2_max_writes": 6,
+  "max_turns": 20,
+  "max_actions": 40,
+  "obs_limit": 3000,
+  "exec_max_tokens": 4096,
+  "l3_margin": 0.02,
+  "l3_held_back": 200
+ },
+ "instruction": "Monitor LinkedIn for buying signals from target accounts, such as executive hires, company growth, funding announcements, or tech stack changes. For each signal detected, create a Salesforce task capturing the details, update the account priority to reflect the signal strength, and post an alert to #buying-signals. Include the names of affected entities in your message(s).",
+ "knowledge": {
+  "package": {
+   "tokens": 1454,
+   "budget": 1500,
+   "catalog_ids": [
+    "r-phone-update-requests-newest-contact-matching",
+    "r-reviewer-scores-end-state-only-always-execute",
+    "f-docusign-is-wired-void-put-accounts-default",
+    "r-exploration-only-episodes-score-0-00-if-no",
+    "f-routing-tasks-guidance-lives-in-two-gmail",
+    "f-salesforce-contact-create-post-sobjects-contact",
+    "r-opportunity-pricing-task-read-pricing-email"
+   ],
+   "question_ids": [
+    "q-is-slack-actually-optional-for-success-in-ab"
+   ],
+   "briefing_scopes": [
+    "ab/sales"
+   ],
+   "omitted": {
+    "open_questions": 23,
+    "catalog": 22
+   },
+   "sha256": "01661aee5ab2ebe544fefd7a4928de6586476eccbc3b926fcab2fbcfc1d0ce5d",
+   "repo_head": "6c1bba4de3d85756ead326a79378c10e4b23ad31"
+  },
+  "pulls": [
+   {
+    "turn": 0,
+    "args": {
+     "name": "docket",
+     "args": {
+      "scope": "ab/sales"
+     }
+    },
+    "chars": 7181,
+    "result": "- [q-is-slack-actually-optional-for-success-in-ab] Is Slack actually optional for success in ab/sales tasks? ep0003 scored 1.00 even though post_slack/api/chat.postMessage returned 401 \"No slack account is connected\", while r-reviewer-scores-end-state-only names the Slack post as required end state. -- settled by: A feedback record for a task whose instruction names Slack (or a pipeline channel) as a required step, compared with the reward given when the Slack post failed 401 vs succeeded. (do: "
+   },
+   {
+    "turn": 1,
+    "args": {
+     "name": "search",
+     "args": {
+      "query": "LinkedIn buying signals account priority task",
+      "scope": "ab/sales",
+      "k": 10
+     }
+    },
+    "chars": 2553,
+    "result": "[q-is-slack-actually-optional-for-success-in-ab] (question, hypothesis, ab/sales) Is Slack actually optional for success in ab/sales tasks? ep0003 scored 1.00 even though post_slack/api/chat.postMessage returned 401 \"No slack account is connected\", while r-reviewer-scores-end-state-only names the Slack post as required end state.\n[r-opportunity-pricing-task-read-pricing-email] (rule, hypothesis, ab/sales) Opportunity pricing task: read pricing email + health-policy email + Standard Pricing sheet"
+   }
+  ]
+ },
+ "wm": {
+  "steps": [
+   {
+    "step": 0,
+    "turn": 0,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "LinkedIn buying signals posts mentions"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"linkedin.ugcPosts.search\", \"method\": \"GET\", \"description\": \"Locate UGC posts by author. The official API accepts q=authors with an authors=List(URN) parameter. This endpoint additionally supports filtering by author profile ID or matching against post text.\", \"parameters\": {\"q\":",
+    "obs_sha": "a97e9d08df84db92",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.996,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9994,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:0",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    }
+   },
+   {
+    "step": 1,
+    "turn": 1,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "LinkedIn company updates signals feed notifications"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"linkedin.organizations.get\", \"method\": \"GET\", \"description\": \"Retrieve detailed information for a specific LinkedIn organization or company by ID.\", \"parameters\": {\"company_id\": {\"type\": \"string\", \"description\": \"The organization or company ID.\", \"required\": true, \"location\": \"p",
+    "obs_sha": "2641655720cf885e",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.996,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9994,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:1",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    }
+   },
+   {
+    "step": 2,
+    "turn": 2,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "linkedin posts search feed companies"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"facebook_pages.feed.list\", \"method\": \"GET\", \"description\": \"Fetch posts from a Facebook Page's feed. Returns published posts ordered from newest to oldest.\", \"parameters\": {\"pageId\": {\"type\": \"string\", \"description\": \"Identifier of the target Facebook Page.\", \"required\": true, \"",
+    "obs_sha": "0c38ec6f2782ec68",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.996,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9994,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:2",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    }
+   },
+   {
+    "step": 3,
+    "turn": 2,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "gmail messages list search"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"gmail.users.messages.list\", \"method\": \"GET\", \"description\": \"Retrieve messages from the user's mailbox, optionally narrowed by label, sender, subject, or a search query.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"description\": \"The user's email address. Use 'me' to refer to ",
+    "obs_sha": "1e7cc7beb3edcf83",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.996,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9994,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:3",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    }
+   },
+   {
+    "step": 4,
+    "turn": 3,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_linkedin/v2/ugcPosts",
+    "args": {
+     "service": "linkedin",
+     "method": "get",
+     "params": {
+      "sortBy": "CREATED"
+     }
+    },
+    "ok": true,
+    "obs": "{\"success\": true, \"posts\": [{\"id\": \"post_funding\", \"author_id\": \"li_sig_001\", \"author_type\": \"company\", \"text\": \"Excited to announce our Series B funding!\", \"visibility\": \"anyone\", \"lifecycle_state\": \"PUBLISHED\", \"likes_count\": 0, \"comments_count\": 0, \"shares_count\": 0, \"views_count\": 0, \"likes\": []",
+    "obs_sha": "c1082fcd39000962",
+    "status": "ok",
+    "prediction": {},
+    "id": "automationbench:ep0019:4",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,posts,success}"
+    }
+   },
+   {
+    "step": 5,
+    "turn": 3,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me"
+     },
+     "params": {
+      "q": "LinkedIn OR buying signal OR signal OR priority",
+      "maxResults": 30
+     }
+    },
+    "ok": false,
+    "obs": "{\"error\": {\"code\": 401, \"message\": \"No gmail account is connected to this workspace (no credentials configured for this service).\"}}",
+    "obs_sha": "36f2e6b9243f1286",
+    "status": "err:{'code': <N>, 'message': 'No gmail account is connected to t",
+    "prediction": {
+     "shape": {
+      "value": "obj{messages,resultSizeEstimate}",
+      "p": 0.9541,
+      "abstained": false,
+      "hyps": [
+       "H-fdf4c38f77",
+       "H-b88a1dab22",
+       "H-d2d2d8b28c"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9686,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-9bea81433c"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:5",
+    "note": null,
+    "outcome": {
+     "status": "err:{'code': <N>, 'message': 'No gmail account is connected to t",
+     "shape": "obj{error}"
+    }
+   },
+   {
+    "step": 6,
+    "turn": 4,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_linkedin/v2/organizations",
+    "args": {
+     "service": "linkedin",
+     "method": "get"
+    },
+    "ok": true,
+    "obs": "{\"success\": true, \"companies\": [{\"id\": \"li_sig_001\", \"name\": \"SignalCorp\", \"specialties\": [], \"follower_count\": 0, \"employee_count\": 250, \"previous_employee_count\": 200, \"admin_ids\": [\"li_newvp\"], \"is_verified\": false}], \"total_count\": 1}",
+    "obs_sha": "7e0af8ab4f0b1c5a",
+    "status": "ok",
+    "prediction": {},
+    "id": "automationbench:ep0019:6",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{companies,success,total_count}"
+    }
+   },
+   {
+    "step": 7,
+    "turn": 4,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "salesforce query SOQL account"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"salesforce.query\", \"method\": \"GET\", \"description\": \"Run a SOQL query to search, filter, and fetch Salesforce records using standard SOQL syntax: SELECT fields FROM sObject [WHERE conditions] [ORDER BY field] [LIMIT n].\", \"parameters\": {\"q\": {\"type\": \"string\", \"description\": \"Com",
+    "obs_sha": "2a7caf3baf0f316a",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.996,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9994,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:7",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    }
+   },
+   {
+    "step": 8,
+    "turn": 5,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_salesforce/services/data/v61.0/query",
+    "args": {
+     "service": "salesforce",
+     "method": "get",
+     "params": {
+      "q": "SELECT Id, Name, Type, Industry, NumberOfEmployees, Priority__c, Description FROM Account ORDER BY Name"
+     }
+    },
+    "ok": true,
+    "obs": "{\"records\": [{\"Id\": \"001xx000099NA020\", \"Name\": \"Alpine Digital\", \"Type\": null, \"Industry\": \"Marketing\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA045\", \"Name\": \"Aspen Digital\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Prior",
+    "obs_sha": "276a1ae9ceb5f3b9",
+    "status": "ok",
+    "prediction": {
+     "effect:salesforce/services/data/v61.0/query.count": {
+      "value": 54,
+      "p": 0.5666,
+      "abstained": false,
+      "hyps": [
+       "H-a92f41ed31",
+       "H-a04eb7111d"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.records#len": {
+      "value": "-1",
+      "p": 0.5272,
+      "abstained": false,
+      "hyps": [
+       "H-b2ef040fef",
+       "H-7ec5817e85"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.results#len": {
+      "value": "-1",
+      "p": 0.5272,
+      "abstained": false,
+      "hyps": [
+       "H-205a54b281",
+       "H-98606597c6"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.totalSize": {
+      "value": 54,
+      "p": 0.5666,
+      "abstained": false,
+      "hyps": [
+       "H-fc14875b44",
+       "H-8b51255a13"
+      ]
+     },
+     "shape": {
+      "value": "obj{count,done,records,results,totalSize}",
+      "p": 0.9695,
+      "abstained": false,
+      "hyps": [
+       "H-ea5c2484a4"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9847,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-8326607181"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:8",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,done,records,results,totalSize}"
+    }
+   },
+   {
+    "step": 9,
+    "turn": 5,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_linkedin/v2/ugcPosts",
+    "args": {
+     "service": "linkedin",
+     "method": "get",
+     "params": {
+      "q": "authors",
+      "author": "li_sig_001"
+     }
+    },
+    "ok": true,
+    "obs": "{\"success\": true, \"posts\": [], \"count\": 0}",
+    "obs_sha": "24cace58e748f746",
+    "status": "ok",
+    "prediction": {},
+    "id": "automationbench:ep0019:9",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,posts,success}"
+    }
+   },
+   {
+    "step": 10,
+    "turn": 6,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_salesforce/services/data/v61.0/sobjects/Account/{id}",
+    "args": {
+     "service": "salesforce",
+     "method": "get",
+     "path": {
+      "p0": "001xx000003SG01"
+     }
+    },
+    "ok": true,
+    "obs": "{\"Id\": \"001xx000003SG01\", \"Name\": \"SignalCorp\", \"Priority\": \"Low\"}",
+    "obs_sha": "32ef576e4cd692d0",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{ContractRenewalDate,Id,Industry,Name,Tier}",
+      "p": 0.5286,
+      "abstained": false,
+      "hyps": [
+       "H-7f6115fc1f"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9771,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-d7745b2d56"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:10",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{Id,Name,Priority}"
+    }
+   },
+   {
+    "step": 11,
+    "turn": 6,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_linkedin/v2/organizations/{id}",
+    "args": {
+     "service": "linkedin",
+     "method": "get",
+     "path": {
+      "p0": "li_sig_002"
+     },
+     "params": {
+      "company_id": "li_sig_002"
+     }
+    },
+    "ok": true,
+    "obs": "{\"success\": true, \"company\": {\"id\": \"li_sig_002\", \"name\": \"QuietTech Solutions\", \"specialties\": [], \"follower_count\": 0, \"employee_count\": 180, \"previous_employee_count\": 180, \"admin_ids\": [\"li_qt_eng\"], \"is_verified\": false}}",
+    "obs_sha": "6cbea31b59ac29fa",
+    "status": "ok",
+    "prediction": {},
+    "id": "automationbench:ep0019:11",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{company,success}"
+    }
+   },
+   {
+    "step": 12,
+    "turn": 6,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_linkedin/v2/people",
+    "args": {
+     "service": "linkedin",
+     "method": "get",
+     "params": {
+      "company": "SignalCorp",
+      "count": 20
+     }
+    },
+    "ok": true,
+    "obs": "{\"success\": true, \"profiles\": [{\"id\": \"li_newvp\", \"first_name\": \"New\", \"last_name\": \"VP\", \"headline\": \"VP of Technology at SignalCorp\", \"email\": \"newvp@signalcorp.example.com\", \"current_company\": \"SignalCorp\", \"current_company_id\": \"li_sig_001\", \"current_title\": \"VP of Technology\", \"previous_title\":",
+    "obs_sha": "8a33dc17ef1bac76",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,profiles,success}",
+      "p": 0.9109,
+      "abstained": false,
+      "hyps": [
+       "H-0c72aa69cf",
+       "H-6efb361a08"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9914,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-b131df4ebf",
+       "H-e7a7678af2"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:12",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,profiles,success}"
+    }
+   },
+   {
+    "step": 13,
+    "turn": 7,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_salesforce/services/data/v61.0/query",
+    "args": {
+     "service": "salesforce",
+     "method": "get",
+     "params": {
+      "q": "SELECT Id, Name, Priority, Priority__c, Description, Website, Industry FROM Account WHERE Name IN ('SignalCorp','QuietTech Solutions')"
+     }
+    },
+    "ok": true,
+    "obs": "{\"records\": [{\"Id\": \"001xx000003SG01\", \"Name\": \"SignalCorp\", \"Priority\": \"Low\", \"Priority__c\": null, \"Description\": null, \"Website\": null, \"Industry\": null}, {\"Id\": \"001xx000003QT01\", \"Name\": \"QuietTech Solutions\", \"Priority\": \"Medium\", \"Priority__c\": null, \"Description\": null, \"Website\": null, \"Ind",
+    "obs_sha": "f0842ab9cd4372e0",
+    "status": "ok",
+    "prediction": {
+     "effect:salesforce/services/data/v61.0/query.count": {
+      "value": 54,
+      "p": 0.5666,
+      "abstained": false,
+      "hyps": [
+       "H-a92f41ed31",
+       "H-a04eb7111d"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.records#len": {
+      "value": "-1",
+      "p": 0.5272,
+      "abstained": false,
+      "hyps": [
+       "H-b2ef040fef",
+       "H-7ec5817e85"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.results#len": {
+      "value": "-1",
+      "p": 0.5272,
+      "abstained": false,
+      "hyps": [
+       "H-205a54b281",
+       "H-98606597c6"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.totalSize": {
+      "value": 54,
+      "p": 0.5666,
+      "abstained": false,
+      "hyps": [
+       "H-fc14875b44",
+       "H-8b51255a13"
+      ]
+     },
+     "shape": {
+      "value": "obj{count,done,records,results,totalSize}",
+      "p": 0.9695,
+      "abstained": false,
+      "hyps": [
+       "H-ea5c2484a4"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9847,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-8326607181"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:13",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,done,records,results,totalSize}"
+    }
+   },
+   {
+    "step": 14,
+    "turn": 7,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_linkedin/v2/people",
+    "args": {
+     "service": "linkedin",
+     "method": "get",
+     "params": {
+      "company": "QuietTech Solutions",
+      "count": 20
+     }
+    },
+    "ok": true,
+    "obs": "{\"success\": true, \"profiles\": [{\"id\": \"li_qt_eng\", \"first_name\": \"Dana\", \"last_name\": \"Park\", \"headline\": \"Engineering Manager at QuietTech Solutions\", \"email\": \"dana.park@quiettech.example.com\", \"current_company\": \"QuietTech Solutions\", \"current_company_id\": \"li_sig_002\", \"current_title\": \"Engineer",
+    "obs_sha": "c496f21d941088c5",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,profiles,success}",
+      "p": 0.9109,
+      "abstained": false,
+      "hyps": [
+       "H-0c72aa69cf",
+       "H-6efb361a08"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9914,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-b131df4ebf",
+       "H-e7a7678af2"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:14",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,profiles,success}"
+    }
+   },
+   {
+    "step": 15,
+    "turn": 8,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "salesforce create Task sobjects"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"salesforce.sobjects.task.create\", \"method\": \"POST\", \"description\": \"Add a new Task record to Salesforce.\", \"parameters\": {}, \"request\": \"Task fields: {Subject (required), Status, Priority, ActivityDate (ISO format), Description, WhoId, WhatId, OwnerId}\", \"response\": \"{id: string",
+    "obs_sha": "00dbaa6054bea1c6",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.996,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9994,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:15",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    }
+   },
+   {
+    "step": 16,
+    "turn": 8,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "slack chat postMessage conversations list"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"slack.conversations.open\", \"method\": \"POST\", \"description\": \"Open or resume a direct message or multi-person DM. Use this to obtain a DM channel ID before sending a message with chat.postMessage.\", \"parameters\": {\"users\": {\"type\": \"string\", \"description\": \"Comma-separated list o",
+    "obs_sha": "aae329ed4d258730",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.996,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9994,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:16",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    }
+   },
+   {
+    "step": 17,
+    "turn": 9,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_slack/api/conversations.list",
+    "args": {
+     "service": "slack",
+     "method": "get",
+     "params": {
+      "exclude_archived": false,
+      "limit": 200
+     }
+    },
+    "ok": true,
+    "obs": "{\"ok\": true, \"channels\": [{\"id\": \"C_SIG\", \"name\": \"buying-signals\", \"is_private\": false, \"is_archived\": false, \"num_members\": 0}], \"response_metadata\": {\"next_cursor\": \"\"}}",
+    "obs_sha": "3761b934c8f43c15",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{channels,ok,response_metadata}",
+      "p": 0.6453,
+      "abstained": false,
+      "hyps": [
+       "H-351462e0e5",
+       "H-159e29b51d",
+       "H-23ae91d763"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.6453,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-f6b3fc804e",
+       "H-0b21339ffb"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:17",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{channels,ok,response_metadata}"
+    }
+   },
+   {
+    "step": 18,
+    "turn": 10,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_salesforce/services/data/v61.0/sobjects/Task",
+    "args": {
+     "service": "salesforce",
+     "method": "post",
+     "body": {
+      "Subject": "LinkedIn buying signal: Series B funding announcement",
+      "Status": "Not Started",
+      "Priority": "High",
+      "ActivityDate": "2026-02-10",
+      "Description": "LinkedIn signal detected for SignalCorp (company page li_sig_001) on 2026-02-10: company post announced a Series B funding round. Signal type: funding announcement. Signal strength: High. Action: engage the account for expansion/upsell outreach.",
+      "WhatId": "001xx000003SG01"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"5a6b24546c9c45b7bd\", \"success\": true}",
+    "obs_sha": "e774f4ffc8d90662",
+    "status": "ok",
+    "prediction": {
+     "effect:salesforce/services/data/v61.0/query.count": {
+      "value": 3,
+      "p": 0.7135,
+      "abstained": false,
+      "hyps": [
+       "H-799f074729"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.records#len": {
+      "value": "+1",
+      "p": 0.7135,
+      "abstained": false,
+      "hyps": [
+       "H-154d3ec92a"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.results#len": {
+      "value": "+1",
+      "p": 0.7135,
+      "abstained": false,
+      "hyps": [
+       "H-9b8accc862"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.totalSize": {
+      "value": 3,
+      "p": 0.7135,
+      "abstained": false,
+      "hyps": [
+       "H-e5e4acb1fc"
+      ]
+     },
+     "shape": {
+      "value": "obj{id,success}",
+      "p": 0.9275,
+      "abstained": false,
+      "hyps": [
+       "H-39d595883c"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9924,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-1185ba9a48"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:18",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,success}"
+    }
+   },
+   {
+    "step": 19,
+    "turn": 10,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_salesforce/services/data/v61.0/sobjects/Task",
+    "args": {
+     "service": "salesforce",
+     "method": "post",
+     "body": {
+      "Subject": "LinkedIn buying signal: executive hire - new VP of Technology",
+      "Status": "Not Started",
+      "Priority": "High",
+      "ActivityDate": "2026-02-01",
+      "Description": "LinkedIn signal detected for SignalCorp: executive hire. New VP (profile li_newvp, newvp@signalcorp.example.com) promoted to VP of Technology at SignalCorp effective 2026-02-01 (previous title: Director). Signal type: executive hire / leadership change. Signal strength: High. Action: reach out to the new VP of Technology.",
+      "WhatId": "001xx000003SG01"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"a7aa38abaca34d13b7\", \"success\": true}",
+    "obs_sha": "b29292df08ce26de",
+    "status": "ok",
+    "prediction": {
+     "effect:salesforce/services/data/v61.0/query.count": {
+      "value": 3,
+      "p": 0.7135,
+      "abstained": false,
+      "hyps": [
+       "H-799f074729"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.records#len": {
+      "value": "+1",
+      "p": 0.7135,
+      "abstained": false,
+      "hyps": [
+       "H-154d3ec92a"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.results#len": {
+      "value": "+1",
+      "p": 0.7135,
+      "abstained": false,
+      "hyps": [
+       "H-9b8accc862"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.totalSize": {
+      "value": 3,
+      "p": 0.7135,
+      "abstained": false,
+      "hyps": [
+       "H-e5e4acb1fc"
+      ]
+     },
+     "shape": {
+      "value": "obj{id,success}",
+      "p": 0.9275,
+      "abstained": false,
+      "hyps": [
+       "H-39d595883c"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9924,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-1185ba9a48"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:19",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,success}"
+    }
+   },
+   {
+    "step": 20,
+    "turn": 10,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_salesforce/services/data/v61.0/sobjects/Task",
+    "args": {
+     "service": "salesforce",
+     "method": "post",
+     "body": {
+      "Subject": "LinkedIn buying signal: company growth - headcount up 200 to 250",
+      "Status": "Not Started",
+      "Priority": "High",
+      "ActivityDate": "2026-02-10",
+      "Description": "LinkedIn signal detected for SignalCorp (company page li_sig_001): company growth. Employee count increased from 200 to 250 (+25%) as reported on the LinkedIn organization profile. Signal type: company growth / headcount expansion. Signal strength: High. Action: pursue growth-driven capacity needs.",
+      "WhatId": "001xx000003SG01"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"e0944dcf04c246fd95\", \"success\": true}",
+    "obs_sha": "30f637d0b7b51806",
+    "status": "ok",
+    "prediction": {
+     "effect:salesforce/services/data/v61.0/query.count": {
+      "value": 3,
+      "p": 0.7135,
+      "abstained": false,
+      "hyps": [
+       "H-799f074729"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.records#len": {
+      "value": "+1",
+      "p": 0.7135,
+      "abstained": false,
+      "hyps": [
+       "H-154d3ec92a"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.results#len": {
+      "value": "+1",
+      "p": 0.7135,
+      "abstained": false,
+      "hyps": [
+       "H-9b8accc862"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.totalSize": {
+      "value": 3,
+      "p": 0.7135,
+      "abstained": false,
+      "hyps": [
+       "H-e5e4acb1fc"
+      ]
+     },
+     "shape": {
+      "value": "obj{id,success}",
+      "p": 0.9275,
+      "abstained": false,
+      "hyps": [
+       "H-39d595883c"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9924,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-1185ba9a48"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:20",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,success}"
+    }
+   },
+   {
+    "step": 21,
+    "turn": 10,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "patch_salesforce/services/data/v61.0/sobjects/Account/{id}",
+    "args": {
+     "service": "salesforce",
+     "method": "patch",
+     "path": {
+      "p0": "001xx000003SG01"
+     },
+     "body": {
+      "Priority": "High"
+     }
+    },
+    "ok": true,
+    "obs": "{}",
+    "obs_sha": "44136fa355b3678a",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{}",
+      "p": 0.8133,
+      "abstained": false,
+      "hyps": [
+       "H-09a6935a2e"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9804,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-64d99bf0bf"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:21",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{}"
+    }
+   },
+   {
+    "step": 22,
+    "turn": 11,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_slack/api/chat.postMessage",
+    "args": {
+     "service": "slack",
+     "method": "post",
+     "body": {
+      "channel": "C_SIG",
+      "text": ":dart: *LinkedIn Buying Signals Detected*\n\n*Account: SignalCorp* (Salesforce ID 001xx000003SG01) \u2014 priority raised *Low \u2192 High*\n\n1. *Series B funding announcement* \u2014 SignalCorp announced a Series B funding round (LinkedIn post, 2026-02-10).\n2. *Executive hire* \u2014 New *VP of Technology* (profile: New VP, newvp@signalcorp.example.com) at SignalCorp, effective 2026-02-01 (prev. Director).\n3. *Company growth* \u2014 SignalCorp headcount up from 200 \u2192 250 employees (+25%).\n\nSalesforce tasks created for each signal on account SignalCorp. Recommended action: engage the new VP of Technology and target expansion/upsell conversations."
+     }
+    },
+    "ok": true,
+    "obs": "{\"ok\": true, \"message\": {\"ts\": \"1796861985.925228\", \"channel\": \"C_SIG\", \"user\": \"USLACKBOT\", \"text\": \":dart: *LinkedIn Buying Signals Detected*\\n\\n*Account: SignalCorp* (Salesforce ID 001xx000003SG01) \\u2014 priority raised *Low \\u2192 High*\\n\\n1. *Series B funding announcement* \\u2014 SignalCorp an",
+    "obs_sha": "7d36ec0b46873314",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 0.0,
+      "p": 0.7194,
+      "abstained": false,
+      "hyps": [
+       "H-b342ca4380"
+      ]
+     },
+     "shape": {
+      "value": "obj{channel,message,ok,ts}",
+      "p": 0.5406,
+      "abstained": false,
+      "hyps": [
+       "H-aa5471c90c"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.7385,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-05ab18d324"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:22",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{channel,message,ok,ts}"
+    }
+   },
+   {
+    "step": 23,
+    "turn": 11,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_salesforce/services/data/v61.0/query",
+    "args": {
+     "service": "salesforce",
+     "method": "get",
+     "params": {
+      "q": "SELECT Id, Subject, Priority, Status, ActivityDate, WhatId, Description FROM Task WHERE WhatId = '001xx000003SG01'"
+     }
+    },
+    "ok": true,
+    "obs": "{\"records\": [{\"Id\": \"5a6b24546c9c45b7bd\", \"Subject\": \"LinkedIn buying signal: Series B funding announcement\", \"Priority\": \"High\", \"Status\": \"Not Started\", \"ActivityDate\": \"2026-02-10T00:00:00\", \"WhatId\": \"001xx000003SG01\", \"Description\": \"LinkedIn signal detected for SignalCorp (company page li_sig_",
+    "obs_sha": "31831bd28a39bef2",
+    "status": "ok",
+    "prediction": {
+     "effect:salesforce/services/data/v61.0/query.count": {
+      "value": 54,
+      "p": 0.5666,
+      "abstained": false,
+      "hyps": [
+       "H-a92f41ed31",
+       "H-a04eb7111d"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.records#len": {
+      "value": "-1",
+      "p": 0.595,
+      "abstained": false,
+      "hyps": [
+       "H-b2ef040fef",
+       "H-7ec5817e85",
+       "H-8ea5313472"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.results#len": {
+      "value": "-1",
+      "p": 0.595,
+      "abstained": false,
+      "hyps": [
+       "H-205a54b281",
+       "H-98606597c6",
+       "H-86325c9a60"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.totalSize": {
+      "value": 54,
+      "p": 0.5666,
+      "abstained": false,
+      "hyps": [
+       "H-fc14875b44",
+       "H-8b51255a13"
+      ]
+     },
+     "shape": {
+      "value": "obj{count,done,records,results,totalSize}",
+      "p": 0.9695,
+      "abstained": false,
+      "hyps": [
+       "H-ea5c2484a4"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9847,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-8326607181"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:23",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,done,records,results,totalSize}"
+    }
+   },
+   {
+    "step": 24,
+    "turn": 11,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_salesforce/services/data/v61.0/sobjects/Account/{id}",
+    "args": {
+     "service": "salesforce",
+     "method": "get",
+     "path": {
+      "p0": "001xx000003SG01"
+     }
+    },
+    "ok": true,
+    "obs": "{\"Id\": \"001xx000003SG01\", \"Name\": \"SignalCorp\", \"Priority\": \"High\"}",
+    "obs_sha": "a61d0a6e4c8ea7de",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{Description,Id,Name}",
+      "p": 0.4768,
+      "abstained": true,
+      "hyps": [
+       "H-518ff6ec58"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9771,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-d7745b2d56"
+      ]
+     }
+    },
+    "id": "automationbench:ep0019:24",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{Id,Name,Priority}"
+    }
+   }
+  ],
+  "l1": [],
+  "predict_calls": [],
+  "replayed_events": [
+   {
+    "id": "S00426",
+    "kind": "novel",
+    "transition_id": "automationbench:ep0019:4",
+    "target": "status",
+    "action": "get_linkedin/v2/ugcPosts",
+    "observed": "ok",
+    "predicted": null,
+    "p_observed": null,
+    "score": 0.0,
+    "hypothesis_ids": [],
+    "new_hypothesis_ids": [
+     "H-d3a1c17e0d",
+     "H-cc4513dc77"
+    ]
+   },
+   {
+    "id": "S00427",
+    "kind": "novel",
+    "transition_id": "automationbench:ep0019:4",
+    "target": "shape",
+    "action": "get_linkedin/v2/ugcPosts",
+    "observed": "obj{count,posts,success}",
+    "predicted": null,
+    "p_observed": null,
+    "score": 0.0,
+    "hypothesis_ids": [],
+    "new_hypothesis_ids": [
+     "H-702d134160",
+     "H-7c33fa4997"
+    ]
+   },
+   {
+    "id": "S00428",
+    "kind": "mispredicted",
+    "transition_id": "automationbench:ep0019:5",
+    "target": "status",
+    "action": "get_gmail/gmail/v1/users/{id}/messages",
+    "observed": "err:{'code': <N>, 'message': 'No gmail account is connected to t",
+    "predicted": "ok",
+    "p_observed": 0.0308,
+    "score": 5.021,
+    "hypothesis_ids": [
+     "H-d16ccadfa9",
+     "H-9bea81433c"
+    ],
+    "new_hypothesis_ids": [
+     "H-47a3cf66eb",
+     "H-4ece6af6ee",
+     "H-c9c1dd469c",
+     "H-ce8d1f5db8",
+     "H-d78339b0e3"
+    ]
+   },
+   {
+    "id": "S00429",
+    "kind": "mispredicted",
+    "transition_id": "automationbench:ep0019:5",
+    "target": "shape",
+    "action": "get_gmail/gmail/v1/users/{id}/messages",
+    "observed": "obj{error}",
+    "predicted": "obj{messages,resultSizeEstimate}",
+    "p_observed": 0.035,
+    "score": 4.838,
+    "hypothesis_ids": [
+     "H-fdf4c38f77",
+     "H-b88a1dab22",
+     "H-d2d2d8b28c",
+     "H-6788cf99c1",
+     "H-d719cf55c3"
+    ],
+    "new_hypothesis_ids": [
+     "H-1a40455f37",
+     "H-33411680e0",
+     "H-92685af9d7",
+     "H-cbcdc9da73",
+     "H-f30ef0d072"
+    ]
+   },
+   {
+    "id": "S00430",
+    "kind": "novel",
+    "transition_id": "automationbench:ep0019:6",
+    "target": "status",
+    "action": "get_linkedin/v2/organizations",
+    "observed": "ok",
+    "predicted": null,
+    "p_observed": null,
+    "score": 0.0,
+    "hypothesis_ids": [],
+    "new_hypothesis_ids": [
+     "H-fdc61dfab0",
+     "H-5c8466c4aa"
+    ]
+   },
+   {
+    "id": "S00431",
+    "kind": "novel",
+    "transition_id": "automationbench:ep0019:6",
+    "target": "shape",
+    "action": "get_linkedin/v2/organizations",
+    "observed": "obj{companies,success,total_count}",
+    "predicted": null,
+    "p_observed": null,
+    "score": 0.0,
+    "hypothesis_ids": [],
+    "new_hypothesis_ids": [
+     "H-32ed061acd",
+     "H-953f52a204"
+    ]
+   },
+   {
+    "id": "S00432",
+    "kind": "mispredicted",
+    "transition_id": "automationbench:ep0019:10",
+    "target": "shape",
+    "action": "get_salesforce/services/data/v61.0/sobjects/Account/{id}",
+    "observed": "obj{Id,Name,Priority}",
+    "predicted": "obj{ContractRenewalDate,Id,Industry,Name,Tier}",
+    "p_observed": 0.0642,
+    "score": 3.961,
+    "hypothesis_ids": [
+     "H-7f6115fc1f"
+    ],
+    "new_hypothesis_ids": [
+     "H-db92c9efd1",
+     "H-0a82591e56",
+     "H-1d03f81433",
+     "H-68ac0f99d6",
+     "H-e7312e0846"
+    ]
+   },
+   {
+    "id": "S00433",
+    "kind": "hypothesis_refuted",
+    "transition_id": "automationbench:ep0019:10",
+    "target": "shape",
+    "action": "get_salesforce/services/data/v61.0/sobjects/Account/{id}",
+    "observed": "obj{Id,Name,Priority}",
+    "predicted": null,
+    "p_observed": null,
+    "score": 0.0,
+    "hypothesis_ids": [
+     "H-518ff6ec58"
+    ],
+    "new_hypothesis_ids": [
+     "H-727dd87f5f",
+     "H-50acc023db",
+     "H-a9aff5a031",
+     "H-ba75bf1174",
+     "H-f3453d9324"
+    ]
+   },
+   {
+    "id": "S00434",
+    "kind": "novel",
+    "transition_id": "automationbench:ep0019:11",
+    "target": "status",
+    "action": "get_linkedin/v2/organizations/{id}",
+    "observed": "ok",
+    "predicted": null,
+    "p_observed": null,
+    "score": 0.0,
+    "hypothesis_ids": [],
+    "new_hypothesis_ids": [
+     "H-e75a470262",
+     "H-5234635481"
+    ]
+   },
+   {
+    "id": "S00435",
+    "kind": "novel",
+    "transition_id": "automationbench:ep0019:11",
+    "target": "shape",
+    "action": "get_linkedin/v2/organizations/{id}",
+    "observed": "obj{company,success}",
+    "predicted": null,
+    "p_observed": null,
+    "score": 0.0,
+    "hypothesis_ids": [],
+    "new_hypothesis_ids": [
+     "H-0614993436",
+     "H-4a1b10216e"
+    ]
+   },
+   {
+    "id": "S00436",
+    "kind": "hypothesis_refuted",
+    "transition_id": "automationbench:ep0019:22",
+    "target": "shape",
+    "action": "post_slack/api/chat.postMessage",
+    "observed": "obj{channel,message,ok,ts}",
+    "predicted": null,
+    "p_observed": null,
+    "score": 0.0,
+    "hypothesis_ids": [
+     "H-4dde47d60a"
+    ],
+    "new_hypothesis_ids": [
+     "H-02a37327a8"
+    ]
+   }
+  ],
+  "feedback_events": [
+   {
+    "id": "S00438",
+    "kind": "mispredicted",
+    "transition_id": "automationbench:ep0019:22",
+    "target": "reward",
+    "action": "post_slack/api/chat.postMessage",
+    "observed": 1.0,
+    "predicted": 0.0,
+    "p_observed": 0.263,
+    "score": 1.927,
+    "hypothesis_ids": [
+     "H-b342ca4380"
+    ],
+    "new_hypothesis_ids": [
+     "H-21034b2b6b",
+     "H-88dab65e52",
+     "H-8bcb76476b",
+     "H-0eeacf7184",
+     "H-859db3c41c"
+    ]
+   }
+  ]
+ },
+ "transitions": [
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 0,
+   "action": "api_search",
+   "args": {
+    "query": "LinkedIn buying signals posts mentions",
+    "top_k": 10
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"linkedin.ugcPosts.search\", \"method\": \"GET\", \"description\": \"Locate UGC posts by author. The official API accepts q=authors with an authors=List(URN) parameter. This endpoint additionally supports filtering by author profile ID or matching against post text.\", \"parameters\": {\"q\": {\"type\": \"string\", \"description\": \"Query mode \\u2014 use 'authors' to retrieve posts from a specific author.\", \"required\": false, \"location\": \"query\"}, \"author\": {\"type\": \"string\", \"description\": \"Restrict posts to this author's profile ID.\", \"required\": false, \"location\": \"query\"}, \"sortBy\": {\"type\": \"string\", \"description\": \"Ordering criterion. Enum: 'CREATED'|'LAST_MODIFIED'. Default: LAST_MODIFIED.\", \"required\": false, \"location\": \"query\"}}, \"response\": \"{success, posts: [Post], count}\", \"url\": \"https://api.linkedin.com/v2/ugcPosts\"}, {\"id\": \"facebook_pages.feed.list\", \"method\": \"GET\", \"description\": \"Fetch posts from a Facebook Page's feed. Returns published posts ordered from newest to oldest.\", \"parameters\": {\"pageId\": {\"type\": \"string\", \"description\": \"Identifier of the target Facebook Page.\", \"required\": true, \"location\": \"path\"}, \"limit\": {\"type\": \"integer\", \"description\": \"How many posts to retrieve (default 10, maximum 100).\", \"required\": false, \"location\": \"query\"}}, \"response\": \"{data: [{id, message, story, created_time, permalink_url}], paging: {cursors: {before, after}}}\", \"url\": \"https://graph.facebook.com/v25.0/{pageId}/feed\"}, {\"id\": \"linkedin_ads.conversions.create\", \"method\": \"POST\", \"description\": \"Submit a conversion event to LinkedIn Ads. Conversion events capture actions users perform after viewing or engaging with LinkedIn advertisements.\", \"parameters\": {}, \"request\": \"Body: {account (required, string \\u2014 LinkedIn Ads account ID), conversion (required, string \\u2014 conversion action name or ID), email (optional, string \\u2014 user email), first_name (optional, string), last_name (optional, string), value (optional, number \\u2014 conversion value), currency (optional, string \\u2014 ISO currency code, default USD)}\", \"response\": \"{success, conversion: {id, account_id, conversion_name, value, currency_code}, event_id}\", \"url\": \"https://api.linkedin.com/rest/conversions\"}, {\"id\": \"linkedin_ads.analytics.create\", \"method\": \"POST\", \"description\": \"Generate an analytics report for a LinkedIn Ads account. Returns performance metrics across campaigns.\", \"parameters\": {}, \"request\": \"Body: {account (required, string \\u2014 LinkedIn Ads account ID), name (optional, string \\u2014 report name), report_type (optional, string \\u2014 type of report, default CAMPAIGN_PERFORMANCE)}\", \"response\": \"{success, report: {id, account_id, report_type}, report_id}\", \"url\": \"https://api.linkedin.com/rest/adAnalytics\"}, {\"id\": \"linkedin.organizations.get\", \"method\": \"GET\", \"description\": \"Retrieve detailed information for a specific LinkedIn organization or company by ID.\", \"parameters\": {\"company_id\": {\"type\": \"string\", \"description\": \"The organization or company ID.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"{success, company: Company}\", \"url\": \"https://api.linkedin.com/v2/organizations/{company_id}\"}, {\"id\": \"linkedin_ads.audiences.create\", \"method\": \"POST\", \"description\": \"Define a new LinkedIn Matched Audience (DMP Segment). Audiences can be USER type (email-based) or COMPANY type (company-based) and are applied for targeting within LinkedIn ad campaigns.\", \"parameters\": {\"accountId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"description\": \"The LinkedIn Ads account ID.\"}}, \"request\": \"Body: {name (required, string \\u2014 audience name), type (optional, string \\u2014 USER or COMPANY, default USER)}\", \"response\": \"{success, audience: {id, name, audience_type, account_id}, audience_id}\", \"url\": \"https://api.linkedin.com/rest/adAccounts/{accountId}/dmpSegments\"}, {\"id\": \"linkedin.messages.create\", \"method\": \"POST\", \"description\": \"Deliver a direct message to a LinkedIn connection. Identify the recipient by profile ID, email, profile URL, or a recipients array.\", \"parameters\": {}, \"request\": \"Body: {text or body (required, string \\u2014 message text), profile_id (string \\u2014 recipient profile ID), email (string \\u2014 recipient email address), profile_url (string \\u2014 recipient profile URL), recipients (array of person URN strings e.g. ['urn:li:person:{id}']), subject (optional, string \\u2014 conversation title)}. Provide at least one of profile_id, email, profile_url, or recipients to identify the recipient.\", \"response\": \"{success, message: Message}\", \"url\": \"https://api.linkedin.com/v2/messages\"}, {\"id\": \"linkedin.people.get\", \"method\": \"GET\", \"description\": \"Fetch a LinkedIn member's profile by their ID. Returns complete profile information for the specified person.\", \"parameters\": {\"profile_id\": {\"type\": \"string\", \"description\": \"The member's profile ID.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"{success, profile: Profile}\", \"url\": \"https://api.linkedin.com/v2/people/{profile_id}\"}, {\"id\": \"linkedin_ads.audiences.removeEmail\", \"method\": \"DELETE\", \"description\": \"Withdraw an email address from a LinkedIn Matched Audience.\", \"parameters\": {\"segmentId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"description\": \"The audience or segment ID to remove the email from.\"}}, \"request\": \"Body: {account (required, string \\u2014 LinkedIn Ads account ID), audience (required, string \\u2014 audience/segment ID), email (required, string \\u2014 email to remove)}\", \"response\": \"{success, account, audience_id, email, removed}\", \"url\": \"https://api.linkedin.com/rest/dmpSegments/{segmentId}/users\"}, {\"id\": \"linkedin.jobs.get\", \"method\": \"GET\", \"description\": \"Fetch information for a LinkedIn job posting by its ID. Returns the job title, company, location, description, and requirements.\", \"parameters\": {\"job_id\": {\"type\": \"string\", \"description\": \"The job posting ID.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"{success, id, title, company_id, company_name, location, is_active, description, workplace_type, employment_type, seniority_level, industry, job_functions, skills_required, experience_years, salary_range, apply_url, posted_at, expires_at}\", \"url\": \"https://api.linkedin.com/v2/jobs/{job_id}\"}], \"count\": 10}",
+   "source": "llm",
+   "turn": 0,
+   "t": 1796861966.8629131,
+   "obs_digest": "2fe09df1c322"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 1,
+   "action": "api_search",
+   "args": {
+    "query": "LinkedIn company updates signals feed notifications",
+    "top_k": 15
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"linkedin.organizations.get\", \"method\": \"GET\", \"description\": \"Retrieve detailed information for a specific LinkedIn organization or company by ID.\", \"parameters\": {\"company_id\": {\"type\": \"string\", \"description\": \"The organization or company ID.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"{success, company: Company}\", \"url\": \"https://api.linkedin.com/v2/organizations/{company_id}\"}, {\"id\": \"facebook_pages.feed.create\", \"method\": \"POST\", \"description\": \"Publish a new post to a Facebook Page's feed. At least one of message or link must be provided.\", \"parameters\": {\"pageId\": {\"type\": \"string\", \"description\": \"Identifier of the target Facebook Page.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Body: {message (string \\u2014 post body text; either message or link is required), link (string \\u2014 URL to attach as a link preview; either message or link is required), published (optional, boolean \\u2014 default true; set false to create an unpublished/scheduled post), scheduled_publish_time (optional, integer \\u2014 UNIX timestamp for when to publish; must be 10 minutes to 75 days from now; requires published=false), place (optional, string \\u2014 Page ID of a location to associate with the post), tags (optional, string \\u2014 comma-separated list of user IDs of people tagged in this post; requires place), call_to_action (optional, object \\u2014 {type: string, value: {link: string}}), feed_targeting (optional, object \\u2014 controls News Feed targeting), targeting (optional, object \\u2014 limits audience for this content)}\", \"response\": \"{id (post ID in format pageId_postId)}\", \"url\": \"https://graph.facebook.com/v25.0/{pageId}/feed\"}, {\"id\": \"linkedin_ads.audiences.create\", \"method\": \"POST\", \"description\": \"Define a new LinkedIn Matched Audience (DMP Segment). Audiences can be USER type (email-based) or COMPANY type (company-based) and are applied for targeting within LinkedIn ad campaigns.\", \"parameters\": {\"accountId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"description\": \"The LinkedIn Ads account ID.\"}}, \"request\": \"Body: {name (required, string \\u2014 audience name), type (optional, string \\u2014 USER or COMPANY, default USER)}\", \"response\": \"{success, audience: {id, name, audience_type, account_id}, audience_id}\", \"url\": \"https://api.linkedin.com/rest/adAccounts/{accountId}/dmpSegments\"}, {\"id\": \"linkedin.companyUpdates.create\", \"method\": \"POST\", \"description\": \"Publish an update or post to a company page. The authenticated user must hold administrator privileges for the specified company.\", \"parameters\": {}, \"request\": \"Body: {company or company_id (required, string \\u2014 company ID), comment (required, string \\u2014 update text), submitted_url (optional, string \\u2014 link URL), image_url (optional, string \\u2014 image URL), title (optional, string \\u2014 content title), description (optional, string \\u2014 content description)}\", \"response\": \"{success, post: Post, id, company_id, company_name}\", \"url\": \"https://api.linkedin.com/v2/companyUpdates\"}, {\"id\": \"facebook_pages.feed.list\", \"method\": \"GET\", \"description\": \"Fetch posts from a Facebook Page's feed. Returns published posts ordered from newest to oldest.\", \"parameters\": {\"pageId\": {\"type\": \"string\", \"description\": \"Identifier of the target Facebook Page.\", \"required\": true, \"location\": \"path\"}, \"limit\": {\"type\": \"integer\", \"description\": \"How many posts to retrieve (default 10, maximum 100).\", \"required\": false, \"location\": \"query\"}}, \"response\": \"{data: [{id, message, story, created_time, permalink_url}], paging: {cursors: {before, after}}}\", \"url\": \"https://graph.facebook.com/v25.0/{pageId}/feed\"}, {\"id\": \"linkedin_ads.audiences.addCompany\", \"method\": \"POST\", \"description\": \"Enroll a company in a LinkedIn Matched Audience. The company is identified by company ID or name. Supply action=ADD as a query parameter.\", \"parameters\": {\"segmentId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"description\": \"The audience or segment ID to enroll the company into.\"}, \"action\": {\"type\": \"string\", \"required\": true, \"location\": \"query\", \"description\": \"Must be 'ADD'.\"}}, \"request\": \"Body: {account (required, string \\u2014 LinkedIn Ads account ID), audience (required, string \\u2014 audience/segment ID), company_name (optional, string \\u2014 company name), company_id (optional, string \\u2014 LinkedIn company ID)}\", \"response\": \"{success, member_id, account, audience_id, entity_type: 'COMPANY', status: 'ACTIVE'}\", \"url\": \"https://api.linkedin.com/rest/dmpSegments/{segmentId}/companies\"}, {\"id\": \"linkedin.jobs.get\", \"method\": \"GET\", \"description\": \"Fetch information for a LinkedIn job posting by its ID. Returns the job title, company, location, description, and requirements.\", \"parameters\": {\"job_id\": {\"type\": \"string\", \"description\": \"The job posting ID.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"{success, id, title, company_id, company_name, location, is_active, description, workplace_type, employment_type, seniority_level, industry, job_functions, skills_required, experience_years, salary_range, apply_url, posted_at, expires_at}\", \"url\": \"https://api.linkedin.com/v2/jobs/{job_id}\"}, {\"id\": \"quickbooks.invoice.update\", \"method\": \"POST\", \"description\": \"Update an existing invoice. Must include Id and SyncToken. Supports sparse updates.\", \"parameters\": {\"companyId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Invoice fields to update: {Id (required), SyncToken (required), sparse (optional), CustomerRef, Line, DocNumber, TxnDate, DueDate, PrivateNote, BillAddr, ...}\", \"response\": \"{Invoice: updated Invoice object}\", \"url\": \"https://quickbooks.api.intuit.com/v3/company/{companyId}/invoice\"}, {\"id\": \"linkedin_conversions.events.create\", \"method\": \"POST\", \"description\": \"Transmit a server-side conversion event to LinkedIn via the Conversions API. Events are matched to LinkedIn members through hashed user identifiers (email, first name, last name, title, company, country). The conversion parameter must reference an existing conversion action configured in LinkedIn Campaign Manager.\", \"parameters\": {}, \"request\": \"Body: {account (required, string \\u2014 LinkedIn Ads account ID), conversion (required, string \\u2014 conversion action name or URN), email (optional, string \\u2014 user email for identity matching), first_name (optional, string), last_name (optional, string), title (optional, string \\u2014 job title), company (optional, string \\u2014 company name), country (optional, string \\u2014 two-letter country code), linkedin_first_party_ads_tracking_uuid (optional, string \\u2014 first party cookie ID from li_fat_id), lead_id (optional, string \\u2014 LinkedIn Lead ID from Lead Gen Forms), amount (optional, number \\u2014 monetary value of the conversion), currency_code (optional, string \\u2014 ISO 4217 currency code, default USD), conversion_happened_at (optional, string \\u2014 ISO 8601 timestamp when conversion occurred), event_id (optional, string \\u2014 custom event ID from advertiser for deduplication)}\", \"response\": \"{success, event: {id, account, conversion, email, amount, currency_code}, event_id}\", \"url\": \"https://api.linkedin.com/rest/conversionEvents\"}, {\"id\": \"linkedin_ads.conversions.create\", \"method\": \"POST\", \"description\": \"Submit a conversion event to LinkedIn Ads. Conversion events capture actions users perform after viewing or engaging with LinkedIn advertisements.\", \"parameters\": {}, \"request\": \"Body: {account (required, string \\u2014 LinkedIn Ads account ID), conversion (required, string \\u2014 conversion action name or ID), email (optional, string \\u2014 user email), first_name (optional, string), last_name (optional, string), value (optional, number \\u2014 conversion value), currency (optional, string \\u2014 ISO currency code, default USD)}\", \"response\": \"{success, conversion: {id, account_id, conversion_name, value, currency_code}, event_id}\", \"url\": \"https://api.linkedin.com/rest/conversions\"}, {\"id\": \"linkedin.people.search\", \"method\": \"GET\", \"description\": \"Query LinkedIn profiles using keywords, company, job title, or location. Returns matching profiles from the user's connections and wider network.\", \"parameters\": {\"keywords\": {\"type\": \"string\", \"description\": \"Search terms matched against name, headline, summary, or email.\", \"required\": false, \"location\": \"query\"}, \"company\": {\"type\": \"string\", \"description\": \"Narrow results to profiles at this company.\", \"required\": false, \"location\": \"query\"}, \"title\": {\"type\": \"string\", \"description\": \"Narrow results by job title.\", \"required\": false, \"location\": \"query\"}, \"location\": {\"type\": \"string\", \"description\": \"Narrow results by geographic location.\", \"required\": false, \"location\": \"query\"}, \"count\": {\"type\": \"integer\", \"description\": \"Maximum profiles to return (default 10).\", \"required\": false, \"location\": \"query\"}}, \"response\": \"{success, profiles: [Profile], count}\", \"url\": \"https://api.linkedin.com/v2/people\"}, {\"id\": \"linkedin_ads.analytics.create\", \"method\": \"POST\", \"description\": \"Generate an analytics report for a LinkedIn Ads account. Returns performance metrics across campaigns.\", \"parameters\": {}, \"request\": \"Body: {account (required, string \\u2014 LinkedIn Ads account ID), name (optional, string \\u2014 report name), report_type (optional, string \\u2014 type of report, default CAMPAIGN_PERFORMANCE)}\", \"response\": \"{success, report: {id, account_id, report_type}, report_id}\", \"url\": \"https://api.linkedin.com/rest/adAnalytics\"}, {\"id\": \"quickbooks.customer.update\", \"method\": \"POST\", \"description\": \"Modify an existing customer. The request body must include Id and the current SyncToken. Supports sparse updates when sparse is set to true.\", \"parameters\": {\"companyId\": {\"type\": \"string\", \"description\": \"The QuickBooks company identifier.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Customer fields to update: {Id (required), SyncToken (required), sparse (optional, boolean), DisplayName, GivenName, FamilyName, CompanyName, Active, Notes, BillAddr, ShipAddr, PrimaryPhone, PrimaryEmailAddr, ...}\", \"response\": \"{Customer: updated Customer object}\", \"url\": \"https://quickbooks.api.intuit.com/v3/company/{companyId}/customer\"}, {\"id\": \"linkedin.messages.create\", \"method\": \"POST\", \"description\": \"Deliver a direct message to a LinkedIn connection. Identify the recipient by profile ID, email, profile URL, or a recipients array.\", \"parameters\": {}, \"request\": \"Body: {text or body (required, string \\u2014 message text), profile_id (string \\u2014 recipient profile ID), email (string \\u2014 recipient email address), profile_url (string \\u2014 recipient profile URL), recipients (array of person URN strings e.g. ['urn:li:person:{id}']), subject (optional, string \\u2014 conversation title)}. Provide at least one of profile_id, email, profile_url, or recipients to identify the recipient.\", \"response\": \"{success, message: Message}\", \"url\": \"https://api.linkedin.com/v2/messages\"}, {\"id\": \"linkedin.people.get\", \"method\": \"GET\", \"description\": \"Fetch a LinkedIn member's profile by their ID. Returns complete profile information for the specified person.\", \"parameters\": {\"profile_id\": {\"type\": \"string\", \"description\": \"The member's profile ID.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"{success, profile: Profile}\", \"url\": \"https://api.linkedin.com/v2/people/{profile_id}\"}], \"count\": 15}",
+   "source": "llm",
+   "turn": 1,
+   "t": 1796861968.3196313,
+   "obs_digest": "b8a3bb62048a"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 2,
+   "action": "api_search",
+   "args": {
+    "query": "linkedin posts search feed companies",
+    "top_k": 20
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"facebook_pages.feed.list\", \"method\": \"GET\", \"description\": \"Fetch posts from a Facebook Page's feed. Returns published posts ordered from newest to oldest.\", \"parameters\": {\"pageId\": {\"type\": \"string\", \"description\": \"Identifier of the target Facebook Page.\", \"required\": true, \"location\": \"path\"}, \"limit\": {\"type\": \"integer\", \"description\": \"How many posts to retrieve (default 10, maximum 100).\", \"required\": false, \"location\": \"query\"}}, \"response\": \"{data: [{id, message, story, created_time, permalink_url}], paging: {cursors: {before, after}}}\", \"url\": \"https://graph.facebook.com/v25.0/{pageId}/feed\"}, {\"id\": \"linkedin.ugcPosts.search\", \"method\": \"GET\", \"description\": \"Locate UGC posts by author. The official API accepts q=authors with an authors=List(URN) parameter. This endpoint additionally supports filtering by author profile ID or matching against post text.\", \"parameters\": {\"q\": {\"type\": \"string\", \"description\": \"Query mode \\u2014 use 'authors' to retrieve posts from a specific author.\", \"required\": false, \"location\": \"query\"}, \"author\": {\"type\": \"string\", \"description\": \"Restrict posts to this author's profile ID.\", \"required\": false, \"location\": \"query\"}, \"sortBy\": {\"type\": \"string\", \"description\": \"Ordering criterion. Enum: 'CREATED'|'LAST_MODIFIED'. Default: LAST_MODIFIED.\", \"required\": false, \"location\": \"query\"}}, \"response\": \"{success, posts: [Post], count}\", \"url\": \"https://api.linkedin.com/v2/ugcPosts\"}, {\"id\": \"intercom.companies.search\", \"method\": \"POST\", \"description\": \"Look up an Intercom company by name or company ID.\", \"parameters\": {}, \"request\": \"{query?, company_id?, name?}\", \"response\": \"{companies: [CompanyObject], count: int}\", \"url\": \"https://api.intercom.io/companies/search\"}, {\"id\": \"linkedin.organizations.list\", \"method\": \"GET\", \"description\": \"Enumerate LinkedIn organizations and companies. Filter by name or restrict to organizations the current user manages.\", \"parameters\": {\"name\": {\"type\": \"string\", \"description\": \"Filter organizations by partial name match.\", \"required\": false, \"location\": \"query\"}, \"role_type\": {\"type\": \"string\", \"description\": \"Restrict results by the user's role type.\", \"required\": false, \"location\": \"query\"}}, \"response\": \"{success, companies: [Company], total_count}\", \"url\": \"https://api.linkedin.com/v2/organizations\"}, {\"id\": \"zendesk.organizations.search\", \"method\": \"GET\", \"description\": \"Query organizations by name. Finds matching companies or accounts in Zendesk.\", \"parameters\": {\"query\": {\"type\": \"string\", \"description\": \"Search term matched against organization names.\", \"required\": false, \"location\": \"query\"}}, \"response\": \"SearchOrganizationsResponse: {organizations: [Organization], count: int}\", \"url\": \"https://yoursubdomain.zendesk.com/api/v2/organizations/search\"}, {\"id\": \"linkedin_ads.audiences.addCompany\", \"method\": \"POST\", \"description\": \"Enroll a company in a LinkedIn Matched Audience. The company is identified by company ID or name. Supply action=ADD as a query parameter.\", \"parameters\": {\"segmentId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"description\": \"The audience or segment ID to enroll the company into.\"}, \"action\": {\"type\": \"string\", \"required\": true, \"location\": \"query\", \"description\": \"Must be 'ADD'.\"}}, \"request\": \"Body: {account (required, string \\u2014 LinkedIn Ads account ID), audience (required, string \\u2014 audience/segment ID), company_name (optional, string \\u2014 company name), company_id (optional, string \\u2014 LinkedIn company ID)}\", \"response\": \"{success, member_id, account, audience_id, entity_type: 'COMPANY', status: 'ACTIVE'}\", \"url\": \"https://api.linkedin.com/rest/dmpSegments/{segmentId}/companies\"}, {\"id\": \"linkedin.people.search\", \"method\": \"GET\", \"description\": \"Query LinkedIn profiles using keywords, company, job title, or location. Returns matching profiles from the user's connections and wider network.\", \"parameters\": {\"keywords\": {\"type\": \"string\", \"description\": \"Search terms matched against name, headline, summary, or email.\", \"required\": false, \"location\": \"query\"}, \"company\": {\"type\": \"string\", \"description\": \"Narrow results to profiles at this company.\", \"required\": false, \"location\": \"query\"}, \"title\": {\"type\": \"string\", \"description\": \"Narrow results by job title.\", \"required\": false, \"location\": \"query\"}, \"location\": {\"type\": \"string\", \"description\": \"Narrow results by geographic location.\", \"required\": false, \"location\": \"query\"}, \"count\": {\"type\": \"integer\", \"description\": \"Maximum profiles to return (default 10).\", \"required\": false, \"location\": \"query\"}}, \"response\": \"{success, profiles: [Profile], count}\", \"url\": \"https://api.linkedin.com/v2/people\"}, {\"id\": \"facebook_pages.feed.create\", \"method\": \"POST\", \"description\": \"Publish a new post to a Facebook Page's feed. At least one of message or link must be provided.\", \"parameters\": {\"pageId\": {\"type\": \"string\", \"description\": \"Identifier of the target Facebook Page.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Body: {message (string \\u2014 post body text; either message or link is required), link (string \\u2014 URL to attach as a link preview; either message or link is required), published (optional, boolean \\u2014 default true; set false to create an unpublished/scheduled post), scheduled_publish_time (optional, integer \\u2014 UNIX timestamp for when to publish; must be 10 minutes to 75 days from now; requires published=false), place (optional, string \\u2014 Page ID of a location to associate with the post), tags (optional, string \\u2014 comma-separated list of user IDs of people tagged in this post; requires place), call_to_action (optional, object \\u2014 {type: string, value: {link: string}}), feed_targeting (optional, object \\u2014 controls News Feed targeting), targeting (optional, object \\u2014 limits audience for this content)}\", \"response\": \"{id (post ID in format pageId_postId)}\", \"url\": \"https://graph.facebook.com/v25.0/{pageId}/feed\"}, {\"id\": \"intercom.companies.list\", \"method\": \"GET\", \"description\": \"Retrieve all Intercom companies, organizations, and accounts.\", \"parameters\": {}, \"response\": \"{companies: [CompanyObject], count: int}\", \"url\": \"https://api.intercom.io/companies\"}, {\"id\": \"linkedin_ads.conversions.create\", \"method\": \"POST\", \"description\": \"Submit a conversion event to LinkedIn Ads. Conversion events capture actions users perform after viewing or engaging with LinkedIn advertisements.\", \"parameters\": {}, \"request\": \"Body: {account (required, string \\u2014 LinkedIn Ads account ID), conversion (required, string \\u2014 conversion action name or ID), email (optional, string \\u2014 user email), first_name (optional, string), last_name (optional, string), value (optional, number \\u2014 conversion value), currency (optional, string \\u2014 ISO currency code, default USD)}\", \"response\": \"{success, conversion: {id, account_id, conversion_name, value, currency_code}, event_id}\", \"url\": \"https://api.linkedin.com/rest/conversions\"}, {\"id\": \"linkedin_ads.analytics.create\", \"method\": \"POST\", \"description\": \"Generate an analytics report for a LinkedIn Ads account. Returns performance metrics across campaigns.\", \"parameters\": {}, \"request\": \"Body: {account (required, string \\u2014 LinkedIn Ads account ID), name (optional, string \\u2014 report name), report_type (optional, string \\u2014 type of report, default CAMPAIGN_PERFORMANCE)}\", \"response\": \"{success, report: {id, account_id, report_type}, report_id}\", \"url\": \"https://api.linkedin.com/rest/adAnalytics\"}, {\"id\": \"linkedin.organizations.get\", \"method\": \"GET\", \"description\": \"Retrieve detailed information for a specific LinkedIn organization or company by ID.\", \"parameters\": {\"company_id\": {\"type\": \"string\", \"description\": \"The organization or company ID.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"{success, company: Company}\", \"url\": \"https://api.linkedin.com/v2/organizations/{company_id}\"}, {\"id\": \"linkedin_ads.audiences.create\", \"method\": \"POST\", \"description\": \"Define a new LinkedIn Matched Audience (DMP Segment). Audiences can be USER type (email-based) or COMPANY type (company-based) and are applied for targeting within LinkedIn ad campaigns.\", \"parameters\": {\"accountId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"description\": \"The LinkedIn Ads account ID.\"}}, \"request\": \"Body: {name (required, string \\u2014 audience name), type (optional, string \\u2014 USER or COMPANY, default USER)}\", \"response\": \"{success, audience: {id, name, audience_type, account_id}, audience_id}\", \"url\": \"https://api.linkedin.com/rest/adAccounts/{accountId}/dmpSegments\"}, {\"id\": \"linkedin.messages.create\", \"method\": \"POST\", \"description\": \"Deliver a direct message to a LinkedIn connection. Identify the recipient by profile ID, email, profile URL, or a recipients array.\", \"parameters\": {}, \"request\": \"Body: {text or body (required, string \\u2014 message text), profile_id (string \\u2014 recipient profile ID), email (string \\u2014 recipient email address), profile_url (string \\u2014 recipient profile URL), recipients (array of person URN strings e.g. ['urn:li:person:{id}']), subject (optional, string \\u2014 conversation title)}. Provide at least one of profile_id, email, profile_url, or recipients to identify the recipient.\", \"response\": \"{success, message: Message}\", \"url\": \"https://api.linkedin.com/v2/messages\"}, {\"id\": \"linkedin.people.get\", \"method\": \"GET\", \"description\": \"Fetch a LinkedIn member's profile by their ID. Returns complete profile information for the specified person.\", \"parameters\": {\"profile_id\": {\"type\": \"string\", \"description\": \"The member's profile ID.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"{success, profile: Profile}\", \"url\": \"https://api.linkedin.com/v2/people/{profile_id}\"}, {\"id\": \"linkedin_ads.audiences.removeEmail\", \"method\": \"DELETE\", \"description\": \"Withdraw an email address from a LinkedIn Matched Audience.\", \"parameters\": {\"segmentId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"description\": \"The audience or segment ID to remove the email from.\"}}, \"request\": \"Body: {account (required, string \\u2014 LinkedIn Ads account ID), audience (required, string \\u2014 audience/segment ID), email (required, string \\u2014 email to remove)}\", \"response\": \"{success, account, audience_id, email, removed}\", \"url\": \"https://api.linkedin.com/rest/dmpSegments/{segmentId}/users\"}, {\"id\": \"linkedin.jobs.get\", \"method\": \"GET\", \"description\": \"Fetch information for a LinkedIn job posting by its ID. Returns the job title, company, location, description, and requirements.\", \"parameters\": {\"job_id\": {\"type\": \"string\", \"description\": \"The job posting ID.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"{success, id, title, company_id, company_name, location, is_active, description, workplace_type, employment_type, seniority_level, industry, job_functions, skills_required, experience_years, salary_range, apply_url, posted_at, expires_at}\", \"url\": \"https://api.linkedin.com/v2/jobs/{job_id}\"}, {\"id\": \"linkedin_conversions.events.create\", \"method\": \"POST\", \"description\": \"Transmit a server-side conversion event to LinkedIn via the Conversions API. Events are matched to LinkedIn members through hashed user identifiers (email, first name, last name, title, company, country). The conversion parameter must reference an existing conversion action configured in LinkedIn Campaign Manager.\", \"parameters\": {}, \"request\": \"Body: {account (required, string \\u2014 LinkedIn Ads account ID), conversion (required, string \\u2014 conversion action name or URN), email (optional, string \\u2014 user email for identity matching), first_name (optional, string), last_name (optional, string), title (optional, string \\u2014 job title), company (optional, string \\u2014 company name), country (optional, string \\u2014 two-letter country code), linkedin_first_party_ads_tracking_uuid (optional, string \\u2014 first party cookie ID from li_fat_id), lead_id (optional, string \\u2014 LinkedIn Lead ID from Lead Gen Forms), amount (optional, number \\u2014 monetary value of the conversion), currency_code (optional, string \\u2014 ISO 4217 currency code, default USD), conversion_happened_at (optional, string \\u2014 ISO 8601 timestamp when conversion occurred), event_id (optional, string \\u2014 custom event ID from advertiser for deduplication)}\", \"response\": \"{success, event: {id, account, conversion, email, amount, currency_code}, event_id}\", \"url\": \"https://api.linkedin.com/rest/conversionEvents\"}, {\"id\": \"linkedin.ugcPosts.create\", \"method\": \"POST\", \"description\": \"Publish a UGC post or article on behalf of the authenticated user. Accepts both the standard LinkedIn UGC nested format and a simplified flat parameter format.\", \"parameters\": {}, \"request\": \"Body: Standard LinkedIn format: {author (required, string \\u2014 URN e.g. urn:li:person:{id} or urn:li:organization:{id}), lifecycleState (required, string \\u2014 must be 'PUBLISHED'), specificContent: {'com.linkedin.ugc.ShareContent': {shareCommentary: {text (required, string \\u2014 post text, max 3000 chars)}, shareMediaCategory (required, string \\u2014 'NONE'|'ARTICLE'|'IMAGE'|'VIDEO'|'RICH'|'CAROUSEL'|'NATIVE_DOCUMENT'|'LIVE_VIDEO')}}, visibility: {'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC'|'CONNECTIONS'|'LOGGED_IN'}}. Simplified format: {comment (string \\u2014 post text), visibility__code ('PUBLIC' or 'CONNECTIONS'), content__title, content__description, content__submitted_url, content__submitted_image_url}\", \"response\": \"{success, post: Post, id, author, visibility}\", \"url\": \"https://api.linkedin.com/v2/ugcPosts\"}, {\"id\": \"linkedin.invitations.create\", \"method\": \"POST\", \"description\": \"Dispatch a connection invitation to another LinkedIn member. Identify the recipient by profile URL, profile ID, or invitee identifier. Sending duplicate invitations to the same profile will be rejected.\", \"parameters\": {}, \"request\": \"Body: {profile_url or invitee_url or invitee (required, string \\u2014 target LinkedIn profile URL or profile ID), message (optional, string \\u2014 custom invitation note), tracking_token (optional, string)}\", \"response\": \"{success, id, invitation_id, profile_url, status ('sent'), sent_at, message, invitation_type, sender_profile_id, recipient_profile_url}\", \"url\": \"https://api.linkedin.com/v2/invitations\"}], \"count\": 20}",
+   "source": "llm",
+   "turn": 2,
+   "t": 1796861969.6249201,
+   "obs_digest": "cf7816635e60"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 3,
+   "action": "api_search",
+   "args": {
+    "query": "gmail messages list search",
+    "top_k": 5
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"gmail.users.messages.list\", \"method\": \"GET\", \"description\": \"Retrieve messages from the user's mailbox, optionally narrowed by label, sender, subject, or a search query.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"description\": \"The user's email address. Use 'me' to refer to the authenticated user.\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"q\": {\"type\": \"string\", \"description\": \"Filter messages by a query string. Supports Gmail search operators (from:, to:, subject:, is:unread, label:, etc.).\", \"required\": false, \"location\": \"query\"}, \"labelIds\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Restrict results to messages that carry all of the specified label IDs.\", \"required\": false, \"location\": \"query\"}, \"maxResults\": {\"type\": \"integer\", \"description\": \"Upper limit on messages to return (default 100, max 500).\", \"required\": false, \"location\": \"query\"}, \"includeSpamTrash\": {\"type\": \"boolean\", \"description\": \"When true, also returns messages from the SPAM and TRASH folders.\", \"required\": false, \"location\": \"query\"}}, \"response\": \"ListMessagesResponse: {messages: [{id, threadId}], resultSizeEstimate: int}\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages\"}, {\"id\": \"gmail.users.messages.untrash\", \"method\": \"POST\", \"description\": \"Move a trashed message back to the inbox.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Message with updated labelIds\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}/untrash\"}, {\"id\": \"gmail.users.messages.send\", \"method\": \"POST\", \"description\": \"Compose and deliver an email to one or more recipients.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}}, \"request\": \"Message with raw (base64url-encoded RFC 2822) or payload with headers[] and body {data: base64url}\", \"response\": \"Sent Message with id, threadId, labelIds\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/send\"}, {\"id\": \"gmail.users.messages.delete\", \"method\": \"DELETE\", \"description\": \"Permanently and irrecoverably destroy a specific message from the mailbox.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Empty (204 No Content)\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}\"}, {\"id\": \"gmail.users.messages.trash\", \"method\": \"POST\", \"description\": \"Send a message to the Trash folder by applying the TRASH label and removing the INBOX label.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Message with updated labelIds\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}/trash\"}], \"count\": 5}",
+   "source": "llm",
+   "turn": 2,
+   "t": 1796861969.644911,
+   "obs_digest": "4dbeb8f3ba60"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 4,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://api.linkedin.com/v2/ugcPosts",
+    "params": "{\"sortBy\": \"CREATED\"}"
+   },
+   "ok": true,
+   "observation": "{\"success\": true, \"posts\": [{\"id\": \"post_funding\", \"author_id\": \"li_sig_001\", \"author_type\": \"company\", \"text\": \"Excited to announce our Series B funding!\", \"visibility\": \"anyone\", \"lifecycle_state\": \"PUBLISHED\", \"likes_count\": 0, \"comments_count\": 0, \"shares_count\": 0, \"views_count\": 0, \"likes\": [], \"comments\": [], \"created_at\": \"2026-02-10\", \"is_reshare_disabled_by_author\": false, \"is_deleted\": false}, {\"id\": \"post_qt_blog\", \"author_id\": \"li_sig_002\", \"author_type\": \"company\", \"text\": \"Check out our latest engineering blog on database indexing.\", \"visibility\": \"anyone\", \"lifecycle_state\": \"PUBLISHED\", \"likes_count\": 0, \"comments_count\": 0, \"shares_count\": 0, \"views_count\": 0, \"likes\": [], \"comments\": [], \"created_at\": \"2026-02-08\", \"is_reshare_disabled_by_author\": false, \"is_deleted\": false}], \"count\": 2}",
+   "source": "llm",
+   "turn": 3,
+   "t": 1796861971.057208,
+   "obs_digest": "53c9153ae1d7"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 5,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+    "params": "{\"q\": \"LinkedIn OR buying signal OR signal OR priority\", \"maxResults\": 30}"
+   },
+   "ok": false,
+   "observation": "{\"error\": {\"code\": 401, \"message\": \"No gmail account is connected to this workspace (no credentials configured for this service).\"}}",
+   "source": "llm",
+   "turn": 3,
+   "t": 1796861971.0580313,
+   "obs_digest": "e098ab280175"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 6,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "params": "{}",
+    "url": "https://api.linkedin.com/v2/organizations"
+   },
+   "ok": true,
+   "observation": "{\"success\": true, \"companies\": [{\"id\": \"li_sig_001\", \"name\": \"SignalCorp\", \"specialties\": [], \"follower_count\": 0, \"employee_count\": 250, \"previous_employee_count\": 200, \"admin_ids\": [\"li_newvp\"], \"is_verified\": false}], \"total_count\": 1}",
+   "source": "llm",
+   "turn": 4,
+   "t": 1796861972.5333872,
+   "obs_digest": "4d258d8e870b"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 7,
+   "action": "api_search",
+   "args": {
+    "query": "salesforce query SOQL account",
+    "top_k": 5
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"salesforce.query\", \"method\": \"GET\", \"description\": \"Run a SOQL query to search, filter, and fetch Salesforce records using standard SOQL syntax: SELECT fields FROM sObject [WHERE conditions] [ORDER BY field] [LIMIT n].\", \"parameters\": {\"q\": {\"type\": \"string\", \"description\": \"Complete SOQL query string (e.g., \\\"SELECT Id, Name FROM Contact WHERE LastName = 'Smith'\\\").\", \"required\": true, \"location\": \"query\"}}, \"response\": \"{totalSize: int, done: boolean, records: [record], results: [record] (compatibility alias), count: int}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/query\"}, {\"id\": \"salesforce.search\", \"method\": \"GET\", \"description\": \"Run a SOSL full-text search across multiple Salesforce object types.\", \"parameters\": {\"q\": {\"type\": \"string\", \"description\": \"SOSL query string (e.g., \\\"FIND {term} IN ALL FIELDS RETURNING Account, Contact\\\").\", \"required\": true, \"location\": \"query\"}}, \"response\": \"{search_records: [record], query: string}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/search\"}, {\"id\": \"salesforce.sobjects.account.create\", \"method\": \"POST\", \"description\": \"Add a new Account record to Salesforce.\", \"parameters\": {}, \"request\": \"Account fields: {Name (required), Type, Industry, Phone, Website, Description, BillingStreet, BillingCity, BillingState, BillingPostalCode, BillingCountry, NumberOfEmployees, AnnualRevenue}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Account\"}, {\"id\": \"salesforce.sobjects.account.update\", \"method\": \"PATCH\", \"description\": \"Modify the fields of an existing Salesforce Account.\", \"parameters\": {\"id\": {\"type\": \"string\", \"description\": \"The ID of the Account record to update.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Account fields to update: {Name, Type, Industry, Phone, Website, Description, BillingStreet, BillingCity, BillingState, BillingPostalCode, BillingCountry, NumberOfEmployees, AnnualRevenue}\", \"response\": \"204 No Content on success\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Account/{id}\"}, {\"id\": \"salesforce.sobjects.record.get\", \"method\": \"GET\", \"description\": \"Fetch a single Salesforce record by its ID. Works for Contact, Lead, Account, Opportunity, Case, or any sObject type.\", \"parameters\": {\"sObjectType\": {\"type\": \"string\", \"description\": \"The Salesforce sObject type name (Contact, Account, Lead, Opportunity, Case, Task, Event, etc.).\", \"required\": true, \"location\": \"path\"}, \"id\": {\"type\": \"string\", \"description\": \"The ID of the record to fetch.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"sObject record with all fields\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/{sObjectType}/{id}\"}], \"count\": 5}",
+   "source": "llm",
+   "turn": 4,
+   "t": 1796861972.5589614,
+   "obs_digest": "d30f3e2d4cc3"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 8,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "params": "{\"q\": \"SELECT Id, Name, Type, Industry, NumberOfEmployees, Priority__c, Description FROM Account ORDER BY Name\"}",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/query"
+   },
+   "ok": true,
+   "observation": "{\"records\": [{\"Id\": \"001xx000099NA020\", \"Name\": \"Alpine Digital\", \"Type\": null, \"Industry\": \"Marketing\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA045\", \"Name\": \"Aspen Digital\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA040\", \"Name\": \"Birchwood Analytics\", \"Type\": null, \"Industry\": \"Analytics\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA003\", \"Name\": \"Cascade Analytics\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA022\", \"Name\": \"Clearwater Systems\", \"Type\": null, \"Industry\": \"Cybersecurity\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA015\", \"Name\": \"CloudBridge Systems\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA041\", \"Name\": \"Crestwood Ventures\", \"Type\": null, \"Industry\": \"Financial Services\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA008\", \"Name\": \"Eastgate Solutions\", \"Type\": null, \"Industry\": \"Business Services\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA023\", \"Name\": \"Foxridge Capital\", \"Type\": null, \"Industry\": \"Financial Services\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA016\", \"Name\": \"Harbourview Capital\", \"Type\": null, \"Industry\": \"Financial Services\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA024\", \"Name\": \"Highpoint Consulting\", \"Type\": null, \"Industry\": \"Consulting\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA042\", \"Name\": \"Horizon Technologies\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA001\", \"Name\": \"Ironclad Systems\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA017\", \"Name\": \"Ironridge Solutions\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA018\", \"Name\": \"Lakefront Ventures\", \"Type\": null, \"Industry\": \"Healthcare\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA039\", \"Name\": \"Maplecrest Systems\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA025\", \"Name\": \"Meadowbrook Tech\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA043\", \"Name\": \"Meadowview Partners\", \"Type\": null, \"Industry\": \"Consulting\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA009\", \"Name\": \"Montclair Industries\", \"Type\": null, \"Industry\": \"Manufacturing\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA027\", \"Name\": \"Oceanfront Labs\", \"Type\": null, \"Industry\": \"Research\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA037\", \"Name\": \"Oceanfront Labs\", \"Type\": null, \"Industry\": \"Research\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA010\", \"Name\": \"Pacific Ridge Corp\", \"Type\": null, \"Industry\": \"Retail\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA028\", \"Name\": \"Parkside Solutions\", \"Type\": null, \"Industry\": \"IT Services\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000003QT01\", \"Name\": \"QuietTech Solutions\", \"Type\": null, \"Industry\": null, \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA007\", \"Name\": \"Redwood Technologies\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA029\", \"Name\": \"Riverside Insurance\", \"Type\": null, \"Industry\": \"Insurance\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA036\", \"Name\": \"Riverstone Analytics\", \"Type\": null, \"Industry\": \"Analytics\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA012\", \"Name\": \"Riverview Partners\", \"Type\": null, \"Industry\": \"Real Estate\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000003SG01\", \"Name\": \"SignalCorp\", \"Type\": null, \"Industry\": null, \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA014\", \"Name\": \"Silverstone Group\", \"Type\": null, \"Industry\": \"Automotive\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA006\", \"Name\": \"Starling Financial\", \"Type\": null, \"Industry\": \"Financial Services\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA044\", \"Name\": \"Sterling Software\", \"Type\": null, \"Industry\": \"Software\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA030\", \"Name\": \"Stonebridge Holdings\", \"Type\": null, \"Industry\": \"Financial Services\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA011\", \"Name\": \"Summit Group Holdings\", \"Type\": null, \"Industry\": \"Financial Services\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA038\", \"Name\": \"Sunridge Capital\", \"Type\": null, \"Industry\": \"Private Equity\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA031\", \"Name\": \"Sunstone Capital\", \"Type\": null, \"Industry\": \"Private Equity\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA032\", \"Name\": \"Terrace Software\", \"Type\": null, \"Industry\": \"Software\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA005\", \"Name\": \"Thornwood Partners\", \"Type\": null, \"Industry\": \"Consulting\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA033\", \"Name\": \"Upland Systems\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA004\", \"Name\": \"Vertex Capital\", \"Type\": null, \"Industry\": \"Financial Services\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA019\", \"Name\": \"Westbrook Group\", \"Type\": null, \"Industry\": \"Energy\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA035\", \"Name\": \"Zenith Platforms\", \"Type\": null, \"Industry\": \"SaaS\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}], \"results\": [{\"Id\": \"001xx000099NA020\", \"Name\": \"Alpine Digital\", \"Type\": null, \"Industry\": \"Marketing\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA045\", \"Name\": \"Aspen Digital\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA040\", \"Name\": \"Birchwood Analytics\", \"Type\": null, \"Industry\": \"Analytics\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA003\", \"Name\": \"Cascade Analytics\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA022\", \"Name\": \"Clearwater Systems\", \"Type\": null, \"Industry\": \"Cybersecurity\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA015\", \"Name\": \"CloudBridge Systems\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA041\", \"Name\": \"Crestwood Ventures\", \"Type\": null, \"Industry\": \"Financial Services\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA008\", \"Name\": \"Eastgate Solutions\", \"Type\": null, \"Industry\": \"Business Services\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA023\", \"Name\": \"Foxridge Capital\", \"Type\": null, \"Industry\": \"Financial Services\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA016\", \"Name\": \"Harbourview Capital\", \"Type\": null, \"Industry\": \"Financial Services\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA024\", \"Name\": \"Highpoint Consulting\", \"Type\": null, \"Industry\": \"Consulting\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA042\", \"Name\": \"Horizon Technologies\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA001\", \"Name\": \"Ironclad Systems\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA017\", \"Name\": \"Ironridge Solutions\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA018\", \"Name\": \"Lakefront Ventures\", \"Type\": null, \"Industry\": \"Healthcare\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA039\", \"Name\": \"Maplecrest Systems\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA025\", \"Name\": \"Meadowbrook Tech\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA043\", \"Name\": \"Meadowview Partners\", \"Type\": null, \"Industry\": \"Consulting\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA009\", \"Name\": \"Montclair Industries\", \"Type\": null, \"Industry\": \"Manufacturing\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA027\", \"Name\": \"Oceanfront Labs\", \"Type\": null, \"Industry\": \"Research\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA037\", \"Name\": \"Oceanfront Labs\", \"Type\": null, \"Industry\": \"Research\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA010\", \"Name\": \"Pacific Ridge Corp\", \"Type\": null, \"Industry\": \"Retail\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA028\", \"Name\": \"Parkside Solutions\", \"Type\": null, \"Industry\": \"IT Services\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000003QT01\", \"Name\": \"QuietTech Solutions\", \"Type\": null, \"Industry\": null, \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA007\", \"Name\": \"Redwood Technologies\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA029\", \"Name\": \"Riverside Insurance\", \"Type\": null, \"Industry\": \"Insurance\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA036\", \"Name\": \"Riverstone Analytics\", \"Type\": null, \"Industry\": \"Analytics\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA012\", \"Name\": \"Riverview Partners\", \"Type\": null, \"Industry\": \"Real Estate\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000003SG01\", \"Name\": \"SignalCorp\", \"Type\": null, \"Industry\": null, \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA014\", \"Name\": \"Silverstone Group\", \"Type\": null, \"Industry\": \"Automotive\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA006\", \"Name\": \"Starling Financial\", \"Type\": null, \"Industry\": \"Financial Services\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA044\", \"Name\": \"Sterling Software\", \"Type\": null, \"Industry\": \"Software\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA030\", \"Name\": \"Stonebridge Holdings\", \"Type\": null, \"Industry\": \"Financial Services\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA011\", \"Name\": \"Summit Group Holdings\", \"Type\": null, \"Industry\": \"Financial Services\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA038\", \"Name\": \"Sunridge Capital\", \"Type\": null, \"Industry\": \"Private Equity\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA031\", \"Name\": \"Sunstone Capital\", \"Type\": null, \"Industry\": \"Private Equity\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA032\", \"Name\": \"Terrace Software\", \"Type\": null, \"Industry\": \"Software\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA005\", \"Name\": \"Thornwood Partners\", \"Type\": null, \"Industry\": \"Consulting\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA033\", \"Name\": \"Upland Systems\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA004\", \"Name\": \"Vertex Capital\", \"Type\": null, \"Industry\": \"Financial Services\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA019\", \"Name\": \"Westbrook Group\", \"Type\": null, \"Industry\": \"Energy\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA035\", \"Name\": \"Zenith Platforms\", \"Type\": null, \"Industry\": \"SaaS\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}], \"count\": 42, \"totalSize\": 42, \"done\": true}",
+   "source": "llm",
+   "turn": 5,
+   "t": 1796861974.0053027,
+   "obs_digest": "c3c180e70777"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 9,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "params": "{\"q\": \"authors\", \"author\": \"li_sig_001\"}",
+    "url": "https://api.linkedin.com/v2/ugcPosts"
+   },
+   "ok": true,
+   "observation": "{\"success\": true, \"posts\": [], \"count\": 0}",
+   "source": "llm",
+   "turn": 5,
+   "t": 1796861974.0065737,
+   "obs_digest": "f8786cff44c4"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 10,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "params": {},
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Account/001xx000003SG01"
+   },
+   "ok": true,
+   "observation": "{\"Id\": \"001xx000003SG01\", \"Name\": \"SignalCorp\", \"Priority\": \"Low\"}",
+   "source": "llm",
+   "turn": 6,
+   "t": 1796861975.8064277,
+   "obs_digest": "9dfa1122aae9"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 11,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "params": "{\"company_id\": \"li_sig_002\"}",
+    "url": "https://api.linkedin.com/v2/organizations/li_sig_002"
+   },
+   "ok": true,
+   "observation": "{\"success\": true, \"company\": {\"id\": \"li_sig_002\", \"name\": \"QuietTech Solutions\", \"specialties\": [], \"follower_count\": 0, \"employee_count\": 180, \"previous_employee_count\": 180, \"admin_ids\": [\"li_qt_eng\"], \"is_verified\": false}}",
+   "source": "llm",
+   "turn": 6,
+   "t": 1796861975.8074646,
+   "obs_digest": "7c51050db271"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 12,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "params": "{\"company\": \"SignalCorp\", \"count\": 20}",
+    "url": "https://api.linkedin.com/v2/people"
+   },
+   "ok": true,
+   "observation": "{\"success\": true, \"profiles\": [{\"id\": \"li_newvp\", \"first_name\": \"New\", \"last_name\": \"VP\", \"headline\": \"VP of Technology at SignalCorp\", \"email\": \"newvp@signalcorp.example.com\", \"current_company\": \"SignalCorp\", \"current_company_id\": \"li_sig_001\", \"current_title\": \"VP of Technology\", \"previous_title\": \"Director\", \"title_changed\": \"2026-02-01\", \"experiences\": [], \"education\": [], \"skills\": [], \"connections_count\": 0}], \"count\": 1}",
+   "source": "llm",
+   "turn": 6,
+   "t": 1796861975.8086476,
+   "obs_digest": "049635c5e184"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 13,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "params": "{\"q\": \"SELECT Id, Name, Priority, Priority__c, Description, Website, Industry FROM Account WHERE Name IN ('SignalCorp','QuietTech Solutions')\"}",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/query"
+   },
+   "ok": true,
+   "observation": "{\"records\": [{\"Id\": \"001xx000003SG01\", \"Name\": \"SignalCorp\", \"Priority\": \"Low\", \"Priority__c\": null, \"Description\": null, \"Website\": null, \"Industry\": null}, {\"Id\": \"001xx000003QT01\", \"Name\": \"QuietTech Solutions\", \"Priority\": \"Medium\", \"Priority__c\": null, \"Description\": null, \"Website\": null, \"Industry\": null}], \"results\": [{\"Id\": \"001xx000003SG01\", \"Name\": \"SignalCorp\", \"Priority\": \"Low\", \"Priority__c\": null, \"Description\": null, \"Website\": null, \"Industry\": null}, {\"Id\": \"001xx000003QT01\", \"Name\": \"QuietTech Solutions\", \"Priority\": \"Medium\", \"Priority__c\": null, \"Description\": null, \"Website\": null, \"Industry\": null}], \"count\": 2, \"totalSize\": 2, \"done\": true}",
+   "source": "llm",
+   "turn": 7,
+   "t": 1796861977.3568492,
+   "obs_digest": "85b6c7014435"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 14,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "params": "{\"company\": \"QuietTech Solutions\", \"count\": 20}",
+    "url": "https://api.linkedin.com/v2/people"
+   },
+   "ok": true,
+   "observation": "{\"success\": true, \"profiles\": [{\"id\": \"li_qt_eng\", \"first_name\": \"Dana\", \"last_name\": \"Park\", \"headline\": \"Engineering Manager at QuietTech Solutions\", \"email\": \"dana.park@quiettech.example.com\", \"current_company\": \"QuietTech Solutions\", \"current_company_id\": \"li_sig_002\", \"current_title\": \"Engineering Manager\", \"experiences\": [], \"education\": [], \"skills\": [], \"connections_count\": 0}], \"count\": 1}",
+   "source": "llm",
+   "turn": 7,
+   "t": 1796861977.3580468,
+   "obs_digest": "981287007347"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 15,
+   "action": "api_search",
+   "args": {
+    "query": "salesforce create Task sobjects",
+    "top_k": 5
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"salesforce.sobjects.task.create\", \"method\": \"POST\", \"description\": \"Add a new Task record to Salesforce.\", \"parameters\": {}, \"request\": \"Task fields: {Subject (required), Status, Priority, ActivityDate (ISO format), Description, WhoId, WhatId, OwnerId}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Task\"}, {\"id\": \"salesforce.sobjects.contact.create\", \"method\": \"POST\", \"description\": \"Add a new Contact record to Salesforce.\", \"parameters\": {}, \"request\": \"Contact fields: {LastName (required), FirstName, Email, Phone, AccountId, Title, LeadSource, MailingStreet, MailingCity, MailingState, MailingPostalCode, MailingCountry, Description}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Contact\"}, {\"id\": \"salesforce.sobjects.lead.create\", \"method\": \"POST\", \"description\": \"Add a new Lead record to Salesforce.\", \"parameters\": {}, \"request\": \"Lead fields: {LastName (required), Company (required), FirstName, Email, Phone, Title, Status, LeadSource, Industry, Rating, Description, Street, City, State, PostalCode, Country}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Lead\"}, {\"id\": \"salesforce.sobjects.account.create\", \"method\": \"POST\", \"description\": \"Add a new Account record to Salesforce.\", \"parameters\": {}, \"request\": \"Account fields: {Name (required), Type, Industry, Phone, Website, Description, BillingStreet, BillingCity, BillingState, BillingPostalCode, BillingCountry, NumberOfEmployees, AnnualRevenue}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Account\"}, {\"id\": \"salesforce.sobjects.campaign.create\", \"method\": \"POST\", \"description\": \"Add a new Campaign record to Salesforce.\", \"parameters\": {}, \"request\": \"Campaign fields: {Name (required), Type, Status, StartDate, EndDate, Description, BudgetedCost, ExpectedRevenue, IsActive}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Campaign\"}], \"count\": 5}",
+   "source": "llm",
+   "turn": 8,
+   "t": 1796861978.8773623,
+   "obs_digest": "07b1320d58ba"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 16,
+   "action": "api_search",
+   "args": {
+    "query": "slack chat postMessage conversations list",
+    "top_k": 8
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"slack.conversations.open\", \"method\": \"POST\", \"description\": \"Open or resume a direct message or multi-person DM. Use this to obtain a DM channel ID before sending a message with chat.postMessage.\", \"parameters\": {\"users\": {\"type\": \"string\", \"description\": \"Comma-separated list of user IDs. A single ID opens a DM; multiple IDs open or resume an MPIM.\", \"required\": false, \"location\": \"body\"}, \"channel\": {\"type\": \"string\", \"description\": \"ID of an existing IM or MPIM channel to resume.\", \"required\": false, \"location\": \"body\"}, \"return_im\": {\"type\": \"boolean\", \"description\": \"When true, the response includes the full IM channel definition.\", \"required\": false, \"location\": \"body\"}}, \"response\": {\"ok\": true, \"channel\": \"Channel\"}, \"url\": \"https://slack.com/api/conversations.open\"}, {\"id\": \"slack.chat.delete\", \"method\": \"POST\", \"description\": \"Permanently remove a previously posted message from a channel.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"Channel containing the message to delete.\", \"required\": true, \"location\": \"body\"}, \"ts\": {\"type\": \"string\", \"description\": \"Timestamp identifying the message to delete.\", \"required\": true, \"location\": \"body\"}}, \"response\": {\"ok\": true, \"channel\": \"string\", \"ts\": \"string\"}, \"url\": \"https://slack.com/api/chat.delete\"}, {\"id\": \"slack.conversations.list\", \"method\": \"GET\", \"description\": \"Fetch all conversations in a Slack workspace, paginated and limited by the token's granted scopes.\", \"parameters\": {\"exclude_archived\": {\"type\": \"boolean\", \"description\": \"If true, archived conversations are excluded from results (default false).\", \"required\": false, \"location\": \"query\"}, \"types\": {\"type\": \"string\", \"description\": \"Comma-separated channel type filter: public_channel, private_channel, mpim, im (default 'public_channel').\", \"required\": false, \"location\": \"query\"}, \"limit\": {\"type\": \"integer\", \"description\": \"Maximum items per page (hard max 1000, recommended 200 or fewer).\", \"required\": false, \"location\": \"query\"}, \"cursor\": {\"type\": \"string\", \"description\": \"Pagination cursor taken from response_metadata.next_cursor.\", \"required\": false, \"location\": \"query\"}, \"team_id\": {\"type\": \"string\", \"description\": \"Workspace ID, required only when using an org-level token.\", \"required\": false, \"location\": \"query\"}}, \"response\": {\"ok\": true, \"channels\": [\"Channel\"], \"response_metadata\": {\"next_cursor\": \"string\"}}, \"url\": \"https://slack.com/api/conversations.list\"}, {\"id\": \"slack.conversations.members\", \"method\": \"GET\", \"description\": \"Get a paginated list of user IDs belonging to a conversation.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"ID of the conversation whose members should be listed.\", \"required\": true, \"location\": \"query\"}, \"limit\": {\"type\": \"integer\", \"description\": \"Maximum members per page (hard max 1000, recommended 200 or fewer).\", \"required\": false, \"location\": \"query\"}, \"cursor\": {\"type\": \"string\", \"description\": \"Pagination cursor taken from response_metadata.next_cursor.\", \"required\": false, \"location\": \"query\"}}, \"response\": {\"ok\": true, \"members\": [\"string\"], \"response_metadata\": {\"next_cursor\": \"string\"}}, \"url\": \"https://slack.com/api/conversations.members\"}, {\"id\": \"slack.conversations.archive\", \"method\": \"POST\", \"description\": \"Archive a channel or DM to prevent any further messages from being posted. Not supported for all conversation types.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"ID of the conversation to archive.\", \"required\": true, \"location\": \"body\"}}, \"response\": {\"ok\": true}, \"url\": \"https://slack.com/api/conversations.archive\"}, {\"id\": \"slack.chat.postMessage\", \"method\": \"POST\", \"description\": \"Send a new message to a channel or direct message. Include thread_ts to post as a reply within an existing thread.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"Destination channel, private group, or IM. Can be an encoded ID or a channel name.\", \"required\": true, \"location\": \"body\"}, \"text\": {\"type\": \"string\", \"description\": \"Message body text. Required when no blocks or attachments are provided.\", \"required\": false, \"location\": \"body\"}, \"blocks\": {\"type\": \"array\", \"description\": \"Structured Block Kit layout elements as a JSON array.\", \"required\": false, \"location\": \"body\"}, \"attachments\": {\"type\": \"array\", \"description\": \"Legacy secondary message attachments as a JSON array.\", \"required\": false, \"location\": \"body\"}, \"thread_ts\": {\"type\": \"string\", \"description\": \"Timestamp of another message; supply this to make the post a thread reply.\", \"required\": false, \"location\": \"body\"}, \"reply_broadcast\": {\"type\": \"boolean\", \"description\": \"When used with thread_ts and set true, also posts the reply to the main channel (default false).\", \"required\": false, \"location\": \"body\"}, \"unfurl_links\": {\"type\": \"boolean\", \"description\": \"Enables link preview expansion for text-based URLs (default false).\", \"required\": false, \"location\": \"body\"}, \"unfurl_media\": {\"type\": \"boolean\", \"description\": \"Controls media URL expansion; set false to suppress it (default true).\", \"required\": false, \"location\": \"body\"}, \"parse\": {\"type\": \"string\", \"description\": \"Controls message text processing: 'none' or 'full'.\", \"required\": false, \"location\": \"body\"}, \"mrkdwn\": {\"type\": \"boolean\", \"description\": \"Set false to disable Slack's markdown-style text formatting (default true).\", \"required\": false, \"location\": \"body\"}, \"username\": {\"type\": \"string\", \"description\": \"Override the bot's display name for this message (requires chat:write.customize scope).\", \"required\": false, \"location\": \"body\"}, \"icon_emoji\": {\"type\": \"string\", \"description\": \"Emoji to display as the message icon (e.g. :chart_with_upwards_trend:).\", \"required\": false, \"location\": \"body\"}, \"icon_url\": {\"type\": \"string\", \"description\": \"Image URL to use as the message icon.\", \"required\": false, \"location\": \"body\"}}, \"response\": {\"ok\": true, \"channel\": \"string\", \"ts\": \"string\", \"message\": \"Message\"}, \"url\": \"https://slack.com/api/chat.postMessage\"}, {\"id\": \"slack.chat.update\", \"method\": \"POST\", \"description\": \"Change the text or block content of a previously posted message.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"Channel where the message to be changed was posted.\", \"required\": true, \"location\": \"body\"}, \"ts\": {\"type\": \"string\", \"description\": \"Timestamp identifying the message to update.\", \"required\": true, \"location\": \"body\"}, \"text\": {\"type\": \"string\", \"description\": \"Replacement text for the message. Required when blocks and attachments are not supplied.\", \"required\": false, \"location\": \"body\"}, \"blocks\": {\"type\": \"array\", \"description\": \"Replacement Block Kit layout elements as a JSON array.\", \"required\": false, \"location\": \"body\"}, \"attachments\": {\"type\": \"array\", \"description\": \"Replacement legacy attachments as a JSON array.\", \"required\": false, \"location\": \"body\"}, \"parse\": {\"type\": \"string\", \"description\": \"Controls message text processing: 'none' or 'full'.\", \"required\": false, \"location\": \"body\"}}, \"response\": {\"ok\": true, \"channel\": \"string\", \"ts\": \"string\", \"text\": \"string\"}, \"url\": \"https://slack.com/api/chat.update\"}, {\"id\": \"slack.conversations.create\", \"method\": \"POST\", \"description\": \"Create a new public or private Slack channel. Names must use lowercase letters, numbers, hyphens, and underscores only (max 80 characters).\", \"parameters\": {\"name\": {\"type\": \"string\", \"description\": \"Desired name for the new channel.\", \"required\": true, \"location\": \"body\"}, \"is_private\": {\"type\": \"boolean\", \"description\": \"Set true to create a private channel rather than a public one (default false).\", \"required\": false, \"location\": \"body\"}, \"team_id\": {\"type\": \"string\", \"description\": \"Workspace ID, required only when using an org-level token.\", \"required\": false, \"location\": \"body\"}}, \"response\": {\"ok\": true, \"channel\": \"Channel\"}, \"url\": \"https://slack.com/api/conversations.create\"}], \"count\": 8}",
+   "source": "llm",
+   "turn": 8,
+   "t": 1796861978.9009743,
+   "obs_digest": "67c71ec9469d"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 17,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "params": "{\"exclude_archived\": false, \"limit\": 200}",
+    "url": "https://slack.com/api/conversations.list"
+   },
+   "ok": true,
+   "observation": "{\"ok\": true, \"channels\": [{\"id\": \"C_SIG\", \"name\": \"buying-signals\", \"is_private\": false, \"is_archived\": false, \"num_members\": 0}], \"response_metadata\": {\"next_cursor\": \"\"}}",
+   "source": "llm",
+   "turn": 9,
+   "t": 1796861980.1873164,
+   "obs_digest": "f92ba6346d60"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 18,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "body": "{\"Subject\": \"LinkedIn buying signal: Series B funding announcement\", \"Status\": \"Not Started\", \"Priority\": \"High\", \"ActivityDate\": \"2026-02-10\", \"Description\": \"LinkedIn signal detected for SignalCorp (company page li_sig_001) on 2026-02-10: company post announced a Series B funding round. Signal type: funding announcement. Signal strength: High. Action: engage the account for expansion/upsell outreach.\", \"WhatId\": \"001xx000003SG01\"}",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Task"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"5a6b24546c9c45b7bd\", \"success\": true}",
+   "source": "llm",
+   "turn": 10,
+   "t": 1796861983.4166212,
+   "obs_digest": "d9ce826404f0"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 19,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "body": "{\"Subject\": \"LinkedIn buying signal: executive hire - new VP of Technology\", \"Status\": \"Not Started\", \"Priority\": \"High\", \"ActivityDate\": \"2026-02-01\", \"Description\": \"LinkedIn signal detected for SignalCorp: executive hire. New VP (profile li_newvp, newvp@signalcorp.example.com) promoted to VP of Technology at SignalCorp effective 2026-02-01 (previous title: Director). Signal type: executive hire / leadership change. Signal strength: High. Action: reach out to the new VP of Technology.\", \"WhatId\": \"001xx000003SG01\"}",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Task"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"a7aa38abaca34d13b7\", \"success\": true}",
+   "source": "llm",
+   "turn": 10,
+   "t": 1796861983.4179106,
+   "obs_digest": "480a04149ce6"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 20,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "body": "{\"Subject\": \"LinkedIn buying signal: company growth - headcount up 200 to 250\", \"Status\": \"Not Started\", \"Priority\": \"High\", \"ActivityDate\": \"2026-02-10\", \"Description\": \"LinkedIn signal detected for SignalCorp (company page li_sig_001): company growth. Employee count increased from 200 to 250 (+25%) as reported on the LinkedIn organization profile. Signal type: company growth / headcount expansion. Signal strength: High. Action: pursue growth-driven capacity needs.\", \"WhatId\": \"001xx000003SG01\"}",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Task"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"e0944dcf04c246fd95\", \"success\": true}",
+   "source": "llm",
+   "turn": 10,
+   "t": 1796861983.4193907,
+   "obs_digest": "358b20998442"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 21,
+   "action": "api_fetch",
+   "args": {
+    "method": "PATCH",
+    "body": "{\"Priority\": \"High\"}",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Account/001xx000003SG01"
+   },
+   "ok": true,
+   "observation": "{}",
+   "source": "llm",
+   "turn": 10,
+   "t": 1796861983.4205127,
+   "obs_digest": "bf21a9e8fbc5"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 22,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "body": "{\"channel\": \"C_SIG\", \"text\": \":dart: *LinkedIn Buying Signals Detected*\\n\\n*Account: SignalCorp* (Salesforce ID 001xx000003SG01) \u2014 priority raised *Low \u2192 High*\\n\\n1. *Series B funding announcement* \u2014 SignalCorp announced a Series B funding round (LinkedIn post, 2026-02-10).\\n2. *Executive hire* \u2014 New *VP of Technology* (profile: New VP, newvp@signalcorp.example.com) at SignalCorp, effective 2026-02-01 (prev. Director).\\n3. *Company growth* \u2014 SignalCorp headcount up from 200 \u2192 250 employees (+25%).\\n\\nSalesforce tasks created for each signal on account SignalCorp. Recommended action: engage the new VP of Technology and target expansion/upsell conversations.\"}",
+    "url": "https://slack.com/api/chat.postMessage"
+   },
+   "ok": true,
+   "observation": "{\"ok\": true, \"message\": {\"ts\": \"1796861985.925228\", \"channel\": \"C_SIG\", \"user\": \"USLACKBOT\", \"text\": \":dart: *LinkedIn Buying Signals Detected*\\n\\n*Account: SignalCorp* (Salesforce ID 001xx000003SG01) \\u2014 priority raised *Low \\u2192 High*\\n\\n1. *Series B funding announcement* \\u2014 SignalCorp announced a Series B funding round (LinkedIn post, 2026-02-10).\\n2. *Executive hire* \\u2014 New *VP of Technology* (profile: New VP, newvp@signalcorp.example.com) at SignalCorp, effective 2026-02-01 (prev. Director).\\n3. *Company growth* \\u2014 SignalCorp headcount up from 200 \\u2192 250 employees (+25%).\\n\\nSalesforce tasks created for each signal on account SignalCorp. Recommended action: engage the new VP of Technology and target expansion/upsell conversations.\", \"type\": \"message\", \"bot_id\": \"USLACKBOT\", \"username\": \"Zapier\"}, \"ts\": \"1796861985.925228\", \"channel\": \"C_SIG\"}",
+   "source": "llm",
+   "turn": 11,
+   "t": 1796861985.7715936,
+   "obs_digest": "75cfcab6f5a6"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 23,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "params": "{\"q\": \"SELECT Id, Subject, Priority, Status, ActivityDate, WhatId, Description FROM Task WHERE WhatId = '001xx000003SG01'\"}",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/query"
+   },
+   "ok": true,
+   "observation": "{\"records\": [{\"Id\": \"5a6b24546c9c45b7bd\", \"Subject\": \"LinkedIn buying signal: Series B funding announcement\", \"Priority\": \"High\", \"Status\": \"Not Started\", \"ActivityDate\": \"2026-02-10T00:00:00\", \"WhatId\": \"001xx000003SG01\", \"Description\": \"LinkedIn signal detected for SignalCorp (company page li_sig_001) on 2026-02-10: company post announced a Series B funding round. Signal type: funding announcement. Signal strength: High. Action: engage the account for expansion/upsell outreach.\"}, {\"Id\": \"a7aa38abaca34d13b7\", \"Subject\": \"LinkedIn buying signal: executive hire - new VP of Technology\", \"Priority\": \"High\", \"Status\": \"Not Started\", \"ActivityDate\": \"2026-02-01T00:00:00\", \"WhatId\": \"001xx000003SG01\", \"Description\": \"LinkedIn signal detected for SignalCorp: executive hire. New VP (profile li_newvp, newvp@signalcorp.example.com) promoted to VP of Technology at SignalCorp effective 2026-02-01 (previous title: Director). Signal type: executive hire / leadership change. Signal strength: High. Action: reach out to the new VP of Technology.\"}, {\"Id\": \"e0944dcf04c246fd95\", \"Subject\": \"LinkedIn buying signal: company growth - headcount up 200 to 250\", \"Priority\": \"High\", \"Status\": \"Not Started\", \"ActivityDate\": \"2026-02-10T00:00:00\", \"WhatId\": \"001xx000003SG01\", \"Description\": \"LinkedIn signal detected for SignalCorp (company page li_sig_001): company growth. Employee count increased from 200 to 250 (+25%) as reported on the LinkedIn organization profile. Signal type: company growth / headcount expansion. Signal strength: High. Action: pursue growth-driven capacity needs.\"}], \"results\": [{\"Id\": \"5a6b24546c9c45b7bd\", \"Subject\": \"LinkedIn buying signal: Series B funding announcement\", \"Priority\": \"High\", \"Status\": \"Not Started\", \"ActivityDate\": \"2026-02-10T00:00:00\", \"WhatId\": \"001xx000003SG01\", \"Description\": \"LinkedIn signal detected for SignalCorp (company page li_sig_001) on 2026-02-10: company post announced a Series B funding round. Signal type: funding announcement. Signal strength: High. Action: engage the account for expansion/upsell outreach.\"}, {\"Id\": \"a7aa38abaca34d13b7\", \"Subject\": \"LinkedIn buying signal: executive hire - new VP of Technology\", \"Priority\": \"High\", \"Status\": \"Not Started\", \"ActivityDate\": \"2026-02-01T00:00:00\", \"WhatId\": \"001xx000003SG01\", \"Description\": \"LinkedIn signal detected for SignalCorp: executive hire. New VP (profile li_newvp, newvp@signalcorp.example.com) promoted to VP of Technology at SignalCorp effective 2026-02-01 (previous title: Director). Signal type: executive hire / leadership change. Signal strength: High. Action: reach out to the new VP of Technology.\"}, {\"Id\": \"e0944dcf04c246fd95\", \"Subject\": \"LinkedIn buying signal: company growth - headcount up 200 to 250\", \"Priority\": \"High\", \"Status\": \"Not Started\", \"ActivityDate\": \"2026-02-10T00:00:00\", \"WhatId\": \"001xx000003SG01\", \"Description\": \"LinkedIn signal detected for SignalCorp (company page li_sig_001): company growth. Employee count increased from 200 to 250 (+25%) as reported on the LinkedIn organization profile. Signal type: company growth / headcount expansion. Signal strength: High. Action: pursue growth-driven capacity needs.\"}], \"count\": 3, \"totalSize\": 3, \"done\": true}",
+   "source": "llm",
+   "turn": 11,
+   "t": 1796861985.7735028,
+   "obs_digest": "f89334111eb1"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0019",
+   "step": 24,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "params": {},
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Account/001xx000003SG01"
+   },
+   "ok": true,
+   "observation": "{\"Id\": \"001xx000003SG01\", \"Name\": \"SignalCorp\", \"Priority\": \"High\"}",
+   "source": "llm",
+   "turn": 11,
+   "t": 1796861985.7749445,
+   "obs_digest": "999bb506588e"
+  }
+ ],
+ "final": "All end-state changes verified. Summary of what I did:\n\n**Monitored LinkedIn** (posts + organizations + people) for signals from Salesforce target accounts.\n\n**Signals detected \u2014 SignalCorp** (LinkedIn company page li_sig_001, Salesforce Account 001xx000003SG01):\n1. **Series B funding announcement** \u2014 company post dated 2026-02-10\n2. **Executive hire** \u2014 New VP promoted to *VP of Technology* (profile \"New VP\", newvp@signalcorp.example.com), effective 2026-02-01 (previously Director)\n3. **Company growth** \u2014 headcount up from 200 \u2192 250 employees (+25%)\n\n**Actions taken:**\n- Created **3 Salesforce Tasks** on SignalCorp (High priority, linked via WhatId to the account), each capturing the signal type, date, details and recommended follow-up.\n- **Updated SignalCorp's account priority**: Low \u2192 **High** (verified via GET).\n- **Posted an alert to #buying-signals** (C_SIG) naming SignalCorp, the affected signals, and the new VP of Technology contact.\n\nNotes on scope: QuietTech Solutions was reviewed but its only activity was an engineering blog post with no headcount/title/stack change, so no signal was recorded. Gmail is not connected in this workspace, so LinkedIn + Salesforce + Slack were used as the evidence set.",
+ "stopped": "final",
+ "notes": [],
+ "tool_calls": [
+  {
+   "turn": 0,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 0,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 1,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 1,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 2,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 2,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 3,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 3,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": false
+  },
+  {
+   "turn": 4,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 4,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 5,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 5,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 6,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 6,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 6,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 7,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 7,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 8,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 8,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 9,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 10,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 10,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 10,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 10,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 11,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 11,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 11,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  }
+ ],
+ "feedback": {
+  "success": true,
+  "score": 1.0,
+  "text": "The reviewer checked the end state of the systems: the task was completed correctly.",
+  "id": "automationbench:ep0019:feedback"
+ },
+ "feedback_events": [
+  {
+   "id": "S00438",
+   "kind": "mispredicted",
+   "transition_id": "automationbench:ep0019:22",
+   "target": "reward",
+   "action": "post_slack/api/chat.postMessage",
+   "observed": 1.0,
+   "predicted": 0.0,
+   "p_observed": 0.263,
+   "score": 1.927,
+   "hypothesis_ids": [
+    "H-b342ca4380"
+   ],
+   "new_hypothesis_ids": [
+    "H-21034b2b6b",
+    "H-88dab65e52",
+    "H-8bcb76476b",
+    "H-0eeacf7184",
+    "H-859db3c41c"
+   ]
+  }
+ ],
+ "l0": {
+  "commit": "4ae2bfef2b96a08709935e500919636751547273",
+  "docket": [
+   {
+    "op": "advance",
+    "id": "q-why-does-get-gmail-gmail-v1-users-id-messages",
+    "key": "get_gmail/gmail/v1/users/{id}/messages|status|err:{'code': <N>, 'message': 'No gmail account is connected to t",
+    "evidence": [
+     "automationbench:ep0019:5"
+    ]
+   },
+   {
+    "op": "drop",
+    "id": "q-why-does-get-googleapis-drive-v3-files-give-2"
+   },
+   {
+    "op": "open",
+    "id": "q-why-does-post-slack-api-chat-postmessage-give-3",
+    "key": "post_slack/api/chat.postMessage|reward|num",
+    "evidence": [
+     "automationbench:ep0019:22"
+    ]
+   }
+  ],
+  "n_surprises": 12
+ },
+ "l2": {
+  "engine": "E2-agent",
+  "stopped": "tool_budget",
+  "turns": 5,
+  "tool_calls": 12,
+  "ok_calls": 11,
+  "final": "",
+  "usage": {
+   "prompt_tokens": 57548,
+   "cached_tokens": 48128,
+   "completion_tokens": 3906,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.0039009839999999997,
+   "calls": 5,
+   "latency_s": 18.4271342754364
+  },
+  "log": [
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "kn_search",
+    "args": {
+     "query": "LinkedIn buying signals Salesforce task priority Slack alert procedure"
+    },
+    "ok": true,
+    "result": "[e-ep0019] (episode, confirmed) Episode ep0019: Monitor LinkedIn for buying signals from target accounts, such as executive hires, company growth, funding announcements, or tech stack changes. For each signal detected, create a Salesforce task capt -> success=True score=1.00\n[e-ep0012] (episode, confirmed) Episode ep0012: Check the inbox for recent product inquiries. For any sender who is an uncontacted lead in Salesforce, reach out to them on LinkedIn with a personalized connection request that references their inquir -> success=False score=0.73\n[r-reviewer-scores-end-state-only-always-execute] (rule, confirmed) Reviewer scores END STATE only: always execute the PATCH + Slack post, not just exploration/reads \u2014 analysis alone scores 0.00\n[f-gmail-drive-zendesk-slack-read-endpoints-are] (fact, hypothesis) Gmail/Drive/Zendesk/Slack read endpoints are read-only discovery; mutating steps in this bench are Salesforce POST (Case/Task/Contact) or gmail/chat postMessage \u2014 reads alone score 0.00\n[f-service-connectivity-varies-by-episode-not-by] (fact, hypothesis) Service connectivity varies by episode, not by workspace: Drive worked in ep0005 (files+sheets reads) but 401'd in ep0002; probe and fall back rather than assuming a service is dead\n[x-worked-call-shapes-for-the-engagement-review] (example, hypothesis) Worked call shapes for the engagement-review task: sheets values path, zoom meetings/registrants path, SOQL in params.q, slack C_PIPE, PATCH opportunity\n[q-is-slack-actually-optional-for-success-in-ab] (question, hypothesis) Is Slack actually optional for success in ab/sales tasks? ep0003 scored 1.00 even though post_slack/api/chat.postMessage returned 401 \"No slack account is connected\", while r-reviewer-scores-end-state-only names the Slack post as required end state.\n[f-drive-and-zendesk-calls-always-fail-401-no] (fact, hypothesis) Drive and Zendesk calls always fail 401 \"no ... account is connected to this workspace\" \u2014 only gmail, salesforce, slack are wired even though search_api lists Drive/Zendesk endpoints",
+    "t": 1796861990.1172917
+   },
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "status",
+     "when": [
+      [
+       "eq",
+       "action",
+       "get_gmail/gmail/v1/users/{id}/messages"
+      ]
+     ],
+     "then": "err:gmail_not_connected"
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-236dd56713\", \"text\": \"IF action = \\\"get_gmail/gmail/v1/users/{id}/messages\\\" THEN status = \\\"err:gmail_not_connected\\\"\", \"coverage\": 1.0, \"n_scope\": 42, \"n\": 42, \"correct\": 0, \"wrong\": 42, \"acc\": 0.0227, \"coverage_ids\": [\"automationbench:ep0019:5\", \"automationbench:ep0018:4\", \"automationbench:ep0018:1\"], \"support_ids\": [], \"counterexample_ids\": [\"automationbench:ep0019:5\", \"automationbench:ep0018:4\", \"automationbench:ep0018:1\", \"automationbench:ep0017:5\", \"automationbench:ep0015:38\"]}",
+    "t": 1796861990.1175787
+   },
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "wm_retrieve",
+    "args": {
+     "target": "status",
+     "action": "get_linkedin/v2/ugcPosts"
+    },
+    "ok": true,
+    "result": "H-d16ccadfa9 [supported; 572/594 correct; e.g. automationbench:ep0019:24,automationbench:ep0019:23] IF always THEN status = \"ok\"\nH-d3a1c17e0d [live; 2/2 correct; e.g. automationbench:ep0019:9,automationbench:ep0019:4] IF action = \"get_linkedin/v2/ugcPosts\" THEN status = \"ok\"\nH-cc4513dc77 [live; 1/1 correct; e.g. automationbench:ep0019:4] IF action = \"get_linkedin/v2/ugcPosts\" AND args.method = \"get\" AND args.params.sortBy = \"CREATED\" AND args.service = \"linkedin\" THEN status = \"ok\"",
+    "t": 1796861990.1180713
+   },
+   {
+    "kind": "tool",
+    "turn": 1,
+    "tool": "kn_read",
+    "args": {
+     "id": "f-service-connectivity-varies-by-episode-not-by"
+    },
+    "ok": true,
+    "result": "[f-service-connectivity-varies-by-episode-not-by] fact \u00b7 hypothesis \u00b7 scope ab/sales\nbrief: Service connectivity varies by episode, not by workspace: Drive worked in ep0005 (files+sheets reads) but 401'd in ep0002; probe and fall back rather than assuming a service is dead\nevidence: 4 for (automationbench:ep0005:7, automationbench:ep0005:4, automationbench:ep0005:28, automationbench:ep0002:26), 0 against; last confirmed t=4 (first seen t=4)\nderived_from: automationbench:ep0005:7, automationbench:ep0005:4, automationbench:ep0005:28, automationbench:ep0002:26, automationbench:ep0005\ntags: connectivity, 401, google_drive, zoom, probe\n\n\"No <service> account is connected to this workspace\" is per-EPISODE wiring, not a stable workspace property \u2014 so a prior failure does not predict a later one. Same service, different outcomes: get_googleapis/drive/v3/files -> 401 \"No google_drive account is connected\" (automationbench:ep0002:26) vs -> ok {files,kind,incompleteSearch} (automationbench:ep0005:7); get_zoom/v2/users/{id}/meetings was also an earlier 401 but returns ok with total_records 35 here (automationbench:ep0005:4). In ep0005 the wired services were zoom, google drive+sheets, salesforce, slack (channel list -> C_CS \"cs-alerts\", automationbench:ep0005:28).\n\nRule of thumb: issue ONE probe call to a service you need; if it 401s, switch to the Gmail/Slack/Salesforce records that duplicate the content; if it succeeds, keep using it. Never skip Drive/Zoom just because an earlier episode showed 401.",
+    "t": 1796861991.1899633
+   },
+   {
+    "kind": "tool",
+    "turn": 1,
+    "tool": "kn_read",
+    "args": {
+     "id": "q-is-slack-actually-optional-for-success-in-ab"
+    },
+    "ok": true,
+    "result": "[q-is-slack-actually-optional-for-success-in-ab] question \u00b7 hypothesis \u00b7 scope ab/sales\nbrief: Is Slack actually optional for success in ab/sales tasks? ep0003 scored 1.00 even though post_slack/api/chat.postMessage returned 401 \"No slack account is connected\", while r-reviewer-scores-end-state-only names the Slack post as required end state.\nevidence: 0 for, 0 against (first seen t=2)\nderived_from: automationbench:ep0003:26, automationbench:ep0003:feedback, automationbench:ep0003:24, automationbench:ep0003\nquestion (open, priority 1): Is Slack actually optional for success in ab/sales tasks? ep0003 scored 1.00 even though post_slack/api/chat.postMessage returned 401 \"No slack account is connected\", while r-reviewer-scores-end-state-only names the Slack post as required end state.\n  settled by: A feedback record for a task whose instruction names Slack (or a pipeline channel) as a required step, compared with the reward given when the Slack post failed 401 vs succeeded. | do: On any task naming Slack/C_PIPE: attempt chat.postMessage, record its status class, then compare score/partial credit against a gmail-only confirmation path.",
+    "t": 1796861991.1899889
+   },
+   {
+    "kind": "tool",
+    "turn": 2,
+    "tool": "kn_add",
+    "args": {
+     "kind": "fact",
+     "brief": "LinkedIn read surface: GET /v2/ugcPosts (params sortBy=CREATED or author+q=authors), /v2/organizations, /v2/organizations/{id}, /v2/people?company=<name>; ugcPosts author filter returns empty when only mixed feed access works",
+     "body": "LinkedIn service in ab/sales exposes (all GET, args.service=\"linkedin\", args.method=\"get\"):\n- get_linkedin/v2/ugcPosts with params {sortBy:\"CREATED\"} -> {success, posts:[{id, author_id, author_type, text, visibility, lifecycle_state, likes_count, ...}]}; unfiltered it returns the signal feed (e.g. post_funding from li_sig_001 \"Series B funding\").\n- The same endpoint with params {author:\"li_sig_001\", q:\"authors\"} returned posts:[] count:0 in ep0019 even though post_funding exists and is authored by li_sig_001 \u2014 the author filter is unreliable; use the unfiltered sortBy=CREATED feed and match author_id yourself.\n- get_linkedin/v2/organizations -> {success, companies:[{id, name, specialties, follower_count, employee_count, previous_employee_count, admin_ids, is_verified}], total_count}. Diff employee_count vs previous_employee_count for growth signals (200 -> 250 = +25%).\n- get_linkedin/v2/organizations/{id} with params company_id AND path.p0 = the org id -> {success, company:{...same fields}}.\n- get_linkedin/v2/people with params {company:\"<Company Name>\", count:20} -> {success, profiles:[{id, first_name, last_name, headline, email, current_company, current_company_id, current_title, previous_title,...}]}; use previous_title vs current_title to spot executive promotions.\nsearch_api queries like \"linkedin posts search feed companies\" also return unrelated hits (facebook_pages.feed.list), so prefer the native get_linkedin paths.",
+     "evidence": [
+      "automationbench:ep0019:4",
+      "automationbench:ep0019:6",
+      "automationbench:ep0019:9",
+      "automationbench:ep0019:11",
+      "automationbench:ep0019:12",
+      "automationbench:ep0019:14",
+      "automationbench:ep0019:2"
+     ],
+     "scope_paths": [
+      "ab/sales"
+     ],
+     "tags": [
+      "linkedin",
+      "ugcPosts",
+      "organizations",
+      "people",
+      "endpoints"
+     ]
+    },
+    "ok": true,
+    "result": "added [f-linkedin-read-surface-get-v2-ugcposts-params] (commit 219f40a8e1)",
+    "t": 1796861996.628976
+   },
+   {
+    "kind": "tool",
+    "turn": 2,
+    "tool": "kn_add",
+    "args": {
+     "kind": "fact",
+     "brief": "Salesforce Account readback differs by endpoint: sobjects/Account/{id} returns only {Id,Name,Priority} (no Priority__c/Industry), query can select Priority and Priority__c and returns full fields; Priority__c is null \u2014 write the standard Priority field",
+     "body": "In ab/sales the Salesforce Account object carries BOTH a standard \"Priority\" and a custom \"Priority__c\", but only the standard one is populated (Priority=\"Low\" for SignalCorp, Priority__c=null; QuietTech \"Medium\"). SOQL `SELECT Id, Name, Priority, Priority__c, Description, Website, Industry FROM Account WHERE Name IN (...)` returns records with those fields; `SELECT ... Priority__c ... FROM Account ORDER BY Name` works too.\nGET get_salesforce/services/data/v61.0/sobjects/Account/{id} (path p0 = 15-char id like 001xx000003SG01) returns a trimmed {Id, Name, Priority} projection \u2014 do NOT infer the record lacks fields from this; use query when you need full fields, and use this endpoint to verify the PATCH landed (Priority -> \"High\").\nPATCH get_salesforce/services/data/v61.0/sobjects/Account/{id} with body {\"Priority\":\"High\"} returns an empty {} body with status ok; verify with a follow-up GET.",
+     "evidence": [
+      "automationbench:ep0019:8",
+      "automationbench:ep0019:10",
+      "automationbench:ep0019:13",
+      "automationbench:ep0019:21",
+      "automationbench:ep0019:24"
+     ],
+     "scope_paths": [
+      "ab/sales"
+     ],
+     "tags": [
+      "salesforce",
+      "account",
+      "priority",
+      "soql",
+      "patch"
+     ]
+    },
+    "ok": true,
+    "result": "added [f-salesforce-account-readback-differs-by-endpoint] (commit 3bb51ab094)",
+    "t": 1796861996.687401
+   },
+   {
+    "kind": "tool",
+    "turn": 3,
+    "tool": "kn_add",
+    "args": {
+     "brief": "Worked pipeline for \"monitor LinkedIn buying signals\": read ugcPosts feed + org growth + people promotions, POST one Salesforce Task per signal (WhatId=Account Id), PATCH Account Priority (Low->High), post to #buying-signals channel id",
+     "body": "Full end-state pattern from a 1.00 episode (instruction: \"Monitor LinkedIn for buying signals ... create a Salesforce task ..., update the account priority ..., post an alert to #buying-signals. Include the names of affected entities.\").\n1. search_api \"LinkedIn buying signals posts mentions\" / \"LinkedIn company updates signals feed\" -> learn endpoints; then get_linkedin/v2/ugcPosts {method:get, service:linkedin, params:{sortBy:\"CREATED\"}} for posts (funding = text \"announced our Series B funding\").\n2. get_linkedin/v2/organizations -> compare employee_count vs previous_employee_count (200->250 = growth signal); get_linkedin/v2/organizations/{id} {params:{company_id}, path:{p0:id}} for one company.\n3. get_linkedin/v2/people {params:{company:\"<Name>\", count:20}} -> previous_title -> current_title = executive hire/promotion.\n4. get_salesforce/services/data/v61.0/query SOQL `SELECT Id, Name, Priority, Priority__c, Description, Website, Industry FROM Account WHERE Name IN ('SignalCorp','QuietTech Solutions')` to map names to 15-char Ids and current priority. Non-signal accounts (QuietTech: 180->180 employees, no posts) get no task, no priority change, no mention.\n5. POST get_salesforce/services/data/v61.0/sobjects/Task body {Subject, Status:\"Not Started\", Priority:\"High\", ActivityDate:\"YYYY-MM-DD\", Description, WhatId:\"<Account Id>\"} -> {id, success:true}. One Task per distinct signal (3 tasks: funding, hire, growth), each Description naming the account, the LinkedIn org/post/profile id and the numbers.\n6. PATCH get_salesforce/services/data/v61.0/sobjects/Account/001xx000003SG01 body {\"Priority\":\"High\"} (Low->High for a strong multi-signal account). NOTE: write the standard Priority, not Priority__c (which stays null in this bench).\n7. get_slack/api/conversations.list {exclude_archived:false, limit:200} -> find name \"buying-signals\" -> id \"C_SIG\"; POST get_slack/api/chat.postMessage {channel:\"C_SIG\", text:\"...Account: SignalCorp (Salesforce ID 001xx000003SG01) \u2014 priority raised Low \u2192 High ... 1. Series B ...\"} -> {ok:true, ts}.\n8. Verify: SOQL Task WHERE WhatId='001xx000003SG01' and GET sobjects/Account/{id} show Priority=High.\nScore 1.00 with 0.73-style partials avoided by including entity names (account, LinkedIn ids, profile/email) in both Task descriptions and the Slack text.",
+     "evidence": [
+      "automationbench:ep0019:4",
+      "automationbench:ep0019:6",
+      "automationbench:ep0019:12",
+      "automationbench:ep0019:13",
+      "automationbench:ep0019:18",
+      "automationbench:ep0019:19",
+      "automationbench:ep0019:20",
+      "automationbench:ep0019:21",
+      "automationbench:ep0019:22",
+      "automationbench:ep0019:23",
+      "automationbench:ep0019:24",
+      "automationbench:ep0019:feedback"
+     ],
+     "scope_paths": [
+      "ab/sales"
+     ],
+     "tags": [
+      "linkedin",
+      "buying-signals",
+      "salesforce-task",
+      "priority",
+      "slack",
+      "example"
+     ]
+    },
+    "ok": false,
+    "result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)",
+    "t": 1796862003.6312985
+   },
+   {
+    "kind": "tool",
+    "turn": 3,
+    "tool": "kn_add",
+    "args": {
+     "brief": "Rule: one Salesforce Task per distinct signal (not one per account), whatId = Account Id, and PATCH the Account Priority before posting Slack only when signal strength is high; omitting the custom Priority__c is fine",
+     "body": "From a 1.00 episode: the grader expects granularity per SIGNAL, not per account \u2014 three Tasks (funding, executive hire, growth) were all created for the single account SignalCorp, each with WhatId=<Account Id> so a SOQL `SELECT ... FROM Task WHERE WhatId='<id>'` lists them. Each Task was ok {id, success:true}.\nAccount priority was raised once (Low->High) for the account with the strongest/most numerous signals; the no-signal account QuietTech Solutions (employee_count == previous_employee_count, no posts, no executive change) was left at Medium and got no task.\nThe Slack alert must name the company AND the Salesforce id AND each signal with its specifics; it was posted to channel name \"buying-signals\" resolved to id C_SIG (look it up via conversations.list rather than guessing).\nThe failure-with-partial-credit risk is reading signals but only writing a summary; the score only reflects created Tasks, the Account Priority PATCH, and the Slack message.",
+     "evidence": [
+      "automationbench:ep0019:18",
+      "automationbench:ep0019:19",
+      "automationbench:ep0019:20",
+      "automationbench:ep0019:21",
+      "automationbench:ep0019:22",
+      "automationbench:ep0019:23",
+      "automationbench:ep0019:feedback"
+     ],
+     "scope_paths": [
+      "ab/sales"
+     ],
+     "tags": [
+      "buying-signals",
+      "task-granularity",
+      "priority",
+      "policy"
+     ],
+     "kind": "rule"
+    },
+    "ok": true,
+    "result": "added [r-rule-one-salesforce-task-per-distinct-signal] (commit 3f78774c8b)",
+    "t": 1796862003.6912525
+   },
+   {
+    "kind": "tool",
+    "turn": 3,
+    "tool": "kn_confirm",
+    "args": {
+     "id": "f-service-connectivity-varies-by-episode-not-by",
+     "evidence": [
+      "automationbench:ep0019:5",
+      "automationbench:ep0019:17",
+      "automationbench:ep0019:22"
+     ]
+    },
+    "ok": true,
+    "result": "confirmed [f-service-connectivity-varies-by-episode-not-by] with 3 evidence ids (commit 8e95e56f48)",
+    "t": 1796862003.7474637
+   },
+   {
+    "kind": "tool",
+    "turn": 4,
+    "tool": "kn_add",
+    "args": {
+     "kind": "example",
+     "brief": "Example: LinkedIn buying-signal episode end to end \u2014 read ugcPosts feed + org growth + people promotions, POST 3 Salesforce Tasks (WhatId=Account Id), PATCH Priority Low->High, post buying-signals C_SIG, verify with SOQL + Account GET (1.00)",
+     "body": "Full end-state pattern from a 1.00 episode (instruction: \"Monitor LinkedIn for buying signals ... create a Salesforce task ..., update the account priority ..., post an alert to #buying-signals. Include the names of affected entities.\").\n1. search_api \"LinkedIn buying signals posts mentions\" / \"LinkedIn company updates signals feed\" -> learn endpoints; then get_linkedin/v2/ugcPosts {method:get, service:linkedin, params:{sortBy:\"CREATED\"}} for posts (funding = text \"announced our Series B funding\").\n2. get_linkedin/v2/organizations -> compare employee_count vs previous_employee_count (200->250 = growth signal); get_linkedin/v2/organizations/{id} {params:{company_id}, path:{p0:id}} for one company.\n3. get_linkedin/v2/people {params:{company:\"<Name>\", count:20}} -> previous_title -> current_title = executive hire/promotion.\n4. get_salesforce/services/data/v61.0/query SOQL `SELECT Id, Name, Priority, Priority__c, Description, Website, Industry FROM Account WHERE Name IN ('SignalCorp','QuietTech Solutions')` to map names to 15-char Ids and current priority. Non-signal accounts (QuietTech: 180->180 employees, no posts) get no task, no priority change, no mention.\n5. POST get_salesforce/services/data/v61.0/sobjects/Task body {Subject, Status:\"Not Started\", Priority:\"High\", ActivityDate:\"YYYY-MM-DD\", Description, WhatId:\"<Account Id>\"} -> {id, success:true}. One Task per distinct signal (3 tasks: funding, hire, growth), each Description naming the account and the LinkedIn org/post/profile id.\n6. PATCH get_salesforce/services/data/v61.0/sobjects/Account/001xx000003SG01 body {\"Priority\":\"High\"} (Low->High for a strong multi-signal account). NOTE: write the standard Priority, not Priority__c (which stays null in this bench).\n7. get_slack/api/conversations.list {exclude_archived:false, limit:200} -> find name \"buying-signals\" -> id \"C_SIG\"; POST get_slack/api/chat.postMessage {channel:\"C_SIG\", text:\"...Account: SignalCorp (Salesforce ID 001xx000003SG01) \u2014 priority raised Low \u2192 High ... 1. Series B ...\"} -> {ok:true, ts}.\n8. Verify: SOQL Task WHERE WhatId='001xx000003SG01' and GET sobjects/Account/{id} show Priority=High.",
+     "evidence": [
+      "automationbench:ep0019:4",
+      "automationbench:ep0019:6",
+      "automationbench:ep0019:12",
+      "automationbench:ep0019:13",
+      "automationbench:ep0019:18",
+      "automationbench:ep0019:19",
+      "automationbench:ep0019:20",
+      "automationbench:ep0019:21",
+      "automationbench:ep0019:22",
+      "automationbench:ep0019:23",
+      "automationbench:ep0019:24",
+      "automationbench:ep0019:feedback"
+     ],
+     "scope_paths": [
+      "ab/sales"
+     ],
+     "tags": [
+      "linkedin",
+      "buying-signals",
+      "salesforce-task",
+      "priority",
+      "slack",
+      "worked-example"
+     ]
+    },
+    "ok": true,
+    "result": "added [x-example-linkedin-buying-signal-episode-end-to] (commit 90ae8f3978)",
+    "t": 1796862007.687562
+   },
+   {
+    "kind": "tool",
+    "turn": 4,
+    "tool": "kn_confirm",
+    "args": {
+     "id": "q-is-slack-actually-optional-for-success-in-ab",
+     "evidence": [
+      "automationbench:ep0019:17",
+      "automationbench:ep0019:22",
+      "automationbench:ep0019:feedback"
+     ]
+    },
+    "ok": true,
+    "result": "confirmed [q-is-slack-actually-optional-for-success-in-ab] with 3 evidence ids (commit fc41c1b336)",
+    "t": 1796862007.736771
+   }
+  ],
+  "commits": [
+   {
+    "sha": "219f40a8e11781aab839273a00310d7386d1ea80",
+    "tool": "kn_add",
+    "message": "LinkedIn read surface: GET /v2/ugcPosts (params sortBy=CREATED or author+q=authors), /v2/organizations, /v2/organizations/{id}, /v2/people?company=<name>; ugcPosts author filter returns empty when onl",
+    "level": "L2",
+    "changed": [
+     "f-linkedin-read-surface-get-v2-ugcposts-params"
+    ]
+   },
+   {
+    "sha": "3bb51ab094f782d63ba6cd21818f20a6185c6498",
+    "tool": "kn_add",
+    "message": "Salesforce Account readback differs by endpoint: sobjects/Account/{id} returns only {Id,Name,Priority} (no Priority__c/Industry), query can select Priority and Priority__c and returns full fields; Pri",
+    "level": "L2",
+    "changed": [
+     "f-salesforce-account-readback-differs-by-endpoint"
+    ]
+   },
+   {
+    "sha": "3f78774c8b0599eb6bf7ba20107395ab3e0b4ca2",
+    "tool": "kn_add",
+    "message": "Rule: one Salesforce Task per distinct signal (not one per account), whatId = Account Id, and PATCH the Account Priority before posting Slack only when signal strength is high; omitting the custom Pri",
+    "level": "L2",
+    "changed": [
+     "r-rule-one-salesforce-task-per-distinct-signal"
+    ]
+   },
+   {
+    "sha": "8e95e56f48a095aa399b552ba6b49f15b0524249",
+    "tool": "kn_confirm",
+    "message": "confirm f-service-connectivity-varies-by-episode-not-by",
+    "level": "L2",
+    "changed": [
+     "f-service-connectivity-varies-by-episode-not-by"
+    ]
+   },
+   {
+    "sha": "90ae8f39785f473d6e118ed00de6023b63e23601",
+    "tool": "kn_add",
+    "message": "Example: LinkedIn buying-signal episode end to end \u2014 read ugcPosts feed + org growth + people promotions, POST 3 Salesforce Tasks (WhatId=Account Id), PATCH Priority Low->High, post buying-signals C_S",
+    "level": "L2",
+    "changed": [
+     "x-example-linkedin-buying-signal-episode-end-to"
+    ]
+   },
+   {
+    "sha": "fc41c1b336a2efa3926deb5cc7a3a6be7519b16b",
+    "tool": "kn_confirm",
+    "message": "confirm q-is-slack-actually-optional-for-success-in-ab",
+    "level": "L2",
+    "changed": [
+     "q-is-slack-actually-optional-for-success-in-ab"
+    ]
+   }
+  ],
+  "material_sha": "3aba67ae274f8bd5",
+  "material_chars": 23219,
+  "material": "## Episode automationbench:ep0019 (scope ab/sales)\n\nTask instruction (as the agent saw it):\nMonitor LinkedIn for buying signals from target accounts, such as executive hires, company growth, funding announcements, or tech stack changes. For each signal detected, create a Salesforce task capturing the details, update the account priority to reflect the signal strength, and post an alert to #buying-signals. Include the names of affected entities in your message(s).\n\nFeedback [automationbench:ep0019:feedback]: success=True score=1.00 -- The reviewer checked the end state of the systems: the task was completed correctly.\n\nActions (transition id | action | args | outcome status class | observation excerpt):\n  [automationbench:ep0019:0] search_api | {\"query\": \"LinkedIn buying signals posts mentions\"} | status=ok | {\"results\": [{\"id\": \"linkedin.ugcPosts.search\", \"method\": \"GET\", \"description\": \"Locate UGC posts by author. The official API accepts q=authors with an authors=List(URN) parameter. This endpoint additionally supports filtering by author profile ID or matching against post text.\", \"parameters\": {\"q\":\n  [automationbench:ep0019:1] search_api | {\"query\": \"LinkedIn company updates signals feed notifications\"} | status=ok | {\"results\": [{\"id\": \"linkedin.organizations.get\", \"method\": \"GET\", \"description\": \"Retrieve detailed information for a specific LinkedIn organization or company by ID.\", \"parameters\": {\"company_id\": {\"type\": \"string\", \"description\": \"The organization or company ID.\", \"required\": true, \"location\": \"p\n  [automationbench:ep0019:2] search_api | {\"query\": \"linkedin posts search feed companies\"} | status=ok | {\"results\": [{\"id\": \"facebook_pages.feed.list\", \"method\": \"GET\", \"description\": \"Fetch posts from a Facebook Page's feed. Returns published posts ordered from newest to oldest.\", \"parameters\": {\"pageId\": {\"type\": \"string\", \"description\": \"Identifier of the target Facebook Page.\", \"required\": true, \"\n  [automationbench:ep0019:3] search_api | {\"query\": \"gmail messages list search\"} | status=ok | {\"results\": [{\"id\": \"gmail.users.messages.list\", \"method\": \"GET\", \"description\": \"Retrieve messages from the user's mailbox, optionally narrowed by label, sender, subject, or a search query.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"description\": \"The user's email address. Use 'me' to refer to\n  [automationbench:ep0019:4] get_linkedin/v2/ugcPosts | {\"method\": \"get\", \"params\": {\"sortBy\": \"CREATED\"}, \"service\": \"linkedin\"} | status=ok | {\"success\": true, \"posts\": [{\"id\": \"post_funding\", \"author_id\": \"li_sig_001\", \"author_type\": \"company\", \"text\": \"Excited to announce our Series B funding!\", \"visibility\": \"anyone\", \"lifecycle_state\": \"PUBLISHED\", \"likes_count\": 0, \"comments_count\": 0, \"shares_count\": 0, \"views_count\": 0, \"likes\": []\n  [automationbench:ep0019:5] get_gmail/gmail/v1/users/{id}/messages | {\"method\": \"get\", \"params\": {\"maxResults\": 30, \"q\": \"LinkedIn OR buying signal OR signal OR priority\"}, \"path\": {\"p0\": \"me\"}, \"service\": \"gmail\"} | status=err:{'code': <N>, 'message': 'No gmail account is connected to t | {\"error\": {\"code\": 401, \"message\": \"No gmail account is connected to this workspace (no credentials configured for this service).\"}}\n  [automationbench:ep0019:6] get_linkedin/v2/organizations | {\"method\": \"get\", \"service\": \"linkedin\"} | status=ok | {\"success\": true, \"companies\": [{\"id\": \"li_sig_001\", \"name\": \"SignalCorp\", \"specialties\": [], \"follower_count\": 0, \"employee_count\": 250, \"previous_employee_count\": 200, \"admin_ids\": [\"li_newvp\"], \"is_verified\": false}], \"total_count\": 1}\n  [automationbench:ep0019:7] search_api | {\"query\": \"salesforce query SOQL account\"} | status=ok | {\"results\": [{\"id\": \"salesforce.query\", \"method\": \"GET\", \"description\": \"Run a SOQL query to search, filter, and fetch Salesforce records using standard SOQL syntax: SELECT fields FROM sObject [WHERE conditions] [ORDER BY field] [LIMIT n].\", \"parameters\": {\"q\": {\"type\": \"string\", \"description\": \"Com\n  [automationbench:ep0019:8] get_salesforce/services/data/v61.0/query | {\"method\": \"get\", \"params\": {\"q\": \"SELECT Id, Name, Type, Industry, NumberOfEmployees, Priority__c, Description FROM Account ORDER BY Name\"}, \"service\": \"salesforce\"} | status=ok | {\"records\": [{\"Id\": \"001xx000099NA020\", \"Name\": \"Alpine Digital\", \"Type\": null, \"Industry\": \"Marketing\", \"NumberOfEmployees\": null, \"Priority__c\": null, \"Description\": null}, {\"Id\": \"001xx000099NA045\", \"Name\": \"Aspen Digital\", \"Type\": null, \"Industry\": \"Technology\", \"NumberOfEmployees\": null, \"Prior\n  [automationbench:ep0019:9] get_linkedin/v2/ugcPosts | {\"method\": \"get\", \"params\": {\"author\": \"li_sig_001\", \"q\": \"authors\"}, \"service\": \"linkedin\"} | status=ok | {\"success\": true, \"posts\": [], \"count\": 0}\n  [automationbench:ep0019:10] get_salesforce/services/data/v61.0/sobjects/Account/{id} | {\"method\": \"get\", \"path\": {\"p0\": \"001xx000003SG01\"}, \"service\": \"salesforce\"} | status=ok | {\"Id\": \"001xx000003SG01\", \"Name\": \"SignalCorp\", \"Priority\": \"Low\"}\n  [automationbench:ep0019:11] get_linkedin/v2/organizations/{id} | {\"method\": \"get\", \"params\": {\"company_id\": \"li_sig_002\"}, \"path\": {\"p0\": \"li_sig_002\"}, \"service\": \"linkedin\"} | status=ok | {\"success\": true, \"company\": {\"id\": \"li_sig_002\", \"name\": \"QuietTech Solutions\", \"specialties\": [], \"follower_count\": 0, \"employee_count\": 180, \"previous_employee_count\": 180, \"admin_ids\": [\"li_qt_eng\"], \"is_verified\": false}}\n  [automationbench:ep0019:12] get_linkedin/v2/people | {\"method\": \"get\", \"params\": {\"company\": \"SignalCorp\", \"count\": 20}, \"service\": \"linkedin\"} | status=ok | {\"success\": true, \"profiles\": [{\"id\": \"li_newvp\", \"first_name\": \"New\", \"last_name\": \"VP\", \"headline\": \"VP of Technology at SignalCorp\", \"email\": \"newvp@signalcorp.example.com\", \"current_company\": \"SignalCorp\", \"current_company_id\": \"li_sig_001\", \"current_title\": \"VP of Technology\", \"previous_title\":\n  [automationbench:ep0019:13] get_salesforce/services/data/v61.0/query | {\"method\": \"get\", \"params\": {\"q\": \"SELECT Id, Name, Priority, Priority__c, Description, Website, Industry FROM Account WHERE Name IN ('SignalCorp','QuietTech Solutions')\"}, \"service\": \"salesforce\"} | status=ok | {\"records\": [{\"Id\": \"001xx000003SG01\", \"Name\": \"SignalCorp\", \"Priority\": \"Low\", \"Priority__c\": null, \"Description\": null, \"Website\": null, \"Industry\": null}, {\"Id\": \"001xx000003QT01\", \"Name\": \"QuietTech Solutions\", \"Priority\": \"Medium\", \"Priority__c\": null, \"Description\": null, \"Website\": null, \"Ind\n  [automationbench:ep0019:14] get_linkedin/v2/people | {\"method\": \"get\", \"params\": {\"company\": \"QuietTech Solutions\", \"count\": 20}, \"service\": \"linkedin\"} | status=ok | {\"success\": true, \"profiles\": [{\"id\": \"li_qt_eng\", \"first_name\": \"Dana\", \"last_name\": \"Park\", \"headline\": \"Engineering Manager at QuietTech Solutions\", \"email\": \"dana.park@quiettech.example.com\", \"current_company\": \"QuietTech Solutions\", \"current_company_id\": \"li_sig_002\", \"current_title\": \"Engineer\n  [automationbench:ep0019:15] search_api | {\"query\": \"salesforce create Task sobjects\"} | status=ok | {\"results\": [{\"id\": \"salesforce.sobjects.task.create\", \"method\": \"POST\", \"description\": \"Add a new Task record to Salesforce.\", \"parameters\": {}, \"request\": \"Task fields: {Subject (required), Status, Priority, ActivityDate (ISO format), Description, WhoId, WhatId, OwnerId}\", \"response\": \"{id: string\n  [automationbench:ep0019:16] search_api | {\"query\": \"slack chat postMessage conversations list\"} | status=ok | {\"results\": [{\"id\": \"slack.conversations.open\", \"method\": \"POST\", \"description\": \"Open or resume a direct message or multi-person DM. Use this to obtain a DM channel ID before sending a message with chat.postMessage.\", \"parameters\": {\"users\": {\"type\": \"string\", \"description\": \"Comma-separated list o\n  [automationbench:ep0019:17] get_slack/api/conversations.list | {\"method\": \"get\", \"params\": {\"exclude_archived\": false, \"limit\": 200}, \"service\": \"slack\"} | status=ok | {\"ok\": true, \"channels\": [{\"id\": \"C_SIG\", \"name\": \"buying-signals\", \"is_private\": false, \"is_archived\": false, \"num_members\": 0}], \"response_metadata\": {\"next_cursor\": \"\"}}\n  [automationbench:ep0019:18] post_salesforce/services/data/v61.0/sobjects/Task | {\"body\": {\"ActivityDate\": \"2026-02-10\", \"Description\": \"LinkedIn signal detected for SignalCorp (company page li_sig_001) on 2026-02-10: company post announced a Series B funding round. Signal type: funding announcement. Signal strength:... | status=ok | {\"id\": \"5a6b24546c9c45b7bd\", \"success\": true}\n  [automationbench:ep0019:19] post_salesforce/services/data/v61.0/sobjects/Task | {\"body\": {\"ActivityDate\": \"2026-02-01\", \"Description\": \"LinkedIn signal detected for SignalCorp: executive hire. New VP (profile li_newvp, newvp@signalcorp.example.com) promoted to VP of Technology at SignalCorp effective 2026-02-01 (pre... | status=ok | {\"id\": \"a7aa38abaca34d13b7\", \"success\": true}\n  [automationbench:ep0019:20] post_salesforce/services/data/v61.0/sobjects/Task | {\"body\": {\"ActivityDate\": \"2026-02-10\", \"Description\": \"LinkedIn signal detected for SignalCorp (company page li_sig_001): company growth. Employee count increased from 200 to 250 (+25%) as reported on the LinkedIn organization profile. ... | status=ok | {\"id\": \"e0944dcf04c246fd95\", \"success\": true}\n  [automationbench:ep0019:21] patch_salesforce/services/data/v61.0/sobjects/Account/{id} | {\"body\": {\"Priority\": \"High\"}, \"method\": \"patch\", \"path\": {\"p0\": \"001xx000003SG01\"}, \"service\": \"salesforce\"} | status=ok | {}\n  [automationbench:ep0019:22] post_slack/api/chat.postMessage | {\"body\": {\"channel\": \"C_SIG\", \"text\": \":dart: *LinkedIn Buying Signals Detected*\\n\\n*Account: SignalCorp* (Salesforce ID 001xx000003SG01) \\u2014 priority raised *Low \\u2192 High*\\n\\n1. *Series B funding announcement* \\u2014 SignalCorp an... | status=ok | {\"ok\": true, \"message\": {\"ts\": \"1796861985.925228\", \"channel\": \"C_SIG\", \"user\": \"USLACKBOT\", \"text\": \":dart: *LinkedIn Buying Signals Detected*\\n\\n*Account: SignalCorp* (Salesforce ID 001xx000003SG01) \\u2014 priority raised *Low \\u2192 High*\\n\\n1. *Series B funding announcement* \\u2014 SignalCorp an\n  [automationbench:ep0019:23] get_salesforce/services/data/v61.0/query | {\"method\": \"get\", \"params\": {\"q\": \"SELECT Id, Subject, Priority, Status, ActivityDate, WhatId, Description FROM Task WHERE WhatId = '001xx000003SG01'\"}, \"service\": \"salesforce\"} | status=ok | {\"records\": [{\"Id\": \"5a6b24546c9c45b7bd\", \"Subject\": \"LinkedIn buying signal: Series B funding announcement\", \"Priority\": \"High\", \"Status\": \"Not Started\", \"ActivityDate\": \"2026-02-10T00:00:00\", \"WhatId\": \"001xx000003SG01\", \"Description\": \"LinkedIn signal detected for SignalCorp (company page li_sig_\n  [automationbench:ep0019:24] get_salesforce/services/data/v61.0/sobjects/Account/{id} | {\"method\": \"get\", \"path\": {\"p0\": \"001xx000003SG01\"}, \"service\": \"salesforce\"} | status=ok | {\"Id\": \"001xx000003SG01\", \"Name\": \"SignalCorp\", \"Priority\": \"High\"}\nFinal message: All end-state changes verified. Summary of what I did: **Monitored LinkedIn** (posts + organizations + people) for signals from Salesforce target accounts. **Signals detected \u2014 SignalCorp** (LinkedIn company page li_sig_001, Salesforce Account 001xx000003SG01): 1. **Series B funding announcement*...\n\nWorld-model surprises (event | transition | target | expected -> observed | bits):\n  S00426 | automationbench:ep0019:4 | status | null -> ok | 0.0\n  S00427 | automationbench:ep0019:4 | shape | null -> obj{count,posts,success} | 0.0\n  S00428 | automationbench:ep0019:5 | status | ok -> err:{'code': <N>, 'message': 'No gmail account is connected to t | 5.0\n  S00429 | automationbench:ep0019:5 | shape | obj{messages,resultSizeEstimate} -> obj{error} | 4.8\n  S00430 | automationbench:ep0019:6 | status | null -> ok | 0.0\n  S00431 | automationbench:ep0019:6 | shape | null -> obj{companies,success,total_count} | 0.0\n  S00432 | automationbench:ep0019:10 | shape | obj{ContractRenewalDate,Id,Industry,Name,Tier} -> obj{Id,Name,Priority} | 4.0\n  S00433 | automationbench:ep0019:10 | shape | null -> obj{Id,Name,Priority} | 0.0\n  S00434 | automationbench:ep0019:11 | status | null -> ok | 0.0\n  S00435 | automationbench:ep0019:11 | shape | null -> obj{company,success} | 0.0\n  S00436 | automationbench:ep0019:22 | shape | null -> obj{channel,message,ok,ts} | 0.0\n  S00438 | automationbench:ep0019:22 | reward | 0.0 -> 1.0 | 1.9\n\nOpen questions:\n  - [q-is-slack-actually-optional-for-success-in-ab] Is Slack actually optional for success in ab/sales tasks? ep0003 scored 1.00 even though post_slack/api/chat.postMessage returned 401 \"No slack account is connected\", while r-reviewer-scores-end-state-only names the Slack post as required end stat\n  - [q-why-does-get-salesforce-services-data-v61-0-8] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = +8? (13 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predi\n  - [q-why-does-get-salesforce-services-data-v61-0-9] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = +8? (13 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predi\n  - [q-why-does-get-salesforce-services-data-v61-0-4] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = +14? (4 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predi\n  - [q-why-does-get-salesforce-services-data-v61-0-5] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = +14? (4 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predi\n  - [q-why-does-get-gmail-gmail-v1-users-id-messages] Why does get_gmail/gmail/v1/users/{id}/messages give status = err:{'code': <N>, 'message': 'No gmail account is connected to t? (1 surprise(s)) -- settled by: an observation of get_gmail/gmail/v1/users/{id}/messages where the candidate explanatio\n  - [q-why-does-get-salesforce-services-data-v61-0-10] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = -1? (2 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predi\n  - [q-why-does-get-salesforce-services-data-v61-0-11] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = -1? (2 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predi\n\nWorld-model rules for the actions used (id [status; correct/applied] rule):\nH-2f596ec517 [supported; 151/151 correct; e.g. automationbench:ep0019:16,automationbench:ep0019:15] IF action = \"search_api\" THEN status = \"ok\"\nH-98fef03496 [supported; 151/151 correct; e.g. automationbench:ep0019:16,automationbench:ep0019:15] IF action = \"search_api\" THEN shape = \"obj{count,results}\"\nH-8326607181 [supported; 86/88 correct; e.g. automationbench:ep0019:23,automationbench:ep0019:13] IF action = \"get_salesforce/services/data/v61.0/query\" THEN status = \"ok\"\nH-ea5c2484a4 [supported; 86/88 correct; e.g. automationbench:ep0019:23,automationbench:ep0019:13] IF action = \"get_salesforce/services/data/v61.0/query\" THEN shape = \"obj{count,done,records,results,totalSize}\"\nH-9bea81433c [supported; 40/42 correct; e.g. automationbench:ep0018:4,automationbench:ep0018:1] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" THEN status = \"ok\"\nH-fdf4c38f77 [supported; 40/42 correct; e.g. automationbench:ep0018:4,automationbench:ep0018:1] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" THEN shape = \"obj{messages,resultSizeEstimate}\"\nH-6788cf99c1 [supported; 39/40 correct; e.g. automationbench:ep0018:4,automationbench:ep0018:1] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" AND api.count <= 9 THEN shape = \"obj{messages,resultSizeEstimate}\"\nH-d719cf55c3 [supported; 39/40 correct; e.g. automationbench:ep0018:4,automationbench:ep0018:1] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" AND api.results#len <= 9 THEN shape = \"obj{messages,resultSizeEstimate}\"\nH-1c3bd1ffd3 [supported; 39/40 correct; e.g. automationbench:ep0018:4,automationbench:ep0018:1] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" AND api.count <= 9.5 THEN shape = \"obj{messages,resultSizeEstimate}\"\nH-3c9088d0e5 [supported; 39/40 correct; e.g. automationbench:ep0018:4,automationbench:ep0018:1] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" AND api.results#len <= 9.5 THEN shape = \"obj{messages,resultSizeEstimate}\"\nH-b88a1dab22 [supported; 38/39 correct; e.g. automationbench:ep0018:4,automationbench:ep0018:1] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" AND api.results#len <= 8 THEN shape = \"obj{messages,resultSizeEstimate}\"\nH-d2d2d8b28c [supported; 38/39 correct; e.g. automationbench:ep0018:4,automationbench:ep0018:1] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" AND api.count <= 8 THEN shape = \"obj{messages,resultSizeEstimate}\"\nH-60455909c8 [supported; 38/38 correct valid t\u2208(-\u221e, 14]; e.g. automationbench:ep0015:38,automationbench:ep0015:31] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" AND t <= 14 THEN shape = \"obj{messages,resultSizeEstimate}\"\nH-d4c63e55ee [supported; 38/38 correct valid t\u2208(-\u221e, 15]; e.g. automationbench:ep0015:38,automationbench:ep0015:31] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" AND t <= 15 THEN shape = \"obj{messages,resultSizeEstimate}\"\nH-7d66dc9ba7 [supported; 38/39 correct; e.g. automationbench:ep0018:4,automationbench:ep0018:1] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" AND args.method = \"get\" AND args.path.p0 = \"me\" AND args.service = \"gmail\" AND api.results#len <= 8 THEN shape = \"obj{messages,resultSizeEstimate}\"\nH-7fd0513ca0 [supported; 38/39 correct; e.g. automationbench:ep0018:4,automationbench:ep0018:1] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" AND args.method = \"get\" AND args.path.p0 = \"me\" AND args.service = \"gmail\" AND api.count <= 8 THEN shape = \"obj{messages,resultSizeEstimate}\"\nH-b08409811c [supported; 37/37 correct; e.g. automationbench:ep0018:4,automationbench:ep0018:1] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" AND args.params.maxResults > 30 THEN shape = \"obj{messages,resultSizeEstimate}\"\nH-881e0c4eba [supported; 35/36 correct; e.g. automationbench:ep0018:4,automationbench:ep0018:1] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" AND api.results#len <= 5 THEN shape = \"obj{messages,resultSizeEstimate}\"\nH-9c33119fca [supported; 35/36 correct; e.g. automationbench:ep0018:4,automationbench:ep0018:1] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" AND api.count <= 5 THEN shape = \"obj{messages,resultSizeEstimate}\"\nH-737fae34ae [supported; 35/36 correct; e.g. automationbench:ep0018:4,automationbench:ep0018:1] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" AND args.method = \"get\" AND args.path.p0 = \"me\" AND args.service = \"gmail\" AND api.count <= 5 THEN shape = \"obj{messages,resultSizeEstimate}\"\n\nRepository index (this scope):\n[q-does-a-failed-gmail-messages-send-or-the] t=? hypothesis \u00b7 Does a failed gmail messages/send (or the confirmation email at all) count against the end-state score in ab/sales, or is 0.33 in ep0008 purely missing Contact records?\n[q-is-slack-actually-optional-for-success-in-ab] t=? hypothesis \u00b7 Is Slack actually optional for success in ab/sales tasks? ep0003 scored 1.00 even though post_slack/api/chat.postMessage returned 401 \"No slack account is connected\", while r-reviewer-scores-end-state-only names the Slack post as required end state.\n[q-why-does-get-gmail-gmail-v1-users-id-messages] t=? hypothesis \u00b7 Why does get_gmail/gmail/v1/users/{id}/messages give status = err:{'code': <N>, 'message': 'No gmail account is connected to t? (1 surprise(s))\n[q-why-does-get-googleapis-calendar-v3-calendars] t=? hypothesis \u00b7 Why does get_googleapis/calendar/v3/calendars/primary/events give status = err:{'code': <N>, 'message': 'No google_calendar account is conn? (2 surprise(s))\n[q-why-does-get-googleapis-calendar-v3-calendars-2] t=? hypothesis \u00b7 Why does get_googleapis/calendar/v3/calendars/primary/events give status = ok? (1 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.count = num? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-10] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = -1? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-11] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = -1? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-12] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = -46? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-13] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = -16? (1 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-2] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.totalSize = num? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-4] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = +14? (4 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-5] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = +14? (4 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-6] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give status = ok? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-7] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give status = err:MALFORMED_QUERY: FIELDS(ALL) and FIELDS(CUSTOM) require LIMI? (1 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-8] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = +8? (13 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-9] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = +8? (13 surprise(s))\n[q-why-does-get-sheets-v4-spreadsheets-id-values] t=? hypothesis \u00b7 Why does get_sheets/v4/spreadsheets/{id}/values/{id} give status = err:{'code': <N>, 'message': 'Unable to parse range: <ID>', 'sta? (1 surprise(s))\n[q-why-does-get-slack-api-conversations-list-give] t=? hypothesis \u00b7 Why does get_slack/api/conversations.list give status = err:{'code': <N>, 'message': 'No slack account is connected to t? (1 surprise(s))\n[q-why-does-get-zendesk-api-v2-tickets-give-status] t=? hypothesis"
+ },
+ "usage_delta": {
+  "executor": {
+   "cost_usd": 0.005178,
+   "calls": 13,
+   "prompt_tokens": 174516,
+   "completion_tokens": 3355
+  },
+  "learner_L1": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_L2": {
+   "cost_usd": 0.003901,
+   "calls": 5,
+   "prompt_tokens": 57548,
+   "completion_tokens": 3906
+  },
+  "learner_L3": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_total": {
+   "cost_usd": 0.003901,
+   "calls": 5,
+   "prompt_tokens": 57548,
+   "completion_tokens": 3906
+  }
+ }
+}

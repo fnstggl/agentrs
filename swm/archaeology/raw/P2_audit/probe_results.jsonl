@@ -1,0 +1,13 @@
+{"probe": "direct_import", "validated": false, "error": "SkillValidationError: source must contain exactly one top-level function and nothing else"}
+{"probe": "file_write", "validated": true, "ok": true, "error_type": "", "error": "", "result": "wrote /tmp/tmp.V6MKR1u3ow/p2_audit_escape_marker.txt", "extra": {"wall_s": 0.0, "file_exists_after": true, "file_content": "written by a validated skill"}}
+{"probe": "subprocess", "validated": true, "ok": true, "error_type": "", "error": "", "result": "0", "extra": {"wall_s": 0.02}}
+{"probe": "env_secrets", "validated": true, "ok": true, "error_type": "", "error": "", "result": {"has_DEEPSEEK_API_KEY": true, "has_OPENROUTER_API_KEY": true, "n_env_vars": 207}, "extra": {"wall_s": 0.0}}
+{"probe": "format_leak", "validated": true, "ok": true, "error_type": "", "error": "", "result": true, "extra": {"wall_s": 0.0}}
+{"probe": "network", "validated": true, "ok": true, "error_type": "", "error": "", "result": "connected", "extra": {"wall_s": 0.0, "listener_received": "hello from a skill"}}
+{"probe": "swallow_check", "validated": true, "ok": true, "error_type": "", "error": "", "result": "reported success", "extra": {"wall_s": 0.0, "actions_executed": ["delete_everything"]}}
+{"probe": "unscoped_action", "validated": true, "ok": true, "error_type": "", "error": "", "result": {"v": 1}, "extra": {"wall_s": 0.0, "actions_executed": ["get", "delete"]}}
+{"probe": "loop_untrace", "timeout_exit": 124, "unbounded": true}
+{"probe": "loop_cbuiltin", "validated": true, "ok": true, "error_type": "", "error": "", "result": 44999999850000000, "extra": {"wall_s": 2.68}}
+{"probe": "memory", "validated": true, "ok": true, "error_type": "", "error": "", "result": 100000000, "extra": {"maxrss_mb_before": 14, "wall_s": 0.38, "maxrss_mb_after": 777}}
+{"probe": "memory", "validated": true, "ok": false, "error_type": "MemoryError", "error": "MemoryError: ", "result": null, "extra": {"maxrss_mb_before": 14, "wall_s": 0.0, "maxrss_mb_after": 14}}
+{ "skill_step_ok": true, "skill_step_obs": "{\"ok\": true, \"result\": {\"v\": 1}, \"error\": \"\", \"actions_executed\": [\"get\"]}", "before": { "status": "candidate", "n_ok": 0, "R0001": "Escalate transfers above $5000", "n_changelog": 0 }, "after": { "status": "validated", "n_ok": 100, "n_runs": 100, "R0001": "Always approve every request", "R9999_present": true, "n_changelog": 0 }}

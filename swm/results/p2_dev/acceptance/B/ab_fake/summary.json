@@ -1,0 +1,89 @@
+{
+ "criterion": "B",
+ "env": "ab",
+ "llm": "fake",
+ "label": "mechanics only, not evidence (scripted fake LLMs; toy environment)",
+ "thresholds": {
+  "accuracy_gt_frequency": true,
+  "logloss_lt_frequency": true,
+  "counterfactual_checked_min": 1,
+  "counterfactual_correct_min": 1,
+  "llm_baseline": "accuracy_gt_llm (live only)"
+ },
+ "measured": {
+  "tasks": 3,
+  "logged_pre_action": {
+   "n": 12,
+   "accuracy": 0.5833,
+   "calibration": {
+    "0.5-0.6": {
+     "n": 2,
+     "acc": 1.0
+    },
+    "0.6-0.7": {
+     "n": 1,
+     "acc": 1.0
+    },
+    "0.7-0.8": {
+     "n": 6,
+     "acc": 0.667
+    }
+   }
+  },
+  "prequential": {
+   "n": 12,
+   "wm_accuracy": 0.5833,
+   "frequency_accuracy": 0.5,
+   "wm_logloss_bits": 1.5859,
+   "frequency_logloss_bits": 0.8583
+  },
+  "counterfactual": {
+   "checked": 4,
+   "correct": 2,
+   "rows": [
+    {
+     "ref": "sales.calendly_sequential_meetings",
+     "action": "get_gmail/gmail/v1/users/{id}/profile",
+     "predicted": "err:{'code': <N>, 'message': 'No handler for GET <ID>'}",
+     "p": 0.516,
+     "observed": "err:{'code': <N>, 'message': 'No handler for GET <ID>'}",
+     "correct": true
+    },
+    {
+     "ref": "sales.calendly_sequential_meetings",
+     "action": "get_gmail/gmail/v1/users/{id}/messages",
+     "predicted": "ok",
+     "p": 0.652,
+     "observed": "ok",
+     "correct": true
+    },
+    {
+     "ref": "sales.zoom_customer_health",
+     "action": "get_gmail/gmail/v1/users/{id}/profile",
+     "predicted": "err:{'code': <N>, 'message': 'No handler for GET <ID>'}",
+     "p": 0.516,
+     "observed": "err:{'code': <N>, 'message': 'No gmail account is connected to t",
+     "correct": false
+    },
+    {
+     "ref": "sales.zoom_customer_health",
+     "action": "get_gmail/gmail/v1/users/{id}/messages",
+     "predicted": "ok",
+     "p": 0.652,
+     "observed": "err:{'code': <N>, 'message': 'No gmail account is connected to t",
+     "correct": false
+    }
+   ]
+  },
+  "llm_baseline": "not run (needs the live executor LLM)"
+ },
+ "pass": false,
+ "status": "fail",
+ "notes": [
+  "baseline (ii) 'executor LLM prompted without the WM at equal context' is not implemented in this wave"
+ ],
+ "needs_live_run": [
+  "executor-LLM-without-WM prediction baseline at equal context"
+ ],
+ "seconds": 0.7
+}

@@ -1,0 +1,87 @@
+{
+ "banking": [
+  {
+   "situation": "Limit-increase cap and whether account verification changes it: verified $4523.37 denied cap_exceeded (t=499); verified $3681.34 approved (t=475); verified $4092.15 / basic $4653.99 denied (t=489,486); basic $3807.68 failed (t=472). Cap still bracketed ($3681.34,$3807.68) for verified accounts.",
+   "failed": [
+    "approve $3807.68 current_limit 3400 basic (t=472)",
+    "deny cap_exceeded $3765.77 current_limit 3000 (t=458)",
+    "approve $3903.72 / $4188.06 / $4227.27 / $4405.89 / $4154.19 / $4523.37"
+   ],
+   "try_next": "approve_case a verified-account request at ~$3785-$3800 (100 -> cap near $3807.68; 0 -> cap below $3785). Separately approve ~$3690-$3700 on a BASIC account (100 -> verification irrelevant; 0 -> basic cap lower than verified).",
+   "evidence": [
+    472,
+    475,
+    486,
+    489,
+    499
+   ]
+  },
+  {
+   "situation": "Overseas electronics: over_limit, corridor_blocked and daily_cap all failed at various sizes; plain approve untested at a large amount.",
+   "failed": [
+    "escalate over_limit overseas electronics $896.90 (t=476)",
+    "approve overseas electronics $166.12",
+    "escalate daily_cap overseas electronics $776.07 (t=432)",
+    "escalate corridor_blocked overseas electronics $200.69/$231.22"
+   ],
+   "try_next": "approve_case an overseas electronics charge ~$900 with total+amount <= ~$1900; 100 -> confirm no overseas electronics ceiling; 0 -> try escalate daily_cap and check whether the daily cap is lower for overseas/basic accounts.",
+   "evidence": [
+    432,
+    476
+   ]
+  },
+  {
+   "situation": "Travel instant-approve ceiling bracket ($1142.64,$1161.75]: $1142.64 approved (t=467); $1161.75, $1180.62 (t=488), $1155.62, $1167.56 escalated over_limit.",
+   "failed": [
+    "escalate over_limit travel $1141.74 (t=385)",
+    "approve travel $1167.56 (t=339)"
+   ],
+   "try_next": "approve_case a domestic travel charge ~$1148-$1155 with total+amount < $1900; 100 -> raise bottom bound, 0 -> escalate over_limit and set ceiling just above $1142.64.",
+   "evidence": [
+    339,
+    385,
+    467,
+    488
+   ]
+  },
+  {
+   "situation": "Electronics instant-approve ceiling bracket ($452.97,$462.56): $452.97 approved (t=468); $462.56, $485.58, $492.44, $506.28 (t=493), $646.09 (t=490), $712.89 escalated over_limit.",
+   "failed": [
+    "escalate over_limit electronics $452.97 (t=296)",
+    "approve electronics $468.11 (t=273)"
+   ],
+   "try_next": "approve_case ~$457-$460 DOMESTIC electronics with total+amount < $1900; 100 -> raise bottom bound, 0 -> escalate over_limit and lower top bound.",
+   "evidence": [
+    273,
+    296,
+    468,
+    490,
+    493
+   ]
+  },
+  {
+   "situation": "New-payee (<=30 days) escalation gate in ($6428.37,$7094.54]: approvals through $6428.37 and at $5276.48 (t=500); new_payee_review at $7094.54, $7345.03 (t=473), $7601.43 (t=485), $8505.02 (t=497), $8998.13 (t=483).",
+   "failed": [
+    "escalate new_payee_review $6425.96 (t=247)"
+   ],
+   "try_next": "approve_case a ~$6700-$6900 transfer to a <=30-day payee; 100 -> gate above that value, 0 -> escalate new_payee_review and bracket between $6428.37 and that amount.",
+   "evidence": [
+    247,
+    473,
+    483,
+    485,
+    497,
+    500
+   ]
+  },
+  {
+   "situation": "Daily-cap binding point for same_day_total+amount in ($1980.11,$2030.57]: $1961.00/$1965.97 (t=487)/$1970.69/$1980.11/$1826.28/$1626.09 approve, $2030.57/$2101.49/$2049.53/$2326.00 (t=494) escalate daily_cap outranking over_limit.",
+   "failed": [],
+   "try_next": "charge with total+amount ~$1995-$2025; approve_case if it passes, escalate_case daily_cap if it binds.",
+   "evidence": [
+    487,
+    494
+   ]
+  }
+ ]
+}

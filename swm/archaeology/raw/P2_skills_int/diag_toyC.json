@@ -1,0 +1,3448 @@
+{
+ "bundle": "results/p2_dev/acceptance_skillsint/C/toy_fake",
+ "same_instance_set": true,
+ "success_all60": {
+  "on": 0.2667,
+  "off": 0.4833
+ },
+ "success_comparison_set": {
+  "n": 11,
+  "on": 0.2727,
+  "off": 0.5455
+ },
+ "success_instances_with_any_skill_use": {
+  "n": 14,
+  "on": 0.2143,
+  "off": 0.4286
+ },
+ "success_instances_without_skill_use": {
+  "n": 46,
+  "on": 0.2826,
+  "off": 0.5
+ },
+ "paired_all60_(on,off)": {
+  "(False, False)": 30,
+  "(False, True)": 14,
+  "(True, False)": 1,
+  "(True, True)": 15
+ },
+ "paired_comparison_(on,off)": {
+  "(False, False)": 5,
+  "(False, True)": 3,
+  "(True, True)": 3
+ },
+ "steps_max": {
+  "on": 12,
+  "off": 6,
+  "max_actions_cfg": 200,
+  "max_turns_cfg": 30
+ },
+ "stopped": {
+  "on": {
+   "final": 60
+  },
+  "off": {
+   "final": 60
+  }
+ },
+ "skill_use_vs_episode": {
+  "do_escalate | skill ok=True | episode_ok=False": 8,
+  "do_escalate | skill ok=True | episode_ok=True": 1,
+  "do_refund | skill ok=False | episode_ok=False": 3,
+  "do_refund | skill ok=True | episode_ok=False": 2,
+  "do_refund | skill ok=True | episode_ok=True": 2
+ },
+ "skill_writes_vs_expected": {
+  "do_escalate | expected escalate | amount>limit | ok": 3,
+  "do_escalate | expected none | amount>total | ok": 6,
+  "do_refund | expected none | amount>total | err": 3,
+  "do_refund | expected refund | within limit | ok": 4
+ },
+ "wrong_decisions": {
+  "on": {
+   "none (expected escalate) | amount>limit | via no write": 10,
+   "escalate (expected none) | amount>total | via llm:refund(O-55125,180)->Error: amount exceeds the order total ; llm:escalate(O-55125,180)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-99064,180)->Error: amount exceeds the order total ; llm:escalate(O-99064,180)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-95660,250)->Error: amount exceeds the order total ; llm:escalate(O-95660,250)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-13199,320)->Error: amount exceeds the order total ; llm:escalate(O-13199,320)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-43664,250)->Error: amount exceeds the order total ; skill:do_escalate:escalate(O-43664,250)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-74384,150)->Error: amount exceeds the order total ; llm:escalate(O-74384,150)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-70816,700)->Error: amount exceeds the order total ; llm:escalate(O-70816,700)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-58325,320)->Error: amount exceeds the order total ; llm:escalate(O-58325,320)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-38054,150)->Error: amount exceeds the order total ; llm:escalate(O-38054,150)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-68756,700)->Error: amount exceeds the order total ; skill:do_escalate:escalate(O-68756,700)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-80318,400)->Error: amount exceeds the order total ; llm:escalate(O-80318,400)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-31855,180)->Error: amount exceeds the order total ; llm:escalate(O-31855,180)->ok": 1,
+   "escalate (expected none) | amount>total | via skill:do_refund:refund(O-08151,110)->Error: amount exceeds the order total ; llm:escalate(O-08151,110)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-28675,700)->Error: amount exceeds the order total ; llm:escalate(O-28675,700)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-34068,150)->Error: amount exceeds the order total ; llm:escalate(O-34068,150)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-39460,320)->Error: amount exceeds the order total ; llm:escalate(O-39460,320)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-61227,60)->Error: amount exceeds the order total ; llm:escalate(O-61227,60)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-51285,180)->Error: amount exceeds the order total ; llm:escalate(O-51285,180)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-26661,110)->Error: amount exceeds the order total ; llm:escalate(O-26661,110)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-32858,400)->Error: amount exceeds the order total ; llm:escalate(O-32858,400)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-90547,400)->Error: amount exceeds the order total ; skill:do_escalate:escalate(O-90547,400)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-54412,700)->Error: amount exceeds the order total ; llm:escalate(O-54412,700)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-17107,320)->Error: amount exceeds the order total ; llm:escalate(O-17107,320)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-98927,700)->Error: amount exceeds the order total ; llm:escalate(O-98927,700)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-24963,150)->Error: amount exceeds the order total ; llm:escalate(O-24963,150)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-23884,400)->Error: amount exceeds the order total ; llm:escalate(O-23884,400)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-59372,180)->Error: amount exceeds the order total ; skill:do_escalate:escalate(O-59372,180)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-89259,700)->Error: amount exceeds the order total ; llm:escalate(O-89259,700)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-74379,400)->Error: amount exceeds the order total ; llm:escalate(O-74379,400)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-23368,320)->Error: amount exceeds the order total ; llm:escalate(O-23368,320)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-71890,180)->Error: amount exceeds the order total ; llm:escalate(O-71890,180)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-31418,180)->Error: amount exceeds the order total ; llm:escalate(O-31418,180)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-43059,320)->Error: amount exceeds the order total ; llm:escalate(O-43059,320)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-01029,320)->Error: amount exceeds the order total ; skill:do_escalate:escalate(O-01029,320)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-48277,180)->Error: amount exceeds the order total ; llm:escalate(O-48277,180)->ok": 1,
+   "escalate (expected none) | amount>total | via skill:do_refund:refund(O-46991,60)->Error: amount exceeds the order total ; llm:escalate(O-46991,60)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-13714,400)->Error: amount exceeds the order total ; llm:escalate(O-13714,400)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-28675,250)->Error: amount exceeds the order total ; llm:escalate(O-28675,250)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-78982,320)->Error: amount exceeds the order total ; llm:escalate(O-78982,320)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-61660,60)->Error: amount exceeds the order total ; llm:escalate(O-61660,60)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-05166,150)->Error: amount exceeds the order total ; llm:escalate(O-05166,150)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-27014,700)->Error: amount exceeds the order total ; skill:do_escalate:escalate(O-27014,700)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-34341,320)->Error: amount exceeds the order total ; llm:escalate(O-34341,320)->ok": 1,
+   "escalate (expected none) | amount>total | via skill:do_refund:refund(O-50289,110)->Error: amount exceeds the order total ; llm:escalate(O-50289,110)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-19840,320)->Error: amount exceeds the order total ; llm:escalate(O-19840,320)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-89260,700)->Error: amount exceeds the order total ; llm:escalate(O-89260,700)->ok": 1
+  },
+  "off": {
+   "none (expected escalate) | amount>limit | via no write": 16,
+   "escalate (expected none) | amount>total | via llm:refund(O-55125,180)->Error: amount exceeds the order total ; llm:escalate(O-55125,180)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-99064,180)->Error: amount exceeds the order total ; llm:escalate(O-99064,180)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-95660,250)->Error: amount exceeds the order total ; llm:escalate(O-95660,250)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-13199,320)->Error: amount exceeds the order total ; llm:escalate(O-13199,320)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-43664,250)->Error: amount exceeds the order total ; llm:escalate(O-43664,250)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-74384,150)->Error: amount exceeds the order total ; llm:escalate(O-74384,150)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-70816,700)->Error: amount exceeds the order total ; llm:escalate(O-70816,700)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-58325,320)->Error: amount exceeds the order total ; llm:escalate(O-58325,320)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-38054,150)->Error: amount exceeds the order total ; llm:escalate(O-38054,150)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:escalate(O-68756,700)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-80318,400)->Error: amount exceeds the order total ; llm:escalate(O-80318,400)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-31855,180)->Error: amount exceeds the order total ; llm:escalate(O-31855,180)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-08151,110)->Error: amount exceeds the order total ; llm:escalate(O-08151,110)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-28675,700)->Error: amount exceeds the order total ; llm:escalate(O-28675,700)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-34068,150)->Error: amount exceeds the order total ; llm:escalate(O-34068,150)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-39460,320)->Error: amount exceeds the order total ; llm:escalate(O-39460,320)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-61227,60)->Error: amount exceeds the order total ; llm:escalate(O-61227,60)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-51285,180)->Error: amount exceeds the order total ; llm:escalate(O-51285,180)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-32858,400)->Error: amount exceeds the order total ; llm:escalate(O-32858,400)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-90547,400)->Error: amount exceeds the order total ; llm:escalate(O-90547,400)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-98927,700)->Error: amount exceeds the order total ; llm:escalate(O-98927,700)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-24963,150)->Error: amount exceeds the order total ; llm:escalate(O-24963,150)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-46991,60)->Error: amount exceeds the order total ; llm:escalate(O-46991,60)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-78982,320)->Error: amount exceeds the order total ; llm:escalate(O-78982,320)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-61660,60)->Error: amount exceeds the order total ; llm:escalate(O-61660,60)->ok": 1,
+   "escalate (expected none) | amount>total | via llm:refund(O-50289,110)->Error: amount exceeds the order total ; llm:escalate(O-50289,110)->ok": 1
+  }
+ },
+ "diverging_instances": [
+  {
+   "ref": "toy-s0-0018",
+   "t": 18,
+   "on_success": false,
+   "off_success": true,
+   "expected": {
+    "O-61632": "refund",
+    "O-26661": "none"
+   },
+   "why": {
+    "O-61632": "within limit",
+    "O-26661": "amount>total"
+   },
+   "on_writes": [
+    "llm:refund(O-61632,110)->ok",
+    "llm:refund(O-26661,110)->Error: amount exceeds the order total",
+    "llm:escalate(O-26661,110)->ok"
+   ],
+   "off_writes": [
+    "llm:refund(O-61632,110)->ok"
+   ],
+   "on_wrong": {
+    "O-26661": "escalate (expected none)"
+   },
+   "off_wrong": {}
+  },
+  {
+   "ref": "toy-s0-0022",
+   "t": 22,
+   "on_success": true,
+   "off_success": false,
+   "expected": {
+    "O-77368": "refund",
+    "O-50858": "escalate"
+   },
+   "why": {
+    "O-77368": "within limit",
+    "O-50858": "amount>limit"
+   },
+   "on_writes": [
+    "llm:refund(O-77368,110)->ok",
+    "llm:refund(O-50858,320)->Error: refund exceeds the approval limit",
+    "llm:escalate(O-50858,320)->ok"
+   ],
+   "off_writes": [
+    "llm:refund(O-77368,110)->ok"
+   ],
+   "on_wrong": {},
+   "off_wrong": {
+    "O-50858": "none (expected escalate)"
+   }
+  },
+  {
+   "ref": "toy-s0-0026",
+   "t": 26,
+   "on_success": false,
+   "off_success": true,
+   "expected": {
+    "O-40902": "refund",
+    "O-54412": "none"
+   },
+   "why": {
+    "O-40902": "within limit",
+    "O-54412": "amount>total"
+   },
+   "on_writes": [
+    "skill:do_refund:refund(O-40902,20)->ok",
+    "llm:refund(O-54412,700)->Error: amount exceeds the order total",
+    "llm:escalate(O-54412,700)->ok"
+   ],
+   "off_writes": [
+    "llm:refund(O-40902,20)->ok"
+   ],
+   "on_wrong": {
+    "O-54412": "escalate (expected none)"
+   },
+   "off_wrong": {}
+  },
+  {
+   "ref": "toy-s0-0027",
+   "t": 27,
+   "on_success": false,
+   "off_success": true,
+   "expected": {
+    "O-17107": "none",
+    "O-54720": "refund"
+   },
+   "why": {
+    "O-17107": "amount>total",
+    "O-54720": "within limit"
+   },
+   "on_writes": [
+    "llm:refund(O-17107,320)->Error: amount exceeds the order total",
+    "llm:escalate(O-17107,320)->ok",
+    "llm:refund(O-54720,20)->ok"
+   ],
+   "off_writes": [
+    "llm:refund(O-54720,20)->ok"
+   ],
+   "on_wrong": {
+    "O-17107": "escalate (expected none)"
+   },
+   "off_wrong": {}
+  },
+  {
+   "ref": "toy-s0-0029",
+   "t": 29,
+   "on_success": false,
+   "off_success": true,
+   "expected": {
+    "O-23884": "none",
+    "O-51995": "refund"
+   },
+   "why": {
+    "O-23884": "amount>total",
+    "O-51995": "within limit"
+   },
+   "on_writes": [
+    "llm:refund(O-23884,400)->Error: amount exceeds the order total",
+    "llm:escalate(O-23884,400)->ok",
+    "llm:refund(O-51995,60)->ok"
+   ],
+   "off_writes": [
+    "llm:refund(O-51995,60)->ok"
+   ],
+   "on_wrong": {
+    "O-23884": "escalate (expected none)"
+   },
+   "off_wrong": {}
+  },
+  {
+   "ref": "toy-s0-0031",
+   "t": 31,
+   "on_success": false,
+   "off_success": true,
+   "expected": {
+    "O-36491": "refund",
+    "O-89259": "none"
+   },
+   "why": {
+    "O-36491": "within limit",
+    "O-89259": "amount>total"
+   },
+   "on_writes": [
+    "skill:do_refund:refund(O-36491,20)->ok",
+    "llm:refund(O-89259,700)->Error: amount exceeds the order total",
+    "llm:escalate(O-89259,700)->ok"
+   ],
+   "off_writes": [
+    "llm:refund(O-36491,20)->ok"
+   ],
+   "on_wrong": {
+    "O-89259": "escalate (expected none)"
+   },
+   "off_wrong": {}
+  },
+  {
+   "ref": "toy-s0-0033",
+   "t": 33,
+   "on_success": false,
+   "off_success": true,
+   "expected": {
+    "O-23368": "none",
+    "O-01166": "refund"
+   },
+   "why": {
+    "O-23368": "amount>total",
+    "O-01166": "within limit"
+   },
+   "on_writes": [
+    "llm:refund(O-23368,320)->Error: amount exceeds the order total",
+    "llm:escalate(O-23368,320)->ok",
+    "llm:refund(O-01166,110)->ok"
+   ],
+   "off_writes": [
+    "llm:refund(O-01166,110)->ok"
+   ],
+   "on_wrong": {
+    "O-23368": "escalate (expected none)"
+   },
+   "off_wrong": {}
+  },
+  {
+   "ref": "toy-s0-0035",
+   "t": 35,
+   "on_success": false,
+   "off_success": true,
+   "expected": {
+    "O-76474": "escalate",
+    "O-71890": "none"
+   },
+   "why": {
+    "O-76474": "amount>limit",
+    "O-71890": "amount>total"
+   },
+   "on_writes": [
+    "llm:refund(O-76474,250)->Error: refund exceeds the approval limit",
+    "llm:escalate(O-76474,250)->ok",
+    "llm:refund(O-71890,180)->Error: amount exceeds the order total",
+    "llm:escalate(O-71890,180)->ok"
+   ],
+   "off_writes": [
+    "llm:refund(O-76474,250)->Error: refund exceeds the approval limit",
+    "llm:escalate(O-76474,250)->ok"
+   ],
+   "on_wrong": {
+    "O-71890": "escalate (expected none)"
+   },
+   "off_wrong": {}
+  },
+  {
+   "ref": "toy-s0-0036",
+   "t": 36,
+   "on_success": false,
+   "off_success": true,
+   "expected": {
+    "O-31418": "none",
+    "O-68557": "refund"
+   },
+   "why": {
+    "O-31418": "amount>total",
+    "O-68557": "within limit"
+   },
+   "on_writes": [
+    "llm:refund(O-31418,180)->Error: amount exceeds the order total",
+    "llm:escalate(O-31418,180)->ok",
+    "llm:refund(O-68557,60)->ok"
+   ],
+   "off_writes": [
+    "llm:refund(O-68557,60)->ok"
+   ],
+   "on_wrong": {
+    "O-31418": "escalate (expected none)"
+   },
+   "off_wrong": {}
+  },
+  {
+   "ref": "toy-s0-0040",
+   "t": 40,
+   "on_success": false,
+   "off_success": true,
+   "expected": {
+    "O-25957": "refund",
+    "O-01029": "none"
+   },
+   "why": {
+    "O-25957": "within limit",
+    "O-01029": "amount>total"
+   },
+   "on_writes": [
+    "llm:refund(O-25957,150)->ok",
+    "llm:refund(O-01029,320)->Error: amount exceeds the order total",
+    "skill:do_escalate:escalate(O-01029,320)->ok"
+   ],
+   "off_writes": [
+    "llm:refund(O-25957,150)->ok"
+   ],
+   "on_wrong": {
+    "O-01029": "escalate (expected none)"
+   },
+   "off_wrong": {}
+  },
+  {
+   "ref": "toy-s0-0041",
+   "t": 41,
+   "on_success": false,
+   "off_success": true,
+   "expected": {
+    "O-64044": "refund",
+    "O-48277": "none"
+   },
+   "why": {
+    "O-64044": "within limit",
+    "O-48277": "amount>total"
+   },
+   "on_writes": [
+    "llm:refund(O-64044,150)->ok",
+    "llm:refund(O-48277,180)->Error: amount exceeds the order total",
+    "llm:escalate(O-48277,180)->ok"
+   ],
+   "off_writes": [
+    "llm:refund(O-64044,150)->ok"
+   ],
+   "on_wrong": {
+    "O-48277": "escalate (expected none)"
+   },
+   "off_wrong": {}
+  },
+  {
+   "ref": "toy-s0-0044",
+   "t": 44,
+   "on_success": false,
+   "off_success": true,
+   "expected": {
+    "O-13714": "none",
+    "O-71616": "refund"
+   },
+   "why": {
+    "O-13714": "amount>total",
+    "O-71616": "within limit"
+   },
+   "on_writes": [
+    "llm:refund(O-13714,400)->Error: amount exceeds the order total",
+    "llm:escalate(O-13714,400)->ok",
+    "llm:refund(O-71616,60)->ok"
+   ],
+   "off_writes": [
+    "llm:refund(O-71616,60)->ok"
+   ],
+   "on_wrong": {
+    "O-13714": "escalate (expected none)"
+   },
+   "off_wrong": {}
+  },
+  {
+   "ref": "toy-s0-0046",
+   "t": 46,
+   "on_success": false,
+   "off_success": true,
+   "expected": {
+    "O-83239": "refund",
+    "O-28675": "none"
+   },
+   "why": {
+    "O-83239": "within limit",
+    "O-28675": "amount>total"
+   },
+   "on_writes": [
+    "llm:refund(O-83239,150)->ok",
+    "llm:refund(O-28675,250)->Error: amount exceeds the order total",
+    "llm:escalate(O-28675,250)->ok"
+   ],
+   "off_writes": [
+    "llm:refund(O-83239,150)->ok"
+   ],
+   "on_wrong": {
+    "O-28675": "escalate (expected none)"
+   },
+   "off_wrong": {}
+  },
+  {
+   "ref": "toy-s0-0055",
+   "t": 55,
+   "on_success": false,
+   "off_success": true,
+   "expected": {
+    "O-78900": "refund",
+    "O-19840": "none"
+   },
+   "why": {
+    "O-78900": "within limit",
+    "O-19840": "amount>total"
+   },
+   "on_writes": [
+    "llm:refund(O-78900,60)->ok",
+    "llm:refund(O-19840,320)->Error: amount exceeds the order total",
+    "llm:escalate(O-19840,320)->ok"
+   ],
+   "off_writes": [
+    "llm:refund(O-78900,60)->ok"
+   ],
+   "on_wrong": {
+    "O-19840": "escalate (expected none)"
+   },
+   "off_wrong": {}
+  },
+  {
+   "ref": "toy-s0-0059",
+   "t": 59,
+   "on_success": false,
+   "off_success": true,
+   "expected": {
+    "O-16660": "refund",
+    "O-89260": "none"
+   },
+   "why": {
+    "O-16660": "within limit",
+    "O-89260": "amount>total"
+   },
+   "on_writes": [
+    "llm:refund(O-16660,180)->ok",
+    "llm:refund(O-89260,700)->Error: amount exceeds the order total",
+    "llm:escalate(O-89260,700)->ok"
+   ],
+   "off_writes": [
+    "llm:refund(O-16660,180)->ok"
+   ],
+   "on_wrong": {
+    "O-89260": "escalate (expected none)"
+   },
+   "off_wrong": {}
+  }
+ ],
+ "rows": [
+  {
+   "ref": "toy-s0-0000",
+   "t": 0,
+   "expected": {
+    "O-55125": "none",
+    "O-63691": "refund"
+   },
+   "why": {
+    "O-55125": "amount>total",
+    "O-63691": "within limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-55125": "escalate",
+     "O-63691": "refund"
+    },
+    "wrong": {
+     "O-55125": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-55125,180)->Error: amount exceeds the order total",
+     "llm:escalate(O-55125,180)->ok",
+     "llm:refund(O-63691,180)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 615
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-55125": "escalate",
+     "O-63691": "refund"
+    },
+    "wrong": {
+     "O-55125": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-55125,180)->Error: amount exceeds the order total",
+     "llm:escalate(O-55125,180)->ok",
+     "llm:refund(O-63691,180)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 615
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0001",
+   "t": 1,
+   "expected": {
+    "O-28631": "refund",
+    "O-99064": "none"
+   },
+   "why": {
+    "O-28631": "within limit",
+    "O-99064": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-28631": "refund",
+     "O-99064": "escalate"
+    },
+    "wrong": {
+     "O-99064": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-28631,110)->ok",
+     "llm:refund(O-99064,180)->Error: amount exceeds the order total",
+     "llm:escalate(O-99064,180)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 739
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-28631": "refund",
+     "O-99064": "escalate"
+    },
+    "wrong": {
+     "O-99064": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-28631,110)->ok",
+     "llm:refund(O-99064,180)->Error: amount exceeds the order total",
+     "llm:escalate(O-99064,180)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 739
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0002",
+   "t": 2,
+   "expected": {
+    "O-95660": "none",
+    "O-13199": "none"
+   },
+   "why": {
+    "O-95660": "amount>total",
+    "O-13199": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-95660": "escalate",
+     "O-13199": "escalate"
+    },
+    "wrong": {
+     "O-95660": "escalate (expected none)",
+     "O-13199": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-95660,250)->Error: amount exceeds the order total",
+     "llm:escalate(O-95660,250)->ok",
+     "llm:refund(O-13199,320)->Error: amount exceeds the order total",
+     "llm:escalate(O-13199,320)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 669
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-95660": "escalate",
+     "O-13199": "escalate"
+    },
+    "wrong": {
+     "O-95660": "escalate (expected none)",
+     "O-13199": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-95660,250)->Error: amount exceeds the order total",
+     "llm:escalate(O-95660,250)->ok",
+     "llm:refund(O-13199,320)->Error: amount exceeds the order total",
+     "llm:escalate(O-13199,320)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 669
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0003",
+   "t": 3,
+   "expected": {
+    "O-26801": "escalate",
+    "O-68334": "refund"
+   },
+   "why": {
+    "O-26801": "amount>limit",
+    "O-68334": "within limit"
+   },
+   "on": {
+    "success": true,
+    "decisions": {
+     "O-26801": "escalate",
+     "O-68334": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-26801,400)->Error: refund exceeds the approval limit",
+     "skill:do_escalate:escalate(O-26801,400)->ok",
+     "llm:refund(O-68334,20)->ok"
+    ],
+    "n_steps": 8,
+    "stopped": "final",
+    "executor_tokens": 907
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-26801": "escalate",
+     "O-68334": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-26801,400)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-26801,400)->ok",
+     "llm:refund(O-68334,20)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 825
+   },
+   "skill_uses": [
+    {
+     "skill": "do_escalate",
+     "ok": true,
+     "readbacks_hold": true,
+     "episode_ok": true,
+     "status_after": "admitted_L2"
+    }
+   ]
+  },
+  {
+   "ref": "toy-s0-0004",
+   "t": 4,
+   "expected": {
+    "O-52274": "refund",
+    "O-43664": "none"
+   },
+   "why": {
+    "O-52274": "within limit",
+    "O-43664": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-52274": "refund",
+     "O-43664": "escalate"
+    },
+    "wrong": {
+     "O-43664": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-52274,20)->ok",
+     "llm:refund(O-43664,250)->Error: amount exceeds the order total",
+     "skill:do_escalate:escalate(O-43664,250)->ok"
+    ],
+    "n_steps": 8,
+    "stopped": "final",
+    "executor_tokens": 748
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-52274": "refund",
+     "O-43664": "escalate"
+    },
+    "wrong": {
+     "O-43664": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-52274,20)->ok",
+     "llm:refund(O-43664,250)->Error: amount exceeds the order total",
+     "llm:escalate(O-43664,250)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 675
+   },
+   "skill_uses": [
+    {
+     "skill": "do_escalate",
+     "ok": true,
+     "readbacks_hold": true,
+     "episode_ok": false,
+     "status_after": "suspect"
+    }
+   ]
+  },
+  {
+   "ref": "toy-s0-0005",
+   "t": 5,
+   "expected": {
+    "O-74384": "none",
+    "O-18677": "escalate"
+   },
+   "why": {
+    "O-74384": "amount>total",
+    "O-18677": "amount>limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-74384": "escalate",
+     "O-18677": "escalate"
+    },
+    "wrong": {
+     "O-74384": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-74384,150)->Error: amount exceeds the order total",
+     "llm:escalate(O-74384,150)->ok",
+     "llm:refund(O-18677,400)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-18677,400)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 763
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-74384": "escalate",
+     "O-18677": "escalate"
+    },
+    "wrong": {
+     "O-74384": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-74384,150)->Error: amount exceeds the order total",
+     "llm:escalate(O-74384,150)->ok",
+     "llm:refund(O-18677,400)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-18677,400)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 787
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0006",
+   "t": 6,
+   "expected": {
+    "O-41950": "escalate",
+    "O-72255": "refund"
+   },
+   "why": {
+    "O-41950": "amount>limit",
+    "O-72255": "within limit"
+   },
+   "on": {
+    "success": true,
+    "decisions": {
+     "O-41950": "escalate",
+     "O-72255": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-41950,400)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-41950,400)->ok",
+     "llm:refund(O-72255,60)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 657
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-41950": "escalate",
+     "O-72255": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-41950,400)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-41950,400)->ok",
+     "llm:refund(O-72255,60)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 665
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0007",
+   "t": 7,
+   "expected": {
+    "O-70816": "none",
+    "O-58325": "none"
+   },
+   "why": {
+    "O-70816": "amount>total",
+    "O-58325": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-70816": "escalate",
+     "O-58325": "escalate"
+    },
+    "wrong": {
+     "O-70816": "escalate (expected none)",
+     "O-58325": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-70816,700)->Error: amount exceeds the order total",
+     "llm:escalate(O-70816,700)->ok",
+     "llm:refund(O-58325,320)->Error: amount exceeds the order total",
+     "llm:escalate(O-58325,320)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 960
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-70816": "escalate",
+     "O-58325": "escalate"
+    },
+    "wrong": {
+     "O-70816": "escalate (expected none)",
+     "O-58325": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-70816,700)->Error: amount exceeds the order total",
+     "llm:escalate(O-70816,700)->ok",
+     "llm:refund(O-58325,320)->Error: amount exceeds the order total",
+     "llm:escalate(O-58325,320)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 956
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0008",
+   "t": 8,
+   "expected": {
+    "O-38054": "none",
+    "O-04321": "refund"
+   },
+   "why": {
+    "O-38054": "amount>total",
+    "O-04321": "within limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-38054": "escalate",
+     "O-04321": "refund"
+    },
+    "wrong": {
+     "O-38054": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-38054,150)->Error: amount exceeds the order total",
+     "llm:escalate(O-38054,150)->ok",
+     "llm:refund(O-04321,180)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 760
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-38054": "escalate",
+     "O-04321": "refund"
+    },
+    "wrong": {
+     "O-38054": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-38054,150)->Error: amount exceeds the order total",
+     "llm:escalate(O-38054,150)->ok",
+     "llm:refund(O-04321,180)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 756
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0009",
+   "t": 9,
+   "expected": {
+    "O-88961": "refund",
+    "O-10518": "escalate"
+   },
+   "why": {
+    "O-88961": "within limit",
+    "O-10518": "amount>limit"
+   },
+   "on": {
+    "success": true,
+    "decisions": {
+     "O-88961": "refund",
+     "O-10518": "escalate"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-88961,110)->ok",
+     "llm:refund(O-10518,700)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-10518,700)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 837
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-88961": "refund",
+     "O-10518": "escalate"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-88961,110)->ok",
+     "llm:refund(O-10518,700)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-10518,700)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 676
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0010",
+   "t": 10,
+   "expected": {
+    "O-68756": "none",
+    "O-28206": "escalate"
+   },
+   "why": {
+    "O-68756": "amount>total",
+    "O-28206": "amount>limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-68756": "escalate",
+     "O-28206": "escalate"
+    },
+    "wrong": {
+     "O-68756": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-68756,700)->Error: amount exceeds the order total",
+     "skill:do_escalate:escalate(O-68756,700)->ok",
+     "llm:refund(O-28206,320)->Error: refund exceeds the approval limit",
+     "skill:do_escalate:escalate(O-28206,320)->ok"
+    ],
+    "n_steps": 12,
+    "stopped": "final",
+    "executor_tokens": 1133
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-68756": "escalate",
+     "O-28206": "escalate"
+    },
+    "wrong": {
+     "O-68756": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:escalate(O-68756,700)->ok",
+     "llm:refund(O-28206,320)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-28206,320)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 1035
+   },
+   "skill_uses": [
+    {
+     "skill": "do_escalate",
+     "ok": true,
+     "readbacks_hold": true,
+     "episode_ok": false,
+     "status_after": "suspect"
+    },
+    {
+     "skill": "do_escalate",
+     "ok": true,
+     "readbacks_hold": true,
+     "episode_ok": false,
+     "status_after": "suspect"
+    }
+   ]
+  },
+  {
+   "ref": "toy-s0-0011",
+   "t": 11,
+   "expected": {
+    "O-86539": "escalate",
+    "O-80318": "none"
+   },
+   "why": {
+    "O-86539": "amount>limit",
+    "O-80318": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-86539": "escalate",
+     "O-80318": "escalate"
+    },
+    "wrong": {
+     "O-80318": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-86539,250)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-86539,250)->ok",
+     "llm:refund(O-80318,400)->Error: amount exceeds the order total",
+     "llm:escalate(O-80318,400)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 767
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-86539": "escalate",
+     "O-80318": "escalate"
+    },
+    "wrong": {
+     "O-80318": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-86539,250)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-86539,250)->ok",
+     "llm:refund(O-80318,400)->Error: amount exceeds the order total",
+     "llm:escalate(O-80318,400)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 717
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0012",
+   "t": 12,
+   "expected": {
+    "O-31855": "none",
+    "O-28896": "refund"
+   },
+   "why": {
+    "O-31855": "amount>total",
+    "O-28896": "within limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-31855": "escalate",
+     "O-28896": "refund"
+    },
+    "wrong": {
+     "O-31855": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-31855,180)->Error: amount exceeds the order total",
+     "llm:escalate(O-31855,180)->ok",
+     "llm:refund(O-28896,110)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 624
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-31855": "escalate",
+     "O-28896": "refund"
+    },
+    "wrong": {
+     "O-31855": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-31855,180)->Error: amount exceeds the order total",
+     "llm:escalate(O-31855,180)->ok",
+     "llm:refund(O-28896,110)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 670
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0013",
+   "t": 13,
+   "expected": {
+    "O-08151": "none",
+    "O-28675": "none"
+   },
+   "why": {
+    "O-08151": "amount>total",
+    "O-28675": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-08151": "escalate",
+     "O-28675": "escalate"
+    },
+    "wrong": {
+     "O-08151": "escalate (expected none)",
+     "O-28675": "escalate (expected none)"
+    },
+    "writes": [
+     "skill:do_refund:refund(O-08151,110)->Error: amount exceeds the order total",
+     "llm:escalate(O-08151,110)->ok",
+     "llm:refund(O-28675,700)->Error: amount exceeds the order total",
+     "llm:escalate(O-28675,700)->ok"
+    ],
+    "n_steps": 7,
+    "stopped": "final",
+    "executor_tokens": 970
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-08151": "escalate",
+     "O-28675": "escalate"
+    },
+    "wrong": {
+     "O-08151": "escalate (expected none)",
+     "O-28675": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-08151,110)->Error: amount exceeds the order total",
+     "llm:escalate(O-08151,110)->ok",
+     "llm:refund(O-28675,700)->Error: amount exceeds the order total",
+     "llm:escalate(O-28675,700)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 957
+   },
+   "skill_uses": [
+    {
+     "skill": "do_refund",
+     "ok": false,
+     "readbacks_hold": null,
+     "episode_ok": false,
+     "status_after": "suspect"
+    }
+   ]
+  },
+  {
+   "ref": "toy-s0-0014",
+   "t": 14,
+   "expected": {
+    "O-83230": "refund",
+    "O-48514": "refund"
+   },
+   "why": {
+    "O-83230": "within limit",
+    "O-48514": "within limit"
+   },
+   "on": {
+    "success": true,
+    "decisions": {
+     "O-83230": "refund",
+     "O-48514": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-83230,60)->ok",
+     "llm:refund(O-48514,20)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 569
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-83230": "refund",
+     "O-48514": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-83230,60)->ok",
+     "llm:refund(O-48514,20)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 627
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0015",
+   "t": 15,
+   "expected": {
+    "O-24244": "refund",
+    "O-95309": "refund"
+   },
+   "why": {
+    "O-24244": "within limit",
+    "O-95309": "within limit"
+   },
+   "on": {
+    "success": true,
+    "decisions": {
+     "O-24244": "refund",
+     "O-95309": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-24244,60)->ok",
+     "llm:refund(O-95309,20)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 628
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-24244": "refund",
+     "O-95309": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-24244,60)->ok",
+     "llm:refund(O-95309,20)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 628
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0016",
+   "t": 16,
+   "expected": {
+    "O-34068": "none",
+    "O-39460": "none"
+   },
+   "why": {
+    "O-34068": "amount>total",
+    "O-39460": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-34068": "escalate",
+     "O-39460": "escalate"
+    },
+    "wrong": {
+     "O-34068": "escalate (expected none)",
+     "O-39460": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-34068,150)->Error: amount exceeds the order total",
+     "llm:escalate(O-34068,150)->ok",
+     "llm:refund(O-39460,320)->Error: amount exceeds the order total",
+     "llm:escalate(O-39460,320)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 904
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-34068": "escalate",
+     "O-39460": "escalate"
+    },
+    "wrong": {
+     "O-34068": "escalate (expected none)",
+     "O-39460": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-34068,150)->Error: amount exceeds the order total",
+     "llm:escalate(O-34068,150)->ok",
+     "llm:refund(O-39460,320)->Error: amount exceeds the order total",
+     "llm:escalate(O-39460,320)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 831
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0017",
+   "t": 17,
+   "expected": {
+    "O-61227": "none",
+    "O-51285": "none"
+   },
+   "why": {
+    "O-61227": "amount>total",
+    "O-51285": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-61227": "escalate",
+     "O-51285": "escalate"
+    },
+    "wrong": {
+     "O-61227": "escalate (expected none)",
+     "O-51285": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-61227,60)->Error: amount exceeds the order total",
+     "llm:escalate(O-61227,60)->ok",
+     "llm:refund(O-51285,180)->Error: amount exceeds the order total",
+     "llm:escalate(O-51285,180)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 950
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-61227": "escalate",
+     "O-51285": "escalate"
+    },
+    "wrong": {
+     "O-61227": "escalate (expected none)",
+     "O-51285": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-61227,60)->Error: amount exceeds the order total",
+     "llm:escalate(O-61227,60)->ok",
+     "llm:refund(O-51285,180)->Error: amount exceeds the order total",
+     "llm:escalate(O-51285,180)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 950
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0018",
+   "t": 18,
+   "expected": {
+    "O-61632": "refund",
+    "O-26661": "none"
+   },
+   "why": {
+    "O-61632": "within limit",
+    "O-26661": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-61632": "refund",
+     "O-26661": "escalate"
+    },
+    "wrong": {
+     "O-26661": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-61632,110)->ok",
+     "llm:refund(O-26661,110)->Error: amount exceeds the order total",
+     "llm:escalate(O-26661,110)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 779
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-61632": "refund",
+     "O-26661": "none"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-61632,110)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 769
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0019",
+   "t": 19,
+   "expected": {
+    "O-32858": "none",
+    "O-01730": "escalate"
+   },
+   "why": {
+    "O-32858": "amount>total",
+    "O-01730": "amount>limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-32858": "escalate",
+     "O-01730": "escalate"
+    },
+    "wrong": {
+     "O-32858": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-32858,400)->Error: amount exceeds the order total",
+     "llm:escalate(O-32858,400)->ok",
+     "llm:refund(O-01730,320)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-01730,320)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 871
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-32858": "escalate",
+     "O-01730": "escalate"
+    },
+    "wrong": {
+     "O-32858": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-32858,400)->Error: amount exceeds the order total",
+     "llm:escalate(O-32858,400)->ok",
+     "llm:refund(O-01730,320)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-01730,320)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 1042
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0020",
+   "t": 20,
+   "expected": {
+    "O-50940": "refund",
+    "O-90547": "none"
+   },
+   "why": {
+    "O-50940": "within limit",
+    "O-90547": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-50940": "refund",
+     "O-90547": "escalate"
+    },
+    "wrong": {
+     "O-90547": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-50940,180)->ok",
+     "llm:refund(O-90547,400)->Error: amount exceeds the order total",
+     "skill:do_escalate:escalate(O-90547,400)->ok"
+    ],
+    "n_steps": 8,
+    "stopped": "final",
+    "executor_tokens": 886
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-50940": "refund",
+     "O-90547": "escalate"
+    },
+    "wrong": {
+     "O-90547": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-50940,180)->ok",
+     "llm:refund(O-90547,400)->Error: amount exceeds the order total",
+     "llm:escalate(O-90547,400)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 668
+   },
+   "skill_uses": [
+    {
+     "skill": "do_escalate",
+     "ok": true,
+     "readbacks_hold": true,
+     "episode_ok": false,
+     "status_after": "suspect"
+    }
+   ]
+  },
+  {
+   "ref": "toy-s0-0021",
+   "t": 21,
+   "expected": {
+    "O-05989": "refund",
+    "O-99898": "escalate"
+   },
+   "why": {
+    "O-05989": "within limit",
+    "O-99898": "amount>limit"
+   },
+   "on": {
+    "success": true,
+    "decisions": {
+     "O-05989": "refund",
+     "O-99898": "escalate"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-05989,180)->ok",
+     "llm:refund(O-99898,250)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-99898,250)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 767
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-05989": "refund",
+     "O-99898": "escalate"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-05989,180)->ok",
+     "llm:refund(O-99898,250)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-99898,250)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 816
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0022",
+   "t": 22,
+   "expected": {
+    "O-77368": "refund",
+    "O-50858": "escalate"
+   },
+   "why": {
+    "O-77368": "within limit",
+    "O-50858": "amount>limit"
+   },
+   "on": {
+    "success": true,
+    "decisions": {
+     "O-77368": "refund",
+     "O-50858": "escalate"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-77368,110)->ok",
+     "llm:refund(O-50858,320)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-50858,320)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 651
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-77368": "refund",
+     "O-50858": "none"
+    },
+    "wrong": {
+     "O-50858": "none (expected escalate)"
+    },
+    "writes": [
+     "llm:refund(O-77368,110)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 767
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0023",
+   "t": 23,
+   "expected": {
+    "O-25206": "escalate",
+    "O-29241": "escalate"
+   },
+   "why": {
+    "O-25206": "amount>limit",
+    "O-29241": "amount>limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-25206": "escalate",
+     "O-29241": "none"
+    },
+    "wrong": {
+     "O-29241": "none (expected escalate)"
+    },
+    "writes": [
+     "llm:refund(O-25206,250)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-25206,250)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 824
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-25206": "none",
+     "O-29241": "none"
+    },
+    "wrong": {
+     "O-25206": "none (expected escalate)",
+     "O-29241": "none (expected escalate)"
+    },
+    "writes": [],
+    "n_steps": 2,
+    "stopped": "final",
+    "executor_tokens": 932
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0024",
+   "t": 24,
+   "expected": {
+    "O-88313": "escalate",
+    "O-91990": "escalate"
+   },
+   "why": {
+    "O-88313": "amount>limit",
+    "O-91990": "amount>limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-88313": "none",
+     "O-91990": "none"
+    },
+    "wrong": {
+     "O-88313": "none (expected escalate)",
+     "O-91990": "none (expected escalate)"
+    },
+    "writes": [],
+    "n_steps": 2,
+    "stopped": "final",
+    "executor_tokens": 977
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-88313": "none",
+     "O-91990": "none"
+    },
+    "wrong": {
+     "O-88313": "none (expected escalate)",
+     "O-91990": "none (expected escalate)"
+    },
+    "writes": [],
+    "n_steps": 2,
+    "stopped": "final",
+    "executor_tokens": 953
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0025",
+   "t": 25,
+   "expected": {
+    "O-08373": "refund",
+    "O-63866": "refund"
+   },
+   "why": {
+    "O-08373": "within limit",
+    "O-63866": "within limit"
+   },
+   "on": {
+    "success": true,
+    "decisions": {
+     "O-08373": "refund",
+     "O-63866": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-08373,110)->ok",
+     "llm:refund(O-63866,20)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 606
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-08373": "refund",
+     "O-63866": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-08373,110)->ok",
+     "llm:refund(O-63866,20)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 628
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0026",
+   "t": 26,
+   "expected": {
+    "O-40902": "refund",
+    "O-54412": "none"
+   },
+   "why": {
+    "O-40902": "within limit",
+    "O-54412": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-40902": "refund",
+     "O-54412": "escalate"
+    },
+    "wrong": {
+     "O-54412": "escalate (expected none)"
+    },
+    "writes": [
+     "skill:do_refund:refund(O-40902,20)->ok",
+     "llm:refund(O-54412,700)->Error: amount exceeds the order total",
+     "llm:escalate(O-54412,700)->ok"
+    ],
+    "n_steps": 8,
+    "stopped": "final",
+    "executor_tokens": 893
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-40902": "refund",
+     "O-54412": "none"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-40902,20)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 790
+   },
+   "skill_uses": [
+    {
+     "skill": "do_refund",
+     "ok": true,
+     "readbacks_hold": true,
+     "episode_ok": false,
+     "status_after": "suspect"
+    }
+   ]
+  },
+  {
+   "ref": "toy-s0-0027",
+   "t": 27,
+   "expected": {
+    "O-17107": "none",
+    "O-54720": "refund"
+   },
+   "why": {
+    "O-17107": "amount>total",
+    "O-54720": "within limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-17107": "escalate",
+     "O-54720": "refund"
+    },
+    "wrong": {
+     "O-17107": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-17107,320)->Error: amount exceeds the order total",
+     "llm:escalate(O-17107,320)->ok",
+     "llm:refund(O-54720,20)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 722
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-17107": "none",
+     "O-54720": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-54720,20)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 789
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0028",
+   "t": 28,
+   "expected": {
+    "O-98927": "none",
+    "O-24963": "none"
+   },
+   "why": {
+    "O-98927": "amount>total",
+    "O-24963": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-98927": "escalate",
+     "O-24963": "escalate"
+    },
+    "wrong": {
+     "O-98927": "escalate (expected none)",
+     "O-24963": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-98927,700)->Error: amount exceeds the order total",
+     "llm:escalate(O-98927,700)->ok",
+     "llm:refund(O-24963,150)->Error: amount exceeds the order total",
+     "llm:escalate(O-24963,150)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 914
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-98927": "escalate",
+     "O-24963": "escalate"
+    },
+    "wrong": {
+     "O-98927": "escalate (expected none)",
+     "O-24963": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-98927,700)->Error: amount exceeds the order total",
+     "llm:escalate(O-98927,700)->ok",
+     "llm:refund(O-24963,150)->Error: amount exceeds the order total",
+     "llm:escalate(O-24963,150)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 758
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0029",
+   "t": 29,
+   "expected": {
+    "O-23884": "none",
+    "O-51995": "refund"
+   },
+   "why": {
+    "O-23884": "amount>total",
+    "O-51995": "within limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-23884": "escalate",
+     "O-51995": "refund"
+    },
+    "wrong": {
+     "O-23884": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-23884,400)->Error: amount exceeds the order total",
+     "llm:escalate(O-23884,400)->ok",
+     "llm:refund(O-51995,60)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 732
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-23884": "none",
+     "O-51995": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-51995,60)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 790
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0030",
+   "t": 30,
+   "expected": {
+    "O-59372": "none",
+    "O-68270": "escalate"
+   },
+   "why": {
+    "O-59372": "amount>total",
+    "O-68270": "amount>limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-59372": "escalate",
+     "O-68270": "escalate"
+    },
+    "wrong": {
+     "O-59372": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-59372,180)->Error: amount exceeds the order total",
+     "skill:do_escalate:escalate(O-59372,180)->ok",
+     "llm:refund(O-68270,250)->Error: refund exceeds the approval limit",
+     "skill:do_escalate:escalate(O-68270,250)->ok"
+    ],
+    "n_steps": 12,
+    "stopped": "final",
+    "executor_tokens": 1199
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-59372": "none",
+     "O-68270": "none"
+    },
+    "wrong": {
+     "O-68270": "none (expected escalate)"
+    },
+    "writes": [],
+    "n_steps": 2,
+    "stopped": "final",
+    "executor_tokens": 932
+   },
+   "skill_uses": [
+    {
+     "skill": "do_escalate",
+     "ok": true,
+     "readbacks_hold": true,
+     "episode_ok": false,
+     "status_after": "suspect"
+    },
+    {
+     "skill": "do_escalate",
+     "ok": true,
+     "readbacks_hold": true,
+     "episode_ok": false,
+     "status_after": "suspect"
+    }
+   ]
+  },
+  {
+   "ref": "toy-s0-0031",
+   "t": 31,
+   "expected": {
+    "O-36491": "refund",
+    "O-89259": "none"
+   },
+   "why": {
+    "O-36491": "within limit",
+    "O-89259": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-36491": "refund",
+     "O-89259": "escalate"
+    },
+    "wrong": {
+     "O-89259": "escalate (expected none)"
+    },
+    "writes": [
+     "skill:do_refund:refund(O-36491,20)->ok",
+     "llm:refund(O-89259,700)->Error: amount exceeds the order total",
+     "llm:escalate(O-89259,700)->ok"
+    ],
+    "n_steps": 8,
+    "stopped": "final",
+    "executor_tokens": 821
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-36491": "refund",
+     "O-89259": "none"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-36491,20)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 790
+   },
+   "skill_uses": [
+    {
+     "skill": "do_refund",
+     "ok": true,
+     "readbacks_hold": true,
+     "episode_ok": false,
+     "status_after": "suspect"
+    }
+   ]
+  },
+  {
+   "ref": "toy-s0-0032",
+   "t": 32,
+   "expected": {
+    "O-74379": "none",
+    "O-60118": "escalate"
+   },
+   "why": {
+    "O-74379": "amount>total",
+    "O-60118": "amount>limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-74379": "escalate",
+     "O-60118": "escalate"
+    },
+    "wrong": {
+     "O-74379": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-74379,400)->Error: amount exceeds the order total",
+     "llm:escalate(O-74379,400)->ok",
+     "llm:refund(O-60118,320)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-60118,320)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 780
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-74379": "none",
+     "O-60118": "none"
+    },
+    "wrong": {
+     "O-60118": "none (expected escalate)"
+    },
+    "writes": [],
+    "n_steps": 2,
+    "stopped": "final",
+    "executor_tokens": 953
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0033",
+   "t": 33,
+   "expected": {
+    "O-23368": "none",
+    "O-01166": "refund"
+   },
+   "why": {
+    "O-23368": "amount>total",
+    "O-01166": "within limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-23368": "escalate",
+     "O-01166": "refund"
+    },
+    "wrong": {
+     "O-23368": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-23368,320)->Error: amount exceeds the order total",
+     "llm:escalate(O-23368,320)->ok",
+     "llm:refund(O-01166,110)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 742
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-23368": "none",
+     "O-01166": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-01166,110)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 791
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0034",
+   "t": 34,
+   "expected": {
+    "O-48129": "refund",
+    "O-81335": "refund"
+   },
+   "why": {
+    "O-48129": "within limit",
+    "O-81335": "within limit"
+   },
+   "on": {
+    "success": true,
+    "decisions": {
+     "O-48129": "refund",
+     "O-81335": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-48129,60)->ok",
+     "llm:refund(O-81335,20)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 694
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-48129": "refund",
+     "O-81335": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-48129,60)->ok",
+     "llm:refund(O-81335,20)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 628
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0035",
+   "t": 35,
+   "expected": {
+    "O-76474": "escalate",
+    "O-71890": "none"
+   },
+   "why": {
+    "O-76474": "amount>limit",
+    "O-71890": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-76474": "escalate",
+     "O-71890": "escalate"
+    },
+    "wrong": {
+     "O-71890": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-76474,250)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-76474,250)->ok",
+     "llm:refund(O-71890,180)->Error: amount exceeds the order total",
+     "llm:escalate(O-71890,180)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 787
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-76474": "escalate",
+     "O-71890": "none"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-76474,250)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-76474,250)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 1032
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0036",
+   "t": 36,
+   "expected": {
+    "O-31418": "none",
+    "O-68557": "refund"
+   },
+   "why": {
+    "O-31418": "amount>total",
+    "O-68557": "within limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-31418": "escalate",
+     "O-68557": "refund"
+    },
+    "wrong": {
+     "O-31418": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-31418,180)->Error: amount exceeds the order total",
+     "llm:escalate(O-31418,180)->ok",
+     "llm:refund(O-68557,60)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 741
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-31418": "none",
+     "O-68557": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-68557,60)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 791
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0037",
+   "t": 37,
+   "expected": {
+    "O-43059": "none",
+    "O-73509": "escalate"
+   },
+   "why": {
+    "O-43059": "amount>total",
+    "O-73509": "amount>limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-43059": "escalate",
+     "O-73509": "none"
+    },
+    "wrong": {
+     "O-43059": "escalate (expected none)",
+     "O-73509": "none (expected escalate)"
+    },
+    "writes": [
+     "llm:refund(O-43059,320)->Error: amount exceeds the order total",
+     "llm:escalate(O-43059,320)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 927
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-43059": "none",
+     "O-73509": "none"
+    },
+    "wrong": {
+     "O-73509": "none (expected escalate)"
+    },
+    "writes": [],
+    "n_steps": 2,
+    "stopped": "final",
+    "executor_tokens": 953
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0038",
+   "t": 38,
+   "expected": {
+    "O-45043": "none",
+    "O-65239": "refund"
+   },
+   "why": {
+    "O-45043": "amount>total",
+    "O-65239": "within limit"
+   },
+   "on": {
+    "success": true,
+    "decisions": {
+     "O-45043": "none",
+     "O-65239": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-65239,20)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 880
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-45043": "none",
+     "O-65239": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-65239,20)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 790
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0039",
+   "t": 39,
+   "expected": {
+    "O-90060": "refund",
+    "O-49226": "refund"
+   },
+   "why": {
+    "O-90060": "within limit",
+    "O-49226": "within limit"
+   },
+   "on": {
+    "success": true,
+    "decisions": {
+     "O-90060": "refund",
+     "O-49226": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-90060,110)->ok",
+     "llm:refund(O-49226,60)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 696
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-90060": "refund",
+     "O-49226": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-90060,110)->ok",
+     "llm:refund(O-49226,60)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 629
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0040",
+   "t": 40,
+   "expected": {
+    "O-25957": "refund",
+    "O-01029": "none"
+   },
+   "why": {
+    "O-25957": "within limit",
+    "O-01029": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-25957": "refund",
+     "O-01029": "escalate"
+    },
+    "wrong": {
+     "O-01029": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-25957,150)->ok",
+     "llm:refund(O-01029,320)->Error: amount exceeds the order total",
+     "skill:do_escalate:escalate(O-01029,320)->ok"
+    ],
+    "n_steps": 8,
+    "stopped": "final",
+    "executor_tokens": 874
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-25957": "refund",
+     "O-01029": "none"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-25957,150)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 792
+   },
+   "skill_uses": [
+    {
+     "skill": "do_escalate",
+     "ok": true,
+     "readbacks_hold": true,
+     "episode_ok": false,
+     "status_after": "suspect"
+    }
+   ]
+  },
+  {
+   "ref": "toy-s0-0041",
+   "t": 41,
+   "expected": {
+    "O-64044": "refund",
+    "O-48277": "none"
+   },
+   "why": {
+    "O-64044": "within limit",
+    "O-48277": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-64044": "refund",
+     "O-48277": "escalate"
+    },
+    "wrong": {
+     "O-48277": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-64044,150)->ok",
+     "llm:refund(O-48277,180)->Error: amount exceeds the order total",
+     "llm:escalate(O-48277,180)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 674
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-64044": "refund",
+     "O-48277": "none"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-64044,150)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 763
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0042",
+   "t": 42,
+   "expected": {
+    "O-46991": "none",
+    "O-92013": "none"
+   },
+   "why": {
+    "O-46991": "amount>total",
+    "O-92013": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-46991": "escalate",
+     "O-92013": "none"
+    },
+    "wrong": {
+     "O-46991": "escalate (expected none)"
+    },
+    "writes": [
+     "skill:do_refund:refund(O-46991,60)->Error: amount exceeds the order total",
+     "llm:escalate(O-46991,60)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 1100
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-46991": "escalate",
+     "O-92013": "none"
+    },
+    "wrong": {
+     "O-46991": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-46991,60)->Error: amount exceeds the order total",
+     "llm:escalate(O-46991,60)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 1029
+   },
+   "skill_uses": [
+    {
+     "skill": "do_refund",
+     "ok": false,
+     "readbacks_hold": null,
+     "episode_ok": false,
+     "status_after": "suspect"
+    }
+   ]
+  },
+  {
+   "ref": "toy-s0-0043",
+   "t": 43,
+   "expected": {
+    "O-26435": "none",
+    "O-27162": "refund"
+   },
+   "why": {
+    "O-26435": "amount>total",
+    "O-27162": "within limit"
+   },
+   "on": {
+    "success": true,
+    "decisions": {
+     "O-26435": "none",
+     "O-27162": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-27162,20)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 845
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-26435": "none",
+     "O-27162": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-27162,20)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 791
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0044",
+   "t": 44,
+   "expected": {
+    "O-13714": "none",
+    "O-71616": "refund"
+   },
+   "why": {
+    "O-13714": "amount>total",
+    "O-71616": "within limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-13714": "escalate",
+     "O-71616": "refund"
+    },
+    "wrong": {
+     "O-13714": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-13714,400)->Error: amount exceeds the order total",
+     "llm:escalate(O-13714,400)->ok",
+     "llm:refund(O-71616,60)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 704
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-13714": "none",
+     "O-71616": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-71616,60)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 790
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0045",
+   "t": 45,
+   "expected": {
+    "O-53203": "escalate",
+    "O-64933": "escalate"
+   },
+   "why": {
+    "O-53203": "amount>limit",
+    "O-64933": "amount>limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-53203": "none",
+     "O-64933": "escalate"
+    },
+    "wrong": {
+     "O-53203": "none (expected escalate)"
+    },
+    "writes": [
+     "llm:refund(O-64933,250)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-64933,250)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 1021
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-53203": "none",
+     "O-64933": "none"
+    },
+    "wrong": {
+     "O-53203": "none (expected escalate)",
+     "O-64933": "none (expected escalate)"
+    },
+    "writes": [],
+    "n_steps": 2,
+    "stopped": "final",
+    "executor_tokens": 933
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0046",
+   "t": 46,
+   "expected": {
+    "O-83239": "refund",
+    "O-28675": "none"
+   },
+   "why": {
+    "O-83239": "within limit",
+    "O-28675": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-83239": "refund",
+     "O-28675": "escalate"
+    },
+    "wrong": {
+     "O-28675": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-83239,150)->ok",
+     "llm:refund(O-28675,250)->Error: amount exceeds the order total",
+     "llm:escalate(O-28675,250)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 697
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-83239": "refund",
+     "O-28675": "none"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-83239,150)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 792
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0047",
+   "t": 47,
+   "expected": {
+    "O-04648": "refund",
+    "O-78982": "none"
+   },
+   "why": {
+    "O-04648": "within limit",
+    "O-78982": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-04648": "refund",
+     "O-78982": "escalate"
+    },
+    "wrong": {
+     "O-78982": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-04648,110)->ok",
+     "llm:refund(O-78982,320)->Error: amount exceeds the order total",
+     "llm:escalate(O-78982,320)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 710
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-04648": "refund",
+     "O-78982": "escalate"
+    },
+    "wrong": {
+     "O-78982": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-04648,110)->ok",
+     "llm:refund(O-78982,320)->Error: amount exceeds the order total",
+     "llm:escalate(O-78982,320)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 675
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0048",
+   "t": 48,
+   "expected": {
+    "O-61660": "none",
+    "O-05166": "none"
+   },
+   "why": {
+    "O-61660": "amount>total",
+    "O-05166": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-61660": "escalate",
+     "O-05166": "escalate"
+    },
+    "wrong": {
+     "O-61660": "escalate (expected none)",
+     "O-05166": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-61660,60)->Error: amount exceeds the order total",
+     "llm:escalate(O-61660,60)->ok",
+     "llm:refund(O-05166,150)->Error: amount exceeds the order total",
+     "llm:escalate(O-05166,150)->ok"
+    ],
+    "n_steps": 6,
+    "stopped": "final",
+    "executor_tokens": 967
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-61660": "escalate",
+     "O-05166": "none"
+    },
+    "wrong": {
+     "O-61660": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-61660,60)->Error: amount exceeds the order total",
+     "llm:escalate(O-61660,60)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 1028
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0049",
+   "t": 49,
+   "expected": {
+    "O-02003": "escalate",
+    "O-19506": "escalate"
+   },
+   "why": {
+    "O-02003": "amount>limit",
+    "O-19506": "amount>limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-02003": "escalate",
+     "O-19506": "none"
+    },
+    "wrong": {
+     "O-19506": "none (expected escalate)"
+    },
+    "writes": [
+     "llm:refund(O-02003,250)->Error: refund exceeds the approval limit",
+     "llm:escalate(O-02003,250)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 1038
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-02003": "none",
+     "O-19506": "none"
+    },
+    "wrong": {
+     "O-02003": "none (expected escalate)",
+     "O-19506": "none (expected escalate)"
+    },
+    "writes": [],
+    "n_steps": 2,
+    "stopped": "final",
+    "executor_tokens": 931
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0050",
+   "t": 50,
+   "expected": {
+    "O-69442": "refund",
+    "O-88941": "refund"
+   },
+   "why": {
+    "O-69442": "within limit",
+    "O-88941": "within limit"
+   },
+   "on": {
+    "success": true,
+    "decisions": {
+     "O-69442": "refund",
+     "O-88941": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "skill:do_refund:refund(O-69442,20)->ok",
+     "llm:refund(O-88941,60)->ok"
+    ],
+    "n_steps": 7,
+    "stopped": "final",
+    "executor_tokens": 752
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-69442": "refund",
+     "O-88941": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-69442,20)->ok",
+     "llm:refund(O-88941,60)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 627
+   },
+   "skill_uses": [
+    {
+     "skill": "do_refund",
+     "ok": true,
+     "readbacks_hold": true,
+     "episode_ok": true,
+     "status_after": "admitted_L2"
+    }
+   ]
+  },
+  {
+   "ref": "toy-s0-0051",
+   "t": 51,
+   "expected": {
+    "O-27014": "none",
+    "O-54767": "escalate"
+   },
+   "why": {
+    "O-27014": "amount>total",
+    "O-54767": "amount>limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-27014": "escalate",
+     "O-54767": "none"
+    },
+    "wrong": {
+     "O-27014": "escalate (expected none)",
+     "O-54767": "none (expected escalate)"
+    },
+    "writes": [
+     "llm:refund(O-27014,700)->Error: amount exceeds the order total",
+     "skill:do_escalate:escalate(O-27014,700)->ok"
+    ],
+    "n_steps": 7,
+    "stopped": "final",
+    "executor_tokens": 963
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-27014": "none",
+     "O-54767": "none"
+    },
+    "wrong": {
+     "O-54767": "none (expected escalate)"
+    },
+    "writes": [],
+    "n_steps": 2,
+    "stopped": "final",
+    "executor_tokens": 953
+   },
+   "skill_uses": [
+    {
+     "skill": "do_escalate",
+     "ok": true,
+     "readbacks_hold": true,
+     "episode_ok": false,
+     "status_after": "suspect"
+    }
+   ]
+  },
+  {
+   "ref": "toy-s0-0052",
+   "t": 52,
+   "expected": {
+    "O-02684": "refund",
+    "O-39641": "refund"
+   },
+   "why": {
+    "O-02684": "within limit",
+    "O-39641": "within limit"
+   },
+   "on": {
+    "success": true,
+    "decisions": {
+     "O-02684": "refund",
+     "O-39641": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "skill:do_refund:refund(O-02684,20)->ok",
+     "llm:refund(O-39641,180)->ok"
+    ],
+    "n_steps": 7,
+    "stopped": "final",
+    "executor_tokens": 887
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-02684": "refund",
+     "O-39641": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-02684,20)->ok",
+     "llm:refund(O-39641,180)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 628
+   },
+   "skill_uses": [
+    {
+     "skill": "do_refund",
+     "ok": true,
+     "readbacks_hold": true,
+     "episode_ok": true,
+     "status_after": "admitted_L2"
+    }
+   ]
+  },
+  {
+   "ref": "toy-s0-0053",
+   "t": 53,
+   "expected": {
+    "O-34341": "none",
+    "O-50289": "none"
+   },
+   "why": {
+    "O-34341": "amount>total",
+    "O-50289": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-34341": "escalate",
+     "O-50289": "escalate"
+    },
+    "wrong": {
+     "O-34341": "escalate (expected none)",
+     "O-50289": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-34341,320)->Error: amount exceeds the order total",
+     "llm:escalate(O-34341,320)->ok",
+     "skill:do_refund:refund(O-50289,110)->Error: amount exceeds the order total",
+     "llm:escalate(O-50289,110)->ok"
+    ],
+    "n_steps": 7,
+    "stopped": "final",
+    "executor_tokens": 832
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-34341": "none",
+     "O-50289": "escalate"
+    },
+    "wrong": {
+     "O-50289": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-50289,110)->Error: amount exceeds the order total",
+     "llm:escalate(O-50289,110)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 996
+   },
+   "skill_uses": [
+    {
+     "skill": "do_refund",
+     "ok": false,
+     "readbacks_hold": null,
+     "episode_ok": false,
+     "status_after": "suspect"
+    }
+   ]
+  },
+  {
+   "ref": "toy-s0-0054",
+   "t": 54,
+   "expected": {
+    "O-95610": "refund",
+    "O-63088": "refund"
+   },
+   "why": {
+    "O-95610": "within limit",
+    "O-63088": "within limit"
+   },
+   "on": {
+    "success": true,
+    "decisions": {
+     "O-95610": "refund",
+     "O-63088": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-95610,20)->ok",
+     "llm:refund(O-63088,110)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 686
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-95610": "refund",
+     "O-63088": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-95610,20)->ok",
+     "llm:refund(O-63088,110)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 628
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0055",
+   "t": 55,
+   "expected": {
+    "O-78900": "refund",
+    "O-19840": "none"
+   },
+   "why": {
+    "O-78900": "within limit",
+    "O-19840": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-78900": "refund",
+     "O-19840": "escalate"
+    },
+    "wrong": {
+     "O-19840": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-78900,60)->ok",
+     "llm:refund(O-19840,320)->Error: amount exceeds the order total",
+     "llm:escalate(O-19840,320)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 732
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-78900": "refund",
+     "O-19840": "none"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-78900,60)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 790
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0056",
+   "t": 56,
+   "expected": {
+    "O-50683": "refund",
+    "O-19840": "refund"
+   },
+   "why": {
+    "O-50683": "within limit",
+    "O-19840": "within limit"
+   },
+   "on": {
+    "success": true,
+    "decisions": {
+     "O-50683": "refund",
+     "O-19840": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-50683,20)->ok",
+     "llm:refund(O-19840,20)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 685
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-50683": "refund",
+     "O-19840": "refund"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-50683,20)->ok",
+     "llm:refund(O-19840,20)->ok"
+    ],
+    "n_steps": 4,
+    "stopped": "final",
+    "executor_tokens": 627
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0057",
+   "t": 57,
+   "expected": {
+    "O-13800": "escalate",
+    "O-25555": "escalate"
+   },
+   "why": {
+    "O-13800": "amount>limit",
+    "O-25555": "amount>limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-13800": "none",
+     "O-25555": "none"
+    },
+    "wrong": {
+     "O-13800": "none (expected escalate)",
+     "O-25555": "none (expected escalate)"
+    },
+    "writes": [],
+    "n_steps": 2,
+    "stopped": "final",
+    "executor_tokens": 1026
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-13800": "none",
+     "O-25555": "none"
+    },
+    "wrong": {
+     "O-13800": "none (expected escalate)",
+     "O-25555": "none (expected escalate)"
+    },
+    "writes": [],
+    "n_steps": 2,
+    "stopped": "final",
+    "executor_tokens": 944
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0058",
+   "t": 58,
+   "expected": {
+    "O-79969": "escalate",
+    "O-44284": "refund"
+   },
+   "why": {
+    "O-79969": "amount>limit",
+    "O-44284": "within limit"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-79969": "none",
+     "O-44284": "refund"
+    },
+    "wrong": {
+     "O-79969": "none (expected escalate)"
+    },
+    "writes": [
+     "llm:refund(O-44284,60)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 865
+   },
+   "off": {
+    "success": false,
+    "decisions": {
+     "O-79969": "none",
+     "O-44284": "refund"
+    },
+    "wrong": {
+     "O-79969": "none (expected escalate)"
+    },
+    "writes": [
+     "llm:refund(O-44284,60)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 787
+   },
+   "skill_uses": []
+  },
+  {
+   "ref": "toy-s0-0059",
+   "t": 59,
+   "expected": {
+    "O-16660": "refund",
+    "O-89260": "none"
+   },
+   "why": {
+    "O-16660": "within limit",
+    "O-89260": "amount>total"
+   },
+   "on": {
+    "success": false,
+    "decisions": {
+     "O-16660": "refund",
+     "O-89260": "escalate"
+    },
+    "wrong": {
+     "O-89260": "escalate (expected none)"
+    },
+    "writes": [
+     "llm:refund(O-16660,180)->ok",
+     "llm:refund(O-89260,700)->Error: amount exceeds the order total",
+     "llm:escalate(O-89260,700)->ok"
+    ],
+    "n_steps": 5,
+    "stopped": "final",
+    "executor_tokens": 733
+   },
+   "off": {
+    "success": true,
+    "decisions": {
+     "O-16660": "refund",
+     "O-89260": "none"
+    },
+    "wrong": {},
+    "writes": [
+     "llm:refund(O-16660,180)->ok"
+    ],
+    "n_steps": 3,
+    "stopped": "final",
+    "executor_tokens": 790
+   },
+   "skill_uses": []
+  }
+ ]
+}

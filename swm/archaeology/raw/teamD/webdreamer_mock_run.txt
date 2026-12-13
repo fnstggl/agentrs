@@ -1,0 +1,28 @@
+message_content: Thoughts: ...
+Selected actions: 0;1
+self-refine selected idx: ['0', '1']
+avg scores per candidate: {
+ "click the element Home & Kitchen": 0.5,
+ "type 'red blanket' in the search bar": 0.5
+}
+argmax action: click the element Home & Kitchen
+LLM calls by role: {'controller.select_actions': 1, 'world_model.state_change': 12, 'world_model.action_proposal_in_imagination': 6, 'value.evaluate_simulation_inner(n=4)': 6}
+example simulation text:
+ Simulation for action click the element Home & Kitchen:
+Proposed New Action: 
+click the element Home & Kitchen
+Predicted new webpage: 
+State changes: a results page for the query appears
+==================================================STEP: 0==================================================
+Proposed New Action: 
+click the cheapest red blanket
+Predicted new webpage: 
+State changes: a results page for the query appears
+
+Score: 0.5
+
+Simulation for action click the element Home & Kitchen:
+Proposed New Action: 
+click the element Home & Kitchen
+Predicted new webpage: 
+State changes: a results pag

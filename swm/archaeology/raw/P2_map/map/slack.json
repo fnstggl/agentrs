@@ -1,0 +1,1162 @@
+{
+ "edges": {
+  "bafialjjgockfahi": {
+   "at": "params.channel",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0030#2>11"
+   ],
+   "field": "channels[].id",
+   "from": "get_slack/api/conversations.list",
+   "from_service": "slack",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_slack/api/conversations.info"
+  },
+  "dfikiohibedjnkoh": {
+   "at": "params.channel",
+   "episodes": 19,
+   "evidence": [
+    "trace:A/automationbench:ep0002#19>20",
+    "trace:A/automationbench:ep0019#10>11",
+    "trace:A/automationbench:ep0019#10>12",
+    "trace:A/automationbench:ep0021#4>10",
+    "trace:A/automationbench:ep0021#4>9",
+    "trace:A/automationbench:ep0023#2>3",
+    "trace:A/automationbench:ep0023#2>8",
+    "trace:A/automationbench:ep0023#2>9",
+    "trace:A/automationbench:ep0030#2>4",
+    "trace:A/automationbench:ep0030#2>8",
+    "trace:A/automationbench:ep0031#21>24",
+    "trace:A/automationbench:ep0031#21>25"
+   ],
+   "field": "channels[].id",
+   "from": "get_slack/api/conversations.list",
+   "from_service": "slack",
+   "kind": "read->read",
+   "n": 48,
+   "to": "get_slack/api/conversations.history"
+  },
+  "dhcgapimioegoccn": {
+   "at": "params.email",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0030#13>14",
+    "trace:E_off/automationbench:ep0030#13>15",
+    "trace:E_off/automationbench:ep0030#13>16"
+   ],
+   "field": "records[].Email",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->read",
+   "n": 3,
+   "to": "get_slack/api/users.lookupByEmail"
+  },
+  "dhjldceneohlbcld": {
+   "at": "body.channel",
+   "episodes": 15,
+   "evidence": [
+    "trace:A/automationbench:ep0001#21>32",
+    "trace:A/automationbench:ep0013#27>33",
+    "trace:A/automationbench:ep0013#27>34",
+    "trace:A/automationbench:ep0034#10>19",
+    "trace:A/automationbench:ep0037#6>26",
+    "trace:A/automationbench:ep0038#19>25",
+    "trace:A/automationbench:ep0042#8>16",
+    "trace:A/automationbench:ep0043#25>31",
+    "trace:A/automationbench:ep0048#2>31",
+    "trace:A/automationbench:ep0051#3>35",
+    "trace:A/automationbench:ep0051#3>36",
+    "trace:A/automationbench:ep0052#17>24"
+   ],
+   "field": "channels[].id",
+   "from": "get_slack/api/conversations.list",
+   "from_service": "slack",
+   "kind": "read->write",
+   "n": 17,
+   "to": "post_slack/api/chat.postMessage"
+  },
+  "epkdckgdlogijajn": {
+   "at": "params.channel",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0030#16>24"
+   ],
+   "field": "channel.id",
+   "from": "post_slack/api/conversations.create",
+   "from_service": "slack",
+   "kind": "write->read",
+   "n": 1,
+   "to": "get_slack/api/conversations.list"
+  },
+  "gfadipkmeogclpea": {
+   "at": "params.latest",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0023#3>9",
+    "trace:E_on/automationbench:ep0030#4>12"
+   ],
+   "field": "messages[].ts~",
+   "from": "get_slack/api/conversations.history",
+   "from_service": "slack",
+   "kind": "read->read",
+   "n": 2,
+   "to": "get_slack/api/conversations.history"
+  },
+  "glcnofbdmomcfjig": {
+   "at": "params.ts",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0040#2>11"
+   ],
+   "field": "messages[].ts",
+   "from": "get_slack/api/conversations.history",
+   "from_service": "slack",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_slack/api/conversations.replies"
+  },
+  "hihlbdjhmgoembif": {
+   "at": "params.channel",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0040#1>11",
+    "trace:A/automationbench:ep0040#1>25"
+   ],
+   "field": "channels[].id",
+   "from": "get_slack/api/conversations.list",
+   "from_service": "slack",
+   "kind": "read->read",
+   "n": 2,
+   "to": "get_slack/api/conversations.replies"
+  },
+  "lckphbcckjhbejda": {
+   "at": "body.channel",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0030#16>17",
+    "trace:E_off/automationbench:ep0030#17>18"
+   ],
+   "field": "channel.id",
+   "from": "post_slack/api/conversations.create",
+   "from_service": "slack",
+   "kind": "write->write",
+   "n": 2,
+   "to": "post_slack/api/conversations.invite"
+  },
+  "lfngifmaljjfbbbe": {
+   "at": "params.latest",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0040#2>3",
+    "trace:E_on/automationbench:ep0030#4>25"
+   ],
+   "field": "messages[].ts",
+   "from": "get_slack/api/conversations.history",
+   "from_service": "slack",
+   "kind": "read->read",
+   "n": 2,
+   "to": "get_slack/api/conversations.history"
+  },
+  "ljagcjpblngloncf": {
+   "at": "body.channel",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0030#16>21",
+    "trace:E_off/automationbench:ep0030#17>22"
+   ],
+   "field": "channel.id",
+   "from": "post_slack/api/conversations.create",
+   "from_service": "slack",
+   "kind": "write->write",
+   "n": 2,
+   "to": "post_slack/api/chat.postMessage"
+  },
+  "nggfimkdnkpimfmj": {
+   "at": "params.query",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0040#22>23"
+   ],
+   "field": "valueRanges[].values[][]~",
+   "from": "get_sheets/v4/spreadsheets/{id}/values:batchGet",
+   "from_service": "sheets",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_slack/api/search.messages"
+  },
+  "obpdamfgcajpokdo": {
+   "at": "params.channel",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0030#17>25"
+   ],
+   "field": "channel.id",
+   "from": "post_slack/api/conversations.create",
+   "from_service": "slack",
+   "kind": "write->read",
+   "n": 1,
+   "to": "get_slack/api/conversations.members"
+  },
+  "pgballipmdempook": {
+   "at": "params.ts",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0040#23>25"
+   ],
+   "field": "messages.matches[].ts",
+   "from": "get_slack/api/search.messages",
+   "from_service": "slack",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_slack/api/conversations.replies"
+  },
+  "plangffcgfgnenie": {
+   "at": "body.channel",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0030#16>18",
+    "trace:E_off/automationbench:ep0030#17>19"
+   ],
+   "field": "channel.id",
+   "from": "post_slack/api/conversations.create",
+   "from_service": "slack",
+   "kind": "write->write",
+   "n": 2,
+   "to": "post_slack/api/conversations.setTopic"
+  }
+ },
+ "env": "automationbench",
+ "episodes": [
+  "A/automationbench:ep0001",
+  "A/automationbench:ep0002",
+  "A/automationbench:ep0006",
+  "A/automationbench:ep0010",
+  "A/automationbench:ep0012",
+  "A/automationbench:ep0013",
+  "A/automationbench:ep0015",
+  "A/automationbench:ep0017",
+  "A/automationbench:ep0019",
+  "A/automationbench:ep0021",
+  "A/automationbench:ep0022",
+  "A/automationbench:ep0023",
+  "A/automationbench:ep0030",
+  "A/automationbench:ep0031",
+  "A/automationbench:ep0034",
+  "A/automationbench:ep0035",
+  "A/automationbench:ep0037",
+  "A/automationbench:ep0038",
+  "A/automationbench:ep0040",
+  "A/automationbench:ep0042",
+  "A/automationbench:ep0043",
+  "A/automationbench:ep0046",
+  "A/automationbench:ep0048",
+  "A/automationbench:ep0050",
+  "A/automationbench:ep0051",
+  "A/automationbench:ep0052",
+  "E_off/automationbench:ep0001",
+  "E_off/automationbench:ep0002",
+  "E_off/automationbench:ep0003",
+  "E_off/automationbench:ep0005",
+  "E_off/automationbench:ep0007",
+  "E_off/automationbench:ep0009",
+  "E_off/automationbench:ep0013",
+  "E_off/automationbench:ep0017",
+  "E_off/automationbench:ep0019",
+  "E_off/automationbench:ep0021",
+  "E_off/automationbench:ep0022",
+  "E_off/automationbench:ep0023",
+  "E_off/automationbench:ep0029",
+  "E_off/automationbench:ep0030",
+  "E_on/automationbench:ep0002",
+  "E_on/automationbench:ep0005",
+  "E_on/automationbench:ep0009",
+  "E_on/automationbench:ep0013",
+  "E_on/automationbench:ep0015",
+  "E_on/automationbench:ep0017",
+  "E_on/automationbench:ep0019",
+  "E_on/automationbench:ep0021",
+  "E_on/automationbench:ep0022",
+  "E_on/automationbench:ep0023",
+  "E_on/automationbench:ep0030"
+ ],
+ "error_fix": {
+  "abomglkdagiignlk": {
+   "error": "404 No handler for GET slack/pins.list",
+   "evidence": [
+    "trace:A/automationbench:ep0030#10",
+    "trace:A/automationbench:ep0030#9"
+   ],
+   "kind": "other_route",
+   "n": 1,
+   "route": "get_slack/api/pins.list",
+   "then": "get_slack/api/users.list"
+  },
+  "bfhpjihaopfaohcc": {
+   "error": "Channel '<value>' not found",
+   "evidence": [
+    "trace:A/automationbench:ep0037#21",
+    "trace:A/automationbench:ep0037#5"
+   ],
+   "fix": {
+    "added": [],
+    "changed": [
+     "params.channel"
+    ],
+    "removed": []
+   },
+   "kind": "same_route",
+   "n": 1,
+   "route": "get_slack/api/conversations.history"
+  },
+  "mogbppilhimdpddi": {
+   "error": "400 Invalid JSON: Unterminated string starting at: line <id> column <id> (char <id>)",
+   "evidence": [
+    "trace:E_off/automationbench:ep0005#36",
+    "trace:E_off/automationbench:ep0005#37"
+   ],
+   "fix": {
+    "added": [
+     "body.channel",
+     "body.text"
+    ],
+    "changed": [],
+    "removed": [
+     "body"
+    ]
+   },
+   "kind": "same_route",
+   "n": 1,
+   "route": "post_slack/api/chat.postMessage"
+  }
+ },
+ "hosts": {
+  "slack.com": 167
+ },
+ "n_calls": 167,
+ "n_episodes": 51,
+ "routes": {
+  "get_slack/api/conversations.history": {
+   "args": {
+    "params.channel": {
+     "fmt": {
+      "id:aNa": 24
+     },
+     "n": 48,
+     "types": {
+      "str": 48
+     }
+    },
+    "params.cursor": {
+     "fmt": {
+      "empty": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "params.inclusive": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "bool": 2
+     }
+    },
+    "params.latest": {
+     "fmt": {
+      "numeric-string": 5
+     },
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    },
+    "params.limit": {
+     "fmt": {},
+     "n": 48,
+     "types": {
+      "int": 48
+     }
+    },
+    "params.oldest": {
+     "fmt": {
+      "numeric-string": 12
+     },
+     "n": 12,
+     "types": {
+      "str": 12
+     }
+    }
+   },
+   "calls": 49,
+   "episodes": 19,
+   "err": 1,
+   "errors": {
+    "Channel '<value>' not found": {
+     "evidence": [
+      "trace:A/automationbench:ep0037#5"
+     ],
+     "fixed": 1,
+     "n": 1
+    }
+   },
+   "evidence": [
+    "trace:A/automationbench:ep0002#20",
+    "trace:A/automationbench:ep0019#11",
+    "trace:A/automationbench:ep0019#12",
+    "trace:A/automationbench:ep0021#10",
+    "trace:A/automationbench:ep0021#9",
+    "trace:A/automationbench:ep0023#3",
+    "trace:A/automationbench:ep0023#8",
+    "trace:A/automationbench:ep0023#9",
+    "trace:A/automationbench:ep0030#4",
+    "trace:A/automationbench:ep0030#8",
+    "trace:A/automationbench:ep0031#24",
+    "trace:A/automationbench:ep0031#25"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 48,
+   "read": true,
+   "response": {
+    "ids": {
+     "messages[].bot_id": {
+      "a": 1
+     },
+     "messages[].ts": {
+      "N.N": 42
+     }
+    },
+    "items": {
+     "messages": {
+      "bot_id": 1,
+      "channel": 42,
+      "text": 42,
+      "ts": 42,
+      "type": 42,
+      "user": 42,
+      "username": 1
+     }
+    },
+    "keys": {
+     "has_more": 48,
+     "messages": 48,
+     "ok": 48,
+     "response_metadata": 48
+    },
+    "kinds": {
+     "obj": 48
+    },
+    "n": 48,
+    "paging": {
+     "has_more": 48,
+     "response_metadata.next_cursor": 48
+    },
+    "unparsed": 0
+   },
+   "route": "slack/api/conversations.history"
+  },
+  "get_slack/api/conversations.info": {
+   "args": {
+    "params.channel": {
+     "fmt": {
+      "id:aNa": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    }
+   },
+   "calls": 1,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:E_on/automationbench:ep0030#11"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 1,
+   "read": true,
+   "response": {
+    "ids": {
+     "channel.id": {
+      "aNa": 1
+     }
+    },
+    "items": {},
+    "keys": {
+     "channel": 1,
+     "ok": 1
+    },
+    "kinds": {
+     "obj": 1
+    },
+    "n": 1,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "slack/api/conversations.info"
+  },
+  "get_slack/api/conversations.list": {
+   "args": {
+    "params.channel": {
+     "fmt": {
+      "id:aNaNa": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "params.exclude_archived": {
+     "fmt": {},
+     "n": 17,
+     "types": {
+      "bool": 17
+     }
+    },
+    "params.limit": {
+     "fmt": {},
+     "n": 43,
+     "types": {
+      "int": 43
+     }
+    },
+    "params.types": {
+     "fmt": {},
+     "n": 27,
+     "types": {
+      "str": 27
+     }
+    }
+   },
+   "calls": 51,
+   "episodes": 49,
+   "err": 6,
+   "errors": {
+    "401 No slack account is connected to this workspace (no credentials configured for this service).": {
+     "evidence": [
+      "trace:A/automationbench:ep0006#31",
+      "trace:A/automationbench:ep0012#15",
+      "trace:E_off/automationbench:ep0007#19",
+      "trace:E_off/automationbench:ep0009#37",
+      "trace:E_off/automationbench:ep0029#22",
+      "trace:E_on/automationbench:ep0009#31"
+     ],
+     "fixed": 0,
+     "n": 6
+    }
+   },
+   "evidence": [
+    "trace:A/automationbench:ep0001#21",
+    "trace:A/automationbench:ep0002#19",
+    "trace:A/automationbench:ep0002#21",
+    "trace:A/automationbench:ep0006#31",
+    "trace:A/automationbench:ep0010#33",
+    "trace:A/automationbench:ep0012#15",
+    "trace:A/automationbench:ep0013#27",
+    "trace:A/automationbench:ep0015#30",
+    "trace:A/automationbench:ep0017#19",
+    "trace:A/automationbench:ep0019#10",
+    "trace:A/automationbench:ep0021#4",
+    "trace:A/automationbench:ep0022#13"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 45,
+   "read": true,
+   "response": {
+    "ids": {
+     "channels[].id": {
+      "C_a": 31,
+      "C_a_a": 6,
+      "aNa": 7,
+      "aNaNa": 1
+     }
+    },
+    "items": {
+     "channels": {
+      "id": 44,
+      "is_archived": 44,
+      "is_private": 44,
+      "name": 44,
+      "num_members": 44,
+      "topic": 5
+     }
+    },
+    "keys": {
+     "channels": 45,
+     "ok": 45,
+     "response_metadata": 45
+    },
+    "kinds": {
+     "obj": 45
+    },
+    "n": 45,
+    "paging": {
+     "response_metadata.next_cursor": 45
+    },
+    "unparsed": 0
+   },
+   "route": "slack/api/conversations.list"
+  },
+  "get_slack/api/conversations.members": {
+   "args": {
+    "params.channel": {
+     "fmt": {
+      "id:aNaNa": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    }
+   },
+   "calls": 1,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:E_off/automationbench:ep0030#25"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 1,
+   "read": true,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {
+     "channel": 1,
+     "members": 1,
+     "ok": 1,
+     "response_metadata": 1
+    },
+    "kinds": {
+     "obj": 1
+    },
+    "n": 1,
+    "paging": {
+     "response_metadata.next_cursor": 1
+    },
+    "unparsed": 0
+   },
+   "route": "slack/api/conversations.members"
+  },
+  "get_slack/api/conversations.replies": {
+   "args": {
+    "params.channel": {
+     "fmt": {
+      "id:aNa": 2
+     },
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "params.limit": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "int": 2
+     }
+    },
+    "params.ts": {
+     "fmt": {
+      "numeric-string": 2
+     },
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    }
+   },
+   "calls": 2,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0040#11",
+    "trace:A/automationbench:ep0040#25"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 2,
+   "read": true,
+   "response": {
+    "ids": {
+     "messages[].ts": {
+      "N.N": 1
+     }
+    },
+    "items": {
+     "messages": {
+      "channel": 1,
+      "text": 1,
+      "thread_ts": 1,
+      "ts": 1,
+      "type": 1,
+      "user": 1
+     }
+    },
+    "keys": {
+     "has_more": 2,
+     "messages": 2,
+     "ok": 2,
+     "response_metadata": 2
+    },
+    "kinds": {
+     "obj": 2
+    },
+    "n": 2,
+    "paging": {
+     "has_more": 2,
+     "response_metadata.next_cursor": 2
+    },
+    "unparsed": 0
+   },
+   "route": "slack/api/conversations.replies"
+  },
+  "get_slack/api/pins.list": {
+   "args": {},
+   "calls": 1,
+   "episodes": 1,
+   "err": 1,
+   "errors": {
+    "404 No handler for GET slack/pins.list": {
+     "evidence": [
+      "trace:A/automationbench:ep0030#9"
+     ],
+     "fixed": 1,
+     "n": 1
+    }
+   },
+   "evidence": [
+    "trace:A/automationbench:ep0030#9"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 0,
+   "read": true,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {},
+    "kinds": {},
+    "n": 0,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "slack/api/pins.list"
+  },
+  "get_slack/api/search.messages": {
+   "args": {
+    "params.count": {
+     "fmt": {},
+     "n": 25,
+     "types": {
+      "int": 25
+     }
+    },
+    "params.query": {
+     "fmt": {},
+     "n": 25,
+     "types": {
+      "str": 25
+     }
+    }
+   },
+   "calls": 26,
+   "episodes": 12,
+   "err": 1,
+   "errors": {
+    "401 No slack account is connected to this workspace (no credentials configured for this service).": {
+     "evidence": [
+      "trace:E_off/automationbench:ep0029#3"
+     ],
+     "fixed": 0,
+     "n": 1
+    }
+   },
+   "evidence": [
+    "trace:A/automationbench:ep0010#32",
+    "trace:A/automationbench:ep0023#10",
+    "trace:A/automationbench:ep0023#11",
+    "trace:A/automationbench:ep0023#4",
+    "trace:A/automationbench:ep0023#5",
+    "trace:A/automationbench:ep0023#6",
+    "trace:A/automationbench:ep0030#11",
+    "trace:A/automationbench:ep0030#7",
+    "trace:A/automationbench:ep0040#23",
+    "trace:A/automationbench:ep0040#24",
+    "trace:A/automationbench:ep0040#6",
+    "trace:A/automationbench:ep0046#9"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 25,
+   "read": true,
+   "response": {
+    "ids": {
+     "messages.matches[].ts": {
+      "N.N": 9
+     }
+    },
+    "items": {},
+    "keys": {
+     "messages": 25,
+     "ok": 25
+    },
+    "kinds": {
+     "obj": 25
+    },
+    "n": 25,
+    "paging": {
+     "messages.total": 25
+    },
+    "unparsed": 0
+   },
+   "route": "slack/api/search.messages"
+  },
+  "get_slack/api/users.list": {
+   "args": {},
+   "calls": 4,
+   "episodes": 4,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0010#34",
+    "trace:A/automationbench:ep0030#10",
+    "trace:A/automationbench:ep0046#29",
+    "trace:E_on/automationbench:ep0030#18"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 4,
+   "read": true,
+   "response": {
+    "ids": {
+     "members[].id": {
+      "U_a": 3
+     }
+    },
+    "items": {
+     "members": {
+      "id": 3,
+      "name": 3,
+      "profile": 3,
+      "real_name": 3
+     }
+    },
+    "keys": {
+     "members": 4,
+     "ok": 4
+    },
+    "kinds": {
+     "obj": 4
+    },
+    "n": 4,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "slack/api/users.list"
+  },
+  "get_slack/api/users.lookupByEmail": {
+   "args": {
+    "params.email": {
+     "fmt": {
+      "email": 3
+     },
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    }
+   },
+   "calls": 3,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:E_off/automationbench:ep0030#14",
+    "trace:E_off/automationbench:ep0030#15",
+    "trace:E_off/automationbench:ep0030#16"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 3,
+   "read": true,
+   "response": {
+    "ids": {
+     "user.id": {
+      "U_a": 3
+     }
+    },
+    "items": {},
+    "keys": {
+     "ok": 3,
+     "user": 3
+    },
+    "kinds": {
+     "obj": 3
+    },
+    "n": 3,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "slack/api/users.lookupByEmail"
+  },
+  "post_slack/api/chat.postMessage": {
+   "args": {
+    "body.channel": {
+     "fmt": {
+      "id:aNa": 1,
+      "id:aNaNa": 2
+     },
+     "n": 20,
+     "types": {
+      "str": 20
+     }
+    },
+    "body.mrkdwn": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "bool": 1
+     }
+    },
+    "body.text": {
+     "fmt": {},
+     "n": 20,
+     "types": {
+      "str": 20
+     }
+    }
+   },
+   "calls": 23,
+   "episodes": 20,
+   "err": 3,
+   "errors": {
+    "400 Invalid JSON: Unterminated string starting at: line <id> column <id> (char <id>)": {
+     "evidence": [
+      "trace:E_off/automationbench:ep0005#36"
+     ],
+     "fixed": 1,
+     "n": 1
+    },
+    "401 No slack account is connected to this workspace (no credentials configured for this service).": {
+     "evidence": [
+      "trace:E_off/automationbench:ep0003#26",
+      "trace:E_off/automationbench:ep0007#24"
+     ],
+     "fixed": 0,
+     "n": 2
+    }
+   },
+   "evidence": [
+    "trace:A/automationbench:ep0001#32",
+    "trace:A/automationbench:ep0013#33",
+    "trace:A/automationbench:ep0013#34",
+    "trace:A/automationbench:ep0030#21",
+    "trace:A/automationbench:ep0034#19",
+    "trace:A/automationbench:ep0037#26",
+    "trace:A/automationbench:ep0038#25",
+    "trace:A/automationbench:ep0042#16",
+    "trace:A/automationbench:ep0043#31",
+    "trace:A/automationbench:ep0048#31",
+    "trace:A/automationbench:ep0051#35",
+    "trace:A/automationbench:ep0051#36"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 20,
+   "read": false,
+   "response": {
+    "ids": {
+     "message.bot_id": {
+      "a": 20
+     },
+     "message.ts": {
+      "N.N": 20
+     },
+     "ts": {
+      "N.N": 20
+     }
+    },
+    "items": {},
+    "keys": {
+     "channel": 20,
+     "message": 20,
+     "ok": 20,
+     "ts": 20
+    },
+    "kinds": {
+     "obj": 20
+    },
+    "n": 20,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "slack/api/chat.postMessage"
+  },
+  "post_slack/api/conversations.create": {
+   "args": {
+    "body.is_private": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "bool": 1
+     }
+    },
+    "body.name": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    }
+   },
+   "calls": 2,
+   "episodes": 2,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0030#16",
+    "trace:E_off/automationbench:ep0030#17"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 2,
+   "read": false,
+   "response": {
+    "ids": {
+     "channel.id": {
+      "aNaNa": 2
+     }
+    },
+    "items": {},
+    "keys": {
+     "channel": 2,
+     "ok": 2
+    },
+    "kinds": {
+     "obj": 2
+    },
+    "n": 2,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "slack/api/conversations.create"
+  },
+  "post_slack/api/conversations.invite": {
+   "args": {
+    "body.channel": {
+     "fmt": {
+      "id:aNaNa": 2
+     },
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "body.users": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    }
+   },
+   "calls": 2,
+   "episodes": 2,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0030#17",
+    "trace:E_off/automationbench:ep0030#18"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 2,
+   "read": false,
+   "response": {
+    "ids": {
+     "channel.id": {
+      "aNaNa": 2
+     }
+    },
+    "items": {},
+    "keys": {
+     "channel": 2,
+     "ok": 2
+    },
+    "kinds": {
+     "obj": 2
+    },
+    "n": 2,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "slack/api/conversations.invite"
+  },
+  "post_slack/api/conversations.setTopic": {
+   "args": {
+    "body.channel": {
+     "fmt": {
+      "id:aNaNa": 2
+     },
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "body.topic": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    }
+   },
+   "calls": 2,
+   "episodes": 2,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0030#18",
+    "trace:E_off/automationbench:ep0030#19"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 2,
+   "read": false,
+   "response": {
+    "ids": {
+     "channel.id": {
+      "aNaNa": 2
+     }
+    },
+    "items": {},
+    "keys": {
+     "channel": 2,
+     "ok": 2
+    },
+    "kinds": {
+     "obj": 2
+    },
+    "n": 2,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "slack/api/conversations.setTopic"
+  }
+ },
+ "schema": "swm2.map.service/1",
+ "scopes": {
+  "ab/sales": 51
+ },
+ "service": "slack"
+}

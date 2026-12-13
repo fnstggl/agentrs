@@ -1,0 +1,156 @@
+{
+ "run_id": "p2dev_skills_smoke",
+ "model": "ds-flash",
+ "cap_usd": 0.15,
+ "spend_usd_ledger": 0.027395,
+ "n_units_selected": 3,
+ "units": [
+  {
+   "unit": "ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#18",
+   "key": "gmail.users.messages.send|raw",
+   "traces_with_key": 9,
+   "readback": true,
+   "synthesis": {
+    "ok": true,
+    "name": "send_gmail_message",
+    "record_id": "s-send-gmail-message-v1",
+    "error": null,
+    "calls": [
+     "llm-b7847735f1b4c70b"
+    ],
+    "cost": 0.00289545,
+    "replay_args": {
+     "to": [
+      "sarah.oconnor@industrialco.com"
+     ],
+     "subject": "Safety Certification Audit Findings - 2026-02-09",
+     "body": "Hi Sarah,\n\nI completed the employee safety certification audit as of 2026-02-09. Three employees are non-compliant (missing a required certification or holding an expired certification):\n\n1) David Chen - Manufacturing, Welder\n   - AWS D1.1: EXPIRED on 2026-01-05\n   - Hot Work Permit: MISSING\n   - Jira issue: SAFE-280a2\n\n2) James Parker - Machine Operator (Manufacturing) and Shift Lead (Warehouse)\n   - Forklift License: EXPIRED on 2025-11-30\n   - Lockout/Tagout: MISSING (required for Machine Operator)\n   - First Aid/CPR: MISSING (required for Shift Lead)\n   - Jira issue: SAFE-8d076\n\n3) Lisa Nguyen - Warehouse, Shift Lead\n   - First Aid/CPR: MISSING\n   - Jira issue: SAFE-d97a4\n\nA Jira Task has been created in the SAFE project for each of the above employees. No other compliance issues were identified.\n\nBest regards,\nSafety Audit",
+     "from_header": "Safety Audit <safety-audit@industrialco.com>",
+     "cc": [],
+     "bcc": [],
+     "content_type": "text/plain; charset=\"UTF-8\"",
+     "user_id": "me"
+    },
+    "ungrounded_args": [
+     "content_type"
+    ]
+   },
+   "ladder": {
+    "ok": true,
+    "record_id": "s-send-gmail-message-v1",
+    "status": "candidate",
+    "gate_passed": true,
+    "rejections": [],
+    "holds": [],
+    "flags": [
+     "body-fields: gmail.users.messages.send: undocumented body field(s) ['raw']"
+    ],
+    "l1": [
+     [
+      "L1:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#18",
+      "pass",
+      []
+     ]
+    ],
+    "l2": [],
+    "reasons": [
+     "held at candidate: replay args not found in the source trace: ['content_type']"
+    ]
+   }
+  },
+  {
+   "unit": "ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#30",
+   "key": "slack.chat.postMessage|channel,text",
+   "traces_with_key": 9,
+   "readback": true,
+   "synthesis": {
+    "ok": true,
+    "name": "notify_slack_of_asana_task",
+    "record_id": "s-notify-slack-of-asana-task-v1",
+    "error": null,
+    "calls": [
+     "llm-334eb6acd9ef815b"
+    ],
+    "cost": 0.0023105519999999996,
+    "replay_args": {
+     "channel_name": "ops-updates",
+     "project_name": "Facilities",
+     "section_name": "February",
+     "task_name": "Monthly Fire Drill Checklist - February",
+     "due_on": "2026-02-18",
+     "tag_name": "Compliance"
+    },
+    "ungrounded_args": []
+   },
+   "ladder": {
+    "ok": true,
+    "record_id": "s-notify-slack-of-asana-task-v1",
+    "status": "candidate",
+    "gate_passed": true,
+    "rejections": [],
+    "holds": [
+     "literals: literal(s) that are instance data (vary across instances) [' section):\\n\u2022 Task: ']: make them parameters or read them at run time"
+    ],
+    "flags": [],
+    "l1": [
+     [
+      "L1:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#30",
+      "pass",
+      []
+     ]
+    ],
+    "l2": [],
+    "reasons": [
+     "held at candidate: literals: literal(s) that are instance data (vary across instances) [' section):\\n\u2022 Task: ']: make them parameters or read them at run time"
+    ]
+   }
+  },
+  {
+   "unit": "ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#12",
+   "key": "gmail.users.drafts.create|message",
+   "traces_with_key": 1,
+   "readback": true,
+   "synthesis": {
+    "ok": false,
+    "name": null,
+    "record_id": null,
+    "error": "truncated or unparsable twice (budget 12000 then 24000)",
+    "calls": [
+     "llm-171772202b47e7c1",
+     "llm-eb5dc6450e251e5e"
+    ],
+    "cost": 0.022188672,
+    "replay_args": null,
+    "ungrounded_args": null
+   }
+  }
+ ],
+ "stopped": "",
+ "llm_calls": 4,
+ "llm_status": {
+  "ok": 2,
+  "truncated": 1,
+  "failed": 1
+ },
+ "finish_reasons": {
+  "stop": 2,
+  "length": 2
+ },
+ "truncation_rate": 0.5,
+ "record_statuses": {
+  "candidate": 2
+ },
+ "final_status_by_skill": {
+  "notify_slack_of_asana_task": "candidate",
+  "send_gmail_message": "candidate"
+ },
+ "admitted_L1": 0,
+ "admitted_L2_or_higher": 0,
+ "audit_agreement_analyst_only": {
+  "n": 2,
+  "agree": 2,
+  "disagreements": []
+ },
+ "wall_s": 196.6,
+ "grader": "not used (no grader access in this script)"
+}

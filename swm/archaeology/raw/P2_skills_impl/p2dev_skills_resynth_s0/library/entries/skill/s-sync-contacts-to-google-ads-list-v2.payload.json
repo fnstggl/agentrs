@@ -1,0 +1,987 @@
+{
+ "code": "def sync_contacts_to_google_ads_list(\n    customer_id: str,\n    job_id: str | None = None,\n    list_name: str | None = None,\n    contact_filter_groups: list[dict] | None = None,\n    contact_properties: list[str] | None = None,\n    email_property: str = \"email\",\n    batch_size: int = 100,\n) -> dict:\n    require(customer_id, \"customer_id is required\")\n    if job_id is not None:\n        run_resp = call(\n            \"api_fetch\",\n            method=\"POST\",\n            url=\"https://googleads.googleapis.com/v19/customers/\" + customer_id + \"/offlineUserDataJobs/\" + job_id + \":run\",\n            body={},\n        )\n        require(run_resp is not None, \"offlineUserDataJobs.run returned no response\")\n        return {\"customer_id\": customer_id, \"job_id\": job_id, \"run_response\": run_resp}\n\n    require(list_name, \"list_name is required when job_id is not provided\")\n    require(contact_filter_groups, \"contact_filter_groups is required when job_id is not provided\")\n    require(contact_properties, \"contact_properties is required when job_id is not provided\")\n\n    search_url = \"https://googleads.googleapis.com/v19/customers/\" + customer_id + \"/googleAds:search\"\n    search_body = {\"query\": \"SELECT user_list.id, user_list.name, user_list.resource_name FROM user_list\"}\n    search_resp = call(\"api_fetch\", method=\"POST\", url=search_url, body=search_body)\n    results = search_resp.get(\"results\", [])\n    list_resource = None\n    list_id = None\n    for row in results:\n        ul = row.get(\"userList\") or row.get(\"user_list\") or {}\n        if ul.get(\"name\") == list_name:\n            list_resource = ul.get(\"resourceName\") or ul.get(\"resource_name\")\n            list_id = ul.get(\"id\")\n            break\n    require(list_resource is not None, \"Google Ads user list not found: \" + list_name)\n\n    contacts = []\n    after = None\n    while True:\n        body = {\n            \"filterGroups\": contact_filter_groups,\n            \"properties\": contact_properties,\n            \"limit\": batch_size,\n        }\n        if after:\n            body[\"after\"] = after\n        resp = call(\"api_fetch\", method=\"POST\", url=\"https://api.hubapi.com/crm/v3/objects/contacts/search\", body=body)\n        page = resp.get(\"results\", [])\n        contacts.extend(page)\n        paging = resp.get(\"paging\") or {}\n        next_page = paging.get(\"next\") or {}\n        after = next_page.get(\"after\")\n        if not after:\n            break\n    require(len(contacts) > 0, \"No HubSpot contacts matched the criteria\")\n\n    emails = []\n    for c in contacts:\n        props = c.get(\"properties\") or {}\n        email = props.get(email_property)\n        if email:\n            emails.append(email)\n    require(len(emails) > 0, \"No contacts had an email address\")\n    unique_emails = []\n    for e in emails:\n        if e not in unique_emails:\n            unique_emails.append(e)\n    emails = unique_emails\n\n    create_url = \"https://googleads.googleapis.com/v19/customers/\" + customer_id + \"/offlineUserDataJobs:create\"\n    create_body = {\n        \"job\": {\n            \"type\": \"CUSTOMER_MATCH_USER_LIST\",\n            \"customerMatchUserListMetadata\": {\"userList\": list_resource},\n        }\n    }\n    create_resp = call(\"api_fetch\", method=\"POST\", url=create_url, body=create_body)\n    job_resource = create_resp.get(\"resourceName\") or create_resp.get(\"name\")\n    require(job_resource, \"Failed to create offline user data job\")\n    created_job_id = job_resource.split(\"/\")[-1]\n\n    operations = []\n    for email in emails:\n        operations.append({\"create\": {\"userIdentifiers\": [{\"email\": email}]}})\n    for i in range(0, len(operations), batch_size):\n        batch = operations[i:i+batch_size]\n        add_url = \"https://googleads.googleapis.com/v19/customers/\" + customer_id + \"/offlineUserDataJobs/\" + created_job_id + \":addOperations\"\n        call(\"api_fetch\", method=\"POST\", url=add_url, body={\"operations\": batch})\n\n    run_resp = call(\n        \"api_fetch\",\n        method=\"POST\",\n        url=\"https://googleads.googleapis.com/v19/customers/\" + customer_id + \"/offlineUserDataJobs/\" + created_job_id + \":run\",\n        body={},\n    )\n    require(run_resp is not None, \"offlineUserDataJobs.run returned no response\")\n\n    return {\n        \"customer_id\": customer_id,\n        \"user_list_id\": list_id,\n        \"user_list_resource\": list_resource,\n        \"job_id\": created_job_id,\n        \"contacts_matched\": len(contacts),\n        \"emails_added\": len(emails),\n        \"run_response\": run_resp,\n    }\n",
+ "created": 1796877609.5302093,
+ "doc": "Runs a Google Ads offline user data job to apply queued customer match operations. If job_id is given, it triggers that existing job directly. Otherwise, it finds the named user list, searches HubSpot contacts with the provided filter groups, extracts their email addresses, creates a CUSTOMER_MATCH_USER_LIST offline user data job, adds the contacts as operations, and runs the job. Returns a summary with the customer id, user list id, job id, contact counts, and the run response.",
+ "effects": [
+  {
+   "body_fields": [],
+   "catalogue_id": "google_ads.offlineUserDataJobs.run",
+   "key": "POST googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs/{}:run",
+   "method": "POST",
+   "post_kind": "request-equivalence",
+   "url_template": "googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs/{}:run",
+   "via": "",
+   "write": true
+  },
+  {
+   "body_fields": [
+    "query"
+   ],
+   "catalogue_id": "google_ads.googleAds.search",
+   "key": "POST googleads.googleapis.com/v19/customers/{}/googleAds:search",
+   "method": "POST",
+   "post_kind": "",
+   "url_template": "googleads.googleapis.com/v19/customers/{}/googleAds:search",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "hubspot.crm.contacts.search",
+   "key": "POST api.hubapi.com/crm/v3/objects/contacts/search",
+   "method": "POST",
+   "post_kind": "",
+   "url_template": "api.hubapi.com/crm/v3/objects/contacts/search",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [
+    "job"
+   ],
+   "catalogue_id": "google_ads.offlineUserDataJobs.create",
+   "key": "POST googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs:create",
+   "method": "POST",
+   "post_kind": "request-equivalence",
+   "url_template": "googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs:create",
+   "via": "",
+   "write": true
+  },
+  {
+   "body_fields": [
+    "operations"
+   ],
+   "catalogue_id": "google_ads.offlineUserDataJobs.addOperations",
+   "key": "POST googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs/{}:addOperations",
+   "method": "POST",
+   "post_kind": "request-equivalence",
+   "url_template": "googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs/{}:addOperations",
+   "via": "",
+   "write": true
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "google_ads.offlineUserDataJobs.run",
+   "key": "POST googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs/{}:run",
+   "method": "POST",
+   "post_kind": "request-equivalence",
+   "url_template": "googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs/{}:run",
+   "via": "",
+   "write": true
+  }
+ ],
+ "evidence": [
+  {
+   "audit": {},
+   "case": "",
+   "detail": {
+    "flags": [],
+    "post_kind": "request-equivalence"
+   },
+   "level": "S",
+   "reasons": [],
+   "run_id": "p2dev_skills_resynth_s0",
+   "ts": 1796877609.829108,
+   "verdict": "pass"
+  },
+  {
+   "audit": {
+    "audit_id": "audit-a844dea318a9"
+   },
+   "case": "L1:ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#15",
+   "detail": {
+    "actions": [
+     "POST googleads.googleapis.com/v19/customers/acc_1/offlineUserDataJobs/332675:run!"
+    ],
+    "equivalence": {
+     "diffs": [],
+     "extra": [],
+     "flags": [],
+     "matched": 0,
+     "missing": [
+      "POST googleads.googleapis.com/v19/customers/acc_1/offlineUserDataJobs/332675:run"
+     ],
+     "n_reference": 1,
+     "n_skill": 0,
+     "ok": false,
+     "reasons": [
+      "1 reference write(s) not reproduced: POST googleads.googleapis.com/v19/customers/acc_1/offlineUserDataJobs/332675:run",
+      "the skill declares writes but made none"
+     ]
+    },
+    "error": "api_fetch failed: {\"error\": {\"code\": 404, \"message\": \"Job '332675' not found\"}}",
+    "instance": "marketing.google_ads_high_intent_list_from_hubspot",
+    "readbacks": [],
+    "wall_s": 0.075
+   },
+   "level": "L1",
+   "reasons": [
+    "run failed: ToolError api_fetch failed: {\"error\": {\"code\": 404, \"message\": \"Job '332675' not found\"}}",
+    "1 reference write(s) not reproduced: POST googleads.googleapis.com/v19/customers/acc_1/offlineUserDataJobs/332675:run",
+    "the skill declares writes but made none"
+   ],
+   "run_id": "p2dev_skills_resynth_s0",
+   "ts": 1796877610.0331776,
+   "verdict": "fail"
+  }
+ ],
+ "gate": {
+  "checks": [
+   {
+    "detail": "",
+    "name": "dialect",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "names",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "helpers",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "signature",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "effects",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "post",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "tools",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "grounding",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "bodies",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "body-fields",
+    "ok": true,
+    "severity": "flag"
+   },
+   {
+    "detail": "",
+    "name": "literals",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-instruction-id",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-arg-value",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "composition",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "post_kind=request-equivalence",
+    "name": "post",
+    "ok": true,
+    "severity": "info"
+   }
+  ],
+  "flags": [],
+  "holds": [],
+  "literals": [
+   {
+    "cls": "label",
+    "context": "value",
+    "instr_ids": [],
+    "value": "email",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "/googleAds:search",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "query",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "SELECT user_list.id, user_list.name, user_list.resource_name FROM user_list",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "results",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "/offlineUserDataJobs:create",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "https://googleads.googleapis.com/v19/customers/",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "filterGroups",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "properties",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "limit",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "results",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "after",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "https://googleads.googleapis.com/v19/customers/",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "type",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "customerMatchUserListMetadata",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "CUSTOMER_MATCH_USER_LIST",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "resourceName",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "name",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": ":addOperations",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "userList",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "user_list",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "name",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "after",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "paging",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "next",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "properties",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "userList",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "create",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": ":run",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": ":run",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "resourceName",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "resource_name",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "userIdentifiers",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "/offlineUserDataJobs/",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "operations",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "https://googleads.googleapis.com/v19/customers/",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "/offlineUserDataJobs/",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "/offlineUserDataJobs/",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "email",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://googleads.googleapis.com/v19/customers/",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://googleads.googleapis.com/v19/customers/",
+    "where": []
+   }
+  ],
+  "passed": true,
+  "post_kind": "request-equivalence",
+  "rejections": [],
+  "uses": []
+ },
+ "holds": [],
+ "literals": [
+  {
+   "cls": "label",
+   "value": "email",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/googleAds:search",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "query",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "SELECT user_list.id, user_list.name, user_list.resource_name FROM user_list",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "results",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/offlineUserDataJobs:create",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://googleads.googleapis.com/v19/customers/",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "filterGroups",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "properties",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "limit",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "results",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "after",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://googleads.googleapis.com/v19/customers/",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "type",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "customerMatchUserListMetadata",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "CUSTOMER_MATCH_USER_LIST",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "resourceName",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "name",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": ":addOperations",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "userList",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "user_list",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "name",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "after",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "paging",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "next",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "properties",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "userList",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "create",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": ":run",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": ":run",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "resourceName",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "resource_name",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "userIdentifiers",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/offlineUserDataJobs/",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "operations",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://googleads.googleapis.com/v19/customers/",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/offlineUserDataJobs/",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/offlineUserDataJobs/",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "email",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://googleads.googleapis.com/v19/customers/",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://googleads.googleapis.com/v19/customers/",
+   "where": []
+  }
+ ],
+ "meta": {
+  "gate_mode": "swm2",
+  "gate_namespace": "swm2",
+  "instance": "marketing.google_ads_high_intent_list_from_hubspot",
+  "origin": "swm2-synthesis",
+  "repair_diagnosis": "The run URLs were assigned to local variables before being passed to api_fetch, so the static effect analyzer treated them as dynamic URLs and did not declare the run effect; inline the URL construction in the call.",
+  "replay_args_ungrounded": [],
+  "unit": "ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#15"
+ },
+ "name": "sync_contacts_to_google_ads_list",
+ "post": [],
+ "post_kind": "request-equivalence",
+ "pre": [
+  "customer_id is required",
+  "list_name is required when job_id is not provided",
+  "contact_filter_groups is required when job_id is not provided",
+  "contact_properties is required when job_id is not provided",
+  "list_resource is not None",
+  "No HubSpot contacts matched the criteria",
+  "No contacts had an email address",
+  "Failed to create offline user data job",
+  "offlineUserDataJobs.run returned no response",
+  "offlineUserDataJobs.run returned no response"
+ ],
+ "provenance": {
+  "artifact": "",
+  "kind": "llm",
+  "learner_run": "p2dev_skills_resynth_s0",
+  "llm_call_ids": [
+   "llm-9ccadb0ae12fb20b"
+  ],
+  "origin": "live",
+  "parent": "s-sync-contacts-to-google-ads-list-v1",
+  "source_transitions": [
+   "trace:ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#0",
+   "trace:ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#1",
+   "trace:ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#15"
+  ],
+  "transform": "repair"
+ },
+ "regression_cases": [
+  {
+   "arg_provenance": {
+    "customer_id": "instruction (model: step 15 URL path)",
+    "job_id": "step 13 (observation) (model: step 15 URL path)"
+   },
+   "args": {
+    "customer_id": "acc_1",
+    "job_id": "332675"
+   },
+   "case_id": "L1:ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#15",
+   "env_fingerprint": "0b20eecaf85b5eed",
+   "expected_readbacks": [],
+   "expected_requests": [
+    {
+     "body": {},
+     "key": "POST googleads.googleapis.com/v19/customers/acc_1/offlineUserDataJobs/332675:run",
+     "method": "POST",
+     "params": {},
+     "url": "googleads.googleapis.com/v19/customers/acc_1/offlineUserDataJobs/332675:run"
+    }
+   ],
+   "instance_ref": "marketing.google_ads_high_intent_list_from_hubspot",
+   "level": "L1",
+   "require_all": true,
+   "source": "llm:llm-8341c531143334de"
+  }
+ ],
+ "repairs": 1,
+ "route_default": "skip",
+ "signature": {
+  "name": "sync_contacts_to_google_ads_list",
+  "params": [
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "customer_id",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str | None",
+    "default": null,
+    "doc": "",
+    "has_default": true,
+    "name": "job_id",
+    "required": false,
+    "schema": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   {
+    "annotation": "str | None",
+    "default": null,
+    "doc": "",
+    "has_default": true,
+    "name": "list_name",
+    "required": false,
+    "schema": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   {
+    "annotation": "list[dict] | None",
+    "default": null,
+    "doc": "",
+    "has_default": true,
+    "name": "contact_filter_groups",
+    "required": false,
+    "schema": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "object"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   {
+    "annotation": "list[str] | None",
+    "default": null,
+    "doc": "",
+    "has_default": true,
+    "name": "contact_properties",
+    "required": false,
+    "schema": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   {
+    "annotation": "str",
+    "default": "email",
+    "doc": "",
+    "has_default": true,
+    "name": "email_property",
+    "required": false,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "int",
+    "default": 100,
+    "doc": "",
+    "has_default": true,
+    "name": "batch_size",
+    "required": false,
+    "schema": {
+     "type": "integer"
+    }
+   }
+  ],
+  "returns": "dict",
+  "typed_from": "annotations",
+  "untyped": []
+ },
+ "status": "candidate",
+ "status_before_suspect": "",
+ "tool_schema": {
+  "additionalProperties": false,
+  "properties": {
+   "batch_size": {
+    "default": 100,
+    "type": "integer"
+   },
+   "contact_filter_groups": {
+    "anyOf": [
+     {
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "contact_properties": {
+    "anyOf": [
+     {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "customer_id": {
+    "type": "string"
+   },
+   "email_property": {
+    "default": "email",
+    "type": "string"
+   },
+   "job_id": {
+    "default": null,
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "list_name": {
+    "default": null,
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "required": [
+   "customer_id"
+  ],
+  "type": "object"
+ },
+ "unit_key": "google_ads.offlineUserDataJobs.run|",
+ "uses": [],
+ "uses_failed": 0,
+ "uses_ok": 0,
+ "version": 2
+}

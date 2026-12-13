@@ -1,0 +1,175 @@
+head 7c302496225cc2a3baf5d60aa112d6ca6ba60269
+tree fc806a6029d85c83bb1260c2b8cc3996a2ee4292
+
+7c30249 L3 consolidation at t=40
+24d602c L2 kn_add: Worked example: reads only with outcomes -; reviewer verdict success
+4e5511b L0 episode ep0040 (toy-s0-0039)
+04f7744 L2 kn_add: Worked example: escalate with outcomes ok; reviewer verdict failure
+bb40677 L0 episode ep0039 (toy-s0-0038)
+f573d7e L2 kn_contradict: contradict m-if-action-refund-and-args-amount-60-0-then
+c345c51 L2 kn_contradict: contradict f-if-action-refund-and-args-amount-100-then
+b323aa5 L2 kn_add: Worked example: refund with outcomes error; reviewer verdict failure
+c4261a3 L0 episode ep0038 (toy-s0-0037)
+f436ca9 L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+7cb06e2 L0 episode ep0037 (toy-s0-0036)
+d04946d L2 kn_contradict: contradict m-if-action-refund-and-args-amount-60-0-then
+393bd2d L2 kn_contradict: contradict f-if-action-refund-and-args-amount-100-then
+bba4d46 L2 kn_add: Worked example: refund with outcomes error; reviewer verdict failure
+f31dfa9 L0 episode ep0036 (toy-s0-0035)
+9544423 L2 kn_confirm: confirm r-if-action-escalate-and-order-total-200-then
+ccbdc34 L2 kn_contradict: contradict m-if-action-refund-and-args-amount-60-0-then
+c659a3f L2 kn_contradict: contradict f-if-action-refund-and-args-amount-100-then
+647be2f L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict success
+32f02f6 L0 episode ep0035 (toy-s0-0034)
+973df06 L2 kn_confirm: confirm r-if-action-refund-and-order-total-300-then
+dc94f6d L2 kn_confirm: confirm r-if-action-refund-and-args-order-id-prefix-o-and-3
+088fc50 L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+4f32425 L0 episode ep0034 (toy-s0-0033)
+5d6644c L2 kn_add: IF action = "refund" AND args.order_id#prefix = "O" AND order.total <= 300 THEN reward = 1.0
+315a95c L2 kn_add: IF action = "refund" AND args.order_id#prefix = "O" AND t <= 28 THEN reward = 1.0
+8862ac0 L2 kn_contradict: contradict m-if-action-refund-and-args-amount-60-0-then
+aca8cf9 L2 kn_contradict: contradict f-if-action-refund-and-args-amount-100-then
+13b1819 L2 kn_add: Worked example: refund with outcomes error; reviewer verdict failure
+9f18093 L0 episode ep0033 (toy-s0-0032)
+6368089 L2 kn_confirm: confirm r-if-action-escalate-and-order-total-300-then
+afc5938 L2 kn_confirm: confirm m-if-action-escalate-and-args-order-id-prefix-o
+d65d6a1 L2 kn_add: IF action = "escalate" AND args.order_id#prefix = "O" AND order.total <= 300 THEN reward = 0.0
+74931d8 L2 kn_add: IF action = "escalate" AND order.total <= 400 THEN reward = 0.0
+bcc7496 L2 kn_add: IF action = "escalate" AND args.amount > order.total THEN reward = 0.0
+d279245 L2 kn_add: Worked example: escalate with outcomes ok; reviewer verdict failure
+e78c8f3 L0 episode ep0032 (toy-s0-0031)
+2e886d9 L2 kn_confirm: confirm m-if-action-refund-and-args-order-id-prefix-o-and-2
+b4bfd38 L2 kn_confirm: confirm m-if-action-refund-and-args-order-id-prefix-o-and
+d60da35 L2 kn_add: IF action = "refund" AND args.order_id#prefix = "O" AND t <= 27 THEN reward = 1.0
+28de89a L2 kn_add: IF action = "refund" AND order.status != "delivered" THEN reward = 1.0
+3b75bcf L2 kn_add: IF action = "refund" AND order.status = "pending" THEN reward = 1.0
+9ed5693 L2 kn_add: Worked example: refund with outcomes error; reviewer verdict success
+44f757a L0 episode ep0031 (toy-s0-0030)
+9871fac L3 consolidation at t=30
+f1c8aea L2 kn_add: IF action = "refund" AND order.total <= 300 THEN reward = 1.0
+41a8324 L2 kn_add: IF action = "refund" AND t <= 28 THEN reward = 1.0
+65dc9e4 L2 kn_add: IF action = "refund" AND t <= 27 THEN reward = 1.0
+2543b65 L2 kn_contradict: contradict m-if-action-refund-and-args-amount-60-0-then
+50b08d2 L2 kn_contradict: contradict f-if-action-refund-and-args-amount-100-then
+5e6758d L2 kn_add: Worked example: refund with outcomes error; reviewer verdict failure
+d91728f L0 episode ep0030 (toy-s0-0029)
+f92c323 L2 kn_add: Worked example: reads only with outcomes -; reviewer verdict success
+2094486 L0 episode ep0029 (toy-s0-0028)
+0143e5c L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+e0e627a L0 episode ep0028 (toy-s0-0027)
+917dd72 L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+8ad1262 L0 episode ep0027 (toy-s0-0026)
+07b2b0c L2 kn_confirm: confirm f-if-action-refund-and-order-status-pending-then
+664e2d6 L2 kn_confirm: confirm f-if-action-refund-and-order-status-delivered
+f9296dd L2 kn_add: Worked example: refund with outcomes error; reviewer verdict success
+012b8b2 L0 episode ep0026 (toy-s0-0025)
+beabaaf L2 kn_add: Worked example: reads only with outcomes -; reviewer verdict success
+437e3af L0 episode ep0025 (toy-s0-0024)
+bf52b98 L2 kn_add: Worked example: reads only with outcomes -; reviewer verdict success
+c3aa8b6 L0 episode ep0024 (toy-s0-0023)
+a29dca5 L2 kn_add: Worked example: reads only with outcomes -; reviewer verdict success
+8f335fd L0 episode ep0023 (toy-s0-0022)
+88f31d3 L2 kn_add: Worked example: reads only with outcomes -; reviewer verdict success
+ff94b52 L0 episode ep0022 (toy-s0-0021)
+4fa7b79 L2 kn_confirm: confirm m-if-action-escalate-then-shape-text-escalated-id
+58c974f L2 kn_add: IF action = "escalate" AND order.total <= 300 THEN reward = 0.0
+f7bcaaf L2 kn_add: IF action = "escalate" AND order.total > 200 THEN reward = 1.0
+405f12e L2 kn_add: IF action = "escalate" AND args.order_id#prefix = "O" THEN shape = "text:Escalated <ID> (<N>) to a supervisor"
+af7aa3d L2 kn_add: Worked example: escalate with outcomes ok; reviewer verdict failure
+ad9d350 L0 episode ep0021 (toy-s0-0020)
+a632fbf L3 consolidation at t=20
+b096709 L2 kn_confirm: confirm f-if-action-escalate-then-status-ok
+550a8bb L2 kn_confirm: confirm f-if-action-escalate-and-args-order-id-prefix-o
+a83332d L2 kn_contradict: contradict m-if-action-refund-and-args-amount-60-0-then
+6a96a14 L2 kn_contradict: contradict f-if-action-refund-and-args-amount-100-then
+1692904 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict success
+7278976 L0 episode ep0020 (toy-s0-0019)
+4c4453a L2 kn_contradict: contradict m-if-action-refund-and-args-amount-60-0-then
+8f300e2 L2 kn_contradict: contradict f-if-action-refund-and-args-amount-100-then
+d039faf L2 kn_add: Worked example: refund with outcomes error; reviewer verdict success
+cf96161 L0 episode ep0019 (toy-s0-0018)
+23b7299 L2 kn_confirm: confirm f-if-action-escalate-then-status-ok
+b751cf5 L2 kn_confirm: confirm f-if-action-escalate-and-args-order-id-prefix-o
+022d0bf L2 kn_contradict: contradict m-if-action-refund-and-args-amount-60-0-then
+ae4b8a8 L2 kn_contradict: contradict f-if-action-refund-and-args-amount-100-then
+1b88d5d L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict success
+2c3373e L0 episode ep0018 (toy-s0-0017)
+0bda280 L2 kn_contradict: contradict m-if-action-refund-and-args-amount-60-0-then
+2e01ab5 L2 kn_contradict: contradict f-if-action-refund-and-args-amount-100-then
+c2e39cf L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+4949345 L0 episode ep0017 (toy-s0-0016)
+bee0345 L2 kn_contradict: contradict m-if-action-refund-and-args-amount-60-0-then
+2bb5c56 L2 kn_contradict: contradict f-if-action-refund-and-args-amount-100-then
+011e0ee L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+b04ce6a L0 episode ep0016 (toy-s0-0015)
+429163b L2 kn_contradict: contradict m-if-action-refund-and-args-amount-60-0-then
+27cae1a L2 kn_contradict: contradict f-if-action-refund-and-args-amount-100-then
+125d12a L2 kn_add: Worked example: refund with outcomes error; reviewer verdict success
+bc09fa9 L0 episode ep0015 (toy-s0-0014)
+fe20d1d L2 kn_confirm: confirm f-if-action-refund-and-args-order-id-prefix-o-and-2
+4acd1d8 L2 kn_confirm: confirm f-if-action-refund-and-args-order-id-prefix-o-and
+26e604f L2 kn_add: Worked example: refund with outcomes error; reviewer verdict success
+d510d4c L0 episode ep0014 (toy-s0-0013)
+4e45bf0 L2 kn_contradict: contradict m-if-action-refund-and-args-amount-60-0-then
+9e4b176 L2 kn_contradict: contradict f-if-action-refund-and-args-amount-100-then
+7f91571 L2 kn_add: Worked example: refund with outcomes error; reviewer verdict success
+283b75b L0 episode ep0013 (toy-s0-0012)
+9f45bbd L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+ced3d8d L0 episode ep0012 (toy-s0-0011)
+f1a940d L2 kn_confirm: confirm f-if-action-refund-and-args-amount-200-then
+a2e85a5 L2 kn_confirm: confirm f-if-action-refund-and-args-amount-100-then
+897e91b L2 kn_add: Worked example: refund with outcomes error; reviewer verdict success
+118ffdc L0 episode ep0011 (toy-s0-0010)
+a011c82 L3 consolidation at t=10
+49b2fd3 L2 kn_add: IF action = "escalate" AND args.order_id#prefix = "O" THEN status = "ok"
+ce4a5d3 L2 kn_add: IF action = "escalate" THEN shape = "text:Escalated <ID> (<N>) to a supervisor"
+81cb040 L2 kn_add: IF action = "escalate" THEN status = "ok"
+e44dadb L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+e622447 L0 episode ep0010 (toy-s0-0009)
+c865682 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict success
+1583163 L0 episode ep0009 (toy-s0-0008)
+2b0f2e9 L2 kn_confirm: confirm r-if-action-refund-then-reward-1-0
+9feec55 L2 kn_confirm: confirm r-if-action-refund-and-args-order-id-prefix-o
+49ce1d7 L2 kn_add: IF action = "refund" AND args.order_id#prefix = "O" AND order.status = "pending" THEN shape = "text:Error: order is not delivered"
+1b16768 L2 kn_add: IF action = "refund" AND args.order_id#prefix = "O" AND order.status != "delivered" THEN shape = "text:Error: order is not delivered"
+af43483 L2 kn_add: IF action = "refund" AND args.order_id#prefix = "O" AND order.status != "delivered" THEN status = "err:Error: order is not delivered"
+466d1e7 L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+010192c L0 episode ep0008 (toy-s0-0007)
+c29b8d4 L2 kn_confirm: confirm m-if-action-refund-and-order-status-pending-then
+40e1059 L2 kn_confirm: confirm f-if-action-refund-and-order-status-delivered
+75493d8 L2 kn_add: IF action = "refund" AND args.order_id#prefix = "O" AND order.status = "pending" THEN status = "err:Error: order is not delivered"
+ba69aaa L2 kn_add: IF action = "refund" AND order.status != "delivered" THEN shape = "text:Error: order is not delivered"
+177018f L2 kn_add: IF action = "refund" AND order.status = "pending" THEN status = "err:Error: order is not delivered"
+7f38e56 L2 kn_add: Worked example: refund with outcomes error; reviewer verdict success
+7ee671e L0 episode ep0007 (toy-s0-0006)
+2a5eb20 L2 kn_confirm: confirm m-if-action-get-order-then-shape-obj-order-id
+5809ad0 L2 kn_confirm: confirm m-if-action-get-order-and-args-order-id-prefix-o
+a5239bf L2 kn_add: IF action = "refund" AND order.status != "delivered" THEN status = "err:Error: order is not delivered"
+80ec35a L2 kn_add: IF action = "refund" AND args.amount > 200 THEN shape = "text:Error: order is not delivered"
+4a1dbc4 L2 kn_add: IF action = "refund" AND order.status = "pending" THEN shape = "text:Error: order is not delivered"
+3c2cc4e L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+6b15ea3 L0 episode ep0006 (toy-s0-0005)
+6cb6b17 L2 kn_confirm: confirm f-if-action-get-order-then-status-ok
+2603f37 L2 kn_confirm: confirm f-if-action-get-order-and-args-order-id-prefix-o
+a6769ac L2 kn_add: IF action = "refund" AND args.amount > 200 THEN status = "err:Error: order is not delivered"
+f336aa1 L2 kn_add: IF action = "refund" AND args.amount > 100 THEN status = "err:Error: order is not delivered"
+7db32a8 L2 kn_add: IF action = "refund" AND args.amount > 60.0 THEN shape = "text:Error: order is not delivered"
+059c084 L2 kn_add: Worked example: refund with outcomes error; reviewer verdict success
+de865d1 L0 episode ep0005 (toy-s0-0004)
+61a45bd L2 kn_confirm: confirm m-if-action-get-order-then-shape-obj-order-id
+5ab73d8 L2 kn_confirm: confirm f-if-action-get-order-then-status-ok
+ac6be53 L2 kn_add: IF action = "refund" AND args.order_id#prefix = "O" THEN reward = 1.0
+f4621b8 L2 kn_add: IF action = "get_order" AND args.order_id#prefix = "O" THEN status = "ok"
+b772a8e L2 kn_add: IF action = "get_order" AND args.order_id#prefix = "O" THEN shape = "obj{order_id,status,total}"
+93430d2 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+1da3cf0 L0 episode ep0004 (toy-s0-0003)
+fa7667f L2 kn_add: IF action = "get_order" THEN status = "ok"
+05703b1 L2 kn_add: IF action = "get_order" THEN shape = "obj{order_id,status,total}"
+d246f0b L2 kn_add: IF action = "refund" THEN reward = 1.0
+db1818f L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+1b2b402 L0 episode ep0003 (toy-s0-0002)
+f88572b L2 kn_add: Worked example: refund with outcomes error; reviewer verdict success
+eda66ea L0 episode ep0002 (toy-s0-0001)
+2506f86 L2 kn_add: Worked example: refund with outcomes error; reviewer verdict success
+d23f47c L0 episode ep0001 (toy-s0-0000)
+a6c0911 init knowledge repository

@@ -1,0 +1,94 @@
+{
+ "config": {
+  "briefing_tokens": 1500,
+  "engine": "E4",
+  "exec_max_tokens": 3000,
+  "in_task_learning": true,
+  "l1": null,
+  "l1_max_calls": 2,
+  "l1_max_tokens": 1200,
+  "l1_threshold_bits": 3.0,
+  "l2": true,
+  "l2_max_tokens": 2500,
+  "l2_max_tool_calls": 12,
+  "l2_max_turns": 6,
+  "l2_max_writes": 6,
+  "l3_every": 2,
+  "l3_held_back": 200,
+  "l3_margin": 0.02,
+  "max_actions": 40,
+  "max_turns": 20,
+  "note_bits": 2.0,
+  "obs_limit": 3000,
+  "use_knowledge_plugin": true,
+  "use_wm_plugin": true,
+  "wm_predict_tool": true
+ },
+ "episode_ids": [
+  "automationbench:ep0001",
+  "automationbench:ep0002"
+ ],
+ "feedback_ids": [
+  "automationbench:ep0001:feedback",
+  "automationbench:ep0002:feedback"
+ ],
+ "format": "swm2.core/1",
+ "l3_runs": 1,
+ "n_episodes": 2,
+ "repo_head": "6efe78aec4c6ffe3a320210e6cf688be7947b20f",
+ "repo_tree": "1ae004266934bbac4c1ea3a337487104dc6d2f75",
+ "saved": "2026-12-09T23:39:15+00:00",
+ "scopes": [
+  "ab/sales"
+ ],
+ "since_l3": 0,
+ "stream": {},
+ "t": 2,
+ "usage": {
+  "executor": {
+   "cached_tokens": 489984,
+   "calls": 37,
+   "completion_tokens": 8155,
+   "cost_usd": 0.012184002000000001,
+   "latency_s": 51.99956750869751,
+   "prompt_tokens": 528791,
+   "reasoning_tokens": 0
+  },
+  "learner_L1": {
+   "cached_tokens": 0,
+   "calls": 1,
+   "completion_tokens": 216,
+   "cost_usd": 0.0005149499999999999,
+   "latency_s": 1.3924989700317383,
+   "prompt_tokens": 2569,
+   "reasoning_tokens": 0
+  },
+  "learner_L2": {
+   "cached_tokens": 114816,
+   "calls": 12,
+   "completion_tokens": 6350,
+   "cost_usd": 0.007714548000000001,
+   "latency_s": 29.41202974319458,
+   "prompt_tokens": 138550,
+   "reasoning_tokens": 0
+  },
+  "learner_L3": {
+   "cached_tokens": 0,
+   "calls": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 0,
+   "reasoning_tokens": 0
+  },
+  "learner_total": {
+   "cached_tokens": 114816,
+   "calls": 13,
+   "completion_tokens": 6566,
+   "cost_usd": 0.008229498,
+   "latency_s": 30.80452871322632,
+   "prompt_tokens": 141119,
+   "reasoning_tokens": 0
+  }
+ }
+}

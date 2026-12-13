@@ -1,0 +1,18 @@
+head 80e4f6e18e266aa260025016d83610f9767c8fe9
+tree dcb8efaec11b738724c8902941cc5e2a5049aa68
+
+80e4f6e L3 consolidation at t=3
+ac0a9dc L2 kn_confirm: confirm m-if-action-get-gmail-gmail-v1-users-id-profile-2
+25fddd7 L2 kn_confirm: confirm m-if-action-get-gmail-gmail-v1-users-id-profile
+3b6b0da L2 kn_add: IF action = "get_gmail/gmail/v1/users/{id}/profile" AND has(#gmail/gmail/v1/users/{id}/messages) THEN status = "err:{'code': <N>, 'message': 'No handler for GET <ID>'}"
+ff404fb L2 kn_add: IF action = "search_api" THEN shape = "obj{count,results}"
+fb2647f L2 kn_add: IF action = "search_api" THEN status = "ok"
+b23c9f5 L2 kn_add: Worked example: reads only with outcomes -; reviewer verdict failure
+5182436 L0 episode ep0003 (sales.docusign_void_resend)
+a807a83 L2 kn_add: IF action = "get_gmail/gmail/v1/users/{id}/profile" AND args.method = "get" AND args.path.p0 = "me" AND args.service = "gmail" THEN shape = "obj{error}"
+52e84af L2 kn_add: IF action = "get_gmail/gmail/v1/users/{id}/profile" THEN shape = "obj{error}"
+65f9740 L2 kn_add: Worked example: reads only with outcomes -; reviewer verdict failure
+65f2dcd L0 episode ep0002 (sales.priority_selection)
+b1e7789 L2 kn_add: Worked example: reads only with outcomes -; reviewer verdict failure
+432b0b7 L0 episode ep0001 (sales.zoom_attendance_pipeline)
+b864e93 init knowledge repository

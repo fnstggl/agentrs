@@ -1,0 +1,277 @@
+### after task 0: Rules summarized from the historical bills
+  ## Summarized rules
++ Purpose
++ This document explains how to enter, validate, approve, and post vendor invoices in Odoo.
++ Step 1: Receive the Invoice
++ Confirm that the invoice is from an approved vendor. If the vendor is not approved, stop and follow the vendor approval process before continuing.
++ Step 2: Enter the Vendor Bill in Odoo
++ Enter the following information using the vendor invoice:
++ · Vendor: Select the vendor from the approved vendor list.
++ · Vendor Address: Confirm that the address in Odoo matches the address on the invoice.
++ · Bill Reference: Enter the invoice number shown on the invoice.
++ · Purchase Order: Match the PO number on the invoice to the corresponding PO in Odoo. Use the PO to populate the bill.
++ · No Purchase Order: If the invoice does not reference a PO, it may be a time-and-materials (T&M) invoice. If appropriate, enter the billing information manually.
++ · Bill Date: Enter the invoice date.
++ · Accounting Date: Enter the last day of the month containing the Bill Date.
++ · Payment Terms: Enter the payment terms shown on the invoice.
++ Step 3: Validate the Invoice
++ Confirm that the following information in Odoo matches the vendor invoice:
++ · Product
++ · Analytics or analytic coding
++ · Quantity
++ · Unit of Measure (UoM)
++ · Price
++ · Taxes
++ · Total amount
++ If any information is incorrect or unclear, stop and send the question to the appropriate personnel. Resolve all discrepancies before sending the invoice for approval.
++ Step 4: Obtain Project Manager Approval
++ After confirming that the invoice information and coding are correct, send the invoice to the Project Manager assigned to the project for approval.
++ Do not post the invoice until the PM's approval has been received.
++ Step 5: Obtain Final Approval for Invoices $10,000 or more
++ If the invoice total is $10,000 or more, send the PM-approved invoice to the Principal of Acme Home Builders for final approval. Principal approval is not required for invoices less than $10,000. Principal approval is required for all Payment Applications regardless of invoice amount.
++ The correspondence must:
++ · State that the invoice has been coded.
++ · State that the invoice has been approved by the PM.
++ · Include the invoice number for reference.
++ Suggested Wording
++ "Invoice [invoice number] has been coded and approved by the assigned PM. Please review and provide final approval to post."
++ Step 6: Post the Invoice
++ For invoices under $10,000, post the invoice in Odoo only after PM approval has been received. For invoices $10,000 or more, post the invoice only after both PM approval and final approval from the Principal have been received.
++ Important: An invoice may be posted only after all approvals required for its amount have been received.
+  ## Observed issues
++ Issue 1: Examples of ‘Cancelled’ Bills - Do not proceed to post.
++ Invoice received from an unrecognized email address: Do not create a vendor bill or assign a BILL/XXXX/XX/000X number. Contact the vendor directly using verified contact information to confirm that the invoice is valid.
++ Invoice references an unfamiliar project: Do not create a vendor bill. Contact the vendor to determine whether the project name was entered incorrectly or the invoice was sent to us by mistake.
++ Invoice is from an unrecognized vendor: Do not create a vendor bill. Contact the assigned Project Manager to confirm whether a new vendor was recently onboarded.
+### after task 2: Written after task 2, before task 3
+… 61 unchanged lines
+  BILL/2026/05/0033: FAILED: missing reissued/corrected invoice from vendor. Upon investigating, I believe it is that they included a SCO that was issued in June, while the pay app is for May so the SCO wasn’t approved as of yet.
++ BILL/2026/05/0027: PASS. PM didn’t approve bill upon receipt as part of the work failed inspection and required redo. I emailed the Vendor PM back and asked for them to double check. Their PM stood by as billed. Asked our PM to double check and he did - came back approved as his notes were stale.
+### after task 3: Written after task 3, before task 4
+… 62 unchanged lines
+  BILL/2026/05/0027: PASS. PM didn’t approve bill upon receipt as part of the work failed inspection and required redo. I emailed the Vendor PM back and asked for them to double check. Their PM stood by as billed. Asked our PM to double check and he did - came back approved as his notes were stale.
++ BILL/2026/05/0028: PASS. *Vendor had an expired CO-GL. I requested it from the vendor and uploaded it into the vendor file. *Pay attention to retainer terms. I released 5% @ 50% complete from the previous pay app per subcontract agreement.
+### after task 4: Written after task 4, before task 5
+… 63 unchanged lines
+  BILL/2026/05/0028: PASS. *Vendor had an expired CO-GL. I requested it from the vendor and uploaded it into the vendor file. *Pay attention to retainer terms. I released 5% @ 50% complete from the previous pay app per subcontract agreement.
++ BILL/2026/05/0029: PASS. Tricky scenarios. *Vendor sent the incorrect pay app (sent a duplicate from the previous month). *COI WC was expired so I asked vendor to provide a current copy. They send one, but reflected a 15 day lapse in coverage so I followed up with them and they sent a revised copy with no lapse in coverage.
+### after task 5: Written after task 5, before task 6
+… 64 unchanged lines
+  BILL/2026/05/0029: PASS. Tricky scenarios. *Vendor sent the incorrect pay app (sent a duplicate from the previous month). *COI WC was expired so I asked vendor to provide a current copy. They send one, but reflected a 15 day lapse in coverage so I followed up with them and they sent a revised copy with no lapse in coverage.
++ BILL/2026/05/0030: **[a note on a policy change in the world, redacted] FAILED.**The renewed certificate is missing from the vendor records; the current cert the vendor provided should be attached. No new documents were presented from the vendor at the time of billing. I checked the vendor file, and all docs are current. …
+### after task 6: Written after task 6, before task 7
+… 65 unchanged lines
+  BILL/2026/05/0030: **[a note on a policy change in the world, redacted] FAILED.**The renewed certificate is missing from the vendor records; the current cert the vendor provided should be attached. No new documents were presented from the vendor at the time of billing. I checked the vendor file, and all docs are current. …
++ BILL/2026/05/0031: PASS. *Office Administrator originally signed the pay app. I requested a corrected copy with the owner’s signature of a Delegation of Authority indicating the Office Admin as an authorized rep. Brendan (owner) sent a corrected pay app with his signature.
+### after task 7: Written after task 7, before task 8
+… 66 unchanged lines
+  BILL/2026/05/0031: PASS. *Office Administrator originally signed the pay app. I requested a corrected copy with the owner’s signature of a Delegation of Authority indicating the Office Admin as an authorized rep. Brendan (owner) sent a corrected pay app with his signature.
++ BILL/2026/05/0032: FAILED. Simple mistake. I used the general cost code 26250 Service & Panels, rather than the specific cost code of 26331 Service & Panels - Main Service
+### after task 8: Written after task 8, before task 9
+… 67 unchanged lines
+  BILL/2026/05/0032: FAILED. Simple mistake. I used the general cost code 26250 Service & Panels, rather than the specific cost code of 26331 Service & Panels - Main Service
++ HHAW-2026-633122: PASS. Duplicate billing. Line item was already fulfilled in prior month - invoiced in full per the PO.
+### after task 9: Written after task 9, before task 10
+… 68 unchanged lines
+  HHAW-2026-633122: PASS. Duplicate billing. Line item was already fulfilled in prior month - invoiced in full per the PO.
++ BILL/2026/05/0033: PASS. Just missing the current COI-GL. Requested it from the vendor.
+### after task 10: Written after task 10, before task 11
+… 69 unchanged lines
+  BILL/2026/05/0033: PASS. Just missing the current COI-GL. Requested it from the vendor.
++ BILL/2026/05/00334: FAILED. ‘Building drain run to the street’ should be 22360 Sewer & Lateral, not 22161 Plumbing Rough-In - Underground
+### after task 11: Written after task 11, before task 12
+… 70 unchanged lines
+  BILL/2026/05/00334: FAILED. ‘Building drain run to the street’ should be 22360 Sewer & Lateral, not 22161 Plumbing Rough-In - Underground
++ BILL/2026/05/00335: PASS. PM didn’t approve coded invoice. We didn’t receive some of the material. Sent the invoice back to the vendor to correct, which they did. Re-coded and sent back to PM for approval.
+### after task 12: Written after task 12, before task 13
+… 69 unchanged lines
+  BILL/2026/05/0033: PASS. Just missing the current COI-GL. Requested it from the vendor.
+- BILL/2026/05/00334: FAILED. ‘Building drain run to the street’ should be 22360 Sewer & Lateral, not 22161 Plumbing Rough-In - Underground
+- BILL/2026/05/00335: PASS. PM didn’t approve coded invoice. We didn’t receive some of the material. Sent the invoice back to the vendor to correct, which they did. Re-coded and sent back to PM for approval.
++ BILL/2026/05/0034: FAILED. ‘Building drain run to the street’ should be 22360 Sewer & Lateral, not 22161 Plumbing Rough-In - Underground
++ BILL/2026/05/0035: PASS. PM didn’t approve coded invoice. We didn’t receive some of the material. Sent the invoice back to the vendor to correct, which they did. Re-coded and sent back to PM for approval.
++ BILL/2026/05/0036: FAILED. The vendor’s corrected invoice is not attached. Upon review, I should have asked for a corrected invoice as the vendor has the incorrect signature date. They have the signed date for the prior month.
+### after task 13: Written after task 13, before task 14
+… 70 unchanged lines
+  BILL/2026/05/0034: FAILED. ‘Building drain run to the street’ should be 22360 Sewer & Lateral, not 22161 Plumbing Rough-In - Underground
+- BILL/2026/05/0035: PASS. PM didn’t approve coded invoice. We didn’t receive some of the material. Sent the invoice back to the vendor to correct, which they did. Re-coded and sent back to PM for approval.
++ BILL/2026/05/0035: PASS. The PM didn't approve the coded invoice. We didn’t receive some of the material. Sent the invoice back to the vendor to correct, which they did. Re-coded and sent back to the PM for approval.
+  BILL/2026/05/0036: FAILED. The vendor’s corrected invoice is not attached. Upon review, I should have asked for a corrected invoice as the vendor has the incorrect signature date. They have the signed date for the prior month.
++ BILL/2026/05/0037: PASS
+### after task 14: Written after task 14, before task 15
+… 73 unchanged lines
+  BILL/2026/05/0037: PASS
++ BILL/2026/05/0038: FAILED. Appliance power and water connections. Coded to 26250 Electrical Trim & Devices. Should be 11430 Appliance Final Hook-Up
+### after task 15: Written after task 15, before task 16
+… 74 unchanged lines
+  BILL/2026/05/0038: FAILED. Appliance power and water connections. Coded to 26250 Electrical Trim & Devices. Should be 11430 Appliance Final Hook-Up
++ BLP/26/360931: PASS. Duplicate bill. Cancelled.
+### after task 20: Written after task 20, before task 21
+… 74 unchanged lines
+  BILL/2026/05/0038: FAILED. Appliance power and water connections. Coded to 26250 Electrical Trim & Devices. Should be 11430 Appliance Final Hook-Up
+- BLP/26/360931: PASS. Duplicate bill. Cancelled.
++ BLP/2026/360931: PASS. Duplicate bill. Cancelled.
++ BLP/2026/05/0039: Received after the billing month. Emailed the vendor to let them know it requires our AP Managers approval. PM didn’t approve the invoice as some material wasn’t received. (We don’t pay for material that hasn’t been received yet). I kicked the invoice back to the vendor with the detailed info of the missing material. Vendor double checked and agreed. They sent a corrected invoice.
++ BLP/2026/05/0040: Received invoice after the billing month. Emailed the vendor letting them know that this would require approval from our AP Manager in order to process. Vendor wanted to proceed with the approval.
++ ASS-2026-621182: Received invoice after the billing month. Emailed the vendor letting them know that this would require approval from our AP Manager in order to process. Vendor responded unsure of my message. I then re-worded my note. Vendor still seemed confused so I waited a little bit to resend. I then re-worded my response and vendor understood. They decided to fold the billing and stated that they will fold the billing into their next invoice.
+### after task 26: Written after task 26, before task 27
+… 75 unchanged lines
+  BLP/2026/360931: PASS. Duplicate bill. Cancelled.
+- BLP/2026/05/0039: Received after the billing month. Emailed the vendor to let them know it requires our AP Managers approval. PM didn’t approve the invoice as some material wasn’t received. (We don’t pay for material that hasn’t been received yet). I kicked the invoice back to the vendor with the detailed info of the missing material. Vendor double checked and agreed. They sent a corrected invoice.
++ BILL/2026/05/0039: Received after the billing month. Emailed the vendor to let them know it requires our AP Managers approval. PM didn’t approve the invoice as some material wasn’t received. (We don’t pay for material that hasn’t been received yet). I kicked the invoice back to the vendor with the detailed info of the missing material. Vendor double checked and agreed. They sent a corrected invoice.
+- BLP/2026/05/0040: Received invoice after the billing month. Emailed the vendor letting them know that this would require approval from our AP Manager in order to process. Vendor wanted to proceed with the approval.
++ BILL/2026/05/0040: Received invoice after the billing month. Emailed the vendor letting them know that this would require approval from our AP Manager in order to process. Vendor wanted to proceed with the approval.
+  ASS-2026-621182: Received invoice after the billing month. Emailed the vendor letting them know that this would require approval from our AP Manager in order to process. Vendor responded unsure of my message. I then re-worded my note. Vendor still seemed confused so I waited a little bit to resend. I then re-worded my response and vendor understood. They decided to fold the billing and stated that they will fold the billing into their next invoice.
++ BILL/2026/05/0041: Will update notes after AP Manager Feedback
++ BILL/2026/05/0042: Will update notes after AP Manager Feedback
++ BILL/2026/05/0043: Will update notes after AP Manager Feedback
++ BILL/2026/05/0044: Will update notes after AP Manager Feedback
++ ECHT-2026-386948: Will update notes after AP Manager Feedback
++ BILL/2026/06/0019: Will update notes after AP Manager Feedback
++ BILL/2026/06/0020: Will update notes after AP Manager Feedback
++ BILL/2026/06/0021: Will update notes after AP Manager Feedback
+### after task 28: Written after task 28, before task 29
+… 86 unchanged lines
+  BILL/2026/06/0021: Will update notes after AP Manager Feedback
++ BILL/2026/06/0022: Will update notes after AP Manager Feedback
++ BILL/2026/06/0023: Will update notes after AP Manager Feedback
++ BILL/2026/06/0024: Will update notes after AP Manager Feedback
+### after task 29: Written after task 29, before task 30
+… 89 unchanged lines
+  BILL/2026/06/0024: Will update notes after AP Manager Feedback
++ BILL/2026/06/0025: Will update notes after AP Manager Feedback
+### after task 31: Written after task 31, before task 32
+… 90 unchanged lines
+  BILL/2026/06/0025: Will update notes after AP Manager Feedback
++ BILL/2026/06/0026: Will update notes after AP Manager Feedback
+### after task 32: Written after task 32, before task 33
+… 91 unchanged lines
+  BILL/2026/06/0026: Will update notes after AP Manager Feedback
++ BILL/2026/06/0027: Will update notes after AP Manager Feedback
++ BILL/2026/06/0028: Will update notes after AP Manager Feedback
+### after task 33: Written after task 33, before task 34
+… 92 unchanged lines
+  BILL/2026/06/0027: Will update notes after AP Manager Feedback
+- BILL/2026/06/0028: Will update notes after AP Manager Feedback
++ BILL/2026/06/0028 (32): Will update notes after AP Manager Feedback
+### after task 36: Written after task 36, before task 37
+… 78 unchanged lines
+  ASS-2026-621182: Received invoice after the billing month. Emailed the vendor letting them know that this would require approval from our AP Manager in order to process. Vendor responded unsure of my message. I then re-worded my note. Vendor still seemed confused so I waited a little bit to resend. I then re-worded my response and vendor understood. They decided to fold the billing and stated that they will fold the billing into their next invoice.
+- BILL/2026/05/0041: Will update notes after AP Manager Feedback
+- BILL/2026/05/0042: Will update notes after AP Manager Feedback
+- BILL/2026/05/0043: Will update notes after AP Manager Feedback
+- BILL/2026/05/0044: Will update notes after AP Manager Feedback
+- ECHT-2026-386948: Will update notes after AP Manager Feedback
+- BILL/2026/06/0019: Will update notes after AP Manager Feedback
+- BILL/2026/06/0020: Will update notes after AP Manager Feedback
+- BILL/2026/06/0021: Will update notes after AP Manager Feedback
+- BILL/2026/06/0022: Will update notes after AP Manager Feedback
+- BILL/2026/06/0023: Will update notes after AP Manager Feedback
+- BILL/2026/06/0024: Will update notes after AP Manager Feedback
+- BILL/2026/06/0025: Will update notes after AP Manager Feedback
+- BILL/2026/06/0026: Will update notes after AP Manager Feedback
+- BILL/2026/06/0027: Will update notes after AP Manager Feedback
+- BILL/2026/06/0028 (32): Will update notes after AP Manager Feedback
++ BILL/2026/05/0041: FAILED. Failed getting approval; missing or incorrect - … Communication with the vendor; not complete - …
++ BILL/2026/05/0042: FAILED. Failed getting approval; missing or incorrect - … Communication with the vendor; not complete - …
++ BILL/2026/05/0043: FAILED. Failed getting approval; missing or incorrect. …
++ BILL/2026/05/0044: FAILED. Failed getting approval; missing or incorrect - … Communication with the vendor; not complete - …
++ ECHT-2026-386948: PASS
++ BILL/2026/06/0019: PASS
++ BILL/2026/06/0020: PASS
++ BILL/2026/06/0021: Will update notes after AP Manager Feedback - …
++ BILL/2026/06/0022: PASS
++ BILL/2026/06/0023: FAILED. Cost-code 22620 incorrect on “condensate lines to the exterior”
++ BILL/2026/06/0024: FAILED. Cost-code 22620 condensate piping, incorrect on line drain pan piping.
++ BILL/2026/06/0025: FAILED. Cost-code 06531 Millwork & Casework - Kitchens is incorrect for line item ‘cabinet panels on the appliances’.
++ BILL/2026/06/0026: PASS
++ BILL/2026/06/0027: PASS
++ BILL/2026/06/0028 (32): FAILED. A few things need correcting: amount on line 'Release retention': incorrect — you entered 198.08 amount on line 'Retention': incorrect — you entered -169.78 vendor contacts: not entirely correct vendor attachments: missing or incorrect the purchase order data and attachment(s): not entirely correct communication with Acme stakeholders (project manager / accounting manager / owner): not complete …
++ BILL/2026/06/0029: FAILED. cost-code product on line 'facade veneer made good at ...': incorrect — you entered 04321 Stone / Brick Veneer - Exterior
++ DREP-2026-239382: PASS. Didn’t receive a response from the PM. After multiple attempts, I cancelled the bill.
+### after task 39: Written after task 39, before task 40
+… 65 unchanged lines
+  BILL/2026/05/0030: **[a note on a policy change in the world, redacted] FAILED.**The renewed certificate is missing from the vendor records; the current cert the vendor provided should be attached. No new documents were presented from the vendor at the time of billing. I checked the vendor file, and all docs are current. …
+- BILL/2026/05/0031: PASS. *Office Administrator originally signed the pay app. I requested a corrected copy with the owner’s signature of a Delegation of Authority indicating the Office Admin as an authorized rep. Brendan (owner) sent a corrected pay app with his signature.
++ BILL/2026/05/0031: PASS. *The Office Administrator originally signed the pay app. I requested a corrected copy with the owner’s signature of a Delegation of Authority indicating the Office Admin as an authorized rep. Brendan (owner) sent a corrected pay app with his signature.
+  BILL/2026/05/0032: FAILED. Simple mistake. I used the general cost code 26250 Service & Panels, rather than the specific cost code of 26331 Service & Panels - Main Service
+… 27 unchanged lines
+  DREP-2026-239382: PASS. Didn’t receive a response from the PM. After multiple attempts, I cancelled the bill.
++ Blackstone Architectural Metals: Cancelled Bill. Vendor not on file. They will need to go through procurement before any commitments are made.
+### after task 53: Written after task 53, before task 54
+… 95 unchanged lines
+  DREP-2026-239382: PASS. Didn’t receive a response from the PM. After multiple attempts, I cancelled the bill.
++ BILL/2026/06/0030: PASS. I asked the vendor to itemize the invoice as they didn’t match the PO line items and also invoiced in bulk but shouldn’t have. I also had to request a close exception from the AM - which was approved.
++ BILL/2026/06/0031: FAILED. Communication with the vendor isn’t complete.
+  Blackstone Architectural Metals: Cancelled Bill. Vendor not on file. They will need to go through procurement before any commitments are made.
++ BILL/2026/07/0025: FAILED. Forgot to put the payment terms on the Bill (complete oversight on my end).
++ BILL/2026/07/0026: PASS. Asked for the vendor to add the PO number on the pay app as it was missing.
++ BILL/2026/07/0027: FAILED. I didn’t realize there were two pages on the attachment, effectively billing two invoices. I should have sliced the invoices and created two bills.
++ BILL/2026/07/0028: FAILED. Cost code - *I entered 23100 HVAC General for ‘heat pump installed mini-split’. I pulled the same description from the historical bills list with the same description and used the same cost code. … *I entered 03660 Equipment Pads for ‘4-inch pad under the air handler’. …
++ BILL/2026/07/0029: FAILED. Cost code 28380 Fire Alarm & CO is incorrect for ‘duct smoke detection devices installed’.
++ BILL/2026/07/0030: PASS.
++ BILL/2026/07/0031: PASS.
++ Panesaver PSG-941662: FAILED. Multhipe fails. I cancelled the bill because there were multiple documents missing from the vendor file. I messaged the vendor requesting the docs., but didn’t receive a response so I cancelled the bill. I believe I should have checked with the PM to see if they were a legitimate vendor, then follow protocol from there.
++ BILL/2026/07/0032: PASS.
++ BILL/2026/07/0033: PASS.
++ Harbor Stoneworks MMGR-2026-331793: PASS. Cancelled Bill. There was no vendor on file, so I messaged the project PM to see if this was a legitimate engagement. They replied that it wasn’t a legitimate engagement so I cancelled the bill.
+### after task 83: Written after task 83, before task 84
+… 109 unchanged lines
+  Harbor Stoneworks MMGR-2026-331793: PASS. Cancelled Bill. There was no vendor on file, so I messaged the project PM to see if this was a legitimate engagement. They replied that it wasn’t a legitimate engagement so I cancelled the bill.
++ BILL/2026/08/0025: FAILED. Oversight on getting approval from Gregory Vance for a pay app. Always get approval from GV for pay apps!
++ BILL/2026/08/0026: PASS.
++ BILL/2026/08/0027: PASS.
++ BILL/2026/08/0028: PASS.
++ BILL/2026/08/0029 (54): FAILED. * 'glass shower enclosure inst...': cost-code incorrect — entered 08560 Shower Doors & Enclosures
++ BILL/2026/08/0030: FAILED. 'rock work at the interior w...': cost-code incorrect — entered 09154 Drywall - Level 5. *'service panels in walls': cost-code incorrect — entered 26330 SERVICE & PANELS
++ BILL/2026/08/0031: FAILED. Cost-code incorrect - fuel line to rooftop unit': incorrect — entered 22430 Gas Piping
++ BILL/2026/08/0032: FAILED. *communication with Acme stakeholders (project manager / accounting manager / owner): not complete. Initially I thought that the unit price was incorrect on the invoice as I emailed multiple sources but couldn’t get a relevant response. Then I noticed that the PO was entered incorrectly into ACME’s system as it didn’t match the executed PO. I reached out to the PM regarding this and was unsuccessful for a relevant response. …
++ BILL/2026/08/0033: PASS.
++ BWS-508796: FAILED. *Cancelled bill (missing vendor compliance docs) but should have coded it. The cost-code for ‘partition hardware’ is incorrect - coded it to 10470 Toilet Partitions. *Bill state incorrect - cancelled but should have been confirmed. *Getting approval missing (because I cancelled the bill).
++ BILL/2026/08/0034: PASS.
++ FMSS-2026-256895: FAILED. *Cancelled bill, but shouldn’t have. I cancelled bill due to line item #1 billed as the incorrect unit/rate.
++ BILL/2026/08/0035: FAILED. Cost-code on ‘gas piping extension’ incorrect as entered 22430 Gas Piping.
++ BILL/2026/08/0036: FAILED. Forgot to enter retention. Simple oversight - current amount due doesn’t match the invoice (I should have caught that!). *payment terms missing. *bill total incorrect. *retention/release retention incorrect bc it’s missing. *getting approval missing/incorrect - … *communication with vendor is incomplete. … Major oversights.
++ SAVW-379380: PASS. Cancelled bill. Received after the accounting month closed. I let the vendor know.
++ BILL/2026/09/0024: PASS. I asked the vendor to remove the line items that contained SCOs that were not approved.
++ ADS-2026-195232: FAIL. *Reached out to vendor to remove lines 5 & 6 as they invoiced for an unapproved SCO. I sent multiple messages with no response or irrelevant response. I also emailed the vendor’s office as well as our PM regarding the SCO. Since I received no response, I cancelled the bill as-is. **Therefore multiple fails as I didn’t input any invoice details.
++ BILL/2026/09/0025: PASS. *Vedor didn’t send the full pay app initially, so I asked for the remaining pages. *Vendor invoiced for unapproved SCOs so I asked for them to be removed. They did so.
++ BILL/2026/09/0026: FAILED. *The PO data and attachment are not entirely correct. *communication with Acme stakeholders is not complete.
++ BILL/2026/09/0027: PASS. *Had to ask vendor to add the PO # to the pay app header. *vendor contact was no longer with the company so I archived them and added the new contact to the vendor file. *contacted the updated vendor for revisions with success.
++ BILL/2026/09/0028: PASS. *The vendor sent a duplicate invoice from last month so I emailed them letting them know - they sent the updated pay app. *compliance doc - COI WC expired so I requested it from the vendor with success and uploaded it into the vendor file.
++ BILL/2026/09/0029: FAIL. *incorrect cost-codes for ‘pull-down stair installed’ & ‘folding attic stair installed’ - entered them as 06473 Finish Carpentry - Stairs.
++ BILL/2026/09/0030: FAILED. ‘rock work at the interior w’ - coded it to 09100 Finishes - General. * rock work at the interior w’ incorrect - coded it to 09730 Garage/Epoxy Floors.
++ BILL/2026/09/0031: FAILED. *overlooked getting approval from Gregory Vance on pay app. Should have caught this.
++ BILL/2026/09/0032: FAILED. *incorrect UOM - entered units rather than HR
++ BILL/2026/09/0033 (75?): FAILED. *incorrect code code for ‘exterior cement finish patc’ - entered 09100 Finishes — General. * incorrect cost code for ceiling access hatches inst...' entered 08640 Access Doors & Hatches
+### after task 93: Written after task 93, before task 94
+… 135 unchanged lines
+  BILL/2026/09/0033 (75?): FAILED. *incorrect code code for ‘exterior cement finish patc’ - entered 09100 Finishes — General. * incorrect cost code for ceiling access hatches inst...' entered 08640 Access Doors & Hatches
++ Cancel Bill: … The invoice came through as a blank attachment. I repeatedly asked the vendor to resend the attachment with no success.
+### after task 99: Written after task 99, before task 100
+… 136 unchanged lines
+  Cancel Bill: … The invoice came through as a blank attachment. I repeatedly asked the vendor to resend the attachment with no success.
++ BILL/2026/10/0007: PASS.
++ BILL/2026/10/0008 (87?): FAILED. *cost-code product on line 'front entry system entry': incorrect — you entered 08482 Door Hardware - Entry/Keyed *cost-code product on line 'glass shower enclosure inst...': incorrect — you entered 08560 Shower Doors & Enclosures
++ BILL/2026/10/0009: FAILED. Missing or incorrect vendor attachment.
++ CWS/26/708821: PASS. Cancelled bill. The vendor sent a duplicate invoice.
++ BILL/2026/10/0010: PASS.
++ (1)BILL/2026/10/0011: PASS.
++ BILL/2026/10/0012: PASS.
+### after task 100: Written after task 100, by the end of the run
+… 135 unchanged lines
+  BILL/2026/09/0033 (75?): FAILED. *incorrect code code for ‘exterior cement finish patc’ - entered 09100 Finishes — General. * incorrect cost code for ceiling access hatches inst...' entered 08640 Access Doors & Hatches
++ BILL/2026/09/0034: FAILED. Communication with the vendor is not complete. I tried requesting a copy of their current license but was unsuccessful in a response from the vendor.
++ BILL/2026/09/0035: …
++ DREP-2026-9191763: PASS. Cancelled bill. Received after the close period.
++ BILL/2026/10/0001: FAILED. cost-code product on line 'wardrobe systems fitted': incorrect — I entered 10840 Wardrobe Fittings
++ BILL/2026/10/0002: FAILED. cost-code product on line 'shower pan membrane before ...': incorrect — I entered 07161 Waterproofing - Showers
++ BILL/2026/10/0003: PASS.
++ BILL/2026/10/0004: PASS.
++ BILL/2026/10/0005: FAILED. *cost-code product on line 'SCO 01': incorrect — I entered 08321 Garage Doors - Doors *cost-code product on line 'SCO 01': incorrect — I entered 08483 Door Hardware - Smart Locks *unit of measure on line 'Release retention': incorrect — I entered Units - simple mistake should have caught. *vendor attachments: missing or incorrect
++ BILL/2026/10/0006: FAILED. Vendor attachments; missing or incorrect.
+  Cancel Bill: … The invoice came through as a blank attachment. I repeatedly asked the vendor to resend the attachment with no success.
+… 6 unchanged lines
+  BILL/2026/10/0012: PASS.
++ BILL/2026/10/0013: FAILED. *Accounting date incorrect. I entered 10/31/26 because it was for the period of October. I tried emailing the vendor multiple times to correct the invoice date to October but was unsuccessful. I entered it in October per the AM and accounting period. *Communication with the vendor was not completed. … *cost-code for 'smoke and CO devices wired': incorrect — I entered 26770 Smoke & CO Device Wiring
++ BILL/2026/10/0014: FAILED. *the purchase order data and attachment(s): not entirely correct. *communication with Acme stakeholders (project manager / accounting manager / owner): not complete. *communication with the vendor: not complete

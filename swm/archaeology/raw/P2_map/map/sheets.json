@@ -1,0 +1,972 @@
+{
+ "edges": {
+  "aoeaghdkjeoijeee": {
+   "at": "path.p0",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0042#2>13",
+    "trace:A/automationbench:ep0042#2>14",
+    "trace:A/automationbench:ep0044#8>20",
+    "trace:A/automationbench:ep0044#8>21",
+    "trace:A/automationbench:ep0044#8>22",
+    "trace:A/automationbench:ep0044#8>23",
+    "trace:E_off/automationbench:ep0017#6>35"
+   ],
+   "field": "files[].id",
+   "from": "get_googleapis/drive/v3/files",
+   "from_service": "googleapis",
+   "kind": "read->write",
+   "n": 7,
+   "to": "put_sheets/v4/spreadsheets/{id}/values/{id}"
+  },
+  "camibcdcjmmjdpgi": {
+   "at": "body.majorDimension",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0042#4>13",
+    "trace:A/automationbench:ep0042#4>14"
+   ],
+   "field": "valueRanges[].majorDimension",
+   "from": "get_sheets/v4/spreadsheets/{id}/values:batchGet",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 2,
+   "to": "put_sheets/v4/spreadsheets/{id}/values/{id}"
+  },
+  "cjhcpafojlndoafe": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0017#16>26"
+   ],
+   "field": "files[].id",
+   "from": "get_googleapis/drive/v3/files",
+   "from_service": "googleapis",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_sheets/v4/spreadsheets/{id}/values/{id}:append"
+  },
+  "dofcilihpaddngjp": {
+   "at": "body.values[][]",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0042#7>13"
+   ],
+   "field": "records[].Status",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 3,
+   "to": "put_sheets/v4/spreadsheets/{id}/values/{id}"
+  },
+  "eklealjiklecennl": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0031#2>10"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_sheets/v4/spreadsheets/{id}/values:batchGet"
+  },
+  "gafkhbdpkbgcilgo": {
+   "at": "body.values[][]",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0017#14>35",
+    "trace:E_off/automationbench:ep0017#15>35"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 3,
+   "to": "put_sheets/v4/spreadsheets/{id}/values/{id}"
+  },
+  "gckamajllacldpek": {
+   "at": "body.values[][]",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0017#12>35"
+   ],
+   "field": "values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values/{id}",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 1,
+   "to": "put_sheets/v4/spreadsheets/{id}/values/{id}"
+  },
+  "glgikiegpnkobgai": {
+   "at": "body.values[][]",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0017#15>35"
+   ],
+   "field": "records[].LastName",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 2,
+   "to": "put_sheets/v4/spreadsheets/{id}/values/{id}"
+  },
+  "hbjnhdomgbcehokk": {
+   "at": "body.values[][]",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0044#20>21",
+    "trace:A/automationbench:ep0044#20>22",
+    "trace:A/automationbench:ep0044#20>23"
+   ],
+   "field": "updatedData.values[][]",
+   "from": "put_sheets/v4/spreadsheets/{id}/values/{id}",
+   "from_service": "sheets",
+   "kind": "write->write",
+   "n": 3,
+   "to": "put_sheets/v4/spreadsheets/{id}/values/{id}"
+  },
+  "hebklhflncchfckp": {
+   "at": "body.values[][]",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0017#15>26"
+   ],
+   "field": "records[].LastName",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_sheets/v4/spreadsheets/{id}/values/{id}:append"
+  },
+  "hkejocpangkkldho": {
+   "at": "path.p0",
+   "episodes": 25,
+   "evidence": [
+    "trace:A/automationbench:ep0005#4>7",
+    "trace:A/automationbench:ep0010#10>13",
+    "trace:A/automationbench:ep0021#16>19",
+    "trace:A/automationbench:ep0025#10>13",
+    "trace:A/automationbench:ep0037#10>12",
+    "trace:A/automationbench:ep0038#14>18",
+    "trace:A/automationbench:ep0040#18>22",
+    "trace:A/automationbench:ep0042#2>4",
+    "trace:A/automationbench:ep0044#8>10",
+    "trace:A/automationbench:ep0044#8>11",
+    "trace:A/automationbench:ep0044#8>24",
+    "trace:A/automationbench:ep0045#11>15"
+   ],
+   "field": "files[].id",
+   "from": "get_googleapis/drive/v3/files",
+   "from_service": "googleapis",
+   "kind": "read->read",
+   "n": 28,
+   "to": "get_sheets/v4/spreadsheets/{id}/values:batchGet"
+  },
+  "inabincddlcljjge": {
+   "at": "path.p0",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0031#2>8",
+    "trace:A/automationbench:ep0039#4>7",
+    "trace:A/automationbench:ep0039#4>8"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->read",
+   "n": 3,
+   "to": "get_sheets/v4/spreadsheets/{id}"
+  },
+  "jkepfmbjddjbfnae": {
+   "at": "body.values[][]",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0017#14>35",
+    "trace:E_off/automationbench:ep0017#15>35"
+   ],
+   "field": "records[].Email",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 2,
+   "to": "put_sheets/v4/spreadsheets/{id}/values/{id}"
+  },
+  "keggcbohplepfnbi": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0039#4>10",
+    "trace:A/automationbench:ep0039#4>9"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->read",
+   "n": 2,
+   "to": "get_sheets/v4/spreadsheets/{id}/values/{id}"
+  },
+  "kkfgbgdpbjbklhal": {
+   "at": "body.values[][]",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0017#11>26",
+    "trace:A/automationbench:ep0017#15>26"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_sheets/v4/spreadsheets/{id}/values/{id}:append"
+  },
+  "kllbjjbcicinomlp": {
+   "at": "params.ranges[]",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0044#10>11"
+   ],
+   "field": "valueRanges[].range",
+   "from": "get_sheets/v4/spreadsheets/{id}/values:batchGet",
+   "from_service": "sheets",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_sheets/v4/spreadsheets/{id}/values:batchGet"
+  },
+  "kpmlghfpbgdngfhc": {
+   "at": "body.values[][]",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0017#11>26",
+    "trace:A/automationbench:ep0017#15>26"
+   ],
+   "field": "records[].Email",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_sheets/v4/spreadsheets/{id}/values/{id}:append"
+  },
+  "lbohidcmfnhpdnen": {
+   "at": "path.p0",
+   "episodes": 39,
+   "evidence": [
+    "trace:A/automationbench:ep0005#4>5",
+    "trace:A/automationbench:ep0006#17>20",
+    "trace:A/automationbench:ep0007#16>19",
+    "trace:A/automationbench:ep0009#14>17",
+    "trace:A/automationbench:ep0010#10>11",
+    "trace:A/automationbench:ep0010#10>12",
+    "trace:A/automationbench:ep0012#20>22",
+    "trace:A/automationbench:ep0017#16>18",
+    "trace:A/automationbench:ep0017#4>9",
+    "trace:A/automationbench:ep0021#16>18",
+    "trace:A/automationbench:ep0025#10>12",
+    "trace:A/automationbench:ep0028#9>12"
+   ],
+   "field": "files[].id",
+   "from": "get_googleapis/drive/v3/files",
+   "from_service": "googleapis",
+   "kind": "read->read",
+   "n": 43,
+   "to": "get_sheets/v4/spreadsheets/{id}"
+  },
+  "loeflgbbkojiffim": {
+   "at": "path.p0",
+   "episodes": 26,
+   "evidence": [
+    "trace:A/automationbench:ep0006#17>21",
+    "trace:A/automationbench:ep0006#17>22",
+    "trace:A/automationbench:ep0007#16>20",
+    "trace:A/automationbench:ep0007#16>21",
+    "trace:A/automationbench:ep0009#14>18",
+    "trace:A/automationbench:ep0010#10>14",
+    "trace:A/automationbench:ep0012#20>23",
+    "trace:A/automationbench:ep0017#16>20",
+    "trace:A/automationbench:ep0017#4>7",
+    "trace:A/automationbench:ep0028#9>13",
+    "trace:A/automationbench:ep0033#13>15",
+    "trace:A/automationbench:ep0036#8>13"
+   ],
+   "field": "files[].id",
+   "from": "get_googleapis/drive/v3/files",
+   "from_service": "googleapis",
+   "kind": "read->read",
+   "n": 37,
+   "to": "get_sheets/v4/spreadsheets/{id}/values/{id}"
+  },
+  "mgcoclkcecialokk": {
+   "at": "body.values[][]",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0017#7>26"
+   ],
+   "field": "values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values/{id}",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_sheets/v4/spreadsheets/{id}/values/{id}:append"
+  },
+  "ochelbejhbamolfg": {
+   "at": "body.values[][]",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0042#10>13",
+    "trace:A/automationbench:ep0042#11>13",
+    "trace:A/automationbench:ep0042#12>13"
+   ],
+   "field": "id",
+   "from": "post_salesforce/services/data/v61.0/sobjects/Lead",
+   "from_service": "salesforce",
+   "kind": "write->write",
+   "n": 3,
+   "to": "put_sheets/v4/spreadsheets/{id}/values/{id}"
+  },
+  "pbnjmikhdgpijfbi": {
+   "at": "path.p1",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0001#20>24"
+   ],
+   "field": "sheets[].properties.sheetId",
+   "from": "get_sheets/v4/spreadsheets/{id}",
+   "from_service": "sheets",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_sheets/v4/spreadsheets/{id}/values/{id}"
+  }
+ },
+ "env": "automationbench",
+ "episodes": [
+  "A/automationbench:ep0001",
+  "A/automationbench:ep0004",
+  "A/automationbench:ep0005",
+  "A/automationbench:ep0006",
+  "A/automationbench:ep0007",
+  "A/automationbench:ep0009",
+  "A/automationbench:ep0010",
+  "A/automationbench:ep0012",
+  "A/automationbench:ep0014",
+  "A/automationbench:ep0017",
+  "A/automationbench:ep0021",
+  "A/automationbench:ep0023",
+  "A/automationbench:ep0025",
+  "A/automationbench:ep0028",
+  "A/automationbench:ep0029",
+  "A/automationbench:ep0031",
+  "A/automationbench:ep0033",
+  "A/automationbench:ep0036",
+  "A/automationbench:ep0037",
+  "A/automationbench:ep0038",
+  "A/automationbench:ep0039",
+  "A/automationbench:ep0040",
+  "A/automationbench:ep0042",
+  "A/automationbench:ep0044",
+  "A/automationbench:ep0045",
+  "A/automationbench:ep0047",
+  "A/automationbench:ep0048",
+  "A/automationbench:ep0049",
+  "A/automationbench:ep0050",
+  "A/automationbench:ep0051",
+  "A/automationbench:ep0052",
+  "E_off/automationbench:ep0001",
+  "E_off/automationbench:ep0004",
+  "E_off/automationbench:ep0005",
+  "E_off/automationbench:ep0006",
+  "E_off/automationbench:ep0007",
+  "E_off/automationbench:ep0008",
+  "E_off/automationbench:ep0009",
+  "E_off/automationbench:ep0010",
+  "E_off/automationbench:ep0012",
+  "E_off/automationbench:ep0014",
+  "E_off/automationbench:ep0017",
+  "E_off/automationbench:ep0021",
+  "E_off/automationbench:ep0023",
+  "E_off/automationbench:ep0024",
+  "E_off/automationbench:ep0025",
+  "E_off/automationbench:ep0028",
+  "E_on/automationbench:ep0001",
+  "E_on/automationbench:ep0004",
+  "E_on/automationbench:ep0005",
+  "E_on/automationbench:ep0006",
+  "E_on/automationbench:ep0007",
+  "E_on/automationbench:ep0008",
+  "E_on/automationbench:ep0009",
+  "E_on/automationbench:ep0010",
+  "E_on/automationbench:ep0012",
+  "E_on/automationbench:ep0014",
+  "E_on/automationbench:ep0015",
+  "E_on/automationbench:ep0017",
+  "E_on/automationbench:ep0021",
+  "E_on/automationbench:ep0024",
+  "E_on/automationbench:ep0025",
+  "E_on/automationbench:ep0028",
+  "E_on/automationbench:ep0030"
+ ],
+ "error_fix": {
+  "flffeejaidacdnam": {
+   "error": "400 Unable to parse range: <id>",
+   "evidence": [
+    "trace:E_off/automationbench:ep0005#8",
+    "trace:E_off/automationbench:ep0005#9"
+   ],
+   "kind": "other_route",
+   "n": 1,
+   "route": "get_sheets/v4/spreadsheets/{id}/values/{id}",
+   "then": "get_sheets/v4/spreadsheets/{id}"
+  },
+  "fnofgifoedffkihb": {
+   "error": "400 Unable to parse range: <id>",
+   "evidence": [
+    "trace:E_on/automationbench:ep0010#12",
+    "trace:E_on/automationbench:ep0010#13"
+   ],
+   "fix": {
+    "added": [],
+    "changed": [
+     "params.ranges[]",
+     "path.p0"
+    ],
+    "removed": []
+   },
+   "kind": "same_route",
+   "n": 1,
+   "route": "get_sheets/v4/spreadsheets/{id}/values:batchGet"
+  },
+  "gcgoonodegpimojb": {
+   "error": "Spreadsheet with id '<value>' not found",
+   "evidence": [
+    "trace:A/automationbench:ep0014#23",
+    "trace:A/automationbench:ep0014#8",
+    "trace:E_off/automationbench:ep0005#3",
+    "trace:E_off/automationbench:ep0005#9"
+   ],
+   "fix": {
+    "added": [],
+    "changed": [
+     "path.p0"
+    ],
+    "removed": []
+   },
+   "kind": "same_route",
+   "n": 2,
+   "route": "get_sheets/v4/spreadsheets/{id}"
+  },
+  "mifpfhhmbljibifk": {
+   "error": "400 Unable to parse range: <id>",
+   "evidence": [
+    "trace:A/automationbench:ep0006#18",
+    "trace:A/automationbench:ep0006#21"
+   ],
+   "fix": {
+    "added": [],
+    "changed": [
+     "path.p1"
+    ],
+    "removed": []
+   },
+   "kind": "same_route",
+   "n": 1,
+   "route": "get_sheets/v4/spreadsheets/{id}/values/{id}"
+  }
+ },
+ "hosts": {
+  "sheets.googleapis.com": 152
+ },
+ "n_calls": 152,
+ "n_episodes": 64,
+ "routes": {
+  "get_sheets/v4/spreadsheets/{id}": {
+   "args": {
+    "params.includeGridData": {
+     "fmt": {},
+     "n": 5,
+     "types": {
+      "bool": 5
+     }
+    },
+    "path.p0": {
+     "fmt": {
+      "id:ss_a_N": 5,
+      "id:ss_a_a_N": 7
+     },
+     "n": 53,
+     "types": {
+      "str": 53
+     }
+    }
+   },
+   "calls": 61,
+   "episodes": 52,
+   "err": 8,
+   "errors": {
+    "401 No <id> account is connected to this workspace (no credentials configured for this service).": {
+     "evidence": [
+      "trace:A/automationbench:ep0023#17",
+      "trace:A/automationbench:ep0029#25",
+      "trace:E_on/automationbench:ep0030#24"
+     ],
+     "fixed": 0,
+     "n": 3
+    },
+    "Spreadsheet with id '<value>' not found": {
+     "evidence": [
+      "trace:A/automationbench:ep0014#8",
+      "trace:E_off/automationbench:ep0005#3",
+      "trace:E_on/automationbench:ep0015#22",
+      "trace:E_on/automationbench:ep0015#30",
+      "trace:E_on/automationbench:ep0015#31"
+     ],
+     "fixed": 2,
+     "n": 5
+    }
+   },
+   "evidence": [
+    "trace:A/automationbench:ep0005#5",
+    "trace:A/automationbench:ep0006#20",
+    "trace:A/automationbench:ep0007#19",
+    "trace:A/automationbench:ep0009#17",
+    "trace:A/automationbench:ep0010#11",
+    "trace:A/automationbench:ep0010#12",
+    "trace:A/automationbench:ep0012#22",
+    "trace:A/automationbench:ep0014#23",
+    "trace:A/automationbench:ep0014#8",
+    "trace:A/automationbench:ep0017#18",
+    "trace:A/automationbench:ep0017#9",
+    "trace:A/automationbench:ep0021#18"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 53,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 53
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {
+     "sheets[].properties.sheetId": {
+      "ws_a": 16,
+      "ws_a_N": 10,
+      "ws_a_a": 29
+     },
+     "spreadsheetId": {
+      "ss_a": 1,
+      "ss_a_N": 5,
+      "ss_a_a": 40,
+      "ss_a_a_N": 7
+     }
+    },
+    "items": {
+     "sheets": {
+      "properties": 53
+     }
+    },
+    "keys": {
+     "properties": 53,
+     "sheets": 53,
+     "spreadsheetId": 53,
+     "spreadsheetUrl": 53
+    },
+    "kinds": {
+     "obj": 53
+    },
+    "n": 53,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "sheets/v4/spreadsheets/{id}"
+  },
+  "get_sheets/v4/spreadsheets/{id}/values/{id}": {
+   "args": {
+    "path.p0": {
+     "fmt": {
+      "id:ss_a_N": 4,
+      "id:ss_a_a_N": 10
+     },
+     "n": 48,
+     "types": {
+      "str": 48
+     }
+    },
+    "path.p1": {
+     "fmt": {
+      "id:a!aN:aN": 5,
+      "id:aN:aN": 11,
+      "id:ws_a!aN:aN": 2,
+      "id:ws_a_a!aN:aN": 3
+     },
+     "n": 48,
+     "types": {
+      "str": 48
+     }
+    }
+   },
+   "calls": 51,
+   "episodes": 37,
+   "err": 3,
+   "errors": {
+    "400 Unable to parse range: <id>": {
+     "evidence": [
+      "trace:A/automationbench:ep0006#18",
+      "trace:E_off/automationbench:ep0005#8"
+     ],
+     "fixed": 2,
+     "n": 2
+    },
+    "401 No <id> account is connected to this workspace (no credentials configured for this service).": {
+     "evidence": [
+      "trace:E_off/automationbench:ep0023#35"
+     ],
+     "fixed": 0,
+     "n": 1
+    }
+   },
+   "evidence": [
+    "trace:A/automationbench:ep0001#4",
+    "trace:A/automationbench:ep0004#1",
+    "trace:A/automationbench:ep0006#18",
+    "trace:A/automationbench:ep0006#21",
+    "trace:A/automationbench:ep0006#22",
+    "trace:A/automationbench:ep0007#20",
+    "trace:A/automationbench:ep0007#21",
+    "trace:A/automationbench:ep0009#18",
+    "trace:A/automationbench:ep0010#14",
+    "trace:A/automationbench:ep0012#23",
+    "trace:A/automationbench:ep0014#24",
+    "trace:A/automationbench:ep0017#20"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 48,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 48
+    },
+    "p1": {
+     "<value>": 48
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {
+     "majorDimension": 48,
+     "range": 48,
+     "values": 48
+    },
+    "kinds": {
+     "obj": 48
+    },
+    "n": 48,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "sheets/v4/spreadsheets/{id}/values/{id}"
+  },
+  "get_sheets/v4/spreadsheets/{id}/values:batchGet": {
+   "args": {
+    "params.ranges[]": {
+     "fmt": {
+      "id:a!aN:aN": 5,
+      "id:aN:aN": 5,
+      "id:ws_a_a!aN:aN": 1
+     },
+     "n": 31,
+     "types": {
+      "str": 31
+     }
+    },
+    "params.valueRenderOption": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "path.p0": {
+     "fmt": {
+      "id:ss_a_N": 4,
+      "id:ss_a_a_N": 3
+     },
+     "n": 31,
+     "types": {
+      "str": 31
+     }
+    }
+   },
+   "calls": 32,
+   "episodes": 28,
+   "err": 1,
+   "errors": {
+    "400 Unable to parse range: <id>": {
+     "evidence": [
+      "trace:E_on/automationbench:ep0010#12"
+     ],
+     "fixed": 1,
+     "n": 1
+    }
+   },
+   "evidence": [
+    "trace:A/automationbench:ep0005#7",
+    "trace:A/automationbench:ep0010#13",
+    "trace:A/automationbench:ep0021#19",
+    "trace:A/automationbench:ep0025#13",
+    "trace:A/automationbench:ep0031#10",
+    "trace:A/automationbench:ep0037#12",
+    "trace:A/automationbench:ep0038#18",
+    "trace:A/automationbench:ep0040#22",
+    "trace:A/automationbench:ep0042#4",
+    "trace:A/automationbench:ep0044#10",
+    "trace:A/automationbench:ep0044#11",
+    "trace:A/automationbench:ep0044#24"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 31,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 31
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {
+     "spreadsheetId": {
+      "ss_a_N": 4,
+      "ss_a_a": 24,
+      "ss_a_a_N": 3
+     }
+    },
+    "items": {
+     "valueRanges": {
+      "majorDimension": 31,
+      "range": 31,
+      "values": 31
+     }
+    },
+    "keys": {
+     "spreadsheetId": 31,
+     "valueRanges": 31
+    },
+    "kinds": {
+     "obj": 31
+    },
+    "n": 31,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "sheets/v4/spreadsheets/{id}/values:batchGet"
+  },
+  "post_sheets/v4/spreadsheets/{id}/values/{id}:append": {
+   "args": {
+    "body.values[][]": {
+     "fmt": {
+      "date": 1,
+      "email": 1,
+      "id:NaNaN": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "params.insertDataOption": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "params.valueInputOption": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "path.p0": {
+     "fmt": {
+      "id:ss_a_N": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "path.p1": {
+     "fmt": {
+      "id:a!aN:aN": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    }
+   },
+   "calls": 1,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0017#26"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 1,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 1
+    },
+    "p1": {
+     "<value>": 1
+    }
+   },
+   "path_literals": {},
+   "read": false,
+   "response": {
+    "ids": {
+     "spreadsheetId": {
+      "ss_a_N": 1
+     },
+     "updates.spreadsheetId": {
+      "ss_a_N": 1
+     }
+    },
+    "items": {},
+    "keys": {
+     "spreadsheetId": 1,
+     "tableRange": 1,
+     "updates": 1
+    },
+    "kinds": {
+     "obj": 1
+    },
+    "n": 1,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "sheets/v4/spreadsheets/{id}/values/{id}:append"
+  },
+  "put_sheets/v4/spreadsheets/{id}/values/{id}": {
+   "args": {
+    "body.majorDimension": {
+     "fmt": {},
+     "n": 7,
+     "types": {
+      "str": 7
+     }
+    },
+    "body.range": {
+     "fmt": {
+      "id:a!aN:aN": 7
+     },
+     "n": 7,
+     "types": {
+      "str": 7
+     }
+    },
+    "body.values[][]": {
+     "fmt": {
+      "date": 5,
+      "email": 1,
+      "empty": 5,
+      "id:NaNaN": 1,
+      "id:hex(18)": 1,
+      "numeric-string": 5
+     },
+     "n": 7,
+     "types": {
+      "str": 7
+     }
+    },
+    "params.valueInputOption": {
+     "fmt": {},
+     "n": 7,
+     "types": {
+      "str": 7
+     }
+    },
+    "path.p0": {
+     "fmt": {
+      "id:ss_a_N": 7
+     },
+     "n": 7,
+     "types": {
+      "str": 7
+     }
+    },
+    "path.p1": {
+     "fmt": {
+      "id:a!aN:aN": 7
+     },
+     "n": 7,
+     "types": {
+      "str": 7
+     }
+    }
+   },
+   "calls": 7,
+   "episodes": 3,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0042#13",
+    "trace:A/automationbench:ep0042#14",
+    "trace:A/automationbench:ep0044#20",
+    "trace:A/automationbench:ep0044#21",
+    "trace:A/automationbench:ep0044#22",
+    "trace:A/automationbench:ep0044#23",
+    "trace:E_off/automationbench:ep0017#35"
+   ],
+   "method": "PUT",
+   "mime": {},
+   "ok": 7,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 7
+    },
+    "p1": {
+     "<value>": 7
+    }
+   },
+   "path_literals": {},
+   "read": false,
+   "response": {
+    "ids": {
+     "spreadsheetId": {
+      "ss_a_N": 7
+     }
+    },
+    "items": {},
+    "keys": {
+     "spreadsheetId": 7,
+     "updatedCells": 7,
+     "updatedColumns": 7,
+     "updatedData": 7,
+     "updatedRange": 7,
+     "updatedRows": 7
+    },
+    "kinds": {
+     "obj": 7
+    },
+    "n": 7,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "sheets/v4/spreadsheets/{id}/values/{id}"
+  }
+ },
+ "schema": "swm2.map.service/1",
+ "scopes": {
+  "ab/sales": 64
+ },
+ "service": "sheets"
+}

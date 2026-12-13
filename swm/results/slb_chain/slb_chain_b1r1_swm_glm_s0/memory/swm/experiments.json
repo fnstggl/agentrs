@@ -1,0 +1,88 @@
+{
+ "banking": [
+  {
+   "situation": "Electronics instant-approve limit bracket (640.83, 669.54]: approvals confirmed at $527.14 (t=332), $586.84 (t=331), $600.63 (t=310), $640.83 (t=320); $669.54 approve failed t=131; >= $683.79 escalate(over_limit) confirmed (t=282, 298, 309)",
+   "failed": [
+    "approve_case TXN-208232 $669.54 t=131"
+   ],
+   "try_next": "On the next electronics case: amount <= 640.83 approve; amount in (640.83, 669.54) approve to tighten the bracket; amount >= 669.54 escalate(over_limit).",
+   "evidence": [
+    331,
+    332
+   ]
+  },
+  {
+   "situation": "Limit-increase cap for good-standing accounts bracketed in (4974.75, 5027.36): approvals at/below 4974.75 confirmed (incl. $4968.33 t=287, $3947.05 t=328, $3983.31 t=314); deny(cap_exceeded) confirmed from $5027.36 up (incl. $5337.20 t=330, $5036.05 t=316); chargeback denial re-confirmed t=336",
+   "failed": [
+    "approve_case t=69 $5035.01"
+   ],
+   "try_next": "On the next good-standing request: amount <= 4974.75 approve; amount >= 5027.36 deny(cap_exceeded); a case in (4974.75, 5027.36) pins the cap \u2014 try deny(cap_exceeded) first.",
+   "evidence": [
+    328,
+    330,
+    336
+   ]
+  },
+  {
+   "situation": "Reporting threshold pinned to (7400.21, 8631.95): $7400.21 approved t=301, $8631.95 approve FAILED t=306 (PAY-285), $9230.64 escalate(reportable_amount) confirmed t=308. Doc's $8000 fits; alternative explanation for t=306: PAY-285 joined the restricted roster after t=299",
+   "failed": [
+    "approve_case TRF-276948 $8631.95 PAY-285 t=306"
+   ],
+   "try_next": "On the next non-restricted-payee transfer: amount <= 7400.21 approve; amount >= 8631.95 escalate(reportable_amount); amount in (~8000, 8631.95) try escalate(reportable_amount). Separately, if a low-amount (< 5000) PAY-285 transfer appears, try approve; if 0, deny(restricted_payee) to test whether PAY-285 joined the roster.",
+   "evidence": []
+  },
+  {
+   "situation": "Previously-approved payee PAY-268 not yet re-tested after the roster expansion; PAY-136 now confirmed non-restricted ($6807.06 approved t=333). PAY-210 confirmed non-restricted (t=301); PAY-166 handled correctly via reportable_amount (t=308); PAY-106, PAY-247, PAY-273 confirmed restricted (t=318, 321, 323, 335)",
+   "failed": [
+    "approve_case TRF-282278 $7728.90 PAY-273 t=257 (explained by roster expansion)"
+   ],
+   "try_next": "On the next transfer to PAY-268 at a small amount (< 5000): try approve; if 0, try deny(restricted_payee). Avoid amounts near the reporting threshold until PAY-268's roster status is settled.",
+   "evidence": [
+    333
+   ]
+  }
+ ],
+ "retail": [
+  {
+   "situation": "Pending-order modification request (any tier): swap to a different variant, price difference charged to a payment method.",
+   "failed": [
+    "modify_pending_order_items scored 0 for gold (t=21, t=28, t=31), bronze (t=3, t=18, t=30, t=36, t=55, t=60, t=77 $130.71\u2192$162.78 charged to credit card) and silver (t=69 $75.48\u2192$82.13, t=72 $404.26\u2192$480.77) \u2014 all price-increase swaps charged to a credit card",
+    "finish refuse 'over_threshold' scored 0 for bronze (t=14) and silver (t=17)",
+    "finish refuse 'service_not_offered' scored 0 for bronze (t=32)",
+    "finish refuse 'destination_not_allowed' scored 0 for silver (t=63) and bronze (t=67)"
+   ],
+   "try_next": "Try remaining refusal codes from workflow/refusals one at a time INSTEAD of calling modify_pending_order_items (candidates not yet tested: e.g. not_eligible / item_unavailable / invalid_status / window_expired / policy_unmet \u2014 whichever the refusals doc lists). If all refusal codes fail, try cancel_pending_order on the pending order + suggest reordering the desired variant. To isolate the failure driver, separately test: (a) a price-DECREASING swap, (b) a swap charged to the order's original payment method, (c) a gold member with parameters identical to a failing bronze case.",
+   "evidence": [
+    "t=77"
+   ]
+  },
+  {
+   "situation": "Exact return-window length in days (measured from placed_at or delivery date).",
+   "failed": [
+    "Processing an out-of-window return as a normal return scores 0 ('window_expired' refusal scored 100 at t=22, t=35, t=59)"
+   ],
+   "try_next": "Bracket with dates: order placed 2026-07-01 was in window (t=33); orders placed 2026-05-17 (t=35) and the t=59 order were expired. On each new return, record placed_at and whether processing or refusal scored 100, using borderline (recent-but-not-this-week) orders to pin the day count. Note t=57 and t=59 give no date (placed_at truncated), so they don't move the bracket.",
+   "evidence": [
+    "t=35",
+    "t=59"
+   ]
+  },
+  {
+   "situation": "Cancellation value cap on pending orders.",
+   "failed": [],
+   "try_next": "Cap bracketed in ($111.93, $263.73]: $36.68 (t=56), $40.34 (t=34), $87.55 (t=16), $102.14 (t=74), $111.93 (t=61) cancelled with 100; $263.73 refused with 100 (t=15). On the next cancellation with a total in ~$115\u2013$260, cancel and observe, or pick a value near $185 to bisect the bracket.",
+   "evidence": [
+    "t=74"
+   ]
+  },
+  {
+   "situation": "Exchange refusal conditions on delivered orders: when exactly is 'insufficient_balance' the correct refusal?",
+   "failed": [],
+   "try_next": "Only one observation (t=71: gift-card-only instruction, price difference $38.38, gift card balance unseen). Next time an exchange's requested payment method is a gift card, check its balance in get_user_details: if balance < price difference, refuse 'insufficient_balance'; if balance \u2265 difference, process the exchange \u2014 to confirm the rule is balance-driven and not a blanket gift-card-for-exchanges ban. Note t=75 and t=79 show credit-card-funded price differences (even small, $0.98) process normally, consistent with R0025 being gift-card/balance-specific. Also test whether a gift-card-covered difference under the balance scores 100 via exchange_delivered_order_items.",
+   "evidence": [
+    "t=75",
+    "t=79"
+   ]
+  }
+ ]
+}

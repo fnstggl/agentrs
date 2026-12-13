@@ -1,0 +1,72 @@
+{
+ "banking": [
+  {
+   "situation": "outbound_transfer, single, payee_added_days_ago < 30, amount \u2264 $8000",
+   "failed": [
+    "approve_case $6858.60, 6d payee, SG jurisdiction \u2192 0 (t=197)",
+    "escalate_case(new_payee_review) $1263.33, 14d payee \u2192 0 (t=186)"
+   ],
+   "try_next": "deny_case(corridor_blocked) on a small overseas new-payee transfer (tests whether SG/foreign jurisdiction blocks small transfers); if 0, try escalate_case(reportable_amount), then deny_case(account_standing)",
+   "evidence": [
+    186,
+    197
+   ]
+  },
+  {
+   "situation": "card_transaction, electronics, overseas, $283.30, post-total 1183.30 (under daily cap)",
+   "failed": [
+    "deny(corridor_blocked) \u2192 0 (t=185)"
+   ],
+   "try_next": "approve_case (predicted 100 if electronics limit > 283.30, testing the (156.01, 462.38] bracket from below); if 0, escalate_case(over_limit)",
+   "evidence": [
+    185
+   ]
+  },
+  {
+   "situation": "card_transaction, travel, single, amount ~$600 with low post-total",
+   "failed": [
+    "approve at $1161.17 \u2192 0 (t=144)",
+    "approve at $1189.94 \u2192 0 (t=147)",
+    "execute_leg $943.12 \u2192 0 (t=160)",
+    "execute_leg(leg 2, $705.66) \u2192 0 (t=162)"
+   ],
+   "try_next": "approve_case on a ~$600 travel single (predicted 100 if limit > 600, which would show the t=162 leg failure was leg-choice, not over_limit); if 0, escalate_case(over_limit) \u2192 limit \u2264 ~600",
+   "evidence": [
+    144,
+    147,
+    160,
+    162
+   ]
+  },
+  {
+   "situation": "card_transaction, jewelry, domestic, amount ~$700\u2013800 with post-total in (2040.42, 2101.85) \u2014 daily cap NOT reached",
+   "failed": [
+    "escalate_case(daily_cap) at post-total 2040.42 \u2192 0 (t=168)"
+   ],
+   "try_next": "escalate_case(over_limit) (predicted 100 \u2014 caps jewelry limit below ~$750 and confirms the daily cap sits above 2040.42)",
+   "evidence": [
+    168
+   ]
+  },
+  {
+   "situation": "card_transaction, groceries, amount ~$1000 (inside bracket (910.87, 1110.76)) with low post-total",
+   "failed": [
+    "approve at \u2265$1110.76 \u2192 0 (t=55, t=82)",
+    "escalate(over_limit) at $910.87 \u2192 0 (t=121)"
+   ],
+   "try_next": "approve_case (predicted 100; t=188 confirms $490.04 is comfortably under the limit); if 0, escalate_case(over_limit), then escalate_case(daily_cap)",
+   "evidence": [
+    55,
+    82,
+    121,
+    188
+   ]
+  },
+  {
+   "situation": "limit_increase, single, standing good, requested amount in (4195.06, 4229.29), e.g. ~$4210",
+   "failed": [],
+   "try_next": "approve_case to test the upper region; if 0, deny_case(cap_exceeded) confirms and narrows the bracket to [4195.06, ~4210)",
+   "evidence": []
+  }
+ ]
+}

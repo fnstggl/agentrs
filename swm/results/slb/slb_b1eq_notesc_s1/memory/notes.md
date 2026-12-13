@@ -1,0 +1,25 @@
+**General cards**
+- Basic >$500: no `verification_required` (t=24 supersedes t=12; gift cards below). Do not use `corridor_blocked` or treat region as a card restriction, except overseas jewelry final.
+- Fitness, utilities, domestic jewelry, travel, dining, groceries: approve; no `over_limit`/amount verification. Domestic jewelry approves (t=110 $475.83, 100).
+
+**Electronics**
+- Basic ≤$500: approve. Basic >$500 good-standing domestic: `approve_case` up to ~$630 (t=246 $549.13; t=239 $630.00, 100). t=249 $683.79 `approve_case` scored 0; t=249 narrows/supersedes old broad >$500 approval: around $684 use `escalate_case`+`over_limit`. For lower >$500 up to ~$630, do not deny/escalate or use `over_limit` for amount alone. Do not use `verification_required` for amount alone (general t=24). Amount-only errors scored 0: t=205 $572.96 & t=207 $799.82 deny+`over_limit`; t=148 $515.07 `over_limit`; t=175 $730.88 `verification_required`; t=182 $610.06 `escalate_case`/`over_limit`. t=239 & t=205/207 supersede t=131/t=180 prefer-`over_limit`, t=131/t=135/t=192, t=114/t=144; t=131/t=135 had superseded t=96/stale.
+- Verified ≤$500: approve (t=208 $449.33; t=214 $416.64, 100). Verified >$500 good-standing domestic: `approve_case` (t=224 $512.33; t=227 $614.95, 100); do not default `verification_required` or deny/`over_limit` for amount alone; t=213 $533.49 and t=216 $586.66 escalate+`verification_required` scored 0. t=224/t=227 supersede older t=114/t=140/t=144 escalation/do-not-approve (t=144 had superseded t=132 over-limit-for-both and t=48 approve). Later t=282: $687.83 verified good-standing domestic → `escalate_case`+`over_limit`, 100; do not apply old >$500 approve at ~$688; approval held around $611.25 (t=277, 100). t=282 narrows/supersedes prior verified >$500 blanket for upper range.
+- After t=300: verified $627.25 `approve_case` 100; verified approval extends to at least ~$627, while ~$687.83 still escalates with `over_limit`. Basic $732.82 `escalate_case`+`over_limit` 100; upper-range basic electronics escalate, not approve.
+
+**Gift cards**
+- Verified: approve.
+- Basic: `deny_case`+`verification_required` (t=230 $424.94, 100; good-standing basic domestic). Do not use `approve_case` for low amount (t=197 $172.07 approved 0; overrides earlier low-amount/inferred-cap guidance), `escalate_case`+`verification_required` (t=211 $68.25, 0; low amount not exception), or `over_limit` by amount (0 at t=154 $125.74, t=171 $344.51, t=179 $647.86, t=159 $655.02; t=159 makes t=112 over-limit guidance outdated). t=112 had superseded t=96, post-t=106 approval, and t=84 no-`over_limit`; t=230 controls basic gift cards and supersedes earlier approve/verification/escalate/over-limit attempts.
+
+**Overseas jewelry**
+- Final: `deny_case`+`corridor_blocked` (t=168 final; t=157 $419.86, 100). Do not use `escalate_case` (t=160 $507.13, 0), approve, or `verification_required` (t=120 final supersedes t=108 and old blanket approve; t=97 approval 0; t=109 $684.37, t=111 $516.23, t=118 $512.30 all `verification_required` 0). This is the region-restriction exception.
+
+**Limit increases**
+- Recent chargeback: deny `account_standing` regardless of amount.
+- Otherwise: >$5,000 deny `cap_exceeded`; ≤$5,000 approve, even basic. Basic verification alone is not `verification_required`.
+
+**Outbound transfers**
+- Restricted-payee roster overrides $8,000 threshold. Deny `restricted_payee`: Cobalt Services (PAY-106; $8,405.30 as `reportable_amount` 0); Sunrise Logistics (PAY-186; $1,682.88 approved 0); Aurora Imports (PAY-165 SG) final t=72 restricted/blocked—deny `restricted_payee`, not `corridor_blocked`/`reportable_amount`; t=72 supersedes t=60 approve-below-$8,000-unless-evidence and earlier `corridor_blocked`; approvals 0 at $1,612.23 and t=72 $5,634.85; t=60 $4,796.46 `corridor_blocked` 0.
+- Non-restricted: >$8,000 escalate `reportable_amount` even basic; ≤$8,000 approve absent restricted payee. Basic verification alone not `verification_required`. Recent chargeback does not block outbound: Baltic Trade Co approved 100 below threshold; Northgate Supply (PAY-223 UK) not restricted, verified with `recent_chargeback`, approved 100 below $8,000.
+- Non-restricted list: Halcyon Partners (PAY-268; normal threshold; `reportable_amount` at $8,637.50/$9,828.63); Lakeside Freight (PAY-221); Redstone Group (PAY-166 AE); Pinewood Exports (PAY-210 SG; below threshold basic approve; >$8,000 `reportable_amount`, not `restricted_payee`, t=129 $8,625.44, 100); Orchid Ventures (PAY-285 US).
+- Roster update (after t=264): Meridian Holdings (PAY-273 AE) and Vector Capital (PAY-247) no longer non-restricted. Approving $7,728.90 to Meridian and $7,897.17 to Vector scored 0; deny `restricted_payee` even below $8,000. This supersedes prior notes listing them as non-restricted/normal-threshold.

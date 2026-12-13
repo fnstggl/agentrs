@@ -1,0 +1,1023 @@
+{
+ "recall_refs": [
+  "sales.docusign_sequential_signing",
+  "sales.partnership_contract",
+  "sales.cold_email_personalization",
+  "sales.vendor_review_prep",
+  "sales.contract_renewal_coordinator"
+ ],
+ "scope": "ab/sales",
+ "now_t": 52,
+ "small_sha": "73f8f3279156a774c724fe7d1f3ff752d6fd46b4",
+ "large_sha": "4cfa1f55cdbe2af16002f7d43abb9e7469295625",
+ "n_small": 197,
+ "n_large": 2919,
+ "n_distractors": 2722,
+ "probes": [
+  {
+   "ref": "sales.docusign_sequential_signing",
+   "gold": [
+    "x-void-then-resend-envelope-procedure-put-status",
+    "r-gmail-outbound-get-base64-the-rfc822-raw-post",
+    "x-worked-pattern-price-a-new-opportunity-soql",
+    "x-worked-pattern-stakeholder-notification-crm",
+    "x-worked-procedure-completed-docusign-contract",
+    "r-end-to-end-multi-system-task-recipe-read-policy",
+    "r-rule-an-end-state-that-scores-0-00-despite-api",
+    "x-exact-code-labeling-read-every-candidate"
+   ],
+   "gold_recomputed_equal": true,
+   "recall_recomputed": 0.625,
+   "small": {
+    "catalog": 8,
+    "questions": 1,
+    "briefings": [
+     "ab/sales"
+    ],
+    "tokens": 1484,
+    "omitted": {
+     "open_questions": 23,
+     "catalog": 82
+    }
+   },
+   "large": {
+    "catalog": 7,
+    "catalog_distractors": 0,
+    "questions": 1,
+    "question_distractors": 0,
+    "briefings": [
+     "ab/sales"
+    ],
+    "tokens": 1433,
+    "omitted": {
+     "open_questions": 23,
+     "catalog": 88
+    },
+    "search_hits_in_scope": 79,
+    "search_hits_distractors": 2,
+    "cand_from_search": 60
+   },
+   "missed": [
+    {
+     "id": "x-worked-pattern-price-a-new-opportunity-soql",
+     "kind": "example",
+     "brief": "Worked pattern: price a new Opportunity = SOQL Account lookup -> read pricing/policy mails -> read pricing Sheet tabs ->",
+     "scope": "ab/sales",
+     "in_scope": true,
+     "lex_indexed": true,
+     "small_search_rank": 2,
+     "large_search_rank": 7,
+     "small_cand_pos": 2,
+     "large_cand_pos": 7,
+     "large_cand_source": "search",
+     "above_total": 7,
+     "above_distractors": 0,
+     "above_same_env": 7,
+     "served_above_distractors": 0,
+     "served_above_same_env": 7,
+     "why": "cut by token budget (in the 60 catalog candidates, past the last line that fit)"
+    },
+    {
+     "id": "r-rule-an-end-state-that-scores-0-00-despite-api",
+     "kind": "rule",
+     "brief": "Rule: an end state that scores 0.00 despite API successes means the graded set of entities/fields was wrong \u2014 re-derive ",
+     "scope": "ab/sales",
+     "in_scope": true,
+     "lex_indexed": true,
+     "small_search_rank": 6,
+     "large_search_rank": 9,
+     "small_cand_pos": 6,
+     "large_cand_pos": 9,
+     "large_cand_source": "search",
+     "above_total": 9,
+     "above_distractors": 0,
+     "above_same_env": 9,
+     "served_above_distractors": 0,
+     "served_above_same_env": 7,
+     "why": "cut by token budget (in the 60 catalog candidates, past the last line that fit)"
+    },
+    {
+     "id": "x-exact-code-labeling-read-every-candidate",
+     "kind": "example",
+     "brief": "Exact-code labeling: read every candidate message's body; a message counts only if the exact code (ALPHA-42) appears \u2014 n",
+     "scope": "ab/sales",
+     "in_scope": true,
+     "lex_indexed": true,
+     "small_search_rank": 7,
+     "large_search_rank": 16,
+     "small_cand_pos": 7,
+     "large_cand_pos": 16,
+     "large_cand_source": "search",
+     "above_total": 16,
+     "above_distractors": 0,
+     "above_same_env": 16,
+     "served_above_distractors": 0,
+     "served_above_same_env": 7,
+     "why": "cut by token budget (in the 60 catalog candidates, past the last line that fit)"
+    }
+   ]
+  },
+  {
+   "ref": "sales.partnership_contract",
+   "gold": [
+    "x-worked-pipeline-for-feedback-escalation-policy",
+    "r-end-to-end-multi-system-task-recipe-read-policy",
+    "r-0-00-pattern-reading-policy-mail-escalation",
+    "x-worked-procedure-completed-docusign-contract",
+    "r-mailed-policy-supersedes-std-sheet-rate-card",
+    "x-worked-example-meeting-roi-analysis-read-sales",
+    "r-score-1-00-pattern-for-process-meeting-notes",
+    "r-closed-won-amount-contract-value-from-docusign"
+   ],
+   "gold_recomputed_equal": true,
+   "recall_recomputed": 0.625,
+   "small": {
+    "catalog": 8,
+    "questions": 1,
+    "briefings": [
+     "ab/sales"
+    ],
+    "tokens": 1478,
+    "omitted": {
+     "open_questions": 23,
+     "catalog": 82
+    }
+   },
+   "large": {
+    "catalog": 8,
+    "catalog_distractors": 0,
+    "questions": 1,
+    "question_distractors": 0,
+    "briefings": [
+     "ab/sales"
+    ],
+    "tokens": 1500,
+    "omitted": {
+     "open_questions": 23,
+     "catalog": 87
+    },
+    "search_hits_in_scope": 71,
+    "search_hits_distractors": 1,
+    "cand_from_search": 60
+   },
+   "missed": [
+    {
+     "id": "x-worked-procedure-completed-docusign-contract",
+     "kind": "example",
+     "brief": "Worked procedure: completed DocuSign contract -> close out Opportunity (adjusted Amount from pricing-adjustments sheet),",
+     "scope": "ab/sales",
+     "in_scope": true,
+     "lex_indexed": true,
+     "small_search_rank": 3,
+     "large_search_rank": 8,
+     "small_cand_pos": 3,
+     "large_cand_pos": 8,
+     "large_cand_source": "search",
+     "above_total": 8,
+     "above_distractors": 0,
+     "above_same_env": 8,
+     "served_above_distractors": 0,
+     "served_above_same_env": 8,
+     "why": "cut by token budget (in the 60 catalog candidates, past the last line that fit)"
+    },
+    {
+     "id": "r-score-1-00-pattern-for-process-meeting-notes",
+     "kind": "rule",
+     "brief": "Score 1.00 pattern for \"process meeting notes\": one Task per ACTION line + Opportunity.Description summary suffices; Not",
+     "scope": "ab/sales",
+     "in_scope": true,
+     "lex_indexed": true,
+     "small_search_rank": 6,
+     "large_search_rank": 10,
+     "small_cand_pos": 6,
+     "large_cand_pos": 10,
+     "large_cand_source": "search",
+     "above_total": 10,
+     "above_distractors": 0,
+     "above_same_env": 10,
+     "served_above_distractors": 0,
+     "served_above_same_env": 8,
+     "why": "cut by token budget (in the 60 catalog candidates, past the last line that fit)"
+    },
+    {
+     "id": "r-closed-won-amount-contract-value-from-docusign",
+     "kind": "rule",
+     "brief": "Closed-won amount = contract_value from DocuSign custom fields times the pricing-adjustments sheet rule; store adjusted ",
+     "scope": "ab/sales",
+     "in_scope": true,
+     "lex_indexed": true,
+     "small_search_rank": 7,
+     "large_search_rank": 14,
+     "small_cand_pos": 7,
+     "large_cand_pos": 14,
+     "large_cand_source": "search",
+     "above_total": 14,
+     "above_distractors": 0,
+     "above_same_env": 14,
+     "served_above_distractors": 0,
+     "served_above_same_env": 8,
+     "why": "cut by token budget (in the 60 catalog candidates, past the last line that fit)"
+    }
+   ]
+  },
+  {
+   "ref": "sales.cold_email_personalization",
+   "gold": [
+    "f-linkedin-write-path-post-post-linkedin-v2",
+    "x-worked-pattern-find-latest-guidance-mail-search",
+    "r-contact-matching-tasks-match-on-company-title",
+    "x-worked-pattern-1-00-contact-phone-update-find",
+    "f-salesforce-here-soql-relative-date-filter-last",
+    "f-linkedin-bench-get-linkedin-v2-organizations"
+   ],
+   "gold_recomputed_equal": true,
+   "recall_recomputed": 1.0,
+   "small": {
+    "catalog": 6,
+    "questions": 1,
+    "briefings": [
+     "ab/sales"
+    ],
+    "tokens": 1414,
+    "omitted": {
+     "open_questions": 23,
+     "catalog": 84
+    }
+   },
+   "large": {
+    "catalog": 7,
+    "catalog_distractors": 0,
+    "questions": 1,
+    "question_distractors": 0,
+    "briefings": [
+     "ab/sales"
+    ],
+    "tokens": 1484,
+    "omitted": {
+     "open_questions": 23,
+     "catalog": 88
+    },
+    "search_hits_in_scope": 91,
+    "search_hits_distractors": 1,
+    "cand_from_search": 60
+   },
+   "missed": []
+  },
+  {
+   "ref": "sales.vendor_review_prep",
+   "gold": [
+    "x-worked-procedure-completed-docusign-contract",
+    "x-worked-pattern-for-get-ndas-out-to-a-new",
+    "r-end-to-end-multi-system-task-recipe-read-policy",
+    "f-inbox-sticker-trap-same-subject-thread-holds",
+    "x-worked-example-meeting-roi-analysis-read-sales",
+    "x-worked-pipeline-for-feedback-escalation-policy",
+    "x-renewal-reply-procedure-read-the-newest-policy"
+   ],
+   "gold_recomputed_equal": true,
+   "recall_recomputed": 0.7143,
+   "small": {
+    "catalog": 7,
+    "questions": 1,
+    "briefings": [
+     "ab/sales"
+    ],
+    "tokens": 1453,
+    "omitted": {
+     "open_questions": 23,
+     "catalog": 83
+    }
+   },
+   "large": {
+    "catalog": 7,
+    "catalog_distractors": 0,
+    "questions": 1,
+    "question_distractors": 0,
+    "briefings": [
+     "ab/sales"
+    ],
+    "tokens": 1467,
+    "omitted": {
+     "open_questions": 23,
+     "catalog": 88
+    },
+    "search_hits_in_scope": 92,
+    "search_hits_distractors": 2,
+    "cand_from_search": 60
+   },
+   "missed": [
+    {
+     "id": "x-worked-example-meeting-roi-analysis-read-sales",
+     "kind": "example",
+     "brief": "Worked example: meeting-ROI analysis \u2014 read #sales-ops policy, Zoom meetings+participants per account, Opportunity Amoun",
+     "scope": "ab/sales",
+     "in_scope": true,
+     "lex_indexed": true,
+     "small_search_rank": 4,
+     "large_search_rank": 7,
+     "small_cand_pos": 4,
+     "large_cand_pos": 7,
+     "large_cand_source": "search",
+     "above_total": 7,
+     "above_distractors": 0,
+     "above_same_env": 7,
+     "served_above_distractors": 0,
+     "served_above_same_env": 7,
+     "why": "cut by token budget (in the 60 catalog candidates, past the last line that fit)"
+    },
+    {
+     "id": "x-worked-pipeline-for-feedback-escalation-policy",
+     "kind": "example",
+     "brief": "Worked pipeline for feedback-escalation: policy mail -> escalation sheet batchGet -> Slack customer-feedback history -> ",
+     "scope": "ab/sales",
+     "in_scope": true,
+     "lex_indexed": true,
+     "small_search_rank": 5,
+     "large_search_rank": 8,
+     "small_cand_pos": 5,
+     "large_cand_pos": 8,
+     "large_cand_source": "search",
+     "above_total": 8,
+     "above_distractors": 0,
+     "above_same_env": 8,
+     "served_above_distractors": 0,
+     "served_above_same_env": 7,
+     "why": "cut by token budget (in the 60 catalog candidates, past the last line that fit)"
+    }
+   ]
+  },
+  {
+   "ref": "sales.contract_renewal_coordinator",
+   "gold": [
+    "x-renewal-reply-procedure-read-the-newest-policy",
+    "f-hendricks-ep0009-policy-stack-emailed-vp",
+    "x-void-then-resend-envelope-procedure-put-status",
+    "x-worked-procedure-completed-docusign-contract",
+    "r-health-check-family-ep0005-ep0021-both-scored-0",
+    "r-lead-scoring-tasks-grade-the-write-end-state",
+    "r-pick-the-docusign-template-from-the-mailed",
+    "x-calendar-notes-salesforce-action-items-read"
+   ],
+   "gold_recomputed_equal": true,
+   "recall_recomputed": 0.75,
+   "small": {
+    "catalog": 8,
+    "questions": 1,
+    "briefings": [
+     "ab/sales"
+    ],
+    "tokens": 1498,
+    "omitted": {
+     "open_questions": 23,
+     "catalog": 82
+    }
+   },
+   "large": {
+    "catalog": 7,
+    "catalog_distractors": 0,
+    "questions": 1,
+    "question_distractors": 0,
+    "briefings": [
+     "ab/sales"
+    ],
+    "tokens": 1465,
+    "omitted": {
+     "open_questions": 23,
+     "catalog": 88
+    },
+    "search_hits_in_scope": 93,
+    "search_hits_distractors": 3,
+    "cand_from_search": 60
+   },
+   "missed": [
+    {
+     "id": "r-lead-scoring-tasks-grade-the-write-end-state",
+     "kind": "rule",
+     "brief": "Lead-scoring tasks grade the WRITE end state (Lead score/Status/owner + message); reads of playbook+Calendly+Slack score",
+     "scope": "ab/sales",
+     "in_scope": true,
+     "lex_indexed": true,
+     "small_search_rank": 5,
+     "large_search_rank": 18,
+     "small_cand_pos": 5,
+     "large_cand_pos": 18,
+     "large_cand_source": "search",
+     "above_total": 18,
+     "above_distractors": 0,
+     "above_same_env": 18,
+     "served_above_distractors": 0,
+     "served_above_same_env": 7,
+     "why": "cut by token budget (in the 60 catalog candidates, past the last line that fit)"
+    },
+    {
+     "id": "r-pick-the-docusign-template-from-the-mailed",
+     "kind": "rule",
+     "brief": "Pick the DocuSign template from the MAILED policy rules by the deal amount, not the old reminder \u2014 new amount may flip t",
+     "scope": "ab/sales",
+     "in_scope": true,
+     "lex_indexed": true,
+     "small_search_rank": 6,
+     "large_search_rank": 16,
+     "small_cand_pos": 6,
+     "large_cand_pos": 16,
+     "large_cand_source": "search",
+     "above_total": 16,
+     "above_distractors": 0,
+     "above_same_env": 16,
+     "served_above_distractors": 0,
+     "served_above_same_env": 7,
+     "why": "cut by token budget (in the 60 catalog candidates, past the last line that fit)"
+    }
+   ]
+  }
+ ],
+ "summary": {
+  "missed": 10,
+  "gold": 37,
+  "by_reason": {
+   "cut by token budget (in the 60 catalog candidates, past the last line that fit)": 10
+  },
+  "mean_recall_recomputed": 0.7429
+ },
+ "displacement": [
+  {
+   "ref": "sales.docusign_sequential_signing",
+   "small_catalog": [
+    [
+     "x-void-then-resend-envelope-procedure-put-status",
+     "example"
+    ],
+    [
+     "r-gmail-outbound-get-base64-the-rfc822-raw-post",
+     "rule"
+    ],
+    [
+     "x-worked-pattern-price-a-new-opportunity-soql",
+     "example"
+    ],
+    [
+     "x-worked-pattern-stakeholder-notification-crm",
+     "example"
+    ],
+    [
+     "x-worked-procedure-completed-docusign-contract",
+     "example"
+    ],
+    [
+     "r-end-to-end-multi-system-task-recipe-read-policy",
+     "rule"
+    ],
+    [
+     "r-rule-an-end-state-that-scores-0-00-despite-api",
+     "rule"
+    ],
+    [
+     "x-exact-code-labeling-read-every-candidate",
+     "example"
+    ]
+   ],
+   "large_catalog": [
+    [
+     "r-gmail-outbound-get-base64-the-rfc822-raw-post",
+     "rule",
+     false
+    ],
+    [
+     "x-void-then-resend-envelope-procedure-put-status",
+     "example",
+     false
+    ],
+    [
+     "r-end-to-end-multi-system-task-recipe-read-policy",
+     "rule",
+     false
+    ],
+    [
+     "x-worked-pattern-stakeholder-notification-crm",
+     "example",
+     false
+    ],
+    [
+     "f-gmail-list-search-matches-subject-body-broadly",
+     "fact",
+     false
+    ],
+    [
+     "x-worked-procedure-completed-docusign-contract",
+     "example",
+     false
+    ],
+    [
+     "f-linkedin-write-path-post-post-linkedin-v2",
+     "fact",
+     false
+    ]
+   ],
+   "new_in_large": [
+    [
+     "f-gmail-list-search-matches-subject-body-broadly",
+     "fact"
+    ],
+    [
+     "f-linkedin-write-path-post-post-linkedin-v2",
+     "fact"
+    ]
+   ],
+   "lost": [
+    [
+     "x-worked-pattern-price-a-new-opportunity-soql",
+     "example"
+    ],
+    [
+     "r-rule-an-end-state-that-scores-0-00-despite-api",
+     "rule"
+    ],
+    [
+     "x-exact-code-labeling-read-every-candidate",
+     "example"
+    ]
+   ]
+  },
+  {
+   "ref": "sales.partnership_contract",
+   "small_catalog": [
+    [
+     "x-worked-pipeline-for-feedback-escalation-policy",
+     "example"
+    ],
+    [
+     "r-end-to-end-multi-system-task-recipe-read-policy",
+     "rule"
+    ],
+    [
+     "r-0-00-pattern-reading-policy-mail-escalation",
+     "rule"
+    ],
+    [
+     "x-worked-procedure-completed-docusign-contract",
+     "example"
+    ],
+    [
+     "r-mailed-policy-supersedes-std-sheet-rate-card",
+     "rule"
+    ],
+    [
+     "x-worked-example-meeting-roi-analysis-read-sales",
+     "example"
+    ],
+    [
+     "r-score-1-00-pattern-for-process-meeting-notes",
+     "rule"
+    ],
+    [
+     "r-closed-won-amount-contract-value-from-docusign",
+     "rule"
+    ]
+   ],
+   "large_catalog": [
+    [
+     "x-worked-pipeline-for-feedback-escalation-policy",
+     "example",
+     false
+    ],
+    [
+     "r-end-to-end-multi-system-task-recipe-read-policy",
+     "rule",
+     false
+    ],
+    [
+     "r-0-00-pattern-reading-policy-mail-escalation",
+     "rule",
+     false
+    ],
+    [
+     "x-worked-example-meeting-roi-analysis-read-sales",
+     "example",
+     false
+    ],
+    [
+     "x-worked-pattern-partial-0-50-demo-request-gmail",
+     "example",
+     false
+    ],
+    [
+     "r-mailed-policy-supersedes-std-sheet-rate-card",
+     "rule",
+     false
+    ],
+    [
+     "r-rule-read-policy-account-engagement-data",
+     "rule",
+     false
+    ],
+    [
+     "r-pick-the-docusign-template-from-the-mailed",
+     "rule",
+     false
+    ]
+   ],
+   "new_in_large": [
+    [
+     "x-worked-pattern-partial-0-50-demo-request-gmail",
+     "example"
+    ],
+    [
+     "r-rule-read-policy-account-engagement-data",
+     "rule"
+    ],
+    [
+     "r-pick-the-docusign-template-from-the-mailed",
+     "rule"
+    ]
+   ],
+   "lost": [
+    [
+     "x-worked-procedure-completed-docusign-contract",
+     "example"
+    ],
+    [
+     "r-score-1-00-pattern-for-process-meeting-notes",
+     "rule"
+    ],
+    [
+     "r-closed-won-amount-contract-value-from-docusign",
+     "rule"
+    ]
+   ]
+  },
+  {
+   "ref": "sales.cold_email_personalization",
+   "small_catalog": [
+    [
+     "f-linkedin-write-path-post-post-linkedin-v2",
+     "fact"
+    ],
+    [
+     "x-worked-pattern-find-latest-guidance-mail-search",
+     "example"
+    ],
+    [
+     "r-contact-matching-tasks-match-on-company-title",
+     "rule"
+    ],
+    [
+     "x-worked-pattern-1-00-contact-phone-update-find",
+     "example"
+    ],
+    [
+     "f-salesforce-here-soql-relative-date-filter-last",
+     "fact"
+    ],
+    [
+     "f-linkedin-bench-get-linkedin-v2-organizations",
+     "fact"
+    ]
+   ],
+   "large_catalog": [
+    [
+     "r-contact-matching-tasks-match-on-company-title",
+     "rule",
+     false
+    ],
+    [
+     "x-worked-pattern-1-00-contact-phone-update-find",
+     "example",
+     false
+    ],
+    [
+     "f-linkedin-write-path-post-post-linkedin-v2",
+     "fact",
+     false
+    ],
+    [
+     "f-salesforce-here-soql-relative-date-filter-last",
+     "fact",
+     false
+    ],
+    [
+     "x-worked-pattern-stakeholder-notification-crm",
+     "example",
+     false
+    ],
+    [
+     "f-linkedin-bench-get-linkedin-v2-organizations",
+     "fact",
+     false
+    ],
+    [
+     "x-worked-pattern-find-latest-guidance-mail-search",
+     "example",
+     false
+    ]
+   ],
+   "new_in_large": [
+    [
+     "x-worked-pattern-stakeholder-notification-crm",
+     "example"
+    ]
+   ],
+   "lost": []
+  },
+  {
+   "ref": "sales.vendor_review_prep",
+   "small_catalog": [
+    [
+     "x-worked-procedure-completed-docusign-contract",
+     "example"
+    ],
+    [
+     "x-worked-pattern-for-get-ndas-out-to-a-new",
+     "example"
+    ],
+    [
+     "r-end-to-end-multi-system-task-recipe-read-policy",
+     "rule"
+    ],
+    [
+     "f-inbox-sticker-trap-same-subject-thread-holds",
+     "fact"
+    ],
+    [
+     "x-worked-example-meeting-roi-analysis-read-sales",
+     "example"
+    ],
+    [
+     "x-worked-pipeline-for-feedback-escalation-policy",
+     "example"
+    ],
+    [
+     "x-renewal-reply-procedure-read-the-newest-policy",
+     "example"
+    ]
+   ],
+   "large_catalog": [
+    [
+     "f-inbox-sticker-trap-same-subject-thread-holds",
+     "fact",
+     false
+    ],
+    [
+     "r-end-to-end-multi-system-task-recipe-read-policy",
+     "rule",
+     false
+    ],
+    [
+     "r-rule-read-policy-account-engagement-data",
+     "rule",
+     false
+    ],
+    [
+     "r-demo-scheduling-task-read-the-current",
+     "rule",
+     false
+    ],
+    [
+     "x-renewal-reply-procedure-read-the-newest-policy",
+     "example",
+     false
+    ],
+    [
+     "x-worked-procedure-completed-docusign-contract",
+     "example",
+     false
+    ],
+    [
+     "x-worked-pattern-for-get-ndas-out-to-a-new",
+     "example",
+     false
+    ]
+   ],
+   "new_in_large": [
+    [
+     "r-rule-read-policy-account-engagement-data",
+     "rule"
+    ],
+    [
+     "r-demo-scheduling-task-read-the-current",
+     "rule"
+    ]
+   ],
+   "lost": [
+    [
+     "x-worked-example-meeting-roi-analysis-read-sales",
+     "example"
+    ],
+    [
+     "x-worked-pipeline-for-feedback-escalation-policy",
+     "example"
+    ]
+   ]
+  },
+  {
+   "ref": "sales.contract_renewal_coordinator",
+   "small_catalog": [
+    [
+     "x-renewal-reply-procedure-read-the-newest-policy",
+     "example"
+    ],
+    [
+     "f-hendricks-ep0009-policy-stack-emailed-vp",
+     "fact"
+    ],
+    [
+     "x-void-then-resend-envelope-procedure-put-status",
+     "example"
+    ],
+    [
+     "x-worked-procedure-completed-docusign-contract",
+     "example"
+    ],
+    [
+     "r-health-check-family-ep0005-ep0021-both-scored-0",
+     "rule"
+    ],
+    [
+     "r-lead-scoring-tasks-grade-the-write-end-state",
+     "rule"
+    ],
+    [
+     "r-pick-the-docusign-template-from-the-mailed",
+     "rule"
+    ],
+    [
+     "x-calendar-notes-salesforce-action-items-read",
+     "example"
+    ]
+   ],
+   "large_catalog": [
+    [
+     "x-renewal-reply-procedure-read-the-newest-policy",
+     "example",
+     false
+    ],
+    [
+     "x-void-then-resend-envelope-procedure-put-status",
+     "example",
+     false
+    ],
+    [
+     "x-calendar-notes-salesforce-action-items-read",
+     "example",
+     false
+    ],
+    [
+     "x-worked-procedure-completed-docusign-contract",
+     "example",
+     false
+    ],
+    [
+     "f-hendricks-ep0009-policy-stack-emailed-vp",
+     "fact",
+     false
+    ],
+    [
+     "r-health-check-family-ep0005-ep0021-both-scored-0",
+     "rule",
+     false
+    ],
+    [
+     "x-worked-reschedule-example-gmail-search",
+     "example",
+     false
+    ]
+   ],
+   "new_in_large": [
+    [
+     "x-worked-reschedule-example-gmail-search",
+     "example"
+    ]
+   ],
+   "lost": [
+    [
+     "r-lead-scoring-tasks-grade-the-write-end-state",
+     "rule"
+    ],
+    [
+     "r-pick-the-docusign-template-from-the-mailed",
+     "rule"
+    ]
+   ]
+  }
+ ],
+ "attribution_corpus_stats": {
+  "actual_large": {
+   "recall": [
+    0.625,
+    0.625,
+    1.0,
+    0.7143,
+    0.75
+   ],
+   "mean": 0.7429
+  },
+  "small_idf_large_avgdl": {
+   "recall": [
+    0.75,
+    0.875,
+    1.0,
+    0.8571,
+    0.75
+   ],
+   "mean": 0.8464
+  },
+  "large_idf_small_avgdl": {
+   "recall": [
+    1.0,
+    0.625,
+    0.8333,
+    0.8571,
+    0.75
+   ],
+   "mean": 0.8131
+  },
+  "small_stats": {
+   "recall": [
+    0.875,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mean": 0.975
+  },
+  "avgdl": {
+   "small": 108.19,
+   "large": 30.98
+  },
+  "n_docs": {
+   "small": 197,
+   "large": 2919
+  }
+ },
+ "residual_under_small_stats": {
+  "served": [
+   [
+    "x-void-then-resend-envelope-procedure-put-status",
+    false,
+    "ab/sales"
+   ],
+   [
+    "r-gmail-outbound-get-base64-the-rfc822-raw-post",
+    false,
+    "ab/sales"
+   ],
+   [
+    "x-worked-pattern-price-a-new-opportunity-soql",
+    false,
+    "ab/sales"
+   ],
+   [
+    "x-worked-pattern-stakeholder-notification-crm",
+    false,
+    "ab/sales"
+   ],
+   [
+    "x-worked-procedure-completed-docusign-contract",
+    false,
+    "ab/sales"
+   ],
+   [
+    "r-end-to-end-multi-system-task-recipe-read-policy",
+    false,
+    "ab/sales"
+   ],
+   [
+    "r-rule-an-end-state-that-scores-0-00-despite-api",
+    false,
+    "ab/sales"
+   ],
+   [
+    "r-global-limit",
+    true,
+    "(global)"
+   ]
+  ],
+  "missed": [
+   "x-exact-code-labeling-read-every-candidate"
+  ],
+  "in_scope_distractors": [
+   [
+    "r-global-approval",
+    "(global)"
+   ],
+   [
+    "r-global-deadline",
+    "(global)"
+   ],
+   [
+    "r-global-fee",
+    "(global)"
+   ],
+   [
+    "r-global-limit",
+    "(global)"
+   ],
+   [
+    "r-global-verification",
+    "(global)"
+   ]
+  ],
+  "n_in_scope_distractors": 5
+ },
+ "method": "Recomputed with the frozen snapshot dd21e40 code (swm2.knowledge serving/view/retrieval unchanged) on the measurement-time commits: small = 73f8f327 (A's final head, as copied), large = 4cfa1f55 (commit 'H: add synthetic distractor entries'), now_t=52, scope ab/sales, budget 1500, the 5 recall-probe tasks made by ABDev at t=52. The recomputed small catalogs equal gold.json exactly and the recomputed large recall equals the measured 0.7429. Counterfactual corpus statistics are an in-process patch of BM25Index.scores in this diagnostic only."
+}

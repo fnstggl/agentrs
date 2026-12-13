@@ -1,0 +1,121 @@
+{
+ "criterion": "B",
+ "env": "toy",
+ "llm": "fake",
+ "label": "mechanics only, not evidence (scripted fake LLMs; toy environment)",
+ "thresholds": {
+  "accuracy_gt_frequency": true,
+  "logloss_lt_frequency": true,
+  "counterfactual_checked_min": 1,
+  "counterfactual_correct_min": 1,
+  "llm_baseline": "accuracy_gt_llm (live only)"
+ },
+ "measured": {
+  "tasks": 30,
+  "logged_pre_action": {
+   "n": 60,
+   "accuracy": 0.8,
+   "calibration": {
+    "0.3-0.4": {
+     "n": 3,
+     "acc": 0.667
+    },
+    "0.4-0.5": {
+     "n": 4,
+     "acc": 0.75
+    },
+    "0.5-0.6": {
+     "n": 7,
+     "acc": 0.429
+    },
+    "0.6-0.7": {
+     "n": 5,
+     "acc": 0.6
+    },
+    "0.7-0.8": {
+     "n": 7,
+     "acc": 0.857
+    },
+    "0.8-0.9": {
+     "n": 4,
+     "acc": 1.0
+    },
+    "0.9-1.0": {
+     "n": 27,
+     "acc": 1.0
+    }
+   }
+  },
+  "prequential": {
+   "n": 60,
+   "wm_accuracy": 0.8167,
+   "frequency_accuracy": 0.6833,
+   "wm_logloss_bits": 0.9229,
+   "frequency_logloss_bits": 0.8936
+  },
+  "counterfactual": {
+   "checked": 6,
+   "correct": 6,
+   "rows": [
+    {
+     "ref": "toy-s0-0030",
+     "action": "refund",
+     "predicted": "err:Error: order is not delivered",
+     "p": 0.681,
+     "observed": "err:Error: order is not delivered",
+     "correct": true
+    },
+    {
+     "ref": "toy-s0-0030",
+     "action": "escalate",
+     "predicted": "ok",
+     "p": 0.929,
+     "observed": "ok",
+     "correct": true
+    },
+    {
+     "ref": "toy-s0-0031",
+     "action": "refund",
+     "predicted": "err:Error: amount exceeds the order total",
+     "p": 0.847,
+     "observed": "err:Error: amount exceeds the order total",
+     "correct": true
+    },
+    {
+     "ref": "toy-s0-0031",
+     "action": "escalate",
+     "predicted": "ok",
+     "p": 0.929,
+     "observed": "ok",
+     "correct": true
+    },
+    {
+     "ref": "toy-s0-0032",
+     "action": "refund",
+     "predicted": "ok",
+     "p": 0.74,
+     "observed": "ok",
+     "correct": true
+    },
+    {
+     "ref": "toy-s0-0032",
+     "action": "escalate",
+     "predicted": "ok",
+     "p": 0.929,
+     "observed": "ok",
+     "correct": true
+    }
+   ]
+  },
+  "llm_baseline": "not run (needs the live executor LLM)"
+ },
+ "pass": false,
+ "status": "fail",
+ "notes": [
+  "baseline (ii) 'executor LLM prompted without the WM at equal context' is not implemented in this wave"
+ ],
+ "needs_live_run": [
+  "executor-LLM-without-WM prediction baseline at equal context"
+ ],
+ "seconds": 4.9
+}

@@ -1,0 +1,109 @@
+{
+ "criterion": "I",
+ "env": "ab",
+ "llm": "live",
+ "label": "live LLM run (dev environment)",
+ "thresholds": {
+  "digests_equal": [
+   "briefing",
+   "predictions",
+   "wm_hypotheses",
+   "repo_content",
+   "repo_tree",
+   "skills"
+  ],
+  "stream_completes": true
+ },
+ "measured": {
+  "killed_rc": -9,
+  "resumed_rc": 0,
+  "refs": [
+   "marketing.ad_platform_audit",
+   "marketing.newsletter_dedup",
+   "marketing.influencer_outreach",
+   "marketing.customer_story_intake",
+   "marketing.landing_page_optimization",
+   "marketing.industry_event_tracking",
+   "marketing.linkedin_speaker_outreach",
+   "marketing.campaign_calendar",
+   "marketing.event_followup_personalization",
+   "marketing.competitive_response_plan"
+  ],
+  "restart_pos": 4,
+  "equal_at_restart": {
+   "briefing": true,
+   "predictions": true,
+   "wm_hypotheses": true,
+   "repo_content": true,
+   "repo_tree": true,
+   "skills": true,
+   "repo_head": true
+  },
+  "final_pos": 10,
+  "repo_restored": [
+   {
+    "discarded_ref": "refs/swm2/discarded/10814f83ff10c88724b94caf59c1409bfe1a8da1",
+    "from": "10814f83ff10c88724b94caf59c1409bfe1a8da1",
+    "head": "e8d611cf4d9b88da1eb9ed2a4b3c2f969d120edf",
+    "mode": "reset",
+    "new_commit": false,
+    "to": "e8d611cf4d9b88da1eb9ed2a4b3c2f969d120edf"
+   }
+  ],
+  "killed_in_l2_of": "ep0005"
+ },
+ "pass": true,
+ "status": "pass",
+ "notes": [
+  "one stream SIGKILLed inside the L2 session of task 5 (when that session asks for its second learner turn), then resumed from its checkpoint; equality at restart and stream continuity (no uninterrupted reference run: live outputs differ)"
+ ],
+ "needs_live_run": [],
+ "seconds": 479.4,
+ "protocol": {
+  "max_turns": 50,
+  "max_actions": 0,
+  "execute_final_turn": false,
+  "show_budget": true,
+  "source": "automationbench scripts/eval.py max_turns=50; verifiers MultiTurnEnv"
+ },
+ "reps": 3,
+ "flagged_task_episodes": [],
+ "write_policy": "enforce",
+ "write_refusals": {
+  "write_calls": 39,
+  "refused": 2,
+  "refusal_rate": 0.0513,
+  "merged_at_write": 0,
+  "by_tag": {
+   "ids": 1,
+   "outcome": 1
+  },
+  "by_tool": {
+   "kn_add": 2
+  },
+  "sample": [
+   {
+    "system": "system",
+    "episode": "ep0002",
+    "tool": "kn_add",
+    "tag": "ids",
+    "kind": "fact",
+    "brief": "Gmail send needs a base64url raw RFC-2822 message: build with get_base64, then post gmail/v1/users/{id}/messages/send with args.body.raw; returns {id,threadId,labelIds:[\"SENT\"]}",
+    "reason": "not written [ids]: the brief names record or episode identifiers: 'RFC-2822' (episode or record counter). A brief is the catalog line every later episode chooses from, so state the transferable claim without them (keep ids and episode details in the body), or mark the entry episode_scoped if it only"
+   },
+   {
+    "system": "system",
+    "episode": "ep0006",
+    "tool": "kn_add",
+    "tag": "outcome",
+    "kind": "rule",
+    "brief": "Writing a recommendation list scores only partial credit even when the write succeeds and is self-consistent; grading depends on the reviewer's expected event set, levels and priority values",
+    "reason": "not written [outcome]: this entry is an outcome lesson (states what is graded (credit, grad, scor)) but cites automationbench:ep0006 (score 0.6). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scor"
+   }
+  ]
+ },
+ "time_window_utc": [
+  "2026-12-10T04:24:42+00:00",
+  "2026-12-10T04:32:41+00:00"
+ ]
+}

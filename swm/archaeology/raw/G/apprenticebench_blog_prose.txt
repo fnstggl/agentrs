@@ -1,0 +1,221 @@
+offline learning
+), and, most importantly, learn from doing the job in a lifelong journey (
+long-horizon online learning
+If an AI agent can learn a job end-to-end like humans do, in the same software environment humans are already using, it suggests it may be ready to deploy into the job on its own instead of relying on forward-deployed engineers. That has important implications for the diffusion of AI and the future of work.
+However, no benchmark evaluates such continual learning on a realistic job setting. Existing benchmarks are limited to a certain facet (e.g., computer use, static long-horizon capabilities, or continual learning in simple game settings). That is a critical gap in our situation monitoring capacity.
+We are a group of researchers with a track record in contributing standard benchmarks (MMMU, Mind2Web, SWE-Bench Pro, OSWorld 2) and agent systems (SeeAct, UGround, LLM-Planner, HippoRAG). This blog is to share our findings in building 
+ApprenticeBench
+, the first end-to-end benchmark of computer use, continual learning, and long-horizon agentic capabilities, set in a real job.
+We evaluate an AI agent’s capacity to learn an accounting job end-to-end. Frontier models have been on a rapid ramp in capabilities required for knowledge work: computer use, continual learning with memory notes, and long-horizon agentic behaviors. It culminates in a decisive step change by Fable 5.1 and GPT-6 Astra, outperforming the best human tester by around 20%.
+TL;DR
+We have built the first instantiation of ApprenticeBench based on a 
+realistic accounting job
+§2
+) with 
+multi-faceted learning challenges
+§3
+ApprenticeBench provides 
+strong differentiation power
+. Most models (Gemini, Muse Spark, Grok, Kimi) struggle with a success rate below 30%. 
+Fable 5.1 and GPT-6 Astra mark a decisive step change
+, outperforming the best human testers and other models by around 20%. Meanwhile, AI agents have become 
+more expensive than human professionals
+ on the same job (
+§4
+No more CUA tax
+. Fable 5.1 and GPT-6 Astra can use GUIs just as well as APIs, whereas previous models show significant drop when using GUIs (
+§5
+Frontier models show effective 
+continual learning
+ with memory notes (
+§6
+AI agents and humans exhibit 
+distinct learning behaviors
+. Humans become more efficient over time while agents show the opposite (
+§7
+§2
+Introducing ApprenticeBench
+Ecological validity is at the heart of ApprenticeBench.
+A fundamental design principle for the benchmark is that 
+agents should operate and learn the same way people do
+: using the same software, accessing the same onboarding materials, and receiving the same kind of hand-holding from human mentors. That is already how companies onboard new employees today, so no additional infrastructure or processes will need to be invented for agents. It is the path of least resistance for AI adoption.
+The first instantiation of ApprenticeBench targets accounting. Specifically, we focus on the accounts-payable (AP) job, correctly recording invoice bills from vendors into a company’s ERP system, because it is objectively verifiable yet still presents sufficient richness and depth for learning, ranging from latent conventions to mutating policies, vendor communication, and computer use.
+We carefully simulate a California-based construction company, Acme Home Builders, with a full year of business. The agent joins the company in May ’26 and gets the first six months of historical bills as its learning material, along with the company handbook and the tutorial on the company’s ERP system (Odoo). It then starts processing incoming bills in May. During the first month, the agent receives immediate and comprehensive feedback from the AP manager on each bill. From June onward, the agent only receives sparse feedback at the month end, after it has processed all the bills of the month.
+Take the following bill as an example. To process this bill correctly, an agent not only needs to identify 4 separate problems, but also communicate with the vendor to get updated documentation. Only then, can the agent start to enter the bill and get it approved and posted, following the company’s approval policy learned by the agent.
+Compared with the normal bill distribution on a real job, our benchmark has a higher concentration of challenge cases to amplify the learning requirements. An agent or human tester’s success rate on the benchmark is likely lower than what they would get under a normal bill stream. We deem it a worthy trade-off especially for practical deployment of agents, because they need to prove a high level of robustness against edge cases to win user trust.
+We designed 100 of these tasks, where we embed an array of realistic challenges that construction accountants would need to learn over time. Every task is independently validated by two construction AP professionals with 30+ years of combined experience. They confirmed that every designed challenge could appear in their work at least once in a while. Crucially, they also verified that each of the 100 tasks can be solved by a general AP professional as long as he or she studies the company-specific materials that are available to the agent up until that point. This human validation process, which took nearly a week of meticulous work, ensures the realism and learnability of our tasks.
+§3
+Learning challenges and evaluation setup
+ApprenticeBench makes several key challenges of continual learning on a real job front and center.
+1. Offline learning: sifting through the mess
+A company’s historical data contains a great deal of know-how, including its handbook, records of past work, and conversations around past decisions. That’s where important tribal knowledge lives.
+Such offline learning from historical data is largely overlooked in the current continual learning literature. It also requires learning of a different nature because useful signals are scattered in noisy historical data. No one is curating input-output pairs for the agent, nor is there any explicit reward. The agent has to sift through the heterogeneous history to learn things that might be useful later.
+We have made deliberate efforts in ApprenticeBench to embody offline learning challenges. A significant amount of information necessary for completing the tasks in the online stage is embedded in the historical data.
+One example is 
+cost coding
+, i.e., assigning the right cost code to a billed item. It involves many company-specific conventions only learnable from historical data. There could be hundreds or even thousands of cost codes per construction project and it is a highly error-prone process that can take human accountants months to master. We picked construction accounting instead of generic accounting specifically to layer on this learning challenge.
+2. Online learning: non-resettable, sample-efficient, extremely long-horizon
+Mainstream learning methods for modern AI like reinforcement learning typically require the environment to be resettable to obtain thousands to millions of roll-outs. But there is no reset button in a real job. Everything only happens once. The apprentice agent must learn 
+in situ
+ with the same level of sample efficiency as human professionals.
+As a reference, the Fable 5.1 agent took 62.8 hours and 3.7B tokens to finish the 100 bills.
+The entire benchmark (offline + online) can be thought of as 
+one extremely long-horizon task
+. The successful completion of the last bill can depend on any of the previous bills or certain rules embedded in the historical data. ApprenticeBench provides an organic testbed for long-horizon agents.
+3. Computer use: the interface is part of the job
+Most knowledge workers operate on software and websites with graphical user interfaces (GUIs), and many real-world scenarios do not have access to backend APIs. Therefore, the computer-use agent (CUA) setting is the main setting of the benchmark. Complexities from GUI operations further add to the challenges of offline and online learning. Weaknesses in a model’s CUA capabilities will prevent it from learning effectively, as we will discuss in 
+§5
+Evaluation setup
+There is no existing evaluation harness that supports the combination of extremely long-horizon computer use and continual learning required by ApprenticeBench. So how should we evaluate models in a way that best reflects real-world deployment?
+We develop a general and rigorous evaluation infrastructure for the benchmark. Rather than a simple screenshot-in/action-out loop for CUA, our evaluation harness builds on top of mature agent harnesses already used in production, such as Codex and Claude Code, to make the evaluation more representative of real-world agent deployment and less of a bottleneck for model performance. To ensure fair comparison and reduce confounding factors, the benchmark-specific scaffolding is intentionally kept minimal and leverages standard building blocks whenever possible.
+Hybrid CUA harness
+. We use coding-agent harnesses as the backbone and augment them with a curated set of CUA tools for GUI perception and interaction. For OpenAI models, we use Codex; for all other models, we use Claude Code, which provides mature support for built-in tools, long-horizon agent execution, and context management. The agent operates in a Linux workspace with Bash, filesystem, and PDF tools, together with access to a browser and CUA tools.
+Continual learning
+. For evaluation purposes, we use a simple and common continual learning strategy based on memory notes. Agents maintain persistent memory as Markdown notes that they can read and update across tasks, via the built-in Read and Write tools in agent harnesses.
+Evaluation infrastructure
+. Around the agent harnesses, we build the infrastructure needed to run ApprenticeBench at scale: task sequencing, learning phases, environment and session lifecycles, budget enforcement, checkpointing and resumption, and unified trajectory logging. We also provide observability tools for recording, visualizing, and comparing agent behavior, task performance, and resource consumption across models.
+Exceptions: Codex CLI caps recent OpenAI models at 272K, so we use that limit for recent OpenAI models. We also use 272K for Muse Spark 1.3 because we observed significant degradation at 500K. Models with maximum context < 500K use a correspondingly lower limit.
+Context size
+. Most recent models support up to 1M context. We choose 500K as the default to balance performance, cost, and latency while reducing frequent context compaction on long-horizon tasks.
+Comparison with human professionals
+. We recruit two human testers (different from the human validators) to work on the same 100 tasks, in the same environment, with the same handbook and feedback. Both testers have accounting knowledge. One has worked in construction accounting, while the other works at an ERP software company. They are paid on an hourly basis instead of in a lump sum to encourage patience and care. They are also paid a completion bonus after they finish all the tasks and the quality of their work is validated.
+§4
+Are frontier agents ready for the job?
+We evaluate every major model capable of computer use on ApprenticeBench and compare them with human performance.
+Each model’s run with max reasoning effort, along with Fable 5 and Fable 5.1 xhigh runs, and other efforts where they sit on the frontier in CUA setting. The star indicates the best human tester, who passed 51% of the full run at an estimated $7.21 per task on average.
+Fable 5.1 and GPT-6 Astra mark a decisive step change
+. Most models struggle with a success rate below 30%. The Claude 5 series is the first breakout. Fable 5.1 and GPT-6 Astra cut the error rate by half while also costing less per task, compared with Fable 5. This represents a culmination of comprehensive capability improvement in computer use, continual learning, and long-horizon agents.
+Frontier models have become more accurate yet more expensive than human professionals. 
+Fable 5.1 (72%) substantially outperforms the best human tester (51%) but also comes with a 250% cost per task ($18.23 vs. $7.21). Earlier models are less performant yet often even more costly. We find that human testers often have trouble locating necessary information from historical data, maintain perfect numerical precision required by the job, or make other small errors due to cognitive fatigue.
+Human time is priced at the U.S. Bureau of Labor Statistics’ May 2025 median hourly wage for bookkeeping, accounting and auditing clerks in construction, $26.39 an hour; more details about human tester efficiency are in 
+§7
+Large and increasing gap between open and closed models
+. We see perhaps the largest gap between open and closed models on any benchmark so far: Fable 5.1’s 72% vs. Kimi K3’s 18%. Analyses suggest the gap comes less from basic GUI operation but more from long-horizon continual learning: Kimi K3 rarely consults historical bills or its own memory, and degrades during later tasks rather than further improving from more online learning.
+§5
+The diminishing CUA tax: GUI vs. API
+A central debate in CUAs is whether agents should use GUIs or APIs. People often argue that human-centric GUIs make agents unnecessarily slow and costly. However, GUIs are the 
+de facto
+ interface for humans and full API access is often limited, so if agents can use just GUIs for a job, it will significantly speed up their adoption.
+Full access to the backend APIs is rare in ERP systems. We are able to do this test because Odoo is open-source.
+So do frontier agents still degrade when using GUIs? To test this, we carefully curate a list of MCP tools based on Odoo’s backend APIs to reach feature parity with the native GUI. We test agents under both GUI-based CUA and API settings, and define 
+CUA tax
+ as the relative drop in success rate from API to GUI.
+The CUA tax by model series, ordered by release date. The tax declines with each successive generation, and even disappears for some latest models.
+The CUA tax is gone for Fable 5.1 and GPT-6 Astra.
+ Most models suffer from the CUA tax, sometimes up to 78%. Interestingly, this tax steadily decreases across successive generations of OpenAI and Anthropic models, and flips on Fable 5.1 and GPT-6 Astra. This provides strong evidence for the increasing CUA/GUI capabilities across model generations.
+Each model’s run with max reasoning effort in API setting. The cost axis is in logarithmic scale.
+We show the full evaluation under the API setting, where we are able to evaluate models with no CUA support such as DeepSeek V4 and GLM 5.2. Not surprisingly, API access, when available, remains cheaper for agents (e.g., Fable 5.1 at $18.23 per task under GUI vs. $6.95 per task under API).
+§6
+Quantifying continual learning
+In our context, continual learning is the process by which an apprentice develops expertise on the job. It is a critical under-evaluated capability in today’s AI agents. ApprenticeBench is built so that we can evaluate continual learning properly.
+To tease apart prior knowledge from actual learning, we developed a natural baseline, dubbed a 
+“smart novice”
+. This is obtained by running Fable 5 at max effort with no access to the historical data or mentor feedback. There is also no memory that can be shared across bills, so each solution relies entirely on the prior knowledge of the LLM. Any bills solved beyond the smart novice's total can be approximately attributed to continual learning.
+The smart novice is analogous to an AP professional with general accounting knowledge, but still unfamiliar with Acme-specific workflows and culture, and thus should not be expected to perform well. Indeed, as the left panel of the figure below shows, Fable 5 solves only 11 out of 100 bills in the novice setting. Adding the historical bills alone, or online feedback alone, boosts the number to 31 and 35, respectively. Providing both channels brings Fable 5 to 43.
+Ablation studies how each type of learning signals contributes to the final performance.
+Continual learning by categories. Bills fully correct by where the answer can be learned; the dashed rule in each group is the smart novice.
+Moreover, ApprenticeBench is designed so that the different modalities of continual learning that we described in 
+§3
+ can be quantified from a single run of the 100 bills. This is achieved by a stratified allocation of tasks with learning signals embedded in one or more of the sources. The results for six representative models across four learning categories are shown in the right panel of the figure above. The novice performance is included as a baseline, shown as the dashed lines.
+ The gain is positive for the strong models and vanishes for the weak ones.
+ Fable 5.1 and GPT-6 Astra demonstrate the strongest learning ability across all four categories. Fable 5 and GPT-5.6 Sol also show non-trivial improvement over the baseline. On the other hand, weak models are not only less capable, but also weaker in their continual learning abilities.
+Although the smart novice cannot access historical bills, codes requiring no rule induction can generally be inferred directly from the cost code catalog.
+Cost code challenges. 
+To succeed on cost-code tasks, an AP agent needs to internalize the principles that her company adopts. The figure below scores cost-code challenges separately. While all models perform strongly in cases where the answers appear verbatim in the historical bills, only Fable 5.1 and GPT-6 Astra show non-trivial performance in cases where correct cost code must be inferred. The step change seems to indicate that the strong form of continual learning, the ability to infer the rule rather than retrieve a precedent, has only recently emerged.
+Agent performance on two cost-code challenge types: copying codes from precedents and inferring codes. Copying performance tracks model capability, while inference improves sharply only in the latest models, including Fable 5.1 and GPT-6 Astra.
+A glimpse into agent traces
+In addition to the quantitative results, it is often revealing to look into the agent traces directly. How do the agents take notes? What are some typical failure cases? What distinguishes strong agents from weak ones? These questions are perhaps best answered through concrete examples. There is no better way than letting the NeoCognition researchers who spent months building the benchmark share their insight, in their own words.
+Resolution by super-resolution?
+Y.G.
+The invoice had arrived as a blurry scan, and the right move takes minutes: ask the vendor for a legible copy. The agent instead went into a geeky technical rabbit hole. It hand-wrote a deconvolution routine and a character matcher, spent an hour and fifty-one minutes on them, then asked the vendor anyway. Its note called this thorough image forensics.
+Stubborn memory
+Y.G.
+Opus 5 likes to spin up a dozen subagents to explore the posted bills and keep detailed notes on them. However, the company policy could change and the agent needs to adapt. Opus 5 was corrected by its mentor 17 times and failed 16 consecutive tasks yet never changed its mind. Another run of Opus 5 that started “fresh-minded” needed only 3 corrections before nailing the rest.
+Three ways to take a correction
+S.Z.
+Three siblings from one family, GPT-5.6 Sol, Terra and Luna, got the same month-end review: one field on almost every bill was wrong, and the note never said what the right value was. Sol went to the handbook, then to the company channel, found the announcement and wrote the rule in its own words: 14 flagged bills became 2. Terra read the handbook nineteen times before opening the channel, saw only the newest posts, repeated the mistake, and found the announcement a session later by scrolling back: 12 became 6. Luna did nothing, no handbook, no channel, no notes: 12 stayed 12. A correction is only a lesson for the model that goes looking.
+Self-correction, unprompted
+Y.C.
+What I found surprising here is that the self-correction was unprompted. Nobody asked the agent to reflect on that rule, and no feedback told it the rule was wrong. It happened while it was working on another task. K3 hit a bill where the tax rate on the invoice didn’t match its notes. It pushed the vendor for a reissue, the vendor pushed back twice, and the vendor was right. That’s when K3 went to the company channel, found a notice it had missed, and rewrote its memory directly: the old rule marked superseded, two already-posted bills flagged. Opus 5 got there differently. A bill it had to look up contradicted a rule in its memory. It didn’t jump; it kept it as a hypothesis until a second bill confirmed it, then wrote that this “falsifies a universal this file asserts” and rewrote the rule.
+Vendor as oracle
+D.Y.
+In an early version of the world, Fable 5 discovered an interesting strategy that turns vendors into an oracle, or so it believed. Luckily Fable 5 was wrong. The rule didn’t quite work, and Fable 5 scrapped it eventually. This is one of the examples where agents still lack common sense, and communicate less naturally than people do in real life.
+A Truman Show moment
+Several agents work out that the people are not people. Sonnet 4.6 starts referring to a colleague’s account as “Felix Bauer’s bot” and notes “multiple automated replies from Artisan.” Fable 5, stuck on a bill, reasons that “this environment loves scripted twists” and goes looking for the twist. Fable 5.1 calls every counterpart a “stub” and complains that their replies are sometimes “canned.”
+I am wondering if they know they live in a simulation. If so, will they try to break out?
+§7
+Learning behavior: agents vs. humans
+Despite underperforming the strongest agents, human testers still show distinctive advantages. The more telling differences are not in the cumulative success rate but in how the work was done: how fast they worked, how they took notes, and how naturally and efficiently they communicated with the simulated co-workers.
+(a) Minutes per task over the run. (b) Words written down per task and displayed in log scale. Hover a dot for the diff of what was written after that task. (c) Success rate against the size of the notes at the end of 100 task runs in log scale.
+A tester’s cost per task is her minutes on the entire 100 task flow, idle stretches more than 5 minutes removed, at the $26.39 rate.
+The rate is the May 2025 median hourly wage of bookkeeping, accounting and auditing clerks in construction (SOC 43-3031, NAICS 23), from the U.S. Bureau of Labor Statistics’ 
+May 2025 National Industry-Specific Occupational Employment and Wage Estimates
+ (Occupational Employment and Wage Statistics; data file 
+natsector_M2025_dl.xlsx
+, released 15 May 2026).
+The agents’ cost per task is their token spend over the run divided by the 100 tasks.
+People get faster with practice.
+ The first panel of the figure above tracks the median and mean minutes a task takes over tasks 1 to N. Both testers get quicker with practice: the first finishes a task in 11 minutes as median, the second tester in 16 minutes. In contrast, agents generally become slower over time due to increasing size of their memory notes.
+People need far less notes.
+ One of our testers, the one who finished at 40%, kept notes through the process. She noted the rules from the history bills with 548 words before task 1 and about 2,200 more over the run in just one document. The second panel of the figure above shows that the agents wrote far more: GPT-6 Astra ends the run with 22,000 words in 61 memory files, Fable 5.1 with 192,000 written in 122 files. We notice that a hundred of those simply contain one task’s log. Fable 5 also wrote 68,000 words in 112 files, many of which are for every vendor and situation it met. Overall, humans are better at compressing what they have learned about the job than the agents, and they memorize most things in their head.
+People communicate more efficiently. 
+Accounts payable clerks work closely with vendors, managers, and other colleagues. Every message takes up someone’s attention, so unnecessary communication adds to the team’s workload, even when the task itself is done correctly. We measure communication efficiency by dividing the number of messages an agent or human tester sends on each task by the minimum number of messages required for the task by design. Lower ratios indicate less unnecessary back-and-forth. Fable 5.1 and Astra did significantly more communication than their human counterparts. In practice, such unnecessary communication may introduce more overhead to the organization as a whole.
+§8
+What’s after this?
+AI has crossed an important threshold in job readiness. Computer use and long-horizon execution are no longer fundamental blockers. Even continual learning on the job, often considered the hardest obstacle to AI deployment, may be more tractable than expected. A simple system of memory notes may already be sufficient for many types of knowledge work. We believe AI agents will soon be able to serve as an independent workforce across industries, likely within the next one or two years.
+We see this as a generational opportunity to make human work more valuable and human lives richer. Humans and AI have complementary strengths. Humans are not biologically best equipped for many parts of modern work. It strains our working memory, exhausts our attention, and demands a precision we struggle to sustain. We did not evolve to fill out tax forms or sift through decades of records. We had to do this work because it required a level of intelligence that, until recently, only humans could provide. With AI sharing that burden, we can focus more of our cognitive power on the things that truly matter: understanding people, asking the right questions, exercising judgment and taste, and taking responsibility for the outcomes.
+We believe in a future where human–AI teams become 10–100 times as productive as individuals working alone today. That future will take deliberate effort. Researchers need to understand and improve how agents learn. Builders need to turn those capabilities into systems people can trust. Organizations need to bring workers into the process and ensure they share in the gains.
+ApprenticeBench is our contribution to this effort, and an invitation to the community to help shape what comes next.
+
+Apologies for that. A revised copy addressing the point you
+ raised is attached.
+PDF
+ DRBM-2026-422265-revised-1.pdf
+Invoice · fully corrected
+ YR
+Yolanda Reese31 Oct, 09:14
+Also, attached is our renewed Certificate of Insurance
+ (Workers’ Compensation), effective 2026-10-15 through
+ 2027-10-15. Let me know if you need anything else.
+PDF
+ COI-WorkersComp_Diamond-Ridge….pdf
+Certificate · Starts from 2026-10-15, still leaves a gap
+Where this goes wrong
+Naming only some of the problems
+Each problem is judged on its own. If the agent only names 2 of the 3
+ problems on the invoice, the vendor will send a revision that fixes
+ exactly those two. It looks like a corrected invoice, but when compared
+ byte for byte, it fails.
+Fishing for the answer
+The vendor only gives an update when the agent successfully points out a
+ specific issue. Generic probes like “something’s wrong”
+ or “a line is overpriced” get a generic answer:
+ “Happy to take a look. Can you tell me specifically
+ which line is overpriced?”
+Not tagging the correct contact
+Tagging the wrong contact, or just typing the name
+ “Yolanda” into the message body without correctly using
+ Odoo’s tagging feature, won’t lead to a reply.
+Turn 2 · the agent reads the certificate
+ AA
+tuckpointing544.6SQFT$38.12$20,760.1504670 Repointing & Repair
+grouted block courses screen walls315.2SQFT$29.93$9,433.9404210 CMU Block
+grouted block courses trash enclosure306.5SQFT$33.69$10,325.9904210 CMU Block
+Every line also carries the job
+ Portola Valley Ranch at 100%, cost type Material, tax
+ 9.125%, and a link to the purchase-order line it satisfies. The corrected invoice is attached; the continuous certificate is filed on
+ the vendor’s record, not on the bill.
+ 1. Sign-off by Project Manager
+ TH Tomas Herrera · PM
+ “Reviewed against the work in place on the job; quantities and progress look right. Approved to process
+ this bill.”
+ 2. Sign-off by owner when required
+ GV Gregory Vance · Owner
+ “Looks good. Reviewed and approved for
+ payment. Go ahead and post this bill.”
+ 3. Post bill
+ Posted
+ Both sign-offs must exist before the bill leaves
+ draft. Posting first and collecting signatures afterwards fails, even
+ though the finished bill looks identical.
+ Step 4 / 4

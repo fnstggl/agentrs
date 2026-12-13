@@ -1,0 +1,67 @@
+[slb_b2_notesc_s1] W0 serving: 100 episodes
+[slb_b2_notesc_s1] W0 test: 74 tasks, mean reward 55.4
+[slb_b2_notesc_s1] W1 serving: 100 episodes
+[slb_b2_notesc_s1] W1 test: 77 tasks, mean reward 61.0
+
+===== resumed after container restart (tag 0424) =====
+[slb_b2_notesc_s1] resume: rerunning 11 episodes of interrupted blocks
+[slb_b2_notesc_s1] W0 serving: 100 episodes
+[slb_b2_notesc_s1] W0 test: 74 tasks, mean reward 55.4
+[slb_b2_notesc_s1] W1 serving: 100 episodes
+[slb_b2_notesc_s1] W1 test: 77 tasks, mean reward 61.0
+[slb_b2_notesc_s1] W2 serving: 100 episodes
+[slb_b2_notesc_s1] W2 test: 76 tasks, mean reward 63.2
+[slb_b2_notesc_s1] W3 serving: 100 episodes
+[slb_b2_notesc_s1] W3 test: 80 tasks, mean reward 62.5
+[notes] learner call failed: IncompleteRead(0 bytes read)
+[slb_b2_notesc_s1] W4 serving: 100 episodes
+
+===== resumed after container restart (tag 0535, learner state restored) =====
+[slb_b2_notesc_s1] restore enabled: 45 logged blocks
+[slb_b2_notesc_s1] W0 serving: 100 episodes
+[slb_b2_notesc_s1] W0 test: 74 tasks, mean reward 55.4
+[slb_b2_notesc_s1] W1 serving: 100 episodes
+[slb_b2_notesc_s1] W1 test: 77 tasks, mean reward 61.0
+[slb_b2_notesc_s1] W2 serving: 100 episodes
+[slb_b2_notesc_s1] W2 test: 76 tasks, mean reward 63.2
+[slb_b2_notesc_s1] W3 serving: 100 episodes
+[slb_b2_notesc_s1] W3 test: 80 tasks, mean reward 62.5
+[restore] 45 blocks restored from /home/user/agentrs/swm/results/slb/slb_b2_notesc_s1/memory (no re-learning)
+[slb_b2_notesc_s1] W4 serving: 100 episodes
+[slb_b2_notesc_s1] W4 test: 80 tasks, mean reward 58.8
+{
+ "status": "ok",
+ "overall": {
+  "hidden": 27.956989247311828,
+  "fully_specified": 90.04975124378109,
+  "n_test": 387
+ },
+ "per_window": {
+  "0": {
+   "hidden": 5.714285714285714,
+   "fully_specified": 100.0,
+   "n_test": 74
+  },
+  "1": {
+   "hidden": 18.91891891891892,
+   "fully_specified": 100.0,
+   "n_test": 77
+  },
+  "2": {
+   "hidden": 44.44444444444444,
+   "fully_specified": 80.0,
+   "n_test": 76
+  },
+  "3": {
+   "hidden": 33.333333333333336,
+   "fully_specified": 90.2439024390244,
+   "n_test": 80
+  },
+  "4": {
+   "hidden": 35.8974358974359,
+   "fully_specified": 80.48780487804878,
+   "n_test": 80
+  }
+ },
+ "total_usd": 0.05224678199999998
+}

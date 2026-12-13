@@ -1,0 +1,101 @@
+{
+ "t": 3,
+ "head_before": "ac0a9dcf3429536add3c1a2e4dc59a8d5fb023c8",
+ "commit": "80e4f6e18e266aa260025016d83610f9767c8fe9",
+ "ops": [
+  {
+   "op": "deduplicate",
+   "ids": [
+    "x-worked-example-reads-only-with-outcomes",
+    "x-worked-example-reads-only-with-outcomes-2",
+    "x-worked-example-reads-only-with-outcomes-3"
+   ],
+   "keep": "x-worked-example-reads-only-with-outcomes",
+   "summary": "deduplicate: active entries 3 -> 1, tokens 582 -> 194 (catalog 84 -> 28)\n  merged x-worked-example-reads-only-with-outcomes-2, x-worked-example-reads-only-with-outcomes-3 -> x-worked-example-reads-only-with-outcomes\n  provenance preserved"
+  },
+  {
+   "op": "briefings",
+   "scopes": [
+    "ab/sales"
+   ]
+  }
+ ],
+ "compression": {
+  "before": {
+   "active": 8,
+   "tokens": 767,
+   "catalog_tokens": 268
+  },
+  "after": {
+   "active": 6,
+   "tokens": 379,
+   "catalog_tokens": 212
+  },
+  "merged": [
+   {
+    "into": "x-worked-example-reads-only-with-outcomes",
+    "from": [
+     "x-worked-example-reads-only-with-outcomes-2",
+     "x-worked-example-reads-only-with-outcomes-3"
+    ]
+   }
+  ],
+  "superseded": [
+   "x-worked-example-reads-only-with-outcomes-2",
+   "x-worked-example-reads-only-with-outcomes-3"
+  ],
+  "retired": [],
+  "exceptions_kept": [],
+  "provenance_preserved": true,
+  "summary": "L3: active entries 8 -> 6, tokens 767 -> 379 (catalog 268 -> 212)\n  merged x-worked-example-reads-only-with-outcomes-2, x-worked-example-reads-only-with-outcomes-3 -> x-worked-example-reads-only-with-outcomes\n  provenance preserved"
+ },
+ "wm_revision": {
+  "candidates": 42,
+  "refuted": 8,
+  "redundant": 34,
+  "applied": true,
+  "accuracy_trial": {
+   "n": 12,
+   "accuracy": 0.75,
+   "logloss": 0.403
+  },
+  "within_margin": true
+ },
+ "skills_regression": {
+  "component": "null",
+  "regressed": 0,
+  "note": "skills slot empty (swm2.skills not integrated yet)"
+ },
+ "metrics_before": {
+  "wm": {
+   "n": 12,
+   "accuracy": 0.75,
+   "logloss": 0.403
+  },
+  "repo_predictor": {
+   "n": 12,
+   "accuracy": 0.75,
+   "logloss": 0.4835,
+   "hypotheses": 5
+  },
+  "wm_live_hypotheses": 44,
+  "probe": null
+ },
+ "metrics_after": {
+  "wm": {
+   "n": 12,
+   "accuracy": 0.75,
+   "logloss": 0.403
+  },
+  "repo_predictor": {
+   "n": 12,
+   "accuracy": 0.75,
+   "logloss": 0.4835,
+   "hypotheses": 5
+  },
+  "wm_live_hypotheses": 10,
+  "probe": null
+ },
+ "wall_s": 0.061,
+ "path": "/home/user/agentrs/swm/results/p2_dev/acceptance/G/ab_fake/system/l3/l3_001.json"
+}

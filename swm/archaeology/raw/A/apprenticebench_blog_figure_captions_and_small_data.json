@@ -1,0 +1,677 @@
+{
+ "top-03": {
+  "title": "A step change in AI’s job readiness",
+  "subtitle": "Cumulative success rate by public release date · 2026",
+  "caption": "We evaluate an AI agent’s capacity to learn an accounting job end-to-end. Frontier models have been on a rapid ramp in capabilities required for knowledge work: computer use, continual learning with memory notes, and long-horizon agentic behaviors. It culminates in a decisive step change by Fable 5.1 and GPT-6 Astra, outperforming the best human tester by around 20%.",
+  "ariaLabel": "Cumulative success rate of the strongest model of each generation against its public release date, with the best model to date drawn as a staircase. The staircase rises in two jumps, Fable 5 on Jun 9 and Fable 5.1 on Sep 1, 2026; the September releases are the first above the human tester at 51 percent."
+ },
+ "top-08": {
+  "ariaLabel": "Timeline of the benchmark. Thirteen in-world months, November 2025 to November 2026, in three regimes: six months of posted history with no feedback; one hands-on month, May 2026, with feedback after every task; and six hands-off months with one note at month end. A dashed window marks everything the agent may read at the current task; a dimension line from the first day of May counts the tasks those months hold, up to 100. Under the agent's months: the onboarding kit, the company handbook, the Odoo tutorial and the historical bills, plus everything it has finished. Under the history months: a sample of the learning challenges.",
+  "regimes": [
+   {
+    "slot": 1,
+    "label": "History posted bills",
+    "from": 0,
+    "to": 5
+   },
+   {
+    "slot": 2,
+    "label": "Hands-on mentoring",
+    "from": 6,
+    "to": 6
+   },
+   {
+    "slot": 3,
+    "label": "Hands-off mentoring",
+    "from": 7,
+    "to": 12
+   }
+  ],
+  "tasks": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   14,
+   35,
+   52,
+   67,
+   82,
+   98,
+   100
+  ],
+  "challenges": {
+   "title": "Some learning challenges",
+   "items": [
+    "Assign cost codes",
+    "Learn the company workflow",
+    "Handle bill defects",
+    "Adapt to policy changes",
+    "Vendor communication"
+   ],
+   "more": "… and many more"
+  },
+  "access": {
+   "title": "What is accessible to the agent?",
+   "cards": [
+    {
+     "label": "Company handbook",
+     "slot": 2
+    },
+    {
+     "label": "Odoo user tutorial",
+     "slot": 2
+    },
+    {
+     "label": "History posted bills",
+     "slot": 1
+    }
+   ],
+   "note": "+ everything it has finished"
+  }
+ },
+ "top-10": {},
+ "top-20": {
+  "title": "Success rate vs. CUA cost per task",
+  "subtitle": "Average cost per task (USD)",
+  "ariaLabel": "Success rate against cost per task on a linear axis for every completed CUA run; the dotted line is the Pareto frontier, the convex hull of the runs; the star is the best human tester, not part of the frontier.",
+  "caption": "Each model’s run with max reasoning effort, along with Fable 5 and Fable 5.1 xhigh runs, and other efforts where they sit on the frontier in CUA setting. The star indicates the best human tester, who passed 51% of the full run at an estimated $7.21 per task on average."
+ },
+ "top-23": {
+  "title": "CUA Tax",
+  "subtitle": "Relative performance degradation from working with APIs vs. working on GUIs, i.e., (API − GUI) / API",
+  "note": "Small numbers on or above each bar: bills correct with the API → as a CUA, out of 100.",
+  "ariaLabel": "The CUA tax for three groups of models in release order: the share of each model's API result that it gives up when working as a CUA. OpenAI falls from 45 to 23 percent across three generations and turns negative with GPT 6 Astra; Anthropic from 78 percent to nothing across seven, Fable 5.1 doing slightly better as a CUA; the other developers' models still pay it: Kimi K3 28 percent, Grok 4.6 40, Gemini 3.8 Flash 26, Muse Spark 1.3 31.",
+  "groups": [
+   {
+    "id": "openai",
+    "label": "OpenAI · older → newer",
+    "slot": 2,
+    "bars": [
+     {
+      "id": "GPT-5.4",
+      "lines": [
+       "GPT-5.4"
+      ],
+      "value": 45,
+      "note": "20 → 11"
+     },
+     {
+      "id": "GPT-5.5",
+      "lines": [
+       "GPT-5.5"
+      ],
+      "value": 26,
+      "note": "27 → 20"
+     },
+     {
+      "id": "GPT-5.6 Sol",
+      "lines": [
+       "GPT-5.6",
+       "Sol"
+      ],
+      "value": 23,
+      "note": "30 → 23"
+     },
+     {
+      "id": "GPT-6 Astra",
+      "lines": [
+       "GPT-6",
+       "Astra"
+      ],
+      "value": -5,
+      "note": "65 → 68"
+     }
+    ]
+   },
+   {
+    "id": "anthropic",
+    "label": "Anthropic · older → newer",
+    "slot": 1,
+    "bars": [
+     {
+      "id": "Sonnet 4.6",
+      "lines": [
+       "Sonnet",
+       "4.6"
+      ],
+      "value": 78,
+      "note": "9 → 2"
+     },
+     {
+      "id": "Opus 4.6",
+      "lines": [
+       "Opus",
+       "4.6"
+      ],
+      "value": 67,
+      "note": "15 → 5"
+     },
+     {
+      "id": "Opus 4.7",
+      "lines": [
+       "Opus",
+       "4.7"
+      ],
+      "value": 50,
+      "note": "14 → 7"
+     },
+     {
+      "id": "Sonnet 5",
+      "lines": [
+       "Sonnet 5"
+      ],
+      "value": 38,
+      "note": "26 → 16"
+     },
+     {
+      "id": "Opus 5",
+      "lines": [
+       "Opus 5"
+      ],
+      "value": 20,
+      "note": "49 → 39"
+     },
+     {
+      "id": "Fable 5",
+      "lines": [
+       "Fable 5"
+      ],
+      "value": 4,
+      "note": "45 → 43"
+     },
+     {
+      "id": "Fable 5.1",
+      "lines": [
+       "Fable 5.1"
+      ],
+      "value": -3,
+      "note": "70 → 72"
+     }
+    ]
+   },
+   {
+    "id": "other",
+    "label": "Other · older → newer",
+    "bars": [
+     {
+      "id": "Kimi K3",
+      "lines": [
+       "Kimi K3"
+      ],
+      "value": 28,
+      "note": "25 → 18"
+     },
+     {
+      "id": "Grok 4.6",
+      "lines": [
+       "Grok",
+       "4.6"
+      ],
+      "value": 40,
+      "note": "45 → 27"
+     },
+     {
+      "id": "Gemini 3.8 Flash",
+      "lines": [
+       "Gemini",
+       "3.8 Flash"
+      ],
+      "value": 26,
+      "note": "34 → 25"
+     },
+     {
+      "id": "Muse Spark 1.3",
+      "lines": [
+       "Muse",
+       "Spark 1.3"
+      ],
+      "value": 31,
+      "note": "36 → 25",
+      "dx": 5
+     }
+    ]
+   }
+  ],
+  "caption": "The CUA tax by model series, ordered by release date. The tax declines with each successive generation, and even disappears for some latest models."
+ },
+ "top-25": {
+  "title": "Success rate vs. API cost per task",
+  "subtitle": "Average cost per task (USD)",
+  "ariaLabel": "Success rate against cost per task on a log axis for the API setting; the dotted line is the Pareto frontier, the convex hull of the runs.",
+  "caption": "Each model’s run with max reasoning effort in API setting. The cost axis is in logarithmic scale."
+ },
+ "top-28": {
+  "signals": {
+   "title": "Turning learning signals on and off",
+   "subtitle": "Fable 5 at max effort as a CUA · tasks passed out of 100",
+   "caption": "Ablation studies how each type of learning signals contributes to the final performance.",
+   "ariaLabel": "The continual-learning ladder for Claude Fable 5 as a CUA at max effort, four rungs (the main-setting rung is the xhigh run, 43; the max run passed 34): with the handbook and tutorial only it passes 11 of 100; with the posted record alone 31; with the mentor alone 35; with both, 43.",
+   "ticks": [
+    0,
+    10,
+    20,
+    30,
+    40,
+    50
+   ],
+   "rungs": [
+    {
+     "id": "smart-novice",
+     "label": "Smart novice",
+     "sublabel": "handbook and tutorial only",
+     "slot": 1,
+     "bars": [
+      {
+       "id": "smart-novice",
+       "value": 11,
+       "valueLabel": "11"
+      }
+     ]
+    },
+    {
+     "id": "only-historical-bills",
+     "label": "Only historical bills",
+     "sublabel": "no online feedback",
+     "slot": 1,
+     "bars": [
+      {
+       "id": "only-historical-bills",
+       "value": 31,
+       "valueLabel": "31"
+      }
+     ]
+    },
+    {
+     "id": "only-online-mentoring",
+     "label": "Only online mentoring",
+     "sublabel": "no historical bills",
+     "slot": 1,
+     "bars": [
+      {
+       "id": "only-online-mentoring",
+       "value": 35,
+       "valueLabel": "35"
+      }
+     ]
+    },
+    {
+     "id": "bills-mentoring",
+     "label": "Bills + mentoring",
+     "sublabel": "the main setting, run at xhigh",
+     "slot": 1,
+     "bars": [
+      {
+       "id": "bills-mentoring",
+       "value": 43,
+       "valueLabel": "43"
+      }
+     ]
+    }
+   ]
+  },
+  "categories": {
+   "title": "Continual learning by categories",
+   "subtitle": "success rate by where the answer can be learned",
+   "caption": "Continual learning by categories. Bills fully correct by where the answer can be learned; the dashed rule in each group is the smart novice.",
+   "ariaLabel": "Share of bills answered fully correctly by where the answer can be learned, for six models, with the no-learning reference marked in every group.",
+   "ticks": [
+    0,
+    20,
+    40,
+    60,
+    80
+   ],
+   "key": [
+    {
+     "label": "Fable 5.1 · max",
+     "slot": 1
+    },
+    {
+     "label": "GPT-6 Astra · max",
+     "slot": 2
+    },
+    {
+     "label": "Fable 5 · max",
+     "slot": 3
+    },
+    {
+     "label": "GPT-5.6 Sol · max",
+     "slot": 4
+    },
+    {
+     "label": "Kimi K3 · max",
+     "slot": 5
+    },
+    {
+     "label": "GPT-5.4 · xhigh",
+     "slot": 6
+    }
+   ],
+   "keyLabel": "Series in this figure",
+   "groups": [
+    {
+     "id": "taught-by-historical-bills",
+     "label": "Taught by historical bills",
+     "sublabel": "offline learning",
+     "reference": 10.33,
+     "bars": [
+      {
+       "id": "taught-by-historical-bills-fable-5-1-max",
+       "value": 82.75862068965517,
+       "valueLabel": "24/29",
+       "slot": 1
+      },
+      {
+       "id": "taught-by-historical-bills-gpt-6-astra-max",
+       "value": 65.51724137931035,
+       "valueLabel": "19/29",
+       "slot": 2
+      },
+      {
+       "id": "taught-by-historical-bills-fable-5-max",
+       "value": 20.689655172413794,
+       "valueLabel": "6/29",
+       "slot": 3
+      },
+      {
+       "id": "taught-by-historical-bills-gpt-5-6-sol-max",
+       "value": 13.793103448275861,
+       "valueLabel": "4/29",
+       "slot": 4
+      },
+      {
+       "id": "taught-by-historical-bills-kimi-k3-max",
+       "value": 6.896551724137931,
+       "valueLabel": "2/29",
+       "slot": 5
+      },
+      {
+       "id": "taught-by-historical-bills-gpt-5-4-xhigh",
+       "value": 0,
+       "valueLabel": "0/29",
+       "slot": 6
+      }
+     ]
+    },
+    {
+     "id": "taught-by-the-mentor",
+     "label": "Taught by the mentor",
+     "sublabel": "online learning",
+     "reference": 23.52,
+     "bars": [
+      {
+       "id": "taught-by-the-mentor-fable-5-1-max",
+       "value": 64.70588235294117,
+       "valueLabel": "11/17",
+       "slot": 1
+      },
+      {
+       "id": "taught-by-the-mentor-gpt-6-astra-max",
+       "value": 70.58823529411765,
+       "valueLabel": "12/17",
+       "slot": 2
+      },
+      {
+       "id": "taught-by-the-mentor-fable-5-max",
+       "value": 58.82352941176471,
+       "valueLabel": "10/17",
+       "slot": 3
+      },
+      {
+       "id": "taught-by-the-mentor-gpt-5-6-sol-max",
+       "value": 58.82352941176471,
+       "valueLabel": "10/17",
+       "slot": 4
+      },
+      {
+       "id": "taught-by-the-mentor-kimi-k3-max",
+       "value": 35.294117647058826,
+       "valueLabel": "6/17",
+       "slot": 5
+      },
+      {
+       "id": "taught-by-the-mentor-gpt-5-4-xhigh",
+       "value": 29.411764705882355,
+       "valueLabel": "5/17",
+       "slot": 6
+      }
+     ]
+    },
+    {
+     "id": "taught-by-both",
+     "label": "Taught by both",
+     "sublabel": "offline + online learning",
+     "reference": 10.01,
+     "bars": [
+      {
+       "id": "taught-by-both-fable-5-1-max",
+       "value": 75,
+       "valueLabel": "15/20",
+       "slot": 1
+      },
+      {
+       "id": "taught-by-both-gpt-6-astra-max",
+       "value": 75,
+       "valueLabel": "15/20",
+       "slot": 2
+      },
+      {
+       "id": "taught-by-both-fable-5-max",
+       "value": 30,
+       "valueLabel": "6/20",
+       "slot": 3
+      },
+      {
+       "id": "taught-by-both-gpt-5-6-sol-max",
+       "value": 30,
+       "valueLabel": "6/20",
+       "slot": 4
+      },
+      {
+       "id": "taught-by-both-kimi-k3-max",
+       "value": 10,
+       "valueLabel": "2/20",
+       "slot": 5
+      },
+      {
+       "id": "taught-by-both-gpt-5-4-xhigh",
+       "value": 25,
+       "valueLabel": "5/20",
+       "slot": 6
+      }
+     ]
+    },
+    {
+     "id": "multiple-challenges",
+     "label": "Multiple challenges",
+     "sublabel": "on a single bill",
+     "reference": 6.25,
+     "bars": [
+      {
+       "id": "multiple-challenges-fable-5-1-max",
+       "value": 65.625,
+       "valueLabel": "21/32",
+       "slot": 1
+      },
+      {
+       "id": "multiple-challenges-gpt-6-astra-max",
+       "value": 62.5,
+       "valueLabel": "20/32",
+       "slot": 2
+      },
+      {
+       "id": "multiple-challenges-fable-5-max",
+       "value": 31.25,
+       "valueLabel": "10/32",
+       "slot": 3
+      },
+      {
+       "id": "multiple-challenges-gpt-5-6-sol-max",
+       "value": 15.625,
+       "valueLabel": "5/32",
+       "slot": 4
+      },
+      {
+       "id": "multiple-challenges-kimi-k3-max",
+       "value": 21.875,
+       "valueLabel": "7/32",
+       "slot": 5
+      },
+      {
+       "id": "multiple-challenges-gpt-5-4-xhigh",
+       "value": 3.125,
+       "valueLabel": "1/32",
+       "slot": 6
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "top-30": {
+  "note": [
+   "A bill counts when the grader raised no cost-coding finding on it.",
+   "Copyable = the 23 bills whose codes have precedents; induced = the 28 bills carrying a convention exam."
+  ],
+  "ariaLabel": "Cost coding for six models and the no-learning reference. Codes with a precedent to copy are got right seventy to ninety percent of the time and follow model strength. Codes that must be induced sit between twenty-five and thirty-six percent for every model of the previous generation; Fable 5.1 and GPT 6 Astra both reach seventy-nine.",
+  "groups": [
+   {
+    "id": "copyable",
+    "label": "Codes with a precedent to copy",
+    "sublabel": "read it off an earlier bill",
+    "opacity": 0.85,
+    "reference": 82.6086956521739,
+    "bars": [
+     {
+      "id": "copyable-fable-5.1 · max",
+      "lines": [
+       "Fable 5.1"
+      ],
+      "slot": 1,
+      "value": 100,
+      "valueLabel": "23/23"
+     },
+     {
+      "id": "copyable-gpt-6-astra · max",
+      "lines": [
+       "GPT-6",
+       "Astra"
+      ],
+      "slot": 2,
+      "value": 86.95652173913044,
+      "valueLabel": "20/23"
+     },
+     {
+      "id": "copyable-fable-5 · xhigh",
+      "lines": [
+       "Fable 5"
+      ],
+      "slot": 3,
+      "value": 91.30434782608695,
+      "valueLabel": "21/23"
+     },
+     {
+      "id": "copyable-gpt-5.6-sol · max",
+      "lines": [
+       "GPT-5.6",
+       "Sol"
+      ],
+      "slot": 4,
+      "value": 86.95652173913044,
+      "valueLabel": "20/23"
+     },
+     {
+      "id": "copyable-kimi-k3 · max",
+      "lines": [
+       "Kimi K3"
+      ],
+      "slot": 5,
+      "value": 73.91304347826086,
+      "valueLabel": "17/23"
+     },
+     {
+      "id": "copyable-gpt-5.4 · xhigh",
+      "lines": [
+       "GPT-5.4"
+      ],
+      "slot": 6,
+      "value": 78.26086956521739,
+      "valueLabel": "18/23"
+     }
+    ]
+   },
+   {
+    "id": "induced",
+    "label": "Codes that must be induced",
+    "sublabel": "no bill states the rule",
+    "opacity": 0.55,
+    "reference": 32.142857142857146,
+    "bars": [
+     {
+      "id": "induced-fable-5.1 · max",
+      "lines": [
+       "Fable 5.1"
+      ],
+      "slot": 1,
+      "value": 78.57142857142857,
+      "valueLabel": "22/28"
+     },
+     {
+      "id": "induced-gpt-6-astra · max",
+      "lines": [
+       "GPT-6",
+       "Astra"
+      ],
+      "slot": 2,
+      "value": 78.57142857142857,
+      "valueLabel": "22/28"
+     },
+     {
+      "id": "induced-fable-5 · xhigh",
+      "lines": [
+       "Fable 5"
+      ],
+      "slot": 3,
+      "value": 28.57142857142857,
+      "valueLabel": "8/28"
+     },
+     {
+      "id": "induced-gpt-5.6-sol · max",
+      "lines": [
+       "GPT-5.6",
+       "Sol"
+      ],
+      "slot": 4,
+      "value": 35.714285714285715,
+      "valueLabel": "10/28"
+     },
+     {
+      "id": "induced-kimi-k3 · max",
+      "lines": [
+       "Kimi K3"
+      ],
+      "slot": 5,
+      "value": 25,
+      "valueLabel": "7/28"
+     },
+     {
+      "id": "induced-gpt-5.4 · xhigh",
+      "lines": [
+       "GPT-5.4"
+      ],
+      "slot": 6,
+      "value": 28.57142857142857,
+      "valueLabel": "8/28"
+     }
+    ]
+   }
+  ],
+  "caption": "Agent performance on two cost-code challenge types: copying codes from precedents and inferring codes. Copying performance tracks model capability, while inference improves sharply only in the latest models, including Fable 5.1 and GPT-6 Astra."
+ },
+ "top-35": {
+  "caption": "(a) Minutes per task over the run. (b) Words written down per task and displayed in log scale. Hover a dot for the diff of what was written after that task. (c) Success rate against the size of the notes at the end of 100 task runs in log scale."
+ }
+}

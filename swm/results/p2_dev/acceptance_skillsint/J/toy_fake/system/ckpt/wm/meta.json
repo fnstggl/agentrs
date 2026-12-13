@@ -1,0 +1,131 @@
+{
+ "format": "swm2.wm/2",
+ "config": {
+  "min_support": 1,
+  "abstain_below": 0.5,
+  "lam": 1.0,
+  "temporal_min_support": 3,
+  "override_acc": 0.9,
+  "recent_window": 300,
+  "old_weight": 0.5,
+  "refute_min_wrong": 2,
+  "refute_acc": 0.5,
+  "supported_n": 3,
+  "supported_acc": 0.8,
+  "accept_acc": 0.75,
+  "max_new_per_event": 12,
+  "max_per_bucket": 400,
+  "max_compare": 160,
+  "drift_min_support": 4,
+  "drift_streak": 2,
+  "propose_on_uncertain": true,
+  "propose_on_contradiction": true,
+  "max_reexplain": 2,
+  "unseen_mass": 0.02,
+  "base_discount": 0.5,
+  "base_theta": 0.5,
+  "doc_actions": [
+   "read_docs"
+  ]
+ },
+ "constants": [],
+ "summary": {
+  "transitions": 197,
+  "hypotheses": 898,
+  "status": {
+   "live": 36,
+   "supported": 13,
+   "retired": 849
+  },
+  "events": {
+   "novel": 8,
+   "mispredicted": 57,
+   "hypothesis_refuted": 287,
+   "drift_suspected": 23
+  },
+  "proposals": {
+   "calls": 255,
+   "proposed": 3879,
+   "accepted": 898
+  }
+ },
+ "calibration": {
+  "effect:order.status|escalate": {
+   "n": 7,
+   "coverage": 0.8571428571428571,
+   "acc_covered": 1.0,
+   "logloss": 0.16555725554202075,
+   "brier": 0.03311445297641284,
+   "ece": 0.1447532688682162
+  },
+  "reward|escalate": {
+   "n": 24,
+   "coverage": 0.9583333333333334,
+   "acc_covered": 0.6956521739130435,
+   "logloss": 0.6548056901154444,
+   "brier": 0.1981347045524289,
+   "ece": 0.18754943647851297
+  },
+  "reward|refund": {
+   "n": 7,
+   "coverage": 0.7142857142857143,
+   "acc_covered": 0.4,
+   "logloss": 0.8082849284077621,
+   "brier": 0.2679471335064232,
+   "ece": 0.3317213830123555
+  },
+  "shape|escalate": {
+   "n": 42,
+   "coverage": 0.9761904761904762,
+   "acc_covered": 1.0,
+   "logloss": 0.24718626725302323,
+   "brier": 0.01311943260428998,
+   "ece": 0.0740879266521911
+  },
+  "shape|get_order": {
+   "n": 102,
+   "coverage": 0.9901960784313726,
+   "acc_covered": 1.0,
+   "logloss": 0.10839592087608801,
+   "brier": 0.004711560781001695,
+   "ece": 0.037816968805328297
+  },
+  "shape|refund": {
+   "n": 53,
+   "coverage": 0.7169811320754716,
+   "acc_covered": 0.5263157894736842,
+   "logloss": 1.207456181455463,
+   "brier": 0.2748533795301829,
+   "ece": 0.18265348517706165
+  },
+  "status|escalate": {
+   "n": 42,
+   "coverage": 0.9761904761904762,
+   "acc_covered": 1.0,
+   "logloss": 0.20951758391875122,
+   "brier": 0.0038803675885883907,
+   "ece": 0.04288815427302698
+  },
+  "status|get_order": {
+   "n": 102,
+   "coverage": 0.9901960784313726,
+   "acc_covered": 1.0,
+   "logloss": 0.09182128931477478,
+   "brier": 0.0022534030387246513,
+   "ece": 0.022710455881544158
+  },
+  "status|refund": {
+   "n": 53,
+   "coverage": 0.6981132075471698,
+   "acc_covered": 0.4864864864864865,
+   "logloss": 1.1608743693437626,
+   "brier": 0.2863656275625583,
+   "ece": 0.2125177020299739
+  }
+ },
+ "proposal_counts": {
+  "calls": 255,
+  "proposed": 3879,
+  "accepted": 898
+ }
+}

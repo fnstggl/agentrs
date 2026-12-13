@@ -1,0 +1,7 @@
+# executor GLM-5.3-Flash (OpenRouter); learners GLM-5.3-Flash (small model builds its own memory)
+slb_b1_g_blind_s0        blind               0.30  --exec-model glm-flash
+slb_b1_g_oracle_s0       oracle              0.30  --exec-model glm-flash
+slb_b1_g_rag_s0          rag                 1.50  --exec-model glm-flash
+slb_b1_g_swm_glm_s0      swm                 1.00  --exec-model glm-flash --learn glm-flash
+slb_b1_g_swm_glm_s1      swm                 1.00  --exec-model glm-flash --learn glm-flash
+slb_b1_g_notesc_glm_s0   notes_consolidated  1.00  --exec-model glm-flash --learn glm-flash

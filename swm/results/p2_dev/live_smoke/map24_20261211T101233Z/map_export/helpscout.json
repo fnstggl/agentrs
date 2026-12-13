@@ -1,0 +1,285 @@
+{
+ "edges": {
+  "akenpcphapmahhfg": {
+   "at": "params.mailbox",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0021#5>20"
+   ],
+   "field": "conversations[].mailbox_id",
+   "from": "get_helpscout/v2/conversations",
+   "from_service": "helpscout",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_helpscout/v2/conversations"
+  },
+  "ckkmckalajnajpfl": {
+   "at": "params.tag",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0021#5>19"
+   ],
+   "field": "conversations[].tags[]",
+   "from": "get_helpscout/v2/conversations",
+   "from_service": "helpscout",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_helpscout/v2/conversations"
+  },
+  "hociajkejpjfljfg": {
+   "at": "params.query",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0021#5>26"
+   ],
+   "field": "conversations[].id",
+   "from": "get_helpscout/v2/conversations",
+   "from_service": "helpscout",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_helpscout/v2/conversations"
+  },
+  "npabfdmifjnmfibh": {
+   "at": "params.status",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0021#5>23"
+   ],
+   "field": "conversations[].status",
+   "from": "get_helpscout/v2/conversations",
+   "from_service": "helpscout",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_helpscout/v2/conversations"
+  }
+ },
+ "env": "automationbench",
+ "episodes": [
+  "automationbench:ep0021"
+ ],
+ "error_fix": {
+  "allmmleanogfmmoj": {
+   "error": "404 No handler for GET <id>",
+   "evidence": [
+    "trace:automationbench:ep0021#18",
+    "trace:automationbench:ep0021#19"
+   ],
+   "kind": "other_route",
+   "n": 1,
+   "route": "get_helpscout/v2/conversations/{id}",
+   "then": "get_helpscout/v2/conversations"
+  }
+ },
+ "hosts": {
+  "api.helpscout.net": 17
+ },
+ "n_calls": 17,
+ "n_episodes": 1,
+ "routes": {
+  "get_helpscout/v2/conversations": {
+   "args": {
+    "params.limit": {
+     "fmt": {
+      "numeric-string": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "params.mailbox": {
+     "fmt": {
+      "id:gap_aN": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "params.offset": {
+     "fmt": {
+      "numeric-string": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "params.page": {
+     "fmt": {
+      "numeric-string": 3
+     },
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "params.query": {
+     "fmt": {
+      "id:gap_aN": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "params.status": {
+     "fmt": {},
+     "n": 14,
+     "types": {
+      "str": 14
+     }
+    },
+    "params.tag": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    }
+   },
+   "calls": 14,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:automationbench:ep0021#12",
+    "trace:automationbench:ep0021#13",
+    "trace:automationbench:ep0021#14",
+    "trace:automationbench:ep0021#16",
+    "trace:automationbench:ep0021#19",
+    "trace:automationbench:ep0021#20",
+    "trace:automationbench:ep0021#23",
+    "trace:automationbench:ep0021#24",
+    "trace:automationbench:ep0021#25",
+    "trace:automationbench:ep0021#26",
+    "trace:automationbench:ep0021#27",
+    "trace:automationbench:ep0021#28"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 14,
+   "read": true,
+   "response": {
+    "ids": {
+     "conversations[].customer_id": {
+      "gap_aN": 10
+     },
+     "conversations[].id": {
+      "gap_aN": 10,
+      "hs_a_a_N": 3
+     },
+     "conversations[].mailbox_id": {
+      "gap_aN": 10
+     }
+    },
+    "items": {
+     "conversations": {
+      "assigned_to": 10,
+      "created_at": 10,
+      "customer_email": 10,
+      "customer_id": 10,
+      "id": 10,
+      "mailbox_id": 10,
+      "status": 10,
+      "subject": 10,
+      "tags": 10,
+      "thread_count": 10,
+      "threads": 10,
+      "updated_at": 10
+     }
+    },
+    "keys": {
+     "conversations": 14,
+     "count": 14
+    },
+    "kinds": {
+     "obj": 14
+    },
+    "n": 14,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "helpscout/v2/conversations"
+  },
+  "get_helpscout/v2/conversations/{id}": {
+   "args": {},
+   "calls": 2,
+   "episodes": 1,
+   "err": 2,
+   "errors": {
+    "404 No handler for GET <id>": {
+     "evidence": [
+      "trace:automationbench:ep0021#17",
+      "trace:automationbench:ep0021#18"
+     ],
+     "fixed": 1,
+     "n": 2
+    }
+   },
+   "evidence": [
+    "trace:automationbench:ep0021#17",
+    "trace:automationbench:ep0021#18"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 0,
+   "read": true,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {},
+    "kinds": {},
+    "n": 0,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "helpscout/v2/conversations/{id}"
+  },
+  "get_helpscout/v2/mailboxes": {
+   "args": {},
+   "calls": 1,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:automationbench:ep0021#21"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 1,
+   "read": true,
+   "response": {
+    "ids": {
+     "mailboxes[].id": {
+      "gap_aN": 1
+     }
+    },
+    "items": {
+     "mailboxes": {
+      "created_at": 1,
+      "email": 1,
+      "id": 1,
+      "name": 1
+     }
+    },
+    "keys": {
+     "count": 1,
+     "mailboxes": 1
+    },
+    "kinds": {
+     "obj": 1
+    },
+    "n": 1,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "helpscout/v2/mailboxes"
+  }
+ },
+ "schema": "swm2.map.service/1",
+ "scopes": {
+  "ab/support": 1
+ },
+ "service": "helpscout"
+}

@@ -1,0 +1,422 @@
+{
+ "label": "live smoke (2-4 AB dev tasks; integration check, not evidence of learning)",
+ "started": "2026-12-09T23:34:04.788823+00:00",
+ "seconds": 109.5,
+ "model": "ds-flash",
+ "run_ids": {
+  "executor": "p2dev_integ_smoke_exec_20261209T233404Z",
+  "learner": "p2dev_integ_smoke_learn_20261209T233404Z"
+ },
+ "caps": {
+  "exec": 0.11,
+  "learn": 0.05,
+  "total": 0.17
+ },
+ "spend_usd": {
+  "this_run": 0.027592,
+  "by_run_id": {
+   "p2dev_integ_smoke_exec_20261209T233404Z": 0.019376,
+   "p2dev_integ_smoke_learn_20261209T233404Z": 0.008216
+  },
+  "p2dev_integ_total_after": 0.027592
+ },
+ "usage_by_role": {
+  "executor": {
+   "prompt_tokens": 816072,
+   "cached_tokens": 745344,
+   "completion_tokens": 10884,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.019375632000000004,
+   "calls": 58,
+   "latency_s": 76.78490352630615
+  },
+  "learner_L1": {
+   "prompt_tokens": 0,
+   "cached_tokens": 0,
+   "completion_tokens": 0,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.0,
+   "calls": 0,
+   "latency_s": 0.0
+  },
+  "learner_L2": {
+   "prompt_tokens": 193970,
+   "cached_tokens": 159744,
+   "completion_tokens": 4338,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.008215932,
+   "calls": 18,
+   "latency_s": 27.180281162261963
+  },
+  "learner_L3": {
+   "prompt_tokens": 0,
+   "cached_tokens": 0,
+   "completion_tokens": 0,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.0,
+   "calls": 0,
+   "latency_s": 0.0
+  },
+  "learner_total": {
+   "prompt_tokens": 193970,
+   "cached_tokens": 159744,
+   "completion_tokens": 4338,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.008215932,
+   "calls": 18,
+   "latency_s": 27.180281162261963
+  }
+ },
+ "errors": [],
+ "episodes": [
+  {
+   "episode": "ep0001",
+   "ref": "sales.create_contact_for_account",
+   "feedback": {
+    "success": false,
+    "score": 0.0,
+    "text": "The reviewer checked the end state of the systems: the task was NOT completed correctly (partial credit 0.00 of the required end-state checks passed)."
+   },
+   "summary": {
+    "task": "ep0001",
+    "stopped": "max_turns",
+    "turns": 20,
+    "actions": 37,
+    "actions_by_source": {
+     "llm": 37
+    },
+    "plugin_tool_calls": 3,
+    "notes": 11,
+    "usage": {
+     "prompt_tokens": 243946,
+     "cached_tokens": 220288,
+     "completion_tokens": 3158,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.006104364,
+     "calls": 20,
+     "latency_s": 24.206015825271606
+    },
+    "brief_chars": 1458,
+    "wall_s": 25.1
+   },
+   "l1_chains": 0,
+   "l2": {
+    "engine": "E2-agent",
+    "stopped": "max_turns",
+    "tool_calls": 10,
+    "ok_calls": 5,
+    "commits": [
+     {
+      "sha": "375211b5588a50c8caa292fe2f08fcaad54e35e5",
+      "tool": "kn_add",
+      "message": "Only gmail + drive/sheets are connected in this workspace; every CRM/helpdesk API (hubspot, zoho, intercom, freshdesk, helpscout, helpcrunch, reamaze, xero, zendesk, airtable) returns 401 \"No <service",
+      "level": "L2",
+      "changed": [
+       "f-only-gmail-drive-sheets-are-connected-in-this"
+      ]
+     }
+    ]
+   },
+   "l3": null,
+   "usage_delta": {
+    "executor": {
+     "cost_usd": 0.006104,
+     "calls": 20,
+     "prompt_tokens": 243946,
+     "completion_tokens": 3158
+    },
+    "learner_L1": {
+     "cost_usd": 0.0,
+     "calls": 0,
+     "prompt_tokens": 0,
+     "completion_tokens": 0
+    },
+    "learner_L2": {
+     "cost_usd": 0.002607,
+     "calls": 6,
+     "prompt_tokens": 61656,
+     "completion_tokens": 1381
+    },
+    "learner_L3": {
+     "cost_usd": 0.0,
+     "calls": 0,
+     "prompt_tokens": 0,
+     "completion_tokens": 0
+    },
+    "learner_total": {
+     "cost_usd": 0.002607,
+     "calls": 6,
+     "prompt_tokens": 61656,
+     "completion_tokens": 1381
+    }
+   },
+   "trace_path": "/home/user/agentrs/swm/results/p2_dev/live_smoke/20261209T233404Z/episodes/ep0001.json"
+  },
+  {
+   "episode": "ep0002",
+   "ref": "sales.advance_opportunity_stage",
+   "feedback": {
+    "success": false,
+    "score": 0.0,
+    "text": "The reviewer checked the end state of the systems: the task was NOT completed correctly (partial credit 0.00 of the required end-state checks passed)."
+   },
+   "summary": {
+    "task": "ep0002",
+    "stopped": "max_turns",
+    "turns": 20,
+    "actions": 34,
+    "actions_by_source": {
+     "llm": 34
+    },
+    "plugin_tool_calls": 6,
+    "notes": 3,
+    "usage": {
+     "prompt_tokens": 367292,
+     "cached_tokens": 336000,
+     "completion_tokens": 3478,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.0077886,
+     "calls": 20,
+     "latency_s": 26.25418710708618
+    },
+    "brief_chars": 2376,
+    "wall_s": 27.15
+   },
+   "l1_chains": 0,
+   "l2": {
+    "engine": "E2-agent",
+    "stopped": "tool_budget",
+    "tool_calls": 12,
+    "ok_calls": 4,
+    "commits": [
+     {
+      "sha": "cb0e191bcd658b91c625af8e5ecae9eb6c8ed50a",
+      "tool": "kn_confirm",
+      "message": "confirm f-only-gmail-drive-sheets-are-connected-in-this",
+      "level": "L2",
+      "changed": [
+       "f-only-gmail-drive-sheets-are-connected-in-this"
+      ]
+     }
+    ]
+   },
+   "l3": null,
+   "usage_delta": {
+    "executor": {
+     "cost_usd": 0.007789,
+     "calls": 20,
+     "prompt_tokens": 367292,
+     "completion_tokens": 3478
+    },
+    "learner_L1": {
+     "cost_usd": 0.0,
+     "calls": 0,
+     "prompt_tokens": 0,
+     "completion_tokens": 0
+    },
+    "learner_L2": {
+     "cost_usd": 0.002571,
+     "calls": 6,
+     "prompt_tokens": 64470,
+     "completion_tokens": 1214
+    },
+    "learner_L3": {
+     "cost_usd": 0.0,
+     "calls": 0,
+     "prompt_tokens": 0,
+     "completion_tokens": 0
+    },
+    "learner_total": {
+     "cost_usd": 0.002571,
+     "calls": 6,
+     "prompt_tokens": 64470,
+     "completion_tokens": 1214
+    }
+   },
+   "trace_path": "/home/user/agentrs/swm/results/p2_dev/live_smoke/20261209T233404Z/episodes/ep0002.json"
+  },
+  {
+   "episode": "ep0003",
+   "ref": "sales.apply_project_label",
+   "feedback": {
+    "success": true,
+    "score": 1.0,
+    "text": "The reviewer checked the end state of the systems: the task was completed correctly."
+   },
+   "summary": {
+    "task": "ep0003",
+    "stopped": "final",
+    "turns": 18,
+    "actions": 35,
+    "actions_by_source": {
+     "llm": 35
+    },
+    "plugin_tool_calls": 3,
+    "notes": 0,
+    "usage": {
+     "prompt_tokens": 204834,
+     "cached_tokens": 189056,
+     "completion_tokens": 4248,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.005482668,
+     "calls": 18,
+     "latency_s": 26.324700593948364
+    },
+    "brief_chars": 2362,
+    "wall_s": 27.06
+   },
+   "l1_chains": 0,
+   "l2": {
+    "engine": "E2-agent",
+    "stopped": "max_turns",
+    "tool_calls": 11,
+    "ok_calls": 7,
+    "commits": [
+     {
+      "sha": "df4dc68e7ea5267e69c2e15495b9026e22b08024",
+      "tool": "kn_add",
+      "message": "Gmail workspace labeling mechanics: POST labels {name,labelListVisibility:labelShow,messageListVisibility:show} -> Label_<hex>; apply via messages/{id}/modify addLabelIds; verify with messages?labelId",
+      "level": "L2",
+      "changed": [
+       "f-gmail-workspace-labeling-mechanics-post-labels"
+      ]
+     },
+     {
+      "sha": "5b7825c6007b3bac906f7e76a16ab6dfa480e9fe",
+      "tool": "kn_add",
+      "message": "Labeling asks: find the policy spreadsheet in Drive first, then match codes exactly \u2014 near-miss variants (ALPHA-420, -42B, -421, -42-ARCHIVED) must be excluded despite keyword hits.",
+      "level": "L2",
+      "changed": [
+       "r-labeling-asks-find-the-policy-spreadsheet-in"
+      ]
+     }
+    ]
+   },
+   "l3": {
+    "t": 3,
+    "head_before": "5b7825c6007b3bac906f7e76a16ab6dfa480e9fe",
+    "commit": "9aacafc324f863c4f65fce1b8183f487769410ed",
+    "ops": [
+     {
+      "op": "briefings",
+      "scopes": [
+       "ab/sales"
+      ]
+     }
+    ],
+    "compression": {
+     "before": {
+      "active": 3,
+      "tokens": 920,
+      "catalog_tokens": 194
+     },
+     "after": {
+      "active": 3,
+      "tokens": 920,
+      "catalog_tokens": 194
+     },
+     "merged": [],
+     "superseded": [],
+     "retired": [],
+     "exceptions_kept": [],
+     "provenance_preserved": true,
+     "summary": "L3: active entries 3 -> 3, tokens 920 -> 920 (catalog 194 -> 194)\n  provenance preserved"
+    },
+    "wm_revision": {
+     "candidates": 26,
+     "refuted": 1,
+     "redundant": 25,
+     "applied": true,
+     "accuracy_trial": {
+      "n": 108,
+      "accuracy": 1.0,
+      "logloss": 0.1002
+     },
+     "within_margin": true
+    },
+    "skills_regression": {
+     "component": "null",
+     "regressed": 0,
+     "note": "skills slot empty (swm2.skills not integrated yet)"
+    },
+    "metrics_before": {
+     "wm": {
+      "n": 108,
+      "accuracy": 1.0,
+      "logloss": 0.1002
+     },
+     "repo_predictor": {
+      "n": 108,
+      "accuracy": 1.0,
+      "logloss": 0.0928,
+      "hypotheses": 0
+     },
+     "wm_live_hypotheses": 85,
+     "probe": null
+    },
+    "metrics_after": {
+     "wm": {
+      "n": 108,
+      "accuracy": 1.0,
+      "logloss": 0.1002
+     },
+     "repo_predictor": {
+      "n": 108,
+      "accuracy": 1.0,
+      "logloss": 0.0928,
+      "hypotheses": 0
+     },
+     "wm_live_hypotheses": 60,
+     "probe": null
+    },
+    "wall_s": 0.075,
+    "path": "/home/user/agentrs/swm/results/p2_dev/live_smoke/20261209T233404Z/l3/l3_001.json"
+   },
+   "usage_delta": {
+    "executor": {
+     "cost_usd": 0.005483,
+     "calls": 18,
+     "prompt_tokens": 204834,
+     "completion_tokens": 4248
+    },
+    "learner_L1": {
+     "cost_usd": 0.0,
+     "calls": 0,
+     "prompt_tokens": 0,
+     "completion_tokens": 0
+    },
+    "learner_L2": {
+     "cost_usd": 0.003037,
+     "calls": 6,
+     "prompt_tokens": 67844,
+     "completion_tokens": 1743
+    },
+    "learner_L3": {
+     "cost_usd": 0.0,
+     "calls": 0,
+     "prompt_tokens": 0,
+     "completion_tokens": 0
+    },
+    "learner_total": {
+     "cost_usd": 0.003037,
+     "calls": 6,
+     "prompt_tokens": 67844,
+     "completion_tokens": 1743
+    }
+   },
+   "trace_path": "/home/user/agentrs/swm/results/p2_dev/live_smoke/20261209T233404Z/episodes/ep0003.json"
+  }
+ ],
+ "digests": {
+  "briefing": "4bbfcb53db70ef3ed9d45a1d6c24d36288f5769c45fbef5d13637198e16ceeba",
+  "predictions": "90de817f63c724ecefbf5dbd3ac13c162ba38243aaee51dea3efc48a3e52269d",
+  "wm_hypotheses": "22506ded5ec324db9fb9070bb69b90b3b55a51fd994674584bf2992f4eafbf10",
+  "repo_content": "edeaa30d567e25dd066e2d4a2e0a1b86f6aeb0e0cb974a40020efb301b7cf0eb",
+  "repo_head": "9aacafc324f863c4f65fce1b8183f487769410ed",
+  "repo_tree": "46cf27f62211b514513e021511d8b2d0f9ab7ffa",
+  "skills": "26ec0c5504d934ef",
+  "n_episodes": 3,
+  "n_transitions": 106,
+  "n_queries": 40
+ }
+}

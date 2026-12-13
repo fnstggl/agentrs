@@ -1,0 +1,355 @@
+{
+ "episode": "ep0033",
+ "evidence_id": "toyshop:ep0033",
+ "ref": "toy-s0-0032",
+ "t": 32,
+ "scope": "shop/refunds",
+ "config": {
+  "engine": "E4",
+  "l1": null,
+  "in_task_learning": true,
+  "l2": true,
+  "l3_every": 10,
+  "briefing_tokens": 1500,
+  "use_knowledge_plugin": true,
+  "use_wm_plugin": true,
+  "wm_predict_tool": true,
+  "note_bits": 2.0,
+  "l1_threshold_bits": 3.0,
+  "l1_max_calls": 2,
+  "l1_max_tokens": 1200,
+  "l2_max_turns": 6,
+  "l2_max_tool_calls": 16,
+  "l2_max_tokens": 3000,
+  "l2_max_writes": 8,
+  "max_turns": 30,
+  "max_actions": 200,
+  "obs_limit": 3000,
+  "exec_max_tokens": 4096,
+  "l3_margin": 0.02,
+  "l3_held_back": 200
+ },
+ "instruction": "Handle these customer refund requests with the tools (get_order, refund, escalate):\n- order O-07608: the customer asks for a refund of $110\nReply 'done' when every request is handled.",
+ "knowledge": {
+  "package": {
+   "tokens": 1476,
+   "budget": 1500,
+   "catalog_ids": [
+    "x-worked-example-refund-then-escalate-with",
+    "f-if-action-escalate-and-args-order-id-prefix-o",
+    "m-if-action-escalate-and-args-order-id-prefix-o",
+    "f-if-action-get-order-and-args-order-id-prefix-o",
+    "m-if-action-get-order-and-args-order-id-prefix-o",
+    "f-if-action-escalate-then-status-ok",
+    "r-if-action-escalate-and-order-total-200-then",
+    "r-if-action-escalate-and-order-total-300-then",
+    "m-if-action-escalate-then-shape-text-escalated-id",
+    "x-worked-example-reads-only-with-outcomes",
+    "x-worked-example-refund-with-outcomes-error-10",
+    "f-if-action-get-order-then-status-ok",
+    "m-if-action-get-order-then-shape-obj-order-id",
+    "f-if-action-refund-and-args-order-id-prefix-o-and",
+    "f-if-action-refund-and-args-order-id-prefix-o-and-2",
+    "r-if-action-refund-and-args-order-id-prefix-o",
+    "m-if-action-refund-and-args-order-id-prefix-o-and"
+   ],
+   "question_ids": [
+    "q-why-does-refund-give-status-err-error-refund",
+    "q-why-does-refund-give-status-err-error-amount"
+   ],
+   "briefing_scopes": [
+    "shop/refunds"
+   ],
+   "omitted": {
+    "open_questions": 11,
+    "catalog": 10
+   },
+   "sha256": "2a05581dd324502ac05bdddce45d530bb81d6c466edf87c8564c407b054343cc",
+   "repo_head": "f2f0f3254057d5da3d31238e10ba497d3cf14f0a"
+  },
+  "pulls": [
+   {
+    "turn": 0,
+    "args": {
+     "name": "search",
+     "args": {
+      "query": "refund escalate order"
+     }
+    },
+    "chars": 1999,
+    "result": "[c-r-if-action-escalate-and-order-total-200-then] (contradiction, confirmed, shop/refunds) Conflict: [r-if-action-escalate-and-order-total-200-then] IF action = \"escalate\" AND order.total > 200 THEN reward = 1.0 vs [r-if-action-escalate-and-order-total-300-then] IF action = \"escalate\" AND order.total <= 300 THEN reward = 0.0\n[q-which-holds-r-if-action-escalate-and-order] (question, hypothesis, shop/refunds) Which holds: r-if-action-escalate-and-order-total-200-then or r-if-action-escalate-and-or"
+   }
+  ]
+ },
+ "wm": {
+  "steps": [
+   {
+    "step": 0,
+    "turn": 1,
+    "source": "llm",
+    "action": "get_order",
+    "key": "get_order",
+    "args": {
+     "order_id": "O-07608"
+    },
+    "ok": true,
+    "obs": "{\"order_id\": \"O-07608\", \"status\": \"delivered\", \"total\": 1000.0}",
+    "obs_sha": "8a985c191c72949e",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{order_id,status,total}",
+      "p": 0.9821,
+      "abstained": false,
+      "hyps": [
+       "H-508231716d",
+       "H-9f2be08b7c",
+       "H-2849fd6ef5"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9848,
+      "abstained": false,
+      "hyps": [
+       "H-df645433cf",
+       "H-d828871ce5",
+       "H-d16ccadfa9"
+      ]
+     }
+    },
+    "id": "toyshop:ep0033:0",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{order_id,status,total}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 1,
+    "turn": 3,
+    "source": "llm",
+    "action": "refund",
+    "key": "refund",
+    "args": {
+     "order_id": "O-07608",
+     "amount": 110.0
+    },
+    "ok": true,
+    "obs": "Refunded 110 on O-07608",
+    "obs_sha": "b1f038525a4b3977",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 1.0,
+      "p": 0.9764,
+      "abstained": false,
+      "hyps": [
+       "H-33d296eb2a",
+       "H-710f7499af",
+       "H-bbda4bef05"
+      ]
+     },
+     "shape": {
+      "value": "text:Refunded <N> on <ID>",
+      "p": 0.5554,
+      "abstained": false,
+      "hyps": [
+       "H-b358b079ee",
+       "H-9065fe7a68",
+       "H-93b41324b3"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.5554,
+      "abstained": false,
+      "hyps": [
+       "H-da1657cb01",
+       "H-8b092b6304",
+       "H-933addb9ec"
+      ]
+     }
+    },
+    "id": "toyshop:ep0033:1",
+    "outcome": {
+     "status": "ok",
+     "shape": "text:Refunded <N> on <ID>"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   }
+  ],
+  "l1": [],
+  "predict_calls": [
+   {
+    "turn": 2,
+    "after_step": 0,
+    "action": "refund",
+    "key": "refund",
+    "args": {
+     "order_id": "O-07608",
+     "amount": 110.0
+    },
+    "prediction": {
+     "reward": {
+      "value": 1.0,
+      "p": 0.9764,
+      "abstained": false,
+      "hyps": [
+       "H-33d296eb2a",
+       "H-710f7499af",
+       "H-bbda4bef05"
+      ]
+     },
+     "shape": {
+      "value": "text:Refunded <N> on <ID>",
+      "p": 0.5554,
+      "abstained": false,
+      "hyps": [
+       "H-b358b079ee",
+       "H-9065fe7a68",
+       "H-93b41324b3"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.5554,
+      "abstained": false,
+      "hyps": [
+       "H-da1657cb01",
+       "H-8b092b6304",
+       "H-933addb9ec"
+      ]
+     }
+    },
+    "rule_ids": [
+     "H-2e1a6d4f8e",
+     "H-327d88afc1",
+     "H-33d296eb2a",
+     "H-5a3e3bbc86",
+     "H-61a138080c",
+     "H-710f7499af",
+     "H-8b092b6304",
+     "H-9065fe7a68",
+     "H-933addb9ec",
+     "H-93b41324b3",
+     "H-b358b079ee",
+     "H-bbda4bef05",
+     "H-da1657cb01"
+    ]
+   }
+  ],
+  "replayed_events": [],
+  "feedback_events": []
+ },
+ "transitions": [
+  {
+   "env": "toyshop",
+   "task_id": "ep0033",
+   "step": 0,
+   "action": "get_order",
+   "args": {
+    "order_id": "O-07608"
+   },
+   "ok": true,
+   "observation": "{\"order_id\": \"O-07608\", \"status\": \"delivered\", \"total\": 1000.0}",
+   "source": "llm",
+   "turn": 1,
+   "t": 1796859869.4472344,
+   "obs_digest": "02fe00c015e3"
+  },
+  {
+   "env": "toyshop",
+   "task_id": "ep0033",
+   "step": 1,
+   "action": "refund",
+   "args": {
+    "order_id": "O-07608",
+    "amount": 110.0
+   },
+   "ok": true,
+   "observation": "Refunded 110 on O-07608",
+   "source": "llm",
+   "turn": 3,
+   "t": 1796859869.4519396,
+   "obs_digest": "3dcdd5b25c07"
+  }
+ ],
+ "final": "done",
+ "stopped": "final",
+ "notes": [],
+ "tool_calls": [
+  {
+   "turn": 0,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 1,
+   "name": "get_order",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 2,
+   "name": "wm_predict",
+   "plugin": "wm",
+   "ok": true
+  },
+  {
+   "turn": 3,
+   "name": "refund",
+   "plugin": "",
+   "ok": true
+  }
+ ],
+ "feedback": {
+  "success": true,
+  "score": 1.0,
+  "text": "The reviewer checked the end state of the systems: the task was completed correctly.",
+  "id": "toyshop:ep0033:feedback"
+ },
+ "feedback_events": [],
+ "l0": {
+  "commit": "85594b4a96f2d7466ce9f0318756ce242a45f7cd",
+  "docket": [],
+  "n_surprises": 0
+ },
+ "usage_delta": {
+  "executor": {
+   "cost_usd": 0.0,
+   "calls": 5,
+   "prompt_tokens": 817,
+   "completion_tokens": 64
+  },
+  "learner_L1": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_L2": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_L3": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_total": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  }
+ }
+}

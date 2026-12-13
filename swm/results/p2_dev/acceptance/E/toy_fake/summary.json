@@ -1,0 +1,29 @@
+{
+ "criterion": "E",
+ "env": "toy",
+ "llm": "fake",
+ "label": "mechanics only, not evidence (scripted fake LLMs; toy environment)",
+ "thresholds": {
+  "chain_instances_min": 1,
+  "on_minus_off": "reported with paired bootstrap CI95"
+ },
+ "measured": {
+  "tasks": 30,
+  "score_on": 0.9,
+  "score_off": 0.9,
+  "on_minus_off_ci95": [
+   0.0,
+   -0.1667,
+   0.1667
+  ],
+  "chain_instances": 5,
+  "l1_calls": 5
+ },
+ "pass": true,
+ "status": "pass",
+ "notes": [
+  "instance = surprise -> hypothesis (L1-accepted or the world model's own at that step) -> note injected -> next action differs from the failing call; see chain_instances.json"
+ ],
+ "needs_live_run": [],
+ "seconds": 11.1
+}

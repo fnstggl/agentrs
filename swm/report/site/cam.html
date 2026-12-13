@@ -1,0 +1,85 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>CAM interface · SWM study</title><style>
+:root { --ink:#1d1d1f; --muted:#5f6368; --line:#e3e3e3; --bg:#ffffff; --panel:#f7f7f8; --accent:#1f5fbf; }
+@media (prefers-color-scheme: dark) {
+  :root { --ink:#e8e8ea; --muted:#a0a3a8; --line:#34363a; --bg:#151618; --panel:#1d1f22; --accent:#7fb0ff; }
+  img { background:#ffffff; border-radius:4px; }
+}
+* { box-sizing:border-box; }
+body { margin:0; font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+nav { position:sticky; top:0; background:var(--panel); border-bottom:1px solid var(--line); padding:10px 24px;
+      display:flex; gap:18px; flex-wrap:wrap; z-index:2; }
+nav a { color:var(--muted); text-decoration:none; font-size:14px; }
+nav a.on { color:var(--ink); font-weight:600; }
+main { max-width:1080px; margin:0 auto; padding:24px 24px 80px; }
+h1 { font-size:28px; line-height:1.25; } h2 { font-size:21px; margin-top:2em; } h3 { font-size:17px; }
+a { color:var(--accent); }
+table { border-collapse:collapse; font-size:13.5px; margin:12px 0; display:block; overflow-x:auto; max-width:100%; }
+th, td { border-bottom:1px solid var(--line); padding:5px 9px; text-align:left; vertical-align:top; }
+th { background:var(--panel); font-weight:600; position:sticky; top:0; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+code { font-size:0.9em; background:var(--panel); padding:1px 4px; border-radius:3px; }
+pre { background:var(--panel); padding:12px; border-radius:6px; overflow-x:auto; font-size:12.5px; line-height:1.45;
+      white-space:pre-wrap; word-break:break-word; }
+pre code { background:none; padding:0; }
+figure { margin:24px 0; } figure img { max-width:100%; border:1px solid var(--line); }
+figcaption { color:var(--muted); font-size:13px; margin-top:6px; }
+details { border:1px solid var(--line); border-radius:6px; padding:6px 10px; margin:8px 0; }
+summary { cursor:pointer; font-weight:600; }
+.muted { color:var(--muted); font-size:13px; }
+</style></head><body><nav><a href="index.html" class="">Report</a> <a href="spec.html" class="">Architecture spec</a> <a href="experiments.html" class="">Experiments</a> <a href="ledger.html" class="">Ledger</a> <a href="status.html" class="">Status</a> <a href="cam.html" class="on">CAM interface</a> <a href="figures.html" class="">Figures</a> <a href="memories.html" class="">Memories</a></nav><main><h1 id="swm-cam-crucible-integration-interface">SWM ↔ CAM / Crucible integration interface</h1>
+<p>Status 2026-12-09: the bridge code exists and is tested on CAM2's own test fixture (plumbing only). No CAM training
+run uses SWM data yet. Grades: <strong>V</strong> = verified in agentRS source or run here; <strong>O</strong> = our design.</p>
+<h2 id="what-cam2-offers-and-what-it-lacks-team-h-v">What CAM2 offers and what it lacks (Team H, V)</h2>
+<ul>
+<li><code>EnvironmentAdapter</code> (<code>src/agentrs/cam2/envs/base.py</code>): <code>reset(TaskRef)</code>, <code>observe()</code>, <code>available_tools()</code>,
+  <code>step(ToolCall)</code>, <code>evaluate()</code>, optional <code>snapshot</code>/<code>restore</code>. Tools are <code>ToolSpec</code>s with at most one element, one
+  enum and one text/json argument, and an <code>effect</code> of read | sandboxed | external.</li>
+<li>CAM2 learns on-policy with PPO. It has no input for symbolic knowledge, demonstrations or external memory. The only
+  injection path is behaviour cloning, <code>training/bc.py:106 train_bc</code> over <code>Transition(Source.TEACHER)</code>.</li>
+<li>Earlier CAM2 result on AppWorld: the frozen LLM and CAM both scored 0/24 dev tasks, with 96% invalid calls
+  (<code>docs/CAM2_EXPERIMENTS.md</code>).</li>
+</ul>
+<h2 id="bridge-1-swm-runs-on-any-cam2-environment-implemented-swmsrcswmadapterscam2py-o">Bridge 1: SWM runs on any CAM2 environment (implemented, <code>swm/src/swm/adapters/cam2.py</code>, O)</h2>
+<ul>
+<li><code>CAM2Adapter(make_adapter)</code> is a swm harness <code>Adapter</code>. <code>CAM2Env</code> is a swm <code>ToolEnvironment</code>.</li>
+<li><code>ToolSpec</code> → OpenAI function schema. Element args are strings holding an element id; enum args stay enums; text
+  args are strings; json args are objects.</li>
+<li>A tool call is converted to a <code>ToolCall</code> and passed to <code>adapter.step()</code>. CAM2's own <code>validate_call</code> runs inside
+  the adapter, so invalid calls never reach the environment, just as in CAM2.</li>
+<li>Observations are rendered as <code>[eid] role: text</code> lines plus feedback.</li>
+<li>Tools whose <code>effect</code> is <code>external</code> are refused, matching CAM2's ToolGate.</li>
+<li>Outcomes come from <code>adapter.evaluate()</code>, the benchmark's own evaluator, unchanged.</li>
+<li>Test: <code>swm/tests/test_cam2_bridge.py</code>, on <code>LookupFixtureAdapter</code>. That fixture is test-only by CAM2's own rule;
+  no result is reported from it.</li>
+<li>Running the SWM on CAM2's real environments needs their runtimes. MiniWoB needs BrowserGym and Chromium.
+  AppWorld needs its venv and data, which are not present in this container (Team H, V).</li>
+</ul>
+<h2 id="bridge-2-swm-as-a-teacher-for-cam-interface-defined-o">Bridge 2: SWM as a teacher for CAM (interface defined, O)</h2>
+<ul>
+<li><code>export_bc_jsonl(episodes, path)</code> writes successful SWM-agent episodes as JSON lines:
+  <code>{task, env, family, seed, instance, calls: [{tool, &lt;arg&gt;: value}], source: "swm_teacher"}</code>.</li>
+<li>On the CAM side, a converter (to write in agentrs, since it needs torch) replays each call sequence in the
+  adapter. It records <code>Transition(Source.TEACHER)</code> with CAM's own pointer targets, then calls <code>train_bc</code> as the
+  warm start before PPO.</li>
+<li>This is condition <strong>J (hybrid)</strong> of the brief: symbolic world model as teacher, sub-symbolic policy as student.</li>
+<li><strong>Caveat (G, F2 in the critique):</strong> if a frontier model built the SWM, a CAM student trained on its trajectories
+  is distillation. It must not be reported as small-model continual learning.</li>
+</ul>
+<h2 id="bridge-3-swm-rules-scored-by-crucible-design-o-team-h-v-for-the-crucible-side">Bridge 3: SWM rules scored by Crucible (design, O; Team H V for the Crucible side)</h2>
+<ul>
+<li>Crucible's <code>rig.hypothesize</code> + <code>mechanisms/evaluator.py:242 score_claims</code> scores explicit causal claims (sign, lag,
+  coverage, Brier) against ground truth. SWM <code>Rule</code>s with <code>kind="causal"</code> map onto claims, which gives a
+  mechanism-recovery metric for the knowledge component.</li>
+<li>Leak rules: never put task ids or family names in prompts, and never call <code>Task.mechanism()</code> or <code>score()</code> inside
+  the learner (Team H).</li>
+<li>The 4.0 sealed set is spent, so a new sealed set is needed before any reported Crucible result.</li>
+</ul>
+<h2 id="what-swm-can-give-cam-that-cam-lacks-evidence-from-this-track">What SWM can give CAM that CAM lacks (evidence from this track)</h2>
+<ul>
+<li>An explicit, editable store of hidden business rules learned from scalar feedback. On ServeLearnBench, see
+  <code>report/</code> results once the banking_l1 waves finish.</li>
+<li>An admission-gated skill library. Skills are replayed in a fresh copy of their source task before admission
+  (<code>LearnerConfig.replay_gate</code>).</li>
+<li>A cost ledger and per-block learning logs, with the exact memory text injected, so the knowledge a CAM student
+  was trained on can be audited.</li>
+</ul></main></body></html>

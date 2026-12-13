@@ -1,0 +1,70 @@
+{
+ "scenario": "banking_l1",
+ "exec": "ds-flash",
+ "phase": "serving",
+ "only": [
+  "slb_b1eq_",
+  "slb_b1_blind",
+  "slb_b1_oracle"
+ ],
+ "groups": {
+  "blind": 1,
+  "oracle": 1,
+  "notes_consolidated@ds-flash": 3,
+  "notes_consolidated": 3,
+  "swm@ds-flash": 3,
+  "swm": 3
+ },
+ "between_run_sd_hidden": {
+  "blind": null,
+  "oracle": null,
+  "notes_consolidated@ds-flash": 4.39,
+  "notes_consolidated": 4.39,
+  "swm@ds-flash": 7.09,
+  "swm": 7.09
+ },
+ "pairs": {
+  "swm@ds-flash:notes_consolidated@ds-flash": {
+   "hidden": {
+    "n_tasks": 114,
+    "runs_a": 3,
+    "runs_b": 3,
+    "a": 83.0,
+    "b": 70.2,
+    "diff": 12.9,
+    "ci95": [
+     6.4,
+     19.9
+    ]
+   },
+   "fully_specified": {
+    "n_tasks": 222,
+    "runs_a": 3,
+    "runs_b": 3,
+    "a": 95.9,
+    "b": 97.0,
+    "diff": -1.1,
+    "ci95": [
+     -3.8,
+     1.5
+    ]
+   }
+  },
+  "swm@ds-flash:blind": {
+   "hidden": {
+    "n_tasks": 0
+   },
+   "fully_specified": {
+    "n_tasks": 0
+   }
+  },
+  "notes_consolidated@ds-flash:blind": {
+   "hidden": {
+    "n_tasks": 0
+   },
+   "fully_specified": {
+    "n_tasks": 0
+   }
+  }
+ }
+}

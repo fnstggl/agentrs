@@ -1,0 +1,14 @@
+head 6efe78aec4c6ffe3a320210e6cf688be7947b20f
+tree 1ae004266934bbac4c1ea3a337487104dc6d2f75
+
+6efe78a L3 consolidation at t=2
+625ce32 L2 kn_add: Stage-advancement run: stage EVERY in-scope opportunity (by Id), and still do the non-CRM write-backs (reply/summary email, sheet row) — 0.80 means CRM writes alone are not enough.
+b87dadf L2 kn_add: "Follow recent policy updates" tasks: read ALL policy messages before acting; the newest message supersedes older ones and a per-account/renewal variant is a distractor.
+988b800 L2 kn_add: Hendricks Manufacturing has 4 near-duplicate Opportunity/Account records; query '%Hendricks%' matches them all — filter by Id, not LIKE, before acting.
+5d9052f L0 episode ep0002 (sales.advance_opportunity_stage)
+3da5d53 L2 kn_add: gmail messages.modify accepts arbitrary unknown label ids in removeLabelIds and still returns ok with labelIds [] — a successful modify does NOT prove the labels existed.
+3f9e826 L2 kn_add: Worked onboarding run: pick correct message per thread (new supersedes old/draft), dedupe by Email in Salesforce BEFORE creating, POST Contact with FirstName/LastName/Email/Title/Account...
+915a1de L2 kn_add: Scoring inspects end state only: creating the Salesforce contacts (POST ok) still scored 0.00, so required non-CRM write-backs (spreadsheet row, reply/summary email, task-record update)...
+42818ad L2 kn_add: In ab/sales only Gmail and Salesforce are connected; hubspot/zendesk/intercom/helpscout/zoho_desk return 401 "No <service> account is connected to this workspace".
+0eea1a8 L0 episode ep0001 (sales.create_contact_for_account)
+1114708 init knowledge repository

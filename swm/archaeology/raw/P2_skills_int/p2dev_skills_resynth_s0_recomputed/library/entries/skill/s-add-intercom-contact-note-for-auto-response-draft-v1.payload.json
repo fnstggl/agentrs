@@ -1,0 +1,509 @@
+{
+ "code": "def add_intercom_contact_note_for_auto_response_draft(contact_id: str, conversation_title: str, template_name: str, contact_name: str, batch_reference: str, contact_email: str | None = None) -> dict:\n    require(bool(contact_id), \"contact_id is required\")\n    require(bool(conversation_title), \"conversation_title is required\")\n    require(bool(template_name), \"template_name is required\")\n    require(bool(contact_name), \"contact_name is required\")\n    require(bool(batch_reference), \"batch_reference is required\")\n    addressed_to = contact_name\n    if contact_email:\n        addressed_to = contact_name + \" <\" + contact_email + \">\"\n    note_text = \"Auto-response draft created for conversation '\" + conversation_title + \"' (template: \" + template_name + \"). Addressed to \" + addressed_to + \". Batch Reference: \" + batch_reference\n    resp = call(\"api_fetch\", method=\"POST\", url=\"https://api.intercom.io/contacts/\" + str(contact_id) + \"/notes\", body={\"body\": note_text})\n    return {\"contact_id\": contact_id, \"note_id\": resp.get(\"id\"), \"conversation_title\": conversation_title, \"template_name\": template_name, \"batch_reference\": batch_reference, \"notes_created\": 1}\n",
+ "created": 1796878899.3396509,
+ "doc": "Adds an internal Intercom contact note recording that an auto-response draft was created for a conversation. Use after the draft is created, passing the contact id, conversation title, matched template name, contact display name/email, and the Batch_Reference verbatim. Returns a summary with the created note id, contact id, conversation title, template name, batch reference, and a count of notes created.",
+ "effects": [
+  {
+   "body_fields": [
+    "body"
+   ],
+   "catalogue_id": "intercom.contacts.addNote",
+   "key": "POST api.intercom.io/contacts/{}/notes",
+   "method": "POST",
+   "post_kind": "request-equivalence",
+   "url_template": "api.intercom.io/contacts/{}/notes",
+   "via": "",
+   "write": true
+  }
+ ],
+ "evidence": [
+  {
+   "audit": {},
+   "case": "",
+   "detail": {
+    "flags": [],
+    "post_kind": "request-equivalence"
+   },
+   "level": "S",
+   "reasons": [],
+   "run_id": "p2dev_skills_resynth_s0:recompute",
+   "ts": 1796878900.007048,
+   "verdict": "pass"
+  },
+  {
+   "audit": {
+    "audit_id": "audit-31167d4f5c9f"
+   },
+   "case": "L1:ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#15",
+   "detail": {
+    "actions": [
+     "POST api.intercom.io/contacts/ic_d01/notes"
+    ],
+    "equivalence": {
+     "diffs": [],
+     "extra": [],
+     "flags": [],
+     "matched": 1,
+     "missing": [],
+     "n_reference": 1,
+     "n_skill": 1,
+     "ok": true,
+     "reasons": []
+    },
+    "error": "",
+    "instance": "support.intercom_auto_response_drafts",
+    "readbacks": [],
+    "wall_s": 0.106
+   },
+   "level": "L1",
+   "reasons": [],
+   "run_id": "p2dev_skills_resynth_s0:recompute",
+   "ts": 1796878900.2282474,
+   "verdict": "pass"
+  }
+ ],
+ "gate": {
+  "checks": [
+   {
+    "detail": "",
+    "name": "dialect",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "names",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "helpers",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "signature",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "effects",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "post",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "tools",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "grounding",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "bodies",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "body-fields",
+    "ok": true,
+    "severity": "flag"
+   },
+   {
+    "detail": "",
+    "name": "literals",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-instruction-id",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-arg-value",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "composition",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "post_kind=request-equivalence",
+    "name": "post",
+    "ok": true,
+    "severity": "info"
+   }
+  ],
+  "flags": [],
+  "holds": [],
+  "literals": [
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": ". Batch Reference: ",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "/notes",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "body",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "). Addressed to ",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://api.intercom.io/contacts/",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "' (template: ",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Auto-response draft created for conversation '",
+    "where": []
+   }
+  ],
+  "passed": true,
+  "post_kind": "request-equivalence",
+  "rejections": [],
+  "uses": []
+ },
+ "holds": [],
+ "literals": [
+  {
+   "cls": "agent-arg",
+   "value": ". Batch Reference: ",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/notes",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "body",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "). Addressed to ",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://api.intercom.io/contacts/",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "' (template: ",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "Auto-response draft created for conversation '",
+   "where": []
+  }
+ ],
+ "meta": {
+  "contract": {
+   "cases": [
+    "L1:ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#15"
+   ],
+   "version": 3,
+   "writes": {
+    "POST api.intercom.io/contacts/{}/notes": {
+     "count_param": "",
+     "fields": {
+      "body.body": {
+       "kind": "param",
+       "mode": "part",
+       "param": "batch_reference",
+       "prefix": "Auto-response draft created for conversation 'Billing question about plan upgrade' (template: billing). Addressed to Amy Brooks <amy@acme.com>. Batch Reference: ",
+       "required": true,
+       "suffix": ""
+      },
+      "url[1]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "contacts"
+       ]
+      },
+      "url[2]": {
+       "kind": "param",
+       "mode": "eq",
+       "param": "contact_id",
+       "required": true
+      },
+      "url[3]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "notes"
+       ]
+      }
+     },
+     "max": 1,
+     "min": 1
+    }
+   }
+  },
+  "gate_mode": "swm2",
+  "gate_namespace": "swm2",
+  "instance": "support.intercom_auto_response_drafts",
+  "origin": "swm2-synthesis",
+  "param_detail": {
+   "batch_reference": "effect confirmed by perturbation ('AUTO-RESP-20260210' -> 'AUTO-RESP-20260210_p')",
+   "contact_email": "effect confirmed by perturbation ('amy@acme.com' -> 'amy@acme.com_p')",
+   "contact_id": "effect confirmed by perturbation ('ic_d01' -> 'ic_d01_p')",
+   "contact_name": "effect confirmed by perturbation ('Amy Brooks' -> 'Amy Brooks_p')",
+   "conversation_title": "effect confirmed by perturbation ('Billing question about plan upgrade' -> 'Billing question about plan upgrade_p')",
+   "template_name": "effect confirmed by perturbation ('billing' -> 'billing_p')"
+  },
+  "params_confirmed": [
+   "batch_reference",
+   "contact_email",
+   "contact_id",
+   "contact_name",
+   "conversation_title",
+   "template_name"
+  ],
+  "pinned_params": {},
+  "readback_downgraded": {},
+  "replay_args_ungrounded": [],
+  "status_reason": "S and L1 passed on 1 case(s)",
+  "unit": "ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#15"
+ },
+ "name": "add_intercom_contact_note_for_auto_response_draft",
+ "post": [],
+ "post_kind": "request-equivalence",
+ "pre": [
+  "contact_id is required",
+  "conversation_title is required",
+  "template_name is required",
+  "contact_name is required",
+  "batch_reference is required"
+ ],
+ "provenance": {
+  "artifact": "",
+  "kind": "llm",
+  "learner_run": "p2dev_skills_resynth_s0",
+  "llm_call_ids": [
+   "llm-b4a7238662491f33"
+  ],
+  "origin": "live",
+  "parent": "",
+  "source_transitions": [
+   "trace:ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#0",
+   "trace:ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#4",
+   "trace:ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#15"
+  ],
+  "transform": ""
+ },
+ "regression_cases": [
+  {
+   "arg_provenance": {
+    "batch_reference": "step 5 (observation) (model: step 15 body (AUTO-RESP-20260210); read from ws_config in spreadsheet ss_templat)",
+    "contact_email": "step 6 (observation) (model: step 15 body (amy@acme.com))",
+    "contact_id": "step 4 (observation) (model: step 15 URL (/contacts/ic_d01/notes); from step 4 conversation conv_d01.contact_)",
+    "contact_name": "step 6 (observation) (model: step 15 body (Amy Brooks))",
+    "conversation_title": "step 4 (observation) (model: step 15 body; from step 4 conv_d01.title)",
+    "template_name": "step 4 (observation) (model: step 15 body (template: billing); matched from the template mapping in spreadshe)"
+   },
+   "args": {
+    "batch_reference": "AUTO-RESP-20260210",
+    "contact_email": "amy@acme.com",
+    "contact_id": "ic_d01",
+    "contact_name": "Amy Brooks",
+    "conversation_title": "Billing question about plan upgrade",
+    "template_name": "billing"
+   },
+   "case_id": "L1:ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#15",
+   "env_fingerprint": "0b20eecaf85b5eed",
+   "expected_readbacks": [],
+   "expected_requests": [
+    {
+     "body": {
+      "body": "Auto-response draft created for conversation 'Billing question about plan upgrade' (template: billing). Addressed to Amy Brooks <amy@acme.com>. Batch Reference: AUTO-RESP-20260210"
+     },
+     "key": "POST api.intercom.io/contacts/ic_d01/notes",
+     "method": "POST",
+     "params": {},
+     "url": "api.intercom.io/contacts/ic_d01/notes"
+    }
+   ],
+   "instance_ref": "support.intercom_auto_response_drafts",
+   "level": "L1",
+   "require_all": true,
+   "source": "llm:llm-b4a7238662491f33"
+  }
+ ],
+ "repairs": 0,
+ "route_default": "advise",
+ "signature": {
+  "name": "add_intercom_contact_note_for_auto_response_draft",
+  "params": [
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "contact_id",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "conversation_title",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "template_name",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "contact_name",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "batch_reference",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str | None",
+    "default": null,
+    "doc": "",
+    "has_default": true,
+    "name": "contact_email",
+    "required": false,
+    "schema": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  ],
+  "returns": "dict",
+  "typed_from": "annotations",
+  "untyped": []
+ },
+ "status": "admitted_L1",
+ "status_before_suspect": "",
+ "tool_schema": {
+  "additionalProperties": false,
+  "properties": {
+   "batch_reference": {
+    "type": "string"
+   },
+   "contact_email": {
+    "default": null,
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "contact_id": {
+    "type": "string"
+   },
+   "contact_name": {
+    "type": "string"
+   },
+   "conversation_title": {
+    "type": "string"
+   },
+   "template_name": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "contact_id",
+   "conversation_title",
+   "template_name",
+   "contact_name",
+   "batch_reference"
+  ],
+  "type": "object"
+ },
+ "unit_key": "intercom.contacts.addNote|body",
+ "uses": [],
+ "uses_failed": 0,
+ "uses_ok": 0,
+ "version": 1
+}

@@ -1,0 +1,27 @@
+experiments/p2/neo_ab -- provenance
+===================================
+
+No third-party code, prompt or data file is copied into this package.
+
+1. Protocol (idea only, no code or text). NeoCognition's publicly stated AutomationBench protocol: learn online on
+   100 tasks, freeze, test on 100 other tasks, and compare executors with and without the learned model. It is
+   re-implemented here on development tasks only.
+
+2. AutomationBench is used only through the repository's existing adapter and environment
+   (swm/src/swm/adapters/automationbench.py, swm/src/swm2/envs/ab.py), unchanged.
+   * partition.py calls automationbench.runner.compute_allowed_services on each dev task's agent-visible initial
+     state to get its app signature. dev_apps.json holds only those service names; no task text, assertion or
+     source file is stored.
+
+3. Same-repository code reused by import, never edited and never copied:
+   * swm/experiments/p2/acceptance.py: ledger pinning (SWM_COST_LEDGER, SWM_SRC), cluster_boot_ci and boot_ci;
+   * swm/experiments/p2/round2.py: reading, copy_system, and the pattern of plain_config (mirrored in
+     components.plain_config; the protocol hashes are equal);
+   * swm/experiments/p2/r2_cost_estimate.py: run as a subprocess cross-check by cost_model.py;
+   * swm/src/swm/baselines.py: NOTES_PROMPT and NOTES_REWRITE_PROMPT, the Phase I own-notes condition, imported by
+     components.NotesComponent;
+   * swm/src/swm2 (SWMv2, SWMConfig, runtime loop and plugins, fakes, skills component, fixture_transaction) and
+     swm/src/swm/llm.py (LLMClient, ledger, prices).
+
+4. Patterns followed (same repository): experiments/p2/round2_launch.sh (launcher checks) and
+   experiments/p2/r2_freeze.sh (snapshot format: SNAPSHOT.txt with files_sha256), both read only.

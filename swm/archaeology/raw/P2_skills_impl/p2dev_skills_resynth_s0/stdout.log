@@ -1,0 +1,90 @@
+{
+ "run_id": "p2dev_skills_resynth_s0",
+ "model": "ds-flash",
+ "cap_usd": 1.0,
+ "budget": 12000,
+ "retry_budget": 32000,
+ "thinking": "default",
+ "effort": null,
+ "spend_usd_ledger": 0.345691,
+ "n_units_selected": 13,
+ "stopped": "",
+ "llm_calls": 50,
+ "llm_status": {
+  "ok": 36,
+  "truncated": 12,
+  "failed": 2
+ },
+ "finish_reasons": {
+  "stop": 36,
+  "length": 14
+ },
+ "truncation_rate": 0.28,
+ "record_statuses": {
+  "retired": 5,
+  "admitted_L1": 9,
+  "candidate": 22
+ },
+ "final_status_by_skill": {
+  "add_asana_tag_from_email": "admitted_L1",
+  "add_contact_to_campaign": "admitted_L1",
+  "add_intercom_contact_note_for_auto_response_draft": "admitted_L1",
+  "create_asana_task_from_facilities_email": "admitted_L1",
+  "create_auto_response_draft": "admitted_L1",
+  "create_certification_gap_issue": "admitted_L1",
+  "create_customer_match_offline_job": "admitted_L1",
+  "create_task_in_section": "candidate",
+  "escalate_urgent_complaint_to_hubspot_ticket": "candidate",
+  "post_asana_task_created_notification": "admitted_L1",
+  "send_gmail_message": "admitted_L1",
+  "sync_contacts_to_google_ads_list": "candidate",
+  "sync_high_intent_contacts_to_ads_list": "candidate"
+ },
+ "admitted_L1": 9,
+ "admitted_L2_or_higher": 0,
+ "audit_agreement_analyst_only": {
+  "n": 26,
+  "agree": 22,
+  "disagreements": [
+   {
+    "record_id": "s-send-gmail-message-v1",
+    "case_id": "L1:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#18",
+    "verdict": "fail",
+    "harness_consistent": true
+   },
+   {
+    "record_id": "s-create-task-in-section-v1",
+    "case_id": "L1:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#19",
+    "verdict": "fail",
+    "harness_consistent": true
+   },
+   {
+    "record_id": "s-sync-contacts-to-google-ads-list-v2",
+    "case_id": "L1:ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#15",
+    "verdict": "fail",
+    "harness_consistent": true
+   },
+   {
+    "record_id": "s-sync-contacts-to-google-ads-list-v3",
+    "case_id": "L1:ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#15",
+    "verdict": "fail",
+    "harness_consistent": true
+   }
+  ]
+ },
+ "wall_s": 2217.0,
+ "grader": "not used (no grader access in this script)"
+}
+- ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#18 [gmail.users.messages.send|raw] synth=True name=send_gmail_message status=candidate reasons=['L1 L1:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#18: run failed: PostconditionFailed read-back message is not labelled SENT; check failed: read-back message is not labelled SENT']
+- ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#30 [slack.chat.postMessage|channel,text] synth=True name=post_asana_task_created_notification status=admitted_L1 reasons=[]
+- ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#12 [gmail.users.drafts.create|message] synth=True name=create_auto_response_draft status=candidate reasons=["static gate: effects: line 19: dynamic method, host or url in call('api_fetch', method='GET', url=meta_url); line 59: dynamic method, host or url in call('api_fetch', method='GET', url=url)"]
+- ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#13 [jira.issues.create|fields] synth=True name=create_certification_gap_issue status=admitted_L1 reasons=[]
+- ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#18 [asana.tasks.create|due_on,name,projects,tags,workspace] synth=True name=create_asana_task_from_facilities_email status=candidate reasons=["held at candidate: literals: literal(s) copied from source-instance observations ['. due', 'create task:', 'do not']: make them parameters or read them at run time"]
+- ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#19 [asana.sections.addTask|task] synth=True name=create_task_in_section status=candidate reasons=['L1 L1:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#19: 2 write(s) not in the reference: POST app.asana.com/api/1.0/tasks: no reference write to this endpoint | POST app.asana.com/api/1.0/sections/sec_feb/addTask: body.task differs: skill "<gen:POST app.asana.com/api/1.0/tasks@3a95717601d
+- ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#27 [asana.tasks.addTag|tag] synth=True name=add_asana_tag_from_email status=candidate reasons=['static gate: grounding: route does not resolve to exactly one documented endpoint: GET app.asana.com/api/1.0/tasks/{} -> no endpoint']
+- ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#13 [google_ads.offlineUserDataJobs.create|job] synth=True name=create_customer_match_offline_job status=admitted_L1 reasons=[]
+- ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#14 [google_ads.offlineUserDataJobs.addOperations|enablePartialFa] synth=True name=sync_high_intent_contacts_to_ads_list status=candidate reasons=['L1 L1:ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#14: 3 write(s) not in the reference: POST googleads.googleapis.com/v19/customers/acc_1/offlineUserDataJobs:create: no reference write to this endpoint | POST googleads.googleapis.com/v19/<gen:POST googleads.googlea
+- ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#15 [google_ads.offlineUserDataJobs.run|] synth=True name=sync_contacts_to_google_ads_list status=candidate reasons=["static gate: effects: line 13: dynamic method, host or url in call('api_fetch', method='POST', url=run_url, body={}); line 89: dynamic method, host or url in call('api_fetch', method='POST', url=run_url, body={})"]
+- ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#26 [hubspot.crm.tickets.create|properties] synth=True name=escalate_urgent_complaint_to_hubspot_ticket status=candidate reasons=['L1 L1:ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#26: 1 write(s) not in the reference: POST api.hubapi.com/crm/v3/objects/tickets: body.properties.content differs: skill "Customer email: cfo@globalfinance-vip.example.com\\n\\nCustom vs reference "Customer email: john.smith@acme
+- ab_pilot_swm_s0/learn_0009_sales_add_contact_to_campaign#35 [salesforce.sobjects.campaignMember.create|CampaignId,Contact] synth=True name=add_contact_to_campaign status=candidate reasons=["held at candidate: literals: literal(s) copied from source-instance observations ['Sent', 'do not contact', 'head of', 'hold all marketing', 'legal review', 'opt-out', 'partner', 'pending legal']: make them parameters or read them at run time"]
+- ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#15 [intercom.contacts.addNote|body] synth=True name=add_intercom_contact_note_for_auto_response_draft status=admitted_L1 reasons=[]

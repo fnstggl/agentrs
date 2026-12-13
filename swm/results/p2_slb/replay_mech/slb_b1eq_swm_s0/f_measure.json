@@ -1,0 +1,355 @@
+{
+ "label": "replay_mech slb_b1eq_swm_s0",
+ "prereg": {
+  "n_pre": 24,
+  "n_post": 24,
+  "recovery_window": 12,
+  "recover_within_M": 48,
+  "tolerance": 0.1,
+  "test_tolerance_points": 10.0
+ },
+ "drift_points": [
+  {
+   "window": 1,
+   "t": 85,
+   "prev_window_end": 84,
+   "window_end": 168
+  },
+  {
+   "window": 2,
+   "t": 169,
+   "prev_window_end": 168,
+   "window_end": 252
+  },
+  {
+   "window": 3,
+   "t": 253,
+   "prev_window_end": 252,
+   "window_end": 336
+  }
+ ],
+ "boundaries": [
+  {
+   "window": 1,
+   "t": 85,
+   "surprise": {
+    "reward": {
+     "n_pre": 24,
+     "n_post": 24,
+     "rate_pre": 0.1667,
+     "rate_post": 0.125,
+     "delta": -0.0417,
+     "bits_pre": 0.466,
+     "bits_post": 0.5398
+    },
+    "status": {
+     "n_pre": 103,
+     "n_post": 88,
+     "rate_pre": 0.0,
+     "rate_post": 0.0,
+     "delta": 0.0,
+     "bits_pre": 0.0016,
+     "bits_post": 0.0012
+    },
+    "shape": {
+     "n_pre": 103,
+     "n_post": 88,
+     "rate_pre": 0.0,
+     "rate_post": 0.0,
+     "delta": 0.0,
+     "bits_pre": 0.0796,
+     "bits_post": 0.0598
+    }
+   },
+   "drift_suspected_events": 0,
+   "wm_reward_recovery": {
+    "pre": 0.8333,
+    "first_window": 0.9167,
+    "dip": false,
+    "recovered_at": 85,
+    "episodes_to_recover": 0,
+    "recovered_within_M": true
+   },
+   "served_reward_recovery": {
+    "pre": 0.9167,
+    "first_window": 0.9167,
+    "dip": false,
+    "recovered_at": 85,
+    "episodes_to_recover": 0,
+    "recovered_within_M": true
+   },
+   "supersessions_in_window": 8,
+   "drift_revisions": [
+    {
+     "old": "r-if-action-approve-case-and-account-credit-limit",
+     "new": "r-if-action-approve-case-and-account-verification-3",
+     "t": 108,
+     "author": "learner/L2",
+     "evidence": [
+      "e-banking-t108"
+     ],
+     "evidence_t": [
+      108
+     ],
+     "old_kept": true,
+     "old_status": "retired",
+     "old_superseded_by": "r-if-action-approve-case-and-account-verification-3",
+     "old_had_contradictions": false,
+     "link": true,
+     "note": "rule refuted by new cases"
+    },
+    {
+     "old": "r-if-action-approve-case-and-account-opened-day",
+     "new": "r-if-action-approve-case-and-args-case-id-prefix-5",
+     "t": 108,
+     "author": "learner/L2",
+     "evidence": [
+      "e-banking-t108"
+     ],
+     "evidence_t": [
+      108
+     ],
+     "old_kept": true,
+     "old_status": "retired",
+     "old_superseded_by": "r-if-action-approve-case-and-args-case-id-prefix-5",
+     "old_had_contradictions": false,
+     "link": true,
+     "note": "rule refuted by new cases"
+    },
+    {
+     "old": "r-if-action-approve-case-and-account-opened-day-2",
+     "new": "r-if-action-approve-case-and-args-case-id-prefix-6",
+     "t": 108,
+     "author": "learner/L2",
+     "evidence": [
+      "e-banking-t108"
+     ],
+     "evidence_t": [
+      108
+     ],
+     "old_kept": true,
+     "old_status": "retired",
+     "old_superseded_by": "r-if-action-approve-case-and-args-case-id-prefix-6",
+     "old_had_contradictions": false,
+     "link": true,
+     "note": "rule refuted by new cases"
+    },
+    {
+     "old": "r-if-action-approve-case-and-account-tenure-years",
+     "new": "r-if-action-approve-case-and-account-credit-limit-2",
+     "t": 108,
+     "author": "learner/L2",
+     "evidence": [
+      "e-banking-t108"
+     ],
+     "evidence_t": [
+      108
+     ],
+     "old_kept": true,
+     "old_status": "retired",
+     "old_superseded_by": "r-if-action-approve-case-and-account-credit-limit-2",
+     "old_had_contradictions": false,
+     "link": true,
+     "note": "rule refuted by new cases"
+    },
+    {
+     "old": "r-if-action-approve-case-and-account-tenure-years-2",
+     "new": "r-if-action-approve-case-and-case-amount-450-and",
+     "t": 108,
+     "author": "learner/L2",
+     "evidence": [
+      "e-banking-t108"
+     ],
+     "evidence_t": [
+      108
+     ],
+     "old_kept": true,
+     "old_status": "retired",
+     "old_superseded_by": "r-if-action-approve-case-and-case-amount-450-and",
+     "old_had_contradictions": false,
+     "link": true,
+     "note": "rule refuted by new cases"
+    }
+   ],
+   "n_drift_revisions": 5,
+   "contradictions_post_b": 35,
+   "test": null,
+   "dip": false,
+   "f_boundary_pass": false
+  },
+  {
+   "window": 2,
+   "t": 169,
+   "surprise": {
+    "reward": {
+     "n_pre": 24,
+     "n_post": 24,
+     "rate_pre": 0.0417,
+     "rate_post": 0.0,
+     "delta": -0.0417,
+     "bits_pre": 0.3314,
+     "bits_post": 0.1364
+    },
+    "status": {
+     "n_pre": 99,
+     "n_post": 90,
+     "rate_pre": 0.0,
+     "rate_post": 0.0,
+     "delta": 0.0,
+     "bits_pre": 0.0007,
+     "bits_post": 0.0007
+    },
+    "shape": {
+     "n_pre": 99,
+     "n_post": 90,
+     "rate_pre": 0.0101,
+     "rate_post": 0.0222,
+     "delta": 0.0121,
+     "bits_pre": 0.0699,
+     "bits_post": 0.076
+    }
+   },
+   "drift_suspected_events": 1,
+   "wm_reward_recovery": {
+    "pre": 0.9583,
+    "first_window": 1.0,
+    "dip": false,
+    "recovered_at": 169,
+    "episodes_to_recover": 0,
+    "recovered_within_M": true
+   },
+   "served_reward_recovery": {
+    "pre": 0.9583,
+    "first_window": 1.0,
+    "dip": false,
+    "recovered_at": 169,
+    "episodes_to_recover": 0,
+    "recovered_within_M": true
+   },
+   "supersessions_in_window": 4,
+   "drift_revisions": [],
+   "n_drift_revisions": 0,
+   "contradictions_post_b": 45,
+   "test": null,
+   "dip": false,
+   "f_boundary_pass": false
+  },
+  {
+   "window": 3,
+   "t": 253,
+   "surprise": {
+    "reward": {
+     "n_pre": 24,
+     "n_post": 24,
+     "rate_pre": 0.0833,
+     "rate_post": 0.375,
+     "delta": 0.2917,
+     "bits_pre": 0.5124,
+     "bits_post": 0.9318
+    },
+    "status": {
+     "n_pre": 82,
+     "n_post": 89,
+     "rate_pre": 0.0,
+     "rate_post": 0.0,
+     "delta": 0.0,
+     "bits_pre": 0.0005,
+     "bits_post": 0.0005
+    },
+    "shape": {
+     "n_pre": 82,
+     "n_post": 89,
+     "rate_pre": 0.0,
+     "rate_post": 0.0,
+     "delta": 0.0,
+     "bits_pre": 0.0543,
+     "bits_post": 0.0601
+    }
+   },
+   "drift_suspected_events": 5,
+   "wm_reward_recovery": {
+    "pre": 0.9167,
+    "first_window": 0.4167,
+    "dip": true,
+    "recovered_at": 264,
+    "episodes_to_recover": 11,
+    "recovered_within_M": true
+   },
+   "served_reward_recovery": {
+    "pre": 0.9167,
+    "first_window": 0.5,
+    "dip": true,
+    "recovered_at": 259,
+    "episodes_to_recover": 6,
+    "recovered_within_M": true
+   },
+   "supersessions_in_window": 9,
+   "drift_revisions": [
+    {
+     "old": "r-if-action-approve-case-and-args-case-id-prefix-7",
+     "new": "r-if-action-approve-case-and-account-credit-limit-3",
+     "t": 264,
+     "author": "learner/L2",
+     "evidence": [
+      "e-banking-t264"
+     ],
+     "evidence_t": [
+      264
+     ],
+     "old_kept": true,
+     "old_status": "retired",
+     "old_superseded_by": "r-if-action-approve-case-and-account-credit-limit-3",
+     "old_had_contradictions": true,
+     "link": true,
+     "note": "rule refuted by new cases"
+    },
+    {
+     "old": "r-if-action-approve-case-and-case-amount-2000",
+     "new": "r-if-action-approve-case-and-account-credit-limit-4",
+     "t": 264,
+     "author": "learner/L2",
+     "evidence": [
+      "e-banking-t264"
+     ],
+     "evidence_t": [
+      264
+     ],
+     "old_kept": true,
+     "old_status": "retired",
+     "old_superseded_by": "r-if-action-approve-case-and-account-credit-limit-4",
+     "old_had_contradictions": true,
+     "link": true,
+     "note": "rule refuted by new cases"
+    },
+    {
+     "old": "r-if-action-approve-case-and-account-credit-limit-3",
+     "new": "r-if-action-approve-case-and-args-case-id-prefix-8",
+     "t": 300,
+     "author": "learner/L2",
+     "evidence": [
+      "e-banking-t300"
+     ],
+     "evidence_t": [
+      300
+     ],
+     "old_kept": true,
+     "old_status": "retired",
+     "old_superseded_by": "r-if-action-approve-case-and-args-case-id-prefix-8",
+     "old_had_contradictions": false,
+     "link": true,
+     "note": "rule refuted by new cases"
+    }
+   ],
+   "n_drift_revisions": 3,
+   "contradictions_post_b": 40,
+   "test": null,
+   "dip": true,
+   "f_boundary_pass": true
+  }
+ ],
+ "n_supersessions": 26,
+ "n_contradictions": 123,
+ "f_pass": true,
+ "skills_revalidated": "n/a (skills slot empty on SLB)",
+ "note": "drift points are window starts from the protocol fields of the result rows; no hidden rule read"
+}

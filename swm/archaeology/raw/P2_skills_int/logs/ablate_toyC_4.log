@@ -1,0 +1,28 @@
+roots: /tmp/claude-0/s/037109926040/scratchpad/diag/r4
+Traceback (most recent call last):
+  File "/home/user/agentrs/swm/archaeology/raw/P2_skills_int/ablate_toyC.py", line 216, in <module>
+    main()
+  File "/home/user/agentrs/swm/archaeology/raw/P2_skills_int/ablate_toyC.py", line 201, in main
+    res = run(v, root)
+          ^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/archaeology/raw/P2_skills_int/ablate_toyC.py", line 144, in run
+    recs = swm.run_stream(d, d.task_refs(), stream="C")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/src/swm2/core/system.py", line 290, in run_stream
+    rec = self.step(dev, refs[pos], learn=learn)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/src/swm2/core/system.py", line 282, in step
+    return self.run_task(env, task, dev=dev, ref=ref, learn=learn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/src/swm2/core/system.py", line 374, in run_task
+    rec["l3"] = self.consolidate()
+                ^^^^^^^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/src/swm2/core/system.py", line 480, in consolidate
+    rep = self.consolidator.run(self.repo, self.wm, t=int(self.state["t"]), skills=self.skills, probe=probe)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/src/swm2/learner/levels.py", line 559, in run
+    trial.retire(h, "L3 revision")
+  File "/home/user/agentrs/swm/archaeology/raw/P2_skills_int/ablate_toyC.py", line 121, in _retire
+    if h is not None and h.target == "status" and [list(x) for x in h.lits] == RULE:
+                                                   ^^^^^^^
+TypeError: 'Lit' object is not iterable

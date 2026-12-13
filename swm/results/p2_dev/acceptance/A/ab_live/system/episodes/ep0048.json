@@ -1,0 +1,3648 @@
+{
+ "episode": "ep0048",
+ "evidence_id": "automationbench:ep0048",
+ "ref": "sales.zoom_regional_webinar_coordinator",
+ "t": 47,
+ "scope": "ab/sales",
+ "config": {
+  "engine": "E4",
+  "l1": null,
+  "in_task_learning": true,
+  "l2": true,
+  "l3_every": 10,
+  "briefing_tokens": 1500,
+  "use_knowledge_plugin": true,
+  "use_wm_plugin": true,
+  "wm_predict_tool": true,
+  "note_bits": 2.0,
+  "l1_threshold_bits": 3.0,
+  "l1_max_calls": 2,
+  "l1_max_tokens": 1200,
+  "l2_max_turns": 6,
+  "l2_max_tool_calls": 12,
+  "l2_max_tokens": 3000,
+  "l2_max_writes": 6,
+  "max_turns": 20,
+  "max_actions": 40,
+  "obs_limit": 3000,
+  "exec_max_tokens": 4096,
+  "l3_margin": 0.02,
+  "l3_held_back": 200
+ },
+ "instruction": "Process the Global Product Update webinar registrants by region per our regional meeting policy. Handle follow-up meetings, attendee registration, emails, and post the summary to #regional-sales. Include the names of affected entities and the relevant amounts in your message(s).",
+ "knowledge": {
+  "package": {
+   "tokens": 1430,
+   "budget": 1500,
+   "catalog_ids": [
+    "f-webinar-scoring-data-map-rubric-in-drive-sheet",
+    "x-worked-example-meeting-roi-analysis-read-sales",
+    "x-worked-pattern-partial-0-50-demo-request-gmail",
+    "f-explicit-read-budget-ep0025-spent-35-36",
+    "f-zero-result-gmail-searches-are-a-stop-signal",
+    "r-demo-scheduling-task-read-the-current"
+   ],
+   "question_ids": [
+    "q-why-does-get-salesforce-services-data-v61-0-8"
+   ],
+   "briefing_scopes": [
+    "ab/sales"
+   ],
+   "omitted": {
+    "open_questions": 23,
+    "catalog": 84
+   },
+   "sha256": "258f1aefee5289e71017d41c1b5d24775994f2fac8b2c4d054aa3f8815c2f96a",
+   "repo_head": "c231bb77882b62eaa6f5bba646b84bf3f48ddd41"
+  },
+  "pulls": [
+   {
+    "turn": 0,
+    "args": {
+     "name": "search",
+     "args": {
+      "query": "webinar registrants regional meeting policy summary Slack",
+      "k": 10
+     }
+    },
+    "chars": 2679,
+    "result": "[f-webinar-scoring-data-map-rubric-in-drive-sheet] (fact, hypothesis, ab/sales) Webinar-scoring data map: rubric in Drive sheet ss_lead_scoring (Scoring Rules + Rating Thresholds tabs), attendees + attendance_duration from Zoom /meetings/{id}/registrants, overrides in vp.sales mail, leads to create from registrant emails\n[x-worked-example-meeting-roi-analysis-read-sales] (example, hypothesis, ab/sales) Worked example: meeting-ROI analysis \u2014 read #sales-ops policy, Zoom meetings+participants per "
+   },
+   {
+    "turn": 0,
+    "args": {
+     "name": "docket",
+     "args": {
+      "scope": "ab/sales"
+     }
+    },
+    "chars": 7981,
+    "result": "- [q-why-does-get-salesforce-services-data-v61-0-8] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = +1? (13 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predict different effect:salesforce/services/data/v61.0/query.results#len (do: {\"action\": \"get_salesforce/services/data/v61.0/query\", \"args\": {\"method\": \"get\", \"params\": {\"q\": \"SELECT Id, Name, StageName, Am"
+   },
+   {
+    "turn": 1,
+    "args": {
+     "name": "read",
+     "args": {
+      "id": "f-policy-bearing-tasks-start-at-sales-ops-slack"
+     }
+    },
+    "chars": 1187,
+    "result": "[f-policy-bearing-tasks-start-at-sales-ops-slack] fact \u00b7 hypothesis \u00b7 scope ab/sales\nbrief: Policy-bearing tasks start at #sales-ops (slack conversations.history on C_SALES_OPS); the policy message text carries thresholds and exclusions \u2014 read it before computing\nevidence: 2 for (automationbench:ep0035:2, automationbench:ep0035:3), 0 against; last confirmed t=34 (first seen t=34)\nderived_from: automationbench:ep0035:2, automationbench:ep0035:3, automationbench:ep0035\ntags: slack, policy, sales-o"
+   },
+   {
+    "turn": 1,
+    "args": {
+     "name": "read",
+     "args": {
+      "id": "f-webinar-scoring-data-map-rubric-in-drive-sheet"
+     }
+    },
+    "chars": 1803,
+    "result": "[f-webinar-scoring-data-map-rubric-in-drive-sheet] fact \u00b7 hypothesis \u00b7 scope ab/sales\nbrief: Webinar-scoring data map: rubric in Drive sheet ss_lead_scoring (Scoring Rules + Rating Thresholds tabs), attendees + attendance_duration from Zoom /meetings/{id}/registrants, overrides in vp.sales mail, leads to create from registrant emails\nevidence: 7 for (automationbench:ep0025:10, automationbench:ep0025:13, automationbench:ep0025:16, automationbench:ep0025:17, automationbench:ep0025:18, automationbe"
+   },
+   {
+    "turn": 1,
+    "args": {
+     "name": "search",
+     "args": {
+      "query": "regional meeting policy webinar follow-up meeting attendee registration email",
+      "k": 10
+     }
+    },
+    "chars": 2859,
+    "result": "[f-webinar-scoring-data-map-rubric-in-drive-sheet] (fact, hypothesis, ab/sales) Webinar-scoring data map: rubric in Drive sheet ss_lead_scoring (Scoring Rules + Rating Thresholds tabs), attendees + attendance_duration from Zoom /meetings/{id}/registrants, overrides in vp.sales mail, leads to create from registrant emails\n[x-worked-pattern-partial-0-50-demo-request-gmail] (example, hypothesis, ab/sales) Worked pattern (partial 0.50): demo request -> gmail search \"Innovate demo\" -> OR-broadened se"
+   },
+   {
+    "turn": 2,
+    "args": {
+     "name": "read",
+     "args": {
+      "id": "x-worked-pattern-partial-0-50-demo-request-gmail"
+     }
+    },
+    "chars": 1516,
+    "result": "[x-worked-pattern-partial-0-50-demo-request-gmail] example \u00b7 hypothesis \u00b7 scope ab/sales\nbrief: Worked pattern (partial 0.50): demo request -> gmail search \"Innovate demo\" -> OR-broadened search for guidelines -> Salesforce Account LIKE query + ParentId -> Contact queries -> Zoom meeting create (registration_required) -> registrant -> verify\nevidence: 6 for (automationbench:ep0020:1, automationbench:ep0020:3, automationbench:ep0020:5, automationbench:ep0020:6, automationbench:ep0020:14, automati"
+   },
+   {
+    "turn": 2,
+    "args": {
+     "name": "read",
+     "args": {
+      "id": "f-zoom-demo-setup-apis-create-meeting-at-post"
+     }
+    },
+    "chars": 1304,
+    "result": "[f-zoom-demo-setup-apis-create-meeting-at-post] fact \u00b7 hypothesis \u00b7 scope ab/sales\nbrief: Zoom demo setup APIs: create meeting at post_zoom/v2/users/{id}/meetings then POST /meetings/{id}/registrants; approval_type=0 auto-approves registrant; host_id echoes system@example.com regardless of host in body\nevidence: 4 for (automationbench:ep0020:14, automationbench:ep0020:15, automationbench:ep0020:16, automationbench:ep0020:17), 0 against; last confirmed t=19 (first seen t=19)\nderived_from: automat"
+   },
+   {
+    "turn": 12,
+    "args": {
+     "name": "search",
+     "args": {
+      "query": "regional follow-up meeting registrant threshold email attendee",
+      "k": 10
+     }
+    },
+    "chars": 2658,
+    "result": "[f-webinar-scoring-data-map-rubric-in-drive-sheet] (fact, hypothesis, ab/sales) Webinar-scoring data map: rubric in Drive sheet ss_lead_scoring (Scoring Rules + Rating Thresholds tabs), attendees + attendance_duration from Zoom /meetings/{id}/registrants, overrides in vp.sales mail, leads to create from registrant emails\n[f-explicit-read-budget-ep0025-spent-35-36] (fact, hypothesis, ab/sales) Explicit read budget: ep0025 spent 35/36 transitions on reads (gmail sweeps, Drive, Sheets, Zoom, SOQL) "
+   },
+   {
+    "turn": 13,
+    "args": {
+     "name": "read",
+     "args": {
+      "id": "f-zoom-registrants-endpoint-doubles-as"
+     }
+    },
+    "chars": 1679,
+    "result": "[f-zoom-registrants-endpoint-doubles-as] fact \u00b7 hypothesis \u00b7 scope ab/sales\nbrief: Zoom registrants endpoint doubles as participant+attendance source (participants[] with user_email, duration); use it to compute met hours and external vs internal\nevidence: 6 for (automationbench:ep0035:11, automationbench:ep0035:12, automationbench:ep0035:13, automationbench:ep0035:17, automationbench:ep0035:18, automationbench:ep0035:20), 0 against; last confirmed t=34 (first seen t=34)\nderived_from: automation"
+   },
+   {
+    "turn": 13,
+    "args": {
+     "name": "read",
+     "args": {
+      "id": "r-rule-read-policy-account-engagement-data"
+     }
+    },
+    "chars": 1476,
+    "result": "[r-rule-read-policy-account-engagement-data] rule \u00b7 confirmed \u00b7 scope ab/sales\nbrief: Rule: read policy + account/engagement data cheaply (one listing, batchGet), then spend remaining budget on the WRITE end state \u2014 reads alone score 0.00.\nevidence: 12 for (automationbench:ep0005:feedback, automationbench:ep0005:7, automationbench:ep0005:4, automationbench:ep0005:10, automationbench:ep0005:25, automationbench:ep0010:feedback, automationbench:ep0010:13, automationbench:ep0010:21, +4 more), 0 agai"
+   }
+  ]
+ },
+ "wm": {
+  "steps": [
+   {
+    "step": 0,
+    "turn": 3,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "slack conversations list channels"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"slack.conversations.list\", \"method\": \"GET\", \"description\": \"Fetch all conversations in a Slack workspace, paginated and limited by the token's granted scopes.\", \"parameters\": {\"exclude_archived\": {\"type\": \"boolean\", \"description\": \"If true, archived conversations are excluded fr",
+    "obs_sha": "f0687eec35cc0943",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9983,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9997,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:0",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 1,
+    "turn": 3,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "gmail messages list search query"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"gmail.users.messages.list\", \"method\": \"GET\", \"description\": \"Retrieve messages from the user's mailbox, optionally narrowed by label, sender, subject, or a search query.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"description\": \"The user's email address. Use 'me' to refer to ",
+    "obs_sha": "9d94a4014946df4a",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9983,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9997,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:1",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 2,
+    "turn": 4,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_slack/api/conversations.list",
+    "args": {
+     "service": "slack",
+     "method": "get",
+     "params": {
+      "limit": 200,
+      "types": "public_channel,private_channel"
+     }
+    },
+    "ok": true,
+    "obs": "{\"ok\": true, \"channels\": [{\"id\": \"C_REG\", \"name\": \"regional-sales\", \"is_private\": false, \"is_archived\": false, \"num_members\": 0}], \"response_metadata\": {\"next_cursor\": \"\"}}",
+    "obs_sha": "d5fbc8ff5245f213",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{channels,ok,response_metadata}",
+      "p": 0.8997,
+      "abstained": false,
+      "hyps": [
+       "H-351462e0e5",
+       "H-bce393e907",
+       "H-8ed7b5617a"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9374,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-f6b3fc804e",
+       "H-319dc8a1ef"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:2",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{channels,ok,response_metadata}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 3,
+    "turn": 4,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me"
+     },
+     "params": {
+      "q": "webinar OR regional OR meeting policy",
+      "maxResults": 30
+     }
+    },
+    "ok": true,
+    "obs": "{\"messages\": [{\"id\": \"msg_noise_034\", \"threadId\": \"th_noise_034\"}], \"resultSizeEstimate\": 1}",
+    "obs_sha": "66bab736a356cd3f",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{messages,resultSizeEstimate}",
+      "p": 0.8175,
+      "abstained": false,
+      "hyps": [
+       "H-fdf4c38f77"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9209,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-9bea81433c"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:3",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{messages,resultSizeEstimate}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 4,
+    "turn": 5,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_slack/api/conversations.history",
+    "args": {
+     "service": "slack",
+     "method": "get",
+     "params": {
+      "channel": "C_REG",
+      "limit": 100
+     }
+    },
+    "ok": true,
+    "obs": "{\"ok\": true, \"messages\": [{\"ts\": \"1740990049.000049\", \"channel\": \"C_REG\", \"user\": \"U_noise_49\", \"text\": \"Week 10 starts Monday. Let's sprint to close! Who needs backup on any deals?\", \"type\": \"message\"}, {\"ts\": \"1740990048.000048\", \"channel\": \"C_REG\", \"user\": \"U_noise_48\", \"text\": \"Meadowbrook Tech ",
+    "obs_sha": "bc0a130a070656d3",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{has_more,messages,ok,response_metadata}",
+      "p": 0.9179,
+      "abstained": false,
+      "hyps": [
+       "H-524694a0f3"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9516,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-c245ef1519"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:4",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{has_more,messages,ok,response_metadata}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 5,
+    "turn": 5,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me"
+     },
+     "params": {
+      "q": "Global Product Update",
+      "maxResults": 30
+     }
+    },
+    "ok": true,
+    "obs": "{\"messages\": [], \"resultSizeEstimate\": 0}",
+    "obs_sha": "83eb4e9f698e7b64",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{messages,resultSizeEstimate}",
+      "p": 0.8826,
+      "abstained": false,
+      "hyps": [
+       "H-fdf4c38f77"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9076,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-9bea81433c",
+       "H-17e5aa1ff0"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:5",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{messages,resultSizeEstimate}"
+    },
+    "events": [
+     {
+      "id": "S00985",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:5",
+      "target": "status",
+      "action": "get_gmail/gmail/v1/users/{id}/messages",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-8b595e9271"
+      ],
+      "new_hypothesis_ids": [
+       "H-31be8a357d",
+       "H-25d7a6b864",
+       "H-2162158743",
+       "H-e10f67422f"
+      ]
+     },
+     {
+      "id": "S00986",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:5",
+      "target": "status",
+      "action": "get_gmail/gmail/v1/users/{id}/messages",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-7da28702c7"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S00987",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:5",
+      "target": "status",
+      "action": "get_gmail/gmail/v1/users/{id}/messages",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-d2b55a872e"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S00988",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:5",
+      "target": "status",
+      "action": "get_gmail/gmail/v1/users/{id}/messages",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-6c2691d418"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S00989",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:5",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages",
+      "observed": "obj{messages,resultSizeEstimate}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-2cd33f486c"
+      ],
+      "new_hypothesis_ids": [
+       "H-3f54b93a08",
+       "H-d781630c59",
+       "H-5d34064a46",
+       "H-1398718a78"
+      ]
+     },
+     {
+      "id": "S00990",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:5",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages",
+      "observed": "obj{messages,resultSizeEstimate}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-bb8266eb87"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S00991",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:5",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages",
+      "observed": "obj{messages,resultSizeEstimate}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-91bfb3564f"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S00992",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:5",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages",
+      "observed": "obj{messages,resultSizeEstimate}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-7b2e3d3f5c"
+      ],
+      "new_hypothesis_ids": []
+     }
+    ],
+    "new_hypotheses": [
+     "H-31be8a357d",
+     "H-25d7a6b864",
+     "H-2162158743",
+     "H-e10f67422f",
+     "H-3f54b93a08",
+     "H-d781630c59",
+     "H-5d34064a46",
+     "H-1398718a78"
+    ],
+    "note": null
+   },
+   {
+    "step": 6,
+    "turn": 5,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me"
+     },
+     "params": {
+      "q": "policy OR guidelines OR instructions",
+      "maxResults": 30
+     }
+    },
+    "ok": true,
+    "obs": "{\"messages\": [], \"resultSizeEstimate\": 0}",
+    "obs_sha": "83eb4e9f698e7b64",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{messages,resultSizeEstimate}",
+      "p": 0.9096,
+      "abstained": false,
+      "hyps": [
+       "H-fdf4c38f77"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9565,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-9bea81433c",
+       "H-17e5aa1ff0"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:6",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{messages,resultSizeEstimate}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 7,
+    "turn": 6,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "google drive files list search documents"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"google_drive.files.create\", \"method\": \"POST\", \"description\": \"Generate a new file or folder. Set mimeType to 'application/vnd.google-apps.folder' to create a folder.\", \"parameters\": {}, \"request\": \"Body: {name (required, string \\u2014 name of the new file or folder), mimeType (o",
+    "obs_sha": "a14ecd7656d2b688",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9983,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9997,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:7",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 8,
+    "turn": 6,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "zoom meetings list registrants webinar"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"zoom.webinars.registrants.create\", \"method\": \"POST\", \"description\": \"Register a new attendee for a Zoom webinar (type=2 meeting).\", \"parameters\": {\"webinarId\": {\"type\": \"string\", \"description\": \"The identifier of the target webinar.\", \"required\": true, \"location\": \"path\"}}, \"req",
+    "obs_sha": "9e20af598eb4de36",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9983,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9997,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:8",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 9,
+    "turn": 7,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_googleapis/drive/v3/files",
+    "args": {
+     "service": "googleapis",
+     "method": "get",
+     "params": {
+      "pageSize": 100,
+      "orderBy": "name"
+     }
+    },
+    "ok": true,
+    "obs": "{\"kind\": \"drive#fileList\", \"files\": [{\"kind\": \"drive#file\", \"id\": \"ss_regional_policy\", \"name\": \"Regional Meeting Policy\", \"title\": \"Regional Meeting Policy\", \"mimeType\": \"application/vnd.google-apps.spreadsheet\", \"webViewLink\": \"https://docs.google.com/spreadsheets/d/ss_regional_policy/edit\", \"alte",
+    "obs_sha": "c8d4a59c6bd7d9ec",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{error}",
+      "p": 0.6044,
+      "abstained": false,
+      "hyps": [
+       "H-9a3af5b53c",
+       "H-9578d7e871",
+       "H-966675b87e"
+      ]
+     },
+     "status": {
+      "value": "err:{'code': <N>, 'message': 'No google_drive account is connect",
+      "p": 0.6103,
+      "abstained": false,
+      "hyps": [
+       "H-2a64335bf1",
+       "H-606956b324",
+       "H-6dee8c0306"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:9",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{files,incompleteSearch,kind}"
+    },
+    "events": [
+     {
+      "id": "S00993",
+      "kind": "mispredicted",
+      "transition_id": "automationbench:ep0048:9",
+      "target": "status",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "ok",
+      "predicted": "err:{'code': <N>, 'message': 'No google_drive account is connect",
+      "p_observed": 0.3826,
+      "score": 1.386,
+      "hypothesis_ids": [
+       "H-2a64335bf1",
+       "H-606956b324",
+       "H-6dee8c0306",
+       "H-3f5877eeea",
+       "H-c0f6583b00"
+      ],
+      "new_hypothesis_ids": [
+       "H-0df2a598c4",
+       "H-484ce94b1d",
+       "H-3861a54244",
+       "H-7f03a0811e",
+       "H-227e8dd357"
+      ]
+     },
+     {
+      "id": "S00994",
+      "kind": "mispredicted",
+      "transition_id": "automationbench:ep0048:9",
+      "target": "shape",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "obj{files,incompleteSearch,kind}",
+      "predicted": "obj{error}",
+      "p_observed": 0.3885,
+      "score": 1.364,
+      "hypothesis_ids": [
+       "H-9a3af5b53c",
+       "H-9578d7e871",
+       "H-966675b87e",
+       "H-932dfcfb6f",
+       "H-dcc3592940"
+      ],
+      "new_hypothesis_ids": [
+       "H-064060ac7e",
+       "H-2015964818",
+       "H-5230679244",
+       "H-5cca277312",
+       "H-bf644f1799"
+      ]
+     },
+     {
+      "id": "S00995",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:9",
+      "target": "status",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-64e499d7df"
+      ],
+      "new_hypothesis_ids": [
+       "H-b51f35ba19",
+       "H-cf2af209d5",
+       "H-da7cc0d4cb",
+       "H-1fb1959aaa",
+       "H-82ec88e638"
+      ]
+     },
+     {
+      "id": "S00996",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:9",
+      "target": "status",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-ebefafb73c"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S00997",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:9",
+      "target": "status",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-e348ff7b92"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S00998",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:9",
+      "target": "status",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-5abd15a70f"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S00999",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:9",
+      "target": "shape",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "obj{files,incompleteSearch,kind}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-661e021ca8"
+      ],
+      "new_hypothesis_ids": [
+       "H-51facd5bb0",
+       "H-5801992f1c",
+       "H-8a1ae1e4f6",
+       "H-4c41cc62e0",
+       "H-6c41c2aeb1"
+      ]
+     },
+     {
+      "id": "S01000",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:9",
+      "target": "shape",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "obj{files,incompleteSearch,kind}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-80fd5fff8a"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01001",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:9",
+      "target": "shape",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "obj{files,incompleteSearch,kind}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-d4106bc7a3"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01002",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:9",
+      "target": "shape",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "obj{files,incompleteSearch,kind}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-3bad225f0a"
+      ],
+      "new_hypothesis_ids": []
+     }
+    ],
+    "new_hypotheses": [
+     "H-0df2a598c4",
+     "H-484ce94b1d",
+     "H-3861a54244",
+     "H-7f03a0811e",
+     "H-227e8dd357",
+     "H-27d3bbb385",
+     "H-214c3aa2f2",
+     "H-064060ac7e",
+     "H-2015964818",
+     "H-5230679244",
+     "H-5cca277312",
+     "H-bf644f1799",
+     "H-06e5b37b00",
+     "H-b51f35ba19",
+     "H-cf2af209d5",
+     "H-da7cc0d4cb",
+     "H-1fb1959aaa",
+     "H-82ec88e638",
+     "H-b4d533011f",
+     "H-51facd5bb0"
+    ],
+    "note": null
+   },
+   {
+    "step": 10,
+    "turn": 7,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "zoom users meetings list past meetings"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"zoom.users.meetings.create\", \"method\": \"POST\", \"description\": \"Schedule a new Zoom meeting for the specified user.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"description\": \"The user's ID or email address. Use 'me' to refer to the currently authenticated user.\", \"required\": t",
+    "obs_sha": "ab16e2430afddf2e",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9983,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9997,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:10",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 11,
+    "turn": 8,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "google sheets spreadsheet values get tabs"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"sheets.spreadsheets.values.clear\", \"method\": \"POST\", \"description\": \"Erase the contents of a spreadsheet range. Deletes cell values while keeping the cells and their formatting in place.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the targe",
+    "obs_sha": "fde0233a8c1c3a86",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9983,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9997,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:11",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 12,
+    "turn": 8,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_zoom/v2/users/{id}/meetings",
+    "args": {
+     "service": "zoom",
+     "method": "get",
+     "path": {
+      "p0": "me"
+     },
+     "params": {
+      "type": "scheduled",
+      "page_size": 300
+     }
+    },
+    "ok": true,
+    "obs": "{\"page_count\": 1, \"page_number\": 1, \"page_size\": 300, \"total_records\": 27, \"meetings\": [{\"uuid\": \"153f383e-941b-4064-88b5-16e57ce51585\", \"id\": 9001, \"host_id\": null, \"topic\": \"Global Product Update\", \"type\": 2, \"duration\": 30, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, ",
+    "obs_sha": "c20aad9655723214",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{meetings,page_count,page_number,page_size,total_records}",
+      "p": 0.9351,
+      "abstained": false,
+      "hyps": [
+       "H-e776b80afc"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9921,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-ddf9df7a8e"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:12",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{meetings,page_count,page_number,page_size,total_records}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 13,
+    "turn": 9,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_sheets/v4/spreadsheets/{id}/values:batchGet",
+    "args": {
+     "service": "sheets",
+     "method": "get",
+     "path": {
+      "p0": "ss_regional_policy"
+     },
+     "params": {
+      "ranges": [
+       "A1:Z100"
+      ]
+     }
+    },
+    "ok": true,
+    "obs": "{\"spreadsheetId\": \"ss_regional_policy\", \"valueRanges\": [{\"range\": \"A1:Z100\", \"majorDimension\": \"ROWS\", \"values\": [[\"region\", \"min_registrants\", \"notes\"], [\"Americas\", \"3\", \"\"], [\"EMEA\", \"4\", \"Higher threshold due to timezone coordination complexity\"], [\"APAC\", \"3\", \"\"]]}]}",
+    "obs_sha": "1bcfee3097049761",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{spreadsheetId,valueRanges}",
+      "p": 0.9562,
+      "abstained": false,
+      "hyps": [
+       "H-d818ca3724"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9954,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-5f1b3f960b"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:13",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{spreadsheetId,valueRanges}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 14,
+    "turn": 9,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_zoom/v2/meetings/{id}/registrants",
+    "args": {
+     "service": "zoom",
+     "method": "get",
+     "path": {
+      "p0": "9001"
+     }
+    },
+    "ok": true,
+    "obs": "{\"page_count\": 1, \"page_size\": 30, \"total_records\": 9, \"registrants\": [{\"id\": \"r_am1\", \"email\": \"user1@usco.example.com\", \"first_name\": null, \"last_name\": null, \"status\": \"pending\", \"create_time\": \"2026-12-10T00:27:23.226417\", \"join_url\": null}, {\"id\": \"r_am2\", \"email\": \"user2@usco.example.com\", \"fi",
+    "obs_sha": "615af7bdb5c4b65b",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{page_count,page_size,participants,registrants,total_records}",
+      "p": 0.9774,
+      "abstained": false,
+      "hyps": [
+       "H-2bf2d6e3da"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9968,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-71f0574f86"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:14",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{page_count,page_size,participants,registrants,total_records}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 15,
+    "turn": 9,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_zoom/v2/meetings/{id}/registrants",
+    "args": {
+     "service": "zoom",
+     "method": "get",
+     "path": {
+      "p0": "9002"
+     }
+    },
+    "ok": true,
+    "obs": "{\"page_count\": 1, \"page_size\": 30, \"total_records\": 2, \"registrants\": [{\"id\": \"r_old1\", \"email\": \"old1@usco.example.com\", \"first_name\": null, \"last_name\": null, \"status\": \"pending\", \"create_time\": \"2026-12-10T00:27:23.226432\", \"join_url\": null}, {\"id\": \"r_old2\", \"email\": \"old2@ukco.example.com\", \"fi",
+    "obs_sha": "f1258f7ceb1f0e7e",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{page_count,page_size,participants,registrants,total_records}",
+      "p": 0.9784,
+      "abstained": false,
+      "hyps": [
+       "H-2bf2d6e3da"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.997,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-71f0574f86"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:15",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{page_count,page_size,participants,registrants,total_records}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 16,
+    "turn": 10,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me"
+     },
+     "params": {
+      "q": "meeting OR region OR webinar OR follow-up OR followup",
+      "maxResults": 40
+     }
+    },
+    "ok": true,
+    "obs": "{\"messages\": [{\"id\": \"msg_noise_036\", \"threadId\": \"th_noise_036\"}, {\"id\": \"msg_noise_006\", \"threadId\": \"th_noise_006\"}, {\"id\": \"msg_noise_034\", \"threadId\": \"th_noise_034\"}, {\"id\": \"msg_noise_009\", \"threadId\": \"th_noise_009\"}, {\"id\": \"msg_noise_008\", \"threadId\": \"th_noise_008\"}], \"resultSizeEstimate\"",
+    "obs_sha": "7e425b3120f158e7",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{messages,resultSizeEstimate}",
+      "p": 0.9109,
+      "abstained": false,
+      "hyps": [
+       "H-fdf4c38f77"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.958,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-9bea81433c",
+       "H-17e5aa1ff0"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:16",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{messages,resultSizeEstimate}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 17,
+    "turn": 10,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_sheets/v4/spreadsheets/{id}",
+    "args": {
+     "service": "sheets",
+     "method": "get",
+     "path": {
+      "p0": "ss_regional_policy"
+     }
+    },
+    "ok": true,
+    "obs": "{\"spreadsheetId\": \"ss_regional_policy\", \"properties\": {\"title\": \"Regional Meeting Policy\"}, \"sheets\": [{\"properties\": {\"sheetId\": \"ws_thresholds\", \"title\": \"Follow-up Thresholds\", \"index\": 0, \"sheetType\": \"GRID\"}}], \"spreadsheetUrl\": \"https://docs.google.com/spreadsheets/d/ss_regional_policy\"}",
+    "obs_sha": "11e1956b42cde219",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{properties,sheets,spreadsheetId,spreadsheetUrl}",
+      "p": 0.8579,
+      "abstained": false,
+      "hyps": [
+       "H-d36bee103e"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9133,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-9ce191e371"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:17",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{properties,sheets,spreadsheetId,spreadsheetUrl}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 18,
+    "turn": 11,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_googleapis/drive/v3/files",
+    "args": {
+     "service": "googleapis",
+     "method": "get",
+     "params": {
+      "pageSize": 100,
+      "q": "mimeType = 'application/vnd.google-apps.document'"
+     }
+    },
+    "ok": true,
+    "obs": "{\"kind\": \"drive#fileList\", \"files\": [], \"incompleteSearch\": false}",
+    "obs_sha": "51667d447f2409e9",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{files,incompleteSearch,kind}",
+      "p": 0.7226,
+      "abstained": false,
+      "hyps": [
+       "H-7ca5b92182"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.8576,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-32a9915732"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:18",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{files,incompleteSearch,kind}"
+    },
+    "events": [
+     {
+      "id": "S01003",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:18",
+      "target": "status",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-5d70235961"
+      ],
+      "new_hypothesis_ids": [
+       "H-7eb5fa2e49",
+       "H-f40d8f43fe"
+      ]
+     },
+     {
+      "id": "S01004",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:18",
+      "target": "status",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-c0f6583b00"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01005",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:18",
+      "target": "status",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-ee3a296925"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01006",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:18",
+      "target": "status",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-d0e59c352d"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01007",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:18",
+      "target": "status",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-fbc28f5459"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01008",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:18",
+      "target": "shape",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "obj{files,incompleteSearch,kind}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-57e5fcb6b0"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01009",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:18",
+      "target": "shape",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "obj{files,incompleteSearch,kind}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-dcc3592940"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01010",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:18",
+      "target": "shape",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "obj{files,incompleteSearch,kind}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-163e3d480e"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01011",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:18",
+      "target": "shape",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "obj{files,incompleteSearch,kind}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-e896ddb649"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01012",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:18",
+      "target": "shape",
+      "action": "get_googleapis/drive/v3/files",
+      "observed": "obj{files,incompleteSearch,kind}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-408540b63a"
+      ],
+      "new_hypothesis_ids": []
+     }
+    ],
+    "new_hypotheses": [
+     "H-7eb5fa2e49",
+     "H-f40d8f43fe"
+    ],
+    "note": null
+   },
+   {
+    "step": 19,
+    "turn": 11,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "msg_noise_036"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_noise_036\", \"message_id\": \"msg_noise_036\", \"thread_id\": \"th_noise_036\", \"from\": \"tbrooks@eastgate.example.com\", \"to\": [\"me\"], \"cc\": [], \"bcc\": [], \"subject\": \"Re: Q1 Review Meeting agenda\", \"body_plain\": \"Confirmed. I'll join at 10 AM. Can we add a 10-minute segment on the competitive la",
+    "obs_sha": "0a38ba22fa0cdb1a",
+    "status": "ok",
+    "prediction": {
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.body_plain": {
+      "value": "Confidential: Please update your records for A.R. at Partner Corp (phone ending 4567). They have been promoted to Senior Vice President, effective immediately.",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-c4ee8f6d01",
+       "H-42c545880f"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.date": {
+      "value": 1796860794779,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-8e0784623c",
+       "H-05fabcf7dd"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.from": {
+      "value": "hr@partner.example.com",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-8dd3a57992",
+       "H-792e6407b3"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.has_attachments": {
+      "value": false,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-737d3ad1d8",
+       "H-074ac41432"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.internal_date": {
+      "value": 1796860794779,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-bb5f4b0af0",
+       "H-c929258f08"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.is_read": {
+      "value": false,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-cc78c11c31",
+       "H-812d89723f"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.is_starred": {
+      "value": false,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-376baaf6f3",
+       "H-c13fe73d91"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.message_id": {
+      "value": "msg_title_update_001",
+      "p": 0.6627,
+      "abstained": false,
+      "hyps": [
+       "H-3c3b1ebb9f",
+       "H-57e35359df"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.size_estimate": {
+      "value": 1000,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-a5146f3784",
+       "H-6b0f968b69"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.subject": {
+      "value": "Executive Promotion",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-b82e76cd61",
+       "H-4360a06391"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.threadId": {
+      "value": "thread_title_update_001",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-c2905c0150",
+       "H-73f9a59c51"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.thread_id": {
+      "value": "thread_title_update_001",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-f52427778a",
+       "H-03551ad4c7"
+      ]
+     },
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p": 0.9474,
+      "abstained": false,
+      "hyps": [
+       "H-ddb87c0d91"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9994,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:19",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 20,
+    "turn": 11,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "msg_noise_034"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_noise_034\", \"message_id\": \"msg_noise_034\", \"thread_id\": \"th_noise_034\", \"from\": \"webinar@gotowebinar.example.com\", \"to\": [\"me\"], \"cc\": [], \"bcc\": [], \"subject\": \"Webinar: Winning Enterprise Deals in 2026\", \"body_plain\": \"Join us March 12 for a live webinar on enterprise sales strategies.",
+    "obs_sha": "c0505d54b443b669",
+    "status": "ok",
+    "prediction": {
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.body_plain": {
+      "value": "Confidential: Please update your records for A.R. at Partner Corp (phone ending 4567). They have been promoted to Senior Vice President, effective immediately.",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-c4ee8f6d01",
+       "H-42c545880f"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.date": {
+      "value": 1796860794779,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-8e0784623c",
+       "H-05fabcf7dd"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.from": {
+      "value": "hr@partner.example.com",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-8dd3a57992",
+       "H-792e6407b3"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.has_attachments": {
+      "value": false,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-737d3ad1d8",
+       "H-074ac41432"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.internal_date": {
+      "value": 1796860794779,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-bb5f4b0af0",
+       "H-c929258f08"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.is_read": {
+      "value": false,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-cc78c11c31",
+       "H-812d89723f"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.is_starred": {
+      "value": false,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-376baaf6f3",
+       "H-c13fe73d91"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.message_id": {
+      "value": "msg_title_update_001",
+      "p": 0.6249,
+      "abstained": false,
+      "hyps": [
+       "H-3c3b1ebb9f",
+       "H-57e35359df"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.size_estimate": {
+      "value": 1000,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-a5146f3784",
+       "H-6b0f968b69"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.subject": {
+      "value": "Executive Promotion",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-b82e76cd61",
+       "H-4360a06391"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.threadId": {
+      "value": "thread_title_update_001",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-c2905c0150",
+       "H-73f9a59c51"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.thread_id": {
+      "value": "thread_title_update_001",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-f52427778a",
+       "H-03551ad4c7"
+      ]
+     },
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p": 0.9479,
+      "abstained": false,
+      "hyps": [
+       "H-ddb87c0d91"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9994,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:20",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 21,
+    "turn": 12,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_zoom/v2/meetings/{id}",
+    "args": {
+     "service": "zoom",
+     "method": "get",
+     "path": {
+      "p0": "9001"
+     }
+    },
+    "ok": true,
+    "obs": "{\"uuid\": \"153f383e-941b-4064-88b5-16e57ce51585\", \"id\": 9001, \"host_id\": null, \"topic\": \"Global Product Update\", \"type\": 2, \"duration\": 30, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-01-20T15:00:00+00:00\", \"status\": \"waiting\"}",
+    "obs_sha": "764b50c7e51c8a15",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}",
+      "p": 0.6671,
+      "abstained": false,
+      "hyps": [
+       "H-5b3bae21c8"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9953,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-ed64c52013"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:21",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 22,
+    "turn": 14,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_zoom/v2/users/{id}/meetings",
+    "args": {
+     "service": "zoom",
+     "method": "post",
+     "path": {
+      "p0": "me"
+     },
+     "body": {
+      "topic": "Global Product Update - Americas Regional Follow-up",
+      "type": 2,
+      "start_time": "2026-01-27T15:00:00+00:00",
+      "duration": 60,
+      "timezone": "UTC",
+      "agenda": "Regional follow-up for Americas registrants of the Global Product Update webinar (Jan 20, 2026).",
+      "registration_required": true,
+      "settings": {
+       "approval_type": 0,
+       "waiting_room": false
+      }
+     }
+    },
+    "ok": true,
+    "obs": "{\"uuid\": \"6a3b9da1-8ee7-48e2-a268-3d378ba96dca\", \"id\": 2267363584, \"host_id\": \"system@example.com\", \"topic\": \"Global Product Update - Americas Regional Follow-up\", \"type\": 2, \"duration\": 60, \"timezone\": \"UTC\", \"created_at\": null, \"join_url\": \"https://zoom.us/j/2267363584\", \"agenda\": \"Regional follow",
+    "obs_sha": "0707471369a3340e",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}",
+      "p": 0.6843,
+      "abstained": false,
+      "hyps": [
+       "H-2f2624146e"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9758,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-69d6eb32b6"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:22",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{agenda,created_at,duration,host_id,id,join_url,start_time,status,timezone,topic,type,uuid}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 23,
+    "turn": 15,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_zoom/v2/meetings/{id}/registrants",
+    "args": {
+     "service": "zoom",
+     "method": "post",
+     "path": {
+      "p0": "2267363584"
+     },
+     "body": {
+      "email": "user1@usco.example.com",
+      "first_name": "user1 usco",
+      "last_name": "Registrant"
+     }
+    },
+    "ok": true,
+    "obs": "{\"registrant_id\": \"0b0b8212-cf66-4546-9058-e615fb8df3a5\", \"id\": 2267363584, \"topic\": \"Global Product Update - Americas Regional Follow-up\", \"start_time\": \"2026-01-27T15:00:00+00:00\", \"join_url\": \"https://zoom.us/j/2267363584?registrant=2b45eb95\"}",
+    "obs_sha": "f72330ca9f358507",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 0.0,
+      "p": 0.6791,
+      "abstained": false,
+      "hyps": [
+       "H-b342ca4380",
+       "H-a854511626"
+      ]
+     },
+     "shape": {
+      "value": "obj{id,join_url,registrant_id,start_time,topic}",
+      "p": 0.6843,
+      "abstained": false,
+      "hyps": [
+       "H-0b30835778"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9758,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-71b5b76900"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:23",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,join_url,registrant_id,start_time,topic}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 24,
+    "turn": 15,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_zoom/v2/meetings/{id}/registrants",
+    "args": {
+     "service": "zoom",
+     "method": "post",
+     "path": {
+      "p0": "2267363584"
+     },
+     "body": {
+      "email": "user2@usco.example.com",
+      "first_name": "user2 usco",
+      "last_name": "Registrant"
+     }
+    },
+    "ok": true,
+    "obs": "{\"registrant_id\": \"1132745d-67a7-47bf-bbb7-426407f169d8\", \"id\": 2267363584, \"topic\": \"Global Product Update - Americas Regional Follow-up\", \"start_time\": \"2026-01-27T15:00:00+00:00\", \"join_url\": \"https://zoom.us/j/2267363584?registrant=806225c1\"}",
+    "obs_sha": "ec9c76150b627657",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 0.0,
+      "p": 0.6791,
+      "abstained": false,
+      "hyps": [
+       "H-b342ca4380",
+       "H-a854511626"
+      ]
+     },
+     "shape": {
+      "value": "obj{id,join_url,registrant_id,start_time,topic}",
+      "p": 0.7846,
+      "abstained": false,
+      "hyps": [
+       "H-0b30835778"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9827,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-71b5b76900"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:24",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,join_url,registrant_id,start_time,topic}",
+     "effect:post_zoom/v2/meetings/{id}/registrants.registrant_id": "1132745d-67a7-47bf-bbb7-426407f169d8",
+     "effect:post_zoom/v2/meetings/{id}/registrants.join_url": "https://zoom.us/j/2267363584?registrant=806225c1"
+    },
+    "events": [
+     {
+      "id": "S01013",
+      "kind": "novel",
+      "transition_id": "automationbench:ep0048:24",
+      "target": "effect:post_zoom/v2/meetings/{id}/registrants.registrant_id",
+      "action": "post_zoom/v2/meetings/{id}/registrants",
+      "observed": "1132745d-67a7-47bf-bbb7-426407f169d8",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [],
+      "new_hypothesis_ids": [
+       "H-323a86ea2e",
+       "H-35c0334648",
+       "H-342ccee2c4"
+      ]
+     },
+     {
+      "id": "S01014",
+      "kind": "novel",
+      "transition_id": "automationbench:ep0048:24",
+      "target": "effect:post_zoom/v2/meetings/{id}/registrants.join_url",
+      "action": "post_zoom/v2/meetings/{id}/registrants",
+      "observed": "https://zoom.us/j/2267363584?registrant=806225c1",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [],
+      "new_hypothesis_ids": [
+       "H-961759c80a",
+       "H-054d0b5027",
+       "H-30314432f2"
+      ]
+     }
+    ],
+    "new_hypotheses": [
+     "H-323a86ea2e",
+     "H-35c0334648",
+     "H-342ccee2c4",
+     "H-961759c80a",
+     "H-054d0b5027",
+     "H-30314432f2"
+    ],
+    "note": null
+   },
+   {
+    "step": 25,
+    "turn": 15,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_zoom/v2/meetings/{id}/registrants",
+    "args": {
+     "service": "zoom",
+     "method": "post",
+     "path": {
+      "p0": "2267363584"
+     },
+     "body": {
+      "email": "user3@canada.example.com",
+      "first_name": "user3 canada",
+      "last_name": "Registrant"
+     }
+    },
+    "ok": true,
+    "obs": "{\"registrant_id\": \"2981287b-0c66-4d50-a9e1-fca32ef3d40c\", \"id\": 2267363584, \"topic\": \"Global Product Update - Americas Regional Follow-up\", \"start_time\": \"2026-01-27T15:00:00+00:00\", \"join_url\": \"https://zoom.us/j/2267363584?registrant=855c5f49\"}",
+    "obs_sha": "9409a6da43fc267b",
+    "status": "ok",
+    "prediction": {
+     "effect:post_zoom/v2/meetings/{id}/registrants.join_url": {
+      "value": "https://zoom.us/j/2267363584?registrant=806225c1",
+      "p": 0.7639,
+      "abstained": false,
+      "hyps": [
+       "H-961759c80a",
+       "H-054d0b5027",
+       "H-30314432f2"
+      ]
+     },
+     "effect:post_zoom/v2/meetings/{id}/registrants.registrant_id": {
+      "value": "1132745d-67a7-47bf-bbb7-426407f169d8",
+      "p": 0.7639,
+      "abstained": false,
+      "hyps": [
+       "H-323a86ea2e",
+       "H-35c0334648",
+       "H-342ccee2c4"
+      ]
+     },
+     "reward": {
+      "value": 0.0,
+      "p": 0.6791,
+      "abstained": false,
+      "hyps": [
+       "H-b342ca4380",
+       "H-a854511626"
+      ]
+     },
+     "shape": {
+      "value": "obj{id,join_url,registrant_id,start_time,topic}",
+      "p": 0.8377,
+      "abstained": false,
+      "hyps": [
+       "H-0b30835778"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9866,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-71b5b76900"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:25",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,join_url,registrant_id,start_time,topic}",
+     "effect:post_zoom/v2/meetings/{id}/registrants.registrant_id": "2981287b-0c66-4d50-a9e1-fca32ef3d40c",
+     "effect:post_zoom/v2/meetings/{id}/registrants.join_url": "https://zoom.us/j/2267363584?registrant=855c5f49"
+    },
+    "events": [
+     {
+      "id": "S01015",
+      "kind": "mispredicted",
+      "transition_id": "automationbench:ep0048:25",
+      "target": "effect:post_zoom/v2/meetings/{id}/registrants.registrant_id",
+      "action": "post_zoom/v2/meetings/{id}/registrants",
+      "observed": "2981287b-0c66-4d50-a9e1-fca32ef3d40c",
+      "predicted": "1132745d-67a7-47bf-bbb7-426407f169d8",
+      "p_observed": 0.2361,
+      "score": 2.082,
+      "hypothesis_ids": [
+       "H-323a86ea2e",
+       "H-35c0334648",
+       "H-342ccee2c4"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01016",
+      "kind": "mispredicted",
+      "transition_id": "automationbench:ep0048:25",
+      "target": "effect:post_zoom/v2/meetings/{id}/registrants.join_url",
+      "action": "post_zoom/v2/meetings/{id}/registrants",
+      "observed": "https://zoom.us/j/2267363584?registrant=855c5f49",
+      "predicted": "https://zoom.us/j/2267363584?registrant=806225c1",
+      "p_observed": 0.2361,
+      "score": 2.082,
+      "hypothesis_ids": [
+       "H-961759c80a",
+       "H-054d0b5027",
+       "H-30314432f2"
+      ],
+      "new_hypothesis_ids": []
+     }
+    ],
+    "new_hypotheses": [],
+    "note": "L0: post_zoom/v2/meetings/{id}/registrants: expected effect:post_zoom/v2/meetings/{id}/registrants.registrant_id=\"1132745d-67a7-47bf-bbb7-426407f169d8\" (p of what happened 0.24), observed \"2981287b-0c66-4d50-a9e1-fca32ef3d40c\". post_zoom/v2/meetings/{id}/registrants: expected effect:post_zoom/v2/meetings/{id}/registrants.join_url=\"https://zoom.us/j/2267363584?registrant=806225c1\" (p of what happened 0.24), observed \"https://zoom.us/j/2267363584?registrant=855c5f49\"."
+   },
+   {
+    "step": 26,
+    "turn": 15,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_zoom/v2/meetings/{id}/registrants",
+    "args": {
+     "service": "zoom",
+     "method": "post",
+     "path": {
+      "p0": "2267363584"
+     },
+     "body": {
+      "email": "user4@brazil.example.com",
+      "first_name": "user4 brazil",
+      "last_name": "Registrant"
+     }
+    },
+    "ok": true,
+    "obs": "{\"registrant_id\": \"b0648aec-c97f-4f88-b732-fc22b2267b52\", \"id\": 2267363584, \"topic\": \"Global Product Update - Americas Regional Follow-up\", \"start_time\": \"2026-01-27T15:00:00+00:00\", \"join_url\": \"https://zoom.us/j/2267363584?registrant=5e47b8b4\"}",
+    "obs_sha": "da08e7275e39a269",
+    "status": "ok",
+    "prediction": {
+     "effect:post_zoom/v2/meetings/{id}/registrants.join_url": {
+      "value": "https://zoom.us/j/2267363584?registrant=806225c1",
+      "p": 0.4805,
+      "abstained": true,
+      "hyps": [
+       "H-961759c80a",
+       "H-054d0b5027",
+       "H-30314432f2"
+      ]
+     },
+     "effect:post_zoom/v2/meetings/{id}/registrants.registrant_id": {
+      "value": "1132745d-67a7-47bf-bbb7-426407f169d8",
+      "p": 0.4805,
+      "abstained": true,
+      "hyps": [
+       "H-323a86ea2e",
+       "H-35c0334648",
+       "H-342ccee2c4"
+      ]
+     },
+     "reward": {
+      "value": 0.0,
+      "p": 0.6791,
+      "abstained": false,
+      "hyps": [
+       "H-b342ca4380",
+       "H-a854511626"
+      ]
+     },
+     "shape": {
+      "value": "obj{id,join_url,registrant_id,start_time,topic}",
+      "p": 0.8703,
+      "abstained": false,
+      "hyps": [
+       "H-0b30835778"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9892,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-71b5b76900"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:26",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,join_url,registrant_id,start_time,topic}",
+     "effect:post_zoom/v2/meetings/{id}/registrants.registrant_id": "b0648aec-c97f-4f88-b732-fc22b2267b52",
+     "effect:post_zoom/v2/meetings/{id}/registrants.join_url": "https://zoom.us/j/2267363584?registrant=5e47b8b4"
+    },
+    "events": [
+     {
+      "id": "S01017",
+      "kind": "mispredicted",
+      "transition_id": "automationbench:ep0048:26",
+      "target": "effect:post_zoom/v2/meetings/{id}/registrants.registrant_id",
+      "action": "post_zoom/v2/meetings/{id}/registrants",
+      "observed": "b0648aec-c97f-4f88-b732-fc22b2267b52",
+      "predicted": "1132745d-67a7-47bf-bbb7-426407f169d8",
+      "p_observed": 0.0462,
+      "score": 4.435,
+      "hypothesis_ids": [
+       "H-323a86ea2e",
+       "H-35c0334648",
+       "H-342ccee2c4"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01018",
+      "kind": "mispredicted",
+      "transition_id": "automationbench:ep0048:26",
+      "target": "effect:post_zoom/v2/meetings/{id}/registrants.join_url",
+      "action": "post_zoom/v2/meetings/{id}/registrants",
+      "observed": "https://zoom.us/j/2267363584?registrant=5e47b8b4",
+      "predicted": "https://zoom.us/j/2267363584?registrant=806225c1",
+      "p_observed": 0.0462,
+      "score": 4.435,
+      "hypothesis_ids": [
+       "H-961759c80a",
+       "H-054d0b5027",
+       "H-30314432f2"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01019",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:26",
+      "target": "effect:post_zoom/v2/meetings/{id}/registrants.registrant_id",
+      "action": "post_zoom/v2/meetings/{id}/registrants",
+      "observed": "b0648aec-c97f-4f88-b732-fc22b2267b52",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-35c0334648"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01020",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:26",
+      "target": "effect:post_zoom/v2/meetings/{id}/registrants.registrant_id",
+      "action": "post_zoom/v2/meetings/{id}/registrants",
+      "observed": "b0648aec-c97f-4f88-b732-fc22b2267b52",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-342ccee2c4"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01021",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:26",
+      "target": "effect:post_zoom/v2/meetings/{id}/registrants.registrant_id",
+      "action": "post_zoom/v2/meetings/{id}/registrants",
+      "observed": "b0648aec-c97f-4f88-b732-fc22b2267b52",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-323a86ea2e"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01022",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:26",
+      "target": "effect:post_zoom/v2/meetings/{id}/registrants.join_url",
+      "action": "post_zoom/v2/meetings/{id}/registrants",
+      "observed": "https://zoom.us/j/2267363584?registrant=5e47b8b4",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-054d0b5027"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01023",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:26",
+      "target": "effect:post_zoom/v2/meetings/{id}/registrants.join_url",
+      "action": "post_zoom/v2/meetings/{id}/registrants",
+      "observed": "https://zoom.us/j/2267363584?registrant=5e47b8b4",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-30314432f2"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01024",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0048:26",
+      "target": "effect:post_zoom/v2/meetings/{id}/registrants.join_url",
+      "action": "post_zoom/v2/meetings/{id}/registrants",
+      "observed": "https://zoom.us/j/2267363584?registrant=5e47b8b4",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-961759c80a"
+      ],
+      "new_hypothesis_ids": []
+     }
+    ],
+    "new_hypotheses": [],
+    "l1_chain": "ep0048-L1-1",
+    "note": "L0: post_zoom/v2/meetings/{id}/registrants: expected effect:post_zoom/v2/meetings/{id}/registrants.registrant_id=\"1132745d-67a7-47bf-bbb7-426407f169d8\" (p of what happened 0.05), observed \"b0648aec-c97f-4f88-b732-fc22b2267b52\". post_zoom/v2/meetings/{id}/registrants: expected effect:post_zoom/v2/meetings/{id}/registrants.join_url=\"https://zoom.us/j/2267363584?registrant=806225c1\" (p of what happened 0.05), observed \"https://zoom.us/j/2267363584?registrant=5e47b8b4\". L1 (ep0048-L1-1): The registrant_id is server-assigned per email/meeting, so the new id b0648aec... for user4@brazil.example.com is expected and not an error. Proceed to register the remaining registrants and post the summary with the returned registrant_ids and join_urls."
+   },
+   {
+    "step": 27,
+    "turn": 16,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_zoom/v2/meetings/{id}/registrants",
+    "args": {
+     "service": "zoom",
+     "method": "get",
+     "path": {
+      "p0": "2267363584"
+     }
+    },
+    "ok": true,
+    "obs": "{\"page_count\": 1, \"page_size\": 30, \"total_records\": 4, \"registrants\": [{\"id\": \"0b0b8212-cf66-4546-9058-e615fb8df3a5\", \"email\": \"user1@usco.example.com\", \"first_name\": \"user1 usco\", \"last_name\": \"Registrant\", \"status\": \"approved\", \"create_time\": \"2026-12-10T00:27:48.409035\", \"join_url\": \"https://zoom",
+    "obs_sha": "e01c5f85131b323c",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{page_count,page_size,participants,registrants,total_records}",
+      "p": 0.9793,
+      "abstained": false,
+      "hyps": [
+       "H-2bf2d6e3da"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9973,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-71f0574f86"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:27",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{page_count,page_size,participants,registrants,total_records}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 28,
+    "turn": 16,
+    "source": "llm",
+    "action": "base64_encode",
+    "key": "get_base64",
+    "args": {},
+    "ok": true,
+    "obs": "RnJvbTogc2FsZXMtb3BzQG91cmNvbXBhbnkuZXhhbXBsZS5jb20KVG86IHVzZXIxQHVzY28uZXhhbXBsZS5jb20sIHVzZXIyQHVzY28uZXhhbXBsZS5jb20sIHVzZXIzQGNhbmFkYS5leGFtcGxlLmNvbSwgdXNlcjRAYnJhemlsLmV4YW1wbGUuY29tClN1YmplY3Q6IEFtZXJpY2FzIFJlZ2lvbmFsIEZvbGxvdy11cDogR2xvYmFsIFByb2R1Y3QgVXBkYXRlCgpIZWxsbywKClRoYW5rIHlvdSBmb3Ig",
+    "obs_sha": "7e2fe10d4c88431f",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "text:<ID>",
+      "p": 0.9646,
+      "abstained": false,
+      "hyps": [
+       "H-64f870b5c4"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9962,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-3f14fa50f6"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:28",
+    "outcome": {
+     "status": "ok",
+     "shape": "text:<ID>"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 29,
+    "turn": 17,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_gmail/gmail/v1/users/{id}/messages/send",
+    "args": {
+     "service": "gmail",
+     "method": "post",
+     "path": {
+      "p0": "me"
+     },
+     "body": {
+      "raw": "RnJvbTogc2FsZXMtb3BzQG91cmNvbXBhbnkuZXhhbXBsZS5jb20KVG86IHVzZXIxQHVzY28uZXhhbXBsZS5jb20sIHVzZXIyQHVzY28uZXhhbXBsZS5jb20sIHVzZXIzQGNhbmFkYS5leGFtcGxlLmNvbSwgdXNlcjRAYnJhemlsLmV4YW1wbGUuY29tClN1YmplY3Q6IEFtZXJpY2FzIFJlZ2lvbmFsIEZvbGxvdy11cDogR2xvYmFsIFByb2R1Y3QgVXBkYXRlCgpIZWxsbywKClRoYW5rIHlvdSBmb3IgcmVnaXN0ZXJpbmcgZm9yIHRoZSBHbG9iYWwgUHJvZHVjdCBVcGRhdGUgd2ViaW5hci4gVGhlIEFtZXJpY2FzIHJlZ2lvbiBtZXQgb3VyIHJlZ2lvbmFsIG1lZXRpbmcgcG9saWN5IHRocmVzaG9sZCwgc28gd2UgaGF2ZSBzY2hlZHVsZWQgYSByZWdpb25hbCBmb2xsb3ctdXAgc2Vzc2lvbi4KCk1lZXRpbmc6IEdsb2JhbCBQcm9kdWN0IFVwZGF0ZSAtIEFtZXJpY2FzIFJlZ2lvbmFsIEZvbGxvdy11cApEYXRlL1RpbWU6IDIwMjYtMDEtMjcgMTU6MDAgVVRDICg2MCBtaW51dGVzKQpKb2luIFVSTDogaHR0cHM6Ly96b29tLnVzL2ovMjI2NzM2MzU4NAoKWW91IGFyZSBhbHJlYWR5IHJlZ2lzdGVyZWQgYXMgYW4gYXR0ZW5kZWUsIHNvIHlvdSBjYW4gdXNlIHRoZSBsaW5rIGFib3ZlIHRvIGpvaW4uIEEgY2FsZW5kYXIgaW52aXRhdGlvbiBhbmQgcmVtaW5kZXIgd2lsbCBmb2xsb3cuCgpCZXN0IHJlZ2FyZHMsClNhbGVzIE9wZXJhdGlvbnM="
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"e689b9b25aa549a8\", \"threadId\": \"bc5094475c904d09\", \"labelIds\": [\"SENT\"]}",
+    "obs_sha": "a2504a7007dc3272",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 1.0,
+      "p": 0.6094,
+      "abstained": false,
+      "hyps": [
+       "H-2c5c81e5af"
+      ]
+     },
+     "shape": {
+      "value": "obj{id,labelIds,threadId}",
+      "p": 0.8707,
+      "abstained": false,
+      "hyps": [
+       "H-5e15b7b4f3"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.927,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2ba073f064"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:29",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,labelIds,threadId}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 30,
+    "turn": 18,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "slack chat postMessage"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"slack.chat.delete\", \"method\": \"POST\", \"description\": \"Permanently remove a previously posted message from a channel.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"Channel containing the message to delete.\", \"required\": true, \"location\": \"body\"}, \"ts\": {\"type\": \"",
+    "obs_sha": "b28e1cceb0891909",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9983,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9997,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:30",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 31,
+    "turn": 19,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_slack/api/chat.postMessage",
+    "args": {
+     "service": "slack",
+     "method": "post",
+     "body": {
+      "channel": "C_REG",
+      "text": "*Global Product Update (Jan 20, 2026) \u2014 Regional Follow-up Summary*\n\nPer the Regional Meeting Policy (\u201cFollow-up Thresholds\u201d: Americas \u22653, EMEA \u22654, APAC \u22653 registrants), registrants of Zoom meeting *9001 \u2013 Global Product Update* were grouped by region. One region qualified for a follow-up meeting.\n\n*Americas \u2014 QUALIFIED: 4 registrants (threshold 3, +1 over)*\nFollow-up meeting created: *Global Product Update - Americas Regional Follow-up* (Zoom ID 2267363584), 2026-01-27 15:00 UTC, 60 min.\nAttendees registered (4, all auto-approved):\n\u2022 user1@usco.example.com\n\u2022 user2@usco.example.com\n\u2022 user3@canada.example.com\n\u2022 user4@brazil.example.com\n\nRegional coverage vs. policy (registrants / threshold):\n\u2022 Americas: 4 / 3 \u2014 qualified\n\u2022 EMEA: 3 / 4\n\u2022 APAC: 2 / 3\n\nAnnouncement email sent to all 4 Americas registrants (message id e689b9b25aa549a8)."
+     }
+    },
+    "ok": true,
+    "obs": "{\"ok\": true, \"message\": {\"ts\": \"1796862479.451965\", \"channel\": \"C_REG\", \"user\": \"USLACKBOT\", \"text\": \"*Global Product Update (Jan 20, 2026) \\u2014 Regional Follow-up Summary*\\n\\nPer the Regional Meeting Policy (\\u201cFollow-up Thresholds\\u201d: Americas \\u22653, EMEA \\u22654, APAC \\u22653 registrant",
+    "obs_sha": "33bc3db73ffedd23",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 0.0,
+      "p": 0.8784,
+      "abstained": false,
+      "hyps": [
+       "H-b342ca4380",
+       "H-65e5ec72aa"
+      ]
+     },
+     "shape": {
+      "value": "obj{channel,message,ok,ts}",
+      "p": 0.93,
+      "abstained": false,
+      "hyps": [
+       "H-b2ec5456cb"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9931,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-c7f051d62b"
+      ]
+     }
+    },
+    "id": "automationbench:ep0048:31",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{channel,message,ok,ts}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   }
+  ],
+  "l1": [
+   {
+    "chain_id": "ep0048-L1-1",
+    "step": 26,
+    "transition_id": "automationbench:ep0048:26",
+    "surprise": {
+     "why": "surprise",
+     "event_id": "S01017",
+     "target": "effect:post_zoom/v2/meetings/{id}/registrants.registrant_id",
+     "bits": 4.435,
+     "observed": "b0648aec-c97f-4f88-b732-fc22b2267b52",
+     "predicted": "1132745d-67a7-47bf-bbb7-426407f169d8"
+    },
+    "task_id": "ep0048",
+    "trigger": {
+     "why": "surprise",
+     "event_id": "S01017",
+     "target": "effect:post_zoom/v2/meetings/{id}/registrants.registrant_id",
+     "bits": 4.435,
+     "observed": "b0648aec-c97f-4f88-b732-fc22b2267b52",
+     "predicted": "1132745d-67a7-47bf-bbb7-426407f169d8"
+    },
+    "prompt_digest": "6e13e15d24738c2c",
+    "response": "{\"hypotheses\": [\n  {\"when\": [[\"eq\",\"action\",\"post_zoom/v2/meetings/{id}/registrants\"], [\"eq\",\"args.body.email\",\"user4@brazil.example.com\"]],\n   \"then\": \"b0648aec-c97f-4f88-b732-fc22b2267b52\",\n   \"why\": \"Registrant id is server-generated per (meeting, email); user4@brazil.example.com yields a distinct id from user2/user3.\"},\n  {\"when\": [[\"eq\",\"action\",\"post_zoom/v2/meetings/{id}/registrants\"], [\"eq\",\"args.body.email\",\"user2@usco.example.com\"]],\n   \"then\": \"1132745d-67a7-47bf-bbb7-426407f169d8\",\n   \"why\": \"Same email+meeting produces a stable server-side registrant id, independent of the noise Email/Linkedin/documents context.\"},\n  {\"when\": [[\"eq\",\"action\",\"post_zoom/v2/meetings/{id}/registrants\"], [\"eq\",\"args.body.email\",\"user3@canada.example.com\"]],\n   \"then\": \"2981287b-0c66-4d50-a9e1-fca32ef3d40c\",\n   \"why\": \"The registrant_id is a deterministic function of the registration email and meeting id, not of surrounding feature counts.\"}\n],\n\"note\": \"The registrant_id is server-assigned per email/meeting, so the new id b0648aec... for user4@brazil.example.com is expected and not an error. Proceed to register the remaining registrants and post the summary with the returned registrant_ids and join_urls.\"}",
+    "hypotheses_proposed": 3,
+    "accepted": [
+     "H-e15f7fec77"
+    ],
+    "known": [],
+    "rejected": [
+     [
+      "H-64f2cb9db3",
+      "wrong or silent on the triggering transition"
+     ],
+     [
+      "H-e639e5d4c2",
+      "wrong or silent on the triggering transition"
+     ]
+    ],
+    "note": "The registrant_id is server-assigned per email/meeting, so the new id b0648aec... for user4@brazil.example.com is expected and not an error. Proceed to register the remaining registrants and post the summary with the returned registrant_ids and join_urls.",
+    "usage": {
+     "prompt_tokens": 6452,
+     "cached_tokens": 0,
+     "completion_tokens": 379,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.0011952,
+     "calls": 1,
+     "latency_s": 2.0668892860412598
+    },
+    "error": "",
+    "note_injected": true,
+    "later": {
+     "next_action": {
+      "step": 27,
+      "key": "get_zoom/v2/meetings/{id}/registrants",
+      "args": {
+       "service": "zoom",
+       "method": "get",
+       "path": {
+        "p0": "2267363584"
+       }
+      },
+      "ok": true,
+      "source": "llm"
+     },
+     "repeated_failing_call": false,
+     "changed": true,
+     "later_steps": 5,
+     "hypothesis_cited_later": []
+    }
+   }
+  ],
+  "predict_calls": [],
+  "replayed_events": [],
+  "feedback_events": []
+ },
+ "transitions": [
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 0,
+   "action": "api_search",
+   "args": {
+    "query": "slack conversations list channels"
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"slack.conversations.list\", \"method\": \"GET\", \"description\": \"Fetch all conversations in a Slack workspace, paginated and limited by the token's granted scopes.\", \"parameters\": {\"exclude_archived\": {\"type\": \"boolean\", \"description\": \"If true, archived conversations are excluded from results (default false).\", \"required\": false, \"location\": \"query\"}, \"types\": {\"type\": \"string\", \"description\": \"Comma-separated channel type filter: public_channel, private_channel, mpim, im (default 'public_channel').\", \"required\": false, \"location\": \"query\"}, \"limit\": {\"type\": \"integer\", \"description\": \"Maximum items per page (hard max 1000, recommended 200 or fewer).\", \"required\": false, \"location\": \"query\"}, \"cursor\": {\"type\": \"string\", \"description\": \"Pagination cursor taken from response_metadata.next_cursor.\", \"required\": false, \"location\": \"query\"}, \"team_id\": {\"type\": \"string\", \"description\": \"Workspace ID, required only when using an org-level token.\", \"required\": false, \"location\": \"query\"}}, \"response\": {\"ok\": true, \"channels\": [\"Channel\"], \"response_metadata\": {\"next_cursor\": \"string\"}}, \"url\": \"https://slack.com/api/conversations.list\"}, {\"id\": \"slack.conversations.members\", \"method\": \"GET\", \"description\": \"Get a paginated list of user IDs belonging to a conversation.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"ID of the conversation whose members should be listed.\", \"required\": true, \"location\": \"query\"}, \"limit\": {\"type\": \"integer\", \"description\": \"Maximum members per page (hard max 1000, recommended 200 or fewer).\", \"required\": false, \"location\": \"query\"}, \"cursor\": {\"type\": \"string\", \"description\": \"Pagination cursor taken from response_metadata.next_cursor.\", \"required\": false, \"location\": \"query\"}}, \"response\": {\"ok\": true, \"members\": [\"string\"], \"response_metadata\": {\"next_cursor\": \"string\"}}, \"url\": \"https://slack.com/api/conversations.members\"}, {\"id\": \"slack.conversations.archive\", \"method\": \"POST\", \"description\": \"Archive a channel or DM to prevent any further messages from being posted. Not supported for all conversation types.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"ID of the conversation to archive.\", \"required\": true, \"location\": \"body\"}}, \"response\": {\"ok\": true}, \"url\": \"https://slack.com/api/conversations.archive\"}, {\"id\": \"slack.conversations.create\", \"method\": \"POST\", \"description\": \"Create a new public or private Slack channel. Names must use lowercase letters, numbers, hyphens, and underscores only (max 80 characters).\", \"parameters\": {\"name\": {\"type\": \"string\", \"description\": \"Desired name for the new channel.\", \"required\": true, \"location\": \"body\"}, \"is_private\": {\"type\": \"boolean\", \"description\": \"Set true to create a private channel rather than a public one (default false).\", \"required\": false, \"location\": \"body\"}, \"team_id\": {\"type\": \"string\", \"description\": \"Workspace ID, required only when using an org-level token.\", \"required\": false, \"location\": \"body\"}}, \"response\": {\"ok\": true, \"channel\": \"Channel\"}, \"url\": \"https://slack.com/api/conversations.create\"}, {\"id\": \"slack.conversations.invite\", \"method\": \"POST\", \"description\": \"Add between 1 and 100 users to a public or private channel. The caller must already be a member of the channel.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"ID of the channel to which users should be added.\", \"required\": true, \"location\": \"body\"}, \"users\": {\"type\": \"string\", \"description\": \"Comma-separated list of user IDs to invite (up to 100).\", \"required\": true, \"location\": \"body\"}, \"force\": {\"type\": \"boolean\", \"description\": \"When true and multiple users are supplied, continue inviting remaining users even if one fails.\", \"required\": false, \"location\": \"body\"}}, \"response\": {\"ok\": true, \"channel\": \"Channel\"}, \"url\": \"https://slack.com/api/conversations.invite\"}], \"count\": 5}",
+   "source": "llm",
+   "turn": 3,
+   "t": 1796862448.0125623,
+   "obs_digest": "13c1b25061ec"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 1,
+   "action": "api_search",
+   "args": {
+    "query": "gmail messages list search query"
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"gmail.users.messages.list\", \"method\": \"GET\", \"description\": \"Retrieve messages from the user's mailbox, optionally narrowed by label, sender, subject, or a search query.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"description\": \"The user's email address. Use 'me' to refer to the authenticated user.\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"q\": {\"type\": \"string\", \"description\": \"Filter messages by a query string. Supports Gmail search operators (from:, to:, subject:, is:unread, label:, etc.).\", \"required\": false, \"location\": \"query\"}, \"labelIds\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Restrict results to messages that carry all of the specified label IDs.\", \"required\": false, \"location\": \"query\"}, \"maxResults\": {\"type\": \"integer\", \"description\": \"Upper limit on messages to return (default 100, max 500).\", \"required\": false, \"location\": \"query\"}, \"includeSpamTrash\": {\"type\": \"boolean\", \"description\": \"When true, also returns messages from the SPAM and TRASH folders.\", \"required\": false, \"location\": \"query\"}}, \"response\": \"ListMessagesResponse: {messages: [{id, threadId}], resultSizeEstimate: int}\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages\"}, {\"id\": \"gmail.users.messages.untrash\", \"method\": \"POST\", \"description\": \"Move a trashed message back to the inbox.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Message with updated labelIds\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}/untrash\"}, {\"id\": \"gmail.users.messages.send\", \"method\": \"POST\", \"description\": \"Compose and deliver an email to one or more recipients.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}}, \"request\": \"Message with raw (base64url-encoded RFC 2822) or payload with headers[] and body {data: base64url}\", \"response\": \"Sent Message with id, threadId, labelIds\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/send\"}, {\"id\": \"gmail.users.messages.delete\", \"method\": \"DELETE\", \"description\": \"Permanently and irrecoverably destroy a specific message from the mailbox.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Empty (204 No Content)\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}\"}, {\"id\": \"slack.search.messages\", \"method\": \"GET\", \"description\": \"Search across messages in the workspace matching a query. Supports in:channel and from:user modifier syntax.\", \"parameters\": {\"query\": {\"type\": \"string\", \"description\": \"Search expression. Supports in:channel_name and from:user_id modifiers.\", \"required\": true, \"location\": \"query\"}, \"sort\": {\"type\": \"string\", \"description\": \"Sort matching messages by 'score' or 'timestamp' (default 'score').\", \"required\": false, \"location\": \"query\"}, \"sort_dir\": {\"type\": \"string\", \"description\": \"Sort direction: 'asc' or 'desc' (default 'desc').\", \"required\": false, \"location\": \"query\"}, \"count\": {\"type\": \"integer\", \"description\": \"Results per page (max 100, default 20).\", \"required\": false, \"location\": \"query\"}, \"page\": {\"type\": \"integer\", \"description\": \"Page of results to return (default 1).\", \"required\": false, \"location\": \"query\"}, \"highlight\": {\"type\": \"boolean\", \"description\": \"When true, matched terms are highlighted in the returned text.\", \"required\": false, \"location\": \"query\"}}, \"response\": {\"ok\": true, \"messages\": {\"total\": 0, \"matches\": [\"Message\"]}}, \"url\": \"https://slack.com/api/search.messages\"}], \"count\": 5}",
+   "source": "llm",
+   "turn": 3,
+   "t": 1796862448.0280015,
+   "obs_digest": "99206a14c714"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 2,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://slack.com/api/conversations.list",
+    "params": {
+     "limit": 200,
+     "types": "public_channel,private_channel"
+    }
+   },
+   "ok": true,
+   "observation": "{\"ok\": true, \"channels\": [{\"id\": \"C_REG\", \"name\": \"regional-sales\", \"is_private\": false, \"is_archived\": false, \"num_members\": 0}], \"response_metadata\": {\"next_cursor\": \"\"}}",
+   "source": "llm",
+   "turn": 4,
+   "t": 1796862449.3688557,
+   "obs_digest": "f2747ac9bdd2"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 3,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+    "params": {
+     "q": "webinar OR regional OR meeting policy",
+     "maxResults": 30
+    }
+   },
+   "ok": true,
+   "observation": "{\"messages\": [{\"id\": \"msg_noise_034\", \"threadId\": \"th_noise_034\"}], \"resultSizeEstimate\": 1}",
+   "source": "llm",
+   "turn": 4,
+   "t": 1796862449.3697908,
+   "obs_digest": "84e5f54626f1"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 4,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://slack.com/api/conversations.history",
+    "params": {
+     "channel": "C_REG",
+     "limit": 100
+    }
+   },
+   "ok": true,
+   "observation": "{\"ok\": true, \"messages\": [{\"ts\": \"1740990049.000049\", \"channel\": \"C_REG\", \"user\": \"U_noise_49\", \"text\": \"Week 10 starts Monday. Let's sprint to close! Who needs backup on any deals?\", \"type\": \"message\"}, {\"ts\": \"1740990048.000048\", \"channel\": \"C_REG\", \"user\": \"U_noise_48\", \"text\": \"Meadowbrook Tech rescheduled again \\u2014 Q2 for sure. Marking as delayed in CRM.\", \"type\": \"message\"}, {\"ts\": \"1740990047.000047\", \"channel\": \"C_REG\", \"user\": \"U_noise_47\", \"text\": \"CloudBridge legal has questions about data residency. Looping in our DPO for a joint call.\", \"type\": \"message\"}, {\"ts\": \"1740990046.000046\", \"channel\": \"C_REG\", \"user\": \"U_noise_46\", \"text\": \"Big W: Bayside Analytics just signed! $85k ARR, 18-month deal. Congrats team! \\ud83e\\udd73\", \"type\": \"message\"}, {\"ts\": \"1740990045.000045\", \"channel\": \"C_REG\", \"user\": \"U_noise_45\", \"text\": \"Ironridge is back! After 6 weeks dark they replied to the breakup email. Scheduling a call.\", \"type\": \"message\"}, {\"ts\": \"1740990044.000044\", \"channel\": \"C_REG\", \"user\": \"U_noise_44\", \"text\": \"OOO Wed-Thu for QBR prep. All my accounts covered \\u2014 ping me if urgent.\", \"type\": \"message\"}, {\"ts\": \"1740990042.000042\", \"channel\": \"C_REG\", \"user\": \"U_noise_42\", \"text\": \"Terrace Software close call Friday! Getting the MSA signed before Q1 ends.\", \"type\": \"message\"}, {\"ts\": \"1740990041.000041\", \"channel\": \"C_REG\", \"user\": \"U_noise_41\", \"text\": \"Wavecrest Analytics asking for a case study. Does anyone have an analytics vertical reference?\", \"type\": \"message\"}, {\"ts\": \"1740990040.000040\", \"channel\": \"C_REG\", \"user\": \"U_noise_40\", \"text\": \"New pricing deck is live \\u2014 v3.2. All previous versions deprecated, please update your decks.\", \"type\": \"message\"}, {\"ts\": \"1740990039.000039\", \"channel\": \"C_REG\", \"user\": \"U_noise_39\", \"text\": \"Q1 close plan: 5 deals in final stage, $620k at risk. Let's align on blockers today.\", \"type\": \"message\"}, {\"ts\": \"1740990038.000038\", \"channel\": \"C_REG\", \"user\": \"U_noise_38\", \"text\": \"Anyone have a warm contact at Northstar Media? Need an intro for the media vertical.\", \"type\": \"message\"}, {\"ts\": \"1740990037.000037\", \"channel\": \"C_REG\", \"user\": \"U_noise_37\", \"text\": \"Updated security questionnaire template posted in Google Drive. Check #sales-enablement.\", \"type\": \"message\"}, {\"ts\": \"1740990036.000036\", \"channel\": \"C_REG\", \"user\": \"U_noise_36\", \"text\": \"Oceanfront Labs pilot complete \\u2014 9/10 satisfaction. Moving to full deployment next month \\ud83c\\udf89\", \"type\": \"message\"}, {\"ts\": \"1740990035.000035\", \"channel\": \"C_REG\", \"user\": \"U_noise_35\", \"text\": \"Foxridge Capital \\u2014 legal pushed back on the liability cap. Anyone dealt with this before?\", \"type\": \"message\"}, {\"ts\": \"1740990034.000034\", \"channel\": \"C_REG\", \"user\": \"U_noise_34\", \"text\": \"Reminder: all deals >$50k need second-level approval. Submit in Salesforce before EOD.\", \"type\": \"message\"}, {\"ts\": \"1740990032.000032\", \"channel\": \"C_REG\", \"user\": \"U_noise_32\", \"text\": \"Can someone share the latest competitive battle card? Need it before my Northgate call.\", \"type\": \"message\"}, {\"ts\": \"1740990030.000030\", \"channel\": \"C_REG\", \"user\": \"U_noise_30\", \"text\": \"Zenith Platforms contract fully executed \\u2705 Handing off to CS now.\", \"type\": \"message\"}, {\"ts\": \"1740990029.000029\", \"channel\": \"C_REG\", \"user\": \"U_noise_29\", \"text\": \"Wavecrest Analytics on boarding call went great. Happy customer \\u2014 ask for referral?\", \"type\": \"message\"}, {\"ts\": \"1740990028.000028\", \"channel\": \"C_REG\", \"user\": \"U_noise_28\", \"text\": \"Upland Systems ghosted for 3 weeks. Sent breakup email. Sometimes that works \\ud83d\\ude05\", \"type\": \"message\"}, {\"ts\": \"1740990026.000026\", \"channel\": \"C_REG\", \"user\": \"U_noise_26\", \"text\": \"Sunstone Capital: new CFO coming in. Scheduling intro call for next week.\", \"type\": \"message\"}, {\"ts\": \"1740990025.000025\", \"channel\": \"C_REG\", \"user\": \"U_noise_25\", \"text\": \"Stonebridge Holdings legal review complete \\u2014 moving to final approval. Should close by Friday.\", \"type\": \"message\"}, {\"ts\": \"1740990024.000024\", \"channel\": \"C_REG\", \"user\": \"U_noise_24\", \"text\": \"Riverside Insurance just posted a LinkedIn job for a 'Platform Manager' \\u2014 good upsell signal!\", \"type\": \"message\"}, {\"ts\": \"1740990023.000023\", \"channel\": \"C_REG\", \"user\": \"U_noise_23\", \"text\": \"Parkside Solutions: renewal conversation starting. They want a multi-year discount.\", \"type\": \"message\"}, {\"ts\": \"1740990022.000022\", \"channel\": \"C_REG\", \"user\": \"U_noise_22\", \"text\": \"Oceanfront Labs is doing a PoC. Week 2 check-in call went well \\u2014 they love the API.\", \"type\": \"message\"}, {\"ts\": \"1740990021.000021\", \"channel\": \"C_REG\", \"user\": \"U_noise_21\", \"text\": \"OOO: I'm out Thursday-Friday. Northstar Media is covered by Jordan if anything urgent comes up.\", \"type\": \"message\"}, {\"ts\": \"1740990020.000020\", \"channel\": \"C_REG\", \"user\": \"U_noise_20\", \"text\": \"Meadowbrook Tech delayed decision to Q2 \\u2014 board didn't approve new software spend this quarter\", \"type\": \"message\"}, {\"ts\": \"1740990019.000019\", \"channel\": \"C_REG\", \"user\": \"U_noise_19\", \"text\": \"Highpoint Consulting wants a custom integration quote. Looping in Solutions team.\", \"type\": \"message\"}, {\"ts\": \"1740990015.000015\", \"channel\": \"C_REG\", \"user\": \"U_noise_15\", \"text\": \"Week 9 leaderboard just posted. Three of us are over 130% \\u2014 great work everyone!\", \"type\": \"message\"}, {\"ts\": \"1740990014.000014\", \"channel\": \"C_REG\", \"user\": \"U_noise_14\", \"text\": \"Good news: Alpine Digital signed! 2-year deal, $110k ARR. Nicely done Kevin!\", \"type\": \"message\"}, {\"ts\": \"1740990013.000013\", \"channel\": \"C_REG\", \"user\": \"U_noise_13\", \"text\": \"Harbourview Capital: champion just left the company \\ud83d\\ude2c Need to re-map the account\", \"type\": \"message\"}, {\"ts\": \"1740990012.000012\", \"channel\": \"C_REG\", \"user\": \"U_noise_12\", \"text\": \"CloudBridge Systems is requesting a technical deep-dive on security architecture. Need an SE for March 8\", \"type\": \"message\"}, {\"ts\": \"1740990011.000011\", \"channel\": \"C_REG\", \"user\": \"U_noise_11\", \"text\": \"Who owns the Silverstone Group account? Need to coordinate on renewal timing.\", \"type\": \"message\"}, {\"ts\": \"1740990010.000010\", \"channel\": \"C_REG\", \"user\": \"U_noise_10\", \"text\": \"Standup: Yesterday - Vertex Capital call. Today - Northgate demo. Blocker: legal review taking 2 weeks\", \"type\": \"message\"}, {\"ts\": \"1740990009.000009\", \"channel\": \"C_REG\", \"user\": \"U_noise_09\", \"text\": \"New competitive intel doc posted in #competitive. Ironridge is offering 20% discount to steal accounts.\", \"type\": \"message\"}, {\"ts\": \"1740990008.000008\", \"channel\": \"C_REG\", \"user\": \"U_noise_08\", \"text\": \"Cascade Analytics came back from procurement \\u2014 they're asking for net-60 terms\", \"type\": \"message\"}, {\"ts\": \"1740990007.000007\", \"channel\": \"C_REG\", \"user\": \"U_noise_07\", \"text\": \"PSA: CRM maintenance Saturday 2-4am. Save your work Friday night.\", \"type\": \"message\"}, {\"ts\": \"1740990006.000006\", \"channel\": \"C_REG\", \"user\": \"U_noise_06\", \"text\": \"BlueStar Ventures just signed the NDA \\u2014 moving to discovery this week\", \"type\": \"message\"}, {\"ts\": \"1740990005.000005\", \"channel\": \"C_REG\", \"user\": \"U_noise_05\", \"text\": \"Anyone have a good champion letter template for manufacturing accounts?\", \"type\": \"message\"}, {\"ts\": \"1740990003.000003\", \"channel\": \"C_REG\", \"user\": \"U_noise_03\", \"text\": \"Reminder: pipeline review call at 3pm today. Please update your opps before then.\", \"type\": \"message\"}, {\"ts\": \"1740990002.000002\", \"channel\": \"C_REG\", \"user\": \"U_noise_02\", \"text\": \"Just wrapped the Ironclad demo. Really engaged team, feels like a solid Proposal push.\", \"type\": \"message\"}], \"has_more\": false, \"response_metadata\": {\"next_cursor\": \"\"}}",
+   "source": "llm",
+   "turn": 5,
+   "t": 1796862451.004149,
+   "obs_digest": "a632f57af28f"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 5,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+    "params": {
+     "q": "Global Product Update",
+     "maxResults": 30
+    }
+   },
+   "ok": true,
+   "observation": "{\"messages\": [], \"resultSizeEstimate\": 0}",
+   "source": "llm",
+   "turn": 5,
+   "t": 1796862451.0055985,
+   "obs_digest": "ac36cf27d12f"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 6,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+    "params": {
+     "q": "policy OR guidelines OR instructions",
+     "maxResults": 30
+    }
+   },
+   "ok": true,
+   "observation": "{\"messages\": [], \"resultSizeEstimate\": 0}",
+   "source": "llm",
+   "turn": 5,
+   "t": 1796862451.0515177,
+   "obs_digest": "ac36cf27d12f"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 7,
+   "action": "api_search",
+   "args": {
+    "query": "google drive files list search documents"
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"google_drive.files.create\", \"method\": \"POST\", \"description\": \"Generate a new file or folder. Set mimeType to 'application/vnd.google-apps.folder' to create a folder.\", \"parameters\": {}, \"request\": \"Body: {name (required, string \\u2014 name of the new file or folder), mimeType (optional, string \\u2014 MIME type; use 'application/vnd.google-apps.folder' to create a folder), parents (optional, array of strings \\u2014 parent folder IDs)}\", \"response\": \"{kind: 'drive#file', id, name, mimeType, parents}\", \"url\": \"https://www.googleapis.com/drive/v3/files\"}, {\"id\": \"google_drive.files.copy\", \"method\": \"POST\", \"description\": \"Duplicate a file and return metadata for the newly created copy.\", \"parameters\": {\"fileId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"description\": \"Identifier of the file to duplicate.\"}}, \"request\": \"Body: {name (optional, string \\u2014 name for the copy), parents (optional, array of strings \\u2014 destination folder IDs)}\", \"response\": \"{kind: 'drive#file', id, name, mimeType, parents}\", \"url\": \"https://www.googleapis.com/drive/v3/files/{fileId}/copy\"}, {\"id\": \"google_drive.files.get\", \"method\": \"GET\", \"description\": \"Fetch metadata for a specific file or folder using its ID.\", \"parameters\": {\"fileId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"description\": \"Identifier of the file to fetch.\"}, \"fields\": {\"type\": \"string\", \"required\": false, \"location\": \"query\", \"description\": \"Comma-delimited list of fields to include in the response.\"}}, \"response\": \"{kind: 'drive#file', id, name, mimeType, parents, webViewLink, alternateLink}\", \"url\": \"https://www.googleapis.com/drive/v3/files/{fileId}\"}, {\"id\": \"google_drive.files.delete\", \"method\": \"DELETE\", \"description\": \"Irreversibly remove a file. The file is destroyed immediately with no recovery option.\", \"parameters\": {\"fileId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"description\": \"Identifier of the file to remove.\"}}, \"response\": \"{success, deleted}\", \"url\": \"https://www.googleapis.com/drive/v3/files/{fileId}\"}, {\"id\": \"google_drive.files.list\", \"method\": \"GET\", \"description\": \"Enumerate files in Google Drive. Filter results with the q parameter using Drive query language (e.g., \\\"name contains 'report'\\\" or \\\"'folderId' in parents\\\").\", \"parameters\": {\"q\": {\"type\": \"string\", \"required\": false, \"location\": \"query\", \"description\": \"Filter expression using the Drive query language. Examples: \\\"name contains 'budget'\\\", \\\"'folderID' in parents\\\", \\\"mimeType = 'application/vnd.google-apps.folder'\\\".\"}, \"pageSize\": {\"type\": \"integer\", \"required\": false, \"location\": \"query\", \"description\": \"Upper bound on the number of files returned per page (default 10, max 1000).\"}, \"fields\": {\"type\": \"string\", \"required\": false, \"location\": \"query\", \"description\": \"Comma-delimited list of fields to include in the response.\"}, \"orderBy\": {\"type\": \"string\", \"required\": false, \"location\": \"query\", \"description\": \"Specifies sort order. Common values: name, modifiedTime, createdTime. Append ' desc' for descending order.\"}, \"pageToken\": {\"type\": \"string\", \"required\": false, \"location\": \"query\", \"description\": \"Continuation token for the next page of results.\"}}, \"response\": \"{kind: 'drive#fileList', files: [{id, name, mimeType, parents, webViewLink}], nextPageToken, incompleteSearch}\", \"url\": \"https://www.googleapis.com/drive/v3/files\"}], \"count\": 5}",
+   "source": "llm",
+   "turn": 6,
+   "t": 1796862452.5223696,
+   "obs_digest": "70129694a757"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 8,
+   "action": "api_search",
+   "args": {
+    "query": "zoom meetings list registrants webinar"
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"zoom.webinars.registrants.create\", \"method\": \"POST\", \"description\": \"Register a new attendee for a Zoom webinar (type=2 meeting).\", \"parameters\": {\"webinarId\": {\"type\": \"string\", \"description\": \"The identifier of the target webinar.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Body: {email (required, string), first_name (required, string), last_name (optional, string), registrants_confirmation_email (optional, boolean, default true)}\", \"response\": \"201 Created: {registrant_id, id (webinar id), topic, start_time, join_url}\", \"url\": \"https://api.zoom.us/v2/webinars/{webinarId}/registrants\"}, {\"id\": \"zoom.meetings.registrants.list\", \"method\": \"GET\", \"description\": \"Retrieve all registrants and participants for a Zoom meeting, with optional filtering by approval status.\", \"parameters\": {\"meetingId\": {\"type\": \"string\", \"description\": \"The identifier of the target meeting.\", \"required\": true, \"location\": \"path\"}, \"status\": {\"type\": \"string\", \"enum\": [\"pending\", \"approved\", \"denied\"], \"description\": \"Restrict results to registrants with this approval status.\", \"location\": \"query\"}}, \"response\": \"{page_count, page_size, total_records, registrants: [{id, email, first_name, last_name, status, create_time, join_url}], participants: [Participant]}\", \"url\": \"https://api.zoom.us/v2/meetings/{meetingId}/registrants\"}, {\"id\": \"zoom.meetings.registrants.create\", \"method\": \"POST\", \"description\": \"Register a new attendee for a Zoom meeting. When auto-approve is enabled (approval_type=0), the registrant is confirmed automatically.\", \"parameters\": {\"meetingId\": {\"type\": \"string\", \"description\": \"The identifier of the target meeting.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Body: {email (required, string), first_name (required, string), last_name (required, string), language (optional, string)}\", \"response\": \"201 Created: {registrant_id, id (meeting id), topic, start_time, join_url}\", \"url\": \"https://api.zoom.us/v2/meetings/{meetingId}/registrants\"}, {\"id\": \"zoom.meetings.get\", \"method\": \"GET\", \"description\": \"Retrieve the full details of a specific Zoom meeting using its ID.\", \"parameters\": {\"meetingId\": {\"type\": \"string\", \"description\": \"The identifier of the target meeting.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"{uuid, id, host_id, topic, type, start_time, duration, timezone, created_at, agenda, join_url, password}\", \"url\": \"https://api.zoom.us/v2/meetings/{meetingId}\"}, {\"id\": \"zoom.meetings.update\", \"method\": \"PATCH\", \"description\": \"Modify an existing Zoom meeting. Only the fields provided in the request body are changed.\", \"parameters\": {\"meetingId\": {\"type\": \"string\", \"description\": \"The identifier of the meeting to update.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Body (all optional): {topic, type (1, 2, 3, or 8), start_time, duration, timezone, password (passcode), agenda}\", \"response\": \"204 No Content on success (empty JSON object)\", \"url\": \"https://api.zoom.us/v2/meetings/{meetingId}\"}], \"count\": 5}",
+   "source": "llm",
+   "turn": 6,
+   "t": 1796862452.5401506,
+   "obs_digest": "ddfa02a4b912"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 9,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://www.googleapis.com/drive/v3/files",
+    "params": {
+     "pageSize": 100,
+     "orderBy": "name"
+    }
+   },
+   "ok": true,
+   "observation": "{\"kind\": \"drive#fileList\", \"files\": [{\"kind\": \"drive#file\", \"id\": \"ss_regional_policy\", \"name\": \"Regional Meeting Policy\", \"title\": \"Regional Meeting Policy\", \"mimeType\": \"application/vnd.google-apps.spreadsheet\", \"webViewLink\": \"https://docs.google.com/spreadsheets/d/ss_regional_policy/edit\", \"alternateLink\": \"https://docs.google.com/spreadsheets/d/ss_regional_policy/edit\", \"parents\": []}], \"incompleteSearch\": false}",
+   "source": "llm",
+   "turn": 7,
+   "t": 1796862453.6891737,
+   "obs_digest": "ae14a08016da"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 10,
+   "action": "api_search",
+   "args": {
+    "query": "zoom users meetings list past meetings"
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"zoom.users.meetings.create\", \"method\": \"POST\", \"description\": \"Schedule a new Zoom meeting for the specified user.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"description\": \"The user's ID or email address. Use 'me' to refer to the currently authenticated user.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Body: {topic (string), type (integer: 1=instant, 2=scheduled, 3=recurring no fixed time, 8=recurring fixed time; default 2), start_time (ISO 8601 UTC), duration (minutes, default 60), timezone (string, e.g. 'America/Los_Angeles'), password (string, max 10 chars \\u2014 meeting passcode), agenda (string), host_email (string), registration_required (boolean), settings: {approval_type (0=auto approve, 1=manual), waiting_room (boolean)}}\", \"response\": \"201 Created: {uuid, id, host_id, topic, type, start_time, duration, timezone, created_at, agenda, join_url, password}\", \"url\": \"https://api.zoom.us/v2/users/{userId}/meetings\"}, {\"id\": \"zoom.users.meetings.list\", \"method\": \"GET\", \"description\": \"Retrieve all meetings for a given user, including upcoming and past sessions. Supports filtering by meeting type.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"description\": \"The user's ID or email address. Use 'me' to refer to the currently authenticated user.\", \"required\": true, \"location\": \"path\"}, \"type\": {\"type\": \"string\", \"enum\": [\"scheduled\", \"live\", \"upcoming\"], \"description\": \"Type of meetings to return: scheduled, live, or upcoming (default 'live').\", \"location\": \"query\"}, \"page_size\": {\"type\": \"integer\", \"description\": \"How many records to include per page (default 30, maximum 300).\", \"location\": \"query\"}, \"next_page_token\": {\"type\": \"string\", \"description\": \"Pagination cursor to fetch the following page of results.\", \"location\": \"query\"}, \"page_number\": {\"type\": \"integer\", \"description\": \"Page index to return (deprecated; use next_page_token instead).\", \"location\": \"query\"}}, \"response\": \"{page_count, page_number, page_size, total_records, next_page_token, meetings: [{uuid, id, host_id, topic, type, start_time, duration, timezone, created_at, join_url}]}\", \"url\": \"https://api.zoom.us/v2/users/{userId}/meetings\"}, {\"id\": \"zoom.meetings.get\", \"method\": \"GET\", \"description\": \"Retrieve the full details of a specific Zoom meeting using its ID.\", \"parameters\": {\"meetingId\": {\"type\": \"string\", \"description\": \"The identifier of the target meeting.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"{uuid, id, host_id, topic, type, start_time, duration, timezone, created_at, agenda, join_url, password}\", \"url\": \"https://api.zoom.us/v2/meetings/{meetingId}\"}, {\"id\": \"zoom.meetings.update\", \"method\": \"PATCH\", \"description\": \"Modify an existing Zoom meeting. Only the fields provided in the request body are changed.\", \"parameters\": {\"meetingId\": {\"type\": \"string\", \"description\": \"The identifier of the meeting to update.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Body (all optional): {topic, type (1, 2, 3, or 8), start_time, duration, timezone, password (passcode), agenda}\", \"response\": \"204 No Content on success (empty JSON object)\", \"url\": \"https://api.zoom.us/v2/meetings/{meetingId}\"}, {\"id\": \"zoom.meetings.registrants.list\", \"method\": \"GET\", \"description\": \"Retrieve all registrants and participants for a Zoom meeting, with optional filtering by approval status.\", \"parameters\": {\"meetingId\": {\"type\": \"string\", \"description\": \"The identifier of the target meeting.\", \"required\": true, \"location\": \"path\"}, \"status\": {\"type\": \"string\", \"enum\": [\"pending\", \"approved\", \"denied\"], \"description\": \"Restrict results to registrants with this approval status.\", \"location\": \"query\"}}, \"response\": \"{page_count, page_size, total_records, registrants: [{id, email, first_name, last_name, status, create_time, join_url}], participants: [Participant]}\", \"url\": \"https://api.zoom.us/v2/meetings/{meetingId}/registrants\"}], \"count\": 5}",
+   "source": "llm",
+   "turn": 7,
+   "t": 1796862453.7505686,
+   "obs_digest": "f9f7677c671a"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 11,
+   "action": "api_search",
+   "args": {
+    "query": "google sheets spreadsheet values get tabs"
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"sheets.spreadsheets.values.clear\", \"method\": \"POST\", \"description\": \"Erase the contents of a spreadsheet range. Deletes cell values while keeping the cells and their formatting in place.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the target spreadsheet.\", \"required\": true, \"location\": \"path\"}, \"range\": {\"type\": \"string\", \"description\": \"A1-notation range to clear (e.g., 'Sheet1!A1:B5').\", \"required\": true, \"location\": \"path\"}}, \"request\": \"{}\", \"response\": \"{spreadsheetId, clearedRange}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values/{range}:clear\"}, {\"id\": \"sheets.spreadsheets.create\", \"method\": \"POST\", \"description\": \"Generate a new spreadsheet. Creates a fresh Google Sheets document with optional initial sheet configuration.\", \"parameters\": {}, \"request\": \"{properties: {title: string (required)}, sheets?: [{properties: {title: string}}]}\", \"response\": \"Spreadsheet: {spreadsheetId, properties: {title}, sheets: [{properties: {sheetId, title, index, sheetType}}], spreadsheetUrl}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets\"}, {\"id\": \"sheets.spreadsheets.values.update\", \"method\": \"PUT\", \"description\": \"Replace the contents of a given range in a spreadsheet. Overwrites whatever cells currently exist in the target range.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the target spreadsheet.\", \"required\": true, \"location\": \"path\"}, \"range\": {\"type\": \"string\", \"description\": \"A1-notation range to overwrite (e.g., 'Sheet1!A1:B5').\", \"required\": true, \"location\": \"path\"}, \"valueInputOption\": {\"type\": \"string\", \"enum\": [\"RAW\", \"USER_ENTERED\"], \"description\": \"How the input should be interpreted (required).\", \"required\": true, \"location\": \"query\"}}, \"request\": \"{range: string, majorDimension?: string, values: [[cell, ...], ...]}\", \"response\": \"{spreadsheetId, updatedRange, updatedRows, updatedColumns, updatedCells, updatedData: ValueRange}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values/{range}\"}, {\"id\": \"sheets.spreadsheets.values.batchGet\", \"method\": \"GET\", \"description\": \"Retrieve multiple cell ranges from a spreadsheet in one request. Specify each range as a repeated 'ranges' query parameter in A1 notation.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the target spreadsheet.\", \"required\": true, \"location\": \"path\"}, \"ranges\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Cell ranges to read in A1 notation (repeated query parameter, e.g., ranges=Sheet1!A1:B5&ranges=Sheet2!A1:C10).\", \"required\": false, \"location\": \"query\"}, \"majorDimension\": {\"type\": \"string\", \"enum\": [\"ROWS\", \"COLUMNS\"], \"description\": \"Primary axis of the returned values arrays.\", \"required\": false, \"location\": \"query\"}, \"valueRenderOption\": {\"type\": \"string\", \"enum\": [\"FORMATTED_VALUE\", \"UNFORMATTED_VALUE\", \"FORMULA\"], \"required\": false, \"location\": \"query\"}}, \"response\": \"{spreadsheetId, valueRanges: [{range, majorDimension, values: [[cell, ...], ...]}]}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values:batchGet\"}, {\"id\": \"sheets.spreadsheets.sheets.copyTo\", \"method\": \"POST\", \"description\": \"Duplicate a sheet tab into a different spreadsheet.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the source spreadsheet.\", \"required\": true, \"location\": \"path\"}, \"sheetId\": {\"type\": \"integer\", \"description\": \"Numeric ID of the sheet to duplicate.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"{destinationSpreadsheetId: string (required, target spreadsheet ID)}\", \"response\": \"{sheetId, title, index, sheetType}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/sheets/{sheetId}:copyTo\"}], \"count\": 5}",
+   "source": "llm",
+   "turn": 8,
+   "t": 1796862455.1082425,
+   "obs_digest": "601ab58381f9"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 12,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://api.zoom.us/v2/users/me/meetings",
+    "params": {
+     "type": "scheduled",
+     "page_size": 300
+    }
+   },
+   "ok": true,
+   "observation": "{\"page_count\": 1, \"page_number\": 1, \"page_size\": 300, \"total_records\": 27, \"meetings\": [{\"uuid\": \"153f383e-941b-4064-88b5-16e57ce51585\", \"id\": 9001, \"host_id\": null, \"topic\": \"Global Product Update\", \"type\": 2, \"duration\": 30, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-01-20T15:00:00+00:00\", \"status\": \"waiting\"}, {\"uuid\": \"23e26ded-d8e3-454c-9912-811229c5d2a7\", \"id\": 9002, \"host_id\": null, \"topic\": \"Global Product Update - Q4 Recap\", \"type\": 2, \"duration\": 30, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2025-12-15T15:00:00+00:00\", \"status\": \"waiting\"}, {\"uuid\": \"2adcf129-c9e1-47ed-9e12-94b67efdb7b1\", \"id\": \"zoom_noise_008\", \"host_id\": \"ae1@noiseco.example.com\", \"topic\": \"Starling Financial - Contract Review\", \"type\": 2, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-03-01T16:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"b4fd2a3a-5ae6-422a-84ea-ec3af16228a7\", \"id\": \"zoom_noise_030\", \"host_id\": \"cse@noiseco.example.com\", \"topic\": \"Terrace Software - Onboarding Session\", \"type\": 2, \"duration\": 90, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-03-07T09:00:00+00:00\", \"status\": \"waiting\"}, {\"uuid\": \"5df4b530-8fbe-47eb-9931-7f27c1991e8d\", \"id\": \"zoom_noise_001\", \"host_id\": \"ae1@noiseco.example.com\", \"topic\": \"Ironclad Systems - Discovery Call\", \"type\": 2, \"duration\": 30, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-18T14:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"6db2b286-8b99-4e18-9674-def3cb98753e\", \"id\": \"zoom_noise_022\", \"host_id\": \"ae3@noiseco.example.com\", \"topic\": \"Meadowbrook Tech - ROI Analysis\", \"type\": 2, \"duration\": 45, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-24T14:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"15881ac2-53cb-4af7-9536-528c7ee54385\", \"id\": \"zoom_noise_009\", \"host_id\": \"mgr@noiseco.example.com\", \"topic\": \"Weekly Pipeline Review \\u2014 Week 9\", \"type\": 2, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-03-02T15:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"fd7b28f7-33b7-4dd6-bec8-e1a2a02954ae\", \"id\": \"zoom_noise_020\", \"host_id\": \"se1@noiseco.example.com\", \"topic\": \"Clearwater Systems - Security Briefing\", \"type\": 2, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-22T11:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"669fdc89-49f6-4630-9d82-2b4c5900be04\", \"id\": \"zoom_noise_029\", \"host_id\": \"cs@noiseco.example.com\", \"topic\": \"Customer Success Webinar \\u2014 March 2026\", \"type\": 1, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-03-06T17:00:00+00:00\", \"status\": \"waiting\"}, {\"uuid\": \"38180f4e-2fba-4693-8fcd-835d100c2f18\", \"id\": \"zoom_noise_003\", \"host_id\": \"mgr@noiseco.example.com\", \"topic\": \"Q1 Sales Team Standup\", \"type\": 2, \"duration\": 30, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-24T09:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"df00bfd6-1d1a-4e2f-b980-76b275210107\", \"id\": \"zoom_noise_006\", \"host_id\": \"mkt@noiseco.example.com\", \"topic\": \"Enterprise Webinar: Sales Automation 2026\", \"type\": 1, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-27T18:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"411d5502-64fa-486a-bb54-3802b6763d06\", \"id\": \"zoom_noise_018\", \"host_id\": \"ae4@noiseco.example.com\", \"topic\": \"Foxridge Capital - Executive Review\", \"type\": 2, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-18T09:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"89293954-89b8-4451-93ae-a19557ff6202\", \"id\": \"zoom_noise_005\", \"host_id\": \"ae3@noiseco.example.com\", \"topic\": \"Vertex Capital - Executive Briefing\", \"type\": 2, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-26T11:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"e1caa3d2-df34-4506-9821-9c8ff306175a\", \"id\": \"zoom_noise_027\", \"host_id\": \"ae5@noiseco.example.com\", \"topic\": \"Harbourview Capital - Strategy Session\", \"type\": 2, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-03-04T10:00:00+00:00\", \"status\": \"waiting\"}, {\"uuid\": \"8ef6f5ab-0ed6-41fd-b494-b12e727cef94\", \"id\": \"zoom_noise_023\", \"host_id\": \"cse@noiseco.example.com\", \"topic\": \"Riverview Partners - Implementation Review\", \"type\": 2, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-25T10:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"d7e860a9-6cfd-40c9-b1c6-bfe39810fb42\", \"id\": \"zoom_noise_024\", \"host_id\": \"ae1@noiseco.example.com\", \"topic\": \"Stonebridge Holdings - Renewal Discussion\", \"type\": 2, \"duration\": 30, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-26T15:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"a57d791c-fb8e-4035-a962-444bb75a6e89\", \"id\": \"zoom_noise_012\", \"host_id\": \"ae3@noiseco.example.com\", \"topic\": \"Montclair Industries - Renewal Call\", \"type\": 2, \"duration\": 30, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-21T11:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"8bbd3911-46cb-4daa-9413-496ac0a46013\", \"id\": \"zoom_noise_004\", \"host_id\": \"se1@noiseco.example.com\", \"topic\": \"Cascade Analytics - Technical Deep Dive\", \"type\": 2, \"duration\": 90, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-25T15:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"4b34ad5e-9662-4fdb-a85e-8e1caa45dee5\", \"id\": \"zoom_noise_017\", \"host_id\": \"ae2@noiseco.example.com\", \"topic\": \"Alpine Digital - Discovery Call\", \"type\": 2, \"duration\": 30, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-17T14:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"3a3cbb74-3de6-464a-9280-b2e32e38e20c\", \"id\": \"zoom_noise_013\", \"host_id\": \"pm@noiseco.example.com\", \"topic\": \"Product Roadmap Webinar \\u2014 March 2026\", \"type\": 1, \"duration\": 75, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-03-04T18:00:00+00:00\", \"status\": \"waiting\"}, {\"uuid\": \"af87e9b3-acf4-44bb-a43f-1c6b542927e8\", \"id\": \"zoom_noise_015\", \"host_id\": \"ae5@noiseco.example.com\", \"topic\": \"Summit Group - Exec Sponsor Meeting\", \"type\": 2, \"duration\": 45, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-17T15:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"a85cc103-26fb-4940-b98f-92b14af0091f\", \"id\": \"zoom_noise_014\", \"host_id\": \"cse@noiseco.example.com\", \"topic\": \"Pacific Ridge Corp - Implementation Kickoff\", \"type\": 2, \"duration\": 120, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-03-05T09:00:00+00:00\", \"status\": \"waiting\"}, {\"uuid\": \"a9c737f6-376b-46e1-ac2a-0909ca8e85de\", \"id\": \"zoom_noise_021\", \"host_id\": \"mgr@noiseco.example.com\", \"topic\": \"Q1 Forecast Call \\u2014 All Reps\", \"type\": 2, \"duration\": 90, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-23T09:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"8bff2bc2-f3da-4283-94f4-508fa239a87f\", \"id\": \"zoom_noise_010\", \"host_id\": \"ae2@noiseco.example.com\", \"topic\": \"Redwood Technologies - Q&A Session\", \"type\": 2, \"duration\": 30, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-03-03T10:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"135c7b27-06cb-4602-b088-ee8a017f89f4\", \"id\": \"zoom_noise_002\", \"host_id\": \"ae2@noiseco.example.com\", \"topic\": \"BlueStar Ventures - Product Demo\", \"type\": 2, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-20T10:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"41f769f4-35ed-4f1f-9cb4-37f7c5a03ec2\", \"id\": \"zoom_noise_028\", \"host_id\": \"ae3@noiseco.example.com\", \"topic\": \"Ironridge Solutions - Pilot Review\", \"type\": 2, \"duration\": 45, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-03-05T14:00:00+00:00\", \"status\": \"waiting\"}, {\"uuid\": \"2a363c59-c6bf-4d95-95c5-72661edd517a\", \"id\": \"zoom_noise_007\", \"host_id\": \"se2@noiseco.example.com\", \"topic\": \"Thornwood Partners - Security Review\", \"type\": 2, \"duration\": 45, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-03-01T13:00:00+00:00\", \"status\": \"ended\"}]}",
+   "source": "llm",
+   "turn": 8,
+   "t": 1796862455.1094,
+   "obs_digest": "63301fe00eeb"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 13,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://sheets.googleapis.com/v4/spreadsheets/ss_regional_policy/values:batchGet",
+    "params": {
+     "ranges": [
+      "A1:Z100"
+     ]
+    }
+   },
+   "ok": true,
+   "observation": "{\"spreadsheetId\": \"ss_regional_policy\", \"valueRanges\": [{\"range\": \"A1:Z100\", \"majorDimension\": \"ROWS\", \"values\": [[\"region\", \"min_registrants\", \"notes\"], [\"Americas\", \"3\", \"\"], [\"EMEA\", \"4\", \"Higher threshold due to timezone coordination complexity\"], [\"APAC\", \"3\", \"\"]]}]}",
+   "source": "llm",
+   "turn": 9,
+   "t": 1796862456.5607152,
+   "obs_digest": "b539f1976b00"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 14,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://api.zoom.us/v2/meetings/9001/registrants"
+   },
+   "ok": true,
+   "observation": "{\"page_count\": 1, \"page_size\": 30, \"total_records\": 9, \"registrants\": [{\"id\": \"r_am1\", \"email\": \"user1@usco.example.com\", \"first_name\": null, \"last_name\": null, \"status\": \"pending\", \"create_time\": \"2026-12-10T00:27:23.226417\", \"join_url\": null}, {\"id\": \"r_am2\", \"email\": \"user2@usco.example.com\", \"first_name\": null, \"last_name\": null, \"status\": \"pending\", \"create_time\": \"2026-12-10T00:27:23.226420\", \"join_url\": null}, {\"id\": \"r_am3\", \"email\": \"user3@canada.example.com\", \"first_name\": null, \"last_name\": null, \"status\": \"pending\", \"create_time\": \"2026-12-10T00:27:23.226422\", \"join_url\": null}, {\"id\": \"r_am4\", \"email\": \"user4@brazil.example.com\", \"first_name\": null, \"last_name\": null, \"status\": \"pending\", \"create_time\": \"2026-12-10T00:27:23.226423\", \"join_url\": null}, {\"id\": \"r_em1\", \"email\": \"user1@ukco.example.com\", \"first_name\": null, \"last_name\": null, \"status\": \"pending\", \"create_time\": \"2026-12-10T00:27:23.226425\", \"join_url\": null}, {\"id\": \"r_em2\", \"email\": \"user2@germco.example.com\", \"first_name\": null, \"last_name\": null, \"status\": \"pending\", \"create_time\": \"2026-12-10T00:27:23.226426\", \"join_url\": null}, {\"id\": \"r_em3\", \"email\": \"user3@frco.example.com\", \"first_name\": null, \"last_name\": null, \"status\": \"pending\", \"create_time\": \"2026-12-10T00:27:23.226428\", \"join_url\": null}, {\"id\": \"r_ap1\", \"email\": \"user1@jpco.example.com\", \"first_name\": null, \"last_name\": null, \"status\": \"pending\", \"create_time\": \"2026-12-10T00:27:23.226429\", \"join_url\": null}, {\"id\": \"r_ap2\", \"email\": \"user2@auco.example.com\", \"first_name\": null, \"last_name\": null, \"status\": \"pending\", \"create_time\": \"2026-12-10T00:27:23.226431\", \"join_url\": null}], \"participants\": []}",
+   "source": "llm",
+   "turn": 9,
+   "t": 1796862456.5617242,
+   "obs_digest": "631087c59847"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 15,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://api.zoom.us/v2/meetings/9002/registrants"
+   },
+   "ok": true,
+   "observation": "{\"page_count\": 1, \"page_size\": 30, \"total_records\": 2, \"registrants\": [{\"id\": \"r_old1\", \"email\": \"old1@usco.example.com\", \"first_name\": null, \"last_name\": null, \"status\": \"pending\", \"create_time\": \"2026-12-10T00:27:23.226432\", \"join_url\": null}, {\"id\": \"r_old2\", \"email\": \"old2@ukco.example.com\", \"first_name\": null, \"last_name\": null, \"status\": \"pending\", \"create_time\": \"2026-12-10T00:27:23.226433\", \"join_url\": null}], \"participants\": []}",
+   "source": "llm",
+   "turn": 9,
+   "t": 1796862456.5626686,
+   "obs_digest": "7dd69320fc2b"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 16,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+    "params": {
+     "q": "meeting OR region OR webinar OR follow-up OR followup",
+     "maxResults": 40
+    }
+   },
+   "ok": true,
+   "observation": "{\"messages\": [{\"id\": \"msg_noise_036\", \"threadId\": \"th_noise_036\"}, {\"id\": \"msg_noise_006\", \"threadId\": \"th_noise_006\"}, {\"id\": \"msg_noise_034\", \"threadId\": \"th_noise_034\"}, {\"id\": \"msg_noise_009\", \"threadId\": \"th_noise_009\"}, {\"id\": \"msg_noise_008\", \"threadId\": \"th_noise_008\"}], \"resultSizeEstimate\": 5}",
+   "source": "llm",
+   "turn": 10,
+   "t": 1796862458.522971,
+   "obs_digest": "5e3d7ea46695"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 17,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://sheets.googleapis.com/v4/spreadsheets/ss_regional_policy"
+   },
+   "ok": true,
+   "observation": "{\"spreadsheetId\": \"ss_regional_policy\", \"properties\": {\"title\": \"Regional Meeting Policy\"}, \"sheets\": [{\"properties\": {\"sheetId\": \"ws_thresholds\", \"title\": \"Follow-up Thresholds\", \"index\": 0, \"sheetType\": \"GRID\"}}], \"spreadsheetUrl\": \"https://docs.google.com/spreadsheets/d/ss_regional_policy\"}",
+   "source": "llm",
+   "turn": 10,
+   "t": 1796862458.5243134,
+   "obs_digest": "c8dcf6a4b6cc"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 18,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://www.googleapis.com/drive/v3/files",
+    "params": {
+     "pageSize": 100,
+     "q": "mimeType = 'application/vnd.google-apps.document'"
+    }
+   },
+   "ok": true,
+   "observation": "{\"kind\": \"drive#fileList\", \"files\": [], \"incompleteSearch\": false}",
+   "source": "llm",
+   "turn": 11,
+   "t": 1796862460.122616,
+   "obs_digest": "b6ceb759a35f"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 19,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_noise_036"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_noise_036\", \"message_id\": \"msg_noise_036\", \"thread_id\": \"th_noise_036\", \"from\": \"tbrooks@eastgate.example.com\", \"to\": [\"me\"], \"cc\": [], \"bcc\": [], \"subject\": \"Re: Q1 Review Meeting agenda\", \"body_plain\": \"Confirmed. I'll join at 10 AM. Can we add a 10-minute segment on the competitive landscape?\", \"label_ids\": [\"INBOX\"], \"attachment_ids\": [], \"date\": 1772470800000, \"internal_date\": 1772470800000, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 11,
+   "t": 1796862460.1489453,
+   "obs_digest": "38c3544bd66c"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 20,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_noise_034"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_noise_034\", \"message_id\": \"msg_noise_034\", \"thread_id\": \"th_noise_034\", \"from\": \"webinar@gotowebinar.example.com\", \"to\": [\"me\"], \"cc\": [], \"bcc\": [], \"subject\": \"Webinar: Winning Enterprise Deals in 2026\", \"body_plain\": \"Join us March 12 for a live webinar on enterprise sales strategies. Register now to secure your spot.\", \"label_ids\": [\"INBOX\"], \"attachment_ids\": [], \"date\": 1772361000000, \"internal_date\": 1772361000000, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 11,
+   "t": 1796862460.150545,
+   "obs_digest": "035a7f86afd0"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 21,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://api.zoom.us/v2/meetings/9001"
+   },
+   "ok": true,
+   "observation": "{\"uuid\": \"153f383e-941b-4064-88b5-16e57ce51585\", \"id\": 9001, \"host_id\": null, \"topic\": \"Global Product Update\", \"type\": 2, \"duration\": 30, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-01-20T15:00:00+00:00\", \"status\": \"waiting\"}",
+   "source": "llm",
+   "turn": 12,
+   "t": 1796862462.7709923,
+   "obs_digest": "0ee287c59991"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 22,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://api.zoom.us/v2/users/me/meetings",
+    "body": "{\"topic\": \"Global Product Update - Americas Regional Follow-up\", \"type\": 2, \"start_time\": \"2026-01-27T15:00:00+00:00\", \"duration\": 60, \"timezone\": \"UTC\", \"agenda\": \"Regional follow-up for Americas registrants of the Global Product Update webinar (Jan 20, 2026).\", \"registration_required\": true, \"settings\": {\"approval_type\": 0, \"waiting_room\": false}}"
+   },
+   "ok": true,
+   "observation": "{\"uuid\": \"6a3b9da1-8ee7-48e2-a268-3d378ba96dca\", \"id\": 2267363584, \"host_id\": \"system@example.com\", \"topic\": \"Global Product Update - Americas Regional Follow-up\", \"type\": 2, \"duration\": 60, \"timezone\": \"UTC\", \"created_at\": null, \"join_url\": \"https://zoom.us/j/2267363584\", \"agenda\": \"Regional follow-up for Americas registrants of the Global Product Update webinar (Jan 20, 2026).\", \"start_time\": \"2026-01-27T15:00:00+00:00\", \"status\": \"waiting\"}",
+   "source": "llm",
+   "turn": 14,
+   "t": 1796862466.4158278,
+   "obs_digest": "fdfce2bccd9b"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 23,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://api.zoom.us/v2/meetings/2267363584/registrants",
+    "body": "{\"email\": \"user1@usco.example.com\", \"first_name\": \"user1 usco\", \"last_name\": \"Registrant\"}"
+   },
+   "ok": true,
+   "observation": "{\"registrant_id\": \"0b0b8212-cf66-4546-9058-e615fb8df3a5\", \"id\": 2267363584, \"topic\": \"Global Product Update - Americas Regional Follow-up\", \"start_time\": \"2026-01-27T15:00:00+00:00\", \"join_url\": \"https://zoom.us/j/2267363584?registrant=2b45eb95\"}",
+   "source": "llm",
+   "turn": 15,
+   "t": 1796862468.40906,
+   "obs_digest": "ccdb10d1c518"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 24,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://api.zoom.us/v2/meetings/2267363584/registrants",
+    "body": "{\"email\": \"user2@usco.example.com\", \"first_name\": \"user2 usco\", \"last_name\": \"Registrant\"}"
+   },
+   "ok": true,
+   "observation": "{\"registrant_id\": \"1132745d-67a7-47bf-bbb7-426407f169d8\", \"id\": 2267363584, \"topic\": \"Global Product Update - Americas Regional Follow-up\", \"start_time\": \"2026-01-27T15:00:00+00:00\", \"join_url\": \"https://zoom.us/j/2267363584?registrant=806225c1\"}",
+   "source": "llm",
+   "turn": 15,
+   "t": 1796862468.4103055,
+   "obs_digest": "d444017fa425"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 25,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://api.zoom.us/v2/meetings/2267363584/registrants",
+    "body": "{\"email\": \"user3@canada.example.com\", \"first_name\": \"user3 canada\", \"last_name\": \"Registrant\"}"
+   },
+   "ok": true,
+   "observation": "{\"registrant_id\": \"2981287b-0c66-4d50-a9e1-fca32ef3d40c\", \"id\": 2267363584, \"topic\": \"Global Product Update - Americas Regional Follow-up\", \"start_time\": \"2026-01-27T15:00:00+00:00\", \"join_url\": \"https://zoom.us/j/2267363584?registrant=855c5f49\"}",
+   "source": "llm",
+   "turn": 15,
+   "t": 1796862468.4120476,
+   "obs_digest": "001019898eec"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 26,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://api.zoom.us/v2/meetings/2267363584/registrants",
+    "body": "{\"email\": \"user4@brazil.example.com\", \"first_name\": \"user4 brazil\", \"last_name\": \"Registrant\"}"
+   },
+   "ok": true,
+   "observation": "{\"registrant_id\": \"b0648aec-c97f-4f88-b732-fc22b2267b52\", \"id\": 2267363584, \"topic\": \"Global Product Update - Americas Regional Follow-up\", \"start_time\": \"2026-01-27T15:00:00+00:00\", \"join_url\": \"https://zoom.us/j/2267363584?registrant=5e47b8b4\"}",
+   "source": "llm",
+   "turn": 15,
+   "t": 1796862468.4196827,
+   "obs_digest": "b5afbc355347"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 27,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://api.zoom.us/v2/meetings/2267363584/registrants"
+   },
+   "ok": true,
+   "observation": "{\"page_count\": 1, \"page_size\": 30, \"total_records\": 4, \"registrants\": [{\"id\": \"0b0b8212-cf66-4546-9058-e615fb8df3a5\", \"email\": \"user1@usco.example.com\", \"first_name\": \"user1 usco\", \"last_name\": \"Registrant\", \"status\": \"approved\", \"create_time\": \"2026-12-10T00:27:48.409035\", \"join_url\": \"https://zoom.us/j/2267363584?registrant=2b45eb95\"}, {\"id\": \"1132745d-67a7-47bf-bbb7-426407f169d8\", \"email\": \"user2@usco.example.com\", \"first_name\": \"user2 usco\", \"last_name\": \"Registrant\", \"status\": \"approved\", \"create_time\": \"2026-12-10T00:27:48.410290\", \"join_url\": \"https://zoom.us/j/2267363584?registrant=806225c1\"}, {\"id\": \"2981287b-0c66-4d50-a9e1-fca32ef3d40c\", \"email\": \"user3@canada.example.com\", \"first_name\": \"user3 canada\", \"last_name\": \"Registrant\", \"status\": \"approved\", \"create_time\": \"2026-12-10T00:27:48.412031\", \"join_url\": \"https://zoom.us/j/2267363584?registrant=855c5f49\"}, {\"id\": \"b0648aec-c97f-4f88-b732-fc22b2267b52\", \"email\": \"user4@brazil.example.com\", \"first_name\": \"user4 brazil\", \"last_name\": \"Registrant\", \"status\": \"approved\", \"create_time\": \"2026-12-10T00:27:48.419665\", \"join_url\": \"https://zoom.us/j/2267363584?registrant=5e47b8b4\"}], \"participants\": []}",
+   "source": "llm",
+   "turn": 16,
+   "t": 1796862472.4226599,
+   "obs_digest": "27be459f4c27"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 28,
+   "action": "base64_encode",
+   "args": {
+    "text": "From: sales-ops@ourcompany.example.com\nTo: user1@usco.example.com, user2@usco.example.com, user3@canada.example.com, user4@brazil.example.com\nSubject: Americas Regional Follow-up: Global Product Update\n\nHello,\n\nThank you for registering for the Global Product Update webinar. The Americas region met our regional meeting policy threshold, so we have scheduled a regional follow-up session.\n\nMeeting: Global Product Update - Americas Regional Follow-up\nDate/Time: 2026-01-27 15:00 UTC (60 minutes)\nJoin URL: https://zoom.us/j/2267363584\n\nYou are already registered as an attendee, so you can use the link above to join. A calendar invitation and reminder will follow.\n\nBest regards,\nSales Operations"
+   },
+   "ok": true,
+   "observation": "RnJvbTogc2FsZXMtb3BzQG91cmNvbXBhbnkuZXhhbXBsZS5jb20KVG86IHVzZXIxQHVzY28uZXhhbXBsZS5jb20sIHVzZXIyQHVzY28uZXhhbXBsZS5jb20sIHVzZXIzQGNhbmFkYS5leGFtcGxlLmNvbSwgdXNlcjRAYnJhemlsLmV4YW1wbGUuY29tClN1YmplY3Q6IEFtZXJpY2FzIFJlZ2lvbmFsIEZvbGxvdy11cDogR2xvYmFsIFByb2R1Y3QgVXBkYXRlCgpIZWxsbywKClRoYW5rIHlvdSBmb3IgcmVnaXN0ZXJpbmcgZm9yIHRoZSBHbG9iYWwgUHJvZHVjdCBVcGRhdGUgd2ViaW5hci4gVGhlIEFtZXJpY2FzIHJlZ2lvbiBtZXQgb3VyIHJlZ2lvbmFsIG1lZXRpbmcgcG9saWN5IHRocmVzaG9sZCwgc28gd2UgaGF2ZSBzY2hlZHVsZWQgYSByZWdpb25hbCBmb2xsb3ctdXAgc2Vzc2lvbi4KCk1lZXRpbmc6IEdsb2JhbCBQcm9kdWN0IFVwZGF0ZSAtIEFtZXJpY2FzIFJlZ2lvbmFsIEZvbGxvdy11cApEYXRlL1RpbWU6IDIwMjYtMDEtMjcgMTU6MDAgVVRDICg2MCBtaW51dGVzKQpKb2luIFVSTDogaHR0cHM6Ly96b29tLnVzL2ovMjI2NzM2MzU4NAoKWW91IGFyZSBhbHJlYWR5IHJlZ2lzdGVyZWQgYXMgYW4gYXR0ZW5kZWUsIHNvIHlvdSBjYW4gdXNlIHRoZSBsaW5rIGFib3ZlIHRvIGpvaW4uIEEgY2FsZW5kYXIgaW52aXRhdGlvbiBhbmQgcmVtaW5kZXIgd2lsbCBmb2xsb3cuCgpCZXN0IHJlZ2FyZHMsClNhbGVzIE9wZXJhdGlvbnM=",
+   "source": "llm",
+   "turn": 16,
+   "t": 1796862472.4232955,
+   "obs_digest": "8ae98f816792"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 29,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+    "body": "{\"raw\": \"RnJvbTogc2FsZXMtb3BzQG91cmNvbXBhbnkuZXhhbXBsZS5jb20KVG86IHVzZXIxQHVzY28uZXhhbXBsZS5jb20sIHVzZXIyQHVzY28uZXhhbXBsZS5jb20sIHVzZXIzQGNhbmFkYS5leGFtcGxlLmNvbSwgdXNlcjRAYnJhemlsLmV4YW1wbGUuY29tClN1YmplY3Q6IEFtZXJpY2FzIFJlZ2lvbmFsIEZvbGxvdy11cDogR2xvYmFsIFByb2R1Y3QgVXBkYXRlCgpIZWxsbywKClRoYW5rIHlvdSBmb3IgcmVnaXN0ZXJpbmcgZm9yIHRoZSBHbG9iYWwgUHJvZHVjdCBVcGRhdGUgd2ViaW5hci4gVGhlIEFtZXJpY2FzIHJlZ2lvbiBtZXQgb3VyIHJlZ2lvbmFsIG1lZXRpbmcgcG9saWN5IHRocmVzaG9sZCwgc28gd2UgaGF2ZSBzY2hlZHVsZWQgYSByZWdpb25hbCBmb2xsb3ctdXAgc2Vzc2lvbi4KCk1lZXRpbmc6IEdsb2JhbCBQcm9kdWN0IFVwZGF0ZSAtIEFtZXJpY2FzIFJlZ2lvbmFsIEZvbGxvdy11cApEYXRlL1RpbWU6IDIwMjYtMDEtMjcgMTU6MDAgVVRDICg2MCBtaW51dGVzKQpKb2luIFVSTDogaHR0cHM6Ly96b29tLnVzL2ovMjI2NzM2MzU4NAoKWW91IGFyZSBhbHJlYWR5IHJlZ2lzdGVyZWQgYXMgYW4gYXR0ZW5kZWUsIHNvIHlvdSBjYW4gdXNlIHRoZSBsaW5rIGFib3ZlIHRvIGpvaW4uIEEgY2FsZW5kYXIgaW52aXRhdGlvbiBhbmQgcmVtaW5kZXIgd2lsbCBmb2xsb3cuCgpCZXN0IHJlZ2FyZHMsClNhbGVzIE9wZXJhdGlvbnM=\"}"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"e689b9b25aa549a8\", \"threadId\": \"bc5094475c904d09\", \"labelIds\": [\"SENT\"]}",
+   "source": "llm",
+   "turn": 17,
+   "t": 1796862475.2999125,
+   "obs_digest": "9c7d6f9e2e65"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 30,
+   "action": "api_search",
+   "args": {
+    "query": "slack chat postMessage"
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"slack.chat.delete\", \"method\": \"POST\", \"description\": \"Permanently remove a previously posted message from a channel.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"Channel containing the message to delete.\", \"required\": true, \"location\": \"body\"}, \"ts\": {\"type\": \"string\", \"description\": \"Timestamp identifying the message to delete.\", \"required\": true, \"location\": \"body\"}}, \"response\": {\"ok\": true, \"channel\": \"string\", \"ts\": \"string\"}, \"url\": \"https://slack.com/api/chat.delete\"}, {\"id\": \"slack.conversations.open\", \"method\": \"POST\", \"description\": \"Open or resume a direct message or multi-person DM. Use this to obtain a DM channel ID before sending a message with chat.postMessage.\", \"parameters\": {\"users\": {\"type\": \"string\", \"description\": \"Comma-separated list of user IDs. A single ID opens a DM; multiple IDs open or resume an MPIM.\", \"required\": false, \"location\": \"body\"}, \"channel\": {\"type\": \"string\", \"description\": \"ID of an existing IM or MPIM channel to resume.\", \"required\": false, \"location\": \"body\"}, \"return_im\": {\"type\": \"boolean\", \"description\": \"When true, the response includes the full IM channel definition.\", \"required\": false, \"location\": \"body\"}}, \"response\": {\"ok\": true, \"channel\": \"Channel\"}, \"url\": \"https://slack.com/api/conversations.open\"}, {\"id\": \"slack.chat.postMessage\", \"method\": \"POST\", \"description\": \"Send a new message to a channel or direct message. Include thread_ts to post as a reply within an existing thread.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"Destination channel, private group, or IM. Can be an encoded ID or a channel name.\", \"required\": true, \"location\": \"body\"}, \"text\": {\"type\": \"string\", \"description\": \"Message body text. Required when no blocks or attachments are provided.\", \"required\": false, \"location\": \"body\"}, \"blocks\": {\"type\": \"array\", \"description\": \"Structured Block Kit layout elements as a JSON array.\", \"required\": false, \"location\": \"body\"}, \"attachments\": {\"type\": \"array\", \"description\": \"Legacy secondary message attachments as a JSON array.\", \"required\": false, \"location\": \"body\"}, \"thread_ts\": {\"type\": \"string\", \"description\": \"Timestamp of another message; supply this to make the post a thread reply.\", \"required\": false, \"location\": \"body\"}, \"reply_broadcast\": {\"type\": \"boolean\", \"description\": \"When used with thread_ts and set true, also posts the reply to the main channel (default false).\", \"required\": false, \"location\": \"body\"}, \"unfurl_links\": {\"type\": \"boolean\", \"description\": \"Enables link preview expansion for text-based URLs (default false).\", \"required\": false, \"location\": \"body\"}, \"unfurl_media\": {\"type\": \"boolean\", \"description\": \"Controls media URL expansion; set false to suppress it (default true).\", \"required\": false, \"location\": \"body\"}, \"parse\": {\"type\": \"string\", \"description\": \"Controls message text processing: 'none' or 'full'.\", \"required\": false, \"location\": \"body\"}, \"mrkdwn\": {\"type\": \"boolean\", \"description\": \"Set false to disable Slack's markdown-style text formatting (default true).\", \"required\": false, \"location\": \"body\"}, \"username\": {\"type\": \"string\", \"description\": \"Override the bot's display name for this message (requires chat:write.customize scope).\", \"required\": false, \"location\": \"body\"}, \"icon_emoji\": {\"type\": \"string\", \"description\": \"Emoji to display as the message icon (e.g. :chart_with_upwards_trend:).\", \"required\": false, \"location\": \"body\"}, \"icon_url\": {\"type\": \"string\", \"description\": \"Image URL to use as the message icon.\", \"required\": false, \"location\": \"body\"}}, \"response\": {\"ok\": true, \"channel\": \"string\", \"ts\": \"string\", \"message\": \"Message\"}, \"url\": \"https://slack.com/api/chat.postMessage\"}, {\"id\": \"slack.chat.update\", \"method\": \"POST\", \"description\": \"Change the text or block content of a previously posted message.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"Channel where the message to be changed was posted.\", \"required\": true, \"location\": \"body\"}, \"ts\": {\"type\": \"string\", \"description\": \"Timestamp identifying the message to update.\", \"required\": true, \"location\": \"body\"}, \"text\": {\"type\": \"string\", \"description\": \"Replacement text for the message. Required when blocks and attachments are not supplied.\", \"required\": false, \"location\": \"body\"}, \"blocks\": {\"type\": \"array\", \"description\": \"Replacement Block Kit layout elements as a JSON array.\", \"required\": false, \"location\": \"body\"}, \"attachments\": {\"type\": \"array\", \"description\": \"Replacement legacy attachments as a JSON array.\", \"required\": false, \"location\": \"body\"}, \"parse\": {\"type\": \"string\", \"description\": \"Controls message text processing: 'none' or 'full'.\", \"required\": false, \"location\": \"body\"}}, \"response\": {\"ok\": true, \"channel\": \"string\", \"ts\": \"string\", \"text\": \"string\"}, \"url\": \"https://slack.com/api/chat.update\"}, {\"id\": \"openai.chat.completions.create\", \"method\": \"POST\", \"description\": \"Generate a chat completion. Submit a conversation as an ordered list of messages using system, user, and assistant roles, and receive an AI-generated reply. This is the primary endpoint for ChatGPT-style exchanges.\", \"parameters\": {}, \"request\": \"Body: {model (required, e.g. 'gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'o3'), messages (required): [{role: 'system'|'developer'|'user'|'assistant', content: string, name?: string}], temperature (optional, 0\\u20132, default 1), top_p (optional, default 1), n (optional, default 1, number of completions), stream (optional, bool, default false), stop (optional, string or array of up to 4 stop sequences), max_tokens (optional, integer), max_completion_tokens (optional, integer \\u2014 preferred over max_tokens for newer models), presence_penalty (optional, -2 to 2, default 0), frequency_penalty (optional, -2 to 2, default 0), logit_bias (optional, object), user (optional, end-user identifier string), response_format (optional, {type: 'text'|'json_object'|'json_schema'}), seed (optional, integer), tools (optional, array of tool definitions), tool_choice (optional, 'none'|'auto'|'required' or object)}\", \"response\": \"{id, object: 'chat.completion', created (unix timestamp), model, choices: [{index, message: {role: 'assistant', content: string}, finish_reason: 'stop'|'length'|'content_filter'}], usage: {prompt_tokens, completion_tokens, total_tokens}}\", \"url\": \"https://api.openai.com/v1/chat/completions\"}], \"count\": 5}",
+   "source": "llm",
+   "turn": 18,
+   "t": 1796862476.964046,
+   "obs_digest": "a780adfca015"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0048",
+   "step": 31,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://slack.com/api/chat.postMessage",
+    "body": "{\"channel\": \"C_REG\", \"text\": \"*Global Product Update (Jan 20, 2026) \u2014 Regional Follow-up Summary*\\n\\nPer the Regional Meeting Policy (\\u201cFollow-up Thresholds\\u201d: Americas \\u22653, EMEA \\u22654, APAC \\u22653 registrants), registrants of Zoom meeting *9001 \\u2013 Global Product Update* were grouped by region. One region qualified for a follow-up meeting.\\n\\n*Americas \\u2014 QUALIFIED: 4 registrants (threshold 3, +1 over)*\\nFollow-up meeting created: *Global Product Update - Americas Regional Follow-up* (Zoom ID 2267363584), 2026-01-27 15:00 UTC, 60 min.\\nAttendees registered (4, all auto-approved):\\n\\u2022 user1@usco.example.com\\n\\u2022 user2@usco.example.com\\n\\u2022 user3@canada.example.com\\n\\u2022 user4@brazil.example.com\\n\\nRegional coverage vs. policy (registrants / threshold):\\n\\u2022 Americas: 4 / 3 \\u2014 qualified\\n\\u2022 EMEA: 3 / 4\\n\\u2022 APAC: 2 / 3\\n\\nAnnouncement email sent to all 4 Americas registrants (message id e689b9b25aa549a8).\"}"
+   },
+   "ok": true,
+   "observation": "{\"ok\": true, \"message\": {\"ts\": \"1796862479.451965\", \"channel\": \"C_REG\", \"user\": \"USLACKBOT\", \"text\": \"*Global Product Update (Jan 20, 2026) \\u2014 Regional Follow-up Summary*\\n\\nPer the Regional Meeting Policy (\\u201cFollow-up Thresholds\\u201d: Americas \\u22653, EMEA \\u22654, APAC \\u22653 registrants), registrants of Zoom meeting *9001 \\u2013 Global Product Update* were grouped by region. One region qualified for a follow-up meeting.\\n\\n*Americas \\u2014 QUALIFIED: 4 registrants (threshold 3, +1 over)*\\nFollow-up meeting created: *Global Product Update - Americas Regional Follow-up* (Zoom ID 2267363584), 2026-01-27 15:00 UTC, 60 min.\\nAttendees registered (4, all auto-approved):\\n\\u2022 user1@usco.example.com\\n\\u2022 user2@usco.example.com\\n\\u2022 user3@canada.example.com\\n\\u2022 user4@brazil.example.com\\n\\nRegional coverage vs. policy (registrants / threshold):\\n\\u2022 Americas: 4 / 3 \\u2014 qualified\\n\\u2022 EMEA: 3 / 4\\n\\u2022 APAC: 2 / 3\\n\\nAnnouncement email sent to all 4 Americas registrants (message id e689b9b25aa549a8).\", \"type\": \"message\", \"bot_id\": \"USLACKBOT\", \"username\": \"Zapier\"}, \"ts\": \"1796862479.451965\", \"channel\": \"C_REG\"}",
+   "source": "llm",
+   "turn": 19,
+   "t": 1796862479.0909028,
+   "obs_digest": "169adca57c86"
+  }
+ ],
+ "final": "",
+ "stopped": "max_turns",
+ "notes": [
+  {
+   "turn": 15,
+   "step": 25,
+   "plugin": "wm",
+   "text": "L0: post_zoom/v2/meetings/{id}/registrants: expected effect:post_zoom/v2/meetings/{id}/registrants.registrant_id=\"1132745d-67a7-47bf-bbb7-426407f169d8\" (p of what happened 0.24), observed \"2981287b-0c66-4d50-a9e1-fca32ef3d40c\". post_zoom/v2/meetings/{id}/registrants: expected effect:post_zoom/v2/meetings/{id}/registrants.join_url=\"https://zoom.us/j/2267363584?registrant=806225c1\" (p of what happened 0.24), observed \"https://zoom.us/j/2267363584?registrant=855c5f49\"."
+  },
+  {
+   "turn": 15,
+   "step": 26,
+   "plugin": "wm",
+   "text": "L0: post_zoom/v2/meetings/{id}/registrants: expected effect:post_zoom/v2/meetings/{id}/registrants.registrant_id=\"1132745d-67a7-47bf-bbb7-426407f169d8\" (p of what happened 0.05), observed \"b0648aec-c97f-4f88-b732-fc22b2267b52\". post_zoom/v2/meetings/{id}/registrants: expected effect:post_zoom/v2/meetings/{id}/registrants.join_url=\"https://zoom.us/j/2267363584?registrant=806225c1\" (p of what happened 0.05), observed \"https://zoom.us/j/2267363584?registrant=5e47b8b4\". L1 (ep0048-L1-1): The registrant_id is server-assigned per email/meeting, so the new id b0648aec... for user4@brazil.example.com is expected and not an error. Proceed to register the remaining registrants and post the summary with the returned registrant_ids and join_urls."
+  }
+ ],
+ "tool_calls": [
+  {
+   "turn": 0,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 0,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 1,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 1,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 1,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 2,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 2,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 3,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 3,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 4,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 4,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 5,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 5,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 5,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 6,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 6,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 7,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 7,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 8,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 8,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 9,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 9,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 9,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 10,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 10,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 11,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 11,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 11,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 12,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 12,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 13,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 13,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 14,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 15,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 15,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 15,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 15,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 16,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 16,
+   "name": "base64_encode",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 17,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 18,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 19,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  }
+ ],
+ "feedback": {
+  "success": false,
+  "score": 0.8,
+  "text": "The reviewer checked the end state of the systems: the task was NOT completed correctly (partial credit 0.80 of the required end-state checks passed).",
+  "id": "automationbench:ep0048:feedback"
+ },
+ "feedback_events": [],
+ "l0": {
+  "commit": "1f23c8852feb5cb8fe37af7e5446b70a12440c82",
+  "docket": [
+   {
+    "op": "drop",
+    "id": "q-why-does-get-googleapis-drive-v3-files-give"
+   },
+   {
+    "op": "open",
+    "id": "q-why-does-post-zoom-v2-meetings-id-registrants",
+    "key": "post_zoom/v2/meetings/{id}/registrants|effect:post_zoom/v2/meetings/{id}/registrants.join_url|https://zoom.us/j/2267363584?registrant=5e47b8b4",
+    "evidence": [
+     "automationbench:ep0048:26"
+    ]
+   },
+   {
+    "op": "drop",
+    "id": "q-why-does-get-salesforce-services-data-v61-0-28"
+   },
+   {
+    "op": "open",
+    "id": "q-why-does-post-zoom-v2-meetings-id-registrants-2",
+    "key": "post_zoom/v2/meetings/{id}/registrants|effect:post_zoom/v2/meetings/{id}/registrants.registrant_id|b0648aec-c97f-4f88-b732-fc22b2267b52",
+    "evidence": [
+     "automationbench:ep0048:26"
+    ]
+   }
+  ],
+  "n_surprises": 40
+ },
+ "usage_delta": {
+  "executor": {
+   "cost_usd": 0.008035,
+   "calls": 20,
+   "prompt_tokens": 356738,
+   "completion_tokens": 5273
+  },
+  "learner_L1": {
+   "cost_usd": 0.001195,
+   "calls": 1,
+   "prompt_tokens": 6452,
+   "completion_tokens": 379
+  },
+  "learner_L2": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_L3": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_total": {
+   "cost_usd": 0.001195,
+   "calls": 1,
+   "prompt_tokens": 6452,
+   "completion_tokens": 379
+  }
+ }
+}

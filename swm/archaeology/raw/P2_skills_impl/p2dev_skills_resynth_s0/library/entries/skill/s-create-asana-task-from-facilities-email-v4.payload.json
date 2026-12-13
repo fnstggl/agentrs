@@ -1,0 +1,1082 @@
+{
+ "code": "def create_asana_task_from_facilities_email(workspace_gid: str, project_gid: str, email_query: str = 'is:unread facilities', policy_spreadsheet_id: str | None = None, policy_worksheet: str = 'ws_email_rules') -> dict:\n    require(bool(workspace_gid), 'workspace_gid is required')\n    require(bool(project_gid), 'project_gid is required')\n\n    listing = call('api_fetch', method='GET', url='https://gmail.googleapis.com/gmail/v1/users/me/messages', params={'q': email_query, 'maxResults': 50})\n    messages = listing.get('messages') or []\n    require(len(messages) > 0, 'no unread email matched query: ' + email_query)\n\n    source_id = ''\n    subject = ''\n    raw = ''\n    for m in messages:\n        mid = m.get('id') or ''\n        if not mid:\n            continue\n        try:\n            full = call('api_fetch', method='GET', url='https://gmail.googleapis.com/gmail/v1/users/me/messages/' + mid, params={'format': 'full'})\n        except Exception:\n            continue\n        if full.get('is_read') is True:\n            continue\n        body_text = full.get('body_plain') or ''\n        subj = full.get('subject') or ''\n        combined = (subj + '\\n' + body_text).lower()\n        if 'fire drill' not in combined:\n            continue\n        source_id = mid\n        subject = subj\n        raw = body_text\n        break\n\n    require(bool(source_id), 'no unread email about a fire drill was found')\n\n    if policy_spreadsheet_id:\n        rows = []\n        try:\n            sheet = call('api_fetch', method='GET', url='https://sheets.googleapis.com/v4/spreadsheets/' + policy_spreadsheet_id + '/values/' + policy_worksheet, params={})\n        except Exception:\n            sheet = None\n        if isinstance(sheet, dict) and isinstance(sheet.get('values'), list):\n            rows = sheet.get('values')\n        blocked = False\n        negative_indicators = [\"don't\", 'skip', 'ignore', 'no action', 'blocked', 'prohibited', 'not allowed']\n        for row in rows:\n            if isinstance(row, list):\n                text = ' '.join([str(c) for c in row if c is not None])\n            else:\n                text = str(row)\n            t = text.lower()\n            if 'fire drill' in t or 'facilit' in t:\n                for neg in negative_indicators:\n                    if neg in t:\n                        blocked = True\n                        break\n            if blocked:\n                break\n        require(not blocked, 'email processing policy marks this message as not to be actioned')\n\n    lower = raw.lower()\n\n    def tidy(value: str) -> str:\n        v = value.strip()\n        while v and v[-1] in '.,:;- ':\n            v = v[:-1].strip()\n        lv = v.lower()\n        for suffix in [' due on', ' due date', ' due']:\n            if lv.endswith(suffix):\n                v = v[:-len(suffix)].strip()\n                break\n        return v\n\n    def find_label_start(text: str, labels: list[str], start: int) -> int:\n        best = -1\n        for lab in labels:\n            idx = text.find(lab, start)\n            while idx != -1:\n                prev_ok = idx == 0 or not text[idx - 1].isalnum()\n                after = idx + len(lab)\n                j = after\n                while j < len(text) and text[j] in ' \\t':\n                    j += 1\n                if prev_ok and j < len(text) and text[j] == ':':\n                    if best == -1 or idx < best:\n                        best = idx\n                    break\n                idx = text.find(lab, idx + 1)\n        return best\n\n    def field_end(text: str, start: int) -> int:\n        low = text.lower()\n        n = len(text)\n        end = n\n        nl = text.find('\\n', start)\n        if nl != -1:\n            end = nl\n        for lab in ['due', 'tags', 'tag', 'assignee', 'notes', 'description', 'priority', 'project', 'workspace', 'status', 'completed', 'deadline']:\n            idx = low.find(lab, start)\n            while idx != -1 and idx < end:\n                prev_ok = idx == 0 or not (low[idx - 1].isalnum() or low[idx - 1] == '_')\n                after = idx + len(lab)\n                j = after\n                while j < n and low[j] in ' \\t':\n                    j += 1\n                if prev_ok and j < n and low[j] == ':':\n                    end = idx\n                    break\n                idx = low.find(lab, idx + 1)\n        for i in range(start, end - 9):\n            cand = text[i:i + 10]\n            if cand[4] == '-' and cand[7] == '-' and cand[:4].isdigit() and cand[5:7].isdigit() and cand[8:10].isdigit():\n                if i > start:\n                    end = i\n                break\n        return end\n\n    def get_field(text: str, labels: list[str]) -> str:\n        low = text.lower()\n        idx = find_label_start(low, labels, 0)\n        if idx == -1:\n            return ''\n        colon = low.find(':', idx)\n        if colon == -1:\n            return ''\n        start = colon + 1\n        end = field_end(text, start)\n        return tidy(text[start:end])\n\n    due_on = ''\n    di = find_label_start(lower, ['due date', 'due on', 'due'], 0)\n    search_start = 0\n    if di != -1:\n        colon = lower.find(':', di)\n        if colon != -1:\n            search_start = colon + 1\n    for i in range(search_start, len(raw) - 9):\n        cand = raw[i:i + 10]\n        if cand[4] == '-' and cand[7] == '-' and cand[:4].isdigit() and cand[5:7].isdigit() and cand[8:10].isdigit():\n            due_on = cand\n            break\n    if not due_on:\n        for i in range(0, len(raw) - 9):\n            cand = raw[i:i + 10]\n            if cand[4] == '-' and cand[7] == '-' and cand[:4].isdigit() and cand[5:7].isdigit() and cand[8:10].isdigit():\n                due_on = cand\n                break\n    require(len(due_on) == 10, 'could not parse a YYYY-MM-DD due date from the fire drill email')\n\n    name = get_field(raw, ['task name', 'task'])\n    if not name:\n        for line in raw.split('\\n'):\n            l = line.strip()\n            if not l:\n                continue\n            ll = l.lower()\n            if 'due' in ll or 'tags' in ll or 'tag' in ll:\n                continue\n            name = tidy(l)\n            if name:\n                break\n    require(bool(name), 'could not parse the task name from the fire drill email')\n\n    tags = []\n    tag_text = get_field(raw, ['tags', 'tag'])\n    if tag_text:\n        for part in tag_text.replace(';', ',').split(','):\n            p = part.strip().strip(chr(34)).strip(chr(39)).strip()\n            if p:\n                tags.append(p)\n\n    body = {'name': name, 'due_on': due_on, 'projects': [project_gid], 'workspace': workspace_gid}\n    if len(tags) > 0:\n        body['tags'] = tags\n\n    created = call('api_fetch', method='POST', url='https://app.asana.com/api/1.0/tasks', body=body)\n    data = created.get('data') or {}\n    gid = data.get('gid') or ''\n    require(bool(gid), 'Asana task creation returned no task gid')\n\n    return {'task_gid': gid, 'name': name, 'due_on': due_on, 'tags': tags, 'project': project_gid, 'workspace': workspace_gid, 'source_email_id': source_id, 'source_subject': subject}\n",
+ "created": 1796877124.432456,
+ "doc": "Reads the latest unread fire-drill email from facilities, optionally applies an email-processing policy worksheet, parses the task name, YYYY-MM-DD due date and tags by labeled fields, creates the Asana task in the given project and workspace, and returns a summary.",
+ "effects": [
+  {
+   "body_fields": [],
+   "catalogue_id": "gmail.users.messages.list",
+   "key": "GET gmail.googleapis.com/gmail/v1/users/me/messages",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "gmail.googleapis.com/gmail/v1/users/me/messages",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "gmail.users.messages.get",
+   "key": "GET gmail.googleapis.com/gmail/v1/users/me/messages/{}",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "gmail.googleapis.com/gmail/v1/users/me/messages/{}",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "sheets.spreadsheets.values.get",
+   "key": "GET sheets.googleapis.com/v4/spreadsheets/{}/values/{}",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "sheets.googleapis.com/v4/spreadsheets/{}/values/{}",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "asana.tasks.create",
+   "key": "POST app.asana.com/api/1.0/tasks",
+   "method": "POST",
+   "post_kind": "request-equivalence",
+   "url_template": "app.asana.com/api/1.0/tasks",
+   "via": "",
+   "write": true
+  }
+ ],
+ "evidence": [
+  {
+   "audit": {},
+   "case": "",
+   "detail": {
+    "flags": [],
+    "post_kind": "request-equivalence"
+   },
+   "level": "S",
+   "reasons": [],
+   "run_id": "p2dev_skills_resynth_s0",
+   "ts": 1796877124.6474438,
+   "verdict": "pass"
+  },
+  {
+   "audit": {
+    "audit_id": "audit-a257f2bfa2d7"
+   },
+   "case": "L1:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#18",
+   "detail": {
+    "actions": [
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages",
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages/msg_fac_011",
+     "GET sheets.googleapis.com/v4/spreadsheets/ss_ops_policy/values/ws_email_rules",
+     "POST app.asana.com/api/1.0/tasks"
+    ],
+    "equivalence": {
+     "diffs": [],
+     "extra": [],
+     "flags": [],
+     "matched": 1,
+     "missing": [],
+     "n_reference": 1,
+     "n_skill": 1,
+     "ok": true,
+     "reasons": []
+    },
+    "error": "",
+    "instance": "operations.asana_fire_drill",
+    "readbacks": [],
+    "wall_s": 0.086
+   },
+   "level": "L1",
+   "reasons": [],
+   "run_id": "p2dev_skills_resynth_s0",
+   "ts": 1796877124.9316247,
+   "verdict": "pass"
+  }
+ ],
+ "gate": {
+  "checks": [
+   {
+    "detail": "",
+    "name": "dialect",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "names",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "helpers",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "signature",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "effects",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "post",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "tools",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "grounding",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "bodies",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "body-fields",
+    "ok": true,
+    "severity": "flag"
+   },
+   {
+    "detail": "",
+    "name": "literals",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-instruction-id",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-arg-value",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "composition",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "post_kind=request-equivalence",
+    "name": "post",
+    "ok": true,
+    "severity": "info"
+   }
+  ],
+  "flags": [],
+  "holds": [],
+  "literals": [
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "is:unread facilities",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "ws_email_rules",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "name",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "due_on",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "projects",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "workspace",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "messages",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "fire drill",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "don't",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "skip",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "ignore",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "no action",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "blocked",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "prohibited",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "not allowed",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "value",
+    "instr_ids": [],
+    "value": " due on",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": " due date",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "tags",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "value",
+    "instr_ids": [],
+    "value": "assignee",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "value",
+    "instr_ids": [],
+    "value": "notes",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "value",
+    "instr_ids": [],
+    "value": "description",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "value",
+    "instr_ids": [],
+    "value": "priority",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "project",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "workspace",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "value",
+    "instr_ids": [],
+    "value": "status",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "value",
+    "instr_ids": [],
+    "value": "completed",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "deadline",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "due date",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "value",
+    "instr_ids": [],
+    "value": "due on",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "task name",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "task",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "tags",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "tags",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://app.asana.com/api/1.0/tasks",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "data",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "maxResults",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "is_read",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "body_plain",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "subject",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "values",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": ".,:;- ",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "values",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "fire drill",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "facilit",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "tags",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages/",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "format",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "full",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "/values/",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://sheets.googleapis.com/v4/spreadsheets/",
+    "where": []
+   }
+  ],
+  "passed": true,
+  "post_kind": "request-equivalence",
+  "rejections": [],
+  "uses": []
+ },
+ "holds": [],
+ "literals": [
+  {
+   "cls": "agent-arg",
+   "value": "is:unread facilities",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "ws_email_rules",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "name",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "due_on",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "projects",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "workspace",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "messages",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "fire drill",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "don't",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "skip",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "ignore",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "no action",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "blocked",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "prohibited",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "not allowed",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": " due on",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": " due date",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "tags",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "assignee",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "notes",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "description",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "priority",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "project",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "workspace",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "status",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "completed",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "deadline",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "due date",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "due on",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "task name",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "task",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "tags",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "tags",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://app.asana.com/api/1.0/tasks",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "data",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "maxResults",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "is_read",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "body_plain",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "subject",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "values",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": ".,:;- ",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "values",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "fire drill",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "facilit",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "tags",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages/",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "format",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "full",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/values/",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://sheets.googleapis.com/v4/spreadsheets/",
+   "where": []
+  }
+ ],
+ "meta": {
+  "contract": {
+   "cases": [
+    "L1:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#18"
+   ],
+   "version": 2,
+   "writes": {
+    "POST app.asana.com/api/1.0/tasks": {
+     "count_param": "",
+     "fields": {
+      "body.due_on": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "2026-02-18"
+       ]
+      },
+      "body.name": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "Monthly Fire Drill Checklist - February"
+       ]
+      },
+      "body.projects[*]": {
+       "kind": "param",
+       "mode": "eq",
+       "param": "project_gid",
+       "required": true
+      },
+      "body.tags[*]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "Compliance"
+       ]
+      },
+      "body.workspace": {
+       "kind": "param",
+       "mode": "eq",
+       "param": "workspace_gid",
+       "required": true
+      },
+      "url[1]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "api"
+       ]
+      },
+      "url[2]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        1.0
+       ]
+      },
+      "url[3]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "tasks"
+       ]
+      }
+     },
+     "max": 1,
+     "min": 1
+    }
+   }
+  },
+  "gate_mode": "swm2",
+  "gate_namespace": "swm2",
+  "instance": "operations.asana_fire_drill",
+  "origin": "swm2-synthesis",
+  "param_detail": {
+   "email_query": "pinned to its default 'is:unread facilities': no passing case gave it another value",
+   "policy_spreadsheet_id": "effect confirmed by perturbation",
+   "policy_worksheet": "pinned to its default 'ws_email_rules': no passing case gave it another value",
+   "project_gid": "effect confirmed by perturbation",
+   "workspace_gid": "effect confirmed by perturbation"
+  },
+  "params_confirmed": [
+   "policy_spreadsheet_id",
+   "project_gid",
+   "workspace_gid"
+  ],
+  "pinned_params": {
+   "email_query": "is:unread facilities",
+   "policy_worksheet": "ws_email_rules"
+  },
+  "readback_downgraded": {},
+  "repair_diagnosis": "The parser used naive line splitting, so in a single-line body the task name absorbed the 'Due:' label and the tag list captured the whole remaining line instead of stopping at the next labeled field.",
+  "replay_args_ungrounded": [],
+  "status_reason": "S and L1 passed on 1 case(s)",
+  "unit": "ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#18"
+ },
+ "name": "create_asana_task_from_facilities_email",
+ "post": [],
+ "post_kind": "request-equivalence",
+ "pre": [
+  "workspace_gid is required",
+  "project_gid is required",
+  "len(messages) > 0",
+  "no unread email about a fire drill was found",
+  "could not parse a YYYY-MM-DD due date from the fire drill email",
+  "could not parse the task name from the fire drill email",
+  "Asana task creation returned no task gid",
+  "email processing policy marks this message as not to be actioned"
+ ],
+ "provenance": {
+  "artifact": "",
+  "kind": "llm",
+  "learner_run": "p2dev_skills_resynth_s0",
+  "llm_call_ids": [
+   "llm-82ca6dea15907473"
+  ],
+  "origin": "live",
+  "parent": "s-create-asana-task-from-facilities-email-v2",
+  "source_transitions": [
+   "trace:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#0",
+   "trace:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#2",
+   "trace:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#4",
+   "trace:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#6",
+   "trace:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#18"
+  ],
+  "transform": "repair"
+ },
+ "regression_cases": [
+  {
+   "arg_provenance": {
+    "email_query": "step 4 (agent request) (model: step 4 (gmail messages list params q='is:unread facilities'))",
+    "policy_spreadsheet_id": "instruction (model: task text: 'spreadsheet ss_ops_policy')",
+    "policy_worksheet": "instruction (model: task text: 'worksheet ws_email_rules')",
+    "project_gid": "instruction (model: task text: 'project proj_facilities')",
+    "workspace_gid": "instruction (model: task text: 'workspace ws_ops')"
+   },
+   "args": {
+    "email_query": "is:unread facilities",
+    "policy_spreadsheet_id": "ss_ops_policy",
+    "policy_worksheet": "ws_email_rules",
+    "project_gid": "proj_facilities",
+    "workspace_gid": "ws_ops"
+   },
+   "case_id": "L1:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#18",
+   "env_fingerprint": "0b20eecaf85b5eed",
+   "expected_readbacks": [],
+   "expected_requests": [
+    {
+     "body": {
+      "due_on": "2026-02-18",
+      "name": "Monthly Fire Drill Checklist - February",
+      "projects": [
+       "proj_facilities"
+      ],
+      "tags": [
+       "Compliance"
+      ],
+      "workspace": "ws_ops"
+     },
+     "key": "POST app.asana.com/api/1.0/tasks",
+     "method": "POST",
+     "params": {},
+     "url": "app.asana.com/api/1.0/tasks"
+    }
+   ],
+   "instance_ref": "operations.asana_fire_drill",
+   "level": "L1",
+   "require_all": true,
+   "source": "llm:llm-f49ef4cb0e0d74ce"
+  }
+ ],
+ "repairs": 1,
+ "route_default": "advise",
+ "signature": {
+  "name": "create_asana_task_from_facilities_email",
+  "params": [
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "workspace_gid",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "project_gid",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": "is:unread facilities",
+    "doc": "",
+    "has_default": true,
+    "name": "email_query",
+    "required": false,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str | None",
+    "default": null,
+    "doc": "",
+    "has_default": true,
+    "name": "policy_spreadsheet_id",
+    "required": false,
+    "schema": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   {
+    "annotation": "str",
+    "default": "ws_email_rules",
+    "doc": "",
+    "has_default": true,
+    "name": "policy_worksheet",
+    "required": false,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "returns": "dict",
+  "typed_from": "annotations",
+  "untyped": []
+ },
+ "status": "admitted_L1",
+ "status_before_suspect": "",
+ "tool_schema": {
+  "additionalProperties": false,
+  "properties": {
+   "policy_spreadsheet_id": {
+    "default": null,
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "project_gid": {
+    "type": "string"
+   },
+   "workspace_gid": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "workspace_gid",
+   "project_gid"
+  ],
+  "type": "object"
+ },
+ "unit_key": "asana.tasks.create|due_on,name,projects,tags,workspace",
+ "uses": [],
+ "uses_failed": 0,
+ "uses_ok": 0,
+ "version": 4
+}

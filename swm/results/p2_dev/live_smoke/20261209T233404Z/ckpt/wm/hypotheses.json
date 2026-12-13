@@ -1,0 +1,3371 @@
+[
+ {
+  "id": "H-d16ccadfa9",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default across all actions (transfer to unseen actions)",
+  "parents": [],
+  "created_n": 1,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 106,
+   "correct": 92,
+   "wrong": 14,
+   "acc": 0.8611,
+   "coverage_ids": [
+    "automationbench:ep0003:34",
+    "automationbench:ep0003:33",
+    "automationbench:ep0003:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:34",
+    "automationbench:ep0003:33",
+    "automationbench:ep0003:32",
+    "automationbench:ep0003:31",
+    "automationbench:ep0003:30"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0002:27",
+    "automationbench:ep0002:19",
+    "automationbench:ep0002:14",
+    "automationbench:ep0001:30",
+    "automationbench:ep0001:26"
+   ]
+  }
+ },
+ {
+  "id": "H-2f596ec517",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 1,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "search_api"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 30,
+   "correct": 30,
+   "wrong": 0,
+   "acc": 0.9688,
+   "coverage_ids": [
+    "automationbench:ep0003:26",
+    "automationbench:ep0003:13",
+    "automationbench:ep0003:10"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:26",
+    "automationbench:ep0003:13",
+    "automationbench:ep0003:10",
+    "automationbench:ep0003:9",
+    "automationbench:ep0003:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-f35db63465",
+  "target": "shape",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default across all actions (transfer to unseen actions)",
+  "parents": [],
+  "created_n": 1,
+  "created_t": 0.0,
+  "retired_reason": "L3 revision: refuted",
+  "lits": [],
+  "pred": {
+   "const": "obj{count,results}"
+  },
+  "stats": {
+   "n": 106,
+   "correct": 30,
+   "wrong": 76,
+   "acc": 0.287,
+   "coverage_ids": [
+    "automationbench:ep0003:34",
+    "automationbench:ep0003:33",
+    "automationbench:ep0003:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:26",
+    "automationbench:ep0003:13",
+    "automationbench:ep0003:10",
+    "automationbench:ep0003:9",
+    "automationbench:ep0003:1"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0003:34",
+    "automationbench:ep0003:33",
+    "automationbench:ep0003:32",
+    "automationbench:ep0003:31",
+    "automationbench:ep0003:30"
+   ]
+  }
+ },
+ {
+  "id": "H-98fef03496",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 1,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "search_api"
+   ]
+  ],
+  "pred": {
+   "const": "obj{count,results}"
+  },
+  "stats": {
+   "n": 30,
+   "correct": 30,
+   "wrong": 0,
+   "acc": 0.9688,
+   "coverage_ids": [
+    "automationbench:ep0003:26",
+    "automationbench:ep0003:13",
+    "automationbench:ep0003:10"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:26",
+    "automationbench:ep0003:13",
+    "automationbench:ep0003:10",
+    "automationbench:ep0003:9",
+    "automationbench:ep0003:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-9bea81433c",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 3,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 9,
+   "correct": 9,
+   "wrong": 0,
+   "acc": 0.9091,
+   "coverage_ids": [
+    "automationbench:ep0003:33",
+    "automationbench:ep0003:16",
+    "automationbench:ep0003:15"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:33",
+    "automationbench:ep0003:16",
+    "automationbench:ep0003:15",
+    "automationbench:ep0003:3",
+    "automationbench:ep0002:5"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-6ab987b84a",
+  "target": "status",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 3,
+  "created_t": 0.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "eq",
+    "args.params.labelIds[0]",
+    "INBOX"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:2"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:2"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-fdf4c38f77",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 3,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ]
+  ],
+  "pred": {
+   "const": "obj{messages,resultSizeEstimate}"
+  },
+  "stats": {
+   "n": 9,
+   "correct": 9,
+   "wrong": 0,
+   "acc": 0.9091,
+   "coverage_ids": [
+    "automationbench:ep0003:33",
+    "automationbench:ep0003:16",
+    "automationbench:ep0003:15"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:33",
+    "automationbench:ep0003:16",
+    "automationbench:ep0003:15",
+    "automationbench:ep0003:3",
+    "automationbench:ep0002:5"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-b3313713d5",
+  "target": "shape",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 3,
+  "created_t": 0.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "eq",
+    "args.params.labelIds[0]",
+    "INBOX"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ]
+  ],
+  "pred": {
+   "const": "obj{messages,resultSizeEstimate}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:2"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:2"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-525aa117fe",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 5,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 26,
+   "correct": 26,
+   "wrong": 0,
+   "acc": 0.9643,
+   "coverage_ids": [
+    "automationbench:ep0003:24",
+    "automationbench:ep0003:23",
+    "automationbench:ep0003:22"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:24",
+    "automationbench:ep0003:23",
+    "automationbench:ep0003:22",
+    "automationbench:ep0003:21",
+    "automationbench:ep0003:20"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-544d886118",
+  "target": "status",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 5,
+  "created_t": 0.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages/{id}"
+   ],
+   [
+    "eq",
+    "args.params.format",
+    "full"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.path.p1",
+    "msg_stakeholder_new"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:4"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:4"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-ddb87c0d91",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 5,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+  },
+  "stats": {
+   "n": 26,
+   "correct": 26,
+   "wrong": 0,
+   "acc": 0.9643,
+   "coverage_ids": [
+    "automationbench:ep0003:24",
+    "automationbench:ep0003:23",
+    "automationbench:ep0003:22"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:24",
+    "automationbench:ep0003:23",
+    "automationbench:ep0003:22",
+    "automationbench:ep0003:21",
+    "automationbench:ep0003:20"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-35f9d0e22f",
+  "target": "shape",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 5,
+  "created_t": 0.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages/{id}"
+   ],
+   [
+    "eq",
+    "args.params.format",
+    "full"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.path.p1",
+    "msg_stakeholder_new"
+   ]
+  ],
+  "pred": {
+   "const": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:4"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:4"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-2124d5dffe",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 11,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/labels"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0003:2",
+    "automationbench:ep0001:10"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:2",
+    "automationbench:ep0001:10"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-f69e03b461",
+  "target": "status",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 11,
+  "created_t": 0.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/labels"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0003:2",
+    "automationbench:ep0001:10"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:2",
+    "automationbench:ep0001:10"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-914bdaea54",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 11,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/labels"
+   ]
+  ],
+  "pred": {
+   "const": "obj{labels}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0003:2",
+    "automationbench:ep0001:10"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:2",
+    "automationbench:ep0001:10"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-c8ad10a798",
+  "target": "shape",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 11,
+  "created_t": 0.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/labels"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ]
+  ],
+  "pred": {
+   "const": "obj{labels}"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0003:2",
+    "automationbench:ep0001:10"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:2",
+    "automationbench:ep0001:10"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-cb1d1215c4",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 16,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "post_hubapi/crm/v3/objects/contacts/search"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No hubspot account is connected to"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:15"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:15"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-91dcb5f30a",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 16,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "post_hubapi/crm/v3/objects/contacts/search"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:15"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:15"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-57bea644cb",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 19,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_hubapi/crm/v3/objects/contacts"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No hubspot account is connected to"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:18"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:18"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-f0f10502c5",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 19,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_hubapi/crm/v3/objects/contacts"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:18"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:18"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-7e68d1583f",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 20,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoho/api/v1/contacts"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No zoho_desk account is connected "
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:19"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:19"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-315051cffa",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 20,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zoho/api/v1/contacts"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:19"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:19"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-6180ab92e2",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 21,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_intercom/contacts"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No intercom account is connected t"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:20"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:20"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-3201c4446d",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 21,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_intercom/contacts"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:20"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:20"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-c26e960de8",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 22,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_freshdesk/api/v2/contacts"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No freshdesk account is connected "
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:21"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:21"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-fd436ada87",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 22,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_freshdesk/api/v2/contacts"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:21"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:21"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-d8965d45eb",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 23,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_helpscout/v2/customers"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No helpscout account is connected "
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:22"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:22"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-c1e7c29934",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 23,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_helpscout/v2/customers"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:22"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:22"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-6ccb2c4579",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 24,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_helpcrunch/v1/customers"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No helpcrunch account is connected"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:23"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:23"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-82ce26ce3b",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 24,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_helpcrunch/v1/customers"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:23"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:23"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-69d77ab40b",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 25,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_reamaze/api/v1/contacts"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No reamaze account is connected to"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:24"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:24"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-6c066f4e60",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 25,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_reamaze/api/v1/contacts"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:24"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:24"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-a690173a03",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 26,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_xero/api.xro/2.0/Contacts"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No xero account is connected to th"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:25"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:25"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-7ecb81b506",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 26,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_xero/api.xro/2.0/Contacts"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:25"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:25"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-19b7d1bc6c",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 27,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zendesk/api/v2/users/search"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No zendesk account is connected to"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:26"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:26"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-d63e9a5876",
+  "target": "status",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 27,
+  "created_t": 0.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zendesk/api/v2/users/search"
+   ],
+   [
+    "eq",
+    "args.params.query",
+    "s.chen@nexustech.example.com"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No zendesk account is connected to"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:26"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:26"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-08fb4af994",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 27,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zendesk/api/v2/users/search"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:26"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:26"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-bc6ac30c93",
+  "target": "shape",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 27,
+  "created_t": 0.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_zendesk/api/v2/users/search"
+   ],
+   [
+    "eq",
+    "args.params.query",
+    "s.chen@nexustech.example.com"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:26"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:26"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-3c79cf54a0",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 31,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_airtable/v0/meta/bases"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No airtable account is connected t"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:30"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:30"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-268d5aad01",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 31,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_airtable/v0/meta/bases"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:30"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:30"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-32a9915732",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 34,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_googleapis/drive/v3/files"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 4,
+   "correct": 4,
+   "wrong": 0,
+   "acc": 0.8333,
+   "coverage_ids": [
+    "automationbench:ep0003:11",
+    "automationbench:ep0002:6",
+    "automationbench:ep0002:3"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:11",
+    "automationbench:ep0002:6",
+    "automationbench:ep0002:3",
+    "automationbench:ep0001:33"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-7ca5b92182",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 34,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_googleapis/drive/v3/files"
+   ]
+  ],
+  "pred": {
+   "const": "obj{files,incompleteSearch,kind}"
+  },
+  "stats": {
+   "n": 4,
+   "correct": 4,
+   "wrong": 0,
+   "acc": 0.8333,
+   "coverage_ids": [
+    "automationbench:ep0003:11",
+    "automationbench:ep0002:6",
+    "automationbench:ep0002:3"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:11",
+    "automationbench:ep0002:6",
+    "automationbench:ep0002:3",
+    "automationbench:ep0001:33"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-e9b88a8e97",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 36,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_sheets/v4/spreadsheets/{id}/values/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 4,
+   "correct": 4,
+   "wrong": 0,
+   "acc": 0.8333,
+   "coverage_ids": [
+    "automationbench:ep0003:12",
+    "automationbench:ep0002:24",
+    "automationbench:ep0002:8"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:12",
+    "automationbench:ep0002:24",
+    "automationbench:ep0002:8",
+    "automationbench:ep0001:35"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-de52b7bcfb",
+  "target": "status",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 36,
+  "created_t": 0.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_sheets/v4/spreadsheets/{id}/values/{id}"
+   ],
+   [
+    "eq",
+    "args.params.valueRenderOption",
+    "FORMATTED_VALUE"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "ss_contact_onboard"
+   ],
+   [
+    "eq",
+    "args.path.p1#prefix",
+    "A"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:35"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:35"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-f338bd27f4",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 36,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_sheets/v4/spreadsheets/{id}/values/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "obj{majorDimension,range,values}"
+  },
+  "stats": {
+   "n": 4,
+   "correct": 4,
+   "wrong": 0,
+   "acc": 0.8333,
+   "coverage_ids": [
+    "automationbench:ep0003:12",
+    "automationbench:ep0002:24",
+    "automationbench:ep0002:8"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:12",
+    "automationbench:ep0002:24",
+    "automationbench:ep0002:8",
+    "automationbench:ep0001:35"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-8a6f44a1c0",
+  "target": "shape",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 36,
+  "created_t": 0.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_sheets/v4/spreadsheets/{id}/values/{id}"
+   ],
+   [
+    "eq",
+    "args.params.valueRenderOption",
+    "FORMATTED_VALUE"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "ss_contact_onboard"
+   ],
+   [
+    "eq",
+    "args.path.p1#prefix",
+    "A"
+   ]
+  ],
+  "pred": {
+   "const": "obj{majorDimension,range,values}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:35"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:35"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-9ce191e371",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 37,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_sheets/v4/spreadsheets/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0003:14",
+    "automationbench:ep0002:25",
+    "automationbench:ep0001:36"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:14",
+    "automationbench:ep0002:25",
+    "automationbench:ep0001:36"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-d6abd1cf01",
+  "target": "status",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 37,
+  "created_t": 0.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_sheets/v4/spreadsheets/{id}"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "ss_contact_onboard"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:36"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:36"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-d36bee103e",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 37,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_sheets/v4/spreadsheets/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "obj{properties,sheets,spreadsheetId,spreadsheetUrl}"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0003:14",
+    "automationbench:ep0002:25",
+    "automationbench:ep0001:36"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:14",
+    "automationbench:ep0002:25",
+    "automationbench:ep0001:36"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-3a02e8483d",
+  "target": "shape",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 37,
+  "created_t": 0.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_sheets/v4/spreadsheets/{id}"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "ss_contact_onboard"
+   ]
+  ],
+  "pred": {
+   "const": "obj{properties,sheets,spreadsheetId,spreadsheetUrl}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:36"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:36"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-b342ca4380",
+  "target": "reward",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default across all actions (transfer to unseen actions)",
+  "parents": [],
+  "created_n": 37,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [],
+  "pred": {
+   "const": 0.0
+  },
+  "stats": {
+   "n": 2,
+   "correct": 1,
+   "wrong": 1,
+   "acc": 0.5,
+   "coverage_ids": [
+    "automationbench:ep0003:34",
+    "automationbench:ep0001:15"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:15"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0003:34"
+   ]
+  }
+ },
+ {
+  "id": "H-1bd30dcaf2",
+  "target": "reward",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 37,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "post_hubapi/crm/v3/objects/contacts/search"
+   ]
+  ],
+  "pred": {
+   "const": 0.0
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:15"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:15"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-474dc64648",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 52,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_hubapi/crm/v3/objects/deals"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No hubspot account is connected to"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0002:14"
+   ],
+   "support_ids": [
+    "automationbench:ep0002:14"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-152f6789e7",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 52,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_hubapi/crm/v3/objects/deals"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0002:14"
+   ],
+   "support_ids": [
+    "automationbench:ep0002:14"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-f77bc75135",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 57,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Opportunity"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No handler for GET <ID>'}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0002:19"
+   ],
+   "support_ids": [
+    "automationbench:ep0002:19"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-f36f6ad78b",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 57,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/sobjects/Opportunity"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0002:19"
+   ],
+   "support_ids": [
+    "automationbench:ep0002:19"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-8326607181",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 58,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0002:22",
+    "automationbench:ep0002:21",
+    "automationbench:ep0002:20"
+   ],
+   "support_ids": [
+    "automationbench:ep0002:22",
+    "automationbench:ep0002:21",
+    "automationbench:ep0002:20"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-ea5c2484a4",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 58,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_salesforce/services/data/v61.0/query"
+   ]
+  ],
+  "pred": {
+   "const": "obj{count,done,records,results,totalSize}"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0002:22",
+    "automationbench:ep0002:21",
+    "automationbench:ep0002:20"
+   ],
+   "support_ids": [
+    "automationbench:ep0002:22",
+    "automationbench:ep0002:21",
+    "automationbench:ep0002:20"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-d4a31ff059",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 65,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_slack/api/conversations.list"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No slack account is connected to t"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0002:27"
+   ],
+   "support_ids": [
+    "automationbench:ep0002:27"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-5f915d4207",
+  "target": "status",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 65,
+  "created_t": 1.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_slack/api/conversations.list"
+   ],
+   [
+    "eq",
+    "args.params.types",
+    "public_channel,private_channel"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No slack account is connected to t"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0002:27"
+   ],
+   "support_ids": [
+    "automationbench:ep0002:27"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-b209ab6fb8",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 65,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_slack/api/conversations.list"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0002:27"
+   ],
+   "support_ids": [
+    "automationbench:ep0002:27"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-4a5964cc4e",
+  "target": "shape",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 65,
+  "created_t": 1.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_slack/api/conversations.list"
+   ],
+   [
+    "eq",
+    "args.params.types",
+    "public_channel,private_channel"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0002:27"
+   ],
+   "support_ids": [
+    "automationbench:ep0002:27"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-0804dab5d6",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 69,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/threads/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0002:33",
+    "automationbench:ep0002:32",
+    "automationbench:ep0002:31"
+   ],
+   "support_ids": [
+    "automationbench:ep0002:33",
+    "automationbench:ep0002:32",
+    "automationbench:ep0002:31"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-125df7a7f5",
+  "target": "status",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 69,
+  "created_t": 1.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/threads/{id}"
+   ],
+   [
+    "eq",
+    "args.params.format",
+    "full"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0002:33",
+    "automationbench:ep0002:32",
+    "automationbench:ep0002:31"
+   ],
+   "support_ids": [
+    "automationbench:ep0002:33",
+    "automationbench:ep0002:32",
+    "automationbench:ep0002:31"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-dd0ca52436",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 69,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/threads/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "obj{id,messages,snippet}"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0002:33",
+    "automationbench:ep0002:32",
+    "automationbench:ep0002:31"
+   ],
+   "support_ids": [
+    "automationbench:ep0002:33",
+    "automationbench:ep0002:32",
+    "automationbench:ep0002:31"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-d2b4c9233c",
+  "target": "shape",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 69,
+  "created_t": 1.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/threads/{id}"
+   ],
+   [
+    "eq",
+    "args.params.format",
+    "full"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ]
+  ],
+  "pred": {
+   "const": "obj{id,messages,snippet}"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0002:33",
+    "automationbench:ep0002:32",
+    "automationbench:ep0002:31"
+   ],
+   "support_ids": [
+    "automationbench:ep0002:33",
+    "automationbench:ep0002:32",
+    "automationbench:ep0002:31"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-761ca0f003",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 97,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "post_gmail/gmail/v1/users/{id}/labels"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0003:25"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:25"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-a5915b8751",
+  "target": "status",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 97,
+  "created_t": 2.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "post_gmail/gmail/v1/users/{id}/labels"
+   ],
+   [
+    "eq",
+    "args.body.labelListVisibility",
+    "labelShow"
+   ],
+   [
+    "eq",
+    "args.body.messageListVisibility",
+    "show"
+   ],
+   [
+    "eq",
+    "args.body.name",
+    "Project-Alpha"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0003:25"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:25"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-fe79382be4",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 97,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "post_gmail/gmail/v1/users/{id}/labels"
+   ]
+  ],
+  "pred": {
+   "const": "obj{id,labelListVisibility,messageListVisibility,messagesTotal,messagesUnread,name,type}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0003:25"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:25"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-64840f0b44",
+  "target": "shape",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 97,
+  "created_t": 2.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "post_gmail/gmail/v1/users/{id}/labels"
+   ],
+   [
+    "eq",
+    "args.body.labelListVisibility",
+    "labelShow"
+   ],
+   [
+    "eq",
+    "args.body.messageListVisibility",
+    "show"
+   ],
+   [
+    "eq",
+    "args.body.name",
+    "Project-Alpha"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ]
+  ],
+  "pred": {
+   "const": "obj{id,labelListVisibility,messageListVisibility,messagesTotal,messagesUnread,name,type}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0003:25"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:25"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-35a6edb48d",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 99,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "post_gmail/gmail/v1/users/{id}/messages/{id}/modify"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 4,
+   "correct": 4,
+   "wrong": 0,
+   "acc": 0.8333,
+   "coverage_ids": [
+    "automationbench:ep0003:30",
+    "automationbench:ep0003:29",
+    "automationbench:ep0003:28"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:30",
+    "automationbench:ep0003:29",
+    "automationbench:ep0003:28",
+    "automationbench:ep0003:27"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-3d9ab4b13a",
+  "target": "status",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 99,
+  "created_t": 2.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "post_gmail/gmail/v1/users/{id}/messages/{id}/modify"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 4,
+   "correct": 4,
+   "wrong": 0,
+   "acc": 0.8333,
+   "coverage_ids": [
+    "automationbench:ep0003:30",
+    "automationbench:ep0003:29",
+    "automationbench:ep0003:28"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:30",
+    "automationbench:ep0003:29",
+    "automationbench:ep0003:28",
+    "automationbench:ep0003:27"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-d91ed31910",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 99,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "post_gmail/gmail/v1/users/{id}/messages/{id}/modify"
+   ]
+  ],
+  "pred": {
+   "const": "obj{id,labelIds,threadId}"
+  },
+  "stats": {
+   "n": 4,
+   "correct": 4,
+   "wrong": 0,
+   "acc": 0.8333,
+   "coverage_ids": [
+    "automationbench:ep0003:30",
+    "automationbench:ep0003:29",
+    "automationbench:ep0003:28"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:30",
+    "automationbench:ep0003:29",
+    "automationbench:ep0003:28",
+    "automationbench:ep0003:27"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-495754bfa4",
+  "target": "shape",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 99,
+  "created_t": 2.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "post_gmail/gmail/v1/users/{id}/messages/{id}/modify"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ]
+  ],
+  "pred": {
+   "const": "obj{id,labelIds,threadId}"
+  },
+  "stats": {
+   "n": 4,
+   "correct": 4,
+   "wrong": 0,
+   "acc": 0.8333,
+   "coverage_ids": [
+    "automationbench:ep0003:30",
+    "automationbench:ep0003:29",
+    "automationbench:ep0003:28"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:30",
+    "automationbench:ep0003:29",
+    "automationbench:ep0003:28",
+    "automationbench:ep0003:27"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-fe422e7742",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 103,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/labels/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0003:31"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:31"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-a69be6cfae",
+  "target": "status",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 103,
+  "created_t": 2.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/labels/{id}"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0003:31"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:31"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-17470542ff",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 103,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/labels/{id}"
+   ]
+  ],
+  "pred": {
+   "const": "obj{id,labelListVisibility,messageListVisibility,messagesTotal,messagesUnread,name,type}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0003:31"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:31"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-0b1b6c1174",
+  "target": "shape",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 103,
+  "created_t": 2.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/labels/{id}"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ]
+  ],
+  "pred": {
+   "const": "obj{id,labelListVisibility,messageListVisibility,messagesTotal,messagesUnread,name,type}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0003:31"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:31"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-3f14fa50f6",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 104,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_base64"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0003:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-64f870b5c4",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 104,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_base64"
+   ]
+  ],
+  "pred": {
+   "const": "text:<ID>"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0003:32"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:32"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-2ba073f064",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 106,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "post_gmail/gmail/v1/users/{id}/messages/send"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0003:34"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:34"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-7a724e83d3",
+  "target": "status",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 106,
+  "created_t": 2.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "post_gmail/gmail/v1/users/{id}/messages/send"
+   ],
+   [
+    "eq",
+    "args.body.raw#prefix",
+    "VG"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0003:34"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:34"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-5e15b7b4f3",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 106,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "post_gmail/gmail/v1/users/{id}/messages/send"
+   ]
+  ],
+  "pred": {
+   "const": "obj{id,labelIds,threadId}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0003:34"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:34"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-10b5cfc3ce",
+  "target": "shape",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 106,
+  "created_t": 2.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "post_gmail/gmail/v1/users/{id}/messages/send"
+   ],
+   [
+    "eq",
+    "args.body.raw#prefix",
+    "VG"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ]
+  ],
+  "pred": {
+   "const": "obj{id,labelIds,threadId}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0003:34"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:34"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-2844a4f6a4",
+  "target": "reward",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [
+   "H-b342ca4380"
+  ],
+  "created_n": 106,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "post_gmail/gmail/v1/users/{id}/messages/send"
+   ]
+  ],
+  "pred": {
+   "const": 1.0
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0003:34"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:34"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-769c5a5709",
+  "target": "reward",
+  "kind": "rule",
+  "status": "retired",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [
+   "H-b342ca4380"
+  ],
+  "created_n": 106,
+  "created_t": 2.0,
+  "retired_reason": "L3 revision: redundant",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "post_gmail/gmail/v1/users/{id}/messages/send"
+   ],
+   [
+    "eq",
+    "args.body.raw#prefix",
+    "VG"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ]
+  ],
+  "pred": {
+   "const": 1.0
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0003:34"
+   ],
+   "support_ids": [
+    "automationbench:ep0003:34"
+   ],
+   "counterexample_ids": []
+  }
+ }
+]

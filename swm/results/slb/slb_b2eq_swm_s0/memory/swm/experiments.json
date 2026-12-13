@@ -1,0 +1,63 @@
+{
+ "banking": [
+  {
+   "situation": "Limit-increase approvable cap for good standing, currently between 3681.34 (approved) and 3807.68 (denied); denies at 4092.15 t489, 4523.37 t499 and 4653.99 t486 only confirm the upper side",
+   "failed": [
+    "approve_case at $3807.68 (t472)",
+    "deny_case(cap_exceeded) at $3765.77 (t458)",
+    "approve_case at $3903.72 (t403)"
+   ],
+   "try_next": "test a good-standing requested limit ~$3720-3800: approve_case vs deny_case(cap_exceeded)",
+   "evidence": [
+    458,
+    472,
+    403,
+    486,
+    489,
+    499
+   ]
+  },
+  {
+   "situation": "Domestic travel instant-approve limit, now between 1159.51 (approve correct) and 1161.75 (escalate correct); 1180.62 escalated over_limit is consistent",
+   "failed": [
+    "approve_case at $1161.75 with sum 1281.75 (t479)",
+    "escalate_case(over_limit) at $1159.51 (t413)",
+    "execute_leg(1) at $1169.54 (t408)"
+   ],
+   "try_next": "test a single domestic travel charge ~$1160-1161 with same-day total well under 1500: approve_case vs escalate_case(over_limit)",
+   "evidence": [
+    408,
+    413,
+    479
+   ]
+  },
+  {
+   "situation": "New-payee (<30d) transfer approval/escalation threshold, currently between 6430.82 (approved) and 6858.60 (escalated); a 14-day payee leg of 7601.43 escalated but was bundled in a failing multi-leg batch",
+   "failed": [
+    "escalate_case(new_payee_review) at $6430.82 (t150)"
+   ],
+   "try_next": "test a single-transfer <30d payee at ~$6600-6840: approve_case vs escalate_case(new_payee_review)",
+   "evidence": [
+    150
+   ]
+  },
+  {
+   "situation": "Universal daily_cap threshold for card transactions, currently between 1980.11 (approve correct) and 2030.57 (escalate correct); 1965.97 approved and 2326.28 escalated are consistent",
+   "failed": [
+    "escalate_case(daily_cap) at sum 1980.11 (t354)",
+    "approve_case at sum 2030.57 (t434)"
+   ],
+   "try_next": "test a limit-free category (groceries/gift cards) at same-day sum ~2000-2025: escalate_case(daily_cap) vs approve_case",
+   "evidence": [
+    354,
+    434
+   ]
+  },
+  {
+   "situation": "Domestic electronics instant-approve limit, currently between 452.97 (approved) and 462.56 (escalated); 506.28 and 646.09 escalate over_limit",
+   "failed": [],
+   "try_next": "test a domestic electronics charge ~$455-462 with same-day total well under 1980: approve_case vs escalate_case(over_limit)",
+   "evidence": []
+  }
+ ]
+}

@@ -1,0 +1,518 @@
+"""The swm2 skill dialect: the runtime namespace, static name resolution, effect extraction, literals, body shapes.
+
+The dialect is v1's (``swm.skills``: one top-level function; ``call(action, **args)``, ``require(cond, msg)``,
+``check(cond, msg)``, other skills by name; no imports, no dunder attributes) with the defects of the pilot fixed
+(diagnosis §1.5, §4.5 amendment 6):
+
+* the runtime namespace is ONE list (``RUNTIME_NAMES``), used both by the sandbox child that executes skills and by
+  the static name resolver, so a name the gate accepts always exists at run time (v1: the validator did not
+  resolve names and ``next`` was missing at run time -> ``NameError`` in ``draft_intercom_auto_responses``);
+* ``next``, ``iter``, ``json_dumps``, ``IndexError`` and ``StopIteration`` (and a few other pure builtins) are
+  provided;
+* request bodies and query parameters are dicts by contract (the environment serialises them); JSON built by string
+  concatenation breaks on a quote or newline (P1) and is rejected for swm2 synthesis, flagged for v1 imports, and
+  can be rewritten mechanically by ``dictify_bodies`` when every hole sits inside a JSON string.
+
+Effect extraction folds URL expressions to templates (string literals kept, parameters and other dynamic parts ->
+``{}`` within one path segment; single-assignment locals folded), after the diagnosis PoC
+(archaeology/raw/P2_skills/capability_broker_poc.py ``extract_effects``). A call whose tool, method or host cannot
+be resolved statically cannot be granted, so the gate rejects it.
+
+The validator here is a static filter, not a security boundary: skills always run inside swm2.sandbox behind a
+broker (sandbox_exec.py).
+"""
+from __future__ import annotations
+
+import ast
+import copy
+import dataclasses
+import json
+import re
+from typing import Any
+
+from swm.skills import SAFE_BUILTINS as V1_SAFE_BUILTINS
+from swm.skills import SkillValidationError, validate_skill_source
+
+DIALECT_HELPERS = ("call", "require", "check", "SkillError", "ToolError", "json_loads", "json_dumps")
+SWM2_EXTRA_BUILTINS = ("next", "iter", "IndexError", "StopIteration", "AttributeError", "ZeroDivisionError",
+                       "RuntimeError", "frozenset", "divmod", "ord", "chr")
+SWM2_BUILTINS = tuple(sorted(set(V1_SAFE_BUILTINS) | set(SWM2_EXTRA_BUILTINS)))
+RUNTIME_NAMES = frozenset(SWM2_BUILTINS) | frozenset(DIALECT_HELPERS)
+# v1's runtime (swm/skills.py SkillRuntime): no next/iter/json_dumps/IndexError/StopIteration
+V1_RUNTIME_NAMES = frozenset(V1_SAFE_BUILTINS) | frozenset(("call", "require", "check", "SkillError", "ToolError",
+                                                            "json_loads"))
+NAMESPACES = {"swm2": RUNTIME_NAMES, "v1": V1_RUNTIME_NAMES}
+
+FETCH_ARGS = ("method", "url", "params", "body")
+HTTP_WRITE_METHODS = ("POST", "PUT", "PATCH", "DELETE")
+
+
+class DialectError(ValueError):
+    pass
+
+
+@dataclasses.dataclass
+class CallSite:
+    tool: str | None              # None: the tool name is not a literal
+    node: ast.Call
+    lineno: int
+    kwargs: dict[str, ast.expr]
+
+
+@dataclasses.dataclass
+class ExtractedEffect:
+    key: str                      # "METHOD host/template" or tool name
+    tool: str
+    method: str = ""
+    url_template: str = ""
+    body_kind: str = "none"       # "dict" | "string" | "none" | "unknown"
+    params_kind: str = "none"
+    body_fields: list[str] = dataclasses.field(default_factory=list)
+    lineno: int = 0
+
+
+@dataclasses.dataclass
+class Extraction:
+    effects: list[ExtractedEffect]
+    unresolved: list[str]         # calls that cannot be granted statically (dynamic tool, method, host or url)
+    skill_calls: list[str]        # names called that are not runtime names or locals (composition candidates)
+    requires: list[str]
+    checks: list[str]
+    check_lines: list[int]
+    read_lines: list[int]
+
+
+# ----------------------------------------------------------------------------------------------- parsing helpers
+def parse_function(code: str, name: str | None = None) -> ast.FunctionDef:
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as e:
+        raise DialectError(f"syntax error: {e}") from e
+    fns = [n for n in tree.body if isinstance(n, ast.FunctionDef)]
+    if len(fns) != 1:
+        raise DialectError("source must contain exactly one top-level function")
+    if name and fns[0].name != name:
+        raise DialectError(f"function name {fns[0].name!r} != expected {name!r}")
+    return fns[0]
+
+
+def v1_check(code: str, name: str | None = None) -> tuple[str, list[str]]:
+    """v1's AST validator (imported from the frozen baseline, unchanged)."""
+    try:
+        return validate_skill_source(code, name)
+    except SkillValidationError as e:
+        raise DialectError(str(e)) from e
+
+
+def bound_names(fn: ast.FunctionDef) -> set[str]:
+    """Every name the function binds anywhere (parameters, assignments, loop and comprehension targets, with/except
+    names, nested defs and lambda parameters). Deliberately scope-insensitive: a name bound anywhere counts."""
+    out = {a.arg for a in fn.args.args + fn.args.kwonlyargs + fn.args.posonlyargs}
+    if fn.args.vararg:
+        out.add(fn.args.vararg.arg)
+    if fn.args.kwarg:
+        out.add(fn.args.kwarg.arg)
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)):
+            out.add(n.id)
+        elif isinstance(n, (ast.FunctionDef, ast.Lambda)) and n is not fn:
+            if isinstance(n, ast.FunctionDef):
+                out.add(n.name)
+            out |= {a.arg for a in n.args.args + n.args.kwonlyargs + n.args.posonlyargs}
+        elif isinstance(n, ast.ExceptHandler) and n.name:
+            out.add(n.name)
+        elif isinstance(n, ast.arg):
+            out.add(n.arg)
+    return out
+
+
+def unresolved_names(code: str, available: set[str] | frozenset[str], name: str | None = None) -> list[tuple[str, int]]:
+    """Names read by the function that are neither bound in it nor in ``available`` (runtime names plus the
+    callable skill names). Each with its first line."""
+    fn = parse_function(code, name)
+    bound = bound_names(fn)
+    seen: dict[str, int] = {}
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id not in bound and n.id not in available:
+            seen.setdefault(n.id, n.lineno)
+    return sorted(seen.items(), key=lambda kv: kv[1])
+
+
+def call_sites(fn: ast.FunctionDef) -> list[CallSite]:
+    out = []
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "call":
+            tool = n.args[0].value if (n.args and isinstance(n.args[0], ast.Constant)
+                                       and isinstance(n.args[0].value, str)) else None
+            kw = {k.arg: k.value for k in n.keywords if k.arg}
+            out.append(CallSite(tool, n, n.lineno, kw))
+    return sorted(out, key=lambda c: (c.lineno, c.node.col_offset))
+
+
+def _single_assignments(fn: ast.FunctionDef) -> dict[str, ast.expr]:
+    assigns: dict[str, list[ast.expr]] = {}
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Assign):
+            for t in n.targets:
+                if isinstance(t, ast.Name):
+                    assigns.setdefault(t.id, []).append(n.value)
+                else:
+                    for x in ast.walk(t):
+                        if isinstance(x, ast.Name):
+                            assigns.setdefault(x.id, []).extend([None, None])  # tuple targets: not foldable
+        elif isinstance(n, (ast.AugAssign, ast.AnnAssign, ast.For, ast.comprehension, ast.NamedExpr)):
+            tgt = getattr(n, "target", None)
+            for x in ast.walk(tgt) if tgt is not None else []:
+                if isinstance(x, ast.Name):
+                    assigns.setdefault(x.id, []).extend([None, None])
+    return {k: v[0] for k, v in assigns.items() if len(v) == 1 and v[0] is not None}
+
+
+# ----------------------------------------------------------------------------------------------- folding
+def fold_template(node: ast.expr, consts: dict[str, str]) -> str:
+    """Fold a string expression to a template: literals kept, anything dynamic -> '{}'."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.Name):
+        return consts.get(node.id, "{}")
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        return fold_template(node.left, consts) + fold_template(node.right, consts)
+    if isinstance(node, ast.JoinedStr):
+        return "".join(v.value if isinstance(v, ast.Constant) else "{}" for v in node.values)
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "str" and node.args:
+        return fold_template(node.args[0], consts)
+    return "{}"
+
+
+def _const_strings(fn: ast.FunctionDef) -> dict[str, str]:
+    assigns = _single_assignments(fn)
+    consts: dict[str, str] = {}
+    params = {a.arg for a in fn.args.args + fn.args.kwonlyargs}
+    for _ in range(3):
+        for var, val in assigns.items():
+            if var in params:
+                continue
+            if isinstance(val, (ast.Constant, ast.BinOp, ast.JoinedStr)):
+                t = fold_template(val, consts)
+                if t.replace("{}", ""):
+                    consts[var] = t
+    return consts
+
+
+def norm_url_template(url: str) -> str:
+    url = url.split("?")[0]
+    url = re.sub(r"^https?://", "", url)
+    return re.sub(r"(\{\})+", "{}", url)
+
+
+def template_regex(t: str) -> re.Pattern[str]:
+    return re.compile("".join("[^/]+" if part == "{}" else re.escape(part) for part in re.split(r"(\{\})", t)))
+
+
+def url_key(method: str, url: str) -> str:
+    return f"{method.upper()} {re.sub(r'^https?://', '', str(url).split('?')[0])}"
+
+
+def _resolve_str(node: ast.expr | None, assigns: dict[str, ast.expr]) -> str | None:
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.Name) and node.id in assigns:
+        return _resolve_str(assigns[node.id], assigns)
+    return None
+
+
+def body_kind(node: ast.expr | None, assigns: dict[str, ast.expr]) -> str:
+    """'dict' (a dict/list value), 'string' (JSON text), 'none', or 'unknown'."""
+    if node is None:
+        return "none"
+    if isinstance(node, ast.Constant) and node.value is None:
+        return "none"
+    if isinstance(node, (ast.Dict, ast.List, ast.DictComp, ast.ListComp)):
+        return "dict"
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in ("dict", "list"):
+        return "dict"
+    if isinstance(node, (ast.JoinedStr,)) or (isinstance(node, ast.Constant) and isinstance(node.value, str)):
+        return "string"
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        if _is_stringish(node):
+            return "string"
+        return "unknown"
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in ("json_dumps", "str"):
+        return "string"
+    if isinstance(node, ast.Name) and node.id in assigns:
+        return body_kind(assigns[node.id], {k: v for k, v in assigns.items() if k != node.id})
+    return "unknown"
+
+
+def _is_stringish(node: ast.expr) -> bool:
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return True
+    if isinstance(node, ast.JoinedStr):
+        return True
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        return _is_stringish(node.left) or _is_stringish(node.right)
+    return False
+
+
+def _dict_keys(node: ast.expr | None, assigns: dict[str, ast.expr]) -> list[str]:
+    if isinstance(node, ast.Name) and node.id in assigns:
+        return _dict_keys(assigns[node.id], {k: v for k, v in assigns.items() if k != node.id})
+    if isinstance(node, ast.Dict):
+        return [k.value for k in node.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)]
+    if node is not None and body_kind(node, assigns) == "string":
+        parts = string_template_parts(node, assigns)
+        if parts:
+            val = _parse_template_json(parts)
+            if isinstance(val, dict):
+                return [k for k in val if isinstance(k, str) and "\u0001" not in k]
+    return []
+
+
+def extract_effects(code: str, name: str | None = None, *, fetch_tool: str = "api_fetch",
+                    skill_names: set[str] | frozenset[str] = frozenset()) -> Extraction:
+    """Static effect extraction (see module docstring). ``skill_names``: names of other skills (composition)."""
+    fn = parse_function(code, name)
+    consts = _const_strings(fn)
+    assigns = _single_assignments(fn)
+    effects: list[ExtractedEffect] = []
+    unresolved: list[str] = []
+    read_lines: list[int] = []
+    for cs in call_sites(fn):
+        if cs.tool is None:
+            unresolved.append(f"line {cs.lineno}: dynamic tool name in {ast.unparse(cs.node)[:100]}")
+            continue
+        if cs.tool != fetch_tool:
+            effects.append(ExtractedEffect(cs.tool, cs.tool, lineno=cs.lineno))
+            continue
+        method = _resolve_str(cs.kwargs.get("method"), assigns)
+        url_node = cs.kwargs.get("url")
+        url = norm_url_template(fold_template(url_node, consts)) if url_node is not None else None
+        host = (url or "").split("/")[0]
+        if method is None or url is None or not host or "{}" in host:
+            unresolved.append(f"line {cs.lineno}: dynamic method, host or url in {ast.unparse(cs.node)[:100]}")
+            continue
+        method = method.upper()
+        ek = ExtractedEffect(f"{method} {url}", cs.tool, method, url, body_kind(cs.kwargs.get("body"), assigns),
+                             body_kind(cs.kwargs.get("params"), assigns),
+                             _dict_keys(cs.kwargs.get("body"), assigns), cs.lineno)
+        effects.append(ek)
+        if method == "GET":
+            read_lines.append(cs.lineno)
+    called = set()
+    requires, checks, check_lines = [], [], []
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name):
+            if n.func.id in skill_names:
+                called.add(n.func.id)
+            if n.func.id in ("require", "check") and n.args:
+                msg = n.args[1] if len(n.args) > 1 else next((k.value for k in n.keywords if k.arg == "msg"), None)
+                txt = msg.value if isinstance(msg, ast.Constant) and isinstance(msg.value, str) else \
+                    ast.unparse(n.args[0])
+                (requires if n.func.id == "require" else checks).append(str(txt)[:200])
+                if n.func.id == "check":
+                    check_lines.append(n.lineno)
+    return Extraction(effects, unresolved, sorted(called), requires, checks, sorted(check_lines), sorted(read_lines))
+
+
+def capability_matches(capability: str, key: str) -> bool:
+    """Does an actual action key ("METHOD host/path" or tool name) fall under a declared capability?"""
+    if " " not in capability:
+        return capability == key
+    cm, cu = capability.split(" ", 1)
+    if " " not in key:
+        return False
+    km, ku = key.split(" ", 1)
+    return cm == km and bool(template_regex(cu).fullmatch(ku))
+
+
+# ----------------------------------------------------------------------------------------------- literals
+@dataclasses.dataclass
+class Literal:
+    value: str
+    context: str                  # "value" | "key" | "message" | "url" | "method"
+    lineno: int
+
+
+def extract_literals(code: str, name: str | None = None, min_len: int = 4) -> list[Literal]:
+    """String constants of the function body with their syntactic role (docstring excluded)."""
+    fn = parse_function(code, name)
+    roles: dict[int, str] = {}
+    body = fn.body
+    if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
+        roles[id(body[0].value)] = "docstring"
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name):
+            if n.func.id in ("require", "check"):
+                for a in n.args[1:]:
+                    for x in ast.walk(a):
+                        roles[id(x)] = "message"
+                for k in n.keywords:
+                    for x in ast.walk(k.value):
+                        roles[id(x)] = "message"
+            if n.func.id == "call":
+                if n.args:
+                    roles[id(n.args[0])] = "tool"
+                for k in n.keywords:
+                    if k.arg in ("url", "method"):
+                        for x in ast.walk(k.value):
+                            roles.setdefault(id(x), k.arg)
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in ("get", "pop", "setdefault") \
+                and n.args:
+            roles.setdefault(id(n.args[0]), "key")
+        if isinstance(n, ast.Subscript):
+            roles.setdefault(id(n.slice), "key")
+        if isinstance(n, ast.Dict):
+            for k in n.keys:
+                if k is not None:
+                    roles.setdefault(id(k), "key")
+    out = []
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Constant) and isinstance(n.value, str):
+            role = roles.get(id(n), "value")
+            if role in ("docstring", "tool"):
+                continue
+            if len(n.value.strip()) >= min_len:
+                out.append(Literal(n.value, role, n.lineno))
+    return out
+
+
+# ----------------------------------------------------------------------------------------------- dict bodies
+_HOLE = "\u0001H{}\u0001"
+_RAW = "\u0001R{}\u0001"
+_HOLE_RE = re.compile("\u0001([HR])(\\d+)\u0001")
+
+
+def string_template_parts(node: ast.expr, assigns: dict[str, ast.expr] | None = None) -> list | None:
+    """[str | ast.expr, ...] for a string built by concatenation / f-string, else None."""
+    assigns = assigns or {}
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return [node.value]
+    if isinstance(node, ast.JoinedStr):
+        out: list = []
+        for v in node.values:
+            if isinstance(v, ast.Constant):
+                out.append(v.value)
+            elif isinstance(v, ast.FormattedValue) and v.conversion == -1 and v.format_spec is None:
+                out.append(v.value)
+            else:
+                return None
+        return out
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add) and _is_stringish(node):
+        left = string_template_parts(node.left, assigns)
+        right = string_template_parts(node.right, assigns)
+        left = left if left is not None else [node.left]
+        right = right if right is not None else [node.right]
+        return left + right
+    return None
+
+
+def _template_text(parts: list) -> tuple[str, list[ast.expr]]:
+    text, holes, in_str, esc = "", [], False, False
+    for p in parts:
+        if isinstance(p, str):
+            for ch in p:
+                if esc:
+                    esc = False
+                elif ch == "\\":
+                    esc = True
+                elif ch == '"':
+                    in_str = not in_str
+            text += p
+        else:
+            text += (_HOLE if in_str else '"' + _RAW + '"').format(len(holes))
+            holes.append(p)
+    return text, holes
+
+
+def _parse_template_json(parts: list) -> Any:
+    text, _ = _template_text(parts)
+    try:
+        return json.loads(text, strict=False)   # placeholders are control characters
+    except ValueError:
+        return None
+
+
+def _to_ast(value: Any, holes: list[ast.expr]) -> ast.expr:
+    if isinstance(value, dict):
+        return ast.Dict(keys=[_to_ast(k, holes) for k in value], values=[_to_ast(v, holes) for v in value.values()])
+    if isinstance(value, list):
+        return ast.List(elts=[_to_ast(v, holes) for v in value], ctx=ast.Load())
+    if isinstance(value, str) and "\u0001" in value:
+        pieces: list[ast.expr] = []
+        pos = 0
+        for m in _HOLE_RE.finditer(value):
+            if m.group(1) == "R":
+                raise DialectError("raw JSON fragment hole")
+            if m.start() > pos:
+                pieces.append(ast.Constant(value[pos:m.start()]))
+            pieces.append(copy.deepcopy(holes[int(m.group(2))]))
+            pos = m.end()
+        if pos < len(value):
+            pieces.append(ast.Constant(value[pos:]))
+        node = pieces[0]
+        for p in pieces[1:]:
+            node = ast.BinOp(left=node, op=ast.Add(), right=p)
+        return node
+    return ast.Constant(value)
+
+
+def _dictify_expr(node: ast.expr) -> ast.expr | None:
+    parts = string_template_parts(node)
+    if parts is None:
+        return None
+    text, holes = _template_text(parts)
+    try:
+        value = json.loads(text, strict=False)   # placeholders are control characters
+    except ValueError:
+        return None
+    if not isinstance(value, (dict, list)):
+        return None
+    try:
+        return _to_ast(value, holes)
+    except DialectError:
+        return None
+
+
+def dictify_bodies(code: str, *, fetch_tool: str = "api_fetch") -> tuple[str, list[str], list[str]]:
+    """Mechanical, LLM-free rewrite of JSON built by string concatenation into dict literals, for the ``body`` and
+    ``params`` of fetch calls (directly, or through a local assigned once). Only when every hole sits inside a JSON
+    string (so the value of the hole becomes the value of that string, exactly as before, minus the quoting bug).
+    Returns (new code, rewritten sites, sites left as they were)."""
+    tree = ast.parse(code)
+    fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef))
+    assigns_nodes: dict[str, list[ast.Assign]] = {}
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
+            assigns_nodes.setdefault(n.targets[0].id, []).append(n)
+    done, left = [], []
+    for cs in call_sites(fn):
+        if cs.tool != fetch_tool:
+            continue
+        for kw in cs.node.keywords:
+            if kw.arg not in ("body", "params"):
+                continue
+            if isinstance(kw.value, ast.Name) and len(assigns_nodes.get(kw.value.id, [])) == 1:
+                asg = assigns_nodes[kw.value.id][0]
+                new = _dictify_expr(asg.value)
+                if new is not None:
+                    asg.value = new
+                    done.append(f"line {cs.lineno}: {kw.arg} via {kw.value.id}")
+                elif _is_stringish(asg.value):
+                    left.append(f"line {cs.lineno}: {kw.arg} via {kw.value.id} (not a JSON template with "
+                                "string-only holes)")
+                continue
+            new = _dictify_expr(kw.value)
+            if new is not None:
+                kw.value = new
+                done.append(f"line {cs.lineno}: {kw.arg}")
+            elif _is_stringish(kw.value):
+                left.append(f"line {cs.lineno}: {kw.arg} (not a JSON template with string-only holes)")
+    ast.fix_missing_locations(tree)
+    return ast.unparse(tree) + "\n", done, left
+
+
+__all__ = ["RUNTIME_NAMES", "V1_RUNTIME_NAMES", "NAMESPACES", "SWM2_BUILTINS", "DIALECT_HELPERS", "DialectError",
+           "Extraction", "ExtractedEffect", "Literal", "parse_function", "v1_check", "bound_names",
+           "unresolved_names", "call_sites", "fold_template", "norm_url_template", "template_regex", "url_key",
+           "body_kind", "extract_effects", "capability_matches", "extract_literals", "dictify_bodies",
+           "string_template_parts", "HTTP_WRITE_METHODS"]

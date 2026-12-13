@@ -1,0 +1,22 @@
+trajectories: 12; primitive steps: 390; api_search: 116 (30%); failed calls: 41 (11%)
+recurring sub-procedures (n-grams of 2-4 non-discovery steps in >= 2 tasks; maximal): 4
+   2 tasks | GET gmail:gmail/v1/users/me/messages  ->  GET gmail:gmail/v1/users/me/labels
+   2 tasks | GET slack:api/conversations.list  ->  POST slack:api/chat.postMessage
+   2 tasks | GET gmail:gmail/v1/users/me/messages  ->  GET googleapis:drive/v3/files
+   2 tasks | base64_encode  ->  POST gmail:gmail/v1/users/me/messages/send
+
+write endpoints used successfully, by number of tasks:
+   3  POST gmail:gmail/v1/users/me/messages/send
+   2  POST slack:api/chat.postMessage
+   2  POST gql:graphql/public
+   1  POST app:api/1.0/tasks/{id}/addTag
+   1  POST app:api/1.0/tasks
+   1  POST app:api/1.0/sections/sec_feb/addTask
+   1  POST api:crm/v3/objects/contacts
+   1  POST googleads:v19/customers/{id}/{id}
+   1  POST googleads:v19/customers/{id}/offlineUserDataJobs/{id}
+   1  POST api:crm/v3/objects/tickets
+   1  PATCH {id}:api/v2/tickets/{id}
+   1  POST {id}:services/data/{id}/sobjects/CampaignMember
+   1  POST gmail:gmail/v1/users/me/drafts
+   1  POST api:contacts/{id}/notes

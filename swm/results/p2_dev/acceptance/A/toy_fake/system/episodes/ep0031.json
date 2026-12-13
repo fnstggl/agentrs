@@ -1,0 +1,405 @@
+{
+ "episode": "ep0031",
+ "evidence_id": "toyshop:ep0031",
+ "ref": "toy-s0-0030",
+ "t": 30,
+ "scope": "shop/refunds",
+ "config": {
+  "engine": "E4",
+  "l1": null,
+  "in_task_learning": true,
+  "l2": true,
+  "l3_every": 10,
+  "briefing_tokens": 1500,
+  "use_knowledge_plugin": true,
+  "use_wm_plugin": true,
+  "wm_predict_tool": true,
+  "note_bits": 2.0,
+  "l1_threshold_bits": 3.0,
+  "l1_max_calls": 2,
+  "l1_max_tokens": 1200,
+  "l2_max_turns": 6,
+  "l2_max_tool_calls": 16,
+  "l2_max_tokens": 3000,
+  "l2_max_writes": 8,
+  "max_turns": 30,
+  "max_actions": 200,
+  "obs_limit": 3000,
+  "exec_max_tokens": 4096,
+  "l3_margin": 0.02,
+  "l3_held_back": 200
+ },
+ "instruction": "Handle these customer refund requests with the tools (get_order, refund, escalate):\n- order O-05161: the customer asks for a refund of $60\nReply 'done' when every request is handled.",
+ "knowledge": {
+  "package": {
+   "tokens": 1451,
+   "budget": 1500,
+   "catalog_ids": [
+    "x-worked-example-refund-then-escalate-with",
+    "m-if-action-refund-and-args-amount-60-0-then",
+    "x-worked-example-refund-with-outcomes-error-10",
+    "f-if-action-escalate-and-args-order-id-prefix-o",
+    "m-if-action-escalate-and-args-order-id-prefix-o",
+    "f-if-action-get-order-and-args-order-id-prefix-o",
+    "m-if-action-get-order-and-args-order-id-prefix-o",
+    "f-if-action-escalate-then-status-ok",
+    "m-if-action-escalate-then-shape-text-escalated-id",
+    "r-if-action-escalate-and-order-total-200-then",
+    "r-if-action-escalate-and-order-total-300-then",
+    "x-worked-example-reads-only-with-outcomes",
+    "f-if-action-get-order-then-status-ok",
+    "m-if-action-get-order-then-shape-obj-order-id",
+    "f-if-action-refund-and-args-order-id-prefix-o-and",
+    "f-if-action-refund-and-args-order-id-prefix-o-and-2",
+    "r-if-action-refund-and-args-order-id-prefix-o"
+   ],
+   "question_ids": [
+    "q-why-does-refund-give-status-err-error-refund",
+    "q-why-does-refund-give-status-err-error-amount"
+   ],
+   "briefing_scopes": [
+    "shop/refunds"
+   ],
+   "omitted": {
+    "open_questions": 11,
+    "catalog": 10
+   },
+   "sha256": "03306d3a363afed77677a32033f4e2f218b8716de587d4cd23c2dde7c54b4819",
+   "repo_head": "567d8b9fdd16e985a8aa3788feb77d60d239e6cf"
+  },
+  "pulls": [
+   {
+    "turn": 0,
+    "args": {
+     "name": "search",
+     "args": {
+      "query": "refund escalate order"
+     }
+    },
+    "chars": 1937,
+    "result": "[c-r-if-action-escalate-and-order-total-200-then] (contradiction, confirmed, shop/refunds) Conflict: [r-if-action-escalate-and-order-total-200-then] IF action = \"escalate\" AND order.total > 200 THEN reward = 1.0 vs [r-if-action-escalate-and-order-total-300-then] IF action = \"escalate\" AND order.total <= 300 THEN reward = 0.0\n[q-which-holds-r-if-action-escalate-and-order] (question, hypothesis, shop/refunds) Which holds: r-if-action-escalate-and-order-total-200-then or r-if-action-escalate-and-or"
+   }
+  ]
+ },
+ "wm": {
+  "steps": [
+   {
+    "step": 0,
+    "turn": 1,
+    "source": "llm",
+    "action": "get_order",
+    "key": "get_order",
+    "args": {
+     "order_id": "O-05161"
+    },
+    "ok": true,
+    "obs": "{\"order_id\": \"O-05161\", \"status\": \"pending\", \"total\": 800.0}",
+    "obs_sha": "7f86028f622071ec",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{order_id,status,total}",
+      "p": 0.9809,
+      "abstained": false,
+      "hyps": [
+       "H-508231716d",
+       "H-9f2be08b7c",
+       "H-2849fd6ef5"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9839,
+      "abstained": false,
+      "hyps": [
+       "H-df645433cf",
+       "H-d828871ce5",
+       "H-d16ccadfa9"
+      ]
+     }
+    },
+    "id": "toyshop:ep0031:0",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{order_id,status,total}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 1,
+    "turn": 3,
+    "source": "llm",
+    "action": "refund",
+    "key": "refund",
+    "args": {
+     "order_id": "O-05161",
+     "amount": 60.0
+    },
+    "ok": false,
+    "obs": "Error: order is not delivered",
+    "obs_sha": "bb52644397a7870b",
+    "status": "err:Error: order is not delivered",
+    "prediction": {
+     "reward": {
+      "value": 1.0,
+      "p": 0.9758,
+      "abstained": false,
+      "hyps": [
+       "H-33d296eb2a",
+       "H-710f7499af",
+       "H-bbda4bef05"
+      ]
+     },
+     "shape": {
+      "value": "text:Error: order is not delivered",
+      "p": 0.6814,
+      "abstained": false,
+      "hyps": [
+       "H-5af43b5df9",
+       "H-ea34e8e5d7",
+       "H-d943073ba1"
+      ]
+     },
+     "status": {
+      "value": "err:Error: order is not delivered",
+      "p": 0.6814,
+      "abstained": false,
+      "hyps": [
+       "H-e2fc678c1f",
+       "H-bd5a8cd9e9",
+       "H-7e571157b7"
+      ]
+     }
+    },
+    "id": "toyshop:ep0031:1",
+    "outcome": {
+     "status": "err:Error: order is not delivered",
+     "shape": "text:Error: order is not delivered"
+    },
+    "events": [
+     {
+      "id": "S00303",
+      "kind": "hypothesis_refuted",
+      "transition_id": "toyshop:ep0031:1",
+      "target": "status",
+      "action": "refund",
+      "observed": "err:Error: order is not delivered",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-f1a1c93488"
+      ],
+      "new_hypothesis_ids": [
+       "H-3493d5c83d",
+       "H-7855b23c0e",
+       "H-37863eab90",
+       "H-53f43d083d",
+       "H-d1825f930d"
+      ]
+     },
+     {
+      "id": "S00304",
+      "kind": "hypothesis_refuted",
+      "transition_id": "toyshop:ep0031:1",
+      "target": "status",
+      "action": "refund",
+      "observed": "err:Error: order is not delivered",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-bc6a470776"
+      ],
+      "new_hypothesis_ids": []
+     }
+    ],
+    "new_hypotheses": [
+     "H-823f81bbfa",
+     "H-b8e461114b",
+     "H-e43ef49cfe",
+     "H-4b0e695d33",
+     "H-7758df2c67",
+     "H-5399667ef1",
+     "H-958d26ceaf",
+     "H-8931e26b75",
+     "H-3493d5c83d",
+     "H-7855b23c0e",
+     "H-37863eab90",
+     "H-53f43d083d",
+     "H-d1825f930d",
+     "H-d69533632e"
+    ],
+    "note": null
+   }
+  ],
+  "l1": [],
+  "predict_calls": [
+   {
+    "turn": 2,
+    "after_step": 0,
+    "action": "refund",
+    "key": "refund",
+    "args": {
+     "order_id": "O-05161",
+     "amount": 60.0
+    },
+    "prediction": {
+     "reward": {
+      "value": 1.0,
+      "p": 0.9758,
+      "abstained": false,
+      "hyps": [
+       "H-33d296eb2a",
+       "H-710f7499af",
+       "H-bbda4bef05"
+      ]
+     },
+     "shape": {
+      "value": "text:Error: order is not delivered",
+      "p": 0.6814,
+      "abstained": false,
+      "hyps": [
+       "H-5af43b5df9",
+       "H-ea34e8e5d7",
+       "H-d943073ba1"
+      ]
+     },
+     "status": {
+      "value": "err:Error: order is not delivered",
+      "p": 0.6814,
+      "abstained": false,
+      "hyps": [
+       "H-e2fc678c1f",
+       "H-bd5a8cd9e9",
+       "H-7e571157b7"
+      ]
+     }
+    },
+    "rule_ids": [
+     "H-33d296eb2a",
+     "H-5af43b5df9",
+     "H-710f7499af",
+     "H-7e571157b7",
+     "H-90dfecfedf",
+     "H-993c98bf88",
+     "H-bbda4bef05",
+     "H-bd5a8cd9e9",
+     "H-d943073ba1",
+     "H-e2fc678c1f",
+     "H-ea34e8e5d7"
+    ]
+   }
+  ],
+  "replayed_events": [],
+  "feedback_events": []
+ },
+ "transitions": [
+  {
+   "env": "toyshop",
+   "task_id": "ep0031",
+   "step": 0,
+   "action": "get_order",
+   "args": {
+    "order_id": "O-05161"
+   },
+   "ok": true,
+   "observation": "{\"order_id\": \"O-05161\", \"status\": \"pending\", \"total\": 800.0}",
+   "source": "llm",
+   "turn": 1,
+   "t": 1796859869.3222935,
+   "obs_digest": "68aca132fc41"
+  },
+  {
+   "env": "toyshop",
+   "task_id": "ep0031",
+   "step": 1,
+   "action": "refund",
+   "args": {
+    "order_id": "O-05161",
+    "amount": 60.0
+   },
+   "ok": false,
+   "observation": "Error: order is not delivered",
+   "source": "llm",
+   "turn": 3,
+   "t": 1796859869.3253026,
+   "obs_digest": "9747ac835f00"
+  }
+ ],
+ "final": "done",
+ "stopped": "final",
+ "notes": [],
+ "tool_calls": [
+  {
+   "turn": 0,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 1,
+   "name": "get_order",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 2,
+   "name": "wm_predict",
+   "plugin": "wm",
+   "ok": true
+  },
+  {
+   "turn": 3,
+   "name": "refund",
+   "plugin": "",
+   "ok": false
+  }
+ ],
+ "feedback": {
+  "success": true,
+  "score": 1.0,
+  "text": "The reviewer checked the end state of the systems: the task was completed correctly.",
+  "id": "toyshop:ep0031:feedback"
+ },
+ "feedback_events": [],
+ "l0": {
+  "commit": "5d0acc1a34ccc537f4b7651c941c33d928524889",
+  "docket": [],
+  "n_surprises": 2
+ },
+ "usage_delta": {
+  "executor": {
+   "cost_usd": 0.0,
+   "calls": 5,
+   "prompt_tokens": 796,
+   "completion_tokens": 63
+  },
+  "learner_L1": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_L2": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_L3": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_total": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  }
+ }
+}

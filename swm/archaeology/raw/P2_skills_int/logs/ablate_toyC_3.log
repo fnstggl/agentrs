@@ -1,0 +1,39 @@
+roots: /tmp/claude-0/s/037109926040/scratchpad/diag/r3
+{"variant": "on_hide_all", "seconds": 34.7, "success_all60": 0.6, "success_recorded_comparison_set": 0.6364, "success_by_block_of_10": [3, 4, 9, 7, 7, 6], "wrong_decisions": {"escalate (expected none)": 29, "none (expected escalate)": 2}, "skill_writes": {"skill:do_escalate": 13, "skill:do_refund": 15}, "wm_transitions_by_source": {"llm": 228}, "skills_by_status": {"candidate": 0, "admitted_L1": 0, "admitted_L2": 0, "trusted": 2, "suspect": 1, "retired": 0}}
+{"variant": "on_hide_probe", "seconds": 37.2, "success_all60": 0.2667, "success_recorded_comparison_set": 0.2727, "success_by_block_of_10": [3, 2, 3, 3, 1, 4], "wrong_decisions": {"escalate (expected none)": 46, "none (expected escalate)": 10}, "skill_writes": {"skill:do_escalate": 9, "skill:do_refund": 7}, "wm_transitions_by_source": {"llm": 272, "skill:do_escalate": 27, "skill:do_refund": 18}, "skills_by_status": {"candidate": 0, "admitted_L1": 0, "admitted_L2": 2, "trusted": 0, "suspect": 1, "retired": 0}}
+{"variant": "on_hide_reads", "seconds": 37.2, "success_all60": 0.4833, "success_recorded_comparison_set": 0.5455, "success_by_block_of_10": [3, 3, 5, 7, 5, 6], "wrong_decisions": {"escalate (expected none)": 26, "none (expected escalate)": 16}, "skill_writes": {"skill:do_escalate": 8, "skill:do_refund": 25}, "wm_transitions_by_source": {"llm": 202, "skill:do_escalate": 8, "skill:do_refund": 25}, "skills_by_status": {"candidate": 0, "admitted_L1": 0, "admitted_L2": 2, "trusted": 1, "suspect": 1, "retired": 0}}
+{"variant": "on_noretry_skill", "seconds": 46.3, "success_all60": 0.5667, "success_recorded_comparison_set": 0.4545, "success_by_block_of_10": [3, 4, 7, 8, 5, 7], "wrong_decisions": {"escalate (expected none)": 31, "none (expected escalate)": 2}, "skill_writes": {"skill:do_escalate": 11, "skill:do_refund": 21, "skill:seq_refund_escalate": 4}, "wm_transitions_by_source": {"llm": 218, "skill:do_escalate": 33, "probe:skills": 35, "skill:do_refund": 62, "skill:seq_refund_escalate": 12}, "skills_by_status": {"candidate": 0, "admitted_L1": 0, "admitted_L2": 0, "trusted": 2, "suspect": 2, "retired": 0}}
+{
+ "on": {
+  "(False,False)": 30,
+  "(True,True)": 15,
+  "(False,True)": 14,
+  "(True,False)": 1
+ },
+ "on_noexec": {
+  "(False,False)": 31,
+  "(True,True)": 29
+ },
+ "on_hide_all": {
+  "(False,False)": 19,
+  "(True,True)": 24,
+  "(True,False)": 12,
+  "(False,True)": 5
+ },
+ "on_hide_probe": {
+  "(False,False)": 30,
+  "(True,True)": 15,
+  "(False,True)": 14,
+  "(True,False)": 1
+ },
+ "on_hide_reads": {
+  "(False,False)": 31,
+  "(True,True)": 29
+ },
+ "on_noretry_skill": {
+  "(False,False)": 18,
+  "(True,True)": 21,
+  "(True,False)": 13,
+  "(False,True)": 8
+ }
+}

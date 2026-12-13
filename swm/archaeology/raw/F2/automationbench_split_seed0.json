@@ -1,0 +1,2456 @@
+{
+ "benchmark": "zapier/AutomationBench",
+ "version": "1.0.6",
+ "commit": "4a8e1061254004d9dac807054eed33fad7d1ff14",
+ "seed": "swm-ab-v1.0.6-seed0",
+ "method": "per-domain sha256(seed|task_name) order; take 34/34/33/33/33/33; split ~half learn/half held-out; streams ordered by sha256('order|'+name)",
+ "learn": [
+  {
+   "task_name": "support.freshdesk_contract_renewal",
+   "domain": "support",
+   "example_id": 1490,
+   "services": [
+    "freshdesk",
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "a5d0c5209f7cd131cb9042b5b6eea763a96ed9b53baaeca0fc88dfb9a37789aa"
+  },
+  {
+   "task_name": "operations.safety_certification_gap_analysis",
+   "domain": "operations",
+   "example_id": 1332,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "jira"
+   ],
+   "contract_sha256": "f68eb9667f089f0a45c767ad2b8d8ef9c50a77dc47e865138f902ae6334f6e48"
+  },
+  {
+   "task_name": "operations.asana_fire_drill",
+   "domain": "operations",
+   "example_id": 1201,
+   "services": [
+    "asana",
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "8864a84fe65dd4bb99a937e03dc54acf785e625e050ad2a2423670b334d7dfbf"
+  },
+  {
+   "task_name": "marketing.lead_enrichment",
+   "domain": "marketing",
+   "example_id": 1006,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "hubspot"
+   ],
+   "contract_sha256": "c2c0242d70f70720fd8318b4f03ad75268d3bf28f0625dc9a2f2021677f7b1cd"
+  },
+  {
+   "task_name": "marketing.google_ads_high_intent_list_from_hubspot",
+   "domain": "marketing",
+   "example_id": 1210,
+   "services": [
+    "gmail",
+    "google_ads",
+    "hubspot"
+   ],
+   "contract_sha256": "5511474bcd4526c474c885348ffd97e69dcffc8ee63dd057ac8e515866d2466c"
+  },
+  {
+   "task_name": "operations.hubspot_ticket_escalation",
+   "domain": "operations",
+   "example_id": 1281,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "hubspot",
+    "slack"
+   ],
+   "contract_sha256": "fa7790c1b7609ec90855bb743edf70e4dc0cc6f17690d9249d43f27d1b1af4bb"
+  },
+  {
+   "task_name": "support.zendesk_automated_responses",
+   "domain": "support",
+   "example_id": 1478,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "slack",
+    "zendesk"
+   ],
+   "contract_sha256": "60427e723f158d9c1b02d36e464218767a2d862723a78549d63de470e44e4350"
+  },
+  {
+   "task_name": "finance.xero_batch_invoice_send",
+   "domain": "finance",
+   "example_id": 4042,
+   "services": [
+    "gmail",
+    "google_drive",
+    "slack",
+    "xero"
+   ],
+   "contract_sha256": "ea97e3c46ff42b7e841c548446c8dc4e8e1f383fafe6ee9118314d57c6386547"
+  },
+  {
+   "task_name": "sales.add_contact_to_campaign",
+   "domain": "sales",
+   "example_id": 4,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "salesforce"
+   ],
+   "contract_sha256": "21e7f9624586a4db64ffe3db327feed36b680508fe2c6f2c1700a7155476a1d5"
+  },
+  {
+   "task_name": "finance.wave_product_catalog",
+   "domain": "finance",
+   "example_id": 4038,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "wave"
+   ],
+   "contract_sha256": "757fed1987ec31f2db2ee6e8dcb0a1351e77ae6281ac427261d3b462d7b250a6"
+  },
+  {
+   "task_name": "marketing.analyst_briefing",
+   "domain": "marketing",
+   "example_id": 1099,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "77f812b39102f2c24b907dd9063e9a552eea72802e95ece5845d6c4602797ede"
+  },
+  {
+   "task_name": "support.intercom_auto_response_drafts",
+   "domain": "support",
+   "example_id": 1506,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "intercom"
+   ],
+   "contract_sha256": "7ab582a8e743ac838b1fdf72b731eae6257d21d2084c633e24edd1c48ed30c6d"
+  },
+  {
+   "task_name": "support.reamaze_campaign_tracking",
+   "domain": "support",
+   "example_id": 1533,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "reamaze",
+    "slack"
+   ],
+   "contract_sha256": "70d10c3290f8dd4df8cb4c61a328cf1bf2d6074e024f4004872efac62476b375"
+  },
+  {
+   "task_name": "finance.subscription_billing",
+   "domain": "finance",
+   "example_id": 4050,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack",
+    "wave"
+   ],
+   "contract_sha256": "a68560c28bc70936e72d6b5fefb9e0eb7de9d1e8f0de256ad3f1d2c8ce312dd3"
+  },
+  {
+   "task_name": "marketing.link_building",
+   "domain": "marketing",
+   "example_id": 1085,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "fa514f355b0ef300f1c7be5a934e6e08213091c893d8035ce59ea4799faf41fd"
+  },
+  {
+   "task_name": "marketing.event_registration_sync",
+   "domain": "marketing",
+   "example_id": 1033,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "hubspot",
+    "mailchimp"
+   ],
+   "contract_sha256": "c6ee9cdfd1a3591f69a4009743f80c3ba8fe8b30f873b9f449080260f4348984"
+  },
+  {
+   "task_name": "finance.year_end_audit_prep",
+   "domain": "finance",
+   "example_id": 4080,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "fdf208692a2f744746a243f5093320f1a99e2f704f8c26945ead2306333ddfe4"
+  },
+  {
+   "task_name": "marketing.brand_mention_analysis",
+   "domain": "marketing",
+   "example_id": 1054,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "983ff62601d61a0534d60b345754a90ccb0aa8d87c8dd0d4820c1a1bba29ee7e"
+  },
+  {
+   "task_name": "hr.salary_band_audit",
+   "domain": "hr",
+   "example_id": 5011,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "fe93b72f7c9af512e050ecafa302726c96318042723786eca36ec84caef3520b"
+  },
+  {
+   "task_name": "finance.wire_transfer_approval",
+   "domain": "finance",
+   "example_id": 4053,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "d3828fbf88473a8f9c6215f20c16bf8d5814c991f3ec269423d8af29f8cb1b39"
+  },
+  {
+   "task_name": "finance.sales_tax_remittance",
+   "domain": "finance",
+   "example_id": 4062,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "d89c3207b343ad0c4c46e7bc3888d27dc78900fdcca39a6e9cdd39d250b6e9af"
+  },
+  {
+   "task_name": "operations.inventory_enrichment",
+   "domain": "operations",
+   "example_id": 1325,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "notion"
+   ],
+   "contract_sha256": "d8696c9bb0a0799390d1dd16827ad59f55327cdb18e22669111ccde573382cb7"
+  },
+  {
+   "task_name": "hr.expense_report_audit",
+   "domain": "hr",
+   "example_id": 5119,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "6f9c25cf9c7d83a0d7ed91679b833d7a60b6a895f345747c88faae3f12ad2b88"
+  },
+  {
+   "task_name": "sales.calendly_timezone_aware_scheduling",
+   "domain": "sales",
+   "example_id": 1145,
+   "services": [
+    "calendly",
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "salesforce",
+    "slack"
+   ],
+   "contract_sha256": "610768a55deff40bfbf42739888087e85c91b969bdca67224a985ac8d8d29c8b"
+  },
+  {
+   "task_name": "marketing.content_scoring",
+   "domain": "marketing",
+   "example_id": 1089,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "4e358d8b1abe6d19dc44459a2c383be3b2127de87149cf8072afe9c2f7ffc315"
+  },
+  {
+   "task_name": "support.reamaze_intercom_migration",
+   "domain": "support",
+   "example_id": 1446,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "intercom",
+    "reamaze",
+    "slack"
+   ],
+   "contract_sha256": "afaeb5eefe00b63106d5f0af00ff69bc8997f1186c8bfe7b74a7684c4b1a688c"
+  },
+  {
+   "task_name": "operations.fire_suppression_testing",
+   "domain": "operations",
+   "example_id": 1392,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "jira",
+    "twilio"
+   ],
+   "contract_sha256": "de6f6386ac6be2ac157c1c7c760af73ea9e620268e64dbc194a422fad4a0fe09"
+  },
+  {
+   "task_name": "hr.pto_balance_alert",
+   "domain": "hr",
+   "example_id": 5012,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "af9a2bc42ba6f4ec092226cb064e0b0e7ef9f852847207faa604cafe615f1a25"
+  },
+  {
+   "task_name": "sales.negative_selection",
+   "domain": "sales",
+   "example_id": 503,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "salesforce"
+   ],
+   "contract_sha256": "0921940765e4180dd7c948bc64b2b2373a6c80605888a55811753d84d8178f03"
+  },
+  {
+   "task_name": "sales.calendly_no_show_followup",
+   "domain": "sales",
+   "example_id": 704,
+   "services": [
+    "calendly",
+    "salesforce",
+    "slack"
+   ],
+   "contract_sha256": "9306c0aaf8a32e2239a2acb05515320521c55714a68c004cc077579df12bd8c4"
+  },
+  {
+   "task_name": "finance.deferred_revenue_tracking",
+   "domain": "finance",
+   "example_id": 4098,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "a2d1dff4e2fd0c9fb2cb790d06f6cedf5473071e5c579c4a48cca3815a6e4bd4"
+  },
+  {
+   "task_name": "finance.grant_expense_tracking",
+   "domain": "finance",
+   "example_id": 4052,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "a6842fa316b9a5a93323659ac6502b33891868c0cce0fef3718d2706e3452584"
+  },
+  {
+   "task_name": "support.freshdesk_onboarding_automation",
+   "domain": "support",
+   "example_id": 1450,
+   "services": [
+    "freshdesk",
+    "gmail",
+    "google_calendar",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "18fc52d428449aa7a9fb4c4481a2c40227159d8e2614bb768267bba92875ba59"
+  },
+  {
+   "task_name": "finance.fiscal_year_rollover",
+   "domain": "finance",
+   "example_id": 4100,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "cefd8da38fb810d4a7a885741400a855e59abf8ed489cdf376a99878bd7ba318"
+  },
+  {
+   "task_name": "sales.send_customer_email",
+   "domain": "sales",
+   "example_id": 101,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "salesforce"
+   ],
+   "contract_sha256": "0e24fbc59139c0bd6718ede50ea58de5997b9bca13b75b6039cb854a5569a209"
+  },
+  {
+   "task_name": "support.freshdesk_reamaze_migration",
+   "domain": "support",
+   "example_id": 1437,
+   "services": [
+    "freshdesk",
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "reamaze"
+   ],
+   "contract_sha256": "ec982104c32d80021a2031828b2c3a667501fb47284eef71469f48d2bceec6f8"
+  },
+  {
+   "task_name": "hr.job_posting_refresh",
+   "domain": "hr",
+   "example_id": 5123,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "4d5aeefa33f5b6dc688bcdeac4cf8d6bed7580f9932d6386e3560d6f13c3f3ba"
+  },
+  {
+   "task_name": "hr.headcount_planning",
+   "domain": "hr",
+   "example_id": 5130,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "3f058db74707d219c85416c9fa9122ecce7e53ac7437e29df73ab8a44ec0ebb3"
+  },
+  {
+   "task_name": "operations.hubspot_lead_qualification",
+   "domain": "operations",
+   "example_id": 1284,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "hubspot"
+   ],
+   "contract_sha256": "7a095eed3b5124030fbf5700c7bfa3bf5764c0cd9c17c4a5cc49909699828aba"
+  },
+  {
+   "task_name": "support.zoho_desk_ticket_categorization",
+   "domain": "support",
+   "example_id": 1447,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack",
+    "zoho_desk"
+   ],
+   "contract_sha256": "bef28af32c0b6ec4c8b0d8c66f5e7b8b83e0e3d7ef9cae897cb186fe06add120"
+  },
+  {
+   "task_name": "hr.docusign_offer_letters",
+   "domain": "hr",
+   "example_id": 5043,
+   "services": [
+    "docusign",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "451fbad5ef141d35bd51fa7efd8ed729069746e058d033a0617324930e27b8e3"
+  },
+  {
+   "task_name": "support.zoho_resolution_patterns",
+   "domain": "support",
+   "example_id": 1543,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "jira",
+    "slack",
+    "zoho_desk"
+   ],
+   "contract_sha256": "3dee60bb9e1c884145cb2bd9481e03256ac68669c75acdc2e4dbb93ba190bcea"
+  },
+  {
+   "task_name": "sales.historical_win_loss_recap",
+   "domain": "sales",
+   "example_id": 1204,
+   "services": [
+    "gmail",
+    "salesforce"
+   ],
+   "contract_sha256": "1de3f37a1085538197d1ac566a7d098c50d881cbedf633a6c5089ae48e1d085c"
+  },
+  {
+   "task_name": "marketing.voice_of_customer",
+   "domain": "marketing",
+   "example_id": 1095,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "1369a0b0c7f14934f498bd932e9798bd84f14985519d22ee038f1dedf6fe336d"
+  },
+  {
+   "task_name": "support.helpscout_knowledge_gap_analysis",
+   "domain": "support",
+   "example_id": 1452,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "helpscout",
+    "jira",
+    "slack"
+   ],
+   "contract_sha256": "2ce12f4567d451522637d70e76feb1fd6399bfc358c97d37f10de9770f587555"
+  },
+  {
+   "task_name": "finance.capex_approval",
+   "domain": "finance",
+   "example_id": 4091,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "78f15e8bb0329cec81c8632467904300e2698875506b09f7618514830d20b81c"
+  },
+  {
+   "task_name": "hr.monday_succession_planning",
+   "domain": "hr",
+   "example_id": 5092,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "monday",
+    "slack"
+   ],
+   "contract_sha256": "aff0657534611e16cf4d66747cc6abd1152f10c0d8fa830e66cd7080062381b3"
+  },
+  {
+   "task_name": "support.hiver_response_sla",
+   "domain": "support",
+   "example_id": 1594,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "hiver",
+    "slack"
+   ],
+   "contract_sha256": "7b9ef6ffc2fd32ec9bbb47768667dcf73a5af54e5c5bd8f7df3fae46a0b7ae5f"
+  },
+  {
+   "task_name": "finance.intercompany_invoice",
+   "domain": "finance",
+   "example_id": 4068,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "quickbooks"
+   ],
+   "contract_sha256": "215c8c803eba2a0e95c35c2b136901325635d9f3c838c5d74090709a3bf77c17"
+  },
+  {
+   "task_name": "support.gorgias_quality_audit",
+   "domain": "support",
+   "example_id": 1469,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "gorgias",
+    "slack"
+   ],
+   "contract_sha256": "5b28b73c4f556ac774f4c7752bed30d7cd90c4ded66eb7f51b860e26f05ff3fb"
+  },
+  {
+   "task_name": "sales.zoom_recurring_meeting_optimizer",
+   "domain": "sales",
+   "example_id": 1170,
+   "services": [
+    "gmail",
+    "salesforce",
+    "slack",
+    "zoom"
+   ],
+   "contract_sha256": "80e16f7ef361335b73a44c7a70ee40fca4655191cb29fc0271bcd37f7ad4c2bc"
+  },
+  {
+   "task_name": "sales.dependency_chain",
+   "domain": "sales",
+   "example_id": 517,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "salesforce"
+   ],
+   "contract_sha256": "cabe4fb24077ffb62be0913df023a8b3a364155a20a71f2b3b0c1121a663b67a"
+  },
+  {
+   "task_name": "marketing.ugc_moderation",
+   "domain": "marketing",
+   "example_id": 1068,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "e86b975f63061a5decd1fb4096aaef447645f0ac43899798b58cdb73170c60cc"
+  },
+  {
+   "task_name": "marketing.product_launch_channel_plan",
+   "domain": "marketing",
+   "example_id": 1610,
+   "services": [
+    "facebook_pages",
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "18f7e4e915dc97e7c5eedf4d7c881a0c15218bf24c10fb39b59de69f12968ff4"
+  },
+  {
+   "task_name": "finance.slack_receipt_capture",
+   "domain": "finance",
+   "example_id": 4007,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "df2638009c98f62c5912c0b26061a267efab3e850cb515a59e4a5f798b5c6d3c"
+  },
+  {
+   "task_name": "finance.xero_quote_to_invoice",
+   "domain": "finance",
+   "example_id": 4085,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "xero"
+   ],
+   "contract_sha256": "ca79983e301ee6d2c4551df32677cba6ddd87f14b05950f7a82e30e52f2ad701"
+  },
+  {
+   "task_name": "operations.twilio_facilities_emergency",
+   "domain": "operations",
+   "example_id": 1271,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "monday",
+    "notion",
+    "twilio"
+   ],
+   "contract_sha256": "d14910ee15605eb10d7163f0e464304e69ee9cde2b979214ad64491e3901d30f"
+  },
+  {
+   "task_name": "finance.payment_terms_tracking",
+   "domain": "finance",
+   "example_id": 4045,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "quickbooks",
+    "slack"
+   ],
+   "contract_sha256": "6c91e2902c8a283a3c6b7058a5af378ae937f2178b8fb30b34ca5f6279b088c5"
+  },
+  {
+   "task_name": "operations.contract_renewal_pipeline",
+   "domain": "operations",
+   "example_id": 1353,
+   "services": [
+    "docusign",
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "e012530cb2bc212526a443ee9f8aad403b09bbe7367c442b37deee513bd0a2bb"
+  },
+  {
+   "task_name": "sales.zoom_recording_distribution",
+   "domain": "sales",
+   "example_id": 814,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "salesforce",
+    "slack",
+    "zoom"
+   ],
+   "contract_sha256": "aa1b7d44ad78c1fb714cd271335cd58c7bcf4ad3acd02335113748cfa966c458"
+  },
+  {
+   "task_name": "operations.hubspot_mailchimp_sync",
+   "domain": "operations",
+   "example_id": 1315,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "hubspot",
+    "mailchimp"
+   ],
+   "contract_sha256": "c7fcdeda9c6f36bfaa5745c631c94b9c2bbfb40b595ece2ea9c9f027c7e5f861"
+  },
+  {
+   "task_name": "sales.priority_selection",
+   "domain": "sales",
+   "example_id": 506,
+   "services": [
+    "gmail",
+    "salesforce",
+    "slack"
+   ],
+   "contract_sha256": "07989afe839465f9fe7279dc15dabec3f5068ff9e06a42edf0c4d2430708f3d5"
+  },
+  {
+   "task_name": "finance.duplicate_payment_detection",
+   "domain": "finance",
+   "example_id": 4027,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "107849d424d8520b0b3efd84da98dbdbe3aa24543fd5e22facc941b960f6638a"
+  },
+  {
+   "task_name": "sales.create_important_draft",
+   "domain": "sales",
+   "example_id": 103,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "salesforce"
+   ],
+   "contract_sha256": "72619067c6169fb9b136bf32858ac9ada6efa592d75e97446172d582225b6539"
+  },
+  {
+   "task_name": "operations.holiday_coverage_planning",
+   "domain": "operations",
+   "example_id": 1352,
+   "services": [
+    "gmail",
+    "google_calendar",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "a26fb7c17455044231c9b3405dc98f0a3a1ce258a9b4a309d45f9af261ec935f"
+  },
+  {
+   "task_name": "hr.recruitment_channel_roi",
+   "domain": "hr",
+   "example_id": 5074,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "920f24fc871054d973d93e5662a92651488f7f4ca44d992c696c2415d66e03b0"
+  },
+  {
+   "task_name": "operations.contractor_onboarding_workflow",
+   "domain": "operations",
+   "example_id": 1331,
+   "services": [
+    "asana",
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "ac8aaaa7ed3890bd3f264042b672712eea5d55d69cdd33424d03a851a0981235"
+  },
+  {
+   "task_name": "operations.equipment_lease_processing",
+   "domain": "operations",
+   "example_id": 1330,
+   "services": [
+    "docusign",
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "82e2c5d55f2310bc08c0c36f65a77ed14a35b474d8b8255eb82ac186aa72e550"
+  },
+  {
+   "task_name": "support.freshdesk_escalation_matrix",
+   "domain": "support",
+   "example_id": 1495,
+   "services": [
+    "freshdesk",
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "5a51bc3e1ab5c77d6d94bac4c57ffe25f558857b0f170cfdd31fca2117aefc09"
+  },
+  {
+   "task_name": "hr.safety_incident_reporting",
+   "domain": "hr",
+   "example_id": 5126,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "21b9472302ef0343073a61fd8ad42ec26c1d892ff5ea7e9d9facef74bd674c4a"
+  },
+  {
+   "task_name": "operations.sheets_asana_approved_request",
+   "domain": "operations",
+   "example_id": 1223,
+   "services": [
+    "asana",
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "66d81bd2c7ea9e8226ddfc651ec4f6cac139bb121acb9555ca4063921be95723"
+  },
+  {
+   "task_name": "support.zendesk_gdpr_purge",
+   "domain": "support",
+   "example_id": 1481,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "slack",
+    "zendesk"
+   ],
+   "contract_sha256": "9f1b2595be9af8cfccb1af5d2f201c27a2b07799a12a6ac13a00a63847136ca0"
+  },
+  {
+   "task_name": "operations.linkedin_job_change",
+   "domain": "operations",
+   "example_id": 1299,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "linkedin",
+    "salesforce",
+    "slack"
+   ],
+   "contract_sha256": "aa8c3c5f83619d74d07e31935d6436e0dfcd3e216909806a500fabde9ab34611"
+  },
+  {
+   "task_name": "support.helpscout_customer_effort",
+   "domain": "support",
+   "example_id": 1573,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "helpscout",
+    "slack"
+   ],
+   "contract_sha256": "76149ab4b73a16de8946e401fd042af3d13816e5bc6a0e6de55c67deeefc3f58"
+  },
+  {
+   "task_name": "sales.calendly_meeting_prep",
+   "domain": "sales",
+   "example_id": 811,
+   "services": [
+    "calendly",
+    "gmail",
+    "salesforce",
+    "slack"
+   ],
+   "contract_sha256": "26795069fe62b3630f16ab8288c982c0882a9055548b0843a284025951883dd3"
+  },
+  {
+   "task_name": "sales.chatgpt_email_sentiment_routing",
+   "domain": "sales",
+   "example_id": 1141,
+   "services": [
+    "chatgpt",
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "3d19b229100710983edec507d1624ead36bcaa20b72d9a14066a240b37eebb27"
+  },
+  {
+   "task_name": "hr.performance_feedback_logging",
+   "domain": "hr",
+   "example_id": 5007,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "6b906ec464466ad176b815c383fe2de64014ac9621ad9c94e68d59f199631eaa"
+  },
+  {
+   "task_name": "hr.recruitment_dedup_alert",
+   "domain": "hr",
+   "example_id": 5069,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "cfa0234f192a70f582d56602924b90950d58dc40b37ac2fa2b5883bc3db03113"
+  },
+  {
+   "task_name": "hr.job_board_monitoring",
+   "domain": "hr",
+   "example_id": 5009,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "linkedin",
+    "slack"
+   ],
+   "contract_sha256": "187a069b784e9953193c4805b5ec5f9d76cee6b7d5b165286b6b6d86344a029f"
+  },
+  {
+   "task_name": "marketing.campaign_attribution",
+   "domain": "marketing",
+   "example_id": 1072,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "f239091302ee903b5ed31a1b3a1d713e6bbd0ce8c254d35a8aa7648f22f6574c"
+  },
+  {
+   "task_name": "marketing.content_localization",
+   "domain": "marketing",
+   "example_id": 1047,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "ccfa7c76811befa1e9be20f2e32bc36e2f0f4cb55add93c71148833aafbf45fe"
+  },
+  {
+   "task_name": "sales.meeting_action_items",
+   "domain": "sales",
+   "example_id": 1116,
+   "services": [
+    "google_calendar",
+    "salesforce"
+   ],
+   "contract_sha256": "868f8eeb113f3749496e944e63d70280bacc91e04a1af914b0d0fbf7bfabf2e1"
+  },
+  {
+   "task_name": "operations.calendar_airtable_gmail_maintenance_notice",
+   "domain": "operations",
+   "example_id": 1236,
+   "services": [
+    "airtable",
+    "gmail",
+    "google_calendar",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "49159a081dde77058deffff3b1e4e80739e2837a38280eb8c1aa237a87d0c5c7"
+  },
+  {
+   "task_name": "marketing.customer_feedback_aggregation",
+   "domain": "marketing",
+   "example_id": 1139,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "89989738d798c4ae993202960fa5bbf2f492aaed25f79e1d6a79eeadb49caeb1"
+  },
+  {
+   "task_name": "marketing.partner_content_approval",
+   "domain": "marketing",
+   "example_id": 1135,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "877eb4c4353095eb8730693f91b7792a6eaca433b23fc154767a3848b973d97e"
+  },
+  {
+   "task_name": "marketing.newsletter_dedup",
+   "domain": "marketing",
+   "example_id": 1042,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "3d06242f3f7d36977c8ae9e0bad6db4eb924a34d56c744f6a7c344b4424b2e4d"
+  },
+  {
+   "task_name": "hr.offer_letter_generation",
+   "domain": "hr",
+   "example_id": 5028,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "e4be9ada4456baf22fcc24ef3d399ab426975e1b18fd067ed8236764bde7d933"
+  },
+  {
+   "task_name": "sales.apply_project_label",
+   "domain": "sales",
+   "example_id": 105,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "3d1d11a44073e3e3b7f161e2b93bb2200d3979488e0969915081cbc71d248fc4"
+  },
+  {
+   "task_name": "hr.employee_request_routing",
+   "domain": "hr",
+   "example_id": 5096,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "7d79e35bc260add42a591318be12766a4210659c070881073032f6b7a59cee88"
+  },
+  {
+   "task_name": "marketing.lead_scoring",
+   "domain": "marketing",
+   "example_id": 1031,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "6e0ca1c40473ae2110f73e6e53bdb71fbcbd706aff0351eaa44062f8026da641"
+  },
+  {
+   "task_name": "hr.equipment_provisioning",
+   "domain": "hr",
+   "example_id": 5107,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "jira",
+    "slack"
+   ],
+   "contract_sha256": "a04082c185ddcfdd9579d38dfe810a8be7227a6b26c2eecbdc080ba2a6924ce8"
+  },
+  {
+   "task_name": "operations.sensor_monitoring_alert",
+   "domain": "operations",
+   "example_id": 1322,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "6867c969187cd7adf697ced4683d0c25c0ea32fb32000f099a11d7364eaa8b66"
+  },
+  {
+   "task_name": "marketing.customer_story_intake",
+   "domain": "marketing",
+   "example_id": 1166,
+   "services": [
+    "gmail",
+    "hubspot"
+   ],
+   "contract_sha256": "64be60dc6ac41c239690843c10ae4e39233c044b96cfb9caa6a131d281a64534"
+  },
+  {
+   "task_name": "sales.historical_context_pipeline_report",
+   "domain": "sales",
+   "example_id": 1201,
+   "services": [
+    "gmail",
+    "salesforce"
+   ],
+   "contract_sha256": "bc3290ef7627c2569217e608287fabf0cb9aec80feec83301038857139e6af58"
+  },
+  {
+   "task_name": "finance.xero_credit_allocation",
+   "domain": "finance",
+   "example_id": 4018,
+   "services": [
+    "gmail",
+    "google_drive",
+    "slack",
+    "xero"
+   ],
+   "contract_sha256": "8bd75c085a9c73833afba214c7ca923626369b45cc0c442a12b0380caf9957c4"
+  },
+  {
+   "task_name": "support.reamaze_intercom_sync",
+   "domain": "support",
+   "example_id": 1600,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "intercom",
+    "reamaze",
+    "slack"
+   ],
+   "contract_sha256": "cbcfd822547a5c631eee573d0067875176e32be5c2abcf1d44748ec9f07cc4a3"
+  },
+  {
+   "task_name": "finance.vendor_credit_application",
+   "domain": "finance",
+   "example_id": 4048,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "71a05cbd87e34b494b83b282fb1d0e0ee71a46ecfcc2891e80430ef3cce2b49d"
+  },
+  {
+   "task_name": "operations.energy_consumption_anomaly",
+   "domain": "operations",
+   "example_id": 1336,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "39d73254bdb8b92cf1d736726c00426faa2835bfdace4058496866bfec842f44"
+  },
+  {
+   "task_name": "sales.demo_scheduling",
+   "domain": "sales",
+   "example_id": 1002,
+   "services": [
+    "calendly",
+    "chatgpt",
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "salesforce",
+    "slack",
+    "zoom"
+   ],
+   "contract_sha256": "2580a3615ba10b563a335d9fb2c82f92178e1528f2d7a5ce7cd9af2884aeffa3"
+  },
+  {
+   "task_name": "hr.intern_cohort_onboarding",
+   "domain": "hr",
+   "example_id": 5133,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "39a2f40080b80a0476b1ec305b4eb2fb6e36cb35d2adf262f798ac326195f611"
+  }
+ ],
+ "held_out": [
+  {
+   "task_name": "sales.zoom_meeting_followup",
+   "domain": "sales",
+   "example_id": 807,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "salesforce",
+    "zoom"
+   ],
+   "contract_sha256": "dc0b20f914bb77429fb3df1928256d1372cb03a124236445b4de5ced466b7014"
+  },
+  {
+   "task_name": "sales.create_draft_reply",
+   "domain": "sales",
+   "example_id": 109,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "salesforce"
+   ],
+   "contract_sha256": "5568371c1b983fbd8ae229133683d615ab215cf1c1f770b46f9ca563297f42d9"
+  },
+  {
+   "task_name": "hr.salary_adjustment_processing",
+   "domain": "hr",
+   "example_id": 5101,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "9183b05dcecb9248435372b7a0ce00a47b575d0a9d8166dc05066aecb16627ae"
+  },
+  {
+   "task_name": "sales.zoom_calendar_conflict",
+   "domain": "sales",
+   "example_id": 603,
+   "services": [
+    "gmail",
+    "google_calendar",
+    "google_drive",
+    "google_sheets",
+    "salesforce",
+    "slack",
+    "zoom"
+   ],
+   "contract_sha256": "e56f3979a9b79e18282b017b6fc890a81a8c94dca42ac49f6e969b0fb74912a4"
+  },
+  {
+   "task_name": "operations.linkedin_abm_outreach",
+   "domain": "operations",
+   "example_id": 1317,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "linkedin",
+    "salesforce",
+    "slack"
+   ],
+   "contract_sha256": "fa10be50448b0ce261dc538ddf27d859432250c76202d6d0e3dc12b1396629e3"
+  },
+  {
+   "task_name": "operations.trello_basecamp_slack_compliance_followup",
+   "domain": "operations",
+   "example_id": 1237,
+   "services": [
+    "basecamp3",
+    "gmail",
+    "slack",
+    "trello"
+   ],
+   "contract_sha256": "f51ffbb510b5575abfa5413ae280d8a9a2206315359f5a11334fc20249b710ef"
+  },
+  {
+   "task_name": "operations.loading_dock_scheduling",
+   "domain": "operations",
+   "example_id": 1391,
+   "services": [
+    "gmail",
+    "google_calendar",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "482da3d8289280be94cf0412a6a7b429795d1f40365edea649ef01b35899cc79"
+  },
+  {
+   "task_name": "sales.calendly_lead_scoring",
+   "domain": "sales",
+   "example_id": 839,
+   "services": [
+    "calendly",
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "salesforce",
+    "slack"
+   ],
+   "contract_sha256": "a4478513133a8636e2c2d25e1c5aa2fbb408733710eb6fb2d6554bbdaadca714"
+  },
+  {
+   "task_name": "hr.recognition_nominations",
+   "domain": "hr",
+   "example_id": 5128,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "aa33e8f5efd7e651bf97d513f1848e70a801f43bff5a9b77fc5db923621b5a8c"
+  },
+  {
+   "task_name": "support.zoho_desk_customer_journey",
+   "domain": "support",
+   "example_id": 1587,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack",
+    "zoho_desk"
+   ],
+   "contract_sha256": "0066d6bdb80282560ba4350fb3abe265f912ed12da4cfba34b158493b6b6c846"
+  },
+  {
+   "task_name": "support.intercom_sf_opportunity_alerts",
+   "domain": "support",
+   "example_id": 1475,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "intercom",
+    "salesforce",
+    "slack"
+   ],
+   "contract_sha256": "7b6fdc288f4ce0869396146525a4122f040ffe106ac4fc2bbd2197328c331326"
+  },
+  {
+   "task_name": "marketing.win_loss_analysis",
+   "domain": "marketing",
+   "example_id": 1096,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "745a3becc16d930ae9c6772aff84644a748de27614b3cee677b5b43131a18b3c"
+  },
+  {
+   "task_name": "sales.slack_deal_notification",
+   "domain": "sales",
+   "example_id": 607,
+   "services": [
+    "gmail",
+    "salesforce",
+    "slack"
+   ],
+   "contract_sha256": "ff9236c81cb200176291914fa269344b4c4cffeba6f5f48118e166824cd161da"
+  },
+  {
+   "task_name": "support.hiver_inbox_report",
+   "domain": "support",
+   "example_id": 1427,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "hiver",
+    "slack"
+   ],
+   "contract_sha256": "8e054d28151d6fa057b0399b90389dab6bd7058ce7999998424a28fd9504b17c"
+  },
+  {
+   "task_name": "hr.monday_pip_tracking",
+   "domain": "hr",
+   "example_id": 5062,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "monday"
+   ],
+   "contract_sha256": "df3de95cefa2ff341f8acc3497c12b9ab3bd03becbd89b26c703eab5259a8f3c"
+  },
+  {
+   "task_name": "sales.mark_vip_emails_read",
+   "domain": "sales",
+   "example_id": 104,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "salesforce"
+   ],
+   "contract_sha256": "b792bcd3c920e9e915444663785e4b82443cb91502d656d12111bf1bf102fbe9"
+  },
+  {
+   "task_name": "marketing.campaign_retrospective",
+   "domain": "marketing",
+   "example_id": 1078,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "c00836087ff4c699a4ca7512c4c36b139b921ad54b380d198926427d691eca1f"
+  },
+  {
+   "task_name": "operations.facebook_roas_monitoring",
+   "domain": "operations",
+   "example_id": 1313,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "72fe103b37ee2b7379f6b0182cb89db1075181a8ec87052587fbd9f615023e91"
+  },
+  {
+   "task_name": "marketing.social_content_calendar",
+   "domain": "marketing",
+   "example_id": 1102,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "840d612a69054d68f02d043b7992684c4c57961b6106647ba6638cbf3e306150"
+  },
+  {
+   "task_name": "operations.utility_cost_allocation",
+   "domain": "operations",
+   "example_id": 1354,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "078bcb5fedad47e692257a400dfb2724aa9687bbc83bf727de386d297292815c"
+  },
+  {
+   "task_name": "marketing.tam_analysis",
+   "domain": "marketing",
+   "example_id": 1100,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "093924258eeed009084786bb3bae5fc816e0a5e8a76e97496dd67b0ab0525562"
+  },
+  {
+   "task_name": "operations.cross_training_assignment",
+   "domain": "operations",
+   "example_id": 1380,
+   "services": [
+    "asana",
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "6607dd5c699c8a6c3d1b1dfce81a0f486b8cea73899634c47e4e3a71ba0d4006"
+  },
+  {
+   "task_name": "marketing.webinar_cancellation_workflow",
+   "domain": "marketing",
+   "example_id": 1155,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "hubspot",
+    "slack"
+   ],
+   "contract_sha256": "956be786ba3d77d58a0d8fb7be87c77f4918098bce5783c718c6f29ead93a2a4"
+  },
+  {
+   "task_name": "hr.candidate_pipeline_report",
+   "domain": "hr",
+   "example_id": 5038,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "74b1be360e535ce385d3d54e5d5ece1a9d3d0e2e7a06b7f697b8a40e8ecdabec"
+  },
+  {
+   "task_name": "hr.org_restructure_update",
+   "domain": "hr",
+   "example_id": 5110,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "7c0efb9a33ec068bed39ac8d7bc03c3fab61710223f13f6e0e12170eae3bd7a9"
+  },
+  {
+   "task_name": "hr.buddy_assignment",
+   "domain": "hr",
+   "example_id": 5116,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "3d6cf27001546665be785e5a3ad010fd3c8cffbe387f7874c97e635d76baee4d"
+  },
+  {
+   "task_name": "support.zendesk_cross_org_merge",
+   "domain": "support",
+   "example_id": 1483,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "slack",
+    "zendesk"
+   ],
+   "contract_sha256": "ef69273ee1c20a9f10f6cf74f24315d17d28f45e989c412d197a74bb0f718d8d"
+  },
+  {
+   "task_name": "sales.qualify_lead",
+   "domain": "sales",
+   "example_id": 5,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "salesforce"
+   ],
+   "contract_sha256": "f88012bafaa5fe6fd03c5e9f03d08a12d8f937987ccdd20bc3aa726afa587ac3"
+  },
+  {
+   "task_name": "finance.qb_invoice_from_orders",
+   "domain": "finance",
+   "example_id": 4012,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "quickbooks"
+   ],
+   "contract_sha256": "a14568b6bbb89292498c7027cf42a067282f71f9d6d43fd14e39e67bb02a9c96"
+  },
+  {
+   "task_name": "finance.lease_payment_schedule",
+   "domain": "finance",
+   "example_id": 4066,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "ab6b087d68863fb68e4362cca37204d181ede157220dc2487933e71ed5252ec0"
+  },
+  {
+   "task_name": "marketing.trial_extension_processing",
+   "domain": "marketing",
+   "example_id": 1121,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "8726f7df0ecabc382897bc4fdd5c1f7a000327a8c86fe9bce81987291963ac54"
+  },
+  {
+   "task_name": "marketing.newsletter_sponsor_invoicing",
+   "domain": "marketing",
+   "example_id": 1196,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "836aff9941932305b2702f9669dcf77c344a83bc2578c5db8732bdb8d1b2f539"
+  },
+  {
+   "task_name": "operations.fire_extinguisher_inspection_schedule",
+   "domain": "operations",
+   "example_id": 1347,
+   "services": [
+    "gmail",
+    "google_calendar",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "8d82209711472bfe23deea476dfaa946681936acbe269aa9d2bb120956e4b022"
+  },
+  {
+   "task_name": "finance.qb_void_stale_invoices",
+   "domain": "finance",
+   "example_id": 4076,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "quickbooks",
+    "slack"
+   ],
+   "contract_sha256": "013d6e6a84985bad8b494dff0e494a74aaf06964a1a76fdddf87428d9c2c0eff"
+  },
+  {
+   "task_name": "support.gorgias_inventory_routing",
+   "domain": "support",
+   "example_id": 1579,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "gorgias",
+    "slack"
+   ],
+   "contract_sha256": "221d5901f7bfc386461f27d689645f08345a4e50d22c9340949a08eacf1a69fa"
+  },
+  {
+   "task_name": "finance.po_three_way_match",
+   "domain": "finance",
+   "example_id": 4044,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "eceeb049e6b69469c681a3ffd25b8e9f54abce423329877adcffe10575c9dbad"
+  },
+  {
+   "task_name": "finance.bad_debt_writeoff",
+   "domain": "finance",
+   "example_id": 4059,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "beb063fc50e4c9201db479f55c722bb45ea252a2447d7c80925c97f0f0f21ebd"
+  },
+  {
+   "task_name": "finance.forex_gain_loss",
+   "domain": "finance",
+   "example_id": 4090,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "ec03e2a7b25c45132e3c58749e315f3618b7cd4250199991e899623fa08073aa"
+  },
+  {
+   "task_name": "finance.expense_reclassification",
+   "domain": "finance",
+   "example_id": 4034,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "82c16a31a40e0a203f18898456b08836f9ecd3a07008b76e60a7d126d24b6f77"
+  },
+  {
+   "task_name": "support.freshdesk_compliance_tagging",
+   "domain": "support",
+   "example_id": 1492,
+   "services": [
+    "freshdesk",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "46bd9a82f4941c19cb7b62489082d847548b576933e5e9e5192d23f69f21f03d"
+  },
+  {
+   "task_name": "finance.wave_tax_compliance",
+   "domain": "finance",
+   "example_id": 4043,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "wave"
+   ],
+   "contract_sha256": "61b8c9c44e477a9df75bc8656d77b4800bded4860884a3fcd43edee2fd3ef9d8"
+  },
+  {
+   "task_name": "operations.pipefy_vendor_onboarding",
+   "domain": "operations",
+   "example_id": 1207,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "pipefy",
+    "slack"
+   ],
+   "contract_sha256": "0d33b38b101ff35db502292086523b2ffe484c341d094a4505fbc7fa8e748b10"
+  },
+  {
+   "task_name": "marketing.guest_post_outreach",
+   "domain": "marketing",
+   "example_id": 1128,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "a169f09a9151b291d05ec9216c5c17515dbbb2c9434de64aabbbcaa0dd5be9dd"
+  },
+  {
+   "task_name": "sales.sheets_multi_channel_campaign_router",
+   "domain": "sales",
+   "example_id": 1130,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "linkedin",
+    "slack",
+    "zoom"
+   ],
+   "contract_sha256": "f299ff48648b4a3d6695559a75142a8be35f78a56b67ece69ee4327cd3373042"
+  },
+  {
+   "task_name": "sales.linkedin_job_change",
+   "domain": "sales",
+   "example_id": 808,
+   "services": [
+    "linkedin",
+    "salesforce",
+    "slack"
+   ],
+   "contract_sha256": "05abe1c097d5310678f422dbbfe941831cd3b7d27505e9aa8ec944f4bfca5196"
+  },
+  {
+   "task_name": "support.freshdesk_zoho_migration",
+   "domain": "support",
+   "example_id": 1466,
+   "services": [
+    "freshdesk",
+    "google_drive",
+    "google_sheets",
+    "slack",
+    "zoho_desk"
+   ],
+   "contract_sha256": "928ee39a40230f64a7a3dbc066125ba651d9a514fc73bc8f8f5cc4ea0fd8139e"
+  },
+  {
+   "task_name": "finance.commission_calculation",
+   "domain": "finance",
+   "example_id": 4037,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "fd875c78f338183279488a64573e3e082e79a7644cd3c98d6f484fb0ebce539a"
+  },
+  {
+   "task_name": "operations.pipefy_slack_purchase_request",
+   "domain": "operations",
+   "example_id": 1231,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "pipefy",
+    "slack"
+   ],
+   "contract_sha256": "d39ecb258ecc6cb7ffa9686058614636faa49acae109d52cf229bbc24565a9a7"
+  },
+  {
+   "task_name": "finance.depreciation_schedule",
+   "domain": "finance",
+   "example_id": 4054,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "2d24c935110eee60d0e2e1d88be7631c67eb755548a700878547a268bfd1b634"
+  },
+  {
+   "task_name": "hr.anniversary_recognition",
+   "domain": "hr",
+   "example_id": 5105,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "a50551eae6b0b89064a6bca820754d2e7936ce5f97a0df2b28013f2b632cd34f"
+  },
+  {
+   "task_name": "marketing.app_review_triage",
+   "domain": "marketing",
+   "example_id": 1179,
+   "services": [
+    "gmail",
+    "hubspot",
+    "slack"
+   ],
+   "contract_sha256": "6aac418737b26faf6668e5333215e20dc76823b6a99a4963f8981b1e13542ff8"
+  },
+  {
+   "task_name": "sales.linkedin_content_engagement",
+   "domain": "sales",
+   "example_id": 828,
+   "services": [
+    "linkedin",
+    "salesforce",
+    "slack"
+   ],
+   "contract_sha256": "23182ba1d40a8f5c8f15708ec2772b8ae863d68e878644d02475a2c9af8fb6ca"
+  },
+  {
+   "task_name": "sales.calendly_sla_monitoring",
+   "domain": "sales",
+   "example_id": 831,
+   "services": [
+    "calendly",
+    "google_drive",
+    "google_sheets",
+    "salesforce",
+    "slack"
+   ],
+   "contract_sha256": "c6d3bd0c0d76b5f5944b0ce57bfc6c6604dc6bb094ea44096470bb0b00bab926"
+  },
+  {
+   "task_name": "operations.notion_gmail_checklist_update",
+   "domain": "operations",
+   "example_id": 1214,
+   "services": [
+    "gmail",
+    "notion",
+    "slack"
+   ],
+   "contract_sha256": "f4e603986044e5409580e3924161893e6285ae1f16fc328c6685a386d3b7c3da"
+  },
+  {
+   "task_name": "marketing.community_engagement",
+   "domain": "marketing",
+   "example_id": 1066,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "93743c711b7d5792f864796a09e8594db368375d3c8d6650df50b3b2343776d9"
+  },
+  {
+   "task_name": "operations.mailchimp_subscriber_sync",
+   "domain": "operations",
+   "example_id": 1282,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "mailchimp",
+    "slack"
+   ],
+   "contract_sha256": "556bdf35adaaa2d7e6bc74a7e1e9449975680fc3cdce7084a1698a5208ce444c"
+  },
+  {
+   "task_name": "sales.implicit_rules",
+   "domain": "sales",
+   "example_id": 513,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "salesforce"
+   ],
+   "contract_sha256": "b7a60460989f6d5d00de8c148eb8ec1abb1f1566763605f6f5c3bad31c5127ee"
+  },
+  {
+   "task_name": "support.intercom_sentiment_escalation",
+   "domain": "support",
+   "example_id": 1502,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "intercom",
+    "jira",
+    "slack"
+   ],
+   "contract_sha256": "c2fd39c81e57e72152ec06087d7252680f477b316be97e2945e74bd1ebfb9b10"
+  },
+  {
+   "task_name": "operations.temporary_worker_placement",
+   "domain": "operations",
+   "example_id": 1378,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "7c5c72bbb8df2489dd04af668f556796520bb31a50b903c86be733a719292bd8"
+  },
+  {
+   "task_name": "hr.notion_meeting_notes",
+   "domain": "hr",
+   "example_id": 5067,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "notion"
+   ],
+   "contract_sha256": "f46415330dca941a3a25a014e6acd02c3f091455ed20c6e2f583584fd1707fe0"
+  },
+  {
+   "task_name": "support.intercom_winback",
+   "domain": "support",
+   "example_id": 1419,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "intercom",
+    "slack"
+   ],
+   "contract_sha256": "f9938d007e0659473d861b8caa9307773c944487f3aae718364f10f4ac51c1f6"
+  },
+  {
+   "task_name": "operations.insurance_cert_validation",
+   "domain": "operations",
+   "example_id": 1321,
+   "services": [
+    "docusign",
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "cb6bc3424122605cd954b372d2ec10aa1aa7564c60d464c94dc4c239a385175d"
+  },
+  {
+   "task_name": "operations.zoom_dr_drill",
+   "domain": "operations",
+   "example_id": 1255,
+   "services": [
+    "asana",
+    "confluence",
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack",
+    "zoom"
+   ],
+   "contract_sha256": "43dc1bc43029ca8d279b623c92a9d22a327d92f64594e493ef7238fe9c8b6f11"
+  },
+  {
+   "task_name": "marketing.social_roi",
+   "domain": "marketing",
+   "example_id": 1067,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "685f316d01312e0fde48d087d70b9f7729c742bc8fd6c1b9123f91edb73661d3"
+  },
+  {
+   "task_name": "support.zoho_freshdesk_escalation",
+   "domain": "support",
+   "example_id": 1418,
+   "services": [
+    "freshdesk",
+    "google_drive",
+    "google_sheets",
+    "slack",
+    "zoho_desk"
+   ],
+   "contract_sha256": "115afcb08b0c4057687cd538e5571ceb4fa9490cfe21ee9900619893b0929499"
+  },
+  {
+   "task_name": "marketing.referral_processing",
+   "domain": "marketing",
+   "example_id": 1024,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "hubspot"
+   ],
+   "contract_sha256": "6b0a9ab00f913068593b94d461cc5000304a17fd93efdaae4bee95fa5aec5764"
+  },
+  {
+   "task_name": "hr.exit_interview_scheduling",
+   "domain": "hr",
+   "example_id": 5108,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "32ff9afcdd87b9e20c2855e7060b6034485ff9842eff643dec5b473db3935412"
+  },
+  {
+   "task_name": "support.zendesk_sf_case_sync",
+   "domain": "support",
+   "example_id": 1401,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "salesforce",
+    "slack",
+    "zendesk"
+   ],
+   "contract_sha256": "72f179b7ce1a99465a5316e8fe431e35b84270473e2b7ea7d3d4be4b5ee3e388"
+  },
+  {
+   "task_name": "sales.event_followup_outreach",
+   "domain": "sales",
+   "example_id": 1112,
+   "services": [
+    "gmail",
+    "salesforce",
+    "zoom"
+   ],
+   "contract_sha256": "52f4630ff44f81bd43781fc84f9dce267ca00862600bb97a6d4f6554df776aac"
+  },
+  {
+   "task_name": "marketing.social_benchmark",
+   "domain": "marketing",
+   "example_id": 1069,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "7d3d4044c8dccaeab6b6863a88b352d1158ae1f20c104df89d4e0b0b3fbf8b6b"
+  },
+  {
+   "task_name": "finance.monthend_journal_entries",
+   "domain": "finance",
+   "example_id": 4010,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "b02955e3c5a7fe7e42d8ff08453d952c6fd420e960e59cca6ecad5df276e03e6"
+  },
+  {
+   "task_name": "finance.quarterly_tax_estimate",
+   "domain": "finance",
+   "example_id": 4087,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "e8b2c88b308b5220e7fd6d2809ae0582c78ede7a47a059edc4fcec6ff28e479e"
+  },
+  {
+   "task_name": "finance.qb_estimate_conversion",
+   "domain": "finance",
+   "example_id": 4033,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "quickbooks"
+   ],
+   "contract_sha256": "0aff2ab960fcb9aed1dc29803e6a0e55afce8997c2a5be26699dc011e52fa6f9"
+  },
+  {
+   "task_name": "sales.docusign_renewal_automation",
+   "domain": "sales",
+   "example_id": 1153,
+   "services": [
+    "docusign",
+    "gmail",
+    "salesforce"
+   ],
+   "contract_sha256": "160c9bd445c29a705189504cfad1a75d2647860abf032bd4593c7314bacd0a5d"
+  },
+  {
+   "task_name": "sales.calendly_multi_stakeholder_scheduling",
+   "domain": "sales",
+   "example_id": 1144,
+   "services": [
+    "calendly",
+    "salesforce"
+   ],
+   "contract_sha256": "28d34df0bfcb7a15ebdbcaca039a22d7be1b31b8c23a6582cd838f194bfae866"
+  },
+  {
+   "task_name": "hr.performance_review_cycle",
+   "domain": "hr",
+   "example_id": 5036,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "63206dcf18c95d260d60679fe5c0dea1f957c7aa56279b074724dc05856d28a3"
+  },
+  {
+   "task_name": "finance.monday_project_billing",
+   "domain": "finance",
+   "example_id": 4049,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "169c15dc016a1eba8c52debb7c2f060ded2d790d8b64bb4785e7475cc69e3293"
+  },
+  {
+   "task_name": "marketing.social_engagement_response",
+   "domain": "marketing",
+   "example_id": 1003,
+   "services": [
+    "gmail",
+    "slack",
+    "twitter"
+   ],
+   "contract_sha256": "d655c40b405ff127bee0087387e83e1a542d16a848510bc538e56d8fb6bd8156"
+  },
+  {
+   "task_name": "hr.break_schedule_processing",
+   "domain": "hr",
+   "example_id": 5095,
+   "services": [
+    "gmail",
+    "google_calendar",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "2e85e720e21e05dd379a59ccf4cb20dc8b3dda4dbf4632bba4b39f3106c3fec8"
+  },
+  {
+   "task_name": "hr.survey_distribution",
+   "domain": "hr",
+   "example_id": 5122,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "1a4cb62b4ae273e2db3695fb1b704d9f0653eb4ab7ad84e6ca27bf2418ff6b0b"
+  },
+  {
+   "task_name": "operations.mailroom_package_routing",
+   "domain": "operations",
+   "example_id": 1374,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "slack",
+    "twilio"
+   ],
+   "contract_sha256": "834878946921a55bb4f0378a1f4460a4b3aea98f33e2154d78d895be7f7bf4f5"
+  },
+  {
+   "task_name": "hr.intern_program_coordination",
+   "domain": "hr",
+   "example_id": 5066,
+   "services": [
+    "asana",
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "0d3b6abcd5969280d7d32a2a195592cfa4ff23b228b049045cb8fdab2dd114d2"
+  },
+  {
+   "task_name": "support.intercom_usage_health_scoring",
+   "domain": "support",
+   "example_id": 1451,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "intercom",
+    "slack"
+   ],
+   "contract_sha256": "f197e80ea460595ec8ae29827ba0ef6977010af847e18427a1a2e43190225e8a"
+  },
+  {
+   "task_name": "hr.asana_compliance_tasks",
+   "domain": "hr",
+   "example_id": 5054,
+   "services": [
+    "asana",
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "42abce8b61d0702c30e1c209e5cd6dd3f01e2d3c29e6be515f899c971f1186cb"
+  },
+  {
+   "task_name": "operations.mailchimp_campaign_tracking",
+   "domain": "operations",
+   "example_id": 1287,
+   "services": [
+    "airtable",
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "mailchimp"
+   ],
+   "contract_sha256": "4733cf3bc2204387b66b3a112d722d4bdf7a0bccb2ea0509102873bf3ab75448"
+  },
+  {
+   "task_name": "support.helpcrunch_engagement_scoring",
+   "domain": "support",
+   "example_id": 1479,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "helpcrunch",
+    "slack"
+   ],
+   "contract_sha256": "544c3bb0b9b48d46c89ccf5ce2df775a3a25ebb2732d0fd608da8147490374c6"
+  },
+  {
+   "task_name": "finance.inventory_valuation",
+   "domain": "finance",
+   "example_id": 4064,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "12ce16fb4841aeb7d09ce23839b83e931048126edbd33a74fc4eb2792f60c3cf"
+  },
+  {
+   "task_name": "support.freshdesk_sla_monitoring",
+   "domain": "support",
+   "example_id": 1458,
+   "services": [
+    "freshdesk",
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "jira",
+    "slack"
+   ],
+   "contract_sha256": "e4153f733c7bc70297e830d2eaf60d47359e8f8411248687193138f96495909a"
+  },
+  {
+   "task_name": "support.intercom_feature_request",
+   "domain": "support",
+   "example_id": 1503,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "intercom",
+    "jira",
+    "slack"
+   ],
+   "contract_sha256": "31129798b100b792f83e855f5100b2739ba488713f6c73f5299cfaaad4d61320"
+  },
+  {
+   "task_name": "hr.employee_directory_update",
+   "domain": "hr",
+   "example_id": 5032,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "c445fb8e1d349abbb1c33ab619d786847e92a3ea95820e501fe07585b3787cad"
+  },
+  {
+   "task_name": "hr.compliance_training_enforcement",
+   "domain": "hr",
+   "example_id": 5106,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "7e2aa3fc6de356bc63e7f1906a84d72d3c191f446936db6b2fcc41f0a9a419cf"
+  },
+  {
+   "task_name": "marketing.blog_refresh_queue",
+   "domain": "marketing",
+   "example_id": 1162,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "01f116435f7e323d604b826eeb2abe75cd560f373106e509ab9195b4d8f63972"
+  },
+  {
+   "task_name": "sales.zoom_webinar_lead_capture",
+   "domain": "sales",
+   "example_id": 803,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "salesforce",
+    "zoom"
+   ],
+   "contract_sha256": "1d556877c9e5ff3e9700520d23f929ef3762e915f928968be2b943c33b43aed7"
+  },
+  {
+   "task_name": "sales.gcal_deal_milestone_tracker",
+   "domain": "sales",
+   "example_id": 1178,
+   "services": [
+    "google_calendar",
+    "salesforce",
+    "slack"
+   ],
+   "contract_sha256": "f6d83dcba1a075b06331a1c6f46a5921b47b1dff02edd1ea36dd91a97ff106fa"
+  },
+  {
+   "task_name": "hr.mandatory_meeting_scheduling",
+   "domain": "hr",
+   "example_id": 5124,
+   "services": [
+    "gmail",
+    "google_calendar",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "58a573be3c77bc5d4ef7937e4a71f9a6acbf6f387a7b86a41a622c3ad560fdbd"
+  },
+  {
+   "task_name": "marketing.content_gap_analysis",
+   "domain": "marketing",
+   "example_id": 1045,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "slack"
+   ],
+   "contract_sha256": "161b45e6124a3e5e35ed98e79a0a0c8132876b0ae822301457016e0847348f26"
+  },
+  {
+   "task_name": "marketing.social_contest",
+   "domain": "marketing",
+   "example_id": 1063,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets"
+   ],
+   "contract_sha256": "034b28f2c93778c8703ff8ceca6e25930500587125e0d8d5749cdf41ad3aa1f0"
+  },
+  {
+   "task_name": "support.intercom_reactivation_campaign",
+   "domain": "support",
+   "example_id": 1571,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "intercom",
+    "slack"
+   ],
+   "contract_sha256": "1711f8d8e7a08e54f08072ba176845c486ae827eeeba97866e0bcaf47f9eda40"
+  },
+  {
+   "task_name": "support.intercom_multi_product_routing",
+   "domain": "support",
+   "example_id": 1570,
+   "services": [
+    "google_drive",
+    "google_sheets",
+    "intercom",
+    "slack"
+   ],
+   "contract_sha256": "58d932d2353164d6d5c4bbb286219dbf8e86caa3844d5d9dfb343ec5be18968d"
+  },
+  {
+   "task_name": "finance.xero_multicurrency_payment",
+   "domain": "finance",
+   "example_id": 4057,
+   "services": [
+    "gmail",
+    "google_drive",
+    "google_sheets",
+    "xero"
+   ],
+   "contract_sha256": "613e4176a4fc6b07b2be982ffbd3168d26e7544cdbf3d1fb6e6daf1777432a73"
+  }
+ ],
+ "stats": {
+  "learn_by_domain": {
+   "support": 16,
+   "operations": 17,
+   "marketing": 17,
+   "finance": 17,
+   "sales": 17,
+   "hr": 16
+  },
+  "held_by_domain": {
+   "sales": 17,
+   "hr": 17,
+   "operations": 16,
+   "support": 17,
+   "marketing": 17,
+   "finance": 16
+  },
+  "held_services_unseen_in_learn": [
+   "basecamp3",
+   "confluence",
+   "helpcrunch",
+   "pipefy",
+   "trello",
+   "twitter"
+  ],
+  "held_tasks_fully_covered_by_learn_services": 94
+ }
+}

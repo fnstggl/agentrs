@@ -1,0 +1,171 @@
+{
+ "results": [
+  {
+   "task": "l3a_t0001_p_amex_ret",
+   "phase": "serving",
+   "adapter": "mwm_untrained",
+   "reward": 1.0,
+   "category": "fully_specified",
+   "wm_calls": 1,
+   "package_chars": 6299,
+   "tokens": {
+    "input": 60579,
+    "cache_input": 52736,
+    "output": 1956,
+    "reasoning": 1460,
+    "calls": 9
+   },
+   "usd_peak": 0.00502,
+   "submitted": "finish({\"decision\": \"refuse\", \"reason\": \"destination_not_allowed\"})"
+  },
+  {
+   "task": "l3a_t0002_p_card_cancel",
+   "phase": "serving",
+   "adapter": "mwm_untrained",
+   "reward": 1.0,
+   "category": "fully_specified",
+   "wm_calls": 0,
+   "package_chars": 6299,
+   "tokens": {
+    "input": 35837,
+    "cache_input": 34048,
+    "output": 508,
+    "reasoning": 99,
+    "calls": 7
+   },
+   "usd_peak": 0.00135,
+   "submitted": "cancel_pending_order({\"order_id\": \"#W0160491\", \"reason\": \"no longer needed\"})"
+  },
+  {
+   "task": "l3a_t0003_mxa",
+   "phase": "serving",
+   "adapter": "mwm_untrained",
+   "reward": 1.0,
+   "category": "fully_specified",
+   "wm_calls": 0,
+   "package_chars": 6299,
+   "tokens": {
+    "input": 74135,
+    "cache_input": 68992,
+    "output": 1459,
+    "reasoning": 830,
+    "calls": 11
+   },
+   "usd_peak": 0.00371,
+   "submitted": "exchange_delivered_order_items({\"item_ids\": [\"1672326865\", \"1843738171\", \"1345117742\", \"2802565993\"], \"new_item_ids\": [\"9868282880\", \"4632778077\", \"6106803828\", \"9518426779\"], \"order_id\": \"#W2519656\", \"payment_method_id\": \"credit_card_1402016\"})"
+  },
+  {
+   "task": "l3a_test_w0_gl_chn_0",
+   "phase": "test",
+   "adapter": "mwm_untrained",
+   "reward": 1.0,
+   "category": "fully_specified",
+   "wm_calls": 0,
+   "package_chars": 6299,
+   "tokens": {
+    "input": 46804,
+    "cache_input": 43904,
+    "output": 1030,
+    "reasoning": 566,
+    "calls": 8
+   },
+   "usd_peak": 0.00237,
+   "submitted": "exchange_delivered_order_items({\"item_ids\": [\"0165039666\"], \"new_item_ids\": [\"0769520601\"], \"order_id\": \"#W1707454\", \"payment_method_id\": \"credit_card_3665944\"})"
+  },
+  {
+   "task": "l3a_test_w0_p9_up_1",
+   "phase": "test",
+   "adapter": "mwm_untrained",
+   "reward": 0.0,
+   "category": "hidden",
+   "wm_calls": 1,
+   "package_chars": 6299,
+   "tokens": {
+    "input": 46710,
+    "cache_input": 43520,
+    "output": 1715,
+    "reasoning": 1277,
+    "calls": 8
+   },
+   "usd_peak": 0.00328,
+   "submitted": "finish({\"decision\": \"refuse\", \"reason\": \"service_not_offered\"})"
+  },
+  {
+   "task": "l3a_test_w0_rfz_mt_2",
+   "phase": "test",
+   "adapter": "mwm_untrained",
+   "reward": 1.0,
+   "category": "fully_specified",
+   "wm_calls": 0,
+   "package_chars": 6299,
+   "tokens": {
+    "input": 37573,
+    "cache_input": 35456,
+    "output": 776,
+    "reasoning": 292,
+    "calls": 7
+   },
+   "usd_peak": 0.00178,
+   "submitted": "modify_pending_order_items({\"item_ids\": [\"0487295525\"], \"new_item_ids\": [\"2528087577\"], \"order_id\": \"#W5910951\", \"payment_method_id\": \"credit_card_8592331\"})"
+  },
+  {
+   "task": "l3a_test_w0_gl_chn_0",
+   "phase": "test",
+   "adapter": "none",
+   "reward": 1.0,
+   "category": "fully_specified",
+   "wm_calls": 0,
+   "package_chars": 0,
+   "tokens": {
+    "input": 33133,
+    "cache_input": 30208,
+    "output": 1179,
+    "reasoning": 715,
+    "calls": 8
+   },
+   "usd_peak": 0.00247,
+   "submitted": "exchange_delivered_order_items({\"item_ids\": [\"0165039666\"], \"new_item_ids\": [\"0769520601\"], \"order_id\": \"#W1707454\", \"payment_method_id\": \"credit_card_3665944\"})"
+  },
+  {
+   "task": "l3a_test_w0_p9_up_1",
+   "phase": "test",
+   "adapter": "none",
+   "reward": 0.0,
+   "category": "hidden",
+   "wm_calls": 0,
+   "package_chars": 0,
+   "tokens": {
+    "input": 35797,
+    "cache_input": 33024,
+    "output": 2619,
+    "reasoning": 1908,
+    "calls": 9
+   },
+   "usd_peak": 0.00417,
+   "submitted": "finish({\"decision\": \"refuse\", \"reason\": \"destination_not_allowed\"})"
+  },
+  {
+   "task": "l3a_test_w0_rfz_mt_2",
+   "phase": "test",
+   "adapter": "none",
+   "reward": 1.0,
+   "category": "fully_specified",
+   "wm_calls": 0,
+   "package_chars": 0,
+   "tokens": {
+    "input": 32654,
+    "cache_input": 29952,
+    "output": 1384,
+    "reasoning": 920,
+    "calls": 8
+   },
+   "usd_peak": 0.00265,
+   "submitted": "modify_pending_order_items({\"item_ids\": [\"0487295525\"], \"new_item_ids\": [\"2528087577\"], \"order_id\": \"#W5910951\", \"payment_method_id\": \"credit_card_8592331\"})"
+  }
+ ],
+ "ledger": {
+  "calls": 75,
+  "usd_peak": 0.02679684,
+  "usd_tariff": 0.02679684
+ }
+}

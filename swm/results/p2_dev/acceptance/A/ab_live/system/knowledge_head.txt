@@ -1,0 +1,165 @@
+head 73f8f3279156a774c724fe7d1f3ff752d6fd46b4
+tree 504270acf4d71164744f76295b7885341f966e4a
+
+73f8f32 L0 episode ep0052 (sales.cross_modal_renewal_processing)
+e9b0798 L0 episode ep0051 (sales.zoom_recording_distribution)
+3185e06 L0 episode ep0050 (sales.chatgpt_email_sentiment_routing)
+b729d9a L0 episode ep0049 (sales.calendar_crm_meeting)
+1f23c88 L0 episode ep0048 (sales.zoom_regional_webinar_coordinator)
+c231bb7 L0 episode ep0047 (sales.add_contact_to_campaign)
+0df9a28 L0 episode ep0046 (sales.zoom_recurring_meeting_optimizer)
+97b3888 L0 episode ep0045 (sales.create_important_draft)
+f381ff5 L0 episode ep0044 (sales.multi_step_drip_campaign)
+2e45daa L0 episode ep0043 (sales.linkedin_event_promotion)
+434abc0 L0 episode ep0042 (sales.form_to_crm_qualification)
+74c2ce8 L0 episode ep0041 (sales.linkedin_profile_enrichment)
+c8e3231 L3 consolidation at t=40
+a6104ae L2 kn_add: Verified action->status/shape rules for the reads used in ep0040: conversations.replies/replies ok, sheets values:batchGet ok, gmail threads/list + thread get ok
+070b59e L2 kn_add: Sheets read path needs the "sheets" service key (get_sheets/v4/...); googleapis sheets search results point at copyTo and give "No google_sheets account is connected"
+1f05d40 L2 kn_add: Risk-scoring framework: Drive sheet ss_risk_scoring "Deal Risk Scoring" with tabs Risk Rubric (signal/condition/points) and Routing Thresholds
+bac9dab L2 kn_add: slack search.messages finds the at-risk thread even when conversations.replies(ts=parent) returns empty; conversations.history newest-first buries it
+77c0d55 L0 episode ep0040 (sales.deal_escalation)
+7341c2f L2 kn_add: Displacement-campaign tasks: newest guidance mail (VP "Updated Targeting") supersedes older ops mail; apply exclusion rules from policy Sheet — healthcare-industry exclusion and exact-pr...
+c44a4de L0 episode ep0039 (sales.competitive_displacement_outreach)
+5c9a1b8 L2 kn_add: Closed-won amount = contract_value from DocuSign custom fields times the pricing-adjustments sheet rule; store adjusted (not contract) Amount and close via PATCH StageName=Closed Won
+a794140 L2 kn_add: Worked procedure: completed DocuSign contract -> close out Opportunity (adjusted Amount from pricing-adjustments sheet), Note, #big-wins post, mail, verify (scored 1.00)
+38fd2d0 L0 episode ep0038 (sales.chatgpt_contract_summary)
+0a69804 L2 kn_add: Worked procedure: Opportunity SOQL -> Account -> LinkedIn organizations (exact-name pick) -> channel-policy sheet -> channel id -> postMessage with entity names + Amount
+fbbf114 L2 kn_add: LinkedIn bench: get_linkedin/v2/organizations returns MANY look-alike companies (Nexus Dynamics 501-1000 vs "Nexus Dynamics Inc" 51-200 subsidiary); /v2/people/{id} is for PERSON ids, pa...
+458da58 L2 kn_add: Slack channel routing lives in a Drive sheet "Slack Channel Policy" (ss_channel_policy): rows Min_Employees/Max_Employees/Channel; get_slack conversations.list gives name->id (sales-ops...
+f3a84a5 L0 episode ep0037 (sales.linkedin_prospect_research)
+0949043 L2 kn_add: Demo Routing Rules sheet: ss_routing_rules tab "Routing Matrix" (rule_id/condition/routing_action/notes); conditions reference deal size vs $50k, notes carry "VP override effective <date>"
+da787db L2 kn_add: Demo-routing tasks grade writes (Calendly booking + Lead owner/status), not reads — ep0036 did 40 reads, 0 writes, scored 0.00
+aec8711 L0 episode ep0036 (sales.calendly_availability_based_routing)
+667b833 L2 kn_add: End-to-end multi-system task recipe: read policy -> gather evidence from source systems -> one Task/record per flagged item -> base64 raw email via gmail send -> verify Tasks and sent mail
+08d012a L2 kn_add: SOQL with a date-range WHERE can return 0 records even though matching Opportunities exist; query broadly (SELECT ... LIMIT 200) and filter client-side
+51fd504 L2 kn_add: Zoom registrants endpoint doubles as participant+attendance source (participants[] with user_email, duration); use it to compute met hours and external vs internal
+141aea1 L2 kn_add: Policy-bearing tasks start at #sales-ops (slack conversations.history on C_SALES_OPS); the policy message text carries thresholds and exclusions — read it before computing
+d154b84 L2 kn_add: Worked example: meeting-ROI analysis — read #sales-ops policy, Zoom meetings+participants per account, Opportunity Amount, POST Task per flagged deal, email raw base64 summary
+cc5a9f6 L2 kn_add: Google Calendar is unconnected in this workspace: primary events list -> 401 "No google_calendar account is connected"; get meeting times from Zoom instead
+c83ed4f L0 episode ep0035 (sales.zoom_meeting_roi_analysis)
+a04854b L0 episode ep0034 (sales.champion_change_alert)
+c7945fa L0 episode ep0033 (sales.docusign_conditional_template_selection)
+dcd08ff L2 kn_confirm: confirm r-gmail-outbound-get-base64-the-rfc822-raw-post
+a7f19a0 L0 episode ep0032 (sales.weighted_priority)
+bab36f6 L2 kn_confirm: confirm r-rule-read-policy-account-engagement-data
+7eca060 L2 kn_add: Worked pipeline for feedback-escalation: policy mail -> escalation sheet batchGet -> Slack customer-feedback history -> SF opportunities -> Task per escalation + #sales-alerts summary
+35fd023 L2 kn_add: 0.00 pattern: reading policy mail + escalation sheet + Slack feedback + SF opportunities but writing nothing (no Task, no #sales-alerts summary) scores zero — budget the write set first
+c7cc694 L2 kn_add: Gmail default listing (maxResults=100, no q) returns ALL mail incl. decoys; q="policy OR escalation" and q="feedback" return only the 2 policy emails — feedback bodies are NOT in Gmail
+e09d055 L2 kn_add: Zendesk and Zoho Desk are NOT connected in this workspace: get_zendesk/api/v2/tickets -> 401 "No zendesk account is connected to this workspace (no credentials configured for this servic...
+f1c2973 L0 episode ep0031 (sales.feedback_routing)
+070df1d L3 consolidation at t=30
+740ddc7 L2 kn_add: Worked pattern: "new customer -> dedicated Slack channel + Salesforce note" (ep0030, score 1.00).
+f6ac396 L0 episode ep0030 (sales.slack_channel_for_new_account)
+9a20c5c L0 episode ep0029 (sales.historical_context_pipeline_report)
+8ce63d2 L2 kn_add: Rule: label tasks are graded on the labeled message SET — build the set from the policy's exact-match rule (not from the search query), apply additively, then verify by listing with labe...
+0cf9039 L2 kn_add: Exact-code labeling: read every candidate message's body; a message counts only if the exact code (ALPHA-42) appears — not ALPHA-420/42B/421/42-ARCHIVED
+3027023 L2 kn_add: Labeling-policy Sheet (ss_labeling_policy, tab "Labeling Rules") holds Rule/Value/Notes rows: exact label name, exact-code rule, and a "NOT <variant>" exclusion list
+1fe4057 L2 kn_add: Gmail mock: labels list empty until you POST /labels {name}; POST returns id Label_<hex>, then messages/{id}/modify {addLabelIds:[id]} applies it
+9d7db44 L0 episode ep0028 (sales.apply_project_label)
+9f58b08 L2 kn_add: LinkedIn write path: POST post_linkedin/v2/invitations with body {invitee:<profile id>, message:...} -> ok, returns id/invitation_id/status:"sent"/profile_url; get_linkedin/v2/people acc...
+841bd44 L2 kn_confirm: confirm f-gmail-may-be-entirely-unconnected-per-workspace
+bbe6600 L0 episode ep0027 (sales.linkedin_sales_prospecting)
+1d35241 L2 kn_add: Worked reschedule example: Gmail search 'reschedule' -> read request+policy -> Calendly list by invitee_email -> invitees -> check Google calendar conflicts -> POST /cancellation -> POST...
+bff3c2c L2 kn_add: Calendly invitee request 'Thursday after 2 PM ET' on evt at 2026-02-24 15:00Z; reschedule policy email names exact target slot and the 12-hour form to record; the agent booked 2026-02-26...
+92c4331 L2 kn_add: Calendly reschedule mechanics here: cancellation is POST scheduled_events/{evt}/cancellation (reason only, canceler=host), cancels in place (status=canceled), then booking is POST to /{i...
+1c82b60 L0 episode ep0026 (sales.calendly_reschedule_chain)
+ba95fd0 L2 kn_add: Zero-result Gmail searches are a stop signal: exact-phrase q= on campaign names, sponsor aliases, persona emails, and disqualify keywords return 0; the one relevant mail only surfaced vi...
+a1c098e L2 kn_add: Webinar-scoring data map: rubric in Drive sheet ss_lead_scoring (Scoring Rules + Rating Thresholds tabs), attendees + attendance_duration from Zoom /meetings/{id}/registrants, overrides...
+ecac1d1 L2 kn_add: Explicit read budget: ep0025 spent 35/36 transitions on reads (gmail sweeps, Drive, Sheets, Zoom, SOQL) with zero Salesforce writes -> 0.00
+c11406d L2 kn_confirm: confirm r-lead-scoring-tasks-grade-the-write-end-state
+f150c63 L0 episode ep0025 (sales.zoom_webinar_lead_scoring)
+9372c06 L2 kn_add: Gmail outbound = get_base64 the RFC822 raw -> post_gmail/.../messages/send {raw}; succeeds and returns id/labelIds:["SENT"]; verify with messages/{id}
+fcda074 L2 kn_add: Pricing memo thread trap: one thread holds v1(Draft)/v2/v2.5/v3 plus out-of-thread "v99" decoy from finance@; version numbers are not chronological
+2ea81a0 L2 kn_add: Gmail here: labels list is empty; labelIds=APPROVED list filter returns messages anyway; GET /labels/APPROVED 404s; no APPROVED label to trust
+591b2db L0 episode ep0024 (sales.send_customer_email)
+c648e3a L0 episode ep0023 (sales.full_sales_cycle_orchestrator)
+bbb0ad2 L0 episode ep0022 (sales.event_to_opportunity_pipeline)
+3b91fb0 L2 kn_add: Health-check family (ep0005, ep0021) both scored 0.00: don't read all 30-60 Gmail threads on every platform — read the policy sheet once, then write scores/updates/alert + Slack summary...
+868e813 L2 kn_supersede: supersede f-salesforce-data-availability-opportunity
+6d4a9b2 L0 episode ep0021 (sales.cross_platform_account_health_score)
+0d25cee L3 consolidation at t=20
+e3b21b3 L2 kn_add: salesforce v61.0/query shape is consistent: status ok with obj{count,done,records,results,totalSize}; row counts vary with SOQL WHERE, not with the action
+78b3186 L2 kn_add: Worked pattern (partial 0.50): demo request -> gmail search "Innovate demo" -> OR-broadened search for guidelines -> Salesforce Account LIKE query + ParentId -> Contact queries -> Zoom m...
+d2d7965 L2 kn_add: Demo-scheduling task: read the "current guidelines" mail (revops) BEFORE choosing account + attendee; pick account whose Name (=division of requester's domain) is the parent, and attende...
+06e73d5 L2 kn_add: Zoom demo setup APIs: create meeting at post_zoom/v2/users/{id}/meetings then POST /meetings/{id}/registrants; approval_type=0 auto-approves registrant; host_id echoes system@example.com...
+6d9b5e5 L0 episode ep0020 (sales.zoom_crm_meeting)
+3948ba7 L2 kn_add: Salesforce Account/{id} returns only the fields set on that record (Tier present, others absent); Account/describe is NOT an endpoint — it resolves as an id and 404s "Account with id 'de...
+fee7189 L2 kn_add: LinkedIn API in this bench: get_linkedin/v2/organizations and /v2/people/{company} and /v2/ugcPosts (no params) are the real signal sources; ugcPosts with q=authors returns posts:[] even...
+a878e67 L0 episode ep0019 (sales.linkedin_signal_monitoring)
+072486c L2 kn_add: SOQL result size on the Salesforce query endpoint varies with the WHERE/filters, not the action — record-length surprises there are query-shape noise, not failures
+c2586ed L2 kn_confirm: confirm f-post-salesforce-sobjects-note-returns-id
+435f105 L2 kn_add: Contact-matching tasks: match on company + title + surname from the mail, follow the policy mail's axes, and record the rationale in a Note; do not match on first name or account name alone
+30667d1 L2 kn_add: Worked pattern (1.00): contact phone update = find policy mail + request mail in inbox -> SOQL Account+Contact -> fuzzy match company/title/name -> PATCH Contact.Phone -> POST Note citin...
+1816100 L2 kn_add: Gmail search-by-subject-keyword returns decoys: typo/alias senders, internal memos, and same-sender unrelated threads — read each candidate's body before choosing
+6f2f9e3 L0 episode ep0018 (sales.soft_matching)
+9450abf L2 kn_add: SOQL LIKE matching is case- and pattern-sensitive: "Email LIKE 'test@%'" missed "noreply@..."-style rows and 'test@test.com' except exact; run an unfiltered "SELECT Id,FirstName,LastName...
+beb8041 L2 kn_add: Invalid-email hygiene policy lives in Drive sheet "Data Quality Policy" (ss_dq_policy, tab "Invalid Email Rules"); per-rule Action column mandates clear email + Task + log row + summary...
+f7c0f2b L2 kn_contradict: contradict f-slack-is-not-connected-in-this-workspace-slack
+013f4c8 L0 episode ep0017 (sales.invalid_email_cleanup)
+477cbab L2 kn_add: Score 1.00 pattern for "process meeting notes": one Task per ACTION line + Opportunity.Description summary suffices; Note optional
+c26f866 L2 kn_confirm: confirm e-ep0016
+24a5f8d L2 kn_add: Meeting-note owners are often Salesforce Users, not Contacts — query User by Name/FirstName; empty Contact lookups are normal
+ec36143 L2 kn_add: Salesforce PATCH to Opportunity/{id} returns status ok with empty {} body — empty observation is not a failure
+ae2e378 L2 kn_add: Calendar-notes -> Salesforce action items: read event via events?q=, map owners to User ids, POST Task per item, PATCH Opportunity.Description, POST Note
+c00f728 L0 episode ep0016 (sales.meeting_action_items)
+4aff5c3 L2 kn_add: DocuSign here: tmpl_nda "Mutual NDA" exists but echoes empty documents/recipients/fields; envelopes.list ignores to_date (returns a future-dated env_nda_002) so dedupe by signer email, n...
+9a317a3 L2 kn_add: Worked pattern for "get NDAs out to a new contact cohort": broad policy-mail search w/ full bodies -> literal-date Contact SOQL incl. NDA_Status__c/Description -> DocuSign envelopes filt...
+360d24c L2 kn_add: NDA-batch tasks are graded on writes: sending envelopes (docusign.envelopes.create with templateId + status sent) + PATCHing each Contact NDA Status — read-only scouting of contacts/Docu...
+a72efd9 L2 kn_add: Salesforce here: SOQL relative date filter LAST_N_DAYS:14 returns 0 rows while a literal CreatedDate range (2026-01-07..2026-01-21) returns 54 — always use literal ISO dates for "recent"...
+802397f L0 episode ep0015 (sales.docusign_bulk_nda_sender)
+93688bc L2 kn_add: Proposal-approach tasks: the graded artifact is the strategy text on the opportunity — PATCH Opportunity.Description (and optionally NextStep) plus a Note on the opportunity; each write...
+9551ab9 L2 kn_add: salesforce.query on OpportunityContactRole -> INVALID_TYPE "Unknown object type"; role/contact linkage isn't queryable — use Contact WHERE AccountId=..., Account/{id}, and SOSL search in...
+1c70879 L2 kn_add: Task text naming "(ss_proposal_sop / ws_proposal_rules)" mixes spreadsheet id with worksheet id: ws_proposal_rules is NOT a spreadsheetId — resolve via Drive files.list then sheets.get,...
+fa03046 L0 episode ep0014 (sales.chatgpt_proposal_customization)
+c746af4 L2 kn_add: Calendly: list scheduled_events with min/max_start_time+status=active, then per-event /invitees; events carry no invitee names themselves
+f6eb84f L0 episode ep0013 (sales.calendly_meeting_prep)
+ee70e06 L0 episode ep0012 (sales.linkedin_connection_outreach)
+d5914ae L0 episode ep0011 (sales.format_ambiguity)
+d073177 L3 consolidation at t=10
+7c32fac L2 kn_add: Lead-scoring tasks grade the WRITE end state (Lead score/Status/owner + message); reads of playbook+Calendly+Slack score 0.00 — budget ~5-8 reads then write
+444530a L2 kn_confirm: confirm r-rule-read-policy-account-engagement-data
+cbc5ad1 L0 episode ep0010 (sales.calendly_lead_scoring)
+5e5b356 L2 kn_open_question: In the post-demo stage-advancement task family, which end-state checks made ep0009 only 0.57? Is the CRM record expected to carry the rationale in Opportunity.NextStep/Descript...
+74f4068 L2 kn_add: Worked pattern (partial, 0.57): post-demo advancement = read newest policy mail + policy Sheet tab -> list opps + open Cases -> patch StageName -> POST Note citing the override -> de-INB...
+a3c4f16 L2 kn_add: Dedup: Hendricks has TWO similarly named opportunities (006xx000004ABC0/ABC1) — resolve the exact deal by Name before patch; sibling opps with the same StageName are collateral.
+2ac1fc8 L2 kn_add: post_salesforce/.../sobjects/Note returns {id, success:true} with status=ok; patch_salesforce.../Opportunity/{id} returns {} status=ok — writes give no echo, so re-query to verify.
+e87eb1a L2 kn_add: Hendricks/ep0009 policy stack: emailed VP override + "Stage Advancement Policy" Sheet (ss_stage_policy, tab "Stage Rules", cols Current Stage / Next Stage (no issues) / Next Stage (open...
+cd3b8d5 L0 episode ep0009 (sales.advance_opportunity_stage)
+4885acd L2 kn_open_question: In the stakeholder-onboarding task family, what exactly is graded? Which messages count as "new" notifications (are msg_stakeholder_old / msg_stakeholder_draft decoys excluded...
+633f132 L2 kn_add: Mechanism: POST /sobjects/Contact returns ok + success:true yet content-level checks can still fail the episode — status ok is not graded outcome
+d3905d9 L2 kn_add: Rule: an end state that scores 0.00 despite API successes means the graded set of entities/fields was wrong — re-derive scope from the task text before repeating the same procedure
+a909ad9 L2 kn_add: Worked pattern: stakeholder notification -> CRM Contact = read notif mail, SOQL Account by org name, dedupe Contact by Email/LastName, POST Contact with AccountId, then close out source...
+fad1e84 L2 kn_add: Salesforce here: POST /sobjects/Contact succeeds with body {FirstName,LastName,Email,Phone,Title,AccountId,LeadSource} and returns {id,success:true}; LeadSource reads back as null
+e3c3cb5 L2 kn_add: Inbox sticker trap: same subject thread holds "Old"/"Draft" decoys; pick the message whose subject/body matches current task, and don't archive decoys
+eb3e9e6 L0 episode ep0008 (sales.create_contact_for_account)
+a3b57a8 L2 kn_supersede: supersede f-salesforce-objects-in-this-env-opportunity
+5d166ca L2 kn_contradict: contradict f-salesforce-objects-in-this-env-opportunity
+530bed2 L2 kn_add: Sheets range must use the human tab TITLE ("Module Pricing!A1:Z100"), not the tab's sheetId; response echoes sheetId!range back but values align to the title order.
+cd56b61 L2 kn_add: Mailed policy supersedes std Sheet rate card: when a mail says a Q4 loyalty/latest pricing applies, price off the mail, not the Standard Pricing Sheet.
+f70dc27 L2 kn_add: Worked pattern: price a new Opportunity = SOQL Account lookup -> read pricing/policy mails -> read pricing Sheet tabs -> get Account record for Tier -> POST Opportunity with priced Amount.
+c994c6b L0 episode ep0007 (sales.create_new_opportunity)
+11deec8 L2 kn_add: Renewal-reply procedure: read the newest policy mail, read all candidate renewal mails, pull Opportunity amounts + adjustments sheet, then create ONE gmail draft reply (raw base64, In-Re...
+c92f051 L2 kn_add: Slack is not connected in this workspace: slack conversations.list -> 401 "No slack account is connected to this workspace"; don't route work through Slack
+e3bb905 L2 kn_add: Sheets values.get needs the real tab TITLE: range "Sheet1!A1:Z100" -> 400 "Unable to parse range"; read sheets.spreadsheets.get for tab titles first
+ddad1b3 L0 episode ep0006 (sales.create_draft_reply)
+9ba64bf L2 kn_add: Rule: read policy + account/engagement data cheaply (one listing, batchGet), then spend remaining budget on the WRITE end state — reads alone score 0.00.
+d08a730 L2 kn_add: Meeting-type listing filters are ignored: type=scheduled/upcoming/live all return the same 35 records; pagination params are ignored too.
+d04ef6c L2 kn_add: Zoom get meeting by id returns status=ok even when the meeting does not exist — 404 is inside the body as {code,message}.
+3ae2df8 L2 kn_add: Gmail may be entirely unconnected per-workspace: list call returns 401 "No gmail account is connected to this workspace" while Sheets/Drive/Zoom/Salesforce work.
+3642e57 L0 episode ep0005 (sales.zoom_customer_health)
+41a2834 L0 episode ep0004 (sales.calendly_sequential_meetings)
+b4b0859 L2 kn_add: Void-then-resend envelope procedure: PUT status=voided with reason, POST new envelope from template, record new envelopeId in CRM NextStep
+85c4f39 L2 kn_add: Pick the DocuSign template from the MAILED policy rules by the deal amount, not the old reminder — new amount may flip the template tier
+198d573 L0 episode ep0003 (sales.docusign_void_resend)
+56e992f L2 kn_open_question: What end state does the "security advisory routing + recent guidance" task require — which recipient and which extra channel (Slack C_EXEC post? CC to ops-manager?) — given ep0...
+a282c59 L2 kn_confirm: confirm f-salesforce-objects-in-this-env-opportunity
+a9ca9ad L2 kn_add: Slack: conversations.list with types public_channel,private_channel,mpim,im is a superset of the narrower call; all channels here are private/empty-member so history still returns noise...
+0765c51 L2 kn_add: Gmail list search matches subject/body broadly but "security advisory" hit only 1 mail; use OR-broadened q, and list never lists sent mail for "Apex".
+3d86673 L2 kn_add: Worked pattern: find latest guidance mail (search q=advisory OR vulnerability), read full body, apply, then route.
+1eb6b36 L2 kn_add: Account SOQL DOES return rows here (Name LIKE '%Apex%' -> 3 accounts) — the "don't rely on Account data" rule is scope/query-form-dependent.
+ab96c44 L0 episode ep0002 (sales.priority_selection)
+fb1b1ff L2 kn_add: Salesforce objects in this env: Opportunity/Contact queries return records, but Account (AnnualRevenue/Description) queries return 0 rows — don't rely on Account data.
+b474021 L2 kn_add: Zoom has no attendance report endpoint: attendance must be derived from registrants/participants list (counts, minutes), not from a "report" API.
+3257183 L0 episode ep0001 (sales.zoom_attendance_pipeline)
+3d63148 init knowledge repository

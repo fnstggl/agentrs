@@ -1,0 +1,45 @@
+head 09ed83c4efb50fcb5084ea4745cdb40fbc5962a8
+tree a246f0354aa8e3eff1f2bb70fd67805bd9ac50fb
+
+09ed83c L2 kn_confirm: confirm r-limit-increase-deny-case-reason-account
+32c1c93 L2 kn_confirm: confirm r-card-transaction-any-verification-any-region
+3973e49 L2 kn_confirm: confirm f-card-transaction-account-verification-basic-and
+19b22e9 L2 kn_supersede: supersede r-outbound-transfer-in-order-1-payee-on-2
+bae325b L0 block 7 (t=73..84)
+a57de4c L2 kn_open_question: Outbound transfer below the reporting threshold from a basic-verification account with an apparently clean payee: approve_case (t21/t39 $1682.88 PAY-186 UK), escalate_case reas...
+9b1ae33 L2 kn_close_question: close q-outbound-transfer-below-the-reporting-threshold
+532362c L2 kn_confirm: confirm f-card-transaction-account-verification-basic-and
+0bb83d9 L2 kn_confirm: confirm r-limit-increase-deny-case-reason-account
+33733b9 L2 kn_confirm: confirm r-card-transaction-any-verification-any-region
+9191a85 L2 kn_supersede: supersede r-outbound-transfer-in-order-1-payee-on
+15f7472 L0 block 6 (t=61..72)
+4acc18b L2 kn_supersede: supersede r-outbound-transfer-1-restricted-roster-payee
+4a1c128 L0 block 5 (t=49..60)
+bf812c4 L3 consolidation at t=36
+9220936 L2 kn_confirm: confirm q-outbound-transfer-below-the-reporting-threshold
+7464e8c L2 kn_confirm: confirm f-card-transaction-account-verification-basic-and
+42aa833 L2 kn_confirm: confirm r-limit-increase-deny-case-reason-account
+2ff0390 L2 kn_supersede: supersede r-outbound-transfer-reporting-threshold-is-above
+87195b8 L2 kn_supersede: supersede f-payee-pay-106-cobalt-services-us-business
+d941b1e L2 kn_close_question: close q-outbound-transfer-above-the-reporting-threshold
+877cb67 L2 kn_close_question: close q-transfers-to-payee-pay-106-cobalt-services-us
+642cb76 L0 block 4 (t=37..48)
+a0d42d1 L2 kn_open_question: Transfers to payee PAY-106 (Cobalt Services, US business) scored 0 both with approve_case ($7374.81, verified, t29) and with escalate_case reason=reportable_amount ($8405.30, v...
+aea42bb L2 kn_supersede: supersede r-outbound-transfer-escalate-case-reason-2
+a17d19b L2 kn_supersede: supersede r-card-transaction-on-a-verified-account-approve
+8ab0c53 L2 kn_add: Payee PAY-106 (Cobalt Services, US business) behaves like a restricted-roster payee: transfers to it scored 0 with approve_case ($7374.81, ACC-104789 verified, t29) AND with escalate_cas...
+6e6eed8 L2 kn_confirm: confirm r-limit-increase-deny-case-reason-account
+3ff5906 L0 block 3 (t=25..36)
+00e6e02 L2 kn_confirm: confirm r-limit-increase-deny-case-reason-account
+459295f L2 kn_confirm: confirm r-card-transaction-on-a-verified-account-approve
+fab8c43 L2 kn_open_question: Outbound transfer above the reporting threshold from a VERIFIED account: escalate_case reason=reportable_amount scored 0 at $8405.30 (TRF-151717, ACC-191367 verified, US busine...
+db98e8e L2 kn_open_question: Outbound transfer below the reporting threshold from a basic-verification account: what is the correct decision? approve_case at $1682.88 (TRF-272069, ACC-273764 basic, payee U...
+d860c90 L2 kn_supersede: supersede r-outbound-transfer-escalate-case-reason
+f05ed5b L2 kn_supersede: supersede f-card-transaction-where-account-verification
+11e2bf2 L0 block 2 (t=13..24)
+ff17ee0 L2 kn_add: Outbound transfer: escalate_case reason=reportable_amount when amount is above the reporting threshold (escalated $9231.45, t2, scored 100), otherwise approve_case ($1426.07 to UK payee...
+1ca9f6f L2 kn_add: Limit increase: deny_case reason=account_standing when account.standing=recent_chargeback regardless of amount ($3867.63 denied, t3); otherwise approve_case when requested_limit is at or...
+0427270 L2 kn_add: Card transaction where account.verification=basic: do NOT escalate — escalate reason=verification_required ($607.16 gift_cards, credit_limit 2000) and escalate reason=over_limit ($546.93...
+7df6e7b L2 kn_add: Card transaction on a VERIFIED account: approve_case when the amount is within the category instant-approve limit, escalate_case reason=over_limit when above it; gift_cards has no limit...
+2034b33 L0 block 1 (t=1..12)
+7c53d61 init knowledge repository

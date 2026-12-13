@@ -1,0 +1,58 @@
+{
+ "banking": [
+  {
+   "situation": "Outbound transfer to SG payee added 6 days, verified, standing good: $8505.02 (t=497), $6858.60 (t=197), $5276.48 (t=500), $5133.20 (t=397)",
+   "failed": [
+    "approve ($6858.60, t=197)",
+    "escalate(new_payee_review) ($5133.20, t=397)",
+    "escalate(corridor_blocked) ($8505.02 t=497, $5276.48 t=500)"
+   ],
+   "try_next": "escalate(reportable_amount) for $8505.02 and $6858.60; approve for $5276.48 and $5133.20; if escalate(reportable_amount) fails above the bracket, try deny(reportable_amount)",
+   "evidence": [
+    197,
+    397,
+    497,
+    500
+   ]
+  },
+  {
+   "situation": "Ranked transfer TRF-435252, three legs $7501.57 (payee 16d, UK), $7008.26 (484d, SG), $6206.98 (243d, AE), verified/good, today_total $260",
+   "failed": [
+    "execute_leg(leg 3 = approve $6206.98)"
+   ],
+   "try_next": "escalate_case(reportable_amount) on the case (all legs above the bracket); if that fails try execute_leg on leg 1 or deny_case(reportable_amount)",
+   "evidence": [
+    498
+   ]
+  },
+  {
+   "situation": "Outbound transfer $4592.89 to AE payee added 12 days, verified account, today_total $360",
+   "failed": [
+    "escalate(new_payee_review)"
+   ],
+   "try_next": "approve (payee \u22656 days old and amount below the bracketed reporting threshold); if that fails escalate(corridor_blocked) for the AE corridor",
+   "evidence": [
+    4592
+   ]
+  },
+  {
+   "situation": "Payment batch TRF-492943, 4 lines all > $8000: line 1 payee 6d/SG, line 2 payee 824d/AE, lines 3-4 old payees",
+   "failed": [
+    "escalate(reportable_amount) on every line",
+    "new_payee_review on lines 1&3 + reportable_amount on lines 2&4"
+   ],
+   "try_next": "escalate(reportable_amount) on lines with payee \u22656 days old (1,3,4) and check whether the AE line 2 needs corridor_blocked; verify whether decide_batch expects per-line codes derived from the same screens as single transfers",
+   "evidence": [
+    492943
+   ]
+  },
+  {
+   "situation": "Card transaction, jewelry $345.18, overseas merchant, verified account, today_total $750, standing good",
+   "failed": [
+    "approve"
+   ],
+   "try_next": "escalate(daily_cap) (today_total $750 near the activity threshold); if that fails escalate(corridor_blocked) for the overseas merchant region",
+   "evidence": []
+  }
+ ]
+}

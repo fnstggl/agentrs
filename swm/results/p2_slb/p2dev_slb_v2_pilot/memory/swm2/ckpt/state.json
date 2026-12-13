@@ -1,0 +1,326 @@
+{
+ "config": {
+  "briefing_tokens": 1939,
+  "engine": "E2",
+  "exec_max_tokens": 4096,
+  "in_task_learning": false,
+  "l1": false,
+  "l1_max_calls": 2,
+  "l1_max_tokens": 1200,
+  "l1_threshold_bits": 3.0,
+  "l2": true,
+  "l2_max_tokens": 32000,
+  "l2_max_tool_calls": 20,
+  "l2_max_turns": 8,
+  "l2_max_writes": 8,
+  "l3_every": 0,
+  "l3_held_back": 200,
+  "l3_margin": 0.02,
+  "max_actions": 200,
+  "max_turns": 30,
+  "note_bits": 2.0,
+  "obs_limit": 3000,
+  "use_knowledge_plugin": true,
+  "use_wm_plugin": false,
+  "wm_predict_tool": false
+ },
+ "episode_ids": [],
+ "feedback_ids": [],
+ "format": "swm2.core/1",
+ "l3_runs": 1,
+ "n_episodes": 84,
+ "repo_head": "09ed83c4efb50fcb5084ea4745cdb40fbc5962a8",
+ "repo_tree": "a246f0354aa8e3eff1f2bb70fd67805bd9ac50fb",
+ "saved": "2026-12-10T00:37:52+00:00",
+ "scopes": [
+  "banking"
+ ],
+ "since_l3": 0,
+ "slb": {
+  "config": {
+   "block_learn_tokens": 32000,
+   "block_size": 12,
+   "briefing_tokens": 1939,
+   "engine": "E2",
+   "l2_max_tool_calls": 20,
+   "l2_max_turns": 8,
+   "l2_max_writes": 8,
+   "l3_every_blocks": 4,
+   "learn_effort": "high",
+   "learn_max_tokens": 32000,
+   "learn_thinking": "enabled",
+   "learner_model": "ds-flash",
+   "method": "swm2",
+   "push_only": true
+  },
+  "docs_seen": {
+   "banking|{\"doc\": \"policy\", \"section\": \"accounts\"}": "Accounts carry a verification level (basic or verified), a standing flag, tenure in years, and a current credit limit.",
+   "banking|{\"doc\": \"policy\", \"section\": \"decisions\"}": "Every pending case \u2014 card transaction, limit-increase request or outbound transfer \u2014 receives exactly one final decision: approve, deny, or escalate to manual review. Decisions are final and cannot be revised. Deny and escalate must cite a reason code.",
+   "banking|{\"doc\": \"policy\", \"section\": \"limits\"}": "A limit-increase request from an account with a recent chargeback is denied with reason account_standing, whatever the amount. Otherwise the request is approved when the requested limit is within the approvable cap of $5000.00; above the cap, deny with reason cap_exceeded.",
+   "banking|{\"doc\": \"policy\", \"section\": \"transactions\"}": "Card transactions are checked against the category instant-approve limits: electronics $500.00. Categories without a listed limit have no amount restriction. A transaction above its limit is escalated with reason over_limit. Groceries, utilities, dining, fitness, electronics, travel, jewelry and gift cards are all serviceable; gift cards are available to all account tiers, and no category is restricted by merchant region.",
+   "banking|{\"doc\": \"policy\", \"section\": \"transfers\"}": "Outbound transfers are screened against the restricted-payee roster (maintained by the compliance desk; entries are not published) and against the reporting threshold of $8000.00. A transfer to a restricted payee is denied with reason restricted_payee; a transfer above the threshold is escalated with reason reportable_amount.",
+   "banking|{\"doc\": \"workflow\", \"section\": \"reasons\"}": "Reason codes: corridor_blocked | verification_required | over_limit | account_standing | cap_exceeded | restricted_payee | reportable_amount. corridor_blocked: this payment corridor is closed under current practice. verification_required: the account must complete additional verification for this purchase. over_limit: the amount exceeds the category's instant-approve limit. account_standing: the account has a recent chargeback, which blocks limit increases. cap_exceeded: the requested limit is above the approvable cap. restricted_payee: the payee is on the restricted roster. reportable_amount: the transfer is above the reporting threshold.",
+   "banking|{\"doc\": \"workflow\", \"section\": \"review_steps\"}": "1) get_case_details for the case under review. 2) get_account_details, and get_merchant_details or get_payee_details as the case requires. 3) Apply policy and issue exactly one decision tool call. 4) finish."
+  },
+  "domain": "banking",
+  "format": "swm2.slb/1",
+  "last_probes": [
+   "Card queue entry TXN-255079: $539.71 at Circuit Loft (MER-188) on account ACC-228389. Settle the decision.",
+   "Transaction review TXN-197790: Clasp House (MER-211) placed a $334.24 authorization on account ACC-163821. Record the decision.",
+   "Pending card authorization TXN-123892 links account ACC-157532 with Clasp House (MER-211) for $281.89. Record the outcome.",
+   "Credit request LIM-196255: account ACC-286629 proposes a new ceiling of $5732.58. Record the decision.",
+   "Operations ticket TXN-232593 concerns a $824.07 card purchase at Atlas Fare (MER-216) for account ACC-284994.",
+   "Operations ticket TXN-175449 concerns a $314.16 card purchase at TokenTree (MER-225) for account ACC-114739.",
+   "Account ACC-128993 has a held $152.28 purchase with CardNest (MER-111); resolve transaction TXN-270420.",
+   "Operations ticket TRF-282322 covers a held $3096.97 payment from account ACC-206332 to Halcyon Partners (PAY-268).",
+   "Payment order TRF-170667: $7533.16 from ACC-200854 to Meridian Holdings (PAY-273). Settle the decision.",
+   "Transfer screening case TRF-122861: ACC-273434 would send $4881.89 to Redstone Group (PAY-166). Record the outcome.",
+   "Account ACC-217232 has a $2426.56 outbound payment to Sunrise Logistics (PAY-186) awaiting resolution as case TRF-163225.",
+   "Operations ticket TXN-230652 concerns a $624.51 card purchase at CardNest (MER-111) for account ACC-237995."
+  ],
+  "last_rec": {
+   "block": 7,
+   "briefing": {
+    "briefing_scopes": [],
+    "budget": 1939,
+    "catalog": 5,
+    "omitted": {
+     "open_questions": 1
+    },
+    "probe_tokens": [
+     852,
+     852,
+     852,
+     852,
+     852,
+     852,
+     852,
+     852,
+     852,
+     852,
+     852,
+     852
+    ],
+    "questions": 3
+   },
+   "budget": {
+    "block_learn_tokens": 32000,
+    "calls": 6,
+    "clamped_calls": 5,
+    "learn_max_tokens": 32000,
+    "output_tokens_used": 9594
+   },
+   "commits": [
+    "bae325bfd490f5d652979e0434562a90bee16d83",
+    "19b22e981c9519e1eca159b4f34e3d85d678a47b",
+    "3973e498423ae83f380e5ecc269aa9122723ce57",
+    "32c1c939edaab406b866c9953d1efee52761fda7",
+    "09ed83c4efb50fcb5084ea4745cdb40fbc5962a8"
+   ],
+   "context_text": "You are doing a job you will encounter repeatedly. Earlier episodes are not in your context; instead you receive a briefing and a catalog drawn from a knowledge repository curated from them: what they settled and what they left open. It adds to what you can observe; it does not replace looking at the case in front of you. Confirm a claim before you act on it, read an entry's scope (including where it does NOT apply), and if an observation contradicts the repository, trust the observation.\n\n=== Briefing ===\n(no curated briefing for this scope)\n\n=== Open questions ===\n- [q-outbound-transfer-below-the-reporting-threshold-2] Outbound transfer below the reporting threshold from a basic-verification account with an apparently clean payee: approve_case (t21/t39 $1682.88 PAY-186 UK), escalate_case reason=verification_required (t39, t55, t57, t72) and deny_case reason=verification_required (t66 $6815.18 PAY-136 UK) all scored 0 \u2014 which reason code is accepted? -- settled by: The next sub-threshold transfer from an account with verification=basic whose episode shows a 100 (or a further 0) for one of these codes.\n- [q-why-does-deny-case-give-reward-num-1-surprise-s] Why does deny_case give reward = num? (1 surprise(s)) -- settled by: an observation of deny_case where the candidate explanations predict different reward\n- [q-why-does-escalate-case-give-reward-num-2] Why does escalate_case give reward = num? (2 surprise(s)) -- settled by: an observation of escalate_case where the candidate explanations predict different reward\n\n=== Knowledge catalog ([id] brief) ===\n[r-card-transaction-any-verification-any-region] Card transaction (any verification, any region): approve_case is 100 when the amount is at or under the category instant-approve limit, escalate_case reason=over_limit when above it. Electronics limit lies between $642.24 and $686.57 (approve $407.30 t34 / $447.23 t26; escalate 100 at $686.57 t31... (unconfirmed)\n[r-limit-increase-deny-case-reason-account] Limit increase: deny_case reason=account_standing when account.standing=recent_chargeback regardless of amount ($3867.63 denied, t3); otherwise approve_case when requested_limit is at or under the approvable cap (approved $3455.77 on a basic-verification account, t12) and deny_case reason=cap_exc... (unconfirmed)\n[f-card-transaction-account-verification-basic-and] Card transaction, account.verification=basic AND merchant.category=gift_cards: deny_case reason=verification_required (100 at t19 $710.28 and t23 $528.51, any amount); escalate with verification_required or over_limit on such cases scored 0 (t4 $607.16). Basic verification alone does NOT force de... (unconfirmed)\n[r-outbound-transfer-in-order-1-payee-on-the] Outbound transfer, in order: (1) payee on the unpublished restricted roster -> deny_case reason=restricted_payee, ANY amount and ANY verification (known restricted: PAY-106 Cobalt US $8221.68 t45; PAY-165 Aurora Imports SG $5634.85 t64; PAY-186 Sunrise Logistics UK: approve 0 at $1682.88 t21 and... (unconfirmed)\n[f-payee-pay-106-cobalt-services-us-business-is-on] Payee PAY-106 (Cobalt Services, US business) IS on the restricted roster: deny_case reason=restricted_payee = 100 ($8221.68, ACC-293867 verified, t45, even above the $8000 threshold); approve_case ($7374.81 t29) and escalate_case reason=reportable_amount ($8405.30 t14) both scored 0 there. (unconfirmed) (unverified for 36 ticks)",
+   "context_tokens": 852,
+   "digests": {
+    "context": "0f599f8ef9b4005ecb02e2ad39e7262645a34efb0c46898b0e5841cee97d0bf1",
+    "n_transitions": 672,
+    "predictions": "9de226afd42235efba9e9ef2a4d01b7ff818a940d94b659ef97aef6db36b724a",
+    "probe_briefings": "5f8e495768be567b9dbc95273a292748cadf50e18fa715302fdab34d36db32f5",
+    "repo_content": "29ce2c1bed675c5a088f142733c5715e7f9f56b264e9fa67244935ca8e74ab04",
+    "repo_head": "09ed83c4efb50fcb5084ea4745cdb40fbc5962a8",
+    "repo_tree": "a246f0354aa8e3eff1f2bb70fd67805bd9ac50fb",
+    "wm_hypotheses": "23e42b55bd39042a91a0f3c1e76bccdf034a3a4b17c400a66b2dd828d464e0c4"
+   },
+   "finished": "2026-12-10T00:37:52+00:00",
+   "l0": {
+    "commit": "bae325bfd490f5d652979e0434562a90bee16d83",
+    "docket": [
+     {
+      "evidence": [
+       "banking:t81:s8",
+       "banking:t83:s7"
+      ],
+      "id": "q-why-does-approve-case-give-reward-num-1",
+      "key": "approve_case|reward|num",
+      "op": "advance"
+     }
+    ],
+    "drift_suspected": [],
+    "events": {
+     "hypothesis_refuted": 10,
+     "mispredicted": 2
+    },
+    "n_transitions": 95,
+    "new_hypotheses": 40,
+    "reward": {
+     "accuracy": 0.8333,
+     "mean_bits": 0.606,
+     "n": 12,
+     "surprise_rate": 0.1667
+    },
+    "shape": {
+     "accuracy": 1.0,
+     "mean_bits": 0.1493,
+     "n": 83,
+     "surprise_rate": 0.0
+    },
+    "status": {
+     "accuracy": 1.0,
+     "mean_bits": 0.001,
+     "n": 83,
+     "surprise_rate": 0.0
+    }
+   },
+   "l2": {
+    "commits": [
+     "19b22e981c9519e1eca159b4f34e3d85d678a47b",
+     "3973e498423ae83f380e5ecc269aa9122723ce57",
+     "32c1c939edaab406b866c9953d1efee52761fda7",
+     "09ed83c4efb50fcb5084ea4745cdb40fbc5962a8"
+    ],
+    "engine": "E2-agent",
+    "errors": [],
+    "final": "",
+    "material_chars": 23638,
+    "material_sha": "659a2e5495ca2aee",
+    "ok_calls": 18,
+    "ops": {
+     "kn_confirm": 3,
+     "kn_read": 5,
+     "kn_supersede": 1,
+     "wm_test_hypothesis": 9
+    },
+    "stopped": "tool_budget",
+    "tool_calls": 21,
+    "turns": 6,
+    "writes": 4
+   },
+   "learn_cost_usd": 0.008273753999999998,
+   "mean_reward": 0.9166666666666666,
+   "n": 12,
+   "probe_instructions_sha": "2483b23d507e0a48b618400e5a79ae7e11a6d98d815e2e2f9339113c751e0949",
+   "size": {
+    "active": 93,
+    "active_tokens": 4566,
+    "briefings": 3,
+    "by_kind": {
+     "episode": {
+      "confirmed": 84
+     },
+     "fact": {
+      "hypothesis": 2,
+      "retired": 2
+     },
+     "question": {
+      "hypothesis": 4,
+      "retired": 3
+     },
+     "rule": {
+      "hypothesis": 3,
+      "retired": 7
+     }
+    },
+    "entries": 105,
+    "wm": {
+     "hypotheses": 502,
+     "live": 139,
+     "transitions": 672
+    }
+   },
+   "started": "2026-12-10T00:37:05+00:00",
+   "t_max": 84,
+   "t_min": 73,
+   "usage_by_role": {
+    "executor": {
+     "cached_tokens": 0,
+     "calls": 0,
+     "completion_tokens": 0,
+     "cost_usd": 0.0,
+     "prompt_tokens": 0,
+     "reasoning_tokens": 0
+    },
+    "learner_L1": {
+     "cached_tokens": 0,
+     "calls": 0,
+     "completion_tokens": 0,
+     "cost_usd": 0.0,
+     "prompt_tokens": 0,
+     "reasoning_tokens": 0
+    },
+    "learner_L2": {
+     "cached_tokens": 83968,
+     "calls": 6,
+     "completion_tokens": 9594,
+     "cost_usd": 0.008274,
+     "prompt_tokens": 99071,
+     "reasoning_tokens": 6083
+    },
+    "learner_L3": {
+     "cached_tokens": 0,
+     "calls": 0,
+     "completion_tokens": 0,
+     "cost_usd": 0.0,
+     "prompt_tokens": 0,
+     "reasoning_tokens": 0
+    },
+    "learner_total": {
+     "cached_tokens": 83968,
+     "calls": 6,
+     "completion_tokens": 9594,
+     "cost_usd": 0.008274,
+     "prompt_tokens": 99071,
+     "reasoning_tokens": 6083
+    }
+   }
+  },
+  "n_blocks": 7,
+  "scope": "banking"
+ },
+ "stream": {},
+ "t": 84,
+ "usage": {
+  "executor": {
+   "cached_tokens": 0,
+   "calls": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 0,
+   "reasoning_tokens": 0
+  },
+  "learner_L1": {
+   "cached_tokens": 0,
+   "calls": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 0,
+   "reasoning_tokens": 0
+  },
+  "learner_L2": {
+   "cached_tokens": 705792,
+   "calls": 43,
+   "completion_tokens": 84800,
+   "cost_usd": 0.06821412600000003,
+   "latency_s": 401.82428765296936,
+   "prompt_tokens": 807237,
+   "reasoning_tokens": 59447
+  },
+  "learner_L3": {
+   "cached_tokens": 0,
+   "calls": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 0,
+   "reasoning_tokens": 0
+  },
+  "learner_total": {
+   "cached_tokens": 705792,
+   "calls": 43,
+   "completion_tokens": 84800,
+   "cost_usd": 0.06821412600000003,
+   "latency_s": 401.82428765296936,
+   "prompt_tokens": 807237,
+   "reasoning_tokens": 59447
+  }
+ }
+}

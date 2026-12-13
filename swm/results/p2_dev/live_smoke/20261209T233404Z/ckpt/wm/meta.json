@@ -1,0 +1,516 @@
+{
+ "format": "swm2.wm/1",
+ "config": {
+  "min_support": 1,
+  "abstain_below": 0.5,
+  "lam": 1.0,
+  "temporal_min_support": 3,
+  "override_acc": 0.9,
+  "recent_window": 300,
+  "old_weight": 0.5,
+  "refute_min_wrong": 2,
+  "refute_acc": 0.5,
+  "supported_n": 3,
+  "supported_acc": 0.8,
+  "accept_acc": 0.75,
+  "max_new_per_event": 12,
+  "max_per_bucket": 400,
+  "max_compare": 160,
+  "drift_min_support": 4,
+  "drift_streak": 2,
+  "propose_on_uncertain": true,
+  "propose_on_contradiction": true,
+  "max_reexplain": 2,
+  "unseen_mass": 0.02,
+  "doc_actions": [
+   "read_docs"
+  ]
+ },
+ "constants": [],
+ "summary": {
+  "transitions": 106,
+  "hypotheses": 86,
+  "status": {
+   "supported": 19,
+   "retired": 26,
+   "live": 41
+  },
+  "events": {
+   "novel": 57,
+   "hypothesis_refuted": 1,
+   "drift_suspected": 1,
+   "mispredicted": 1
+  },
+  "proposals": {
+   "calls": 70,
+   "proposed": 165,
+   "accepted": 86
+  }
+ },
+ "calibration": {
+  "reward|post_gmail/gmail/v1/users/{id}/messages/send": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 0.4054646081082894,
+   "brier": 0.11111111111111113,
+   "ece": 0.33333333333333337
+  },
+  "reward|post_hubapi/crm/v3/objects/contacts/search": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_airtable/v0/meta/bases": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_base64": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_freshdesk/api/v2/contacts": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_gmail/gmail/v1/users/{id}/labels": {
+   "n": 2,
+   "coverage": 0.5,
+   "acc_covered": 1.0,
+   "logloss": 3.622653549071464,
+   "brier": 0.0410369111495202,
+   "ece": 0.1432426457964251
+  },
+  "shape|get_gmail/gmail/v1/users/{id}/labels/{id}": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_gmail/gmail/v1/users/{id}/messages": {
+   "n": 9,
+   "coverage": 0.8888888888888888,
+   "acc_covered": 1.0,
+   "logloss": 0.9027573928274486,
+   "brier": 0.021226872493179064,
+   "ece": 0.1228121834399362
+  },
+  "shape|get_gmail/gmail/v1/users/{id}/messages/{id}": {
+   "n": 26,
+   "coverage": 0.9615384615384616,
+   "acc_covered": 1.0,
+   "logloss": 0.33708135382507626,
+   "brier": 0.00832184829497538,
+   "ece": 0.06659833520420286
+  },
+  "shape|get_gmail/gmail/v1/users/{id}/threads/{id}": {
+   "n": 3,
+   "coverage": 0.6666666666666666,
+   "acc_covered": 1.0,
+   "logloss": 2.48979869875038,
+   "brier": 0.04079231844482793,
+   "ece": 0.16241389794021108
+  },
+  "shape|get_googleapis/drive/v3/files": {
+   "n": 4,
+   "coverage": 0.75,
+   "acc_covered": 1.0,
+   "logloss": 1.9090959548699777,
+   "brier": 0.0365071133708113,
+   "ece": 0.1602580324093909
+  },
+  "shape|get_helpcrunch/v1/customers": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_helpscout/v2/customers": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_hubapi/crm/v3/objects/contacts": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_hubapi/crm/v3/objects/deals": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_intercom/contacts": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_reamaze/api/v1/contacts": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_salesforce/services/data/v61.0/query": {
+   "n": 3,
+   "coverage": 0.6666666666666666,
+   "acc_covered": 1.0,
+   "logloss": 2.48979869875038,
+   "brier": 0.04079231844482793,
+   "ece": 0.16241389794021108
+  },
+  "shape|get_salesforce/services/data/v61.0/sobjects/Opportunity": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_sheets/v4/spreadsheets/{id}": {
+   "n": 3,
+   "coverage": 0.6666666666666666,
+   "acc_covered": 1.0,
+   "logloss": 2.48979869875038,
+   "brier": 0.04079231844482793,
+   "ece": 0.16241389794021108
+  },
+  "shape|get_sheets/v4/spreadsheets/{id}/values/{id}": {
+   "n": 4,
+   "coverage": 0.75,
+   "acc_covered": 1.0,
+   "logloss": 1.9090959548699777,
+   "brier": 0.0365071133708113,
+   "ece": 0.1602580324093909
+  },
+  "shape|get_slack/api/conversations.list": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_xero/api.xro/2.0/Contacts": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_zendesk/api/v2/users/search": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_zoho/api/v1/contacts": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|post_gmail/gmail/v1/users/{id}/labels": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|post_gmail/gmail/v1/users/{id}/messages/send": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|post_gmail/gmail/v1/users/{id}/messages/{id}/modify": {
+   "n": 4,
+   "coverage": 0.75,
+   "acc_covered": 1.0,
+   "logloss": 1.9090959548699777,
+   "brier": 0.0365071133708113,
+   "ece": 0.1602580324093909
+  },
+  "shape|post_hubapi/crm/v3/objects/contacts/search": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|search_api": {
+   "n": 30,
+   "coverage": 0.9666666666666667,
+   "acc_covered": 1.0,
+   "logloss": 0.2926798994982311,
+   "brier": 0.006393113799920798,
+   "ece": 0.058826488433361024
+  },
+  "status|get_airtable/v0/meta/bases": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_base64": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_freshdesk/api/v2/contacts": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_gmail/gmail/v1/users/{id}/labels": {
+   "n": 2,
+   "coverage": 0.5,
+   "acc_covered": 1.0,
+   "logloss": 3.597718675716959,
+   "brier": 0.031249997674281396,
+   "ece": 0.12499999534856271
+  },
+  "status|get_gmail/gmail/v1/users/{id}/labels/{id}": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_gmail/gmail/v1/users/{id}/messages": {
+   "n": 9,
+   "coverage": 0.8888888888888888,
+   "acc_covered": 1.0,
+   "logloss": 0.8572626744439418,
+   "brier": 0.009408249313629565,
+   "ece": 0.08457163241661493
+  },
+  "status|get_gmail/gmail/v1/users/{id}/messages/{id}": {
+   "n": 26,
+   "coverage": 0.9615384615384616,
+   "acc_covered": 1.0,
+   "logloss": 0.305990452932838,
+   "brier": 0.0022676741831794273,
+   "ece": 0.039104729311680214
+  },
+  "status|get_gmail/gmail/v1/users/{id}/threads/{id}": {
+   "n": 3,
+   "coverage": 0.6666666666666666,
+   "acc_covered": 1.0,
+   "logloss": 2.4592531027426507,
+   "brier": 0.030092589505067675,
+   "ece": 0.1388888818294328
+  },
+  "status|get_googleapis/drive/v3/files": {
+   "n": 4,
+   "coverage": 0.75,
+   "acc_covered": 1.0,
+   "logloss": 1.877821708547401,
+   "brier": 0.026475329496265958,
+   "ece": 0.1354158722358178
+  },
+  "status|get_helpcrunch/v1/customers": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_helpscout/v2/customers": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_hubapi/crm/v3/objects/contacts": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_hubapi/crm/v3/objects/deals": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_intercom/contacts": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_reamaze/api/v1/contacts": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_salesforce/services/data/v61.0/query": {
+   "n": 3,
+   "coverage": 0.6666666666666666,
+   "acc_covered": 1.0,
+   "logloss": 2.4592531027426507,
+   "brier": 0.030092580060659974,
+   "ece": 0.13888886040997384
+  },
+  "status|get_salesforce/services/data/v61.0/sobjects/Opportunity": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_sheets/v4/spreadsheets/{id}": {
+   "n": 3,
+   "coverage": 0.6666666666666666,
+   "acc_covered": 1.0,
+   "logloss": 2.4592531027426507,
+   "brier": 0.030092585432307462,
+   "ece": 0.1388888744278394
+  },
+  "status|get_sheets/v4/spreadsheets/{id}/values/{id}": {
+   "n": 4,
+   "coverage": 0.75,
+   "acc_covered": 1.0,
+   "logloss": 1.8778223418800077,
+   "brier": 0.026475537148400036,
+   "ece": 0.135416349932974
+  },
+  "status|get_slack/api/conversations.list": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_xero/api.xro/2.0/Contacts": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_zendesk/api/v2/users/search": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_zoho/api/v1/contacts": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|post_gmail/gmail/v1/users/{id}/labels": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|post_gmail/gmail/v1/users/{id}/messages/send": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|post_gmail/gmail/v1/users/{id}/messages/{id}/modify": {
+   "n": 4,
+   "coverage": 0.75,
+   "acc_covered": 1.0,
+   "logloss": 1.8778226752131189,
+   "brier": 0.0264756941488399,
+   "ece": 0.13541666590729812
+  },
+  "status|post_hubapi/crm/v3/objects/contacts/search": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|search_api": {
+   "n": 30,
+   "coverage": 0.9666666666666667,
+   "acc_covered": 1.0,
+   "logloss": 0.27392280571417515,
+   "brier": 0.0033893070038698123,
+   "ece": 0.041762783445371945
+  }
+ }
+}

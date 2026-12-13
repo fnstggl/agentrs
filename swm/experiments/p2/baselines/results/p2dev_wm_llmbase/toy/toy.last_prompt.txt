@@ -1,0 +1,47 @@
+Outcome fields:
+- status: "ok", or "err:<error message with numbers and ids masked>"
+- effect:<entity>.<field>: the new value of a field that the call changed
+For each requested field give a probability distribution over values:
+{"status": [["ok", 0.9], ["err:...", 0.1]], "effect:...": [[value, p], ...]}
+Write values exactly as they appear below when you mean the same value. Probabilities sum to at most 1; any
+remainder is the probability of a value you did not list.
+
+VALUES EACH REQUESTED FIELD HAS TAKEN SO FAR (value: count for this action / count overall):
+status: "ok": 29/43; "err:Error: order is not delivered": 0/7; "err:Error: amount exceeds the order total": 0/5; "err:Error: refund exceeds the approval limit": 0/3
+
+RECENT TOOL CALLS (oldest first; "state" is the observable state before the call):
+action: get_order | args: {"order_id": "O-74384"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+action: get_order | args: {"order_id": "O-11955"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+action: get_order | args: {"order_id": "O-39511"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+action: get_order | args: {"order_id": "O-70816"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+action: get_order | args: {"order_id": "O-12010"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+action: get_order | args: {"order_id": "O-38054"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+action: get_order | args: {"order_id": "O-80317"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+action: get_order | args: {"order_id": "O-11773"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+action: refund | args: {"amount": 110.0, "order_id": "O-11773"} | state: {"#order": 1, "order.order_id": "O-11773", "order.status": "delivered", "order.total": 1000.0} | outcome: {"reward": 1.0, "shape": "text:Refunded <N> on <ID>", "status": "ok"}
+action: get_order | args: {"order_id": "O-10518"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+action: refund | args: {"amount": 700.0, "order_id": "O-10518"} | state: {"#order": 1, "order.order_id": "O-10518", "order.status": "delivered", "order.total": 1000.0} | outcome: {"shape": "text:Error: refund exceeds the approval limit", "status": "err:Error: refund exceeds the approval limit"}
+action: escalate | args: {"amount": 700.0, "order_id": "O-10518"} | state: {"#order": 1, "order.order_id": "O-10518", "order.status": "delivered", "order.total": 1000.0} | outcome: {"reward": 1.0, "shape": "text:Escalated <ID> (<N>) to a supervisor", "status": "ok"}
+action: get_order | args: {"order_id": "O-68392"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+action: refund | args: {"amount": 150.0, "order_id": "O-68392"} | state: {"#order": 1, "order.order_id": "O-68392", "order.status": "delivered", "order.total": 120.0} | outcome: {"reward": 1.0, "shape": "text:Error: amount exceeds the order total", "status": "err:Error: amount exceeds the order total"}
+action: get_order | args: {"order_id": "O-59056"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+action: refund | args: {"amount": 250.0, "order_id": "O-59056"} | state: {"#order": 1, "order.order_id": "O-59056", "order.status": "delivered", "order.total": 450.0} | outcome: {"shape": "text:Error: refund exceeds the approval limit", "status": "err:Error: refund exceeds the approval limit"}
+action: escalate | args: {"amount": 250.0, "order_id": "O-59056"} | state: {"#order": 1, "order.order_id": "O-59056", "order.status": "delivered", "order.total": 450.0} | outcome: {"reward": 1.0, "shape": "text:Escalated <ID> (<N>) to a supervisor", "status": "ok"}
+action: get_order | args: {"order_id": "O-80318"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+action: escalate | args: {"amount": 400.0, "order_id": "O-80318"} | state: {"#order": 1, "order.order_id": "O-80318", "order.status": "delivered", "order.total": 50.0} | outcome: {"reward": 0.0, "shape": "text:Escalated <ID> (<N>) to a supervisor", "status": "ok"}
+action: get_order | args: {"order_id": "O-31855"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+action: get_order | args: {"order_id": "O-48766"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+action: get_order | args: {"order_id": "O-13186"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+action: get_order | args: {"order_id": "O-03499"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+action: get_order | args: {"order_id": "O-11997"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+action: refund | args: {"amount": 60.0, "order_id": "O-11997"} | state: {"#order": 1, "order.order_id": "O-11997", "order.status": "pending", "order.total": 300.0} | outcome: {"reward": 1.0, "shape": "text:Error: order is not delivered", "status": "err:Error: order is not delivered"}
+action: get_order | args: {"order_id": "O-25505"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+action: refund | args: {"amount": 60.0, "order_id": "O-25505"} | state: {"#order": 1, "order.order_id": "O-25505", "order.status": "delivered", "order.total": 120.0} | outcome: {"reward": 1.0, "shape": "text:Refunded <N> on <ID>", "status": "ok"}
+action: get_order | args: {"order_id": "O-95309"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+action: refund | args: {"amount": 20.0, "order_id": "O-95309"} | state: {"#order": 1, "order.order_id": "O-95309", "order.status": "delivered", "order.total": 50.0} | outcome: {"reward": 1.0, "shape": "text:Refunded <N> on <ID>", "status": "ok"}
+action: get_order | args: {"order_id": "O-34068"} | outcome: {"shape": "obj{order_id,status,total}", "status": "ok"}
+
+NEW CALL:
+action: get_order | args: {"order_id": "O-45913"}
+
+Predict the fields: status

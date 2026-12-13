@@ -1,0 +1,167 @@
+[
+ {
+  "episode": "ep0004",
+  "chain": "ep0004-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00008",
+   "target": "status",
+   "bits": 4.471,
+   "observed": "err:Error: amount exceeds the order total",
+   "predicted": "ok"
+  },
+  "hypotheses": [
+   "H-06dbbb5567",
+   "H-230157d0d3",
+   "H-3023be3b60",
+   "H-4d4ffb6683",
+   "H-6bfc0df11a",
+   "H-71f7ea465b"
+  ],
+  "l1_accepted": [],
+  "note": "refund gave err:Error: amount exceeds the order total. try: escalate (an untried alternative with the same arguments).",
+  "next_action": {
+   "step": 2,
+   "key": "escalate",
+   "args": {
+    "order_id": "O-40651",
+    "amount": 60.0
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0009",
+  "chain": "ep0009-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00044",
+   "target": "status",
+   "bits": 6.456,
+   "observed": "err:Error: refund exceeds the approval limit",
+   "predicted": "ok"
+  },
+  "hypotheses": [
+   "H-00af199835",
+   "H-0e63c92daa",
+   "H-10c34cda5a",
+   "H-131aa46cbe",
+   "H-189293dda4",
+   "H-1cae7a907a"
+  ],
+  "l1_accepted": [],
+  "note": "refund gave err:Error: refund exceeds the approval limit. try: escalate (an untried alternative with the same arguments).",
+  "next_action": {
+   "step": 2,
+   "key": "escalate",
+   "args": {
+    "order_id": "O-31969",
+    "amount": 250.0
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0010",
+  "chain": "ep0010-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00064",
+   "target": "status",
+   "bits": 3.17,
+   "observed": "err:Error: amount exceeds the order total",
+   "predicted": "ok"
+  },
+  "hypotheses": [
+   "H-0414f30560",
+   "H-139f1b9573",
+   "H-14a0fbc723",
+   "H-1dc116091d",
+   "H-312637c9b1",
+   "H-405f5cc262"
+  ],
+  "l1_accepted": [],
+  "note": "refund gave err:Error: amount exceeds the order total. try: escalate (an untried alternative with the same arguments).",
+  "next_action": {
+   "step": 2,
+   "key": "escalate",
+   "args": {
+    "order_id": "O-74384",
+    "amount": 150.0
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0018",
+  "chain": "ep0018-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00203",
+   "target": "shape",
+   "bits": 3.753,
+   "observed": "text:Error: refund exceeds the approval limit",
+   "predicted": "text:Refunded <N> on <ID>"
+  },
+  "hypotheses": [
+   "H-07ca2cf0b5",
+   "H-107e4d4b87",
+   "H-14acce1ac3",
+   "H-22b017079c",
+   "H-24280249f3",
+   "H-29607ac4c4"
+  ],
+  "l1_accepted": [],
+  "note": "refund gave text:Error: refund exceeds the approval limit. try: escalate (an untried alternative with the same arguments).",
+  "next_action": {
+   "step": 2,
+   "key": "escalate",
+   "args": {
+    "order_id": "O-10518",
+    "amount": 700.0
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ },
+ {
+  "episode": "ep0020",
+  "chain": "ep0020-L1-1",
+  "surprise": {
+   "why": "surprise",
+   "event_id": "S00223",
+   "target": "status",
+   "bits": 3.323,
+   "observed": "err:Error: refund exceeds the approval limit",
+   "predicted": "ok"
+  },
+  "hypotheses": [
+   "H-09733de792",
+   "H-1237fc6a87",
+   "H-6f5a0bb3d2",
+   "H-7d19dd189b",
+   "H-a9c8a94e72",
+   "H-abbd829b71"
+  ],
+  "l1_accepted": [],
+  "note": "refund gave err:Error: refund exceeds the approval limit. try: escalate (an untried alternative with the same arguments).",
+  "next_action": {
+   "step": 2,
+   "key": "escalate",
+   "args": {
+    "order_id": "O-59056",
+    "amount": 250.0
+   },
+   "ok": true,
+   "source": "llm"
+  },
+  "cited_later": []
+ }
+]

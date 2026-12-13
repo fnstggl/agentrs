@@ -1,0 +1,116 @@
+{
+ "format": "swm2.wm/1",
+ "config": {
+  "min_support": 1,
+  "abstain_below": 0.5,
+  "lam": 1.0,
+  "temporal_min_support": 3,
+  "override_acc": 0.9,
+  "recent_window": 300,
+  "old_weight": 0.5,
+  "refute_min_wrong": 2,
+  "refute_acc": 0.5,
+  "supported_n": 3,
+  "supported_acc": 0.8,
+  "accept_acc": 0.75,
+  "max_new_per_event": 12,
+  "max_per_bucket": 400,
+  "max_compare": 160,
+  "drift_min_support": 4,
+  "drift_streak": 2,
+  "propose_on_uncertain": true,
+  "propose_on_contradiction": true,
+  "max_reexplain": 2,
+  "unseen_mass": 0.02,
+  "doc_actions": [
+   "read_docs"
+  ]
+ },
+ "constants": [],
+ "summary": {
+  "transitions": 96,
+  "hypotheses": 763,
+  "status": {
+   "live": 393,
+   "supported": 114,
+   "refuted": 256
+  },
+  "events": {
+   "novel": 7,
+   "mispredicted": 53,
+   "hypothesis_refuted": 444,
+   "drift_suspected": 26
+  },
+  "proposals": {
+   "calls": 205,
+   "proposed": 3305,
+   "accepted": 763
+  }
+ },
+ "calibration": {
+  "reward|escalate": {
+   "n": 10,
+   "coverage": 0.9,
+   "acc_covered": 0.3333333333333333,
+   "logloss": 0.8846569401802595,
+   "brier": 0.3202168169912297,
+   "ece": 0.3049134043962282
+  },
+  "reward|refund": {
+   "n": 30,
+   "coverage": 0.9333333333333333,
+   "acc_covered": 0.7142857142857143,
+   "logloss": 0.8462970036950179,
+   "brier": 0.19926031147833637,
+   "ece": 0.17084690259275825
+  },
+  "shape|escalate": {
+   "n": 10,
+   "coverage": 0.9,
+   "acc_covered": 1.0,
+   "logloss": 0.8188926348493055,
+   "brier": 0.019489800787716678,
+   "ece": 0.11674076013165446
+  },
+  "shape|get_order": {
+   "n": 50,
+   "coverage": 0.98,
+   "acc_covered": 1.0,
+   "logloss": 0.18270671621008003,
+   "brier": 0.004462972139590379,
+   "ece": 0.04198537585936306
+  },
+  "shape|refund": {
+   "n": 36,
+   "coverage": 0.6388888888888888,
+   "acc_covered": 0.43478260869565216,
+   "logloss": 1.5424424219347328,
+   "brier": 0.25520505346500133,
+   "ece": 0.1583470136808473
+  },
+  "status|escalate": {
+   "n": 10,
+   "coverage": 0.9,
+   "acc_covered": 1.0,
+   "logloss": 0.7948740092639824,
+   "brier": 0.013668485980245388,
+   "ece": 0.09629667386456396
+  },
+  "status|get_order": {
+   "n": 50,
+   "coverage": 0.98,
+   "acc_covered": 1.0,
+   "logloss": 0.17742853391532504,
+   "brier": 0.003896167505771726,
+   "ece": 0.03701729535828726
+  },
+  "status|refund": {
+   "n": 36,
+   "coverage": 0.6111111111111112,
+   "acc_covered": 0.5454545454545454,
+   "logloss": 1.3617634161716254,
+   "brier": 0.2423952905296661,
+   "ece": 0.11616856030903808
+  }
+ }
+}

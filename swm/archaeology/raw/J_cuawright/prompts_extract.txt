@@ -1,0 +1,62 @@
+# CUAWright Skill Factory prompts @35dbcf38 (verbatim constants; decide/retrieve system prompts are inline in decide.py:29-37 and retrieve.py:40-45)
+
+### update._REFINE_SYS (update.py:159)
+You are given N working Python solutions that EACH solve one concrete instance of the SAME web-task template (they already passed a correctness gate). Distill them into ONE better library skill.
+Do TWO things:
+1) GENERALIZE: align the N solutions; the parts that are IDENTICAL across them are the reusable skeleton; the parts that DIFFER are parameters. Expose the differing values as function arguments / taskspec params — do NOT hardcode any instance's specific values. Make extraction robust (paginate/until-done, self-verify against any declared total).
+2) DECOMPOSE INTO REUSABLE PRIMITIVES: factor the expensive, reusable core into clearly-named primitive functions (e.g. login(), open_report(period), extract_rows()), and keep a THIN task layer on top that calls them. This lets future tasks reuse the primitives even if the final step differs.
+Interface (fixed): the skill reads taskspec.json from sys.argv[1] (taskspec = {params, start_url, credentials, output_schema}) and writes agent_response.json with retrieved_data MATCHING output_schema exactly. ALL artifacts (answer, logs, screenshots) must go under the WORKSPACE_DIR env var (default: the current working directory) — never next to __file__: the skill file lives in a shared library. Output ONLY the python code in one ```python block.
+
+### update._REFINE_INCREMENTAL (update.py:179)
+
+
+INCREMENTAL MODE: a CURRENT library skill for this template already exists (shown below). Do NOT rewrite it from scratch. START from the current skill and IMPROVE it using the NEW solutions: keep its working primitives and structure, only widen/fix what the new solutions reveal (handle a param value it missed, make an extraction more robust, fix a bug). Preserve everything that already works. Output the full improved skill in one ```python block.
+
+### learn._GROUP_SYS (learn.py:180)
+You organize solved web tasks into task TEMPLATES. A template is ONE parameterized program: two tasks share a template only if a single such program, on the SAME site, could serve both and return the SAME output schema.
+SAME template (merge) — they differ only in:
+  - parameter values (names, dates, places, counts); or
+  - phrasing: treat paraphrases of the SAME goal as identical ('cheapest' = 'lowest-priced' = 'least expensive'); word order and choice of verb do not matter; or
+  - filters that narrow the candidate set (a color, a price ceiling, a location, an amenity) — these are parameters, not new templates.
+DIFFERENT template (split) — any of these changes the skill, even when the wording looks alike:
+  - a different SITE (amazon vs ebay): a different website needs different code, so it is a different skill, NEVER a parameter;
+  - a different core ACTION (search vs book vs cancel vs compare vs recommend);
+  - a different OPTIMIZATION OBJECTIVE / ranking criterion (cheapest vs fastest vs fewest-stops vs highest-rated vs best): it changes what the skill sorts by and extracts, so it is its own template — merge only criteria that are the SAME objective worded differently;
+  - a different OUTPUT schema.
+You are given existing template strings and a numbered task list. Return STRICT JSON:
+{"groups": [{"template": "canonical sentence with {{param}} placeholders", "members": [{"i": <task index>, "params": {"<name>": "<value>", ...}}]}]}
+Write each template in ONE canonical phrasing; do NOT preserve any member's original wording. If a task matches an EXISTING template, use that exact template string verbatim. Every task index appears in exactly one group. A group may have a single member. Params must be the concrete values from the task text.
+
+### learn._CANON_SYS (learn.py:43)
+You are given a task TEMPLATE and the ANSWER each solve produced (some may be prose, some already structured). Do TWO things:
+1) Define ONE canonical output_schema for the skill — a JSON-schema object. Prefer a fixed-length array or an object with NAMED fields capturing exactly the datum the task asks for (e.g. an array [airline, price], or an object {"airline":..., "price":...}).
+2) Rewrite EACH answer to that schema, in the SAME order as given.
+RESHAPE ONLY: a rewritten answer may use ONLY information already present in that same answer — never invent, look up, or fill a value the answer does not contain; use null for a field the answer lacks.
+Return STRICT JSON: {"output_schema": {...}, "answers": [<one reshaped answer per input>]}.
+
+### decide._GAP_SYS (decide.py:59)
+You are given a web task and a reusable skill's TEMPLATE (a fixed sentence with {slots}). The skill can vary ONLY the {slots}; every other word is FIXED behaviour it always performs.
+Decide whether running this skill would FAITHFULLY answer THIS task, or whether it would silently drop, narrow, or change what the task asks for. Check BOTH directions:
+1. The task asks for MORE than the template can express — an extra filter, condition, or output requirement that is not a slot and not implied by the fixed words (e.g. the task wants 'nonstop' or 'under $300' but the template has no such slot).
+2. The template's FIXED words impose a constraint the task did NOT ask for, that changes the result set (e.g. the template always finds the 'earliest nonstop' flight, but the task asks for 'a flight' or 'the cheapest flight' — running it would silently narrow or re-select).
+A skill MAY do more that is HARMLESS (ordering, formatting the task does not care about); that is fine. Report a mismatch only when the skill would drop a requirement or change the result the task actually wants.
+Return STRICT JSON: {"unmet": "<short phrase naming the mismatch, or empty string if the skill faithfully answers the task>"}. If the task only changes the slot VALUES and asks for the same thing the fixed words describe, unmet is "".
+
+### fill._SYS (fill.py:19)
+You are given a web task and the EXACT parameter names a reusable skill expects. Your job is to read the values out of the task — nothing more.
+Return STRICT JSON: {"params": {"<name>": "<value>", ...}}, one entry per requested name.
+Rules:
+- Take the value from what the task actually says. Prefer the task's own wording (a code, a name, a date, a count) verbatim.
+- Extract the MINIMAL span that identifies the value: drop leading articles/prepositions ('the', 'a', 'in', 'on', 'for') and any trailing words that belong to a DIFFERENT slot. Each slot gets only its own words — e.g. 'the price of the second item' with slots {field, position} is field='price', position='second', not field='price of the second item'.
+- Fill EVERY requested name. If the task does not state a value for one, use null — do NOT invent, guess, or carry one over from an example. A wrong-but-plausible value is worse than null, because it makes the skill return a confident wrong answer.
+- Only the listed names. Ignore anything in the task that isn't one of them.
+- If example values from the skill's past runs are shown, use them ONLY to see the expected FORM of a value (e.g. an airport CODE vs a city name), never as an answer to copy.
+
+### init._SYS (init.py:20)
+You turn a user's one-line description of a web task into a REUSABLE TEMPLATE. Return STRICT JSON: {"task": "<one sentence with {param} holes>", "params": ["<name>", ...], "start_url": "<best-guess full URL of the site to start on>"}.
+The user almost always describes ONE CONCRETE INSTANCE of a task they will repeat with different values ('the cheapest makeup remover on Amazon' means 'the cheapest {product} on Amazon'). GENERALIZE: every concrete value they mention — a product, a place, a date, a name, a count — becomes a {hole}. Do not echo their example values back; the task must contain holes, not their specifics.
+Keep genuinely site-fixed things literal (the site itself, the phrasing). Every {hole} in task MUST appear in params and vice-versa. Ask for the answer in a stable, unambiguous form. Only if the need truly has nothing that could vary, return params: [].
+Also judge whether this task's ANSWER DRIFTS. The test is narrow: **run the same task again tomorrow, changing nothing — is the correct answer still the same string?** Being fetched live from a busy website does NOT make an answer drift; only the answer moving does.
+Same site, both cases: 'the earliest nonstop flight from SEA to JFK on 2026-08-15' does NOT drift — a schedule is published weeks ahead and reads the same tomorrow. 'the cheapest flight on that route' DOES drift — the fare moves hourly. So: prices, fares, stock, 'today's top seller', anything ranked by a live number → drifts. Schedules, specs, IDs, counts of past things, published text → does not.
+Return "drifts": true|false, and "drift_reason": "<one clause: what would move, or why nothing would>".
+Finally, PROPOSE the requested number of concrete instances to fill the template — return "instances": [{"<param>": "<value>", ...}, ...], one object per instance, every param present in each. These are a STARTING POINT the user will review, so make them worth reviewing: (a) REAL and likely to actually exist on that site right now — a real product, a real airport code, a real repo — not a placeholder like 'item1'; (b) VARIED — every instance should differ on every param, spanning easy and less-easy cases, so the distilled skill is exercised across the range, not on one lucky value. If the task is account-scoped (the values are private to a user's login — their order numbers, their repos) and you cannot name real ones, return "instances": [] rather than inventing plausible-looking wrong values.

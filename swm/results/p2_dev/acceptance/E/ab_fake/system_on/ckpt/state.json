@@ -1,0 +1,98 @@
+{
+ "config": {
+  "briefing_tokens": 1500,
+  "engine": "E4",
+  "exec_max_tokens": 4096,
+  "in_task_learning": true,
+  "l1": null,
+  "l1_max_calls": 2,
+  "l1_max_tokens": 1200,
+  "l1_threshold_bits": 3.0,
+  "l2": true,
+  "l2_max_tokens": 3000,
+  "l2_max_tool_calls": 12,
+  "l2_max_turns": 6,
+  "l2_max_writes": 6,
+  "l3_every": 10,
+  "l3_held_back": 200,
+  "l3_margin": 0.02,
+  "max_actions": 40,
+  "max_turns": 20,
+  "note_bits": 2.0,
+  "obs_limit": 3000,
+  "use_knowledge_plugin": true,
+  "use_wm_plugin": true,
+  "wm_predict_tool": true
+ },
+ "episode_ids": [
+  "automationbench:ep0001",
+  "automationbench:ep0002",
+  "automationbench:ep0003"
+ ],
+ "feedback_ids": [
+  "automationbench:ep0001:feedback",
+  "automationbench:ep0002:feedback",
+  "automationbench:ep0003:feedback"
+ ],
+ "format": "swm2.core/1",
+ "l3_runs": 0,
+ "n_episodes": 3,
+ "repo_head": "144e4bda8512aa3d91d9305cc7a00328bdc4f153",
+ "repo_tree": "5ba7bd1767cb2afe7a3d6f252e4a5d703bbf606a",
+ "saved": "2026-12-09T23:46:00+00:00",
+ "scopes": [
+  "ab/sales"
+ ],
+ "since_l3": 3,
+ "stream": {
+  "E_on": 3
+ },
+ "t": 3,
+ "usage": {
+  "executor": {
+   "cached_tokens": 0,
+   "calls": 15,
+   "completion_tokens": 291,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 0,
+   "reasoning_tokens": 0
+  },
+  "learner_L1": {
+   "cached_tokens": 0,
+   "calls": 3,
+   "completion_tokens": 278,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 5841,
+   "reasoning_tokens": 0
+  },
+  "learner_L2": {
+   "cached_tokens": 0,
+   "calls": 6,
+   "completion_tokens": 1450,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 16165,
+   "reasoning_tokens": 0
+  },
+  "learner_L3": {
+   "cached_tokens": 0,
+   "calls": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 0,
+   "reasoning_tokens": 0
+  },
+  "learner_total": {
+   "cached_tokens": 0,
+   "calls": 9,
+   "completion_tokens": 1728,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 22006,
+   "reasoning_tokens": 0
+  }
+ }
+}

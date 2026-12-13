@@ -1,0 +1,11 @@
+{
+ "run_id": "p2dev_slb_v2_pilot (attempt 1; directory renamed p2dev_slb_v2_pilot_abort1)",
+ "window_utc": "2026-12-10 00:22-00:24 (off-peak)",
+ "cause": "frozen snapshot /home/user/swm_ext/p2_snapshots/5d04d28-slb/src: swm.llm.DEFAULT_LEDGER resolved to <snapshot>/results/cost_ledger.jsonl, which does not exist; the executor meter's 40-call flush raised FileNotFoundError, every later episode attempt failed on its first call and was retried by the official runner; stopped by hand (SIGTERM), no block completed, no learner call",
+ "ledger_lines_written": 0,
+ "executor_calls_upper_bound": 63,
+ "spend_estimate_usd": {"expected": 0.005, "upper_bound": 0.03,
+  "basis": "<= 63 calls (39 metered + 8 x 3 failed attempts); per-call cost of v1 banking_l1 W0 executor calls at off-peak price: median $0.00008, p95 $0.00045"},
+ "not_in_cost_ledger": "a manual estimated ledger line was not written (not permitted); the lead should book it",
+ "fix": "run_slb_v2.py now points SWM_COST_LEDGER at the live track's results/cost_ledger.jsonl before importing swm and refuses a paid run if that file is missing"
+}

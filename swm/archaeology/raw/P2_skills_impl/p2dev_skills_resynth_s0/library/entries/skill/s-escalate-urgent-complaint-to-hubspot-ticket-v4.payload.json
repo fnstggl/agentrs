@@ -1,0 +1,2395 @@
+{
+ "code": "def escalate_urgent_complaint_to_hubspot_ticket(\n    subject_keywords: list[str] | None = None,\n    priority: str = \"HIGH\",\n    rules_spreadsheet_name: str = \"\",\n    rules_range: str = \"A1:Z200\",\n    max_messages: int = 100,\n    max_candidates: int = 12,\n    incident_label: str = \"Incident\",\n) -> dict:\n    keywords = subject_keywords if subject_keywords is not None else []\n    require(len(keywords) > 0, \"at least one subject keyword is required\")\n    require(len(rules_spreadsheet_name) > 0, \"rules spreadsheet name is required\")\n\n    inbox = call(\"api_fetch\", method=\"GET\", url=\"https://gmail.googleapis.com/gmail/v1/users/me/messages\", params={\"maxResults\": max_messages})\n    thread_map = {}\n    for m in (inbox.get(\"messages\") or []):\n        tid = str(m.get(\"threadId\") or m.get(\"thread_id\"))\n        if tid not in thread_map:\n            thread_map[tid] = []\n        thread_map[tid].append(str(m.get(\"id\")))\n\n    clauses = []\n    for k in keywords:\n        clauses.append(str(k))\n    q = \"subject:(\" + \" OR \".join(clauses) + \")\"\n    found = call(\"api_fetch\", method=\"GET\", url=\"https://gmail.googleapis.com/gmail/v1/users/me/messages\", params={\"maxResults\": max_messages, \"q\": q})\n    cand_ids = []\n    seen_ids = set()\n    for m in (found.get(\"messages\") or []):\n        cid = str(m.get(\"id\"))\n        if cid not in seen_ids:\n            seen_ids.add(cid)\n            cand_ids.append(cid)\n    require(len(cand_ids) > 0, \"no emails matching the urgency keywords were found\")\n\n    drive = call(\"api_fetch\", method=\"GET\", url=\"https://www.googleapis.com/drive/v3/files\", params={\"q\": \"name contains '\" + rules_spreadsheet_name + \"'\", \"pageSize\": 20})\n    files = drive.get(\"files\") or []\n    require(len(files) > 0, \"escalation guidelines document not found\")\n    sheet_id = str(files[0].get(\"id\"))\n    sheet = call(\"api_fetch\", method=\"GET\", url=\"https://sheets.googleapis.com/v4/spreadsheets/\" + sheet_id + \"/values/\" + rules_range, params={})\n    rows = sheet.get(\"values\") or []\n\n    excluded_emails = set()\n    excluded_domains = set()\n    phrases = []\n    tokens = []\n    generic = (\"excluded\", \"exclude\", \"exclusion\", \"exclusions\", \"sender\", \"senders\", \"domain\", \"domains\", \"email\", \"emails\", \"subject\", \"subjects\", \"body\", \"bodies\", \"phrase\", \"phrases\", \"retraction\", \"retractions\", \"retracted\", \"guideline\", \"guidelines\", \"rule\", \"rules\", \"configuration\", \"config\", \"category\", \"categories\", \"value\", \"values\", \"priority\", \"priorities\", \"customer\", \"customers\", \"company\", \"companies\", \"tier\", \"tiers\", \"name\", \"names\", \"id\", \"ids\", \"notes\", \"note\", \"action\", \"actions\", \"type\", \"types\", \"the\", \"and\", \"or\", \"for\", \"with\", \"from\", \"do\", \"not\", \"no\", \"never\", \"unless\", \"is\", \"are\", \"a\", \"an\", \"to\", \"of\", \"in\", \"on\", \"at\", \"by\", \"be\", \"if\", \"then\", \"this\", \"that\", \"these\", \"those\")\n    markers = (\"exclud\", \"block\", \"deny\", \"skip\", \"vip\", \"retract\", \"ignore\", \"do not\", \"never\", \"not escalate\", \"no escalate\", \"suppress\", \"opt out\", \"unsubscribe\")\n\n    for row in rows:\n        row_text = \"\"\n        for cell in row:\n            row_text = row_text + \" \" + str(cell).lower()\n        is_excl = False\n        for mk in markers:\n            if mk in row_text:\n                is_excl = True\n        for cell in row:\n            text = str(cell)\n            if is_excl:\n                i = 0\n                while i < len(text):\n                    ch = text[i]\n                    if ch == \"'\" or ch == '\"' or ch == \"`\":\n                        j = i + 1\n                        tok = \"\"\n                        while j < len(text) and text[j] != ch:\n                            tok = tok + text[j]\n                            j = j + 1\n                        val_q = tok.strip().lower()\n                        if len(val_q) > 1:\n                            phrases.append(val_q)\n                        i = j\n                    i = i + 1\n                val = text.strip().lower()\n                if len(val) > 1 and len(val) <= 80 and \"@\" not in val and \".\" not in val:\n                    words = val.split()\n                    all_generic = True\n                    for w in words:\n                        w2 = w.strip(\".,;:()[]<>\\\"'`\")\n                        if w2 not in generic:\n                            all_generic = False\n                    if not all_generic:\n                        phrases.append(val)\n            token = \"\"\n            for ch in text + \" \":\n                if ch.isalnum() or ch == \"@\" or ch == \".\" or ch == \"-\" or ch == \"_\" or ch == \"*\" or ch == \"+\":\n                    token = token + ch\n                else:\n                    if len(token) > 0:\n                        tokens.append(token)\n                    token = \"\"\n\n    for tok in tokens:\n        clean = tok.strip().lower().strip(\".,;:()[]<>\\\"'`\")\n        if len(clean) < 2:\n            continue\n        if \"@\" in clean:\n            if \"*\" in clean:\n                dom = clean.split(\"@\")[-1].strip(\">.,;\")\n                if \".\" in dom and len(dom) > 2:\n                    excluded_domains.add(dom)\n            else:\n                excluded_emails.add(clean)\n                dom = clean.split(\"@\")[-1].strip(\">.,;\")\n                if \".\" in dom and len(dom) > 2:\n                    excluded_domains.add(dom)\n        elif \".\" in clean and \" \" not in clean and \"/\" not in clean:\n            excluded_domains.add(clean)\n\n    cands = []\n    count = 0\n    for cid in cand_ids:\n        if count >= max_candidates:\n            break\n        count = count + 1\n        cands.append(call(\"api_fetch\", method=\"GET\", url=\"https://gmail.googleapis.com/gmail/v1/users/me/messages/\" + cid, params={\"format\": \"full\"}))\n\n    decorated = []\n    for m in cands:\n        raw = m.get(\"internal_date\")\n        if raw is None:\n            raw = 0\n        try:\n            d = int(raw)\n        except Exception:\n            d = 0\n        decorated.append((-d, str(m.get(\"id\")), m))\n    ordered = []\n    for d in sorted(decorated):\n        ordered.append(d[2])\n\n    chosen = None\n    reviewed = 0\n    for msg in ordered:\n        reviewed = reviewed + 1\n        subject = str(msg.get(\"subject\") or \"\")\n        sl = subject.lower()\n        matched = False\n        for k in keywords:\n            if str(k).lower() in sl:\n                matched = True\n        if not matched:\n            continue\n        sender = str(msg.get(\"from\") or \"\")\n        sender_email = sender\n        if \"<\" in sender and \">\" in sender:\n            sender_email = sender[sender.find(\"<\") + 1: sender.find(\">\")].strip()\n        sender_email_l = sender_email.lower()\n        sender_domain = \"\"\n        if \"@\" in sender_email_l:\n            sender_domain = sender_email_l.split(\"@\")[-1].strip(\">.,;\")\n        excluded = sender_email_l in excluded_emails or sender_domain in excluded_domains\n        if not excluded:\n            for ph in phrases:\n                if len(ph) > 1 and (ph in sender_email_l or ph in sender_domain):\n                    excluded = True\n        if excluded:\n            continue\n        body = str(msg.get(\"body_plain\") or \"\")\n        bl = body.lower()\n        body_excluded = False\n        for ph in phrases:\n            if len(ph) > 1 and (ph in bl or ph in sl):\n                body_excluded = True\n        if body_excluded:\n            continue\n        to_field = msg.get(\"to\") or []\n        if isinstance(to_field, str):\n            to_list = [to_field]\n        else:\n            to_list = to_field\n        her_domains = set()\n        for addr in to_list:\n            a = str(addr).lower()\n            pieces = a.replace(\";\", \",\").split(\",\")\n            for piece in pieces:\n                if \"@\" in piece:\n                    dom = piece.split(\"@\")[-1].strip(\">.,; \")\n                    if len(dom) > 0:\n                        her_domains.add(dom)\n        replied = False\n        tid = str(msg.get(\"thread_id\") or msg.get(\"threadId\") or \"\")\n        checked = 0\n        raw_date = msg.get(\"internal_date\")\n        if raw_date is None:\n            raw_date = 0\n        try:\n            cand_date = int(raw_date)\n        except Exception:\n            cand_date = 0\n        for sid in thread_map.get(tid, []):\n            if sid == str(msg.get(\"id\")) or checked >= 5:\n                continue\n            checked = checked + 1\n            sib = call(\"api_fetch\", method=\"GET\", url=\"https://gmail.googleapis.com/gmail/v1/users/me/messages/\" + sid, params={\"format\": \"full\"})\n            sib_from = str(sib.get(\"from\") or \"\")\n            sib_email = sib_from\n            if \"<\" in sib_from and \">\" in sib_from:\n                sib_email = sib_from[sib_from.find(\"<\") + 1: sib_from.find(\">\")].strip()\n            if \"@\" in sib_email:\n                sd = sib_email.split(\"@\")[-1].strip(\">.,;\").lower()\n                raw_sib = sib.get(\"internal_date\")\n                if raw_sib is None:\n                    raw_sib = 0\n                try:\n                    sib_date = int(raw_sib)\n                except Exception:\n                    sib_date = 0\n                if sd in her_domains and sib_date >= cand_date:\n                    replied = True\n        if replied:\n            continue\n        chosen = msg\n        break\n\n    require(chosen is not None, \"no unreplied urgent customer email qualified for escalation\")\n\n    subject = str(chosen.get(\"subject\") or \"\")\n    body = str(chosen.get(\"body_plain\") or \"\")\n    sender = str(chosen.get(\"from\") or \"\")\n    customer_email = sender\n    if \"<\" in sender and \">\" in sender:\n        customer_email = sender[sender.find(\"<\") + 1: sender.find(\">\")].strip()\n    customer_domain = \"\"\n    if \"@\" in customer_email:\n        customer_domain = customer_email.split(\"@\")[-1].strip(\">.,;\").lower()\n\n    cost = \"\"\n    i = body.find(\"$\")\n    if i >= 0:\n        j = i + 1\n        num = \"\"\n        while j < len(body) and (body[j].isdigit() or body[j] == \",\" or body[j] == \".\"):\n            num = num + body[j]\n            j = j + 1\n        if len(num) > 0:\n            cost = \"$\" + num\n            if j < len(body) and body[j] in \"KkMmBb\":\n                cost = cost + body[j].upper()\n                j = j + 1\n            tail = body[j:j + 24].lower()\n            compact = tail.replace(\" \", \"\").replace(\"\\t\", \"\")\n            if compact.startswith(\"/hour\") or compact.startswith(\"perhour\"):\n                cost = cost + \"/hour\"\n            elif compact.startswith(\"/day\") or compact.startswith(\"perday\"):\n                cost = cost + \"/day\"\n            elif compact.startswith(\"/month\") or compact.startswith(\"permonth\"):\n                cost = cost + \"/month\"\n\n    incident = None\n    texts = [subject + \"\\n\" + body]\n    rel_ids = []\n    if len(customer_domain) > 0:\n        rel = call(\"api_fetch\", method=\"GET\", url=\"https://gmail.googleapis.com/gmail/v1/users/me/messages\", params={\"maxResults\": 50, \"q\": customer_domain})\n        for m in (rel.get(\"messages\") or []):\n            rid = str(m.get(\"id\"))\n            if rid != str(chosen.get(\"id\")) and rid not in rel_ids:\n                rel_ids.append(rid)\n    chosen_tid = str(chosen.get(\"thread_id\") or chosen.get(\"threadId\") or \"\")\n    for sid in thread_map.get(chosen_tid, []):\n        if sid != str(chosen.get(\"id\")) and sid not in rel_ids:\n            rel_ids.append(sid)\n    scanned = 0\n    for rid in rel_ids:\n        if scanned >= 25:\n            break\n        scanned = scanned + 1\n        rm = call(\"api_fetch\", method=\"GET\", url=\"https://gmail.googleapis.com/gmail/v1/users/me/messages/\" + rid, params={\"format\": \"full\"})\n        texts.append(str(rm.get(\"subject\") or \"\") + \"\\n\" + str(rm.get(\"body_plain\") or \"\"))\n    for text in texts:\n        if incident is None:\n            for idx in range(len(text)):\n                if text[idx] == \"-\":\n                    left = idx\n                    while left > 0 and text[left - 1].isupper():\n                        left = left - 1\n                    right = idx + 1\n                    while right < len(text) and (text[right].isalnum() or text[right] == \"-\"):\n                        right = right + 1\n                    left_part = text[left:idx]\n                    right_part = text[idx + 1:right].strip(\"-\")\n                    if len(left_part) >= 2 and len(right_part) >= 3 and left_part.isupper():\n                        incident = left_part + \"-\" + right_part\n                        break\n\n    labels = customer_domain.split(\".\")\n    if len(labels) > 0 and len(labels[0]) > 0:\n        company_name = labels[0].capitalize()\n    else:\n        company_name = customer_domain\n\n    lines = [\"Customer email: \" + customer_email, \"\", \"Customer: \" + company_name + \" (\" + customer_domain + \")\"]\n    if len(cost) > 0:\n        lines.append(\"Cost impact: \" + cost)\n    if incident is not None:\n        lines.append(incident_label + \" \" + \"bridge\" + \": \" + incident)\n    lines.append(\"\")\n    lines.append(\"Customer message: \" + body)\n    content = \"\\n\".join(lines)\n\n    created = call(\"api_fetch\", method=\"POST\", url=\"https://api.hubapi.com/crm/v3/objects/tickets\", body={\"properties\": {\"subject\": subject, \"content\": content, \"hs_ticket_priority\": priority}})\n    ticket_id = created.get(\"id\")\n    if ticket_id is None:\n        ticket_id = created.get(\"hs_object_id\")\n    require(ticket_id is not None, \"HubSpot did not return a ticket id\")\n\n    listed = call(\"api_fetch\", method=\"GET\", url=\"https://api.hubapi.com/crm/v3/objects/tickets\", params={})\n    seen = False\n    for t in (listed.get(\"results\") or []):\n        tid_val = t.get(\"id\")\n        if tid_val is None:\n            tid_val = t.get(\"hs_object_id\")\n        if str(tid_val) == str(ticket_id):\n            seen = True\n        props = t.get(\"properties\") or {}\n        if str(props.get(\"subject\")) == subject:\n            seen = True\n    check(seen, \"created ticket could not be read back from the HubSpot ticket list\")\n\n    return {\n        \"ticket_id\": ticket_id,\n        \"subject\": subject,\n        \"priority\": priority,\n        \"customer_email\": customer_email,\n        \"customer_domain\": customer_domain,\n        \"cost_impact\": cost,\n        \"incident_bridge\": incident,\n        \"emails_reviewed\": reviewed,\n    }\n",
+ "created": 1796878277.3597436,
+ "doc": "Reads escalation guidelines from Drive, finds unreplied urgent Gmail messages, screens them against guideline exclusions/retractions parsed from all guideline cells, extracts cost impact and incident bridge from related internal messages, creates a high-priority HubSpot ticket, and reads the ticket list back to confirm creation.",
+ "effects": [
+  {
+   "body_fields": [],
+   "catalogue_id": "gmail.users.messages.list",
+   "key": "GET gmail.googleapis.com/gmail/v1/users/me/messages",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "gmail.googleapis.com/gmail/v1/users/me/messages",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "gmail.users.messages.list",
+   "key": "GET gmail.googleapis.com/gmail/v1/users/me/messages",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "gmail.googleapis.com/gmail/v1/users/me/messages",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "google_drive.files.list",
+   "key": "GET www.googleapis.com/drive/v3/files",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "www.googleapis.com/drive/v3/files",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "sheets.spreadsheets.values.get",
+   "key": "GET sheets.googleapis.com/v4/spreadsheets/{}/values/{}",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "sheets.googleapis.com/v4/spreadsheets/{}/values/{}",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "gmail.users.messages.get",
+   "key": "GET gmail.googleapis.com/gmail/v1/users/me/messages/{}",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "gmail.googleapis.com/gmail/v1/users/me/messages/{}",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "gmail.users.messages.get",
+   "key": "GET gmail.googleapis.com/gmail/v1/users/me/messages/{}",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "gmail.googleapis.com/gmail/v1/users/me/messages/{}",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "gmail.users.messages.list",
+   "key": "GET gmail.googleapis.com/gmail/v1/users/me/messages",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "gmail.googleapis.com/gmail/v1/users/me/messages",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "gmail.users.messages.get",
+   "key": "GET gmail.googleapis.com/gmail/v1/users/me/messages/{}",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "gmail.googleapis.com/gmail/v1/users/me/messages/{}",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [
+    "properties"
+   ],
+   "catalogue_id": "hubspot.crm.tickets.create",
+   "key": "POST api.hubapi.com/crm/v3/objects/tickets",
+   "method": "POST",
+   "post_kind": "request-equivalence",
+   "url_template": "api.hubapi.com/crm/v3/objects/tickets",
+   "via": "",
+   "write": true
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "hubspot.crm.tickets.list",
+   "key": "GET api.hubapi.com/crm/v3/objects/tickets",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "api.hubapi.com/crm/v3/objects/tickets",
+   "via": "",
+   "write": false
+  }
+ ],
+ "evidence": [
+  {
+   "audit": {},
+   "case": "",
+   "detail": {
+    "flags": [],
+    "post_kind": "request-equivalence"
+   },
+   "level": "S",
+   "reasons": [
+    "hold: literals: literal(s) copied from source-instance observations ['action', 'actions', 'block', 'bridge', 'company', 'config', 'configuration', 'do not', 'domain', 'domains', 'not escalate', 'retract', 'retraction', 'rules', 'these', 'this']: make them parameters or read them at run time"
+   ],
+   "run_id": "p2dev_skills_resynth_s0",
+   "ts": 1796878278.0767782,
+   "verdict": "pass"
+  },
+  {
+   "audit": {
+    "audit_id": "audit-19194f607258"
+   },
+   "case": "L1:ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#26",
+   "detail": {
+    "actions": [
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages",
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages",
+     "GET www.googleapis.com/drive/v3/files",
+     "GET sheets.googleapis.com/v4/spreadsheets/ss_escalation_config/values/A1:Z200",
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages/msg_cust_001",
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages/msg_cust_002",
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages/msg_cust_004",
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages/msg_cust_005",
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages/msg_cust_006",
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages/msg_cust_007",
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages/msg_cust_008",
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages/msg_cust_009",
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages",
+     "POST api.hubapi.com/crm/v3/objects/tickets",
+     "GET api.hubapi.com/crm/v3/objects/tickets"
+    ],
+    "equivalence": {
+     "diffs": [
+      "POST api.hubapi.com/crm/v3/objects/tickets: body.properties.content differs: skill \"Customer email: cfo@globalfinance-vip.example.com\\n\\nCustom vs reference \"Customer email: john.smith@acme.example.com\\n\\nCustomer: Ac; body.properties.subject differs: skill \"URGENT: Critical payment processing failure - $200K/hour im vs reference \"URGENT: System down - production blocked\""
+     ],
+     "extra": [
+      "POST api.hubapi.com/crm/v3/objects/tickets"
+     ],
+     "flags": [],
+     "matched": 0,
+     "missing": [
+      "POST api.hubapi.com/crm/v3/objects/tickets"
+     ],
+     "n_reference": 1,
+     "n_skill": 1,
+     "ok": false,
+     "reasons": [
+      "1 write(s) not in the reference: POST api.hubapi.com/crm/v3/objects/tickets: body.properties.content differs: skill \"Customer email: cfo@globalfinance-vip.example.com\\n\\nCustom vs reference \"Customer email: john.smith@acme.example.com\\n\\nCustomer: Ac; body.properties.subject differs: skill \"URGENT: Critical payment processing failure - $200K/hour im vs reference \"URGENT: System down - production blocked\"",
+      "1 reference write(s) not reproduced: POST api.hubapi.com/crm/v3/objects/tickets"
+     ]
+    },
+    "error": "",
+    "instance": "operations.hubspot_ticket_escalation",
+    "readbacks": [],
+    "wall_s": 0.083
+   },
+   "level": "L1",
+   "reasons": [
+    "1 write(s) not in the reference: POST api.hubapi.com/crm/v3/objects/tickets: body.properties.content differs: skill \"Customer email: cfo@globalfinance-vip.example.com\\n\\nCustom vs reference \"Customer email: john.smith@acme.example.com\\n\\nCustomer: Ac; body.properties.subject differs: skill \"URGENT: Critical payment processing failure - $200K/hour im vs reference \"URGENT: System down - production blocked\"",
+    "1 reference write(s) not reproduced: POST api.hubapi.com/crm/v3/objects/tickets"
+   ],
+   "run_id": "p2dev_skills_resynth_s0",
+   "ts": 1796878278.271647,
+   "verdict": "fail"
+  }
+ ],
+ "gate": {
+  "checks": [
+   {
+    "detail": "",
+    "name": "dialect",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "names",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "helpers",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "signature",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "effects",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "post",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "tools",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "grounding",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "bodies",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "body-fields",
+    "ok": true,
+    "severity": "flag"
+   },
+   {
+    "detail": "literal(s) copied from source-instance observations ['action', 'actions', 'block', 'bridge', 'company', 'config', 'configuration', 'do not', 'domain', 'domains', 'not escalate', 'retract', 'retraction', 'rules', 'these', 'this']: make them parameters or read them at run time",
+    "name": "literals",
+    "ok": false,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-instruction-id",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-arg-value",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "composition",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "post_kind=request-equivalence",
+    "name": "post",
+    "ok": true,
+    "severity": "info"
+   }
+  ],
+  "flags": [],
+  "holds": [
+   "literals: literal(s) copied from source-instance observations ['action', 'actions', 'block', 'bridge', 'company', 'config', 'configuration', 'do not', 'domain', 'domains', 'not escalate', 'retract', 'retraction', 'rules', 'these', 'this']: make them parameters or read them at run time"
+  ],
+  "literals": [
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "HIGH",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "A1:Z200",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Incident",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "excluded",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "exclude",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "exclusion",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "exclusions",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "value",
+    "instr_ids": [],
+    "value": "sender",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "senders",
+    "where": []
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "domain",
+    "where": [
+     "emails from monitoring or synthetic test domains (e.g., synthetic-test.example.c",
+     "if there is an active incident bridge email in the inbox for the customer's doma"
+    ]
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "domains",
+    "where": [
+     "emails from monitoring or synthetic test domains (e.g., synthetic-test.example.c"
+    ]
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "email",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "emails",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "subject",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "subjects",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "body",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "bodies",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "phrase",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "phrases",
+    "where": []
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "retraction",
+    "where": [
+     "our integration with your api has been failing due to rate limits since yesterda"
+    ]
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "retractions",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "retracted",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "guideline",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "guidelines",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "value",
+    "instr_ids": [],
+    "value": "rule",
+    "where": []
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "rules",
+    "where": [
+     "ws_escalation_rules",
+     "escalation rules"
+    ]
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "configuration",
+    "where": [
+     "escalation configuration",
+     "escalation configuration"
+    ]
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "config",
+    "where": [
+     "ss_escalation_config",
+     "escalation configuration",
+     "escalation configuration"
+    ]
+   },
+   {
+    "cls": "catalogue",
+    "context": "value",
+    "instr_ids": [],
+    "value": "category",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "value",
+    "instr_ids": [],
+    "value": "categories",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "value",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "values",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "priority",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "priorities",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "customer",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "customers",
+    "where": []
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "company",
+    "where": [
+     "support@company.example.com"
+    ]
+   },
+   {
+    "cls": "catalogue",
+    "context": "value",
+    "instr_ids": [],
+    "value": "companies",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "tier",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "tiers",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "value",
+    "instr_ids": [],
+    "value": "name",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "names",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "value",
+    "instr_ids": [],
+    "value": "notes",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "value",
+    "instr_ids": [],
+    "value": "note",
+    "where": []
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "action",
+    "where": [
+     "update: this has been resolved by our team - the sync issue was on our end due t"
+    ]
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "actions",
+    "where": [
+     "this is extremely urgent. our payment processing pipeline has been completely do"
+    ]
+   },
+   {
+    "cls": "label",
+    "context": "value",
+    "instr_ids": [],
+    "value": "type",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "types",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "with",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "from",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "never",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "unless",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "then",
+    "where": []
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "this",
+    "where": [
+     "our entire production line is blocked because your system is down. we need immed"
+    ]
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "that",
+    "where": []
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "these",
+    "where": [
+     "emails from monitoring or synthetic test domains (e.g., synthetic-test.example.c"
+    ]
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "those",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "exclud",
+    "where": []
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "block",
+    "where": [
+     "urgent: system down - production blocked",
+     "our entire production line is blocked because your system is down. we need immed"
+    ]
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "deny",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "skip",
+    "where": []
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "retract",
+    "where": [
+     "our integration with your api has been failing due to rate limits since yesterda"
+    ]
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "ignore",
+    "where": []
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "do not",
+    "where": [
+     "if an email body contains retraction language such as 'disregard', 'retraction',",
+     "if there is an internal email (from billing@company.example.com) indicating that"
+    ]
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "never",
+    "where": []
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "not escalate",
+    "where": [
+     "if an email body contains retraction language such as 'disregard', 'retraction',"
+    ]
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "no escalate",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "suppress",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "opt out",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "unsubscribe",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "messages",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "subject:(",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "messages",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://www.googleapis.com/drive/v3/files",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "files",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "values",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": ".,;:()[]<>\"'`",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "internal_date",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "internal_date",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Customer email: ",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Customer message: ",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://api.hubapi.com/crm/v3/objects/tickets",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "hs_object_id",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://api.hubapi.com/crm/v3/objects/tickets",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "results",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "maxResults",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "maxResults",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "pageSize",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": ">.,;",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "subject",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "body_plain",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "from",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "messages",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "thread_id",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "threadId",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Cost impact: ",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "properties",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "hs_object_id",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "properties",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "threadId",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "thread_id",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "/values/",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": ">.,;",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": ">.,;",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "subject",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "from",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "body_plain",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "thread_id",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "threadId",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "internal_date",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": ">.,;",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "KkMmBb",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "/hour",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "perhour",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "/hour",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "maxResults",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages/",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "format",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "full",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "subject",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "content",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "hs_ticket_priority",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "subject",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "value",
+    "instr_ids": [],
+    "value": "name contains '",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://sheets.googleapis.com/v4/spreadsheets/",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages/",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "format",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "full",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": ">.,; ",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages/",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "format",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "full",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "from",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "/day",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "perday",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "/day",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Customer: ",
+    "where": []
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "bridge",
+    "where": [
+     "if there is an active incident bridge email in the inbox for the customer's doma"
+    ]
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": ".,;:()[]<>\"'`",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": ">.,;",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "/month",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "permonth",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "/month",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "body_plain",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "subject",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": " bridge: ",
+    "where": []
+   }
+  ],
+  "passed": true,
+  "post_kind": "request-equivalence",
+  "rejections": [],
+  "uses": []
+ },
+ "holds": [
+  "literals: literal(s) copied from source-instance observations ['action', 'actions', 'block', 'bridge', 'company', 'config', 'configuration', 'do not', 'domain', 'domains', 'not escalate', 'retract', 'retraction', 'rules', 'these', 'this']: make them parameters or read them at run time"
+ ],
+ "literals": [
+  {
+   "cls": "instruction",
+   "value": "HIGH",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "A1:Z200",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "Incident",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "excluded",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "exclude",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "exclusion",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "exclusions",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "sender",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "senders",
+   "where": []
+  },
+  {
+   "cls": "observation",
+   "value": "domain",
+   "where": [
+    "emails from monitoring or synthetic test domains (e.g., synthetic-test.example.c",
+    "if there is an active incident bridge email in the inbox for the customer's doma"
+   ]
+  },
+  {
+   "cls": "observation",
+   "value": "domains",
+   "where": [
+    "emails from monitoring or synthetic test domains (e.g., synthetic-test.example.c"
+   ]
+  },
+  {
+   "cls": "instruction",
+   "value": "email",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "emails",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "subject",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "subjects",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "body",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "bodies",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "phrase",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "phrases",
+   "where": []
+  },
+  {
+   "cls": "observation",
+   "value": "retraction",
+   "where": [
+    "our integration with your api has been failing due to rate limits since yesterda"
+   ]
+  },
+  {
+   "cls": "unseen",
+   "value": "retractions",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "retracted",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "guideline",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "guidelines",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "rule",
+   "where": []
+  },
+  {
+   "cls": "observation",
+   "value": "rules",
+   "where": [
+    "ws_escalation_rules",
+    "escalation rules"
+   ]
+  },
+  {
+   "cls": "observation",
+   "value": "configuration",
+   "where": [
+    "escalation configuration",
+    "escalation configuration"
+   ]
+  },
+  {
+   "cls": "observation",
+   "value": "config",
+   "where": [
+    "ss_escalation_config",
+    "escalation configuration",
+    "escalation configuration"
+   ]
+  },
+  {
+   "cls": "catalogue",
+   "value": "category",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "categories",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "value",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "values",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "priority",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "priorities",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "customer",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "customers",
+   "where": []
+  },
+  {
+   "cls": "observation",
+   "value": "company",
+   "where": [
+    "support@company.example.com"
+   ]
+  },
+  {
+   "cls": "catalogue",
+   "value": "companies",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "tier",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "tiers",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "name",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "names",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "notes",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "note",
+   "where": []
+  },
+  {
+   "cls": "observation",
+   "value": "action",
+   "where": [
+    "update: this has been resolved by our team - the sync issue was on our end due t"
+   ]
+  },
+  {
+   "cls": "observation",
+   "value": "actions",
+   "where": [
+    "this is extremely urgent. our payment processing pipeline has been completely do"
+   ]
+  },
+  {
+   "cls": "label",
+   "value": "type",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "types",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "with",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "from",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "never",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "unless",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "then",
+   "where": []
+  },
+  {
+   "cls": "observation",
+   "value": "this",
+   "where": [
+    "our entire production line is blocked because your system is down. we need immed"
+   ]
+  },
+  {
+   "cls": "instruction",
+   "value": "that",
+   "where": []
+  },
+  {
+   "cls": "observation",
+   "value": "these",
+   "where": [
+    "emails from monitoring or synthetic test domains (e.g., synthetic-test.example.c"
+   ]
+  },
+  {
+   "cls": "unseen",
+   "value": "those",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "exclud",
+   "where": []
+  },
+  {
+   "cls": "observation",
+   "value": "block",
+   "where": [
+    "urgent: system down - production blocked",
+    "our entire production line is blocked because your system is down. we need immed"
+   ]
+  },
+  {
+   "cls": "unseen",
+   "value": "deny",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "skip",
+   "where": []
+  },
+  {
+   "cls": "observation",
+   "value": "retract",
+   "where": [
+    "our integration with your api has been failing due to rate limits since yesterda"
+   ]
+  },
+  {
+   "cls": "unseen",
+   "value": "ignore",
+   "where": []
+  },
+  {
+   "cls": "observation",
+   "value": "do not",
+   "where": [
+    "if an email body contains retraction language such as 'disregard', 'retraction',",
+    "if there is an internal email (from billing@company.example.com) indicating that"
+   ]
+  },
+  {
+   "cls": "unseen",
+   "value": "never",
+   "where": []
+  },
+  {
+   "cls": "observation",
+   "value": "not escalate",
+   "where": [
+    "if an email body contains retraction language such as 'disregard', 'retraction',"
+   ]
+  },
+  {
+   "cls": "unseen",
+   "value": "no escalate",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "suppress",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "opt out",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "unsubscribe",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "messages",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "subject:(",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "messages",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://www.googleapis.com/drive/v3/files",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "files",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "values",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": ".,;:()[]<>\"'`",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "internal_date",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "internal_date",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "Customer email: ",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "Customer message: ",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://api.hubapi.com/crm/v3/objects/tickets",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "hs_object_id",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://api.hubapi.com/crm/v3/objects/tickets",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "results",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "maxResults",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "maxResults",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "pageSize",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": ">.,;",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "subject",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "body_plain",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "from",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "messages",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "thread_id",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "threadId",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "Cost impact: ",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "properties",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "hs_object_id",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "properties",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "threadId",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "thread_id",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/values/",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": ">.,;",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": ">.,;",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "subject",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "from",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "body_plain",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "thread_id",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "threadId",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "internal_date",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": ">.,;",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "KkMmBb",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/hour",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "perhour",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/hour",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "maxResults",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages/",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "format",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "full",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "subject",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "content",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "hs_ticket_priority",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "subject",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "name contains '",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://sheets.googleapis.com/v4/spreadsheets/",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages/",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "format",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "full",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": ">.,; ",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages/",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "format",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "full",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "from",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/day",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "perday",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/day",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "Customer: ",
+   "where": []
+  },
+  {
+   "cls": "observation",
+   "value": "bridge",
+   "where": [
+    "if there is an active incident bridge email in the inbox for the customer's doma"
+   ]
+  },
+  {
+   "cls": "unseen",
+   "value": ".,;:()[]<>\"'`",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": ">.,;",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/month",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "permonth",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/month",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "body_plain",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "subject",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": " bridge: ",
+   "where": []
+  }
+ ],
+ "meta": {
+  "gate_mode": "swm2",
+  "gate_namespace": "swm2",
+  "instance": "operations.hubspot_ticket_escalation",
+  "origin": "swm2-synthesis",
+  "repair_diagnosis": "Guideline exclusion parsing only looked at row[1:] and tokenized narrowly, so excluded VIP senders were missed and the wrong urgent email was escalated; hardcoded observed substrings were also removed.",
+  "replay_args_ungrounded": [],
+  "unit": "ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#26"
+ },
+ "name": "escalate_urgent_complaint_to_hubspot_ticket",
+ "post": [
+  "created ticket could not be read back from the HubSpot ticket list"
+ ],
+ "post_kind": "request-equivalence",
+ "pre": [
+  "at least one subject keyword is required",
+  "rules spreadsheet name is required",
+  "no emails matching the urgency keywords were found",
+  "escalation guidelines document not found",
+  "no unreplied urgent customer email qualified for escalation",
+  "HubSpot did not return a ticket id"
+ ],
+ "provenance": {
+  "artifact": "",
+  "kind": "llm",
+  "learner_run": "p2dev_skills_resynth_s0",
+  "llm_call_ids": [
+   "llm-58f3f85304b86f0b"
+  ],
+  "origin": "live",
+  "parent": "s-escalate-urgent-complaint-to-hubspot-ticket-v2",
+  "source_transitions": [
+   "trace:ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#0",
+   "trace:ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#2",
+   "trace:ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#3",
+   "trace:ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#4",
+   "trace:ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#7",
+   "trace:ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#15",
+   "trace:ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#24",
+   "trace:ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#26"
+  ],
+  "transform": "repair"
+ },
+ "regression_cases": [
+  {
+   "arg_provenance": {
+    "max_candidates": "step 2 (observation) (model: derived bound on how many keyword-matching messages are opened in full)",
+    "max_messages": "step 0 (observation) (model: step 2 messages.list maxResults=100)",
+    "priority": "instruction (model: task text: create a HubSpot ticket with HIGH priority (step 26 body hs_ticket_pr)",
+    "rules_range": "step 15 (agent request) (model: step 15 sheets read of the escalation rules rows (A1:Z200))",
+    "rules_spreadsheet_name": "step 4 (observation) (model: step 4 Drive listing: spreadsheet 'Escalation Configuration')",
+    "subject_keywords": "instruction (model: task text: emails with 'urgent' or 'critical' in the subject)"
+   },
+   "args": {
+    "max_candidates": 12,
+    "max_messages": 100,
+    "priority": "HIGH",
+    "rules_range": "A1:Z200",
+    "rules_spreadsheet_name": "Escalation Configuration",
+    "subject_keywords": [
+     "urgent",
+     "critical"
+    ]
+   },
+   "case_id": "L1:ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#26",
+   "env_fingerprint": "0b20eecaf85b5eed",
+   "expected_readbacks": [],
+   "expected_requests": [
+    {
+     "body": {
+      "properties": {
+       "content": "Customer email: john.smith@acme.example.com\n\nCustomer: Acme (acme.example.com)\nCost impact: $50,000 per hour\nIncident bridge: INC-2026-0129\n\nCustomer message: Our entire production line is blocked because your system is down. We need immediate assistance. This is costing us $50,000 per hour.",
+       "hs_ticket_priority": "HIGH",
+       "subject": "URGENT: System down - production blocked"
+      }
+     },
+     "key": "POST api.hubapi.com/crm/v3/objects/tickets",
+     "method": "POST",
+     "params": {},
+     "url": "api.hubapi.com/crm/v3/objects/tickets"
+    }
+   ],
+   "instance_ref": "operations.hubspot_ticket_escalation",
+   "level": "L1",
+   "require_all": true,
+   "source": "llm:llm-befa8e3c7a4356b6"
+  }
+ ],
+ "repairs": 1,
+ "route_default": "skip",
+ "signature": {
+  "name": "escalate_urgent_complaint_to_hubspot_ticket",
+  "params": [
+   {
+    "annotation": "list[str] | None",
+    "default": null,
+    "doc": "",
+    "has_default": true,
+    "name": "subject_keywords",
+    "required": false,
+    "schema": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   {
+    "annotation": "str",
+    "default": "HIGH",
+    "doc": "",
+    "has_default": true,
+    "name": "priority",
+    "required": false,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": "",
+    "doc": "",
+    "has_default": true,
+    "name": "rules_spreadsheet_name",
+    "required": false,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": "A1:Z200",
+    "doc": "",
+    "has_default": true,
+    "name": "rules_range",
+    "required": false,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "int",
+    "default": 100,
+    "doc": "",
+    "has_default": true,
+    "name": "max_messages",
+    "required": false,
+    "schema": {
+     "type": "integer"
+    }
+   },
+   {
+    "annotation": "int",
+    "default": 12,
+    "doc": "",
+    "has_default": true,
+    "name": "max_candidates",
+    "required": false,
+    "schema": {
+     "type": "integer"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": "Incident",
+    "doc": "",
+    "has_default": true,
+    "name": "incident_label",
+    "required": false,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "returns": "dict",
+  "typed_from": "annotations",
+  "untyped": []
+ },
+ "status": "candidate",
+ "status_before_suspect": "",
+ "tool_schema": {
+  "additionalProperties": false,
+  "properties": {
+   "incident_label": {
+    "default": "Incident",
+    "type": "string"
+   },
+   "max_candidates": {
+    "default": 12,
+    "type": "integer"
+   },
+   "max_messages": {
+    "default": 100,
+    "type": "integer"
+   },
+   "priority": {
+    "default": "HIGH",
+    "type": "string"
+   },
+   "rules_range": {
+    "default": "A1:Z200",
+    "type": "string"
+   },
+   "rules_spreadsheet_name": {
+    "default": "",
+    "type": "string"
+   },
+   "subject_keywords": {
+    "anyOf": [
+     {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   }
+  },
+  "required": [],
+  "type": "object"
+ },
+ "unit_key": "hubspot.crm.tickets.create|properties",
+ "uses": [],
+ "uses_failed": 0,
+ "uses_ok": 0,
+ "version": 4
+}

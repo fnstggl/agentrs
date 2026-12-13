@@ -1,0 +1,63 @@
+{
+ "criterion": "A",
+ "env": "toy",
+ "llm": "fake",
+ "label": "mechanics only, not evidence (scripted fake LLMs; toy environment)",
+ "thresholds": {
+  "kinds_required": [
+   "fact",
+   "rule",
+   "mechanism",
+   "example",
+   "question",
+   "episode"
+  ],
+  "kinds_blocked": [
+   "skill"
+  ],
+  "learner_provenance_share": 1.0,
+  "evidence_resolves_share": 1.0,
+  "ablation_ci95_lower_gt": 0.0
+ },
+ "measured": {
+  "tasks": 30,
+  "kinds": {
+   "contradiction": 7,
+   "episode": 30,
+   "fact": 10,
+   "mechanism": 10,
+   "question": 13,
+   "rule": 4,
+   "example": 30
+  },
+  "missing_kinds": [],
+  "blocked_kinds": [
+   "skill"
+  ],
+  "learner_provenance_share": 1.0,
+  "evidence_resolves_share": 1.0,
+  "non_learner_authors": [],
+  "ablation_predictive": {
+   "n_probe_transitions": 17,
+   "repo_hypotheses": 24,
+   "acc_with": 0.9412,
+   "acc_without": 0.8824,
+   "diff_ci95": [
+    0.0588,
+    0.0,
+    0.1765
+   ]
+  },
+  "success_rate": 0.9
+ },
+ "pass": false,
+ "status": "fail",
+ "notes": [
+  "kind 'skill' needs the skills component (slot empty) -- not counted",
+  "ablation = predictive information of repository entries on unseen probe transitions (with - without, per transition, bootstrap CI); the task-score ablation needs an executor that reads the briefing (live LLM)"
+ ],
+ "needs_live_run": [
+  "task-score ablation with vs without the repository on a dev probe set"
+ ],
+ "seconds": 5.2
+}

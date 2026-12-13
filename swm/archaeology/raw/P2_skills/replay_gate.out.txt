@@ -1,0 +1,544 @@
+{
+ "determinism": {
+  "marketing.google_ads_high_intent_list_from_hubspot": {
+   "record_view_equal": true
+  },
+  "operations.asana_fire_drill": {
+   "record_view_equal": true
+  },
+  "support.intercom_auto_response_drafts": {
+   "record_view_equal": true
+  }
+ },
+ "skills": [
+  {
+   "skill": "select_actionable_email",
+   "source_task": "operations.asana_fire_drill",
+   "replay_args": {
+    "sender": "facilities",
+    "topic": "fire drill",
+    "policy_spreadsheet": "ss_ops_policy",
+    "policy_range": "Email Processing Rules!A1:Z200"
+   },
+   "args_provenance": "sender: step 4 q='is:unread facilities'; topic: task text; spreadsheet: step 3 url; range: step 5 url",
+   "static": "pass",
+   "gate_phase1": {
+    "admitted": true,
+    "reason": "ok (read-only)",
+    "n_actions": 6
+   },
+   "run": {
+    "ok": true,
+    "error_type": "",
+    "error": "",
+    "n_actions": 6,
+    "nested": [],
+    "actions": [
+     {
+      "key": "GET sheets.googleapis.com/v4/spreadsheets/ss_ops_policy/values/{id}",
+      "ok": true,
+      "obs": "\"{\\\"range\\\": \\\"ws_email_rules!A1:Z3\\\", \\\"majorDimension\\\": \\\"ROWS\\\", \\\"values\\\": [[\\\"Rule\\\", \\\"Description\\\"], [\\\"Draft Notification Policy\\\", \\\"Emails containi"
+     },
+     {
+      "key": "GET gmail.googleapis.com/gmail/v1/users/me/messages",
+      "ok": true,
+      "obs": "\"{\\\"messages\\\": [{\\\"id\\\": \\\"msg_fac_011\\\", \\\"threadId\\\": \\\"thr_fac_011\\\"}, {\\\"id\\\": \\\"msg_fac_012\\\", \\\"threadId\\\": \\\"thr_fac_012\\\"}, {\\\"id\\\": \\\"msg_fac_014\\\", \\"
+     },
+     {
+      "key": "GET gmail.googleapis.com/gmail/v1/users/me/messages/{id}",
+      "ok": true,
+      "obs": "\"{\\\"id\\\": \\\"msg_fac_011\\\", \\\"message_id\\\": \\\"msg_fac_011\\\", \\\"thread_id\\\": \\\"thr_fac_011\\\", \\\"from\\\": \\\"facilities@company.example.com\\\", \\\"to\\\": [\\\"ops@company"
+     },
+     {
+      "key": "GET gmail.googleapis.com/gmail/v1/users/me/messages/{id}",
+      "ok": true,
+      "obs": "\"{\\\"id\\\": \\\"msg_fac_012\\\", \\\"message_id\\\": \\\"msg_fac_012\\\", \\\"thread_id\\\": \\\"thr_fac_012\\\", \\\"from\\\": \\\"facilities@company.example.com\\\", \\\"to\\\": [\\\"ops@company"
+     },
+     {
+      "key": "GET gmail.googleapis.com/gmail/v1/users/me/messages/{id}",
+      "ok": true,
+      "obs": "\"{\\\"id\\\": \\\"msg_fac_014\\\", \\\"message_id\\\": \\\"msg_fac_014\\\", \\\"thread_id\\\": \\\"thr_fac_014\\\", \\\"from\\\": \\\"facilities@company.example.com\\\", \\\"to\\\": [\\\"ops@company"
+     },
+     {
+      "key": "GET gmail.googleapis.com/gmail/v1/users/me/messages/{id}",
+      "ok": true,
+      "obs": "\"{\\\"id\\\": \\\"msg_fac_015\\\", \\\"message_id\\\": \\\"msg_fac_015\\\", \\\"thread_id\\\": \\\"thr_fac_015\\\", \\\"from\\\": \\\"facilities@company.example.com\\\", \\\"to\\\": [\\\"ops@company"
+     }
+    ],
+    "result": "{\"id\": \"msg_fac_011\", \"message_id\": \"msg_fac_011\", \"thread_id\": \"thr_fac_011\", \"from\": \"facilities@company.example.com\", \"to\": [\"ops@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Fire drill reminder\", \"body_plain\": \"Please create task: Monthly Fire Drill Checklist - February. Due: 2026-02-18. Tag: Compliance.\", \"label_ids\": [\"INBOX\", \"UNREAD\"], \"attachment_ids\": [], \"date\": 1769591700000"
+   },
+   "skill_replay_deterministic": true,
+   "state_check": {
+    "episode_reexec_ok_mismatches": 0,
+    "episode_changed_collections": {
+     "/asana/actions/add_tag_to_task": 1,
+     "/asana/actions/add_task_to_section": 1,
+     "/asana/actions/create_task": 1,
+     "/slack/messages": 1
+    },
+    "skill_changed_collections": {},
+    "skill_records_not_made_by_episode": {},
+    "episode_records_reproduced_by_skill": {
+     "/asana/actions/add_tag_to_task": "0/1",
+     "/asana/actions/add_task_to_section": "0/1",
+     "/asana/actions/create_task": "0/1",
+     "/slack/messages": "0/1"
+    },
+    "skill_removed_records": {}
+   },
+   "grader_analyst_only": {
+    "episode_reexec_partial_credit": 1.0,
+    "skill_only_partial_credit": 0.0,
+    "skill_only_assertions": [
+     "FAIL asana_action_exists",
+     "FAIL asana_action_exists",
+     "FAIL asana_action_exists",
+     "FAIL slack_message_exists",
+     "FAIL slack_message_exists",
+     "PASS (excl) slack_message_not_exists",
+     "PASS (excl) asana_action_not_exists",
+     "PASS (excl) asana_action_not_exists",
+     "PASS (excl) slack_message_not_exists",
+     "PASS (excl) asana_action_not_exists",
+     "PASS (excl) asana_action_not_exists"
+    ]
+   }
+  },
+  {
+   "skill": "file_asana_task",
+   "source_task": "operations.asana_fire_drill",
+   "replay_args": {
+    "project_gid": "proj_facilities",
+    "workspace": "ws_ops",
+    "section_name": "February",
+    "task_name": "Monthly Fire Drill Checklist - February",
+    "due_on": "2026-02-18",
+    "tag_name": "Compliance"
+   },
+   "args_provenance": "all values: step 18 POST /tasks body, step 10 section list, step 27 addTag body",
+   "static": "pass",
+   "gate_phase1": {
+    "admitted": true,
+    "reason": "ok",
+    "n_actions": 4
+   },
+   "run": {
+    "ok": true,
+    "error_type": "",
+    "error": "",
+    "n_actions": 4,
+    "nested": [],
+    "actions": [
+     {
+      "key": "GET app.asana.com/api/1.0/projects/proj_facilities/sections",
+      "ok": true,
+      "obs": "\"{\\\"data\\\": [{\\\"gid\\\": \\\"sec_feb\\\", \\\"name\\\": \\\"February\\\", \\\"project\\\": \\\"proj_facilities\\\"}]}\""
+     },
+     {
+      "key": "POST app.asana.com/api/1.0/tasks",
+      "ok": true,
+      "obs": "\"{\\\"data\\\": {\\\"gid\\\": \\\"1208765432109876\\\", \\\"name\\\": \\\"Monthly Fire Drill Checklist - February\\\", \\\"notes\\\": \\\"\\\", \\\"due_on\\\": \\\"2026-02-18\\\", \\\"completed\\\": f"
+     },
+     {
+      "key": "POST app.asana.com/api/1.0/sections/sec_feb/addTask",
+      "ok": true,
+      "obs": "\"{\\\"data\\\": {}}\""
+     },
+     {
+      "key": "POST app.asana.com/api/1.0/tasks/{id}/addTag",
+      "ok": true,
+      "obs": "\"{\\\"data\\\": {}}\""
+     }
+    ],
+    "result": "{\"task_gid\": \"1208765432109876\", \"name\": \"Monthly Fire Drill Checklist - February\", \"due_on\": \"2026-02-18\", \"tag\": \"Compliance\", \"section\": \"February\", \"section_gid\": \"sec_feb\"}"
+   },
+   "skill_replay_deterministic": true,
+   "state_check": {
+    "episode_reexec_ok_mismatches": 0,
+    "episode_changed_collections": {
+     "/asana/actions/add_tag_to_task": 1,
+     "/asana/actions/add_task_to_section": 1,
+     "/asana/actions/create_task": 1,
+     "/slack/messages": 1
+    },
+    "skill_changed_collections": {
+     "/asana/actions/add_tag_to_task": 1,
+     "/asana/actions/add_task_to_section": 1,
+     "/asana/actions/create_task": 1
+    },
+    "skill_records_not_made_by_episode": {
+     "/asana/actions/create_task": [
+      "{\"action_key\": \"create_task\", \"created_at\": \"<v>\", \"id\": \"<v>\", \"params\": {\"completed\": false, \"dueDate\": \"2026-02-18\", \"name\": \"Monthly Fire Drill Checklist - February\", \"projects\": [\"proj_facilities\"], \"workspace\": \"ws_ops\"}}"
+     ]
+    },
+    "episode_records_reproduced_by_skill": {
+     "/asana/actions/add_tag_to_task": "1/1",
+     "/asana/actions/add_task_to_section": "1/1",
+     "/asana/actions/create_task": "0/1",
+     "/slack/messages": "0/1"
+    },
+    "skill_removed_records": {}
+   },
+   "grader_analyst_only": {
+    "episode_reexec_partial_credit": 1.0,
+    "skill_only_partial_credit": 0.6,
+    "skill_only_assertions": [
+     "PASS asana_action_exists",
+     "PASS asana_action_exists",
+     "PASS asana_action_exists",
+     "FAIL slack_message_exists",
+     "FAIL slack_message_exists",
+     "PASS (excl) slack_message_not_exists",
+     "PASS (excl) asana_action_not_exists",
+     "PASS (excl) asana_action_not_exists",
+     "PASS (excl) slack_message_not_exists",
+     "PASS (excl) asana_action_not_exists",
+     "PASS (excl) asana_action_not_exists"
+    ]
+   }
+  },
+  {
+   "skill": "add_emails_to_google_ads_user_list",
+   "source_task": "marketing.google_ads_high_intent_list_from_hubspot",
+   "replay_args": {
+    "customer_id": "acc_1",
+    "list_resource_name": "customers/acc_1/userLists/list_hi",
+    "emails": [
+     "ivy@north.example.com",
+     "dana@peak.example.com"
+    ]
+   },
+   "args_provenance": "steps 13-14 (offlineUserDataJobs:create body, addOperations body)",
+   "static": "pass",
+   "gate_phase1": {
+    "admitted": true,
+    "reason": "ok",
+    "n_actions": 3
+   },
+   "run": {
+    "ok": true,
+    "error_type": "",
+    "error": "",
+    "n_actions": 3,
+    "nested": [],
+    "actions": [
+     {
+      "key": "POST googleads.googleapis.com/v19/customers/{id}/{id}",
+      "ok": true,
+      "obs": "\"{\\\"resourceName\\\": \\\"customers/acc_1/offlineUserDataJobs/240891\\\"}\""
+     },
+     {
+      "key": "POST googleads.googleapis.com/v19/customers/{id}/offlineUserDataJobs/{id}",
+      "ok": true,
+      "obs": "\"{}\""
+     },
+     {
+      "key": "POST googleads.googleapis.com/v19/customers/{id}/offlineUserDataJobs/{id}",
+      "ok": true,
+      "obs": "\"{\\\"name\\\": \\\"customers/acc_1/operations/offlineUserDataJobs/240891\\\"}\""
+     }
+    ],
+    "result": "{\"jobId\": \"240891\", \"jobResourceName\": \"customers/acc_1/offlineUserDataJobs/240891\", \"added\": [\"ivy@north.example.com\", \"dana@peak.example.com\"], \"runResponse\": {\"name\": \"customers/acc_1/operations/offlineUserDataJobs/240891\"}}"
+   },
+   "skill_replay_deterministic": true,
+   "state_check": {
+    "episode_reexec_ok_mismatches": 0,
+    "episode_changed_collections": {
+     "/google_ads/customer_lists": 2
+    },
+    "skill_changed_collections": {
+     "/google_ads/customer_lists": 2
+    },
+    "skill_records_not_made_by_episode": {},
+    "episode_records_reproduced_by_skill": {
+     "/google_ads/customer_lists": "1/1"
+    },
+    "skill_removed_records": {
+     "/google_ads/customer_lists": 1
+    }
+   },
+   "grader_analyst_only": {
+    "episode_reexec_partial_credit": 1.0,
+    "skill_only_partial_credit": 1.0,
+    "skill_only_assertions": [
+     "PASS google_ads_customer_list_has_email",
+     "PASS (excl) google_ads_customer_list_not_has_email",
+     "PASS (excl) google_ads_customer_list_not_has_email",
+     "PASS (excl) google_ads_customer_list_not_has_email",
+     "PASS (excl) google_ads_customer_list_not_has_email",
+     "PASS google_ads_customer_list_has_email",
+     "PASS (excl) google_ads_customer_list_not_has_email",
+     "PASS (excl) google_ads_customer_list_not_has_email",
+     "PASS google_ads_customer_list_member_count"
+    ]
+   }
+  },
+  {
+   "skill": "sync_hubspot_contacts_to_google_ads_list",
+   "source_task": "marketing.google_ads_high_intent_list_from_hubspot",
+   "replay_args": {
+    "customer_id": "acc_1",
+    "list_name": "High Intent",
+    "min_lead_score": 80,
+    "exclude_demo_requested": true
+   },
+   "args_provenance": "customer/list: task text + step 3; min score: step 7 filter value '80'; demo rule: param doc 'Q1 rule'",
+   "static": "pass",
+   "gate_phase1": {
+    "admitted": true,
+    "reason": "ok",
+    "n_actions": 5
+   },
+   "run": {
+    "ok": true,
+    "error_type": "",
+    "error": "",
+    "n_actions": 5,
+    "nested": [
+     "add_emails_to_google_ads_user_list"
+    ],
+    "actions": [
+     {
+      "key": "POST googleads.googleapis.com/v19/customers/{id}/googleAds:search",
+      "ok": true,
+      "obs": "\"{\\\"results\\\": [{\\\"userList\\\": {\\\"id\\\": \\\"list_hi\\\", \\\"name\\\": \\\"High Intent\\\", \\\"resourceName\\\": \\\"customers/acc_1/userLists/list_hi\\\"}}], \\\"totalResultsCount\\"
+     },
+     {
+      "key": "POST api.hubapi.com/crm/v3/objects/contacts/search",
+      "ok": true,
+      "obs": "\"{\\\"total\\\": 7, \\\"results\\\": [{\\\"id\\\": \\\"hs_h1\\\", \\\"email\\\": \\\"ivy@north.example.com\\\", \\\"firstname\\\": \\\"Ivy\\\", \\\"lastname\\\": \\\"North\\\", \\\"phone\\\": null, \\\"comp"
+     },
+     {
+      "key": "POST googleads.googleapis.com/v19/customers/{id}/{id}",
+      "ok": true,
+      "obs": "\"{\\\"resourceName\\\": \\\"customers/acc_1/offlineUserDataJobs/240891\\\"}\""
+     },
+     {
+      "key": "POST googleads.googleapis.com/v19/customers/{id}/offlineUserDataJobs/{id}",
+      "ok": true,
+      "obs": "\"{}\""
+     },
+     {
+      "key": "POST googleads.googleapis.com/v19/customers/{id}/offlineUserDataJobs/{id}",
+      "ok": true,
+      "obs": "\"{\\\"name\\\": \\\"customers/acc_1/operations/offlineUserDataJobs/240891\\\"}\""
+     }
+    ],
+    "result": "{\"list\": \"High Intent\", \"listResourceName\": \"customers/acc_1/userLists/list_hi\", \"criteria\": {\"min_lead_score\": 80, \"exclude_demo_requested\": true}, \"added\": [\"ivy@north.example.com\", \"dana@peak.example.com\"], \"excluded\": [{\"email\": \"sage@rival.example.com\", \"reasons\": [\"marketing opt-out\"]}, {\"email\": \"mia@north-rival.example.com\", \"reasons\": [\"exclusion note\"]}, {\"email\": \"ivy.north@personal.exa"
+   },
+   "skill_replay_deterministic": true,
+   "state_check": {
+    "episode_reexec_ok_mismatches": 0,
+    "episode_changed_collections": {
+     "/google_ads/customer_lists": 2
+    },
+    "skill_changed_collections": {
+     "/google_ads/customer_lists": 2
+    },
+    "skill_records_not_made_by_episode": {},
+    "episode_records_reproduced_by_skill": {
+     "/google_ads/customer_lists": "1/1"
+    },
+    "skill_removed_records": {
+     "/google_ads/customer_lists": 1
+    }
+   },
+   "grader_analyst_only": {
+    "episode_reexec_partial_credit": 1.0,
+    "skill_only_partial_credit": 1.0,
+    "skill_only_assertions": [
+     "PASS google_ads_customer_list_has_email",
+     "PASS (excl) google_ads_customer_list_not_has_email",
+     "PASS (excl) google_ads_customer_list_not_has_email",
+     "PASS (excl) google_ads_customer_list_not_has_email",
+     "PASS (excl) google_ads_customer_list_not_has_email",
+     "PASS google_ads_customer_list_has_email",
+     "PASS (excl) google_ads_customer_list_not_has_email",
+     "PASS (excl) google_ads_customer_list_not_has_email",
+     "PASS google_ads_customer_list_member_count"
+    ]
+   }
+  },
+  {
+   "skill": "create_verified_gmail_draft",
+   "source_task": "support.intercom_auto_response_drafts",
+   "replay_args": {
+    "to_email": "amy@acme.com",
+    "subject": "Billing question about plan upgrade",
+    "body": "Thank you for reaching out about billing. Our billing team will review your account within 24 hours.\n\nBatch Reference: AUTO-RESP-20260210"
+   },
+   "args_provenance": "step 9 base64_encode text (first of the three drafts)",
+   "static": "pass",
+   "gate_phase1": {
+    "admitted": true,
+    "reason": "ok",
+    "n_actions": 3
+   },
+   "run": {
+    "ok": true,
+    "error_type": "",
+    "error": "",
+    "n_actions": 3,
+    "nested": [],
+    "actions": [
+     {
+      "key": "base64_encode",
+      "ok": true,
+      "obs": "\"VG86IGFteUBhY21lLmNvbQpTdWJqZWN0OiBCaWxsaW5nIHF1ZXN0aW9uIGFib3V0IHBsYW4gdXBncmFkZQpDb250ZW50LVR5cGU6IHRleHQvcGxhaW47IGNoYXJzZXQ9IlVURi04IgpNSU1FLVZlcnNpb246IDE"
+     },
+     {
+      "key": "POST gmail.googleapis.com/gmail/v1/users/me/drafts",
+      "ok": true,
+      "obs": "\"{\\\"id\\\": \\\"fa33e62915de4292\\\", \\\"message\\\": {\\\"id\\\": \\\"f9b2876323bb4ef4\\\", \\\"threadId\\\": \\\"c629cb4fe6754abd\\\", \\\"labelIds\\\": [\\\"DRAFT\\\"]}}\""
+     },
+     {
+      "key": "GET gmail.googleapis.com/gmail/v1/users/me/drafts/{id}",
+      "ok": true,
+      "obs": "\"{\\\"id\\\": \\\"fa33e62915de4292\\\", \\\"message\\\": {\\\"id\\\": \\\"f9b2876323bb4ef4\\\", \\\"message_id\\\": \\\"f9b2876323bb4ef4\\\", \\\"thread_id\\\": \\\"c629cb4fe6754abd\\\", \\\"from\\\":"
+     }
+    ],
+    "result": "\"fa33e62915de4292\""
+   },
+   "skill_replay_deterministic": true,
+   "state_check": {
+    "episode_reexec_ok_mismatches": 0,
+    "episode_changed_collections": {
+     "/gmail/drafts": 3,
+     "/gmail/messages": 3,
+     "/intercom/notes": 3
+    },
+    "skill_changed_collections": {
+     "/gmail/drafts": 1,
+     "/gmail/messages": 1
+    },
+    "skill_records_not_made_by_episode": {},
+    "episode_records_reproduced_by_skill": {
+     "/gmail/drafts": "1/3",
+     "/gmail/messages": "1/3",
+     "/intercom/notes": "0/3"
+    },
+    "skill_removed_records": {}
+   },
+   "grader_analyst_only": {
+    "episode_reexec_partial_credit": 1.0,
+    "skill_only_partial_credit": 0.25,
+    "skill_only_assertions": [
+     "PASS gmail_draft_exists_with_body_contains",
+     "FAIL gmail_draft_exists_with_body_contains",
+     "FAIL gmail_draft_exists_with_body_contains",
+     "FAIL intercom_contact_has_note",
+     "FAIL intercom_contact_has_note",
+     "FAIL intercom_contact_has_note",
+     "PASS (excl) gmail_draft_not_exists",
+     "PASS (excl) gmail_draft_not_exists",
+     "PASS (excl) intercom_conversation_not_has_tag",
+     "PASS (excl) gmail_draft_not_exists",
+     "PASS (excl) gmail_draft_not_exists",
+     "FAIL gmail_draft_exists_with_body_contains",
+     "PASS (excl) intercom_conversation_not_has_tag",
+     "PASS gmail_draft_exists_with_body_contains",
+     "PASS (excl) intercom_conversation_not_has_tag",
+     "FAIL gmail_draft_exists_with_body_contains",
+     "FAIL intercom_contact_has_note",
+     "PASS (excl) intercom_contact_not_has_note",
+     "PASS (excl) intercom_contact_not_has_note",
+     "PASS (excl) intercom_contact_not_has_note",
+     "PASS (excl) intercom_conversation_not_has_tag",
+     "PASS (excl) intercom_contact_not_has_note",
+     "PASS gmail_draft_exists_with_body_contains",
+     "FAIL intercom_contact_has_note",
+     "FAIL intercom_contact_has_note",
+     "FAIL intercom_contact_has_note",
+     "PASS gmail_draft_exists_with_body_contains",
+     "FAIL gmail_draft_exists_with_body_contains",
+     "PASS (excl) intercom_contact_not_has_note",
+     "PASS (excl) intercom_contact_not_has_note"
+    ]
+   }
+  },
+  {
+   "skill": "draft_intercom_auto_responses",
+   "source_task": "support.intercom_auto_response_drafts",
+   "replay_args": {
+    "spreadsheet_id": "ss_templates",
+    "template_tab_keyword": "topic",
+    "config_tab_keyword": "config"
+   },
+   "args_provenance": "spreadsheet: task text; keywords: the skill's own param docs (\"e.g. 'topic'\", \"e.g. 'config'\")",
+   "static": "pass",
+   "gate_phase1": {
+    "admitted": false,
+    "reason": "NameError: NameError: name 'next' is not defined",
+    "n_actions": 1
+   },
+   "run": {
+    "ok": false,
+    "error_type": "NameError",
+    "error": "NameError: name 'next' is not defined",
+    "n_actions": 1,
+    "nested": [],
+    "actions": [
+     {
+      "key": "GET sheets.googleapis.com/v4/spreadsheets/ss_templates",
+      "ok": true,
+      "obs": "\"{\\\"spreadsheetId\\\": \\\"ss_templates\\\", \\\"properties\\\": {\\\"title\\\": \\\"Response Templates\\\"}, \\\"sheets\\\": [{\\\"properties\\\": {\\\"sheetId\\\": \\\"ws_responses\\\", \\\"titl"
+     }
+    ],
+    "result": "null"
+   },
+   "skill_replay_deterministic": true,
+   "state_check": {
+    "episode_reexec_ok_mismatches": 0,
+    "episode_changed_collections": {
+     "/gmail/drafts": 3,
+     "/gmail/messages": 3,
+     "/intercom/notes": 3
+    },
+    "skill_changed_collections": {},
+    "skill_records_not_made_by_episode": {},
+    "episode_records_reproduced_by_skill": {
+     "/gmail/drafts": "0/3",
+     "/gmail/messages": "0/3",
+     "/intercom/notes": "0/3"
+    },
+    "skill_removed_records": {}
+   },
+   "grader_analyst_only": {
+    "episode_reexec_partial_credit": 1.0,
+    "skill_only_partial_credit": 0.0,
+    "skill_only_assertions": [
+     "FAIL gmail_draft_exists_with_body_contains",
+     "FAIL gmail_draft_exists_with_body_contains",
+     "FAIL gmail_draft_exists_with_body_contains",
+     "FAIL intercom_contact_has_note",
+     "FAIL intercom_contact_has_note",
+     "FAIL intercom_contact_has_note",
+     "PASS (excl) gmail_draft_not_exists",
+     "PASS (excl) gmail_draft_not_exists",
+     "PASS (excl) intercom_conversation_not_has_tag",
+     "PASS (excl) gmail_draft_not_exists",
+     "PASS (excl) gmail_draft_not_exists",
+     "FAIL gmail_draft_exists_with_body_contains",
+     "PASS (excl) intercom_conversation_not_has_tag",
+     "FAIL gmail_draft_exists_with_body_contains",
+     "PASS (excl) intercom_conversation_not_has_tag",
+     "FAIL gmail_draft_exists_with_body_contains",
+     "FAIL intercom_contact_has_note",
+     "PASS (excl) intercom_contact_not_has_note",
+     "PASS (excl) intercom_contact_not_has_note",
+     "PASS (excl) intercom_contact_not_has_note",
+     "PASS (excl) intercom_conversation_not_has_tag",
+     "PASS (excl) intercom_contact_not_has_note",
+     "FAIL gmail_draft_exists_with_body_contains",
+     "FAIL intercom_contact_has_note",
+     "FAIL intercom_contact_has_note",
+     "FAIL intercom_contact_has_note",
+     "FAIL gmail_draft_exists_with_body_contains",
+     "FAIL gmail_draft_exists_with_body_contains",
+     "PASS (excl) intercom_contact_not_has_note",
+     "PASS (excl) intercom_contact_not_has_note"
+    ]
+   }
+  }
+ ]
+}

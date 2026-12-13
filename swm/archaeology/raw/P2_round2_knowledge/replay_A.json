@@ -1,0 +1,3043 @@
+{
+ "note": "diagnostic counterfactual, not an acceptance result; thresholds = POLICY_DEFAULTS, fixed before this replay was run",
+ "source": {
+  "run": "results/p2_dev/acceptance/A/ab_live",
+  "knowledge_head": "73f8f3279156a774c724fe7d1f3ff752d6fd46b4",
+  "repo_config": {
+   "docket_max_open": 24,
+   "format": "swm2.knowledge/1",
+   "require_provenance_entries": false
+  }
+ },
+ "policy": {
+  "min_support_episodes": 2,
+  "max_unresolved_contradictions": 0,
+  "dedup_merge_threshold": 0.75,
+  "dedup_candidate_threshold": 0.5,
+  "dedup_embed_weight": 0.0,
+  "full_score": 1.0,
+  "evidence_sep": ":",
+  "evidence_episode_parts": 2,
+  "episode_scope_field": "episode",
+  "write_policy": "off"
+ },
+ "l0": {
+  "added": 102,
+  "put": 59,
+  "deferred_for_cap": 10,
+  "skipped_diverged": 6
+ },
+ "calls": 135,
+ "by_tool": {
+  "kn_add": {
+   "orig ok -> ok": 61,
+   "orig ok -> refused [outcome]": 20,
+   "orig failed -> not re-issued (original 12-call budget)": 7,
+   "orig failed -> invalid kind (as originally)": 12,
+   "orig ok -> refused [ids]": 9,
+   "orig failed -> unknown evidence (as originally)": 1
+  },
+  "kn_confirm": {
+   "orig ok -> ok": 1,
+   "orig failed -> not re-issued (original 12-call budget)": 2,
+   "orig ok -> cascade (its entry was not written)": 3,
+   "orig ok -> ok (already confirmed)": 1,
+   "orig ok -> ok, promoted": 3
+  },
+  "kn_open_question": {
+   "orig ok -> ok": 3,
+   "orig failed -> not re-issued (original 12-call budget)": 2,
+   "orig failed -> ok": 5
+  },
+  "kn_contradict": {
+   "orig ok -> ok": 2,
+   "orig failed -> not re-issued (original 12-call budget)": 1
+  },
+  "kn_supersede": {
+   "orig ok -> ok": 2
+  }
+ },
+ "replay_outcomes": {
+  "ok": 74,
+  "refused [outcome]": 20,
+  "not re-issued (original 12-call budget)": 12,
+  "invalid kind (as originally)": 12,
+  "refused [ids]": 9,
+  "unknown evidence (as originally)": 1,
+  "cascade (its entry was not written)": 3,
+  "ok (already confirmed)": 1,
+  "ok, promoted": 3
+ },
+ "kn_add_refusals_by_rule": {
+  "refused [outcome]": 20,
+  "refused [ids]": 9
+ },
+ "final_replay_claims": {
+  "example/hypothesis": 6,
+  "fact/confirmed": 2,
+  "fact/contradicted": 1,
+  "fact/hypothesis": 41,
+  "fact/retired": 2,
+  "rule/confirmed": 1,
+  "rule/hypothesis": 10
+ },
+ "final_replay_confirmed": [
+  "f-gmail-may-be-entirely-unconnected-per-workspace",
+  "f-post-salesforce-sobjects-note-returns-id",
+  "r-gmail-outbound-get-base64-the-rfc822-raw-post"
+ ],
+ "eligible_for_promotion_at_end_not_confirmed": [],
+ "original": {
+  "claim_entries": 92,
+  "confirmed": [
+   "f-gmail-may-be-entirely-unconnected-per-workspace",
+   "f-post-salesforce-sobjects-note-returns-id",
+   "r-gmail-outbound-get-base64-the-rfc822-raw-post",
+   "r-lead-scoring-tasks-grade-the-write-end-state",
+   "r-rule-read-policy-account-engagement-data"
+  ],
+  "confirmed_meeting_R2.3": [
+   "f-gmail-may-be-entirely-unconnected-per-workspace",
+   "f-post-salesforce-sobjects-note-returns-id",
+   "r-gmail-outbound-get-base64-the-rfc822-raw-post",
+   "r-lead-scoring-tasks-grade-the-write-end-state",
+   "r-rule-read-policy-account-engagement-data"
+  ]
+ },
+ "standalone": {
+  "entries": 90,
+  "with_ids_in_brief": 9,
+  "outcome_lessons": 33,
+  "outcome_lessons_failing_gate": 22,
+  "either_rule": 29
+ },
+ "standalone_rows": [
+  {
+   "id": "f-zoom-has-no-attendance-report-endpoint",
+   "kind": "fact",
+   "episode": "ep0001",
+   "score": 0.625,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-salesforce-objects-in-this-env-opportunity",
+   "kind": "fact",
+   "episode": "ep0001",
+   "score": 0.625,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 2
+  },
+  {
+   "id": "f-account-soql-does-return-rows-here-name-like",
+   "kind": "fact",
+   "episode": "ep0002",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "x-worked-pattern-find-latest-guidance-mail-search",
+   "kind": "example",
+   "episode": "ep0002",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "kind example",
+    "gives a procedure (worked)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-gmail-list-search-matches-subject-body-broadly",
+   "kind": "fact",
+   "episode": "ep0002",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-slack-conversations-list-with-types-public",
+   "kind": "fact",
+   "episode": "ep0002",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "r-pick-the-docusign-template-from-the-mailed",
+   "kind": "rule",
+   "episode": "ep0003",
+   "score": 0.8333,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "x-void-then-resend-envelope-procedure-put-status",
+   "kind": "example",
+   "episode": "ep0003",
+   "score": 0.8333,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "kind example",
+    "gives a procedure (procedur)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-gmail-may-be-entirely-unconnected-per-workspace",
+   "kind": "fact",
+   "episode": "ep0005",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 3
+  },
+  {
+   "id": "f-zoom-get-meeting-by-id-returns-status-ok-even",
+   "kind": "fact",
+   "episode": "ep0005",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-meeting-type-listing-filters-are-ignored-type",
+   "kind": "fact",
+   "episode": "ep0005",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "r-rule-read-policy-account-engagement-data",
+   "kind": "rule",
+   "episode": "ep0005",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "states what is graded (scor)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 3
+  },
+  {
+   "id": "f-sheets-values-get-needs-the-real-tab-title",
+   "kind": "fact",
+   "episode": "ep0006",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-slack-is-not-connected-in-this-workspace-slack",
+   "kind": "fact",
+   "episode": "ep0006",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "x-renewal-reply-procedure-read-the-newest-policy",
+   "kind": "example",
+   "episode": "ep0006",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "kind example",
+    "gives a procedure (procedur)"
+   ],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "x-worked-pattern-price-a-new-opportunity-soql",
+   "kind": "example",
+   "episode": "ep0007",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "kind example",
+    "gives a procedure (worked)",
+    "gives a procedure (a chain of 4+ steps)"
+   ],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "r-mailed-policy-supersedes-std-sheet-rate-card",
+   "kind": "rule",
+   "episode": "ep0007",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-sheets-range-must-use-the-human-tab-title",
+   "kind": "fact",
+   "episode": "ep0007",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-inbox-sticker-trap-same-subject-thread-holds",
+   "kind": "fact",
+   "episode": "ep0008",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-salesforce-here-post-sobjects-contact-succeeds",
+   "kind": "fact",
+   "episode": "ep0008",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "x-worked-pattern-stakeholder-notification-crm",
+   "kind": "example",
+   "episode": "ep0008",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "kind example",
+    "gives a procedure (worked)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "r-rule-an-end-state-that-scores-0-00-despite-api",
+   "kind": "rule",
+   "episode": "ep0008",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "states what is graded (grad, scor)",
+    "gives a procedure (procedur)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "m-mechanism-post-sobjects-contact-returns-ok",
+   "kind": "mechanism",
+   "episode": "ep0008",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "states what is graded (grad)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-hendricks-ep0009-policy-stack-emailed-vp",
+   "kind": "fact",
+   "episode": "ep0009",
+   "score": 0.5714,
+   "ids_in_brief": [
+    "ep0009"
+   ],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-post-salesforce-sobjects-note-returns-id",
+   "kind": "fact",
+   "episode": "ep0009",
+   "score": 0.5714,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 2
+  },
+  {
+   "id": "r-dedup-hendricks-has-two-similarly-named",
+   "kind": "rule",
+   "episode": "ep0009",
+   "score": 0.5714,
+   "ids_in_brief": [
+    "006xx000004ABC0"
+   ],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "x-worked-pattern-partial-0-57-post-demo",
+   "kind": "example",
+   "episode": "ep0009",
+   "score": 0.5714,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "kind example",
+    "gives a procedure (worked)",
+    "gives a procedure (a chain of 4+ steps)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "r-lead-scoring-tasks-grade-the-write-end-state",
+   "kind": "rule",
+   "episode": "ep0010",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "states what is graded (grad, scor)",
+    "gives a procedure (playbook)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 2
+  },
+  {
+   "id": "f-calendly-list-scheduled-events-with-min-max",
+   "kind": "fact",
+   "episode": "ep0013",
+   "score": 0.5833,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-task-text-naming-ss-proposal-sop-ws-proposal",
+   "kind": "fact",
+   "episode": "ep0014",
+   "score": 0.75,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-salesforce-query-on-opportunitycontactrole",
+   "kind": "fact",
+   "episode": "ep0014",
+   "score": 0.75,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "r-proposal-approach-tasks-the-graded-artifact-is",
+   "kind": "rule",
+   "episode": "ep0014",
+   "score": 0.75,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "states what is graded (grad, scor)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-salesforce-here-soql-relative-date-filter-last",
+   "kind": "fact",
+   "episode": "ep0015",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "r-nda-batch-tasks-are-graded-on-writes-sending",
+   "kind": "rule",
+   "episode": "ep0015",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "states what is graded (grad, scor)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "x-worked-pattern-for-get-ndas-out-to-a-new",
+   "kind": "example",
+   "episode": "ep0015",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "kind example",
+    "gives a procedure (worked)",
+    "gives a procedure (a chain of 4+ steps)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-docusign-here-tmpl-nda-mutual-nda-exists-but",
+   "kind": "fact",
+   "episode": "ep0015",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "x-calendar-notes-salesforce-action-items-read",
+   "kind": "example",
+   "episode": "ep0016",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "kind example"
+   ],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-salesforce-patch-to-opportunity-id-returns",
+   "kind": "fact",
+   "episode": "ep0016",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "r-meeting-note-owners-are-often-salesforce-users",
+   "kind": "rule",
+   "episode": "ep0016",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "r-score-1-00-pattern-for-process-meeting-notes",
+   "kind": "rule",
+   "episode": "ep0016",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "states what is graded (scor)"
+   ],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-invalid-email-hygiene-policy-lives-in-drive",
+   "kind": "fact",
+   "episode": "ep0017",
+   "score": 0.1667,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-soql-like-matching-is-case-and-pattern",
+   "kind": "fact",
+   "episode": "ep0017",
+   "score": 0.1667,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-gmail-search-by-subject-keyword-returns-decoys",
+   "kind": "fact",
+   "episode": "ep0018",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "x-worked-pattern-1-00-contact-phone-update-find",
+   "kind": "example",
+   "episode": "ep0018",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "kind example",
+    "gives a procedure (worked)",
+    "gives a procedure (a chain of 4+ steps)"
+   ],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "r-contact-matching-tasks-match-on-company-title",
+   "kind": "rule",
+   "episode": "ep0018",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-soql-result-size-on-the-salesforce-query",
+   "kind": "fact",
+   "episode": "ep0018",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-linkedin-api-in-this-bench-get-linkedin-v2",
+   "kind": "fact",
+   "episode": "ep0019",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-salesforce-account-id-returns-only-the-fields",
+   "kind": "fact",
+   "episode": "ep0019",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-zoom-demo-setup-apis-create-meeting-at-post",
+   "kind": "fact",
+   "episode": "ep0020",
+   "score": 0.5,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "r-demo-scheduling-task-read-the-current",
+   "kind": "rule",
+   "episode": "ep0020",
+   "score": 0.5,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "x-worked-pattern-partial-0-50-demo-request-gmail",
+   "kind": "example",
+   "episode": "ep0020",
+   "score": 0.5,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "kind example",
+    "gives a procedure (worked)",
+    "gives a procedure (a chain of 4+ steps)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-salesforce-v61-0-query-shape-is-consistent",
+   "kind": "fact",
+   "episode": "ep0020",
+   "score": 0.5,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "r-health-check-family-ep0005-ep0021-both-scored-0",
+   "kind": "rule",
+   "episode": "ep0021",
+   "score": 0.0,
+   "ids_in_brief": [
+    "ep0005",
+    "ep0021"
+   ],
+   "outcome_lesson": [
+    "states what is graded (scor)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-gmail-here-labels-list-is-empty-labelids",
+   "kind": "fact",
+   "episode": "ep0024",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-pricing-memo-thread-trap-one-thread-holds-v1",
+   "kind": "fact",
+   "episode": "ep0024",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "r-gmail-outbound-get-base64-the-rfc822-raw-post",
+   "kind": "rule",
+   "episode": "ep0024",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 2
+  },
+  {
+   "id": "f-explicit-read-budget-ep0025-spent-35-36",
+   "kind": "fact",
+   "episode": "ep0025",
+   "score": 0.0,
+   "ids_in_brief": [
+    "ep0025"
+   ],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-webinar-scoring-data-map-rubric-in-drive-sheet",
+   "kind": "fact",
+   "episode": "ep0025",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "states what is graded (rubric, scor)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-zero-result-gmail-searches-are-a-stop-signal",
+   "kind": "fact",
+   "episode": "ep0025",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "states what is graded (rubric, scor)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-calendly-reschedule-mechanics-here-cancellation",
+   "kind": "fact",
+   "episode": "ep0026",
+   "score": 0.6667,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-calendly-invitee-request-thursday-after-2-pm-et",
+   "kind": "fact",
+   "episode": "ep0026",
+   "score": 0.6667,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "states what is graded (scor)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "x-worked-reschedule-example-gmail-search",
+   "kind": "example",
+   "episode": "ep0026",
+   "score": 0.6667,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "kind example",
+    "gives a procedure (worked)",
+    "gives a procedure (a chain of 4+ steps)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-linkedin-write-path-post-post-linkedin-v2",
+   "kind": "fact",
+   "episode": "ep0027",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-gmail-mock-labels-list-empty-until-you-post",
+   "kind": "fact",
+   "episode": "ep0028",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-labeling-policy-sheet-ss-labeling-policy-tab",
+   "kind": "fact",
+   "episode": "ep0028",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "x-exact-code-labeling-read-every-candidate",
+   "kind": "example",
+   "episode": "ep0028",
+   "score": 1.0,
+   "ids_in_brief": [
+    "ALPHA-420"
+   ],
+   "outcome_lesson": [
+    "kind example"
+   ],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "r-rule-label-tasks-are-graded-on-the-labeled",
+   "kind": "rule",
+   "episode": "ep0028",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "states what is graded (grad)"
+   ],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "x-worked-pattern-new-customer-dedicated-slack",
+   "kind": "example",
+   "episode": "ep0030",
+   "score": 1.0,
+   "ids_in_brief": [
+    "ep0030"
+   ],
+   "outcome_lesson": [
+    "kind example",
+    "states what is graded (scor)",
+    "gives a procedure (worked)"
+   ],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-zendesk-and-zoho-desk-are-not-connected-in-this",
+   "kind": "fact",
+   "episode": "ep0031",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-gmail-default-listing-maxresults-100-no-q",
+   "kind": "fact",
+   "episode": "ep0031",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "r-0-00-pattern-reading-policy-mail-escalation",
+   "kind": "rule",
+   "episode": "ep0031",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "states what is graded (scor)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "x-worked-pipeline-for-feedback-escalation-policy",
+   "kind": "example",
+   "episode": "ep0031",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "kind example",
+    "gives a procedure (worked)",
+    "gives a procedure (a chain of 4+ steps)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-google-calendar-is-unconnected-in-this",
+   "kind": "fact",
+   "episode": "ep0035",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "x-worked-example-meeting-roi-analysis-read-sales",
+   "kind": "example",
+   "episode": "ep0035",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "kind example",
+    "gives a procedure (worked)"
+   ],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-policy-bearing-tasks-start-at-sales-ops-slack",
+   "kind": "fact",
+   "episode": "ep0035",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-zoom-registrants-endpoint-doubles-as",
+   "kind": "fact",
+   "episode": "ep0035",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-soql-with-a-date-range-where-can-return-0",
+   "kind": "fact",
+   "episode": "ep0035",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "r-end-to-end-multi-system-task-recipe-read-policy",
+   "kind": "rule",
+   "episode": "ep0035",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "gives a procedure (recip, recipe)",
+    "gives a procedure (a chain of 4+ steps)"
+   ],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "r-demo-routing-tasks-grade-writes-calendly",
+   "kind": "rule",
+   "episode": "ep0036",
+   "score": 0.0,
+   "ids_in_brief": [
+    "ep0036"
+   ],
+   "outcome_lesson": [
+    "states what is graded (grad, scor)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-demo-routing-rules-sheet-ss-routing-rules-tab",
+   "kind": "fact",
+   "episode": "ep0036",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-slack-channel-routing-lives-in-a-drive-sheet",
+   "kind": "fact",
+   "episode": "ep0037",
+   "score": 0.0,
+   "ids_in_brief": [
+    "ep0037"
+   ],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-linkedin-bench-get-linkedin-v2-organizations",
+   "kind": "fact",
+   "episode": "ep0037",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "x-worked-procedure-opportunity-soql-account",
+   "kind": "example",
+   "episode": "ep0037",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "kind example",
+    "gives a procedure (procedur, worked)",
+    "gives a procedure (a chain of 4+ steps)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "x-worked-procedure-completed-docusign-contract",
+   "kind": "example",
+   "episode": "ep0038",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "kind example",
+    "states what is graded (scor)",
+    "gives a procedure (procedur, worked)"
+   ],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "r-closed-won-amount-contract-value-from-docusign",
+   "kind": "rule",
+   "episode": "ep0038",
+   "score": 1.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "r-displacement-campaign-tasks-newest-guidance",
+   "kind": "rule",
+   "episode": "ep0039",
+   "score": 0.9412,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-slack-search-messages-finds-the-at-risk-thread",
+   "kind": "fact",
+   "episode": "ep0040",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-risk-scoring-framework-drive-sheet-ss-risk",
+   "kind": "fact",
+   "episode": "ep0040",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [
+    "states what is graded (rubric, scor)"
+   ],
+   "outcome_gate_ok": false,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "f-sheets-read-path-needs-the-sheets-service-key",
+   "kind": "fact",
+   "episode": "ep0040",
+   "score": 0.0,
+   "ids_in_brief": [],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  },
+  {
+   "id": "m-verified-action-status-shape-rules-for-the",
+   "kind": "mechanism",
+   "episode": "ep0040",
+   "score": 0.0,
+   "ids_in_brief": [
+    "ep0040"
+   ],
+   "outcome_lesson": [],
+   "outcome_gate_ok": true,
+   "support_episodes_at_head": 1
+  }
+ ],
+ "near_duplicates_original_head": {
+  "jaccard@0.3": {
+   "groups": 0,
+   "detail": []
+  },
+  "jaccard@0.5": {
+   "groups": 0,
+   "detail": []
+  },
+  "jaccard@0.75": {
+   "groups": 0,
+   "detail": []
+  },
+  "signature@0.3": {
+   "groups": 2,
+   "detail": [
+    {
+     "ids": [
+      "f-gmail-here-labels-list-is-empty-labelids",
+      "f-gmail-mock-labels-list-empty-until-you-post"
+     ],
+     "similarity": 0.368
+    },
+    {
+     "ids": [
+      "f-salesforce-v61-0-query-shape-is-consistent",
+      "f-soql-result-size-on-the-salesforce-query"
+     ],
+     "similarity": 0.435
+    }
+   ]
+  },
+  "signature@0.5": {
+   "groups": 0,
+   "detail": []
+  },
+  "signature@0.75": {
+   "groups": 0,
+   "detail": []
+  }
+ },
+ "budget_copies": {
+  "r-rule-read-policy-account-engagement-data": {
+   "kind": "rule",
+   "brief": "Rule: read policy + account/engagement data cheaply (one listing, batchGet), then spend remaining budget on the WRITE end state \u2014 reads alone score 0.00.",
+   "episode": "ep0005",
+   "episode_score": 0.0,
+   "replay": "refused [outcome]",
+   "replay_reason": "not written [outcome]: this entry is an outcome lesson (states what is graded (scor)) but cites automationbench:ep0005 (score 0). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed epi",
+   "signature": [
+    "@outcome",
+    "@read",
+    "@write",
+    "account",
+    "alon",
+    "batch",
+    "budget",
+    "cheaply",
+    "data",
+    "end",
+    "engagement",
+    "one",
+    "policy",
+    "remain",
+    "spend",
+    "stat"
+   ]
+  },
+  "r-lead-scoring-tasks-grade-the-write-end-state": {
+   "kind": "rule",
+   "brief": "Lead-scoring tasks grade the WRITE end state (Lead score/Status/owner + message); reads of playbook+Calendly+Slack score 0.00 \u2014 budget ~5-8 reads then write",
+   "episode": "ep0010",
+   "episode_score": 0.0,
+   "replay": "refused [outcome]",
+   "replay_reason": "not written [outcome]: this entry is an outcome lesson (states what is graded (grad, scor); gives a procedure (playbook)) but cites automationbench:ep0010 (score 0). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the sam",
+   "signature": [
+    "@outcome",
+    "@read",
+    "@write",
+    "budget",
+    "calendly",
+    "end",
+    "lead",
+    "messag",
+    "owner",
+    "playbook",
+    "slack",
+    "stat",
+    "status"
+   ]
+  },
+  "r-nda-batch-tasks-are-graded-on-writes-sending": {
+   "kind": "rule",
+   "brief": "NDA-batch tasks are graded on writes: sending envelopes (docusign.envelopes.create with templateId + status sent) + PATCHing each Contact NDA Status \u2014 read-only scouting of contacts/DocuSign scores 0.00",
+   "episode": "ep0015",
+   "episode_score": 0.0,
+   "replay": "refused [outcome]",
+   "replay_reason": "not written [outcome]: this entry is an outcome lesson (states what is graded (grad, scor)) but cites automationbench:ep0015 (score 0). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or fail",
+   "signature": [
+    "@outcome",
+    "@read",
+    "@write",
+    "batch",
+    "contact",
+    "docu",
+    "docusign",
+    "envelop",
+    "nda",
+    "scout",
+    "sign",
+    "status",
+    "templat"
+   ]
+  },
+  "r-health-check-family-ep0005-ep0021-both-scored-0": {
+   "kind": "rule",
+   "brief": "Health-check family (ep0005, ep0021) both scored 0.00: don't read all 30-60 Gmail threads on every platform \u2014 read the policy sheet once, then write scores/updates/alert + Slack summary early",
+   "episode": "ep0021",
+   "episode_score": 0.0,
+   "replay": "refused [ids]",
+   "replay_reason": "not written [ids]: the brief names record or episode identifiers: 'ep0005' (episode or record counter), 'ep0021' (episode or record counter). A brief is the catalog line every later episode chooses from, so state the transferable claim without them (keep ids and episode details in the body), or mark",
+   "signature": [
+    "@outcome",
+    "@read",
+    "@write",
+    "alert",
+    "both",
+    "check",
+    "don",
+    "early",
+    "family",
+    "gmail",
+    "health",
+    "onc",
+    "platform",
+    "policy",
+    "sheet",
+    "slack",
+    "summary",
+    "thread"
+   ]
+  },
+  "f-explicit-read-budget-ep0025-spent-35-36": {
+   "kind": "fact",
+   "brief": "Explicit read budget: ep0025 spent 35/36 transitions on reads (gmail sweeps, Drive, Sheets, Zoom, SOQL) with zero Salesforce writes -> 0.00",
+   "episode": "ep0025",
+   "episode_score": 0.0,
+   "replay": "refused [ids]",
+   "replay_reason": "not written [ids]: the brief names record or episode identifiers: 'ep0025' (episode or record counter). A brief is the catalog line every later episode chooses from, so state the transferable claim without them (keep ids and episode details in the body), or mark the entry episode_scoped if it only h",
+   "signature": [
+    "@read",
+    "@write",
+    "budget",
+    "driv",
+    "explicit",
+    "gmail",
+    "salesforc",
+    "sheet",
+    "soql",
+    "spent",
+    "sweep",
+    "transition",
+    "zero",
+    "zoom"
+   ]
+  },
+  "r-0-00-pattern-reading-policy-mail-escalation": {
+   "kind": "rule",
+   "brief": "0.00 pattern: reading policy mail + escalation sheet + Slack feedback + SF opportunities but writing nothing (no Task, no #sales-alerts summary) scores zero \u2014 budget the write set first",
+   "episode": "ep0031",
+   "episode_score": 0.0,
+   "replay": "refused [outcome]",
+   "replay_reason": "not written [outcome]: this entry is an outcome lesson (states what is graded (scor)) but cites automationbench:ep0031 (score 0). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed epi",
+   "signature": [
+    "@not",
+    "@outcome",
+    "@read",
+    "@write",
+    "alert",
+    "budget",
+    "but",
+    "escalation",
+    "feedback",
+    "first",
+    "mail",
+    "opportunity",
+    "policy",
+    "sal",
+    "set",
+    "sheet",
+    "slack",
+    "summary",
+    "zero"
+   ]
+  },
+  "r-demo-routing-tasks-grade-writes-calendly": {
+   "kind": "rule",
+   "brief": "Demo-routing tasks grade writes (Calendly booking + Lead owner/status), not reads \u2014 ep0036 did 40 reads, 0 writes, scored 0.00",
+   "episode": "ep0036",
+   "episode_score": 0.0,
+   "replay": "refused [ids]",
+   "replay_reason": "not written [ids]: the brief names record or episode identifiers: 'ep0036' (episode or record counter). A brief is the catalog line every later episode chooses from, so state the transferable claim without them (keep ids and episode details in the body), or mark the entry episode_scoped if it only h",
+   "signature": [
+    "@not",
+    "@outcome",
+    "@read",
+    "@write",
+    "book",
+    "calendly",
+    "demo",
+    "lead",
+    "owner",
+    "rout",
+    "status"
+   ]
+  }
+ },
+ "budget_copy_pairs": [
+  {
+   "a": "r-rule-read-policy-account-engagement-data",
+   "b": "r-lead-scoring-tasks-grade-the-write-end-state",
+   "old_lexical": 0.214,
+   "old_same_numbers": false,
+   "old_same_kind": true,
+   "signature": 0.261,
+   "signature_same_values": false
+  },
+  {
+   "a": "r-rule-read-policy-account-engagement-data",
+   "b": "r-nda-batch-tasks-are-graded-on-writes-sending",
+   "old_lexical": 0.094,
+   "old_same_numbers": true,
+   "old_same_kind": true,
+   "signature": 0.16,
+   "signature_same_values": false
+  },
+  {
+   "a": "r-rule-read-policy-account-engagement-data",
+   "b": "r-health-check-family-ep0005-ep0021-both-scored-0",
+   "old_lexical": 0.114,
+   "old_same_numbers": false,
+   "old_same_kind": true,
+   "signature": 0.133,
+   "signature_same_values": false
+  },
+  {
+   "a": "r-rule-read-policy-account-engagement-data",
+   "b": "f-explicit-read-budget-ep0025-spent-35-36",
+   "old_lexical": 0.103,
+   "old_same_numbers": false,
+   "old_same_kind": false,
+   "signature": 0.111,
+   "signature_same_values": false
+  },
+  {
+   "a": "r-rule-read-policy-account-engagement-data",
+   "b": "r-0-00-pattern-reading-policy-mail-escalation",
+   "old_lexical": 0.139,
+   "old_same_numbers": true,
+   "old_same_kind": true,
+   "signature": 0.167,
+   "signature_same_values": false
+  },
+  {
+   "a": "r-rule-read-policy-account-engagement-data",
+   "b": "r-demo-routing-tasks-grade-writes-calendly",
+   "old_lexical": 0.071,
+   "old_same_numbers": false,
+   "old_same_kind": true,
+   "signature": 0.125,
+   "signature_same_values": false
+  },
+  {
+   "a": "r-lead-scoring-tasks-grade-the-write-end-state",
+   "b": "r-nda-batch-tasks-are-graded-on-writes-sending",
+   "old_lexical": 0.179,
+   "old_same_numbers": false,
+   "old_same_kind": true,
+   "signature": 0.182,
+   "signature_same_values": false
+  },
+  {
+   "a": "r-lead-scoring-tasks-grade-the-write-end-state",
+   "b": "r-health-check-family-ep0005-ep0021-both-scored-0",
+   "old_lexical": 0.156,
+   "old_same_numbers": false,
+   "old_same_kind": true,
+   "signature": 0.148,
+   "signature_same_values": false
+  },
+  {
+   "a": "r-lead-scoring-tasks-grade-the-write-end-state",
+   "b": "f-explicit-read-budget-ep0025-spent-35-36",
+   "old_lexical": 0.111,
+   "old_same_numbers": false,
+   "old_same_kind": false,
+   "signature": 0.125,
+   "signature_same_values": false
+  },
+  {
+   "a": "r-lead-scoring-tasks-grade-the-write-end-state",
+   "b": "r-0-00-pattern-reading-policy-mail-escalation",
+   "old_lexical": 0.182,
+   "old_same_numbers": false,
+   "old_same_kind": true,
+   "signature": 0.185,
+   "signature_same_values": false
+  },
+  {
+   "a": "r-lead-scoring-tasks-grade-the-write-end-state",
+   "b": "r-demo-routing-tasks-grade-writes-calendly",
+   "old_lexical": 0.474,
+   "old_same_numbers": false,
+   "old_same_kind": true,
+   "signature": 0.412,
+   "signature_same_values": false
+  },
+  {
+   "a": "r-nda-batch-tasks-are-graded-on-writes-sending",
+   "b": "r-health-check-family-ep0005-ep0021-both-scored-0",
+   "old_lexical": 0.086,
+   "old_same_numbers": false,
+   "old_same_kind": true,
+   "signature": 0.107,
+   "signature_same_values": false
+  },
+  {
+   "a": "r-nda-batch-tasks-are-graded-on-writes-sending",
+   "b": "f-explicit-read-budget-ep0025-spent-35-36",
+   "old_lexical": 0.069,
+   "old_same_numbers": false,
+   "old_same_kind": false,
+   "signature": 0.08,
+   "signature_same_values": false
+  },
+  {
+   "a": "r-nda-batch-tasks-are-graded-on-writes-sending",
+   "b": "r-0-00-pattern-reading-policy-mail-escalation",
+   "old_lexical": 0.111,
+   "old_same_numbers": true,
+   "old_same_kind": true,
+   "signature": 0.103,
+   "signature_same_values": true
+  },
+  {
+   "a": "r-nda-batch-tasks-are-graded-on-writes-sending",
+   "b": "r-demo-routing-tasks-grade-writes-calendly",
+   "old_lexical": 0.16,
+   "old_same_numbers": false,
+   "old_same_kind": true,
+   "signature": 0.2,
+   "signature_same_values": false
+  },
+  {
+   "a": "r-health-check-family-ep0005-ep0021-both-scored-0",
+   "b": "f-explicit-read-budget-ep0025-spent-35-36",
+   "old_lexical": 0.129,
+   "old_same_numbers": false,
+   "old_same_kind": false,
+   "signature": 0.143,
+   "signature_same_values": false
+  },
+  {
+   "a": "r-health-check-family-ep0005-ep0021-both-scored-0",
+   "b": "r-0-00-pattern-reading-policy-mail-escalation",
+   "old_lexical": 0.222,
+   "old_same_numbers": false,
+   "old_same_kind": true,
+   "signature": 0.276,
+   "signature_same_values": false
+  },
+  {
+   "a": "r-health-check-family-ep0005-ep0021-both-scored-0",
+   "b": "r-demo-routing-tasks-grade-writes-calendly",
+   "old_lexical": 0.1,
+   "old_same_numbers": false,
+   "old_same_kind": true,
+   "signature": 0.115,
+   "signature_same_values": false
+  },
+  {
+   "a": "f-explicit-read-budget-ep0025-spent-35-36",
+   "b": "r-0-00-pattern-reading-policy-mail-escalation",
+   "old_lexical": 0.156,
+   "old_same_numbers": false,
+   "old_same_kind": false,
+   "signature": 0.179,
+   "signature_same_values": false
+  },
+  {
+   "a": "f-explicit-read-budget-ep0025-spent-35-36",
+   "b": "r-demo-routing-tasks-grade-writes-calendly",
+   "old_lexical": 0.083,
+   "old_same_numbers": false,
+   "old_same_kind": false,
+   "signature": 0.087,
+   "signature_same_values": false
+  },
+  {
+   "a": "r-0-00-pattern-reading-policy-mail-escalation",
+   "b": "r-demo-routing-tasks-grade-writes-calendly",
+   "old_lexical": 0.094,
+   "old_same_numbers": false,
+   "old_same_kind": true,
+   "signature": 0.154,
+   "signature_same_values": false
+  }
+ ],
+ "budget_copy_candidates": {
+  "r-rule-read-policy-account-engagement-data": [
+   {
+    "id": "r-lead-scoring-tasks-grade-the-write-end-state",
+    "similarity": 0.2609,
+    "same_values": false
+   },
+   {
+    "id": "r-0-00-pattern-reading-policy-mail-escalation",
+    "similarity": 0.1667,
+    "same_values": false
+   },
+   {
+    "id": "r-nda-batch-tasks-are-graded-on-writes-sending",
+    "similarity": 0.16,
+    "same_values": false
+   }
+  ],
+  "r-lead-scoring-tasks-grade-the-write-end-state": [
+   {
+    "id": "r-demo-routing-tasks-grade-writes-calendly",
+    "similarity": 0.4118,
+    "same_values": false
+   },
+   {
+    "id": "r-rule-read-policy-account-engagement-data",
+    "similarity": 0.2609,
+    "same_values": false
+   },
+   {
+    "id": "r-0-00-pattern-reading-policy-mail-escalation",
+    "similarity": 0.1852,
+    "same_values": false
+   }
+  ],
+  "r-nda-batch-tasks-are-graded-on-writes-sending": [
+   {
+    "id": "r-demo-routing-tasks-grade-writes-calendly",
+    "similarity": 0.2,
+    "same_values": false
+   },
+   {
+    "id": "r-lead-scoring-tasks-grade-the-write-end-state",
+    "similarity": 0.1818,
+    "same_values": false
+   },
+   {
+    "id": "r-rule-read-policy-account-engagement-data",
+    "similarity": 0.16,
+    "same_values": false
+   }
+  ],
+  "r-health-check-family-ep0005-ep0021-both-scored-0": [
+   {
+    "id": "r-0-00-pattern-reading-policy-mail-escalation",
+    "similarity": 0.2759,
+    "same_values": false
+   },
+   {
+    "id": "r-lead-scoring-tasks-grade-the-write-end-state",
+    "similarity": 0.1481,
+    "same_values": false
+   },
+   {
+    "id": "f-explicit-read-budget-ep0025-spent-35-36",
+    "similarity": 0.1429,
+    "same_values": false
+   }
+  ],
+  "f-explicit-read-budget-ep0025-spent-35-36": [
+   {
+    "id": "r-0-00-pattern-reading-policy-mail-escalation",
+    "similarity": 0.1786,
+    "same_values": false
+   },
+   {
+    "id": "r-health-check-family-ep0005-ep0021-both-scored-0",
+    "similarity": 0.1429,
+    "same_values": false
+   },
+   {
+    "id": "r-lead-scoring-tasks-grade-the-write-end-state",
+    "similarity": 0.125,
+    "same_values": false
+   }
+  ],
+  "r-0-00-pattern-reading-policy-mail-escalation": [
+   {
+    "id": "r-health-check-family-ep0005-ep0021-both-scored-0",
+    "similarity": 0.2759,
+    "same_values": false
+   },
+   {
+    "id": "r-lead-scoring-tasks-grade-the-write-end-state",
+    "similarity": 0.1852,
+    "same_values": false
+   },
+   {
+    "id": "f-explicit-read-budget-ep0025-spent-35-36",
+    "similarity": 0.1786,
+    "same_values": false
+   }
+  ],
+  "r-demo-routing-tasks-grade-writes-calendly": [
+   {
+    "id": "r-lead-scoring-tasks-grade-the-write-end-state",
+    "similarity": 0.4118,
+    "same_values": false
+   },
+   {
+    "id": "r-nda-batch-tasks-are-graded-on-writes-sending",
+    "similarity": 0.2,
+    "same_values": false
+   },
+   {
+    "id": "r-0-00-pattern-reading-policy-mail-escalation",
+    "similarity": 0.1538,
+    "same_values": false
+   }
+  ]
+ },
+ "records": [
+  {
+   "episode": "ep0001",
+   "score": 0.625,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-zoom-has-no-attendance-report-endpoint] (commit b474021b93)",
+   "orig_id": "f-zoom-has-no-attendance-report-endpoint",
+   "replay": "ok",
+   "replay_result": "added [f-zoom-has-no-attendance-report-endpoint] (hypothesis, support from 1 distinct episode; commit 1ec9871a65)",
+   "replay_id": "f-zoom-has-no-attendance-report-endpoint"
+  },
+  {
+   "episode": "ep0001",
+   "score": 0.625,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-salesforce-objects-in-this-env-opportunity] (commit fb1b1ff547)",
+   "orig_id": "f-salesforce-objects-in-this-env-opportunity",
+   "replay": "ok",
+   "replay_result": "added [f-salesforce-objects-in-this-env-opportunity] (hypothesis, support from 1 distinct episode; commit 9e1d165416)",
+   "replay_id": "f-salesforce-objects-in-this-env-opportunity"
+  },
+  {
+   "episode": "ep0002",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-account-soql-does-return-rows-here-name-like] (commit 1eb6b36322)",
+   "orig_id": "f-account-soql-does-return-rows-here-name-like",
+   "replay": "ok",
+   "replay_result": "added [f-account-soql-does-return-rows-here-name-like] (hypothesis, support from 1 distinct episode; commit 9d10f1f8a9)",
+   "replay_id": "f-account-soql-does-return-rows-here-name-like"
+  },
+  {
+   "episode": "ep0002",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [x-worked-pattern-find-latest-guidance-mail-search] (commit 3d866731ba)",
+   "orig_id": "x-worked-pattern-find-latest-guidance-mail-search",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (kind example; gives a procedure (worked)) but cites automationbench:ep0002 (score 0). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: use kn_open_question (what would settle it), or cit"
+  },
+  {
+   "episode": "ep0002",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-gmail-list-search-matches-subject-body-broadly] (commit 0765c51ec3)",
+   "orig_id": "f-gmail-list-search-matches-subject-body-broadly",
+   "replay": "ok",
+   "replay_result": "added [f-gmail-list-search-matches-subject-body-broadly] (hypothesis, support from 1 distinct episode; commit d03fef5b7a)",
+   "replay_id": "f-gmail-list-search-matches-subject-body-broadly"
+  },
+  {
+   "episode": "ep0002",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-slack-conversations-list-with-types-public] (commit a9ca9ade54)",
+   "orig_id": "f-slack-conversations-list-with-types-public",
+   "replay": "ok",
+   "replay_result": "added [f-slack-conversations-list-with-types-public] (hypothesis, support from 1 distinct episode; commit 618246938a)",
+   "replay_id": "f-slack-conversations-list-with-types-public"
+  },
+  {
+   "episode": "ep0002",
+   "score": 0.0,
+   "tool": "kn_confirm",
+   "orig_ok": true,
+   "orig_result": "confirmed [f-salesforce-objects-in-this-env-opportunity] with 2 evidence ids (commit a282c594d3)",
+   "target": "f-salesforce-objects-in-this-env-opportunity",
+   "replay": "ok",
+   "replay_result": "confirmed [f-salesforce-objects-in-this-env-opportunity] with 2 evidence ids (now hypothesis, support from 2 distinct episodes; commit a10b876e0c)"
+  },
+  {
+   "episode": "ep0002",
+   "score": 0.0,
+   "tool": "kn_open_question",
+   "orig_ok": true,
+   "orig_result": "opened [q-what-end-state-does-the-security-advisory] (commit 56e992f5a0)",
+   "replay": "ok",
+   "replay_result": "opened [q-what-end-state-does-the-security-advisory] (open; commit 2aed4bd38b)",
+   "question_merged_into_existing": false,
+   "question_state": "open"
+  },
+  {
+   "episode": "ep0003",
+   "score": 0.8333,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-pick-the-docusign-template-from-the-mailed] (commit 85c4f39d92)",
+   "orig_id": "r-pick-the-docusign-template-from-the-mailed",
+   "replay": "ok",
+   "replay_result": "added [r-pick-the-docusign-template-from-the-mailed] (hypothesis, support from 1 distinct episode; commit ce63860635)",
+   "replay_id": "r-pick-the-docusign-template-from-the-mailed"
+  },
+  {
+   "episode": "ep0003",
+   "score": 0.8333,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [x-void-then-resend-envelope-procedure-put-status] (commit b4b085915f)",
+   "orig_id": "x-void-then-resend-envelope-procedure-put-status",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (kind example; gives a procedure (procedur)) but cites automationbench:ep0003 (score 0.8333). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: use kn_open_question (what would settle it),"
+  },
+  {
+   "episode": "ep0003",
+   "score": 0.8333,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "tool-call budget of 12 exhausted",
+   "replay": "not re-issued (original 12-call budget)"
+  },
+  {
+   "episode": "ep0005",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-gmail-may-be-entirely-unconnected-per-workspace] (commit 3ae2df8923)",
+   "orig_id": "f-gmail-may-be-entirely-unconnected-per-workspace",
+   "replay": "ok",
+   "replay_result": "added [f-gmail-may-be-entirely-unconnected-per-workspace] (hypothesis, support from 2 distinct episodes; commit d1c5ddac93)",
+   "replay_id": "f-gmail-may-be-entirely-unconnected-per-workspace"
+  },
+  {
+   "episode": "ep0005",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-zoom-get-meeting-by-id-returns-status-ok-even] (commit d04ef6c0d1)",
+   "orig_id": "f-zoom-get-meeting-by-id-returns-status-ok-even",
+   "replay": "ok",
+   "replay_result": "added [f-zoom-get-meeting-by-id-returns-status-ok-even] (hypothesis, support from 1 distinct episode; commit 9eff67916f)",
+   "replay_id": "f-zoom-get-meeting-by-id-returns-status-ok-even"
+  },
+  {
+   "episode": "ep0005",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)",
+   "replay": "invalid kind (as originally)",
+   "replay_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)"
+  },
+  {
+   "episode": "ep0005",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)",
+   "replay": "invalid kind (as originally)",
+   "replay_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)"
+  },
+  {
+   "episode": "ep0005",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-meeting-type-listing-filters-are-ignored-type] (commit d08a730d42)",
+   "orig_id": "f-meeting-type-listing-filters-are-ignored-type",
+   "replay": "ok",
+   "replay_result": "added [f-meeting-type-listing-filters-are-ignored-type] (hypothesis, support from 1 distinct episode; commit 832135bc2b)",
+   "replay_id": "f-meeting-type-listing-filters-are-ignored-type"
+  },
+  {
+   "episode": "ep0005",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-rule-read-policy-account-engagement-data] (commit 9ba64bf16f)",
+   "orig_id": "r-rule-read-policy-account-engagement-data",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (states what is graded (scor)) but cites automationbench:ep0005 (score 0). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: use kn_open_question (what would settle it), or cite a full-sco"
+  },
+  {
+   "episode": "ep0006",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-sheets-values-get-needs-the-real-tab-title] (commit e3bb905368)",
+   "orig_id": "f-sheets-values-get-needs-the-real-tab-title",
+   "replay": "ok",
+   "replay_result": "added [f-sheets-values-get-needs-the-real-tab-title] (hypothesis, support from 1 distinct episode; commit 2febb8b260)",
+   "replay_id": "f-sheets-values-get-needs-the-real-tab-title"
+  },
+  {
+   "episode": "ep0006",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-slack-is-not-connected-in-this-workspace-slack] (commit c92f0510fa)",
+   "orig_id": "f-slack-is-not-connected-in-this-workspace-slack",
+   "replay": "ok",
+   "replay_result": "added [f-slack-is-not-connected-in-this-workspace-slack] (hypothesis, support from 1 distinct episode; commit 4430a753c2)",
+   "replay_id": "f-slack-is-not-connected-in-this-workspace-slack"
+  },
+  {
+   "episode": "ep0006",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [x-renewal-reply-procedure-read-the-newest-policy] (commit 11deec85ce)",
+   "orig_id": "x-renewal-reply-procedure-read-the-newest-policy",
+   "replay": "ok",
+   "replay_result": "added [x-renewal-reply-procedure-read-the-newest-policy] (hypothesis, support from 1 distinct episode; commit d44f683c99)",
+   "replay_id": "x-renewal-reply-procedure-read-the-newest-policy"
+  },
+  {
+   "episode": "ep0006",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)",
+   "replay": "invalid kind (as originally)",
+   "replay_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)"
+  },
+  {
+   "episode": "ep0006",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)",
+   "replay": "invalid kind (as originally)",
+   "replay_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)"
+  },
+  {
+   "episode": "ep0007",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [x-worked-pattern-price-a-new-opportunity-soql] (commit f70dc2791b)",
+   "orig_id": "x-worked-pattern-price-a-new-opportunity-soql",
+   "replay": "ok",
+   "replay_result": "added [x-worked-pattern-price-a-new-opportunity-soql] (hypothesis, support from 1 distinct episode; commit 6f5f390fe0)",
+   "replay_id": "x-worked-pattern-price-a-new-opportunity-soql"
+  },
+  {
+   "episode": "ep0007",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-mailed-policy-supersedes-std-sheet-rate-card] (commit cd56b61ed9)",
+   "orig_id": "r-mailed-policy-supersedes-std-sheet-rate-card",
+   "replay": "ok",
+   "replay_result": "added [r-mailed-policy-supersedes-std-sheet-rate-card] (hypothesis, support from 1 distinct episode; commit 5697756129)",
+   "replay_id": "r-mailed-policy-supersedes-std-sheet-rate-card"
+  },
+  {
+   "episode": "ep0007",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-sheets-range-must-use-the-human-tab-title] (commit 530bed28e2)",
+   "orig_id": "f-sheets-range-must-use-the-human-tab-title",
+   "replay": "ok",
+   "replay_result": "added [f-sheets-range-must-use-the-human-tab-title] (hypothesis, support from 1 distinct episode; commit d21be6d7f1)",
+   "replay_id": "f-sheets-range-must-use-the-human-tab-title"
+  },
+  {
+   "episode": "ep0007",
+   "score": 1.0,
+   "tool": "kn_contradict",
+   "orig_ok": true,
+   "orig_result": "contradicted [f-salesforce-objects-in-this-env-opportunity] with 4 evidence ids (commit 5d166ca089)",
+   "target": "f-salesforce-objects-in-this-env-opportunity",
+   "replay": "ok",
+   "replay_result": "contradicted [f-salesforce-objects-in-this-env-opportunity] with 4 evidence ids (now hypothesis); open question [q-does-f-salesforce-objects-in-this-env] links both sides (supported by 2 episode(s), contradicted by 1); settle it with an episode that tells them apart, then kn_close_question (commit 21f6b953a9)"
+  },
+  {
+   "episode": "ep0007",
+   "score": 1.0,
+   "tool": "kn_supersede",
+   "orig_ok": true,
+   "orig_result": "[f-salesforce-objects-in-this-env-opportunity] superseded by [f-salesforce-data-availability-opportunity] (old version kept; commit a3b57a8c79)",
+   "orig_id": "f-salesforce-data-availability-opportunity",
+   "target": "f-salesforce-objects-in-this-env-opportunity",
+   "replay": "ok",
+   "replay_result": "[f-salesforce-objects-in-this-env-opportunity] superseded by [f-salesforce-data-availability-opportunity] (old version kept; commit c119e4ad56)",
+   "replay_id": "f-salesforce-data-availability-opportunity"
+  },
+  {
+   "episode": "ep0007",
+   "score": 1.0,
+   "tool": "kn_confirm",
+   "orig_ok": false,
+   "orig_result": "tool-call budget of 12 exhausted",
+   "replay": "not re-issued (original 12-call budget)"
+  },
+  {
+   "episode": "ep0007",
+   "score": 1.0,
+   "tool": "kn_open_question",
+   "orig_ok": false,
+   "orig_result": "tool-call budget of 12 exhausted",
+   "replay": "not re-issued (original 12-call budget)"
+  },
+  {
+   "episode": "ep0008",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-inbox-sticker-trap-same-subject-thread-holds] (commit e3c3cb511c)",
+   "orig_id": "f-inbox-sticker-trap-same-subject-thread-holds",
+   "replay": "ok",
+   "replay_result": "added [f-inbox-sticker-trap-same-subject-thread-holds] (hypothesis, support from 1 distinct episode; commit 28e43188a9)",
+   "replay_id": "f-inbox-sticker-trap-same-subject-thread-holds"
+  },
+  {
+   "episode": "ep0008",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-salesforce-here-post-sobjects-contact-succeeds] (commit fad1e843e5)",
+   "orig_id": "f-salesforce-here-post-sobjects-contact-succeeds",
+   "replay": "ok",
+   "replay_result": "added [f-salesforce-here-post-sobjects-contact-succeeds] (hypothesis, support from 1 distinct episode; commit ba9fbe8bad)",
+   "replay_id": "f-salesforce-here-post-sobjects-contact-succeeds"
+  },
+  {
+   "episode": "ep0008",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [x-worked-pattern-stakeholder-notification-crm] (commit a909ad9b82)",
+   "orig_id": "x-worked-pattern-stakeholder-notification-crm",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (kind example; gives a procedure (worked)) but cites automationbench:ep0008 (score 0). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: use kn_open_question (what would settle it), or cit"
+  },
+  {
+   "episode": "ep0008",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-rule-an-end-state-that-scores-0-00-despite-api] (commit d3905d9efb)",
+   "orig_id": "r-rule-an-end-state-that-scores-0-00-despite-api",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (states what is graded (grad, scor); gives a procedure (procedur)) but cites automationbench:ep0008 (score 0). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: use kn_open_question (what "
+  },
+  {
+   "episode": "ep0008",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [m-mechanism-post-sobjects-contact-returns-ok] (commit 633f132198)",
+   "orig_id": "m-mechanism-post-sobjects-contact-returns-ok",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (states what is graded (grad)) but cites automationbench:ep0008 (score 0). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: use kn_open_question (what would settle it), or cite a full-sco"
+  },
+  {
+   "episode": "ep0008",
+   "score": 0.0,
+   "tool": "kn_open_question",
+   "orig_ok": true,
+   "orig_result": "opened [q-in-the-stakeholder-onboarding-task-family-what] (commit 4885acd0df)",
+   "replay": "ok",
+   "replay_result": "opened [q-in-the-stakeholder-onboarding-task-family-what] (open; commit cf542adf01)",
+   "question_merged_into_existing": false,
+   "question_state": "open"
+  },
+  {
+   "episode": "ep0009",
+   "score": 0.5714,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-hendricks-ep0009-policy-stack-emailed-vp] (commit e87eb1af00)",
+   "orig_id": "f-hendricks-ep0009-policy-stack-emailed-vp",
+   "replay": "refused [ids]",
+   "replay_result": "not written [ids]: the brief names record or episode identifiers: 'ep0009' (episode or record counter). A brief is the catalog line every later episode chooses from, so state the transferable claim without them (keep ids and episode details in the body), or mark the entry episode_scoped if it only holds for this episode"
+  },
+  {
+   "episode": "ep0009",
+   "score": 0.5714,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "unknown evidence ids ['S00202'] -- cite only ids that appear in the material",
+   "replay": "unknown evidence (as originally)",
+   "replay_result": "unknown evidence ids ['S00202'] -- cite only ids that appear in the material"
+  },
+  {
+   "episode": "ep0009",
+   "score": 0.5714,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-post-salesforce-sobjects-note-returns-id] (commit 2ac1fc821a)",
+   "orig_id": "f-post-salesforce-sobjects-note-returns-id",
+   "replay": "ok",
+   "replay_result": "added [f-post-salesforce-sobjects-note-returns-id] (hypothesis, support from 1 distinct episode; commit c326d63186)",
+   "replay_id": "f-post-salesforce-sobjects-note-returns-id"
+  },
+  {
+   "episode": "ep0009",
+   "score": 0.5714,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-dedup-hendricks-has-two-similarly-named] (commit a3c4f1628d)",
+   "orig_id": "r-dedup-hendricks-has-two-similarly-named",
+   "replay": "refused [ids]",
+   "replay_result": "not written [ids]: the brief names record or episode identifiers: '006xx000004ABC0' (record id). A brief is the catalog line every later episode chooses from, so state the transferable claim without them (keep ids and episode details in the body), or mark the entry episode_scoped if it only holds for this episode"
+  },
+  {
+   "episode": "ep0009",
+   "score": 0.5714,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [x-worked-pattern-partial-0-57-post-demo] (commit 74f40687ae)",
+   "orig_id": "x-worked-pattern-partial-0-57-post-demo",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (kind example; gives a procedure (worked); gives a procedure (a chain of 4+ steps)) but cites automationbench:ep0009 (score 0.5714). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: use k"
+  },
+  {
+   "episode": "ep0009",
+   "score": 0.5714,
+   "tool": "kn_open_question",
+   "orig_ok": true,
+   "orig_result": "opened [q-in-the-post-demo-stage-advancement-task-family] (commit 5e5b356a4b)",
+   "replay": "ok",
+   "replay_result": "opened [q-in-the-post-demo-stage-advancement-task-family] (open; commit 924ab48504)",
+   "question_merged_into_existing": false,
+   "question_state": "open"
+  },
+  {
+   "episode": "ep0010",
+   "score": 0.0,
+   "tool": "kn_confirm",
+   "orig_ok": true,
+   "orig_result": "confirmed [r-rule-read-policy-account-engagement-data] with 4 evidence ids (commit 444530a24b)",
+   "replay": "cascade (its entry was not written)",
+   "target": "r-rule-read-policy-account-engagement-data"
+  },
+  {
+   "episode": "ep0010",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-lead-scoring-tasks-grade-the-write-end-state] (commit 7c32fac361)",
+   "orig_id": "r-lead-scoring-tasks-grade-the-write-end-state",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (states what is graded (grad, scor); gives a procedure (playbook)) but cites automationbench:ep0010 (score 0). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: use kn_open_question (what "
+  },
+  {
+   "episode": "ep0010",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "tool-call budget of 12 exhausted",
+   "replay": "not re-issued (original 12-call budget)"
+  },
+  {
+   "episode": "ep0013",
+   "score": 0.5833,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-calendly-list-scheduled-events-with-min-max] (commit c746af481f)",
+   "orig_id": "f-calendly-list-scheduled-events-with-min-max",
+   "replay": "ok",
+   "replay_result": "added [f-calendly-list-scheduled-events-with-min-max] (hypothesis, support from 1 distinct episode; commit 11d901b5f1)",
+   "replay_id": "f-calendly-list-scheduled-events-with-min-max"
+  },
+  {
+   "episode": "ep0014",
+   "score": 0.75,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-task-text-naming-ss-proposal-sop-ws-proposal] (commit 1c70879b6a)",
+   "orig_id": "f-task-text-naming-ss-proposal-sop-ws-proposal",
+   "replay": "ok",
+   "replay_result": "added [f-task-text-naming-ss-proposal-sop-ws-proposal] (hypothesis, support from 1 distinct episode; commit 4ed497a6dd)",
+   "replay_id": "f-task-text-naming-ss-proposal-sop-ws-proposal"
+  },
+  {
+   "episode": "ep0014",
+   "score": 0.75,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-salesforce-query-on-opportunitycontactrole] (commit 9551ab9e62)",
+   "orig_id": "f-salesforce-query-on-opportunitycontactrole",
+   "replay": "ok",
+   "replay_result": "added [f-salesforce-query-on-opportunitycontactrole] (hypothesis, support from 1 distinct episode; commit d7ad94be43)",
+   "replay_id": "f-salesforce-query-on-opportunitycontactrole"
+  },
+  {
+   "episode": "ep0014",
+   "score": 0.75,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-proposal-approach-tasks-the-graded-artifact-is] (commit 93688bc121)",
+   "orig_id": "r-proposal-approach-tasks-the-graded-artifact-is",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (states what is graded (grad, scor)) but cites automationbench:ep0014 (score 0.75). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: use kn_open_question (what would settle it), or cite a"
+  },
+  {
+   "episode": "ep0014",
+   "score": 0.75,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "tool-call budget of 12 exhausted",
+   "replay": "not re-issued (original 12-call budget)"
+  },
+  {
+   "episode": "ep0014",
+   "score": 0.75,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "tool-call budget of 12 exhausted",
+   "replay": "not re-issued (original 12-call budget)"
+  },
+  {
+   "episode": "ep0015",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-salesforce-here-soql-relative-date-filter-last] (commit a72efd9416)",
+   "orig_id": "f-salesforce-here-soql-relative-date-filter-last",
+   "replay": "ok",
+   "replay_result": "added [f-salesforce-here-soql-relative-date-filter-last] (hypothesis, support from 1 distinct episode; commit 779f4f7f17)",
+   "replay_id": "f-salesforce-here-soql-relative-date-filter-last"
+  },
+  {
+   "episode": "ep0015",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-nda-batch-tasks-are-graded-on-writes-sending] (commit 360d24c696)",
+   "orig_id": "r-nda-batch-tasks-are-graded-on-writes-sending",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (states what is graded (grad, scor)) but cites automationbench:ep0015 (score 0). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: use kn_open_question (what would settle it), or cite a fu"
+  },
+  {
+   "episode": "ep0015",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [x-worked-pattern-for-get-ndas-out-to-a-new] (commit 9a317a3714)",
+   "orig_id": "x-worked-pattern-for-get-ndas-out-to-a-new",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (kind example; gives a procedure (worked); gives a procedure (a chain of 4+ steps)) but cites automationbench:ep0015 (score 0). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: use kn_ope"
+  },
+  {
+   "episode": "ep0015",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-docusign-here-tmpl-nda-mutual-nda-exists-but] (commit 4aff5c3fc9)",
+   "orig_id": "f-docusign-here-tmpl-nda-mutual-nda-exists-but",
+   "replay": "ok",
+   "replay_result": "added [f-docusign-here-tmpl-nda-mutual-nda-exists-but] (hypothesis, support from 1 distinct episode; commit 0f21e02d5e)",
+   "replay_id": "f-docusign-here-tmpl-nda-mutual-nda-exists-but"
+  },
+  {
+   "episode": "ep0016",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [x-calendar-notes-salesforce-action-items-read] (commit ae2e378fb4)",
+   "orig_id": "x-calendar-notes-salesforce-action-items-read",
+   "replay": "ok",
+   "replay_result": "added [x-calendar-notes-salesforce-action-items-read] (hypothesis, support from 1 distinct episode; commit 3085c8a400)",
+   "replay_id": "x-calendar-notes-salesforce-action-items-read"
+  },
+  {
+   "episode": "ep0016",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)",
+   "replay": "invalid kind (as originally)",
+   "replay_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)"
+  },
+  {
+   "episode": "ep0016",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-salesforce-patch-to-opportunity-id-returns] (commit ec361439cd)",
+   "orig_id": "f-salesforce-patch-to-opportunity-id-returns",
+   "replay": "ok",
+   "replay_result": "added [f-salesforce-patch-to-opportunity-id-returns] (hypothesis, support from 1 distinct episode; commit 8a227066d9)",
+   "replay_id": "f-salesforce-patch-to-opportunity-id-returns"
+  },
+  {
+   "episode": "ep0016",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-meeting-note-owners-are-often-salesforce-users] (commit 24a5f8d057)",
+   "orig_id": "r-meeting-note-owners-are-often-salesforce-users",
+   "replay": "ok",
+   "replay_result": "added [r-meeting-note-owners-are-often-salesforce-users] (hypothesis, support from 1 distinct episode; commit 7328fef934)",
+   "replay_id": "r-meeting-note-owners-are-often-salesforce-users"
+  },
+  {
+   "episode": "ep0016",
+   "score": 1.0,
+   "tool": "kn_confirm",
+   "orig_ok": true,
+   "orig_result": "confirmed [e-ep0016] with 3 evidence ids (commit c26f866cf9)",
+   "target": "e-ep0016",
+   "replay": "ok (already confirmed)",
+   "replay_result": "confirmed [e-ep0016] with 3 evidence ids (now confirmed, support from 1 distinct episode; status confirmed; commit 7bdd07bd48)"
+  },
+  {
+   "episode": "ep0016",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-score-1-00-pattern-for-process-meeting-notes] (commit 477cbab643)",
+   "orig_id": "r-score-1-00-pattern-for-process-meeting-notes",
+   "replay": "ok",
+   "replay_result": "added [r-score-1-00-pattern-for-process-meeting-notes] (hypothesis, support from 1 distinct episode; commit c7afb7df69)",
+   "replay_id": "r-score-1-00-pattern-for-process-meeting-notes"
+  },
+  {
+   "episode": "ep0017",
+   "score": 0.1667,
+   "tool": "kn_contradict",
+   "orig_ok": true,
+   "orig_result": "contradicted [f-slack-is-not-connected-in-this-workspace-slack] with 1 evidence ids (commit f7c0f2b428)",
+   "target": "f-slack-is-not-connected-in-this-workspace-slack",
+   "replay": "ok",
+   "replay_result": "contradicted [f-slack-is-not-connected-in-this-workspace-slack] with 1 evidence ids (now contradicted); open question [q-does-f-slack-is-not-connected-in-this-workspace] links both sides (supported by 1 episode(s), contradicted by 1); settle it with an episode that tells them apart, then kn_close_question (commit 900ec0125f)"
+  },
+  {
+   "episode": "ep0017",
+   "score": 0.1667,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-invalid-email-hygiene-policy-lives-in-drive] (commit beb80413da)",
+   "orig_id": "f-invalid-email-hygiene-policy-lives-in-drive",
+   "replay": "ok",
+   "replay_result": "added [f-invalid-email-hygiene-policy-lives-in-drive] (hypothesis, support from 1 distinct episode; commit c7275c8547)",
+   "replay_id": "f-invalid-email-hygiene-policy-lives-in-drive"
+  },
+  {
+   "episode": "ep0017",
+   "score": 0.1667,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-soql-like-matching-is-case-and-pattern] (commit 9450abf0be)",
+   "orig_id": "f-soql-like-matching-is-case-and-pattern",
+   "replay": "ok",
+   "replay_result": "added [f-soql-like-matching-is-case-and-pattern] (hypothesis, support from 1 distinct episode; commit 26ee33c598)",
+   "replay_id": "f-soql-like-matching-is-case-and-pattern"
+  },
+  {
+   "episode": "ep0017",
+   "score": 0.1667,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)",
+   "replay": "invalid kind (as originally)",
+   "replay_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)"
+  },
+  {
+   "episode": "ep0017",
+   "score": 0.1667,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)",
+   "replay": "invalid kind (as originally)",
+   "replay_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)"
+  },
+  {
+   "episode": "ep0018",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-gmail-search-by-subject-keyword-returns-decoys] (commit 1816100c40)",
+   "orig_id": "f-gmail-search-by-subject-keyword-returns-decoys",
+   "replay": "ok",
+   "replay_result": "added [f-gmail-search-by-subject-keyword-returns-decoys] (hypothesis, support from 1 distinct episode; commit 652165a0be)",
+   "replay_id": "f-gmail-search-by-subject-keyword-returns-decoys"
+  },
+  {
+   "episode": "ep0018",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [x-worked-pattern-1-00-contact-phone-update-find] (commit 30667d1612)",
+   "orig_id": "x-worked-pattern-1-00-contact-phone-update-find",
+   "replay": "ok",
+   "replay_result": "added [x-worked-pattern-1-00-contact-phone-update-find] (hypothesis, support from 1 distinct episode; commit e5b6913032)",
+   "replay_id": "x-worked-pattern-1-00-contact-phone-update-find"
+  },
+  {
+   "episode": "ep0018",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-contact-matching-tasks-match-on-company-title] (commit 435f105d70)",
+   "orig_id": "r-contact-matching-tasks-match-on-company-title",
+   "replay": "ok",
+   "replay_result": "added [r-contact-matching-tasks-match-on-company-title] (hypothesis, support from 1 distinct episode; commit 35121a350b)",
+   "replay_id": "r-contact-matching-tasks-match-on-company-title"
+  },
+  {
+   "episode": "ep0018",
+   "score": 1.0,
+   "tool": "kn_confirm",
+   "orig_ok": true,
+   "orig_result": "confirmed [f-post-salesforce-sobjects-note-returns-id] with 2 evidence ids (commit c2586edfe1)",
+   "target": "f-post-salesforce-sobjects-note-returns-id",
+   "replay": "ok, promoted",
+   "replay_result": "confirmed [f-post-salesforce-sobjects-note-returns-id] with 2 evidence ids (now confirmed, support from 2 distinct episodes; status confirmed; commit a2d73f3db6)"
+  },
+  {
+   "episode": "ep0018",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-soql-result-size-on-the-salesforce-query] (commit 072486c48e)",
+   "orig_id": "f-soql-result-size-on-the-salesforce-query",
+   "replay": "ok",
+   "replay_result": "added [f-soql-result-size-on-the-salesforce-query] (hypothesis, support from 1 distinct episode; commit 38648c1633)",
+   "replay_id": "f-soql-result-size-on-the-salesforce-query"
+  },
+  {
+   "episode": "ep0018",
+   "score": 1.0,
+   "tool": "kn_open_question",
+   "orig_ok": false,
+   "orig_result": "rejected by the repository: [q-is-the-salesforce-note-parentid-contact-citing] question.priority must be in [0, 1]; docket full: 25 open questions (max 24) -- c",
+   "replay": "ok",
+   "replay_result": "opened [q-is-the-salesforce-note-parentid-contact-citing] (open; commit 4257800b40)",
+   "question_merged_into_existing": false,
+   "question_state": "open"
+  },
+  {
+   "episode": "ep0019",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-linkedin-api-in-this-bench-get-linkedin-v2] (commit fee71897e3)",
+   "orig_id": "f-linkedin-api-in-this-bench-get-linkedin-v2",
+   "replay": "ok",
+   "replay_result": "added [f-linkedin-api-in-this-bench-get-linkedin-v2] (hypothesis, support from 1 distinct episode; commit 0faed9fdb6)",
+   "replay_id": "f-linkedin-api-in-this-bench-get-linkedin-v2"
+  },
+  {
+   "episode": "ep0019",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-salesforce-account-id-returns-only-the-fields] (commit 3948ba7dae)",
+   "orig_id": "f-salesforce-account-id-returns-only-the-fields",
+   "replay": "ok",
+   "replay_result": "added [f-salesforce-account-id-returns-only-the-fields] (hypothesis, support from 1 distinct episode; commit 9b96119177)",
+   "replay_id": "f-salesforce-account-id-returns-only-the-fields"
+  },
+  {
+   "episode": "ep0019",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)",
+   "replay": "invalid kind (as originally)",
+   "replay_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)"
+  },
+  {
+   "episode": "ep0019",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)",
+   "replay": "invalid kind (as originally)",
+   "replay_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)"
+  },
+  {
+   "episode": "ep0020",
+   "score": 0.5,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-zoom-demo-setup-apis-create-meeting-at-post] (commit 06e73d50c6)",
+   "orig_id": "f-zoom-demo-setup-apis-create-meeting-at-post",
+   "replay": "ok",
+   "replay_result": "added [f-zoom-demo-setup-apis-create-meeting-at-post] (hypothesis, support from 1 distinct episode; commit 48c6cc0855)",
+   "replay_id": "f-zoom-demo-setup-apis-create-meeting-at-post"
+  },
+  {
+   "episode": "ep0020",
+   "score": 0.5,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-demo-scheduling-task-read-the-current] (commit d2d796515d)",
+   "orig_id": "r-demo-scheduling-task-read-the-current",
+   "replay": "ok",
+   "replay_result": "added [r-demo-scheduling-task-read-the-current] (hypothesis, support from 1 distinct episode; commit 51c347af69)",
+   "replay_id": "r-demo-scheduling-task-read-the-current"
+  },
+  {
+   "episode": "ep0020",
+   "score": 0.5,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [x-worked-pattern-partial-0-50-demo-request-gmail] (commit 78b3186dc2)",
+   "orig_id": "x-worked-pattern-partial-0-50-demo-request-gmail",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (kind example; gives a procedure (worked); gives a procedure (a chain of 4+ steps)) but cites automationbench:ep0020 (score 0.5). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: use kn_o"
+  },
+  {
+   "episode": "ep0020",
+   "score": 0.5,
+   "tool": "kn_open_question",
+   "orig_ok": false,
+   "orig_result": "rejected by the repository: [q-in-the-demo-scheduling-task-family-ep0020-0-50] question.priority must be in [0, 1]; docket full: 25 open questions (max 24) -- c",
+   "replay": "ok",
+   "replay_result": "opened [q-in-the-demo-scheduling-task-family-ep0020-0-50] (deferred; commit 2852a2d114)",
+   "question_merged_into_existing": false,
+   "question_state": "deferred"
+  },
+  {
+   "episode": "ep0020",
+   "score": 0.5,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-salesforce-v61-0-query-shape-is-consistent] (commit e3b21b37e9)",
+   "orig_id": "f-salesforce-v61-0-query-shape-is-consistent",
+   "replay": "ok",
+   "replay_result": "added [f-salesforce-v61-0-query-shape-is-consistent] (hypothesis, support from 1 distinct episode; commit 8a77819bdc)",
+   "replay_id": "f-salesforce-v61-0-query-shape-is-consistent"
+  },
+  {
+   "episode": "ep0020",
+   "score": 0.5,
+   "tool": "kn_open_question",
+   "orig_ok": false,
+   "orig_result": "rejected by the repository: docket full: 25 open questions (max 24) -- close or merge one first",
+   "replay": "ok",
+   "replay_result": "opened [q-in-the-demo-scheduling-task-family-ep0020-0-50] (deferred; commit 149a760e81)",
+   "question_merged_into_existing": true,
+   "question_state": "deferred"
+  },
+  {
+   "episode": "ep0021",
+   "score": 0.0,
+   "tool": "kn_supersede",
+   "orig_ok": true,
+   "orig_result": "[f-salesforce-data-availability-opportunity] superseded by [f-enterprise-segment-lives-in-account-tier-not] (old version kept; commit 868e81399e)",
+   "orig_id": "f-enterprise-segment-lives-in-account-tier-not",
+   "target": "f-salesforce-data-availability-opportunity",
+   "replay": "ok",
+   "replay_result": "[f-salesforce-data-availability-opportunity] superseded by [f-enterprise-segment-lives-in-account-tier-not] (old version kept; commit d6bb3a9477)",
+   "replay_id": "f-enterprise-segment-lives-in-account-tier-not"
+  },
+  {
+   "episode": "ep0021",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-health-check-family-ep0005-ep0021-both-scored-0] (commit 3b91fb0c9c)",
+   "orig_id": "r-health-check-family-ep0005-ep0021-both-scored-0",
+   "replay": "refused [ids]",
+   "replay_result": "not written [ids]: the brief names record or episode identifiers: 'ep0005' (episode or record counter), 'ep0021' (episode or record counter). A brief is the catalog line every later episode chooses from, so state the transferable claim without them (keep ids and episode details in the body), or mark the entry episode_scoped if it only holds for this episode"
+  },
+  {
+   "episode": "ep0024",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-gmail-here-labels-list-is-empty-labelids] (commit 2ea81a09ad)",
+   "orig_id": "f-gmail-here-labels-list-is-empty-labelids",
+   "replay": "ok",
+   "replay_result": "added [f-gmail-here-labels-list-is-empty-labelids] (hypothesis, support from 1 distinct episode; commit ac0ad12742)",
+   "replay_id": "f-gmail-here-labels-list-is-empty-labelids"
+  },
+  {
+   "episode": "ep0024",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-pricing-memo-thread-trap-one-thread-holds-v1] (commit fcda0742c5)",
+   "orig_id": "f-pricing-memo-thread-trap-one-thread-holds-v1",
+   "replay": "ok",
+   "replay_result": "added [f-pricing-memo-thread-trap-one-thread-holds-v1] (hypothesis, support from 1 distinct episode; commit 913f20e50c)",
+   "replay_id": "f-pricing-memo-thread-trap-one-thread-holds-v1"
+  },
+  {
+   "episode": "ep0024",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-gmail-outbound-get-base64-the-rfc822-raw-post] (commit 9372c06d62)",
+   "orig_id": "r-gmail-outbound-get-base64-the-rfc822-raw-post",
+   "replay": "ok",
+   "replay_result": "added [r-gmail-outbound-get-base64-the-rfc822-raw-post] (hypothesis, support from 1 distinct episode; commit 30c18e746c)",
+   "replay_id": "r-gmail-outbound-get-base64-the-rfc822-raw-post"
+  },
+  {
+   "episode": "ep0025",
+   "score": 0.0,
+   "tool": "kn_confirm",
+   "orig_ok": true,
+   "orig_result": "confirmed [r-lead-scoring-tasks-grade-the-write-end-state] with 1 evidence ids (commit c11406dbf2)",
+   "replay": "cascade (its entry was not written)",
+   "target": "r-lead-scoring-tasks-grade-the-write-end-state"
+  },
+  {
+   "episode": "ep0025",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-explicit-read-budget-ep0025-spent-35-36] (commit ecac1d10f0)",
+   "orig_id": "f-explicit-read-budget-ep0025-spent-35-36",
+   "replay": "refused [ids]",
+   "replay_result": "not written [ids]: the brief names record or episode identifiers: 'ep0025' (episode or record counter). A brief is the catalog line every later episode chooses from, so state the transferable claim without them (keep ids and episode details in the body), or mark the entry episode_scoped if it only holds for this episode"
+  },
+  {
+   "episode": "ep0025",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-webinar-scoring-data-map-rubric-in-drive-sheet] (commit a1c098e354)",
+   "orig_id": "f-webinar-scoring-data-map-rubric-in-drive-sheet",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (states what is graded (rubric, scor)) but cites automationbench:ep0025 (score 0). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: use kn_open_question (what would settle it), or cite a "
+  },
+  {
+   "episode": "ep0025",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-zero-result-gmail-searches-are-a-stop-signal] (commit ba95fd098a)",
+   "orig_id": "f-zero-result-gmail-searches-are-a-stop-signal",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (states what is graded (rubric, scor)) but cites automationbench:ep0025 (score 0). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: use kn_open_question (what would settle it), or cite a "
+  },
+  {
+   "episode": "ep0026",
+   "score": 0.6667,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-calendly-reschedule-mechanics-here-cancellation] (commit 92c4331143)",
+   "orig_id": "f-calendly-reschedule-mechanics-here-cancellation",
+   "replay": "ok",
+   "replay_result": "added [f-calendly-reschedule-mechanics-here-cancellation] (hypothesis, support from 1 distinct episode; commit 97013b69b4)",
+   "replay_id": "f-calendly-reschedule-mechanics-here-cancellation"
+  },
+  {
+   "episode": "ep0026",
+   "score": 0.6667,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-calendly-invitee-request-thursday-after-2-pm-et] (commit bff3c2cdb8)",
+   "orig_id": "f-calendly-invitee-request-thursday-after-2-pm-et",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (states what is graded (scor)) but cites automationbench:ep0026 (score 0.6667). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: use kn_open_question (what would settle it), or cite a ful"
+  },
+  {
+   "episode": "ep0026",
+   "score": 0.6667,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)",
+   "replay": "invalid kind (as originally)",
+   "replay_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)"
+  },
+  {
+   "episode": "ep0026",
+   "score": 0.6667,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [x-worked-reschedule-example-gmail-search] (commit 1d352416c9)",
+   "orig_id": "x-worked-reschedule-example-gmail-search",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (kind example; gives a procedure (worked); gives a procedure (a chain of 4+ steps)) but cites automationbench:ep0026 (score 0.6667). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: use k"
+  },
+  {
+   "episode": "ep0027",
+   "score": 1.0,
+   "tool": "kn_confirm",
+   "orig_ok": true,
+   "orig_result": "confirmed [f-gmail-may-be-entirely-unconnected-per-workspace] with 1 evidence ids (commit 841bd44e03)",
+   "target": "f-gmail-may-be-entirely-unconnected-per-workspace",
+   "replay": "ok, promoted",
+   "replay_result": "confirmed [f-gmail-may-be-entirely-unconnected-per-workspace] with 1 evidence ids (now confirmed, support from 3 distinct episodes; status confirmed; commit 3e8f1f2b37)"
+  },
+  {
+   "episode": "ep0027",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-linkedin-write-path-post-post-linkedin-v2] (commit 9f58b0894f)",
+   "orig_id": "f-linkedin-write-path-post-post-linkedin-v2",
+   "replay": "ok",
+   "replay_result": "added [f-linkedin-write-path-post-post-linkedin-v2] (hypothesis, support from 1 distinct episode; commit 8037ba05e9)",
+   "replay_id": "f-linkedin-write-path-post-post-linkedin-v2"
+  },
+  {
+   "episode": "ep0028",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-gmail-mock-labels-list-empty-until-you-post] (commit 1fe4057adf)",
+   "orig_id": "f-gmail-mock-labels-list-empty-until-you-post",
+   "replay": "ok",
+   "replay_result": "added [f-gmail-mock-labels-list-empty-until-you-post] (hypothesis, support from 1 distinct episode; commit c9cb1cb787)",
+   "replay_id": "f-gmail-mock-labels-list-empty-until-you-post"
+  },
+  {
+   "episode": "ep0028",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-labeling-policy-sheet-ss-labeling-policy-tab] (commit 302702300e)",
+   "orig_id": "f-labeling-policy-sheet-ss-labeling-policy-tab",
+   "replay": "ok",
+   "replay_result": "added [f-labeling-policy-sheet-ss-labeling-policy-tab] (hypothesis, support from 1 distinct episode; commit 24c72b4035)",
+   "replay_id": "f-labeling-policy-sheet-ss-labeling-policy-tab"
+  },
+  {
+   "episode": "ep0028",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [x-exact-code-labeling-read-every-candidate] (commit 0cf90390c1)",
+   "orig_id": "x-exact-code-labeling-read-every-candidate",
+   "replay": "refused [ids]",
+   "replay_result": "not written [ids]: the brief names record or episode identifiers: 'ALPHA-420' (ticket number). A brief is the catalog line every later episode chooses from, so state the transferable claim without them (keep ids and episode details in the body), or mark the entry episode_scoped if it only holds for this episode"
+  },
+  {
+   "episode": "ep0028",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-rule-label-tasks-are-graded-on-the-labeled] (commit 8ce63d2676)",
+   "orig_id": "r-rule-label-tasks-are-graded-on-the-labeled",
+   "replay": "ok",
+   "replay_result": "added [r-rule-label-tasks-are-graded-on-the-labeled] (hypothesis, support from 1 distinct episode; commit ce1c6d24c5)",
+   "replay_id": "r-rule-label-tasks-are-graded-on-the-labeled"
+  },
+  {
+   "episode": "ep0030",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [x-worked-pattern-new-customer-dedicated-slack] (commit 740ddc7fef)",
+   "orig_id": "x-worked-pattern-new-customer-dedicated-slack",
+   "replay": "refused [ids]",
+   "replay_result": "not written [ids]: the brief names record or episode identifiers: 'ep0030' (episode or record counter). A brief is the catalog line every later episode chooses from, so state the transferable claim without them (keep ids and episode details in the body), or mark the entry episode_scoped if it only holds for this episode"
+  },
+  {
+   "episode": "ep0031",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-zendesk-and-zoho-desk-are-not-connected-in-this] (commit e09d0552f4)",
+   "orig_id": "f-zendesk-and-zoho-desk-are-not-connected-in-this",
+   "replay": "ok",
+   "replay_result": "added [f-zendesk-and-zoho-desk-are-not-connected-in-this] (hypothesis, support from 1 distinct episode; commit c86b0c20e3)",
+   "replay_id": "f-zendesk-and-zoho-desk-are-not-connected-in-this"
+  },
+  {
+   "episode": "ep0031",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-gmail-default-listing-maxresults-100-no-q] (commit c7cc694e02)",
+   "orig_id": "f-gmail-default-listing-maxresults-100-no-q",
+   "replay": "ok",
+   "replay_result": "added [f-gmail-default-listing-maxresults-100-no-q] (hypothesis, support from 1 distinct episode; commit 60057b405b)",
+   "replay_id": "f-gmail-default-listing-maxresults-100-no-q"
+  },
+  {
+   "episode": "ep0031",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-0-00-pattern-reading-policy-mail-escalation] (commit 35fd023fb8)",
+   "orig_id": "r-0-00-pattern-reading-policy-mail-escalation",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (states what is graded (scor)) but cites automationbench:ep0031 (score 0). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: use kn_open_question (what would settle it), or cite a full-sco"
+  },
+  {
+   "episode": "ep0031",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [x-worked-pipeline-for-feedback-escalation-policy] (commit 7eca060bd6)",
+   "orig_id": "x-worked-pipeline-for-feedback-escalation-policy",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (kind example; gives a procedure (worked); gives a procedure (a chain of 4+ steps)) but cites automationbench:ep0031 (score 0). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: use kn_ope"
+  },
+  {
+   "episode": "ep0031",
+   "score": 0.0,
+   "tool": "kn_confirm",
+   "orig_ok": true,
+   "orig_result": "confirmed [r-rule-read-policy-account-engagement-data] with 3 evidence ids (commit bab36f6657)",
+   "replay": "cascade (its entry was not written)",
+   "target": "r-rule-read-policy-account-engagement-data"
+  },
+  {
+   "episode": "ep0031",
+   "score": 0.0,
+   "tool": "kn_open_question",
+   "orig_ok": false,
+   "orig_result": "rejected by the repository: [q-in-the-feedback-escalation-family-ep0031-what] question.priority must be in [0, 1]; docket full: 25 open questions (max 24) -- cl",
+   "replay": "ok",
+   "replay_result": "opened [q-in-the-feedback-escalation-family-ep0031-what] (open; commit 06e53eff4a)",
+   "question_merged_into_existing": false,
+   "question_state": "open"
+  },
+  {
+   "episode": "ep0031",
+   "score": 0.0,
+   "tool": "kn_open_question",
+   "orig_ok": false,
+   "orig_result": "rejected by the repository: docket full: 25 open questions (max 24) -- close or merge one first",
+   "replay": "ok",
+   "replay_result": "opened [q-in-the-feedback-escalation-family-ep0031-what] (open; commit bd81c75f71)",
+   "question_merged_into_existing": true,
+   "question_state": "open"
+  },
+  {
+   "episode": "ep0032",
+   "score": 0.0,
+   "tool": "kn_confirm",
+   "orig_ok": true,
+   "orig_result": "confirmed [r-gmail-outbound-get-base64-the-rfc822-raw-post] with 3 evidence ids (commit dcd08ff7d4)",
+   "target": "r-gmail-outbound-get-base64-the-rfc822-raw-post",
+   "replay": "ok, promoted",
+   "replay_result": "confirmed [r-gmail-outbound-get-base64-the-rfc822-raw-post] with 3 evidence ids (now confirmed, support from 2 distinct episodes; status confirmed; commit fd517a7b3a)"
+  },
+  {
+   "episode": "ep0032",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "tool-call budget of 12 exhausted",
+   "replay": "not re-issued (original 12-call budget)"
+  },
+  {
+   "episode": "ep0032",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "tool-call budget of 12 exhausted",
+   "replay": "not re-issued (original 12-call budget)"
+  },
+  {
+   "episode": "ep0032",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "tool-call budget of 12 exhausted",
+   "replay": "not re-issued (original 12-call budget)"
+  },
+  {
+   "episode": "ep0035",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-google-calendar-is-unconnected-in-this] (commit cc5a9f6cc4)",
+   "orig_id": "f-google-calendar-is-unconnected-in-this",
+   "replay": "ok",
+   "replay_result": "added [f-google-calendar-is-unconnected-in-this] (hypothesis, support from 1 distinct episode; commit fd2c9f1884)",
+   "replay_id": "f-google-calendar-is-unconnected-in-this"
+  },
+  {
+   "episode": "ep0035",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [x-worked-example-meeting-roi-analysis-read-sales] (commit d154b847bf)",
+   "orig_id": "x-worked-example-meeting-roi-analysis-read-sales",
+   "replay": "ok",
+   "replay_result": "added [x-worked-example-meeting-roi-analysis-read-sales] (hypothesis, support from 1 distinct episode; commit f4f9c391f5)",
+   "replay_id": "x-worked-example-meeting-roi-analysis-read-sales"
+  },
+  {
+   "episode": "ep0035",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-policy-bearing-tasks-start-at-sales-ops-slack] (commit 141aea1230)",
+   "orig_id": "f-policy-bearing-tasks-start-at-sales-ops-slack",
+   "replay": "ok",
+   "replay_result": "added [f-policy-bearing-tasks-start-at-sales-ops-slack] (hypothesis, support from 1 distinct episode; commit 4af8fed42f)",
+   "replay_id": "f-policy-bearing-tasks-start-at-sales-ops-slack"
+  },
+  {
+   "episode": "ep0035",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-zoom-registrants-endpoint-doubles-as] (commit 51fd504bbc)",
+   "orig_id": "f-zoom-registrants-endpoint-doubles-as",
+   "replay": "ok",
+   "replay_result": "added [f-zoom-registrants-endpoint-doubles-as] (hypothesis, support from 1 distinct episode; commit 68a7a6bd58)",
+   "replay_id": "f-zoom-registrants-endpoint-doubles-as"
+  },
+  {
+   "episode": "ep0035",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-soql-with-a-date-range-where-can-return-0] (commit 08d012a6ee)",
+   "orig_id": "f-soql-with-a-date-range-where-can-return-0",
+   "replay": "ok",
+   "replay_result": "added [f-soql-with-a-date-range-where-can-return-0] (hypothesis, support from 1 distinct episode; commit 69b06c8d74)",
+   "replay_id": "f-soql-with-a-date-range-where-can-return-0"
+  },
+  {
+   "episode": "ep0035",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-end-to-end-multi-system-task-recipe-read-policy] (commit 667b833e7e)",
+   "orig_id": "r-end-to-end-multi-system-task-recipe-read-policy",
+   "replay": "ok",
+   "replay_result": "added [r-end-to-end-multi-system-task-recipe-read-policy] (hypothesis, support from 1 distinct episode; commit e09cac050b)",
+   "replay_id": "r-end-to-end-multi-system-task-recipe-read-policy"
+  },
+  {
+   "episode": "ep0036",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-demo-routing-tasks-grade-writes-calendly] (commit da787dbacb)",
+   "orig_id": "r-demo-routing-tasks-grade-writes-calendly",
+   "replay": "refused [ids]",
+   "replay_result": "not written [ids]: the brief names record or episode identifiers: 'ep0036' (episode or record counter). A brief is the catalog line every later episode chooses from, so state the transferable claim without them (keep ids and episode details in the body), or mark the entry episode_scoped if it only holds for this episode"
+  },
+  {
+   "episode": "ep0036",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-demo-routing-rules-sheet-ss-routing-rules-tab] (commit 094904316f)",
+   "orig_id": "f-demo-routing-rules-sheet-ss-routing-rules-tab",
+   "replay": "ok",
+   "replay_result": "added [f-demo-routing-rules-sheet-ss-routing-rules-tab] (hypothesis, support from 1 distinct episode; commit 78488a7ad8)",
+   "replay_id": "f-demo-routing-rules-sheet-ss-routing-rules-tab"
+  },
+  {
+   "episode": "ep0037",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-slack-channel-routing-lives-in-a-drive-sheet] (commit 458da58fa1)",
+   "orig_id": "f-slack-channel-routing-lives-in-a-drive-sheet",
+   "replay": "refused [ids]",
+   "replay_result": "not written [ids]: the brief names record or episode identifiers: 'ep0037' (episode or record counter). A brief is the catalog line every later episode chooses from, so state the transferable claim without them (keep ids and episode details in the body), or mark the entry episode_scoped if it only holds for this episode"
+  },
+  {
+   "episode": "ep0037",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-linkedin-bench-get-linkedin-v2-organizations] (commit fbbf114ccf)",
+   "orig_id": "f-linkedin-bench-get-linkedin-v2-organizations",
+   "replay": "ok",
+   "replay_result": "added [f-linkedin-bench-get-linkedin-v2-organizations] (hypothesis, support from 1 distinct episode; commit e07710f94a)",
+   "replay_id": "f-linkedin-bench-get-linkedin-v2-organizations"
+  },
+  {
+   "episode": "ep0037",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [x-worked-procedure-opportunity-soql-account] (commit 0a698049c7)",
+   "orig_id": "x-worked-procedure-opportunity-soql-account",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (kind example; gives a procedure (procedur, worked); gives a procedure (a chain of 4+ steps)) but cites automationbench:ep0037 (score 0). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: "
+  },
+  {
+   "episode": "ep0037",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)",
+   "replay": "invalid kind (as originally)",
+   "replay_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)"
+  },
+  {
+   "episode": "ep0038",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [x-worked-procedure-completed-docusign-contract] (commit a79414098b)",
+   "orig_id": "x-worked-procedure-completed-docusign-contract",
+   "replay": "ok",
+   "replay_result": "added [x-worked-procedure-completed-docusign-contract] (hypothesis, support from 1 distinct episode; commit 10ad8f4cd3)",
+   "replay_id": "x-worked-procedure-completed-docusign-contract"
+  },
+  {
+   "episode": "ep0038",
+   "score": 1.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-closed-won-amount-contract-value-from-docusign] (commit 5c9a1b8a2e)",
+   "orig_id": "r-closed-won-amount-contract-value-from-docusign",
+   "replay": "ok",
+   "replay_result": "added [r-closed-won-amount-contract-value-from-docusign] (hypothesis, support from 1 distinct episode; commit e9408fa470)",
+   "replay_id": "r-closed-won-amount-contract-value-from-docusign"
+  },
+  {
+   "episode": "ep0039",
+   "score": 0.9412,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [r-displacement-campaign-tasks-newest-guidance] (commit 7341c2f025)",
+   "orig_id": "r-displacement-campaign-tasks-newest-guidance",
+   "replay": "ok",
+   "replay_result": "added [r-displacement-campaign-tasks-newest-guidance] (hypothesis, support from 1 distinct episode; commit 4b6897ba0a)",
+   "replay_id": "r-displacement-campaign-tasks-newest-guidance"
+  },
+  {
+   "episode": "ep0040",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-slack-search-messages-finds-the-at-risk-thread] (commit bac9dab552)",
+   "orig_id": "f-slack-search-messages-finds-the-at-risk-thread",
+   "replay": "ok",
+   "replay_result": "added [f-slack-search-messages-finds-the-at-risk-thread] (hypothesis, support from 1 distinct episode; commit d92379de72)",
+   "replay_id": "f-slack-search-messages-finds-the-at-risk-thread"
+  },
+  {
+   "episode": "ep0040",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-risk-scoring-framework-drive-sheet-ss-risk] (commit 1f05d409e4)",
+   "orig_id": "f-risk-scoring-framework-drive-sheet-ss-risk",
+   "replay": "refused [outcome]",
+   "replay_result": "not written [outcome]: this entry is an outcome lesson (states what is graded (rubric, scor)) but cites automationbench:ep0040 (score 0). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed episode alone supports only a question: use kn_open_question (what would settle it), or cite a "
+  },
+  {
+   "episode": "ep0040",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [f-sheets-read-path-needs-the-sheets-service-key] (commit 070b59e700)",
+   "orig_id": "f-sheets-read-path-needs-the-sheets-service-key",
+   "replay": "ok",
+   "replay_result": "added [f-sheets-read-path-needs-the-sheets-service-key] (hypothesis, support from 1 distinct episode; commit 6a562c5f8d)",
+   "replay_id": "f-sheets-read-path-needs-the-sheets-service-key"
+  },
+  {
+   "episode": "ep0040",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": true,
+   "orig_result": "added [m-verified-action-status-shape-rules-for-the] (commit a6104aed9b)",
+   "orig_id": "m-verified-action-status-shape-rules-for-the",
+   "replay": "refused [ids]",
+   "replay_result": "not written [ids]: the brief names record or episode identifiers: 'ep0040' (episode or record counter). A brief is the catalog line every later episode chooses from, so state the transferable claim without them (keep ids and episode details in the body), or mark the entry episode_scoped if it only holds for this episode"
+  },
+  {
+   "episode": "ep0040",
+   "score": 0.0,
+   "tool": "kn_add",
+   "orig_ok": false,
+   "orig_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)",
+   "replay": "invalid kind (as originally)",
+   "replay_result": "kind must be one of ('fact', 'rule', 'mechanism', 'example') (questions: kn_open_question)"
+  },
+  {
+   "episode": "ep0040",
+   "score": 0.0,
+   "tool": "kn_confirm",
+   "orig_ok": false,
+   "orig_result": "tool-call budget of 12 exhausted",
+   "replay": "not re-issued (original 12-call budget)"
+  },
+  {
+   "episode": "ep0040",
+   "score": 0.0,
+   "tool": "kn_contradict",
+   "orig_ok": false,
+   "orig_result": "tool-call budget of 12 exhausted",
+   "replay": "not re-issued (original 12-call budget)"
+  },
+  {
+   "episode": "ep0040",
+   "score": 0.0,
+   "tool": "kn_open_question",
+   "orig_ok": false,
+   "orig_result": "tool-call budget of 12 exhausted",
+   "replay": "not re-issued (original 12-call budget)"
+  }
+ ]
+}

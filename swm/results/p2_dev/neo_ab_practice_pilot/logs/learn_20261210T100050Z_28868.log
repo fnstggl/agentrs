@@ -1,0 +1,39 @@
+Traceback (most recent call last):
+  File "/home/user/swm_ext/p2_snapshots/neo_a2/r2_4a9c707ae729/experiments/p2/neo_ab/harness.py", line 932, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/home/user/swm_ext/p2_snapshots/neo_a2/r2_4a9c707ae729/experiments/p2/neo_ab/harness.py", line 901, in main
+    out = run_learn(ctx, make_build(b, stream_executor=a.stream_executor))
+  File "/home/user/swm_ext/p2_snapshots/neo_a2/r2_4a9c707ae729/experiments/p2/neo_ab/harness.py", line 289, in run_learn
+    prac = practice.run(sw, after_ref=refs[pos], pool=list(ctx.part["practice_pool"]),
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        episodes=b["practice_episodes"]) if b["practice_episodes"] else None
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/swm_ext/p2_snapshots/neo_a2/r2_4a9c707ae729/experiments/p2/neo_ab/components.py", line 381, in run
+    out = self.loop.step(after_ref)
+  File "/home/user/swm_ext/p2_snapshots/neo_a2/r2_4a9c707ae729/src/swm2/skills/sw_port/practice.py", line 711, in step
+    out["ladder"] = self.ladder_due()
+                    ~~~~~~~~~~~~~~~^^
+  File "/home/user/swm_ext/p2_snapshots/neo_a2/r2_4a9c707ae729/src/swm2/skills/sw_port/practice.py", line 456, in ladder_due
+    r = ladder(self.library, kit, rec, self.validator, natural=self.natural,
+               natural_instances=self.natural_instances(), mode=self.cfg.mode)
+  File "/home/user/swm_ext/p2_snapshots/neo_a2/r2_4a9c707ae729/src/swm2/skills/sw_port/lift.py", line 58, in ladder
+    res = admit(library, rec, validator, traces=traces, mode=getattr(kit, "mode", mode), l2_cases=l2,
+                varying_values=varying)
+  File "/home/user/swm_ext/p2_snapshots/neo_a2/r2_4a9c707ae729/src/swm2/skills/admission.py", line 396, in admit
+    return _ladder(library, rec, validator, traces=traces, mode=mode, namespace=namespace, l2_cases=l2_cases,
+                   varying_values=varying_values, reference_traces=reference_traces, lift=False)
+  File "/home/user/swm_ext/p2_snapshots/neo_a2/r2_4a9c707ae729/src/swm2/skills/admission.py", line 451, in _ladder
+    rep = validator.gate(rec, traces=traces, mode=mode, namespace=namespace, callable_skills=callable_skills,
+                         varying_values=varying_values)
+  File "/home/user/swm_ext/p2_snapshots/neo_a2/r2_4a9c707ae729/src/swm2/skills/admission.py", line 201, in gate
+    lits = classify_literals(rec.code, traces, name=rec.name, vocab=vocab) if traces else []
+           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/swm_ext/p2_snapshots/neo_a2/r2_4a9c707ae729/src/swm2/skills/discovery.py", line 498, in classify_literals
+    for lit in extract_literals(code, name):
+               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/home/user/swm_ext/p2_snapshots/neo_a2/r2_4a9c707ae729/src/swm2/skills/dialect.py", line 619, in extract_literals
+    fn = parse_function(code, name)
+  File "/home/user/swm_ext/p2_snapshots/neo_a2/r2_4a9c707ae729/src/swm2/skills/dialect.py", line 96, in parse_function
+    raise DialectError(f"function name {fns[0].name!r} != expected {name!r}")
+swm2.skills.dialect.DialectError: function name 'terminate_bamboohr_employee' != expected 'terminate_bamboohr_employee_from_sheet'

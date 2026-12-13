@@ -1,0 +1,33 @@
+Team I run notes (2026-12-09 UTC)
+
+1. venv: `uv venv /home/user/swm_ext/venvs/hermit --python 3.12` -> OK (CPython 3.12.3).
+   `VIRTUAL_ENV=/home/user/swm_ext/venvs/hermit uv pip install -e "/home/user/swm_ext/hermit[test]"` -> OK.
+   Later: `uv pip install "servelearnbench @ git+https://github.com/Infini-AI-Lab/ServeLearnBench@57aa919b5ae71d60c38a7ed559262447406f1e8b"` into the same venv (F1's venv untouched).
+
+2. Tests (python -m pytest -p no:cacheprovider):
+   tests/methods/mwm: 9 passed, 4 failed, 3 skipped. All 4 failures report session status 'isolation_failed'
+     (no bubblewrap); 3 skips say "bwrap not installed"/"needs bubblewrap". Upstream tests/README.md says MWM tests
+     need a working bubblewrap and "some do not yet skip without it".
+   tests/core: 1022 passed, 8 failed, 141 skipped in 300 s. Failures: test_backends (check/missing dialect),
+     test_environment x2 (timed-out child), test_harbor_environment x1, test_sandbox x3 (allowlist proxy / http),
+     test_session_sandbox x1 -- sandbox/proxy/network-environment related; not investigated further.
+
+3. bubblewrap: not installed (`which bwrap` empty). Downloaded bubblewrap_0.9.0-1build1_amd64.deb from
+   archive.ubuntu.com (sha256 dde30d1f...b48 matched noble Packages index) into /home/user/swm_ext/tools_bwrap/dl.
+   Command then DENIED by the permission system:
+     cd /home/user/swm_ext/tools_bwrap && dpkg-deb -x dl/bubblewrap_0.9.0-1build1_amd64.deb root && ls root/usr/bin \
+       && root/usr/bin/bwrap --version && root/usr/bin/bwrap --ro-bind / / --unshare-all --dev /dev --proc /proc true && echo BWRAP_WORKS
+   Error: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]."
+   Not worked around. Download directory deleted. Consequence: the MWM Evolver (learner) cannot run here
+   (evolver.py:_view raises without bwrap), learned tools are never admitted (PythonSandbox.status unavailable),
+   and wm `run` is disabled (interface.py: code_channel = shutil.which('bwrap') is not None).
+
+4. `hermit backends check deepseek/deepseek-flash` -> [ok] /models lists deepseek-flash; [ok] chat; [ok] responses
+   (probe includes a Codex-style `namespace` tool); [ok] messages (/anthropic/v1/messages). Spend: 3 probe requests,
+   max 1/1/32 output tokens; usage not returned by the probe; estimated < $0.001.
+
+5. Tiny ServeLearnBench run (slb_tiny.py): hermit's own ServeLearnBenchAgent (benchmark loop + MWM Session in-process),
+   retail_l3, deepseek-flash at https://api.deepseek.com, reasoning_effort=high, NO learner (untrained template).
+   9 episodes: serving t1-t3 with MWM template; test_w0 first 3 with MWM template; same 3 with no adapter.
+   75 API calls, $0.02680 (all at peak tariff, 02:33-02:36 UTC Wed). Results in slb_tiny_results.json.
+   Static rendering (static_demo.py): no LLM.

@@ -1,0 +1,84 @@
+{
+ "run_id": "p2dev_skills_resynth_s0",
+ "mode": "production",
+ "replayed_calls": 50,
+ "replayed_modulo_generated_ids": [
+  {
+   "purpose": "skill_repair",
+   "meta": {
+    "repair_of": "s-send-gmail-message-v1",
+    "round": 1,
+    "draw": 1
+   },
+   "msgs_sha": "ca05ddd7e08e1100986e087d39fed5bf",
+   "logged_msgs_sha": "206525042c6cdd30aff2c46d4edda0e8",
+   "call_ids": [
+    "llm-cda9611f76a381a4"
+   ]
+  }
+ ],
+ "not_replayable": [],
+ "final_status_by_skill": {
+  "add_asana_tag_from_email": "admitted_L1",
+  "add_contact_to_campaign": "admitted_L1",
+  "add_intercom_contact_note_for_auto_response_draft": "admitted_L1",
+  "create_asana_task_from_facilities_email": "admitted_L1",
+  "create_auto_response_draft": "admitted_L1",
+  "create_certification_gap_issue": "admitted_L1",
+  "create_customer_match_offline_job": "admitted_L1",
+  "create_task_in_section": "candidate",
+  "escalate_urgent_complaint_to_hubspot_ticket": "candidate",
+  "post_asana_task_created_notification": "admitted_L1",
+  "send_gmail_message": "admitted_L1",
+  "sync_contacts_to_google_ads_list": "candidate",
+  "sync_high_intent_contacts_to_ads_list": "candidate"
+ },
+ "admitted_L1": 9,
+ "admitted_L2_or_higher": 0,
+ "routes": {
+  "advise": 9,
+  "skip": 4
+ },
+ "audit_agreement_analyst_only": {
+  "n": 26,
+  "agree": 22,
+  "disagreements": [
+   {
+    "record_id": "s-send-gmail-message-v1",
+    "case_id": "L1:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#18",
+    "verdict": "fail",
+    "harness_consistent": true
+   },
+   {
+    "record_id": "s-create-task-in-section-v1",
+    "case_id": "L1:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#19",
+    "verdict": "fail",
+    "harness_consistent": true
+   },
+   {
+    "record_id": "s-sync-contacts-to-google-ads-list-v2",
+    "case_id": "L1:ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#15",
+    "verdict": "fail",
+    "harness_consistent": true
+   },
+   {
+    "record_id": "s-sync-contacts-to-google-ads-list-v3",
+    "case_id": "L1:ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#15",
+    "verdict": "fail",
+    "harness_consistent": true
+   }
+  ]
+ },
+ "wall_s": 31.8,
+ "llm_calls_made": 0,
+ "grader": "not used"
+}
+- add_asana_tag_from_email: admitted_L1 route=advise L2=[] contract=['POST app.asana.com/api/1.0/tasks/{}/addTag: 1..1 per run; fields const=5, param=1'] loose={}
+- add_contact_to_campaign: admitted_L1 route=advise L2=[] contract=['POST yourinstance.salesforce.com/services/data/v61.0/sobjects/CampaignMember: 1..1 per run; fields const=5, param=3'] loose={}
+- add_intercom_contact_note_for_auto_response_draft: admitted_L1 route=advise L2=[] contract=['POST api.intercom.io/contacts/{}/notes: 1..1 per run; fields const=2, param=2'] loose={}
+- create_asana_task_from_facilities_email: admitted_L1 route=advise L2=[] contract=['POST app.asana.com/api/1.0/tasks: 1..1 per run; fields const=6, param=2'] loose={}
+- create_auto_response_draft: admitted_L1 route=advise L2=[] contract=['POST gmail.googleapis.com/gmail/v1/users/me/drafts: 1..1 per run; fields const=10'] loose={}
+- create_certification_gap_issue: admitted_L1 route=advise L2=[] contract=['POST your-domain.atlassian.net/rest/api/3/issue: 1..1 per run; fields const=9, param=3'] loose={}
+- create_customer_match_offline_job: admitted_L1 route=advise L2=[] contract=['POST googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs:create: 1..1 per run; fields const=4, param=2'] loose={}
+- post_asana_task_created_notification: admitted_L1 route=advise L2=[] contract=['POST slack.com/api/chat.postMessage: 1..1 per run; fields const=3, param=1'] loose={}
+- send_gmail_message: admitted_L1 route=advise L2=['finance.wave_product_catalog', 'marketing.analyst_briefing', 'support.intercom_sf_opportunity_alerts'] contract=['POST gmail.googleapis.com/gmail/v1/users/me/messages/send: 1..1 per run; fields const=8, param=4'] loose={}

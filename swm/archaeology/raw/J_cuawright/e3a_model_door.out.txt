@@ -1,0 +1,4 @@
+== Part A: native model classes vs DeepSeek (no network)
+openai class + chat/completions URL -> ValueError responses URL must be an HTTP URL ending in /responses without credentials
+openrouter class post URL: https://api.deepseek.com/chat/completions | text payload keys: ['max_tokens', 'messages', 'model', 'stream'] | messages: [{'role': 'system', 'content': 'S'}, {'role': 'user', 'content': 'U'}]
+env door with SKILL_MODEL_CLASS=openrouter -> class OpenRouterModel | endpoint actually used: https://openrouter.ai/api/v1/chat/completions

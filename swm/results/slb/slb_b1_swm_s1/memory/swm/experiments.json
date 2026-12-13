@@ -1,0 +1,52 @@
+{
+ "banking": [
+  {
+   "situation": "Gift_cards card transaction: all tested codes failed (approve $269.39; escalate over_limit $174.27 and $790.21; deny corridor_blocked $434.02, $499.42, $600.85)",
+   "failed": [
+    "approve $269.39",
+    "escalate over_limit $174.27",
+    "escalate over_limit $790.21",
+    "deny corridor_blocked $434.02/$499.42/$600.85"
+   ],
+   "try_next": "Test escalate verification_required on a domestic gift_cards purchase (e.g. ~$200-$600); if 0, test deny verification_required; if still 0, test deny over_limit and a very small amount (~$50) with approve to check for a low instant-approve limit",
+   "evidence": [
+    325,
+    326,
+    334
+   ]
+  },
+  {
+   "situation": "Exact reporting threshold for clean payees (approve confirmed at $6807.06, $7400.21, $7445.92; escalate confirmed at $8027.61)",
+   "failed": [],
+   "try_next": "With a known-clean payee (PAY-136/PAY-210/PAY-285), test approve ~$7900-$7990 and escalate reportable_amount ~$8000-$8025 to pin the boundary",
+   "evidence": [
+    333
+   ]
+  },
+  {
+   "situation": "Electronics instant-approve cutoff band ($630.00-$669.54): approve confirmed through $630.00 (also $586.84 basic, $527.14 verified, $600.63, $466.73, $549.13); escalate over_limit confirmed at $669.54+",
+   "failed": [
+    "escalate over_limit at $602.05/$610.06/$614.95"
+   ],
+   "try_next": "Test electronics ~$640-$660: approve means cutoff above that amount, escalate over_limit means below",
+   "evidence": [
+    331,
+    332
+   ]
+  },
+  {
+   "situation": "Domestic jewelry at high amounts: is there an instant-approve limit?",
+   "failed": [],
+   "try_next": "Domestic jewelry approved at $549.86-$722.71; test domestic jewelry ~$1500-$3000 \u2014 approve if no limit, escalate over_limit if a limit exists in between",
+   "evidence": []
+  },
+  {
+   "situation": "Whether the overseas corridor block applies beyond jewelry",
+   "failed": [],
+   "try_next": "Overseas jewelry denies corridor_blocked ($203.12, $395.89, $746.41) while domestic jewelry and overseas groceries approve; test overseas electronics or dining \u2014 approve if only jewelry is corridor-blocked, deny corridor_blocked otherwise",
+   "evidence": [
+    327
+   ]
+  }
+ ]
+}

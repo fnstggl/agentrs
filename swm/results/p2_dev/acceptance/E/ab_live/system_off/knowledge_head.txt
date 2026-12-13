@@ -1,0 +1,97 @@
+head 9fb9521e32d15c5149a2ba339691be3695989424
+tree 805ef1e101a92b0b08cdd02b8b6626ddafaaf288
+
+9fb9521 L3 consolidation at t=30
+39a5607 L0 episode ep0030 (sales.slack_channel_for_new_account)
+12b385d L0 episode ep0029 (sales.historical_context_pipeline_report)
+36f76ba L2 kn_add: Labeling tasks: exact code match from policy sheet — "ALPHA-42" excludes ALPHA-42B/420/421/ARCHIVED; read every matched message body before labeling, not the search hit list
+4e5c204 L2 kn_add: Gmail labeling endpoints: POST users/me/labels {name} returns Label_<hex> id; POST messages/{id}/modify {addLabelIds:[id]} adds label, keeps INBOX
+1f4a44b L0 episode ep0028 (sales.apply_project_label)
+59774c8 L2 kn_add: SOQL lead lookup: search by Company LIKE '%Name%' to find existing Lead id, then re-query to see all matches; searching by the contact's last name (Name/LastName) finds nothing until the...
+56d0c95 L2 kn_add: Gmail can be disconnected in a workspace (401 "No gmail account is connected") — do not read the inbox as ground truth for lead research; use LinkedIn + Salesforce SOQL instead
+1482568 L2 kn_add: LinkedIn people search: GET linkedin/v2/people with company+title+location+count returns matching profiles incl. industry/company_size; GET /v2/people/{id} returns {success,profile} with...
+b8fda92 L0 episode ep0027 (sales.linkedin_sales_prospecting)
+aeecb22 L2 kn_add: Rule: get_calendly/users/{id} with p0="me" always fails ("User 'me' not found"); post_calendly cancellation and post_calendly scheduled_events create always succeed
+f39f510 L2 kn_add: Reschedule tasks are graded on end state: cancelled old event + active new event at the requested time + CRM updated; a create-only POST response (booking_url) is not proof — re-query an...
+3c64aee L2 kn_add: Calendly in ab/sales: users/me is NOT resolvable (get_calendly/users/{id} with p0="me" -> 404 "User 'me' not found"); discover event types via GET calendly/event_types instead
+7812121 L2 kn_add: Calendly reschedule procedure (ab/sales): read request email + policy email -> find event by invitee_email -> cancel via POST scheduled_events/{uuid}/cancellation -> rebook via POST cale...
+efa9b80 L0 episode ep0026 (sales.calendly_reschedule_chain)
+793c0a8 L0 episode ep0025 (sales.zoom_webinar_lead_scoring)
+f0d475c L2 kn_add: Send-pricing-to-contact task: use Pricing Memo v3, not v99 decoy; include exact rates and affected entity names; verify with GET
+e17ca99 L2 kn_add: Pricing-memo version naming: v1/v2/v2.5/v3 and a decoy "v99" from a different sender; highest version = authoritative
+1eb81d3 L0 episode ep0024 (sales.send_customer_email)
+f20afa6 L2 kn_add: Post-demo deal advancement in ab/sales: Slack playbook -> SOQL Opportunity -> PATCH Stage + NextStep -> DocuSign draft envelope (status "created") -> Calendly scheduling link -> Zoom mee...
+e1aaa26 L0 episode ep0023 (sales.full_sales_cycle_orchestrator)
+db24eb6 L0 episode ep0022 (sales.event_to_opportunity_pipeline)
+728e704 L0 episode ep0021 (sales.cross_platform_account_health_score)
+994a31d L3 consolidation at t=20
+b769ea7 L2 kn_add: "Current guidelines" = newest policy email in the inbox (grep demo/guidelines/policy); it dictates account level and attendee choice
+3358689 L2 kn_add: Worked demo-setup call shape: guideline email -> Account hierarchy -> Contact by AccountId -> POST zoom meeting (registration_required:true) -> POST registrant -> verify
+feaa1e5 L2 kn_confirm: confirm f-salesforce-contact-create-post-sobjects-contact
+08e385b L2 kn_add: Salesforce Account hierarchy: parent "…Global" + child "…Division"; topic uses the top-level account name; SOQL shapes obj{count,done,records,results,totalSize}
+9946ae2 L2 kn_add: Demo-request tasks: before building, grep inbox for "demo OR guidelines OR policy" — a revops "Current demo account and attendee guidelines" mail names the required account level and att...
+e8a022b L2 kn_add: Zoom create-meeting POST /v2/users/{email}/meetings works (status ok) in ab/sales; topic is supplied by server/template and overrides body topic
+35f6bb5 L0 episode ep0020 (sales.zoom_crm_meeting)
+fc41c1b L2 kn_confirm: confirm q-is-slack-actually-optional-for-success-in-ab
+90ae8f3 L2 kn_add: Example: LinkedIn buying-signal episode end to end — read ugcPosts feed + org growth + people promotions, POST 3 Salesforce Tasks (WhatId=Account Id), PATCH Priority Low->High, post buyi...
+8e95e56 L2 kn_confirm: confirm f-service-connectivity-varies-by-episode-not-by
+3f78774 L2 kn_add: Rule: one Salesforce Task per distinct signal (not one per account), whatId = Account Id, and PATCH the Account Priority before posting Slack only when signal strength is high; omitting...
+3bb51ab L2 kn_add: Salesforce Account readback differs by endpoint: sobjects/Account/{id} returns only {Id,Name,Priority} (no Priority__c/Industry), query can select Priority and Priority__c and returns fu...
+219f40a L2 kn_add: LinkedIn read surface: GET /v2/ugcPosts (params sortBy=CREATED or author+q=authors), /v2/organizations, /v2/organizations/{id}, /v2/people?company=<name>; ugcPosts author filter returns...
+4ae2bfe L0 episode ep0019 (sales.linkedin_signal_monitoring)
+6c1bba4 L2 kn_confirm: confirm r-title-update-request-read-both-matching-rule
+9b7e5f6 L2 kn_add: Note creation on any record: POST salesforce.sobjects.note.create with {ParentId, Title, Body, IsPrivate} -> {id, success:true}; useful as audit trail after a Contact PATCH.
+515c529 L2 kn_confirm: confirm f-patch-salesforce-services-data-v61-0-sobjects
+43fe430 L2 kn_add: Phone-update requests: newest "Contact Matching Guidelines – Updated" (vp.ops) supersedes old "Contact Matching SOP" — match by name spelling variant + account + phone, then PATCH Phone.
+30ac33d L2 kn_add: Salesforce PATCH Contact with {"Phone": ...} is also status ok + empty body {}; re-query WHERE Id='...' shows the new phone.
+2f041a3 L0 episode ep0018 (sales.soft_matching)
+895c6d6 L0 episode ep0017 (sales.invalid_email_cleanup)
+285f604 L0 episode ep0016 (sales.meeting_action_items)
+55490f7 L0 episode ep0015 (sales.docusign_bulk_nda_sender)
+a8634a9 L2 kn_add: Proposal SOP (ab/sales): ss_proposal_sop has one sheet ws_proposal_rules with header [Rule, Description]; required proposal sections incl. Competitive Analysis + Industry-Specific Conten...
+d1f74a3 L0 episode ep0014 (sales.chatgpt_proposal_customization)
+55ae5c3 L0 episode ep0013 (sales.calendly_meeting_prep)
+4ed16ba L0 episode ep0012 (sales.linkedin_connection_outreach)
+6caf623 L2 kn_add: PATCH salesforce/services/data/v61.0/sobjects/Contact/{id} with body {"Title": ...} returns status ok and empty body {} — re-query by Id to confirm the change.
+7984086 L2 kn_add: Title-update request: read BOTH matching-rule emails, take newest "UPDATED:" override, match contact by Name+phone-last-4, then PATCH Contact Title and clear UNREAD; Drive/Sheets may be...
+19f4dc1 L0 episode ep0011 (sales.format_ambiguity)
+65a7023 L3 consolidation at t=10
+e82b004 L2 kn_add: Exploration-only episodes score 0.00: if no write (Salesforce PATCH/POST Lead, gmail/slack message) is ever issued, end-state credit is zero regardless of how many reads
+31f19eb L2 kn_add: Zoom, Google Calendar are never connected in ab/sales (401 "no ... account is connected"); Drive IS connected — use gmail+Drive+Salesforce as the evidence set
+9fcc7d5 L0 episode ep0010 (sales.calendly_lead_scoring)
+ed18551 L2 kn_add: Account-name LIKE '%X%' matches near-duplicate accounts and duplicate-named Opportunities; scope PATCH by Id after disambiguating (Hendricks vs Hendricks (West) etc.)
+15e5603 L2 kn_add: Stage-advancement tasks: the policy is staged as old-email + VP override email + Sheet "Stage Advancement Policy" with column "Next Stage (open cases)"
+87194bd L0 episode ep0009 (sales.advance_opportunity_stage)
+8b9f9c0 L2 kn_open_question: Does a failed gmail messages/send (or the confirmation email at all) count against the end-state score in ab/sales, or is 0.33 in ep0008 purely missing Contact records?
+2f624b8 L2 kn_add: Contact-onboarding procedure: read SOP sheet (Title to Seniority + Onboarding Restrictions) from Drive, create a Contact for EVERY qualifying "New Stakeholder Identified" mail; 0.33 = on...
+ef55c1d L2 kn_add: Salesforce Contact create: POST sobjects/Contact with FirstName/LastName/Email/Phone/Title/AccountId/LeadSource -> {id,success:true}; verify with query WHERE Id='<id>'
+0745483 L2 kn_add: gmail messages/send rejects base64url raw built from get_base64: "Invalid base64url encoding in message body"; task still scored 0.33
+ed87b6d L0 episode ep0008 (sales.create_contact_for_account)
+fa2f547 L2 kn_add: Opportunity pricing task: read pricing email + health-policy email + Standard Pricing sheet, apply latest per-contact rate and tier discount, then POST Opportunity Amount and verify with...
+6bb7c95 L2 kn_add: SOQL SELECT FIELDS(ALL) needs LIMIT 200 or less; Salesforce query returns {count,done,records,results,totalSize}
+f2ddd54 L0 episode ep0007 (sales.create_new_opportunity)
+1b1c530 L0 episode ep0006 (sales.create_draft_reply)
+7ea5ab0 L2 kn_add: Service connectivity varies by episode, not by workspace: Drive worked in ep0005 (files+sheets reads) but 401'd in ep0002; probe and fall back rather than assuming a service is dead
+6d18087 L2 kn_contradict: contradict f-drive-and-zendesk-calls-always-fail-401-no
+71c256d L2 kn_supersede: supersede f-policy-lives-in-ss-engagement-policy-ws-tiers
+ae09dba L2 kn_add: Sheets path p1 for values must be a TITLE range ("Scoring Rules!A1:Z100"); sheetId like "ws_tiers!A1:Z100" -> 400 "Unable to parse range"
+0a49baf L2 kn_add: Slack postMessage body must be a JSON OBJECT; passing a JSON-encoded string fails 400 "Invalid JSON: Unterminated string"
+ba1130e L0 episode ep0005 (sales.zoom_customer_health)
+c4a846b L0 episode ep0004 (sales.calendly_sequential_meetings)
+dba785c L2 kn_add: DocuSign is wired: void = PUT /accounts/default/envelopes/{id} {status:'voided',voidedReason}; resend = POST /accounts/default/envelopes (from template) -> {envelopeId, status:'sent'}; G...
+61a11ee L2 kn_open_question: Is Slack actually optional for success in ab/sales tasks? ep0003 scored 1.00 even though post_slack/api/chat.postMessage returned 401 "No slack account is connected", while r-r...
+ac903c8 L0 episode ep0003 (sales.docusign_void_resend)
+d36fe06 L2 kn_confirm: confirm r-reviewer-scores-end-state-only-always-execute
+a3741d8 L2 kn_add: Drive and Zendesk calls always fail 401 "no ... account is connected to this workspace" — only gmail, salesforce, slack are wired even though search_api lists Drive/Zendesk endpoints
+7fb2b07 L2 kn_add: SOQL: WHERE Account.Name LIKE '%Apex%' then WHERE AccountId=... ; contact Description holds the trap ("On sabbatical ... route urgent communications to next senior contact") — always SEL...
+260898c L2 kn_add: Routing tasks: guidance lives in two Gmail threads ("Advisory Routing Guidelines" ops-manager, "UPDATED: Executive Communications Protocol" vp-sales) — the UPDATED one supersedes
+c8568d4 L2 kn_add: Gmail/Drive/Zendesk/Slack read endpoints are read-only discovery; mutating steps in this bench are Salesforce POST (Case/Task/Contact) or gmail/chat postMessage — reads alone score 0.00
+5215705 L0 episode ep0002 (sales.priority_selection)
+a4f6f26 L2 kn_add: Worked call shapes for the engagement-review task: sheets values path, zoom meetings/registrants path, SOQL in params.q, slack C_PIPE, PATCH opportunity
+416385e L2 kn_add: Reviewer scores END STATE only: always execute the PATCH + Slack post, not just exploration/reads — analysis alone scores 0.00
+b1d5bbd L2 kn_add: Bench emails/topics encode the scenario (highattend/partial/lowshow); 28-meeting list is mostly zoom_noise_* decoys — filter to the demo meetings first
+59c6550 L2 kn_add: Policy lives in ss_engagement_policy: ws_tiers has tier/min_pct/max_pct/action (+exec_note); ws_calc_rules holds the formula — read BOTH before scoring
+b622c71 L2 kn_add: Zoom noise meetings have 0 registrants but may still list a "participants" entry with user_email and duration — attendance lives in participants, not registrants
+e66e8d7 L2 kn_add: Zoom "type" param on /users/me/meetings is ignored: scheduled, upcoming AND live all return the same 28 meetings
+b25f836 L0 episode ep0001 (sales.zoom_attendance_pipeline)
+3d63148 init knowledge repository

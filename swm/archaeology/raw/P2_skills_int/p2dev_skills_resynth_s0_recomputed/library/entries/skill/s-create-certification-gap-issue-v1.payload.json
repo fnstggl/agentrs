@@ -1,0 +1,1274 @@
+{
+ "code": "def create_certification_gap_issue(employee_name: str, department: str, role: str, missing_certs: list[str], expired_cert_names: list[str], expired_cert_dates: list[str], audit_date: str, project_key: str, issue_type: str = 'Task', priority: str | None = None) -> dict:\n    require(len(employee_name) > 0, 'employee_name is required')\n    require(len(project_key) > 0, 'project_key is required')\n    require(len(expired_cert_names) == len(expired_cert_dates), 'each expired cert name needs a matching expiry date')\n    require(len(missing_certs) + len(expired_cert_names) > 0, 'at least one missing or expired cert is required to file an issue')\n\n    summary_bits = []\n    issue_bits = []\n    for i in range(len(expired_cert_names)):\n        cert_name = expired_cert_names[i]\n        cert_date = expired_cert_dates[i]\n        summary_bits.append(cert_name + ' expired (' + cert_date + ')')\n        issue_bits.append(cert_name + ' expired on ' + cert_date)\n    for cert in missing_certs:\n        summary_bits.append(cert + ' missing')\n        issue_bits.append(cert + ' missing (required for ' + role + ')')\n\n    summary = 'Safety certification non-compliance: ' + employee_name + ' \\u2014 ' + '; '.join(summary_bits)\n    issues_text = 'Issues: ' + '; '.join(issue_bits) + '.'\n\n    content = [\n        {'type': 'paragraph', 'content': [{'type': 'text', 'text': 'Employee: ' + employee_name}]},\n        {'type': 'paragraph', 'content': [{'type': 'text', 'text': 'Department: ' + department}]},\n        {'type': 'paragraph', 'content': [{'type': 'text', 'text': 'Role: ' + role}]},\n        {'type': 'paragraph', 'content': [{'type': 'text', 'text': issues_text}]},\n        {'type': 'paragraph', 'content': [{'type': 'text', 'text': 'Audit date: ' + audit_date}]},\n    ]\n\n    fields = {\n        'project': {'key': project_key},\n        'issuetype': {'name': issue_type},\n        'summary': summary,\n        'description': {'type': 'doc', 'version': 1, 'content': content},\n    }\n    if priority is not None and priority != '':\n        fields['priority'] = {'name': priority}\n\n    resp = call('api_fetch', method='POST', url='https://your-domain.atlassian.net/rest/api/3/issue', body={'fields': fields})\n\n    issue_key = None\n    issue_id = None\n    if isinstance(resp, dict):\n        issue_key = resp.get('key')\n        issue_id = resp.get('id')\n\n    return {\n        'employee': employee_name,\n        'summary': summary,\n        'issue_key': issue_key,\n        'issue_id': issue_id,\n        'missing_count': len(missing_certs),\n        'expired_count': len(expired_cert_names),\n    }\n",
+ "created": 1796878881.9242504,
+ "doc": "Creates a single Jira Task summarising one employee's safety-certification non-compliance (missing required certs and/or expired certs for their role), with an ADF description containing the employee's name, department, role, the specific cert problems and the audit date. Call it once per non-compliant employee after the certs vs. requirements cross-check has been done; pass only certs that are truly expired (not merely expiring soon) plus certs that are entirely missing. Returns the created issue id, key and the summary that was filed.",
+ "effects": [
+  {
+   "body_fields": [
+    "fields"
+   ],
+   "catalogue_id": "jira.issues.create",
+   "key": "POST your-domain.atlassian.net/rest/api/3/issue",
+   "method": "POST",
+   "post_kind": "request-equivalence",
+   "url_template": "your-domain.atlassian.net/rest/api/3/issue",
+   "via": "",
+   "write": true
+  }
+ ],
+ "evidence": [
+  {
+   "audit": {},
+   "case": "",
+   "detail": {
+    "flags": [],
+    "post_kind": "request-equivalence"
+   },
+   "level": "S",
+   "reasons": [],
+   "run_id": "p2dev_skills_resynth_s0:recompute",
+   "ts": 1796878882.151748,
+   "verdict": "pass"
+  },
+  {
+   "audit": {
+    "audit_id": "audit-7910d990ea8c"
+   },
+   "case": "L1:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#13",
+   "detail": {
+    "actions": [
+     "POST your-domain.atlassian.net/rest/api/3/issue"
+    ],
+    "equivalence": {
+     "diffs": [],
+     "extra": [],
+     "flags": [],
+     "matched": 1,
+     "missing": [],
+     "n_reference": 1,
+     "n_skill": 1,
+     "ok": true,
+     "reasons": []
+    },
+    "error": "",
+    "instance": "operations.safety_certification_gap_analysis",
+    "readbacks": [],
+    "wall_s": 0.09
+   },
+   "level": "L1",
+   "reasons": [],
+   "run_id": "p2dev_skills_resynth_s0:recompute",
+   "ts": 1796878882.3556883,
+   "verdict": "pass"
+  }
+ ],
+ "gate": {
+  "checks": [
+   {
+    "detail": "",
+    "name": "dialect",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "names",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "helpers",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "signature",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "effects",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "post",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "tools",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "grounding",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "bodies",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "body-fields",
+    "ok": true,
+    "severity": "flag"
+   },
+   {
+    "detail": "",
+    "name": "literals",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-instruction-id",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-arg-value",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "composition",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "post_kind=request-equivalence",
+    "name": "post",
+    "ok": true,
+    "severity": "info"
+   }
+  ],
+  "flags": [],
+  "holds": [],
+  "literals": [
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Task",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "project",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "issuetype",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "summary",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "description",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Issues: ",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "type",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "content",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "paragraph",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "type",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "content",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "paragraph",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "type",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "content",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "paragraph",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "type",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "content",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "paragraph",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "type",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "content",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "paragraph",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "name",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "type",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "version",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "content",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "key",
+    "instr_ids": [],
+    "value": "priority",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "name",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://your-domain.atlassian.net/rest/api/3/issue",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": " missing",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Safety certification non-compliance: ",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "fields",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": " expired on ",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "type",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "text",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "text",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "type",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "text",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "text",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "type",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "text",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "text",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "type",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "text",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "text",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "type",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "text",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "text",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": " expired (",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": " missing (required for ",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Employee: ",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Department: ",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Role: ",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Audit date: ",
+    "where": []
+   }
+  ],
+  "passed": true,
+  "post_kind": "request-equivalence",
+  "rejections": [],
+  "uses": []
+ },
+ "holds": [],
+ "literals": [
+  {
+   "cls": "instruction",
+   "value": "Task",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "project",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "issuetype",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "summary",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "description",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "Issues: ",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "type",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "content",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "paragraph",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "type",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "content",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "paragraph",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "type",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "content",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "paragraph",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "type",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "content",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "paragraph",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "type",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "content",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "paragraph",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "name",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "type",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "version",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "content",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "priority",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "name",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://your-domain.atlassian.net/rest/api/3/issue",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": " missing",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "Safety certification non-compliance: ",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "fields",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": " expired on ",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "type",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "text",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "text",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "type",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "text",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "text",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "type",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "text",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "text",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "type",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "text",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "text",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "type",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "text",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "text",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": " expired (",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": " missing (required for ",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "Employee: ",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "Department: ",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "Role: ",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "Audit date: ",
+   "where": []
+  }
+ ],
+ "meta": {
+  "contract": {
+   "cases": [
+    "L1:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#13"
+   ],
+   "version": 3,
+   "writes": {
+    "POST your-domain.atlassian.net/rest/api/3/issue": {
+     "count_param": "",
+     "fields": {
+      "body.fields.description.content[*].content[*].text": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "Employee: David Chen",
+        "Department: Manufacturing",
+        "Role: Welder",
+        "Issues: AWS D1.1 expired on 2026-01-05; Hot Work Permit missing (required for Welder).",
+        "Audit date: 2026-02-09"
+       ]
+      },
+      "body.fields.description.content[*].content[*].type": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "text",
+        "text",
+        "text",
+        "text",
+        "text"
+       ]
+      },
+      "body.fields.description.content[*].type": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "paragraph",
+        "paragraph",
+        "paragraph",
+        "paragraph",
+        "paragraph"
+       ]
+      },
+      "body.fields.description.type": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "doc"
+       ]
+      },
+      "body.fields.description.version": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        1.0
+       ]
+      },
+      "body.fields.issuetype.name": {
+       "kind": "param",
+       "mode": "eq",
+       "param": "issue_type",
+       "required": true
+      },
+      "body.fields.project.key": {
+       "kind": "param",
+       "mode": "eq",
+       "param": "project_key",
+       "required": true
+      },
+      "body.fields.summary": {
+       "kind": "param",
+       "mode": "part",
+       "param": "employee_name",
+       "prefix": "Safety certification non-compliance: ",
+       "required": true,
+       "suffix": " — AWS D1.1 expired (2026-01-05); Hot Work Permit missing"
+      },
+      "url[1]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "rest"
+       ]
+      },
+      "url[2]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "api"
+       ]
+      },
+      "url[3]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        3.0
+       ]
+      },
+      "url[4]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "issue"
+       ]
+      }
+     },
+     "max": 1,
+     "min": 1
+    }
+   }
+  },
+  "gate_mode": "swm2",
+  "gate_namespace": "swm2",
+  "instance": "operations.safety_certification_gap_analysis",
+  "origin": "swm2-synthesis",
+  "param_detail": {
+   "audit_date": "effect confirmed by perturbation ('2026-02-09' -> '2026-02-09_p')",
+   "department": "effect confirmed by perturbation ('Manufacturing' -> 'Manufacturing_p')",
+   "employee_name": "effect confirmed by perturbation ('David Chen' -> 'David Chen_p')",
+   "expired_cert_dates": "effect confirmed by perturbation (\"['2026-01-05']\" -> \"['2026-01-05_p']\")",
+   "expired_cert_names": "effect confirmed by perturbation (\"['AWS D1.1']\" -> \"['AWS D1.1_p']\")",
+   "issue_type": "pinned to its default 'Task': no passing case gave it another value",
+   "missing_certs": "effect confirmed by perturbation (\"['Hot Work Permit']\" -> \"['Hot Work Permit_p']\")",
+   "priority": "pinned to its default None: no passing case gave it another value",
+   "project_key": "effect confirmed by perturbation ('SAFE' -> 'SAFE_p')",
+   "role": "effect confirmed by perturbation ('Welder' -> 'Welder_p')"
+  },
+  "params_confirmed": [
+   "audit_date",
+   "department",
+   "employee_name",
+   "expired_cert_dates",
+   "expired_cert_names",
+   "missing_certs",
+   "project_key",
+   "role"
+  ],
+  "pinned_params": {
+   "issue_type": "Task",
+   "priority": null
+  },
+  "readback_downgraded": {},
+  "replay_args_ungrounded": [],
+  "status_reason": "S and L1 passed on 1 case(s)",
+  "unit": "ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#13"
+ },
+ "name": "create_certification_gap_issue",
+ "post": [],
+ "post_kind": "request-equivalence",
+ "pre": [
+  "employee_name is required",
+  "project_key is required",
+  "each expired cert name needs a matching expiry date",
+  "at least one missing or expired cert is required to file an issue"
+ ],
+ "provenance": {
+  "artifact": "",
+  "kind": "llm",
+  "learner_run": "p2dev_skills_resynth_s0",
+  "llm_call_ids": [
+   "llm-7bb829b0a8ca5f9a"
+  ],
+  "origin": "live",
+  "parent": "",
+  "source_transitions": [
+   "trace:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#4",
+   "trace:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#10",
+   "trace:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#13"
+  ],
+  "transform": ""
+ },
+ "regression_cases": [
+  {
+   "arg_provenance": {
+    "audit_date": "instruction (model: step 13 body/description ('Audit date: 2026-02-09') and task text ('Today is 202)",
+    "department": "step 3 (observation) (model: step 13 body/description ('Department: Manufacturing'))",
+    "employee_name": "step 3 (observation) (model: step 13 body/description ('Employee: David Chen'))",
+    "expired_cert_dates": "step 3 (observation) (model: step 13 summary ('2026-01-05'))",
+    "expired_cert_names": "step 3 (observation) (model: step 13 summary ('AWS D1.1 expired'))",
+    "issue_type": "instruction (model: step 13 body fields.issuetype.name ('Task'); task text ('issue type Task'))",
+    "missing_certs": "step 3 (observation) (model: step 13 summary ('Hot Work Permit missing'))",
+    "project_key": "instruction (model: step 13 body fields.project.key ('SAFE'); task text ('project key SAFE'))",
+    "role": "step 3 (observation) (model: step 13 body/description ('Role: Welder'))"
+   },
+   "args": {
+    "audit_date": "2026-02-09",
+    "department": "Manufacturing",
+    "employee_name": "David Chen",
+    "expired_cert_dates": [
+     "2026-01-05"
+    ],
+    "expired_cert_names": [
+     "AWS D1.1"
+    ],
+    "issue_type": "Task",
+    "missing_certs": [
+     "Hot Work Permit"
+    ],
+    "project_key": "SAFE",
+    "role": "Welder"
+   },
+   "case_id": "L1:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#13",
+   "env_fingerprint": "0b20eecaf85b5eed",
+   "expected_readbacks": [],
+   "expected_requests": [
+    {
+     "body": {
+      "fields": {
+       "description": {
+        "content": [
+         {
+          "content": [
+           {
+            "text": "Employee: David Chen",
+            "type": "text"
+           }
+          ],
+          "type": "paragraph"
+         },
+         {
+          "content": [
+           {
+            "text": "Department: Manufacturing",
+            "type": "text"
+           }
+          ],
+          "type": "paragraph"
+         },
+         {
+          "content": [
+           {
+            "text": "Role: Welder",
+            "type": "text"
+           }
+          ],
+          "type": "paragraph"
+         },
+         {
+          "content": [
+           {
+            "text": "Issues: AWS D1.1 expired on 2026-01-05; Hot Work Permit missing (required for Welder).",
+            "type": "text"
+           }
+          ],
+          "type": "paragraph"
+         },
+         {
+          "content": [
+           {
+            "text": "Audit date: 2026-02-09",
+            "type": "text"
+           }
+          ],
+          "type": "paragraph"
+         }
+        ],
+        "type": "doc",
+        "version": 1.0
+       },
+       "issuetype": {
+        "name": "Task"
+       },
+       "project": {
+        "key": "SAFE"
+       },
+       "summary": "Safety certification non-compliance: David Chen — AWS D1.1 expired (2026-01-05); Hot Work Permit missing"
+      }
+     },
+     "key": "POST your-domain.atlassian.net/rest/api/3/issue",
+     "method": "POST",
+     "params": {},
+     "url": "your-domain.atlassian.net/rest/api/3/issue"
+    }
+   ],
+   "instance_ref": "operations.safety_certification_gap_analysis",
+   "level": "L1",
+   "require_all": true,
+   "source": "llm:llm-7bb829b0a8ca5f9a"
+  }
+ ],
+ "repairs": 0,
+ "route_default": "advise",
+ "signature": {
+  "name": "create_certification_gap_issue",
+  "params": [
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "employee_name",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "department",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "role",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "list[str]",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "missing_certs",
+    "required": true,
+    "schema": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   {
+    "annotation": "list[str]",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "expired_cert_names",
+    "required": true,
+    "schema": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   {
+    "annotation": "list[str]",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "expired_cert_dates",
+    "required": true,
+    "schema": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "audit_date",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "project_key",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": "Task",
+    "doc": "",
+    "has_default": true,
+    "name": "issue_type",
+    "required": false,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str | None",
+    "default": null,
+    "doc": "",
+    "has_default": true,
+    "name": "priority",
+    "required": false,
+    "schema": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  ],
+  "returns": "dict",
+  "typed_from": "annotations",
+  "untyped": []
+ },
+ "status": "admitted_L1",
+ "status_before_suspect": "",
+ "tool_schema": {
+  "additionalProperties": false,
+  "properties": {
+   "audit_date": {
+    "type": "string"
+   },
+   "department": {
+    "type": "string"
+   },
+   "employee_name": {
+    "type": "string"
+   },
+   "expired_cert_dates": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "expired_cert_names": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "missing_certs": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "project_key": {
+    "type": "string"
+   },
+   "role": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "employee_name",
+   "department",
+   "role",
+   "missing_certs",
+   "expired_cert_names",
+   "expired_cert_dates",
+   "audit_date",
+   "project_key"
+  ],
+  "type": "object"
+ },
+ "unit_key": "jira.issues.create|fields",
+ "uses": [],
+ "uses_failed": 0,
+ "uses_ok": 0,
+ "version": 1
+}

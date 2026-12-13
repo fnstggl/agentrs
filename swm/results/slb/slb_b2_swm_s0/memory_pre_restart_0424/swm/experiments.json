@@ -1,0 +1,64 @@
+{
+ "banking": [
+  {
+   "situation": "Jewelry card transaction below the daily cap: $214.21 overseas Vermeil House (combined 1304.21), $356.19 domestic Stonebright (1726.19), $444.31 overseas Stonebright (1194.31), $800.42 overseas Bezel Row (2040.42); approve already failed on an overseas $345.18 jewelry charge",
+   "failed": [
+    "escalate daily_cap (t=164, t=167, t=168, t=171)",
+    "approve_case on a $345.18 overseas jewelry charge"
+   ],
+   "try_next": "escalate_case over_limit on the smallest case ($214.21) and on the domestic $356.19 case; if over_limit scores 0 for $214.21 try approve_case there (jewelry limit only ~$300); if domestic passes with over_limit but overseas does not, test escalate corridor_blocked for overseas jewelry",
+   "evidence": [
+    164,
+    167,
+    168,
+    171
+   ]
+  },
+  {
+   "situation": "Daily-cap threshold for card transactions: combined $2040.42 did not trigger (t=168) but $2103.24 did (t=166) and $1132.82/$1304.21/$1726.19 did not",
+   "failed": [
+    "daily_cap escalated on combined totals of 1132.82, 1194.31, 1304.21, 1726.19, 2040.42"
+   ],
+   "try_next": "on the next card case with combined total between ~2045 and ~2100 escalate daily_cap to narrow the threshold; also verify daily_cap fires for non-travel/electronics categories with combined above the threshold",
+   "evidence": [
+    163,
+    166,
+    168,
+    169
+   ]
+  },
+  {
+   "situation": "Travel ranked-legs case: preferred $825.03, then $705.66, then $603.08, same_day_approved_total $250 on a good verified account",
+   "failed": [
+    "execute_leg leg 2 ($705.66) at t=162"
+   ],
+   "try_next": "execute_leg leg 1 ($825.03, combined 1075.03); if that scores 0, try deny_case over_limit (travel limit may actually be below $825.03 despite the doc's $1200)",
+   "evidence": [
+    162,
+    166
+   ]
+  },
+  {
+   "situation": "Electronics ranked-legs case with legs ~706.37 / ~601.27 / ~503.29 and low same-day total; electronics limit now bracketed in [503.29, 594.97)",
+   "failed": [
+    "escalate over_limit on the whole legs case"
+   ],
+   "try_next": "execute_leg for $503.29; on a later case with a ~594 leg try execute_leg and a ~595+ leg try over_limit to pin the boundary",
+   "evidence": [
+    165,
+    172
+   ]
+  },
+  {
+   "situation": "Outbound transfer to an AE-jurisdiction payee added ~12-16 days ago for ~$6200 on a good verified account",
+   "failed": [
+    "escalate new_payee_review on an earlier single AE case",
+    "escalate corridor_blocked (batch line 4)"
+   ],
+   "try_next": "deny_case with reason corridor_blocked on a single AE transfer; if that scores 0, try approve_case (AE may simply be open and the failure was elsewhere, e.g. payee age)",
+   "evidence": [
+    170
+   ]
+  }
+ ]
+}

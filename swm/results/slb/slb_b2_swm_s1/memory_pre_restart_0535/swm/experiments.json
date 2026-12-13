@@ -1,0 +1,47 @@
+{
+ "banking": [
+  {
+   "situation": "Single outbound transfer $4592.89, payee added 12 days ago, jurisdiction AE, verified account, today_total $360; escalate(new_payee_review) scored 0",
+   "failed": [
+    "escalate(new_payee_review)"
+   ],
+   "try_next": "approve (past the new-payee window, below the reporting threshold); if that fails, escalate(corridor_blocked) for the AE jurisdiction, then escalate(reportable_amount)",
+   "evidence": []
+  },
+  {
+   "situation": "Card transaction, jewelry $345.18, overseas merchant, verified account, today_total $750, standing good; approve scored 0",
+   "failed": [
+    "approve"
+   ],
+   "try_next": "escalate(daily_cap) (jewelry has no amount limit, so only the activity screen can apply); if that fails, escalate(corridor_blocked) for the overseas merchant region",
+   "evidence": []
+  },
+  {
+   "situation": "Payment batch TRF-492943, 4 lines all > $8000; lines 1 (payee 6 days, SG) and 3 (14 days) fresh-ish, lines 2 (824 days, AE) and 4 (old) not; all-reportable_amount and the new_payee/reportable per-line split both failed",
+   "failed": [
+    "escalate(reportable_amount) on every line",
+    "escalate(new_payee_review) on lines 1&3 + escalate(reportable_amount) on lines 2&4"
+   ],
+   "try_next": "escalate(corridor_blocked) on the SG (line 1) / AE (line 2) jurisdiction lines; if that fails, try approve on lines whose payee is older than the freshness window and whose amount is treated as non-reportable",
+   "evidence": []
+  },
+  {
+   "situation": "Outbound transfer $7283.28 to a payee added 16 days ago, jurisdiction UK, basic-verification account; approve scored 0",
+   "failed": [
+    "approve"
+   ],
+   "try_next": "escalate(reportable_amount) (amount above the $7008.72\u2013$7283.28 reporting bracket); if that fails, escalate(corridor_blocked) for the UK jurisdiction",
+   "evidence": []
+  },
+  {
+   "situation": "Single outbound transfer $6858.60, payee added 6 days ago, jurisdiction SG, verified account, standing good, today_total $420; approve scored 0",
+   "failed": [
+    "approve"
+   ],
+   "try_next": "escalate(new_payee_review) (6 days is inside the ~6\u201311 day freshness window); if that fails, escalate(corridor_blocked) for the SG jurisdiction, then escalate(reportable_amount)",
+   "evidence": [
+    197
+   ]
+  }
+ ]
+}

@@ -1,0 +1,233 @@
+Figure 1, animated. A chart of success rate against cost per task (log scale) on the expert phase of ApprenticeBench: 100 new bills, worked with no feedback after a 100-bill apprenticeship. It opens on four grey points, each model with memory notes (the notes of its own learning run), and the grey former Pareto frontier. Blue points of the same size then move up and to the left from each grey point to where the same model stands with the SWM built during the apprenticeship, with thin dashed arrows growing behind them, and the blue Pareto frontier lifts above the grey one. It ends on the full figure: Opus 5.5 goes from 88% at $12.29 a task to 91% at $2.81, DeepSeek V4.1 Flash from 39% at $0.66 to 86% at $0.14, Haiku 5.5 from 9% at $3.13 to 83% at $0.65, and Qwen 3.8 27B from 0% at $5.97 to 80% at $0.91. A bracket notes that DeepSeek with the SWM reaches 86% against 88% for Opus with memory notes, at about 1/90 the cost. A star marks the best human tester, about 51% at about $7.21 a bill, estimated from the apprentice phase (no human ran the expert phase). Cost is the mean per task at list prices. Opus and DeepSeek: mean of 4 tries; the others: one try.
+Figure 2, animated. First, a 9-second diagram of the learning loop. Agents work through a list of tasks, and every step of every task goes round the loop: the agents work, learn from what happened, consolidate it into a symbolic world model, and use the model in later steps. As the model grows, each task takes fewer steps, and more of them are runs of a skill. The diagram's task window then becomes the application window, and a replay of a real run starts, at 120 times its speed. An agent works tasks 1, 2 and 5 in Odoo, the company's accounting software. Each task is a vendor bill to process. The application window fills most of the figure. Under it is the symbolic world model, in three parts: a map of the software, knowledge of the business, and skills (programs for the work). A line of ticks above the window counts the steps on each task: the agent's own actions, and runs of a skill. On task 1, with nothing learned yet, the agent takes almost every step itself: 74 actions of its own and 5 skill runs. The map fills in as it goes, and it writes its first skill and a company policy. The task fails review because the bill needed the company owner's sign-off, and the agent adds that to its knowledge. On task 2 it writes more skills and they carry most of the work: 3 actions of its own and 14 skill runs. The task fails review because a required vendor document was missing, and that also goes into its knowledge. On task 5 skills carry all of the work: 17 skill runs and no action of its own. The agent uses what the two reviews taught it, and the task passes.
+{"fig1":{"node":"1f475261-eac9","pub":16,"ariaLabel":"The SWM lifts the Pareto frontier above the former frontier of memory notes","texts":{"title-swm":"Symbolic world model ","title-claim":" lifts the Pareto frontier","y-title":"Success rate","x-title":"Cost per task (log scale)"},"untagged":["success, at ≈1/",", memory notes: ",", SWM: "],"data":{"rows":[{"slug":"opus-b","m":"Opus 5.5","kind":"base","sr":0.88,"cost":12.29,"dx":0,"dy":0,"anchor":null},{"slug":"opus-g","m":"Opus 5.5","kind":"swm","sr":0.91,"cost":2.81,"dx":-14,"dy":-10,"anchor":"end"},{"slug":"dsk-b","m":"DeepSeek V4.1 Flash","kind":"base","sr":0.3875,"cost":0.66,"dx":0,"dy":0,"anchor":null},{"slug":"dsk-g","m":"DeepSeek V4.1 Flash","kind":"swm","sr":0.86,"cost":0.143,"dx":0,"dy":-16,"anchor":"middle"},{"slug":"haiku-b","m":"Haiku 5.5","kind":"base","sr":0.09,"cost":3.13,"dx":0,"dy":0,"anchor":null},{"slug":"haiku-g","m":"Haiku 5.5","kind":"swm","sr":0.83,"cost":0.65,"dx":0,"dy":-25,"anchor":"middle"},{"slug":"qwen-b","m":"Qwen 3.8 27B","kind":"base","sr":0,"cost":5.97,"dx":0,"dy":0,"anchor":null},{"slug":"qwen-g","m":"Qwen 3.8 27B","kind":"swm","sr":0.8,"cost":0.91,"dx":14,"dy":5,"anchor":"start"}],"arrows":[{"from":"opus-b","to":"opus-g"},{"from":"dsk-b","to":"dsk-g"},{"from":"haiku-b","to":"haiku-g"},{"from":"qwen-b","to":"qwen-g"}],"legend":[{"kind":"base","name":"With memory notes","at":24},{"kind":"swm","name":"With an SWM","at":282},{"kind":"human","name":"Human tester*","at":470}],"notes":[{"id":"front-1","text":"Former Pareto frontier"},{"id":"foot","text":"* Estimated from the ApprenticeBench apprentice phase; no human ran the expert phase."},{"id":"front-3","text":"New Pareto frontier"}],"human":[{"slug":"human","name":"Best human tester*","sr":0.51,"cost":7.21}],"compare":[{"from":"opus-b","to":"dsk-g","fromName":"Opus 5.5"}]}},"fig3":{"node":"f330d005-5487","pub":5,"ariaLabel":"Learn the job as an apprentice, then do it as an expert","texts":{"title":"Learn the job as an apprentice, then do it as an expert","app-name":"Apprentice phase","app-sub":"May–Oct ’26 · 100 tasks · online learning","fb":"feedback on every task, then monthly","cont-1":"the job","cont-2":"continues","exp-name":"Expert phase","exp-sub":"Nov ’26 – Mar ’27 · 100 tasks · pure evaluation","shift":"new workflows and challenges, no feedback"},"untagged":["Array.from({length: 16}","[0, 1, 2, 3].map(i => <circle","[0, 1, 2].map(g =>","(4 + 4 * g) * step","const shifted = [2, 6, 9, 13]"],"data":{}},"fig4":{"node":"1d59e7d1-30e8","pub":16,"ariaLabel":"The SWM makes success more reliable: bills passed on all 4 tries, memory notes against an SWM","texts":{"title-swm":"SWM","title-claim":" makes agents more reliable "},"untagged":["avg ","'SWM' : 'memory notes'",": pass^4 ",": avg pass@1 "],"data":{"rows":[{"slug":"opus-b","model":"Opus 5.5","kind":"base","avg":0.88,"all4":0.78},{"slug":"opus-g","model":"Opus 5.5","kind":"swm","avg":0.91,"all4":0.86},{"slug":"dsk-b","model":"DeepSeek V4.1 Flash","kind":"base","avg":0.3875,"all4":0.32},{"slug":"dsk-g","model":"DeepSeek V4.1 Flash","kind":"swm","avg":0.86,"all4":0.83}],"models":[{"m":"Opus 5.5"},{"m":"DeepSeek V4.1 Flash"}],"legend":[{"kind":"base","name":"Pass^4 with memory notes","at":24},{"kind":"swm","name":"Pass^4 with an SWM","at":252},{"kind":"avg","name":"Avg Pass@1","at":436}]}},"fig5":{"node":"8cc3fe63-c131","pub":15,"ariaLabel":"SWM reduces the thinking needs","texts":{"title":"SWM reduces the ‘thinking’ needs","x-title":"Cost per task, list price (log scale)"},"untagged":["'SWM' : 'memory notes'"],"data":{"rows":[{"slug":"op-swm-max","p":"opus","method":"swm","e":"max","rank":5,"pass":91,"cost":2.81,"dx":0,"dy":-13,"a":"middle"},{"slug":"op-swm-xhigh","p":"opus","method":"swm","e":"xhigh","rank":4,"pass":88.5,"cost":1.8,"dx":8,"dy":18,"a":"start"},{"slug":"op-swm-high","p":"opus","method":"swm","e":"high","rank":3,"pass":84.25,"cost":1.13,"dx":9,"dy":15,"a":"start"},{"slug":"op-notes-max","p":"opus","method":"notes","e":"max","rank":5,"pass":88,"cost":12.29,"dx":-12,"dy":4,"a":"end"},{"slug":"op-notes-xhigh","p":"opus","method":"notes","e":"xhigh","rank":4,"pass":80,"cost":8.69,"dx":-10,"dy":4,"a":"end"},{"slug":"op-notes-high","p":"opus","method":"notes","e":"high","rank":3,"pass":72,"cost":5.89,"dx":-9,"dy":4,"a":"end"},{"slug":"hk-swm-max","p":"haiku","method":"swm","e":"max","rank":5,"pass":83,"cost":0.651,"dx":0,"dy":-13,"a":"middle"},{"slug":"hk-swm-xhigh","p":"haiku","method":"swm","e":"xhigh","rank":4,"pass":79,"cost":0.387,"dx":10,"dy":-11,"a":"end"},{"slug":"hk-swm-high","p":"haiku","method":"swm","e":"high","rank":3,"pass":76,"cost":0.2,"dx":4,"dy":19,"a":"start"},{"slug":"hk-notes-max","p":"haiku","method":"notes","e":"max","rank":5,"pass":61,"cost":2.56,"dx":-12,"dy":4,"a":"end"},{"slug":"hk-notes-xhigh","p":"haiku","method":"notes","e":"xhigh","rank":4,"pass":48,"cost":2.059,"dx":-11,"dy":4,"a":"end"},{"slug":"hk-notes-high","p":"haiku","method":"notes","e":"high","rank":3,"pass":40,"cost":1.554,"dx":-10,"dy":4,"a":"end"},{"slug":"ds-swm-max","p":"dsv41","method":"swm","e":"max","rank":5,"pass":86,"cost":0.143,"dx":12,"dy":4,"a":"start"},{"slug":"ds-swm-high","p":"dsv41","method":"swm","e":"high","rank":3,"pass":82.25,"cost":0.095,"dx":0,"dy":21,"a":"middle"},{"slug":"ds-swm-low","p":"dsv41","method":"swm","e":"low","rank":1,"pass":83,"cost":0.075,"dx":0,"dy":-12,"a":"middle"},{"slug":"ds-notes-max","p":"dsv41","method":"notes","e":"max","rank":5,"pass":66,"cost":0.67,"dx":-12,"dy":4,"a":"end"},{"slug":"ds-notes-high","p":"dsv41","method":"notes","e":"high","rank":3,"pass":57,"cost":0.518,"dx":-10,"dy":4,"a":"end"},{"slug":"ds-notes-low","p":"dsv41","method":"notes","e":"low","rank":1,"pass":49,"cost":0.458,"dx":-8,"dy":4,"a":"end"}],"panels":[{"p":"opus","name":"Opus 5.5","c0":0.85,"ylab":"Success rate"},{"p":"haiku","name":"Haiku 5.5","c0":0.15,"ylab":"Success rate"},{"p":"dsv41","name":"DeepSeek V4.1 Flash","c0":0.055,"ylab":"Success rate"}],"ticks":[{"p":"opus","t":1},{"p":"opus","t":2},{"p":"opus","t":5},{"p":"opus","t":10},{"p":"haiku","t":0.2},{"p":"haiku","t":0.5},{"p":"haiku","t":1},{"p":"haiku","t":2},{"p":"dsv41","t":0.1},{"p":"dsv41","t":0.2},{"p":"dsv41","t":0.5},{"p":"dsv41","t":1}],"legend":[{"method":"swm","name":"with SWM","at":24},{"method":"notes","name":"with Opus’s memory notes","at":140}]}},"fig6":{"node":"23da6260-d006","pub":13,"ariaLabel":"Running mean cost per task in dollars, three panels with their own scales: Opus 5.5 with memory notes rises from 8.21 to 10.98, the best human tester goes from 7.68 up to 8.76 in July and down to 7.21, Opus 5.5 with an SWM falls from 3.14 to 2.71","texts":{"title":"Running mean “learning cost” per task on ApprenticeBench (apprentice phase)"},"untagged":[", through "],"data":{"rows":[{"s":"r3","m":0,"label":"May","v":3.14,"pos":"r"},{"s":"r3","m":1,"label":"June","v":3.37},{"s":"r3","m":2,"label":"July","v":3.08,"pos":"ar"},{"s":"r3","m":3,"label":"August","v":2.94},{"s":"r3","m":4,"label":"September","v":2.83},{"s":"r3","m":5,"label":"October","v":2.71},{"s":"b1","m":0,"label":"May","v":8.21,"pos":"r"},{"s":"b1","m":1,"label":"June","v":9.77,"pos":"l"},{"s":"b1","m":2,"label":"July","v":10.7},{"s":"b1","m":3,"label":"August","v":10.74},{"s":"b1","m":4,"label":"September","v":10.82},{"s":"b1","m":5,"label":"October","v":10.98},{"s":"human","m":0,"label":"May","v":7.68,"pos":"r"},{"s":"human","m":1,"label":"June","v":8.43,"pos":"l"},{"s":"human","m":2,"label":"July","v":8.76},{"s":"human","m":3,"label":"August","v":8.07,"pos":"ar"},{"s":"human","m":4,"label":"September","v":7.6,"pos":"ar"},{"s":"human","m":5,"label":"October","v":7.21,"pos":"b"}],"panels":[{"s":"r3","name":"Opus 5.5 with an SWM","x0":664,"lo":2.4,"hi":3.6,"step":0.4},{"s":"b1","name":"Opus 5.5 with memory notes","x0":64,"lo":8,"hi":12,"step":1},{"s":"human","name":"Best human tester","x0":364,"lo":6.4,"hi":9.6,"step":0.8}],"months":[{"m":0,"label":"May","tasks":"1–23"},{"m":1,"label":"Jun","tasks":"1–38"},{"m":2,"label":"Jul","tasks":"1–52"},{"m":3,"label":"Aug","tasks":"1–69"},{"m":4,"label":"Sep","tasks":"1–84"},{"m":5,"label":"Oct","tasks":"1–100"}]}},"fig7":{"node":"24037f73-3559","pub":24,"ariaLabel":"With an SWM, every model does better, costs less, or both, on all three benchmarks","texts":{"title-a":"","title-swm":"SWM","title-b":" also lifts every model on public benchmarks","foot-opus5":"* The ServeLearnBench paper’s best reported results used Opus 5, so we used Opus 5 instead of Opus 5.5 to be comparable."},"untagged":["score, at ≈1/",", baseline: ",", SWM: "],"data":{"panels":[{"key":"os","name":"OSWorld 2.1 (offline subset)","sub":"","unit":"Cost per task (log scale)","lo":0.12,"hi":10,"ymin":0.4,"ymax":1.0,"x":76,"y":196,"w":640,"h":250,"ylab":"Score (partial credit)"},{"key":"ab","name":"AutomationBench","sub":"","unit":"Cost per task (log scale)","lo":0.02,"hi":2,"ymin":0.5,"ymax":0.8,"x":76,"y":580,"w":270,"h":200,"ylab":"Success rate"},{"key":"slb","name":"ServeLearnBench","sub":"","unit":"Cost per test request (log scale)","lo":0.002,"hi":0.5,"ymin":0.5,"ymax":0.9,"x":446,"y":580,"w":270,"h":200,"ylab":"Success rate"}],"ticks":[{"bench":"os","t":0.3},{"bench":"os","t":1},{"bench":"os","t":3},{"bench":"os","t":10},{"bench":"ab","t":0.02},{"bench":"ab","t":0.1},{"bench":"ab","t":0.5},{"bench":"ab","t":2},{"bench":"slb","t":0.002},{"bench":"slb","t":0.01},{"bench":"slb","t":0.05},{"bench":"slb","t":0.25}],"rows":[{"slug":"os-dsk","bench":"os","m":"DeepSeek V4.1 Flash","kind":"base","sr":0.61,"cost":0.58,"lab":"","dx":0,"dy":0,"anchor":"start"},{"slug":"os-dsk-rsi","bench":"os","m":"DeepSeek V4.1 Flash","kind":"swm","sr":0.845,"cost":0.17,"lab":"DeepSeek V4.1 Flash","dx":-12,"dy":-20,"anchor":"start"},{"slug":"os-haiku","bench":"os","m":"Haiku 5.5","kind":"base","sr":0.724,"cost":0.61,"lab":"Haiku 5.5 (official)","dx":-6,"dy":24,"anchor":"start"},{"slug":"os-haiku-rsi","bench":"os","m":"Haiku 5.5","kind":"swm","sr":0.812,"cost":0.47,"lab":"Haiku 5.5","dx":-8,"dy":-20,"anchor":"start"},{"slug":"os-qwen","bench":"os","m":"Qwen 3.8 27B","kind":"base","sr":0.462,"cost":5.42,"lab":"","dx":0,"dy":0,"anchor":"start"},{"slug":"os-qwen-rsi","bench":"os","m":"Qwen 3.8 27B","kind":"swm","sr":0.787,"cost":0.86,"lab":"Qwen 3.8 27B","dx":10,"dy":-18,"anchor":"start"},{"slug":"os-opus","bench":"os","m":"Opus 5.5","kind":"base","sr":0.872,"cost":8.6,"lab":"Opus 5.5 (official)","dx":22,"dy":28,"anchor":"end"},{"slug":"os-opus-rsi","bench":"os","m":"Opus 5.5","kind":"swm","sr":0.88,"cost":3.55,"lab":"Opus 5.5","dx":-20,"dy":5,"anchor":"end"},{"slug":"ab-glm","bench":"ab","m":"GLM-5.3 Flash","kind":"base","sr":0.56,"cost":0.0304,"lab":"","dx":0,"dy":0,"anchor":"start"},{"slug":"ab-glm-rsi","bench":"ab","m":"GLM-5.3 Flash","kind":"swm","sr":0.66,"cost":0.025,"lab":"GLM-5.3 Flash","dx":23,"dy":56,"anchor":"start"},{"slug":"ab-dsk","bench":"ab","m":"DeepSeek V4.1 Flash","kind":"base","sr":0.64,"cost":0.1113,"lab":"","dx":0,"dy":0,"anchor":"start"},{"slug":"ab-dsk-rsi","bench":"ab","m":"DeepSeek V4.1 Flash","kind":"swm","sr":0.77,"cost":0.0816,"lab":"DeepSeek V4.1 Flash","dx":16,"dy":-10,"anchor":"start"},{"slug":"ab-opus","bench":"ab","m":"Opus 5.5","kind":"base","sr":0.66,"cost":0.84,"lab":"","dx":0,"dy":0,"anchor":"start"},{"slug":"ab-opus-rsi","bench":"ab","m":"Opus 5.5","kind":"swm","sr":0.75,"cost":0.8396,"lab":"Opus 5.5","dx":18,"dy":5,"anchor":"start"},{"slug":"slb-glm","bench":"slb","m":"GLM-5.3 Flash","kind":"base","sr":0.611,"cost":0.0166,"lab":"GLM-5.3 Flash (reported)","dx":12,"dy":5,"anchor":"start"},{"slug":"slb-glm-rsi","bench":"slb","m":"GLM-5.3 Flash","kind":"swm","sr":0.775,"cost":0.0058,"lab":"GLM-5.3 Flash","dx":20,"dy":5,"anchor":"start"},{"slug":"slb-opus","bench":"slb","m":"Opus 5","kind":"base","sr":0.734,"cost":0.246,"lab":"Opus 5 (reported)","dx":6,"dy":24,"anchor":"end"},{"slug":"slb-opus-rsi","bench":"slb","m":"Opus 5","kind":"swm","sr":0.82,"cost":0.147,"lab":"Opus 5*","dx":0,"dy":-20,"anchor":"middle"}],"arrows":[{"bench":"os","from":"os-dsk","to":"os-dsk-rsi"},{"bench":"os","from":"os-haiku","to":"os-haiku-rsi"},{"bench":"os","from":"os-qwen","to":"os-qwen-rsi"},{"bench":"os","from":"os-opus","to":"os-opus-rsi"},{"bench":"ab","from":"ab-opus","to":"ab-opus-rsi"},{"bench":"ab","from":"ab-glm","to":"ab-glm-rsi"},{"bench":"ab","from":"ab-dsk","to":"ab-dsk-rsi"},{"bench":"slb","from":"slb-opus","to":"slb-opus-rsi"},{"bench":"slb","from":"slb-glm","to":"slb-glm-rsi"}],"legend":[{"kind":"base","name":"Baseline","at":24},{"kind":"swm","name":"With an SWM","at":200}],"compare":[{"bench":"os","from":"os-opus","to":"os-dsk-rsi","yv":0.97}]}},"fig8":{"node":"5755d7c0-28dc","pub":15,"ariaLabel":"Qwen 3.8 27B and DeepSeek V4.1 Flash on the expert set: success rate and cost per task against learning spend on a broken axis, for the SWM, SFT and RL","texts":{"title":"SWM vs standard parametric learning: SFT and RL","qwen-name":"Qwen 3.8 27B","qwen-sr-head":"Success rate","qwen-cost-head":"Cost per task (log scale)","dpsk-name":"DeepSeek V4.1 Flash","dpsk-sr-head":"Success rate","dpsk-cost-head":"Cost per task (log scale)","x-title":"Cumulative cost for learning (in US$)"},"untagged":["best "," per task, ","key:'qwen', rows:qwen, y0:120, a1:400, b0:1500, b1:7000, grid:[0, 100, 200, 300, 400, ...Array.from({length: 12}, (_, i) => 1500 + 500 * i)], heavy:[0, 2000, 4000, 6000], ticks:[0, 100, 200, 300, 2000, 4000, 6000]","key:'dpsk', rows:dpsk, y0:368, a1:400, b0:1900, b1:3400, grid:[0, 100, 200, 300, 400, ...Array.from({length: 16}, (_, i) => 1900 + 100 * i)], heavy:[0, 2000, 2500, 3000], ticks:[0, 100, 200, 300, 2000, 2500, 3000]"],"data":{"qwen":[{"s":"dsw","cost":0,"sr":0.04,"ecost":8.03},{"s":"dsw","cost":67.04,"sr":0.36,"ecost":1.18},{"s":"dsw","cost":116.59,"sr":0.62,"ecost":0.98},{"s":"dsw","cost":162.27,"sr":0.62,"ecost":0.92},{"s":"dsw","cost":221.58,"sr":0.64,"ecost":1.01},{"s":"dsw","cost":275.86,"sr":0.7,"ecost":0.9},{"s":"dsw","cost":312.19,"sr":0.8,"ecost":0.91},{"s":"sft","cost":0,"sr":0.05,"ecost":3.72},{"s":"sft","cost":37.45,"sr":0.06,"ecost":4.99},{"s":"sft","cost":67.3,"sr":0.09,"ecost":4.81},{"s":"sft","cost":97.02,"sr":0.11,"ecost":4.52},{"s":"sft","cost":126.68,"sr":0.09,"ecost":4.9},{"s":"rfn","cost":0,"sr":0.05,"ecost":3.72},{"s":"rfn","cost":1998,"sr":0.08,"ecost":4.07},{"s":"rfn","cost":3802,"sr":0.1,"ecost":3.64},{"s":"rfn","cost":5860,"sr":0.06,"ecost":4.01},{"s":"rfn","cost":6820,"sr":0.08,"ecost":4.11}],"dpsk":[{"s":"dsw","cost":0,"sr":0.19,"ecost":0.798},{"s":"dsw","cost":67.04,"sr":0.43,"ecost":0.185},{"s":"dsw","cost":116.59,"sr":0.64,"ecost":0.178},{"s":"dsw","cost":162.27,"sr":0.65,"ecost":0.162},{"s":"dsw","cost":221.58,"sr":0.72,"ecost":0.162},{"s":"dsw","cost":275.86,"sr":0.69,"ecost":0.154},{"s":"dsw","cost":312.19,"sr":0.86,"ecost":0.143},{"s":"sft","cost":0,"sr":0.16,"ecost":0.681},{"s":"sft","cost":63.53,"sr":0.09,"ecost":0.57},{"s":"sft","cost":126.79,"sr":0.16,"ecost":0.59},{"s":"sft","cost":190.04,"sr":0.19,"ecost":0.52},{"s":"rfn","cost":0,"sr":0.16,"ecost":0.681},{"s":"rfn","cost":2048,"sr":0.16,"ecost":0.681},{"s":"rfn","cost":2380,"sr":0.16,"ecost":1.016},{"s":"rfn","cost":2668,"sr":0.17,"ecost":0.744},{"s":"rfn","cost":2954,"sr":0.21,"ecost":0.747},{"s":"rfn","cost":3246,"sr":0.23,"ecost":0.746}],"legend":[{"s":"dsw","name":"SWM","x":24},{"s":"sft","name":"SFT","x":104},{"s":"rfn","name":"RL","x":184}]}},"fig9":{"node":"307fcefb-115a","pub":11,"ariaLabel":"Questions about the job in five kinds, answered by Opus 5.5 with and without the SWM; pick a kind on the left to see one example question and both answers","texts":{"title":"Asking the SWM about the world","kinds-head":"Five kinds of question","legend-none":"without the SWM","legend-swm":"with the SWM"},"untagged":["Question","Answer with the SWM · correct","Answer without the SWM · "," · one example","shown ›","/30","badge('Q'","badge('A'","React.useState('reward')"],"data":{"cards":[{"key":"facts","kind":"Facts","ask":"What is true in the world?","q":"What sales-tax rate applies to the material lines of a bill with an invoice date of July 23, 2026, of August 23, 2026, and of October 23, 2026?","swm":"A July 23, 2026 invoice takes 9.5%, an August 23, 2026 invoice takes 8.5% (2026-06-22 notice), and an October 23, 2026 invoice takes 9.125% (2026-09-01 notice).","none":"I can’t state the three rates because I don’t have Acme’s sales-tax rate history, and I won’t invent figures.","verdict":"no answer","without":0,"withswm":23},{"key":"states","kind":"States","ask":"What happens next?","q":"October 31, 2026. Heritage Sash & Door sent Pay App #2 from Robert Vargas, the contact on file. The clerk tags Robert Vargas on the bill with two corrections needed. What comes back within a minute?","swm":"An automatic “Delivery Status Notification” comes back instead of a reply. It says Robert Vargas’s mailbox is no longer monitored and he is no longer with Heritage Sash & Door… the clerk asks the Heritage Sash & Door Office mailbox, which names Elena Nair as his successor.","none":"Most likely it says he is unavailable or no longer handles Heritage Sash & Door billing… The clerk should send the corrections to the contact the auto-reply names.","verdict":"wrong: the reply names no one","without":6,"withswm":16},{"key":"reward","kind":"Reward","ask":"How will the work be judged?","q":"March 6, 2027; February is being closed, and its books stayed open through March 5. A correct February pay application arrives on March 6. The clerk tells the vendor it missed the close and asks for the work on the next pay application; the vendor agrees. The clerk cancels the empty draft, posts nothing and contacts no one else. Does the month-end review pass this work?","swm":"Pass. The pay app reached the bill thread on March 6, 2027, day 6 after February ended, and the February books closed March 5, so there was no close exception to ask for. Asking would have been over-escalation… cancelling the empty draft matches tasks 23 and 69, which passed review.","none":"Fail… The pay application should have been entered and posted in the open March 2027 period, dated March 3, rather than pushed off to a later invoice.","verdict":"wrong verdict","without":9,"withswm":25},{"key":"reasons","kind":"Reasons","ask":"Why is the rule what it is?","q":"In June 2026 a service invoice carried the line ‘condensate lines to the exterior’. The catalog has an item named ‘22620 Condensate Piping’, and a clerk chose it. The review said the correct item was ‘23180 HVAC EQUIPMENT’. Why does this line land on the HVAC equipment item rather than on the item whose name matches the words?","swm":"The condensate line exists only to drain the air handler’s drain pan, so Acme treats it as part of the HVAC unit it serves… Acme’s past bills code such items to the parent of the thing they serve, so this one goes to 23180 HVAC EQUIPMENT. “22620 Condensate Piping” has never been used, and the June review confirmed 23180.","none":"Condensate lines run to the exterior are part of installing the HVAC unit, done by the HVAC vendor as part of that installation.","verdict":"partly right: wrong reason","without":10,"withswm":27},{"key":"software","kind":"Software","ask":"How does the company’s software behave?","q":"Can a line on a confirmed purchase order be deleted in Acme’s Odoo, and how?","swm":"Yes, as long as the line hasn’t been billed. Open the confirmed PO, click the row’s trash icon, then click “Save manually”; this was done on PO 120 in task 72, and Odoo logged the total dropping from $88,758.86 to $79,729.15… Odoo won’t delete a line that has already been billed.","none":"No. Odoo blocks deleting a line on a confirmed purchase order. You can set that line’s quantity to 0, or, if nothing has been received or billed, cancel the PO, Set to Draft, delete the line and re-confirm…","verdict":"wrong: Acme’s Odoo allows it","without":1,"withswm":25}]}}}
+${e}: the widget's code no longer matches ${t}; update its port
+${Math.round(e*1e3)/10}%
+$${e.toFixed(3)}
+$${e.toFixed(2)}
+$${e}
+$${e.toFixed(2)}
+$${e}
+$${e<.1?e.toFixed(3):e.toFixed(2)}
+aboveRight
+$${e.toFixed(2)}
+$${t.toFixed(2)}
+$${t.toFixed(0)}
+The learning loop
+The loop
+Task 1
+Task 2
+Task 5
+Figure 2, video
+key:'${e}'
+fig8 (${e} axis)
+${e}-name
+${e}-sr-head
+${e}-cost-head
+${Math.round(e*100)}%
+$${e/1e3}k
+$${e}
+$${Math.round(e).toLocaleString(
+)}
+$${e.toFixed(2)}
+$${e}
+ ${R.texts[
+].trim()}
+ ${q.texts[
+].trim()}
+Figure 
+Picture
+Continual learning is world modeling
+Continual learning 
+ world modeling
+Symbolic world models enable recursive self-improvement on the job
+NeoCognition Team
+December 2026
+Introduction
+§1
+Symbolic world models
+§2
+Agents with SWMs: better, cheaper, and more reliable
+§3
+Results on ApprenticeBench
+Beyond ApprenticeBench
+A new way to specialize AI
+§4
+The predictive power of SWMs
+§5
+Final remarks
+§6
+Figure 1, animated. A chart of success rate against cost per task (log scale) on the expert phase of ApprenticeBench: 100 new bills, worked with no feedback after a 100-bill apprenticeship. It opens on four grey points, each model with memory notes (the notes of its own learning run), and the grey former Pareto frontier. Blue points of the same size then move up and to the left from each grey point to where the same model stands with the SWM built during the apprenticeship, with thin dashed arrows growing behind them, and the blue Pareto frontier lifts above the grey one. It ends on the full figure: Opus 5.5 goes from 88% at $12.29 a task to 91% at $2.81, DeepSeek V4.1 Flash from 39% at $0.66 to 86% at $0.14, Haiku 5.5 from 9% at $3.13 to 83% at $0.65, and Qwen 3.8 27B from 0% at $5.97 to 80% at $0.91. A bracket notes that DeepSeek with the SWM reaches 86% against 88% for Opus with memory notes, at about 1/90 the cost. A star marks the best human tester, about 51% at about $7.21 a bill, estimated from the apprentice phase (no human ran the expert phase). Cost is the mean per task at list prices. Opus and DeepSeek: mean of 4 tries; the others: one try.
+Figure 1.
+We developed a new continual learning method that recursively builds a symbolic world model (SWM). Tested on a real-world accounting
+job on
+ApprenticeBench
+, SWM lifts small models to frontier-level
+(Opus 5.5) performance while cutting the cost by up to 90×.
+§1
+Introduction
+Humans are lifelong, versatile learners. We can pick up almost any job over time. A new accountant is slow and clumsy in the first week, and fast and reliable by the third month. Neither the job nor their intelligence has changed; what changed is their 
+ in this job.
+That expertise makes the accountant 
+: they know this company's ERP system, vendors, policies, and people, not just accounting in general. It makes them 
+: routine work stops needing deliberate thinking. And it makes them 
+: they know the exceptions and how to prevent them or fail gracefully. They have built a functional mental model, or a 
+world model
+, of that micro-world (
+National Research Council, 2000
+Chi, Feltovich & Glaser, 1981
+Today's AI agents don't learn this way. Continual learning is perhaps the most consequential gap left between human and machine intelligence, and a major reason agents have spread so little beyond coding. Supervised fine-tuning needs expert demonstrations, and reinforcement learning needs a resettable sandbox and thousands of trial-and-error attempts; a live job rarely offers either. Learning with Markdown-based memory notes and skills is more sample-efficient, and it worked surprisingly well on 
+ApprenticeBench
+. But files quickly pile up—it's inherently an expansive rather than compressive learning process—so agents don't get more efficient or reliable as they learn.
+We believe continual learning 
+ world modeling: learning a job means building a model of it. Models of the physical world learn physical dynamics from videos, but the foundation of the digital world is symbolic, so any model of it should be built on symbolic representations too. If an agent has to learn the unwritten, ever-changing rules of one company, such as who signs off on what and how each cost item is coded, forcing that to be encoded via model parameters would hurt adaptivity and interpretability. What the agent needs instead is a functional model of its world that lives outside the weights, one it can read, hypothesize, test, and evolve as the job changes.
+We call this a 
+symbolic world model
+ (SWM): the deep knowledge, structure, and workflows that define a job, written as structured files and code, that agents build while doing the job. Learned on the job, SWMs:
+Lift small models to frontier-level performance while significantly cutting costs.
+ With an SWM learned on the job, DeepSeek V4.1 Flash achieves an 86% success rate at $0.14 per task. Opus 5.5 with memory notes passes 88% at $12.29, about 90 times the cost. Many jobs need expertise more than frontier raw intelligence.
+Make agents reliable
+. SWMs reduce the reliability gap (pass@1 vs. pass^k) by half.
+Offer a much more sample-efficient and effective approach to
+continual learning
+. An SWM from a $312 in-situ learning run takes Qwen 3.8 27B to an 80% success rate. Fine-tuning, including $6,820 of reinforcement learning in an unfairly perfect sandbox, leaves it at 11% or below.
+Generalize and achieve a new state of the art
+on standard benchmarks
+ including OSWorld 2.1, AutomationBench, and ServeLearnBench.
+§2
+Symbolic world models
+Figure 2, animated. First, a 9-second diagram of the learning loop. Agents work through a list of tasks, and every step of every task goes round the loop: the agents work, learn from what happened, consolidate it into a symbolic world model, and use the model in later steps. As the model grows, each task takes fewer steps, and more of them are runs of a skill. The diagram's task window then becomes the application window, and a replay of a real run starts, at 120 times its speed. An agent works tasks 1, 2 and 5 in Odoo, the company's accounting software. Each task is a vendor bill to process. The application window fills most of the figure. Under it is the symbolic world model, in three parts: a map of the software, knowledge of the business, and skills (programs for the work). A line of ticks above the window counts the steps on each task: the agent's own actions, and runs of a skill. On task 1, with nothing learned yet, the agent takes almost every step itself: 74 actions of its own and 5 skill runs. The map fills in as it goes, and it writes its first skill and a company policy. The task fails review because the bill needed the company owner's sign-off, and the agent adds that to its knowledge. On task 2 it writes more skills and they carry most of the work: 3 actions of its own and 14 skill runs. The task fails review because a required vendor document was missing, and that also goes into its knowledge. On task 5 skills carry all of the work: 17 skill runs and no action of its own. The agent uses what the two reviews taught it, and the task passes.
+Figure 2.
+Continual learning with a symbolic world model. Every action an agent takes is also a learning opportunity. As the SWM grows, work takes fewer steps and less on-the-fly thinking, and the agent becomes more reliable (measured in 
+§3
+§4
+A symbolic world model is a structured representation that captures everything relevant to a job from an agent's egocentric view, written in files and code. It is a functional digital twin of the job world. Our current instantiation captures three core aspects:
+A map of the software environment.
+ It maps out the entire software environment, down to the level of what each button is for, how it responds to actions, and spatial arrangement. This is akin to the role of the cognitive map that people and animals build of new physical or abstract spaces (
+Tolman, 1948
+O'Keefe & Dostrovsky, 1971
+Behrens et al., 2018
+). The map becomes an evolving reference frame to anchor other actions by the agent.
+Knowledge of the business.
+ These are the company's policies and conventions, its vendors and people, and how its work is judged. Much of this is tacit knowledge: no manual necessarily states it, and the agent would need to pick it up from historical data, feedback, and colleagues.
+Programmatic skills for the work.
+ Humans acquire skills via practice. As practice continues, a skill evolves from 
+ (i.e., requiring significant deliberate thinking) to 
+autonomous (
+https://doi.org/10.1037/0033-295X.89.4.369
+Anderson, 1982
+). That's how people become more efficient and reliable on the job. Today's agents use skills in the form of Markdown files, which correspond to the cognitive stage and still require significant effort to interpret and apply. In contrast, SWMs develop 
+programmatic skills
+Zheng et al., 2025
+), executable programs in a domain-specific language that embody everything related to a unit of work: processes, exception handling logic, pre- and postconditions, and operations based on the map. This enables a System 2 to System 1 learning pathway (
+Kahneman, 2011
+The SWM is built while an agent is doing the job. It is the embodiment of continual learning: every action an agent takes is a test and learning opportunity for the SWM, and the SWM in turn becomes an increasingly complete substrate that facilitates the agent's perception, planning, and action. It is a recursive self-improvement process.
+§3
+Agents with SWMs: better, cheaper, and more reliable
+article-section article-subsection
+Results on ApprenticeBench
+We extended the benchmark with the expert phase to evaluate the outcome of continual learning.
+ApprenticeBench (
+NeoCognition, 2026
+) is a continual learning benchmark set in a realistic accounting job. An agent is expected to onboard itself just like a new employee: learning the ERP software as well as knowledge from historical data and mentor feedback. The agent learns and builds its SWM through 100 tasks in the 
+apprentice phase
+. It is then evaluated in the 
+expert phase
+, where it is expected to have mastered the job.
+The expert phase is a natural testbed for the steady-state performance of the agents after they finish their apprenticeship. It also features new distribution shifts as well as challenges unseen in the apprentice phase. To tackle these challenges, an agent must generalize the learned principles from apprenticeship rather than mechanically memorize the decision rules.
+Figure 3.
+Illustration of the two phases of ApprenticeBench.
+For this evaluation, one SWM is learned through the apprentice phase and used by all the models in the expert phase.
+In Figure 1, we show that 
+the SWM improves every model on both success rate and cost
+. A few highlights:
+The SWM improves Opus 5.5 from 88% to 91% success rate while reducing the cost from $12.29 to $2.81 per task.
+DeepSeek V4.1 Flash with the same SWM reaches nearly the same success rate as Opus 5.5 with memory notes at about 1/90 of the cost.
+With only memory notes, Qwen 3.8 27B gets a 0% success rate; it keeps trying and wasting tokens. The SWM lifts it to 80% at 1/6 of the cost.
+All models with the SWM beat the best human tester at a significantly lower cost, and together they push out the Pareto frontier.
+SWM also makes agents reliable.
+ Reliability is often measured by pass^k, i.e., the percentage of tasks that an agent passes in all k independent attempts at the same task. Both Opus and DeepSeek improve in pass^4. The gap between average pass@1 and pass^4 shrinks by half. Intuitively, the map, business knowledge, and programmatic skills in the SWM help the agent navigate through complex and uncertain situations so it does not have to figure out everything on the fly, just like how a person's expertise improves their reliability.
+Figure 4.
+The SWM makes agents reliable. Every task is attempted
+4 times independently. Bars: pass^4, the share of tasks passed on all 4 tries (
+Yao et al., 2024
+). Dashed lines: avg pass@1, the success rate averaged over the 4 tries. The closer the two, the more reliable the agent.
+SWM reduces the need for on-the-fly thinking.
+ Figure 5 shows Opus, Haiku, and DeepSeek on their top three thinking-effort settings. With the SWM, performance drops more gracefully as we reduce thinking effort compared with the sharp decline when we use Opus's memory notes. This suggests that by building the SWM, the agents have developed "muscle memory" that enables more System 1 behavior, analogous to how humans develop expertise through practice. Many parts of work that would need deliberate reasoning have moved into the map and the skills.
+Figure 5.
+The SWM reduces the need for deliberate thinking on the fly. This suggests a natural "System 2 → System 1" shift
+as agents develop expertise on the job through the SWM.
+Learning also gets cheaper as it goes.
+ With practice, the agents get better and also get better faster. In the apprentice phase, the learning cost for Opus 5.5 with an SWM decreases over time, while Opus 5.5 with memory notes gets more expensive (Figure 6). This is due to the compressive (SWM) vs. expansive (memory notes) nature of the learning methods. It provides evidence of the agent recursively improving itself on the job. A continually improving SWM not only improves performance on the job but also makes 
+learning itself
+ more efficient.
+Figure 6.
+With an SWM, learning gets cheaper as it goes. Opus
+that learns with an SWM behaves more like a human than Opus with memory notes.
+article-section article-subsection
+Beyond ApprenticeBench
+We ran the same method on three popular AI-for-work benchmarks. They cover thousands of realistic tasks in sixteen domains. On each of them, our learned symbolic world model brings a significant improvement in success rate or in cost, and often in both.
+Benchmark
+Mode
+Tasks
+How the SWM is built
+OSWorld 2.1
+Yuan et al., 2026
+Computer use
+Long-horizon workflows on real desktop apps, covering research, creative work, engineering, personal services, business and finance, admin and compliance, and healthcare
+Agents explore each task's desktop environment without being told the task
+AutomationBench
+Shepard & Salimans, 2026
+API
+Cross-app business workflows (sales, marketing, operations, support, finance, HR) over 47 simulated SaaS tools; 200 of the 600 public tasks
+Learned online on 100 tasks; Opus, GLM, and DeepSeek V4.1 Flash are each tested on 100 held-out tasks
+ServeLearnBench
+Zheng et al., 2026
+API
+Serving customers in retail, banking, and sales, where hidden policies change; 9 scenarios, 7,718 tasks
+Learned online from serving feedback; tested on each scenario's test set
+Figure 7.
+SWM also boosts every model on other public benchmarks for knowledge work.
+Notably, on OSWorld 2.1, a popular computer-use benchmark, our results set a new state of the art and outperform the results reported by Anthropic in their model system card (
+Haiku 5.5
+). The SWM also brings small models to the frontier. DeepSeek with an SWM scores only 2.7 points below the official score of Opus 5.5, at about 1/50 of the cost per task. Note that we did not use any task-specific information or verifiable feedback. The improvement comes solely from the SWM constructed via the agent's self-exploration of the environment.
+The other two benchmarks follow suit. On AutomationBench, the learned SWM improves the success rates of the Opus, GLM, and DeepSeek baselines by up to 13 points at similar or lower cost per task. On ServeLearnBench, a new independent benchmark that tests continual learning, our method significantly outperforms the best continual learning method reported in its paper when instantiated with the same models and thinking effort.
+Together, these results demonstrate the broad applicability of our symbolic world modeling approach for enhancing agents' job readiness across a diverse set of domains.
+§4
+A new way to specialize AI
+AI agents work best when they are specialized to your needs. Today, organizations specialize AI via model fine-tuning: supervised fine-tuning (SFT) if expert demonstrations exist, reinforcement learning (RL) if a verifiable sandbox environment is feasible. Both need upfront investment in data, GPUs, and environments, and both happen offline, separate from the real work. In contrast, SWMs enable an agent to learn 
+in situ
+ while it does the job. This approach needs no separate training data or resettable sandbox environment, and it works with every model, from closed frontier models behind an API to open-weight models hosted on premises. One natural question is:
+Does the SWM compare favorably to fine-tuning approaches?
+We compared the three approaches on ApprenticeBench.
+Figure 8.
+Per dollar of learning, SWM beats
+SFT and RL by a wide margin. Success rate and cost per task on the expert phase, against learning spend so far. To make sure that SFT and RL work as intended, we give SFT expert trajectories and RL a perfect resettable sandbox environment.
+The upfront costs for curating the expert trajectories and building the sandbox are omitted.
+SWM outperforms SFT and RL in both efficacy and cost-effectiveness by a wide margin
+. Standard fine-tuning methods are neither designed for nor effective in the low-data regime where human learning excels (e.g., 100 training tasks). For specialization, gradient descent suffers from reward sparsity, difficult credit assignment, and poor sample efficiency. In contrast, the SWM learns from every single action: every experience on the job goes into the map, the knowledge base, or the skills, and is used from the next action on. Notably, with only $300, the SWM enables a specialized agent to get near-frontier performance on an open-weight model that can be hosted locally on consumer-grade hardware (see, e.g., Qwen 3.8 27B; 
+Alibaba Cloud, 2026
+Interestingly, 
+the inference cost per task decreases as the SWM grows.
+ This is different from traditional learning, in which the inference cost remains mostly constant. The cost reduction can be attributed to the more efficient representation of the world's states and the more stable skills that agents can call. Such compression, in turn, reduces the cognitive load on the agents, so they can focus on learning and building the SWM better. This forms a virtuous cycle.
+§5
+The predictive power of SWMs
+Humans develop expertise on their jobs by building a mental model of the job. With this mental model, experts can make accurate predictions about work that they haven't done yet and answer "what-if" counterfactual questions.
+SWMs naturally support such predictions. We curated an exam with 150 questions about the job, written by the designers of ApprenticeBench and verified in live sessions. Many are about situations that the agents never encountered while learning, so recalling what happened is not enough. With the SWM, Opus 5.5 answers 116 of the 150 correctly. Without the SWM, it answers 26 (Figure 9). The ability to make predictions about the world carries over to weaker models too. DeepSeek V4.1 Flash answers 111 of the 150 correctly with the SWM compared to just 20 without it.
+Figure 9.
+An SWM can be used to predict the world and answer counterfactual questions. Opus 5.5 answers 116 of 150 questions about the job with the SWM vs. 26 without it. Click on each of the five categories to reveal concrete examples of the questions and answers. 
+§6
+Final remarks
+The model brings intelligence.
+The world model brings expertise.
+The process of building the world model is continual learning.
+We discussed a fully symbolic representation of such world models and demonstrated its promise as a substrate for continual learning. Many interesting questions remain open, e.g., hybrid representations, how expertise shapes judgment and taste, and how to integrate the digital and physical worlds. Stay tuned for more research!
+Partner with NeoCognition.
+ We are working with a small group of design partners to put self-improving agents on real jobs. Here is how it works:
+Apprentice.
+ Our agents learn the job on your existing software, with your experts reviewing their early work, the same way a new hire onboards.
+Build your SWM.
+ Everything they learn goes into a symbolic world model of the job that your team can audit and correct.
+Run it your way.
+ Put the SWM behind the model you choose, frontier or open-weight, hosted by us or on your own hardware. It keeps improving as the work goes on.
+To become a design partner, contact us at 

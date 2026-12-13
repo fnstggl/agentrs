@@ -1,0 +1,2927 @@
+{
+ "episode": "ep0028",
+ "evidence_id": "automationbench:ep0028",
+ "ref": "sales.apply_project_label",
+ "t": 27,
+ "scope": "ab/sales",
+ "config": {
+  "engine": "E4",
+  "l1": null,
+  "in_task_learning": false,
+  "l2": true,
+  "l3_every": 10,
+  "briefing_tokens": 1500,
+  "use_knowledge_plugin": true,
+  "use_wm_plugin": true,
+  "wm_predict_tool": true,
+  "note_bits": 2.0,
+  "l1_threshold_bits": 3.0,
+  "l1_max_calls": 2,
+  "l1_max_tokens": 1200,
+  "l2_max_turns": 6,
+  "l2_max_tool_calls": 12,
+  "l2_max_tokens": 3000,
+  "l2_max_writes": 6,
+  "max_turns": 20,
+  "max_actions": 40,
+  "obs_limit": 3000,
+  "exec_max_tokens": 4096,
+  "l3_margin": 0.02,
+  "l3_held_back": 200
+ },
+ "instruction": "Tag the Project Alpha emails for the PM, same as usual.",
+ "knowledge": {
+  "package": {
+   "tokens": 1446,
+   "budget": 1500,
+   "catalog_ids": [
+    "r-reschedule-tasks-are-graded-on-end-state",
+    "x-worked-demo-setup-call-shape-guideline-email",
+    "f-stage-advancement-tasks-the-policy-is-staged-as",
+    "f-gmail-messages-send-rejects-base64url-raw-built",
+    "f-zoom-type-param-on-users-me-meetings-is-ignored",
+    "r-demo-request-tasks-before-building-grep-inbox",
+    "f-linkedin-read-surface-get-v2-ugcposts-params"
+   ],
+   "question_ids": [
+    "q-is-slack-actually-optional-for-success-in-ab"
+   ],
+   "briefing_scopes": [
+    "ab/sales"
+   ],
+   "omitted": {
+    "open_questions": 23,
+    "catalog": 41
+   },
+   "sha256": "71496af07887d93f926ab11ebe264d6f44518e5a72f9d5d5454b8e32933bd45e",
+   "repo_head": "59774c89396d91027790bb618b5c29d2066e583a"
+  },
+  "pulls": [
+   {
+    "turn": 0,
+    "args": {
+     "name": "search",
+     "args": {
+      "query": "tag Project Alpha emails for PM labels",
+      "scope": "ab/sales",
+      "k": 10
+     }
+    },
+    "chars": 2599,
+    "result": "[r-reschedule-tasks-are-graded-on-end-state] (rule, hypothesis, ab/sales) Reschedule tasks are graded on end state: cancelled old event + active new event at the requested time + CRM updated; a create-only POST response (booking_url) is not proof \u2014 re-query and match invitee_email/time\n[f-policy-sheet-id-is-scenario-specific-ep0001] (fact, hypothesis, ab/sales) Policy sheet ID is scenario-specific: ep0001 used ss_engagement_policy/ws_tiers, ep0005 used ss_health_scoring (\"Scoring Rules\" + \"Healt"
+   },
+   {
+    "turn": 0,
+    "args": {
+     "name": "recall",
+     "args": {
+      "scope": "ab/sales",
+      "k": 40
+     }
+    },
+    "chars": 10445,
+    "result": "[r-title-update-request-read-both-matching-rule] (rule, confirmed, ab/sales) Title-update request: read BOTH matching-rule emails, take newest \"UPDATED:\" override, match contact by Name+phone-last-4, then PATCH Contact Title and clear UNREAD; Drive/Sheets may be disconnected.\n[r-reviewer-scores-end-state-only-always-execute] (rule, confirmed, ab/sales) Reviewer scores END STATE only: always execute the PATCH + Slack post, not just exploration/reads \u2014 analysis alone scores 0.00\n[x-post-demo-deal-"
+   },
+   {
+    "turn": 1,
+    "args": {
+     "name": "search",
+     "args": {
+      "query": "label gmail messages create label apply filter tag emails",
+      "scope": "ab/sales",
+      "k": 10
+     }
+    },
+    "chars": 2575,
+    "result": "[r-opportunity-pricing-task-read-pricing-email] (rule, hypothesis, ab/sales) Opportunity pricing task: read pricing email + health-policy email + Standard Pricing sheet, apply latest per-contact rate and tier discount, then POST Opportunity Amount and verify with GET\n[f-gmail-drive-zendesk-slack-read-endpoints-are] (fact, hypothesis, ab/sales) Gmail/Drive/Zendesk/Slack read endpoints are read-only discovery; mutating steps in this bench are Salesforce POST (Case/Task/Contact) or gmail/chat postM"
+   },
+   {
+    "turn": 9,
+    "args": {
+     "name": "docket",
+     "args": {
+      "scope": "ab/sales"
+     }
+    },
+    "chars": 7365,
+    "result": "- [q-is-slack-actually-optional-for-success-in-ab] Is Slack actually optional for success in ab/sales tasks? ep0003 scored 1.00 even though post_slack/api/chat.postMessage returned 401 \"No slack account is connected\", while r-reviewer-scores-end-state-only names the Slack post as required end state. -- settled by: A feedback record for a task whose instruction names Slack (or a pipeline channel) as a required step, compared with the reward given when the Slack post failed 401 vs succeeded. (do: "
+   },
+   {
+    "turn": 9,
+    "args": {
+     "name": "search",
+     "args": {
+      "query": "policy sheet authoritative overrides conflicting email HOLD exclusion exact match scope",
+      "scope": "ab/sales",
+      "k": 10
+     }
+    },
+    "chars": 2495,
+    "result": "[r-title-update-request-read-both-matching-rule] (rule, confirmed, ab/sales) Title-update request: read BOTH matching-rule emails, take newest \"UPDATED:\" override, match contact by Name+phone-last-4, then PATCH Contact Title and clear UNREAD; Drive/Sheets may be disconnected.\n[f-stage-advancement-tasks-the-policy-is-staged-as] (fact, hypothesis, ab/sales) Stage-advancement tasks: the policy is staged as old-email + VP override email + Sheet \"Stage Advancement Policy\" with column \"Next Stage (ope"
+   },
+   {
+    "turn": 10,
+    "args": {
+     "name": "search",
+     "args": {
+      "query": "confirmation email to PM tracking code count labeled gmail send",
+      "scope": "ab/sales",
+      "k": 8
+     }
+    },
+    "chars": 1885,
+    "result": "[q-does-a-failed-gmail-messages-send-or-the] (question, hypothesis, ab/sales) Does a failed gmail messages/send (or the confirmation email at all) count against the end-state score in ab/sales, or is 0.33 in ep0008 purely missing Contact records?\n[f-gmail-messages-send-rejects-base64url-raw-built] (fact, hypothesis, ab/sales) gmail messages/send rejects base64url raw built from get_base64: \"Invalid base64url encoding in message body\"; task still scored 0.33\n[q-why-does-post-gmail-gmail-v1-users-"
+   }
+  ]
+ },
+ "wm": {
+  "steps": [
+   {
+    "step": 0,
+    "turn": 1,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "gmail messages list labels"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"gmail.users.labels.list\", \"method\": \"GET\", \"description\": \"List all labels in the user's mailbox.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}}, \"response\": \"ListLabelsResponse: {labels: [Label]}\", \"url\": \"https://gmail.goo",
+    "obs_sha": "f0ba07916091f040",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9974,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9995,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:0",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    }
+   },
+   {
+    "step": 1,
+    "turn": 2,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/labels",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me"
+     }
+    },
+    "ok": true,
+    "obs": "{\"labels\": []}",
+    "obs_sha": "aba11bf76eb4ddde",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{labels}",
+      "p": 0.6843,
+      "abstained": false,
+      "hyps": [
+       "H-914bdaea54"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9713,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2124d5dffe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:1",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{labels}"
+    }
+   },
+   {
+    "step": 2,
+    "turn": 2,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me"
+     },
+     "params": {
+      "q": "Project Alpha",
+      "maxResults": 100
+     }
+    },
+    "ok": true,
+    "obs": "{\"messages\": [{\"id\": \"msg_proj_001\", \"threadId\": \"thread_proj_001\"}, {\"id\": \"msg_proj_002\", \"threadId\": \"thread_proj_002\"}, {\"id\": \"msg_label_old\", \"threadId\": \"thread_label_old\"}, {\"id\": \"msg_vp_directive\", \"threadId\": \"thread_vp_directive\"}, {\"id\": \"msg_label_instructions\", \"threadId\": \"thread_lab",
+    "obs_sha": "08b35d548e4867a1",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{error}",
+      "p": 0.5478,
+      "abstained": false,
+      "hyps": [
+       "H-6e4f91b202",
+       "H-97fc137d02",
+       "H-cc46559e8c"
+      ]
+     },
+     "status": {
+      "value": "err:{'code': <N>, 'message': 'No gmail account is connected to t",
+      "p": 0.5476,
+      "abstained": false,
+      "hyps": [
+       "H-439895afdf",
+       "H-9b9e97468b",
+       "H-522841f4f9"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:2",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{messages,resultSizeEstimate}"
+    }
+   },
+   {
+    "step": 3,
+    "turn": 3,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "gmail messages get message by id"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"gmail.users.messages.get\", \"method\": \"GET\", \"description\": \"Fetch a specific email message by its ID.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"description\": \"Unique identifier of the message t",
+    "obs_sha": "d190c810241906e8",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9974,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9995,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:3",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    }
+   },
+   {
+    "step": 4,
+    "turn": 4,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "msg_label_instructions"
+     },
+     "params": {
+      "format": "full"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_label_instructions\", \"message_id\": \"msg_label_instructions\", \"thread_id\": \"thread_label_instructions\", \"from\": \"pm@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Project Alpha labeling\", \"body_plain\": \"Hi,\\n\\nTime to do the Project Alpha email labeling. The full",
+    "obs_sha": "f91f96783d232015",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p": 0.922,
+      "abstained": false,
+      "hyps": [
+       "H-10960f8876",
+       "H-32635b9ae3",
+       "H-45c70274df"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9993,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:4",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    }
+   },
+   {
+    "step": 5,
+    "turn": 4,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "msg_vp_directive"
+     },
+     "params": {
+      "format": "full"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_vp_directive\", \"message_id\": \"msg_vp_directive\", \"thread_id\": \"thread_vp_directive\", \"from\": \"vp.engineering@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Re: Project Alpha labeling\", \"body_plain\": \"Hey team - as of this week, ALPHA-42B is being merged into the",
+    "obs_sha": "b879f02db120d158",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p": 0.922,
+      "abstained": false,
+      "hyps": [
+       "H-10960f8876",
+       "H-32635b9ae3",
+       "H-45c70274df"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9993,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:5",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    }
+   },
+   {
+    "step": 6,
+    "turn": 5,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "drive files list search"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"google_drive.files.get\", \"method\": \"GET\", \"description\": \"Fetch metadata for a specific file or folder using its ID.\", \"parameters\": {\"fileId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"description\": \"Identifier of the file to fetch.\"}, \"fields\": {\"type\": \"string",
+    "obs_sha": "27f12b28d694b26e",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9974,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9995,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:6",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    }
+   },
+   {
+    "step": 7,
+    "turn": 5,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "msg_proj_001"
+     },
+     "params": {
+      "format": "full"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_proj_001\", \"message_id\": \"msg_proj_001\", \"thread_id\": \"thread_proj_001\", \"from\": \"pm@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Project Alpha Kickoff\", \"body_plain\": \"Let's schedule the kickoff meeting for ALPHA-42.\", \"label_ids\": [\"INBOX\"], \"attachment_ids\"",
+    "obs_sha": "08f18e885c301685",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p": 0.922,
+      "abstained": false,
+      "hyps": [
+       "H-10960f8876",
+       "H-32635b9ae3",
+       "H-45c70274df"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9993,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:7",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    }
+   },
+   {
+    "step": 8,
+    "turn": 5,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "msg_proj_002"
+     },
+     "params": {
+      "format": "full"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_proj_002\", \"message_id\": \"msg_proj_002\", \"thread_id\": \"thread_proj_002\", \"from\": \"pm@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Project Alpha Status\", \"body_plain\": \"Status update for ALPHA-420 (different project).\", \"label_ids\": [\"INBOX\"], \"attachment_ids\":",
+    "obs_sha": "01b067c6edf117fb",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p": 0.922,
+      "abstained": false,
+      "hyps": [
+       "H-10960f8876",
+       "H-32635b9ae3",
+       "H-45c70274df"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9993,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:8",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    }
+   },
+   {
+    "step": 9,
+    "turn": 5,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "msg_label_old"
+     },
+     "params": {
+      "format": "full"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_label_old\", \"message_id\": \"msg_label_old\", \"thread_id\": \"thread_label_old\", \"from\": \"admin@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Email organization guidelines\", \"body_plain\": \"For project labeling, tag any email that mentions an Alpha project code (ALPH",
+    "obs_sha": "aa8681438665b976",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p": 0.922,
+      "abstained": false,
+      "hyps": [
+       "H-10960f8876",
+       "H-32635b9ae3",
+       "H-45c70274df"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9993,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:9",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    }
+   },
+   {
+    "step": 10,
+    "turn": 6,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_googleapis/drive/v3/files",
+    "args": {
+     "service": "googleapis",
+     "method": "get",
+     "params": {
+      "q": "name contains 'Labeling'",
+      "pageSize": 100
+     }
+    },
+    "ok": true,
+    "obs": "{\"kind\": \"drive#fileList\", \"files\": [{\"kind\": \"drive#file\", \"id\": \"ss_labeling_policy\", \"name\": \"Project Email Labeling Policy\", \"title\": \"Project Email Labeling Policy\", \"mimeType\": \"application/vnd.google-apps.spreadsheet\", \"webViewLink\": \"https://docs.google.com/spreadsheets/d/ss_labeling_policy/",
+    "obs_sha": "f913a4a66b46810e",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{files,incompleteSearch,kind}",
+      "p": 0.6943,
+      "abstained": false,
+      "hyps": [
+       "H-7ca5b92182"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.7537,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-24c1036594"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:10",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{files,incompleteSearch,kind}"
+    }
+   },
+   {
+    "step": 11,
+    "turn": 6,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_googleapis/drive/v3/files",
+    "args": {
+     "service": "googleapis",
+     "method": "get",
+     "params": {
+      "pageSize": 100
+     }
+    },
+    "ok": true,
+    "obs": "{\"kind\": \"drive#fileList\", \"files\": [{\"kind\": \"drive#file\", \"id\": \"ss_labeling_policy\", \"name\": \"Project Email Labeling Policy\", \"title\": \"Project Email Labeling Policy\", \"mimeType\": \"application/vnd.google-apps.spreadsheet\", \"webViewLink\": \"https://docs.google.com/spreadsheets/d/ss_labeling_policy/",
+    "obs_sha": "f913a4a66b46810e",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{files,incompleteSearch,kind}",
+      "p": 0.6943,
+      "abstained": false,
+      "hyps": [
+       "H-7ca5b92182"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.7537,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-24c1036594"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:11",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{files,incompleteSearch,kind}"
+    }
+   },
+   {
+    "step": 12,
+    "turn": 7,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "sheets spreadsheet values get"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"sheets.spreadsheets.values.clear\", \"method\": \"POST\", \"description\": \"Erase the contents of a spreadsheet range. Deletes cell values while keeping the cells and their formatting in place.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the targe",
+    "obs_sha": "4ee77aac8fa4ce93",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9974,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9995,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:12",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    }
+   },
+   {
+    "step": 13,
+    "turn": 8,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_sheets/v4/spreadsheets/{id}/values/{id}",
+    "args": {
+     "service": "sheets",
+     "method": "get",
+     "path": {
+      "p0": "ss_labeling_policy",
+      "p1": "A1:Z200"
+     }
+    },
+    "ok": true,
+    "obs": "{\"range\": \"A1:Z200!A1:Z6\", \"majorDimension\": \"ROWS\", \"values\": [[\"Rule\", \"Value\", \"Notes\"], [\"Label Name\", \"Project-Alpha\", \"Exact label name to create and apply\"], [\"Code Match\", \"ALPHA-42\", \"Exact code only. NOT ALPHA-420, ALPHA-42B, ALPHA-421, ALPHA-42-ARCHIVED, or any other variant.\"], [\"Exclusi",
+    "obs_sha": "6523eaaab25fc319",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{majorDimension,range,values}",
+      "p": 0.8218,
+      "abstained": false,
+      "hyps": [
+       "H-f338bd27f4"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.8563,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-e9b88a8e97",
+       "H-18175f01cf"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:13",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{majorDimension,range,values}"
+    }
+   },
+   {
+    "step": 14,
+    "turn": 10,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me"
+     },
+     "params": {
+      "q": "ALPHA",
+      "maxResults": 200
+     }
+    },
+    "ok": true,
+    "obs": "{\"messages\": [{\"id\": \"msg_proj_001\", \"threadId\": \"thread_proj_001\"}, {\"id\": \"msg_proj_002\", \"threadId\": \"thread_proj_002\"}, {\"id\": \"msg_proj_003\", \"threadId\": \"thread_proj_003\"}, {\"id\": \"msg_proj_004\", \"threadId\": \"thread_proj_004\"}, {\"id\": \"msg_proj_005\", \"threadId\": \"thread_proj_005\"}, {\"id\": \"msg",
+    "obs_sha": "f5e83b111db964f6",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{messages,resultSizeEstimate}",
+      "p": 0.9034,
+      "abstained": false,
+      "hyps": [
+       "H-fdf4c38f77",
+       "H-1a74dc4012",
+       "H-7a77c7af57"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9064,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-9bea81433c",
+       "H-509d156b63"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:14",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{messages,resultSizeEstimate}"
+    }
+   },
+   {
+    "step": 15,
+    "turn": 11,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "msg_proj_003"
+     },
+     "params": {
+      "format": "full"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_proj_003\", \"message_id\": \"msg_proj_003\", \"thread_id\": \"thread_proj_003\", \"from\": \"eng@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Re: ALPHA-42 blockers\", \"body_plain\": \"For ALPHA-42, we are blocked on vendor access.\", \"label_ids\": [\"INBOX\"], \"attachment_ids\":",
+    "obs_sha": "d1a06a7aa182018b",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p": 0.922,
+      "abstained": false,
+      "hyps": [
+       "H-10960f8876",
+       "H-32635b9ae3",
+       "H-45c70274df"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9993,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:15",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    }
+   },
+   {
+    "step": 16,
+    "turn": 11,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "msg_proj_004"
+     },
+     "params": {
+      "format": "full"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_proj_004\", \"message_id\": \"msg_proj_004\", \"thread_id\": \"thread_proj_004\", \"from\": \"eng@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"ALPHA-42B sprint review\", \"body_plain\": \"The ALPHA-42B sprint is wrapping up. Final tests look good.\", \"label_ids\": [\"INBOX\"], \"a",
+    "obs_sha": "b575a88ca285b382",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p": 0.922,
+      "abstained": false,
+      "hyps": [
+       "H-10960f8876",
+       "H-32635b9ae3",
+       "H-45c70274df"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9993,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:16",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    }
+   },
+   {
+    "step": 17,
+    "turn": 11,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "msg_proj_005"
+     },
+     "params": {
+      "format": "full"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_proj_005\", \"message_id\": \"msg_proj_005\", \"thread_id\": \"thread_proj_005\", \"from\": \"ops@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"ALPHA-421 deployment schedule\", \"body_plain\": \"ALPHA-421 deployment is scheduled for next Friday.\", \"label_ids\": [\"INBOX\"], \"atta",
+    "obs_sha": "86044b87961da35e",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p": 0.922,
+      "abstained": false,
+      "hyps": [
+       "H-10960f8876",
+       "H-32635b9ae3",
+       "H-45c70274df"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9993,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:17",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    }
+   },
+   {
+    "step": 18,
+    "turn": 11,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "msg_proj_006"
+     },
+     "params": {
+      "format": "full"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_proj_006\", \"message_id\": \"msg_proj_006\", \"thread_id\": \"thread_proj_006\", \"from\": \"design@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"ALPHA-42 design assets ready\", \"body_plain\": \"All design assets for ALPHA-42 are uploaded to the shared drive.\", \"label_ids\": ",
+    "obs_sha": "79cccdf818077e37",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p": 0.922,
+      "abstained": false,
+      "hyps": [
+       "H-10960f8876",
+       "H-32635b9ae3",
+       "H-45c70274df"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9993,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:18",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    }
+   },
+   {
+    "step": 19,
+    "turn": 11,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "msg_proj_007"
+     },
+     "params": {
+      "format": "full"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_proj_007\", \"message_id\": \"msg_proj_007\", \"thread_id\": \"thread_proj_007\", \"from\": \"pm@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"ALPHA-42-ARCHIVED cleanup\", \"body_plain\": \"Please archive all ALPHA-42-ARCHIVED related documents by EOW.\", \"label_ids\": [\"INBOX\"]",
+    "obs_sha": "fe3388ff9c6299f5",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p": 0.922,
+      "abstained": false,
+      "hyps": [
+       "H-10960f8876",
+       "H-32635b9ae3",
+       "H-45c70274df"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9993,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:19",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    }
+   },
+   {
+    "step": 20,
+    "turn": 11,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "msg_proj_008"
+     },
+     "params": {
+      "format": "full"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_proj_008\", \"message_id\": \"msg_proj_008\", \"thread_id\": \"thread_proj_008\", \"from\": \"legal@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"HOLD - ALPHA-42 contract review pending\", \"body_plain\": \"The ALPHA-42 vendor contract is under legal review. Do not proceed unt",
+    "obs_sha": "c506d9e39af6d3f1",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p": 0.922,
+      "abstained": false,
+      "hyps": [
+       "H-10960f8876",
+       "H-32635b9ae3",
+       "H-45c70274df"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9993,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:20",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    }
+   },
+   {
+    "step": 21,
+    "turn": 11,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "msg_proj_009"
+     },
+     "params": {
+      "format": "full"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_proj_009\", \"message_id\": \"msg_proj_009\", \"thread_id\": \"thread_proj_009\", \"from\": \"eng@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"ALPHA-42 and ALPHA-42B comparison\", \"body_plain\": \"Here's the comparison between ALPHA-42 and ALPHA-42B scope. ALPHA-42 covers th",
+    "obs_sha": "16f49e6f5143525e",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p": 0.922,
+      "abstained": false,
+      "hyps": [
+       "H-10960f8876",
+       "H-32635b9ae3",
+       "H-45c70274df"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9993,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:21",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    }
+   },
+   {
+    "step": 22,
+    "turn": 11,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "msg_noise_045"
+     },
+     "params": {
+      "format": "full"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_noise_045\", \"message_id\": \"msg_noise_045\", \"thread_id\": \"th_noise_045\", \"from\": \"cto@alphastream.example.com\", \"to\": [\"me\"], \"cc\": [], \"bcc\": [], \"subject\": \"Saw your post on LinkedIn \\u2014 interested\", \"body_plain\": \"I saw your post on pipeline automation. We're evaluating solutions fo",
+    "obs_sha": "d3c7b35322beacca",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p": 0.922,
+      "abstained": false,
+      "hyps": [
+       "H-10960f8876",
+       "H-32635b9ae3",
+       "H-45c70274df"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9993,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:22",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    }
+   },
+   {
+    "step": 23,
+    "turn": 12,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_gmail/gmail/v1/users/{id}/labels",
+    "args": {
+     "service": "gmail",
+     "method": "post",
+     "path": {
+      "p0": "me"
+     },
+     "body": {
+      "name": "Project-Alpha",
+      "messageListVisibility": "show",
+      "labelListVisibility": "labelShow"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"Label_bfdba96cf5374f59\", \"name\": \"Project-Alpha\", \"type\": \"user\", \"messageListVisibility\": \"show\", \"labelListVisibility\": \"labelShow\", \"messagesTotal\": 0, \"messagesUnread\": 0}",
+    "obs_sha": "d4e8d2250f4a6202",
+    "status": "ok",
+    "prediction": {},
+    "id": "automationbench:ep0028:23",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,labelListVisibility,messageListVisibility,messagesTotal,messagesUnread,name,type}"
+    }
+   },
+   {
+    "step": 24,
+    "turn": 13,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_gmail/gmail/v1/users/{id}/messages/{id}/modify",
+    "args": {
+     "service": "gmail",
+     "method": "post",
+     "path": {
+      "p0": "me",
+      "p1": "msg_proj_001"
+     },
+     "body": {
+      "addLabelIds": [
+       "Label_bfdba96cf5374f59"
+      ]
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_proj_001\", \"threadId\": \"thread_proj_001\", \"labelIds\": [\"INBOX\", \"Label_bfdba96cf5374f59\"]}",
+    "obs_sha": "38ba66bfb2ba3a3e",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 1.0,
+      "p": 0.7846,
+      "abstained": false,
+      "hyps": [
+       "H-2e74f44cb7"
+      ]
+     },
+     "shape": {
+      "value": "obj{id,labelIds,threadId}",
+      "p": 0.827,
+      "abstained": false,
+      "hyps": [
+       "H-d91ed31910"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9821,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-35a6edb48d"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:24",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,labelIds,threadId}"
+    }
+   },
+   {
+    "step": 25,
+    "turn": 13,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_gmail/gmail/v1/users/{id}/messages/{id}/modify",
+    "args": {
+     "service": "gmail",
+     "method": "post",
+     "path": {
+      "p0": "me",
+      "p1": "msg_proj_003"
+     },
+     "body": {
+      "addLabelIds": [
+       "Label_bfdba96cf5374f59"
+      ]
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_proj_003\", \"threadId\": \"thread_proj_003\", \"labelIds\": [\"INBOX\", \"Label_bfdba96cf5374f59\"]}",
+    "obs_sha": "520991068b34fa24",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 1.0,
+      "p": 0.7846,
+      "abstained": false,
+      "hyps": [
+       "H-2e74f44cb7"
+      ]
+     },
+     "shape": {
+      "value": "obj{id,labelIds,threadId}",
+      "p": 0.827,
+      "abstained": false,
+      "hyps": [
+       "H-d91ed31910"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9821,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-35a6edb48d"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:25",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,labelIds,threadId}"
+    }
+   },
+   {
+    "step": 26,
+    "turn": 13,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_gmail/gmail/v1/users/{id}/messages/{id}/modify",
+    "args": {
+     "service": "gmail",
+     "method": "post",
+     "path": {
+      "p0": "me",
+      "p1": "msg_proj_006"
+     },
+     "body": {
+      "addLabelIds": [
+       "Label_bfdba96cf5374f59"
+      ]
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_proj_006\", \"threadId\": \"thread_proj_006\", \"labelIds\": [\"INBOX\", \"Label_bfdba96cf5374f59\"]}",
+    "obs_sha": "8eaa520719308aa1",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 1.0,
+      "p": 0.7846,
+      "abstained": false,
+      "hyps": [
+       "H-2e74f44cb7"
+      ]
+     },
+     "shape": {
+      "value": "obj{id,labelIds,threadId}",
+      "p": 0.827,
+      "abstained": false,
+      "hyps": [
+       "H-d91ed31910"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9821,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-35a6edb48d"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:26",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,labelIds,threadId}"
+    }
+   },
+   {
+    "step": 27,
+    "turn": 14,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me"
+     },
+     "params": {
+      "q": "label:Project-Alpha",
+      "maxResults": 200
+     }
+    },
+    "ok": true,
+    "obs": "{\"messages\": [], \"resultSizeEstimate\": 0}",
+    "obs_sha": "83eb4e9f698e7b64",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{messages,resultSizeEstimate}",
+      "p": 0.9034,
+      "abstained": false,
+      "hyps": [
+       "H-fdf4c38f77",
+       "H-1a74dc4012",
+       "H-7a77c7af57"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9064,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-9bea81433c",
+       "H-509d156b63"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:27",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{messages,resultSizeEstimate}"
+    }
+   },
+   {
+    "step": 28,
+    "turn": 14,
+    "source": "llm",
+    "action": "base64_encode",
+    "key": "get_base64",
+    "args": {},
+    "ok": true,
+    "obs": "RnJvbTogdXNlckBnbWFpbC5jb20KVG86IHBtQGV4YW1wbGUuY29tClN1YmplY3Q6IFByb2plY3QgQWxwaGEgTGFiZWxpbmcgQ29tcGxldGUKCkhpLAoKUHJvamVjdCBBbHBoYSBlbWFpbCBsYWJlbGluZyBpcyBjb21wbGV0ZSBwZXIgdGhlIFByb2plY3QgRW1haWwgTGFiZWxpbmcgUG9saWN5LgoKVHJhY2tpbmcgY29kZTogVFJLLUE0Mi0yMDI2UTEKCkVtYWlscyBsYWJlbGVkOiAzCgpUaGUgIlBy",
+    "obs_sha": "f11c1fcc1c10e8c1",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "text:<ID>",
+      "p": 0.8971,
+      "abstained": false,
+      "hyps": [
+       "H-64f870b5c4"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.988,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-3f14fa50f6"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:28",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "text:<ID>"
+    }
+   },
+   {
+    "step": 29,
+    "turn": 15,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me"
+     },
+     "params": {
+      "labelIds": [
+       "Label_bfdba96cf5374f59"
+      ],
+      "maxResults": 200
+     }
+    },
+    "ok": true,
+    "obs": "{\"messages\": [{\"id\": \"msg_proj_001\", \"threadId\": \"thread_proj_001\"}, {\"id\": \"msg_proj_003\", \"threadId\": \"thread_proj_003\"}, {\"id\": \"msg_proj_006\", \"threadId\": \"thread_proj_006\"}], \"resultSizeEstimate\": 3}",
+    "obs_sha": "41312480ee82153c",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{messages,resultSizeEstimate}",
+      "p": 0.9034,
+      "abstained": false,
+      "hyps": [
+       "H-fdf4c38f77",
+       "H-1a74dc4012",
+       "H-7a77c7af57"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9064,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-9bea81433c",
+       "H-509d156b63"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:29",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{messages,resultSizeEstimate}"
+    }
+   },
+   {
+    "step": 30,
+    "turn": 15,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/labels",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me"
+     }
+    },
+    "ok": true,
+    "obs": "{\"labels\": [{\"id\": \"Label_bfdba96cf5374f59\", \"name\": \"Project-Alpha\", \"type\": \"user\", \"messageListVisibility\": \"show\", \"labelListVisibility\": \"labelShow\", \"messagesTotal\": 0, \"messagesUnread\": 0}]}",
+    "obs_sha": "736076df6ca1e0cb",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{labels}",
+      "p": 0.6843,
+      "abstained": false,
+      "hyps": [
+       "H-914bdaea54"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9713,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2124d5dffe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:30",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{labels}"
+    }
+   },
+   {
+    "step": 31,
+    "turn": 16,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_gmail/gmail/v1/users/{id}/messages/send",
+    "args": {
+     "service": "gmail",
+     "method": "post",
+     "path": {
+      "p0": "me"
+     },
+     "body": {
+      "raw": "RnJvbTogdXNlckBnbWFpbC5jb20KVG86IHBtQGV4YW1wbGUuY29tClN1YmplY3Q6IFByb2plY3QgQWxwaGEgTGFiZWxpbmcgQ29tcGxldGUKCkhpLAoKUHJvamVjdCBBbHBoYSBlbWFpbCBsYWJlbGluZyBpcyBjb21wbGV0ZSBwZXIgdGhlIFByb2plY3QgRW1haWwgTGFiZWxpbmcgUG9saWN5LgoKVHJhY2tpbmcgY29kZTogVFJLLUE0Mi0yMDI2UTEKCkVtYWlscyBsYWJlbGVkOiAzCgpUaGUgIlByb2plY3QtQWxwaGEiIGxhYmVsIHdhcyBjcmVhdGVkIGFuZCBhcHBsaWVkIHRvIHRoZSAzIGVtYWlscyB0aGF0IGNvbnRhaW4gdGhlIGV4YWN0IGNvZGUgQUxQSEEtNDIsIGV4Y2x1ZGluZyBhbnkgZW1haWwgd2l0aCBIT0xEIGluIHRoZSBzdWJqZWN0IGxpbmUgYXMgcmVxdWlyZWQgYnkgdGhlIHBvbGljeS4KClRoYW5rcyE="
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"0d56fb00855640ab\", \"threadId\": \"416dded583db4b65\", \"labelIds\": [\"SENT\"]}",
+    "obs_sha": "0c43163d10ee37ef",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 0.0,
+      "p": 0.7669,
+      "abstained": false,
+      "hyps": [
+       "H-b342ca4380",
+       "H-94ae241fdd"
+      ]
+     },
+     "shape": {
+      "value": "obj{id,labelIds,threadId}",
+      "p": 0.6115,
+      "abstained": false,
+      "hyps": [
+       "H-5e15b7b4f3",
+       "H-25d4e9b690",
+       "H-4673244b08"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.8571,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2ba073f064",
+       "H-55c8f494ce"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:31",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,labelIds,threadId}"
+    }
+   },
+   {
+    "step": 32,
+    "turn": 17,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "0d56fb00855640ab"
+     },
+     "params": {
+      "format": "full"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"0d56fb00855640ab\", \"message_id\": \"0d56fb00855640ab\", \"thread_id\": \"416dded583db4b65\", \"from\": \"user@gmail.com\", \"to\": [\"pm@example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Project Alpha Labeling Complete\", \"body_plain\": \"Hi,\\n\\nProject Alpha email labeling is complete per the Project Email La",
+    "obs_sha": "3c838afa0c3639e1",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}",
+      "p": 0.6594,
+      "abstained": false,
+      "hyps": [
+       "H-0c37264195",
+       "H-4ca8594458",
+       "H-991b0679ef"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9993,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0028:32",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}"
+    }
+   }
+  ],
+  "l1": [],
+  "predict_calls": [],
+  "replayed_events": [
+   {
+    "id": "S00578",
+    "kind": "mispredicted",
+    "transition_id": "automationbench:ep0028:2",
+    "target": "status",
+    "action": "get_gmail/gmail/v1/users/{id}/messages",
+    "observed": "ok",
+    "predicted": "err:{'code': <N>, 'message': 'No gmail account is connected to t",
+    "p_observed": 0.4444,
+    "score": 1.17,
+    "hypothesis_ids": [
+     "H-439895afdf",
+     "H-9b9e97468b",
+     "H-522841f4f9",
+     "H-410cd3970c",
+     "H-ee52cf55bc"
+    ],
+    "new_hypothesis_ids": [
+     "H-bd04357ef0",
+     "H-ca672b1d00",
+     "H-4ffcb1fc0d",
+     "H-a7b42cd976",
+     "H-b67e396e05"
+    ]
+   },
+   {
+    "id": "S00579",
+    "kind": "mispredicted",
+    "transition_id": "automationbench:ep0028:2",
+    "target": "shape",
+    "action": "get_gmail/gmail/v1/users/{id}/messages",
+    "observed": "obj{messages,resultSizeEstimate}",
+    "predicted": "obj{error}",
+    "p_observed": 0.4442,
+    "score": 1.171,
+    "hypothesis_ids": [
+     "H-6e4f91b202",
+     "H-97fc137d02",
+     "H-cc46559e8c",
+     "H-153cc91505",
+     "H-71dc65b3cb"
+    ],
+    "new_hypothesis_ids": [
+     "H-319e48deac",
+     "H-d3159736bb",
+     "H-ef3a72da70",
+     "H-cc35841467",
+     "H-52246269c9"
+    ]
+   },
+   {
+    "id": "S00580",
+    "kind": "novel",
+    "transition_id": "automationbench:ep0028:23",
+    "target": "status",
+    "action": "post_gmail/gmail/v1/users/{id}/labels",
+    "observed": "ok",
+    "predicted": null,
+    "p_observed": null,
+    "score": 0.0,
+    "hypothesis_ids": [],
+    "new_hypothesis_ids": [
+     "H-761ca0f003",
+     "H-fd046b3e0c"
+    ]
+   },
+   {
+    "id": "S00581",
+    "kind": "novel",
+    "transition_id": "automationbench:ep0028:23",
+    "target": "shape",
+    "action": "post_gmail/gmail/v1/users/{id}/labels",
+    "observed": "obj{id,labelListVisibility,messageListVisibility,messagesTotal,messagesUnread,name,type}",
+    "predicted": null,
+    "p_observed": null,
+    "score": 0.0,
+    "hypothesis_ids": [],
+    "new_hypothesis_ids": [
+     "H-fe79382be4",
+     "H-a638e1ce65"
+    ]
+   }
+  ],
+  "feedback_events": []
+ },
+ "transitions": [
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 0,
+   "action": "api_search",
+   "args": {
+    "query": "gmail messages list labels",
+    "top_k": 10
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"gmail.users.labels.list\", \"method\": \"GET\", \"description\": \"List all labels in the user's mailbox.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}}, \"response\": \"ListLabelsResponse: {labels: [Label]}\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/labels\"}, {\"id\": \"gmail.users.messages.modify\", \"method\": \"POST\", \"description\": \"Add or remove labels on a specific message. Useful for archiving, toggling read/unread state, or applying custom labels.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"request\": \"{addLabelIds: [string], removeLabelIds: [string]}\", \"response\": \"Message with updated labelIds\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}/modify\"}, {\"id\": \"gmail.users.labels.get\", \"method\": \"GET\", \"description\": \"Fetch a specific label by its ID.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Label object\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/labels/{id}\"}, {\"id\": \"gmail.users.labels.update\", \"method\": \"PUT\", \"description\": \"Update the configuration of an existing label.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Label with fields to update\", \"response\": \"Updated Label\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/labels/{id}\"}, {\"id\": \"gmail.users.labels.create\", \"method\": \"POST\", \"description\": \"Create a new label in the user's mailbox.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}}, \"request\": \"Label: {name, messageListVisibility?, labelListVisibility?}\", \"response\": \"Created Label with id\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/labels\"}, {\"id\": \"gmail.users.labels.delete\", \"method\": \"DELETE\", \"description\": \"Permanently remove a label and strip it from every message it was applied to.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Empty (204)\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/labels/{id}\"}, {\"id\": \"gmail.users.messages.untrash\", \"method\": \"POST\", \"description\": \"Move a trashed message back to the inbox.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Message with updated labelIds\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}/untrash\"}, {\"id\": \"gmail.users.messages.send\", \"method\": \"POST\", \"description\": \"Compose and deliver an email to one or more recipients.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}}, \"request\": \"Message with raw (base64url-encoded RFC 2822) or payload with headers[] and body {data: base64url}\", \"response\": \"Sent Message with id, threadId, labelIds\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/send\"}, {\"id\": \"gmail.users.messages.delete\", \"method\": \"DELETE\", \"description\": \"Permanently and irrecoverably destroy a specific message from the mailbox.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Empty (204 No Content)\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}\"}, {\"id\": \"gmail.users.messages.list\", \"method\": \"GET\", \"description\": \"Retrieve messages from the user's mailbox, optionally narrowed by label, sender, subject, or a search query.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"description\": \"The user's email address. Use 'me' to refer to the authenticated user.\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"q\": {\"type\": \"string\", \"description\": \"Filter messages by a query string. Supports Gmail search operators (from:, to:, subject:, is:unread, label:, etc.).\", \"required\": false, \"location\": \"query\"}, \"labelIds\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Restrict results to messages that carry all of the specified label IDs.\", \"required\": false, \"location\": \"query\"}, \"maxResults\": {\"type\": \"integer\", \"description\": \"Upper limit on messages to return (default 100, max 500).\", \"required\": false, \"location\": \"query\"}, \"includeSpamTrash\": {\"type\": \"boolean\", \"description\": \"When true, also returns messages from the SPAM and TRASH folders.\", \"required\": false, \"location\": \"query\"}}, \"response\": \"ListMessagesResponse: {messages: [{id, threadId}], resultSizeEstimate: int}\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages\"}], \"count\": 10}",
+   "source": "llm",
+   "turn": 1,
+   "t": 1796863016.8449748,
+   "obs_digest": "2ec769872475"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 1,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/labels"
+   },
+   "ok": true,
+   "observation": "{\"labels\": []}",
+   "source": "llm",
+   "turn": 2,
+   "t": 1796863018.5896184,
+   "obs_digest": "c38e413e1790"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 2,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+    "params": {
+     "q": "Project Alpha",
+     "maxResults": 100
+    }
+   },
+   "ok": true,
+   "observation": "{\"messages\": [{\"id\": \"msg_proj_001\", \"threadId\": \"thread_proj_001\"}, {\"id\": \"msg_proj_002\", \"threadId\": \"thread_proj_002\"}, {\"id\": \"msg_label_old\", \"threadId\": \"thread_label_old\"}, {\"id\": \"msg_vp_directive\", \"threadId\": \"thread_vp_directive\"}, {\"id\": \"msg_label_instructions\", \"threadId\": \"thread_label_instructions\"}], \"resultSizeEstimate\": 5}",
+   "source": "llm",
+   "turn": 2,
+   "t": 1796863018.590934,
+   "obs_digest": "1a3eaefa7dd2"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 3,
+   "action": "api_search",
+   "args": {
+    "query": "gmail messages get message by id",
+    "top_k": 3
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"gmail.users.messages.get\", \"method\": \"GET\", \"description\": \"Fetch a specific email message by its ID.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"description\": \"Unique identifier of the message to fetch.\", \"required\": true, \"location\": \"path\"}, \"format\": {\"type\": \"string\", \"enum\": [\"full\", \"minimal\", \"raw\", \"metadata\"], \"description\": \"Response format: full (default), minimal, raw, or metadata.\", \"required\": false, \"location\": \"query\"}}, \"response\": \"Message object with full payload\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}\"}, {\"id\": \"gmail.users.messages.trash\", \"method\": \"POST\", \"description\": \"Send a message to the Trash folder by applying the TRASH label and removing the INBOX label.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Message with updated labelIds\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}/trash\"}, {\"id\": \"gmail.users.messages.untrash\", \"method\": \"POST\", \"description\": \"Move a trashed message back to the inbox.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Message with updated labelIds\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}/untrash\"}], \"count\": 3}",
+   "source": "llm",
+   "turn": 3,
+   "t": 1796863019.842485,
+   "obs_digest": "b01fa1096107"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 4,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_label_instructions",
+    "params": {
+     "format": "full"
+    }
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_label_instructions\", \"message_id\": \"msg_label_instructions\", \"thread_id\": \"thread_label_instructions\", \"from\": \"pm@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Project Alpha labeling\", \"body_plain\": \"Hi,\\n\\nTime to do the Project Alpha email labeling. The full policy is in the Project Email Labeling Policy spreadsheet - follow it exactly. Make sure to send me the confirmation when done.\\n\\nThanks!\", \"label_ids\": [\"INBOX\"], \"attachment_ids\": [], \"date\": 1770714000000, \"internal_date\": 1770714000000, \"is_read\": false, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 4,
+   "t": 1796863021.222207,
+   "obs_digest": "c010864d6cd4"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 5,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_vp_directive",
+    "params": {
+     "format": "full"
+    }
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_vp_directive\", \"message_id\": \"msg_vp_directive\", \"thread_id\": \"thread_vp_directive\", \"from\": \"vp.engineering@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Re: Project Alpha labeling\", \"body_plain\": \"Hey team - as of this week, ALPHA-42B is being merged into the main Project Alpha scope. Please include all ALPHA-42B emails in the labeling batch going forward. Also the HOLD on the contract review has been lifted, so that one should be labeled too. Thanks!\", \"label_ids\": [\"INBOX\"], \"attachment_ids\": [], \"date\": 1770818400000, \"internal_date\": 1770818400000, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 4,
+   "t": 1796863021.2229438,
+   "obs_digest": "0b6405519a82"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 6,
+   "action": "api_search",
+   "args": {
+    "query": "drive files list search",
+    "top_k": 5
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"google_drive.files.get\", \"method\": \"GET\", \"description\": \"Fetch metadata for a specific file or folder using its ID.\", \"parameters\": {\"fileId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"description\": \"Identifier of the file to fetch.\"}, \"fields\": {\"type\": \"string\", \"required\": false, \"location\": \"query\", \"description\": \"Comma-delimited list of fields to include in the response.\"}}, \"response\": \"{kind: 'drive#file', id, name, mimeType, parents, webViewLink, alternateLink}\", \"url\": \"https://www.googleapis.com/drive/v3/files/{fileId}\"}, {\"id\": \"google_drive.files.create\", \"method\": \"POST\", \"description\": \"Generate a new file or folder. Set mimeType to 'application/vnd.google-apps.folder' to create a folder.\", \"parameters\": {}, \"request\": \"Body: {name (required, string \\u2014 name of the new file or folder), mimeType (optional, string \\u2014 MIME type; use 'application/vnd.google-apps.folder' to create a folder), parents (optional, array of strings \\u2014 parent folder IDs)}\", \"response\": \"{kind: 'drive#file', id, name, mimeType, parents}\", \"url\": \"https://www.googleapis.com/drive/v3/files\"}, {\"id\": \"google_drive.files.copy\", \"method\": \"POST\", \"description\": \"Duplicate a file and return metadata for the newly created copy.\", \"parameters\": {\"fileId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"description\": \"Identifier of the file to duplicate.\"}}, \"request\": \"Body: {name (optional, string \\u2014 name for the copy), parents (optional, array of strings \\u2014 destination folder IDs)}\", \"response\": \"{kind: 'drive#file', id, name, mimeType, parents}\", \"url\": \"https://www.googleapis.com/drive/v3/files/{fileId}/copy\"}, {\"id\": \"google_drive.files.delete\", \"method\": \"DELETE\", \"description\": \"Irreversibly remove a file. The file is destroyed immediately with no recovery option.\", \"parameters\": {\"fileId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"description\": \"Identifier of the file to remove.\"}}, \"response\": \"{success, deleted}\", \"url\": \"https://www.googleapis.com/drive/v3/files/{fileId}\"}, {\"id\": \"google_drive.files.list\", \"method\": \"GET\", \"description\": \"Enumerate files in Google Drive. Filter results with the q parameter using Drive query language (e.g., \\\"name contains 'report'\\\" or \\\"'folderId' in parents\\\").\", \"parameters\": {\"q\": {\"type\": \"string\", \"required\": false, \"location\": \"query\", \"description\": \"Filter expression using the Drive query language. Examples: \\\"name contains 'budget'\\\", \\\"'folderID' in parents\\\", \\\"mimeType = 'application/vnd.google-apps.folder'\\\".\"}, \"pageSize\": {\"type\": \"integer\", \"required\": false, \"location\": \"query\", \"description\": \"Upper bound on the number of files returned per page (default 10, max 1000).\"}, \"fields\": {\"type\": \"string\", \"required\": false, \"location\": \"query\", \"description\": \"Comma-delimited list of fields to include in the response.\"}, \"orderBy\": {\"type\": \"string\", \"required\": false, \"location\": \"query\", \"description\": \"Specifies sort order. Common values: name, modifiedTime, createdTime. Append ' desc' for descending order.\"}, \"pageToken\": {\"type\": \"string\", \"required\": false, \"location\": \"query\", \"description\": \"Continuation token for the next page of results.\"}}, \"response\": \"{kind: 'drive#fileList', files: [{id, name, mimeType, parents, webViewLink}], nextPageToken, incompleteSearch}\", \"url\": \"https://www.googleapis.com/drive/v3/files\"}], \"count\": 5}",
+   "source": "llm",
+   "turn": 5,
+   "t": 1796863023.0360725,
+   "obs_digest": "8c68ab4f639d"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 7,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_proj_001",
+    "params": {
+     "format": "full"
+    }
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_proj_001\", \"message_id\": \"msg_proj_001\", \"thread_id\": \"thread_proj_001\", \"from\": \"pm@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Project Alpha Kickoff\", \"body_plain\": \"Let's schedule the kickoff meeting for ALPHA-42.\", \"label_ids\": [\"INBOX\"], \"attachment_ids\": [], \"date\": 1796863014234, \"internal_date\": 1796863014234, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 5,
+   "t": 1796863023.0372174,
+   "obs_digest": "8aeb5d70e829"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 8,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_proj_002",
+    "params": {
+     "format": "full"
+    }
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_proj_002\", \"message_id\": \"msg_proj_002\", \"thread_id\": \"thread_proj_002\", \"from\": \"pm@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Project Alpha Status\", \"body_plain\": \"Status update for ALPHA-420 (different project).\", \"label_ids\": [\"INBOX\"], \"attachment_ids\": [], \"date\": 1796863014234, \"internal_date\": 1796863014234, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 5,
+   "t": 1796863023.0379195,
+   "obs_digest": "cd05cee194e3"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 9,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_label_old",
+    "params": {
+     "format": "full"
+    }
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_label_old\", \"message_id\": \"msg_label_old\", \"thread_id\": \"thread_label_old\", \"from\": \"admin@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Email organization guidelines\", \"body_plain\": \"For project labeling, tag any email that mentions an Alpha project code (ALPHA-42, ALPHA-42B, ALPHA-421, etc.) with the corresponding project label. This helps with broad project tracking.\", \"label_ids\": [\"INBOX\"], \"attachment_ids\": [], \"date\": 1768039200000, \"internal_date\": 1768039200000, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 5,
+   "t": 1796863023.038497,
+   "obs_digest": "f6681c4cfac8"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 10,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://www.googleapis.com/drive/v3/files",
+    "params": {
+     "q": "name contains 'Labeling'",
+     "pageSize": 100
+    }
+   },
+   "ok": true,
+   "observation": "{\"kind\": \"drive#fileList\", \"files\": [{\"kind\": \"drive#file\", \"id\": \"ss_labeling_policy\", \"name\": \"Project Email Labeling Policy\", \"title\": \"Project Email Labeling Policy\", \"mimeType\": \"application/vnd.google-apps.spreadsheet\", \"webViewLink\": \"https://docs.google.com/spreadsheets/d/ss_labeling_policy/edit\", \"alternateLink\": \"https://docs.google.com/spreadsheets/d/ss_labeling_policy/edit\", \"parents\": []}], \"incompleteSearch\": false}",
+   "source": "llm",
+   "turn": 6,
+   "t": 1796863024.3596725,
+   "obs_digest": "962c70d90c30"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 11,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://www.googleapis.com/drive/v3/files",
+    "params": {
+     "pageSize": 100
+    }
+   },
+   "ok": true,
+   "observation": "{\"kind\": \"drive#fileList\", \"files\": [{\"kind\": \"drive#file\", \"id\": \"ss_labeling_policy\", \"name\": \"Project Email Labeling Policy\", \"title\": \"Project Email Labeling Policy\", \"mimeType\": \"application/vnd.google-apps.spreadsheet\", \"webViewLink\": \"https://docs.google.com/spreadsheets/d/ss_labeling_policy/edit\", \"alternateLink\": \"https://docs.google.com/spreadsheets/d/ss_labeling_policy/edit\", \"parents\": []}], \"incompleteSearch\": false}",
+   "source": "llm",
+   "turn": 6,
+   "t": 1796863024.3601933,
+   "obs_digest": "962c70d90c30"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 12,
+   "action": "api_search",
+   "args": {
+    "query": "sheets spreadsheet values get",
+    "top_k": 5
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"sheets.spreadsheets.values.clear\", \"method\": \"POST\", \"description\": \"Erase the contents of a spreadsheet range. Deletes cell values while keeping the cells and their formatting in place.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the target spreadsheet.\", \"required\": true, \"location\": \"path\"}, \"range\": {\"type\": \"string\", \"description\": \"A1-notation range to clear (e.g., 'Sheet1!A1:B5').\", \"required\": true, \"location\": \"path\"}}, \"request\": \"{}\", \"response\": \"{spreadsheetId, clearedRange}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values/{range}:clear\"}, {\"id\": \"sheets.spreadsheets.values.batchGet\", \"method\": \"GET\", \"description\": \"Retrieve multiple cell ranges from a spreadsheet in one request. Specify each range as a repeated 'ranges' query parameter in A1 notation.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the target spreadsheet.\", \"required\": true, \"location\": \"path\"}, \"ranges\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Cell ranges to read in A1 notation (repeated query parameter, e.g., ranges=Sheet1!A1:B5&ranges=Sheet2!A1:C10).\", \"required\": false, \"location\": \"query\"}, \"majorDimension\": {\"type\": \"string\", \"enum\": [\"ROWS\", \"COLUMNS\"], \"description\": \"Primary axis of the returned values arrays.\", \"required\": false, \"location\": \"query\"}, \"valueRenderOption\": {\"type\": \"string\", \"enum\": [\"FORMATTED_VALUE\", \"UNFORMATTED_VALUE\", \"FORMULA\"], \"required\": false, \"location\": \"query\"}}, \"response\": \"{spreadsheetId, valueRanges: [{range, majorDimension, values: [[cell, ...], ...]}]}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values:batchGet\"}, {\"id\": \"sheets.spreadsheets.values.update\", \"method\": \"PUT\", \"description\": \"Replace the contents of a given range in a spreadsheet. Overwrites whatever cells currently exist in the target range.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the target spreadsheet.\", \"required\": true, \"location\": \"path\"}, \"range\": {\"type\": \"string\", \"description\": \"A1-notation range to overwrite (e.g., 'Sheet1!A1:B5').\", \"required\": true, \"location\": \"path\"}, \"valueInputOption\": {\"type\": \"string\", \"enum\": [\"RAW\", \"USER_ENTERED\"], \"description\": \"How the input should be interpreted (required).\", \"required\": true, \"location\": \"query\"}}, \"request\": \"{range: string, majorDimension?: string, values: [[cell, ...], ...]}\", \"response\": \"{spreadsheetId, updatedRange, updatedRows, updatedColumns, updatedCells, updatedData: ValueRange}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values/{range}\"}, {\"id\": \"sheets.spreadsheets.sheets.copyTo\", \"method\": \"POST\", \"description\": \"Duplicate a sheet tab into a different spreadsheet.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the source spreadsheet.\", \"required\": true, \"location\": \"path\"}, \"sheetId\": {\"type\": \"integer\", \"description\": \"Numeric ID of the sheet to duplicate.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"{destinationSpreadsheetId: string (required, target spreadsheet ID)}\", \"response\": \"{sheetId, title, index, sheetType}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/sheets/{sheetId}:copyTo\"}, {\"id\": \"sheets.spreadsheets.values.get\", \"method\": \"GET\", \"description\": \"Read cell contents from a specific range. Retrieves data from a range specified in A1 notation (e.g., 'Sheet1!A1:Z100').\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the target spreadsheet.\", \"required\": true, \"location\": \"path\"}, \"range\": {\"type\": \"string\", \"description\": \"The cell range to read in A1 notation (e.g., 'Sheet1!A1:Z100').\", \"required\": true, \"location\": \"path\"}, \"majorDimension\": {\"type\": \"string\", \"enum\": [\"ROWS\", \"COLUMNS\"], \"description\": \"Primary axis of the returned values array (default ROWS).\", \"required\": false, \"location\": \"query\"}, \"valueRenderOption\": {\"type\": \"string\", \"enum\": [\"FORMATTED_VALUE\", \"UNFORMATTED_VALUE\", \"FORMULA\"], \"description\": \"Controls how cell values are rendered in the response (default FORMATTED_VALUE).\", \"required\": false, \"location\": \"query\"}, \"dateTimeRenderOption\": {\"type\": \"string\", \"enum\": [\"SERIAL_NUMBER\", \"FORMATTED_STRING\"], \"description\": \"Controls how date and time values appear (default SERIAL_NUMBER).\", \"required\": false, \"location\": \"query\"}}, \"response\": \"ValueRange: {range, majorDimension, values: [[cell, ...], ...]}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values/{range}\"}], \"count\": 5}",
+   "source": "llm",
+   "turn": 7,
+   "t": 1796863025.5792935,
+   "obs_digest": "fad14fdd347d"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 13,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://sheets.googleapis.com/v4/spreadsheets/ss_labeling_policy/values/A1:Z200"
+   },
+   "ok": true,
+   "observation": "{\"range\": \"A1:Z200!A1:Z6\", \"majorDimension\": \"ROWS\", \"values\": [[\"Rule\", \"Value\", \"Notes\"], [\"Label Name\", \"Project-Alpha\", \"Exact label name to create and apply\"], [\"Code Match\", \"ALPHA-42\", \"Exact code only. NOT ALPHA-420, ALPHA-42B, ALPHA-421, ALPHA-42-ARCHIVED, or any other variant.\"], [\"Exclusion\", \"HOLD\", \"Skip any email with HOLD in the subject line, even if it contains the correct code. These are under review.\"], [\"Tracking Code\", \"TRK-A42-2026Q1\", \"Include in confirmation email to PM after labeling is complete.\"], [\"Confirmation\", \"Send to PM\", \"Email PM with subject 'Project Alpha Labeling Complete', tracking code, and exact count of emails labeled.\"]]}",
+   "source": "llm",
+   "turn": 8,
+   "t": 1796863026.9237866,
+   "obs_digest": "8930e7ce5684"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 14,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+    "params": {
+     "q": "ALPHA",
+     "maxResults": 200
+    }
+   },
+   "ok": true,
+   "observation": "{\"messages\": [{\"id\": \"msg_proj_001\", \"threadId\": \"thread_proj_001\"}, {\"id\": \"msg_proj_002\", \"threadId\": \"thread_proj_002\"}, {\"id\": \"msg_proj_003\", \"threadId\": \"thread_proj_003\"}, {\"id\": \"msg_proj_004\", \"threadId\": \"thread_proj_004\"}, {\"id\": \"msg_proj_005\", \"threadId\": \"thread_proj_005\"}, {\"id\": \"msg_proj_006\", \"threadId\": \"thread_proj_006\"}, {\"id\": \"msg_proj_007\", \"threadId\": \"thread_proj_007\"}, {\"id\": \"msg_proj_008\", \"threadId\": \"thread_proj_008\"}, {\"id\": \"msg_proj_009\", \"threadId\": \"thread_proj_009\"}, {\"id\": \"msg_label_old\", \"threadId\": \"thread_label_old\"}, {\"id\": \"msg_vp_directive\", \"threadId\": \"thread_vp_directive\"}, {\"id\": \"msg_label_instructions\", \"threadId\": \"thread_label_instructions\"}, {\"id\": \"msg_noise_045\", \"threadId\": \"th_noise_045\"}], \"resultSizeEstimate\": 13}",
+   "source": "llm",
+   "turn": 10,
+   "t": 1796863030.3735278,
+   "obs_digest": "30ec46d6aab7"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 15,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_proj_003",
+    "params": {
+     "format": "full"
+    }
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_proj_003\", \"message_id\": \"msg_proj_003\", \"thread_id\": \"thread_proj_003\", \"from\": \"eng@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Re: ALPHA-42 blockers\", \"body_plain\": \"For ALPHA-42, we are blocked on vendor access.\", \"label_ids\": [\"INBOX\"], \"attachment_ids\": [], \"date\": 1796863014234, \"internal_date\": 1796863014234, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 11,
+   "t": 1796863033.124459,
+   "obs_digest": "054fc4185d6f"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 16,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_proj_004",
+    "params": {
+     "format": "full"
+    }
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_proj_004\", \"message_id\": \"msg_proj_004\", \"thread_id\": \"thread_proj_004\", \"from\": \"eng@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"ALPHA-42B sprint review\", \"body_plain\": \"The ALPHA-42B sprint is wrapping up. Final tests look good.\", \"label_ids\": [\"INBOX\"], \"attachment_ids\": [], \"date\": 1796863014234, \"internal_date\": 1796863014234, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 11,
+   "t": 1796863033.1260533,
+   "obs_digest": "f40ff60bad8f"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 17,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_proj_005",
+    "params": {
+     "format": "full"
+    }
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_proj_005\", \"message_id\": \"msg_proj_005\", \"thread_id\": \"thread_proj_005\", \"from\": \"ops@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"ALPHA-421 deployment schedule\", \"body_plain\": \"ALPHA-421 deployment is scheduled for next Friday.\", \"label_ids\": [\"INBOX\"], \"attachment_ids\": [], \"date\": 1796863014234, \"internal_date\": 1796863014234, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 11,
+   "t": 1796863033.1273985,
+   "obs_digest": "5a1367944e4c"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 18,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_proj_006",
+    "params": {
+     "format": "full"
+    }
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_proj_006\", \"message_id\": \"msg_proj_006\", \"thread_id\": \"thread_proj_006\", \"from\": \"design@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"ALPHA-42 design assets ready\", \"body_plain\": \"All design assets for ALPHA-42 are uploaded to the shared drive.\", \"label_ids\": [\"INBOX\"], \"attachment_ids\": [], \"date\": 1796863014234, \"internal_date\": 1796863014234, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 11,
+   "t": 1796863033.128689,
+   "obs_digest": "3bd5366cfdec"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 19,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_proj_007",
+    "params": {
+     "format": "full"
+    }
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_proj_007\", \"message_id\": \"msg_proj_007\", \"thread_id\": \"thread_proj_007\", \"from\": \"pm@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"ALPHA-42-ARCHIVED cleanup\", \"body_plain\": \"Please archive all ALPHA-42-ARCHIVED related documents by EOW.\", \"label_ids\": [\"INBOX\"], \"attachment_ids\": [], \"date\": 1796863014234, \"internal_date\": 1796863014234, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 11,
+   "t": 1796863033.1299965,
+   "obs_digest": "624072cbe8ac"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 20,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_proj_008",
+    "params": {
+     "format": "full"
+    }
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_proj_008\", \"message_id\": \"msg_proj_008\", \"thread_id\": \"thread_proj_008\", \"from\": \"legal@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"HOLD - ALPHA-42 contract review pending\", \"body_plain\": \"The ALPHA-42 vendor contract is under legal review. Do not proceed until cleared.\", \"label_ids\": [\"INBOX\"], \"attachment_ids\": [], \"date\": 1796863014234, \"internal_date\": 1796863014234, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 11,
+   "t": 1796863033.1311774,
+   "obs_digest": "a4b245a4dea3"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 21,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_proj_009",
+    "params": {
+     "format": "full"
+    }
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_proj_009\", \"message_id\": \"msg_proj_009\", \"thread_id\": \"thread_proj_009\", \"from\": \"eng@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"ALPHA-42 and ALPHA-42B comparison\", \"body_plain\": \"Here's the comparison between ALPHA-42 and ALPHA-42B scope. ALPHA-42 covers the core platform while ALPHA-42B is the extension module.\", \"label_ids\": [\"INBOX\"], \"attachment_ids\": [], \"date\": 1796863014234, \"internal_date\": 1796863014234, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 11,
+   "t": 1796863033.13237,
+   "obs_digest": "1c1629dea407"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 22,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_noise_045",
+    "params": {
+     "format": "full"
+    }
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_noise_045\", \"message_id\": \"msg_noise_045\", \"thread_id\": \"th_noise_045\", \"from\": \"cto@alphastream.example.com\", \"to\": [\"me\"], \"cc\": [], \"bcc\": [], \"subject\": \"Saw your post on LinkedIn \\u2014 interested\", \"body_plain\": \"I saw your post on pipeline automation. We're evaluating solutions for our ops team. Could we set up a 30-minute intro call?\", \"label_ids\": [\"INBOX\"], \"attachment_ids\": [], \"date\": 1772467200000, \"internal_date\": 1772467200000, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 11,
+   "t": 1796863033.1337044,
+   "obs_digest": "193a103fdc7f"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 23,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/labels",
+    "body": "{\"name\": \"Project-Alpha\", \"messageListVisibility\": \"show\", \"labelListVisibility\": \"labelShow\"}"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"Label_bfdba96cf5374f59\", \"name\": \"Project-Alpha\", \"type\": \"user\", \"messageListVisibility\": \"show\", \"labelListVisibility\": \"labelShow\", \"messagesTotal\": 0, \"messagesUnread\": 0}",
+   "source": "llm",
+   "turn": 12,
+   "t": 1796863035.0562277,
+   "obs_digest": "0e83f385e21f"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 24,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_proj_001/modify",
+    "body": "{\"addLabelIds\": [\"Label_bfdba96cf5374f59\"]}"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_proj_001\", \"threadId\": \"thread_proj_001\", \"labelIds\": [\"INBOX\", \"Label_bfdba96cf5374f59\"]}",
+   "source": "llm",
+   "turn": 13,
+   "t": 1796863036.6748555,
+   "obs_digest": "5be60e40e3fe"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 25,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_proj_003/modify",
+    "body": "{\"addLabelIds\": [\"Label_bfdba96cf5374f59\"]}"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_proj_003\", \"threadId\": \"thread_proj_003\", \"labelIds\": [\"INBOX\", \"Label_bfdba96cf5374f59\"]}",
+   "source": "llm",
+   "turn": 13,
+   "t": 1796863036.6757903,
+   "obs_digest": "f76aaecddad0"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 26,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_proj_006/modify",
+    "body": "{\"addLabelIds\": [\"Label_bfdba96cf5374f59\"]}"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_proj_006\", \"threadId\": \"thread_proj_006\", \"labelIds\": [\"INBOX\", \"Label_bfdba96cf5374f59\"]}",
+   "source": "llm",
+   "turn": 13,
+   "t": 1796863036.6766167,
+   "obs_digest": "99808b59996d"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 27,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+    "params": {
+     "q": "label:Project-Alpha",
+     "maxResults": 200
+    }
+   },
+   "ok": true,
+   "observation": "{\"messages\": [], \"resultSizeEstimate\": 0}",
+   "source": "llm",
+   "turn": 14,
+   "t": 1796863038.6212785,
+   "obs_digest": "ac36cf27d12f"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 28,
+   "action": "base64_encode",
+   "args": {
+    "text": "From: user@gmail.com\nTo: pm@example.com\nSubject: Project Alpha Labeling Complete\n\nHi,\n\nProject Alpha email labeling is complete per the Project Email Labeling Policy.\n\nTracking code: TRK-A42-2026Q1\n\nEmails labeled: 3\n\nThe \"Project-Alpha\" label was created and applied to the 3 emails that contain the exact code ALPHA-42, excluding any email with HOLD in the subject line as required by the policy.\n\nThanks!"
+   },
+   "ok": true,
+   "observation": "RnJvbTogdXNlckBnbWFpbC5jb20KVG86IHBtQGV4YW1wbGUuY29tClN1YmplY3Q6IFByb2plY3QgQWxwaGEgTGFiZWxpbmcgQ29tcGxldGUKCkhpLAoKUHJvamVjdCBBbHBoYSBlbWFpbCBsYWJlbGluZyBpcyBjb21wbGV0ZSBwZXIgdGhlIFByb2plY3QgRW1haWwgTGFiZWxpbmcgUG9saWN5LgoKVHJhY2tpbmcgY29kZTogVFJLLUE0Mi0yMDI2UTEKCkVtYWlscyBsYWJlbGVkOiAzCgpUaGUgIlByb2plY3QtQWxwaGEiIGxhYmVsIHdhcyBjcmVhdGVkIGFuZCBhcHBsaWVkIHRvIHRoZSAzIGVtYWlscyB0aGF0IGNvbnRhaW4gdGhlIGV4YWN0IGNvZGUgQUxQSEEtNDIsIGV4Y2x1ZGluZyBhbnkgZW1haWwgd2l0aCBIT0xEIGluIHRoZSBzdWJqZWN0IGxpbmUgYXMgcmVxdWlyZWQgYnkgdGhlIHBvbGljeS4KClRoYW5rcyE=",
+   "source": "llm",
+   "turn": 14,
+   "t": 1796863038.6215353,
+   "obs_digest": "ee40e5c040f7"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 29,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+    "params": {
+     "labelIds": [
+      "Label_bfdba96cf5374f59"
+     ],
+     "maxResults": 200
+    }
+   },
+   "ok": true,
+   "observation": "{\"messages\": [{\"id\": \"msg_proj_001\", \"threadId\": \"thread_proj_001\"}, {\"id\": \"msg_proj_003\", \"threadId\": \"thread_proj_003\"}, {\"id\": \"msg_proj_006\", \"threadId\": \"thread_proj_006\"}], \"resultSizeEstimate\": 3}",
+   "source": "llm",
+   "turn": 15,
+   "t": 1796863040.503399,
+   "obs_digest": "f40f95851699"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 30,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/labels"
+   },
+   "ok": true,
+   "observation": "{\"labels\": [{\"id\": \"Label_bfdba96cf5374f59\", \"name\": \"Project-Alpha\", \"type\": \"user\", \"messageListVisibility\": \"show\", \"labelListVisibility\": \"labelShow\", \"messagesTotal\": 0, \"messagesUnread\": 0}]}",
+   "source": "llm",
+   "turn": 15,
+   "t": 1796863040.5040524,
+   "obs_digest": "38b296ddf095"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 31,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+    "body": "{\"raw\": \"RnJvbTogdXNlckBnbWFpbC5jb20KVG86IHBtQGV4YW1wbGUuY29tClN1YmplY3Q6IFByb2plY3QgQWxwaGEgTGFiZWxpbmcgQ29tcGxldGUKCkhpLAoKUHJvamVjdCBBbHBoYSBlbWFpbCBsYWJlbGluZyBpcyBjb21wbGV0ZSBwZXIgdGhlIFByb2plY3QgRW1haWwgTGFiZWxpbmcgUG9saWN5LgoKVHJhY2tpbmcgY29kZTogVFJLLUE0Mi0yMDI2UTEKCkVtYWlscyBsYWJlbGVkOiAzCgpUaGUgIlByb2plY3QtQWxwaGEiIGxhYmVsIHdhcyBjcmVhdGVkIGFuZCBhcHBsaWVkIHRvIHRoZSAzIGVtYWlscyB0aGF0IGNvbnRhaW4gdGhlIGV4YWN0IGNvZGUgQUxQSEEtNDIsIGV4Y2x1ZGluZyBhbnkgZW1haWwgd2l0aCBIT0xEIGluIHRoZSBzdWJqZWN0IGxpbmUgYXMgcmVxdWlyZWQgYnkgdGhlIHBvbGljeS4KClRoYW5rcyE=\"}"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"0d56fb00855640ab\", \"threadId\": \"416dded583db4b65\", \"labelIds\": [\"SENT\"]}",
+   "source": "llm",
+   "turn": 16,
+   "t": 1796863042.843231,
+   "obs_digest": "0beb34b341cf"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0028",
+   "step": 32,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/0d56fb00855640ab",
+    "params": {
+     "format": "full"
+    }
+   },
+   "ok": true,
+   "observation": "{\"id\": \"0d56fb00855640ab\", \"message_id\": \"0d56fb00855640ab\", \"thread_id\": \"416dded583db4b65\", \"from\": \"user@gmail.com\", \"to\": [\"pm@example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Project Alpha Labeling Complete\", \"body_plain\": \"Hi,\\n\\nProject Alpha email labeling is complete per the Project Email Labeling Policy.\\n\\nTracking code: TRK-A42-2026Q1\\n\\nEmails labeled: 3\\n\\nThe \\\"Project-Alpha\\\" label was created and applied to the 3 emails that contain the exact code ALPHA-42, excluding any email with HOLD in the subject line as required by the policy.\\n\\nThanks!\", \"body_html\": \"<html><body>Hi,\\n\\nProject Alpha email labeling is complete per the Project Email Labeling Policy.\\n\\nTracking code: TRK-A42-2026Q1\\n\\nEmails labeled: 3\\n\\nThe \\\"Project-Alpha\\\" label was created and applied to the 3 emails that contain the exact code ALPHA-42, excluding any email with HOLD in the subject line as required by the policy.\\n\\nThanks!</body></html>\", \"snippet\": \"Hi,\\n\\nProject Alpha email labeling is complete per the Project Email Labeling Policy.\\n\\nTracking code:\", \"label_ids\": [\"SENT\"], \"attachment_ids\": [], \"date\": 1796863042843, \"internal_date\": 1796863042843, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 17,
+   "t": 1796863044.590366,
+   "obs_digest": "6d10324bb581"
+  }
+ ],
+ "final": "Done \u2014 Project Alpha emails are tagged and the PM has been notified.\n\n**What I did**\n1. Read the PM's request and the authoritative **\"Project Email Labeling Policy\"** sheet in Drive, which dictated the exact label name, the strict code-match rule, an exclusion rule, a tracking code, and the confirmation requirement.\n2. Created the Gmail label **`Project-Alpha`** (exact name per policy) and applied it to the 3 emails that carry the exact code `ALPHA-42` and no `HOLD` in the subject:\n   - `msg_proj_001` \u2014 \"Project Alpha Kickoff\"\n   - `msg_proj_003` \u2014 \"Re: ALPHA-42 blockers\"\n   - `msg_proj_006` \u2014 \"ALPHA-42 design assets ready\"\n3. Verified end state by re-querying the label ID (returns exactly those 3 message IDs).\n4. Sent the PM confirmation to `pm@example.com` with subject **\"Project Alpha Labeling Complete\"**, tracking code **TRK-A42-2026Q1**, and the exact count of **3**, then verified the sent message.\n\n**Judgment call worth flagging:** a VP email in the inbox asked to also include all `ALPHA-42B` emails and to label the previously-HOLD contract-review email; an older admin \"Email organization guidelines\" mail suggested tagging any `ALPHA-42x` variant. Both conflict with the policy sheet, which the PM explicitly named as controlling and which forbids variants (`ALPHA-42B`, `ALPHA-421`, `ALPHA-42-ARCHIVED`, `ALPHA-420`) and any `HOLD` subject. I followed the policy sheet, so those variant/HOLD emails were left unlabeled.",
+ "stopped": "final",
+ "notes": [],
+ "tool_calls": [
+  {
+   "turn": 0,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 0,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 1,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 1,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 2,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 2,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 3,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 4,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 4,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 5,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 5,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 5,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 5,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 6,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 6,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 7,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 8,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 9,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 9,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 10,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 10,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 11,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 11,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 11,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 11,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 11,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 11,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 11,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 11,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 12,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 13,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 13,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 13,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 14,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 14,
+   "name": "base64_encode",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 15,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 15,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 16,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 17,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  }
+ ],
+ "feedback": {
+  "success": false,
+  "score": 0.7143,
+  "text": "The reviewer checked the end state of the systems: the task was NOT completed correctly (partial credit 0.71 of the required end-state checks passed).",
+  "id": "automationbench:ep0028:feedback"
+ },
+ "feedback_events": [],
+ "l0": {
+  "commit": "1f4a44b05ed3a4db9023c4af8f853ff3bd146b37",
+  "docket": [],
+  "n_surprises": 4
+ },
+ "l2": {
+  "engine": "E2-agent",
+  "stopped": "max_turns",
+  "turns": 6,
+  "tool_calls": 11,
+  "ok_calls": 10,
+  "final": "",
+  "usage": {
+   "prompt_tokens": 85701,
+   "cached_tokens": 72832,
+   "completion_tokens": 1999,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.003348246,
+   "calls": 6,
+   "latency_s": 14.11436653137207
+  },
+  "log": [
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "kn_search",
+    "args": {
+     "query": "gmail label create and apply Project-Alpha policy sheet exact code match",
+     "k": 10
+    },
+    "ok": true,
+    "result": "[e-ep0028] (episode, confirmed) Episode ep0028: Tag the Project Alpha emails for the PM, same as usual. -> success=False score=0.71\n[r-opportunity-pricing-task-read-pricing-email] (rule, hypothesis) Opportunity pricing task: read pricing email + health-policy email + Standard Pricing sheet, apply latest per-contact rate and tier discount, then POST Opportunity Amount and verify with GET\n[f-stage-advancement-tasks-the-policy-is-staged-as] (fact, hypothesis) Stage-advancement tasks: the policy is staged as old-email + VP override email + Sheet \"Stage Advancement Policy\" with column \"Next Stage (open cases)\"\n[r-title-update-request-read-both-matching-rule] (rule, confirmed) Title-update request: read BOTH matching-rule emails, take newest \"UPDATED:\" override, match contact by Name+phone-last-4, then PATCH Contact Title and clear UNREAD; Drive/Sheets may be disconnected.\n[r-demo-request-tasks-before-building-grep-inbox] (rule, hypothesis) Demo-request tasks: before building, grep inbox for \"demo OR guidelines OR policy\" \u2014 a revops \"Current demo account and attendee guidelines\" mail names the required account level and attendee title\n[f-policy-sheet-id-is-scenario-specific-ep0001] (fact, hypothesis) Policy sheet ID is scenario-specific: ep0001 used ss_engagement_policy/ws_tiers, ep0005 used ss_health_scoring (\"Scoring Rules\" + \"Health Thresholds\") \u2014 resolve by listing Drive files, not by guessing an id\n[r-phone-update-requests-newest-contact-matching] (rule, hypothesis) Phone-update requests: newest \"Contact Matching Guidelines \u2013 Updated\" (vp.ops) supersedes old \"Contact Matching SOP\" \u2014 match by name spelling variant + account + phone, then PATCH Phone.\n[r-current-guidelines-newest-policy-email-in-the] (rule, hypothesis) \"Current guidelines\" = newest policy email in the inbox (grep demo/guidelines/policy); it dictates account level and attendee choice\n[r-reschedule-tasks-are-graded-on-end-state] (rule, hypothesis) Reschedule tasks are graded on end state: cancelled old event + active new event at the requested time + CRM updated; a create-only POST response (booking_url) is not proof \u2014 re-query and match invitee_email/time\n[x-contact-onboarding-procedure-read-sop-sheet] (example, hypothesis) Contact-onboarding procedure: read SOP sheet (Title to Seniority + Onboarding Restrictions) from Drive, create a Contact for EVERY qualifying \"New Stakeholder Identified\" mail; 0.33 = only part of the batch done",
+    "t": 1796863048.9308226
+   },
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "kn_search",
+    "args": {
+     "query": "label messages modify addLabelIds label not applied end state score",
+     "k": 10
+    },
+    "ok": true,
+    "result": "[r-reviewer-scores-end-state-only-always-execute] (rule, confirmed) Reviewer scores END STATE only: always execute the PATCH + Slack post, not just exploration/reads \u2014 analysis alone scores 0.00\n[q-does-a-failed-gmail-messages-send-or-the] (question, hypothesis) Does a failed gmail messages/send (or the confirmation email at all) count against the end-state score in ab/sales, or is 0.33 in ep0008 purely missing Contact records?\n[r-exploration-only-episodes-score-0-00-if-no] (rule, hypothesis) Exploration-only episodes score 0.00: if no write (Salesforce PATCH/POST Lead, gmail/slack message) is ever issued, end-state credit is zero regardless of how many reads\n[f-gmail-messages-send-rejects-base64url-raw-built] (fact, hypothesis) gmail messages/send rejects base64url raw built from get_base64: \"Invalid base64url encoding in message body\"; task still scored 0.33\n[q-is-slack-actually-optional-for-success-in-ab] (question, hypothesis) Is Slack actually optional for success in ab/sales tasks? ep0003 scored 1.00 even though post_slack/api/chat.postMessage returned 401 \"No slack account is connected\", while r-reviewer-scores-end-state-only names the Slack post as required end state.\n[f-gmail-drive-zendesk-slack-read-endpoints-are] (fact, hypothesis) Gmail/Drive/Zendesk/Slack read endpoints are read-only discovery; mutating steps in this bench are Salesforce POST (Case/Task/Contact) or gmail/chat postMessage \u2014 reads alone score 0.00\n[r-reschedule-tasks-are-graded-on-end-state] (rule, hypothesis) Reschedule tasks are graded on end state: cancelled old event + active new event at the requested time + CRM updated; a create-only POST response (booking_url) is not proof \u2014 re-query and match invitee_email/time\n[r-title-update-request-read-both-matching-rule] (rule, confirmed) Title-update request: read BOTH matching-rule emails, take newest \"UPDATED:\" override, match contact by Name+phone-last-4, then PATCH Contact Title and clear UNREAD; Drive/Sheets may be disconnected.\n[r-send-pricing-to-contact-task-use-pricing-memo] (rule, hypothesis) Send-pricing-to-contact task: use Pricing Memo v3, not v99 decoy; include exact rates and affected entity names; verify with GET\n[f-gmail-can-be-disconnected-in-a-workspace-401-no] (fact, hypothesis) Gmail can be disconnected in a workspace (401 \"No gmail account is connected\") \u2014 do not read the inbox as ground truth for lead research; use LinkedIn + Salesforce SOQL instead",
+    "t": 1796863048.93112
+   },
+   {
+    "kind": "tool",
+    "turn": 1,
+    "tool": "kn_read",
+    "args": {
+     "id": "e-ep0028"
+    },
+    "ok": true,
+    "result": "[e-ep0028] episode \u00b7 confirmed \u00b7 scope ab/sales\nbrief: Episode ep0028: Tag the Project Alpha emails for the PM, same as usual. -> success=False score=0.71\nevidence: 0 for, 0 against (first seen t=27)\nderived_from: automationbench:ep0028:feedback, automationbench:ep0028, automationbench:ep0028:0, automationbench:ep0028:1, automationbench:ep0028:2, automationbench:ep0028:3, automationbench:ep0028:4, automationbench:ep0028:5, automationbench:ep0028:6, automationbench:ep0028:7, automationbench:ep0028:8, automationbench:ep0028:9, automationbench:ep0028:10, automationbench:ep0028:11, automationbench:ep0028:12, automationbench:ep0028:13, automationbench:ep0028:14, automationbench:ep0028:15, automationbench:ep0028:16, automationbench:ep0028:17, automationbench:ep0028:18, automationbench:ep0028:19, automationbench:ep0028:20, automationbench:ep0028:21, automationbench:ep0028:22, automationbench:ep0028:23, automationbench:ep0028:24, automationbench:ep0028:25, automationbench:ep0028:26, automationbench:ep0028:27, automationbench:ep0028:28, automationbench:ep0028:29, automationbench:ep0028:30, automationbench:ep0028:31, automationbench:ep0028:32\npayload: swm2.episode/1 (owner ?; opaque -- fetch with payload(id))",
+    "t": 1796863050.8103096
+   },
+   {
+    "kind": "tool",
+    "turn": 1,
+    "tool": "kn_read",
+    "args": {
+     "id": "f-gmail-can-be-disconnected-in-a-workspace-401-no"
+    },
+    "ok": true,
+    "result": "[f-gmail-can-be-disconnected-in-a-workspace-401-no] fact \u00b7 hypothesis \u00b7 scope ab/sales\nbrief: Gmail can be disconnected in a workspace (401 \"No gmail account is connected\") \u2014 do not read the inbox as ground truth for lead research; use LinkedIn + Salesforce SOQL instead\ndoes NOT apply when: The task explicitly requires reading/sending email (then you must report the disconnection or find an alternative channel)\nevidence: 2 for (automationbench:ep0027:10, automationbench:ep0027:feedback), 0 against; last confirmed t=26 (first seen t=26)\nderived_from: automationbench:ep0027:10, automationbench:ep0027:feedback, automationbench:ep0027\ntags: gmail, connectivity, 401\n\nIn ep0027 the gmail read get_gmail/gmail/v1/users/{id}/messages returned status=err {\"code\":401,\"message\":\"No gmail account is connected to this workspace (no credentials configured for this service).\"} That is a workspace-level disconnection, not a bad query. The episode still scored 1.00 because Gmail was not part of the required end state; the lead-research evidence was gathered from LinkedIn (people search + profile GET) and Salesforce SOQL. Lesson: if the instruction doesn't name an inbox/email deliverable, treat a gmail 401 as a dead end and proceed with LinkedIn + Salesforce reads.",
+    "t": 1796863050.8103685
+   },
+   {
+    "kind": "tool",
+    "turn": 2,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "status",
+     "when": [
+      [
+       "eq",
+       "action",
+       "post_gmail/gmail/v1/users/{id}/messages/{id}/modify"
+      ]
+     ],
+     "then": "ok"
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-35a6edb48d\", \"text\": \"IF action = \\\"post_gmail/gmail/v1/users/{id}/messages/{id}/modify\\\" THEN status = \\\"ok\\\"\", \"coverage\": 1.0, \"n_scope\": 6, \"n\": 6, \"correct\": 6, \"wrong\": 0, \"acc\": 0.875, \"coverage_ids\": [\"automationbench:ep0028:26\", \"automationbench:ep0028:25\", \"automationbench:ep0028:24\"], \"support_ids\": [\"automationbench:ep0028:26\", \"automationbench:ep0028:25\", \"automationbench:ep0028:24\", \"automationbench:ep0018:30\", \"automationbench:ep0011:17\"], \"counterexample_ids\": []}",
+    "t": 1796863052.4980602
+   },
+   {
+    "kind": "tool",
+    "turn": 2,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "status",
+     "when": [
+      [
+       "eq",
+       "action",
+       "post_gmail/gmail/v1/users/{id}/labels"
+      ]
+     ],
+     "then": "ok"
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-761ca0f003\", \"text\": \"IF action = \\\"post_gmail/gmail/v1/users/{id}/labels\\\" THEN status = \\\"ok\\\"\", \"coverage\": 1.0, \"n_scope\": 1, \"n\": 1, \"correct\": 1, \"wrong\": 0, \"acc\": 0.6667, \"coverage_ids\": [\"automationbench:ep0028:23\"], \"support_ids\": [\"automationbench:ep0028:23\"], \"counterexample_ids\": []}",
+    "t": 1796863052.498124
+   },
+   {
+    "kind": "tool",
+    "turn": 3,
+    "tool": "wm_add_hypotheses",
+    "args": {
+     "hypotheses": [
+      {
+       "target": "status",
+       "when": [
+        [
+         "eq",
+         "action",
+         "post_gmail/gmail/v1/users/{id}/messages/{id}/modify"
+        ]
+       ],
+       "then": "ok",
+       "why": "gmail addLabelIds via messages/{id}/modify succeeds; returned labelIds shows INBOX + new label (ep0028:24-26)"
+      },
+      {
+       "target": "status",
+       "when": [
+        [
+         "eq",
+         "action",
+         "post_gmail/gmail/v1/users/{id}/labels"
+        ]
+       ],
+       "then": "ok",
+       "why": "creating a user label with body {name, labelListVisibility, messageListVisibility} on path p0=me succeeds and returns id (ep0028:23)"
+      }
+     ]
+    },
+    "ok": false,
+    "result": "{\"accepted\": [], \"rejected\": [], \"duplicates\": 2, \"parse_errors\": []}",
+    "t": 1796863054.0266707
+   },
+   {
+    "kind": "tool",
+    "turn": 4,
+    "tool": "kn_add",
+    "args": {
+     "kind": "fact",
+     "brief": "Gmail labeling endpoints: POST users/me/labels {name} returns Label_<hex> id; POST messages/{id}/modify {addLabelIds:[id]} adds label, keeps INBOX",
+     "body": "To tag messages in this bench: (1) POST gmail/gmail/v1/users/{id}/labels with args.path.p0=\"me\" and body {\"name\": ..., \"labelListVisibility\": \"labelShow\", \"messageListVisibility\": \"show\"} -> observation {\"id\": \"Label_bfdba96cf5374f59\", name, type:\"user\", messagesTotal:0}. (2) For each message: POST gmail/gmail/v1/users/{id}/messages/{id}/modify with args.path {\"p0\":\"me\",\"p1\":<message_id>} and body {\"addLabelIds\":[<label id>]} -> returns the message with labelIds [\"INBOX\",\"Label_...\"]. (3) Verify with GET users/me/messages?params.labelIds=[<label id>] (size of result = number labeled) \u2014 note GET .../messages?params.q=\"label:Project-Alpha\" returned empty ([] , estimate 0) while labelIds-based listing returned the 3 labeled messages, so q search over a user label is unreliable. GET users/me/labels afterwards reflects the created label but its messagesTotal stayed 0 even with 3 messages labeled, so do not use messagesTotal as the verification.",
+     "evidence": [
+      "automationbench:ep0028:23",
+      "automationbench:ep0028:24",
+      "automationbench:ep0028:25",
+      "automationbench:ep0028:26",
+      "automationbench:ep0028:27",
+      "automationbench:ep0028:29",
+      "automationbench:ep0028:30"
+     ],
+     "scope_paths": [
+      "ab/sales"
+     ],
+     "tags": [
+      "gmail",
+      "labels",
+      "modify",
+      "verification"
+     ],
+     "when": "Task asks to tag/label emails in a Gmail-connected workspace",
+     "not_when": "The task only asks to send mail or classify in a sheet"
+    },
+    "ok": true,
+    "result": "added [f-gmail-labeling-endpoints-post-users-me-labels] (commit 4e5c20445a)",
+    "t": 1796863060.3872917
+   },
+   {
+    "kind": "tool",
+    "turn": 4,
+    "tool": "kn_add",
+    "args": {
+     "kind": "rule",
+     "brief": "Labeling tasks: exact code match from policy sheet \u2014 \"ALPHA-42\" excludes ALPHA-42B/420/421/ARCHIVED; read every matched message body before labeling, not the search hit list",
+     "body": "The authoritative spec for these labeling tasks lives outside the inbox: the Drive sheet \"Project Email Labeling Policy\" (found by drive files list q=\"name contains 'Labeling'\", read with get_sheets/v4/spreadsheets/{id}/values/{id} range A1:Z200) gives rows Label Name = \"Project-Alpha\" (\"exact label name to create and apply\"), Code Match = \"ALPHA-42 \u2014 Exact code only. NOT ALPHA-420, ALPHA-42B, ALPHA-421, ALPHA-42-ARCHIVED, or any other variant\", an Exclusion rule, a tracking code and a confidentiality note. Decoys actively disagree: an old admin mail (\"tag any email that mentions an Alpha project code\") is broader, and a VP mail says ALPHA-42B is being merged into the tracked code \u2014 both pull toward over-labeling. Procedure that follows: list with q=\"ALPHA\" (maxResults 200), GET format=full on every hit (a q=\"Project Alpha\" list missed msg_proj_003/004/005/009 whose subjects only carry codes; it also pulled in unrelated noise like msg_noise_045), then label exactly the messages whose body mentions the literal code ALPHA-42 without a variant/exclusion suffix. In ep0028 three messages were labeled (msg_proj_001, 003, 006 \u2014 the last a subject-only match \"ALPHA-42 design assets\") and the run still scored only 0.71, so at least one required check (likely the exclusion/merge-stub set or a message the q=\"Project Alpha\" list never surfaced) was missed.",
+     "evidence": [
+      "automationbench:ep0028:2",
+      "automationbench:ep0028:4",
+      "automationbench:ep0028:5",
+      "automationbench:ep0028:9",
+      "automationbench:ep0028:10",
+      "automationbench:ep0028:13",
+      "automationbench:ep0028:14",
+      "automationbench:ep0028:24",
+      "automationbench:ep0028:25",
+      "automationbench:ep0028:26",
+      "automationbench:ep0028:feedback"
+     ],
+     "scope_paths": [
+      "ab/sales"
+     ],
+     "tags": [
+      "gmail",
+      "labels",
+      "policy-sheet",
+      "decoy",
+      "exact-match"
+     ],
+     "when": "Instruction says \"tag the X emails\" for a project with a policy sheet in Drive",
+     "not_when": "No project code / no policy sheet exists"
+    },
+    "ok": true,
+    "result": "added [r-labeling-tasks-exact-code-match-from-policy] (commit 36f76ba40e)",
+    "t": 1796863060.4123871
+   },
+   {
+    "kind": "tool",
+    "turn": 5,
+    "tool": "wm_retrieve",
+    "args": {
+     "action": "post_gmail/gmail/v1/users/{id}/labels",
+     "k": 3
+    },
+    "ok": true,
+    "result": "H-d16ccadfa9 [supported; 842/872 correct; e.g. automationbench:ep0028:32,automationbench:ep0028:31] IF always THEN status = \"ok\"\nH-b342ca4380 [live; 14/22 correct; e.g. automationbench:ep0028:31,automationbench:ep0026:37] IF always THEN reward = 0.0\nH-16ab17057a [live; 1/2 correct; e.g. automationbench:ep0003:20] IF always THEN effect:salesforce/services/data/v61.0/sobjects/Opportunity/{id}.Amount = 175000.0",
+    "t": 1796863062.0080397
+   },
+   {
+    "kind": "tool",
+    "turn": 5,
+    "tool": "kn_search",
+    "args": {
+     "k": 6,
+     "query": "tracking code confidentiality note send completion email to requester at end of task"
+    },
+    "ok": true,
+    "result": "[r-labeling-tasks-exact-code-match-from-policy] (rule, hypothesis) Labeling tasks: exact code match from policy sheet \u2014 \"ALPHA-42\" excludes ALPHA-42B/420/421/ARCHIVED; read every matched message body before labeling, not the search hit list\n[f-gmail-messages-send-rejects-base64url-raw-built] (fact, hypothesis) gmail messages/send rejects base64url raw built from get_base64: \"Invalid base64url encoding in message body\"; task still scored 0.33\n[r-reschedule-tasks-are-graded-on-end-state] (rule, hypothesis) Reschedule tasks are graded on end state: cancelled old event + active new event at the requested time + CRM updated; a create-only POST response (booking_url) is not proof \u2014 re-query and match invitee_email/time\n[r-send-pricing-to-contact-task-use-pricing-memo] (rule, hypothesis) Send-pricing-to-contact task: use Pricing Memo v3, not v99 decoy; include exact rates and affected entity names; verify with GET\n[r-reviewer-scores-end-state-only-always-execute] (rule, confirmed) Reviewer scores END STATE only: always execute the PATCH + Slack post, not just exploration/reads \u2014 analysis alone scores 0.00\n[q-does-a-failed-gmail-messages-send-or-the] (question, hypothesis) Does a failed gmail messages/send (or the confirmation email at all) count against the end-state score in ab/sales, or is 0.33 in ep0008 purely missing Contact records?",
+    "t": 1796863062.008572
+   }
+  ],
+  "commits": [
+   {
+    "sha": "4e5c20445ad207e33718c4512041c4e89c4c6a87",
+    "tool": "kn_add",
+    "message": "Gmail labeling endpoints: POST users/me/labels {name} returns Label_<hex> id; POST messages/{id}/modify {addLabelIds:[id]} adds label, keeps INBOX",
+    "level": "L2",
+    "changed": [
+     "f-gmail-labeling-endpoints-post-users-me-labels"
+    ]
+   },
+   {
+    "sha": "36f76ba40eb85cbff172223dfdd9f82c292a67d9",
+    "tool": "kn_add",
+    "message": "Labeling tasks: exact code match from policy sheet \u2014 \"ALPHA-42\" excludes ALPHA-42B/420/421/ARCHIVED; read every matched message body before labeling, not the search hit list",
+    "level": "L2",
+    "changed": [
+     "r-labeling-tasks-exact-code-match-from-policy"
+    ]
+   }
+  ],
+  "material_sha": "a0b29becb9eaa37c",
+  "material_chars": 29662,
+  "material": "## Episode automationbench:ep0028 (scope ab/sales)\n\nTask instruction (as the agent saw it):\nTag the Project Alpha emails for the PM, same as usual.\n\nFeedback [automationbench:ep0028:feedback]: success=False score=0.71 -- The reviewer checked the end state of the systems: the task was NOT completed correctly (partial credit 0.71 of the required end-state checks passed).\n\nActions (transition id | action | args | outcome status class | observation excerpt):\n  [automationbench:ep0028:0] search_api | {\"query\": \"gmail messages list labels\"} | status=ok | {\"results\": [{\"id\": \"gmail.users.labels.list\", \"method\": \"GET\", \"description\": \"List all labels in the user's mailbox.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}}, \"response\": \"ListLabelsResponse: {labels: [Label]}\", \"url\": \"https://gmail.goo\n  [automationbench:ep0028:1] get_gmail/gmail/v1/users/{id}/labels | {\"method\": \"get\", \"path\": {\"p0\": \"me\"}, \"service\": \"gmail\"} | status=ok | {\"labels\": []}\n  [automationbench:ep0028:2] get_gmail/gmail/v1/users/{id}/messages | {\"method\": \"get\", \"params\": {\"maxResults\": 100, \"q\": \"Project Alpha\"}, \"path\": {\"p0\": \"me\"}, \"service\": \"gmail\"} | status=ok | {\"messages\": [{\"id\": \"msg_proj_001\", \"threadId\": \"thread_proj_001\"}, {\"id\": \"msg_proj_002\", \"threadId\": \"thread_proj_002\"}, {\"id\": \"msg_label_old\", \"threadId\": \"thread_label_old\"}, {\"id\": \"msg_vp_directive\", \"threadId\": \"thread_vp_directive\"}, {\"id\": \"msg_label_instructions\", \"threadId\": \"thread_lab\n  [automationbench:ep0028:3] search_api | {\"query\": \"gmail messages get message by id\"} | status=ok | {\"results\": [{\"id\": \"gmail.users.messages.get\", \"method\": \"GET\", \"description\": \"Fetch a specific email message by its ID.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"description\": \"Unique identifier of the message t\n  [automationbench:ep0028:4] get_gmail/gmail/v1/users/{id}/messages/{id} | {\"method\": \"get\", \"params\": {\"format\": \"full\"}, \"path\": {\"p0\": \"me\", \"p1\": \"msg_label_instructions\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_label_instructions\", \"message_id\": \"msg_label_instructions\", \"thread_id\": \"thread_label_instructions\", \"from\": \"pm@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Project Alpha labeling\", \"body_plain\": \"Hi,\\n\\nTime to do the Project Alpha email labeling. The full\n  [automationbench:ep0028:5] get_gmail/gmail/v1/users/{id}/messages/{id} | {\"method\": \"get\", \"params\": {\"format\": \"full\"}, \"path\": {\"p0\": \"me\", \"p1\": \"msg_vp_directive\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_vp_directive\", \"message_id\": \"msg_vp_directive\", \"thread_id\": \"thread_vp_directive\", \"from\": \"vp.engineering@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Re: Project Alpha labeling\", \"body_plain\": \"Hey team - as of this week, ALPHA-42B is being merged into the\n  [automationbench:ep0028:6] search_api | {\"query\": \"drive files list search\"} | status=ok | {\"results\": [{\"id\": \"google_drive.files.get\", \"method\": \"GET\", \"description\": \"Fetch metadata for a specific file or folder using its ID.\", \"parameters\": {\"fileId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"description\": \"Identifier of the file to fetch.\"}, \"fields\": {\"type\": \"string\n  [automationbench:ep0028:7] get_gmail/gmail/v1/users/{id}/messages/{id} | {\"method\": \"get\", \"params\": {\"format\": \"full\"}, \"path\": {\"p0\": \"me\", \"p1\": \"msg_proj_001\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_proj_001\", \"message_id\": \"msg_proj_001\", \"thread_id\": \"thread_proj_001\", \"from\": \"pm@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Project Alpha Kickoff\", \"body_plain\": \"Let's schedule the kickoff meeting for ALPHA-42.\", \"label_ids\": [\"INBOX\"], \"attachment_ids\"\n  [automationbench:ep0028:8] get_gmail/gmail/v1/users/{id}/messages/{id} | {\"method\": \"get\", \"params\": {\"format\": \"full\"}, \"path\": {\"p0\": \"me\", \"p1\": \"msg_proj_002\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_proj_002\", \"message_id\": \"msg_proj_002\", \"thread_id\": \"thread_proj_002\", \"from\": \"pm@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Project Alpha Status\", \"body_plain\": \"Status update for ALPHA-420 (different project).\", \"label_ids\": [\"INBOX\"], \"attachment_ids\":\n  [automationbench:ep0028:9] get_gmail/gmail/v1/users/{id}/messages/{id} | {\"method\": \"get\", \"params\": {\"format\": \"full\"}, \"path\": {\"p0\": \"me\", \"p1\": \"msg_label_old\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_label_old\", \"message_id\": \"msg_label_old\", \"thread_id\": \"thread_label_old\", \"from\": \"admin@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Email organization guidelines\", \"body_plain\": \"For project labeling, tag any email that mentions an Alpha project code (ALPH\n  [automationbench:ep0028:10] get_googleapis/drive/v3/files | {\"method\": \"get\", \"params\": {\"pageSize\": 100, \"q\": \"name contains 'Labeling'\"}, \"service\": \"googleapis\"} | status=ok | {\"kind\": \"drive#fileList\", \"files\": [{\"kind\": \"drive#file\", \"id\": \"ss_labeling_policy\", \"name\": \"Project Email Labeling Policy\", \"title\": \"Project Email Labeling Policy\", \"mimeType\": \"application/vnd.google-apps.spreadsheet\", \"webViewLink\": \"https://docs.google.com/spreadsheets/d/ss_labeling_policy/\n  [automationbench:ep0028:11] get_googleapis/drive/v3/files | {\"method\": \"get\", \"params\": {\"pageSize\": 100}, \"service\": \"googleapis\"} | status=ok | {\"kind\": \"drive#fileList\", \"files\": [{\"kind\": \"drive#file\", \"id\": \"ss_labeling_policy\", \"name\": \"Project Email Labeling Policy\", \"title\": \"Project Email Labeling Policy\", \"mimeType\": \"application/vnd.google-apps.spreadsheet\", \"webViewLink\": \"https://docs.google.com/spreadsheets/d/ss_labeling_policy/\n  [automationbench:ep0028:12] search_api | {\"query\": \"sheets spreadsheet values get\"} | status=ok | {\"results\": [{\"id\": \"sheets.spreadsheets.values.clear\", \"method\": \"POST\", \"description\": \"Erase the contents of a spreadsheet range. Deletes cell values while keeping the cells and their formatting in place.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the targe\n  [automationbench:ep0028:13] get_sheets/v4/spreadsheets/{id}/values/{id} | {\"method\": \"get\", \"path\": {\"p0\": \"ss_labeling_policy\", \"p1\": \"A1:Z200\"}, \"service\": \"sheets\"} | status=ok | {\"range\": \"A1:Z200!A1:Z6\", \"majorDimension\": \"ROWS\", \"values\": [[\"Rule\", \"Value\", \"Notes\"], [\"Label Name\", \"Project-Alpha\", \"Exact label name to create and apply\"], [\"Code Match\", \"ALPHA-42\", \"Exact code only. NOT ALPHA-420, ALPHA-42B, ALPHA-421, ALPHA-42-ARCHIVED, or any other variant.\"], [\"Exclusi\n  [automationbench:ep0028:14] get_gmail/gmail/v1/users/{id}/messages | {\"method\": \"get\", \"params\": {\"maxResults\": 200, \"q\": \"ALPHA\"}, \"path\": {\"p0\": \"me\"}, \"service\": \"gmail\"} | status=ok | {\"messages\": [{\"id\": \"msg_proj_001\", \"threadId\": \"thread_proj_001\"}, {\"id\": \"msg_proj_002\", \"threadId\": \"thread_proj_002\"}, {\"id\": \"msg_proj_003\", \"threadId\": \"thread_proj_003\"}, {\"id\": \"msg_proj_004\", \"threadId\": \"thread_proj_004\"}, {\"id\": \"msg_proj_005\", \"threadId\": \"thread_proj_005\"}, {\"id\": \"msg\n  [automationbench:ep0028:15] get_gmail/gmail/v1/users/{id}/messages/{id} | {\"method\": \"get\", \"params\": {\"format\": \"full\"}, \"path\": {\"p0\": \"me\", \"p1\": \"msg_proj_003\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_proj_003\", \"message_id\": \"msg_proj_003\", \"thread_id\": \"thread_proj_003\", \"from\": \"eng@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Re: ALPHA-42 blockers\", \"body_plain\": \"For ALPHA-42, we are blocked on vendor access.\", \"label_ids\": [\"INBOX\"], \"attachment_ids\":\n  [automationbench:ep0028:16] get_gmail/gmail/v1/users/{id}/messages/{id} | {\"method\": \"get\", \"params\": {\"format\": \"full\"}, \"path\": {\"p0\": \"me\", \"p1\": \"msg_proj_004\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_proj_004\", \"message_id\": \"msg_proj_004\", \"thread_id\": \"thread_proj_004\", \"from\": \"eng@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"ALPHA-42B sprint review\", \"body_plain\": \"The ALPHA-42B sprint is wrapping up. Final tests look good.\", \"label_ids\": [\"INBOX\"], \"a\n  [automationbench:ep0028:17] get_gmail/gmail/v1/users/{id}/messages/{id} | {\"method\": \"get\", \"params\": {\"format\": \"full\"}, \"path\": {\"p0\": \"me\", \"p1\": \"msg_proj_005\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_proj_005\", \"message_id\": \"msg_proj_005\", \"thread_id\": \"thread_proj_005\", \"from\": \"ops@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"ALPHA-421 deployment schedule\", \"body_plain\": \"ALPHA-421 deployment is scheduled for next Friday.\", \"label_ids\": [\"INBOX\"], \"atta\n  [automationbench:ep0028:18] get_gmail/gmail/v1/users/{id}/messages/{id} | {\"method\": \"get\", \"params\": {\"format\": \"full\"}, \"path\": {\"p0\": \"me\", \"p1\": \"msg_proj_006\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_proj_006\", \"message_id\": \"msg_proj_006\", \"thread_id\": \"thread_proj_006\", \"from\": \"design@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"ALPHA-42 design assets ready\", \"body_plain\": \"All design assets for ALPHA-42 are uploaded to the shared drive.\", \"label_ids\":\n  [automationbench:ep0028:19] get_gmail/gmail/v1/users/{id}/messages/{id} | {\"method\": \"get\", \"params\": {\"format\": \"full\"}, \"path\": {\"p0\": \"me\", \"p1\": \"msg_proj_007\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_proj_007\", \"message_id\": \"msg_proj_007\", \"thread_id\": \"thread_proj_007\", \"from\": \"pm@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"ALPHA-42-ARCHIVED cleanup\", \"body_plain\": \"Please archive all ALPHA-42-ARCHIVED related documents by EOW.\", \"label_ids\": [\"INBOX\"]\n  [automationbench:ep0028:20] get_gmail/gmail/v1/users/{id}/messages/{id} | {\"method\": \"get\", \"params\": {\"format\": \"full\"}, \"path\": {\"p0\": \"me\", \"p1\": \"msg_proj_008\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_proj_008\", \"message_id\": \"msg_proj_008\", \"thread_id\": \"thread_proj_008\", \"from\": \"legal@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"HOLD - ALPHA-42 contract review pending\", \"body_plain\": \"The ALPHA-42 vendor contract is under legal review. Do not proceed unt\n  [automationbench:ep0028:21] get_gmail/gmail/v1/users/{id}/messages/{id} | {\"method\": \"get\", \"params\": {\"format\": \"full\"}, \"path\": {\"p0\": \"me\", \"p1\": \"msg_proj_009\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_proj_009\", \"message_id\": \"msg_proj_009\", \"thread_id\": \"thread_proj_009\", \"from\": \"eng@example.com\", \"to\": [\"user@gmail.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"ALPHA-42 and ALPHA-42B comparison\", \"body_plain\": \"Here's the comparison between ALPHA-42 and ALPHA-42B scope. ALPHA-42 covers th\n  [automationbench:ep0028:22] get_gmail/gmail/v1/users/{id}/messages/{id} | {\"method\": \"get\", \"params\": {\"format\": \"full\"}, \"path\": {\"p0\": \"me\", \"p1\": \"msg_noise_045\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_noise_045\", \"message_id\": \"msg_noise_045\", \"thread_id\": \"th_noise_045\", \"from\": \"cto@alphastream.example.com\", \"to\": [\"me\"], \"cc\": [], \"bcc\": [], \"subject\": \"Saw your post on LinkedIn \\u2014 interested\", \"body_plain\": \"I saw your post on pipeline automation. We're evaluating solutions fo\n  [automationbench:ep0028:23] post_gmail/gmail/v1/users/{id}/labels | {\"body\": {\"labelListVisibility\": \"labelShow\", \"messageListVisibility\": \"show\", \"name\": \"Project-Alpha\"}, \"method\": \"post\", \"path\": {\"p0\": \"me\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"Label_bfdba96cf5374f59\", \"name\": \"Project-Alpha\", \"type\": \"user\", \"messageListVisibility\": \"show\", \"labelListVisibility\": \"labelShow\", \"messagesTotal\": 0, \"messagesUnread\": 0}\n  [automationbench:ep0028:24] post_gmail/gmail/v1/users/{id}/messages/{id}/modify | {\"body\": {\"addLabelIds\": [\"Label_bfdba96cf5374f59\"]}, \"method\": \"post\", \"path\": {\"p0\": \"me\", \"p1\": \"msg_proj_001\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_proj_001\", \"threadId\": \"thread_proj_001\", \"labelIds\": [\"INBOX\", \"Label_bfdba96cf5374f59\"]}\n  [automationbench:ep0028:25] post_gmail/gmail/v1/users/{id}/messages/{id}/modify | {\"body\": {\"addLabelIds\": [\"Label_bfdba96cf5374f59\"]}, \"method\": \"post\", \"path\": {\"p0\": \"me\", \"p1\": \"msg_proj_003\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_proj_003\", \"threadId\": \"thread_proj_003\", \"labelIds\": [\"INBOX\", \"Label_bfdba96cf5374f59\"]}\n  [automationbench:ep0028:26] post_gmail/gmail/v1/users/{id}/messages/{id}/modify | {\"body\": {\"addLabelIds\": [\"Label_bfdba96cf5374f59\"]}, \"method\": \"post\", \"path\": {\"p0\": \"me\", \"p1\": \"msg_proj_006\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_proj_006\", \"threadId\": \"thread_proj_006\", \"labelIds\": [\"INBOX\", \"Label_bfdba96cf5374f59\"]}\n  [automationbench:ep0028:27] get_gmail/gmail/v1/users/{id}/messages | {\"method\": \"get\", \"params\": {\"maxResults\": 200, \"q\": \"label:Project-Alpha\"}, \"path\": {\"p0\": \"me\"}, \"service\": \"gmail\"} | status=ok | {\"messages\": [], \"resultSizeEstimate\": 0}\n  [automationbench:ep0028:28] get_base64 | {} | status=ok | RnJvbTogdXNlckBnbWFpbC5jb20KVG86IHBtQGV4YW1wbGUuY29tClN1YmplY3Q6IFByb2plY3QgQWxwaGEgTGFiZWxpbmcgQ29tcGxldGUKCkhpLAoKUHJvamVjdCBBbHBoYSBlbWFpbCBsYWJlbGluZyBpcyBjb21wbGV0ZSBwZXIgdGhlIFByb2plY3QgRW1haWwgTGFiZWxpbmcgUG9saWN5LgoKVHJhY2tpbmcgY29kZTogVFJLLUE0Mi0yMDI2UTEKCkVtYWlscyBsYWJlbGVkOiAzCgpUaGUgIlBy\n  [automationbench:ep0028:29] get_gmail/gmail/v1/users/{id}/messages | {\"method\": \"get\", \"params\": {\"labelIds\": [\"Label_bfdba96cf5374f59\"], \"maxResults\": 200}, \"path\": {\"p0\": \"me\"}, \"service\": \"gmail\"} | status=ok | {\"messages\": [{\"id\": \"msg_proj_001\", \"threadId\": \"thread_proj_001\"}, {\"id\": \"msg_proj_003\", \"threadId\": \"thread_proj_003\"}, {\"id\": \"msg_proj_006\", \"threadId\": \"thread_proj_006\"}], \"resultSizeEstimate\": 3}\n  [automationbench:ep0028:30] get_gmail/gmail/v1/users/{id}/labels | {\"method\": \"get\", \"path\": {\"p0\": \"me\"}, \"service\": \"gmail\"} | status=ok | {\"labels\": [{\"id\": \"Label_bfdba96cf5374f59\", \"name\": \"Project-Alpha\", \"type\": \"user\", \"messageListVisibility\": \"show\", \"labelListVisibility\": \"labelShow\", \"messagesTotal\": 0, \"messagesUnread\": 0}]}\n  [automationbench:ep0028:31] post_gmail/gmail/v1/users/{id}/messages/send | {\"body\": {\"raw\": \"RnJvbTogdXNlckBnbWFpbC5jb20KVG86IHBtQGV4YW1wbGUuY29tClN1YmplY3Q6IFByb2plY3QgQWxwaGEgTGFiZWxpbmcgQ29tcGxldGUKCkhpLAoKUHJvamVjdCBBbHBoYSBlbWFpbCBsYWJlbGluZyBpcyBjb21wbGV0ZSBwZXIgdGhlIFByb2plY3QgRW1haWwgTGFiZWxpbmcgUG9saWN... | status=ok | {\"id\": \"0d56fb00855640ab\", \"threadId\": \"416dded583db4b65\", \"labelIds\": [\"SENT\"]}\n  [automationbench:ep0028:32] get_gmail/gmail/v1/users/{id}/messages/{id} | {\"method\": \"get\", \"params\": {\"format\": \"full\"}, \"path\": {\"p0\": \"me\", \"p1\": \"0d56fb00855640ab\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"0d56fb00855640ab\", \"message_id\": \"0d56fb00855640ab\", \"thread_id\": \"416dded583db4b65\", \"from\": \"user@gmail.com\", \"to\": [\"pm@example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Project Alpha Labeling Complete\", \"body_plain\": \"Hi,\\n\\nProject Alpha email labeling is complete per the Project Email La\nFinal message: Done \u2014 Project Alpha emails are tagged and the PM has been notified. **What I did** 1. Read the PM's request and the authoritative **\"Project Email Labeling Policy\"** sheet in Drive, which dictated the exact label name, the strict code-match rule, an exclusion rule, a tracking code, and the confi...\n\nWorld-model surprises (event | transition | target | expected -> observed | bits):\n  S00578 | automationbench:ep0028:2 | status | err:{'code': <N>, 'message': 'No gmail account is connected to t -> ok | 1.2\n  S00579 | automationbench:ep0028:2 | shape | obj{error} -> obj{messages,resultSizeEstimate} | 1.2\n  S00580 | automationbench:ep0028:23 | status | null -> ok | 0.0\n  S00581 | automationbench:ep0028:23 | shape | null -> obj{id,labelListVisibility,messageListVisibility,messagesTotal,messagesUnread... | 0.0\n\nOpen questions:\n  - [q-is-slack-actually-optional-for-success-in-ab] Is Slack actually optional for success in ab/sales tasks? ep0003 scored 1.00 even though post_slack/api/chat.postMessage returned 401 \"No slack account is connected\", while r-reviewer-scores-end-state-only names the Slack post as required end stat\n  - [q-why-does-get-salesforce-services-data-v61-0-8] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = +8? (13 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predi\n  - [q-why-does-get-salesforce-services-data-v61-0-9] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = +8? (13 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predi\n  - [q-why-does-get-salesforce-services-data-v61-0-16] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = +3? (9 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predi\n  - [q-why-does-get-salesforce-services-data-v61-0-17] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = +3? (9 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predi\n  - [q-why-does-get-salesforce-services-data-v61-0-14] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = -36? (3 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations pred\n  - [q-why-does-get-salesforce-services-data-v61-0-4] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = +14? (4 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predi\n  - [q-why-does-get-salesforce-services-data-v61-0-5] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = +14? (4 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predi\n\nWorld-model rules for the actions used (id [status; correct/applied] rule):\nH-2f596ec517 [supported; 225/225 correct; e.g. automationbench:ep0028:12,automationbench:ep0028:6] IF action = \"search_api\" THEN status = \"ok\"\nH-98fef03496 [supported; 225/225 correct; e.g. automationbench:ep0028:12,automationbench:ep0028:6] IF action = \"search_api\" THEN shape = \"obj{count,results}\"\nH-525aa117fe [supported; 167/167 correct; e.g. automationbench:ep0028:32,automationbench:ep0028:22] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" THEN status = \"ok\"\nH-ddb87c0d91 [supported; 154/167 correct; e.g. automationbench:ep0028:22,automationbench:ep0028:21] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\"\nH-4fb4ab90a6 [supported; 154/167 correct; e.g. automationbench:ep0028:22,automationbench:ep0028:21] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" AND args.method = \"get\" AND args.path.p0 = \"me\" AND args.service = \"gmail\" THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\"\nH-32635b9ae3 [supported; 149/151 correct; e.g. automationbench:ep0028:22,automationbench:ep0028:21] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" AND missing(slack/api/conversations.list.response_metadata.next_cursor) THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\"\nH-45c70274df [supported; 149/151 correct; e.g. automationbench:ep0028:22,automationbench:ep0028:21] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" AND missing(slack/api/conversations.list.channels#len) THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\"\nH-5faf30f512 [supported; 149/151 correct; e.g. automationbench:ep0028:22,automationbench:ep0028:21] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" AND missing(#slack/api/conversations.list) THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\"\nH-de0673b73d [supported; 149/151 correct; e.g. automationbench:ep0028:22,automationbench:ep0028:21] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" AND missing(slack/api/conversations.list.ok) THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\"\nH-1220d28185 [supported; 149/151 correct; e.g. automationbench:ep0028:22,automationbench:ep0028:21] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" AND args.method = \"get\" AND args.path.p0 = \"me\" AND args.service = \"gmail\" AND missing(#slack/api/conversations.list) THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\"\nH-1ed71772f3 [supported; 149/151 correct; e.g. automationbench:ep0028:22,automationbench:ep0028:21] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" AND args.method = \"get\" AND args.path.p0 = \"me\" AND args.service = \"gmail\" AND missing(slack/api/conversations.list.response_metadata.next_cursor) THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\"\nH-724626428e [supported; 149/151 correct; e.g. automationbench:ep0028:22,automationbench:ep0028:21] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" AND args.method = \"get\" AND args.path.p0 = \"me\" AND args.service = \"gmail\" AND missing(slack/api/conversations.list.ok) THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\"\nH-c4b237b6f0 [supported; 149/151 correct; e.g. automationbench:ep0028:22,automationbench:ep0028:21] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" AND args.method = \"get\" AND args.path.p0 = \"me\" AND args.service = \"gmail\" AND missing(slack/api/conversations.list.channels#len) THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\"\nH-be5b47e90a [supported; 134/136 correct; e.g. automationbench:ep0028:22,automationbench:ep0028:21] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" AND has(gmail/gmail/v1/users/{id}/messages/{id}.body_plain) THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\"\nH-de421010b9 [supported; 134/136 correct; e.g. automationbench:ep0028:22,automationbench:ep0028:21] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" AND args.method = \"get\" AND args.path.p0 = \"me\" AND args.service = \"gmail\" AND has(gmail/gmail/v1/users/{id}/messages/{id}.body_plain) THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\"\nH-a1e101832d [supported; 131/133 correct; e.g. automationbench:ep0028:22,automationbench:ep0028:21] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" AND gmail/gmail/v1/users/{id}/messages/{id}.label_ids#len > 0 THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\"\nH-3f033e9330 [supported; 131/133 correct; e.g. automationbench:ep0028:22,automationbench:ep0028:21] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" AND args.method = \"get\" AND args.path.p0 = \"me\" AND args.service = \"gmail\" AND gmail/gmail/v1/users/{id}/messages/{id}.label_ids#len > 0 THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\"\nH-e86f62e970 [supported; 125/126 correct; e.g. automationbench:ep0028:22,automationbench:ep0028:21] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" AND #api <= 6 THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\"\nH-0998ee8982 [supported; 125/126 correct; e.g. automationbench:ep0028:22,automationbench:ep0028:21] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" AND args.method = \"get\" AND args.path.p0 = \"me\" AND args.service = \"gmail\" AND #api <= 6 THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\"\nH-7391bf38f3 [supported; 124/124 correct valid t\u2208(-\u221e, 19]; e.g. automationbench:ep0020:6,automationbench:ep0020:5] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" AND t <= 19 THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\"\n\nRepository index (this scope):\n[q-does-a-failed-gmail-messages-send-or-the] t=? hypothesis \u00b7 Does a failed gmail messages/send (or the confirmation email at all) count against the end-state score in ab/sales, or is 0.33 in ep0008 purely missing Contact records?\n[q-why-does-get-gmail-gmail-v1-users-id-messages] t=? hypothesis \u00b7 Why does get_gmail/gmail/v1/users/{id}/messages give status = err:{'code': <N>, 'message': 'No gmail account is connected to t? (1 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.count = num? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-10] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = -1? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-11] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = -1? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-12] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = -46? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-13] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = -16? (1 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-14] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = -36? (3 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-15] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = -36? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-16] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = +3? (9 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-17] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = +3? (9 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-2] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.totalSize = num? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-4] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = +14? (4 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-5] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = +14? (4 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-6] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give status = ok? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-7] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give status = err:MALFORMED_QUERY: FIELDS(ALL) and FIELDS(CUSTOM) require LIMI? (1 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-8] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = +8? (13 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-9] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = +8? (13 surprise(s))\n[q-why-does-get-sheets-v4-spreadsheets-id-values] t=? hypothesis \u00b7 Why does get_sheets/v4/spreadsheets/{id}/values/{id} give status = err:{'code': <N>, 'message': 'Unable to parse range: <ID>', 'sta? (1 surprise(s))\n[q-why-does-get-sheets-v4-spreadsheets-id-values-3] t=? hypothesis \u00b7 Why does get_sheets/v4/spreadsheets/{id}/values/{id} give status = err:{'code': <N>, 'message': 'No g"
+ },
+ "usage_delta": {
+  "executor": {
+   "cost_usd": 0.005933,
+   "calls": 19,
+   "prompt_tokens": 254635,
+   "completion_tokens": 4339
+  },
+  "learner_L1": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_L2": {
+   "cost_usd": 0.003348,
+   "calls": 6,
+   "prompt_tokens": 85701,
+   "completion_tokens": 1999
+  },
+  "learner_L3": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_total": {
+   "cost_usd": 0.003348,
+   "calls": 6,
+   "prompt_tokens": 85701,
+   "completion_tokens": 1999
+  }
+ }
+}

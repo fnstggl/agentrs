@@ -1,0 +1,58 @@
+.....F.................................................................. [ 66%]
+....................................                                     [100%]
+=================================== FAILURES ===================================
+_________________ test_skills_adapter_protocol_without_a_world _________________
+
+    def test_skills_adapter_protocol_without_a_world():
+        pytest.importorskip("swm2.skills")
+        from swm2.appworld.skills_adapter import AppWorldSkillEnv, fields_match
+        from swm2.skills.static_gate import static_gate
+        ad = AppWorldSkillEnv()
+        cat = ad.catalogue()
+        assert cat.ground("spotify.login") == ["tool:spotify.login"] and "tool:spotify.login" in cat.by_id
+        assert ad.has_readback("tool:spotify.login") and not ad.has_readback("tool:spotify.like_song")
+        r1 = ad.normalize_request("call_api", {"app": "spotify", "api": "show_song_library",
+                                               "args": {"page_index": "1", "access_token": "t"}})
+        r2 = ad.normalize_request("spotify.show_song_library", {"access_token": "t", "page_index": 1})
+        assert r1 == r2 and r1["key"] == "spotify.show_song_library" and r1["args"]["access_token"] == "<access_token>"
+        import base64
+        jwt = "x." + base64.urlsafe_b64encode(json.dumps({"sub": "venmo+a@b.c", "exp": 1}).encode()).decode().rstrip("=")
+        jwt2 = "x." + base64.urlsafe_b64encode(json.dumps({"sub": "venmo+a@b.c", "exp": 2}).encode()).decode().rstrip("=")
+        n1 = ad.normalize_request("venmo.show_account", {"access_token": jwt + ".sig1"})
+        assert n1 == ad.normalize_request("venmo.show_account", {"access_token": jwt2 + ".sig2"})
+        assert n1["args"]["access_token"] == "<access_token:venmo+a@b.c>"
+        assert "call_api" not in ad.tool_names() and "spotify.login" in ad.tool_names()
+        probes = ad.readback_probes("call_api", {"app": "venmo", "api": "create_transaction",
+                                                 "args": {"receiver_email": "a@b.c", "amount": 5, "access_token": "t"}},
+                                    '{"message": "ok", "transaction_id": 77}')
+        assert len(probes) == 1 and probes[0].action == "venmo.show_transaction"
+        assert probes[0].args == {"transaction_id": 77, "access_token": "t"}
+        assert probes[0].predicate(True, '{"transaction_id": 77, "amount": 5.0}')
+        assert not probes[0].predicate(True, '{"transaction_id": 77, "amount": 6}')
+        assert fields_match({"title": "x", "access_token": "t"}, {"title": "x"})
+        ok = '''def login_app(username: str, password: str) -> dict:
+        """Log in to spotify (ANALYST FIXTURE for mechanics; never counted as learned)."""
+        r = call("spotify.login", username=username, password=password)
+        check(bool(r.get("access_token")), "a token was returned")
+        return {"logged_in": True}
+    '''
+        rep = static_gate(ok, "login_app", ad)
+        assert rep.passed, rep.rejections
+>       assert [(e.key, e.write, e.post_kind) for e in rep.effects] == [("spotify.login", True, "readback")]
+E       AssertionError: assert [('spotify.lo...equivalence')] == [('spotify.lo..., 'readback')]
+E         
+E         At index 0 diff: ('spotify.login', True, 'request-equivalence') != ('spotify.login', True, 'readback')
+E         Use -v to get more diff
+
+swm/tests/swm2/appworld/test_appworld_pure.py:126: AssertionError
+=============================== warnings summary ===============================
+../swm_ext/venvs/swm/lib/python3.12/site-packages/_pytest/config/__init__.py:1636
+  /home/user/swm_ext/venvs/swm/lib/python3.12/site-packages/_pytest/config/__init__.py:1636: PytestConfigWarning: Unknown config option: timeout
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED swm/tests/swm2/appworld/test_appworld_pure.py::test_skills_adapter_protocol_without_a_world
+1 failed, 107 passed, 7 skipped, 1 warning in 56.72s
+EXIT 1

@@ -1,0 +1,42 @@
+{
+ "run_id": "slb_check_runner_glm",
+ "argv": [
+  "swm/experiments/run_slb.py",
+  "--scenario",
+  "banking_l1",
+  "--method",
+  "blind",
+  "--run-id",
+  "slb_check_runner_glm",
+  "--exec-model",
+  "glm-flash",
+  "--windows",
+  "0",
+  "--serving-per-window",
+  "0",
+  "--test-per-window",
+  "2",
+  "--cap",
+  "0.02",
+  "--workers",
+  "2"
+ ],
+ "scenario": "banking_l1",
+ "method": "blind",
+ "exec_model": "glm-flash",
+ "exec_provider": "openrouter",
+ "exec_model_id": "z-ai/glm-5.3-flash",
+ "exec_effort": "high",
+ "learn_model": null,
+ "windows": [
+  0
+ ],
+ "truncated": true,
+ "serving_per_window": 0,
+ "test_per_window": 2,
+ "seed": 0,
+ "cap_usd": 0.02,
+ "started": "2026-12-09T02:53:59.997838+00:00",
+ "upstream": "Infini-AI-Lab/ServeLearnBench@57aa919",
+ "official_runner": true
+}

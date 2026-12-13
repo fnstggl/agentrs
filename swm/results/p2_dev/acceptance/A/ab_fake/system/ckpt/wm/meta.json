@@ -1,0 +1,99 @@
+{
+ "format": "swm2.wm/1",
+ "config": {
+  "min_support": 1,
+  "abstain_below": 0.5,
+  "lam": 1.0,
+  "temporal_min_support": 3,
+  "override_acc": 0.9,
+  "recent_window": 300,
+  "old_weight": 0.5,
+  "refute_min_wrong": 2,
+  "refute_acc": 0.5,
+  "supported_n": 3,
+  "supported_acc": 0.8,
+  "accept_acc": 0.75,
+  "max_new_per_event": 12,
+  "max_per_bucket": 400,
+  "max_compare": 160,
+  "drift_min_support": 4,
+  "drift_streak": 2,
+  "propose_on_uncertain": true,
+  "propose_on_contradiction": true,
+  "max_reexplain": 2,
+  "unseen_mass": 0.02,
+  "doc_actions": [
+   "read_docs"
+  ]
+ },
+ "constants": [],
+ "summary": {
+  "transitions": 16,
+  "hypotheses": 57,
+  "status": {
+   "refuted": 8,
+   "supported": 24,
+   "live": 25
+  },
+  "events": {
+   "novel": 6,
+   "hypothesis_refuted": 11,
+   "mispredicted": 3
+  },
+  "proposals": {
+   "calls": 22,
+   "proposed": 113,
+   "accepted": 57
+  }
+ },
+ "calibration": {
+  "shape|get_gmail/gmail/v1/users/{id}/messages": {
+   "n": 4,
+   "coverage": 0.75,
+   "acc_covered": 0.6666666666666666,
+   "logloss": 2.318081653214149,
+   "brier": 0.2192524691173494,
+   "ece": 0.3895981067527293
+  },
+  "shape|get_gmail/gmail/v1/users/{id}/profile": {
+   "n": 8,
+   "coverage": 0.875,
+   "acc_covered": 1.0,
+   "logloss": 1.0066449254603507,
+   "brier": 0.02328252414601971,
+   "ece": 0.12952001351902
+  },
+  "shape|search_api": {
+   "n": 4,
+   "coverage": 0.75,
+   "acc_covered": 1.0,
+   "logloss": 1.9090959548699777,
+   "brier": 0.0365071133708113,
+   "ece": 0.1602580324093909
+  },
+  "status|get_gmail/gmail/v1/users/{id}/messages": {
+   "n": 4,
+   "coverage": 0.75,
+   "acc_covered": 0.6666666666666666,
+   "logloss": 2.318081653214149,
+   "brier": 0.2192524691173494,
+   "ece": 0.3895981067527293
+  },
+  "status|get_gmail/gmail/v1/users/{id}/profile": {
+   "n": 8,
+   "coverage": 0.875,
+   "acc_covered": 0.8571428571428571,
+   "logloss": 1.3052253182221096,
+   "brier": 0.14040873652185162,
+   "ece": 0.17142356371877662
+  },
+  "status|search_api": {
+   "n": 4,
+   "coverage": 0.75,
+   "acc_covered": 1.0,
+   "logloss": 1.9090959548699777,
+   "brier": 0.0365071133708113,
+   "ece": 0.1602580324093909
+  }
+ }
+}

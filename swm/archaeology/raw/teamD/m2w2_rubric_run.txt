@@ -1,0 +1,14 @@
+final_score (pass case): 0.6667
+pure compute_score(mutate=False): 0.0
+final_score (fail case): 0.0
+- root [parallel] failed 0.0
+  - workflow [sequential, critical] failed 0.0
+    - looked_up_order [parallel, critical] passed 1.0
+    - refund_created [parallel, critical] passed 1.0
+    - approved_over_200 [parallel, critical] failed 0.0
+    - order_refunded [parallel, critical] skipped 0.0
+  - quality [parallel] partial 0.6666666666666666
+    - customer_notified [parallel] passed 1.0
+    - efficient [parallel] passed 1.0
+    - ticket_closed [parallel] failed 0.0
+SEQ [1,0,1] mutate=False -> 0.6666666666666666 | mutate=True -> 0.3333333333333333

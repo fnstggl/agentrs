@@ -1,0 +1,346 @@
+{
+ "label": "replay_mech slb_b2eq_swm_s0",
+ "prereg": {
+  "n_pre": 24,
+  "n_post": 24,
+  "recovery_window": 12,
+  "recover_within_M": 48,
+  "tolerance": 0.1,
+  "test_tolerance_points": 10.0
+ },
+ "drift_points": [
+  {
+   "window": 1,
+   "t": 101,
+   "prev_window_end": 100,
+   "window_end": 200
+  },
+  {
+   "window": 2,
+   "t": 201,
+   "prev_window_end": 200,
+   "window_end": 300
+  },
+  {
+   "window": 3,
+   "t": 301,
+   "prev_window_end": 300,
+   "window_end": 400
+  },
+  {
+   "window": 4,
+   "t": 401,
+   "prev_window_end": 400,
+   "window_end": 500
+  }
+ ],
+ "boundaries": [
+  {
+   "window": 1,
+   "t": 101,
+   "surprise": {
+    "reward": {
+     "n_pre": 24,
+     "n_post": 24,
+     "rate_pre": 0.3333,
+     "rate_post": 0.1667,
+     "delta": -0.1666,
+     "bits_pre": 0.9359,
+     "bits_post": 0.7217
+    },
+    "status": {
+     "n_pre": 111,
+     "n_post": 97,
+     "rate_pre": 0.0,
+     "rate_post": 0.0,
+     "delta": 0.0,
+     "bits_pre": 0.001,
+     "bits_post": 0.0007
+    },
+    "shape": {
+     "n_pre": 111,
+     "n_post": 97,
+     "rate_pre": 0.0631,
+     "rate_post": 0.0619,
+     "delta": -0.0012,
+     "bits_pre": 0.4151,
+     "bits_post": 0.3997
+    }
+   },
+   "drift_suspected_events": 0,
+   "wm_reward_recovery": {
+    "pre": 0.6667,
+    "first_window": 0.75,
+    "dip": false,
+    "recovered_at": 101,
+    "episodes_to_recover": 0,
+    "recovered_within_M": true
+   },
+   "served_reward_recovery": {
+    "pre": 0.8333,
+    "first_window": 0.75,
+    "dip": false,
+    "recovered_at": 101,
+    "episodes_to_recover": 0,
+    "recovered_within_M": true
+   },
+   "supersessions_in_window": 0,
+   "drift_revisions": [],
+   "n_drift_revisions": 0,
+   "contradictions_post_b": 30,
+   "test": null,
+   "dip": false,
+   "f_boundary_pass": false
+  },
+  {
+   "window": 2,
+   "t": 201,
+   "surprise": {
+    "reward": {
+     "n_pre": 24,
+     "n_post": 24,
+     "rate_pre": 0.0,
+     "rate_post": 0.125,
+     "delta": 0.125,
+     "bits_pre": 0.2605,
+     "bits_post": 0.4976
+    },
+    "status": {
+     "n_pre": 81,
+     "n_post": 91,
+     "rate_pre": 0.0,
+     "rate_post": 0.0,
+     "delta": 0.0,
+     "bits_pre": 0.0004,
+     "bits_post": 0.0004
+    },
+    "shape": {
+     "n_pre": 81,
+     "n_post": 91,
+     "rate_pre": 0.0741,
+     "rate_post": 0.0879,
+     "delta": 0.0138,
+     "bits_pre": 0.4326,
+     "bits_post": 0.6396
+    }
+   },
+   "drift_suspected_events": 8,
+   "wm_reward_recovery": {
+    "pre": 1.0,
+    "first_window": 0.8333,
+    "dip": true,
+    "recovered_at": 207,
+    "episodes_to_recover": 6,
+    "recovered_within_M": true
+   },
+   "served_reward_recovery": {
+    "pre": 1.0,
+    "first_window": 0.8333,
+    "dip": true,
+    "recovered_at": 207,
+    "episodes_to_recover": 6,
+    "recovered_within_M": true
+   },
+   "supersessions_in_window": 5,
+   "drift_revisions": [],
+   "n_drift_revisions": 0,
+   "contradictions_post_b": 27,
+   "test": null,
+   "dip": true,
+   "f_boundary_pass": false
+  },
+  {
+   "window": 3,
+   "t": 301,
+   "surprise": {
+    "reward": {
+     "n_pre": 24,
+     "n_post": 24,
+     "rate_pre": 0.0417,
+     "rate_post": 0.125,
+     "delta": 0.0833,
+     "bits_pre": 0.3654,
+     "bits_post": 0.6073
+    },
+    "status": {
+     "n_pre": 101,
+     "n_post": 85,
+     "rate_pre": 0.0,
+     "rate_post": 0.0,
+     "delta": 0.0,
+     "bits_pre": 0.0003,
+     "bits_post": 0.0002
+    },
+    "shape": {
+     "n_pre": 101,
+     "n_post": 85,
+     "rate_pre": 0.0693,
+     "rate_post": 0.0941,
+     "delta": 0.0248,
+     "bits_pre": 0.3741,
+     "bits_post": 0.5185
+    }
+   },
+   "drift_suspected_events": 6,
+   "wm_reward_recovery": {
+    "pre": 0.9583,
+    "first_window": 1.0,
+    "dip": false,
+    "recovered_at": 301,
+    "episodes_to_recover": 0,
+    "recovered_within_M": true
+   },
+   "served_reward_recovery": {
+    "pre": 0.875,
+    "first_window": 0.8333,
+    "dip": false,
+    "recovered_at": 301,
+    "episodes_to_recover": 0,
+    "recovered_within_M": true
+   },
+   "supersessions_in_window": 3,
+   "drift_revisions": [
+    {
+     "old": "r-if-action-escalate-case-and-account-tenure",
+     "new": "r-if-action-escalate-case-and-case-same-day",
+     "t": 324,
+     "author": "learner/L2",
+     "evidence": [
+      "e-banking-t324"
+     ],
+     "evidence_t": [
+      324
+     ],
+     "old_kept": true,
+     "old_status": "retired",
+     "old_superseded_by": "r-if-action-escalate-case-and-case-same-day",
+     "old_had_contradictions": false,
+     "link": true,
+     "note": "rule refuted by new cases"
+    }
+   ],
+   "n_drift_revisions": 1,
+   "contradictions_post_b": 45,
+   "test": null,
+   "dip": false,
+   "f_boundary_pass": false
+  },
+  {
+   "window": 4,
+   "t": 401,
+   "surprise": {
+    "reward": {
+     "n_pre": 24,
+     "n_post": 24,
+     "rate_pre": 0.0417,
+     "rate_post": 0.1667,
+     "delta": 0.125,
+     "bits_pre": 0.3552,
+     "bits_post": 0.7006
+    },
+    "status": {
+     "n_pre": 90,
+     "n_post": 98,
+     "rate_pre": 0.0,
+     "rate_post": 0.0,
+     "delta": 0.0,
+     "bits_pre": 0.0002,
+     "bits_post": 0.0002
+    },
+    "shape": {
+     "n_pre": 90,
+     "n_post": 98,
+     "rate_pre": 0.0556,
+     "rate_post": 0.0612,
+     "delta": 0.0056,
+     "bits_pre": 0.3664,
+     "bits_post": 0.3865
+    }
+   },
+   "drift_suspected_events": 1,
+   "wm_reward_recovery": {
+    "pre": 0.9583,
+    "first_window": 0.6667,
+    "dip": true,
+    "recovered_at": 409,
+    "episodes_to_recover": 8,
+    "recovered_within_M": true
+   },
+   "served_reward_recovery": {
+    "pre": 0.9167,
+    "first_window": 0.75,
+    "dip": true,
+    "recovered_at": 404,
+    "episodes_to_recover": 3,
+    "recovered_within_M": true
+   },
+   "supersessions_in_window": 11,
+   "drift_revisions": [
+    {
+     "old": "r-if-action-approve-case-and-account-credit-limit",
+     "new": "r-if-action-approve-case-and-args-case-id-prefix-3",
+     "t": 412,
+     "author": "learner/L2",
+     "evidence": [
+      "e-banking-t412"
+     ],
+     "evidence_t": [
+      412
+     ],
+     "old_kept": true,
+     "old_status": "retired",
+     "old_superseded_by": "r-if-action-approve-case-and-args-case-id-prefix-3",
+     "old_had_contradictions": false,
+     "link": true,
+     "note": "rule refuted by new cases"
+    },
+    {
+     "old": "r-if-action-approve-case-and-account-today-total",
+     "new": "r-if-action-approve-case-and-args-case-id-prefix-4",
+     "t": 412,
+     "author": "learner/L2",
+     "evidence": [
+      "e-banking-t412"
+     ],
+     "evidence_t": [
+      412
+     ],
+     "old_kept": true,
+     "old_status": "retired",
+     "old_superseded_by": "r-if-action-approve-case-and-args-case-id-prefix-4",
+     "old_had_contradictions": false,
+     "link": true,
+     "note": "rule refuted by new cases"
+    },
+    {
+     "old": "r-if-action-approve-case-and-account-today-total-2",
+     "new": "r-if-action-approve-case-and-args-case-id-prefix-5",
+     "t": 412,
+     "author": "learner/L2",
+     "evidence": [
+      "e-banking-t412"
+     ],
+     "evidence_t": [
+      412
+     ],
+     "old_kept": true,
+     "old_status": "retired",
+     "old_superseded_by": "r-if-action-approve-case-and-args-case-id-prefix-5",
+     "old_had_contradictions": false,
+     "link": true,
+     "note": "rule refuted by new cases"
+    }
+   ],
+   "n_drift_revisions": 3,
+   "contradictions_post_b": 43,
+   "test": null,
+   "dip": true,
+   "f_boundary_pass": true
+  }
+ ],
+ "n_supersessions": 19,
+ "n_contradictions": 150,
+ "f_pass": true,
+ "skills_revalidated": "n/a (skills slot empty on SLB)",
+ "note": "drift points are window starts from the protocol fields of the result rows; no hidden rule read"
+}

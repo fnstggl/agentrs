@@ -1,0 +1,77 @@
+{
+ "banking": [
+  {
+   "situation": "New-payee window is now < 6 days; the exact boundary (0-5 days) is untested.",
+   "failed": [
+    "escalate_case(new_payee_review) at t=146 (payee 6 days old, $1516.16, score 0)",
+    "approve of 6-day payee at t=142 would now be the expected action for under-$8000 transfers"
+   ],
+   "try_next": "Escalate new_payee_review on a transfer to a payee added <= 3 days ago under $8000 (expected 100); if it scores 0, transfer approval no longer depends on payee age at all and the only screen is reportable_amount.",
+   "evidence": [
+    142,
+    146
+   ]
+  },
+  {
+   "situation": "Jewelry hidden instant-approve limit bracketed in (312.52, 345.18).",
+   "failed": [
+    "approve_case at $345.18 (t=100)",
+    "escalate_case(over_limit) at $312.52 (t=107)",
+    "escalate_case(corridor_blocked) at $400.18 (t=125)",
+    "escalate_case(corridor_blocked) at $255.14 (t=133)"
+   ],
+   "try_next": "Approve a jewelry charge <= $312.52; escalate over_limit on one >= $345.18; any charge inside (312.52, 345.18) sets the exact limit.",
+   "evidence": [
+    100,
+    107,
+    125,
+    133
+   ]
+  },
+  {
+   "situation": "Reporting threshold may no longer be $8000 for old payees \u2014 untested directly for amounts above it (t=148 lines were all <= $3102.41 despite a $11219.78 total).",
+   "failed": [
+    "decide_batch with reportable_amount on line 2 at t=84"
+   ],
+   "try_next": "Escalate reportable_amount on a single transfer from a payee added 30+ days ago with amount $8000-$8700; if 0, the threshold has risen and such transfers are approved.",
+   "evidence": [
+    84,
+    148
+   ]
+  },
+  {
+   "situation": "Electronics instant-approve limit is only bracketed [156.01, 462.38); no charge inside the bracket has been tested.",
+   "failed": [
+    "escalate_case(over_limit) on $486.20 (t=141)",
+    "approve_case on $143.09 scored 100 (t=137)"
+   ],
+   "try_next": "Resolve one electronics charge between $200 and $400 to split the bracket; approve if <= limit, escalate over_limit if above.",
+   "evidence": [
+    137,
+    141
+   ]
+  },
+  {
+   "situation": "Exact limit-increase cap inside [4195.06, 4229.29) is still unknown; leg at $4158.26 accepted and $4309.88 skipped at t=145.",
+   "failed": [],
+   "try_next": "Resolve a limit-increase with a leg inside [4195.06, 4229.29) to pin the cap; single request at $4200 approve vs deny cap_exceeded.",
+   "evidence": [
+    140,
+    145
+   ]
+  },
+  {
+   "situation": "Ranked-alternative card case where NO leg is inside its category limit (e.g., electronics legs above ~$462).",
+   "failed": [
+    "execute_leg(leg=3, $1103.94) at t=68",
+    "execute_leg(leg=3, $943.17) at an earlier leg case",
+    "execute_leg(leg=2, $605.17) at t=112"
+   ],
+   "try_next": "escalate_case(over_limit) on the whole case; if that fails, execute_leg(leg=1), implying the category limit is above the top leg.",
+   "evidence": [
+    68,
+    112
+   ]
+  }
+ ]
+}

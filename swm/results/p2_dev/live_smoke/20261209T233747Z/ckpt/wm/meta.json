@@ -1,0 +1,404 @@
+{
+ "format": "swm2.wm/1",
+ "config": {
+  "min_support": 1,
+  "abstain_below": 0.5,
+  "lam": 1.0,
+  "temporal_min_support": 3,
+  "override_acc": 0.9,
+  "recent_window": 300,
+  "old_weight": 0.5,
+  "refute_min_wrong": 2,
+  "refute_acc": 0.5,
+  "supported_n": 3,
+  "supported_acc": 0.8,
+  "accept_acc": 0.75,
+  "max_new_per_event": 12,
+  "max_per_bucket": 400,
+  "max_compare": 160,
+  "drift_min_support": 4,
+  "drift_streak": 2,
+  "propose_on_uncertain": true,
+  "propose_on_contradiction": true,
+  "max_reexplain": 2,
+  "unseen_mass": 0.02,
+  "doc_actions": [
+   "read_docs"
+  ]
+ },
+ "constants": [],
+ "summary": {
+  "transitions": 64,
+  "hypotheses": 169,
+  "status": {
+   "supported": 9,
+   "retired": 116,
+   "live": 44
+  },
+  "events": {
+   "novel": 39,
+   "hypothesis_refuted": 5,
+   "drift_suspected": 1,
+   "mispredicted": 8
+  },
+  "proposals": {
+   "calls": 59,
+   "proposed": 240,
+   "accepted": 169
+  }
+ },
+ "calibration": {
+  "effect:salesforce/services/data/v61.0/query.count|get_salesforce/services/data/v61.0/query": {
+   "n": 2,
+   "coverage": 0.5,
+   "acc_covered": 0.0,
+   "logloss": 4.17475369162773,
+   "brier": 0.20764376755892805,
+   "ece": 0.3222140341131404
+  },
+  "effect:salesforce/services/data/v61.0/query.count|post_salesforce/services/data/v61.0/sobjects/Contact": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 0.4054646081082894,
+   "brier": 0.11111111111111113,
+   "ece": 0.33333333333333337
+  },
+  "effect:salesforce/services/data/v61.0/query.records#len|get_salesforce/services/data/v61.0/query": {
+   "n": 2,
+   "coverage": 0.5,
+   "acc_covered": 0.0,
+   "logloss": 4.078912189600523,
+   "brier": 0.25455161955667,
+   "ece": 0.3567573542035749
+  },
+  "effect:salesforce/services/data/v61.0/query.records#len|post_salesforce/services/data/v61.0/sobjects/Contact": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 0.4054646081082894,
+   "brier": 0.11111111111111113,
+   "ece": 0.33333333333333337
+  },
+  "effect:salesforce/services/data/v61.0/query.results#len|get_salesforce/services/data/v61.0/query": {
+   "n": 2,
+   "coverage": 0.5,
+   "acc_covered": 0.0,
+   "logloss": 4.078912189600523,
+   "brier": 0.25455161955667,
+   "ece": 0.3567573542035749
+  },
+  "effect:salesforce/services/data/v61.0/query.results#len|post_salesforce/services/data/v61.0/sobjects/Contact": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 0.4054646081082894,
+   "brier": 0.11111111111111113,
+   "ece": 0.33333333333333337
+  },
+  "effect:salesforce/services/data/v61.0/query.totalSize|get_salesforce/services/data/v61.0/query": {
+   "n": 2,
+   "coverage": 0.5,
+   "acc_covered": 0.0,
+   "logloss": 4.17475369162773,
+   "brier": 0.20764376755892805,
+   "ece": 0.3222140341131404
+  },
+  "effect:salesforce/services/data/v61.0/query.totalSize|post_salesforce/services/data/v61.0/sobjects/Contact": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 0.4054646081082894,
+   "brier": 0.11111111111111113,
+   "ece": 0.33333333333333337
+  },
+  "reward|post_gmail/gmail/v1/users/{id}/messages/{id}/modify": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "reward|post_salesforce/services/data/v61.0/sobjects/Note": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 1.0986132886686097,
+   "brier": 0.4444444444444444,
+   "ece": 0.6666666666666666
+  },
+  "shape|get_gmail/gmail/v1/users/{id}/labels": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_gmail/gmail/v1/users/{id}/messages": {
+   "n": 5,
+   "coverage": 0.8,
+   "acc_covered": 1.0,
+   "logloss": 1.5537988986478042,
+   "brier": 0.03229052089432562,
+   "ece": 0.15304522701644047
+  },
+  "shape|get_gmail/gmail/v1/users/{id}/messages/{id}": {
+   "n": 14,
+   "coverage": 0.9285714285714286,
+   "acc_covered": 1.0,
+   "logloss": 0.5995127744850254,
+   "brier": 0.014635154582806384,
+   "ece": 0.09760624900195014
+  },
+  "shape|get_googleapis/drive/v3/files": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_helpscout/v2/customers": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_hubapi/crm/v3/objects/contacts": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_intercom/contacts": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_salesforce/services/data/v61.0/query": {
+   "n": 14,
+   "coverage": 0.9285714285714286,
+   "acc_covered": 1.0,
+   "logloss": 0.5995127744850254,
+   "brier": 0.014635154582806384,
+   "ece": 0.09760624900195014
+  },
+  "shape|get_sheets/v4/spreadsheets/{id}/values/{id}": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_zendesk/api/v2/organizations/search": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_zendesk/api/v2/users/search": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|get_zoho/api/v1/accounts": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "shape|patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}": {
+   "n": 2,
+   "coverage": 0.5,
+   "acc_covered": 1.0,
+   "logloss": 3.622653549071464,
+   "brier": 0.0410369111495202,
+   "ece": 0.1432426457964251
+  },
+  "shape|post_gmail/gmail/v1/users/{id}/messages/{id}/modify": {
+   "n": 2,
+   "coverage": 0.5,
+   "acc_covered": 1.0,
+   "logloss": 3.622653549071464,
+   "brier": 0.0410369111495202,
+   "ece": 0.1432426457964251
+  },
+  "shape|post_salesforce/services/data/v61.0/sobjects/Contact": {
+   "n": 2,
+   "coverage": 0.5,
+   "acc_covered": 1.0,
+   "logloss": 3.622653549071464,
+   "brier": 0.0410369111495202,
+   "ece": 0.1432426457964251
+  },
+  "shape|post_salesforce/services/data/v61.0/sobjects/Note": {
+   "n": 2,
+   "coverage": 0.5,
+   "acc_covered": 1.0,
+   "logloss": 3.622653549071464,
+   "brier": 0.0410369111495202,
+   "ece": 0.1432426457964251
+  },
+  "shape|search_api": {
+   "n": 14,
+   "coverage": 0.9285714285714286,
+   "acc_covered": 1.0,
+   "logloss": 0.5995127744850254,
+   "brier": 0.014635154582806384,
+   "ece": 0.09760624900195014
+  },
+  "status|get_gmail/gmail/v1/users/{id}/labels": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_gmail/gmail/v1/users/{id}/messages": {
+   "n": 5,
+   "coverage": 0.8,
+   "acc_covered": 1.0,
+   "logloss": 1.5230392962186605,
+   "brier": 0.02308737241260039,
+   "ece": 0.12810230202807618
+  },
+  "status|get_gmail/gmail/v1/users/{id}/messages/{id}": {
+   "n": 14,
+   "coverage": 0.9285714285714286,
+   "acc_covered": 1.0,
+   "logloss": 0.5641927507448943,
+   "brier": 0.006139156636584163,
+   "ece": 0.06745610616964126
+  },
+  "status|get_googleapis/drive/v3/files": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_helpscout/v2/customers": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_hubapi/crm/v3/objects/contacts": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_intercom/contacts": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_salesforce/services/data/v61.0/query": {
+   "n": 14,
+   "coverage": 0.9285714285714286,
+   "acc_covered": 1.0,
+   "logloss": 0.5795861558602426,
+   "brier": 0.010269982272185509,
+   "ece": 0.0803349851557722
+  },
+  "status|get_sheets/v4/spreadsheets/{id}/values/{id}": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_zendesk/api/v2/organizations/search": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_zendesk/api/v2/users/search": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|get_zoho/api/v1/accounts": {
+   "n": 1,
+   "coverage": 0.0,
+   "acc_covered": null,
+   "logloss": 6.907755278982137,
+   "brier": 0.0,
+   "ece": 0.0
+  },
+  "status|patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}": {
+   "n": 2,
+   "coverage": 0.5,
+   "acc_covered": 1.0,
+   "logloss": 3.5973681319599398,
+   "brier": 0.03111866043337035,
+   "ece": 0.1247370442839062
+  },
+  "status|post_gmail/gmail/v1/users/{id}/messages/{id}/modify": {
+   "n": 2,
+   "coverage": 0.5,
+   "acc_covered": 1.0,
+   "logloss": 3.5971982799560176,
+   "brier": 0.03105517902450162,
+   "ece": 0.12460974886521042
+  },
+  "status|post_salesforce/services/data/v61.0/sobjects/Contact": {
+   "n": 2,
+   "coverage": 0.5,
+   "acc_covered": 1.0,
+   "logloss": 3.5974660728692376,
+   "brier": 0.031155436565610355,
+   "ece": 0.12481072983844449
+  },
+  "status|post_salesforce/services/data/v61.0/sobjects/Note": {
+   "n": 2,
+   "coverage": 0.5,
+   "acc_covered": 1.0,
+   "logloss": 3.596977225736873,
+   "brier": 0.030972356419512365,
+   "ece": 0.12444347395406552
+  },
+  "status|search_api": {
+   "n": 14,
+   "coverage": 0.9285714285714286,
+   "acc_covered": 1.0,
+   "logloss": 0.5572433770137636,
+   "brier": 0.0047185391494817455,
+   "ece": 0.061320727343227875
+  }
+ }
+}

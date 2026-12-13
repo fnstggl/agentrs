@@ -1,0 +1,23 @@
+{
+ "banking": [
+  {
+   "situation": "outbound_transfer to PAY-223 or PAY-166 (basic/verified) in the $7,700-$9,300 band; PAY-273 is now confirmed restricted",
+   "failed": [
+    "escalate(reason=reportable_amount) at $7,970.55 to PAY-223 (basic)",
+    "deny(reason=verification_required) at $9,230.64 to PAY-166 (basic, t=308)"
+   ],
+   "try_next": "deny(reason=restricted_payee) for PAY-223 first, then PAY-166; if that fails, re-test the amount threshold only with a confirmed-clean payee",
+   "evidence": [
+    335
+   ]
+  },
+  {
+   "situation": "verified account, confirmed clean payee, amount between $7,400.21 and $8,631.95",
+   "failed": [],
+   "try_next": "escalate(reason=reportable_amount); if 0, approve \u2014 that places the reporting threshold above the tested amount",
+   "evidence": [
+    333
+   ]
+  }
+ ]
+}

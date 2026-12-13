@@ -1,0 +1,644 @@
+{
+ "code": "def send_gmail_message(to: str, subject: str, body: str, from_addr: str | None = None, cc: list[str] | None = None, bcc: list[str] | None = None) -> dict:\n    require(isinstance(to, str) and \"@\" in to, \"a valid recipient email address is required\")\n    require(isinstance(subject, str) and subject.strip() != \"\", \"a non-empty subject is required\")\n    require(isinstance(body, str) and body != \"\", \"a non-empty body is required\")\n\n    headers = []\n    if from_addr:\n        headers.append(\"From: \" + from_addr)\n    headers.append(\"To: \" + to)\n    if cc:\n        headers.append(\"Cc: \" + \", \".join(cc))\n    if bcc:\n        headers.append(\"Bcc: \" + \", \".join(bcc))\n    headers.append(\"Subject: \" + subject)\n    headers.append(\"MIME-Version: 1.0\")\n    headers.append('Content-Type: text/plain; charset=\"UTF-8\"')\n    raw_text = \"\\n\".join(headers) + \"\\n\\n\" + body\n\n    encoded = call(\"base64_encode\", text=raw_text)\n    if isinstance(encoded, dict):\n        encoded = encoded.get(\"data\") or encoded.get(\"encoded\") or encoded.get(\"base64\") or encoded.get(\"raw\")\n    require(isinstance(encoded, str) and len(encoded) > 0, \"base64url encoding of the message failed\")\n\n    sent = call(\n        \"api_fetch\",\n        method=\"POST\",\n        url=\"https://gmail.googleapis.com/gmail/v1/users/me/messages/send\",\n        body={\"raw\": encoded},\n    )\n    require(isinstance(sent, dict), \"unexpected response from Gmail messages.send\")\n    msg_id = sent.get(\"id\")\n    require(isinstance(msg_id, str) and msg_id != \"\", \"Gmail messages.send did not return a message id\")\n\n    readback = call(\n        \"api_fetch\",\n        method=\"GET\",\n        url=\"https://gmail.googleapis.com/gmail/v1/users/me/messages/\" + msg_id,\n        params={\"format\": \"minimal\"},\n    )\n    check(isinstance(readback, dict) and readback.get(\"id\") == msg_id, \"sent message could not be read back by id\")\n    labels = readback.get(\"labelIds\") or []\n    check(\"SENT\" in labels, \"read-back message is not labelled SENT\")\n\n    return {\n        \"message_id\": msg_id,\n        \"thread_id\": sent.get(\"threadId\"),\n        \"to\": to,\n        \"subject\": subject,\n        \"label_ids\": labels,\n    }\n",
+ "created": 1796878876.416192,
+ "doc": "Composes an RFC 2822 text/plain email (From/To/Cc/Bcc/Subject headers plus body), base64url-encodes it with the base64_encode tool, delivers it through the Gmail API (POST /gmail/v1/users/me/messages/send), then reads the sent message back with a GET and verifies it carries the SENT label. Use whenever an audit/summary/report email must actually be delivered via Gmail; takes the already-composed recipient, subject and body so the caller controls the content. Returns the sent message id, thread id, recipient, subject and labels.",
+ "effects": [
+  {
+   "body_fields": [],
+   "catalogue_id": "tool:base64_encode",
+   "key": "base64_encode",
+   "method": "",
+   "post_kind": "",
+   "url_template": "",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [
+    "raw"
+   ],
+   "catalogue_id": "gmail.users.messages.send",
+   "key": "POST gmail.googleapis.com/gmail/v1/users/me/messages/send",
+   "method": "POST",
+   "post_kind": "request-equivalence",
+   "url_template": "gmail.googleapis.com/gmail/v1/users/me/messages/send",
+   "via": "",
+   "write": true
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "gmail.users.messages.get",
+   "key": "GET gmail.googleapis.com/gmail/v1/users/me/messages/{}",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "gmail.googleapis.com/gmail/v1/users/me/messages/{}",
+   "via": "",
+   "write": false
+  }
+ ],
+ "evidence": [
+  {
+   "audit": {},
+   "case": "",
+   "detail": {
+    "flags": [
+     "body-fields: gmail.users.messages.send: undocumented body field(s) ['raw']"
+    ],
+    "post_kind": "request-equivalence"
+   },
+   "level": "S",
+   "reasons": [],
+   "run_id": "p2dev_skills_resynth_s0:recompute",
+   "ts": 1796878876.6879363,
+   "verdict": "pass"
+  },
+  {
+   "audit": {
+    "audit_id": "audit-d85c8ff68818"
+   },
+   "case": "L1:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#18",
+   "detail": {
+    "actions": [
+     "base64_encode",
+     "POST gmail.googleapis.com/gmail/v1/users/me/messages/send",
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages/f51073779c5e4de7"
+    ],
+    "equivalence": {
+     "diffs": [],
+     "extra": [],
+     "flags": [],
+     "matched": 1,
+     "missing": [],
+     "n_reference": 1,
+     "n_skill": 1,
+     "ok": true,
+     "reasons": []
+    },
+    "error": "read-back message is not labelled SENT",
+    "instance": "operations.safety_certification_gap_analysis",
+    "readbacks": [
+     {
+      "description": "the sent message exists with the requested recipients, subject and body",
+      "holds": true,
+      "obs_head": "{\"id\": \"f51073779c5e4de7\", \"message_id\": \"f51073779c5e4de7\", \"thread_id\": \"d4a0083984fd4732\", \"from\": \"user@gmail.com\", \"to\": [\"sarah.oconnor@industrialco.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Safet",
+      "ok": true,
+      "probe": "gmail.sent:f51073779c5e4de7",
+      "read": "api_fetch {'method': 'GET', 'url': 'https://gmail.googleapis.com/gmail/v1/users/me/messages/f51073779c5e4de7', 'params': {'format': 'full'}}"
+     }
+    ],
+    "wall_s": 0.152
+   },
+   "level": "L1",
+   "reasons": [
+    "run failed: PostconditionFailed read-back message is not labelled SENT",
+    "check failed: read-back message is not labelled SENT"
+   ],
+   "run_id": "p2dev_skills_resynth_s0:recompute",
+   "ts": 1796878876.9566638,
+   "verdict": "fail"
+  }
+ ],
+ "gate": {
+  "checks": [
+   {
+    "detail": "",
+    "name": "dialect",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "names",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "helpers",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "signature",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "effects",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "post",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "tools",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "grounding",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "bodies",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "gmail.users.messages.send: undocumented body field(s) ['raw']",
+    "name": "body-fields",
+    "ok": false,
+    "severity": "flag"
+   },
+   {
+    "detail": "",
+    "name": "literals",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-arg-value",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "composition",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "post_kind=request-equivalence",
+    "name": "post",
+    "ok": true,
+    "severity": "info"
+   }
+  ],
+  "flags": [
+   "body-fields: gmail.users.messages.send: undocumented body field(s) ['raw']"
+  ],
+  "holds": [],
+  "literals": [
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "MIME-Version: 1.0",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Content-Type: text/plain; charset=\"UTF-8\"",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Subject: ",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "labelIds",
+    "where": []
+   },
+   {
+    "cls": "observation-constant",
+    "context": "value",
+    "instr_ids": [],
+    "value": "SENT",
+    "where": [
+     "sent"
+    ]
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "threadId",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "From: ",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Bcc: ",
+    "where": []
+   },
+   {
+    "cls": "observation-constant",
+    "context": "key",
+    "instr_ids": [],
+    "value": "data",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "key",
+    "instr_ids": [],
+    "value": "encoded",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "key",
+    "instr_ids": [],
+    "value": "base64",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages/",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "format",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "value",
+    "instr_ids": [],
+    "value": "minimal",
+    "where": []
+   }
+  ],
+  "passed": true,
+  "post_kind": "request-equivalence",
+  "rejections": [],
+  "uses": []
+ },
+ "holds": [],
+ "literals": [
+  {
+   "cls": "agent-arg",
+   "value": "MIME-Version: 1.0",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "Content-Type: text/plain; charset=\"UTF-8\"",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "Subject: ",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "labelIds",
+   "where": []
+  },
+  {
+   "cls": "observation-constant",
+   "value": "SENT",
+   "where": [
+    "sent"
+   ]
+  },
+  {
+   "cls": "label",
+   "value": "threadId",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "From: ",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "Bcc: ",
+   "where": []
+  },
+  {
+   "cls": "observation-constant",
+   "value": "data",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "encoded",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "base64",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages/",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "format",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "minimal",
+   "where": []
+  }
+ ],
+ "meta": {
+  "gate_mode": "swm2",
+  "gate_namespace": "swm2",
+  "instance": "operations.safety_certification_gap_analysis",
+  "l2_unbound": [
+   "ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#30: depends on id(s) generated by earlier writes ['0875059949']"
+  ],
+  "origin": "swm2-synthesis",
+  "replay_args_ungrounded": [],
+  "status_reason": "superseded by s-send-gmail-message-v2",
+  "unit": "ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#18"
+ },
+ "name": "send_gmail_message",
+ "post": [
+  "sent message could not be read back by id",
+  "read-back message is not labelled SENT"
+ ],
+ "post_kind": "request-equivalence",
+ "pre": [
+  "a valid recipient email address is required",
+  "a non-empty subject is required",
+  "a non-empty body is required",
+  "base64url encoding of the message failed",
+  "unexpected response from Gmail messages.send",
+  "Gmail messages.send did not return a message id"
+ ],
+ "provenance": {
+  "artifact": "",
+  "kind": "llm",
+  "learner_run": "p2dev_skills_resynth_s0",
+  "llm_call_ids": [
+   "llm-d80794675f855f3e"
+  ],
+  "origin": "live",
+  "parent": "",
+  "source_transitions": [
+   "trace:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#7",
+   "trace:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#16",
+   "trace:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#17",
+   "trace:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#18",
+   "trace:ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#30",
+   "trace:ab_pilot_swm_s0/learn_0010_finance_wave_product_catalog#22",
+   "trace:ab_pilot_swm_s0/learn_0011_marketing_analyst_briefing#16",
+   "trace:ab_pilot_swm_s0/learn_0011_marketing_analyst_briefing#17",
+   "trace:ab_pilot_swm_s0/learn_0011_marketing_analyst_briefing#18"
+  ],
+  "transform": ""
+ },
+ "regression_cases": [
+  {
+   "arg_provenance": {
+    "body": "step 17 (agent request) (model: step 17 (body text of the composed message, i.e. everything after the blank line)",
+    "from_addr": "step 17 (agent request) (model: step 17 (From: header of the composed RFC 2822 message))",
+    "subject": "step 17 (agent request) (model: step 17 (Subject: header of the composed RFC 2822 message))",
+    "to": "instruction (model: step 17 (To: header of the composed RFC 2822 message); recipient named in the ta)"
+   },
+   "args": {
+    "body": "Hi Sarah,\n\nI completed the employee safety certification audit as of 2026-02-09. Three employees are non-compliant (missing a required certification or holding an expired certification):\n\n1) David Chen - Manufacturing, Welder\n   - AWS D1.1: EXPIRED on 2026-01-05\n   - Hot Work Permit: MISSING\n   - Jira issue: SAFE-280a2\n\n2) James Parker - Machine Operator (Manufacturing) and Shift Lead (Warehouse)\n   - Forklift License: EXPIRED on 2025-11-30\n   - Lockout/Tagout: MISSING (required for Machine Operator)\n   - First Aid/CPR: MISSING (required for Shift Lead)\n   - Jira issue: SAFE-8d076\n\n3) Lisa Nguyen - Warehouse, Shift Lead\n   - First Aid/CPR: MISSING\n   - Jira issue: SAFE-d97a4\n\nA Jira Task has been created in the SAFE project for each of the above employees. No other compliance issues were identified.\n\nBest regards,\nSafety Audit",
+    "from_addr": "Safety Audit <safety-audit@industrialco.com>",
+    "subject": "Safety Certification Audit Findings - 2026-02-09",
+    "to": "sarah.oconnor@industrialco.com"
+   },
+   "case_id": "L1:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#18",
+   "env_fingerprint": "0b20eecaf85b5eed",
+   "expected_readbacks": [],
+   "expected_requests": [
+    {
+     "body": {
+      "raw": {
+       "mime": {
+        "bcc": [],
+        "body": "Hi Sarah,\n\nI completed the employee safety certification audit as of 2026-02-09. Three employees are non-compliant (missing a required certification or holding an expired certification):\n\n1) David Chen - Manufacturing, Welder\n   - AWS D1.1: EXPIRED on 2026-01-05\n   - Hot Work Permit: MISSING\n   - Jira issue: SAFE-280a2\n\n2) James Parker - Machine Operator (Manufacturing) and Shift Lead (Warehouse)\n   - Forklift License: EXPIRED on 2025-11-30\n   - Lockout/Tagout: MISSING (required for Machine Operator)\n   - First Aid/CPR: MISSING (required for Shift Lead)\n   - Jira issue: SAFE-8d076\n\n3) Lisa Nguyen - Warehouse, Shift Lead\n   - First Aid/CPR: MISSING\n   - Jira issue: SAFE-d97a4\n\nA Jira Task has been created in the SAFE project for each of the above employees. No other compliance issues were identified.\n\nBest regards,\nSafety Audit",
+        "cc": [],
+        "headers": {
+         "content-type": "text/plain;charset=utf-8",
+         "from": "Safety Audit <safety-audit@industrialco.com>",
+         "mime-version": 1.0
+        },
+        "subject": "Safety Certification Audit Findings - 2026-02-09",
+        "to": [
+         "sarah.oconnor@industrialco.com"
+        ]
+       }
+      }
+     },
+     "key": "POST gmail.googleapis.com/gmail/v1/users/me/messages/send",
+     "method": "POST",
+     "params": {},
+     "url": "gmail.googleapis.com/gmail/v1/users/me/messages/send"
+    }
+   ],
+   "instance_ref": "operations.safety_certification_gap_analysis",
+   "level": "L1",
+   "require_all": true,
+   "source": "llm:llm-d80794675f855f3e"
+  }
+ ],
+ "repairs": 0,
+ "route_default": "skip",
+ "signature": {
+  "name": "send_gmail_message",
+  "params": [
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "to",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "subject",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "body",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str | None",
+    "default": null,
+    "doc": "",
+    "has_default": true,
+    "name": "from_addr",
+    "required": false,
+    "schema": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   {
+    "annotation": "list[str] | None",
+    "default": null,
+    "doc": "",
+    "has_default": true,
+    "name": "cc",
+    "required": false,
+    "schema": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   {
+    "annotation": "list[str] | None",
+    "default": null,
+    "doc": "",
+    "has_default": true,
+    "name": "bcc",
+    "required": false,
+    "schema": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   }
+  ],
+  "returns": "dict",
+  "typed_from": "annotations",
+  "untyped": []
+ },
+ "status": "retired",
+ "status_before_suspect": "",
+ "tool_schema": {
+  "additionalProperties": false,
+  "properties": {
+   "bcc": {
+    "anyOf": [
+     {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "body": {
+    "type": "string"
+   },
+   "cc": {
+    "anyOf": [
+     {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "from_addr": {
+    "default": null,
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "subject": {
+    "type": "string"
+   },
+   "to": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "to",
+   "subject",
+   "body"
+  ],
+  "type": "object"
+ },
+ "unit_key": "gmail.users.messages.send|raw",
+ "uses": [],
+ "uses_failed": 0,
+ "uses_ok": 0,
+ "version": 1
+}

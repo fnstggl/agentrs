@@ -1,0 +1,563 @@
+{
+ "edges": {
+  "acompbljbncbhnlh": {
+   "at": "body.content",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0023#14>16",
+    "trace:automationbench:ep0023#14>18",
+    "trace:automationbench:ep0023#14>19"
+   ],
+   "field": "content",
+   "from": "post_zoho/api/v1/tickets/{id}/comments",
+   "from_service": "zoho",
+   "kind": "write->write",
+   "n": 3,
+   "to": "post_zoho/api/v1/tickets/{id}/comments"
+  },
+  "chmhmgbhbbknfhff": {
+   "at": "body.priority",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0023#2>20",
+    "trace:automationbench:ep0023#2>21",
+    "trace:automationbench:ep0023#2>22",
+    "trace:automationbench:ep0023#2>23",
+    "trace:automationbench:ep0023#2>24",
+    "trace:automationbench:ep0023#2>25"
+   ],
+   "field": "valueRanges[].values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values:batchGet",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 6,
+   "to": "put_zoho/api/v1/tickets/{id}"
+  },
+  "edmnlkmaohaechbh": {
+   "at": "params.query",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0022#5>19"
+   ],
+   "field": "[].id~",
+   "from": "get_zoho/api/v1/tickets",
+   "from_service": "zoho",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_zoho/api/v1/tickets"
+  },
+  "finimdgadpoclmga": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0023#3>13",
+    "trace:automationbench:ep0023#3>14",
+    "trace:automationbench:ep0023#3>15",
+    "trace:automationbench:ep0023#3>16",
+    "trace:automationbench:ep0023#3>17",
+    "trace:automationbench:ep0023#3>18",
+    "trace:automationbench:ep0023#3>19"
+   ],
+   "field": "[].id",
+   "from": "get_zoho/api/v1/tickets",
+   "from_service": "zoho",
+   "kind": "read->write",
+   "n": 7,
+   "to": "post_zoho/api/v1/tickets/{id}/comments"
+  },
+  "gpngimgmpmbdhmgi": {
+   "at": "params.query",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0024#4>7",
+    "trace:automationbench:ep0024#4>8"
+   ],
+   "field": "[].id",
+   "from": "get_zoho/api/v1/tickets",
+   "from_service": "zoho",
+   "kind": "read->read",
+   "n": 2,
+   "to": "get_zoho/api/v1/tickets"
+  },
+  "hekkgbknnglhakcf": {
+   "at": "body.classification",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0023#2>20",
+    "trace:automationbench:ep0023#2>21",
+    "trace:automationbench:ep0023#2>22",
+    "trace:automationbench:ep0023#2>23",
+    "trace:automationbench:ep0023#2>24",
+    "trace:automationbench:ep0023#2>25"
+   ],
+   "field": "valueRanges[].values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values:batchGet",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 6,
+   "to": "put_zoho/api/v1/tickets/{id}"
+  },
+  "jpfakibnipmkfdld": {
+   "at": "body.category",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0023#2>20",
+    "trace:automationbench:ep0023#2>21",
+    "trace:automationbench:ep0023#2>22",
+    "trace:automationbench:ep0023#2>23",
+    "trace:automationbench:ep0023#2>24",
+    "trace:automationbench:ep0023#2>25"
+   ],
+   "field": "valueRanges[].values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values:batchGet",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 6,
+   "to": "put_zoho/api/v1/tickets/{id}"
+  },
+  "lbpkofiifodaempd": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0023#3>20",
+    "trace:automationbench:ep0023#3>21",
+    "trace:automationbench:ep0023#3>22",
+    "trace:automationbench:ep0023#3>23",
+    "trace:automationbench:ep0023#3>24",
+    "trace:automationbench:ep0023#3>25"
+   ],
+   "field": "[].id",
+   "from": "get_zoho/api/v1/tickets",
+   "from_service": "zoho",
+   "kind": "read->write",
+   "n": 6,
+   "to": "put_zoho/api/v1/tickets/{id}"
+  },
+  "phdnifoomimaedco": {
+   "at": "params.accountId",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0022#5>11",
+    "trace:automationbench:ep0022#5>13",
+    "trace:automationbench:ep0022#5>14",
+    "trace:automationbench:ep0022#5>15",
+    "trace:automationbench:ep0022#5>16"
+   ],
+   "field": "[].account_id",
+   "from": "get_zoho/api/v1/tickets",
+   "from_service": "zoho",
+   "kind": "read->read",
+   "n": 5,
+   "to": "get_zoho/api/v1/accounts"
+  }
+ },
+ "env": "automationbench",
+ "episodes": [
+  "automationbench:ep0022",
+  "automationbench:ep0023",
+  "automationbench:ep0024"
+ ],
+ "error_fix": {
+  "ingpkjlgffiijibo": {
+   "error": "404 No handler for GET <id>",
+   "evidence": [
+    "trace:automationbench:ep0024#15",
+    "trace:automationbench:ep0024#16"
+   ],
+   "kind": "other_route",
+   "n": 1,
+   "route": "get_zoho/api/v1/tickets/{id}",
+   "then": "get_zoho/api/v1/tickets"
+  }
+ },
+ "hosts": {
+  "desk.zoho.com": 41
+ },
+ "n_calls": 41,
+ "n_episodes": 3,
+ "routes": {
+  "get_zoho/api/v1/accounts": {
+   "args": {
+    "params.accountId": {
+     "fmt": {},
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    },
+    "params.accountName": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    }
+   },
+   "calls": 8,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:automationbench:ep0022#11",
+    "trace:automationbench:ep0022#13",
+    "trace:automationbench:ep0022#14",
+    "trace:automationbench:ep0022#15",
+    "trace:automationbench:ep0022#16",
+    "trace:automationbench:ep0022#18",
+    "trace:automationbench:ep0022#25",
+    "trace:automationbench:ep0022#9"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 8,
+   "read": true,
+   "response": {
+    "ids": {
+     "[].id": {
+      "zra_a": 6
+     }
+    },
+    "items": {
+     "[]": {
+      "account_name": 6,
+      "created_at": 6,
+      "description": 6,
+      "id": 6,
+      "industry": 6,
+      "phone": 6,
+      "updated_at": 6,
+      "website": 6
+     }
+    },
+    "keys": {
+     "[]": 8
+    },
+    "kinds": {
+     "list": 8
+    },
+    "n": 8,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "zoho/api/v1/accounts"
+  },
+  "get_zoho/api/v1/tickets": {
+   "args": {
+    "params.limit": {
+     "fmt": {},
+     "n": 5,
+     "types": {
+      "int": 5
+     }
+    },
+    "params.page": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "int": 1
+     }
+    },
+    "params.query": {
+     "fmt": {
+      "id:zrk_N": 1,
+      "id:zt_aN": 2
+     },
+     "n": 11,
+     "types": {
+      "str": 11
+     }
+    }
+   },
+   "calls": 19,
+   "episodes": 3,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:automationbench:ep0022#10",
+    "trace:automationbench:ep0022#12",
+    "trace:automationbench:ep0022#17",
+    "trace:automationbench:ep0022#19",
+    "trace:automationbench:ep0022#20",
+    "trace:automationbench:ep0022#21",
+    "trace:automationbench:ep0022#22",
+    "trace:automationbench:ep0022#23",
+    "trace:automationbench:ep0022#24",
+    "trace:automationbench:ep0022#5",
+    "trace:automationbench:ep0022#8",
+    "trace:automationbench:ep0023#3"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 19,
+   "read": true,
+   "response": {
+    "ids": {
+     "[].account_id": {
+      "za_aN": 4,
+      "zra_a": 3
+     },
+     "[].contact_id": {
+      "cat_aN": 1,
+      "zrkc_N": 3
+     },
+     "[].id": {
+      "cat_aN": 1,
+      "zd_a_N": 10,
+      "zrk_N": 3,
+      "zt_aN": 4
+     }
+    },
+    "items": {
+     "[]": {
+      "account_id": 10,
+      "assignee_id": 10,
+      "category": 10,
+      "channel": 10,
+      "classification": 10,
+      "comments": 10,
+      "contact_id": 10,
+      "created_at": 10,
+      "department_id": 10,
+      "description": 10,
+      "id": 10,
+      "priority": 10,
+      "status": 10,
+      "subject": 10,
+      "tags": 10,
+      "team_id": 10,
+      "updated_at": 10
+     }
+    },
+    "keys": {
+     "[]": 19
+    },
+    "kinds": {
+     "list": 19
+    },
+    "n": 19,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "zoho/api/v1/tickets"
+  },
+  "get_zoho/api/v1/tickets/{id}": {
+   "args": {},
+   "calls": 1,
+   "episodes": 1,
+   "err": 1,
+   "errors": {
+    "404 No handler for GET <id>": {
+     "evidence": [
+      "trace:automationbench:ep0024#15"
+     ],
+     "fixed": 1,
+     "n": 1
+    }
+   },
+   "evidence": [
+    "trace:automationbench:ep0024#15"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 0,
+   "read": true,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {},
+    "kinds": {},
+    "n": 0,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "zoho/api/v1/tickets/{id}"
+  },
+  "post_zoho/api/v1/tickets/{id}/comments": {
+   "args": {
+    "body.content": {
+     "fmt": {},
+     "n": 7,
+     "types": {
+      "str": 7
+     }
+    },
+    "body.contentType": {
+     "fmt": {},
+     "n": 7,
+     "types": {
+      "str": 7
+     }
+    },
+    "body.isPublic": {
+     "fmt": {},
+     "n": 7,
+     "types": {
+      "bool": 7
+     }
+    },
+    "path.p0": {
+     "fmt": {
+      "id:cat_aN": 7
+     },
+     "n": 7,
+     "types": {
+      "str": 7
+     }
+    }
+   },
+   "calls": 7,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:automationbench:ep0023#13",
+    "trace:automationbench:ep0023#14",
+    "trace:automationbench:ep0023#15",
+    "trace:automationbench:ep0023#16",
+    "trace:automationbench:ep0023#17",
+    "trace:automationbench:ep0023#18",
+    "trace:automationbench:ep0023#19"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 7,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 7
+    }
+   },
+   "path_literals": {},
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "digits(18)": 7
+     }
+    },
+    "items": {},
+    "keys": {
+     "content": 7,
+     "createdAt": 7,
+     "id": 7,
+     "isPublic": 7
+    },
+    "kinds": {
+     "obj": 7
+    },
+    "n": 7,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "zoho/api/v1/tickets/{id}/comments"
+  },
+  "put_zoho/api/v1/tickets/{id}": {
+   "args": {
+    "body.category": {
+     "fmt": {},
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    },
+    "body.classification": {
+     "fmt": {},
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    },
+    "body.priority": {
+     "fmt": {},
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    },
+    "path.p0": {
+     "fmt": {
+      "id:cat_aN": 6
+     },
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    }
+   },
+   "calls": 6,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:automationbench:ep0023#20",
+    "trace:automationbench:ep0023#21",
+    "trace:automationbench:ep0023#22",
+    "trace:automationbench:ep0023#23",
+    "trace:automationbench:ep0023#24",
+    "trace:automationbench:ep0023#25"
+   ],
+   "method": "PUT",
+   "mime": {},
+   "ok": 6,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 6
+    }
+   },
+   "path_literals": {},
+   "read": false,
+   "response": {
+    "ids": {
+     "comments[].id": {
+      "digits(18)": 6
+     },
+     "contact_id": {
+      "cat_aN": 6
+     },
+     "id": {
+      "cat_aN": 6
+     }
+    },
+    "items": {
+     "comments": {
+      "commenter_id": 6,
+      "content": 6,
+      "created_at": 6,
+      "id": 6,
+      "is_public": 6
+     }
+    },
+    "keys": {
+     "account_id": 6,
+     "assignee_id": 6,
+     "category": 6,
+     "channel": 6,
+     "classification": 6,
+     "comments": 6,
+     "contact_id": 6,
+     "created_at": 6,
+     "department_id": 6,
+     "description": 6,
+     "id": 6,
+     "priority": 6,
+     "status": 6,
+     "subject": 6,
+     "tags": 6,
+     "team_id": 6,
+     "updated_at": 6
+    },
+    "kinds": {
+     "obj": 6
+    },
+    "n": 6,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "zoho/api/v1/tickets/{id}"
+  }
+ },
+ "schema": "swm2.map.service/1",
+ "scopes": {
+  "ab/support": 3
+ },
+ "service": "zoho"
+}
