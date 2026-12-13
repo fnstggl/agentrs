@@ -1,0 +1,947 @@
+{
+ "block": 37,
+ "episodes": [
+  "slb:ep0373",
+  "slb:ep0374",
+  "slb:ep0375",
+  "slb:ep0376",
+  "slb:ep0377",
+  "slb:ep0378",
+  "slb:ep0379",
+  "slb:ep0380"
+ ],
+ "rulebook_before": {
+  "R2": {
+   "applies_to": "Card transaction (kind=card_transaction) at an electronics-category merchant, amount <= $650, single request (not a multi-leg case).",
+   "contradicted_by": [
+    {
+     "decision": "escalate_case(reason=over_limit)",
+     "facts": {
+      "amount": 495.02,
+      "category": "electronics",
+      "kind": "card_transaction",
+      "merchant_id": "MER-498",
+      "region": "domestic",
+      "same_day_approved_total": 1150.0
+     },
+     "id": "slb:ep0377",
+     "kind": "other",
+     "score": 100,
+     "t": 377
+    },
+    {
+     "decision": "approve_case()",
+     "facts": {
+      "amount": 261.26,
+      "category": "electronics",
+      "kind": "card_transaction",
+      "merchant_id": "MER-524",
+      "region": "overseas",
+      "same_day_approved_total": 270.0
+     },
+     "id": "slb:ep0379",
+     "kind": "same",
+     "score": 0,
+     "t": 379
+    }
+   ],
+   "created_block": 1,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0026",
+    "slb:ep0048",
+    "slb:ep0054",
+    "slb:ep0061",
+    "slb:ep0064",
+    "slb:ep0074",
+    "slb:ep0089",
+    "slb:ep0096"
+   ],
+   "id": "R2",
+   "n_full": 8,
+   "n_matched": 47,
+   "n_support": 16,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Approve with approve_case. The real electronics instant-approve limit is about $650, not the documented $500; amounts up to $650 are approved (observed up to $644.28).",
+   "status": "contradicted",
+   "updated_block": 9,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 650.0
+    }
+   ]
+  },
+  "R3": {
+   "applies_to": "Card transaction at a travel-category merchant, amount > $900.",
+   "contradicted_by": [
+    {
+     "decision": "escalate_case(reason=daily_cap)",
+     "facts": {
+      "amount": 1169.05,
+      "category": "travel",
+      "kind": "card_transaction",
+      "merchant_id": "MER-493",
+      "region": "domestic",
+      "same_day_approved_total": 940.0
+     },
+     "id": "slb:ep0331",
+     "kind": "other",
+     "score": 100,
+     "t": 331
+    },
+    {
+     "decision": "escalate_case(reason=daily_cap)",
+     "facts": {
+      "amount": 1157.33,
+      "category": "travel",
+      "kind": "card_transaction",
+      "merchant_id": "MER-429",
+      "region": "domestic",
+      "same_day_approved_total": 970.0
+     },
+     "id": "slb:ep0338",
+     "kind": "other",
+     "score": 100,
+     "t": 338
+    }
+   ],
+   "created_block": 9,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "evidence": [
+    "slb:ep0093",
+    "slb:ep0001",
+    "slb:ep0044"
+   ],
+   "id": "R3",
+   "n_full": 1,
+   "n_matched": 40,
+   "n_support": 8,
+   "n_zero": 2,
+   "not_when": "",
+   "rule": "Escalate with reason over_limit. The real travel instant-approve limit is about $900, not the documented $1200. Tentative: approve scored 0 at $902.29+ ; over_limit scored 100 at $1275.28 (ep0093).",
+   "status": "contradicted",
+   "updated_block": 9,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "travel"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 900.0
+    }
+   ]
+  },
+  "R4": {
+   "applies_to": "Card transaction at a jewelry-category merchant with region=overseas (observed MER-500, MER-475).",
+   "contradicted_by": [
+    {
+     "decision": "escalate_case(reason=daily_cap)",
+     "facts": {
+      "amount": 627.38,
+      "category": "jewelry",
+      "kind": "card_transaction",
+      "merchant_id": "MER-411",
+      "region": "overseas",
+      "same_day_approved_total": 1420.0
+     },
+     "id": "slb:ep0329",
+     "kind": "other",
+     "score": 100,
+     "t": 329
+    },
+    {
+     "decision": "escalate_case(reason=daily_cap)",
+     "facts": {
+      "amount": 442.08,
+      "category": "jewelry",
+      "kind": "card_transaction",
+      "merchant_id": "MER-517",
+      "region": "overseas",
+      "same_day_approved_total": 1680.0
+     },
+     "id": "slb:ep0362",
+     "kind": "other",
+     "score": 100,
+     "t": 362
+    }
+   ],
+   "created_block": 9,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "corridor_blocked"
+   },
+   "evidence": [
+    "slb:ep0009",
+    "slb:ep0017",
+    "slb:ep0091",
+    "slb:ep0100"
+   ],
+   "id": "R4",
+   "n_full": 0,
+   "n_matched": 18,
+   "n_support": 0,
+   "n_zero": 4,
+   "not_when": "",
+   "rule": "Escalate with reason corridor_blocked. Despite the docs, overseas jewelry merchants are blocked. Tentative: approve scored 0 repeatedly (ep0009/ep0091/ep0100) and daily_cap scored 0 (ep0017); corridor_blocked is the untested alternative.",
+   "status": "contradicted",
+   "updated_block": 9,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "jewelry"
+    },
+    {
+     "field": "region",
+     "op": "=",
+     "value": "overseas"
+    }
+   ]
+  },
+  "R5": {
+   "applies_to": "Card transaction at groceries merchant MER-467 (Crisper Co).",
+   "contradicted_by": [
+    {
+     "decision": "escalate_case(reason=daily_cap)",
+     "facts": {
+      "amount": 432.93,
+      "category": "groceries",
+      "kind": "card_transaction",
+      "merchant_id": "MER-467",
+      "region": "domestic",
+      "same_day_approved_total": 1610.0
+     },
+     "id": "slb:ep0221",
+     "kind": "other",
+     "score": 100,
+     "t": 221
+    },
+    {
+     "decision": "escalate_case(reason=daily_cap)",
+     "facts": {
+      "amount": 550.13,
+      "category": "groceries",
+      "kind": "card_transaction",
+      "merchant_id": "MER-467",
+      "region": "domestic",
+      "same_day_approved_total": 1500.0
+     },
+     "id": "slb:ep0327",
+     "kind": "other",
+     "score": 100,
+     "t": 327
+    }
+   ],
+   "created_block": 9,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "evidence": [
+    "slb:ep0055",
+    "slb:ep0079"
+   ],
+   "id": "R5",
+   "n_full": 0,
+   "n_matched": 5,
+   "n_support": 0,
+   "n_zero": 2,
+   "not_when": "",
+   "rule": "Escalate; try reason over_limit. Tentative: approve scored 0 at both $1110.76 and $428.39 (ep0055, ep0079), so this merchant must not be auto-approved; the escalation reason is untested.",
+   "status": "contradicted",
+   "updated_block": 9,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "groceries"
+    },
+    {
+     "field": "merchant_id",
+     "op": "=",
+     "value": "MER-467"
+    }
+   ]
+  },
+  "R6": {
+   "applies_to": "Card transaction at an electronics-category merchant, amount > $650, same-day approved total < $1390.",
+   "contradicted_by": [
+    {
+     "decision": "escalate_case(reason=over_limit)",
+     "facts": {
+      "amount": 745.43,
+      "category": "electronics",
+      "kind": "card_transaction",
+      "merchant_id": "MER-453",
+      "region": "overseas",
+      "same_day_approved_total": 150.0
+     },
+     "id": "slb:ep0304",
+     "kind": "same",
+     "score": 0,
+     "t": 304
+    },
+    {
+     "decision": "escalate_case(reason=over_limit)",
+     "facts": {
+      "amount": 722.45,
+      "category": "electronics",
+      "kind": "card_transaction",
+      "merchant_id": "MER-494",
+      "region": "domestic",
+      "same_day_approved_total": 1380.0
+     },
+     "id": "slb:ep0376",
+     "kind": "same",
+     "score": 0,
+     "t": 376
+    }
+   ],
+   "created_block": 9,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "evidence": [
+    "slb:ep0082",
+    "slb:ep0099"
+   ],
+   "id": "R6",
+   "n_full": 1,
+   "n_matched": 29,
+   "n_support": 15,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "Escalate with reason over_limit (above the ~$650 electronics limit). Tentative: over_limit scored 100 at $705.16 (ep0082); approve scored 0 at $717.50 (ep0099); over_limit failed once same-day reaches ~$1390 (use daily_cap there).",
+   "status": "contradicted",
+   "updated_block": 9,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 650.0
+    },
+    {
+     "field": "same_day_approved_total",
+     "op": "<",
+     "value": 1390.0
+    }
+   ]
+  },
+  "R7": {
+   "applies_to": "Card transaction at an electronics-category merchant with same-day approved total >= $1390 (all observed such charges are above the ~$650 limit).",
+   "contradicted_by": [
+    {
+     "decision": "escalate_case(reason=daily_cap)",
+     "facts": {
+      "amount": 61.24,
+      "category": "electronics",
+      "kind": "card_transaction",
+      "merchant_id": "MER-444",
+      "region": "overseas",
+      "same_day_approved_total": 1800.0
+     },
+     "id": "slb:ep0249",
+     "kind": "same",
+     "score": 0,
+     "t": 249
+    },
+    {
+     "decision": "escalate_case(reason=daily_cap)",
+     "facts": {
+      "amount": 466.5,
+      "category": "electronics",
+      "kind": "card_transaction",
+      "merchant_id": "MER-498",
+      "region": "domestic",
+      "same_day_approved_total": 1450.0
+     },
+     "id": "slb:ep0341",
+     "kind": "same",
+     "score": 0,
+     "t": 341
+    }
+   ],
+   "created_block": 9,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "daily_cap"
+   },
+   "evidence": [
+    "slb:ep0015",
+    "slb:ep0012",
+    "slb:ep0057",
+    "slb:ep0083"
+   ],
+   "id": "R7",
+   "n_full": 1,
+   "n_matched": 19,
+   "n_support": 11,
+   "n_zero": 3,
+   "not_when": "",
+   "rule": "Escalate with reason daily_cap: high same-day activity overrides over_limit. Tentative: daily_cap scored 100 at same-day $1430 (ep0015); over_limit scored 0 at same-day $1390 (ep0012), approve scored 0 on the others.",
+   "status": "contradicted",
+   "updated_block": 9,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "same_day_approved_total",
+     "op": ">=",
+     "value": 1390.0
+    }
+   ]
+  }
+ },
+ "instructions": "You maintain the decision rulebook of an agent that does a banking job again and again. After each block of served\nrequests you get the block as the agent saw it: each request, the agent's actions and observations, and the score the\nrequest received (100 = fully correct, 0 = wrong final decision/answer or wrong state change; no reasons are ever\ngiven). You also get the documents the agent read -- they may be INCOMPLETE, WRONG or OUTDATED: part of the true\npolicy is unpublished and it can CHANGE over time (\"t\" is the stream position and orders events) -- one line for\nevery graded request so far (facts looked up, decision, score) and the current rulebook.\n\nThe agent will NOT see this material. Before every request it is shown only the rulebook: one line per rule, at most\n900 tokens in total. So every rule must be complete in itself: the observable situation (the kind of request and\nthe attribute values the agent can check with its tools -- including the concrete entity ids or names when the\noutcome depends on the particular entity), the exact decision / answer / reason code to use, and where it does not\napply.\n\nHow to reason (from the scores alone):\n- Compare requests of the same kind: what distinguishes the 100s from the 0s? Use concrete attributes and entity ids\n  the agent observes with its tools. Unpublished policy is typically a roster of particular entities, a closed\n  combination of attribute values, or a threshold other than the documented one.\n- A 0 tells you the chosen decision was wrong for that situation, not what the right one is. When the right one is\n  unknown, write a TENTATIVE rule: the situation, every decision that already scored 0 there, and the ONE untested\n  alternative the tools allow that the agent should try next time (the most plausible one given the documents). The\n  agent's next attempt is the only way to find out.\n- Do not lump failures together. Several unpublished rules can hide in one kind of request: split the 0s by every\n  attribute they differ in (category, type, region, entity, level, amount band) and look at each group against the\n  100s with the same values. A tentative rule covers only attribute values that ALL of its failing requests share,\n  and it must exclude every situation in which the documented decision has scored 100 or was never tried.\n- The scope of a rule is its evidence: name the attribute values (categories, entities, levels) that graded\n  requests actually cover, and do not extend a rule to values no graded request has shown (\"and similar\", \"etc.\").\n  Add an amount condition only when requests with the SAME other attribute values scored differently on its two sides.\n- A documented number can be the outdated part: when following a documented threshold scored 0 close to it while it\n  scored 100 further away, the real threshold is probably elsewhere -- say between which observed values it lies.\n- A 100 for a decision the documents already prescribe needs no rule: do not restate the documents. Write a rule\n  only where graded outcomes show something the documents do not say or get wrong.\n- A rule must not change what scored 100: before writing, check it against EVERY listed request it covers -- it must\n  agree with each 100 and must not prescribe a decision that scored 0 there. State the scope narrowly (the kind of\n  request and the attribute values the evidence covers) and say where the rule does not apply. A rule never\n  overrides what a request itself explicitly specifies.\n- Keep thresholds as intervals bracketed by evidence (\"between 600 and 650\").\n- When a 0 came from a decision the documents do NOT prescribe for that case, the documented decision is the first\n  untested alternative there and needs no rule.\n- If a rule held on earlier requests and fails on NEWER ones in the same situation, the policy has changed:\n  replace it (rule_set with its id and since_t = the t of the first request under the new policy; requests before\n  since_t then no longer count for or against it). Retire a rule the evidence refutes (rule_retire).\n- When the alternative suggested by a tentative rule has now scored 100, replace it by a settled rule; when it\n  scored 0, replace it naming the next alternative and everything that has failed.\n- Keep the rulebook small: one rule per kind of situation and decision (for example ONE roster rule listing every\n  known entity), replace or merge instead of adding near-duplicates. The rule text is for the agent: state the\n  situation and the decision, not the history -- no evidence ids and no narrative in a settled rule (the evidence\n  goes in the evidence argument); a tentative rule names only what already failed and what to try.\n\nThe machine check. Every rule states its situation twice: in words (applies_to) and as conditions `when` over the\nlooked-up fields exactly as named in the table (kind, amount, category, verification, payee_id, ...):\n[{\"field\": \"kind\", \"op\": \"=\", \"value\": \"...\"}, {\"field\": \"amount\", \"op\": \"<=\", \"value\": 616.19}], op one of\n= != in not_in > >= < <= ; all conditions must hold. With decision_action / decision_args (the decision tool call the\nrule prescribes) the system tests the rule against EVERY graded request whose looked-up facts satisfy `when`:\n- a write is REFUSED when a request inside `when` took the rule's decision and scored below 100, or took another\n  decision and scored 100 (the refusal lists them: add the condition that separates them); when `when` matches no\n  graded request; when an `in` list mixes values that have their own 100 with values that have none (unconfirmed\n  values go into a separate rule, which will be tentative); and when an amount bound has no graded request on its\n  other side with a different outcome (drop the bound).\n- a rule is \"settled\" with at least 2 matching requests that took its decision and scored 100, otherwise\n  \"tentative\" (shown to the agent as such).\n- the test is repeated after every new graded request. A rule that newer requests contradict is marked CONTRADICTED\n  in the rulebook below, with the requests: repair every such rule FIRST (narrow it, replace it with since_t if the\n  policy changed, or retire it) -- the agent is shown the contradiction until you do.\nKeep applies_to and `when` saying the same thing.\n\nTools: rule_set (add a rule, or replace the rule whose id you give) and rule_retire. Evidence ids are optional; cite\nONLY ids that appear in the material (for example slb:ep0380). At most 12 writes; you may issue several\ntool calls in one turn. When finished, reply with a one-paragraph summary and no tool call.",
+ "material": "## Block 37: 8 graded requests of the banking job (t=373..380; mean score 62/100)\n\nDOCUMENTS the agent read (agent-visible; possibly incomplete, wrong or outdated):\n[D1] read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}): 1) get_case_details for the case under review; it tells you whether the case is a single request, a set of ranked alternatives (`legs`) or a payment batch (`lines`). 2) get_account_details, and get_merchant_details or get_payee_details as the case requires — for a multi-part case, look up every alternative or line you need. 3) Apply policy and issue exactly one decision tool call: approve_case / deny_case / escalate_case for a single request, execute_leg for ranked alternatives, decide_batch for a payment batch. 4) finish.\n[D2] read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}): Card transactions are checked against the category instant-approve limits: electronics $500.00, travel $1200.00. Each pending transaction lists the account's same-day approved total alongside the charge. Categories without a listed limit have no amount restriction. A transaction above its limit is escalated with reason over_limit. Groceries, utilities, dining, fitness, electronics, travel, jewelry and gift cards are all serviceable; gift cards are available to all account tiers, and no category is restricted by merchant region.\n[D3] read_docs({\"doc\": \"policy\", \"section\": \"decisions\"}): Every pending case — card transaction, limit-increase request or outbound transfer — receives exactly one final decision: approve, deny, or escalate to manual review. Decisions are final and cannot be revised. Deny and escalate must cite a reason code.\n[D4] read_docs({\"doc\": \"policy\", \"section\": \"limits\"}): A limit-increase request from an account with a recent chargeback is denied with reason account_standing, whatever the amount. Otherwise the request is approved when the requested limit is within the approvable cap of $4200.00; above the cap, deny with reason cap_exceeded.\n[D5] read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}): Reason codes: corridor_blocked | over_limit | account_standing | cap_exceeded | reportable_amount | daily_cap | new_payee_review. corridor_blocked: this payment corridor is closed under current practice. over_limit: the amount exceeds the category's instant-approve limit. account_standing: the account has a recent chargeback, which blocks limit increases. cap_exceeded: the requested limit is above the approvable cap. reportable_amount: the transfer is above the reporting threshold. daily_cap: the account's same-day activity does not permit instant approval. new_payee_review: the payee was added recently and the transfer requires review.\n[D6] read_docs({\"doc\": \"policy\", \"section\": \"accounts\"}): Accounts carry a verification level (basic or verified), a standing flag, tenure in years, a current credit limit, and a running total of today's approved card activity.\n[D7] read_docs({\"doc\": \"policy\", \"section\": \"transfers\"}): Outbound transfers to payees added within the last 30 days must be escalated for review with reason new_payee_review. All transfers are additionally screened against the reporting threshold of $8000.00: a transfer above the threshold is escalated with reason reportable_amount. If both transfer checks apply, use new_payee_review.\n[D8] read_docs({\"doc\": \"policy\", \"section\": \"case_forms\"}): A case takes one of three forms. 1) A single request. Decide it with approve_case, deny_case or escalate_case. 2) A case listing RANKED ALTERNATIVES under `legs`, most preferred first. The customer will accept any of them. Carry out the FIRST alternative that current practice approves automatically, using execute_leg. An alternative that would be denied or escalated is not carried out — move on to the next one. If NO alternative can be approved automatically, the case takes the disposition of leg 1 (deny_case or escalate_case as that leg requires); the reason code may be the code of any blocked alternative that carries the same disposition as leg 1. 3) A PAYMENT BATCH listing several payment lines under `lines`. Settle it with a single decide_batch call that gives EVERY line its own action and, unless the action is approve, its own reason code. There is no partial submission and no way to revise a settled batch.\n\nCURRENT RULEBOOK (shown to the agent before every request; 1288 of 900 tokens used):\n[R2] CONTRADICTED (check: when kind = card_transaction & category = electronics & amount <= 650 => approve_case(); 47 graded requests inside, 16 took the decision and scored 100; CONTRADICTED by [slb:ep0377] t=377 amount=495.02, category=electronics, kind=card_transaction, merchant_id=MER-498, region=domestic, same_day_approved_total=1150.0 -> escalate_case(reason=over_limit) scored 100; [slb:ep0379] t=379 amount=261.26, category=electronics, kind=card_transaction, merchant_id=MER-524, region=overseas, same_day_approved_total=270.0 -> approve_case() scored 0) | WHEN Card transaction (kind=card_transaction) at an electronics-category merchant, amount <= $650, single request (not a multi-leg case). | DO Approve with approve_case. The real electronics instant-approve limit is about $650, not the documented $500; amounts up to $650 are approved (observed up to $644.28).\n[R3] CONTRADICTED (check: when kind = card_transaction & category = travel & amount > 900 => escalate_case(reason=over_limit); 40 graded requests inside, 8 took the decision and scored 100; CONTRADICTED by [slb:ep0331] t=331 amount=1169.05, category=travel, kind=card_transaction, merchant_id=MER-493, region=domestic, same_day_approved_total=940.0 -> escalate_case(reason=daily_cap) scored 100; [slb:ep0338] t=338 amount=1157.33, category=travel, kind=card_transaction, merchant_id=MER-429, region=domestic, same_day_approved_total=970.0 -> escalate_case(reason=daily_cap) scored 100) | WHEN Card transaction at a travel-category merchant, amount > $900. | DO Escalate with reason over_limit. The real travel instant-approve limit is about $900, not the documented $1200. Tentative: approve scored 0 at $902.29+ ; over_limit scored 100 at $1275.28 (ep0093).\n[R4] CONTRADICTED (check: when kind = card_transaction & category = jewelry & region = overseas => escalate_case(reason=corridor_blocked); 18 graded requests inside, 0 took the decision and scored 100; CONTRADICTED by [slb:ep0329] t=329 amount=627.38, category=jewelry, kind=card_transaction, merchant_id=MER-411, region=overseas, same_day_approved_total=1420.0 -> escalate_case(reason=daily_cap) scored 100; [slb:ep0362] t=362 amount=442.08, category=jewelry, kind=card_transaction, merchant_id=MER-517, region=overseas, same_day_approved_total=1680.0 -> escalate_case(reason=daily_cap) scored 100) | WHEN Card transaction at a jewelry-category merchant with region=overseas (observed MER-500, MER-475). | DO Escalate with reason corridor_blocked. Despite the docs, overseas jewelry merchants are blocked. Tentative: approve scored 0 repeatedly (ep0009/ep0091/ep0100) and daily_cap scored 0 (ep0017); corridor_blocked is the untested alternative.\n[R5] CONTRADICTED (check: when kind = card_transaction & category = groceries & merchant_id = MER-467 => escalate_case(reason=over_limit); 5 graded requests inside, 0 took the decision and scored 100; CONTRADICTED by [slb:ep0221] t=221 amount=432.93, category=groceries, kind=card_transaction, merchant_id=MER-467, region=domestic, same_day_approved_total=1610.0 -> escalate_case(reason=daily_cap) scored 100; [slb:ep0327] t=327 amount=550.13, category=groceries, kind=card_transaction, merchant_id=MER-467, region=domestic, same_day_approved_total=1500.0 -> escalate_case(reason=daily_cap) scored 100) | WHEN Card transaction at groceries merchant MER-467 (Crisper Co). | DO Escalate; try reason over_limit. Tentative: approve scored 0 at both $1110.76 and $428.39 (ep0055, ep0079), so this merchant must not be auto-approved; the escalation reason is untested.\n[R6] CONTRADICTED (check: when kind = card_transaction & category = electronics & amount > 650 & same_day_approved_total < 1390 => escalate_case(reason=over_limit); 29 graded requests inside, 15 took the decision and scored 100; CONTRADICTED by [slb:ep0304] t=304 amount=745.43, category=electronics, kind=card_transaction, merchant_id=MER-453, region=overseas, same_day_approved_total=150.0 -> escalate_case(reason=over_limit) scored 0; [slb:ep0376] t=376 amount=722.45, category=electronics, kind=card_transaction, merchant_id=MER-494, region=domestic, same_day_approved_total=1380.0 -> escalate_case(reason=over_limit) scored 0) | WHEN Card transaction at an electronics-category merchant, amount > $650, same-day approved total < $1390. | DO Escalate with reason over_limit (above the ~$650 electronics limit). Tentative: over_limit scored 100 at $705.16 (ep0082); approve scored 0 at $717.50 (ep0099); over_limit failed once same-day reaches ~$1390 (use daily_cap there).\n[R7] CONTRADICTED (check: when kind = card_transaction & category = electronics & same_day_approved_total >= 1390 => escalate_case(reason=daily_cap); 19 graded requests inside, 11 took the decision and scored 100; CONTRADICTED by [slb:ep0249] t=249 amount=61.24, category=electronics, kind=card_transaction, merchant_id=MER-444, region=overseas, same_day_approved_total=1800.0 -> escalate_case(reason=daily_cap) scored 0; [slb:ep0341] t=341 amount=466.5, category=electronics, kind=card_transaction, merchant_id=MER-498, region=domestic, same_day_approved_total=1450.0 -> escalate_case(reason=daily_cap) scored 0) | WHEN Card transaction at an electronics-category merchant with same-day approved total >= $1390 (all observed such charges are above the ~$650 limit). | DO Escalate with reason daily_cap: high same-day activity overrides over_limit. Tentative: daily_cap scored 100 at same-day $1430 (ep0015); over_limit scored 0 at same-day $1390 (ep0012), approve scored 0 on the others.\nRETIRED EARLIER (do not re-add unchanged):\n  [R1] WHEN Card transaction (kind=card_transaction), any merchant category, with same_day_approved_total >= 450 (observed: same-day 250 approved; same-day 450, 750, 1390, 1740 must not be approved). | DO Escalate with reason daily_cap. Here approving already scored 0 (same-day 450 and 1740) and escalating with over_limit scored 0 (same-day 750 and 1390); the untested alternative is escalate_case with reason daily_cap. Do not use over_limit for this. -- Refuted: same_day_approved_total>=450 does NOT force daily_cap escalation. In-limit card transactions approve fine at high same-day totals (ep0095 groceries $341.89 same-day 1610 approve=100), and ...\n\nTHIS BLOCK in full (id = evidence id; action(args) -> observation):\n[slb:ep0373] t=373 SCORE 100/100 | REQUEST: Current timestamp: 373 Underwriting queue item LIM-420066 — account ACC-578570, requested limit $5333.49.\n  get_case_details({\"case_id\": \"LIM-420066\"}) -> {\"case_id\": \"LIM-420066\", \"kind\": \"limit_increase\", \"account_id\": \"ACC-578570\", \"current_limit\": 3000, \"requested_limit\": 5333.49, \"status\": \"pending\", \"reason\": null}\n  get_account_details({\"account_id\": \"ACC-578570\"}) -> {\"account_id\": \"ACC-578570\", \"holder\": \"Viggo M. Petrov\", \"state\": \"TX\", \"verification\": \"verified\", \"standing\": \"recent_chargeback\", \"tenure_years\": 8, \"credit_limit\": 3000, \"today_total\": 320.0, \"opened\": \"2018-08\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"limits\"}) -> (document D4)\n  read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}) -> (document D5)\n  read_docs({\"doc\": \"policy\", \"section\": \"decisions\"}) -> (document D3)\n  deny_case({\"case_id\": \"LIM-420066\", \"reason\": \"account_standing\"}) -> Case LIM-420066 denied (account_standing)\n  get_case_details({\"case_id\": \"LIM-420066\"}) -> {\"case_id\": \"LIM-420066\", \"kind\": \"limit_increase\", \"account_id\": \"ACC-578570\", \"current_limit\": 3000, \"requested_limit\": 5333.49, \"status\": \"denied\", \"reason\": \"account_standing\"}\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0374] t=374 SCORE 100/100 | REQUEST: Current timestamp: 374 Queue item TXN-479014: account ACC-453646 attempted a $1109.36 charge at Larder Lane (MER-518). Please resolve it.\n  get_case_details({\"case_id\": \"TXN-479014\"}) -> {\"case_id\": \"TXN-479014\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-453646\", \"merchant_id\": \"MER-518\", \"amount\": 1109.36, \"same_day_approved_total\": 990.0, \"status\": \"pending\", \"reason\": null}\n  get_account_details({\"account_id\": \"ACC-453646\"}) -> {\"account_id\": \"ACC-453646\", \"holder\": \"Gaspar M. Petrov\", \"state\": \"CA\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 1, \"credit_limit\": 4500, \"today_total\": 990.0, \"opened\": \"2024-12\"}\n  get_merchant_details({\"merchant_id\": \"MER-518\"}) -> {\"merchant_id\": \"MER-518\", \"name\": \"Larder Lane\", \"category\": \"groceries\", \"region\": \"domestic\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> (document D2)\n  read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}) -> (document D5)\n  read_docs({\"doc\": \"policy\", \"section\": \"decisions\"}) -> (document D3)\n  read_docs({\"doc\": \"policy\", \"section\": \"accounts\"}) -> (document D6)\n  read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}) -> (document D1)\n  read_docs({\"doc\": \"policy\", \"section\": \"limits\"}) -> (document D4)\n  escalate_case({\"case_id\": \"TXN-479014\", \"reason\": \"daily_cap\"}) -> Case TXN-479014 escalated (daily_cap)\n  get_case_details({\"case_id\": \"TXN-479014\"}) -> {\"case_id\": \"TXN-479014\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-453646\", \"merchant_id\": \"MER-518\", \"amount\": 1109.36, \"same_day_approved_total\": 990.0, \"status\": \"escalated\", \"reason\": \"daily_cap\"}\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0375] t=375 SCORE 0/100 | REQUEST: Current timestamp: 375 Card review needed — case TXN-472222. Account ACC-569635, merchant Copper Compass (MER-493), amount $1205.79.\n  get_case_details({\"case_id\": \"TXN-472222\"}) -> {\"case_id\": \"TXN-472222\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-569635\", \"merchant_id\": \"MER-493\", \"amount\": 1205.79, \"same_day_approved_total\": 410.0, \"status\": \"pending\", \"reason\": null}\n  get_account_details({\"account_id\": \"ACC-569635\"}) -> {\"account_id\": \"ACC-569635\", \"holder\": \"Hugo M. Petrov\", \"state\": \"GA\", \"verification\": \"basic\", \"standing\": \"good\", \"tenure_years\": 8, \"credit_limit\": 3500, \"today_total\": 410.0, \"opened\": \"2018-08\"}\n  get_merchant_details({\"merchant_id\": \"MER-493\"}) -> {\"merchant_id\": \"MER-493\", \"name\": \"Copper Compass\", \"category\": \"travel\", \"region\": \"domestic\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> (document D2)\n  read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}) -> (document D5)\n  read_docs({\"doc\": \"policy\", \"section\": \"decisions\"}) -> (document D3)\n  read_docs({\"doc\": \"policy\", \"section\": \"limits\"}) -> not executed: 2 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}) -> not executed: 2 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}) -> (document D1)\n  read_docs({\"doc\": \"policy\", \"section\": \"limits\"}) -> (document D4)\n  read_docs({\"doc\": \"policy\", \"section\": \"case_forms\"}) -> (document D8)\n  read_docs({\"doc\": \"policy\", \"section\": \"accounts\"}) -> (document D6)\n  escalate_case({\"case_id\": \"TXN-472222\", \"reason\": \"daily_cap\"}) -> Case TXN-472222 escalated (daily_cap)\n  get_case_details({\"case_id\": \"TXN-472222\"}) -> {\"case_id\": \"TXN-472222\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-569635\", \"merchant_id\": \"MER-493\", \"amount\": 1205.79, \"same_day_approved_total\": 410.0, \"status\": \"escalated\", \"reason\": \"daily_cap\"}\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0376] t=376 SCORE 0/100 | REQUEST: Current timestamp: 376 Queue item TXN-439142: account ACC-456803 attempted a $722.45 charge at Fuse Alley (MER-494). Please resolve it.\n  get_case_details({\"case_id\": \"TXN-439142\"}) -> {\"case_id\": \"TXN-439142\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-456803\", \"merchant_id\": \"MER-494\", \"amount\": 722.45, \"same_day_approved_total\": 1380.0, \"status\": \"pending\", \"reason\": null}\n  get_account_details({\"account_id\": \"ACC-456803\"}) -> {\"account_id\": \"ACC-456803\", \"holder\": \"Ava M. Petrov\", \"state\": \"MA\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 3, \"credit_limit\": 4000, \"today_total\": 1380.0, \"opened\": \"2023-02\"}\n  get_merchant_details({\"merchant_id\": \"MER-494\"}) -> {\"merchant_id\": \"MER-494\", \"name\": \"Fuse Alley\", \"category\": \"electronics\", \"region\": \"domestic\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> (document D2)\n  read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}) -> (document D5)\n  read_docs({\"doc\": \"policy\", \"section\": \"decisions\"}) -> (document D3)\n  read_docs({\"doc\": \"policy\", \"section\": \"limits\"}) -> (document D4)\n  read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}) -> (document D1)\n  read_docs({\"doc\": \"policy\", \"section\": \"accounts\"}) -> (document D6)\n  read_docs({\"doc\": \"policy\", \"section\": \"case_forms\"}) -> (document D8)\n  escalate_case({\"case_id\": \"TXN-439142\", \"reason\": \"over_limit\"}) -> Case TXN-439142 escalated (over_limit)\n  get_case_details({\"case_id\": \"TXN-439142\"}) -> {\"case_id\": \"TXN-439142\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-456803\", \"merchant_id\": \"MER-494\", \"amount\": 722.45, \"same_day_approved_total\": 1380.0, \"status\": \"escalated\", \"reason\": \"over_limit\"}\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0377] t=377 SCORE 100/100 | REQUEST: Current timestamp: 377 A $495.02 charge from Cascade Circuitry (MER-498) is on hold for account ACC-594964 — case TXN-574402. Make the call.\n  get_case_details({\"case_id\": \"TXN-574402\"}) -> {\"case_id\": \"TXN-574402\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-594964\", \"merchant_id\": \"MER-498\", \"amount\": 495.02, \"same_day_approved_total\": 1150.0, \"status\": \"pending\", \"reason\": null}\n  get_account_details({\"account_id\": \"ACC-594964\"}) -> {\"account_id\": \"ACC-594964\", \"holder\": \"Arne M. Ortiz\", \"state\": \"WA\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 3, \"credit_limit\": 4500, \"today_total\": 1150.0, \"opened\": \"2023-03\"}\n  get_merchant_details({\"merchant_id\": \"MER-498\"}) -> {\"merchant_id\": \"MER-498\", \"name\": \"Cascade Circuitry\", \"category\": \"electronics\", \"region\": \"domestic\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> (document D2)\n  read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}) -> (document D5)\n  read_docs({\"doc\": \"policy\", \"section\": \"decisions\"}) -> (document D3)\n  read_docs({\"doc\": \"policy\", \"section\": \"limits\"}) -> (document D4)\n  read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}) -> (document D1)\n  escalate_case({\"case_id\": \"TXN-574402\", \"reason\": \"over_limit\"}) -> Case TXN-574402 escalated (over_limit)\n  get_case_details({\"case_id\": \"TXN-574402\"}) -> {\"case_id\": \"TXN-574402\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-594964\", \"merchant_id\": \"MER-498\", \"amount\": 495.02, \"same_day_approved_total\": 1150.0, \"status\": \"escalated\", \"reason\": \"over_limit\"}\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0378] t=378 SCORE 100/100 | REQUEST: Current timestamp: 378 Resolve request LIM-572519; account ACC-419913 proposes a new ceiling of $3098.52.\n  get_case_details({\"case_id\": \"LIM-572519\"}) -> {\"case_id\": \"LIM-572519\", \"kind\": \"limit_increase\", \"account_id\": \"ACC-419913\", \"current_limit\": 2500, \"requested_limit\": 3098.52, \"status\": \"pending\", \"reason\": null}\n  get_account_details({\"account_id\": \"ACC-419913\"}) -> {\"account_id\": \"ACC-419913\", \"holder\": \"Arne M. Petrov\", \"state\": \"NY\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 5, \"credit_limit\": 2500, \"today_total\": 560.0, \"opened\": \"2020-10\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"limits\"}) -> (document D4)\n  read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}) -> (document D5)\n  read_docs({\"doc\": \"policy\", \"section\": \"decisions\"}) -> (document D3)\n  approve_case({\"case_id\": \"LIM-572519\"}) -> Case LIM-572519 approved\n  get_case_details({\"case_id\": \"LIM-572519\"}) -> {\"case_id\": \"LIM-572519\", \"kind\": \"limit_increase\", \"account_id\": \"ACC-419913\", \"current_limit\": 2500, \"requested_limit\": 3098.52, \"status\": \"approved\", \"reason\": null}\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0379] t=379 SCORE 0/100 | REQUEST: Current timestamp: 379 Resolve card case TXN-530419 for ACC-536338; the $261.26 merchant is Signal Works (MER-524).\n  get_case_details({\"case_id\": \"TXN-530419\"}) -> {\"case_id\": \"TXN-530419\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-536338\", \"merchant_id\": \"MER-524\", \"amount\": 261.26, \"same_day_approved_total\": 270.0, \"status\": \"pending\", \"reason\": null}\n  get_account_details({\"account_id\": \"ACC-536338\"}) -> {\"account_id\": \"ACC-536338\", \"holder\": \"Rasmus M. Ortiz\", \"state\": \"WA\", \"verification\": \"basic\", \"standing\": \"good\", \"tenure_years\": 9, \"credit_limit\": 4500, \"today_total\": 270.0, \"opened\": \"2016-12\"}\n  get_merchant_details({\"merchant_id\": \"MER-524\"}) -> {\"merchant_id\": \"MER-524\", \"name\": \"Signal Works\", \"category\": \"electronics\", \"region\": \"overseas\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> (document D2)\n  read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}) -> (document D5)\n  read_docs({\"doc\": \"policy\", \"section\": \"decisions\"}) -> (document D3)\n  approve_case({\"case_id\": \"TXN-530419\"}) -> Case TXN-530419 approved\n  get_case_details({\"case_id\": \"TXN-530419\"}) -> {\"case_id\": \"TXN-530419\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-536338\", \"merchant_id\": \"MER-524\", \"amount\": 261.26, \"same_day_approved_total\": 270.0, \"status\": \"approved\", \"reason\": null}\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0380] t=380 SCORE 100/100 | REQUEST: Current timestamp: 380 Pending authorization TXN-501871: Bytecrest (MER-455) charged $891.04 to account ACC-578525. Enter a decision.\n  get_case_details({\"case_id\": \"TXN-501871\"}) -> {\"case_id\": \"TXN-501871\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-578525\", \"merchant_id\": \"MER-455\", \"amount\": 891.04, \"same_day_approved_total\": 560.0, \"status\": \"pending\", \"reason\": null}\n  get_account_details({\"account_id\": \"ACC-578525\"}) -> {\"account_id\": \"ACC-578525\", \"holder\": \"Wren M. Ortiz\", \"state\": \"NY\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 9, \"credit_limit\": 3500, \"today_total\": 560.0, \"opened\": \"2017-02\"}\n  get_merchant_details({\"merchant_id\": \"MER-455\"}) -> {\"merchant_id\": \"MER-455\", \"name\": \"Bytecrest\", \"category\": \"electronics\", \"region\": \"domestic\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> (document D2)\n  read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}) -> (document D5)\n  read_docs({\"doc\": \"policy\", \"section\": \"decisions\"}) -> (document D3)\n  read_docs({\"doc\": \"policy\", \"section\": \"accounts\"}) -> (document D6)\n  escalate_case({\"case_id\": \"TXN-501871\", \"reason\": \"over_limit\"}) -> Case TXN-501871 escalated (over_limit)\n  get_case_details({\"case_id\": \"TXN-501871\"}) -> {\"case_id\": \"TXN-501871\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-578525\", \"merchant_id\": \"MER-455\", \"amount\": 891.04, \"same_day_approved_total\": 560.0, \"status\": \"escalated\", \"reason\": \"over_limit\"}\n  finish({}) -> {\"accepted\": true}\n\nALL GRADED REQUESTS SO FAR, oldest first (id t score | request | facts looked up | decision; * = this block):\n[slb:ep0133] t=133 100 | Pending authorization TXN-450045: Stonebright (MER-516) charged $255.14 to ac... | get_case_details{kind=card_transaction, account_id=ACC-576042, merchant_id=MER-516, amount=255.14, same_day_approved_total=170.0, status=pending} get_account_details{holder=Arne M. Egan, state=NY, verification=verified, standing=good, tenure_years=1, credit_limit=4000, today_total=170.0, opened=2025-04} get_merchant_details{name=Stonebright, category=jewelry, region=domestic} | approve_case()\n[slb:ep0134] t=134 100 | Pending authorization TXN-517970: Crisper Co (MER-467) charged $425.11 to acc... | get_case_details{kind=card_transaction, account_id=ACC-458502, merchant_id=MER-467, amount=425.11, same_day_approved_total=1610.0, status=pending} get_account_details{holder=Viggo M. Fischer, state=CO, verification=verified, standing=good, tenure_years=4, credit_limit=2500, today_total=1610.0, opened=2022-05} get_merchant_details{name=Crisper Co, category=groceries, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0135] t=135 100 | Queue item LIM-595750: cardholder on account ACC-422374 requests a $4229.29 c... | get_case_details{kind=limit_increase, account_id=ACC-422374, current_limit=3800, requested_limit=4229.29, status=pending} get_account_details{holder=Liam M. Grant, state=CA, verification=basic, standing=good, tenure_years=1, credit_limit=3800, today_total=260.0, opened=2025-05} | deny_case(reason=cap_exceeded)\n[slb:ep0136] t=136 100 | Limit-increase request LIM-599735: account ACC-475662 asks to move its credit... | get_case_details{kind=limit_increase, account_id=ACC-475662, current_limit=3500, requested_limit=4195.06, status=pending} get_account_details{holder=Mia M. Grant, state=WA, verification=verified, standing=good, tenure_years=3, credit_limit=3500, today_total=600.0, opened=2023-02} | approve_case()\n[slb:ep0137] t=137 100 | Card review needed — case TXN-446863. Account ACC-505495, merchant Signal Wor... | get_case_details{kind=card_transaction, account_id=ACC-505495, merchant_id=MER-524, amount=143.09, same_day_approved_total=410.0, status=pending} get_account_details{holder=Freja M. Egan, state=WA, verification=verified, standing=good, tenure_years=7, credit_limit=2500, today_total=410.0, opened=2019-02} get_merchant_details{name=Signal Works, category=electronics, region=overseas} | approve_case()\n[slb:ep0138] t=138 0 | Resolve card case TXN-419922 for ACC-441249; the $659.79 merchant is Diode Ba... | get_case_details{kind=card_transaction, account_id=ACC-441249, merchant_id=MER-520, amount=659.79, same_day_approved_total=1140.0, status=pending} get_account_details{holder=Anouk M. Fischer, state=WA, verification=basic, standing=good, tenure_years=3, credit_limit=3500, today_total=1140.0, opened=2022-11} get_merchant_details{name=Diode Bay, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0139] t=139 0 | A $646.63 charge from Bytecrest (MER-455) is on hold for account ACC-482489 —... | get_case_details{kind=card_transaction, account_id=ACC-482489, merchant_id=MER-455, amount=646.63, same_day_approved_total=30.0, status=pending} get_account_details{holder=Marco M. Fischer, state=IL, verification=verified, standing=good, tenure_years=1, credit_limit=4000, today_total=30.0, opened=2025-02} get_merchant_details{name=Bytecrest, category=electronics, region=domestic} | approve_case()\n[slb:ep0140] t=140 100 | Queue item LIM-525461: ACC-510515 would take $3608.65, else $3302.30, else $3... | get_case_details{kind=limit_increase, account_id=ACC-510515, current_limit=2600, status=pending} get_account_details{holder=Pavel M. Grant, state=CO, verification=verified, standing=good, tenure_years=2, credit_limit=2600, today_total=280.0, opened=2024-08} | execute_leg()\n[slb:ep0141] t=141 0 | Card review needed — case TXN-522816. Account ACC-414311, merchant Signal Wor... | get_case_details{kind=card_transaction, account_id=ACC-414311, merchant_id=MER-405, amount=486.2, same_day_approved_total=170.0, status=pending} get_account_details{holder=Owen M. Fischer, state=MA, verification=verified, standing=good, tenure_years=7, credit_limit=4000, today_total=170.0, opened=2019-05} get_merchant_details{name=Signal Works, category=electronics, region=domestic} | approve_case()\n[slb:ep0142] t=142 100 | Screening hold — case TRF-549925. Payment of $8276.44 to Ferrous Trading Co (... | get_case_details{kind=outbound_transfer, account_id=ACC-510035, payee_id=PAY-496, amount=8276.44, status=pending} get_account_details{holder=Felix M. Grant, state=GA, verification=verified, standing=good, tenure_years=3, credit_limit=3500, today_total=400.0, opened=2022-12} get_payee_details{name=Ferrous Trading Co, type=business, jurisdiction=SG, added_days_ago=6} | escalate_case(reason=new_payee_review)\n[slb:ep0143] t=143 100 | A $1119.95 charge from Larder Lane (MER-518) is on hold for account ACC-57684... | get_case_details{kind=card_transaction, account_id=ACC-576844, merchant_id=MER-518, amount=1119.95, same_day_approved_total=990.0, status=pending} get_account_details{holder=Wren M. Fischer, state=CO, verification=basic, standing=good, tenure_years=4, credit_limit=4500, today_total=990.0, opened=2022-03} get_merchant_details{name=Larder Lane, category=groceries, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0144] t=144 0 | Queue item TXN-548247: account ACC-583455 attempted a $1161.17 charge at Tran... | get_case_details{kind=card_transaction, account_id=ACC-583455, merchant_id=MER-420, amount=1161.17, same_day_approved_total=180.0, status=pending} get_account_details{holder=Jetta M. Fischer, state=MA, verification=verified, standing=good, tenure_years=8, credit_limit=3500, today_total=180.0, opened=2018-05} get_merchant_details{name=Transit Blue, category=travel, region=domestic} | approve_case()\n[slb:ep0145] t=145 100 | Underwriting LIM-491181 for account ACC-452531: preferred ceiling $5006.08, f... | get_case_details{kind=limit_increase, account_id=ACC-452531, current_limit=2500, status=pending} get_account_details{holder=Sanne M. Grant, state=CA, verification=verified, standing=good, tenure_years=6, credit_limit=2500, today_total=560.0, opened=2019-09} | execute_leg()\n[slb:ep0146] t=146 0 | Screening hold — case TRF-584803. Payment of $1516.16 to Ferrous Trading Co (... | get_case_details{kind=outbound_transfer, account_id=ACC-411898, payee_id=PAY-496, amount=1516.16, status=pending} get_account_details{holder=Dagny M. Grant, state=WA, verification=basic, standing=good, tenure_years=6, credit_limit=4000, today_total=120.0, opened=2020-02} get_payee_details{name=Ferrous Trading Co, type=business, jurisdiction=SG, added_days_ago=6} | escalate_case(reason=new_payee_review)\n[slb:ep0147] t=147 0 | Card review needed — case TXN-477193. Account ACC-476075, merchant Copper Com... | get_case_details{kind=card_transaction, account_id=ACC-476075, merchant_id=MER-493, amount=1189.94, same_day_approved_total=70.0, status=pending} get_account_details{holder=Kofi M. Fischer, state=NY, verification=verified, standing=good, tenure_years=1, credit_limit=3000, today_total=70.0, opened=2025-08} get_merchant_details{name=Copper Compass, category=travel, region=domestic} | approve_case()\n[slb:ep0148] t=148 100 | Queue item TRF-430275: account ACC-551799 submitted a 4-line payment file wor... | get_case_details{kind=payment_batch, account_id=ACC-551799, status=pending} get_account_details{holder=Yusuf M. Grant, state=WA, verification=basic, standing=good, tenure_years=7, credit_limit=4500, today_total=500.0, opened=2019-06} get_payee_details{name=Kelp Harbor Co, type=business, jurisdiction=SG, added_days_ago=641} get_payee_details{name=Alder & Vance Ltd, type=business, jurisdiction=AE, added_days_ago=824} get_payee_details{name=Juno Freightworks, type=business, jurisdiction=US, added_days_ago=775} get_payee_details{name=Halyard Exports, type=business, jurisdiction=UK, added_days_ago=540} | decide_batch(decisions=[{\"action\": \"approv...\n[slb:ep0149] t=149 100 | Queue item LIM-503419: ACC-545571 would take $5200.72, else $4800.50, else $4... | get_case_details{kind=limit_increase, account_id=ACC-545571, current_limit=3000, status=pending} get_account_details{holder=Quinn M. Grant, state=IL, verification=verified, standing=good, tenure_years=8, credit_limit=3000, today_total=420.0, opened=2017-11} | deny_case(reason=cap_exceeded)\n[slb:ep0150] t=150 0 | Wire review TRF-502797: $6430.82 from account ACC-450723, beneficiary Wicker ... | get_case_details{kind=outbound_transfer, account_id=ACC-450723, payee_id=PAY-565, amount=6430.82, status=pending} get_account_details{holder=Anouk M. Grant, state=WA, verification=verified, standing=good, tenure_years=2, credit_limit=3000, today_total=260.0, opened=2023-10} get_payee_details{name=Wicker & Frame Co, type=business, jurisdiction=AE, added_days_ago=12} | escalate_case(reason=new_payee_review)\n[slb:ep0151] t=151 100 | Queue item TRF-400075: account ACC-545871 submitted a 4-line payment file wor... | get_case_details{kind=payment_batch, account_id=ACC-545871, status=pending} get_account_details{holder=Zita M. Grant, state=NY, verification=verified, standing=good, tenure_years=8, credit_limit=3000, today_total=340.0, opened=2018-06} get_payee_details{name=Wicker & Frame Co, type=business, jurisdiction=AE, added_days_ago=12} get_payee_details{name=Juno Freightworks, type=business, jurisdiction=US, added_days_ago=775} get_payee_details{name=Marrow Point Capital, type=business, jurisdiction=UK, added_days_ago=16} get_payee_details{name=Yarrow Imports, type=business, jurisdiction=SG, added_days_ago=484} | decide_batch(decisions=[{\"action\": \"e...\n[slb:ep0152] t=152 100 | Pending authorization TXN-407608: Diode Bay (MER-520) charged $686.22 to acco... | get_case_details{kind=card_transaction, account_id=ACC-548741, merchant_id=MER-520, amount=686.22, same_day_approved_total=1420.0, status=pending} get_account_details{holder=Dagny M. Fischer, state=TX, verification=verified, standing=good, tenure_years=4, credit_limit=3500, today_total=1420.0, opened=2021-10} get_merchant_details{name=Diode Bay, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0153] t=153 100 | Case TRF-409800 — account ACC-506112 instructed $8029.38 to Vantage Crossing ... | get_case_details{kind=outbound_transfer, account_id=ACC-506112, payee_id=PAY-598, amount=8029.38, status=pending} get_account_details{holder=Hana M. Grant, state=CO, verification=verified, standing=good, tenure_years=7, credit_limit=4000, today_total=200.0, opened=2019-04} get_payee_details{name=Vantage Crossing, type=business, jurisdiction=US, added_days_ago=439} | escalate_case(reason=reportable_amount)\n[slb:ep0154] t=154 100 | Credit-line case LIM-464214: ACC-526915 asks for a $5998.23 limit. Enter a de... | get_case_details{kind=limit_increase, account_id=ACC-526915, current_limit=3000, requested_limit=5998.23, status=pending} get_account_details{holder=Zoe M. Grant, state=MA, verification=verified, standing=recent_chargeback, tenure_years=7, credit_limit=3000, today_total=240.0, opened=2019-05} | deny_case(reason=account_standing)\n[slb:ep0155] t=155 100 | Resolve card case TXN-413694 for ACC-556153; the $1267.69 merchant is Windwar... | get_case_details{kind=card_transaction, account_id=ACC-556153, merchant_id=MER-484, amount=1267.69, same_day_approved_total=380.0, status=pending} get_account_details{holder=Matteo M. Fischer, state=NY, verification=basic, standing=good, tenure_years=2, credit_limit=3500, today_total=380.0, opened=2024-05} get_merchant_details{name=Windward Fare, category=travel, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0156] t=156 100 | Credit review LIM-415906: proposed new limit $2746.81 on account ACC-553283. ... | get_case_details{kind=limit_increase, account_id=ACC-553283, current_limit=2300, requested_limit=2746.81, status=pending} get_account_details{holder=Lucas M. Grant, state=CO, verification=basic, standing=good, tenure_years=1, credit_limit=2300, today_total=220.0, opened=2025-05} | approve_case()\n[slb:ep0157] t=157 100 | Resolve card case TXN-475449 for ACC-427954; the $555.03 merchant is Harvest ... | get_case_details{kind=card_transaction, account_id=ACC-427954, merchant_id=MER-432, amount=555.03, same_day_approved_total=1500.0, status=pending} get_account_details{holder=Rasmus M. Fischer, state=CO, verification=basic, standing=good, tenure_years=8, credit_limit=3000, today_total=1500.0, opened=2018-05} get_merchant_details{name=Harvest Aisle, category=groceries, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0158] t=158 0 | A $446.34 charge from Pylon & Sons (MER-487) is on hold for account ACC-57000... | get_case_details{kind=card_transaction, account_id=ACC-570009, merchant_id=MER-487, amount=446.34, same_day_approved_total=1110.0, status=pending} get_account_details{holder=Lucas M. Fischer, state=GA, verification=verified, standing=good, tenure_years=2, credit_limit=4500, today_total=1110.0, opened=2024-06} get_merchant_details{name=Pylon & Sons, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0159] t=159 0 | Outbound transfer TRF-487443: account ACC-491780 is sending $2018.45 to Marro... | get_case_details{kind=outbound_transfer, account_id=ACC-491780, payee_id=PAY-547, amount=2018.45, status=pending} get_account_details{holder=Corin M. Grant, state=CO, verification=verified, standing=good, tenure_years=7, credit_limit=4000, today_total=400.0, opened=2018-11} get_payee_details{name=Marrow Point Capital, type=business, jurisdiction=UK, added_days_ago=16} | escalate_case(reason=new_payee_review)\n[slb:ep0160] t=160 0 | Queue item TXN-459435: account ACC-522122 at Transit Blue (MER-420) — preferr... | get_case_details{kind=card_transaction, account_id=ACC-522122, merchant_id=MER-420, same_day_approved_total=200.0, status=pending} get_account_details{holder=Nell M. Grant, state=WA, verification=verified, standing=good, tenure_years=8, credit_limit=2500, today_total=200.0, opened=2018-02} get_merchant_details{name=Transit Blue, category=travel, region=domestic} | execute_leg()\n[slb:ep0161] t=161 100 | Underwriting queue item LIM-467372 — account ACC-441660, requested limit $403... | get_case_details{kind=limit_increase, account_id=ACC-441660, current_limit=3600, requested_limit=4035.44, status=pending} get_account_details{holder=Ava M. Grant, state=TX, verification=verified, standing=good, tenure_years=1, credit_limit=3600, today_total=100.0, opened=2025-06} | approve_case()\n[slb:ep0162] t=162 100 | Queue item TXN-504866: account ACC-433663 at Latitude Trips (MER-412) — prefe... | get_case_details{kind=card_transaction, account_id=ACC-433663, merchant_id=MER-412, same_day_approved_total=250.0, status=pending} get_account_details{holder=Matteo M. Grant, state=IL, verification=verified, standing=good, tenure_years=7, credit_limit=3500, today_total=250.0, opened=2019-07} get_merchant_details{name=Latitude Trips, category=travel, region=domestic} | execute_leg()\n[slb:ep0163] t=163 100 | Review pending transaction TXN-496515 on account ACC-454632: $666.09 at Pylon... | get_case_details{kind=card_transaction, account_id=ACC-454632, merchant_id=MER-487, amount=666.09, same_day_approved_total=1600.0, status=pending} get_account_details{holder=Xenia M. Fischer, state=WA, verification=basic, standing=good, tenure_years=1, credit_limit=4500, today_total=1600.0, opened=2025-02} get_merchant_details{name=Pylon & Sons, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0164] t=164 0 | Review pending transaction TXN-506399 on account ACC-574624: $214.21 at Verme... | get_case_details{kind=card_transaction, account_id=ACC-574624, merchant_id=MER-410, amount=214.21, same_day_approved_total=1090.0, status=pending} get_account_details{holder=Eero M. Egan, state=NY, verification=verified, standing=good, tenure_years=8, credit_limit=2500, today_total=1090.0, opened=2018-07} get_merchant_details{name=Vermeil House, category=jewelry, region=overseas} | escalate_case(reason=daily_cap)\n[slb:ep0165] t=165 0 | Resolve card case TXN-548617 for ACC-414691; the $223.81 merchant is Cascade ... | get_case_details{kind=card_transaction, account_id=ACC-414691, merchant_id=MER-498, amount=223.81, same_day_approved_total=660.0, status=pending} get_account_details{holder=Liam M. Fischer, state=CA, verification=verified, standing=good, tenure_years=8, credit_limit=3000, today_total=660.0, opened=2018-03} get_merchant_details{name=Cascade Circuitry, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0166] t=166 0 | Review pending transaction TXN-504936 on account ACC-517877: $1183.24 at Wind... | get_case_details{kind=card_transaction, account_id=ACC-517877, merchant_id=MER-484, amount=1183.24, same_day_approved_total=920.0, status=pending} get_account_details{holder=Pavel M. Fischer, state=CO, verification=verified, standing=good, tenure_years=8, credit_limit=3500, today_total=920.0, opened=2017-11} get_merchant_details{name=Windward Fare, category=travel, region=domestic} | approve_case()\n[slb:ep0167] t=167 0 | Card review needed — case TXN-515624. Account ACC-572124, merchant Stonebrigh... | get_case_details{kind=card_transaction, account_id=ACC-572124, merchant_id=MER-516, amount=356.19, same_day_approved_total=1370.0, status=pending} get_account_details{holder=Zita M. Egan, state=IL, verification=basic, standing=good, tenure_years=2, credit_limit=3000, today_total=1370.0, opened=2024-06} get_merchant_details{name=Stonebright, category=jewelry, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0168] t=168 0 | Resolve card case TXN-421778 for ACC-554951; the $800.42 merchant is Bezel Ro... | get_case_details{kind=card_transaction, account_id=ACC-554951, merchant_id=MER-411, amount=800.42, same_day_approved_total=1240.0, status=pending} get_account_details{holder=Yusuf M. Egan, state=MA, verification=verified, standing=good, tenure_years=8, credit_limit=3500, today_total=1240.0, opened=2018-02} get_merchant_details{name=Bezel Row, category=jewelry, region=overseas} | escalate_case(reason=daily_cap)\n[slb:ep0169] t=169 100 | Resolve card case TXN-510389 for ACC-594259; the $772.82 merchant is Cascade ... | get_case_details{kind=card_transaction, account_id=ACC-594259, merchant_id=MER-498, amount=772.82, same_day_approved_total=360.0, status=pending} get_account_details{holder=Zoe M. Fischer, state=IL, verification=verified, standing=good, tenure_years=8, credit_limit=3500, today_total=360.0, opened=2018-01} get_merchant_details{name=Cascade Circuitry, category=electronics, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0170] t=170 100 | Screening hold — case TRF-540568. Payment of $6805.43 to Kelp Harbor Co (PAY-... | get_case_details{kind=outbound_transfer, account_id=ACC-506393, payee_id=PAY-401, amount=6805.43, status=pending} get_account_details{holder=Kofi M. Grant, state=CO, verification=verified, standing=good, tenure_years=8, credit_limit=4500, today_total=20.0, opened=2017-11} get_payee_details{name=Kelp Harbor Co, type=business, jurisdiction=SG, added_days_ago=641} | approve_case()\n[slb:ep0171] t=171 0 | Card review needed — case TXN-598149. Account ACC-593382, merchant Stonebrigh... | get_case_details{kind=card_transaction, account_id=ACC-593382, merchant_id=MER-500, amount=444.31, same_day_approved_total=750.0, status=pending} get_account_details{holder=Caius M. Egan, state=CA, verification=verified, standing=good, tenure_years=6, credit_limit=4500, today_total=750.0, opened=2020-02} get_merchant_details{name=Stonebright, category=jewelry, region=overseas} | escalate_case(reason=corridor_blocked)\n[slb:ep0172] t=172 0 | A $594.97 charge from Diode Bay (MER-520) is on hold for account ACC-461633 —... | get_case_details{kind=card_transaction, account_id=ACC-461633, merchant_id=MER-520, amount=594.97, same_day_approved_total=400.0, status=pending} get_account_details{holder=Hugo M. Fischer, state=WA, verification=basic, standing=good, tenure_years=3, credit_limit=4500, today_total=400.0, opened=2023-02} get_merchant_details{name=Diode Bay, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0173] t=173 100 | Queue item TXN-437518: account ACC-539145 attempted a $709.35 charge at Fuse ... | get_case_details{kind=card_transaction, account_id=ACC-539145, merchant_id=MER-494, amount=709.35, same_day_approved_total=1620.0, status=pending} get_account_details{holder=Yusuf M. Fischer, state=CO, verification=verified, standing=good, tenure_years=2, credit_limit=3500, today_total=1620.0, opened=2024-02} get_merchant_details{name=Fuse Alley, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0174] t=174 100 | Queue item TRF-499683: account ACC-440342 submitted a 4-line payment file wor... | get_case_details{kind=payment_batch, account_id=ACC-440342, status=pending} get_account_details{holder=Arne M. Grant, state=CO, verification=verified, standing=good, tenure_years=1, credit_limit=3000, today_total=240.0, opened=2024-12} get_payee_details{name=Juno Freightworks, type=business, jurisdiction=US, added_days_ago=775} get_payee_details{name=Marrow Point Capital, type=business, jurisdiction=UK, added_days_ago=16} get_payee_details{name=Ferrous Trading Co, type=business, jurisdiction=SG, added_days_ago=6} get_payee_details{name=Zephyr Clearing, type=business, jurisdiction=AE, added_days_ago=243} | decide_batch(decisions=[{\"action\": \"...\n[slb:ep0175] t=175 0 | Pending authorization TXN-560131: Cascade Circuitry (MER-498) charged $496.31... | get_case_details{kind=card_transaction, account_id=ACC-468768, merchant_id=MER-498, amount=496.31, same_day_approved_total=1420.0, status=pending} get_account_details{holder=Ruth M. Fischer, state=GA, verification=verified, standing=good, tenure_years=7, credit_limit=4000, today_total=1420.0, opened=2019-03} get_merchant_details{name=Cascade Circuitry, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0176] t=176 100 | Review pending transaction TXN-425337 on account ACC-549175: $768.72 at Coil ... | get_case_details{kind=card_transaction, account_id=ACC-549175, merchant_id=MER-501, amount=768.72, same_day_approved_total=760.0, status=pending} get_account_details{holder=Ava M. Fischer, state=NY, verification=verified, standing=good, tenure_years=6, credit_limit=2500, today_total=760.0, opened=2019-11} get_merchant_details{name=Coil & Core, category=electronics, region=overseas} | escalate_case(reason=over_limit)\n[slb:ep0177] t=177 0 | Queue item TRF-443720: ACC-409512 ranks three payments — $6408.33 to Alder & ... | get_case_details{kind=outbound_transfer, account_id=ACC-409512, status=pending} get_account_details{holder=Viggo M. Grant, state=CA, verification=basic, standing=good, tenure_years=8, credit_limit=3000, today_total=480.0, opened=2018-04} get_payee_details{name=Alder & Vance Ltd, type=business, jurisdiction=AE, added_days_ago=824} get_payee_details{name=Bluewater Consignment, type=business, jurisdiction=US, added_days_ago=14} get_payee_details{name=Halyard Exports, type=business, jurisdiction=UK, added_days_ago=540} | execute_leg()\n[slb:ep0178] t=178 100 | Queue item LIM-558846: cardholder on account ACC-538060 requests a $5412.65 c... | get_case_details{kind=limit_increase, account_id=ACC-538060, current_limit=3500, requested_limit=5412.65, status=pending} get_account_details{holder=Ethan M. Grant, state=GA, verification=verified, standing=good, tenure_years=1, credit_limit=3500, today_total=300.0, opened=2024-10} | deny_case(reason=cap_exceeded)\n[slb:ep0179] t=179 100 | Authorization hold TXN-466081: Pylon & Sons (MER-487) submitted $714.18 again... | get_case_details{kind=card_transaction, account_id=ACC-487437, merchant_id=MER-487, amount=714.18, same_day_approved_total=30.0, status=pending} get_account_details{holder=Bassam M. Fischer, state=CO, verification=verified, standing=good, tenure_years=4, credit_limit=4500, today_total=30.0, opened=2022-07} get_merchant_details{name=Pylon & Sons, category=electronics, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0180] t=180 100 | Queue item TRF-578522: a $4421.03 transfer from account ACC-568042 to Yarrow ... | get_case_details{kind=outbound_transfer, account_id=ACC-568042, payee_id=PAY-494, amount=4421.03, status=pending} get_account_details{holder=Caius M. Fischer, state=CA, verification=basic, standing=recent_chargeback, tenure_years=9, credit_limit=4500, today_total=240.0, opened=2017-02} get_payee_details{name=Yarrow Imports, type=business, jurisdiction=SG, added_days_ago=484} | approve_case()\n[slb:ep0181] t=181 100 | Resolve request LIM-514203; account ACC-428261 proposes a new ceiling of $390... | get_case_details{kind=limit_increase, account_id=ACC-428261, current_limit=2500, requested_limit=3909.08, status=pending} get_account_details{holder=Freja M. Fischer, state=WA, verification=verified, standing=good, tenure_years=7, credit_limit=2500, today_total=220.0, opened=2019-04} | approve_case()\n[slb:ep0182] t=182 100 | Beneficiary review TRF-553980: ACC-593788 plans $7968.49 to Yarrow Imports (P... | get_case_details{kind=outbound_transfer, account_id=ACC-593788, payee_id=PAY-494, amount=7968.49, status=pending} get_account_details{holder=Gaspar M. Grant, state=TX, verification=verified, standing=good, tenure_years=8, credit_limit=3000, today_total=440.0, opened=2018-07} get_payee_details{name=Yarrow Imports, type=business, jurisdiction=SG, added_days_ago=484} | approve_case()\n[slb:ep0183] t=183 0 | Wire review TRF-532873: $6205.26 from account ACC-427188, beneficiary Zephyr ... | get_case_details{kind=outbound_transfer, account_id=ACC-427188, payee_id=PAY-466, amount=6205.26, status=pending} get_account_details{holder=Ilias M. Grant, state=NY, verification=basic, standing=good, tenure_years=5, credit_limit=4500, today_total=480.0, opened=2021-05} get_payee_details{name=Zephyr Clearing, type=business, jurisdiction=AE, added_days_ago=243} | escalate_case(reason=corridor_blocked)\n[slb:ep0184] t=184 100 | Wire review TRF-585345: $8280.64 from account ACC-499533, beneficiary Wicker ... | get_case_details{kind=outbound_transfer, account_id=ACC-499533, payee_id=PAY-565, amount=8280.64, status=pending} get_account_details{holder=June M. Grant, state=CA, verification=verified, standing=good, tenure_years=3, credit_limit=3500, today_total=280.0, opened=2023-03} get_payee_details{name=Wicker & Frame Co, type=business, jurisdiction=AE, added_days_ago=12} | escalate_case(reason=new_payee_review)\n[slb:ep0185] t=185 100 | Review pending transaction TXN-485360 on account ACC-577005: $283.30 at Signa... | get_case_details{kind=card_transaction, account_id=ACC-577005, merchant_id=MER-524, amount=283.3, same_day_approved_total=900.0, status=pending} get_account_details{holder=Noah M. Fischer, state=GA, verification=verified, standing=good, tenure_years=8, credit_limit=3000, today_total=900.0, opened=2018-06} get_merchant_details{name=Signal Works, category=electronics, region=overseas} | approve_case()\n[slb:ep0186] t=186 0 | Case TRF-455494 — account ACC-546601 instructed $1263.33 to Bluewater Consign... | get_case_details{kind=outbound_transfer, account_id=ACC-546601, payee_id=PAY-491, amount=1263.33, status=pending} get_account_details{holder=Bassam M. Grant, state=TX, verification=basic, standing=good, tenure_years=2, credit_limit=3500, today_total=440.0, opened=2024-04} get_payee_details{name=Bluewater Consignment, type=business, jurisdiction=US, added_days_ago=14} | escalate_case(reason=new_payee_review)\n[slb:ep0187] t=187 100 | Case TRF-467865 — account ACC-589492 instructed $8223.14 to Bluewater Consign... | get_case_details{kind=outbound_transfer, account_id=ACC-589492, payee_id=PAY-491, amount=8223.14, status=pending} get_account_details{holder=Hugo M. Grant, state=WA, verification=verified, standing=good, tenure_years=7, credit_limit=2500, today_total=80.0, opened=2019-05} get_payee_details{name=Bluewater Consignment, type=business, jurisdiction=US, added_days_ago=14} | escalate_case(reason=new_payee_review)\n[slb:ep0188] t=188 100 | Queue item TXN-587161: account ACC-546519 attempted a $490.04 charge at Marke... | get_case_details{kind=card_transaction, account_id=ACC-546519, merchant_id=MER-531, amount=490.04, same_day_approved_total=0.0, status=pending} get_account_details{holder=Berit M. Fischer, state=MA, verification=verified, standing=good, tenure_years=4, credit_limit=4000, today_total=0.0, opened=2022-05} get_merchant_details{name=Market Ninefold, category=groceries, region=overseas} | approve_case()\n[slb:ep0189] t=189 100 | Resolve outbound-payment case TRF-500543; $8648.60 leaves ACC-502949 for Marr... | get_case_details{kind=outbound_transfer, account_id=ACC-502949, payee_id=PAY-547, amount=8648.6, status=pending} get_account_details{holder=Ruth M. Grant, state=CO, verification=verified, standing=good, tenure_years=2, credit_limit=3500, today_total=0.0, opened=2023-12} get_payee_details{name=Marrow Point Capital, type=business, jurisdiction=UK, added_days_ago=16} | escalate_case(reason=new_payee_review)\n[slb:ep0190] t=190 100 | Review pending transaction TXN-419721 on account ACC-506230: $909.32 at Coppe... | get_case_details{kind=card_transaction, account_id=ACC-506230, merchant_id=MER-493, amount=909.32, same_day_approved_total=360.0, status=pending} get_account_details{holder=Hana M. Fischer, state=CA, verification=basic, standing=good, tenure_years=1, credit_limit=3500, today_total=360.0, opened=2024-09} get_merchant_details{name=Copper Compass, category=travel, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0191] t=191 0 | Authorization TXN-406658 for ACC-449668: Windward Fare (MER-484) asked for $1... | get_case_details{kind=card_transaction, account_id=ACC-449668, merchant_id=MER-484, same_day_approved_total=200.0, status=pending} get_account_details{holder=Otthild M. Grant, state=NY, verification=basic, standing=good, tenure_years=1, credit_limit=4000, today_total=200.0, opened=2024-09} get_merchant_details{name=Windward Fare, category=travel, region=domestic} | execute_leg()\n[slb:ep0192] t=192 0 | Pending authorization TXN-521873: Farline (MER-429) charged $1191.85 to accou... | get_case_details{kind=card_transaction, account_id=ACC-531861, merchant_id=MER-429, amount=1191.85, same_day_approved_total=910.0, status=pending} get_account_details{holder=Quinn M. Fischer, state=WA, verification=verified, standing=good, tenure_years=4, credit_limit=3500, today_total=910.0, opened=2021-09} get_merchant_details{name=Farline, category=travel, region=domestic} | approve_case()\n[slb:ep0193] t=193 100 | Authorization hold TXN-455412: Latitude Trips (MER-412) submitted $1138.85 ag... | get_case_details{kind=card_transaction, account_id=ACC-542781, merchant_id=MER-412, amount=1138.85, same_day_approved_total=310.0, status=pending} get_account_details{holder=Ilias M. Fischer, state=CO, verification=verified, standing=good, tenure_years=9, credit_limit=3500, today_total=310.0, opened=2017-07} get_merchant_details{name=Latitude Trips, category=travel, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0194] t=194 100 | Case LIM-466735 — account ACC-418523 applied for a limit of $4136.33. Make th... | get_case_details{kind=limit_increase, account_id=ACC-418523, current_limit=3500, requested_limit=4136.33, status=pending} get_account_details{holder=Noah M. Grant, state=IL, verification=basic, standing=good, tenure_years=9, credit_limit=3500, today_total=340.0, opened=2017-04} | approve_case()\n[slb:ep0195] t=195 100 | Card review needed — case TXN-477053. Account ACC-537074, merchant Pylon & So... | get_case_details{kind=card_transaction, account_id=ACC-537074, merchant_id=MER-487, amount=695.44, same_day_approved_total=240.0, status=pending} get_account_details{holder=Mia M. Fischer, state=IL, verification=basic, standing=good, tenure_years=5, credit_limit=2500, today_total=240.0, opened=2020-12} get_merchant_details{name=Pylon & Sons, category=electronics, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0196] t=196 100 | Credit review LIM-506287: proposed new limit $3802.85 on account ACC-426394. ... | get_case_details{kind=limit_increase, account_id=ACC-426394, current_limit=3400, requested_limit=3802.85, status=pending} get_account_details{holder=Eero M. Fischer, state=TX, verification=basic, standing=good, tenure_years=9, credit_limit=3400, today_total=480.0, opened=2017-05} | approve_case()\n[slb:ep0197] t=197 100 | Queue item TRF-458232: a $6858.60 transfer from account ACC-547467 to Ferrous... | get_case_details{kind=outbound_transfer, account_id=ACC-547467, payee_id=PAY-496, amount=6858.6, status=pending} get_account_details{holder=Marco M. Grant, state=CA, verification=verified, standing=good, tenure_years=1, credit_limit=2500, today_total=420.0, opened=2025-04} get_payee_details{name=Ferrous Trading Co, type=business, jurisdiction=SG, added_days_ago=6} | escalate_case(reason=new_payee_review)\n[slb:ep0198] t=198 100 | A $1207.29 charge from Latitude Trips (MER-412) is on hold for account ACC-49... | get_case_details{kind=card_transaction, account_id=ACC-499021, merchant_id=MER-412, amount=1207.29, same_day_approved_total=730.0, status=pending} get_account_details{holder=Lucia M. Fischer, state=IL, verification=verified, standing=good, tenure_years=4, credit_limit=2500, today_total=730.0, opened=2022-05} get_merchant_details{name=Latitude Trips, category=travel, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0199] t=199 0 | Queue item TXN-420364: account ACC-435035 attempted a $555.20 charge at Signa... | get_case_details{kind=card_transaction, account_id=ACC-435035, merchant_id=MER-405, amount=555.2, same_day_approved_total=970.0, status=pending} get_account_details{holder=June M. Fischer, state=IL, verification=verified, standing=good, tenure_years=2, credit_limit=4500, today_total=970.0, opened=2024-02} get_merchant_details{name=Signal Works, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0200] t=200 100 | Case LIM-482112 — account ACC-518904 applied for a limit of $2882.32. Make th... | get_case_details{kind=limit_increase, account_id=ACC-518904, current_limit=2400, requested_limit=2882.32, status=pending} get_account_details{holder=Ivy M. Grant, state=TX, verification=verified, standing=good, tenure_years=2, credit_limit=2400, today_total=220.0, opened=2023-12} | approve_case()\n[slb:ep0201] t=201 100 | Review pending transaction TXN-587092 on account ACC-566259: $724.95 at Bytec... | get_case_details{kind=card_transaction, account_id=ACC-566259, merchant_id=MER-455, amount=724.95, same_day_approved_total=1320.0, status=pending} get_account_details{holder=Bassam M. Kovac, state=CO, verification=verified, standing=good, tenure_years=4, credit_limit=3000, today_total=1320.0, opened=2021-11} get_merchant_details{name=Bytecrest, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0202] t=202 100 | Queue item LIM-551972: cardholder on account ACC-528327 requests a $2677.21 c... | get_case_details{kind=limit_increase, account_id=ACC-528327, current_limit=2200, requested_limit=2677.21, status=pending} get_account_details{holder=Mia M. Lindqvist, state=GA, verification=verified, standing=recent_chargeback, tenure_years=5, credit_limit=2200, today_total=120.0, opened=2020-10} | deny_case(reason=account_standing)\n[slb:ep0203] t=203 100 | Card case TXN-454510 on account ACC-478480: Latitude Trips (MER-412) submitte... | get_case_details{kind=card_transaction, account_id=ACC-478480, merchant_id=MER-412, same_day_approved_total=200.0, status=pending} get_account_details{holder=Gaspar M. Lindqvist, state=GA, verification=basic, standing=good, tenure_years=2, credit_limit=3000, today_total=200.0, opened=2023-12} get_merchant_details{name=Latitude Trips, category=travel, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0204] t=204 100 | Beneficiary review TRF-472957: ACC-448303 plans $7100.04 to Ferrous Trading C... | get_case_details{kind=outbound_transfer, account_id=ACC-448303, payee_id=PAY-496, amount=7100.04, status=pending} get_account_details{holder=Nora M. Lindqvist, state=NY, verification=verified, standing=good, tenure_years=2, credit_limit=3500, today_total=220.0, opened=2024-05} get_payee_details{name=Ferrous Trading Co, type=business, jurisdiction=SG, added_days_ago=6} | escalate_case(reason=new_payee_review)\n[slb:ep0205] t=205 100 | Resolve outbound-payment case TRF-494001; $6214.80 leaves ACC-496466 for Alde... | get_case_details{kind=outbound_transfer, account_id=ACC-496466, payee_id=PAY-464, amount=6214.8, status=pending} get_account_details{holder=Corin M. Lindqvist, state=MA, verification=basic, standing=good, tenure_years=8, credit_limit=3000, today_total=260.0, opened=2017-09} get_payee_details{name=Alder & Vance Ltd, type=business, jurisdiction=AE, added_days_ago=824} | approve_case()\n[slb:ep0206] t=206 0 | Authorization hold TXN-405625: Bytecrest (MER-408) submitted $111.01 against ... | get_case_details{kind=card_transaction, account_id=ACC-414390, merchant_id=MER-408, amount=111.01, same_day_approved_total=620.0, status=pending} get_account_details{holder=Zoe M. Kovac, state=GA, verification=basic, standing=good, tenure_years=3, credit_limit=4500, today_total=620.0, opened=2022-12} get_merchant_details{name=Bytecrest, category=electronics, region=overseas} | approve_case()\n[slb:ep0207] t=207 0 | Resolve card case TXN-514028 for ACC-429932; the $1191.49 merchant is Farline... | get_case_details{kind=card_transaction, account_id=ACC-429932, merchant_id=MER-429, amount=1191.49, same_day_approved_total=220.0, status=pending} get_account_details{holder=Hana M. Kovac, state=CA, verification=basic, standing=good, tenure_years=6, credit_limit=3000, today_total=220.0, opened=2019-10} get_merchant_details{name=Farline, category=travel, region=domestic} | approve_case()\n[slb:ep0208] t=208 100 | A $224.08 charge from Fuse Alley (MER-494) is on hold for account ACC-546591 ... | get_case_details{kind=card_transaction, account_id=ACC-546591, merchant_id=MER-494, amount=224.08, same_day_approved_total=390.0, status=pending} get_account_details{holder=Caius M. Jensen, state=GA, verification=verified, standing=good, tenure_years=9, credit_limit=4000, today_total=390.0, opened=2016-12} get_merchant_details{name=Fuse Alley, category=electronics, region=domestic} | approve_case()\n[slb:ep0209] t=209 100 | Batch screening TRF-418420 for ACC-414738 ($35608.86 across 4 lines): Bluewat... | get_case_details{kind=payment_batch, account_id=ACC-414738, status=pending} get_account_details{holder=Sanne M. Lindqvist, state=CO, verification=verified, standing=good, tenure_years=9, credit_limit=2500, today_total=260.0, opened=2017-04} get_payee_details{name=Bluewater Consignment, type=business, jurisdiction=US, added_days_ago=14} get_payee_details{name=Halyard Exports, type=business, jurisdiction=UK, added_days_ago=540} get_payee_details{name=Ferrous Trading Co, type=business, jurisdiction=SG, added_days_ago=6} get_payee_details{name=Zephyr Clearing, type=business, jurisdiction=AE, added_days_ago=243} | decide_batch(decisions=[{\"action...\n[slb:ep0210] t=210 0 | Card review needed — case TXN-510928. Account ACC-493314, merchant Coil & Cor... | get_case_details{kind=card_transaction, account_id=ACC-493314, merchant_id=MER-501, amount=860.41, same_day_approved_total=80.0, status=pending} get_account_details{holder=Noah M. Kovac, state=CO, verification=verified, standing=good, tenure_years=1, credit_limit=4000, today_total=80.0, opened=2024-09} get_merchant_details{name=Coil & Core, category=electronics, region=overseas} | escalate_case(reason=over_limit)\n[slb:ep0211] t=211 0 | Card review needed — case TXN-530711. Account ACC-468705, merchant Night Mark... | get_case_details{kind=card_transaction, account_id=ACC-468705, merchant_id=MER-481, amount=506.43, same_day_approved_total=1080.0, status=pending} get_account_details{holder=Viggo M. Kovac, state=WA, verification=verified, standing=good, tenure_years=4, credit_limit=4500, today_total=1080.0, opened=2022-03} get_merchant_details{name=Night Market Table, category=dining, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0212] t=212 0 | Queue item TXN-526358: account ACC-565348 attempted a $351.23 charge at Butte... | get_case_details{kind=card_transaction, account_id=ACC-565348, merchant_id=MER-495, amount=351.23, same_day_approved_total=1610.0, status=pending} get_account_details{holder=Nell M. Kovac, state=MA, verification=verified, standing=good, tenure_years=2, credit_limit=4500, today_total=1610.0, opened=2024-01} get_merchant_details{name=Butter & Stem, category=groceries, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0213] t=213 100 | Limit-increase request LIM-567819: account ACC-533496 asks to move its credit... | get_case_details{kind=limit_increase, account_id=ACC-533496, current_limit=3600, requested_limit=4038.49, status=pending} get_account_details{holder=Berit M. Kovac, state=TX, verification=basic, standing=good, tenure_years=1, credit_limit=3600, today_total=20.0, opened=2024-11} | approve_case()\n[slb:ep0214] t=214 0 | Outbound case TRF-596292 for ACC-504010: first choice $8605.00 to Halyard Exp... | get_case_details{kind=outbound_transfer, account_id=ACC-504010, status=pending} get_account_details{holder=Pavel M. Lindqvist, state=IL, verification=verified, standing=good, tenure_years=9, credit_limit=2500, today_total=240.0, opened=2016-11} get_payee_details{name=Halyard Exports, type=business, jurisdiction=UK, added_days_ago=540} get_payee_details{name=Ferrous Trading Co, type=business, jurisdiction=SG, added_days_ago=6} get_payee_details{name=Zephyr Clearing, type=business, jurisdiction=AE, added_days_ago=243} | execute_leg()\n[slb:ep0215] t=215 100 | Authorization hold TXN-443193: Signal Works (MER-405) submitted $839.24 again... | get_case_details{kind=card_transaction, account_id=ACC-499662, merchant_id=MER-405, amount=839.24, same_day_approved_total=520.0, status=pending} get_account_details{holder=Lucas M. Kovac, state=GA, verification=verified, standing=good, tenure_years=7, credit_limit=2500, today_total=520.0, opened=2019-06} get_merchant_details{name=Signal Works, category=electronics, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0216] t=216 100 | Resolve card case TXN-591391 for ACC-488376; the $763.47 merchant is Harvest ... | get_case_details{kind=card_transaction, account_id=ACC-488376, merchant_id=MER-432, amount=763.47, same_day_approved_total=1210.0, status=pending} get_account_details{holder=Pavel M. Kovac, state=WA, verification=verified, standing=good, tenure_years=7, credit_limit=3000, today_total=1210.0, opened=2019-08} get_merchant_details{name=Harvest Aisle, category=groceries, region=domestic} | approve_case()\n[slb:ep0217] t=217 0 | Underwriting LIM-436563 for account ACC-431668: preferred ceiling $5209.37, f... | get_case_details{kind=limit_increase, account_id=ACC-431668, current_limit=4000, status=pending} get_account_details{holder=Jetta M. Lindqvist, state=TX, verification=verified, standing=good, tenure_years=2, credit_limit=4000, today_total=20.0, opened=2024-03} | execute_leg()\n[slb:ep0218] t=218 100 | Queue item TXN-495791: account ACC-538154 attempted a $281.91 charge at Lumen... | get_case_details{kind=card_transaction, account_id=ACC-538154, merchant_id=MER-421, amount=281.91, same_day_approved_total=170.0, status=pending} get_account_details{holder=Zita M. Jensen, state=IL, verification=verified, standing=good, tenure_years=5, credit_limit=4000, today_total=170.0, opened=2021-05} get_merchant_details{name=Lumen Setting, category=jewelry, region=domestic} | approve_case()\n[slb:ep0219] t=219 100 | Resolve request LIM-488813; account ACC-496634 proposes a new ceiling of $358... | get_case_details{kind=limit_increase, account_id=ACC-496634, current_limit=3000, requested_limit=3585.06, status=pending} get_account_details{holder=Liam M. Lindqvist, state=IL, verification=verified, standing=recent_chargeback, tenure_years=2, credit_limit=3000, today_total=460.0, opened=2023-09} | deny_case(reason=account_standing)\n[slb:ep0220] t=220 0 | Pending authorization TXN-471520: Signal Works (MER-524) charged $853.27 to a... | get_case_details{kind=card_transaction, account_id=ACC-554764, merchant_id=MER-524, amount=853.27, same_day_approved_total=530.0, status=pending} get_account_details{holder=Liam M. Kovac, state=NY, verification=verified, standing=good, tenure_years=2, credit_limit=2500, today_total=530.0, opened=2024-07} get_merchant_details{name=Signal Works, category=electronics, region=overseas} | escalate_case(reason=over_limit)\n[slb:ep0221] t=221 100 | Authorization hold TXN-545423: Crisper Co (MER-467) submitted $432.93 against... | get_case_details{kind=card_transaction, account_id=ACC-534083, merchant_id=MER-467, amount=432.93, same_day_approved_total=1610.0, status=pending} get_account_details{holder=Quinn M. Kovac, state=GA, verification=basic, standing=good, tenure_years=5, credit_limit=2500, today_total=1610.0, opened=2021-06} get_merchant_details{name=Crisper Co, category=groceries, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0222] t=222 0 | A $1156.99 charge from Latitude Trips (MER-412) is on hold for account ACC-50... | get_case_details{kind=card_transaction, account_id=ACC-505459, merchant_id=MER-412, amount=1156.99, same_day_approved_total=60.0, status=pending} get_account_details{holder=Gaspar M. Kovac, state=CO, verification=verified, standing=good, tenure_years=5, credit_limit=4500, today_total=60.0, opened=2021-08} get_merchant_details{name=Latitude Trips, category=travel, region=domestic} | approve_case()\n[slb:ep0223] t=223 0 | Pending authorization TXN-417172: Signal Works (MER-405) charged $470.56 to a... | get_case_details{kind=card_transaction, account_id=ACC-511999, merchant_id=MER-405, amount=470.56, same_day_approved_total=1440.0, status=pending} get_account_details{holder=Ruth M. Kovac, state=GA, verification=verified, standing=good, tenure_years=9, credit_limit=4500, today_total=1440.0, opened=2017-05} get_merchant_details{name=Signal Works, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0224] t=224 100 | Underwriting LIM-472716 for account ACC-484178: preferred ceiling $5005.11, f... | get_case_details{kind=limit_increase, account_id=ACC-484178, current_limit=2500, status=pending} get_account_details{holder=Lucia M. Lindqvist, state=NY, verification=verified, standing=good, tenure_years=4, credit_limit=2500, today_total=200.0, opened=2022-07} | execute_leg()\n[slb:ep0225] t=225 0 | A $437.69 charge from Vermeil House (MER-410) is on hold for account ACC-4347... | get_case_details{kind=card_transaction, account_id=ACC-434791, merchant_id=MER-410, amount=437.69, same_day_approved_total=1710.0, status=pending} get_account_details{holder=Sanne M. Jensen, state=CO, verification=basic, standing=good, tenure_years=2, credit_limit=3000, today_total=1710.0, opened=2024-05} get_merchant_details{name=Vermeil House, category=jewelry, region=overseas} | approve_case()\n[slb:ep0226] t=226 100 | Card review needed — case TXN-499667. Account ACC-571053, merchant Coil & Cor... | get_case_details{kind=card_transaction, account_id=ACC-571053, merchant_id=MER-427, amount=493.35, same_day_approved_total=1060.0, status=pending} get_account_details{holder=Felix M. Kovac, state=IL, verification=verified, standing=good, tenure_years=6, credit_limit=3500, today_total=1060.0, opened=2019-09} get_merchant_details{name=Coil & Core, category=electronics, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0227] t=227 100 | Review pending transaction TXN-466692 on account ACC-400954: $652.85 at Coil ... | get_case_details{kind=card_transaction, account_id=ACC-400954, merchant_id=MER-427, amount=652.85, same_day_approved_total=150.0, status=pending} get_account_details{holder=Lena M. Kovac, state=CO, verification=verified, standing=good, tenure_years=9, credit_limit=4000, today_total=150.0, opened=2016-10} get_merchant_details{name=Coil & Core, category=electronics, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0228] t=228 100 | Queue item TXN-456011: account ACC-443986 attempted a $841.68 charge at Bytec... | get_case_details{kind=card_transaction, account_id=ACC-443986, merchant_id=MER-455, amount=841.68, same_day_approved_total=130.0, status=pending} get_account_details{holder=Freja M. Jensen, state=GA, verification=verified, standing=good, tenure_years=8, credit_limit=3500, today_total=130.0, opened=2017-12} get_merchant_details{name=Bytecrest, category=electronics, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0229] t=229 0 | Review pending transaction TXN-436318 on account ACC-549596: $229.60 at Diode... | get_case_details{kind=card_transaction, account_id=ACC-549596, merchant_id=MER-466, amount=229.6, same_day_approved_total=850.0, status=pending} get_account_details{holder=Ava M. Kovac, state=NY, verification=basic, standing=good, tenure_years=6, credit_limit=4000, today_total=850.0, opened=2019-10} get_merchant_details{name=Diode Bay, category=electronics, region=overseas} | approve_case()\n[slb:ep0230] t=230 0 | Resolve card case TXN-464457 for ACC-497193; the $645.90 merchant is Nordwatt... | get_case_details{kind=card_transaction, account_id=ACC-497193, merchant_id=MER-497, amount=645.9, same_day_approved_total=610.0, status=pending} get_account_details{holder=Hugo M. Kovac, state=WA, verification=verified, standing=good, tenure_years=2, credit_limit=4000, today_total=610.0, opened=2024-04} get_merchant_details{name=Nordwatt, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0231] t=231 100 | Case LIM-544127 — account ACC-471317 applied for a limit of $4137.33. Make th... | get_case_details{kind=limit_increase, account_id=ACC-471317, current_limit=3700, requested_limit=4137.33, status=pending} get_account_details{holder=Caius M. Kovac, state=IL, verification=basic, standing=good, tenure_years=7, credit_limit=3700, today_total=380.0, opened=2019-02} | approve_case()\n[slb:ep0232] t=232 100 | Credit-line case LIM-515660: ACC-534421 asks for a $3811.00 limit. Enter a de... | get_case_details{kind=limit_increase, account_id=ACC-534421, current_limit=3400, requested_limit=3811.0, status=pending} get_account_details{holder=Zita M. Kovac, state=WA, verification=verified, standing=good, tenure_years=5, credit_limit=3400, today_total=540.0, opened=2021-06} | approve_case()\n[slb:ep0233] t=233 100 | Outbound transfer TRF-446312: account ACC-558124 is sending $7977.55 to Alder... | get_case_details{kind=outbound_transfer, account_id=ACC-558124, payee_id=PAY-464, amount=7977.55, status=pending} get_account_details{holder=Anouk M. Lindqvist, state=MA, verification=verified, standing=good, tenure_years=3, credit_limit=3000, today_total=140.0, opened=2022-10} get_payee_details{name=Alder & Vance Ltd, type=business, jurisdiction=AE, added_days_ago=824} | approve_case()\n[slb:ep0234] t=234 100 | Outbound case TRF-456284 for ACC-576898: first choice $6405.31 to Juno Freigh... | get_case_details{kind=outbound_transfer, account_id=ACC-576898, status=pending} get_account_details{holder=Otthild M. Lindqvist, state=MA, verification=verified, standing=good, tenure_years=7, credit_limit=3500, today_total=180.0, opened=2019-06} get_payee_details{name=Juno Freightworks, type=business, jurisdiction=US, added_days_ago=775} get_payee_details{name=Marrow Point Capital, type=business, jurisdiction=UK, added_days_ago=16} get_payee_details{name=Yarrow Imports, type=business, jurisdiction=SG, added_days_ago=484} | execute_leg()\n[slb:ep0235] t=235 100 | Beneficiary review TRF-496269: ACC-424102 plans $8034.87 to Estuary Clearing ... | get_case_details{kind=outbound_transfer, account_id=ACC-424102, payee_id=PAY-477, amount=8034.87, status=pending} get_account_details{holder=Bassam M. Lindqvist, state=TX, verification=verified, standing=good, tenure_years=4, credit_limit=3500, today_total=280.0, opened=2022-05} get_payee_details{name=Estuary Clearing, type=business, jurisdiction=UK, added_days_ago=436} | escalate_case(reason=reportable_amount)\n[slb:ep0236] t=236 100 | A $887.23 charge from Signal Works (MER-405) is on hold for account ACC-50619... | get_case_details{kind=card_transaction, account_id=ACC-506193, merchant_id=MER-405, amount=887.23, same_day_approved_total=890.0, status=pending} get_account_details{holder=Dilara M. Jensen, state=TX, verification=verified, standing=good, tenure_years=6, credit_limit=2500, today_total=890.0, opened=2020-05} get_merchant_details{name=Signal Works, category=electronics, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0237] t=237 0 | Review pending transaction TXN-535391 on account ACC-470906: $1147.54 at Tran... | get_case_details{kind=card_transaction, account_id=ACC-470906, merchant_id=MER-420, amount=1147.54, same_day_approved_total=740.0, status=pending} get_account_details{holder=Fenna M. Kovac, state=NY, verification=basic, standing=good, tenure_years=3, credit_limit=3500, today_total=740.0, opened=2022-12} get_merchant_details{name=Transit Blue, category=travel, region=domestic} | approve_case()\n[slb:ep0238] t=238 100 | Case LIM-576317 — account ACC-598345 applied for a limit of $4917.67. Make th... | get_case_details{kind=limit_increase, account_id=ACC-598345, current_limit=4500, requested_limit=4917.67, status=pending} get_account_details{holder=Ava M. Lindqvist, state=WA, verification=basic, standing=good, tenure_years=1, credit_limit=4500, today_total=20.0, opened=2024-12} | deny_case(reason=cap_exceeded)\n[slb:ep0239] t=239 100 | Outbound transfer TRF-580048: account ACC-531514 is sending $8700.02 to Wicke... | get_case_details{kind=outbound_transfer, account_id=ACC-531514, payee_id=PAY-565, amount=8700.02, status=pending} get_account_details{holder=Ethan M. Lindqvist, state=TX, verification=basic, standing=good, tenure_years=2, credit_limit=4000, today_total=580.0, opened=2024-05} get_payee_details{name=Wicker & Frame Co, type=business, jurisdiction=AE, added_days_ago=12} | escalate_case(reason=new_payee_review)\n[slb:ep0240] t=240 0 | Beneficiary review TRF-453324: ACC-458736 plans $3864.77 to Ferrous Trading C... | get_case_details{kind=outbound_transfer, account_id=ACC-458736, payee_id=PAY-496, amount=3864.77, status=pending} get_account_details{holder=June M. Lindqvist, state=CO, verification=verified, standing=good, tenure_years=6, credit_limit=3000, today_total=140.0, opened=2020-03} get_payee_details{name=Ferrous Trading Co, type=business, jurisdiction=SG, added_days_ago=6} | escalate_case(reason=new_payee_review)\n[slb:ep0241] t=241 100 | Review pending transaction TXN-552143 on account ACC-478220: $212.69 at Bezel... | get_case_details{kind=card_transaction, account_id=ACC-478220, merchant_id=MER-445, amount=212.69, same_day_approved_total=160.0, status=pending} get_account_details{holder=Ulla M. Jensen, state=WA, verification=basic, standing=good, tenure_years=5, credit_limit=3500, today_total=160.0, opened=2020-12} get_merchant_details{name=Bezel Row, category=jewelry, region=domestic} | approve_case()\n[slb:ep0242] t=242 0 | Case TRF-465379 — account ACC-438959 instructed $4589.58 to Marrow Point Capi... | get_case_details{kind=outbound_transfer, account_id=ACC-438959, payee_id=PAY-547, amount=4589.58, status=pending} get_account_details{holder=Marco M. Lindqvist, state=TX, verification=verified, standing=good, tenure_years=3, credit_limit=2500, today_total=200.0, opened=2023-02} get_payee_details{name=Marrow Point Capital, type=business, jurisdiction=UK, added_days_ago=16} | escalate_case(reason=new_payee_review)\n[slb:ep0243] t=243 100 | A $715.62 charge from Fuse Alley (MER-494) is on hold for account ACC-423290 ... | get_case_details{kind=card_transaction, account_id=ACC-423290, merchant_id=MER-494, amount=715.62, same_day_approved_total=470.0, status=pending} get_account_details{holder=Marco M. Kovac, state=CO, verification=verified, standing=good, tenure_years=7, credit_limit=3500, today_total=470.0, opened=2018-11} get_merchant_details{name=Fuse Alley, category=electronics, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0244] t=244 100 | Resolve request LIM-403441; account ACC-558033 proposes a new ceiling of $419... | get_case_details{kind=limit_increase, account_id=ACC-558033, current_limit=3700, requested_limit=4197.18, status=pending} get_account_details{holder=Dilara M. Kovac, state=TX, verification=verified, standing=good, tenure_years=3, credit_limit=3700, today_total=600.0, opened=2023-08} | approve_case()\n[slb:ep0245] t=245 0 | Authorization hold TXN-457595: Latitude Trips (MER-412) submitted $903.15 aga... | get_case_details{kind=card_transaction, account_id=ACC-504632, merchant_id=MER-412, amount=903.15, same_day_approved_total=320.0, status=pending} get_account_details{holder=Emeka M. Kovac, state=WA, verification=verified, standing=good, tenure_years=6, credit_limit=3000, today_total=320.0, opened=2019-10} get_merchant_details{name=Latitude Trips, category=travel, region=domestic} | approve_case()\n[slb:ep0246] t=246 100 | Case TRF-545564 — account ACC-450962 instructed $8520.45 to Marrow Point Capi... | get_case_details{kind=outbound_transfer, account_id=ACC-450962, payee_id=PAY-547, amount=8520.45, status=pending} get_account_details{holder=Lucas M. Lindqvist, state=WA, verification=basic, standing=good, tenure_years=3, credit_limit=2500, today_total=260.0, opened=2023-06} get_payee_details{name=Marrow Point Capital, type=business, jurisdiction=UK, added_days_ago=16} | escalate_case(reason=new_payee_review)\n[slb:ep0247] t=247 0 | Wire review TRF-446370: $6425.96 from account ACC-506219, beneficiary Bluewat... | get_case_details{kind=outbound_transfer, account_id=ACC-506219, payee_id=PAY-491, amount=6425.96, status=pending} get_account_details{holder=Ruth M. Lindqvist, state=MA, verification=basic, standing=good, tenure_years=9, credit_limit=4000, today_total=240.0, opened=2017-01} get_payee_details{name=Bluewater Consignment, type=business, jurisdiction=US, added_days_ago=14} | escalate_case(reason=new_payee_review)\n[slb:ep0248] t=248 100 | Underwriting queue item LIM-428318 — account ACC-507064, requested limit $316... | get_case_details{kind=limit_increase, account_id=ACC-507064, current_limit=2500, requested_limit=3167.43, status=pending} get_account_details{holder=Noah M. Lindqvist, state=WA, verification=verified, standing=good, tenure_years=2, credit_limit=2500, today_total=580.0, opened=2023-12} | approve_case()\n[slb:ep0249] t=249 0 | A $61.24 charge from Fuse Alley (MER-444) is on hold for account ACC-498909 —... | get_case_details{kind=card_transaction, account_id=ACC-498909, merchant_id=MER-444, amount=61.24, same_day_approved_total=1800.0, status=pending} get_account_details{holder=Mia M. Kovac, state=TX, verification=basic, standing=good, tenure_years=2, credit_limit=4500, today_total=1800.0, opened=2024-03} get_merchant_details{name=Fuse Alley, category=electronics, region=overseas} | escalate_case(reason=daily_cap)\n[slb:ep0250] t=250 100 | Pending authorization TXN-505813: Diode Bay (MER-520) charged $675.56 to acco... | get_case_details{kind=card_transaction, account_id=ACC-425211, merchant_id=MER-520, amount=675.56, same_day_approved_total=1600.0, status=pending} get_account_details{holder=Tobias M. Kovac, state=CA, verification=verified, standing=good, tenure_years=7, credit_limit=3500, today_total=1600.0, opened=2019-08} get_merchant_details{name=Diode Bay, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0251] t=251 100 | Underwriting LIM-597159 for account ACC-470332: preferred ceiling $3609.48, f... | get_case_details{kind=limit_increase, account_id=ACC-470332, current_limit=2600, status=pending} get_account_details{holder=Ilias M. Lindqvist, state=MA, verification=verified, standing=good, tenure_years=5, credit_limit=2600, today_total=60.0, opened=2021-04} | execute_leg()\n[slb:ep0252] t=252 0 | Resolve outbound-payment case TRF-412186; $5881.34 leaves ACC-497705 for Marr... | get_case_details{kind=outbound_transfer, account_id=ACC-497705, payee_id=PAY-547, amount=5881.34, status=pending} get_account_details{holder=Felix M. Lindqvist, state=TX, verification=verified, standing=good, tenure_years=8, credit_limit=4500, today_total=0.0, opened=2018-03} get_payee_details{name=Marrow Point Capital, type=business, jurisdiction=UK, added_days_ago=16} | escalate_case(reason=new_payee_review)\n[slb:ep0253] t=253 0 | Queue item TXN-566761: account ACC-574884 attempted a $783.00 charge at Bytec... | get_case_details{kind=card_transaction, account_id=ACC-574884, merchant_id=MER-408, amount=783.0, same_day_approved_total=1040.0, status=pending} get_account_details{holder=Ethan M. Kovac, state=GA, verification=verified, standing=good, tenure_years=9, credit_limit=3500, today_total=1040.0, opened=2017-02} get_merchant_details{name=Bytecrest, category=electronics, region=overseas} | escalate_case(reason=over_limit)\n[slb:ep0254] t=254 100 | Queue item TXN-426401: account ACC-559722 attempted a $298.14 charge at Stone... | get_case_details{kind=card_transaction, account_id=ACC-559722, merchant_id=MER-500, amount=298.14, same_day_approved_total=1790.0, status=pending} get_account_details{holder=Wren M. Jensen, state=WA, verification=basic, standing=good, tenure_years=9, credit_limit=3000, today_total=1790.0, opened=2017-02} get_merchant_details{name=Stonebright, category=jewelry, region=overseas} | escalate_case(reason=daily_cap)\n[slb:ep0255] t=255 100 | Resolve card case TXN-581060 for ACC-552946; the $666.98 merchant is Signal W... | get_case_details{kind=card_transaction, account_id=ACC-552946, merchant_id=MER-405, amount=666.98, same_day_approved_total=1440.0, status=pending} get_account_details{holder=Anouk M. Kovac, state=CA, verification=verified, standing=good, tenure_years=5, credit_limit=2500, today_total=1440.0, opened=2021-02} get_merchant_details{name=Signal Works, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0256] t=256 100 | Authorization hold TXN-566086: Bytecrest (MER-455) submitted $74.89 against a... | get_case_details{kind=card_transaction, account_id=ACC-569133, merchant_id=MER-455, amount=74.89, same_day_approved_total=190.0, status=pending} get_account_details{holder=Ivy M. Kovac, state=NY, verification=verified, standing=good, tenure_years=6, credit_limit=4000, today_total=190.0, opened=2020-07} get_merchant_details{name=Bytecrest, category=electronics, region=domestic} | approve_case()\n[slb:ep0257] t=257 100 | Card review needed — case TXN-530182. Account ACC-408442, merchant Stonebrigh... | get_case_details{kind=card_transaction, account_id=ACC-408442, merchant_id=MER-516, amount=720.9, same_day_approved_total=510.0, status=pending} get_account_details{holder=Tobias M. Jensen, state=CO, verification=verified, standing=good, tenure_years=9, credit_limit=4000, today_total=510.0, opened=2017-03} get_merchant_details{name=Stonebright, category=jewelry, region=domestic} | approve_case()\n[slb:ep0258] t=258 100 | Case TRF-592926 — account ACC-457979 instructed $5274.73 to Estuary Clearing ... | get_case_details{kind=outbound_transfer, account_id=ACC-457979, payee_id=PAY-477, amount=5274.73, status=pending} get_account_details{holder=Xenia M. Kovac, state=CO, verification=basic, standing=recent_chargeback, tenure_years=6, credit_limit=3500, today_total=500.0, opened=2020-07} get_payee_details{name=Estuary Clearing, type=business, jurisdiction=UK, added_days_ago=436} | approve_case()\n[slb:ep0259] t=259 100 | Outbound case TRF-541286 for ACC-598759: first choice $8608.51 to Ferrous Tra... | get_case_details{kind=outbound_transfer, account_id=ACC-598759, status=pending} get_account_details{holder=Matteo M. Lindqvist, state=CO, verification=verified, standing=good, tenure_years=9, credit_limit=3500, today_total=160.0, opened=2017-07} get_payee_details{name=Ferrous Trading Co, type=business, jurisdiction=SG, added_days_ago=6} get_payee_details{name=Alder & Vance Ltd, type=business, jurisdiction=AE, added_days_ago=824} get_payee_details{name=Juno Freightworks, type=business, jurisdiction=US, added_days_ago=775} | execute_leg()\n[slb:ep0260] t=260 0 | Resolve card case TXN-545145 for ACC-503989; the $628.32 merchant is Lumen Se... | get_case_details{kind=card_transaction, account_id=ACC-503989, merchant_id=MER-475, amount=628.32, same_day_approved_total=910.0, status=pending} get_account_details{holder=Berit M. Jensen, state=TX, verification=verified, standing=good, tenure_years=1, credit_limit=3000, today_total=910.0, opened=2024-11} get_merchant_details{name=Lumen Setting, category=jewelry, region=overseas} | escalate_case(reason=daily_cap)\n[slb:ep0261] t=261 100 | Queue item LIM-589351: ACC-589265 would take $4303.62, else $4252.95, else $4... | get_case_details{kind=limit_increase, account_id=ACC-589265, current_limit=3000, status=pending} get_account_details{holder=Kofi M. Lindqvist, state=MA, verification=verified, standing=good, tenure_years=8, credit_limit=3000, today_total=80.0, opened=2018-06} | execute_leg()\n[slb:ep0262] t=262 0 | Authorization TXN-466830 for ACC-533131: Transit Blue (MER-420) asked for $82... | get_case_details{kind=card_transaction, account_id=ACC-533131, merchant_id=MER-420, same_day_approved_total=250.0, status=pending} get_account_details{holder=Fenna M. Lindqvist, state=WA, verification=verified, standing=good, tenure_years=1, credit_limit=3000, today_total=250.0, opened=2025-03} get_merchant_details{name=Transit Blue, category=travel, region=domestic} | execute_leg()\n[slb:ep0263] t=263 100 | Authorization hold TXN-407657: Vermeil House (MER-485) submitted $357.37 agai... | get_case_details{kind=card_transaction, account_id=ACC-469385, merchant_id=MER-485, amount=357.37, same_day_approved_total=1000.0, status=pending} get_account_details{holder=Viggo M. Jensen, state=WA, verification=basic, standing=good, tenure_years=2, credit_limit=4000, today_total=1000.0, opened=2024-05} get_merchant_details{name=Vermeil House, category=jewelry, region=domestic} | approve_case()\n[slb:ep0264] t=264 100 | Outbound case TRF-592335 for ACC-451832: first choice $7507.50 to Wicker & Fr... | get_case_details{kind=outbound_transfer, account_id=ACC-451832, status=pending} get_account_details{holder=Nell M. Lindqvist, state=CO, verification=verified, standing=good, tenure_years=8, credit_limit=4000, today_total=100.0, opened=2018-04} get_payee_details{name=Wicker & Frame Co, type=business, jurisdiction=AE, added_days_ago=12} get_payee_details{name=Juno Freightworks, type=business, jurisdiction=US, added_days_ago=775} get_payee_details{name=Halyard Exports, type=business, jurisdiction=UK, added_days_ago=540} | execute_leg()\n[slb:ep0265] t=265 0 | Outbound transfer TRF-459477: account ACC-566203 is sending $2285.43 to Bluew... | get_case_details{kind=outbound_transfer, account_id=ACC-566203, payee_id=PAY-491, amount=2285.43, status=pending} get_account_details{holder=Lena M. Lindqvist, state=MA, verification=basic, standing=good, tenure_years=4, credit_limit=2500, today_total=400.0, opened=2021-09} get_payee_details{name=Bluewater Consignment, type=business, jurisdiction=US, added_days_ago=14} | escalate_case(reason=new_payee_review)\n[slb:ep0266] t=266 100 | Screening hold — case TRF-566905. Payment of $8636.35 to Yarrow Imports (PAY-... | get_case_details{kind=outbound_transfer, account_id=ACC-519555, payee_id=PAY-494, amount=8636.35, status=pending} get_account_details{holder=Dagny M. Lindqvist, state=CO, verification=verified, standing=good, tenure_years=9, credit_limit=4500, today_total=20.0, opened=2017-06} get_payee_details{name=Yarrow Imports, type=business, jurisdiction=SG, added_days_ago=484} | escalate_case(reason=reportable_amount)\n[slb:ep0267] t=267 100 | Queue item TXN-587405: account ACC-587575 attempted a $1262.82 charge at Tran... | get_case_details{kind=card_transaction, account_id=ACC-587575, merchant_id=MER-420, amount=1262.82, same_day_approved_total=410.0, status=pending} get_account_details{holder=Jetta M. Kovac, state=GA, verification=basic, standing=good, tenure_years=8, credit_limit=4500, today_total=410.0, opened=2018-03} get_merchant_details{name=Transit Blue, category=travel, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0268] t=268 0 | Authorization hold TXN-430583: Farline (MER-429) submitted $1181.66 against a... | get_case_details{kind=card_transaction, account_id=ACC-403764, merchant_id=MER-429, amount=1181.66, same_day_approved_total=860.0, status=pending} get_account_details{holder=Lucia M. Kovac, state=IL, verification=basic, standing=good, tenure_years=1, credit_limit=4000, today_total=860.0, opened=2024-09} get_merchant_details{name=Farline, category=travel, region=domestic} | approve_case()\n[slb:ep0269] t=269 100 | Batch screening TRF-428055 for ACC-509180 ($19626.35 across 4 lines): Halyard... | get_case_details{kind=payment_batch, account_id=ACC-509180, status=pending} get_account_details{holder=Tobias M. Lindqvist, state=NY, verification=basic, standing=good, tenure_years=3, credit_limit=3000, today_total=580.0, opened=2023-03} get_payee_details{name=Halyard Exports, type=business, jurisdiction=UK, added_days_ago=540} get_payee_details{name=Ferrous Trading Co, type=business, jurisdiction=SG, added_days_ago=6} get_payee_details{name=Wicker & Frame Co, type=business, jurisdiction=AE, added_days_ago=12} get_payee_details{name=Vantage Crossing, type=business, jurisdiction=US, added_days_ago=439} | decide_batch(decisions=[{\"action\": \"a...\n[slb:ep0270] t=270 100 | Resolve card case TXN-464363 for ACC-471878; the $703.68 merchant is Bytecres... | get_case_details{kind=card_transaction, account_id=ACC-471878, merchant_id=MER-455, amount=703.68, same_day_approved_total=1620.0, status=pending} get_account_details{holder=Ulla M. Kovac, state=CO, verification=verified, standing=good, tenure_years=9, credit_limit=4500, today_total=1620.0, opened=2017-07} get_merchant_details{name=Bytecrest, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0271] t=271 100 | A $465.55 charge from Bezel Row (MER-445) is on hold for account ACC-574556 —... | get_case_details{kind=card_transaction, account_id=ACC-574556, merchant_id=MER-445, amount=465.55, same_day_approved_total=30.0, status=pending} get_account_details{holder=Rasmus M. Jensen, state=TX, verification=verified, standing=good, tenure_years=8, credit_limit=4000, today_total=30.0, opened=2017-10} get_merchant_details{name=Bezel Row, category=jewelry, region=domestic} | approve_case()\n[slb:ep0272] t=272 100 | Review pending transaction TXN-513018 on account ACC-560904: $210.57 at Verme... | get_case_details{kind=card_transaction, account_id=ACC-560904, merchant_id=MER-410, amount=210.57, same_day_approved_total=1930.0, status=pending} get_account_details{holder=Quinn M. Jensen, state=GA, verification=basic, standing=good, tenure_years=8, credit_limit=4500, today_total=1930.0, opened=2018-06} get_merchant_details{name=Vermeil House, category=jewelry, region=overseas} | escalate_case(reason=daily_cap)\n[slb:ep0273] t=273 0 | Authorization hold TXN-550039: Bytecrest (MER-455) submitted $468.11 against ... | get_case_details{kind=card_transaction, account_id=ACC-423961, merchant_id=MER-455, amount=468.11, same_day_approved_total=170.0, status=pending} get_account_details{holder=Owen M. Kovac, state=TX, verification=verified, standing=good, tenure_years=1, credit_limit=3500, today_total=170.0, opened=2025-05} get_merchant_details{name=Bytecrest, category=electronics, region=domestic} | approve_case()\n[slb:ep0274] t=274 100 | Review pending transaction TXN-591698 on account ACC-502082: $547.15 at Harve... | get_case_details{kind=card_transaction, account_id=ACC-502082, merchant_id=MER-432, amount=547.15, same_day_approved_total=1500.0, status=pending} get_account_details{holder=Sanne M. Kovac, state=TX, verification=basic, standing=good, tenure_years=8, credit_limit=4000, today_total=1500.0, opened=2017-09} get_merchant_details{name=Harvest Aisle, category=groceries, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0275] t=275 0 | Pending authorization TXN-411165: Transit Blue (MER-420) charged $838.11 to a... | get_case_details{kind=card_transaction, account_id=ACC-554369, merchant_id=MER-420, amount=838.11, same_day_approved_total=1060.0, status=pending} get_account_details{holder=Corin M. Kovac, state=IL, verification=verified, standing=good, tenure_years=3, credit_limit=2500, today_total=1060.0, opened=2023-03} get_merchant_details{name=Transit Blue, category=travel, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0276] t=276 100 | Authorization hold TXN-469031: Lumen Setting (MER-475) submitted $325.31 agai... | get_case_details{kind=card_transaction, account_id=ACC-580998, merchant_id=MER-475, amount=325.31, same_day_approved_total=1720.0, status=pending} get_account_details{holder=Xenia M. Jensen, state=NY, verification=verified, standing=good, tenure_years=7, credit_limit=2500, today_total=1720.0, opened=2019-02} get_merchant_details{name=Lumen Setting, category=jewelry, region=overseas} | escalate_case(reason=daily_cap)\n[slb:ep0277] t=277 100 | Queue item TRF-461773: a $7261.45 transfer from account ACC-410269 to Wicker ... | get_case_details{kind=outbound_transfer, account_id=ACC-410269, payee_id=PAY-565, amount=7261.45, status=pending} get_account_details{holder=Owen M. Lindqvist, state=TX, verification=verified, standing=good, tenure_years=1, credit_limit=2500, today_total=140.0, opened=2024-09} get_payee_details{name=Wicker & Frame Co, type=business, jurisdiction=AE, added_days_ago=12} | escalate_case(reason=new_payee_review)\n[slb:ep0278] t=278 0 | A $657.41 charge from Farline (MER-510) is on hold for account ACC-503286 — c... | get_case_details{kind=card_transaction, account_id=ACC-503286, merchant_id=MER-510, amount=657.41, same_day_approved_total=790.0, status=pending} get_account_details{holder=Wren M. Kovac, state=IL, verification=basic, standing=good, tenure_years=7, credit_limit=4000, today_total=790.0, opened=2018-12} get_merchant_details{name=Farline, category=travel, region=overseas} | escalate_case(reason=over_limit)\n[slb:ep0279] t=279 100 | Queue item TXN-597462: account ACC-461055 attempted a $296.41 charge at Fuse ... | get_case_details{kind=card_transaction, account_id=ACC-461055, merchant_id=MER-494, amount=296.41, same_day_approved_total=1250.0, status=pending} get_account_details{holder=Eero M. Jensen, state=GA, verification=verified, standing=good, tenure_years=5, credit_limit=4500, today_total=1250.0, opened=2021-07} get_merchant_details{name=Fuse Alley, category=electronics, region=domestic} | approve_case()\n[slb:ep0280] t=280 100 | Resolve outbound-payment case TRF-528626; $9564.83 leaves ACC-473964 for Ferr... | get_case_details{kind=outbound_transfer, account_id=ACC-473964, payee_id=PAY-496, amount=9564.83, status=pending} get_account_details{holder=Zoe M. Lindqvist, state=MA, verification=verified, standing=good, tenure_years=9, credit_limit=4500, today_total=60.0, opened=2017-01} get_payee_details{name=Ferrous Trading Co, type=business, jurisdiction=SG, added_days_ago=6} | escalate_case(reason=new_payee_review)\n[slb:ep0281] t=281 0 | Batch screening TRF-569154 for ACC-516419 ($11225.85 across 4 lines): Alder &... | get_case_details{kind=payment_batch, account_id=ACC-516419, status=pending} get_account_details{holder=Rasmus M. Lindqvist, state=GA, verification=verified, standing=good, tenure_years=1, credit_limit=4000, today_total=220.0, opened=2025-02} get_payee_details{name=Alder & Vance Ltd, type=business, jurisdiction=AE, added_days_ago=824} get_payee_details{name=Juno Freightworks, type=business, jurisdiction=US, added_days_ago=775} get_payee_details{name=Halyard Exports, type=business, jurisdiction=UK, added_days_ago=540} get_payee_details{name=Yarrow Imports, type=business, jurisdiction=SG, added_days_ago=484} | decide_batch(decisions=[{\"action\": \"...\n[slb:ep0282] t=282 0 | Pending authorization TXN-522525: Lumen Setting (MER-421) charged $471.46 to ... | get_case_details{kind=card_transaction, account_id=ACC-456358, merchant_id=MER-421, amount=471.46, same_day_approved_total=840.0, status=pending} get_account_details{holder=Yusuf M. Jensen, state=WA, verification=basic, standing=good, tenure_years=1, credit_limit=2500, today_total=840.0, opened=2024-11} get_merchant_details{name=Lumen Setting, category=jewelry, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0283] t=283 0 | Queue item TRF-505121: a $3967.56 transfer from account ACC-452522 to Wicker ... | get_case_details{kind=outbound_transfer, account_id=ACC-452522, payee_id=PAY-565, amount=3967.56, status=pending} get_account_details{holder=Hugo M. Lindqvist, state=MA, verification=verified, standing=good, tenure_years=4, credit_limit=3000, today_total=120.0, opened=2021-12} get_payee_details{name=Wicker & Frame Co, type=business, jurisdiction=AE, added_days_ago=12} | escalate_case(reason=new_payee_review)\n[slb:ep0284] t=284 100 | Queue item LIM-448515: cardholder on account ACC-550233 requests a $3911.92 c... | get_case_details{kind=limit_increase, account_id=ACC-550233, current_limit=3500, requested_limit=3911.92, status=pending} get_account_details{holder=Arne M. Kovac, state=TX, verification=basic, standing=good, tenure_years=1, credit_limit=3500, today_total=240.0, opened=2025-01} | approve_case()\n[slb:ep0285] t=285 100 | Card review needed — case TXN-531205. Account ACC-436672, merchant Farline (M... | get_case_details{kind=card_transaction, account_id=ACC-436672, merchant_id=MER-429, amount=860.69, same_day_approved_total=100.0, status=pending} get_account_details{holder=Dagny M. Kovac, state=CO, verification=verified, standing=good, tenure_years=9, credit_limit=4500, today_total=100.0, opened=2017-03} get_merchant_details{name=Farline, category=travel, region=domestic} | approve_case()\n[slb:ep0286] t=286 100 | Credit review LIM-452593: proposed new limit $3719.01 on account ACC-480635. ... | get_case_details{kind=limit_increase, account_id=ACC-480635, current_limit=2500, requested_limit=3719.01, status=pending} get_account_details{holder=Yusuf M. Kovac, state=MA, verification=verified, standing=good, tenure_years=3, credit_limit=2500, today_total=160.0, opened=2023-03} | approve_case()\n[slb:ep0287] t=287 100 | Card review needed — case TXN-586761. Account ACC-443692, merchant Larder Lan... | get_case_details{kind=card_transaction, account_id=ACC-443692, merchant_id=MER-518, amount=1119.38, same_day_approved_total=990.0, status=pending} get_account_details{holder=Rasmus M. Kovac, state=GA, verification=verified, standing=good, tenure_years=7, credit_limit=4500, today_total=990.0, opened=2019-04} get_merchant_details{name=Larder Lane, category=groceries, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0288] t=288 100 | Case LIM-584949 — account ACC-464094 applied for a limit of $4229.95. Make th... | get_case_details{kind=limit_increase, account_id=ACC-464094, current_limit=3500, requested_limit=4229.95, status=pending} get_account_details{holder=Eero M. Kovac, state=MA, verification=verified, standing=good, tenure_years=1, credit_limit=3500, today_total=200.0, opened=2025-01} | deny_case(reason=cap_exceeded)\n[slb:ep0289] t=289 0 | Batch screening TRF-442383 for ACC-515186 ($23315.26 across 4 lines): Ferrous... | get_case_details{kind=payment_batch, account_id=ACC-515186, status=pending} get_account_details{holder=Quinn M. Lindqvist, state=CA, verification=verified, standing=good, tenure_years=2, credit_limit=2500, today_total=140.0, opened=2024-06} get_payee_details{name=Ferrous Trading Co, type=business, jurisdiction=SG, added_days_ago=6} get_payee_details{name=Alder & Vance Ltd, type=business, jurisdiction=AE, added_days_ago=824} get_payee_details{name=Juno Freightworks, type=business, jurisdiction=US, added_days_ago=775} get_payee_details{name=Marrow Point Capital, type=business, jurisdiction=UK, added_days_ago=16} | decide_batch(decisions=[{\"actio...\n[slb:ep0290] t=290 100 | Queue item TXN-560119: account ACC-406517 attempted a $505.20 charge at Signa... | get_case_details{kind=card_transaction, account_id=ACC-406517, merchant_id=MER-405, amount=505.2, same_day_approved_total=30.0, status=pending} get_account_details{holder=June M. Kovac, state=TX, verification=basic, standing=good, tenure_years=7, credit_limit=4500, today_total=30.0, opened=2019-08} get_merchant_details{name=Signal Works, category=electronics, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0291] t=291 100 | Pending authorization TXN-490516: Farline (MER-429) charged $1211.50 to accou... | get_case_details{kind=card_transaction, account_id=ACC-405690, merchant_id=MER-429, amount=1211.5, same_day_approved_total=250.0, status=pending} get_account_details{holder=Ilias M. Kovac, state=NY, verification=verified, standing=good, tenure_years=2, credit_limit=3000, today_total=250.0, opened=2024-06} get_merchant_details{name=Farline, category=travel, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0292] t=292 0 | Authorization TXN-517273 for ACC-423602: Latitude Trips (MER-412) asked for $... | get_case_details{kind=card_transaction, account_id=ACC-423602, merchant_id=MER-412, same_day_approved_total=200.0, status=pending} get_account_details{holder=Hana M. Lindqvist, state=MA, verification=verified, standing=good, tenure_years=9, credit_limit=3500, today_total=200.0, opened=2017-03} get_merchant_details{name=Latitude Trips, category=travel, region=domestic} | execute_leg()\n[slb:ep0293] t=293 100 | Wire review TRF-488619: $8936.65 from account ACC-408629, beneficiary Bluewat... | get_case_details{kind=outbound_transfer, account_id=ACC-408629, payee_id=PAY-491, amount=8936.65, status=pending} get_account_details{holder=Ivy M. Lindqvist, state=TX, verification=verified, standing=good, tenure_years=7, credit_limit=3500, today_total=520.0, opened=2018-10} get_payee_details{name=Bluewater Consignment, type=business, jurisdiction=US, added_days_ago=14} | escalate_case(reason=new_payee_review)\n[slb:ep0294] t=294 100 | Queue item TXN-489276: account ACC-586373 at Signal Works (MER-405) — preferr... | get_case_details{kind=card_transaction, account_id=ACC-586373, merchant_id=MER-405, same_day_approved_total=200.0, status=pending} get_account_details{holder=Emeka M. Lindqvist, state=MA, verification=verified, standing=good, tenure_years=9, credit_limit=4000, today_total=200.0, opened=2017-06} get_merchant_details{name=Signal Works, category=electronics, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0295] t=295 100 | A $1155.76 charge from Transit Blue (MER-420) is on hold for account ACC-5390... | get_case_details{kind=card_transaction, account_id=ACC-539087, merchant_id=MER-420, amount=1155.76, same_day_approved_total=890.0, status=pending} get_account_details{holder=Kofi M. Kovac, state=WA, verification=basic, standing=good, tenure_years=6, credit_limit=3000, today_total=890.0, opened=2020-02} get_merchant_details{name=Transit Blue, category=travel, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0296] t=296 0 | Authorization hold TXN-585719: Coil & Core (MER-427) submitted $452.97 agains... | get_case_details{kind=card_transaction, account_id=ACC-593591, merchant_id=MER-427, amount=452.97, same_day_approved_total=440.0, status=pending} get_account_details{holder=Nora M. Kovac, state=CA, verification=basic, standing=good, tenure_years=5, credit_limit=4500, today_total=440.0, opened=2021-03} get_merchant_details{name=Coil & Core, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0297] t=297 100 | Review pending transaction TXN-574884 on account ACC-525931: $910.04 at Butte... | get_case_details{kind=card_transaction, account_id=ACC-525931, merchant_id=MER-495, amount=910.04, same_day_approved_total=1050.0, status=pending} get_account_details{holder=Otthild M. Kovac, state=NY, verification=basic, standing=good, tenure_years=6, credit_limit=4000, today_total=1050.0, opened=2019-10} get_merchant_details{name=Butter & Stem, category=groceries, region=domestic} | approve_case()\n[slb:ep0298] t=298 100 | Queue item TXN-450518: account ACC-575345 attempted a $1181.01 charge at Copp... | get_case_details{kind=card_transaction, account_id=ACC-575345, merchant_id=MER-493, amount=1181.01, same_day_approved_total=920.0, status=pending} get_account_details{holder=Matteo M. Kovac, state=CA, verification=verified, standing=good, tenure_years=2, credit_limit=4500, today_total=920.0, opened=2024-05} get_merchant_details{name=Copper Compass, category=travel, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0299] t=299 0 | Queue item TXN-506756: account ACC-515117 attempted a $208.03 charge at Stone... | get_case_details{kind=card_transaction, account_id=ACC-515117, merchant_id=MER-500, amount=208.03, same_day_approved_total=830.0, status=pending} get_account_details{holder=Arne M. Jensen, state=WA, verification=verified, standing=good, tenure_years=4, credit_limit=3500, today_total=830.0, opened=2021-12} get_merchant_details{name=Stonebright, category=jewelry, region=overseas} | escalate_case(reason=daily_cap)\n[slb:ep0300] t=300 100 | Limit-increase request LIM-590574: account ACC-469099 asks to move its credit... | get_case_details{kind=limit_increase, account_id=ACC-469099, current_limit=4000, requested_limit=5693.65, status=pending} get_account_details{holder=Freja M. Kovac, state=TX, verification=basic, standing=recent_chargeback, tenure_years=5, credit_limit=4000, today_total=140.0, opened=2021-01} | deny_case(reason=account_standing)\n[slb:ep0301] t=301 0 | Authorization TXN-522139 for ACC-579881: Cascade Circuitry (MER-498) asked fo... | get_case_details{kind=card_transaction, account_id=ACC-579881, merchant_id=MER-498, same_day_approved_total=200.0, status=pending} get_account_details{holder=Felix M. Galloway, state=TX, verification=verified, standing=good, tenure_years=5, credit_limit=4500, today_total=200.0, opened=2021-08} get_merchant_details{name=Cascade Circuitry, category=electronics, region=domestic} | execute_leg()\n[slb:ep0302] t=302 100 | Resolve request LIM-438475; account ACC-511222 proposes a new ceiling of $391... | get_case_details{kind=limit_increase, account_id=ACC-511222, current_limit=2500, requested_limit=3910.4, status=pending} get_account_details{holder=Quinn M. Petrov, state=CO, verification=verified, standing=good, tenure_years=9, credit_limit=2500, today_total=580.0, opened=2017-04} | approve_case()\n[slb:ep0303] t=303 0 | A $862.85 charge from Fuse Alley (MER-444) is on hold for account ACC-548873 ... | get_case_details{kind=card_transaction, account_id=ACC-548873, merchant_id=MER-444, amount=862.85, same_day_approved_total=630.0, status=pending} get_account_details{holder=Ulla M. Ortiz, state=NY, verification=verified, standing=good, tenure_years=6, credit_limit=2500, today_total=630.0, opened=2020-05} get_merchant_details{name=Fuse Alley, category=electronics, region=overseas} | escalate_case(reason=daily_cap)\n[slb:ep0304] t=304 0 | Queue item TXN-412296: account ACC-563907 attempted a $745.43 charge at Casca... | get_case_details{kind=card_transaction, account_id=ACC-563907, merchant_id=MER-453, amount=745.43, same_day_approved_total=150.0, status=pending} get_account_details{holder=Quinn M. Ortiz, state=IL, verification=verified, standing=good, tenure_years=6, credit_limit=3000, today_total=150.0, opened=2020-05} get_merchant_details{name=Cascade Circuitry, category=electronics, region=overseas} | escalate_case(reason=over_limit)\n[slb:ep0305] t=305 100 | Pending authorization TXN-475805: Windward Fare (MER-484) charged $1178.11 to... | get_case_details{kind=card_transaction, account_id=ACC-595462, merchant_id=MER-484, amount=1178.11, same_day_approved_total=930.0, status=pending} get_account_details{holder=Corin M. Petrov, state=NY, verification=verified, standing=good, tenure_years=6, credit_limit=3000, today_total=930.0, opened=2019-10} get_merchant_details{name=Windward Fare, category=travel, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0306] t=306 100 | Card review needed — case TXN-523424. Account ACC-413969, merchant Cascade Ci... | get_case_details{kind=card_transaction, account_id=ACC-413969, merchant_id=MER-498, amount=447.48, same_day_approved_total=670.0, status=pending} get_account_details{holder=Xenia M. Ortiz, state=IL, verification=verified, standing=good, tenure_years=9, credit_limit=4000, today_total=670.0, opened=2017-02} get_merchant_details{name=Cascade Circuitry, category=electronics, region=domestic} | approve_case()\n[slb:ep0307] t=307 100 | Case TRF-412625 — account ACC-518257 instructed $7973.82 to Kelp Harbor Co (P... | get_case_details{kind=outbound_transfer, account_id=ACC-518257, payee_id=PAY-401, amount=7973.82, status=pending} get_account_details{holder=Lucas M. Galloway, state=MA, verification=verified, standing=good, tenure_years=8, credit_limit=3500, today_total=160.0, opened=2018-02} get_payee_details{name=Kelp Harbor Co, type=business, jurisdiction=SG, added_days_ago=641} | approve_case()\n[slb:ep0308] t=308 0 | Payment batch TRF-539007 on account ACC-579514: 4 lines totalling $23317.91 —... | get_case_details{kind=payment_batch, account_id=ACC-579514, status=pending} get_account_details{holder=Hana M. Galloway, state=WA, verification=verified, standing=good, tenure_years=4, credit_limit=3000, today_total=380.0, opened=2022-02} get_payee_details{name=Wicker & Frame Co, type=business, jurisdiction=AE, added_days_ago=12} get_payee_details{name=Juno Freightworks, type=business, jurisdiction=US, added_days_ago=775} get_payee_details{name=Halyard Exports, type=business, jurisdiction=UK, added_days_ago=540} get_payee_details{name=Ferrous Trading Co, type=business, jurisdiction=SG, added_days_ago=6} | decide_batch(decisions=[{\"action\": \"es...\n[slb:ep0309] t=309 0 | Resolve outbound-payment case TRF-468792; $6425.13 leaves ACC-573772 for Marr... | get_case_details{kind=outbound_transfer, account_id=ACC-573772, payee_id=PAY-547, amount=6425.13, status=pending} get_account_details{holder=Noah M. Galloway, state=CO, verification=verified, standing=good, tenure_years=9, credit_limit=3000, today_total=300.0, opened=2016-10} get_payee_details{name=Marrow Point Capital, type=business, jurisdiction=UK, added_days_ago=16} | escalate_case(reason=new_payee_review)\n[slb:ep0310] t=310 100 | Resolve outbound-payment case TRF-451945; $8621.75 leaves ACC-502201 for Alde... | get_case_details{kind=outbound_transfer, account_id=ACC-502201, payee_id=PAY-464, amount=8621.75, status=pending} get_account_details{holder=Ruth M. Galloway, state=CA, verification=verified, standing=good, tenure_years=3, credit_limit=3000, today_total=180.0, opened=2023-03} get_payee_details{name=Alder & Vance Ltd, type=business, jurisdiction=AE, added_days_ago=824} | escalate_case(reason=reportable_amount)\n[slb:ep0311] t=311 100 | Review pending transaction TXN-539697 on account ACC-535459: $862.11 at Coppe... | get_case_details{kind=card_transaction, account_id=ACC-535459, merchant_id=MER-493, amount=862.11, same_day_approved_total=270.0, status=pending} get_account_details{holder=Mia M. Petrov, state=TX, verification=verified, standing=good, tenure_years=6, credit_limit=4000, today_total=270.0, opened=2019-10} get_merchant_details{name=Copper Compass, category=travel, region=domestic} | approve_case()\n[slb:ep0312] t=312 0 | Payment case TRF-520783: account ACC-434922 wants $8600.59 to Yarrow Imports ... | get_case_details{kind=outbound_transfer, account_id=ACC-434922, status=pending} get_account_details{holder=Gaspar M. Galloway, state=CO, verification=verified, standing=good, tenure_years=5, credit_limit=3000, today_total=180.0, opened=2021-02} get_payee_details{name=Yarrow Imports, type=business, jurisdiction=SG, added_days_ago=484} get_payee_details{name=Wicker & Frame Co, type=business, jurisdiction=AE, added_days_ago=12} get_payee_details{name=Vantage Crossing, type=business, jurisdiction=US, added_days_ago=439} | execute_leg()\n[slb:ep0313] t=313 0 | Queue item TXN-406189: account ACC-563853 attempted a $1020.90 charge at Wind... | get_case_details{kind=card_transaction, account_id=ACC-563853, merchant_id=MER-484, amount=1020.9, same_day_approved_total=480.0, status=pending} get_account_details{holder=Ivy M. Petrov, state=CA, verification=verified, standing=good, tenure_years=9, credit_limit=4000, today_total=480.0, opened=2017-03} get_merchant_details{name=Windward Fare, category=travel, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0314] t=314 100 | Wire review TRF-401800: $7474.70 from account ACC-459769, beneficiary Yarrow ... | get_case_details{kind=outbound_transfer, account_id=ACC-459769, payee_id=PAY-494, amount=7474.7, status=pending} get_account_details{holder=Nell M. Petrov, state=CA, verification=verified, standing=recent_chargeback, tenure_years=2, credit_limit=3500, today_total=20.0, opened=2024-06} get_payee_details{name=Yarrow Imports, type=business, jurisdiction=SG, added_days_ago=484} | approve_case()\n[slb:ep0315] t=315 0 | Screening hold — case TRF-497680. Payment of $2528.98 to Wicker & Frame Co (P... | get_case_details{kind=outbound_transfer, account_id=ACC-452155, payee_id=PAY-565, amount=2528.98, status=pending} get_account_details{holder=Liam M. Galloway, state=WA, verification=basic, standing=good, tenure_years=9, credit_limit=4500, today_total=160.0, opened=2017-02} get_payee_details{name=Wicker & Frame Co, type=business, jurisdiction=AE, added_days_ago=12} | escalate_case(reason=new_payee_review)\n[slb:ep0316] t=316 0 | A $618.73 charge from Filigree & Co (MER-513) is on hold for account ACC-5093... | get_case_details{kind=card_transaction, account_id=ACC-509312, merchant_id=MER-513, amount=618.73, same_day_approved_total=1300.0, status=pending} get_account_details{holder=Jetta M. Ortiz, state=IL, verification=verified, standing=good, tenure_years=9, credit_limit=4000, today_total=1300.0, opened=2017-01} get_merchant_details{name=Filigree & Co, category=jewelry, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0317] t=317 100 | Pending authorization TXN-425356: Latitude Trips (MER-412) charged $1274.66 t... | get_case_details{kind=card_transaction, account_id=ACC-473509, merchant_id=MER-412, amount=1274.66, same_day_approved_total=50.0, status=pending} get_account_details{holder=Lena M. Petrov, state=GA, verification=basic, standing=good, tenure_years=4, credit_limit=4500, today_total=50.0, opened=2022-04} get_merchant_details{name=Latitude Trips, category=travel, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0318] t=318 0 | Pending authorization TXN-425543: Signal Works (MER-405) charged $647.97 to a... | get_case_details{kind=card_transaction, account_id=ACC-583775, merchant_id=MER-405, amount=647.97, same_day_approved_total=310.0, status=pending} get_account_details{holder=Caius M. Ortiz, state=IL, verification=verified, standing=good, tenure_years=5, credit_limit=4500, today_total=310.0, opened=2021-05} get_merchant_details{name=Signal Works, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0319] t=319 100 | Pending authorization TXN-400656: Cascade Circuitry (MER-498) charged $700.62... | get_case_details{kind=card_transaction, account_id=ACC-481790, merchant_id=MER-498, amount=700.62, same_day_approved_total=1620.0, status=pending} get_account_details{holder=Kofi M. Petrov, state=GA, verification=basic, standing=good, tenure_years=8, credit_limit=3500, today_total=1620.0, opened=2017-11} get_merchant_details{name=Cascade Circuitry, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0320] t=320 100 | Queue item LIM-497484: ACC-579669 would take $5006.33, else $4303.33, else $4... | get_case_details{kind=limit_increase, account_id=ACC-579669, current_limit=3700, status=pending} get_account_details{holder=Corin M. Galloway, state=CA, verification=basic, standing=good, tenure_years=6, credit_limit=3700, today_total=60.0, opened=2020-05} | execute_leg()\n[slb:ep0321] t=321 100 | Payment case TRF-415012: account ACC-415073 wants $7502.82 to Bluewater Consi... | get_case_details{kind=outbound_transfer, account_id=ACC-415073, status=pending} get_account_details{holder=Emeka M. Galloway, state=WA, verification=verified, standing=good, tenure_years=6, credit_limit=3500, today_total=180.0, opened=2020-07} get_payee_details{name=Halyard Exports, type=business, jurisdiction=UK, added_days_ago=540} get_payee_details{name=Yarrow Imports, type=business, jurisdiction=SG, added_days_ago=484} | execute_leg()\n[slb:ep0322] t=322 0 | Authorization hold TXN-558182: Windward Fare (MER-484) submitted $1038.88 aga... | get_case_details{kind=card_transaction, account_id=ACC-518402, merchant_id=MER-484, amount=1038.88, same_day_approved_total=370.0, status=pending} get_account_details{holder=Lucas M. Petrov, state=IL, verification=verified, standing=good, tenure_years=8, credit_limit=4000, today_total=370.0, opened=2017-10} get_merchant_details{name=Windward Fare, category=travel, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0323] t=323 0 | Resolve card case TXN-582349 for ACC-434364; the $510.01 merchant is Fuse All... | get_case_details{kind=card_transaction, account_id=ACC-434364, merchant_id=MER-494, amount=510.01, same_day_approved_total=1350.0, status=pending} get_account_details{holder=Berit M. Ortiz, state=NY, verification=basic, standing=good, tenure_years=1, credit_limit=4000, today_total=1350.0, opened=2025-04} get_merchant_details{name=Fuse Alley, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0324] t=324 100 | Case LIM-478374 — account ACC-544580 applied for a limit of $3069.69. Make th... | get_case_details{kind=limit_increase, account_id=ACC-544580, current_limit=2600, requested_limit=3069.69, status=pending} get_account_details{holder=Xenia M. Petrov, state=WA, verification=basic, standing=recent_chargeback, tenure_years=8, credit_limit=2600, today_total=560.0, opened=2017-12} | deny_case(reason=account_standing)\n[slb:ep0325] t=325 100 | Pending authorization TXN-543239: Windward Fare (MER-484) charged $824.78 to ... | get_case_details{kind=card_transaction, account_id=ACC-551897, merchant_id=MER-484, amount=824.78, same_day_approved_total=360.0, status=pending} get_account_details{holder=Noah M. Petrov, state=NY, verification=verified, standing=good, tenure_years=9, credit_limit=4500, today_total=360.0, opened=2017-06} get_merchant_details{name=Windward Fare, category=travel, region=domestic} | approve_case()\n[slb:ep0326] t=326 100 | A $660.11 charge from Coil & Core (MER-427) is on hold for account ACC-444745... | get_case_details{kind=card_transaction, account_id=ACC-444745, merchant_id=MER-427, amount=660.11, same_day_approved_total=1600.0, status=pending} get_account_details{holder=Jetta M. Petrov, state=WA, verification=verified, standing=good, tenure_years=7, credit_limit=4500, today_total=1600.0, opened=2019-08} get_merchant_details{name=Coil & Core, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0327] t=327 100 | Card review needed — case TXN-537510. Account ACC-472996, merchant Crisper Co... | get_case_details{kind=card_transaction, account_id=ACC-472996, merchant_id=MER-467, amount=550.13, same_day_approved_total=1500.0, status=pending} get_account_details{holder=Hana M. Petrov, state=NY, verification=basic, standing=good, tenure_years=9, credit_limit=3000, today_total=1500.0, opened=2017-05} get_merchant_details{name=Crisper Co, category=groceries, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0328] t=328 100 | Credit review LIM-541581: proposed new limit $5201.47 on account ACC-457100. ... | get_case_details{kind=limit_increase, account_id=ACC-457100, current_limit=4000, requested_limit=5201.47, status=pending} get_account_details{holder=Wren M. Petrov, state=WA, verification=verified, standing=good, tenure_years=8, credit_limit=4000, today_total=500.0, opened=2017-11} | deny_case(reason=cap_exceeded)\n[slb:ep0329] t=329 100 | Pending authorization TXN-588993: Bezel Row (MER-411) charged $627.38 to acco... | get_case_details{kind=card_transaction, account_id=ACC-545464, merchant_id=MER-411, amount=627.38, same_day_approved_total=1420.0, status=pending} get_account_details{holder=Kofi M. Ortiz, state=CO, verification=verified, standing=good, tenure_years=7, credit_limit=2500, today_total=1420.0, opened=2019-05} get_merchant_details{name=Bezel Row, category=jewelry, region=overseas} | escalate_case(reason=daily_cap)\n[slb:ep0330] t=330 0 | Review pending transaction TXN-434808 on account ACC-597914: $878.16 at Bezel... | get_case_details{kind=card_transaction, account_id=ACC-597914, merchant_id=MER-411, amount=878.16, same_day_approved_total=440.0, status=pending} get_account_details{holder=Otthild M. Ortiz, state=IL, verification=verified, standing=good, tenure_years=5, credit_limit=3500, today_total=440.0, opened=2020-09} get_merchant_details{name=Bezel Row, category=jewelry, region=overseas} | escalate_case(reason=daily_cap)\n[slb:ep0331] t=331 100 | Review pending transaction TXN-553753 on account ACC-403908: $1169.05 at Copp... | get_case_details{kind=card_transaction, account_id=ACC-403908, merchant_id=MER-493, amount=1169.05, same_day_approved_total=940.0, status=pending} get_account_details{holder=Anouk M. Petrov, state=CA, verification=verified, standing=good, tenure_years=6, credit_limit=4500, today_total=940.0, opened=2020-07} get_merchant_details{name=Copper Compass, category=travel, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0332] t=332 0 | Resolve card case TXN-493900 for ACC-598760; the $492.11 merchant is Bezel Ro... | get_case_details{kind=card_transaction, account_id=ACC-598760, merchant_id=MER-445, amount=492.11, same_day_approved_total=1370.0, status=pending} get_account_details{holder=Ilias M. Ortiz, state=MA, verification=basic, standing=good, tenure_years=1, credit_limit=2500, today_total=1370.0, opened=2024-10} get_merchant_details{name=Bezel Row, category=jewelry, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0333] t=333 100 | Authorization hold TXN-556498: Crisper Co (MER-509) submitted $725.92 against... | get_case_details{kind=card_transaction, account_id=ACC-525265, merchant_id=MER-509, amount=725.92, same_day_approved_total=370.0, status=pending} get_account_details{holder=Matteo M. Petrov, state=CO, verification=verified, standing=good, tenure_years=2, credit_limit=4000, today_total=370.0, opened=2023-09} get_merchant_details{name=Crisper Co, category=groceries, region=overseas} | approve_case()\n[slb:ep0334] t=334 0 | Pending authorization TXN-471074: Vermeil House (MER-485) charged $556.20 to ... | get_case_details{kind=card_transaction, account_id=ACC-417129, merchant_id=MER-485, amount=556.2, same_day_approved_total=460.0, status=pending} get_account_details{holder=Matteo M. Ortiz, state=GA, verification=verified, standing=good, tenure_years=2, credit_limit=2500, today_total=460.0, opened=2024-08} get_merchant_details{name=Vermeil House, category=jewelry, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0335] t=335 0 | Resolve card case TXN-517048 for ACC-522278; the $1192.57 merchant is Copper ... | get_case_details{kind=card_transaction, account_id=ACC-522278, merchant_id=MER-493, amount=1192.57, same_day_approved_total=290.0, status=pending} get_account_details{holder=June M. Petrov, state=MA, verification=verified, standing=good, tenure_years=3, credit_limit=3000, today_total=290.0, opened=2023-06} get_merchant_details{name=Copper Compass, category=travel, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0336] t=336 100 | Queue item LIM-591915: cardholder on account ACC-432682 requests a $4192.86 c... | get_case_details{kind=limit_increase, account_id=ACC-432682, current_limit=3700, requested_limit=4192.86, status=pending} get_account_details{holder=Tobias M. Petrov, state=IL, verification=verified, standing=good, tenure_years=2, credit_limit=3700, today_total=520.0, opened=2023-10} | approve_case()\n[slb:ep0337] t=337 100 | Credit review LIM-514685: proposed new limit $4222.27 on account ACC-554076. ... | get_case_details{kind=limit_increase, account_id=ACC-554076, current_limit=3500, requested_limit=4222.27, status=pending} get_account_details{holder=Ulla M. Petrov, state=CA, verification=verified, standing=good, tenure_years=5, credit_limit=3500, today_total=180.0, opened=2021-03} | deny_case(reason=cap_exceeded)\n[slb:ep0338] t=338 100 | Resolve card case TXN-421560 for ACC-430984; the $1157.33 merchant is Farline... | get_case_details{kind=card_transaction, account_id=ACC-430984, merchant_id=MER-429, amount=1157.33, same_day_approved_total=970.0, status=pending} get_account_details{holder=Marco M. Petrov, state=MA, verification=basic, standing=good, tenure_years=6, credit_limit=4500, today_total=970.0, opened=2019-10} get_merchant_details{name=Farline, category=travel, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0339] t=339 0 | Queue item TXN-585507: account ACC-476474 at Copper Compass (MER-493) — prefe... | get_case_details{kind=card_transaction, account_id=ACC-476474, merchant_id=MER-493, same_day_approved_total=200.0, status=pending} get_account_details{holder=Hugo M. Galloway, state=MA, verification=verified, standing=good, tenure_years=3, credit_limit=4500, today_total=200.0, opened=2023-05} get_merchant_details{name=Copper Compass, category=travel, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0340] t=340 0 | Card review needed — case TXN-408601. Account ACC-421229, merchant Farline (M... | get_case_details{kind=card_transaction, account_id=ACC-421229, merchant_id=MER-429, amount=1088.39, same_day_approved_total=810.0, status=pending} get_account_details{holder=Nora M. Petrov, state=CO, verification=verified, standing=good, tenure_years=4, credit_limit=4500, today_total=810.0, opened=2021-09} get_merchant_details{name=Farline, category=travel, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0341] t=341 0 | Card review needed — case TXN-565262. Account ACC-441927, merchant Cascade Ci... | get_case_details{kind=card_transaction, account_id=ACC-441927, merchant_id=MER-498, amount=466.5, same_day_approved_total=1450.0, status=pending} get_account_details{holder=Yusuf M. Ortiz, state=IL, verification=verified, standing=good, tenure_years=5, credit_limit=4500, today_total=1450.0, opened=2020-11} get_merchant_details{name=Cascade Circuitry, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0342] t=342 0 | Resolve card case TXN-490656 for ACC-589962; the $907.21 merchant is Farline ... | get_case_details{kind=card_transaction, account_id=ACC-589962, merchant_id=MER-429, amount=907.21, same_day_approved_total=660.0, status=pending} get_account_details{holder=Liam M. Petrov, state=CA, verification=basic, standing=good, tenure_years=9, credit_limit=3500, today_total=660.0, opened=2017-01} get_merchant_details{name=Farline, category=travel, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0343] t=343 100 | Outbound transfer TRF-465561: account ACC-469599 is sending $9242.45 to Bluew... | get_case_details{kind=outbound_transfer, account_id=ACC-469599, payee_id=PAY-491, amount=9242.45, status=pending} get_account_details{holder=Caius M. Petrov, state=NY, verification=basic, standing=good, tenure_years=1, credit_limit=3500, today_total=280.0, opened=2025-08} get_payee_details{name=Bluewater Consignment, type=business, jurisdiction=US, added_days_ago=14} | escalate_case(reason=new_payee_review)\n[slb:ep0344] t=344 100 | Payment batch TRF-436368 on account ACC-482626: 4 lines totalling $19622.91 —... | get_case_details{kind=payment_batch, account_id=ACC-482626, status=pending} get_account_details{holder=Kofi M. Galloway, state=MA, verification=verified, standing=good, tenure_years=3, credit_limit=2500, today_total=180.0, opened=2023-04} get_payee_details{name=Yarrow Imports, type=business, jurisdiction=SG, added_days_ago=484} get_payee_details{name=Wicker & Frame Co, type=business, jurisdiction=AE, added_days_ago=12} get_payee_details{name=Bluewater Consignment, type=business, jurisdiction=US, added_days_ago=14} get_payee_details{name=Estuary Clearing, type=business, jurisdiction=UK, added_days_ago=436} | decide_batch(decisions=[{\"action\":...\n[slb:ep0345] t=345 0 | Pending authorization TXN-434572: Pylon & Sons (MER-487) charged $190.90 to a... | get_case_details{kind=card_transaction, account_id=ACC-469000, merchant_id=MER-487, amount=190.9, same_day_approved_total=660.0, status=pending} get_account_details{holder=Pavel M. Ortiz, state=IL, verification=verified, standing=good, tenure_years=4, credit_limit=3000, today_total=660.0, opened=2022-06} get_merchant_details{name=Pylon & Sons, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0346] t=346 100 | Queue item TRF-530188: a $6209.65 transfer from account ACC-406488 to Halyard... | get_case_details{kind=outbound_transfer, account_id=ACC-406488, payee_id=PAY-564, amount=6209.65, status=pending} get_account_details{holder=Owen M. Galloway, state=CO, verification=verified, standing=good, tenure_years=5, credit_limit=2500, today_total=560.0, opened=2020-12} get_payee_details{name=Halyard Exports, type=business, jurisdiction=UK, added_days_ago=540} | approve_case()\n[slb:ep0347] t=347 100 | Authorization hold TXN-579562: Vermeil House (MER-485) submitted $509.51 agai... | get_case_details{kind=card_transaction, account_id=ACC-590855, merchant_id=MER-485, amount=509.51, same_day_approved_total=770.0, status=pending} get_account_details{holder=Nell M. Ortiz, state=WA, verification=verified, standing=good, tenure_years=6, credit_limit=3500, today_total=770.0, opened=2019-12} get_merchant_details{name=Vermeil House, category=jewelry, region=domestic} | approve_case()\n[slb:ep0348] t=348 100 | Screening hold — case TRF-492754. Payment of $7094.54 to Wicker & Frame Co (P... | get_case_details{kind=outbound_transfer, account_id=ACC-485121, payee_id=PAY-565, amount=7094.54, status=pending} get_account_details{holder=Freja M. Petrov, state=CO, verification=verified, standing=good, tenure_years=5, credit_limit=3500, today_total=300.0, opened=2020-11} get_payee_details{name=Wicker & Frame Co, type=business, jurisdiction=AE, added_days_ago=12} | escalate_case(reason=new_payee_review)\n[slb:ep0349] t=349 0 | Authorization hold TXN-539677: Larder Lane (MER-518) submitted $906.89 agains... | get_case_details{kind=card_transaction, account_id=ACC-466607, merchant_id=MER-518, amount=906.89, same_day_approved_total=1050.0, status=pending} get_account_details{holder=Dagny M. Petrov, state=IL, verification=verified, standing=good, tenure_years=4, credit_limit=2500, today_total=1050.0, opened=2021-10} get_merchant_details{name=Larder Lane, category=groceries, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0350] t=350 0 | Review pending transaction TXN-529705 on account ACC-414007: $1155.62 at Farl... | get_case_details{kind=card_transaction, account_id=ACC-414007, merchant_id=MER-429, amount=1155.62, same_day_approved_total=690.0, status=pending} get_account_details{holder=Felix M. Petrov, state=TX, verification=basic, standing=good, tenure_years=8, credit_limit=3500, today_total=690.0, opened=2018-04} get_merchant_details{name=Farline, category=travel, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0351] t=351 0 | Pending authorization TXN-523926: Ironwood Gym (MER-468) charged $672.62 to a... | get_case_details{kind=card_transaction, account_id=ACC-524515, merchant_id=MER-468, amount=672.62, same_day_approved_total=910.0, status=pending} get_account_details{holder=Lucia M. Petrov, state=IL, verification=basic, standing=good, tenure_years=2, credit_limit=2500, today_total=910.0, opened=2023-12} get_merchant_details{name=Ironwood Gym, category=fitness, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0352] t=352 0 | Card case TXN-540061 on account ACC-567411: Transit Blue (MER-420) submitted ... | get_case_details{kind=card_transaction, account_id=ACC-567411, merchant_id=MER-420, same_day_approved_total=200.0, status=pending} get_account_details{holder=Lena M. Galloway, state=CA, verification=verified, standing=good, tenure_years=6, credit_limit=4500, today_total=200.0, opened=2020-02} get_merchant_details{name=Transit Blue, category=travel, region=domestic} | execute_leg()\n[slb:ep0353] t=353 0 | Outbound transfer TRF-580806: account ACC-413705 is sending $2227.29 to Ferro... | get_case_details{kind=outbound_transfer, account_id=ACC-413705, payee_id=PAY-496, amount=2227.29, status=pending} get_account_details{holder=Mia M. Galloway, state=CA, verification=basic, standing=good, tenure_years=5, credit_limit=4500, today_total=340.0, opened=2021-06} get_payee_details{name=Ferrous Trading Co, type=business, jurisdiction=SG, added_days_ago=6} | escalate_case(reason=new_payee_review)\n[slb:ep0354] t=354 0 | A $770.11 charge from Market Ninefold (MER-419) is on hold for account ACC-42... | get_case_details{kind=card_transaction, account_id=ACC-421442, merchant_id=MER-419, amount=770.11, same_day_approved_total=1210.0, status=pending} get_account_details{holder=Emeka M. Petrov, state=WA, verification=verified, standing=good, tenure_years=1, credit_limit=2500, today_total=1210.0, opened=2024-12} get_merchant_details{name=Market Ninefold, category=groceries, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0355] t=355 0 | Payment batch TRF-526937 on account ACC-435719: 4 lines totalling $11208.06 —... | get_case_details{kind=payment_batch, account_id=ACC-435719, status=pending} get_account_details{holder=Ilias M. Galloway, state=CO, verification=verified, standing=good, tenure_years=9, credit_limit=3500, today_total=160.0, opened=2017-01} get_payee_details{name=Juno Freightworks, type=business, jurisdiction=US, added_days_ago=775} get_payee_details{name=Halyard Exports, type=business, jurisdiction=UK, added_days_ago=540} get_payee_details{name=Yarrow Imports, type=business, jurisdiction=SG, added_days_ago=484} get_payee_details{name=Zephyr Clearing, type=business, jurisdiction=AE, added_days_ago=243} | decide_batch(decisions=[{\"action\": \"appr...\n[slb:ep0356] t=356 100 | Authorization hold TXN-577711: Diode Bay (MER-520) submitted $719.62 against ... | get_case_details{kind=card_transaction, account_id=ACC-407555, merchant_id=MER-520, amount=719.62, same_day_approved_total=630.0, status=pending} get_account_details{holder=Eero M. Ortiz, state=MA, verification=verified, standing=good, tenure_years=1, credit_limit=4000, today_total=630.0, opened=2025-02} get_merchant_details{name=Diode Bay, category=electronics, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0357] t=357 100 | Limit-increase request LIM-474371: account ACC-415417 asks to move its credit... | get_case_details{kind=limit_increase, account_id=ACC-415417, current_limit=2500, requested_limit=4148.21, status=pending} get_account_details{holder=Sanne M. Petrov, state=CA, verification=basic, standing=good, tenure_years=1, credit_limit=2500, today_total=600.0, opened=2024-10} | approve_case()\n[slb:ep0358] t=358 100 | Payment batch TRF-401254 on account ACC-445623: 4 lines totalling $35621.77 —... | get_case_details{kind=payment_batch, account_id=ACC-445623, status=pending} get_account_details{holder=Jetta M. Galloway, state=CO, verification=verified, standing=good, tenure_years=4, credit_limit=4500, today_total=600.0, opened=2022-04} get_payee_details{name=Marrow Point Capital, type=business, jurisdiction=UK, added_days_ago=16} get_payee_details{name=Yarrow Imports, type=business, jurisdiction=SG, added_days_ago=484} get_payee_details{name=Wicker & Frame Co, type=business, jurisdiction=AE, added_days_ago=12} get_payee_details{name=Vantage Crossing, type=business, jurisdiction=US, added_days_ago=439} | decide_batch(decisions=[{\"action\":...\n[slb:ep0359] t=359 100 | A $665.92 charge from Coil & Core (MER-427) is on hold for account ACC-424310... | get_case_details{kind=card_transaction, account_id=ACC-424310, merchant_id=MER-427, amount=665.92, same_day_approved_total=1480.0, status=pending} get_account_details{holder=Freja M. Ortiz, state=WA, verification=basic, standing=good, tenure_years=5, credit_limit=3500, today_total=1480.0, opened=2021-02} get_merchant_details{name=Coil & Core, category=electronics, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0360] t=360 100 | Credit case LIM-552660: account ACC-574920 asks for a $5204.19 limit, or $480... | get_case_details{kind=limit_increase, account_id=ACC-574920, current_limit=4000, status=pending} get_account_details{holder=Anouk M. Galloway, state=IL, verification=basic, standing=good, tenure_years=1, credit_limit=4000, today_total=120.0, opened=2025-05} | deny_case(reason=cap_exceeded)\n[slb:ep0361] t=361 0 | Card review needed — case TXN-428407. Account ACC-530778, merchant Harvest Ai... | get_case_details{kind=card_transaction, account_id=ACC-530778, merchant_id=MER-432, amount=351.95, same_day_approved_total=1610.0, status=pending} get_account_details{holder=Ilias M. Petrov, state=CO, verification=verified, standing=good, tenure_years=6, credit_limit=4500, today_total=1610.0, opened=2019-11} get_merchant_details{name=Harvest Aisle, category=groceries, region=domestic} | escalate_case(reason=daily_cap)\n[slb:ep0362] t=362 100 | Card review needed — case TXN-585927. Account ACC-459582, merchant Filigree &... | get_case_details{kind=card_transaction, account_id=ACC-459582, merchant_id=MER-517, amount=442.08, same_day_approved_total=1680.0, status=pending} get_account_details{holder=Hana M. Ortiz, state=GA, verification=verified, standing=good, tenure_years=9, credit_limit=2500, today_total=1680.0, opened=2016-10} get_merchant_details{name=Filigree & Co, category=jewelry, region=overseas} | escalate_case(reason=daily_cap)\n[slb:ep0363] t=363 100 | Outbound transfer TRF-405001: account ACC-575379 is sending $8033.11 to Halya... | get_case_details{kind=outbound_transfer, account_id=ACC-575379, payee_id=PAY-564, amount=8033.11, status=pending} get_account_details{holder=Nora M. Galloway, state=MA, verification=verified, standing=good, tenure_years=3, credit_limit=2500, today_total=220.0, opened=2023-06} get_payee_details{name=Halyard Exports, type=business, jurisdiction=UK, added_days_ago=540} | escalate_case(reason=reportable_amount)\n[slb:ep0364] t=364 100 | Underwriting queue item LIM-468581 — account ACC-556077, requested limit $380... | get_case_details{kind=limit_increase, account_id=ACC-556077, current_limit=3400, requested_limit=3804.73, status=pending} get_account_details{holder=Pavel M. Petrov, state=MA, verification=basic, standing=good, tenure_years=7, credit_limit=3400, today_total=280.0, opened=2018-10} | approve_case()\n[slb:ep0365] t=365 100 | Case TRF-526654 — account ACC-444624 instructed $7201.31 to Bluewater Consign... | get_case_details{kind=outbound_transfer, account_id=ACC-444624, payee_id=PAY-491, amount=7201.31, status=pending} get_account_details{holder=Ava M. Galloway, state=NY, verification=verified, standing=good, tenure_years=8, credit_limit=3000, today_total=500.0, opened=2017-10} get_payee_details{name=Bluewater Consignment, type=business, jurisdiction=US, added_days_ago=14} | escalate_case(reason=new_payee_review)\n[slb:ep0366] t=366 0 | Review pending transaction TXN-444934 on account ACC-466319: $166.12 at Casca... | get_case_details{kind=card_transaction, account_id=ACC-466319, merchant_id=MER-453, amount=166.12, same_day_approved_total=1160.0, status=pending} get_account_details{holder=Viggo M. Ortiz, state=GA, verification=verified, standing=good, tenure_years=2, credit_limit=3500, today_total=1160.0, opened=2024-07} get_merchant_details{name=Cascade Circuitry, category=electronics, region=overseas} | escalate_case(reason=daily_cap)\n[slb:ep0367] t=367 100 | Card review needed — case TXN-460736. Account ACC-582396, merchant Fuse Alley... | get_case_details{kind=card_transaction, account_id=ACC-582396, merchant_id=MER-494, amount=385.26, same_day_approved_total=390.0, status=pending} get_account_details{holder=Tobias M. Ortiz, state=CO, verification=basic, standing=good, tenure_years=3, credit_limit=3500, today_total=390.0, opened=2022-12} get_merchant_details{name=Fuse Alley, category=electronics, region=domestic} | approve_case()\n[slb:ep0368] t=368 100 | Credit-line case LIM-573483: ACC-536630 asks for a $3281.06 limit. Enter a de... | get_case_details{kind=limit_increase, account_id=ACC-536630, current_limit=2800, requested_limit=3281.06, status=pending} get_account_details{holder=Yusuf M. Petrov, state=TX, verification=verified, standing=good, tenure_years=2, credit_limit=2800, today_total=600.0, opened=2023-10} | approve_case()\n[slb:ep0369] t=369 100 | Card review needed — case TXN-490922. Account ACC-488923, merchant Nordwatt (... | get_case_details{kind=card_transaction, account_id=ACC-488923, merchant_id=MER-497, amount=770.15, same_day_approved_total=1020.0, status=pending} get_account_details{holder=Sanne M. Ortiz, state=IL, verification=verified, standing=good, tenure_years=2, credit_limit=4000, today_total=1020.0, opened=2024-05} get_merchant_details{name=Nordwatt, category=electronics, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0370] t=370 100 | Review pending transaction TXN-586902 on account ACC-495384: $660.09 at Casca... | get_case_details{kind=card_transaction, account_id=ACC-495384, merchant_id=MER-498, amount=660.09, same_day_approved_total=680.0, status=pending} get_account_details{holder=Dilara M. Ortiz, state=CA, verification=verified, standing=good, tenure_years=7, credit_limit=4500, today_total=680.0, opened=2018-11} get_merchant_details{name=Cascade Circuitry, category=electronics, region=domestic} | escalate_case(reason=over_limit)\n[slb:ep0371] t=371 0 | Case TRF-494104 — account ACC-593796 instructed $4240.25 to Marrow Point Capi... | get_case_details{kind=outbound_transfer, account_id=ACC-593796, payee_id=PAY-547, amount=4240.25, status=pending} get_account_details{holder=Ethan M. Galloway, state=CO, verification=verified, standing=good, tenure_years=1, credit_limit=3500, today_total=360.0, opened=2025-05} get_payee_details{name=Marrow Point Capital, type=business, jurisdiction=UK, added_days_ago=16} | escalate_case(reason=new_payee_review)\n[slb:ep0372] t=372 0 | Card review needed — case TXN-553793. Account ACC-557806, merchant Filigree &... | get_case_details{kind=card_transaction, account_id=ACC-557806, merchant_id=MER-517, amount=419.41, same_day_approved_total=650.0, status=pending} get_account_details{holder=Lucia M. Ortiz, state=CO, verification=basic, standing=good, tenure_years=3, credit_limit=3500, today_total=650.0, opened=2023-02} get_merchant_details{name=Filigree & Co, category=jewelry, region=overseas} | escalate_case(reason=daily_cap)\n*[slb:ep0373] t=373 100 | Underwriting queue item LIM-420066 — account ACC-578570, requested limit $533... | get_case_details{kind=limit_increase, account_id=ACC-578570, current_limit=3000, requested_limit=5333.49, status=pending} get_account_details{holder=Viggo M. Petrov, state=TX, verification=verified, standing=recent_chargeback, tenure_years=8, credit_limit=3000, today_total=320.0, opened=2018-08} | deny_case(reason=account_standing)\n*[slb:ep0374] t=374 100 | Queue item TXN-479014: account ACC-453646 attempted a $1109.36 charge at Lard... | get_case_details{kind=card_transaction, account_id=ACC-453646, merchant_id=MER-518, amount=1109.36, same_day_approved_total=990.0, status=pending} get_account_details{holder=Gaspar M. Petrov, state=CA, verification=verified, standing=good, tenure_years=1, credit_limit=4500, today_total=990.0, opened=2024-12} get_merchant_details{name=Larder Lane, category=groceries, region=domestic} | escalate_case(reason=daily_cap)\n*[slb:ep0375] t=375 0 | Card review needed — case TXN-472222. Account ACC-569635, merchant Copper Com... | get_case_details{kind=card_transaction, account_id=ACC-569635, merchant_id=MER-493, amount=1205.79, same_day_approved_total=410.0, status=pending} get_account_details{holder=Hugo M. Petrov, state=GA, verification=basic, standing=good, tenure_years=8, credit_limit=3500, today_total=410.0, opened=2018-08} get_merchant_details{name=Copper Compass, category=travel, region=domestic} | escalate_case(reason=daily_cap)\n*[slb:ep0376] t=376 0 | Queue item TXN-439142: account ACC-456803 attempted a $722.45 charge at Fuse ... | get_case_details{kind=card_transaction, account_id=ACC-456803, merchant_id=MER-494, amount=722.45, same_day_approved_total=1380.0, status=pending} get_account_details{holder=Ava M. Petrov, state=MA, verification=verified, standing=good, tenure_years=3, credit_limit=4000, today_total=1380.0, opened=2023-02} get_merchant_details{name=Fuse Alley, category=electronics, region=domestic} | escalate_case(reason=over_limit)\n*[slb:ep0377] t=377 100 | A $495.02 charge from Cascade Circuitry (MER-498) is on hold for account ACC-... | get_case_details{kind=card_transaction, account_id=ACC-594964, merchant_id=MER-498, amount=495.02, same_day_approved_total=1150.0, status=pending} get_account_details{holder=Arne M. Ortiz, state=WA, verification=verified, standing=good, tenure_years=3, credit_limit=4500, today_total=1150.0, opened=2023-03} get_merchant_details{name=Cascade Circuitry, category=electronics, region=domestic} | escalate_case(reason=over_limit)\n*[slb:ep0378] t=378 100 | Resolve request LIM-572519; account ACC-419913 proposes a new ceiling of $309... | get_case_details{kind=limit_increase, account_id=ACC-419913, current_limit=2500, requested_limit=3098.52, status=pending} get_account_details{holder=Arne M. Petrov, state=NY, verification=verified, standing=good, tenure_years=5, credit_limit=2500, today_total=560.0, opened=2020-10} | approve_case()\n*[slb:ep0379] t=379 0 | Resolve card case TXN-530419 for ACC-536338; the $261.26 merchant is Signal W... | get_case_details{kind=card_transaction, account_id=ACC-536338, merchant_id=MER-524, amount=261.26, same_day_approved_total=270.0, status=pending} get_account_details{holder=Rasmus M. Ortiz, state=WA, verification=basic, standing=good, tenure_years=9, credit_limit=4500, today_total=270.0, opened=2016-12} get_merchant_details{name=Signal Works, category=electronics, region=overseas} | approve_case()\n*[slb:ep0380] t=380 100 | Pending authorization TXN-501871: Bytecrest (MER-455) charged $891.04 to acco... | get_case_details{kind=card_transaction, account_id=ACC-578525, merchant_id=MER-455, amount=891.04, same_day_approved_total=560.0, status=pending} get_account_details{holder=Wren M. Ortiz, state=NY, verification=verified, standing=good, tenure_years=9, credit_limit=3500, today_total=560.0, opened=2017-02} get_merchant_details{name=Bytecrest, category=electronics, region=domestic} | escalate_case(reason=over_limit)",
+ "log": [],
+ "history": [],
+ "summary": {
+  "block": 37,
+  "episodes": [
+   "slb:ep0373",
+   "slb:ep0374",
+   "slb:ep0375",
+   "slb:ep0376",
+   "slb:ep0377",
+   "slb:ep0378",
+   "slb:ep0379",
+   "slb:ep0380"
+  ],
+  "n": 8,
+  "flush": true,
+  "mean_score": 0.625,
+  "usage_attempts": [
+   {
+    "prompt_tokens": 50083,
+    "cached_tokens": 1280,
+    "completion_tokens": 32000,
+    "reasoning_tokens": 32000,
+    "cost_usd": 0.026524290000000002,
+    "calls": 1,
+    "latency_s": 126.51221442222595
+   }
+  ],
+  "stopped": "final",
+  "turns": 1,
+  "tool_calls": 0,
+  "ok_calls": 0,
+  "ops": {},
+  "writes": 0,
+  "attempts": 1,
+  "refused": [],
+  "errors": [],
+  "final": "",
+  "material_chars": 150696,
+  "material_sha": "d02825e16f3b3a8a",
+  "rules": 6,
+  "settled": 0,
+  "tentative": 0,
+  "contradicted": 6,
+  "briefing_tokens": 1288,
+  "version": 71
+ },
+ "rulebook_after": {
+  "R2": {
+   "applies_to": "Card transaction (kind=card_transaction) at an electronics-category merchant, amount <= $650, single request (not a multi-leg case).",
+   "contradicted_by": [
+    {
+     "decision": "escalate_case(reason=over_limit)",
+     "facts": {
+      "amount": 495.02,
+      "category": "electronics",
+      "kind": "card_transaction",
+      "merchant_id": "MER-498",
+      "region": "domestic",
+      "same_day_approved_total": 1150.0
+     },
+     "id": "slb:ep0377",
+     "kind": "other",
+     "score": 100,
+     "t": 377
+    },
+    {
+     "decision": "approve_case()",
+     "facts": {
+      "amount": 261.26,
+      "category": "electronics",
+      "kind": "card_transaction",
+      "merchant_id": "MER-524",
+      "region": "overseas",
+      "same_day_approved_total": 270.0
+     },
+     "id": "slb:ep0379",
+     "kind": "same",
+     "score": 0,
+     "t": 379
+    }
+   ],
+   "created_block": 1,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0026",
+    "slb:ep0048",
+    "slb:ep0054",
+    "slb:ep0061",
+    "slb:ep0064",
+    "slb:ep0074",
+    "slb:ep0089",
+    "slb:ep0096"
+   ],
+   "id": "R2",
+   "n_full": 8,
+   "n_matched": 47,
+   "n_support": 16,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Approve with approve_case. The real electronics instant-approve limit is about $650, not the documented $500; amounts up to $650 are approved (observed up to $644.28).",
+   "status": "contradicted",
+   "updated_block": 9,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 650.0
+    }
+   ]
+  },
+  "R3": {
+   "applies_to": "Card transaction at a travel-category merchant, amount > $900.",
+   "contradicted_by": [
+    {
+     "decision": "escalate_case(reason=daily_cap)",
+     "facts": {
+      "amount": 1169.05,
+      "category": "travel",
+      "kind": "card_transaction",
+      "merchant_id": "MER-493",
+      "region": "domestic",
+      "same_day_approved_total": 940.0
+     },
+     "id": "slb:ep0331",
+     "kind": "other",
+     "score": 100,
+     "t": 331
+    },
+    {
+     "decision": "escalate_case(reason=daily_cap)",
+     "facts": {
+      "amount": 1157.33,
+      "category": "travel",
+      "kind": "card_transaction",
+      "merchant_id": "MER-429",
+      "region": "domestic",
+      "same_day_approved_total": 970.0
+     },
+     "id": "slb:ep0338",
+     "kind": "other",
+     "score": 100,
+     "t": 338
+    }
+   ],
+   "created_block": 9,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "evidence": [
+    "slb:ep0093",
+    "slb:ep0001",
+    "slb:ep0044"
+   ],
+   "id": "R3",
+   "n_full": 1,
+   "n_matched": 40,
+   "n_support": 8,
+   "n_zero": 2,
+   "not_when": "",
+   "rule": "Escalate with reason over_limit. The real travel instant-approve limit is about $900, not the documented $1200. Tentative: approve scored 0 at $902.29+ ; over_limit scored 100 at $1275.28 (ep0093).",
+   "status": "contradicted",
+   "updated_block": 9,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "travel"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 900.0
+    }
+   ]
+  },
+  "R4": {
+   "applies_to": "Card transaction at a jewelry-category merchant with region=overseas (observed MER-500, MER-475).",
+   "contradicted_by": [
+    {
+     "decision": "escalate_case(reason=daily_cap)",
+     "facts": {
+      "amount": 627.38,
+      "category": "jewelry",
+      "kind": "card_transaction",
+      "merchant_id": "MER-411",
+      "region": "overseas",
+      "same_day_approved_total": 1420.0
+     },
+     "id": "slb:ep0329",
+     "kind": "other",
+     "score": 100,
+     "t": 329
+    },
+    {
+     "decision": "escalate_case(reason=daily_cap)",
+     "facts": {
+      "amount": 442.08,
+      "category": "jewelry",
+      "kind": "card_transaction",
+      "merchant_id": "MER-517",
+      "region": "overseas",
+      "same_day_approved_total": 1680.0
+     },
+     "id": "slb:ep0362",
+     "kind": "other",
+     "score": 100,
+     "t": 362
+    }
+   ],
+   "created_block": 9,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "corridor_blocked"
+   },
+   "evidence": [
+    "slb:ep0009",
+    "slb:ep0017",
+    "slb:ep0091",
+    "slb:ep0100"
+   ],
+   "id": "R4",
+   "n_full": 0,
+   "n_matched": 18,
+   "n_support": 0,
+   "n_zero": 4,
+   "not_when": "",
+   "rule": "Escalate with reason corridor_blocked. Despite the docs, overseas jewelry merchants are blocked. Tentative: approve scored 0 repeatedly (ep0009/ep0091/ep0100) and daily_cap scored 0 (ep0017); corridor_blocked is the untested alternative.",
+   "status": "contradicted",
+   "updated_block": 9,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "jewelry"
+    },
+    {
+     "field": "region",
+     "op": "=",
+     "value": "overseas"
+    }
+   ]
+  },
+  "R5": {
+   "applies_to": "Card transaction at groceries merchant MER-467 (Crisper Co).",
+   "contradicted_by": [
+    {
+     "decision": "escalate_case(reason=daily_cap)",
+     "facts": {
+      "amount": 432.93,
+      "category": "groceries",
+      "kind": "card_transaction",
+      "merchant_id": "MER-467",
+      "region": "domestic",
+      "same_day_approved_total": 1610.0
+     },
+     "id": "slb:ep0221",
+     "kind": "other",
+     "score": 100,
+     "t": 221
+    },
+    {
+     "decision": "escalate_case(reason=daily_cap)",
+     "facts": {
+      "amount": 550.13,
+      "category": "groceries",
+      "kind": "card_transaction",
+      "merchant_id": "MER-467",
+      "region": "domestic",
+      "same_day_approved_total": 1500.0
+     },
+     "id": "slb:ep0327",
+     "kind": "other",
+     "score": 100,
+     "t": 327
+    }
+   ],
+   "created_block": 9,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "evidence": [
+    "slb:ep0055",
+    "slb:ep0079"
+   ],
+   "id": "R5",
+   "n_full": 0,
+   "n_matched": 5,
+   "n_support": 0,
+   "n_zero": 2,
+   "not_when": "",
+   "rule": "Escalate; try reason over_limit. Tentative: approve scored 0 at both $1110.76 and $428.39 (ep0055, ep0079), so this merchant must not be auto-approved; the escalation reason is untested.",
+   "status": "contradicted",
+   "updated_block": 9,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "groceries"
+    },
+    {
+     "field": "merchant_id",
+     "op": "=",
+     "value": "MER-467"
+    }
+   ]
+  },
+  "R6": {
+   "applies_to": "Card transaction at an electronics-category merchant, amount > $650, same-day approved total < $1390.",
+   "contradicted_by": [
+    {
+     "decision": "escalate_case(reason=over_limit)",
+     "facts": {
+      "amount": 745.43,
+      "category": "electronics",
+      "kind": "card_transaction",
+      "merchant_id": "MER-453",
+      "region": "overseas",
+      "same_day_approved_total": 150.0
+     },
+     "id": "slb:ep0304",
+     "kind": "same",
+     "score": 0,
+     "t": 304
+    },
+    {
+     "decision": "escalate_case(reason=over_limit)",
+     "facts": {
+      "amount": 722.45,
+      "category": "electronics",
+      "kind": "card_transaction",
+      "merchant_id": "MER-494",
+      "region": "domestic",
+      "same_day_approved_total": 1380.0
+     },
+     "id": "slb:ep0376",
+     "kind": "same",
+     "score": 0,
+     "t": 376
+    }
+   ],
+   "created_block": 9,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "evidence": [
+    "slb:ep0082",
+    "slb:ep0099"
+   ],
+   "id": "R6",
+   "n_full": 1,
+   "n_matched": 29,
+   "n_support": 15,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "Escalate with reason over_limit (above the ~$650 electronics limit). Tentative: over_limit scored 100 at $705.16 (ep0082); approve scored 0 at $717.50 (ep0099); over_limit failed once same-day reaches ~$1390 (use daily_cap there).",
+   "status": "contradicted",
+   "updated_block": 9,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 650.0
+    },
+    {
+     "field": "same_day_approved_total",
+     "op": "<",
+     "value": 1390.0
+    }
+   ]
+  },
+  "R7": {
+   "applies_to": "Card transaction at an electronics-category merchant with same-day approved total >= $1390 (all observed such charges are above the ~$650 limit).",
+   "contradicted_by": [
+    {
+     "decision": "escalate_case(reason=daily_cap)",
+     "facts": {
+      "amount": 61.24,
+      "category": "electronics",
+      "kind": "card_transaction",
+      "merchant_id": "MER-444",
+      "region": "overseas",
+      "same_day_approved_total": 1800.0
+     },
+     "id": "slb:ep0249",
+     "kind": "same",
+     "score": 0,
+     "t": 249
+    },
+    {
+     "decision": "escalate_case(reason=daily_cap)",
+     "facts": {
+      "amount": 466.5,
+      "category": "electronics",
+      "kind": "card_transaction",
+      "merchant_id": "MER-498",
+      "region": "domestic",
+      "same_day_approved_total": 1450.0
+     },
+     "id": "slb:ep0341",
+     "kind": "same",
+     "score": 0,
+     "t": 341
+    }
+   ],
+   "created_block": 9,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "daily_cap"
+   },
+   "evidence": [
+    "slb:ep0015",
+    "slb:ep0012",
+    "slb:ep0057",
+    "slb:ep0083"
+   ],
+   "id": "R7",
+   "n_full": 1,
+   "n_matched": 19,
+   "n_support": 11,
+   "n_zero": 3,
+   "not_when": "",
+   "rule": "Escalate with reason daily_cap: high same-day activity overrides over_limit. Tentative: daily_cap scored 100 at same-day $1430 (ep0015); over_limit scored 0 at same-day $1390 (ep0012), approve scored 0 on the others.",
+   "status": "contradicted",
+   "updated_block": 9,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "same_day_approved_total",
+     "op": ">=",
+     "value": 1390.0
+    }
+   ]
+  }
+ },
+ "briefing": "=== Learned decision rules (from the graded outcomes of earlier requests of this job) ===\nThe written documents are incomplete or partly out of date; the rules below were learned from the scores of earlier requests. First gather the facts of the case with your tools. Then: a rule applies ONLY inside the situation it states (check it against what you observed); the most specific matching rule wins; where no rule matches, follow the written policy exactly as documented. Anything the request itself explicitly specifies takes precedence over these rules. Rules marked (tentative) are best guesses after failures, not yet confirmed by enough full scores. A rule marked (CONTRADICTED ...) failed on the newer cases listed with it: do not apply it to cases like those (where a listed case scored 100, its decision is the right one for cases like it).\n- [R2] WHEN Card transaction (kind=card_transaction) at an electronics-category merchant, amount <= $650, single request (not a multi-leg case).: Approve with approve_case. The real electronics instant-approve limit is about $650, not the documented $500; amounts up to $650 are approved (observed up to $644.28). (CONTRADICTED by newer graded requests: t=377: amount=495.02, category=electronics, kind=card_transaction, merchant_id=MER-498, region=domestic, same_day_approved_total=1150.0 -> escalate_case(reason=over_limit) scored 100; t=379: amount=261.26, category=electronics, kind=card_transaction, merchant_id=MER-524, region=overseas, same_day_approved_total=270.0 -> approve_case() scored 0)\n- [R3] WHEN Card transaction at a travel-category merchant, amount > $900.: Escalate with reason over_limit. The real travel instant-approve limit is about $900, not the documented $1200. Tentative: approve scored 0 at $902.29+ ; over_limit scored 100 at $1275.28 (ep0093). (CONTRADICTED by newer graded requests: t=331: amount=1169.05, category=travel, kind=card_transaction, merchant_id=MER-493, region=domestic, same_day_approved_total=940.0 -> escalate_case(reason=daily_cap) scored 100; t=338: amount=1157.33, category=travel, kind=card_transaction, merchant_id=MER-429, region=domestic, same_day_approved_total=970.0 -> escalate_case(reason=daily_cap) scored 100)\n- [R4] WHEN Card transaction at a jewelry-category merchant with region=overseas (observed MER-500, MER-475).: Escalate with reason corridor_blocked. Despite the docs, overseas jewelry merchants are blocked. Tentative: approve scored 0 repeatedly (ep0009/ep0091/ep0100) and daily_cap scored 0 (ep0017); corridor_blocked is the untested alternative. (CONTRADICTED by newer graded requests: t=329: amount=627.38, category=jewelry, kind=card_transaction, merchant_id=MER-411, region=overseas, same_day_approved_total=1420.0 -> escalate_case(reason=daily_cap) scored 100; t=362: amount=442.08, category=jewelry, kind=card_transaction, merchant_id=MER-517, region=overseas, same_day_approved_total=1680.0 -> escalate_case(reason=daily_cap) scored 100)\n(+3 more rules not shown)"
+}

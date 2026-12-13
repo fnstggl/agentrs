@@ -170,3 +170,91 @@ Reported without a criterion: everything per window, R2B vs R0 / R1, executor to
 
 A miss is reported as a miss and diagnosed from the stored traces, rulebooks and skill records only: no change, no
 re-run, no second attempt.
+
+## Deviations (added after the start of the measured runs; everything above is as written before them)
+
+### D1, 2026-12-13 about 02:55 UTC -- banking_l2: caps raised, streams resumed; retail_l1 dropped or shrunk
+
+What happened. The banking_l2 streams of R2B and R2BS were stopped in window 3 by their per-run caps (R2B at
+serving position 325 of 500 with 1.0167 of 1.00 USD, R2BS at 326 with 0.8855 of 0.86; R1 finished all 500 for
+0.578). `run.py` reports a cap that is reached inside an episode as "executor error" (exit 5), so the launcher
+resumed each stream 8 times (no paid call: the cap refuses before the call) and stopped. Cause of the cost: the block
+learner's session cost about 0.025 USD instead of the 0.010 of banking_l1 -- in 29 of 30 (R2B) and 26 of 31 (R2BS)
+sessions the learner's reasoning used the whole 32,000-token output limit and the session ended without a tool
+call. Following the rule above ("not restarted or topped up") I wrote `LEARN_DONE` by hand and started the tests of
+windows 0-2.
+
+Instruction received from the coordinating agent at that point (after the serving scores of the stopped streams
+were visible to me and to it): a cap stop is a budget stop; raise the caps of these two run ids and resume the
+streams from their checkpoints so that banking_l2 is complete (all 5 windows, all arms), within the 7.00 USD total;
+if the total cannot also cover retail_l1, drop or shrink retail_l1 and say so. This replaces the "not restarted or
+topped up" rule and the "retail_l1 with what remains, caps by retail_caps.py" rule above.
+
+What is done (`experiments/swm3/gen/finish_b2.sh`, not in the snapshot; same snapshot code, same arm specs, same
+plan sha):
+- learning caps raised: R2B 1.00 -> 1.75, R2BS 0.86 -> 1.55; the streams resume at the checkpointed position (no
+  served task is re-run). Test caps per shard raised 0.19 -> 0.32 (a test row costs about 0.00074 USD here, so the
+  387 x 4 rows need about 0.19 per shard). Worst case for banking_l2 under the new caps: 5.80 USD.
+- the test shards (still 6, same unit assignment) run at most 3 at a time and the live system roots are removed
+  after learning (VM disk: 2.2 GB free during the window-2 tests).
+- Resume artifacts that cannot be undone and are reported: on every resume `run.py` walks the windows from 0 and
+  flushes the pending partial block, so the block learner ran on partial blocks in mid-window (R2B: blocks of 1 and
+  11 instead of 12 in window 3; R2BS: 5, 1, 10 in window 2 and 1 in window 3), and two of those R2BS sessions ended
+  with an error (one network `IncompleteRead` during a host sleep, one cap refusal), so their 5 + 1 episodes had no
+  learner session (they remain in the machine check's episode table).
+- The four criteria for banking_l2 are evaluated on the completed scenario as written; the deviation (streams
+  interrupted by a cap and resumed) is reported with them.
+
+retail_l1. After banking_l2 is complete about 2.3 USD is expected to remain. At the banking_l2 rates
+(R1 0.00116, R2B 0.0031, R2BS 0.0027 USD per serving task, 0.003 per test task for four arms) the whole retail_l1
+scenario needs about 6.2 USD: it cannot be run. What is done with retail_l1 is decided and written here (D2) when
+banking_l2 has ended and the exact remainder is known, before any paid retail call.
+
+### D2, 2026-12-13 about 03:15 UTC -- retail_l1 reduced to two arms (written before any paid retail_l1 call)
+
+Instruction relayed by the coordinating agent as coming from the user: fewer arms, faster information. banking_l2
+is finished as in D1 (all 5 windows, the four arms already started, no second stream). retail_l1 is run with ONLY
+two arms, R1 (notes) and R2BS (the full system), one stream each: no R0, no R2B, no second streams.
+Reason: the user asked for faster, less redundant tests. Consequences, stated plainly:
+- on retail_l1 the contribution of skills (R2BS vs R2B) and the plain-agent floor (R0) are NOT measured;
+- criteria K1 and K2 (both against R2B) cannot be evaluated on retail_l1 and are reported as "not measured", not
+  as passed. K3 (R2BS Hidden >= 85 over all windows) and K4 (R2BS - R1 > 0, CI excluding 0) are evaluated as
+  written. Own actions, turns, tokens and cost of R2BS are reported against R1 only.
+- the second-stream rule and `retail_caps.py` / `all.sh retail_l1` above are not used.
+
+Run `p3x_slb_gen_retail_l1_m1`: `--scenario retail_l1`, all 6 windows, `--arms R1 R2BS=<B+skills_auto=true+
+skills_thick=true+rules_guard=true>`, same model flags; launcher `experiments/swm3/gen/retail2.sh` (not in the
+snapshot; same snapshot code through `full/live.sh`).
+
+Budget (total cap unchanged: 6.95 of 7.00 in the gate). Ledger now: 2.96 USD plus the calls of the last minutes.
+banking_l2 can still spend up to 5.80 under its D1 caps (expected about 4.8). Expected retail cost at the
+banking_l2 rates: R1 720 x 0.00116 = 0.83; R2BS 720 x 0.0027 = 1.96 if the block learner again exhausts its output
+limit in most sessions, about 0.85 if it behaves as on banking_l1; tests 384 x 2 rows x 0.00074 = 0.57. So
+retail_l1 fits completely only in the cheaper case; this is known before the run.
+- The R1 stream starts now, in parallel with the rest of banking_l2, cap 1.00 (5.80 + 1.00 <= 6.95).
+- The R2BS stream starts when banking_l2 has completely ended (streams, tests, analysis), with
+  cap = 6.95 - ledger total of `p3x_slb_gen_*` - (1.00 - R1 spend, if R1 is still running) - 0.60 (test reserve),
+  rounded down to a cent. Test shards: 4 (at most 2-3 at a time, VM disk), cap per shard = what then remains / 4.
+- There is nothing left to top up with: if the R2BS stream is stopped by its cap, the windows completed by BOTH
+  arms are tested and reported, retail_l1 is reported as incomplete and K3 / K4 as not evaluable on the whole
+  scenario.
+
+### D3, 2026-12-13 about 11:25 UTC -- retail_l1 R2BS: cap and test scope (written before the first paid retail_l1 R2BS call)
+
+State. banking_l2 is complete (all 5 windows, 387 x 4 test rows, analysis in
+`p3x_slb_gen_banking_l2_m1/gen_report.txt`); it cost 4.86 USD (R1 0.58, R2B 1.66, R2BS 1.46, tests 1.17). The
+retail_l1 R1 stream is complete (720 serving tasks, 0.98 USD; its serving scores are known to me: Hidden 0-9% per
+window, Fully Specified 89-100%). Ledger total of `p3x_slb_gen_*`: 5.8455; left under the 6.95 gate: 1.10 USD.
+The whole retail_l1 R2BS stream (0.85-1.96 expected) plus 768 test rows does not fit. retail_l1 will be INCOMPLETE;
+K3 and K4 will be reported as not evaluable on the whole scenario, whatever the windows that exist show.
+
+Change to D2: D2 reserved 0.60 for tests, sized for all 384 test tasks of both arms. With an incomplete R2BS stream
+most of that would be spent on R1 test rows of windows R2BS never reaches. Instead:
+- R2BS stream cap 0.80 (one run, no resume with a higher cap). It will be stopped by the cap inside some window.
+- Tests only for the windows 0..k whose serving stream BOTH arms completed, selected with `run.py test --limit`
+  (units are in window order; 44 / 108 / 172 test tasks for k = 0 / 1 / 2, i.e. 11 / 27 / 43 units per shard with 4
+  shards); both arms on the same tasks; total test cap 0.30 (0.075 per shard), lowered if less remains.
+- Reported for retail_l1: per window and over the tested windows -- Hidden, Fully Specified, own actions, turns,
+  tokens, cost for R1 and R2BS, the paired difference R2BS - R1 with bootstrap CI (descriptive, on the tested
+  windows only), serving curves, skills admitted, rule counts. No criterion is declared passed or failed on a
+  partial scenario.

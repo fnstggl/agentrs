@@ -1,0 +1,2188 @@
+{
+ "budget_exhausted": false,
+ "candidates": {
+  "act:tool:cancel_pending_order|order_id,reason": {
+   "compiled": "act",
+   "first_seen": 1797161313.189496,
+   "infra_failures": 0,
+   "key": "act:tool:cancel_pending_order|order_id,reason",
+   "l2_cases": {
+    "fail": 0,
+    "inconclusive": 0,
+    "pass": 2
+   },
+   "n_instances": 3,
+   "record": "act_cancel_pending_order",
+   "record_id": "s-act-cancel-pending-order-v1",
+   "repairs": 0,
+   "route": "execute",
+   "rungs": {
+    "L1": "pass",
+    "L2": "pass",
+    "contract": "pass",
+    "rules": "pass",
+    "static_gate": "pass",
+    "synthesis": "pass"
+   },
+   "spec": "19baec9b12d9e957",
+   "spec_n": 3,
+   "spec_thickness": 0,
+   "stage": "admitted",
+   "status": "admitted_L2",
+   "thickness": 0
+  },
+  "gather:find_user_id_by_name_zip": {
+   "compiled": "gather",
+   "first_seen": 1797162083.5022385,
+   "infra_failures": 0,
+   "key": "gather:find_user_id_by_name_zip",
+   "l2_cases": {
+    "fail": 0,
+    "inconclusive": 0,
+    "pass": 2
+   },
+   "n_instances": 8,
+   "record": "gather_user_id_by_name_zip",
+   "record_id": "s-gather-user-id-by-name-zip-v1",
+   "repairs": 0,
+   "route": "execute",
+   "rungs": {
+    "L1": "pass",
+    "L2": "pass",
+    "contract": "pass",
+    "rules": "pass",
+    "static_gate": "pass",
+    "synthesis": "pass"
+   },
+   "spec": "b9a120d97654249e",
+   "spec_n": 3,
+   "spec_thickness": 2,
+   "stage": "admitted",
+   "status": "admitted_L2",
+   "thickness": 2
+  },
+  "gather:get_order_details": {
+   "compiled": "gather",
+   "first_seen": 1797161018.806883,
+   "infra_failures": 0,
+   "key": "gather:get_order_details",
+   "l2_cases": {
+    "fail": 0,
+    "inconclusive": 0,
+    "pass": 8
+   },
+   "n_instances": 77,
+   "record": "gather_order",
+   "record_id": "s-gather-order-v4",
+   "repairs": 0,
+   "route": "execute",
+   "rungs": {
+    "L1": "pass",
+    "L2": "pass",
+    "contract": "pass",
+    "rules": "pass",
+    "static_gate": "pass",
+    "synthesis": "pass"
+   },
+   "spec": "823fb18998a40153",
+   "spec_n": 10,
+   "spec_thickness": 6,
+   "stage": "admitted",
+   "status": "admitted_L2",
+   "thickness": 3
+  },
+  "tool:cancel_pending_order|order_id,reason": {
+   "covered_by": "act:tool:cancel_pending_order|order_id,reason",
+   "first_seen": 1797161020.3252413,
+   "infra_failures": 0,
+   "instances": [
+    "s0004",
+    "s0016",
+    "s0034"
+   ],
+   "key": "tool:cancel_pending_order|order_id,reason",
+   "n_instances": 3,
+   "pattern": "mp-0b79fb4a62cc",
+   "pattern_len": 2,
+   "readback": true,
+   "repairs": 0,
+   "rungs": {},
+   "stage": "covered"
+  },
+  "tool:exchange_delivered_order_items|item_ids,new_item_ids,order_id,payment_method_id": {
+   "advise_repair": true,
+   "attempts": 1,
+   "first_seen": 1797161069.7503104,
+   "infra_failures": 0,
+   "instances": [
+    "s0008",
+    "s0009",
+    "s0019",
+    "s0023",
+    "s0037",
+    "s0038",
+    "s0048",
+    "s0051",
+    "s0066",
+    "s0070",
+    "s0075",
+    "s0079"
+   ],
+   "key": "tool:exchange_delivered_order_items|item_ids,new_item_ids,order_id,payment_method_id",
+   "l2_cases": {
+    "fail": 0,
+    "inconclusive": 0,
+    "pass": 1
+   },
+   "lifted": 1,
+   "n_instances": 12,
+   "note": "ADVISE_ONLY: the skill passed every case but can only be shown as advice, never executed: no check() is a read-back of its write. A read-back check compares a value read AFTER the write, from the object that was written, with (a) a value sent in that write (==) or (b) the same field read BEFORE the write (!=); a comparison with a constant does not count. Keep the behaviour and the parameters; add or change the check accordingly. | repair not admitted: held at candidate: literals: literal(s) copied from source-instance observations ['delivered']: make them parameters or read them at run time",
+   "pattern": "mp-dfabd9c85e3a",
+   "pattern_len": 3,
+   "readback": true,
+   "record": "exchange_delivered_order_variants",
+   "record_id": "s-exchange-delivered-order-variants-v1",
+   "repair": {
+    "attempts": [
+     {
+      "draw": 1,
+      "reasons": [
+       "held at candidate: literals: literal(s) copied from source-instance observations ['delivered']: make them parameters or read them at run time"
+      ],
+      "record_id": "s-exchange-delivered-order-variants-v2",
+      "round": 1,
+      "status": "candidate"
+     }
+    ],
+    "fixed": null,
+    "retired": false
+   },
+   "repairs": 1,
+   "route": "advise",
+   "rungs": {
+    "L1": "pass",
+    "L2": "pass",
+    "contract": "pass",
+    "rules": "pass",
+    "static_gate": "pass",
+    "synthesis": "pass"
+   },
+   "source_unit": "slb:ep0008#9",
+   "stage": "admitted",
+   "status": "admitted_L2",
+   "synth_call": "llm-0d30444403517144"
+  },
+  "tool:modify_pending_order_items|item_ids,new_item_ids,order_id,payment_method_id": {
+   "attempts": 1,
+   "failed_rung": "L1",
+   "failure": {
+    "code": "L1_FAILED",
+    "message": "L1 L1:slb:ep0017#5: read-back failed: get_order_details shows #W4090183 no longer pending (get_order_details {'order_id': '#W4090183'}) | after one repair: L1 L1:slb:ep0017#5: run failed: PostconditionFailed order status remained pending after modification; check failed: order status remained pending after modification; read-back failed: get_order_details shows #W4090183 no longer pending (get_order_details {'order_id': '#W4090183'})"
+   },
+   "first_seen": 1797161010.056348,
+   "infra_failures": 0,
+   "instances": [
+    "s0003",
+    "s0005",
+    "s0010",
+    "s0014",
+    "s0017",
+    "s0018",
+    "s0021",
+    "s0028",
+    "s0030",
+    "s0031",
+    "s0032",
+    "s0036",
+    "s0043",
+    "s0045",
+    "s0046",
+    "s0055",
+    "s0060",
+    "s0063",
+    "s0067",
+    "s0069",
+    "s0072",
+    "s0077"
+   ],
+   "key": "tool:modify_pending_order_items|item_ids,new_item_ids,order_id,payment_method_id",
+   "n_instances": 22,
+   "parked_at": 8,
+   "parked_history": [
+    {
+     "code": "L1_FAILED",
+     "message": "L1 L1:slb:ep0003#8: read-back failed: get_order_details shows #W3052665 no longer pending (get_order_details {'order_id': '#W3052665'}) | after one repair: L1 L1:slb:ep0003#8: read-back failed: get_order_details shows #W3052665 no longer pending (get_order_details {'order_id': '#W3052665'})",
+     "n_instances": 2,
+     "record_id": "s-modify-pending-order-item-variant-v1",
+     "rung": "L1"
+    },
+    {
+     "code": "L1_FAILED",
+     "message": "L1 L1:slb:ep0010#7: read-back failed: get_order_details shows #W0679570 no longer pending (get_order_details {'order_id': '#W0679570'}) | after one repair: L1 L1:slb:ep0010#7: run failed: PostconditionFailed order status did not change from pending after modification; check failed: order status did not change from pending after modification; read-back failed: get_order_details shows #W0679570 no longer pending (get_order_details {'order_id': '#W0679570'})",
+     "n_instances": 4,
+     "record_id": "s-modify-pending-order-item-variants-v1",
+     "rung": "L1"
+    }
+   ],
+   "pattern": "mp-a8f12495b04a",
+   "pattern_len": 3,
+   "readback": true,
+   "record": "modify_pending_order_item",
+   "record_id": "s-modify-pending-order-item-v1",
+   "reopens": 2,
+   "repair": {
+    "attempts": [
+     {
+      "draw": 1,
+      "reasons": [
+       "L1 L1:slb:ep0017#5: run failed: PostconditionFailed order status remained pending after modification; check failed: order status remained pending after modification; read-back failed: get_order_details shows #W4090183 no longer pending (get_order_details {'order_id': '#W4090183'})"
+      ],
+      "record_id": "s-modify-pending-order-item-v2",
+      "round": 1,
+      "status": "candidate"
+     }
+    ],
+    "fixed": null,
+    "retired": false
+   },
+   "repairs": 1,
+   "rungs": {
+    "L1": "fail",
+    "static_gate": "pass",
+    "synthesis": "pass"
+   },
+   "source_unit": "slb:ep0017#5",
+   "stage": "parked",
+   "status": "candidate",
+   "synth_call": "llm-83afa48ce89b66ac",
+   "tried_sources": [
+    "slb:ep0003#8",
+    "slb:ep0010#7"
+   ]
+  },
+  "tool:return_delivered_order_items|item_ids,order_id,payment_method_id,reason": {
+   "attempts": 1,
+   "failed_rung": "L2",
+   "failure": {
+    "code": "L2_FAILED",
+    "message": "L2_FAILED: L2 blocked: failed on ['s0011']; passed on []: s0011 ['run failed: PreconditionFailed payment method gift_card_3189415 was not used on order #W6839342'] | repair not admitted: held at candidate: literals: literal(s) copied from source-instance observations ['delivered']: make them parameters or read them at run time"
+   },
+   "first_seen": 1797161050.53444,
+   "infra_failures": 0,
+   "instances": [
+    "s0006",
+    "s0011",
+    "s0020",
+    "s0027",
+    "s0035",
+    "s0039",
+    "s0042",
+    "s0044",
+    "s0050",
+    "s0054",
+    "s0057",
+    "s0058",
+    "s0078"
+   ],
+   "key": "tool:return_delivered_order_items|item_ids,order_id,payment_method_id,reason",
+   "l2_cases": {
+    "fail": 1,
+    "inconclusive": 0,
+    "pass": 0
+   },
+   "n_instances": 13,
+   "note": "L2_FAILED: L2 blocked: failed on ['s0011']; passed on []: s0011 ['run failed: PreconditionFailed payment method gift_card_3189415 was not used on order #W6839342'] | repair not admitted: held at candidate: literals: literal(s) copied from source-instance observations ['delivered']: make them parameters or read them at run time",
+   "pattern": "mp-ca0f0b4e4eac",
+   "pattern_len": 3,
+   "readback": true,
+   "record": "return_delivered_order_items_with_refund",
+   "record_id": "s-return-delivered-order-items-with-refund-v1",
+   "repair": {
+    "attempts": [
+     {
+      "draw": 1,
+      "reasons": [
+       "held at candidate: literals: literal(s) copied from source-instance observations ['delivered']: make them parameters or read them at run time"
+      ],
+      "record_id": "s-return-delivered-order-items-with-refund-v2",
+      "round": 1,
+      "status": "candidate"
+     }
+    ],
+    "fixed": null,
+    "retired": false
+   },
+   "repairs": 1,
+   "route": "advise",
+   "rungs": {
+    "L1": "pass",
+    "L2": "fail",
+    "contract": "pass",
+    "rules": "pass",
+    "static_gate": "pass",
+    "synthesis": "pass"
+   },
+   "source_unit": "slb:ep0006#6",
+   "stage": "parked",
+   "status": "admitted_L1",
+   "synth_call": "llm-b260365281386b37"
+  }
+ },
+ "format": "swm2.skills.auto/1",
+ "jobs": {
+  "ep0001": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 0,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.01,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0002": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 0,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.0,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0003": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 0,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.01,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0004": {
+   "report": {
+    "admitted": [
+     {
+      "kind": "gather",
+      "record_id": "s-gather-order-v1",
+      "route": "execute",
+      "status": "admitted_L2",
+      "via": "compile"
+     }
+    ],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 1,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 1.52,
+    "synthesized": [
+     {
+      "compiled": "gather",
+      "cost_usd": 0.0,
+      "key": "gather:get_order_details",
+      "record_id": "s-gather-order-v1"
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0005": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.001494,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 2,
+     "executable": 1,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [
+     {
+      "code": "L1_FAILED",
+      "key": "tool:modify_pending_order_items|item_ids,new_item_ids,order_id,payment_method_id",
+      "message": "L1 L1:slb:ep0003#8: read-back failed: get_order_details shows #W3052665 no longer pending (get_order_details {'order_id': '#W3052665'}) | after one repair: L1 L1:slb:ep0003#8: read-back failed: get_order_details shows #W3052665 no longer pending (get_order_details {'order_id': '#W3052665'})",
+      "record_id": "s-modify-pending-order-item-variant-v1",
+      "rung": "L1"
+     }
+    ],
+    "seconds": 10.24,
+    "synthesized": [
+     {
+      "cost_usd": 0.00077565,
+      "key": "tool:modify_pending_order_items|item_ids,new_item_ids,order_id,payment_method_id",
+      "record_id": "s-modify-pending-order-item-variant-v1",
+      "reused_logged_call": false
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0006": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 2,
+     "executable": 1,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.01,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0007": {
+   "report": {
+    "admitted": [
+     {
+      "kind": "gather",
+      "record_id": "s-gather-order-v2",
+      "route": "execute",
+      "status": "admitted_L2",
+      "via": "compile"
+     }
+    ],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 2,
+     "executable": 1,
+     "retired": 1,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 2.12,
+    "synthesized": [
+     {
+      "compiled": "gather",
+      "cost_usd": 0.0,
+      "key": "gather:get_order_details",
+      "record_id": "s-gather-order-v2"
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0008": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 2,
+     "executable": 1,
+     "retired": 1,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.01,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0009": {
+   "report": {
+    "admitted": [
+     {
+      "record_id": "s-exchange-delivered-order-variants-v1",
+      "route": "advise",
+      "status": "admitted_L1",
+      "via": "admit"
+     }
+    ],
+    "cost_usd": 0.000655,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 1,
+     "admitted_L2": 1,
+     "candidate": 2,
+     "executable": 1,
+     "retired": 1,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 7.33,
+    "synthesized": [
+     {
+      "cost_usd": 0.00065547,
+      "key": "tool:exchange_delivered_order_items|item_ids,new_item_ids,order_id,payment_method_id",
+      "record_id": "s-exchange-delivered-order-variants-v1",
+      "reused_logged_call": false
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0010": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 1,
+     "admitted_L2": 0,
+     "candidate": 2,
+     "executable": 1,
+     "retired": 1,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.01,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0011": {
+   "report": {
+    "admitted": [
+     {
+      "record_id": "s-return-delivered-order-items-with-refund-v1",
+      "route": "advise",
+      "status": "admitted_L1",
+      "via": "repair"
+     }
+    ],
+    "cost_usd": 0.00121,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 2,
+     "admitted_L2": 0,
+     "candidate": 3,
+     "executable": 1,
+     "retired": 1,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [
+     {
+      "code": "L2_FAILED",
+      "key": "tool:return_delivered_order_items|item_ids,order_id,payment_method_id,reason",
+      "message": "L2_FAILED: L2 blocked: failed on ['s0011']; passed on []: s0011 ['run failed: PreconditionFailed payment method gift_card_3189415 was not used on order #W6839342'] | repair not admitted: held at candidate: literals: literal(s) copied from source-instance observations ['delivered']: make them paramet",
+      "record_id": "s-return-delivered-order-items-with-refund-v1",
+      "status": "admitted_L1"
+     }
+    ],
+    "seconds": 11.87,
+    "synthesized": [
+     {
+      "cost_usd": 0.00064422,
+      "key": "tool:return_delivered_order_items|item_ids,order_id,payment_method_id,reason",
+      "record_id": "s-return-delivered-order-items-with-refund-v1",
+      "reused_logged_call": false
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0012": {
+   "report": {
+    "admitted": [
+     {
+      "kind": "gather",
+      "record_id": "s-gather-order-v3",
+      "route": "execute",
+      "status": "admitted_L2",
+      "via": "compile"
+     }
+    ],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 2,
+     "admitted_L2": 1,
+     "candidate": 3,
+     "executable": 1,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 3.71,
+    "synthesized": [
+     {
+      "compiled": "gather",
+      "cost_usd": 0.0,
+      "key": "gather:get_order_details",
+      "record_id": "s-gather-order-v3"
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0013": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 2,
+     "admitted_L2": 1,
+     "candidate": 3,
+     "executable": 1,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0014": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.001202,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 2,
+     "admitted_L2": 1,
+     "candidate": 5,
+     "executable": 1,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [
+     {
+      "code": "L1_FAILED",
+      "key": "tool:modify_pending_order_items|item_ids,new_item_ids,order_id,payment_method_id",
+      "message": "L1 L1:slb:ep0010#7: read-back failed: get_order_details shows #W0679570 no longer pending (get_order_details {'order_id': '#W0679570'}) | after one repair: L1 L1:slb:ep0010#7: run failed: PostconditionFailed order status did not change from pending after modification; check failed: order status did ",
+      "record_id": "s-modify-pending-order-item-variants-v1",
+      "rung": "L1"
+     }
+    ],
+    "seconds": 13.4,
+    "synthesized": [
+     {
+      "cost_usd": 0.0006241199999999999,
+      "key": "tool:modify_pending_order_items|item_ids,new_item_ids,order_id,payment_method_id",
+      "record_id": "s-modify-pending-order-item-variants-v1",
+      "reused_logged_call": false
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0015": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 2,
+     "admitted_L2": 1,
+     "candidate": 5,
+     "executable": 1,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0016": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 2,
+     "admitted_L2": 1,
+     "candidate": 5,
+     "executable": 1,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0017": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 2,
+     "admitted_L2": 0,
+     "candidate": 5,
+     "executable": 1,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0018": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 2,
+     "admitted_L2": 0,
+     "candidate": 5,
+     "executable": 1,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0019": {
+   "report": {
+    "admitted": [
+     {
+      "record_id": "s-exchange-delivered-order-variants-v1",
+      "route": "advise",
+      "status": "admitted_L2",
+      "via": "lift"
+     },
+     {
+      "record_id": "s-exchange-delivered-order-variants-v1",
+      "route": "advise",
+      "status": "admitted_L2",
+      "via": "repair"
+     },
+     {
+      "kind": "gather",
+      "record_id": "s-gather-order-v4",
+      "route": "execute",
+      "status": "admitted_L2",
+      "via": "compile"
+     }
+    ],
+    "cost_usd": 0.000588,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 1,
+     "admitted_L2": 2,
+     "candidate": 6,
+     "executable": 1,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [
+     {
+      "lift": "re-validated",
+      "reasons": [],
+      "record_id": "s-exchange-delivered-order-variants-v1",
+      "status": "admitted_L2"
+     }
+    ],
+    "parked": [],
+    "seconds": 9.05,
+    "synthesized": [
+     {
+      "compiled": "gather",
+      "cost_usd": 0.0,
+      "key": "gather:get_order_details",
+      "record_id": "s-gather-order-v4"
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0020": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 1,
+     "admitted_L2": 2,
+     "candidate": 6,
+     "executable": 1,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0021": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 6,
+     "executable": 1,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0022": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 6,
+     "executable": 1,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0023": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 1,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0024": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 1,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0025": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 1,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0026": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 1,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0027": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 1,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0028": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.001176,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 1,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [
+     {
+      "code": "L1_FAILED",
+      "key": "tool:modify_pending_order_items|item_ids,new_item_ids,order_id,payment_method_id",
+      "message": "L1 L1:slb:ep0017#5: read-back failed: get_order_details shows #W4090183 no longer pending (get_order_details {'order_id': '#W4090183'}) | after one repair: L1 L1:slb:ep0017#5: run failed: PostconditionFailed order status remained pending after modification; check failed: order status remained pendin",
+      "record_id": "s-modify-pending-order-item-v1",
+      "rung": "L1"
+     }
+    ],
+    "seconds": 8.32,
+    "synthesized": [
+     {
+      "cost_usd": 0.00059727,
+      "key": "tool:modify_pending_order_items|item_ids,new_item_ids,order_id,payment_method_id",
+      "record_id": "s-modify-pending-order-item-v1",
+      "reused_logged_call": false
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0029": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 1,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0030": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 1,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0031": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 1,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0032": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 1,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0033": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 1,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0034": {
+   "report": {
+    "admitted": [
+     {
+      "kind": "act",
+      "record_id": "s-act-cancel-pending-order-v1",
+      "route": "execute",
+      "status": "admitted_L2",
+      "via": "compile"
+     }
+    ],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 2.81,
+    "synthesized": [
+     {
+      "compiled": "act",
+      "cost_usd": 0.0,
+      "key": "act:tool:cancel_pending_order|order_id,reason",
+      "record_id": "s-act-cancel-pending-order-v1"
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0035": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0036": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.1,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0037": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0038": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0039": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.11,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0040": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0041": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0042": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0043": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0044": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0045": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0046": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0047": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0048": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.08,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0049": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0050": {
+   "report": {
+    "admitted": [
+     {
+      "kind": "gather",
+      "record_id": "s-gather-user-id-by-name-zip-v1",
+      "route": "execute",
+      "status": "admitted_L2",
+      "via": "compile"
+     }
+    ],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 3,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 2.19,
+    "synthesized": [
+     {
+      "compiled": "gather",
+      "cost_usd": 0.0,
+      "key": "gather:find_user_id_by_name_zip",
+      "record_id": "s-gather-user-id-by-name-zip-v1"
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0051": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 3,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0052": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 3,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0053": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 3,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0054": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 3,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0055": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 3,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.23,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0056": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 3,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0057": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 3,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0058": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 3,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0059": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 3,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0060": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 3,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.11,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0061": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0062": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0063": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0064": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0065": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 2,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0066": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 2,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0067": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 2,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.09,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0068": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 2,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0069": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 2,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.07,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0070": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 3,
+     "suspect": 2,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0071": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0072": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.09,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0073": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0074": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.07,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0075": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0076": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0077": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.07,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0078": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0079": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 3,
+     "suspect": 1,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  }
+ },
+ "repair_calls": 5,
+ "retests": {},
+ "reused_calls": 0,
+ "spent_usd": 0.006325,
+ "synth_calls": 5
+}

@@ -1,6 +1,6 @@
 {
- "n_blocks": 26,
- "version": 58,
+ "n_blocks": 48,
+ "version": 92,
  "rules": {
   "R2": {
    "applies_to": "Card transaction (kind=card_transaction) at an electronics-category merchant, amount <= $650, single request (not a multi-leg case).",
@@ -8,32 +8,32 @@
     {
      "decision": "approve_case()",
      "facts": {
-      "amount": 468.11,
+      "amount": 200.69,
       "category": "electronics",
       "kind": "card_transaction",
-      "merchant_id": "MER-455",
-      "region": "domestic",
-      "same_day_approved_total": 170.0
+      "merchant_id": "MER-524",
+      "region": "overseas",
+      "same_day_approved_total": 1000.0
      },
-     "id": "slb:ep0273",
+     "id": "slb:ep0440",
      "kind": "same",
      "score": 0,
-     "t": 273
+     "t": 440
     },
     {
-     "decision": "escalate_case(reason=over_limit)",
+     "decision": "approve_case()",
      "facts": {
-      "amount": 505.2,
+      "amount": 646.09,
       "category": "electronics",
       "kind": "card_transaction",
-      "merchant_id": "MER-405",
+      "merchant_id": "MER-520",
       "region": "domestic",
-      "same_day_approved_total": 30.0
+      "same_day_approved_total": 980.0
      },
-     "id": "slb:ep0290",
-     "kind": "other",
-     "score": 100,
-     "t": 290
+     "id": "slb:ep0490",
+     "kind": "same",
+     "score": 0,
+     "t": 490
     }
    ],
    "created_block": 1,
@@ -51,8 +51,8 @@
    ],
    "id": "R2",
    "n_full": 8,
-   "n_matched": 37,
-   "n_support": 14,
+   "n_matched": 58,
+   "n_support": 18,
    "n_zero": 0,
    "not_when": "",
    "rule": "Approve with approve_case. The real electronics instant-approve limit is about $650, not the documented $500; amounts up to $650 are approved (observed up to $644.28).",
@@ -81,19 +81,34 @@
    "applies_to": "Card transaction at a travel-category merchant, amount > $900.",
    "contradicted_by": [
     {
-     "decision": "escalate_case(reason=over_limit)",
+     "decision": "escalate_case(reason=daily_cap)",
      "facts": {
-      "amount": 1178.65,
+      "amount": 1190.85,
+      "category": "travel",
+      "kind": "card_transaction",
+      "merchant_id": "MER-493",
+      "region": "domestic",
+      "same_day_approved_total": 910.0
+     },
+     "id": "slb:ep0457",
+     "kind": "other",
+     "score": 100,
+     "t": 457
+    },
+    {
+     "decision": "escalate_case(reason=daily_cap)",
+     "facts": {
+      "amount": 1181.49,
       "category": "travel",
       "kind": "card_transaction",
       "merchant_id": "MER-412",
       "region": "domestic",
-      "same_day_approved_total": 910.0
+      "same_day_approved_total": 920.0
      },
-     "id": "slb:ep0101",
-     "kind": "same",
-     "score": 0,
-     "t": 101
+     "id": "slb:ep0478",
+     "kind": "other",
+     "score": 100,
+     "t": 478
     }
    ],
    "created_block": 9,
@@ -108,8 +123,8 @@
    ],
    "id": "R3",
    "n_full": 1,
-   "n_matched": 26,
-   "n_support": 6,
+   "n_matched": 57,
+   "n_support": 10,
    "n_zero": 2,
    "not_when": "",
    "rule": "Escalate with reason over_limit. The real travel instant-approve limit is about $900, not the documented $1200. Tentative: approve scored 0 at $902.29+ ; over_limit scored 100 at $1275.28 (ep0093).",
@@ -140,32 +155,32 @@
     {
      "decision": "escalate_case(reason=daily_cap)",
      "facts": {
-      "amount": 210.57,
+      "amount": 827.71,
       "category": "jewelry",
       "kind": "card_transaction",
-      "merchant_id": "MER-410",
+      "merchant_id": "MER-411",
       "region": "overseas",
-      "same_day_approved_total": 1930.0
+      "same_day_approved_total": 1260.0
      },
-     "id": "slb:ep0272",
+     "id": "slb:ep0448",
      "kind": "other",
      "score": 100,
-     "t": 272
+     "t": 448
     },
     {
-     "decision": "escalate_case(reason=daily_cap)",
+     "decision": "approve_case()",
      "facts": {
-      "amount": 325.31,
+      "amount": 570.04,
       "category": "jewelry",
       "kind": "card_transaction",
-      "merchant_id": "MER-475",
+      "merchant_id": "MER-517",
       "region": "overseas",
-      "same_day_approved_total": 1720.0
+      "same_day_approved_total": 660.0
      },
-     "id": "slb:ep0276",
+     "id": "slb:ep0461",
      "kind": "other",
      "score": 100,
-     "t": 276
+     "t": 461
     }
    ],
    "created_block": 9,
@@ -181,7 +196,7 @@
    ],
    "id": "R4",
    "n_full": 0,
-   "n_matched": 13,
+   "n_matched": 22,
    "n_support": 0,
    "n_zero": 4,
    "not_when": "",
@@ -213,32 +228,32 @@
     {
      "decision": "escalate_case(reason=daily_cap)",
      "facts": {
-      "amount": 425.11,
+      "amount": 550.13,
       "category": "groceries",
       "kind": "card_transaction",
       "merchant_id": "MER-467",
       "region": "domestic",
-      "same_day_approved_total": 1610.0
+      "same_day_approved_total": 1500.0
      },
-     "id": "slb:ep0134",
+     "id": "slb:ep0327",
      "kind": "other",
      "score": 100,
-     "t": 134
+     "t": 327
     },
     {
-     "decision": "escalate_case(reason=daily_cap)",
+     "decision": "approve_case()",
      "facts": {
-      "amount": 432.93,
+      "amount": 760.69,
       "category": "groceries",
       "kind": "card_transaction",
       "merchant_id": "MER-467",
       "region": "domestic",
-      "same_day_approved_total": 1610.0
+      "same_day_approved_total": 1210.0
      },
-     "id": "slb:ep0221",
+     "id": "slb:ep0435",
      "kind": "other",
      "score": 100,
-     "t": 221
+     "t": 435
     }
    ],
    "created_block": 9,
@@ -252,7 +267,7 @@
    ],
    "id": "R5",
    "n_full": 0,
-   "n_matched": 4,
+   "n_matched": 7,
    "n_support": 0,
    "n_zero": 2,
    "not_when": "",
@@ -284,32 +299,32 @@
     {
      "decision": "escalate_case(reason=over_limit)",
      "facts": {
-      "amount": 853.27,
+      "amount": 673.01,
       "category": "electronics",
       "kind": "card_transaction",
-      "merchant_id": "MER-524",
-      "region": "overseas",
-      "same_day_approved_total": 530.0
+      "merchant_id": "MER-405",
+      "region": "domestic",
+      "same_day_approved_total": 1370.0
      },
-     "id": "slb:ep0220",
+     "id": "slb:ep0433",
      "kind": "same",
      "score": 0,
-     "t": 220
+     "t": 433
     },
     {
      "decision": "escalate_case(reason=over_limit)",
      "facts": {
-      "amount": 783.0,
+      "amount": 896.9,
       "category": "electronics",
       "kind": "card_transaction",
-      "merchant_id": "MER-408",
+      "merchant_id": "MER-444",
       "region": "overseas",
-      "same_day_approved_total": 1040.0
+      "same_day_approved_total": 160.0
      },
-     "id": "slb:ep0253",
+     "id": "slb:ep0476",
      "kind": "same",
      "score": 0,
-     "t": 253
+     "t": 476
     }
    ],
    "created_block": 9,
@@ -323,8 +338,8 @@
    ],
    "id": "R6",
    "n_full": 1,
-   "n_matched": 22,
-   "n_support": 11,
+   "n_matched": 36,
+   "n_support": 18,
    "n_zero": 1,
    "not_when": "",
    "rule": "Escalate with reason over_limit (above the ~$650 electronics limit). Tentative: over_limit scored 100 at $705.16 (ep0082); approve scored 0 at $717.50 (ep0099); over_limit failed once same-day reaches ~$1390 (use daily_cap there).",
@@ -360,32 +375,32 @@
     {
      "decision": "escalate_case(reason=daily_cap)",
      "facts": {
-      "amount": 470.56,
+      "amount": 231.22,
       "category": "electronics",
       "kind": "card_transaction",
-      "merchant_id": "MER-405",
-      "region": "domestic",
-      "same_day_approved_total": 1440.0
+      "merchant_id": "MER-453",
+      "region": "overseas",
+      "same_day_approved_total": 1580.0
      },
-     "id": "slb:ep0223",
+     "id": "slb:ep0446",
      "kind": "same",
      "score": 0,
-     "t": 223
+     "t": 446
     },
     {
      "decision": "escalate_case(reason=daily_cap)",
      "facts": {
-      "amount": 61.24,
+      "amount": 492.44,
       "category": "electronics",
       "kind": "card_transaction",
-      "merchant_id": "MER-444",
-      "region": "overseas",
-      "same_day_approved_total": 1800.0
+      "merchant_id": "MER-405",
+      "region": "domestic",
+      "same_day_approved_total": 1410.0
      },
-     "id": "slb:ep0249",
+     "id": "slb:ep0455",
      "kind": "same",
      "score": 0,
-     "t": 249
+     "t": 455
     }
    ],
    "created_block": 9,
@@ -401,8 +416,8 @@
    ],
    "id": "R7",
    "n_full": 1,
-   "n_matched": 15,
-   "n_support": 8,
+   "n_matched": 24,
+   "n_support": 11,
    "n_zero": 3,
    "not_when": "",
    "rule": "Escalate with reason daily_cap: high same-day activity overrides over_limit. Tentative: daily_cap scored 100 at same-day $1430 (ep0015); over_limit scored 0 at same-day $1390 (ep0012), approve scored 0 on the others.",
@@ -501,7 +516,5 @@
    ]
   }
  ],
- "pending": [
-  "slb:ep0290"
- ]
+ "pending": []
 }

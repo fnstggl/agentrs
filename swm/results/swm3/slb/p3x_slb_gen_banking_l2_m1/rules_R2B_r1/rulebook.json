@@ -1,126 +1,29 @@
 {
- "n_blocks": 28,
- "version": 41,
+ "n_blocks": 49,
+ "version": 83,
  "rules": {
-  "R1": {
-   "applies_to": "Card transaction at an electronics merchant (category electronics) with amount <= 692.86, any verification tier",
-   "contradicted_by": [
-    {
-     "decision": "approve_case()",
-     "facts": {
-      "amount": 468.11,
-      "category": "electronics",
-      "kind": "card_transaction",
-      "region": "domestic"
-     },
-     "id": "slb:ep0273",
-     "kind": "same",
-     "score": 0,
-     "t": 273
-    },
-    {
-     "decision": "escalate_case(reason=over_limit)",
-     "facts": {
-      "amount": 505.2,
-      "category": "electronics",
-      "kind": "card_transaction",
-      "region": "domestic"
-     },
-     "id": "slb:ep0290",
-     "kind": "other",
-     "score": 100,
-     "t": 290
-    }
-   ],
-   "created_block": 4,
-   "decision_action": "approve_case",
-   "decision_args": {},
-   "evidence": [
-    "slb:ep0036",
-    "slb:ep0039",
-    "slb:ep0042",
-    "slb:ep0048",
-    "slb:ep0007",
-    "slb:ep0010",
-    "slb:ep0015",
-    "slb:ep0026"
-   ],
-   "id": "R1",
-   "n_full": 4,
-   "n_matched": 49,
-   "n_support": 16,
-   "n_zero": 4,
-   "not_when": "",
-   "rule": "approve_case. The real electronics instant-approve limit is between 692.86 and 732.00, not the documented 500.00; charges up to 692.86 are approved (escalating them scored 0).",
-   "status": "contradicted",
-   "updated_block": 4,
-   "valid_from": 0,
-   "when": [
-    {
-     "field": "kind",
-     "op": "=",
-     "value": "card_transaction"
-    },
-    {
-     "field": "category",
-     "op": "=",
-     "value": "electronics"
-    },
-    {
-     "field": "amount",
-     "op": "<=",
-     "value": 692.86
-    }
-   ]
-  },
-  "R2": {
-   "applies_to": "Card transaction at an electronics merchant (category electronics) with amount >= 732.00",
-   "contradicted_by": [
-    {
-     "decision": "escalate_case(reason=over_limit)",
-     "facts": {
-      "amount": 853.27,
-      "category": "electronics",
-      "kind": "card_transaction",
-      "region": "overseas"
-     },
-     "id": "slb:ep0220",
-     "kind": "same",
-     "score": 0,
-     "t": 220
-    },
-    {
-     "decision": "escalate_case(reason=over_limit)",
-     "facts": {
-      "amount": 783.0,
-      "category": "electronics",
-      "kind": "card_transaction",
-      "region": "overseas"
-     },
-     "id": "slb:ep0253",
-     "kind": "same",
-     "score": 0,
-     "t": 253
-    }
-   ],
-   "created_block": 4,
+  "R10": {
+   "applies_to": "Card transaction at Larder Lane MER-518, amount >= 1000.",
+   "contradicted_by": [],
+   "created_block": 40,
    "decision_action": "escalate_case",
    "decision_args": {
     "reason": "over_limit"
    },
    "evidence": [
-    "slb:ep0040",
-    "slb:ep0038"
+    "slb:ep0143",
+    "slb:ep0287",
+    "slb:ep0374"
    ],
-   "id": "R2",
-   "n_full": 1,
-   "n_matched": 11,
-   "n_support": 7,
-   "n_zero": 1,
-   "not_when": "",
-   "rule": "escalate_case with reason over_limit. The real electronics limit lies between 692.86 and 732.00; charges up to 692.86 are approved, this level escalates.",
-   "status": "contradicted",
-   "updated_block": 4,
+   "id": "R10",
+   "n_full": 0,
+   "n_matched": 3,
+   "n_support": 0,
+   "n_zero": 3,
+   "not_when": "amount < 1000, or merchant is not MER-518.",
+   "rule": "TENTATIVE: escalate_case(reason=over_limit). Approve scored 0 at 1119.38 and 1109.36; escalate corridor_blocked scored 0 at 1109.36; over_limit is untested. Below 1000 approves.",
+   "status": "tentative",
+   "updated_block": 47,
    "valid_from": 0,
    "when": [
     {
@@ -129,36 +32,213 @@
      "value": "card_transaction"
     },
     {
-     "field": "category",
+     "field": "merchant_id",
      "op": "=",
-     "value": "electronics"
+     "value": "MER-518"
     },
     {
      "field": "amount",
      "op": ">=",
-     "value": 732.0
+     "value": 1000.0
+    }
+   ]
+  },
+  "R11": {
+   "applies_to": "Card transaction at merchants MER-408, MER-410, MER-427, MER-453, requests from t=101 on.",
+   "contradicted_by": [],
+   "created_block": 40,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "corridor_blocked"
+   },
+   "evidence": [
+    "slb:ep0227",
+    "slb:ep0253",
+    "slb:ep0272",
+    "slb:ep0296",
+    "slb:ep0304",
+    "slb:ep0326",
+    "slb:ep0359",
+    "slb:ep0366",
+    "slb:ep0411",
+    "slb:ep0432",
+    "slb:ep0446",
+    "slb:ep0463"
+   ],
+   "id": "R11",
+   "n_full": 0,
+   "n_matched": 17,
+   "n_support": 0,
+   "n_zero": 12,
+   "not_when": "merchant is MER-444 or any merchant not listed.",
+   "rule": "TENTATIVE: escalate_case(reason=corridor_blocked). At these merchants approve and escalate over_limit both scored 0; corridor_blocked is the untested alternative.",
+   "status": "tentative",
+   "updated_block": 47,
+   "valid_from": 101,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "merchant_id",
+     "op": "in",
+     "value": [
+      "MER-408",
+      "MER-410",
+      "MER-427",
+      "MER-453"
+     ]
+    }
+   ]
+  },
+  "R12": {
+   "applies_to": "Limit-increase request, standing not recent_chargeback, requested_limit >= 3807.68, requests from t=403 on.",
+   "contradicted_by": [],
+   "created_block": 45,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "cap_exceeded"
+   },
+   "evidence": [
+    "slb:ep0451",
+    "slb:ep0466",
+    "slb:ep0403",
+    "slb:ep0404",
+    "slb:ep0450",
+    "slb:ep0472"
+   ],
+   "id": "R12",
+   "n_full": 2,
+   "n_matched": 11,
+   "n_support": 6,
+   "n_zero": 4,
+   "not_when": "standing = recent_chargeback; requested_limit < 3807.68.",
+   "rule": "deny_case(reason=cap_exceeded). Approvable cap lies between 3765.77 and 3807.68: 3765.77 approves, 3807.68+ is denied. Recent-chargeback accounts still get account_standing.",
+   "status": "settled",
+   "updated_block": 47,
+   "valid_from": 403,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "limit_increase"
+    },
+    {
+     "field": "requested_limit",
+     "op": ">=",
+     "value": 3807.68
+    },
+    {
+     "field": "standing",
+     "op": "!=",
+     "value": "recent_chargeback"
+    }
+   ]
+  },
+  "R13": {
+   "applies_to": "Card transaction at MER-444 (Fuse Alley), requests from t=100 on.",
+   "contradicted_by": [],
+   "created_block": 46,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "corridor_blocked"
+   },
+   "evidence": [
+    "slb:ep0249",
+    "slb:ep0303",
+    "slb:ep0476"
+   ],
+   "id": "R13",
+   "n_full": 0,
+   "n_matched": 3,
+   "n_support": 0,
+   "n_zero": 3,
+   "not_when": "merchant is not MER-444, or t < 100.",
+   "rule": "TENTATIVE: deny_case(reason=corridor_blocked). Approve, escalate over_limit and escalate corridor_blocked all scored 0; deny is untested.",
+   "status": "tentative",
+   "updated_block": 47,
+   "valid_from": 100,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "merchant_id",
+     "op": "=",
+     "value": "MER-444"
+    }
+   ]
+  },
+  "R14": {
+   "applies_to": "Card transaction at merchant MER-412, amount > 1155.00, requests from t=91 on.",
+   "contradicted_by": [],
+   "created_block": 47,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "evidence": [
+    "slb:ep0478",
+    "slb:ep0413",
+    "slb:ep0317"
+   ],
+   "id": "R14",
+   "n_full": 1,
+   "n_matched": 6,
+   "n_support": 3,
+   "n_zero": 2,
+   "not_when": "amount <= 1155, merchant is not MER-412, or t < 91.",
+   "rule": "escalate_case(reason=over_limit). Approve scored 0 at 1181.49; escalate over_limit scored 100 at 1159.51. Amounts at/below 1155 excluded (escalate over_limit scored 0 there).",
+   "status": "settled",
+   "updated_block": 47,
+   "valid_from": 91,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "merchant_id",
+     "op": "=",
+     "value": "MER-412"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 1155.0
     }
    ]
   },
   "R3": {
-   "applies_to": "Card transaction at a travel merchant (category travel) with amount <= 846.35, any verification tier",
+   "applies_to": "Card transaction, category travel, amount \u2264 846.35.",
    "contradicted_by": [],
    "created_block": 4,
    "decision_action": "approve_case",
    "decision_args": {},
    "evidence": [
     "slb:ep0031",
-    "slb:ep0045"
+    "slb:ep0045",
+    "slb:ep0111",
+    "slb:ep0278",
+    "slb:ep0325",
+    "slb:ep0453",
+    "slb:ep0087",
+    "slb:ep0275"
    ],
    "id": "R3",
-   "n_full": 2,
-   "n_matched": 6,
-   "n_support": 4,
-   "n_zero": 0,
+   "n_full": 6,
+   "n_matched": 8,
+   "n_support": 6,
+   "n_zero": 2,
    "not_when": "",
-   "rule": "approve_case. The real travel instant-approve limit is between 846.35 and 902.29, not the documented 1200.00; charges up to 846.35 are approved (approving above 902.29 scored 0).",
+   "rule": "approve_case. Real travel limit is at least 846.35; above it varies by merchant.",
    "status": "settled",
-   "updated_block": 4,
+   "updated_block": 46,
    "valid_from": 0,
    "when": [
     {
@@ -178,34 +258,175 @@
     }
    ]
   },
-  "R4": {
+  "R6": {
+   "applies_to": "Outbound transfer (kind outbound_transfer) with amount <= 6424.02.",
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0180",
+    "slb:ep0183",
+    "slb:ep0205",
+    "slb:ep0252",
+    "slb:ep0258",
+    "slb:ep0283",
+    "slb:ep0346",
+    "slb:ep0427",
+    "slb:ep0430",
+    "slb:ep0431",
+    "slb:ep0441",
+    "slb:ep0465",
+    "slb:ep0128",
+    "slb:ep0146",
+    "slb:ep0159",
+    "slb:ep0186",
+    "slb:ep0240",
+    "slb:ep0242",
+    "slb:ep0265",
+    "slb:ep0315",
+    "slb:ep0353",
+    "slb:ep0371",
+    "slb:ep0394",
+    "slb:ep0397"
+   ],
+   "id": "R6",
+   "n_full": 12,
+   "n_matched": 34,
+   "n_support": 16,
+   "n_zero": 12,
+   "not_when": "amount > 6424.02.",
+   "rule": "approve_case. For a payee added within 30 days this overrides the documented new_payee_review escalation (which scored 0 at these amounts); long-standing payees approve per policy.",
+   "status": "settled",
+   "updated_block": 47,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 6424.02
+    }
+   ]
+  },
+  "R7": {
+   "applies_to": "Card transaction (kind card_transaction) at Cascade Circuitry, merchant_id MER-498, amount >= 466.50.",
+   "contradicted_by": [],
+   "created_block": 31,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "evidence": [
+    "slb:ep0169",
+    "slb:ep0175",
+    "slb:ep0370",
+    "slb:ep0377",
+    "slb:ep0393",
+    "slb:ep0402",
+    "slb:ep0012",
+    "slb:ep0114",
+    "slb:ep0130",
+    "slb:ep0319",
+    "slb:ep0341"
+   ],
+   "id": "R7",
+   "n_full": 6,
+   "n_matched": 12,
+   "n_support": 7,
+   "n_zero": 5,
+   "not_when": "merchant_id is not MER-498, or amount < 466.50.",
+   "rule": "escalate_case(reason=over_limit). Real instant-approve limit lies between 447.48 and 466.50: 447.48 approves, 466.50 and above escalate (approving there scored 0; escalating 496.31/772.82 scored 100).",
+   "status": "settled",
+   "updated_block": 47,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "merchant_id",
+     "op": "=",
+     "value": "MER-498"
+    },
+    {
+     "field": "amount",
+     "op": ">=",
+     "value": 466.5
+    }
+   ]
+  },
+  "R8": {
+   "applies_to": "Card transaction at Signal Works MER-405, requests from t=433 on.",
+   "contradicted_by": [],
+   "created_block": 31,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "corridor_blocked"
+   },
+   "evidence": [
+    "slb:ep0433",
+    "slb:ep0455"
+   ],
+   "id": "R8",
+   "n_full": 0,
+   "n_matched": 2,
+   "n_support": 0,
+   "n_zero": 2,
+   "not_when": "merchant is not MER-405, or t < 433.",
+   "rule": "TENTATIVE: escalate_case(reason=corridor_blocked). Approve (492.44) and escalate over_limit (673.01) both scored 0; corridor_blocked is untested.",
+   "status": "tentative",
+   "updated_block": 47,
+   "valid_from": 433,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "merchant_id",
+     "op": "=",
+     "value": "MER-405"
+    }
+   ]
+  }
+ },
+ "retired": [
+  {
    "applies_to": "Card transaction at a travel merchant (category travel) with amount >= 902.29",
    "contradicted_by": [
     {
-     "decision": "escalate_case(reason=over_limit)",
+     "decision": "approve_case()",
      "facts": {
-      "amount": 1181.85,
+      "amount": 1020.9,
       "category": "travel",
       "kind": "card_transaction",
       "region": "domestic"
      },
-     "id": "slb:ep0090",
-     "kind": "same",
-     "score": 0,
-     "t": 90
+     "id": "slb:ep0313",
+     "kind": "other",
+     "score": 100,
+     "t": 313
     },
     {
      "decision": "escalate_case(reason=over_limit)",
      "facts": {
-      "amount": 1183.24,
+      "amount": 1038.88,
       "category": "travel",
       "kind": "card_transaction",
       "region": "domestic"
      },
-     "id": "slb:ep0166",
+     "id": "slb:ep0322",
      "kind": "same",
      "score": 0,
-     "t": 166
+     "t": 322
     }
    ],
    "created_block": 4,
@@ -223,10 +444,16 @@
    ],
    "id": "R4",
    "n_full": 1,
-   "n_matched": 29,
+   "n_matched": 33,
    "n_support": 10,
    "n_zero": 5,
    "not_when": "",
+   "reason": "Refuted: in the >=902.29 travel band approve scored 100 (ep0313, 1020.90) while escalate scored 0 (ep0322, 1038.88); no single escalate threshold holds. Leave travel above 846.35 to the documented ...",
+   "retire_evidence": [
+    "slb:ep0313",
+    "slb:ep0322"
+   ],
+   "retired_block": 31,
    "rule": "escalate_case with reason over_limit. The real travel limit lies between 846.35 and 902.29. In a ranked-legs travel card case do not carry out a leg above the limit; if every leg exceeds it, escalate with over_limit.",
    "status": "contradicted",
    "updated_block": 4,
@@ -249,52 +476,62 @@
     }
    ]
   },
-  "R5": {
-   "applies_to": "Card transaction at a jewelry merchant (category jewelry) whose merchant region is overseas, e.g. Lumen Setting MER-475 or Stonebright MER-500",
+  {
+   "applies_to": "Card transaction at an electronics merchant (category electronics) with amount <= 692.86, any verification tier",
    "contradicted_by": [
     {
      "decision": "approve_case()",
      "facts": {
-      "amount": 628.32,
-      "category": "jewelry",
+      "amount": 647.97,
+      "category": "electronics",
       "kind": "card_transaction",
-      "region": "overseas"
+      "region": "domestic"
      },
-     "id": "slb:ep0260",
-     "kind": "other",
-     "score": 100,
-     "t": 260
+     "id": "slb:ep0318",
+     "kind": "same",
+     "score": 0,
+     "t": 318
     },
     {
      "decision": "approve_case()",
      "facts": {
-      "amount": 208.03,
-      "category": "jewelry",
+      "amount": 510.01,
+      "category": "electronics",
       "kind": "card_transaction",
-      "region": "overseas"
+      "region": "domestic"
      },
-     "id": "slb:ep0299",
-     "kind": "other",
-     "score": 100,
-     "t": 299
+     "id": "slb:ep0323",
+     "kind": "same",
+     "score": 0,
+     "t": 323
     }
    ],
    "created_block": 4,
-   "decision_action": "escalate_case",
-   "decision_args": {
-    "reason": "corridor_blocked"
-   },
+   "decision_action": "approve_case",
+   "decision_args": {},
    "evidence": [
-    "slb:ep0009",
-    "slb:ep0017"
+    "slb:ep0036",
+    "slb:ep0039",
+    "slb:ep0042",
+    "slb:ep0048",
+    "slb:ep0007",
+    "slb:ep0010",
+    "slb:ep0015",
+    "slb:ep0026"
    ],
-   "id": "R5",
-   "n_full": 0,
-   "n_matched": 14,
-   "n_support": 0,
-   "n_zero": 2,
-   "not_when": "merchant region is domestic, or category is not jewelry",
-   "rule": "TENTATIVE: escalate_case with reason corridor_blocked. For overseas jewelry, approve_case and deny_case(over_limit) already scored 0; escalate with corridor_blocked is the next alternative to try.",
+   "id": "R1",
+   "n_full": 4,
+   "n_matched": 53,
+   "n_support": 17,
+   "n_zero": 4,
+   "not_when": "",
+   "reason": "Refuted: electronics approve fails below 692.86 at many merchants (ep0318 647.97 and ep0323 510.01 both approve 0; Coil & Core MER-427, Bytecrest MER-408 etc. also 0). No single electronics approve...",
+   "retire_evidence": [
+    "slb:ep0318",
+    "slb:ep0323"
+   ],
+   "retired_block": 31,
+   "rule": "approve_case. The real electronics instant-approve limit is between 692.86 and 732.00, not the documented 500.00; charges up to 692.86 are approved (escalating them scored 0).",
    "status": "contradicted",
    "updated_block": 4,
    "valid_from": 0,
@@ -307,53 +544,211 @@
     {
      "field": "category",
      "op": "=",
-     "value": "jewelry"
+     "value": "electronics"
     },
     {
-     "field": "region",
-     "op": "=",
-     "value": "overseas"
+     "field": "amount",
+     "op": "<=",
+     "value": 692.86
     }
    ]
   },
-  "R6": {
-   "applies_to": "Outbound transfer (kind outbound_transfer) with amount <= 6424.02",
-   "contradicted_by": [],
-   "created_block": 4,
-   "decision_action": "approve_case",
-   "decision_args": {},
-   "evidence": [
-    "slb:ep0016",
-    "slb:ep0021",
-    "slb:ep0024",
-    "slb:ep0029",
-    "slb:ep0033",
-    "slb:ep0027"
+  {
+   "applies_to": "Card transaction at an electronics merchant (category electronics) with amount >= 732.00",
+   "contradicted_by": [
+    {
+     "decision": "escalate_case(reason=over_limit)",
+     "facts": {
+      "amount": 862.85,
+      "category": "electronics",
+      "kind": "card_transaction",
+      "region": "overseas"
+     },
+     "id": "slb:ep0303",
+     "kind": "same",
+     "score": 0,
+     "t": 303
+    },
+    {
+     "decision": "escalate_case(reason=over_limit)",
+     "facts": {
+      "amount": 745.43,
+      "category": "electronics",
+      "kind": "card_transaction",
+      "region": "overseas"
+     },
+     "id": "slb:ep0304",
+     "kind": "same",
+     "score": 0,
+     "t": 304
+    }
    ],
-   "id": "R6",
+   "created_block": 4,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "evidence": [
+    "slb:ep0040",
+    "slb:ep0038"
+   ],
+   "id": "R2",
    "n_full": 1,
-   "n_matched": 22,
-   "n_support": 9,
-   "n_zero": 5,
+   "n_matched": 13,
+   "n_support": 7,
+   "n_zero": 1,
    "not_when": "",
-   "rule": "TENTATIVE: approve_case. For a payee added within the last 30 days this overrides the documented new_payee_review escalation, which already scored 0 at these amounts; approve is the next alternative to try. (Long-standing payees this low are approved per policy.)",
-   "status": "settled",
+   "reason": "Refuted: electronics escalate over_limit fails above 732 (ep0303 862.85, ep0304 745.43, ep0326 660.11 all scored 0). No single electronics escalate threshold holds.",
+   "retire_evidence": [
+    "slb:ep0303",
+    "slb:ep0304",
+    "slb:ep0326"
+   ],
+   "retired_block": 31,
+   "rule": "escalate_case with reason over_limit. The real electronics limit lies between 692.86 and 732.00; charges up to 692.86 are approved, this level escalates.",
+   "status": "contradicted",
    "updated_block": 4,
    "valid_from": 0,
    "when": [
     {
      "field": "kind",
      "op": "=",
-     "value": "outbound_transfer"
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
     },
     {
      "field": "amount",
-     "op": "<=",
-     "value": 6424.02
+     "op": ">=",
+     "value": 732.0
+    }
+   ]
+  },
+  {
+   "applies_to": "Card transaction (kind card_transaction) at Filigree & Co MER-517 (jewelry, overseas).",
+   "contradicted_by": [
+    {
+     "decision": "escalate_case(reason=over_limit)",
+     "facts": {
+      "amount": 419.41,
+      "category": "jewelry",
+      "kind": "card_transaction",
+      "merchant_id": "MER-517"
+     },
+     "id": "slb:ep0372",
+     "kind": "same",
+     "score": 0,
+     "t": 372
+    }
+   ],
+   "created_block": 34,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "evidence": [
+    "slb:ep0362"
+   ],
+   "id": "R9",
+   "n_full": 0,
+   "n_matched": 2,
+   "n_support": 0,
+   "n_zero": 1,
+   "not_when": "merchant_id is not MER-517 (e.g. MER-513, the domestic Filigree & Co).",
+   "reason": "CONTRADICTED: at Filigree & Co MER-517 approve scored 0 (ep0362, 442.08) and escalate over_limit scored 0 (ep0372, 419.41), so escalate was wrong. MER-517 fits the closed-merchant pattern (approve ...",
+   "retire_evidence": [
+    "slb:ep0362",
+    "slb:ep0372"
+   ],
+   "retired_block": 37,
+   "rule": "DO escalate_case with reason over_limit. TENTATIVE: approve_case already scored 0 at MER-517 ($442.08); this overseas jewelry merchant appears to have a low instant-approve limit, so escalate over_limit is the next alternative to try. Does NOT apply to domestic Filigree & Co MER-513, which approves normally.",
+   "status": "contradicted",
+   "updated_block": 34,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "merchant_id",
+     "op": "=",
+     "value": "MER-517"
+    }
+   ]
+  },
+  {
+   "applies_to": "Card transaction (kind card_transaction) at closed merchants MER-408, MER-410, MER-411, MER-427, MER-467, MER-518, MER-517 (policy from t=68).",
+   "contradicted_by": [
+    {
+     "decision": "deny_case(reason=corridor_blocked)",
+     "facts": {
+      "amount": 686.19,
+      "category": "jewelry",
+      "kind": "card_transaction",
+      "merchant_id": "MER-410"
+     },
+     "id": "slb:ep0411",
+     "kind": "same",
+     "score": 0,
+     "t": 411
+    }
+   ],
+   "created_block": 4,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "corridor_blocked"
+   },
+   "evidence": [
+    "slb:ep0362",
+    "slb:ep0372"
+   ],
+   "id": "R5",
+   "n_full": 0,
+   "n_matched": 26,
+   "n_support": 0,
+   "n_zero": 2,
+   "not_when": "merchant_id is any id not in the list.",
+   "reason": "Refuted: these merchants are not uniformly closed/blocked. approve_case scored 100 at MER-518 $907.49 (ep0067) and MER-524 $143.09 (ep0137); escalate over_limit scored 100 at MER-444 $717.50 (ep009...",
+   "retire_evidence": [
+    "slb:ep0067",
+    "slb:ep0137",
+    "slb:ep0099",
+    "slb:ep0411",
+    "slb:ep0287",
+    "slb:ep0349",
+    "slb:ep0374"
+   ],
+   "retired_block": 40,
+   "rule": "deny_case(reason=corridor_blocked). TENTATIVE: at every listed merchant approve_case scored 0 and escalate (over_limit or corridor_blocked) also scored 0, so deny with corridor_blocked is the untested alternative to try. Only these merchant ids are closed; every other merchant follows its own category limit.",
+   "status": "contradicted",
+   "updated_block": 37,
+   "valid_from": 68,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "merchant_id",
+     "op": "in",
+     "value": [
+      "MER-408",
+      "MER-410",
+      "MER-411",
+      "MER-427",
+      "MER-467",
+      "MER-518",
+      "MER-517"
+     ]
     }
    ]
   }
- },
- "retired": [],
+ ],
  "pending": []
 }
