@@ -277,3 +277,109 @@ implemented and tested (15 adapter tests pass). Neither warning nor rollback occ
 ## Cost, round 3
 Anthropic $1.61 of $12.00 (Haiku; refused requests were not billed): `evidence` runs $0.75, recovery dev $0.18,
 recovery confirmation $0.68. Track total on Anthropic $6.15. No DeepSeek call.
+
+# Round 4 (2026-12-13): the small model (`deepseek-flash`, executor thinking off, learner thinking on)
+
+Pre-registration: the "Round 4" part of `PREREG.md`. Summaries: `r4_*.json`. No refusals on either task.
+
+## 1. Does the statistics gain transfer? Spectrum, default 90 scans, permutations 5 and 6, one run per arm per order
+| | mean | p5 | p6 | scans 1-30 | 31-60 | 61-90 | cost / scan |
+|---|---|---|---|---|---|---|---|
+| current system, ds-flash | 0.396 | 0.402 | 0.390 | 0.350 | 0.474 | 0.365 | $0.0043 |
+| `evidence`, ds-flash | 0.416 | 0.343 | 0.489 | 0.388 | 0.419 | 0.442 | $0.0061 |
+| current system, Haiku (rounds 2-3) | 0.320 | 0.336 | 0.305 | 0.275 | 0.320 | 0.366 | $0.0024 |
+| `evidence`, Haiku (round 3) | 0.522 | 0.513 | 0.530 | 0.322 | 0.539 | 0.705 | $0.0042 |
+Blocks of ten, ds-flash: current p5 0.28 0.38 0.41 0.44 0.42 0.42 0.42 0.42 0.42, p6 0.28 0.34 0.40 0.47 0.53 0.56 0.35
+0.29 0.30; `evidence` p5 0.32 0.42 0.43 0.39 0.30 0.31 0.30 0.31 0.31, p6 0.28 0.44 0.44 0.49 0.51 0.52 0.58 0.58 0.57.
+`evidence` - current: -0.059 (p5) and +0.099 (p6), pooled **+0.020** (paired s.e. 0.011). By the rule fixed in
+advance (>= +0.05, both pairs positive): **the gain does not transfer to `deepseek-flash`.** One order looks like the
+Haiku result (rising through all stages to 0.58), the other falls after scan 30 and stays at 0.31. Both ds-flash
+learners recorded evidence (15 and 17 entities with occurrences at the end; no empty session); why the p5 run's
+reports got worse after scan 30 was not analysed. The current system on ds-flash (0.40) is above the same system on
+Haiku (0.32) in these orders and close to the CL-Bench track's 0.37.
+
+## 2. Assembler with graded feedback: `sales_prediction`, default 12 instances
+Runs completed: assembler arm 3, stores-only arm 2 (the budget did not allow the third; one assembler run was lost
+to a bug of mine, below).
+
+| run | mean | 1-4 | 5-8 | 9-12 | program ran in | steps (7-12) | executor input tokens (7-12) | cost |
+|---|---|---|---|---|---|---|---|---|
+| S p1 | 0.796 | 0.69 | 0.85 | 0.85 | - | 6.1 (3.3) | 55k (26k) | $0.12 |
+| S p2 | 0.628 | 0.64 | 0.63 | 0.62 | - | 6.3 (4.2) | 67k (42k) | $0.13 |
+| A p1 (program never executed: bug) | 0.844 | 0.69 | 0.91 | 0.93 | 0 valid | 7.3 (7.2) | 83k (96k) | $0.25 |
+| A p2 | 0.818 | 0.70 | 0.86 | 0.89 | 4 of 12 | 9.2 (8.5) | 106k (104k) | $0.22 |
+| A p3 | 0.801 | 0.79 | 0.67 | 0.94 | 10 of 12 | 5.7 (3.8) | 51k (28k) | $0.20 |
+Per instance: S p1 .58 .53 .85 .81 .84 .86 .84 .86 .84 .86 .86 .82; S p2 .57 .67 .67 .64 .65 .61 .63 .63 .62 .61 .61
+.62; A p1 .59 .56 .87 .74 .83 .93 .95 .95 .94 .93 .96 .89; A p2 .57 .51 .93 .81 .77 .77 .95 .95 .93 .93 .72 .98; A p3
+.58 .85 .86 .85 .83 .00 .93 .94 .93 .94 .94 .95. References (CL-Bench track, other code version): S 0.819 (3 runs),
+plain 0.713, Haiku + stores + code skill 0.850.
+
+- Reward: the two valid assembler runs average 0.809, my two S runs 0.712 (difference +0.097, s.e. over the 12
+  instance means 0.046); against the earlier S reference of 0.819 the difference is -0.01. One of my S runs is
+  unusually low (0.63, flat). **Not distinguishable.** In instances 7-12 every assembler-arm run is at 0.92-0.94
+  against 0.85 (S p1) and 0.62 (S p2) -- including A p1, where no program ran, so that is not evidence for the
+  program.
+- **Accepted unchanged, by the system's measure: 0 of 36.** The learner's programs printed a reply for the command
+  step (and wrote the forecasts to a file) instead of the final predictions object, so `"assembled": "accept"` never
+  applied at the final prompt. In A p3 the executor then read the file and typed the program's forecasts into the
+  final reply itself (its stated plan in the 8 instances from 5 on; I read two of them) -- and in instance 6 it
+  submitted an empty list (reward 0), the lost-answer failure the accept path was meant to remove.
+- Versions: A p2 installed 2 (the first ran in instances 3-5, the second failed its first run and was withdrawn; no
+  program afterwards); A p3 installed 6 (one withdrawn on probation; version 6 ran in instances 7-12). Three or
+  more programs per run were refused for size (6000, then 10000 characters) or malformed arguments.
+- **Rollbacks: 0, and none could have happened**: outcomes are recorded per version only when its output is
+  accepted, and none was. The feedback-driven keep-best logic is still exercised only by the unit test.
+- Effort: where the program ran through (A p3, instances 7-12) the request took 3.8 steps and 28k input tokens,
+  the same as S p1 at that point (3.3 steps, 26k); A p2 was more expensive than S throughout.
+- Bug in the first assembler run: the system put the program into the longest string field of the action, which
+  was the reasoning field; the environment executed the placeholder text and every version was withdrawn. Fixed
+  (the field the environment executes is chosen by name, test added) before A p2 and A p3. Also found: in command
+  environments the program is additionally tried in the host-side sandbox at the start of each request (it fails
+  there for lack of the files; harmless, but it logs a failure). Not fixed.
+
+## 3. Why the program lost to the executor reading the same statistics (spectrum p6, Haiku; from the traces, not run)
+Last stage of the two round-2/3 runs on permutation 6 (categories computed afterwards against the README's grid):
+
+| | reward | entries not matching any channel, per scan | channels missing, per scan | free spectrum wrongly reported occupied |
+|---|---|---|---|---|
+| `evidence` (executor composes the report) | 0.685 | 0.2 | 0.2 | 7.3 MHz |
+| `evidence,assemble` | 0.485 | 3.2 | 0.7 | 12.2 MHz |
+Both memories held the same picture (16 and 19 entities with at least two occurrences). The executor's reports in
+the `evidence` run were, by the end, exactly the 13 channels. The program's output had three kinds of entry the
+executor would not have written: (a) every entity with at least 2 recorded occurrences -- after 80 scans a false
+detection that happened to fall near an earlier one has 2 occurrences too, and the executor, shown "seen in 2 of 80
+requests" next to "seen in 20 of 80", left those out; (b) every peak of the current scan that matched no entity,
+i.e. that scan's false detections, reported with their raw values; (c) raw current values where its matching
+tolerance missed. The rule "n >= 2" was written at scan 6 and kept at scan 48, when the second version was
+installed: a constant that fit the evidence when it was chosen and stopped fitting as the stream grew. The executor
+re-judges at every request with the counts in front of it. Where the executor deviated from the program it did
+slightly better (0.52 against 0.47 for accepted scans), but it accepted the program in 21 of the 30 scans.
+What this implies:
+- A skill should OWN the answer only for the part of the mapping that does not depend on how much evidence there
+  is: matching, typical values, formatting, bookkeeping. On this task those were already carried by the system-kept
+  statistics, which is why adding the program added nothing.
+- Any inclusion or threshold judgement grows stale as evidence accumulates. A program may own it only if the
+  threshold is a function of the evidence (a rate against opportunities, not a count) AND the validation can see
+  when it stops fitting; mine told the learner to do the former and enforced neither. Otherwise the skill should
+  INFORM: compute the table (per entity: rate, typical values, a suggested in/out) and leave the decision to the
+  model that sees the current counts.
+- "Accepted unchanged" was the wrong target here: it rewarded handing a judgement to a frozen rule.
+
+## What transfers to `deepseek-flash`
+- Not the `evidence` gain as measured (+0.02, one order up, one down). The Haiku result (+0.20) stands for Haiku.
+- The stores as they are: ds-flash + current stores 0.40 on spectrum (plain 0.22), 0.71-0.80 on sales in my runs
+  (reference 0.82, plain 0.71), 0.68 on the database task (CL-Bench track; plain Opus 0.555).
+- The assembler: not shown to help on either model.
+
+## Not verified (round 4)
+- One run per arm per order on spectrum; the two orders disagree in sign, so "+0.02" is a mean of -0.06 and +0.10,
+  not a measured small effect.
+- Sales: 2 valid assembler runs against 2 stores-only runs that differ by 0.17 from each other; the per-version
+  outcome record and the rollback never operated in a measured run; no run in which the program's output was
+  submitted by the system.
+- The analysis in section 3 is one pair of runs, with categories assigned after the fact from the published grid.
+
+## Cost, round 4
+DeepSeek $2.77 of the $3.00 cap: spectrum $1.86, sales $0.91 (five runs). No Anthropic call. A per-run cap applies to
+the executor's and the learner's client separately, so a run can spend up to twice its `cap_usd`; the caps were
+sized with that in mind after the first sales pair showed it, and no run reached a cap.
