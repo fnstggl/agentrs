@@ -36,6 +36,7 @@ ACTION_CHARS = 6000
 LINE_CHARS = 260
 TABLE_MAX_LINES = 80
 TABLE_DEDUP_LINES = 40  # with the dedup switch a table line carries only what is distinct in its request
+LEARNER_TOKENS = 16000  # budget switch: reply limit of a learner call (reasoning included); doubled once after an empty reply
 BLOCK_CHARS = 60000     # dedup switch: what a whole block may take, shared by its requests
 
 INSTRUCTIONS = """You maintain the persistent MEMORY of an agent that serves a long stream of requests in ONE
@@ -124,6 +125,28 @@ Evidence that builds up over many requests:
   predictions when it reports on the environment.
 - The picture is never finished: in every session compare the block against the MAP for things, properties or
   patterns the MAP does not have yet, however long the memory has looked stable.""",
+    "standing": """
+The standing result:
+- When the requests keep asking for the same kind of result about the environment as a whole (a report, a status, a
+  model of it), the best result is mostly determined by the accumulated memory, not by the single request. Keep in
+  KNOWLEDGE, under the key "standing result", the COMPLETE result you would give right now from all accumulated
+  evidence, written in exactly the form the request asks for, and say which parts of it depend on the current
+  request and how the agent fills those in. The agent starts every request from it, so it must be complete and
+  current: rewrite it in every session in which the evidence moved.
+- Build it by judgement, not by copying the newest request: for each measured property use the typical value over
+  all occurrences (the median the system shows), never one reading -- a single reading is noisier than the median of
+  many, also for a thing that is visible in the current request. Include a thing when the accumulated evidence makes
+  it more likely than not to be a persistent part of the environment: seen several times, or predicted by a
+  regularity that other entries confirm (then with the values the regularity implies). While the stream is young,
+  include whatever has been seen at all: with few requests, the lack of a second sighting means nothing yet. Leave
+  a thing out only when it has had many chances to recur (some ten requests or more since its only sighting or
+  two) and did not, and nothing else supports it. Weigh both kinds of error the request cares about.
+- Say in the standing result how the agent should treat an occurrence in the current request that the standing
+  result lacks: include it as long as the picture is still growing (new things keep proving real), ignore it once
+  isolated new occurrences have mostly proved spurious. Where a regularity fixes a property better than the noisy readings do
+  (members of a class sharing one size, even spacing), use the value the regularity gives.
+- Never tell the agent to prefer the current reading over the standing result, except for the parts that by their
+  nature describe the current request.""",
     "open": """
 OPEN QUESTIONS (open_add, open_del): when the material leaves something about the environment unsettled that a later
 request may depend on (an untested alternative, a look-alike not yet compared, a thing predicted but not seen, a
@@ -352,6 +375,9 @@ def _session(stores: Stores, llm: Any, instr: str, material: str, t: int, *, max
     st = stores.state
     before = copy.deepcopy({k: st[k] for k in KINDS})
     rep, history, attempt, usages = None, [], 0, []
+    roomy = "budget" in getattr(stores, "arch", set())
+    if roomy:                # a reasoning learner needs room: its reasoning counts against the reply's token limit
+        max_tokens = max(max_tokens, LEARNER_TOKENS)
     for attempt in (1, 2):   # a session that ends with a model error is retried once from the memory as it was
         st.update(copy.deepcopy(before))
         history = []
@@ -361,6 +387,9 @@ def _session(stores: Stores, llm: Any, instr: str, material: str, t: int, *, max
                                meta={**meta, "attempt": attempt})
         rep = AgentEngine(llm).learn(session, instr)
         usages.append(rep.usage.as_dict())
+        if roomy and rep.stopped != "error" and not rep.tool_calls and not str(rep.final).strip():
+            max_tokens *= 2  # the reply was empty (all of the limit went into reasoning): once more, with more room
+            continue
         if rep.stopped != "error":
             break
     return rep, history, attempt, usages
@@ -396,7 +425,7 @@ def run_block(stores: Stores, llm: Any, block: list[dict[str, Any]], *, max_turn
     instr = INSTRUCTIONS.format(max_writes=max_writes + (12 if rebuilding else 0), notes_max=NOTES_MAX,
                                 code_note=CODE_NOTE if getattr(stores, "code_on", True) else "")
     arch = getattr(stores, "arch", set())
-    instr += "".join("\n" + ARCH_NOTES[k].format(open_max=OPEN_MAX) for k in ("trigger", "evidence", "open", "support")
+    instr += "".join("\n" + ARCH_NOTES[k].format(open_max=OPEN_MAX) for k in ("trigger", "evidence", "standing", "open", "support")
                      if k in arch)
     before = copy.deepcopy({k: st[k] for k in KINDS})
     rep, history, attempt, usages = _session(

@@ -93,6 +93,11 @@ ARCH_RULES = {
   current request, and state each thing once. Weigh a candidate seen once, or a PREDICTED thing not yet seen, by
   how well the stated regularity supports it.
 """,
+    "standing": """- If KNOWLEDGE holds a "standing result" for this kind of request, start from it: it is the result worked out from
+  everything observed so far. Copy it, fill in only the parts it says depend on the current request, and do not
+  replace its values by the current request's single readings. For what the current request shows beyond
+  it, follow what the standing result says about such occurrences (when it says nothing: include them).
+""",
 }
 GAPS_FIELD = ('"gaps" lists, in a few words each, what THIS request has shown so far (in the request or in the results '
               'of your actions) that MEMORY does not contain or gets wrong and that LATER requests would need, or '
@@ -105,7 +110,9 @@ of every value that was compared, filtered or computed with; duplicates, missing
 definition of what the request asks for; the form of the result. An assumption is SAFE when a MEMORY entry states it
 for exactly this entity (and the entry is not marked unverified, unconfirmed, DISPUTED or STALE) or when a result
 shown in this request demonstrates it. A value copied from a result is not thereby safe: the action that produced it
-may rest on an unsafe assumption.
+may rest on an unsafe assumption. Do not check for the sake of checking: a check is worth its cost only when you can
+name a concrete alternative reading (another unit, another field, another definition, uncleaned values) that would
+CHANGE the result and that nothing seen so far rules out.
 Reply with ONE JSON object and nothing else, in the same form as before:
 - if every assumption is safe: the same final action again, with "plan": "submit";
 - otherwise: "plan" naming the one assumption most likely to be wrong, and ONE action that tests exactly it as
@@ -239,7 +246,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
         def __init__(self, model: str = "claude-haiku-5-5", root: str = "", run_id: str = "p3x_clb_adhoc",
                      cap_usd: float = 0.5, block: int = 1, thinking: str = "default", effort: str = "",
                      only: str = "", code_skills: str = "on", learner_thinking: str = "", arch: str = "",
-                     max_interval: int = 8, map_budget: int = 3000, knowledge_budget: int = 1500,
+                     max_interval: int = 8, max_reviews: int = 1, map_budget: int = 3000, knowledge_budget: int = 1500,
                      skills_budget: int = 1500, max_tokens: int = 4096,
                      name: str = "plain_cl" if plain else "swm_cl") -> None:
             self._name = name
@@ -250,10 +257,12 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             # architecture switches (comma separated; "" = the round-6 system): trigger (learn on surprise + sparse
             # periodic pass), dedup (repeated request wording shown once to the learner), support (graded-use
             # counts on knowledge entries + when-to-verify rule), open (open questions), evidence (accumulating
-            # evidence per recurring thing, hypotheses and predictions)
+            # evidence per recurring thing, hypotheses and predictions), standing (the learner keeps the complete
+            # current result for a recurring kind of request; the executor starts from it), review (a second look,
+            # with reasoning, at a proposed final result)
             self.arch = {x.strip() for x in str(arch or "").replace("+", ",").split(",") if x.strip()} if self.learn_on else set()
             self.max_interval = max(1, int(max_interval))
-            self.max_reviews = 2      # "review" switch: second looks at a proposed final result, per request
+            self.max_reviews = max(1, int(max_reviews))   # "review" switch: second looks at a proposed final result, per request
             self.only = parse_only(only)   # serve only these stream positions; the rest get the last final action
             self._seen = 0                 # again, without a model call (they are not part of any result)
             self._last_final: Any = None
@@ -352,7 +361,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 memory = self.stores.render()
                 self.stores.code_on = self.code_on
                 system = SYSTEM.format(reply_shape=shape, code_rules=CODE_RULES if self.code_on else "",
-                                       arch_rules="".join(ARCH_RULES[k] for k in ("support", "open", "evidence")
+                                       arch_rules="".join(ARCH_RULES[k] for k in ("support", "open", "evidence", "standing")
                                                           if k in self.arch)) + ("\n\n" + memory if memory else "") + (
                     "\n\n" + INSPECT_FIRST if self._must_inspect else "")
                 self._messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
