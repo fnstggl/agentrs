@@ -95,6 +95,9 @@ def main() -> None:
         return r
 
     litellm.completion = completion
+    if os.environ.get("ARCH_DRIFTED_DB"):   # development only (experiments/swm3/arch/setup_drift.sh): our own migrated copy
+        import src.tasks.database_exploration.task as _dbt
+        _dbt.DEFAULT_DRIFTED_DB_PATH = Path(os.environ["ARCH_DRIFTED_DB"])
     from src.systems.icl.system import ICLSystem
     ICLSystem.parallel_safe = False
 

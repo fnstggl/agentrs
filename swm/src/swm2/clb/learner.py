@@ -27,7 +27,7 @@ from typing import Any
 from swm2.learner.engine import AgentEngine, LearnBudget, LearnSession
 from swm2.runtime.loop import ToolResult, ToolSpec
 
-from .stores import KINDS, NOTES_MAX, Stores
+from .stores import KINDS, NOTES_MAX, OPEN_MAX, Stores
 
 OBS_CHARS = 6000        # per observation in the block detail
 EPISODE_CHARS = 30000   # per request in the block detail
@@ -35,6 +35,8 @@ REQUEST_CHARS = 14000   # head and tail are kept (a long request often ends with
 ACTION_CHARS = 6000
 LINE_CHARS = 260
 TABLE_MAX_LINES = 80
+TABLE_DEDUP_LINES = 40  # with the dedup switch a table line carries only what is distinct in its request
+BLOCK_CHARS = 60000     # dedup switch: what a whole block may take, shared by its requests
 
 INSTRUCTIONS = """You maintain the persistent MEMORY of an agent that serves a long stream of requests in ONE
 persistent environment. After each block of served requests you get them exactly as the agent saw them: the request,
@@ -94,6 +96,48 @@ what the file does, its arguments and the data files it reads, its output, how t
 in one or two lines. Do this whenever a skill is new, changed, or FLAGGED (then say what in it probably caused the
 worse outcome and what to repair, as far as the material shows)."""
 
+# Add-ons to INSTRUCTIONS, one per architecture switch (``Stores.arch``). Generic: no task, schema or answer.
+ARCH_NOTES = {
+    "trigger": """
+This session was started because something in the block was NOT covered by the memory (the reasons are listed under
+WHY THIS SESSION), or as a periodic pass over requests that went as expected. Requests that the memory already
+handled are shown briefly. If the block shows nothing that would change how a later request is handled, write
+nothing and say so: an unnecessary rewrite costs as much as a useful one.""",
+    "evidence": """
+Evidence that builds up over many requests:
+- When requests keep showing occurrences of the same underlying things with noisy or partial values, a single
+  request proves little and the accumulation proves a lot. Give every distinct recurring thing its OWN MAP entry
+  (map_set: what it is and how an occurrence of it is recognised) and record EVERY occurrence the block shows with
+  observe(entity, sightings). The system keeps the numbers: it shows with the entry in how many requests the thing
+  was seen and the median, mean and range of each measured property over all occurrences. So do not keep sighting
+  lists or running statistics in the entry text, and do not copy the newest values into it.
+- Match an occurrence to the entry whose statistics it fits within the scatter seen so far. When none fits, open a
+  new entry for it as a candidate. Something seen once is a candidate, not noise to be dropped, and something absent
+  from a request is not gone when things are intermittent. Delete a candidate only after many requests without a
+  second occurrence AND when no regularity supports it. If two entries turn out to be the same thing, keep one.
+- Look across the entries' statistics for a regularity (a repeating layout, a shared size, classes of alike things,
+  one class sitting between the members of another). State it in KNOWLEDGE as a hypothesis with the numbers that
+  support it, and work out what it PREDICTS that has not been observed yet (a member that should exist, with its
+  expected properties). Give each prediction its own MAP entry whose text starts "PREDICTED (not yet seen)" with the
+  expected values and the regularity behind it; when it is seen, record the occurrence and drop the word PREDICTED;
+  if the regularity fails, remove it. Say in KNOWLEDGE how the agent should weigh typical values, candidates and
+  predictions when it reports on the environment.
+- The picture is never finished: in every session compare the block against the MAP for things, properties or
+  patterns the MAP does not have yet, however long the memory has looked stable.""",
+    "open": """
+OPEN QUESTIONS (open_add, open_del): when the material leaves something about the environment unsettled that a later
+request may depend on (an untested alternative, a look-alike not yet compared, a thing predicted but not seen, a
+part of the environment never inspected), record it with open_add: the question and the ONE cheap action or
+observation that would settle it. The agent is asked to settle an open question when a request touches it. When a
+block settles one, write the answer to KNOWLEDGE or the MAP and remove the question with open_del. At most {open_max}
+are kept.""",
+    "support": """
+KNOWLEDGE entries show how graded results have used them: "confirmed Nx", "unconfirmed", or "DISPUTED" (a result
+that relied on the entry was rejected). A DISPUTED entry must not stay as it is: work out from the block whether it
+is wrong, incomplete or was only misapplied, and rewrite it (rewriting clears the mark), narrowing it to what the
+observations support and saying what remains to be checked.""",
+}
+
 COMPACT = """You maintain the persistent MEMORY of an agent that serves a long stream of requests in one
 environment (see the stores below). The {kinds} store(s) are OVER their token budget. Your only job now: bring
 them under the budget WITHOUT losing durable facts about the environment.
@@ -125,12 +169,30 @@ def _one_line(s: str) -> str:
     return " ".join(str(s).split())
 
 
-def episode_text(rec: dict[str, Any]) -> str:
-    lines = [f"[request t={rec['t']}] REQUEST:\n{_cut_mid(rec['request'], REQUEST_CHARS)}", "ACTIONS:"]
+def distinct_part(request: str, prev: str) -> str:
+    """The lines of ``request`` that ``prev`` does not contain (tasks repeat their instructions in every request)."""
+    if not prev:
+        return request
+    old = {ln.strip() for ln in prev.splitlines()}
+    return "\n".join(ln for ln in request.splitlines() if ln.strip() and ln.strip() not in old)
+
+
+def episode_text(rec: dict[str, Any], prev_request: str = "", scale: float = 1.0) -> str:
+    """One served request for the learner. ``prev_request`` (dedup switch): only the lines that request did not
+    already contain are shown. ``scale`` < 1 shrinks the per-request allowances (large blocks)."""
+    req = rec["request"]
+    if prev_request:
+        d = distinct_part(req, prev_request)
+        if len(d) < 0.8 * len(req):
+            req = "(same wording as the request before, except:)\n" + d
+    head = f"[request t={rec['t']}]" + (f" (noted: {', '.join(rec['surprise'])})" if rec.get("surprise") else "")
+    lines = [f"{head} REQUEST:\n{_cut_mid(req, int(REQUEST_CHARS * scale))}", "ACTIONS:"]
+    if rec.get("gaps"):
+        lines.insert(1, "THE AGENT REPORTED AS NOT COVERED BY ITS MEMORY: " + "; ".join(rec["gaps"])[:600])
     used = 0
     for i, s in enumerate(rec["steps"], 1):
-        obs = _cut(s.get("obs", ""), OBS_CHARS)
-        if used + len(obs) > EPISODE_CHARS:
+        obs = _cut(s.get("obs", ""), int(OBS_CHARS * scale))
+        if used + len(obs) > EPISODE_CHARS * scale:
             obs = _cut(obs, 300)
         used += len(obs)
         lines.append(f"({i}) {_cut_mid(json.dumps(s['action'], ensure_ascii=False), ACTION_CHARS)}\n -> {obs}")
@@ -140,9 +202,10 @@ def episode_text(rec: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def table_line(rec: dict[str, Any]) -> str:
+def table_line(rec: dict[str, Any], prev_request: str = "") -> str:
+    req = distinct_part(rec["request"], prev_request) if prev_request else rec["request"]
     return _cut(f"t={rec['t']} | {len(rec['steps'])} actions | {_one_line(rec.get('feedback', ''))[:110]} | "
-                f"{_one_line(rec['request'])}", LINE_CHARS)
+                f"{_one_line(req)}", LINE_CHARS)
 
 
 def _sizes(stores: Stores) -> str:
@@ -158,11 +221,27 @@ def build_material(stores: Stores, block: list[dict[str, Any]]) -> str:
         c = st["changes"][-1]
         lines += [f"CHANGE OBSERVED at t={c['t']}: {c['evidence']}",
                   f"STALE map entries (not re-observed since; rebuild those this block shows): {stale['map']}", ""]
+    arch = getattr(stores, "arch", set())
+    if "trigger" in arch:
+        why = [f"t={r['t']}: {', '.join(r['surprise'])}" for r in block if r.get("surprise")]
+        lines += ["WHY THIS SESSION: " + ("; ".join(why) if why else "periodic pass (nothing unexpected was noted)"), ""]
     lines += [f"CURRENT MEMORY (exactly what the agent is shown; tokens used / budget: {_sizes(stores)}):",
               stores.render() or "(empty)", "",
               "EARLIER REQUESTS, oldest first (stream position | actions | feedback | request):"]
-    lines += (st["episodes"][-TABLE_MAX_LINES:] or ["(none)"])
-    lines += ["", "THIS BLOCK in full (action -> result):", "\n\n".join(episode_text(r) for r in block)]
+    dedup = "dedup" in arch
+    lines += (st["episodes"][-(TABLE_DEDUP_LINES if dedup else TABLE_MAX_LINES):] or ["(none)"])
+    if dedup:      # repeated wording is shown once; a large block shares one allowance
+        scale = min(1.0, BLOCK_CHARS / (EPISODE_CHARS * max(1, len(block))))
+        parts, prev = [], st.get("last_request", "")
+        for r in block:
+            parts.append(episode_text(r, prev, scale))
+            prev = r["request"]
+        if st.get("last_request") and parts:
+            lines += ["", "(Requests repeat much of their wording; the full text of the latest earlier request, for "
+                          "reference:)", _cut_mid(st["last_request"], REQUEST_CHARS)]
+    else:
+        parts = [episode_text(r) for r in block]
+    lines += ["", "THIS BLOCK in full (action -> result):", "\n\n".join(parts)]
     return "\n".join(lines)
 
 
@@ -185,6 +264,11 @@ class MemoryTools:
         if not text:
             return ToolResult(False, "text is required")
         entry = {"text": text, "t": self.t}     # a rewritten entry is current: no stale mark
+        old = self.stores.state[kind].get(" ".join(str(a.get(key_arg) or "").split())[:80])
+        if old and old.get("obs"):              # the accumulated observations belong to the entity, not to its text
+            entry["obs"] = old["obs"]
+        if old and old.get("ok") and old.get("last") != "bad":   # confirmations survive a rewrite, a dispute is cleared
+            entry.update(ok=old["ok"], last="ok")
         ok, msg = self.stores.put(kind, a.get(key_arg), entry)
         return self._done(op, str(a.get(key_arg)), ok, msg, entry)
 
@@ -209,6 +293,19 @@ class MemoryTools:
         if not text:
             return ToolResult(False, "text is required")
         return self._done("note_add", text[:40], True, self.stores.add_note(text, self.t), {"text": text})
+
+    def observe(self, s: Any, a: dict[str, Any]) -> ToolResult:
+        ok, msg = self.stores.observe(a.get("entity"), a.get("sightings") or "", self.t)
+        if ok:
+            self.history.append({"t": self.t, "op": "observe", "key": str(a.get("entity")), "entry": None})
+        return ToolResult(ok, msg)
+
+    def open_add(self, s: Any, a: dict[str, Any]) -> ToolResult:
+        msg = self.stores.add_open(a.get("key"), a.get("text") or "", self.t)
+        return self._done("open_add", str(a.get("key")), True, msg) if msg else ToolResult(False, "key and text are required")
+
+    def open_del(self, s: Any, a: dict[str, Any]) -> ToolResult:
+        return self._del("open", "open_del", a.get("key"))
 
     def skill_doc(self, s: Any, a: dict[str, Any]) -> ToolResult:
         from .codeskills import same_file
@@ -236,7 +333,18 @@ class MemoryTools:
                  {"text": "the note, at most two sentences"}, self.note_add)] + ([] if not getattr(self.stores, "code_on", True) else [
             spec("skill_doc", "Set the description of a registered CODE SKILL.",
                  {"path": "the skill's path as listed", "text": "what it does, inputs, outputs, how to call, limits"},
-                 self.skill_doc)])
+                 self.skill_doc)]) + ([] if "open" not in getattr(self.stores, "arch", set()) else [
+            spec("open_add", "Record an OPEN QUESTION about the environment (or replace the one with this key).",
+                 {"key": "short topic name", "text": "the question and the one cheap check that would settle it"},
+                 self.open_add),
+            spec("open_del", "Remove an OPEN QUESTION (settled or no longer relevant).", {"key": "topic name"},
+                 self.open_del)]) + ([] if "evidence" not in getattr(self.stores, "arch", set()) else [
+            spec("observe", "Record occurrences of one MAP entity seen in this block; the system keeps counts and "
+                            "statistics. Does not count as a write.",
+                 {"entity": "exact name of an existing MAP entry",
+                  "sightings": 'one per occurrence, separated by ";": "t=<stream position of the request>: '
+                               '<property>=<number>, <property>=<number>" (same property names every time)'},
+                 self.observe)])
 
 
 def _session(stores: Stores, llm: Any, instr: str, material: str, t: int, *, max_turns: int, max_tool_calls: int,
@@ -287,6 +395,9 @@ def run_block(stores: Stores, llm: Any, block: list[dict[str, Any]], *, max_turn
     material = build_material(stores, block)
     instr = INSTRUCTIONS.format(max_writes=max_writes + (12 if rebuilding else 0), notes_max=NOTES_MAX,
                                 code_note=CODE_NOTE if getattr(stores, "code_on", True) else "")
+    arch = getattr(stores, "arch", set())
+    instr += "".join("\n" + ARCH_NOTES[k].format(open_max=OPEN_MAX) for k in ("trigger", "evidence", "open", "support")
+                     if k in arch)
     before = copy.deepcopy({k: st[k] for k in KINDS})
     rep, history, attempt, usages = _session(
         stores, llm, instr, material, t, max_turns=max_turns + (2 if rebuilding else 0), max_tool_calls=max_tool_calls + 12,
@@ -300,14 +411,22 @@ def run_block(stores: Stores, llm: Any, block: list[dict[str, Any]], *, max_turn
             ops[e["tool"]] = ops.get(e["tool"], 0) + 1
     summary = {"block": n, "t": [r["t"] for r in block], "stopped": rep.stopped, "turns": rep.turns,
                "tool_calls": rep.tool_calls, "ok_calls": rep.ok_calls, "ops": dict(sorted(ops.items())),
-               "attempts": attempt, "rebuilding": rebuilding,
+               "attempts": attempt, "rebuilding": rebuilding, "n_requests": len(block),
+               "why": [x for r in block for x in r.get("surprise", [])],
                "refused": [_cut(str(e.get("result")), 160) for e in tools if not e.get("ok")],
                "errors": [_cut(str(e.get("error")), 200) for e in rep.log if e.get("kind") == "error"][:3],
                "final": rep.final[:600], "material_chars": len(material),
                "material_sha": hashlib.sha256(material.encode()).hexdigest()[:16], "usage_attempts": usages,
                "compaction": {k: v for k, v in comp.items() if k != "usage_attempts"} if comp["over_before"] else None,
                **{f"{k}_after": v for k, v in stores.counts().items()}}
-    st["episodes"] += [table_line(r) for r in block]
+    if "dedup" in arch:
+        prev = st.get("last_request", "")
+        for r in block:
+            st["episodes"].append(table_line(r, prev))
+            prev = r["request"]
+        st["last_request"] = block[-1]["request"]
+    else:
+        st["episodes"] += [table_line(r) for r in block]
     st["pending"] = []
     st["n_blocks"] = n
     st["t"] = t

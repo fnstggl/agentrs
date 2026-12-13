@@ -52,7 +52,7 @@ Rules:
   of re-discovering: do not inspect again what it already describes, and write your action with the VERIFIED PIECES
   wherever one fits, exactly as written (they are known to work here; your own variant may not). RECENT NOTES are
   about single requests: hints on what went wrong before, not facts.
-{code_rules}- An entry marked STALE describes the environment as it was before an observed change. Do not rely on it: one
+{code_rules}{arch_rules}- An entry marked STALE describes the environment as it was before an observed change. Do not rely on it: one
   action that re-inspects the current structure comes first, then proceed from what that shows.
   If the request says the environment may have changed, or a result contradicts the memory, trust what you observe
   now and re-check only what your next action depends on. Where the memory is silent, or says "unverified" or
@@ -74,22 +74,62 @@ CODE_RULES = """- Where you can run code and a result consists of many values de
   output and how to call it; and run it from that file, so that it can become a skill.
 """
 
+# Executor rules added by architecture switches (``arch``); generic.
+ARCH_RULES = {
+    "support": """- KNOWLEDGE entries show how graded results have used them. "confirmed Nx": N results that relied on the entry
+  were confirmed -- use it directly and do not re-check it. "unconfirmed": written from what was observed, but no
+  confirmed result has relied on it yet. "DISPUTED": a result that relied on it was rejected. When your final
+  result depends on an unconfirmed or DISPUTED entry, or on a reading of the request that the memory does not
+  settle (which of two look-alike fields, which unit, which definition of a term), check exactly that point with
+  ONE cheap action before the final result. Do not spend actions on what confirmed entries already say.
+""",
+    "open": """- OPEN QUESTIONS (in MEMORY, when present) are things not yet known about this environment. If this request
+  touches one and ONE cheap extra action would settle it, take that action (at most one such action per request)
+  and report what you found in "gaps". Never spend more than that on them.
+""",
+    "evidence": """- A MAP entry may carry EVIDENCE: in how many requests the thing was seen, and the median, mean and range of its
+  measured properties over all occurrences. What was seen repeatedly is there even when the current request does
+  not show it. For such a thing use the typical value from the statistics, not the single noisy reading of the
+  current request, and state each thing once. Weigh a candidate seen once, or a PREDICTED thing not yet seen, by
+  how well the stated regularity supports it.
+""",
+}
+GAPS_FIELD = ('"gaps" lists, in a few words each, what THIS request has shown so far (in the request or in the results '
+              'of your actions) that MEMORY does not contain or gets wrong and that LATER requests would need, or '
+              'that settles an open question ([] when MEMORY already covered it; values that matter only for this '
+              'request do not count).')
+
+REVIEW = """Before this final result is submitted: a wrong final result costs far more than one more action. Go through what
+the result depends on: which entity and field is the right one among look-alikes; the unit, scale, format or encoding
+of every value that was compared, filtered or computed with; duplicates, missing or corrupt values; the exact
+definition of what the request asks for; the form of the result. An assumption is SAFE when a MEMORY entry states it
+for exactly this entity (and the entry is not marked unverified, unconfirmed, DISPUTED or STALE) or when a result
+shown in this request demonstrates it. A value copied from a result is not thereby safe: the action that produced it
+may rest on an unsafe assumption.
+Reply with ONE JSON object and nothing else, in the same form as before:
+- if every assumption is safe: the same final action again, with "plan": "submit";
+- otherwise: "plan" naming the one assumption most likely to be wrong, and ONE action that tests exactly it as
+  cheaply as possible (for look-alikes: put them side by side in one action -- typical, smallest and largest values,
+  formats, distinct against total counts). Not a final result."""
+
 RETRY = ("Your reply was not carried out ({why}). Reply with ONE JSON object with the fields described in the "
          "system message and nothing else.")
 _counter = itertools.count()
 
 
-def reply_shape(schema: type) -> tuple[str, list[str]]:
+def reply_shape(schema: type, gaps: bool = False) -> tuple[str, list[str]]:
     js = schema.model_json_schema()
     props = js.get("properties", {})
     fields = list(props)
-    lines = ['{"plan": "<text>", "uses": [<entries>], ' + ", ".join(f'"{f}": <{props[f].get("type", "value")}>' for f in fields) + "}"]
+    lines = ['{"plan": "<text>", "uses": [<entries>], ' + ('"gaps": [<text>], ' if gaps else "") + ", ".join(f'"{f}": <{props[f].get("type", "value")}>' for f in fields) + "}"]
     for f in fields:
         d = props[f].get("description", "")
         if props[f].get("type") not in ("string", "integer", "number", "boolean"):   # a structured field: its schema
             d += " JSON schema: " + json.dumps({**{k: v for k, v in props[f].items() if k != "description"},
                                                 "$defs": js.get("$defs", {})}, ensure_ascii=False)[:6000]
         lines.append(f'  "{f}": {d}')
+    if gaps:
+        lines.append(GAPS_FIELD)
     return "\n".join(lines), fields
 
 
@@ -153,7 +193,7 @@ def parse_only(spec: str) -> set[int] | None:
 
 
 _TRANSIENT = re.compile(r"Error code: (5\d\d|429|408)|overloaded|Internal server error|timed? ?out|Connection|"
-                        r"HTTP (5\d\d|429|408)", re.I)
+                        r"HTTP (5\d\d|429|408)|IncompleteRead|RemoteDisconnected|reset by peer|EOF occurred", re.I)
 
 
 class Retrying:
@@ -198,7 +238,8 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
 
         def __init__(self, model: str = "claude-haiku-5-5", root: str = "", run_id: str = "p3x_clb_adhoc",
                      cap_usd: float = 0.5, block: int = 1, thinking: str = "default", effort: str = "",
-                     only: str = "", code_skills: str = "on", learner_thinking: str = "", map_budget: int = 3000, knowledge_budget: int = 1500,
+                     only: str = "", code_skills: str = "on", learner_thinking: str = "", arch: str = "",
+                     max_interval: int = 8, map_budget: int = 3000, knowledge_budget: int = 1500,
                      skills_budget: int = 1500, max_tokens: int = 4096,
                      name: str = "plain_cl" if plain else "swm_cl") -> None:
             self._name = name
@@ -206,6 +247,13 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             # code skills (registry of files that ran and preceded a good outcome, and the rules about them): "off"
             # leaves the stores (map, knowledge, notes, pieces) and everything else as they are
             self.code_on = self.learn_on and str(code_skills).lower() not in ("off", "false", "0", "no")
+            # architecture switches (comma separated; "" = the round-6 system): trigger (learn on surprise + sparse
+            # periodic pass), dedup (repeated request wording shown once to the learner), support (graded-use
+            # counts on knowledge entries + when-to-verify rule), open (open questions), evidence (accumulating
+            # evidence per recurring thing, hypotheses and predictions)
+            self.arch = {x.strip() for x in str(arch or "").replace("+", ",").split(",") if x.strip()} if self.learn_on else set()
+            self.max_interval = max(1, int(max_interval))
+            self.max_reviews = 2      # "review" switch: second looks at a proposed final result, per request
             self.only = parse_only(only)   # serve only these stream positions; the rest get the last final action
             self._seen = 0                 # again, without a model call (they are not part of any result)
             self._last_final: Any = None
@@ -241,6 +289,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
         def _new_stores(self) -> None:
             d = self.base / f"stores_{time.strftime('%Y%m%dT%H%M%S')}_{os.getpid()}_{next(_counter):04d}"
             self.stores = Stores(d, self.budgets)
+            self.stores.arch = set(self.arch)
             self.learn_log = []
             self.instance_log: list[dict[str, Any]] = []
 
@@ -258,6 +307,8 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             self._events: list[str] = []
             self._must_inspect = False
             self._code: Any = None
+            self._gaps: list[str] = []
+            self._reviews = 0
             self._inst_usage = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}
 
         def reset(self) -> None:
@@ -279,7 +330,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
 
         # ------------------------------------------------------------------ act
         def respond(self, query: Any) -> Any:
-            shape, fields = reply_shape(query.response_schema)
+            shape, fields = reply_shape(query.response_schema, gaps="trigger" in self.arch)
             prompt = query.prompt or "(no content)"
             if self._iid is None or query.instance_id != self._iid:
                 self._clear_instance()
@@ -300,7 +351,9 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 self._code = cs.InstanceCode(self.stores.state.get("code", {}))
                 memory = self.stores.render()
                 self.stores.code_on = self.code_on
-                system = SYSTEM.format(reply_shape=shape, code_rules=CODE_RULES if self.code_on else "") + ("\n\n" + memory if memory else "") + (
+                system = SYSTEM.format(reply_shape=shape, code_rules=CODE_RULES if self.code_on else "",
+                                       arch_rules="".join(ARCH_RULES[k] for k in ("support", "open", "evidence")
+                                                          if k in self.arch)) + ("\n\n" + memory if memory else "") + (
                     "\n\n" + INSPECT_FIRST if self._must_inspect else "")
                 self._messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
                 self._memory_tokens = len(memory) // 4
@@ -380,7 +433,32 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                     why = f"{type(e).__name__}: {' '.join(str(e).split())[:700]}"
             if action is None:
                 raise RuntimeError(f"LLM call failed: no usable reply after 4 attempts ({why})")
+            if "review" in self.arch and self._reviews < self.max_reviews and self._is_final(action.model_dump()):
+                self._reviews += 1                    # a second look, with reasoning, before a final result goes out
+                try:
+                    msgs = self._messages + [{"role": "assistant", "content": json.dumps(
+                        {f: obj[f] for f in ["plan", *fields] if f in obj}, ensure_ascii=False)},
+                        {"role": "user", "content": REVIEW}]
+                    res = (self.learner_llm or self.llm).chat(msgs, purpose="review", max_tokens=self.max_tokens,
+                                                              json_mode=True, meta={"instance": str(query.instance_id)})
+                    self._usage(res.usage, "completion")
+                    iu["calls"] += 1
+                    iu["input_tokens"] += res.usage.prompt_tokens
+                    iu["output_tokens"] += res.usage.completion_tokens
+                    iu["cost_usd"] = round(iu["cost_usd"] + res.usage.cost_usd, 6)
+                    from swm.llm import extract_json
+                    o2 = extract_json(res.text)
+                    a2 = query.response_schema.model_validate({f: o2[f] for f in fields if f in o2})
+                    if not self._is_final(a2.model_dump()):
+                        action, obj = a2, o2
+                        self._events.append("review:check")
+                    else:
+                        self._events.append("review:submit")
+                except Exception as e:  # noqa: BLE001 -- the review is optional: the proposed result stands
+                    self._events.append(f"review:error:{type(e).__name__}")
             shown = {f: obj[f] for f in ["plan", *fields] if f in obj}
+            if isinstance(obj.get("gaps"), list):
+                self._gaps += [" ".join(str(g).split())[:160] for g in obj["gaps"] if str(g).strip()][:6]
             self._messages.append({"role": "assistant", "content": json.dumps(shown, ensure_ascii=False)})
             self._steps.append({"action": action.model_dump(), "plan": str(obj.get("plan", ""))[:400], "obs": ""})
             self._last_action = action
@@ -475,18 +553,64 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 self._clear_instance()
                 return
             t = len(st["episodes"]) + len(st["pending"]) + 1
-            if verdict(content) is True:    # skills: pieces shared by the actions of several confirmed requests
+            v = verdict(content)
+            if v is True:    # skills: pieces shared by the actions of several confirmed requests
                 row["pieces_admitted"] = self.stores.add_verified(t, self._steps)
-            st["pending"].append({"t": t, "request": self._request, "steps": self._steps, "feedback": content})
+            rec = {"t": t, "request": self._request, "steps": self._steps, "feedback": content}
+            if "support" in self.arch and v is not None:   # graded use of the knowledge entries this result cited
+                self.stores.credit([c.split(":", 1)[1].strip() for c in cited if c.startswith("knowledge:")], v)
+            if "trigger" in self.arch:
+                rec["surprise"] = self._surprise(v)
+                if self._gaps:
+                    rec["gaps"] = list(dict.fromkeys(self._gaps))[:6]
+                with (self.stores.root / "surprise.jsonl").open("a") as f:
+                    f.write(json.dumps({"t": t, "surprise": rec["surprise"], "gaps": rec.get("gaps", [])}) + "\n")
+            st["pending"].append(rec)
             self._clear_instance()
-            if next_query is not None and len(st["pending"]) >= self.block:
+            if next_query is not None and self._learn_now():
                 block = list(st["pending"])
                 summary = run_block(self.stores, self.learner_llm or self.llm, block, max_tokens=self.max_tokens)
+                if "trigger" in self.arch:
+                    sch = st.setdefault("sched", {"interval": 1})
+                    if any("change" in r.get("surprise", []) for r in block):
+                        sch["interval"] = 1
+                    elif not any(r.get("surprise") for r in block):     # a periodic pass: the next one comes later
+                        sch["interval"] = min(self.max_interval, 2 * int(sch["interval"]))
                 self.learn_log.append(summary)
                 for u in summary["usage_attempts"]:
                     self._usage(_U(u), "learn")
             else:
                 self.stores.save()
+
+        def _surprise(self, v: bool | None) -> list[str]:
+            """Why the request just completed may hold something to learn (computed from what the agent saw; no
+            model call): a rejected result, a failed action, evidence of change, the agent's own report of what its
+            memory lacked, clearly more actions than requests have needed lately, or no memory yet."""
+            st, out = self.stores.state, []
+            if v is False:
+                out.append("result rejected")
+            if any(looks_like_error(s.get("obs", "")) for s in self._steps):
+                out.append("an action failed")
+            if any(e.startswith(("change", "suspect", "inspect")) for e in self._events):
+                out.append("change")
+            if self._gaps:
+                out.append("memory gap reported")
+            n, hist = len(self._steps), st.setdefault("effort", [])
+            if len(hist) >= 3 and n > max(2.0, 1.5 * sorted(hist[-9:])[len(hist[-9:]) // 2]):
+                out.append("more actions than usual")
+            hist.append(n)
+            del hist[:-20]
+            if self.stores.empty():
+                out.append("no memory yet")
+            return out
+
+        def _learn_now(self) -> bool:
+            st = self.stores.state
+            if "trigger" not in self.arch:
+                return len(st["pending"]) >= self.block
+            if any(r.get("surprise") for r in st["pending"]) and len(st["pending"]) >= self.block:
+                return True
+            return len(st["pending"]) >= max(self.block, int(st.setdefault("sched", {"interval": 1})["interval"]))
 
         def get_run_artifacts(self) -> dict[str, Any]:
             return {"artifact_type": self._name, "model": self.model_id, "stores_dir": str(self.stores.root),

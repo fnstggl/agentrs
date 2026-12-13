@@ -24,9 +24,11 @@ from typing import Any
 
 from swm2.knowledge.schema import approx_tokens
 
-KINDS = ("map", "knowledge", "notes", "skills", "code")
+KINDS = ("map", "knowledge", "open", "notes", "skills", "code")
 HEAD = {"map": "MAP -- structure of the environment (one entry per entity)",
         "knowledge": "KNOWLEDGE -- durable facts: conventions, formats, pitfalls",
+        "open": "OPEN QUESTIONS -- not known yet about this environment (settle one when a request touches it and "
+                "one cheap action would do it)",
         "notes": "RECENT NOTES -- about single earlier requests (newest last; not established facts)",
         "skills": "VERIFIED PIECES -- text that occurred in the actions of several earlier requests whose results "
                   "were confirmed; reuse a piece as written where it fits",
@@ -48,6 +50,9 @@ PIECE_MIN_TOKENS = 8
 PIECE_MIN_CHARS = 28
 PIECE_MAX_TOKENS = 60
 NOTES_MAX = 8
+OPEN_MAX = 6        # open questions kept (the oldest goes first)
+OPEN_CHARS = 260
+OBS_KEEP = 80       # numeric observations kept per property of a MAP entity (evidence switch)
 NOTE_CHARS = 320
 SOFT = 1.5          # a durable write may overflow its budget up to this factor; compaction follows the session
 _OPEN, _CLOSE = set("(,"), set("),;")
@@ -152,17 +157,18 @@ def render_piece(run: list[str]) -> str:
 class Stores:
     def __init__(self, root: Path, budgets: dict[str, int]) -> None:
         self.root = Path(root)
-        self.budgets = {"notes": NOTES_MAX * (NOTE_CHARS // 4 + 12), "code": 1500,
+        self.arch: set[str] = set()     # architecture switches (swm2.clb.system: ``arch``); empty = the round-6 system
+        self.budgets = {"notes": NOTES_MAX * (NOTE_CHARS // 4 + 12), "code": 1500, "open": OPEN_MAX * (OPEN_CHARS // 4 + 12),
                         **{k: int(v) for k, v in budgets.items()}}
         self.state: dict[str, Any] = self._empty()
         self.root.mkdir(parents=True, exist_ok=True)
 
     @staticmethod
     def _empty() -> dict[str, Any]:
-        return {"format": "swm3.clb/3", "t": 0, "n_blocks": 0, "map": {}, "knowledge": {}, "notes": {}, "skills": {},
+        return {"format": "swm3.clb/3", "t": 0, "n_blocks": 0, "map": {}, "knowledge": {}, "open": {}, "notes": {}, "skills": {},
                 "code": {}, "files": {}, "outcomes": [],
                 "episodes": [], "pending": [], "verified": [], "change": None, "changes": [], "retired_skills": [],
-                "n_pieces": 0}
+                "n_pieces": 0, "verdicts": 0, "sched": {"interval": 1}, "effort": []}
 
     # ------------------------------------------------------------------ persistence
     def save(self) -> None:
@@ -185,7 +191,90 @@ class Stores:
             return code_line(key, e)
         if kind == "notes":
             return f"- [t={e['t']}] {e['text']}"
-        return f"- {key} [t={e['t']}]{stale}: {e['text']}"
+        return f"- {key} [t={e['t']}{self.support(kind, e)}]{stale}: {e['text']}{self.evidence(kind, e)}"
+
+    # ------------------------------------------------------------------ accumulated observations of a MAP entity
+    def observe(self, entity: str, sightings: str, t_now: int) -> tuple[bool, str]:
+        """Record occurrences of a MAP entity: ``sightings`` = "t=12: center=45.1, width=12.9; t=14: center=45.5".
+        The system keeps the numbers; ``evidence`` renders counts and statistics with the entry."""
+        key = " ".join(str(entity or "").split())[:KEY_CHARS]
+        e = self.state["map"].get(key)
+        if e is None:
+            return False, f"no MAP entry {key!r}: create it with map_set first; entries: {sorted(self.state['map'])[:40]}"
+        ob = e.setdefault("obs", {"ts": [], "props": {}})
+        added = 0
+        for part in re.split(r"[;\n]+", str(sightings)):
+            m = re.search(r"\bt\s*=\s*(\d+)", part)
+            if not m:
+                continue
+            t = int(m.group(1))
+            vals = re.findall(r"([A-Za-z_][A-Za-z0-9_ ]{0,30}?)\s*=\s*(-?\d+(?:\.\d+)?)", part[m.end():])
+            if t in ob["ts"]:
+                continue                     # an occurrence is counted once
+            ob["ts"] = sorted(ob["ts"] + [t])[-OBS_KEEP:]
+            ob["n"] = int(ob.get("n", 0)) + 1
+            ob.setdefault("first", t)
+            ob["first"] = min(ob["first"], t)
+            for name, v in vals:
+                ob["props"].setdefault(name.strip().lower(), []).append(float(v))
+            for name in ob["props"]:
+                del ob["props"][name][:-OBS_KEEP]
+            added += 1
+        if not added:
+            return False, 'nothing recorded: write sightings as "t=<stream position>: name=number, name=number; t=..." (an occurrence already recorded for that t is not counted twice)'
+        return True, f"recorded {added} occurrence(s); {key}:{self.evidence('map', e, t_now)}"
+
+    def evidence(self, kind: str, e: dict[str, Any], t_now: int | None = None) -> str:
+        ob = e.get("obs") if kind == "map" else None
+        if not ob or not ob.get("n"):
+            return ""
+        t_now = max(int(t_now or 0), len(self.state["episodes"]) + len(self.state["pending"]), ob["ts"][-1])
+        f = lambda x: f"{x:.2f}".rstrip("0").rstrip(".")  # noqa: E731
+        parts = [f"seen in {ob['n']} of the {t_now - ob['first'] + 1} requests t={ob['first']}..{t_now} (last t={ob['ts'][-1]})"]
+        for name, v in ob["props"].items():
+            w = sorted(v)
+            med = w[len(w) // 2] if len(w) % 2 else (w[len(w) // 2 - 1] + w[len(w) // 2]) / 2
+            parts.append(f"{name}: median {f(med)}, mean {f(sum(w) / len(w))}, range {f(w[0])}..{f(w[-1])} (n={len(w)})")
+        return " || EVIDENCE (kept by the system): " + "; ".join(parts)
+
+    def support(self, kind: str, e: dict[str, Any]) -> str:
+        """How well a KNOWLEDGE entry is supported by graded results that relied on it ("" when the switch is off,
+        for other stores, or as long as the stream has shown no graded result at all)."""
+        if "support" not in self.arch or kind != "knowledge":
+            return ""
+        if e.get("last") == "changed":
+            return "; FROM BEFORE THE CHANGE: not confirmed since, re-check what your result takes from it"
+        if not self.state.get("verdicts"):
+            return ""
+        ok, bad = int(e.get("ok", 0)), int(e.get("bad", 0))
+        if bad and e.get("last") == "bad":
+            return f"; DISPUTED: a result relying on it was rejected ({ok} confirmed before)"
+        if ok:
+            return f"; confirmed {ok}x" + (f", rejected {bad}x" if bad else "")
+        return "; unconfirmed"
+
+    def credit(self, keys: list[str], good: bool) -> None:
+        """A graded result relied on these KNOWLEDGE entries."""
+        self.state["verdicts"] = int(self.state.get("verdicts", 0)) + 1
+        for k in keys:
+            e = self.state["knowledge"].get(k)
+            if e is not None:
+                e["ok" if good else "bad"] = int(e.get("ok" if good else "bad", 0)) + 1
+                e["last"] = "ok" if good else "bad"
+
+    def add_open(self, key: str, text: str, t: int) -> str:
+        op = self.state["open"]
+        key = " ".join(str(key or "").split())[:KEY_CHARS]
+        text = " ".join(str(text).split())[:OPEN_CHARS]
+        if not key or not text:
+            return ""
+        op.pop(key, None)
+        op[key] = {"text": text, "t": t}
+        gone = []
+        while len(op) > OPEN_MAX:
+            gone.append(next(iter(op)))
+            op.pop(gone[-1])
+        return f"open question recorded ({len(op)}/{OPEN_MAX})" + (f"; dropped the oldest: {gone}" if gone else "")
 
     def tokens(self, kind: str, entries: dict[str, Any] | None = None) -> int:
         entries = self.state[kind] if entries is None else entries
@@ -255,6 +344,9 @@ class Stores:
         for k, e in st["skills"].items():
             if everything or k in (skills or []):
                 e["stale"] = True
+        if everything and "support" in self.arch:     # facts learned before the change are no longer confirmed
+            for e in st["knowledge"].values():
+                e.update(ok=0, bad=0, last="changed")
         st["changes"].append({"t": t, "evidence": evidence[:300], "everything": everything,
                               "entities": entities or [], "skills": skills or []})
         if everything:
