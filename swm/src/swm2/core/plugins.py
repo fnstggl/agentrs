@@ -24,7 +24,8 @@ from typing import Any, Callable
 import re
 
 from swm2.knowledge import TOOL_SPEC, Repository, WMSession
-from swm2.knowledge.schema import approx_tokens
+from swm2.knowledge.checklist import checklist_prefix
+from swm2.knowledge.schema import ACTIVE_STATUSES, approx_tokens
 from swm2.knowledge.serving import BRIEF_SEAM
 from swm2.learner.levels import InTaskLearner
 from swm2.runtime.loop import BasePlugin, ToolResult, ToolSpec
@@ -106,7 +107,7 @@ class KnowledgePlugin(BasePlugin):
 
     def __init__(self, repo: Repository, scope: str, *, budget_tokens: int = 1500, now_t: int | None = None,
                  trace: dict[str, Any] | None = None, push_only: bool = False,
-                 context: dict[str, Any] | None = None) -> None:
+                 context: dict[str, Any] | None = None, checklist_mode: bool = False) -> None:
         self.repo = repo
         self.scope = scope
         self.context = dict(context or {})
@@ -115,6 +116,7 @@ class KnowledgePlugin(BasePlugin):
         self.trace = trace if trace is not None else {}
         self.session: WMSession | None = None
         self.push_only = push_only
+        self.checklist_mode = checklist_mode
 
     def package(self, task: Any) -> Any:
         return self.repo.package(task=str(getattr(task, "instruction", ""))[:2000], scope=self.scope,
@@ -132,11 +134,21 @@ class KnowledgePlugin(BasePlugin):
     def brief(self, task: Any) -> str:
         text, pkg = self.text(task)
         self.session = None if self.push_only else WMSession(self.repo, scope=self.scope, context=self.context or None)
+        # P3A recommendation 6: prepend a numbered procedural checklist when checklist_mode is on.
+        checklist_text = ""
+        if self.checklist_mode:
+            entries = [self.repo.view.peek(i)
+                       for i in self.repo.view.ids(statuses=ACTIVE_STATUSES)]
+            entries = [e for e in entries if e is not None]
+            checklist_text = checklist_prefix(entries)
+            if checklist_text:
+                text = checklist_text + "\n\n" + text
         self.trace["package"] = {"tokens": approx_tokens(text) if self.push_only else pkg.tokens,
                                  "budget": pkg.budget, "catalog_ids": pkg.catalog_ids,
                                  "question_ids": pkg.question_ids, "briefing_scopes": pkg.briefing_scopes,
                                  "omitted": pkg.omitted, "sha256": sha(text), "repo_head": self.repo.head,
-                                 "push_only": self.push_only, "context": self.context}
+                                 "push_only": self.push_only, "context": self.context,
+                                 "checklist_items": len(checklist_text.splitlines()) - 1 if checklist_text else 0}
         self.trace.setdefault("pulls", [])
         return text
 

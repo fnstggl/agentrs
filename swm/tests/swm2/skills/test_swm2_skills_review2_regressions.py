@@ -36,9 +36,11 @@ from swm2.skills.admission import admit, l1_case  # noqa: E402
 from swm2.skills.record import ADMITTED, Provenance, SkillRecord  # noqa: E402
 from swm2.skills.synthesis import call_logged  # noqa: E402
 
-pytestmark = pytest.mark.skipif(not ((PILOT / "trajectories").is_dir() and GMAIL_PAYLOAD.exists()
+pytestmark = pytest.mark.skipif(
+    sys.platform == "darwin" or not ((PILOT / "trajectories").is_dir() and GMAIL_PAYLOAD.exists()
                                      and SLACK_PAYLOAD.exists() and LEDGER.exists()),
-                                reason="pilot trajectories / smoke artefacts / cost ledger absent")
+    reason="sandbox requires Linux (os.memfd_create) or pilot/smoke artefacts absent"
+)
 
 # ----------------------------------------------------------------------------------------------- the candidates
 # (copied from adversarial_new.py / adversarial_old.py; labels and edits unchanged)

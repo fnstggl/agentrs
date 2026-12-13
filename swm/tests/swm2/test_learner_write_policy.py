@@ -150,16 +150,20 @@ def test_outcome_lessons_need_full_score_or_contrast(lc):
     k = tools(lc)
     graded = {"kind": "rule", "brief": "Refund tasks are graded on the written credit note, not on reads"}
     r = k["kn_add"]({**graded, "evidence": ev("ep0003")})  # part-scored only
-    assert not r.ok and r.observation.startswith("not written [outcome]") and "kn_open_question" in r.observation
+    assert not r.ok and r.observation.startswith("not written [outcome]")
+    # [outcome] refusal now directs toward behavioral facts, not questions
+    assert "kn_open_question" not in r.observation
+    assert "behavioral fact" in r.observation or "restate" in r.observation
     r = k["kn_add"]({**graded, "evidence": ev("ep0004") + ev("ep0003")})  # failed + part-scored
     assert not r.ok and "[outcome]" in r.observation
     assert k["kn_add"]({**graded, "evidence": ev("ep0004") + ev("ep0001")}).ok  # contrast
     ex = {"kind": "example", "brief": "Worked example: read the order, refund it, email the customer"}
     assert not k["kn_add"]({**ex, "evidence": ev("ep0003")}).ok
     assert k["kn_add"]({**ex, "evidence": ev("ep0001")}).ok  # full score
+    # L2 no longer opens questions; kn_open_question is blocked at the tool level
     q = k["kn_open_question"]({"question": "Are refund tasks graded on the credit note?", "settle": "a full-score "
                                "refund episode", "evidence": ev("ep0003"), "priority": 7})
-    assert q.ok, q.observation  # the part-scored episode supports a question (priority 7 read as 0.7)
+    assert not q.ok and "L2 does not open questions" in q.observation
     obs = added_id(k["kn_add"]({"kind": "fact", "brief": "POST /refunds returns 201 with an empty body",
                                 "evidence": ev("ep0004")}))  # an observation may come from any episode
     assert obs
@@ -179,15 +183,21 @@ def test_confirming_an_outcome_lesson_with_a_failed_episode_is_refused(lc):
 
 
 def test_docket_full_merges_instead_of_refusing(lc):
+    # L0 can still open questions (direct call to open_question); L2's kn_open_question tool is blocked.
+    # This test verifies L0 question-opening still works and docket overflow merges/defers correctly.
+    from swm2.knowledge import SettleCase, open_question
     with lc.repo.transaction("cap", t=1, author="learner/L0") as tx:
-        from swm2.knowledge import SettleCase, open_question
         for i in range(24):
             open_question(tx, f"Question number {i} about refunds?", scope=SCOPE, priority=0.9,
                           settle=[SettleCase(description="an episode")])
+    with lc.repo.transaction("one-more", t=2, author="learner/L0") as tx:
+        q = open_question(tx, "Does the refund API accept partial amounts?", scope=SCOPE, priority=0.1,
+                          settle=[SettleCase(description="a partial refund")], overflow="defer")
+    assert q.question is not None and q.question.state == "deferred"
+    # L2 kn_open_question tool is blocked regardless of docket state
     k = tools(lc)
-    r = k["kn_open_question"]({"question": "Does the refund API accept partial amounts?", "settle": "a partial "
-                               "refund", "priority": 0.1})
-    assert r.ok and "deferred" in r.observation
+    r = k["kn_open_question"]({"question": "Another question from L2", "settle": "some observation"})
+    assert not r.ok and "L2 does not open questions" in r.observation
 
 
 # ------------------------------------------------------------------------------------------------ procedures

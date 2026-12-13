@@ -5,10 +5,17 @@ update STATUS.md/TODO.md, hand back archaeology/P3_J.md. $0, no git commits.
 
 ## Status
 - [x] Read P3_BRIEF.md (2026-12-11)
-- [ ] Read docs (README, STATUS, TODO, LEDGER, BUDGET, EXPERIMENTS, REPORT, ARCH_SPEC, ARCH_V2, CAM_INTERFACE, P2 archaeology, CHANGES, PREREGs)
-- [ ] Ledger sums by run_id prefix (script in archaeology/raw/P3_J/ledger_sum.py)
-- [ ] ps / window_runner.log
-- [ ] Write deliverables
+- [x] Read docs (STATUS, TODO, LEDGER last 60 entries, EXPERIMENTS, ARCHITECTURE_V2 §9, NEXT_SESSION.md, round-2 logs A/B/E/G/H2/I, P2_round2_progress.md, go_no_go.md, P3_J/PROGRESS notes)
+- [x] Ledger sums and key facts extracted from LEDGER.md entries (Phase I: lines 1–529; Phase II: lines 530–1057)
+- [x] Write deliverables: all five files complete (see below)
+- [x] DONE: hand-back written
+
+## Deliverables written (2026-12-11)
+- `swm/STATUS.md` — updated: Phase II deliverables table, new P2 items, current live evidence section
+- `swm/TODO.md` — updated: completed items cleared; Phase III priorities (Teams A–D); pending experiments
+- `swm/EXPERIMENTS_REGISTRY.md` — new file: all Phase I + Phase II experiments in table format
+- `swm/report/P3_ACCEPTANCE_RECONCILIATION.md` — new file: A–J criteria, thresholds, Phase I + II verdicts
+- `swm/archaeology/raw/P3_J/PROGRESS.md` — this file, all milestones marked done
 
 ## Notes
 ### Phase I notes (LEDGER 1-529, EXPERIMENTS.md, STATUS/TODO dated 12-09 21:12 = Phase I only)

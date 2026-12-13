@@ -291,13 +291,12 @@ class ScriptedL2:
             calls.append(("kn_add", {"kind": "example", "brief": brief, "evidence": [fb["id"]] + [t["id"] for t in trs][:4],
                                      "body": " | ".join(f"{t['action']} {json.dumps(t['args'], sort_keys=True)} -> "
                                                         f"{t['obs'][:80]}" for t in trs)[:1500]}))
-        elif trs and not full and "kn_open_question" in names:
-            # R2.4: a part-scored or failed episode supports a question, not a worked example
-            calls.append(("kn_open_question", {
-                "question": f"Why did {' then '.join(acts) or 'a reads-only attempt'} score "
-                            f"{float(fb.get('score', 0.0) or 0.0):.2f}?",
-                "settle": "a full-score episode on the same scope, compared with this one",
-                "evidence": [fb["id"]] + [t["id"] for t in trs][:4], "priority": 0.5}))
+        elif trs and not full and "kn_add" in names:
+            # R2.4 / P3B: part-scored episodes write behavioral facts, not questions.
+            # L0 (write_docket) already opens questions for genuine WM surprises; L2 never does.
+            calls.append(("kn_add", {"kind": "fact",
+                "brief": f"{acts[0] if acts else 'action'} call sequence observed on this task",
+                "evidence": [fb["id"]] + [t["id"] for t in trs][:4]}))
         rules = {r["id"]: r for r in mat.get("rules", [])}
         entries = mat.get("entries", [])
         referenced = {e["wm_hypothesis"] for e in entries}

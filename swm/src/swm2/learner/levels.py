@@ -186,19 +186,28 @@ def diagnostic_only(note: str) -> tuple[str, list[str]]:
     return " ".join(keep), [x for x in parts if _PRESCRIBE.match(x)]
 
 
+_SUCCESS_SHAPE_TARGETS = frozenset(("shape", "count"))
+
+
 class InTaskLearner:
     """L1: at most ``max_calls`` small calls per task, each on a trigger: surprise >= ``threshold_bits`` bits, the
     same error class on the same action twice, or ``streak`` errors in a row (any actions). ``llm.chat`` is called
-    once per trigger. Gate (R2.5): never on a successful read, never on an error whose text states its cause."""
+    once per trigger. Gate (R2.5): never on a successful read, never on an error whose text states its cause.
+
+    P3A gates (additive, behind config flags):
+    - ``suppress_success_shape=True``: also suppress when the triggering surprise's target is "shape" or "count"
+      and the action succeeded (ok=True).  Covers both reads and writes.
+    """
 
     def __init__(self, llm: Any, *, threshold_bits: float = 3.0, max_calls: int = 2, max_tokens: int = 1200,
-                 k: int = 3, streak: int = 3) -> None:
+                 k: int = 3, streak: int = 3, suppress_success_shape: bool = True) -> None:
         self.llm = llm
         self.streak = streak
         self.err_streak: dict[str, int] = defaultdict(int)
         self.threshold_bits = threshold_bits
         self.max_calls = max_calls
         self.max_tokens = max_tokens
+        self.suppress_success_shape = suppress_success_shape
         self.proposer = LLMProposer(lambda p: "", k=k)  # used for its evidence-bound prompt and parser only
         self.calls: dict[str, int] = defaultdict(int)
         self.errors_seen: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
@@ -229,6 +238,18 @@ class InTaskLearner:
             if any(e.kind == "mispredicted" and e.score >= self.threshold_bits for e in rep_events):
                 self.gated["successful_read"] += 1
             return None
+        # P3A recommendation 5: suppress L1 on shape/count surprises of successful actions (even non-reads).
+        if self.suppress_success_shape and not status.startswith("err"):
+            shape_count_big = [e for e in rep_events
+                               if e.kind == "mispredicted" and e.score >= self.threshold_bits
+                               and e.target in _SUCCESS_SHAPE_TARGETS]
+            non_shape_big = [e for e in rep_events
+                             if e.kind == "mispredicted" and e.score >= self.threshold_bits
+                             and e.target not in _SUCCESS_SHAPE_TARGETS]
+            if shape_count_big and not non_shape_big:
+                # only shape/count surprises on a successful action: gate them
+                self.gated["success_shape_count"] += len(shape_count_big)
+                return None
         if status.startswith("err") and observation is not None and error_states_cause(observation):
             self.gated["error_states_cause"] += 1
             return None
@@ -310,15 +331,78 @@ observations, in-task notes), the scalar feedback of the reviewer (success and p
 the world model's surprises, the open questions, the world model's rules for the actions used, and an index of
 the repository.
 
-Write what this episode teaches that future episodes need:
-- fact: how the environment behaves (endpoints, argument formats, causes of errors, effects);
-- rule: a policy inferred from feedback (what leads to success or failure);
-- example: a short worked example when the episode shows a reusable procedure;
-- mechanism: a pointer to a world-model hypothesis worth showing to the agent (hypothesis_id from the rules list);
-- procedure (kn_write_procedure): a rule about WHEN to act, stated as a condition on the agent's own action trace
-  (reads, writes, budget used, values named in the task not yet written); the agent sees it when the condition holds;
-- confirm or contradict existing entries with this episode's evidence; supersede an entry whose content changed
-  (the old version is kept and linked); open a question when something stays unexplained.
+## Priority order (work top-to-bottom; stop when writes are used up)
+
+1. CLOSE ANSWERED QUESTIONS first. For each open question in the material: if this episode shows what happens
+   (you observed the action and saw the result), write a fact or rule with that answer, then kn_close_question.
+   A settled question that becomes a confirmed fact is worth far more than a new open question.
+
+2. WRITE EXAMPLE — mandatory on full-score episodes, skip entirely if score < 1.0.
+   If score == 1.0: call kn_add kind=example as your FIRST new-entry write, before any fact or mechanism.
+   The brief names the successful action sequence ("Read the contact, then patch it, then confirm").
+   The body lists the key API calls, their arguments, and outcome status — the canonical solution the agent
+   can replay. Include the feedback id and all transition ids as evidence.
+   This is non-negotiable: do it before step 3, even if the docket has open questions.
+
+3. WRITE FACTS, RULES, MECHANISMS, AND PROCEDURES. Every episode -- even a failed or part-scored one --
+   reveals how the environment behaves. Write these entries freely:
+   - fact: API behavior (endpoint, argument format, error code, response shape, side effect, missing field);
+   - rule: when an action succeeds or fails (write the when/then with wm_add_hypotheses first, then reference
+     it in kn_add kind=mechanism; or write a kn_add kind=rule with the inferred condition);
+   - mechanism (TWO sub-tasks):
+     (a) NOVEL RULES first: for each distinct conditional pattern you observed this episode (e.g., "action X
+         with args.service=Y always returned ok"; "action Z with args.body.status='voided' returned ok"),
+         call wm_add_hypotheses to propose a new when/then rule, then kn_add kind=mechanism with the
+         returned hypothesis_id. Format: target="status", when=[["eq","action","<key>"],["eq","args.<f>","<v>"]], then="<outcome>".
+         Use wm_test_hypothesis first to verify the rule holds across the episode's recorded transitions.
+     (b) MAP CARDS second: for EVERY hypothesis in "Hypotheses not yet referenced", write kn_add kind=mechanism
+         with hypothesis_id=<id>. These create map cards the agent will see before every future task;
+   - procedure (kn_write_procedure): a rule about WHEN to act, stated as a condition on the agent's own
+     action trace. trigger variables: reads (GET count), writes (non-GET count), budget_used (0..1),
+     errors (error count), actions (total actions). Example: trigger "reads == 0 and writes > 0" means
+     "if the agent wrote without reading first, fire". The agent sees the brief when the condition holds.
+
+4. CONFIRM existing entries with this episode's evidence (kn_confirm). Build support toward promotion.
+
+5. CLOSE OPEN QUESTIONS from the docket when this episode answers them (kn_close_question after writing
+   the fact). Do NOT open new questions — L0 (write_docket) already opens questions for every WM surprise.
+   Your job is to convert observations into facts, rules, mechanisms, and procedures, not to park uncertainty.
+
+6. SYNTHESISE EXECUTABLE SKILLS (only if skill_candidates and skill_synthesize tools are available):
+   Skills are executable Python programs the agent calls directly on future tasks — the third store of the
+   symbolic world model, alongside the map (WM hypotheses) and knowledge (facts/rules/mechanisms).
+   - Call skill_candidates {k: 10} to discover recurring write-effect patterns from past episode traces.
+   - For each candidate with family_size >= 2 that is NOT already in_library, call skill_synthesize {unit_id: <id>}.
+     Prioritise the highest family_size (most recurring). Stop after 2 skill_synthesize calls per session.
+   - After each synthesis, call skill_admit {name: <name>} to validate and admit the skill.
+   - If skill_candidates is unavailable or returns no candidates, skip this step entirely.
+
+## The [outcome] gate: what it blocks vs. what it does NOT block
+
+The [outcome] gate ONLY blocks claims about what SCORES well or badly, worked procedures that show how to
+pass the task, and examples of a passing run. These need a full-score episode to cite.
+
+What is NOT blocked (write freely from ANY episode, including failed and partial-score ones):
+- API behavior: "POST /salesforce/contacts returns err:409 when email already exists" -- fact, always OK
+- Error causes: "action patch_z fails with err:422 when body.type is not in [1,2,3]" -- fact, always OK
+- Argument formats: "GET /hubspot/contacts requires params.email, not params.email_address" -- fact, always OK
+- Response shapes: "list_salesforce/leads returns results under key 'records', not 'data'" -- fact, always OK
+- Mechanism entries pointing to world-model hypotheses -- always OK regardless of episode score
+- Procedures based on agent trace conditions (reads/writes/errors counts) -- always OK
+
+If a write is refused with [outcome], write what you CAN (environmental behavior as a fact), not a question.
+Open a question for [outcome] refusals ONLY when the cause is completely unknown.
+
+## Writing actionable map knowledge (like NeoCognition's SWM)
+
+Every mechanism entry is a map entry: it records how the software environment behaves and is shown to the
+agent in future tasks. Aim for 3-5 mechanism entries per episode. For each world-model hypothesis in the
+"Hypotheses not yet referenced" list:
+- If it describes an error condition (when X fails), write kn_add kind=mechanism with hypothesis_id.
+- If it describes a success shape, write kn_add kind=fact with the response format.
+Procedures encode reusable task patterns, like skills: write one when you see the agent do the same
+preliminary action in every task (e.g., always look up a contact before writing to it).
+
 Check claims against the record: wm_test_hypothesis scores a when/then rule on every recorded transition, and
 wm_add_hypotheses adds rules that pass the mechanical gate. A rule is {"target": "status", "when": [[op, feature,
 value], ...], "then": <value>}: features are "action" (the action key shown above), "args.<field>" (e.g.
@@ -329,8 +413,8 @@ Cite evidence ONLY with ids that appear in the material (transition ids such as 
 Write what generalizes, not a retelling of the task. One-line briefs, in the words a future reader would search.
 A write the repository's policy refuses comes back as "not written [<tag>]: <reason>" and changes nothing:
 - [outcome]: a lesson about what scores well or badly may cite only full-score episodes, or contrast a full-score
-  and a lower-score episode on the same scope; from a part-scored or failed episode open a question instead
-  (kn_open_question: what would settle it);
+  and a lower-score episode on the same scope; write environmental facts (API behavior, errors, formats) instead;
+  do NOT open a question — L0 already handles that; restate the claim as a behavioral fact without grading language;
 - [ids]: the brief names record or episode identifiers; restate the claim without them (details go in the body),
   or set episode_scoped=true if it only holds for this episode;
 - [duplicate]: it may restate an existing entry; kn_confirm that entry or retry with same_as=<id>, or, if it is
@@ -384,15 +468,59 @@ def build_material(view: EpisodeView, repo: Repository, wm: WorldModel, *, t: in
         for s in view.surprises[:15]:
             lines.append(f"  {s['id']} | {s['transition_id']} | {s['target']} | {_short(s.get('predicted'), 80)} -> "
                          f"{_short(s.get('observed'), 80)} | {float(s.get('score') or 0):.1f}")
+        # Flag mechanism entries whose hypothesis was mispredicted — revision candidates.
+        surprised_hids = {h for s in view.surprises if s.get("kind") == "mispredicted"
+                          for h in s.get("hypothesis_ids", [])}
+        if surprised_hids:
+            hyp_to_entries: dict[str, list[str]] = {}
+            for eid in repo.view.ids(statuses=ACTIVE_STATUSES):
+                e = repo.view.peek(eid)
+                if e is not None and e.kind == "mechanism":
+                    hid = (e.meta or {}).get("wm_hypothesis")
+                    if hid and hid in surprised_hids:
+                        hyp_to_entries.setdefault(hid, []).append(eid)
+            if hyp_to_entries:
+                flagged = [f"{eid} (hyp {hid})" for hid, eids in list(hyp_to_entries.items())[:5]
+                           for eid in eids[:2]]
+                lines += ["", "Mechanism entries whose hypothesis was mispredicted this episode (consider "
+                          "kn_contradict or kn_supersede if the new evidence changes what the entry claims): "
+                          + ", ".join(flagged)]
     dk = repo.view.docket(scope=view.scope)
     if dk:
-        lines += ["", "Open questions:"] + [f"  {d.line()}"[:300] for d in dk[:8]]
+        # Mark questions whose topic matches actions used this episode (potentially answerable now).
+        ep_actions = set(view.actions)
+        answerable = []
+        for d in dk[:8]:
+            q_text = d.line()[:300]
+            # Heuristic: a question is potentially answerable if its text mentions any action used this episode.
+            matched = any(a.split("/")[0] in q_text or a in q_text for a in ep_actions)
+            answerable.append((d, q_text, matched))
+        lines += ["",
+                  "Open questions (★ = this episode may answer it — check and use kn_close_question if settled):"]
+        for d, q_text, matched in answerable:
+            prefix = "  ★ " if matched else "    "
+            lines.append(prefix + q_text)
+        if any(m for _, _, m in answerable):
+            lines.append("  → STEP 1: for each ★ question, check if the episode's transitions show the answer."
+                         " Write a fact/rule with the answer, then kn_close_question.")
     hs = []
     for a in view.actions[:12]:
         hs += [h for h in wm.live(action=a) if wm.stats[h.id].n > 0 and h.action == a]
     hs = sorted({h.id: h for h in hs}.values(), key=lambda h: (-wm.stats[h.id].c, h.dl(), h.id))[:20]
     if hs:
         lines += ["", "World-model rules for the actions used (id [status; correct/applied] rule):", wm.render(hs, 20)]
+        mech_hids = {(e.meta or {}).get("wm_hypothesis")
+                     for eid in repo.view.ids(statuses=ACTIVE_STATUSES)
+                     for e in [repo.view.peek(eid)]
+                     if e is not None and e.kind == "mechanism"}
+        unpointed = [h.id for h in hs if h.id not in mech_hids]
+        if unpointed:
+            lines += ["",
+                      "STEP 2 — Hypotheses not yet referenced by any mechanism entry (no map card): "
+                      + ", ".join(unpointed[:10]),
+                      "For EACH of these: if the hypothesis explains an error or behavior the agent needs to know,"
+                      " write kn_add kind=mechanism with hypothesis_id=<id>. These become map cards shown to the"
+                      " agent before every future task. Aim for 3-5 mechanism entries this session."]
     idx = learner_index(repo.view, now_t=t, scope=view.scope)
     lines += ["", "Repository index (this scope):", idx[:4000] if idx else "  (empty)"]
     if structured:  # machine-readable copy for scripted fakes only (never sent to a paid model by default)
@@ -423,11 +551,11 @@ def build_material(view: EpisodeView, repo: Repository, wm: WorldModel, *, t: in
 class PostTaskLearner:
     """L2. ``engine``: "E1" (SingleCallEngine) or "E2" (AgentEngine)."""
 
-    def __init__(self, llm: Any, *, engine: str = "E2", budget: LearnBudget | None = None, max_writes: int = 8,
+    def __init__(self, llm: Any, *, engine: str = "E2", budget: LearnBudget | None = None, max_writes: int = 12,
                  extra_tools: Callable[[LearnContext], list[Any]] | None = None) -> None:
         self.llm = llm
         self.engine_name = engine
-        self.budget = budget or LearnBudget(max_turns=6, max_tool_calls=16, max_tokens=3000)
+        self.budget = budget or LearnBudget(max_turns=8, max_tool_calls=20, max_tokens=3000)
         self.max_writes = max_writes
         self.extra_tools = extra_tools
         self.usage = Usage()

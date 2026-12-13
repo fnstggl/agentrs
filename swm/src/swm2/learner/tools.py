@@ -587,6 +587,14 @@ def knowledge_tools(lc: LearnContext) -> list[ToolSpec]:
         return ToolResult(True, f"[{old}] superseded by [{nid}] (old version kept; commit {str(sid)[:10]})")
 
     def kn_open_question(s: Any, a: dict[str, Any]) -> ToolResult:
+        # L2 never opens questions. L0 (write_docket) already opens questions for every genuine WM
+        # surprise cluster. L2's job is to convert observations into facts, rules, mechanisms, and
+        # procedures — not to park uncertainty. NeoCognition's SWM has no question kind at all.
+        # kn_close_question (a separate tool) is still available to close L0-opened questions.
+        return ToolResult(False,
+                          "L2 does not open questions. L0 (write_docket) handles question-writing for "
+                          "genuine WM surprises. Write a fact, rule, mechanism, or procedure instead. "
+                          "If an existing question is answered by this episode, use kn_close_question.")
         w = _Writer(lc, s, "kn_open_question")
         q = _one_line(a.get("question", ""), 600)
         settle = _one_line(a.get("settle", ""), 600)
@@ -618,8 +626,12 @@ def knowledge_tools(lc: LearnContext) -> list[ToolSpec]:
             qid, sid = w.commit(q, fn)
         except (ValueError, TypeError) as e:
             return ToolResult(False, str(e))
+        if s is not None:
+            s.scratch["_questions_opened"] = q_opened + 1
+        remaining = _Q_CAP - (q_opened + 1)
         st = repo.view.peek(qid).question.state if qid in repo.view else "open"
-        return ToolResult(True, f"opened [{qid}] ({st}; commit {str(sid)[:10]})")
+        suffix = f"; {remaining} question slot(s) left this session — prefer facts/mechanisms for remaining writes"
+        return ToolResult(True, f"opened [{qid}] ({st}; commit {str(sid)[:10]}){suffix}")
 
     def kn_close_question(s: Any, a: dict[str, Any]) -> ToolResult:
         w = _Writer(lc, s, "kn_close_question")
@@ -693,8 +705,9 @@ def knowledge_tools(lc: LearnContext) -> list[ToolSpec]:
                  _obj({"old_id": _S, "brief": _S, "body": _S, "evidence": ev, "note": _S, "hypothesis_id": _S,
                        "scope_paths": _SL, "episode_scoped": {"type": "boolean"}}, ["old_id", "brief", "evidence"]),
                  kn_supersede),
-        ToolSpec("kn_open_question", "Open a docket question with the observation that would settle it (priority "
-                 "0..1). Part-scored or failed episodes support questions, not lessons.",
+        ToolSpec("kn_open_question", "NOT available to L2 — always returns an error. "
+                 "L0 (write_docket) opens questions for WM surprises; L2 writes facts, rules, mechanisms, procedures. "
+                 "Use kn_close_question to close an L0-opened question once this episode answers it.",
                  _obj({"question": _S, "settle": _S, "probe": _S, "candidates": _SL, "about": _SL, "evidence": ev,
                        "priority": {"type": "number"}}, ["question", "settle"]), kn_open_question),
         ToolSpec("kn_close_question", "Close a docket question (write the settled fact first).",

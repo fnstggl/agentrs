@@ -148,7 +148,8 @@ def run_A(s: acc.Setup) -> dict[str, Any]:
     S = task_list(s, "sales")
     stream_refs, probe_refs = sl(S, "a_stream"), sl(S, "a_probes")
     dev = make_dev(s, stream_refs + probe_refs)
-    swm, recs = acc.stream(s, b.root(), stream_refs, dev, "A")
+    swm, recs = acc.stream(s, b.root(), stream_refs, dev, "A",
+                           bind_skills_component=(s.env == "ab"))
     swm.save(note="A-R2: stream done, before probes")
     n_train = len(swm.wm.store)
     view = swm.repo.view_at(swm.repo.head)
@@ -158,7 +159,10 @@ def run_A(s: acc.Setup) -> dict[str, Any]:
         if arm == "learned":
             def mk(root: Path) -> SWMv2:
                 copy_system(swm.root, root)
-                return SWMv2.load(root, **acc.make_llms(s, "A"))
+                sw = SWMv2.load(root, **acc.make_llms(s, "A"))
+                if s.env == "ab":
+                    acc.bind_skills(sw, s, dev, "A")  # admitted skills available to executor in probe
+                return sw
         elif arm == "fresh":
             def mk(root: Path) -> SWMv2:
                 return SWMv2(root, acc.config(s), **acc.make_llms(s, "A"))
@@ -793,21 +797,23 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--size", action="append", default=[], help="dry runs: key=a:b or key=n (see SIZES)")
+    ap.add_argument("--run-tag", default="R2", help="round tag appended to run ids (default R2; use R3 for round-3)")
+    ap.add_argument("--allow-peak", action="store_true", help="allow DeepSeek peak-hour calls (counted)")
     a = ap.parse_args(argv)
     for kv in a.size:
         k, v = kv.split("=", 1)
         SIZES[k] = tuple(int(x) for x in v.split(":")) if ":" in v else int(v)
-    acc.ARGS = argparse.Namespace(live_cap=a.cap, total_cap=a.total_cap, allow_peak=False, reps=a.reps,
-                                  workers=a.workers, max_turns=None, max_actions=None, write_policy="enforce",
-                                  from_root="", resume=False, probes=2)
+    acc.ARGS = argparse.Namespace(live_cap=a.cap, total_cap=a.total_cap, allow_peak=getattr(a, "allow_peak", False),
+                                  reps=a.reps, workers=a.workers, max_turns=None, max_actions=None,
+                                  write_policy="enforce", from_root="", resume=False, probes=2)
     acc.RUN_DATE = a.date or dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d")
-    acc.RUN_TAG = "R2"
+    acc.RUN_TAG = a.run_tag
     if a.llm == "live":
         from swm.llm import DEFAULT_LEDGER
         if DEFAULT_LEDGER != acc.LEDGER or not DEFAULT_LEDGER.is_file():
             raise SystemExit(f"refused: swm.llm books to {DEFAULT_LEDGER}, not the track ledger {acc.LEDGER}")
-        if dt.datetime.now(dt.timezone.utc).hour in acc.PEAK_HOURS:
-            raise SystemExit("refused: DeepSeek peak hours (01-04, 06-10 UTC)")
+        if dt.datetime.now(dt.timezone.utc).hour in acc.PEAK_HOURS and not getattr(a, "allow_peak", False):
+            raise SystemExit("refused: DeepSeek peak hours (01-04, 06-10 UTC); use --allow-peak to override")
     n_default = {"A": SIZES["a_stream"][1], "E": SIZES["e_stream"][1]}.get(a.crit, 3)
     s = acc.Setup(a.env, a.llm, n_default, 0, "sales", Path(a.out), probes=2, offset=0)
     if a.crit == "G-secondary":  # round 1's toy set-up: 30 tasks, repository grown with the policy off

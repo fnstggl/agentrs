@@ -148,3 +148,13 @@ def test_export_repo_history(run12, tmp_path):
     assert r.returncode == 0, r.stderr
     assert subprocess.run(["git", "-C", str(clone), "rev-parse", "HEAD"], capture_output=True,
                           text=True).stdout.strip() == swm.repo.head
+
+
+def test_prequential_scoring_flag_wires_scorer(tmp_path):
+    """prequential_scoring=True installs a PrequentialScorer into inner_wm."""
+    from swm2.wm.scoring import PrequentialScorer
+    dev, swm = make(tmp_path, prequential_scoring=True, l3_every=0)
+    assert isinstance(swm.inner_wm.prequential_scorer, PrequentialScorer)
+    recs = swm.run_stream(dev, dev.task_refs()[:4])
+    assert len(recs) == 4
+    assert swm.inner_wm.prequential_scorer is not None

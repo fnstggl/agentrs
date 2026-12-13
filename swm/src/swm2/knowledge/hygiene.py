@@ -514,8 +514,9 @@ def outcome_gate(evidence_episodes: Sequence[str], index: EpisodeIndex) -> tuple
 def outcome_reason(why: Sequence[str], detail: str, policy: WritePolicy) -> str:
     return (f"this entry is an outcome lesson ({'; '.join(why)}) but {detail}. Such lessons may cite only episodes "
             f"that reached full score (>= {policy.full_score:g}), or a contrast of a full-score and a lower-score "
-            "episode on the same scope. A part-scored or failed episode alone supports only a question: use "
-            "kn_open_question (what would settle it), or cite a full-score episode")
+            "episode on the same scope. A part-scored or failed episode alone supports only a question. "
+            "Instead, restate the claim as a behavioral fact (what the API does, error codes, response shapes) "
+            "without grading language, or cite a full-score episode")
 
 
 # ================================================================================================ transaction policy

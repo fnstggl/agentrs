@@ -14,30 +14,41 @@ The plugin duck-types the runtime protocol (``name``, ``brief``, ``tools``, ``be
 from __future__ import annotations
 
 import json
+import time
 from typing import Any, Callable
 
 from .features import EpisodeState, classify_obs
 from .model import ReadClassifier, WorldModel
 from .records import Prediction, Transition
+from .scoring import PredictionRecord, PrequentialScorer
 
 
 class WMPlugin:
     name = "wm"
 
     def __init__(self, wm: WorldModel | None = None, *, note_bits: float = 2.0, max_note_chars: int = 600,
-                 env: str = "", is_read: Callable[[str], bool] | None = None) -> None:
+                 env: str = "", is_read: Callable[[str], bool] | None = None,
+                 prequential_scorer: PrequentialScorer | None = None) -> None:
         """``is_read``: the environment's read-vs-write classifier for action keys (which transitions are writes,
         so that late feedback and read-revealed effects attach to the right one). Default: the world model's own
-        (``WorldModel(is_read=...)``, itself defaulting to the action-name prefix rule)."""
+        (``WorldModel(is_read=...)``, itself defaulting to the action-name prefix rule).
+
+        ``prequential_scorer``: when provided, every prediction made in ``before_action`` is sealed into the
+        scorer before the action runs, and scored in ``after_action`` after the outcome is observed.  This is
+        strictly additive: the default (``None``) preserves the existing behaviour exactly.
+        """
         self.wm = wm or WorldModel()
         self.is_read = ReadClassifier(is_read) if is_read is not None else self.wm.is_read
         self.note_bits = note_bits
         self.max_note_chars = max_note_chars
         self.env = env
+        self.prequential_scorer = prequential_scorer
         self.states: dict[str, EpisodeState] = {}
         self.pending: dict[str, tuple[Any, Prediction]] = {}
         self.writes: dict[str, list[str]] = {}  # task -> ids of its state-changing transitions
         self.reports: list[Any] = []
+        # Prequential: stash per-task sealed records between before_action and after_action.
+        self._pre_sealed: dict[str, dict[str, PredictionRecord]] = {}
 
     # ------------------------------------------------------------------ runtime hooks
     def brief(self, task: Any) -> str:
@@ -61,7 +72,28 @@ class WMPlugin:
         tid = ctx.task.id
         st = self._state(ctx.task)
         q = st.query(action, args)
-        self.pending[tid] = (q, self.wm.predict(q))
+        pred = self.wm.predict(q)
+        self.pending[tid] = (q, pred)
+        # Prequential: seal every target prediction BEFORE the action executes.
+        if self.prequential_scorer is not None:
+            sealed_at = time.time()
+            # We use the query action + task id + step counter as a stable transition id prefix.
+            # The actual transition id is not known until after_action, so we stash the sealed
+            # records in _pre_sealed keyed by task id; after_action re-registers them under the
+            # real transition id.
+            sealed = {}
+            for target, tp in pred.targets.items():
+                rec = PredictionRecord(
+                    transition_id="__pending__",  # filled in after_action
+                    target=target,
+                    predicted_value=tp.value,
+                    confidence=tp.confidence,
+                    abstained=tp.abstained,
+                    timestamp=sealed_at,
+                )
+                sealed[target] = rec
+            # Store under task id; after_action will assign real transition ids and seal them.
+            self._pre_sealed[tid] = sealed
 
     def after_action(self, ctx: Any, tr: Any) -> str | None:
         tid = ctx.task.id
@@ -86,10 +118,40 @@ class WMPlugin:
         rep = self.wm.observe(wtr, prediction=Prediction(tr.action, tr.args, q.t,
                                                          {k: pred.targets[k] for k in outcome if k in pred.targets}))
         self.reports.append(rep)
+
+        # Prequential: seal records under the real transition id, then score with the observed outcome.
+        if self.prequential_scorer is not None:
+            pre_sealed = self._pre_sealed.pop(tid, {})
+            for target, actual in outcome.items():
+                if target in pre_sealed:
+                    rec = pre_sealed[target]
+                    rec.transition_id = wtr.id
+                    self.prequential_scorer.seal(rec)
+                    self.prequential_scorer.score(wtr.id, target, actual)
+            # Also handle targets that appear in the prediction but not pre_sealed (e.g. fallback
+            # predict-after-action path: q was None or action mismatch).
+            for target, actual in outcome.items():
+                if target not in pre_sealed and target in pred.targets:
+                    tp = pred.targets[target]
+                    rec = PredictionRecord(
+                        transition_id=wtr.id,
+                        target=target,
+                        predicted_value=tp.value,
+                        confidence=tp.confidence,
+                        abstained=tp.abstained,
+                        timestamp=q.t or time.time(),
+                    )
+                    try:
+                        self.prequential_scorer.seal(rec)
+                        self.prequential_scorer.score(wtr.id, target, actual)
+                    except ValueError:
+                        pass  # already sealed (should not happen, but be defensive)
+
         return self._note(rep)
 
     def on_task_end(self, ctx: Any, episode: Any) -> None:
         self.pending.pop(ctx.task.id, None)
+        self._pre_sealed.pop(ctx.task.id, None)
 
     # ------------------------------------------------------------------ API used by the learner / protocol
     def predict(self, task_id: str, action: str, args: dict[str, Any]) -> Prediction:

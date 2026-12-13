@@ -38,9 +38,11 @@ SMOKE = TRACK / "archaeology" / "raw" / "P2_skills_impl" / "p2dev_skills_smoke"
 LEDGER = TRACK / "results" / "cost_ledger.jsonl"
 GMAIL_PAYLOAD = SMOKE / "library_revalidated" / "entries" / "skill" / "s-send-gmail-message-v1.payload.json"
 SLACK_PAYLOAD = SMOKE / "library_revalidated" / "entries" / "skill" / "s-notify-slack-of-asana-task-v1.payload.json"
-pytestmark = pytest.mark.skipif(not ((PILOT / "trajectories").is_dir() and GMAIL_PAYLOAD.exists()
+pytestmark = pytest.mark.skipif(
+    sys.platform == "darwin" or not ((PILOT / "trajectories").is_dir() and GMAIL_PAYLOAD.exists()
                                      and SLACK_PAYLOAD.exists() and LEDGER.exists()),
-                                reason="pilot trajectories / smoke artefacts / cost ledger absent")
+    reason="sandbox requires Linux (os.memfd_create) or pilot/smoke artefacts absent"
+)
 
 from swm.llm import ChatResult, Usage  # noqa: E402
 from swm2.skills import AuditLog, LLMCallLog, SkillLibrary, Validator  # noqa: E402
