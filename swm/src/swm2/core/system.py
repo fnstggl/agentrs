@@ -603,7 +603,9 @@ class SWMv2:
         sp = call(self.skills, "plugin", task)
         if sp is not None:
             out.append(sp)
-            self._rules_guard(sp, task, trace, keyer)
+            own_guard = self._rules_guard(sp, task, trace, keyer)
+            if own_guard is not None:
+                out.append(own_guard)
         if cfg.smap_learn or cfg.smap_plugin:  # structural map (swm2.smap): learns in after_action, flag-guarded
             from swm2.smap.plugin import smap_plugin_for  # noqa: PLC0415
             out.append(smap_plugin_for(self.root, learn=cfg.smap_learn, serve=cfg.smap_plugin,
@@ -616,13 +618,19 @@ class SWMv2:
             out.append(UtilizationPlugin(system_root=self.root, knowledge_plugin=kp))
         return out
 
-    def _rules_guard(self, sp: Any, task: Task, trace: dict[str, Any], keyer: Any) -> None:
+    def _rules_guard(self, sp: Any, task: Task, trace: dict[str, Any], keyer: Any) -> Any:
         """SWM3 ``rules_guard``: give the skills plugin the settled-rule precondition of compiled act skills."""
-        if self.config.rules_guard and (self.state.get("l2_block") or {}).get("rules"):
-            from swm2.learner.block import make_guard  # noqa: PLC0415
+        lb = self.state.get("l2_block") or {}
+        if self.config.rules_guard and (lb.get("rules") or (lb.get("focus") and lb.get("explore"))):
+            from swm2.learner.block import GuardPlugin, make_guard  # noqa: PLC0415
+            is_read = lambda n, a: bool(self.wm.is_read(keyer(n, a)[0]))  # noqa: E731
             sp.decision_guard = make_guard(
-                self.state["l2_block"], is_read=lambda n, a: bool(self.wm.is_read(keyer(n, a)[0])),
-                instruction=task.instruction, trace=trace.setdefault("rules_guard", {}))
+                self.state["l2_block"], is_read=is_read, instruction=task.instruction,
+                trace=trace.setdefault("rules_guard", {}),
+                explore=bool(self.config.l2_block_focus and trace.get("learn")))
+            if self.config.l2_block_focus:   # the same guard on the agent's own decision calls (one "asked" set)
+                return GuardPlugin(sp.decision_guard, is_read)
+        return None
 
     def _controlled_plugins(self, task: Task, *, dev: Any, env: Any, trace: dict[str, Any], scope: str,
                             ctx: dict[str, Any], keyer: Any) -> list[Any]:
@@ -649,7 +657,9 @@ class SWMv2:
         skill_tools: list[Any] = []
         if sp is not None:
             out.append(sp)
-            self._rules_guard(sp, task, trace, keyer)
+            own_guard = self._rules_guard(sp, task, trace, keyer)
+            if own_guard is not None:
+                out.append(own_guard)
             if ccfg.skill_hints:
                 try:
                     skill_tools = list(sp.tools(task))

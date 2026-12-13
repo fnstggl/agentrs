@@ -866,7 +866,10 @@ def guard_decision(st: dict[str, Any], steps: list[dict[str, Any]], action: str,
     with_kinds(st, [case]) if st.get("kind_spec") else None
     live = [r for r in (st.get("rules") or {}).values()
             if r.get("when") and r.get("status") in ("settled", "tentative") and rc.matches(r["when"], case["facts"])]
-    settled = [r for r in live if r["status"] == "settled"]
+    # binding rules: settled; in focus mode also tentative with at least one full score of its own (a tentative
+    # rule is by construction not contradicted)
+    settled = [r for r in live if r["status"] == "settled"
+               or (st.get("focus") and int(r.get("n_support") or 0) >= 1)]
     if not settled:
         return None
     ag = lambda r: rc.agrees(case, r["decision_action"], r.get("decision_args") or {})  # noqa: E731
@@ -874,15 +877,30 @@ def guard_decision(st: dict[str, Any], steps: list[dict[str, Any]], action: str,
     if len(against) < len(settled):
         return None                                # a settled rule that holds here prescribes this very call
     for r in live:
-        if r["status"] == "tentative" and ag(r) and int(r.get("n_support") or 0) >= 1 \
+        if r not in settled and r["status"] == "tentative" and ag(r) and int(r.get("n_support") or 0) >= 1 \
                 and all(_at_least_as_specific(r, x) for x in against):
             return None
     wants = {(r["decision_action"], json.dumps(r.get("decision_args") or {}, sort_keys=True)) for r in settled}
     return settled[0] if len(wants) == 1 else None
 
 
+class GuardPlugin(BasePlugin):
+    """The guard on the agent's OWN decision calls (``RunContext.execute`` asks ``veto`` before an action of the
+    model reaches the environment). Reads are never held."""
+
+    name = "rules_guard"
+
+    def __init__(self, guard: Callable[[Any, str, dict[str, Any]], str | None],
+                 is_read: Callable[[str, dict[str, Any]], bool]) -> None:
+        self.guard, self.is_read = guard, is_read
+
+    def veto(self, ctx: Any, action: str, args: dict[str, Any]) -> str | None:
+        return None if self.is_read(action, dict(args or {})) else self.guard(ctx, action, dict(args or {}))
+
+
 def make_guard(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], bool], instruction: str,
-               trace: dict[str, Any] | None = None) -> Callable[[Any, str, dict[str, Any]], str | None]:
+               trace: dict[str, Any] | None = None, explore: bool = False
+               ) -> Callable[[Any, str, dict[str, Any]], str | None]:
     """The skills plugin's ``decision_guard``: refuses a compiled act skill's write ONCE per episode and call when
     ``guard_decision`` names a settled rule; the same call again goes through (what the request itself explicitly
     specifies takes precedence, and the executor is told so)."""
@@ -896,7 +914,30 @@ def make_guard(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], b
             return None
         steps = [{"action": x.action, "args": dict(x.args or {}), "ok": bool(x.ok), "obs": str(x.observation),
                   "read": bool(is_read(x.action, dict(x.args or {})))} for x in ctx.transitions]
+        if any(x["ok"] and not x["read"] for x in steps):
+            return None   # the decision of this request was already made; what follows is its closing call
         r = guard_decision(st, steps, action, args, instruction)
+        if r is None and explore and st.get("focus"):
+            # serving only: an open experiment whose situation holds on the looked-up facts is binding once
+            case = rc.case_of({"id": "now", "t": 0, "score": 0.0, "instruction": instruction,
+                               "steps": [x for x in steps if x["read"]]
+                               + [{"action": action, "args": dict(args or {}), "ok": True, "obs": "", "read": False}]})
+            with_kinds(st, [case]) if st.get("kind_spec") else None
+            live = [q for q in (st.get("rules") or {}).values() if q.get("when")
+                    and q.get("status") in ("settled", "tentative") and rc.matches(q["when"], case["facts"])]
+            took = an_.decision_key(case, None)
+            for x in st.get("explore") or []:
+                want = x["try"]
+                if live or not rc.matches(x["when"], case["facts"]):
+                    continue
+                if took.split("(")[0] == want.split("(")[0] and all(
+                        part.strip() in took for part in want[want.find("(") + 1:-1].split(",") if part.strip()):
+                    return None   # the suggested decision itself
+                asked.add(key)
+                trace.setdefault("explore_fired", []).append({"call": key, "want": want})
+                return (f"Not executed (nothing was written): in this situation every decision made so far scored 0 "
+                        f"({'; '.join(x['tried'])}). Make this decision instead: {want}. Only if the request itself "
+                        "explicitly specifies your decision, repeat this exact call and it will be executed.")
         if r is None:
             return None
         asked.add(key)
@@ -1246,6 +1287,6 @@ def add_episode(root: Path, state: dict[str, Any], rec: dict[str, Any], *, focus
     return len(st["pending"])
 
 
-__all__ = ["FORMAT", "HEADER", "HEAD_COMMON", "INSTRUCTIONS", "INTRO", "REASONING", "STATE_KEY", "Rulebook", "RulebookPlugin", "add_episode",
+__all__ = ["GuardPlugin", "FORMAT", "HEADER", "HEAD_COMMON", "INSTRUCTIONS", "INTRO", "REASONING", "STATE_KEY", "Rulebook", "RulebookPlugin", "add_episode",
            "build_material", "cases_of", "episode_record", "guard_decision", "make_guard", "episode_text", "load_record", "new_state", "recheck",
            "render", "rule_line", "rulebook_tokens", "run_block", "run_focus", "build_focus_material", "focus_kinds", "by_kind", "with_kinds", "update_agenda", "shown_when", "rule_kind", "state_of", "table_line"]

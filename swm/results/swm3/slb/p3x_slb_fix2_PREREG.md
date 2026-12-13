@@ -57,3 +57,13 @@ taken / scored 100, refused writes, residual misses by cause, refusal count (sto
 error row; retried by the runner, no rewording, no fallback model). Window 1 only if both streams of R2BS reach
 >= 90 Hidden on both harder scenarios. Caps: 1.00 USD per learning stream, 0.60 per test phase; Anthropic total for
 this round 12.00 USD.
+
+## Round 3 (`p3x_slb_fix4_*`), written 2026-12-13 before its first paid call
+
+Of the four requested changes only B is in this snapshot (`p3x_slb_fix4_code`): the guard now also holds the
+agent's OWN decision calls (before, only writes of compiled act skills), binds on a matching rule that is settled
+or tentative with at least one full score of its own, in serving and at test, and in serving makes a matching
+open experiment binding once. A (per-part rules and a checked combination rule for composite requests), C (free-text
+section, mechanical removal of accidental conditions) and D (intent typing) are NOT implemented. Runs: window 0,
+R2BS only, two fresh streams on banking_l2 and retail_l1, one on banking_l1; claude-haiku-5-5 as in round 2; R1B is
+not re-run. This measures B alone. Caps 1.00 USD per stream, 0.60 per test phase.

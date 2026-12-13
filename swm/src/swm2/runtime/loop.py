@@ -175,6 +175,12 @@ class RunContext:
         """Run one primitive environment action, record it and fire the plugin hooks."""
         if self.max_actions is not None and len(self.transitions) >= self.max_actions:
             return False, f"action budget of {self.max_actions} primitive actions exhausted"
+        if source == "llm":   # a plugin may veto the agent's OWN action before it reaches the environment
+            for p in self.plugins:   # (``veto(ctx, action, args) -> message | None``; nothing is executed or recorded)
+                veto = getattr(p, "veto", None)
+                msg = veto(self, action, args) if callable(veto) else None
+                if msg:
+                    return False, str(msg)
         for p in self.plugins:
             p.before_action(self, action, args)
         ok, obs = self.env.execute(action, args)

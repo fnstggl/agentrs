@@ -217,3 +217,49 @@ def test_notes_focus_writes_a_section_per_type(tmp_path: Path):
                      max_tokens=1000, max_writes=3, focus=True)
     assert s["writes"] == 1 and s["exhausted"] == 1 and s["forced_with_calls"] == 1   # the same fix for the notes arm
     assert "## [kind=card]" in NB.render(state[B.STATE_KEY]) and "daily_cap" in NB.render(state[B.STATE_KEY])
+
+
+# ------------------------------------------------------------------------------------------------ binding guard
+class _Ctx:
+    def __init__(self, steps: list[dict[str, Any]]) -> None:
+        class T:  # a transition as the guard reads it
+            def __init__(self, x: dict[str, Any]) -> None:
+                self.action, self.args, self.ok, self.observation = x["action"], x["args"], x["ok"], x["obs"]
+        self.transitions = [T(x) for x in steps]
+
+
+def test_guard_binds_supported_tentative_rules_and_open_experiments_once(tmp_path: Path):
+    state: dict[str, Any] = {}
+    recs = [_rec(i, "card", 100.0 + i, 0.0, ("approve", {}), 1.0, zone="a") for i in range(1, 9)]
+    recs += [_rec(i, "card", 100.0 + i, 0.0, ("approve", {}), 0.0, zone="b") for i in range(9, 13)]
+    recs += [_rec(13, "card", 50.0, 0.0, ("escalate", {"reason": "daily_cap"}), 1.0, zone="c"),
+             _rec(14, "card", 51.0, 0.0, ("escalate", {"reason": "daily_cap"}), 1.0, zone="c")]
+    _feed(tmp_path, state, recs)
+    st = state[B.STATE_KEY]
+    is_read = lambda n, a: n.startswith("get_")  # noqa: E731
+    look = lambda zone: [recs[0]["steps"][0] | {"obs": json.dumps({"case_id": "C-99", "kind": "card", "amount": 120.0,  # noqa: E731
+                                                                   "same_day_total": 0.0, "status": "pending",
+                                                                   "zone": zone})}]
+    # an open experiment (zone b: everything scored 0) is binding once in serving, never at test
+    tr: dict[str, Any] = {}
+    g = B.make_guard(st, is_read=is_read, instruction="Resolve C-99", trace=tr, explore=True)
+    msg = g(_Ctx(look("b")), "approve", {"case_id": "C-99"})
+    assert msg and st["explore"][0]["try"] in msg and tr["explore_fired"]
+    assert g(_Ctx(look("b")), "approve", {"case_id": "C-99"}) is None            # the same call again goes through
+    g2 = B.make_guard(st, is_read=is_read, instruction="Resolve C-99", trace={}, explore=False)
+    assert g2(_Ctx(look("b")), "approve", {"case_id": "C-99"}) is None
+    # a tentative rule with one full score of its own binds (focus mode); the plugin holds the agent's own call
+    book = B.Rulebook(st, {r["id"]: r for r in recs}, budget_tokens=900, max_writes=3, block=1, history=[],
+                      cases=B.cases_of(tmp_path, st), kind="zone=c")
+    assert book.rule_set(None, {"applies_to": "zone c", "rule": "cap", "when": [{"field": "case_id", "op": "=", "value": "C-13"}],
+                                "decision_action": "escalate", "decision_args": {"reason": "daily_cap"}}).ok
+    r = next(iter(st["rules"].values()))
+    assert r["status"] == "tentative" and r["n_support"] == 1
+    tr3: dict[str, Any] = {}
+    plug = B.GuardPlugin(B.make_guard(st, is_read=is_read, instruction="Resolve C-99", trace=tr3), is_read)
+    steps = [look("c")[0] | {"obs": json.dumps({"case_id": "C-13", "kind": "card", "amount": 40.0, "same_day_total": 0.0,
+                                                "status": "pending", "zone": "c"})}]
+    assert plug.veto(_Ctx(steps), "get_case", {"case_id": "C-99"}) is None       # reads are never held
+    msg = plug.veto(_Ctx(steps), "approve", {"case_id": "C-99"})
+    assert msg and "escalate(reason=daily_cap)" in msg and tr3["fired"]
+    assert plug.veto(_Ctx(steps), "escalate", {"case_id": "C-99", "reason": "daily_cap"}) is None

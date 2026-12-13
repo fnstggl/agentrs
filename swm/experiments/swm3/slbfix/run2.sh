@@ -8,12 +8,14 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; cd "$HERE/../../.."
 code="$1"; scenario="$2"; name="$3"; streams="$4"; lcap="$5"; tcap="$6"; shift 6
 case "$scenario" in banking_l2|retail_l1|banking_l1) ;; *) echo "run2.sh: scenario not permitted" >&2; exit 2 ;; esac
-case "$name" in p3x_slb_fix3_*) ;; *) echo "run2.sh: name must start with p3x_slb_fix3_" >&2; exit 2 ;; esac
+case "$name" in p3x_slb_fix3_*|p3x_slb_fix4_*) ;; *) echo "run2.sh: name must start with p3x_slb_fix3_ or p3x_slb_fix4_" >&2; exit 2 ;; esac
 [ -n "${ANTHROPIC_API_KEY:-}" ] || { echo "run2.sh: ANTHROPIC_API_KEY is not set" >&2; exit 2; }
 ( cd "$code" && shasum -a 256 -c SHA256SUMS --quiet ) || { echo "run2.sh: the code snapshot changed" >&2; exit 9; }
 KINDS='control.kinds=["constraint","pitfall","map_route","fact","prediction","source_hint","skill"]'
 B="R2+l2_block=12+l2_block_max_turns=8+l2_block_max_tool_calls=30+procedures=false+$KINDS+l2_block_focus=true+l2_block_tokens=1400"
 arms=("R2BS=$B+skills_auto=true+skills_thick=true+rules_guard=true" "R1B=$B+l2_block_mode=notes+skills=none")
+larms="R2BS R1B"
+if [ "${ONLY_R2BS:-0}" = 1 ]; then arms=("${arms[0]}"); larms="R2BS"; fi   # round 3: R1B is reused from round 2
 A=(--scenario "$scenario" --windows "${WINDOWS:-0}" --arms "${arms[@]}" --provider anthropic --model claude-haiku-5-5
    --learner-thinking --learner-max-tokens 16000 --reps "$streams" --run-id "$name" "$@")
 vmhome="${SWM_VM_HOME:-/home/$(id -un).guest}"
@@ -36,7 +38,7 @@ learn() {   # <arm> <rep>
     return $rc
 }
 if [ "${SKIP_LEARN:-0}" != 1 ]; then
-    pids=(); for x in R2BS R1B; do for ((r = 1; r <= streams; r++)); do learn "$x" "$r" & pids+=($!); done; done
+    pids=(); for x in $larms; do for ((r = 1; r <= streams; r++)); do learn "$x" "$r" & pids+=($!); done; done
     bad=0; for p in "${pids[@]}"; do wait "$p" || bad=1; done
     [ $bad -eq 0 ] || echo "$name: a learning stream did not complete (tests run on the snapshots that exist)"
 fi
