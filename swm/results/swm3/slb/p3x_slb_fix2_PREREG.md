@@ -122,3 +122,17 @@ three fresh streams per scenario ("set b": `p3x_slb_fix5_banking_l2_w0b`, `p3x_s
 caps and test tasks) is run on `p3x_slb_fix5d_code` and is the set that matches the task as stated. The decision
 to run set b was taken from the serving-time exploration log and one stream's test score, not from test task
 contents. The continuation rule (window 1 only if mean Hidden >= 90 on both scenarios) is applied to set b.
+
+Third addendum, written 2026-12-13 about 19:58 UTC, while set a's banking test and all of set b were running (of
+the banking tests only stream 1 of set a was complete: Hidden 22.9, FS 92.3). I read two multi-part TEST traces of
+that stream (w0t005, w0t007) to see why "0 of N parts decided by a rule": the executor (its gather skill) had not
+looked up the payee of any leg / line, and the rules of the parts' type condition on the payee lookup's fields; the
+briefing's hint did not name the call. Change (snapshot `p3x_slb_fix5e_code`): (i) a part gets a field it states
+under another name (`payee_added_days_ago` = the payee lookup's `added_days_ago`, learned from requests that have
+both); (ii) the parts briefing names the lookups still to make, and the guard holds a decision on a multi-part
+request ONCE while a lookup that a live rule of the parts' type needs is missing for some part. This change was
+made knowing HOW two test episodes failed (the mechanism, not the tasks' answers), so anything measured with it
+on the same test tasks is a development number, not a test result: it is run as a TEST-ONLY re-run of set b's
+frozen banking_l2 snapshots (`p3x_slb_fix5_banking_l2_w0b2`: same learned state, same test tasks, only the
+serving-side code differs) and reported next to set b, never instead of it. Retail has no multi-part requests and
+is not re-run. Cap 0.80 USD.

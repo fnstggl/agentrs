@@ -71,7 +71,9 @@ def test_parts_get_their_own_facts_and_only_their_own_lookups(tmp_path: Path):
     st, cases, _ = _table(tmp_path)
     c = next(x for x in cases if x["id"] == "env:ep0013")
     assert c["facts"][rc.KIND_FIELD] == "kind=transfer, with legs"
-    assert st["part_kinds"]["kind=transfer, with legs"] == {"member": "legs", "pk": "kind=transfer", "unit": "leg"}
+    assert st["part_kinds"]["kind=transfer, with legs"] == {
+        "member": "legs", "pk": "kind=transfer", "unit": "leg", "alias": {},
+        "lookups": {"jurisdiction": ["get_payee", "payee_id"]}}   # what to call for a leg when a rule needs it
     p1, p2 = rc.part_cases(c, "legs")
     assert (p1["facts"]["payee_id"], p1["facts"]["amount"], p1["facts"]["jurisdiction"]) == ("PAY-3", 500.0, "AE")
     assert (p2["facts"]["payee_id"], p2["facts"]["amount"], p2["facts"]["jurisdiction"]) == ("PAY-2", 400.0, "SG")
@@ -116,7 +118,11 @@ def test_combination_rule_is_checked_on_recorded_multi_part_cases_and_drives_bri
     assert "escalate_case(reason=corridor_blocked)" in brief and info["decided"] == "execute_leg(leg=3)"
     # before the payee lookups no rule decides a leg: the briefing asks for the lookups
     early, info0 = B.parts_briefing(st, B._now_case(st, reads[:1], new["instruction"]))
-    assert "not looked up for this leg yet: jurisdiction" in early and info0["decided"] is None
+    assert "LOOK UP FIRST" in early and "get_payee(payee_id=PAY-3); get_payee(payee_id=PAY-2)" in early
+    assert info0["decided"] is None and info0["to_look_up"] == 2
+    # ... and a decision made before them is held once, naming the calls
+    hold = B.guard_parts(st, reads[:1], "execute_leg", {"case_id": "TRF-30", "leg": 1}, new["instruction"])
+    assert hold and hold[0] == "lookups" and "First call: get_payee(payee_id=PAY-3)" in hold[2]
     # the guard holds a decision the per-part rules exclude, and lets the right one through
     held = B.guard_parts(st, reads, "execute_leg", {"case_id": "TRF-30", "leg": 1}, new["instruction"])
     assert held and "execute_leg" in held[1] and '"leg": 3' in held[1] and "leg 1 is decided" in held[2]
@@ -229,3 +235,27 @@ def test_a_rule_of_a_redefined_type_moves_to_the_type_that_holds_its_supports(tm
                     max_tool_calls=6, max_tokens=500, max_writes=4, focus=True)
     assert s["block"] == 1 and (s["moved_stale"] or s["retired_stale"])
     assert all(B.rule_kind(r).startswith("intent=") for r in st["rules"].values() if B.rule_kind(r))
+
+
+def test_a_part_gets_a_field_it_states_under_another_name():
+    """The payee lookup's ``added_days_ago`` equals the case's ``payee_added_days_ago`` in every single request:
+    a rule on the former holds on a leg that only has the latter."""
+    def single(i, days):
+        return rc.case_of({"id": f"e{i}", "t": i, "instruction": "x", "score": 1.0, "steps": [
+            _step("get_case", {"case_id": f"C{i}"}, {"case_id": f"C{i}", "payee_id": f"PAY-{i}", "payee_added_days_ago": days}),
+            _step("get_payee", {"payee_id": f"PAY-{i}"}, {"payee_id": f"PAY-{i}", "added_days_ago": days, "jurisdiction": "UK"}),
+            _step("approve_case", {"case_id": f"C{i}"}, "ok", read=False)]})
+    multi = rc.case_of({"id": "m", "t": 9, "instruction": "x", "score": 1.0, "steps": [
+        _step("get_case", {"case_id": "C9"}, {"case_id": "C9", "legs": [
+            {"leg": 1, "payee_id": "PAY-7", "payee_added_days_ago": 5}, {"leg": 2, "payee_id": "PAY-8", "payee_added_days_ago": 400}]}),
+        _step("execute_leg", {"case_id": "C9", "leg": 2}, "ok", read=False)]})
+    src = B.part_sources({"tool": "get_case"}, [multi], "legs", [single(1, 5), single(2, 40), single(3, 700)])
+    assert src["alias"] == {"added_days_ago": "payee_added_days_ago"}
+    assert src["lookups"] == {"added_days_ago": ["get_payee", "payee_id"], "jurisdiction": ["get_payee", "payee_id"]}
+    st = {"rules": {"R1": {"id": "R1", "status": "settled", "decision_action": "approve_case", "decision_args": {},
+                           "when": [{"field": rc.KIND_FIELD, "op": "=", "value": "k"},
+                                    {"field": "added_days_ago", "op": ">", "value": 30}]}}}
+    view = {"member": "legs", "pk": "k", "unit": "leg", **src}
+    parts, rules = B.parts_of_case(st, multi, view)
+    assert [r["id"] if r else None for r in rules] == [None, "R1"] and parts[0]["facts"]["added_days_ago"] == 5
+    assert B.parts_missing(st, view, parts) == []          # nothing to look up: the alias supplies the field

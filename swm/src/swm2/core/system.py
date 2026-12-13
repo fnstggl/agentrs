@@ -622,7 +622,7 @@ class SWMv2:
     def _rules_guard(self, sp: Any, task: Task, trace: dict[str, Any], keyer: Any) -> Any:
         """SWM3 ``rules_guard``: give the skills plugin the settled-rule precondition of compiled act skills."""
         lb = self.state.get("l2_block") or {}
-        if self.config.rules_guard and (lb.get("rules") or lb.get("combos")):
+        if self.config.rules_guard and (lb.get("rules") or lb.get("combos")):   # (part lookups need rules too)
             from swm2.learner.block import GuardPlugin, make_guard  # noqa: PLC0415
             is_read = lambda n, a: bool(self.wm.is_read(keyer(n, a)[0]))  # noqa: E731
             sp.decision_guard = make_guard(

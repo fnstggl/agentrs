@@ -1077,9 +1077,57 @@ def parts_setup(st: dict[str, Any], kind: str | None, cases: list[dict[str, Any]
         if pk is None:
             return None
     unit = member[:-1] if member.endswith("s") and len(member) > 3 else "part"
-    out = {"member": member, "pk": pk, "unit": unit}
+    out = {"member": member, "pk": pk, "unit": unit, **part_sources(spec, mine, member, kinds.get(pk, []))}
     st.setdefault("part_kinds", {})[kind] = out
     return out
+
+
+def view_of(st: dict[str, Any], kind: str) -> dict[str, Any] | None:
+    """The parts setup of a multi-part type as cached in the state; one written before ``part_sources`` existed
+    is completed from the stored cases (a frozen snapshot at test)."""
+    view = (st.get("part_kinds") or {}).get(kind)
+    if view and "lookups" not in view and st.get("kind_spec"):
+        cs = list((st.get("cases") or {}).values())
+        view.update(part_sources(st["kind_spec"], [c for c in cs if c["facts"].get(rc.KIND_FIELD) == kind],
+                                 view["member"], [c for c in cs if c["facts"].get(rc.KIND_FIELD) == view["pk"]]))
+    return view
+
+
+def part_sources(spec: dict[str, Any], multi: list[dict[str, Any]], member: str, singles: list[dict[str, Any]]
+                 ) -> dict[str, Any]:
+    """Where a part's facts come from, read off the single requests of the parts' type:
+      alias    {field: the part's own field that states the same thing} -- two fields that had the same value in
+               every single request, and every part with its own lookup, that had both (at least three, with at
+               least two different values): the
+               payee's ``added_days_ago`` is the case's ``payee_added_days_ago``. A rule on the one holds on a part
+               that only has the other.
+      lookups  {field: [lookup tool, its argument]} for fields that a lookup about the part answers -- the
+               argument is one of the part's own fields (``get_payee_details(payee_id)``): what to call for a part
+               when a rule needs the field and it was not looked up."""
+    tool = spec["tool"]
+    keys = sorted({k for c in multi for m in (c.get("parts") or {}).get(member) or [] for k in m})
+    alias: dict[str, str] = {}
+    lookups: dict[str, list[str]] = {}
+    for c in singles:
+        for lk_tool, args, flat in c.get("lk") or []:
+            if lk_tool == tool:
+                continue
+            arg = next((a for a in args if a in keys), None)
+            if arg is not None:
+                for f in flat:
+                    lookups.setdefault(f, [lk_tool, arg])
+    for f in lookups:
+        for k in keys:
+            if f == k:
+                continue
+            pairs = [(c["facts"].get(f"{lookups[f][0]}.{f}"), c["facts"].get(f"{tool}.{k}")) for c in singles]
+            # ... and the parts of the multi-part requests themselves, where the part's own lookup was made
+            pairs += [(p["facts"].get(f"{lookups[f][0]}.{f}"), p["member"].get(k))
+                      for c in multi for p in rc.part_cases(c, member)]
+            pairs = [(a, b) for a, b in pairs if a is not None and b is not None]
+            if len(pairs) >= 3 and len({str(a) for a, _ in pairs}) >= 2 and all(rc._same(a, b) for a, b in pairs):
+                alias[f] = k
+    return {"alias": alias, "lookups": {f: v for f, v in lookups.items() if f not in keys}}
 
 
 def part_rule(st: dict[str, Any], pk: str, facts: dict[str, Any], *, binding: bool = False) -> dict[str, Any] | None:
@@ -1096,7 +1144,29 @@ def part_rule(st: dict[str, Any], pk: str, facts: dict[str, Any], *, binding: bo
 def parts_of_case(st: dict[str, Any], case: dict[str, Any], view: dict[str, Any], *, binding: bool = False
                   ) -> tuple[list[dict[str, Any]], list[dict[str, Any] | None]]:
     parts = rc.part_cases(case, view["member"])
+    for p in parts:   # a field the part states under another name (``part_sources``)
+        for f, k in (view.get("alias") or {}).items():
+            if f not in p["facts"] and k in p["facts"]:
+                p["facts"][f] = p["facts"][k]
     return parts, [part_rule(st, view["pk"], p["facts"], binding=binding) for p in parts]
+
+
+def parts_missing(st: dict[str, Any], view: dict[str, Any], parts: list[dict[str, Any]]) -> list[str]:
+    """The lookups still to make for the parts of a request: for every field a live rule of the parts' type
+    conditions on, that a part does not have and that a lookup about the part answers -- the call, once."""
+    need = {f.strip() for r in (st.get("rules") or {}).values() if rule_kind(r) == view["pk"]
+            and r.get("status") in ("settled", "tentative")
+            for c in r.get("when") or [] if c["field"] != rc.KIND_FIELD
+            for f in re.split(r"(?<=.)[+-]", c["field"].rsplit(".", 1)[-1])}
+    calls: list[str] = []
+    for p in parts:
+        for f in sorted(need):
+            src = (view.get("lookups") or {}).get(f)
+            if src and f not in p["facts"] and src[1] in p["member"]:
+                call = f"{src[0]}({src[1]}={p['member'][src[1]]})"
+                if call not in calls:
+                    calls.append(call)
+    return calls
 
 
 def _outs(rules: list[dict[str, Any] | None]) -> list[tuple[str, dict[str, Any]] | None]:
@@ -1427,28 +1497,26 @@ def parts_briefing(st: dict[str, Any], case: dict[str, Any]) -> tuple[str, dict[
     parts' type that decides it -> that decision; then the combination rule and, when every part it needs is
     decided by a rule, the decision of the whole request. None for a single request or an unknown type."""
     kind = str(case["facts"].get(rc.KIND_FIELD) or "")
-    view = (st.get("part_kinds") or {}).get(kind)
+    view = view_of(st, kind)
     if not view or not (case.get("parts") or {}).get(view["member"]):
         return None
     parts, rules = parts_of_case(st, case, view)
     combo = (st.get("combos") or {}).get(kind)
     combo = combo if combo and combo.get("status") != "contradicted" else None
-    if not any(r is not None for r in rules) and combo is None:
+    if not any(r is not None for r in rules) and combo is None and not parts_missing(st, view, parts):
         return None
     fields = part_fields(st, view, parts)
     unit = view["unit"]
     L = [f"PARTS OF THIS REQUEST (computed from your lookups): each {unit} is judged as a [{view['pk']}] request "
          "with its own facts."]
-    need = [c["field"] for r in (st.get("rules") or {}).values() if rule_kind(r) == view["pk"]
-            and r.get("status") in ("settled", "tentative")
-            for c in r.get("when") or [] if c["field"] != rc.KIND_FIELD]
     for p, r in zip(parts, rules):
-        line = "- " + _part_line(p, r, fields, view["pk"])
-        miss = sorted({f for f in need if not rc.values_of(f, p["facts"])})
-        if r is None and miss:
-            line += f" [not looked up for this {unit} yet: {', '.join(miss[:4])} -- look it up, a rule may apply]"
-        L.append(line)
-    info = {"kind": kind, "parts": len(parts), "ruled": sum(1 for r in rules if r is not None), "decided": None}
+        L.append("- " + _part_line(p, r, fields, view["pk"]))
+    todo = parts_missing(st, view, parts)
+    if todo:
+        L.append(f"LOOK UP FIRST (rules of [{view['pk']}] depend on what these return; the {unit}s above are judged "
+                 f"again afterwards): {'; '.join(todo[:8])}")
+    info = {"kind": kind, "parts": len(parts), "ruled": sum(1 for r in rules if r is not None), "decided": None,
+            "to_look_up": len(todo)}
     if combo:
         call, det = rc.combo_predict(combo, parts, _outs(rules))
         L.append(f"COMBINATION [{combo['id']}]: {rc.combo_text(combo, unit)}.")
@@ -1497,12 +1565,21 @@ def guard_parts(st: dict[str, Any], steps: list[dict[str, Any]], action: str, ar
     decides are left to the agent. -> (rule id, wanted, message) or None."""
     case = _now_case(st, steps, instruction, action, args)
     kind = str(case["facts"].get(rc.KIND_FIELD) or "")
-    view = (st.get("part_kinds") or {}).get(kind)
+    view = view_of(st, kind)
     combo = (st.get("combos") or {}).get(kind)
-    if not view or not combo or combo.get("status") == "contradicted" or int(combo.get("n_support") or 0) < 1 \
-            or not (case.get("parts") or {}).get(view["member"]):
+    if not view or not (case.get("parts") or {}).get(view["member"]):
         return None
     parts, rules = parts_of_case(st, case, view, binding=True)
+    todo = parts_missing(st, view, parts)
+    if todo:   # the decision is held once until every part has the facts the rules of its type condition on
+        return ("lookups", "; ".join(todo[:8]),
+                f"Not executed (nothing was written): this request has several {view['unit']}s and the learned rules "
+                f"for a [{view['pk']}] request depend on facts not looked up yet for some of them. First call: "
+                f"{'; '.join(todo[:8])}. Then decide (the per-part decisions are computed for you after the lookups). "
+                "Only if the request itself explicitly specifies your decision, repeat this exact call and it will "
+                "be executed.")
+    if not combo or combo.get("status") == "contradicted" or int(combo.get("n_support") or 0) < 1:
+        return None
     if not any(r is not None for r in rules):
         return None
     outs = _outs(rules)
@@ -1543,7 +1620,7 @@ def make_guard(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], b
         if any(x["ok"] and not x["read"] for x in steps):
             return None   # the decision of this request was already made; what follows is its closing call
         r = guard_decision(st, steps, action, args, instruction)
-        if r is None and st.get("focus") and st.get("combos"):
+        if r is None and st.get("focus") and st.get("part_kinds"):
             msg = guard_parts(st, steps, action, args, instruction)
             if msg:
                 asked.add(key)
@@ -1991,7 +2068,7 @@ def add_episode(root: Path, state: dict[str, Any], rec: dict[str, Any], *, focus
     return len(st["pending"])
 
 
-__all__ = ["prune_when", "parts_setup", "parts_briefing", "make_parts_note", "guard_parts", "combo_rows",
+__all__ = ["part_sources", "parts_missing", "prune_when", "parts_setup", "parts_briefing", "make_parts_note", "guard_parts", "combo_rows",
            "combo_candidate", "parts_text", "extras_lines", "recheck_combos", "GuardPlugin", "FORMAT", "HEADER", "HEAD_COMMON", "INSTRUCTIONS", "INTRO", "REASONING", "STATE_KEY", "Rulebook", "RulebookPlugin", "add_episode",
            "build_material", "cases_of", "episode_record", "guard_decision", "make_guard", "episode_text", "load_record", "new_state", "recheck",
            "render", "rule_line", "rulebook_tokens", "run_block", "run_focus", "build_focus_material", "focus_kinds", "by_kind", "with_kinds", "update_agenda", "shown_when", "rule_kind", "state_of", "table_line"]
