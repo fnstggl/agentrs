@@ -52,23 +52,27 @@ Rules:
   of re-discovering: do not inspect again what it already describes, and write your action with the VERIFIED PIECES
   wherever one fits, exactly as written (they are known to work here; your own variant may not). RECENT NOTES are
   about single requests: hints on what went wrong before, not facts.
-- Where you can run code and a result consists of many values derived from data, compute it with code in a file
-  that prints the result in the form required, and copy the printed values; do not work many values out by hand.
-- CODE SKILLS (in MEMORY, when present) are files you wrote in the persistent workspace in earlier requests; they
-  ran and preceded a good outcome, and they are still there. Call them as they are, or edit them IN PLACE (same
-  path) -- never write a new versioned copy next to one: a later request should need less new code and fewer
-  actions than an earlier one. Repair a FLAGGED skill before relying on it. When you write code that later
-  requests will need again, put it in a file that is general: whatever changes from request to request (dates,
-  names, the newest data, parameters you re-estimate) comes in through arguments or a data file it reads, not
-  through values typed into the code; give it a header comment saying what it does, its inputs, its outputs and
-  how to call it; and run it from that file, so that it can become a skill.
-- An entry marked STALE describes the environment as it was before an observed change. Do not rely on it: one
+{code_rules}- An entry marked STALE describes the environment as it was before an observed change. Do not rely on it: one
   action that re-inspects the current structure comes first, then proceed from what that shows.
   If the request says the environment may have changed, or a result contradicts the memory, trust what you observe
   now and re-check only what your next action depends on. Where the memory is silent, or says "unverified" or
   "check", about a format, unit or encoding that your result depends on, check it first: one more action costs far
   less than a wrong final result.
 - Give a final result in exactly the form the request asks for (a bare value when a value is asked)."""
+
+CODE_RULES = """- Where you can run code and a result consists of many values derived from data, compute it with code in a file
+  that prints the result in the form required, and copy the printed values; do not work many values out by hand.
+- CODE SKILLS (in MEMORY, when present) are files you wrote in the persistent workspace in earlier requests; they
+  ran and preceded a good outcome, and they are still there. A skill is CALLED, not edited: run it with this
+  request's values as arguments, or write the values that changed to the data file it reads and then run it. Edit
+  a skill's code only to fix or extend what it does -- in place (same path), never as a versioned copy -- and when
+  a skill still has request-specific values typed into its code, the first edit is to turn them into arguments or
+  a data file. Repair a FLAGGED skill before relying on it. When you write code that later requests will need
+  again, make it a function of its inputs from the start: everything that changes from request to request (dates,
+  names, the newest data, parameters you re-estimate) is read from arguments or from a data file, and none of it
+  is typed into the code; give it a header comment saying what it does, its arguments, the files it reads, its
+  output and how to call it; and run it from that file, so that it can become a skill.
+"""
 
 RETRY = ("Your reply was not carried out ({why}). Reply with ONE JSON object with the fields described in the "
          "system message and nothing else.")
@@ -194,11 +198,14 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
 
         def __init__(self, model: str = "claude-haiku-5-5", root: str = "", run_id: str = "p3x_clb_adhoc",
                      cap_usd: float = 0.5, block: int = 1, thinking: str = "default", effort: str = "",
-                     only: str = "", map_budget: int = 3000, knowledge_budget: int = 1500,
+                     only: str = "", code_skills: str = "on", map_budget: int = 3000, knowledge_budget: int = 1500,
                      skills_budget: int = 1500, max_tokens: int = 4096,
                      name: str = "plain_cl" if plain else "swm_cl") -> None:
             self._name = name
             self.block, self.learn_on, self.max_tokens = int(block), not plain, int(max_tokens)
+            # code skills (registry of files that ran and preceded a good outcome, and the rules about them): "off"
+            # leaves the stores (map, knowledge, notes, pieces) and everything else as they are
+            self.code_on = self.learn_on and str(code_skills).lower() not in ("off", "false", "0", "no")
             self.only = parse_only(only)   # serve only these stream positions; the rest get the last final action
             self._seen = 0                 # again, without a model call (they are not part of any result)
             self._last_final: Any = None
@@ -285,7 +292,8 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 self._start_counts = self.stores.counts()
                 self._code = cs.InstanceCode(self.stores.state.get("code", {}))
                 memory = self.stores.render()
-                system = SYSTEM.format(reply_shape=shape) + ("\n\n" + memory if memory else "") + (
+                self.stores.code_on = self.code_on
+                system = SYSTEM.format(reply_shape=shape, code_rules=CODE_RULES if self.code_on else "") + ("\n\n" + memory if memory else "") + (
                     "\n\n" + INSPECT_FIRST if self._must_inspect else "")
                 self._messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
                 self._memory_tokens = len(memory) // 4
@@ -332,7 +340,22 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                         self._events.append("inspect_forced")   # a final result before any look at the changed world
                         why, action = "the environment changed: " + INSPECT_FIRST, None
                         continue
-                    if self.learn_on and "copy_guard" not in self._events:   # a new file that repeats a code skill
+                    if self.code_on and "edit_guard" not in self._events:    # only VALUES changed in a skill's code
+                        reg, files = self.stores.state.get("code", {}), self.stores.state.get("files", {})
+                        cmd = max((str(v) for v in action.model_dump().values()), key=len, default="")
+                        hit = next((r for p, c in cs.files_written(cmd).items() for r in reg
+                                    if reg[r].get("status") != "retired" and cs.same_file(r, p)
+                                    and cs.values_only_edit(next((x for f, x in files.items() if cs.same_file(f, r)), ""), c)),
+                                   None)
+                        if hit is not None:
+                            self._events.append("edit_guard")
+                            why, action = (f"this rewrites your code skill {hit} only to change values typed into its "
+                                           "code. A skill is called, not edited: change it ONCE so that these values come "
+                                           "in as arguments or from a data file it reads, then run it with this request's "
+                                           "values; from then on no request needs to touch its code. If you are in fact "
+                                           "changing what it does, send the edit again unchanged"), None
+                            continue
+                    if self.code_on and "copy_guard" not in self._events:   # a new file that repeats a code skill
                         reg, files = self.stores.state.get("code", {}), self.stores.state.get("files", {})
                         cmd = max((str(v) for v in action.model_dump().values()), key=len, default="")
                         dup = next(((p, d) for p, c in cs.files_written(cmd).items()
@@ -432,9 +455,11 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             if ic is not None and not skipped:     # code: counted for every system; registered only with stores
                 score = cs.outcome_of(content, verdict(content))
                 row.update(outcome=score, code_skills_available=len(ic.available), code_skills_called=sorted(ic.called),
-                           new_code_lines=ic.new_lines, inline_code_lines=ic.inline_lines,
+                           code_skills_called_unedited=sorted(ic.clean_calls),
+                           code_skills_called_after_edit=sorted(ic.edited_calls),
+                           new_code_lines=ic.new_lines, new_data_lines=ic.data_lines, inline_code_lines=ic.inline_lines,
                            files_written=len(ic.written), scripts_run=len(ic.ran))
-                if self.learn_on:
+                if self.code_on:
                     row["code_events"] = cs.settle(st, ic, self._seen, score)
             with (self.stores.root / "instances.jsonl").open("a") as f:
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")

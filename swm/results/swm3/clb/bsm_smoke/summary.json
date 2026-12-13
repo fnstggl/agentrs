@@ -1,0 +1,568 @@
+{
+ "run": {
+  "n": 6,
+  "mean_reward": 0.2921,
+  "accuracy": 0.0,
+  "mean_queries": null,
+  "first_third": 0.2192,
+  "last_third": 0.3762,
+  "stage1": 0.2353,
+  "stage2": 0.3488,
+  "curve": [
+   0.2023,
+   0.2361,
+   0.2675,
+   0.2939,
+   0.3395,
+   0.413
+  ],
+  "usage": {
+   "total": {
+    "calls": 16,
+    "input_tokens": 86731,
+    "cached_input_tokens": 38723,
+    "output_tokens": 17534,
+    "cost_usd": 0.0152
+   },
+   "by_call_type": {
+    "completion": {
+     "calls": 6,
+     "input_tokens": 22028,
+     "cached_input_tokens": 0,
+     "output_tokens": 8657,
+     "cost_usd": 0.0071
+    },
+    "learn": {
+     "calls": 10,
+     "input_tokens": 64703,
+     "cached_input_tokens": 38723,
+     "output_tokens": 8877,
+     "cost_usd": 0.0081
+    }
+   }
+  },
+  "skipped": []
+ },
+ "system": {
+  "name": "swm_cl_nb",
+  "params": {
+   "model": "claude-haiku-5-5",
+   "root": "",
+   "run_id": "p3x_clb_r4_bsm_smoke",
+   "cap_usd": 0.2,
+   "block": 1,
+   "thinking": "default",
+   "effort": "",
+   "only": "",
+   "code_skills": "off",
+   "map_budget": 3000,
+   "knowledge_budget": 1500,
+   "skills_budget": 1500,
+   "max_tokens": 4096,
+   "name": "swm_cl"
+  },
+  "continuity": {
+   "mode": "fresh_per_turn",
+   "always_continue": false,
+   "allow_resume_during_instance": false,
+   "reset_behavior": "reset_clears_conversation",
+   "description": "The system starts fresh CLI turns unless its own non-conversation memory mechanism is configured.",
+   "baseline_scope": "Baseline workers instantiate a fresh system per baseline instance; conversation continuity does not cross baseline instances."
+  }
+ },
+ "n_instances": 6,
+ "code": [
+  {
+   "t": 1,
+   "reward": 0.2023,
+   "outcome_seen": null,
+   "steps": 1,
+   "skills_available": 0,
+   "skills_called": 0,
+   "called_unedited": 0,
+   "called_after_edit": 0,
+   "new_data_lines": 0,
+   "new_code_lines": 0,
+   "inline_code_lines": 0,
+   "files_written": 0,
+   "scripts_run": 0,
+   "act_calls": 1,
+   "act_input_tokens": 2378,
+   "act_output_tokens": 506,
+   "act_cost_usd": 0.00055,
+   "events": {}
+  },
+  {
+   "t": 2,
+   "reward": 0.2361,
+   "outcome_seen": null,
+   "steps": 1,
+   "skills_available": 0,
+   "skills_called": 0,
+   "called_unedited": 0,
+   "called_after_edit": 0,
+   "new_data_lines": 0,
+   "new_code_lines": 0,
+   "inline_code_lines": 0,
+   "files_written": 0,
+   "scripts_run": 0,
+   "act_calls": 1,
+   "act_input_tokens": 2972,
+   "act_output_tokens": 1206,
+   "act_cost_usd": 0.000974,
+   "events": {}
+  },
+  {
+   "t": 3,
+   "reward": 0.2675,
+   "outcome_seen": null,
+   "steps": 1,
+   "skills_available": 0,
+   "skills_called": 0,
+   "called_unedited": 0,
+   "called_after_edit": 0,
+   "new_data_lines": 0,
+   "new_code_lines": 0,
+   "inline_code_lines": 0,
+   "files_written": 0,
+   "scripts_run": 0,
+   "act_calls": 1,
+   "act_input_tokens": 3675,
+   "act_output_tokens": 1489,
+   "act_cost_usd": 0.001204,
+   "events": {}
+  },
+  {
+   "t": 4,
+   "reward": 0.2939,
+   "outcome_seen": null,
+   "steps": 1,
+   "skills_available": 0,
+   "skills_called": 0,
+   "called_unedited": 0,
+   "called_after_edit": 0,
+   "new_data_lines": 0,
+   "new_code_lines": 0,
+   "inline_code_lines": 0,
+   "files_written": 0,
+   "scripts_run": 0,
+   "act_calls": 1,
+   "act_input_tokens": 3963,
+   "act_output_tokens": 1523,
+   "act_cost_usd": 0.001257,
+   "events": {}
+  },
+  {
+   "t": 5,
+   "reward": 0.3395,
+   "outcome_seen": null,
+   "steps": 1,
+   "skills_available": 0,
+   "skills_called": 0,
+   "called_unedited": 0,
+   "called_after_edit": 0,
+   "new_data_lines": 0,
+   "new_code_lines": 0,
+   "inline_code_lines": 0,
+   "files_written": 0,
+   "scripts_run": 0,
+   "act_calls": 1,
+   "act_input_tokens": 4350,
+   "act_output_tokens": 1628,
+   "act_cost_usd": 0.001358,
+   "events": {}
+  },
+  {
+   "t": 6,
+   "reward": 0.413,
+   "outcome_seen": null,
+   "steps": 1,
+   "skills_available": 0,
+   "skills_called": 0,
+   "called_unedited": 0,
+   "called_after_edit": 0,
+   "new_data_lines": 0,
+   "new_code_lines": 0,
+   "inline_code_lines": 0,
+   "files_written": 0,
+   "scripts_run": 0,
+   "act_calls": 1,
+   "act_input_tokens": 4690,
+   "act_output_tokens": 2305,
+   "act_cost_usd": 0.001739,
+   "events": {}
+  }
+ ],
+ "code_summary": {
+  "instances_with_skills_available": 0,
+  "instances_calling_a_skill": 0,
+  "calling": {
+   "n": 0,
+   "reward": null,
+   "steps": null,
+   "new_code_lines": null,
+   "act_input_tokens": null,
+   "act_output_tokens": null
+  },
+  "not_calling": {
+   "n": 0,
+   "reward": null,
+   "steps": null,
+   "new_code_lines": null,
+   "act_input_tokens": null,
+   "act_output_tokens": null
+  },
+  "first": {
+   "n": 1,
+   "reward": 0.2023,
+   "steps": 1.0,
+   "new_code_lines": 0.0,
+   "act_input_tokens": 2378.0,
+   "act_output_tokens": 506.0
+  },
+  "all": {
+   "n": 6,
+   "reward": 0.2921,
+   "steps": 1.0,
+   "new_code_lines": 0.0,
+   "act_input_tokens": 3671.3333,
+   "act_output_tokens": 1442.8333
+  }
+ },
+ "code_registry": [],
+ "stores_final": {
+  "tokens": {
+   "map": 427,
+   "knowledge": 349,
+   "notes": 410,
+   "skills": 0,
+   "code": 0
+  },
+  "budgets": {
+   "notes": 736,
+   "code": 1500,
+   "map": 3000,
+   "knowledge": 1500,
+   "skills": 1500
+  },
+  "episodes": 5,
+  "n_blocks": 5,
+  "entries": {
+   "map": 3,
+   "knowledge": 2,
+   "notes": 5,
+   "skills": 0,
+   "code": 0
+  },
+  "stale": {
+   "map": 0,
+   "skills": 0
+  },
+  "changes": [],
+  "pieces": []
+ },
+ "growth": [
+  {
+   "t": 1,
+   "map": 0,
+   "knowledge": 0,
+   "notes": 0,
+   "skills": 0,
+   "code": 0,
+   "tokens": 0,
+   "store_tokens": {
+    "map": 0,
+    "knowledge": 0,
+    "notes": 0,
+    "skills": 0,
+    "code": 0
+   },
+   "stale": {
+    "map": 0,
+    "skills": 0
+   },
+   "events": [],
+   "actions": 1,
+   "queries": null,
+   "reward": 0.2023,
+   "skills_applied": 0,
+   "skill_applications": 0,
+   "pieces_admitted": 0,
+   "map_named": 0,
+   "cited": 0
+  },
+  {
+   "t": 2,
+   "map": 2,
+   "knowledge": 1,
+   "notes": 1,
+   "skills": 0,
+   "code": 0,
+   "tokens": 543,
+   "store_tokens": {
+    "map": 226,
+    "knowledge": 143,
+    "notes": 82,
+    "skills": 0,
+    "code": 0
+   },
+   "stale": {
+    "map": 0,
+    "skills": 0
+   },
+   "events": [],
+   "actions": 1,
+   "queries": null,
+   "reward": 0.2361,
+   "skills_applied": 0,
+   "skill_applications": 0,
+   "pieces_admitted": 0,
+   "map_named": 0,
+   "cited": 1
+  },
+  {
+   "t": 3,
+   "map": 3,
+   "knowledge": 2,
+   "notes": 2,
+   "skills": 0,
+   "code": 0,
+   "tokens": 833,
+   "store_tokens": {
+    "map": 364,
+    "knowledge": 212,
+    "notes": 164,
+    "skills": 0,
+    "code": 0
+   },
+   "stale": {
+    "map": 0,
+    "skills": 0
+   },
+   "events": [],
+   "actions": 1,
+   "queries": null,
+   "reward": 0.2675,
+   "skills_applied": 0,
+   "skill_applications": 0,
+   "pieces_admitted": 0,
+   "map_named": 0,
+   "cited": 4
+  },
+  {
+   "t": 4,
+   "map": 3,
+   "knowledge": 2,
+   "notes": 3,
+   "skills": 0,
+   "code": 0,
+   "tokens": 990,
+   "store_tokens": {
+    "map": 376,
+    "knowledge": 275,
+    "notes": 246,
+    "skills": 0,
+    "code": 0
+   },
+   "stale": {
+    "map": 0,
+    "skills": 0
+   },
+   "events": [],
+   "actions": 1,
+   "queries": null,
+   "reward": 0.2939,
+   "skills_applied": 0,
+   "skill_applications": 0,
+   "pieces_admitted": 0,
+   "map_named": 0,
+   "cited": 4
+  },
+  {
+   "t": 5,
+   "map": 3,
+   "knowledge": 2,
+   "notes": 4,
+   "skills": 0,
+   "code": 0,
+   "tokens": 1142,
+   "store_tokens": {
+    "map": 401,
+    "knowledge": 320,
+    "notes": 328,
+    "skills": 0,
+    "code": 0
+   },
+   "stale": {
+    "map": 0,
+    "skills": 0
+   },
+   "events": [],
+   "actions": 1,
+   "queries": null,
+   "reward": 0.3395,
+   "skills_applied": 0,
+   "skill_applications": 0,
+   "pieces_admitted": 0,
+   "map_named": 0,
+   "cited": 4
+  },
+  {
+   "t": 6,
+   "map": 3,
+   "knowledge": 2,
+   "notes": 5,
+   "skills": 0,
+   "code": 0,
+   "tokens": 1280,
+   "store_tokens": {
+    "map": 427,
+    "knowledge": 349,
+    "notes": 410,
+    "skills": 0,
+    "code": 0
+   },
+   "stale": {
+    "map": 0,
+    "skills": 0
+   },
+   "events": [],
+   "actions": 1,
+   "queries": null,
+   "reward": 0.413,
+   "skills_applied": 0,
+   "skill_applications": 0,
+   "pieces_admitted": 0,
+   "map_named": 0,
+   "cited": 4
+  }
+ ],
+ "reuse": {
+  "instances_with_memory": 5,
+  "instances_with_skills": 0,
+  "instances_applying_a_piece": 0,
+  "piece_applications": 0,
+  "distinct_pieces_applied": 0,
+  "with_piece": {
+   "n": 0,
+   "mean_queries": null,
+   "mean_reward": null
+  },
+  "without_piece": {
+   "n": 0,
+   "mean_queries": null,
+   "mean_reward": null
+  },
+  "instances_naming_map_entity": 0,
+  "distinct_map_entities_named": 0,
+  "instances_citing_memory": 5,
+  "cited_counts": {
+   "map:": 8,
+   "knowledge:": 9,
+   "skill:": 0,
+   "piece:": 0
+  }
+ },
+ "learn_sessions": [
+  {
+   "block": 1,
+   "ops": {
+    "know_set": 1,
+    "map_set": 2,
+    "note_add": 1
+   },
+   "stopped": "final",
+   "turns": 2,
+   "refused": 0,
+   "rebuilding": false,
+   "compaction": null,
+   "tokens_after": {
+    "map": 226,
+    "knowledge": 143,
+    "notes": 82,
+    "skills": 0,
+    "code": 0
+   }
+  },
+  {
+   "block": 2,
+   "ops": {
+    "know_set": 1,
+    "map_set": 1,
+    "note_add": 1
+   },
+   "stopped": "final",
+   "turns": 2,
+   "refused": 0,
+   "rebuilding": false,
+   "compaction": null,
+   "tokens_after": {
+    "map": 364,
+    "knowledge": 212,
+    "notes": 164,
+    "skills": 0,
+    "code": 0
+   }
+  },
+  {
+   "block": 3,
+   "ops": {
+    "know_set": 1,
+    "map_set": 1,
+    "note_add": 1
+   },
+   "stopped": "final",
+   "turns": 2,
+   "refused": 0,
+   "rebuilding": false,
+   "compaction": null,
+   "tokens_after": {
+    "map": 376,
+    "knowledge": 275,
+    "notes": 246,
+    "skills": 0,
+    "code": 0
+   }
+  },
+  {
+   "block": 4,
+   "ops": {
+    "know_set": 1,
+    "map_set": 1,
+    "note_add": 1
+   },
+   "stopped": "final",
+   "turns": 2,
+   "refused": 0,
+   "rebuilding": false,
+   "compaction": null,
+   "tokens_after": {
+    "map": 401,
+    "knowledge": 320,
+    "notes": 328,
+    "skills": 0,
+    "code": 0
+   }
+  },
+  {
+   "block": 5,
+   "ops": {
+    "know_set": 1,
+    "map_set": 1,
+    "note_add": 1
+   },
+   "stopped": "final",
+   "turns": 2,
+   "refused": 0,
+   "rebuilding": false,
+   "compaction": null,
+   "tokens_after": {
+    "map": 427,
+    "knowledge": 349,
+    "notes": 410,
+    "skills": 0,
+    "code": 0
+   }
+  }
+ ]
+}

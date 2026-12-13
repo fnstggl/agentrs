@@ -34,6 +34,11 @@ _INLINE = re.compile(r"python3?\s+(?:-\s*<<-?\s*['\"]?(?P<tag>\w+)['\"]?[^\n]*\n
                      r"|-c\s+(?P<q>['\"])(?P<code>.*?)(?P=q))", re.S)
 _DOC = re.compile(r'^\s*(?:#![^\n]*\n)?\s*(?:"""(.*?)"""|\'\'\'(.*?)\'\'\')', re.S)
 _SCORE = re.compile(r"score[^0-9\n-]{0,14}(-?\d+(?:\.\d+)?)", re.I)
+_DATA_EXT = (".csv", ".json", ".txt", ".md", ".tsv", ".yaml", ".yml", ".dat", ".jsonl", ".ini", ".cfg")
+_ARGPARSE = re.compile(r"add_argument\(\s*['\"]([^'\"]+)['\"]")
+_ARGV = re.compile(r"sys\.argv\[(\d+)\]|\$(\d)\b")
+_READS = re.compile(r"(?:open|read_csv|read_json|read_table|loadtxt|load)\(\s*['\"]([^'\"]+\.(?:csv|json|txt|tsv|ya?ml|dat|jsonl))['\"]")
+_NUM, _STR = re.compile(r"-?\d+(?:\.\d+)?(?:e-?\d+)?"), re.compile(r"'[^'\n]*'|\"[^\"\n]*\"")
 DROP = 0.05          # an outcome this much below a skill's previous one counts as worse
 DOC_CHARS = 260
 
@@ -75,6 +80,26 @@ def imports(command: str, paths: list[str]) -> list[str]:
         if p.endswith(".py") and re.search(rf"\b(?:import|from)\s+(?:[\w.]+\.)?{re.escape(mod)}\b", command):
             hit.append(p)
     return hit
+
+
+def is_data(path: str) -> bool:
+    return norm(path).lower().endswith(_DATA_EXT)
+
+
+def signature(content: str) -> dict[str, list[str]]:
+    """How a script takes its inputs, read from its text: command-line arguments (argparse names, argv positions)
+    and the data files it opens by name."""
+    args = _ARGPARSE.findall(content) + [f"argv[{a or b}]" for a, b in _ARGV.findall(content)]
+    return {"args": list(dict.fromkeys(args))[:10], "reads": list(dict.fromkeys(_READS.findall(content)))[:8]}
+
+
+def values_only_edit(old: str, new: str) -> bool:
+    """A rewrite that changes only numbers and quoted strings (the code is the same once those are masked)."""
+    if not old or old == new:
+        return False
+    mask = lambda s: _NUM.sub("0", _STR.sub("S", s))  # noqa: E731
+    a, b = mask(old), mask(new)
+    return a != old and difflib.SequenceMatcher(None, a, b).ratio() >= 0.9
 
 
 def added_lines(old: str, new: str) -> int:
@@ -129,7 +154,11 @@ class InstanceCode:
         self.ran: dict[str, bool] = {}          # path -> did its LAST run succeed
         self.usage: dict[str, str] = {}
         self.called: set[str] = set()           # registered-at-start skills that were run or imported
+        self.edited: set[str] = set()           # ... whose code was rewritten in this request (so far)
+        self.clean_calls: set[str] = set()      # ... run / imported WITHOUT an edit of their code in this request
+        self.edited_calls: set[str] = set()     # ... run after such an edit
         self.new_lines = 0
+        self.data_lines = 0                     # lines written to data files (not code)
         self.inline_lines = 0
 
     def _reg(self, path: str) -> str | None:
@@ -137,16 +166,22 @@ class InstanceCode:
 
     def action(self, command: str, ok: bool, known: dict[str, str]) -> None:
         for p, body in files_written(command).items():
-            old = self.written.get(p, known.get(p, ""))
-            self.new_lines += added_lines(old, body)
+            old = self.written.get(p, next((c for f, c in known.items() if same_file(f, p)), ""))
+            if is_data(p):
+                self.data_lines += added_lines(old, body)
+            else:
+                self.new_lines += added_lines(old, body)
+                if (r := self._reg(p)) is not None and body != old:
+                    self.edited.add(r)
             self.written[p] = body
         self.inline_lines += inline_code_lines(command)
+        hit = {r for p, usage in files_run(command) if (r := self._reg(p)) is not None} | set(imports(command, self.available))
         for p, usage in files_run(command):
             self.ran[p] = ok
             self.usage[p] = usage
-            if (r := self._reg(p)) is not None:
-                self.called.add(r)
-        self.called |= set(imports(command, self.available))
+        for r in hit:
+            self.called.add(r)
+            (self.edited_calls if r in self.edited else self.clean_calls).add(r)
 
 
 def settle(state: dict[str, Any], ic: InstanceCode, t: int, score: float | None) -> dict[str, Any]:
@@ -162,7 +197,8 @@ def settle(state: dict[str, Any], ic: InstanceCode, t: int, score: float | None)
         content = next((c for f, c in files.items() if same_file(f, p)), None)
         if key is None:
             if ok and good and content is not None:
-                reg[p] = {"text": doc_of(content), "lines": len(content.splitlines()), "t": t, "written_t": t,
+                reg[p] = {"text": doc_of(content), "signature": signature(content),
+                          "lines": len(content.splitlines()), "t": t, "written_t": t,
                           "sha": hashlib.sha256(content.encode()).hexdigest()[:12], "usage": ic.usage.get(p, ""),
                           "outcomes": [[t, score]], "calls": [], "status": "ok"}
                 ev["registered"].append(p)
@@ -172,7 +208,8 @@ def settle(state: dict[str, Any], ic: InstanceCode, t: int, score: float | None)
             continue
         rewritten = any(same_file(key, w) for w in ic.written)
         if content is not None and rewritten:
-            e.update(lines=len(content.splitlines()), sha=hashlib.sha256(content.encode()).hexdigest()[:12])
+            e.update(lines=len(content.splitlines()), sha=hashlib.sha256(content.encode()).hexdigest()[:12],
+                     signature=signature(content))
             if not e.get("doc_by_learner"):
                 e["text"] = doc_of(content) or e["text"]
         prev = e["outcomes"][-1][1] if e["outcomes"] else None
@@ -234,9 +271,13 @@ def near_copy(path: str, content: str, registry: dict[str, Any], files: dict[str
 def line(path: str, e: dict[str, Any]) -> str:
     oc = " -> ".join(f"{s:.2f}" for _, s in e["outcomes"][-3:])
     flag = f" {e['status'].upper()} ({e.get('flag', '')}): repair it before relying on it;" if e["status"] == "flagged" else ""
+    sig = e.get("signature") or {}
+    inputs = "; ".join(x for x in (("arguments: " + ", ".join(sig["args"])) if sig.get("args") else "",
+                                    ("reads: " + ", ".join(sig["reads"])) if sig.get("reads") else "") if x)
     return (f"- {path} [{e['lines']} lines; verified t={e['t']}; outcomes {oc}; called in {len(e['calls'])} later "
-            f"requests]{flag} {e['text'] or '(no header documentation)'} | run: {e.get('usage', '')}")
+            f"requests]{flag} {e['text'] or '(no header documentation)'} | last call: {e.get('usage', '')} | "
+            f"{inputs or 'takes NO inputs yet: request-specific values are typed into its code -- make them inputs'}")
 
 
-__all__ = ["DROP", "SIMILAR", "near_copy", "stem", "InstanceCode", "added_lines", "doc_of", "files_run", "files_written", "imports",
+__all__ = ["DROP", "SIMILAR", "is_data", "signature", "values_only_edit", "near_copy", "stem", "InstanceCode", "added_lines", "doc_of", "files_run", "files_written", "imports",
            "inline_code_lines", "is_good", "line", "outcome_of", "same_file", "settle"]

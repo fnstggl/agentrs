@@ -214,3 +214,87 @@ A - B' = +0.167 (paired s.e. 0.036; A higher in 11 of 12 instances).
 ## Cost, round 3
 Anthropic $0.56 of the $4.00 round cap (development $0.14, measured attempts $0.41 of which the two reported runs
 $0.23); whole task $4.90. No DeepSeek.
+
+# Round 4 (2026-12-13): what the code skill adds on `sales_prediction`; a callable skill; a third task
+
+Pre-registration: the two "Round 4" paragraphs of `PREREG.md`. Round-3 A and B' were not re-run.
+
+## 1. A-noskill (stores only): no complete run, but six partial ones that agree
+Haiku declined a request four times in a row (`reasoning_extraction`) in every one of six attempts, after 5, 6,
+1, 9, 9 and 6 instances; per the instruction each was restarted from the beginning, and the sixth failure ended
+the series. What persists for this arm: the benchmark's workspace (files the agent wrote), the previous-year
+feedback in each prompt, and the stores (map, knowledge, notes). Not present: registry, skill description tool,
+the "compute many values with code" rule, the CODE SKILLS rule, the copy guard.
+
+Reward per instance (the four attempts whose logs were kept; n = attempts that reached the instance):
+
+| instance | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| A-noskill, mean | 0.38 | 0.67 | 0.85 | 0.83 | 0.82 | 0.86 | 0.89 | 0.93 | 0.89 |
+| n | 4 | 3 | 3 | 3 | 3 | 3 | 2 | 2 | 2 |
+| round-3 A (with code skill) | 0.48 | 0.60 | 0.83 | 0.94 | 0.88 | 0.94 | 0.90 | 0.96 | 0.81 |
+| round-3 B' (plain, wiped) | 0.45 | 0.61 | 0.77 | 0.56 | 0.80 | 0.67 | 0.81 | 0.67 | 0.70 |
+
+Means over instances 1-9: A-noskill 0.79 and 0.84 (the two attempts that got that far), A 0.81, B' 0.67. Over
+instances 1-6: A-noskill 0.75, 0.79, 0.68; A 0.78; B' 0.64.
+
+Effort in instances 4-9 (all six attempts, 20 instance records, against the one run of A and of B'):
+
+| | steps | executor input tokens | new code lines | scripts run |
+|---|---|---|---|---|
+| A-noskill | 3.5 | 38k | 5.4 | 0.2 |
+| round-3 A | 3.2 | 40k | 17.3 | 0.8 |
+| round-3 B' | 7.7 | 109k | 25.0 | 0.8 |
+
+Reading: **the code skill adds nothing measurable beyond map + knowledge on this task.** Without the registry and
+the skill rules, reward, steps and tokens are where A's were, and well above B'. What changes is how the agent
+works: with skill rules it maintains and runs a script every year; without them it mostly forecasts directly
+from the knowledge store and the feedback, writing almost no code. The +0.17 of round 3 is the stores. (Partial
+runs, one run of A: differences of the size seen between A-noskill attempts, about 0.1, cannot be resolved.)
+
+## 2. A3 (callable skill): could not be run
+Built and unit-tested, generically: a rule that a skill is called with this request's values as arguments or
+through a data file it reads, and edited only to fix or extend it; a call signature read from the skill's text
+(argument names / positions, data files opened) shown in the registry, or "takes no inputs yet"; a rewrite that
+changes only numbers and quoted strings is sent back once; calls without an edit of the skill's code in that
+request are counted apart from edit-then-run, and data-file lines apart from code lines. In four attempts the
+FIRST request of the run was declined by Haiku's safeguard four times in a row (16 of 16), before any instance was
+served. The only difference from the round-3 prompt at that point is the wording of the two code rules. I did not
+change the wording to get past the classifier. So there is no A3 curve, no unedited-call count, and no answer to
+whether Haiku would call a skill without editing it.
+
+## 3. `blind_spectrum_monitoring` (default schedule, 90 scans, Haiku 5.5, one run per arm, both complete)
+**A** = stores, code skills off, a learner session every 2 scans. **P** = the same executor without stores, run
+sequentially. The task shows no graded feedback, so whatever is learned comes from accumulating what the scans
+show.
+
+| | mean reward | scans 1-30 | 31-60 | 61-90 | cost | cost / scan |
+|---|---|---|---|---|---|---|
+| A: Haiku + stores | **0.398** | 0.363 | 0.401 | 0.430 | $0.197 (executor $0.093 + learner $0.104) | $0.0022 |
+| P: plain Haiku, sequential | 0.220 | 0.219 | 0.217 | 0.222 | $0.038 | $0.0004 |
+
+A - P = +0.178 (paired s.e. 0.007). Reward in blocks of ten scans:
+
+| scans | 1-10 | 11-20 | 21-30 | 31-40 | 41-50 | 51-60 | 61-70 | 71-80 | 81-90 |
+|---|---|---|---|---|---|---|---|---|---|
+| A | 0.28 | 0.39 | 0.41 | 0.40 | 0.42 | 0.39 | 0.42 | 0.45 | 0.42 |
+| P | 0.22 | 0.22 | 0.22 | 0.21 | 0.23 | 0.22 | 0.22 | 0.23 | 0.21 |
+
+Reading: the stores nearly double the reward, and the gain comes early: A climbs over the first 15 scans and then
+moves only from 0.40 to 0.43 across the two later stages, where the schedule brings in new structure. The memory
+stayed small (at scan 10: 1 map entry, 2 knowledge entries, 4 notes, about 900 tokens; at scan 90: 1 / 3 / 8,
+about 1300 tokens; no change event, no compaction), so the plateau is the learner not growing its picture after
+the first stage, not a full store. No refusals in either run (the task's reply format asks for no reasoning).
+Only a 6-scan smoke test on seed-driven scans preceded the measured runs; nothing was tuned on this task.
+
+## Not verified (round 4)
+- A-noskill: no complete run; the comparison rests on six partial runs (instances 1-9 at most) against one run
+  each of A and B'. Instances 10-12 without skills were never observed.
+- A3: nothing measured. Whether its first request is refused because of the new rule wording is an inference
+  from 16 of 16 refusals against none at that point for the other prompts; I did not test variants.
+- Spectrum task: one run per arm, canonical order; the runner's own baseline pass was not run (for a single-step
+  task with no feedback it should equal P); why A plateaus near 0.42 was not investigated.
+
+## Cost, round 4
+Anthropic $0.59 of the $4.00 round cap: A-noskill attempts $0.34, spectrum task $0.25 (smoke $0.02, A $0.20,
+P $0.04); the refused A3 requests were not billed. Whole task $5.49. No DeepSeek.

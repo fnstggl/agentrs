@@ -114,3 +114,35 @@ that called a skill against those that did not. Rules: one run each, 12 instance
 0.10 is "not distinguishable"; "skills do work" needs skills called in at least half of the instances that had
 any AND fewer new lines or steps there than in A's first instances -- a call count alone is not proof of benefit,
 and no ablation without skills is run. Caps: A $1.00 (`p3x_clb_r3_a`), B' $0.60 (`p3x_clb_r3_b`); round 3 $4.00.
+
+## Round 4: isolating the code skill, and a callable skill (appended 2026-12-12, before the runs)
+`sales_prediction`, schedule `default`, Haiku 5.5, one run each; round-3 A (0.850) and B' (0.683) are not re-run.
+**A-noskill** = `swm_cl_nb` with `code_skills=off`: map, knowledge and notes as in round 3; no registry, no
+skill description tool for the learner, and neither of the two executor rules that came with skills ("compute
+many values with code in a file" and the CODE SKILLS rule), no copy guard. What still persists for it: the
+benchmark's workspace (every file the agent wrote stays in the container), the previous-year feedback in each
+prompt, and the stores. So A - A-noskill is the effect of registry + skill rules together, on one run each.
+**A3** = `code_skills=on` with the skill made callable, by generic means only: the executor rule now says a skill
+is called with this request's values as arguments or through a data file it reads, and its code is edited only to
+fix or extend it; the registry shows each skill's call signature read from its text (argument names / positions,
+data files opened) or says that it takes no inputs yet; a rewrite of a skill that changes only numbers and quoted
+strings is sent back once per request. Counted per instance from the commands: calls of a registered skill
+WITHOUT an edit of its code in that request ("unedited"), calls after an edit, new code lines, lines written to
+data files (separately), steps, executor tokens. Read-outs and rules: reward curves of A-noskill and A3 next to A
+and B'; a difference in mean reward below 0.10 is "not distinguishable" (12 instances, one run); "callable skill"
+is shown if unedited calls occur in at least half of the instances after the skill exists and new code lines
+there are below round-3 A's 17 per instance; if Haiku keeps editing in place, that is the result. Development:
+one or two runs on generated worlds (`dev_gen`, now 6 instances, new seeds), never the frozen corpus. Refusals:
+in-run retries, a run is restarted from the beginning if a refusal persists (no rewording, no fallback). Caps:
+$0.60 per run (`p3x_clb_r4_*`); round 4 $4.00.
+
+## Round 4, second task: `blind_spectrum_monitoring` (appended 2026-12-13, before the measured runs)
+Schedule `default` (90 scans, 3 stages; one report per scan, no graded feedback is shown to the system), Haiku
+5.5, one run per arm, all 90 instances (estimated well under $1.50 for both arms). **A** = `swm_cl_nb` with
+`code_skills=off` (no shell here) and a learner session every 2 instances (`block=2`, for time). **P** =
+`plain_cl`, the same executor without stores, run sequentially. Only a 6-scan smoke test preceded this, on scans
+drawn from other seeds with the benchmark's own channel layout (rewards 0.20 -> 0.41 over the 6); no prompt or
+code was changed after it. Read-outs: mean reward per arm and per stage (1-30, 31-60, 61-90), the curve in blocks
+of ten, store sizes, cost. Rule: a difference in mean reward below 0.05 is "not distinguishable" (90 instances of
+a smooth score). Refusals as before: in-run retries, whole-run restart (at most 3 attempts per arm), no rewording,
+no fallback; if no attempt completes, the longest prefix is reported as such. Caps $0.60 per attempt.
