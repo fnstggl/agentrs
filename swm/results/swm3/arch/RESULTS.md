@@ -383,3 +383,86 @@ What this implies:
 DeepSeek $2.77 of the $3.00 cap: spectrum $1.86, sales $0.91 (five runs). No Anthropic call. A per-run cap applies to
 the executor's and the learner's client separately, so a run can spend up to twice its `cap_usd`; the caps were
 sized with that in mind after the first sales pair showed it, and no run reached a cap.
+
+# Round 5 (2026-12-13): compute-and-present, the ds-flash collapse, a guard (`claude-haiku-5-5`; no DeepSeek call)
+
+Pre-registration: the "Round 5" part of `PREREG.md`. Summary: `r5_dev_guard.json`; the presenter numbers are below.
+
+## 1. Compute-and-present (`evidence,present`) against `evidence` alone: spectrum, default scans 1-60, three orders
+The learner installs a presenter program; before each request the system runs it in the sandbox, checks its table
+against the record (a row for every entity with occurrences; count, last sighting, opportunities and typical values
+must agree with the recorded evidence) and shows the table in place of the raw per-entity statistics. No threshold
+lives in the program; a table that drops an entity is refused.
+
+| order | `evidence` 1-60 | `present` 1-60 | present - evidence (paired s.e.) | scans 31-60: evidence / present | executor input tokens per scan: evidence / present |
+|---|---|---|---|---|---|
+| p5 | 0.478 | 0.454 | -0.025 (0.008) | 0.614 / 0.595 | 9.6k / 8.6k (-11%) |
+| p6 | 0.430 | 0.375 | -0.055 (0.011) | 0.545 / 0.438 | 9.3k / 8.1k (-13%) |
+| p7 | 0.459 | 0.443 | -0.016 (0.008) | 0.557 / 0.537 | 9.5k / 9.2k (-3%) |
+| pooled | 0.456 | 0.424 | **-0.032 (0.005)** | 0.572 / 0.523 | -9% |
+Blocks of ten: `evidence` p5 0.25 0.36 0.42 0.54 0.65 0.65, p6 0.26 0.31 0.37 0.49 0.58 0.57, p7 0.28 0.36 0.45 0.53 0.59
+0.55; `present` p5 0.24 0.31 0.39 0.54 0.61 0.63, p6 0.24 0.30 0.40 0.41 0.44 0.47, p7 0.26 0.36 0.43 0.51 0.53 0.57.
+The presenter was installed once per run (by scan 4), shown in 56 of 60 scans, and never failed its check or was
+refused. By the rule fixed in advance: not better (all three orders negative), not "cheaper at equal reward" (9%
+fewer executor input tokens, under the 10% line; total cost per run about the same, $0.22-0.26 against $0.23):
+**no advantage; slightly and consistently worse.** With the raw system statistics the model already decides well;
+a learned table on top does not help it. `evidence` alone repeats across the three orders (0.43-0.48 over scans 1-60,
+0.55-0.61 over 31-60).
+
+## 2. Why `evidence` fell after scan 30 on `deepseek-flash`, order p5 (from the traces; no new run)
+| scans | reward | entries reported | entries matching no channel (MHz covered) | channels missing | free spectrum wrongly reported occupied |
+|---|---|---|---|---|---|
+| 21-30 | 0.43 | 19.8 | 7.1 (22) | 0.3 | 14.3 MHz |
+| 31-40 | 0.39 | 21.9 | 8.9 (30) | 0.0 | 17.5 MHz |
+| 41-90 | 0.30-0.31 | 23.0, the same list every scan | 10.1 (35-38) | 0.0-0.1 | 21 MHz of 33 |
+- Not the evidence: the record held all 13 channels by scan 30 (nothing missing), with their counts.
+- **The learner's rewrite of KNOWLEDGE.** Around scans 33-40 it wrote a "candidate inventory" entry -- a "FIXED UNION
+  of 23 slots ... once added they stay forever ... reuse this list verbatim" -- next to entries saying that low
+  power is never a reason to drop a peak, that absence is never evidence of departure and that a credible candidate
+  is kept rather than dropped. Ten of the 23 were one-off or two-off detections. The prose list overrode the counts.
+- The executor (no reasoning) then did what the memory said: the same 23 entries in every scan from 41 on.
+- On Haiku the same order rose because the Haiku learner never froze a list; its executor kept deciding from counts.
+  This is the round-1 `standing` failure again, produced by the learner on its own initiative.
+Generic changes that would prevent it: (a) system counts outrank learner prose where they disagree, and the memory
+says so next to the entity (implemented, section 3); (b) a write guard: a KNOWLEDGE entry that enumerates MAP
+entities as things to report is checked against the record at write time, and entities whose rate is far below
+what recurs are named back to the learner (not implemented); (c) a regression guard after each learner session:
+re-answer the last k requests from the new stores and from the previous ones and keep the previous stores when the
+new answers lean more on low-rate entities (no feedback) or score worse (with feedback) -- this costs k executor
+calls per session and was not built.
+
+## 3. Guard (`evidence,guard`): counts outrank prose
+The system appends to an entity's statistics that it is "far below what recurs here" when its rate is under a fifth
+of the median rate of the entities seen three times or more (computed from the run's own data; needs three such
+entities and five requests since first sighting); the executor is told that the counts decide where KNOWLEDGE
+disagrees; the learner is told not to write keep-forever lists.
+Dev worlds, Haiku, 3 x 36 scans: `evidence` 0.539 (0.453, 0.548, 0.615); `evidence,guard` 0.514 (0.417, 0.504, 0.619);
+difference -0.025 (per world -0.035, -0.044, +0.004; s.e. 0.007). Blocks of six: 0.37 0.44 0.50 0.55 0.65 0.72 against
+0.38 0.43 0.49 0.55 0.60 0.63. By the rule fixed in advance this is "no harm" (above -0.03), but it is lower in two
+of three worlds and in the last two blocks; in 36 scans the label also marks real things that are still rare.
+**Not adopted.** It could not be exercised where it matters: the collapse needs a learner that freezes a list, which
+Haiku did not do, and `deepseek-flash` could not be run this round.
+
+## 4. Fixes
+- Command environments: the system records the fields of the reply that completes a request and shows them to the
+  learner; a program whose printed object lacks them fails its probation with that reason, so an installed program's
+  output is one the accept path can submit.
+- The host-side sandbox attempt is no longer made in command environments (it logged a false failure per request).
+Both are covered by unit tests only (17 adapter tests pass); no sales run this round (Haiku refuses that task).
+
+## What is kept after five rounds
+- `evidence` (system-kept statistics per recurring thing) and the learner's reply room. Haiku: +0.20 on the default
+  spectrum schedule, repeated here on three orders' first 60 scans. `deepseek-flash`: not shown (+0.02, orders
+  disagree), and section 2 says why one order failed.
+- Not kept: assembler (owning the answer), presenter (informing it), guard as built, recover, checks, profile,
+  review, standing, trigger.
+
+## Not verified (round 5)
+- One run per arm per order; the presenter's loss is small but has the same sign in all three orders.
+- The guard against the failure it was designed for (a learner that freezes a list): untested.
+- The command-environment fixes in a real run.
+- Section 2 is one run read after the fact, with categories assigned from the published grid.
+
+## Cost, round 5
+Anthropic $2.63 of $10.00 (Haiku): six spectrum runs $1.42, guard check $0.73, and $0.48 for a first batch of six
+runs that the VM's memory watchdog stopped (another track was using 1.8 GB). No DeepSeek call.
