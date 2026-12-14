@@ -153,3 +153,35 @@ things whose recorded rate is far below what recurs is sent back once with the c
 with the system's counts for the entities it mentions (LOW where far below). Dev worlds, Haiku, 3 x 36 scans, against
 the round-5 `evidence` runs (0.539): "no harm" if the pooled difference is above -0.03 and at most one world is lower
 by more than 0.03.
+
+# Round 7 (written 2026-12-13, before any round-7 confirmation call; `claude-haiku-5-5` executor and learner)
+
+**Semantic layer with holds, database.** `database_exploration`, schedule `default`, 40 instances, permutation indices
+10 and 11 (not used so far: 0, 1, 6, 7, 8, 9), THREE runs per arm per order, all twelve started together, paired by
+order and repetition (a/b/c). **pre** = current system (`arch=""`). **new** = `arch=semantic`: the learner proposes
+canonical views and trap entries; the system verifies each by probe queries it issues itself through the task's
+query action (they count against the request they run in), supplies verified views as a prelude to every query that
+names them, holds once a query that reads a raw field a verified view replaces and a final answer behind which
+stands a verified unresolved trap, keeps versions with graded provenance, rolls back a version that does worse than
+its predecessor, refuses deletion of verified entries, and after a change notice re-verifies mechanically and
+withdraws only what fails. Zero-model-call go/no-go done first (offline replay of 55 recorded runs against a
+hand-written reference layer: a hold would have fired on the final supporting query of 141 of 241 wrong answers,
+109 with what probes alone can establish; the agent's own query becomes right under canonical fields in 47, a lower
+bound; for the current Haiku system on four default runs 21 and 9 of 34). Dev (Haiku, 4 repetitions per arm): hold-out
+questions 0.670 current against 0.760 and, repeated after a fix to the hold rule, 0.627 for the new arm; migration
+fixture 0.722 against 0.635. In ten-request streams a verified layer exists only from request 4-9 on and its probes
+cost 0.2-0.4 queries per question, so dev shows the mechanism working (proposals verified or refused with the
+failing check, views used, holds fired, views withdrawn by re-verification after the change) and no gain; neither
+dev difference is outside run-to-run spread (single runs range 0.46-0.89). I expect "not distinguishable" and run
+the confirmation because the 40-request stream is the first place the layer can pay for its probes.
+Read-outs: mean and range of reward per arm (6 runs), per order, stage 1 / stage 2, new - pre per pair and pooled;
+the knowledge-action gap per arm (new: the system's own record; pre: retroactively against the paired new run's
+verified layer at the same stream position) with target 0; holds fired and what followed (changed / kept the raw
+field / repeated) with their graded results; wrong answers by class (price or unit, timestamp, flag, other, by the
+benchmark's own tags on the question); queries per question with the system's probe queries apart; views verified,
+refused, withdrawn, rolled back; cost per instance; distance to plain Opus 0.555 and to the current system's 0.735
+on permutations 8-9. Rules fixed now: "improved" needs pooled new - pre >= +0.10 (this track's threshold for the
+task) AND at least 5 of 6 pairs positive; a pooled difference within +-0.10 is "not distinguishable" (reported with
+its sign and the number of positive pairs); "gap closed" needs the new arm's gap at or under 1 instance in 40 per run
+on average. A run that dies on a provider error or persistent refusal is restarted from the beginning (3 attempts);
+no rewording, no fallback model.
