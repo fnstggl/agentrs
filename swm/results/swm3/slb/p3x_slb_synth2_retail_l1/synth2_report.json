@@ -1,0 +1,861 @@
+{
+ "scenario": "retail_l1",
+ "run": "p3x_slb_synth2_retail_l1",
+ "streams": [
+  1,
+  2,
+  3
+ ],
+ "windows": [
+  0,
+  1,
+  2
+ ],
+ "test": {
+  "0": {
+   "hidden": {
+    "per_stream": [
+     100.0,
+     100.0,
+     95.0
+    ],
+    "min": 95.0,
+    "mean": 98.3
+   },
+   "fs": {
+    "per_stream": [
+     100.0,
+     100.0,
+     91.7
+    ],
+    "min": 91.7,
+    "mean": 97.2
+   },
+   "n": {
+    "1": [
+     20,
+     24
+    ],
+    "2": [
+     20,
+     24
+    ],
+    "3": [
+     20,
+     24
+    ]
+   }
+  },
+  "1": {
+   "hidden": {
+    "per_stream": [
+     100.0,
+     100.0
+    ],
+    "min": 100.0,
+    "mean": 100.0
+   },
+   "fs": {
+    "per_stream": [
+     100.0,
+     100.0
+    ],
+    "min": 100.0,
+    "mean": 100.0
+   },
+   "n": {
+    "1": [
+     40,
+     24
+    ],
+    "2": [
+     40,
+     24
+    ],
+    "3": [
+     0,
+     0
+    ]
+   }
+  },
+  "2": {
+   "hidden": {
+    "per_stream": [
+     100.0
+    ],
+    "min": 100.0,
+    "mean": 100.0
+   },
+   "fs": {
+    "per_stream": [
+     100.0
+    ],
+    "min": 100.0,
+    "mean": 100.0
+   },
+   "n": {
+    "1": [
+     0,
+     0
+    ],
+    "2": [
+     40,
+     24
+    ],
+    "3": [
+     0,
+     0
+    ]
+   }
+  },
+  "all": {
+   "hidden": {
+    "per_stream": [
+     100.0,
+     100.0,
+     95.0
+    ],
+    "min": 95.0,
+    "mean": 98.3
+   },
+   "fs": {
+    "per_stream": [
+     100.0,
+     100.0,
+     91.7
+    ],
+    "min": 91.7,
+    "mean": 97.2
+   },
+   "n": {
+    "1": [
+     60,
+     48
+    ],
+    "2": [
+     100,
+     72
+    ],
+    "3": [
+     20,
+     24
+    ]
+   }
+  }
+ },
+ "sources": {
+  "0": {
+   "program-split/plurality": [
+    21,
+    85.7
+   ],
+   "program-unanimous": [
+    111,
+    100.0
+   ]
+  },
+  "1": {
+   "program-split/plurality": [
+    30,
+    100.0
+   ],
+   "program-unanimous": [
+    98,
+    100.0
+   ]
+  },
+  "2": {
+   "program-split/plurality": [
+    11,
+    100.0
+   ],
+   "program-unanimous": [
+    53,
+    100.0
+   ]
+  },
+  "all": {
+   "program-split/plurality": [
+    62,
+    95.2
+   ],
+   "program-unanimous": [
+    262,
+    100.0
+   ]
+  }
+ },
+ "closing": {
+  "system_closed": 20,
+  "held": 0
+ },
+ "serving": {
+  "1": {
+   "n": 248,
+   "true_boundaries_after_case": [
+    79,
+    219
+   ],
+   "changes": [
+    {
+     "accepted_at": 138,
+     "window": 1,
+     "new_segment_n": 64,
+     "split_after_case": 74,
+     "provisional": false,
+     "votes": 5
+    }
+   ],
+   "provisional_events": [],
+   "by_window": {
+    "0": [
+     76.5,
+     100.0
+    ],
+    "1": [
+     77.5,
+     100.0
+    ],
+    "2": [
+     57.1,
+     100.0
+    ]
+   },
+   "first36_by_window": {
+    "0": 80.6,
+    "1": 83.3,
+    "2": 79.3
+   },
+   "blocks_of_20_H_FS": [
+    [
+     28.6,
+     100.0
+    ],
+    [
+     81.8,
+     100.0
+    ],
+    [
+     100.0,
+     100.0
+    ],
+    [
+     88.9,
+     100.0
+    ],
+    [
+     80.0,
+     100.0
+    ],
+    [
+     55.6,
+     100.0
+    ],
+    [
+     36.4,
+     100.0
+    ],
+    [
+     66.7,
+     100.0
+    ],
+    [
+     100.0,
+     100.0
+    ],
+    [
+     100.0,
+     100.0
+    ],
+    [
+     100.0,
+     100.0
+    ],
+    [
+     50.0,
+     100.0
+    ],
+    [
+     75.0,
+     100.0
+    ]
+   ],
+   "by_source": {
+    "model/exec_failed": [
+     1,
+     100.0
+    ],
+    "model/gate_n": [
+     2,
+     50.0
+    ],
+    "model/gate_n_split": [
+     10,
+     60.0
+    ],
+    "model/no_ensemble": [
+     48,
+     64.6
+    ],
+    "program-split": [
+     6,
+     66.7
+    ],
+    "program-unanimous": [
+     181,
+     96.7
+    ]
+   },
+   "rounds": 31,
+   "selection": [
+    {
+     "window": 0,
+     "candidates": [
+      {
+       "fold": 1,
+       "val_n": 26,
+       "val_ok": 26,
+       "usable": true
+      },
+      {
+       "fold": 2,
+       "val_n": 26,
+       "val_ok": 26,
+       "usable": true
+      }
+     ],
+     "kept": [
+      {
+       "seed": 0,
+       "score": 0.9804,
+       "fold": null
+      },
+      {
+       "seed": 1,
+       "score": 0.875,
+       "fold": null
+      },
+      {
+       "seed": 2,
+       "score": 0.9804,
+       "fold": null
+      },
+      {
+       "seed": 3,
+       "score": 0.9643,
+       "fold": 1
+      },
+      {
+       "seed": 4,
+       "score": 0.9643,
+       "fold": 2
+      }
+     ],
+     "cost_usd": 0.0489
+    }
+   ],
+   "cost": {
+    "executor_serving": 0.252,
+    "executor_test": 0.103,
+    "proposer_stream": 3.839,
+    "proposer_flush_included_or_extra": 0.049,
+    "tasks": 356,
+    "executor_per_task": 0.001,
+    "proposer_per_task": 0.01078
+   }
+  },
+  "2": {
+   "n": 368,
+   "true_boundaries_after_case": [
+    79,
+    219,
+    359
+   ],
+   "changes": [
+    {
+     "accepted_at": 118,
+     "window": 1,
+     "new_segment_n": 44,
+     "split_after_case": 74,
+     "provisional": false,
+     "votes": 5
+    },
+    {
+     "accepted_at": 248,
+     "window": 2,
+     "new_segment_n": 35,
+     "split_after_case": 213,
+     "provisional": true,
+     "votes": 5
+    }
+   ],
+   "provisional_events": [
+    {
+     "at": 263,
+     "event": "confirmed"
+    }
+   ],
+   "by_window": {
+    "0": [
+     76.5,
+     100.0
+    ],
+    "1": [
+     78.9,
+     100.0
+    ],
+    "2": [
+     91.0,
+     100.0
+    ],
+    "3": [
+     20.0,
+     75.0
+    ]
+   },
+   "first36_by_window": {
+    "0": 80.6,
+    "1": 83.3,
+    "2": 80.6,
+    "3": 44.4
+   },
+   "blocks_of_20_H_FS": [
+    [
+     28.6,
+     100.0
+    ],
+    [
+     81.8,
+     100.0
+    ],
+    [
+     100.0,
+     100.0
+    ],
+    [
+     88.9,
+     100.0
+    ],
+    [
+     80.0,
+     100.0
+    ],
+    [
+     55.6,
+     100.0
+    ],
+    [
+     18.2,
+     100.0
+    ],
+    [
+     100.0,
+     100.0
+    ],
+    [
+     100.0,
+     100.0
+    ],
+    [
+     100.0,
+     100.0
+    ],
+    [
+     100.0,
+     100.0
+    ],
+    [
+     40.0,
+     100.0
+    ],
+    [
+     90.0,
+     100.0
+    ],
+    [
+     100.0,
+     100.0
+    ],
+    [
+     100.0,
+     100.0
+    ],
+    [
+     100.0,
+     100.0
+    ],
+    [
+     100.0,
+     100.0
+    ],
+    [
+     100.0,
+     90.0
+    ],
+    [
+     20.0,
+     100.0
+    ]
+   ],
+   "by_source": {
+    "model/exec_failed": [
+     1,
+     100.0
+    ],
+    "model/gate_n": [
+     2,
+     100.0
+    ],
+    "model/gate_n_split": [
+     9,
+     44.4
+    ],
+    "model/no_ensemble": [
+     44,
+     54.5
+    ],
+    "program-split": [
+     6,
+     50.0
+    ],
+    "program-unanimous": [
+     306,
+     97.7
+    ]
+   },
+   "rounds": 43,
+   "selection": [
+    {
+     "window": 0,
+     "candidates": [
+      {
+       "fold": 0,
+       "val_n": 27,
+       "val_ok": 26,
+       "usable": true
+      },
+      {
+       "fold": 1,
+       "val_n": 26,
+       "val_ok": 25,
+       "usable": true
+      },
+      {
+       "fold": 2,
+       "val_n": 26,
+       "val_ok": 26,
+       "usable": true
+      }
+     ],
+     "kept": [
+      {
+       "seed": 0,
+       "score": 0.875,
+       "fold": null
+      },
+      {
+       "seed": 1,
+       "score": 0.9804,
+       "fold": null
+      },
+      {
+       "seed": 2,
+       "score": 0.931,
+       "fold": 0
+      },
+      {
+       "seed": 3,
+       "score": 0.9286,
+       "fold": 1
+      },
+      {
+       "seed": 4,
+       "score": 0.9643,
+       "fold": 2
+      }
+     ],
+     "cost_usd": 0.0678
+    }
+   ],
+   "cost": {
+    "executor_serving": 0.358,
+    "executor_test": 0.15,
+    "proposer_stream": 3.458,
+    "proposer_flush_included_or_extra": 0.068,
+    "tasks": 540,
+    "executor_per_task": 0.00094,
+    "proposer_per_task": 0.0064
+   }
+  },
+  "3": {
+   "n": 161,
+   "true_boundaries_after_case": [
+    79
+   ],
+   "changes": [],
+   "provisional_events": [],
+   "by_window": {
+    "0": [
+     76.5,
+     100.0
+    ],
+    "1": [
+     42.5,
+     100.0
+    ]
+   },
+   "first36_by_window": {
+    "0": 80.6,
+    "1": 83.3
+   },
+   "blocks_of_20_H_FS": [
+    [
+     14.3,
+     100.0
+    ],
+    [
+     90.9,
+     100.0
+    ],
+    [
+     100.0,
+     100.0
+    ],
+    [
+     88.9,
+     100.0
+    ],
+    [
+     80.0,
+     100.0
+    ],
+    [
+     44.4,
+     100.0
+    ],
+    [
+     18.2,
+     100.0
+    ],
+    [
+     33.3,
+     100.0
+    ],
+    [
+     0.0,
+     null
+    ]
+   ],
+   "by_source": {
+    "model/gate_n_split": [
+     9,
+     44.4
+    ],
+    "model/no_ensemble": [
+     57,
+     61.4
+    ],
+    "program-split": [
+     4,
+     100.0
+    ],
+    "program-unanimous": [
+     91,
+     95.6
+    ]
+   },
+   "rounds": 22,
+   "selection": [
+    {
+     "window": 0,
+     "candidates": [
+      {
+       "fold": 0,
+       "val_n": 27,
+       "val_ok": 26,
+       "usable": true
+      },
+      {
+       "fold": 1,
+       "val_n": 26,
+       "val_ok": 25,
+       "usable": true
+      },
+      {
+       "fold": 2,
+       "val_n": 26,
+       "val_ok": 26,
+       "usable": true
+      }
+     ],
+     "kept": [
+      {
+       "seed": 0,
+       "score": 0.9808,
+       "fold": null
+      },
+      {
+       "seed": 1,
+       "score": 0.9808,
+       "fold": null
+      },
+      {
+       "seed": 2,
+       "score": 0.9474,
+       "fold": null
+      },
+      {
+       "seed": 3,
+       "score": 0.9474,
+       "fold": null
+      },
+      {
+       "seed": 4,
+       "score": 0.9643,
+       "fold": 2
+      }
+     ],
+     "cost_usd": 0.0687
+    }
+   ],
+   "cost": {
+    "executor_serving": 0.143,
+    "executor_test": 0.036,
+    "proposer_stream": 3.995,
+    "proposer_flush_included_or_extra": 0.069,
+    "tasks": 205,
+    "executor_per_task": 0.00088,
+    "proposer_per_task": 0.01949
+   }
+  }
+ },
+ "ledger_cost": {
+  "R3P_r1_learn|executor": 0.252,
+  "R3P_r1_learn|proposer": 3.839,
+  "R3P_r1_learn|skills": 0.002,
+  "R3P_r2_learn|executor": 0.358,
+  "R3P_r2_learn|proposer": 3.458,
+  "R3P_r2_learn|skills": 0.002,
+  "R3P_r3_learn|executor": 0.143,
+  "R3P_r3_learn|proposer": 3.995,
+  "R3P_r3_learn|skills": 0.002,
+  "test|executor": 0.289,
+  "total": 12.34,
+  "tasks": 1101,
+  "proposer_per_task": 0.01026,
+  "executor_and_skills_per_task": 0.00095
+ },
+ "plain": {
+  "0": [
+   0.0,
+   100.0,
+   20,
+   24
+  ],
+  "1": [
+   7.5,
+   100.0,
+   40,
+   24
+  ],
+  "2": [
+   7.5,
+   100.0,
+   40,
+   24
+  ],
+  "all": [
+   3.3,
+   100.0,
+   240,
+   144
+  ],
+  "cost_per_task": 0.00153
+ },
+ "early": {
+  "plain_first36": 58.3,
+  "plain_first10": 70.0,
+  "r3p_first36": [
+   80.6,
+   80.6,
+   80.6
+  ],
+  "r3p_first10": [
+   70.0,
+   70.0,
+   60.0
+  ]
+ },
+ "published_not_comparable": {
+  "best_method_per_model": [
+   {
+    "model": "Kimi K3",
+    "method": "CH",
+    "hidden": 100.0,
+    "fs": 99.3
+   },
+   {
+    "model": "GLM-5.3",
+    "method": "CH",
+    "hidden": 100.0,
+    "fs": 99.3
+   },
+   {
+    "model": "Opus 5",
+    "method": "CH",
+    "hidden": 97.9,
+    "fs": 99.3
+   },
+   {
+    "model": "DeepSeek V4.1 Flash",
+    "method": "Prime",
+    "hidden": 80.0,
+    "fs": 95.1
+   },
+   {
+    "model": "GLM-5.3 Flash",
+    "method": "Prime",
+    "hidden": 76.7,
+    "fs": 99.3
+   },
+   {
+    "model": "GPT-5.6 Terra",
+    "method": "CH",
+    "hidden": 53.3,
+    "fs": 96.5
+   }
+  ],
+  "blind": [
+   {
+    "model": "Kimi K3",
+    "hidden": 1.7,
+    "fs": 100.0
+   },
+   {
+    "model": "GLM-5.3",
+    "hidden": 13.3,
+    "fs": 100.0
+   },
+   {
+    "model": "DeepSeek V4.1 Flash",
+    "hidden": 1.2,
+    "fs": 100.0
+   },
+   {
+    "model": "GLM-5.3 Flash",
+    "hidden": 14.6,
+    "fs": 100.0
+   },
+   {
+    "model": "Opus 5",
+    "hidden": 0.0,
+    "fs": 100.0
+   },
+   {
+    "model": "GPT-5.6 Terra",
+    "hidden": 0.0,
+    "fs": 100.0
+   }
+  ]
+ }
+}

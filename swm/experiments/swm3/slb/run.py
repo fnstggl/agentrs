@@ -206,6 +206,10 @@ def _plan_config(cfg: Any) -> dict[str, Any]:
         d.pop("synth_support_min")
     if not d.get("synth_close"):
         d.pop("synth_close", None)
+    for k, dflt in (("synth_serve_min", 0), ("synth_first", 10), ("synth_folds", 0), ("synth_budget_case", 0.0),
+                    ("synth_budget_window", 0.0), ("synth_show_max", 0), ("synth_show_chars", 0)):
+        if d.get(k) == dflt:
+            d.pop(k, None)
     return d
 
 
@@ -401,7 +405,8 @@ def episode_row(rec: dict[str, Any], env: Any, root: Path) -> dict[str, Any]:
         sy = tr["synth"]
         row["synth"] = {**{k: sy.get(k) for k in ("source", "why", "final", "agreement", "n_alive", "candidates",
                                                   "suite_n", "segment_n", "support", "low_conf", "sys_lookups",
-                                                  "model_agrees", "exec_error")},
+                                                  "model_agrees", "exec_error", "closed", "close_held", "stale")},
+                        "provisional": (sy.get("learn") or {}).get("provisional"),
                         "cost_usd": (sy.get("learn") or {}).get("cost_usd"),
                         "refuted": (sy.get("learn") or {}).get("refuted"),
                         "round": (sy.get("learn") or {}).get("round")}
@@ -499,7 +504,9 @@ def cmd_learn(a: argparse.Namespace, arms: list[dict[str, Any]]) -> int:
                                        default=str) + "\n")
                 log(f"w{w} flush: block {fl.get('block')} over {fl.get('n')} episodes -> {fl.get('stopped')} "
                     f"rules={fl.get('rules')}")
-            fs = swm.flush_synth() if hasattr(swm, "flush_synth") else None   # R3P: refuted programs repaired
+            # R3P: refuted programs repaired, selection, anchors. Once per window: the flush is recorded in the synth
+            # state under the window's key and saved with it, so a resumed stream does not flush a window again
+            fs = swm.flush_synth(key=key) if hasattr(swm, "flush_synth") else None
             if fs is not None:
                 swm.save(note=f"stream {key} synth flush")
                 with open(out / f"synth_flush_{tag}.jsonl", "a") as f:

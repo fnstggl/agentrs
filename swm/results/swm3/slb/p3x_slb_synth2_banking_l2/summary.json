@@ -1,0 +1,91 @@
+{
+ "out": "results/swm3/slb/p3x_slb_synth2_banking_l2",
+ "plan_sha256": "43c0b2a7441f8f453de1d32e92a0fe5bb7137bf25e8e7208f450aa5c51d4b12e",
+ "scenario": "banking_l2",
+ "paired_rel_own_actions_ci95": {},
+ "non_ok_rows": 4,
+ "per_arm": {
+  "R3P": {
+   "n_test": 1001,
+   "reps": [
+    1,
+    2,
+    3
+   ],
+   "score_hidden": 92.5,
+   "score_fully_specified": 99.42,
+   "n_hidden": 480,
+   "n_fully_specified": 521,
+   "score_all": 96.1,
+   "per_window": {
+    "0": {
+     "hidden": 97.1,
+     "fully_specified": 100.0
+    },
+    "1": {
+     "hidden": 100.0,
+     "fully_specified": 100.0
+    },
+    "2": {
+     "hidden": 69.4,
+     "fully_specified": 97.5
+    },
+    "3": {
+     "hidden": 100.0,
+     "fully_specified": 100.0
+    },
+    "4": {
+     "hidden": 100.0,
+     "fully_specified": 100.0
+    }
+   },
+   "finished": 1.0,
+   "actions": 10.1508,
+   "exec_tool_calls": 4.3746,
+   "env_actions": 10.1508,
+   "env_steps": 9.4276,
+   "ctl_items": 0.0,
+   "ctl_followed": 0.0,
+   "skill_calls": 1.6523,
+   "own_actions": 3.8951,
+   "skill_actions": 5.8262,
+   "skill_share": 0.5993,
+   "skill_invocations": {
+    "attempted": 1654,
+    "succeeded": 1439,
+    "refused_precondition": 9,
+    "refused_other": 206,
+    "postcondition_failed": 0,
+    "failed_other": 0,
+    "unverified": 0
+   },
+   "tasks_using_skills": 1001,
+   "skill_surface_tokens": 704.1748,
+   "probe_actions": 0.4296,
+   "exec_turns": 4.9251,
+   "exec_prompt_tokens": 17524.7582,
+   "cost_per_task_usd": 0.00076,
+   "test_cost_usd": 0.7599,
+   "test_prompt_tokens": 17542283,
+   "test_completion_tokens": 520113,
+   "serving": {
+    "n": 1320,
+    "mean_score": 0.8697,
+    "per_window": {
+     "0": 0.8467,
+     "1": 0.9467,
+     "2": 0.8433,
+     "3": 0.8636,
+     "4": 0.835
+    },
+    "executor_cost_usd": 0.9073,
+    "learner_cost_usd": 0.003,
+    "prompt_tokens": 21786854,
+    "completion_tokens": 617725
+   }
+  }
+ },
+ "paired_diff_points_task_cluster_ci95": {},
+ "paired_diff_use_task_cluster_ci95": {},
+ "note": "scores x100 over test tasks; pairs: [mean, lo, hi, n tasks], paired on (rep, test task), bootstrap over tasks"
+}

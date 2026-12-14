@@ -10,7 +10,10 @@ case "$scenario" in banking_l2|retail_l1|banking_l1) ;; *) echo "scenario not pe
 case "$name" in p3x_slb_synth_*) ;; *) echo "name must start with p3x_slb_synth_" >&2; exit 2 ;; esac
 [ -n "${ANTHROPIC_API_KEY:-}" ] || { echo "ANTHROPIC_API_KEY is not set" >&2; exit 2; }
 B='R2+l2=false+l3_every=0+procedures=false+experience_pipeline=false+control.kinds=["skill"]+skills_auto=true+skills_thick=true+synth=true'
-A=(--scenario "$scenario" --windows "${WINDOWS:-0}" --arms "R3Pb=$B+synth_support_min=0+snapshot=R3P" --provider anthropic
+# ARM (default R3Pb) / EXTRA (default "+synth_support_min=0"): the arm name and the overrides of the re-test, e.g.
+#   ARM=R3Pc EXTRA="+synth_support_min=0+synth_close=true"   (the system makes / checks the closing call)
+arm="${ARM:-R3Pb}"; extra="${EXTRA-+synth_support_min=0}"
+A=(--scenario "$scenario" --windows "${WINDOWS:-0}" --arms "$arm=$B$extra+snapshot=${SNAP:-R3P}" --provider anthropic
    --model claude-haiku-5-5 --reps "$streams" --run-id "$name" --no-skills)
 vmhome="${SWM_VM_HOME:-/home/$(id -un).guest}"
 export SWM_VM_VENV="${SWM_VM_VENV:-$vmhome/swm/slb-venv}"

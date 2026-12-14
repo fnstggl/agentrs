@@ -242,6 +242,13 @@ class SWMConfig:
     synth_explore_min: int = 20
     synth_close: bool = False    # the system also makes the closing call after a decision it carried out
     synth_support_min: int = 1   # full scores a unanimous decision's signature needs (0: unanimity alone decides)
+    synth_serve_min: int = 0     # cases before a unanimous ensemble decides in SERVING (0: synth_n_min)
+    synth_first: int = 10        # cases before the first synthesis (1: the documents are compiled after request 1)
+    synth_folds: int = 0         # held-out selection before a window's test (0: off; swm2.synth.live.select)
+    synth_budget_case: float = 0.0   # proposer budget per graded case, USD (0: none; swm2.synth.live.over_budget)
+    synth_budget_window: float = 0.0   # HARD proposer budget per window, USD (0: none; swm2.synth.live.window_left)
+    synth_show_max: int = 0      # cases a proposer prompt lists (0: the whole suite; swm2.synth.loop.sample)
+    synth_show_chars: int = 0    # ... as characters of listing (0: no bound; swm2.synth.loop.show_bound)
     # <<< SWM3 block-level reasoning learner <<<
 
     def protocol(self, dev: Any = None) -> dict[str, Any]:
@@ -646,10 +653,7 @@ class SWMv2:
         if self.config.synth:   # R3P: the program ensemble owns the decision (also of compiled act skills)
             from swm2.synth import live as sl  # noqa: PLC0415
             cfg = self.config
-            st = sl.state_of(self.state, k=cfg.synth_k, every=cfg.synth_every, n_min=cfg.synth_n_min,
-                             explore_min=cfg.synth_explore_min)
-            st["opts"]["support_min"] = int(cfg.synth_support_min)
-            st["opts"]["close"] = bool(cfg.synth_close)
+            st = self._synth_state()
             is_read = lambda n, a: bool(self.wm.is_read(keyer(n, a)[0]))  # noqa: E731
             env = getattr(self, "_synth_env", None)
             guard = sl.make_guard(st, is_read=is_read, instruction=task.instruction,
@@ -683,6 +687,20 @@ class SWMv2:
                     self.state["l2_block"], is_read=is_read, instruction=task.instruction,
                     trace=trace["rules_guard"]))
         return None
+
+    def _synth_state(self) -> dict[str, Any]:
+        """The R3P state with the options of THIS configuration (a snapshot may be tested under other options)."""
+        from swm2.synth import live as sl  # noqa: PLC0415
+        cfg = self.config
+        st = sl.state_of(self.state, k=cfg.synth_k, every=cfg.synth_every, n_min=cfg.synth_n_min,
+                         explore_min=cfg.synth_explore_min)
+        st["opts"].update(support_min=int(cfg.synth_support_min), close=bool(cfg.synth_close),
+                          serve_min=int(cfg.synth_serve_min) or None, first=int(cfg.synth_first),
+                          folds=int(cfg.synth_folds), budget_case=float(cfg.synth_budget_case) or None,
+                          budget_window=float(cfg.synth_budget_window) or None,
+                          show_max=int(cfg.synth_show_max) or None,
+                          show_chars=int(cfg.synth_show_chars) or None)
+        return st
 
     def _synth_runner(self) -> Any:
         r = getattr(self, "synth_runner", None)   # tests inject one; otherwise the sandbox, and only the sandbox
@@ -1091,13 +1109,14 @@ class SWMv2:
                       briefing_tokens=out.get("briefing_tokens"))
         return out
 
-    def flush_synth(self) -> dict[str, Any] | None:
-        """R3P: repair refuted programs at the end of a window's stream, before the snapshot (swm2.synth.live.flush)."""
+    def flush_synth(self, key: str | None = None) -> dict[str, Any] | None:
+        """R3P: repair refuted programs at the end of a window's stream, before the snapshot (swm2.synth.live.flush).
+        ``key`` names the window: a window already flushed (a resumed stream) is left untouched."""
         if not self.config.synth or self.state.get("synth") is None:
             return None
         from swm2.synth import live as sl  # noqa: PLC0415
-        return sl.flush(self.state["synth"], getattr(self, "synth_llm", None), self._synth_runner(),
-                        log=lambda s_: self._journal("synth", note=s_))
+        return sl.flush(self._synth_state(), getattr(self, "synth_llm", None), self._synth_runner(),
+                        log=lambda s_: self._journal("synth", note=s_), key=key)
 
     def flush_block(self) -> dict[str, Any] | None:
         """Close a partial block (end of a learning stream): one session over the pending episodes, if any. The
