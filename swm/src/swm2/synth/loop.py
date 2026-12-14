@@ -137,6 +137,9 @@ def roster_ids(src: str, obj: dict[str, Any], cases: list[dict[str, Any]]) -> li
     return sorted({t for t in _ID_RE.findall(src) if len(t) >= 5 and t in blob and t not in doc})
 
 
+DOC_NOTE = ("\n\nNOTE: there is (almost) no experience yet. Implement the DOCUMENTED policy faithfully and completely "
+            "-- every check, threshold, reason code and precedence the documents state -- and assume no unpublished edit "
+            "that a case does not force.")
 CHANGE_NOTE = ("\n\nNOTE: the policy in force may have CHANGED recently. The cases listed are the ones graded since "
                "the suspected change. The program you are shown first was consistent with everything before it: keep "
                "it and edit only what these cases require (a moved threshold, a changed constant or precedence).")

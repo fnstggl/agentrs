@@ -54,8 +54,20 @@ from . import suite as S
 STATE_KEY = "synth"
 DEFAULTS = {"k": 5, "every": 10, "first": 10, "n_min": 40, "explore_min": 20, "support_min": 1, "min_alive": 3,
             "roster_max": 4, "warm_iters": 3, "cold_iters": 5, "max_tokens": 40000, "max_lookups": 12,
-            "cluster": 3, "seg_min": 30}
+            "cluster": 3, "seg_min": 30,
+            # change-point evidence (RESULTS.md L7): the two false splits of window 0 had old programs failing 1-2
+            # cases with a 3-case new segment and a consistent no-split member; the recorded real change makes the
+            # old program fail 11 of 100 new cases
+            "seg_new_min": 8, "old_fail_min": 3, "split_cost": 3, "tau_tol": 8, "firm_fails": 6, "firm_n": 16,
+            "prov_window": 10,
+            "serve_min": None,   # cases before a unanimous ensemble decides in SERVING (None: n_min)
+            "folds": 0}          # held-out selection before a window's test: candidates synthesised on (folds-1)/folds
 EXECUTED = "the system made the decision itself"
+
+
+def opts(st: dict[str, Any]) -> dict[str, Any]:
+    """The options with the defaults of keys a state saved by an earlier version does not hold."""
+    return {**DEFAULTS, **st["opts"]}
 
 
 def state_of(state: dict[str, Any], create: bool = True, **opts: Any) -> dict[str, Any] | None:
@@ -210,12 +222,19 @@ def run_ensemble(members: list[dict[str, Any]], request: dict[str, Any], runner:
         return list(ex.map(one, members))
 
 
+def score_of(m: dict[str, Any]) -> float:
+    """Held-out validation score of a member's CURRENT program: (right + 1) / (cases + 2) over the cases it was
+    checked on that were not part of its synthesis (the left-out fold of ``select``; every case graded after it)."""
+    return round((float(m.get("val_ok", 0)) + 1.0) / (float(m.get("val_n", 0)) + 2.0), 4)
+
+
 def choose(st: dict[str, Any], outs: list[str | None], proposed: str | None, request: dict[str, Any], *,
-           serving: bool) -> dict[str, Any]:
+           serving: bool, weights: list[float] | None = None) -> dict[str, Any]:
     """The decision rule (pure). -> {"source", "decision" (canonical, or None: the executor decides), "agreement",
     "n_alive", "low_conf", "why"}. ``outs``: one canonical output (or None) per surviving member."""
-    o = st["opts"]
+    o = opts(st)
     n = len(st["eps"])
+    n_gate = o["n_min"] if not serving or o["serve_min"] is None else o["serve_min"]
     base = {"n_alive": len(outs), "suite_n": n, "segment_n": n - st["seg_start"], "agreement": None,
             "low_conf": False, "decision": None}
     valid = [x for x in outs if x]
@@ -230,7 +249,7 @@ def choose(st: dict[str, Any], outs: list[str | None], proposed: str | None, req
     if c == len(outs):
         sup = support(st, signature(top, request))
         base["support"] = sup
-        if n < o["n_min"]:
+        if n < n_gate:
             return {**base, "source": "model", "why": "gate_n", "program": top}
         if sup >= o["support_min"]:
             return {**base, "source": "program-unanimous", "decision": top, "why": "gate_met"}
@@ -240,9 +259,14 @@ def choose(st: dict[str, Any], outs: list[str | None], proposed: str | None, req
     base["low_conf"] = True
     if n < (o["explore_min"] if serving else o["n_min"]):
         return {**base, "source": "model", "why": "gate_n_split"}
-    if not serving:   # plurality; among equals the executor's own decision, then member order
-        best = max(cnt, key=lambda d: (cnt[d], d == proposed, -valid.index(d)))
-        return {**base, "source": "program-split", "decision": best, "why": "plurality"}
+    if not serving:   # the vote weighted by held-out validation (equal weights: plurality); among equals the larger
+        w = collections.Counter()   # group, the executor's own decision, then member order
+        for x, wt in zip(outs, weights or [1.0] * len(outs)):
+            if x:
+                w[x] += float(wt)
+        best = max(cnt, key=lambda d: (round(w[d], 6), cnt[d], d == proposed, -valid.index(d)))
+        return {**base, "source": "program-split", "decision": best,
+                "why": "plurality" if best == top or cnt[best] == c else "validation_vote"}
     if n < o["n_min"] and proposed in cnt:
         return {**base, "source": "program-split", "decision": proposed, "why": "split_model_choice"}
     m = len(valid)   # the candidate whose outcome refutes most programs in expectation: n_d * (m - n_d)
@@ -295,18 +319,33 @@ def closure(ctx: Any, schemas: list[dict[str, Any]], is_read: Callable[[str, dic
 
 def closing_call(st: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
     """How a request is closed after a real decision call: the last call of full-score cases that follows another
-    decision call (most frequent tool and arguments); without such a case, the one decision tool that needs no
-    argument and takes none of the others' place (a schema with no required argument), else None."""
+    decision call (most frequent tool and graded arguments -- free text left out); without such a case, the one
+    decision tool that needs no argument (a schema with no required argument), else None."""
     cnt: collections.Counter = collections.Counter()
     for e in st["eps"]:
         calls = e.get("calls_full") or []
-        if e.get("score", 0) >= 100 and len(calls) >= 2:
-            cnt[json.dumps(calls[-1], sort_keys=True)] += 1
+        if e.get("score", 0) >= 100 and len(calls) >= 2 and calls[-2][0] != calls[-1][0]:
+            cnt[json.dumps([calls[-1][0], S._norm(calls[-1][1])], sort_keys=True)] += 1  # noqa: SLF001
     if cnt:
         tool, args = json.loads(cnt.most_common(1)[0][0])
         return tool, args
     free = [n for n, t in (st.get("tools") or {}).items() if not t["required"]]
     return (free[0], {}) if len(free) == 1 else None
+
+
+HELD = "Your closing call was not executed"
+
+
+def hold_closing(closing: tuple[str, dict[str, Any]] | None, action: str, args: dict[str, Any]) -> str | None:
+    """After a decision that was carried out, the executor's closing call is graded too. A closing call whose graded
+    payload differs from how full-score cases were closed after a decision (e.g. it states ANOTHER decision) is held
+    back once, with the reason; None when there is nothing to hold."""
+    if closing is None or action != closing[0] or S._norm(dict(args or {})) == S._norm(closing[1]):  # noqa: SLF001
+        return None
+    return (f"{HELD}: the decision of this request has ALREADY been carried out (see the call above), and your "
+            f"closing payload {json.dumps(S._norm(dict(args or {})), ensure_ascii=False)} states something else. "  # noqa: SLF001
+            f"Requests that were decided by a call are closed with {closing[0]}("
+            f"{json.dumps(closing[1], ensure_ascii=False)}). Close the request now.")
 
 
 def make_guard(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], bool], instruction: str,
@@ -320,6 +359,12 @@ def make_guard(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], b
 
     def guard(ctx: Any, action: str, args: dict[str, Any]) -> str | None:
         if state["done"] or any(x.ok and not is_read(x.action, dict(x.args or {})) for x in ctx.transitions):
+            if st["opts"].get("close") and state.get("carried") and not state.get("held"):
+                msg = hold_closing(closing_call(st), action, args)   # a contradicting closing payload: held once
+                if msg:
+                    state["held"] = True
+                    trace["close_held"] = True
+                    return msg
             return None
         state["done"] = True
         trace["sys_lookups"] = len(closure(ctx, schemas, is_read, st["opts"]["max_lookups"]))
@@ -327,7 +372,8 @@ def make_guard(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], b
         proposed = S.canon([[action, dict(args or {})]])
         members = alive(st)
         res = run_ensemble(members, request, runner) if len(members) >= st["opts"]["min_alive"] else []
-        d = choose(st, [c for c, _ in res] if res else [None] * len(members), proposed, request, serving=serving)
+        d = choose(st, [c for c, _ in res] if res else [None] * len(members), proposed, request, serving=serving,
+                   weights=[score_of(m) for m in members])
         trace.update({k: v for k, v in d.items() if k not in ("decision", "program")})
         trace["proposed_sig"] = signature(proposed, request)
         trace["program_sig"] = signature(d.get("decision") or d.get("program"), request)
@@ -338,6 +384,7 @@ def make_guard(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], b
             return None
         if d["decision"] == proposed:
             trace["final"] = "agreed"
+            state["carried"] = len(json.loads(proposed)) > 0 and action != (closing_call(st) or ("",))[0]
             return None
         raw = next(r for c, r in res if c == d["decision"])
         calls = [raw] if isinstance(raw, dict) else list(raw)
@@ -360,6 +407,7 @@ def make_guard(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], b
             closing = closing_call(st)
             if st["opts"].get("close") and closing is not None and calls[-1].get("tool") != closing[0]:
                 # the closing call is graded too: the system makes it, with the payload full-score cases closed with
+                state["carried"] = True   # (if the system's closing call fails, the executor's is held once)
                 ok, obs = ctx.execute(closing[0], dict(closing[1]), source="system:decision")
                 trace["closed"] = bool(ok)
         return (f"Your call was not executed: the policy learned from graded cases decides this request, so "
@@ -420,7 +468,7 @@ class _Retry:
         raise err  # type: ignore[misc]
 
 
-def _recheck(st: dict[str, Any], runner: Callable[..., Any]) -> tuple[int, int]:
+def _recheck(st: dict[str, Any], runner: Callable[..., Any], newest_is_new: bool = True) -> tuple[int, int]:
     """Every member against the whole current segment; -> (surviving members the newest case refuted, members
     whose program fails the newest case -- the change monitor counts those also when they were refuted before)."""
     cases = segment_cases(st)
@@ -433,47 +481,73 @@ def _recheck(st: dict[str, Any], runner: Callable[..., Any]) -> tuple[int, int]:
         f = fails_of(m["src"], cases, runner)
         bad = any(f) or any(t in m["src"] for t in ids) or \
             len(L.roster_ids(m["src"], obj, cases)) > st["opts"]["roster_max"]
+        m["ns"] = sum(f) + int(m.get("ns_grow") or 0)
         return not bad, bool(f and f[-1])
     with cf.ThreadPoolExecutor(max(1, len(st["members"]))) as ex:
         res = list(ex.map(one, st["members"]))
     refuted = 0
-    for m, (ok, _) in zip(st["members"], res):
+    for m, (ok, last) in zip(st["members"], res):
         if m.get("ok") and not ok:
             refuted += 1
+        if m.get("src") and newest_is_new:   # the newest case was not part of this program's synthesis
+            m["val_n"], m["val_ok"] = m.get("val_n", 0) + 1, m.get("val_ok", 0) + (0 if last else 1)
         m["ok"] = ok
         if ok:
             m["good_src"], m["good_n"] = m["src"], len(st["eps"])
     return refuted, sum(1 for _, last in res if last)
 
 
+def _set_src(m: dict[str, Any], src: str | None) -> None:
+    """A member's program changes: its validation record starts again."""
+    if src != m.get("src"):
+        m["src"], m["val_n"], m["val_ok"] = src, 0, 0
+
+
 def resynth(st: dict[str, Any], chat: Any, runner: Callable[..., Any],
             log: Callable[[str], None] = lambda s: None) -> dict[str, Any]:
-    o = st["opts"]
+    o = opts(st)
     while len(st["members"]) < o["k"]:
         st["members"].append({"seed": len(st["members"]), "src": None, "ok": False, "stuck": 0})
     cases = segment_cases(st)
     obj = docs_obj(st, cases)
     rc_ = _Retry(chat, st)
     cost0, t0 = st["cost_usd"], time.time()
-
-    def one(m: dict[str, Any]) -> dict[str, Any]:
-        warm = m.get("src") if m.get("stuck", 0) < 2 else None
-        return L.synthesize(rc_, obj, runner=runner, seed=m["seed"], start=warm, roster_max=o["roster_max"],
-                            max_iters=o["warm_iters"] if warm else o["cold_iters"], max_tokens=o["max_tokens"])
-    with cf.ThreadPoolExecutor(o["k"]) as ex:
-        res = list(ex.map(one, st["members"]))
+    sus = st.get("suspect")
+    # a suspected change (the whole-segment repair failed for most members): every other early round only looks at
+    # the change-point evidence (no model call while it is thin) instead of repeating the whole-segment repairs
+    full = not sus or sus.get("skips", 0) >= 1 or len(alive(st)) >= o["min_alive"]
     info = []
-    for m, r in zip(st["members"], res):
-        if r.get("program"):
-            m["src"], m["ok"] = r["program"], bool(r["consistent"])
-        m["stuck"] = 0 if m.get("ok") else m.get("stuck", 0) + 1
-        if m.get("ok"):
-            m["good_src"], m["good_n"] = m["src"], len(st["eps"])
-        info.append({"seed": m["seed"], "stop": r["stop"], "iters": len(r["iters"]), "consistent": bool(m.get("ok")),
-                     "residual": len(r.get("residual") or []), "loc": r.get("loc")})
-    rec = {"n": len(st["eps"]), "segment_n": len(cases), "members": info, "alive": len(alive(st)), "change": None}
+    if full:
+        def one(m: dict[str, Any]) -> dict[str, Any]:
+            warm = m.get("src") if m.get("stuck", 0) < 2 else None
+            return L.synthesize(rc_, obj, runner=runner, seed=m["seed"], start=warm, roster_max=o["roster_max"],
+                                max_iters=o["warm_iters"] if warm else o["cold_iters"], max_tokens=o["max_tokens"],
+                                note=L.DOC_NOTE if len(cases) < 3 else "")
+        with cf.ThreadPoolExecutor(o["k"]) as ex:
+            res = list(ex.map(one, st["members"]))
+        for m, r in zip(st["members"], res):
+            if r.get("program"):
+                _set_src(m, r["program"])
+                m["ok"] = bool(r["consistent"])
+            m["stuck"] = 0 if m.get("ok") else m.get("stuck", 0) + 1
+            # the cost of explaining the segment WITHOUT a split: cases left unexplained + entity ids added
+            grow = (len(L.roster_ids(m["src"], obj, cases)) - len(L.roster_ids(m["good_src"], obj, cases))
+                    if m.get("src") and m.get("good_src") else 0)
+            m["ns_grow"] = max(0, grow)
+            m["ns"] = len(r.get("residual") or []) + max(0, grow) if r.get("program") else None
+            if m.get("ok"):
+                m["good_src"], m["good_n"] = m["src"], len(st["eps"])
+            info.append({"seed": m["seed"], "stop": r["stop"], "iters": len(r["iters"]),
+                         "consistent": bool(m.get("ok")), "residual": len(r.get("residual") or []),
+                         "loc": r.get("loc")})
+    rec = {"n": len(st["eps"]), "segment_n": len(cases), "members": info, "alive": len(alive(st)), "change": None,
+           "full": full}
     if len(alive(st)) < o["min_alive"] and len(cases) >= o["seg_min"]:
         rec["change"] = change_point(st, rc_, runner, cases)
+        st["suspect"] = None if rec["change"].get("accepted") or len(alive(st)) >= o["min_alive"] else {
+            "n": (sus or {}).get("n", len(st["eps"])), "skips": 0 if full else (sus or {}).get("skips", 0) + 1}
+    else:
+        st["suspect"] = None
     st["last_synth"] = len(st["eps"])
     rec.update(cost_usd=round(st["cost_usd"] - cost0, 4), seconds=round(time.time() - t0, 1), alive=len(alive(st)))
     st["rounds"].append(rec)
@@ -484,9 +558,16 @@ def resynth(st: dict[str, Any], chat: Any, runner: Callable[..., Any],
 def change_point(st: dict[str, Any], chat: Any, runner: Callable[..., Any], cases: list[dict[str, Any]]
                  ) -> dict[str, Any]:
     """Most members could not be repaired on the whole segment. Per member with an earlier consistent program P_old:
-    P_new = P_old repaired on the cases from its first failure on; the split scan over the segment. A zero-failure
-    split with a new program that does NOT fit the old part, found by a majority, closes the segment."""
-    o = st["opts"]
+    P_new = P_old repaired on the cases from its first failure on; the split scan over the segment. A member VOTES
+    for a split at tau when
+      * P_old is consistent with every case before tau and P_new with every case from tau on (zero-failure split),
+      * P_new does not fit the earlier part (if it does it is a no-split repair and simply becomes the program),
+      * the new segment has at least ``seg_new_min`` cases and P_old fails at least ``old_fail_min`` of them.
+    The split is ACCEPTED when ``min_alive`` members vote for positions within ``tau_tol`` of their median AND no
+    member explains the whole segment without a split at a cost (unexplained cases + added entity identifiers)
+    below ``split_cost``. Evidence below ``firm_fails`` failures / ``firm_n`` cases makes the change PROVISIONAL
+    (``check_provisional``). No model call is made while the evidence is too thin for any vote."""
+    o = opts(st)
 
     def one(m: dict[str, Any]) -> dict[str, Any] | None:
         old = m.get("good_src")
@@ -496,20 +577,40 @@ def change_point(st: dict[str, Any], chat: Any, runner: Callable[..., Any], case
         if not any(f_old):
             return None
         first = f_old.index(True)
-        r = L.synthesize(chat, docs_obj(st, cases[first:]), runner=runner, seed=m["seed"], start=old,
-                         roster_max=o["roster_max"], max_iters=o["warm_iters"], max_tokens=o["max_tokens"],
-                         note=L.CHANGE_NOTE)
+        if sum(f_old) < o["old_fail_min"] or len(cases) - first < o["seg_new_min"]:
+            return {"thin": True, "old_fails": sum(f_old), "n_new": len(cases) - first}
+        r = L.synthesize(chat, docs_obj(st, cases[first:]), runner=runner, seed=m["seed"],
+                         start=m.get("cp_src") or old, roster_max=o["roster_max"], max_iters=o["warm_iters"],
+                         max_tokens=o["max_tokens"], note=L.CHANGE_NOTE)
         if not r.get("program") or not r["consistent"]:
             return None
+        m["cp_src"] = r["program"]
         sc = split_scan(f_old, fails_of(r["program"], cases, runner))
-        return {**sc, "src": r["program"], "seed": m["seed"]}
+        return {**sc, "src": r["program"], "seed": m["seed"], "old_fails": sum(f_old),
+                "n_new": len(cases) - sc["tau"]}
     with cf.ThreadPoolExecutor(o["k"]) as ex:
         res = list(ex.map(one, st["members"]))
-    votes = [r for r in res if r and r["min"] == 0 and r["new_fails_before"] >= 1 and len(cases) - r["tau"] >= 3]
-    out = {"votes": len(votes), "taus": [r["tau"] for r in votes], "accepted": False}
-    if len(votes) < o["min_alive"]:
-        return out
+    by = {r["seed"]: r for r in res if r and not r.get("thin")}
+    for m in st["members"]:   # a repair that also fits the earlier part needs no split: it is the member's program
+        r = by.get(m["seed"])
+        if r and r["new_only"] == 0:
+            _set_src(m, r["src"])
+            m["ok"], m["stuck"], m["ns"], m["good_src"], m["good_n"] = True, 0, 0, r["src"], len(st["eps"])
+            m["ns_grow"] = 0
+    ns = [m["ns"] for m in st["members"] if m.get("ns") is not None]
+    votes = [r for r in by.values() if r["min"] == 0 and r["new_fails_before"] >= 1
+             and r["n_new"] >= o["seg_new_min"] and r["old_fails"] >= o["old_fail_min"]]
+    out = {"votes": len(votes), "taus": [r["tau"] for r in votes], "accepted": False,
+           "thin": sum(1 for r in res if r and r.get("thin")), "old_fails": [r["old_fails"] for r in res if r],
+           "no_split_cost": min(ns) if ns else None}
+    if len(alive(st)) >= o["min_alive"] or len(votes) < o["min_alive"]:
+        return {**out, "why": "votes"}
+    if ns and min(ns) < o["split_cost"]:
+        return {**out, "why": "a no-split program is cheaper"}
     tau = int(statistics.median_low([r["tau"] for r in votes]))
+    votes = [r for r in votes if abs(r["tau"] - tau) <= o["tau_tol"]]
+    if len(votes) < o["min_alive"]:
+        return {**out, "why": "positions disagree"}
     t_cut = cases[tau]["meta"]["t"]
     cut = next(i for i, e in enumerate(st["eps"]) if i >= st["seg_start"] and e["t"] >= t_cut)
     st["segments"].append({"start": st["seg_start"], "end": cut, "t_cut": t_cut,
@@ -519,19 +620,107 @@ def change_point(st: dict[str, Any], chat: Any, runner: Callable[..., Any], case
     by = {r["seed"]: r for r in votes}
     for m in st["members"]:
         r = by.get(m["seed"])
-        m["src"] = r["src"] if r else m.get("src")
+        _set_src(m, r["src"] if r else m.get("src"))
         m["ok"] = bool(m.get("src")) and not any(fails_of(m["src"], new_cases, runner))
-        m["stuck"] = 0
+        m["stuck"], m["cp_src"], m["ns"], m["ns_grow"] = 0, None, None, 0
         if m["ok"]:
             m["good_src"], m["good_n"] = m["src"], len(st["eps"])
-    return {**out, "accepted": True, "tau": tau, "t_cut": t_cut, "new_segment_n": len(new_cases)}
+    fails = int(statistics.median_low([r["old_fails"] for r in votes]))
+    firm = bool(st.get("reverted")) or (fails >= o["firm_fails"] and len(new_cases) >= o["firm_n"])
+    st["provisional"] = None if firm else {"n": len(st["eps"])}
+    ch = {"n": len(st["eps"]), "cut": cut, "t_cut": t_cut, "new_segment_n": len(new_cases), "old_fails": fails,
+          "votes": len(votes), "provisional": not firm}
+    st.setdefault("changes", []).append(ch)
+    return {**out, "accepted": True, "tau": tau, "t_cut": t_cut, "new_segment_n": len(new_cases),
+            "provisional": not firm}
+
+
+def check_provisional(st: dict[str, Any], runner: Callable[..., Any]) -> str | None:
+    """A change accepted on thin evidence, after every further graded case: 'confirmed' when the old programs
+    (their majority) fail ``firm_fails`` cases of a new segment of ``firm_n``; 'reverted' when the first
+    ``prov_window`` cases after the acceptance ALL fit the old programs -- the segment is re-opened with the old
+    programs (a change accepted again after a revert is final)."""
+    pv, o = st.get("provisional"), opts(st)
+    if not pv or not st["segments"]:
+        return None
+    seg = st["segments"][-1]
+    olds = [p for p in seg["programs"] if p]
+    cases = segment_cases(st)
+    n_post = sum(1 for c in cases if c["meta"]["t"] >= st["eps"][pv["n"]]["t"]) if len(st["eps"]) > pv["n"] else 0
+    with cf.ThreadPoolExecutor(max(1, len(olds))) as ex:
+        f = list(ex.map(lambda p: fails_of(p, cases, runner), olds))
+    bad = [2 * sum(x[i] for x in f) > len(olds) for i in range(len(cases))]
+    if sum(bad) >= o["firm_fails"] and len(cases) >= o["firm_n"]:
+        st["provisional"] = None
+        st["changes"][-1].update(provisional=False, confirmed_n=len(st["eps"]))
+        return "confirmed"
+    if n_post >= o["prov_window"] and not any(bad[len(cases) - n_post:]):
+        st["seg_start"] = seg["start"]
+        st["segments"].pop()
+        for m, p in zip(st["members"], seg["programs"]):
+            _set_src(m, p or m.get("src"))
+            m["good_src"], m["cp_src"], m["stuck"] = p or m.get("good_src"), None, 0
+        st["provisional"], st["suspect"], st["reverted"] = None, None, True
+        st["changes"][-1].update(reverted_n=len(st["eps"]))
+        _recheck(st, runner, newest_is_new=False)
+        return "reverted"
+    return None
+
+
+def select(st: dict[str, Any], chat: Any, runner: Callable[..., Any]) -> dict[str, Any] | None:
+    """Before a window's test: ``folds`` further candidates, each synthesised WITHOUT one fold of the segment's cases
+    and scored on that fold (held-out validation), then made consistent with the whole segment (a candidate that
+    cannot be is dropped). The ``k`` programs with the best validation score (``score_of``; a member's record is the
+    cases graded since its program was written) form the ensemble; the test vote is weighted by the same score."""
+    o = opts(st)
+    cases = segment_cases(st)
+    nf = int(o["folds"])
+    if nf < 2 or len(cases) < 4 * nf or chat is None:
+        return None
+    rc_ = _Retry(chat, st)
+
+    def one(j: int) -> dict[str, Any] | None:
+        held = [c for i, c in enumerate(cases) if i % nf == j]
+        r = L.synthesize(rc_, docs_obj(st, [c for i, c in enumerate(cases) if i % nf != j]), runner=runner,
+                         seed=1000 + 17 * len(st["eps"]) + j, roster_max=o["roster_max"],
+                         max_iters=o["warm_iters"], max_tokens=o["max_tokens"])
+        if not r.get("program") or not r["consistent"]:
+            return None
+        f = fails_of(r["program"], held, runner)
+        src = r["program"]
+        if any(f):   # scored; then repaired on everything, as every voting program must be
+            r2 = L.synthesize(rc_, docs_obj(st, cases), runner=runner, seed=1000 + j, start=src,
+                              roster_max=o["roster_max"], max_iters=o["warm_iters"], max_tokens=o["max_tokens"])
+            if not r2.get("program") or not r2["consistent"]:
+                return {"fold": j, "val_n": len(f), "val_ok": len(f) - sum(f), "src": None}
+            src = r2["program"]
+        elif any(fails_of(src, cases, runner)) or any(t in src for t in L.single_ids(docs_obj(st, cases), cases)):
+            return {"fold": j, "val_n": len(f), "val_ok": len(f), "src": None}
+        return {"fold": j, "val_n": len(f), "val_ok": len(f) - sum(f), "src": src}
+    with cf.ThreadPoolExecutor(nf) as ex:
+        cands = [c for c in ex.map(one, range(nf)) if c]
+    pool = [m for m in st["members"] if m.get("src") and m.get("ok")]
+    for c in cands:
+        if c["src"]:
+            pool.append({"seed": 100 + c["fold"], "src": c["src"], "ok": True, "stuck": 0, "val_n": c["val_n"],
+                         "val_ok": c["val_ok"], "good_src": c["src"], "good_n": len(st["eps"]), "fold": c["fold"]})
+    if len(pool) < o["min_alive"]:
+        return {"candidates": [{k: c[k] for k in ("fold", "val_n", "val_ok")} for c in cands], "kept": None}
+    order = sorted(range(len(pool)), key=lambda i: (-score_of(pool[i]), i))[:o["k"]]
+    keep = [pool[i] for i in sorted(order)]
+    for i, m in enumerate(keep):
+        m["seed"] = i
+    st["members"] = keep
+    return {"candidates": [{**{k: c[k] for k in ("fold", "val_n", "val_ok")}, "usable": bool(c["src"])}
+                           for c in cands],
+            "kept": [{"seed": m["seed"], "score": score_of(m), "fold": m.get("fold")} for m in keep]}
 
 
 def after_episode(st: dict[str, Any], *, instruction: str, transitions: list[Any], score: float,
                   is_read: Callable[[str, dict[str, Any]], bool], chat: Any, runner: Callable[..., Any],
                   log: Callable[[str], None] = lambda s: None, rejected: str | None = None) -> dict[str, Any]:
     """A graded serving episode: suite, survival of the programs, change monitor, re-synthesis when due."""
-    o = st["opts"]
+    o = opts(st)
     runner = checked(runner, st.get("tools") or {})
     e = episode_case(instruction, _steps(transitions, is_read), score, len(st["eps"]))
     if rejected:
@@ -550,8 +739,12 @@ def after_episode(st: dict[str, Any], *, instruction: str, transitions: list[Any
     have = sum(1 for m in st["members"] if m.get("src"))
     st["recent"] = (st["recent"] + [int(have > 0 and 2 * newest > have)])[-10:]   # most programs fail the new case
     out: dict[str, Any] = {"suite_n": n, "refuted": refuted, "alive": len(alive(st)), "round": None}
+    pv = check_provisional(st, runner)
+    if pv:
+        out["provisional"] = pv
+        log(f"provisional change {pv} at n={n}")
     since = n - st["last_synth"]
-    due = n >= o["first"] and (since >= o["every"] or (since >= 3 and (
+    due = n >= o["first"] and (not st["members"] or since >= o["every"] or (since >= 3 and (
         len(alive(st)) < o["min_alive"] or sum(st["recent"][-since:]) >= o["cluster"])))
     if due and chat is not None:
         out["round"] = resynth(st, chat, runner, log)
@@ -563,13 +756,24 @@ def after_episode(st: dict[str, Any], *, instruction: str, transitions: list[Any
 def flush(st: dict[str, Any], chat: Any, runner: Callable[..., Any],
           log: Callable[[str], None] = lambda s: None) -> dict[str, Any] | None:
     """End of a window, before the snapshot is frozen: programs the last cases refuted are repaired now (otherwise
-    the frozen system could be left without an ensemble by a refutation on its last served request)."""
-    if chat is None or not st["eps"] or len(st["eps"]) < st["opts"]["first"]:
+    the frozen system could be left without an ensemble by a refutation on its last served request); then, with
+    ``folds``, the held-out selection (``select``)."""
+    if chat is None or not st["eps"] or len(st["eps"]) < opts(st)["first"]:
         return None
-    if st["members"] and all(m.get("ok") for m in st["members"]) and len(st["members"]) >= st["opts"]["k"]:
-        return None
-    return resynth(st, chat, checked(runner, st.get("tools") or {}), log)
+    runner = checked(runner, st.get("tools") or {})
+    rec = None
+    if not (st["members"] and all(m.get("ok") for m in st["members"]) and len(st["members"]) >= opts(st)["k"]):
+        rec = resynth(st, chat, runner, log)
+    cost0 = st["cost_usd"]
+    sel = select(st, chat, runner)
+    if sel is not None:
+        rec = rec or {"n": len(st["eps"]), "alive": len(alive(st)), "cost_usd": 0.0}
+        rec["select"] = {**sel, "cost_usd": round(st["cost_usd"] - cost0, 4)}
+        rec["alive"] = len(alive(st))
+        log(f"synth selection at n={len(st['eps'])}: {json.dumps(sel)[:300]}")
+    return rec
 
 
-__all__ = ["flush", "SynthGuard", "after_episode", "alive", "change_point", "choose", "closure", "episode_case", "make_guard",
-           "request_of", "resynth", "run_ensemble", "signature", "split_scan", "state_of", "support"]
+__all__ = ["flush", "SynthGuard", "after_episode", "alive", "change_point", "check_provisional", "choose", "closure",
+           "episode_case", "make_guard", "request_of", "resynth", "run_ensemble", "score_of", "select", "signature",
+           "split_scan", "state_of", "support"]

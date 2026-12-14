@@ -209,23 +209,123 @@ def test_split_scan_finds_the_position():
     assert sc["new_fails_before"] == 2
 
 
-def test_policy_change_closes_the_segment_instead_of_special_cases():
+def _changed(new_amounts, k=5):
     st = state(first=1000, seg_min=30)
     amounts = [300, 500, 600, 700, 900, 550, 480, 620] * 5          # 40 cases under limit 650
     for i, a in enumerate(amounts):
         feed(st, i, a, 650)
     st["members"] = [{"seed": i, "src": prog(650), "ok": True, "good_src": prog(650), "good_n": 40, "stuck": 0}
-                     for i in range(5)]
-    for j, a in enumerate([300, 500, 600, 700, 550, 480, 620, 900]):  # the limit is now 450
-        out = feed(st, 40 + j, a, 450)
+                     for i in range(k)]
+    for j, a in enumerate(new_amounts):                              # the limit is now 450
+        feed(st, 40 + j, a, 450)
+    return st
+
+
+def test_policy_change_closes_the_segment_instead_of_special_cases():
+    st = _changed([500, 300, 600, 700, 550, 480, 620, 900, 520])
     assert not sl.alive(st) and sum(st["recent"]) >= 3     # the old programs fail on the new cases
+    assert all(m["val_n"] == 9 and m["val_ok"] == 3 for m in st["members"])   # each new case was a held-out check
     chat = Chat()
     rec = sl.resynth(st, chat, runner)
     # a time-blind repair cannot fit both periods (500 approved before, escalated after): the scan splits
-    assert rec["change"]["accepted"] and rec["change"]["votes"] == 5
+    assert rec["change"]["accepted"] and rec["change"]["votes"] == 5 and rec["change"]["no_split_cost"] >= 3
     assert st["seg_start"] == 40 and st["segments"][0]["end"] == 40 and st["segments"][0]["programs"][0] == prog(650)
     assert len(sl.alive(st)) == 5 and all("LIMIT = 450" in m["src"] for m in st["members"])
     assert st["cost_usd"] > 0 and st["rounds"][-1]["alive"] == 5
+    # 6 failures of the old programs in a 9-case segment: real but thin evidence -> provisional
+    assert rec["change"]["provisional"] and st["provisional"] == {"n": 49} and st["changes"][0]["cut"] == 40
+    for j, a in enumerate([460, 610, 300]):                # more cases the old programs fail: confirmed
+        out = feed(st, 49 + j, a, 450)
+    assert st["provisional"] == {"n": 49}                  # 8 failures, 12 cases: not yet 16
+    for j, a in enumerate([100, 200, 950, 990]):
+        out = feed(st, 52 + j, a, 450)
+    assert out["provisional"] == "confirmed" and st["provisional"] is None and st["seg_start"] == 40
+    assert st["changes"][0]["provisional"] is False
+
+
+def test_a_provisional_change_reverts_when_the_next_cases_fit_the_old_programs():
+    st = _changed([500, 300, 600, 700, 900, 100, 480, 950, 200])   # three failures of the old programs
+    sl.resynth(st, Chat(), runner)
+    assert st["provisional"] and st["seg_start"] == 40
+    for j in range(9):                                     # cases both limits explain: no information yet
+        out = feed(st, 49 + j, 300 if j % 2 else 900, 450)
+        assert "provisional" not in out and st["seg_start"] == 40
+    out = feed(st, 58, 100, 450)                           # the tenth: the old programs fit all of them -> revert
+    assert out["provisional"] == "reverted" and st["seg_start"] == 0 and not st["segments"]
+    assert all(m["src"] == prog(650) and not m["ok"] for m in st["members"]) and st["changes"][0]["reverted_n"] == 59
+    rec = sl.resynth(st, Chat(), runner)                   # the evidence is still there: accepted again, now final
+    assert rec["change"]["accepted"] and not rec["change"]["provisional"] and st["provisional"] is None
+
+
+def test_no_split_on_thin_evidence_or_when_a_no_split_program_exists():
+    # (1) the false change points of window 0: the old programs fail ONE or TWO late cases -> no vote, no model call
+    st = _changed([300, 900, 500, 520])
+    chat = Chat()
+    st["members"][0].update(src=prog(650) + "# stuck\n")   # (so that a full round has something to repair)
+    rec = sl.resynth(st, chat, runner)
+    assert rec["change"]["accepted"] is False and rec["change"]["thin"] == 5 and st["seg_start"] == 0
+    assert st["suspect"] and not st["segments"]
+    calls = chat.calls
+    feed(st, 44, 300, 450)
+    rec = sl.resynth(st, chat, runner)                      # suspected change, thin evidence: a round without calls
+    assert rec["full"] is False and chat.calls == calls and rec["change"]["accepted"] is False
+    # (2) enough failing cases, but the new segment is short of seg_new_min
+    st = _changed([500, 600, 550, 480, 620, 520])
+    rec = sl.resynth(st, Chat(), runner)
+    assert rec["change"]["accepted"] is False and rec["change"]["thin"] == 5 and st["seg_start"] == 0
+    # (3) full evidence for a split, but ONE member explains the whole segment without it (cost 0 < split_cost)
+    st = _changed([500, 300, 600, 700, 550, 480, 620, 900, 520])
+    both = ("def decide(request):\n"
+            "    c = next(x['result'] for x in request['lookups'] if x['tool'] == 'get_case_details')\n"
+            "    lim = 450 if int(c['case_id'][5:]) >= 1040 else 650\n"
+            "    if c['amount'] > lim:\n"
+            "        return {'tool': 'escalate_case', 'args': {'case_id': c['case_id'], 'reason': 'over_limit'}}\n"
+            "    return {'tool': 'approve_case', 'args': {'case_id': c['case_id']}}\n")
+    st["members"][0].update(src=both, ok=True)
+    st["members"][1].update(src=both, ok=True)
+    rec = sl.resynth(st, Chat(), runner)
+    assert len(sl.alive(st)) == 2 and rec["change"]["votes"] == 3 and rec["change"]["accepted"] is False
+    assert rec["change"]["why"] == "a no-split program is cheaper" and st["seg_start"] == 0
+
+
+def test_selection_by_held_out_validation_and_the_weighted_test_vote():
+    st = state(first=2, k=3, folds=2, min_alive=2)
+    for i, a in enumerate((300, 900, 400, 800, 500, 700, 350, 950, 640, 660)):
+        feed(st, i, a, 650)
+    st["members"] = [{"seed": 0, "src": prog(650), "ok": True, "stuck": 0, "val_n": 8, "val_ok": 8},
+                     {"seed": 1, "src": prog(645), "ok": True, "stuck": 0, "val_n": 0, "val_ok": 0},
+                     {"seed": 2, "src": prog(655), "ok": True, "stuck": 0, "val_n": 0, "val_ok": 0}]
+
+    class Fold:
+        def chat(self, msgs, **kw):   # every candidate: a program that fits its training folds and the held-out one
+            return types.SimpleNamespace(text=f"```python\n{prog(648)}```", usage=types.SimpleNamespace(cost_usd=0.01))
+    rec = sl.flush(st, Fold(), runner)
+    sel = rec["select"]
+    assert [c["val_n"] for c in sel["candidates"]] == [5, 5] and all(c["val_ok"] == 5 for c in sel["candidates"])
+    # kept: the member with 8 held-out cases right (0.9), then the two fold candidates (6/7), not the unvalidated ones
+    assert [(m["score"], m["fold"]) for m in sel["kept"]] == [(0.9, None), (0.8571, 0), (0.8571, 1)]
+    assert len(st["members"]) == 3 and len(sl.alive(st)) == 3
+    a, b = _canon("approve_case"), _canon("escalate_case", reason="over_limit")
+    st["eps"] = [{}] * 60
+    d = sl.choose(st, [a, b, b], None, _req(), serving=False)                       # equal weights: plurality
+    assert d["decision"] == b and d["why"] == "plurality"
+    d = sl.choose(st, [a, b, b], None, _req(), serving=False, weights=[0.97, 0.4, 0.5])
+    assert d["decision"] == a and d["why"] == "validation_vote" and d["low_conf"]   # validation outvotes the count
+    d = sl.choose(st, [a, a, a], None, _req(), serving=False, weights=[0.1, 0.1, 0.1])   # unanimity is not weighted
+    assert d["source"] == "program-unanimous" and not d["low_conf"]
+
+
+def test_documents_first_and_the_serving_gate():
+    st = state(first=1, serve_min=10)
+    out = feed(st, 0, 300, 650, chat=Chat())     # after request 1: the documents are compiled (no ensemble before)
+    assert out["round"] and len(st["members"]) == 5 and st["last_synth"] == 1
+    esc, app = _canon("escalate_case", reason="over_limit"), _canon("approve_case")
+    st["sig_ok"] = {sl.signature(esc, _req()): 1}
+    st["eps"] = [{}] * 9                         # below serve_min the executor decides, as the plain agent does
+    assert sl.choose(st, [esc] * 5, app, _req(), serving=True)["why"] == "gate_n"
+    st["eps"] = [{}] * 10                        # from serve_min on a unanimous ensemble decides in serving ...
+    assert sl.choose(st, [esc] * 5, app, _req(), serving=True)["source"] == "program-unanimous"
+    assert sl.choose(st, [esc] * 5, app, _req(), serving=False)["why"] == "gate_n"   # ... the test gate stays n_min
 
 
 def test_roster_bound_rejects_per_entity_exceptions():
@@ -268,6 +368,26 @@ def test_the_system_closes_a_request_it_decided_when_asked_to():
     g = sl.make_guard(st, is_read=is_read, instruction=ins, schemas=SCHEMAS, runner=runner, serving=False, trace=tr)
     assert sl.EXECUTED in g(ctx, "approve_case", {"case_id": "CASE-1009"})
     assert [a for a, s_ in ctx.sources if s_ == "system:decision"] == ["escalate_case", "finish"] and tr["closed"]
+    # the executor's own decision went through (the programs agree): its closing call is graded too -- a payload
+    # that states another decision is held back ONCE; the usual closing call and a repeated one pass
+    ctx, tr = Ctx(t[:1]), {}
+    g = sl.make_guard(st, is_read=is_read, instruction=ins, schemas=SCHEMAS, runner=runner, serving=False, trace=tr)
+    assert g(ctx, "escalate_case", {"case_id": "CASE-1009", "reason": "over_limit"}) is None and tr["final"] == "agreed"
+    ctx.execute("escalate_case", {"case_id": "CASE-1009", "reason": "over_limit"})
+    msg = g(ctx, "finish", {"decision": "refuse", "reason": "x", "note": "free text"})
+    assert sl.HELD in msg and tr["close_held"]
+    assert g(ctx, "finish", {"decision": "refuse", "reason": "x"}) is None      # once only
+    ctx, tr = Ctx(t[:1]), {}
+    g = sl.make_guard(st, is_read=is_read, instruction=ins, schemas=SCHEMAS, runner=runner, serving=False, trace=tr)
+    g(ctx, "escalate_case", {"case_id": "CASE-1009", "reason": "over_limit"})
+    ctx.execute("escalate_case", {"case_id": "CASE-1009", "reason": "over_limit"})
+    assert g(ctx, "finish", {"note": "done"}) is None and "close_held" not in tr   # free text is not a payload
+    st["opts"]["close"] = False                                                    # off: nothing is held
+    ctx, tr = Ctx(t[:1]), {}
+    g = sl.make_guard(st, is_read=is_read, instruction=ins, schemas=SCHEMAS, runner=runner, serving=False, trace=tr)
+    g(ctx, "escalate_case", {"case_id": "CASE-1009", "reason": "over_limit"})
+    ctx.execute("escalate_case", {"case_id": "CASE-1009", "reason": "over_limit"})
+    assert g(ctx, "finish", {"decision": "refuse", "reason": "x"}) is None
 
 
 def test_flush_repairs_refuted_programs_before_the_snapshot():

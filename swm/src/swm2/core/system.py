@@ -242,6 +242,9 @@ class SWMConfig:
     synth_explore_min: int = 20
     synth_close: bool = False    # the system also makes the closing call after a decision it carried out
     synth_support_min: int = 1   # full scores a unanimous decision's signature needs (0: unanimity alone decides)
+    synth_serve_min: int = 0     # cases before a unanimous ensemble decides in SERVING (0: synth_n_min)
+    synth_first: int = 10        # cases before the first synthesis (1: the documents are compiled after request 1)
+    synth_folds: int = 0         # held-out selection before a window's test (0: off; swm2.synth.live.select)
     # <<< SWM3 block-level reasoning learner <<<
 
     def protocol(self, dev: Any = None) -> dict[str, Any]:
@@ -650,6 +653,9 @@ class SWMv2:
                              explore_min=cfg.synth_explore_min)
             st["opts"]["support_min"] = int(cfg.synth_support_min)
             st["opts"]["close"] = bool(cfg.synth_close)
+            st["opts"]["serve_min"] = int(cfg.synth_serve_min) or None
+            st["opts"]["first"] = int(cfg.synth_first)
+            st["opts"]["folds"] = int(cfg.synth_folds)
             is_read = lambda n, a: bool(self.wm.is_read(keyer(n, a)[0]))  # noqa: E731
             env = getattr(self, "_synth_env", None)
             guard = sl.make_guard(st, is_read=is_read, instruction=task.instruction,
