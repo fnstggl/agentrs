@@ -179,26 +179,3 @@ database task plain Haiku and plain Opus ran in the canonical order and Haiku + 
 stated in the table. Rules: database task, a mean difference below 0.10 is "not distinguishable"; spectrum task,
 below 0.05. A run that dies on a provider error is restarted from the beginning (at most 2 attempts). Caps: $0.40
 per run (`p3x_clb_r6_*`); DeepSeek $2.00 for the round ($4.00 with round 5). No Anthropic call.
-
-## Rounds 5-6, additions (appended 2026-12-13, before the runs they describe)
-(1) Repetitions: the `deepseek-flash` + stores arm gets 3 runs per task (plain `deepseek-flash` stays at 1):
-`sales_prediction` S a third run; `database_exploration` two more runs in permutation 1; `blind_spectrum_monitoring`
-two more runs, on the first 45 scans only if a 90-scan run takes more than about 20 minutes (the remaining scans
-are then answered without a model call and excluded). Reported as reward against instance index, mean and range
-over the 3 runs. (2) Frontier references, one run each, not re-run later: plain `claude-opus-5-5` (`plain_cl`,
-sequential; no stores) on `sales_prediction` (12 instances, workspace wiped per instance, like B') and on
-`blind_spectrum_monitoring` (all 90 scans). From this point the adapter requests no server-side model fallback for
-any model (the round-1 Opus run on the database task used the client's default, which allowed it); a refused
-request is repeated as it is and otherwise ends the run, which is then restarted. Cost: the full-run cost is
-projected from the first 2 instances; if projection x 1.3 exceeds the run's cap ($10 sales, $8 spectrum) or the
-two together would exceed $25, the run is stopped and the number reported instead. Budgets: DeepSeek $6.00 for
-rounds 5-6 together; Anthropic $25 for the references. Score comes first in the reading: the question is whether
-the small model with stores beats the plain frontier model.
-
-Amendment (2026-12-13, before any of the runs it concerns; supersedes the lengths above for the spectrum task):
-the stages of `blind_spectrum_monitoring` are 30 scans each. One `deepseek-flash` + stores run covers all 90 scans
-(does it keep learning when later stages add structure?); its repetitions 2 and 3 and the plain Opus reference
-cover the fixed prefix of scans 1-45, which contains the initial learning phase and crosses the first stage
-boundary at scan 30 (scans 46-90 are answered without a model call and excluded). Plain `deepseek-flash` already
-ran all 90. `database_exploration` stays at 40 instances (it must cross the migration at 20) and
-`sales_prediction` at 12. DeepSeek budget for rounds 5-6: $9.00.
