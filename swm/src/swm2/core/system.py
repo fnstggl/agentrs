@@ -248,6 +248,7 @@ class SWMConfig:
     synth_budget_case: float = 0.0   # proposer budget per graded case, USD (0: none; swm2.synth.live.over_budget)
     synth_budget_window: float = 0.0   # HARD proposer budget per window, USD (0: none; swm2.synth.live.window_left)
     synth_show_max: int = 0      # cases a proposer prompt lists (0: the whole suite; swm2.synth.loop.sample)
+    synth_show_chars: int = 0    # ... as characters of listing (0: no bound; swm2.synth.loop.show_bound)
     # <<< SWM3 block-level reasoning learner <<<
 
     def protocol(self, dev: Any = None) -> dict[str, Any]:
@@ -697,7 +698,8 @@ class SWMv2:
                           serve_min=int(cfg.synth_serve_min) or None, first=int(cfg.synth_first),
                           folds=int(cfg.synth_folds), budget_case=float(cfg.synth_budget_case) or None,
                           budget_window=float(cfg.synth_budget_window) or None,
-                          show_max=int(cfg.synth_show_max) or None)
+                          show_max=int(cfg.synth_show_max) or None,
+                          show_chars=int(cfg.synth_show_chars) or None)
         return st
 
     def _synth_runner(self) -> Any:

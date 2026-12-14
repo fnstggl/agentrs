@@ -325,19 +325,6 @@ def test_no_split_on_thin_evidence_or_when_a_no_split_program_exists():
     st["members"][0].update(src=both, ok=True, anchor_src=prog(650))
     rec = sl.resynth(st, Chat(), runner)
     assert rec["change"]["accepted"] and rec["change"]["no_split_as_simple"] == 1 and st["seg_start"] == 40
-    # ... but one no-split program that adds LESS than the split programs do does
-
-    class Longer(Chat):
-        def chat(self, msgs, **kw):
-            r = super().chat(msgs, **kw)
-            r.text = r.text.replace("    if c['amount'] > LIMIT", "    if c['amount'] < 0:\n        return None\n"
-                                    "    if c['amount'] > LIMIT")
-            return r
-    st = _changed(new_amounts)
-    st["members"][0].update(src=both, ok=True, anchor_src=prog(650))
-    rec = sl.resynth(st, Longer(), runner)
-    assert rec["change"]["votes"] == 5 and rec["change"]["split_adds"] == [1] * 5
-    assert rec["change"]["accepted"] is False and rec["change"]["why"] == "a no-split program is simpler"
     # ... while a no-split program that needs MORE conditions than the split programs does not stop the split
     st = _changed(new_amounts)
     st["members"][0].update(src=both.replace("    lim =", "    if c['amount'] < 0:\n        return None\n    lim ="),

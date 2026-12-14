@@ -72,9 +72,10 @@ DEFAULTS = {"k": 5, "every": 10, "first": 10, "n_min": 40, "explore_min": 20, "s
             # rounds stop at (1 - FLUSH_SHARE) of it so that the end-of-window repair keeps a reserve. When it is
             # reached the last consistent ensemble of the segment keeps deciding (``voters``; rows marked stale)
             "budget_window": None,
-            # cases a proposer prompt LISTS (None: the whole suite): the failing cases plus a stratified sample of
-            # the passing ones (``loop.sample``); programs are always checked on the whole suite
-            "show_max": None}
+            # what a proposer prompt LISTS of a suite (None: all of it), as cases and / or characters of listing: the
+            # failing cases plus a stratified sample of the passing ones (``loop.sample`` / ``show_bound``);
+            # programs are always checked on the whole suite
+            "show_max": None, "show_chars": None}
 FLUSH_SHARE = 0.2
 EXECUTED = "the system made the decision itself"
 
@@ -616,7 +617,7 @@ def resynth(st: dict[str, Any], chat: Any, runner: Callable[..., Any],
             warm = m.get("src") if m.get("stuck", 0) < 2 or (lean and m.get("src")) else None
             return L.synthesize(rc_, obj, runner=runner, seed=m["seed"], start=warm, roster_max=o["roster_max"],
                                 max_iters=(1 if lean else o["warm_iters"]) if warm else o["cold_iters"],
-                                max_tokens=o["max_tokens"], show_max=o["show_max"],
+                                max_tokens=o["max_tokens"], show_max=o["show_max"], show_chars=o["show_chars"],
                                 note=L.DOC_NOTE if len(cases) < 3 else "")
         with cf.ThreadPoolExecutor(o["k"]) as ex:
             res = list(ex.map(one, st["members"]))
@@ -669,11 +670,11 @@ def change_point(st: dict[str, Any], chat: Any, runner: Callable[..., Any], case
     the voters (``pooled_split``). The voters' own earliest positions may lie far apart (a new program that happens
     to fit some older cases moves its earliest position back): what counts is that a COMMON position exists at
     which ``min_alive`` voters have no failure and the new segment still has ``seg_new_min`` cases.
-    The split is ACCEPTED unless a member holds a program that explains the whole segment WITHOUT a split while
-    adding FEWER conditions and named entities to its old program than the split programs add to theirs
-    (``complexity``), or at least as many members as vote hold one that adds no more (a tie in additions is settled
-    by the number of members on each side: in a recorded stream one member of five kept absorbing a real change
-    with one added condition for 50 cases while all five voted for the split).
+    The split is ACCEPTED unless at least as many members as vote hold a program that explains the whole segment
+    WITHOUT a split while adding no more conditions and named entities to its old program than the split programs
+    add to theirs (``complexity``). (Before: ONE such member stopped the split. In the recorded retail streams one
+    member of five kept absorbing a real change with one added condition for 20 and for 50+ cases while all five
+    voted for the split; no recorded false split was stopped by that clause.)
     The old program of a member is its anchor -- the program the last snapshot was taken with (``flush``; a program
     that merely survived some cases is NOT an anchor) -- else, for a member without a consistent program, its last
     consistent one. Evidence below ``firm_fails`` failures / ``firm_n`` cases makes the change PROVISIONAL
@@ -698,7 +699,7 @@ def change_point(st: dict[str, Any], chat: Any, runner: Callable[..., Any], case
         r = L.synthesize(chat, docs_obj(st, cases[first:]), runner=runner, seed=m["seed"],
                          start=m.get("cp_src") or old, roster_max=o["roster_max"],
                          max_iters=1 if over_budget(st) else o["warm_iters"],
-                         max_tokens=o["max_tokens"], note=L.CHANGE_NOTE, show_max=o["show_max"])
+                         max_tokens=o["max_tokens"], note=L.CHANGE_NOTE, show_max=o["show_max"], show_chars=o["show_chars"])
         if not r.get("program") or not r["consistent"]:
             return None
         m["cp_src"] = r["program"]
@@ -734,8 +735,6 @@ def change_point(st: dict[str, Any], chat: Any, runner: Callable[..., Any], case
     g_med = statistics.median_high(g_split)
     simple = sum(1 for g in g_ns if g <= g_med)
     out["no_split_as_simple"] = simple
-    if any(g < g_med for g in g_ns):
-        return {**out, "why": "a no-split program is simpler"}
     if simple >= len(votes):
         return {**out, "why": "as many no-split programs as simple"}
     ps = pooled_split([(r["f_old"], r["f_new"]) for r in votes])
@@ -842,7 +841,7 @@ def select(st: dict[str, Any], chat: Any, runner: Callable[..., Any]) -> dict[st
         held = [c for i, c in enumerate(cases) if i % nf == j]
         r = L.synthesize(rc_, docs_obj(st, [c for i, c in enumerate(cases) if i % nf != j]), runner=runner,
                          seed=1000 + 17 * len(st["eps"]) + j, roster_max=o["roster_max"],
-                         max_iters=o["warm_iters"], max_tokens=o["max_tokens"], show_max=o["show_max"])
+                         max_iters=o["warm_iters"], max_tokens=o["max_tokens"], show_max=o["show_max"], show_chars=o["show_chars"])
         if not r.get("program") or not r["consistent"]:
             return None
         f = fails_of(r["program"], held, runner)
@@ -850,7 +849,7 @@ def select(st: dict[str, Any], chat: Any, runner: Callable[..., Any]) -> dict[st
         if any(f):   # scored; then repaired on everything, as every voting program must be
             r2 = L.synthesize(rc_, docs_obj(st, cases), runner=runner, seed=1000 + j, start=src,
                               roster_max=o["roster_max"], max_iters=o["warm_iters"], max_tokens=o["max_tokens"],
-                              show_max=o["show_max"])
+                              show_max=o["show_max"], show_chars=o["show_chars"])
             if not r2.get("program") or not r2["consistent"]:
                 return {"fold": j, "val_n": len(f), "val_ok": len(f) - sum(f), "src": None}
             src = r2["program"]

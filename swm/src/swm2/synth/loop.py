@@ -83,6 +83,17 @@ def kind(decision: str | None) -> str:
     return "+".join(out)
 
 
+def show_bound(cases: list[dict[str, Any]], show_max: int | None, show_chars: int | None) -> int | None:
+    """The number of cases a prompt may list: ``show_max``, and / or as many as fit ``show_chars`` characters of
+    listing at the suite's mean case length (a bound on the prompt's SIZE, whatever a case weighs; at least 12)."""
+    n = int(show_max) if show_max else None
+    if show_chars and cases:
+        mean = sum(len(json.dumps(S.shown(c), separators=(",", ":"), ensure_ascii=False)) for c in cases) / len(cases)
+        by_chars = max(12, int(show_chars / max(mean, 1.0)))
+        n = by_chars if n is None else min(n, by_chars)
+    return n
+
+
 def sample(cases: list[dict[str, Any]], ev: list[dict[str, Any]] | None, show_max: int | None, seed: int = 0
            ) -> tuple[list[dict[str, Any]], int]:
     """The cases a prompt lists when the suite is larger than ``show_max``: the cases the current program fails
@@ -218,15 +229,17 @@ CHANGE_NOTE = ("\n\nNOTE: the policy in force may have CHANGED recently. The cas
 def synthesize(chat: Any, obj: dict[str, Any], *, runner: Callable[..., list[dict[str, Any]]], seed: int = 0,
                max_iters: int = 8, max_tokens: int = 16000, log: Callable[[str], None] = lambda s: None,
                start: str | None = None, roster_max: int | None = None, note: str = "",
-               show_max: int | None = None) -> dict[str, Any]:
+               show_max: int | None = None, show_chars: int | None = None) -> dict[str, Any]:
     """``start``: warm start -- a previous program; it is checked first (no model call when it is still consistent)
     and otherwise REPAIRED from its failing cases. ``roster_max``: parsimony bound on ``roster_ids``.
-    ``show_max``: bound on the cases a prompt LISTS (``sample``: the failing cases plus a stratified sample of the
-    passing ones; None or a suite no larger: the whole suite). Every program is still run and checked on the WHOLE
+    ``show_max`` / ``show_chars``: bound on the cases a prompt LISTS, as a number of cases and / or as characters of
+    listing (``show_bound``; ``sample``: the failing cases plus a stratified sample of the passing ones; no bound or
+    a suite within it: the whole suite). Every program is still run and checked on the WHOLE
     suite, and 'consistent' means consistent with every case of it."""
     cases = list(obj["cases"])
     random.Random(seed).shuffle(cases)
     base_ev: list[dict[str, Any]] | None = None
+    show_max = show_bound(cases, show_max, show_chars)
 
     def first_msg() -> str:
         shown, nf = sample(cases, base_ev, show_max, seed)

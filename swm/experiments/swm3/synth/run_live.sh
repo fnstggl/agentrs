@@ -15,7 +15,7 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; cd "$HERE/../../.."
 scenario="$1"; name="$2"; streams="$3"; lcap="$4"; tcap="$5"; shift 5
 case "$scenario" in banking_l2|retail_l1|banking_l1) ;; *) echo "run_live.sh: scenario not permitted" >&2; exit 2 ;; esac
-case "$name" in p3x_slb_synth_*|p3x_slb_synth2_*) ;; *) echo "run_live.sh: name must start with p3x_slb_synth_ or p3x_slb_synth2_" >&2; exit 2 ;; esac
+case "$name" in p3x_slb_synth_*|p3x_slb_synth2_*|p3x_slb_synth3_*) ;; *) echo "run_live.sh: name must start with p3x_slb_synth_, p3x_slb_synth2_ or p3x_slb_synth3_" >&2; exit 2 ;; esac
 mode="${MODE:-live}"; provider="${PROVIDER:-anthropic}"; model="${MODEL:-claude-haiku-5-5}"; armsel="${ARMS:-R3P}"
 R3P='R3P=R2+l2=false+l3_every=0+procedures=false+experience_pipeline=false+control.kinds=["skill"]+skills_auto=true+skills_thick=true+synth=true'
 R3P="$R3P${SYNTH_EXTRA:-}"   # e.g. SYNTH_EXTRA="+synth_close=true+synth_support_min=0+synth_folds=5+synth_first=1+synth_serve_min=10"
