@@ -508,3 +508,190 @@ Next, in order: flush must not re-run on resume; send the proposer only the fail
 of the whole suite (cost); then re-measure retail_l1 and a third banking stream.
 DeepSeek-flash command, not run:
 `PROVIDER=deepseek MODEL=ds-flash SYNTH_EXTRA="+synth_close=true+synth_support_min=0+synth_folds=3+synth_first=1+synth_serve_min=10+synth_budget_case=0.003" WINDOWS=0,1,2,3,4 experiments/swm3/synth/run_live.sh banking_l2 p3x_slb_synth_ds_banking_l2 3 1.00 0.30`
+
+---
+
+# L9. Fixes after the all-window run: resume, proposer cost, change vote, stale ensemble (2026-12-14, third engineer)
+
+Status first: **code and unit tests done; evaluated ONLY by unit tests and by offline replays on the recorded
+`p3x_slb_synth2_*` streams (proposer calls, no executor, no environment). No new stream, no test episode, no live
+check was run. The re-measurement (`run_synth3.sh`) is written and NOT launched.** Spend of this round 5.11 USD
+(Anthropic, run ids `p3x_slb_synth3_*`; cap 6). Targeted VM tests: 183 passed, 2 xfailed (176 + 7 new).
+Everything below is fitted and checked on development data (the same recorded streams the defects were found on);
+the change-vote rule has now been changed five times on these streams.
+
+## L9.0 Every replay and run of this round (nothing dropped)
+
+| run | what | status |
+|---|---|---|
+| `replay3.py mech` banking_l2, retail_l1 | no model: anchors of every recorded snapshot against the next window's cases | complete |
+| `replay3.py repair` banking_l2 r2, arms whole + lean40 | paired repair replay, 12 situations | complete |
+| `replay3.py stream` banking_l2 r1 from w1, lean40, budget 0.30 | PRELIMINARY (40-case listing, parsimony clause of the first version); 100 cases | complete; superseded by `_final` |
+| `replay3.py repair` retail_l1 r2 + r3, arms lean40 + chars150 + whole | 9 situations | STOPPED BY ME after 18 of 27 rows: the remaining whole-suite repairs of 285- and 161-case suites would have cost about 0.8 USD; two whole-suite calls in flight were paid and not recorded |
+| `replay3.py repair` retail_l1 r3 (change-point repairs only), three arms | 2 situations | complete; the two whole-suite rows were served from the prompt cache of the stopped run (0.003 USD each instead of about 0.012): excluded from the cost figures |
+| `replay3.py repair` banking_l2 r2, arm chars150 | 12 situations | complete |
+| `replay3.py stream` retail_l1 r3 from w0 (82 cases), r1 from w0 (169), r2 from w0 to case 300 (221) | chars150, budget 0.50 | complete |
+| `replay3.py stream` banking_l2 r2 and r3 from w3 (window 4) | chars150, budget 0.50 | complete |
+| `replay3.py stream` banking_l2 r1 from w1 (window 2), `_final` | chars150, budget 0.50, final rule | complete |
+| `cp_check.py w0 --tag _l9` | no model: the two false splits of window 0 under the present rule | complete |
+
+NOT run, for the budget: a proposer replay of the boundaries after cases 100, 200, 300 of banking_l2 streams 2 and 3
+and after 100 of stream 1 (7 of the 15 recorded boundaries); any window-0 stream with the present code; the live
+check of the resume fix (not needed: see L9.1).
+
+## L9.1 Resume (A)
+
+`live.flush(..., key=<window>)` records the flushed window in the synth state (`flushed`), i.e. in the same
+`state.json` that holds the stream position, the suite, the ensemble, anchors, votes (`cp_src`), `suspect`,
+`provisional`, segments; the runner passes the window's key. A second flush of a flushed window does nothing at all
+(no repair, no selection, no anchors, no budget reset). Tests: (1) `test_kill_and_resume_gives_the_same_change_point_
+and_decisions` (scripted proposer, the runner's loop with a JSON checkpoint per request): 12 kill positions around a
+policy change (inside a request before the save, after a save, after the flush and before the snapshot), each alone,
+all in one stream, and repeated kills at one request: same accepted change point, anchors, programs, rounds, cost
+and the same decision per served request as the uninterrupted stream; the same test shows that with the flush
+identified only by the stream position (the former behaviour) a resume changes the run. (2) `tests/swm2/slb3/
+test_slb3_synth_resume.py`: the real runner and system (`run.py learn`, fake executor, scripted proposer, sandbox)
+killed in window 1 and resumed: synth state equal to the uninterrupted run, one flush per window. Not shown: a
+resume of a LIVE stream (API errors) -- the first one will occur in the re-measurement.
+
+## L9.2 Proposer cost (B)
+
+Where the money went (ledger of the all-window run): retail repair calls carried 71,000 input tokens on average and a
+retail case is about 1,000 tokens, so every repair on a suite of more than about 95 cases was priced on Haiku's
+long-prompt row (5 times the price above 100,000 tokens); banking calls stayed below it and are dominated by the
+OUTPUT (a whole program, 6-9,000 tokens).
+
+Change: a prompt lists the cases the current program fails (at most half of the bound) plus a stratified sample of
+the passing ones (strata = kind of the graded decision; half of the sample from the kinds the failing cases
+touch); the bound is in characters of listing (`synth_show_chars`), so that it does not depend on what a case
+weighs. Every program is still run and judged on the WHOLE suite in the sandbox; `consistent` means the same as
+before. Hard budget `synth_budget_window` in USD per window (a call is not started when the window's spend plus a
+reserve of the dearest call seen for every call in flight would pass it; 20 % is kept for the end-of-window repair;
+when it is reached the round is logged, a refused call is not counted as a failed repair, and the last consistent
+ensemble of the segment keeps deciding -- rows marked `stale`).
+
+Paired repair replay (same start program, same seed, at most 3 proposer iterations; start programs = anchors of the
+recorded snapshots; CP = the change-point repair on the cases since the anchor's first failure, NS = the
+whole-segment repair of a segment that contains a policy change):
+
+| scenario, kind (suite size) | arm | repaired | proposer iterations (mean) | USD per situation | input tokens per call | calls over 100k tokens |
+|---|---|---|---|---|---|---|
+| retail_l1 CP (131 cases; 4 situations of r2) | whole suite | 4 of 4 | 1.0 | 0.0949 | 133,000 | 4 of 4 |
+| | 150k characters | 4 of 4 | 1.0 | 0.0118 | 76,000 | 0 |
+| | 40 cases | 4 of 4 | 1.0 | 0.0082 | 46,000 | 0 |
+| retail_l1 CP (73 cases; 2 situations of r3) | all three arms | 2 of 2 each | 1.0 | 150k: 0.011; 40 cases: 0.007; whole: not measured cleanly (prompt cache of the stopped run; the suite fits the bound, so its prompt is the 150k arm's) | 74,000 / 44,000 | 0 |
+| retail_l1 NS (219 cases; 1 situation) | whole suite | 0 of 1 | 3.0 | 0.2414 | 216,000 | 3 of 3 |
+| | 150k characters | 0 of 1 | 3.0 | 0.0474 | 73,000 | 0 |
+| | 40 cases | 0 of 1 | 3.0 | 0.0313 | 43,000 | 0 |
+| banking_l2 CP (88-98 cases; 8 situations) | whole suite | 8 of 8 | 1.25 | 0.0108 | 49,000 | 0 |
+| | 150k characters (about 85 cases) | 8 of 8 | 1.12 | 0.0098 | 50,000 | 0 |
+| | 40 cases | **6 of 8** | 2.12 | 0.0125 | 25,000 | 0 |
+| banking_l2 NS (200-212 cases; 4 situations) | whole suite | 1 of 4 | 2.75 | 0.0854 | 100,000 | 3 of 11 |
+| | 150k characters | 2 of 4 | 2.75 | 0.0591 | 79,000 | 0 |
+| | 40 cases | 0 of 4 | 3.0 | 0.0273 | 25,000 | 0 |
+
+Reading: on retail the listing bound costs nothing in repairs (6 of 6 in one iteration in every arm) and removes the
+long-prompt price: 8 times cheaper per change-point repair at 150k characters, 12 times at 40 cases. On banking a
+40-case listing LOST consistency (6 of 8, twice the iterations, no saving: the output dominates), the 150k bound did
+not (8 of 8) and saves nothing there. Chosen: `synth_show_chars=150000`. This choice was made AFTER seeing these
+rows (the first version was a 40-case bound). Small numbers: 14 change-point situations, 5 no-split ones.
+
+Proposer USD per 100 graded cases, the same recorded cases before (ledger of the all-window run, whole suite, no
+window budget) and after (stream replay through the present learning code, `synth_show_chars=150000`,
+`synth_budget_window=0.50`):
+
+| stream, cases | before | after | ratio |
+|---|---|---|---|
+| retail_l1 r1, cases 80-248 (window 1 + 29 of window 2) | 2.12 | 0.48 | 4.4 |
+| retail_l1 r2, cases 80-300 (window 1 + 81 of window 2) | 1.12 | 0.33 | 3.4 |
+| retail_l1 r3, cases 80-161 (82 of window 1) | 4.57 | 0.47 | 9.8 |
+| retail_l1, the three pooled (472 cases) | 2.07 | **0.41** | 5.1 |
+| banking_l2 r2, window 4 | 0.48 | 0.17 | 2.9 |
+| banking_l2 r3, window 4 | 0.47 | 0.19 | 2.5 |
+| banking_l2 r1, window 2 | 0.85 (the stream with the resume defect; streams 2 / 3 in that window: 0.39 / 0.29) | 0.34 | 2.5 (1.0 against the healthy streams) |
+
+Target "3 times cheaper with no loss of consistency": met on retail_l1 (3.4-9.8, pooled 5.1); NOT met on banking_l2
+(1.0-2.9). Caveats. (a) The "before" of retail r1 and r3 contains the rounds the parsimony clause prolonged (L9.3),
+so part of their ratio is the change-vote fix, not the prompt. (b) The window budget was reached in 4 of the 5
+retail window replays (after 0.31-0.35 USD of the 0.40 serving share; the replay windows cost 0.38-0.48 USD):
+part of the saving is refused calls (the two partial windows cost 0.24 and 0.33). With it, >= 3 consistent programs existed after 80 of 82, 131 of 140 + 27 of 29,
+120 of 140 + 73 of 81 cases, and every completed window ended with 5 of 5 after the flush; without a test run it is
+not known what the refused repairs cost in accuracy. (c) A replay feeds recorded cases; the decisions of the
+recorded system chose which cases exist. (d) Where the remaining money goes: the round that accepts a change still
+runs the whole-segment repairs of all five members first (three iterations each, none can succeed): 0.21 of the
+0.38 USD of retail r3's window. Running the change-point scan before those repairs is the next lever; not done.
+
+## L9.3 Change vote (C)
+
+Rule now (`live.change_point`, `pooled_split`, `check_provisional`): a member votes as before (old program consistent
+before a position, its repair consistent after it and NOT fitting the earlier part, >= 8 cases, >= 3 failures of the
+old program). POSITION: the earliest position minimising the voters' summed failures of "old before, new after";
+accepted when three voters have no failure there and >= 8 cases follow (the voters' own earliest positions may lie
+anywhere). PARSIMONY: refused only when at least as many members as vote hold a no-split program that adds no more
+conditions than the split programs (before: one such member). PROVISIONAL (below 6 failures / 16 cases): confirmed at
+6 / 16 as before; reverted when the programs the change was accepted with (frozen at the acceptance) fail at least
+as many cases since the split as the old programs do -- both judged on ALL cases since the split; a run of cases
+both explain decides nothing. Thresholds: 8, 3, 6, 16 kept; the 8-case position tolerance and the 15-case
+provisional window are gone; none added.
+Changed after seeing rows, in order: (1) pooled position; (2) parsimony "a strictly simpler no-split program still
+stops the split, a tie goes to the majority" -- then, after the recorded rounds showed that retail r1 was refused at
+cases 118 and 128 by ONE member with one added condition against five voters adding 1-3, (3) the plain majority
+clause above. In the recorded data the old clause never stopped a false split (the two false splits of window 0
+are refused as thin, `cp_check_w0_l9.json`), so (3) removes a guard whose value was never observed; with five
+members all voting it can now only refuse when all five hold a simple no-split program.
+
+Checks. Evidence without a model (`replay3_mech_*.json`): at every one of the 15 recorded boundaries with >= 20
+cases after it the anchors fail 0 cases before the boundary and 7-22 after it (3 in the one with only 29 recorded
+cases; the window-2 snapshot of banking_l2 r1, taken with the resume defect, is left out: its anchors fail 4-5
+earlier cases); three anchors reach "3 failures, 8
+cases" 14-39 cases after the boundary on banking_l2 and 29-30 on retail_l1: no rule with these thresholds can be
+faster. With a fresh proposer through the present code (8 boundaries; true boundary -> accepted at case, split after):
+
+| stream | boundary | accepted at (delay) | split after | provisional -> | recorded run |
+|---|---|---|---|---|---|
+| banking_l2 r1 | 200 | 227 (27) | 188 | confirmed 253 | NEVER accepted (4 votes refused at 227) |
+| banking_l2 r2 | 400 | 420 (20) | 398 | confirmed 472, not reverted | 420, REVERTED 435, again 480 |
+| banking_l2 r3 | 400 | 420 (20) | 398 | confirmed 472, not reverted | 420, REVERTED 435, again 480 |
+| retail_l1 r1 | 79 | 111 (32) | 74 | confirmed 114 | 138 (refused at 118, 128) |
+| retail_l1 r1 | 219 | 248 (29) | **226** | open at the last recorded case | not reached |
+| retail_l1 r2 | 79 | 111 (32) | 74 | confirmed 114 | 118 |
+| retail_l1 r2 | 219 | 248 (29) | 213 | confirmed 263 | 248 |
+| retail_l1 r3 | 79 | 111 (32) | 74 | confirmed 114 | NEVER accepted (refused 6 times to case 161) |
+
+(i) All 8 replayed boundaries found, 20-32 cases after the boundary (the evidence minimum is 15-30 there). The
+other 7 (banking_l2 r2 / r3 after 100, 200, 300; r1 after 100) were NOT replayed: for them only the evidence check
+above and the recorded run (found at 114-123, 217-226, 353-356 under the old rule) exist; at two of them (cases 346
+and 343) the old rule refused 4 and 5 votes for dispersed positions, which the new rule is built to accept, unverified.
+(ii) No split accepted inside a window in any replay (8 window replays, 772 cases). Closest: 2 votes (3 needed) at
+cases 247 and 257 of banking_l2 r1, 20-30 cases after an accepted change, from members whose only "old program"
+was fitted on the first 39 cases of the new segment. Window 0 was not replayed with a proposer.
+(iii) The case-227 situation of stream 1 is accepted (5 votes, split after 188). The fresh votes were NOT dispersed
+(positions 89-92; recorded: 90, 92, 105, 107), so this replay would also have passed the old rule; that dispersed
+positions with a common failure-free position are accepted is shown by the unit test only
+(`test_dispersed_votes_agree_on_a_common_split_position`, the recorded positions).
+(iv) Window 4: no revert in either stream; over the 52 cases between acceptance (3 failures of the old programs)
+and confirmation (6) the frozen accepted programs never had as many failures since the split as the old ones.
+Split positions: 2-12 cases before the true boundary in 7 of 8; once 7 cases AFTER it (retail r1, 226 for 219: the
+pooled position is the latest of the voters' earliest positions; the old programs are consistent with those 7
+cases, the new segment starts 7 cases short).
+
+## L9.4 Stale ensemble (D)
+
+`live.voters`: with fewer than three consistent programs AT TEST, the last consistent ensemble of the CURRENT segment
+votes (remembered whenever one exists; never one of an earlier segment); the row carries `synth.stale` (cases since,
+programs of it refuted since) and `low_conf`. In serving the model still decides, except when the window budget
+allows no repair. Unit test only. What it would have done to the 80 model-decided test tasks of stream 1 is NOT
+measured: there the change was never accepted, so the last consistent ensemble was the OLD policy's, and on
+tasks the change touches it would have been wrong where the model was right half of the time. The fix for that
+stream is A and C; D covers an ensemble broken by a late refutation inside a segment.
+
+## L9.5 The re-measurement (NOT launched)
+
+`experiments/swm3/synth/run_synth3.sh` (run names `p3x_slb_synth3_*`, accepted by `run_live.sh`): retail_l1 windows
+0-5 x 3 fresh streams, banking_l2 windows 0-4 x 1 fresh stream, the registered arm of `p3x_slb_synth2` plus
+`synth_show_chars=150000` and `synth_budget_window=0.50`. It needs its own pre-registration note first.
+Estimate from the numbers above: retail proposer about 0.26 (window 0, recorded) + 5 x 0.40-0.50 per stream = 2.3-2.8,
+hard bound 3.0 (6 x 0.50); executor + skills about 0.001 USD per request x (720 served + 384 test) = 1.1; three
+streams about 10-12 USD. banking_l2 one stream: proposer 0.42 + 4 x 0.17-0.34 = 1.1-1.8 (bound 2.5), executor 0.6:
+about 2-2.5 USD. Total about 12-14 USD expected; bound by the budgets about 15; by the launcher's caps (4.20 per
+retail stream, 3.00 for the banking stream, test shards 4 x 0.55 + 4 x 0.75) 20.8.

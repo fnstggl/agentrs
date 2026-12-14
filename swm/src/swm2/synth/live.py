@@ -652,8 +652,8 @@ def resynth(st: dict[str, Any], chat: Any, runner: Callable[..., Any],
     if st.get("win_hit") is not None and hit0 is None:
         rec["budget_stop"] = True
         log(f"synth: the proposer's window budget ({o['budget_window']} USD) was reached at n={rec['n']} "
-            f"({window_spent(st)} USD spent in this window): no further proposer call until the next window; "
-            f"the last consistent ensemble is kept")
+            f"({window_spent(st)} USD spent in this window): a proposer call is made only while it fits what is "
+            f"left (the end-of-window repair has its reserve); without repairs the last consistent ensemble is kept")
     st["rounds"].append(rec)
     log(f"synth round at n={rec['n']}: alive {rec['alive']}/{o['k']} cost {rec['cost_usd']} change {rec['change']}")
     return rec
