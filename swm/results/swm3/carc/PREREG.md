@@ -99,3 +99,27 @@ final answer was right in every case. Variant `e31_ours`: the same stream, state
 (more than half of at least 3 live members agree -> submit their answer; otherwise buy as before); nothing else
 changed. It is a second sample on a slice already seen, chosen after seeing the data: reported beside `e30_ours`,
 which stays the pre-registered result. One run; run-to-run variation of the stream is not measured.
+
+---
+
+# Round 3 (2026-12-14): escalated derivation (Haiku ensemble, `claude-opus-5-5` for the tasks it cannot derive)
+
+Written before any paid call of this round, after all rows of round 2 were read (the limit there was derivation:
+one stream task and 6 of 8 held-out tasks never got a consistent program). **Same slice again** (`arc2-smoke` seed 0,
+first 30 rounds; held-out 8): seen three times now; one run per cell; differences are descriptions.
+Mechanism (code written after the round-2 rows): everything as in `e30_ours` (K=5 Haiku programs, 3 must agree,
+20 Haiku calls per instance, split -> buy). Trigger, mechanical: when 2 waves of the Haiku ensemble in an instance
+(10 calls) have left NO suite-consistent program, the task's derivation in that instance goes to `claude-opus-5-5`:
+one conversation, at most 3 replies of at most 12,000 tokens, same prompt, same suite, repaired from the same cell
+diffs, verified by the same sandbox runs; Haiku continues with its remaining calls only if Opus fails too. A
+consistent Opus program counts as agreement on its own, is submitted, and is stored as a member like any other
+(nothing unverified is stored); on a return it is re-run at no model cost. A task is escalated in at most 2
+instances of a stream. No server-side model fallback; a refusal is retried with the same request. When the Opus cap of
+a run is reached, escalation stops for the rest of that run and the run is reported as such.
+Runs: (a) `x30_ours` stream, stateful (Opus cap 1.50 USD) vs `e30_ours` (17.1% / 90%) and `e30_reset`; (b) from its
+final state, frozen: `x30_seen_ours` (Opus cap 1.00; vs 5.5% / 100%) and `x30_ho_ours` (Opus cap 2.50; vs 78.1% /
+2 of 8); (c) reference `o8_ho_reset`: the held-out 8, learner wiped before each, Opus as the ONLY proposer, one
+program (K=1), at most 4 replies of 12,000 tokens per instance, cap 2.00. Reported: budget used, solved, curve by
+exposure, tasks escalated and whether they then have a program (the stream's program-less task in particular),
+Opus calls and USD, total USD per instance, held-out tasks with a consistent program. Then a revised cost estimate
+for full `arc2` seed 0 with escalation; nothing launched. Budget of the round: 10 USD Anthropic, Opus at most 7.

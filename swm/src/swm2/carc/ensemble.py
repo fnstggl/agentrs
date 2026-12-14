@@ -113,6 +113,7 @@ class _Work:
         self.calls = 0
         self.waves = 0
         self.lone_waves = 0
+        self.esc_used = 0
         self.dry_total = 0
         self.dry_waves = 0                      # waves since the last purchase that ended with no live member
         self.forced = 0
@@ -142,7 +143,8 @@ class EnsembleCarcLearner:
                  first_demos: int = 2, max_tokens: int = 16000, force_max_tokens: int = 8000,
                  posthoc_calls: int = 6, parallel: int = 5, learn: bool = True, learn_knowledge: bool = True,
                  use_knowledge: bool = True, learner_max_tokens: int = 8000, knowledge_budget: int = 1500,
-                 escalate_effort: str = "", split_rule: str = "buy", state: dict[str, Any] | None = None, restore_on_reset: bool = False,
+                 escalate_effort: str = "", split_rule: str = "buy", strong_llm: Any = None, esc_after: int = 2,
+                 esc_calls: int = 3, esc_per_task: int = 2, strong_max_tokens: int = 12000, state: dict[str, Any] | None = None, restore_on_reset: bool = False,
                  log: Any = None) -> None:
         self.llm = llm
         # after a wave that left no consistent program, the instance's later waves ask for this reasoning effort
@@ -152,6 +154,14 @@ class EnsembleCarcLearner:
         # of at least ``min_agree`` live members agree, submit their answer (a wrong answer costs what an example
         # costs, only when wrong, and the verdict on THIS input separates the members for certain), else buy
         self.split_rule = str(split_rule)
+        # ESCALATED DERIVATION: when ``esc_after`` waves of the ordinary proposer have left the instance without any
+        # consistent program, a stronger proposer (``strong_llm``) gets one conversation of at most ``esc_calls``
+        # replies on the same suite, checked by the same sandbox runs. Its consistent program counts as agreement
+        # on its own and is stored like any member (slot ``k``). A task is escalated in at most ``esc_per_task``
+        # instances of a stream. When the strong proposer's spend cap is reached, escalation stops for the run.
+        self.strong_llm, self.esc_after, self.esc_calls = strong_llm, int(esc_after), int(esc_calls)
+        self.esc_per_task, self.strong_max_tokens = int(esc_per_task), int(strong_max_tokens)
+        self.strong_off: str | None = None
         self._base_effort = getattr(llm, "effort", None)
         self.k, self.min_agree = max(1, int(k)), max(1, min(int(min_agree), int(k)))
         self.max_calls, self.max_buy, self.first_demos = int(max_calls), int(max_buy), int(first_demos)
@@ -169,7 +179,8 @@ class EnsembleCarcLearner:
             "llm_calls", "learner_calls", "posthoc_calls", "prompt_tokens", "completion_tokens", "reasoning_tokens",
             "cost_usd", "sandbox_runs", "reuse_tries", "reuse_hits", "reuse_misses", "transfer_hits",
             "programs_verified", "fallback_submits", "helpers_admitted", "helpers_rejected", "llm_errors",
-            "truncated", "forced", "forced_with_program", "no_program", "waves", "hard_waves", "splits", "posthoc_ok",
+            "truncated", "forced", "forced_with_program", "no_program", "waves", "hard_waves", "splits", "strong_calls",
+            "strong_cost_usd", "strong_tokens", "strong_truncated", "esc_instances", "esc_ok", "posthoc_ok",
             "posthoc_failed")}
 
     # ------------------------------------------------------------------ benchmark interface: state
@@ -195,20 +206,22 @@ class EnsembleCarcLearner:
 
     # ------------------------------------------------------------------ model
     def _chat_once(self, messages: list[dict[str, str]], *, purpose: str, max_tokens: int, quiet: bool = False,
-                   json_mode: bool = False) -> tuple[str, bool]:
+                   json_mode: bool = False, llm: Any = None) -> tuple[str, bool]:
         """-> (reply text, whether the reply stopped at its token limit). Retries transient failures and refusals
         with the SAME request; a persistent failure raises (the run stops at the last whole round and is resumed)."""
         kw: dict[str, Any] = {"purpose": purpose, "max_tokens": max_tokens, "meta": {"bench": "carc"}}
         if json_mode:
             kw["json_mode"] = True
+        strong = llm is not None and llm is not self.llm
+        llm = llm or self.llm
         if quiet:
-            extra = getattr(self.llm, "no_thinking_extra", lambda: {})()
+            extra = getattr(llm, "no_thinking_extra", lambda: {})()
             if extra:
                 kw["extra"] = extra
         last: Exception | None = None
         for attempt in range(5):
             try:
-                res = self.llm.chat(messages, **kw)
+                res = llm.chat(messages, **kw)
                 break
             except Exception as e:  # noqa: BLE001
                 if type(e).__name__ == "BudgetExceeded" or not _TRANSIENT.search(f"{type(e).__name__} {e}"):
@@ -222,6 +235,13 @@ class EnsembleCarcLearner:
         u = res.usage
         fin = ((res.raw.get("choices") or [{}])[0].get("finish_reason")) or ""
         cut = fin in ("length", "max_tokens")
+        if strong:
+            with self._lock:
+                self.c["strong_calls"] += 1
+                self.c["strong_cost_usd"] += u.cost_usd
+                self.c["strong_tokens"] += u.prompt_tokens + u.completion_tokens
+                self.c["strong_truncated"] += int(cut)
+            return res.text or "", cut
         with self._lock:
             self.c["learner_calls" if purpose == "carc_learn" else "llm_calls"] += 1
             self.c["prompt_tokens"] += u.prompt_tokens
@@ -307,8 +327,11 @@ class EnsembleCarcLearner:
                 groups = Counter(key(m["out"]) for m in live)
                 top, top_n = groups.most_common(1)[0]
                 pick = next(m for m in live if key(m["out"]) == top)
-                if len(groups) == 1 and (len(live) >= self.min_agree or calls_left <= 0 or w.lone_waves >= 2):
-                    return self._submit(w, pick, "unanimous" if len(live) >= self.min_agree else "single", live, groups)
+                strong_live = any(m.get("origin") == "escalated" for m in live)
+                if len(groups) == 1 and (len(live) >= self.min_agree or calls_left <= 0 or w.lone_waves >= 2
+                                         or strong_live):
+                    kind = ("unanimous" if len(live) >= self.min_agree else "escalated" if strong_live else "single")
+                    return self._submit(w, pick, kind, live, groups)
                 if len(groups) > 1:
                     if (self.split_rule == "majority" and len(live) >= self.min_agree and 2 * top_n > len(live)):
                         return self._submit(w, pick, "majority", live, groups)
@@ -318,6 +341,11 @@ class EnsembleCarcLearner:
                         w.path.append("split_buy")
                         return RequestDemos()
                     return self._submit(w, pick, "plurality", live, groups)
+            if (not live and self.strong_llm is not None and self.strong_off is None and w.dry_total >= self.esc_after
+                    and w.esc_used < self.esc_calls
+                    and (w.esc_used > 0 or self.stores.state.get("esc", {}).get(w.task, 0) < self.esc_per_task)):
+                self._strong_round(w)
+                continue
             if calls_left > 0:
                 w.lone_waves += 1 if live else 0             # a lone consistent program waits two waves for a second
                 self._wave(w, min(calls_left, self.k))
@@ -357,10 +385,12 @@ class EnsembleCarcLearner:
         w.n_stored = len(w.pos)
         w.lib = st.lib_source()
         w.status_at_open = st.state["status"].get(obs.task_id)
-        stored = st.ensemble(obs.task_id)[:self.k]
-        w.stored_at_open = len(stored)
-        w.slots = [None] * self.k
-        for i, e in enumerate(stored):
+        stored = st.ensemble(obs.task_id)
+        w.slots = [None] * (self.k + 1)                      # the last slot is the strong proposer's
+        strong = [e for e in st.ensemble(obs.task_id) if e.get("origin") == "escalated"][:1]
+        stored = [e for e in stored if e.get("origin") != "escalated"][:self.k]
+        w.stored_at_open = len(stored) + len(strong)
+        for i, e in [(self.k, e) for e in strong] + list(enumerate(stored)):
             w.slots[i] = {"program": e["program"], "lib": e.get("lib") or "", "desc": e.get("desc") or "",
                           "origin": e.get("origin") or "derived", "stored": True, "slot": i, "messages": None,
                           "rounds": 0, "shown": set()}
@@ -378,7 +408,7 @@ class EnsembleCarcLearner:
         res = run_programs([self._source(e["lib"], e["program"]) for _, e in skills], [p[0] for p in w.pos])
         for (name, e), per in zip(skills, res):
             if all(err is None and got == p[1] for (got, err), p in zip(per, w.pos)):
-                free = next((i for i, m in enumerate(w.slots) if m is None), None)
+                free = next((i for i, m in enumerate(w.slots[:self.k]) if m is None), None)
                 if free is None:
                     return False
                 m = {"program": e["program"], "lib": e["lib"], "desc": e["desc"], "origin": f"transfer:{name}",
@@ -519,6 +549,43 @@ class EnsembleCarcLearner:
             fresh.append(m)
         self._eval(w, fresh)
 
+    def _strong_round(self, w: _Work) -> None:
+        """One reply of the strong proposer in its own conversation (slot ``k``), checked like any other."""
+        i = self.k
+        m = w.slots[i]
+        if m is not None and m.get("messages"):
+            shown = set(m["shown"])
+            note = (self._failures(w, m, shown) or "The program is not consistent with the examples.") \
+                if m.get("program") else "Your reply held no program."
+            msgs = m["messages"] + [{"role": "user", "content": note + "\n\nReply in the same shape: RULE: ... and "
+                                     "the complete corrected program in one ```python block."}]
+            rounds = m["rounds"]
+        else:
+            content, shown = self._first_message(w, i, m if (m is not None and m.get("program")) else None)
+            msgs, rounds = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": content}], 0
+        if w.esc_used == 0:
+            self.c["esc_instances"] += 1
+        w.esc_used += 1
+        w.path.append("strong")
+        try:
+            text, _ = self._chat_once(msgs, purpose="carc_derive_strong", max_tokens=self.strong_max_tokens,
+                                      llm=self.strong_llm)
+        except Exception as e:  # noqa: BLE001
+            if type(e).__name__ != "BudgetExceeded":
+                raise
+            self.strong_off = str(e)[:160]               # its cap is reached: no escalation for the rest of the run
+            w.path.append("strong_cap")
+            return
+        if m is not None and m.get("program"):
+            w.extra.append(m)
+        new = {"program": extract_program(text), "lib": w.lib, "desc": extract_rule(text), "origin": "escalated",
+               "slot": i, "messages": msgs + [{"role": "assistant", "content": text.strip() or "(no reply)"}],
+               "rounds": rounds + 1, "shown": shown, "ok": False}
+        w.slots[i] = new
+        self._eval(w, [new])
+        if new.get("ok"):
+            self.c["esc_ok"] += 1
+
     # ------------------------------------------------------------------ observe
     def observe(self, obs: Any, action: Any, feedback: Any) -> None:
         w = self._work.get(obs.step)
@@ -584,12 +651,17 @@ class EnsembleCarcLearner:
                 seen.add(m["program"])
                 cands.append(dict(m))
         self._eval(w2, cands)
-        good = sorted((m for m in cands if m.get("ok")), key=lambda m: not m.get("stored"))[:self.k]
+        good = sorted((m for m in cands if m.get("ok")),
+                      key=lambda m: (m.get("origin") != "escalated", not m.get("stored")))[:self.k + 1]
+        if w.esc_used:
+            esc = st.state.setdefault("esc", {})
+            esc[w.task] = esc.get(w.task, 0) + 1
+            info["esc"] = {"calls": w.esc_used, "ok": any(m.get("origin") == "escalated" for m in good)}
         had = bool(st.ensemble(w.task))
         if not good and w.solved and self.posthoc_calls > 0:
             # solved without a consistent program (a fallback answer, or the program broke on the confirmed pair):
             # derive against the suite, which now holds the confirmed pair; store only what passes all of it
-            w2.slots = [None] * self.k
+            w2.slots = [None] * (self.k + 1)
             for i, m in enumerate(cands[:self.k]):
                 w2.slots[i] = {**m, "slot": i, "messages": None, "rounds": 0, "shown": set(), "stored": False}
             before = self.c["llm_calls"]
@@ -605,7 +677,7 @@ class EnsembleCarcLearner:
             new = [m for m in good if not m.get("stored")]
             if new:
                 self.c["programs_verified"] += len(new)
-            if w.solved and not had and self.learn_knowledge and new and good[0].get("origin") == "derived":
+            if w.solved and not had and self.learn_knowledge and new and good[0].get("origin") in ("derived", "escalated"):
                 info["learned"] = self._consolidate(w.task, good[0])
         elif w.solved or had or w.task not in st.state["status"]:
             st.put_ensemble(w.task, [], n_demos=len(w2.pos))  # nothing verified: the task is marked unsolved
@@ -663,7 +735,8 @@ class EnsembleCarcLearner:
         if self._log is None:
             return
         self._log({"step": w.step, "task": w.task, "solved": w.solved, "path": w.path, "calls": w.calls,
-                   "waves": w.waves, "forced": w.forced, "bought": len(w.bought), "splits": w.splits,
+                   "waves": w.waves, "forced": w.forced, "esc_used": w.esc_used,
+                   "esc_live": any(m.get("origin") == "escalated" and m.get("ok") for m in w.members()), "bought": len(w.bought), "splits": w.splits,
                    "n_pos_open": w.n_stored, "n_pos": len(w.pos), "wrong": len(w.wrong), "gave_up": w.gave_up,
                    "stored_at_open": w.stored_at_open, "live_at_open": w.live_at_open,
                    "status_at_open": w.status_at_open, "submits": w.submits,

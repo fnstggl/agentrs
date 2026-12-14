@@ -111,6 +111,7 @@ def make_llm(a: argparse.Namespace):
         from swm2.llm_anthropic import AnthropicChat
         llm = AnthropicChat(a.model, run_id=run_id, run_cap_usd=float(a.cap), effort=a.effort or None,
                             timeout_s=900.0)
+        llm._fallbacks = False   # no server-side model fallback on a refusal: the same model or nothing
         llm.spend()      # the first read of the ledger is the whole file: once, here, not once per thread of a wave
         return llm
     from swm.llm import LLMClient
@@ -130,10 +131,17 @@ def make_learner(a: argparse.Namespace, *, arm: str, state: dict | None, frozen:
     if a.learner == "ens":
         from swm2.carc.ensemble import EnsembleCarcLearner
         learn = arm == "ours" and not frozen
+        strong = None
+        if a.strong_model and not a.fake:
+            import copy
+            b = copy.copy(a)
+            b.model, b.name, b.cap, b.effort = a.strong_model, a.name + "_strong", a.strong_cap, ""
+            strong = make_llm(b)
         return EnsembleCarcLearner(
             FakeLLM() if a.fake else make_llm(a), k=a.k, min_agree=a.min_agree, max_calls=a.max_calls,
             max_buy=a.max_buy, first_demos=a.first_demos, max_tokens=a.max_tokens, posthoc_calls=a.posthoc_calls,
-            parallel=1 if a.fake else a.parallel, learn=learn, escalate_effort=a.escalate_effort, split_rule=a.split_rule, learn_knowledge=learn and not a.no_knowledge,
+            parallel=1 if a.fake else a.parallel, learn=learn, escalate_effort=a.escalate_effort, split_rule=a.split_rule,
+            strong_llm=strong, esc_after=a.esc_after, esc_calls=a.esc_calls, strong_max_tokens=a.strong_max_tokens, learn_knowledge=learn and not a.no_knowledge,
             use_knowledge=not a.no_knowledge, state=state, restore_on_reset=frozen, log=log)
     kw = dict(run_id=RUN_PREFIX + a.name, cap_usd=a.cap, plan=a.plan, max_tokens=a.max_tokens,
               think_max_tokens=a.think_max_tokens, first_demos=a.first_demos, max_buy=a.max_buy, frozen=frozen,
@@ -185,7 +193,8 @@ def summarize(name: str, work: Path, extra: dict) -> dict:
                  first_submit=(subs[0]["kind"] if subs else None),
                  first_correct=(bool(subs[0]["correct"]) if subs else None),
                  zero_cost_reuse=bool(subs and subs[0]["correct"] and not ev["calls"] and not ev["bought"]),
-                 posthoc=ev.get("posthoc"), stored=ev.get("stored"))
+                 posthoc=ev.get("posthoc"), stored=ev.get("stored"), esc_used=ev.get("esc_used", 0),
+                 esc_live=bool(ev.get("esc_live")))
         for i, sb in enumerate(subs):
             kind = sb["kind"] + (f"_{min(sb['live'], 3)}{'+' if sb['live'] >= 3 else ''}" if sb["kind"] == "unanimous" else "")
             for label in (kind, "first:" + kind) if i == 0 else (kind,):
@@ -257,6 +266,7 @@ def run_one(a: argparse.Namespace, schedule, *, arm: str, state: dict | None, fr
     if not frozen and arm == "ours":
         (work / "final-state.json").write_text(json.dumps(final))
     counters = {k: (round(v, 5) if isinstance(v, float) else v) for k, v in learner.c.items()}
+    extra = {**extra, "strong_off": getattr(learner, "strong_off", None)}
     return summarize(a.name, work, {**extra, "arm": arm, "frozen": frozen, "stopped": stopped, "counters": counters,
                                     "stores": learner.stores.counts(), "model": "fake" if a.fake else a.model,
                                     "settings": {
@@ -264,7 +274,8 @@ def run_one(a: argparse.Namespace, schedule, *, arm: str, state: dict | None, fr
                                         "max_tokens": a.max_tokens, "think_max_tokens": a.think_max_tokens,
                                         "cap_usd": a.cap, "learner": a.learner, "k": a.k, "min_agree": a.min_agree,
                                         "max_calls": a.max_calls, "posthoc_calls": a.posthoc_calls,
-                                        "effort": a.effort, "escalate_effort": a.escalate_effort, "parallel": a.parallel, "split_rule": a.split_rule, "no_knowledge": a.no_knowledge},
+                                        "effort": a.effort, "escalate_effort": a.escalate_effort, "parallel": a.parallel, "split_rule": a.split_rule, "strong_model": a.strong_model, "strong_cap": a.strong_cap,
+                                        "esc_after": a.esc_after, "esc_calls": a.esc_calls, "no_knowledge": a.no_knowledge},
                                     "wall_s": round(time.time() - t0)})
 
 
@@ -353,6 +364,11 @@ def main() -> None:
         q.add_argument("--escalate-effort", default="", help="ens: effort of the waves after a wave with no "
                        "consistent program (e.g. high)")
         q.add_argument("--split-rule", choices=("buy", "majority"), default="buy")
+        q.add_argument("--strong-model", default="", help="ens: proposer a task is escalated to (e.g. claude-opus-5-5)")
+        q.add_argument("--strong-cap", type=float, default=1.0, help="USD cap of the strong proposer in this run")
+        q.add_argument("--esc-after", type=int, default=2, help="waves without a consistent program before escalation")
+        q.add_argument("--esc-calls", type=int, default=3)
+        q.add_argument("--strong-max-tokens", type=int, default=12000)
         q.add_argument("--fake", action="store_true")
         q.add_argument("--resume", action="store_true")
         q.add_argument("--force", action="store_true")
