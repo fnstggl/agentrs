@@ -247,3 +247,62 @@ Rules fixed now: "improved" needs pooled new - pre >= +0.10 AND at least 5 of 6 
 "not distinguishable" (reported with its sign and the number of positive pairs); "repeats prevented" needs the new
 arm's repeat rate at most half the current system's with at least 20 identified causes per arm. A run that dies on a
 provider error or persistent refusal is restarted from the beginning (3 attempts); no rewording, no fallback model.
+
+# Round 9 (written 2026-12-14, after the offline check and a two-run mechanics pilot, before any round-9 confirmation call; `claude-haiku-5-5` executor, learner and solver)
+
+**Experience as a test suite, knowledge as a verified solution archive; database.** `database_exploration`, schedule
+`default`, 40 instances, permutation indices 16 and 17 (not used so far: 0, 1, 6-15), THREE runs per arm per order in
+three waves of four runs, paired by order and wave (a/b/c). **pre** = current system (`arch=""`). **new** =
+`arch=archive` (`src/swm2/clb/archive.py`; the round-7/8 layer, repair search and profile are OFF): (1) every graded
+request is a test (what was asked; the accepted value, or the value the rejection stated), kept for the run with its
+stage; (2) a confirmed request contributes its own final query when the value stands in the result it was shown (the
+query itself when that is one cell, else the cell selected by column and row -- no extra action); for a rejected
+request a solver (one model call per round, up to 3 candidates, 3 rounds) proposes queries that must return exactly
+the stated value, the SYSTEM runs them as one batched probe action at the start of the next request, compares and
+returns the mismatch; candidates of the first round start a probe, later rounds ride along with the next probe; a
+candidate that contains the value it is to reproduce or reads no entity is refused unrun; (3) the ten most similar
+solved tests of the current stage (idf-weighted shared words) are shown to the executor with query and value as
+worked examples; a request that repeats a solved one word for word in the same stage gets that value proposed (no
+query); (4) a final result is compared with the last query's result: a one-cell result that agrees is what is
+submitted, a one-cell result that differs is held once, and a final result after a last result of MORE THAN 8 CELLS
+is held once with a request for a one-cell query (the executor may send the same result again); (5) the structure is
+read by one probe per stage; after a change notice verified queries that name something that no longer exists are
+carried without a run, the rest is re-run by batched probe (two batches per request), what reproduces its value
+stays (value confirmed after the change), what does not is carried: up to 8 carried tests are re-derived by the
+solver on the new structure against the value confirmed BEFORE the change, shown as worked examples with that label,
+and never used to propose a result; (6) every probe is an action of the request it runs in and is counted by the
+environment like any query.
+**Deviation from the task as given, decided on the offline numbers:** the hold for a one-cell query fires only after
+a last result of more than 8 cells, not after every larger result. Offline (all 104 recorded default runs) 84% of
+right answers end on a larger result; the stated value was read off wrongly after 3% of last results of 2-3 cells,
+7% of 4-8, 10% of 9-20 and 22% of larger ones, and a query costs 1/15 of a right answer: below about 9 cells a hold
+that buys a query cannot pay even if it fixed every mis-read. In the pilot the unrestricted hold fired on 11 of 20
+requests.
+Offline go/no-go done first (`r9_offline_scalar_all.json`, `r9_offline_solver.json`; the 12 current-system runs of
+the round-7 confirmations, 480 requests, 122 wrong, Haiku solver, $0.39): (a) a reproducing query for 58 of 122 wrong
+answers within three rounds (44 in the first, 11 in the second, 3 in the third; one of them a small whole number;
+its (entity, field) pairs equal the reference solution's in 42 of 58); 287 of 358 right answers give a verified
+query of their own (227 by selecting the cell; all 227 reproduce when run); at the change 159 of 181 verified
+queries still reproduce their value, 22 break and all 22 were re-derived in one round; (b) the four most similar
+solved tests available before a request read ALL (entity, field) pairs of its reference solution in 94 of 480
+requests (23 of the 122 wrong ones), the whole archive in 144 (38 of 122) -- a low ceiling: at most a third of the
+wrong answers had their reading in the archive at all, hence ten examples; (c) the one-cell rule by itself is
+certain to fix 2 of 122 wrong answers (15 of 697 over all recorded runs: the last result was one cell and was the
+stated value); in 29 of 122 (140 of 697) the stated value stood in a larger last result.
+Expected probe cost: about 10 first-round solver probes, 2 structure probes and 2-4 re-run probes per run, 0.35-0.45
+queries per question, about -0.02 reward. **I expect "not distinguishable" with a small positive sign (0 to +0.04):**
+by (b) the archive can prevent at most about three of ten wrong answers per run and will prevent fewer.
+Read-outs (`archive_report.py`, `repair_report.py`): mean and range of reward per arm (6 runs), per order, by half,
+new - pre per pair and pooled; wrong answers by half and by class (benchmark tags, as in rounds 7-8); the repeat
+rate of error causes for both arms by the round-8 offline replay; the share of requests whose final result went out
+through a one-cell last query and their accuracy, the holds and what was right afterwards; the share of requests
+shown worked examples and their accuracy; the archive's counts (solved by own query / by the solver / unsolved /
+survived the change / carried / re-derived; solver calls); queries per question split executor / system; cost per
+instance; distance to plain Opus 0.555; the VM's load average before and after each wave and the share of queries
+that hit the 10 s limit.
+Rules fixed now: "improved" needs pooled new - pre >= +0.10 AND at least 5 of 6 pairs positive; within +-0.10 is
+"not distinguishable" (reported with its sign and the number of positive pairs). **Load rule:** a wave in which more
+than 8% of all queries of its four runs (executor and system) hit the 10 s limit is discarded whole and run again
+once under a new letter; if the repetition exceeds 8% as well it is kept and flagged. No wave is started while the
+VM's 1-minute load average is 6 or more. A run that dies on a provider error or persistent refusal is restarted from
+the beginning (3 attempts); no rewording, no fallback model.

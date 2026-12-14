@@ -834,7 +834,7 @@ def test_archive_solves_by_probe_shows_examples_reads_the_cell_and_survives_a_ch
     script = [
         act("count", "QUERY", "SELECT count(*) AS n FROM things_a"), act("done", "ANSWER", "4"), "nothing",
         cand((1, "SELECT 3"), (1, "SELECT count(*) FROM things_a WHERE amt > 0 AND id < 4"), (1, "SELECT count(*) FROM things_a WHERE flag = 'true'")),
-        act("list", "QUERY", "SELECT id, amt FROM things_b ORDER BY id"), act("done", "ANSWER", "52.5"),      # held: a larger result
+        act("list", "QUERY", "SELECT a.id, a.amt, a.flag, b.id AS id2, b.amt AS amt2 FROM things_a a, things_b b ORDER BY 1, 4"), act("done", "ANSWER", "52.5"),      # held: a larger result
         act("one cell", "QUERY", "SELECT sum(amt) AS s FROM things_b"), act("done", "ANSWER", "52.50"), "nothing",
         act("look", "QUERY", "SELECT name FROM sqlite_master"), act("q", "QUERY", "SELECT max(amt) AS m FROM things_b"), act("done", "ANSWER", "40"), "nothing",
         cand((1, "SELECT count(*) FROM things_a WHERE is_on = 'true'")),

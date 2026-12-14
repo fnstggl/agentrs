@@ -574,7 +574,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                     return arc.DIFF_HOLD.format(cell=cell, ans=ans)
                 row["final"] = "own_after_diff"
                 return None
-            if cells and "scalar" not in self._held and "nohold" not in self.arch:
+            if len(cells) > arc.HOLD_CELLS and "scalar" not in self._held and "nohold" not in self.arch:
                 self._held.add("scalar")
                 self._events.append("scalar:hold")
                 row["hold"] = True

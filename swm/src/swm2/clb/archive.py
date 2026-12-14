@@ -44,6 +44,8 @@ BATCH_MAX = 9         # queries per probe
 EX_K = 10             # worked examples shown to the executor (offline: the reading of a wrong answer is fully covered by 4 examples in 19%, by the whole archive in 31%)
 OPEN_MAX = 6          # open tests sent to the solver in one call
 CARRY_MAX = 8         # carried tests the solver is asked to re-derive after a change
+HOLD_CELLS = 8        # a final result after a last result of more cells than this is held once (offline: the value was
+                      # read off wrongly after 3% of last results of 2-3 cells, 7% of 4-8, 10% of 9-20, 22% of larger ones)
 SMALL = 12            # a whole number up to this is weak evidence when reproduced (many queries return it)
 _HEAD = re.compile(r"^\s*(select|with)\b", re.I)
 _WORD = re.compile(r"[A-Za-z][A-Za-z']{2,}|\d+(?:\.\d+)?")
@@ -367,9 +369,12 @@ EXECUTOR_RULE = """- WORKED EXAMPLES (with the request, when present) are earlie
   shown. Where an example reads the same entities or fields as this request needs, read them the SAME way (the same
   field among look-alikes, the same unit conversion, the same decoding, the same exclusions) and build your query
   by editing the closest example. An example marked "re-derived" reproduces a value from before a change.
-- Your LAST query before the final result must return EXACTLY the result: one row, one column, computed and rounded
-  in the query as the request asks. The system submits that cell. Do the whole computation in ONE query whenever
-  the examples and MEMORY already tell you how to read the data: a request answered by one query costs least.
+- Make the query that produces the final result return EXACTLY the result: one row, one column, computed and
+  rounded in the query as the request asks; the system then submits that cell and the query becomes a worked
+  example. Do the whole computation in ONE such query whenever the examples and MEMORY already tell you how to read
+  the data. Do not add a query only for this when a small result already shows the value unambiguously; but never
+  read a final result off a listing of many rows or values: there, one more query that returns only the result is
+  worth its cost.
 """
 SCALAR_HOLD = ("Not submitted yet: your last query returned {shape}, and the final result must be read off by the "
                "system, not by eye. Send ONE query that returns exactly the result -- one row, one column, computed "
