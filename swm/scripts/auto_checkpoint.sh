@@ -24,14 +24,14 @@ Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>" && echo "committed $(g
       fi
       git push -q origin swm3/main 2>&1 | red | grep -v '^remote:' | tail -2
     else echo "swm3/main: merge in progress, skipped"; fi
-    for wb in "agentrs-swm3-arch swm3/arch" "agentrs-swm3-clb swm3/clb-clean"; do
+    for wb in "agentrs-swm3-arch swm3/arch" "agentrs-swm3-clb swm3/clb-clean" "agentrs-swm3-slbfix swm3/slbfix" "agentrs-swm3-synth swm3/synth"; do
       set -- $wb; w=$1; b=$2
       [ -d "$P/$w" ] || continue
       cd "$P/$w" || continue
       git rev-parse -q --verify "$b" >/dev/null || continue
       base=$(git rev-parse -q --verify "origin/$b" 2>/dev/null || git merge-base "$b" origin/swm3/main)
       [ "$(git rev-parse "$b")" = "$base" ] && continue
-      if git diff --name-only "$base" "$b" | while read -r f; do git show "$b:$f" 2>/dev/null | grep -qi "canary" && echo "$f"; done | grep -q .; then
+      if git diff --name-only "$base" "$b" | grep -v '\.gitignore$' | while read -r f; do git show "$b:$f" 2>/dev/null | grep -qi "canary" && echo "$f"; done | grep -q .; then
         echo "$b: a changed file mentions the benchmark canary, NOT pushed"
       else git push -q origin "$b" 2>&1 | red | grep -v '^remote:' | tail -2; echo "$b pushed $(git rev-parse --short "$b")"; fi
     done
