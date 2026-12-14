@@ -1,0 +1,207 @@
+{
+ "banking_l2/r1": {
+  "n": 74,
+  "hidden": 94.3,
+  "n_hidden": 35,
+  "fs": 100.0,
+  "n_fs": 39,
+  "offline_hidden": 94.3,
+  "offline_fs": 100.0,
+  "rules_live_hidden": 71.4,
+  "by_source": {
+   "program-split/agreed|FS": [
+    1,
+    100.0
+   ],
+   "program-split/executed|H": [
+    1,
+    0.0
+   ],
+   "program-unanimous/agreed|FS": [
+    36,
+    100.0
+   ],
+   "program-unanimous/agreed|H": [
+    2,
+    50.0
+   ],
+   "program-unanimous/executed|FS": [
+    2,
+    100.0
+   ],
+   "program-unanimous/executed|H": [
+    32,
+    100.0
+   ]
+  },
+  "gaps": [],
+  "oracle_wrong_env_right": 0,
+  "cost": 0.129
+ },
+ "banking_l2/r2": {
+  "n": 74,
+  "hidden": 100.0,
+  "n_hidden": 35,
+  "fs": 100.0,
+  "n_fs": 39,
+  "offline_hidden": 100.0,
+  "offline_fs": 100.0,
+  "rules_live_hidden": 42.9,
+  "by_source": {
+   "program-unanimous/agreed|FS": [
+    38,
+    100.0
+   ],
+   "program-unanimous/executed|FS": [
+    1,
+    100.0
+   ],
+   "program-unanimous/executed|H": [
+    35,
+    100.0
+   ]
+  },
+  "gaps": [],
+  "oracle_wrong_env_right": 0,
+  "cost": 0.133
+ },
+ "banking_l2/r3": {
+  "n": 74,
+  "hidden": 100.0,
+  "n_hidden": 35,
+  "fs": 100.0,
+  "n_fs": 39,
+  "offline_hidden": 100.0,
+  "offline_fs": 100.0,
+  "rules_live_hidden": 74.3,
+  "by_source": {
+   "program-unanimous/agreed|FS": [
+    37,
+    100.0
+   ],
+   "program-unanimous/agreed|H": [
+    1,
+    100.0
+   ],
+   "program-unanimous/executed|FS": [
+    2,
+    100.0
+   ],
+   "program-unanimous/executed|H": [
+    34,
+    100.0
+   ]
+  },
+  "gaps": [],
+  "oracle_wrong_env_right": 0,
+  "cost": 0.128
+ },
+ "retail_l1/r1": {
+  "n": 44,
+  "hidden": 100.0,
+  "n_hidden": 20,
+  "fs": 95.8,
+  "n_fs": 24,
+  "offline_hidden": 100.0,
+  "offline_fs": 95.8,
+  "rules_live_hidden": 70.0,
+  "by_source": {
+   "program-unanimous/agreed|FS": [
+    23,
+    100.0
+   ],
+   "program-unanimous/agreed|H": [
+    1,
+    100.0
+   ],
+   "program-unanimous/executed|FS": [
+    1,
+    0.0
+   ],
+   "program-unanimous/executed|H": [
+    19,
+    100.0
+   ]
+  },
+  "gaps": [],
+  "oracle_wrong_env_right": 0,
+  "cost": 0.062
+ },
+ "retail_l1/r2": {
+  "n": 44,
+  "hidden": 95.0,
+  "n_hidden": 20,
+  "fs": 100.0,
+  "n_fs": 24,
+  "offline_hidden": 100.0,
+  "offline_fs": 100.0,
+  "rules_live_hidden": 100.0,
+  "by_source": {
+   "program-split/agreed|FS": [
+    2,
+    100.0
+   ],
+   "program-split/executed|H": [
+    1,
+    100.0
+   ],
+   "program-unanimous/agreed|FS": [
+    22,
+    100.0
+   ],
+   "program-unanimous/executed|H": [
+    19,
+    94.7
+   ]
+  },
+  "gaps": [
+   {
+    "ref": "w0t016",
+    "cat": "hidden",
+    "score": 0.0,
+    "source": "program-unanimous",
+    "final": "executed",
+    "agreement": 1.0,
+    "exec_error": null,
+    "live_decision_is_offline_decision": true,
+    "live_decision_in_oracle": true,
+    "lookups_live": 4,
+    "lookups_recorded": 2,
+    "sys_lookups": 0,
+    "live": "[[\"return_delivered_order_items\", {\"item_ids\": [\"2684656321\"], \"order_id\": \"#W9500198\", \"payment_method_id\": \"gift_card_5617098\", \"reason\": \"no longer needed\"}]]",
+    "offline": "[[\"return_delivered_order_items\", {\"item_ids\": [\"2684656321\"], \"order_id\": \"#W9500198\", \"payment_method_id\": \"gift_card_5617098\", \"reason\": \"no longer needed\"}]]",
+    "finished": true,
+    "stopped": "final"
+   }
+  ],
+  "oracle_wrong_env_right": 0,
+  "cost": 0.062
+ },
+ "retail_l1/r3": {
+  "n": 44,
+  "hidden": 100.0,
+  "n_hidden": 20,
+  "fs": 100.0,
+  "n_fs": 24,
+  "offline_hidden": 100.0,
+  "offline_fs": 100.0,
+  "rules_live_hidden": 85.0,
+  "by_source": {
+   "program-split/executed|H": [
+    1,
+    100.0
+   ],
+   "program-unanimous/agreed|FS": [
+    24,
+    100.0
+   ],
+   "program-unanimous/executed|H": [
+    19,
+    100.0
+   ]
+  },
+  "gaps": [],
+  "oracle_wrong_env_right": 0,
+  "cost": 0.066
+ }
+}

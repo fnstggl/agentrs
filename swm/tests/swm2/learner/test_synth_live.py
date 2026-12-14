@@ -1,0 +1,282 @@
+"""R3P (swm2.synth.live): the live suite, the gate, split exploration, the guard and the change-point scan.
+Programs here are written by the test and run by a test runner in-process; the live arm runs proposals in the
+sandbox only (``execbox``)."""
+from __future__ import annotations
+
+import json
+import types
+
+from swm2.synth import live as sl
+from swm2.synth import suite as S
+
+
+def runner(src, requests):
+    env: dict = {}
+    exec(src, env)  # noqa: S102 -- test-authored programs
+    out = []
+    for r in requests:
+        try:
+            out.append({"out": env["decide"](r)})
+        except Exception as e:  # noqa: BLE001
+            out.append({"err": str(e)})
+    return out
+
+
+def prog(limit: int, reason: str = "over_limit") -> str:
+    return (f"LIMIT = {limit}\n"
+            "def decide(request):\n"
+            "    c = next(x['result'] for x in request['lookups'] if x['tool'] == 'get_case_details')\n"
+            "    if c['amount'] > LIMIT:\n"
+            f"        return {{'tool': 'escalate_case', 'args': {{'case_id': c['case_id'], 'reason': '{reason}'}}}}\n"
+            "    return {'tool': 'approve_case', 'args': {'case_id': c['case_id']}}\n")
+
+
+def is_read(name, args):
+    return name.startswith(("get_", "read_"))
+
+
+def trans(i: int, amount: int, decision: str, reason: str | None = None, doc: bool = False):
+    cid = f"CASE-{1000 + i}"
+    t = []
+    if doc:
+        t.append({"action": "read_docs", "args": {"doc": "policy", "section": "cards"}, "ok": True,
+                  "observation": "Card payments above 500 are escalated with reason over_limit. " * 8})
+    t.append({"action": "get_case_details", "args": {"case_id": cid}, "ok": True,
+              "observation": json.dumps({"case_id": cid, "amount": amount, "account_id": f"ACC-{2000 + i}"})})
+    args = {"case_id": cid, **({"reason": reason} if reason else {})}
+    t.append({"action": decision, "args": args, "ok": True, "observation": "ok"})
+    t.append({"action": "finish", "args": {}, "ok": True, "observation": "done"})
+    return f"Current timestamp: {i}\nPlease handle case {cid}.", t
+
+
+def truth(amount: int, limit: int):
+    return ("escalate_case", "over_limit") if amount > limit else ("approve_case", None)
+
+
+def feed(st, i, amount, limit, chat=None, wrong=False):
+    d, r = truth(amount, limit)
+    if wrong:
+        d, r = ("approve_case", None) if d == "escalate_case" else ("escalate_case", "over_limit")
+    ins, t = trans(i, amount, d, r, doc=i == 0)
+    return sl.after_episode(st, instruction=ins, transitions=t, score=0.0 if wrong else 1.0, is_read=is_read,
+                            chat=chat, runner=runner)
+
+
+def state(**opts):
+    return sl.state_of({}, **opts)
+
+
+def test_suite_holds_graded_cases_and_nothing_of_the_grader():
+    st = state()
+    feed(st, 0, 300, 650)
+    feed(st, 1, 900, 650, wrong=True)
+    assert len(st["eps"]) == 2 and len(st["docs"]) == 1
+    assert set(st["eps"][0]) == {"t", "text_full", "reads", "calls_full", "parts", "score"}
+    ins, t = trans(2, 800, "approve_case")
+    bad = S.canon({"tool": "escalate_case", "args": {"case_id": "CASE-1002", "reason_code": "x"}})
+    sl.after_episode(st, instruction=ins, transitions=t, score=0.0, is_read=is_read, chat=None, runner=runner,
+                     rejected=bad)   # a call the environment rejected is a known-wrong decision of that case
+    assert bad in sl.segment_cases(st)[2]["bad"]
+    st["eps"].pop()
+    assert "timestamp" not in st["eps"][0]["text_full"].lower()
+    cases = sl.segment_cases(st)
+    assert [len(c["ok"]) for c in cases] == [1, 0] and [len(c["bad"]) for c in cases] == [0, 1]
+    assert not any(k in json.dumps(cases) for k in ("category", "hidden", "verifier"))
+    sig = sl.signature(cases[0]["ok"][0], cases[0]["request"])
+    assert sig == json.dumps([["approve_case", {}]]) and sl.support(st, sig) == 1   # ids are not part of it
+
+
+def _req(amount=700):
+    return {"text": "Please handle case CASE-1.", "lookups": [
+        {"tool": "get_case_details", "args": {"case_id": "CASE-1"}, "result": {"case_id": "CASE-1", "amount": amount}}]}
+
+
+def _canon(tool, **args):
+    return S.canon({"tool": tool, "args": {"case_id": "CASE-1", **args}})
+
+
+def test_gate_unanimous_needs_cases_and_a_supporting_full_score():
+    st = state()
+    esc, app = _canon("escalate_case", reason="over_limit"), _canon("approve_case")
+    st["eps"] = [{}] * 39
+    d = sl.choose(st, [esc] * 5, app, _req(), serving=True)
+    assert d["source"] == "model" and d["why"] == "gate_n" and d["decision"] is None   # early: the plain agent
+    st["eps"] = [{}] * 40
+    d = sl.choose(st, [esc] * 5, app, _req(), serving=True)
+    assert d["source"] == "program-unanimous-trial" and d["decision"] == esc   # serving: the experiment
+    d = sl.choose(st, [esc] * 5, app, _req(), serving=False)
+    assert d["source"] == "model" and d["why"] == "gate_support"                # test: no override without support
+    st["sig_ok"] = {sl.signature(esc, _req()): 1}
+    for serving in (True, False):
+        d = sl.choose(st, [esc] * 5, app, _req(), serving=serving)
+        assert d["source"] == "program-unanimous" and d["decision"] == esc and d["agreement"] == 1.0
+    assert sl.choose(st, [esc] * 2, app, _req(), serving=True)["why"] == "no_ensemble"
+    assert sl.choose(st, [esc, None, None, None, esc], app, _req(), serving=True)["why"] == "program_error"
+
+
+def test_split_is_exploration_in_serving_and_plurality_at_test():
+    st = state()
+    a, b, c = _canon("approve_case"), _canon("escalate_case", reason="over_limit"), _canon("deny_case", reason="x")
+    st["eps"] = [{}] * 19
+    assert sl.choose(st, [a, a, a, b, b], a, _req(), serving=True)["source"] == "model"
+    st["eps"] = [{}] * 25   # early: the executor's own decision when a surviving program proposes it
+    d = sl.choose(st, [a, a, a, b, b], b, _req(), serving=True)
+    assert (d["source"], d["decision"], d["why"]) == ("program-split", b, "split_model_choice")
+    d = sl.choose(st, [a, a, a, b, b], c, _req(), serving=True)   # ... otherwise a program proposal is tried
+    assert d["decision"] == a and d["why"] == "split_explore" and d["low_conf"]
+    assert sl.choose(st, [a, a, a, b, b], c, _req(), serving=False)["source"] == "model"   # test below the gate
+    st["eps"] = [{}] * 60
+    d = sl.choose(st, [a, a, a, b, c], c, _req(), serving=True)   # 3*2 = 6 refutations expected against 4
+    assert d["decision"] == a
+    d = sl.choose(st, [a, a, b, b, c], b, _req(), serving=False)
+    assert (d["source"], d["decision"], d["low_conf"]) == ("program-split", b, True)
+    assert d["decision"] in (a, b, c)   # never a decision no surviving program proposes
+
+
+class Ctx:
+    def __init__(self, transitions):
+        self.transitions = [types.SimpleNamespace(action=t["action"], args=t["args"], ok=t["ok"],
+                                                  observation=t["observation"]) for t in transitions]
+        self.sources = []
+
+    def execute(self, action, args, source="llm"):
+        obs = json.dumps({"account_id": args.get("account_id"), "standing": "good"}) if action.startswith("get_") else "ok"
+        self.transitions.append(types.SimpleNamespace(action=action, args=args, ok=True, observation=obs))
+        self.sources.append((action, source))
+        return True, obs
+
+
+SCHEMAS = [{"function": {"name": "get_account_details", "parameters": {"required": ["account_id"]}}},
+           {"function": {"name": "get_case_details", "parameters": {"required": ["case_id"]}}},
+           {"function": {"name": "approve_case", "parameters": {"required": ["case_id"],
+                                                                "properties": {"case_id": {"type": "string"}}}}},
+           {"function": {"name": "escalate_case", "parameters": {
+               "required": ["case_id", "reason"], "properties": {"case_id": {"type": "string"}, "reason": {
+                   "type": "string", "enum": ["over_limit", "daily_cap"]}}}}}]
+
+
+def test_guard_completes_the_facts_and_carries_the_decision_out():
+    st = state(n_min=3)
+    for i, amount in enumerate((300, 900, 400, 800)):
+        feed(st, i, amount, 650)
+    st["members"] = [{"seed": i, "src": prog(650), "ok": True} for i in range(5)]
+    ins, t = trans(9, 700, "approve_case")
+    tr: dict = {}
+    ctx = Ctx(t[:1])
+    g = sl.make_guard(st, is_read=is_read, instruction=ins, schemas=SCHEMAS, runner=runner, serving=False, trace=tr)
+    plugin = sl.SynthGuard(g, is_read)
+    assert plugin.veto(ctx, "get_case_details", {"case_id": "CASE-1009"}) is None
+    msg = plugin.veto(ctx, "approve_case", {"case_id": "CASE-1009"})
+    assert sl.EXECUTED in msg and tr["source"] == "program-unanimous" and tr["final"] == "executed"
+    assert ctx.sources == [("get_account_details", "system:lookup"), ("escalate_case", "system:decision")]
+    assert tr["sys_lookups"] == 1 and tr["model_agrees"] is False
+    assert plugin.veto(ctx, "finish", {}) is None        # the executor only closes
+    tr2: dict = {}
+    ctx2 = Ctx(trans(10, 100, "approve_case")[1][:1])
+    g2 = sl.make_guard(st, is_read=is_read, instruction=ins, schemas=SCHEMAS, runner=runner, serving=False, trace=tr2)
+    assert g2(ctx2, "approve_case", {"case_id": "CASE-1010"}) is None and tr2["final"] == "agreed"
+    st["members"][0]["src"] = "def decide(request):\n    raise ValueError('x')\n"   # errors: three must remain
+    st["members"][1]["ok"] = st["members"][2]["ok"] = False
+    tr3: dict = {}
+    g3 = sl.make_guard(st, is_read=is_read, instruction=ins, schemas=SCHEMAS, runner=runner, serving=False, trace=tr3)
+    assert g3(Ctx(t[:1]), "approve_case", {"case_id": "CASE-1009"}) is None
+    assert tr3["source"] == "model" and tr3["why"] == "program_error"
+
+
+def test_a_refuted_program_stops_voting_until_repaired():
+    st = state(first=100)
+    st["members"] = [{"seed": 0, "src": prog(650), "ok": True}, {"seed": 1, "src": prog(450), "ok": True}]
+    out = feed(st, 0, 500, 650)       # approve at 500 scored 100: the 450 program is refuted
+    assert out["refuted"] == 1 and [m["ok"] for m in st["members"]] == [True, False]
+    assert st["members"][0]["good_n"] == 1
+
+
+class Chat:
+    """A proposer that answers every repair with the program for limit 450."""
+    def __init__(self):
+        self.calls = 0
+
+    def chat(self, msgs, **kw):
+        self.calls += 1
+        return types.SimpleNamespace(text=f"```python\n{prog(450)}```", usage=types.SimpleNamespace(cost_usd=0.01))
+
+
+def test_split_scan_finds_the_position():
+    f_old = [False] * 40 + [False, True, False, True, True, False]
+    f_new = [False, True, False, False, True] + [False] * 41
+    sc = sl.split_scan(f_old, f_new)
+    assert sc["min"] == 0 and sc["tau"] == 5 and sc["tau_last"] == 41 and sc["old_only"] == 3 and sc["new_only"] == 2
+    assert sc["new_fails_before"] == 2
+
+
+def test_policy_change_closes_the_segment_instead_of_special_cases():
+    st = state(first=1000, seg_min=30)
+    amounts = [300, 500, 600, 700, 900, 550, 480, 620] * 5          # 40 cases under limit 650
+    for i, a in enumerate(amounts):
+        feed(st, i, a, 650)
+    st["members"] = [{"seed": i, "src": prog(650), "ok": True, "good_src": prog(650), "good_n": 40, "stuck": 0}
+                     for i in range(5)]
+    for j, a in enumerate([300, 500, 600, 700, 550, 480, 620, 900]):  # the limit is now 450
+        out = feed(st, 40 + j, a, 450)
+    assert not sl.alive(st) and sum(st["recent"]) >= 3     # the old programs fail on the new cases
+    chat = Chat()
+    rec = sl.resynth(st, chat, runner)
+    # a time-blind repair cannot fit both periods (500 approved before, escalated after): the scan splits
+    assert rec["change"]["accepted"] and rec["change"]["votes"] == 5
+    assert st["seg_start"] == 40 and st["segments"][0]["end"] == 40 and st["segments"][0]["programs"][0] == prog(650)
+    assert len(sl.alive(st)) == 5 and all("LIMIT = 450" in m["src"] for m in st["members"])
+    assert st["cost_usd"] > 0 and st["rounds"][-1]["alive"] == 5
+
+
+def test_roster_bound_rejects_per_entity_exceptions():
+    from swm2.synth import loop as L
+    st = state()
+    for i in range(12):
+        feed(st, i, 300, 650)
+    cases = sl.segment_cases(st)
+    src = prog(650) + "SPECIAL = " + repr([f"ACC-{2000 + i}" for i in range(6)]) + "\n"
+    obj = sl.docs_obj(st, cases)
+    assert len(L.roster_ids(src, obj, cases)) == 6
+    r = L.synthesize(None, obj, runner=runner, start=src, roster_max=4, max_iters=0)
+    assert not r["consistent"] and r["lint"]
+    assert L.synthesize(None, obj, runner=runner, start=prog(650), roster_max=4, max_iters=0)["stop"] == "kept"
+
+
+def test_outputs_are_held_against_the_tool_schemas():
+    st = state()
+    sl.note_tools(st, SCHEMAS, is_read)
+    assert set(st["tools"]) == {"approve_case", "escalate_case"}          # read tools are not decision tools
+    ok = {"tool": "escalate_case", "args": {"case_id": "C", "reason": "over_limit"}}
+    assert sl.invalid(ok, st["tools"]) is None and sl.invalid([ok], st["tools"]) is None
+    assert "no argument 'reason_code'" in sl.invalid({"tool": "escalate_case", "args": {"case_id": "C", "reason_code": "x"}}, st["tools"])
+    assert "must be one of" in sl.invalid({"tool": "escalate_case", "args": {"case_id": "C", "reason": "x"}}, st["tools"])
+    assert "needs argument" in sl.invalid({"tool": "escalate_case", "args": {"case_id": "C"}}, st["tools"])
+    assert "unknown decision tool" in sl.invalid({"tool": "refuse", "args": {}}, st["tools"])
+    run = sl.checked(runner, st["tools"])
+    res = run(prog(650, reason="nope"), [_req(700), _req(100)])
+    assert "err" in res[0] and "invalid call" in res[0]["err"] and res[1]["out"]["tool"] == "approve_case"
+
+
+def test_the_system_closes_a_request_it_decided_when_asked_to():
+    st = state(n_min=3, close=True)
+    for i, amount in enumerate((300, 900, 400, 800)):
+        feed(st, i, amount, 650)
+    assert sl.closing_call(st) == ("finish", {})          # how full-score cases were closed
+    st["members"] = [{"seed": i, "src": prog(650), "ok": True} for i in range(5)]
+    ins, t = trans(9, 700, "approve_case")
+    ctx, tr = Ctx(t[:1]), {}
+    g = sl.make_guard(st, is_read=is_read, instruction=ins, schemas=SCHEMAS, runner=runner, serving=False, trace=tr)
+    assert sl.EXECUTED in g(ctx, "approve_case", {"case_id": "CASE-1009"})
+    assert [a for a, s_ in ctx.sources if s_ == "system:decision"] == ["escalate_case", "finish"] and tr["closed"]
+
+
+def test_flush_repairs_refuted_programs_before_the_snapshot():
+    st = state(first=2, k=2)
+    st["members"] = [{"seed": 0, "src": prog(450), "ok": True, "stuck": 0}, {"seed": 1, "src": prog(650), "ok": True, "stuck": 0}]
+    for i, a in enumerate((300, 400, 440, 900)):
+        feed(st, i, a, 450)
+    assert sl.flush(st, Chat(), runner) is None                       # nothing refuted: no model call
+    feed(st, 4, 500, 450)                                             # the last served request refutes one program
+    assert [m["ok"] for m in st["members"]] == [True, False] and st["last_synth"] == 0
+    rec = sl.flush(st, Chat(), runner)
+    assert rec["alive"] == 2 and all(m["ok"] for m in st["members"]) and sl.flush(st, None, runner) is None

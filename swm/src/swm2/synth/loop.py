@@ -50,7 +50,11 @@ def material(obj: dict[str, Any], cases: list[dict[str, Any]]) -> str:
     docs = "\n\n".join(f"### read_docs {json.dumps(d['args'])}\n{d['text']}" for d in obj["docs"])
     rows = "\n".join(json.dumps(S.shown(c), separators=(",", ":"), ensure_ascii=False) for c in cases)
     n_ok = sum(1 for c in cases if c["ok"])
-    return (f"# Documents\n\n{docs}\n\n# Decision calls seen so far (one example of each)\n\n{forms(cases)}\n\n"
+    tools = ""
+    if obj.get("tools"):   # the live arm: the environment's own tool schemas (what the executor is given)
+        tools = ("# Decision tools (the call interface: exact argument names, allowed values)\n\n" + "\n".join(
+            f"- {n}: {json.dumps(t, ensure_ascii=False)}" for n, t in sorted(obj["tools"].items())) + "\n\n")
+    return (f"# Documents\n\n{docs}\n\n{tools}# Decision calls seen so far (one example of each)\n\n{forms(cases)}\n\n"
             f"# Experience: {len(cases)} graded cases ({n_ok} with a decision that scored 100, {len(cases) - n_ok} "
             f"with only decisions that scored 0)\n\nOne JSON object per line: id, request, scored_100, scored_0. In "
             f"this listing, members of large collections that the request does not mention are left out ('...'); "
@@ -106,8 +110,8 @@ def feedback(cases: list[dict[str, Any]], ev: list[dict[str, Any]], lint: list[s
     fails.sort(key=lambda e: (e["verdict"] != "none", not by[e["id"]]["ok"]))
     lines = []
     if lint:
-        lines.append("REJECTED: the program names identifiers of single requests: " + ", ".join(lint[:8]) +
-                     ". Replace them by rules over attributes.")
+        lines.append("REJECTED: the program names identifiers of single requests, or too many particular entities: "
+                     + ", ".join(lint[:8]) + ". Replace them by rules over attributes.")
     lines.append(f"The program is inconsistent with {len(fails)} of {len(cases)} cases "
                  f"(failing counts of your programs so far: {', '.join(map(str, hist))}).")
     for e in fails[:limit]:
@@ -124,12 +128,28 @@ def feedback(cases: list[dict[str, Any]], ev: list[dict[str, Any]], lint: list[s
     return "\n".join(lines)
 
 
+def roster_ids(src: str, obj: dict[str, Any], cases: list[dict[str, Any]]) -> list[str]:
+    """Entity identifiers a program names (id-shaped tokens of the program that occur in the requests or lookups of
+    the suite and in no document): its rosters and special cases. The parsimony bound of the live arm is on their
+    number -- a policy change must not be explained by per-entity exceptions."""
+    doc = " ".join(d["text"] for d in obj["docs"])
+    blob = " ".join(c["request"]["text"] + json.dumps(c["request"]["lookups"], default=str) for c in cases)
+    return sorted({t for t in _ID_RE.findall(src) if len(t) >= 5 and t in blob and t not in doc})
+
+
+CHANGE_NOTE = ("\n\nNOTE: the policy in force may have CHANGED recently. The cases listed are the ones graded since "
+               "the suspected change. The program you are shown first was consistent with everything before it: keep "
+               "it and edit only what these cases require (a moved threshold, a changed constant or precedence).")
+
+
 def synthesize(chat: Any, obj: dict[str, Any], *, runner: Callable[..., list[dict[str, Any]]], seed: int = 0,
-               max_iters: int = 8, max_tokens: int = 16000, log: Callable[[str], None] = lambda s: None
-               ) -> dict[str, Any]:
+               max_iters: int = 8, max_tokens: int = 16000, log: Callable[[str], None] = lambda s: None,
+               start: str | None = None, roster_max: int | None = None, note: str = "") -> dict[str, Any]:
+    """``start``: warm start -- a previous program; it is checked first (no model call when it is still consistent)
+    and otherwise REPAIRED from its failing cases. ``roster_max``: parsimony bound on ``roster_ids``."""
     cases = list(obj["cases"])
     random.Random(seed).shuffle(cases)
-    first = material(obj, cases)
+    first = material(obj, cases) + note
     ids = single_ids(obj, cases)
     hist: list[int] = []
     best: dict[str, Any] | None = None
@@ -137,13 +157,39 @@ def synthesize(chat: Any, obj: dict[str, Any], *, runner: Callable[..., list[dic
     fb: str | None = None
     iters = []
     stop = "budget"
+
+    def judge(src: str, it: int) -> tuple[int, list[str], list[dict[str, Any]]]:
+        nonlocal best
+        lint = sorted(t for t in ids if t in src)
+        ros = roster_ids(src, obj, cases) if roster_max is not None else []
+        if roster_max is not None and len(ros) > roster_max:
+            lint = lint + [f"(more than {roster_max} entity ids: {', '.join(ros[:10])})"]
+        ev = evaluate(src, cases, runner)
+        n_fail = sum(1 for e in ev if e["verdict"] not in ("ok", "open"))
+        hist.append(n_fail)
+        rec = {"iter": it, "fail": n_fail, "lint": len(lint), "roster": len(ros), **size(src),
+               "verdicts": {v: sum(1 for e in ev if e["verdict"] == v) for v in ("ok", "open", "miss", "bad", "none")}}
+        iters.append(rec)
+        log(f"iter {it}: fail {n_fail}/{len(cases)} lint {len(lint)} loc {rec['loc']}")
+        key = (len(lint) > 0, n_fail)
+        if best is None or key < best["key"]:
+            best = {"key": key, "src": src, "iter": it, "ev": ev, "lint": lint}
+        return n_fail, lint, ev
+
+    if start:
+        n_fail, lint, ev = judge(start, 0)
+        if n_fail == 0 and not lint:
+            stop = "kept"
+            max_iters = 0
+        else:
+            last_src, fb = start, feedback(cases, ev, lint, hist)
     for it in range(1, max_iters + 1):
         msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": first}]
         if last_src is not None:
             msgs += [{"role": "assistant", "content": f"```python\n{last_src}\n```"}, {"role": "user", "content": fb}]
         try:
-            r = chat.chat(msgs, purpose="synth_propose" if it == 1 else "synth_repair", max_tokens=max_tokens,
-                          meta={"iter": it, "seed": seed})
+            r = chat.chat(msgs, purpose="synth_propose" if last_src is None else "synth_repair",
+                          max_tokens=max_tokens, meta={"iter": it, "seed": seed})
         except Exception as e:  # noqa: BLE001 -- budget cap or API failure ends this synthesis, the best is kept
             stop = f"error: {type(e).__name__}: {str(e)[:200]}"
             break
@@ -153,17 +199,8 @@ def synthesize(chat: Any, obj: dict[str, Any], *, runner: Callable[..., list[dic
             if last_src is None:
                 last_src, fb = "def decide(request):\n    return None", "Your answer held no ```python block with `decide`. Send the complete program."
             continue
-        lint = sorted(t for t in ids if t in src)
-        ev = evaluate(src, cases, runner)
-        n_fail = sum(1 for e in ev if e["verdict"] not in ("ok", "open"))
-        hist.append(n_fail)
-        rec = {"iter": it, "fail": n_fail, "lint": len(lint), **size(src),
-               "verdicts": {v: sum(1 for e in ev if e["verdict"] == v) for v in ("ok", "open", "miss", "bad", "none")}}
-        iters.append(rec)
-        log(f"iter {it}: fail {n_fail}/{len(cases)} lint {len(lint)} loc {rec['loc']}")
+        n_fail, lint, ev = judge(src, it)
         key = (len(lint) > 0, n_fail)
-        if best is None or key < best["key"]:
-            best = {"key": key, "src": src, "iter": it, "ev": ev, "lint": lint}
         if n_fail == 0 and not lint:
             stop = "consistent"
             break
@@ -176,8 +213,8 @@ def synthesize(chat: Any, obj: dict[str, Any], *, runner: Callable[..., list[dic
     if best is None:
         return {"stop": stop, "iters": iters, "program": None, "consistent": False, "n_cases": len(cases)}
     by = {c["id"]: c for c in cases}
-    resid = [{"id": e["id"], "verdict": e["verdict"], "cat": by[e["id"]]["meta"]["cat"],
-              "multi": by[e["id"]]["meta"]["multi"]} for e in best["ev"] if e["verdict"] not in ("ok", "open")]
+    resid = [{"id": e["id"], "verdict": e["verdict"], "cat": by[e["id"]]["meta"].get("cat"),
+              "multi": by[e["id"]]["meta"].get("multi")} for e in best["ev"] if e["verdict"] not in ("ok", "open")]
     return {"stop": stop, "iters": iters, "program": best["src"], "best_iter": best["iter"],
             "consistent": not resid and not best["lint"], "residual": resid, "lint": best["lint"],
             "n_cases": len(cases), **size(best["src"])}

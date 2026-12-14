@@ -232,6 +232,16 @@ class SWMConfig:
     # table, derives unsolved regions, tries one candidate decision per request in serving, writes the rules of
     # the wins, carries rule-determined decisions out itself and delivers the rules per request type.
     rules_explore: bool = False
+    # synth (arm R3P, swm2.synth.live): experience as a test suite, knowledge as an ensemble of synth_k executable
+    # policy programs re-synthesised every synth_every graded cases; the decision is made in code when the ensemble
+    # is unanimous and the gate (synth_n_min cases, a supporting full score) is met; splits are the exploration.
+    synth: bool = False
+    synth_k: int = 5
+    synth_every: int = 10
+    synth_n_min: int = 40
+    synth_explore_min: int = 20
+    synth_close: bool = False    # the system also makes the closing call after a decision it carried out
+    synth_support_min: int = 1   # full scores a unanimous decision's signature needs (0: unanimity alone decides)
     # <<< SWM3 block-level reasoning learner <<<
 
     def protocol(self, dev: Any = None) -> dict[str, Any]:
@@ -614,6 +624,7 @@ class SWMv2:
         sp = call(self.skills, "plugin", task)
         if sp is not None:
             out.append(sp)
+        if sp is not None or cfg.synth:
             own_guard = self._rules_guard(sp, task, trace, keyer)
             if own_guard is not None:
                 out.append(own_guard)
@@ -632,6 +643,22 @@ class SWMv2:
     def _rules_guard(self, sp: Any, task: Task, trace: dict[str, Any], keyer: Any) -> Any:
         """SWM3 ``rules_guard``: give the skills plugin the settled-rule precondition of compiled act skills."""
         lb = self.state.get("l2_block") or {}
+        if self.config.synth:   # R3P: the program ensemble owns the decision (also of compiled act skills)
+            from swm2.synth import live as sl  # noqa: PLC0415
+            cfg = self.config
+            st = sl.state_of(self.state, k=cfg.synth_k, every=cfg.synth_every, n_min=cfg.synth_n_min,
+                             explore_min=cfg.synth_explore_min)
+            st["opts"]["support_min"] = int(cfg.synth_support_min)
+            st["opts"]["close"] = bool(cfg.synth_close)
+            is_read = lambda n, a: bool(self.wm.is_read(keyer(n, a)[0]))  # noqa: E731
+            env = getattr(self, "_synth_env", None)
+            guard = sl.make_guard(st, is_read=is_read, instruction=task.instruction,
+                                  schemas=env.tool_schemas() if env is not None else [],
+                                  runner=self._synth_runner(), serving=bool(trace.get("learn")),
+                                  trace=trace.setdefault("synth", {}))
+            if sp is not None:
+                sp.decision_guard = guard
+            return sl.SynthGuard(guard, is_read)
         if self.config.rules_guard and self.config.rules_explore and lb.get("xp") is not None:
             from swm2.learner.block import make_parts_note  # noqa: PLC0415
             from swm2.learner.explore_run import XGuard, make_xguard  # noqa: PLC0415
@@ -656,6 +683,13 @@ class SWMv2:
                     self.state["l2_block"], is_read=is_read, instruction=task.instruction,
                     trace=trace["rules_guard"]))
         return None
+
+    def _synth_runner(self) -> Any:
+        r = getattr(self, "synth_runner", None)   # tests inject one; otherwise the sandbox, and only the sandbox
+        if r is None:
+            from swm2.synth import execbox  # noqa: PLC0415
+            r = execbox.run_program
+        return r
 
     def _controlled_plugins(self, task: Task, *, dev: Any, env: Any, trace: dict[str, Any], scope: str,
                             ctx: dict[str, Any], keyer: Any) -> list[Any]:
@@ -682,6 +716,7 @@ class SWMv2:
         skill_tools: list[Any] = []
         if sp is not None:
             out.append(sp)
+        if sp is not None or cfg.synth:
             own_guard = self._rules_guard(sp, task, trace, keyer)
             if own_guard is not None:
                 out.append(own_guard)
@@ -768,6 +803,7 @@ class SWMv2:
         u0 = self.usage.as_dict()
         self._journal("task_start", episode=epid, ref=ref, t=t, repo_head=self.repo.head)
         call(self.skills, "ensure_bound", self, dev)  # SWM3 skills: bind by itself when a dev is available
+        self._synth_env = env
         plugins = self.plugins(task2, dev=dev, env=env, trace=trace, episode=ep_ev)
         wm_rt = next((p for p in plugins if isinstance(p, WorldModelRuntime)), None)
         proto = cfg.protocol(dev)
@@ -899,6 +935,16 @@ class SWMv2:
                                                    if n_pending >= cfg.l2_block else
                                                    {"block": None, "stopped": "pending", "pending": n_pending})
         # <<< SWM3 block learner <<<
+        if learn and cfg.synth:   # R3P: the graded case joins the suite; programs are re-checked / re-synthesised
+            from swm2.synth import live as sl  # noqa: PLC0415
+            rec["synth"] = sl.after_episode(
+                sl.state_of(self.state), instruction=task.instruction,
+                transitions=[x.as_dict() for x in ep.transitions], score=fb.score,
+                is_read=lambda name, a: bool(self.wm.is_read(dev.action_key(name, a)[0])),
+                chat=getattr(self, "synth_llm", None), runner=self._synth_runner(),
+                rejected=(trace.get("synth") or {}).get("rejected"),
+                log=lambda s_: self._journal("synth", episode=epid, note=s_))
+            trace.setdefault("synth", {})["learn"] = rec["synth"]
         # >>> SWM3 skills: per-episode measurement, then the automatic acquisition job (swm2.skills.auto) >>>
         from swm2.skills.metrics import episode_metrics  # noqa: PLC0415
         rec["skills"] = trace["skills"] = episode_metrics(ep)
@@ -1044,6 +1090,14 @@ class SWMv2:
                       ops=out.get("ops"), rules=out.get("rules"), settled=out.get("settled"), flush=flush,
                       briefing_tokens=out.get("briefing_tokens"))
         return out
+
+    def flush_synth(self) -> dict[str, Any] | None:
+        """R3P: repair refuted programs at the end of a window's stream, before the snapshot (swm2.synth.live.flush)."""
+        if not self.config.synth or self.state.get("synth") is None:
+            return None
+        from swm2.synth import live as sl  # noqa: PLC0415
+        return sl.flush(self.state["synth"], getattr(self, "synth_llm", None), self._synth_runner(),
+                        log=lambda s_: self._journal("synth", note=s_))
 
     def flush_block(self) -> dict[str, Any] | None:
         """Close a partial block (end of a learning stream): one session over the pending episodes, if any. The
