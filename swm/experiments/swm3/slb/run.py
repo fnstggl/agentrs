@@ -404,7 +404,8 @@ def episode_row(rec: dict[str, Any], env: Any, root: Path) -> dict[str, Any]:
         sy = tr["synth"]
         row["synth"] = {**{k: sy.get(k) for k in ("source", "why", "final", "agreement", "n_alive", "candidates",
                                                   "suite_n", "segment_n", "support", "low_conf", "sys_lookups",
-                                                  "model_agrees", "exec_error")},
+                                                  "model_agrees", "exec_error", "closed", "close_held")},
+                        "provisional": (sy.get("learn") or {}).get("provisional"),
                         "cost_usd": (sy.get("learn") or {}).get("cost_usd"),
                         "refuted": (sy.get("learn") or {}).get("refuted"),
                         "round": (sy.get("learn") or {}).get("round")}

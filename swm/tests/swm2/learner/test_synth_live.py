@@ -228,7 +228,7 @@ def test_policy_change_closes_the_segment_instead_of_special_cases():
     chat = Chat()
     rec = sl.resynth(st, chat, runner)
     # a time-blind repair cannot fit both periods (500 approved before, escalated after): the scan splits
-    assert rec["change"]["accepted"] and rec["change"]["votes"] == 5 and rec["change"]["no_split_cost"] >= 3
+    assert rec["change"]["accepted"] and rec["change"]["votes"] == 5 and rec["change"]["split_adds"] == [0] * 5
     assert st["seg_start"] == 40 and st["segments"][0]["end"] == 40 and st["segments"][0]["programs"][0] == prog(650)
     assert len(sl.alive(st)) == 5 and all("LIMIT = 450" in m["src"] for m in st["members"])
     assert st["cost_usd"] > 0 and st["rounds"][-1]["alive"] == 5
@@ -273,7 +273,7 @@ def test_no_split_on_thin_evidence_or_when_a_no_split_program_exists():
     st = _changed([500, 600, 550, 480, 620, 520])
     rec = sl.resynth(st, Chat(), runner)
     assert rec["change"]["accepted"] is False and rec["change"]["thin"] == 5 and st["seg_start"] == 0
-    # (3) full evidence for a split, but ONE member explains the whole segment without it (cost 0 < split_cost)
+    # (3) full evidence for a split, but a member explains the whole segment without it, adding nothing to its anchor
     st = _changed([500, 300, 600, 700, 550, 480, 620, 900, 520])
     both = ("def decide(request):\n"
             "    c = next(x['result'] for x in request['lookups'] if x['tool'] == 'get_case_details')\n"
@@ -281,11 +281,17 @@ def test_no_split_on_thin_evidence_or_when_a_no_split_program_exists():
             "    if c['amount'] > lim:\n"
             "        return {'tool': 'escalate_case', 'args': {'case_id': c['case_id'], 'reason': 'over_limit'}}\n"
             "    return {'tool': 'approve_case', 'args': {'case_id': c['case_id']}}\n")
-    st["members"][0].update(src=both, ok=True)
-    st["members"][1].update(src=both, ok=True)
+    st["members"][0].update(src=both, ok=True, anchor_src=prog(650))
     rec = sl.resynth(st, Chat(), runner)
-    assert len(sl.alive(st)) == 2 and rec["change"]["votes"] == 3 and rec["change"]["accepted"] is False
-    assert rec["change"]["why"] == "a no-split program is cheaper" and st["seg_start"] == 0
+    assert len(sl.alive(st)) == 1 and rec["change"]["votes"] == 5 and rec["change"]["accepted"] is False
+    assert rec["change"]["why"] == "a no-split program is as simple" and rec["change"]["no_split_adds"] == [0]
+    assert st["seg_start"] == 0
+    # ... while a no-split program that needs MORE conditions than the split programs does not stop the split
+    st = _changed([500, 300, 600, 700, 550, 480, 620, 900, 520])
+    st["members"][0].update(src=both.replace("    lim =", "    if c['amount'] < 0:\n        return None\n    lim ="),
+                            ok=True, anchor_src=prog(650))
+    rec = sl.resynth(st, Chat(), runner)
+    assert rec["change"]["accepted"] and rec["change"]["no_split_adds"] == [1] and st["seg_start"] == 40
 
 
 def test_selection_by_held_out_validation_and_the_weighted_test_vote():
@@ -395,7 +401,9 @@ def test_flush_repairs_refuted_programs_before_the_snapshot():
     st["members"] = [{"seed": 0, "src": prog(450), "ok": True, "stuck": 0}, {"seed": 1, "src": prog(650), "ok": True, "stuck": 0}]
     for i, a in enumerate((300, 400, 440, 900)):
         feed(st, i, a, 450)
-    assert sl.flush(st, Chat(), runner) is None                       # nothing refuted: no model call
+    chat = Chat()
+    assert sl.flush(st, chat, runner)["cost_usd"] == 0 and chat.calls == 0   # nothing refuted: no model call
+    assert all(m["anchor_src"] == m["src"] for m in st["members"])    # the snapshot's programs are the anchors
     feed(st, 4, 500, 450)                                             # the last served request refutes one program
     assert [m["ok"] for m in st["members"]] == [True, False] and st["last_synth"] == 0
     rec = sl.flush(st, Chat(), runner)

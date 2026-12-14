@@ -649,13 +649,7 @@ class SWMv2:
         if self.config.synth:   # R3P: the program ensemble owns the decision (also of compiled act skills)
             from swm2.synth import live as sl  # noqa: PLC0415
             cfg = self.config
-            st = sl.state_of(self.state, k=cfg.synth_k, every=cfg.synth_every, n_min=cfg.synth_n_min,
-                             explore_min=cfg.synth_explore_min)
-            st["opts"]["support_min"] = int(cfg.synth_support_min)
-            st["opts"]["close"] = bool(cfg.synth_close)
-            st["opts"]["serve_min"] = int(cfg.synth_serve_min) or None
-            st["opts"]["first"] = int(cfg.synth_first)
-            st["opts"]["folds"] = int(cfg.synth_folds)
+            st = self._synth_state()
             is_read = lambda n, a: bool(self.wm.is_read(keyer(n, a)[0]))  # noqa: E731
             env = getattr(self, "_synth_env", None)
             guard = sl.make_guard(st, is_read=is_read, instruction=task.instruction,
@@ -689,6 +683,17 @@ class SWMv2:
                     self.state["l2_block"], is_read=is_read, instruction=task.instruction,
                     trace=trace["rules_guard"]))
         return None
+
+    def _synth_state(self) -> dict[str, Any]:
+        """The R3P state with the options of THIS configuration (a snapshot may be tested under other options)."""
+        from swm2.synth import live as sl  # noqa: PLC0415
+        cfg = self.config
+        st = sl.state_of(self.state, k=cfg.synth_k, every=cfg.synth_every, n_min=cfg.synth_n_min,
+                         explore_min=cfg.synth_explore_min)
+        st["opts"].update(support_min=int(cfg.synth_support_min), close=bool(cfg.synth_close),
+                          serve_min=int(cfg.synth_serve_min) or None, first=int(cfg.synth_first),
+                          folds=int(cfg.synth_folds))
+        return st
 
     def _synth_runner(self) -> Any:
         r = getattr(self, "synth_runner", None)   # tests inject one; otherwise the sandbox, and only the sandbox
@@ -1102,7 +1107,7 @@ class SWMv2:
         if not self.config.synth or self.state.get("synth") is None:
             return None
         from swm2.synth import live as sl  # noqa: PLC0415
-        return sl.flush(self.state["synth"], getattr(self, "synth_llm", None), self._synth_runner(),
+        return sl.flush(self._synth_state(), getattr(self, "synth_llm", None), self._synth_runner(),
                         log=lambda s_: self._journal("synth", note=s_))
 
     def flush_block(self) -> dict[str, Any] | None:

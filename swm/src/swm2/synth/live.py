@@ -58,8 +58,9 @@ DEFAULTS = {"k": 5, "every": 10, "first": 10, "n_min": 40, "explore_min": 20, "s
             # change-point evidence (RESULTS.md L7): the two false splits of window 0 had old programs failing 1-2
             # cases with a 3-case new segment and a consistent no-split member; the recorded real change makes the
             # old program fail 11 of 100 new cases
-            "seg_new_min": 8, "old_fail_min": 3, "split_cost": 3, "tau_tol": 8, "firm_fails": 6, "firm_n": 16,
+            "seg_new_min": 8, "old_fail_min": 3, "tau_tol": 8, "firm_fails": 6, "firm_n": 16,
             "prov_window": 10,
+            "anchor_min": 12,    # held-out cases a program must have passed to become a member's anchor when replaced
             "serve_min": None,   # cases before a unanimous ensemble decides in SERVING (None: n_min)
             "folds": 0}          # held-out selection before a window's test: candidates synthesised on (folds-1)/folds
 EXECUTED = "the system made the decision itself"
@@ -500,7 +501,14 @@ def _recheck(st: dict[str, Any], runner: Callable[..., Any], newest_is_new: bool
 def _set_src(m: dict[str, Any], src: str | None) -> None:
     """A member's program changes: its validation record starts again."""
     if src != m.get("src"):
+        if m.get("src") and m.get("val_ok", 0) >= DEFAULTS["anchor_min"]:
+            m["anchor_src"] = m["src"]   # a program that passed many held-out cases: what a change is measured from
         m["src"], m["val_n"], m["val_ok"] = src, 0, 0
+
+
+def complexity(src: str, obj: dict[str, Any], cases: list[dict[str, Any]]) -> int:
+    """Conditions plus named entities of a program (the parsimony measure of the split / no-split comparison)."""
+    return int(L.size(src)["ifs"]) + len(L.roster_ids(src, obj, cases))
 
 
 def resynth(st: dict[str, Any], chat: Any, runner: Callable[..., Any],
@@ -542,7 +550,7 @@ def resynth(st: dict[str, Any], chat: Any, runner: Callable[..., Any],
                          "loc": r.get("loc")})
     rec = {"n": len(st["eps"]), "segment_n": len(cases), "members": info, "alive": len(alive(st)), "change": None,
            "full": full}
-    if len(alive(st)) < o["min_alive"] and len(cases) >= o["seg_min"]:
+    if len(cases) >= o["seg_min"]:
         rec["change"] = change_point(st, rc_, runner, cases)
         st["suspect"] = None if rec["change"].get("accepted") or len(alive(st)) >= o["min_alive"] else {
             "n": (sus or {}).get("n", len(st["eps"])), "skips": 0 if full else (sus or {}).get("skips", 0) + 1}
@@ -564,13 +572,18 @@ def change_point(st: dict[str, Any], chat: Any, runner: Callable[..., Any], case
       * P_new does not fit the earlier part (if it does it is a no-split repair and simply becomes the program),
       * the new segment has at least ``seg_new_min`` cases and P_old fails at least ``old_fail_min`` of them.
     The split is ACCEPTED when ``min_alive`` members vote for positions within ``tau_tol`` of their median AND no
-    member explains the whole segment without a split at a cost (unexplained cases + added entity identifiers)
-    below ``split_cost``. Evidence below ``firm_fails`` failures / ``firm_n`` cases makes the change PROVISIONAL
+    member holds a program that explains the whole segment WITHOUT a split while adding no more conditions and
+    named entities to its old program than the split programs add to theirs (``complexity``). The old program of a
+    member is its anchor (the program the last snapshot was taken with, or one that had passed ``anchor_min``
+    held-out cases when it was replaced), else -- for a member without a consistent program -- its last consistent
+    one. Evidence below ``firm_fails`` failures / ``firm_n`` cases makes the change PROVISIONAL
     (``check_provisional``). No model call is made while the evidence is too thin for any vote."""
     o = opts(st)
 
+    obj = docs_obj(st, cases)
+
     def one(m: dict[str, Any]) -> dict[str, Any] | None:
-        old = m.get("good_src")
+        old = m.get("anchor_src") or (None if m.get("ok") else m.get("good_src"))
         if not old:
             return None
         f_old = fails_of(old, cases, runner)
@@ -578,7 +591,7 @@ def change_point(st: dict[str, Any], chat: Any, runner: Callable[..., Any], case
             return None
         first = f_old.index(True)
         if sum(f_old) < o["old_fail_min"] or len(cases) - first < o["seg_new_min"]:
-            return {"thin": True, "old_fails": sum(f_old), "n_new": len(cases) - first}
+            return {"thin": True, "seed": m["seed"], "old_fails": sum(f_old), "n_new": len(cases) - first}
         r = L.synthesize(chat, docs_obj(st, cases[first:]), runner=runner, seed=m["seed"],
                          start=m.get("cp_src") or old, roster_max=o["roster_max"], max_iters=o["warm_iters"],
                          max_tokens=o["max_tokens"], note=L.CHANGE_NOTE)
@@ -586,8 +599,10 @@ def change_point(st: dict[str, Any], chat: Any, runner: Callable[..., Any], case
             return None
         m["cp_src"] = r["program"]
         sc = split_scan(f_old, fails_of(r["program"], cases, runner))
+        cx = complexity(old, obj, cases)
         return {**sc, "src": r["program"], "seed": m["seed"], "old_fails": sum(f_old),
-                "n_new": len(cases) - sc["tau"]}
+                "n_new": len(cases) - sc["tau"], "grow": complexity(r["program"], obj, cases) - cx,
+                "grow_ns": complexity(m["src"], obj, cases) - cx if m.get("ok") and m.get("src") else None}
     with cf.ThreadPoolExecutor(o["k"]) as ex:
         res = list(ex.map(one, st["members"]))
     by = {r["seed"]: r for r in res if r and not r.get("thin")}
@@ -597,16 +612,23 @@ def change_point(st: dict[str, Any], chat: Any, runner: Callable[..., Any], case
             _set_src(m, r["src"])
             m["ok"], m["stuck"], m["ns"], m["good_src"], m["good_n"] = True, 0, 0, r["src"], len(st["eps"])
             m["ns_grow"] = 0
-    ns = [m["ns"] for m in st["members"] if m.get("ns") is not None]
     votes = [r for r in by.values() if r["min"] == 0 and r["new_fails_before"] >= 1
              and r["n_new"] >= o["seg_new_min"] and r["old_fails"] >= o["old_fail_min"]]
+    # parsimony: what the split programs add to their old programs (conditions + named entities), against what a
+    # member's program that explains the WHOLE segment without a split adds to its old program
+    g_split = [r["grow"] for r in votes]
+    g_ns = [r["grow_ns"] for r in by.values() if r.get("grow_ns") is not None and r["new_only"] > 0]
+    for m in st["members"]:   # a member whose old program still explains (nearly) everything: a no-split program
+        r = next((x for x in res if x and x.get("thin") and x.get("seed") == m["seed"]), None)
+        if r is not None and m.get("ok"):
+            g_ns.append(0)
     out = {"votes": len(votes), "taus": [r["tau"] for r in votes], "accepted": False,
            "thin": sum(1 for r in res if r and r.get("thin")), "old_fails": [r["old_fails"] for r in res if r],
-           "no_split_cost": min(ns) if ns else None}
-    if len(alive(st)) >= o["min_alive"] or len(votes) < o["min_alive"]:
+           "split_adds": g_split, "no_split_adds": g_ns}
+    if len(votes) < o["min_alive"]:
         return {**out, "why": "votes"}
-    if ns and min(ns) < o["split_cost"]:
-        return {**out, "why": "a no-split program is cheaper"}
+    if g_ns and min(g_ns) <= statistics.median_high(g_split):
+        return {**out, "why": "a no-split program is as simple"}
     tau = int(statistics.median_low([r["tau"] for r in votes]))
     votes = [r for r in votes if abs(r["tau"] - tau) <= o["tau_tol"]]
     if len(votes) < o["min_alive"]:
@@ -622,7 +644,7 @@ def change_point(st: dict[str, Any], chat: Any, runner: Callable[..., Any], case
         r = by.get(m["seed"])
         _set_src(m, r["src"] if r else m.get("src"))
         m["ok"] = bool(m.get("src")) and not any(fails_of(m["src"], new_cases, runner))
-        m["stuck"], m["cp_src"], m["ns"], m["ns_grow"] = 0, None, None, 0
+        m["stuck"], m["cp_src"], m["ns"], m["ns_grow"], m["anchor_src"] = 0, None, None, 0, None
         if m["ok"]:
             m["good_src"], m["good_n"] = m["src"], len(st["eps"])
     fails = int(statistics.median_low([r["old_fails"] for r in votes]))
@@ -720,11 +742,17 @@ def after_episode(st: dict[str, Any], *, instruction: str, transitions: list[Any
                   is_read: Callable[[str, dict[str, Any]], bool], chat: Any, runner: Callable[..., Any],
                   log: Callable[[str], None] = lambda s: None, rejected: str | None = None) -> dict[str, Any]:
     """A graded serving episode: suite, survival of the programs, change monitor, re-synthesis when due."""
-    o = opts(st)
-    runner = checked(runner, st.get("tools") or {})
     e = episode_case(instruction, _steps(transitions, is_read), score, len(st["eps"]))
     if rejected:
         e["rejected"] = [rejected]
+    return after_case(st, e, chat=chat, runner=runner, log=log)
+
+
+def after_case(st: dict[str, Any], e: dict[str, Any], *, chat: Any, runner: Callable[..., Any],
+               log: Callable[[str], None] = lambda s: None) -> dict[str, Any]:
+    """``after_episode`` for an episode already in suite form (``episode_case``; replays of recorded streams)."""
+    o = opts(st)
+    runner = checked(runner, st.get("tools") or {})
     for tool, args, text in e.pop("docs"):
         if len(text) < 200:   # a document, not a short text answer of a lookup
             continue
@@ -766,6 +794,10 @@ def flush(st: dict[str, Any], chat: Any, runner: Callable[..., Any],
         rec = resynth(st, chat, runner, log)
     cost0 = st["cost_usd"]
     sel = select(st, chat, runner)
+    for m in st["members"]:   # the programs a window's test is taken with: what a later change is measured from
+        if m.get("ok") and m.get("src"):
+            m["anchor_src"] = m["src"]
+    rec = rec or {"n": len(st["eps"]), "alive": len(alive(st)), "cost_usd": 0.0}
     if sel is not None:
         rec = rec or {"n": len(st["eps"]), "alive": len(alive(st)), "cost_usd": 0.0}
         rec["select"] = {**sel, "cost_usd": round(st["cost_usd"] - cost0, 4)}
