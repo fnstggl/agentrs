@@ -59,7 +59,7 @@ def wait_for_memory(min_mb: int = 120, patience_s: int = 900) -> None:
         time.sleep(10)
 
 
-def watchdog(limit_mb: int = 500) -> None:
+def watchdog(limit_mb: int = 900) -> None:
     def loop() -> None:
         while True:
             if _rss_mb() > limit_mb:
@@ -109,8 +109,10 @@ def make_llm(a: argparse.Namespace):
     run_id = RUN_PREFIX + a.name
     if a.model.startswith("claude-"):
         from swm2.llm_anthropic import AnthropicChat
-        return AnthropicChat(a.model, run_id=run_id, run_cap_usd=float(a.cap), effort=a.effort or None,
-                             timeout_s=900.0)
+        llm = AnthropicChat(a.model, run_id=run_id, run_cap_usd=float(a.cap), effort=a.effort or None,
+                            timeout_s=900.0)
+        llm.spend()      # the first read of the ledger is the whole file: once, here, not once per thread of a wave
+        return llm
     from swm.llm import LLMClient
     think = None if a.learner == "ens" else False     # ens: the model's default reasoning, bounded by max_tokens
     return LLMClient(a.model, run_id=run_id, run_cap_usd=float(a.cap), thinking=think, effort=a.effort or None,
@@ -131,7 +133,7 @@ def make_learner(a: argparse.Namespace, *, arm: str, state: dict | None, frozen:
         return EnsembleCarcLearner(
             FakeLLM() if a.fake else make_llm(a), k=a.k, min_agree=a.min_agree, max_calls=a.max_calls,
             max_buy=a.max_buy, first_demos=a.first_demos, max_tokens=a.max_tokens, posthoc_calls=a.posthoc_calls,
-            parallel=1 if a.fake else a.parallel, learn=learn, learn_knowledge=learn and not a.no_knowledge,
+            parallel=1 if a.fake else a.parallel, learn=learn, escalate_effort=a.escalate_effort, learn_knowledge=learn and not a.no_knowledge,
             use_knowledge=not a.no_knowledge, state=state, restore_on_reset=frozen, log=log)
     kw = dict(run_id=RUN_PREFIX + a.name, cap_usd=a.cap, plan=a.plan, max_tokens=a.max_tokens,
               think_max_tokens=a.think_max_tokens, first_demos=a.first_demos, max_buy=a.max_buy, frozen=frozen,
@@ -186,8 +188,8 @@ def summarize(name: str, work: Path, extra: dict) -> dict:
                  posthoc=ev.get("posthoc"), stored=ev.get("stored"))
         for i, sb in enumerate(subs):
             kind = sb["kind"] + (f"_{min(sb['live'], 3)}{'+' if sb['live'] >= 3 else ''}" if sb["kind"] == "unanimous" else "")
-            for name in (kind, "first:" + kind) if i == 0 else (kind,):
-                d = agreement.setdefault(name, {"n": 0, "correct": 0})
+            for label in (kind, "first:" + kind) if i == 0 else (kind,):
+                d = agreement.setdefault(label, {"n": 0, "correct": 0})
                 d["n"] += 1
                 d["correct"] += int(bool(sb["correct"]))
     extra = {**extra, "agreement": agreement}
@@ -262,7 +264,7 @@ def run_one(a: argparse.Namespace, schedule, *, arm: str, state: dict | None, fr
                                         "max_tokens": a.max_tokens, "think_max_tokens": a.think_max_tokens,
                                         "cap_usd": a.cap, "learner": a.learner, "k": a.k, "min_agree": a.min_agree,
                                         "max_calls": a.max_calls, "posthoc_calls": a.posthoc_calls,
-                                        "effort": a.effort, "no_knowledge": a.no_knowledge},
+                                        "effort": a.effort, "escalate_effort": a.escalate_effort, "parallel": a.parallel, "no_knowledge": a.no_knowledge},
                                     "wall_s": round(time.time() - t0)})
 
 
@@ -342,12 +344,14 @@ def main() -> None:
         q.add_argument("--max-buy", type=int, default=4)
         q.add_argument("--learner", choices=("v1", "ens"), default="v1",
                        help="v1: one program per task (the shake-down); ens: suite + ensemble (swm2.carc.ensemble)")
-        q.add_argument("--k", type=int, default=3, help="ens: programs per task")
-        q.add_argument("--min-agree", type=int, default=2, help="ens: consistent programs that must agree")
-        q.add_argument("--max-calls", type=int, default=12, help="ens: model calls per instance (the per-instance cap)")
-        q.add_argument("--posthoc-calls", type=int, default=6)
-        q.add_argument("--parallel", type=int, default=3, help="ens: concurrent model calls of one wave (threads)")
+        q.add_argument("--k", type=int, default=5, help="ens: programs per task")
+        q.add_argument("--min-agree", type=int, default=3, help="ens: consistent programs that must agree")
+        q.add_argument("--max-calls", type=int, default=24, help="ens: model calls per instance (the per-instance cap)")
+        q.add_argument("--posthoc-calls", type=int, default=10)
+        q.add_argument("--parallel", type=int, default=5, help="ens: concurrent model calls of one wave (threads)")
         q.add_argument("--effort", default="")
+        q.add_argument("--escalate-effort", default="", help="ens: effort of the waves after a wave with no "
+                       "consistent program (e.g. high)")
         q.add_argument("--fake", action="store_true")
         q.add_argument("--resume", action="store_true")
         q.add_argument("--force", action="store_true")

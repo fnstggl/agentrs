@@ -113,6 +113,7 @@ class _Work:
         self.calls = 0
         self.waves = 0
         self.lone_waves = 0
+        self.dry_total = 0
         self.dry_waves = 0                      # waves since the last purchase that ended with no live member
         self.forced = 0
         self.wrong: set[str] = set()
@@ -137,12 +138,17 @@ class _Work:
 class EnsembleCarcLearner:
     concurrent_users = False
 
-    def __init__(self, llm: Any, *, k: int = 3, min_agree: int = 2, max_calls: int = 12, max_buy: int = 5,
+    def __init__(self, llm: Any, *, k: int = 5, min_agree: int = 3, max_calls: int = 24, max_buy: int = 5,
                  first_demos: int = 2, max_tokens: int = 16000, force_max_tokens: int = 8000,
-                 posthoc_calls: int = 6, parallel: int = 3, learn: bool = True, learn_knowledge: bool = True,
+                 posthoc_calls: int = 6, parallel: int = 5, learn: bool = True, learn_knowledge: bool = True,
                  use_knowledge: bool = True, learner_max_tokens: int = 8000, knowledge_budget: int = 1500,
-                 state: dict[str, Any] | None = None, restore_on_reset: bool = False, log: Any = None) -> None:
+                 escalate_effort: str = "", state: dict[str, Any] | None = None, restore_on_reset: bool = False,
+                 log: Any = None) -> None:
         self.llm = llm
+        # after a wave that left no consistent program, the instance's later waves ask for this reasoning effort
+        # (and twice the token room), where the client has an ``effort`` setting
+        self.escalate_effort = str(escalate_effort or "")
+        self._base_effort = getattr(llm, "effort", None)
         self.k, self.min_agree = max(1, int(k)), max(1, min(int(min_agree), int(k)))
         self.max_calls, self.max_buy, self.first_demos = int(max_calls), int(max_buy), int(first_demos)
         self.max_tokens, self.force_max_tokens = int(max_tokens), int(force_max_tokens)
@@ -159,7 +165,7 @@ class EnsembleCarcLearner:
             "llm_calls", "learner_calls", "posthoc_calls", "prompt_tokens", "completion_tokens", "reasoning_tokens",
             "cost_usd", "sandbox_runs", "reuse_tries", "reuse_hits", "reuse_misses", "transfer_hits",
             "programs_verified", "fallback_submits", "helpers_admitted", "helpers_rejected", "llm_errors",
-            "truncated", "forced", "forced_with_program", "no_program", "waves", "splits", "posthoc_ok",
+            "truncated", "forced", "forced_with_program", "no_program", "waves", "hard_waves", "splits", "posthoc_ok",
             "posthoc_failed")}
 
     # ------------------------------------------------------------------ benchmark interface: state
@@ -222,10 +228,10 @@ class EnsembleCarcLearner:
                 self.c["truncated"] += 1
         return res.text or "", cut
 
-    def _propose(self, messages: list[dict[str, str]], purpose: str) -> tuple[str, int, bool]:
+    def _propose(self, messages: list[dict[str, str]], purpose: str, room: int = 1) -> tuple[str, int, bool]:
         """One proposal -> (reply, model calls used, forced). A reply cut off before any program is repeated once
         with reasoning off."""
-        text, cut = self._chat_once(messages, purpose=purpose, max_tokens=self.max_tokens)
+        text, cut = self._chat_once(messages, purpose=purpose, max_tokens=self.max_tokens * room)
         if not cut or (extract_program(text) is not None and text.rstrip().endswith("```")):
             return text, 1, False
         with self._lock:
@@ -310,6 +316,7 @@ class EnsembleCarcLearner:
                 w.lone_waves += 1 if live else 0             # a lone consistent program waits two waves for a second
                 self._wave(w, min(calls_left, self.k))
                 if not any(m.get("ok") for m in w.members()):
+                    w.dry_total += 1
                     w.dry_waves += 1
                     if w.dry_waves >= 2:
                         w.buy_due, w.dry_waves = True, 0
@@ -473,12 +480,22 @@ class EnsembleCarcLearner:
             return
         w.waves += 1
         self.c["waves"] += 1
-        w.path.append(f"wave{len(jobs)}")
-        if self.parallel > 1 and len(jobs) > 1:
-            with ThreadPoolExecutor(max_workers=min(self.parallel, len(jobs))) as ex:
-                replies = list(ex.map(lambda j: self._propose(j[1], purpose), jobs))
-        else:
-            replies = [self._propose(j[1], purpose) for j in jobs]
+        hard = bool(self.escalate_effort) and w.dry_total >= 1 and hasattr(self.llm, "effort")
+        w.path.append(f"wave{len(jobs)}{'H' if hard else ''}")
+        room = 2 if hard else 1
+        if hard:
+            self.c["hard_waves"] += 1
+            self.llm.effort = self.escalate_effort
+            purpose += "_hard"
+        try:
+            if self.parallel > 1 and len(jobs) > 1:
+                with ThreadPoolExecutor(max_workers=min(self.parallel, len(jobs))) as ex:
+                    replies = list(ex.map(lambda j: self._propose(j[1], purpose, room), jobs))
+            else:
+                replies = [self._propose(j[1], purpose, room) for j in jobs]
+        finally:
+            if hard:
+                self.llm.effort = self._base_effort
         fresh = []
         for (i, msgs, shown, rounds), (text, used, forced) in zip(jobs, replies):
             w.calls += used

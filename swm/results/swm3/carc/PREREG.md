@@ -81,3 +81,14 @@ a cost estimate for the full `arc2` seed-0 run produced (and nothing launched). 
 reading, and "no gain" is reported as such. If code is changed after rows of a run are seen, the pre-change run stays
 in the table and the change is stated. Seeds 1-2 and the non-smoke blocks stay sealed. Anthropic budget of the round:
 10 USD; no DeepSeek spend.
+
+**Amendment, 2026-12-14, after the two development probes and before any measurement run.** Probes (reset arm,
+stream positions 0-2, counts only): `dev_e3` (K=3, agree 2, 12 calls; by mistake 8,000 tokens per call) 2 of 3
+solved, 0.07 USD; `dev_e3b` (K=5, agree 3, 24 calls, 16,000 tokens, effort `high` after a dry wave) 2 of 3 solved,
+0.24 USD, of which 0.21 on the one unsolved instance (4 high-effort waves, no consistent program). One attempt
+between them died at start-up (memory watchdog: the first read of the 143 MB cost ledger in five threads at once;
+fixed by reading it once before the threads; watchdog limit of this driver 500 -> 900 MB), no model call. Settings of
+the measurement runs, replacing those above: K=5 programs per task, at least 3 consistent programs that agree, 20
+model calls per instance, 16,000 tokens per call, NO effort escalation (it multiplied the cost by ten on the hard
+instance and solved nothing more there; the code path stays, off), up to 10 calls for a post-hoc derivation. Run caps
+2.00 / 2.50 USD (streams) and 1.00-1.50 (tests). Everything else as written above.
