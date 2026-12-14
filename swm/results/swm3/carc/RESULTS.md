@@ -173,3 +173,68 @@ escalation added then switched off (PREREG amendment); (2) after the `e30` rows:
 (default unchanged; `e30_seen_reset` and `e30_ho_reset` started after that edit with the default rule, behaviour
 identical). Spend of the round: 4.29 USD Anthropic (ledger run ids `p3x_carc_dev_e3*`, `p3x_carc_e30_*`,
 `p3x_carc_e31_ours`), 0 DeepSeek. No refusals, no provider errors.
+
+---
+
+# Round 3 (2026-12-14): escalated derivation -- Haiku ensemble, `claude-opus-5-5` for tasks it cannot derive
+
+Pre-registration: `PREREG.md`, "Round 3". Same slice a third time (`arc2-smoke` seed 0, first 30 rounds; seen 16;
+held-out 8): **seen before**, one run per cell, no intervals. Trigger: 2 Haiku waves (10 calls) in an instance with
+no suite-consistent program -> one Opus conversation of at most 3 replies on the same suite, same sandbox checks; a
+consistent Opus program is submitted, stored and re-run on returns. Code for it was written after the round-2 rows.
+
+| run | n | budget used | solved | examples / inst | wrong / inst | Haiku calls | Opus calls | USD total (Opus) | USD / inst |
+|---|---|---|---|---|---|---|---|---|---|
+| stream, stateful + escalation `x30_ours` | 30 | **3.75%** | **100%** | 0.57 | 0.03 | 44 | 1 | 0.175 (0.082) | 0.006 |
+| round 2: stream, stateful `e30_ours` | 30 | 17.1% | 90% | 0.97 | 1.13 | 216 | - | 0.787 | 0.026 |
+| round 2: stream, reset `e30_reset` | 30 | 30.4% | 90% | 3.03 | 1.37 | 340 | - | 0.881 | 0.029 |
+| seen, frozen + escalation `x30_seen_ours` | 16 | **2.3%** | 100% | 0.31 | 0.06 | 7 | 0 | 0.016 | 0.001 |
+| round 2: seen, frozen `e30_seen_ours` | 16 | 5.5% | 100% | 0.44 | 0.44 | 80 | - | 0.326 | 0.020 |
+| held-out, frozen + escalation `x30_ho_ours` | 8 | **39.1%** | **6/8** | 2.62 | 2.25 | 103 | 9 | 1.718 (1.492) | 0.215 |
+| round 2: held-out, Haiku only `e30_ho_ours` | 8 | 78.1% | 2/8 | 2.50 | 4.88 | 143 | - | 0.310 | 0.039 |
+| reference: held-out, Opus only, reset, K=1 `o8_ho_reset` | 8 | 35.9% | 6/8 | 2.12 | 0.50 | - | 18 | 2.154 | 0.269 |
+
+Stream by exposure (`x30_ours`): first (4) 17.2% / 4 of 4; 2nd-3rd (7) 1.8%; 4th-6th (9) 3.5%; 7th+ (10) 0.0%; all
+solved. 24 of 30 instances answered from the stored ensemble with no purchase and no model call.
+
+- **Stream.** One task escalated (the task that had no program in any round-2 run), once: Opus returned a
+  suite-consistent program at its first reply (0.082 USD); it was then re-run on all 6 returns, 6 of 6 right at zero
+  charge and zero model calls, and on its 4 seen-test instances (4 of 4). Amortised: 0.082 USD over 7 stream visits,
+  against about 0.07 USD of Haiku calls per visit without a program in round 2. All 4 tasks end with a program; total
+  stream cost fell from 0.787 to 0.175 USD because nothing is re-derived. Of the 18 budget units used, 11 are first
+  exposures and 7 are examples bought on splits of stored Haiku members (once 5 in one instance), as in round 2.
+- **Seen.** 15 of 16 at zero charge; the one charged instance (6 units) is a split among stored Haiku members that 5
+  purchased examples did not close, followed by a wrong plurality answer. The split rule is now the main residual cost.
+- **Held-out.** 5 of 8 tasks escalated (9 Opus calls, 4 cut at 12,000 tokens); 4 of the 5 got an Opus program and were
+  solved (one after one wrong answer and a repair), the fifth got none in 3 replies. Tasks with a consistent program
+  that was right: 6 of 8 (round 2: 2 of 8). One of the two failures was NOT escalated: Haiku had a consistent but
+  wrong program, so the trigger ("no consistent program") never fired and 8 wrong answers were spent; a second
+  trigger (wrong answers from consistent programs) is the obvious next step, not tested. The library's own
+  contribution on held-out is still not separable (round 2: none).
+- **Against the strong model alone.** Opus cold with one program per task: 35.9% / 6 of 8 for 2.15 USD; Haiku +
+  SWM + escalation: 39.1% / 6 of 8 for 1.72 USD. On unseen tasks the two are the same within what 8 tasks can show,
+  at about 80% of the cost: on held-out the score comes from the strong deriver, not from memory. The memory's gain
+  is on recurrence: stream 3.75% at 0.006 USD per instance. (Opus alone on the stream was not run.)
+
+## Revised cost estimate for full `arc2` seed 0 with escalation (not launched)
+| part | instances | basis | estimate USD |
+|---|---|---|---|
+| stream, stateful + escalation | 200 (25 tasks) | per new task ~0.035 Haiku + Opus 0.08-0.30 on the share that escalates (1 of 4 here, 5 of 8 on held-out); returns ~0 | ~3 (1.5-6) |
+| seen, frozen + escalation | 100 | ~0; a task left without a program escalates in each of its instances | ~1 (0.1-3) |
+| held-out, frozen + escalation | 100 | 0.215 per instance here (Opus 0.19) | ~21 (15-30) |
+| reset reference, Haiku only (stream + seen + held-out, as round 2) | 400 | round-2 rates | ~14 |
+| optional: Opus-only cold reference on held-out | 100 | 0.27 per instance | ~27 |
+Stateful arm with escalation: about **25 USD**, of which about 19 is Opus on the 100 held-out tasks; with the Haiku
+reset reference about 39; with the Opus-only held-out reference about 66. Wall time: stream about 1 h, held-out
+about 4 h, reset reference about 10 h (two processes: about 6 h in all). A reset arm WITH escalation would escalate
+on every visit of a hard task (roughly 25 USD for the stream alone) and is not proposed. As before, the full run
+opens seed 0's non-smoke block.
+
+## Runs of round 3 (all) and changes
+Completed: `x30_ours`, `o8_ho_reset`, `x30_seen_ours`, `x30_ho_ours`. Abandoned: none. No refusals, no provider
+errors, no cap reached by a run before its end (`o8_ho_reset` ended at 2.154 against its 2.00 cap: the cap is checked
+before each call and the last instance was already under way). Deviation from PREREG: the Opus cap of `x30_ho_ours`
+was raised from 2.50 to 3.50 before it started, so that a cap could not cut the escalation of the later tasks of the
+round (1.49 used). Code: escalation path, `--strong-model` and its counters (after round-2 rows, before round 3);
+no code change after round-3 rows. Spend of round 3: 4.06 USD Anthropic (Opus 3.73, Haiku 0.34), ledger run ids
+`p3x_carc_x30_*`, `p3x_carc_o8_ho_reset`; rounds 2 + 3 together 8.35 USD; 0 DeepSeek.
