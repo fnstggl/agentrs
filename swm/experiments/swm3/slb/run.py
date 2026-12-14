@@ -152,7 +152,10 @@ def windows_of(a: argparse.Namespace, dev: Any) -> list[int]:
 
 
 def serving_refs(a: argparse.Namespace, dev: Any, w: int) -> list[str]:
-    refs = dev.serving_refs(w)
+    refs = list(dev.serving_refs(w))
+    if getattr(a, "shuffle", 0):
+        import random
+        random.Random(int(a.shuffle)).shuffle(refs)
     return refs[: a.serving_per_window] if a.serving_per_window else refs
 
 
@@ -196,6 +199,9 @@ def _plan_config(cfg: Any) -> dict[str, Any]:
     d = presets.flat(cfg)
     if d.get("l2_block_mode") == "rules":
         d.pop("l2_block_mode")
+    if not d.get("synth"):
+        for k in [k for k in d if k == "synth" or k.startswith("synth_")]:
+            d.pop(k)
     return d
 
 
@@ -243,8 +249,17 @@ def live_llms(a: argparse.Namespace, run_id: str, log: Any) -> dict[str, Any]:
             return AnthropicChat(model, run_id=run_id, run_cap_usd=a.cap, ledger=ledger, effort=effort,
                                  thinking=None if thinking else False)
         ls = learner_settings(a)
+
+        class StreamingChat(AnthropicChat):   # the program proposer: thinking + a whole program needs streaming
+            def _create(self, kw: Any, extra: Any) -> Any:
+                with self.client.messages.stream(**kw, extra_body=extra or None) as st_:
+                    return st_.get_final_message()
+        synth = StreamingChat(model, run_id=run_id, run_cap_usd=a.cap, ledger=ledger)
+        if getattr(a, "fake_executor", False):   # zero-cost loop: scripted executor, real proposer only
+            from swm2.slb.fakes import ObedientSLBExecutor
+            return {"executor_llm": ObedientSLBExecutor(), "learner_llm": None, "l2_llm": None, "synth_llm": synth}
         return {"executor_llm": mka(bool(a.thinking)), "learner_llm": mka(False),
-                "l2_llm": mka(True, ls["effort"]) if ls.get("thinking") else None}
+                "l2_llm": mka(True, ls["effort"]) if ls.get("thinking") else None, "synth_llm": synth}
 
     def mk(thinking: bool, effort: str = "high") -> Any:
         llm = LLMClient(a.model, run_id=run_id, run_cap_usd=a.cap, thinking=thinking,
@@ -253,7 +268,8 @@ def live_llms(a: argparse.Namespace, run_id: str, log: Any) -> dict[str, Any]:
     ls = learner_settings(a)
     # the L2 learner (per-task or block-level) may reason; every other learner job keeps the plain client
     return {"executor_llm": mk(bool(a.thinking)), "learner_llm": mk(False),
-            "l2_llm": mk(True, ls["effort"]) if ls.get("thinking") else None}
+            "l2_llm": mk(True, ls["effort"]) if ls.get("thinking") else None,
+            "synth_llm": mk(True)}   # the program proposer of arm R3P (reasoning on)
 
 
 def fake_llms(arm: dict[str, Any], learning: bool) -> dict[str, Any]:
@@ -294,6 +310,7 @@ def open_system(root: Path, arm: dict[str, Any], a: argparse.Namespace, dev: Any
         swm = SWMv2.load(root, config=cfg, **kw)
     else:
         swm = SWMv2(root, cfg, **kw)
+    swm.synth_llm = llms.get("synth_llm") if learning else None
     if not learning and (swm.l1 is not None or swm.l2 is not None):
         raise RuntimeError("learner must be off in the frozen test phase")
     if system.get("skills") == "auto" and (learning or (root / "ckpt" / "state.json").exists()):
@@ -376,6 +393,14 @@ def episode_row(rec: dict[str, Any], env: Any, root: Path) -> dict[str, Any]:
                                   for x in (tr.get("rules_guard") or {}).get("fired") or []][:3],
            "rules_parts_notes": (tr.get("rules_guard") or {}).get("parts_notes") or [],
            "usage": {r: usage[r] for r in usage if usage[r].get("calls")}}
+    if tr.get("synth"):   # R3P: who decided, ensemble agreement, suite size, synthesis cost
+        sy = tr["synth"]
+        row["synth"] = {**{k: sy.get(k) for k in ("source", "why", "final", "agreement", "n_alive", "candidates",
+                                                  "suite_n", "segment_n", "support", "low_conf", "sys_lookups",
+                                                  "model_agrees", "exec_error")},
+                        "cost_usd": (sy.get("learn") or {}).get("cost_usd"),
+                        "refuted": (sy.get("learn") or {}).get("refuted"),
+                        "round": (sy.get("learn") or {}).get("round")}
     from swm2.skills.metrics import flat  # own vs skill-run actions, invocations by outcome, executor turns/tokens
     row.update(flat(rec.get("skills") or tr.get("skills")))
     # audit-3 F3: the executor's effort in calls and the load on the environment, next to own actions. exec_tool_calls
@@ -901,6 +926,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", default="")
     ap.add_argument("--work", default="")
     ap.add_argument("--fake", action="store_true")
+    ap.add_argument("--fake-executor", action="store_true",
+                    help="scripted ObedientSLBExecutor with the REAL program proposer (zero executor cost; arm R3P)")
+    ap.add_argument("--shuffle", type=int, default=0,
+                    help="serve each window's stream in a seeded shuffled order (zero-cost loop only)")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--no-traces", dest="traces", action="store_false")
     a = ap.parse_args(argv)
