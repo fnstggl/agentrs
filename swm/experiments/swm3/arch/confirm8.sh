@@ -12,7 +12,7 @@ export SWM_VM_FORWARD=""
 for w in $waves; do
   before="$("$SWM/scripts/vm/run.sh" bash -c 'ls /tmp/tmp*.db 2>/dev/null | sort | tr "\n" " "' 2>/dev/null | tail -1)"
   PREFIX="c9$w" "$HERE/confirm2.sh" db "$idxs" "$arch" > "$SWM/results/swm3/arch/c9$w.log" 2>&1
-  "$SWM/scripts/vm/run.sh" bash -c 'for f in /tmp/tmp*.db; do [ -e "$f" ] || continue; case " '"$before"' " in *" $f "*) ;; *) fuser "$f" >/dev/null 2>&1 || rm -f "$f" ;; esac; done; df -h / | tail -1' >> "$SWM/results/swm3/arch/c9$w.log" 2>&1
+  "$SWM/scripts/vm/run.sh" bash -c 'for f in /tmp/tmp*.db; do [ -e "$f" ] || continue; case " '"$before"' " in *" $f "*) ;; *) { ls -l /proc/[0-9]*/fd 2>/dev/null | grep -qF "$f"; } || rm -f "$f" ;; esac; done; df -h / | tail -1' >> "$SWM/results/swm3/arch/c9$w.log" 2>&1
   echo "wave $w done" >> "$SWM/results/swm3/arch/c9.done"
 done
 echo "all waves done" >> "$SWM/results/swm3/arch/c9.done"

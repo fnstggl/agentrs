@@ -125,17 +125,17 @@ def one_set(files: list[str], dbs: dict, worlds: dict, a: argparse.Namespace) ->
                 continue
             tot["searched"] += 1
             schema, prof = worlds[stage]
-            base_obs, dt = run_sql(dbs[stage], q)
+            base_obs, dt = run_sql(dbs[stage], q, a.limit)
             bt = R.parse_table(base_obs)
             vs = R.variants(q, schema, profile=prof)
-            nb = R.batch_size(dt, a.batch)
+            nb = a.batch if a.full_batch else R.batch_size(dt, a.batch)
             items = vs[:nb]
             if not items:
                 tot["no_reading_to_try"] += 1
                 continue
             sizes.append(len(items))
             sql, ids = R.batch_sql(IF, items, (bt[0] if bt else cols), [])
-            o, bdt = run_sql(dbs[stage], sql)
+            o, bdt = run_sql(dbs[stage], sql, a.limit)
             times.append(bdt)
             vals, err = R.read_batch(o, ids)
             if err:
@@ -198,6 +198,8 @@ def main() -> None:
     ap.add_argument("--batch", type=int, default=R.BATCH)
     ap.add_argument("--json", default="")
     ap.add_argument("--no-second", action="store_true")
+    ap.add_argument("--limit", type=float, default=10.0, help="seconds per replayed query (the environment's limit is 10)")
+    ap.add_argument("--full-batch", action="store_true", help="always the full batch (a replay on a loaded machine: do not size by time)")
     ap.add_argument("--schedules", default="default,dev_holdout,arch_dev_")
     ap.add_argument("--label", action="append", default=[])
     ap.add_argument("traces", nargs="*")
