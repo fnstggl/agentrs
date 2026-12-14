@@ -175,3 +175,8 @@ are reported. Also found by the fast check and NOT re-run: after a decision the 
 own closing `finish` is graded too and in 2 of 132 retail tasks contradicted the decision (a refusal payload after
 a return the system had made); an option `synth_close` (the system makes the closing call; off in every run of this
 round) is in the code for a later measurement.
+
+Infrastructure note (2026-12-14 about 11:50 UTC): commit fa6751709 from `swm3/main` cherry-picked (`AnthropicChat.spend`
+reads the cost ledger incrementally instead of re-reading 137 MB per model call; semantics unchanged, no behavioural
+effect). Processes started after this point use it (the test phase of `banking_l1_w0nsf`, `banking_l2_w0ns_b`);
+runs already under way were not restarted.
