@@ -843,8 +843,8 @@ rates are censored alike and rest on about 30 identified causes each):
 | of them repeats of a cause already identified earlier in the same run | 5 (15%) | 7 (23%) |
 Rule "repeats prevented" (new at most half of current, at least 20 causes per arm): **not met**; the target of 0
 is not reached and the new arm's rate is not lower. With seven and five repeats this says only that no reduction
-is visible; a replay on a quiet VM would identify more causes (17% + 14% of searched rejections offline against
-9-10 of 68-77 here).
+is visible; a replay on a quiet VM would identify more causes (a reading for 31% of the searched rejections in
+section 2 against 24-25% here).
 
 ## 5. Reading
 - **The search works and is too narrow to pay.** A reading from the space explained 12 of the new arm's 88 wrong
