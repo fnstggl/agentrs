@@ -893,3 +893,106 @@ section 2 against 24-25% here).
 Anthropic $3.03 of $12.00 (Haiku; run ids `arch_s8*`, `arch_c9*`): dev $0.37, confirmation the rest (one
 restarted run included). No DeepSeek call.
 
+
+# Round 9 (2026-12-14): experience as a test suite, knowledge as a verified solution archive (`claude-haiku-5-5`; no DeepSeek)
+
+Pre-registration: the "Round 9" part of `PREREG.md`. Summaries: `r9_offline_scalar_all.json`,
+`r9_offline_scalar_current.json`, `r9_offline_solver.json`, `r9_confirm_db.json`, `r9_confirm_repair.json`. Code:
+`src/swm2/clb/archive.py` (switch `arch=archive`; `nohold` switches the hold off), hooks in `system.py`, `stores.py`;
+`experiments/swm3/arch/offline_archive.py` (+ `.sh`), `archive_report.py`, `confirm9.sh`. 24 adapter tests pass (1 new,
+end to end on a stand-in SQL environment). Infrastructure change picked up before any model call of this round:
+`llm_anthropic` read the whole cost ledger (130+ MB) on every model call, 2-5 s each; fixed on swm3/main (fa6751709,
+incremental read, semantics unchanged) and cherry-picked here.
+
+HEADLINE_R9
+
+## 1. What was built (generic: nothing in code or prompts names a benchmark table, field or question)
+1. **The suite.** Every graded request is a test: what was asked (the lines of the request that no other request
+   contains, a change notice removed), the correct value (the accepted result, or the value the rejection stated),
+   the stage (number of change notices before it). Nothing is dropped during a run.
+2. **The archive.** Per test a query whose result is exactly the value. Confirmed request: its own final query when
+   that returned one cell equal to the value; when the value stood in a larger result, the same query with the cell
+   selected by column and row (`SELECT "<column>" FROM (<query>) LIMIT 1 OFFSET <row>`; no action needed). Rejected
+   request: a SOLVER (a model call after the request; it sees the structure, up to three similar verified solutions,
+   the executor's last four queries with results, the stated value and what its earlier candidates returned) proposes
+   up to 3 candidates per round, 3 rounds. The system refuses unrun a candidate that contains the value it is to
+   reproduce (unless the request states that number), reads no entity or names an entity the structure does not
+   have; the rest is run as ONE batched probe at the start of the next request (each candidate a one-column CTE; per
+   candidate the row count and first value come back; a candidate with several columns makes the batch fail with an
+   error that names it; a timed-out batch is split). Reproduces = exactly one row whose value is the stated value to
+   the precision it is written in (a whole number exactly). The solver is told what each candidate returned, with
+   the distance read for it (a power of ten: a unit; a few percent: a filter or definition). Candidates of round 1
+   start a probe; rounds 2-3 ride along with the next probe that goes out anyway.
+3. **Use.** The ten most similar solved tests of the current stage (idf-weighted shared words, cosine) go into the
+   request as WORKED EXAMPLES: request, verified query, value, and how it was verified (the agent's own query
+   confirmed / found by the system / re-derived after the change). A request that repeats a solved one of the same
+   stage word for word is told the confirmed value (no query; never from a carried or a weak solution).
+4. **Reading the result off.** The final result is compared with the executor's last successful query: one cell that
+   is the same value -> the cell is submitted; one cell that agrees only after rounding -> the executor's rounded
+   value goes out; one cell that differs -> held once; a last result of more than 8 cells -> held once with a request
+   for a one-cell query (the executor may repeat its result). The task asked for a hold after EVERY larger result;
+   section 2 (c) is why that was not built in.
+5. **Change.** One probe reads the structure in each stage. After a change notice: verified queries that name an
+   identifier the structure no longer has are carried without a run; the others are re-run by batched probe (up to
+   two batches per request, sized by the time their queries took). Still reproducing -> stays, and its value now
+   counts as confirmed after the change. Otherwise CARRIED: open again against the value confirmed before the change;
+   up to 8 are re-derived by the solver on the new structure (the rest is closed). **How carried values are
+   treated:** a re-derived query is shown as a worked example with the label "re-derived after the change; value
+   confirmed before it" and nothing else -- it never proposes a result, and tests still open at the change are
+   closed. Only values confirmed in the current stage (graded there, or reproduced there by a query verified before)
+   count as confirmed.
+6. **Cost.** Every probe is an action of the request it runs in; the environment counts it like any query.
+Not built: the round-7 view layer under the archive (queries in the archive are self-contained; "a change to the
+layer must keep every verified query reproducing" has therefore nothing to check), see section 7.
+
+## 2. Offline go/no-go (before any live run; no executor call)
+**(c) the one-cell rule (zero model calls).**
+| last successful query of a request returned | all 104 recorded default runs (2570 requests) | current system, 12 runs (480) |
+|---|---|---|
+| right answers: one cell / a larger result / no query | 295 / 1566 / 12 of 1873 | 60 / 297 / 1 of 358 |
+| wrong answers: one cell that IS the stated value (the rule alone fixes it) | **15 of 697** | **2 of 122** |
+| wrong answers: one cell, not the stated value (the query is wrong) | 117 | 17 |
+| wrong answers: a larger result with the stated value in it (a hold could help) | 140 | 29 |
+| wrong answers: a larger result without it | 420 | 74 |
+Mis-read rate by size of the last result (all runs; wrong answers with the stated value in the result / requests
+ending on such a result): 2-3 cells 21 / 829 (3%), 4-8 cells 28 / 420 (7%), 9-20 cells 27 / 262 (10%), more 35 / 162
+(22%); one row 40 / 1150, several rows 71 / 514. A query costs 1/15 of a right answer (0.067), so a hold that buys
+one more query pays only where the mis-read rate is above about 8%: after long results. The rule "every final result
+through a one-cell query" would add a query to up to 84% of right answers (about -0.04) to fix at most 6% of requests.
+
+**(a) the solver (Haiku; 263 calls, $0.39; three rounds, candidates run one by one against the stage's database,
+10 s limit).**
+| 12 current-system runs | count |
+|---|---|
+| wrong answers (all state the value) | 122 |
+| solved in round 1 / 2 / 3 | **44 / 11 / 3 = 58 (48%)** |
+| ... of them a whole number up to 12 (weak evidence) | 1 |
+| ... whose (entity, field) pairs equal the benchmark reference solution's | 42 of 58 |
+| unsolved after three rounds | 64 |
+| candidates proposed / refused unrun / error / timed out | 842 / 1 / 2 / 9 |
+| right answers that give a verified query of their own (of them by selecting the cell; reproduce when run) | 287 of 358 (227; 227) |
+| at the change: verified queries re-run / still reproduce / break (named a vanished identifier; another value or error) | 181 / 159 / 22 (17; 5) |
+| carried and re-derived by the solver in one round | 22 of 22 |
+Round 1 solves a test per 2.8 probes, rounds 2-3 one per 5.6 -- hence later rounds without a probe of their own.
+
+**(b) would a retrieved example have carried the reading?** For each request, the archive as it stood before it
+(solver solutions available from the request after their round), against the benchmark's reference query for the
+request (read by the offline script for scoring only): do the retrieved examples together read every (entity, field)
+pair the reference reads / and use every kind of transformation it uses (scaling, date decoding, casts and the like).
+| examples shown | requests with all pairs covered (of 480) | ... and all transformation kinds | wrong answers with all pairs covered (of 122) | mean share of pairs covered |
+|---|---|---|---|---|
+| 1 | 54 | 27 | 9 | 0.27 |
+| 3 | 79 | 55 | 20 | 0.41 |
+| 4 | 94 | 74 | 23 | 0.44 |
+| 6 | 114 | 93 | 24 | 0.47 |
+| the whole archive | 144 | 125 | 38 | 0.51 |
+452 of 480 requests have at least one example. **This is the ceiling, and it is low:** the requests of a run ask
+about different fields; for two thirds of the wrong answers no earlier solved request -- right or re-solved -- read
+the fields their solution needs. Reading at the time: go with a small expectation (0 to +0.04): about three of ten
+wrong answers per run have their reading in the archive at best; the probes cost about 0.02.
+
+## 3. Mechanics pilot (Haiku; our own migration fixture, two ten-request runs; before the hold was narrowed)
+Reward 0.56 and 0.59 (the current system on this fixture: 0.72 over four runs in round 7; two runs say nothing).
+All parts ran: structure probes, solver probes, worked examples from request 2 on, all verified queries carried at
+the change (our fixture renames everything) and 8 of 9 re-derived. The hold for a one-cell query fired on 11 of 20
+requests and bought a query each time; that, with (c), is why the confirmation arm holds only after long results.
