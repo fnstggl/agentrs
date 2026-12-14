@@ -499,6 +499,10 @@ class Stores:
     def render(self) -> str:
         """The executor's memory text ("" when nothing has been learned)."""
         if self.empty():
+            if {"repair", "sysprofile"} & set(self.arch):     # nothing learned yet, but the system has probed
+                from .semantic import Layer
+                schema = Layer(self).render()
+                return ("=== MEMORY of this environment ===\n" + schema) if schema else ""
             return ""
         st = self.state
         out = [f"=== MEMORY of this environment (written from the {len(st['episodes'])} requests served so "

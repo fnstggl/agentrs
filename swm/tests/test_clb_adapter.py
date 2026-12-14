@@ -752,3 +752,70 @@ def test_semantic_nudges_prose_about_uncovered_fields(tmp_path: Any) -> None:
                                    "fields": "id = k\namount_units = units [replaces amt]", "checks": ""}, 3)[0]
     r = m.know_set(None, {"key": "amounts", "text": "things_a.amt is stored in hundredths; divide by 100."})
     assert r.ok and "no canonical view" not in r.observation
+
+
+def test_repair_search_profile_and_misread_hold(tmp_path: Any, monkeypatch: Any) -> None:
+    """Round 8: the system reads the schema and profiles a touched entity by probe; after a rejection that states the
+    value it finds, with ONE batched probe, the reading that reproduces it and makes it a view version with a trap
+    entry; a raw read is then held; a result read off wrongly is classified and its recurrence held once."""
+    from swm2.clb import repair as RP
+    cls = S.make_system_class(Base, Resp, Ev)
+    env = _SqlEnv()
+    env.db.executescript("CREATE TABLE goods(id INTEGER, price INTEGER, price_new INTEGER, stock INTEGER);"
+                         "INSERT INTO goods VALUES (1, 1000, 1100, 5), (2, 2000, 2300, 0), (3, 3000, 3900, 7), (4, 500, 520, 2);")
+    act = lambda plan, a, c: json.dumps({"plan": plan, "uses": [], "action": a, "content": c})  # noqa: E731
+    script = [
+        act("look", "QUERY", "SELECT round(avg(price), 2) AS m FROM goods"), act("done", "ANSWER", "1625.0"), "nothing",
+        act("raw again", "QUERY", "SELECT max(price) AS m FROM goods"),                                   # held
+        act("canonical", "QUERY", "SELECT max(price_from_price_new) AS m FROM v_goods_fix"), act("done", "ANSWER", "3900"), "nothing",
+        act("list", "QUERY", "SELECT id, stock FROM goods ORDER BY id"), act("done", "ANSWER", "14"), "nothing",
+        act("count", "QUERY", "SELECT count(*) AS n FROM goods"), act("done", "ANSWER", "77"), act("done", "ANSWER", "4")]
+    fake = FakeLLM(script)
+    import swm.llm
+    monkeypatch.setattr(swm.llm, "LLMClient", lambda *a, **k: fake)
+    sysm = cls(model="ds-flash", root=str(tmp_path), run_id="t", arch="semantic,repair,sysprofile", code_skills="off")
+    sysm.llm._base = 0.0
+
+    def serve(iid: str, text: str, feedback: str, nxt: Any) -> list[str]:
+        kinds = []
+        while True:
+            r = sysm.respond(Q(text, iid))
+            kinds.append(("probe" if (r.metadata or {}).get("probe") else r.action.action))
+            if r.action.action == "ANSWER":
+                sysm.observe(Obs(feedback, instance_complete=True), nxt)
+                return kinds
+            sysm.observe(Obs(env.run(r.action.content), instance_complete=False))
+
+    # request 1: after the first working action the system reads the schema and profiles the touched entity
+    assert serve("i1", "what is the mean price of the goods on offer, to two places?", "Question 1: INCORRECT.\nYour answer: 1625.0\nCorrect answer: 1955.0\nx", Q("n", "i2")) == [
+        "QUERY", "probe", "probe", "ANSWER"]
+    rp = sysm.stores.state["sem"]["rep"]
+    assert set(rp["schema"]) == {"goods", "things_a", "things_b"} and rp["profile"]["goods"]["n"] == 4
+    assert any(c["kind"] == "lookalike" and c["fields"] == ["price", "price_new"] for c in rp["cands"])
+    assert rp["jobs"][0]["want"] == "1955.0" and rp["jobs"][0]["cols"] == ["m"] and "OPEN HYPOTHESES" in sysm.stores.render()
+    # request 2: ONE batched probe finds the single reading; it is a view version and a trap entry; the raw read is held
+    kinds = serve("i2", "what is the highest price?", "CORRECT!", Q("n", "i3"))
+    assert kinds == ["probe", "QUERY", "ANSWER"], (kinds, sysm.stores.state["sem"]["rep"]["log"], env.sent[-3:])
+    L = sysm.stores.state["sem"]
+    v = L["defs"]["v_goods_fix"]["versions"][-1]
+    assert L["defs"]["v_goods_fix"]["active"] == v["v"] and v["origin"] == "repair" and "price_new AS price_from_price_new" in v["sql"]
+    assert v["uses"] == [[2, True]] and L["traps"]["r1_goods"]["status"] == "verified" and L["holds"][0]["outcome"] == "changed"
+    assert L["rep"]["log"][0]["class"] == "repaired" and L["rep"]["log"][0]["kind"] == "field" and L["rep"]["log"][0]["probes"] == 1
+    assert L["rep"]["readings"][0]["uses"] == [[2, True]] and env.sent[-1].startswith("WITH v_goods_fix AS (")
+    mem = sysm.stores.render()
+    assert "READINGS THE SYSTEM FOUND" in mem and "goods.price_new in place of goods.price" in mem and "v_goods_fix" in mem
+    # request 3: the stated value stood in the result -> a mis-read, no search
+    assert serve("i3", "how much stock has the first of the goods?", "INCORRECT.\nYour answer: 14\nCorrect answer: 5", Q("n", "i4")) == ["QUERY", "ANSWER"]
+    L = sysm.stores.state["sem"]
+    assert L["rep"]["misreads"][-1]["class"] == "not_in_result" and not L["rep"]["jobs"]
+    # request 4: the same way of reading off is about to recur -> held once
+    assert serve("i4", "how many goods are there?", "CORRECT!", None) == ["QUERY", "ANSWER"]
+    L = sysm.stores.state["sem"]
+    assert L["rep"]["holds"] == [{"t": 4, "key": "misread:not_in_result"}] and L["holds"][-1]["verdict"] is True and not fake.script
+    assert sysm.get_run_artifacts()["stores"]["sem"]["rep"]["probes"] == {"schema": 1, "profile": 1, "repair": 1}
+    # pure functions: competing readings are told apart by what a later action goes through
+    r = {"kind": "scale", "entity": "goods", "field": "price", "k": 0.01}
+    assert RP.goes_through(r, "SELECT avg(price) / 100.0 FROM goods") and not RP.goes_through(r, "SELECT avg(price) FROM goods")
+    assert RP.goes_through({"kind": "present", "entity": "goods", "field": "stock"}, "SELECT count(*) FROM goods WHERE stock > 0")
+    assert RP.classify_misread("12.346", "12.35", ["a"], [["12.3456"]]) == "format" and RP.weak("3") and not RP.weak("3.5")
+    assert RP.classify_misread("7", "5", ["id", "n"], [["1", "5"], ["2", "7"]]) == "wrong_row"

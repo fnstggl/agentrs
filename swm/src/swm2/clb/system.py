@@ -32,6 +32,7 @@ from typing import Any
 
 from .learner import run_block
 from . import codeskills as cs
+from . import repair as rep
 from . import semantic as sem
 from .stores import KINDS, Stores, looks_like_error, structural_error, verdict
 
@@ -321,6 +322,10 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             self._step_template: dict[str, Any] = {}
             self.sem_on = "semantic" in self.arch     # learned semantic layer + holds (swm2.clb.semantic)
             self.iface = sem.SqlInterface()
+            # round 8 (need ``semantic``): repair = the system searches, by batched probes, for the reading that
+            # reproduces the value a rejection stated; sysprofile = one batched profile probe per newly touched entity
+            self.rep_on = self.sem_on and "repair" in self.arch
+            self.prof_on = self.sem_on and "sysprofile" in self.arch
             self.only = parse_only(only)   # serve only these stream positions; the rest get the last final action
             self._seen = 0                 # again, without a model call (they are not part of any result)
             self._last_final: Any = None
@@ -399,6 +404,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             self._probe_state: Any = None
             self._sem_rebuild = False
             self._sem_notes: list[str] = []
+            self._rep_n = 0
             self._inst_usage = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}
 
         def reset(self) -> None:
@@ -424,7 +430,8 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             self._memory_tokens = len(memory) // 4
             return SYSTEM.format(reply_shape=shape, code_rules=CODE_RULES if self.code_on else "",
                                  arch_rules="".join(ARCH_RULES[k] for k in ("support", "open", "evidence", "standing", "assemble", "present", "guard", "authority", "checks", "recover", "semantic")
-                                                    if k in self.arch)) + ("\n\n" + memory if memory else "") + (
+                                                    if k in self.arch)
+                                 + (sem.EXECUTOR_RULE_REPAIR if self.rep_on or self.prof_on else "")) + ("\n\n" + memory if memory else "") + (
                 "\n\n" + INSPECT_FIRST if self._must_inspect else "")
 
         def _t_now(self) -> int:
@@ -472,6 +479,34 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             self._last_action = act
             return Response(action=act, metadata={"system_type": self._name, "probe": True})
 
+        def _rep_next_probe(self, query: Any) -> Any:
+            """The next probe of the system's own search / profile (at most two per request; none when the request
+            has already used half of what a request may spend, or before any action of this interface has worked)."""
+            if not (self.rep_on or self.prof_on) or self._rep_n >= 2 or len(self._steps) >= 8:
+                return None
+            if not self._step_template or self.iface.action_text(self._step_template) is None:
+                return None
+            R = rep.Repair(self.stores, self.iface)
+            own = [s for s in self._steps if not s.get("system")]
+            touched: set[str] = set()
+            for s in own:
+                at = self.iface.action_text(s["action"])
+                if at and not looks_like_error(s.get("obs", "")):
+                    touched |= self.iface.reads(at[1])
+            tok = R.next_probe(self._t_now(), touched, not own)
+            if tok is None:
+                return None
+            field = self.iface.action_text(self._step_template)[0]
+            try:
+                act = query.response_schema.model_validate({**self._step_template, field: tok.pop("sql")})
+            except Exception:  # noqa: BLE001 -- this request's replies have another form: no probe now
+                return None
+            self._rep_n += 1
+            self._events.append(f"rprobe:{tok['kind']}")
+            self._steps.append({"action": act.model_dump(), "plan": "system: probe", "obs": "", "system": True, "probe": True, "rprobe": tok})
+            self._last_action = act
+            return Response(action=act, metadata={"system_type": self._name, "probe": True})
+
         def _sem_probe_result(self, content: str) -> None:
             ps = self._probe_state
             tgs, ids = ps.pop("cur")
@@ -512,7 +547,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             prompt = query.prompt or "(no content)"
             new_instance = self._iid is None or query.instance_id != self._iid
             if self.sem_on and not new_instance and not self._skip:
-                probe = self._sem_next_probe(query)
+                probe = self._sem_next_probe(query) or self._rep_next_probe(query)
                 if probe is not None:
                     self._last_prompt = prompt
                     return probe
@@ -585,7 +620,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 self._shape = shape
                 if self.sem_on and not self._skip:       # verification probes come before the executor's first call
                     self._sem_plan()
-                    probe = self._sem_next_probe(query)
+                    probe = self._sem_next_probe(query) or self._rep_next_probe(query)
                     if probe is not None:
                         self._last_prompt = prompt
                         return probe
@@ -598,8 +633,9 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 else:
                     self._messages.append({"role": "user", "content": (
                         (f"RESULT of your last action:\n{self._pending_obs}\n\n" if self._pending_obs is not None else "")
-                        + "The system re-verified the canonical views against the live environment ("
-                        + "; ".join(self._sem_notes[-6:]) + "). The SCHEMA in MEMORY is current; continue from it.")})
+                        + ("The system probed the live environment (" if any(s.get("rprobe") for s in self._steps) else
+                           "The system re-verified the canonical views against the live environment (")
+                        + "; ".join(x for x in self._sem_notes[-6:] if x) + "). The SCHEMA in MEMORY is current; continue from it.")})
                 self._sem_notes = []
             else:
                 parts = []
@@ -660,6 +696,11 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                         ad = action.model_dump()
                         if self._is_final(ad):
                             kind, h = "answer", L.answer_hold(self._steps, self._held)
+                            if h is None and self.rep_on:       # a way of reading a result off wrongly is about to recur
+                                R = rep.Repair(self.stores, self.iface)
+                                h = R.misread_hold(self._steps, str(list(ad.values())[-1]), self._held)
+                                if h is not None:
+                                    R.s["holds"].append({"t": self._t_now(), "key": h[0]})
                         else:
                             at = self.iface.action_text(ad)
                             kind, h = "query", (L.query_hold(at[1], self._held) if at else None)
@@ -781,6 +822,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                             action = query.response_schema.model_validate({**ad, at[0]: sent})
                         except Exception:  # noqa: BLE001 -- sent as the executor wrote it
                             step.pop("views", None)
+            step["t0"] = time.monotonic()
             self._steps.append(step)
             self._last_action = action
             uses = obj.get("uses") if isinstance(obj.get("uses"), list) else []
@@ -863,11 +905,18 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 complete = bool(meta["instance_complete"])
             if not complete and self._steps and self._steps[-1].get("probe"):   # the result of a system probe
                 self._steps[-1]["obs"] = content[:4000]
-                self._sem_probe_result(content)
+                if self._steps[-1].get("rprobe"):
+                    self._sem_notes.append(rep.Repair(self.stores, self.iface).probe_result(self._steps[-1]["rprobe"], content, self._t_now()))
+                    self._steps[-1]["rprobe"] = {"kind": self._steps[-1]["rprobe"]["kind"]}
+                    self._sem_rebuild = True
+                else:
+                    self._sem_probe_result(content)
                 return
             if not complete:
                 if self._steps:
                     self._steps[-1]["obs"] = content
+                    if "t0" in self._steps[-1]:
+                        self._steps[-1]["dt"] = round(time.monotonic() - self._steps[-1].pop("t0"), 3)
                     if self.sem_on and self._steps[-1].get("views") and structural_error(content):
                         # an error from INSIDE a definition (it names nothing the executor wrote): re-verify the layer
                         m = re.search(r"no such (?:table|column):\s*([\w.]+)", content)
@@ -945,6 +994,10 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                            "active_defs": len(L.active()), "queries": sum(1 for x in own if self.iface.action_text(x["action"]))}
                 final_value = str(list(own[-1]["action"].values())[-1]) if own else ""
                 sem_row["rollback"] = L.record(self._t_now(), self._steps, final_value, verdict(content), content)
+                if self.rep_on or self.prof_on:
+                    sem_row["rprobes"] = [x["rprobe"]["kind"] for x in self._steps if x.get("rprobe")]
+                    sem_row["repair"] = rep.Repair(self.stores, self.iface).graded(
+                        self._t_now(), self._request, self._steps, final_value, verdict(content), content)
             row = {"t": self._seen, "instance_id": str(self._iid), "skipped": skipped, "actions": len(self._steps),
                    **({"sem": sem_row} if self.sem_on and not skipped else {}),
                    "feedback": " ".join(content.split())[:200],

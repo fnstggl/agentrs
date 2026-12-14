@@ -229,6 +229,7 @@ After a change (entries marked STALE are quarantined: the agent may not answer f
   from memory. A fact carried over unchecked after a change is the most expensive error you can make here.
 - Do not keep answers, row counts or example values from before the change anywhere.""",
     "semantic": __import__("swm2.clb.semantic", fromlist=["LEARNER_NOTE"]).LEARNER_NOTE,
+    "repair": __import__("swm2.clb.semantic", fromlist=["LEARNER_NOTE_REPAIR"]).LEARNER_NOTE_REPAIR,
     "open": """
 OPEN QUESTIONS (open_add, open_del): when the material leaves something about the environment unsettled that a later
 request may depend on (an untested alternative, a look-alike not yet compared, a thing predicted but not seen, a
@@ -625,7 +626,7 @@ def run_block(stores: Stores, llm: Any, block: list[dict[str, Any]], *, max_turn
     instr = INSTRUCTIONS.format(max_writes=max_writes + (12 if rebuilding else 0), notes_max=NOTES_MAX,
                                 code_note=CODE_NOTE if getattr(stores, "code_on", True) else "")
     arch = getattr(stores, "arch", set())
-    instr += "".join("\n" + ARCH_NOTES[k].format(open_max=OPEN_MAX) for k in ("trigger", "evidence", "assemble", "present", "guard", "authority", "standing", "checks", "recover", "semantic", "open", "support")
+    instr += "".join("\n" + ARCH_NOTES[k].format(open_max=OPEN_MAX) for k in ("trigger", "evidence", "assemble", "present", "guard", "authority", "standing", "checks", "recover", "semantic", "repair", "open", "support")
                      if k in arch)
     before = copy.deepcopy({k: st[k] for k in KINDS})
     rep, history, attempt, usages = _session(

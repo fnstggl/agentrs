@@ -529,6 +529,9 @@ class Layer:
             return f"{n} v{v}: not verified"
         x.update(status="failed", ended_t=t)
         d["active"] = None
+        if x.get("origin") == "repair":
+            from .repair import Repair
+            Repair(self.stores, self.iface).on_withdrawn(n, x, t)   # type: ignore[arg-type]
         self._event(t, f"{n} version {v} FAILED re-verification and is withdrawn ({why[:240]}): rebuild it from what the "
                        "environment shows now")
         return f"{n} v{v}: failed re-verification, withdrawn"
@@ -557,6 +560,13 @@ class Layer:
             meaning = "; ".join(f"{f['name']}: {f['meaning']}" for f in names[h[2]]["fields"]
                                 if f["name"] in h[3].split(", ") and f.get("meaning"))
             return f"{h[0]}.{h[1]} -> {h[2]}.{h[3]}" + (f" ({meaning})" if meaning else "")
+        if all(names[h[2]].get("origin") == "repair" for h in hits):   # the system's own reading, from one rejection
+            return ([f"{h[0]}.{h[1]}" for h in hits],
+                    "HELD, not carried out: this action reads " + ", ".join(f"{h[0]}.{h[1]}" for h in hits[:4]) + ". A result "
+                    "read from it was rejected before, and the system reproduced the value the feedback stated with another "
+                    "reading: " + " | ".join(one(h) for h in hits[:4]) + ". If this request asks for the same quantity as "
+                    "that one did, write the action against the view with the canonical field. If it asks for what the raw "
+                    "field itself holds, send the same action again and it is carried out.")
         return ([f"{h[0]}.{h[1]}" for h in hits],
                 "HELD, not carried out: this action reads raw field(s) for which a verified canonical field exists: "
                 + " | ".join(one(h) for h in hits[:4]) + ". The raw field is the one known to mislead here (unit, format, "
@@ -579,6 +589,10 @@ class Layer:
         for k, tr in self.s["traps"].items():
             if tr["status"] != "verified" or f"trap:{k}" in held:
                 continue
+            if tr.get("reading"):                # a system-made trap: silent when the actions already read it that way
+                from .repair import Repair
+                if Repair(self.stores, self.iface).trap_resolved(tr, steps):   # type: ignore[arg-type]
+                    continue
             f = next((f for f in tr["fields"] if f.lower() in ids), None)
             resolved = f is not None and any(e == tr["entity"].lower() and r == f.lower() for e, r, _, _ in self.hidden())
             if f and tr["entity"].lower() in ids and not resolved:   # a resolved trap is the query hold's business
@@ -661,9 +675,13 @@ class Layer:
     def render(self) -> str:
         """The canonical layer as the executor's schema ("" when nothing is verified)."""
         act = self.active()
-        traps = {k: tr for k, tr in self.s["traps"].items() if tr["status"] == "verified"}
+        traps = {k: tr for k, tr in self.s["traps"].items() if tr["status"] == "verified" and tr.get("origin") != "repair"}
+        rep = ""
+        if {"repair", "sysprofile"} & set(getattr(self.stores, "arch", set())):
+            from .repair import Repair
+            rep = Repair(self.stores, self.iface).render()   # type: ignore[arg-type]
         if not act and not traps:
-            return ""
+            return rep
         out = []
         if act:
             out.append("## SCHEMA -- CANONICAL VIEWS (verified by the system against the live environment; name them in "
@@ -676,6 +694,8 @@ class Layer:
         if traps:
             out.append("## VERIFIED TRAPS (checked by the system against the live environment)")
             out += [f"- {tr['entity']}.{'/'.join(tr['fields'])}: {tr['text']}" for tr in traps.values()]
+        if rep:
+            out.append(rep)
         return "\n".join(out)
 
     def raw_line(self, entity: str) -> str:
@@ -719,6 +739,11 @@ class Layer:
                        "'fixes' as t=<t>: <value the feedback gave>): "
                        + ", ".join(f"t={x['t']} {'confirmed' if x['ok'] else 'REJECTED'} ({x['got']})"
                                    + (f" via {'/'.join(x['views'])}" if x.get("views") else "") for x in s["tests"][-8:]))
+        if {"repair", "sysprofile"} & set(getattr(self.stores, "arch", set())):
+            from .repair import Repair
+            rep = Repair(self.stores, self.iface).render(learner=True)   # type: ignore[arg-type]
+            if rep:
+                out.append(rep)
         cov = self.coverage_text() if "cover" in getattr(self.stores, "arch", set()) else ""
         if cov:
             out.append(cov)
@@ -769,7 +794,8 @@ class Layer:
                              "versions": [{k: x.get(k) for k in ("v", "status", "t", "verified_t", "ended_t", "base", "fields", "uses", "sql", "result")}
                                           for x in d["versions"]]} for n, d in s["defs"].items()},
                 "traps": s["traps"], "holds": s["holds"], "events": s["events"], "probes": s["probes"],
-                "tests": [{k: x[k] for k in ("t", "ok", "views")} for x in s["tests"]]}
+                "tests": [{k: x[k] for k in ("t", "ok", "views")} for x in s["tests"]],
+                **({"rep": __import__("swm2.clb.repair", fromlist=["Repair"]).Repair(self.stores, self.iface).export()} if "rep" in s else {})}
 
 
 EXECUTOR_RULE = """- SCHEMA (in MEMORY, when present) lists CANONICAL VIEWS: named definitions over the raw environment that the
@@ -831,5 +857,25 @@ The CANONICAL LAYER (view_set, view_del, trap_set, trap_del):
   one SELECT that returns 1 while it is true. The system verifies it and then holds a final result once when the
   actions behind it read that field."""
 
-__all__ = ["ActionInterface", "EXECUTOR_RULE", "LEARNER_NOTE", "Layer", "MAX_PROBES", "SqlInterface", "empty_state",
+EXECUTOR_RULE_REPAIR = """- READINGS THE SYSTEM FOUND (in MEMORY, when present): after a rejected result the system itself searched for the
+  way of reading the data under which that request's final action gives the value the feedback stated, and found
+  it by running the action against the live environment. A reading is evidence about what requests of that kind
+  mean (which of two look-alike fields, which unit, which rows count): apply it to requests of the same kind.
+  OPEN HYPOTHESES are NOT confirmed: several readings fit one rejection, or the system's own profile of an entity
+  shows something that often misleads (look-alike fields at different scales, mixed encodings, values that may
+  stand for "missing", look-alike entities that encode a field differently). When a request touches one, decide
+  deliberately which reading the request asks for. Do not spend an action only to re-check what an entry states.
+"""
+
+LEARNER_NOTE_REPAIR = """
+The SYSTEM'S OWN SEARCH (shown inside the CANONICAL LAYER section): after a rejection that states the right value
+the system re-runs the request's final action under a fixed set of alternative readings of the data (a look-alike
+field, another unit, non-positive as missing, a look-alike entity, a neighbouring literal) and keeps the reading that
+reproduces the stated value: as a view version named v_<entity>_fix with the rejected request as provenance when
+exactly one reading fits, as OPEN HYPOTHESES when several do. It also profiles each entity once and lists what the
+profile suggests. These entries are the system's: do not copy them into KNOWLEDGE. Your part is what the search
+cannot do: the rejections it lists as unexplained, and stating in KNOWLEDGE WHICH KIND OF REQUEST a found reading
+applies to when several requests have shown it."""
+
+__all__ = ["ActionInterface", "EXECUTOR_RULE", "EXECUTOR_RULE_REPAIR", "LEARNER_NOTE", "LEARNER_NOTE_REPAIR", "Layer", "MAX_PROBES", "SqlInterface", "empty_state",
            "same_value", "sql_idents", "sql_tokens", "truthy"]
