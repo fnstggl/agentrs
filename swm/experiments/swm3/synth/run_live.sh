@@ -5,7 +5,8 @@
 #   MODE=live (default)  executor and proposer = MODEL on PROVIDER (default claude-haiku-5-5 on anthropic)
 #   MODE=fakeexec        scripted ObedientSLBExecutor + the real proposer (zero executor cost); SHUFFLE=<seed>
 #   MODE=fake            no model at all (plumbing)
-#   ARMS="R3P" (default) or "R0" (plain agent, same model; no learning stream)
+#   ARMS="R3P" (default) or "R0": the plain agent on the same model, run as arm P0 = preset R1 with the notes
+#                        switched off (the configuration of R0; R1 so that it has a serving stream and rows)
 # Later confirmation on DeepSeek-flash (not run here):
 #   PROVIDER=deepseek MODEL=ds-flash experiments/swm3/synth/run_live.sh banking_l2 p3x_slb_synth_ds_banking_l2_w0 3 1.00 0.30
 # Work directories on the mounted host path (<worktree>/../_runs/<name>); memory watchdog as in slbfix/run3.sh; the
@@ -17,7 +18,7 @@ case "$scenario" in banking_l2|retail_l1|banking_l1) ;; *) echo "run_live.sh: sc
 case "$name" in p3x_slb_synth_*) ;; *) echo "run_live.sh: name must start with p3x_slb_synth_" >&2; exit 2 ;; esac
 mode="${MODE:-live}"; provider="${PROVIDER:-anthropic}"; model="${MODEL:-claude-haiku-5-5}"; armsel="${ARMS:-R3P}"
 R3P='R3P=R2+l2=false+l3_every=0+procedures=false+experience_pipeline=false+control.kinds=["skill"]+skills_auto=true+skills_thick=true+synth=true'
-if [ "$armsel" = "R0" ]; then arms=("R0"); larms=""; else arms=("$R3P"); larms="R3P"; fi
+if [ "$armsel" = "R0" ]; then arms=("P0=R1+notes_memory=false"); larms="P0"; else arms=("$R3P"); larms="R3P"; fi
 A=(--scenario "$scenario" --windows "${WINDOWS:-0}" --arms "${arms[@]}" --provider "$provider" --model "$model"
    --reps "$streams" --run-id "$name" "$@")
 fwd=(); key=ANTHROPIC_API_KEY; [ "$provider" = deepseek ] && key=DEEPSEEK_API_KEY

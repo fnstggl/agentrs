@@ -1,0 +1,84 @@
+# p3x_slb_synth: live arm R3P (policy-program ensemble, decisions in code) -- pre-registration
+
+Written 2026-12-14 (UTC) on branch `swm3/synth`, BEFORE any paid executor call of this round. Run ids
+`p3x_slb_synth_*`. Background: `results/swm3/synth/RESULTS.md` (offline study on recorded streams: GO).
+
+## What is disclosed up front
+
+* The window-0 test sets of `banking_l2`, `retail_l1` and `banking_l1` were seen in development (rounds 1-5 of
+  `p3x_slb_fix*`), and the offline study scored its programs on THESE SAME test requests. The gate constants below
+  (40 / 20 cases, 5 programs, re-synthesis every 10 cases) were chosen from that study's learning curve, i.e. with
+  knowledge of these test sets. Nothing here is a held-out result. The reserved scenarios (`banking_l3`,
+  `retail_l2`, `retail_l3`, `pitch_*`) are not opened or run.
+* Executor and proposer are `claude-haiku-5-5`; published leaderboard rows used other models and a method interface
+  without tools / skills / code execution: any side-by-side is labelled not comparable.
+
+## The arm (code: `src/swm2/synth/live.py`, wiring in `core/system.py`, launcher `experiments/swm3/synth/run_live.sh`)
+
+`R3P = R2 + l2=false + l3_every=0 + procedures=false + experience_pipeline=false + control.kinds=["skill"] +
+skills_auto=true + skills_thick=true + synth=true`: the frozen arm's runtime (controller, automatic skills with
+unchanged admission, sandbox and evidence classes) with the rule learner, its guard and its exploration REPLACED by:
+
+1. Suite: every graded serving episode becomes a case (`rulecheck.case_of` via `synth.data._case`: request text
+   without the timestamp line, the lookups before the first decision, the decision calls, the score). No category,
+   no task id, nothing of the verifier.
+2. Synthesis: K = 5 programs (`decide(request) -> decision`), different case orders, proposer = the run's model with
+   reasoning on; first at 10 cases, then every 10 graded cases, and earlier (after >= 3 new cases) when fewer than 3
+   programs survive or when 3 of the newest cases each refute most programs. Warm start: a member's previous
+   program is re-checked (no model call if still consistent) and otherwise repaired from its failing cases (3
+   proposals; a cold rewrite, 5 proposals, after two failed repairs). Execution only in `swm2.sandbox`
+   (`synth.execbox`). Mechanical rejections: an identifier that occurs in one request only; more than 4 entity
+   identifiers (roster / special-case bound; the offline programs name 0-3, the time-blind two-window ones 3-6).
+3. Decision, at the executor's first decision call (also when a compiled act skill is about to write):
+   the system first completes the facts (every `<x>_id` value in a lookup answer is looked up with the read tool
+   whose single required parameter is `<x>_id`; at most 12 calls), then runs the SURVIVING programs (those
+   consistent with every graded case so far; at least 3 needed):
+   * unanimous, >= 40 graded cases, and the decision's signature (tool + arguments that are not ids / numbers of
+     this request) has a full score in the suite -> the system executes the decision, the executor only closes
+     (`program-unanimous`). Unanimous but unsupported: executed in serving as the experiment
+     (`program-unanimous-trial`), left to the executor at test. Fewer than 40 cases: the executor decides.
+     Why 40: offline, single programs give Hidden 72 / FS 86-97 at 40 cases and 93-98 at 70, but 26-66 / 77-89 at
+     10-20, below the documents; unanimity of five is the additional filter (99.8 % right when unanimous offline).
+   * split -> serving: from 20 cases on, one of the decisions the surviving programs propose is executed -- before
+     40 cases the executor's own decision if a program proposes it, otherwise (and always from 40 on) the one
+     whose outcome refutes most programs in expectation (n_d x (n - n_d), ties to the plurality); a surviving
+     program by construction never proposes a decision that failed on a case it treats alike. Test: plurality,
+     row marked `low_conf` (from 40 cases on).
+   * fewer than 3 surviving programs, program errors, or the system's call is rejected -> the executor decides.
+   The system executes directly (`system:lookup`, `system:decision`), as the frozen arm's guard does; skills are
+   neither required nor bypassed (a compiled act skill's write goes through the same guard).
+4. Policy change: every new case is checked against all programs; if after a re-synthesis fewer than 3 members are
+   consistent (not repairable on the whole segment within the bound) and the segment has >= 30 cases, each member's
+   last consistent program P_old is repaired on the cases from its first failure on (P_new) and the split scan
+   "P_old before tau, P_new from tau" is evaluated; a zero-failure split in which P_new does not fit the earlier
+   part, found by >= 3 members, closes the segment (programs kept in the state) and P_new decides from then on.
+5. Rows: `synth.{source, why, final, agreement, n_alive, suite_n, segment_n, support, low_conf, sys_lookups,
+   model_agrees, cost_usd, round}`.
+
+## Measurements, in this order
+
+a. Zero-cost loop (`MODE=fakeexec`: scripted `ObedientSLBExecutor` with a fixed default decision, real environment
+   and verifier, real proposer): window 0 of banking_l2 and retail_l1, 3 shuffles of the serving order each
+   (`p3x_slb_synth_fx_<scenario>_s<seed>`). Question: does test Hidden reach the offline level (97 / 99) when the
+   system generates its own experience? Result: see the progress note below (written before the live runs).
+b. Live: window 0 of banking_l2, retail_l1, banking_l1; THREE fresh R3P streams per scenario
+   (`p3x_slb_synth_<scenario>_w0`), frozen test per stream. Baselines: the frozen rule-based system
+   (`p3x_slb_fix6b_code`, R2BS + exploration), NOT re-run: test Hidden banking_l2 71.4 / 42.9 / 74.3, retail_l1
+   70.0 / 100.0 / 85.0, banking_l1 50.0; and the plain agent on the same model, one stream per scenario
+   (`p3x_slb_synth_r0_<scenario>_w0`; arm P0 = preset R1 with notes off = the configuration of R0, run as a stream
+   so that its serving rows exist for the early-window comparison).
+   Headline: test Hidden / FS per stream with MIN and mean; decisions by source with scores; knowledge-action gap
+   (system chose a program decision that is not the final decision; target 0); serving Hidden by block of 12;
+   early window (serving requests 1-36): R3P vs plain, expectation "not worse" (stated as a check, 3 vs 1 streams).
+c. Only if ALL three streams reach >= 90 test Hidden on BOTH banking_l2 and retail_l1: the same snapshots continue
+   through all remaining windows of the two scenarios (as far as the budget allows; fewer streams are stated).
+   Reported per window and overall next to the published rows (banking_l2 Hidden best published 70.4, retail_l1
+   80.0), labelled not comparable.
+
+One re-run after a code change is allowed only for an implementation defect that the zero-cost loop or the first
+live set exposes; every set is reported. Caps: 1.50 USD per learning stream, 0.30 per test shard; Anthropic total
+for this round 25 USD; no DeepSeek call. A refusal is retried in the run (3 attempts per proposer call, resume of
+the stream by the launcher); no rewording, no other model.
+
+Later DeepSeek-flash confirmation (not run):
+`PROVIDER=deepseek MODEL=ds-flash experiments/swm3/synth/run_live.sh banking_l2 p3x_slb_synth_ds_banking_l2_w0 3 1.00 0.30`
