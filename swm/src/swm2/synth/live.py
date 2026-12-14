@@ -60,7 +60,6 @@ DEFAULTS = {"k": 5, "every": 10, "first": 10, "n_min": 40, "explore_min": 20, "s
             # old program fail 11 of 100 new cases
             "seg_new_min": 8, "old_fail_min": 3, "tau_tol": 8, "firm_fails": 6, "firm_n": 16,
             "prov_window": 10,
-            "anchor_min": 12,    # held-out cases a program must have passed to become a member's anchor when replaced
             "serve_min": None,   # cases before a unanimous ensemble decides in SERVING (None: n_min)
             "folds": 0,
             # proposer budget: base + per graded case (USD; None: no bound). Beyond it only the regular rounds run,
@@ -509,8 +508,6 @@ def _recheck(st: dict[str, Any], runner: Callable[..., Any], newest_is_new: bool
 def _set_src(m: dict[str, Any], src: str | None) -> None:
     """A member's program changes: its validation record starts again."""
     if src != m.get("src"):
-        if m.get("src") and m.get("val_ok", 0) >= DEFAULTS["anchor_min"]:
-            m["anchor_src"] = m["src"]   # a program that passed many held-out cases: what a change is measured from
         m["src"], m["val_n"], m["val_ok"] = src, 0, 0
 
 
@@ -586,9 +583,10 @@ def change_point(st: dict[str, Any], chat: Any, runner: Callable[..., Any], case
     The split is ACCEPTED when ``min_alive`` members vote for positions within ``tau_tol`` of their median AND no
     member holds a program that explains the whole segment WITHOUT a split while adding no more conditions and
     named entities to its old program than the split programs add to theirs (``complexity``). The old program of a
-    member is its anchor (the program the last snapshot was taken with, or one that had passed ``anchor_min``
-    held-out cases when it was replaced), else -- for a member without a consistent program -- its last consistent
-    one. Evidence below ``firm_fails`` failures / ``firm_n`` cases makes the change PROVISIONAL
+    member is its anchor -- the program the last snapshot was taken with (``flush``; a program that merely survived
+    some cases is NOT an anchor: in the recorded two-window replay programs that had absorbed the first new cases
+    survived a dozen more and, taken as anchors, hid the change) -- else, for a member without a consistent
+    program, its last consistent one. Evidence below ``firm_fails`` failures / ``firm_n`` cases makes the change PROVISIONAL
     (``check_provisional``). No model call is made while the evidence is too thin for any vote."""
     o = opts(st)
 
@@ -648,7 +646,8 @@ def change_point(st: dict[str, Any], chat: Any, runner: Callable[..., Any], case
     t_cut = cases[tau]["meta"]["t"]
     cut = next(i for i, e in enumerate(st["eps"]) if i >= st["seg_start"] and e["t"] >= t_cut)
     st["segments"].append({"start": st["seg_start"], "end": cut, "t_cut": t_cut,
-                           "programs": [m.get("good_src") for m in st["members"]]})
+                           "programs": [m.get("anchor_src") or m.get("good_src") for m in st["members"]],
+                           "anchored": [bool(m.get("anchor_src")) for m in st["members"]]})
     st["seg_start"] = cut
     new_cases = segment_cases(st)
     by = {r["seed"]: r for r in votes}
@@ -691,9 +690,10 @@ def check_provisional(st: dict[str, Any], runner: Callable[..., Any]) -> str | N
     if n_post >= o["prov_window"] and not any(bad[len(cases) - n_post:]):
         st["seg_start"] = seg["start"]
         st["segments"].pop()
-        for m, p in zip(st["members"], seg["programs"]):
+        for m, p, anch in zip(st["members"], seg["programs"], seg.get("anchored") or [False] * len(seg["programs"])):
             _set_src(m, p or m.get("src"))
             m["good_src"], m["cp_src"], m["stuck"] = p or m.get("good_src"), None, 0
+            m["anchor_src"] = p if anch else None
         st["provisional"], st["suspect"], st["reverted"] = None, None, True
         st["changes"][-1].update(reverted_n=len(st["eps"]))
         _recheck(st, runner, newest_is_new=False)

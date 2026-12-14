@@ -253,6 +253,7 @@ def test_a_provisional_change_reverts_when_the_next_cases_fit_the_old_programs()
     out = feed(st, 58, 100, 450)                           # the tenth: the old programs fit all of them -> revert
     assert out["provisional"] == "reverted" and st["seg_start"] == 0 and not st["segments"]
     assert all(m["src"] == prog(650) and not m["ok"] for m in st["members"]) and st["changes"][0]["reverted_n"] == 59
+    assert all(m["anchor_src"] is None for m in st["members"])   # (they were last consistent programs, not anchors)
     rec = sl.resynth(st, Chat(), runner)                   # the evidence is still there: accepted again, now final
     assert rec["change"]["accepted"] and not rec["change"]["provisional"] and st["provisional"] is None
 
