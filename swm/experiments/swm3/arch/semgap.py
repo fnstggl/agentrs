@@ -110,7 +110,10 @@ def main() -> None:
                 else:
                     q = last_query(r["by"].get(iid, []))
                     ids = sql_idents(q) if q else set()
-                    by = any(e in ids and f in ids and c not in ids for e, f, c in layer_at(sem_ref, t))
+                    grp: dict[tuple[str, str], set[str]] = {}
+                    for e, f, c in layer_at(sem_ref, t):
+                        grp.setdefault((e, f), set()).add(c)
+                    by = any(e in ids and f in ids and not (cs & ids) for (e, f), cs in grp.items())
                 gap += by
                 gap_wrong += by and not o["success"]
             if sem_self:

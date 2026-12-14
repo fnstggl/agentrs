@@ -534,26 +534,35 @@ class Layer:
         return f"{n} v{v}: failed re-verification, withdrawn"
 
     # ------------------------------------------------------------------ holds
-    def query_hold(self, text: str, held: set[str]) -> tuple[str, str] | None:
-        """An action that reads a raw field for which a verified canonical field exists -> (key, message)."""
-        ids = self.iface.reads(text)
-        hits = []
+    def raw_hits(self, ids: set[str]) -> list[tuple[str, str, str, str]]:
+        """(raw entity, raw field, view, a canonical field) for every replaced raw field the identifiers read without
+        naming ANY of the canonical fields that replace it."""
+        groups: dict[tuple[str, str], list[tuple[str, str]]] = {}
         for ent, fld, view, canon in self.hidden():
-            if fld in ids and (ent in ids or view.lower() in ids) and canon.lower() not in ids:
-                hits.append((ent, fld, view, canon))
-        hits = [h for h in hits if f"{h[0]}.{h[1]}" not in held]
+            groups.setdefault((ent, fld), []).append((view, canon))
+        out = []
+        for (ent, fld), vc in sorted(groups.items()):
+            if fld in ids and (ent in ids or any(v.lower() in ids for v, _ in vc)) and not any(c.lower() in ids for _, c in vc):
+                out.append((ent, fld, vc[0][0], ", ".join(c for _, c in vc)))
+        return out
+
+    def query_hold(self, text: str, held: set[str]) -> tuple[list[str], str] | None:
+        """An action that reads raw fields for which verified canonical fields exist -> (keys, message)."""
+        hits = [h for h in self.raw_hits(self.iface.reads(text)) if f"{h[0]}.{h[1]}" not in held]
         if not hits:
             return None
-        ent, fld, view, canon = hits[0]
-        x = dict(self.active())[view]
-        meaning = next((f["meaning"] for f in x["fields"] if f["name"] == canon), "")
-        more = "".join(f"; likewise {e}.{f} -> {v}.{c}" for e, f, v, c in hits[1:3])
-        return (f"{ent}.{fld}",
-                f"HELD, not carried out: this action reads the raw field {ent}.{fld}. A verified canonical field exists "
-                f"for it: {view}.{canon}" + (f" ({meaning})" if meaning else "") + f"{more}. The raw field is the one "
-                "known to mislead here (unit, format, encoding or completeness); the canonical field already has the "
-                f"normal form. Write the action against {view} using {canon} and do not convert or decode again. If "
-                "this request really needs the raw field itself, send the same action again and it is carried out.")
+        names = dict(self.active())
+
+        def one(h: tuple[str, str, str, str]) -> str:
+            meaning = "; ".join(f"{f['name']}: {f['meaning']}" for f in names[h[2]]["fields"]
+                                if f["name"] in h[3].split(", ") and f.get("meaning"))
+            return f"{h[0]}.{h[1]} -> {h[2]}.{h[3]}" + (f" ({meaning})" if meaning else "")
+        return ([f"{h[0]}.{h[1]}" for h in hits],
+                "HELD, not carried out: this action reads raw field(s) for which a verified canonical field exists: "
+                + " | ".join(one(h) for h in hits[:4]) + ". The raw field is the one known to mislead here (unit, format, "
+                "encoding or completeness); the canonical field already has the normal form. Write the action against "
+                "the view with the canonical field and do not convert or decode again. If this request really needs "
+                "the raw field itself, send the same action again and it is carried out.")
 
     def answer_hold(self, steps: list[dict[str, Any]], held: set[str]) -> tuple[str, str] | None:
         """A final result whose supporting actions read an entity.field carrying a verified trap entry that no
@@ -591,8 +600,7 @@ class Layer:
                 last = at[1]
         if last is None:
             return []
-        ids = self.iface.reads(last)
-        return sorted({f"{e}.{f}" for e, f, v, c in self.hidden() if f in ids and (e in ids or v.lower() in ids) and c.lower() not in ids})
+        return [f"{e}.{f}" for e, f, _, _ in self.raw_hits(self.iface.reads(last))]
 
     def log_hold(self, t: int, kind: str, key: str) -> dict[str, Any]:
         h = {"t": t, "kind": kind, "key": key, "outcome": "open", "verdict": None}

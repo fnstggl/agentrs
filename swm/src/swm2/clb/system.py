@@ -664,9 +664,10 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                             at = self.iface.action_text(ad)
                             kind, h = "query", (L.query_hold(at[1], self._held) if at else None)
                         if h is not None:
-                            self._held.add(h[0])
-                            self._hold_open = (L.log_hold(self._t_now(), kind, h[0]), kind, json.dumps(ad, sort_keys=True))
-                            self._events.append(f"hold:{kind}:{h[0]}")
+                            keys = h[0] if isinstance(h[0], list) else [h[0]]
+                            self._held |= set(keys)
+                            self._hold_open = ([L.log_hold(self._t_now(), kind, k) for k in keys], kind, json.dumps(ad, sort_keys=True))
+                            self._events += [f"hold:{kind}:{k}" for k in keys]
                             self._messages.append({"role": "assistant", "content": json.dumps(
                                 {f: obj[f] for f in ["plan", *fields] if f in obj}, ensure_ascii=False)})
                             self._messages.append({"role": "user", "content": h[1] + " Reply with ONE JSON object in the same form."})
@@ -761,16 +762,16 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 ad = action.model_dump()
                 at = None if self._is_final(ad) else self.iface.action_text(ad)
                 if self._hold_open is not None:          # what the executor did after the hold
-                    rec, kind, before = self._hold_open
+                    recs, kind, before = self._hold_open
                     self._hold_open = None
-                    if kind == "query":
-                        ent, _, fld = rec["key"].partition(".")
-                        ids = self.iface.reads(at[1]) if at else set()
-                        rec["outcome"] = "repeated" if (at and fld in ids and before == json.dumps(ad, sort_keys=True)) else (
-                            "kept_raw" if (at and fld in ids and ent in ids) else "changed")
-                    else:
-                        rec["outcome"] = "repeated" if before == json.dumps(ad, sort_keys=True) else "changed"
-                    step["held"] = [f"{rec['key']} ({rec['outcome']})"]
+                    same = before == json.dumps(ad, sort_keys=True)
+                    still = set(f"{e}.{f}" for e, f, _, _ in L.raw_hits(self.iface.reads(at[1]))) if at else set()
+                    for rec in recs:
+                        if kind == "query":
+                            rec["outcome"] = "repeated" if same else ("kept_raw" if rec["key"] in still else "changed")
+                        else:
+                            rec["outcome"] = "repeated" if same else "changed"
+                    step["held"] = [f"{rec['key']} ({rec['outcome']})" for rec in recs]
                 if at is not None:                       # the verified definitions this action names are supplied
                     sent, used = self.iface.apply(at[1], L.active_sql())
                     if used:
