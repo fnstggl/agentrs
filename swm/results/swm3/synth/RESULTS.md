@@ -286,3 +286,132 @@ of 25; no DeepSeek call. Targeted VM tests: 170 passed, 2 xfailed before the flu
 `test_synth_live.py` alone 11 passed after it; the three directories were not re-run after the last two commits.
 DeepSeek-flash confirmation, not run:
 `PROVIDER=deepseek MODEL=ds-flash experiments/swm3/synth/run_live.sh banking_l2 p3x_slb_synth_ds_banking_l2_w0 3 1.00 0.30 --no-skills`
+
+---
+
+# L7. Hardening before the all-window run (2026-12-14, second engineer; run ids `p3x_slb_synth_*`, development)
+
+Code: commits b3a55d240, 29e8c0d54, 57bf5df00, 8b234a520, e13bd0f41. Unit tests
+`tests/swm2/learner/test_synth_live.py`: 16. Everything below is window 0 of development scenarios (test sets seen
+before) or recorded streams; one stream or three, as stated. Pre-registration of what follows: `p3x_slb_synth_PREREG.md`,
+section `p3x_slb_synth2`.
+
+## L7.0 Every run of this round (nothing dropped)
+
+| run | what | status |
+|---|---|---|
+| `fast_retail_l1_w0_c` | test-only: fast-check retail snapshots with `synth_close` (+ support 0), 132 tasks | complete |
+| `sel_retail_l1_w0` | copies of the three `retail_l1_w0ns` systems: selection (`synth_folds=5`) + flush, new snapshots, test with support 0 + close | complete |
+| `cp_check w0` | no model: change-point rule on the nine recorded window-0 streams | complete |
+| `cp_check two --pooled` | no model: step-6 programs on the pooled two-window data | complete |
+| `cp_two` (v1) | replay of the recorded two-window banking_l2 stream (arm R2BS) through the learning code; change considered only when < 3 programs survive | complete: change NOT found |
+| `cp_two` (v2) | + anchors (also "survived 12 cases"), three anchored members | ABANDONED by me at case 119 of 200 for cost (0.31 USD in 19 cases after the boundary); one member had voted (split after 96) |
+| `cp_two_v3` | + five anchored members, proposer budget | ABANDONED by me at case 137: programs that had absorbed the first new cases became anchors (drift), votes 2 of 5 |
+| `cp_two_v4` | anchors = snapshot programs only | ABANDONED by me at case 136: change accepted at case 126 (split after 96, 4 votes, provisional), reverted at 136 -- the provisional check compared against programs that had absorbed the new cases instead of the anchors (defect), window 10 |
+| `cp_two_v5` | provisional check against the anchors, window 15, firm evidence after a revert: the code of the all-window run | see L7.2 |
+| `sk_retail_l1`, `nsk_retail_l1` | 30 served requests, one stream each, skills component on / off | complete |
+| `e2e_retail_l1_w0` | one stream, window 0 + test, the hardened arm with skills (code of 29e8c0d54: before the blocker accounting, the budget rule and snapshot-only anchors) | complete |
+
+Not run for cost: the selection re-test on the banking_l2 snapshots (5 splits there; its support-condition numbers
+are L5), a proposer replay of the nine window-0 streams, a banking_l2 end-to-end stream.
+
+## L7.1 Closing call (test-only, same snapshots: the fast-check retail ensembles)
+
+| | executed writes followed by a closing call | closing payload contradicting the decision | Hidden per stream | FS per stream |
+|---|---|---|---|---|
+| before (`fast_retail_l1_w0`) | 12, closed by the executor | 2 (one of them the task's only fault: graded 0) | 100 / 95 / 100 | 95.8 / 100 / 100 |
+| `synth_close` (`fast_retail_l1_w0_c`) | 7, closed by the system (`finish({})`) | 0 | 100 / 100 / 100 | 95.8 / 100 / 100 |
+
+The hold-once path (executor's own decision, contradicting closing payload) did not fire in 132 tasks; it is covered
+by the unit test only. The remaining graded-0 task is a wrong program decision (same task in both runs). Executor
+turns on executed tasks 7.75 -> 7.27. Banking closes with `finish({})` in 100 % of the recorded cases: not re-run.
+
+## L7.2 Change points
+
+Recorded evidence that fixed the numbers: the two false splits of window 0 (`retail_l1_w0ns` r2 at 76 cases,
+`banking_l1_w0ns` r2 at 56) had old programs failing 1 and 1-2 cases, a 3-case new segment in the first, and in both
+ONE of the five old programs consistent with the whole stream; on the recorded real change the window-0 programs
+fail 10-11 of the 100 window-1 cases (pooled; first failures at cases 102, 111, 113). Rule: see the prereg section.
+
+* Nine recorded window-0 streams, no model (`cp_check_w0.json`): a change point was considered in 2 of 138 recorded
+  rounds (the two above). Rebuilt at those rounds, the present rule refuses both without a proposer call (old
+  programs fail [1,1,1,0,1] and [0,2,2,1,2] cases: thin). The other seven streams never reach the condition under
+  which window 0 considers a change (fewer than 3 consistent programs, no anchor). This is a check of the evidence
+  thresholds on the recorded programs, NOT a replay with a fresh proposer; the one fresh window-0 stream run with
+  the change code (`e2e_retail_l1_w0`) accepted no split.
+* Pooled two-window data, no model (`cp_check_two_pooled.json`): the three step-6 window-0 programs fail 0 / 0 / 0
+  window-0 cases and 11 / 11 / 10 window-1 cases; the evidence thresholds (3 failures, 8 cases) are met from case
+  114 / 112 / 114 on.
+* Replay through the live learning code, one arm (R2BS) as the stream, true boundary after case 100:
+  v1 (change considered only when < 3 programs survive): NO change found in 100 window-1 cases; the ensemble
+  absorbed every new case time-blind (>= 3 programs consistent after 99 of 100 cases, 0.48 USD). This is the registered
+  mechanism of the first round: it would not have found this change. v2, v3: abandoned (table). v4: below.
+
+## L7.3 Splits at test (test-only re-runs on the three `retail_l1_w0ns` systems; r2 is the stream with the false change)
+
+| stream | before (R3P as registered): splits, right | after (support 0, close, selection with 5 folds, weighted vote): splits, right | Hidden before -> after | FS |
+|---|---|---|---|---|
+| r1 | 7, 6 | 9, 9 | 95.0 -> 100.0 | 100.0 -> 100.0 |
+| r3 | 6, 6 | 3, 3 | 100.0 -> 100.0 | 100.0 -> 100.0 |
+| r2 (new segment of 6 cases: selection not applicable, nothing changed) | 9, 4 | 9, 4 | 80.0 -> 80.0 | 95.8 -> 95.8 |
+
+Selection: 3 of 5 fold candidates per stream reached consistency on their training folds (held-out right 16/16,
+15/16, 14/16 and 16/16, 15/16; one more scored 13/16 and could not be repaired); kept = those + the old members
+with the neutral score 0.5 (snapshots of the earlier code carry no validation record). Cost 0.14 / 0.20 USD per
+stream. Reading: the NUMBER of splits did not fall (13 -> 12 over the two streams); all 12 remaining splits were
+decided right (12 of 13 before). Two streams, one test set: no claim beyond that. The stream that lost its points
+to the false change is not repaired by anything test-only. For the all-window run the selection uses 3 folds (cost).
+Support condition: dropped (L5: banking_l2 94.3 / 88.6 / 94.3 -> 100 / 94.3 / 100 on the same snapshots; retail and
+banking_l1 had no request it applied to). banking_l2 selection re-test: not run (cost).
+
+## L7.4 Early window
+
+From the serving rows of the nine `*_w0ns` streams, requests with 10-39 graded cases where the five programs were
+unanimous and the gate still left the decision to the model (`gate_n`):
+
+| scenario | ensemble = model: model right / wrong | ensemble != model: model right / wrong |
+|---|---|---|
+| retail_l1 | 49 / 0 | 0 / 25 |
+| banking_l2 | 35 / 4 | 0 / 21 |
+| banking_l1 | 33 / 7 | 4 / 8 |
+
+When a unanimous ensemble disagreed with the model at 10-39 cases the model was wrong in 54 of 58 requests (what the
+ensemble's decision would have scored is not known; it cannot be worse than 0 on those 54 and loses at most the 4).
+Hence `synth_serve_min=10`. Below 10 cases there is no such data: the model decides, the programs compiled from the
+documents after request 1 (`synth_first=1`) only vote for the record (`model_agrees`). Measured so far on ONE fresh
+stream (`e2e_retail_l1_w0`): served requests 1-10: 80 % (plain stream 70 %), 1-36: 83.3 % (plain 58.3 %; the three
+earlier R3P streams 63.9 / 69.4 / 66.7). The registered check is in the all-window run (three streams per scenario).
+
+## L7.5 Skills component
+
+retail_l1, window 0, first 30 served requests, one stream each, same code and VM state (load average 2-3, the other
+agent's test processes running):
+
+| | seconds per request (max) | executor tool calls per request (last 10) | executor USD per request | skill synthesis USD per request | skill calls (succeeded) | score |
+|---|---|---|---|---|---|---|
+| skills on (`sk_retail_l1`) | 13.1 (63) | 5.17 (4.6) | 0.00115 | 0.00015 | 26 (26), one gather skill trusted | 24 of 30 |
+| skills off (`nsk_retail_l1`) | 12.0 (57) | 7.83 (7.6) | 0.00143 | 0 | 0 | 26 of 30 |
+
+Speed is acceptable now (the minutes per request of the first round are gone with the ledger fix and the lower
+load). Tool calls -34 %, executor cost -20 %; the two-request difference in score is one stream of 30 against one
+(more splits handed to the model in the first: 9 against 5) and is not attributable. Only a GATHER skill was acquired
+in 30 / 79 requests; a compiled ACT skill writing through the program guard has not occurred live. The end-to-end
+stream with skills (`e2e_retail_l1_w0`): test Hidden 100.0 (20), FS 100.0 (24); 36 unanimous decisions and 8 splits,
+all right; no change point accepted; executor 0.0011 USD per task, proposer 0.28 USD for the window (0.07 of it
+the selection). Admission (`record.L2_MIN_INSTANCES`), sandbox and evidence classes: untouched.
+
+(L7.2, continued) v5 = the code of the all-window run (`cp_check_two_v5.json`; five programs consistent with window 0
+as anchors, proposer budget on, 0.35 USD assumed spent on window 0): the window-0 anchors fail 1 case each at case
+103, 2-3 at case 114, 3-4 at case 134. Votes for a split: 0 (103, 111), 2 (114, 124; positions 96, 100), 5 of 5 at
+case 134 (positions 96, 96, 96, 96, 100; split programs add 0 conditions to their anchors, the three surviving
+no-split programs add 3, 2, 2). ACCEPTED at case 134 with the split after case 96 (true boundary: after 100), as
+provisional (3 failures); not reverted; confirmed at case 197. The round at 124 was skipped as a full round by the
+budget rule, so the acceptance came one regular round later than the evidence allowed (about case 126 in v4). At
+case 200 five programs are consistent with the new segment; they fail 11 / 8 / 8 / 8 / 11 of the 100 window-0 cases,
+i.e. they are programs of the new policy, not time-blind ones. During the 34 cases before the acceptance >= 3
+programs were consistent after 32 (they absorb the new cases with added conditions). Proposer cost of window 1:
+0.39 USD, 51 calls in all. ONE real change, a stream produced by another system and another executor model, the
+ensemble started from offline programs: this shows the mechanism can find a change, not how often it does.
+What was changed after seeing replay rows, in order: the trigger (v1 -> v2), five anchors + budget (v2 -> v3),
+snapshot-only anchors (v3 -> v4), the provisional check against anchors + window 15 + firm evidence after a revert
+(v4 -> v5). Every one of these was made on this single recorded stream.

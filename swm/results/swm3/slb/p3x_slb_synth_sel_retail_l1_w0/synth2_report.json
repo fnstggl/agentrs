@@ -1,0 +1,190 @@
+{
+ "scenario": "retail_l1",
+ "run": "p3x_slb_synth_sel_retail_l1_w0",
+ "streams": [
+  1,
+  2,
+  3
+ ],
+ "windows": [
+  0
+ ],
+ "test": {
+  "0": {
+   "hidden": {
+    "per_stream": [
+     100.0,
+     80.0,
+     100.0
+    ],
+    "min": 80.0,
+    "mean": 93.3
+   },
+   "fs": {
+    "per_stream": [
+     100.0,
+     95.8,
+     100.0
+    ],
+    "min": 95.8,
+    "mean": 98.6
+   },
+   "n": {
+    "1": [
+     20,
+     24
+    ],
+    "2": [
+     20,
+     24
+    ],
+    "3": [
+     20,
+     24
+    ]
+   }
+  },
+  "all": {
+   "hidden": {
+    "per_stream": [
+     100.0,
+     80.0,
+     100.0
+    ],
+    "min": 80.0,
+    "mean": 93.3
+   },
+   "fs": {
+    "per_stream": [
+     100.0,
+     95.8,
+     100.0
+    ],
+    "min": 95.8,
+    "mean": 98.6
+   },
+   "n": {
+    "1": [
+     20,
+     24
+    ],
+    "2": [
+     20,
+     24
+    ],
+    "3": [
+     20,
+     24
+    ]
+   }
+  }
+ },
+ "sources": {
+  "0": {
+   "program-split/plurality": [
+    21,
+    76.2
+   ],
+   "program-unanimous": [
+    111,
+    100.0
+   ]
+  },
+  "all": {
+   "program-split/plurality": [
+    21,
+    76.2
+   ],
+   "program-unanimous": [
+    111,
+    100.0
+   ]
+  }
+ },
+ "closing": {
+  "system_closed": 5,
+  "held": 1
+ },
+ "serving": {},
+ "ledger_cost": {
+  "R3P_r1_learn|proposer": 0.216,
+  "R3P_r3_learn|proposer": 0.14,
+  "test|executor": 0.181,
+  "total": 0.537,
+  "tasks": 132,
+  "proposer_per_task": 0.0027,
+  "executor_and_skills_per_task": 0.00137
+ },
+ "published_not_comparable": {
+  "best_method_per_model": [
+   {
+    "model": "Kimi K3",
+    "method": "CH",
+    "hidden": 100.0,
+    "fs": 99.3
+   },
+   {
+    "model": "GLM-5.3",
+    "method": "CH",
+    "hidden": 100.0,
+    "fs": 99.3
+   },
+   {
+    "model": "Opus 5",
+    "method": "CH",
+    "hidden": 97.9,
+    "fs": 99.3
+   },
+   {
+    "model": "DeepSeek V4.1 Flash",
+    "method": "Prime",
+    "hidden": 80.0,
+    "fs": 95.1
+   },
+   {
+    "model": "GLM-5.3 Flash",
+    "method": "Prime",
+    "hidden": 76.7,
+    "fs": 99.3
+   },
+   {
+    "model": "GPT-5.6 Terra",
+    "method": "CH",
+    "hidden": 53.3,
+    "fs": 96.5
+   }
+  ],
+  "blind": [
+   {
+    "model": "Kimi K3",
+    "hidden": 1.7,
+    "fs": 100.0
+   },
+   {
+    "model": "GLM-5.3",
+    "hidden": 13.3,
+    "fs": 100.0
+   },
+   {
+    "model": "DeepSeek V4.1 Flash",
+    "hidden": 1.2,
+    "fs": 100.0
+   },
+   {
+    "model": "GLM-5.3 Flash",
+    "hidden": 14.6,
+    "fs": 100.0
+   },
+   {
+    "model": "Opus 5",
+    "hidden": 0.0,
+    "fs": 100.0
+   },
+   {
+    "model": "GPT-5.6 Terra",
+    "hidden": 0.0,
+    "fs": 100.0
+   }
+  ]
+ }
+}

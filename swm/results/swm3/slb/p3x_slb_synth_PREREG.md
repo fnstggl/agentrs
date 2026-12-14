@@ -189,3 +189,92 @@ bar is NOT met (88.6, 80.0): (c) is not run. R3Pb on banking_l2: 100.0 / 94.3 / 
 tasks graded as the offline oracle predicted. Two false change points were accepted inside window 0 (retail_l1
 stream 2, banking_l1 stream 2); not fixed, not re-run. Full tables: `results/swm3/synth/RESULTS.md`, sections L0-L6.
 Spend 8.31 USD.
+
+---
+
+# p3x_slb_synth2: hardened R3P through ALL windows -- pre-registration (2026-12-14, written before any `p3x_slb_synth2_*` call)
+
+New engineer, same branch. Between note 5 and this section the code changed (commits b3a55d240 .. HEAD of this
+commit); every development run made for those changes is listed in `results/swm3/synth/RESULTS.md` section L7 with its
+numbers, including the abandoned ones. All of them are on window 0 of the three development scenarios or on recorded
+streams; nothing of a later window of any scenario was run or opened by me before this section, EXCEPT that the plain
+agent's all-window rows of another engineer (`p3x_slb_whole_r0_*`, arm R0) were read for the baseline table
+(scores per window only).
+
+## What changed since the registered arm (each with a unit test in `tests/swm2/learner/test_synth_live.py`, 16 tests)
+
+1. Closing call (`synth_close=true`): after a decision the system carried out it makes the closing call itself,
+   with the graded payload full-score cases were closed with after a decision; when the executor's own decision went
+   through, a closing call whose graded payload differs is held back once.
+2. Change points: a split needs, per voting member, an old program consistent before the split, a repair of it
+   consistent after the split that does NOT fit the earlier part, a new segment of >= 8 cases and >= 3 failures of
+   the old program in it; >= 3 members voting for positions within 8 cases; and no member holding a no-split program
+   that adds no more conditions + named entities to its old program than the split programs add. "Old program" =
+   the member's anchor = the program the last SNAPSHOT was taken with; for a member without a consistent program
+   and without an anchor, its last consistent program (the only case in window 0).
+   A change with < 6 old-program failures or < 16 new cases is provisional: confirmed when those are
+   reached, reverted when the next 15 cases all fit the old programs (after a revert only the firm evidence --
+   6 failures, 16 cases -- is accepted, and that change is final). The change point is considered at every synthesis round (no model call while the evidence is thin), not
+   only when fewer than three programs survive.
+3. Test decisions: `synth_support_min=0` (unanimity decides without the support condition, the former R3Pb);
+   before a window's snapshot `synth_folds=3`: three further candidates, each synthesised without a third of the
+   segment's cases and scored on it; the five programs with the best held-out score are kept (a member's score:
+   the cases graded since its program was written); a split at test is decided by the vote weighted with these
+   scores.
+4. Early window: `synth_first=1` (five programs are compiled from the documents after the first served request)
+   and `synth_serve_min=10` (in serving a unanimous ensemble decides from 10 graded cases on instead of 40; below 10
+   the executor decides as the plain agent does; exploration on splits from 20 cases as before).
+5. Skills component ON (the registered arm; `--no-skills` dropped), after the re-check in L7.
+6. Proposer budget `synth_budget_case=0.003`: 0.15 USD + 0.003 USD per graded case per stream; beyond it only the
+   regular rounds run (one repair attempt per refuted program, only while fewer than three survive) and the
+   selection is skipped. Introduced because a replay of the recorded two-window stream spent 0.31 USD in the 19 cases after
+   the policy change; it bounds the run inside the 30 USD budget. It can cost accuracy in later windows; where a stream
+   was over the budget is reported (`round.lean`).
+
+## The measurement
+
+Arm (launcher `experiments/swm3/synth/run_live.sh`, `SYNTH_EXTRA="+synth_close=true+synth_support_min=0+synth_folds=3+
+synth_first=1+synth_serve_min=10+synth_budget_case=0.003"`): `R3P = R2 + l2=false + l3_every=0 + procedures=false +
+experience_pipeline=false + control.kinds=["skill"] + skills_auto=true + skills_thick=true + synth=true` + the above.
+Executor and proposer `claude-haiku-5-5`.
+
+* `p3x_slb_synth2_banking_l2`: windows 0-4, THREE fresh streams (500 served requests each), then the test set of
+  every window on a private copy of that window's snapshot (387 test tasks per stream).
+* `p3x_slb_synth2_retail_l1`: windows 0-5, THREE fresh streams (720 served requests each), 384 test tasks per stream.
+Order: banking_l2 learning (3 streams), its tests (4 shards), retail_l1 learning, its tests (launcher `experiments/swm3/synth/run_synth2.sh`). No code change after the
+first call; an API failure resumes the stream from its checkpoint (launcher, 5 attempts) or the test shard (rows
+already written are kept); nothing else is re-run. Caps: 3.00 USD per banking stream, 3.70 per retail stream, 0.75 /
+0.55 per test shard (4 shards). A stream that reaches its cap stops there; the windows it completed are tested and reported,
+the missing ones are stated. Every abandoned run is listed.
+
+Reported (script `experiments/swm3/synth/report_synth2.py`, written before the run), per window and overall:
+* test Hidden / FS per stream with MIN and mean. OVERALL = the benchmark's setting score (docs/protocol.md): mean
+  reward x 100 over ALL test tasks of the scenario of one category, i.e. windows pooled by task, per stream.
+* test decisions by source (program-unanimous / program-split / model with the reason) and their accuracy;
+* change points accepted: stream position of the split against the true window boundaries (banking_l2 after 100,
+  200, 300, 400; retail_l1 from the rows), provisional / confirmed / reverted;
+* serving curve (Hidden / FS by block of 20 and by window; first 36 requests of each window);
+* cost per task from the cost ledger, split executor (+ skills) / proposer.
+Next to it: plain Haiku on all windows (`p3x_slb_whole_r0_banking_l2`, `_retail_l1`, arm R0, one stream, reused, not
+re-run) and the published leaderboard rows (best learning method per model; the rows named in the task: DeepSeek V4.1
+Flash + Prime, banking_l2 Hidden 70.4, retail_l1 80.0; the highest published non-Oracle rows are banking_l2 89.2 and
+retail_l1 100.0, GLM-5.3 + CH) -- labelled NOT comparable: other models, and our system executes code and tools the
+official method interface does not allow.
+Check registered with it (item 4): served requests 1-36 of window 0, R3P per stream against the plain stream of
+`p3x_slb_synth_r0_<scenario>_w0` (arm P0); expectation "not below"; one plain stream, so differences of one or two
+requests are not separated from noise.
+
+## What is disclosed
+
+* Window-0 test sets of both scenarios were seen in development, and all constants (8 / 3 / 6 / 16 / 15 cases,
+  3 folds, serve_min 10) were chosen on window-0 data and on ONE recorded two-window banking_l2 stream of another
+  system (DeepSeek executor). Windows 1+ of banking_l2 as a LIVE R3P stream and windows 1-5 of retail_l1 in any form
+  are new to this system; their test sets are new to me. Nothing here is a held-out scenario.
+* Anchors are set when the runner takes a snapshot, and the runner takes snapshots at the end of each window's
+  serving stream (before that window's test). The system is never told a boundary position and finds the split by
+  the scan, but "measure change from the last snapshot" is a prior that coincides with the benchmark's window
+  structure. A method under the official interface can observe the same moment (its test episodes); still, this is
+  help from the protocol, not from the data.
+* The change-point rule has been exercised on exactly one real change (the recorded replay, L7) and has never been
+  run live across a boundary. The parsimony measure (count of `if` / `elif` lines + named entity ids) is crude.
+* The budget rule (item 6) and the skills component (30 + 79 served requests with it) are the least tested parts.
