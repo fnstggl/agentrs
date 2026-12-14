@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from .learner import run_block
+from . import archive as arc
 from . import codeskills as cs
 from . import repair as rep
 from . import semantic as sem
@@ -131,6 +132,7 @@ ARCH_RULES["recover"] = """- After an observed change, entries marked STALE are 
   STALE entry talks about, look at exactly that in the current environment first.
 """
 ARCH_RULES["semantic"] = sem.EXECUTOR_RULE
+ARCH_RULES["archive"] = arc.EXECUTOR_RULE
 ASM_RAN = ("The system ran your assembler skill (version {v}) as the first action of this request; its result is "
            "above. Its output is your default final result: finish the request in the way this environment requires, "
            "and when you are asked for the final result reply {{\"plan\": \"<short>\", \"assembled\": \"accept\"}} -- it "
@@ -326,6 +328,10 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             # reproduces the value a rejection stated; sysprofile = one batched profile probe per newly touched entity
             self.rep_on = self.sem_on and "repair" in self.arch
             self.prof_on = self.sem_on and "sysprofile" in self.arch
+            # round 9: verified solution archive (swm2.clb.archive): graded requests as tests, verified queries as
+            # worked examples, the final result read off a one-cell query by the system ("nohold": no hold for it)
+            self.arc_on = "archive" in self.arch
+            self._arc_reqs: list[str] = []
             self.only = parse_only(only)   # serve only these stream positions; the rest get the last final action
             self._seen = 0                 # again, without a model call (they are not part of any result)
             self._last_final: Any = None
@@ -405,6 +411,9 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             self._sem_rebuild = False
             self._sem_notes: list[str] = []
             self._rep_n = 0
+            self._arc_kinds: list[str] = []
+            self._arc_first = False
+            self._arc_row: dict[str, Any] = {}
             self._inst_usage = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}
 
         def reset(self) -> None:
@@ -429,7 +438,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             memory = self.stores.render()
             self._memory_tokens = len(memory) // 4
             return SYSTEM.format(reply_shape=shape, code_rules=CODE_RULES if self.code_on else "",
-                                 arch_rules="".join(ARCH_RULES[k] for k in ("support", "open", "evidence", "standing", "assemble", "present", "guard", "authority", "checks", "recover", "semantic")
+                                 arch_rules="".join(ARCH_RULES[k] for k in ("support", "open", "evidence", "standing", "assemble", "present", "guard", "authority", "checks", "recover", "semantic", "archive")
                                                     if k in self.arch)
                                  + (sem.EXECUTOR_RULE_REPAIR if self.rep_on or self.prof_on else "")) + ("\n\n" + memory if memory else "") + (
                 "\n\n" + INSPECT_FIRST if self._must_inspect else "")
@@ -507,6 +516,72 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             self._last_action = act
             return Response(action=act, metadata={"system_type": self._name, "probe": True})
 
+        # ------------------------------------------------------------------ archive (round 9)
+        def _arc_question(self, request: str) -> str:
+            lines = [ln for ln in str(request).splitlines() if not (CHANGE_RE.search(ln) and "?" not in ln)]
+            return arc.question_of("\n".join(lines), self._arc_reqs)
+
+        def _arc_next_probe(self, query: Any) -> Any:
+            """The archive's next probe of this request, before the executor's first call (at most four per request:
+            the structure after a change, re-runs of verified queries, one batch of the solver's candidates)."""
+            if any(not s.get("system") for s in self._steps) or len(self._arc_kinds) >= 4:
+                return None
+            if not self._step_template or self.iface.action_text(self._step_template) is None:
+                return None
+            tok = arc.Archive(self.stores).next_probe(self._arc_kinds)
+            if tok is None:
+                return None
+            field = self.iface.action_text(self._step_template)[0]
+            try:
+                act = query.response_schema.model_validate({**self._step_template, field: tok["sql"]})
+            except Exception:  # noqa: BLE001 -- this request's replies have another form: no probe now
+                return None
+            self._arc_kinds.append(tok["kind"])
+            self._events.append(f"aprobe:{tok['kind']}:{len(tok.get('items', [])) or 1}")
+            self._steps.append({"action": act.model_dump(), "plan": "system: probe", "obs": "", "system": True, "probe": True,
+                                "aprobe": {k: v for k, v in tok.items() if k != "sql"}})
+            self._last_action = act
+            return Response(action=act, metadata={"system_type": self._name, "probe": True})
+
+        def _arc_final(self, action: Any, query: Any) -> Any:
+            """A proposed final result against the executor's last query of this request: the action with the cell
+            (when the last result is one cell that agrees with it), a hold text (once), or None (as proposed)."""
+            ad = action.model_dump()
+            at_t = self.iface.action_text(self._step_template) if self._step_template else None
+            own = [s for s in self._steps if not s.get("system") and not s.get("skipped")]
+            last = next((s for s in reversed(own) if self.iface.action_text(s["action"]) and not looks_like_error(s.get("obs", ""))), None)
+            row = self._arc_row
+            if at_t is None or at_t[0] not in ad or last is None:
+                row["final"] = "no_query"
+                return None
+            ans = str(ad[at_t[0]])
+            rows, cols, cells = arc.cells_of(last.get("obs", ""))
+            cell = arc.scalar_of(last.get("obs", ""))
+            if cell is not None:
+                if arc.same(cell, ans):                  # the cell itself (machine-formatted) is submitted
+                    row["final"] = "cell"
+                    try:
+                        return query.response_schema.model_validate({**ad, at_t[0]: cell})
+                    except Exception:  # noqa: BLE001
+                        return None
+                if arc.agrees(cell, ans):                # the cell, rounded by the executor as the request asks
+                    row["final"] = "cell_rounded"
+                    return None
+                if "scalar_diff" not in self._held:
+                    self._held.add("scalar_diff")
+                    self._events.append("scalar:diff_hold")
+                    row["diff_hold"] = True
+                    return arc.DIFF_HOLD.format(cell=cell, ans=ans)
+                row["final"] = "own_after_diff"
+                return None
+            if cells and "scalar" not in self._held and "nohold" not in self.arch:
+                self._held.add("scalar")
+                self._events.append("scalar:hold")
+                row["hold"] = True
+                return arc.SCALAR_HOLD.format(shape=f"{rows} row(s) x {cols} column(s)")
+            row["final"] = "larger_result" if cells else "no_result"
+            return None
+
         def _sem_probe_result(self, content: str) -> None:
             ps = self._probe_state
             tgs, ids = ps.pop("cur")
@@ -551,6 +626,11 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 if probe is not None:
                     self._last_prompt = prompt
                     return probe
+            if self.arc_on and not new_instance and not self._skip:
+                probe = self._arc_next_probe(query)
+                if probe is not None:
+                    self._last_prompt = prompt
+                    return probe
             if self._iid is None or query.instance_id != self._iid:
                 self._clear_instance()
                 self._iid = query.instance_id
@@ -562,6 +642,8 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                     if said:
                         self.stores.mark_changed(self._seen, f"the request said: {said}", everything=True)
                         self._events.append("change:notice")
+                        if self.arc_on:
+                            arc.Archive(self.stores).on_change()
                 self._requests = (self._requests + [prompt])[-3:]
                 ch = self.stores.state.get("change")
                 self._must_inspect = bool(ch and not ch["inspected"])
@@ -618,6 +700,12 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                         except Exception:  # noqa: BLE001 -- this request's replies have another form: no system action
                             self._sys_action = None
                 self._shape = shape
+                self._arc_first = self.arc_on and not self._skip
+                if self.arc_on and not self._skip:
+                    probe = self._arc_next_probe(query)
+                    if probe is not None:
+                        self._last_prompt = prompt
+                        return probe
                 if self.sem_on and not self._skip:       # verification probes come before the executor's first call
                     self._sem_plan()
                     probe = self._sem_next_probe(query) or self._rep_next_probe(query)
@@ -650,6 +738,16 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                                  "nothing else:\n" + shape)
                 self._messages.append({"role": "user", "content": "\n\n".join(parts) or prompt})
             self._pending_obs, self._last_prompt = None, prompt
+            if self._arc_first:                          # worked examples: after the probes, before the executor's first call
+                self._arc_first = False
+                A = arc.Archive(self.stores)
+                qtext = self._arc_question(self._request)
+                text, ids = A.render_examples(qtext)
+                dup = A.duplicate(qtext)
+                self._arc_row.update(examples=ids, solved_available=len(A.solved_now()), duplicate=bool(dup))
+                extra = ("\n\n" + text if text else "") + ("\n\n" + arc.DUP_NOTE.format(cell=dup["value"]) if dup else "")
+                if extra and len(self._messages) >= 2 and self._messages[1]["role"] == "user":
+                    self._messages[1] = {"role": "user", "content": self._messages[1]["content"] + extra}
             if getattr(self, "_sys_action", None) is not None and not self._steps and not self._skip:
                 act, ver = self._sys_action   # the assembler, run in the environment's container: no model call
                 self._sys_action = None
@@ -691,6 +789,17 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                         obj = {**obj, **self._assembled}
                         self._events.append("assembler:accept")
                     action = query.response_schema.model_validate({f: obj[f] for f in fields if f in obj})
+                    if self.arc_on and _ < 3 and self._is_final(action.model_dump()):
+                        fixed = self._arc_final(action, query)   # the result is read off the last query by the system
+                        if isinstance(fixed, str):
+                            self._messages.append({"role": "assistant", "content": json.dumps(
+                                {f: obj[f] for f in ["plan", *fields] if f in obj}, ensure_ascii=False)})
+                            self._messages.append({"role": "user", "content": fixed + " Reply with ONE JSON object in the same form."})
+                            why, action = "", None
+                            continue
+                        if fixed is not None:
+                            action = fixed
+                            obj = {**obj, **action.model_dump()}
                     if self.sem_on and _ < 3:             # holds: a mechanical match to a verified entry, once per entry
                         L = sem.Layer(self.stores, self.iface)
                         ad = action.model_dump()
@@ -905,7 +1014,10 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 complete = bool(meta["instance_complete"])
             if not complete and self._steps and self._steps[-1].get("probe"):   # the result of a system probe
                 self._steps[-1]["obs"] = content[:4000]
-                if self._steps[-1].get("rprobe"):
+                if self._steps[-1].get("aprobe"):
+                    arc.Archive(self.stores).probe_result(self._steps[-1]["aprobe"], content)
+                    self._steps[-1]["aprobe"] = {"kind": self._steps[-1]["aprobe"]["kind"]}
+                elif self._steps[-1].get("rprobe"):
                     self._sem_notes.append(rep.Repair(self.stores, self.iface).probe_result(self._steps[-1]["rprobe"], content, self._t_now()))
                     self._steps[-1]["rprobe"] = {"kind": self._steps[-1]["rprobe"]["kind"]}
                     self._sem_rebuild = True
@@ -998,7 +1110,16 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                     sem_row["rprobes"] = [x["rprobe"]["kind"] for x in self._steps if x.get("rprobe")]
                     sem_row["repair"] = rep.Repair(self.stores, self.iface).graded(
                         self._t_now(), self._request, self._steps, final_value, verdict(content), content)
+            if self.arc_on and not skipped and self.learn_on:
+                own = [x for x in self._steps if not x.get("system")]
+                A = arc.Archive(self.stores)
+                tst = A.add(self._t_now(), self._arc_question(self._request), own[:-1],
+                            str(list(own[-1]["action"].values())[-1]) if own else "", verdict(content), content)
+                self._arc_reqs.append(self._request)
+                self._arc_row.update(probes=list(self._arc_kinds), queries=sum(1 for x in own if self.iface.action_text(x["action"])),
+                                     test=(tst or {}).get("status", ""), derived=bool((tst or {}).get("derived")))
             row = {"t": self._seen, "instance_id": str(self._iid), "skipped": skipped, "actions": len(self._steps),
+                   **({"arc": dict(self._arc_row)} if self.arc_on and not skipped else {}),
                    **({"sem": sem_row} if self.sem_on and not skipped else {}),
                    "feedback": " ".join(content.split())[:200],
                    "verdict": verdict(content), "events": self._events,
@@ -1068,6 +1189,10 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 for u in summary["usage_attempts"]:
                     self._usage(_U(u), "learn")
             else:
+                self.stores.save()
+            if self.arc_on and next_query is not None:   # the solver: candidates for the open tests (run by the next probe)
+                for u in arc.Archive(self.stores).solve(self.learner_llm or self.llm):
+                    self._usage(u, "learn")
                 self.stores.save()
 
         def _surprise(self, v: bool | None) -> list[str]:

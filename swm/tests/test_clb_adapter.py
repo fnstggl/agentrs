@@ -819,3 +819,75 @@ def test_repair_search_profile_and_misread_hold(tmp_path: Any, monkeypatch: Any)
     assert RP.goes_through({"kind": "present", "entity": "goods", "field": "stock"}, "SELECT count(*) FROM goods WHERE stock > 0")
     assert RP.classify_misread("12.346", "12.35", ["a"], [["12.3456"]]) == "format" and RP.weak("3") and not RP.weak("3.5")
     assert RP.classify_misread("7", "5", ["id", "n"], [["1", "5"], ["2", "7"]]) == "wrong_row"
+
+
+def test_archive_solves_by_probe_shows_examples_reads_the_cell_and_survives_a_change(tmp_path: Any, monkeypatch: Any) -> None:
+    """Round 9: a rejected request becomes an open test; the solver's candidates are run by ONE batched probe at the
+    start of the next request and only a reproducing one enters the archive; verified queries are shown as worked
+    examples; a final result after a larger result is held once and the cell of a one-cell query is what is
+    submitted; after a change the structure is read, broken queries are carried and re-derived, the rest re-run."""
+    from swm2.clb import archive as AR
+    cls = S.make_system_class(Base, Resp, Ev)
+    env = _SqlEnv()
+    act = lambda plan, a, c: json.dumps({"plan": plan, "uses": [], "action": a, "content": c})  # noqa: E731
+    cand = lambda *qs: json.dumps({"candidates": [{"test": i, "reading": "r", "sql": q} for i, q in qs]})  # noqa: E731
+    script = [
+        act("count", "QUERY", "SELECT count(*) AS n FROM things_a"), act("done", "ANSWER", "4"), "nothing",
+        cand((1, "SELECT 3"), (1, "SELECT count(*) FROM things_a WHERE amt > 0 AND id < 4"), (1, "SELECT count(*) FROM things_a WHERE flag = 'true'")),
+        act("list", "QUERY", "SELECT id, amt FROM things_b ORDER BY id"), act("done", "ANSWER", "52.5"),      # held: a larger result
+        act("one cell", "QUERY", "SELECT sum(amt) AS s FROM things_b"), act("done", "ANSWER", "52.50"), "nothing",
+        act("look", "QUERY", "SELECT name FROM sqlite_master"), act("q", "QUERY", "SELECT max(amt) AS m FROM things_b"), act("done", "ANSWER", "40"), "nothing",
+        cand((1, "SELECT count(*) FROM things_a WHERE is_on = 'true'")),
+        act("q", "QUERY", "SELECT min(amt) AS m FROM things_b"), act("done", "ANSWER", "77"), act("done", "ANSWER", "12.5")]
+    fake = FakeLLM(script)
+    import swm.llm
+    monkeypatch.setattr(swm.llm, "LLMClient", lambda *a, **k: fake)
+    sysm = cls(model="ds-flash", root=str(tmp_path), run_id="t", arch="archive", code_skills="off")
+    sysm.llm._base = 0.0
+
+    def serve(iid: str, text: str, feedback: str, nxt: Any) -> list[str]:
+        kinds = []
+        while True:
+            r = sysm.respond(Q(text, iid))
+            kinds.append(("probe" if (r.metadata or {}).get("probe") else r.action.action))
+            if r.action.action == "ANSWER":
+                sysm.observe(Obs(feedback, instance_complete=True), nxt)
+                return kinds + [r.action.content]
+            sysm.observe(Obs(env.run(r.action.content), instance_complete=False))
+
+    frame = "\nYou may run queries against the persistent environment before the final result."
+    assert serve("i1", "how many of the things in set a are switched on?" + frame, "Question 1: INCORRECT.\nYour answer: 4\nCorrect answer: 3\nx", Q("n", "i2")) == ["QUERY", "ANSWER", "4"]
+    ar = sysm.stores.state["archive"]
+    t1 = ar["tests"][0]
+    assert t1["status"] == "open" and t1["value"] == "3" and len(ar["pending"]) == 2 and "REFUSED" in t1["tries"][0]["got"]
+    # request 2: one batched probe; the reproducing candidate is the solution; the example is shown; the cell is submitted
+    kinds = serve("i2", "what do the amounts of the things in set b add up to?" + frame, "CORRECT!", Q("n", "i3"))
+    assert kinds == ["probe", "probe", "QUERY", "QUERY", "ANSWER", "52.5"], kinds
+    assert t1["status"] == "solved" and t1["sql"].endswith("flag = 'true'") and "steps" not in t1 and not ar["pending"]
+    first = next(m for p, ms in fake.calls if p == "act" for m in ms[1:2] if "set b" in m["content"])["content"]
+    assert "WORKED EXAMPLES" in first and "flag = 'true'" in first and "value: 3" in first
+    row = sysm.instance_log[-1]
+    assert row["arc"]["hold"] and row["arc"]["final"] == "cell" and row["arc"]["examples"] == [1] and row["arc"]["probes"] == ["schema", "solve"]
+    t2 = ar["tests"][1]
+    assert t2["status"] == "solved" and t2["sql"] == "SELECT sum(amt) AS s FROM things_b" and t2["source"] == "accepted"
+    # the change: one field is renamed; the structure is read, the query that names it is carried, the other re-run
+    env.db.execute("ALTER TABLE things_a RENAME COLUMN flag TO is_on")
+    env.db.execute("ALTER TABLE things_b RENAME COLUMN flag TO is_on")
+    kinds = serve("i3", "NOTICE: the database schema has changed.\nwhat is the largest amount among the things in set b?" + frame, "CORRECT!", Q("n", "i4"))
+    assert kinds == ["probe", "probe", "QUERY", "QUERY", "ANSWER", "40.0"], kinds
+    assert ar["stage"] == 1 and t1["status"] == "open" and t1["carried"] and "flag" in t1["broke"] and t2["survived"] and t2["vstage"] == 1
+    assert "NOTICE" not in ar["tests"][2]["q"] and len(ar["pending"]) == 1
+    # request 4: the carried test is re-derived on the new structure; a final result that differs from the cell is held
+    kinds = serve("i4", "what is the smallest amount among the things in set b?" + frame, "CORRECT!", None)
+    assert kinds == ["probe", "QUERY", "ANSWER", "12.5"], kinds
+    assert t1["status"] == "solved" and "is_on" in t1["sql"] and t1["vstage"] == 1 and sysm.instance_log[-1]["arc"]["diff_hold"]
+    ex = sysm.get_run_artifacts()["stores"]["archive"]
+    assert ex["solved_by_solver"] == 0 and ex["carried_resolved"] == 1 and ex["survived_change"] == 1 and ex["solved_own_query"] == 3
+    assert ex["counts"]["solve_probes"] == 2 and ex["counts"]["schema_probes"] == 2 and ex["counts"]["recheck_probes"] == 1 and not fake.script
+    # pure functions
+    assert AR.agrees("12.3456", "12.35") and not AR.agrees("12.36", "12.3") and AR.agrees("1234.0", "1234") and not AR.agrees("1235", "1234")
+    assert AR.agrees("FENDER", "Fender") and AR.weak("7") and not AR.weak("7.5")
+    assert AR.lint("SELECT count(*) FROM t WHERE x > 5254", "5254", "how many?") and not AR.lint("SELECT count(*) FROM t WHERE y < 2015", "5254", "before 2015?")
+    assert AR.own_solution("SELECT a, b FROM t", "a | b\n--+--\n1 | 7\n2 | 9", "9") == ('SELECT "b" FROM (SELECT a, b FROM t) LIMIT 1 OFFSET 1', True)
+    assert AR.culprits("table c5r1k0 has 2 values for 1 columns", [("c5r1k0", "x"), ("c6r1k0", "y")]) == ["c5r1k0"]
+    assert AR.verdict_of(1, "9623.0", "96.23")[1].count("10^2") == 1

@@ -494,7 +494,8 @@ class Stores:
 
     # ------------------------------------------------------------------ reads
     def empty(self) -> bool:
-        return not any(self.state[k] for k in KINDS) and not self.state.get("sem", {}).get("defs")
+        return not any(self.state[k] for k in KINDS) and not self.state.get("sem", {}).get("defs") \
+            and not self.state.get("archive", {}).get("tests")
 
     def render(self) -> str:
         """The executor's memory text ("" when nothing has been learned)."""
@@ -546,7 +547,9 @@ class Stores:
                 "budgets": dict(self.budgets), "changes": st["changes"],
                 **{k: st[k] for k in KINDS}, "retired_skills": st["retired_skills"], "rendered": self.render(),
                 **({"sem": __import__("swm2.clb.semantic", fromlist=["Layer"]).Layer(self).export()}
-                   if "semantic" in self.arch else {})}
+                   if "semantic" in self.arch else {}),
+                **({"archive": __import__("swm2.clb.archive", fromlist=["Archive"]).Archive(self).export()}
+                   if "archive" in self.arch else {})}
 
 
 __all__ = ["KINDS", "MIN_USES", "NOTES_MAX", "Stores", "applies", "common_runs", "looks_like_error", "norm_action",
