@@ -394,10 +394,34 @@ def next_candidate(st: dict[str, Any], kind: str, leaf: dict[str, Any] | None, m
     if leaf.get("label") and not leaf.get("clean"):   # full scores and failures of one decision that nothing separates
         tried[leaf["label"]] = 1
     p = ex.plan({**leaf, "tried": tried}, model, _space(st), doc_lines=st.get("doc_lines") or [],
-                ranking=((st["xp"].get("rank") or {}).get(region) or {}).get("order"),
+                ranking=((st["xp"].get("rank") or {}).get(ex.region_key(kind, leaf)) or {}).get("order"),
                 elsewhere=_elsewhere(st, kind), skip=_skip(st, region), kind=kind,
                 other_kinds=[k for k in (st["xp"].get("models") or {}) if k != kind])
     return (region, p[0][0], p[0][1]) if p else None
+
+
+def open_regions(st: dict[str, Any], kind: str | None) -> list[dict[str, Any]]:
+    """The unsolved regions of a request type as the learner is shown them (one per tree leaf; the trials inside
+    are scoped further by the enumerated facts of the request at hand)."""
+    xp = st.get("xp") or {}
+    model = (xp.get("models") or {}).get(kind or "")
+    if not model:
+        return []
+    out = []
+    for lf in model["leaves"]:
+        if lf.get("label") and lf.get("clean"):
+            continue
+        region = ex.region_key(kind, lf)
+        tried = dict(lf["tried"])
+        if lf.get("label"):
+            tried[lf["label"]] = 1
+        rank = ((xp.get("rank") or {}).get(region) or {}).get("order")
+        p = ex.plan({**lf, "tried": tried}, model, _space(st), doc_lines=st.get("doc_lines") or [], ranking=rank,
+                    elsewhere=_elsewhere(st, kind), kind=kind,
+                    other_kinds=[k for k in (xp.get("models") or {}) if k != kind])
+        out.append({"region": region, "n": lf["n"], "tried": sorted(tried), "untried": [k for k, _ in p],
+                    "ranked": rank})
+    return out
 
 
 def missing_lookups(st: dict[str, Any], kind: str, facts: dict[str, Any], *, by: dict[str, Any] | None = None,
@@ -468,6 +492,8 @@ def decide(st: dict[str, Any], case: dict[str, Any], *, serving: bool, fill_defa
     feats = ex.feats_of(case["facts"], (model or {}).get("derived") or [])
     leaf = ex.locate(model, feats)
     out = _label_out(leaf, model, feats)
+    if out is not None and leaf["label"] not in _space(st):
+        out = None   # (a full score of something that is no decision of the space, e.g. a plain closing call)
     learned = b.live_rule(st, case)     # a rule of the learner's that binds here (settled, or a full score of its own)
     if learned is not None and (out is None or int(learned.get("n_support") or 0) > leaf["support"]):
         cand = rc.call_text(learned["decision_action"], learned.get("decision_args"))
@@ -703,5 +729,5 @@ class XGuard(BasePlugin):
         return "\n".join(notes) or None
 
 
-__all__ = ["XGuard", "annotate", "decide", "enable", "make_xguard", "missing_lookups", "next_candidate", "note_tools",
+__all__ = ["XGuard", "annotate", "decide", "enable", "make_xguard", "missing_lookups", "next_candidate", "note_tools", "open_regions",
            "part_rows", "sync_rules", "update", "xp_of"]

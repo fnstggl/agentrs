@@ -153,3 +153,57 @@ in three shards. No further code change and no further set after it. All sets ar
 scenario on three neighbouring snapshots, set c is the one on the final code and the continuation rule (mean
 Hidden >= 90 on both) is read on set c; the per-set differences are inside the stream-to-stream range and are not
 called effects.
+
+## Round 5 (`p3x_slb_fix6_*`): systematic exploration. Written 2026-12-13 before its first paid call
+
+Handover: this round is written by a second engineer who took the work over at commit c8f696ca5. Snapshot
+`p3x_slb_fix6_code`. What is in it (arm `R2BS` + `rules_explore=true`; everything below is system-side and uses only
+what the agent saw plus the scalar score -- never the task category, ids or grader internals):
+(1) decision table: every graded serving case with its type, looked-up facts, generic request-text features
+(`req_states_decision`, `req_states_reason`, `req_states_threshold`, `req_length`; `explore.request_features`), the
+decision as tool + choice arguments, full score or not; (2) decision space from the tools' own schemas (decision
+tools x enum values; for a free string argument the values already used and the documents' code list); (3) regions
+per request type by a contrast tree over the table (a leaf with full scores of one decision is solved and is a
+rule; a leaf with failures only is an unsolved region; a leaf whose failures no feature separates and that are all
+newer than its full scores is cut in time -- the region reopens); inside a region eliminations are scoped to
+requests with the same enumerated facts; (4) experiment plan per region: what scored 100 in the nearest regions of
+the type, then what the documents attach to the region's fields (sentences of documents named after another
+request type are ignored), then ONE ranking per region proposed by the learner (`plan_rank`), then schema order;
+the source of every trial is recorded; (5) in serving only, one trial per request in an unsolved region, made by
+the system through the guard, not on a request that states its decision and not where a supported rule covers the
+facts; a full score writes the rule (`X<n>`, tentative, acted on at once); (6) the rulebook is delivered per
+request: turn 0 carries the head only, the rules and notes of the request's type (and of its parts' type) follow
+the first lookup, and the 1,400-token budget is applied to that per-type text (also in the learner's write check);
+(7) a decision is held ONCE with the exact lookup calls still to make; when the executor decides again without
+them the system makes the lookups itself and judges again; (8) where a supported rule covers the gathered facts the
+system makes the decision call itself (serving and test). A rule without a full score of its own is neither shown
+nor acted on at test. Skill admission, sandbox and evidence classes are untouched.
+
+Deviations from the task as given, decided before any live call: (a) the executor's OWN decision counts as the
+trial of its request when it has not failed in that region on a request with the same enumerated facts (source
+`model`) -- the system's candidate is forced only where the executor repeats something already eliminated; (b) in
+serving and at test a rule with ONE full score does not overrule an executor decision that never failed in that
+situation (two full scores, or a failure of the executor's decision there, do) -- such cases are reported
+separately and are not counted as "supported rule matched"; (c) system lookups and system decisions are direct
+environment calls recorded with source `system:lookup` / `system:decision`, not calls of the gather / act skills
+(the object arguments come from the lookups of the request; where a required argument cannot be filled this way,
+as for the retail order operations, the guard instructs the executor instead and the trial counts only if it is
+taken); (d) multi-part requests: the system acts when every part that matters is decided by a supported region
+(or one part is the trial); otherwise the executor decides as before with the parts briefing.
+
+Zero-cost loop first (`experiments/swm3/slbfix/fastloop.py`: real environment and verifier, scripted executor with
+a FIXED DEFAULT decision -- the first decision tool it can fill / the tool the request names; it reads the documents
+and obeys the guard -- and only the mechanical parts, no model). The bar set for it (Hidden >= 90 in >= 9 of 10
+shuffles) was NOT reached: see the progress note below for the numbers and the reason. The live runs are made
+anyway because the reason is specific to an executor that knows nothing of the documents.
+
+Live runs (claude-haiku-5-5 executor and learner as in rounds 2-4; `run3.sh` with `XPLORE=1`): one smoke stream of
+banking_l2 (30 serving, 14 test tasks; plumbing, reported, not counted); then window 0 of banking_l2 and
+retail_l1, THREE fresh streams each, concurrently, frozen window-0 test per stream in three shards; one banking_l1
+window-0 stream as regression. Headline per stream: test Hidden / FS, with MIN and mean over the three streams;
+also trials and wins by source, the knowledge-action gap at test (share of test tasks where a supported rule
+matched and the final decision contradicted it; target 0), Hidden misses by cause, serving Hidden. Continuation:
+only if ALL three streams reach >= 90 Hidden on BOTH scenarios are these snapshots continued into window 1.
+One re-run after a code change is allowed only for a defect of the implementation that the smoke or the first set
+exposes (stated with the result; every set is reported). Caps: 1.00 USD per learning stream, 0.30 per test shard;
+Anthropic total for this round 15.00 USD; no DeepSeek call.

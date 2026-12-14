@@ -10,12 +10,12 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; cd "$HERE/../../.."
 code="$1"; scenario="$2"; name="$3"; streams="$4"; lcap="$5"; tcap="$6"; shift 6
 case "$scenario" in banking_l2|retail_l1|banking_l1) ;; *) echo "run3.sh: scenario not permitted" >&2; exit 2 ;; esac
-case "$name" in p3x_slb_fix5_*) ;; *) echo "run3.sh: name must start with p3x_slb_fix5_" >&2; exit 2 ;; esac
+case "$name" in p3x_slb_fix5_*|p3x_slb_fix6_*) ;; *) echo "run3.sh: name must start with p3x_slb_fix5_ or p3x_slb_fix6_" >&2; exit 2 ;; esac
 [ -n "${ANTHROPIC_API_KEY:-}" ] || { echo "run3.sh: ANTHROPIC_API_KEY is not set" >&2; exit 2; }
 ( cd "$code" && shasum -a 256 -c SHA256SUMS --quiet ) || { echo "run3.sh: the code snapshot changed" >&2; exit 9; }
 KINDS='control.kinds=["constraint","pitfall","map_route","fact","prediction","source_hint","skill"]'
 B="R2+l2_block=12+l2_block_max_turns=8+l2_block_max_tool_calls=30+procedures=false+$KINDS+l2_block_focus=true+l2_block_tokens=1400"
-arms=("R2BS=$B+skills_auto=true+skills_thick=true+rules_guard=true")
+arms=("R2BS=$B+skills_auto=true+skills_thick=true+rules_guard=true${XPLORE:+\+rules_explore=true}")
 larms="R2BS"
 A=(--scenario "$scenario" --windows "${WINDOWS:-0}" --arms "${arms[@]}" --provider anthropic --model claude-haiku-5-5
    --learner-thinking --learner-max-tokens 16000 --reps "$streams" --run-id "$name" "$@")

@@ -1024,6 +1024,27 @@ class Rulebook:
                      {"type": "object", "properties": {"rule_id": s, "reason": s, "evidence": sl},
                       "required": ["rule_id", "reason"]}, self.rule_retire)] + self._focus_tools()
 
+    def plan_rank(self, ctx: Any, args: dict[str, Any]) -> ToolResult:
+        """The learner proposes, the system stores and executes: one ranking per region (``explore.plan``)."""
+        from . import explore_run as xr  # noqa: PLC0415
+        region = _one_line(args.get("region"))
+        open_ = xr.open_regions(self.st, self.kind)
+        hit = next((r for r in open_ if r["region"] == region or r["region"].startswith(region)
+                    or region.startswith(r["region"])), None)
+        if hit is None:
+            return ToolResult(False, "no such unsolved region of this type; the regions are: "
+                              + " || ".join(r["region"] for r in open_)[:900])
+        rank = self.st["xp"].setdefault("rank", {})
+        if hit["region"] in rank:
+            return ToolResult(False, "this region already has its ranking (one per region)")
+        order = [d for d in (_one_line(x) for x in _str_list(args.get("decisions"))) if d in hit["untried"]]
+        if not order:
+            return ToolResult(False, "none of these is an untried decision of the region; untried: "
+                              + "; ".join(hit["untried"])[:900])
+        rank[hit["region"]] = {"order": order, "why": _cut(_one_line(args.get("reason")), 200), "block": self.block}
+        return ToolResult(True, f"stored: in {hit['region']} the system will try {'; '.join(order)} (after what scored "
+                                "100 in neighbouring regions and what the documents attach to the region's fields)")
+
     def _focus_tools(self) -> list[ToolSpec]:
         if self.kind is None:
             return []
@@ -1040,6 +1061,16 @@ class Rulebook:
                       "required": ["text", "evidence"]}, self.note_set),
             ToolSpec("note_retire", "Remove a plain-language note.",
                      {"type": "object", "properties": {"note_id": s}, "required": ["note_id"]}, self.note_retire)]
+        if self.st.get("xp") is not None:
+            out.append(ToolSpec(
+                "plan_rank", "Propose, ONCE per unsolved region listed under UNSOLVED REGIONS, the order in which the "
+                "system should try the untried decisions there. The system stores it and runs the trials itself.",
+                {"type": "object", "properties": {
+                    "region": {**s, "description": "the region exactly as listed (copy its text)"},
+                    "decisions": {**sl, "description": "untried decisions, most promising first, written as listed "
+                                                       "(e.g. escalate_case(reason=daily_cap))"},
+                    "reason": {**s, "description": "one line: why this order"}},
+                 "required": ["region", "decisions", "reason"]}, self.plan_rank))
         if parts_setup(self.st, self.kind, self.cases) is not None:
             out.append(ToolSpec(
                 "combine_set", "Write (or replace) the COMBINATION rule of this multi-part request type: how the "
@@ -1910,6 +1941,16 @@ def build_focus_material(kind: str, block: list[dict[str, Any]], recs: dict[str,
                 f"  [{x['id']}] {x['text']} (evidence: {', '.join(x.get('evidence') or [])})" for x in notes]
     analysis = an_.analyse(kc, kind, an_.generic_args(cases))
     lines += ["", an_.text(analysis, block_ids={r["id"] for r in mine})]
+    if st.get("xp") is not None:
+        from . import explore_run as xr  # noqa: PLC0415
+        regs = xr.open_regions(st, kind)
+        if regs:
+            lines += ["", "UNSOLVED REGIONS of this type (the SYSTEM tries one untried decision per request there and "
+                          "writes the rule of the first full score itself -- do not write guess rules for them; you may "
+                          "propose the order of the trials ONCE per region with plan_rank):"]
+            lines += [f"- {r['region']} -- {r['n']} requests; failed there: {'; '.join(r['tried']) or '(nothing yet)'}; "
+                      f"untried, in the system's order: {'; '.join(r['untried'][:14])}"
+                      + (f" [your ranking: {'; '.join(r['ranked'])}]" if r.get("ranked") else "") for r in regs[:8]]
     if current is None:
         for extra in (parts_text(st, kind, cases), parts_as_seen_by(st, kind, cases)):
             if extra:
