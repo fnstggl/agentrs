@@ -278,3 +278,8 @@ requests are not separated from noise.
 * The change-point rule has been exercised on exactly one real change (the recorded replay, L7) and has never been
   run live across a boundary. The parsimony measure (count of `if` / `elif` lines + named entity ids) is crude.
 * The budget rule (item 6) and the skills component (30 + 79 served requests with it) are the least tested parts.
+
+Launch note (2026-12-14 13:36 UTC): the first invocation of `run_synth2.sh` (at 0e9e664a1) stopped in the launcher's
+own name check (`run_live.sh` accepted only `p3x_slb_synth_*`) before any plan, system or model call (0 USD, no
+file written). The check now also accepts `p3x_slb_synth2_*`; nothing else changed. Relaunched from the commit
+carrying this note.
