@@ -66,10 +66,12 @@ internals, task categories or task ids.
 from __future__ import annotations
 
 import json
+import math
+import re
 from typing import Any
 
 MIN_SUPPORT = 2
-CASE_V = 3               # format of a stored case (``case_of``); older ones are rebuilt from the record files
+CASE_V = 5               # format of a stored case (``case_of``); older ones are rebuilt from the record files
 OPS = ("=", "!=", "in", "not_in", ">", ">=", "<", "<=")
 _ALIASES = {"==": "=", "eq": "=", "is": "=", "ne": "!=", "<>": "!=", "not in": "not_in", "notin": "not_in",
             "nin": "not_in", "gt": ">", "ge": ">=", "gte": ">=", "lt": "<", "le": "<=", "lte": "<=", "≤": "<=",
@@ -164,6 +166,8 @@ def case_of(rec: dict[str, Any]) -> dict[str, Any]:
     facts: dict[str, Any] = {}
     clash: set[str] = set()
     first: dict[str, Any] = {}
+    lk: list[list[Any]] = []            # every object lookup before the decision: [tool, scalar args, top-level scalars]
+    parts: dict[str, list[dict[str, Any]]] = {}   # list-of-objects members of the first answer (their scalars)
     text = str(rec.get("instruction") or "")
     writes = [s for s in rec["steps"] if not s["read"] and s["ok"]]
     first_write = next((i for i, s in enumerate(rec["steps"]) if not s["read"] and s["ok"]), len(rec["steps"]))
@@ -179,7 +183,15 @@ def case_of(rec: dict[str, Any]) -> dict[str, Any]:
             if not first:
                 first = {"tool": s["action"], "struct": sorted(str(k) for k, v in o.items()
                                                                if isinstance(v, (dict, list)) and v)}
+                for k, v in o.items():
+                    if isinstance(v, list) and 2 <= len(v) <= PARTS_MAX and all(isinstance(m, dict) for m in v):
+                        parts[str(k)] = [{str(a): (b if isinstance(b, (int, float, bool)) else str(b)[:FACT_CHARS])
+                                          for a, b in m.items() if _scalar(b)} for m in v]
             flat = {str(k): v for k, v in o.items() if _scalar(v)}
+            one = [s["action"], {str(k): v for k, v in (s.get("args") or {}).items() if _scalar(v)},
+                   {k: (v if isinstance(v, (int, float, bool)) else str(v)[:FACT_CHARS]) for k, v in flat.items()}]
+            if len(lk) < LK_MAX and not any(x[:2] == one[:2] for x in lk):   # the first answer of a lookup
+                lk.append(one)
             try:
                 flat.update(nested_facts(o, text))
             except Exception:  # noqa: BLE001 -- an odd answer shape costs its nested facts, never the case
@@ -198,8 +210,298 @@ def case_of(rec: dict[str, Any]) -> dict[str, Any]:
     entities = sorted(k for k, v in facts.items() if "." not in k and str(v) in looked)
     own = own_arg_pairs(rec["steps"])
     decs = [[s["action"], decision_args(s, own)] for s in writes if s["args"] or len(writes) == 1]
+    calls = [[s["action"], s["args"]] for s in writes if (s["args"] or len(writes) == 1)
+             and len(json.dumps(s["args"], default=str)) <= CALL_CHARS]
     return {"id": rec["id"], "t": int(rec["t"]), "score": float(rec["score"]), "facts": facts, "decisions": decs,
-            "entities": entities, "first": first, "v": CASE_V}
+            "entities": entities, "first": first, "lk": lk, "parts": parts, "calls": calls,
+            "last": writes[-1]["action"] if writes else None, "words": words_of(text),
+            "text": _STAMP_RE.sub("", text)[:TEXT_CHARS], "v": CASE_V}
+
+
+PARTS_MAX = 12           # members of a list that can be the parts of a request
+LK_MAX = 16
+CALL_CHARS = 1600
+WORDS_MAX = 80
+TEXT_CHARS = 700         # the request text kept with a case (generic text features, ``explore.request_features``)
+_STAMP_RE = re.compile(r"^\s*Current timestamp:\s*\d+\s*", re.I)
+
+
+def words_of(text: str) -> list[str]:
+    """The wording of a request: its distinct lower-case words of three or more letters (no digits, so no ids or
+    amounts), in order of first use."""
+    return list(dict.fromkeys(re.findall(r"(?<![a-z0-9_])[a-z]{3,}(?![a-z0-9_])",
+                                         _STAMP_RE.sub("", str(text or "")).lower())))[:WORDS_MAX]
+
+
+# ================================================================================================ parts
+def composite_member(case: dict[str, Any], spec: dict[str, Any] | None) -> str | None:
+    """The member of the first answer that lists the PARTS of this request (ranked alternatives, batch lines):
+    a list of objects under a name that marks a multi-part request (``spec["rare"]``), or None."""
+    ps = case.get("parts") or {}
+    return next((k for k in (spec or {}).get("rare") or [] if k in ps), None)
+
+
+def _tie_values(m: dict[str, Any]) -> set[str]:
+    return {v for v in m.values() if isinstance(v, str) and len(v) >= 4}
+
+
+def part_cases(case: dict[str, Any], member: str) -> list[dict[str, Any]]:
+    """The parts of a multi-part case, each with ITS OWN looked-up facts, named exactly as a single request names
+    them: the answers of the lookups that are about no particular part (the case itself, the account), then the
+    part's own scalars under the first lookup's names (a leg's amount is ``amount``), then the answers of the
+    lookups whose argument is one of the part's own values (the payee of that leg). A lookup about another part
+    never enters. -> [{"n", "label", "member", "facts"}]"""
+    ms = (case.get("parts") or {}).get(member) or []
+    tool = (case.get("first") or {}).get("tool") or ""
+    tied_any = set().union(*[_tie_values(m) for m in ms]) if ms else set()
+    out = []
+    for n, m in enumerate(ms, 1):
+        facts: dict[str, Any] = {}
+        clash: set[str] = set()
+
+        def add(lookup: str, flat: dict[str, Any], override: bool = False) -> None:
+            for k, v in flat.items():
+                if override:
+                    facts[f"{lookup}.{k}"] = v
+                    facts[k] = v
+                    clash.discard(k)
+                    continue
+                facts.setdefault(f"{lookup}.{k}", v)
+                if k in clash:
+                    continue
+                if k not in facts:
+                    facts[k] = v
+                elif not _same(facts[k], v):
+                    del facts[k]
+                    clash.add(k)
+        mine = _tie_values(m)
+        for lookup, args, flat in case.get("lk") or []:
+            if not ({str(v) for v in args.values()} & tied_any):
+                add(lookup, flat)
+        add(tool, m, override=True)
+        for lookup, args, flat in case.get("lk") or []:
+            if {str(v) for v in args.values()} & mine:
+                add(lookup, flat)
+        key = next((k for k, v in m.items() if isinstance(v, int) and not isinstance(v, bool) and v == n), None)
+        out.append({"n": n, "key": key, "label": f"{key or member} {n}", "member": dict(m), "facts": facts})
+    return out
+
+
+def _call_agrees(call: tuple[str, dict[str, Any]] | list[Any], action: str, dargs: dict[str, Any]) -> bool:
+    return call[0] == action and all(k in call[1] and _same(call[1][k], v) for k, v in (dargs or {}).items())
+
+
+COMBO_MODES = ("first_pass", "each")
+
+
+def combo_predict(combo: dict[str, Any], parts: list[dict[str, Any]], outs: list[tuple[str, dict[str, Any]] | None]
+                  ) -> tuple[list[Any] | None, bool]:
+    """What a combination rule decides from the per-part decisions ``outs`` (None = no rule decides that part).
+    -> (the call [action, args] or None when an undecided part stands in the way, fully determined?)"""
+    da = combo["decision_action"]
+    if combo["mode"] == "first_pass":
+        for p, o in zip(parts, outs):
+            if o is None:
+                return None, False
+            if o[0] == combo["pass_decision"]:
+                return [da, {combo["index_arg"]: p["member"].get(combo["index_arg"], p["n"])}], True
+        if combo.get("fallback") == "part1" and outs:
+            return [outs[0][0], dict(outs[0][1])], True
+        return None, False
+    if any(o is None for o in outs):
+        return None, False
+    items = []
+    for p, o in zip(parts, outs):
+        act = (combo.get("item_actions") or {}).get(o[0])
+        if act is None:
+            return None, False
+        ik = combo["index_arg"]
+        items.append({ik: p["member"].get(ik, p["n"]), combo.get("action_key") or "action": act, **dict(o[1])})
+    return [da, {combo["list_arg"]: items}], True
+
+
+def combo_judge(combo: dict[str, Any], parts: list[dict[str, Any]], outs: list[tuple[str, dict[str, Any]] | None],
+                calls: list[list[Any]]) -> tuple[bool, bool, list[str]]:
+    """A recorded decision against a combination rule and the per-part decisions. -> (consistent?, determined?,
+    what speaks against it). An undecided part (None) is compatible with anything; ``determined`` says that no
+    undecided part was involved, so that a consistent decision IS the system's decision."""
+    da, why = combo["decision_action"], []
+    call = next((c for c in calls if c[0] == da), None)
+    if combo["mode"] == "first_pass":
+        ia, pd = combo["index_arg"], combo["pass_decision"]
+        if call is not None:
+            chosen = call[1].get(ia)
+            idx = next((i for i, p in enumerate(parts) if _same(p["member"].get(ia, p["n"]), chosen)), None)
+            if idx is None:
+                return False, True, [f"{da}({ia}={chosen}) names no part"]
+            for i in range(idx):
+                if outs[i] is not None and outs[i][0] == pd:
+                    why.append(f"{parts[i]['label']} is decided {pd} and comes first")
+            if outs[idx] is not None and outs[idx][0] != pd:
+                why.append(f"{parts[idx]['label']} is decided {call_text(*outs[idx])}, not {pd}")
+            return not why, all(o is not None for o in outs[: idx + 1]), why
+        whole = calls[0] if calls else None
+        if whole is None:
+            return False, False, ["no decision"]
+        for p, o in zip(parts, outs):
+            if o is not None and o[0] == pd:
+                why.append(f"{p['label']} is decided {pd}")
+        if combo.get("fallback") == "part1" and outs and outs[0] is not None and outs[0][0] != pd \
+                and not _call_agrees(whole, outs[0][0], outs[0][1]):
+            why.append(f"{parts[0]['label']} is decided {call_text(*outs[0])}")
+        return not why, all(o is not None for o in outs) and combo.get("fallback") == "part1", why
+    if call is None:
+        return False, True, [f"no {da} call"]
+    ik, ak = combo["index_arg"], combo.get("action_key") or "action"
+    items = call[1].get(combo["list_arg"])
+    items = items if isinstance(items, list) else []
+    for p, o in zip(parts, outs):
+        it = next((x for x in items if isinstance(x, dict) and _same(x.get(ik), p["member"].get(ik, p["n"]))), None)
+        if it is None:
+            why.append(f"{p['label']} has no entry")
+            continue
+        if o is None:
+            continue
+        act = (combo.get("item_actions") or {}).get(o[0])
+        if act is None or not _same(it.get(ak), act) or any(not _same(it.get(k), v) for k, v in o[1].items()):
+            why.append(f"{p['label']} is decided {call_text(*o)}")
+    return not why, all(o is not None for o in outs), why
+
+
+def combo_check(combo: dict[str, Any], rows: list[dict[str, Any]], *, min_support: int = MIN_SUPPORT
+                ) -> dict[str, Any]:
+    """The combination rule over the recorded multi-part cases of its type. ``rows``: per case {"case", "parts",
+    "outs"}. support = the recorded decision is what rule + per-part decisions allow and it scored 100;
+    contradiction = it is what they fully determine and scored below 100 ("same"), or it is something they
+    exclude and scored 100 ("other")."""
+    out: dict[str, Any] = {"matched": [], "support": [], "contra_same": [], "contra_other": [], "why": {}}
+    for r in rows:
+        c = r["case"]
+        ok, det, why = combo_judge(combo, r["parts"], r["outs"], c.get("calls") or [])
+        out["matched"].append(c["id"])
+        full = c["score"] >= 1.0
+        if ok and full:
+            out["support"].append(c["id"])
+        elif ok and det:
+            out["contra_same"].append(c["id"])
+            out["why"][c["id"]] = ["it is exactly what the rule and the per-part decisions give"]
+        elif not ok and full:
+            out["contra_other"].append(c["id"])
+            out["why"][c["id"]] = why
+    out["status"] = ("contradicted" if out["contra_same"] or out["contra_other"] else
+                     "settled" if len(out["support"]) >= min_support else "tentative")
+    return out
+
+
+def combo_text(combo: dict[str, Any], unit: str = "part") -> str:
+    da = combo["decision_action"]
+    if combo["mode"] == "first_pass":
+        return (f"{da}({combo['index_arg']}=<the FIRST {unit} whose own decision is {combo['pass_decision']}>)"
+                + (f"; if no {unit} is, make the decision of {unit} 1 for the whole case"
+                   if combo.get("fallback") == "part1" else ""))
+    m = ", ".join(f"{k} -> {v}" for k, v in (combo.get("item_actions") or {}).items())
+    return (f"{da}({combo['list_arg']}=[one entry per {unit}: {combo['index_arg']}, "
+            f"{combo.get('action_key') or 'action'} = its own decision ({m}), plus that decision's arguments])")
+
+
+# ================================================================================================ intent
+INTENT_MIN_LABELLED = 10
+INTENT_MIN_ACC = 0.55
+INTENT_NAME_BONUS = 3.0
+INTENT_FREEZE_CASES = 60
+INTENT_VOCAB = 400
+
+
+def closing_tool(cases: list[dict[str, Any]]) -> str | None:
+    """The decision tool that merely closes a request: the last call of at least 80% of the cases that decided."""
+    n: dict[str, int] = {}
+    m = 0
+    for c in cases:
+        if c.get("last"):
+            m += 1
+            n[c["last"]] = n.get(c["last"], 0) + 1
+    best = max(sorted(n), key=lambda k: n[k], default=None)
+    return best if best is not None and n[best] >= 0.8 * m else None
+
+
+def intent_label(case: dict[str, Any], closing: str | None) -> str | None:
+    """The decision tool a case attempted, other than the closing call (None: it only closed -- a refusal)."""
+    return next((a for a, _ in case.get("calls") or [] if a != closing), None)
+
+
+def _nb(model: dict[str, Any], words: list[str], minus: str | None = None) -> str | None:
+    """The label the wording speaks for: per present word the smoothed log-odds of the label against the others
+    (words seen in fewer than two labelled requests say nothing), plus a fixed bonus when the request uses a
+    word of the tool's own name that no other tool shares (``cancel`` for cancel_pending_order). ``minus``:
+    leave one request of that label (with these words) out."""
+    ws = set(words)
+    labels = model["labels"]
+    tot_n = sum(labels.values()) - (1 if minus else 0)
+    tk: dict[str, int] = {}
+    for lab in labels:
+        for t in set(lab.split("_")):
+            tk[t] = tk.get(t, 0) + 1
+    best, arg = None, None
+    for lab in sorted(labels):
+        n = labels[lab] - (1 if lab == minus else 0)
+        if n <= 0:
+            continue
+        sc = sum(INTENT_NAME_BONUS for t in set(lab.split("_"))
+                 if tk[t] == 1 and len(t) >= 4 and any(w[:5] == t[:5] for w in ws))
+        for w in ws:
+            tot = model["tot"].get(w, 0) - (1 if minus else 0)
+            if tot < 2:
+                continue
+            k = model["df"][lab].get(w, 0) - (1 if lab == minus else 0)
+            sc += math.log(((k + 0.5) / (n + 1.0)) / ((tot - k + 0.5) / (tot_n - n + 1.0)))
+        if best is None or sc > best:
+            best, arg = sc, lab
+    return arg
+
+
+def intent_model(cases: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Request INTENT from the wording: the decision tools the agent attempted (not the closing call) are the
+    labels, a small word model predicts them from the request text. It is used only when the wording really
+    tells the tools apart: at least INTENT_MIN_LABELLED labelled requests, three labels, leave-one-out accuracy
+    >= INTENT_MIN_ACC, and at least two labels whose requests mostly USE a word of the tool's own name that no
+    other tool shares ("cancel", "return"). Where the tools are the possible ANSWERS to one kind of request
+    (approve / deny / escalate) the requests do not name them and no intent exists."""
+    closing = closing_tool(cases)
+    lab = [(c, x) for c in cases if (x := intent_label(c, closing)) is not None and c.get("words")]
+    labels: dict[str, int] = {}
+    for _, x in lab:
+        labels[x] = labels.get(x, 0) + 1
+    labels = {k: v for k, v in labels.items() if v >= 2}
+    lab = [(c, x) for c, x in lab if x in labels]
+    if len(lab) < INTENT_MIN_LABELLED or len(labels) < 3:
+        return None
+    tk: dict[str, int] = {}
+    for x in labels:
+        for t in set(x.split("_")):
+            tk[t] = tk.get(t, 0) + 1
+    named: dict[str, int] = {}
+    for c, x in lab:
+        ws = set(c["words"])
+        if any(tk[t] == 1 and len(t) >= 4 and any(w[:5] == t[:5] for w in ws) for t in set(x.split("_"))):
+            named[x] = named.get(x, 0) + 1
+    if sum(1 for x, n in labels.items() if named.get(x, 0) >= 0.5 * n) < 2:
+        return None   # the requests do not name what the tools do: the tools are answers, not intents
+    tot: dict[str, int] = {}
+    df: dict[str, dict[str, int]] = {k: {} for k in labels}
+    for c, x in lab:
+        for w in set(c["words"]):
+            tot[w] = tot.get(w, 0) + 1
+            df[x][w] = df[x].get(w, 0) + 1
+    keep = set(sorted((w for w, k in tot.items() if k >= 2), key=lambda w: (-tot[w], w))[:INTENT_VOCAB])
+    model = {"labels": labels, "df": {k: {w: v for w, v in d.items() if w in keep} for k, d in df.items()},
+             "tot": {w: v for w, v in tot.items() if w in keep}, "closing": closing, "n": len(lab)}
+    hit = sum(1 for c, x in lab if _nb(model, c["words"], minus=x) == x)
+    model["acc"] = round(hit / len(lab), 3)
+    return model if model["acc"] >= INTENT_MIN_ACC else None
+
+
+def intent_of(case: dict[str, Any], model: dict[str, Any]) -> str:
+    return _nb(model, case.get("words") or []) or "?"
 
 
 # ================================================================================================ request types
@@ -253,6 +555,11 @@ def kind_of(case: dict[str, Any], spec: dict[str, Any] | None) -> str:
     if not spec:
         return "any"
     first = case.get("first") or {}
+    if spec.get("intent"):   # typed by what the request asks for; a multi-part marker is kept
+        parts = [f"intent={intent_of(case, spec['intent'])}"]
+        parts += [f"with {k}" for k in spec["rare"] if k in (first.get("struct") or [])
+                  and first.get("tool") == spec["tool"]]
+        return ", ".join(parts)
     if first.get("tool") != spec["tool"]:
         return "other"
     parts = [f"{f}={case['facts'].get(spec['tool'] + '.' + f, '?')}" for f in spec["fields"]]
@@ -740,7 +1047,9 @@ def erased_by(rule: dict[str, Any], cases: list[dict[str, Any]], since: int, fie
     return len(gone), [_shown(by_id[i], fields, kind) for _, kind, i in gone[-limit:]]
 
 
-__all__ = ["CASE_V", "MIN_SUPPORT", "OPS", "agrees", "ambiguous_fields", "call_text", "case_of", "change_evidence",
+__all__ = ["CASE_V", "MIN_SUPPORT", "OPS", "combo_check", "combo_judge", "combo_predict", "combo_text",
+           "composite_member", "part_cases", "intent_model", "intent_of", "intent_label", "closing_tool", "words_of",
+           "agrees", "ambiguous_fields", "call_text", "case_of", "change_evidence",
            "check", "cond_text", "contradictions", "decision_args", "decision_text", "erased_by", "holds", "inside",
            "kind_of", "kind_spec", "rare_members", "known_fields", "matches", "nested_facts", "normalize_when", "own_arg_pairs", "relevant_fields", "same_situation",
            "settle_issues", "values_of", "when_text", "write_errors"]

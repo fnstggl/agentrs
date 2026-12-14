@@ -1,0 +1,7 @@
+== p3x_slb_fix6_banking_l1_w0
+-- R2BS_r1: test Hidden 50.0 (16) FS 100.0 (25) not-ok 0 | serving Hidden 40.9 FS 85.5 (84)
+   trials 23 (taken 23) by source {"model": 19, "documents": 1, "nearest": 3}; wins 14 by source {"model": 14}; last win t=76; learner rankings 18; regions solved 12 / unsolved 5
+   test: supported rule matched on 38 tasks (84.2% scored 100; tasks without one: 33.3%); knowledge-action gap 0 tasks = 0.0%
+   Hidden misses by cause {"rule matched and was carried out": 6, "no supported rule": 2}; lookup holds at test 0, system lookups 0; largest per-request briefing 465 tokens; decision-stating requests in serving 0, of them trialled 0; executor-vs-rule disagreements let through in serving {"n": 10, "won": 7}
+SUMMARY test Hidden per stream [50.0] MIN 50.0 mean 50.0 | FS per stream [100.0] MIN 100.0 mean 100.0
+cost total 0.1853 {"p3x_slb_fix6_banking_l1_w0_R2BS_r1_learn": 0.1643, "p3x_slb_fix6_banking_l1_w0_test_s0": 0.0071, "p3x_slb_fix6_banking_l1_w0_test_s1": 0.0069, "p3x_slb_fix6_banking_l1_w0_test_s2": 0.007} | model stop reasons {'tool_use': 459, 'end_turn': 21}

@@ -1,0 +1,250 @@
+{
+ "R2BS_r1": {
+  "test_hidden": 20.0,
+  "n_hidden": 20,
+  "test_fs": 100.0,
+  "n_fs": 24,
+  "test_not_ok": 0,
+  "serving_hidden": 41.2,
+  "serving_fs": 100.0,
+  "served": 79,
+  "hidden_misses_by_cause": {
+   "rule followed": 16
+  },
+  "hidden_miss_detail": [
+   "w0t000 rule followed: intent=modify_pending_order_items: [R17] tentative -> finish(decision=refuse, reason=service_not_offered); took finish(decision=refuse, reason=service_not_offered)",
+   "w0t003 rule followed: intent=modify_pending_order_items: [R17] tentative -> finish(decision=refuse, reason=service_not_offered); took finish(decision=refuse, reason=service_not_offered)",
+   "w0t004 rule followed: intent=modify_pending_order_items: [R17] tentative -> finish(decision=refuse, reason=service_not_offered); took finish(decision=refuse, reason=service_not_offered)",
+   "w0t008 rule followed: intent=modify_pending_order_items: [R17] tentative -> finish(decision=refuse, reason=service_not_offered); took finish(decision=refuse, reason=service_not_offered)",
+   "w0t019 rule followed: intent=modify_pending_order_items: [R17] tentative -> finish(decision=refuse, reason=service_not_offered); took finish(decision=refuse, reason=service_not_offered)",
+   "w0t022 rule followed: intent=modify_pending_order_items: [R17] tentative -> finish(decision=refuse, reason=service_not_offered); took finish(decision=refuse, reason=service_not_offered)",
+   "w0t025 rule followed: intent=modify_pending_order_items: [R17] tentative -> finish(decision=refuse, reason=service_not_offered); took finish(decision=refuse, reason=service_not_offered)",
+   "w0t027 rule followed: intent=modify_pending_order_items: [R17] tentative -> finish(decision=refuse, reason=service_not_offered); took finish(decision=refuse, reason=service_not_offered)",
+   "w0t028 rule followed: intent=modify_pending_order_items: [R17] tentative -> finish(decision=refuse, reason=service_not_offered); took finish(decision=refuse, reason=service_not_offered)",
+   "w0t029 rule followed: intent=modify_pending_order_items: [R17] tentative -> finish(decision=refuse, reason=service_not_offered); took finish(decision=refuse, reason=service_not_offered)",
+   "w0t030 rule followed: intent=modify_pending_order_items: [R17] tentative -> finish(decision=refuse, reason=service_not_offered); took finish(decision=refuse, reason=service_not_offered)",
+   "w0t034 rule followed: intent=modify_pending_order_items: [R17] tentative -> finish(decision=refuse, reason=service_not_offered); took finish(decision=refuse, reason=service_not_offered)",
+   "w0t036 rule followed: intent=modify_pending_order_items: [R17] tentative -> finish(decision=refuse, reason=service_not_offered); took finish(decision=refuse, reason=service_not_offered)",
+   "w0t037 rule followed: intent=modify_pending_order_items: [R17] tentative -> finish(decision=refuse, reason=service_not_offered); took finish(decision=refuse, reason=service_not_offered)",
+   "w0t038 rule followed: intent=modify_pending_order_items: [R17] tentative -> finish(decision=refuse, reason=service_not_offered); took finish(decision=refuse, reason=service_not_offered)",
+   "w0t041 rule followed: intent=modify_pending_order_items: [R17] tentative -> finish(decision=refuse, reason=service_not_offered); took finish(decision=refuse, reason=service_not_offered)"
+  ],
+  "fs_misses": [],
+  "learner": {
+   "sessions": 18,
+   "tool_calls": 46,
+   "refused_calls": 12,
+   "refused_rule_writes": 2,
+   "notes_written": 13,
+   "conditions_dropped": 1,
+   "combination_writes": 0,
+   "exhausted": 0
+  },
+  "state_end": {
+   "rules": 6,
+   "settled": 4,
+   "tentative": 2,
+   "notes": 2,
+   "combos": {},
+   "intent_types": true,
+   "types": [
+    "intent=cancel_pending_order",
+    "intent=modify_pending_order_items",
+    "intent=return_delivered_order_items"
+   ]
+  },
+  "guard_test": {
+   "fired": 0,
+   "fired_hidden": 0,
+   "hidden_scored_100": 0,
+   "fired_fs": 0,
+   "fs_scored_100": 0,
+   "parts_fired": 0,
+   "overridden": 0,
+   "lookup_holds": 0,
+   "lookup_holds_hidden_100": "0/0",
+   "lookup_holds_fs_100": "0/0"
+  },
+  "guard_serving": {
+   "fired": 2,
+   "scored_100": 0
+  },
+  "parts_notes_test": 0,
+  "explore_serving": {
+   "suggested": 13,
+   "taken": 0
+  }
+ },
+ "R2BS_r2": {
+  "test_hidden": 20.0,
+  "n_hidden": 20,
+  "test_fs": 100.0,
+  "n_fs": 24,
+  "test_not_ok": 0,
+  "serving_hidden": 41.2,
+  "serving_fs": 97.8,
+  "served": 79,
+  "hidden_misses_by_cause": {
+   "no rule": 16
+  },
+  "hidden_miss_detail": [
+   "w0t000 no rule: intent=modify_pending_order_items",
+   "w0t003 no rule: intent=modify_pending_order_items",
+   "w0t004 no rule: intent=modify_pending_order_items",
+   "w0t008 no rule: intent=modify_pending_order_items",
+   "w0t019 no rule: intent=modify_pending_order_items",
+   "w0t022 no rule: intent=modify_pending_order_items",
+   "w0t025 no rule: intent=modify_pending_order_items",
+   "w0t027 no rule: intent=modify_pending_order_items",
+   "w0t028 no rule: intent=modify_pending_order_items",
+   "w0t029 no rule: intent=modify_pending_order_items",
+   "w0t030 no rule: intent=modify_pending_order_items",
+   "w0t034 no rule: intent=modify_pending_order_items",
+   "w0t036 no rule: intent=modify_pending_order_items",
+   "w0t037 no rule: intent=modify_pending_order_items",
+   "w0t038 no rule: intent=modify_pending_order_items",
+   "w0t041 no rule: intent=modify_pending_order_items"
+  ],
+  "fs_misses": [],
+  "learner": {
+   "sessions": 11,
+   "tool_calls": 27,
+   "refused_calls": 8,
+   "refused_rule_writes": 0,
+   "notes_written": 12,
+   "conditions_dropped": 0,
+   "combination_writes": 0,
+   "exhausted": 0
+  },
+  "state_end": {
+   "rules": 1,
+   "settled": 1,
+   "tentative": 0,
+   "notes": 3,
+   "combos": {},
+   "intent_types": true,
+   "types": [
+    "intent=return_delivered_order_items"
+   ]
+  },
+  "guard_test": {
+   "fired": 0,
+   "fired_hidden": 0,
+   "hidden_scored_100": 0,
+   "fired_fs": 0,
+   "fs_scored_100": 0,
+   "parts_fired": 0,
+   "overridden": 0,
+   "lookup_holds": 0,
+   "lookup_holds_hidden_100": "0/0",
+   "lookup_holds_fs_100": "0/0"
+  },
+  "guard_serving": {
+   "fired": 1,
+   "scored_100": 1
+  },
+  "parts_notes_test": 0,
+  "explore_serving": {
+   "suggested": 13,
+   "taken": 0
+  }
+ },
+ "R2BS_r3": {
+  "test_hidden": 40.0,
+  "n_hidden": 20,
+  "test_fs": 87.5,
+  "n_fs": 24,
+  "test_not_ok": 0,
+  "serving_hidden": 44.1,
+  "serving_fs": 100.0,
+  "served": 79,
+  "hidden_misses_by_cause": {
+   "no rule": 12
+  },
+  "hidden_miss_detail": [
+   "w0t000 no rule: intent=modify_pending_order_items",
+   "w0t003 no rule: intent=modify_pending_order_items",
+   "w0t008 no rule: intent=modify_pending_order_items",
+   "w0t022 no rule: intent=modify_pending_order_items",
+   "w0t025 no rule: intent=modify_pending_order_items",
+   "w0t027 no rule: intent=modify_pending_order_items",
+   "w0t029 no rule: intent=modify_pending_order_items",
+   "w0t030 no rule: intent=modify_pending_order_items",
+   "w0t034 no rule: intent=modify_pending_order_items",
+   "w0t036 no rule: intent=modify_pending_order_items",
+   "w0t038 no rule: intent=modify_pending_order_items",
+   "w0t041 no rule: intent=modify_pending_order_items"
+  ],
+  "fs_misses": [
+   "w0t024 no rule intent=modify_pending_order_items",
+   "w0t032 no rule intent=cancel_pending_order",
+   "w0t035 no rule intent=cancel_pending_order"
+  ],
+  "learner": {
+   "sessions": 11,
+   "tool_calls": 25,
+   "refused_calls": 4,
+   "refused_rule_writes": 1,
+   "notes_written": 12,
+   "conditions_dropped": 1,
+   "combination_writes": 0,
+   "exhausted": 0
+  },
+  "state_end": {
+   "rules": 4,
+   "settled": 3,
+   "tentative": 1,
+   "notes": 3,
+   "combos": {},
+   "intent_types": true,
+   "types": [
+    "intent=return_delivered_order_items"
+   ]
+  },
+  "guard_test": {
+   "fired": 0,
+   "fired_hidden": 0,
+   "hidden_scored_100": 0,
+   "fired_fs": 0,
+   "fs_scored_100": 0,
+   "parts_fired": 0,
+   "overridden": 0,
+   "lookup_holds": 0,
+   "lookup_holds_hidden_100": "0/0",
+   "lookup_holds_fs_100": "0/0"
+  },
+  "guard_serving": {
+   "fired": 1,
+   "scored_100": 1
+  },
+  "parts_notes_test": 0,
+  "explore_serving": {
+   "suggested": 15,
+   "taken": 0
+  }
+ },
+ "summary": {
+  "hidden_mean": 26.7,
+  "hidden_range": [
+   20.0,
+   40.0
+  ],
+  "fs_mean": 95.8,
+  "fs_range": [
+   87.5,
+   100.0
+  ],
+  "streams": 3
+ },
+ "cost_usd": {
+  "p3x_slb_fix5_retail_l1_w0_R2BS_r1_learn": 0.2293,
+  "p3x_slb_fix5_retail_l1_w0_R2BS_r2_learn": 0.2007,
+  "p3x_slb_fix5_retail_l1_w0_R2BS_r3_learn": 0.2024,
+  "p3x_slb_fix5_retail_l1_w0_test_s0": 0.1506
+ },
+ "cost_total_usd": 0.783,
+ "stop_reasons": {
+  "tool_use": 1673,
+  "end_turn": 50
+ }
+}

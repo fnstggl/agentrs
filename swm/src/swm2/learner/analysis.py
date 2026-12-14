@@ -327,11 +327,10 @@ def agenda(cases: list[dict[str, Any]], rules: dict[str, dict[str, Any]], kinds:
 
 
 def agenda_lines(items: list[dict[str, Any]]) -> list[str]:
-    return [f"- TRY (nothing has scored yet): request type [{x['kind']}]"
+    return [f"- request type [{x['kind']}]"
             + (f" WHEN {rc.when_text(x['when'][1:])}" if len(x["when"]) > 1 else "")
-            + f": {'; '.join(x['tried'])} scored 0 in all {x['n']} such requests -- unless the request itself "
-              f"specifies the decision, and if it is a possible way to handle what the request asks, make this "
-              f"one instead: {x['try']}" for x in items]
+            + f": FAILED in all {x['n']} such requests: {'; '.join(x['tried'])}. TAKE: {x['try']} (unless the request "
+              "itself explicitly specifies another decision)" for x in items]
 
 
 __all__ = ["code_variants", "agenda", "agenda_lines", "analyse", "generic_args", "decision_key", "derived_fields", "rows_of", "text", "varying_fields"]

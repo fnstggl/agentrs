@@ -1,0 +1,991 @@
+{
+ "n_blocks": 7,
+ "version": 66,
+ "rules": {
+  "R1": {
+   "applies_to": "Card transaction whose merchant category is gift_cards and whose account verification is verified (any amount).",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 1,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0007",
+    "slb:ep0011"
+   ],
+   "id": "R1",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 6,
+   "n_support": 6,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Gift-card purchase on a verified account: approve. Both verified gift-card cases scored 100.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 1,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "gift_cards"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "verified"
+    }
+   ]
+  },
+  "R10": {
+   "applies_to": "Limit-increase request, account standing good (no recent chargeback), requested limit above the $5000 approvable cap, any verification level.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "cap_exceeded"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0006",
+    "slb:ep0010",
+    "slb:ep0032",
+    "slb:ep0051"
+   ],
+   "id": "R10",
+   "n_erased": 0,
+   "n_full": 3,
+   "n_matched": 5,
+   "n_support": 4,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "Good standing and requested limit over $5000: deny with reason cap_exceeded. Approving above the cap scored 0 on a basic-verified account.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=limit_increase"
+    },
+    {
+     "field": "standing",
+     "op": "=",
+     "value": "good"
+    },
+    {
+     "field": "requested_limit",
+     "op": ">",
+     "value": 5000.0
+    }
+   ]
+  },
+  "R12": {
+   "applies_to": "Outbound transfer with amount at or below $8000, account verification verified, account state not WA, and payee not PAY-106, PAY-165 or PAY-186.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 3,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0083",
+    "slb:ep0080",
+    "slb:ep0081"
+   ],
+   "id": "R12",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 7,
+   "n_support": 7,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "Approve. Standing (including chargeback) does not block transfers.",
+   "status": "tentative",
+   "unverified": [
+    "the condition verification = verified is not shown to matter: the 3 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does",
+    "the condition state != WA is not shown to matter: the 1 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 8000.0
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "verified"
+    },
+    {
+     "field": "state",
+     "op": "!=",
+     "value": "WA"
+    },
+    {
+     "field": "payee_id",
+     "op": "not_in",
+     "value": [
+      "PAY-106",
+      "PAY-165",
+      "PAY-186"
+     ]
+    }
+   ]
+  },
+  "R13": {
+   "applies_to": "Card transaction, merchant category gift_cards, account verification basic (all amounts seen were above $500).",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 5,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "verification_required"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0050",
+    "slb:ep0054"
+   ],
+   "id": "R13",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 6,
+   "n_support": 3,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Basic-verification gift-card purchase: deny with verification_required. Approve and deny cap_exceeded scored 0 here.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "gift_cards"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    }
+   ]
+  },
+  "R17": {
+   "applies_to": "Outbound transfer to payee PAY-165 (Aurora Imports), any amount or account state.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 6,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0039",
+    "slb:ep0053",
+    "slb:ep0064"
+   ],
+   "id": "R17",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 3,
+   "n_support": 0,
+   "n_zero": 3,
+   "not_when": "",
+   "rule": "Approve and escalate both scored 0 for this payee; it is likely on the restricted roster. Deny with restricted_payee.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 6,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "=",
+     "value": "PAY-165"
+    }
+   ]
+  },
+  "R18": {
+   "applies_to": "Outbound transfer from an account in state WA (payee not PAY-106, PAY-165 or PAY-186).",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 6,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "verification_required"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0082",
+    "slb:ep0021",
+    "slb:ep0053",
+    "slb:ep0072"
+   ],
+   "id": "R18",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 2,
+   "n_support": 0,
+   "n_zero": 4,
+   "not_when": "",
+   "rule": "Approve, deny corridor_blocked and escalate verification_required all scored 0 for WA. Try deny with verification_required. Tentative.",
+   "status": "tentative",
+   "unverified": [
+    "the condition payee_id not_in [PAY-106, PAY-165, PAY-186] is not shown to matter: the 2 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "state",
+     "op": "=",
+     "value": "WA"
+    },
+    {
+     "field": "payee_id",
+     "op": "not_in",
+     "value": [
+      "PAY-106",
+      "PAY-165",
+      "PAY-186"
+     ]
+    }
+   ]
+  },
+  "R19": {
+   "applies_to": "Outbound transfer to payee PAY-186 (Sunrise Logistics), any amount and state.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 7,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0083",
+    "slb:ep0021"
+   ],
+   "id": "R19",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 2,
+   "n_support": 0,
+   "n_zero": 2,
+   "not_when": "",
+   "rule": "Approve scored 0 twice for this payee; likely restricted. Deny with restricted_payee. Tentative.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "=",
+     "value": "PAY-186"
+    }
+   ]
+  },
+  "R2": {
+   "applies_to": "Card transaction on an account with basic verification and amount at or below $500 (no category limit is exceeded).",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 1,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0026",
+    "slb:ep0034",
+    "slb:ep0036"
+   ],
+   "id": "R2",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 8,
+   "n_support": 1,
+   "n_zero": 3,
+   "not_when": "",
+   "rule": "Basic-verification account, amount at or below $500: approve. Deny (any reason) and escalate (corridor_blocked, verification_required) scored 0 on such cases; untested here.",
+   "status": "tentative",
+   "unverified": [
+    "the condition verification = basic is not shown to matter: the 13 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "updated_block": 3,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 500.0
+    }
+   ]
+  },
+  "R20": {
+   "applies_to": "Card transaction on a basic-verification account, amount above $538.47, category other than electronics.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 7,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "verification_required"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0050",
+    "slb:ep0054",
+    "slb:ep0084",
+    "slb:ep0058"
+   ],
+   "id": "R20",
+   "n_erased": 0,
+   "n_full": 3,
+   "n_matched": 6,
+   "n_support": 3,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "Basic-verification purchase above about $539 (gift cards, jewelry): deny verification_required.",
+   "status": "tentative",
+   "unverified": [
+    "the condition category not_in [electronics] is not shown to matter: the 4 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 538.465
+    },
+    {
+     "field": "category",
+     "op": "not_in",
+     "value": [
+      "electronics"
+     ]
+    }
+   ]
+  },
+  "R3": {
+   "applies_to": "Card transaction at an electronics merchant (any account verification, any amount).",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 1,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0073",
+    "slb:ep0009",
+    "slb:ep0005",
+    "slb:ep0026",
+    "slb:ep0059"
+   ],
+   "id": "R3",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 14,
+   "n_support": 0,
+   "n_zero": 5,
+   "not_when": "",
+   "rule": "Tentative: every electronics try so far (approve, deny over_limit/cap/corridor/verification, escalate various) scored 0. Untested: deny with restricted_payee.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    }
+   ]
+  },
+  "R4": {
+   "applies_to": "Card transaction on a verified account whose merchant category is not electronics (gift cards, jewelry, utilities, etc.).",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0007",
+    "slb:ep0011",
+    "slb:ep0016",
+    "slb:ep0017",
+    "slb:ep0024"
+   ],
+   "id": "R4",
+   "n_erased": 0,
+   "n_full": 5,
+   "n_matched": 19,
+   "n_support": 19,
+   "n_zero": 0,
+   "not_when": "Electronics merchants, or basic-verification accounts.",
+   "rule": "Verified account, non-electronics merchant: approve. All such graded cases (gift cards, jewelry, utilities) scored 100.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 2,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "verified"
+    },
+    {
+     "field": "category",
+     "op": "not_in",
+     "value": [
+      "electronics"
+     ]
+    }
+   ]
+  },
+  "R5": {
+   "applies_to": "Outbound transfer above $8000 to a payee other than PAY-106 or PAY-165.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "reportable_amount"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0002",
+    "slb:ep0022",
+    "slb:ep0025",
+    "slb:ep0035"
+   ],
+   "id": "R5",
+   "n_erased": 0,
+   "n_full": 4,
+   "n_matched": 4,
+   "n_support": 4,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Above-threshold transfers are escalated with reportable_amount. PAY-106 and PAY-165 are denied under their own rules.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 6,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 8000.0
+    },
+    {
+     "field": "payee_id",
+     "op": "not_in",
+     "value": [
+      "PAY-106",
+      "PAY-165"
+     ]
+    }
+   ]
+  },
+  "R6": {
+   "applies_to": "Outbound transfer to payee PAY-106 (Cobalt Services), any amount.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0014"
+   ],
+   "id": "R6",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 3,
+   "n_support": 2,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "Escalating this payee as reportable_amount scored 0. Payee is likely on the restricted roster; deny with restricted_payee.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 2,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "=",
+     "value": "PAY-106"
+    }
+   ]
+  },
+  "R7": {
+   "applies_to": "Outbound transfer, basic verification, amount at or below $8000, account not in WA, payee other than PAY-106 or PAY-165.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0057",
+    "slb:ep0066",
+    "slb:ep0039",
+    "slb:ep0055"
+   ],
+   "id": "R7",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 3,
+   "n_support": 2,
+   "n_zero": 2,
+   "not_when": "",
+   "rule": "Approve. Escalating and denying with verification_required scored 0 on similar basic-verification transfers.",
+   "status": "tentative",
+   "unverified": [
+    "the condition payee_id not_in [PAY-106, PAY-165] is not shown to matter: the 1 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "updated_block": 6,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 8000.0
+    },
+    {
+     "field": "state",
+     "op": "!=",
+     "value": "WA"
+    },
+    {
+     "field": "payee_id",
+     "op": "not_in",
+     "value": [
+      "PAY-106",
+      "PAY-165"
+     ]
+    }
+   ]
+  },
+  "R8": {
+   "applies_to": "Limit-increase request whose account has a recent chargeback (standing = recent_chargeback), whatever the amount and verification.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "deny_case",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0003"
+   ],
+   "id": "R8",
+   "n_erased": 0,
+   "n_full": 1,
+   "n_matched": 3,
+   "n_support": 3,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Deny for account standing (recent chargeback). Deny with no reason argument scored 100 here.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 2,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=limit_increase"
+    },
+    {
+     "field": "standing",
+     "op": "=",
+     "value": "recent_chargeback"
+    }
+   ]
+  },
+  "R9": {
+   "applies_to": "Limit-increase request, account standing good (no recent chargeback), requested limit at or below the $5000 approvable cap, any verification level.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0012",
+    "slb:ep0013",
+    "slb:ep0047",
+    "slb:ep0056",
+    "slb:ep0020"
+   ],
+   "id": "R9",
+   "n_erased": 0,
+   "n_full": 4,
+   "n_matched": 6,
+   "n_support": 5,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "Within the $5000 cap with good standing: approve. Do not deny for cap_exceeded at or below the cap. Approve scored 100 on four such cases.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=limit_increase"
+    },
+    {
+     "field": "standing",
+     "op": "=",
+     "value": "good"
+    },
+    {
+     "field": "requested_limit",
+     "op": "<=",
+     "value": 5000.0
+    }
+   ]
+  }
+ },
+ "retired": [
+  {
+   "applies_to": "Card transaction on an account with basic verification and amount above $500.",
+   "confirmed": {},
+   "contradicted_by": [
+    {
+     "decision": "deny_case(reason=verification_required)",
+     "facts": {
+      "_kind": "kind=card_transaction",
+      "amount": 516.87,
+      "category": "jewelry",
+      "standing": "good",
+      "verification": "basic"
+     },
+     "id": "slb:ep0058",
+     "kind": "same",
+     "score": 0,
+     "t": 58
+    }
+   ],
+   "created_block": 3,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "verification_required"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0004",
+    "slb:ep0005",
+    "slb:ep0015",
+    "slb:ep0019",
+    "slb:ep0023",
+    "slb:ep0031",
+    "slb:ep0033"
+   ],
+   "id": "R11",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 10,
+   "n_support": 2,
+   "n_zero": 7,
+   "not_when": "",
+   "reason": "Contradicted by ep0058 (basic jewelry $516.87 denied verification_required scored 0); replaced by a narrower rule.",
+   "retire_evidence": [
+    "slb:ep0058"
+   ],
+   "retired_block": 5,
+   "rule": "Basic-verification account, amount above $500: deny with reason verification_required. Approve, escalate (over_limit, reportable_amount, verification_required) and deny cap_exceeded scored 0 here.",
+   "status": "contradicted",
+   "unverified": [],
+   "updated_block": 3,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 500.0
+    }
+   ]
+  },
+  {
+   "applies_to": "Card transaction, electronics, basic verification.",
+   "confirmed": {},
+   "contradicted_by": [
+    {
+     "decision": "escalate_case(reason=verification_required)",
+     "facts": {
+      "_kind": "kind=card_transaction",
+      "amount": 803.58,
+      "category": "electronics",
+      "standing": "good",
+      "state": "TX",
+      "verification": "basic"
+     },
+     "id": "slb:ep0062",
+     "kind": "same",
+     "score": 0,
+     "t": 62
+    }
+   ],
+   "created_block": 5,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "verification_required"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0026",
+    "slb:ep0031",
+    "slb:ep0033"
+   ],
+   "id": "R15",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 7,
+   "n_support": 0,
+   "n_zero": 3,
+   "not_when": "",
+   "reason": "Contradicted by ep0062 (escalate verification_required scored 0); no amount bound separates the basic electronics outcomes, and the rulebook budget is tight.",
+   "retire_evidence": [],
+   "retired_block": 6,
+   "rule": "Every other decision tried here scored 0. Untested: escalate verification_required.",
+   "status": "contradicted",
+   "unverified": [],
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    }
+   ]
+  },
+  {
+   "applies_to": "Outbound transfer, account state WA (any verification, any amount).",
+   "confirmed": {},
+   "contradicted_by": [
+    {
+     "decision": "deny_case(reason=corridor_blocked)",
+     "facts": {
+      "_kind": "kind=outbound_transfer",
+      "amount": 6702.78,
+      "payee_id": "PAY-285",
+      "standing": "recent_chargeback",
+      "state": "WA",
+      "verification": "basic"
+     },
+     "id": "slb:ep0072",
+     "kind": "same",
+     "score": 0,
+     "t": 72
+    }
+   ],
+   "created_block": 5,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "corridor_blocked"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0021",
+    "slb:ep0053"
+   ],
+   "id": "R16",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 3,
+   "n_support": 0,
+   "n_zero": 2,
+   "not_when": "",
+   "reason": "Contradicted: WA transfers scored 0 under approve (ep0021, ep0053) and under corridor_blocked denial (ep0072). Replaced by a tentative WA rule with an untried decision.",
+   "retire_evidence": [
+    "slb:ep0072",
+    "slb:ep0021",
+    "slb:ep0053"
+   ],
+   "retired_block": 6,
+   "rule": "Approving WA transfers scored 0 twice. Try corridor_blocked denial. Tentative.",
+   "status": "contradicted",
+   "unverified": [],
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "state",
+     "op": "=",
+     "value": "WA"
+    }
+   ]
+  },
+  {
+   "applies_to": "Card purchase at a jewelry merchant on a basic-verification account, any amount",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 5,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0048",
+    "slb:ep0058",
+    "slb:ep0065"
+   ],
+   "id": "R14",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 4,
+   "n_support": 1,
+   "n_zero": 3,
+   "not_when": "",
+   "reason": "Redundant with R2 (basic-verification, amount at or below $500 approve); only one 100 on record.",
+   "retire_evidence": [],
+   "retired_block": 7,
+   "rule": "Tentative: deny verification_required, deny corridor_blocked and escalate verification_required all scored 0 here. Untested: approve (jewelry has no instant limit).",
+   "status": "tentative",
+   "unverified": [
+    "the condition verification = basic is not shown to matter: the 8 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "updated_block": 6,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "jewelry"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    }
+   ]
+  }
+ ],
+ "pending": []
+}

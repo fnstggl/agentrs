@@ -1,0 +1,80 @@
+swm2.skills.sw_port -- SkillWeaver's explore -> practice -> refine loop on the swm2 skills path (P2 round 3, Team SW).
+
+COPIED VERBATIM (file _vendor_prompts.py, generated from the upstream files by a script; adaptations are applied in
+prompts.py as declared, checked edits):
+
+SkillWeaver -- https://github.com/OSU-NLP-Group/SkillWeaver, commit f2a63d65d0f6ff46ac30e817cede8797f8f25b97,
+  MIT License, Copyright (c) 2025 OSU Natural Language Processing.
+  * skillweaver/templates/kb_procedural_update_base.md            -> SW_KB_PROCEDURAL_UPDATE_BASE
+  * skillweaver/templates/kb_procedural_update_single.md          -> SW_KB_PROCEDURAL_UPDATE_SINGLE
+  * skillweaver/templates/kb_procedural_update_multiple.md        -> SW_KB_PROCEDURAL_UPDATE_MULTIPLE
+  * skillweaver/templates/propose_skill.md                        -> SW_PROPOSE_SKILL
+  * skillweaver/templates/generate_practice_args.md               -> SW_GENERATE_PRACTICE_ARGS
+  * skillweaver/templates/__init__.py `propose_skill_templ` safety_instructions text -> SW_PROPOSE_SAFETY_INSTRUCTIONS
+  * skillweaver/knowledge_base/check_success.py `check_success_simple` prompt (f-string) -> SW_CHECK_SUCCESS_SIMPLE
+  * skillweaver/knowledge_base/knowledge_base.py `KnowledgeBase.update` system message and violation-retry message
+                                                                  -> SW_UPDATE_SYSTEM, SW_UPDATE_RETRY_MESSAGE
+  * skillweaver/explore.py system messages of `_choose_explore_task`, `_generate_test_case_arguments`
+                                                                  -> SW_PROPOSE_SYSTEM, SW_PRACTICE_ARGS_SYSTEM
+
+CUAWright -- https://github.com/microsoft/CUAWright, commit 35dbcf389ce2d9a77eb22f539c79a1274ea53559,
+  MIT License, Copyright (c) Microsoft Corporation. SF = extensions/skill-factory/src/cuawright/webwright/skill_factory/.
+  * SF/fill.py `_SYS` (:19)                                        -> CW_FILL_SYS
+  * SF/decide.py `_GAP_SYS` (:59)                                  -> CW_GAP_SYS
+
+PORTED (code structure / control flow re-expressed on our APIs, upstream location cited in each module docstring):
+
+SkillWeaver (as above)
+  * explore loop: test-vs-explore choice with `test_probability` (default 0.5), softmax over practice utility
+    `count_interactions - version`, practice arguments, attempt, exception-free test count, success judge, update:
+    skillweaver/explore.py `_should_perform_test`, `_choose_test_task`, `_choose_explore_task`,
+    `_generate_test_case_arguments`, `_run_explore_iteration` (:37-300); knowledge_base.py
+    `rate_practice_utility` (:258)                                 -> practice.py SWLoop.practice_step
+  * procedural update with the violation-retry loop: knowledge_base/knowledge_base.py `KnowledgeBase.update`
+    (:263-368)                                                     -> sw_synth.py sw_synthesize (alternative synthesizer)
+  * template composition incl. the feedback suffix: templates/__init__.py `kb_procedural_update_single_templ`,
+    `kb_procedural_update_multiple_templ`, `propose_skill_templ`, `generate_practice_args`
+                                                                  -> prompts.py
+  * the non-Playwright checks of knowledge_base/code_verification.py `check_code` (:39-125)
+                                                                  -> prompts.py sw_checks
+  * refine on several failed trials: templates/kb_procedural_update_multiple.md (defined, never called upstream)
+                                                                  -> sw_synth.py sw_refine
+  Modifications: Playwright removed (no browser; `call(...)` dialect, one synchronous function per skill), the
+  accessibility tree replaced by the agent-visible endpoint catalogue / task text, the screenshot removed from the
+  judge, structured output requested in the prompt text, `python_code` -> `code`; a still-violating last attempt is
+  a failure (upstream merges it); practice evidence never admits or promotes a skill.
+
+Team B's adapter (this repository, archaeology/raw/B/scripts/api_adapter.py): the four edits of the
+  procedural-update base prompt (Playwright sentence, page.goto line, Selectors section, cookie-banner line) and the
+  filtering of Playwright-only checks                              -> prompts.py PROCEDURAL_BASE_EDITS, sw_checks
+
+CUAWright (as above)
+  * input gate on synthesis material, methods gold / self_verify / none / auto: SF/gate.py `gate`, `_self_verify`
+    (:49-73)                                                       -> inputgate.py material_gate
+  * strict slot filling, decline instead of guessing; template-gap check: SF/fill.py `fill_params` (:40-64),
+    SF/decide.py `template_gap`, `promote` (:79-114)                -> proposer.py FillArgProposer
+  * regression replay of old coverage before a change lands: SF/update.py `_refine` replay set incl. stored
+    examples (:188-260); SF/README.md (:36, :63)                   -> regress.py replay_after_update (trigger after
+                                                                     every library update; maintain.rerun does the run)
+
+Read for design only, nothing copied: agent-skill-induction (CC BY-SA 4.0), WebDreamer, REMem.
+
+MIT License (SkillWeaver):
+  Copyright (c) 2025 OSU Natural Language Processing
+MIT License (CUAWright):
+  Copyright (c) Microsoft Corporation.
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+  the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+  permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+  the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+  WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+  COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+  OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Copyright of the adapted material remains with the respective authors.

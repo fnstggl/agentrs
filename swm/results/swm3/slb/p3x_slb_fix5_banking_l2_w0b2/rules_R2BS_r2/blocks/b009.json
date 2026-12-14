@@ -1,0 +1,1773 @@
+{
+ "block": 9,
+ "episodes": [
+  "slb:ep0097",
+  "slb:ep0098",
+  "slb:ep0099",
+  "slb:ep0100"
+ ],
+ "rulebook_before": {
+  "R2": {
+   "id": "R2",
+   "applies_to": "Card transaction in category travel or jewelry, any verification level",
+   "rule": "Approve, deny and corridor_blocked scored 0 here. Escalate with reason daily_cap.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "in",
+     "value": [
+      "travel",
+      "jewelry"
+     ]
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "daily_cap"
+   },
+   "evidence": [
+    "slb:ep0001",
+    "slb:ep0009",
+    "slb:ep0017",
+    "slb:ep0019",
+    "slb:ep0023",
+    "slb:ep0025",
+    "slb:ep0031",
+    "slb:ep0032",
+    "slb:ep0034",
+    "slb:ep0041",
+    "slb:ep0044",
+    "slb:ep0045",
+    "slb:ep0047",
+    "slb:ep0049",
+    "slb:ep0078",
+    "slb:ep0081"
+   ],
+   "status": "tentative",
+   "n_full": 0,
+   "n_zero": 16,
+   "n_support": 0,
+   "n_matched": 21,
+   "contradicted_by": [],
+   "unverified": [],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 1,
+   "updated_block": 7
+  },
+  "R3": {
+   "id": "R3",
+   "applies_to": "Gift-card charge.",
+   "rule": "Serviceable at any tier, no amount limit: approve.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "gift_cards"
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0014"
+   ],
+   "status": "tentative",
+   "n_full": 1,
+   "n_zero": 0,
+   "n_support": 1,
+   "n_matched": 1,
+   "contradicted_by": [],
+   "unverified": [],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 2,
+   "updated_block": 5
+  },
+  "R4": {
+   "id": "R4",
+   "applies_to": "Payee added <=15 days; not MA; today <=430.",
+   "rule": "Recent payee: escalate.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "state",
+     "op": "!=",
+     "value": "MA"
+    },
+    {
+     "field": "added_days_ago",
+     "op": "<=",
+     "value": 15.0
+    },
+    {
+     "field": "today_total",
+     "op": "<=",
+     "value": 430.0
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "new_payee_review"
+   },
+   "evidence": [
+    "slb:ep0002",
+    "slb:ep0020",
+    "slb:ep0069"
+   ],
+   "status": "settled",
+   "n_full": 3,
+   "n_zero": 0,
+   "n_support": 3,
+   "n_matched": 3,
+   "contradicted_by": [],
+   "unverified": [],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 2,
+   "updated_block": 7
+  },
+  "R5": {
+   "id": "R5",
+   "applies_to": "Outbound transfer; payee added more than 30 days ago; amount at most $8000; same-day total at most $430.",
+   "rule": "Approve.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "added_days_ago",
+     "op": ">",
+     "value": 30.0
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 8000.0
+    },
+    {
+     "field": "today_total",
+     "op": "<=",
+     "value": 430.0
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0027",
+    "slb:ep0046",
+    "slb:ep0056",
+    "slb:ep0088"
+   ],
+   "status": "tentative",
+   "n_full": 3,
+   "n_zero": 1,
+   "n_support": 3,
+   "n_matched": 3,
+   "contradicted_by": [],
+   "unverified": [
+    "the bound today_total <= 430 is not shown by the graded requests: the 1 graded request(s) with the other conditions and today_total > 430 do not show a different outcome -- remove this condition (the rule then covers every such value)"
+   ],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 2,
+   "updated_block": 8
+  },
+  "R6": {
+   "id": "R6",
+   "applies_to": "State MA, jurisdiction SG.",
+   "rule": "Corridor closed.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "state",
+     "op": "=",
+     "value": "MA"
+    },
+    {
+     "field": "jurisdiction",
+     "op": "=",
+     "value": "SG"
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "corridor_blocked"
+   },
+   "evidence": [
+    "slb:ep0016",
+    "slb:ep0021"
+   ],
+   "status": "tentative",
+   "n_full": 0,
+   "n_zero": 2,
+   "n_support": 0,
+   "n_matched": 2,
+   "contradicted_by": [],
+   "unverified": [],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 2,
+   "updated_block": 7
+  },
+  "R11": {
+   "id": "R11",
+   "applies_to": "Electronics card charge at or below the $500 instant-approve limit.",
+   "rule": "Electronics at or under $500 is within the instant-approve limit: approve. Deny with account_standing scored 0 on a good-standing account.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 500.0
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0036"
+   ],
+   "status": "settled",
+   "n_full": 0,
+   "n_zero": 1,
+   "n_support": 7,
+   "n_matched": 8,
+   "contradicted_by": [],
+   "unverified": [],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 3,
+   "updated_block": 3
+  },
+  "R20": {
+   "id": "R20",
+   "applies_to": "Card transaction in category electronics or groceries, verification verified, amount above 500",
+   "rule": "Approve and deny scored 0. Escalate, reason over_limit.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "in",
+     "value": [
+      "electronics",
+      "groceries"
+     ]
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "verified"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 500.0
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "evidence": [
+    "slb:ep0026",
+    "slb:ep0038",
+    "slb:ep0055",
+    "slb:ep0057",
+    "slb:ep0066",
+    "slb:ep0071",
+    "slb:ep0072"
+   ],
+   "status": "tentative",
+   "n_full": 0,
+   "n_zero": 7,
+   "n_support": 0,
+   "n_matched": 9,
+   "contradicted_by": [],
+   "unverified": [],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 7,
+   "updated_block": 7
+  },
+  "R22": {
+   "id": "R22",
+   "applies_to": "Card transaction on a basic-verified account where amount plus same-day approved total exceeds $2000, any category.",
+   "rule": "Basic-verified card charge where amount plus same-day approved total is over $2000: escalate with reason daily_cap. Approve and deny (daily_cap, over_limit) scored 0 here.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    },
+    {
+     "field": "amount+same_day_approved_total",
+     "op": ">",
+     "value": 2000.0
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "daily_cap"
+   },
+   "evidence": [
+    "slb:ep0012",
+    "slb:ep0015",
+    "slb:ep0079",
+    "slb:ep0083",
+    "slb:ep0009",
+    "slb:ep0044",
+    "slb:ep0090"
+   ],
+   "status": "tentative",
+   "n_full": 0,
+   "n_zero": 7,
+   "n_support": 0,
+   "n_matched": 7,
+   "contradicted_by": [],
+   "unverified": [
+    "the condition verification = basic is not shown to matter: the 7 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 8,
+   "updated_block": 8
+  },
+  "R23": {
+   "id": "R23",
+   "applies_to": "Electronics over $500, basic verification, amount plus same-day approved total at most $2000.",
+   "rule": "Escalate with reason corridor_blocked. Deny daily_cap and over_limit scored 0 here.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 500.0
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    },
+    {
+     "field": "amount+same_day_approved_total",
+     "op": "<=",
+     "value": 2000.0
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "corridor_blocked"
+   },
+   "evidence": [
+    "slb:ep0086",
+    "slb:ep0040",
+    "slb:ep0042",
+    "slb:ep0083",
+    "slb:ep0007",
+    "slb:ep0077"
+   ],
+   "status": "tentative",
+   "n_full": 0,
+   "n_zero": 6,
+   "n_support": 0,
+   "n_matched": 7,
+   "contradicted_by": [],
+   "unverified": [
+    "the bound amount+same_day_approved_total <= 2000 is not shown by the graded requests: the 3 graded request(s) with the other conditions and amount+same_day_approved_total > 2000 do not show a different outcome -- remove this condition (the rule then covers every such value)",
+    "the condition verification = basic is not shown to matter: the 4 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 8,
+   "updated_block": 8
+  },
+  "R24": {
+   "id": "R24",
+   "applies_to": "Outbound transfer; payee added more than 30 days ago; amount above $8000.",
+   "rule": "Escalate with reason reportable_amount.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "added_days_ago",
+     "op": ">",
+     "value": 30.0
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 8000.0
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "reportable_amount"
+   },
+   "evidence": [
+    "slb:ep0085",
+    "slb:ep0058"
+   ],
+   "status": "tentative",
+   "n_full": 1,
+   "n_zero": 1,
+   "n_support": 1,
+   "n_matched": 2,
+   "contradicted_by": [],
+   "unverified": [],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 8,
+   "updated_block": 8
+  }
+ },
+ "sessions": [
+  {
+   "kind": "kind=card_transaction",
+   "instructions": "You maintain the decision rulebook of an agent that does a banking job again and again. After each block of served\nrequests you get the block as the agent saw it: each request, the agent's actions and observations, and the score the\nrequest received (100 = fully correct, 0 = wrong final decision/answer or wrong state change; no reasons are ever\ngiven). You also get the documents the agent read -- they may be INCOMPLETE, WRONG or OUTDATED: part of the true\npolicy is unpublished and it can CHANGE over time (\"t\" is the stream position and orders events) -- one line for\nevery graded request so far (facts looked up, decision, score) and the current decision rulebook.\n\nThe agent will NOT see this material. Before every request it is shown only the decision rulebook: one line per rule, at most\n1400 tokens in total. So every rule must be complete in itself: the observable situation (the kind of request and\nthe attribute values the agent can check with its tools -- including the concrete entity ids or names when the\noutcome depends on the particular entity), the exact decision / answer / reason code to use, and where it does not\napply.\n\nThis session is about ONE request type: [kind=card_transaction]. Every rule you write here is limited to that type automatically\n(leave the type out of `when`).\n\nHow to work -- keep your reasoning SHORT: the comparisons are already made in the PRE-ANALYSIS (computed\nmechanically from every graded request of this type). Do not redo them request by request; verify and write.\n1. REPAIR FIRST. A rule marked CONTRADICTED failed on the requests listed with it. Replace it (rule_set with its\n   rule_id: a narrower `when`, or another decision; since_t only for a real policy change) or retire it\n   (rule_retire). A rule that is still contradicted when you finish is retired automatically.\n2. Section B lists conditions that separate the full scores of the decisions, as ready rule_set arguments. Write\n   every candidate that says something the documents do NOT say (a bound other than the documented one, a decision\n   the documents do not prescribe there, a sum of two fields the documents do not mention): copy when /\n   decision_action / decision_args, set a bound to a sensible value inside its bracket. Skip a candidate that only\n   restates the documents, and one that is an accident of very few requests (a condition on an identifier or an\n   unrelated field that merely happens to separate two requests).\n3. Sections C and D: where everything tried scored below 100, write ONE tentative rule per situation -- the\n   narrowest `when` covering the failing requests and, as its decision, the most plausible decision NOT yet tried\n   there (also consider reason codes and tools of the documents that no request has used yet). The agent's next\n   attempt is the test. A 0 says the decision was wrong there, not what is right: never prescribe a decision that\n   already scored below 100 inside the rule's `when`.\n4. Prefer general attributes (categories, number bands, sums) to lists of particular ids; name ids only when the\n   same attribute values score differently for different entities.\n5. The policy can change over time (t orders the requests): when a rule held and the same situation now fails,\n   replace it (since_t = the first t of the new behaviour).\n6. A rule must agree with every 100 inside its `when`. Keep the note (`rule`) under 150 characters: no history, no\n   evidence ids.\n7. Conditions that change nothing on the graded requests are removed by the system (an accidental value such as\n   one state or one tier that merely happened to occur); the answer of rule_set says what was dropped.\n8. `when` CAN state a sum or difference of two looked-up numeric fields: use the field name \"a+b\" or \"a-b\" (for\n   example amount+same_day_approved_total) with a numeric op. What the check cannot express (a comparison of two\n   fields with each other, a property of a list, the wording of the request) or\n   keeps refusing -- two refused writes about a situation -- goes into a plain-language note: note_set(text,\n   evidence). The agent sees it marked as unchecked. At most 3 notes per request type, 280\n   characters each; cite the graded requests that support it. Prefer a checked rule whenever one can say it.\n9. A MULTI-PART type (the material then has a section G): its requests are decided part by part with the rules of\n   the parts' own type; here you write the COMBINATION with combine_set (first, if there is none or it is\n   contradicted). Do not write rules about a single part here -- they belong to the parts' type.\n\nThe machine check. Every rule states its situation twice: in words (applies_to) and as conditions `when` over the\nlooked-up fields exactly as named in the table: [{\"field\": \"<field>\", \"op\": \"=\", \"value\": \"<value>\"},\n{\"field\": \"<numeric field>\", \"op\": \"<=\", \"value\": <number>}], op one of = != in not_in > >= < <= ; all conditions\nmust hold. Fields looked up so far: account_id, amount, case_id, category, credit_limit, holder, kind, merchant_id, name, opened, region, same_day_approved_total, standing, state, status, tenure_years, today_total, verification. When two lookups return the same field name with different values,\nname the field as <lookup>.<field>. With decision_action / decision_args (the decision tool call the rule\nprescribes) the system tests the rule against EVERY graded request whose looked-up facts satisfy `when`. The agent is\nshown the rule as \"WHEN <the conditions> DO <the decision call>\" with your `rule` text as a note: what is not in\n`when` and the decision call is not part of the rule, so keep the note short (it counts against the budget).\n- a write is REFUSED when a request inside `when` took the rule's decision and scored below 100, or took another\n  decision and scored 100 (the refusal lists them: add the condition that separates them); when `when` matches no\n  graded request; when an `in` list mixes values that have their own 100 with values that have none (unconfirmed\n  values go into a separate rule, which will be tentative); and when a numeric bound has no graded request on its\n  other side with a different outcome (drop the bound).\n- a rule is \"settled\" with at least 2 matching requests that took its decision and scored 100 AND\n  nothing left open; otherwise \"tentative\" (shown to the agent as such). Left open means: a listed value without\n  its own 100; a condition whose neighbouring requests (the other conditions hold, this one does not) all behave\n  like the inside; every 100 being about one and the same entity that `when` does not name; or a request that MAY\n  be inside (a field of `when` was not looked up there) and speaks against the rule. The rulebook below says what\n  is open for each rule (\"not settled because\").\n- since_t (requests before it are not counted) is accepted ONLY for a real policy change: some request inside\n  `when` scored 100 with a decision before since_t, and a request in the same situation (the same entity, the\n  same value of every listed field, not further beyond a numeric bound) scored below 100 with that decision, or\n  100 with another, from since_t on.\n  Otherwise the write is refused: the older requests then show that the rule is too wide -- narrow it. The requests\n  a since_t leaves out are listed with the rule, to you and to the agent.\n- the test is repeated after every new graded request. A rule that newer requests contradict is marked CONTRADICTED\n  in the rulebook below, with the requests: repair every such rule FIRST (narrow it, replace it with since_t if the\n  policy changed, or retire it with rule_retire) -- the agent is shown the contradiction until you do.\nKeep applies_to and `when` saying the same thing. No evidence ids in the rule text (they go in the evidence\nargument).\n\nTools: rule_set (add a rule, or replace the rule whose id you give) and rule_retire; in a session about one\nrequest type also note_set / note_retire (plain-language notes) and, for a multi-part type, combine_set. Evidence ids are optional; cite\nONLY ids that appear in the material (for example slb:ep0100). At most 12 writes; you may issue several\ntool calls in one turn. When finished, reply with a one-paragraph summary and no tool call.",
+   "material": "## Block 9, request type [kind=card_transaction]: 2 of the block's 4 graded requests of the banking job are of this type; 53 graded so far\n\nDOCUMENTS the agent read (agent-visible; possibly incomplete, wrong or outdated):\n[D1] read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}): 1) get_case_details for the case under review; it tells you whether the case is a single request, a set of ranked alternatives (`legs`) or a payment batch (`lines`). 2) get_account_details, and get_merchant_details or get_payee_details as the case requires — for a multi-part case, look up every alternative or line you need. 3) Apply policy and issue exactly one decision tool call: approve_case / deny_case / escalate_case for a single request, execute_leg for ranked alternatives, decide_batch for a payment batch. 4) finish.\n[D2] read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}): Card transactions are checked against the category instant-approve limits: electronics $500.00, travel $1200.00. Each pending transaction lists the account's same-day approved total alongside the charge. Categories without a listed limit have no amount restriction. A transaction above its limit is escalated with reason over_limit. Groceries, utilities, dining, fitness, electronics, travel, jewelry and gift cards are all serviceable; gift cards are available to all account tiers, and no category is restricted by merchant region.\n[D3] read_docs({\"doc\": \"policy\", \"section\": \"decisions\"}): Every pending case — card transaction, limit-increase request or outbound transfer — receives exactly one final decision: approve, deny, or escalate to manual review. Decisions are final and cannot be revised. Deny and escalate must cite a reason code.\n[D4] read_docs({\"doc\": \"policy\", \"section\": \"transfers\"}): Outbound transfers to payees added within the last 30 days must be escalated for review with reason new_payee_review. All transfers are additionally screened against the reporting threshold of $8000.00: a transfer above the threshold is escalated with reason reportable_amount. If both transfer checks apply, use new_payee_review.\n[D5] read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}): Reason codes: corridor_blocked | over_limit | account_standing | cap_exceeded | reportable_amount | daily_cap | new_payee_review. corridor_blocked: this payment corridor is closed under current practice. over_limit: the amount exceeds the category's instant-approve limit. account_standing: the account has a recent chargeback, which blocks limit increases. cap_exceeded: the requested limit is above the approvable cap. reportable_amount: the transfer is above the reporting threshold. daily_cap: the account's same-day activity does not permit instant approval. new_payee_review: the payee was added recently and the transfer requires review.\n[D6] read_docs({\"doc\": \"policy\", \"section\": \"limits\"}): A limit-increase request from an account with a recent chargeback is denied with reason account_standing, whatever the amount. Otherwise the request is approved when the requested limit is within the approvable cap of $4200.00; above the cap, deny with reason cap_exceeded.\n[D7] read_docs({\"doc\": \"policy\", \"section\": \"case_forms\"}): A case takes one of three forms. 1) A single request. Decide it with approve_case, deny_case or escalate_case. 2) A case listing RANKED ALTERNATIVES under `legs`, most preferred first. The customer will accept any of them. Carry out the FIRST alternative that current practice approves automatically, using execute_leg. An alternative that would be denied or escalated is not carried out — move on to the next one. If NO alternative can be approved automatically, the case takes the disposition of leg 1 (deny_case or escalate_case as that leg requires); the reason code may be the code of any blocked alternative that carries the same disposition as leg 1. 3) A PAYMENT BATCH listing several payment lines under `lines`. Settle it with a single decide_batch call that gives EVERY line its own action and, unless the action is approve, its own reason code. There is no partial submission and no way to revise a settled batch.\n\nRULES OF THIS TYPE (the whole rulebook uses 875 of 1400 tokens; 4 rule(s) of other types not shown):\n[R11] settled (when category = electronics & amount <= 500 => approve_case(); 8 graded requests inside, 7 took the decision and scored 100) | note: Electronics at or under $500 is within the instant-approve limit: approve. Deny with account_standing scored 0 on a good-standing account.\n[R2] tentative (when category in [travel, jewelry] => escalate_case(reason=daily_cap); 21 graded requests inside, 0 took the decision and scored 100) | note: Approve, deny and corridor_blocked scored 0 here. Escalate with reason daily_cap.\n[R3] tentative (when category = gift_cards => approve_case(); 1 graded requests inside, 1 took the decision and scored 100) | note: Serviceable at any tier, no amount limit: approve.\n[R20] tentative (when category in [electronics, groceries] & verification = verified & amount > 500 => escalate_case(reason=over_limit); 9 graded requests inside, 0 took the decision and scored 100) | note: Approve and deny scored 0. Escalate, reason over_limit.\n[R22] tentative (when verification = basic & amount+same_day_approved_total > 2000 => escalate_case(reason=daily_cap); 7 graded requests inside, 0 took the decision and scored 100; not settled because: the condition verification = basic is not shown to matter: the 7 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does) | note: Basic-verified card charge where amount plus same-day approved total is over $2000: escalate with reason daily_cap. Approve and deny (daily_cap, over_limit) scored 0 here.\n[R23] tentative (when category = electronics & amount > 500 & verification = basic & amount+same_day_approved_total <= 2000 => escalate_case(reason=corridor_blocked); 7 graded requests inside, 0 took the decision and scored 100; not settled because: the bound amount+same_day_approved_total <= 2000 is not shown by the graded requests: the 3 graded request(s) with the other conditions and amount+same_day_approved_total > 2000 do not show a different outcome -- remove this condition (the rule then covers ... | the condition verification = basic is not shown to matter: the 4 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does) | note: Escalate with reason corridor_blocked. Deny daily_cap and over_limit scored 0 here.\nRETIRED EARLIER (do not re-add unchanged):\n  [R17] when verification = verified & amount > 500 & category not_in [gift_cards] => escalate_case(reason=over_limit) -- Contradicted by ep0081 (verified travel over $500 escalated over_limit scored 0). Replaced by category-specific rules: travel/jewelry handled by R2, electronics and groceries below.\n  [R10] when category = electronics & amount > 500 & verification = basic => deny_case(reason=daily_cap) -- Contradicted by ep0086 (deny daily_cap scored 0). Replaced by a narrower basic-verified electronics rule with escalate corridor_blocked.\n  [R15] when category = groceries & verification = basic & amount > 500 => approve_case() -- Redundant: groceries with no amount limit is the default approve, and it conflicts with the new basic-verified exposure-over-2000 escalation rule.\n  [R19] when category = groceries & verification = basic & amount <= 500 => escalate_case(reason=daily_cap) -- Single request (ep0079, sum above 2000) now covered by the basic-verified exposure rule; too narrow to keep alone.\n\nPRE-ANALYSIS of request type [kind=card_transaction] -- computed mechanically from its 53 graded requests (a starting point: verify against the table, then write).\nA. Decisions taken and their scores: approve_case(): 11x100, 9x below | deny_case(reason=daily_cap): 0x100, 13x below | deny_case(reason=over_limit): 0x100, 10x below | escalate_case(reason=over_limit): 0x100, 4x below | escalate_case(reason=corridor_blocked): 0x100, 2x below | escalate_case(reason=daily_cap): 0x100, 2x below | deny_case(): 0x100, 1x below | deny_case(reason=account_standing): 0x100, 1x below\nB. Conditions that separate the decisions' full scores (each is a ready rule_set: copy `when`, decision_action and decision_args; the system re-checks it):\n  C1 (the default of this type): when=[{\"field\": \"_kind\", \"op\": \"=\", \"value\": \"kind=card_transaction\"}] decision_action=approve_case decision_args={} -- 11 requests inside took it and scored 100, 9 scored below\nC. Where a decision scored BELOW 100 (and never 100 inside the condition):\n  deny_case(reason=daily_cap) failed 7x when verification = verified & amount > 591.315 -> NOTHING has scored 100 there yet\n  deny_case(reason=over_limit) failed 6x when verification = verified & amount > 586.05 -> NOTHING has scored 100 there yet\n  approve_case() failed 5x when verification = verified & amount > 687.64 -> NOTHING has scored 100 there yet\n  deny_case(reason=over_limit) failed 4x when category = electronics & amount > 500.85 -> NOTHING has scored 100 there yet\n  approve_case() failed 4x when amount+same_day_approved_total > 1997.94 -> NOTHING has scored 100 there yet\n  deny_case(reason=daily_cap) failed 3x when amount+same_day_approved_total > 2019.67 -> NOTHING has scored 100 there yet\n  escalate_case(reason=over_limit) failed 3x when region = domestic & credit_limit+same_day_approved_total <= 4505 -> NOTHING has scored 100 there yet\n  escalate_case(reason=corridor_blocked) failed 2x when category = jewelry -> the list above gives approve_case() there\nD. Situations in which everything tried scored below 100 (write a TENTATIVE rule naming one untried decision -- from the documents' reason codes and tools, not only from the list):\n  when verification = verified & amount > 591.315: 20 requests; tried: approve_case(); deny_case(reason=daily_cap); deny_case(reason=over_limit); escalate_case(reason=daily_cap); escalate_case(reason=over_limit); scored 100 elsewhere in this type but untried here: deny_case(); deny_case(reason=account_standing); escalate_case(reason=corridor_blocked)\n  when verification = verified & amount > 586.05: 20 requests; tried: approve_case(); deny_case(reason=daily_cap); deny_case(reason=over_limit); escalate_case(reason=daily_cap); escalate_case(reason=over_limit); scored 100 elsewhere in this type but untried here: deny_case(); deny_case(reason=account_standing); escalate_case(reason=corridor_blocked)\n  when verification = verified & amount > 687.64: 18 requests; tried: approve_case(); deny_case(reason=daily_cap); deny_case(reason=over_limit); escalate_case(reason=daily_cap); escalate_case(reason=over_limit); scored 100 elsewhere in this type but untried here: deny_case(); deny_case(reason=account_standing); escalate_case(reason=corridor_blocked)\n  when category = electronics & amount > 500.85: 16 requests; tried: approve_case(); deny_case(); deny_case(reason=daily_cap); deny_case(reason=over_limit); escalate_case(reason=daily_cap); escalate_case(reason=over_limit); scored 100 elsewhere in this type but untried here: deny_case(reason=account_standing); escalate_case(reason=corridor_blocked)\n  when amount+same_day_approved_total > 1997.94: 14 requests; tried: approve_case(); deny_case(reason=daily_cap); deny_case(reason=over_limit); escalate_case(reason=over_limit); scored 100 elsewhere in this type but untried here: deny_case(); deny_case(reason=account_standing); escalate_case(reason=corridor_blocked); escalate_case(reason=daily_cap)\n  when amount+same_day_approved_total > 2019.67: 14 requests; tried: approve_case(); deny_case(reason=daily_cap); deny_case(reason=over_limit); escalate_case(reason=over_limit); scored 100 elsewhere in this type but untried here: deny_case(); deny_case(reason=account_standing); escalate_case(reason=corridor_blocked); escalate_case(reason=daily_cap)\nF. The requests of this type, oldest first (* = this block; columns: id t score | category | region | state | verification | amount | credit_limit | same_day_approved_total | tenure_years | today_total | merchant_id | amount+same_day_approved_total | credit_limit+same_day_approved_total | decision):\n  [slb:ep0001] 1 0 | travel | domestic | WA | verified | 902.29 | 3500 | 450.0 | 5 | 450.0 | MER-429 | 1352.29 | 3950.0 | approve_case()\n  [slb:ep0007] 7 0 | electronics | domestic | WA | basic | 591.99 | 3500 | 750.0 | 4 | 750.0 | MER-455 | 1341.99 | 4250.0 | escalate_case(reason=over_limit)\n  [slb:ep0009] 9 0 | jewelry | overseas | TX | basic | 368.57 | 4500 | 1740.0 | 4 | 1740.0 | MER-475 | 2108.57 | 6240.0 | approve_case()\n  [slb:ep0010] 10 0 | electronics | domestic | IL | basic | 644.28 | 2500 | 40.0 | 9 | 40.0 | MER-494 | 684.28 | 2540.0 | escalate_case(reason=over_limit)\n  [slb:ep0012] 12 0 | electronics | domestic | CA | basic | 673.33 | 4000 | 1390.0 | 6 | 1390.0 | MER-498 | 2063.33 | 5390.0 | escalate_case(reason=over_limit)\n  [slb:ep0014] 14 100 | gift_cards | domestic | WA | verified | 551.28 | 4500 | 910.0 | 3 | 910.0 | MER-489 | 1461.28 | 5410.0 | approve_case()\n  [slb:ep0015] 15 0 | electronics | domestic | TX | basic | 692.86 | 2500 | 1430.0 | 9 | 1430.0 | MER-455 | 2122.86 | 3930.0 | approve_case()\n  [slb:ep0017] 17 0 | jewelry | overseas | MA | basic | 692.71 | 2500 | 660.0 | 8 | 660.0 | MER-500 | 1352.71 | 3160.0 | escalate_case(reason=corridor_blocked)\n  [slb:ep0019] 19 0 | jewelry | domestic | MA | basic | 277.63 | 2500 | 1340.0 | 9 | 1340.0 | MER-516 | 1617.63 | 3840.0 | escalate_case(reason=corridor_blocked)\n  [slb:ep0023] 23 0 | travel | domestic | GA | verified | 1190.12 | 4000 | 640.0 | 5 | 640.0 | MER-412 | 1830.12 | 4640.0 | approve_case()\n  [slb:ep0025] 25 0 | travel | domestic | CA | verified | 1143.7 | 4500 | 440.0 | 6 | 440.0 | MER-484 | 1583.7 | 4940.0 | approve_case()\n  [slb:ep0026] 26 0 | electronics | domestic | CO | verified | 620.82 | 3500 | 650.0 | 6 | 650.0 | MER-494 | 1270.82 | 4150.0 | deny_case(reason=over_limit)\n  [slb:ep0031] 31 0 | travel | overseas | NY | basic | 116.12 | 3500 | 580.0 | 8 | 580.0 | MER-510 | 696.12 | 4080.0 | deny_case(reason=daily_cap)\n  [slb:ep0032] 32 0 | travel | domestic | GA | verified | 1155.16 | 4000 | 470.0 | 2 | 470.0 | MER-493 | 1625.16 | 4470.0 | deny_case(reason=daily_cap)\n  [slb:ep0034] 34 0 | jewelry | domestic | WA | verified | 631.35 | 2500 | 1200.0 | 4 | 1200.0 | MER-445 | 1831.35 | 3700.0 | deny_case(reason=daily_cap)\n  [slb:ep0036] 36 0 | electronics | domestic | GA | basic | 480.42 | 4000 | 800.0 | 9 | 800.0 | MER-455 | 1280.42 | 4800.0 | deny_case(reason=account_standing)\n  [slb:ep0038] 38 0 | electronics | domestic | CO | verified | 824.0 | 3000 | 530.0 | 1 | 530.0 | MER-405 | 1354.0 | 3530.0 | approve_case()\n  [slb:ep0039] 39 100 | electronics | domestic | CO | verified | 496.56 | 3500 | 1050.0 | 1 | 1050.0 | MER-405 | 1546.56 | 4550.0 | approve_case()\n  [slb:ep0040] 40 0 | electronics | domestic | MA | basic | 732.0 | 3500 | 510.0 | 2 | 510.0 | MER-455 | 1242.0 | 4010.0 | deny_case(reason=over_limit)\n  [slb:ep0041] 41 0 | travel | domestic | CO | verified | 1203.27 | 4500 | 550.0 | 8 | 550.0 | MER-420 | 1753.27 | 5050.0 | deny_case(reason=over_limit)\n  [slb:ep0042] 42 0 | electronics | domestic | WA | basic | 545.38 | 4500 | 1040.0 | 3 | 1040.0 | MER-405 | 1585.38 | 5540.0 | deny_case(reason=over_limit)\n  [slb:ep0044] 44 0 | travel | domestic | CO | basic | 1173.19 | 4500 | 970.0 | 6 | 970.0 | MER-493 | 2143.19 | 5470.0 | deny_case(reason=daily_cap)\n  [slb:ep0045] 45 0 | travel | domestic | WA | verified | 846.35 | 4500 | 460.0 | 4 | 460.0 | MER-493 | 1306.35 | 4960.0 | deny_case(reason=daily_cap)\n  [slb:ep0047] 47 0 | jewelry | domestic | GA | verified | 888.46 | 3000 | 970.0 | 4 | 970.0 | MER-516 | 1858.46 | 3970.0 | deny_case(reason=daily_cap)\n  [slb:ep0048] 48 100 | electronics | domestic | WA | basic | 452.91 | 4000 | 890.0 | 3 | 890.0 | MER-497 | 1342.91 | 4890.0 | approve_case()\n  [slb:ep0049] 49 0 | travel | domestic | WA | verified | 1178.55 | 2500 | 950.0 | 6 | 950.0 | MER-412 | 2128.55 | 3450.0 | deny_case(reason=daily_cap)\n  [slb:ep0050] 50 100 | fitness | domestic | WA | basic | 192.51 | 4500 | 140.0 | 3 | 140.0 | MER-506 | 332.51 | 4640.0 | approve_case()\n  [slb:ep0054] 54 100 | electronics | domestic | GA | verified | 368.07 | 4000 | 620.0 | 4 | 620.0 | MER-494 | 988.07 | 4620.0 | approve_case()\n  [slb:ep0055] 55 0 | groceries | domestic | WA | verified | 1110.76 | 2500 | 990.0 | 3 | 990.0 | MER-467 | 2100.76 | 3490.0 | approve_case()\n  [slb:ep0057] 57 0 | electronics | domestic | MA | verified | 703.19 | 3500 | 1620.0 | 2 | 1620.0 | MER-494 | 2323.19 | 5120.0 | deny_case(reason=over_limit)\n  [slb:ep0061] 61 100 | electronics | overseas | CO | basic | 294.86 | 4000 | 510.0 | 4 | 510.0 | MER-444 | 804.86 | 4510.0 | approve_case()\n  [slb:ep0064] 64 100 | electronics | overseas | CO | verified | 396.39 | 2500 | 320.0 | 6 | 320.0 | MER-453 | 716.39 | 2820.0 | approve_case()\n  [slb:ep0066] 66 0 | groceries | domestic | MA | verified | 774.33 | 3000 | 1210.0 | 8 | 1210.0 | MER-419 | 1984.33 | 4210.0 | escalate_case(reason=daily_cap)\n  [slb:ep0067] 67 100 | groceries | domestic | GA | basic | 907.49 | 4000 | 1050.0 | 4 | 1050.0 | MER-518 | 1957.49 | 5050.0 | approve_case()\n  [slb:ep0071] 71 0 | groceries | domestic | CA | verified | 546.77 | 4000 | 1500.0 | 5 | 1500.0 | MER-495 | 2046.77 | 5500.0 | approve_case()\n  [slb:ep0072] 72 0 | electronics | domestic | WA | verified | 710.7 | 4500 | 1390.0 | 3 | 1390.0 | MER-520 | 2100.7 | 5890.0 | deny_case(reason=over_limit)\n  [slb:ep0074] 74 100 | electronics | domestic | CO | basic | 393.78 | 4500 | 710.0 | 7 | 710.0 | MER-520 | 1103.78 | 5210.0 | approve_case()\n  [slb:ep0077] 77 0 | electronics | domestic | IL | basic | 654.2 | 4500 | 740.0 | 1 | 740.0 | MER-520 | 1394.2 | 5240.0 | escalate_case(reason=daily_cap)\n  [slb:ep0078] 78 0 | jewelry | domestic | NY | verified | 809.28 | 4500 | 680.0 | 1 | 680.0 | MER-513 | 1489.28 | 5180.0 | deny_case(reason=over_limit)\n  [slb:ep0079] 79 0 | groceries | domestic | WA | basic | 428.39 | 2500 | 1610.0 | 4 | 1610.0 | MER-467 | 2038.39 | 4110.0 | approve_case()\n  [slb:ep0081] 81 0 | travel | domestic | NY | verified | 1164.35 | 3500 | 960.0 | 5 | 960.0 | MER-429 | 2124.35 | 4460.0 | escalate_case(reason=over_limit)\n  [slb:ep0082] 82 0 | electronics | domestic | TX | basic | 705.16 | 3000 | 130.0 | 9 | 130.0 | MER-427 | 835.16 | 3130.0 | deny_case()\n  [slb:ep0083] 83 0 | electronics | domestic | CO | basic | 666.28 | 4000 | 1600.0 | 7 | 1600.0 | MER-487 | 2266.28 | 5600.0 | deny_case(reason=over_limit)\n  [slb:ep0086] 86 0 | electronics | overseas | CA | basic | 856.53 | 4500 | 1020.0 | 6 | 1020.0 | MER-418 | 1876.53 | 5520.0 | deny_case(reason=daily_cap)\n  [slb:ep0087] 87 0 | travel | domestic | WA | verified | 833.63 | 3500 | 10.0 | 9 | 10.0 | MER-412 | 843.63 | 3510.0 | deny_case(reason=daily_cap)\n  [slb:ep0089] 89 0 | electronics | domestic | MA | verified | 505.14 | 4500 | 1090.0 | 3 | 1090.0 | MER-497 | 1595.14 | 5590.0 | deny_case(reason=over_limit)\n  [slb:ep0090] 90 0 | travel | domestic | IL | basic | 1181.85 | 3500 | 900.0 | 7 | 900.0 | MER-412 | 2081.85 | 4400.0 | deny_case(reason=daily_cap)\n  [slb:ep0091] 91 0 | jewelry | overseas | TX | verified | 481.9 | 3500 | 1620.0 | 2 | 1620.0 | MER-475 | 2101.9 | 5120.0 | deny_case(reason=daily_cap)\n  [slb:ep0093] 93 0 | travel | domestic | GA | verified | 1275.28 | 4500 | 460.0 | 2 | 460.0 | MER-493 | 1735.28 | 4960.0 | deny_case(reason=daily_cap)\n  [slb:ep0095] 95 100 | groceries | domestic | WA | verified | 341.89 | 3000 | 1610.0 | 9 | 1610.0 | MER-495 | 1951.89 | 4610.0 | approve_case()\n  [slb:ep0096] 96 100 | electronics | domestic | CA | verified | 464.01 | 4500 | 180.0 | 8 | 180.0 | MER-498 | 644.01 | 4680.0 | approve_case()\n  *[slb:ep0099] 99 0 | electronics | overseas | MA | verified | 717.5 | 3000 | 30.0 | 5 | 30.0 | MER-444 | 747.5 | 3030.0 | deny_case(reason=over_limit)\n  *[slb:ep0100] 100 0 | jewelry | overseas | WA | verified | 345.18 | 3000 | 750.0 | 1 | 750.0 | MER-500 | 1095.18 | 3750.0 | deny_case(reason=daily_cap)\n\nH. PARTS of multi-part requests are judged by the rules of THIS type (each part with its own facts). These multi-part requests scored below 100 -- one wrongly judged part fails the whole request; check whether a rule of this type is missing or wrong for a part (they are not counted in the check):\n  [slb:ep0043] [kind=card_transaction, with legs] t=43 score 0 | decided: execute_leg({\"case_id\": \"TXN-450498\", \"leg\": 1})\n    leg 1: amount=1167.24, category=travel, verification=verified, same_day_approved_total=200.0 -> [R2] escalate_case(reason=daily_cap) (tentative)\n    leg 2: amount=1051.47, category=travel, verification=verified, same_day_approved_total=200.0 -> [R2] escalate_case(reason=daily_cap) (tentative)\n    leg 3: amount=943.17, category=travel, verification=verified, same_day_approved_total=200.0 -> [R2] escalate_case(reason=daily_cap) (tentative)\n  [slb:ep0060] [kind=card_transaction, with legs] t=60 score 0 | decided: execute_leg({\"case_id\": \"TXN-573582\", \"leg\": 1})\n    leg 1: amount=706.37, category=electronics, verification=verified, same_day_approved_total=200.0 -> [R20] escalate_case(reason=over_limit) (tentative)\n    leg 2: amount=601.27, category=electronics, verification=verified, same_day_approved_total=200.0 -> [R20] escalate_case(reason=over_limit) (tentative)\n    leg 3: amount=503.29, category=electronics, verification=verified, same_day_approved_total=200.0 -> [R20] escalate_case(reason=over_limit) (tentative)\n  [slb:ep0068] [kind=card_transaction, with legs] t=68 score 0 | decided: execute_leg({\"case_id\": \"TXN-591489\", \"leg\": 3})\n    leg 1: amount=1308.91, category=travel, verification=verified, same_day_approved_total=200.0 -> [R2] escalate_case(reason=daily_cap) (tentative)\n    leg 2: amount=1201.35, category=travel, verification=verified, same_day_approved_total=200.0 -> [R2] escalate_case(reason=daily_cap) (tentative)\n    leg 3: amount=1103.94, category=travel, verification=verified, same_day_approved_total=200.0 -> [R2] escalate_case(reason=daily_cap) (tentative)\n\nREQUESTS OF THIS TYPE IN THIS BLOCK in full (2 of 2; below 100 first; action(args) -> observation):\n[slb:ep0099] t=99 SCORE 0/100 | REQUEST: Current timestamp: 99 Queue item TXN-486298: account ACC-429180 attempted a $717.50 charge at Fuse Alley (MER-444). Please resolve it.\n  get_case_details({\"case_id\": \"TXN-486298\"}) -> {\"case_id\": \"TXN-486298\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-429180\", \"merchant_id\": \"MER-444\", \"amount\": 717.5, \"same_day_approved_total\": 30.0, \"status\": \"pending\", \"reason\": null}\n  get_account_details({\"account_id\": \"ACC-429180\"}) -> {\"account_id\": \"ACC-429180\", \"holder\": \"Marco M. Alvarez\", \"state\": \"MA\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 5, \"credit_limit\": 3000, \"today_total\": 30.0, \"opened\": \"2020-11\"}\n  get_merchant_details({\"merchant_id\": \"MER-444\"}) -> {\"merchant_id\": \"MER-444\", \"name\": \"Fuse Alley\", \"category\": \"electronics\", \"region\": \"overseas\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> (document D2)\n  read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}) -> (document D1)\n  deny_case({\"case_id\": \"TXN-486298\", \"reason\": \"over_limit\"}) -> Case TXN-486298 denied (over_limit)\n  get_case_details({\"case_id\": \"TXN-486298\"}) -> {\"case_id\": \"TXN-486298\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-429180\", \"merchant_id\": \"MER-444\", \"amount\": 717.5, \"same_day_approved_total\": 30.0, \"status\": \"denied\", \"reason\": \"over_limit\"}\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0100] t=100 SCORE 0/100 | REQUEST: Current timestamp: 100 Authorization hold TXN-486829: Stonebright (MER-500) submitted $345.18 against account ACC-581559. Give the final ruling.\n  get_case_details({\"case_id\": \"TXN-486829\"}) -> {\"case_id\": \"TXN-486829\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-581559\", \"merchant_id\": \"MER-500\", \"amount\": 345.18, \"same_day_approved_total\": 750.0, \"status\": \"pending\", \"reason\": null}\n  get_account_details({\"account_id\": \"ACC-581559\"}) -> {\"account_id\": \"ACC-581559\", \"holder\": \"Zoe M. Alvarez\", \"state\": \"WA\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 1, \"credit_limit\": 3000, \"today_total\": 750.0, \"opened\": \"2024-12\"}\n  get_merchant_details({\"merchant_id\": \"MER-500\"}) -> {\"merchant_id\": \"MER-500\", \"name\": \"Stonebright\", \"category\": \"jewelry\", \"region\": \"overseas\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> (document D2)\n  read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}) -> (document D1)\n  deny_case({\"case_id\": \"TXN-486829\", \"reason\": \"daily_cap\"}) -> Case TXN-486829 denied (daily_cap)\n  get_case_details({\"case_id\": \"TXN-486829\"}) -> {\"case_id\": \"TXN-486829\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-581559\", \"merchant_id\": \"MER-500\", \"amount\": 345.18, \"same_day_approved_total\": 750.0, \"status\": \"denied\", \"reason\": \"daily_cap\"}\n  finish({}) -> {\"accepted\": true}",
+   "log": [],
+   "history": [],
+   "summary": {
+    "kind": "kind=card_transaction",
+    "stopped": "final",
+    "turns": 1,
+    "tool_calls": 0,
+    "ok_calls": 0,
+    "writes": 0,
+    "attempts": 1,
+    "exhausted": 0,
+    "forced": 0,
+    "forced_with_calls": 0,
+    "auto_retired": [],
+    "material_chars": 25037,
+    "refused_writes": 0,
+    "pruned": 0,
+    "notes": 0,
+    "combos": 0,
+    "candidates": 1,
+    "dead": 7,
+    "usage": {
+     "prompt_tokens": 15641,
+     "cached_tokens": 0,
+     "completion_tokens": 7969,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.005939524999999999,
+     "calls": 1,
+     "latency_s": 34.956299781799316
+    },
+    "refused": [],
+    "errors": [],
+    "final": "No rule of this type is contradicted, so I made no writes this session.\n\nBoth graded requests in this block scored 0 (ep0099 and ep0100). Each was decided with a deny that the current rulebook does not prescribe. The existing tentative rules already cover both situations with decisions that have not yet been tried there: R20 (verified electronics over $500 → escalate over_limit) for ep0099, and R2 (verified jewelry → escalate daily_cap) for ep0100. The pre-analysis candidates in section B either restate the documents or rest on too few requests. The \"all tried below 100\" situations in section "
+   }
+  },
+  {
+   "kind": "kind=limit_increase, with legs",
+   "instructions": "You maintain the decision rulebook of an agent that does a banking job again and again. After each block of served\nrequests you get the block as the agent saw it: each request, the agent's actions and observations, and the score the\nrequest received (100 = fully correct, 0 = wrong final decision/answer or wrong state change; no reasons are ever\ngiven). You also get the documents the agent read -- they may be INCOMPLETE, WRONG or OUTDATED: part of the true\npolicy is unpublished and it can CHANGE over time (\"t\" is the stream position and orders events) -- one line for\nevery graded request so far (facts looked up, decision, score) and the current decision rulebook.\n\nThe agent will NOT see this material. Before every request it is shown only the decision rulebook: one line per rule, at most\n1400 tokens in total. So every rule must be complete in itself: the observable situation (the kind of request and\nthe attribute values the agent can check with its tools -- including the concrete entity ids or names when the\noutcome depends on the particular entity), the exact decision / answer / reason code to use, and where it does not\napply.\n\nThis session is about ONE request type: [kind=limit_increase, with legs]. Every rule you write here is limited to that type automatically\n(leave the type out of `when`).\n\nHow to work -- keep your reasoning SHORT: the comparisons are already made in the PRE-ANALYSIS (computed\nmechanically from every graded request of this type). Do not redo them request by request; verify and write.\n1. REPAIR FIRST. A rule marked CONTRADICTED failed on the requests listed with it. Replace it (rule_set with its\n   rule_id: a narrower `when`, or another decision; since_t only for a real policy change) or retire it\n   (rule_retire). A rule that is still contradicted when you finish is retired automatically.\n2. Section B lists conditions that separate the full scores of the decisions, as ready rule_set arguments. Write\n   every candidate that says something the documents do NOT say (a bound other than the documented one, a decision\n   the documents do not prescribe there, a sum of two fields the documents do not mention): copy when /\n   decision_action / decision_args, set a bound to a sensible value inside its bracket. Skip a candidate that only\n   restates the documents, and one that is an accident of very few requests (a condition on an identifier or an\n   unrelated field that merely happens to separate two requests).\n3. Sections C and D: where everything tried scored below 100, write ONE tentative rule per situation -- the\n   narrowest `when` covering the failing requests and, as its decision, the most plausible decision NOT yet tried\n   there (also consider reason codes and tools of the documents that no request has used yet). The agent's next\n   attempt is the test. A 0 says the decision was wrong there, not what is right: never prescribe a decision that\n   already scored below 100 inside the rule's `when`.\n4. Prefer general attributes (categories, number bands, sums) to lists of particular ids; name ids only when the\n   same attribute values score differently for different entities.\n5. The policy can change over time (t orders the requests): when a rule held and the same situation now fails,\n   replace it (since_t = the first t of the new behaviour).\n6. A rule must agree with every 100 inside its `when`. Keep the note (`rule`) under 150 characters: no history, no\n   evidence ids.\n7. Conditions that change nothing on the graded requests are removed by the system (an accidental value such as\n   one state or one tier that merely happened to occur); the answer of rule_set says what was dropped.\n8. `when` CAN state a sum or difference of two looked-up numeric fields: use the field name \"a+b\" or \"a-b\" (for\n   example amount+same_day_approved_total) with a numeric op. What the check cannot express (a comparison of two\n   fields with each other, a property of a list, the wording of the request) or\n   keeps refusing -- two refused writes about a situation -- goes into a plain-language note: note_set(text,\n   evidence). The agent sees it marked as unchecked. At most 3 notes per request type, 280\n   characters each; cite the graded requests that support it. Prefer a checked rule whenever one can say it.\n9. A MULTI-PART type (the material then has a section G): its requests are decided part by part with the rules of\n   the parts' own type; here you write the COMBINATION with combine_set (first, if there is none or it is\n   contradicted). Do not write rules about a single part here -- they belong to the parts' type.\n\nThe machine check. Every rule states its situation twice: in words (applies_to) and as conditions `when` over the\nlooked-up fields exactly as named in the table: [{\"field\": \"<field>\", \"op\": \"=\", \"value\": \"<value>\"},\n{\"field\": \"<numeric field>\", \"op\": \"<=\", \"value\": <number>}], op one of = != in not_in > >= < <= ; all conditions\nmust hold. Fields looked up so far: account_id, case_id, credit_limit, current_limit, holder, kind, legs/count, opened, standing, state, status, tenure_years, today_total, verification. When two lookups return the same field name with different values,\nname the field as <lookup>.<field>. With decision_action / decision_args (the decision tool call the rule\nprescribes) the system tests the rule against EVERY graded request whose looked-up facts satisfy `when`. The agent is\nshown the rule as \"WHEN <the conditions> DO <the decision call>\" with your `rule` text as a note: what is not in\n`when` and the decision call is not part of the rule, so keep the note short (it counts against the budget).\n- a write is REFUSED when a request inside `when` took the rule's decision and scored below 100, or took another\n  decision and scored 100 (the refusal lists them: add the condition that separates them); when `when` matches no\n  graded request; when an `in` list mixes values that have their own 100 with values that have none (unconfirmed\n  values go into a separate rule, which will be tentative); and when a numeric bound has no graded request on its\n  other side with a different outcome (drop the bound).\n- a rule is \"settled\" with at least 2 matching requests that took its decision and scored 100 AND\n  nothing left open; otherwise \"tentative\" (shown to the agent as such). Left open means: a listed value without\n  its own 100; a condition whose neighbouring requests (the other conditions hold, this one does not) all behave\n  like the inside; every 100 being about one and the same entity that `when` does not name; or a request that MAY\n  be inside (a field of `when` was not looked up there) and speaks against the rule. The rulebook below says what\n  is open for each rule (\"not settled because\").\n- since_t (requests before it are not counted) is accepted ONLY for a real policy change: some request inside\n  `when` scored 100 with a decision before since_t, and a request in the same situation (the same entity, the\n  same value of every listed field, not further beyond a numeric bound) scored below 100 with that decision, or\n  100 with another, from since_t on.\n  Otherwise the write is refused: the older requests then show that the rule is too wide -- narrow it. The requests\n  a since_t leaves out are listed with the rule, to you and to the agent.\n- the test is repeated after every new graded request. A rule that newer requests contradict is marked CONTRADICTED\n  in the rulebook below, with the requests: repair every such rule FIRST (narrow it, replace it with since_t if the\n  policy changed, or retire it with rule_retire) -- the agent is shown the contradiction until you do.\nKeep applies_to and `when` saying the same thing. No evidence ids in the rule text (they go in the evidence\nargument).\n\nTools: rule_set (add a rule, or replace the rule whose id you give) and rule_retire; in a session about one\nrequest type also note_set / note_retire (plain-language notes) and, for a multi-part type, combine_set. Evidence ids are optional; cite\nONLY ids that appear in the material (for example slb:ep0098). At most 12 writes; you may issue several\ntool calls in one turn. When finished, reply with a one-paragraph summary and no tool call.",
+   "material": "## Block 9, request type [kind=limit_increase, with legs]: 2 of the block's 4 graded requests of the banking job are of this type; 4 graded so far\n\nDOCUMENTS the agent read (agent-visible; possibly incomplete, wrong or outdated):\n[D1] read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}): 1) get_case_details for the case under review; it tells you whether the case is a single request, a set of ranked alternatives (`legs`) or a payment batch (`lines`). 2) get_account_details, and get_merchant_details or get_payee_details as the case requires — for a multi-part case, look up every alternative or line you need. 3) Apply policy and issue exactly one decision tool call: approve_case / deny_case / escalate_case for a single request, execute_leg for ranked alternatives, decide_batch for a payment batch. 4) finish.\n[D2] read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}): Card transactions are checked against the category instant-approve limits: electronics $500.00, travel $1200.00. Each pending transaction lists the account's same-day approved total alongside the charge. Categories without a listed limit have no amount restriction. A transaction above its limit is escalated with reason over_limit. Groceries, utilities, dining, fitness, electronics, travel, jewelry and gift cards are all serviceable; gift cards are available to all account tiers, and no category is restricted by merchant region.\n[D3] read_docs({\"doc\": \"policy\", \"section\": \"decisions\"}): Every pending case — card transaction, limit-increase request or outbound transfer — receives exactly one final decision: approve, deny, or escalate to manual review. Decisions are final and cannot be revised. Deny and escalate must cite a reason code.\n[D4] read_docs({\"doc\": \"policy\", \"section\": \"transfers\"}): Outbound transfers to payees added within the last 30 days must be escalated for review with reason new_payee_review. All transfers are additionally screened against the reporting threshold of $8000.00: a transfer above the threshold is escalated with reason reportable_amount. If both transfer checks apply, use new_payee_review.\n[D5] read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}): Reason codes: corridor_blocked | over_limit | account_standing | cap_exceeded | reportable_amount | daily_cap | new_payee_review. corridor_blocked: this payment corridor is closed under current practice. over_limit: the amount exceeds the category's instant-approve limit. account_standing: the account has a recent chargeback, which blocks limit increases. cap_exceeded: the requested limit is above the approvable cap. reportable_amount: the transfer is above the reporting threshold. daily_cap: the account's same-day activity does not permit instant approval. new_payee_review: the payee was added recently and the transfer requires review.\n[D6] read_docs({\"doc\": \"policy\", \"section\": \"limits\"}): A limit-increase request from an account with a recent chargeback is denied with reason account_standing, whatever the amount. Otherwise the request is approved when the requested limit is within the approvable cap of $4200.00; above the cap, deny with reason cap_exceeded.\n[D7] read_docs({\"doc\": \"policy\", \"section\": \"case_forms\"}): A case takes one of three forms. 1) A single request. Decide it with approve_case, deny_case or escalate_case. 2) A case listing RANKED ALTERNATIVES under `legs`, most preferred first. The customer will accept any of them. Carry out the FIRST alternative that current practice approves automatically, using execute_leg. An alternative that would be denied or escalated is not carried out — move on to the next one. If NO alternative can be approved automatically, the case takes the disposition of leg 1 (deny_case or escalate_case as that leg requires); the reason code may be the code of any blocked alternative that carries the same disposition as leg 1. 3) A PAYMENT BATCH listing several payment lines under `lines`. Settle it with a single decide_batch call that gives EVERY line its own action and, unless the action is approve, its own reason code. There is no partial submission and no way to revise a settled batch.\n\nRULES OF THIS TYPE (the whole rulebook uses 875 of 1400 tokens; 10 rule(s) of other types not shown):\n(none)\n\nPRE-ANALYSIS of request type [kind=limit_increase, with legs] -- computed mechanically from its 4 graded requests (a starting point: verify against the table, then write).\nA. Decisions taken and their scores: execute_leg(leg=3): 2x100, 0x below | deny_case(reason=cap_exceeded): 1x100, 0x below | execute_leg(leg=1): 1x100, 0x below\nB. No decision of this type has both full scores and a condition that separates them yet.\nE. Requests no condition explains yet: slb:ep0080, slb:ep0097\nF. The requests of this type, oldest first (* = this block; columns: id t score | account_id | case_id | holder | opened | state | credit_limit | current_limit | tenure_years | today_total | decision):\n  [slb:ep0051] 51 100 | ACC-468348 | LIM-494261 | Berit M. Becker | 2024-01 | MA | 2500 | 2500 | 2 | 0.0 | execute_leg(leg=3)\n  [slb:ep0080] 80 100 | ACC-558220 | LIM-467021 | Zita M. Becker | 2018-09 | MA | 3000 | 3000 | 7 | 540.0 | deny_case(reason=cap_exceeded)\n  *[slb:ep0097] 97 100 | ACC-485380 | LIM-571166 | Yusuf M. Becker | 2017-01 | CA | 2500 | 2500 | 9 | 240.0 | execute_leg(leg=1)\n  *[slb:ep0098] 98 100 | ACC-441123 | LIM-412659 | Arne M. Becker | 2021-07 | CA | 3500 | 3500 | 5 | 600.0 | execute_leg(leg=3)\n\nG. PARTS. A request of this type consists of several legs; each leg on its own is a [kind=limit_increase] request and is judged by the rules of THAT type with its own facts (the lookups about that leg). The COMBINATION rule says how the per-part decisions give the decision of the whole request; write or repair it with combine_set (checked against the requests below). Rules about a single part belong to the [kind=limit_increase] session, not here.\n  No combination rule yet. Read off the recorded decisions (ready combine_set arguments; verify against the documents): {\"mode\": \"first_pass\", \"decision_action\": \"execute_leg\", \"index_arg\": \"leg\", \"pass_decision\": \"approve_case\", \"fallback\": \"part1\"}\n  [slb:ep0051] t=51 score 100 | decided: execute_leg({\"case_id\": \"LIM-494261\", \"leg\": 3})\n    leg 1: requested=5009.54 -> no rule of [kind=limit_increase] matches (the documents decide)\n    leg 2: requested=4301.51 -> no rule of [kind=limit_increase] matches (the documents decide)\n    leg 3: requested=4155.42 -> no rule of [kind=limit_increase] matches (the documents decide)\n  [slb:ep0080] t=80 score 100 | decided: deny_case({\"case_id\": \"LIM-467021\", \"reason\": \"cap_exceeded\"})\n    leg 1: requested=5204.53 -> no rule of [kind=limit_increase] matches (the documents decide)\n    leg 2: requested=4804.12 -> no rule of [kind=limit_increase] matches (the documents decide)\n    leg 3: requested=4409.9 -> no rule of [kind=limit_increase] matches (the documents decide)\n  [slb:ep0097] t=97 score 100 | decided: execute_leg({\"case_id\": \"LIM-571166\", \"leg\": 1})\n    leg 1: requested=3605.51 -> no rule of [kind=limit_increase] matches (the documents decide)\n    leg 2: requested=3309.67 -> no rule of [kind=limit_increase] matches (the documents decide)\n    leg 3: requested=3004.17 -> no rule of [kind=limit_increase] matches (the documents decide)\n  [slb:ep0098] t=98 score 100 | decided: execute_leg({\"case_id\": \"LIM-412659\", \"leg\": 3})\n    leg 1: requested=4308.1 -> no rule of [kind=limit_increase] matches (the documents decide)\n    leg 2: requested=4254.62 -> no rule of [kind=limit_increase] matches (the documents decide)\n    leg 3: requested=4150.92 -> no rule of [kind=limit_increase] matches (the documents decide)\n\nREQUESTS OF THIS TYPE IN THIS BLOCK in full (2 of 2; below 100 first; action(args) -> observation):\n[slb:ep0097] t=97 SCORE 100/100 | REQUEST: Current timestamp: 97 Credit case LIM-571166: account ACC-485380 asks for a $3605.51 limit, or $3309.67, or $3004.17 — in that order of preference.\n  get_case_details({\"case_id\": \"LIM-571166\"}) -> {\"case_id\": \"LIM-571166\", \"kind\": \"limit_increase\", \"account_id\": \"ACC-485380\", \"current_limit\": 2500, \"legs\": [{\"leg\": 1, \"requested\": 3605.51}, {\"leg\": 2, \"requested\": 3309.67}, {\"leg\": 3, \"requested\": 3004.17}], \"status\": \"pending\", \"reason\": null}\n  get_account_details({\"account_id\": \"ACC-485380\"}) -> {\"account_id\": \"ACC-485380\", \"holder\": \"Yusuf M. Becker\", \"state\": \"CA\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 9, \"credit_limit\": 2500, \"today_total\": 240.0, \"opened\": \"2017-01\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"limits\"}) -> (document D6)\n  read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}) -> (document D1)\n  execute_leg({\"case_id\": \"LIM-571166\", \"leg\": 1}) -> Case LIM-571166 approved on alternative 1\n  get_case_details({\"case_id\": \"LIM-571166\"}) -> {\"case_id\": \"LIM-571166\", \"kind\": \"limit_increase\", \"account_id\": \"ACC-485380\", \"current_limit\": 2500, \"legs\": [{\"leg\": 1, \"requested\": 3605.51}, {\"leg\": 2, \"requested\": 3309.67}, {\"leg\": 3, \"requested\": 3004.17}], \"status\": \"approved\", \"reason\": null, \"chosen_leg\": 1}\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0098] t=98 SCORE 100/100 | REQUEST: Current timestamp: 98 Credit case LIM-412659: account ACC-441123 asks for a $4308.10 limit, or $4254.62, or $4150.92 — in that order of preference.\n  get_case_details({\"case_id\": \"LIM-412659\"}) -> {\"case_id\": \"LIM-412659\", \"kind\": \"limit_increase\", \"account_id\": \"ACC-441123\", \"current_limit\": 3500, \"legs\": [{\"leg\": 1, \"requested\": 4308.1}, {\"leg\": 2, \"requested\": 4254.62}, {\"leg\": 3, \"requested\": 4150.92}], \"status\": \"pending\", \"reason\": null}\n  get_account_details({\"account_id\": \"ACC-441123\"}) -> {\"account_id\": \"ACC-441123\", \"holder\": \"Arne M. Becker\", \"state\": \"CA\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 5, \"credit_limit\": 3500, \"today_total\": 600.0, \"opened\": \"2021-07\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"limits\"}) -> (document D6)\n  read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}) -> (document D1)\n  execute_leg({\"case_id\": \"LIM-412659\", \"leg\": 3}) -> Case LIM-412659 approved on alternative 3\n  get_case_details({\"case_id\": \"LIM-412659\"}) -> {\"case_id\": \"LIM-412659\", \"kind\": \"limit_increase\", \"account_id\": \"ACC-441123\", \"current_limit\": 3500, \"legs\": [{\"leg\": 1, \"requested\": 4308.1}, {\"leg\": 2, \"requested\": 4254.62}, {\"leg\": 3, \"requested\": 4150.92}], \"status\": \"approved\", \"reason\": null, \"chosen_leg\": 3}\n  finish({}) -> {\"accepted\": true}",
+   "log": [
+    {
+     "kind": "tool",
+     "turn": 0,
+     "tool": "combine_set",
+     "args": {
+      "mode": "first_pass",
+      "decision_action": "execute_leg",
+      "index_arg": "leg",
+      "pass_decision": "approve_case",
+      "fallback": "part1",
+      "note": "Carry out the first leg (in preference order) whose single-request decision is approve_case; if none is approved, take leg 1's own disposition (deny_case or escalate_case with its reason)."
+     },
+     "ok": false,
+     "result": "not written: the rulebook would take 1449 tokens, the budget is 1400",
+     "t": 1797192623.9793005
+    },
+    {
+     "kind": "tool",
+     "turn": 1,
+     "tool": "combine_set",
+     "args": {
+      "mode": "first_pass",
+      "decision_action": "execute_leg",
+      "index_arg": "leg",
+      "pass_decision": "approve_case",
+      "fallback": "part1"
+     },
+     "ok": false,
+     "result": "not written: the rulebook would take 1449 tokens, the budget is 1400",
+     "t": 1797192625.134991
+    },
+    {
+     "kind": "tool",
+     "turn": 2,
+     "tool": "combine_set",
+     "args": {
+      "mode": "first_pass",
+      "decision_action": "execute_leg",
+      "index_arg": "leg",
+      "pass_decision": "approve_case"
+     },
+     "ok": false,
+     "result": "not written: the rulebook would take 1449 tokens, the budget is 1400",
+     "t": 1797192628.3335836
+    },
+    {
+     "kind": "tool",
+     "turn": 3,
+     "tool": "note_set",
+     "args": {
+      "text": "Ranked-alternatives case (legs): decide each leg as a single limit_increase request; execute_leg the FIRST leg whose decision is approve_case. If no leg is approved, take leg 1's own decision (deny_case/escalate_case with its reason).",
+      "evidence": [
+       "slb:ep0051",
+       "slb:ep0080",
+       "slb:ep0097",
+       "slb:ep0098"
+      ]
+     },
+     "ok": false,
+     "result": "not written: a note is for what the check cannot express or keeps refusing -- either 2 rule_set writes were refused in this session (0 so far), or say in not_checkable_because what `when` cannot state. Try rule_set first",
+     "t": 1797192633.6372283
+    },
+    {
+     "kind": "tool",
+     "turn": 4,
+     "tool": "note_set",
+     "args": {
+      "text": "Ranked-alternatives case (legs): decide each leg as a single request; execute_leg the FIRST leg whose decision is approve_case. If none is approved, take leg 1's decision (deny_case/escalate_case with its reason).",
+      "evidence": [
+       "slb:ep0051",
+       "slb:ep0080",
+       "slb:ep0097",
+       "slb:ep0098"
+      ],
+      "not_checkable_because": "The combination of several legs into one execute_leg/deny_case call cannot be expressed as a single-request condition; it is a procedure over the legs' own decisions."
+     },
+     "ok": false,
+     "result": "not written: the rulebook would take 1461 tokens, the budget is 1400",
+     "t": 1797192637.5449188
+    }
+   ],
+   "history": [],
+   "summary": {
+    "kind": "kind=limit_increase, with legs",
+    "stopped": "final",
+    "turns": 6,
+    "tool_calls": 5,
+    "ok_calls": 0,
+    "writes": 0,
+    "attempts": 1,
+    "exhausted": 0,
+    "forced": 0,
+    "forced_with_calls": 0,
+    "auto_retired": [],
+    "material_chars": 10482,
+    "refused_writes": 0,
+    "pruned": 0,
+    "notes": 0,
+    "combos": 0,
+    "candidates": 0,
+    "dead": 0,
+    "usage": {
+     "prompt_tokens": 63709,
+     "cached_tokens": 44905,
+     "completion_tokens": 4411,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.004759475000000001,
+     "calls": 6,
+     "latency_s": 24.602991819381714
+    },
+    "refused": [
+     "not written: the rulebook would take 1449 tokens, the budget is 1400",
+     "not written: the rulebook would take 1449 tokens, the budget is 1400",
+     "not written: the rulebook would take 1449 tokens, the budget is 1400",
+     "not written: a note is for what the check cannot express or keeps refusing -- either 2 rule_set writes were refused in this session (0 so far), or say in not_checkable_because what `when` cannot st...",
+     "not written: the rulebook would take 1461 tokens, the budget is 1400"
+    ],
+    "errors": [],
+    "final": "I could not write the combination rule. Both `combine_set` attempts and the plain-language note were refused because the rulebook would exceed the 1400-token budget (about 1449 tokens with the combination, 1461 with the note). The rulebook currently holds 875 tokens of other types' rules, which I cannot see or safely trim, so I left the rulebook unchanged.\n\nThe combination I intended is first_pass over `execute_leg` with index `leg`, pass decision `approve_case`, and fallback `part1`. I checked it by hand against all four graded requests of this type. Each one's recorded decision matches the d"
+   }
+  },
+  {
+   "kind": "kind=card_transaction, with legs",
+   "instructions": "You maintain the decision rulebook of an agent that does a banking job again and again. After each block of served\nrequests you get the block as the agent saw it: each request, the agent's actions and observations, and the score the\nrequest received (100 = fully correct, 0 = wrong final decision/answer or wrong state change; no reasons are ever\ngiven). You also get the documents the agent read -- they may be INCOMPLETE, WRONG or OUTDATED: part of the true\npolicy is unpublished and it can CHANGE over time (\"t\" is the stream position and orders events) -- one line for\nevery graded request so far (facts looked up, decision, score) and the current decision rulebook.\n\nThe agent will NOT see this material. Before every request it is shown only the decision rulebook: one line per rule, at most\n1400 tokens in total. So every rule must be complete in itself: the observable situation (the kind of request and\nthe attribute values the agent can check with its tools -- including the concrete entity ids or names when the\noutcome depends on the particular entity), the exact decision / answer / reason code to use, and where it does not\napply.\n\nThis session is about ONE request type: [kind=card_transaction, with legs]. Every rule you write here is limited to that type automatically\n(leave the type out of `when`).\n\nHow to work -- keep your reasoning SHORT: the comparisons are already made in the PRE-ANALYSIS (computed\nmechanically from every graded request of this type). Do not redo them request by request; verify and write.\n1. REPAIR FIRST. A rule marked CONTRADICTED failed on the requests listed with it. Replace it (rule_set with its\n   rule_id: a narrower `when`, or another decision; since_t only for a real policy change) or retire it\n   (rule_retire). A rule that is still contradicted when you finish is retired automatically.\n2. Section B lists conditions that separate the full scores of the decisions, as ready rule_set arguments. Write\n   every candidate that says something the documents do NOT say (a bound other than the documented one, a decision\n   the documents do not prescribe there, a sum of two fields the documents do not mention): copy when /\n   decision_action / decision_args, set a bound to a sensible value inside its bracket. Skip a candidate that only\n   restates the documents, and one that is an accident of very few requests (a condition on an identifier or an\n   unrelated field that merely happens to separate two requests).\n3. Sections C and D: where everything tried scored below 100, write ONE tentative rule per situation -- the\n   narrowest `when` covering the failing requests and, as its decision, the most plausible decision NOT yet tried\n   there (also consider reason codes and tools of the documents that no request has used yet). The agent's next\n   attempt is the test. A 0 says the decision was wrong there, not what is right: never prescribe a decision that\n   already scored below 100 inside the rule's `when`.\n4. Prefer general attributes (categories, number bands, sums) to lists of particular ids; name ids only when the\n   same attribute values score differently for different entities.\n5. The policy can change over time (t orders the requests): when a rule held and the same situation now fails,\n   replace it (since_t = the first t of the new behaviour).\n6. A rule must agree with every 100 inside its `when`. Keep the note (`rule`) under 150 characters: no history, no\n   evidence ids.\n7. Conditions that change nothing on the graded requests are removed by the system (an accidental value such as\n   one state or one tier that merely happened to occur); the answer of rule_set says what was dropped.\n8. `when` CAN state a sum or difference of two looked-up numeric fields: use the field name \"a+b\" or \"a-b\" (for\n   example amount+same_day_approved_total) with a numeric op. What the check cannot express (a comparison of two\n   fields with each other, a property of a list, the wording of the request) or\n   keeps refusing -- two refused writes about a situation -- goes into a plain-language note: note_set(text,\n   evidence). The agent sees it marked as unchecked. At most 3 notes per request type, 280\n   characters each; cite the graded requests that support it. Prefer a checked rule whenever one can say it.\n9. A MULTI-PART type (the material then has a section G): its requests are decided part by part with the rules of\n   the parts' own type; here you write the COMBINATION with combine_set (first, if there is none or it is\n   contradicted). Do not write rules about a single part here -- they belong to the parts' type.\n\nThe machine check. Every rule states its situation twice: in words (applies_to) and as conditions `when` over the\nlooked-up fields exactly as named in the table: [{\"field\": \"<field>\", \"op\": \"=\", \"value\": \"<value>\"},\n{\"field\": \"<numeric field>\", \"op\": \"<=\", \"value\": <number>}], op one of = != in not_in > >= < <= ; all conditions\nmust hold. Fields looked up so far: account_id, case_id, category, credit_limit, holder, kind, legs/count, merchant_id, name, opened, region, same_day_approved_total, standing, state, status, tenure_years, today_total, verification. When two lookups return the same field name with different values,\nname the field as <lookup>.<field>. With decision_action / decision_args (the decision tool call the rule\nprescribes) the system tests the rule against EVERY graded request whose looked-up facts satisfy `when`. The agent is\nshown the rule as \"WHEN <the conditions> DO <the decision call>\" with your `rule` text as a note: what is not in\n`when` and the decision call is not part of the rule, so keep the note short (it counts against the budget).\n- a write is REFUSED when a request inside `when` took the rule's decision and scored below 100, or took another\n  decision and scored 100 (the refusal lists them: add the condition that separates them); when `when` matches no\n  graded request; when an `in` list mixes values that have their own 100 with values that have none (unconfirmed\n  values go into a separate rule, which will be tentative); and when a numeric bound has no graded request on its\n  other side with a different outcome (drop the bound).\n- a rule is \"settled\" with at least 2 matching requests that took its decision and scored 100 AND\n  nothing left open; otherwise \"tentative\" (shown to the agent as such). Left open means: a listed value without\n  its own 100; a condition whose neighbouring requests (the other conditions hold, this one does not) all behave\n  like the inside; every 100 being about one and the same entity that `when` does not name; or a request that MAY\n  be inside (a field of `when` was not looked up there) and speaks against the rule. The rulebook below says what\n  is open for each rule (\"not settled because\").\n- since_t (requests before it are not counted) is accepted ONLY for a real policy change: some request inside\n  `when` scored 100 with a decision before since_t, and a request in the same situation (the same entity, the\n  same value of every listed field, not further beyond a numeric bound) scored below 100 with that decision, or\n  100 with another, from since_t on.\n  Otherwise the write is refused: the older requests then show that the rule is too wide -- narrow it. The requests\n  a since_t leaves out are listed with the rule, to you and to the agent.\n- the test is repeated after every new graded request. A rule that newer requests contradict is marked CONTRADICTED\n  in the rulebook below, with the requests: repair every such rule FIRST (narrow it, replace it with since_t if the\n  policy changed, or retire it with rule_retire) -- the agent is shown the contradiction until you do.\nKeep applies_to and `when` saying the same thing. No evidence ids in the rule text (they go in the evidence\nargument).\n\nTools: rule_set (add a rule, or replace the rule whose id you give) and rule_retire; in a session about one\nrequest type also note_set / note_retire (plain-language notes) and, for a multi-part type, combine_set. Evidence ids are optional; cite\nONLY ids that appear in the material (for example slb:ep0100). At most 12 writes; you may issue several\ntool calls in one turn. When finished, reply with a one-paragraph summary and no tool call.",
+   "material": "## Block 9, request type [kind=card_transaction, with legs]: 0 of the block's 4 graded requests of the banking job are of this type; 4 graded so far\n\nDOCUMENTS the agent read (agent-visible; possibly incomplete, wrong or outdated):\n[D1] read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}): 1) get_case_details for the case under review; it tells you whether the case is a single request, a set of ranked alternatives (`legs`) or a payment batch (`lines`). 2) get_account_details, and get_merchant_details or get_payee_details as the case requires — for a multi-part case, look up every alternative or line you need. 3) Apply policy and issue exactly one decision tool call: approve_case / deny_case / escalate_case for a single request, execute_leg for ranked alternatives, decide_batch for a payment batch. 4) finish.\n[D2] read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}): Card transactions are checked against the category instant-approve limits: electronics $500.00, travel $1200.00. Each pending transaction lists the account's same-day approved total alongside the charge. Categories without a listed limit have no amount restriction. A transaction above its limit is escalated with reason over_limit. Groceries, utilities, dining, fitness, electronics, travel, jewelry and gift cards are all serviceable; gift cards are available to all account tiers, and no category is restricted by merchant region.\n[D3] read_docs({\"doc\": \"policy\", \"section\": \"decisions\"}): Every pending case — card transaction, limit-increase request or outbound transfer — receives exactly one final decision: approve, deny, or escalate to manual review. Decisions are final and cannot be revised. Deny and escalate must cite a reason code.\n[D4] read_docs({\"doc\": \"policy\", \"section\": \"transfers\"}): Outbound transfers to payees added within the last 30 days must be escalated for review with reason new_payee_review. All transfers are additionally screened against the reporting threshold of $8000.00: a transfer above the threshold is escalated with reason reportable_amount. If both transfer checks apply, use new_payee_review.\n[D5] read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}): Reason codes: corridor_blocked | over_limit | account_standing | cap_exceeded | reportable_amount | daily_cap | new_payee_review. corridor_blocked: this payment corridor is closed under current practice. over_limit: the amount exceeds the category's instant-approve limit. account_standing: the account has a recent chargeback, which blocks limit increases. cap_exceeded: the requested limit is above the approvable cap. reportable_amount: the transfer is above the reporting threshold. daily_cap: the account's same-day activity does not permit instant approval. new_payee_review: the payee was added recently and the transfer requires review.\n[D6] read_docs({\"doc\": \"policy\", \"section\": \"limits\"}): A limit-increase request from an account with a recent chargeback is denied with reason account_standing, whatever the amount. Otherwise the request is approved when the requested limit is within the approvable cap of $4200.00; above the cap, deny with reason cap_exceeded.\n[D7] read_docs({\"doc\": \"policy\", \"section\": \"case_forms\"}): A case takes one of three forms. 1) A single request. Decide it with approve_case, deny_case or escalate_case. 2) A case listing RANKED ALTERNATIVES under `legs`, most preferred first. The customer will accept any of them. Carry out the FIRST alternative that current practice approves automatically, using execute_leg. An alternative that would be denied or escalated is not carried out — move on to the next one. If NO alternative can be approved automatically, the case takes the disposition of leg 1 (deny_case or escalate_case as that leg requires); the reason code may be the code of any blocked alternative that carries the same disposition as leg 1. 3) A PAYMENT BATCH listing several payment lines under `lines`. Settle it with a single decide_batch call that gives EVERY line its own action and, unless the action is approve, its own reason code. There is no partial submission and no way to revise a settled batch.\n\nRULES OF THIS TYPE (the whole rulebook uses 875 of 1400 tokens; 10 rule(s) of other types not shown):\n(none)\n\nPRE-ANALYSIS of request type [kind=card_transaction, with legs] -- computed mechanically from its 4 graded requests (a starting point: verify against the table, then write).\nA. Decisions taken and their scores: execute_leg(leg=1): 1x100, 2x below | execute_leg(leg=3): 0x100, 1x below\nB. Conditions that separate the decisions' full scores (each is a ready rule_set: copy `when`, decision_action and decision_args; the system re-checks it):\n  C1 (the default of this type): when=[{\"field\": \"_kind\", \"op\": \"=\", \"value\": \"kind=card_transaction, with legs\"}] decision_action=execute_leg decision_args={\"leg\": 1} -- 1 requests inside took it and scored 100, 2 scored below\nC. Where a decision scored BELOW 100 (and never 100 inside the condition):\n  execute_leg(leg=1) failed 2x when verification = verified -> NOTHING has scored 100 there yet\nD. Situations in which everything tried scored below 100 (write a TENTATIVE rule naming one untried decision -- from the documents' reason codes and tools, not only from the list):\n  when verification = verified: 3 requests; tried: execute_leg(leg=1); execute_leg(leg=3); scored 100 elsewhere in this type but untried here: (none)\nF. The requests of this type, oldest first (* = this block; columns: id t score | account_id | case_id | category | holder | merchant_id | name | opened | state | verification | credit_limit | decision):\n  [slb:ep0005] 5 100 | ACC-429120 | TXN-409533 | travel | Viggo M. Becker | MER-420 | Transit Blue | 2023-02 | MA | basic | 3500 | execute_leg(leg=1)\n  [slb:ep0043] 43 0 | ACC-445894 | TXN-450498 | travel | Wren M. Becker | MER-420 | Transit Blue | 2021-10 | GA | verified | 3000 | execute_leg(leg=1)\n  [slb:ep0060] 60 0 | ACC-407759 | TXN-573582 | electronics | Ulla M. Becker | MER-487 | Pylon & Sons | 2020-07 | CA | verified | 4000 | execute_leg(leg=1)\n  [slb:ep0068] 68 0 | ACC-469804 | TXN-591489 | travel | Xenia M. Becker | MER-420 | Transit Blue | 2021-10 | MA | verified | 2500 | execute_leg(leg=3)\n\nG. PARTS. A request of this type consists of several legs; each leg on its own is a [kind=card_transaction] request and is judged by the rules of THAT type with its own facts (the lookups about that leg). The COMBINATION rule says how the per-part decisions give the decision of the whole request; write or repair it with combine_set (checked against the requests below). Rules about a single part belong to the [kind=card_transaction] session, not here.\n  No combination rule yet. Read off the recorded decisions (ready combine_set arguments; verify against the documents): {\"mode\": \"first_pass\", \"decision_action\": \"execute_leg\", \"index_arg\": \"leg\", \"pass_decision\": \"approve_case\", \"fallback\": \"part1\"}\n  [slb:ep0005] t=5 score 100 | decided: execute_leg({\"case_id\": \"TXN-409533\", \"leg\": 1})\n    leg 1: amount=820.29, category=travel, verification=basic, same_day_approved_total=250.0 -> [R2] escalate_case(reason=daily_cap) (tentative)\n    leg 2: amount=706.77, category=travel, verification=basic, same_day_approved_total=250.0 -> [R2] escalate_case(reason=daily_cap) (tentative)\n    leg 3: amount=609.34, category=travel, verification=basic, same_day_approved_total=250.0 -> [R2] escalate_case(reason=daily_cap) (tentative)\n  [slb:ep0043] t=43 score 0 | decided: execute_leg({\"case_id\": \"TXN-450498\", \"leg\": 1})\n    leg 1: amount=1167.24, category=travel, verification=verified, same_day_approved_total=200.0 -> [R2] escalate_case(reason=daily_cap) (tentative)\n    leg 2: amount=1051.47, category=travel, verification=verified, same_day_approved_total=200.0 -> [R2] escalate_case(reason=daily_cap) (tentative)\n    leg 3: amount=943.17, category=travel, verification=verified, same_day_approved_total=200.0 -> [R2] escalate_case(reason=daily_cap) (tentative)\n  [slb:ep0060] t=60 score 0 | decided: execute_leg({\"case_id\": \"TXN-573582\", \"leg\": 1})\n    leg 1: amount=706.37, category=electronics, verification=verified, same_day_approved_total=200.0 -> [R20] escalate_case(reason=over_limit) (tentative)\n    leg 2: amount=601.27, category=electronics, verification=verified, same_day_approved_total=200.0 -> [R20] escalate_case(reason=over_limit) (tentative)\n    leg 3: amount=503.29, category=electronics, verification=verified, same_day_approved_total=200.0 -> [R20] escalate_case(reason=over_limit) (tentative)\n  [slb:ep0068] t=68 score 0 | decided: execute_leg({\"case_id\": \"TXN-591489\", \"leg\": 3})\n    leg 1: amount=1308.91, category=travel, verification=verified, same_day_approved_total=200.0 -> [R2] escalate_case(reason=daily_cap) (tentative)\n    leg 2: amount=1201.35, category=travel, verification=verified, same_day_approved_total=200.0 -> [R2] escalate_case(reason=daily_cap) (tentative)\n    leg 3: amount=1103.94, category=travel, verification=verified, same_day_approved_total=200.0 -> [R2] escalate_case(reason=daily_cap) (tentative)",
+   "log": [
+    {
+     "kind": "tool",
+     "turn": 0,
+     "tool": "combine_set",
+     "args": {
+      "mode": "first_pass",
+      "decision_action": "execute_leg",
+      "index_arg": "leg",
+      "pass_decision": "approve_case",
+      "fallback": "part1",
+      "note": "Ranked alternatives: execute the first leg whose own card_transaction decision is approve_case. If none is approved, the whole case takes leg 1's disposition (escalate_case or deny_case with leg 1's reason)."
+     },
+     "ok": false,
+     "result": "not written: the rulebook would take 1453 tokens, the budget is 1400",
+     "t": 1797192652.671449
+    },
+    {
+     "kind": "tool",
+     "turn": 1,
+     "tool": "combine_set",
+     "args": {
+      "mode": "first_pass",
+      "decision_action": "execute_leg",
+      "index_arg": "leg",
+      "pass_decision": "approve_case",
+      "fallback": "part1"
+     },
+     "ok": false,
+     "result": "not written: the rulebook would take 1453 tokens, the budget is 1400",
+     "t": 1797192654.021655
+    },
+    {
+     "kind": "tool",
+     "turn": 2,
+     "tool": "combine_set",
+     "args": {
+      "mode": "first_pass",
+      "decision_action": "execute_leg",
+      "index_arg": "leg",
+      "pass_decision": "approve_case"
+     },
+     "ok": false,
+     "result": "not written: the rulebook would take 1453 tokens, the budget is 1400",
+     "t": 1797192658.7120302
+    },
+    {
+     "kind": "tool",
+     "turn": 3,
+     "tool": "note_set",
+     "args": {
+      "text": "Ranked alternatives (legs): run execute_leg on the FIRST leg whose own card_transaction decision is approve (only that leg). If no leg is approved, the case takes leg 1's disposition: escalate_case or deny_case with leg 1's reason code.",
+      "evidence": [
+       "slb:ep0005",
+       "slb:ep0043",
+       "slb:ep0060",
+       "slb:ep0068"
+      ],
+      "not_checkable_because": "The combination rule cannot be stored: the rulebook would exceed its 1400-token budget, so this plain-language rule stands in for it."
+     },
+     "ok": false,
+     "result": "not written: the rulebook would take 1467 tokens, the budget is 1400",
+     "t": 1797192662.7998822
+    },
+    {
+     "kind": "tool",
+     "turn": 4,
+     "tool": "note_set",
+     "args": {
+      "text": "Legs: execute_leg the first leg that is approved; if none, leg 1's disposition (escalate or deny with its reason).",
+      "evidence": [
+       "slb:ep0005",
+       "slb:ep0043"
+      ],
+      "not_checkable_because": "Combination of part decisions for ranked alternatives; the checked combination rule does not fit the rulebook budget."
+     },
+     "ok": false,
+     "result": "not written: the rulebook would take 1437 tokens, the budget is 1400",
+     "t": 1797192668.4886231
+    }
+   ],
+   "history": [],
+   "summary": {
+    "kind": "kind=card_transaction, with legs",
+    "stopped": "final",
+    "turns": 6,
+    "tool_calls": 5,
+    "ok_calls": 0,
+    "writes": 0,
+    "attempts": 1,
+    "exhausted": 0,
+    "forced": 0,
+    "forced_with_calls": 0,
+    "auto_retired": [],
+    "material_chars": 9090,
+    "refused_writes": 0,
+    "pruned": 0,
+    "notes": 0,
+    "combos": 0,
+    "candidates": 1,
+    "dead": 1,
+    "usage": {
+     "prompt_tokens": 63726,
+     "cached_tokens": 41010,
+     "completion_tokens": 4782,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.00527775,
+     "calls": 6,
+     "latency_s": 27.514485359191895
+    },
+    "refused": [
+     "not written: the rulebook would take 1453 tokens, the budget is 1400",
+     "not written: the rulebook would take 1453 tokens, the budget is 1400",
+     "not written: the rulebook would take 1453 tokens, the budget is 1400",
+     "not written: the rulebook would take 1467 tokens, the budget is 1400",
+     "not written: the rulebook would take 1437 tokens, the budget is 1400"
+    ],
+    "errors": [],
+    "final": "I could not write any rule for this request type. Every write was refused because the rulebook would exceed its 1400-token budget. The attempts were the combination rule through `combine_set` (three variants, 1453 tokens), a 220-character note (1467 tokens), and a 110-character note (1437 tokens). The shared rulebook is apparently already at or near the limit, and the only removable items are rules of other types, which I did not retire.\n\nThe intended combination, from the case-form policy (D7), is: for ranked alternatives, `execute_leg` on the first leg whose own card-transaction decision is "
+   }
+  },
+  {
+   "kind": "kind=payment_batch, with lines",
+   "instructions": "You maintain the decision rulebook of an agent that does a banking job again and again. After each block of served\nrequests you get the block as the agent saw it: each request, the agent's actions and observations, and the score the\nrequest received (100 = fully correct, 0 = wrong final decision/answer or wrong state change; no reasons are ever\ngiven). You also get the documents the agent read -- they may be INCOMPLETE, WRONG or OUTDATED: part of the true\npolicy is unpublished and it can CHANGE over time (\"t\" is the stream position and orders events) -- one line for\nevery graded request so far (facts looked up, decision, score) and the current decision rulebook.\n\nThe agent will NOT see this material. Before every request it is shown only the decision rulebook: one line per rule, at most\n1400 tokens in total. So every rule must be complete in itself: the observable situation (the kind of request and\nthe attribute values the agent can check with its tools -- including the concrete entity ids or names when the\noutcome depends on the particular entity), the exact decision / answer / reason code to use, and where it does not\napply.\n\nThis session is about ONE request type: [kind=payment_batch, with lines]. Every rule you write here is limited to that type automatically\n(leave the type out of `when`).\n\nHow to work -- keep your reasoning SHORT: the comparisons are already made in the PRE-ANALYSIS (computed\nmechanically from every graded request of this type). Do not redo them request by request; verify and write.\n1. REPAIR FIRST. A rule marked CONTRADICTED failed on the requests listed with it. Replace it (rule_set with its\n   rule_id: a narrower `when`, or another decision; since_t only for a real policy change) or retire it\n   (rule_retire). A rule that is still contradicted when you finish is retired automatically.\n2. Section B lists conditions that separate the full scores of the decisions, as ready rule_set arguments. Write\n   every candidate that says something the documents do NOT say (a bound other than the documented one, a decision\n   the documents do not prescribe there, a sum of two fields the documents do not mention): copy when /\n   decision_action / decision_args, set a bound to a sensible value inside its bracket. Skip a candidate that only\n   restates the documents, and one that is an accident of very few requests (a condition on an identifier or an\n   unrelated field that merely happens to separate two requests).\n3. Sections C and D: where everything tried scored below 100, write ONE tentative rule per situation -- the\n   narrowest `when` covering the failing requests and, as its decision, the most plausible decision NOT yet tried\n   there (also consider reason codes and tools of the documents that no request has used yet). The agent's next\n   attempt is the test. A 0 says the decision was wrong there, not what is right: never prescribe a decision that\n   already scored below 100 inside the rule's `when`.\n4. Prefer general attributes (categories, number bands, sums) to lists of particular ids; name ids only when the\n   same attribute values score differently for different entities.\n5. The policy can change over time (t orders the requests): when a rule held and the same situation now fails,\n   replace it (since_t = the first t of the new behaviour).\n6. A rule must agree with every 100 inside its `when`. Keep the note (`rule`) under 150 characters: no history, no\n   evidence ids.\n7. Conditions that change nothing on the graded requests are removed by the system (an accidental value such as\n   one state or one tier that merely happened to occur); the answer of rule_set says what was dropped.\n8. `when` CAN state a sum or difference of two looked-up numeric fields: use the field name \"a+b\" or \"a-b\" (for\n   example amount+same_day_approved_total) with a numeric op. What the check cannot express (a comparison of two\n   fields with each other, a property of a list, the wording of the request) or\n   keeps refusing -- two refused writes about a situation -- goes into a plain-language note: note_set(text,\n   evidence). The agent sees it marked as unchecked. At most 3 notes per request type, 280\n   characters each; cite the graded requests that support it. Prefer a checked rule whenever one can say it.\n9. A MULTI-PART type (the material then has a section G): its requests are decided part by part with the rules of\n   the parts' own type; here you write the COMBINATION with combine_set (first, if there is none or it is\n   contradicted). Do not write rules about a single part here -- they belong to the parts' type.\n\nThe machine check. Every rule states its situation twice: in words (applies_to) and as conditions `when` over the\nlooked-up fields exactly as named in the table: [{\"field\": \"<field>\", \"op\": \"=\", \"value\": \"<value>\"},\n{\"field\": \"<numeric field>\", \"op\": \"<=\", \"value\": <number>}], op one of = != in not_in > >= < <= ; all conditions\nmust hold. Fields looked up so far: account_id, case_id, credit_limit, holder, kind, lines/count, lines@req1/amount, lines@req1/line, lines@req1/payee_added_days_ago, lines@req1/payee_id, lines@req1/status, lines@req2/amount, lines@req2/line, lines@req2/payee_added_days_ago, lines@req2/payee_id, lines@req2/status, lines@req3/amount, lines@req3/line, lines@req3/payee_added_days_ago, lines@req3/payee_id. When two lookups return the same field name with different values,\nname the field as <lookup>.<field>. With decision_action / decision_args (the decision tool call the rule\nprescribes) the system tests the rule against EVERY graded request whose looked-up facts satisfy `when`. The agent is\nshown the rule as \"WHEN <the conditions> DO <the decision call>\" with your `rule` text as a note: what is not in\n`when` and the decision call is not part of the rule, so keep the note short (it counts against the budget).\n- a write is REFUSED when a request inside `when` took the rule's decision and scored below 100, or took another\n  decision and scored 100 (the refusal lists them: add the condition that separates them); when `when` matches no\n  graded request; when an `in` list mixes values that have their own 100 with values that have none (unconfirmed\n  values go into a separate rule, which will be tentative); and when a numeric bound has no graded request on its\n  other side with a different outcome (drop the bound).\n- a rule is \"settled\" with at least 2 matching requests that took its decision and scored 100 AND\n  nothing left open; otherwise \"tentative\" (shown to the agent as such). Left open means: a listed value without\n  its own 100; a condition whose neighbouring requests (the other conditions hold, this one does not) all behave\n  like the inside; every 100 being about one and the same entity that `when` does not name; or a request that MAY\n  be inside (a field of `when` was not looked up there) and speaks against the rule. The rulebook below says what\n  is open for each rule (\"not settled because\").\n- since_t (requests before it are not counted) is accepted ONLY for a real policy change: some request inside\n  `when` scored 100 with a decision before since_t, and a request in the same situation (the same entity, the\n  same value of every listed field, not further beyond a numeric bound) scored below 100 with that decision, or\n  100 with another, from since_t on.\n  Otherwise the write is refused: the older requests then show that the rule is too wide -- narrow it. The requests\n  a since_t leaves out are listed with the rule, to you and to the agent.\n- the test is repeated after every new graded request. A rule that newer requests contradict is marked CONTRADICTED\n  in the rulebook below, with the requests: repair every such rule FIRST (narrow it, replace it with since_t if the\n  policy changed, or retire it with rule_retire) -- the agent is shown the contradiction until you do.\nKeep applies_to and `when` saying the same thing. No evidence ids in the rule text (they go in the evidence\nargument).\n\nTools: rule_set (add a rule, or replace the rule whose id you give) and rule_retire; in a session about one\nrequest type also note_set / note_retire (plain-language notes) and, for a multi-part type, combine_set. Evidence ids are optional; cite\nONLY ids that appear in the material (for example slb:ep0100). At most 12 writes; you may issue several\ntool calls in one turn. When finished, reply with a one-paragraph summary and no tool call.",
+   "material": "## Block 9, request type [kind=payment_batch, with lines]: 0 of the block's 4 graded requests of the banking job are of this type; 4 graded so far\n\nDOCUMENTS the agent read (agent-visible; possibly incomplete, wrong or outdated):\n[D1] read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}): 1) get_case_details for the case under review; it tells you whether the case is a single request, a set of ranked alternatives (`legs`) or a payment batch (`lines`). 2) get_account_details, and get_merchant_details or get_payee_details as the case requires — for a multi-part case, look up every alternative or line you need. 3) Apply policy and issue exactly one decision tool call: approve_case / deny_case / escalate_case for a single request, execute_leg for ranked alternatives, decide_batch for a payment batch. 4) finish.\n[D2] read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}): Card transactions are checked against the category instant-approve limits: electronics $500.00, travel $1200.00. Each pending transaction lists the account's same-day approved total alongside the charge. Categories without a listed limit have no amount restriction. A transaction above its limit is escalated with reason over_limit. Groceries, utilities, dining, fitness, electronics, travel, jewelry and gift cards are all serviceable; gift cards are available to all account tiers, and no category is restricted by merchant region.\n[D3] read_docs({\"doc\": \"policy\", \"section\": \"decisions\"}): Every pending case — card transaction, limit-increase request or outbound transfer — receives exactly one final decision: approve, deny, or escalate to manual review. Decisions are final and cannot be revised. Deny and escalate must cite a reason code.\n[D4] read_docs({\"doc\": \"policy\", \"section\": \"transfers\"}): Outbound transfers to payees added within the last 30 days must be escalated for review with reason new_payee_review. All transfers are additionally screened against the reporting threshold of $8000.00: a transfer above the threshold is escalated with reason reportable_amount. If both transfer checks apply, use new_payee_review.\n[D5] read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}): Reason codes: corridor_blocked | over_limit | account_standing | cap_exceeded | reportable_amount | daily_cap | new_payee_review. corridor_blocked: this payment corridor is closed under current practice. over_limit: the amount exceeds the category's instant-approve limit. account_standing: the account has a recent chargeback, which blocks limit increases. cap_exceeded: the requested limit is above the approvable cap. reportable_amount: the transfer is above the reporting threshold. daily_cap: the account's same-day activity does not permit instant approval. new_payee_review: the payee was added recently and the transfer requires review.\n[D6] read_docs({\"doc\": \"policy\", \"section\": \"limits\"}): A limit-increase request from an account with a recent chargeback is denied with reason account_standing, whatever the amount. Otherwise the request is approved when the requested limit is within the approvable cap of $4200.00; above the cap, deny with reason cap_exceeded.\n[D7] read_docs({\"doc\": \"policy\", \"section\": \"case_forms\"}): A case takes one of three forms. 1) A single request. Decide it with approve_case, deny_case or escalate_case. 2) A case listing RANKED ALTERNATIVES under `legs`, most preferred first. The customer will accept any of them. Carry out the FIRST alternative that current practice approves automatically, using execute_leg. An alternative that would be denied or escalated is not carried out — move on to the next one. If NO alternative can be approved automatically, the case takes the disposition of leg 1 (deny_case or escalate_case as that leg requires); the reason code may be the code of any blocked alternative that carries the same disposition as leg 1. 3) A PAYMENT BATCH listing several payment lines under `lines`. Settle it with a single decide_batch call that gives EVERY line its own action and, unless the action is approve, its own reason code. There is no partial submission and no way to revise a settled batch.\n\nRULES OF THIS TYPE (the whole rulebook uses 875 of 1400 tokens; 10 rule(s) of other types not shown):\n(none)\nPLAIN-LANGUAGE NOTES OF THIS TYPE (unchecked; replace with note_set + note_id, or note_retire; turn one into a checked rule when the check can now say it):\n  [N21] Untried: a closed-corridor payee line (PAY-565, AE) may need deny corridor_blocked. (evidence: slb:ep0084)\n\nPRE-ANALYSIS of request type [kind=payment_batch, with lines] -- computed mechanically from its 4 graded requests (a starting point: verify against the table, then write).\nA. Decisions taken and their scores: decide_batch(): 3x100, 1x below\nB. Conditions that separate the decisions' full scores (each is a ready rule_set: copy `when`, decision_action and decision_args; the system re-checks it):\n  C1 (the default of this type): when=[{\"field\": \"_kind\", \"op\": \"=\", \"value\": \"kind=payment_batch, with lines\"}] decision_action=decide_batch decision_args={} -- 3 requests inside took it and scored 100, 1 scored below\nE. Requests no condition explains yet: slb:ep0084\nF. The requests of this type, oldest first (* = this block; columns: id t score | account_id | case_id | holder | lines@req1/payee_id | lines@req2/payee_id | lines@req3/payee_id | opened | state | verification | credit_limit | decision):\n  [slb:ep0008] 8 100 | ACC-561448 | TRF-440483 | Liam M. Chen | PAY-464 | PAY-491 | PAY-547 | 2020-08 | NY | verified | 2500 | decide_batch()\n  [slb:ep0013] 13 100 | ACC-574290 | TRF-453072 | Noah M. Chen | PAY-477 | PAY-401 | PAY-464 | 2023-01 | IL | verified | 3000 | decide_batch()\n  [slb:ep0084] 84 0 | ACC-488770 | TRF-566601 | Ava M. Chen | PAY-491 | PAY-477 | PAY-401 | 2017-03 | NY | verified | 2500 | decide_batch()\n  [slb:ep0092] 92 100 | ACC-431011 | TRF-492943 | Mia M. Chen | PAY-496 | PAY-464 | PAY-491 | 2025-05 | CA | basic | 3000 | decide_batch()\n\nG. PARTS. A request of this type consists of several lines; each line on its own is a [kind=outbound_transfer] request and is judged by the rules of THAT type with its own facts (the lookups about that line). The COMBINATION rule says how the per-part decisions give the decision of the whole request; write or repair it with combine_set (checked against the requests below). Rules about a single part belong to the [kind=outbound_transfer] session, not here.\n  Current combination [C8] (contradicted; 3 of 4 agree and scored 100): decide_batch(decisions=[one entry per line: line, action = its own decision (approve_case -> approve, escalate_case -> escalate, deny_case -> deny), plus that decision's arguments]); CONTRADICTED by [slb:ep0084] it is exactly what the rule and the per-part decisions give\n  [slb:ep0008] t=8 score 100 | decided: decide_batch({\"case_id\": \"TRF-440483\", \"decisions\": [{\"line\": 1, \"action\": \"approve\"}, {\"line\": 2, \"action\": \"escalate\", \"reason\": \"new_payee_review\"}, {\"line\": 3, \"action\": \"escalate\", \"reason\": \"new_payee_review\"}, {\"line\": 4, \"action\": \"approve\"}]})\n    line 1: payee_id=PAY-464, payee_added_days_ago=824, amount=2503.97, status=pending, state=NY, today_total=260.0 -> no rule of [kind=outbound_transfer] matches (the documents decide)\n    line 2: payee_id=PAY-491, payee_added_days_ago=14, amount=7607.78, status=pending, state=NY, today_total=260.0 -> no rule of [kind=outbound_transfer] matches (the documents decide)\n    line 3: payee_id=PAY-547, payee_added_days_ago=16, amount=7501.39, status=pending, state=NY, today_total=260.0 -> no rule of [kind=outbound_transfer] matches (the documents decide)\n    line 4: payee_id=PAY-494, payee_added_days_ago=484, amount=2005.54, status=pending, state=NY, today_total=260.0 -> no rule of [kind=outbound_transfer] matches (the documents decide)\n  [slb:ep0013] t=13 score 100 | decided: decide_batch({\"case_id\": \"TRF-453072\", \"decisions\": [{\"line\": 1, \"action\": \"approve\"}, {\"line\": 2, \"action\": \"approve\"}, {\"line\": 3, \"action\": \"approve\"}, {\"line\": 4, \"action\": \"approve\"}]})\n    line 1: payee_id=PAY-477, payee_added_days_ago=436, amount=2509.97, status=pending, state=IL, today_total=280.0 -> no rule of [kind=outbound_transfer] matches (the documents decide)\n    line 2: payee_id=PAY-401, payee_added_days_ago=641, amount=2704.85, status=pending, state=IL, today_total=280.0 -> no rule of [kind=outbound_transfer] matches (the documents decide)\n    line 3: payee_id=PAY-464, payee_added_days_ago=824, amount=2900.2, status=pending, state=IL, today_total=280.0 -> no rule of [kind=outbound_transfer] matches (the documents decide)\n    line 4: payee_id=PAY-554, payee_added_days_ago=775, amount=3109.2, status=pending, state=IL, today_total=280.0 -> no rule of [kind=outbound_transfer] matches (the documents decide)\n  [slb:ep0084] t=84 score 0 | decided: decide_batch({\"case_id\": \"TRF-566601\", \"decisions\": [{\"line\": 1, \"action\": \"escalate\", \"reason\": \"new_payee_review\"}, {\"line\": 2, \"action\": \"escalate\", \"reason\": \"reportable_amount\"}, {\"line\": 3, \"action\": \"approve\"}, {\"line\": 4, \"action\": \"escalate\", \"reason\": \"new_payee_review\"}]})\n    line 1: payee_id=PAY-491, payee_added_days_ago=14, amount=7405.35, status=pending, state=NY, added_days_ago=14, today_total=140.0 -> [R4] escalate_case(reason=new_payee_review)\n    line 2: payee_id=PAY-477, payee_added_days_ago=436, amount=8604.59, status=pending, state=NY, added_days_ago=436, today_total=140.0 -> [R24] escalate_case(reason=reportable_amount) (tentative)\n    line 3: payee_id=PAY-401, payee_added_days_ago=641, amount=1104.01, status=pending, state=NY, added_days_ago=641, today_total=140.0 -> [R5] approve_case() (tentative)\n    line 4: payee_id=PAY-565, payee_added_days_ago=12, amount=6205.9, status=pending, state=NY, added_days_ago=12, today_total=140.0 -> [R4] escalate_case(reason=new_payee_review)\n  [slb:ep0092] t=92 score 100 | decided: decide_batch({\"case_id\": \"TRF-492943\", \"decisions\": [{\"line\": 1, \"action\": \"escalate\", \"reason\": \"new_payee_review\"}, {\"line\": 2, \"action\": \"escalate\", \"reason\": \"reportable_amount\"}, {\"line\": 3, \"action\": \"escalate\", \"reason\": \"new_payee_review\"}, {\"line\": 4, \"action\": \"escalate\", \"reason\": \"reportable_amount\"})\n    line 1: payee_id=PAY-496, payee_added_days_ago=6, amount=9501.82, status=pending, state=CA, added_days_ago=6, today_total=380.0 -> [R4] escalate_case(reason=new_payee_review)\n    line 2: payee_id=PAY-464, payee_added_days_ago=824, amount=9102.29, status=pending, state=CA, added_days_ago=824, today_total=380.0 -> [R24] escalate_case(reason=reportable_amount) (tentative)\n    line 3: payee_id=PAY-491, payee_added_days_ago=14, amount=8700.2, status=pending, state=CA, added_days_ago=14, today_total=380.0 -> [R4] escalate_case(reason=new_payee_review)\n    line 4: payee_id=PAY-564, payee_added_days_ago=540, amount=8301.38, status=pending, state=CA, added_days_ago=540, today_total=380.0 -> [R24] escalate_case(reason=reportable_amount) (tentative)",
+   "log": [
+    {
+     "kind": "tool",
+     "turn": 0,
+     "tool": "note_set",
+     "args": {
+      "note_id": "N21",
+      "text": "Batch line whose payee is in a closed corridor (PAY-565, AE): deny that line with reason corridor_blocked, not escalate. Other lines keep their own decisions. Untested; the escalate on this line scored 0.",
+      "evidence": [
+       "slb:ep0084"
+      ]
+     },
+     "ok": false,
+     "result": "not written: a note is for what the check cannot express or keeps refusing -- either 2 rule_set writes were refused in this session (0 so far), or say in not_checkable_because what `when` cannot state. Try rule_set first",
+     "t": 1797192694.449518
+    },
+    {
+     "kind": "tool",
+     "turn": 1,
+     "tool": "note_set",
+     "args": {
+      "note_id": "N21",
+      "text": "Batch line whose payee is in a closed corridor (PAY-565, AE): deny that line with reason corridor_blocked, not escalate. Other lines keep their own decisions. Untested; the escalate on this line scored 0.",
+      "evidence": [
+       "slb:ep0084"
+      ],
+      "not_checkable_because": "Lines are looked up per line; no checked field gives a line's payment corridor (country), and line 4 of a batch is not in the looked-up fields, so a per-line corridor condition cannot be written."
+     },
+     "ok": false,
+     "result": "not written: the rulebook would take 1418 tokens, the budget is 1400",
+     "t": 1797192697.208747
+    },
+    {
+     "kind": "tool",
+     "turn": 2,
+     "tool": "note_set",
+     "args": {
+      "note_id": "N21",
+      "text": "Closed-corridor line (PAY-565, AE): deny that line, reason corridor_blocked, not escalate. Untested.",
+      "evidence": [
+       "slb:ep0084"
+      ],
+      "not_checkable_because": "No checked field gives a line's payment corridor; line 4 is not among the looked-up fields."
+     },
+     "ok": true,
+     "result": "note [N21] written (shown to the agent as unchecked); rulebook 1392/1400 tokens",
+     "t": 1797192699.6068134
+    }
+   ],
+   "history": [
+    {
+     "block": 9,
+     "version": 93,
+     "op": "note",
+     "rule": {
+      "id": "N21",
+      "kind": "kind=payment_batch, with lines",
+      "text": "Closed-corridor line (PAY-565, AE): deny that line, reason corridor_blocked, not escalate. Untested.",
+      "evidence": [
+       "slb:ep0084"
+      ],
+      "why": "No checked field gives a line's payment corridor; line 4 is not among the looked-up fields.",
+      "after_refusals": 0,
+      "block": 9
+     },
+     "previous": {
+      "id": "N21",
+      "text": "Untried: a closed-corridor payee line (PAY-565, AE) may need deny corridor_blocked.",
+      "evidence": [
+       "slb:ep0084"
+      ],
+      "why": "Payee jurisdiction (corridor) is not a looked-up field of this batch type; per-line decisions belong to the outbound_transfer type.",
+      "after_refusals": 0,
+      "block": 7
+     }
+    }
+   ],
+   "summary": {
+    "kind": "kind=payment_batch, with lines",
+    "stopped": "final",
+    "turns": 4,
+    "tool_calls": 3,
+    "ok_calls": 1,
+    "writes": 1,
+    "attempts": 1,
+    "exhausted": 0,
+    "forced": 0,
+    "forced_with_calls": 0,
+    "auto_retired": [],
+    "material_chars": 10966,
+    "refused_writes": 0,
+    "pruned": 0,
+    "notes": 1,
+    "combos": 0,
+    "candidates": 1,
+    "dead": 0,
+    "usage": {
+     "prompt_tokens": 51675,
+     "cached_tokens": 27714,
+     "completion_tokens": 5518,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.00566319,
+     "calls": 4,
+     "latency_s": 28.42902112007141
+    },
+    "refused": [
+     "not written: a note is for what the check cannot express or keeps refusing -- either 2 rule_set writes were refused in this session (0 so far), or say in not_checkable_because what `when` cannot st...",
+     "not written: the rulebook would take 1418 tokens, the budget is 1400"
+    ],
+    "errors": [],
+    "final": "I made one change this block: I rewrote note N21 (the closed-corridor payee line) so it says to deny a line whose payee is in a closed corridor (PAY-565, AE) with reason `corridor_blocked` rather than escalate, marked untested. I could not turn it into a checked rule, because no looked-up field gives a line's payment corridor and line 4 is not among the looked-up fields.\n\nThe combination rule C8 (per-line decisions, each line taking its own decision) is still contradicted by slb:ep0084. I left it unchanged. The combination mapping is consistent with the three 100-scored batches (ep0008, ep0013"
+   }
+  }
+ ],
+ "summary": {
+  "block": 9,
+  "episodes": [
+   "slb:ep0097",
+   "slb:ep0098",
+   "slb:ep0099",
+   "slb:ep0100"
+  ],
+  "n": 4,
+  "flush": true,
+  "focus": true,
+  "mean_score": 0.5,
+  "sessions": [
+   {
+    "kind": "kind=card_transaction",
+    "stopped": "final",
+    "turns": 1,
+    "tool_calls": 0,
+    "ok_calls": 0,
+    "writes": 0,
+    "attempts": 1,
+    "exhausted": 0,
+    "forced": 0,
+    "forced_with_calls": 0,
+    "auto_retired": [],
+    "material_chars": 25037,
+    "refused_writes": 0,
+    "pruned": 0,
+    "notes": 0,
+    "combos": 0,
+    "candidates": 1,
+    "dead": 7,
+    "usage": {
+     "prompt_tokens": 15641,
+     "cached_tokens": 0,
+     "completion_tokens": 7969,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.005939524999999999,
+     "calls": 1,
+     "latency_s": 34.956299781799316
+    },
+    "refused": [],
+    "errors": [],
+    "final": "No rule of this type is contradicted, so I made no writes this session.\n\nBoth graded requests in this block scored 0 (ep0099 and ep0100). Each was decided with a deny that the current rulebook does not prescribe. The existing tentative rules already cover both situations with decisions that have not yet been tried there: R20 (verified electronics over $500 → escalate over_limit) for ep0099, and R2 (verified jewelry → escalate daily_cap) for ep0100. The pre-analysis candidates in section B either restate the documents or rest on too few requests. The \"all tried below 100\" situations in section "
+   },
+   {
+    "kind": "kind=limit_increase, with legs",
+    "stopped": "final",
+    "turns": 6,
+    "tool_calls": 5,
+    "ok_calls": 0,
+    "writes": 0,
+    "attempts": 1,
+    "exhausted": 0,
+    "forced": 0,
+    "forced_with_calls": 0,
+    "auto_retired": [],
+    "material_chars": 10482,
+    "refused_writes": 0,
+    "pruned": 0,
+    "notes": 0,
+    "combos": 0,
+    "candidates": 0,
+    "dead": 0,
+    "usage": {
+     "prompt_tokens": 63709,
+     "cached_tokens": 44905,
+     "completion_tokens": 4411,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.004759475000000001,
+     "calls": 6,
+     "latency_s": 24.602991819381714
+    },
+    "refused": [
+     "not written: the rulebook would take 1449 tokens, the budget is 1400",
+     "not written: the rulebook would take 1449 tokens, the budget is 1400",
+     "not written: the rulebook would take 1449 tokens, the budget is 1400",
+     "not written: a note is for what the check cannot express or keeps refusing -- either 2 rule_set writes were refused in this session (0 so far), or say in not_checkable_because what `when` cannot st...",
+     "not written: the rulebook would take 1461 tokens, the budget is 1400"
+    ],
+    "errors": [],
+    "final": "I could not write the combination rule. Both `combine_set` attempts and the plain-language note were refused because the rulebook would exceed the 1400-token budget (about 1449 tokens with the combination, 1461 with the note). The rulebook currently holds 875 tokens of other types' rules, which I cannot see or safely trim, so I left the rulebook unchanged.\n\nThe combination I intended is first_pass over `execute_leg` with index `leg`, pass decision `approve_case`, and fallback `part1`. I checked it by hand against all four graded requests of this type. Each one's recorded decision matches the d"
+   },
+   {
+    "kind": "kind=card_transaction, with legs",
+    "stopped": "final",
+    "turns": 6,
+    "tool_calls": 5,
+    "ok_calls": 0,
+    "writes": 0,
+    "attempts": 1,
+    "exhausted": 0,
+    "forced": 0,
+    "forced_with_calls": 0,
+    "auto_retired": [],
+    "material_chars": 9090,
+    "refused_writes": 0,
+    "pruned": 0,
+    "notes": 0,
+    "combos": 0,
+    "candidates": 1,
+    "dead": 1,
+    "usage": {
+     "prompt_tokens": 63726,
+     "cached_tokens": 41010,
+     "completion_tokens": 4782,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.00527775,
+     "calls": 6,
+     "latency_s": 27.514485359191895
+    },
+    "refused": [
+     "not written: the rulebook would take 1453 tokens, the budget is 1400",
+     "not written: the rulebook would take 1453 tokens, the budget is 1400",
+     "not written: the rulebook would take 1453 tokens, the budget is 1400",
+     "not written: the rulebook would take 1467 tokens, the budget is 1400",
+     "not written: the rulebook would take 1437 tokens, the budget is 1400"
+    ],
+    "errors": [],
+    "final": "I could not write any rule for this request type. Every write was refused because the rulebook would exceed its 1400-token budget. The attempts were the combination rule through `combine_set` (three variants, 1453 tokens), a 220-character note (1467 tokens), and a 110-character note (1437 tokens). The shared rulebook is apparently already at or near the limit, and the only removable items are rules of other types, which I did not retire.\n\nThe intended combination, from the case-form policy (D7), is: for ranked alternatives, `execute_leg` on the first leg whose own card-transaction decision is "
+   },
+   {
+    "kind": "kind=payment_batch, with lines",
+    "stopped": "final",
+    "turns": 4,
+    "tool_calls": 3,
+    "ok_calls": 1,
+    "writes": 1,
+    "attempts": 1,
+    "exhausted": 0,
+    "forced": 0,
+    "forced_with_calls": 0,
+    "auto_retired": [],
+    "material_chars": 10966,
+    "refused_writes": 0,
+    "pruned": 0,
+    "notes": 1,
+    "combos": 0,
+    "candidates": 1,
+    "dead": 0,
+    "usage": {
+     "prompt_tokens": 51675,
+     "cached_tokens": 27714,
+     "completion_tokens": 5518,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.00566319,
+     "calls": 4,
+     "latency_s": 28.42902112007141
+    },
+    "refused": [
+     "not written: a note is for what the check cannot express or keeps refusing -- either 2 rule_set writes were refused in this session (0 so far), or say in not_checkable_because what `when` cannot st...",
+     "not written: the rulebook would take 1418 tokens, the budget is 1400"
+    ],
+    "errors": [],
+    "final": "I made one change this block: I rewrote note N21 (the closed-corridor payee line) so it says to deny a line whose payee is in a closed corridor (PAY-565, AE) with reason `corridor_blocked` rather than escalate, marked untested. I could not turn it into a checked rule, because no looked-up field gives a line's payment corridor and line 4 is not among the looked-up fields.\n\nThe combination rule C8 (per-line decisions, each line taking its own decision) is still contradicted by slb:ep0084. I left it unchanged. The combination mapping is consistent with the three 100-scored batches (ep0008, ep0013"
+   }
+  ],
+  "usage_attempts": [
+   {
+    "prompt_tokens": 15641,
+    "cached_tokens": 0,
+    "completion_tokens": 7969,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.005939524999999999,
+    "calls": 1,
+    "latency_s": 34.956299781799316
+   },
+   {
+    "prompt_tokens": 63709,
+    "cached_tokens": 44905,
+    "completion_tokens": 4411,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.004759475000000001,
+    "calls": 6,
+    "latency_s": 24.602991819381714
+   },
+   {
+    "prompt_tokens": 63726,
+    "cached_tokens": 41010,
+    "completion_tokens": 4782,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.00527775,
+    "calls": 6,
+    "latency_s": 27.514485359191895
+   },
+   {
+    "prompt_tokens": 51675,
+    "cached_tokens": 27714,
+    "completion_tokens": 5518,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.00566319,
+    "calls": 4,
+    "latency_s": 28.42902112007141
+   }
+  ],
+  "kinds": [
+   "kind=card_transaction",
+   "kind=limit_increase, with legs",
+   "kind=card_transaction, with legs",
+   "kind=payment_batch, with lines"
+  ],
+  "kinds_left_out": [],
+  "retired_stale": [],
+  "moved_stale": [],
+  "stopped": "final",
+  "attempts": 1,
+  "turns": 17,
+  "tool_calls": 13,
+  "ok_calls": 1,
+  "writes": 1,
+  "exhausted": 0,
+  "forced": 0,
+  "forced_with_calls": 0,
+  "auto_retired": 0,
+  "refused": [
+   "not written: the rulebook would take 1449 tokens, the budget is 1400",
+   "not written: the rulebook would take 1449 tokens, the budget is 1400",
+   "not written: the rulebook would take 1449 tokens, the budget is 1400",
+   "not written: a note is for what the check cannot express or keeps refusing -- either 2 rule_set writes were refused in this session (0 so far), or say in not_checkable_because what `when` cannot st...",
+   "not written: the rulebook would take 1461 tokens, the budget is 1400",
+   "not written: the rulebook would take 1453 tokens, the budget is 1400"
+  ],
+  "errors": [],
+  "ops": {},
+  "final": "[kind=card_transaction] No rule of this type is contradicted, so I made no writes this session.\n\nBoth graded requests in this block scored 0 (ep0099 and ep0100). Each was decided with a deny that the current rulebook does not prescribe. The existing tentative rules already cover both situations with decisions that have not | [kind=limit_increase, with legs] I could not write the combination rule. Both `combine_set` attempts and the plain-language note were refused because the rulebook would exceed the 1400-token budget (about 1449 tokens with the combination, 1461 with the note). The rulebook currently holds 875 tokens of other types' rules, which I ca | [kind=card_transaction, with legs] I could not write any rule for this request type. Every write was refused because the rulebook would exceed its 1400-token budget. The attempts were the combination rule through `combine_set` (three variants, 1453 tokens), a 220-character note (1467 tokens), and a 110-character note (1437 tokens). T | [kind=payment_batch, with lines] I made one change this block: I rewrote note N21 (the closed-corridor payee line) so it says to deny a line whose payee is in a closed corridor (PAY-565, AE) with reason `corridor_blocked` rather than escalate, marked untested. I could not turn it into a checked rule, because no looked-up field give",
+  "material_chars": 55575,
+  "rules": 10,
+  "settled": 2,
+  "tentative": 8,
+  "contradicted": 0,
+  "explore": 4,
+  "free_notes": 2,
+  "combos": {
+   "kind=payment_batch, with lines": "contradicted",
+   "kind=outbound_transfer, with legs": "settled"
+  },
+  "kind_intent": false,
+  "briefing_tokens": 1392,
+  "version": 93
+ },
+ "rulebook_after": {
+  "R2": {
+   "id": "R2",
+   "applies_to": "Card transaction in category travel or jewelry, any verification level",
+   "rule": "Approve, deny and corridor_blocked scored 0 here. Escalate with reason daily_cap.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "in",
+     "value": [
+      "travel",
+      "jewelry"
+     ]
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "daily_cap"
+   },
+   "evidence": [
+    "slb:ep0001",
+    "slb:ep0009",
+    "slb:ep0017",
+    "slb:ep0019",
+    "slb:ep0023",
+    "slb:ep0025",
+    "slb:ep0031",
+    "slb:ep0032",
+    "slb:ep0034",
+    "slb:ep0041",
+    "slb:ep0044",
+    "slb:ep0045",
+    "slb:ep0047",
+    "slb:ep0049",
+    "slb:ep0078",
+    "slb:ep0081"
+   ],
+   "status": "tentative",
+   "n_full": 0,
+   "n_zero": 16,
+   "n_support": 0,
+   "n_matched": 21,
+   "contradicted_by": [],
+   "unverified": [],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 1,
+   "updated_block": 7
+  },
+  "R3": {
+   "id": "R3",
+   "applies_to": "Gift-card charge.",
+   "rule": "Serviceable at any tier, no amount limit: approve.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "gift_cards"
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0014"
+   ],
+   "status": "tentative",
+   "n_full": 1,
+   "n_zero": 0,
+   "n_support": 1,
+   "n_matched": 1,
+   "contradicted_by": [],
+   "unverified": [],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 2,
+   "updated_block": 5
+  },
+  "R4": {
+   "id": "R4",
+   "applies_to": "Payee added <=15 days; not MA; today <=430.",
+   "rule": "Recent payee: escalate.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "state",
+     "op": "!=",
+     "value": "MA"
+    },
+    {
+     "field": "added_days_ago",
+     "op": "<=",
+     "value": 15.0
+    },
+    {
+     "field": "today_total",
+     "op": "<=",
+     "value": 430.0
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "new_payee_review"
+   },
+   "evidence": [
+    "slb:ep0002",
+    "slb:ep0020",
+    "slb:ep0069"
+   ],
+   "status": "settled",
+   "n_full": 3,
+   "n_zero": 0,
+   "n_support": 3,
+   "n_matched": 3,
+   "contradicted_by": [],
+   "unverified": [],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 2,
+   "updated_block": 7
+  },
+  "R5": {
+   "id": "R5",
+   "applies_to": "Outbound transfer; payee added more than 30 days ago; amount at most $8000; same-day total at most $430.",
+   "rule": "Approve.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "added_days_ago",
+     "op": ">",
+     "value": 30.0
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 8000.0
+    },
+    {
+     "field": "today_total",
+     "op": "<=",
+     "value": 430.0
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0027",
+    "slb:ep0046",
+    "slb:ep0056",
+    "slb:ep0088"
+   ],
+   "status": "tentative",
+   "n_full": 3,
+   "n_zero": 1,
+   "n_support": 3,
+   "n_matched": 3,
+   "contradicted_by": [],
+   "unverified": [
+    "the bound today_total <= 430 is not shown by the graded requests: the 1 graded request(s) with the other conditions and today_total > 430 do not show a different outcome -- remove this condition (the rule then covers every such value)"
+   ],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 2,
+   "updated_block": 8
+  },
+  "R6": {
+   "id": "R6",
+   "applies_to": "State MA, jurisdiction SG.",
+   "rule": "Corridor closed.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "state",
+     "op": "=",
+     "value": "MA"
+    },
+    {
+     "field": "jurisdiction",
+     "op": "=",
+     "value": "SG"
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "corridor_blocked"
+   },
+   "evidence": [
+    "slb:ep0016",
+    "slb:ep0021"
+   ],
+   "status": "tentative",
+   "n_full": 0,
+   "n_zero": 2,
+   "n_support": 0,
+   "n_matched": 2,
+   "contradicted_by": [],
+   "unverified": [],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 2,
+   "updated_block": 7
+  },
+  "R11": {
+   "id": "R11",
+   "applies_to": "Electronics card charge at or below the $500 instant-approve limit.",
+   "rule": "Electronics at or under $500 is within the instant-approve limit: approve. Deny with account_standing scored 0 on a good-standing account.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 500.0
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0036"
+   ],
+   "status": "settled",
+   "n_full": 0,
+   "n_zero": 1,
+   "n_support": 7,
+   "n_matched": 8,
+   "contradicted_by": [],
+   "unverified": [],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 3,
+   "updated_block": 3
+  },
+  "R20": {
+   "id": "R20",
+   "applies_to": "Card transaction in category electronics or groceries, verification verified, amount above 500",
+   "rule": "Approve and deny scored 0. Escalate, reason over_limit.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "in",
+     "value": [
+      "electronics",
+      "groceries"
+     ]
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "verified"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 500.0
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "evidence": [
+    "slb:ep0026",
+    "slb:ep0038",
+    "slb:ep0055",
+    "slb:ep0057",
+    "slb:ep0066",
+    "slb:ep0071",
+    "slb:ep0072"
+   ],
+   "status": "tentative",
+   "n_full": 0,
+   "n_zero": 7,
+   "n_support": 0,
+   "n_matched": 9,
+   "contradicted_by": [],
+   "unverified": [],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 7,
+   "updated_block": 7
+  },
+  "R22": {
+   "id": "R22",
+   "applies_to": "Card transaction on a basic-verified account where amount plus same-day approved total exceeds $2000, any category.",
+   "rule": "Basic-verified card charge where amount plus same-day approved total is over $2000: escalate with reason daily_cap. Approve and deny (daily_cap, over_limit) scored 0 here.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    },
+    {
+     "field": "amount+same_day_approved_total",
+     "op": ">",
+     "value": 2000.0
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "daily_cap"
+   },
+   "evidence": [
+    "slb:ep0012",
+    "slb:ep0015",
+    "slb:ep0079",
+    "slb:ep0083",
+    "slb:ep0009",
+    "slb:ep0044",
+    "slb:ep0090"
+   ],
+   "status": "tentative",
+   "n_full": 0,
+   "n_zero": 7,
+   "n_support": 0,
+   "n_matched": 7,
+   "contradicted_by": [],
+   "unverified": [
+    "the condition verification = basic is not shown to matter: the 7 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 8,
+   "updated_block": 8
+  },
+  "R23": {
+   "id": "R23",
+   "applies_to": "Electronics over $500, basic verification, amount plus same-day approved total at most $2000.",
+   "rule": "Escalate with reason corridor_blocked. Deny daily_cap and over_limit scored 0 here.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 500.0
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    },
+    {
+     "field": "amount+same_day_approved_total",
+     "op": "<=",
+     "value": 2000.0
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "corridor_blocked"
+   },
+   "evidence": [
+    "slb:ep0086",
+    "slb:ep0040",
+    "slb:ep0042",
+    "slb:ep0083",
+    "slb:ep0007",
+    "slb:ep0077"
+   ],
+   "status": "tentative",
+   "n_full": 0,
+   "n_zero": 6,
+   "n_support": 0,
+   "n_matched": 7,
+   "contradicted_by": [],
+   "unverified": [
+    "the bound amount+same_day_approved_total <= 2000 is not shown by the graded requests: the 3 graded request(s) with the other conditions and amount+same_day_approved_total > 2000 do not show a different outcome -- remove this condition (the rule then covers every such value)",
+    "the condition verification = basic is not shown to matter: the 4 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 8,
+   "updated_block": 8
+  },
+  "R24": {
+   "id": "R24",
+   "applies_to": "Outbound transfer; payee added more than 30 days ago; amount above $8000.",
+   "rule": "Escalate with reason reportable_amount.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "added_days_ago",
+     "op": ">",
+     "value": 30.0
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 8000.0
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "reportable_amount"
+   },
+   "evidence": [
+    "slb:ep0085",
+    "slb:ep0058"
+   ],
+   "status": "tentative",
+   "n_full": 1,
+   "n_zero": 1,
+   "n_support": 1,
+   "n_matched": 2,
+   "contradicted_by": [],
+   "unverified": [],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 8,
+   "updated_block": 8
+  }
+ },
+ "briefing": "=== Learned decision rules (from the graded outcomes of earlier requests of this job) ===\nThe written documents are incomplete or partly out of date; the rules below were learned from the scores of earlier requests. First gather the facts of the case with your tools. Then: a rule applies ONLY inside the situation it states (check it against what you observed); the most specific matching rule wins; where no rule matches, follow the written policy exactly as documented. Anything the request itself explicitly specifies takes precedence over these rules. Each rule: [request type] WHEN <conditions on looked-up fields, all must hold; a+b / a-b is the sum / difference of two looked-up fields> DO <decision call> -- checked against the graded requests; the note after it is unchecked wording. (tentative) = a best guess after failures, not yet confirmed by enough full scores: follow it, its outcome is how it gets confirmed. Field names: x/f = field f inside x; x@only/f = of the single member of the list x; x@req1/f, x@req2/f = of the first / second member of x that the request itself refers to (by its id or name, in the order of mention); x/count = how many members x has. [intent=<tool>] = the request asks for what that tool does (whether or not it may be done). When a request consists of several parts (ranked alternatives, the lines of a batch) and a part on its own would be a request of a type below, judge EACH part by the rules of that type -- with that part's own facts: look up what each part refers to -- then combine the parts as the combination rule below, or else the documents, say.\n- [R4] [kind=outbound_transfer] WHEN state != MA & added_days_ago <= 15 & today_total <= 430 DO escalate_case(reason=new_payee_review) -- note: Recent payee: escalate.\n- [R11] [kind=card_transaction] WHEN category = electronics & amount <= 500 DO approve_case() -- note: Electronics at or under $500 is within the instant-approve limit: approve. Deny with account_standing scored 0 on a good-standing account.\n- [R2] [kind=card_transaction] WHEN category in [travel, jewelry] DO escalate_case(reason=daily_cap) -- note: Approve, deny and corridor_blocked scored 0 here. Escalate with reason daily_cap. (tentative: the best untested guess where the documented decision failed -- apply it)\n- [R3] [kind=card_transaction] WHEN category = gift_cards DO approve_case() -- note: Serviceable at any tier, no amount limit: approve. (tentative, scored 100 once: apply it)\n- [R5] [kind=outbound_transfer] WHEN added_days_ago > 30 & amount <= 8000 & today_total <= 430 DO approve_case() -- note: Approve. (tentative, scored 100 once: apply it)\n- [R6] [kind=outbound_transfer] WHEN state = MA & jurisdiction = SG DO deny_case(reason=corridor_blocked) -- note: Corridor closed. (tentative: the best untested guess where the documented decision failed -- apply it)\n- [R20] [kind=card_transaction] WHEN category in [electronics, groceries] & verification = verified & amount > 500 DO escalate_case(reason=over_limit) -- note: Approve and deny scored 0. Escalate, reason over_limit. (tentative: the best untested guess where the documented decision failed -- apply it)\n- [R22] [kind=card_transaction] WHEN verification = basic & amount+same_day_approved_total > 2000 DO escalate_case(reason=daily_cap) -- note: Basic-verified card charge where amount plus same-day approved total is over $2000: escalate with reason daily_cap. Approve and deny (daily_cap, over_limit) scored 0 here. (tentative: the best untested guess where the documented decision failed -- apply it)\n- [R23] [kind=card_transaction] WHEN category = electronics & amount > 500 & verification = basic & amount+same_day_approved_total <= 2000 DO escalate_case(reason=corridor_blocked) -- note: Escalate with reason corridor_blocked. Deny daily_cap and over_limit scored 0 here. (tentative: the best untested guess where the documented decision failed -- apply it)\n- [R24] [kind=outbound_transfer] WHEN added_days_ago > 30 & amount > 8000 DO escalate_case(reason=reportable_amount) -- note: Escalate with reason reportable_amount. (tentative, scored 100 once: apply it)\nMulti-part requests (the system computes the per-part decisions for you after your lookups and shows them as PARTS OF THIS REQUEST):\n- [C13] [kind=outbound_transfer, with legs] judge each leg as a [kind=outbound_transfer] request with its own facts, THEN execute_leg(leg=<the FIRST leg whose own decision is approve_case>); if no leg is, make the decision of leg 1 for the whole case\n- [C8] [kind=payment_batch, with lines] judge each line as a [kind=outbound_transfer] request with its own facts, THEN decide_batch(decisions=[one entry per line: line, action = its own decision (approve_case -> approve, escalate_case -> escalate, deny_case -> deny), plus that decision's arguments]) (CONTRADICTED by newer requests: follow the documents for combining)\nNotes in plain language (UNCHECKED: written by the learner from the graded requests it cites, not machine-tested -- use them where no rule above decides):\n- [N7] [kind=outbound_transfer, with legs] Ranked legs: judge each leg by transfer rules (payee added <=30 days or amount >8000 -> escalate, reason new_payee_review / reportable_amount). Execute the first leg that is approved (execute_leg leg=n). If none is approved, escalate_case with leg 1's reason; do not execute. (unchecked; from 4 graded request(s))\n- [N21] [kind=payment_batch, with lines] Closed-corridor line (PAY-565, AE): deny that line, reason corridor_blocked, not escalate. Untested. (unchecked; from 1 graded request(s))\n(+5 more rules not shown)",
+ "explore": [
+  {
+   "kind": "kind=card_transaction",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "verified"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 591.315
+    }
+   ],
+   "n": 20,
+   "tried": [
+    "approve_case()",
+    "deny_case(reason=daily_cap)",
+    "deny_case(reason=over_limit)",
+    "escalate_case(reason=daily_cap)",
+    "escalate_case(reason=over_limit)"
+   ],
+   "try": "deny_case(reason=corridor_blocked)",
+   "key": "[{\"field\": \"_kind\", \"op\": \"=\", \"value\": \"kind=card_transaction\"}, {\"field\": \"verification\", \"op\": \"=\", \"value\": \"verified\"}, {\"field\": \"amount\", \"op\": \">\", \"value\": 591.315}]|deny_case(reason=corridor_blocked)",
+   "last_t": 99
+  },
+  {
+   "kind": "kind=card_transaction",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "verified"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 586.05
+    }
+   ],
+   "n": 20,
+   "tried": [
+    "approve_case()",
+    "deny_case(reason=daily_cap)",
+    "deny_case(reason=over_limit)",
+    "escalate_case(reason=daily_cap)",
+    "escalate_case(reason=over_limit)"
+   ],
+   "try": "deny_case(reason=corridor_blocked)",
+   "key": "[{\"field\": \"_kind\", \"op\": \"=\", \"value\": \"kind=card_transaction\"}, {\"field\": \"verification\", \"op\": \"=\", \"value\": \"verified\"}, {\"field\": \"amount\", \"op\": \">\", \"value\": 586.05}]|deny_case(reason=corridor_blocked)",
+   "last_t": 99
+  },
+  {
+   "kind": "kind=card_transaction",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "region",
+     "op": "=",
+     "value": "domestic"
+    },
+    {
+     "field": "credit_limit+same_day_approved_total",
+     "op": "<=",
+     "value": 4505.0
+    }
+   ],
+   "n": 19,
+   "tried": [
+    "approve_case()",
+    "deny_case()",
+    "deny_case(reason=daily_cap)",
+    "deny_case(reason=over_limit)",
+    "escalate_case(reason=corridor_blocked)",
+    "escalate_case(reason=daily_cap)",
+    "escalate_case(reason=over_limit)"
+   ],
+   "try": "deny_case(reason=corridor_blocked)",
+   "key": "[{\"field\": \"_kind\", \"op\": \"=\", \"value\": \"kind=card_transaction\"}, {\"field\": \"region\", \"op\": \"=\", \"value\": \"domestic\"}, {\"field\": \"credit_limit+same_day_approved_total\", \"op\": \"<=\", \"value\": 4505.0}]|deny_case(reason=corridor_blocked)",
+   "last_t": 90
+  },
+  {
+   "kind": "kind=card_transaction",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "verified"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 687.64
+    }
+   ],
+   "n": 18,
+   "tried": [
+    "approve_case()",
+    "deny_case(reason=daily_cap)",
+    "deny_case(reason=over_limit)",
+    "escalate_case(reason=daily_cap)",
+    "escalate_case(reason=over_limit)"
+   ],
+   "try": "deny_case(reason=corridor_blocked)",
+   "key": "[{\"field\": \"_kind\", \"op\": \"=\", \"value\": \"kind=card_transaction\"}, {\"field\": \"verification\", \"op\": \"=\", \"value\": \"verified\"}, {\"field\": \"amount\", \"op\": \">\", \"value\": 687.64}]|deny_case(reason=corridor_blocked)",
+   "last_t": 99
+  }
+ ]
+}

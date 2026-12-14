@@ -1,0 +1,1034 @@
+{
+ "n_blocks": 7,
+ "version": 50,
+ "rules": {
+  "R12": {
+   "applies_to": "Pending order where the customer's payment method (req1) is an amex card and the order is pending",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "insufficient_balance"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0014",
+    "slb:ep0030",
+    "slb:ep0036",
+    "slb:ep0046",
+    "slb:ep0055",
+    "slb:ep0072"
+   ],
+   "id": "R12",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 6,
+   "n_support": 0,
+   "n_zero": 6,
+   "not_when": "",
+   "rule": "Do not modify. Refuse with insufficient_balance; untested here. Check the named card is on the account first.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "payment_methods@req1/brand",
+     "op": "=",
+     "value": "amex"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    }
+   ]
+  },
+  "R13": {
+   "applies_to": "Return request where the order was delivered on 2026-05-21 or 2026-06-10, more than 30 days before today: outside the apparel/home 30-day and electronics 14-day windows.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0007",
+    "slb:ep0047",
+    "slb:ep0035"
+   ],
+   "id": "R13",
+   "n_erased": 0,
+   "n_full": 3,
+   "n_matched": 3,
+   "n_support": 3,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Delivered 2026-05-21 or 2026-06-10 is outside every category window. Refuse with window_expired; do not register the return.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 4,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "in",
+     "value": [
+      "2026-05-21",
+      "2026-06-10"
+     ]
+    }
+   ]
+  },
+  "R14": {
+   "applies_to": "Return request for delivered non-clearance or clearance items, order delivered on 2026-06-27, 2026-07-05, 2026-07-07, 2026-07-09 or 2026-07-11, any membership tier.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "return_delivered_order_items",
+   "decision_args": {
+    "reason": "no longer needed"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0073",
+    "slb:ep0078",
+    "slb:ep0002",
+    "slb:ep0013",
+    "slb:ep0049",
+    "slb:ep0076",
+    "slb:ep0040",
+    "slb:ep0052",
+    "slb:ep0053",
+    "slb:ep0064",
+    "slb:ep0068"
+   ],
+   "id": "R14",
+   "n_erased": 0,
+   "n_full": 4,
+   "n_matched": 29,
+   "n_support": 21,
+   "n_zero": 7,
+   "not_when": "",
+   "rule": "Register the return with the customer's stated reason and named refund card or gift card, then finish {}. Clearance items too: final_sale refusals scored 0 in every case.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "in",
+     "value": [
+      "2026-06-27",
+      "2026-07-05",
+      "2026-07-07",
+      "2026-07-09",
+      "2026-07-11"
+     ]
+    }
+   ]
+  },
+  "R16": {
+   "applies_to": "Return request for an item delivered 2026-07-07 or 2026-07-09 (any membership, clearance or not).",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 5,
+   "decision_action": "return_delivered_order_items",
+   "decision_args": {
+    "reason": "no longer needed"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0064",
+    "slb:ep0068",
+    "slb:ep0002",
+    "slb:ep0013",
+    "slb:ep0049",
+    "slb:ep0052"
+   ],
+   "id": "R16",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 13,
+   "n_support": 9,
+   "n_zero": 4,
+   "not_when": "",
+   "rule": "Do not refuse as final_sale on these dates: refusals scored 0, returns scored 100. Register the return with the customer's stated reason and refund card, then finish {}.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 6,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "in",
+     "value": [
+      "2026-07-07",
+      "2026-07-09"
+     ]
+    }
+   ]
+  },
+  "R5": {
+   "applies_to": "Exchange request for items on an order whose status is delivered.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 1,
+   "decision_action": "exchange_delivered_order_items",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0008",
+    "slb:ep0009",
+    "slb:ep0019",
+    "slb:ep0023"
+   ],
+   "id": "R5",
+   "n_erased": 0,
+   "n_full": 4,
+   "n_matched": 11,
+   "n_support": 11,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Delivered order: call exchange_delivered_order_items with the item ids, new item ids and payment method. Check the category window from delivered_at and clearance first.",
+   "status": "tentative",
+   "unverified": [
+    "the condition status = delivered is not shown to matter: the 3 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "updated_block": 2,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=exchange_delivered_order_items"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "delivered"
+    }
+   ]
+  },
+  "R9": {
+   "applies_to": "Exchange request for items on an order whose status is pending (not yet delivered).",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "invalid_status"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0017",
+    "slb:ep0018",
+    "slb:ep0021"
+   ],
+   "id": "R9",
+   "n_erased": 0,
+   "n_full": 1,
+   "n_matched": 3,
+   "n_support": 0,
+   "n_zero": 2,
+   "not_when": "",
+   "rule": "Exchanges need a delivered order. For a pending order refuse with reason invalid_status (not service_not_offered). Do not exchange or modify it here.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 2,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=exchange_delivered_order_items"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    }
+   ]
+  }
+ },
+ "retired": [
+  {
+   "applies_to": "Customer asks to change items of a pending order (modification), and the customer's membership is silver.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 1,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "service_not_offered"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0005"
+   ],
+   "id": "R4",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 0,
+   "n_support": 0,
+   "n_zero": 1,
+   "not_when": "",
+   "reason": "retired by the system: its request type was redefined",
+   "retired_block": 2,
+   "rule": "Silver-member pending-order item modification failed when executed. Try refusing with finish(decision=refuse, reason=service_not_offered) instead of modifying.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 1,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "status=pending"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "silver"
+    }
+   ]
+  },
+  {
+   "applies_to": "Customer asks to change items of a pending order (modification), and the customer's membership is gold.",
+   "confirmed": {},
+   "contradicted_by": [
+    {
+     "decision": "modify_pending_order_items(payment_method_id=credit_card_4657465)",
+     "facts": {
+      "_kind": "intent=modify_pending_order_items",
+      "membership": "gold",
+      "payment_history@req1/transaction_type": "payment",
+      "status": "pending"
+     },
+     "id": "slb:ep0028",
+     "kind": "same",
+     "score": 0,
+     "t": 28
+    },
+    {
+     "decision": "modify_pending_order_items(payment_method_id=credit_card_3392548)",
+     "facts": {
+      "_kind": "intent=modify_pending_order_items",
+      "membership": "gold",
+      "payment_history@req1/transaction_type": "payment",
+      "status": "pending"
+     },
+     "id": "slb:ep0031",
+     "kind": "same",
+     "score": 0,
+     "t": 31
+    }
+   ],
+   "created_block": 1,
+   "decision_action": "modify_pending_order_items",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0010"
+   ],
+   "id": "R1",
+   "n_erased": 0,
+   "n_full": 1,
+   "n_matched": 4,
+   "n_support": 1,
+   "n_zero": 0,
+   "not_when": "",
+   "reason": "Contradicted: gold-member modifications scored 0 (ep0028, ep0031) and 100 (ep0010) with the same decision; no separating condition is documented.",
+   "retire_evidence": [
+    "slb:ep0028",
+    "slb:ep0031",
+    "slb:ep0010"
+   ],
+   "retired_block": 3,
+   "rule": "Pending order modification for a gold member: swap to an available, non-clearance variant of the same product; difference charged to a payment method on file. Use modify_pending_order_items.",
+   "status": "contradicted",
+   "unverified": [],
+   "updated_block": 1,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "gold"
+    }
+   ]
+  },
+  {
+   "applies_to": "Pending-order item modification where the order's payment_history contains a payment transaction (ep0003 and ep0014 type situations) and the modify call scored 0.",
+   "confirmed": {},
+   "contradicted_by": [
+    {
+     "decision": "finish(decision=refuse, reason=invalid_status)",
+     "facts": {
+      "_kind": "intent=modify_pending_order_items",
+      "membership": "gold",
+      "payment_history@req1/transaction_type": "payment",
+      "status": "pending"
+     },
+     "id": "slb:ep0021",
+     "kind": "other",
+     "score": 100,
+     "t": 21
+    }
+   ],
+   "created_block": 2,
+   "decision_action": "refuse",
+   "decision_args": {
+    "reason": "service_not_offered"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0003",
+    "slb:ep0014"
+   ],
+   "id": "R10",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 8,
+   "n_support": 0,
+   "n_zero": 2,
+   "not_when": "",
+   "reason": "Contradicted and too broad: every graded request of this type has a payment_history payment, so the condition covers a 100 scored with refuse invalid_status (ep0021) and modify 100s.",
+   "retire_evidence": [
+    "slb:ep0021",
+    "slb:ep0010",
+    "slb:ep0032"
+   ],
+   "retired_block": 3,
+   "rule": "Tentative: do not call modify here. Refuse with service_not_offered, citing that the swap as requested is not available (check variant availability and payment method on file first).",
+   "status": "contradicted",
+   "unverified": [],
+   "updated_block": 2,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "payment_history@req1/transaction_type",
+     "op": "=",
+     "value": "payment"
+    }
+   ]
+  },
+  {
+   "applies_to": "Return request for a delivered order, customer membership bronze; the item is NOT clearance and is outside its category return window (window_expired)",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0022",
+    "slb:ep0013",
+    "slb:ep0024"
+   ],
+   "id": "R8",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 4,
+   "n_support": 0,
+   "n_zero": 3,
+   "not_when": "",
+   "reason": "Too broad: bronze requests delivered recently (ep0002, ep0013, ep0024) were within window and refused with other decisions scored 0. Replaced by date-based rules.",
+   "retire_evidence": [
+    "slb:ep0002",
+    "slb:ep0013",
+    "slb:ep0024",
+    "slb:ep0022"
+   ],
+   "retired_block": 3,
+   "rule": "Bronze customer, delivered item past its window (apparel/home 30 days, electronics 14 days after delivered_at). Not clearance. Refuse with window_expired. Clearance items: see note.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 2,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "bronze"
+    }
+   ]
+  },
+  {
+   "applies_to": "Return request for a delivered order item, bronze member, delivered 2026-07-05, 2026-07-07 or 2026-07-09, item not clearance (apparel 30 days, electronics 14 days).",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "return_delivered_order_items",
+   "decision_args": {
+    "reason": "no longer needed"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0002",
+    "slb:ep0013",
+    "slb:ep0024"
+   ],
+   "id": "R15",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 4,
+   "n_support": 0,
+   "n_zero": 3,
+   "not_when": "",
+   "reason": "All four bronze requests in this window were clearance items refused final_sale and scored 0; superseded by the clearance rule.",
+   "retire_evidence": [
+    "slb:ep0002",
+    "slb:ep0013",
+    "slb:ep0024",
+    "slb:ep0049"
+   ],
+   "retired_block": 5,
+   "rule": "Bronze final_sale refusals scored 0 here. If the exact item_id is not clearance in get_product_details, register the return with the customer's reason; refuse final_sale only for a clearance item.",
+   "status": "tentative",
+   "unverified": [
+    "the condition membership = bronze is not shown to matter: the 11 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does",
+    "the condition delivered_at in [2026-07-05, 2026-07-07, 2026-07-09] is not shown to matter: the 1 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "updated_block": 4,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "bronze"
+    },
+    {
+     "field": "delivered_at",
+     "op": "in",
+     "value": [
+      "2026-07-05",
+      "2026-07-07",
+      "2026-07-09"
+     ]
+    }
+   ]
+  }
+ ],
+ "pending": [],
+ "focus": true,
+ "kind_spec": {
+  "fields": [
+   "status"
+  ],
+  "intent": {
+   "acc": 0.833,
+   "closing": "finish",
+   "df": {
+    "cancel_pending_order": {
+     "aisha": 1,
+     "anika": 1,
+     "cancel": 2,
+     "cohen": 1,
+     "customer": 5,
+     "diego": 1,
+     "elena": 1,
+     "fischer": 1,
+     "freya": 1,
+     "from": 1,
+     "longer": 5,
+     "moreau": 2,
+     "need": 2,
+     "needed": 3,
+     "nguyen": 1,
+     "order": 4,
+     "out": 1,
+     "please": 3,
+     "the": 1,
+     "writes": 5,
+     "zip": 5
+    },
+    "exchange_delivered_order_items": {
+     "amara": 2,
+     "anika": 1,
+     "any": 4,
+     "ava": 1,
+     "basic": 1,
+     "become": 1,
+     "belt": 1,
+     "bill": 1,
+     "black": 4,
+     "boots": 1,
+     "brass": 1,
+     "brown": 2,
+     "buckle": 1,
+     "can": 3,
+     "capacity": 1,
+     "card": 8,
+     "change": 1,
+     "color": 8,
+     "control": 1,
+     "could": 1,
+     "credit": 7,
+     "customer": 8,
+     "difference": 6,
+     "dmitri": 2,
+     "electric": 1,
+     "exchange": 4,
+     "fatima": 1,
+     "felix": 1,
+     "fit": 1,
+     "flannel": 1,
+     "for": 6,
+     "garcia": 2,
+     "green": 1,
+     "hello": 1,
+     "hiking": 1,
+     "item": 8,
+     "kettle": 1,
+     "leather": 1,
+     "one": 1,
+     "order": 6,
+     "out": 1,
+     "patel": 1,
+     "plaid": 1,
+     "please": 1,
+     "price": 3,
+     "settle": 1,
+     "shirt": 1,
+     "silver": 1,
+     "size": 3,
+     "slim": 1,
+     "swap": 1,
+     "the": 8,
+     "use": 1,
+     "variant": 3,
+     "version": 2,
+     "wang": 1,
+     "want": 1,
+     "waterproof": 1,
+     "with": 2,
+     "writes": 8,
+     "yamamoto": 1,
+     "yes": 2,
+     "zip": 8
+    },
+    "modify_pending_order_items": {
+     "aisha": 1,
+     "amara": 2,
+     "any": 6,
+     "basic": 1,
+     "become": 3,
+     "before": 5,
+     "belt": 1,
+     "bill": 4,
+     "black": 4,
+     "boots": 1,
+     "brass": 1,
+     "brown": 2,
+     "buckle": 1,
+     "can": 3,
+     "canvas": 2,
+     "capacity": 2,
+     "card": 13,
+     "change": 3,
+     "chen": 4,
+     "color": 11,
+     "control": 1,
+     "cookware": 2,
+     "costa": 1,
+     "cotton": 1,
+     "credit": 13,
+     "customer": 13,
+     "davis": 1,
+     "diego": 1,
+     "difference": 13,
+     "electric": 1,
+     "elena": 1,
+     "fatima": 2,
+     "finish": 2,
+     "fischer": 2,
+     "fit": 1,
+     "flannel": 1,
+     "for": 7,
+     "green": 1,
+     "hannah": 1,
+     "hiking": 1,
+     "hoodie": 1,
+     "item": 13,
+     "kettle": 1,
+     "leather": 1,
+     "material": 3,
+     "modification": 2,
+     "moreau": 1,
+     "muller": 1,
+     "nonstick": 2,
+     "order": 9,
+     "patel": 1,
+     "pending": 8,
+     "piece": 2,
+     "pieces": 2,
+     "plaid": 1,
+     "please": 1,
+     "quick": 3,
+     "set": 2,
+     "settle": 3,
+     "ships": 4,
+     "shirt": 1,
+     "should": 2,
+     "silver": 3,
+     "size": 7,
+     "slim": 1,
+     "sneakers": 2,
+     "still": 3,
+     "swap": 4,
+     "the": 13,
+     "use": 1,
+     "variant": 2,
+     "version": 3,
+     "wang": 1,
+     "waterproof": 1,
+     "white": 2,
+     "with": 7,
+     "writes": 13,
+     "yes": 1,
+     "zip": 13
+    },
+    "return_delivered_order_items": {
+     "adeyemi": 2,
+     "aisha": 1,
+     "amara": 2,
+     "and": 4,
+     "ava": 1,
+     "back": 8,
+     "brown": 1,
+     "card": 16,
+     "carmen": 3,
+     "chen": 2,
+     "cohen": 1,
+     "costa": 1,
+     "cotton": 1,
+     "could": 5,
+     "credit": 5,
+     "customer": 16,
+     "davis": 1,
+     "destination": 5,
+     "dmitri": 1,
+     "electric": 2,
+     "elena": 2,
+     "felix": 1,
+     "fischer": 1,
+     "flannel": 2,
+     "for": 6,
+     "freya": 2,
+     "from": 9,
+     "garcia": 1,
+     "gift": 11,
+     "hannah": 1,
+     "hello": 1,
+     "hoodie": 1,
+     "item": 16,
+     "kettle": 2,
+     "leggings": 2,
+     "longer": 16,
+     "money": 2,
+     "muller": 1,
+     "needed": 16,
+     "nguyen": 1,
+     "one": 1,
+     "order": 11,
+     "original": 5,
+     "ottoman": 2,
+     "paid": 5,
+     "patel": 1,
+     "please": 7,
+     "refund": 14,
+     "return": 7,
+     "send": 4,
+     "shirt": 2,
+     "should": 1,
+     "start": 5,
+     "storage": 2,
+     "take": 4,
+     "the": 16,
+     "wang": 1,
+     "want": 2,
+     "with": 5,
+     "writes": 16,
+     "yamamoto": 1,
+     "yoga": 2,
+     "you": 4,
+     "zip": 16
+    }
+   },
+   "labels": {
+    "cancel_pending_order": 5,
+    "exchange_delivered_order_items": 8,
+    "modify_pending_order_items": 13,
+    "return_delivered_order_items": 16
+   },
+   "n": 42,
+   "tot": {
+    "adeyemi": 2,
+    "aisha": 3,
+    "amara": 6,
+    "and": 4,
+    "anika": 2,
+    "any": 10,
+    "ava": 2,
+    "back": 8,
+    "basic": 2,
+    "become": 4,
+    "before": 5,
+    "belt": 2,
+    "bill": 5,
+    "black": 8,
+    "boots": 2,
+    "brass": 2,
+    "brown": 5,
+    "buckle": 2,
+    "can": 6,
+    "cancel": 2,
+    "canvas": 2,
+    "capacity": 3,
+    "card": 37,
+    "carmen": 3,
+    "change": 4,
+    "chen": 6,
+    "cohen": 2,
+    "color": 19,
+    "control": 2,
+    "cookware": 2,
+    "costa": 2,
+    "cotton": 2,
+    "could": 6,
+    "credit": 25,
+    "customer": 42,
+    "davis": 2,
+    "destination": 5,
+    "diego": 2,
+    "difference": 19,
+    "dmitri": 3,
+    "electric": 4,
+    "elena": 4,
+    "exchange": 4,
+    "fatima": 3,
+    "felix": 2,
+    "finish": 2,
+    "fischer": 4,
+    "fit": 2,
+    "flannel": 4,
+    "for": 19,
+    "freya": 3,
+    "from": 10,
+    "garcia": 3,
+    "gift": 11,
+    "green": 2,
+    "hannah": 2,
+    "hello": 2,
+    "hiking": 2,
+    "hoodie": 2,
+    "item": 37,
+    "kettle": 4,
+    "leather": 2,
+    "leggings": 2,
+    "longer": 21,
+    "material": 3,
+    "modification": 2,
+    "money": 2,
+    "moreau": 3,
+    "muller": 2,
+    "need": 2,
+    "needed": 19,
+    "nguyen": 2,
+    "nonstick": 2,
+    "one": 2,
+    "order": 30,
+    "original": 5,
+    "ottoman": 2,
+    "out": 2,
+    "paid": 5,
+    "patel": 3,
+    "pending": 8,
+    "piece": 2,
+    "pieces": 2,
+    "plaid": 2,
+    "please": 12,
+    "price": 3,
+    "quick": 3,
+    "refund": 14,
+    "return": 7,
+    "send": 4,
+    "set": 2,
+    "settle": 4,
+    "ships": 4,
+    "shirt": 4,
+    "should": 3,
+    "silver": 4,
+    "size": 10,
+    "slim": 2,
+    "sneakers": 2,
+    "start": 5,
+    "still": 3,
+    "storage": 2,
+    "swap": 5,
+    "take": 4,
+    "the": 38,
+    "use": 2,
+    "variant": 5,
+    "version": 5,
+    "wang": 3,
+    "want": 3,
+    "waterproof": 2,
+    "white": 2,
+    "with": 14,
+    "writes": 42,
+    "yamamoto": 2,
+    "yes": 3,
+    "yoga": 2,
+    "you": 4,
+    "zip": 42
+   }
+  },
+  "intent_n": 60,
+  "n": 24,
+  "rare": [],
+  "tool": "get_order_details"
+ },
+ "part_kinds": null,
+ "combos": {},
+ "free": {
+  "intent=cancel_pending_order": [
+   {
+    "after_refusals": 1,
+    "block": 1,
+    "evidence": [
+     "slb:ep0012",
+     "slb:ep0004"
+    ],
+    "id": "N3",
+    "text": "Cancel of a pending order: check the order total against the member tier limit (bronze $200, silver $300, gold $500). Over the limit, refuse over_threshold; otherwise cancel with a documented reason.",
+    "why": "The order total is a sum of payment-history amounts, which the rule language cannot compute from the looked-up fields."
+   }
+  ],
+  "intent=modify_pending_order_items": [
+   {
+    "after_refusals": 0,
+    "block": 2,
+    "evidence": [
+     "slb:ep0014",
+     "slb:ep0003"
+    ],
+    "id": "N2",
+    "text": "Before modifying a pending order, check get_product_details: the requested new variant must be available and non-clearance, and the payment method named must be on the customer's account (get_user_details). If not, refuse.",
+    "why": "The check cannot tell which variant a swap targets (variants@req1 is not tied to the requested new item) nor compare the named payment method with the account's methods."
+   },
+   {
+    "after_refusals": 0,
+    "block": 3,
+    "evidence": [
+     "slb:ep0028",
+     "slb:ep0030",
+     "slb:ep0031",
+     "slb:ep0032",
+     "slb:ep0036"
+    ],
+    "id": "N11",
+    "text": "Read policy section 'modifications' before changing a pending order; the 0-scored swaps did not read it (only cancellation). Check the new variant's price difference and that the named card is on the account.",
+    "why": "Which policy sections the agent read is an action, not a looked-up field; the outcome of the swap itself is not separable by any checked condition here."
+   },
+   {
+    "after_refusals": 0,
+    "block": 7,
+    "evidence": [
+     "slb:ep0077",
+     "slb:ep0043",
+     "slb:ep0010",
+     "slb:ep0032"
+    ],
+    "id": "N18",
+    "text": "Pending-order modification: read policy 'modifications'; check get_product_details (new variant available, non-clearance, same product) and that the named card is on the account. Card-paid upcharge scored 0 (ep0077). Untested: pay difference by gift card if balance covers it.",
+    "why": "Whether the upcharge must go to a gift card (or the card choice is wrong) depends on the unpublished settlement rule; the checker cannot express the balance-versus-card choice for this request."
+   }
+  ],
+  "intent=return_delivered_order_items": [
+   {
+    "after_refusals": 0,
+    "block": 3,
+    "evidence": [
+     "slb:ep0001",
+     "slb:ep0006",
+     "slb:ep0011",
+     "slb:ep0020",
+     "slb:ep0007",
+     "slb:ep0035"
+    ],
+    "id": "N6",
+    "text": "Delivered non-clearance item: compare delivered_at with today vs category window (apparel/home 30d, electronics 14d). Inside: return_delivered_order_items with customer's reason (100 for silver/gold). Outside: refuse window_expired (100 for gold).",
+    "why": "delivered_at is a date and today's date is not a checkable number; the window depends on category, which when cannot state."
+   },
+   {
+    "after_refusals": 0,
+    "block": 7,
+    "evidence": [
+     "slb:ep0002",
+     "slb:ep0013",
+     "slb:ep0049",
+     "slb:ep0076",
+     "slb:ep0040",
+     "slb:ep0052",
+     "slb:ep0053"
+    ],
+    "id": "N17",
+    "text": "Clearance items: refusing as final_sale scored 0 in all 7 cases seen (bronze, silver, gold). Do not refuse final_sale on clearance alone; process the return with the customer's reason and refund card.",
+    "why": "The item's clearance flag is looked up per product variant, not per the returned item id; the checked field only sees the first variant, so the clearance condition cannot be stated reliably."
+   }
+  ]
+ },
+ "explore": []
+}

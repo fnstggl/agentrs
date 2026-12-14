@@ -1,0 +1,66 @@
+== p3x_slb_fix5_banking_l2_w0c
+-- R2BS r1: test Hidden 74.3 (35) FS 94.9 (39) not-ok 0 | serving Hidden 20.0 FS 83.1 (100)
+   Hidden misses by cause: {"multi-part": 6, "rule followed": 2, "no rule": 1}
+     w0t012 multi-part: kind=card_transaction, with legs: 3/3 parts decided by a rule; decision AGAINST rules+combination (fully determined)
+     w0t001 multi-part: kind=card_transaction, with legs: 3/3 parts decided by a rule; decision agrees with rules+combination (fully determined)
+     w0t010 multi-part: kind=card_transaction, with legs: 3/3 parts decided by a rule; decision agrees with rules+combination (fully determined)
+     w0t031 rule followed: kind=card_transaction: [R12] tentative -> approve_case(); took approve_case()
+     w0t002 multi-part: kind=card_transaction, with legs: 3/3 parts decided by a rule; decision agrees with rules+combination
+     w0t008 multi-part: kind=card_transaction, with legs: 3/3 parts decided by a rule; decision agrees with rules+combination (fully determined)
+     w0t011 multi-part: kind=card_transaction, with legs: 1/3 parts decided by a rule; decision agrees with rules+combination
+     w0t014 no rule: kind=card_transaction
+     w0t032 rule followed: kind=card_transaction: [R26] tentative -> escalate_case(reason=daily_cap); took escalate_case(reason=daily_cap)
+   FS misses: w0t052 rule not followed kind=card_transaction: [R24] settled -> approve_case(); took escalate_case(reason=over_limit); w0t044 rule followed kind=card_transaction: [R26] tentative -> escalate_case(reason=daily_cap); took escalate_case(reason=daily_cap)
+   learner {"sessions": 26, "tool_calls": 152, "refused_calls": 67, "refused_rule_writes": 10, "notes_written": 9, "conditions_dropped": 2, "combination_writes": 6, "exhausted": 0}
+   end state {"rules": 13, "settled": 10, "tentative": 3, "notes": 4, "combos": {"kind=card_transaction, with legs": "contradicted", "kind=limit_increase, with legs": "settled", "kind=outbound_transfer, with legs": "settled", "kind=payment_batch, with lines": "settled"}, "intent_types": false, "types": ["kind=card_transaction", "kind=outbound_transfer"]}
+   guard at test {"fired": 13, "fired_hidden": 4, "hidden_scored_100": 3, "fired_fs": 9, "fs_scored_100": 9, "parts_fired": 6, "overridden": 5, "lookup_holds": 6, "lookup_holds_hidden_100": "3/3", "lookup_holds_fs_100": "3/3"} serving {"fired": 7, "scored_100": 6} | parts briefings at test 28 | exploration {"suggested": 12, "taken": 1}
+-- R2BS r2: test Hidden 51.4 (35) FS 92.3 (39) not-ok 0 | serving Hidden 40.0 FS 93.8 (100)
+   Hidden misses by cause: {"multi-part": 13, "no rule": 3, "rule followed": 1}
+     w0t007 multi-part: kind=outbound_transfer, with legs: 2/3 parts decided by a rule; decision agrees with rules+combination
+     w0t016 multi-part: kind=outbound_transfer, with legs: 2/3 parts decided by a rule; decision agrees with rules+combination
+     w0t019 no rule: kind=outbound_transfer
+     w0t022 multi-part: kind=payment_batch, with lines: 3/4 parts decided by a rule; decision agrees with rules+combination
+     w0t031 rule followed: kind=card_transaction: [R27] tentative -> escalate_case(reason=daily_cap); took escalate_case(reason=daily_cap)
+     w0t002 multi-part: kind=card_transaction, with legs: 3/3 parts decided by a rule; decision agrees with rules+combination (fully determined)
+     w0t005 multi-part: kind=payment_batch, with lines: 3/4 parts decided by a rule; decision agrees with rules+combination
+     w0t008 multi-part: kind=card_transaction, with legs: 3/3 parts decided by a rule; decision AGAINST rules+combination (fully determined)
+     w0t017 multi-part: kind=payment_batch, with lines: 2/4 parts decided by a rule; decision agrees with rules+combination
+     w0t020 no rule: kind=outbound_transfer
+     w0t023 multi-part: kind=payment_batch, with lines: 3/4 parts decided by a rule; decision agrees with rules+combination
+     w0t009 multi-part: kind=outbound_transfer, with legs: 2/3 parts decided by a rule; decision agrees with rules+combination
+     w0t012 multi-part: kind=card_transaction, with legs: 2/3 parts decided by a rule; decision agrees with rules+combination
+     w0t015 multi-part: kind=payment_batch, with lines: 3/4 parts decided by a rule; decision agrees with rules+combination
+     w0t018 multi-part: kind=payment_batch, with lines: 3/4 parts decided by a rule; decision agrees with rules+combination
+     w0t021 multi-part: kind=payment_batch, with lines: 3/4 parts decided by a rule; decision agrees with rules+combination
+     w0t033 no rule: kind=outbound_transfer
+   FS misses: w0t062 rule followed kind=card_transaction: [R30] settled -> approve_case(); took approve_case(); w0t065 rule followed kind=card_transaction: [R27] tentative -> escalate_case(reason=daily_cap); took escalate_case(reason=daily_cap); w0t069 rule followed kind=card_transaction: [R27] tentative -> escalate_case(reason=daily_cap); took escalate_case(reason=daily_cap)
+   learner {"sessions": 25, "tool_calls": 119, "refused_calls": 45, "refused_rule_writes": 1, "notes_written": 7, "conditions_dropped": 6, "combination_writes": 4, "exhausted": 0}
+   end state {"rules": 14, "settled": 11, "tentative": 3, "notes": 3, "combos": {"kind=card_transaction, with legs": "tentative", "kind=limit_increase, with legs": "settled", "kind=outbound_transfer, with legs": "settled", "kind=payment_batch, with lines": "settled"}, "intent_types": false, "types": ["kind=card_transaction", "kind=card_transaction, with legs", "kind=outbound_transfer"]}
+   guard at test {"fired": 8, "fired_hidden": 5, "hidden_scored_100": 2, "fired_fs": 3, "fs_scored_100": 3, "parts_fired": 7, "overridden": 3, "lookup_holds": 0, "lookup_holds_hidden_100": "0/0", "lookup_holds_fs_100": "0/0"} serving {"fired": 1, "scored_100": 1} | parts briefings at test 28 | exploration {"suggested": 4, "taken": 0}
+-- R2BS r3: test Hidden 45.7 (35) FS 92.3 (39) not-ok 0 | serving Hidden 17.1 FS 78.5 (100)
+   Hidden misses by cause: {"multi-part": 14, "rule followed": 4, "no rule": 1}
+     w0t005 multi-part: kind=payment_batch, with lines: 4/4 parts decided by a rule; decision agrees with rules+combination (fully determined)
+     w0t008 multi-part: kind=card_transaction, with legs: 1/3 parts decided by a rule; decision agrees with rules+combination
+     w0t017 multi-part: kind=payment_batch, with lines: 4/4 parts decided by a rule; decision agrees with rules+combination (fully determined)
+     w0t020 rule followed: kind=outbound_transfer: [R4] settled -> escalate_case(reason=new_payee_review); took escalate_case(reason=new_payee_review)
+     w0t023 multi-part: kind=payment_batch, with lines: 4/4 parts decided by a rule; decision agrees with rules+combination (fully determined)
+     w0t032 no rule: kind=card_transaction
+     w0t009 multi-part: kind=outbound_transfer, with legs: 3/3 parts decided by a rule; decision agrees with rules+combination (fully determined)
+     w0t012 multi-part: kind=card_transaction, with legs: 3/3 parts decided by a rule; decision agrees with rules+combination (fully determined)
+     w0t015 multi-part: kind=payment_batch, with lines: 4/4 parts decided by a rule; decision agrees with rules+combination (fully determined)
+     w0t018 multi-part: kind=payment_batch, with lines: 4/4 parts decided by a rule; decision agrees with rules+combination (fully determined)
+     w0t021 multi-part: kind=payment_batch, with lines: 4/4 parts decided by a rule; decision agrees with rules+combination (fully determined)
+     w0t033 rule followed: kind=outbound_transfer: [R28] tentative -> escalate_case(reason=daily_cap); took escalate_case(reason=daily_cap)
+     w0t001 multi-part: kind=card_transaction, with legs: 2/3 parts decided by a rule; decision agrees with rules+combination
+     w0t007 multi-part: kind=outbound_transfer, with legs: 3/3 parts decided by a rule; decision agrees with rules+combination (fully determined)
+     w0t010 multi-part: kind=card_transaction, with legs: 3/3 parts decided by a rule; decision agrees with rules+combination (fully determined)
+     w0t016 multi-part: kind=outbound_transfer, with legs: 3/3 parts decided by a rule; decision agrees with rules+combination (fully determined)
+     w0t019 rule followed: kind=outbound_transfer: [R4] settled -> escalate_case(reason=new_payee_review); took escalate_case(reason=new_payee_review)
+     w0t022 multi-part: kind=payment_batch, with lines: 4/4 parts decided by a rule; decision agrees with rules+combination (fully determined)
+     w0t031 rule followed: kind=card_transaction: [R27] settled -> escalate_case(reason=daily_cap); took escalate_case(reason=daily_cap)
+   FS misses: w0t039 rule followed kind=outbound_transfer: [R28] tentative -> escalate_case(reason=daily_cap); took escalate_case(reason=daily_cap); w0t054 multi-part kind=payment_batch, with lines: 4/4 parts decided by a rule; decision agrees with rules+combination (fully determined); w0t072 multi-part kind=payment_batch, with lines: 4/4 parts decided by a rule; decision agrees with rules+combination (fully determined)
+   learner {"sessions": 31, "tool_calls": 120, "refused_calls": 54, "refused_rule_writes": 7, "notes_written": 1, "conditions_dropped": 0, "combination_writes": 5, "exhausted": 0}
+   end state {"rules": 17, "settled": 9, "tentative": 8, "notes": 0, "combos": {"kind=card_transaction, with legs": "tentative", "kind=limit_increase, with legs": "settled", "kind=outbound_transfer, with legs": "settled", "kind=payment_batch, with lines": "contradicted"}, "intent_types": false, "types": ["kind=card_transaction", "kind=limit_increase", "kind=outbound_transfer"]}
+   guard at test {"fired": 0, "fired_hidden": 0, "hidden_scored_100": 0, "fired_fs": 0, "fs_scored_100": 0, "parts_fired": 0, "overridden": 0, "lookup_holds": 0, "lookup_holds_hidden_100": "0/0", "lookup_holds_fs_100": "0/0"} serving {"fired": 1, "scored_100": 1} | parts briefings at test 28 | exploration {"suggested": 15, "taken": 1}
+SUMMARY test Hidden mean 57.1 range 45.7-74.3 | FS mean 93.2 range 92.3-94.9 | 3 streams
+cost {"p3x_slb_fix5_banking_l2_w0c_R2BS_r1_learn": 0.3337, "p3x_slb_fix5_banking_l2_w0c_R2BS_r2_learn": 0.3088, "p3x_slb_fix5_banking_l2_w0c_R2BS_r3_learn": 0.325, "p3x_slb_fix5_banking_l2_w0c_test_s0": 0.0563, "p3x_slb_fix5_banking_l2_w0c_test_s1": 0.0563, "p3x_slb_fix5_banking_l2_w0c_test_s2": 0.0533} total 1.1334 | model stop reasons {'tool_use': 2171, 'end_turn': 82, 'max_tokens': 1}

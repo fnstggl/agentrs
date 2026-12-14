@@ -1,0 +1,10 @@
+== p3x_slb_fix4_retail_l1_w0
+-- R2BS r1: test Hidden 35.0 (20) FS 95.8 (24) not-ok 0 | serving Hidden 67.6 FS 88.9 (79)
+   serving Hidden by 12: 0.0(4) 0.2(5) 1.0(8) 0.67(3) 1.0(5) 0.67(6) 1.0(3)
+   explore {"suggested": 2, "taken": 1, "taken_scored_100": 0} sessions {"n": 14, "writing": 13, "exhausted": 0, "tool_calls": 36, "refused_writes": 10, "stopped": {"final": 14}}
+   rules {"rules": 10, "settled": 4, "tentative": 6, "contradicted": 0} test actions own 2.77 skill 3.75 serving stopped {'final': 79}
+-- R2BS r2: test Hidden 100.0 (20) FS 100.0 (24) not-ok 0 | serving Hidden 38.2 FS 97.8 (79)
+   serving Hidden by 12: 0.25(4) 0.4(5) 0.38(8) 0.33(3) 0.4(5) 0.33(6) 0.67(3)
+   explore {"suggested": 4, "taken": 1, "taken_scored_100": 0} sessions {"n": 14, "writing": 12, "exhausted": 0, "tool_calls": 60, "refused_writes": 30, "stopped": {"final": 14}}
+   rules {"rules": 8, "settled": 3, "tentative": 5, "contradicted": 0} test actions own 2.82 skill 3.8 serving stopped {'final': 79}
+cost {"p3x_slb_fix4_retail_l1_w0_R2BS_r1_learn": 0.2383, "p3x_slb_fix4_retail_l1_w0_R2BS_r2_learn": 0.2808, "p3x_slb_fix4_retail_l1_w0_test_s0": 0.0983} total 0.6174 | model stop reasons {'tool_use': 1108, 'end_turn': 35}

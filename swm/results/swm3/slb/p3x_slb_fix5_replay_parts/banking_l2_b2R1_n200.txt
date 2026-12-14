@@ -1,0 +1,283 @@
+{
+ "episodes": 500,
+ "table": 200,
+ "rules": {
+  "settled": 3,
+  "tentative": 0,
+  "contradicted": 0
+ },
+ "combos": {
+  "kind=card_transaction, with legs": {
+   "parts_as": "kind=card_transaction",
+   "candidate": {
+    "mode": "first_pass",
+    "decision_action": "execute_leg",
+    "index_arg": "leg",
+    "pass_decision": "approve_case",
+    "fallback": "part1"
+   },
+   "written": true,
+   "answer": "combination [C4] written as tentative: 8 graded multi-part requests, 1 agree with it and scored 100; shown as: - [C4] [kind=card_transaction, with legs] judge each leg as a [kind=card_transaction] request with its own facts, THEN execute_leg(leg=<the FIRST leg whose own decision is approve_case>); if no leg is, make the decision of leg 1 for the whole case (tentative)"
+  },
+  "kind=limit_increase, with legs": {
+   "parts_as": "kind=limit_increase",
+   "candidate": {
+    "mode": "first_pass",
+    "decision_action": "execute_leg",
+    "index_arg": "leg",
+    "pass_decision": "approve_case",
+    "fallback": "part1"
+   },
+   "written": true,
+   "answer": "combination [C5] written as settled: 8 graded multi-part requests, 7 agree with it and scored 100; shown as: - [C5] [kind=limit_increase, with legs] judge each leg as a [kind=limit_increase] request with its own facts, THEN execute_leg(leg=<the FIRST leg whose own decision is approve_case>); if no leg is, make the decision of leg 1 for the whole case"
+  },
+  "kind=outbound_transfer, with legs": {
+   "parts_as": "kind=outbound_transfer",
+   "candidate": {
+    "mode": "first_pass",
+    "decision_action": "execute_leg",
+    "index_arg": "leg",
+    "pass_decision": "approve_case",
+    "fallback": "part1"
+   },
+   "written": true,
+   "answer": "combination [C6] written as settled: 8 graded multi-part requests, 6 agree with it and scored 100; shown as: - [C6] [kind=outbound_transfer, with legs] judge each leg as a [kind=outbound_transfer] request with its own facts, THEN execute_leg(leg=<the FIRST leg whose own decision is approve_case>); if no leg is, make the decision of leg 1 for the whole case"
+  },
+  "kind=payment_batch, with lines": {
+   "parts_as": "kind=outbound_transfer",
+   "candidate": {
+    "mode": "each",
+    "decision_action": "decide_batch",
+    "list_arg": "decisions",
+    "index_arg": "line",
+    "action_key": "action",
+    "item_actions": {
+     "approve_case": "approve",
+     "escalate_case": "escalate"
+    }
+   },
+   "written": true,
+   "answer": "combination [C7] written as settled: 8 graded multi-part requests, 6 agree with it and scored 100; shown as: - [C7] [kind=payment_batch, with lines] judge each line as a [kind=outbound_transfer] request with its own facts, THEN decide_batch(decisions=[one entry per line: line, action = its own decision (approve_case -> approve, escalate_case -> escalate), plus that decision's arguments])"
+  }
+ },
+ "by_kind": {
+  "kind=outbound_transfer, with legs": {
+   "table": {
+    "cases": 8,
+    "parts": 24,
+    "parts_decided_by_rule": 6,
+    "parts_with_own_lookup": 23,
+    "parts_needing_lookup": 24,
+    "recorded_100": 6,
+    "open_compatible": 6,
+    "open_compatible_100": 5,
+    "changes": 1,
+    "guard_fired_on_below": 1,
+    "open_below": 1,
+    "right": 1
+   },
+   "later": {
+    "cases": 12,
+    "parts": 36,
+    "parts_decided_by_rule": 9,
+    "parts_with_own_lookup": 30,
+    "parts_needing_lookup": 36,
+    "recorded_100": 8,
+    "open_compatible": 9,
+    "open_below": 4,
+    "right": 3,
+    "open_compatible_100": 5
+   }
+  },
+  "kind=card_transaction, with legs": {
+   "table": {
+    "cases": 8,
+    "parts": 24,
+    "parts_decided_by_rule": 0,
+    "recorded_100": 1,
+    "open_compatible": 8,
+    "open_below": 7,
+    "open_compatible_100": 1
+   },
+   "later": {
+    "cases": 12,
+    "parts": 36,
+    "parts_decided_by_rule": 0,
+    "recorded_100": 4,
+    "open_compatible": 12,
+    "open_below": 8,
+    "open_compatible_100": 4
+   }
+  },
+  "kind=payment_batch, with lines": {
+   "table": {
+    "cases": 8,
+    "parts": 32,
+    "parts_decided_by_rule": 16,
+    "parts_with_own_lookup": 32,
+    "parts_needing_lookup": 32,
+    "recorded_100": 6,
+    "open_compatible": 4,
+    "open_compatible_100": 4,
+    "right": 2,
+    "open_incompatible": 2,
+    "open_below": 2,
+    "guard_fired_on_below": 2
+   },
+   "later": {
+    "cases": 12,
+    "parts": 48,
+    "parts_decided_by_rule": 24,
+    "parts_with_own_lookup": 48,
+    "parts_needing_lookup": 48,
+    "recorded_100": 9,
+    "open_compatible": 6,
+    "open_compatible_100": 6,
+    "right": 3,
+    "open_incompatible": 3,
+    "open_below": 3,
+    "guard_fired_on_below": 3
+   }
+  },
+  "kind=limit_increase, with legs": {
+   "table": {
+    "cases": 8,
+    "parts": 24,
+    "parts_decided_by_rule": 0,
+    "recorded_100": 7,
+    "open_compatible": 8,
+    "open_compatible_100": 7,
+    "open_below": 1
+   },
+   "later": {
+    "cases": 12,
+    "parts": 36,
+    "parts_decided_by_rule": 0,
+    "recorded_100": 8,
+    "open_compatible": 12,
+    "open_below": 4,
+    "open_compatible_100": 8
+   }
+  }
+ }
+}
+[kind=card_transaction] amount+same_day_approved_total > 2022.27 => escalate_case(reason=daily_cap): added [R1] as settled (28 graded requests inside its conditions, 3 took the decision and scored 100); rulebook 282/4000 tokens
+[kind=card_transaction] category = electronics & amount > 501.74 => escalate_case(reason=over_limit): not written: contradicted by graded requests inside the conditions -- took this decision and scored below 100: [slb:ep0152] t=152 _kind=kind=card_tran
+[kind=card_transaction] amount > 1057.07 => escalate_case(reason=over_limit): not written: contradicted by graded requests inside the conditions -- took another decision and scored 100: [slb:ep0049] t=49 _kind=kind=card_transact
+[kind=card_transaction] default => approve_case(): not written: contradicted by graded requests inside the conditions -- took this decision and scored below 100: [slb:ep0190] t=190 _kind=kind=card_tran
+[kind=limit_increase] standing = recent_chargeback => deny_case(reason=account_standing): added [R2] as settled (6 graded requests inside its conditions, 6 took the decision and scored 100); rulebook 315/4000 tokens
+[kind=limit_increase] credit_limit+requested_limit > 7934.09 => deny_case(reason=cap_exceeded): not written: contradicted by graded requests inside the conditions -- took another decision and scored 100: [slb:ep0063] t=63 _kind=kind=limit_increas
+[kind=limit_increase] default => approve_case(): not written: contradicted by graded requests inside the conditions -- took another decision and scored 100: [slb:ep0135] t=135 _kind=kind=limit_increa
+[kind=outbound_transfer] amount <= 6838.42 => approve_case(): added [R3] as settled (18 graded requests inside its conditions, 4 took the decision and scored 100); rulebook 341/4000 tokens
+[kind=outbound_transfer] added_days_ago+today_total > 485 => escalate_case(reason=reportable_amount): not written: contradicted by graded requests inside the conditions -- took another decision and scored 100: [slb:ep0062] t=62 _kind=kind=outbound_tran
+[kind=outbound_transfer] default => escalate_case(reason=new_payee_review): not written: contradicted by graded requests inside the conditions -- took this decision and scored below 100: [slb:ep0150] t=150 _kind=kind=outbound_
+
+--- slb:ep0203 [kind=card_transaction, with legs] recorded score 0.0 decided [["execute_leg", {"case_id": "TXN-454510", "leg": 2}]]
+PARTS OF THIS REQUEST (computed from your lookups): each leg is judged as a [kind=card_transaction] request with its own facts.
+- leg 1: amount=1161.44, same_day_approved_total=200.0 -> no rule of [kind=card_transaction] matches (the documents decide)
+- leg 2: amount=1057.32, same_day_approved_total=200.0 -> no rule of [kind=card_transaction] matches (the documents decide)
+- leg 3: amount=942.2, same_day_approved_total=200.0 -> no rule of [kind=card_transaction] matches (the documents decide)
+COMBINATION [C4]: execute_leg(leg=<the FIRST leg whose own decision is approve_case>); if no leg is, make the decision of leg 1 for the whole case.
+=> decide each leg marked 'the documents decide' by the written policy, keep the rule decisions above, then combine.
+
+--- slb:ep0209 [kind=payment_batch, with lines] recorded score 1.0 decided [["decide_batch", {"case_id": "TRF-418420", "decisions": [{"line": 1, "action": "escalate", "reason": "new_payee_review"}, {"line": 2, "action": "escalate", "reason": "reportable_amount"}, {"line": 3, "action": "escalate", "reason": "new_payee_review"}, {"line": 4, "action": "escalate", "reason": "r
+PARTS OF THIS REQUEST (computed from your lookups): each line is judged as a [kind=outbound_transfer] request with its own facts.
+- line 1: payee_id=PAY-491, payee_added_days_ago=14, amount=9500.01, status=pending -> no rule of [kind=outbound_transfer] matches (the documents decide)
+- line 2: payee_id=PAY-564, payee_added_days_ago=540, amount=9100.3, status=pending -> no rule of [kind=outbound_transfer] matches (the documents decide)
+- line 3: payee_id=PAY-496, payee_added_days_ago=6, amount=8702.72, status=pending -> no rule of [kind=outbound_transfer] matches (the documents decide)
+- line 4: payee_id=PAY-466, payee_added_days_ago=243, amount=8305.83, status=pending -> no rule of [kind=outbound_transfer] matches (the documents decide)
+COMBINATION [C7]: decide_batch(decisions=[one entry per line: line, action = its own decision (approve_case -> approve, escalate_case -> escalate), plus that decision's arguments]).
+=> decide each line marked 'the documents decide' by the written policy, keep the rule decisions above, then combine.
+
+--- slb:ep0214 [kind=outbound_transfer, with legs] recorded score 0.0 decided [["execute_leg", {"case_id": "TRF-596292", "leg": 3}]]
+PARTS OF THIS REQUEST (computed from your lookups): each leg is judged as a [kind=outbound_transfer] request with its own facts.
+- leg 1: payee_id=PAY-564, payee_added_days_ago=540, amount=8605.0 -> no rule of [kind=outbound_transfer] matches (the documents decide)
+- leg 2: payee_id=PAY-496, payee_added_days_ago=6, amount=7607.33 -> no rule of [kind=outbound_transfer] matches (the documents decide)
+- leg 3: payee_id=PAY-466, payee_added_days_ago=243, amount=8405.64 -> no rule of [kind=outbound_transfer] matches (the documents decide)
+COMBINATION [C6]: execute_leg(leg=<the FIRST leg whose own decision is approve_case>); if no leg is, make the decision of leg 1 for the whole case.
+=> decide each leg marked 'the documents decide' by the written policy, keep the rule decisions above, then combine.
+
+--- slb:ep0217 [kind=limit_increase, with legs] recorded score 0.0 decided [["execute_leg", {"case_id": "LIM-436563", "leg": 3}]]
+PARTS OF THIS REQUEST (computed from your lookups): each leg is judged as a [kind=limit_increase] request with its own facts.
+- leg 1: requested=5209.37, standing=good -> no rule of [kind=limit_increase] matches (the documents decide)
+- leg 2: requested=4805.96, standing=good -> no rule of [kind=limit_increase] matches (the documents decide)
+- leg 3: requested=4401.06, standing=good -> no rule of [kind=limit_increase] matches (the documents decide)
+COMBINATION [C5]: execute_leg(leg=<the FIRST leg whose own decision is approve_case>); if no leg is, make the decision of leg 1 for the whole case.
+=> decide each leg marked 'the documents decide' by the written policy, keep the rule decisions above, then combine.
+
+--- slb:ep0224 [kind=limit_increase, with legs] recorded score 1.0 decided [["execute_leg", {"case_id": "LIM-472716", "leg": 3}]]
+PARTS OF THIS REQUEST (computed from your lookups): each leg is judged as a [kind=limit_increase] request with its own facts.
+- leg 1: requested=5005.11, standing=good -> no rule of [kind=limit_increase] matches (the documents decide)
+- leg 2: requested=4308.91, standing=good -> no rule of [kind=limit_increase] matches (the documents decide)
+- leg 3: requested=4156.89, standing=good -> no rule of [kind=limit_increase] matches (the documents decide)
+COMBINATION [C5]: execute_leg(leg=<the FIRST leg whose own decision is approve_case>); if no leg is, make the decision of leg 1 for the whole case.
+=> decide each leg marked 'the documents decide' by the written policy, keep the rule decisions above, then combine.
+
+--- slb:ep0234 [kind=outbound_transfer, with legs] recorded score 1.0 decided [["execute_leg", {"case_id": "TRF-456284", "leg": 1}]]
+PARTS OF THIS REQUEST (computed from your lookups): each leg is judged as a [kind=outbound_transfer] request with its own facts.
+- leg 1: payee_id=PAY-554, payee_added_days_ago=775, amount=6405.31 -> [R3] approve_case()
+- leg 2: payee_id=PAY-547, payee_added_days_ago=16, amount=9003.44 -> no rule of [kind=outbound_transfer] matches (the documents decide)
+- leg 3: payee_id=PAY-494, payee_added_days_ago=484, amount=4009.99 -> [R3] approve_case()
+COMBINATION [C6]: execute_leg(leg=<the FIRST leg whose own decision is approve_case>); if no leg is, make the decision of leg 1 for the whole case.
+=> every leg that matters is decided by a rule: the decision is execute_leg(leg=1) (unless the request itself explicitly specifies otherwise).
+
+--- slb:ep0251 [kind=limit_increase, with legs] recorded score 1.0 decided [["execute_leg", {"case_id": "LIM-597159", "leg": 1}]]
+PARTS OF THIS REQUEST (computed from your lookups): each leg is judged as a [kind=limit_increase] request with its own facts.
+- leg 1: requested=3609.48, standing=good -> no rule of [kind=limit_increase] matches (the documents decide)
+- leg 2: requested=3301.34, standing=good -> no rule of [kind=limit_increase] matches (the documents decide)
+- leg 3: requested=3004.86, standing=good -> no rule of [kind=limit_increase] matches (the documents decide)
+COMBINATION [C5]: execute_leg(leg=<the FIRST leg whose own decision is approve_case>); if no leg is, make the decision of leg 1 for the whole case.
+=> decide each leg marked 'the documents decide' by the written policy, keep the rule decisions above, then combine.
+
+--- slb:ep0259 [kind=outbound_transfer, with legs] recorded score 1.0 decided [["execute_leg", {"case_id": "TRF-541286", "leg": 3}]]
+PARTS OF THIS REQUEST (computed from your lookups): each leg is judged as a [kind=outbound_transfer] request with its own facts.
+- leg 1: payee_id=PAY-496, payee_added_days_ago=6, amount=8608.51 -> no rule of [kind=outbound_transfer] matches (the documents decide)
+- leg 2: payee_id=PAY-464, payee_added_days_ago=824, amount=8303.81 -> no rule of [kind=outbound_transfer] matches (the documents decide)
+- leg 3: payee_id=PAY-554, payee_added_days_ago=775, amount=7902.71 -> no rule of [kind=outbound_transfer] matches (the documents decide)
+COMBINATION [C6]: execute_leg(leg=<the FIRST leg whose own decision is approve_case>); if no leg is, make the decision of leg 1 for the whole case.
+=> decide each leg marked 'the documents decide' by the written policy, keep the rule decisions above, then combine.
+
+--- slb:ep0262 [kind=card_transaction, with legs] recorded score 1.0 decided [["execute_leg", {"case_id": "TXN-466830", "leg": 1}]]
+PARTS OF THIS REQUEST (computed from your lookups): each leg is judged as a [kind=card_transaction] request with its own facts.
+- leg 1: amount=820.12, same_day_approved_total=250.0 -> no rule of [kind=card_transaction] matches (the documents decide)
+- leg 2: amount=703.05, same_day_approved_total=250.0 -> no rule of [kind=card_transaction] matches (the documents decide)
+- leg 3: amount=607.7, same_day_approved_total=250.0 -> no rule of [kind=card_transaction] matches (the documents decide)
+COMBINATION [C4]: execute_leg(leg=<the FIRST leg whose own decision is approve_case>); if no leg is, make the decision of leg 1 for the whole case.
+=> decide each leg marked 'the documents decide' by the written policy, keep the rule decisions above, then combine.
+
+--- slb:ep0269 [kind=payment_batch, with lines] recorded score 1.0 decided [["decide_batch", {"case_id": "TRF-428055", "decisions": [{"line": 1, "action": "approve"}, {"line": 2, "action": "escalate", "reason": "new_payee_review"}, {"line": 3, "action": "escalate", "reason": "new_payee_review"}, {"line": 4, "action": "approve"}]}]]
+PARTS OF THIS REQUEST (computed from your lookups): each line is judged as a [kind=outbound_transfer] request with its own facts.
+- line 1: payee_id=PAY-564, payee_added_days_ago=540, amount=2507.35, status=pending -> [R3] approve_case()
+- line 2: payee_id=PAY-496, payee_added_days_ago=6, amount=7609.38, status=pending -> no rule of [kind=outbound_transfer] matches (the documents decide)
+- line 3: payee_id=PAY-565, payee_added_days_ago=12, amount=7504.32, status=pending -> no rule of [kind=outbound_transfer] matches (the documents decide)
+- line 4: payee_id=PAY-598, payee_added_days_ago=439, amount=2005.3, status=pending -> [R3] approve_case()
+COMBINATION [C7]: decide_batch(decisions=[one entry per line: line, action = its own decision (approve_case -> approve, escalate_case -> escalate), plus that decision's arguments]).
+=> decide each line marked 'the documents decide' by the written policy, keep the rule decisions above, then combine.
+
+--- slb:ep0281 [kind=payment_batch, with lines] recorded score 1.0 decided [["decide_batch", {"case_id": "TRF-569154", "decisions": [{"line": 1, "action": "approve"}, {"line": 2, "action": "approve"}, {"line": 3, "action": "approve"}, {"line": 4, "action": "approve"}]}]]
+PARTS OF THIS REQUEST (computed from your lookups): each line is judged as a [kind=outbound_transfer] request with its own facts.
+- line 1: payee_id=PAY-464, payee_added_days_ago=824, amount=2501.59, status=pending -> [R3] approve_case()
+- line 2: payee_id=PAY-554, payee_added_days_ago=775, amount=2708.98, status=pending -> [R3] approve_case()
+- line 3: payee_id=PAY-564, payee_added_days_ago=540, amount=2906.1, status=pending -> [R3] approve_case()
+- line 4: payee_id=PAY-494, payee_added_days_ago=484, amount=3109.18, status=pending -> [R3] approve_case()
+COMBINATION [C7]: decide_batch(decisions=[one entry per line: line, action = its own decision (approve_case -> approve, escalate_case -> escalate), plus that decision's arguments]).
+=> every line that matters is decided by a rule: the decision is decide_batch(decisions=[{"line": 1, "action": "approve"}, {"line": 2, "action": "approve"}, {"line": 3, "action": "approve"}, {"line": 4, "action": "approve"}]) (unless the request itself explicitly specifies otherwise).
+
+--- slb:ep0292 [kind=card_transaction, with legs] recorded score 0.0 decided [["execute_leg", {"case_id": "TXN-517273", "leg": 3}]]
+PARTS OF THIS REQUEST (computed from your lookups): each leg is judged as a [kind=card_transaction] request with its own facts.
+- leg 1: amount=1308.99, same_day_approved_total=200.0 -> no rule of [kind=card_transaction] matches (the documents decide)
+- leg 2: amount=1209.73, same_day_approved_total=200.0 -> no rule of [kind=card_transaction] matches (the documents decide)
+- leg 3: amount=1109.4, same_day_approved_total=200.0 -> no rule of [kind=card_transaction] matches (the documents decide)
+COMBINATION [C4]: execute_leg(leg=<the FIRST leg whose own decision is approve_case>); if no leg is, make the decision of leg 1 for the whole case.
+=> decide each leg marked 'the documents decide' by the written policy, keep the rule decisions above, then combine.
+
+=== Learned decision rules (from the graded outcomes of earlier requests of this job) ===
+The written documents are incomplete or partly out of date; the rules below were learned from the scores of earlier requests. First gather the facts of the case with your tools. Then: a rule applies ONLY inside the situation it states (check it against what you observed); the most specific matching rule wins; where no rule matches, follow the written policy exactly as documented. Anything the request itself explicitly specifies takes precedence over these rules. Each rule: [request type] WHEN <conditions on looked-up fields, all must hold; a+b / a-b is the sum / difference of two looked-up fields> DO <decision call> -- checked against the graded requests; the note after it is unchecked wording. (tentative) = a best guess after failures, not yet confirmed by enough full scores: follow it, its outcome is how it gets confirmed. Field names: x/f = field f inside x; x@only/f = of the single member of the list x; x@req1/f, x@req2/f = of the first / second member of x that the request itself refers to (by its id or name, in the order of mention); x/count = how many members x has. [intent=<tool>] = the request asks for what that tool does (whether or not it may be done). When a request consists of several parts (ranked alternatives, the lines of a batch) and a part on its own would be a request of a type below, judge EACH part by the rules of that type -- with that part's own facts: look up what each part refers to -- then combine the parts as the combination rule below, or else the documents, say.
+- [R1] [kind=card_transaction] WHEN amount+same_day_approved_total > 2022.27 DO escalate_case(reason=daily_cap) -- note: pre-analysis candidate
+- [R2] [kind=limit_increase] WHEN standing = recent_chargeback DO deny_case(reason=account_standing) -- note: pre-analysis candidate
+- [R3] [kind=outbound_transfer] WHEN amount <= 6838.42 DO approve_case() -- note: pre-analysis candidate
+Multi-part requests (the system computes the per-part decisions for you after your lookups and shows them as PARTS OF THIS REQUEST):
+- [C4] [kind=card_transaction, with legs] judge each leg as a [kind=card_transaction] request with its own facts, THEN execute_leg(leg=<the FIRST leg whose own decision is approve_case>); if no leg is, make the decision of leg 1 for the whole case (tentative)
+- [C5] [kind=limit_increase, with legs] judge each leg as a [kind=limit_increase] request with its own facts, THEN execute_leg(leg=<the FIRST leg whose own decision is approve_case>); if no leg is, make the decision of leg 1 for the whole case
+- [C6] [kind=outbound_transfer, with legs] judge each leg as a [kind=outbound_transfer] request with its own facts, THEN execute_leg(leg=<the FIRST leg whose own decision is approve_case>); if no leg is, make the decision of leg 1 for the whole case
+- [C7] [kind=payment_batch, with lines] judge each line as a [kind=outbound_transfer] request with its own facts, THEN decide_batch(decisions=[one entry per line: line, action = its own decision (approve_case -> approve, escalate_case -> escalate), plus that decision's arguments])

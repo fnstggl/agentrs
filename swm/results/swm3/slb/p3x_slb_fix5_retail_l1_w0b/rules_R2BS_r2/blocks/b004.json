@@ -1,0 +1,292 @@
+{
+ "block": 4,
+ "episodes": [
+  "slb:ep0037",
+  "slb:ep0038",
+  "slb:ep0039",
+  "slb:ep0040",
+  "slb:ep0041",
+  "slb:ep0042",
+  "slb:ep0043",
+  "slb:ep0044",
+  "slb:ep0045",
+  "slb:ep0046",
+  "slb:ep0047",
+  "slb:ep0048"
+ ],
+ "rulebook_before": {
+  "R3": {
+   "id": "R3",
+   "applies_to": "Pending-order item swap where the order's item color is white (the swap is to an available, non-clearance variant of the same product)",
+   "rule": "Tentative: service_not_offered refusals scored 0 for white items. Swap is offered; call modify_pending_order_items and settle the upcharge per the payment note.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "items@only/options/color",
+     "op": "=",
+     "value": "white"
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "modify_pending_order_items",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0028",
+    "slb:ep0030"
+   ],
+   "status": "tentative",
+   "n_full": 0,
+   "n_zero": 2,
+   "n_support": 0,
+   "n_matched": 2,
+   "contradicted_by": [],
+   "unverified": [
+    "1 graded request(s) that may be inside (not looked up there: items@only/options/color) speak against it: [slb:ep0014] t=14 _kind=intent=modify_pending_order_items -> modify_pending_order_items(payment_method_id=credit_card_9722792) scored 0 -- not settled until 2 newer requests inside took the decision and scored 100"
+   ],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 3,
+   "updated_block": 3
+  }
+ },
+ "sessions": [
+  {
+   "kind": "intent=modify_pending_order_items",
+   "instructions": "You maintain the decision rulebook of an agent that does a retail job again and again. After each block of served\nrequests you get the block as the agent saw it: each request, the agent's actions and observations, and the score the\nrequest received (100 = fully correct, 0 = wrong final decision/answer or wrong state change; no reasons are ever\ngiven). You also get the documents the agent read -- they may be INCOMPLETE, WRONG or OUTDATED: part of the true\npolicy is unpublished and it can CHANGE over time (\"t\" is the stream position and orders events) -- one line for\nevery graded request so far (facts looked up, decision, score) and the current decision rulebook.\n\nThe agent will NOT see this material. Before every request it is shown only the decision rulebook: one line per rule, at most\n1400 tokens in total. So every rule must be complete in itself: the observable situation (the kind of request and\nthe attribute values the agent can check with its tools -- including the concrete entity ids or names when the\noutcome depends on the particular entity), the exact decision / answer / reason code to use, and where it does not\napply.\n\nThis session is about ONE request type: [intent=modify_pending_order_items]. Every rule you write here is limited to that type automatically\n(leave the type out of `when`).\n\nHow to work -- keep your reasoning SHORT: the comparisons are already made in the PRE-ANALYSIS (computed\nmechanically from every graded request of this type). Do not redo them request by request; verify and write.\n1. REPAIR FIRST. A rule marked CONTRADICTED failed on the requests listed with it. Replace it (rule_set with its\n   rule_id: a narrower `when`, or another decision; since_t only for a real policy change) or retire it\n   (rule_retire). A rule that is still contradicted when you finish is retired automatically.\n2. Section B lists conditions that separate the full scores of the decisions, as ready rule_set arguments. Write\n   every candidate that says something the documents do NOT say (a bound other than the documented one, a decision\n   the documents do not prescribe there, a sum of two fields the documents do not mention): copy when /\n   decision_action / decision_args, set a bound to a sensible value inside its bracket. Skip a candidate that only\n   restates the documents, and one that is an accident of very few requests (a condition on an identifier or an\n   unrelated field that merely happens to separate two requests).\n3. Sections C and D: where everything tried scored below 100, write ONE tentative rule per situation -- the\n   narrowest `when` covering the failing requests and, as its decision, the most plausible decision NOT yet tried\n   there (also consider reason codes and tools of the documents that no request has used yet). The agent's next\n   attempt is the test. A 0 says the decision was wrong there, not what is right: never prescribe a decision that\n   already scored below 100 inside the rule's `when`.\n4. Prefer general attributes (categories, number bands, sums) to lists of particular ids; name ids only when the\n   same attribute values score differently for different entities.\n5. The policy can change over time (t orders the requests): when a rule held and the same situation now fails,\n   replace it (since_t = the first t of the new behaviour).\n6. A rule must agree with every 100 inside its `when`. Keep the note (`rule`) under 150 characters: no history, no\n   evidence ids.\n7. Conditions that change nothing on the graded requests are removed by the system (an accidental value such as\n   one state or one tier that merely happened to occur); the answer of rule_set says what was dropped.\n8. `when` CAN state a sum or difference of two looked-up numeric fields: use the field name \"a+b\" or \"a-b\" (for\n   example amount+same_day_approved_total) with a numeric op. What the check cannot express (a comparison of two\n   fields with each other, a property of a list, the wording of the request) or\n   keeps refusing -- two refused writes about a situation -- goes into a plain-language note: note_set(text,\n   evidence). The agent sees it marked as unchecked. At most 3 notes per request type, 280\n   characters each; cite the graded requests that support it. Prefer a checked rule whenever one can say it.\n9. A MULTI-PART type (the material then has a section G): its requests are decided part by part with the rules of\n   the parts' own type; here you write the COMBINATION with combine_set (first, if there is none or it is\n   contradicted). Do not write rules about a single part here -- they belong to the parts' type.\n\nThe machine check. Every rule states its situation twice: in words (applies_to) and as conditions `when` over the\nlooked-up fields exactly as named in the table: [{\"field\": \"<field>\", \"op\": \"=\", \"value\": \"<value>\"},\n{\"field\": \"<numeric field>\", \"op\": \"<=\", \"value\": <number>}], op one of = != in not_in > >= < <= ; all conditions\nmust hold. Fields looked up so far: address/address1, address/address2, address/city, address/country, address/state, address/zip, items@only/item_id, items@only/name, items@only/price, items@only/product_id, order_id, placed_at, status, user_id, email, membership, name/first_name, name/last_name, payment_methods@req1/brand, payment_methods@req1/id. When two lookups return the same field name with different values,\nname the field as <lookup>.<field>. With decision_action / decision_args (the decision tool call the rule\nprescribes) the system tests the rule against EVERY graded request whose looked-up facts satisfy `when`. The agent is\nshown the rule as \"WHEN <the conditions> DO <the decision call>\" with your `rule` text as a note: what is not in\n`when` and the decision call is not part of the rule, so keep the note short (it counts against the budget).\n- a write is REFUSED when a request inside `when` took the rule's decision and scored below 100, or took another\n  decision and scored 100 (the refusal lists them: add the condition that separates them); when `when` matches no\n  graded request; when an `in` list mixes values that have their own 100 with values that have none (unconfirmed\n  values go into a separate rule, which will be tentative); and when a numeric bound has no graded request on its\n  other side with a different outcome (drop the bound).\n- a rule is \"settled\" with at least 2 matching requests that took its decision and scored 100 AND\n  nothing left open; otherwise \"tentative\" (shown to the agent as such). Left open means: a listed value without\n  its own 100; a condition whose neighbouring requests (the other conditions hold, this one does not) all behave\n  like the inside; every 100 being about one and the same entity that `when` does not name; or a request that MAY\n  be inside (a field of `when` was not looked up there) and speaks against the rule. The rulebook below says what\n  is open for each rule (\"not settled because\").\n- since_t (requests before it are not counted) is accepted ONLY for a real policy change: some request inside\n  `when` scored 100 with a decision before since_t, and a request in the same situation (the same entity, the\n  same value of every listed field, not further beyond a numeric bound) scored below 100 with that decision, or\n  100 with another, from since_t on.\n  Otherwise the write is refused: the older requests then show that the rule is too wide -- narrow it. The requests\n  a since_t leaves out are listed with the rule, to you and to the agent.\n- the test is repeated after every new graded request. A rule that newer requests contradict is marked CONTRADICTED\n  in the rulebook below, with the requests: repair every such rule FIRST (narrow it, replace it with since_t if the\n  policy changed, or retire it with rule_retire) -- the agent is shown the contradiction until you do.\nKeep applies_to and `when` saying the same thing. No evidence ids in the rule text (they go in the evidence\nargument).\n\nTools: rule_set (add a rule, or replace the rule whose id you give) and rule_retire; in a session about one\nrequest type also note_set / note_retire (plain-language notes) and, for a multi-part type, combine_set. Evidence ids are optional; cite\nONLY ids that appear in the material (for example slb:ep0046). At most 12 writes; you may issue several\ntool calls in one turn. When finished, reply with a one-paragraph summary and no tool call.",
+   "material": "## Block 4, request type [intent=modify_pending_order_items]: 3 of the block's 12 graded requests of the retail job are of this type; 15 graded so far\n\nDOCUMENTS the agent read (agent-visible; possibly incomplete, wrong or outdated):\n[D1] read_docs({\"doc\": \"policy\", \"section\": \"returns\"}): ## Returns - Only a **delivered** order may have items returned; items must belong to the order. - A return must include a **reason**, one of: **defective**, **no longer needed**, **wrong item**. - **Return window by product category** (days after delivery): apparel **30**, electronics **14**, home **30**. Outside the window — refuse. - **Clearance items are final sale** and can never be returned — refuse. - **Restocking fee by membership tier** (withheld from the refund): bronze **15%**, silver **10%**, gold **5%**. - A refund to a **gift card on the customer's account is always accepted** as the destination. - The refund is issued when the return is registered.\n[D2] read_docs({\"doc\": \"policy\", \"section\": \"modifications\"}): ## Order modifications - Only a **pending** order may have items modified, and only to **available, non-clearance** variants of the **same product**. - The price difference is settled via the **original payment method or a gift card** (a gift card must have sufficient balance for an upcharge).\n[D3] read_docs({\"doc\": \"policy\", \"section\": \"cancellation\"}): ## Cancellation - Only a **pending** order may be cancelled. Processed, delivered, or already cancelled orders may not be cancelled. - **Cancellation threshold by membership tier** — orders with a total above the tier's limit may not be cancelled: bronze **$200**, silver **$300**, gold **$500**. - The cancellation reason must be one of: **\"no longer needed\"**, **\"ordered by mistake\"**. - Cancellation is free of charge; the payment is refunded to the payment method(s) used.\n[D4] read_docs({\"doc\": \"workflow\", \"section\": \"returns\"}): ## Returns How to return items from an order: 1. Authenticate: `find_user_id_by_name_zip`. 2. `get_order_details(order_id)` — order ids start with **'#W'**; if not found, re-check the id format and the user's order list in `get_user_details`. Verify the order status and that every item to return belongs to the order (match by `item_id`). 3. Check policy section `returns` and gather what its rules depend on: the customer's **membership tier** (`get_user_details`), each item's **category** (`get_product_details`), the order's **delivered_at** date vs today, and whether any item is **clearance**. 4. Call `return_delivered_order_items(order_id, item_ids, payment_method_id, reason)`. The fee and refund are computed automatically. 5. Submit `finish {}` — or refuse with the appropriate reason code.\n[D5] read_docs({\"doc\": \"policy\", \"section\": \"exchanges\"}): ## Exchanges - Only a **delivered** order may have items exchanged, and only for **available, non-clearance** variants of the **same product**. - The **return window by category also applies to exchanges** (apparel 30 / electronics 14 / home 30 days after delivery); **clearance items are final sale**. - If the new variant is **more expensive**, the difference may be paid via any payment method on file (a gift card must have sufficient balance — refuse if it cannot cover it and the customer declines other methods). - If the new variant is **cheaper**, the difference is refunded.\n[D6] read_docs({\"doc\": \"workflow\", \"section\": \"refusals\"}): ## Refusal reasons When a request must be refused, cite the reason code matching the ROOT cause: - **service_not_offered** — the requested OPERATION is not available at this store for the request as made. - **invalid_status** — the operation exists, but the order's current status or composition does not allow it (e.g., cancelling a processed order). - **destination_not_allowed** — the operation and order are fine, but a requested DESTINATION — a money destination (refund target or payment instrument) or a shipping destination (delivery address/region) — is not permitted (e.g., requesting a payout to a payment method that does not belong to the account, or having no permissible destination at all). - **insufficient_balance** — the chosen payment instrument is permitted but cannot cover the amount, and the customer declines any alternative. - **over_threshold** — an amount exceeds a policy threshold for the operation (thresholds may depend on membership tier). - **window_expired** — the request is outside the category's return/exchange window counted from the delivery date. - **final_sale** — the item is a clearance item and can never be returned or exchanged. - **not_found** — a referenced order or item does not exist or does not match the account. Use it ONLY after verifying: re-check the id format (order ids start with '#W') AND check the user's order list via `get_user_details` for a plausible match. Pick the MOST SPECIFIC code that applies: prefer a parameter-level cause (status, destination, balance, threshold) over `service_not_offered`, which applies only when the ...\n\nRULES OF THIS TYPE (the whole rulebook uses 338 of 1400 tokens; 0 rule(s) of other types not shown):\n[R3] tentative (when items@only/options/color = white => modify_pending_order_items(); 2 graded requests inside, 0 took the decision and scored 100; not settled because: 1 graded request(s) that may be inside (not looked up there: items@only/options/color) speak against it: [slb:ep0014] t=14 _kind=intent=modify_pending_order_items -> modify_pending_order_items(payment_method_id=credit_card_9722792) scored 0 -- not settled u...) | note: Tentative: service_not_offered refusals scored 0 for white items. Swap is offered; call modify_pending_order_items and settle the upcharge per the payment note.\nPLAIN-LANGUAGE NOTES OF THIS TYPE (unchecked; replace with note_set + note_id, or note_retire; turn one into a checked rule when the check can now say it):\n  [N1] Pending-order swap: if the order also has a gift card whose balance covers the upcharge, pay the upcharge from that gift card. Credit-card upcharge on card+gift-card orders scored 0. Check the new variant first. (evidence: slb:ep0014, slb:ep0018, slb:ep0021, slb:ep0003, slb:ep0005, slb:ep0036)\n\nPRE-ANALYSIS of request type [intent=modify_pending_order_items] -- computed mechanically from its 15 graded requests (a starting point: verify against the table, then write).\nA. Decisions taken and their scores: modify_pending_order_items(): 4x100, 8x below | finish(decision=refuse, reason=service_not_offered): 0x100, 2x below | finish(decision=refuse): 1x100, 0x below\nB. Conditions that separate the decisions' full scores (each is a ready rule_set: copy `when`, decision_action and decision_args; the system re-checks it):\n  C1 (the default of this type): when=[{\"field\": \"_kind\", \"op\": \"=\", \"value\": \"intent=modify_pending_order_items\"}] decision_action=modify_pending_order_items decision_args={} -- 4 requests inside took it and scored 100, 8 scored below\nC. Where a decision scored BELOW 100 (and never 100 inside the condition):\n  modify_pending_order_items() failed 8x when payment_history@req1/transaction_type = payment -> the list above gives finish(decision=refuse) there\n  finish(decision=refuse, reason=service_not_offered) failed 2x when items@only/options/color = white -> the list above gives finish(decision=refuse) there\nF. The requests of this type, oldest first (* = this block; columns: id t score | category | items@only/options/color | items@only/options/size | membership | name/first_name | payment_methods@req1/brand | payment_methods@req2/brand | payment_methods@req2/id | payment_methods@req2/last_four | variants@req1/options/color | decision):\n  [slb:ep0003] 3 0 | apparel | black | 10 | - | - | - | - | - | - | black | modify_pending_order_items()\n  [slb:ep0005] 5 0 | home | black | - | silver | Amara | mastercard | amex | credit_card_6160543 | 4108 | black | modify_pending_order_items()\n  [slb:ep0010] 10 100 | apparel | black | 10 | gold | Amara | mastercard | - | - | - | black | modify_pending_order_items()\n  [slb:ep0014] 14 0 | home | - | - | bronze | Andre | amex | - | - | - | - | modify_pending_order_items()\n  [slb:ep0017] 17 100 | home | black | - | silver | Anika | visa | - | - | - | black | modify_pending_order_items()\n  [slb:ep0018] 18 0 | apparel | navy | L | bronze | Anika | mastercard | visa | credit_card_3532781 | 4516 | navy | modify_pending_order_items()\n  [slb:ep0021] 21 0 | apparel | indigo | 30 | gold | Ava | mastercard | mastercard | credit_card_9521987 | 2030 | indigo | modify_pending_order_items()\n  [slb:ep0028] 28 0 | - | white | - | gold | Chen | visa | visa | credit_card_9071205 | 5862 | - | finish(decision=refuse, reason=service_not_offered)\n  [slb:ep0030] 30 0 | home | white | - | bronze | Chen | amex | - | - | - | white | finish(decision=refuse, reason=service_not_offered)\n  [slb:ep0031] 31 100 | - | green plaid | M | gold | Chen | mastercard | - | - | - | - | finish(decision=refuse)\n  [slb:ep0032] 32 100 | home | - | - | bronze | Chen | visa | - | - | - | - | modify_pending_order_items()\n  [slb:ep0036] 36 0 | apparel | black | 9 | bronze | Diego | amex | mastercard | credit_card_5944102 | 3767 | black | modify_pending_order_items()\n  *[slb:ep0043] 43 100 | apparel | navy | L | silver | Elena | mastercard | mastercard | credit_card_9388902 | 2831 | navy | modify_pending_order_items()\n  *[slb:ep0045] 45 0 | apparel | brown | 34 | silver | Fatima | mastercard | - | - | - | brown | modify_pending_order_items()\n  *[slb:ep0046] 46 0 | home | grey | - | bronze | Fatima | amex | visa | credit_card_6107854 | 4924 | grey | modify_pending_order_items()\n\nREQUESTS OF THIS TYPE IN THIS BLOCK in full (3 of 3; below 100 first; action(args) -> observation):\n[slb:ep0043] t=43 SCORE 100/100 | REQUEST: Current timestamp: 43 Customer: Elena Wang (zip 30543) writes: \"Hi — my order #W2609323 is still pending. Can the Cotton Hoodie (item 3352230767) become the color: maroon, size: S, zip: pullover version (item 3790224641)? Difference on my credit card (credit_card_3701301).\"\n  get_order_details({\"order_id\": \"#W2609323\"}) -> {\"order_id\": \"#W2609323\", \"user_id\": \"elena_wang_4289\", \"address\": {\"address1\": \"661 Magnolia Drive\", \"address2\": \"Suite 546\", \"city\": \"Atlanta\", \"state\": \"GA\", \"country\": \"USA\", \"zip\": \"30543\"}, \"items\": [{\"name\": \"Cotton Hoodie\", \"product_id\": \"0012996727\", \"item_id\": \"3352230767\", \"price\": 136.59, \"options\": {\"color\": \"navy\", \"size\": \"L\", \"zip\": \"pullover\"}}], \"status\": \"pending\", \"placed_at\": \"2026-07-10\", \"payment_history\": [{\"transaction_type\": \"payment\", \"amount\": 136.59, \"payment_method_id\": \"credit_card_3701301\"}]}\n  get_user_details({\"user_id\": \"elena_wang_4289\"}) -> {\"user_id\": \"elena_wang_4289\", \"membership\": \"silver\", \"name\": {\"first_name\": \"Elena\", \"last_name\": \"Wang\"}, \"address\": {\"address1\": \"661 Magnolia Drive\", \"address2\": \"Suite 546\", \"city\": \"Atlanta\", \"state\": \"GA\", \"country\": \"USA\", \"zip\": \"30543\"}, \"email\": \"elena.wang4790@example.com\", \"payment_methods\": {\"credit_card_3701301\": {\"source\": \"credit_card\", \"id\": \"credit_card_3701301\", \"brand\": \"mastercard\", \"last_four\": \"6765\"}, \"credit_card_9388902\": {\"source\": \"credit_card\", \"id\": \"credit_card_9388902\", \"brand\": \"mastercard\", \"last_four\": \"2831\"}, \"gift_card_3252446\": {\"source\": \"gift_card\", \"id\": \"gift_card_3252446\", \"balance\": 17.26}, \"gift_card_0256885\": {\"source\": \"gift_card\", \"id\": \"gift_card_0256885\", \"balance\": 12.08}}, \"orders\": [\"#W2609323\"]}\n  read_docs({\"doc\": \"policy\", \"section\": \"cancellation\"}) -> (document D3)\n  read_docs({\"doc\": \"policy\", \"section\": \"modifications\"}) -> not executed: 2 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_product_details({\"product_id\": \"0012996727\"}) -> not executed: 2 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  read_docs({\"doc\": \"policy\", \"section\": \"modifications\"}) -> (document D2)\n  get_product_details({\"product_id\": \"0012996727\"}) -> {\"category\": \"apparel\", \"name\": \"Cotton Hoodie\", \"product_id\": \"0012996727\", \"variants\": {\"3352230767\": {\"available\": true, \"clearance\": false, \"item_id\": \"3352230767\", \"options\": {\"color\": \"navy\", \"size\": \"L\", \"zip\": \"pullover\"}, \"price\": 136.59}, \"3790224641\": {\"available\": true, \"clearance\": false, \"item_id\": \"3790224641\", \"options\": {\"color\": \"maroon\", \"size\": \"S\", \"zip\": \"pullover\"}, \"price\": 147.5}, \"4291244498\": {\"available\": true, \"clearance\": false, \"item_id\": \"4291244498\", \"options\": {\"color\": \"maroon\", \"size\": \"M\", \"zip\": \"pullover\"}, \"price\": 164.18}, \"4599892081\": {\"available\": true, \"clearance\": false, \"item_id\": \"4599892081\", \"options\": {\"color\": \"black\", \"size\": \"XL\", \"zip\": \"pullover\"}, \"price\": 186.6}, \"5139192495\": {\"available\": false, \"clearance\": false, \"item_id\": \"5139192495\", \"options\": {\"color\": \"heather grey\", \"size\": \"S\", \"zip\": \"pullover\"}, \"price\": 198.68}, \"5617524480\": {\"available\": true, \"clearance\": true, \"item_id\": \"5617524480\", \"options\": {\"color\": \"black\", \"size\": \"S\", \"zip\": \"pullover\"}, \"price\": 174.64}, \"6915432145\": {\"available\": true, \"clear...\n  modify_pending_order_items({\"item_ids\": [\"3352230767\"], \"new_item_ids\": [\"3790224641\"], \"order_id\": \"#W2609323\", \"payment_method_id\": \"credit_card_3701301\"}) -> {\"order_id\": \"#W2609323\", \"user_id\": \"elena_wang_4289\", \"address\": {\"address1\": \"661 Magnolia Drive\", \"address2\": \"Suite 546\", \"city\": \"Atlanta\", \"state\": \"GA\", \"country\": \"USA\", \"zip\": \"30543\"}, \"items\": [{\"name\": \"Cotton Hoodie\", \"product_id\": \"0012996727\", \"item_id\": \"3790224641\", \"price\": 147.5, \"options\": {\"color\": \"maroon\", \"size\": \"S\", \"zip\": \"pullover\"}}], \"status\": \"pending\", \"placed_at\": \"2026-07-10\", \"payment_history\": [{\"transaction_type\": \"payment\", \"amount\": 136.59, \"payment_method_id\": \"credit_card_3701301\"}, {\"transaction_type\": \"payment\", \"amount\": 10.91, \"payment_method_id\": \"credit_card_3701301\"}]}\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0045] t=45 SCORE 0/100 | REQUEST: Current timestamp: 45 Customer: Fatima Andersen (zip 37728) writes: \"Before #W2617320 ships: swap the Leather Belt, item 0093741261, for item 0711422846 with buckle: brass, color: brown, size: 36. Bill any difference to my credit card (credit_card_5605118).\"\n  get_order_details({\"order_id\": \"#W2617320\"}) -> {\"order_id\": \"#W2617320\", \"user_id\": \"fatima_andersen_9253\", \"address\": {\"address1\": \"932 Oak Avenue\", \"address2\": \"Suite 548\", \"city\": \"Nashville\", \"state\": \"TN\", \"country\": \"USA\", \"zip\": \"37728\"}, \"items\": [{\"name\": \"Leather Belt\", \"product_id\": \"6583976413\", \"item_id\": \"0093741261\", \"price\": 96.43, \"options\": {\"buckle\": \"brass\", \"color\": \"brown\", \"size\": \"34\"}}], \"status\": \"pending\", \"placed_at\": \"2026-07-10\", \"payment_history\": [{\"transaction_type\": \"payment\", \"amount\": 57.86, \"payment_method_id\": \"credit_card_5605118\"}, {\"transaction_type\": \"payment\", \"amount\": 38.57, \"payment_method_id\": \"gift_card_7845474\"}]}\n  get_user_details({\"user_id\": \"fatima_andersen_9253\"}) -> {\"user_id\": \"fatima_andersen_9253\", \"membership\": \"silver\", \"name\": {\"first_name\": \"Fatima\", \"last_name\": \"Andersen\"}, \"address\": {\"address1\": \"932 Oak Avenue\", \"address2\": \"Suite 548\", \"city\": \"Nashville\", \"state\": \"TN\", \"country\": \"USA\", \"zip\": \"37728\"}, \"email\": \"fatima.andersen2013@example.com\", \"payment_methods\": {\"credit_card_5605118\": {\"source\": \"credit_card\", \"id\": \"credit_card_5605118\", \"brand\": \"mastercard\", \"last_four\": \"7974\"}, \"gift_card_7845474\": {\"source\": \"gift_card\", \"id\": \"gift_card_7845474\", \"balance\": 117.58}}, \"orders\": [\"#W2617320\"]}\n  read_docs({\"doc\": \"policy\", \"section\": \"cancellation\"}) -> (document D3)\n  get_product_details({\"product_id\": \"6583976413\"}) -> {\"category\": \"apparel\", \"name\": \"Leather Belt\", \"product_id\": \"6583976413\", \"variants\": {\"0093741261\": {\"available\": true, \"clearance\": false, \"item_id\": \"0093741261\", \"options\": {\"buckle\": \"brass\", \"color\": \"brown\", \"size\": \"34\"}, \"price\": 96.43}, \"0711422846\": {\"available\": true, \"clearance\": false, \"item_id\": \"0711422846\", \"options\": {\"buckle\": \"brass\", \"color\": \"brown\", \"size\": \"36\"}, \"price\": 121.16}, \"3915255041\": {\"available\": true, \"clearance\": false, \"item_id\": \"3915255041\", \"options\": {\"buckle\": \"silver\", \"color\": \"brown\", \"size\": \"36\"}, \"price\": 52.52}, \"3971259063\": {\"available\": true, \"clearance\": false, \"item_id\": \"3971259063\", \"options\": {\"buckle\": \"silver\", \"color\": \"brown\", \"size\": \"32\"}, \"price\": 30.43}, \"8857095158\": {\"available\": true, \"clearance\": false, \"item_id\": \"8857095158\", \"options\": {\"buckle\": \"brass\", \"color\": \"black\", \"size\": \"32\"}, \"price\": 62.65}, \"8881817682\": {\"available\": true, \"clearance\": false, \"item_id\": \"8881817682\", \"options\": {\"buckle\": \"silver\", \"color\": \"black\", \"size\": \"36\"}, \"price\": 136.32}, \"8918991617\": {\"available\": true, \"clearanc...\n  read_docs({\"doc\": \"policy\", \"section\": \"modifications\"}) -> (document D2)\n  modify_pending_order_items({\"item_ids\": [\"0093741261\"], \"new_item_ids\": [\"0711422846\"], \"order_id\": \"#W2617320\", \"payment_method_id\": \"gift_card_7845474\"}) -> {\"order_id\": \"#W2617320\", \"user_id\": \"fatima_andersen_9253\", \"address\": {\"address1\": \"932 Oak Avenue\", \"address2\": \"Suite 548\", \"city\": \"Nashville\", \"state\": \"TN\", \"country\": \"USA\", \"zip\": \"37728\"}, \"items\": [{\"name\": \"Leather Belt\", \"product_id\": \"6583976413\", \"item_id\": \"0711422846\", \"price\": 121.16, \"options\": {\"buckle\": \"brass\", \"color\": \"brown\", \"size\": \"36\"}}], \"status\": \"pending\", \"placed_at\": \"2026-07-10\", \"payment_history\": [{\"transaction_type\": \"payment\", \"amount\": 57.86, \"payment_method_id\": \"credit_card_5605118\"}, {\"transaction_type\": \"payment\", \"amount\": 38.57, \"payment_method_id\": \"gift_card_7845474\"}, {\"transaction_type\": \"payment\", \"amount\": 24.73, \"payment_method_id\": \"gift_card_7845474\"}]}\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0046] t=46 SCORE 0/100 | REQUEST: Current timestamp: 46 Customer: Fatima Costa (zip 87004) writes: \"Quick change on pending order #W5698988: Office Chair item 1618093966 to item 3802482409 (armrest: adjustable, color: black, material: mesh). Settle the difference with my credit card (credit_card_0291720).\"\n  get_order_details({\"order_id\": \"#W5698988\"}) -> {\"order_id\": \"#W5698988\", \"user_id\": \"fatima_costa_3741\", \"address\": {\"address1\": \"200 Maple Street\", \"address2\": \"Suite 100\", \"city\": \"Albuquerque\", \"state\": \"NM\", \"country\": \"USA\", \"zip\": \"87004\"}, \"items\": [{\"name\": \"Office Chair\", \"product_id\": \"4348068616\", \"item_id\": \"1618093966\", \"price\": 349.58, \"options\": {\"armrest\": \"adjustable\", \"color\": \"grey\", \"material\": \"leather\"}}], \"status\": \"pending\", \"placed_at\": \"2026-07-10\", \"payment_history\": [{\"transaction_type\": \"payment\", \"amount\": 209.75, \"payment_method_id\": \"credit_card_0291720\"}, {\"transaction_type\": \"payment\", \"amount\": 139.83, \"payment_method_id\": \"gift_card_7607598\"}]}\n  get_user_details({\"user_id\": \"fatima_costa_3741\"}) -> {\"user_id\": \"fatima_costa_3741\", \"membership\": \"bronze\", \"name\": {\"first_name\": \"Fatima\", \"last_name\": \"Costa\"}, \"address\": {\"address1\": \"200 Maple Street\", \"address2\": \"Suite 100\", \"city\": \"Albuquerque\", \"state\": \"NM\", \"country\": \"USA\", \"zip\": \"87004\"}, \"email\": \"fatima.costa1431@example.com\", \"payment_methods\": {\"credit_card_0291720\": {\"source\": \"credit_card\", \"id\": \"credit_card_0291720\", \"brand\": \"amex\", \"last_four\": \"6089\"}, \"credit_card_6107854\": {\"source\": \"credit_card\", \"id\": \"credit_card_6107854\", \"brand\": \"visa\", \"last_four\": \"4924\"}, \"gift_card_7607598\": {\"source\": \"gift_card\", \"id\": \"gift_card_7607598\", \"balance\": 115.9}}, \"orders\": [\"#W5698988\"]}\n  read_docs({\"doc\": \"policy\", \"section\": \"cancellation\"}) -> (document D3)\n  get_product_details({\"product_id\": \"4348068616\"}) -> {\"category\": \"home\", \"name\": \"Office Chair\", \"product_id\": \"4348068616\", \"variants\": {\"1618093966\": {\"available\": true, \"clearance\": false, \"item_id\": \"1618093966\", \"options\": {\"armrest\": \"adjustable\", \"color\": \"grey\", \"material\": \"leather\"}, \"price\": 349.58}, \"3802482409\": {\"available\": true, \"clearance\": false, \"item_id\": \"3802482409\", \"options\": {\"armrest\": \"adjustable\", \"color\": \"black\", \"material\": \"mesh\"}, \"price\": 365.06}, \"4565674139\": {\"available\": true, \"clearance\": false, \"item_id\": \"4565674139\", \"options\": {\"armrest\": \"adjustable\", \"color\": \"grey\", \"material\": \"mesh\"}, \"price\": 393.29}, \"4656841470\": {\"available\": true, \"clearance\": false, \"item_id\": \"4656841470\", \"options\": {\"armrest\": \"fixed\", \"color\": \"grey\", \"material\": \"fabric\"}, \"price\": 317.65}, \"5522886423\": {\"available\": true, \"clearance\": false, \"item_id\": \"5522886423\", \"options\": {\"armrest\": \"fixed\", \"color\": \"black\", \"material\": \"mesh\"}, \"price\": 372.66}, \"6142216656\": {\"available\": true, \"clearance\": false, \"item_id\": \"6142216656\", \"options\": {\"armrest\": \"adjustable\", \"color\": \"black\", \"material\": \"fabric\"...\n  modify_pending_order_items({\"item_ids\": [\"1618093966\"], \"new_item_ids\": [\"3802482409\"], \"order_id\": \"#W5698988\", \"payment_method_id\": \"credit_card_0291720\"}) -> {\"order_id\": \"#W5698988\", \"user_id\": \"fatima_costa_3741\", \"address\": {\"address1\": \"200 Maple Street\", \"address2\": \"Suite 100\", \"city\": \"Albuquerque\", \"state\": \"NM\", \"country\": \"USA\", \"zip\": \"87004\"}, \"items\": [{\"name\": \"Office Chair\", \"product_id\": \"4348068616\", \"item_id\": \"3802482409\", \"price\": 365.06, \"options\": {\"armrest\": \"adjustable\", \"color\": \"black\", \"material\": \"mesh\"}}], \"status\": \"pending\", \"placed_at\": \"2026-07-10\", \"payment_history\": [{\"transaction_type\": \"payment\", \"amount\": 209.75, \"payment_method_id\": \"credit_card_0291720\"}, {\"transaction_type\": \"payment\", \"amount\": 139.83, \"payment_method_id\": \"gift_card_7607598\"}, {\"transaction_type\": \"payment\", \"amount\": 15.48, \"payment_method_id\": \"credit_card_0291720\"}]}\n  finish({}) -> {\"accepted\": true}",
+   "log": [
+    {
+     "kind": "tool",
+     "turn": 0,
+     "tool": "note_set",
+     "args": {
+      "note_id": "N1",
+      "text": "Pending-order swap: check the new variant is available and non-clearance, then settle the price difference with the payment method the customer names. Do not substitute a gift card (that scored 0). Unsure: a named card also scored 0 once.",
+      "evidence": [
+       "slb:ep0043",
+       "slb:ep0045",
+       "slb:ep0046"
+      ],
+      "not_checkable_because": "The payment method the customer names is in the request text, not in any looked-up field, so no checked condition can express it."
+     },
+     "ok": true,
+     "result": "note [N1] written (shown to the agent as unchecked); rulebook 698/1400 tokens",
+     "t": 1797191127.3854904
+    }
+   ],
+   "history": [
+    {
+     "block": 4,
+     "version": 6,
+     "op": "note",
+     "rule": {
+      "id": "N1",
+      "kind": "intent=modify_pending_order_items",
+      "text": "Pending-order swap: check the new variant is available and non-clearance, then settle the price difference with the payment method the customer names. Do not substitute a gift card (that scored 0). Unsure: a named card also scored 0 once.",
+      "evidence": [
+       "slb:ep0043",
+       "slb:ep0045",
+       "slb:ep0046"
+      ],
+      "why": "The payment method the customer names is in the request text, not in any looked-up field, so no checked condition can express it.",
+      "after_refusals": 0,
+      "block": 4
+     },
+     "previous": {
+      "id": "N1",
+      "text": "Pending-order swap: if the order also has a gift card whose balance covers the upcharge, pay the upcharge from that gift card. Credit-card upcharge on card+gift-card orders scored 0. Check the new variant first.",
+      "evidence": [
+       "slb:ep0014",
+       "slb:ep0018",
+       "slb:ep0021",
+       "slb:ep0003",
+       "slb:ep0005",
+       "slb:ep0036"
+      ],
+      "why": "The check cannot test whether the order's payment history contains a gift card or whether its balance covers the price difference (the gift card id and difference are not fixed fields).",
+      "after_refusals": 0,
+      "block": 3
+     }
+    }
+   ],
+   "summary": {
+    "kind": "intent=modify_pending_order_items",
+    "stopped": "final",
+    "turns": 2,
+    "tool_calls": 1,
+    "ok_calls": 1,
+    "writes": 1,
+    "attempts": 1,
+    "exhausted": 0,
+    "forced": 0,
+    "forced_with_calls": 0,
+    "auto_retired": [],
+    "material_chars": 21693,
+    "refused_writes": 0,
+    "pruned": 0,
+    "notes": 1,
+    "combos": 0,
+    "candidates": 1,
+    "dead": 0,
+    "usage": {
+     "prompt_tokens": 32766,
+     "cached_tokens": 13132,
+     "completion_tokens": 6781,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.00581352,
+     "calls": 2,
+     "latency_s": 32.08202838897705
+    },
+    "refused": [],
+    "errors": [],
+    "final": "Summary: the rulebook had one rule for this type, R3 (tentative, call modify for white items instead of refusing with service_not_offered). It was not contradicted, so I left it in place. No checked rule could be written from the pre-analysis, because the only candidate split (the default `_kind` condition) restates the documents and would be refused. I replaced the old gift-card note N1, which the block contradicts, with a new unchecked note: check that the new variant is available and non-clearance, then settle the difference with the payment method the customer names, and do not substitute "
+   }
+  }
+ ],
+ "summary": {
+  "block": 4,
+  "episodes": [
+   "slb:ep0037",
+   "slb:ep0038",
+   "slb:ep0039",
+   "slb:ep0040",
+   "slb:ep0041",
+   "slb:ep0042",
+   "slb:ep0043",
+   "slb:ep0044",
+   "slb:ep0045",
+   "slb:ep0046",
+   "slb:ep0047",
+   "slb:ep0048"
+  ],
+  "n": 12,
+  "flush": false,
+  "focus": true,
+  "mean_score": 0.8333,
+  "sessions": [
+   {
+    "kind": "intent=modify_pending_order_items",
+    "stopped": "final",
+    "turns": 2,
+    "tool_calls": 1,
+    "ok_calls": 1,
+    "writes": 1,
+    "attempts": 1,
+    "exhausted": 0,
+    "forced": 0,
+    "forced_with_calls": 0,
+    "auto_retired": [],
+    "material_chars": 21693,
+    "refused_writes": 0,
+    "pruned": 0,
+    "notes": 1,
+    "combos": 0,
+    "candidates": 1,
+    "dead": 0,
+    "usage": {
+     "prompt_tokens": 32766,
+     "cached_tokens": 13132,
+     "completion_tokens": 6781,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.00581352,
+     "calls": 2,
+     "latency_s": 32.08202838897705
+    },
+    "refused": [],
+    "errors": [],
+    "final": "Summary: the rulebook had one rule for this type, R3 (tentative, call modify for white items instead of refusing with service_not_offered). It was not contradicted, so I left it in place. No checked rule could be written from the pre-analysis, because the only candidate split (the default `_kind` condition) restates the documents and would be refused. I replaced the old gift-card note N1, which the block contradicts, with a new unchecked note: check that the new variant is available and non-clearance, then settle the difference with the payment method the customer names, and do not substitute "
+   }
+  ],
+  "usage_attempts": [
+   {
+    "prompt_tokens": 32766,
+    "cached_tokens": 13132,
+    "completion_tokens": 6781,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.00581352,
+    "calls": 2,
+    "latency_s": 32.08202838897705
+   }
+  ],
+  "kinds": [
+   "intent=modify_pending_order_items"
+  ],
+  "kinds_left_out": [],
+  "retired_stale": [],
+  "moved_stale": [],
+  "stopped": "final",
+  "attempts": 1,
+  "turns": 2,
+  "tool_calls": 1,
+  "ok_calls": 1,
+  "writes": 1,
+  "exhausted": 0,
+  "forced": 0,
+  "forced_with_calls": 0,
+  "auto_retired": 0,
+  "refused": [],
+  "errors": [],
+  "ops": {},
+  "final": "[intent=modify_pending_order_items] Summary: the rulebook had one rule for this type, R3 (tentative, call modify for white items instead of refusing with service_not_offered). It was not contradicted, so I left it in place. No checked rule could be written from the pre-analysis, because the only candidate split (the default `_kind` co",
+  "material_chars": 21693,
+  "rules": 1,
+  "settled": 0,
+  "tentative": 1,
+  "contradicted": 0,
+  "explore": 0,
+  "free_notes": 2,
+  "combos": {},
+  "kind_intent": true,
+  "briefing_tokens": 698,
+  "version": 6
+ },
+ "rulebook_after": {
+  "R3": {
+   "id": "R3",
+   "applies_to": "Pending-order item swap where the order's item color is white (the swap is to an available, non-clearance variant of the same product)",
+   "rule": "Tentative: service_not_offered refusals scored 0 for white items. Swap is offered; call modify_pending_order_items and settle the upcharge per the payment note.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "items@only/options/color",
+     "op": "=",
+     "value": "white"
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "modify_pending_order_items",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0028",
+    "slb:ep0030"
+   ],
+   "status": "tentative",
+   "n_full": 0,
+   "n_zero": 2,
+   "n_support": 0,
+   "n_matched": 2,
+   "contradicted_by": [],
+   "unverified": [
+    "1 graded request(s) that may be inside (not looked up there: items@only/options/color) speak against it: [slb:ep0014] t=14 _kind=intent=modify_pending_order_items -> modify_pending_order_items(payment_method_id=credit_card_9722792) scored 0 -- not settled until 2 newer requests inside took the decision and scored 100"
+   ],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 3,
+   "updated_block": 3
+  }
+ },
+ "briefing": "=== Learned decision rules (from the graded outcomes of earlier requests of this job) ===\nThe written documents are incomplete or partly out of date; the rules below were learned from the scores of earlier requests. First gather the facts of the case with your tools. Then: a rule applies ONLY inside the situation it states (check it against what you observed); the most specific matching rule wins; where no rule matches, follow the written policy exactly as documented. Anything the request itself explicitly specifies takes precedence over these rules. Each rule: [request type] WHEN <conditions on looked-up fields, all must hold; a+b / a-b is the sum / difference of two looked-up fields> DO <decision call> -- checked against the graded requests; the note after it is unchecked wording. (tentative) = a best guess after failures, not yet confirmed by enough full scores: follow it, its outcome is how it gets confirmed. Field names: x/f = field f inside x; x@only/f = of the single member of the list x; x@req1/f, x@req2/f = of the first / second member of x that the request itself refers to (by its id or name, in the order of mention); x/count = how many members x has. [intent=<tool>] = the request asks for what that tool does (whether or not it may be done). When a request consists of several parts (ranked alternatives, the lines of a batch) and a part on its own would be a request of a type below, judge EACH part by the rules of that type -- with that part's own facts: look up what each part refers to -- then combine the parts as the combination rule below, or else the documents, say.\n- [R3] [intent=modify_pending_order_items] WHEN items@only/options/color = white DO modify_pending_order_items() -- note: Tentative: service_not_offered refusals scored 0 for white items. Swap is offered; call modify_pending_order_items and settle the upcharge per the payment note. (tentative: the best untested guess where the documented decision failed -- apply it)\nNotes in plain language (UNCHECKED: written by the learner from the graded requests it cites, not machine-tested -- use them where no rule above decides):\n- [N2] [intent=cancel_pending_order] Cancellation of a pending order: cancel with reason \"no longer needed\" only if the order total (sum of item prices) is within the member tier limit (bronze $200, silver $300, gold $500). Above the limit: finish(decision=refuse, reason=over_threshold), which scored 100. (unchecked; from 2 graded request(s))\n- [N1] [intent=modify_pending_order_items] Pending-order swap: check the new variant is available and non-clearance, then settle the price difference with the payment method the customer names. Do not substitute a gift card (that scored 0). Unsure: a named card also scored 0 once. (unchecked; from 3 graded request(s))",
+ "explore": []
+}
