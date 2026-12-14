@@ -13,6 +13,7 @@ ESC="${CARC_ESCALATE:-}"   # effort of the waves after a dry wave ("" = off; the
 R="experiments/swm3/carc/vm.sh python experiments/swm3/carc/run.py"
 C="--learner ens --model $MODEL --k 5 --min-agree 3 --max-calls 20 --max-buy 5 --max-tokens 16000 --resume"
 [ -n "$ESC" ] && C="$C --escalate-effort $ESC"
+[ -n "${CARC_SPLIT:-}" ] && C="$C --split-rule $CARC_SPLIT"
 steps="${*:-ours reset seen_ours seen_reset ho_ours ho_reset}"
 for s in $steps; do
     case "$s" in

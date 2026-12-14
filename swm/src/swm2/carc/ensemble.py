@@ -142,12 +142,16 @@ class EnsembleCarcLearner:
                  first_demos: int = 2, max_tokens: int = 16000, force_max_tokens: int = 8000,
                  posthoc_calls: int = 6, parallel: int = 5, learn: bool = True, learn_knowledge: bool = True,
                  use_knowledge: bool = True, learner_max_tokens: int = 8000, knowledge_budget: int = 1500,
-                 escalate_effort: str = "", state: dict[str, Any] | None = None, restore_on_reset: bool = False,
+                 escalate_effort: str = "", split_rule: str = "buy", state: dict[str, Any] | None = None, restore_on_reset: bool = False,
                  log: Any = None) -> None:
         self.llm = llm
         # after a wave that left no consistent program, the instance's later waves ask for this reasoning effort
         # (and twice the token room), where the client has an ``effort`` setting
         self.escalate_effort = str(escalate_effort or "")
+        # what a split of the live members does: "buy" = always buy one example; "majority" = when more than half
+        # of at least ``min_agree`` live members agree, submit their answer (a wrong answer costs what an example
+        # costs, only when wrong, and the verdict on THIS input separates the members for certain), else buy
+        self.split_rule = str(split_rule)
         self._base_effort = getattr(llm, "effort", None)
         self.k, self.min_agree = max(1, int(k)), max(1, min(int(min_agree), int(k)))
         self.max_calls, self.max_buy, self.first_demos = int(max_calls), int(max_buy), int(first_demos)
@@ -306,6 +310,8 @@ class EnsembleCarcLearner:
                 if len(groups) == 1 and (len(live) >= self.min_agree or calls_left <= 0 or w.lone_waves >= 2):
                     return self._submit(w, pick, "unanimous" if len(live) >= self.min_agree else "single", live, groups)
                 if len(groups) > 1:
+                    if (self.split_rule == "majority" and len(live) >= self.min_agree and 2 * top_n > len(live)):
+                        return self._submit(w, pick, "majority", live, groups)
                     if can_buy:                      # the split says the suite under-determines the task
                         w.splits += 1
                         self.c["splits"] += 1

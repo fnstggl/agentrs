@@ -92,3 +92,10 @@ the measurement runs, replacing those above: K=5 programs per task, at least 3 c
 model calls per instance, 16,000 tokens per call, NO effort escalation (it multiplied the cost by ten on the hard
 instance and solved nothing more there; the code path stays, off), up to 10 calls for a post-hoc derivation. Run caps
 2.00 / 2.50 USD (streams) and 1.00-1.50 (tests). Everything else as written above.
+
+**Post-hoc variant, written 2026-12-14 after the rows of all six `e30_*` runs were read, before it is run.** In
+`e30_ours` 13 of the 82 budget units went to examples bought because the stored members split, in 5 instances whose
+final answer was right in every case. Variant `e31_ours`: the same stream, stateful, with `--split-rule majority`
+(more than half of at least 3 live members agree -> submit their answer; otherwise buy as before); nothing else
+changed. It is a second sample on a slice already seen, chosen after seeing the data: reported beside `e30_ours`,
+which stays the pre-registered result. One run; run-to-run variation of the stream is not measured.

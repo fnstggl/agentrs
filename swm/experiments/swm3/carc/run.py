@@ -133,7 +133,7 @@ def make_learner(a: argparse.Namespace, *, arm: str, state: dict | None, frozen:
         return EnsembleCarcLearner(
             FakeLLM() if a.fake else make_llm(a), k=a.k, min_agree=a.min_agree, max_calls=a.max_calls,
             max_buy=a.max_buy, first_demos=a.first_demos, max_tokens=a.max_tokens, posthoc_calls=a.posthoc_calls,
-            parallel=1 if a.fake else a.parallel, learn=learn, escalate_effort=a.escalate_effort, learn_knowledge=learn and not a.no_knowledge,
+            parallel=1 if a.fake else a.parallel, learn=learn, escalate_effort=a.escalate_effort, split_rule=a.split_rule, learn_knowledge=learn and not a.no_knowledge,
             use_knowledge=not a.no_knowledge, state=state, restore_on_reset=frozen, log=log)
     kw = dict(run_id=RUN_PREFIX + a.name, cap_usd=a.cap, plan=a.plan, max_tokens=a.max_tokens,
               think_max_tokens=a.think_max_tokens, first_demos=a.first_demos, max_buy=a.max_buy, frozen=frozen,
@@ -264,7 +264,7 @@ def run_one(a: argparse.Namespace, schedule, *, arm: str, state: dict | None, fr
                                         "max_tokens": a.max_tokens, "think_max_tokens": a.think_max_tokens,
                                         "cap_usd": a.cap, "learner": a.learner, "k": a.k, "min_agree": a.min_agree,
                                         "max_calls": a.max_calls, "posthoc_calls": a.posthoc_calls,
-                                        "effort": a.effort, "escalate_effort": a.escalate_effort, "parallel": a.parallel, "no_knowledge": a.no_knowledge},
+                                        "effort": a.effort, "escalate_effort": a.escalate_effort, "parallel": a.parallel, "split_rule": a.split_rule, "no_knowledge": a.no_knowledge},
                                     "wall_s": round(time.time() - t0)})
 
 
@@ -352,6 +352,7 @@ def main() -> None:
         q.add_argument("--effort", default="")
         q.add_argument("--escalate-effort", default="", help="ens: effort of the waves after a wave with no "
                        "consistent program (e.g. high)")
+        q.add_argument("--split-rule", choices=("buy", "majority"), default="buy")
         q.add_argument("--fake", action="store_true")
         q.add_argument("--resume", action="store_true")
         q.add_argument("--force", action="store_true")
