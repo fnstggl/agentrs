@@ -238,3 +238,75 @@ was raised from 2.50 to 3.50 before it started, so that a cap could not cut the 
 round (1.49 used). Code: escalation path, `--strong-model` and its counters (after round-2 rows, before round 3);
 no code change after round-3 rows. Spend of round 3: 4.06 USD Anthropic (Opus 3.73, Haiku 0.34), ledger run ids
 `p3x_carc_x30_*`, `p3x_carc_o8_ho_reset`; rounds 2 + 3 together 8.35 USD; 0 DeepSeek.
+
+---
+
+# Round 4 (2026-12-14): full `arc2` seed 0 -- Haiku ensemble + Opus escalation
+
+Pre-registration: `PREREG.md`, "Round 4". One run per cell, one seed, no intervals. Stateful learner: Haiku 5.5
+ensemble (K=5, 3 agree, 20 calls per instance) with escalation to Opus 5.5 on three mechanical triggers (no
+consistent program after 2 waves; 2 wrong answers from consistent programs; a split still open after 2 purchased
+examples). Reference: the same learner reset before every instance, Haiku only, stream only. Count-only summaries:
+`f200_*/summary.json`; aggregates below from `experiments/swm3/carc/full_report.py`.
+
+**Not a leaderboard entry and not like-for-like:** the published runs use one mid-priced model (Kimi K3.1 Pro)
+throughout; ours uses a small model plus a frontier model on escalation, and our calls did not go through the
+benchmark's tracking proxy. The stream IS the same 200 instances as the published seed-0 records (same tasks, same
+instance seeds, checked). The design was developed on the smoke slice of this seed (8 of the 25 stream tasks, 4 of
+them actually met; 8 of the 100 held-out tasks), run three times before: every number is given with and without
+those tasks.
+
+| | stream (200) | seen (100) | held-out (100) |
+|---|---|---|---|
+| **ours, stateful + escalation** | **4.56% used / 98.5% solved** | **3.0% / 98%** | **30.0% / 86%** |
+| ours, without the smoke-slice tasks | 2.80% / 100% (136) | 0.55% / 100% (68) | 30.1% / 85.9% (92) |
+| ours reset, Haiku only (reference) | 32.3% / 85.0% | not run | not run |
+| ours reset, without smoke tasks | 30.4% / 86.0% (136) | | |
+| published program library (KP) | 14.3% / 91% | 2.8% / 99% | 76.8% / 30% |
+| published KP, without smoke tasks | 12.0% / 92.6% (136) | (records not fetched) | (records not fetched) |
+| published demo cache (KC) / stateless floor (KC0) | 43.4% / 71% ; 62.5% / 61% | 32.4% / 74% ; 55.8% / 66% | 86.8% / 20% ; 88.2% / 17% |
+| published library wiped (KP0) | 49.7% / 70.5% | 41.4% / 81% | 79.6% / 28% |
+
+Stream by exposure index (budget used / solved; stateful | reset): first (25) 17.2% / 100% | 32.8% / 84%; 2nd-3rd
+(50) 2.2% / 100% | 36.9% / 78%; 4th-6th (75) 2.8% / 97% | 28.8% / 89%; 7th+ (50) 3.2% / 98% | 32.8% / 86%.
+Exposures 2+ (175): 2.75% vs 32.2%. Without smoke tasks, stateful: 16.5% / 1.8% / 0.0% / 1.1%, all solved.
+Per instance: 0.47 examples and 0.16 wrong answers (reset 3.02 and 1.20).
+
+## What happened
+- **Stream.** 147 of 200 instances were answered from the stored ensemble at zero charge with no model call. 24 of
+  25 tasks end with a stored ensemble (76 programs). 13 instances of 11 tasks escalated (9 `no_program`, 4 `split`,
+  0 `wrong_consistent`): 12 got a consistent Opus program, all 13 were solved; 18 Opus calls, 1.10 USD. Submissions:
+  unanimous 146 of 151 right, escalated program 42 of 45, single 5 of 5, fallback 4 of 28. The 3 unsolved instances
+  are all of ONE task (a smoke-block task): it had used its 2 escalations per stream, has no stored program at the
+  end, and 4 post-hoc derivations failed. The reset reference never solved 1 task and failed 30 instances over 12 tasks.
+- **Seen.** 90 of 100 at zero charge and zero calls; 4 instances escalated (2 tasks), all solved; the 2 failures and
+  most of the charge are the same program-less task (without the smoke tasks: 0.55%, 68 of 68).
+- **Held-out.** 80 of the 100 tasks escalated (71 `no_program`, 8 `wrong_consistent`, 1 `split`); 66 of them were
+  solved by an Opus program, 14 not; the 20 tasks Haiku handled alone were all solved. 85 of 100 instances end with a
+  suite-consistent program. Escalated-program submissions 66 of 90 right; fallback 1 of 69. The held-out score is
+  the strong deriver's: memory from the stream (24 helpers, 23 concepts) was present, and its own share was not
+  isolated in this run (no library-off arm; round 2 found none on 8 tasks).
+- **Reading.** On recurrence the learner is well ahead of the published program library on the same instances (4.6%
+  vs 14.3%; 2.8% vs 12.0% off the development tasks) and of its own reset (32.3%): that part is the memory
+  (stored verified ensembles, zero-cost re-use) with Opus needed for 11 of 25 tasks, 18 calls. On held-out, 30.0% /
+  86% vs the published 76.8% / 30% mostly measures Opus against the mid-priced model: 80% of tasks went to Opus.
+  The one clearly unresolved case is a task neither model derives; it accounts for all stream failures.
+
+## Calls and cost (Anthropic, ledger run ids `p3x_carc_f200_*`)
+| part | instances | Haiku calls / USD | Opus calls / USD | USD total | USD per instance |
+|---|---|---|---|---|---|
+| stream, stateful | 200 | 546 / 1.63 | 18 / 1.10 | 2.73 | 0.014 |
+| seen (4 parts) | 100 | 114 / 0.38 | 7 / 0.78 | 1.15 | 0.012 |
+| held-out (4 parts) | 100 | 1,232 / 3.08 | 143 / 20.60 | 23.69 | 0.237 |
+| stream, reset, Haiku only | 200 | 2,521 / 6.38 | - | 6.38 | 0.032 |
+| total | | | | **33.95** (Opus 22.48) | |
+**Budget overrun: 33.95 USD against the 32 allowed (+1.95).** The held-out test cost 23.69 (estimate 21): its stop
+rule (projection of the held-out spend alone past 24) was checked before each part (16.3, 21.8, 23.8) and did not
+fire; the total was not separately guarded. No per-run cap was reached, no escalation was switched off by a cap.
+
+## Runs of round 4 (all)
+Completed, each at its first attempt (no API failure, no refusal, no watchdog exit, no resume): `f200_ours`,
+`f200_reset`, `f200_seen_p0..p3`, `f200_ho_p0..p3`. Abandoned: none. Unit test of the new triggers passed before
+launch; no code change after launch (`full_report.py`, a read-only aggregation, was added afterwards). Seeds 1-2
+untouched. Limits of the evidence: one seed, one run per cell; no Opus-only or library-off arm at full size; the
+published seen / held-out numbers are quoted from their summaries (not recomputed without the smoke tasks).
