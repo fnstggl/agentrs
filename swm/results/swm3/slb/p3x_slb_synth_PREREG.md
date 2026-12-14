@@ -82,3 +82,30 @@ the stream by the launcher); no rewording, no other model.
 
 Later DeepSeek-flash confirmation (not run):
 `PROVIDER=deepseek MODEL=ds-flash experiments/swm3/synth/run_live.sh banking_l2 p3x_slb_synth_ds_banking_l2_w0 3 1.00 0.30`
+
+## Progress note 1 (2026-12-14 about 08:55 UTC; before the first live R3P executor call)
+
+Zero-cost loop, results so far (`synth_report.json` in each run directory; proposer cost 0.16-0.30 USD per stream):
+
+| run | serving order | test Hidden | test FS | test decisions `program-unanimous`: n, right | other test decisions |
+|---|---|---|---|---|---|
+| fx_banking_l2_s1 | shuffle 1 | 91.4 (35) | 94.9 (39) | 69, 100 % | 5 left to the scripted executor (unanimous, unsupported signature): 0 right |
+| fx_retail_l1_s1 | shuffle 1 | 100.0 (20) | 87.5 (24) | 41, 100 % | 2 scripted executor: 0; 1 split (plurality): 0 |
+| fx_retail_l1_s2 | shuffle 2 | 100.0 (20) | 91.7 (24) | 41, 100 % | 2 scripted executor: 0; 1 split: 1 |
+| fx_retail_l1_s3 | shuffle 3 | 100.0 (20) | 87.5 (24) | 38, 100 % | 3 scripted executor: 0; 3 split: 3 |
+
+Serving Hidden by block of 12 reaches 89-100 from the fifth block on in all four streams (blocks 1-4: 0-100, the
+scripted default). So with self-generated experience the programs reach the offline level on what they decide
+(189 of 189 unanimous test decisions right); what is lost is what the gate hands to the scripted executor, which
+knows nothing of the documents -- in the live arm those requests go to the model.
+
+Implementation defect exposed by the loop and fixed before any live call (commit "tool schemas shown to the
+proposer ..."): on `fx_banking_l2_s2` / `_s3` (shuffles 2, 3; stopped, rows kept, not counted) the programs wrote a
+reason argument under a wrong NAME (`reason_code`), because the scripted executor had never made such a call and the
+proposer saw no example; the environment rejected 34-39 of the system's calls per stream and those requests fell to
+the scripted default. Change: the proposer is given the environment's own decision-tool schemas (argument names,
+enumerations -- what the executor is given too), a program output that does not fit them counts as an error of the
+program, and a decision the environment rejected is recorded as a known-wrong decision of that case. The three
+retail streams and `fx_banking_l2_s1` ran BEFORE this change (they had no rejected call / none of this kind); banking_l2
+is re-run after it with shuffles 2, 3, 4 (`fx2_banking_l2_s*`), reported in the next note.
+The live retail_l1 set is started now; banking_l2 and banking_l1 follow when the banking re-run is in.
