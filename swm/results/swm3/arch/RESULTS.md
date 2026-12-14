@@ -703,3 +703,31 @@ each failure.
 ## Cost, round 7
 Anthropic $4.90 of $15.00 (Haiku; run ids `arch_s7*`, `arch_c7*`, `arch_c8*`): dev $0.83, first confirmation $2.00,
 second $2.07. No DeepSeek call.
+
+# Round 8 (2026-12-13), started: counterfactual repair search -- OFFLINE check only so far (zero model calls)
+
+Built: `src/swm2/clb/repair.py` (the space of readings: a look-alike field of the same entity, a power-of-ten
+rescaling, non-positive as missing / only positive rows, a look-alike entity, a neighbouring literal; each reading
+is a shadow definition of the entity, so a winning one is directly a view version) and
+`experiments/swm3/arch/offline_repair.py`. Summary: `r8_offline_repair.json`. Not built yet: the live search, the
+auto-profile from request 1, the elimination fallback, the per-error handling report, the confirmation.
+
+The feedback of this task states the correct value in every rejected request (514 of 514 in 88 recorded runs).
+| | count |
+|---|---|
+| wrong answers | 514 |
+| the stated value was already in the final query's result (read off wrongly; nothing to search) | 66 |
+| searched | 448 (22 readings per failure on average) |
+| a single reading reproduces the stated value within 12 probes / within 80 | **154 (34%)** / 177 (40%) |
+| no single reading reproduces it | 271 (60%) |
+| two or more readings reproduce it (competing hypotheses) | 79 |
+| rank of the first reproducing reading: median; within 4 / 12 / 30 | 7; 79 / 154 / 168 |
+| winning kind | look-alike field 60, only-positive rows 49, field + rescale 37, rescale 20, literal 10, entity 1 |
+Before / after the change: 66 of 245 and 88 of 269 within budget.
+Reading: the ceiling of single-edit repair is about a third of the wrong answers. The economics are tight: a probe
+costs 1/15 of a request's reward, the first hit comes at probe 7 (median), so one repair costs about half a correct
+answer and pays only if the repaired reading prevents at least one later error; with about ten wrong answers per
+40-request run that is roughly 3 repairs and 20-25 probe queries per run (-0.04 on the mean) against the errors
+they prevent. Whether a hit is the true reading or a coincidence is not established offline (79 failures have
+competing hits). Go for a live build only with (a) cheaper ordering (look-alike field and positive-only first:
+79 hits come within 4 probes) and (b) batching several readings into one probe query.
