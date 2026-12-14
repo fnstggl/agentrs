@@ -242,3 +242,7 @@ window-0 runs, while the banking_l1 regression stream was running. Test Hidden p
 95.8 / 100.0). The continuation bar (all three streams >= 90 Hidden on both scenarios) is NOT met: window 1 is not
 run. Both results lie inside the stream-to-stream range of round 4 (46-74, 20-100) and are not called an effect;
 banking FS is lower than in round 4 (92-95). Reports: `p3x_slb_fix6_*_w0/fix6_report.txt`. Cost 1.97 USD so far.
+Regression stream banking_l1 window 0 (`p3x_slb_fix6_banking_l1_w0`, one stream): test Hidden 50.0 (16), FS 100.0
+(25); 6 of its 8 Hidden misses were decisions a supported rule gave and the system carried out. Targeted tests on
+the final tree: 160 passed, 2 xfailed. Anthropic cost of round 5: 2.16 USD (smoke 0.10, banking_l2 0.97, retail_l1
+0.90, banking_l1 0.19).
