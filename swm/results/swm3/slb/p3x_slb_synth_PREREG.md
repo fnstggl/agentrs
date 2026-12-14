@@ -109,3 +109,15 @@ program, and a decision the environment rejected is recorded as a known-wrong de
 retail streams and `fx_banking_l2_s1` ran BEFORE this change (they had no rejected call / none of this kind); banking_l2
 is re-run after it with shuffles 2, 3, 4 (`fx2_banking_l2_s*`), reported in the next note.
 The live retail_l1 set is started now; banking_l2 and banking_l1 follow when the banking re-run is in.
+
+## Progress note 2 (2026-12-14 about 09:15 UTC): the live arm runs WITHOUT the skills component
+
+The first live attempt (`p3x_slb_synth_retail_l1_w0`, three streams, arm as registered) was stopped by me after 5, 4
+and 5 served requests (no synthesis round yet, nothing decided by a program; rows kept, not counted; about 0.03 USD):
+on the shared VM (load average above 20, about 1 GB of memory free, other agents' measurements running) the
+automatic skill acquisition took up to 6 minutes per served request. Change, made before any counted result: all
+live R3P runs use `--no-skills` (run names end in `ns`): arm = R2 runtime without skills + `synth`. Nothing in the
+decision path of R3P used a skill (the system's lookups and decision calls are executed directly); what is given
+up is the executor's use of gather / act skills for its own calls, which affected effort, not decisions, in the
+earlier rounds. The plain baseline has no skills either, so R3P - plain now differs by the program ensemble only.
+Admission, sandbox and evidence classes of the skills component are untouched in the code.
