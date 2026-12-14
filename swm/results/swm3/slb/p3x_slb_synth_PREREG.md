@@ -397,3 +397,13 @@ models, and our system executes code and tools the official method interface doe
 No success threshold is registered. What would count against the fixes: a stream that loses a window after a
 resume; a retail stream stopped by its cap; a boundary never accepted or a split accepted inside a window; stale or
 budget-refused decisions with accuracy clearly below the program-unanimous ones.
+
+Launch note (p3x_slb_synth3): the section above was committed as c4f4469d0 at 22:05 UTC (the "about 22:10" in its
+title is a few minutes late; the commit time is the record) and `experiments/swm3/synth/run_synth3.sh` was started
+at 2026-12-14 22:05:55 UTC from that commit with `SWM_CODE=results/swm3/slb/p3x_slb_synth3_code`; first paid call
+22:07 UTC (three retail_l1 streams, `resumed=False`). If the session that started it ends: re-invoke
+`experiments/swm3/synth/run_synth3.sh` (streams resume from their checkpoints, written test rows are kept; work dirs
+`_runs/p3x_slb_synth3_*`; logs `/tmp/p3x_slb_synth3_*`, resumes in `/tmp/<run>/RESUMES`), then
+`python experiments/swm3/synth/report_synth2.py retail_l1 results/swm3/slb/p3x_slb_synth3_retail_l1 --plain
+/Users/beckettzahedi/Projects/agentrs-swm3-slbfix/swm/results/swm3/slb/p3x_slb_whole_r0_retail_l1 --p0
+results/swm3/slb/p3x_slb_synth_r0_retail_l1_w0` (same for banking_l2). No code change in between; caps are not raised.
