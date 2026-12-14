@@ -762,13 +762,13 @@ def test_repair_search_profile_and_misread_hold(tmp_path: Any, monkeypatch: Any)
     cls = S.make_system_class(Base, Resp, Ev)
     env = _SqlEnv()
     env.db.executescript("CREATE TABLE goods(id INTEGER, price INTEGER, price_new INTEGER, stock INTEGER);"
-                         "INSERT INTO goods VALUES (1, 1000, 1100, 5), (2, 2000, 2300, 0), (3, 3000, 3900, 7), (4, 500, 520, 2);")
+                         "INSERT INTO goods VALUES (1, 1000, 1100, 50), (2, 2000, 2300, 0), (3, 3000, 3900, 70), (4, 500, 520, 20);")
     act = lambda plan, a, c: json.dumps({"plan": plan, "uses": [], "action": a, "content": c})  # noqa: E731
     script = [
         act("look", "QUERY", "SELECT round(avg(price), 2) AS m FROM goods"), act("done", "ANSWER", "1625.0"), "nothing",
         act("raw again", "QUERY", "SELECT max(price) AS m FROM goods"),                                   # held
         act("canonical", "QUERY", "SELECT max(price_from_price_new) AS m FROM v_goods_fix"), act("done", "ANSWER", "3900"), "nothing",
-        act("list", "QUERY", "SELECT id, stock FROM goods ORDER BY id"), act("done", "ANSWER", "14"), "nothing",
+        act("list", "QUERY", "SELECT id, stock FROM goods ORDER BY id"), act("done", "ANSWER", "140"), "nothing",
         act("count", "QUERY", "SELECT count(*) AS n FROM goods"), act("done", "ANSWER", "77"), act("done", "ANSWER", "4")]
     fake = FakeLLM(script)
     import swm.llm
@@ -805,7 +805,7 @@ def test_repair_search_profile_and_misread_hold(tmp_path: Any, monkeypatch: Any)
     mem = sysm.stores.render()
     assert "READINGS THE SYSTEM FOUND" in mem and "goods.price_new in place of goods.price" in mem and "v_goods_fix" in mem
     # request 3: the stated value stood in the result -> a mis-read, no search
-    assert serve("i3", "how much stock has the first of the goods?", "INCORRECT.\nYour answer: 14\nCorrect answer: 5", Q("n", "i4")) == ["QUERY", "ANSWER"]
+    assert serve("i3", "how much stock has the first of the goods?", "INCORRECT.\nYour answer: 140\nCorrect answer: 50", Q("n", "i4")) == ["QUERY", "ANSWER"]
     L = sysm.stores.state["sem"]
     assert L["rep"]["misreads"][-1]["class"] == "not_in_result" and not L["rep"]["jobs"]
     # request 4: the same way of reading off is about to recur -> held once

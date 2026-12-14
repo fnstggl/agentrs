@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .semantic import SqlInterface, empty_state, same_value, sql_idents
+from .semantic import SqlInterface, empty_state, same_value, sql_idents, sql_tokens
 
 NUMERIC = ("int", "real", "num", "dec", "float", "doub")
 
@@ -56,6 +56,21 @@ def _shadow(e: str, fields: dict[str, str], repl: dict[str, str], where: str = "
     return f"SELECT {cols} FROM main.{e}" + (f" WHERE {where}" if where else "")
 
 
+def join_keys(action: str) -> set[str]:
+    """Fields compared for equality with another identifier (join keys): rescaling or filtering them is no reading
+    of a quantity, and it makes the action slow (no index)."""
+    toks = [(k, t) for k, t in sql_tokens(action)]
+    out: set[str] = set()
+    for i, (k, t) in enumerate(toks):
+        if k == "op" and t == "=" and 0 < i < len(toks) - 1 and toks[i - 1][0] == "id":
+            j = i + 1
+            while j + 2 < len(toks) and toks[j][0] == "id" and toks[j + 1][1] == ".":
+                j += 2
+            if toks[j][0] == "id" and toks[j][1].lower() not in ("select", "case", "null", "true", "false", "cast", "date", "datetime", "strftime", "lower", "upper"):
+                out |= {toks[i - 1][1].lower(), toks[j][1].lower()}
+    return out
+
+
 def _v(kind: str, what: str, entity: str, field: str, shadow: dict[str, str] | None, **kw: Any) -> dict[str, Any]:
     return {"kind": kind, "what": what, "entity": entity, "field": field, "shadow": shadow, **kw}
 
@@ -76,10 +91,16 @@ def variants(action: str, schema: dict[str, dict[str, str]], limit: int = 200,
 
     def sname(k: float) -> str:
         return ("x%d" % round(k)) if k >= 1 else ("div%d" % round(1 / k))
+    keys = join_keys(action)
     for e in ents:
         fl = schema[e]
         used = [f for f in fl if f.lower() in ids]
         for f in used:
+            if f.lower() in keys:                                    # a join key: only its look-alike is a reading
+                for g in lookalike_fields(f, fl):
+                    tiers[4].append(_v("field", f"{e}.{f} <- {e}.{g}", e, f, {e: _shadow(e, fl, {f: g})}, other=g, expr=g,
+                                       canon=f"{f}_from_{g}"))
+                continue
             for g in lookalike_fields(f, fl):                        # a look-alike field carries the quantity
                 tiers[0].append(_v("field", f"{e}.{f} <- {e}.{g}", e, f, {e: _shadow(e, fl, {f: g})}, other=g, expr=g,
                                    canon=f"{f}_from_{g}"))
@@ -154,6 +175,8 @@ REL = 0.005              # a reading reproduces the stated value when a cell of 
 BATCH = 12               # readings per probe action
 TIME_S = 5.0             # ... fewer when the rejected action itself was slow (the batch runs it once per reading)
 SAMPLE = 20000           # rows per entity read by a profile probe
+PROFILE_ENTS = 6         # entities per profile probe (the touched one, its look-alikes, then others not yet profiled)
+PROFILE_FIELDS = 60      # fields per entity in a profile probe
 _STATED = re.compile(r"(?:correct|expected|right|true)\s+(?:answer|value|result)(?:\s+(?:was|is))?\s*[:=]\s*(.+)", re.I)
 _ISO = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*"
 _OTHER = "[0-9][0-9]?[0-9][0-9]?[0-9][0-9][0-9][0-9]*"
@@ -161,6 +184,13 @@ SCHEMA_SQL = ("SELECT m.name AS k, group_concat(p.name || ':' || p.type, ' ;; ')
               "pragma_table_info(m.name) p WHERE m.type = 'table' AND m.name NOT LIKE 'sqlite_%' GROUP BY m.name")
 _NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,60}$")
 STATS = ("nn", "nd", "types", "avg", "min", "max", "nonpos", "iso", "tdate", "eps", "epms", "vals")
+
+
+def batch_size(dt: float, batch: int = 0) -> int:
+    """Readings per probe from the seconds the rejected action took (net of the harness's own time per action): the
+    probe runs the action once per reading and must stay under the environment's time limit."""
+    b = batch or BATCH
+    return max(2, min(b, int(TIME_S / max(0.02, dt))))
 
 
 def stated_value(feedback: str) -> str | None:
@@ -268,7 +298,7 @@ def profile_sql(ents: list[str], schema: dict[str, dict[str, str]]) -> str:
     parts = []
     for e in ents:
         fs = []
-        for f in schema[e]:
+        for f in list(schema[e])[:PROFILE_FIELDS]:
             num = f"CASE WHEN typeof({f}) IN ('integer', 'real') THEN {f} END"
             st = [f"count({f})", f"count(DISTINCT {f})", f"group_concat(DISTINCT typeof({f}))", f"round(avg({num}), 4)",
                   f"min({num})", f"max({num})", f"sum({num} <= 0)", f"sum(typeof({f}) = 'text' AND {f} GLOB '{_ISO}')",
@@ -293,7 +323,7 @@ def parse_profile(obs: str, ents: list[str], schema: dict[str, dict[str, str]]) 
     kv = kv_lines(obs)
     for e in ents:
         parts = [x.strip() for x in kv.get(e, "").split(SEP.strip())]
-        if len(parts) != len(schema[e]) + 1:
+        if len(parts) != len(list(schema[e])[:PROFILE_FIELDS]) + 1:
             continue
         fields = {}
         for f, cell in zip(schema[e], parts[1:]):
@@ -351,6 +381,7 @@ def candidates(profile: dict[str, Any], schema: dict[str, dict[str, str]], limit
             if o not in profile or (o, e) in done:
                 continue
             done.add((e, o))
+            pair: list[tuple[str, str]] = []
             for f, a in fl.items():
                 b = profile[o]["fields"].get(f)
                 if not b or not a["nn"] or not b["nn"]:
@@ -365,8 +396,10 @@ def candidates(profile: dict[str, Any], schema: dict[str, dict[str, str]], limit
                 if a["vals"] and b["vals"] and a["vals"] != b["vals"] and max(a["nd"], b["nd"]) <= 6:
                     diff.append(f"values ({', '.join(a['vals'])} vs {', '.join(b['vals'])})")
                 if diff:
-                    out.append({"entity": e, "fields": [f], "other": o, "kind": "across",
-                                "text": f"{f} differs between {e} and {o} in " + "; ".join(diff)})
+                    pair.append((f, "; ".join(diff)))
+            if pair:                                 # one entry per pair of look-alike entities
+                out.append({"entity": e, "fields": [f for f, _ in pair], "other": o, "kind": "across",
+                            "text": (f"look-alike of {o}, but the same field differs: " + " | ".join(f"{f}: {d}" for f, d in pair))[:420]})
     rank = {"across": 0, "scale": 1, "encoding": 2, "lookalike": 3, "nonpositive": 4}
     out.sort(key=lambda c: rank[c["kind"]])
     return out[:limit]
@@ -381,7 +414,7 @@ def classify_misread(ans: str, want: str, cols: list[str], rows: list[list[str]]
     """The stated value was IN the supporting result and the answer was still rejected: how was it read off wrongly?
     None when the stated value is not in the result."""
     where = [(i, j) for i, r in enumerate(rows) for j, c in enumerate(r) if c != "NULL" and same_value(c, want, rel=REL)]
-    if not where:
+    if not where or (weak(want) and sum(len(r) for r in rows) > 6):   # a small whole number stands in any larger result
         return None
     fa, fw = _f(_norm(ans)), _f(_norm(want))
     if _norm(ans) == _norm(want) or (fa is not None and fw is not None and (
@@ -523,7 +556,7 @@ class Repair:
                 vs = variants(job["q"], s["schema"], profile=s["profile"])
                 if job.get("drop"):
                     vs = [v for v in vs if not any(d in sql_idents(" ".join((v["shadow"] or {}).values()) + " " + v["action"]) for d in job["drop"])]
-                n = max(2, min(BATCH, int(TIME_S / max(0.05, float(job.get("dt") or 0.1)))))
+                n = batch_size(float(job.get("dt") or 0.1))
                 items = vs[job.get("done", 0):job.get("done", 0) + n]
                 if not items:
                     self._close(job, "unrepaired", "no reading to try: the final action names no profiled entity" if not vs
@@ -539,7 +572,8 @@ class Repair:
             if ents:
                 for e in list(ents):
                     ents += [o for o in lookalike_entities(e, s["schema"]) if o not in s["profile"] and o not in ents]
-                ents = ents[:4]
+                ents += [o for o in s["schema"] if o not in s["profile"] and o not in ents]   # the probe is paid for: fill it
+                ents = ents[:PROFILE_ENTS]
                 return {"kind": "profile", "sql": profile_sql(ents, s["schema"]), "ents": ents}
         return None
 
@@ -672,6 +706,9 @@ class Repair:
         """Called once per graded request: elimination of open hypotheses by the reading the final action went
         through; provenance of adopted readings; for a rejection, the mis-read record or a queued search."""
         s, row = self.s, {}
+        dts = [float(st["dt"]) for st in steps if st.get("dt") is not None and not st.get("system")]
+        if dts:                                      # the fastest action seen so far: what the harness itself takes
+            s["dt_min"] = min(dts + ([float(s["dt_min"])] if s.get("dt_min") is not None else []))
         last = None
         for st in steps:
             if st.get("system") or st.get("skipped") or re.search(r"\bERROR\b", str(st.get("obs", ""))[:400]):
@@ -747,7 +784,8 @@ class Repair:
             return {**row, "class": "misread", "misread": cls}
         s["jobs"] = [j for j in s["jobs"] if j["status"] == "queued"][-2:] + [{
             "t": t, "request": gist(request), "q": q, "want": want, "cols": cols, "ans": str(final_value)[:60],
-            "dt": float(last.get("dt") or 0.1), "status": "queued", "views": dict(last.get("views") or {})}]
+            "dt": max(0.02, float(last.get("dt") or 0.1) - float(s.get("dt_min") or 0.0)), "status": "queued",
+            "views": dict(last.get("views") or {})}]
         return {**row, "class": "queued"}
 
     def misread_hold(self, steps: list[dict[str, Any]], final_value: str, held: set[str]) -> tuple[str, str] | None:
@@ -822,7 +860,7 @@ class Repair:
             for h in hy[-3:]:
                 out.append(f"- requests like \"{h['request']}\" (t={h['t']}, rejected): the stated value is reproduced by EITHER "
                            + " OR ".join(f"({chr(97 + i)}) {describe(r)}" for i, r in enumerate(x for x in h["readings"] if x["alive"])))
-            out += [f"- {c['entity']}: {c['text']}" for c in ca[:8]]
+            out += [f"- {c['entity']}: {c['text']}" for c in ca[:10]]
         if learner:
             if s["misreads"]:
                 cnt: dict[str, int] = {}

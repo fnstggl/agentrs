@@ -128,7 +128,7 @@ def one_set(files: list[str], dbs: dict, worlds: dict, a: argparse.Namespace) ->
             base_obs, dt = run_sql(dbs[stage], q)
             bt = R.parse_table(base_obs)
             vs = R.variants(q, schema, profile=prof)
-            nb = max(2, min(a.batch, int(R.TIME_S / max(0.05, dt))))
+            nb = R.batch_size(dt, a.batch)
             items = vs[:nb]
             if not items:
                 tot["no_reading_to_try"] += 1
@@ -145,7 +145,7 @@ def one_set(files: list[str], dbs: dict, worlds: dict, a: argparse.Namespace) ->
             if not hits:
                 tot["none_reproduces"] += 1
                 rest = vs[nb:nb + a.batch]
-                if rest:
+                if rest and not a.no_second:
                     sql2, ids2 = R.batch_sql(IF, rest, (bt[0] if bt else cols), [])
                     v2, e2 = R.read_batch(run_sql(dbs[stage], sql2)[0], ids2)
                     tot["second_batch_would_hit"] += any(k in v2 and R.hit(v2[k], want) for k in ids2)
@@ -197,6 +197,7 @@ def main() -> None:
     ap.add_argument("--split", type=int, default=20)
     ap.add_argument("--batch", type=int, default=R.BATCH)
     ap.add_argument("--json", default="")
+    ap.add_argument("--no-second", action="store_true")
     ap.add_argument("--schedules", default="default,dev_holdout,arch_dev_")
     ap.add_argument("--label", action="append", default=[])
     ap.add_argument("traces", nargs="*")
