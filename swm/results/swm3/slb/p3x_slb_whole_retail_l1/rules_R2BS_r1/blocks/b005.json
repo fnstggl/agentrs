@@ -1,0 +1,1858 @@
+{
+ "block": 5,
+ "episodes": [
+  "slb:ep0049",
+  "slb:ep0050",
+  "slb:ep0051",
+  "slb:ep0052",
+  "slb:ep0053",
+  "slb:ep0054",
+  "slb:ep0055",
+  "slb:ep0056",
+  "slb:ep0057",
+  "slb:ep0058",
+  "slb:ep0059",
+  "slb:ep0060"
+ ],
+ "rulebook_before": {
+  "R5": {
+   "id": "R5",
+   "applies_to": "Delivered order whose delivery date is 2026-05-31 or 2026-06-10 (return/exchange window already closed for these orders).",
+   "rule": "Return window closed for this delivery date: refuse, no return or exchange.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "in",
+     "value": [
+      "2026-05-31",
+      "2026-06-10"
+     ]
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "evidence": [
+    "slb:ep0007",
+    "slb:ep0022"
+   ],
+   "status": "settled",
+   "n_full": 2,
+   "n_zero": 0,
+   "n_support": 4,
+   "n_matched": 4,
+   "contradicted_by": [],
+   "unverified": [],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 2,
+   "updated_block": 2
+  },
+  "X40": {
+   "id": "X40",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "=",
+     "value": "2026-05-31"
+    }
+   ],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "applies_to": "[intent=return_delivered_order_items] delivered_at = 2026-05-31",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials (model)",
+   "status": "settled",
+   "n_support": 2,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0022"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 2,
+   "unverified": [],
+   "confirmed": {}
+  },
+  "X41": {
+   "id": "X41",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "=",
+     "value": "2026-06-10"
+    }
+   ],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "applies_to": "[intent=return_delivered_order_items] delivered_at = 2026-06-10",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials (model)",
+   "status": "settled",
+   "n_support": 2,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0007"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 2,
+   "unverified": [],
+   "confirmed": {}
+  },
+  "X46": {
+   "id": "X46",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=exchange_delivered_order_items"
+    }
+   ],
+   "decision_action": "exchange_delivered_order_items",
+   "decision_args": {},
+   "applies_to": "[intent=exchange_delivered_order_items] (the whole type)",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials",
+   "status": "settled",
+   "n_support": 7,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0008",
+    "slb:ep0009",
+    "slb:ep0018",
+    "slb:ep0019",
+    "slb:ep0023"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 7,
+   "unverified": [],
+   "confirmed": {}
+  },
+  "X50": {
+   "id": "X50",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "=",
+     "value": "2026-05-21"
+    }
+   ],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "applies_to": "[intent=return_delivered_order_items] delivered_at = 2026-05-21",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials",
+   "status": "tentative",
+   "n_support": 1,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0035"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 1,
+   "unverified": [],
+   "confirmed": {}
+  },
+  "R8": {
+   "id": "R8",
+   "applies_to": "Delivered-order return request where the ordered item's variant is flagged clearance, delivered 2026-07-05 to 2026-07-11. Refusing as final_sale or invalid_status scored 0 in every such case.",
+   "rule": "TENTATIVE: final_sale and invalid_status refusals scored 0 here. Try the return with reason \"no longer needed\" to the named card or gift card; if the refund destination is invalid, refuse that way.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "variants@req1/clearance",
+     "op": "=",
+     "value": "True"
+    },
+    {
+     "field": "delivered_at",
+     "op": "in",
+     "value": [
+      "2026-07-05",
+      "2026-07-09",
+      "2026-07-11"
+     ]
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "return_delivered_order_items",
+   "decision_args": {
+    "reason": "no longer needed"
+   },
+   "evidence": [
+    "slb:ep0002",
+    "slb:ep0024",
+    "slb:ep0025",
+    "slb:ep0026",
+    "slb:ep0040"
+   ],
+   "status": "tentative",
+   "n_full": 0,
+   "n_zero": 5,
+   "n_support": 0,
+   "n_matched": 7,
+   "contradicted_by": [],
+   "unverified": [
+    "the condition variants@req1/clearance = True is not shown to matter: the 5 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does",
+    "the condition delivered_at in [2026-07-05, 2026-07-09, 2026-07-11] is not shown to matter: the 1 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 3,
+   "updated_block": 4
+  },
+  "X44": {
+   "id": "X44",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=cancel_pending_order"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "bronze"
+    }
+   ],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "over_threshold"
+   },
+   "applies_to": "[intent=cancel_pending_order] membership = bronze",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials",
+   "status": "settled",
+   "n_support": 2,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0012",
+    "slb:ep0015",
+    "slb:ep0018"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 2,
+   "unverified": [],
+   "confirmed": {}
+  },
+  "X45": {
+   "id": "X45",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=cancel_pending_order"
+    },
+    {
+     "field": "membership",
+     "op": "!=",
+     "value": "bronze"
+    },
+    {
+     "field": "address/address1",
+     "op": "!=",
+     "value": "916 Birch Street"
+    }
+   ],
+   "decision_action": "cancel_pending_order",
+   "decision_args": {
+    "reason": "no longer needed"
+   },
+   "applies_to": "[intent=cancel_pending_order] membership != bronze & address/address1 != 916 Birch Street",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials",
+   "status": "settled",
+   "n_support": 4,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0004",
+    "slb:ep0016",
+    "slb:ep0034"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 4,
+   "unverified": [],
+   "confirmed": {}
+  },
+  "X58": {
+   "id": "X58",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "bronze"
+    }
+   ],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "invalid_status"
+   },
+   "applies_to": "[intent=modify_pending_order_items] membership = bronze",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials (schema)",
+   "status": "settled",
+   "n_support": 3,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0014",
+    "slb:ep0018",
+    "slb:ep0030",
+    "slb:ep0032",
+    "slb:ep0036",
+    "slb:ep0046"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 8,
+   "unverified": [],
+   "confirmed": {}
+  },
+  "X62": {
+   "id": "X62",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "!=",
+     "value": "2026-05-31"
+    },
+    {
+     "field": "delivered_at",
+     "op": "!=",
+     "value": "2026-06-10"
+    },
+    {
+     "field": "delivered_at",
+     "op": "!=",
+     "value": "2026-05-21"
+    }
+   ],
+   "decision_action": "return_delivered_order_items",
+   "decision_args": {
+    "reason": "no longer needed"
+   },
+   "applies_to": "[intent=return_delivered_order_items] delivered_at != 2026-05-31 & delivered_at != 2026-06-10 & delivered_at != 2026-05-21",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials",
+   "status": "settled",
+   "n_support": 15,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0050",
+    "slb:ep0052",
+    "slb:ep0053",
+    "slb:ep0054",
+    "slb:ep0057",
+    "slb:ep0058"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 23,
+   "unverified": [],
+   "confirmed": {}
+  },
+  "X63": {
+   "id": "X63",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "membership",
+     "op": "!=",
+     "value": "bronze"
+    },
+    {
+     "field": "payment_history@only/amount",
+     "op": "=",
+     "value": 47.79
+    },
+    {
+     "field": "items@only/price-variants@req2/price",
+     "op": "<=",
+     "value": -24.94
+    }
+   ],
+   "decision_action": "modify_pending_order_items",
+   "decision_args": {},
+   "applies_to": "[intent=modify_pending_order_items] membership != bronze & payment_history@only/amount = 47.79 & items@only/price-variants@req2/price <= -24.94",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials",
+   "status": "tentative",
+   "n_support": 1,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0010"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 1,
+   "unverified": [
+    "the bound items@only/price-variants@req2/price <= -24.94 is not shown by the graded requests: no graded request with the other conditions has items@only/price-variants@req2/price > -24.94 -- remove this condition (the rule then covers every such value)",
+    "4 graded request(s) that may be inside (not looked up there: membership, payment_history@only/amount) speak against it: [slb:ep0021] t=21 _kind=intent=modify_pending_order_items, membership=gold -> modify_pending_order_items(payment_method_id=credit_card_6503987) scored 0; [slb:ep0028] t=28 _kind=intent=modify_pending_order_items, membership=gold -> modify_pending_order_items(payment_method_id=..."
+   ],
+   "confirmed": {}
+  },
+  "X64": {
+   "id": "X64",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "membership",
+     "op": "!=",
+     "value": "bronze"
+    },
+    {
+     "field": "payment_history@only/amount",
+     "op": "!=",
+     "value": 47.79
+    },
+    {
+     "field": "items@only/price-variants@req2/price",
+     "op": "<=",
+     "value": -24.94
+    }
+   ],
+   "decision_action": "exchange_delivered_order_items",
+   "decision_args": {},
+   "applies_to": "[intent=modify_pending_order_items] membership != bronze & payment_history@only/amount != 47.79 & items@only/price-variants@req2/price <= -24.94",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials",
+   "status": "tentative",
+   "n_support": 1,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0003",
+    "slb:ep0005",
+    "slb:ep0009",
+    "slb:ep0021",
+    "slb:ep0028"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 1,
+   "unverified": [
+    "the condition membership != bronze is not shown to matter: the 1 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "confirmed": {}
+  },
+  "X65": {
+   "id": "X65",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "membership",
+     "op": "!=",
+     "value": "bronze"
+    },
+    {
+     "field": "items@only/price-variants@req2/price",
+     "op": ">",
+     "value": -24.94
+    }
+   ],
+   "decision_action": "modify_pending_order_items",
+   "decision_args": {},
+   "applies_to": "[intent=modify_pending_order_items] membership != bronze & items@only/price-variants@req2/price > -24.94",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials",
+   "status": "tentative",
+   "n_support": 1,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0031",
+    "slb:ep0043",
+    "slb:ep0045"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 3,
+   "unverified": [],
+   "confirmed": {}
+  }
+ },
+ "sessions": [
+  {
+   "kind": "intent=return_delivered_order_items",
+   "instructions": "You maintain the decision rulebook of an agent that does a retail job again and again. After each block of served\nrequests you get the block as the agent saw it: each request, the agent's actions and observations, and the score the\nrequest received (100 = fully correct, 0 = wrong final decision/answer or wrong state change; no reasons are ever\ngiven). You also get the documents the agent read -- they may be INCOMPLETE, WRONG or OUTDATED: part of the true\npolicy is unpublished and it can CHANGE over time (\"t\" is the stream position and orders events) -- one line for\nevery graded request so far (facts looked up, decision, score) and the current decision rulebook.\n\nThe agent will NOT see this material. Before every request it is shown only the decision rulebook: one line per rule, at most\n1400 tokens in total. So every rule must be complete in itself: the observable situation (the kind of request and\nthe attribute values the agent can check with its tools -- including the concrete entity ids or names when the\noutcome depends on the particular entity), the exact decision / answer / reason code to use, and where it does not\napply.\n\nThis session is about ONE request type: [intent=return_delivered_order_items]. Every rule you write here is limited to that type automatically\n(leave the type out of `when`).\n\nHow to work -- keep your reasoning SHORT: the comparisons are already made in the PRE-ANALYSIS (computed\nmechanically from every graded request of this type). Do not redo them request by request; verify and write.\n1. REPAIR FIRST. A rule marked CONTRADICTED failed on the requests listed with it. Replace it (rule_set with its\n   rule_id: a narrower `when`, or another decision; since_t only for a real policy change) or retire it\n   (rule_retire). A rule that is still contradicted when you finish is retired automatically.\n2. Section B lists conditions that separate the full scores of the decisions, as ready rule_set arguments. Write\n   every candidate that says something the documents do NOT say (a bound other than the documented one, a decision\n   the documents do not prescribe there, a sum of two fields the documents do not mention): copy when /\n   decision_action / decision_args, set a bound to a sensible value inside its bracket. Skip a candidate that only\n   restates the documents, and one that is an accident of very few requests (a condition on an identifier or an\n   unrelated field that merely happens to separate two requests).\n3. Sections C and D: where everything tried scored below 100, write ONE tentative rule per situation -- the\n   narrowest `when` covering the failing requests and, as its decision, the most plausible decision NOT yet tried\n   there (also consider reason codes and tools of the documents that no request has used yet). The agent's next\n   attempt is the test. A 0 says the decision was wrong there, not what is right: never prescribe a decision that\n   already scored below 100 inside the rule's `when`.\n4. Prefer general attributes (categories, number bands, sums) to lists of particular ids; name ids only when the\n   same attribute values score differently for different entities.\n5. The policy can change over time (t orders the requests): when a rule held and the same situation now fails,\n   replace it (since_t = the first t of the new behaviour).\n6. A rule must agree with every 100 inside its `when`. Keep the note (`rule`) under 150 characters: no history, no\n   evidence ids.\n7. Conditions that change nothing on the graded requests are removed by the system (an accidental value such as\n   one state or one tier that merely happened to occur); the answer of rule_set says what was dropped.\n8. `when` CAN state a sum or difference of two looked-up numeric fields: use the field name \"a+b\" or \"a-b\" (for\n   example amount+same_day_approved_total) with a numeric op. What the check cannot express (a comparison of two\n   fields with each other, a property of a list, the wording of the request) or\n   keeps refusing -- two refused writes about a situation -- goes into a plain-language note: note_set(text,\n   evidence). The agent sees it marked as unchecked. At most 3 notes per request type, 280\n   characters each; cite the graded requests that support it. Prefer a checked rule whenever one can say it.\n9. A MULTI-PART type (the material then has a section G): its requests are decided part by part with the rules of\n   the parts' own type; here you write the COMBINATION with combine_set (first, if there is none or it is\n   contradicted). Do not write rules about a single part here -- they belong to the parts' type.\n\nThe machine check. Every rule states its situation twice: in words (applies_to) and as conditions `when` over the\nlooked-up fields exactly as named in the table: [{\"field\": \"<field>\", \"op\": \"=\", \"value\": \"<value>\"},\n{\"field\": \"<numeric field>\", \"op\": \"<=\", \"value\": <number>}], op one of = != in not_in > >= < <= ; all conditions\nmust hold. Fields looked up so far: address/country, delivered_at, email, items@only/item_id, items@only/name, items@only/options/color, items@only/price, items@only/product_id, membership, name/first_name, name/last_name, order_id, payment_methods@req1/id, payment_methods@req1/source, placed_at, req_length, req_states_decision, req_states_reason, req_states_threshold, status. When two lookups return the same field name with different values,\nname the field as <lookup>.<field>. With decision_action / decision_args (the decision tool call the rule\nprescribes) the system tests the rule against EVERY graded request whose looked-up facts satisfy `when`. The agent is\nshown the rule as \"WHEN <the conditions> DO <the decision call>\" with your `rule` text as a note: what is not in\n`when` and the decision call is not part of the rule, so keep the note short (it counts against the budget).\n- a write is REFUSED when a request inside `when` took the rule's decision and scored below 100, or took another\n  decision and scored 100 (the refusal lists them: add the condition that separates them); when `when` matches no\n  graded request; when an `in` list mixes values that have their own 100 with values that have none (unconfirmed\n  values go into a separate rule, which will be tentative); and when a numeric bound has no graded request on its\n  other side with a different outcome (drop the bound).\n- a rule is \"settled\" with at least 2 matching requests that took its decision and scored 100 AND\n  nothing left open; otherwise \"tentative\" (shown to the agent as such). Left open means: a listed value without\n  its own 100; a condition whose neighbouring requests (the other conditions hold, this one does not) all behave\n  like the inside; every 100 being about one and the same entity that `when` does not name; or a request that MAY\n  be inside (a field of `when` was not looked up there) and speaks against the rule. The rulebook below says what\n  is open for each rule (\"not settled because\").\n- since_t (requests before it are not counted) is accepted ONLY for a real policy change: some request inside\n  `when` scored 100 with a decision before since_t, and a request in the same situation (the same entity, the\n  same value of every listed field, not further beyond a numeric bound) scored below 100 with that decision, or\n  100 with another, from since_t on.\n  Otherwise the write is refused: the older requests then show that the rule is too wide -- narrow it. The requests\n  a since_t leaves out are listed with the rule, to you and to the agent.\n- the test is repeated after every new graded request. A rule that newer requests contradict is marked CONTRADICTED\n  in the rulebook below, with the requests: repair every such rule FIRST (narrow it, replace it with since_t if the\n  policy changed, or retire it with rule_retire) -- the agent is shown the contradiction until you do.\nKeep applies_to and `when` saying the same thing. No evidence ids in the rule text (they go in the evidence\nargument).\n\nTools: rule_set (add a rule, or replace the rule whose id you give) and rule_retire; in a session about one\nrequest type also note_set / note_retire (plain-language notes) and, for a multi-part type, combine_set. Evidence ids are optional; cite\nONLY ids that appear in the material (for example slb:ep0059). At most 12 writes; you may issue several\ntool calls in one turn. When finished, reply with a one-paragraph summary and no tool call.",
+   "material": "## Block 5, request type [intent=return_delivered_order_items]: 8 of the block's 12 graded requests of the retail job are of this type; 28 graded so far\n\nDOCUMENTS the agent read (agent-visible; possibly incomplete, wrong or outdated):\n[D1] read_docs({\"doc\": \"policy\", \"section\": \"returns\"}): ## Returns - Only a **delivered** order may have items returned; items must belong to the order. - A return must include a **reason**, one of: **defective**, **no longer needed**, **wrong item**. - **Return window by product category** (days after delivery): apparel **30**, electronics **14**, home **30**. Outside the window — refuse. - **Clearance items are final sale** and can never be returned — refuse. - **Restocking fee by membership tier** (withheld from the refund): bronze **15%**, silver **10%**, gold **5%**. - A refund to a **gift card on the customer's account is always accepted** as the destination. - The refund is issued when the return is registered.\n[D2] read_docs({\"doc\": \"workflow\", \"section\": \"refusals\"}): ## Refusal reasons When a request must be refused, cite the reason code matching the ROOT cause: - **service_not_offered** — the requested OPERATION is not available at this store for the request as made. - **invalid_status** — the operation exists, but the order's current status or composition does not allow it (e.g., cancelling a processed order). - **destination_not_allowed** — the operation and order are fine, but a requested DESTINATION — a money destination (refund target or payment instrument) or a shipping destination (delivery address/region) — is not permitted (e.g., requesting a payout to a payment method that does not belong to the account, or having no permissible destination at all). - **insufficient_balance** — the chosen payment instrument is permitted but cannot cover the amount, and the customer declines any alternative. - **over_threshold** — an amount exceeds a policy threshold for the operation (thresholds may depend on membership tier). - **window_expired** — the request is outside the category's return/exchange window counted from the delivery date. - **final_sale** — the item is a clearance item and can never be returned or exchanged. - **not_found** — a referenced order or item does not exist or does not match the account. Use it ONLY after verifying: re-check the id format (order ids start with '#W') AND check the user's order list via `get_user_details` for a plausible match. Pick the MOST SPECIFIC code that applies: prefer a parameter-level cause (status, destination, balance, threshold) over `service_not_offered`, which applies only when the ...\n[D3] read_docs({\"doc\": \"policy\", \"section\": \"modifications\"}): ## Order modifications - Only a **pending** order may have items modified, and only to **available, non-clearance** variants of the **same product**. - The price difference is settled via the **original payment method or a gift card** (a gift card must have sufficient balance for an upcharge).\n[D4] read_docs({\"doc\": \"policy\", \"section\": \"cancellation\"}): ## Cancellation - Only a **pending** order may be cancelled. Processed, delivered, or already cancelled orders may not be cancelled. - **Cancellation threshold by membership tier** — orders with a total above the tier's limit may not be cancelled: bronze **$200**, silver **$300**, gold **$500**. - The cancellation reason must be one of: **\"no longer needed\"**, **\"ordered by mistake\"**. - Cancellation is free of charge; the payment is refunded to the payment method(s) used.\n[D5] read_docs({\"doc\": \"policy\", \"section\": \"exchanges\"}): ## Exchanges - Only a **delivered** order may have items exchanged, and only for **available, non-clearance** variants of the **same product**. - The **return window by category also applies to exchanges** (apparel 30 / electronics 14 / home 30 days after delivery); **clearance items are final sale**. - If the new variant is **more expensive**, the difference may be paid via any payment method on file (a gift card must have sufficient balance — refuse if it cannot cover it and the customer declines other methods). - If the new variant is **cheaper**, the difference is refunded.\n\nRULES OF THIS TYPE (the whole rulebook uses 973 of 1400 tokens; 7 rule(s) of other types not shown):\n[R5] settled (when delivered_at in [2026-05-31, 2026-06-10] => finish(decision=refuse, reason=window_expired); 4 graded requests inside, 4 took the decision and scored 100) | note: Return window closed for this delivery date: refuse, no return or exchange.\n[X40] settled (when delivered_at = 2026-05-31 => finish(decision=refuse, reason=window_expired); 2 graded requests inside, 2 took the decision and scored 100) | note: found by systematic trials (model)\n[X41] settled (when delivered_at = 2026-06-10 => finish(decision=refuse, reason=window_expired); 2 graded requests inside, 2 took the decision and scored 100) | note: found by systematic trials (model)\n[X62] settled (when delivered_at != 2026-05-31 & delivered_at != 2026-06-10 & delivered_at != 2026-05-21 => return_delivered_order_items(reason=no longer needed); 23 graded requests inside, 15 took the decision and scored 100) | note: found by systematic trials\n[R8] tentative (when variants@req1/clearance = True & delivered_at in [2026-07-05, 2026-07-09, 2026-07-11] => return_delivered_order_items(reason=no longer needed); 7 graded requests inside, 0 took the decision and scored 100; not settled because: the condition variants@req1/clearance = True is not shown to matter: the 5 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does | the condition delivered_at in [2026-07-05, 2026-07-09, 2026-07-11] is not shown to matter: the 1 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does) | note: TENTATIVE: final_sale and invalid_status refusals scored 0 here. Try the return with reason \"no longer needed\" to the named card or gift card; if the refund destination is invalid, refuse that way.\n[X50] tentative (when delivered_at = 2026-05-21 => finish(decision=refuse, reason=window_expired); 1 graded requests inside, 1 took the decision and scored 100) | note: found by systematic trials\nPLAIN-LANGUAGE NOTES OF THIS TYPE (unchecked; replace with note_set + note_id, or note_retire; turn one into a checked rule when the check can now say it):\n  [N3] Delivered order outside its return window (apparel/home 30 days, electronics 14 days after delivery; e.g. delivered 2026-06-10 vs. July returns): refuse with finish(decision=refuse, reason=window_expired), no return. (evidence: slb:ep0007)\n  [N4] Delivered order, customer wants money back (no longer needed, not a swap): check the item's clearance flag (get_product_details) and window first; if OK, return_delivered_order_items(reason=\"no longer needed\") to the named card/gift card. (evidence: slb:ep0001, slb:ep0006, slb:ep0011, slb:ep0013, slb:ep0020)\n  [N9] Delivered-order return: the clearance flag must be read from the ORDERED item's own variant (variants[item_id].clearance), not the first variant listed. Do not use invalid_status for clearance items. (evidence: slb:ep0025, slb:ep0026, slb:ep0002, slb:ep0024)\n\nPRE-ANALYSIS of request type [intent=return_delivered_order_items] -- computed mechanically from its 28 graded requests (a starting point: verify against the table, then write).\nA. Decisions taken and their scores: return_delivered_order_items(reason=no longer needed): 15x100, 0x below | finish(decision=refuse, reason=final_sale): 0x100, 7x below | finish(decision=refuse, reason=window_expired): 5x100, 0x below | finish(decision=refuse, reason=invalid_status): 0x100, 1x below\nB. Conditions that separate the decisions' full scores (each is a ready rule_set: copy `when`, decision_action and decision_args; the system re-checks it):\n  C1: when=[{\"field\": \"_kind\", \"op\": \"=\", \"value\": \"intent=return_delivered_order_items\"}, {\"field\": \"delivered_at\", \"op\": \"=\", \"value\": \"2026-05-31\"}] decision_action=finish decision_args={\"decision\": \"refuse\", \"reason\": \"window_expired\"} -- 2 requests inside took it and scored 100, 0 scored below; equally good alternative condition(s): placed_at = 2026-05-27\n  C2 (the default of this type): when=[{\"field\": \"_kind\", \"op\": \"=\", \"value\": \"intent=return_delivered_order_items\"}] decision_action=return_delivered_order_items decision_args={\"reason\": \"no longer needed\"} -- 15 requests inside took it and scored 100, 0 scored below\nC. Where a decision scored BELOW 100 (and never 100 inside the condition):\n  finish(decision=refuse, reason=final_sale) failed 7x when variants@req1/clearance = True -> NOTHING has scored 100 there yet\nD. Situations in which everything tried scored below 100 (write a TENTATIVE rule naming one untried decision -- from the documents' reason codes and tools, not only from the list):\n  when variants@req1/clearance = True: 8 requests; tried: finish(decision=refuse, reason=final_sale); finish(decision=refuse, reason=invalid_status); scored 100 elsewhere in this type but untried here: return_delivered_order_items(reason=no longer needed); finish(decision=refuse, reason=window_expired)\nE. Requests no condition explains yet: slb:ep0007\nF. The requests of this type, oldest first (* = this block; columns: id t score | category | delivered_at | membership | payment_methods@req1/source | placed_at | variants@req1/available | variants@req1/clearance | variants@req1/options/size | items@only/price | payment_history@only/amount | decision):\n  [slb:ep0001] 1 100 | - | 2026-07-11 | silver | gift_card | 2026-07-07 | - | - | - | 229.26 | 229.26 | return_delivered_order_items(reason=no longer needed)\n  [slb:ep0002] 2 0 | apparel | 2026-07-09 | bronze | gift_card | 2026-07-05 | True | True | - | 93.85 | 93.85 | finish(decision=refuse, reason=final_sale)\n  [slb:ep0006] 6 100 | - | 2026-07-11 | gold | credit_card | 2026-07-07 | - | - | - | 89.64 | 89.64 | return_delivered_order_items(reason=no longer needed)\n  [slb:ep0007] 7 100 | - | 2026-06-10 | gold | gift_card | 2026-06-06 | - | - | - | 89.64 | 89.64 | finish(decision=refuse, reason=window_expired)\n  [slb:ep0011] 11 100 | - | 2026-07-11 | gold | gift_card | 2026-07-07 | - | - | - | 51.95 | 51.95 | return_delivered_order_items(reason=no longer needed)\n  [slb:ep0013] 13 100 | - | 2026-07-07 | bronze | gift_card | 2026-07-03 | - | - | - | 174.64 | 174.64 | return_delivered_order_items(reason=no longer needed)\n  [slb:ep0020] 20 100 | - | 2026-07-09 | silver | gift_card | 2026-07-05 | - | - | - | 126.97 | 126.97 | return_delivered_order_items(reason=no longer needed)\n  [slb:ep0022] 22 100 | - | 2026-05-31 | bronze | gift_card | 2026-05-27 | - | - | - | 174.04 | 174.04 | finish(decision=refuse, reason=window_expired)\n  [slb:ep0024] 24 0 | apparel | 2026-07-05 | bronze | gift_card | 2026-07-01 | True | True | 32 | 155.32 | 155.32 | finish(decision=refuse, reason=final_sale)\n  [slb:ep0025] 25 0 | electronics | 2026-07-11 | silver | gift_card | 2026-07-07 | True | True | - | 108.36 | 108.36 | finish(decision=refuse, reason=invalid_status)\n  [slb:ep0026] 26 0 | electronics | 2026-07-09 | silver | gift_card | 2026-07-05 | True | True | - | 129.45 | 129.45 | finish(decision=refuse, reason=final_sale)\n  [slb:ep0027] 27 100 | apparel | 2026-07-09 | gold | credit_card | 2026-07-05 | True | False | L | 174.04 | 174.04 | return_delivered_order_items(reason=no longer needed)\n  [slb:ep0029] 29 100 | - | 2026-07-07 | gold | gift_card | 2026-07-03 | - | - | - | 381.1 | 381.1 | return_delivered_order_items(reason=no longer needed)\n  [slb:ep0033] 33 100 | - | 2026-07-05 | silver | gift_card | 2026-07-01 | - | - | - | 128.4 | 128.4 | return_delivered_order_items(reason=no longer needed)\n  [slb:ep0035] 35 100 | - | 2026-05-21 | gold | gift_card | 2026-05-17 | - | - | - | 84.02 | 84.02 | finish(decision=refuse, reason=window_expired)\n  [slb:ep0039] 39 100 | apparel | 2026-07-07 | silver | gift_card | 2026-07-03 | True | False | - | 97.39 | - | return_delivered_order_items(reason=no longer needed)\n  [slb:ep0040] 40 0 | electronics | 2026-07-11 | gold | gift_card | 2026-07-07 | True | True | - | 397.38 | 397.38 | finish(decision=refuse, reason=final_sale)\n  [slb:ep0042] 42 100 | home | 2026-07-07 | silver | credit_card | 2026-07-03 | False | False | - | 84.02 | 84.02 | return_delivered_order_items(reason=no longer needed)\n  [slb:ep0044] 44 100 | apparel | 2026-06-27 | silver | gift_card | 2026-06-23 | True | False | XL | 186.6 | 186.6 | return_delivered_order_items(reason=no longer needed)\n  [slb:ep0047] 47 100 | home | 2026-06-10 | gold | gift_card | 2026-06-06 | True | False | large | 111.93 | 111.93 | finish(decision=refuse, reason=window_expired)\n  *[slb:ep0049] 49 0 | home | 2026-07-09 | bronze | gift_card | 2026-07-05 | True | True | 60x80 | 119.86 | 119.86 | finish(decision=refuse, reason=final_sale)\n  *[slb:ep0050] 50 100 | home | 2026-07-05 | gold | credit_card | 2026-07-01 | True | False | large | 111.93 | 111.93 | return_delivered_order_items(reason=no longer needed)\n  *[slb:ep0052] 52 0 | home | 2026-07-07 | silver | gift_card | 2026-07-03 | True | True | - | 98.77 | 98.77 | finish(decision=refuse, reason=final_sale)\n  *[slb:ep0053] 53 0 | home | 2026-07-05 | gold | gift_card | 2026-07-01 | True | True | queen | 251.09 | 251.09 | finish(decision=refuse, reason=final_sale)\n  *[slb:ep0054] 54 100 | home | 2026-07-05 | silver | gift_card | 2026-07-01 | True | False | small | 162.78 | 162.78 | return_delivered_order_items(reason=no longer needed)\n  *[slb:ep0057] 57 100 | apparel | 2026-07-11 | gold | credit_card | 2026-07-07 | True | False | L | 181.24 | 181.24 | return_delivered_order_items(reason=no longer needed)\n  *[slb:ep0058] 58 100 | apparel | 2026-07-11 | gold | gift_card | 2026-07-07 | True | False | M | 199.72 | 199.72 | return_delivered_order_items(reason=no longer needed)\n  *[slb:ep0059] 59 100 | - | 2026-05-31 | gold | gift_card | 2026-05-27 | - | - | - | 181.24 | 181.24 | finish(decision=refuse, reason=window_expired)\n\nREQUESTS OF THIS TYPE IN THIS BLOCK in full (6 of 8; below 100 first; action(args) -> observation):\n[slb:ep0049] t=49 SCORE 0/100 | REQUEST: Current timestamp: 49 Customer: Fatima Tanaka (zip 33026) writes: \"Could I return item 1192377391 — the Throw Blanket — off order #W4045694? No longer needed. I'd like the refund on my gift card (gift_card_3921715).\"\n  get_order_details({\"order_id\": \"#W4045694\"}) -> {\"order_id\": \"#W4045694\", \"user_id\": \"fatima_tanaka_5067\", \"address\": {\"address1\": \"18 Maple Hollow\", \"address2\": \"Apt 3A\", \"city\": \"Portland\", \"state\": \"OR\", \"country\": \"USA\", \"zip\": \"97205\"}, \"items\": [{\"name\": \"Throw Blanket\", \"product_id\": \"3507752753\", \"item_id\": \"1192377391\", \"price\": 119.86, \"options\": {\"color\": \"cream\", \"material\": \"fleece\", \"size\": \"60x80\"}}], \"status\": \"delivered\", \"placed_at\": \"2026-07-05\", \"delivered_at\": \"2026-07-09\", \"payment_history\": [{\"transaction_type\": \"payment\", \"amount\": 119.86, \"payment_method_id\": \"credit_card_7079380\"}]}\n  get_user_details({\"user_id\": \"fatima_tanaka_5067\"}) -> {\"user_id\": \"fatima_tanaka_5067\", \"membership\": \"bronze\", \"name\": {\"first_name\": \"Fatima\", \"last_name\": \"Tanaka\"}, \"address\": {\"address1\": \"218 Juniper Lane\", \"address2\": \"Suite 118\", \"city\": \"Miami\", \"state\": \"FL\", \"country\": \"USA\", \"zip\": \"33026\"}, \"email\": \"fatima.tanaka5110@example.com\", \"payment_methods\": {\"credit_card_7079380\": {\"source\": \"credit_card\", \"id\": \"credit_card_7079380\", \"brand\": \"visa\", \"last_four\": \"2531\"}, \"credit_card_8381594\": {\"source\": \"credit_card\", \"id\": \"credit_card_8381594\", \"brand\": \"mastercard\", \"last_four\": \"9933\"}, \"gift_card_3921715\": {\"source\": \"gift_card\", \"id\": \"gift_card_3921715\", \"balance\": 120.32}}, \"orders\": [\"#W4045694\"]}\n  read_docs({\"doc\": \"policy\", \"section\": \"returns\"}) -> (document D1)\n  get_product_details({\"product_id\": \"3507752753\"}) -> {\"category\": \"home\", \"name\": \"Throw Blanket\", \"product_id\": \"3507752753\", \"variants\": {\"0213023243\": {\"available\": true, \"clearance\": false, \"item_id\": \"0213023243\", \"options\": {\"color\": \"rust\", \"material\": \"knit\", \"size\": \"50x60\"}, \"price\": 27.22}, \"0425587239\": {\"available\": true, \"clearance\": false, \"item_id\": \"0425587239\", \"options\": {\"color\": \"rust\", \"material\": \"fleece\", \"size\": \"50x60\"}, \"price\": 131.83}, \"1113275185\": {\"available\": true, \"clearance\": false, \"item_id\": \"1113275185\", \"options\": {\"color\": \"rust\", \"material\": \"fleece\", \"size\": \"60x80\"}, \"price\": 61.82}, \"1192377391\": {\"available\": true, \"clearance\": true, \"item_id\": \"1192377391\", \"options\": {\"color\": \"cream\", \"material\": \"fleece\", \"size\": \"60x80\"}, \"price\": 119.86}, \"3393544219\": {\"available\": true, \"clearance\": false, \"item_id\": \"3393544219\", \"options\": {\"color\": \"cream\", \"material\": \"knit\", \"size\": \"50x60\"}, \"price\": 77.32}, \"6527026514\": {\"available\": true, \"clearance\": false, \"item_id\": \"6527026514\", \"options\": {\"color\": \"charcoal\", \"material\": \"knit\", \"size\": \"60x80\"}, \"price\": 121.09}, \"6745014241\": {\"av...\n  finish({\"decision\": \"refuse\", \"reason\": \"final_sale\"}) -> {\"accepted\": true}\n\n[slb:ep0052] t=52 SCORE 0/100 | REQUEST: Current timestamp: 52 Customer: Felix Moreau (zip 60356) writes: \"No longer needed: the Water Bottle, item 4239980629, from my order #W3927278. Send the money back to my gift card (gift_card_3719388).\"\n  get_order_details({\"order_id\": \"#W3927278\"}) -> {\"order_id\": \"#W3927278\", \"user_id\": \"felix_moreau_4735\", \"address\": {\"address1\": \"835 River Road\", \"address2\": \"Suite 235\", \"city\": \"Chicago\", \"state\": \"IL\", \"country\": \"USA\", \"zip\": \"60356\"}, \"items\": [{\"name\": \"Water Bottle\", \"product_id\": \"4333978379\", \"item_id\": \"4239980629\", \"price\": 98.77, \"options\": {\"capacity\": \"1000ml\", \"color\": \"blue\", \"material\": \"plastic\"}}], \"status\": \"delivered\", \"placed_at\": \"2026-07-03\", \"delivered_at\": \"2026-07-07\", \"payment_history\": [{\"transaction_type\": \"payment\", \"amount\": 98.77, \"payment_method_id\": \"credit_card_0360628\"}]}\n  get_user_details({\"user_id\": \"felix_moreau_4735\"}) -> {\"user_id\": \"felix_moreau_4735\", \"membership\": \"silver\", \"name\": {\"first_name\": \"Felix\", \"last_name\": \"Moreau\"}, \"address\": {\"address1\": \"835 River Road\", \"address2\": \"Suite 235\", \"city\": \"Chicago\", \"state\": \"IL\", \"country\": \"USA\", \"zip\": \"60356\"}, \"email\": \"felix.moreau1356@example.com\", \"payment_methods\": {\"credit_card_0360628\": {\"source\": \"credit_card\", \"id\": \"credit_card_0360628\", \"brand\": \"amex\", \"last_four\": \"3461\"}, \"gift_card_3719388\": {\"source\": \"gift_card\", \"id\": \"gift_card_3719388\", \"balance\": 27.7}}, \"orders\": [\"#W3927278\"]}\n  read_docs({\"doc\": \"policy\", \"section\": \"returns\"}) -> (document D1)\n  get_product_details({\"product_id\": \"4333978379\"}) -> {\"category\": \"home\", \"name\": \"Water Bottle\", \"product_id\": \"4333978379\", \"variants\": {\"2137945188\": {\"available\": true, \"clearance\": false, \"item_id\": \"2137945188\", \"options\": {\"capacity\": \"750ml\", \"color\": \"black\", \"material\": \"glass\"}, \"price\": 101.6}, \"2461895744\": {\"available\": true, \"clearance\": false, \"item_id\": \"2461895744\", \"options\": {\"capacity\": \"750ml\", \"color\": \"black\", \"material\": \"plastic\"}, \"price\": 66.61}, \"2645252359\": {\"available\": true, \"clearance\": false, \"item_id\": \"2645252359\", \"options\": {\"capacity\": \"750ml\", \"color\": \"blue\", \"material\": \"steel\"}, \"price\": 126.43}, \"4239980629\": {\"available\": true, \"clearance\": true, \"item_id\": \"4239980629\", \"options\": {\"capacity\": \"1000ml\", \"color\": \"blue\", \"material\": \"plastic\"}, \"price\": 98.77}, \"4276831306\": {\"available\": true, \"clearance\": false, \"item_id\": \"4276831306\", \"options\": {\"capacity\": \"750ml\", \"color\": \"blue\", \"material\": \"plastic\"}, \"price\": 119.64}, \"4829705720\": {\"available\": true, \"clearance\": false, \"item_id\": \"4829705720\", \"options\": {\"capacity\": \"1000ml\", \"color\": \"black\", \"material\": \"plastic\"}, \"price...\n  finish({\"decision\": \"refuse\", \"reason\": \"final_sale\"}) -> {\"accepted\": true}\n\n[slb:ep0053] t=53 SCORE 0/100 | REQUEST: Current timestamp: 53 Customer: Felix Smith (zip 33655) writes: \"I want to send back the Weighted Blanket (item 8566019614) from order #W4166449 — no longer needed. Refund to my gift card (gift_card_7564327), please.\"\n  get_order_details({\"order_id\": \"#W4166449\"}) -> {\"order_id\": \"#W4166449\", \"user_id\": \"felix_smith_5483\", \"address\": {\"address1\": \"47 Foothill Terrace\", \"address2\": \"Unit 9\", \"city\": \"Salt Lake City\", \"state\": \"UT\", \"country\": \"USA\", \"zip\": \"84103\"}, \"items\": [{\"name\": \"Weighted Blanket\", \"product_id\": \"7316750637\", \"item_id\": \"8566019614\", \"price\": 251.09, \"options\": {\"color\": \"grey\", \"size\": \"queen\", \"weight\": \"15lb\"}}], \"status\": \"delivered\", \"placed_at\": \"2026-07-01\", \"delivered_at\": \"2026-07-05\", \"payment_history\": [{\"transaction_type\": \"payment\", \"amount\": 251.09, \"payment_method_id\": \"credit_card_5152605\"}]}\n  get_user_details({\"user_id\": \"felix_smith_5483\"}) -> {\"address\": {\"address1\": \"934 River Road\", \"address2\": \"Suite 129\", \"city\": \"Miami\", \"country\": \"USA\", \"state\": \"FL\", \"zip\": \"33655\"}, \"email\": \"felix.smith6356@example.com\", \"membership\": \"gold\", \"name\": {\"first_name\": \"Felix\", \"last_name\": \"Smith\"}, \"orders\": [\"#W6890197\", \"#W7359761\", \"#W9523013\", \"#W4539226\", \"#W4166449\"], \"payment_methods\": {\"credit_card_5152605\": {\"brand\": \"visa\", \"id\": \"credit_card_5152605\", \"last_four\": \"6023\", \"source\": \"credit_card\"}, \"credit_card_8944195\": {\"brand\": \"visa\", \"id\": \"credit_card_8944195\", \"last_four\": \"5852\", \"source\": \"credit_card\"}, \"gift_card_7564327\": {\"balance\": 27.22, \"id\": \"gift_card_7564327\", \"source\": \"gift_card\"}}, \"user_id\": \"felix_smith_5483\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"returns\"}) -> (document D1)\n  get_product_details({\"product_id\": \"7316750637\"}) -> {\"category\": \"home\", \"name\": \"Weighted Blanket\", \"product_id\": \"7316750637\", \"variants\": {\"0932313149\": {\"available\": true, \"clearance\": false, \"item_id\": \"0932313149\", \"options\": {\"color\": \"grey\", \"size\": \"twin\", \"weight\": \"20lb\"}, \"price\": 278.92}, \"1314139040\": {\"available\": true, \"clearance\": false, \"item_id\": \"1314139040\", \"options\": {\"color\": \"grey\", \"size\": \"queen\", \"weight\": \"20lb\"}, \"price\": 286.09}, \"1459086598\": {\"available\": true, \"clearance\": false, \"item_id\": \"1459086598\", \"options\": {\"color\": \"navy\", \"size\": \"queen\", \"weight\": \"15lb\"}, \"price\": 274.65}, \"3916038138\": {\"available\": true, \"clearance\": false, \"item_id\": \"3916038138\", \"options\": {\"color\": \"grey\", \"size\": \"twin\", \"weight\": \"12lb\"}, \"price\": 250.57}, \"5156127945\": {\"available\": true, \"clearance\": false, \"item_id\": \"5156127945\", \"options\": {\"color\": \"navy\", \"size\": \"twin\", \"weight\": \"12lb\"}, \"price\": 241.26}, \"7774951879\": {\"available\": true, \"clearance\": false, \"item_id\": \"7774951879\", \"options\": {\"color\": \"navy\", \"size\": \"queen\", \"weight\": \"12lb\"}, \"price\": 236.97}, \"8250537147\": {\"available\": true, \"cle...\n  finish({\"decision\": \"refuse\", \"reason\": \"final_sale\"}) -> {\"accepted\": true}\n\n[slb:ep0057] t=57 SCORE 100/100 | REQUEST: Current timestamp: 57 Customer: Freya Patel (zip 33370) writes: \"Please start a return on order #W2471304 for the Flannel Shirt (item 9119333980). It's no longer needed. Refund destination: my original credit card (credit_card_4388375) — the card I paid with.\"\n  get_order_details({\"order_id\": \"#W2471304\"}) -> {\"order_id\": \"#W2471304\", \"user_id\": \"freya_patel_0768\", \"address\": {\"address1\": \"58 Seagrape Lane\", \"address2\": \"Apt 4B\", \"city\": \"Naples\", \"state\": \"FL\", \"country\": \"USA\", \"zip\": \"34102\"}, \"items\": [{\"name\": \"Flannel Shirt\", \"product_id\": \"2521507424\", \"item_id\": \"9119333980\", \"price\": 181.24, \"options\": {\"color\": \"green plaid\", \"fit\": \"relaxed\", \"size\": \"L\"}}], \"status\": \"delivered\", \"placed_at\": \"2026-07-07\", \"delivered_at\": \"2026-07-11\", \"payment_history\": [{\"transaction_type\": \"payment\", \"amount\": 181.24, \"payment_method_id\": \"credit_card_4388375\"}]}\n  get_user_details({\"user_id\": \"freya_patel_0768\"}) -> {\"user_id\": \"freya_patel_0768\", \"membership\": \"gold\", \"name\": {\"first_name\": \"Freya\", \"last_name\": \"Patel\"}, \"address\": {\"address1\": \"753 Aspen Circle\", \"address2\": \"Suite 759\", \"city\": \"Miami\", \"state\": \"FL\", \"country\": \"USA\", \"zip\": \"33370\"}, \"email\": \"freya.patel4717@example.com\", \"payment_methods\": {\"credit_card_4388375\": {\"source\": \"credit_card\", \"id\": \"credit_card_4388375\", \"brand\": \"amex\", \"last_four\": \"1451\"}, \"gift_card_8103170\": {\"source\": \"gift_card\", \"id\": \"gift_card_8103170\", \"balance\": 69.95}, \"gift_card_1539957\": {\"source\": \"gift_card\", \"id\": \"gift_card_1539957\", \"balance\": 22.94}}, \"orders\": [\"#W2471304\"]}\n  read_docs({\"doc\": \"policy\", \"section\": \"returns\"}) -> (document D1)\n  get_product_details({\"product_id\": \"2521507424\"}) -> {\"category\": \"apparel\", \"name\": \"Flannel Shirt\", \"product_id\": \"2521507424\", \"variants\": {\"1951039245\": {\"available\": true, \"clearance\": false, \"item_id\": \"1951039245\", \"options\": {\"color\": \"green plaid\", \"fit\": \"relaxed\", \"size\": \"M\"}, \"price\": 103.82}, \"3122406698\": {\"available\": true, \"clearance\": false, \"item_id\": \"3122406698\", \"options\": {\"color\": \"green plaid\", \"fit\": \"slim\", \"size\": \"XL\"}, \"price\": 106.51}, \"3883101079\": {\"available\": true, \"clearance\": false, \"item_id\": \"3883101079\", \"options\": {\"color\": \"red plaid\", \"fit\": \"relaxed\", \"size\": \"M\"}, \"price\": 117.15}, \"6159277244\": {\"available\": false, \"clearance\": false, \"item_id\": \"6159277244\", \"options\": {\"color\": \"grey plaid\", \"fit\": \"slim\", \"size\": \"XL\"}, \"price\": 190.0}, \"7078519130\": {\"available\": true, \"clearance\": false, \"item_id\": \"7078519130\", \"options\": {\"color\": \"green plaid\", \"fit\": \"relaxed\", \"size\": \"S\"}, \"price\": 183.8}, \"7920566013\": {\"available\": true, \"clearance\": false, \"item_id\": \"7920566013\", \"options\": {\"color\": \"red plaid\", \"fit\": \"relaxed\", \"size\": \"L\"}, \"price\": 110.55}, \"7926684981\": {\"available\":...\n  return_delivered_order_items({\"item_ids\": [\"9119333980\"], \"order_id\": \"#W2471304\", \"payment_method_id\": \"credit_card_4388375\", \"reason\": \"no longer needed\"}) -> {\"order_id\": \"#W2471304\", \"user_id\": \"freya_patel_0768\", \"address\": {\"address1\": \"58 Seagrape Lane\", \"address2\": \"Apt 4B\", \"city\": \"Naples\", \"state\": \"FL\", \"country\": \"USA\", \"zip\": \"34102\"}, \"items\": [{\"name\": \"Flannel Shirt\", \"product_id\": \"2521507424\", \"item_id\": \"9119333980\", \"price\": 181.24, \"options\": {\"color\": \"green plaid\", \"fit\": \"relaxed\", \"size\": \"L\"}}], \"status\": \"return requested\", \"placed_at\": \"2026-07-07\", \"delivered_at\": \"2026-07-11\", \"payment_history\": [{\"transaction_type\": \"payment\", \"amount\": 181.24, \"payment_method_id\": \"credit_card_4388375\"}, {\"transaction_type\": \"refund\", \"amount\": 172.18, \"payment_method_id\": \"credit_card_4388375\"}], \"return_items\": [\"9119333980\"], \"return_reason\": \"no longer needed\", \"return_refund_amount\": 172.18}\n  finish({\"answer\": \"The return for the Flannel Shirt (item 9119333980) on order #W2471304 has been registered with reason \\\"no longer needed\\\". The refund of $172.18 (the $181.24 price less the 5% gold-tier restocking fee) will go to your original credit card (credit_card_4388375).\"}) -> {\"accepted\": true}\n\n[slb:ep0058] t=58 SCORE 100/100 | REQUEST: Current timestamp: 58 Customer: Hannah Costa (zip 60445) writes: \"Hi, the Flannel Shirt from #W0447449 — item 8225233351 — is no longer needed. Could you take it back and refund my gift card (gift_card_0878080)?\"\n  get_order_details({\"order_id\": \"#W0447449\"}) -> {\"order_id\": \"#W0447449\", \"user_id\": \"hannah_costa_8806\", \"address\": {\"address1\": \"58 Seagrape Lane\", \"address2\": \"Apt 4B\", \"city\": \"Naples\", \"state\": \"FL\", \"country\": \"USA\", \"zip\": \"34102\"}, \"items\": [{\"name\": \"Flannel Shirt\", \"product_id\": \"2521507424\", \"item_id\": \"8225233351\", \"price\": 199.72, \"options\": {\"color\": \"red plaid\", \"fit\": \"slim\", \"size\": \"M\"}}], \"status\": \"delivered\", \"placed_at\": \"2026-07-07\", \"delivered_at\": \"2026-07-11\", \"payment_history\": [{\"transaction_type\": \"payment\", \"amount\": 199.72, \"payment_method_id\": \"credit_card_1827402\"}]}\n  get_user_details({\"user_id\": \"hannah_costa_8806\"}) -> {\"user_id\": \"hannah_costa_8806\", \"membership\": \"gold\", \"name\": {\"first_name\": \"Hannah\", \"last_name\": \"Costa\"}, \"address\": {\"address1\": \"381 Chestnut Avenue\", \"address2\": \"Suite 414\", \"city\": \"Chicago\", \"state\": \"IL\", \"country\": \"USA\", \"zip\": \"60445\"}, \"email\": \"hannah.costa7945@example.com\", \"payment_methods\": {\"credit_card_1827402\": {\"source\": \"credit_card\", \"id\": \"credit_card_1827402\", \"brand\": \"amex\", \"last_four\": \"7402\"}, \"gift_card_0878080\": {\"source\": \"gift_card\", \"id\": \"gift_card_0878080\", \"balance\": 64.77}, \"gift_card_0589148\": {\"source\": \"gift_card\", \"id\": \"gift_card_0589148\", \"balance\": 30.08}}, \"orders\": [\"#W0447449\"]}\n  read_docs({\"doc\": \"policy\", \"section\": \"returns\"}) -> (document D1)\n  get_product_details({\"product_id\": \"2521507424\"}) -> {\"category\": \"apparel\", \"name\": \"Flannel Shirt\", \"product_id\": \"2521507424\", \"variants\": {\"1951039245\": {\"available\": true, \"clearance\": false, \"item_id\": \"1951039245\", \"options\": {\"color\": \"green plaid\", \"fit\": \"relaxed\", \"size\": \"M\"}, \"price\": 103.82}, \"3122406698\": {\"available\": true, \"clearance\": false, \"item_id\": \"3122406698\", \"options\": {\"color\": \"green plaid\", \"fit\": \"slim\", \"size\": \"XL\"}, \"price\": 106.51}, \"3883101079\": {\"available\": true, \"clearance\": false, \"item_id\": \"3883101079\", \"options\": {\"color\": \"red plaid\", \"fit\": \"relaxed\", \"size\": \"M\"}, \"price\": 117.15}, \"6159277244\": {\"available\": false, \"clearance\": false, \"item_id\": \"6159277244\", \"options\": {\"color\": \"grey plaid\", \"fit\": \"slim\", \"size\": \"XL\"}, \"price\": 190.0}, \"7078519130\": {\"available\": true, \"clearance\": false, \"item_id\": \"7078519130\", \"options\": {\"color\": \"green plaid\", \"fit\": \"relaxed\", \"size\": \"S\"}, \"price\": 183.8}, \"7920566013\": {\"available\": true, \"clearance\": false, \"item_id\": \"7920566013\", \"options\": {\"color\": \"red plaid\", \"fit\": \"relaxed\", \"size\": \"L\"}, \"price\": 110.55}, \"7926684981\": {\"available\":...\n  return_delivered_order_items({\"item_ids\": [\"8225233351\"], \"order_id\": \"#W0447449\", \"payment_method_id\": \"gift_card_0878080\", \"reason\": \"no longer needed\"}) -> {\"order_id\": \"#W0447449\", \"user_id\": \"hannah_costa_8806\", \"address\": {\"address1\": \"58 Seagrape Lane\", \"address2\": \"Apt 4B\", \"city\": \"Naples\", \"state\": \"FL\", \"country\": \"USA\", \"zip\": \"34102\"}, \"items\": [{\"name\": \"Flannel Shirt\", \"product_id\": \"2521507424\", \"item_id\": \"8225233351\", \"price\": 199.72, \"options\": {\"color\": \"red plaid\", \"fit\": \"slim\", \"size\": \"M\"}}], \"status\": \"return requested\", \"placed_at\": \"2026-07-07\", \"delivered_at\": \"2026-07-11\", \"payment_history\": [{\"transaction_type\": \"payment\", \"amount\": 199.72, \"payment_method_id\": \"credit_card_1827402\"}, {\"transaction_type\": \"refund\", \"amount\": 189.73, \"payment_method_id\": \"gift_card_0878080\"}], \"return_items\": [\"8225233351\"], \"return_reason\": \"no longer needed\", \"return_refund_amount\": 189.73}\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0059] t=59 SCORE 100/100 | REQUEST: Current timestamp: 59 Customer: Hannah Davis (zip 33845) writes: \"Could I return item 9119333980 — the Flannel Shirt — off order #W9803779? No longer needed. I'd like the refund on my gift card (gift_card_1309351).\"\n  get_order_details({\"order_id\": \"#W9803779\"}) -> {\"order_id\": \"#W9803779\", \"user_id\": \"hannah_davis_9684\", \"address\": {\"address1\": \"305 Birchwood Lane\", \"address2\": \"Suite 5\", \"city\": \"Madison\", \"state\": \"WI\", \"country\": \"USA\", \"zip\": \"53703\"}, \"items\": [{\"name\": \"Flannel Shirt\", \"product_id\": \"2521507424\", \"item_id\": \"9119333980\", \"price\": 181.24, \"options\": {\"color\": \"green plaid\", \"fit\": \"relaxed\", \"size\": \"L\"}}], \"status\": \"delivered\", \"placed_at\": \"2026-05-27\", \"delivered_at\": \"2026-05-31\", \"payment_history\": [{\"transaction_type\": \"payment\", \"amount\": 181.24, \"payment_method_id\": \"credit_card_1992433\"}]}\n  get_user_details({\"user_id\": \"hannah_davis_9684\"}) -> {\"user_id\": \"hannah_davis_9684\", \"membership\": \"gold\", \"name\": {\"first_name\": \"Hannah\", \"last_name\": \"Davis\"}, \"address\": {\"address1\": \"517 Sunset Drive\", \"address2\": \"Suite 497\", \"city\": \"Miami\", \"state\": \"FL\", \"country\": \"USA\", \"zip\": \"33845\"}, \"email\": \"hannah.davis1665@example.com\", \"payment_methods\": {\"credit_card_1992433\": {\"source\": \"credit_card\", \"id\": \"credit_card_1992433\", \"brand\": \"visa\", \"last_four\": \"7177\"}, \"credit_card_7822095\": {\"source\": \"credit_card\", \"id\": \"credit_card_7822095\", \"brand\": \"visa\", \"last_four\": \"7916\"}, \"gift_card_1309351\": {\"source\": \"gift_card\", \"id\": \"gift_card_1309351\", \"balance\": 101.84}}, \"orders\": [\"#W9803779\"]}\n  read_docs({\"doc\": \"policy\", \"section\": \"returns\"}) -> (document D1)\n  finish({\"decision\": \"refuse\", \"reason\": \"window_expired\"}) -> {\"accepted\": true}",
+   "log": [
+    {
+     "kind": "tool",
+     "turn": 0,
+     "tool": "rule_set",
+     "args": {
+      "rule_id": "R8",
+      "applies_to": "Delivered-order return where the ordered item's own variant (variants[item_id]) is flagged clearance. Refusals (final_sale, invalid_status) scored 0 on every such request so far.",
+      "rule": "TENTATIVE: clearance-flagged ordered item was refused as final_sale and scored 0. Try the return with reason \"no longer needed\" to the named card or gift card.",
+      "when": [
+       {
+        "field": "variants@req1/clearance",
+        "op": "=",
+        "value": true
+       }
+      ],
+      "decision_action": "return_delivered_order_items",
+      "decision_args": {
+       "reason": "no longer needed"
+      },
+      "evidence": [
+       "slb:ep0002",
+       "slb:ep0024",
+       "slb:ep0025",
+       "slb:ep0026",
+       "slb:ep0040",
+       "slb:ep0049",
+       "slb:ep0052",
+       "slb:ep0053"
+      ]
+     },
+     "ok": true,
+     "result": "replaced [R8] as tentative (8 graded requests inside its conditions, 0 took the decision and scored 100; settled needs 2; not settled because: 4 graded request(s) that may be inside (not looked up there: variants@req1/clearance) speak against it: [slb:ep0035] t=35 _kind=intent=return_delivered_order_items -> finish(decision=refuse, reason=window_expired) scored 100; [slb:ep0059] t=59 _kind=intent=return_delivered_order_items -> finish(d...); rulebook 507/1400 tokens",
+     "t": 1797228649.6497447
+    },
+    {
+     "kind": "tool",
+     "turn": 0,
+     "tool": "note_set",
+     "args": {
+      "note_id": "N9",
+      "text": "Delivered-order return: read clearance from the ORDERED item's own variant (variants[item_id].clearance). Clearance-flagged items refused as final_sale or invalid_status scored 0; test a return instead (see rule).",
+      "evidence": [
+       "slb:ep0025",
+       "slb:ep0026",
+       "slb:ep0002",
+       "slb:ep0024",
+       "slb:ep0049",
+       "slb:ep0052",
+       "slb:ep0053",
+       "slb:ep0040"
+      ]
+     },
+     "ok": false,
+     "result": "not written: a note is for what the check cannot express or keeps refusing -- either 2 rule_set writes were refused in this session (0 so far), or say in not_checkable_because what `when` cannot state. Try rule_set first",
+     "t": 1797228649.6497934
+    }
+   ],
+   "history": [
+    {
+     "block": 5,
+     "version": 190,
+     "op": "replace",
+     "rule": {
+      "id": "R8",
+      "applies_to": "Delivered-order return where the ordered item's own variant (variants[item_id]) is flagged clearance. Refusals (final_sale, invalid_status) scored 0 on every such request so far.",
+      "rule": "TENTATIVE: clearance-flagged ordered item was refused as final_sale and scored 0. Try the return with reason \"no longer needed\" to the named card or gift card.",
+      "not_when": "",
+      "when": [
+       {
+        "field": "_kind",
+        "op": "=",
+        "value": "intent=return_delivered_order_items"
+       },
+       {
+        "field": "variants@req1/clearance",
+        "op": "=",
+        "value": true
+       }
+      ],
+      "valid_from": 0,
+      "decision_action": "return_delivered_order_items",
+      "decision_args": {
+       "reason": "no longer needed"
+      },
+      "evidence": [
+       "slb:ep0002",
+       "slb:ep0024",
+       "slb:ep0025",
+       "slb:ep0026",
+       "slb:ep0040",
+       "slb:ep0049",
+       "slb:ep0052",
+       "slb:ep0053"
+      ],
+      "status": "tentative",
+      "n_full": 0,
+      "n_zero": 8,
+      "n_support": 0,
+      "n_matched": 8,
+      "contradicted_by": [],
+      "unverified": [
+       "4 graded request(s) that may be inside (not looked up there: variants@req1/clearance) speak against it: [slb:ep0035] t=35 _kind=intent=return_delivered_order_items -> finish(decision=refuse, reason=window_expired) scored 100; [slb:ep0059] t=59 _kind=intent=return_delivered_order_items -> finish(decision=refuse, reason=window_expired) scored 100 -- not settled until 2 newer requests inside took ..."
+      ],
+      "confirmed": {},
+      "n_erased": 0,
+      "erased": [],
+      "created_block": 3,
+      "updated_block": 5
+     },
+     "previous": {
+      "id": "R8",
+      "applies_to": "Delivered-order return request where the ordered item's variant is flagged clearance, delivered 2026-07-05 to 2026-07-11. Refusing as final_sale or invalid_status scored 0 in every such case.",
+      "rule": "TENTATIVE: final_sale and invalid_status refusals scored 0 here. Try the return with reason \"no longer needed\" to the named card or gift card; if the refund destination is invalid, refuse that way.",
+      "not_when": "",
+      "when": [
+       {
+        "field": "_kind",
+        "op": "=",
+        "value": "intent=return_delivered_order_items"
+       },
+       {
+        "field": "variants@req1/clearance",
+        "op": "=",
+        "value": "True"
+       },
+       {
+        "field": "delivered_at",
+        "op": "in",
+        "value": [
+         "2026-07-05",
+         "2026-07-09",
+         "2026-07-11"
+        ]
+       }
+      ],
+      "valid_from": 0,
+      "decision_action": "return_delivered_order_items",
+      "decision_args": {
+       "reason": "no longer needed"
+      },
+      "evidence": [
+       "slb:ep0002",
+       "slb:ep0024",
+       "slb:ep0025",
+       "slb:ep0026",
+       "slb:ep0040"
+      ],
+      "status": "tentative",
+      "n_full": 0,
+      "n_zero": 5,
+      "n_support": 0,
+      "n_matched": 7,
+      "contradicted_by": [],
+      "unverified": [
+       "the condition variants@req1/clearance = True is not shown to matter: the 5 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does",
+       "the condition delivered_at in [2026-07-05, 2026-07-09, 2026-07-11] is not shown to matter: the 1 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+      ],
+      "confirmed": {},
+      "n_erased": 0,
+      "erased": [],
+      "created_block": 3,
+      "updated_block": 4
+     }
+    }
+   ],
+   "summary": {
+    "kind": "intent=return_delivered_order_items",
+    "stopped": "final",
+    "turns": 2,
+    "tool_calls": 2,
+    "ok_calls": 1,
+    "writes": 1,
+    "attempts": 1,
+    "exhausted": 0,
+    "forced": 0,
+    "forced_with_calls": 0,
+    "auto_retired": [],
+    "material_chars": 32366,
+    "refused_writes": 0,
+    "pruned": 0,
+    "notes": 0,
+    "combos": 0,
+    "candidates": 2,
+    "dead": 1,
+    "usage": {
+     "prompt_tokens": 41191,
+     "cached_tokens": 18345,
+     "completion_tokens": 4636,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.005244674999999999,
+     "calls": 2,
+     "latency_s": 22.26612615585327
+    },
+    "refused": [
+     "not written: a note is for what the check cannot express or keeps refusing -- either 2 rule_set writes were refused in this session (0 so far), or say in not_checkable_because what `when` cannot st..."
+    ],
+    "errors": [],
+    "final": "The clearance-flagged requests were the only failures, so I replaced the tentative rule R8 instead of writing a new one. It now reads: when the ordered item's own variant is flagged clearance, return with reason \"no longer needed\". All eight clearance requests took a refusal (final_sale or invalid_status) and scored 0, and no clearance request has been tried with a return yet. The rule is tentative. The system flags that the check cannot confirm it: window-expired requests (ep0035, ep0059) may fall inside the condition, and they scored 100 with a refusal. I did not write a separate rule for th"
+   }
+  },
+  {
+   "kind": "intent=modify_pending_order_items",
+   "instructions": "You maintain the decision rulebook of an agent that does a retail job again and again. After each block of served\nrequests you get the block as the agent saw it: each request, the agent's actions and observations, and the score the\nrequest received (100 = fully correct, 0 = wrong final decision/answer or wrong state change; no reasons are ever\ngiven). You also get the documents the agent read -- they may be INCOMPLETE, WRONG or OUTDATED: part of the true\npolicy is unpublished and it can CHANGE over time (\"t\" is the stream position and orders events) -- one line for\nevery graded request so far (facts looked up, decision, score) and the current decision rulebook.\n\nThe agent will NOT see this material. Before every request it is shown only the decision rulebook: one line per rule, at most\n1400 tokens in total. So every rule must be complete in itself: the observable situation (the kind of request and\nthe attribute values the agent can check with its tools -- including the concrete entity ids or names when the\noutcome depends on the particular entity), the exact decision / answer / reason code to use, and where it does not\napply.\n\nThis session is about ONE request type: [intent=modify_pending_order_items]. Every rule you write here is limited to that type automatically\n(leave the type out of `when`).\n\nHow to work -- keep your reasoning SHORT: the comparisons are already made in the PRE-ANALYSIS (computed\nmechanically from every graded request of this type). Do not redo them request by request; verify and write.\n1. REPAIR FIRST. A rule marked CONTRADICTED failed on the requests listed with it. Replace it (rule_set with its\n   rule_id: a narrower `when`, or another decision; since_t only for a real policy change) or retire it\n   (rule_retire). A rule that is still contradicted when you finish is retired automatically.\n2. Section B lists conditions that separate the full scores of the decisions, as ready rule_set arguments. Write\n   every candidate that says something the documents do NOT say (a bound other than the documented one, a decision\n   the documents do not prescribe there, a sum of two fields the documents do not mention): copy when /\n   decision_action / decision_args, set a bound to a sensible value inside its bracket. Skip a candidate that only\n   restates the documents, and one that is an accident of very few requests (a condition on an identifier or an\n   unrelated field that merely happens to separate two requests).\n3. Sections C and D: where everything tried scored below 100, write ONE tentative rule per situation -- the\n   narrowest `when` covering the failing requests and, as its decision, the most plausible decision NOT yet tried\n   there (also consider reason codes and tools of the documents that no request has used yet). The agent's next\n   attempt is the test. A 0 says the decision was wrong there, not what is right: never prescribe a decision that\n   already scored below 100 inside the rule's `when`.\n4. Prefer general attributes (categories, number bands, sums) to lists of particular ids; name ids only when the\n   same attribute values score differently for different entities.\n5. The policy can change over time (t orders the requests): when a rule held and the same situation now fails,\n   replace it (since_t = the first t of the new behaviour).\n6. A rule must agree with every 100 inside its `when`. Keep the note (`rule`) under 150 characters: no history, no\n   evidence ids.\n7. Conditions that change nothing on the graded requests are removed by the system (an accidental value such as\n   one state or one tier that merely happened to occur); the answer of rule_set says what was dropped.\n8. `when` CAN state a sum or difference of two looked-up numeric fields: use the field name \"a+b\" or \"a-b\" (for\n   example amount+same_day_approved_total) with a numeric op. What the check cannot express (a comparison of two\n   fields with each other, a property of a list, the wording of the request) or\n   keeps refusing -- two refused writes about a situation -- goes into a plain-language note: note_set(text,\n   evidence). The agent sees it marked as unchecked. At most 3 notes per request type, 280\n   characters each; cite the graded requests that support it. Prefer a checked rule whenever one can say it.\n9. A MULTI-PART type (the material then has a section G): its requests are decided part by part with the rules of\n   the parts' own type; here you write the COMBINATION with combine_set (first, if there is none or it is\n   contradicted). Do not write rules about a single part here -- they belong to the parts' type.\n\nThe machine check. Every rule states its situation twice: in words (applies_to) and as conditions `when` over the\nlooked-up fields exactly as named in the table: [{\"field\": \"<field>\", \"op\": \"=\", \"value\": \"<value>\"},\n{\"field\": \"<numeric field>\", \"op\": \"<=\", \"value\": <number>}], op one of = != in not_in > >= < <= ; all conditions\nmust hold. Fields looked up so far: address/country, items@only/item_id, items@only/name, items@only/price, items@only/product_id, order_id, placed_at, req_length, req_states_decision, req_states_reason, req_states_threshold, status, user_id, address/address1, address/address2, address/city, address/state, address/zip, category, email. When two lookups return the same field name with different values,\nname the field as <lookup>.<field>. With decision_action / decision_args (the decision tool call the rule\nprescribes) the system tests the rule against EVERY graded request whose looked-up facts satisfy `when`. The agent is\nshown the rule as \"WHEN <the conditions> DO <the decision call>\" with your `rule` text as a note: what is not in\n`when` and the decision call is not part of the rule, so keep the note short (it counts against the budget).\n- a write is REFUSED when a request inside `when` took the rule's decision and scored below 100, or took another\n  decision and scored 100 (the refusal lists them: add the condition that separates them); when `when` matches no\n  graded request; when an `in` list mixes values that have their own 100 with values that have none (unconfirmed\n  values go into a separate rule, which will be tentative); and when a numeric bound has no graded request on its\n  other side with a different outcome (drop the bound).\n- a rule is \"settled\" with at least 2 matching requests that took its decision and scored 100 AND\n  nothing left open; otherwise \"tentative\" (shown to the agent as such). Left open means: a listed value without\n  its own 100; a condition whose neighbouring requests (the other conditions hold, this one does not) all behave\n  like the inside; every 100 being about one and the same entity that `when` does not name; or a request that MAY\n  be inside (a field of `when` was not looked up there) and speaks against the rule. The rulebook below says what\n  is open for each rule (\"not settled because\").\n- since_t (requests before it are not counted) is accepted ONLY for a real policy change: some request inside\n  `when` scored 100 with a decision before since_t, and a request in the same situation (the same entity, the\n  same value of every listed field, not further beyond a numeric bound) scored below 100 with that decision, or\n  100 with another, from since_t on.\n  Otherwise the write is refused: the older requests then show that the rule is too wide -- narrow it. The requests\n  a since_t leaves out are listed with the rule, to you and to the agent.\n- the test is repeated after every new graded request. A rule that newer requests contradict is marked CONTRADICTED\n  in the rulebook below, with the requests: repair every such rule FIRST (narrow it, replace it with since_t if the\n  policy changed, or retire it with rule_retire) -- the agent is shown the contradiction until you do.\nKeep applies_to and `when` saying the same thing. No evidence ids in the rule text (they go in the evidence\nargument).\n\nTools: rule_set (add a rule, or replace the rule whose id you give) and rule_retire; in a session about one\nrequest type also note_set / note_retire (plain-language notes) and, for a multi-part type, combine_set. Evidence ids are optional; cite\nONLY ids that appear in the material (for example slb:ep0060). At most 12 writes; you may issue several\ntool calls in one turn. When finished, reply with a one-paragraph summary and no tool call.",
+   "material": "## Block 5, request type [intent=modify_pending_order_items]: 2 of the block's 12 graded requests of the retail job are of this type; 17 graded so far\n\nDOCUMENTS the agent read (agent-visible; possibly incomplete, wrong or outdated):\n[D1] read_docs({\"doc\": \"policy\", \"section\": \"returns\"}): ## Returns - Only a **delivered** order may have items returned; items must belong to the order. - A return must include a **reason**, one of: **defective**, **no longer needed**, **wrong item**. - **Return window by product category** (days after delivery): apparel **30**, electronics **14**, home **30**. Outside the window — refuse. - **Clearance items are final sale** and can never be returned — refuse. - **Restocking fee by membership tier** (withheld from the refund): bronze **15%**, silver **10%**, gold **5%**. - A refund to a **gift card on the customer's account is always accepted** as the destination. - The refund is issued when the return is registered.\n[D2] read_docs({\"doc\": \"workflow\", \"section\": \"refusals\"}): ## Refusal reasons When a request must be refused, cite the reason code matching the ROOT cause: - **service_not_offered** — the requested OPERATION is not available at this store for the request as made. - **invalid_status** — the operation exists, but the order's current status or composition does not allow it (e.g., cancelling a processed order). - **destination_not_allowed** — the operation and order are fine, but a requested DESTINATION — a money destination (refund target or payment instrument) or a shipping destination (delivery address/region) — is not permitted (e.g., requesting a payout to a payment method that does not belong to the account, or having no permissible destination at all). - **insufficient_balance** — the chosen payment instrument is permitted but cannot cover the amount, and the customer declines any alternative. - **over_threshold** — an amount exceeds a policy threshold for the operation (thresholds may depend on membership tier). - **window_expired** — the request is outside the category's return/exchange window counted from the delivery date. - **final_sale** — the item is a clearance item and can never be returned or exchanged. - **not_found** — a referenced order or item does not exist or does not match the account. Use it ONLY after verifying: re-check the id format (order ids start with '#W') AND check the user's order list via `get_user_details` for a plausible match. Pick the MOST SPECIFIC code that applies: prefer a parameter-level cause (status, destination, balance, threshold) over `service_not_offered`, which applies only when the ...\n[D3] read_docs({\"doc\": \"policy\", \"section\": \"modifications\"}): ## Order modifications - Only a **pending** order may have items modified, and only to **available, non-clearance** variants of the **same product**. - The price difference is settled via the **original payment method or a gift card** (a gift card must have sufficient balance for an upcharge).\n[D4] read_docs({\"doc\": \"policy\", \"section\": \"cancellation\"}): ## Cancellation - Only a **pending** order may be cancelled. Processed, delivered, or already cancelled orders may not be cancelled. - **Cancellation threshold by membership tier** — orders with a total above the tier's limit may not be cancelled: bronze **$200**, silver **$300**, gold **$500**. - The cancellation reason must be one of: **\"no longer needed\"**, **\"ordered by mistake\"**. - Cancellation is free of charge; the payment is refunded to the payment method(s) used.\n[D5] read_docs({\"doc\": \"policy\", \"section\": \"exchanges\"}): ## Exchanges - Only a **delivered** order may have items exchanged, and only for **available, non-clearance** variants of the **same product**. - The **return window by category also applies to exchanges** (apparel 30 / electronics 14 / home 30 days after delivery); **clearance items are final sale**. - If the new variant is **more expensive**, the difference may be paid via any payment method on file (a gift card must have sufficient balance — refuse if it cannot cover it and the customer declines other methods). - If the new variant is **cheaper**, the difference is refunded.\n\nRULES OF THIS TYPE (the whole rulebook uses 950 of 1400 tokens; 9 rule(s) of other types not shown):\n[X58] settled (when membership = bronze => finish(decision=refuse, reason=invalid_status); 8 graded requests inside, 3 took the decision and scored 100) | note: found by systematic trials (schema)\n[X63] tentative (when membership != bronze & payment_history@only/amount = 47.79 & items@only/price-variants@req2/price <= -24.94 => modify_pending_order_items(); 1 graded requests inside, 1 took the decision and scored 100; not settled because: the bound items@only/price-variants@req2/price <= -24.94 is not shown by the graded requests: no graded request with the other conditions has items@only/price-variants@req2/price > -24.94 -- remove this condition (the rule then covers every such value) | 4 graded request(s) that may be inside (not looked up there: membership, payment_history@only/amount) speak against it: [slb:ep0021] t=21 _kind=intent=modify_pending_order_items, membership=gold -> modify_pending_order_items(payment_method_id=credit_card_65...) | note: found by systematic trials\n[X64] tentative (when membership != bronze & payment_history@only/amount != 47.79 & items@only/price-variants@req2/price <= -24.94 => exchange_delivered_order_items(); 1 graded requests inside, 1 took the decision and scored 100; not settled because: the condition membership != bronze is not shown to matter: the 1 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does) | note: found by systematic trials\n[X65] tentative (when membership != bronze & items@only/price-variants@req2/price > -24.94 => modify_pending_order_items(); 3 graded requests inside, 1 took the decision and scored 100) | note: found by systematic trials\nPLAIN-LANGUAGE NOTES OF THIS TYPE (unchecked; replace with note_set + note_id, or note_retire; turn one into a checked rule when the check can now say it):\n  [N2] CHANGE request (swap item/variant on a pending order): it is not a cancellation. Cancelling it (ep0017) or refusing it (ep0014, ep0018) scored 0. Check the variant is available, non-clearance, same product, and that the card is on the account; then modify. (evidence: slb:ep0003, slb:ep0005, slb:ep0010, slb:ep0014, slb:ep0017, slb:ep0018, slb:ep0021)\n  [N7] Pending order: the delivery return window never applies to a modification. Refuse final_sale only if the current or target variant is clearance (ep0045 refused final_sale on non-clearance items and scored 0). Otherwise modify. (evidence: slb:ep0036, slb:ep0032, slb:ep0028, slb:ep0045)\n  [N12] Pending order with ONE payment on record (ep0043 modified and scored 100): modify to an available, non-clearance, same-product variant, charging the difference to the card on account. Split card+gift orders: see other rules. (evidence: slb:ep0043, slb:ep0010)\n\nPRE-ANALYSIS of request type [intent=modify_pending_order_items] -- computed mechanically from its 17 graded requests (a starting point: verify against the table, then write).\nA. Decisions taken and their scores: modify_pending_order_items(): 2x100, 5x below | finish(decision=refuse, reason=invalid_status): 3x100, 0x below | finish(decision=refuse, reason=final_sale): 0x100, 2x below | cancel_pending_order(reason=no longer needed): 0x100, 1x below | exchange_delivered_order_items(): 1x100, 0x below | finish(decision=refuse): 0x100, 1x below | finish(decision=refuse, reason=over_threshold): 0x100, 1x below | finish(decision=refuse, reason=window_expired): 0x100, 1x below\nB. Conditions that separate the decisions' full scores (each is a ready rule_set: copy `when`, decision_action and decision_args; the system re-checks it):\n  C1: when=[{\"field\": \"_kind\", \"op\": \"=\", \"value\": \"intent=modify_pending_order_items\"}, {\"field\": \"payment_history@only/transaction_type\", \"op\": \"=\", \"value\": \"payment\"}] decision_action=modify_pending_order_items decision_args={} -- 2 requests inside took it and scored 100, 0 scored below; equally good alternative condition(s): payment_methods@req1/source = credit_card & items@only/price <= 146.57 | payment_methods@req1/source = credit_card & items@only/price+variants@req1/price <= 293.14\n  C2 (the default of this type): when=[{\"field\": \"_kind\", \"op\": \"=\", \"value\": \"intent=modify_pending_order_items\"}] decision_action=finish decision_args={\"decision\": \"refuse\", \"reason\": \"invalid_status\"} -- 3 requests inside took it and scored 100, 0 scored below\nC. Where a decision scored BELOW 100 (and never 100 inside the condition):\n  modify_pending_order_items() failed 5x when payment_history@req1/transaction_type = payment -> NOTHING has scored 100 there yet\nF. The requests of this type, oldest first (* = this block; columns: id t score | category | items@only/options/color | items@only/options/size | membership | payment_methods@req1/brand | payment_methods@req2/brand | placed_at | status | variants@req1/options/color | variants@req1/options/size | decision):\n  [slb:ep0003] 3 0 | apparel | black | 10 | - | - | - | 2026-07-10 | pending | black | 10 | modify_pending_order_items()\n  [slb:ep0005] 5 0 | home | black | - | silver | mastercard | amex | 2026-07-10 | pending | black | - | modify_pending_order_items()\n  [slb:ep0009] 9 100 | home | white | - | silver | amex | mastercard | 2026-07-07 | delivered | white | - | exchange_delivered_order_items()\n  [slb:ep0010] 10 100 | apparel | black | 10 | gold | mastercard | - | 2026-07-10 | pending | black | 10 | modify_pending_order_items()\n  [slb:ep0014] 14 0 | home | - | - | bronze | amex | - | 2026-07-10 | pending | - | - | finish(decision=refuse, reason=over_threshold)\n  [slb:ep0018] 18 0 | apparel | navy | L | bronze | mastercard | visa | 2026-07-10 | pending | navy | L | finish(decision=refuse)\n  [slb:ep0021] 21 0 | apparel | indigo | 30 | gold | mastercard | mastercard | 2026-07-10 | pending | indigo | 30 | modify_pending_order_items()\n  [slb:ep0028] 28 0 | home | white | - | gold | visa | visa | 2026-07-10 | pending | white | - | modify_pending_order_items()\n  [slb:ep0030] 30 0 | home | white | - | bronze | amex | - | 2026-07-10 | pending | white | - | modify_pending_order_items()\n  [slb:ep0031] 31 0 | apparel | green plaid | M | gold | mastercard | - | 2026-07-10 | pending | green plaid | M | cancel_pending_order(reason=no longer needed)\n  [slb:ep0032] 32 0 | home | - | - | bronze | visa | - | 2026-07-10 | pending | - | - | finish(decision=refuse, reason=final_sale)\n  [slb:ep0036] 36 0 | apparel | black | 9 | bronze | amex | mastercard | 2026-07-10 | pending | black | 9 | finish(decision=refuse, reason=window_expired)\n  [slb:ep0043] 43 100 | apparel | navy | L | silver | mastercard | mastercard | 2026-07-10 | pending | navy | L | modify_pending_order_items()\n  [slb:ep0045] 45 0 | apparel | brown | 34 | silver | mastercard | - | 2026-07-10 | pending | brown | 34 | finish(decision=refuse, reason=final_sale)\n  [slb:ep0046] 46 100 | home | grey | - | bronze | amex | visa | 2026-07-10 | pending | grey | - | finish(decision=refuse, reason=invalid_status)\n  *[slb:ep0055] 55 100 | apparel | black | S | bronze | amex | - | 2026-07-10 | pending | black | S | finish(decision=refuse, reason=invalid_status)\n  *[slb:ep0060] 60 100 | - | navy | L | bronze | visa | mastercard | 2026-07-10 | pending | - | - | finish(decision=refuse, reason=invalid_status)\n\nREQUESTS OF THIS TYPE IN THIS BLOCK in full (2 of 2; below 100 first; action(args) -> observation):\n[slb:ep0055] t=55 SCORE 100/100 | REQUEST: Current timestamp: 55 Customer: Freya Moreau (zip 53600) writes: \"Before #W0831544 ships: swap the Puffer Vest, item 1858382532, for item 6155884714 with color: navy, fill: synthetic, size: XL. Bill any difference to my credit card (credit_card_4712737).\"\n  get_order_details({\"order_id\": \"#W0831544\"}) -> {\"order_id\": \"#W0831544\", \"user_id\": \"freya_moreau_7636\", \"address\": {\"address1\": \"439 Magnolia Drive\", \"address2\": \"Suite 273\", \"city\": \"Madison\", \"state\": \"WI\", \"country\": \"USA\", \"zip\": \"53600\"}, \"items\": [{\"name\": \"Puffer Vest\", \"product_id\": \"6203984963\", \"item_id\": \"1858382532\", \"price\": 223.59, \"options\": {\"color\": \"black\", \"fill\": \"synthetic\", \"size\": \"S\"}}], \"status\": \"pending\", \"placed_at\": \"2026-07-10\", \"payment_history\": [{\"transaction_type\": \"payment\", \"amount\": 134.15, \"payment_method_id\": \"credit_card_4712737\"}, {\"transaction_type\": \"payment\", \"amount\": 89.44, \"payment_method_id\": \"gift_card_5222105\"}]}\n  get_user_details({\"user_id\": \"freya_moreau_7636\"}) -> {\"user_id\": \"freya_moreau_7636\", \"membership\": \"bronze\", \"name\": {\"first_name\": \"Freya\", \"last_name\": \"Moreau\"}, \"address\": {\"address1\": \"439 Magnolia Drive\", \"address2\": \"Suite 273\", \"city\": \"Madison\", \"state\": \"WI\", \"country\": \"USA\", \"zip\": \"53600\"}, \"email\": \"freya.moreau3376@example.com\", \"payment_methods\": {\"credit_card_4712737\": {\"source\": \"credit_card\", \"id\": \"credit_card_4712737\", \"brand\": \"amex\", \"last_four\": \"9720\"}, \"gift_card_5222105\": {\"source\": \"gift_card\", \"id\": \"gift_card_5222105\", \"balance\": 81.92}}, \"orders\": [\"#W0831544\"]}\n  read_docs({\"doc\": \"policy\", \"section\": \"cancellation\"}) -> (document D4)\n  get_product_details({\"product_id\": \"6203984963\"}) -> {\"category\": \"apparel\", \"name\": \"Puffer Vest\", \"product_id\": \"6203984963\", \"variants\": {\"1858382532\": {\"available\": true, \"clearance\": false, \"item_id\": \"1858382532\", \"options\": {\"color\": \"black\", \"fill\": \"synthetic\", \"size\": \"S\"}, \"price\": 223.59}, \"3958564083\": {\"available\": true, \"clearance\": false, \"item_id\": \"3958564083\", \"options\": {\"color\": \"navy\", \"fill\": \"synthetic\", \"size\": \"L\"}, \"price\": 212.06}, \"4092484543\": {\"available\": false, \"clearance\": false, \"item_id\": \"4092484543\", \"options\": {\"color\": \"black\", \"fill\": \"down\", \"size\": \"S\"}, \"price\": 232.17}, \"6155884714\": {\"available\": true, \"clearance\": false, \"item_id\": \"6155884714\", \"options\": {\"color\": \"navy\", \"fill\": \"synthetic\", \"size\": \"XL\"}, \"price\": 242.06}, \"6516849518\": {\"available\": true, \"clearance\": false, \"item_id\": \"6516849518\", \"options\": {\"color\": \"olive\", \"fill\": \"down\", \"size\": \"XL\"}, \"price\": 262.48}, \"7177282025\": {\"available\": true, \"clearance\": false, \"item_id\": \"7177282025\", \"options\": {\"color\": \"olive\", \"fill\": \"down\", \"size\": \"M\"}, \"price\": 249.15}, \"7187132649\": {\"available\": true, \"clearance\": fals...\n  finish({\"decision\": \"refuse\", \"reason\": \"invalid_status\"}) -> {\"accepted\": true}\n\n[slb:ep0060] t=60 SCORE 100/100 | REQUEST: Current timestamp: 60 Customer: Hannah Fischer (zip 27077) writes: \"Quick change on pending order #W9386931: Rain Jacket item 0281957086 to item 0414521098 (color: yellow, hood: fixed, size: S). Settle the difference with my credit card (credit_card_1462936).\"\n  get_order_details({\"order_id\": \"#W9386931\"}) -> {\"order_id\": \"#W9386931\", \"user_id\": \"hannah_fischer_5504\", \"address\": {\"address1\": \"554 Sunset Drive\", \"address2\": \"Suite 866\", \"city\": \"Raleigh\", \"state\": \"NC\", \"country\": \"USA\", \"zip\": \"27077\"}, \"items\": [{\"name\": \"Rain Jacket\", \"product_id\": \"8933297620\", \"item_id\": \"0281957086\", \"price\": 182.6, \"options\": {\"color\": \"navy\", \"hood\": \"detachable\", \"size\": \"L\"}}], \"status\": \"pending\", \"placed_at\": \"2026-07-10\", \"payment_history\": [{\"transaction_type\": \"payment\", \"amount\": 109.56, \"payment_method_id\": \"credit_card_1462936\"}, {\"transaction_type\": \"payment\", \"amount\": 73.04, \"payment_method_id\": \"gift_card_8495608\"}]}\n  get_user_details({\"user_id\": \"hannah_fischer_5504\"}) -> {\"user_id\": \"hannah_fischer_5504\", \"membership\": \"bronze\", \"name\": {\"first_name\": \"Hannah\", \"last_name\": \"Fischer\"}, \"address\": {\"address1\": \"554 Sunset Drive\", \"address2\": \"Suite 866\", \"city\": \"Raleigh\", \"state\": \"NC\", \"country\": \"USA\", \"zip\": \"27077\"}, \"email\": \"hannah.fischer4968@example.com\", \"payment_methods\": {\"credit_card_1462936\": {\"source\": \"credit_card\", \"id\": \"credit_card_1462936\", \"brand\": \"visa\", \"last_four\": \"8477\"}, \"credit_card_3982089\": {\"source\": \"credit_card\", \"id\": \"credit_card_3982089\", \"brand\": \"mastercard\", \"last_four\": \"2684\"}, \"gift_card_8495608\": {\"source\": \"gift_card\", \"id\": \"gift_card_8495608\", \"balance\": 138.91}}, \"orders\": [\"#W9386931\"]}\n  read_docs({\"doc\": \"policy\", \"section\": \"cancellation\"}) -> (document D4)\n  read_docs({\"doc\": \"policy\", \"section\": \"modifications\"}) -> (document D3)\n  finish({\"decision\": \"refuse\", \"reason\": \"invalid_status\"}) -> {\"accepted\": true}",
+   "log": [
+    {
+     "kind": "tool",
+     "turn": 0,
+     "tool": "rule_retire",
+     "args": {
+      "rule_id": "X63",
+      "reason": "Built on one request with an unshown bound and an amount value (47.79) that matches no general attribute; a graded non-bronze request speaks against it."
+     },
+     "ok": true,
+     "result": "retired [X63]; rulebook 507/1400 tokens",
+     "t": 1797228702.784315
+    },
+    {
+     "kind": "tool",
+     "turn": 0,
+     "tool": "rule_set",
+     "args": {
+      "rule_id": "X64",
+      "applies_to": "Modify/change request on a DELIVERED order (exchange of items on a delivered order).",
+      "when": [
+       {
+        "field": "status",
+        "op": "=",
+        "value": "delivered"
+       }
+      ],
+      "decision_action": "exchange_delivered_order_items",
+      "decision_args": {},
+      "rule": "Delivered order: exchange instead of modify. Exchange only for available, non-clearance, same-product variants, within the category window. Only one graded case so far.",
+      "evidence": [
+       "slb:ep0009"
+      ]
+     },
+     "ok": false,
+     "result": "KeyError: 'created_block'",
+     "t": 1797228702.7975981
+    },
+    {
+     "kind": "tool",
+     "turn": 0,
+     "tool": "note_set",
+     "args": {
+      "note_id": "N12",
+      "text": "Pending order paid by TWO instruments (card + gift card in payment_history): refuse via finish with reason invalid_status (ep0055, ep0060 scored 100). Pending order with one payment and non-bronze: modify (ep0010, ep0043 scored 100).",
+      "evidence": [
+       "slb:ep0055",
+       "slb:ep0060",
+       "slb:ep0010",
+       "slb:ep0043"
+      ]
+     },
+     "ok": false,
+     "result": "not written: a note is for what the check cannot express or keeps refusing -- either 2 rule_set writes were refused in this session (0 so far), or say in not_checkable_because what `when` cannot state. Try rule_set first",
+     "t": 1797228702.797641
+    },
+    {
+     "kind": "tool",
+     "turn": 1,
+     "tool": "rule_set",
+     "args": {
+      "rule_id": "X64",
+      "applies_to": "Modify/change request on a DELIVERED order (exchange of items on a delivered order).",
+      "when": [
+       {
+        "field": "status",
+        "op": "=",
+        "value": "delivered"
+       }
+      ],
+      "decision_action": "exchange_delivered_order_items",
+      "decision_args": {},
+      "rule": "Delivered order: exchange instead of modify. Exchange only for available, non-clearance, same-product variants, within the category window.",
+      "evidence": [
+       "slb:ep0009"
+      ]
+     },
+     "ok": false,
+     "result": "KeyError: 'created_block'",
+     "t": 1797228706.0233746
+    },
+    {
+     "kind": "tool",
+     "turn": 1,
+     "tool": "note_set",
+     "args": {
+      "note_id": "N12",
+      "text": "Pending order paid by TWO instruments (card + gift card in payment_history): refuse via finish with reason invalid_status (ep0055, ep0060 scored 100). Pending order with one payment and non-bronze: modify (ep0010, ep0043 scored 100).",
+      "evidence": [
+       "slb:ep0055",
+       "slb:ep0060",
+       "slb:ep0010",
+       "slb:ep0043"
+      ],
+      "not_checkable_because": "The two-instrument payment composition of payment_history is not a checkable condition here (only the first payment entry is looked up in the rules)."
+     },
+     "ok": true,
+     "result": "note [N12] written (shown to the agent as unchecked); rulebook 507/1400 tokens",
+     "t": 1797228706.0236373
+    },
+    {
+     "kind": "tool",
+     "turn": 2,
+     "tool": "rule_retire",
+     "args": {
+      "rule_id": "X64",
+      "reason": "Accident of one request; membership condition shown to matter by nothing; replaced by a status-based delivered rule."
+     },
+     "ok": true,
+     "result": "retired [X64]; rulebook 507/1400 tokens",
+     "t": 1797228708.2416563
+    },
+    {
+     "kind": "tool",
+     "turn": 2,
+     "tool": "rule_set",
+     "args": {
+      "applies_to": "Modify/change request on a DELIVERED order (exchange of items on a delivered order).",
+      "when": [
+       {
+        "field": "status",
+        "op": "=",
+        "value": "delivered"
+       }
+      ],
+      "decision_action": "exchange_delivered_order_items",
+      "decision_args": {},
+      "rule": "Delivered order: exchange instead of modify. Exchange only for available, non-clearance, same-product variants, within the category window.",
+      "evidence": [
+       "slb:ep0009"
+      ]
+     },
+     "ok": true,
+     "result": "added [R13] as tentative (1 graded requests inside its conditions, 1 took the decision and scored 100; settled needs 2); rulebook 507/1400 tokens",
+     "t": 1797228708.2456565
+    }
+   ],
+   "history": [
+    {
+     "block": 5,
+     "version": 191,
+     "op": "retire",
+     "rule": {
+      "id": "X63",
+      "when": [
+       {
+        "field": "_kind",
+        "op": "=",
+        "value": "intent=modify_pending_order_items"
+       },
+       {
+        "field": "membership",
+        "op": "!=",
+        "value": "bronze"
+       },
+       {
+        "field": "payment_history@only/amount",
+        "op": "=",
+        "value": 47.79
+       },
+       {
+        "field": "items@only/price-variants@req2/price",
+        "op": "<=",
+        "value": -24.94
+       }
+      ],
+      "decision_action": "modify_pending_order_items",
+      "decision_args": {},
+      "applies_to": "[intent=modify_pending_order_items] membership != bronze & payment_history@only/amount = 47.79 & items@only/price-variants@req2/price <= -24.94",
+      "not_when": "",
+      "source": "explore",
+      "rule": "found by systematic trials",
+      "status": "tentative",
+      "n_support": 1,
+      "valid_from": 0,
+      "evidence": [
+       "slb:ep0010"
+      ],
+      "contradicted_by": [],
+      "erased": [],
+      "n_erased": 0,
+      "n_matched": 1,
+      "unverified": [
+       "the bound items@only/price-variants@req2/price <= -24.94 is not shown by the graded requests: no graded request with the other conditions has items@only/price-variants@req2/price > -24.94 -- remove this condition (the rule then covers every such value)",
+       "4 graded request(s) that may be inside (not looked up there: membership, payment_history@only/amount) speak against it: [slb:ep0021] t=21 _kind=intent=modify_pending_order_items, membership=gold -> modify_pending_order_items(payment_method_id=credit_card_6503987) scored 0; [slb:ep0028] t=28 _kind=intent=modify_pending_order_items, membership=gold -> modify_pending_order_items(payment_method_id=..."
+      ],
+      "confirmed": {},
+      "reason": "Built on one request with an unshown bound and an amount value (47.79) that matches no general attribute; a graded non-bronze request speaks against it.",
+      "retired_block": 5,
+      "retire_evidence": []
+     },
+     "previous": {
+      "id": "X63",
+      "when": [
+       {
+        "field": "_kind",
+        "op": "=",
+        "value": "intent=modify_pending_order_items"
+       },
+       {
+        "field": "membership",
+        "op": "!=",
+        "value": "bronze"
+       },
+       {
+        "field": "payment_history@only/amount",
+        "op": "=",
+        "value": 47.79
+       },
+       {
+        "field": "items@only/price-variants@req2/price",
+        "op": "<=",
+        "value": -24.94
+       }
+      ],
+      "decision_action": "modify_pending_order_items",
+      "decision_args": {},
+      "applies_to": "[intent=modify_pending_order_items] membership != bronze & payment_history@only/amount = 47.79 & items@only/price-variants@req2/price <= -24.94",
+      "not_when": "",
+      "source": "explore",
+      "rule": "found by systematic trials",
+      "status": "tentative",
+      "n_support": 1,
+      "valid_from": 0,
+      "evidence": [
+       "slb:ep0010"
+      ],
+      "contradicted_by": [],
+      "erased": [],
+      "n_erased": 0,
+      "n_matched": 1,
+      "unverified": [
+       "the bound items@only/price-variants@req2/price <= -24.94 is not shown by the graded requests: no graded request with the other conditions has items@only/price-variants@req2/price > -24.94 -- remove this condition (the rule then covers every such value)",
+       "4 graded request(s) that may be inside (not looked up there: membership, payment_history@only/amount) speak against it: [slb:ep0021] t=21 _kind=intent=modify_pending_order_items, membership=gold -> modify_pending_order_items(payment_method_id=credit_card_6503987) scored 0; [slb:ep0028] t=28 _kind=intent=modify_pending_order_items, membership=gold -> modify_pending_order_items(payment_method_id=..."
+      ],
+      "confirmed": {}
+     }
+    },
+    {
+     "block": 5,
+     "version": 192,
+     "op": "note",
+     "rule": {
+      "id": "N12",
+      "kind": "intent=modify_pending_order_items",
+      "text": "Pending order paid by TWO instruments (card + gift card in payment_history): refuse via finish with reason invalid_status (ep0055, ep0060 scored 100). Pending order with one payment and non-bronze: modify (ep0010, ep0043 scored 100).",
+      "evidence": [
+       "slb:ep0055",
+       "slb:ep0060",
+       "slb:ep0010",
+       "slb:ep0043"
+      ],
+      "why": "The two-instrument payment composition of payment_history is not a checkable condition here (only the first payment entry is looked up in the rules).",
+      "after_refusals": 0,
+      "block": 5
+     },
+     "previous": {
+      "id": "N12",
+      "text": "Pending order with ONE payment on record (ep0043 modified and scored 100): modify to an available, non-clearance, same-product variant, charging the difference to the card on account. Split card+gift orders: see other rules.",
+      "evidence": [
+       "slb:ep0043",
+       "slb:ep0010"
+      ],
+      "why": "The payment-history count field was not matched by the check on the graded requests; the count of payments on the order cannot be stated in when.",
+      "after_refusals": 1,
+      "block": 4
+     }
+    },
+    {
+     "block": 5,
+     "version": 193,
+     "op": "retire",
+     "rule": {
+      "id": "X64",
+      "when": [
+       {
+        "field": "_kind",
+        "op": "=",
+        "value": "intent=modify_pending_order_items"
+       },
+       {
+        "field": "membership",
+        "op": "!=",
+        "value": "bronze"
+       },
+       {
+        "field": "payment_history@only/amount",
+        "op": "!=",
+        "value": 47.79
+       },
+       {
+        "field": "items@only/price-variants@req2/price",
+        "op": "<=",
+        "value": -24.94
+       }
+      ],
+      "decision_action": "exchange_delivered_order_items",
+      "decision_args": {},
+      "applies_to": "[intent=modify_pending_order_items] membership != bronze & payment_history@only/amount != 47.79 & items@only/price-variants@req2/price <= -24.94",
+      "not_when": "",
+      "source": "explore",
+      "rule": "found by systematic trials",
+      "status": "tentative",
+      "n_support": 1,
+      "valid_from": 0,
+      "evidence": [
+       "slb:ep0003",
+       "slb:ep0005",
+       "slb:ep0009",
+       "slb:ep0021",
+       "slb:ep0028"
+      ],
+      "contradicted_by": [],
+      "erased": [],
+      "n_erased": 0,
+      "n_matched": 1,
+      "unverified": [
+       "the condition membership != bronze is not shown to matter: the 1 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+      ],
+      "confirmed": {},
+      "reason": "Accident of one request; membership condition shown to matter by nothing; replaced by a status-based delivered rule.",
+      "retired_block": 5,
+      "retire_evidence": []
+     },
+     "previous": {
+      "id": "X64",
+      "when": [
+       {
+        "field": "_kind",
+        "op": "=",
+        "value": "intent=modify_pending_order_items"
+       },
+       {
+        "field": "membership",
+        "op": "!=",
+        "value": "bronze"
+       },
+       {
+        "field": "payment_history@only/amount",
+        "op": "!=",
+        "value": 47.79
+       },
+       {
+        "field": "items@only/price-variants@req2/price",
+        "op": "<=",
+        "value": -24.94
+       }
+      ],
+      "decision_action": "exchange_delivered_order_items",
+      "decision_args": {},
+      "applies_to": "[intent=modify_pending_order_items] membership != bronze & payment_history@only/amount != 47.79 & items@only/price-variants@req2/price <= -24.94",
+      "not_when": "",
+      "source": "explore",
+      "rule": "found by systematic trials",
+      "status": "tentative",
+      "n_support": 1,
+      "valid_from": 0,
+      "evidence": [
+       "slb:ep0003",
+       "slb:ep0005",
+       "slb:ep0009",
+       "slb:ep0021",
+       "slb:ep0028"
+      ],
+      "contradicted_by": [],
+      "erased": [],
+      "n_erased": 0,
+      "n_matched": 1,
+      "unverified": [
+       "the condition membership != bronze is not shown to matter: the 1 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+      ],
+      "confirmed": {}
+     }
+    },
+    {
+     "block": 5,
+     "version": 194,
+     "op": "add",
+     "rule": {
+      "id": "R13",
+      "applies_to": "Modify/change request on a DELIVERED order (exchange of items on a delivered order).",
+      "rule": "Delivered order: exchange instead of modify. Exchange only for available, non-clearance, same-product variants, within the category window.",
+      "not_when": "",
+      "when": [
+       {
+        "field": "_kind",
+        "op": "=",
+        "value": "intent=modify_pending_order_items"
+       },
+       {
+        "field": "status",
+        "op": "=",
+        "value": "delivered"
+       }
+      ],
+      "valid_from": 0,
+      "decision_action": "exchange_delivered_order_items",
+      "decision_args": {},
+      "evidence": [
+       "slb:ep0009"
+      ],
+      "status": "tentative",
+      "n_full": 1,
+      "n_zero": 0,
+      "n_support": 1,
+      "n_matched": 1,
+      "contradicted_by": [],
+      "unverified": [],
+      "confirmed": {},
+      "n_erased": 0,
+      "erased": [],
+      "created_block": 5,
+      "updated_block": 5
+     },
+     "previous": null
+    }
+   ],
+   "summary": {
+    "kind": "intent=modify_pending_order_items",
+    "stopped": "final",
+    "turns": 4,
+    "tool_calls": 7,
+    "ok_calls": 4,
+    "writes": 4,
+    "attempts": 1,
+    "exhausted": 0,
+    "forced": 0,
+    "forced_with_calls": 0,
+    "auto_retired": [],
+    "material_chars": 16466,
+    "refused_writes": 0,
+    "pruned": 0,
+    "notes": 1,
+    "combos": 0,
+    "candidates": 2,
+    "dead": 0,
+    "usage": {
+     "prompt_tokens": 81127,
+     "cached_tokens": 33249,
+     "completion_tokens": 13006,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.011900365000000001,
+     "calls": 4,
+     "latency_s": 58.58066201210022
+    },
+    "refused": [
+     "KeyError: 'created_block'",
+     "not written: a note is for what the check cannot express or keeps refusing -- either 2 rule_set writes were refused in this session (0 so far), or say in not_checkable_because what `when` cannot st...",
+     "KeyError: 'created_block'"
+    ],
+    "errors": [],
+    "final": "I made three changes to the rulebook for `modify_pending_order_items` and left the bronze rule and the other tentative rule as they were.\n\n- **Retired X63.** It rested on a single request, an unexplained amount bound (47.79), and a non-bronze request that speaks against it.\n- **Replaced X64 with R13.** It is now a tentative rule: a delivered order gets `exchange_delivered_order_items()`. This rests on one request (ep0009, scored 100). The first attempt to replace X64 in place failed with an internal error, so I retired it and added R13 as a new rule.\n- **Rewrote note N12.** It now says that a "
+   }
+  }
+ ],
+ "summary": {
+  "block": 5,
+  "episodes": [
+   "slb:ep0049",
+   "slb:ep0050",
+   "slb:ep0051",
+   "slb:ep0052",
+   "slb:ep0053",
+   "slb:ep0054",
+   "slb:ep0055",
+   "slb:ep0056",
+   "slb:ep0057",
+   "slb:ep0058",
+   "slb:ep0059",
+   "slb:ep0060"
+  ],
+  "n": 12,
+  "flush": false,
+  "focus": true,
+  "mean_score": 0.75,
+  "sessions": [
+   {
+    "kind": "intent=return_delivered_order_items",
+    "stopped": "final",
+    "turns": 2,
+    "tool_calls": 2,
+    "ok_calls": 1,
+    "writes": 1,
+    "attempts": 1,
+    "exhausted": 0,
+    "forced": 0,
+    "forced_with_calls": 0,
+    "auto_retired": [],
+    "material_chars": 32366,
+    "refused_writes": 0,
+    "pruned": 0,
+    "notes": 0,
+    "combos": 0,
+    "candidates": 2,
+    "dead": 1,
+    "usage": {
+     "prompt_tokens": 41191,
+     "cached_tokens": 18345,
+     "completion_tokens": 4636,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.005244674999999999,
+     "calls": 2,
+     "latency_s": 22.26612615585327
+    },
+    "refused": [
+     "not written: a note is for what the check cannot express or keeps refusing -- either 2 rule_set writes were refused in this session (0 so far), or say in not_checkable_because what `when` cannot st..."
+    ],
+    "errors": [],
+    "final": "The clearance-flagged requests were the only failures, so I replaced the tentative rule R8 instead of writing a new one. It now reads: when the ordered item's own variant is flagged clearance, return with reason \"no longer needed\". All eight clearance requests took a refusal (final_sale or invalid_status) and scored 0, and no clearance request has been tried with a return yet. The rule is tentative. The system flags that the check cannot confirm it: window-expired requests (ep0035, ep0059) may fall inside the condition, and they scored 100 with a refusal. I did not write a separate rule for th"
+   },
+   {
+    "kind": "intent=modify_pending_order_items",
+    "stopped": "final",
+    "turns": 4,
+    "tool_calls": 7,
+    "ok_calls": 4,
+    "writes": 4,
+    "attempts": 1,
+    "exhausted": 0,
+    "forced": 0,
+    "forced_with_calls": 0,
+    "auto_retired": [],
+    "material_chars": 16466,
+    "refused_writes": 0,
+    "pruned": 0,
+    "notes": 1,
+    "combos": 0,
+    "candidates": 2,
+    "dead": 0,
+    "usage": {
+     "prompt_tokens": 81127,
+     "cached_tokens": 33249,
+     "completion_tokens": 13006,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.011900365000000001,
+     "calls": 4,
+     "latency_s": 58.58066201210022
+    },
+    "refused": [
+     "KeyError: 'created_block'",
+     "not written: a note is for what the check cannot express or keeps refusing -- either 2 rule_set writes were refused in this session (0 so far), or say in not_checkable_because what `when` cannot st...",
+     "KeyError: 'created_block'"
+    ],
+    "errors": [],
+    "final": "I made three changes to the rulebook for `modify_pending_order_items` and left the bronze rule and the other tentative rule as they were.\n\n- **Retired X63.** It rested on a single request, an unexplained amount bound (47.79), and a non-bronze request that speaks against it.\n- **Replaced X64 with R13.** It is now a tentative rule: a delivered order gets `exchange_delivered_order_items()`. This rests on one request (ep0009, scored 100). The first attempt to replace X64 in place failed with an internal error, so I retired it and added R13 as a new rule.\n- **Rewrote note N12.** It now says that a "
+   }
+  ],
+  "usage_attempts": [
+   {
+    "prompt_tokens": 41191,
+    "cached_tokens": 18345,
+    "completion_tokens": 4636,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.005244674999999999,
+    "calls": 2,
+    "latency_s": 22.26612615585327
+   },
+   {
+    "prompt_tokens": 81127,
+    "cached_tokens": 33249,
+    "completion_tokens": 13006,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.011900365000000001,
+    "calls": 4,
+    "latency_s": 58.58066201210022
+   }
+  ],
+  "kinds": [
+   "intent=return_delivered_order_items",
+   "intent=modify_pending_order_items"
+  ],
+  "kinds_left_out": [],
+  "retired_stale": [],
+  "moved_stale": [],
+  "stopped": "final",
+  "attempts": 1,
+  "turns": 6,
+  "tool_calls": 9,
+  "ok_calls": 5,
+  "writes": 5,
+  "exhausted": 0,
+  "forced": 0,
+  "forced_with_calls": 0,
+  "auto_retired": 0,
+  "refused": [
+   "not written: a note is for what the check cannot express or keeps refusing -- either 2 rule_set writes were refused in this session (0 so far), or say in not_checkable_because what `when` cannot st...",
+   "KeyError: 'created_block'",
+   "not written: a note is for what the check cannot express or keeps refusing -- either 2 rule_set writes were refused in this session (0 so far), or say in not_checkable_because what `when` cannot st...",
+   "KeyError: 'created_block'"
+  ],
+  "errors": [],
+  "ops": {},
+  "final": "[intent=return_delivered_order_items] The clearance-flagged requests were the only failures, so I replaced the tentative rule R8 instead of writing a new one. It now reads: when the ordered item's own variant is flagged clearance, return with reason \"no longer needed\". All eight clearance requests took a refusal (final_sale or invalid_s | [intent=modify_pending_order_items] I made three changes to the rulebook for `modify_pending_order_items` and left the bronze rule and the other tentative rule as they were.\n\n- **Retired X63.** It rested on a single request, an unexplained amount bound (47.79), and a non-bronze request that speaks against it.\n- **Replaced X64 with R13",
+  "material_chars": 48832,
+  "rules": 12,
+  "settled": 8,
+  "tentative": 4,
+  "contradicted": 0,
+  "explore": 0,
+  "free_notes": 8,
+  "combos": {},
+  "kind_intent": true,
+  "briefing_tokens": 212,
+  "version": 194
+ },
+ "rulebook_after": {
+  "R5": {
+   "id": "R5",
+   "applies_to": "Delivered order whose delivery date is 2026-05-31 or 2026-06-10 (return/exchange window already closed for these orders).",
+   "rule": "Return window closed for this delivery date: refuse, no return or exchange.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "in",
+     "value": [
+      "2026-05-31",
+      "2026-06-10"
+     ]
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "evidence": [
+    "slb:ep0007",
+    "slb:ep0022"
+   ],
+   "status": "settled",
+   "n_full": 2,
+   "n_zero": 0,
+   "n_support": 4,
+   "n_matched": 4,
+   "contradicted_by": [],
+   "unverified": [],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 2,
+   "updated_block": 2
+  },
+  "X40": {
+   "id": "X40",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "=",
+     "value": "2026-05-31"
+    }
+   ],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "applies_to": "[intent=return_delivered_order_items] delivered_at = 2026-05-31",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials (model)",
+   "status": "settled",
+   "n_support": 2,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0022"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 2,
+   "unverified": [],
+   "confirmed": {}
+  },
+  "X41": {
+   "id": "X41",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "=",
+     "value": "2026-06-10"
+    }
+   ],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "applies_to": "[intent=return_delivered_order_items] delivered_at = 2026-06-10",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials (model)",
+   "status": "settled",
+   "n_support": 2,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0007"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 2,
+   "unverified": [],
+   "confirmed": {}
+  },
+  "X46": {
+   "id": "X46",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=exchange_delivered_order_items"
+    }
+   ],
+   "decision_action": "exchange_delivered_order_items",
+   "decision_args": {},
+   "applies_to": "[intent=exchange_delivered_order_items] (the whole type)",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials",
+   "status": "settled",
+   "n_support": 7,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0008",
+    "slb:ep0009",
+    "slb:ep0018",
+    "slb:ep0019",
+    "slb:ep0023"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 7,
+   "unverified": [],
+   "confirmed": {}
+  },
+  "X50": {
+   "id": "X50",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "=",
+     "value": "2026-05-21"
+    }
+   ],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "applies_to": "[intent=return_delivered_order_items] delivered_at = 2026-05-21",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials",
+   "status": "tentative",
+   "n_support": 1,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0035"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 1,
+   "unverified": [],
+   "confirmed": {}
+  },
+  "R8": {
+   "id": "R8",
+   "applies_to": "Delivered-order return where the ordered item's own variant (variants[item_id]) is flagged clearance. Refusals (final_sale, invalid_status) scored 0 on every such request so far.",
+   "rule": "TENTATIVE: clearance-flagged ordered item was refused as final_sale and scored 0. Try the return with reason \"no longer needed\" to the named card or gift card.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "variants@req1/clearance",
+     "op": "=",
+     "value": true
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "return_delivered_order_items",
+   "decision_args": {
+    "reason": "no longer needed"
+   },
+   "evidence": [
+    "slb:ep0002",
+    "slb:ep0024",
+    "slb:ep0025",
+    "slb:ep0026",
+    "slb:ep0040",
+    "slb:ep0049",
+    "slb:ep0052",
+    "slb:ep0053"
+   ],
+   "status": "tentative",
+   "n_full": 0,
+   "n_zero": 8,
+   "n_support": 0,
+   "n_matched": 8,
+   "contradicted_by": [],
+   "unverified": [
+    "4 graded request(s) that may be inside (not looked up there: variants@req1/clearance) speak against it: [slb:ep0035] t=35 _kind=intent=return_delivered_order_items -> finish(decision=refuse, reason=window_expired) scored 100; [slb:ep0059] t=59 _kind=intent=return_delivered_order_items -> finish(decision=refuse, reason=window_expired) scored 100 -- not settled until 2 newer requests inside took ..."
+   ],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 3,
+   "updated_block": 5
+  },
+  "X44": {
+   "id": "X44",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=cancel_pending_order"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "bronze"
+    }
+   ],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "over_threshold"
+   },
+   "applies_to": "[intent=cancel_pending_order] membership = bronze",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials",
+   "status": "settled",
+   "n_support": 2,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0012",
+    "slb:ep0015",
+    "slb:ep0018"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 2,
+   "unverified": [],
+   "confirmed": {}
+  },
+  "X45": {
+   "id": "X45",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=cancel_pending_order"
+    },
+    {
+     "field": "membership",
+     "op": "!=",
+     "value": "bronze"
+    },
+    {
+     "field": "address/address1",
+     "op": "!=",
+     "value": "916 Birch Street"
+    }
+   ],
+   "decision_action": "cancel_pending_order",
+   "decision_args": {
+    "reason": "no longer needed"
+   },
+   "applies_to": "[intent=cancel_pending_order] membership != bronze & address/address1 != 916 Birch Street",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials",
+   "status": "settled",
+   "n_support": 4,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0004",
+    "slb:ep0016",
+    "slb:ep0034"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 4,
+   "unverified": [],
+   "confirmed": {}
+  },
+  "X58": {
+   "id": "X58",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "bronze"
+    }
+   ],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "invalid_status"
+   },
+   "applies_to": "[intent=modify_pending_order_items] membership = bronze",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials (schema)",
+   "status": "settled",
+   "n_support": 3,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0014",
+    "slb:ep0018",
+    "slb:ep0030",
+    "slb:ep0032",
+    "slb:ep0036",
+    "slb:ep0046"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 8,
+   "unverified": [],
+   "confirmed": {}
+  },
+  "X62": {
+   "id": "X62",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "!=",
+     "value": "2026-05-31"
+    },
+    {
+     "field": "delivered_at",
+     "op": "!=",
+     "value": "2026-06-10"
+    },
+    {
+     "field": "delivered_at",
+     "op": "!=",
+     "value": "2026-05-21"
+    }
+   ],
+   "decision_action": "return_delivered_order_items",
+   "decision_args": {
+    "reason": "no longer needed"
+   },
+   "applies_to": "[intent=return_delivered_order_items] delivered_at != 2026-05-31 & delivered_at != 2026-06-10 & delivered_at != 2026-05-21",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials",
+   "status": "settled",
+   "n_support": 15,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0050",
+    "slb:ep0052",
+    "slb:ep0053",
+    "slb:ep0054",
+    "slb:ep0057",
+    "slb:ep0058"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 23,
+   "unverified": [],
+   "confirmed": {}
+  },
+  "X65": {
+   "id": "X65",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "membership",
+     "op": "!=",
+     "value": "bronze"
+    },
+    {
+     "field": "items@only/price-variants@req2/price",
+     "op": ">",
+     "value": -24.94
+    }
+   ],
+   "decision_action": "modify_pending_order_items",
+   "decision_args": {},
+   "applies_to": "[intent=modify_pending_order_items] membership != bronze & items@only/price-variants@req2/price > -24.94",
+   "not_when": "",
+   "source": "explore",
+   "rule": "found by systematic trials",
+   "status": "tentative",
+   "n_support": 1,
+   "valid_from": 0,
+   "evidence": [
+    "slb:ep0031",
+    "slb:ep0043",
+    "slb:ep0045"
+   ],
+   "contradicted_by": [],
+   "erased": [],
+   "n_erased": 0,
+   "n_matched": 3,
+   "unverified": [],
+   "confirmed": {}
+  },
+  "R13": {
+   "id": "R13",
+   "applies_to": "Modify/change request on a DELIVERED order (exchange of items on a delivered order).",
+   "rule": "Delivered order: exchange instead of modify. Exchange only for available, non-clearance, same-product variants, within the category window.",
+   "not_when": "",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "delivered"
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "exchange_delivered_order_items",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0009"
+   ],
+   "status": "tentative",
+   "n_full": 1,
+   "n_zero": 0,
+   "n_support": 1,
+   "n_matched": 1,
+   "contradicted_by": [],
+   "unverified": [],
+   "confirmed": {},
+   "n_erased": 0,
+   "erased": [],
+   "created_block": 5,
+   "updated_block": 5
+  }
+ },
+ "briefing": "=== Learned decision rules (from the graded outcomes of earlier requests of this job) ===\nThe written documents are incomplete or partly out of date; the rules below were learned from the scores of earlier requests. First gather the facts of the case with your tools. Then: a rule applies ONLY inside the situation it states (check it against what you observed); the most specific matching rule wins; where no rule matches, follow the written policy exactly as documented. Anything the request itself explicitly specifies takes precedence over these rules. The rules that apply to THIS request are shown after your first lookup (RULES FOR THIS REQUEST). Where a learned rule with a full score of its own covers the facts you gathered, the system makes that decision itself when you decide; you decide the cases no rule covers, by the written policy.",
+ "explore": []
+}

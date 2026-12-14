@@ -1,0 +1,71 @@
+== whole scenario banking_l2: R2BS + exploration (2 streams) vs R0, claude-haiku-5-5; frozen code p3x_slb_fix6b_code
+
+TEST (frozen snapshot of each window; streams r1 / r2)
+                                              w0            w1            w2            w3            w4  ALL (pooled)
+n test tasks Hidden / FS                 35 / 39       37 / 40       36 / 40       39 / 41       39 / 41     186 / 201
+R2BS Hidden per stream               42.9 / 68.6   59.5 / 70.3   66.7 / 63.9         - / -         - / -   56.5 / 67.6
+R2BS Hidden mean                            55.8          64.9          65.3          None          None          62.0
+R0   Hidden                                  2.9          24.3          13.9          33.3           0.0          15.1
+R2BS FS per stream                   89.7 / 92.3   87.5 / 92.5   97.5 / 90.0         - / -         - / -   91.6 / 91.6
+R2BS FS mean                                91.0          90.0          93.8          None          None          91.6
+R0   FS                                     97.4          97.5         100.0          95.1          97.6          97.5
+R2BS test rows ok per stream             74 / 74       77 / 77       76 / 76         0 / 0         0 / 0     227 / 227
+
+SERVING (learning on)
+                                              w0            w1            w2            w3            w4  ALL (pooled)
+served per stream                      100 / 100     100 / 100     100 / 100        14 / 5         0 / 0     314 / 305
+n serving Hidden (r1)                         35            32            36             5             0           108
+serving Hidden per stream            22.9 / 62.9   40.6 / 78.1   61.1 / 52.8   60.0 / 33.3         - / -   42.6 / 63.2
+serving Hidden mean                         42.9          59.3          57.0          46.6          None          52.9
+serving FS per stream                75.4 / 75.4   76.5 / 85.3   76.6 / 87.5  77.8 / 100.0         - / -   76.2 / 82.9
+serving FS mean                             75.4          80.9          82.0          88.9          None          79.6
+trials per stream                        40 / 29       26 / 19       18 / 27         0 / 0         0 / 0       84 / 75
+wins per stream                          13 / 11         4 / 7         1 / 5         0 / 0         0 / 0       18 / 23
+
+KNOWLEDGE-ACTION GAP AT TEST (supported rule matched, final decision contradicted it)
+                                              w0            w1            w2            w3            w4  ALL (pooled)
+rule matched, tasks                      52 / 64       50 / 52       43 / 41         0 / 0         0 / 0     145 / 157
+  of them scored 100, %              78.8 / 82.8   74.0 / 90.4   93.0 / 80.5         - / -         - / -   81.4 / 84.7
+no rule matched: scored 100, %       40.9 / 70.0   74.1 / 64.0   69.7 / 74.3         - / -         - / -   63.4 / 70.0
+gap tasks                                  0 / 0         0 / 0         0 / 0         0 / 0         0 / 0         0 / 0
+gap share of test tasks, %             0.0 / 0.0     0.0 / 0.0     0.0 / 0.0         - / -         - / -     0.0 / 0.0
+
+EFFORT AND COST
+                                              w0            w1            w2            w3            w4  ALL (pooled)
+exec tool calls / test, R2BS                3.21           3.3          3.29          None          None          3.27
+exec tool calls / test, R0                 10.78         10.91         10.67          11.0          10.8         10.83
+exec USD / test task, R2BS               0.00072       0.00093       0.00089          None          None       0.00085
+exec USD / test task, R0                  0.0017        0.0017       0.00167       0.00177       0.00169       0.00171
+learner USD / serving task               0.00216       0.00274       0.00318       0.00071          None       0.00264
+briefing tokens at test (mean)             212.0         212.0         212.0          None          None         212.0
+
+-- R2BS_r1: trials 84 (taken 83) by source {"model": 49, "documents": 28, "nearest": 7}; wins 18 by source {"model": 16, "documents": 2}; regions solved 18 / unsolved 9; learner rankings 52; executor-vs-rule disagreements let through in serving {"n": 26, "won": 8}; skills library at end {"candidate": 7, "admitted_L1": 0, "admitted_L2": 0, "trusted": 3, "suspect": 0, "retired": 4, "executable": 3}; skill calls at test 326; test episodes by stop {"final": 227}
+   w1 Hidden misses by cause {"no supported rule": 7, "rule matched and was carried out": 8}; FS misses by cause {"rule matched and was carried out": 5}
+   w2 Hidden misses by cause {"rule matched and was carried out": 3, "no supported rule": 9}; FS misses by cause {"no supported rule": 1}
+-- R2BS_r2: trials 75 (taken 55) by source {"model": 61, "documents": 7, "nearest": 7}; wins 23 by source {"model": 21, "documents": 1, "nearest": 1}; regions solved 24 / unsolved 7; learner rankings 38; executor-vs-rule disagreements let through in serving {"n": 23, "won": 10}; skills library at end {"candidate": 6, "admitted_L1": 0, "admitted_L2": 1, "trusted": 2, "suspect": 0, "retired": 6, "executable": 3}; skill calls at test 345; test episodes by stop {"final": 227}
+   w1 Hidden misses by cause {"no supported rule": 9, "rule matched and was carried out": 2}; FS misses by cause {"rule matched and was carried out": 3}
+   w2 Hidden misses by cause {"no supported rule": 9, "rule matched and was carried out": 4}; FS misses by cause {"rule matched and was carried out": 4}
+
+PAIRED R2BS - R0 over test tasks (per task: mean of the R2BS streams minus R0; 10,000 resamples of tasks; 227 of 387 planned tasks paired: windows [0, 1, 2], the ones fully tested in every stream)
+   hidden           n=108  R2BS  62.0  R0  13.9  diff +48.1  95% CI [+38.4, +57.4]
+   fully_specified  n=119  R2BS  91.6  R0  98.3  diff -6.7  95% CI [-10.9, -2.5]
+   all_tasks        n=227  R2BS  77.5  R0  58.1  diff +19.4  95% CI [+13.0, +25.3]
+
+PUBLISHED LEADERBOARD ROWS, DeepSeek V4.1 Flash (docs/leaderboard.csv) -- NOT COMPARABLE with our rows: a different
+model (ours: claude-haiku-5-5), and our arm adds tools, skills and a guard that the official method interface does
+not allow, on our own acting loop with block size 1. Same aggregation (pooled over all test tasks of the scenario).
+   method                        Hidden      FS
+   Blind (DeepSeek V4.1 Flash)     19.4    82.1
+   RAG (DeepSeek V4.1 Flash)       48.4    77.1
+   Mem0 (DeepSeek V4.1 Flash)      36.0    96.5
+   CH (DeepSeek V4.1 Flash)        61.8    91.0
+   Prime (DeepSeek V4.1 Flash)     70.4    89.1
+   SkillOpt (DeepSeek V4.1 Flash)    37.6    95.5
+   Oracle (DeepSeek V4.1 Flash)   100.0   100.0
+   ours R0 (Haiku)                 15.1    97.5
+   ours R2BS+explore (Haiku)       62.0    91.6   per stream Hidden 56.5 / 67.6, FS 91.6 / 91.6; ONLY the tested rows (windows fully tested: [0, 1, 2] of [0, 1, 2, 3, 4]) -- not a scenario score
+   ours R0, same windows           13.9    98.3   (R0 on windows [0, 1, 2] only)
+
+COST (ledger) R2BS 2.5624 USD {"p3x_slb_whole_banking_l2_R2BS_r1_learn": 1.0856, "p3x_slb_whole_banking_l2_R2BS_r2_learn": 1.0884, "p3x_slb_whole_banking_l2_test_s0": 0.1948, "p3x_slb_whole_banking_l2_test_s1": 0.1936}; by purpose {"act": 0.9271, "learn_L2B": 1.6286, "skill_synthesize": 0.0067}
+   R0 0.66 USD {"p3x_slb_whole_r0_banking_l2_test_s0": 0.3298, "p3x_slb_whole_r0_banking_l2_test_s1": 0.3302}; scenario total 3.2224 USD
+   model stop reasons R2BS {'tool_use': 4003, 'end_turn': 200, 'max_tokens': 14} R0 {'tool_use': 3472}; test rows not ok (re-run on resume) R2BS 3, R0 0

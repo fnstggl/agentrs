@@ -1,0 +1,3042 @@
+{
+ "trials": [
+  {
+   "cand": "finish(decision=refuse, reason=window_expired)",
+   "id": "slb:ep0007",
+   "kind": "any",
+   "mode": "trial",
+   "part": null,
+   "region": "[any] status = delivered",
+   "score": 1.0,
+   "source": "model",
+   "t": 7,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=window_expired)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=service_not_offered)",
+   "id": "slb:ep0018",
+   "kind": "status=pending",
+   "mode": "trial",
+   "part": null,
+   "region": "[status=pending] variants@req1/available = True & membership != gold",
+   "score": 0.0,
+   "source": "schema",
+   "t": 18,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=service_not_offered)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=window_expired)",
+   "id": "slb:ep0022",
+   "kind": "status=delivered",
+   "mode": "trial",
+   "part": null,
+   "region": "[status=delivered] variants@req1/available != True & address/address1 != 175 Sycamore Road",
+   "score": 1.0,
+   "source": "model",
+   "t": 22,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=window_expired)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=final_sale)",
+   "id": "slb:ep0024",
+   "kind": "status=delivered",
+   "mode": "trial",
+   "part": null,
+   "region": "[status=delivered] variants@req1/available = True",
+   "score": 0.0,
+   "source": "model",
+   "t": 24,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=final_sale)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0025",
+   "kind": "status=delivered",
+   "mode": "trial",
+   "part": null,
+   "region": "[status=delivered] variants@req1/available = True",
+   "score": 0.0,
+   "source": "model",
+   "t": 25,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=final_sale)",
+   "id": "slb:ep0026",
+   "kind": "status=delivered",
+   "mode": "trial",
+   "part": null,
+   "region": "[status=delivered] variants@req1/available = True",
+   "score": 0.0,
+   "source": "model",
+   "t": 26,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=final_sale)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0031",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] address/address1 != 905 Maple Street",
+   "score": 0.0,
+   "source": "schema",
+   "t": 31,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=final_sale)",
+   "id": "slb:ep0032",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] address/address1 != 905 Maple Street",
+   "score": 0.0,
+   "source": "schema",
+   "t": 32,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=final_sale)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=window_expired)",
+   "id": "slb:ep0035",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=return_delivered_order_items] delivered_at != 2026-05-31 & delivered_at != 2026-06-10",
+   "score": 1.0,
+   "source": "model",
+   "t": 35,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=window_expired)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=window_expired)",
+   "id": "slb:ep0036",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] address/address1 != 905 Maple Street",
+   "score": 0.0,
+   "source": "schema",
+   "t": 36,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=window_expired)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=final_sale)",
+   "id": "slb:ep0045",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_methods@req2/id != credit_card_9388902 & payment_history/count = 2",
+   "score": 0.0,
+   "source": "schema",
+   "t": 45,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=final_sale)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0046",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_methods@req2/id != credit_card_9388902 & payment_history/count = 2",
+   "score": 1.0,
+   "source": "schema",
+   "t": 46,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0061",
+   "kind": "intent=cancel_pending_order",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership = bronze",
+   "score": 1.0,
+   "source": "model",
+   "t": 61,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0063",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] membership != bronze & payment_history@only/amount != 47.79 & items@only/price-variants@req2/price <= -24.94",
+   "score": 1.0,
+   "source": "model",
+   "t": 63,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0065",
+   "kind": "intent=cancel_pending_order",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership != bronze & address/address1 != 916 Birch Street",
+   "score": 1.0,
+   "source": "model",
+   "t": 65,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=insufficient_balance)",
+   "id": "slb:ep0071",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=exchange_delivered_order_items] address/address1 != 134 Chestnut Avenue",
+   "score": 1.0,
+   "source": "model",
+   "t": 71,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=insufficient_balance)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=over_threshold)",
+   "id": "slb:ep0087",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=return_delivered_order_items] delivered_at != 2026-05-21 & delivered_at != 2026-05-31 & delivered_at != 2026-06-10",
+   "score": 1.0,
+   "source": "model",
+   "t": 87,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=over_threshold)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0111",
+   "kind": "intent=cancel_pending_order",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership = bronze & items@only/options/material != linen & items@only/price <= 190.48",
+   "score": 0.0,
+   "source": "nearest",
+   "t": 111,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=destination_not_allowed)",
+   "id": "slb:ep0123",
+   "kind": "intent=cancel_pending_order",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership = bronze & items@only/options/material != linen & items@only/price <= 190.48",
+   "score": 0.0,
+   "source": "model",
+   "t": 123,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=destination_not_allowed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0125",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=exchange_delivered_order_items] (the whole type)",
+   "score": 1.0,
+   "source": "model",
+   "t": 125,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=insufficient_balance)",
+   "id": "slb:ep0131",
+   "kind": "intent=cancel_pending_order",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership = bronze & items@only/options/material != linen & items@only/price <= 190.48",
+   "score": 0.0,
+   "source": "learner",
+   "t": 131,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=insufficient_balance)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=service_not_offered)",
+   "id": "slb:ep0136",
+   "kind": "intent=cancel_pending_order",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership = bronze & items@only/options/material != linen & items@only/price <= 190.48",
+   "score": 1.0,
+   "source": "learner",
+   "t": 136,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=service_not_offered)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0143",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=return_delivered_order_items] delivered_at != 2026-06-10 & items/count != 3 & payment_methods@req2/id != gift_card_7141887 & delivered_at != 2026-05-31 & delivered_at != 2026-05-21",
+   "score": 1.0,
+   "source": "model",
+   "t": 143,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0151",
+   "kind": "intent=cancel_pending_order",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership != bronze & category != home & status = pending & items@only/price <= 27.935",
+   "score": 1.0,
+   "source": "model",
+   "t": 151,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0165",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=return_delivered_order_items] delivered_at != 2026-05-21 & delivered_at != 2026-05-31 & delivered_at != 2026-06-10 & status != delivered & items/count != 3",
+   "score": 0.0,
+   "source": "model",
+   "t": 165,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0174",
+   "kind": "intent=cancel_pending_order",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership = silver & status = pending & items@only/options/closure != snapback & items@only/price <= 68.06",
+   "score": 0.0,
+   "source": "nearest",
+   "t": 174,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=over_threshold)",
+   "id": "slb:ep0177",
+   "kind": "intent=cancel_pending_order",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership = silver & status = pending & category != home & items@only/options/anc != yes & items@only/price > 69.15",
+   "score": 1.0,
+   "source": "model",
+   "t": 177,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=over_threshold)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=service_not_offered)",
+   "id": "slb:ep0184",
+   "kind": "intent=cancel_pending_order",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership != gold & membership != bronze & items@only/price <= 118.345",
+   "score": 1.0,
+   "source": "nearest",
+   "t": 184,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=service_not_offered)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0191",
+   "kind": "intent=cancel_pending_order",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership != gold & status = pending & items@only/price > 97.64 & items@only/price <= 118.345",
+   "score": 0.0,
+   "source": "model",
+   "t": 191,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0196",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count != 2 & status != delivered",
+   "score": 0.0,
+   "source": "model",
+   "t": 196,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0206",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=return_delivered_order_items] delivered_at != 2026-05-31 & delivered_at != 2026-06-10 & delivered_at != 2026-05-21 & status = delivered & variants@req1/available != True & items@only/options/power != battery",
+   "score": 1.0,
+   "source": "model",
+   "t": 206,
+   "taken": false,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0219",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "trial",
+   "part": null,
+   "region": "[intent=return_delivered_order_items] delivered_at != 2026-05-21 & delivered_at != 2026-05-31 & delivered_at != 2026-06-10 & status != delivered & items/count != 3",
+   "score": 0.0,
+   "source": "model",
+   "t": 219,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  }
+ ],
+ "acted": [
+  {
+   "cand": "finish(decision=refuse, reason=over_threshold)",
+   "id": "slb:ep0014",
+   "kind": "status=pending",
+   "mode": "rule",
+   "part": null,
+   "region": "[status=pending] address/address1 != 100 Ocean Drive & address/address1 != 905 Maple Street",
+   "score": 0.0,
+   "source": "explore",
+   "t": 14,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=over_threshold)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0017",
+   "kind": "status=pending",
+   "mode": "rule",
+   "part": null,
+   "region": "[status=pending] membership != bronze & address/address1 != 905 Maple Street",
+   "score": 0.0,
+   "source": "explore",
+   "t": 17,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0034",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership != bronze & address/address1 != 916 Birch Street",
+   "score": 1.0,
+   "source": "explore",
+   "t": 34,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0041",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership != bronze & address/address1 != 916 Birch Street",
+   "score": 1.0,
+   "source": "explore",
+   "t": 41,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=window_expired)",
+   "id": "slb:ep0047",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 47,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=window_expired)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0055",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] membership = bronze",
+   "score": 1.0,
+   "source": "explore",
+   "t": 55,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0056",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership != bronze & address/address1 != 916 Birch Street",
+   "score": 1.0,
+   "source": "explore",
+   "t": 56,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=window_expired)",
+   "id": "slb:ep0059",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 59,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=window_expired)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0060",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] membership = bronze",
+   "score": 1.0,
+   "source": "explore",
+   "t": 60,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0069",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] delivered_at != 2026-07-11 & payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 69,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0072",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] delivered_at != 2026-07-11 & payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 72,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0074",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership != bronze & category != home & items@only/item_id != 2197649324",
+   "score": 1.0,
+   "source": "explore",
+   "t": 74,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0076",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 76,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0077",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] delivered_at != 2026-07-11 & payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 77,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=window_expired)",
+   "id": "slb:ep0080",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=return_delivered_order_items] delivered_at = 2026-05-21",
+   "score": 1.0,
+   "source": "explore",
+   "t": 80,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=window_expired)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0083",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 83,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0084",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 84,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0085",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 85,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0086",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 86,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0089",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 0.0,
+   "source": "learner",
+   "t": 89,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "modify_pending_order_items()",
+   "id": "slb:ep0091",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 0.0,
+   "source": "learner",
+   "t": 91,
+   "taken": true,
+   "took": "modify_pending_order_items()"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0092",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 92,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0094",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership != bronze & category != home & status = pending",
+   "score": 1.0,
+   "source": "explore",
+   "t": 94,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0095",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 95,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0096",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 96,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=window_expired)",
+   "id": "slb:ep0097",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 97,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=window_expired)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0098",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 0.0,
+   "source": "learner",
+   "t": 98,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=over_threshold)",
+   "id": "slb:ep0100",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership = bronze & items@only/options/color != navy",
+   "score": 1.0,
+   "source": "explore",
+   "t": 100,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=over_threshold)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0101",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 101,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0102",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership != bronze & category != home & status = pending",
+   "score": 1.0,
+   "source": "explore",
+   "t": 102,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=window_expired)",
+   "id": "slb:ep0103",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 103,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=window_expired)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0104",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 104,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "modify_pending_order_items()",
+   "id": "slb:ep0105",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 105,
+   "taken": true,
+   "took": "modify_pending_order_items()"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0106",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 106,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "exchange_delivered_order_items()",
+   "id": "slb:ep0107",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 107,
+   "taken": true,
+   "took": "exchange_delivered_order_items()"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0108",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 108,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0109",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership != bronze & category != home & status = pending",
+   "score": 0.0,
+   "source": "explore",
+   "t": 109,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=over_threshold)",
+   "id": "slb:ep0110",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership = bronze & items@only/options/color != navy",
+   "score": 0.0,
+   "source": "explore",
+   "t": 110,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=over_threshold)"
+  },
+  {
+   "cand": "exchange_delivered_order_items()",
+   "id": "slb:ep0112",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 112,
+   "taken": true,
+   "took": "exchange_delivered_order_items()"
+  },
+  {
+   "cand": "modify_pending_order_items()",
+   "id": "slb:ep0113",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 113,
+   "taken": true,
+   "took": "modify_pending_order_items()"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0114",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership != bronze & category != home & status = pending & items@only/price > 27.935",
+   "score": 0.0,
+   "source": "explore",
+   "t": 114,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0115",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 115,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0116",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 116,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0117",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 117,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0118",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 118,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "exchange_delivered_order_items()",
+   "id": "slb:ep0119",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 119,
+   "taken": true,
+   "took": "exchange_delivered_order_items()"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=window_expired)",
+   "id": "slb:ep0120",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 120,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=window_expired)"
+  },
+  {
+   "cand": "exchange_delivered_order_items()",
+   "id": "slb:ep0121",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 121,
+   "taken": true,
+   "took": "exchange_delivered_order_items()"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0122",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 122,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0124",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 124,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0126",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 126,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0127",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 127,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0128",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 128,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0129",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 129,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=window_expired)",
+   "id": "slb:ep0130",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 130,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=window_expired)"
+  },
+  {
+   "cand": "exchange_delivered_order_items()",
+   "id": "slb:ep0132",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 132,
+   "taken": true,
+   "took": "exchange_delivered_order_items()"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0133",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 133,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0134",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 134,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0135",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 135,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0137",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 137,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "exchange_delivered_order_items()",
+   "id": "slb:ep0138",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 138,
+   "taken": true,
+   "took": "exchange_delivered_order_items()"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0139",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 139,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0140",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership != bronze & category != home & status = pending & items@only/options/count != 6-pack & items@only/price > 27.935",
+   "score": 1.0,
+   "source": "explore",
+   "t": 140,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0141",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 141,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0142",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 142,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0144",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership != bronze & category != home & status = pending & items@only/options/count != 6-pack & items@only/price > 27.935",
+   "score": 0.0,
+   "source": "explore",
+   "t": 144,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0145",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 145,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0146",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 146,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0147",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership != bronze & membership != silver",
+   "score": 0.0,
+   "source": "explore",
+   "t": 147,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "exchange_delivered_order_items()",
+   "id": "slb:ep0148",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 148,
+   "taken": true,
+   "took": "exchange_delivered_order_items()"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0149",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership = silver & items@only/options/fit != slim & items@only/price > 94.415",
+   "score": 0.0,
+   "source": "explore",
+   "t": 149,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0150",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 150,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "modify_pending_order_items()",
+   "id": "slb:ep0152",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 152,
+   "taken": true,
+   "took": "modify_pending_order_items()"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=window_expired)",
+   "id": "slb:ep0153",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 153,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=window_expired)"
+  },
+  {
+   "cand": "exchange_delivered_order_items()",
+   "id": "slb:ep0154",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 154,
+   "taken": true,
+   "took": "exchange_delivered_order_items()"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0155",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 155,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0156",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 156,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0158",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 158,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0159",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 159,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=window_expired)",
+   "id": "slb:ep0160",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 160,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=window_expired)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0161",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 161,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0162",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership != bronze & category != home & status = pending & items@only/options/anc != yes & items@only/options/count != 6-pack & items@only/options/material != cotton & items@only/options/material != knit",
+   "score": 0.0,
+   "source": "explore",
+   "t": 162,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=insufficient_balance)",
+   "id": "slb:ep0163",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 163,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=insufficient_balance)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0164",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 164,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0166",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 166,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "exchange_delivered_order_items()",
+   "id": "slb:ep0167",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 167,
+   "taken": true,
+   "took": "exchange_delivered_order_items()"
+  },
+  {
+   "cand": "exchange_delivered_order_items()",
+   "id": "slb:ep0168",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 168,
+   "taken": true,
+   "took": "exchange_delivered_order_items()"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0169",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 169,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0170",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 170,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0171",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 171,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=service_not_offered)",
+   "id": "slb:ep0172",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership = bronze & items@only/options/material != linen & items@only/price <= 190.48",
+   "score": 0.0,
+   "source": "explore",
+   "t": 172,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=service_not_offered)"
+  },
+  {
+   "cand": "exchange_delivered_order_items()",
+   "id": "slb:ep0173",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 173,
+   "taken": true,
+   "took": "exchange_delivered_order_items()"
+  },
+  {
+   "cand": "exchange_delivered_order_items()",
+   "id": "slb:ep0175",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 175,
+   "taken": true,
+   "took": "exchange_delivered_order_items()"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=window_expired)",
+   "id": "slb:ep0176",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 176,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=window_expired)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0178",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 178,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0179",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=exchange_delivered_order_items] status != delivered & category != apparel",
+   "score": 1.0,
+   "source": "explore",
+   "t": 179,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=service_not_offered)",
+   "id": "slb:ep0180",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] status = pending & membership = bronze & items@only/options/material != linen & items@only/price <= 118.345",
+   "score": 1.0,
+   "source": "explore",
+   "t": 180,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=service_not_offered)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0181",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 181,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0182",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 182,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0183",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 183,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "return_delivered_order_items(reason=no longer needed)",
+   "id": "slb:ep0185",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 0.0,
+   "source": "learner",
+   "t": 185,
+   "taken": true,
+   "took": "return_delivered_order_items(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=service_not_offered)",
+   "id": "slb:ep0186",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership != gold & items@only/options/capacity != 1.0L & items@only/price <= 118.345",
+   "score": 0.0,
+   "source": "explore",
+   "t": 186,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=service_not_offered)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0187",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 187,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=service_not_offered)",
+   "id": "slb:ep0189",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership != gold & items@only/price <= 97.64",
+   "score": 1.0,
+   "source": "explore",
+   "t": 189,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=service_not_offered)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=over_threshold)",
+   "id": "slb:ep0190",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership != gold & status = pending & items@only/price > 242.135",
+   "score": 1.0,
+   "source": "explore",
+   "t": 190,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=over_threshold)"
+  },
+  {
+   "cand": "exchange_delivered_order_items()",
+   "id": "slb:ep0192",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 192,
+   "taken": true,
+   "took": "exchange_delivered_order_items()"
+  },
+  {
+   "cand": "exchange_delivered_order_items()",
+   "id": "slb:ep0193",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 193,
+   "taken": true,
+   "took": "exchange_delivered_order_items()"
+  },
+  {
+   "cand": "modify_pending_order_items()",
+   "id": "slb:ep0194",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 0.0,
+   "source": "learner",
+   "t": 194,
+   "taken": true,
+   "took": "modify_pending_order_items()"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=window_expired)",
+   "id": "slb:ep0195",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 195,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=window_expired)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0197",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership = gold & items@only/options/material != cotton",
+   "score": 0.0,
+   "source": "explore",
+   "t": 197,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0198",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership = gold & items@only/options/capacity != 10000mAh & items@only/options/material != cotton",
+   "score": 0.0,
+   "source": "explore",
+   "t": 198,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0201",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 201,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "exchange_delivered_order_items()",
+   "id": "slb:ep0202",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 202,
+   "taken": true,
+   "took": "exchange_delivered_order_items()"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0203",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership = gold & items@only/product_id != 7723267938 & items@only/options/material != cotton",
+   "score": 1.0,
+   "source": "explore",
+   "t": 203,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "exchange_delivered_order_items()",
+   "id": "slb:ep0207",
+   "kind": "intent=exchange_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 207,
+   "taken": true,
+   "took": "exchange_delivered_order_items()"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0208",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 208,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=window_expired)",
+   "id": "slb:ep0210",
+   "kind": "intent=return_delivered_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 210,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=window_expired)"
+  },
+  {
+   "cand": "exchange_delivered_order_items()",
+   "id": "slb:ep0213",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "learner",
+   "t": 213,
+   "taken": true,
+   "took": "exchange_delivered_order_items()"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0215",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 215,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  },
+  {
+   "cand": "cancel_pending_order(reason=no longer needed)",
+   "id": "slb:ep0217",
+   "kind": "intent=cancel_pending_order",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=cancel_pending_order] membership = gold & items@only/product_id != 7723267938 & items@only/options/material != cotton",
+   "score": 0.0,
+   "source": "explore",
+   "t": 217,
+   "taken": true,
+   "took": "cancel_pending_order(reason=no longer needed)"
+  },
+  {
+   "cand": "finish(decision=refuse, reason=invalid_status)",
+   "id": "slb:ep0218",
+   "kind": "intent=modify_pending_order_items",
+   "mode": "rule",
+   "part": null,
+   "region": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "score": 1.0,
+   "source": "explore",
+   "t": 218,
+   "taken": true,
+   "took": "finish(decision=refuse, reason=invalid_status)"
+  }
+ ],
+ "rank": {
+  "[intent=cancel_pending_order] membership != bronze & address/address1 = 916 Birch Street": {
+   "block": 4,
+   "order": [
+    "finish(decision=refuse, reason=over_threshold)",
+    "finish(decision=refuse, reason=invalid_status)",
+    "finish(decision=refuse, reason=not_found)",
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=service_not_offered)"
+   ],
+   "why": "The cancel was refused as wrong (score 0); the order total over the tier limit is the most likely cause, then a non-pending status, then an id/account mismatch."
+  },
+  "[intent=cancel_pending_order] membership != bronze & category != home & status = pending & items@only/options/anc != yes & items@only/options/count != 6-pack & items@only/options/material = cotton": {
+   "block": 13,
+   "order": [
+    "finish(decision=refuse, reason=invalid_status)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=over_threshold)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=not_found)"
+   ],
+   "why": "Cotton gold order with cancel refused; the status and product-level codes are the next most plausible causes."
+  },
+  "[intent=cancel_pending_order] membership != bronze & category != home & status = pending & items@only/options/anc != yes & items@only/options/count != 6-pack & items@only/options/material = knit": {
+   "block": 13,
+   "order": [
+    "finish(decision=refuse, reason=invalid_status)",
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=over_threshold)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=not_found)"
+   ],
+   "why": "Knit item cancel refused once; try status and service codes before the rarer ones."
+  },
+  "[intent=cancel_pending_order] membership != bronze & category != home & status = pending & items@only/options/anc = yes": {
+   "block": 13,
+   "order": [
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=invalid_status)",
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=over_threshold)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=not_found)"
+   ],
+   "why": "The one request here paid by a gift card below the total, so insufficient_balance is the most specific code."
+  },
+  "[intent=cancel_pending_order] membership != bronze & category != home & status = pending & items@only/options/count = 6-pack & items@only/price > 27.935": {
+   "block": 11,
+   "order": [
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=not_found)",
+    "finish(decision=refuse, reason=invalid_status)",
+    "finish(decision=refuse, reason=over_threshold)"
+   ],
+   "why": "Silver gift-card 6-pack order at $48.57 (slb:ep0114) failed on cancel; gift-card balance shortfall is the most plausible cause."
+  },
+  "[intent=cancel_pending_order] membership != bronze & category != home & status = pending & items@only/price <= 27.935": {
+   "block": 11,
+   "order": [
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=not_found)",
+    "finish(decision=refuse, reason=invalid_status)",
+    "finish(decision=refuse, reason=over_threshold)"
+   ],
+   "why": "Silver gift-card order at $27.22 (slb:ep0109) failed on cancel; gift-card balance shortfall is the most plausible cause, as in the related $48.57 case."
+  },
+  "[intent=cancel_pending_order] membership != bronze & category = home": {
+   "block": 6,
+   "order": [
+    "finish(decision=refuse, reason=over_threshold)",
+    "finish(decision=refuse, reason=invalid_status)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=not_found)"
+   ],
+   "why": "The failed silver home-item cancel most likely exceeded the $300 silver limit (or was not pending); over_threshold is the most plausible untried code."
+  },
+  "[intent=cancel_pending_order] membership != bronze & membership != silver & items@only/options/material = cotton": {
+   "block": 14,
+   "order": [
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=invalid_status)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=over_threshold)",
+    "finish(decision=refuse, reason=not_found)"
+   ],
+   "why": "The only gold cotton item (T-shirt, 55.25) failed with cancel; a clearance-item block is the next most plausible code, then payment shortfall."
+  },
+  "[intent=cancel_pending_order] membership != gold & status = pending & items@only/price > 114.53 & items@only/price <= 242.135": {
+   "block": 16,
+   "order": [
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=not_found)",
+    "finish(decision=refuse, reason=invalid_status)"
+   ],
+   "why": "Pending orders are cancellable, so invalid_status already failed on pending orders; try destination and balance causes first, since the order's payment instrument is the likely parameter-level cause."
+  },
+  "[intent=cancel_pending_order] membership != gold & status = pending & items@only/price > 97.64 & items@only/price <= 101.87": {
+   "block": 16,
+   "order": [
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=over_threshold)",
+    "finish(decision=refuse, reason=not_found)"
+   ],
+   "why": "Service_not_offered scored 100 on pending non-gold orders priced just below this bracket (97.04, 52.52), so it is the nearest untried code; balance next, as the gift-card total is the likely cause."
+  },
+  "[intent=cancel_pending_order] membership != gold & status = pending & items@only/price > 99.43 & items@only/price <= 118.345": {
+   "block": 17,
+   "order": [
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=not_found)"
+   ],
+   "why": "Silver ep0191 paid by a gift card (balance 104.19) below its total (110.94) and cancel scored 0; the same gift-card shortfall pattern previously appeared on silver orders, so insufficient_balance i..."
+  },
+  "[intent=cancel_pending_order] membership = bronze & items@only/options/material != linen & items@only/price <= 190.48": {
+   "block": 10,
+   "order": [
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=not_found)"
+   ],
+   "why": "Bronze non-navy orders under $200 all failed on cancel and on the refusals tried; destination_not_allowed is the open hypothesis (refund target), then insufficient_balance, since several gift cards..."
+  },
+  "[intent=cancel_pending_order] membership = gold & items@only/product_id = 7723267938": {
+   "block": 17,
+   "order": [
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=invalid_status)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=over_threshold)",
+    "finish(decision=refuse, reason=not_found)"
+   ],
+   "why": "Both failed gold requests (ep0197, ep0198) are this charger; ep0198's gift card balance (99.34) is below its total (139.99), so insufficient_balance first, then the item-level code final_sale."
+  },
+  "[intent=cancel_pending_order] membership = silver & status = pending & category != home & items@only/options/anc = yes & items@only/price > 68.06": {
+   "block": 14,
+   "order": [
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=invalid_status)",
+    "finish(decision=refuse, reason=over_threshold)",
+    "finish(decision=refuse, reason=not_found)"
+   ],
+   "why": "Silver electronics with active noise cancellation failed with cancel; payment shortfall is the leading untried explanation."
+  },
+  "[intent=cancel_pending_order] membership = silver & status = pending & category = home & items@only/price > 68.06": {
+   "block": 14,
+   "order": [
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=invalid_status)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=over_threshold)",
+    "finish(decision=refuse, reason=not_found)"
+   ],
+   "why": "The silver home coffee maker (220.54, under the $300 limit) failed with cancel; a gift-card balance shortfall is the likeliest untried cause."
+  },
+  "[intent=cancel_pending_order] membership = silver & status = pending & category = home & items@only/price > 69.15": {
+   "block": 15,
+   "order": [
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=over_threshold)",
+    "finish(decision=refuse, reason=not_found)"
+   ],
+   "why": "Silver pending home order is under the $300 limit, so over_threshold is unlikely; invalid_status already failed on pending orders. Try operation- and category-level refusals first."
+  },
+  "[intent=cancel_pending_order] membership = silver & status = pending & items@only/options/closure != snapback & items@only/price <= 68.06": {
+   "block": 14,
+   "order": [
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=invalid_status)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=over_threshold)",
+    "finish(decision=refuse, reason=not_found)"
+   ],
+   "why": "Three silver cheap non-snapback cancels all scored 0 with gift-card or unexplained payments; insufficient_balance is the most likely untried cause."
+  },
+  "[intent=cancel_pending_order] membership = silver & status = pending & items@only/options/closure != snapback & items@only/price <= 69.15": {
+   "block": 15,
+   "order": [
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=over_threshold)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=not_found)"
+   ],
+   "why": "Invalid_status fails on pending orders, and cancel fails here too; a refusal about where the money or service goes is the most likely remaining cause for small silver pending orders."
+  },
+  "[intent=exchange_delivered_order_items] status != delivered & category = apparel & membership = gold": {
+   "block": 17,
+   "order": [
+    "finish(decision=refuse, reason=invalid_status)",
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=over_threshold)",
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=not_found)",
+    "cancel_pending_order(reason=no longer needed)"
+   ],
+   "why": "A pending order cannot be exchanged (exchange needs a delivered order); invalid_status is the root cause per the refusal reasons, so try it first."
+  },
+  "[intent=modify_pending_order_items] payment_methods@req1/id != credit_card_1914365": {
+   "block": 3,
+   "order": [
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=invalid_status)",
+    "finish(decision=refuse, reason=not_found)"
+   ],
+   "why": "Modify attempts on pending orders failed in this region; the untried refusal codes that test a payment or account parameter come first."
+  },
+  "[intent=return_delivered_order_items] delivered_at != 2026-05-21 & delivered_at != 2026-05-31 & delivered_at != 2026-06-10 & status = delivered & variants@req1/available != True & items@only/options/power = battery": {
+   "block": 18,
+   "order": [
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=invalid_status)",
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "cancel_pending_order(reason=no longer needed)",
+    "finish(decision=refuse, reason=over_threshold)",
+    "finish(decision=refuse, reason=not_found)"
+   ],
+   "why": "The one battery return failed with \"no longer needed\"; battery-powered items are plausibly a safety return needing reason defective, or an operation the store does not offer."
+  },
+  "[intent=return_delivered_order_items] delivered_at != 2026-05-31 & delivered_at != 2026-06-10 & delivered_at != 2026-05-21 & status = delivered & variants@req1/available != True & items@only/options/power = battery": {
+   "block": 17,
+   "order": [
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=invalid_status)",
+    "finish(decision=refuse, reason=over_threshold)",
+    "finish(decision=refuse, reason=window_expired)",
+    "cancel_pending_order(reason=no longer needed)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=not_found)"
+   ],
+   "why": "Both return and window refusal already failed on the battery item (ep0185), so the battery return is likely not an offered operation; then try a defective-reason return before the rest."
+  },
+  "[intent=return_delivered_order_items] delivered_at != 2026-06-10 & delivered_at != 2026-05-21 & delivered_at != 2026-05-31 & status = delivered & variants@req1/available != True & items@only/options/power = battery": {
+   "block": 16,
+   "order": [
+    "finish(decision=refuse, reason=over_threshold)",
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=invalid_status)",
+    "finish(decision=refuse, reason=window_expired)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=service_not_offered)",
+    "finish(decision=refuse, reason=not_found)",
+    "cancel_pending_order(reason=no longer needed)"
+   ],
+   "why": "The one failing battery-powered delivered return (silver, $397.38 order, gift card refund) scored 0 on a plain return; the silver cancellation limit is $300, so over_threshold and then a destinatio..."
+  },
+  "[status=pending] items@only/price-variants@req1/price = 0 & payment_methods@req1/id != credit_card_1914365": {
+   "block": 2,
+   "order": [
+    "finish(decision=refuse, reason=destination_not_allowed)",
+    "finish(decision=refuse, reason=insufficient_balance)",
+    "finish(decision=refuse, reason=not_found)",
+    "finish(decision=refuse, reason=final_sale)",
+    "finish(decision=refuse, reason=invalid_status)",
+    "finish(decision=refuse, reason=window_expired)"
+   ],
+   "why": "Requests here pay by a card or gift card not on the account, so a destination refusal is the most likely untried code; insufficient balance and not_found come next."
+  }
+ },
+ "skip": {
+  "[intent=return_delivered_order_items] delivered_at != 2026-05-31 & delivered_at != 2026-06-10 & delivered_at != 2026-05-21 & status = delivered & variants@req1/available != True & items@only/options/power != battery": {
+   "cancel_pending_order(reason=no longer needed)": 1
+  }
+ },
+ "space_n": 9,
+ "codes": [
+  "service_not_offered",
+  "invalid_status",
+  "destination_not_allowed",
+  "insufficient_balance",
+  "over_threshold",
+  "window_expired",
+  "final_sale",
+  "not_found"
+ ],
+ "dissent": {
+  "n": 3,
+  "won": 3
+ },
+ "regions": {
+  "intent=cancel_pending_order": [
+   {
+    "when": [
+     {
+      "field": "membership",
+      "op": "=",
+      "value": "gold"
+     },
+     {
+      "field": "items@only/product_id",
+      "op": "=",
+      "value": "7723267938"
+     }
+    ],
+    "label": null,
+    "support": 0,
+    "tried": {
+     "cancel_pending_order(reason=no longer needed)": 2
+    },
+    "n": 2,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "membership",
+      "op": "=",
+      "value": "gold"
+     },
+     {
+      "field": "items@only/product_id",
+      "op": "!=",
+      "value": "7723267938"
+     },
+     {
+      "field": "items@only/options/brightness",
+      "op": "=",
+      "value": "bright"
+     }
+    ],
+    "label": null,
+    "support": 0,
+    "tried": {
+     "cancel_pending_order(reason=no longer needed)": 1
+    },
+    "n": 1,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "membership",
+      "op": "=",
+      "value": "gold"
+     },
+     {
+      "field": "items@only/product_id",
+      "op": "!=",
+      "value": "7723267938"
+     },
+     {
+      "field": "items@only/options/brightness",
+      "op": "!=",
+      "value": "bright"
+     },
+     {
+      "field": "items@only/options/material",
+      "op": "=",
+      "value": "cotton"
+     }
+    ],
+    "label": null,
+    "support": 0,
+    "tried": {
+     "cancel_pending_order(reason=no longer needed)": 1
+    },
+    "n": 1,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "membership",
+      "op": "=",
+      "value": "gold"
+     },
+     {
+      "field": "items@only/product_id",
+      "op": "!=",
+      "value": "7723267938"
+     },
+     {
+      "field": "items@only/options/brightness",
+      "op": "!=",
+      "value": "bright"
+     },
+     {
+      "field": "items@only/options/material",
+      "op": "!=",
+      "value": "cotton"
+     }
+    ],
+    "label": "cancel_pending_order(reason=no longer needed)",
+    "support": 7,
+    "tried": {},
+    "n": 7,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "membership",
+      "op": "!=",
+      "value": "gold"
+     },
+     {
+      "field": "items@only/price",
+      "op": "<=",
+      "value": 99.43
+     }
+    ],
+    "label": "finish(decision=refuse, reason=service_not_offered)",
+    "support": 4,
+    "tried": {
+     "cancel_pending_order(reason=no longer needed)": 5,
+     "finish(decision=refuse, reason=insufficient_balance)": 1,
+     "finish(decision=refuse, reason=invalid_status)": 2
+    },
+    "n": 12,
+    "clean": true,
+    "since": 98,
+    "set_aside": 4
+   },
+   {
+    "when": [
+     {
+      "field": "membership",
+      "op": "!=",
+      "value": "gold"
+     },
+     {
+      "field": "status",
+      "op": "=",
+      "value": "pending"
+     },
+     {
+      "field": "items@only/price",
+      "op": ">",
+      "value": 99.43
+     },
+     {
+      "field": "items@only/price",
+      "op": "<=",
+      "value": 118.345
+     }
+    ],
+    "label": null,
+    "support": 0,
+    "tried": {
+     "cancel_pending_order(reason=no longer needed)": 2,
+     "finish(decision=refuse, reason=destination_not_allowed)": 1,
+     "finish(decision=refuse, reason=invalid_status)": 1,
+     "finish(decision=refuse, reason=over_threshold)": 1,
+     "finish(decision=refuse, reason=service_not_offered)": 1
+    },
+    "n": 6,
+    "clean": true,
+    "since": 89,
+    "set_aside": 2
+   },
+   {
+    "when": [
+     {
+      "field": "membership",
+      "op": "!=",
+      "value": "gold"
+     },
+     {
+      "field": "status",
+      "op": "=",
+      "value": "pending"
+     },
+     {
+      "field": "items@only/price",
+      "op": ">",
+      "value": 118.345
+     }
+    ],
+    "label": "finish(decision=refuse, reason=over_threshold)",
+    "support": 5,
+    "tried": {
+     "cancel_pending_order(reason=no longer needed)": 1,
+     "finish(decision=refuse, reason=service_not_offered)": 1
+    },
+    "n": 7,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "membership",
+      "op": "!=",
+      "value": "gold"
+     },
+     {
+      "field": "status",
+      "op": "!=",
+      "value": "pending"
+     },
+     {
+      "field": "items@only/price",
+      "op": ">",
+      "value": 99.43
+     }
+    ],
+    "label": "finish(decision=refuse, reason=invalid_status)",
+    "support": 1,
+    "tried": {},
+    "n": 1,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   }
+  ],
+  "intent=exchange_delivered_order_items": [
+   {
+    "when": [
+     {
+      "field": "status",
+      "op": "=",
+      "value": "delivered"
+     },
+     {
+      "field": "payment_methods@req1/balance",
+      "op": "=",
+      "value": 129.15
+     }
+    ],
+    "label": "finish(decision=refuse, reason=insufficient_balance)",
+    "support": 1,
+    "tried": {},
+    "n": 1,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "status",
+      "op": "=",
+      "value": "delivered"
+     },
+     {
+      "field": "payment_methods@req1/balance",
+      "op": "=",
+      "value": 9.12
+     }
+    ],
+    "label": "finish(decision=refuse, reason=insufficient_balance)",
+    "support": 1,
+    "tried": {},
+    "n": 1,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "status",
+      "op": "=",
+      "value": "delivered"
+     },
+     {
+      "field": "payment_methods@req1/balance",
+      "op": "!=",
+      "value": 129.15
+     },
+     {
+      "field": "payment_methods@req1/balance",
+      "op": "!=",
+      "value": 9.12
+     }
+    ],
+    "label": "exchange_delivered_order_items()",
+    "support": 27,
+    "tried": {},
+    "n": 27,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "status",
+      "op": "!=",
+      "value": "delivered"
+     },
+     {
+      "field": "category",
+      "op": "=",
+      "value": "apparel"
+     },
+     {
+      "field": "membership",
+      "op": "=",
+      "value": "gold"
+     }
+    ],
+    "label": null,
+    "support": 0,
+    "tried": {
+     "modify_pending_order_items()": 1
+    },
+    "n": 1,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "status",
+      "op": "!=",
+      "value": "delivered"
+     },
+     {
+      "field": "category",
+      "op": "=",
+      "value": "apparel"
+     },
+     {
+      "field": "membership",
+      "op": "!=",
+      "value": "gold"
+     }
+    ],
+    "label": "modify_pending_order_items()",
+    "support": 2,
+    "tried": {},
+    "n": 2,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "status",
+      "op": "!=",
+      "value": "delivered"
+     },
+     {
+      "field": "category",
+      "op": "!=",
+      "value": "apparel"
+     }
+    ],
+    "label": "finish(decision=refuse, reason=invalid_status)",
+    "support": 2,
+    "tried": {
+     "modify_pending_order_items()": 2
+    },
+    "n": 4,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   }
+  ],
+  "intent=modify_pending_order_items": [
+   {
+    "when": [
+     {
+      "field": "payment_history/count",
+      "op": "=",
+      "value": 2
+     }
+    ],
+    "label": "finish(decision=refuse, reason=invalid_status)",
+    "support": 26,
+    "tried": {
+     "cancel_pending_order(reason=no longer needed)": 1,
+     "finish(decision=refuse, reason=final_sale)": 1,
+     "finish(decision=refuse, reason=over_threshold)": 1,
+     "finish(decision=refuse, reason=service_not_offered)": 1,
+     "finish(decision=refuse, reason=window_expired)": 1,
+     "modify_pending_order_items()": 5
+    },
+    "n": 36,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "payment_history/count",
+      "op": "!=",
+      "value": 2
+     },
+     {
+      "field": "status",
+      "op": "=",
+      "value": "delivered"
+     }
+    ],
+    "label": "exchange_delivered_order_items()",
+    "support": 4,
+    "tried": {},
+    "n": 4,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "payment_history/count",
+      "op": "!=",
+      "value": 2
+     },
+     {
+      "field": "status",
+      "op": "!=",
+      "value": "delivered"
+     }
+    ],
+    "label": "modify_pending_order_items()",
+    "support": 7,
+    "tried": {
+     "finish(decision=refuse, reason=final_sale)": 1,
+     "finish(decision=refuse, reason=invalid_status)": 1
+    },
+    "n": 9,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   }
+  ],
+  "intent=return_delivered_order_items": [
+   {
+    "when": [
+     {
+      "field": "delivered_at",
+      "op": "=",
+      "value": "2026-05-21"
+     }
+    ],
+    "label": "finish(decision=refuse, reason=window_expired)",
+    "support": 5,
+    "tried": {},
+    "n": 5,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "delivered_at",
+      "op": "=",
+      "value": "2026-05-31"
+     }
+    ],
+    "label": "finish(decision=refuse, reason=window_expired)",
+    "support": 5,
+    "tried": {},
+    "n": 5,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "delivered_at",
+      "op": "=",
+      "value": "2026-06-10"
+     }
+    ],
+    "label": "finish(decision=refuse, reason=window_expired)",
+    "support": 5,
+    "tried": {},
+    "n": 5,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "delivered_at",
+      "op": "!=",
+      "value": "2026-05-21"
+     },
+     {
+      "field": "delivered_at",
+      "op": "!=",
+      "value": "2026-05-31"
+     },
+     {
+      "field": "delivered_at",
+      "op": "!=",
+      "value": "2026-06-10"
+     },
+     {
+      "field": "status",
+      "op": "=",
+      "value": "delivered"
+     },
+     {
+      "field": "variants@req1/available",
+      "op": "=",
+      "value": true
+     }
+    ],
+    "label": "return_delivered_order_items(reason=no longer needed)",
+    "support": 23,
+    "tried": {
+     "finish(decision=refuse, reason=final_sale)": 10,
+     "finish(decision=refuse, reason=invalid_status)": 1
+    },
+    "n": 34,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "delivered_at",
+      "op": "!=",
+      "value": "2026-05-21"
+     },
+     {
+      "field": "delivered_at",
+      "op": "!=",
+      "value": "2026-05-31"
+     },
+     {
+      "field": "delivered_at",
+      "op": "!=",
+      "value": "2026-06-10"
+     },
+     {
+      "field": "status",
+      "op": "=",
+      "value": "delivered"
+     },
+     {
+      "field": "variants@req1/available",
+      "op": "!=",
+      "value": true
+     },
+     {
+      "field": "items@only/options/power",
+      "op": "=",
+      "value": "battery"
+     }
+    ],
+    "label": null,
+    "support": 0,
+    "tried": {
+     "return_delivered_order_items(reason=no longer needed)": 1
+    },
+    "n": 1,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "delivered_at",
+      "op": "!=",
+      "value": "2026-05-21"
+     },
+     {
+      "field": "delivered_at",
+      "op": "!=",
+      "value": "2026-05-31"
+     },
+     {
+      "field": "delivered_at",
+      "op": "!=",
+      "value": "2026-06-10"
+     },
+     {
+      "field": "status",
+      "op": "=",
+      "value": "delivered"
+     },
+     {
+      "field": "variants@req1/available",
+      "op": "!=",
+      "value": true
+     },
+     {
+      "field": "items@only/options/power",
+      "op": "!=",
+      "value": "battery"
+     }
+    ],
+    "label": "return_delivered_order_items(reason=no longer needed)",
+    "support": 37,
+    "tried": {},
+    "n": 37,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "delivered_at",
+      "op": "!=",
+      "value": "2026-05-21"
+     },
+     {
+      "field": "delivered_at",
+      "op": "!=",
+      "value": "2026-05-31"
+     },
+     {
+      "field": "delivered_at",
+      "op": "!=",
+      "value": "2026-06-10"
+     },
+     {
+      "field": "status",
+      "op": "!=",
+      "value": "delivered"
+     },
+     {
+      "field": "membership",
+      "op": "=",
+      "value": "gold"
+     }
+    ],
+    "label": "finish(decision=refuse, reason=over_threshold)",
+    "support": 1,
+    "tried": {
+     "cancel_pending_order(reason=no longer needed)": 1
+    },
+    "n": 2,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "delivered_at",
+      "op": "!=",
+      "value": "2026-05-21"
+     },
+     {
+      "field": "delivered_at",
+      "op": "!=",
+      "value": "2026-05-31"
+     },
+     {
+      "field": "delivered_at",
+      "op": "!=",
+      "value": "2026-06-10"
+     },
+     {
+      "field": "status",
+      "op": "!=",
+      "value": "delivered"
+     },
+     {
+      "field": "membership",
+      "op": "!=",
+      "value": "gold"
+     }
+    ],
+    "label": "finish(decision=refuse, reason=invalid_status)",
+    "support": 1,
+    "tried": {
+     "cancel_pending_order(reason=no longer needed)": 1
+    },
+    "n": 2,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   }
+  ]
+ }
+}

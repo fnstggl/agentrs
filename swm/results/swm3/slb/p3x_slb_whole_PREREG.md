@@ -58,3 +58,33 @@ per test shard (two shards); with it the sum of all caps is 19.8 USD.
 Note (2026-12-13 local): the add-on above was NOT launched. The launch was refused by the session's permission
 check (the task's own rule restricts this work to `banking_l2` and `retail_l1`; `banking_l1` needs the user's
 approval). No call was made for `p3x_slb_whole_b1check`; the launcher is kept for a later, approved run.
+
+## Stopped by the coordinator, 2026-12-14 11:43 UTC (recorded as stopped, NOT as results)
+
+All four learning streams were stopped on the coordinator's instruction (priority change to another arm; the shared
+VM was overloaded, load 10-25 on 6 CPUs) before any of them had reached 70% of its stream:
+`p3x_slb_whole_banking_l2` R2BS r1 at 314/500 served (windows 0-2 complete, window 3 position 14), r2 at 304/500
+(windows 0-2 complete, window 3 position 4); `p3x_slb_whole_retail_l1` R2BS r1 at 317/720 (windows 0-1 complete,
+window 2 position 98 of 140), r2 at 326/720 (windows 0-1 complete, window 2 position 107 of 140). Windows 3-4 of
+banking_l2 and 2-5 of retail_l1 were therefore never tested with R2BS; the whole-scenario question of this
+pre-registration (the pooled score over all windows) is NOT answered. The partial serving rows after the last
+complete window are not analysed as results. What is complete: R0 on every window of both scenarios; R2BS frozen
+tests of windows 0-1 of retail_l1 (both streams) and, after a test-only completion on the snapshots that already
+existed (`experiments/swm3/slbfix/test_whole.sh`, agreed with the coordinator, no learning), windows 0-2 of
+banking_l2 (both streams). The banking_l1 add-on was never run.
+
+Deviations of the run (infrastructure only; the frozen code was not changed): (1) from 07:51 UTC the per-test
+private copies, and from 08:05 UTC the window snapshots, of the two R2BS runs were placed on an ext4 image file
+(`_runs/whole_work.img` on the host path, loop-mounted in the VM; `_runs/<name>/snaps` and `/tmp` are symlinks into
+it) because copying a snapshot of 10,000+ small files per test task across the shared mount took minutes; the
+snapshots were copied with `cp -a` and the runner verified each against its recorded digest before and after
+testing. Test processes were restarted for this (in-flight units were run again; 3 error rows in banking_l2).
+(2) With the snapshots no longer visible from the host, the launcher's wake-up on new snapshot files could not
+fire; later windows would have been tested after the end of learning. (3) Learning streams were resumed from their
+checkpoints after API errors (banking r1 twice, r2 three times; retail none). (4) Wall-clock: tasks slowed from
+about 17 s to about 140 s each, from CPU oversubscription of the VM and from the adapter re-reading the whole
+127 MB cost ledger on every model call.
+After the last test (12:28 UTC) the snapshots were copied back to `_runs/<name>/snaps` on the host path (entry
+counts equal) and the image file was unmounted and deleted. Reports: `p3x_slb_whole_<scenario>/whole_report.txt`
+and `.json` (`experiments/swm3/slbfix/report_whole.py`); the paired bootstrap and the "ours" rows cover only the
+windows fully tested in both streams and are labelled so. Anthropic cost of everything here: 6.32 USD.

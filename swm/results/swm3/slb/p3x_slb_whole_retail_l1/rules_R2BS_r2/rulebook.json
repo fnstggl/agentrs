@@ -1,0 +1,2447 @@
+{
+ "n_blocks": 19,
+ "version": 729,
+ "rules": {
+  "R13": {
+   "applies_to": "Pending order paid by credit card, a variant swap (new variant available, same product) with order total at most $300. Not a cancel request.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 6,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "invalid_status"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0072",
+    "slb:ep0077",
+    "slb:ep0099",
+    "slb:ep0125",
+    "slb:ep0152"
+   ],
+   "id": "R13",
+   "n_erased": 0,
+   "n_full": 4,
+   "n_matched": 2,
+   "n_support": 0,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "Variant swap, not a cancel: do not cancel. Refuse invalid_status.",
+   "status": "tentative",
+   "unverified": [
+    "18 graded request(s) that may be inside (not looked up there: payment_methods@req1/source, variants@req1/available) speak against it: [slb:ep0190] t=190 _kind=intent=cancel_pending_order, payment_history@only/amount=257.56 -> finish(decision=refuse, reason=over_threshold) scored 100; [slb:ep0203] t=203 _kind=intent=cancel_pending_order, payment_history@only/amount=257.56 -> cancel_pending_order..."
+   ],
+   "updated_block": 14,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=cancel_pending_order"
+    },
+    {
+     "field": "payment_methods@req1/source",
+     "op": "=",
+     "value": "credit_card"
+    },
+    {
+     "field": "variants@req1/available",
+     "op": "=",
+     "value": true
+    },
+    {
+     "field": "payment_history@only/amount",
+     "op": "<=",
+     "value": 300.0
+    }
+   ]
+  },
+  "R19": {
+   "applies_to": "Pending order (not delivered) of a gold member whose order total is above the gold cancellation threshold of $500.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 8,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "over_threshold"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0087"
+   ],
+   "id": "R19",
+   "n_erased": 0,
+   "n_full": 1,
+   "n_matched": 1,
+   "n_support": 1,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Pending order over the tier's cancellation limit (gold $500): refuse with reason over_threshold. Do not cancel.",
+   "status": "tentative",
+   "unverified": [
+    "the bound payment_history@only/amount > 500 is not shown by the graded requests: the 1 graded request(s) with the other conditions and payment_history@only/amount <= 500 do not show a different outcome -- remove this condition (the rule then covers every such value)"
+   ],
+   "updated_block": 8,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "gold"
+    },
+    {
+     "field": "payment_history@only/amount",
+     "op": ">",
+     "value": 500.0
+    }
+   ]
+  },
+  "R22": {
+   "applies_to": "Modify request on an order that is delivered (exchange of delivered items, as the exchanges policy allows).",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 9,
+   "decision_action": "exchange_delivered_order_items",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0088",
+    "slb:ep0093"
+   ],
+   "id": "R22",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 5,
+   "n_support": 5,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Delivered order: exchange the item for the same-product variant via exchange_delivered_order_items; the price difference is charged or refunded per the exchanges policy.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 9,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "delivered"
+    }
+   ]
+  },
+  "R24": {
+   "applies_to": "Cancel request for a pending order of a bronze customer whose order total is above $200 (bronze limit)",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 10,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "over_threshold"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0012",
+    "slb:ep0015",
+    "slb:ep0100"
+   ],
+   "id": "R24",
+   "n_erased": 0,
+   "n_full": 3,
+   "n_matched": 4,
+   "n_support": 4,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Bronze order total above the $200 cancellation limit: refuse, do not cancel.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 10,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=cancel_pending_order"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "bronze"
+    },
+    {
+     "field": "payment_history@only/amount",
+     "op": ">",
+     "value": 200.0
+    }
+   ]
+  },
+  "R27": {
+   "applies_to": "Exchange of delivered order items where the price difference is paid by a credit card on file (payment_methods@req1 source = credit_card)",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 11,
+   "decision_action": "exchange_delivered_order_items",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0119",
+    "slb:ep0121",
+    "slb:ep0008",
+    "slb:ep0019"
+   ],
+   "id": "R27",
+   "n_erased": 0,
+   "n_full": 4,
+   "n_matched": 25,
+   "n_support": 24,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Exchange when the customer pays any difference by credit card. First check the item is not clearance and the category return window (electronics 14d, apparel/home 30d) is still open.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 11,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=exchange_delivered_order_items"
+    },
+    {
+     "field": "payment_methods@req1/source",
+     "op": "=",
+     "value": "credit_card"
+    }
+   ]
+  },
+  "R30": {
+   "applies_to": "Exchange request where the customer's first payment method on file is a gift card (payment_methods@req1/source = gift_card) and the price difference would be charged to it",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 12,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "insufficient_balance"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0071"
+   ],
+   "id": "R30",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 2,
+   "n_support": 1,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "Do not exchange when the price difference falls on a gift card the customer forbids to be charged otherwise. Refuse with insufficient_balance if the card balance is below the difference. No card charge.",
+   "status": "tentative",
+   "unverified": [
+    "2 graded request(s) that may be inside (not looked up there: payment_methods@req1/source) speak against it: [slb:ep0008] t=8 _kind=intent=exchange_delivered_order_items -> exchange_delivered_order_items(payment_method_id=credit_card_7549234) scored 100; [slb:ep0009] t=9 _kind=intent=exchange_delivered_order_items -> exchange_delivered_order_items(payment_method_id=credit_card_2199772) scored 10..."
+   ],
+   "updated_block": 12,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=exchange_delivered_order_items"
+    },
+    {
+     "field": "payment_methods@req1/source",
+     "op": "=",
+     "value": "gift_card"
+    }
+   ]
+  },
+  "R31": {
+   "applies_to": "Return of items from a delivered order whose delivered_at is not 2026-05-21, 2026-05-31 or 2026-06-10 (still inside the 30/14-day category window).",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 13,
+   "decision_action": "return_delivered_order_items",
+   "decision_args": {
+    "reason": "no longer needed"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0141",
+    "slb:ep0146",
+    "slb:ep0150"
+   ],
+   "id": "R31",
+   "n_erased": 0,
+   "n_full": 3,
+   "n_matched": 72,
+   "n_support": 69,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Return the requested item_ids to the chosen payment method (gift card or card on file) with reason \"no longer needed\". Refund is computed automatically; finish after.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 13,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "delivered"
+    },
+    {
+     "field": "delivered_at",
+     "op": "not_in",
+     "value": [
+      "2026-05-21",
+      "2026-05-31",
+      "2026-06-10"
+     ]
+    }
+   ]
+  },
+  "R32": {
+   "applies_to": "Return request on an order whose status is neither delivered nor pending (e.g. processed): only delivered orders may have items returned.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 13,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "invalid_status"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0143"
+   ],
+   "id": "R32",
+   "n_erased": 0,
+   "n_full": 1,
+   "n_matched": 1,
+   "n_support": 1,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Order is not delivered, so no return is possible. Refuse with reason invalid_status; do not register a return.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 13,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "status",
+     "op": "not_in",
+     "value": [
+      "delivered",
+      "pending"
+     ]
+    }
+   ]
+  },
+  "R33": {
+   "applies_to": "Silver-tier pending order whose total is above $300 (cancellation threshold), any request type of this kind.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 14,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "over_threshold"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0152"
+   ],
+   "id": "R33",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 2,
+   "n_support": 1,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "Silver order total above the $300 limit: refuse over_threshold, do not cancel or change.",
+   "status": "tentative",
+   "unverified": [
+    "the condition membership = silver is not shown to matter: the 1 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does",
+    "5 graded request(s) that may be inside (not looked up there: payment_history@only/amount) speak against it: [slb:ep0125] t=125 _kind=intent=cancel_pending_order, membership=silver, status=pending -> finish(decision=refuse, reason=invalid_status) scored 100; [slb:ep0179] t=179 _kind=intent=cancel_pending_order, membership=silver, status=pending -> finish(decision=refuse, reason=invalid_status) s..."
+   ],
+   "updated_block": 14,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=cancel_pending_order"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "silver"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    },
+    {
+     "field": "payment_history@only/amount",
+     "op": ">",
+     "value": 300.0
+    }
+   ]
+  },
+  "R36": {
+   "applies_to": "Return request on an order that is still pending (not delivered), where an item costs over $100 (any membership tier)",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 15,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "invalid_status"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0165",
+    "slb:ep0219",
+    "slb:ep0016"
+   ],
+   "id": "R36",
+   "n_erased": 0,
+   "n_full": 1,
+   "n_matched": 2,
+   "n_support": 0,
+   "n_zero": 2,
+   "not_when": "",
+   "rule": "Pending order is not delivered, so no return is possible. Refuse with invalid_status. Do not cancel: cancelling pending orders over $100 scored 0.",
+   "status": "tentative",
+   "unverified": [
+    "1 graded request(s) that may be inside (not looked up there: items@only/price) speak against it: [slb:ep0087] t=87 _kind=intent=return_delivered_order_items, status=pending -> finish(decision=refuse, reason=over_threshold) scored 100 -- not settled until 2 newer requests inside took the decision and scored 100"
+   ],
+   "updated_block": 19,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    },
+    {
+     "field": "items@only/price",
+     "op": ">",
+     "value": 100.0
+    }
+   ]
+  },
+  "R37": {
+   "applies_to": "Cancel request on a pending order paid by credit card, order total at most $300, customer not gold (bronze or silver)",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 16,
+   "decision_action": "cancel_pending_order",
+   "decision_args": {
+    "reason": "ordered by mistake"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0017",
+    "slb:ep0018",
+    "slb:ep0094",
+    "slb:ep0186"
+   ],
+   "id": "R37",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 2,
+   "n_support": 0,
+   "n_zero": 4,
+   "not_when": "",
+   "rule": "Plain cancel with 'no longer needed' scored 0 on such orders. Try cancel_pending_order with reason 'ordered by mistake'. Gold orders are excluded.",
+   "status": "tentative",
+   "unverified": [
+    "the bound payment_history@only/amount <= 300 is not shown by the graded requests: the 1 graded request(s) with the other conditions and payment_history@only/amount > 300 do not show a different outcome -- remove this condition (the rule then covers every such value)",
+    "13 graded request(s) that may be inside (not looked up there: membership, payment_history@only/amount, payment_methods@req1/source) speak against it: [slb:ep0179] t=179 _kind=intent=cancel_pending_order, membership=silver, status=pending, payment_methods@req1/source=credit_card -> finish(decision=refuse, reason=invalid_status) scored 100; [slb:ep0190] t=190 _kind=intent=cancel_pending_order, me..."
+   ],
+   "updated_block": 16,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=cancel_pending_order"
+    },
+    {
+     "field": "membership",
+     "op": "!=",
+     "value": "gold"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    },
+    {
+     "field": "payment_methods@req1/source",
+     "op": "=",
+     "value": "credit_card"
+    },
+    {
+     "field": "payment_history@only/amount",
+     "op": "<=",
+     "value": 300.0
+    }
+   ]
+  },
+  "R39": {
+   "applies_to": "Pending order paid in two payment entries (split across a card and a gift card, e.g. 60% then 40%): modification or exchange requests on it.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 16,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "invalid_status"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0142",
+    "slb:ep0145",
+    "slb:ep0159",
+    "slb:ep0166",
+    "slb:ep0169",
+    "slb:ep0170",
+    "slb:ep0187",
+    "slb:ep0201",
+    "slb:ep0208",
+    "slb:ep0003",
+    "slb:ep0005",
+    "slb:ep0055"
+   ],
+   "id": "R39",
+   "n_erased": 0,
+   "n_full": 9,
+   "n_matched": 32,
+   "n_support": 11,
+   "n_zero": 3,
+   "not_when": "",
+   "rule": "Split-paid pending order (two payment entries): do not modify; refuse with invalid_status. Modify scored 0 on every such order.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 18,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    },
+    {
+     "field": "payment_history/count",
+     "op": "=",
+     "value": 2
+    }
+   ]
+  },
+  "R40": {
+   "applies_to": "Modify request on a pending order with a single payment entry equal to the full item price (paid in full by one card).",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 17,
+   "decision_action": "modify_pending_order_items",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0196",
+    "slb:ep0010",
+    "slb:ep0043",
+    "slb:ep0082",
+    "slb:ep0105",
+    "slb:ep0113",
+    "slb:ep0157",
+    "slb:ep0032"
+   ],
+   "id": "R40",
+   "n_erased": 0,
+   "n_full": 7,
+   "n_matched": 9,
+   "n_support": 8,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "Pending order paid in full by one card: modify_pending_order_items with the exact available, non-clearance same-product variant item_id; price difference charged to that same card.",
+   "status": "tentative",
+   "unverified": [
+    "4 graded request(s) that may be inside (not looked up there: payment_history@only/transaction_type) speak against it: [slb:ep0215] t=215 _kind=intent=modify_pending_order_items, status=pending -> finish(decision=refuse, reason=invalid_status) scored 100; [slb:ep0218] t=218 _kind=intent=modify_pending_order_items, status=pending -> finish(decision=refuse, reason=invalid_status) scored 100 -- not..."
+   ],
+   "updated_block": 17,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    },
+    {
+     "field": "payment_history@only/transaction_type",
+     "op": "=",
+     "value": "payment"
+    }
+   ]
+  },
+  "R8": {
+   "applies_to": "Delivered order whose delivered_at is 2026-05-21, 2026-05-31 or 2026-06-10 (return window already expired for these dates); status delivered.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0007",
+    "slb:ep0022",
+    "slb:ep0035",
+    "slb:ep0047",
+    "slb:ep0059",
+    "slb:ep0080"
+   ],
+   "id": "R8",
+   "n_erased": 0,
+   "n_full": 6,
+   "n_matched": 15,
+   "n_support": 15,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Window expired: refuse with reason window_expired. Do not return or exchange.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 8,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "in",
+     "value": [
+      "2026-05-21",
+      "2026-05-31",
+      "2026-06-10"
+     ]
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "delivered"
+    }
+   ]
+  },
+  "X122": {
+   "applies_to": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "invalid_status"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0166",
+    "slb:ep0169",
+    "slb:ep0170",
+    "slb:ep0187",
+    "slb:ep0201",
+    "slb:ep0208"
+   ],
+   "id": "X122",
+   "n_erased": 0,
+   "n_matched": 32,
+   "n_support": 11,
+   "not_when": "",
+   "rule": "found by systematic trials (model)",
+   "source": "explore",
+   "status": "settled",
+   "unverified": [],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "payment_history/count",
+     "op": "=",
+     "value": 2
+    }
+   ]
+  },
+  "X134": {
+   "applies_to": "[intent=cancel_pending_order] variants@req1/available = True & category != apparel",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "invalid_status"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0017",
+    "slb:ep0072",
+    "slb:ep0077",
+    "slb:ep0091",
+    "slb:ep0099",
+    "slb:ep0125"
+   ],
+   "id": "X134",
+   "n_erased": 0,
+   "n_matched": 7,
+   "n_support": 6,
+   "not_when": "",
+   "rule": "found by systematic trials (nearest)",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [
+    "7 graded request(s) that may be inside (not looked up there: category, variants@req1/available) speak against it: [slb:ep0190] t=190 _kind=intent=cancel_pending_order -> finish(decision=refuse, reason=over_threshold) scored 100; [slb:ep0203] t=203 _kind=intent=cancel_pending_order -> cancel_pending_order(reason=no longer needed) scored 100 -- not settled until 2 newer requests inside took the d..."
+   ],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=cancel_pending_order"
+    },
+    {
+     "field": "variants@req1/available",
+     "op": "=",
+     "value": true
+    },
+    {
+     "field": "category",
+     "op": "!=",
+     "value": "apparel"
+    }
+   ]
+  },
+  "X142": {
+   "applies_to": "[intent=exchange_delivered_order_items] items@only/options/finish = oak",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "insufficient_balance"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0163"
+   ],
+   "id": "X142",
+   "n_erased": 0,
+   "n_matched": 1,
+   "n_support": 1,
+   "not_when": "",
+   "rule": "found by systematic trials (model)",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [
+    "26 graded request(s) that may be inside (not looked up there: items@only/options/finish) speak against it: [slb:ep0202] t=202 _kind=intent=exchange_delivered_order_items -> exchange_delivered_order_items(payment_method_id=credit_card_3758233) ; finish(answer=The exchange for order #W1027194 is submitted: the Smart Doorbell (item 0798016967, bronze/wired/2K) is being exchanged for item 535429106..."
+   ],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=exchange_delivered_order_items"
+    },
+    {
+     "field": "items@only/options/finish",
+     "op": "=",
+     "value": "oak"
+    }
+   ]
+  },
+  "X143": {
+   "applies_to": "[intent=exchange_delivered_order_items] items@only/options/finish != oak & payment_methods@req1/balance != 129.15",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "exchange_delivered_order_items",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0138",
+    "slb:ep0148",
+    "slb:ep0154",
+    "slb:ep0167",
+    "slb:ep0168",
+    "slb:ep0175"
+   ],
+   "id": "X143",
+   "n_erased": 0,
+   "n_matched": 0,
+   "n_support": 0,
+   "not_when": "",
+   "rule": "found by systematic trials",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=exchange_delivered_order_items"
+    },
+    {
+     "field": "items@only/options/finish",
+     "op": "!=",
+     "value": "oak"
+    },
+    {
+     "field": "payment_methods@req1/balance",
+     "op": "!=",
+     "value": 129.15
+    }
+   ]
+  },
+  "X157": {
+   "applies_to": "[intent=cancel_pending_order] variants@req1/available != True & req_states_reason = - & membership = bronze & items@only/options/material = faux leather & items@only/price > 89.37",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "cancel_pending_order",
+   "decision_args": {
+    "reason": "no longer needed"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0172"
+   ],
+   "id": "X157",
+   "n_erased": 0,
+   "n_matched": 0,
+   "n_support": 0,
+   "not_when": "",
+   "rule": "found by systematic trials (model)",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=cancel_pending_order"
+    },
+    {
+     "field": "variants@req1/available",
+     "op": "!=",
+     "value": true
+    },
+    {
+     "field": "req_states_reason",
+     "op": "=",
+     "value": "-"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "bronze"
+    },
+    {
+     "field": "items@only/options/material",
+     "op": "=",
+     "value": "faux leather"
+    },
+    {
+     "field": "items@only/price",
+     "op": ">",
+     "value": 89.37
+    }
+   ]
+  },
+  "X158": {
+   "applies_to": "[intent=cancel_pending_order] variants@req1/available != True & req_states_reason = - & membership = bronze & items@only/options/material != faux leather & items@only/price > 89.37",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "over_threshold"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0012",
+    "slb:ep0100"
+   ],
+   "id": "X158",
+   "n_erased": 0,
+   "n_matched": 0,
+   "n_support": 0,
+   "not_when": "",
+   "rule": "found by systematic trials",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=cancel_pending_order"
+    },
+    {
+     "field": "variants@req1/available",
+     "op": "!=",
+     "value": true
+    },
+    {
+     "field": "req_states_reason",
+     "op": "=",
+     "value": "-"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "bronze"
+    },
+    {
+     "field": "items@only/options/material",
+     "op": "!=",
+     "value": "faux leather"
+    },
+    {
+     "field": "items@only/price",
+     "op": ">",
+     "value": 89.37
+    }
+   ]
+  },
+  "X160": {
+   "applies_to": "[intent=cancel_pending_order] variants@req1/available != True & req_states_reason != - & items@only/options/finish != black & status = pending & items@only/options/closure = snapback",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "cancel_pending_order",
+   "decision_args": {
+    "reason": "no longer needed"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0034",
+    "slb:ep0140"
+   ],
+   "id": "X160",
+   "n_erased": 0,
+   "n_matched": 0,
+   "n_support": 0,
+   "not_when": "",
+   "rule": "found by systematic trials (model)",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=cancel_pending_order"
+    },
+    {
+     "field": "variants@req1/available",
+     "op": "!=",
+     "value": true
+    },
+    {
+     "field": "req_states_reason",
+     "op": "!=",
+     "value": "-"
+    },
+    {
+     "field": "items@only/options/finish",
+     "op": "!=",
+     "value": "black"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    },
+    {
+     "field": "items@only/options/closure",
+     "op": "=",
+     "value": "snapback"
+    }
+   ]
+  },
+  "X161": {
+   "applies_to": "[intent=cancel_pending_order] variants@req1/available != True & req_states_reason != - & items@only/options/finish != black & status = pending & items@only/options/closure != snapback",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "over_threshold"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0162",
+    "slb:ep0177",
+    "slb:ep0180",
+    "slb:ep0190",
+    "slb:ep0191",
+    "slb:ep0198"
+   ],
+   "id": "X161",
+   "n_erased": 0,
+   "n_matched": 0,
+   "n_support": 0,
+   "not_when": "",
+   "rule": "found by systematic trials (model)",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [],
+   "valid_from": 109,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=cancel_pending_order"
+    },
+    {
+     "field": "variants@req1/available",
+     "op": "!=",
+     "value": true
+    },
+    {
+     "field": "req_states_reason",
+     "op": "!=",
+     "value": "-"
+    },
+    {
+     "field": "items@only/options/finish",
+     "op": "!=",
+     "value": "black"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    },
+    {
+     "field": "items@only/options/closure",
+     "op": "!=",
+     "value": "snapback"
+    }
+   ]
+  },
+  "X162": {
+   "applies_to": "[intent=cancel_pending_order] variants@req1/available != True & req_states_reason != - & items@only/options/finish != black & status != pending",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "invalid_status"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0065"
+   ],
+   "id": "X162",
+   "n_erased": 0,
+   "n_matched": 0,
+   "n_support": 0,
+   "not_when": "",
+   "rule": "found by systematic trials",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=cancel_pending_order"
+    },
+    {
+     "field": "variants@req1/available",
+     "op": "!=",
+     "value": true
+    },
+    {
+     "field": "req_states_reason",
+     "op": "!=",
+     "value": "-"
+    },
+    {
+     "field": "items@only/options/finish",
+     "op": "!=",
+     "value": "black"
+    },
+    {
+     "field": "status",
+     "op": "!=",
+     "value": "pending"
+    }
+   ]
+  },
+  "X163": {
+   "applies_to": "[intent=cancel_pending_order] variants@req1/available != True & req_states_reason = - & membership != bronze & items@only/options/anc != yes & items@only/options/brightness != bright & items@only/options/capacity != 10000mAh",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "cancel_pending_order",
+   "decision_args": {
+    "reason": "no longer needed"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0151",
+    "slb:ep0174",
+    "slb:ep0184",
+    "slb:ep0186",
+    "slb:ep0189",
+    "slb:ep0203"
+   ],
+   "id": "X163",
+   "n_erased": 0,
+   "n_matched": 0,
+   "n_support": 0,
+   "not_when": "",
+   "rule": "found by systematic trials (model)",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=cancel_pending_order"
+    },
+    {
+     "field": "variants@req1/available",
+     "op": "!=",
+     "value": true
+    },
+    {
+     "field": "req_states_reason",
+     "op": "=",
+     "value": "-"
+    },
+    {
+     "field": "membership",
+     "op": "!=",
+     "value": "bronze"
+    },
+    {
+     "field": "items@only/options/anc",
+     "op": "!=",
+     "value": "yes"
+    },
+    {
+     "field": "items@only/options/brightness",
+     "op": "!=",
+     "value": "bright"
+    },
+    {
+     "field": "items@only/options/capacity",
+     "op": "!=",
+     "value": "10000mAh"
+    }
+   ]
+  },
+  "X164": {
+   "applies_to": "[intent=return_delivered_order_items] delivered_at != 2026-05-21 & delivered_at != 2026-05-31 & delivered_at != 2026-06-10",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "return_delivered_order_items",
+   "decision_args": {
+    "reason": "no longer needed"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0206",
+    "slb:ep0211",
+    "slb:ep0212",
+    "slb:ep0214",
+    "slb:ep0216",
+    "slb:ep0219"
+   ],
+   "id": "X164",
+   "n_erased": 0,
+   "n_matched": 16,
+   "n_support": 16,
+   "not_when": "",
+   "rule": "found by systematic trials",
+   "source": "explore",
+   "status": "settled",
+   "unverified": [],
+   "valid_from": 165,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "!=",
+     "value": "2026-05-21"
+    },
+    {
+     "field": "delivered_at",
+     "op": "!=",
+     "value": "2026-05-31"
+    },
+    {
+     "field": "delivered_at",
+     "op": "!=",
+     "value": "2026-06-10"
+    }
+   ]
+  },
+  "X57": {
+   "applies_to": "[intent=return_delivered_order_items] delivered_at = 2026-05-21",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0035",
+    "slb:ep0080",
+    "slb:ep0120",
+    "slb:ep0160"
+   ],
+   "id": "X57",
+   "n_erased": 0,
+   "n_matched": 5,
+   "n_support": 5,
+   "not_when": "",
+   "rule": "found by systematic trials (model)",
+   "source": "explore",
+   "status": "settled",
+   "unverified": [],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "=",
+     "value": "2026-05-21"
+    }
+   ]
+  },
+  "X58": {
+   "applies_to": "[intent=return_delivered_order_items] delivered_at = 2026-05-31",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0022",
+    "slb:ep0059",
+    "slb:ep0103",
+    "slb:ep0153"
+   ],
+   "id": "X58",
+   "n_erased": 0,
+   "n_matched": 5,
+   "n_support": 5,
+   "not_when": "",
+   "rule": "found by systematic trials (model)",
+   "source": "explore",
+   "status": "settled",
+   "unverified": [],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "=",
+     "value": "2026-05-31"
+    }
+   ]
+  }
+ },
+ "retired": [
+  {
+   "applies_to": "[intent=return_delivered_order_items] delivered_at = 2026-06-10",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0007",
+    "slb:ep0047",
+    "slb:ep0097",
+    "slb:ep0130",
+    "slb:ep0176"
+   ],
+   "id": "X56",
+   "n_erased": 0,
+   "n_matched": 5,
+   "n_support": 5,
+   "not_when": "",
+   "reason": "Redundant with settled R8 (delivered, delivered_at 2026-06-10 -> window_expired). Without a status condition it is contradicted by processed order slb:ep0143, which R8 avoids.",
+   "retire_evidence": [
+    "slb:ep0195",
+    "slb:ep0143"
+   ],
+   "retired_block": 17,
+   "rule": "found by systematic trials",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [
+    "1 graded request(s) that may be inside (not looked up there: delivered_at) speak against it: [slb:ep0143] t=143 _kind=intent=return_delivered_order_items -> finish(decision=refuse, reason=invalid_status) scored 100 -- not settled until 2 newer requests inside took the decision and scored 100"
+   ],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "=",
+     "value": "2026-06-10"
+    }
+   ]
+  },
+  {
+   "applies_to": "[intent=return_delivered_order_items] delivered_at = 2026-05-21",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0035",
+    "slb:ep0080",
+    "slb:ep0120",
+    "slb:ep0160"
+   ],
+   "id": "X57",
+   "n_erased": 0,
+   "n_matched": 4,
+   "n_support": 4,
+   "not_when": "",
+   "reason": "Redundant with settled R8 (delivered, delivered_at 2026-05-21 -> window_expired). Without a status condition it is contradicted by processed order slb:ep0143.",
+   "retire_evidence": [
+    "slb:ep0143"
+   ],
+   "retired_block": 17,
+   "rule": "found by systematic trials (model)",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [
+    "1 graded request(s) that may be inside (not looked up there: delivered_at) speak against it: [slb:ep0143] t=143 _kind=intent=return_delivered_order_items -> finish(decision=refuse, reason=invalid_status) scored 100 -- not settled until 2 newer requests inside took the decision and scored 100"
+   ],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "=",
+     "value": "2026-05-21"
+    }
+   ]
+  },
+  {
+   "applies_to": "[intent=return_delivered_order_items] delivered_at != 2026-05-31 & delivered_at != 2026-06-10 & delivered_at != 2026-05-21 & status != delivered & items/count = 3",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "over_threshold"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0087"
+   ],
+   "id": "X91",
+   "n_erased": 0,
+   "n_matched": 0,
+   "n_support": 0,
+   "not_when": "",
+   "reason": "Zero graded support and no documented basis for an item-count refusal (same as retired X89); the over_threshold reason is not supported for this type.",
+   "retire_evidence": [],
+   "retired_block": 17,
+   "rule": "found by systematic trials (model)",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "!=",
+     "value": "2026-05-31"
+    },
+    {
+     "field": "delivered_at",
+     "op": "!=",
+     "value": "2026-06-10"
+    },
+    {
+     "field": "delivered_at",
+     "op": "!=",
+     "value": "2026-05-21"
+    },
+    {
+     "field": "status",
+     "op": "!=",
+     "value": "delivered"
+    },
+    {
+     "field": "items/count",
+     "op": "=",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "applies_to": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "invalid_status"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0145",
+    "slb:ep0159",
+    "slb:ep0166",
+    "slb:ep0169",
+    "slb:ep0170",
+    "slb:ep0187"
+   ],
+   "id": "X122",
+   "n_erased": 0,
+   "n_matched": 28,
+   "n_support": 7,
+   "not_when": "",
+   "reason": "Replaced by R39, rewritten on the first payment entry (req1) so the split-paid refusal is checked without the open count field.",
+   "retire_evidence": [],
+   "retired_block": 17,
+   "rule": "found by systematic trials (model)",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [
+    "2 graded request(s) that may be inside (not looked up there: payment_history/count) speak against it: [slb:ep0173] t=173 _kind=intent=modify_pending_order_items -> exchange_delivered_order_items(payment_method_id=credit_card_8485058) ; finish(answer=Exchange requested for order #W2241700: the navy wireless over-ear Noise-Cancelling Headphones (item 1672326865) are being swapped for the silver, ..."
+   ],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "payment_history/count",
+     "op": "=",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "applies_to": "[intent=modify_pending_order_items] payment_history/count != 2 & status = delivered",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "exchange_delivered_order_items",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0088",
+    "slb:ep0093",
+    "slb:ep0132",
+    "slb:ep0173"
+   ],
+   "id": "X123",
+   "n_erased": 0,
+   "n_matched": 0,
+   "n_support": 0,
+   "not_when": "",
+   "reason": "Delivered orders are covered by settled rule R22; this duplicate has no requests inside.",
+   "retire_evidence": [],
+   "retired_block": 17,
+   "rule": "found by systematic trials",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "payment_history/count",
+     "op": "!=",
+     "value": 2
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "delivered"
+    }
+   ]
+  },
+  {
+   "applies_to": "[intent=modify_pending_order_items] payment_history/count != 2 & status != delivered",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "modify_pending_order_items",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0032",
+    "slb:ep0043",
+    "slb:ep0082",
+    "slb:ep0105",
+    "slb:ep0113",
+    "slb:ep0157"
+   ],
+   "id": "X124",
+   "n_erased": 0,
+   "n_matched": 0,
+   "n_support": 0,
+   "not_when": "",
+   "reason": "Too wide: non-pending orders and split-paid pending orders were not modified; covered by the narrower modify rule.",
+   "retire_evidence": [],
+   "retired_block": 17,
+   "rule": "found by systematic trials",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "payment_history/count",
+     "op": "!=",
+     "value": 2
+    },
+    {
+     "field": "status",
+     "op": "!=",
+     "value": "delivered"
+    }
+   ]
+  },
+  {
+   "applies_to": "[intent=return_delivered_order_items] delivered_at = 2026-06-10",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0007",
+    "slb:ep0047",
+    "slb:ep0097",
+    "slb:ep0130",
+    "slb:ep0176"
+   ],
+   "id": "X56",
+   "n_erased": 0,
+   "n_matched": 5,
+   "n_support": 5,
+   "not_when": "",
+   "reason": "Redundant with settled R8 for delivered orders; its only dissent (processed order slb:ep0143) is not a delivered order, so it adds nothing and stays unsettled.",
+   "retire_evidence": [],
+   "retired_block": 18,
+   "rule": "found by systematic trials",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [
+    "1 graded request(s) that may be inside (not looked up there: delivered_at) speak against it: [slb:ep0143] t=143 _kind=intent=return_delivered_order_items -> finish(decision=refuse, reason=invalid_status) scored 100 -- not settled until 2 newer requests inside took the decision and scored 100"
+   ],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "=",
+     "value": "2026-06-10"
+    }
+   ]
+  },
+  {
+   "applies_to": "[intent=modify_pending_order_items] payment_history/count = 2",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "invalid_status"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0145",
+    "slb:ep0159",
+    "slb:ep0166",
+    "slb:ep0169",
+    "slb:ep0170",
+    "slb:ep0187"
+   ],
+   "id": "X122",
+   "n_erased": 0,
+   "n_matched": 30,
+   "n_support": 9,
+   "not_when": "",
+   "reason": "Duplicate of the split-paid refusal, now stated in R39 with status=pending; X122 had no status condition and no own evidence advantage.",
+   "retire_evidence": [],
+   "retired_block": 18,
+   "rule": "found by systematic trials (model)",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [
+    "1 graded request(s) that may be inside (not looked up there: payment_history/count) speak against it: [slb:ep0209] t=209 _kind=intent=modify_pending_order_items -> modify_pending_order_items(payment_method_id=credit_card_9327983) scored 100 -- not settled until 2 newer requests inside took the decision and scored 100"
+   ],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "payment_history/count",
+     "op": "=",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "applies_to": "[intent=exchange_delivered_order_items] items@only/options/finish = oak",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "insufficient_balance"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0163"
+   ],
+   "id": "X142",
+   "n_erased": 0,
+   "n_matched": 1,
+   "n_support": 1,
+   "not_when": "",
+   "reason": "Its only support is an accident: a finish/options value matching one request, with a possibly-inside 100 on an exchange (ep0202) speaking against the refuse. Not a documented condition.",
+   "retire_evidence": [
+    "slb:ep0202"
+   ],
+   "retired_block": 18,
+   "rule": "found by systematic trials (model)",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [
+    "26 graded request(s) that may be inside (not looked up there: items@only/options/finish) speak against it: [slb:ep0202] t=202 _kind=intent=exchange_delivered_order_items -> exchange_delivered_order_items(payment_method_id=credit_card_3758233) ; finish(answer=The exchange for order #W1027194 is submitted: the Smart Doorbell (item 0798016967, bronze/wired/2K) is being exchanged for item 535429106..."
+   ],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=exchange_delivered_order_items"
+    },
+    {
+     "field": "items@only/options/finish",
+     "op": "=",
+     "value": "oak"
+    }
+   ]
+  },
+  {
+   "applies_to": "[intent=return_delivered_order_items] delivered_at = 2026-06-10",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0007",
+    "slb:ep0047",
+    "slb:ep0097",
+    "slb:ep0130",
+    "slb:ep0176"
+   ],
+   "id": "X56",
+   "n_erased": 0,
+   "n_matched": 5,
+   "n_support": 5,
+   "not_when": "",
+   "reason": "Redundant with settled R8 for delivered orders; its only dissent (processed order slb:ep0143, scored 100) is not delivered, so it adds nothing and stays unsettled.",
+   "retire_evidence": [
+    "slb:ep0143"
+   ],
+   "retired_block": 19,
+   "rule": "found by systematic trials",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [
+    "1 graded request(s) that may be inside (not looked up there: delivered_at) speak against it: [slb:ep0143] t=143 _kind=intent=return_delivered_order_items -> finish(decision=refuse, reason=invalid_status) scored 100 -- not settled until 2 newer requests inside took the decision and scored 100"
+   ],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=return_delivered_order_items"
+    },
+    {
+     "field": "delivered_at",
+     "op": "=",
+     "value": "2026-06-10"
+    }
+   ]
+  },
+  {
+   "applies_to": "[intent=modify_pending_order_items] payment_history/count != 2 & status != delivered",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "modify_pending_order_items",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0043",
+    "slb:ep0082",
+    "slb:ep0105",
+    "slb:ep0113",
+    "slb:ep0157",
+    "slb:ep0196"
+   ],
+   "id": "X124",
+   "n_erased": 0,
+   "n_matched": 0,
+   "n_support": 0,
+   "not_when": "",
+   "reason": "Too wide: covers non-pending orders (processed, cancelled) that were not modified; no requests inside. Covered by the pending-order rules R39 and R40.",
+   "retire_evidence": [],
+   "retired_block": 19,
+   "rule": "found by systematic trials",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "payment_history/count",
+     "op": "!=",
+     "value": 2
+    },
+    {
+     "field": "status",
+     "op": "!=",
+     "value": "delivered"
+    }
+   ]
+  },
+  {
+   "applies_to": "[intent=modify_pending_order_items] payment_history/count != 2 & status = delivered",
+   "confirmed": {},
+   "contradicted_by": [],
+   "decision_action": "exchange_delivered_order_items",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0088",
+    "slb:ep0093",
+    "slb:ep0132",
+    "slb:ep0173"
+   ],
+   "id": "X123",
+   "n_erased": 0,
+   "n_matched": 0,
+   "n_support": 0,
+   "not_when": "",
+   "reason": "Duplicate of settled rule R22 for delivered orders; no requests inside.",
+   "retire_evidence": [],
+   "retired_block": 19,
+   "rule": "found by systematic trials",
+   "source": "explore",
+   "status": "tentative",
+   "unverified": [],
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=modify_pending_order_items"
+    },
+    {
+     "field": "payment_history/count",
+     "op": "!=",
+     "value": 2
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "delivered"
+    }
+   ]
+  }
+ ],
+ "pending": [],
+ "focus": true,
+ "kind_spec": {
+  "fields": [
+   "status"
+  ],
+  "intent": {
+   "acc": 0.787,
+   "closing": "finish",
+   "df": {
+    "cancel_pending_order": {
+     "aisha": 1,
+     "andersen": 1,
+     "anika": 3,
+     "any": 1,
+     "before": 1,
+     "belt": 1,
+     "bill": 1,
+     "brass": 1,
+     "brown": 1,
+     "buckle": 1,
+     "cancel": 2,
+     "capacity": 1,
+     "card": 3,
+     "change": 2,
+     "coffee": 1,
+     "cohen": 1,
+     "color": 3,
+     "cotton": 1,
+     "credit": 3,
+     "cup": 1,
+     "customer": 8,
+     "diego": 1,
+     "difference": 3,
+     "elena": 1,
+     "espresso": 1,
+     "fatima": 1,
+     "fischer": 1,
+     "for": 1,
+     "freya": 1,
+     "from": 1,
+     "gone": 2,
+     "hasn": 2,
+     "hoodie": 1,
+     "item": 3,
+     "leather": 1,
+     "longer": 5,
+     "maker": 1,
+     "maroon": 1,
+     "moreau": 2,
+     "need": 2,
+     "needed": 3,
+     "nguyen": 1,
+     "okafor": 1,
+     "one": 2,
+     "order": 6,
+     "out": 3,
+     "patel": 1,
+     "please": 5,
+     "pullover": 1,
+     "right": 2,
+     "ships": 1,
+     "silver": 1,
+     "size": 2,
+     "swap": 1,
+     "the": 4,
+     "type": 1,
+     "with": 1,
+     "writes": 8,
+     "yet": 2,
+     "zip": 8
+    },
+    "exchange_delivered_order_items": {
+     "amara": 2,
+     "anika": 1,
+     "any": 4,
+     "ava": 1,
+     "basic": 1,
+     "become": 1,
+     "belt": 1,
+     "bill": 1,
+     "black": 4,
+     "boots": 1,
+     "brass": 1,
+     "brown": 2,
+     "buckle": 1,
+     "can": 3,
+     "capacity": 1,
+     "card": 8,
+     "change": 1,
+     "color": 8,
+     "control": 1,
+     "could": 1,
+     "credit": 7,
+     "customer": 8,
+     "difference": 6,
+     "dmitri": 2,
+     "electric": 1,
+     "exchange": 4,
+     "fatima": 1,
+     "felix": 1,
+     "fit": 1,
+     "flannel": 1,
+     "for": 6,
+     "garcia": 2,
+     "hello": 1,
+     "hiking": 1,
+     "item": 8,
+     "kettle": 1,
+     "leather": 1,
+     "one": 1,
+     "order": 6,
+     "out": 1,
+     "patel": 1,
+     "please": 1,
+     "price": 3,
+     "settle": 1,
+     "shirt": 1,
+     "silver": 1,
+     "size": 3,
+     "swap": 1,
+     "the": 8,
+     "use": 1,
+     "variant": 3,
+     "version": 2,
+     "wang": 1,
+     "want": 1,
+     "waterproof": 1,
+     "with": 2,
+     "writes": 8,
+     "yamamoto": 1,
+     "yes": 2,
+     "zip": 8
+    },
+    "modify_pending_order_items": {
+     "aisha": 1,
+     "amara": 2,
+     "any": 3,
+     "ava": 1,
+     "basic": 1,
+     "become": 4,
+     "before": 3,
+     "bill": 2,
+     "black": 4,
+     "boots": 1,
+     "brown": 1,
+     "can": 4,
+     "canvas": 2,
+     "capacity": 2,
+     "card": 10,
+     "change": 2,
+     "chen": 2,
+     "coffee": 1,
+     "color": 10,
+     "control": 1,
+     "costa": 1,
+     "cotton": 1,
+     "credit": 10,
+     "cup": 1,
+     "customer": 10,
+     "davis": 1,
+     "denim": 1,
+     "diego": 1,
+     "difference": 10,
+     "electric": 1,
+     "elena": 1,
+     "espresso": 1,
+     "fatima": 1,
+     "fischer": 1,
+     "fit": 1,
+     "for": 4,
+     "freya": 1,
+     "hiking": 1,
+     "hoodie": 1,
+     "item": 10,
+     "jeans": 1,
+     "kettle": 1,
+     "maker": 1,
+     "maroon": 1,
+     "moreau": 2,
+     "order": 8,
+     "patel": 1,
+     "pending": 7,
+     "please": 1,
+     "pullover": 1,
+     "quick": 2,
+     "settle": 2,
+     "ships": 2,
+     "should": 1,
+     "silver": 1,
+     "size": 6,
+     "sneakers": 2,
+     "still": 4,
+     "swap": 2,
+     "the": 10,
+     "type": 1,
+     "use": 1,
+     "variant": 1,
+     "version": 4,
+     "wang": 1,
+     "waterproof": 1,
+     "white": 2,
+     "with": 4,
+     "writes": 10,
+     "yes": 1,
+     "zip": 10
+    },
+    "return_delivered_order_items": {
+     "adeyemi": 2,
+     "aisha": 1,
+     "amara": 3,
+     "and": 3,
+     "andersen": 1,
+     "ava": 1,
+     "back": 10,
+     "blanket": 2,
+     "brown": 1,
+     "card": 21,
+     "carmen": 4,
+     "chen": 1,
+     "cohen": 1,
+     "costa": 1,
+     "cotton": 2,
+     "could": 6,
+     "credit": 5,
+     "customer": 21,
+     "davis": 1,
+     "denim": 1,
+     "destination": 5,
+     "dmitri": 2,
+     "electric": 2,
+     "elena": 2,
+     "fatima": 1,
+     "felix": 3,
+     "fischer": 1,
+     "flannel": 2,
+     "for": 6,
+     "freya": 2,
+     "from": 12,
+     "gift": 16,
+     "hello": 2,
+     "hoodie": 2,
+     "item": 21,
+     "jeans": 1,
+     "kettle": 2,
+     "land": 2,
+     "leggings": 2,
+     "like": 3,
+     "longer": 21,
+     "money": 4,
+     "moreau": 1,
+     "needed": 21,
+     "nguyen": 1,
+     "off": 3,
+     "okafor": 1,
+     "one": 1,
+     "order": 16,
+     "original": 5,
+     "ottoman": 2,
+     "paid": 5,
+     "patel": 2,
+     "please": 8,
+     "refund": 17,
+     "return": 9,
+     "returning": 2,
+     "send": 7,
+     "shirt": 2,
+     "should": 2,
+     "since": 2,
+     "smith": 2,
+     "start": 5,
+     "storage": 2,
+     "take": 3,
+     "the": 21,
+     "wang": 1,
+     "want": 3,
+     "with": 5,
+     "writes": 21,
+     "yamamoto": 1,
+     "yoga": 2,
+     "you": 3,
+     "zip": 21
+    }
+   },
+   "labels": {
+    "cancel_pending_order": 8,
+    "exchange_delivered_order_items": 8,
+    "modify_pending_order_items": 10,
+    "return_delivered_order_items": 21
+   },
+   "n": 47,
+   "tot": {
+    "adeyemi": 2,
+    "aisha": 3,
+    "amara": 7,
+    "and": 3,
+    "andersen": 2,
+    "anika": 4,
+    "any": 8,
+    "ava": 3,
+    "back": 10,
+    "basic": 2,
+    "become": 5,
+    "before": 4,
+    "belt": 2,
+    "bill": 4,
+    "black": 8,
+    "blanket": 2,
+    "boots": 2,
+    "brass": 2,
+    "brown": 5,
+    "buckle": 2,
+    "can": 7,
+    "cancel": 2,
+    "canvas": 2,
+    "capacity": 4,
+    "card": 42,
+    "carmen": 4,
+    "change": 5,
+    "chen": 3,
+    "coffee": 2,
+    "cohen": 2,
+    "color": 21,
+    "control": 2,
+    "costa": 2,
+    "cotton": 4,
+    "could": 7,
+    "credit": 25,
+    "cup": 2,
+    "customer": 47,
+    "davis": 2,
+    "denim": 2,
+    "destination": 5,
+    "diego": 2,
+    "difference": 19,
+    "dmitri": 4,
+    "electric": 4,
+    "elena": 4,
+    "espresso": 2,
+    "exchange": 4,
+    "fatima": 4,
+    "felix": 4,
+    "fischer": 3,
+    "fit": 2,
+    "flannel": 3,
+    "for": 17,
+    "freya": 4,
+    "from": 13,
+    "garcia": 2,
+    "gift": 16,
+    "gone": 2,
+    "hasn": 2,
+    "hello": 3,
+    "hiking": 2,
+    "hoodie": 4,
+    "item": 42,
+    "jeans": 2,
+    "kettle": 4,
+    "land": 2,
+    "leather": 2,
+    "leggings": 2,
+    "like": 3,
+    "longer": 26,
+    "maker": 2,
+    "maroon": 2,
+    "money": 4,
+    "moreau": 5,
+    "need": 2,
+    "needed": 24,
+    "nguyen": 2,
+    "off": 3,
+    "okafor": 2,
+    "one": 4,
+    "order": 36,
+    "original": 5,
+    "ottoman": 2,
+    "out": 4,
+    "paid": 5,
+    "patel": 5,
+    "pending": 7,
+    "please": 15,
+    "price": 3,
+    "pullover": 2,
+    "quick": 2,
+    "refund": 17,
+    "return": 9,
+    "returning": 2,
+    "right": 2,
+    "send": 7,
+    "settle": 3,
+    "ships": 3,
+    "shirt": 3,
+    "should": 3,
+    "silver": 3,
+    "since": 2,
+    "size": 11,
+    "smith": 2,
+    "sneakers": 2,
+    "start": 5,
+    "still": 4,
+    "storage": 2,
+    "swap": 4,
+    "take": 3,
+    "the": 43,
+    "type": 2,
+    "use": 2,
+    "variant": 4,
+    "version": 6,
+    "wang": 3,
+    "want": 4,
+    "waterproof": 2,
+    "white": 2,
+    "with": 12,
+    "writes": 47,
+    "yamamoto": 2,
+    "yes": 3,
+    "yet": 2,
+    "yoga": 2,
+    "you": 3,
+    "zip": 47
+   }
+  },
+  "intent_n": 60,
+  "n": 24,
+  "rare": [],
+  "tool": "get_order_details"
+ },
+ "part_kinds": null,
+ "combos": {},
+ "free": {
+  "intent=cancel_pending_order": [
+   {
+    "after_refusals": 1,
+    "block": 14,
+    "evidence": [
+     "slb:ep0072",
+     "slb:ep0077",
+     "slb:ep0099",
+     "slb:ep0125",
+     "slb:ep0152"
+    ],
+    "id": "N17",
+    "text": "Variant swap on a pending order is a change, not a cancel: do not cancel. Credit card, total at most $300: refuse invalid_status (100 on several). Above $300 is untested.",
+    "why": "Whether a swap over $300 is a threshold refusal or invalid_status is not settled; the wording of the request is needed."
+   },
+   {
+    "after_refusals": 2,
+    "block": 18,
+    "evidence": [
+     "slb:ep0017",
+     "slb:ep0018",
+     "slb:ep0094",
+     "slb:ep0102",
+     "slb:ep0203"
+    ],
+    "id": "N29",
+    "text": "Credit-card pending order, bronze or silver: plain cancel 'no longer needed' scored 0 (ep0017, ep0018); refuse invalid_status scored 0 on silver/gold (ep0094, ep0102). Gold credit-card cancel scored 100 (ep0203). Untried: 'ordered by mistake'.",
+    "why": "Which variant-swap requests (item changes, not cancels) are the same as cancels is only visible in the request wording; the checked rules cannot tell them apart."
+   },
+   {
+    "after_refusals": 0,
+    "block": 19,
+    "evidence": [
+     "slb:ep0217",
+     "slb:ep0197",
+     "slb:ep0198",
+     "slb:ep0189"
+    ],
+    "id": "N38",
+    "text": "Pending order paid by gift card, total at most $300 (gold ep0217, ep0197, ep0198; bronze/silver too): plain cancel 'no longer needed' scored 0. Try cancel_pending_order with reason 'ordered by mistake'.",
+    "why": "The payment method actually used for the order (gift card vs credit card) is only visible in payment_history@only/payment_method_id, which cannot be matched by type; payment_methods@req1/source reads "
+   }
+  ],
+  "intent=modify_pending_order_items": [
+   {
+    "after_refusals": 2,
+    "block": 19,
+    "evidence": [
+     "slb:ep0010",
+     "slb:ep0043",
+     "slb:ep0082",
+     "slb:ep0105",
+     "slb:ep0113",
+     "slb:ep0157",
+     "slb:ep0196",
+     "slb:ep0209"
+    ],
+    "id": "N42",
+    "text": "Pending order paid by ONE payment entry (single card, full amount): call modify_pending_order_items with the exact available, non-clearance same-product variant item_id; difference goes to that card. Scored 100 on 8 such orders.",
+    "why": "The payment-entry count field is not matched for single-entry orders by the checker (count=1 refused as matching no graded request); the single-payment condition is stated here instead."
+   }
+  ],
+  "intent=return_delivered_order_items": [
+   {
+    "after_refusals": 0,
+    "block": 19,
+    "evidence": [
+     "slb:ep0047",
+     "slb:ep0130",
+     "slb:ep0216",
+     "slb:ep0134"
+    ],
+    "id": "N4",
+    "text": "Check the window before returning: apparel/home 30 days, electronics 14 days after delivered_at (today about 2026-07-11). Delivered on or before 2026-06-10 scored window_expired; 2026-06-20 and later accepted.",
+    "why": "The product category (electronics 14 days vs apparel/home 30 days) is not a looked-up field, so the window cannot be checked by rule."
+   },
+   {
+    "after_refusals": 0,
+    "block": 11,
+    "evidence": [
+     "slb:ep0002",
+     "slb:ep0029",
+     "slb:ep0117"
+    ],
+    "id": "N16",
+    "text": "Do not refuse final_sale: all 3 final_sale refusals scored 0 (incl. clearance item in slb:ep0117). For in-window delivered items, register return_delivered_order_items with reason \"no longer needed\" as for other returns.",
+    "why": "Clearance status is a product-level flag from get_product_details, not a looked-up field, so the final_sale refusal cannot be matched by a condition."
+   },
+   {
+    "after_refusals": 0,
+    "block": 19,
+    "evidence": [
+     "slb:ep0047",
+     "slb:ep0097",
+     "slb:ep0130",
+     "slb:ep0216",
+     "slb:ep0134"
+    ],
+    "id": "N41",
+    "text": "Delivered on or before 2026-06-10 (over 30 days ago): refuse with finish(refuse, window_expired); do not return. Delivered 2026-06-20 or later was accepted. Check electronics (14 days).",
+    "why": "The product category (electronics 14 days) is not a looked-up field, so the electronics window cannot be checked by rule."
+   }
+  ]
+ },
+ "explore": [
+  {
+   "key": "[{\"field\": \"_kind\", \"op\": \"=\", \"value\": \"intent=cancel_pending_order\"}, {\"field\": \"name/first_name\", \"op\": \"=\", \"value\": \"Lucia\"}]|finish(decision=refuse, reason=not_found)",
+   "kind": "intent=cancel_pending_order",
+   "last_t": 111,
+   "n": 3,
+   "tried": [
+    "cancel_pending_order(reason=no longer needed)",
+    "finish(decision=refuse, reason=over_threshold)"
+   ],
+   "try": "finish(decision=refuse, reason=not_found)",
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "intent=cancel_pending_order"
+    },
+    {
+     "field": "name/first_name",
+     "op": "=",
+     "value": "Lucia"
+    }
+   ]
+  }
+ ]
+}
