@@ -107,8 +107,8 @@ By task (stateful | reset, budget used / solved): task A (6 instances) 6.2% / 6 
   the two stateful runs.
 - **Agreement vs correctness** (all seven runs pooled, every submission): at least 3 consistent programs unanimous
   74 of 84 right (88%); a single consistent program 12 of 24; plurality without majority rule 7 of 18; fallback
-  (no consistent program) 15 of 219. Unanimity from a STORED ensemble on a known task: 26 of 26 at zero cost in
-  `e30_ours` + `e30_seen_ours`. Unanimity on a first sight with 2 examples is the weak case (reset: 11 of 16 first
+  (no consistent program) 15 of 219. Unanimity of a STORED ensemble on a known task, submitted with no purchase
+  and no model call: 25 of 25 right in `e30_ours` + `e30_seen_ours`. Unanimity on a first sight with 2 examples is the weak case (reset: 11 of 16 first
   submissions right): five programs can share one wrong reading of two examples. This is well below the ~99.8% seen
   on the other benchmark, where suites held dozens of cases.
 - **Splits.** In `e30_ours` stored members split in 5 instances and 13 examples were bought for it (once 5 in one
@@ -117,8 +117,8 @@ By task (stateful | reset, budget used / solved): task A (6 instances) 6.2% / 6 
   submissions, 4 right; on the three tasks with an ensemble it used 17 units against 21. Its total is worse (21.7%
   vs 17.1%) only through task B above. One run each: the split rule's effect is small next to that noise and is not
   established.
-- **Recurrence repair.** A wrong answer from a stored ensemble happened once per stateful stream; one example was
-  bought, the members repaired and the instance solved (charge 2).
+- **Recurrence repair.** A wrong answer from a stored ensemble did not occur in `e30_ours`; it occurred once in
+  `e31_ours` (a majority submission): one example was bought, the members repaired, the instance solved (charge 2).
 - **Helper library (held-out).** 6 helpers and 3 concepts were admitted (each helper verified by a rewritten program
   that still passes its suite). Held-out with the library vs without: 2 of 8 solved both, 78.1% vs 80.5% budget used
   (a difference of 6 units, all on one instance both arms solved), 17.9 vs 18.0 derivation calls per task. **No
@@ -158,7 +158,7 @@ different instances, stream order and model):
 | KP0 library wiped | 38.9% | 74% |
 | KC demo cache / KC0 stateless | 30.2% / 45.7% | 91% / 83% |
 On these 4 tasks the published library method is ahead of ours (its gap is on task B: 37.5% vs 54.5%; on the other
-three tasks 4.3% vs 6.2% over 16 matched instances). Our smoke held-out (2 of 8) and seen (5.5%) numbers are on 8
+three tasks 3.9% vs 6.2% over 16 matched instances). Our smoke held-out (2 of 8) and seen (5.5%) numbers are on 8
 and 16 instances and say only "same region as published", not more.
 
 ## Runs of this round (all)
