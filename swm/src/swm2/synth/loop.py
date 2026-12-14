@@ -50,7 +50,11 @@ def material(obj: dict[str, Any], cases: list[dict[str, Any]]) -> str:
     docs = "\n\n".join(f"### read_docs {json.dumps(d['args'])}\n{d['text']}" for d in obj["docs"])
     rows = "\n".join(json.dumps(S.shown(c), separators=(",", ":"), ensure_ascii=False) for c in cases)
     n_ok = sum(1 for c in cases if c["ok"])
-    return (f"# Documents\n\n{docs}\n\n# Decision calls seen so far (one example of each)\n\n{forms(cases)}\n\n"
+    tools = ""
+    if obj.get("tools"):   # the live arm: the environment's own tool schemas (what the executor is given)
+        tools = ("# Decision tools (the call interface: exact argument names, allowed values)\n\n" + "\n".join(
+            f"- {n}: {json.dumps(t, ensure_ascii=False)}" for n, t in sorted(obj["tools"].items())) + "\n\n")
+    return (f"# Documents\n\n{docs}\n\n{tools}# Decision calls seen so far (one example of each)\n\n{forms(cases)}\n\n"
             f"# Experience: {len(cases)} graded cases ({n_ok} with a decision that scored 100, {len(cases) - n_ok} "
             f"with only decisions that scored 0)\n\nOne JSON object per line: id, request, scored_100, scored_0. In "
             f"this listing, members of large collections that the request does not mention are left out ('...'); "

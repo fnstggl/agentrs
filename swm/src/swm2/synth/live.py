@@ -95,11 +95,74 @@ def request_of(instruction: str, steps: list[dict[str, Any]]) -> dict[str, Any]:
 
 def segment_cases(st: dict[str, Any], start: int | None = None, end: int | None = None) -> list[dict[str, Any]]:
     eps = st["eps"][st["seg_start"] if start is None else start: end]
-    return sorted(S.build(eps), key=lambda c: c["meta"]["t"])
+    cases = sorted(S.build(eps), key=lambda c: c["meta"]["t"])
+    by = {c["request"]["text"]: c for c in cases}
+    for e in eps:   # a decision the environment REJECTED when the system tried it is a known-wrong one
+        for d in e.get("rejected") or []:
+            c = by[e["text_full"]]
+            if d not in c["ok"] and d not in c["bad"]:
+                c["bad"].append(d)
+    return cases
 
 
 def docs_obj(st: dict[str, Any], cases: list[dict[str, Any]]) -> dict[str, Any]:
-    return {"docs": [st["docs"][k] for k in sorted(st["docs"])], "cases": cases}
+    return {"docs": [st["docs"][k] for k in sorted(st["docs"])], "cases": cases, "tools": st.get("tools") or {}}
+
+
+def note_tools(st: dict[str, Any], schemas: list[dict[str, Any]], is_read: Callable[[str, dict[str, Any]], bool]
+               ) -> None:
+    """The decision tools as the environment declares them (names, required arguments, types, enumerations)."""
+    if st.get("tools") or not schemas:
+        return
+    out = {}
+    for s in schemas:
+        f = s.get("function") or {}
+        if not f.get("name") or is_read(f["name"], {}):
+            continue
+        par = f.get("parameters") or {}
+        out[f["name"]] = {"required": list(par.get("required") or []),
+                          "args": {a: {k: v for k, v in (p or {}).items() if k in ("type", "enum", "items")}
+                                   for a, p in (par.get("properties") or {}).items()}}
+    st["tools"] = out
+
+
+def invalid(out: Any, tools: dict[str, Any]) -> str | None:
+    """Why a program's output is not a call the environment's schema accepts (None: it is, or no schema known)."""
+    if not tools:
+        return None
+    calls = [out] if isinstance(out, dict) else out
+    if not isinstance(calls, list) or not calls:
+        return "not a decision"
+    for c in calls:
+        if not isinstance(c, dict) or not isinstance(c.get("tool"), str) or not isinstance(c.get("args") or {}, dict):
+            return "not a decision"
+        t = tools.get(c["tool"])
+        if t is None:
+            return f"unknown decision tool {c['tool']!r} (tools: {', '.join(sorted(tools))})"
+        args = c.get("args") or {}
+        for a in args:
+            if a not in t["args"]:
+                return f"{c['tool']} has no argument {a!r} (arguments: {', '.join(t['args'])})"
+        for a in t["required"]:
+            if args.get(a) is None:
+                return f"{c['tool']} needs argument {a!r}"
+        for a, v in args.items():
+            en = t["args"][a].get("enum")
+            if en and v not in en:
+                return f"{c['tool']}.{a} must be one of {en}, not {v!r}"
+    return None
+
+
+def checked(runner: Callable[..., Any], tools: dict[str, Any]) -> Callable[..., Any]:
+    """``runner`` whose outputs are held against the tool schemas: an invalid call counts as an error."""
+    def run(src: str, requests: list[dict[str, Any]], **kw: Any) -> list[dict[str, Any]]:
+        res = runner(src, requests, **kw)
+        out = []
+        for r in res:
+            why = None if "err" in r else invalid(r.get("out"), tools)
+            out.append({"err": "invalid call: " + why} if why else r)
+        return out
+    return run
 
 
 def signature(decision: str | None, request: dict[str, Any]) -> str | None:
@@ -234,6 +297,8 @@ def make_guard(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], b
                schemas: list[dict[str, Any]], runner: Callable[..., Any], serving: bool,
                trace: dict[str, Any]) -> Callable[[Any, str, dict[str, Any]], str | None]:
     state = {"done": False}
+    note_tools(st, schemas, is_read)
+    runner = checked(runner, st.get("tools") or {})
     trace.update({"source": "model", "why": "no_decision_call", "suite_n": len(st["eps"]),
                   "n_alive": len(alive(st)), "agreement": None, "low_conf": False, "serving": serving})
 
@@ -269,6 +334,7 @@ def make_guard(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], b
             if not ok:
                 trace["final"] = "exec_failed" if i == 0 else "exec_partial"
                 trace["exec_error"] = str(obs)[:200]
+                trace["rejected"] = d["decision"]
                 if i == 0:   # nothing was written: the executor's own call goes through
                     trace["source"], trace["why"] = "model", "exec_failed"
                     return None
@@ -442,10 +508,13 @@ def change_point(st: dict[str, Any], chat: Any, runner: Callable[..., Any], case
 
 def after_episode(st: dict[str, Any], *, instruction: str, transitions: list[Any], score: float,
                   is_read: Callable[[str, dict[str, Any]], bool], chat: Any, runner: Callable[..., Any],
-                  log: Callable[[str], None] = lambda s: None) -> dict[str, Any]:
+                  log: Callable[[str], None] = lambda s: None, rejected: str | None = None) -> dict[str, Any]:
     """A graded serving episode: suite, survival of the programs, change monitor, re-synthesis when due."""
     o = st["opts"]
+    runner = checked(runner, st.get("tools") or {})
     e = episode_case(instruction, _steps(transitions, is_read), score, len(st["eps"]))
+    if rejected:
+        e["rejected"] = [rejected]
     for tool, args, text in e.pop("docs"):
         if len(text) < 200:   # a document, not a short text answer of a lookup
             continue

@@ -938,6 +938,7 @@ class SWMv2:
                 transitions=[x.as_dict() for x in ep.transitions], score=fb.score,
                 is_read=lambda name, a: bool(self.wm.is_read(dev.action_key(name, a)[0])),
                 chat=getattr(self, "synth_llm", None), runner=self._synth_runner(),
+                rejected=(trace.get("synth") or {}).get("rejected"),
                 log=lambda s_: self._journal("synth", episode=epid, note=s_))
             trace.setdefault("synth", {})["learn"] = rec["synth"]
         # >>> SWM3 skills: per-episode measurement, then the automatic acquisition job (swm2.skills.auto) >>>

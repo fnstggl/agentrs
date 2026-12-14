@@ -72,6 +72,12 @@ def test_suite_holds_graded_cases_and_nothing_of_the_grader():
     feed(st, 1, 900, 650, wrong=True)
     assert len(st["eps"]) == 2 and len(st["docs"]) == 1
     assert set(st["eps"][0]) == {"t", "text_full", "reads", "calls_full", "parts", "score"}
+    ins, t = trans(2, 800, "approve_case")
+    bad = S.canon({"tool": "escalate_case", "args": {"case_id": "CASE-1002", "reason_code": "x"}})
+    sl.after_episode(st, instruction=ins, transitions=t, score=0.0, is_read=is_read, chat=None, runner=runner,
+                     rejected=bad)   # a call the environment rejected is a known-wrong decision of that case
+    assert bad in sl.segment_cases(st)[2]["bad"]
+    st["eps"].pop()
     assert "timestamp" not in st["eps"][0]["text_full"].lower()
     cases = sl.segment_cases(st)
     assert [len(c["ok"]) for c in cases] == [1, 0] and [len(c["bad"]) for c in cases] == [0, 1]
@@ -142,7 +148,11 @@ class Ctx:
 
 SCHEMAS = [{"function": {"name": "get_account_details", "parameters": {"required": ["account_id"]}}},
            {"function": {"name": "get_case_details", "parameters": {"required": ["case_id"]}}},
-           {"function": {"name": "approve_case", "parameters": {"required": ["case_id"]}}}]
+           {"function": {"name": "approve_case", "parameters": {"required": ["case_id"],
+                                                                "properties": {"case_id": {"type": "string"}}}}},
+           {"function": {"name": "escalate_case", "parameters": {
+               "required": ["case_id", "reason"], "properties": {"case_id": {"type": "string"}, "reason": {
+                   "type": "string", "enum": ["over_limit", "daily_cap"]}}}}}]
 
 
 def test_guard_completes_the_facts_and_carries_the_decision_out():
@@ -230,3 +240,18 @@ def test_roster_bound_rejects_per_entity_exceptions():
     r = L.synthesize(None, obj, runner=runner, start=src, roster_max=4, max_iters=0)
     assert not r["consistent"] and r["lint"]
     assert L.synthesize(None, obj, runner=runner, start=prog(650), roster_max=4, max_iters=0)["stop"] == "kept"
+
+
+def test_outputs_are_held_against_the_tool_schemas():
+    st = state()
+    sl.note_tools(st, SCHEMAS, is_read)
+    assert set(st["tools"]) == {"approve_case", "escalate_case"}          # read tools are not decision tools
+    ok = {"tool": "escalate_case", "args": {"case_id": "C", "reason": "over_limit"}}
+    assert sl.invalid(ok, st["tools"]) is None and sl.invalid([ok], st["tools"]) is None
+    assert "no argument 'reason_code'" in sl.invalid({"tool": "escalate_case", "args": {"case_id": "C", "reason_code": "x"}}, st["tools"])
+    assert "must be one of" in sl.invalid({"tool": "escalate_case", "args": {"case_id": "C", "reason": "x"}}, st["tools"])
+    assert "needs argument" in sl.invalid({"tool": "escalate_case", "args": {"case_id": "C"}}, st["tools"])
+    assert "unknown decision tool" in sl.invalid({"tool": "refuse", "args": {}}, st["tools"])
+    run = sl.checked(runner, st["tools"])
+    res = run(prog(650, reason="nope"), [_req(700), _req(100)])
+    assert "err" in res[0] and "invalid call" in res[0]["err"] and res[1]["out"]["tool"] == "approve_case"
