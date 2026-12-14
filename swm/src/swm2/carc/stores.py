@@ -7,6 +7,13 @@
                      ``ok`` or ``stale`` (it gave a wrong answer on a later instance and has not been repaired);
   * ``demos``     -- the example pairs bought for each task (at most ``DEMOS_PER_TASK``): the free check for any
                      later program of that task;
+  * ``negs``      -- negative constraints per task: (input, an answer the environment judged WRONG for it), kept for
+                     inputs whose right output is not known. Together with ``demos`` (bought pairs and inputs whose
+                     submitted output was confirmed) this is the task's SUITE: a program is consistent when it
+                     reproduces every pair and returns none of the answers judged wrong;
+  * ``ens``       -- the ensemble per task: up to K programs derived independently, each consistent with the suite
+                     (``skills`` holds the first of them, with the use record); ``status``: ``unsolved`` for a task
+                     that has a suite but no consistent program (nothing unverified is ever stored as a program);
   * ``knowledge`` -- what is NOT tied to one task: ``helpers`` (functions abstracted from verified programs; admitted
                      only when a program rewritten to call them still reproduces every example of its task) and
                      ``concepts`` (kinds of transformation met, with the approach that worked), token-bounded.
@@ -22,7 +29,8 @@ import re
 from typing import Any
 
 FORMAT = "swm3.carc/1"
-DEMOS_PER_TASK = 8
+DEMOS_PER_TASK = 12
+NEGS_PER_TASK = 6
 HELPERS_MAX = 24
 HELPER_LINES_MAX = 60
 CONCEPTS_MAX = 24
@@ -73,11 +81,13 @@ class CarcStores:
     def __init__(self, state: dict[str, Any] | None = None, *, knowledge_budget: int = 1500) -> None:
         self.knowledge_budget = int(knowledge_budget)
         self.state: dict[str, Any] = copy.deepcopy(state) if state else self.empty()
+        for k in ("negs", "ens", "status"):
+            self.state.setdefault(k, {})
 
     @staticmethod
     def empty() -> dict[str, Any]:
         return {"format": FORMAT, "t": 0, "skills": {}, "demos": {}, "knowledge": {"helpers": {}, "concepts": {}},
-                "retired": 0}
+                "retired": 0, "negs": {}, "ens": {}, "status": {}}
 
     def wipe(self) -> None:
         self.state = self.empty()
@@ -100,6 +110,43 @@ class CarcStores:
             if k not in seen and len(have) < DEMOS_PER_TASK:
                 have.append([p[0], p[1]])
                 seen.add(k)
+
+    # ------------------------------------------------------------------ negative constraints, ensembles
+    def negs(self, task: str) -> list[list[Any]]:
+        return [list(p) for p in self.state["negs"].get(task, [])]
+
+    def add_negs(self, task: str, pairs: list[list[Any]]) -> None:
+        have = self.state["negs"].setdefault(task, [])
+        seen = {json.dumps(p) for p in have}
+        for p in pairs:
+            if json.dumps(p) not in seen and len(have) < NEGS_PER_TASK:
+                have.append([p[0], p[1]])
+                seen.add(json.dumps(p))
+
+    def ensemble(self, task: str) -> list[dict[str, Any]]:
+        return [dict(m) for m in self.state["ens"].get(task, [])]
+
+    def put_ensemble(self, task: str, members: list[dict[str, Any]], *, n_demos: int) -> None:
+        """``members``: programs the caller has just verified against the task's whole suite (never anything else).
+        An empty list marks the task ``unsolved``: its suite is kept, no program is."""
+        t = self.state["t"]
+        if not members:
+            self.state["ens"].pop(task, None)
+            if self.state["skills"].pop(task, None) is not None:
+                self.state["retired"] += 1
+            self.state["status"][task] = "unsolved"
+            return
+        self.state["ens"][task] = [{"program": m["program"], "lib": m.get("lib") or "",
+                                    "desc": " ".join(str(m.get("desc") or "").split())[:DESC_CHARS],
+                                    "origin": str(m.get("origin") or "derived"), "t": t} for m in members]
+        self.state["status"][task] = "ok"
+        first = members[0]
+        old = self.state["skills"].get(task)
+        if old and old.get("program") == first["program"]:
+            old.update(status="ok", t_verified=t, n_demos=int(n_demos), features=features(self.demos(task)))
+        else:
+            self.put_skill(task, program=first["program"], lib=first.get("lib") or "", desc=first.get("desc") or "",
+                           n_demos=n_demos, origin=str(first.get("origin") or "derived"))
 
     # ------------------------------------------------------------------ skills
     def skill(self, task: str) -> dict[str, Any] | None:
@@ -126,8 +173,9 @@ class CarcStores:
             e["t_verified"] = self.state["t"]
         else:
             e["misses"] += 1
-            e["status"] = "stale"
-            e["stale_t"] = self.state["t"]
+            if task not in self.state["ens"]:  # (the ensemble learner re-verifies and rewrites its members itself)
+                e["status"] = "stale"
+                e["stale_t"] = self.state["t"]
 
     def revive(self, task: str, n_demos: int) -> None:
         """A stale skill reproduced every example, new ones included, and its answer was judged correct."""
@@ -209,6 +257,9 @@ class CarcStores:
                 "skill_uses": sum(e["uses"] for e in sk), "skill_hits": sum(e["hits"] for e in sk),
                 "skill_misses": sum(e["misses"] for e in sk), "skill_versions": sum(e["versions"] for e in sk),
                 "tasks_with_demos": len(self.state["demos"]),
+                "ensembles": len(self.state["ens"]), "members": sum(len(v) for v in self.state["ens"].values()),
+                "tasks_unsolved": sum(1 for v in self.state["status"].values() if v == "unsolved"),
+                "negs": sum(len(v) for v in self.state["negs"].values()),
                 "demos": sum(len(v) for v in self.state["demos"].values()),
                 "helpers": len(self.state["knowledge"]["helpers"]),
                 "concepts": len(self.state["knowledge"]["concepts"]),
