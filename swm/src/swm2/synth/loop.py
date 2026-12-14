@@ -46,7 +46,9 @@ def forms(cases: list[dict[str, Any]]) -> str:
     return "\n".join(f"- {t}: e.g. {json.dumps(a, ensure_ascii=False)}" for t, a in sorted(seen.items()))
 
 
-def material(obj: dict[str, Any], cases: list[dict[str, Any]]) -> str:
+def material(obj: dict[str, Any], cases: list[dict[str, Any]], total: int | None = None, n_fail: int = 0) -> str:
+    """The first message. ``total``: the size of the whole suite when ``cases`` is only a part of it (``sample``:
+    the ``n_fail`` cases the current program fails plus a sample of the others)."""
     docs = "\n\n".join(f"### read_docs {json.dumps(d['args'])}\n{d['text']}" for d in obj["docs"])
     rows = "\n".join(json.dumps(S.shown(c), separators=(",", ":"), ensure_ascii=False) for c in cases)
     n_ok = sum(1 for c in cases if c["ok"])
@@ -54,11 +56,79 @@ def material(obj: dict[str, Any], cases: list[dict[str, Any]]) -> str:
     if obj.get("tools"):   # the live arm: the environment's own tool schemas (what the executor is given)
         tools = ("# Decision tools (the call interface: exact argument names, allowed values)\n\n" + "\n".join(
             f"- {n}: {json.dumps(t, ensure_ascii=False)}" for n, t in sorted(obj["tools"].items())) + "\n\n")
+    part = ""
+    if total is not None and total > len(cases):
+        part = (f"The experience holds {total} graded cases in all; {len(cases)} of them are listed here: "
+                + (f"the {n_fail} your current program is inconsistent with (or the first of them) and " if n_fail
+                   else "") + "a sample of the others, drawn across the kinds of decision. Your program is "
+                "checked against ALL of them, so keep every rule that is not contradicted by a listed case.\n\n")
     return (f"# Documents\n\n{docs}\n\n{tools}# Decision calls seen so far (one example of each)\n\n{forms(cases)}\n\n"
             f"# Experience: {len(cases)} graded cases ({n_ok} with a decision that scored 100, {len(cases) - n_ok} "
-            f"with only decisions that scored 0)\n\nOne JSON object per line: id, request, scored_100, scored_0. In "
+            f"with only decisions that scored 0)\n\n{part}One JSON object per line: id, request, scored_100, scored_0. In "
             f"this listing, members of large collections that the request does not mention are left out ('...'); "
             f"the program receives the full lookup results.\n\n{rows}\n\nWrite the program.")
+
+
+def kind(decision: str | None) -> str:
+    """A decision without what belongs to one request: tools and the short digit-free argument values (reason
+    codes, enumerations, flags). The strata of ``sample``."""
+    if not decision:
+        return "-"
+    out = []
+    for tool, args in json.loads(decision):
+        vals = sorted(f"{k}={v}" for k, v in (args or {}).items()
+                      if isinstance(v, bool) or (isinstance(v, str) and len(v) <= 40 and not any(
+                          ch.isdigit() for ch in v)))
+        out.append(tool + "(" + ",".join(vals) + ")")
+    return "+".join(out)
+
+
+def sample(cases: list[dict[str, Any]], ev: list[dict[str, Any]] | None, show_max: int | None, seed: int = 0
+           ) -> tuple[list[dict[str, Any]], int]:
+    """The cases a prompt lists when the suite is larger than ``show_max``: the cases the current program fails
+    (``ev`` = its evaluation; at most half of ``show_max``, in the order of ``feedback``) plus a stratified sample
+    of the others. Strata = the kind of the case's graded decision (``kind``; cases with only failing decisions are
+    strata of their own). Half of the sample goes to the strata the failing cases touch (the kind that was wanted
+    and the kind the program returned: the cases the edit must not break), the rest round-robin over all strata.
+    -> (listed cases in suite order, number of failing cases among them). The CHECK is always on the whole suite."""
+    if not show_max or len(cases) <= show_max:
+        return cases, sum(1 for e in ev or [] if e["verdict"] not in ("ok", "open"))
+    by = {c["id"]: c for c in cases}
+    fails = [e for e in ev or [] if e["verdict"] not in ("ok", "open")]
+    fails.sort(key=lambda e: (e["verdict"] != "none", not by[e["id"]]["ok"]))
+    failing = {e["id"] for e in fails}
+    fails = fails[:max(1, show_max // 2)]
+    take = {e["id"] for e in fails}
+
+    def stratum(c: dict[str, Any]) -> str:
+        return kind(c["ok"][0]) if c["ok"] else "0:" + kind(c["bad"][0] if c["bad"] else None)
+    rng = random.Random(1000 + seed)
+    pools: dict[str, list[dict[str, Any]]] = {}
+    for c in sorted(cases, key=lambda c: c["id"]):
+        if c["id"] not in failing:
+            pools.setdefault(stratum(c), []).append(c)
+    for v in pools.values():
+        rng.shuffle(v)
+    touched = []
+    for e in fails:
+        for k in (stratum(by[e["id"]]), kind(e.get("decision"))):
+            if k in pools and k not in touched:
+                touched.append(k)
+
+    def draw(keys: list[str], n: int) -> None:
+        keys = [k for k in keys if pools.get(k)]
+        while n > 0 and keys:
+            for k in list(keys):
+                if n <= 0:
+                    break
+                take.add(pools[k].pop()["id"])
+                n -= 1
+                if not pools[k]:
+                    keys.remove(k)
+    room = show_max - len(take)
+    draw(touched, room // 2)
+    draw(sorted(pools, key=lambda k: (-len(pools[k]), k)), show_max - len(take))
+    return [c for c in cases if c["id"] in take], len(fails)
 
 
 _ID_RE = re.compile(r"[#\w-]*\d{3,}[\w-]*")
@@ -147,12 +217,20 @@ CHANGE_NOTE = ("\n\nNOTE: the policy in force may have CHANGED recently. The cas
 
 def synthesize(chat: Any, obj: dict[str, Any], *, runner: Callable[..., list[dict[str, Any]]], seed: int = 0,
                max_iters: int = 8, max_tokens: int = 16000, log: Callable[[str], None] = lambda s: None,
-               start: str | None = None, roster_max: int | None = None, note: str = "") -> dict[str, Any]:
+               start: str | None = None, roster_max: int | None = None, note: str = "",
+               show_max: int | None = None) -> dict[str, Any]:
     """``start``: warm start -- a previous program; it is checked first (no model call when it is still consistent)
-    and otherwise REPAIRED from its failing cases. ``roster_max``: parsimony bound on ``roster_ids``."""
+    and otherwise REPAIRED from its failing cases. ``roster_max``: parsimony bound on ``roster_ids``.
+    ``show_max``: bound on the cases a prompt LISTS (``sample``: the failing cases plus a stratified sample of the
+    passing ones; None or a suite no larger: the whole suite). Every program is still run and checked on the WHOLE
+    suite, and 'consistent' means consistent with every case of it."""
     cases = list(obj["cases"])
     random.Random(seed).shuffle(cases)
-    first = material(obj, cases) + note
+    base_ev: list[dict[str, Any]] | None = None
+
+    def first_msg() -> str:
+        shown, nf = sample(cases, base_ev, show_max, seed)
+        return material(obj, shown, total=len(cases), n_fail=nf) + note
     ids = single_ids(obj, cases)
     hist: list[int] = []
     best: dict[str, Any] | None = None
@@ -185,9 +263,9 @@ def synthesize(chat: Any, obj: dict[str, Any], *, runner: Callable[..., list[dic
             stop = "kept"
             max_iters = 0
         else:
-            last_src, fb = start, feedback(cases, ev, lint, hist)
+            last_src, fb, base_ev = start, feedback(cases, ev, lint, hist), ev
     for it in range(1, max_iters + 1):
-        msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": first}]
+        msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": first_msg()}]
         if last_src is not None:
             msgs += [{"role": "assistant", "content": f"```python\n{last_src}\n```"}, {"role": "user", "content": fb}]
         try:
@@ -208,7 +286,7 @@ def synthesize(chat: Any, obj: dict[str, Any], *, runner: Callable[..., list[dic
             stop = "consistent"
             break
         base = best if key > best["key"] and it >= 3 else {"src": src, "ev": ev, "lint": lint}
-        last_src = base["src"]
+        last_src, base_ev = base["src"], base["ev"]
         fb = feedback(cases, base["ev"], base["lint"], hist)
         if base is best and best["src"] != src:
             fb = ("Your last program was WORSE than an earlier one; the earlier one is shown above again. "
