@@ -1,0 +1,650 @@
+{
+ "trials": [
+  {
+   "cand": "deny_case(reason=over_limit)",
+   "id": "slb:ep0002",
+   "kind": "any",
+   "mode": "trial",
+   "part": null,
+   "region": "[any] (the whole type)",
+   "score": 0.0,
+   "source": "schema",
+   "t": 2,
+   "taken": true,
+   "took": "deny_case(reason=over_limit)"
+  },
+  {
+   "cand": "approve_case()",
+   "id": "slb:ep0003",
+   "kind": "any",
+   "mode": "trial",
+   "part": null,
+   "region": "[any] (the whole type)",
+   "score": 1.0,
+   "source": "model",
+   "t": 3,
+   "taken": true,
+   "took": "approve_case()"
+  },
+  {
+   "cand": "approve_case()",
+   "id": "slb:ep0006",
+   "kind": "any",
+   "mode": "trial",
+   "part": null,
+   "region": "[any] account_id != ACC-564463",
+   "score": 1.0,
+   "source": "model",
+   "t": 6,
+   "taken": true,
+   "took": "approve_case()"
+  },
+  {
+   "cand": "escalate_case(reason=new_payee_review)",
+   "id": "slb:ep0010",
+   "kind": "kind=card_transaction",
+   "mode": "trial",
+   "part": null,
+   "region": "[kind=card_transaction] account_id != ACC-429120 & account_id != ACC-433531",
+   "score": 0.0,
+   "source": "documents",
+   "t": 10,
+   "taken": true,
+   "took": "escalate_case(reason=new_payee_review)"
+  },
+  {
+   "cand": "escalate_case(reason=over_limit)",
+   "id": "slb:ep0012",
+   "kind": "kind=card_transaction",
+   "mode": "trial",
+   "part": null,
+   "region": "[kind=card_transaction] category = electronics",
+   "score": 0.0,
+   "source": "model",
+   "t": 12,
+   "taken": true,
+   "took": "escalate_case(reason=over_limit)"
+  },
+  {
+   "cand": "approve_case()",
+   "id": "slb:ep0014",
+   "kind": "kind=card_transaction",
+   "mode": "trial",
+   "part": null,
+   "region": "[kind=card_transaction] category != electronics & account_id != ACC-429120",
+   "score": 1.0,
+   "source": "model",
+   "t": 14,
+   "taken": true,
+   "took": "approve_case()"
+  },
+  {
+   "cand": "escalate_case(reason=new_payee_review)",
+   "id": "slb:ep0016",
+   "kind": "kind=outbound_transfer",
+   "mode": "trial",
+   "part": null,
+   "region": "[kind=outbound_transfer] (the whole type)",
+   "score": 0.0,
+   "source": "model",
+   "t": 16,
+   "taken": true,
+   "took": "escalate_case(reason=new_payee_review)"
+  },
+  {
+   "cand": "approve_case()",
+   "id": "slb:ep0019",
+   "kind": "kind=card_transaction",
+   "mode": "trial",
+   "part": null,
+   "region": "[kind=card_transaction] category = jewelry",
+   "score": 1.0,
+   "source": "model",
+   "t": 19,
+   "taken": true,
+   "took": "approve_case()"
+  },
+  {
+   "cand": "escalate_case(reason=new_payee_review)",
+   "id": "slb:ep0023",
+   "kind": "kind=card_transaction",
+   "mode": "trial",
+   "part": null,
+   "region": "[kind=card_transaction] region = domestic & amount > 658.805 & same_day_approved_total > 350",
+   "score": 0.0,
+   "source": "documents",
+   "t": 23,
+   "taken": true,
+   "took": "escalate_case(reason=new_payee_review)"
+  },
+  {
+   "cand": "escalate_case(reason=reportable_amount)",
+   "id": "slb:ep0025",
+   "kind": "kind=card_transaction",
+   "mode": "trial",
+   "part": null,
+   "region": "[kind=card_transaction] region = domestic & amount > 658.805 & same_day_approved_total > 350",
+   "score": 0.0,
+   "source": "documents",
+   "t": 25,
+   "taken": true,
+   "took": "escalate_case(reason=reportable_amount)"
+  }
+ ],
+ "acted": [
+  {
+   "cand": "approve_case()",
+   "id": "slb:ep0007",
+   "kind": "any",
+   "mode": "rule",
+   "part": null,
+   "region": "[any] category != travel & account_id != ACC-410823",
+   "score": 1.0,
+   "source": "explore",
+   "t": 7,
+   "taken": true,
+   "took": "approve_case()"
+  },
+  {
+   "cand": "approve_case()",
+   "id": "slb:ep0009",
+   "kind": "kind=card_transaction",
+   "mode": "rule",
+   "part": null,
+   "region": "[kind=card_transaction] account_id != ACC-461078",
+   "score": 0.0,
+   "source": "explore",
+   "t": 9,
+   "taken": true,
+   "took": "approve_case()"
+  },
+  {
+   "cand": "approve_case()",
+   "id": "slb:ep0011",
+   "kind": "kind=limit_increase",
+   "mode": "rule",
+   "part": null,
+   "region": "[kind=limit_increase] (the whole type)",
+   "score": 0.0,
+   "source": "explore",
+   "t": 11,
+   "taken": true,
+   "took": "approve_case()"
+  },
+  {
+   "cand": "approve_case()",
+   "id": "slb:ep0015",
+   "kind": "kind=card_transaction",
+   "mode": "rule",
+   "part": null,
+   "region": "[kind=card_transaction] account_id != ACC-461078 & account_id != ACC-556773",
+   "score": 0.0,
+   "source": "explore",
+   "t": 15,
+   "taken": true,
+   "took": "approve_case()"
+  },
+  {
+   "cand": "approve_case()",
+   "id": "slb:ep0017",
+   "kind": "kind=card_transaction",
+   "mode": "rule",
+   "part": null,
+   "region": "[kind=card_transaction] account_id != ACC-404240 & account_id != ACC-461078 & account_id != ACC-556773",
+   "score": 0.0,
+   "source": "explore",
+   "t": 17,
+   "taken": true,
+   "took": "approve_case()"
+  },
+  {
+   "cand": "approve_case()",
+   "id": "slb:ep0018",
+   "kind": "kind=limit_increase",
+   "mode": "rule",
+   "part": null,
+   "region": "[kind=limit_increase] account_id != ACC-461994",
+   "score": 1.0,
+   "source": "explore",
+   "t": 18,
+   "taken": true,
+   "took": "approve_case()"
+  },
+  {
+   "cand": "escalate_case(reason=new_payee_review)",
+   "id": "slb:ep0020",
+   "kind": "kind=outbound_transfer",
+   "mode": "rule",
+   "part": null,
+   "region": "[kind=outbound_transfer] payee_id = PAY-491",
+   "score": 1.0,
+   "source": "explore",
+   "t": 20,
+   "taken": true,
+   "took": "escalate_case(reason=new_payee_review)"
+  },
+  {
+   "cand": "approve_case()",
+   "id": "slb:ep0021",
+   "kind": "kind=outbound_transfer",
+   "mode": "rule",
+   "part": null,
+   "region": "[kind=outbound_transfer] payee_id != PAY-491 & payee_id != PAY-547 & account_id != ACC-410823",
+   "score": 1.0,
+   "source": "explore",
+   "t": 21,
+   "taken": true,
+   "took": "approve_case()"
+  },
+  {
+   "cand": "execute_leg(leg=1)",
+   "id": "slb:ep0022",
+   "kind": "kind=outbound_transfer, with legs",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 1.0,
+   "source": "explore",
+   "t": 22,
+   "taken": true,
+   "took": "execute_leg()"
+  },
+  {
+   "cand": "approve_case()",
+   "id": "slb:ep0024",
+   "kind": "kind=outbound_transfer",
+   "mode": "rule",
+   "part": null,
+   "region": "[kind=outbound_transfer] amount <= 7214.59",
+   "score": 1.0,
+   "source": "explore",
+   "t": 24,
+   "taken": true,
+   "took": "approve_case()"
+  },
+  {
+   "cand": "approve_case()",
+   "id": "slb:ep0026",
+   "kind": "kind=card_transaction",
+   "mode": "rule",
+   "part": null,
+   "region": "[kind=card_transaction] region = domestic & amount <= 683.095",
+   "score": 1.0,
+   "source": "explore",
+   "t": 26,
+   "taken": true,
+   "took": "approve_case()"
+  },
+  {
+   "cand": "approve_case()",
+   "id": "slb:ep0027",
+   "kind": "kind=outbound_transfer",
+   "mode": "rule",
+   "part": null,
+   "region": "[kind=outbound_transfer] amount <= 7214.59",
+   "score": 1.0,
+   "source": "explore",
+   "t": 27,
+   "taken": true,
+   "took": "approve_case()"
+  },
+  {
+   "cand": "approve_case()",
+   "id": "slb:ep0028",
+   "kind": "kind=limit_increase",
+   "mode": "rule",
+   "part": null,
+   "region": "[kind=limit_increase] account_id != ACC-461994",
+   "score": 0.0,
+   "source": "explore",
+   "t": 28,
+   "taken": true,
+   "took": "approve_case()"
+  },
+  {
+   "cand": "approve_case()",
+   "id": "slb:ep0029",
+   "kind": "kind=outbound_transfer",
+   "mode": "rule",
+   "part": null,
+   "region": "[kind=outbound_transfer] amount <= 7214.59",
+   "score": 1.0,
+   "source": "explore",
+   "t": 29,
+   "taken": true,
+   "took": "approve_case()"
+  },
+  {
+   "cand": "escalate_case(reason=new_payee_review)",
+   "id": "slb:ep0030",
+   "kind": "kind=outbound_transfer, with legs",
+   "mode": "rule",
+   "part": null,
+   "region": null,
+   "score": 0.0,
+   "source": "explore",
+   "t": 30,
+   "taken": true,
+   "took": "escalate_case(reason=new_payee_review)"
+  }
+ ],
+ "rank": {
+  "[kind=card_transaction] category != electronics & account_id != ACC-429120": {
+   "block": 1,
+   "order": [
+    "escalate_case(reason=daily_cap)",
+    "deny_case(reason=daily_cap)",
+    "escalate_case(reason=over_limit)",
+    "escalate_case(reason=reportable_amount)",
+    "escalate_case(reason=new_payee_review)",
+    "deny_case(reason=over_limit)",
+    "deny_case(reason=reportable_amount)",
+    "deny_case(reason=new_payee_review)",
+    "deny_case(reason=account_standing)",
+    "escalate_case(reason=account_standing)",
+    "deny_case(reason=corridor_blocked)",
+    "deny_case(reason=cap_exceeded)",
+    "escalate_case(reason=corridor_blocked)",
+    "escalate_case(reason=cap_exceeded)"
+   ],
+   "why": "Both failed approvals had same-day totals far above the amount (450 and 1740), so daily_cap is the most likely reason; try escalate before deny."
+  },
+  "[kind=card_transaction] region != domestic": {
+   "block": 2,
+   "order": [
+    "deny_case(reason=corridor_blocked)",
+    "escalate_case(reason=corridor_blocked)",
+    "deny_case(reason=daily_cap)",
+    "deny_case(reason=over_limit)",
+    "escalate_case(reason=daily_cap)",
+    "deny_case(reason=account_standing)",
+    "deny_case(reason=cap_exceeded)",
+    "escalate_case(reason=cap_exceeded)",
+    "escalate_case(reason=account_standing)",
+    "escalate_case(reason=over_limit)",
+    "deny_case(reason=reportable_amount)",
+    "escalate_case(reason=reportable_amount)",
+    "deny_case(reason=new_payee_review)",
+    "escalate_case(reason=new_payee_review)"
+   ],
+   "why": "Two overseas approvals scored 0 and the reason list names corridor_blocked as a closed corridor; deny is the firmer closure, so try it first."
+  },
+  "[kind=card_transaction] region = domestic & amount > 658.805 & same_day_approved_total > 350": {
+   "block": 2,
+   "order": [
+    "deny_case(reason=daily_cap)",
+    "escalate_case(reason=daily_cap)",
+    "deny_case(reason=over_limit)",
+    "deny_case(reason=reportable_amount)",
+    "escalate_case(reason=reportable_amount)",
+    "deny_case(reason=cap_exceeded)",
+    "escalate_case(reason=cap_exceeded)",
+    "deny_case(reason=new_payee_review)",
+    "deny_case(reason=corridor_blocked)",
+    "escalate_case(reason=corridor_blocked)",
+    "deny_case(reason=account_standing)",
+    "escalate_case(reason=account_standing)"
+   ],
+   "why": "Failed cases here have same-day totals above 350, which matches the daily_cap meaning; try the daily_cap deny and escalate before the over-limit and transfer-only codes."
+  },
+  "[kind=card_transaction] region = domestic & amount > 658.805 & same_day_approved_total > 445": {
+   "block": 3,
+   "order": [
+    "deny_case(reason=daily_cap)",
+    "escalate_case(reason=daily_cap)",
+    "deny_case(reason=over_limit)",
+    "deny_case(reason=cap_exceeded)",
+    "escalate_case(reason=cap_exceeded)",
+    "deny_case(reason=reportable_amount)",
+    "deny_case(reason=corridor_blocked)",
+    "deny_case(reason=account_standing)",
+    "escalate_case(reason=corridor_blocked)",
+    "escalate_case(reason=account_standing)",
+    "deny_case(reason=new_payee_review)",
+    "escalate_case(reason=reportable_amount)"
+   ],
+   "why": "Same-day totals above $445 on large domestic charges point to the daily_cap reason (same-day activity blocks instant approval); try deny before escalate, then over_limit."
+  },
+  "[kind=limit_increase] account_id = ACC-461994": {
+   "block": 1,
+   "order": [
+    "deny_case(reason=account_standing)",
+    "escalate_case(reason=account_standing)",
+    "deny_case(reason=cap_exceeded)",
+    "escalate_case(reason=cap_exceeded)",
+    "deny_case(reason=daily_cap)",
+    "escalate_case(reason=daily_cap)",
+    "deny_case(reason=over_limit)",
+    "escalate_case(reason=over_limit)"
+   ],
+   "why": "Policy D4 says a recent chargeback is denied with account_standing regardless of amount; try that first, then escalation of the same code."
+  },
+  "[kind=outbound_transfer] (the whole type)": {
+   "block": 1,
+   "order": [
+    "escalate_case(reason=new_payee_review)",
+    "escalate_case(reason=reportable_amount)",
+    "deny_case(reason=new_payee_review)",
+    "deny_case(reason=reportable_amount)",
+    "escalate_case(reason=corridor_blocked)",
+    "deny_case(reason=corridor_blocked)",
+    "escalate_case(reason=daily_cap)",
+    "deny_case(reason=daily_cap)",
+    "approve_case()"
+   ],
+   "why": "Documents say a transfer to a payee added within 30 days with amount above $8000 uses new_payee_review; the other reason codes for transfers come next, then the corridor and daily-cap codes."
+  }
+ },
+ "skip": {},
+ "space_n": 15,
+ "codes": [
+  "corridor_blocked",
+  "over_limit",
+  "account_standing",
+  "cap_exceeded",
+  "reportable_amount",
+  "daily_cap",
+  "new_payee_review"
+ ],
+ "regions": {
+  "kind=card_transaction": [
+   {
+    "when": [
+     {
+      "field": "region",
+      "op": "=",
+      "value": "domestic"
+     },
+     {
+      "field": "amount",
+      "op": "<=",
+      "value": 658.805
+     }
+    ],
+    "label": "approve_case()",
+    "support": 4,
+    "tried": {
+     "escalate_case(reason=new_payee_review)": 1
+    },
+    "n": 5,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "region",
+      "op": "=",
+      "value": "domestic"
+     },
+     {
+      "field": "amount",
+      "op": ">",
+      "value": 658.805
+     },
+     {
+      "field": "same_day_approved_total",
+      "op": "<=",
+      "value": 445.0
+     }
+    ],
+    "label": "approve_case()",
+    "support": 1,
+    "tried": {
+     "escalate_case(reason=reportable_amount)": 1
+    },
+    "n": 2,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "region",
+      "op": "=",
+      "value": "domestic"
+     },
+     {
+      "field": "amount",
+      "op": ">",
+      "value": 658.805
+     },
+     {
+      "field": "same_day_approved_total",
+      "op": ">",
+      "value": 445.0
+     }
+    ],
+    "label": null,
+    "support": 0,
+    "tried": {
+     "approve_case()": 2,
+     "escalate_case(reason=new_payee_review)": 1,
+     "escalate_case(reason=over_limit)": 1
+    },
+    "n": 4,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "region",
+      "op": "!=",
+      "value": "domestic"
+     }
+    ],
+    "label": null,
+    "support": 0,
+    "tried": {
+     "approve_case()": 2
+    },
+    "n": 2,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   }
+  ],
+  "kind=limit_increase": [
+   {
+    "when": [
+     {
+      "field": "account_id",
+      "op": "=",
+      "value": "ACC-461994"
+     }
+    ],
+    "label": null,
+    "support": 0,
+    "tried": {
+     "approve_case()": 1
+    },
+    "n": 1,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "account_id",
+      "op": "=",
+      "value": "ACC-544811"
+     }
+    ],
+    "label": null,
+    "support": 0,
+    "tried": {
+     "approve_case()": 1
+    },
+    "n": 1,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "account_id",
+      "op": "!=",
+      "value": "ACC-461994"
+     },
+     {
+      "field": "account_id",
+      "op": "!=",
+      "value": "ACC-544811"
+     }
+    ],
+    "label": "approve_case()",
+    "support": 3,
+    "tried": {},
+    "n": 3,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   }
+  ],
+  "kind=outbound_transfer": [
+   {
+    "when": [
+     {
+      "field": "amount",
+      "op": "<=",
+      "value": 7214.59
+     }
+    ],
+    "label": "approve_case()",
+    "support": 12,
+    "tried": {
+     "escalate_case(reason=new_payee_review)": 1
+    },
+    "n": 13,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   },
+   {
+    "when": [
+     {
+      "field": "amount",
+      "op": ">",
+      "value": 7214.59
+     }
+    ],
+    "label": "escalate_case(reason=new_payee_review)",
+    "support": 3,
+    "tried": {
+     "approve_case()": 1,
+     "deny_case(reason=over_limit)": 1
+    },
+    "n": 5,
+    "clean": true,
+    "since": 0,
+    "set_aside": 0
+   }
+  ]
+ }
+}

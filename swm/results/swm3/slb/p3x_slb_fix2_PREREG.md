@@ -207,3 +207,31 @@ only if ALL three streams reach >= 90 Hidden on BOTH scenarios are these snapsho
 One re-run after a code change is allowed only for a defect of the implementation that the smoke or the first set
 exposes (stated with the result; every set is reported). Caps: 1.00 USD per learning stream, 0.30 per test shard;
 Anthropic total for this round 15.00 USD; no DeepSeek call.
+
+Progress note and addendum to round 5, written 2026-12-14 about 04:30 UTC, after the zero-cost loop and the smoke
+stream (`p3x_slb_fix6_smoke`: 30 serving + 14 test tasks, 0.10 USD, not counted: test Hidden 28.6 of 14, no crash,
+per-request briefing at most 200 tokens, 6 learner rankings stored) and before the first counted call.
+Zero-cost loop on snapshot `p3x_slb_fix6_code`, 10 shuffles of the window-0 serving order per scenario
+(`../_runs/fast/*_10_final.json`): banking_l2 test Hidden 22.9-48.6 (mean 31.4), FS mean 56.4, 34-52 trials per
+shuffle, 0 of 10 shuffles >= 90; retail_l1 test Hidden 40-80 (mean 63.0), FS mean 46.2, 4-19 trials, 0 of 10 >= 90;
+no decision-stating request got a trial (window 0 of both scenarios has none by the text feature); unit tests:
+elimination bound, no trial on a decision-stating request, reopening of a solved region (160 passed, 2 xfailed in
+the three targeted directories). Why the bar is not reached there: the scripted executor has ONE default decision,
+so every situation whose right decision is another one -- the fully specified ones the documents decide as well as
+the hidden ones -- has to be found by elimination inside 100 (79) serving requests; on banking_l2 about a third of
+those are multi-part, and a failed multi-part request says which part was wrong only when all other parts are
+already decided by rules; on retail_l1 the scripted executor cannot fill the object arguments of the order
+operations reliably, so a failure does not say that the DECISION was wrong (FS 46). Regions that hold several
+situations before any full score delimits them eliminate a right decision for the wrong requests; scoping the
+eliminations to requests with equal enumerated facts avoids that but needs more requests per situation than the
+window has (measured: mean Hidden 28.0 with the scoping, 31.4 without).
+Defects of the implementation that the smoke exposed, changed in snapshot `p3x_slb_fix6b_code`, on which every
+counted run is made: (1) with a single failure and no full score in a type the system already forced a
+schema-order candidate (serving request 2): no trial now while the type has no full score and fewer than three
+failures in the region; (2) a rule with two full scores overruled an executor decision that had never failed in
+that region and scored 0 on a fully specified request (serving request 11): in serving the executor's decision now
+goes through whenever it has not failed there on a request with the same enumerated facts (at most three failures
+per region), its outcome is recorded (`dissent`); at test a rule with two or more full scores decides against such a
+decision unless those serving disagreements were mostly won by the executor; the same for multi-part decisions
+computed from the parts' rules; (3) the report script failed on a run without fully specified test tasks.
+Reported next to "supported rule matched": the test tasks where a rule matched but was not applied for reason (2).

@@ -509,7 +509,7 @@ def export_rules(root: Path, out: Path, tag: str) -> None:
         xp = lb["xp"]
         (dst / "explore.json").write_text(json.dumps({
             "trials": xp.get("trials"), "acted": xp.get("acted"), "rank": xp.get("rank"), "skip": xp.get("skip"),
-            "space_n": xp.get("space_n"), "codes": xp.get("codes"),
+            "space_n": xp.get("space_n"), "codes": xp.get("codes"), "dissent": xp.get("dissent"),
             "regions": {k: [{x: lf.get(x) for x in ("when", "label", "support", "tried", "n", "clean", "since",
                                                     "set_aside")} for lf in m.get("leaves") or []]
                         for k, m in (xp.get("models") or {}).items()}}, indent=1, default=str))

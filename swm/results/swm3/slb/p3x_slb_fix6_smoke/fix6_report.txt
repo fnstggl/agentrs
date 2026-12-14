@@ -1,0 +1,7 @@
+== p3x_slb_fix6_smoke
+-- R2BS_r1: test Hidden 28.6 (14) FS None (0) not-ok 0 | serving Hidden 35.7 FS 75.0 (30)
+   trials 10 (taken 10) by source {"schema": 1, "model": 6, "documents": 3}; wins 4 by source {"model": 4}; last win t=19; learner rankings 6; regions solved 5 / unsolved 4
+   test: supported rule matched on 10 tasks (40.0% scored 100; tasks without one: 0.0%); knowledge-action gap 0 tasks = 0.0%
+   Hidden misses by cause {"rule matched and was carried out": 6, "no supported rule": 4}; lookup holds at test 0, system lookups 0; largest per-request briefing 200 tokens; decision-stating requests in serving 0, of them trialled 0; executor-vs-rule disagreements let through in serving null
+SUMMARY test Hidden per stream [28.6] MIN 28.6 mean 28.6 | FS per stream [] MIN None mean None
+cost total 0.1044 {"p3x_slb_fix6_smoke_R2BS_r1_learn": 0.0936, "p3x_slb_fix6_smoke_test_s0": 0.0108} | model stop reasons {'tool_use': 221, 'end_turn': 14}

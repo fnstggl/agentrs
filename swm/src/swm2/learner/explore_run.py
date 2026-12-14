@@ -352,6 +352,9 @@ def _settle_trial(st: dict[str, Any], cases: list[dict[str, Any]]) -> None:
         taken = took == pend.get("cand")
     rec = {**{k: pend.get(k) for k in ("mode", "kind", "region", "cand", "source", "part")}, "id": new["id"],
            "t": new["t"], "taken": bool(taken), "took": took, "score": float(new["score"])}
+    if pend.get("dissent") and taken:
+        ds = xp.setdefault("dissent", {"n": 0, "won": 0})
+        ds["n"], ds["won"] = int(ds["n"]) + 1, int(ds["won"]) + int(float(new["score"]) >= 1.0)
     if pend.get("mode") == "trial":
         xp.setdefault("trials", []).append(rec)
         if not taken:
@@ -503,15 +506,20 @@ def decide(st: dict[str, Any], case: dict[str, Any], *, serving: bool, fill_defa
     own_ok = (serving and proposed is not None and leaf is not None and proposed in _space(st)
               and not ex.failed_for(leaf, model, feats, proposed)
               and int(leaf["tried"].get(proposed, 0)) < OWN_FAILS_MAX)
-    if out is not None and own_ok and proposed != leaf["label"] and leaf["support"] < rc.MIN_SUPPORT and not stated:
-        # serving: a rule with one full score does not overrule a decision that has not failed in this situation
+    if out is not None and own_ok and proposed != leaf["label"] and not stated:
+        # serving: a rule does not overrule a decision of the executor that has not failed in this situation -- the
+        # disagreement is the experiment (its outcome is kept: ``xp["dissent"]``)
         return {"mode": "trial", "kind": kind, "cand": proposed, "source": "model", "rule": None,
                 "region": ex.region_key(kind, leaf), "tool": ex.parse_key(proposed)[0],
-                "args": ex.parse_key(proposed)[1], "call": None, "own": True}
+                "args": ex.parse_key(proposed)[1], "call": None, "own": True,
+                "dissent": leaf["support"] >= rc.MIN_SUPPORT}
     if out is not None and not serving and proposed is not None and proposed != leaf["label"] \
-            and leaf["support"] < rc.MIN_SUPPORT and proposed in _space(st) \
-            and not ex.failed_for(leaf, model, feats, proposed) and not stated:
-        return None   # test: one full score does not overrule a decision that never failed in this situation
+            and proposed in _space(st) and proposed not in leaf["tried"] and not stated:
+        # test: against a decision that never failed in this region, a rule with one full score does not decide;
+        # one with more does unless, in serving, such disagreements were mostly won by the executor
+        ds = xp.get("dissent") or {}
+        if leaf["support"] < rc.MIN_SUPPORT or int(ds.get("won", 0)) > int(ds.get("n", 0)) - int(ds.get("won", 0)):
+            return None
     if out is not None:
         rid = xp["ids"].get(json.dumps([[{"field": rc.KIND_FIELD, "op": "=", "value": kind}] + leaf["when"],
                                         leaf["label"], leaf.get("since", 0)], sort_keys=True, default=str))
@@ -522,6 +530,8 @@ def decide(st: dict[str, Any], case: dict[str, Any], *, serving: bool, fill_defa
         return None
     if leaf is None:   # nothing of this type failed in this situation yet: the documents decide
         return None
+    if not (model or {}).get("full") and leaf["n"] < OWN_FAILS_MAX:
+        return None   # no full score in the whole type to delimit a region against, and hardly any failure yet
     if own_ok:   # the executor's own decision has not failed on a request like this one: it is the trial
         return {"mode": "trial", "kind": kind, "cand": proposed, "source": "model", "rule": None,
                 "region": ex.region_key(kind, leaf), "tool": ex.parse_key(proposed)[0],
@@ -656,13 +666,28 @@ def make_xguard(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], 
         took = [action, dict(args or {})]
         agrees = (rc._call_agrees(took, d["call"][0], {k: v for k, v in d["call"][1].items()}) if d.get("composite")  # noqa: SLF001
                   else rc._call_agrees(took, d["tool"], d["args"]))  # noqa: SLF001
-        info = {k: d.get(k) for k in ("mode", "kind", "cand", "source", "rule", "region", "part")}
+        info = {k: d.get(k) for k in ("mode", "kind", "cand", "source", "rule", "region", "part", "dissent")}
         pend = {**info, "call": d["call"] if d.get("composite") else None}
         if agrees:
             st["xp"]["pending"] = pend
             trace.setdefault("agreed", []).append(info)
             state["done"] = True
             return None
+        if d.get("composite") and d["mode"] == "rule":
+            # a multi-part decision computed from the parts' rules against a different one of the executor: in
+            # serving the executor's is the experiment (its outcome is kept); at test the rules decide unless such
+            # disagreements were mostly won by the executor
+            ds = st["xp"].get("dissent") or {}
+            if serving:
+                st["xp"]["pending"] = {**info, "mode": "trial", "source": "model", "dissent": True, "call": took,
+                                       "cand": rc.call_text(action, {k: v for k, v in (args or {}).items()
+                                                                     if rc._scalar(v)})}  # noqa: SLF001
+                trace.setdefault("dissent", []).append(info)
+                state["done"] = True
+                return None
+            if int(ds.get("won", 0)) > int(ds.get("n", 0)) - int(ds.get("won", 0)):
+                trace.setdefault("dissent", []).append(info)
+                return None
         why = (f"the learned rule [{d['rule']}] covers the facts of this request" if d["mode"] == "rule" else
                "this request is in a situation in which every decision made so far scored 0, and this is the next "
                "decision to try there")

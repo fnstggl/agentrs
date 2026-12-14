@@ -66,6 +66,7 @@ for sf in sorted(d.glob("serving_*.jsonl")):
          "brief_tokens_max": max([int(((r.get("rules_xp") or {}).get("brief") or {}).get("tokens") or 0) for r in ok] + [0]),
          "unsolved_regions": sum(1 for ls in (xp.get("regions") or {}).values() for lf in ls if not (lf.get("label") and lf.get("clean"))),
          "explore_rules": sum(1 for ls in (xp.get("regions") or {}).values() for lf in ls if lf.get("label") and lf.get("clean")),
+         "dissent": xp.get("dissent"),
          "stated_serving": sum(1 for r in serving if (r.get("rules_xp") or {}).get("stated")),
          "stated_trialled": sum(1 for r in serving if (r.get("rules_xp") or {}).get("stated") and r.get("rules_explore"))}
     out[tag] = a
@@ -78,14 +79,16 @@ for sf in sorted(d.glob("serving_*.jsonl")):
               f"tasks without one: {a['test_unruled_100']}%); knowledge-action gap {a['test_gap']} tasks = {a['gap_share']}%",
               f"   Hidden misses by cause {json.dumps(a['hidden_misses_by_cause'])}; lookup holds at test {a['lookup_holds_test']}, "
               f"system lookups {a['system_lookups_test']}; largest per-request briefing {a['brief_tokens_max']} tokens; "
-              f"decision-stating requests in serving {a['stated_serving']}, of them trialled {a['stated_trialled']}"]
+              f"decision-stating requests in serving {a['stated_serving']}, of them trialled {a['stated_trialled']}; "
+              f"executor-vs-rule disagreements let through in serving {json.dumps(a['dissent'])}"]
 hs = [a["test_hidden"] for a in out.values() if a["test_hidden"] is not None]
 fss = [a["test_fs"] for a in out.values() if a["test_fs"] is not None]
 if hs:
+    fmin, fmean = (min(fss), round(sum(fss) / len(fss), 1)) if fss else (None, None)
     out["summary"] = {"hidden_min": min(hs), "hidden_mean": round(sum(hs) / len(hs), 1), "hidden_per_stream": hs,
-                      "fs_min": min(fss), "fs_mean": round(sum(fss) / len(fss), 1), "streams": len(hs)}
+                      "fs_min": fmin, "fs_mean": fmean, "streams": len(hs)}
     lines.append(f"SUMMARY test Hidden per stream {hs} MIN {min(hs)} mean {out['summary']['hidden_mean']} | FS per stream {fss} "
-                 f"MIN {min(fss)} mean {out['summary']['fs_mean']}")
+                 f"MIN {fmin} mean {fmean}")
 cost: dict = collections.defaultdict(float)
 stops: dict = collections.Counter()
 for line in open(ledger):
