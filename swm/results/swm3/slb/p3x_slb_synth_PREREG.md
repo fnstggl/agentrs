@@ -292,3 +292,10 @@ checkpoints and keeps written test rows; work dirs `_runs/p3x_slb_synth2_*`), th
 /Users/beckettzahedi/Projects/agentrs-swm3-slbfix/swm/results/swm3/slb/p3x_slb_whole_r0_banking_l2 --p0
 results/swm3/slb/p3x_slb_synth_r0_banking_l2_w0` (same for retail_l1) and write section L8 of RESULTS.md. No code
 change is allowed in between.
+
+Outcome note (2026-12-14 about 19:00 UTC): the run ended INCOMPLETE. banking_l2: streams 2 and 3 complete (pooled
+test Hidden 100.0 / 99.5, FS 100 / 100); stream 1 stopped at request 321 of 500 on a refusal that persisted through
+5 restarts (windows 0-2 tested: Hidden 94.3 / 100 / 8.3). retail_l1: all three streams stopped at the 3.70 USD cap
+after 248 / 368 / 161 of 720 requests; the budget rule of item 6 did not bound the spend. No code was changed after
+the launch, nothing was re-run; stream 1 of banking_l2 was resumed once more by re-invoking the launcher. Two
+defects found and not fixed: flush re-runs on resume (resets anchors); see RESULTS.md L8. Round spend 24.55 USD.

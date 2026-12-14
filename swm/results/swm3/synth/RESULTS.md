@@ -415,3 +415,96 @@ ensemble started from offline programs: this shows the mechanism can find a chan
 What was changed after seeing replay rows, in order: the trigger (v1 -> v2), five anchors + budget (v2 -> v3),
 snapshot-only anchors (v3 -> v4), the provisional check against anchors + window 15 + firm evidence after a revert
 (v4 -> v5). Every one of these was made on this single recorded stream.
+
+---
+
+# L8. The registered all-window run `p3x_slb_synth2_*` (2026-12-14; prereg section `p3x_slb_synth2`; code 7b9e2fb28, unchanged after launch)
+
+Status first: **banking_l2: 2 of 3 streams complete through all 5 windows; stream 1 has windows 0-2 only.
+retail_l1: NO stream complete -- windows 0-1 for two streams, window 2 for one, window 0 for the third; all three
+stopped at the registered 3.70 USD cap.** Nothing was re-run; stream 1 of banking_l2 was resumed from its checkpoint
+(9 resumes in all, API errors and refusals). Executor and proposer claude-haiku-5-5, skills component on.
+Spend of the run 20.9 USD (banking_l2 8.5, retail_l1 12.3); round total 24.55 of 30. Files: `synth2_report.json` in
+each run directory. Targeted VM tests at the launch code: 176 passed, 2 xfailed.
+
+## L8.0 Runs
+
+| run | status |
+|---|---|
+| first invocation of `run_synth2.sh` at 0e9e664a1 | stopped in the launcher's name check before any call (0 USD); check widened, relaunched |
+| `p3x_slb_synth2_banking_l2` r2, r3 | complete: 500 served, 387 test tasks each |
+| `p3x_slb_synth2_banking_l2` r1 | INCOMPLETE: 320 served (stopped at request 321, executor call refused by the API in 5 consecutive restarts, category `reasoning_extraction`; the same had happened at request 166 and cleared on a later restart); windows 0-2 tested (227 tasks, plus 3 rows of window 3 written before the stop) |
+| `p3x_slb_synth2_retail_l1` r1 / r2 / r3 | INCOMPLETE at the cost cap: 248 / 368 / 161 of 720 served; windows 0-1 / 0-2 / 0 tested (108 / 172 / 44 tasks; 324 rows) |
+
+## L8.1 banking_l2, test Hidden / FS per window (stream 1 / 2 / 3)
+
+| window | R3P Hidden | R3P FS | plain Haiku (R0, one stream, reused) Hidden / FS |
+|---|---|---|---|
+| 0 | 94.3 / 100.0 / 97.1 (MIN 94.3, mean 97.1) | 100 / 100 / 100 | 2.9 / 97.4 |
+| 1 | 100 / 100 / 100 | 100 / 100 / 100 | 24.3 / 97.5 |
+| 2 | **8.3** / 100 / 100 (MIN 8.3, mean 69.4) | 92.5 / 100 / 100 | 13.9 / 100.0 |
+| 3 | - / 100 / 100 | - / 100 / 100 | 33.3 / 95.1 |
+| 4 | - / 100 / 100 | - / 100 / 100 | 0.0 / 97.6 |
+| all test tasks pooled (the benchmark's setting score) | - (67.6 over its three windows) / **100.0** / **99.5** | 97.5 (3 windows) / 100 / 100 | 15.1 / 97.5 |
+
+Over the two complete streams: Hidden MIN 99.5, mean 99.8; FS 100.0. With stream 1 counted on the windows it has,
+MIN 67.6. Test decisions (1005 rows): program-unanimous 913, 912 right; program-split 12, 10 right; model 80, 40 right
+(stream 1 window 2 and after: fewer than three consistent programs in that snapshot; Hidden 8.3 there).
+Published rows, NOT comparable (other models; a method interface without tools or code execution): best learning
+method per model 89.2 (GLM-5.3 CH), 84.4, 80.1, 79.0, 70.4 (DeepSeek V4.1 Flash Prime, the row named in the task), 57.0.
+
+Change points (true boundaries after cases 100, 200, 300, 400):
+
+| stream | accepted at case -> split after case |
+|---|---|
+| 2 | 123 -> 96 (provisional, confirmed 141); 226 -> 188 (prov., confirmed 253); 356 -> 292; 420 -> 398 (prov., REVERTED at 435); 480 -> 395 |
+| 3 | 114 -> 96 (confirmed 141); 217 -> 188 (confirmed 249); 353 -> 292; 420 -> 398 (prov., REVERTED at 435); 480 -> 395 |
+| 1 | 122 -> 96 (confirmed 141); the change after 200 was NEVER accepted |
+
+Every boundary of the complete streams was found, 14-80 cases after it, with the split 2-12 cases BEFORE the true
+boundary (never after it); no split inside a window that was not tied to a boundary. Window 4: the provisional
+change was reverted wrongly (the old programs fitted 15 cases in a row) and re-accepted 45 cases later; in between
+the model decided (about 100 `no_ensemble` requests per stream over the run, 63-72 % right).
+Stream 1, window 2 -- two defects, both mine, neither fixed (no code change after launch): (a) a stream resumed
+after an API error re-runs the end-of-window flush of windows already finished, which makes the CURRENT programs
+the anchors; resumes at cases 236 and 244 did that after the boundary at 200 and the old-program failure counts fell
+from 3 to 1; (b) before that, at case 227, four members voted for a split and it was refused because their
+positions differed by more than 8 cases. The snapshot of window 2 had two consistent programs.
+
+Serving by window, streams 2 / 3: Hidden 71 / 60, 91 / 91, 75 / 72, 77 / 73, 62 / 56; FS 94-100.
+Early check, served requests 1-36 of window 0: R3P 72.2 / 75.0 / 75.0, plain 50.0; requests 1-10: 60 / 60 / 60, plain
+50 (one plain stream). First 36 requests of later windows: 81-94 %.
+Cost per task (ledger; 2321 tasks, 8.52 USD): proposer 0.0030 USD, executor + skills 0.0007 USD (plain agent
+0.0017): the proposer is four fifths of the spend; 2.0 USD of proposer per complete stream.
+
+## L8.2 retail_l1 (incomplete; boundaries after cases 79, 219, 359, ...)
+
+| window | R3P Hidden (streams 1 / 2 / 3) | R3P FS | plain Haiku Hidden / FS |
+|---|---|---|---|
+| 0 | 100 / 100 / 95.0 | 100 / 100 / 91.7 | 0.0 / 100 |
+| 1 | 100 / 100 / - | 100 / 100 / - | 7.5 / 100 |
+| 2 | - / 100 / - | - / 100 / - | 7.5 / 100 |
+| 3-5 | not reached | | 2.5, 2.5, 0.0 / 100 |
+
+No setting score exists for retail_l1 (it needs all six windows). Test decisions (324): program-unanimous 262,
+100 % right; program-split 62, 95.2 %. Change points: stream 1 138 -> 74; stream 2 118 -> 74 and 248 -> 213
+(confirmed 263); stream 3: five members voted at cases 111-151 and the split was refused each time ("a no-split
+program is as simple") until the cap. Early check: requests 1-36 80.6 / 80.6 / 80.6 against plain 58.3; 1-10: 70 /
+70 / 60 against 70. Published, NOT comparable: 100.0 (Kimi K3 CH, GLM-5.3 CH), 97.9, 80.0 (DeepSeek V4.1 Flash Prime).
+Why the cap: the proposer cost 3.5-4.0 USD per stream for 161-368 requests (0.006-0.019 USD per task against
+0.001 for the executor). The budget rule limited the NUMBER of repair attempts, not their price: a "lean" round on
+a retail suite of 100-170 cases cost 0.55-0.70 USD (five calls with the whole suite in the prompt), and 12-14 such
+rounds ran per window. The rule I registered as bounding the spend did not.
+
+## L8.3 Reading
+
+Supported: on banking_l2, two fresh streams through all windows at Hidden 100.0 / 99.5 and FS 100 (plain Haiku 15.1 /
+97.5), every policy change found by the system itself; unanimous program decisions right in 1174 of 1175 test tasks
+over both scenarios. Not supported: three streams (banking MIN over three is 67.6 on partial windows, because one
+stream lost a window to the resume defect); anything about retail_l1 beyond window 1-2; cost (the proposer is
+3-10 times the executor); robustness to API interruptions. The parsimony rule blocked a real change for 50+ cases in
+one retail stream, and the provisional rule reverted a real change in both complete banking streams.
+Next, in order: flush must not re-run on resume; send the proposer only the failing cases plus a sample instead
+of the whole suite (cost); then re-measure retail_l1 and a third banking stream.
+DeepSeek-flash command, not run:
+`PROVIDER=deepseek MODEL=ds-flash SYNTH_EXTRA="+synth_close=true+synth_support_min=0+synth_folds=3+synth_first=1+synth_serve_min=10+synth_budget_case=0.003" WINDOWS=0,1,2,3,4 experiments/swm3/synth/run_live.sh banking_l2 p3x_slb_synth_ds_banking_l2 3 1.00 0.30`
