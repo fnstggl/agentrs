@@ -68,17 +68,33 @@ class AnthropicChat:
 
     # ------------------------------------------------------------------ budget
     def spend(self) -> float:
-        tot = 0.0
-        if self.ledger.exists():
-            with self.ledger.open() as f:
-                for line in f:
-                    if self.run_id in line:
-                        try:
-                            r = json.loads(line)
-                        except json.JSONDecodeError:
-                            continue
-                        if r.get("run_id") == self.run_id and r.get("provider") == self.provider:
-                            tot += float(r.get("cost_usd", 0.0))
+        """Spend of this run id for this provider. Incremental: the ledger is append-only, so only the bytes added
+        since the last call are read (re-reading a 100+ MB ledger on every model call cost seconds per call)."""
+        if not self.ledger.exists():
+            return 0.0
+        off, tot = getattr(self, "_spend_cache", (0, 0.0))
+        try:
+            size = self.ledger.stat().st_size
+        except OSError:
+            return tot
+        if size < off:  # ledger was replaced or truncated: start over
+            off, tot = 0, 0.0
+        if size > off:
+            with self.ledger.open("rb") as f:
+                f.seek(off)
+                chunk = f.read(size - off)
+            end = chunk.rfind(b"\n") + 1  # only whole lines; a partial last line is read next time
+            for raw in chunk[:end].splitlines():
+                if self.run_id.encode() not in raw:
+                    continue
+                try:
+                    r = json.loads(raw)
+                except (json.JSONDecodeError, UnicodeDecodeError):
+                    continue
+                if r.get("run_id") == self.run_id and r.get("provider") == self.provider:
+                    tot += float(r.get("cost_usd", 0.0))
+            off += end
+        self._spend_cache = (off, tot)
         return tot
 
     # ------------------------------------------------------------------ translation
