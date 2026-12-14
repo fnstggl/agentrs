@@ -37,10 +37,11 @@ from .repair import SCHEMA_SQL, parse_schema, parse_table, stated_value
 from .semantic import sql_idents, sql_tokens
 
 ROUNDS = 3            # solver rounds per open test
+FIRST_ROUNDS = 1      # rounds whose candidates may start a probe of their own
 CANDS = 3             # candidate queries per test and round
 BATCH_S = 6.0         # seconds a batched probe may be expected to take (the environment's limit is 10)
 BATCH_MAX = 9         # queries per probe
-EX_K = 4              # worked examples shown to the executor
+EX_K = 10             # worked examples shown to the executor (offline: the reading of a wrong answer is fully covered by 4 examples in 19%, by the whole archive in 31%)
 OPEN_MAX = 6          # open tests sent to the solver in one call
 CARRY_MAX = 8         # carried tests the solver is asked to re-derive after a change
 SMALL = 12            # a whole number up to this is weak evidence when reproduced (many queries return it)
@@ -473,9 +474,11 @@ class Archive:
                 items.append((f"a{i}", t["sql"]))
             s["n"]["recheck_probes"] += 1
             return {"kind": "recheck", "sql": batch_sql(items), "items": items}
-        if s["pending"] and "solve" not in done and not s["recheck"]:
+        # candidates of a first round start a probe; those of later rounds ride along with the next one (no probe of
+        # their own: offline, later rounds solve a third as many tests per probe as the first)
+        if "solve" not in done and not s["recheck"] and any(p.get("round", 1) <= FIRST_ROUNDS for p in s["pending"]):
             items, budget = [], BATCH_S
-            for p in s["pending"]:
+            for p in sorted(s["pending"], key=lambda p: p.get("round", 1)):
                 dt = max(0.05, self._by_id(p["test"]).get("dt", 0.5))
                 if len(items) >= BATCH_MAX or (items and budget - dt < 0):
                     break
@@ -604,7 +607,7 @@ class Archive:
                 if why:
                     t["tries"].append({"sql": c["sql"], "got": "REFUSED: " + why, "reading": c["reading"]})
                     continue
-                self.s["pending"].append({"id": f"c{t['id']}r{t['rounds']}k{k}", "test": t["id"], **c})
+                self.s["pending"].append({"id": f"c{t['id']}r{t['rounds']}k{k}", "test": t["id"], "round": t["rounds"], **c})
             if t["rounds"] >= ROUNDS and not any(x["test"] == t["id"] for x in self.s["pending"]):
                 t.update(status="closed", why="no candidate reproduced the value")
         return [usage]

@@ -302,7 +302,12 @@ def coverage_part(store: dict[str, list[dict]], runs: dict[str, list[dict]], ref
                 solved_same["pairs_equal"] += p == need_p
                 solved_same["transforms_equal"] += (tr - {"round", "cast"}) == (need_t - {"round", "cast"})
                 solved_same["both"] += p == need_p and (tr - {"round", "cast"}) == (need_t - {"round", "cast"})
-            avail = [t for t in tests if t["status"] == "solved" and t.get("vstage") == stage and t.get("avail", 10 ** 6) <= x["n"] and t["t"] != x["n"] + 1]
+            if stage == "pre":      # as the archive stood before the change: the query each test had then
+                avail = [{**t, "sql": t.get("old_sql") or t["sql"]} for t in tests if t["stage"] == "pre" and t["t"] != x["n"] + 1
+                         and (t.get("old_sql") or (t["status"] == "solved" and t.get("sql"))) and t["t"] + (t.get("round", 1) - 1 if t["source"] == "stated" else 0) <= x["n"]]
+            else:
+                avail = [t for t in tests if t["status"] == "solved" and t.get("vstage") == "post" and t["t"] != x["n"] + 1
+                         and (t.get("avail", 10 ** 6) <= x["n"] or (t["stage"] == "pre" and not t.get("carried")))]
             ranked = [t for sc, t in A.rank(A.question_of(x["request"], [y["request"] for y in inst if y is not x]), avail, tests) if sc > 0.02]
             pos = x["n"] % split if len(inst) > split else x["n"]
             for k in ks:

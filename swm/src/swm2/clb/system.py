@@ -725,6 +725,9 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                            "The system re-verified the canonical views against the live environment (")
                         + "; ".join(x for x in self._sem_notes[-6:] if x) + "). The SCHEMA in MEMORY is current; continue from it.")})
                 self._sem_notes = []
+            elif self.arc_on and self._arc_kinds and not any(not x.get("system") for x in self._steps) and len(self._messages) == 2:
+                # only system probes so far: the request starts here, with the environment's current frame
+                self._messages[1] = {"role": "user", "content": self._messages[1]["content"].replace(self._request, prompt)}
             else:
                 parts = []
                 if self._pending_obs is not None:
