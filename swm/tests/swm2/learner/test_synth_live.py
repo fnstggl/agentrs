@@ -255,3 +255,16 @@ def test_outputs_are_held_against_the_tool_schemas():
     run = sl.checked(runner, st["tools"])
     res = run(prog(650, reason="nope"), [_req(700), _req(100)])
     assert "err" in res[0] and "invalid call" in res[0]["err"] and res[1]["out"]["tool"] == "approve_case"
+
+
+def test_the_system_closes_a_request_it_decided_when_asked_to():
+    st = state(n_min=3, close=True)
+    for i, amount in enumerate((300, 900, 400, 800)):
+        feed(st, i, amount, 650)
+    assert sl.closing_call(st) == ("finish", {})          # how full-score cases were closed
+    st["members"] = [{"seed": i, "src": prog(650), "ok": True} for i in range(5)]
+    ins, t = trans(9, 700, "approve_case")
+    ctx, tr = Ctx(t[:1]), {}
+    g = sl.make_guard(st, is_read=is_read, instruction=ins, schemas=SCHEMAS, runner=runner, serving=False, trace=tr)
+    assert sl.EXECUTED in g(ctx, "approve_case", {"case_id": "CASE-1009"})
+    assert [a for a, s_ in ctx.sources if s_ == "system:decision"] == ["escalate_case", "finish"] and tr["closed"]

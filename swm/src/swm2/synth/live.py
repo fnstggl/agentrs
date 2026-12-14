@@ -293,6 +293,22 @@ def closure(ctx: Any, schemas: list[dict[str, Any]], is_read: Callable[[str, dic
     return made
 
 
+def closing_call(st: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
+    """How a request is closed after a real decision call: the last call of full-score cases that follows another
+    decision call (most frequent tool and arguments); without such a case, the one decision tool that needs no
+    argument and takes none of the others' place (a schema with no required argument), else None."""
+    cnt: collections.Counter = collections.Counter()
+    for e in st["eps"]:
+        calls = e.get("calls_full") or []
+        if e.get("score", 0) >= 100 and len(calls) >= 2:
+            cnt[json.dumps(calls[-1], sort_keys=True)] += 1
+    if cnt:
+        tool, args = json.loads(cnt.most_common(1)[0][0])
+        return tool, args
+    free = [n for n, t in (st.get("tools") or {}).items() if not t["required"]]
+    return (free[0], {}) if len(free) == 1 else None
+
+
 def make_guard(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], bool], instruction: str,
                schemas: list[dict[str, Any]], runner: Callable[..., Any], serving: bool,
                trace: dict[str, Any]) -> Callable[[Any, str, dict[str, Any]], str | None]:
@@ -341,6 +357,11 @@ def make_guard(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], b
                 break
         else:
             trace["final"] = "executed"
+            closing = closing_call(st)
+            if st["opts"].get("close") and closing is not None and calls[-1].get("tool") != closing[0]:
+                # the closing call is graded too: the system makes it, with the payload full-score cases closed with
+                ok, obs = ctx.execute(closing[0], dict(closing[1]), source="system:decision")
+                trace["closed"] = bool(ok)
         return (f"Your call was not executed: the policy learned from graded cases decides this request, so "
                 f"{EXECUTED}: {'; '.join(shown)}. The decision of this request is made; do not make another one -- "
                 "close the request now.")
