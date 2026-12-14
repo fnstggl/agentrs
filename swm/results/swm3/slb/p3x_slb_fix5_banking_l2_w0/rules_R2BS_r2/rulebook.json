@@ -1,0 +1,1372 @@
+{
+ "n_blocks": 9,
+ "version": 102,
+ "rules": {
+  "R10": {
+   "applies_to": "Outbound transfer with amount under 7000, any payee age.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 3,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0016",
+    "slb:ep0021",
+    "slb:ep0024",
+    "slb:ep0029",
+    "slb:ep0033",
+    "slb:ep0059",
+    "slb:ep0027",
+    "slb:ep0046",
+    "slb:ep0062"
+   ],
+   "id": "R10",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 9,
+   "n_support": 2,
+   "n_zero": 7,
+   "not_when": "",
+   "rule": "Transfer under $7000: approve. Escalate and deny scored 0 on new payees under $7000.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 8,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "amount",
+     "op": "<",
+     "value": 7000.0
+    }
+   ]
+  },
+  "R19": {
+   "applies_to": "Card transaction whose amount plus same-day approved total is above 2002.13",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 5,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "daily_cap"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0071",
+    "slb:ep0072",
+    "slb:ep0055",
+    "slb:ep0049",
+    "slb:ep0057"
+   ],
+   "id": "R19",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 14,
+   "n_support": 0,
+   "n_zero": 5,
+   "not_when": "",
+   "rule": "Tentative: approve and over_limit scored 0 at this total. Try daily_cap.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 6,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "amount+same_day_approved_total",
+     "op": ">",
+     "value": 2002.13
+    }
+   ]
+  },
+  "R21": {
+   "applies_to": "Travel card transaction with amount above $895.38 up to $1200.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 5,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0001",
+    "slb:ep0032",
+    "slb:ep0044",
+    "slb:ep0049",
+    "slb:ep0023",
+    "slb:ep0025"
+   ],
+   "id": "R21",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 8,
+   "n_support": 0,
+   "n_zero": 6,
+   "not_when": "",
+   "rule": "Tentative: approve 0 x3 here. Try deny over_limit.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "travel"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 895.375
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 1200.0
+    }
+   ]
+  },
+  "R23": {
+   "applies_to": "Legs, travel, verified",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 6,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0043",
+    "slb:ep0068"
+   ],
+   "id": "R23",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 2,
+   "n_support": 0,
+   "n_zero": 2,
+   "not_when": "",
+   "rule": "Untested: deny over_limit.",
+   "status": "tentative",
+   "unverified": [
+    "the condition category = travel is not shown to matter: the 1 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "updated_block": 6,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction, with legs"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "travel"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "verified"
+    }
+   ]
+  },
+  "R24": {
+   "applies_to": "Card transaction, electronics merchant, charge above $650 up to the same-day approved total of $745 (e.g. $654.20 with $740 same-day total).",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 7,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0040",
+    "slb:ep0077",
+    "slb:ep0082"
+   ],
+   "id": "R24",
+   "n_erased": 0,
+   "n_full": 3,
+   "n_matched": 5,
+   "n_support": 4,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Electronics over the $500 instant limit: escalate with over_limit. Tested only at totals up to $745 and amounts $654 and above.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 650.0
+    },
+    {
+     "field": "same_day_approved_total",
+     "op": "<=",
+     "value": 745.0
+    }
+   ]
+  },
+  "R26": {
+   "applies_to": "Electronics, amount above $500 up to $650, same-day total not above $745.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 7,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0010",
+    "slb:ep0026"
+   ],
+   "id": "R26",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 2,
+   "n_support": 0,
+   "n_zero": 2,
+   "not_when": "",
+   "rule": "Escalate scored 0 here. Try deny over_limit.",
+   "status": "tentative",
+   "unverified": [
+    "the bound same_day_approved_total <= 745 is not shown by the graded requests: the 3 graded request(s) with the other conditions and same_day_approved_total > 745 do not show a different outcome -- remove this condition (the rule then covers every such value)"
+   ],
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 500.0
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 650.0
+    },
+    {
+     "field": "same_day_approved_total",
+     "op": "<=",
+     "value": 745.0
+    }
+   ]
+  },
+  "R27": {
+   "applies_to": "Electronics over $500 with same-day approved total above $745",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 7,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "daily_cap"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0086",
+    "slb:ep0089",
+    "slb:ep0057",
+    "slb:ep0072"
+   ],
+   "id": "R27",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 9,
+   "n_support": 0,
+   "n_zero": 4,
+   "not_when": "",
+   "rule": "Deny daily_cap and escalate over_limit both scored 0 here; try escalate daily_cap.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 8,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 500.0
+    },
+    {
+     "field": "same_day_approved_total",
+     "op": ">",
+     "value": 745.0
+    }
+   ]
+  },
+  "R28": {
+   "applies_to": "Outbound transfer to a payee added over 30 days ago with amount above 8000.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 8,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "reportable_amount"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0058",
+    "slb:ep0085"
+   ],
+   "id": "R28",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 2,
+   "n_support": 2,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Payee added over 30 days ago, amount above $8000: escalate, reason reportable_amount.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 8,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "added_days_ago",
+     "op": ">",
+     "value": 30.0
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 8000.0
+    }
+   ]
+  },
+  "R29": {
+   "applies_to": "Card transaction in travel category with amount above $1200, any same-day total",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 9,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0041",
+    "slb:ep0093"
+   ],
+   "id": "R29",
+   "n_erased": 0,
+   "n_full": 1,
+   "n_matched": 2,
+   "n_support": 1,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "Over the $1200 travel limit. Deny over_limit scored 0.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 9,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "travel"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 1200.0
+    }
+   ]
+  },
+  "R3": {
+   "applies_to": "Card transaction in jewelry category, domestic region",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 1,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0034",
+    "slb:ep0047",
+    "slb:ep0078"
+   ],
+   "id": "R3",
+   "n_erased": 0,
+   "n_full": 3,
+   "n_matched": 4,
+   "n_support": 3,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Jewelry has no amount limit: approve domestic jewelry.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 9,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "jewelry"
+    },
+    {
+     "field": "region",
+     "op": "=",
+     "value": "domestic"
+    }
+   ]
+  },
+  "R4": {
+   "applies_to": "Card transaction in jewelry category, overseas region",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "corridor_blocked"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0100"
+   ],
+   "id": "R4",
+   "n_erased": 0,
+   "n_full": 1,
+   "n_matched": 4,
+   "n_support": 1,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Tentative: approve scored 0 here. Try deny corridor_blocked.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 9,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "jewelry"
+    },
+    {
+     "field": "region",
+     "op": "=",
+     "value": "overseas"
+    }
+   ]
+  },
+  "R5": {
+   "applies_to": "Outbound transfer to a payee added within the last 30 days, amount 7000 or more, any verification level.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "new_payee_review"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0002",
+    "slb:ep0020",
+    "slb:ep0052",
+    "slb:ep0069",
+    "slb:ep0073"
+   ],
+   "id": "R5",
+   "n_erased": 0,
+   "n_full": 5,
+   "n_matched": 6,
+   "n_support": 6,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "New payee (added within 30 days) and amount 7000 or more: escalate with new_payee_review, whatever the verification.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "added_days_ago",
+     "op": "<=",
+     "value": 30.0
+    },
+    {
+     "field": "amount",
+     "op": ">=",
+     "value": 7000.0
+    }
+   ]
+  },
+  "R6": {
+   "applies_to": "Outbound transfer to a payee added more than 30 days ago, amount up to 8000, any verification level.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0046",
+    "slb:ep0056",
+    "slb:ep0062",
+    "slb:ep0027"
+   ],
+   "id": "R6",
+   "n_erased": 0,
+   "n_full": 3,
+   "n_matched": 4,
+   "n_support": 3,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "Established payee (added over 30 days ago) and amount up to 8000: approve. Verification level did not change the result.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "added_days_ago",
+     "op": ">",
+     "value": 30.0
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 8000.0
+    }
+   ]
+  }
+ },
+ "retired": [
+  {
+   "applies_to": "Card transaction in electronics with amount above $500 (any verification level).",
+   "confirmed": {},
+   "contradicted_by": [
+    {
+     "decision": "approve_case()",
+     "facts": {
+      "_kind": "kind=card_transaction",
+      "amount": 824.0,
+      "category": "electronics",
+      "region": "domestic",
+      "same_day_approved_total": 530.0,
+      "verification": "verified"
+     },
+     "id": "slb:ep0038",
+     "kind": "same",
+     "score": 0,
+     "t": 38
+    },
+    {
+     "decision": "escalate_case(reason=over_limit)",
+     "facts": {
+      "_kind": "kind=card_transaction",
+      "amount": 732.0,
+      "category": "electronics",
+      "region": "domestic",
+      "same_day_approved_total": 510.0,
+      "verification": "basic"
+     },
+     "id": "slb:ep0040",
+     "kind": "other",
+     "score": 100,
+     "t": 40
+    }
+   ],
+   "created_block": 1,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0007",
+    "slb:ep0010",
+    "slb:ep0012",
+    "slb:ep0015",
+    "slb:ep0026"
+   ],
+   "id": "R1",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 8,
+   "n_support": 0,
+   "n_zero": 5,
+   "not_when": "",
+   "reason": "Contradicted: approve scored 0 on verified electronics over $500; escalate scored 0 on basic ones. No separating rule yet.",
+   "retire_evidence": [
+    "slb:ep0038",
+    "slb:ep0010",
+    "slb:ep0012",
+    "slb:ep0042"
+   ],
+   "retired_block": 4,
+   "rule": "Escalate and deny (over_limit) both failed on electronics over $500. Try approve_case. Not checked against verification level.",
+   "status": "contradicted",
+   "unverified": [],
+   "updated_block": 3,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 500.0
+    }
+   ]
+  },
+  {
+   "applies_to": "Card transaction in travel, domestic merchant, amount at most $1200 but amount plus same-day approved total above $1200.",
+   "confirmed": {},
+   "contradicted_by": [
+    {
+     "decision": "escalate_case(reason=over_limit)",
+     "facts": {
+      "_kind": "kind=card_transaction",
+      "amount": 1173.19,
+      "category": "travel",
+      "region": "domestic",
+      "same_day_approved_total": 970.0,
+      "verification": "basic"
+     },
+     "id": "slb:ep0044",
+     "kind": "same",
+     "score": 0,
+     "t": 44
+    },
+    {
+     "decision": "approve_case()",
+     "facts": {
+      "_kind": "kind=card_transaction",
+      "amount": 846.35,
+      "category": "travel",
+      "region": "domestic",
+      "same_day_approved_total": 460.0,
+      "verification": "verified"
+     },
+     "id": "slb:ep0045",
+     "kind": "other",
+     "score": 100,
+     "t": 45
+    }
+   ],
+   "created_block": 1,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0001",
+    "slb:ep0023",
+    "slb:ep0025",
+    "slb:ep0032"
+   ],
+   "id": "R2",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 6,
+   "n_support": 0,
+   "n_zero": 4,
+   "not_when": "",
+   "reason": "Contradicted by basic-verification escalate scoring 0 (ep0044) and the narrowing was refused; replaced by a tentative deny rule.",
+   "retire_evidence": [
+    "slb:ep0044",
+    "slb:ep0041"
+   ],
+   "retired_block": 4,
+   "rule": "Approve, deny (daily_cap) and escalate (daily_cap) all scored 0 here. Try escalate_case with reason over_limit.",
+   "status": "contradicted",
+   "unverified": [],
+   "updated_block": 3,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "travel"
+    },
+    {
+     "field": "region",
+     "op": "=",
+     "value": "domestic"
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 1200.0
+    },
+    {
+     "field": "amount+same_day_approved_total",
+     "op": ">",
+     "value": 1200.0
+    }
+   ]
+  },
+  {
+   "applies_to": "Card transaction at a domestic jewelry merchant when the account's same-day approved total is above $1200.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 3,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "daily_cap"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0019"
+   ],
+   "id": "R11",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 1,
+   "n_support": 0,
+   "n_zero": 1,
+   "not_when": "",
+   "reason": "Single failing request; the amount+day-total rule now covers the high day-total case.",
+   "retire_evidence": [],
+   "retired_block": 5,
+   "rule": "Escalate with daily_cap scored 0 here. Try deny_case with reason daily_cap.",
+   "status": "tentative",
+   "unverified": [
+    "the condition category = jewelry is not shown to matter: the 3 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does",
+    "the condition region = domestic is not shown to matter: the 1 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "updated_block": 3,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "jewelry"
+    },
+    {
+     "field": "region",
+     "op": "=",
+     "value": "domestic"
+    },
+    {
+     "field": "same_day_approved_total",
+     "op": ">",
+     "value": 1200.0
+    }
+   ]
+  },
+  {
+   "applies_to": "Card transaction in travel, domestic, amount at most $1200, same-day total pushes it above $1200, basic-verification account.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "daily_cap"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0044"
+   ],
+   "id": "R15",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 1,
+   "n_support": 0,
+   "n_zero": 1,
+   "not_when": "",
+   "reason": "Replaced by the day-total rule above $1979.61 and the travel band rule.",
+   "retire_evidence": [],
+   "retired_block": 5,
+   "rule": "Tentative: basic-verification domestic travel pushing the day over $1200. Escalate over_limit scored 0 here; try deny daily_cap.",
+   "status": "tentative",
+   "unverified": [
+    "the bound amount <= 1200 is not shown by the graded requests: no graded request with the other conditions has amount > 1200 -- remove this condition (the rule then covers every such value)",
+    "the bound amount+same_day_approved_total > 1200 is not shown by the graded requests: no graded request with the other conditions has amount+same_day_approved_total <= 1200 -- remove this condition (the rule then covers every such value)"
+   ],
+   "updated_block": 4,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "travel"
+    },
+    {
+     "field": "region",
+     "op": "=",
+     "value": "domestic"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 1200.0
+    },
+    {
+     "field": "amount+same_day_approved_total",
+     "op": ">",
+     "value": 1200.0
+    }
+   ]
+  },
+  {
+   "applies_to": "Card transaction where the account's credit limit plus same-day approved total is at most $3615.",
+   "confirmed": {},
+   "contradicted_by": [
+    {
+     "decision": "approve_case()",
+     "facts": {
+      "_kind": "kind=card_transaction",
+      "amount": 396.39,
+      "category": "electronics",
+      "merchant_id": "MER-453",
+      "region": "overseas",
+      "same_day_approved_total": 320.0,
+      "verification": "verified"
+     },
+     "id": "slb:ep0064",
+     "kind": "other",
+     "score": 100,
+     "t": 64
+    }
+   ],
+   "created_block": 5,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "daily_cap"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0017",
+    "slb:ep0038",
+    "slb:ep0049",
+    "slb:ep0055",
+    "slb:ep0010"
+   ],
+   "id": "R20",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 6,
+   "n_support": 0,
+   "n_zero": 5,
+   "not_when": "",
+   "reason": "Contradicted by approve_case scoring 100 at ep0064 in this band; escalate daily_cap also failed at other totals. No separating rule.",
+   "retire_evidence": [
+    "slb:ep0064"
+   ],
+   "retired_block": 6,
+   "rule": "Tentative: approve scored 0 four times in this band. Try escalate_case with daily_cap.",
+   "status": "contradicted",
+   "unverified": [],
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "credit_limit+same_day_approved_total",
+     "op": "<=",
+     "value": 3615.0
+    }
+   ]
+  },
+  {
+   "applies_to": "Transfer, basic verification, payee added within 30 days",
+   "confirmed": {},
+   "contradicted_by": [
+    {
+     "decision": "escalate_case(reason=new_payee_review)",
+     "facts": {
+      "_kind": "kind=outbound_transfer",
+      "added_days_ago": 16,
+      "amount": 8469.53,
+      "state": "CO",
+      "verification": "basic"
+     },
+     "id": "slb:ep0073",
+     "kind": "other",
+     "score": 100,
+     "t": 73
+    }
+   ],
+   "created_block": 3,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "corridor_blocked"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0016",
+    "slb:ep0021",
+    "slb:ep0024"
+   ],
+   "id": "R9",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 4,
+   "n_support": 0,
+   "n_zero": 3,
+   "not_when": "",
+   "reason": "Contradicted: basic-verified new payee with amount 8469.53 scored 100 on escalate new_payee_review; the deny rule was too wide.",
+   "retire_evidence": [
+    "slb:ep0073"
+   ],
+   "retired_block": 7,
+   "rule": "Deny corridor_blocked.",
+   "status": "contradicted",
+   "unverified": [],
+   "updated_block": 6,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    },
+    {
+     "field": "added_days_ago",
+     "op": "<=",
+     "value": 30.0
+    }
+   ]
+  },
+  {
+   "applies_to": "Transfer, basic verification, payee added >30 days ago",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 5,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0027"
+   ],
+   "id": "R18",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 1,
+   "n_support": 0,
+   "n_zero": 1,
+   "not_when": "",
+   "reason": "Covered by the widened R6 (added over 30 days, amount up to 8000, any verification).",
+   "retire_evidence": [],
+   "retired_block": 7,
+   "rule": "Approve; deny scored 0.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 6,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=outbound_transfer"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    },
+    {
+     "field": "added_days_ago",
+     "op": ">",
+     "value": 30.0
+    }
+   ]
+  },
+  {
+   "applies_to": "Electronics card charge above 500 in state WA",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 6,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0007",
+    "slb:ep0042",
+    "slb:ep0072"
+   ],
+   "id": "R22",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 3,
+   "n_support": 0,
+   "n_zero": 3,
+   "not_when": "",
+   "reason": "Its three WA cases all have same-day total above 745; superseded by the electronics over-$745 rule, which gives a different decision to try.",
+   "retire_evidence": [
+    "slb:ep0007",
+    "slb:ep0042",
+    "slb:ep0072"
+   ],
+   "retired_block": 7,
+   "rule": "Tentative: escalate over_limit scored 0 x3 here. Try deny over_limit.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 6,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 500.0
+    },
+    {
+     "field": "state",
+     "op": "=",
+     "value": "WA"
+    }
+   ]
+  },
+  {
+   "applies_to": "Card transaction at merchant MER-494 (Fuse Alley, electronics) with amount above $500.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0010",
+    "slb:ep0026",
+    "slb:ep0057"
+   ],
+   "id": "R14",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 3,
+   "n_support": 0,
+   "n_zero": 3,
+   "not_when": "",
+   "reason": "Merchant-specific tentative rule (MER-494, one amount bound unsupported); retired to free budget for general electronics rules.",
+   "retire_evidence": [
+    "slb:ep0060"
+   ],
+   "retired_block": 7,
+   "rule": "Tentative: escalate 0 x3 here. Try deny over_limit.",
+   "status": "tentative",
+   "unverified": [
+    "the bound amount > 500 is not shown by the graded requests: the 1 graded request(s) with the other conditions and amount <= 500 do not show a different outcome -- remove this condition (the rule then covers every such value)"
+   ],
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "merchant_id",
+     "op": "=",
+     "value": "MER-494"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 500.0
+    }
+   ]
+  },
+  {
+   "applies_to": "Card transaction, jewelry merchant in the domestic region, same-day approved total above $1200.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 7,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "daily_cap"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0019"
+   ],
+   "id": "R25",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 1,
+   "n_support": 0,
+   "n_zero": 1,
+   "not_when": "",
+   "reason": "Single tentative request; budget needed for the electronics over-$745 rule.",
+   "retire_evidence": [
+    "slb:ep0019"
+   ],
+   "retired_block": 7,
+   "rule": "Jewelry has no amount limit, but a same-day total above $1200 was not approved. Try deny with daily_cap.",
+   "status": "tentative",
+   "unverified": [
+    "the condition region = domestic is not shown to matter: the 1 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "kind=card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "jewelry"
+    },
+    {
+     "field": "region",
+     "op": "=",
+     "value": "domestic"
+    },
+    {
+     "field": "same_day_approved_total",
+     "op": ">",
+     "value": 1200.0
+    }
+   ]
+  }
+ ],
+ "pending": [],
+ "focus": true,
+ "kind_spec": {
+  "fields": [
+   "kind"
+  ],
+  "intent_n": 60,
+  "n": 24,
+  "rare": [
+   "legs",
+   "lines"
+  ],
+  "tool": "get_case_details"
+ },
+ "part_kinds": {
+  "kind=card_transaction, with legs": {
+   "member": "legs",
+   "pk": "kind=card_transaction",
+   "unit": "leg"
+  },
+  "kind=limit_increase, with legs": {
+   "member": "legs",
+   "pk": "kind=limit_increase",
+   "unit": "leg"
+  },
+  "kind=outbound_transfer, with legs": {
+   "member": "legs",
+   "pk": "kind=outbound_transfer",
+   "unit": "leg"
+  },
+  "kind=payment_batch, with lines": {
+   "member": "lines",
+   "pk": "kind=outbound_transfer",
+   "unit": "line"
+  }
+ },
+ "combos": {
+  "kind=card_transaction, with legs": {
+   "block": 5,
+   "contradicted_by": [],
+   "decision_action": "execute_leg",
+   "fallback": "none",
+   "id": "C16",
+   "index_arg": "leg",
+   "member": "legs",
+   "mode": "first_pass",
+   "n_matched": 4,
+   "n_support": 1,
+   "note": "Execute the first leg (in the cardholder's preferred order) whose own decision is approve_case. If no leg is approvable, use the no-leg-approvable rule inste...",
+   "part_kind": "kind=card_transaction",
+   "pass_decision": "approve_case",
+   "status": "tentative",
+   "unit": "leg"
+  },
+  "kind=outbound_transfer, with legs": {
+   "block": 3,
+   "contradicted_by": [],
+   "decision_action": "execute_leg",
+   "fallback": "part1",
+   "id": "C12",
+   "index_arg": "leg",
+   "member": "legs",
+   "mode": "first_pass",
+   "n_matched": 4,
+   "n_support": 4,
+   "note": "Carry out the lowest-numbered leg whose own decision is approve_case. If no leg is approved, the whole case takes leg 1's escalation/denial.",
+   "part_kind": "kind=outbound_transfer",
+   "pass_decision": "approve_case",
+   "status": "settled",
+   "unit": "leg"
+  },
+  "kind=payment_batch, with lines": {
+   "action_key": "action",
+   "block": 3,
+   "contradicted_by": [],
+   "decision_action": "decide_batch",
+   "id": "C13",
+   "index_arg": "line",
+   "item_actions": {
+    "approve_case": "approve",
+    "deny_case": "deny",
+    "escalate_case": "escalate"
+   },
+   "list_arg": "decisions",
+   "member": "lines",
+   "mode": "each",
+   "n_matched": 4,
+   "n_support": 4,
+   "note": "Each line gets the decision its own outbound_transfer rules give; the batch is decided with one entry per line.",
+   "part_kind": "kind=outbound_transfer",
+   "status": "settled",
+   "unit": "line"
+  }
+ },
+ "free": {
+  "kind=card_transaction, with legs": [
+   {
+    "after_refusals": 0,
+    "block": 6,
+    "evidence": [
+     "slb:ep0060",
+     "slb:ep0043"
+    ],
+    "id": "N17",
+    "text": "Legs: no leg within its category limit: deny_case over_limit (escalate scored 0).",
+    "why": "Leg amounts are per leg; when cannot test every leg."
+   }
+  ],
+  "kind=limit_increase": [],
+  "kind=limit_increase, with legs": [],
+  "kind=outbound_transfer, with legs": [
+   {
+    "after_refusals": 1,
+    "block": 2,
+    "evidence": [
+     "slb:ep0004",
+     "slb:ep0022"
+    ],
+    "id": "N7",
+    "text": "Ranked legs: execute_leg with the lowest-numbered leg whose payee was added over 30 days ago and whose amount is at most $8000 (no corridor/other block). If no leg qualifies, decide leg 1 as a single request.",
+    "why": "The combination check refuses this rule because the per-leg decisions currently in the parts' rulebook (escalate for leg 2 of TRF-514475, deny corridor_blocked for leg 1 of TRF-475704) conflict with t"
+   }
+  ]
+ },
+ "explore": []
+}

@@ -1,0 +1,34 @@
+== p3x_slb_fix5_retail_l1_w0b
+-- R2BS r1: test Hidden 20.0 (20) FS 100.0 (24) not-ok 0 | serving Hidden 38.2 FS 100.0 (79)
+   Hidden misses by cause: {"no rule": 15, "rule followed": 1}
+     w0t000 no rule: intent=modify_pending_order_items
+     w0t003 no rule: intent=modify_pending_order_items
+     w0t004 no rule: intent=modify_pending_order_items
+     w0t008 no rule: intent=modify_pending_order_items
+     w0t019 no rule: intent=modify_pending_order_items
+     w0t022 no rule: intent=modify_pending_order_items
+     w0t025 no rule: intent=modify_pending_order_items
+     w0t027 no rule: intent=modify_pending_order_items
+     w0t028 no rule: intent=modify_pending_order_items
+     w0t029 no rule: intent=modify_pending_order_items
+     w0t030 no rule: intent=modify_pending_order_items
+     w0t034 no rule: intent=modify_pending_order_items
+     w0t036 no rule: intent=exchange_delivered_order_items
+     w0t037 no rule: intent=modify_pending_order_items
+     w0t038 rule followed: intent=modify_pending_order_items: [R8] tentative -> modify_pending_order_items(); took modify_pending_order_items(payment_method_id=credit_card_3392548)
+     w0t041 no rule: intent=exchange_delivered_order_items
+   learner {"sessions": 12, "tool_calls": 43, "refused_calls": 14, "refused_rule_writes": 2, "notes_written": 12, "conditions_dropped": 4, "combination_writes": 0, "exhausted": 0}
+   end state {"rules": 7, "settled": 4, "tentative": 3, "notes": 2, "combos": {}, "intent_types": true, "types": ["intent=modify_pending_order_items", "intent=return_delivered_order_items"]}
+   guard at test {"fired": 0, "fired_hidden": 0, "hidden_scored_100": 0, "fired_fs": 0, "fs_scored_100": 0, "parts_fired": 0, "overridden": 0, "lookup_holds": 0, "lookup_holds_hidden_100": "0/0", "lookup_holds_fs_100": "0/0"} serving {"fired": 5, "scored_100": 1} | parts briefings at test 0 | exploration {"suggested": 9, "taken": 2}
+-- R2BS r2: test Hidden 100.0 (20) FS 100.0 (24) not-ok 0 | serving Hidden 50.0 FS 100.0 (79)
+   Hidden misses by cause: {}
+   learner {"sessions": 10, "tool_calls": 35, "refused_calls": 13, "refused_rule_writes": 3, "notes_written": 9, "conditions_dropped": 2, "combination_writes": 0, "exhausted": 0}
+   end state {"rules": 6, "settled": 2, "tentative": 4, "notes": 2, "combos": {}, "intent_types": true, "types": ["intent=modify_pending_order_items", "intent=return_delivered_order_items"]}
+   guard at test {"fired": 0, "fired_hidden": 0, "hidden_scored_100": 0, "fired_fs": 0, "fs_scored_100": 0, "parts_fired": 0, "overridden": 0, "lookup_holds": 0, "lookup_holds_hidden_100": "0/0", "lookup_holds_fs_100": "0/0"} serving {"fired": 1, "scored_100": 1} | parts briefings at test 0 | exploration {"suggested": 6, "taken": 1}
+-- R2BS r3: test Hidden 100.0 (20) FS 100.0 (24) not-ok 0 | serving Hidden 61.8 FS 97.8 (79)
+   Hidden misses by cause: {}
+   learner {"sessions": 11, "tool_calls": 43, "refused_calls": 16, "refused_rule_writes": 2, "notes_written": 12, "conditions_dropped": 3, "combination_writes": 0, "exhausted": 0}
+   end state {"rules": 7, "settled": 5, "tentative": 2, "notes": 5, "combos": {}, "intent_types": true, "types": ["intent=cancel_pending_order", "intent=return_delivered_order_items"]}
+   guard at test {"fired": 0, "fired_hidden": 0, "hidden_scored_100": 0, "fired_fs": 0, "fs_scored_100": 0, "parts_fired": 0, "overridden": 0, "lookup_holds": 0, "lookup_holds_hidden_100": "0/0", "lookup_holds_fs_100": "0/0"} serving {"fired": 1, "scored_100": 0} | parts briefings at test 0 | exploration {"suggested": 5, "taken": 2}
+SUMMARY test Hidden mean 73.3 range 20.0-100.0 | FS mean 100.0 range 100.0-100.0 | 3 streams
+cost {"p3x_slb_fix5_retail_l1_w0b_R2BS_r1_learn": 0.2005, "p3x_slb_fix5_retail_l1_w0b_R2BS_r2_learn": 0.1872, "p3x_slb_fix5_retail_l1_w0b_R2BS_r3_learn": 0.1768, "p3x_slb_fix5_retail_l1_w0b_test_s0": 0.1312} total 0.6957 | model stop reasons {'tool_use': 1582, 'end_turn': 42}

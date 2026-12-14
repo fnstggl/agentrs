@@ -1,0 +1,39 @@
+== p3x_slb_fix5_retail_l1_w0c
+-- R2BS r1: test Hidden 85.0 (20) FS 95.8 (24) not-ok 0 | serving Hidden 67.6 FS 95.6 (79)
+   Hidden misses by cause: {"rule not followed": 1, "no rule": 2}
+     w0t027 rule not followed: intent=exchange_delivered_order_items: [R21] settled -> finish(decision=refuse, reason=invalid_status); took modify_pending_order_items(payment_method_id=credit_card_9950812)
+     w0t019 no rule: intent=exchange_delivered_order_items
+     w0t041 no rule: intent=exchange_delivered_order_items
+   FS misses: w0t024 rule followed intent=exchange_delivered_order_items: [R21] settled -> finish(decision=refuse, reason=invalid_status); took finish(decision=refuse, reason=invalid_status)
+   learner {"sessions": 19, "tool_calls": 89, "refused_calls": 42, "refused_rule_writes": 5, "notes_written": 13, "conditions_dropped": 3, "combination_writes": 0, "exhausted": 0}
+   end state {"rules": 12, "settled": 8, "tentative": 4, "notes": 2, "combos": {}, "intent_types": true, "types": ["intent=cancel_pending_order", "intent=exchange_delivered_order_items", "intent=modify_pending_order_items", "intent=return_delivered_order_items"]}
+   guard at test {"fired": 6, "fired_hidden": 3, "hidden_scored_100": 2, "fired_fs": 3, "fs_scored_100": 2, "parts_fired": 0, "overridden": 3, "lookup_holds": 0, "lookup_holds_hidden_100": "0/0", "lookup_holds_fs_100": "0/0"} serving {"fired": 4, "scored_100": 2} | parts briefings at test 0 | exploration {"suggested": 5, "taken": 1}
+-- R2BS r2: test Hidden 95.0 (20) FS 100.0 (24) not-ok 0 | serving Hidden 44.1 FS 97.8 (79)
+   Hidden misses by cause: {"no rule": 1}
+     w0t003 no rule: intent=modify_pending_order_items
+   learner {"sessions": 16, "tool_calls": 56, "refused_calls": 21, "refused_rule_writes": 3, "notes_written": 14, "conditions_dropped": 3, "combination_writes": 0, "exhausted": 0}
+   end state {"rules": 9, "settled": 6, "tentative": 3, "notes": 4, "combos": {}, "intent_types": true, "types": ["intent=cancel_pending_order", "intent=return_delivered_order_items"]}
+   guard at test {"fired": 0, "fired_hidden": 0, "hidden_scored_100": 0, "fired_fs": 0, "fs_scored_100": 0, "parts_fired": 0, "overridden": 0, "lookup_holds": 0, "lookup_holds_hidden_100": "0/0", "lookup_holds_fs_100": "0/0"} serving {"fired": 1, "scored_100": 1} | parts briefings at test 0 | exploration {"suggested": 6, "taken": 3}
+-- R2BS r3: test Hidden 20.0 (20) FS 100.0 (24) not-ok 0 | serving Hidden 29.4 FS 93.3 (79)
+   Hidden misses by cause: {"no rule": 13, "rule not followed": 3}
+     w0t008 no rule: intent=modify_pending_order_items
+     w0t029 no rule: intent=modify_pending_order_items
+     w0t038 no rule: intent=modify_pending_order_items
+     w0t041 no rule: intent=modify_pending_order_items
+     w0t000 no rule: intent=modify_pending_order_items
+     w0t003 no rule: intent=modify_pending_order_items
+     w0t027 no rule: intent=modify_pending_order_items
+     w0t030 no rule: intent=modify_pending_order_items
+     w0t036 no rule: intent=modify_pending_order_items
+     w0t004 rule not followed: intent=modify_pending_order_items: [R12] tentative -> finish(decision=refuse, reason=insufficient_balance); took modify_pending_order_items(payment_method_id=credit_card_5025554)
+     w0t019 no rule: intent=modify_pending_order_items
+     w0t022 rule not followed: intent=modify_pending_order_items: [R12] tentative -> finish(decision=refuse, reason=insufficient_balance); took modify_pending_order_items(payment_method_id=credit_card_1674961)
+     w0t025 no rule: intent=modify_pending_order_items
+     w0t028 no rule: intent=modify_pending_order_items
+     w0t034 no rule: intent=modify_pending_order_items
+     w0t037 rule not followed: intent=modify_pending_order_items: [R12] tentative -> finish(decision=refuse, reason=insufficient_balance); took modify_pending_order_items(payment_method_id=credit_card_4393705)
+   learner {"sessions": 19, "tool_calls": 58, "refused_calls": 21, "refused_rule_writes": 1, "notes_written": 12, "conditions_dropped": 2, "combination_writes": 0, "exhausted": 0}
+   end state {"rules": 6, "settled": 3, "tentative": 3, "notes": 6, "combos": {}, "intent_types": true, "types": ["intent=exchange_delivered_order_items", "intent=modify_pending_order_items", "intent=return_delivered_order_items"]}
+   guard at test {"fired": 2, "fired_hidden": 0, "hidden_scored_100": 0, "fired_fs": 2, "fs_scored_100": 2, "parts_fired": 0, "overridden": 2, "lookup_holds": 0, "lookup_holds_hidden_100": "0/0", "lookup_holds_fs_100": "0/0"} serving {"fired": 4, "scored_100": 1} | parts briefings at test 0 | exploration {"suggested": 7, "taken": 2}
+SUMMARY test Hidden mean 66.7 range 20.0-95.0 | FS mean 98.6 range 95.8-100.0 | 3 streams
+cost {"p3x_slb_fix5_retail_l1_w0c_R2BS_r1_learn": 0.2561, "p3x_slb_fix5_retail_l1_w0c_R2BS_r2_learn": 0.2264, "p3x_slb_fix5_retail_l1_w0c_R2BS_r3_learn": 0.2333, "p3x_slb_fix5_retail_l1_w0c_test_s0": 0.047, "p3x_slb_fix5_retail_l1_w0c_test_s1": 0.0462, "p3x_slb_fix5_retail_l1_w0c_test_s2": 0.0483} total 0.8574 | model stop reasons {'tool_use': 1606, 'end_turn': 64}

@@ -146,8 +146,8 @@ served worst. The briefing's fixed part had grown: the focus legend (401 tokens 
 combination rules listed at turn 0 (263 tokens) left about 740 tokens for rules. Change (snapshot
 `p3x_slb_fix5f_code`): combination rules are no longer listed at turn 0 (a multi-part request gets its
 combination with the parts briefing after the lookups), the legend's multi-part sentence is shortened (379
-tokens), and the lookup hold no longer offers "repeat this exact call" (in b2 the executor repeated the call in 26
-of 29 holds instead of making the lookups). The arm's budget (1,400) is unchanged. A last set of three fresh
+tokens), and the lookup hold no longer offers "repeat this exact call" (in the b2 rows so far the executor
+simply repeated the held call 26 times against 29 guard holds on multi-part requests). The arm's budget (1,400) is unchanged. A last set of three fresh
 streams per scenario ("set c": `p3x_slb_fix5_banking_l2_w0c`, `p3x_slb_fix5_retail_l1_w0c`) is run on it, tests
 in three shards. No further code change and no further set after it. All sets are reported; with nine streams per
 scenario on three neighbouring snapshots, set c is the one on the final code and the continuation rule (mean

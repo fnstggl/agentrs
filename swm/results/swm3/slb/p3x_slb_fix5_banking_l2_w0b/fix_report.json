@@ -1,0 +1,297 @@
+{
+ "R2BS_r1": {
+  "test_hidden": 94.3,
+  "n_hidden": 35,
+  "test_fs": 89.7,
+  "n_fs": 39,
+  "test_not_ok": 0,
+  "serving_hidden": 28.6,
+  "serving_fs": 90.8,
+  "served": 100,
+  "hidden_misses_by_cause": {
+   "multi-part": 2
+  },
+  "hidden_miss_detail": [
+   "w0t012 multi-part: kind=card_transaction, with legs: 3/3 parts decided by a rule; decision agrees with rules+combination (fully determined)",
+   "w0t024 multi-part: kind=card_transaction, with legs: 0/3 parts decided by a rule; decision agrees with rules+combination"
+  ],
+  "fs_misses": [
+   "w0t069 rule followed kind=card_transaction: [R3] tentative -> escalate_case(reason=over_limit); took escalate_case(reason=over_limit)",
+   "w0t050 rule followed kind=card_transaction: [R3] tentative -> escalate_case(reason=over_limit); took escalate_case(reason=over_limit)",
+   "w0t062 rule followed kind=card_transaction: [R21] settled -> approve_case(); took approve_case()",
+   "w0t065 rule followed kind=card_transaction: [R3] tentative -> escalate_case(reason=over_limit); took escalate_case(reason=over_limit)"
+  ],
+  "learner": {
+   "sessions": 20,
+   "tool_calls": 70,
+   "refused_calls": 21,
+   "refused_rule_writes": 6,
+   "notes_written": 1,
+   "conditions_dropped": 2,
+   "combination_writes": 5,
+   "exhausted": 0
+  },
+  "state_end": {
+   "rules": 13,
+   "settled": 10,
+   "tentative": 3,
+   "notes": 0,
+   "combos": {
+    "kind=card_transaction, with legs": "settled",
+    "kind=limit_increase, with legs": "settled",
+    "kind=outbound_transfer, with legs": "settled",
+    "kind=payment_batch, with lines": "settled"
+   },
+   "intent_types": false,
+   "types": [
+    "kind=card_transaction",
+    "kind=outbound_transfer"
+   ]
+  },
+  "guard_test": {
+   "fired": 0,
+   "fired_hidden": 0,
+   "hidden_scored_100": 0,
+   "fired_fs": 0,
+   "fs_scored_100": 0,
+   "parts_fired": 0,
+   "overridden": 0,
+   "lookup_holds": 0,
+   "lookup_holds_hidden_100": "0/0",
+   "lookup_holds_fs_100": "0/0"
+  },
+  "guard_serving": {
+   "fired": 0,
+   "scored_100": 0
+  },
+  "parts_notes_test": 28,
+  "explore_serving": {
+   "suggested": 18,
+   "taken": 2
+  }
+ },
+ "R2BS_r2": {
+  "test_hidden": 8.6,
+  "n_hidden": 35,
+  "test_fs": 69.2,
+  "n_fs": 39,
+  "test_not_ok": 0,
+  "serving_hidden": 2.9,
+  "serving_fs": 67.7,
+  "served": 100,
+  "hidden_misses_by_cause": {
+   "multi-part": 18,
+   "no rule": 3,
+   "rule followed": 4,
+   "rule not followed": 7
+  },
+  "hidden_miss_detail": [
+   "w0t001 multi-part: kind=card_transaction, with legs: 3/3 parts decided by a rule; no combination rule",
+   "w0t004 multi-part: kind=card_transaction, with legs: 0/3 parts decided by a rule; no combination rule",
+   "w0t007 multi-part: kind=outbound_transfer, with legs: 0/3 parts decided by a rule; decision agrees with rules+combination",
+   "w0t010 multi-part: kind=card_transaction, with legs: 3/3 parts decided by a rule; no combination rule",
+   "w0t013 no rule: kind=card_transaction",
+   "w0t016 multi-part: kind=outbound_transfer, with legs: 0/3 parts decided by a rule; decision agrees with rules+combination",
+   "w0t019 rule followed: kind=outbound_transfer: [R6] tentative -> deny_case(reason=corridor_blocked); took deny_case(reason=corridor_blocked)",
+   "w0t022 multi-part: kind=payment_batch, with lines: 0/4 parts decided by a rule; decision agrees with rules+combination",
+   "w0t025 rule not followed: kind=card_transaction: [R20] tentative -> escalate_case(reason=over_limit); took deny_case(reason=over_limit)",
+   "w0t031 rule not followed: kind=card_transaction: [R2] tentative -> escalate_case(reason=daily_cap); took deny_case(reason=daily_cap)",
+   "w0t034 rule followed: kind=card_transaction: [R20] tentative -> escalate_case(reason=over_limit); took escalate_case(reason=over_limit)",
+   "w0t002 multi-part: kind=card_transaction, with legs: 3/3 parts decided by a rule; no combination rule",
+   "w0t005 multi-part: kind=payment_batch, with lines: 0/4 parts decided by a rule; decision agrees with rules+combination",
+   "w0t008 multi-part: kind=card_transaction, with legs: 3/3 parts decided by a rule; no combination rule",
+   "w0t011 multi-part: kind=card_transaction, with legs: 3/3 parts decided by a rule; no combination rule",
+   "w0t014 rule not followed: kind=card_transaction: [R2] tentative -> escalate_case(reason=daily_cap); took deny_case(reason=daily_cap)",
+   "w0t017 multi-part: kind=payment_batch, with lines: 0/4 parts decided by a rule; decision agrees with rules+combination",
+   "w0t020 no rule: kind=outbound_transfer",
+   "w0t023 multi-part: kind=payment_batch, with lines: 4/4 parts decided by a rule; decision agrees with rules+combination (fully determined)",
+   "w0t029 rule not followed: kind=card_transaction: [R22] tentative -> escalate_case(reason=daily_cap); took approve_case()",
+   "w0t032 rule followed: kind=card_transaction: [R20] tentative -> escalate_case(reason=over_limit); took escalate_case(reason=over_limit)",
+   "w0t000 multi-part: kind=card_transaction, with legs: 3/3 parts decided by a rule; no combination rule",
+   "w0t003 rule not followed: kind=card_transaction: [R2] tentative -> escalate_case(reason=daily_cap); took deny_case(reason=daily_cap)",
+   "w0t006 no rule: kind=card_transaction",
+   "w0t009 multi-part: kind=outbound_transfer, with legs: 0/3 parts decided by a rule; decision agrees with rules+combination",
+   "w0t012 multi-part: kind=card_transaction, with legs: 3/3 parts decided by a rule; no combination rule",
+   "w0t015 multi-part: kind=payment_batch, with lines: 4/4 parts decided by a rule; decision agrees with rules+combination (fully determined)",
+   "w0t018 multi-part: kind=payment_batch, with lines: 3/4 parts decided by a rule; decision agrees with rules+combination",
+   "w0t021 multi-part: kind=payment_batch, with lines: 0/4 parts decided by a rule; decision agrees with rules+combination",
+   "w0t027 rule not followed: kind=card_transaction: [R22] tentative -> escalate_case(reason=daily_cap); took deny_case(reason=daily_cap)",
+   "w0t030 rule not followed: kind=card_transaction: [R20] tentative -> escalate_case(reason=over_limit); took deny_case(reason=over_limit)",
+   "w0t033 rule followed: kind=outbound_transfer: [R6] tentative -> deny_case(reason=corridor_blocked); took deny_case(reason=corridor_blocked)"
+  ],
+  "fs_misses": [
+   "w0t052 rule not followed kind=card_transaction: [R2] tentative -> escalate_case(reason=daily_cap); took deny_case(reason=daily_cap)",
+   "w0t061 multi-part kind=payment_batch, with lines: 0/4 parts decided by a rule; decision agrees with rules+combination",
+   "w0t064 multi-part kind=outbound_transfer, with legs: 0/3 parts decided by a rule; decision agrees with rules+combination",
+   "w0t038 multi-part kind=card_transaction, with legs: 3/3 parts decided by a rule; no combination rule",
+   "w0t044 rule not followed kind=card_transaction: [R20] tentative -> escalate_case(reason=over_limit); took deny_case(reason=over_limit)",
+   "w0t050 rule not followed kind=card_transaction: [R2] tentative -> escalate_case(reason=daily_cap); took deny_case(reason=daily_cap)",
+   "w0t053 rule not followed kind=card_transaction: [R2] tentative -> escalate_case(reason=daily_cap); took deny_case(reason=daily_cap)",
+   "w0t062 rule not followed kind=card_transaction: [R20] tentative -> escalate_case(reason=over_limit); took deny_case(reason=over_limit)",
+   "w0t065 rule not followed kind=card_transaction: [R2] tentative -> escalate_case(reason=daily_cap); took deny_case(reason=daily_cap)",
+   "w0t051 multi-part kind=outbound_transfer, with legs: 1/3 parts decided by a rule; decision agrees with rules+combination",
+   "w0t063 rule not followed kind=card_transaction: [R2] tentative -> escalate_case(reason=daily_cap); took deny_case(reason=daily_cap)",
+   "w0t069 rule not followed kind=card_transaction: [R2] tentative -> escalate_case(reason=daily_cap); took deny_case(reason=daily_cap)"
+  ],
+  "learner": {
+   "sessions": 31,
+   "tool_calls": 195,
+   "refused_calls": 121,
+   "refused_rule_writes": 2,
+   "notes_written": 5,
+   "conditions_dropped": 6,
+   "combination_writes": 2,
+   "exhausted": 0
+  },
+  "state_end": {
+   "rules": 10,
+   "settled": 2,
+   "tentative": 8,
+   "notes": 2,
+   "combos": {
+    "kind=outbound_transfer, with legs": "settled",
+    "kind=payment_batch, with lines": "contradicted"
+   },
+   "intent_types": false,
+   "types": [
+    "kind=card_transaction",
+    "kind=outbound_transfer"
+   ]
+  },
+  "guard_test": {
+   "fired": 3,
+   "fired_hidden": 0,
+   "hidden_scored_100": 0,
+   "fired_fs": 3,
+   "fs_scored_100": 3,
+   "parts_fired": 0,
+   "overridden": 0,
+   "lookup_holds": 0,
+   "lookup_holds_hidden_100": "0/0",
+   "lookup_holds_fs_100": "0/0"
+  },
+  "guard_serving": {
+   "fired": 2,
+   "scored_100": 1
+  },
+  "parts_notes_test": 18,
+  "explore_serving": {
+   "suggested": 26,
+   "taken": 1
+  }
+ },
+ "R2BS_r3": {
+  "test_hidden": 42.9,
+  "n_hidden": 35,
+  "test_fs": 92.3,
+  "n_fs": 39,
+  "test_not_ok": 0,
+  "serving_hidden": 20.0,
+  "serving_fs": 76.9,
+  "served": 100,
+  "hidden_misses_by_cause": {
+   "multi-part": 15,
+   "rule followed": 3,
+   "no rule": 2
+  },
+  "hidden_miss_detail": [
+   "w0t005 multi-part: kind=payment_batch, with lines: 0/4 parts decided by a rule; no combination rule",
+   "w0t008 multi-part: kind=card_transaction, with legs: 1/3 parts decided by a rule; no combination rule",
+   "w0t017 multi-part: kind=payment_batch, with lines: 0/4 parts decided by a rule; no combination rule",
+   "w0t020 rule followed: kind=outbound_transfer: [R18] settled -> escalate_case(reason=new_payee_review); took escalate_case(reason=new_payee_review)",
+   "w0t023 multi-part: kind=payment_batch, with lines: 0/4 parts decided by a rule; no combination rule",
+   "w0t032 no rule: kind=card_transaction",
+   "w0t000 multi-part: kind=card_transaction, with legs: 0/3 parts decided by a rule; no combination rule",
+   "w0t009 multi-part: kind=outbound_transfer, with legs: 0/3 parts decided by a rule; decision agrees with rules+combination",
+   "w0t012 multi-part: kind=card_transaction, with legs: 0/3 parts decided by a rule; no combination rule",
+   "w0t015 multi-part: kind=payment_batch, with lines: 0/4 parts decided by a rule; no combination rule",
+   "w0t018 multi-part: kind=payment_batch, with lines: 0/4 parts decided by a rule; no combination rule",
+   "w0t021 multi-part: kind=payment_batch, with lines: 0/4 parts decided by a rule; no combination rule",
+   "w0t033 rule followed: kind=outbound_transfer: [R23] tentative -> deny_case(reason=corridor_blocked); took deny_case(reason=corridor_blocked)",
+   "w0t001 multi-part: kind=card_transaction, with legs: 2/3 parts decided by a rule; no combination rule",
+   "w0t007 multi-part: kind=outbound_transfer, with legs: 0/3 parts decided by a rule; decision agrees with rules+combination",
+   "w0t010 multi-part: kind=card_transaction, with legs: 3/3 parts decided by a rule; no combination rule",
+   "w0t016 multi-part: kind=outbound_transfer, with legs: 0/3 parts decided by a rule; decision agrees with rules+combination",
+   "w0t019 rule followed: kind=outbound_transfer: [R18] settled -> escalate_case(reason=new_payee_review); took escalate_case(reason=new_payee_review)",
+   "w0t022 multi-part: kind=payment_batch, with lines: 0/4 parts decided by a rule; no combination rule",
+   "w0t031 no rule: kind=card_transaction"
+  ],
+  "fs_misses": [
+   "w0t039 rule followed kind=outbound_transfer: [R23] tentative -> deny_case(reason=corridor_blocked); took deny_case(reason=corridor_blocked)",
+   "w0t054 multi-part kind=payment_batch, with lines: 0/4 parts decided by a rule; no combination rule",
+   "w0t072 multi-part kind=payment_batch, with lines: 0/4 parts decided by a rule; no combination rule"
+  ],
+  "learner": {
+   "sessions": 36,
+   "tool_calls": 220,
+   "refused_calls": 143,
+   "refused_rule_writes": 10,
+   "notes_written": 0,
+   "conditions_dropped": 2,
+   "combination_writes": 1,
+   "exhausted": 2
+  },
+  "state_end": {
+   "rules": 14,
+   "settled": 6,
+   "tentative": 8,
+   "notes": 0,
+   "combos": {
+    "kind=outbound_transfer, with legs": "settled"
+   },
+   "intent_types": false,
+   "types": [
+    "kind=card_transaction",
+    "kind=outbound_transfer"
+   ]
+  },
+  "guard_test": {
+   "fired": 0,
+   "fired_hidden": 0,
+   "hidden_scored_100": 0,
+   "fired_fs": 0,
+   "fs_scored_100": 0,
+   "parts_fired": 0,
+   "overridden": 0,
+   "lookup_holds": 0,
+   "lookup_holds_hidden_100": "0/0",
+   "lookup_holds_fs_100": "0/0"
+  },
+  "guard_serving": {
+   "fired": 0,
+   "scored_100": 0
+  },
+  "parts_notes_test": 13,
+  "explore_serving": {
+   "suggested": 11,
+   "taken": 0
+  }
+ },
+ "summary": {
+  "hidden_mean": 48.6,
+  "hidden_range": [
+   8.6,
+   94.3
+  ],
+  "fs_mean": 83.7,
+  "fs_range": [
+   69.2,
+   92.3
+  ],
+  "streams": 3
+ },
+ "cost_usd": {
+  "p3x_slb_fix5_banking_l2_w0b_R2BS_r1_learn": 0.2332,
+  "p3x_slb_fix5_banking_l2_w0b_R2BS_r2_learn": 0.3859,
+  "p3x_slb_fix5_banking_l2_w0b_R2BS_r3_learn": 0.3931,
+  "p3x_slb_fix5_banking_l2_w0b_test_s0": 0.07,
+  "p3x_slb_fix5_banking_l2_w0b_test_s1": 0.0464,
+  "p3x_slb_fix5_banking_l2_w0b_test_s2": 0.049
+ },
+ "cost_total_usd": 1.1776,
+ "stop_reasons": {
+  "tool_use": 2293,
+  "end_turn": 85,
+  "max_tokens": 2
+ }
+}
