@@ -79,7 +79,10 @@ def main() -> None:
         for q in json.load(open(f)):
             tags[str(q["question_id"])] = list(q.get("knowledge_dependencies") or [])
     classes = [tuple(c.split("=")) for c in a.classes.split(",") if c]
-    runs = {arm: {d.name[len(arm):]: r for d in sorted(ROOT.glob(arm + "*")) if (r := load(d))} for arm in (a.base, a.new)}
+    # an arm prefix may contain "?" (e.g. c7?dbpre_): runs are then paired by their name with the arm token removed
+    tok = {a.base: a.base.split("db")[-1].strip("_"), a.new: a.new.split("db")[-1].strip("_")} if "?" in a.base else None
+    runs = {arm: {(d.name.replace(tok[arm], "", 1) if tok else d.name[len(arm):]): r
+                  for d in sorted(ROOT.glob(arm + "*")) if d.is_dir() and (r := load(d))} for arm in (a.base, a.new)}
     res = {}
     for arm in (a.base, a.new):
         R = runs[arm]

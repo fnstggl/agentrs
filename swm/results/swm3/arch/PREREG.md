@@ -185,3 +185,16 @@ task) AND at least 5 of 6 pairs positive; a pooled difference within +-0.10 is "
 its sign and the number of positive pairs); "gap closed" needs the new arm's gap at or under 1 instance in 40 per run
 on average. A run that dies on a provider error or persistent refusal is restarted from the beginning (3 attempts);
 no rewording, no fallback model.
+
+**Round 7, second confirmation (written after the first was read; a post-hoc iteration, labelled as such).** The first
+confirmation showed the layer was barely built: the learner proposed 12 view versions in six runs, 7 were verified,
+and views were used in 30 of 240 requests. One change, behind its own switch (`cover`): a KNOWLEDGE write that states
+something about a field of a MAP entity that no definition covers is still written, and its tool result (and the
+layer status in the next material) names those fields and says the fact acts only as a definition. Nothing else
+changes; no dev run was made for it. `database_exploration`, default 40 instances, permutations 12 and 13 (unused),
+pre = current system, new = `arch=semantic,cover`, three runs per arm per order in three waves of four runs (the VM
+disk holds four database copies at a time; the first confirmation was run the same way, not "all twelve together"
+as written above). Same read-outs and the same rules as the first confirmation; in addition the number of view
+versions proposed / verified and the share of requests answered through a view, against the first confirmation's
+12 / 7 and 30 of 240. If the layer is again used in under a quarter of the requests, the reward comparison says
+nothing about the layer and is reported as such.

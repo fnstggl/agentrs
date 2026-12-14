@@ -412,6 +412,14 @@ class MemoryTools:
         if old and old.get("ok") and old.get("last") != "bad":   # confirmations survive a rewrite, a dispute is cleared
             entry.update(ok=old["ok"], last="ok")
         ok, msg = self.stores.put(kind, a.get(key_arg), entry)
+        if ok and kind == "knowledge" and {"semantic", "cover"} <= getattr(self.stores, "arch", set()):
+            from .semantic import Layer
+            u = Layer(self.stores).uncovered(text)
+            if u:      # written; but a fact about a raw field acts only when it is a definition
+                msg += (". NOTE: this entry states something about " + ", ".join(u[:5]) + ", and no canonical view "
+                        "covers those fields. As text it will not reliably change what the agent does. If it is a "
+                        "unit, format, encoding, 'missing' value, completeness or look-alike fact, propose it with "
+                        "view_set in THIS session (all look-alike entities together)")
         return self._done(op, str(a.get(key_arg)), ok, msg, entry)
 
     def map_set(self, s: Any, a: dict[str, Any]) -> ToolResult:

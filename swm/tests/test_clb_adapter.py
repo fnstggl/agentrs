@@ -737,3 +737,18 @@ def test_semantic_fix_replay_regression_and_rollback(tmp_path: Any) -> None:
     msgs = L.record(6, [q(final, {"v_a": 5})], "1", False, "INCORRECT.")
     assert msgs and "ROLLED BACK" in msgs[0] and L.s["defs"]["v_a"]["active"] is None
     assert verify(7) == ["v_a v3: verified, active"] and L.version("v_a", 5)["status"] == "rolled_back"
+
+
+def test_semantic_nudges_prose_about_uncovered_fields(tmp_path: Any) -> None:
+    from swm2.clb.semantic import Layer
+    st = Stores(tmp_path, {"map": 500, "knowledge": 500, "skills": 100})
+    st.arch = {"semantic", "cover"}
+    m = MemoryTools(st, 3, max_writes=20, history=[])
+    assert m.map_set(None, {"entity": "things_a", "text": "things_a(id INTEGER, amt INTEGER, flag TEXT)"}).ok
+    r = m.know_set(None, {"key": "amounts", "text": "things_a.amt is stored in hundredths; divide by 100."})
+    assert r.ok and "no canonical view covers" in r.observation and "things_a.amt" in r.observation
+    assert "amounts: things_a.amt" in Layer(st).status_text()
+    assert Layer(st).propose_view({"name": "v_things_a", "base": "things_a", "sql": "SELECT id, amt / 100.0 AS amount_units FROM things_a",
+                                   "fields": "id = k\namount_units = units [replaces amt]", "checks": ""}, 3)[0]
+    r = m.know_set(None, {"key": "amounts", "text": "things_a.amt is stored in hundredths; divide by 100."})
+    assert r.ok and "no canonical view" not in r.observation

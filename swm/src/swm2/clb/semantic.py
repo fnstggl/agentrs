@@ -719,6 +719,9 @@ class Layer:
                        "'fixes' as t=<t>: <value the feedback gave>): "
                        + ", ".join(f"t={x['t']} {'confirmed' if x['ok'] else 'REJECTED'} ({x['got']})"
                                    + (f" via {'/'.join(x['views'])}" if x.get("views") else "") for x in s["tests"][-8:]))
+        cov = self.coverage_text() if "cover" in getattr(self.stores, "arch", set()) else ""
+        if cov:
+            out.append(cov)
         hs = s["holds"][-40:]
         if hs:
             ch, rp = sum(1 for h in hs if h["outcome"] == "changed"), sum(1 for h in hs if h["outcome"] == "repeated")
@@ -726,6 +729,39 @@ class Layer:
                        f"changed its action {ch} times, repeated it {rp} times"
                        + ("; repeated on: " + ", ".join(sorted({h['key'] for h in hs if h['outcome'] == 'repeated'})[:6]) if rp else ""))
         return "\n".join(out)
+
+    def uncovered(self, text: str) -> list[str]:
+        """entity.field pairs a prose entry talks about (a MAP entity it names, and identifiers of that entity's MAP
+        entry that it also names) for which no definition -- verified or proposed -- offers a canonical field."""
+        ids = sql_idents(text)
+        ents = {k.lower(): e for k, e in self.stores.state["map"].items()}
+        have = set()
+        for n, d in self.s["defs"].items():
+            for x in d["versions"]:
+                if x["status"] in ("verified", "proposed"):
+                    for f in x["fields"]:
+                        for r in f.get("replaces", []):
+                            e, _, fl = r.rpartition(".")
+                            have.add(((e or x.get("base", "")).lower(), fl.lower()))
+        common = {"select", "from", "where", "and", "the", "not", "null", "integer", "text", "real", "count", "distinct"}
+        out = []
+        for k, e in ents.items():
+            if k in ids:
+                flds = (sql_idents(e.get("text", "")) & ids) - set(ents) - common
+                out += [f"{k}.{f}" for f in sorted(flds) if (k, f) not in have and len(f) > 1]
+        return out[:8]
+
+    def coverage_text(self) -> str:
+        rows = []
+        for key, e in self.stores.state["knowledge"].items():
+            u = self.uncovered(e.get("text", ""))
+            if u:
+                rows.append(f"{key}: {', '.join(u[:5])}")
+        if not rows:
+            return ""
+        return ("  KNOWLEDGE entries that state facts about raw fields NO definition covers (if the fact is a unit, "
+                "format, encoding, 'missing' value, completeness or look-alike difference, it belongs in a view): "
+                + " | ".join(rows[:10]))
 
     def export(self) -> dict[str, Any]:
         s = self.s
