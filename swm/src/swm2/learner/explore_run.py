@@ -30,6 +30,8 @@ from . import rulecheck as rc
 MIN_BIND = 1             # full scores of its own a rule needs before the system acts on it
 MAX_HOLDS = 2
 NOT_PASS = "__not_pass__"
+SCOPE_BY_SIGNATURE = False   # True: a region's eliminations hold only for requests with the same enumerated facts
+OWN_FAILS_MAX = 3            # failures in a region after which the executor's own decision is eliminated there
 
 
 def xp_of(st: dict[str, Any]) -> dict[str, Any] | None:
@@ -388,8 +390,8 @@ def next_candidate(st: dict[str, Any], kind: str, leaf: dict[str, Any] | None, m
         return None
     region = ex.region_key(kind, leaf)
     tried = dict(leaf["tried"])
-    if feats is not None and model.get("enum"):   # what failed on requests with these enumerated facts
-        tried = ex.tried_for(leaf, model, feats)
+    if SCOPE_BY_SIGNATURE and feats is not None and model.get("enum"):   # only what failed on requests with these
+        tried = ex.tried_for(leaf, model, feats)                             # enumerated facts
         region += " | " + ", ".join(f"{f}={feats[f]}" for f in model["enum"] if f in feats)
     if leaf.get("label") and not leaf.get("clean"):   # full scores and failures of one decision that nothing separates
         tried[leaf["label"]] = 1
@@ -499,7 +501,8 @@ def decide(st: dict[str, Any], case: dict[str, Any], *, serving: bool, fill_defa
         cand = rc.call_text(learned["decision_action"], learned.get("decision_args"))
         return _act(case, tv, "rule", kind, cand, "learner", rule=learned["id"])
     own_ok = (serving and proposed is not None and leaf is not None and proposed in _space(st)
-              and not ex.failed_for(leaf, model, feats, proposed))
+              and not ex.failed_for(leaf, model, feats, proposed)
+              and int(leaf["tried"].get(proposed, 0)) < OWN_FAILS_MAX)
     if out is not None and own_ok and proposed != leaf["label"] and leaf["support"] < rc.MIN_SUPPORT and not stated:
         # serving: a rule with one full score does not overrule a decision that has not failed in this situation
         return {"mode": "trial", "kind": kind, "cand": proposed, "source": "model", "rule": None,
@@ -530,8 +533,11 @@ def decide(st: dict[str, Any], case: dict[str, Any], *, serving: bool, fill_defa
 
 
 def _act(case: dict[str, Any], tv: dict[str, Any], mode: str, kind: str, cand: str, source: str, *,
-         rule: str | None = None, region: str | None = None) -> dict[str, Any]:
+         rule: str | None = None, region: str | None = None) -> dict[str, Any] | None:
     tool, args = ex.parse_key(cand)
+    d = (tv.get("decision") or {}).get(tool)
+    if d is None or any(a in d["choice"] and a not in args for a in d["required"]):
+        return None   # not a complete decision of the schema (a required choice is missing)
     own = _own_ids(case, tool, tv)
     return {"mode": mode, "kind": kind, "cand": cand, "source": source, "rule": rule, "region": region,
             "tool": tool, "args": args, "call": [tool, {**own, **args}] if own is not None else None}
@@ -575,11 +581,11 @@ def _decide_parts(st: dict[str, Any], case: dict[str, Any], kind: str, view: dic
         region, cand, source = nxt
         mode, part = "trial", parts[u]["n"]
         pkey = ex.dkey(pd, {}, tv) if pd else None
-        if combo["mode"] == "first_pass" and pkey and u > 0 and pkey in ex.tried_for(leaves[u], model, parts[u]["feats"]):
+        if combo["mode"] == "first_pass" and pkey and u > 0 and pkey in leaves[u]["tried"]:
             outs[u] = (NOT_PASS, {})   # known not to pass; which other decision is right does not matter here
             mode, cand, source, region = "rule", None, "explore", None
         else:
-            if combo["mode"] == "first_pass" and pkey and pkey not in ex.tried_for(leaves[u], model, parts[u]["feats"]) \
+            if combo["mode"] == "first_pass" and pkey and pkey not in leaves[u]["tried"] \
                     and pkey not in _skip(st, region):
                 cand, source = pkey, "nearest"   # whether this part passes is what a ranked request can test
             outs[u] = ex.parse_key(cand)
