@@ -59,7 +59,7 @@ DEFAULTS = {"k": 5, "every": 10, "first": 10, "n_min": 40, "explore_min": 20, "s
             # cases with a 3-case new segment and a consistent no-split member; the recorded real change makes the
             # old program fail 11 of 100 new cases
             "seg_new_min": 8, "old_fail_min": 3, "tau_tol": 8, "firm_fails": 6, "firm_n": 16,
-            "prov_window": 10,
+            "prov_window": 15,
             "serve_min": None,   # cases before a unanimous ensemble decides in SERVING (None: n_min)
             "folds": 0,
             # proposer budget: base + per graded case (USD; None: no bound). Beyond it only the regular rounds run,
@@ -587,7 +587,8 @@ def change_point(st: dict[str, Any], chat: Any, runner: Callable[..., Any], case
     some cases is NOT an anchor: in the recorded two-window replay programs that had absorbed the first new cases
     survived a dozen more and, taken as anchors, hid the change) -- else, for a member without a consistent
     program, its last consistent one. Evidence below ``firm_fails`` failures / ``firm_n`` cases makes the change PROVISIONAL
-    (``check_provisional``). No model call is made while the evidence is too thin for any vote."""
+    (``check_provisional``); after a reverted change only firm evidence is accepted, and that change is final.
+    No model call is made while the evidence is too thin for any vote."""
     o = opts(st)
 
     obj = docs_obj(st, cases)
@@ -625,8 +626,10 @@ def change_point(st: dict[str, Any], chat: Any, runner: Callable[..., Any], case
             _set_src(m, r["src"])
             m["ok"], m["stuck"], m["ns"], m["good_src"], m["good_n"] = True, 0, 0, r["src"], len(st["eps"])
             m["ns_grow"] = 0
+    need_f, need_n = ((o["firm_fails"], o["firm_n"]) if st.get("reverted") else   # after a revert: firm evidence
+                      (o["old_fail_min"], o["seg_new_min"]))
     votes = [r for r in by.values() if r["min"] == 0 and r["new_fails_before"] >= 1
-             and r["n_new"] >= o["seg_new_min"] and r["old_fails"] >= o["old_fail_min"]]
+             and r["n_new"] >= need_n and r["old_fails"] >= need_f]
     # parsimony: what the split programs add to their old programs (conditions + named entities), against what a
     # member's program that explains the WHOLE segment without a split adds to its old program
     g_split = [r["grow"] for r in votes]
@@ -672,7 +675,7 @@ def check_provisional(st: dict[str, Any], runner: Callable[..., Any]) -> str | N
     """A change accepted on thin evidence, after every further graded case: 'confirmed' when the old programs
     (their majority) fail ``firm_fails`` cases of a new segment of ``firm_n``; 'reverted' when the first
     ``prov_window`` cases after the acceptance ALL fit the old programs -- the segment is re-opened with the old
-    programs (a change accepted again after a revert is final)."""
+    programs (after that a change needs the firm evidence to be accepted, and is final)."""
     pv, o = st.get("provisional"), opts(st)
     if not pv or not st["segments"]:
         return None

@@ -247,15 +247,20 @@ def test_a_provisional_change_reverts_when_the_next_cases_fit_the_old_programs()
     st = _changed([500, 300, 600, 700, 900, 100, 480, 950, 200])   # three failures of the old programs
     sl.resynth(st, Chat(), runner)
     assert st["provisional"] and st["seg_start"] == 40
-    for j in range(9):                                     # cases both limits explain: no information yet
+    for j in range(14):                                    # cases both limits explain: no information yet
         out = feed(st, 49 + j, 300 if j % 2 else 900, 450)
         assert "provisional" not in out and st["seg_start"] == 40
-    out = feed(st, 58, 100, 450)                           # the tenth: the old programs fit all of them -> revert
+    out = feed(st, 63, 100, 450)                           # the fifteenth: the old programs fit all of them -> revert
     assert out["provisional"] == "reverted" and st["seg_start"] == 0 and not st["segments"]
-    assert all(m["src"] == prog(650) and not m["ok"] for m in st["members"]) and st["changes"][0]["reverted_n"] == 59
+    assert all(m["src"] == prog(650) and not m["ok"] for m in st["members"]) and st["changes"][0]["reverted_n"] == 64
     assert all(m["anchor_src"] is None for m in st["members"])   # (they were last consistent programs, not anchors)
-    rec = sl.resynth(st, Chat(), runner)                   # the evidence is still there: accepted again, now final
+    rec = sl.resynth(st, Chat(), runner)                   # the same three failures again: not enough after a revert
+    assert rec["change"]["accepted"] is False and st["seg_start"] == 0
+    for j, a in enumerate([460, 610, 520]):                # six failures of the old programs: accepted, and final
+        feed(st, 64 + j, a, 450)
+    rec = sl.resynth(st, Chat(), runner)
     assert rec["change"]["accepted"] and not rec["change"]["provisional"] and st["provisional"] is None
+    assert st["seg_start"] == 40
 
 
 def test_no_split_on_thin_evidence_or_when_a_no_split_program_exists():
