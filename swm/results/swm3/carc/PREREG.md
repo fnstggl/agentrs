@@ -123,3 +123,45 @@ program (K=1), at most 4 replies of 12,000 tokens per instance, cap 2.00. Report
 exposure, tasks escalated and whether they then have a program (the stream's program-less task in particular),
 Opus calls and USD, total USD per instance, held-out tasks with a consistent program. Then a revised cost estimate
 for full `arc2` seed 0 with escalation; nothing launched. Budget of the round: 10 USD Anthropic, Opus at most 7.
+
+---
+
+# Round 4 (2026-12-14): full `arc2` seed 0 -- Haiku ensemble + Opus escalation, one run
+
+Written before any paid call of this round. The user gave the go-ahead for seed 0 of `arc2` (its whole task block is
+opened by this; seeds 1-2 stay sealed and the driver refuses them).
+
+**Code added before the run (after all round-3 rows were read; unit test `tests/swm2/carc/test_escalation.py`, real
+sandbox, scripted proposers; NOT re-run on the smoke slice).** Two further mechanical escalation triggers, within one
+instance, next to the first ("2 Haiku waves with no suite-consistent program"): (2) `wrong_consistent`: 2 answers
+submitted from suite-consistent programs have been judged wrong (both are negative constraints by then; one example
+is bought after each, as before) -> the strong proposer takes the derivation; (3) `split`: the live members still
+disagree after 2 examples bought for their split -> escalate instead of buying a third. In all three the strong
+proposer has one conversation of at most 3 replies of 12,000 tokens on the same suite; its consistent program
+decides (also against a split of Haiku members), is stored, and is re-run on returns. Without a strong proposer
+(the reset reference) nothing changes. A task is escalated in at most 2 instances of the stream. Also: frozen tests
+can run in parts (`--offset/--limit`; instances of a frozen test are independent). No other change; no code change
+after launch.
+
+**Runs (one each).** `f200_ours`: stream, 200 instances, stateful, Haiku 5.5 (K=5, 3 agree, 20 calls per instance,
+16,000 tokens) + Opus 5.5 escalation. From its final state, frozen: seen test (100) as `f200_seen_p0..p3` and
+held-out test (100) as `f200_ho_p0..p3`, 25 instances each in schedule order. Reference: `f200_reset`: the same
+learner, `reset_each`, Haiku only, NO escalation, stream only. No Opus-only arm. Caps are per instance (20 Haiku
+calls, 3 Opus replies); the USD caps of the runs are safety limits not meant to bind, and a run that reaches one is
+reported as such (a stream stops at a whole round; when the Opus cap of a run is reached escalation stops for the
+rest of that run). Budget 32 USD. Held-out stop rule: after each part the held-out spend so far is projected to 100
+instances; if the projection passes 24 USD, the test stops after the largest number of whole parts that fits, decided
+from spend alone, and the result is reported for those instances (the first 25 / 50 / 75 in schedule order). API
+failures and watchdog exits are resumed in place; nothing is re-run.
+
+**Read-outs.** Budget used and solve rate on stream, seen, held-out; curve by exposure index; tasks escalated, by
+trigger, and whether they then have a program; programs stored, zero-cost re-uses; Haiku and Opus calls and USD,
+USD per instance; the reset reference on the stream. All of it twice: all tasks, and without the tasks of the smoke
+slice (the 8 stream tasks of `arc2-smoke` seed 0 and its 8 held-out tasks, which were run three times in
+development; 4 of the 8 stream tasks were actually met there). Reported next to the published seed-0 records of the
+track (program library 14.3% / 91% stream, 2.8% / 99% seen, 76.8% / 30% held-out; demo cache 43.4% / 71%; stateless
+floor 62.5% / 61%).
+**Not comparable / not claimed.** The published runs use one mid-priced model (Kimi K3.1 Pro) throughout; ours uses a
+small model plus a frontier model on escalation. Our model calls do not go through the benchmark's tracking proxy, so
+this is not a leaderboard entry. One seed, one run: no intervals. The design was developed on the smoke slice of this
+same seed.

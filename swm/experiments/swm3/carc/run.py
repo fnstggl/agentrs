@@ -71,10 +71,10 @@ def watchdog(limit_mb: int = 900) -> None:
 
 # ------------------------------------------------------------------------------------------------ schedules
 def sealed_check(a: argparse.Namespace) -> None:
-    if a.unsealed:
-        return
     if a.seed != 0:
         sys.exit("sealed: only seed 0 is open (seeds 1 and 2 are kept for the final test)")
+    if a.unsealed:
+        return
     if not a.config.endswith("-smoke"):
         sys.exit("sealed: only the smoke configurations are open in the shake-down")
 
@@ -87,11 +87,13 @@ def stream_schedule(config: str, seed: int, rounds: int, reset: bool):
     return s.reset_each() if reset else s
 
 
-def test_schedule_for(config: str, seed: int, test: str, tasks_met: set[str] | None, limit: int, width1: bool):
+def test_schedule_for(config: str, seed: int, test: str, tasks_met: set[str] | None, limit: int, width1: bool,
+                      offset: int = 0):
     from continual_arc.configs import test_schedule
     from continual_arc.schedule import Schedule, Slot
     s = test_schedule(config, seed, test)
     slots = [x for x in s.slots if tasks_met is None or test != "seen" or x.task_id in tasks_met]
+    slots = slots[offset:]                               # (frozen instances are independent: a test may run in parts)
     if limit:
         slots = slots[:limit]
     slots = [Slot(x.task_id, x.instance_seed, x.phase, reset_before=width1, user=0 if width1 else i)
@@ -194,7 +196,7 @@ def summarize(name: str, work: Path, extra: dict) -> dict:
                  first_correct=(bool(subs[0]["correct"]) if subs else None),
                  zero_cost_reuse=bool(subs and subs[0]["correct"] and not ev["calls"] and not ev["bought"]),
                  posthoc=ev.get("posthoc"), stored=ev.get("stored"), esc_used=ev.get("esc_used", 0),
-                 esc_live=bool(ev.get("esc_live")))
+                 esc_live=bool(ev.get("esc_live")), esc_trigger=ev.get("esc_trigger"))
         for i, sb in enumerate(subs):
             kind = sb["kind"] + (f"_{min(sb['live'], 3)}{'+' if sb['live'] >= 3 else ''}" if sb["kind"] == "unanimous" else "")
             for label in (kind, "first:" + kind) if i == 0 else (kind,):
@@ -295,7 +297,7 @@ def cmd_test(a: argparse.Namespace) -> None:
     sched = json.loads((src / "schedule.json").read_text())
     met = {x["task_id"] for x in sched["slots"]}
     reset = a.arm == "reset"
-    s = test_schedule_for(a.config, a.seed, a.test, met, a.limit, width1=reset)
+    s = test_schedule_for(a.config, a.seed, a.test, met, a.limit, width1=reset, offset=a.offset)
     state = None if reset else json.loads((src / "final-state.json").read_text())["stores"]
     out = run_one(a, s, arm=a.arm, state=state, frozen=not reset, salt_from=src,
                   extra={"kind": f"test:{a.test}", "config": a.config, "seed": a.seed, "from": a.from_,
@@ -377,6 +379,7 @@ def main() -> None:
     q = sub.add_parser("stream"); common(q); q.add_argument("--rounds", type=int, default=0); q.set_defaults(f=cmd_stream)
     q = sub.add_parser("test"); common(q); q.add_argument("--from", dest="from_", required=True)
     q.add_argument("--test", choices=("held-out", "seen"), required=True); q.add_argument("--limit", type=int, default=0)
+    q.add_argument("--offset", type=int, default=0)
     q.set_defaults(f=cmd_test)
     q = sub.add_parser("report"); q.add_argument("--names", nargs="+", required=True); q.set_defaults(f=cmd_report)
     q = sub.add_parser("curve"); q.add_argument("--names", nargs=2, required=True); q.set_defaults(f=cmd_curve)

@@ -114,6 +114,9 @@ class _Work:
         self.waves = 0
         self.lone_waves = 0
         self.esc_used = 0
+        self.esc_trigger: str | None = None
+        self.wrong_cons = 0                     # wrong answers submitted from suite-consistent programs
+        self.split_buys = 0
         self.dry_total = 0
         self.dry_waves = 0                      # waves since the last purchase that ended with no live member
         self.forced = 0
@@ -144,7 +147,8 @@ class EnsembleCarcLearner:
                  posthoc_calls: int = 6, parallel: int = 5, learn: bool = True, learn_knowledge: bool = True,
                  use_knowledge: bool = True, learner_max_tokens: int = 8000, knowledge_budget: int = 1500,
                  escalate_effort: str = "", split_rule: str = "buy", strong_llm: Any = None, esc_after: int = 2,
-                 esc_calls: int = 3, esc_per_task: int = 2, strong_max_tokens: int = 12000, state: dict[str, Any] | None = None, restore_on_reset: bool = False,
+                 esc_calls: int = 3, esc_per_task: int = 2, strong_max_tokens: int = 12000, esc_wrong: int = 2,
+                 esc_split: int = 2, state: dict[str, Any] | None = None, restore_on_reset: bool = False,
                  log: Any = None) -> None:
         self.llm = llm
         # after a wave that left no consistent program, the instance's later waves ask for this reasoning effort
@@ -161,6 +165,7 @@ class EnsembleCarcLearner:
         # instances of a stream. When the strong proposer's spend cap is reached, escalation stops for the run.
         self.strong_llm, self.esc_after, self.esc_calls = strong_llm, int(esc_after), int(esc_calls)
         self.esc_per_task, self.strong_max_tokens = int(esc_per_task), int(strong_max_tokens)
+        self.esc_wrong, self.esc_split = int(esc_wrong), int(esc_split)
         self.strong_off: str | None = None
         self._base_effort = getattr(llm, "effort", None)
         self.k, self.min_agree = max(1, int(k)), max(1, min(int(min_agree), int(k)))
@@ -180,7 +185,8 @@ class EnsembleCarcLearner:
             "cost_usd", "sandbox_runs", "reuse_tries", "reuse_hits", "reuse_misses", "transfer_hits",
             "programs_verified", "fallback_submits", "helpers_admitted", "helpers_rejected", "llm_errors",
             "truncated", "forced", "forced_with_program", "no_program", "waves", "hard_waves", "splits", "strong_calls",
-            "strong_cost_usd", "strong_tokens", "strong_truncated", "esc_instances", "esc_ok", "posthoc_ok",
+            "strong_cost_usd", "strong_tokens", "strong_truncated", "esc_instances", "esc_ok",
+            "esc_no_program", "esc_wrong_consistent", "esc_split", "posthoc_ok",
             "posthoc_failed")}
 
     # ------------------------------------------------------------------ benchmark interface: state
@@ -323,11 +329,21 @@ class EnsembleCarcLearner:
                 w.transfer_tried = True
                 if self._try_transfer(w):
                     continue
+            groups = Counter(key(m["out"]) for m in live)
+            strong_m = next((m for m in live if m.get("origin") == "escalated"), None)
+            if strong_m is not None and len(groups) > 1:     # the strong proposer's verified program decides a split
+                return self._submit(w, strong_m, "escalated", live, groups)
+            trig = self._esc_trigger(w, live, groups) if strong_m is None else None
+            if trig is not None:
+                if w.esc_trigger is None:
+                    w.esc_trigger = trig
+                    self.c["esc_" + trig] += 1
+                self._strong_round(w)
+                continue
             if live:
-                groups = Counter(key(m["out"]) for m in live)
                 top, top_n = groups.most_common(1)[0]
                 pick = next(m for m in live if key(m["out"]) == top)
-                strong_live = any(m.get("origin") == "escalated" for m in live)
+                strong_live = strong_m is not None
                 if len(groups) == 1 and (len(live) >= self.min_agree or calls_left <= 0 or w.lone_waves >= 2
                                          or strong_live):
                     kind = ("unanimous" if len(live) >= self.min_agree else "escalated" if strong_live else "single")
@@ -337,15 +353,11 @@ class EnsembleCarcLearner:
                         return self._submit(w, pick, "majority", live, groups)
                     if can_buy:                      # the split says the suite under-determines the task
                         w.splits += 1
+                        w.split_buys += 1
                         self.c["splits"] += 1
                         w.path.append("split_buy")
                         return RequestDemos()
                     return self._submit(w, pick, "plurality", live, groups)
-            if (not live and self.strong_llm is not None and self.strong_off is None and w.dry_total >= self.esc_after
-                    and w.esc_used < self.esc_calls
-                    and (w.esc_used > 0 or self.stores.state.get("esc", {}).get(w.task, 0) < self.esc_per_task)):
-                self._strong_round(w)
-                continue
             if calls_left > 0:
                 w.lone_waves += 1 if live else 0             # a lone consistent program waits two waves for a second
                 self._wave(w, min(calls_left, self.k))
@@ -368,6 +380,25 @@ class EnsembleCarcLearner:
                     return self._submit(w, m, "fallback", [], Counter())
             w.gave_up = True
             return GiveUp()
+
+    def _esc_trigger(self, w: _Work, live: list[dict[str, Any]], groups: Counter) -> str | None:
+        """Which rule hands this instance's derivation to the strong proposer now (None: none, or not available).
+          no_program        ``esc_after`` waves have left no suite-consistent program;
+          wrong_consistent  ``esc_wrong`` answers submitted from suite-consistent programs were judged wrong in this
+                            instance (they are negative constraints of the suite by then);
+          split             the live members still disagree after ``esc_split`` examples bought for their split."""
+        if (self.strong_llm is None or self.strong_off is not None or w.esc_used >= self.esc_calls
+                or not (w.esc_used > 0 or self.stores.state.get("esc", {}).get(w.task, 0) < self.esc_per_task)):
+            return None
+        if w.esc_trigger is not None:                        # the conversation is open: it goes on while nothing of
+            return w.esc_trigger if (not live or len(groups) > 1 or w.esc_trigger == "wrong_consistent") else None
+        if not live and w.dry_total >= self.esc_after:
+            return "no_program"
+        if w.wrong_cons >= self.esc_wrong:
+            return "wrong_consistent"
+        if len(groups) > 1 and w.split_buys >= self.esc_split:
+            return "split"
+        return None
 
     def _submit(self, w: _Work, m: dict[str, Any], kind: str, live: list[dict[str, Any]], groups: Counter) -> Any:
         from continual_arc.env import Submit
@@ -611,6 +642,8 @@ class EnsembleCarcLearner:
                 return
             if m is not None and m.get("out") is not None:
                 w.wrong.add(key(m["out"]))
+            if w.submits and w.submits[-1]["kind"] != "fallback":
+                w.wrong_cons += 1
             w.dirty = True
             w.buy_due = True                                 # ONE example: the counter-example the suite lacked
 
@@ -735,7 +768,7 @@ class EnsembleCarcLearner:
         if self._log is None:
             return
         self._log({"step": w.step, "task": w.task, "solved": w.solved, "path": w.path, "calls": w.calls,
-                   "waves": w.waves, "forced": w.forced, "esc_used": w.esc_used,
+                   "waves": w.waves, "forced": w.forced, "esc_used": w.esc_used, "esc_trigger": w.esc_trigger,
                    "esc_live": any(m.get("origin") == "escalated" and m.get("ok") for m in w.members()), "bought": len(w.bought), "splits": w.splits,
                    "n_pos_open": w.n_stored, "n_pos": len(w.pos), "wrong": len(w.wrong), "gave_up": w.gave_up,
                    "stored_at_open": w.stored_at_open, "live_at_open": w.live_at_open,
