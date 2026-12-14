@@ -145,3 +145,17 @@ to an executor that follows the documents and Hidden requests are exactly those 
 Hidden 0-9). Expected: banking_l2 Hidden up, retail_l1 FS possibly down (serving trials 2 of 5). The continuation
 rule (c) is evaluated on the registered arm R3P; if only R3Pb meets it, that is stated and (c) is run with
 `synth_support_min=0` as a labelled exploratory continuation, budget permitting.
+
+## Added 2026-12-14 about 10:15 UTC, before its paid calls: FAST LIVE CHECK (development measurement)
+
+At the coordinator's request, a test-only measurement inserted now: the 5-program Haiku ensembles the OFFLINE study
+synthesised from the recorded serving cases of the three `fix6` streams of banking_l2 and retail_l1 decide the
+window-0 TEST tasks live (real environment and verifier, executor claude-haiku-5-5, each task on a private copy of
+a frozen snapshot, learning off): the system completes the lookups, unanimous -> the system carries the decision
+out, split -> plurality (row marked low-confidence), program error / no output -> the model decides; no case-count
+or support gate (`synth_support_min=0`, n_min 0). Run names `p3x_slb_synth_fast_<scenario>_w0`; snapshots built by
+`experiments/swm3/synth/fast_build.py` (an empty R3P system of the scenario holding that stream's five programs --
+not the `fix6` snapshot itself, whose rule-learner state would otherwise brief the executor). This is a DEVELOPMENT
+measurement on test sets seen before; the programs were scored offline on these very test requests. Reported per
+stream: graded Hidden / FS next to the offline prediction and the rule-based system's live score, decisions by
+source, and every test task the offline oracle counted right that the environment graded 0. Cap 0.30 USD per shard.
