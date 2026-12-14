@@ -121,3 +121,27 @@ decision path of R3P used a skill (the system's lookups and decision calls are e
 up is the executor's use of gather / act skills for its own calls, which affected effort, not decisions, in the
 earlier rounds. The plain baseline has no skills either, so R3P - plain now differs by the program ensemble only.
 Admission, sandbox and evidence classes of the skills component are untouched in the code.
+
+## Progress note 3 (2026-12-14 about 09:50 UTC; no live R3P test task has run yet, the live streams are at 40-60 of 79 / 100 served requests)
+
+Zero-cost loop, banking_l2 after the fix (`fx2_banking_l2_s{2,3,4}`, complete): test Hidden 82.9 / 91.4 / 82.9
+(MIN 82.9, mean 85.7; with the pre-fix `fx_banking_l2_s1` 91.4: four streams 82.9-91.4), FS 100.0 / 94.9 / 100.0;
+`program-unanimous` test decisions 68 + 69 + 60, all right; no rejected system call. Every Hidden miss (6, 3, 6) is
+a request on which the ensemble was unanimous but the decision's signature had no full score in the suite, so the
+registered gate left it to the scripted executor. In SERVING the same situation is executed as the experiment
+(`program-unanimous-trial`): 9 of 9, 7 of 7, 4 of 4 (and 8 of 8 in s1) scored 100 on banking_l2; 1 of 2, 1 of 3 on
+retail_l1 (s1, s2; none in s3). Answer to (a): with self-generated experience the programs' unanimous decisions are
+as good as offline (386 of 386 right over the seven streams); test Hidden is 100 on retail_l1 and 83-91 on
+banking_l2, where the shortfall is the support condition of the gate, not the programs.
+
+Plain agent on the same model (arm P0, one stream): banking_l1 test Hidden 0.0 (16) / FS 92.0 (25); retail_l1 test
+Hidden 5.0 (20) / FS 100.0 (24); banking_l2 serving Hidden 8.6 / FS 92.3, its test running.
+
+Registered now, BEFORE any live test result, as a SECONDARY test-only arm (the headline stays the registered gate):
+`R3Pb` = the same frozen window-0 snapshots of every live stream, tested with `synth_support_min=0`, i.e. a unanimous
+ensemble decides at test whether or not the signature has a full score (`experiments/swm3/synth/retest_live.sh`,
+run names `p3x_slb_synth_<scenario>_w0ns_b`). Reason: the loop above, where a request the gate hands back goes
+to an executor that follows the documents and Hidden requests are exactly those the documents get wrong (plain
+Hidden 0-9). Expected: banking_l2 Hidden up, retail_l1 FS possibly down (serving trials 2 of 5). The continuation
+rule (c) is evaluated on the registered arm R3P; if only R3Pb meets it, that is stated and (c) is run with
+`synth_support_min=0` as a labelled exploratory continuation, budget permitting.

@@ -240,6 +240,7 @@ class SWMConfig:
     synth_every: int = 10
     synth_n_min: int = 40
     synth_explore_min: int = 20
+    synth_support_min: int = 1   # full scores a unanimous decision's signature needs (0: unanimity alone decides)
     # <<< SWM3 block-level reasoning learner <<<
 
     def protocol(self, dev: Any = None) -> dict[str, Any]:
@@ -646,6 +647,7 @@ class SWMv2:
             cfg = self.config
             st = sl.state_of(self.state, k=cfg.synth_k, every=cfg.synth_every, n_min=cfg.synth_n_min,
                              explore_min=cfg.synth_explore_min)
+            st["opts"]["support_min"] = int(cfg.synth_support_min)
             is_read = lambda n, a: bool(self.wm.is_read(keyer(n, a)[0]))  # noqa: E731
             env = getattr(self, "_synth_env", None)
             guard = sl.make_guard(st, is_read=is_read, instruction=task.instruction,

@@ -202,6 +202,8 @@ def _plan_config(cfg: Any) -> dict[str, Any]:
     if not d.get("synth"):
         for k in [k for k in d if k == "synth" or k.startswith("synth_")]:
             d.pop(k)
+    if d.get("synth_support_min") == 1:
+        d.pop("synth_support_min")
     return d
 
 
