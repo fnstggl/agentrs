@@ -126,12 +126,12 @@ Admission, sandbox and evidence classes of the skills component are untouched in
 
 Zero-cost loop, banking_l2 after the fix (`fx2_banking_l2_s{2,3,4}`, complete): test Hidden 82.9 / 91.4 / 82.9
 (MIN 82.9, mean 85.7; with the pre-fix `fx_banking_l2_s1` 91.4: four streams 82.9-91.4), FS 100.0 / 94.9 / 100.0;
-`program-unanimous` test decisions 68 + 69 + 60, all right; no rejected system call. Every Hidden miss (6, 3, 6) is
+`program-unanimous` test decisions 68 + 69 + 64, all right; no rejected system call. Every Hidden miss (6, 3, 6) is
 a request on which the ensemble was unanimous but the decision's signature had no full score in the suite, so the
 registered gate left it to the scripted executor. In SERVING the same situation is executed as the experiment
 (`program-unanimous-trial`): 9 of 9, 7 of 7, 4 of 4 (and 8 of 8 in s1) scored 100 on banking_l2; 1 of 2, 1 of 3 on
 retail_l1 (s1, s2; none in s3). Answer to (a): with self-generated experience the programs' unanimous decisions are
-as good as offline (386 of 386 right over the seven streams); test Hidden is 100 on retail_l1 and 83-91 on
+as good as offline (390 of 390 right over the seven streams); test Hidden is 100 on retail_l1 and 83-91 on
 banking_l2, where the shortfall is the support condition of the gate, not the programs.
 
 Plain agent on the same model (arm P0, one stream): banking_l1 test Hidden 0.0 (16) / FS 92.0 (25); retail_l1 test
