@@ -57,6 +57,34 @@ def usage(rows, role):
     return sum(float(((r.get("usage") or {}).get(role) or {}).get("cost_usd", 0) or 0) for r in rows)
 
 
+def ledger_cost(name: str) -> dict:
+    """USD by stream / test and role from the cost ledger (the authority on spend): proposer = purposes synth_*."""
+    import os
+    p = Path(os.environ.get("SWM_COST_LEDGER", "/Users/beckettzahedi/Projects/agentrs/swm/results/cost_ledger.jsonl"))
+    out: dict = collections.defaultdict(float)
+    if not p.exists():
+        return {}
+    with p.open() as f:
+        f.seek(0, 2)
+        f.seek(max(0, f.tell() - 120_000_000))
+        f.readline()
+        for line in f:
+            if name not in line:
+                continue
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            rid = str(r.get("run_id", ""))
+            if not rid.startswith(name + "_"):
+                continue
+            part = rid[len(name) + 1:]
+            pur = str(r.get("purpose", ""))
+            role = "proposer" if pur.startswith("synth_") else "skills" if pur.startswith("skill") else "executor"
+            out[f"{'test' if part.startswith('test') else part}|{role}"] += float(r.get("cost_usd") or 0)
+    return {k: round(v, 3) for k, v in sorted(out.items())}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("scenario")
@@ -130,6 +158,12 @@ def main() -> None:
         print(f"    Hidden/FS by block of 20: {blocks}")
         print(f"    decisions by source [n, % right]: {json.dumps(o['by_source'])}")
         print(f"    cost: {json.dumps(o['cost'])}  rounds {o['rounds']}  selections {len(o['selection'])}")
+    led = ledger_cost(d.name)
+    n_tasks = sum(len(v) for v in serving.values()) + len(test)
+    out["ledger_cost"] = {**led, "total": round(sum(led.values()), 3), "tasks": n_tasks,
+                          "proposer_per_task": round(sum(v for k, v in led.items() if k.endswith("proposer")) / max(1, n_tasks), 5),
+                          "executor_and_skills_per_task": round(sum(v for k, v in led.items() if not k.endswith("proposer")) / max(1, n_tasks), 5)}
+    print(f"cost from the ledger: {json.dumps(out['ledger_cost'])}")
     if a.plain:
         pt, _, _ = load(Path(a.plain))
         out["plain"] = {str(w): hf([r for r in pt if w == "all" or r["window"] == w]) for w in wins + ["all"]}
@@ -146,12 +180,18 @@ def main() -> None:
         dom, lvl = a.scenario.split("_")
         col = f"{dom}_H_{lvl.upper()}"
         rows = [r for r in csv.DictReader(LEADERBOARD.open()) if r.get(col) not in (None, "")]
-        pub = sorted(({"model": r["model"], "method": r["method"], "hidden": float(r[col]),
-                       "fs": float(r[col.replace('_H_', '_F_')]) if r.get(col.replace('_H_', '_F_')) else None}
-                      for r in rows), key=lambda x: -x["hidden"])
-        out["published_not_comparable"] = pub[:6]
-        print(f"published rows ({col}; other models; a method interface without tools or code execution: NOT comparable): "
-              f"{json.dumps(pub[:6])}")
+        fcol = col.replace("_H_", "_F_")
+        pub = [{"model": r["model"], "method": r["method"], "hidden": float(r[col]), "fs": float(r[fcol])}
+               for r in rows if r["method"] not in ("Oracle", "Blind")]   # Oracle is told the policy; Blind = no learning
+        best = {}
+        for x in pub:
+            if x["model"] not in best or x["hidden"] > best[x["model"]]["hidden"]:
+                best[x["model"]] = x
+        out["published_not_comparable"] = {"best_method_per_model": sorted(best.values(), key=lambda x: -x["hidden"]),
+                                           "blind": [{"model": r["model"], "hidden": float(r[col]), "fs": float(r[fcol])}
+                                                     for r in rows if r["method"] == "Blind"]}
+        print(f"published rows ({col} / {fcol}; best learning method per model; other models and a method interface "
+              f"without tools or code execution: NOT comparable): {json.dumps(out['published_not_comparable']['best_method_per_model'])}")
     (d / "synth2_report.json").write_text(json.dumps(out, indent=1))
 
 

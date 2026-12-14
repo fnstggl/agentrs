@@ -103,7 +103,14 @@ def two(a: argparse.Namespace) -> dict:
             print(json.dumps(out[f"P0_{i}"]), flush=True)
         return out
     from run_synth import StreamingChat
-    chat = StreamingChat("claude-haiku-5-5", run_id="p3x_slb_synth_cp_two", run_cap_usd=a.cap)
+    chat = StreamingChat("claude-haiku-5-5", run_id="p3x_slb_synth_cp_two" + a.tag, run_cap_usd=a.cap)
+    st["opts"]["budget_case"] = a.budget or None
+    r0 = sl.resynth(st, chat, run)                 # the ensemble is completed to five programs on window 0 ...
+    for m in st["members"]:                        # ... and, as after a window's snapshot, they are the anchors
+        if m.get("ok"):
+            m["anchor_src"] = m["src"]
+    out["start_alive"], out["fill_cost"] = len(sl.alive(st)), st["cost_usd"]
+    st["cost_usd"] = max(st["cost_usd"], a.spent0)  # (a live stream has spent about this much on window 0)
     for e in e1:
         e = {**{k: e[k] for k in ("text_full", "reads", "calls_full", "parts", "score", "docs")},
              "t": len(st["eps"])}
@@ -113,8 +120,13 @@ def two(a: argparse.Namespace) -> dict:
                "change": (r["round"] or {}).get("change"), "full": (r["round"] or {}).get("full"),
                "cost": r["cost_usd"]}
         out["trace"].append(row)
-        if r["round"] or r.get("provisional") or r["refuted"]:
-            print(json.dumps(row), flush=True)
+        ch = row["change"] or {}
+        if r["round"] or r.get("provisional"):
+            print(json.dumps({"n": row["n"], "alive": row["alive"], "full": row["full"], "lean": (r["round"] or {}).get("lean"),
+                              "votes": ch.get("votes"), "taus": ch.get("taus"), "old_fails": ch.get("old_fails"),
+                              "split_adds": ch.get("split_adds"), "ns_adds": ch.get("no_split_adds"), "why": ch.get("why"),
+                              "accepted": ch.get("accepted"), "prov": ch.get("provisional"), "new_seg": ch.get("new_segment_n"),
+                              "event": row["event"], "cost": round(row["cost"], 3)}), flush=True)
     cs = sl.segment_cases(st, 0, None)
     out["members_fail_on_window0_cases"] = [sum(sl.fails_of(m["src"], cs, run)[:out["window0_cases"]])
                                             for m in st["members"] if m.get("src")]
@@ -167,6 +179,8 @@ if __name__ == "__main__":
     p.add_argument("--arm", default="R2BS")
     p.add_argument("--cap", type=float, default=1.5)
     p.add_argument("--tag", default="")
+    p.add_argument("--budget", type=float, default=0.003)
+    p.add_argument("--spent0", type=float, default=0.35)
     a = p.parse_args()
     if a.mode == "replay":
         a.tag = f"_{a.scenario}_r{a.rep}{a.tag}"

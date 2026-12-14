@@ -286,6 +286,10 @@ def test_no_split_on_thin_evidence_or_when_a_no_split_program_exists():
     assert len(sl.alive(st)) == 1 and rec["change"]["votes"] == 5 and rec["change"]["accepted"] is False
     assert rec["change"]["why"] == "a no-split program is as simple" and rec["change"]["no_split_adds"] == [0]
     assert st["seg_start"] == 0
+    st = _changed([500, 300, 600, 700, 550, 480, 620, 900, 520])    # ... or its anchor itself explains everything
+    st["members"][0].update(src=both, ok=True, anchor_src=both)
+    rec = sl.resynth(st, Chat(), runner)
+    assert rec["change"]["votes"] == 4 and rec["change"]["accepted"] is False and rec["change"]["no_split_adds"] == [0]
     # ... while a no-split program that needs MORE conditions than the split programs does not stop the split
     st = _changed([500, 300, 600, 700, 550, 480, 620, 900, 520])
     st["members"][0].update(src=both.replace("    lim =", "    if c['amount'] < 0:\n        return None\n    lim ="),
@@ -408,3 +412,26 @@ def test_flush_repairs_refuted_programs_before_the_snapshot():
     assert [m["ok"] for m in st["members"]] == [True, False] and st["last_synth"] == 0
     rec = sl.flush(st, Chat(), runner)
     assert rec["alive"] == 2 and all(m["ok"] for m in st["members"]) and sl.flush(st, None, runner) is None
+
+
+def test_proposer_budget_per_case_throttles_rounds():
+    st = state(first=2, k=2, min_alive=2, budget_case=0.01, budget_base=0.0)
+    st["members"] = [{"seed": 0, "src": prog(450), "ok": True, "stuck": 0}, {"seed": 1, "src": prog(650), "ok": True, "stuck": 0}]
+    chat = Chat()
+    for i, a in enumerate((300, 400, 440, 900)):
+        feed(st, i, a, 450, chat=chat)
+    st["last_synth"], st["cost_usd"] = 4, 1.0              # far beyond 0.01 USD per case
+    assert sl.over_budget(st)
+    for i, a in enumerate((500, 520, 540)):                # one program is refuted; an early round would be due
+        out = feed(st, 4 + i, a, 450, chat=chat)
+    assert out["round"] is None and chat.calls == 0 and len(sl.alive(st)) == 1
+    st["cost_usd"] = 0.0                                   # within the budget: the early round runs
+    out = feed(st, 7, 560, 450, chat=chat)
+    assert out["round"] and out["round"]["lean"] is False and chat.calls >= 1 and len(sl.alive(st)) == 2
+    st["cost_usd"] = 1.0
+    for m in st["members"]:
+        m.update(src=prog(650), ok=False, stuck=5)
+    st["last_synth"] = -10
+    calls = chat.calls
+    out = feed(st, 8, 300, 450, chat=chat)                 # over budget, regular round, no ensemble: ONE attempt each
+    assert out["round"]["lean"] and chat.calls == calls + 2 and sl.select(st, chat, runner) is None

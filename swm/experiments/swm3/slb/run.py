@@ -206,7 +206,7 @@ def _plan_config(cfg: Any) -> dict[str, Any]:
         d.pop("synth_support_min")
     if not d.get("synth_close"):
         d.pop("synth_close", None)
-    for k, dflt in (("synth_serve_min", 0), ("synth_first", 10), ("synth_folds", 0)):
+    for k, dflt in (("synth_serve_min", 0), ("synth_first", 10), ("synth_folds", 0), ("synth_budget_case", 0.0)):
         if d.get(k) == dflt:
             d.pop(k, None)
     return d

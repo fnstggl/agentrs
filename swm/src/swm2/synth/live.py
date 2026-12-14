@@ -62,13 +62,21 @@ DEFAULTS = {"k": 5, "every": 10, "first": 10, "n_min": 40, "explore_min": 20, "s
             "prov_window": 10,
             "anchor_min": 12,    # held-out cases a program must have passed to become a member's anchor when replaced
             "serve_min": None,   # cases before a unanimous ensemble decides in SERVING (None: n_min)
-            "folds": 0}          # held-out selection before a window's test: candidates synthesised on (folds-1)/folds
+            "folds": 0,
+            # proposer budget: base + per graded case (USD; None: no bound). Beyond it only the regular rounds run,
+            # with one repair attempt per refuted program and only while fewer than min_alive survive; no selection
+            "budget_case": None, "budget_base": 0.15}          # held-out selection before a window's test: candidates synthesised on (folds-1)/folds
 EXECUTED = "the system made the decision itself"
 
 
 def opts(st: dict[str, Any]) -> dict[str, Any]:
     """The options with the defaults of keys a state saved by an earlier version does not hold."""
     return {**DEFAULTS, **st["opts"]}
+
+
+def over_budget(st: dict[str, Any]) -> bool:
+    o = opts(st)
+    return bool(o["budget_case"]) and st["cost_usd"] > o["budget_base"] + o["budget_case"] * len(st["eps"])
 
 
 def state_of(state: dict[str, Any], create: bool = True, **opts: Any) -> dict[str, Any] | None:
@@ -524,12 +532,16 @@ def resynth(st: dict[str, Any], chat: Any, runner: Callable[..., Any],
     # a suspected change (the whole-segment repair failed for most members): every other early round only looks at
     # the change-point evidence (no model call while it is thin) instead of repeating the whole-segment repairs
     full = not sus or sus.get("skips", 0) >= 1 or len(alive(st)) >= o["min_alive"]
+    lean = over_budget(st)
+    if lean:
+        full = len(alive(st)) < o["min_alive"]
     info = []
     if full:
         def one(m: dict[str, Any]) -> dict[str, Any]:
-            warm = m.get("src") if m.get("stuck", 0) < 2 else None
+            warm = m.get("src") if m.get("stuck", 0) < 2 or (lean and m.get("src")) else None
             return L.synthesize(rc_, obj, runner=runner, seed=m["seed"], start=warm, roster_max=o["roster_max"],
-                                max_iters=o["warm_iters"] if warm else o["cold_iters"], max_tokens=o["max_tokens"],
+                                max_iters=(1 if lean else o["warm_iters"]) if warm else o["cold_iters"],
+                                max_tokens=o["max_tokens"],
                                 note=L.DOC_NOTE if len(cases) < 3 else "")
         with cf.ThreadPoolExecutor(o["k"]) as ex:
             res = list(ex.map(one, st["members"]))
@@ -549,7 +561,7 @@ def resynth(st: dict[str, Any], chat: Any, runner: Callable[..., Any],
                          "consistent": bool(m.get("ok")), "residual": len(r.get("residual") or []),
                          "loc": r.get("loc")})
     rec = {"n": len(st["eps"]), "segment_n": len(cases), "members": info, "alive": len(alive(st)), "change": None,
-           "full": full}
+           "full": full, "lean": lean}
     if len(cases) >= o["seg_min"]:
         rec["change"] = change_point(st, rc_, runner, cases)
         st["suspect"] = None if rec["change"].get("accepted") or len(alive(st)) >= o["min_alive"] else {
@@ -587,13 +599,16 @@ def change_point(st: dict[str, Any], chat: Any, runner: Callable[..., Any], case
         if not old:
             return None
         f_old = fails_of(old, cases, runner)
-        if not any(f_old):
-            return None
+        if not any(f_old):   # the old program explains the whole segment: the simplest no-split program there is
+            return {"thin": True, "seed": m["seed"], "old_fails": 0, "n_new": 0, "grow_ns": 0}
         first = f_old.index(True)
         if sum(f_old) < o["old_fail_min"] or len(cases) - first < o["seg_new_min"]:
-            return {"thin": True, "seed": m["seed"], "old_fails": sum(f_old), "n_new": len(cases) - first}
+            return {"thin": True, "seed": m["seed"], "old_fails": sum(f_old), "n_new": len(cases) - first,
+                    "grow_ns": complexity(m["src"], obj, cases) - complexity(old, obj, cases)
+                    if m.get("ok") and m.get("src") else None}
         r = L.synthesize(chat, docs_obj(st, cases[first:]), runner=runner, seed=m["seed"],
-                         start=m.get("cp_src") or old, roster_max=o["roster_max"], max_iters=o["warm_iters"],
+                         start=m.get("cp_src") or old, roster_max=o["roster_max"],
+                         max_iters=1 if over_budget(st) else o["warm_iters"],
                          max_tokens=o["max_tokens"], note=L.CHANGE_NOTE)
         if not r.get("program") or not r["consistent"]:
             return None
@@ -618,10 +633,7 @@ def change_point(st: dict[str, Any], chat: Any, runner: Callable[..., Any], case
     # member's program that explains the WHOLE segment without a split adds to its old program
     g_split = [r["grow"] for r in votes]
     g_ns = [r["grow_ns"] for r in by.values() if r.get("grow_ns") is not None and r["new_only"] > 0]
-    for m in st["members"]:   # a member whose old program still explains (nearly) everything: a no-split program
-        r = next((x for x in res if x and x.get("thin") and x.get("seed") == m["seed"]), None)
-        if r is not None and m.get("ok"):
-            g_ns.append(0)
+    g_ns += [r["grow_ns"] for r in res if r and r.get("thin") and r.get("grow_ns") is not None]
     out = {"votes": len(votes), "taus": [r["tau"] for r in votes], "accepted": False,
            "thin": sum(1 for r in res if r and r.get("thin")), "old_fails": [r["old_fails"] for r in res if r],
            "split_adds": g_split, "no_split_adds": g_ns}
@@ -697,7 +709,7 @@ def select(st: dict[str, Any], chat: Any, runner: Callable[..., Any]) -> dict[st
     o = opts(st)
     cases = segment_cases(st)
     nf = int(o["folds"])
-    if nf < 2 or len(cases) < 4 * nf or chat is None:
+    if nf < 2 or len(cases) < 4 * nf or chat is None or over_budget(st):
         return None
     rc_ = _Retry(chat, st)
 
@@ -772,7 +784,7 @@ def after_case(st: dict[str, Any], e: dict[str, Any], *, chat: Any, runner: Call
         out["provisional"] = pv
         log(f"provisional change {pv} at n={n}")
     since = n - st["last_synth"]
-    due = n >= o["first"] and (not st["members"] or since >= o["every"] or (since >= 3 and (
+    due = n >= o["first"] and (not st["members"] or since >= o["every"] or (since >= 3 and not over_budget(st) and (
         len(alive(st)) < o["min_alive"] or sum(st["recent"][-since:]) >= o["cluster"])))
     if due and chat is not None:
         out["round"] = resynth(st, chat, runner, log)

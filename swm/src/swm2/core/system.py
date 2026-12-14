@@ -245,6 +245,7 @@ class SWMConfig:
     synth_serve_min: int = 0     # cases before a unanimous ensemble decides in SERVING (0: synth_n_min)
     synth_first: int = 10        # cases before the first synthesis (1: the documents are compiled after request 1)
     synth_folds: int = 0         # held-out selection before a window's test (0: off; swm2.synth.live.select)
+    synth_budget_case: float = 0.0   # proposer budget per graded case, USD (0: none; swm2.synth.live.over_budget)
     # <<< SWM3 block-level reasoning learner <<<
 
     def protocol(self, dev: Any = None) -> dict[str, Any]:
@@ -692,7 +693,7 @@ class SWMv2:
                          explore_min=cfg.synth_explore_min)
         st["opts"].update(support_min=int(cfg.synth_support_min), close=bool(cfg.synth_close),
                           serve_min=int(cfg.synth_serve_min) or None, first=int(cfg.synth_first),
-                          folds=int(cfg.synth_folds))
+                          folds=int(cfg.synth_folds), budget_case=float(cfg.synth_budget_case) or None)
         return st
 
     def _synth_runner(self) -> Any:
