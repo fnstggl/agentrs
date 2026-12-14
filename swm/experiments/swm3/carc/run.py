@@ -103,6 +103,20 @@ def test_schedule_for(config: str, seed: int, test: str, tasks_met: set[str] | N
 
 
 # ------------------------------------------------------------------------------------------------ run + summary
+def make_llm(a: argparse.Namespace):
+    """The proposer. ``claude-*``: Anthropic Messages API (ANTHROPIC_API_KEY from the environment); anything else:
+    the OpenAI-compatible client (``ds-flash``: DeepSeek, DEEPSEEK_API_KEY). Both book to the track's cost ledger."""
+    run_id = RUN_PREFIX + a.name
+    if a.model.startswith("claude-"):
+        from swm2.llm_anthropic import AnthropicChat
+        return AnthropicChat(a.model, run_id=run_id, run_cap_usd=float(a.cap), effort=a.effort or None,
+                             timeout_s=900.0)
+    from swm.llm import LLMClient
+    think = None if a.learner == "ens" else False     # ens: the model's default reasoning, bounded by max_tokens
+    return LLMClient(a.model, run_id=run_id, run_cap_usd=float(a.cap), thinking=think, effort=a.effort or None,
+                     timeout_s=900.0)
+
+
 def make_learner(a: argparse.Namespace, *, arm: str, state: dict | None, frozen: bool, trace: Path):
     from swm2.carc.learner import FakeLLM, SWMCarcLearner
     fh = trace.open("a")
@@ -111,6 +125,14 @@ def make_learner(a: argparse.Namespace, *, arm: str, state: dict | None, frozen:
         fh.write(json.dumps(ev) + "\n")
         fh.flush()
 
+    if a.learner == "ens":
+        from swm2.carc.ensemble import EnsembleCarcLearner
+        learn = arm == "ours" and not frozen
+        return EnsembleCarcLearner(
+            FakeLLM() if a.fake else make_llm(a), k=a.k, min_agree=a.min_agree, max_calls=a.max_calls,
+            max_buy=a.max_buy, first_demos=a.first_demos, max_tokens=a.max_tokens, posthoc_calls=a.posthoc_calls,
+            parallel=1 if a.fake else a.parallel, learn=learn, learn_knowledge=learn and not a.no_knowledge,
+            use_knowledge=not a.no_knowledge, state=state, restore_on_reset=frozen, log=log)
     kw = dict(run_id=RUN_PREFIX + a.name, cap_usd=a.cap, plan=a.plan, max_tokens=a.max_tokens,
               think_max_tokens=a.think_max_tokens, first_demos=a.first_demos, max_buy=a.max_buy, frozen=frozen,
               state=state,
@@ -142,6 +164,33 @@ def summarize(name: str, work: Path, extra: dict) -> dict:
                      "usd": round(float(res.get("cost_usd", 0.0)), 5), "reuse_hit": int(res.get("reuse_hits", 0)),
                      "reuse_miss": int(res.get("reuse_misses", 0))})
     n = len(rows)
+    # the learner's own trace (ensemble learner): counts only, joined by stream position
+    trace = {}
+    if (work / "trace.jsonl").exists():
+        for line in (work / "trace.jsonl").read_text().splitlines():
+            if line.strip():
+                ev = json.loads(line)
+                trace[ev["step"]] = ev
+    agreement: dict[str, dict[str, int]] = {}
+    for x in rows:
+        ev = trace.get(x["step"])
+        if ev is None or "submits" not in ev:
+            continue
+        subs = ev["submits"]
+        x.update(calls=ev["calls"], waves=ev["waves"], forced=ev["forced"], splits=ev["splits"],
+                 stored_at_open=ev["stored_at_open"], live_at_open=ev["live_at_open"], n_pos_open=ev["n_pos_open"],
+                 members_ok=sum(1 for m in ev.get("members", []) if m[2]), submits=len(subs),
+                 first_submit=(subs[0]["kind"] if subs else None),
+                 first_correct=(bool(subs[0]["correct"]) if subs else None),
+                 zero_cost_reuse=bool(subs and subs[0]["correct"] and not ev["calls"] and not ev["bought"]),
+                 posthoc=ev.get("posthoc"), stored=ev.get("stored"))
+        for i, sb in enumerate(subs):
+            kind = sb["kind"] + (f"_{min(sb['live'], 3)}{'+' if sb['live'] >= 3 else ''}" if sb["kind"] == "unanimous" else "")
+            for name in (kind, "first:" + kind) if i == 0 else (kind,):
+                d = agreement.setdefault(name, {"n": 0, "correct": 0})
+                d["n"] += 1
+                d["correct"] += int(bool(sb["correct"]))
+    extra = {**extra, "agreement": agreement}
 
     def agg(sel: list[dict]) -> dict:
         if not sel:
@@ -151,7 +200,16 @@ def summarize(name: str, work: Path, extra: dict) -> dict:
                 "solve_rate": round(sum(x["solved"] for x in sel) / len(sel), 3),
                 "mean_demos": round(sum(x["demos"] for x in sel) / len(sel), 2),
                 "mean_wrong": round(sum(x["wrong"] for x in sel) / len(sel), 2),
-                "llm_calls": sum(x["llm_calls"] for x in sel), "usd": round(sum(x["usd"] for x in sel), 4)}
+                "llm_calls": sum(x["llm_calls"] for x in sel), "usd": round(sum(x["usd"] for x in sel), 4),
+                **({"mean_calls": round(sum(x["calls"] for x in sel) / len(sel), 2),
+                    "mean_waves": round(sum(x["waves"] for x in sel) / len(sel), 2),
+                    "mean_splits": round(sum(x["splits"] for x in sel) / len(sel), 2),
+                    "zero_cost_reuse": sum(x["zero_cost_reuse"] for x in sel),
+                    "first_submit_correct": sum(1 for x in sel if x["first_correct"]),
+                    "derived": sum(1 for x in sel if x["waves"] > 0),
+                    "derived_mean_calls": round(sum(x["calls"] for x in sel if x["waves"] > 0)
+                                                / max(1, sum(1 for x in sel if x["waves"] > 0)), 2)}
+                   if all("waves" in x for x in sel) else {})}
 
     by_exposure = {}
     for lo, hi, label in ((0, 0, "first"), (1, 2, "2nd-3rd"), (3, 5, "4th-6th"), (6, 10 ** 6, "7th+")):
@@ -183,9 +241,9 @@ def run_one(a: argparse.Namespace, schedule, *, arm: str, state: dict | None, fr
         wait_for_memory()
         c = learner.c
         print(f"[{a.name}] step {rec.step:3d} cost {rec.cost:4.1f} solved {int(rec.solved)} demos {rec.demo_requests} "
-              f"wrong {rec.wrong_attempts} | calls {int(c['llm_calls'])}(T{int(c['think_calls'])})+{int(c['learner_calls'])} "
+              f"wrong {rec.wrong_attempts} | calls {int(c['llm_calls'])}(T{int(c.get('think_calls', 0))})+{int(c['learner_calls'])} "
               f"${c['cost_usd']:.4f} skills {len(learner.stores.state['skills'])} "
-              f"reuse {int(c['reuse_hits'])}/{int(c['reuse_tries'])} {time.time() - t0:.0f}s", flush=True)
+              f"reuse {int(c['reuse_hits'])}/{int(c['reuse_tries'])} cut {int(c['truncated'])} {time.time() - t0:.0f}s", flush=True)
 
     stopped = None
     try:
@@ -202,7 +260,9 @@ def run_one(a: argparse.Namespace, schedule, *, arm: str, state: dict | None, fr
                                     "settings": {
                                         "plan": a.plan, "first_demos": a.first_demos, "max_buy": a.max_buy,
                                         "max_tokens": a.max_tokens, "think_max_tokens": a.think_max_tokens,
-                                        "cap_usd": a.cap},
+                                        "cap_usd": a.cap, "learner": a.learner, "k": a.k, "min_agree": a.min_agree,
+                                        "max_calls": a.max_calls, "posthoc_calls": a.posthoc_calls,
+                                        "effort": a.effort, "no_knowledge": a.no_knowledge},
                                     "wall_s": round(time.time() - t0)})
 
 
@@ -280,6 +340,14 @@ def main() -> None:
         q.add_argument("--max-tokens", type=int, default=6000)
         q.add_argument("--first-demos", type=int, default=2)
         q.add_argument("--max-buy", type=int, default=4)
+        q.add_argument("--learner", choices=("v1", "ens"), default="v1",
+                       help="v1: one program per task (the shake-down); ens: suite + ensemble (swm2.carc.ensemble)")
+        q.add_argument("--k", type=int, default=3, help="ens: programs per task")
+        q.add_argument("--min-agree", type=int, default=2, help="ens: consistent programs that must agree")
+        q.add_argument("--max-calls", type=int, default=12, help="ens: model calls per instance (the per-instance cap)")
+        q.add_argument("--posthoc-calls", type=int, default=6)
+        q.add_argument("--parallel", type=int, default=3, help="ens: concurrent model calls of one wave (threads)")
+        q.add_argument("--effort", default="")
         q.add_argument("--fake", action="store_true")
         q.add_argument("--resume", action="store_true")
         q.add_argument("--force", action="store_true")

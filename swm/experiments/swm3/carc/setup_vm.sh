@@ -18,6 +18,7 @@ cd "$REPO"
 [ "$(git rev-parse HEAD)" = "$COMMIT" ] || { echo "setup_vm: not at the vetted commit" >&2; exit 3; }
 [ -x "$VENV/bin/python" ] || uv venv --quiet --python 3.13 "$VENV"
 uv pip install --quiet --python "$VENV/bin/python" --no-deps -e "$REPO"
+uv pip install --quiet --python "$VENV/bin/python" anthropic==0.83.0   # the proposer client (swm2.llm_anthropic)
 export CONTINUAL_ARC_DATA="$BASE/data"
 "$VENV/bin/continual-arc" data fetch --datasets arc2
 du -sh "$REPO" "$BASE/data" "$VENV"; df -h "$HOME" | tail -1

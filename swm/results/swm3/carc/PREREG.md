@@ -49,3 +49,35 @@ helpers and concepts admitted. Tests: budget used and solve rate, ours vs reset.
   exposures (at least 2 of the 4 tasks met), because the library can only re-apply what the model once derived. If
   the reset's stream solve rate is below 20%, the answer is no at these settings.
 - Held-out: 8 instances; only a floor / non-floor reading. No claim about generalisation from this.
+
+---
+
+# Round 2 (2026-12-14): suite + counterexample-guided derivation + ensemble, proposer `claude-haiku-5-5`
+
+Written before any paid call of this round. Learner: `swm2.carc.ensemble.EnsembleCarcLearner` (suite per task =
+bought pairs + confirmed input/output pairs + answers judged wrong; K=3 programs derived in independent conversations,
+each repaired against the failing suite cases shown as cell diffs; at least 2 consistent programs that all agree ->
+submit, a split -> buy ONE example and re-filter; a wrong answer -> negative constraint + one example + repair; a
+reply cut at its token limit is repeated once with reasoning off; nothing unverified is stored: a fallback-solved
+task gets a post-hoc derivation against its suite or is marked unsolved; helper library as before). Prompts state
+only the interface; stores start empty. Settings, all runs: 12 model calls per instance (the per-instance cap; the
+USD cap of a run is set high enough not to bind and a run that reaches it is reported as cut), 2 examples for a new
+task, at most 5 bought per instance, 16,000 output tokens per call (reasoning included), model default effort.
+**The slice is not fresh**: `arc2-smoke` seed 0, first 30 stream rounds, is the slice of the shake-down above, whose
+per-instance rows were read when this learner was designed (no task content is in the code or prompts; the design
+answers the failure modes listed in RESULTS.md). The smoke held-out test (8 tasks) was also run once before.
+Development before the runs: fake-model plumbing, and live probes on stream positions 0-2 only (pass / fail, token
+counts and latency are read, no grid or program), at most 0.30 USD.
+Runs (one each, seed 0): `e30_ours` (stateful) and `e30_reset` (the same learner, `reset_each`, no learning calls)
+on the 30 rounds; then from `e30_ours`' final state, frozen: `e30_seen_ours` (seen test restricted to the tasks met,
+4 instances each) and `e30_ho_ours` (held-out, 8 tasks); and wiped before each instance: `e30_seen_reset`,
+`e30_ho_reset`. Reported: budget used, solve rate, the curve by exposure index (first / 2nd-3rd / 4th-6th / 7th+),
+purchases and wrong answers per instance, derivation calls and waves, agreement kind of each submission vs its
+correctness, replies cut / forced, USD. Reading rules: one run per cell, differences are descriptions. "Stateful
+clearly ahead" = budget used on exposures 2+ at least 10 points below the reset on the same instances; "solves most
+first exposures" = at least 3 of the 4 tasks solved at first exposure by the stateful learner. Only if both hold is
+a cost estimate for the full `arc2` seed-0 run produced (and nothing launched). Held-out with vs without the library
+= `e30_ho_ours` vs `e30_ho_reset` (budget used, solved, derivation calls); with 8 tasks only a floor / non-floor
+reading, and "no gain" is reported as such. If code is changed after rows of a run are seen, the pre-change run stays
+in the table and the change is stated. Seeds 1-2 and the non-smoke blocks stay sealed. Anthropic budget of the round:
+10 USD; no DeepSeek spend.
