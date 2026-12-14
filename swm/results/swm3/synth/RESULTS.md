@@ -162,3 +162,104 @@ otherwise the executor decides, preferring a decision some program proposes that
 (4) change detection by failures of the current ensemble on new cases plus the split scan; a bound on rosters.
 Not verified: any live score; early-window behaviour (N < 40 is weak); the parsing of free-text requests by program
 code (one retail request); the reserved scenarios; levels with longer rule chains.
+
+---
+
+# LIVE: arm R3P (2026-12-14), run ids `p3x_slb_synth_*`
+
+Pre-registration with five dated notes: `results/swm3/slb/p3x_slb_synth_PREREG.md`. Code: `src/swm2/synth/live.py`
+(suite, ensemble guard, gate, split exploration, change-point scan, flush), `core/system.py` (`SWMConfig.synth*`),
+`experiments/swm3/slb/run.py` (`--fake-executor`, `--shuffle`, row field `synth`), `experiments/swm3/synth/
+{run_live.sh, run_live_cont.sh, retest_live.sh, report_live.py, fast_build.py, fast_report.py}`; tests
+`tests/swm2/learner/test_synth_live.py` (11). All numbers are window 0 of development scenarios whose test sets were
+seen before; executor and proposer claude-haiku-5-5. Status at the top: (a) and (b) done, the fast check done,
+**(c) NOT run** (bar not met), `R3Pb` for banking_l2 in the last table.
+
+## L0. Every run of this round (nothing dropped)
+
+| run | code | what | status |
+|---|---|---|---|
+| `plumb` | first | no model, 6 + 4 tasks | plumbing only (directory deleted) |
+| `fx_banking_l2_s1`, `fx_retail_l1_s1/s2/s3` | first (285c03815) | zero-cost loop | complete |
+| `fx_banking_l2_s2`, `_s3` | first | zero-cost loop | serving complete (Hidden 34.3 / 34.3); test ABANDONED by me at 15 / 21 of 74 tasks (Hidden 46.7 / 47.6): 39 / 34 system calls rejected for a wrong argument name |
+| `fx2_banking_l2_s2/s3/s4` | + tool schemas to the proposer, schema check, rejected call = known-wrong (made after seeing the two runs above) | zero-cost loop | complete |
+| `r0_<scenario>_w0` (3) | - | plain agent (arm P0), one stream each | complete |
+| `retail_l1_w0` | registered arm with skills | live | ABANDONED by me at 5 / 4 / 5 served requests (skill acquisition took minutes per request on the loaded VM); nothing decided by a program |
+| `retail_l1_w0ns`, `banking_l2_w0ns`, `banking_l1_w0ns` | no skills component | live R3P, 3 streams each | complete: the registered headline |
+| `banking_l1_w0nsf` | + end-of-window flush (after seeing `banking_l1_w0ns`) | the one allowed re-run | complete |
+| `fast_banking_l2_w0`, `fast_retail_l1_w0` | gate open, offline programs | fast live check, test only | complete |
+| `banking_l2_w0ns_b` | `synth_support_min=0` | secondary arm R3Pb, test only (registered before any live test result) | see L5 |
+
+## L1. Fast live check: the OFFLINE ensembles decide live test tasks (environment-graded)
+
+| stream (fix6) | graded Hidden | graded FS | offline prediction H / FS | rule-based system live Hidden | plain Haiku H / FS |
+|---|---|---|---|---|---|
+| banking_l2 r1 | 94.3 (35) | 100.0 (39) | 94.3 / 100.0 | 71.4 | 0.0 / 89.7 |
+| banking_l2 r2 | 100.0 | 100.0 | 100.0 / 100.0 | 42.9 | |
+| banking_l2 r3 | 100.0 | 100.0 | 100.0 / 100.0 | 74.3 | |
+| retail_l1 r1 | 100.0 (20) | 95.8 (24) | 100.0 / 95.8 | 70.0 | 5.0 / 100.0 |
+| retail_l1 r2 | 95.0 | 100.0 | 100.0 / 100.0 | 100.0 | |
+| retail_l1 r3 | 100.0 | 100.0 | 100.0 / 100.0 | 85.0 | |
+
+354 test tasks: 348 decided unanimously, 6 by plurality, 0 by the model. Oracle "right" but graded 0: **1** (retail
+r2, a Hidden task): the system made the right return, then the EXECUTOR closed with `finish(decision="refuse", ...)`;
+the closing payload is graded. Oracle "wrong" but graded 100: 0. No miss came from facts gathered differently.
+Consequence: "the model only confirms" is not safe; `synth_close` (the system makes the closing call) is implemented,
+off in every run here, not measured. Cost 0.58 USD.
+
+## L2. Zero-cost loop (scripted executor, real environment / verifier / proposer; the system generates its experience)
+
+| scenario | code | test Hidden per stream | test FS | unanimous test decisions right |
+|---|---|---|---|---|
+| retail_l1 | first | 100.0 / 100.0 / 100.0 | 87.5 / 91.7 / 87.5 | 120 of 120 |
+| banking_l2 | first | 91.4 (s1); s2, s3 abandoned at 46.7 (15 tasks) / 47.6 (21 tasks) | 94.9 (s1) | 69 of 69 (s1) |
+| banking_l2 | after the fix | 82.9 / 91.4 / 82.9 | 100.0 / 94.9 / 100.0 | 201 of 201 |
+
+Hidden misses of the complete banking streams are all requests the support gate handed to the scripted executor.
+(The progress notes' "390 of 390" counted 123 for retail; the row file gives 41 + 41 + 38 = 120, so 390 stands for
+all seven complete streams.)
+
+## L3. Live R3P, self-generated experience, window 0 (the registered headline)
+
+| scenario | R3P test Hidden per stream (MIN; mean) | R3P test FS | rule-based system Hidden (frozen, not re-run) | plain Haiku H / FS (1 stream) |
+|---|---|---|---|---|
+| banking_l2 | 94.3 / 88.6 / 94.3 (88.6; 92.4) | 100.0 / 100.0 / 100.0 | 71.4 / 42.9 / 74.3 | 0.0 / 89.7 |
+| retail_l1 | 95.0 / 80.0 / 100.0 (80.0; 91.7) | 100.0 / 95.8 / 100.0 | 70.0 / 100.0 / 85.0 | 5.0 / 100.0 |
+| banking_l1, first set | 100.0 / 0.0 / 0.0 (0.0; 33.3) | 100.0 / 92.0 / 92.0 | 50.0 | 0.0 / 92.0 |
+| banking_l1, re-run with the flush | 100.0 / 100.0 / 93.8 (93.8; 97.9) | 100.0 / 96.0 / 100.0 | | |
+
+Continuation bar (all three streams >= 90 Hidden on banking_l2 AND retail_l1): **not met** (88.6, 80.0). (c) was not
+run; no number for later windows / policy changes exists. Published rows (banking_l2 70.4, retail_l1 80.0) are
+other models and a method interface without tools or code execution: not comparable, and these are window 0 only.
+
+Test decisions by source (n, % graded 100), three streams pooled:
+
+| scenario | program-unanimous | program-split (plurality, low-confidence) | model (unanimous, unsupported signature) |
+|---|---|---|---|
+| banking_l2 | 211, 100.0 | 5, 60.0 | 6, 0.0 |
+| retail_l1 | 110, 100.0 | 22, 77.3 | 0 |
+| banking_l1 re-run | 107, 99.1 | 16, 93.8 | 0 |
+
+Knowledge-action gap as defined (system chose a program decision that is not the final decision): 0 in every run;
+the closing-call contradiction of L1 is outside that definition and is the real residual gap.
+Serving Hidden by block of 12, banking_l2: 20/17/20/67/80/100/100/100/100, 0/17/0/33/20/100/100/100/100,
+0/0/20/33/60/100/75/100/100; retail_l1: 25/40/13/67/100/100/67, 50/40/25/100/100/100/67, 25/20/38/67/100/100/100.
+Early window (served requests 1-36, all categories): banking_l2 R3P 61.1 / 55.6 / 55.6 vs plain 50.0; retail_l1 63.9 /
+69.4 / 66.7 vs 58.3; banking_l1 75.0 / 69.4 / 66.7 vs 75.0 -- on banking_l1 two of three streams are BELOW the plain
+stream by 2 and 3 requests (one of them in each a split the system executed that scored 0; the rest are the model's
+own decisions; one plain stream, so run-to-run noise is not separated). "Never worse early" is therefore not shown.
+Synthesis: 8-17 rounds per stream, 0.12-0.42 USD per stream; about a third of member checks needed no model call.
+
+## L4. Defects found live
+
+1. No end-of-window re-synthesis (banking_l1 streams 2, 3 froze with 0 / 2 survivors): fixed (`live.flush`), re-run above.
+2. FALSE CHANGE POINTS inside window 0, where no policy changes: accepted in `retail_l1_w0ns` stream 2 (at 76 cases,
+   split after case 73: the new segment had 3 cases) and in `banking_l1_w0ns` stream 2 (split after case 23). The
+   retail one is the stream with Hidden 80.0: its ensemble then only had to fit the last few cases and split on 9 test
+   tasks (4 Hidden, all lost). The acceptance rule (zero-failure split, new program fails >= 1 earlier case, >= 3 new
+   cases, >= 3 members) is too weak. NOT fixed, NOT re-run. The change-point mechanism is unit-tested on a synthetic
+   threshold move only and has no live evidence in its favour.
+3. Closing call (L1). 4. Splits are where test points are lost (retail 22 splits, 5 wrong; banking_l2 5, 2 wrong).
+5. The support condition costs banking_l2 two Hidden tasks per stream (see L5).
+
+## L5. Secondary arm R3Pb (banking_l2, same snapshots, unanimity decides without the support condition)
