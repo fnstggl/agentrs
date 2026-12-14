@@ -1,0 +1,166 @@
+{
+ "current": {
+  "total": {
+   "runs": 6,
+   "requests": 240,
+   "wrong": 85,
+   "wrong_first_half": 32,
+   "wrong_second_half": 53,
+   "value_stated": 85,
+   "misread": 17,
+   "searched": 68,
+   "repaired_unique": 7,
+   "competing": 9,
+   "weak_single": 0,
+   "none_reproduces": 17,
+   "no_reading_to_try": 0,
+   "probe_error": 5,
+   "probe_timeout": 30,
+   "second_batch_would_hit": 0,
+   "explained": 33,
+   "explained_repeats": 5,
+   "reward": 0.5633,
+   "queries_per_question": 2.362
+  },
+  "misread_classes": {
+   "format": 3,
+   "not_in_result": 3,
+   "wrong_row": 8,
+   "wrong_column": 3
+  },
+  "repaired_kinds": {
+   "field+scale": 2,
+   "field": 2,
+   "scale": 2,
+   "present": 1
+  },
+  "repeat_rate": 0.152,
+  "batch": {
+   "size_median": 12.0,
+   "seconds_median": 9.373,
+   "seconds_max": 15.38
+  },
+  "misread_hold_would_fire": {
+   "not_in_result": {
+    "fires_on_right": 7,
+    "fires_on_wrong": 3,
+    "fires_on_same_misread": 0
+   },
+   "wrong_row": {
+    "fires_on_right": 3,
+    "fires_on_wrong": 2,
+    "fires_on_same_misread": 2
+   },
+   "wrong_column": {
+    "fires_on_right": 22,
+    "fires_on_wrong": 11,
+    "fires_on_same_misread": 1
+   },
+   "wrong_cell": {
+    "fires_on_right": 0,
+    "fires_on_wrong": 0,
+    "fires_on_same_misread": 0
+   },
+   "format": {
+    "fires_on_right": 0,
+    "fires_on_wrong": 0,
+    "fires_on_same_misread": 0
+   }
+  },
+  "live": {}
+ },
+ "new": {
+  "total": {
+   "runs": 6,
+   "requests": 240,
+   "wrong": 88,
+   "wrong_first_half": 34,
+   "wrong_second_half": 54,
+   "value_stated": 88,
+   "misread": 11,
+   "searched": 77,
+   "repaired_unique": 9,
+   "competing": 9,
+   "weak_single": 1,
+   "none_reproduces": 27,
+   "no_reading_to_try": 0,
+   "probe_error": 1,
+   "probe_timeout": 30,
+   "second_batch_would_hit": 0,
+   "explained": 30,
+   "explained_repeats": 7,
+   "reward": 0.5272,
+   "queries_per_question": 2.842
+  },
+  "misread_classes": {
+   "wrong_column": 3,
+   "wrong_row": 7,
+   "not_in_result": 1
+  },
+  "repaired_kinds": {
+   "scale": 1,
+   "field": 3,
+   "field+scale": 5
+  },
+  "repeat_rate": 0.233,
+  "batch": {
+   "size_median": 12,
+   "seconds_median": 10.425,
+   "seconds_max": 16.01
+  },
+  "misread_hold_would_fire": {
+   "not_in_result": {
+    "fires_on_right": 1,
+    "fires_on_wrong": 4,
+    "fires_on_same_misread": 0
+   },
+   "wrong_row": {
+    "fires_on_right": 3,
+    "fires_on_wrong": 1,
+    "fires_on_same_misread": 1
+   },
+   "wrong_column": {
+    "fires_on_right": 31,
+    "fires_on_wrong": 10,
+    "fires_on_same_misread": 1
+   },
+   "wrong_cell": {
+    "fires_on_right": 0,
+    "fires_on_wrong": 0,
+    "fires_on_same_misread": 0
+   },
+   "format": {
+    "fires_on_right": 0,
+    "fires_on_wrong": 0,
+    "fires_on_same_misread": 0
+   }
+  },
+  "live": {
+   "runs": 6,
+   "probes_schema": 13,
+   "probes_profile": 24,
+   "probes_repair": 74,
+   "unrepaired": 65,
+   "why: no reading in the space reproduces the stated value": 55,
+   "misread:wrong_column": 3,
+   "competing": 5,
+   "hypothesis_confirmed": 1,
+   "why: the probe timed out": 5,
+   "misread:wrong_row": 7,
+   "readings_adopted": 8,
+   "readings_graded_confirmed": 29,
+   "readings_graded_rejected": 6,
+   "candidates_shown": 33,
+   "misread_holds": 5,
+   "repaired:field": 2,
+   "repaired:present": 1,
+   "repaired:field+scale": 4,
+   "why: the probe failed": 2,
+   "why: the environment changed before the search ran": 3,
+   "reading_withdrawn": 2,
+   "hypothesis_eliminated": 1,
+   "misread:not_in_result": 1
+  }
+ },
+ "note": "offline replay with --limit 15 --full-batch --no-second (the machine was loaded); 'live' = the new arm's own log"
+}

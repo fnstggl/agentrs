@@ -704,30 +704,192 @@ each failure.
 Anthropic $4.90 of $15.00 (Haiku; run ids `arch_s7*`, `arch_c7*`, `arch_c8*`): dev $0.83, first confirmation $2.00,
 second $2.07. No DeepSeek call.
 
-# Round 8 (2026-12-13), started: counterfactual repair search -- OFFLINE check only so far (zero model calls)
+# Round 8 (2026-12-13/14): the system searches for the reading itself -- batched repair probes, system profile, mis-read record (`claude-haiku-5-5`; no DeepSeek)
 
-Built: `src/swm2/clb/repair.py` (the space of readings: a look-alike field of the same entity, a power-of-ten
-rescaling, non-positive as missing / only positive rows, a look-alike entity, a neighbouring literal; each reading
-is a shadow definition of the entity, so a winning one is directly a view version) and
-`experiments/swm3/arch/offline_repair.py`. Summary: `r8_offline_repair.json`. Not built yet: the live search, the
-auto-profile from request 1, the elimination fallback, the per-error handling report, the confirmation.
+Pre-registration: the "Round 8" part of `PREREG.md`. Summaries: `r8_offline_repair.json` (the first, sequential
+offline check), `r8_offline_batch.json`, `r8_offline_current.json` (batched, the live code path), `r8_confirm_db.json`,
+`r8_confirm_repair.json`. Code: `src/swm2/clb/repair.py` (switches `repair`, `sysprofile`; both need `semantic`),
+hooks in `system.py`, `semantic.py`, `stores.py`, `learner.py`; `experiments/swm3/arch/repair_report.py`,
+`confirm8.sh`. 23 adapter tests pass (1 new, end to end on a stand-in SQL environment).
 
-The feedback of this task states the correct value in every rejected request (514 of 514 in 88 recorded runs).
+**Headline: all seven parts built and working as mechanisms; no reward gain -- "not distinguishable", sign
+negative.** Pre-registered confirmation (permutations 14 and 15, three runs per arm per order): current system
+0.563 (0.463-0.652), new 0.527 (0.257-0.688), new - current **-0.036** (pairs -0.238..+0.074; 4 of 6 positive).
+The confirmation ran on an overloaded VM (other agents' jobs; load average 18-30 on 6 CPUs): 23% of the current
+system's queries and 21% of the new arm's hit the environment's 10 s limit (about 4% in round 7), so both arms are about
+0.1 below their usual level and the absolute numbers, including the distance to plain Opus, do not compare with
+earlier rounds. The paired difference is not a timeout artefact: on the requests in which no query timed out the
+current system has 0.644 (188 requests) and the new arm 0.606 (182). The search does what it was built to do --
+8 readings adopted in 6 runs, graded results through them 29 confirmed and 6 rejected, 77% of the requests that
+went through a view right against 63% overall -- but it explains too few rejections (of 88 wrong answers, 7 by one reading and 5 more
+ambiguously) for its price (0.46 probe queries per question, 0.53 with the layer's own).
+
+## 1. What was built (all seven items; generic -- nothing in code or prompts names a benchmark table, field or question)
+1. **Batched probes.** After a rejection whose feedback states the right value, ONE probe query at the start of the
+   next request runs the rejected request's final query under up to 12 readings (UNION ALL of scalar sub-selects,
+   each with its own shadow definition of the entity; the first row is returned packed). Order: look-alike field,
+   only-positive rows, look-alike field + rescale, rescale, then non-positive as missing / temporal decodings /
+   text literals, larger rescales, look-alike entity, two-edit combinations, numeric literals. A field compared
+   for equality with another identifier (a join key) is not rescaled or filtered: such readings made the probe run
+   for 30 s on recorded cases. The batch shrinks when the rejected query was slow (5 s budget against the
+   environment's 10 s limit, from the query's measured time net of the harness's own). One probe per rejection; no
+   second batch (in the sequential check, readings beyond the first 12 added 23 of 448).
+2. **Readings as versions, competing readings as hypotheses.** Exactly one reproducing reading (and a stated value
+   that is not a whole number under 10) becomes a version of the view `v_<entity>_fix` in the round-7 layer -- the
+   entity's fields plus a canonical field for the reading, "replaces" the raw field, provenance = the rejected
+   request -- and a system-owned trap entry with the sentence "requests like <request>: ... reproduced with
+   <reading>". It is active at once (the probe that found it is its verification), a raw read is then held once
+   with a message that names the rejection, graded results through it are recorded, it is withdrawn after two
+   rejections that outnumber the confirmations, and after a change it goes through the layer's re-verification.
+   Readings that are no field definition (only-positive rows, look-alike entity, literal) get the trap entry
+   alone; the trap holds a final answer once unless the request's queries already read the data that way.
+   Several reproducing readings are kept as OPEN HYPOTHESES (shown to executor and learner); for every later graded
+   request the system records which of them the final query went through (by identifiers and literals) and the
+   grade: a confirmed one is adopted, a rejected one eliminated, the last one standing adopted; a hypothesis that
+   reproduces a second rejection's stated value is adopted.
+3. **Mis-read answers.** A rejection whose stated value stands in the final query's result is not searched; its
+   class is recorded (format / rounding, answer not in the result, wrong row, wrong column, wrong cell). A final
+   answer is held once when a recorded class is about to recur -- enabled only for "not in result" and "format".
+4. **Profile from request 1.** One probe reads the schema (entities, fields, declared types); one probe per up to
+   six entities (the touched one and its look-alikes first) profiles a 20 000-row sample: non-null and distinct
+   counts, storage types, numeric mean / range / non-positive count, how many values look like ISO dates, other
+   text dates, epoch seconds or milliseconds, and the values of fields with at most six. Derived candidates
+   (look-alike fields of one entity at different scales or with different values, mixed storage types or time
+   encodings, a minority of non-positive values, a field that differs between look-alike entities in scale, type,
+   time encoding or value set) are shown as OPEN HYPOTHESES from the first request on. On the benchmark's
+   databases: 12 entities, two profile probes per stage, 12 candidates kept (10 shown).
+5. **Reading space extended**: temporal decodings (only for fields the profile found time-like), look-alike
+   entities united, two-edit combinations (look-alike field or rescale, plus only-positive rows); a two-edit
+   reading is dropped when its single-edit part reproduces the value as well.
+6. **After a change notice** the layer re-verifies by probe (round 7); the schema is read again and entities are
+   re-profiled; open hypotheses of the old schema are closed; a system-made view that fails re-verification has
+   its search re-run once against the changed environment (with the unchanged query as a control).
+7. **Reporting**: `repair_report.py` (per arm: errors by half, what happened to each wrong answer, repeat rate by
+   an offline replay that is the same for both arms, probe counts, the live log) and `semgap.py` (reward, pairs,
+   classes, queries, cost, holds).
+
+## 2. Offline, batched (zero model calls; one probe of 12, 10 s limit)
+| | all recorded runs (82 runs, 1840 requests) | current system, the 12 runs of the round-7 confirmations (480 requests) |
+|---|---|---|
+| wrong answers (first / second half) | 443 (208 / 235) | 122 (40 / 82) |
+| stated value stood in the final result (mis-read): wrong column / wrong row / not in result / format | 100: 42 / 38 / 13 / 7 | 30: 13 / 14 / 1 / 2 |
+| searched with one probe | 343 | 92 |
+| exactly one reading reproduces the value | **57 (17%)** | **16 (17%)** |
+| several readings reproduce it | 48 | 15 |
+| one reading, but a whole number under 10 | 2 | 0 |
+| none | 207 | 51 |
+| the probe exceeds the time limit | 29 (8%) | 10 (11%) |
+| winning kind (unique): field + rescale / field / only-positive / rescale / temporal | 28 / 13 / 9 / 5 / 2 | 11 / 2 / 3 / 0 / 0 |
+| probe seconds, median | 0.97 | 0.65 |
+| REPEAT RATE: wrong answers with an identified cause that repeat a cause identified earlier in the run | 36 of 207 (17%) | 17 of 61 (28%) |
+| "not in result" hold would fire on right / wrong answers | 35 / 10 | 6 / 3 |
+| "wrong row" hold: right / wrong; "wrong column": right / wrong | 50 / 6; 247 / 83 | 19 / 3; 97 / 42 |
+Reading: one probe of 12 reproduces the stated value for 31% of the searched rejections (the sequential check
+needed a median of 7 probes for 34%), but only half of those are a single reading. The ceiling is low: about 1.3
+unique repairs and 1.4 repeats per 40-request run of the current system. The mis-read class is a quarter of the
+wrong answers and is almost all "the value was in another row or column of the result"; no condition that can be
+checked before submission separates those from right answers (the column condition fires on 97 right answers for
+42 wrong ones), so the hold is enabled only for the two classes with few false alarms, and those are rare.
+
+## 3. Dev (Haiku, 4 repetitions; ten-request streams, mechanics only)
+Hold-out questions 0.663 (0.53-0.80) against the current system's 0.670 in round 7; migration fixture 0.617
+(0.55-0.65) against 0.722. All probe kinds ran; after the change notice the schema was re-read and the entities
+re-profiled; 8 searches found no reading, 5 mis-reads were recorded, no mis-read hold fired. In ten requests the
+probes alone are 0.5-0.9 queries per question. (Run before the join-key rule, the net-time batch size and the
+six-entity profile probe; those were not re-run on dev.)
+
+## 4. Confirmation: `database_exploration`, default 40 instances, permutations 14 and 15, three runs per arm per order
+| | current system | new (`semantic,repair,sysprofile`) |
+|---|---|---|
+| reward: mean (range over 6 runs) | 0.563 (0.463-0.652) | 0.527 (0.257-0.688) |
+| by order: permutation 14 / 15 | 0.560 / 0.567 | 0.440 / 0.614 |
+| new - current: pooled (range of pairs; positive pairs) | | **-0.036** (-0.238..+0.074; 4 of 6) |
+| pairs: wave a p14, p15; b p14, p15; c p14, p15 | | +0.051, +0.036; -0.172, +0.031; -0.238, +0.074 |
+| stage 1 / stage 2 (requests 1-20 / 21-40) | 0.646 / 0.481 | 0.597 / 0.457 |
+| wrong answers of 240: requests 1-20 / 21-40 | 85: 32 / 53 | 88: 34 / 54 |
+| wrong by class: price / timestamp / flag / other | 34 / 8 / 11 / 32 | 34 / 14 / 8 / 32 |
+| queries per question (of which system probes) | 2.36 (0) | 2.84 (0.53) |
+| queries that hit the 10 s limit: the executor's; the system's probes | 130 of 567; - | 132 of 554; 14 of 128 |
+| reward on requests without a timed-out query / with one (post hoc) | 0.644 (188) / 0.273 (52) | 0.606 (182) / 0.279 (58) |
+| cost per instance | $0.0047 | $0.0054 |
+| distance to plain Opus 0.555 (measured on a quiet VM, another order) | +0.008 | -0.028 |
+By the rules fixed in advance: **not distinguishable** (inside +-0.10; 4 of 6 pairs positive; pooled sign negative,
+carried by order 14 in waves b and c). Wave c ran under the heaviest load (43-53 timed-out queries per run in three
+of its four runs; one current-system run died and was restarted from the beginning, as pre-registered).
+
+What the system did with the new arm's 88 wrong answers (its own log; 6 runs):
 | | count |
 |---|---|
-| wrong answers | 514 |
-| the stated value was already in the final query's result (read off wrongly; nothing to search) | 66 |
-| searched | 448 (22 readings per failure on average) |
-| a single reading reproduces the stated value within 12 probes / within 80 | **154 (34%)** / 177 (40%) |
-| no single reading reproduces it | 271 (60%) |
-| two or more readings reproduce it (competing hypotheses) | 79 |
-| rank of the first reproducing reading: median; within 4 / 12 / 30 | 7; 79 / 154 / 168 |
-| winning kind | look-alike field 60, only-positive rows 49, field + rescale 37, rescale 20, literal 10, entity 1 |
-Before / after the change: 66 of 245 and 88 of 269 within budget.
-Reading: the ceiling of single-edit repair is about a third of the wrong answers. The economics are tight: a probe
-costs 1/15 of a request's reward, the first hit comes at probe 7 (median), so one repair costs about half a correct
-answer and pays only if the repaired reading prevents at least one later error; with about ten wrong answers per
-40-request run that is roughly 3 repairs and 20-25 probe queries per run (-0.04 on the mean) against the errors
-they prevent. Whether a hit is the true reading or a coincidence is not established offline (79 failures have
-competing hits). Go for a live build only with (a) cheaper ordering (look-alike field and positive-only first:
-79 hits come within 4 probes) and (b) batching several readings into one probe query.
+| repaired by search: one reading reproduced the stated value (one probe each) | 7: look-alike field + rescale 4, look-alike field 2, only-positive rows 1 |
+| several readings reproduced it (or one, for a small whole number) -> open hypotheses | 5 (then: 1 confirmed by a later graded request and adopted, 1 eliminated, 3 open or stale at the end) |
+| mis-read (stated value stood in the final result): wrong row / wrong column / not in result | 11: 7 / 3 / 1 |
+| unrepaired: no reading in the space reproduces the value | 55 |
+| unrepaired: the probe timed out / failed / the environment changed before the search ran | 5 / 2 / 3 |
+| readings adopted (view version or trap entry), of them withdrawn after two graded rejections | 8, 2 |
+| graded requests that went through an adopted reading: confirmed / rejected | 29 / 6 |
+| requests answered through a view: all / through a system-made view; right / wrong | 64 of 240 / 54; 49 / 15 |
+| view versions: made by the system / proposed by the learner and verified (refused) | 8 / 5 (2) |
+| holds on a raw read of a field a view replaces: fired; changed / repeated; right / wrong afterwards | 14; 3 / 11; 9 / 5 |
+| mis-read holds fired; answer changed / repeated; right / wrong afterwards | 5; 3 / 2; 1 / 4 |
+| system probes per run: schema / profile / repair | 2.2 / 4.0 / 12.3 |
+| candidates from the profile held at the end of a run (at most 10 shown) | 5.5 |
+
+REPEAT RATE, by the same offline replay for both arms (`r8_confirm_repair.json`: one probe of 12 readings per
+searched rejection; run on the loaded VM with a 15 s limit, where 30 probes per arm still ran out of time, so both
+rates are censored alike and rest on about 30 identified causes each):
+| | current system | new |
+|---|---|---|
+| wrong answers with an identified cause (mis-read class / reproducing reading) | 33 (17 / 16) | 30 (11 / 19) |
+| of them repeats of a cause already identified earlier in the same run | 5 (15%) | 7 (23%) |
+Rule "repeats prevented" (new at most half of current, at least 20 causes per arm): **not met**; the target of 0
+is not reached and the new arm's rate is not lower. With seven and five repeats this says only that no reduction
+is visible; a replay on a quiet VM would identify more causes (17% + 14% of searched rejections offline against
+9-10 of 68-77 here).
+
+## 5. Reading
+- **The search works and is too narrow to pay.** A reading from the space explained 12 of the new arm's 88 wrong
+  answers at all (7 uniquely, 5 with competitors); offline it is 17% unique. What it adopted was mostly right
+  (29 of 35 graded uses confirmed; the two readings that were not were withdrawn by the two-rejection rule), and
+  requests through a view were right more often than the rest. But 55 rejections had no reading in the space, and
+  each cost a probe: 12 repair probes and 6 schema / profile probes per run are 0.46 queries per question, about
+  -0.02 reward, for about one adopted reading per run.
+- **The profile's hypotheses did not prevent first-time errors.** Requests 1-20 have as many wrong answers with
+  the profile shown from request 1 as without (34 against 32); the price class is unchanged (34 / 34). Shown as
+  text, a candidate trap is again knowledge the executor may or may not act on -- the round-7 finding.
+- **Mis-reads cannot be held before submission.** A quarter of the current system's wrong answers have the stated
+  value in the final result, almost all in another row or column. The two classes that can be checked without
+  flooding right answers are rare; the hold fired 5 times and none of the 3 changed answers became right.
+- **The executor mostly goes around a system-made view once told it may**: 11 of 14 held raw reads were sent again
+  unchanged (7 of those were then right -- the softer hold text for system-made readings lets a request that needs
+  the raw field through, as intended; the round-7 hold was changed after 7 of 11).
+- **The load confound.** Both arms lost about 0.1 against round 7 to timed-out queries. The paired design absorbs
+  most of it (the executor's timeouts are 130 and 132), but a 12-reading probe is the most timeout-prone query in
+  the run (14 of 128 probes), so the new arm's probe cost is somewhat overstated here.
+
+## 6. What did not work / was not adopted
+- `semantic,repair,sysprofile` as default: not adopted (no gain; +0.5 queries per question, +15% cost).
+- The mis-read hold for "wrong row / column": not enabled (offline it fires on 97 right answers for 42 wrong ones
+  in 12 runs); for "not in result": enabled, no benefit shown (offline 6 right / 3 wrong; live 1 right / 4 wrong).
+- Field + rescale and filter readings of join keys: removed from the space (probes of 30 s).
+- A second batch per rejection: not built in (not worth a query on the sequential check's numbers).
+
+## 7. Not verified
+- The confirmation on a quiet VM: not run. Everything in section 4 is under load; whether the sign holds without it
+  is open. Command (permutations 16 and 17 are unused; about $2.4 and 80 minutes; nothing else heavy on the VM):
+  `experiments/swm3/arch/confirm8.sh "16 17" "semantic,repair,sysprofile"` (it writes the `c9<wave>` directories:
+  move the present ones away first), then `semgap.py 'c9?dbpre_' 'c9?dbnew_'` and `repair_report.py --label ...`.
+- `repair` and `sysprofile` separately: not run (one arm with both); which of the two costs or helps is not known.
+- The re-run of a search after a system-made view breaks at the change (item 6): unit-level only; in the six runs
+  no system-made view failed re-verification (the readings' fields survived the migration), so it never ran live.
+- Elimination among competing hypotheses happened twice in six runs (1 confirmed, 1 eliminated); "which reading a
+  query goes through" is read from identifiers and literals without a grammar and was not audited by hand.
+- Whether an adopted reading generalises to the right KIND of request: only through the grades (29 / 6).
+- Dev was run before the last three changes to the probes (join keys, batch size, profile batch).
+- The first offline pass of this round had no second batch; "a second batch adds little" rests on the previous
+  engineer's sequential check (23 of 448 beyond the first 12).
+- `src/swm/llm.py` still carries the uncommitted `PROVIDER_CAPS` edit that predates round 7; left as found.
+
+## Cost, round 8
+Anthropic $3.03 of $12.00 (Haiku; run ids `arch_s8*`, `arch_c9*`): dev $0.37, confirmation the rest (one
+restarted run included). No DeepSeek call.
+
