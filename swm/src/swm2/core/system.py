@@ -228,6 +228,10 @@ class SWMConfig:
     # rule is repaired or retired in the session that follows it and is withheld from the executor meanwhile, and
     # in LEARNING runs the briefing names one untried decision for situations in which everything scored 0.
     l2_block_focus: bool = False
+    # rules_explore: systematic exploration (swm2.learner.explore / explore_run): the system owns the decision
+    # table, derives unsolved regions, tries one candidate decision per request in serving, writes the rules of
+    # the wins, carries rule-determined decisions out itself and delivers the rules per request type.
+    rules_explore: bool = False
     # <<< SWM3 block-level reasoning learner <<<
 
     def protocol(self, dev: Any = None) -> dict[str, Any]:
@@ -543,10 +547,16 @@ class SWMv2:
         cfg = self.config
         out: list[Any] = []
         # >>> SWM3 block learner: the rulebook, first in the briefing (turn 0), whenever one exists >>>
+        if cfg.rules_explore and cfg.l2_block_focus and env is not None and (trace.get("learn")
+                                                                             or self.state.get("l2_block")):
+            from swm2.learner import block as l2b_, explore_run as xr_  # noqa: PLC0415
+            st_ = l2b_.state_of(self.state, create=True)
+            st_["focus"] = True
+            xr_.note_tools(st_, env.tool_schemas(), lambda n, a: bool(self.wm.is_read(keyer(n, a)[0])))
         lb = self.state.get("l2_block") or {}
         exploring = bool(cfg.l2_block_focus and trace.get("learn") and lb.get("explore"))
         if cfg.rules_briefing and cfg.l2_block_mode != "notes" and (lb.get("rules") or exploring or lb.get("free")
-                                                                   or lb.get("combos")):
+                                                                   or lb.get("combos") or lb.get("xp") is not None):
             from swm2.learner.block import RulebookPlugin  # noqa: PLC0415
             out.append(RulebookPlugin(self.state["l2_block"], cfg.l2_block_tokens, trace.setdefault("rules", {}),
                                       explore=exploring))
@@ -622,6 +632,17 @@ class SWMv2:
     def _rules_guard(self, sp: Any, task: Task, trace: dict[str, Any], keyer: Any) -> Any:
         """SWM3 ``rules_guard``: give the skills plugin the settled-rule precondition of compiled act skills."""
         lb = self.state.get("l2_block") or {}
+        if self.config.rules_guard and self.config.rules_explore and lb.get("xp") is not None:
+            from swm2.learner.block import make_parts_note  # noqa: PLC0415
+            from swm2.learner.explore_run import XGuard, make_xguard  # noqa: PLC0415
+            is_read = lambda n, a: bool(self.wm.is_read(keyer(n, a)[0]))  # noqa: E731
+            tr = trace.setdefault("rules_guard", {})
+            tr["xp"] = True
+            sp.decision_guard = make_xguard(lb, is_read=is_read, instruction=task.instruction, trace=tr,
+                                            serving=bool(trace.get("learn")))
+            return XGuard(sp.decision_guard, is_read, lb, instruction=task.instruction,
+                          budget_tokens=self.config.l2_block_tokens, serving=bool(trace.get("learn")), trace=tr,
+                          parts=make_parts_note(lb, is_read=is_read, instruction=task.instruction, trace=tr))
         if self.config.rules_guard and (lb.get("rules") or lb.get("combos")):   # (part lookups need rules too)
             from swm2.learner.block import GuardPlugin, make_guard  # noqa: PLC0415
             is_read = lambda n, a: bool(self.wm.is_read(keyer(n, a)[0]))  # noqa: E731

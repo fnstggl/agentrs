@@ -71,7 +71,7 @@ import re
 from typing import Any
 
 MIN_SUPPORT = 2
-CASE_V = 4               # format of a stored case (``case_of``); older ones are rebuilt from the record files
+CASE_V = 5               # format of a stored case (``case_of``); older ones are rebuilt from the record files
 OPS = ("=", "!=", "in", "not_in", ">", ">=", "<", "<=")
 _ALIASES = {"==": "=", "eq": "=", "is": "=", "ne": "!=", "<>": "!=", "not in": "not_in", "notin": "not_in",
             "nin": "not_in", "gt": ">", "ge": ">=", "gte": ">=", "lt": "<", "le": "<=", "lte": "<=", "≤": "<=",
@@ -214,13 +214,15 @@ def case_of(rec: dict[str, Any]) -> dict[str, Any]:
              and len(json.dumps(s["args"], default=str)) <= CALL_CHARS]
     return {"id": rec["id"], "t": int(rec["t"]), "score": float(rec["score"]), "facts": facts, "decisions": decs,
             "entities": entities, "first": first, "lk": lk, "parts": parts, "calls": calls,
-            "last": writes[-1]["action"] if writes else None, "words": words_of(text), "v": CASE_V}
+            "last": writes[-1]["action"] if writes else None, "words": words_of(text),
+            "text": _STAMP_RE.sub("", text)[:TEXT_CHARS], "v": CASE_V}
 
 
 PARTS_MAX = 12           # members of a list that can be the parts of a request
 LK_MAX = 16
 CALL_CHARS = 1600
 WORDS_MAX = 80
+TEXT_CHARS = 700         # the request text kept with a case (generic text features, ``explore.request_features``)
 _STAMP_RE = re.compile(r"^\s*Current timestamp:\s*\d+\s*", re.I)
 
 

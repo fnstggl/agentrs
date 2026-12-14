@@ -358,6 +358,8 @@ def render(rules: dict[str, dict[str, Any]], budget_tokens: int | None = None, s
     refutes; it is the learner's repair item -- and, with ``explore`` (learning runs only), the open experiments of
     ``analysis.agenda`` follow the rules."""
     focus = bool((st or {}).get("focus"))
+    if (st or {}).get("xp") is not None:   # per-request delivery: turn 0 carries the head only
+        return HEAD_COMMON + XP_HEAD
     rs = ordered(rules)
     held = [r for r in rs if r.get("status") == "contradicted"] if focus else []
     rs = [r for r in rs if r not in held]
@@ -406,9 +408,74 @@ def extras_lines(st: dict[str, Any] | None) -> list[str]:
 def rulebook_tokens(rules: dict[str, dict[str, Any]], st: dict[str, Any] | None = None) -> int:
     """The size the budget is checked against: in focus mode the briefing exactly as the executor gets it at test
     (focus legend, rules, combination rules, notes), so that a write is refused before a line could be cut."""
+    if st and st.get("xp") is not None:   # per request: the largest briefing any one request type gets
+        kinds = {rule_kind(r) for r in rules.values()} | set(st.get("free") or {})
+        return max([approx_tokens(render_kind({**st, "rules": rules}, k, None, serving=True)) for k in kinds if k]
+                   + [0])
     if st and st.get("focus"):
         return approx_tokens(render(rules, None, st))
     return approx_tokens(render(rules))
+
+
+XP_HEAD = (" The rules that apply to THIS request are shown after your first lookup (RULES FOR THIS REQUEST). Where a "
+           "learned rule with a full score of its own covers the facts you gathered, the system makes that decision "
+           "itself when you decide; you decide the cases no rule covers, by the written policy.")
+KIND_HEAD = ("RULES FOR THIS REQUEST [{kind}] (learned from graded requests of this type; WHEN <conditions on looked-up "
+             "fields; a+b / a-b = sum / difference of two fields> DO <decision>; (tentative) = one full score so far):")
+
+
+def _kind_rules(st: dict[str, Any], kind: str, *, serving: bool) -> list[dict[str, Any]]:
+    """The live rules of one request type as a request of that type gets them: settled first, then by support. At
+    TEST a rule without a single full score of its own is not shown (an untested guess is not knowledge)."""
+    rs = [r for r in ordered(st.get("rules") or {}) if rule_kind(r) == kind and r.get("status") != "contradicted"
+          and (serving or r.get("status") == "settled" or int(r.get("n_support") or 0) >= 1)]
+    return sorted(rs, key=lambda r: (_RANK.get(str(r.get("status")), 1), -int(r.get("n_support") or 0)))
+
+
+def render_kind(st: dict[str, Any], kind: str, budget_tokens: int | None, *, serving: bool) -> str:
+    """The per-request briefing: the rules and unchecked notes of the request's type and, for a multi-part type,
+    of the type its parts are judged as. The budget applies to THIS text; whole lines are dropped from the end."""
+    kinds = [kind]
+    pk = ((st.get("part_kinds") or {}).get(kind) or {}).get("pk")
+    if pk and pk != kind:
+        kinds.append(pk)
+    lines: list[str] = []
+    for k in kinds:
+        rs = _kind_rules(st, k, serving=serving)
+        free = [x for x in (st.get("free") or {}).get(k) or []]
+        if not rs and not free:
+            continue
+        lines.append(KIND_HEAD.format(kind=k))
+        for r in rs:
+            line = rule_line(r)
+            lines.append(line.replace(f"[{k}] ", "", 1) if r.get("source") != "explore"
+                         else line.split(" -- note:")[0].replace(f"[{k}] ", "", 1)
+                         + ("" if r.get("status") == "settled" else " (tentative)"))
+        lines += [f"- [{x['id']}] note (UNCHECKED, use where no rule decides): {x['text']}" for x in free]
+    if not lines:
+        return ""
+    text = "\n".join(lines)
+    if budget_tokens is None or approx_tokens(text) <= budget_tokens:
+        return text
+    kept = list(lines)
+    while len(kept) > 1 and approx_tokens("\n".join(kept)) + 12 > budget_tokens:
+        kept.pop()
+    return "\n".join(kept) + f"\n(+{len(lines) - len(kept)} more not shown)"
+
+
+def live_rule(st: dict[str, Any], case: dict[str, Any]) -> dict[str, Any] | None:
+    """The learner's own rule that binds on a case: its conditions hold on the looked-up facts and it is settled
+    or has a full score of its own; when several hold they must prescribe one decision (the best supported is
+    returned), else None."""
+    live = [r for r in (st.get("rules") or {}).values()
+            if r.get("when") and r.get("source") != "explore" and r.get("status") in ("settled", "tentative")
+            and (r["status"] == "settled" or int(r.get("n_support") or 0) >= 1) and rc.matches(r["when"], case["facts"])]
+    if not live:
+        return None
+    wants = {(r["decision_action"], json.dumps(r.get("decision_args") or {}, sort_keys=True)) for r in live}
+    if len(wants) != 1:
+        return None
+    return max(live, key=lambda r: int(r.get("n_support") or 0))
 
 
 class RulebookPlugin(BasePlugin):
@@ -1370,6 +1437,9 @@ def with_kinds(st: dict[str, Any], cases: list[dict[str, Any]]) -> list[dict[str
             spec["intent"] = m
     for c in cases:
         c["facts"][rc.KIND_FIELD] = rc.kind_of(c, spec)
+    if st.get("xp"):   # systematic exploration: the generic features of the request text are facts of the case
+        from . import explore_run as xr  # noqa: PLC0415
+        xr.annotate(st, cases)
     return cases
 
 
@@ -2032,6 +2102,11 @@ def add_episode(root: Path, state: dict[str, Any], rec: dict[str, Any], *, focus
             if _is_doc(x):
                 st.setdefault("doc_codes", {})[_doc_key(x)] = list(dict.fromkeys(
                     re.findall(r"(?<![A-Za-z0-9_])[a-z]+(?:_[a-z]+)+(?![A-Za-z0-9_(])", x["obs"])))
+                if st.get("xp") is not None and _doc_key(x) not in st.setdefault("doc_seen", []):
+                    from . import explore as ex_  # noqa: PLC0415
+                    st["doc_seen"].append(_doc_key(x))
+                    st["doc_lines"] = (st.get("doc_lines") or []) + [
+                        [_doc_key(x), y] for y in ex_.doc_sentences(x["obs"])[:60]]
     save_record(root, rec)
     for key in ("episodes", "pending"):
         if rec["id"] not in st[key]:
@@ -2044,10 +2119,15 @@ def add_episode(root: Path, state: dict[str, Any], rec: dict[str, Any], *, focus
         for k in {str(c["facts"].get(rc.KIND_FIELD) or "") for c in cases if c.get("parts")}:
             if k not in (st.get("part_kinds") or {}):
                 parts_setup(st, k, cases)
+    if st.get("xp") is not None and st.get("focus"):   # regions, exploration rules, part rows: all re-derived
+        from . import explore_run as xr  # noqa: PLC0415
+        xr.update(st, cases)
     changes = recheck(st, cases, block=int(st["n_blocks"]) + 1)
     for c in changes:
         c["episode"] = rec["id"]
-    if st.get("focus") and st.get("kind_spec"):
+    if st.get("xp") is not None:
+        st["explore"] = []          # the text agenda is replaced by the experiment plans of the regions
+    elif st.get("focus") and st.get("kind_spec"):
         new = st["cases"][rec["id"]]
         took = an_.decision_key(new, an_.generic_args(cases))
         st["last_explore"] = None
@@ -2066,7 +2146,7 @@ def add_episode(root: Path, state: dict[str, Any], rec: dict[str, Any], *, focus
     return len(st["pending"])
 
 
-__all__ = ["part_sources", "parts_missing", "prune_when", "parts_setup", "parts_briefing", "make_parts_note", "guard_parts", "combo_rows",
+__all__ = ["live_rule", "render_kind", "part_sources", "parts_missing", "prune_when", "parts_setup", "parts_briefing", "make_parts_note", "guard_parts", "combo_rows",
            "combo_candidate", "parts_text", "extras_lines", "recheck_combos", "GuardPlugin", "FORMAT", "HEADER", "HEAD_COMMON", "INSTRUCTIONS", "INTRO", "REASONING", "STATE_KEY", "Rulebook", "RulebookPlugin", "add_episode",
            "build_material", "cases_of", "episode_record", "guard_decision", "make_guard", "episode_text", "load_record", "new_state", "recheck",
            "render", "rule_line", "rulebook_tokens", "run_block", "run_focus", "build_focus_material", "focus_kinds", "by_kind", "with_kinds", "update_agenda", "shown_when", "rule_kind", "state_of", "table_line"]
