@@ -216,8 +216,7 @@ off in every run here, not measured. Cost 0.58 USD.
 | banking_l2 | after the fix | 82.9 / 91.4 / 82.9 | 100.0 / 94.9 / 100.0 | 201 of 201 |
 
 Hidden misses of the complete banking streams are all requests the support gate handed to the scripted executor.
-(The progress notes' "390 of 390" counted 123 for retail; the row file gives 41 + 41 + 38 = 120, so 390 stands for
-all seven complete streams.)
+(Unanimous test decisions over the seven complete streams: 120 + 69 + 201 = 390, all graded 100.)
 
 ## L3. Live R3P, self-generated experience, window 0 (the registered headline)
 
@@ -237,7 +236,7 @@ Test decisions by source (n, % graded 100), three streams pooled:
 | scenario | program-unanimous | program-split (plurality, low-confidence) | model (unanimous, unsupported signature) |
 |---|---|---|---|
 | banking_l2 | 211, 100.0 | 5, 60.0 | 6, 0.0 |
-| retail_l1 | 110, 100.0 | 22, 77.3 | 0 |
+| retail_l1 | 110, 100.0 | 22, 72.7 | 0 |
 | banking_l1 re-run | 107, 99.1 | 16, 93.8 | 0 |
 
 Knowledge-action gap as defined (system chose a program decision that is not the final decision): 0 in every run;
@@ -259,7 +258,31 @@ Synthesis: 8-17 rounds per stream, 0.12-0.42 USD per stream; about a third of me
    tasks (4 Hidden, all lost). The acceptance rule (zero-failure split, new program fails >= 1 earlier case, >= 3 new
    cases, >= 3 members) is too weak. NOT fixed, NOT re-run. The change-point mechanism is unit-tested on a synthetic
    threshold move only and has no live evidence in its favour.
-3. Closing call (L1). 4. Splits are where test points are lost (retail 22 splits, 5 wrong; banking_l2 5, 2 wrong).
+3. Closing call (L1). 4. Splits are where test points are lost (retail 22 splits, 6 wrong; banking_l2 5, 2 wrong).
 5. The support condition costs banking_l2 two Hidden tasks per stream (see L5).
 
 ## L5. Secondary arm R3Pb (banking_l2, same snapshots, unanimity decides without the support condition)
+
+| stream | R3P (registered gate) Hidden / FS | R3Pb Hidden / FS |
+|---|---|---|
+| banking_l2 r1 | 94.3 / 100.0 | 100.0 / 100.0 |
+| banking_l2 r2 | 88.6 / 100.0 | 94.3 / 100.0 |
+| banking_l2 r3 | 94.3 / 100.0 | 100.0 / 100.0 |
+
+All 6 requests the support condition had handed to the model were decided right by the unanimous ensemble (MIN 94.3,
+mean 98.1). Secondary, test-only, same snapshots; retail_l1 and banking_l1 had no such request, so R3Pb would be
+identical there by construction and was not run. Not measured: R3Pb on a stream that learns with it.
+
+## L6. Reading
+
+Supported by environment-graded evidence: (1) offline program scores transfer to live execution (353 of 354); (2) a
+system that generates its own experience reaches unanimous decisions that are right 428 of 429 times at test
+(live) / 390 of 390 (scripted executor), against plain Haiku Hidden 0-5 and the rule system's 43-100;
+(3) per-stream live Hidden 80-100, MIN below the 90 bar on two of three scenarios with the registered gate.
+Not supported / open: policy changes (nothing run; the change detector produced two false positives inside window 0);
+"never worse than plain early" (not shown on banking_l1); skills integration (arm ran without the skills component;
+lookups and decisions are executed directly); closing call; a second model. Anthropic spend of the round: 8.31 USD
+of 25; no DeepSeek call. Targeted VM tests: 170 passed, 2 xfailed before the flush test was added (160 + 10 new);
+`test_synth_live.py` alone 11 passed after it; the three directories were not re-run after the last two commits.
+DeepSeek-flash confirmation, not run:
+`PROVIDER=deepseek MODEL=ds-flash experiments/swm3/synth/run_live.sh banking_l2 p3x_slb_synth_ds_banking_l2_w0 3 1.00 0.30 --no-skills`

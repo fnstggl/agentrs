@@ -180,3 +180,12 @@ Infrastructure note (2026-12-14 about 11:50 UTC): commit fa6751709 from `swm3/ma
 reads the cost ledger incrementally instead of re-reading 137 MB per model call; semantics unchanged, no behavioural
 effect). Processes started after this point use it (the test phase of `banking_l1_w0nsf`, `banking_l2_w0ns_b`);
 runs already under way were not restarted.
+
+## Progress note 5 (2026-12-14 about 12:15 UTC): outcome
+
+Registered headline (R3P, no skills, window 0): banking_l2 test Hidden 94.3 / 88.6 / 94.3, retail_l1 95.0 / 80.0 /
+100.0, banking_l1 100.0 / 0.0 / 0.0 (first set) and 100.0 / 100.0 / 93.8 (re-run with the flush). The continuation
+bar is NOT met (88.6, 80.0): (c) is not run. R3Pb on banking_l2: 100.0 / 94.3 / 100.0. Fast check: 353 of 354 test
+tasks graded as the offline oracle predicted. Two false change points were accepted inside window 0 (retail_l1
+stream 2, banking_l1 stream 2); not fixed, not re-run. Full tables: `results/swm3/synth/RESULTS.md`, sections L0-L6.
+Spend 8.31 USD.
