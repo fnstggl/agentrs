@@ -552,3 +552,154 @@ Anthropic $14.06 of $18.00: Opus-learner runs reported here $7.99 (spectrum $5.4
 completed attempts, executor included), attempts that did not complete $5.65 (two spectrum runs stopped by the VM
 memory watchdog near their end, $3.46; the first attempts of the two database runs, $2.19), authority check $0.42.
 No DeepSeek call.
+
+# Round 7 (2026-12-13): knowledge in the action interface -- learned semantic layer, holds, system-owned entries (`claude-haiku-5-5`; no DeepSeek)
+
+Pre-registration: the two "Round 7" parts of `PREREG.md`. Summaries: `r7_offline_holds.json`, `r7_confirm_db.json`,
+`r7_confirm2_db.json`. Code: `src/swm2/clb/semantic.py` (switch `arch=semantic`; `cover` is the post-hoc addition),
+hooks in `system.py`, `learner.py`, `stores.py`; `experiments/swm3/arch/offline_holds.py`, `semgap.py`.
+
+**Headline: built and working as a mechanism; no reward gain.** Two pre-registered confirmations (6 runs per arm
+each) are "not distinguishable" from the current system (-0.004 and -0.018, 3 of 6 pairs positive both times). The
+knowledge-action gap as defined is closed (0 and 3 of 240 requests against 11 and 37 retroactively for the current
+system), but the price / unit errors did not drop. The limit moved: the Haiku learner builds only a thin layer
+(views used in 13% and 24% of requests), and what it builds passes its probes while still encoding the wrong
+reading of the data (results through a view were right 67% and 64% of the time, below the run average).
+
+## 1. What was built
+- **Semantic layer.** The learner proposes named views (`view_set`: name, base entity, one SELECT, the full field
+  list with "replaces <raw field>" on each normalised field, machine-checkable properties as scalar queries,
+  optionally a rejected earlier result it claims to fix) and trap entries (`trap_set`: entity, fields, sentence,
+  check). Nothing proposed is shown to the executor. The system verifies each proposal with PROBE QUERIES IT ISSUES
+  ITSELF through the task's own query action at the start of a later request (no model call; they count against
+  that request like any query -- the adapter still never reads the task's metadata): the view executes; its row
+  count equals the base's where it claims one row per row; every listed field exists and a normalised field is not
+  NULL everywhere; every stated property returns 1; a claimed fix is replayed (the rejected request's final query
+  re-run under the new version must give the value the feedback stated); up to two confirmed final queries through
+  the previous version must still give their confirmed values. One batched probe verifies everything pending; when
+  it errors, the error's identifier fails the definitions that mention it and the rest is probed again, else one
+  by one (at most 3 probes per request). Verified views are prepended as a CTE prelude to every executor query that
+  names them (its own CTEs keep precedence); the executor is shown the verified views as the schema, with each
+  field's stated unit / format, and the MAP entry of a raw entity that has a view only as "RAW, use the view".
+- **Versions, provenance, rollback.** Every version keeps which graded requests went through it and how they were
+  graded; a version with at least two rejections whose confirmation rate is below its predecessor's is rolled back
+  and the predecessor returns through verification.
+- **Holds.** Each executor action is read with a CONSERVATIVE TOKENIZER (comments and string literals removed,
+  identifiers compared case-insensitively; no SQL grammar -- "reads entity.field" means both identifiers occur,
+  which over-approximates in joins of look-alikes). (a) A query that reads a raw field which a verified view
+  replaces, without naming any of its canonical fields, is held once: the message names the field, the view, the
+  canonical field and its stated meaning; the same action sent again goes through. (b) A final answer behind which
+  stands an entity.field with a verified trap entry that no view resolves is held once the same way. (c) Every
+  hold is logged with what followed (changed / kept the raw field / repeated) and the graded result. Nothing else
+  triggers a hold.
+- **The system owns the entries.** A verified view or trap cannot be deleted by the learner; it is replaced only by
+  a version that passes verification, or withdrawn when its probe fails. After a change notice (or an error from
+  inside a definition) every verified entry is re-verified by probe before the executor's first call; only what
+  fails is withdrawn and shown to the learner with the failing reason. This replaces the dropped recovery routine.
+  Limit: KNOWLEDGE and MAP prose is still the learner's; "cannot contradict" is enforced for the structured entries
+  only.
+- **Abstract interface.** The layer is written against `ActionInterface` (what an action reads; how definitions are
+  applied to an action; how a batch of checks becomes one probe action and how its result is read). `SqlInterface`
+  is the only implementation. Needed for the other two tasks, not built: `sales_prediction` (shell commands) -- a
+  definition would be a wrapper script or loader function in the workspace with the canonical columns, a probe a
+  command that runs assertions and prints id/value lines, "reads" a tokenizer over commands and file contents,
+  "apply" a prepended import; `blind_spectrum_monitoring` (one structured report, no exploratory action) -- there is
+  no action to probe with, so verification could only use the system-kept statistics, and a hold would be a
+  post-condition on the report (an entity reported against its recorded rate). 22 adapter tests pass (5 new: tokenizer /
+  prelude / probe; verify-hold-protect-reverify end to end on a stand-in SQL environment; fix replay, regression
+  refusal and rollback; the `cover` nudge).
+
+## 2. Offline replay (zero model calls; the go/no-go)
+55 recorded database runs (1000 requests, 241 wrong answers) against a hand-written reference layer (private, not
+read by the system), in two tiers: what probes alone can establish (units, encodings) and what needs graded
+feedback (which of two fields is current).
+| | wrong answers | hold would fire on the final supporting query: probe tier / with feedback tier | agent's own final query becomes right under canonical fields (lower bound): probe / feedback |
+|---|---|---|---|
+| all runs | 241 | 109 / 141 | 27 / 47 |
+| before the change | 137 | 83 / 83 | 26 / 26 |
+| after the change | 104 | 26 / 58 | 1 / 21 |
+| current Haiku system, 4 default runs | 34 of 160 | 12 / 21 | 2 / 9 |
+The same rule fires on the final query of 305 / 363 of the 759 RIGHT answers: without a layer every use of those
+fields is a raw read. Reading at the time: a hold applies to 59% of wrong answers, at least 20% are preventable by
+the field alone, worth at most about +0.05 for the current system: go, with a modest expectation.
+
+## 3. Dev (Haiku, 4 repetitions per arm)
+| fixture | current | `semantic` | note |
+|---|---|---|---|
+| hold-out questions | 0.670 (0.46-0.82) | 0.760 (0.63-0.89), then 0.627 (0.52-0.72) after the hold rule was fixed | two sets of four runs of the new arm, opposite signs |
+| migration fixture | 0.722 (0.62-0.80) | 0.635 (0.53-0.76) | 0 of 4 pairs higher (one tie) |
+In ten-request streams a verified layer existed only from request 4-9 on; the system's probes cost 0.2-0.4 queries
+per question. What dev showed is the mechanism: proposals verified or refused with the failing check, views used,
+holds fired, views withdrawn by re-verification after the change. No reward conclusion.
+
+## 4. Confirmations: `database_exploration`, default 40 instances, three runs per arm per order
+| | first: permutations 10, 11 (`semantic`) | second, post hoc: permutations 12, 13 (`semantic,cover`) |
+|---|---|---|
+| current system: mean (range over 6 runs) | 0.684 (0.628-0.727) | 0.659 (0.577-0.730) |
+| new: mean (range) | 0.680 (0.613-0.745) | 0.641 (0.463-0.753) |
+| new - current, pooled (range of pairs; positive pairs) | **-0.004** (-0.113..+0.050; 3 of 6) | **-0.018** (-0.267..+0.145; 3 of 6) |
+| stage 1 / stage 2: current | 0.742 / 0.626 | 0.738 / 0.581 |
+| stage 1 / stage 2: new | 0.749 / 0.610 | 0.697 / 0.586 |
+| correct of 240: current / new | 182 / 182 | 176 / 173 |
+| queries per question: current / new (of which system probes) | 1.54 / 1.62 (0.07) | 1.56 / 1.68 (0.08) |
+| cost per instance: current / new | $0.0041 / $0.0042 | $0.0042 / $0.0045 |
+| knowledge-action gap: current (retroactive) / new (own record) | 11 of 240 (4 wrong) / **0** | 37 of 240 (15 wrong) / **3** (2 wrong) |
+| wrong by class, current: price / timestamp / flag / other | 31 / 8 / 3 / 16 | 34 / 9 / 8 / 13 |
+| wrong by class, new | 35 / 9 / 7 / 7 | 40 / 9 / 4 / 14 |
+| view versions proposed / verified / refused / withdrawn / rolled back | 12 / 7 / 5 / 0 / 0 | 13 / 12 / 1 / 1 / 0 |
+| traps verified | 2 | 2 |
+| requests answered through a view (right / wrong) | 30 of 240 (20 / 10) | 58 of 240 (37 / 21) |
+| holds fired (query / answer); changed / repeated; right / wrong afterwards | 4 (0 / 4); 1 / 3; 2 / 2 | 14 (11 / 3); 8 / 6; 8 / 6 |
+By the rules fixed in advance: both **not distinguishable** (inside +-0.10; 3 of 6 pairs positive). "Gap closed"
+(at most one request in 40 per run) holds in both. In the second, views served 24% of requests, under the quarter
+below which the prereg says the reward comparison says nothing about the layer. Against plain Opus 0.555 (another
+order, one run): current +0.13 / +0.10, new +0.12 / +0.09. Against the current system's 0.735 on permutations 8-9:
+the current system itself scores 0.684 and 0.659 on these four orders with three runs each, so 0.735 was the upper
+end of its spread; single runs of one arm in one order differ by up to 0.15.
+Classes are assigned by the benchmark's own tags on the question (first of price, timestamp, flag), not by reading
+each failure.
+
+## 5. Reading
+- **The gap closes and the errors stay.** With a layer, the executor almost never goes around a verified entry
+  (holds changed the action in 9 of 15 query holds and answers went out unchanged after 3 of 7 answer holds). But a
+  wrong answer that used to be "raw field read wrongly" becomes "no definition for that field yet" or "definition
+  that passes its probes and is still the wrong reading". Probes establish that a view runs, keeps rows and
+  satisfies ranges; they cannot establish which of two plausible fields is the one requests mean. That needs graded
+  feedback, and the feedback-driven parts (fix replay, rollback) did not operate: 0 rollbacks, and most views were
+  verified at the change (request 21) or later.
+- **The learner is the bottleneck now.** 12-13 view versions in six 40-request runs; the nudge (`cover`) doubled the
+  share of requests served through a view (13% -> 24%) and raised verification success (7 of 12 -> 12 of 13) without
+  moving reward.
+- The offline replay's lower bound (9 of 34 wrong answers preventable for the current system) was not realised.
+
+## 6. What did not work / was not adopted
+- `semantic` and `semantic,cover` as defaults: not adopted (no gain; +0.07 queries per question in probes).
+- Dev fixtures of ten requests cannot evaluate this mechanism (the layer exists for the last few requests only).
+- First launch of the confirmation with twelve concurrent runs filled the VM root disk (each run copies the 400 MB
+  database; earlier runs had left 11 orphaned copies). No model call was made by those attempts. I removed the
+  orphaned copies after checking that no process held them and that no benchmark run was active, and ran both
+  confirmations in three waves of four -- a deviation from "all twelve together" in the first prereg paragraph.
+
+## 7. Not verified
+- Whether a stronger learner would build a layer that pays: not run (Opus learner at this frequency costs about
+  what plain Opus costs; see round 6).
+- Fix replay, regression refusal and rollback in a live run: unit tests only; whether any `fixes` claim was made
+  live was not counted.
+- The retroactive gap of the current system depends on which layer the paired new run happened to verify (11 vs 37);
+  it is not a property of the current system alone. The new arm's gap is its own record under the tokenizer rule;
+  "contradicted" answers (right field, wrong use) are not detectable mechanically and are not in it.
+- The hold rule's false-positive rate (a look-alike's field of the same name in one query) was seen on dev and
+  narrowed once; not measured.
+- Whether the lower reward in stage 1 of the second confirmation (0.697 vs 0.738) is the nudge or run spread.
+- `deepseek-flash`: not run (provider cap). Command for a later confirmation, about $1.2 for the six runs of one
+  wave pair (caps apply per client):
+  `ARM_MODEL=ds CAP=0.50 experiments/swm3/arch/arm.sh d7dbpre "database_exploration --schedule default --run-mode replicate --task.run-index 12" "12" "" --system.code-skills off`
+  and the same with prefix `d7dbnew` and arch `"semantic,cover"` (`USE_RUN_INDEX=0` for both; repeat with index 13),
+  then `scripts/vm/run.sh python experiments/swm3/arch/semgap.py 'd7dbpre_' 'd7dbnew_'` with the `--questions` and
+  `--classes` arguments used above. At most four database runs at a time on the VM disk.
+- `src/swm/llm.py` carries an uncommitted edit of `PROVIDER_CAPS` that predates this round; left as found, not
+  committed.
+
+## Cost, round 7
+Anthropic $4.90 of $15.00 (Haiku; run ids `arch_s7*`, `arch_c7*`, `arch_c8*`): dev $0.83, first confirmation $2.00,
+second $2.07. No DeepSeek call.
