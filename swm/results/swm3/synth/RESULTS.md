@@ -276,7 +276,7 @@ identical there by construction and was not run. Not measured: R3Pb on a stream 
 ## L6. Reading
 
 Supported by environment-graded evidence: (1) offline program scores transfer to live execution (353 of 354); (2) a
-system that generates its own experience reaches unanimous decisions that are right 428 of 429 times at test
+system that generates its own experience reaches unanimous decisions that are right 427 of 428 times at test
 (live) / 390 of 390 (scripted executor), against plain Haiku Hidden 0-5 and the rule system's 43-100;
 (3) per-stream live Hidden 80-100, MIN below the 90 bar on two of three scenarios with the registered gate.
 Not supported / open: policy changes (nothing run; the change detector produced two false positives inside window 0);
