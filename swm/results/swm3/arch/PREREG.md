@@ -198,3 +198,52 @@ as written above). Same read-outs and the same rules as the first confirmation; 
 versions proposed / verified and the share of requests answered through a view, against the first confirmation's
 12 / 7 and 30 of 240. If the layer is again used in under a quarter of the requests, the reward comparison says
 nothing about the layer and is reported as such.
+
+# Round 8 (written 2026-12-13, before any round-8 confirmation call; `claude-haiku-5-5` executor and learner)
+
+**Counterfactual repair search with batched probes, system profile, mis-read record; database.**
+`database_exploration`, schedule `default`, 40 instances, permutation indices 14 and 15 (not used so far: 0, 1, 6-13),
+THREE runs per arm per order in three waves of four runs (the VM disk holds four database copies at a time), paired by
+order and wave (a/b/c). **pre** = current system (`arch=""`). **new** = `arch=semantic,repair,sysprofile`: the round-7
+layer, and in addition (all by probe queries the system issues itself through the task's query action, each counted
+against the request it runs in; at most two per request on top of the layer's own): (1) after a rejection whose
+feedback states the right value, ONE batched probe at the start of the next request runs the rejected request's
+final query under up to 12 single-edit readings (look-alike field, only-positive rows, look-alike field + rescale,
+rescale, non-positive as missing, temporal decodings where the profile shows a time encoding, look-alike entity
+alone or united, neighbouring literal, two-edit combinations last; join keys are not rescaled; fewer readings when
+the query was slow); (2) exactly one reproducing reading becomes a view version `v_<entity>_fix` in the round-7
+layer with the request as provenance plus a trap entry (a raw read is then held once), is withdrawn after two graded
+rejections through it that outnumber the confirmations, and after a change is re-verified by probe and its search
+re-run once if it breaks; several reproducing readings are shown as open hypotheses and eliminated by the grade of
+the next request whose final query goes through one of them; (3) a rejection whose stated value stood in the final
+query's result is recorded as a mis-read with its class (format, not in result, wrong row / column / cell) and a
+final answer is held once when a recorded class is about to recur -- only for "not in result" and "format", because
+offline the "wrong row / column" conditions fire on right answers far more often than on wrong ones; (4) the schema
+is read with one probe and each entity profiled on a sample (one probe per up to six entities, the touched one and
+its look-alikes first) and what the profile suggests (look-alike fields at different scales, mixed storage types or
+time encodings, non-positive values, look-alike entities that encode a field differently) is shown to the executor
+as open hypotheses from request 1.
+Zero-model-call check done first (`experiments/swm3/arch/repair_report.py`, the live code path, one batched probe of
+12, 10 s limit as in the environment) on the 12 current-system runs of the two round-7 confirmations (480 requests,
+122 wrong answers, 10.2 per run): the stated value stood in the final result in 30 (mis-read: wrong row 14, wrong
+column 13, format 2, not in result 1); of 92 searched, one reading reproduces the value in 16 (look-alike field +
+rescale 11, only-positive rows 3, look-alike field 2), several in 15, none in 51, the probe exceeds the time limit
+in 10; median probe time 0.65 s. Of the 61 wrong answers with an identified cause, 17 (28%) repeat a cause already
+identified earlier in the same run -- the errors a repair could prevent, about 1.4 per run, most of them the coarse
+mis-read classes. Expected probe cost: about 8 repair probes and 4-6 schema / profile probes per run, 0.3 queries
+per question, about -0.015 reward. Dev (Haiku, 4 repetitions, ten-request streams; mechanics only): hold-out
+questions 0.663 (0.53-0.80) against the current system's 0.670 from round 7; migration fixture 0.617 (0.55-0.65)
+against 0.722; all probes ran, schema re-read and entities re-profiled after the change notice, 8 searches found no
+reading, 5 mis-reads recorded, no hold fired. **I expect "not distinguishable", with the sign open**: the search can
+prevent at most the repeats (about +0.02) and costs about as much; whether showing the profile's hypotheses from
+request 1 prevents first-time errors is the open part.
+Read-outs: mean and range of reward per arm (6 runs), per order, new - pre per pair and pooled; wrong answers in
+requests 1-20 and 21-40; wrong answers by class (benchmark tags, as in round 7); per wrong answer of the new arm what
+the system did (repaired by search with kind and probes used / competing / mis-read class / unrepaired with the
+reason); the REPEAT RATE of both arms by the same offline replay (share of wrong answers with an identified cause
+that repeat a cause identified earlier in the same run; target 0 for the new arm); readings adopted and their graded
+use; holds; queries per question with system probes apart; cost per instance; distance to plain Opus 0.555.
+Rules fixed now: "improved" needs pooled new - pre >= +0.10 AND at least 5 of 6 pairs positive; within +-0.10 is
+"not distinguishable" (reported with its sign and the number of positive pairs); "repeats prevented" needs the new
+arm's repeat rate at most half the current system's with at least 20 identified causes per arm. A run that dies on a
+provider error or persistent refusal is restarted from the beginning (3 attempts); no rewording, no fallback model.
