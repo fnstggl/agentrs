@@ -1,0 +1,3090 @@
+{
+ "synthesis": [
+  {
+   "scenario": "banking_l1",
+   "suite": "single",
+   "proposer": "haiku",
+   "programs": 5,
+   "suites": 1,
+   "consistent": 5,
+   "iters_mean": 1,
+   "iters_max": 1,
+   "first_try": 5,
+   "residual_cases_total": 0,
+   "loc_mean": 51.4,
+   "loc_range": [
+    41,
+    59
+   ],
+   "cost_mean_usd": 0.01,
+   "cost_total_usd": 0.05,
+   "out_tokens_mean": 11587,
+   "seconds_mean": 50
+  },
+  {
+   "scenario": "banking_l2",
+   "suite": "pooled",
+   "proposer": "haiku",
+   "programs": 5,
+   "suites": 1,
+   "consistent": 5,
+   "iters_mean": 1.4,
+   "iters_max": 2,
+   "first_try": 3,
+   "residual_cases_total": 0,
+   "loc_mean": 90,
+   "loc_range": [
+    85,
+    96
+   ],
+   "cost_mean_usd": 0.0195,
+   "cost_total_usd": 0.097,
+   "out_tokens_mean": 25241,
+   "seconds_mean": 108
+  },
+  {
+   "scenario": "banking_l2",
+   "suite": "pooled",
+   "proposer": "opus",
+   "programs": 1,
+   "suites": 1,
+   "consistent": 1,
+   "iters_mean": 1,
+   "iters_max": 1,
+   "first_try": 1,
+   "residual_cases_total": 0,
+   "loc_mean": 89,
+   "loc_range": [
+    89,
+    89
+   ],
+   "cost_mean_usd": 0.3528,
+   "cost_total_usd": 0.353,
+   "out_tokens_mean": 4582,
+   "seconds_mean": 37
+  },
+  {
+   "scenario": "banking_l2",
+   "suite": "single",
+   "proposer": "haiku",
+   "programs": 46,
+   "suites": 12,
+   "consistent": 46,
+   "iters_mean": 1.4,
+   "iters_max": 4,
+   "first_try": 30,
+   "residual_cases_total": 0,
+   "loc_mean": 98.8,
+   "loc_range": [
+    80,
+    123
+   ],
+   "cost_mean_usd": 0.0232,
+   "cost_total_usd": 1.069,
+   "out_tokens_mean": 34853,
+   "seconds_mean": 149
+  },
+  {
+   "scenario": "banking_l2",
+   "suite": "single",
+   "proposer": "opus",
+   "programs": 4,
+   "suites": 4,
+   "consistent": 4,
+   "iters_mean": 1,
+   "iters_max": 1,
+   "first_try": 4,
+   "residual_cases_total": 0,
+   "loc_mean": 91.5,
+   "loc_range": [
+    89,
+    94
+   ],
+   "cost_mean_usd": 0.3713,
+   "cost_total_usd": 1.485,
+   "out_tokens_mean": 7231,
+   "seconds_mean": 61
+  },
+  {
+   "scenario": "retail_l1",
+   "suite": "pooled",
+   "proposer": "haiku",
+   "programs": 5,
+   "suites": 1,
+   "consistent": 5,
+   "iters_mean": 2.2,
+   "iters_max": 4,
+   "first_try": 2,
+   "residual_cases_total": 0,
+   "loc_mean": 121.2,
+   "loc_range": [
+    104,
+    150
+   ],
+   "cost_mean_usd": 0.0227,
+   "cost_total_usd": 0.113,
+   "out_tokens_mean": 22595,
+   "seconds_mean": 96
+  },
+  {
+   "scenario": "retail_l1",
+   "suite": "pooled",
+   "proposer": "opus",
+   "programs": 1,
+   "suites": 1,
+   "consistent": 1,
+   "iters_mean": 2,
+   "iters_max": 2,
+   "first_try": 0,
+   "residual_cases_total": 0,
+   "loc_mean": 129,
+   "loc_range": [
+    129,
+    129
+   ],
+   "cost_mean_usd": 0.5649,
+   "cost_total_usd": 0.565,
+   "out_tokens_mean": 6725,
+   "seconds_mean": 53
+  },
+  {
+   "scenario": "retail_l1",
+   "suite": "single",
+   "proposer": "haiku",
+   "programs": 42,
+   "suites": 12,
+   "consistent": 41,
+   "iters_mean": 2.6,
+   "iters_max": 8,
+   "first_try": 11,
+   "residual_cases_total": 1,
+   "loc_mean": 119.7,
+   "loc_range": [
+    95,
+    163
+   ],
+   "cost_mean_usd": 0.0249,
+   "cost_total_usd": 1.045,
+   "out_tokens_mean": 29288,
+   "seconds_mean": 127
+  },
+  {
+   "scenario": "retail_l1",
+   "suite": "single",
+   "proposer": "opus",
+   "programs": 4,
+   "suites": 4,
+   "consistent": 4,
+   "iters_mean": 1.5,
+   "iters_max": 2,
+   "first_try": 2,
+   "residual_cases_total": 0,
+   "loc_mean": 128.2,
+   "loc_range": [
+    109,
+    150
+   ],
+   "cost_mean_usd": 0.4899,
+   "cost_total_usd": 1.96,
+   "out_tokens_mean": 6114,
+   "seconds_mean": 50
+  }
+ ],
+ "eval_all": [
+  {
+   "scenario": "banking_l1",
+   "suite": "single",
+   "proposer": "haiku",
+   "streams": 1,
+   "programs": 5,
+   "oracle_own_hidden": {
+    "mean": 90.0,
+    "min_stream": 90.0,
+    "min_program": 75.0
+   },
+   "oracle_own_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_merged_hidden": {
+    "mean": 90.0,
+    "min_stream": 90.0,
+    "min_program": 75.0
+   },
+   "oracle_merged_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden": {
+    "mean": 50.0,
+    "min_stream": 50.0,
+    "min_program": 50.0
+   },
+   "live_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_own_hidden_single": {
+    "mean": 90.0,
+    "min_stream": 90.0,
+    "min_program": 75.0
+   },
+   "oracle_own_hidden_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_hidden_single": {
+    "mean": 50.0,
+    "min_stream": 50.0,
+    "min_program": 50.0
+   },
+   "live_hidden_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_single": {
+    "mean": 96.1,
+    "min_stream": 96.1,
+    "min_program": 90.2
+   },
+   "oracle_own_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_single": {
+    "mean": 80.5,
+    "min_stream": 80.5,
+    "min_program": 80.5
+   },
+   "live_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_all": {
+    "mean": 96.1,
+    "min_stream": 96.1,
+    "min_program": 90.2
+   },
+   "live_all": {
+    "mean": 80.5,
+    "min_stream": 80.5,
+    "min_program": 80.5
+   },
+   "kc_same_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_hidden": {
+    "mean": 95.0,
+    "min_stream": 95.0,
+    "min_program": 75.0
+   },
+   "kw_diff_right_hidden": {
+    "mean": 80.0,
+    "min_stream": 80.0,
+    "min_program": 50.0
+   },
+   "kc_same_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_right_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kc_same_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_single": {
+    "mean": 95.0,
+    "min_stream": 95.0,
+    "min_program": 75.0
+   },
+   "kw_diff_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "n": {
+    "all": 41,
+    "hidden": 16,
+    "fs": 25,
+    "single": 41,
+    "multi": 0,
+    "hidden_single": 16,
+    "hidden_multi": 0
+   },
+   "kc_n_hidden_mean": 8,
+   "kw_n_hidden_mean": 8
+  },
+  {
+   "scenario": "banking_l2",
+   "suite": "pooled",
+   "proposer": "haiku",
+   "streams": 1,
+   "programs": 5,
+   "oracle_own_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_own_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_merged_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_merged_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_hidden_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_own_hidden_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_hidden_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_own_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_all": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_all": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_right_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_right_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "n": {
+    "all": 74,
+    "hidden": 35,
+    "fs": 39,
+    "single": 46,
+    "multi": 28,
+    "hidden_single": 16,
+    "hidden_multi": 19
+   },
+   "kc_n_hidden_mean": null,
+   "kw_n_hidden_mean": null
+  },
+  {
+   "scenario": "banking_l2",
+   "suite": "pooled",
+   "proposer": "opus",
+   "streams": 1,
+   "programs": 1,
+   "oracle_own_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_own_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_merged_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_merged_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_hidden_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_own_hidden_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_hidden_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_own_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_all": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_all": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_right_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_right_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "n": {
+    "all": 74,
+    "hidden": 35,
+    "fs": 39,
+    "single": 46,
+    "multi": 28,
+    "hidden_single": 16,
+    "hidden_multi": 19
+   },
+   "kc_n_hidden_mean": null,
+   "kw_n_hidden_mean": null
+  },
+  {
+   "scenario": "banking_l2",
+   "suite": "single",
+   "proposer": "haiku",
+   "streams": 12,
+   "programs": 46,
+   "oracle_own_hidden": {
+    "mean": 97.3,
+    "min_stream": 88.6,
+    "min_program": 77.1
+   },
+   "oracle_own_fs": {
+    "mean": 99.0,
+    "min_stream": 95.7,
+    "min_program": 89.7
+   },
+   "oracle_merged_hidden": {
+    "mean": 97.3,
+    "min_stream": 88.6,
+    "min_program": 77.1
+   },
+   "oracle_merged_fs": {
+    "mean": 99.0,
+    "min_stream": 95.7,
+    "min_program": 89.7
+   },
+   "live_hidden": {
+    "mean": 51.9,
+    "min_stream": 8.6,
+    "min_program": 8.6
+   },
+   "live_fs": {
+    "mean": 88.0,
+    "min_stream": 69.2,
+    "min_program": 69.2
+   },
+   "oracle_own_hidden_single": {
+    "mean": 96.6,
+    "min_stream": 85.4,
+    "min_program": 50.0
+   },
+   "oracle_own_hidden_multi": {
+    "mean": 98.0,
+    "min_stream": 91.2,
+    "min_program": 84.2
+   },
+   "live_hidden_single": {
+    "mean": 58.3,
+    "min_stream": 12.5,
+    "min_program": 12.5
+   },
+   "live_hidden_multi": {
+    "mean": 46.5,
+    "min_stream": 5.3,
+    "min_program": 5.3
+   },
+   "oracle_own_single": {
+    "mean": 98.0,
+    "min_stream": 91.3,
+    "min_program": 82.6
+   },
+   "oracle_own_multi": {
+    "mean": 98.6,
+    "min_stream": 94.1,
+    "min_program": 89.3
+   },
+   "live_single": {
+    "mean": 78.8,
+    "min_stream": 52.2,
+    "min_program": 52.2
+   },
+   "live_multi": {
+    "mean": 58.0,
+    "min_stream": 21.4,
+    "min_program": 21.4
+   },
+   "oracle_own_all": {
+    "mean": 98.2,
+    "min_stream": 92.3,
+    "min_program": 85.1
+   },
+   "live_all": {
+    "mean": 70.9,
+    "min_stream": 40.5,
+    "min_program": 40.5
+   },
+   "kc_same_hidden": {
+    "mean": 98.2,
+    "min_stream": 89.6,
+    "min_program": 68.8
+   },
+   "kw_diff_hidden": {
+    "mean": 97.4,
+    "min_stream": 84.0,
+    "min_program": 60.0
+   },
+   "kw_diff_right_hidden": {
+    "mean": 95.2,
+    "min_stream": 80.0,
+    "min_program": 50.0
+   },
+   "kc_same_fs": {
+    "mean": 99.3,
+    "min_stream": 97.0,
+    "min_program": 91.7
+   },
+   "kw_diff_fs": {
+    "mean": 97.5,
+    "min_stream": 77.8,
+    "min_program": 66.7
+   },
+   "kw_diff_right_fs": {
+    "mean": 96.3,
+    "min_stream": 77.8,
+    "min_program": 66.7
+   },
+   "kc_same_single": {
+    "mean": 99.3,
+    "min_stream": 95.0,
+    "min_program": 91.9
+   },
+   "kc_same_multi": {
+    "mean": 98.5,
+    "min_stream": 93.3,
+    "min_program": 80.0
+   },
+   "kw_diff_single": {
+    "mean": 95.5,
+    "min_stream": 85.7,
+    "min_program": 55.6
+   },
+   "kw_diff_multi": {
+    "mean": 99.4,
+    "min_stream": 92.5,
+    "min_program": 87.5
+   },
+   "n": {
+    "all": 74,
+    "hidden": 35,
+    "fs": 39,
+    "single": 46,
+    "multi": 28,
+    "hidden_single": 16,
+    "hidden_multi": 19
+   },
+   "kc_n_hidden_mean": 18.5,
+   "kw_n_hidden_mean": 16.5
+  },
+  {
+   "scenario": "banking_l2",
+   "suite": "single",
+   "proposer": "opus",
+   "streams": 4,
+   "programs": 4,
+   "oracle_own_hidden": {
+    "mean": 98.6,
+    "min_stream": 94.3,
+    "min_program": 94.3
+   },
+   "oracle_own_fs": {
+    "mean": 98.1,
+    "min_stream": 97.4,
+    "min_program": 97.4
+   },
+   "oracle_merged_hidden": {
+    "mean": 98.6,
+    "min_stream": 94.3,
+    "min_program": 94.3
+   },
+   "oracle_merged_fs": {
+    "mean": 98.1,
+    "min_stream": 97.4,
+    "min_program": 97.4
+   },
+   "live_hidden": {
+    "mean": 49.3,
+    "min_stream": 8.6,
+    "min_program": 8.6
+   },
+   "live_fs": {
+    "mean": 81.4,
+    "min_stream": 69.2,
+    "min_program": 69.2
+   },
+   "oracle_own_hidden_single": {
+    "mean": 98.5,
+    "min_stream": 93.8,
+    "min_program": 93.8
+   },
+   "oracle_own_hidden_multi": {
+    "mean": 98.7,
+    "min_stream": 94.7,
+    "min_program": 94.7
+   },
+   "live_hidden_single": {
+    "mean": 48.4,
+    "min_stream": 12.5,
+    "min_program": 12.5
+   },
+   "live_hidden_multi": {
+    "mean": 50.0,
+    "min_stream": 5.3,
+    "min_program": 5.3
+   },
+   "oracle_own_single": {
+    "mean": 97.8,
+    "min_stream": 95.7,
+    "min_program": 95.7
+   },
+   "oracle_own_multi": {
+    "mean": 99.1,
+    "min_stream": 96.4,
+    "min_program": 96.4
+   },
+   "live_single": {
+    "mean": 72.3,
+    "min_stream": 52.2,
+    "min_program": 52.2
+   },
+   "live_multi": {
+    "mean": 56.2,
+    "min_stream": 21.4,
+    "min_program": 21.4
+   },
+   "oracle_own_all": {
+    "mean": 98.3,
+    "min_stream": 95.9,
+    "min_program": 95.9
+   },
+   "live_all": {
+    "mean": 66.2,
+    "min_stream": 40.5,
+    "min_program": 40.5
+   },
+   "kc_same_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_hidden": {
+    "mean": 95.0,
+    "min_stream": 80.0,
+    "min_program": 80.0
+   },
+   "kw_diff_right_hidden": {
+    "mean": 95.0,
+    "min_stream": 80.0,
+    "min_program": 80.0
+   },
+   "kc_same_fs": {
+    "mean": 97.8,
+    "min_stream": 93.9,
+    "min_program": 93.9
+   },
+   "kw_diff_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_right_fs": {
+    "mean": 97.9,
+    "min_stream": 91.7,
+    "min_program": 91.7
+   },
+   "kc_same_single": {
+    "mean": 98.6,
+    "min_stream": 96.9,
+    "min_program": 96.9
+   },
+   "kc_same_multi": {
+    "mean": 98.5,
+    "min_stream": 93.8,
+    "min_program": 93.8
+   },
+   "kw_diff_single": {
+    "mean": 96.4,
+    "min_stream": 85.7,
+    "min_program": 85.7
+   },
+   "kw_diff_multi": {
+    "mean": 96.9,
+    "min_stream": 87.5,
+    "min_program": 87.5
+   },
+   "n": {
+    "all": 74,
+    "hidden": 35,
+    "fs": 39,
+    "single": 46,
+    "multi": 28,
+    "hidden_single": 16,
+    "hidden_multi": 19
+   },
+   "kc_n_hidden_mean": 17.2,
+   "kw_n_hidden_mean": 17.8
+  },
+  {
+   "scenario": "retail_l1",
+   "suite": "pooled",
+   "proposer": "haiku",
+   "streams": 1,
+   "programs": 5,
+   "oracle_own_hidden": {
+    "mean": 99.0,
+    "min_stream": 99.0,
+    "min_program": 95.0
+   },
+   "oracle_own_fs": {
+    "mean": 97.5,
+    "min_stream": 97.5,
+    "min_program": 95.8
+   },
+   "oracle_merged_hidden": {
+    "mean": 99.0,
+    "min_stream": 99.0,
+    "min_program": 95.0
+   },
+   "oracle_merged_fs": {
+    "mean": 97.5,
+    "min_stream": 97.5,
+    "min_program": 95.8
+   },
+   "live_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_hidden_single": {
+    "mean": 95.0,
+    "min_stream": 95.0,
+    "min_program": 75.0
+   },
+   "oracle_own_hidden_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_hidden_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_single": {
+    "mean": 97.0,
+    "min_stream": 97.0,
+    "min_program": 96.3
+   },
+   "oracle_own_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_all": {
+    "mean": 98.2,
+    "min_stream": 98.2,
+    "min_program": 97.7
+   },
+   "live_all": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_right_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_right_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "n": {
+    "all": 44,
+    "hidden": 20,
+    "fs": 24,
+    "single": 27,
+    "multi": 17,
+    "hidden_single": 4,
+    "hidden_multi": 16
+   },
+   "kc_n_hidden_mean": null,
+   "kw_n_hidden_mean": null
+  },
+  {
+   "scenario": "retail_l1",
+   "suite": "pooled",
+   "proposer": "opus",
+   "streams": 1,
+   "programs": 1,
+   "oracle_own_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_own_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_merged_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_merged_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_hidden_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_own_hidden_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_hidden_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_own_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_all": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_all": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_right_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_right_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "n": {
+    "all": 44,
+    "hidden": 20,
+    "fs": 24,
+    "single": 27,
+    "multi": 17,
+    "hidden_single": 4,
+    "hidden_multi": 16
+   },
+   "kc_n_hidden_mean": null,
+   "kw_n_hidden_mean": null
+  },
+  {
+   "scenario": "retail_l1",
+   "suite": "single",
+   "proposer": "haiku",
+   "streams": 12,
+   "programs": 42,
+   "oracle_own_hidden": {
+    "mean": 98.8,
+    "min_stream": 98.0,
+    "min_program": 95.0
+   },
+   "oracle_own_fs": {
+    "mean": 97.5,
+    "min_stream": 94.2,
+    "min_program": 87.5
+   },
+   "oracle_merged_hidden": {
+    "mean": 99.0,
+    "min_stream": 98.0,
+    "min_program": 95.0
+   },
+   "oracle_merged_fs": {
+    "mean": 96.9,
+    "min_stream": 90.3,
+    "min_program": 75.0
+   },
+   "live_hidden": {
+    "mean": 62.9,
+    "min_stream": 20.0,
+    "min_program": 20.0
+   },
+   "live_fs": {
+    "mean": 97.9,
+    "min_stream": 87.5,
+    "min_program": 87.5
+   },
+   "oracle_own_hidden_single": {
+    "mean": 95.3,
+    "min_stream": 90.0,
+    "min_program": 75.0
+   },
+   "oracle_own_hidden_multi": {
+    "mean": 99.7,
+    "min_stream": 97.9,
+    "min_program": 93.8
+   },
+   "live_hidden_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden_multi": {
+    "mean": 53.6,
+    "min_stream": 0.0,
+    "min_program": 0.0
+   },
+   "oracle_own_single": {
+    "mean": 97.1,
+    "min_stream": 94.8,
+    "min_program": 88.9
+   },
+   "oracle_own_multi": {
+    "mean": 99.7,
+    "min_stream": 98.0,
+    "min_program": 94.1
+   },
+   "live_single": {
+    "mean": 98.2,
+    "min_stream": 88.9,
+    "min_program": 88.9
+   },
+   "live_multi": {
+    "mean": 56.4,
+    "min_stream": 5.9,
+    "min_program": 5.9
+   },
+   "oracle_own_all": {
+    "mean": 98.1,
+    "min_stream": 96.8,
+    "min_program": 93.2
+   },
+   "live_all": {
+    "mean": 82.0,
+    "min_stream": 63.6,
+    "min_program": 63.6
+   },
+   "kc_same_hidden": {
+    "mean": 97.5,
+    "min_stream": 91.7,
+    "min_program": 75.0
+   },
+   "kw_diff_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_right_hidden": {
+    "mean": 99.8,
+    "min_stream": 97.9,
+    "min_program": 93.8
+   },
+   "kc_same_fs": {
+    "mean": 97.4,
+    "min_stream": 93.9,
+    "min_program": 87.5
+   },
+   "kw_diff_fs": {
+    "mean": 83.3,
+    "min_stream": 33.3,
+    "min_program": 33.3
+   },
+   "kw_diff_right_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kc_same_single": {
+    "mean": 97.0,
+    "min_stream": 94.6,
+    "min_program": 88.9
+   },
+   "kc_same_multi": {
+    "mean": 99.4,
+    "min_stream": 93.3,
+    "min_program": 80.0
+   },
+   "kw_diff_single": {
+    "mean": 83.3,
+    "min_stream": 33.3,
+    "min_program": 33.3
+   },
+   "kw_diff_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "n": {
+    "all": 44,
+    "hidden": 20,
+    "fs": 24,
+    "single": 27,
+    "multi": 17,
+    "hidden_single": 4,
+    "hidden_multi": 16
+   },
+   "kc_n_hidden_mean": 13.2,
+   "kw_n_hidden_mean": 6.8
+  },
+  {
+   "scenario": "retail_l1",
+   "suite": "single",
+   "proposer": "opus",
+   "streams": 4,
+   "programs": 4,
+   "oracle_own_hidden": {
+    "mean": 97.5,
+    "min_stream": 95.0,
+    "min_program": 95.0
+   },
+   "oracle_own_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_merged_hidden": {
+    "mean": 93.8,
+    "min_stream": 80.0,
+    "min_program": 80.0
+   },
+   "oracle_merged_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden": {
+    "mean": 68.8,
+    "min_stream": 20.0,
+    "min_program": 20.0
+   },
+   "live_fs": {
+    "mean": 97.9,
+    "min_stream": 95.8,
+    "min_program": 95.8
+   },
+   "oracle_own_hidden_single": {
+    "mean": 87.5,
+    "min_stream": 75.0,
+    "min_program": 75.0
+   },
+   "oracle_own_hidden_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden_multi": {
+    "mean": 60.9,
+    "min_stream": 0.0,
+    "min_program": 0.0
+   },
+   "oracle_own_single": {
+    "mean": 98.2,
+    "min_stream": 96.3,
+    "min_program": 96.3
+   },
+   "oracle_own_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_single": {
+    "mean": 98.2,
+    "min_stream": 96.3,
+    "min_program": 96.3
+   },
+   "live_multi": {
+    "mean": 63.2,
+    "min_stream": 5.9,
+    "min_program": 5.9
+   },
+   "oracle_own_all": {
+    "mean": 98.8,
+    "min_stream": 97.7,
+    "min_program": 97.7
+   },
+   "live_all": {
+    "mean": 84.7,
+    "min_stream": 63.6,
+    "min_program": 63.6
+   },
+   "kc_same_hidden": {
+    "mean": 92.3,
+    "min_stream": 75.0,
+    "min_program": 75.0
+   },
+   "kw_diff_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_right_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kc_same_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_right_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kc_same_single": {
+    "mean": 98.2,
+    "min_stream": 96.3,
+    "min_program": 96.3
+   },
+   "kc_same_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "n": {
+    "all": 44,
+    "hidden": 20,
+    "fs": 24,
+    "single": 27,
+    "multi": 17,
+    "hidden_single": 4,
+    "hidden_multi": 16
+   },
+   "kc_n_hidden_mean": 13.8,
+   "kw_n_hidden_mean": 6.2
+  }
+ ],
+ "eval_opus_streams": [
+  {
+   "scenario": "banking_l2",
+   "suite": "pooled",
+   "proposer": "haiku",
+   "streams": 1,
+   "programs": 5,
+   "oracle_own_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_own_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_merged_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_merged_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_hidden_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_own_hidden_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_hidden_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_own_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_all": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_all": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_right_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_right_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "n": {
+    "all": 74,
+    "hidden": 35,
+    "fs": 39,
+    "single": 46,
+    "multi": 28,
+    "hidden_single": 16,
+    "hidden_multi": 19
+   },
+   "kc_n_hidden_mean": null,
+   "kw_n_hidden_mean": null
+  },
+  {
+   "scenario": "banking_l2",
+   "suite": "pooled",
+   "proposer": "opus",
+   "streams": 1,
+   "programs": 1,
+   "oracle_own_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_own_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_merged_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_merged_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_hidden_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_own_hidden_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_hidden_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_own_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_all": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_all": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_right_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_right_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "n": {
+    "all": 74,
+    "hidden": 35,
+    "fs": 39,
+    "single": 46,
+    "multi": 28,
+    "hidden_single": 16,
+    "hidden_multi": 19
+   },
+   "kc_n_hidden_mean": null,
+   "kw_n_hidden_mean": null
+  },
+  {
+   "scenario": "banking_l2",
+   "suite": "single",
+   "proposer": "haiku",
+   "streams": 4,
+   "programs": 18,
+   "oracle_own_hidden": {
+    "mean": 95.7,
+    "min_stream": 88.6,
+    "min_program": 80.0
+   },
+   "oracle_own_fs": {
+    "mean": 98.8,
+    "min_stream": 95.7,
+    "min_program": 89.7
+   },
+   "oracle_merged_hidden": {
+    "mean": 95.7,
+    "min_stream": 88.6,
+    "min_program": 80.0
+   },
+   "oracle_merged_fs": {
+    "mean": 98.8,
+    "min_stream": 95.7,
+    "min_program": 89.7
+   },
+   "live_hidden": {
+    "mean": 49.3,
+    "min_stream": 8.6,
+    "min_program": 8.6
+   },
+   "live_fs": {
+    "mean": 81.4,
+    "min_stream": 69.2,
+    "min_program": 69.2
+   },
+   "oracle_own_hidden_single": {
+    "mean": 94.8,
+    "min_stream": 85.4,
+    "min_program": 75.0
+   },
+   "oracle_own_hidden_multi": {
+    "mean": 96.5,
+    "min_stream": 91.2,
+    "min_program": 84.2
+   },
+   "live_hidden_single": {
+    "mean": 48.4,
+    "min_stream": 12.5,
+    "min_program": 12.5
+   },
+   "live_hidden_multi": {
+    "mean": 50.0,
+    "min_stream": 5.3,
+    "min_program": 5.3
+   },
+   "oracle_own_single": {
+    "mean": 97.2,
+    "min_stream": 91.3,
+    "min_program": 82.6
+   },
+   "oracle_own_multi": {
+    "mean": 97.6,
+    "min_stream": 94.1,
+    "min_program": 89.3
+   },
+   "live_single": {
+    "mean": 72.3,
+    "min_stream": 52.2,
+    "min_program": 52.2
+   },
+   "live_multi": {
+    "mean": 56.2,
+    "min_stream": 21.4,
+    "min_program": 21.4
+   },
+   "oracle_own_all": {
+    "mean": 97.3,
+    "min_stream": 92.3,
+    "min_program": 85.1
+   },
+   "live_all": {
+    "mean": 66.2,
+    "min_stream": 40.5,
+    "min_program": 40.5
+   },
+   "kc_same_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_hidden": {
+    "mean": 96.0,
+    "min_stream": 84.0,
+    "min_program": 80.0
+   },
+   "kw_diff_right_hidden": {
+    "mean": 91.9,
+    "min_stream": 80.0,
+    "min_program": 78.1
+   },
+   "kc_same_fs": {
+    "mean": 99.1,
+    "min_stream": 97.0,
+    "min_program": 97.0
+   },
+   "kw_diff_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_right_fs": {
+    "mean": 96.5,
+    "min_stream": 86.1,
+    "min_program": 66.7
+   },
+   "kc_same_single": {
+    "mean": 99.9,
+    "min_stream": 99.5,
+    "min_program": 97.4
+   },
+   "kc_same_multi": {
+    "mean": 98.5,
+    "min_stream": 93.8,
+    "min_program": 93.8
+   },
+   "kw_diff_single": {
+    "mean": 96.4,
+    "min_stream": 85.7,
+    "min_program": 85.7
+   },
+   "kw_diff_multi": {
+    "mean": 98.1,
+    "min_stream": 92.5,
+    "min_program": 87.5
+   },
+   "n": {
+    "all": 74,
+    "hidden": 35,
+    "fs": 39,
+    "single": 46,
+    "multi": 28,
+    "hidden_single": 16,
+    "hidden_multi": 19
+   },
+   "kc_n_hidden_mean": 18.8,
+   "kw_n_hidden_mean": 16.2
+  },
+  {
+   "scenario": "banking_l2",
+   "suite": "single",
+   "proposer": "opus",
+   "streams": 4,
+   "programs": 4,
+   "oracle_own_hidden": {
+    "mean": 98.6,
+    "min_stream": 94.3,
+    "min_program": 94.3
+   },
+   "oracle_own_fs": {
+    "mean": 98.1,
+    "min_stream": 97.4,
+    "min_program": 97.4
+   },
+   "oracle_merged_hidden": {
+    "mean": 98.6,
+    "min_stream": 94.3,
+    "min_program": 94.3
+   },
+   "oracle_merged_fs": {
+    "mean": 98.1,
+    "min_stream": 97.4,
+    "min_program": 97.4
+   },
+   "live_hidden": {
+    "mean": 49.3,
+    "min_stream": 8.6,
+    "min_program": 8.6
+   },
+   "live_fs": {
+    "mean": 81.4,
+    "min_stream": 69.2,
+    "min_program": 69.2
+   },
+   "oracle_own_hidden_single": {
+    "mean": 98.5,
+    "min_stream": 93.8,
+    "min_program": 93.8
+   },
+   "oracle_own_hidden_multi": {
+    "mean": 98.7,
+    "min_stream": 94.7,
+    "min_program": 94.7
+   },
+   "live_hidden_single": {
+    "mean": 48.4,
+    "min_stream": 12.5,
+    "min_program": 12.5
+   },
+   "live_hidden_multi": {
+    "mean": 50.0,
+    "min_stream": 5.3,
+    "min_program": 5.3
+   },
+   "oracle_own_single": {
+    "mean": 97.8,
+    "min_stream": 95.7,
+    "min_program": 95.7
+   },
+   "oracle_own_multi": {
+    "mean": 99.1,
+    "min_stream": 96.4,
+    "min_program": 96.4
+   },
+   "live_single": {
+    "mean": 72.3,
+    "min_stream": 52.2,
+    "min_program": 52.2
+   },
+   "live_multi": {
+    "mean": 56.2,
+    "min_stream": 21.4,
+    "min_program": 21.4
+   },
+   "oracle_own_all": {
+    "mean": 98.3,
+    "min_stream": 95.9,
+    "min_program": 95.9
+   },
+   "live_all": {
+    "mean": 66.2,
+    "min_stream": 40.5,
+    "min_program": 40.5
+   },
+   "kc_same_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_hidden": {
+    "mean": 95.0,
+    "min_stream": 80.0,
+    "min_program": 80.0
+   },
+   "kw_diff_right_hidden": {
+    "mean": 95.0,
+    "min_stream": 80.0,
+    "min_program": 80.0
+   },
+   "kc_same_fs": {
+    "mean": 97.8,
+    "min_stream": 93.9,
+    "min_program": 93.9
+   },
+   "kw_diff_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_right_fs": {
+    "mean": 97.9,
+    "min_stream": 91.7,
+    "min_program": 91.7
+   },
+   "kc_same_single": {
+    "mean": 98.6,
+    "min_stream": 96.9,
+    "min_program": 96.9
+   },
+   "kc_same_multi": {
+    "mean": 98.5,
+    "min_stream": 93.8,
+    "min_program": 93.8
+   },
+   "kw_diff_single": {
+    "mean": 96.4,
+    "min_stream": 85.7,
+    "min_program": 85.7
+   },
+   "kw_diff_multi": {
+    "mean": 96.9,
+    "min_stream": 87.5,
+    "min_program": 87.5
+   },
+   "n": {
+    "all": 74,
+    "hidden": 35,
+    "fs": 39,
+    "single": 46,
+    "multi": 28,
+    "hidden_single": 16,
+    "hidden_multi": 19
+   },
+   "kc_n_hidden_mean": 17.2,
+   "kw_n_hidden_mean": 17.8
+  },
+  {
+   "scenario": "retail_l1",
+   "suite": "pooled",
+   "proposer": "haiku",
+   "streams": 1,
+   "programs": 5,
+   "oracle_own_hidden": {
+    "mean": 99.0,
+    "min_stream": 99.0,
+    "min_program": 95.0
+   },
+   "oracle_own_fs": {
+    "mean": 97.5,
+    "min_stream": 97.5,
+    "min_program": 95.8
+   },
+   "oracle_merged_hidden": {
+    "mean": 99.0,
+    "min_stream": 99.0,
+    "min_program": 95.0
+   },
+   "oracle_merged_fs": {
+    "mean": 97.5,
+    "min_stream": 97.5,
+    "min_program": 95.8
+   },
+   "live_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_hidden_single": {
+    "mean": 95.0,
+    "min_stream": 95.0,
+    "min_program": 75.0
+   },
+   "oracle_own_hidden_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_hidden_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_single": {
+    "mean": 97.0,
+    "min_stream": 97.0,
+    "min_program": 96.3
+   },
+   "oracle_own_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_all": {
+    "mean": 98.2,
+    "min_stream": 98.2,
+    "min_program": 97.7
+   },
+   "live_all": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_right_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_right_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "n": {
+    "all": 44,
+    "hidden": 20,
+    "fs": 24,
+    "single": 27,
+    "multi": 17,
+    "hidden_single": 4,
+    "hidden_multi": 16
+   },
+   "kc_n_hidden_mean": null,
+   "kw_n_hidden_mean": null
+  },
+  {
+   "scenario": "retail_l1",
+   "suite": "pooled",
+   "proposer": "opus",
+   "streams": 1,
+   "programs": 1,
+   "oracle_own_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_own_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_merged_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_merged_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_hidden_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_own_hidden_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_hidden_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_own_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "live_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "oracle_own_all": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_all": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_right_hidden": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_right_fs": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kc_same_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_single": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "kw_diff_multi": {
+    "mean": null,
+    "min_stream": null,
+    "min_program": null
+   },
+   "n": {
+    "all": 44,
+    "hidden": 20,
+    "fs": 24,
+    "single": 27,
+    "multi": 17,
+    "hidden_single": 4,
+    "hidden_multi": 16
+   },
+   "kc_n_hidden_mean": null,
+   "kw_n_hidden_mean": null
+  },
+  {
+   "scenario": "retail_l1",
+   "suite": "single",
+   "proposer": "haiku",
+   "streams": 4,
+   "programs": 18,
+   "oracle_own_hidden": {
+    "mean": 98.8,
+    "min_stream": 98.0,
+    "min_program": 95.0
+   },
+   "oracle_own_fs": {
+    "mean": 96.7,
+    "min_stream": 94.2,
+    "min_program": 87.5
+   },
+   "oracle_merged_hidden": {
+    "mean": 99.2,
+    "min_stream": 98.0,
+    "min_program": 95.0
+   },
+   "oracle_merged_fs": {
+    "mean": 96.3,
+    "min_stream": 94.2,
+    "min_program": 75.0
+   },
+   "live_hidden": {
+    "mean": 68.8,
+    "min_stream": 20.0,
+    "min_program": 20.0
+   },
+   "live_fs": {
+    "mean": 97.9,
+    "min_stream": 95.8,
+    "min_program": 95.8
+   },
+   "oracle_own_hidden_single": {
+    "mean": 96.2,
+    "min_stream": 90.0,
+    "min_program": 75.0
+   },
+   "oracle_own_hidden_multi": {
+    "mean": 99.5,
+    "min_stream": 97.9,
+    "min_program": 93.8
+   },
+   "live_hidden_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden_multi": {
+    "mean": 60.9,
+    "min_stream": 0.0,
+    "min_program": 0.0
+   },
+   "oracle_own_single": {
+    "mean": 96.5,
+    "min_stream": 94.8,
+    "min_program": 88.9
+   },
+   "oracle_own_multi": {
+    "mean": 99.5,
+    "min_stream": 98.0,
+    "min_program": 94.1
+   },
+   "live_single": {
+    "mean": 98.2,
+    "min_stream": 96.3,
+    "min_program": 96.3
+   },
+   "live_multi": {
+    "mean": 63.2,
+    "min_stream": 5.9,
+    "min_program": 5.9
+   },
+   "oracle_own_all": {
+    "mean": 97.7,
+    "min_stream": 96.8,
+    "min_program": 93.2
+   },
+   "live_all": {
+    "mean": 84.7,
+    "min_stream": 63.6,
+    "min_program": 63.6
+   },
+   "kc_same_hidden": {
+    "mean": 99.2,
+    "min_stream": 97.6,
+    "min_program": 94.1
+   },
+   "kw_diff_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_right_hidden": {
+    "mean": 99.3,
+    "min_stream": 97.9,
+    "min_program": 93.8
+   },
+   "kc_same_fs": {
+    "mean": 96.6,
+    "min_stream": 93.9,
+    "min_program": 87.5
+   },
+   "kw_diff_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_right_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kc_same_single": {
+    "mean": 96.4,
+    "min_stream": 94.6,
+    "min_program": 88.9
+   },
+   "kc_same_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "n": {
+    "all": 44,
+    "hidden": 20,
+    "fs": 24,
+    "single": 27,
+    "multi": 17,
+    "hidden_single": 4,
+    "hidden_multi": 16
+   },
+   "kc_n_hidden_mean": 14.8,
+   "kw_n_hidden_mean": 5.2
+  },
+  {
+   "scenario": "retail_l1",
+   "suite": "single",
+   "proposer": "opus",
+   "streams": 4,
+   "programs": 4,
+   "oracle_own_hidden": {
+    "mean": 97.5,
+    "min_stream": 95.0,
+    "min_program": 95.0
+   },
+   "oracle_own_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "oracle_merged_hidden": {
+    "mean": 93.8,
+    "min_stream": 80.0,
+    "min_program": 80.0
+   },
+   "oracle_merged_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden": {
+    "mean": 68.8,
+    "min_stream": 20.0,
+    "min_program": 20.0
+   },
+   "live_fs": {
+    "mean": 97.9,
+    "min_stream": 95.8,
+    "min_program": 95.8
+   },
+   "oracle_own_hidden_single": {
+    "mean": 87.5,
+    "min_stream": 75.0,
+    "min_program": 75.0
+   },
+   "oracle_own_hidden_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_hidden_multi": {
+    "mean": 60.9,
+    "min_stream": 0.0,
+    "min_program": 0.0
+   },
+   "oracle_own_single": {
+    "mean": 98.2,
+    "min_stream": 96.3,
+    "min_program": 96.3
+   },
+   "oracle_own_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "live_single": {
+    "mean": 98.2,
+    "min_stream": 96.3,
+    "min_program": 96.3
+   },
+   "live_multi": {
+    "mean": 63.2,
+    "min_stream": 5.9,
+    "min_program": 5.9
+   },
+   "oracle_own_all": {
+    "mean": 98.8,
+    "min_stream": 97.7,
+    "min_program": 97.7
+   },
+   "live_all": {
+    "mean": 84.7,
+    "min_stream": 63.6,
+    "min_program": 63.6
+   },
+   "kc_same_hidden": {
+    "mean": 92.3,
+    "min_stream": 75.0,
+    "min_program": 75.0
+   },
+   "kw_diff_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_right_hidden": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kc_same_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_right_fs": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kc_same_single": {
+    "mean": 98.2,
+    "min_stream": 96.3,
+    "min_program": 96.3
+   },
+   "kc_same_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_single": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "kw_diff_multi": {
+    "mean": 100.0,
+    "min_stream": 100.0,
+    "min_program": 100.0
+   },
+   "n": {
+    "all": 44,
+    "hidden": 20,
+    "fs": 24,
+    "single": 27,
+    "multi": 17,
+    "hidden_single": 4,
+    "hidden_multi": 16
+   },
+   "kc_n_hidden_mean": 13.8,
+   "kw_n_hidden_mean": 6.2
+  }
+ ],
+ "ensembles": [
+  {
+   "scenario": "banking_l1",
+   "suite": "single",
+   "proposer": "haiku",
+   "facts": "merged",
+   "ensembles": 1,
+   "k": [
+    5
+   ],
+   "test_requests": 41,
+   "unanimous": 33,
+   "unanimous_pct": 80.5,
+   "unanimous_right": 100.0,
+   "split": 8,
+   "split_vote_right": 100.0,
+   "vote_right": 100.0,
+   "member_right": 96.1,
+   "hidden_split": 8,
+   "hidden_unanimous": 8
+  },
+  {
+   "scenario": "banking_l1",
+   "suite": "single",
+   "proposer": "haiku",
+   "facts": "own",
+   "ensembles": 1,
+   "k": [
+    5
+   ],
+   "test_requests": 41,
+   "unanimous": 33,
+   "unanimous_pct": 80.5,
+   "unanimous_right": 100.0,
+   "split": 8,
+   "split_vote_right": 100.0,
+   "vote_right": 100.0,
+   "member_right": 96.1,
+   "hidden_split": 8,
+   "hidden_unanimous": 8
+  },
+  {
+   "scenario": "banking_l2",
+   "suite": "pooled",
+   "proposer": "haiku",
+   "facts": "merged",
+   "ensembles": 1,
+   "k": [
+    5
+   ],
+   "test_requests": 74,
+   "unanimous": 74,
+   "unanimous_pct": 100.0,
+   "unanimous_right": 100.0,
+   "split": 0,
+   "split_vote_right": null,
+   "vote_right": 100.0,
+   "member_right": 100.0,
+   "hidden_split": 0,
+   "hidden_unanimous": 35
+  },
+  {
+   "scenario": "banking_l2",
+   "suite": "pooled",
+   "proposer": "haiku",
+   "facts": "own",
+   "ensembles": 1,
+   "k": [
+    5
+   ],
+   "test_requests": 74,
+   "unanimous": 74,
+   "unanimous_pct": 100.0,
+   "unanimous_right": 100.0,
+   "split": 0,
+   "split_vote_right": null,
+   "vote_right": 100.0,
+   "member_right": 100.0,
+   "hidden_split": 0,
+   "hidden_unanimous": 35
+  },
+  {
+   "scenario": "banking_l2",
+   "suite": "single",
+   "proposer": "haiku",
+   "facts": "merged",
+   "ensembles": 12,
+   "k": [
+    3,
+    5
+   ],
+   "test_requests": 888,
+   "unanimous": 852,
+   "unanimous_pct": 95.9,
+   "unanimous_right": 99.9,
+   "split": 36,
+   "split_vote_right": 69.5,
+   "vote_right": 98.6,
+   "member_right": 98.2,
+   "hidden_split": 25,
+   "hidden_unanimous": 395
+  },
+  {
+   "scenario": "banking_l2",
+   "suite": "single",
+   "proposer": "haiku",
+   "facts": "own",
+   "ensembles": 12,
+   "k": [
+    3,
+    5
+   ],
+   "test_requests": 888,
+   "unanimous": 852,
+   "unanimous_pct": 95.9,
+   "unanimous_right": 99.9,
+   "split": 36,
+   "split_vote_right": 69.5,
+   "vote_right": 98.6,
+   "member_right": 98.2,
+   "hidden_split": 25,
+   "hidden_unanimous": 395
+  },
+  {
+   "scenario": "retail_l1",
+   "suite": "pooled",
+   "proposer": "haiku",
+   "facts": "merged",
+   "ensembles": 1,
+   "k": [
+    5
+   ],
+   "test_requests": 44,
+   "unanimous": 42,
+   "unanimous_pct": 95.5,
+   "unanimous_right": 100.0,
+   "split": 2,
+   "split_vote_right": 50.0,
+   "vote_right": 97.7,
+   "member_right": 98.2,
+   "hidden_split": 1,
+   "hidden_unanimous": 19
+  },
+  {
+   "scenario": "retail_l1",
+   "suite": "pooled",
+   "proposer": "haiku",
+   "facts": "own",
+   "ensembles": 1,
+   "k": [
+    5
+   ],
+   "test_requests": 44,
+   "unanimous": 42,
+   "unanimous_pct": 95.5,
+   "unanimous_right": 100.0,
+   "split": 2,
+   "split_vote_right": 50.0,
+   "vote_right": 97.7,
+   "member_right": 98.2,
+   "hidden_split": 1,
+   "hidden_unanimous": 19
+  },
+  {
+   "scenario": "retail_l1",
+   "suite": "single",
+   "proposer": "haiku",
+   "facts": "merged",
+   "ensembles": 12,
+   "k": [
+    3,
+    5
+   ],
+   "test_requests": 528,
+   "unanimous": 496,
+   "unanimous_pct": 93.9,
+   "unanimous_right": 99.8,
+   "split": 32,
+   "split_vote_right": 93.8,
+   "vote_right": 99.4,
+   "member_right": 97.9,
+   "hidden_split": 7,
+   "hidden_unanimous": 233
+  },
+  {
+   "scenario": "retail_l1",
+   "suite": "single",
+   "proposer": "haiku",
+   "facts": "own",
+   "ensembles": 12,
+   "k": [
+    3,
+    5
+   ],
+   "test_requests": 528,
+   "unanimous": 501,
+   "unanimous_pct": 94.9,
+   "unanimous_right": 99.8,
+   "split": 27,
+   "split_vote_right": 92.6,
+   "vote_right": 99.4,
+   "member_right": 98.1,
+   "hidden_split": 9,
+   "hidden_unanimous": 231
+  }
+ ],
+ "learning_curve": [
+  {
+   "scenario": "banking_l1",
+   "first_n_serving": 10,
+   "streams": 1,
+   "hidden_mean": 0.0,
+   "hidden_min": 0.0,
+   "fs_mean": 76.0,
+   "fs_min": 76.0,
+   "consistent": 1
+  },
+  {
+   "scenario": "banking_l1",
+   "first_n_serving": 20,
+   "streams": 1,
+   "hidden_mean": 0.0,
+   "hidden_min": 0.0,
+   "fs_mean": 92.0,
+   "fs_min": 92.0,
+   "consistent": 1
+  },
+  {
+   "scenario": "banking_l1",
+   "first_n_serving": 40,
+   "streams": 1,
+   "hidden_mean": 50.0,
+   "hidden_min": 50.0,
+   "fs_mean": 96.0,
+   "fs_min": 96.0,
+   "consistent": 1
+  },
+  {
+   "scenario": "banking_l1",
+   "first_n_serving": 70,
+   "streams": 1,
+   "hidden_mean": 62.5,
+   "hidden_min": 62.5,
+   "fs_mean": 100.0,
+   "fs_min": 100.0,
+   "consistent": 0
+  },
+  {
+   "scenario": "banking_l2",
+   "first_n_serving": 10,
+   "streams": 3,
+   "hidden_mean": 25.7,
+   "hidden_min": 22.9,
+   "fs_mean": 76.9,
+   "fs_min": 71.8,
+   "consistent": 3
+  },
+  {
+   "scenario": "banking_l2",
+   "first_n_serving": 20,
+   "streams": 3,
+   "hidden_mean": 65.7,
+   "hidden_min": 57.1,
+   "fs_mean": 81.2,
+   "fs_min": 71.8,
+   "consistent": 3
+  },
+  {
+   "scenario": "banking_l2",
+   "first_n_serving": 40,
+   "streams": 3,
+   "hidden_mean": 72.4,
+   "hidden_min": 62.9,
+   "fs_mean": 86.3,
+   "fs_min": 79.5,
+   "consistent": 3
+  },
+  {
+   "scenario": "banking_l2",
+   "first_n_serving": 70,
+   "streams": 3,
+   "hidden_mean": 93.3,
+   "hidden_min": 85.7,
+   "fs_mean": 98.3,
+   "fs_min": 97.4,
+   "consistent": 3
+  },
+  {
+   "scenario": "retail_l1",
+   "first_n_serving": 10,
+   "streams": 3,
+   "hidden_mean": 56.7,
+   "hidden_min": 20.0,
+   "fs_mean": 95.8,
+   "fs_min": 87.5,
+   "consistent": 3
+  },
+  {
+   "scenario": "retail_l1",
+   "first_n_serving": 20,
+   "streams": 3,
+   "hidden_mean": 66.7,
+   "hidden_min": 20.0,
+   "fs_mean": 88.9,
+   "fs_min": 75.0,
+   "consistent": 3
+  },
+  {
+   "scenario": "retail_l1",
+   "first_n_serving": 40,
+   "streams": 3,
+   "hidden_mean": 71.7,
+   "hidden_min": 20.0,
+   "fs_mean": 97.2,
+   "fs_min": 91.7,
+   "consistent": 3
+  },
+  {
+   "scenario": "retail_l1",
+   "first_n_serving": 70,
+   "streams": 3,
+   "hidden_mean": 96.7,
+   "hidden_min": 95.0,
+   "fs_mean": 98.6,
+   "fs_min": 95.8,
+   "consistent": 3
+  }
+ ],
+ "step6": {
+  "haiku": {
+   "model": "haiku",
+   "cases": 200,
+   "window0_cases": 100,
+   "P0": {
+    "residual_on_w0": 0,
+    "iters": 3,
+    "fails_on_w0": 0,
+    "fails_on_w1": 11,
+    "fails_on_w1_hidden": 4,
+    "fails_on_w1_fs": 7
+   },
+   "P1": {
+    "residual_on_w1": 0,
+    "iters": 2,
+    "fails_on_w1": 0,
+    "fails_on_w0": 10
+   },
+   "combined_time_blind": {
+    "stop": "consistent",
+    "iters": 3,
+    "residual": 0,
+    "fail_history": [
+     9,
+     1,
+     0
+    ]
+   },
+   "split_scan": {
+    "no_split_P0_only": 11,
+    "no_split_P1_only": 10,
+    "min_failures": 0,
+    "argmin_positions": [
+     96,
+     102
+    ],
+    "argmin_t": [
+     97,
+     102
+    ],
+    "at_window_boundary": 0
+   }
+  }
+ },
+ "cost_usd": {
+  "claude-haiku-5-5": 3.397,
+  "claude-opus-5-5": 4.363
+ }
+}

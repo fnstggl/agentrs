@@ -1,0 +1,183 @@
+"""Counterexample-guided synthesis of a policy program.
+
+``synthesize(chat, suite_obj, ...)``: the proposer (an LLM behind ``chat``) writes ``decide(request) -> decision``;
+the SYSTEM runs it in the sandbox on every case of the suite, checks every case (``suite.consistent``) and returns
+the failing cases; the proposer repairs; until the program is consistent with all recorded experience or the
+iteration budget is used. The proposer sees request texts, lookups, the decisions taken and their scores, and the
+documents the agent read -- never a category, a task id or anything of the grader.
+"""
+from __future__ import annotations
+
+import json
+import random
+import re
+from typing import Any, Callable
+
+from . import suite as S
+
+SYSTEM = """You maintain the decision policy of a customer-operations desk as ONE executable Python program.
+
+The program defines `decide(request) -> decision`.
+- `request` is a dict: {"text": <the request as written>, "lookups": [{"tool": <read tool>, "args": {...}, "result": <its JSON answer>}, ...]} -- the facts looked up for this request. A lookup may be absent; write small helpers that find a lookup by tool name (and by argument when a tool was called several times) and tolerate a missing one.
+- `decision` is {"tool": <decision tool>, "args": {...}} with the COMPLETE arguments of the call (ids included, taken from the request / lookups), or a list of such calls if the request needs several. Declining a request is the closing call with a decision and a reason code, as in the examples you are shown. `decide` must ALWAYS return a decision.
+
+What you know:
+1. The written documents. They describe a policy, but the policy ACTUALLY IN FORCE differs from them in a few unpublished ways. Expect the true policy to be a SMALL EDIT of the documented one: a moved threshold, a roster of particular entities (merchants, payees, products, regions ...) treated differently, an additional condition on a combination of attributes, a different reason code, a different precedence between two checks.
+2. Experience: graded cases. Each case lists the decisions that were tried on that request and the score each got: 100 (right) or 0 (wrong; a wrong reason code or a wrong argument also scores 0).
+
+The program must be CONSISTENT WITH EVERY CASE:
+- a case with a decision that scored 100: `decide` must return exactly that decision;
+- a case with only decisions that scored 0: `decide` must NOT return any of them -- it returns the decision you now believe is right (think about WHY the tried ones were wrong and which general rule would make another decision right; cases that scored 100 elsewhere usually tell you).
+
+Rules of the craft:
+- Start from the documented policy and make the fewest, most general edits that explain all cases. Every edit must be a rule over ATTRIBUTES of the request (kind, category, region, tier, standing, amounts, days, status, the ids of recurring entities such as merchants / payees / products) -- NEVER over the identifiers of a single request (its case id, order id, account id, customer name, exact amount). A program that names such an identifier is rejected.
+- Requests with several parts (ranked alternatives, batch lines, several items): decide each part with the SAME rules as a single request, then combine as the documents and the cases show.
+- Only the Python standard library (re, math, json, datetime); no I/O. Keep the program compact and readable: thresholds and rosters as named constants at the top.
+
+Answer with the complete program in ONE ```python block. Before it, at most five short lines saying which edits of the documented policy you assume."""
+
+
+def forms(cases: list[dict[str, Any]]) -> str:
+    seen: dict[str, Any] = {}
+    for c in cases:
+        for d in c["ok"] + c["bad"]:
+            for tool, args in json.loads(d):
+                seen.setdefault(tool, args)
+    return "\n".join(f"- {t}: e.g. {json.dumps(a, ensure_ascii=False)}" for t, a in sorted(seen.items()))
+
+
+def material(obj: dict[str, Any], cases: list[dict[str, Any]]) -> str:
+    docs = "\n\n".join(f"### read_docs {json.dumps(d['args'])}\n{d['text']}" for d in obj["docs"])
+    rows = "\n".join(json.dumps(S.shown(c), separators=(",", ":"), ensure_ascii=False) for c in cases)
+    n_ok = sum(1 for c in cases if c["ok"])
+    return (f"# Documents\n\n{docs}\n\n# Decision calls seen so far (one example of each)\n\n{forms(cases)}\n\n"
+            f"# Experience: {len(cases)} graded cases ({n_ok} with a decision that scored 100, {len(cases) - n_ok} "
+            f"with only decisions that scored 0)\n\nOne JSON object per line: id, request, scored_100, scored_0. In "
+            f"this listing, members of large collections that the request does not mention are left out ('...'); "
+            f"the program receives the full lookup results.\n\n{rows}\n\nWrite the program.")
+
+
+_ID_RE = re.compile(r"[#\w-]*\d{3,}[\w-]*")
+
+
+def single_ids(obj: dict[str, Any], cases: list[dict[str, Any]]) -> set[str]:
+    """Identifier-like tokens that occur in the text or the lookup ARGUMENTS of exactly one case and in no document:
+    a program that contains one is tied to a single request."""
+    cnt: dict[str, int] = {}
+    for c in cases:
+        toks = set(_ID_RE.findall(c["request"]["text"]))
+        for x in c["request"]["lookups"]:
+            toks |= set(_ID_RE.findall(json.dumps(x["args"])))
+        for t in toks:
+            cnt[t] = cnt.get(t, 0) + 1
+    doc = " ".join(d["text"] for d in obj["docs"])
+    return {t for t, n in cnt.items() if n == 1 and t not in doc and len(t) >= 5}
+
+
+def extract(text: str) -> str | None:
+    m = re.findall(r"```(?:python|py)?\s*\n(.*?)```", text, re.S)
+    if not m:
+        return None
+    src = max(m, key=len)
+    return src if "def decide" in src else None
+
+
+def size(src: str) -> dict[str, int]:
+    lines = [x for x in src.splitlines() if x.strip() and not x.strip().startswith("#")]
+    return {"loc": len(lines), "ifs": sum(1 for x in lines if re.match(r"\s*(if|elif)\b", x)), "chars": len(src)}
+
+
+def evaluate(src: str, cases: list[dict[str, Any]], runner: Callable[..., list[dict[str, Any]]]
+             ) -> list[dict[str, Any]]:
+    res = runner(src, [c["request"] for c in cases])
+    out = []
+    for c, r in zip(cases, res):
+        d = None if "err" in r else S.canon(r.get("out"))
+        v = S.verdict(c, d)
+        out.append({"id": c["id"], "verdict": v, "decision": d, "err": r.get("err") or (
+            None if d is not None else f"not a decision: {json.dumps(r.get('out'), default=str)[:120]}")})
+    return out
+
+
+def feedback(cases: list[dict[str, Any]], ev: list[dict[str, Any]], lint: list[str], hist: list[int],
+             limit: int = 14) -> str:
+    by = {c["id"]: c for c in cases}
+    fails = [e for e in ev if e["verdict"] not in ("ok", "open")]
+    fails.sort(key=lambda e: (e["verdict"] != "none", not by[e["id"]]["ok"]))
+    lines = []
+    if lint:
+        lines.append("REJECTED: the program names identifiers of single requests: " + ", ".join(lint[:8]) +
+                     ". Replace them by rules over attributes.")
+    lines.append(f"The program is inconsistent with {len(fails)} of {len(cases)} cases "
+                 f"(failing counts of your programs so far: {', '.join(map(str, hist))}).")
+    for e in fails[:limit]:
+        c = by[e["id"]]
+        got = e["err"] if e["decision"] is None else e["decision"]
+        want = ("must return " + " or ".join(c["ok"])) if c["ok"] else (
+            "must NOT return any of " + " ; ".join(c["bad"]) + " (all scored 0) -- another decision is right")
+        lines.append(f"- {c['id']} \"{c['request']['text'][:110]}\"\n    your program: {got}\n    {want}")
+    if len(fails) > limit:
+        lines.append(f"... and {len(fails) - limit} more (ids: {', '.join(e['id'] for e in fails[limit:limit + 40])}).")
+    lines.append("Look these cases up in the listing, find the GENERAL rule that explains them together with the "
+                 "cases that already pass (do not patch case by case), and answer with the complete corrected "
+                 "program in one ```python block.")
+    return "\n".join(lines)
+
+
+def synthesize(chat: Any, obj: dict[str, Any], *, runner: Callable[..., list[dict[str, Any]]], seed: int = 0,
+               max_iters: int = 8, max_tokens: int = 16000, log: Callable[[str], None] = lambda s: None
+               ) -> dict[str, Any]:
+    cases = list(obj["cases"])
+    random.Random(seed).shuffle(cases)
+    first = material(obj, cases)
+    ids = single_ids(obj, cases)
+    hist: list[int] = []
+    best: dict[str, Any] | None = None
+    last_src: str | None = None
+    fb: str | None = None
+    iters = []
+    stop = "budget"
+    for it in range(1, max_iters + 1):
+        msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": first}]
+        if last_src is not None:
+            msgs += [{"role": "assistant", "content": f"```python\n{last_src}\n```"}, {"role": "user", "content": fb}]
+        try:
+            r = chat.chat(msgs, purpose="synth_propose" if it == 1 else "synth_repair", max_tokens=max_tokens,
+                          meta={"iter": it, "seed": seed})
+        except Exception as e:  # noqa: BLE001 -- budget cap or API failure ends this synthesis, the best is kept
+            stop = f"error: {type(e).__name__}: {str(e)[:200]}"
+            break
+        src = extract(r.text)
+        if src is None:
+            iters.append({"iter": it, "fail": None, "note": "no program in the answer"})
+            if last_src is None:
+                last_src, fb = "def decide(request):\n    return None", "Your answer held no ```python block with `decide`. Send the complete program."
+            continue
+        lint = sorted(t for t in ids if t in src)
+        ev = evaluate(src, cases, runner)
+        n_fail = sum(1 for e in ev if e["verdict"] not in ("ok", "open"))
+        hist.append(n_fail)
+        rec = {"iter": it, "fail": n_fail, "lint": len(lint), **size(src),
+               "verdicts": {v: sum(1 for e in ev if e["verdict"] == v) for v in ("ok", "open", "miss", "bad", "none")}}
+        iters.append(rec)
+        log(f"iter {it}: fail {n_fail}/{len(cases)} lint {len(lint)} loc {rec['loc']}")
+        key = (len(lint) > 0, n_fail)
+        if best is None or key < best["key"]:
+            best = {"key": key, "src": src, "iter": it, "ev": ev, "lint": lint}
+        if n_fail == 0 and not lint:
+            stop = "consistent"
+            break
+        base = best if key > best["key"] and it >= 3 else {"src": src, "ev": ev, "lint": lint}
+        last_src = base["src"]
+        fb = feedback(cases, base["ev"], base["lint"], hist)
+        if base is best and best["src"] != src:
+            fb = ("Your last program was WORSE than an earlier one; the earlier one is shown above again. "
+                  "Continue from it.\n") + fb
+    if best is None:
+        return {"stop": stop, "iters": iters, "program": None, "consistent": False, "n_cases": len(cases)}
+    by = {c["id"]: c for c in cases}
+    resid = [{"id": e["id"], "verdict": e["verdict"], "cat": by[e["id"]]["meta"]["cat"],
+              "multi": by[e["id"]]["meta"]["multi"]} for e in best["ev"] if e["verdict"] not in ("ok", "open")]
+    return {"stop": stop, "iters": iters, "program": best["src"], "best_iter": best["iter"],
+            "consistent": not resid and not best["lint"], "residual": resid, "lint": best["lint"],
+            "n_cases": len(cases), **size(best["src"])}

@@ -1,0 +1,45 @@
+{
+ "haiku": {
+  "model": "haiku",
+  "cases": 200,
+  "window0_cases": 100,
+  "P0": {
+   "residual_on_w0": 0,
+   "iters": 3,
+   "fails_on_w0": 0,
+   "fails_on_w1": 11,
+   "fails_on_w1_hidden": 4,
+   "fails_on_w1_fs": 7
+  },
+  "P1": {
+   "residual_on_w1": 0,
+   "iters": 2,
+   "fails_on_w1": 0,
+   "fails_on_w0": 10
+  },
+  "combined_time_blind": {
+   "stop": "consistent",
+   "iters": 3,
+   "residual": 0,
+   "fail_history": [
+    9,
+    1,
+    0
+   ]
+  },
+  "split_scan": {
+   "no_split_P0_only": 11,
+   "no_split_P1_only": 10,
+   "min_failures": 0,
+   "argmin_positions": [
+    96,
+    102
+   ],
+   "argmin_t": [
+    97,
+    102
+   ],
+   "at_window_boundary": 0
+  }
+ }
+}
