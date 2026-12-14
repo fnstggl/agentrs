@@ -280,7 +280,8 @@ Per instance: 0.47 examples and 0.16 wrong answers (reset 3.02 and 1.20).
   are all of ONE task (a smoke-block task): it had used its 2 escalations per stream, has no stored program at the
   end, and 4 post-hoc derivations failed. The reset reference never solved 1 task and failed 30 instances over 12 tasks.
 - **Seen.** 90 of 100 at zero charge and zero calls; 4 instances escalated (2 tasks), all solved; the 2 failures and
-  most of the charge are the same program-less task (without the smoke tasks: 0.55%, 68 of 68).
+  most of the charge fall on smoke-block tasks (without them: 0.55%, 68 of 68; whether both failures are the
+  program-less task was not checked).
 - **Held-out.** 80 of the 100 tasks escalated (71 `no_program`, 8 `wrong_consistent`, 1 `split`); 66 of them were
   solved by an Opus program, 14 not; the 20 tasks Haiku handled alone were all solved. 85 of 100 instances end with a
   suite-consistent program. Escalated-program submissions 66 of 90 right; fallback 1 of 69. The held-out score is
