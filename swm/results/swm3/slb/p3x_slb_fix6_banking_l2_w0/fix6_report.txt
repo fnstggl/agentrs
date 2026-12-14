@@ -1,0 +1,15 @@
+== p3x_slb_fix6_banking_l2_w0
+-- R2BS_r1: test Hidden 71.4 (35) FS 87.2 (39) not-ok 0 | serving Hidden 31.4 FS 76.9 (100)
+   trials 43 (taken 40) by source {"model": 39, "nearest": 2, "documents": 2}; wins 18 by source {"model": 17, "nearest": 1}; last win t=99; learner rankings 15; regions solved 14 / unsolved 4
+   test: supported rule matched on 58 tasks (86.2% scored 100; tasks without one: 56.2%); knowledge-action gap 0 tasks = 0.0%
+   Hidden misses by cause {"no supported rule": 5, "rule matched and was carried out": 5}; lookup holds at test 6, system lookups 0; largest per-request briefing 570 tokens; decision-stating requests in serving 0, of them trialled 0; executor-vs-rule disagreements let through in serving {"n": 16, "won": 7}
+-- R2BS_r2: test Hidden 42.9 (35) FS 84.6 (39) not-ok 0 | serving Hidden 40.0 FS 81.5 (100)
+   trials 37 (taken 37) by source {"model": 27, "documents": 9, "nearest": 1}; wins 14 by source {"model": 13, "documents": 1}; last win t=99; learner rankings 16; regions solved 12 / unsolved 7
+   test: supported rule matched on 45 tasks (80.0% scored 100; tasks without one: 41.4%); knowledge-action gap 0 tasks = 0.0%
+   Hidden misses by cause {"no supported rule": 16, "rule matched and was carried out": 4}; lookup holds at test 0, system lookups 0; largest per-request briefing 454 tokens; decision-stating requests in serving 0, of them trialled 0; executor-vs-rule disagreements let through in serving {"n": 13, "won": 6}
+-- R2BS_r3: test Hidden 74.3 (35) FS 84.6 (39) not-ok 0 | serving Hidden 45.7 FS 83.1 (100)
+   trials 32 (taken 32) by source {"model": 30, "nearest": 1, "documents": 1}; wins 15 by source {"model": 15}; last win t=98; learner rankings 10; regions solved 10 / unsolved 5
+   test: supported rule matched on 57 tasks (82.5% scored 100; tasks without one: 70.6%); knowledge-action gap 0 tasks = 0.0%
+   Hidden misses by cause {"no supported rule": 4, "rule matched and was carried out": 5}; lookup holds at test 6, system lookups 0; largest per-request briefing 607 tokens; decision-stating requests in serving 0, of them trialled 0; executor-vs-rule disagreements let through in serving {"n": 16, "won": 7}
+SUMMARY test Hidden per stream [71.4, 42.9, 74.3] MIN 42.9 mean 62.9 | FS per stream [87.2, 84.6, 84.6] MIN 84.6 mean 85.5
+cost total 0.9661 {"p3x_slb_fix6_banking_l2_w0_R2BS_r1_learn": 0.2397, "p3x_slb_fix6_banking_l2_w0_R2BS_r2_learn": 0.2362, "p3x_slb_fix6_banking_l2_w0_R2BS_r3_learn": 0.3065, "p3x_slb_fix6_banking_l2_w0_test_s0": 0.0552, "p3x_slb_fix6_banking_l2_w0_test_s1": 0.0659, "p3x_slb_fix6_banking_l2_w0_test_s2": 0.0627} | model stop reasons {'tool_use': 2054, 'end_turn': 106, 'max_tokens': 4}

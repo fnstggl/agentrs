@@ -235,3 +235,10 @@ per region), its outcome is recorded (`dissent`); at test a rule with two or mor
 decision unless those serving disagreements were mostly won by the executor; the same for multi-part decisions
 computed from the parts' rules; (3) the report script failed on a run without fully specified test tasks.
 Reported next to "supported rule matched": the test tasks where a rule matched but was not applied for reason (2).
+
+Progress note, round 5 counted set (snapshot `p3x_slb_fix6b_code`), written 2026-12-14 about 05:35 UTC after both
+window-0 runs, while the banking_l1 regression stream was running. Test Hidden per stream: banking_l2 71.4 / 42.9 /
+74.3 (MIN 42.9, mean 62.9; FS 87.2 / 84.6 / 84.6); retail_l1 70.0 / 100.0 / 85.0 (MIN 70.0, mean 85.0; FS 95.8 /
+95.8 / 100.0). The continuation bar (all three streams >= 90 Hidden on both scenarios) is NOT met: window 1 is not
+run. Both results lie inside the stream-to-stream range of round 4 (46-74, 20-100) and are not called an effect;
+banking FS is lower than in round 4 (92-95). Reports: `p3x_slb_fix6_*_w0/fix6_report.txt`. Cost 1.97 USD so far.
