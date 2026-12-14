@@ -904,7 +904,17 @@ end to end on a stand-in SQL environment). Infrastructure change picked up befor
 `llm_anthropic` read the whole cost ledger (130+ MB) on every model call, 2-5 s each; fixed on swm3/main (fa6751709,
 incremental read, semantics unchanged) and cherry-picked here.
 
-HEADLINE_R9
+**Headline: built and working as a mechanism; no reward gain -- "not distinguishable", sign negative, on a quiet
+VM.** Pre-registered confirmation (permutations 16 and 17, three runs per arm per order): current system 0.633
+(0.587-0.718), archive arm 0.609 (0.535-0.777), new - current **-0.024** (pairs -0.157..+0.127; 2 of 6 positive).
+The two arms answer equally often right (169 and 170 of 240); the difference is the price of the system's probes
+(0.53 queries per question). The archive did what it was built to do -- 95% of requests were shown verified worked
+examples, 69% of final results went out through a one-cell query, the solver re-solved 27 of 70 rejected requests,
+91 verified queries survived the change by re-run and all 12 broken ones were re-derived -- and none of it moved
+accuracy. Two reasons, both measured: the examples shown contained the whole reading of the request's reference
+solution in only a quarter of the requests (61 of 240; offline 20-30%), and where they did the executor was right
+no more often than the current system on the same requests (44 against 42 of 61). Half of the wrong answers of
+either arm already read every field the reference reads and are wrong for another reason.
 
 ## 1. What was built (generic: nothing in code or prompts names a benchmark table, field or question)
 1. **The suite.** Every graded request is a test: what was asked (the lines of the request that no other request
@@ -947,14 +957,15 @@ layer must keep every verified query reproducing" has therefore nothing to check
 
 ## 2. Offline go/no-go (before any live run; no executor call)
 **(c) the one-cell rule (zero model calls).**
-| last successful query of a request returned | all 104 recorded default runs (2570 requests) | current system, 12 runs (480) |
+| last successful query of a request returned | all 104 recorded runs, default and dev schedules (2570 requests) | current system, 12 runs (480) |
 |---|---|---|
 | right answers: one cell / a larger result / no query | 295 / 1566 / 12 of 1873 | 60 / 297 / 1 of 358 |
 | wrong answers: one cell that IS the stated value (the rule alone fixes it) | **15 of 697** | **2 of 122** |
 | wrong answers: one cell, not the stated value (the query is wrong) | 117 | 17 |
 | wrong answers: a larger result with the stated value in it (a hold could help) | 140 | 29 |
 | wrong answers: a larger result without it | 420 | 74 |
-Mis-read rate by size of the last result (all runs; wrong answers with the stated value in the result / requests
+Mis-read rate by size of the last result (the recorded 40-request default runs only, 2036 requests with a query;
+the pre-registration calls both sets "all 104 recorded default runs", which is imprecise; wrong answers with the stated value in the result / requests
 ending on such a result): 2-3 cells 21 / 829 (3%), 4-8 cells 28 / 420 (7%), 9-20 cells 27 / 262 (10%), more 35 / 162
 (22%); one row 40 / 1150, several rows 71 / 514. A query costs 1/15 of a right answer (0.067), so a hold that buys
 one more query pays only where the mis-read rate is above about 8%: after long results. The rule "every final result
@@ -996,3 +1007,107 @@ Reward 0.56 and 0.59 (the current system on this fixture: 0.72 over four runs in
 All parts ran: structure probes, solver probes, worked examples from request 2 on, all verified queries carried at
 the change (our fixture renames everything) and 8 of 9 re-derived. The hold for a one-cell query fired on 11 of 20
 requests and bought a query each time; that, with (c), is why the confirmation arm holds only after long results.
+
+## 4. Confirmation: `database_exploration`, default 40 instances, permutations 16 and 17, three runs per arm per order
+VM quiet throughout: 1-minute load average 0.3 / 0.1 / 0.3 before the three waves and 0.1 / 0.3 / 1.6 after; no run
+restarted; no wave reached the 8% discard rule (highest share of timed-out queries in one run 5.3%).
+| | current system | new (`archive`) |
+|---|---|---|
+| reward: mean (range over 6 runs) | 0.633 (0.587-0.718) | 0.609 (0.535-0.777) |
+| by order: permutation 16 / 17 | 0.609 / 0.658 | 0.571 / 0.647 |
+| new - current: pooled (range of pairs; positive pairs) | | **-0.024** (-0.157..+0.127; 2 of 6) |
+| pairs: wave a p16, p17; b p16, p17; c p16, p17 | | -0.052, -0.157; +0.030, +0.127; -0.093, -0.002 |
+| requests 1-20 / 21-40 | 0.691 / 0.576 | 0.668 / 0.549 |
+| right answers of 240 | 169 | 170 |
+| wrong answers: requests 1-20 / 21-40 | 71: 27 / 44 | 70: 27 / 43 |
+| wrong by class: price / timestamp / flag / other | 38 / 10 / 9 / 14 | 32 / 9 / 13 / 16 |
+| same request, same order and wave: right in one arm only | 17 | 18 |
+| queries per question: executor / system probes | 1.59 / 0 | 1.60 / 0.53 |
+| queries that hit the 10 s limit: executor; system probes | 8 of 382; - | 1 of 385; 14 of 126 |
+| cost per instance | $0.0042 | $0.0051 |
+| distance to plain Opus 0.555 (another order, one run) | +0.078 | +0.054 |
+| REPEAT RATE (round-8 offline replay; wrong answers with an identified cause that repeat one identified earlier in the run) | 12 of 39 (31%) | 8 of 36 (22%) |
+By the rules fixed in advance: **not distinguishable** (inside +-0.10; 2 of 6 pairs positive; sign negative).
+
+What the archive arm did (its own record; 6 runs, 240 requests):
+| | count |
+|---|---|
+| requests shown worked examples (right / wrong); without (right / wrong) | 228 (163 / 65); 12 (7 / 5) |
+| examples shown, by origin: the executor's own confirmed query / found by the solver / re-derived after the change | 1427 / 256 / 89 |
+| final result through a one-cell last query (right / wrong) | 166 = 69% (121 / 45) |
+| final result after a larger last result (right / wrong) | 67 (46 / 21) |
+| not classified (the first request of a run, before the form of a final result is known; no result) | 7 (3 / 4) |
+| hold for a one-cell query (last result of more than 8 cells): fired; right afterwards | 18; 14 |
+| hold because the final result differed from the one cell | 0 |
+| tests: confirmed / rejected with the value stated | 170 / 70 |
+| confirmed requests with a verified query of their own (of them the cell selected from a larger result); without | 153 (44); 5 (the other 12 broke at the change, below) |
+| rejected requests re-solved by the solver / unsolved | 27 (39%) / 43 |
+| solver calls; candidates run | 117; 279 |
+| at the change: verified queries that still reproduced / carried / re-derived | 91 / 12 / 12 |
+| probes: structure / re-run after the change / solver candidates | 12 / 12 / 102 |
+| requests that repeated a solved one word for word | 0 (the benchmark asks no question twice in a run) |
+
+Post hoc (`archive_cover.py`, `r9_confirm_cover.json`; the reference queries read for scoring only):
+| | requests | archive arm right | current system right on the same requests |
+|---|---|---|---|
+| the examples shown read every (entity, field) pair of the reference solution | 61 | 44 (72%) | 42 (69%) |
+| they did not | 167 | 119 (71%) | 121 (72%) |
+| no examples | 12 | 7 | 6 |
+Mean share of the reference's pairs in the examples shown: 0.51. Of the wrong answers, the final query read every
+pair the reference reads in 36 of 71 (current system) and 33 of 70 (archive arm); exactly one pair was missing in
+31 and 32.
+
+## 5. Reading
+- **Verified exemplars are not what this task lacks.** The archive was full early (95% of requests had examples;
+  40 tests per run, 32 of them with a verified query at the end) and correct (every entry reproduced its value in the live environment), and
+  accuracy did not move: 170 against 169, the same requests lost and won (17 / 18). Where the examples contained
+  the reference's whole reading the executor was right 72% of the time, the current system 69% on those requests.
+- **The transfer on the other benchmark came from one policy reused by every request; here each request has its own
+  reading.** Coverage is the structural limit: the examples carried the full reading for a quarter of the requests
+  (offline 20% with four examples, 30% with the whole archive), and half of the wrong answers already read the right
+  fields and fail on something a neighbouring request's query does not show (a filter, a definition, the unit of one
+  more field, the read-off).
+- **The solver is worth less than its probes.** 39% of rejected requests re-solved live (48% offline with three
+  full rounds), for 17 probes per run (0.43 queries per question): about one re-solved request per four probes, and
+  the re-solved examples (256 of 1772 shown) did not lower the error count. The probe cost is the whole reward
+  difference. 14 of 126 probes timed out (a batch of several heavy candidates), and a timed-out batch was re-run in
+  smaller batches -- up to 13 single-candidate probes in one run; that policy is wasteful and was not changed after
+  the confirmation (the committed code is the code that ran).
+- **The one-cell rule changed the executor's habit, not its accuracy.** Final results through a one-cell query went
+  from about 17% (recorded runs) to 69% at almost no extra executor query (1.60 against 1.59), and those were right
+  73% of the time against 69% after a larger result; mis-reads with the value in the result fell from 11 to 9. The
+  "format" and "not in result" classes appeared instead (3 each). No final result ever differed from its one cell,
+  so the system's submission of the cell never changed an answer.
+- **Change handling works and is cheap**: 91 of 103 verified queries survived the migration by re-run (two probes per
+  run), all 12 broken ones were re-derived against their old value in one round. Requests 21-40 stayed as hard as
+  before (43 wrong against 44).
+- The repeat rate is lower in the archive arm (8 of 36 against 12 of 39); with these counts that is not a difference.
+
+## 6. What did not work / was not adopted
+- `archive` as default: not adopted (no accuracy gain; +0.53 queries per question, +21% cost).
+- A hold after every larger result (as the task asked): not built in, on the offline numbers (section 2 c); the
+  pilot's unrestricted hold fired on 11 of 20 requests and bought a query each time.
+- Solver rounds 2-3 with probes of their own: not built in (offline one solved test per 5.6 probes).
+
+## 7. Not verified
+- `archive` without the solver (own confirmed queries, structure and re-run probes only: about 0.1 system queries
+  per question) was not run; by the accuracy above it would be expected at the current system's level, not above.
+- The archive under the round-7 view layer (shared definitions; a change to the layer checked against every verified
+  query) was not built: archive queries are self-contained.
+- Whether the examples were USED: only through outcomes (accuracy with / without covering examples). Whether the
+  executor's query followed an example's reading was not measured.
+- "Covered" compares (entity, field) pairs through the tokenizer; the transformation kinds are too coarse to count
+  (the solver's reproducing queries match the reference's pairs in 42 of 58 offline, its transformation kinds in 5).
+- The offline solver check ran candidates one by one; the live system batches them, and 14 of 126 live probes timed
+  out. A solver-made query that reproduces a value by a wrong route is possible (one weak value offline, none live);
+  the 27 live solutions were not audited by hand.
+- The derived one-cell query of a confirmed request (cell selected by row offset) is not re-run when made; offline
+  227 of 227 reproduced; live it is re-run only at the change.
+- The duplicate path (a request repeated word for word) never fired; unit-tested only as part of the end-to-end test
+  (not triggered there either).
+- Dev: two pilot runs before the hold was narrowed; the final arm was not run on dev.
+- `deepseek-flash`: not run. `src/swm/llm.py` still carries the uncommitted `PROVIDER_CAPS` edit; left as found.
+
+## Cost, round 9
+Anthropic $2.76 of $15.00 (Haiku; run ids `arch_r9off*`, `arch_s9arc*`, `arch_c10*`): offline solver $0.42, pilot
+$0.10, confirmation $2.24. No DeepSeek call.
