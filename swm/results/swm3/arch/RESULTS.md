@@ -661,7 +661,7 @@ each failure.
 
 ## 5. Reading
 - **The gap closes and the errors stay.** With a layer, the executor almost never goes around a verified entry
-  (holds changed the action in 9 of 15 query holds and answers went out unchanged after 3 of 7 answer holds). But a
+  (the action was changed after 7 of 11 query holds; 5 of 7 held answers were sent again unchanged). But a
   wrong answer that used to be "raw field read wrongly" becomes "no definition for that field yet" or "definition
   that passes its probes and is still the wrong reading". Probes establish that a view runs, keeps rows and
   satisfies ranges; they cannot establish which of two plausible fields is the one requests mean. That needs graded
