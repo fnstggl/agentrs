@@ -560,5 +560,16 @@ def after_episode(st: dict[str, Any], *, instruction: str, transitions: list[Any
     return out
 
 
-__all__ = ["SynthGuard", "after_episode", "alive", "change_point", "choose", "closure", "episode_case", "make_guard",
+def flush(st: dict[str, Any], chat: Any, runner: Callable[..., Any],
+          log: Callable[[str], None] = lambda s: None) -> dict[str, Any] | None:
+    """End of a window, before the snapshot is frozen: programs the last cases refuted are repaired now (otherwise
+    the frozen system could be left without an ensemble by a refutation on its last served request)."""
+    if chat is None or not st["eps"] or len(st["eps"]) < st["opts"]["first"]:
+        return None
+    if st["members"] and all(m.get("ok") for m in st["members"]) and len(st["members"]) >= st["opts"]["k"]:
+        return None
+    return resynth(st, chat, checked(runner, st.get("tools") or {}), log)
+
+
+__all__ = ["flush", "SynthGuard", "after_episode", "alive", "change_point", "choose", "closure", "episode_case", "make_guard",
            "request_of", "resynth", "run_ensemble", "signature", "split_scan", "state_of", "support"]

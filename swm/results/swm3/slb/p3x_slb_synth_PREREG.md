@@ -159,3 +159,19 @@ not the `fix6` snapshot itself, whose rule-learner state would otherwise brief t
 measurement on test sets seen before; the programs were scored offline on these very test requests. Reported per
 stream: graded Hidden / FS next to the offline prediction and the rule-based system's live score, decisions by
 source, and every test task the offline oracle counted right that the environment graded 0. Cap 0.30 USD per shard.
+
+## Progress note 4 (2026-12-14 about 11:50 UTC): defect exposed by the first live set; the one allowed re-run
+
+`p3x_slb_synth_banking_l1_w0ns` (first live set, reported as it is): test Hidden 100.0 / 0.0 / 0.0, FS 100.0 / 92.0 /
+92.0. In streams 2 and 3 the LAST served request (position 84 of 84) refuted 5 and 3 of the programs, no
+re-synthesis was due before the snapshot, and the frozen system went into the test with 0 and 2 surviving programs:
+all 41 test tasks were decided by the model (`no_ensemble`), i.e. the plain agent's score. The block learner has an
+end-of-window flush for the same reason; the synthesis arm lacked it. Change (commit "end-of-window synth flush"):
+before a window's snapshot, refuted programs are repaired (`live.flush`; no call when all survive). Of the nine live
+snapshots only these two had fewer than 3 survivors (banking_l2 5 / 5 / 5, retail_l1 4 / 5 / 5, banking_l1 5 / 0 / 2),
+so the re-run is made for banking_l1 only: `p3x_slb_synth_banking_l1_w0nsf` = the three finished systems copied,
+flush, new snapshots, frozen test (stream 1 is unchanged by the flush and gives a second test sample). Both sets
+are reported. Also found by the fast check and NOT re-run: after a decision the system carried out, the executor's
+own closing `finish` is graded too and in 2 of 132 retail tasks contradicted the decision (a refusal payload after
+a return the system had made); an option `synth_close` (the system makes the closing call; off in every run of this
+round) is in the code for a later measurement.

@@ -268,3 +268,15 @@ def test_the_system_closes_a_request_it_decided_when_asked_to():
     g = sl.make_guard(st, is_read=is_read, instruction=ins, schemas=SCHEMAS, runner=runner, serving=False, trace=tr)
     assert sl.EXECUTED in g(ctx, "approve_case", {"case_id": "CASE-1009"})
     assert [a for a, s_ in ctx.sources if s_ == "system:decision"] == ["escalate_case", "finish"] and tr["closed"]
+
+
+def test_flush_repairs_refuted_programs_before_the_snapshot():
+    st = state(first=2, k=2)
+    st["members"] = [{"seed": 0, "src": prog(450), "ok": True, "stuck": 0}, {"seed": 1, "src": prog(650), "ok": True, "stuck": 0}]
+    for i, a in enumerate((300, 400, 440, 900)):
+        feed(st, i, a, 450)
+    assert sl.flush(st, Chat(), runner) is None                       # nothing refuted: no model call
+    feed(st, 4, 500, 450)                                             # the last served request refutes one program
+    assert [m["ok"] for m in st["members"]] == [True, False] and st["last_synth"] == 0
+    rec = sl.flush(st, Chat(), runner)
+    assert rec["alive"] == 2 and all(m["ok"] for m in st["members"]) and sl.flush(st, None, runner) is None

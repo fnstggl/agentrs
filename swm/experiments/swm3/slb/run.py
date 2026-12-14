@@ -499,6 +499,12 @@ def cmd_learn(a: argparse.Namespace, arms: list[dict[str, Any]]) -> int:
                                        default=str) + "\n")
                 log(f"w{w} flush: block {fl.get('block')} over {fl.get('n')} episodes -> {fl.get('stopped')} "
                     f"rules={fl.get('rules')}")
+            fs = swm.flush_synth() if hasattr(swm, "flush_synth") else None   # R3P: refuted programs repaired
+            if fs is not None:
+                swm.save(note=f"stream {key} synth flush")
+                with open(out / f"synth_flush_{tag}.jsonl", "a") as f:
+                    f.write(json.dumps({"window": w, **fs}, default=str) + "\n")
+                log(f"w{w} synth flush: alive {fs.get('alive')} cost {fs.get('cost_usd')}")
             info = take_snapshot(root, snap_dir(a, arm["name"], a.rep, w),
                                  {"arm": arm["name"], "rep": a.rep, "window": w, "scenario": a.scenario,
                                   "n_episodes": int(swm.state["n_episodes"]), "repo_head": swm.repo.head})

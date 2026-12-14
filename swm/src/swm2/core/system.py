@@ -1091,6 +1091,14 @@ class SWMv2:
                       briefing_tokens=out.get("briefing_tokens"))
         return out
 
+    def flush_synth(self) -> dict[str, Any] | None:
+        """R3P: repair refuted programs at the end of a window's stream, before the snapshot (swm2.synth.live.flush)."""
+        if not self.config.synth or self.state.get("synth") is None:
+            return None
+        from swm2.synth import live as sl  # noqa: PLC0415
+        return sl.flush(self.state["synth"], getattr(self, "synth_llm", None), self._synth_runner(),
+                        log=lambda s_: self._journal("synth", note=s_))
+
     def flush_block(self) -> dict[str, Any] | None:
         """Close a partial block (end of a learning stream): one session over the pending episodes, if any. The
         caller checkpoints afterwards (``save``). None when nothing is pending or block learning is off."""
