@@ -54,3 +54,7 @@ DeepSeek). Changes since the old snapshot that no flag switches off (rule check,
 in (a'), so (a') bounds but does not reproduce the old code. Reported: Hidden / FS per stream; for (b)'s Hidden
 misses, rule-given decisions the system carried out vs model decisions. No threshold. Caps 0.50 per stream, 0.30
 per test shard (two shards); with it the sum of all caps is 19.8 USD.
+
+Note (2026-12-13 local): the add-on above was NOT launched. The launch was refused by the session's permission
+check (the task's own rule restricts this work to `banking_l2` and `retail_l1`; `banking_l1` needs the user's
+approval). No call was made for `p3x_slb_whole_b1check`; the launcher is kept for a later, approved run.
