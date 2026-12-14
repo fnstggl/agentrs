@@ -228,6 +228,7 @@ After a change (entries marked STALE are quarantined: the agent may not answer f
   what it replaced; not shown by this block -> leave it STALE (the agent will re-check it) and never rewrite it
   from memory. A fact carried over unchecked after a change is the most expensive error you can make here.
 - Do not keep answers, row counts or example values from before the change anywhere.""",
+    "semantic": __import__("swm2.clb.semantic", fromlist=["LEARNER_NOTE"]).LEARNER_NOTE,
     "open": """
 OPEN QUESTIONS (open_add, open_del): when the material leaves something about the environment unsettled that a later
 request may depend on (an untested alternative, a look-alike not yet compared, a thing predicted but not seen, a
@@ -294,12 +295,14 @@ def episode_text(rec: dict[str, Any], prev_request: str = "", scale: float = 1.0
     if rec.get("gaps"):
         lines.insert(1, "THE AGENT REPORTED AS NOT COVERED BY ITS MEMORY: " + "; ".join(rec["gaps"])[:600])
     used = 0
-    for i, s in enumerate(rec["steps"], 1):
+    for i, s in enumerate([x for x in rec["steps"] if not x.get("system")], 1):
         obs = _cut(s.get("obs", ""), int(OBS_CHARS * scale))
         if used + len(obs) > EPISODE_CHARS * scale:
             obs = _cut(obs, 300)
         used += len(obs)
-        lines.append(f"({i}) {_cut_mid(json.dumps(s['action'], ensure_ascii=False), ACTION_CHARS)}\n -> {obs}")
+        held = "".join(f"\n   [the system HELD an earlier form of this action once: {h}]" for h in s.get("held", []))
+        via = f"\n   [through {', '.join(f'{n} v{v}' for n, v in s['views'].items())}]" if s.get("views") else ""
+        lines.append(f"({i}) {_cut_mid(json.dumps(s['action'], ensure_ascii=False), ACTION_CHARS)}{held}{via}\n -> {obs}")
     if len(rec["steps"]) == 0:
         lines.append("(none)")
     lines.append(f"FINAL FEEDBACK: {_cut(rec.get('feedback', ''), 1200)}")
@@ -335,6 +338,9 @@ def build_material(stores: Stores, block: list[dict[str, Any]]) -> str:
     if "present" in arch:
         from .assembler import presenter_status
         lines += [presenter_status(stores), ""]
+    if "semantic" in arch:
+        from .semantic import Layer
+        lines += [Layer(stores).status_text(), ""]
     lines += [f"CURRENT MEMORY (exactly what the agent is shown; tokens used / budget: {_sizes(stores)}):",
               stores.render() or "(empty)", "",
               "EARLIER REQUESTS, oldest first (stream position | actions | feedback | request):"]
@@ -453,6 +459,15 @@ class MemoryTools:
             self.history.append({"t": self.t, "op": "presenter_set", "key": "presenter", "entry": None})
         return ToolResult(ok, msg)
 
+    def _sem(self, op: str, a: dict[str, Any]) -> ToolResult:
+        from .semantic import Layer
+        L = Layer(self.stores)
+        if op in ("view_set", "trap_set") and self.writes >= self.max_writes:
+            return ToolResult(False, f"write budget of {self.max_writes} for this session is used up; finish")
+        ok, msg = {"view_set": lambda: L.propose_view(a, self.t), "view_del": lambda: L.delete_view(a.get("name"), self.t),
+                   "trap_set": lambda: L.propose_trap(a, self.t), "trap_del": lambda: L.delete_trap(a.get("key"), self.t)}[op]()
+        return self._done(op, str(a.get("name") or a.get("key")), ok, msg)
+
     def check_set(self, s: Any, a: dict[str, Any]) -> ToolResult:
         ents = [x.strip() for x in str(a.get("entities") or "").split(",") if x.strip()]
         known = [x for x in ents if x in self.stores.state["map"]]
@@ -519,6 +534,25 @@ class MemoryTools:
                  {"key": "short name", "entities": "exact MAP names, comma separated",
                   "text": "the property (with observed values) and what an action must do about it"}, self.check_set),
             spec("check_del", "Remove a CHECK.", {"key": "name"}, self.check_del)]) + (
+            [] if "semantic" not in getattr(self.stores, "arch", set()) else [
+            ToolSpec("view_set", "Propose a version of a canonical VIEW; the system verifies it against the live "
+                                 "environment before the agent sees it.",
+                     {"type": "object", "properties": {
+                         "name": {"type": "string", "description": "v_<what it is>"},
+                         "base": {"type": "string", "description": "the raw entity it is one-row-per-row over, or \"\""},
+                         "sql": {"type": "string", "description": "one SELECT (SQLite), no WHERE that drops rows of the base"},
+                         "fields": {"type": "string", "description": "every exposed field, one per line: <field> = <meaning, unit, format> [replaces <raw field>, ...]"},
+                         "checks": {"type": "string", "description": "one SELECT per line, each returning 1 when a stated property holds on the live data"},
+                         "fixes": {"type": "string", "description": "optional: t=<t>: <value the feedback gave> for a REJECTED replayable result this version corrects"},
+                         "note": {"type": "string", "description": "one line: what changed and on what evidence"}},
+                      "required": ["name", "base", "sql", "fields", "checks"]}, lambda s, a: self._sem("view_set", a)),
+            spec("view_del", "Delete a definition that has no verified version.", {"name": "the view"},
+                 lambda s, a: self._sem("view_del", a)),
+            spec("trap_set", "Propose a TRAP entry for entity.fields that no definition can remove; verified by its check.",
+                 {"key": "short name", "entity": "exact raw entity", "fields": "raw field(s), comma separated",
+                  "text": "the fact and what to do, one sentence", "check": "one SELECT returning 1 while the trap is real"},
+                 lambda s, a: self._sem("trap_set", a)),
+            spec("trap_del", "Delete a trap that is not verified.", {"key": "name"}, lambda s, a: self._sem("trap_del", a))]) + (
             [] if "evidence" not in getattr(self.stores, "arch", set()) else [
             spec("observe", "Record occurrences of one MAP entity seen in this block; the system keeps counts and "
                             "statistics. Does not count as a write.",
@@ -531,7 +565,7 @@ class MemoryTools:
 def _session(stores: Stores, llm: Any, instr: str, material: str, t: int, *, max_turns: int, max_tool_calls: int,
              max_tokens: int, max_writes: int, meta: dict[str, Any]) -> tuple[Any, list[dict[str, Any]], int, list[Any]]:
     st = stores.state
-    before = copy.deepcopy({k: st[k] for k in KINDS})
+    before = copy.deepcopy({k: st[k] for k in (*KINDS, "sem") if k in st})
     rep, history, attempt, usages = None, [], 0, []
     roomy = True             # (was the "budget" switch; a bug fix, on for every system since round 2)
     if roomy:                # a reasoning learner needs room: its reasoning counts against the reply's token limit
@@ -583,7 +617,7 @@ def run_block(stores: Stores, llm: Any, block: list[dict[str, Any]], *, max_turn
     instr = INSTRUCTIONS.format(max_writes=max_writes + (12 if rebuilding else 0), notes_max=NOTES_MAX,
                                 code_note=CODE_NOTE if getattr(stores, "code_on", True) else "")
     arch = getattr(stores, "arch", set())
-    instr += "".join("\n" + ARCH_NOTES[k].format(open_max=OPEN_MAX) for k in ("trigger", "evidence", "assemble", "present", "guard", "authority", "standing", "checks", "recover", "open", "support")
+    instr += "".join("\n" + ARCH_NOTES[k].format(open_max=OPEN_MAX) for k in ("trigger", "evidence", "assemble", "present", "guard", "authority", "standing", "checks", "recover", "semantic", "open", "support")
                      if k in arch)
     before = copy.deepcopy({k: st[k] for k in KINDS})
     rep, history, attempt, usages = _session(
@@ -622,7 +656,8 @@ def run_block(stores: Stores, llm: Any, block: list[dict[str, Any]], *, max_turn
     d.mkdir(parents=True, exist_ok=True)
     (d / f"b{n:03d}.json").write_text(json.dumps(
         {"summary": summary, "instructions": instr, "material": material, "log": rep.log, "history": history,
-         "memory_before": before, "memory_after": {k: st[k] for k in KINDS}},
+         "memory_before": before, "memory_after": {k: st[k] for k in KINDS},
+         **({"sem_after": copy.deepcopy(st["sem"])} if "semantic" in arch else {})},
         ensure_ascii=False, default=str, indent=1))
     return summary
 

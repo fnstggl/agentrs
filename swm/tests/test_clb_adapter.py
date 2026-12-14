@@ -575,3 +575,165 @@ def test_system_record_has_authority_over_a_frozen_list(tmp_path: Any, monkeypat
     sysm = cls(model="ds-flash", root=str(tmp_path / "r"), run_id="t", learner_model="ds-pro", arch="evidence,authority")
     assert ("ds-pro", "t_learner") in made and sysm.learner_llm is not None and "system record" in S.SYSTEM.format(
         reply_shape="", code_rules="", arch_rules=S.ARCH_RULES["authority"])
+
+
+# ---------------------------------------------------------------------------------------------- semantic layer
+class _SqlEnv:
+    """A stand-in SQL environment that renders results as a text table (header, rule, rows) or 'ERROR: ...'."""
+
+    def __init__(self) -> None:
+        import sqlite3
+        self.db = sqlite3.connect(":memory:")
+        self.db.executescript(
+            "CREATE TABLE things_a(id INTEGER, amt INTEGER, flag TEXT);"
+            "CREATE TABLE things_b(id INTEGER, amt REAL, flag INTEGER);"
+            "INSERT INTO things_a VALUES (1, 1250, 'true'), (2, 4000, 'false'), (3, 0, 'true'), (4, 999, 'true');"
+            "INSERT INTO things_b VALUES (1, 12.5, 1), (2, 40.0, 0);")
+        self.sent: list[str] = []
+
+    def run(self, sql: str) -> str:
+        self.sent.append(sql)
+        try:
+            cur = self.db.execute(sql.strip().rstrip(";"))
+            rows = cur.fetchmany(50)
+        except Exception as e:  # noqa: BLE001
+            return f"Query result:\n\nERROR: {e}"
+        cols = [d[0] for d in cur.description]
+        srows = [["NULL" if v is None else str(v) for v in r] for r in rows]
+        w = [max(len(c), *(len(r[i]) for r in srows)) if srows else len(c) for i, c in enumerate(cols)]
+        return "Query result:\n\n" + "\n".join([" | ".join(c.ljust(x) for c, x in zip(cols, w)), "-+-".join("-" * x for x in w),
+                                                *(" | ".join(v.ljust(x) for v, x in zip(r, w)) for r in srows)])
+
+
+def test_semantic_tokenizer_prelude_and_probe() -> None:
+    from swm2.clb import semantic as M
+    assert M.sql_idents("SELECT a.Amt, 'amt_x' FROM \"Things_A\" a -- amt_y\n WHERE [flag] = 'true' /* zz */") == {
+        "select", "a", "amt", "from", "things_a", "where", "flag"}
+    i = M.SqlInterface()
+    views = [("v_a", "SELECT id, amt/100.0 AS amount_units FROM things_a"), ("v_ab", "SELECT * FROM v_a UNION ALL SELECT id, amt FROM things_b")]
+    assert i.apply("SELECT 1 FROM things_a", views) == ("SELECT 1 FROM things_a", [])
+    sql, used = i.apply("with z as (select * from v_ab) select count(*) from z", views)
+    assert used == ["v_a", "v_ab"] and sql.startswith("WITH v_a AS (") and ", z as (select" in sql
+    sql, used = i.apply("WITH v_a AS (SELECT 1 AS q) SELECT q FROM v_a", views)       # the action's own name shadows ours
+    assert used == [] and i.apply("PRAGMA table_info(v_a)", views)[1] == []
+    env = _SqlEnv()
+    obs = env.run(i.probe(views, [("v_a.rows", "SELECT count(*) FROM v_a"), ("v_a.c0", "SELECT max(amount_units) < 100 FROM v_a")]))
+    assert i.read_probe(obs, ["v_a.rows", "v_a.c0"]) == ({"v_a.rows": "4", "v_a.c0": "1"}, "")
+    assert i.read_probe(env.run("SELECT nope FROM things_a"), ["x"])[1]
+    assert i.first_row(env.run("SELECT 7 AS n, 'x' AS y")) == (["n", "y"], ["7", "x"])
+    assert M.same_value("20.92", "20.9200001") and M.same_value("12", "12.0") and not M.same_value("12", "13") and M.same_value("Abc", "abc")
+
+
+def test_semantic_layer_verifies_holds_protects_and_reverifies(tmp_path: Any, monkeypatch: Any) -> None:
+    """The learner proposes; the system verifies by probe through the action channel before anything is shown;
+    a raw read of a replaced field is held once; a verified definition cannot be deleted; after a change the layer
+    is re-verified mechanically and only what fails is withdrawn."""
+    cls = S.make_system_class(Base, Resp, Ev)
+    env = _SqlEnv()
+    act = lambda plan, a, c: json.dumps({"plan": plan, "uses": [], "action": a, "content": c})  # noqa: E731
+    good = {"name": "v_things_a", "base": "things_a", "sql": "SELECT id, CASE WHEN amt > 0 THEN amt / 100.0 END AS amount_units, CASE flag WHEN 'true' THEN 1 ELSE 0 END AS flag01 FROM things_a",
+            "fields": "id = key\namount_units = amount in whole units, NULL when missing [replaces amt]\nflag01 = 0/1 [replaces flag]",
+            "checks": "SELECT max(amount_units) < 1000 FROM v_things_a\nSELECT count(*) = 3 FROM v_things_a WHERE flag01 = 1"}
+    bad = {"name": "v_broken", "base": "things_b", "sql": "SELECT id, nope AS x FROM things_b", "fields": "id = key\nx = thing", "checks": "SELECT count(x) > 0 FROM v_broken"}
+    lying = {"name": "v_lying", "base": "things_b", "sql": "SELECT id, amt AS amount_units FROM things_b", "fields": "id = key; amount_units = units [replaces things_b.amt]",
+             "checks": "SELECT min(amount_units) > 100 FROM v_lying"}
+    script = [
+        act("look", "QUERY", "SELECT avg(amt) AS m FROM things_a WHERE amt > 0"), act("done", "ANSWER", "2083.0"),
+        [("view_set", good), ("view_set", bad), ("view_set", lying),
+         ("view_set", {**good, "name": "v_same", "fields": "amt = units [replaces amt]"}),
+         ("trap_set", {"key": "b_flag", "entity": "things_b", "fields": "flag", "text": "flag is 0/1 here, not text.",
+                       "check": "SELECT count(*) = 0 FROM things_b WHERE typeof(flag) = 'text'"})], "proposed",
+        act("raw again", "QUERY", "SELECT avg(amt) / 100.0 AS m FROM things_a WHERE amt > 0"),          # held
+        act("through the view", "QUERY", "SELECT round(avg(amount_units), 2) AS m FROM v_things_a"), act("done", "ANSWER", "20.83"),
+        [("view_del", {"name": "v_things_a"})], "kept",
+        act("b flag", "QUERY", "SELECT sum(flag) AS n FROM things_b"), act("done", "ANSWER", "1"),       # answer held once (trap)
+        act("done", "ANSWER", "1"),
+        "nothing",
+        act("inspect", "QUERY", "SELECT name FROM sqlite_master"), act("done", "ANSWER", "x")]
+    fake = FakeLLM(script)
+    import swm.llm
+    monkeypatch.setattr(swm.llm, "LLMClient", lambda *a, **k: fake)
+    sysm = cls(model="ds-flash", root=str(tmp_path), run_id="t", arch="semantic", code_skills="off")
+    sysm.llm._base = 0.0
+
+    def serve(iid: str, text: str, feedback: str, nxt: Any) -> list[str]:
+        kinds = []
+        while True:
+            r = sysm.respond(Q(text, iid))
+            kinds.append(("probe" if (r.metadata or {}).get("probe") else r.action.action))
+            if r.action.action == "ANSWER":
+                sysm.observe(Obs(feedback, instance_complete=True), nxt)
+                return kinds
+            sysm.observe(Obs(env.run(r.action.content), instance_complete=False))
+
+    assert serve("i1", "mean amount?", "INCORRECT. Your answer: 2083.0 Correct answer: 20.83", Q("next", "i2")) == ["QUERY", "ANSWER"]
+    L = sysm.stores.state["sem"]          # (a learner session replaces the state objects: re-read after each)
+    assert L["defs"]["v_things_a"]["versions"][0]["status"] == "proposed" and "v_same" not in L["defs"]   # same name as raw: refused
+    assert "SCHEMA" not in sysm.stores.render()                                   # nothing is shown before verification
+    kinds = serve("i2", "mean amount again?", "CORRECT! Your answer: 20.83", Q("next", "i3"))
+    # batch probe fails on v_broken (the error names its column) -> it fails; the rest is probed again and settled
+    assert kinds == ["probe", "probe", "QUERY", "ANSWER"], (kinds, L["events"], env.sent[-3:], sysm.instance_log[-1]["events"])
+    L = sysm.stores.state["sem"]
+    assert L["defs"]["v_things_a"]["active"] == 1 and L["defs"]["v_broken"]["versions"][0]["status"] == "failed"
+    assert L["defs"]["v_lying"]["versions"][0]["status"] == "failed" and "check 1 returned" in L["defs"]["v_lying"]["versions"][0]["result"]["why"]
+    assert L["traps"]["b_flag"]["status"] == "verified"
+    assert L["holds"][0]["key"] == "things_a.amt" and L["holds"][0]["outcome"] == "changed" and L["holds"][0]["verdict"] is True
+    assert env.sent[-1].startswith("WITH v_things_a AS (") and "amt / 100.0 AS m" not in env.sent[-1]   # the held action never ran
+    row = sysm.instance_log[-1]["sem"]
+    assert row["views_used"] == ["v_things_a"] and row["bypassed"] == [] and row["probes"] == 2 and row["queries"] == 1
+    assert L["defs"]["v_things_a"]["versions"][0]["uses"] == [[2, True]] and L["tests"][-1]["col"] == "m"
+    mem = sysm.stores.render()
+    assert "SCHEMA -- CANONICAL VIEWS" in mem and "amount_units [amount in whole units" in mem and "VERIFIED TRAPS" in mem
+    assert L["defs"]["v_things_a"]["active"] == 1                                 # view_del of a verified definition: refused
+    held_msg = [m["content"] for c in fake.calls if c[0] == "act" for m in c[1] if m["role"] == "user" and "HELD" in m["content"]]
+    assert held_msg and "v_things_a.amount_units" in held_msg[0]
+    # the trap: a final result behind which stands things_b.flag is held once, then goes through
+    assert serve("i3", "how many flagged b?", "CORRECT! Your answer: 1", Q("NOTICE: the database schema has changed. q", "i4")) == ["QUERY", "ANSWER"]
+    L = sysm.stores.state["sem"]
+    assert [h["kind"] for h in L["holds"]] == ["query", "answer"] and L["holds"][1]["outcome"] == "repeated"
+    # the environment changes: the view's base loses a column -> mechanical re-verification withdraws exactly that view
+    env.db.executescript("ALTER TABLE things_a RENAME COLUMN flag TO flag_old;")
+    kinds = serve("i4", "NOTICE: the database schema has changed. q", "CORRECT!", None)
+    from swm2.clb.semantic import Layer
+    L = sysm.stores.state["sem"]
+    assert kinds[0] == "probe" and L["defs"]["v_things_a"]["active"] is None and L["traps"]["b_flag"]["status"] == "verified"
+    assert any("FAILED re-verification" in e["text"] for e in L["events"]) and not Layer(sysm.stores).targets()
+    assert "NOT USED BECAUSE" in Layer(sysm.stores).status_text() and "SCHEMA" not in sysm.stores.render()
+
+
+def test_semantic_fix_replay_regression_and_rollback(tmp_path: Any) -> None:
+    from swm2.clb.semantic import Layer
+    st = Stores(tmp_path, {"map": 500, "knowledge": 500, "skills": 100})
+    st.arch = {"semantic"}
+    env, L = _SqlEnv(), Layer(st)
+    q = lambda sql, views: {"action": {"action": "QUERY", "content": sql}, "obs": env.run(L.iface.apply(sql, L.active_sql())[0]), "views": views}  # noqa: E731
+
+    def verify(t: int) -> list[str]:
+        out = []
+        for tg in L.targets():
+            sql, ids = L.probe_for([tg])
+            vals, err = L.iface.read_probe(env.run(sql), ids)
+            out.append(L.settle(tg, vals, err, t))
+        return out
+    v1 = {"name": "v_a", "base": "things_a", "sql": "SELECT id, amt / 100.0 AS amount_units FROM things_a", "fields": "id = k\namount_units = units [replaces amt]", "checks": ""}
+    assert L.propose_view(v1, 1)[0] and verify(1) == ["v_a v1: verified, active"]
+    final = "SELECT round(avg(amount_units), 2) AS m FROM v_a"
+    L.record(2, [q(final, {"v_a": 1})], "15.62", False, "INCORRECT. Your answer: 15.62 Correct answer: 20.83")
+    # a version that claims to fix t=2 but does not reproduce the stated value is refused; one that does replaces v1
+    wrong = {**v1, "sql": "SELECT id, amt / 10.0 AS amount_units FROM things_a", "fixes": "t=2: 20.83"}
+    assert L.propose_view({**wrong, "fixes": "t=2: 99"}, 2)[0] is False            # the value is not in the feedback
+    assert L.propose_view(wrong, 2)[0] and verify(2) == ["v_a v2: not verified"] and L.s["defs"]["v_a"]["active"] == 1
+    right = {**v1, "sql": "SELECT id, CASE WHEN amt > 0 THEN amt / 100.0 END AS amount_units FROM things_a", "fixes": "t=2: 20.83"}
+    assert L.propose_view(right, 2)[0] and verify(2) == ["v_a v3: verified, active"]
+    L.record(3, [q(final, {"v_a": 3})], "20.83", True, "CORRECT!")
+    # a later version that breaks the confirmed result of t=3 (and fixes nothing) is refused
+    assert L.propose_view({**v1, "sql": "SELECT id, amt * 1.0 AS amount_units FROM things_a"}, 3)[0]
+    assert verify(3) == ["v_a v4: not verified"] and "CONFIRMED" in L.version("v_a", 4)["result"]["why"]
+    # rollback: version 5 passes its probes but graded results through it are worse than through version 3
+    L.record(4, [q(final, {"v_a": 3})], "20.83", True, "CORRECT!")
+    L.s["tests"] = []                                                            # (no replay evidence left to stop it)
+    assert L.propose_view({**v1, "sql": "SELECT id, amt / 50.0 AS amount_units FROM things_a"}, 4)[0] and verify(4) == ["v_a v5: verified, active"]
+    assert L.record(5, [q(final, {"v_a": 5})], "1", False, "INCORRECT.") == []
+    msgs = L.record(6, [q(final, {"v_a": 5})], "1", False, "INCORRECT.")
+    assert msgs and "ROLLED BACK" in msgs[0] and L.s["defs"]["v_a"]["active"] is None
+    assert verify(7) == ["v_a v3: verified, active"] and L.version("v_a", 5)["status"] == "rolled_back"

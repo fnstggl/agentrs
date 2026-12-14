@@ -170,7 +170,9 @@ class Stores:
                 "code": {}, "files": {}, "outcomes": [],
                 "episodes": [], "pending": [], "verified": [], "change": None, "changes": [], "retired_skills": [],
                 "n_pieces": 0, "verdicts": 0, "sched": {"interval": 1}, "effort": [], "touched": {}, "recent": [], "shell": False,
-                "assembler": {"versions": [], "active": None}, "presenter": {}, "final_fields": []}
+                "assembler": {"versions": [], "active": None}, "presenter": {}, "final_fields": [],
+                "sem": {"defs": {}, "traps": {}, "tests": [], "holds": [], "events": [], "probes": 0, "epoch": 0,
+                        "changed_t": 0}}
 
     # ------------------------------------------------------------------ persistence
     def save(self) -> None:
@@ -431,6 +433,9 @@ class Stores:
                               "entities": entities or [], "skills": skills or []})
         if everything:
             st["change"] = {"t": t, "evidence": evidence[:300], "inspected": False}
+            if "semantic" in self.arch:               # every verified definition is re-verified by probe before use
+                st["sem"]["epoch"] += 1
+                st["sem"]["changed_t"] = t
 
     def n_stale(self) -> dict[str, int]:
         out = {k: sum(1 for e in self.state[k].values() if e.get("stale")) for k in ("map", "skills")}
@@ -489,7 +494,7 @@ class Stores:
 
     # ------------------------------------------------------------------ reads
     def empty(self) -> bool:
-        return not any(self.state[k] for k in KINDS)
+        return not any(self.state[k] for k in KINDS) and not self.state.get("sem", {}).get("defs")
 
     def render(self) -> str:
         """The executor's memory text ("" when nothing has been learned)."""
@@ -502,10 +507,21 @@ class Stores:
             c = st["changes"][-1]
             out.append(f"!! The environment was observed to CHANGE at t={c['t']} ({c['evidence'][:160]}). Entries "
                        "marked STALE describe it as it was before and have not been re-observed since.")
+        layer = None
+        if "semantic" in self.arch:
+            from .semantic import Layer
+            layer = Layer(self)
+            schema = layer.render()
+            if schema:
+                out.append(schema)
         for kind in KINDS:
             if st[kind]:
                 out.append(f"## {HEAD[kind]}")
                 items = list(st[kind].items())
+                if kind == "map" and layer is not None:      # a raw entity with a verified view: "raw, use the view"
+                    raw = layer.raw_entities()
+                    out += [layer.raw_line(k) if k in raw else self.line(kind, k, e) for k, e in items]
+                    continue
                 if kind == "code":
                     items = [kv for kv in items if kv[1].get("status") != "retired"]
                     if not items:
@@ -524,7 +540,9 @@ class Stores:
         st = self.state
         return {"t": st["t"], "n_blocks": st["n_blocks"], "episodes": len(st["episodes"]), **self.counts(),
                 "budgets": dict(self.budgets), "changes": st["changes"],
-                **{k: st[k] for k in KINDS}, "retired_skills": st["retired_skills"], "rendered": self.render()}
+                **{k: st[k] for k in KINDS}, "retired_skills": st["retired_skills"], "rendered": self.render(),
+                **({"sem": __import__("swm2.clb.semantic", fromlist=["Layer"]).Layer(self).export()}
+                   if "semantic" in self.arch else {})}
 
 
 __all__ = ["KINDS", "MIN_USES", "NOTES_MAX", "Stores", "applies", "common_runs", "looks_like_error", "norm_action",

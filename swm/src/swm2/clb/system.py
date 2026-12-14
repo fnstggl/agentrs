@@ -32,6 +32,7 @@ from typing import Any
 
 from .learner import run_block
 from . import codeskills as cs
+from . import semantic as sem
 from .stores import KINDS, Stores, looks_like_error, structural_error, verdict
 
 SYSTEM = """You are an agent that serves a long stream of requests in ONE persistent environment: the same systems,
@@ -128,6 +129,7 @@ ARCH_RULES["recover"] = """- After an observed change, entries marked STALE are 
   -- not on its names, not on its units, formats or encodings, not on its counts. If the request needs something a
   STALE entry talks about, look at exactly that in the current environment first.
 """
+ARCH_RULES["semantic"] = sem.EXECUTOR_RULE
 ASM_RAN = ("The system ran your assembler skill (version {v}) as the first action of this request; its result is "
            "above. Its output is your default final result: finish the request in the way this environment requires, "
            "and when you are asked for the final result reply {{\"plan\": \"<short>\", \"assembled\": \"accept\"}} -- it "
@@ -204,7 +206,7 @@ def reuse_of(steps: list[dict[str, Any]], start: dict[str, Any]) -> dict[str, An
     action, and the map entities named."""
     per_action, ents = [], set()
     for s in steps:
-        if s.get("skipped"):
+        if s.get("skipped") or s.get("system"):
             continue
         per_action.append(Stores.applied(s["action"], start["skills"]))
         text = " ".join(str(v) for v in s["action"].values())
@@ -317,6 +319,8 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             self.max_interval = max(1, int(max_interval))
             self.max_reviews = max(1, int(max_reviews))   # "review" switch: second looks at a proposed final result, per request
             self._step_template: dict[str, Any] = {}
+            self.sem_on = "semantic" in self.arch     # learned semantic layer + holds (swm2.clb.semantic)
+            self.iface = sem.SqlInterface()
             self.only = parse_only(only)   # serve only these stream positions; the rest get the last final action
             self._seen = 0                 # again, without a model call (they are not part of any result)
             self._last_final: Any = None
@@ -390,6 +394,11 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             self._recover_pushes = 0
             self._gated = False
             self._checks_shown: set[str] = set()
+            self._held: set[str] = set()
+            self._hold_open: Any = None
+            self._probe_state: Any = None
+            self._sem_rebuild = False
+            self._sem_notes: list[str] = []
             self._inst_usage = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}
 
         def reset(self) -> None:
@@ -409,11 +418,104 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 cached_input_tokens=u.cached_tokens, cost_usd=u.cost_usd, pricing_source="swm ledger price table",
                 metadata={"calls": u.calls}))
 
+        # ------------------------------------------------------------------ semantic layer: probes
+        def _system_text(self, shape: str) -> str:
+            memory = self.stores.render()
+            self._memory_tokens = len(memory) // 4
+            return SYSTEM.format(reply_shape=shape, code_rules=CODE_RULES if self.code_on else "",
+                                 arch_rules="".join(ARCH_RULES[k] for k in ("support", "open", "evidence", "standing", "assemble", "present", "guard", "authority", "checks", "recover", "semantic")
+                                                    if k in self.arch)) + ("\n\n" + memory if memory else "") + (
+                "\n\n" + INSPECT_FIRST if self._must_inspect else "")
+
+        def _t_now(self) -> int:
+            return len(self.stores.state["episodes"]) + len(self.stores.state["pending"]) + 1
+
+        def _sem_plan(self) -> None:
+            """Queue the verification of what the learner proposed / of everything after an observed change."""
+            L = sem.Layer(self.stores, self.iface)
+            tgs = L.targets()
+            if not tgs:
+                return
+            if not self._step_template or self.iface.action_text(self._step_template) is None:
+                return                                   # no action of this interface has worked yet: nothing to model a probe on
+            def urgent(g: tuple[str, str, int]) -> bool:   # a verified entry awaiting re-verification
+                return (g[0] == "trap" and L.s["traps"][g[1]]["status"] == "verified") or (
+                    g[0] == "view" and L.s["defs"][g[1]].get("active") == g[2])
+
+            def age(g: tuple[str, str, int]) -> int:
+                return self._t_now() - int((L.s["traps"][g[1]] if g[0] == "trap" else L.version(g[1], g[2]))["t"])
+            # a probe costs the request an action: lone proposals wait one request so that proposals share a probe
+            if not any(urgent(g) for g in tgs) and len(tgs) < 3 and max(age(g) for g in tgs) < 2 and not self._probe_state:
+                return
+            done = self._probe_state["n"] if self._probe_state else 0
+            # after a change the active entries come first: nothing unverified should serve the request
+            tgs.sort(key=lambda g: 0 if (g[0] == "trap" and L.s["traps"][g[1]]["status"] == "verified")
+                     or (g[0] == "view" and L.s["defs"][g[1]].get("active") == g[2]) else 1)
+            self._probe_state = {"mode": "batch", "todo": tgs, "n": done, "replays": True}
+
+        def _sem_next_probe(self, query: Any) -> Any:
+            ps = self._probe_state
+            if not ps or not ps["todo"] or ps["n"] >= sem.MAX_PROBES:
+                return None
+            L = sem.Layer(self.stores, self.iface)
+            tgs = ps["todo"] if ps["mode"] == "batch" else ps["todo"][:1]
+            text, ids = L.probe_for(tgs, replays=ps["replays"])
+            field = self.iface.action_text(self._step_template)[0]
+            try:
+                act = query.response_schema.model_validate({**self._step_template, field: text})
+            except Exception:  # noqa: BLE001 -- this request's replies have another form: no probe now
+                return None
+            ps["cur"], ps["n"] = (tgs, ids), ps["n"] + 1
+            L.s["probes"] += 1
+            self._events.append(f"probe:{ps['mode']}:{len(tgs)}")
+            self._steps.append({"action": act.model_dump(), "plan": "system: probe", "obs": "", "system": True, "probe": True})
+            self._last_action = act
+            return Response(action=act, metadata={"system_type": self._name, "probe": True})
+
+        def _sem_probe_result(self, content: str) -> None:
+            ps = self._probe_state
+            tgs, ids = ps.pop("cur")
+            L = sem.Layer(self.stores, self.iface)
+            vals, err = self.iface.read_probe(content, ids)
+            t = self._t_now()
+            self._sem_rebuild = True
+            if err and len(tgs) > 1:
+                m = re.search(r"no such (?:table|column):\s*([\w.]+)", err)
+                ident = m.group(1).split(".")[-1].lower() if m else ""
+
+                def text_of(g: tuple[str, str, int]) -> str:
+                    if g[0] == "trap":
+                        return L.s["traps"][g[1]]["check"]
+                    x = L.version(g[1], g[2])
+                    return " ".join([x["sql"], *x.get("checks", []), *(f["name"] for f in x["fields"]),
+                                     *(r for f in x["fields"] for r in f.get("replaces", []))])
+                bad = [g for g in tgs if ident and ident in sem.sql_idents(text_of(g))]
+                if bad and len(bad) < len(tgs):         # the error names what broke: those fail, the rest is probed again
+                    for g in bad:
+                        self._sem_notes.append(L.settle(g, {}, err, t))
+                    ps["todo"] = [g for g in ps["todo"] if g not in bad]
+                else:
+                    ps["mode"] = "single"
+                return
+            if err and ps["replays"] and any(".fix" in i or ".reg" in i for i in ids):
+                ps["replays"] = False                   # a replayed action failed under the new version: probe it without
+                return
+            for g in tgs:
+                self._sem_notes.append(L.settle(g, vals, err, t))
+            ps["todo"] = [g for g in ps["todo"] if g not in tgs]
+            ps["replays"] = True
+
         # ------------------------------------------------------------------ act
         def respond(self, query: Any) -> Any:
             shape, fields = reply_shape(query.response_schema, gaps="trigger" in self.arch)
             self._last_fields = fields
             prompt = query.prompt or "(no content)"
+            new_instance = self._iid is None or query.instance_id != self._iid
+            if self.sem_on and not new_instance and not self._skip:
+                probe = self._sem_next_probe(query)
+                if probe is not None:
+                    self._last_prompt = prompt
+                    return probe
             if self._iid is None or query.instance_id != self._iid:
                 self._clear_instance()
                 self._iid = query.instance_id
@@ -440,13 +542,9 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                     elif table is not None:
                         self._events.append("presenter:shown")
                 self.stores.table_shown = table is not None
-                memory = self.stores.render()
+                system = self._system_text(shape)
                 self.stores.table_shown = False
                 self.stores.code_on = self.code_on
-                system = SYSTEM.format(reply_shape=shape, code_rules=CODE_RULES if self.code_on else "",
-                                       arch_rules="".join(ARCH_RULES[k] for k in ("support", "open", "evidence", "standing", "assemble", "present", "guard", "authority", "checks", "recover")
-                                                          if k in self.arch)) + ("\n\n" + memory if memory else "") + (
-                    "\n\n" + INSPECT_FIRST if self._must_inspect else "")
                 self.stores.reply_schema = (query.response_schema, fields)
                 first = prompt
                 if table is not None:
@@ -484,8 +582,25 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                             self._sys_action = (query.response_schema.model_validate(tpl), cc[1])
                         except Exception:  # noqa: BLE001 -- this request's replies have another form: no system action
                             self._sys_action = None
-                self._memory_tokens = len(memory) // 4
                 self._shape = shape
+                if self.sem_on and not self._skip:       # verification probes come before the executor's first call
+                    self._sem_plan()
+                    probe = self._sem_next_probe(query)
+                    if probe is not None:
+                        self._last_prompt = prompt
+                        return probe
+            elif self._sem_rebuild:                      # probes ran since the messages were built: the memory changed
+                self._sem_rebuild = False
+                own = [s for s in self._steps if not s.get("system")]
+                self._messages[0] = {"role": "system", "content": self._system_text(shape)}
+                if not own:                              # nothing by the executor yet: the request starts here
+                    self._messages = [self._messages[0], {"role": "user", "content": prompt}]
+                else:
+                    self._messages.append({"role": "user", "content": (
+                        (f"RESULT of your last action:\n{self._pending_obs}\n\n" if self._pending_obs is not None else "")
+                        + "The system re-verified the canonical views against the live environment ("
+                        + "; ".join(self._sem_notes[-6:]) + "). The SCHEMA in MEMORY is current; continue from it.")})
+                self._sem_notes = []
             else:
                 parts = []
                 if self._pending_obs is not None:
@@ -540,6 +655,23 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                         obj = {**obj, **self._assembled}
                         self._events.append("assembler:accept")
                     action = query.response_schema.model_validate({f: obj[f] for f in fields if f in obj})
+                    if self.sem_on and _ < 3:             # holds: a mechanical match to a verified entry, once per entry
+                        L = sem.Layer(self.stores, self.iface)
+                        ad = action.model_dump()
+                        if self._is_final(ad):
+                            kind, h = "answer", L.answer_hold(self._steps, self._held)
+                        else:
+                            at = self.iface.action_text(ad)
+                            kind, h = "query", (L.query_hold(at[1], self._held) if at else None)
+                        if h is not None:
+                            self._held.add(h[0])
+                            self._hold_open = (L.log_hold(self._t_now(), kind, h[0]), kind, json.dumps(ad, sort_keys=True))
+                            self._events.append(f"hold:{kind}:{h[0]}")
+                            self._messages.append({"role": "assistant", "content": json.dumps(
+                                {f: obj[f] for f in ["plan", *fields] if f in obj}, ensure_ascii=False)})
+                            self._messages.append({"role": "user", "content": h[1] + " Reply with ONE JSON object in the same form."})
+                            why, action = "", None
+                            continue
                     if "profile" in self.arch and not self._gated and self._steps and len(self._steps) <= 3 \
                             and self._is_final(action.model_dump()):
                         new = self._first_use()
@@ -558,7 +690,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                             self._events.append("recover:pushed")
                             why, action = "the recovery is not finished: " + self._recovery_text(), None
                             continue
-                    if self._must_inspect and not self._steps and self._is_final(action.model_dump()) \
+                    if self._must_inspect and not [x for x in self._steps if not x.get("system")] and self._is_final(action.model_dump()) \
                             and "inspect_forced" not in self._events:
                         self._events.append("inspect_forced")   # a final result before any look at the changed world
                         why, action = "the environment changed: " + INSPECT_FIRST, None
@@ -623,7 +755,32 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             if isinstance(obj.get("gaps"), list):
                 self._gaps += [" ".join(str(g).split())[:160] for g in obj["gaps"] if str(g).strip()][:6]
             self._messages.append({"role": "assistant", "content": json.dumps(shown, ensure_ascii=False)})
-            self._steps.append({"action": action.model_dump(), "plan": str(obj.get("plan", ""))[:400], "obs": ""})
+            step = {"action": action.model_dump(), "plan": str(obj.get("plan", ""))[:400], "obs": ""}
+            if self.sem_on:
+                L = sem.Layer(self.stores, self.iface)
+                ad = action.model_dump()
+                at = None if self._is_final(ad) else self.iface.action_text(ad)
+                if self._hold_open is not None:          # what the executor did after the hold
+                    rec, kind, before = self._hold_open
+                    self._hold_open = None
+                    if kind == "query":
+                        ent, _, fld = rec["key"].partition(".")
+                        ids = self.iface.reads(at[1]) if at else set()
+                        rec["outcome"] = "repeated" if (at and fld in ids and before == json.dumps(ad, sort_keys=True)) else (
+                            "kept_raw" if (at and fld in ids and ent in ids) else "changed")
+                    else:
+                        rec["outcome"] = "repeated" if before == json.dumps(ad, sort_keys=True) else "changed"
+                    step["held"] = [f"{rec['key']} ({rec['outcome']})"]
+                if at is not None:                       # the verified definitions this action names are supplied
+                    sent, used = self.iface.apply(at[1], L.active_sql())
+                    if used:
+                        act_names = dict(L.active())
+                        step["views"] = {n: act_names[n]["v"] for n in used if n in act_names}
+                        try:
+                            action = query.response_schema.model_validate({**ad, at[0]: sent})
+                        except Exception:  # noqa: BLE001 -- sent as the executor wrote it
+                            step.pop("views", None)
+            self._steps.append(step)
             self._last_action = action
             uses = obj.get("uses") if isinstance(obj.get("uses"), list) else []
             self._cited += [str(x) for x in uses][:12]
@@ -648,7 +805,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             entity's entry mentions (its fields, as far as the map knows them)."""
             out: dict[str, set[str]] = {}
             for s in self._steps:
-                if s.get("skipped") or looks_like_error(s.get("obs", "")):
+                if s.get("skipped") or s.get("system") or looks_like_error(s.get("obs", "")):
                     continue
                 text = " ".join(str(v) for v in s["action"].values())
                 ids = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]{2,}", text))
@@ -703,9 +860,21 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             complete = bool(getattr(observation, "instance_complete", True))
             if "instance_complete" in meta and complete:
                 complete = bool(meta["instance_complete"])
+            if not complete and self._steps and self._steps[-1].get("probe"):   # the result of a system probe
+                self._steps[-1]["obs"] = content[:4000]
+                self._sem_probe_result(content)
+                return
             if not complete:
                 if self._steps:
                     self._steps[-1]["obs"] = content
+                    if self.sem_on and self._steps[-1].get("views") and structural_error(content):
+                        # an error from INSIDE a definition (it names nothing the executor wrote): re-verify the layer
+                        m = re.search(r"no such (?:table|column):\s*([\w.]+)", content)
+                        own_ids = self.iface.reads(" ".join(str(v) for v in self._steps[-1]["action"].values()))
+                        if m and m.group(1).split(".")[-1].lower() not in own_ids:
+                            L = sem.Layer(self.stores, self.iface)
+                            L.suspect(list(self._steps[-1]["views"]), self._t_now(), content)
+                            self._sem_plan()
                     for f, v in self._steps[-1]["action"].items():
                         self._nonfin.setdefault(f, set()).add(str(v))
                     if self._code is not None and not self._skip:   # code written / run by this action
@@ -765,7 +934,18 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             kinds = {"map": "map", "knowledge": "knowledge", "skill": "skills", "piece": "skills", "code": "code"}
             cited = sorted({c for c in self._cited if ":" in c and c.split(":", 1)[1].strip() in
                             self._start.get(kinds.get(c.split(":", 1)[0].strip(), ""), {})})
+            if self.sem_on and not skipped:
+                L = sem.Layer(self.stores, self.iface)
+                own = [x for x in self._steps if not x.get("system")]
+                sem_row = {"views_used": sorted({n for x in own for n in (x.get("views") or {})}),
+                           "holds": [e for e in self._events if e.startswith("hold:")],
+                           "hold_outcomes": [h for x in own for h in x.get("held", [])],
+                           "bypassed": L.bypassed(self._steps), "probes": sum(1 for x in self._steps if x.get("probe")),
+                           "active_defs": len(L.active()), "queries": sum(1 for x in own if self.iface.action_text(x["action"]))}
+                final_value = str(list(own[-1]["action"].values())[-1]) if own else ""
+                sem_row["rollback"] = L.record(self._t_now(), self._steps, final_value, verdict(content), content)
             row = {"t": self._seen, "instance_id": str(self._iid), "skipped": skipped, "actions": len(self._steps),
+                   **({"sem": sem_row} if self.sem_on and not skipped else {}),
                    "feedback": " ".join(content.split())[:200],
                    "verdict": verdict(content), "events": self._events,
                    "memory_at_start": {k: len(self._start[k]) for k in KINDS},
@@ -809,8 +989,8 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 if msg:
                     row["assembler_rollback"] = msg
             if v is True:    # skills: pieces shared by the actions of several confirmed requests
-                row["pieces_admitted"] = self.stores.add_verified(t, self._steps)
-            rec = {"t": t, "request": self._request, "steps": self._steps, "feedback": content}
+                row["pieces_admitted"] = self.stores.add_verified(t, [x for x in self._steps if not x.get("system")])
+            rec = {"t": t, "request": self._request, "steps": [x for x in self._steps if not x.get("system")], "feedback": content}
             if "support" in self.arch and v is not None:   # graded use of the knowledge entries this result cited
                 self.stores.credit([c.split(":", 1)[1].strip() for c in cited if c.startswith("knowledge:")], v)
             if "trigger" in self.arch:
