@@ -283,3 +283,12 @@ Launch note (2026-12-14 13:36 UTC): the first invocation of `run_synth2.sh` (at 
 own name check (`run_live.sh` accepted only `p3x_slb_synth_*`) before any plan, system or model call (0 USD, no
 file written). The check now also accepts `p3x_slb_synth2_*`; nothing else changed. Relaunched from the commit
 carrying this note.
+
+Progress note (2026-12-14 13:45 UTC): `run_synth2.sh` running since 13:37 UTC at 7b9e2fb28 (banking_l2 streams at
+request 8 of 500; retail_l1 follows). Development spend of this round before the launch: 3.65 USD (RESULTS.md L7).
+If the session that started it ends: re-invoke `experiments/swm3/synth/run_synth2.sh` (it resumes streams from their
+checkpoints and keeps written test rows; work dirs `_runs/p3x_slb_synth2_*`), then
+`python experiments/swm3/synth/report_synth2.py banking_l2 results/swm3/slb/p3x_slb_synth2_banking_l2 --plain
+/Users/beckettzahedi/Projects/agentrs-swm3-slbfix/swm/results/swm3/slb/p3x_slb_whole_r0_banking_l2 --p0
+results/swm3/slb/p3x_slb_synth_r0_banking_l2_w0` (same for retail_l1) and write section L8 of RESULTS.md. No code
+change is allowed in between.
