@@ -311,3 +311,11 @@ Completed, each at its first attempt (no API failure, no refusal, no watchdog ex
 launch; no code change after launch (`full_report.py`, a read-only aggregation, was added afterwards). Seeds 1-2
 untouched. Limits of the evidence: one seed, one run per cell; no Opus-only or library-off arm at full size; the
 published seen / held-out numbers are quoted from their summaries (not recomputed without the smoke tasks).
+
+## Check of the Round 4 headline (2026-12-16, coordinator, from the raw records on the VM)
+
+Recomputed independently from `f200_*/records.jsonl` and the published program-library records: stream 4.56 % budget
+used / 98.5 % solved, reset 32.28 % / 85.0 %, seen 3.00 % / 98 %, held-out 30.00 % / 86 %; published library stream
+14.28 % / 91.0 %. Our stream and the published one are the same 200 instances in the same order. Paired difference
+ours - published: -9.72 points of budget, 95 % bootstrap interval over the 25 tasks [-15.12, -4.41]. One run, one
+seed; the interval covers task variation only, not run-to-run variation, and the deriving models differ.
