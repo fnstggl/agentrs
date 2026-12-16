@@ -34,8 +34,16 @@ vmhome="${SWM_VM_HOME:-/home/$(id -un).guest}"
 export SWM_VM_VENV="${SWM_VM_VENV:-$vmhome/swm/slb-venv}"
 ledger="${SWM_COST_LEDGER:-/Users/beckettzahedi/Projects/agentrs/swm/results/cost_ledger.jsonl}"
 work="$(cd .. && pwd)/_runs/$name"; mkdir -p "$work"
-run() { SWM_VM_FORWARD="" scripts/vm/run.sh -e SWM_VM_VENV ${fwd[@]+"${fwd[@]}"} -- env SWM_COST_LEDGER="$ledger" \
-    python experiments/swm3/slb/run.py "$@" --out "results/swm3/slb/$name" --work "$work" < /dev/null; }
+# SWM_CODE=<frozen code snapshot made by experiments/swm3/full/snapshot.sh>: run.py and src are taken from the snapshot
+# (as experiments/swm3/full/live.sh does); its SHA256SUMS is checked before EVERY invocation, a mismatch stops (exit 9).
+code="${SWM_CODE:-}"; runpy="experiments/swm3/slb/run.py"; pp=()
+if [ -n "$code" ]; then
+    [ -f "$code/SHA256SUMS" ] || { echo "run_live.sh: no snapshot at $code" >&2; exit 2; }
+    code="$(cd "$code" && pwd)"; runpy="$code/experiments/swm3/slb/run.py"; pp=(PYTHONPATH="$code/src")
+fi
+run() { if [ -n "$code" ]; then ( cd "$code" && shasum -a 256 -c SHA256SUMS --quiet ) >&2 || { echo "run_live.sh: the code snapshot changed" >&2; return 9; }; fi
+    SWM_VM_FORWARD="" scripts/vm/run.sh -e SWM_VM_VENV ${fwd[@]+"${fwd[@]}"} -- env SWM_COST_LEDGER="$ledger" ${pp[@]+"${pp[@]}"} \
+    python "$runpy" "$@" --out "results/swm3/slb/$name" --work "$work" < /dev/null; }
 L="/tmp/${name}"; mkdir -p "$L"
 watchdog() { while sleep 30; do
     scripts/vm/run.sh -- bash -c 'a=$(awk "/MemAvailable/ {print int(\$2/1024)}" /proc/meminfo); if [ "$a" -lt 500 ]; then p=$(pgrep -n -f "run.py learn .*--run-id '"$name"'"); [ -n "$p" ] && kill "$p" && echo "watchdog: ${a} MB available, stopped $p"; fi' < /dev/null >> "$L/watchdog.out" 2>&1
@@ -49,7 +57,8 @@ learn() {   # <arm> <rep>
         [ $rc -eq 0 ] && break
         [ $rc -eq 3 ] && { echo "learn $1 r$2: cap reached"; return 3; }
         grep -q "reached its anthropic cap" "$L/learn_$1_r$2_$attempt.out" && { echo "learn $1 r$2: cap reached (in an episode)"; return 3; }
-        echo "learn $1 r$2 exit $rc: resuming (attempt $attempt)"; sleep 15
+        [ $rc -eq 9 ] && { echo "learn $1 r$2: code snapshot changed"; return 9; }
+        echo "$(date -u +%FT%TZ) learn $1 r$2 exit $rc: resuming (attempt $attempt)" | tee -a "$L/RESUMES"; sleep 15
     done
     return $rc
 }

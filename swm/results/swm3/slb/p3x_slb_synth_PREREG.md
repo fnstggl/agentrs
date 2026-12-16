@@ -299,3 +299,111 @@ test Hidden 100.0 / 99.5, FS 100 / 100); stream 1 stopped at request 321 of 500 
 after 248 / 368 / 161 of 720 requests; the budget rule of item 6 did not bound the spend. No code was changed after
 the launch, nothing was re-run; stream 1 of banking_l2 was resumed once more by re-invoking the launcher. Two
 defects found and not fixed: flush re-runs on resume (resets anchors); see RESULTS.md L8. Round spend 24.55 USD.
+
+---
+
+# p3x_slb_synth3: re-measurement after the fixes of RESULTS.md L9 -- pre-registration (2026-12-14 about 22:10 UTC, written before any paid call of `p3x_slb_synth3_retail_l1_*` / `p3x_slb_synth3_banking_l2_*`)
+
+Fourth engineer, same branch. I launch and report; I did not write the fixes. Code: commit af24b1f2a (= 4a0ea2b3a,
+the L9 code, plus a launcher-only change: `run_live.sh` can run from a frozen snapshot and logs resumes; `src/` and
+`tests/` are identical to 4a0ea2b3a). Frozen snapshot `results/swm3/slb/p3x_slb_synth3_code` (355 files, made by
+`experiments/swm3/full/snapshot.sh`; sha256 of its `SHA256SUMS`:
+87f8ac2c460193b6401e8c465d739b840d661bd511f2ba324b3a2be673afc7a9); `run.py` and `src` are taken from it and the sums
+are checked before every invocation. No code change after the first paid call.
+
+Paid calls under run ids beginning `p3x_slb_synth3_` already exist: the offline replays of L9 (`p3x_slb_synth3_rep_*`,
+`p3x_slb_synth3_stream_*`, 5.11 USD, proposer only, recorded cases). They are not part of this measurement and share
+no ledger cap with it. One zero-cost plumbing run was made from the snapshot before this note (`MODE=fake`, no model:
+`p3x_slb_synth3_fakedry`, retail_l1 window 0, one stream; 79 served, 44 test rows, scores meaningless).
+
+## Scope
+
+* `p3x_slb_synth3_retail_l1`: windows 0-5, THREE fresh streams (720 served requests each), then each window's test
+  set on a private copy of that window's snapshot (384 test tasks per stream).
+* `p3x_slb_synth3_banking_l2`: windows 0-4, ONE fresh stream (500 served requests), then its window tests (387 tasks).
+* Only these two scenarios. Held-out scenarios are neither opened nor run.
+
+Arm: the registered arm of `p3x_slb_synth2` (`R3P = R2 + l2=false + l3_every=0 + procedures=false +
+experience_pipeline=false + control.kinds=["skill"] + skills_auto=true + skills_thick=true + synth=true`) with
+`+synth_close=true+synth_support_min=0+synth_folds=3+synth_first=1+synth_serve_min=10+synth_budget_case=0.003+synth_show_chars=150000+synth_budget_window=0.50`
+exactly as in `experiments/swm3/synth/run_synth3.sh`. Executor and proposer `claude-haiku-5-5`. No threshold is tuned
+to a known number of this run; none is changed after launch.
+
+Order (launcher): retail_l1 learning (3 streams at once), its tests (4 shards), banking_l2 learning (1 stream), its
+tests (4 shards). At most 3 learning streams or 4 test processes at once; memory watchdog of `run_live.sh` on.
+
+API failures: a stream resumes from its checkpoint (launcher, 5 attempts per invocation; a re-invocation of the
+launcher resumes again); test shards keep written rows. This is the FIRST live exercise of the resume fix (L9.1):
+every resume is logged (`/tmp/<run>/RESUMES`, the per-attempt `.out` files, copied into the run directory) and
+reported with the stream position. A refusal that persists through restarts is recorded and NOT worked around (no
+rewording, no model fallback). Nothing else is re-run.
+
+Caps (launcher, unchanged; checked before launch against the L9.5 estimate and the ledger of `p3x_slb_synth2`):
+* retail stream 4.20 USD: proposer expected 2.3-2.8, bound 6 x 0.50 = 3.00 by the window budget; executor in serving
+  0.0010 USD per request in the earlier run (0.252 / 248, 0.358 / 368, 0.143 / 161) x 720 = about 0.72; skills about
+  0.002. Expected 3.0-3.5, 3.7 at the budget bound: the cap is not clearly too tight; kept.
+* banking stream 3.00 USD: proposer expected 1.1-1.8 (bound 5 x 0.50 = 2.50), executor about 0.35 (0.324-0.346 per
+  500 requests earlier). Expected 1.5-2.2; 2.85 only if the window budget is exhausted in every window. Kept.
+* test shards 4 x 0.55 (retail) and 4 x 0.75 (banking); earlier use: 0.07 and 0.19 per shard for three streams.
+* Sum of the caps 20.8 USD; task limit 22 USD (Anthropic). Expected 12-14.
+A stream that reaches its cap stops there and is reported as a result (how far it got; its completed windows are
+tested); caps are NOT raised mid-run.
+
+## Disclosed
+
+(a) The four fixes (safe resume; repair prompts with failing cases + bounded sample, and the per-window budget; the
+    change-vote rule; stale-ensemble voting at test) were fitted and checked on recorded streams of these SAME two
+    scenarios (`p3x_slb_synth2_*`, L9); the change-vote rule has been changed five times on those streams, and
+    `synth_show_chars=150000` and `synth_budget_window=0.50` were chosen after seeing replay rows on them. The run
+    measures them on fresh streams of the same scenarios, not on new scenarios.
+(b) The window test sets of both scenarios have been seen by earlier runs of predecessors of this code: window 0 of
+    both in development (L1-L7), banking_l2 windows 0-4 and retail_l1 windows 0-2 by `p3x_slb_synth2`. retail_l1
+    windows 3-5 have not been run by any R3P system; only their plain-agent scores per window were read.
+    Nothing here is held out.
+(c) The per-window proposer budget can REFUSE repair calls (then the last consistent ensemble of the segment keeps
+    deciding, rows marked stale, or the model decides). What that costs in accuracy has never been measured; it is
+    one of the things this run measures. Refused calls are counted per window and stream.
+(d) Still true from the earlier section: anchors are set at the runner's snapshots, i.e. at window ends (a prior
+    from the protocol); the system executes code and tools the official method interface does not allow.
+(e) Not exercised before: the stale ensemble at test (unit test only), dispersed votes with a common position (unit
+    test only), a live resume, window 0 under the present code with a proposer, retail windows 2-5 in any form.
+
+## Read-outs (primary first)
+
+1. Per stream: pooled Hidden and FS over ALL test tasks of the scenario (the benchmark's setting score), with MIN
+   and mean over streams (retail_l1: three streams; banking_l2: this one stream, and next to it, labelled as a
+   different code version, the two complete `p3x_slb_synth2` streams). A stream without all windows has no setting
+   score; its windows are reported and it counts as incomplete.
+2. Per window Hidden / FS per stream.
+3. Test decisions by source (program-unanimous / program-split / stale ensemble / model, with the reason) and
+   their accuracy.
+4. Change points accepted against the true window boundaries (delay in cases, split position), false splits
+   (accepted with no boundary within the evidence), provisional / confirmed / reverted.
+5. Repair calls refused by the window budget, per stream and window; decisions served while stale.
+6. Resumes: stream, position, and whether the decisions and change points around them look consistent (no second
+   flush of a finished window, anchors unchanged, no jump in old-program failure counts).
+7. Serving curve (Hidden / FS by window, first 36 requests of each window, blocks of 20).
+8. Cost per task from the ledger, split executor + skills / proposer; total USD.
+Script: `experiments/swm3/synth/report_synth2.py` (unchanged) for 1-4, 7, 8; a supplement for the stale / refused /
+resume read-outs and the comparison table is written AFTER the run (it reads row files, logs and the ledger only,
+and is not part of the measured code); everything is recomputable from the row files.
+
+Next to it, none re-run: plain Haiku on all windows (`p3x_slb_whole_r0_banking_l2`, `_retail_l1`, arm R0, one
+stream, another engineer's rows: pooled banking_l2 Hidden 15.1); the `p3x_slb_synth2` streams; published leaderboard
+rows (`ext/ServeLearnBench/docs/leaderboard.csv`): the best published non-Oracle row per scenario (banking_l2 Hidden
+89.2, retail_l1 Hidden 100.0) and the DeepSeek V4.1 Flash rows (best 70.4 and 80.0) -- NOT comparable: other
+models, and our system executes code and tools the official method interface does not allow.
+
+No success threshold is registered. What would count against the fixes: a stream that loses a window after a
+resume; a retail stream stopped by its cap; a boundary never accepted or a split accepted inside a window; stale or
+budget-refused decisions with accuracy clearly below the program-unanimous ones.
+
+Launch note (p3x_slb_synth3): the section above was committed as c4f4469d0 at 22:05 UTC (the "about 22:10" in its
+title is a few minutes late; the commit time is the record) and `experiments/swm3/synth/run_synth3.sh` was started
+at 2026-12-14 22:05:55 UTC from that commit with `SWM_CODE=results/swm3/slb/p3x_slb_synth3_code`; first paid call
+22:07 UTC (three retail_l1 streams, `resumed=False`). If the session that started it ends: re-invoke
+`experiments/swm3/synth/run_synth3.sh` (streams resume from their checkpoints, written test rows are kept; work dirs
+`_runs/p3x_slb_synth3_*`; logs `/tmp/p3x_slb_synth3_*`, resumes in `/tmp/<run>/RESUMES`), then
+`python experiments/swm3/synth/report_synth2.py retail_l1 results/swm3/slb/p3x_slb_synth3_retail_l1 --plain
+/Users/beckettzahedi/Projects/agentrs-swm3-slbfix/swm/results/swm3/slb/p3x_slb_whole_r0_retail_l1 --p0
+results/swm3/slb/p3x_slb_synth_r0_retail_l1_w0` (same for banking_l2). No code change in between; caps are not raised.

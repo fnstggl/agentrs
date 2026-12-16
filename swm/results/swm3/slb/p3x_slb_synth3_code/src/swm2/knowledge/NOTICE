@@ -1,0 +1,44 @@
+swm2.knowledge -- persistent knowledge repository for the SWM Phase II architecture.
+
+Portions of this package are adapted from hermit (hermit-harness 0.2.0), the
+"MetaWorld Model" (MWM) adapter template and its Evolver materials:
+
+    https://github.com/Infini-AI-Lab/hermit
+    commit 95164814ff01b6c3cdcc16b1d70f401c89432ef4 (2026-12-03)
+    Licensed under the Apache License, Version 2.0
+    (http://www.apache.org/licenses/LICENSE-2.0)
+
+No hermit file is copied verbatim. What was adapted (schema ideas, serving
+pattern, short texts and caps), with the upstream location, is listed in each
+module docstring that uses it and in archaeology/P2_knowledge.md. In summary:
+
+  * entry header schema (last_confirmed_t, scope incl. when NOT, derived_from,
+    brief <= 300 chars, one `open:` line): hermit/adapter/templates/mwm/memory/_template.md,
+    mwm_core/wm_tools.py (BRIEF_MAX_CHARS, open_questions, _brief_of)
+  * push catalog of `[id] brief` lines with an overflow line, the pull channel
+    for one entry, legible error strings with close matches:
+    mwm_core/wm_tools.py (catalog, read_memory, MEMORY_OUT_CHARS)
+  * five-part push package order, `wm(name, args)` tool declaration and
+    per-episode call cap, tolerant tool-call parsing:
+    mwm_core/wm_iface.py (TOOL_SPEC, CALLS_PER_EPISODE, package, call, parse_tool_call)
+  * host framing text: mwm_core/host_framing.py (TEXT), adapted
+  * briefing cap with a visible seam: mwm_core/brief.py (CAP, MARK, served)
+  * staleness marker (40 % of the run): mwm_core/staleness.py (OLD_TICKS_FRAC)
+  * docket of open cases with "the case that would settle it", 3,000-char cap
+    per case: meta/cases/README.md and
+    hermit/agent/evolver/methods/mwm/maintenance/docket.py (CASE_CAP, MAX_CASES)
+  * `drift: <earlier> -> <later>` records and "demotion keeps the old value and
+    its dates": hermit/agent/evolver/methods/mwm/materials/skills/
+    failure-discipline/SKILL.md, author-knowledge/SKILL.md
+  * worked-example fields (input, outcome, Decisive, Skeleton, Feedback) and the
+    `repairs:` counter for programs: templates/mwm/examples/_template.md,
+    templates/mwm/tools/_template/TOOL.md
+
+Modifications: typed dataclasses with machine-checkable hierarchical scopes,
+status and evidence lists; JSON-valued header lines; atomic validated
+transactions committed to git with snapshot restore; BM25 retrieval with scope
+filtering and a token-budgeted push package instead of a newest-first catalog;
+consolidation primitives (near-duplicate detection, merge with exceptions,
+supersession, contradiction records, compression reports); a structured docket.
+
+Copyright of the adapted material remains with the hermit authors.
