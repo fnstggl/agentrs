@@ -695,3 +695,31 @@ hard bound 3.0 (6 x 0.50); executor + skills about 0.001 USD per request x (720 
 streams about 10-12 USD. banking_l2 one stream: proposer 0.42 + 4 x 0.17-0.34 = 1.1-1.8 (bound 2.5), executor 0.6:
 about 2-2.5 USD. Total about 12-14 USD expected; bound by the budgets about 15; by the launcher's caps (4.20 per
 retail stream, 3.00 for the banking stream, test shards 4 x 0.55 + 4 x 0.75) 20.8.
+
+## L10. `p3x_slb_synth3`: re-measurement, INCOMPLETE (written 2026-12-16 by the coordinator from the row files)
+
+State: three retail_l1 streams served all 720 requests; streams 1 and 2 are fully tested (384 tasks), stream 3 has
+320 of 384 test tasks (window 5: 20 of 84). The banking_l2 stream was never started. The last test row was written
+2026-12-14 23:10 EST; why the run stopped there is not established (the machine's restart was a day later). Nothing was changed or re-run. Haiku executor and proposer.
+
+Test Hidden / FS by window:
+
+| stream | w0 | w1 | w2 | w3 | w4 | w5 | pooled |
+|---|---|---|---|---|---|---|---|
+| 1 | 95.0 / 83.3 | 100 / 100 | 100 / 100 | 97.5 / 87.5 | 100 / 100 | 100 / 100 | 99.2 / 95.1 |
+| 2 | 95.0 / 83.3 | 100 / 87.5 | 100 / 91.7 | 97.5 / 87.5 | 50.0 / 100 | 50.0 / 100 | 78.3 / 91.7 |
+| 3 | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 100 | 50.0 / 79.2 | 40.0 / 100 (20 of 84) | 85.1 / 96.0 (no setting score) |
+
+MIN over the two complete streams: 78.3 Hidden.
+
+- Every test decision in windows 4-5 of streams 2 and 3 came from a STALE ensemble (0-1 consistent programs alive).
+  Stale programs agreeing with each other were right only 47-75 % of the time. Every fresh unanimous decision in the
+  run was right. Agreement is evidence only while the programs are consistent with the current suite.
+- The per-window proposer budget (0.50 USD) was reached early in windows 4-5 and refused 91 / 76 repair calls in
+  streams 2 / 3 over those windows. Stream 1 had 80 refusals there too but reached the window tests with 5 and 3
+  consistent programs. By the prereg's own list this counts against the budget fix and the stale-ensemble fix.
+- Whether a larger budget alone would have repaired the programs is NOT shown.
+- Changes after 79, 219 and 359 were accepted in all streams; the one after 479 at 502 / 609 / 501; the one after
+  599 only in stream 1 (at 720).
+
+Per-task scores of every R3P run are in `results/swm3/synth/scores/*.csv` (no request text).
