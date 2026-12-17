@@ -205,3 +205,43 @@ entities / structures matter, not what happens to them), JSON list; stage 2, one
 the same hint wording as ROLES. Primary: per-call P(correct) of stage-2 calls vs the matched NONE calls of amendment 5
 (family-level paired difference, bootstrap), separately for reachable and dead families; token cost reported (stage 1
 included). Supported if the reachable-family difference is > 0 with the interval excluding 0. Hard sub-cap 0.70 USD.
+
+## Amendment 7 (2026-12-17, before any test of the facts mechanism): COMPOUNDING through usable information
+Rationale: `COMPOUNDING.md`. Mechanism `swm2.gml.facts`: analyzers (perception functions) -> relations holding in
+EVERY example pair, filtered against a background corpus (the stream tasks' stored examples; the SAME background for
+every arm) -> "FACTS" shown to the generator with their predictions for the test output.
+Libraries (built before any test; size-matched to 43 analyzers by seeded subsampling; all include the 4 base
+analyzers): **exp** (70 analyzers extracted by Haiku from the 25 verified programs of the f200r ARC-GEN stream, which
+shares no family with ARC-AGI-2 evaluation, q ~ 0), **gen** (43 written zero-shot by Haiku with no task and no
+experience: the control), **base** (4 generic analyzers), **none**.
+1. Offline (free) on D24: number of facts, and VALIDITY = share of point predictions for the test output that are
+   right (the facts generalise beyond the examples); families whose TRUE output violates a fact (false facts).
+2. Online (paid, Haiku, first-wave condition: 2 examples, 5 independent replies per family per arm, group cap 8 USD):
+   D24 and the never-used V24 families. Primary: per-call P(correct), exp - none and exp - gen, family-paired
+   bootstrap. COMPOUNDING is supported only if exp - none > 0 AND exp - gen > 0 with intervals excluding 0 on the
+   pooled 48 families. If gen - none > 0 but exp - gen ~ 0, the gain is the mechanism (usable information) without an
+   experience effect: a positive result for the mechanism, not for compounding.
+
+## Amendment 7b (2026-12-17, after the free offline gate of amendment 7, before any paid facts call)
+Offline gate (D24, `facts_offline_D24.json`): point predictions of mined facts for the test output are right only
+25% (2 examples; exp 55/220, gen 53/211) to 50% (3-5 examples); a reliability prior learned on the ARC-GEN stream does
+not improve this on ARC-AGI-2 (exp 21-43%): the prior shifts with the task distribution (law L7). Change, fixed now:
+facts are shown WITHOUT the "so for the further input ..." predictions (they would mislead 50-75% of the time);
+everything else as amendment 7. Online D24 test as pre-registered (arms none / base / exp / gen).
+
+## Amendment 8 (2026-12-17, same time): COMPOUNDING WITH SAME-DISTRIBUTION, CONTENT-DISJOINT EXPERIENCE
+Theory (COMPOUNDING.md, added section): what can transfer without shared content is a PRIOR over which inferences
+are right, and that prior is a statistic of the task distribution; so experience must come from the test's
+distribution while sharing no content with it. Design: experience = the 22 D24 families (ARC-AGI-2 evaluation) for
+which a verified correct program exists in the logs (as a continual learner would have after solving them, including
+their confirmed test pairs); test = the 24 V24 families (ARC-AGI-2 evaluation, never run by this track; cross-family
+content overlap within ARC-AGI-2 evaluation measured at 0 of 989). Analyzer library **exp-same**: extracted by Haiku
+from those 22 correct programs (same prompt as amendment 7), size-matched to gen; background corpus and reliability
+prior from the 22 D24 tasks' examples + confirmed test pairs. Offline: fact validity on V24 (free). Online (paid, V24,
+first wave, 5 replies per family): arms none / gen / exp-same; COMPOUNDING is supported if exp-same - none > 0 and
+exp-same - gen > 0, intervals over the 24 families excluding 0.
+
+### Outcome of amendments 7 / 7b / 8 (recorded 2026-12-17)
+Online D24: none 0.8%, base 1.7%, gen 0.0%, exp 0.0% per call (consistency none 3.3%, gen and exp 0%). Online V24
+(same-distribution experience): none 6.7%, gen 1.7%, exp 1.7%; exp - none -5.0 [-14.2, 0.0]; exp - gen 0.0.
+Compounding through mined facts: NOT supported (harmful). Analysis: COMPOUNDING.md sections 6-7.
