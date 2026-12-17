@@ -1,0 +1,159 @@
+# Pre-registration: does accumulated experience transfer to a NEW ServeLearnBench environment? (`p3x_slbx`)
+
+Written 2026-12-17 before any measured run (only the development runs listed below were made). Code:
+`experiments/swm3/slbx/{slbx.py,run.py,overlap.py}` (sha256 at the end; `analyze.py` is written after this file and
+implements exactly the analysis below). Benchmark: Infini-AI-Lab/ServeLearnBench @ 57aa919 (Apache-2.0), cloned to
+`/home/user/swm_ext/ServeLearnBench`, installed unmodified into `/home/user/swm_ext/venv`. Development scenarios only
+(banking_l1, banking_l2, retail_l1); the six sealed scenarios are never built (`slbx.bundle` refuses them).
+
+## Question and prediction (from `results/swm3/transfer/GENERALISATION.md` §6 / `THEORY.md`)
+
+On Continual-ARC experience could not transfer because families share no structure (q ~ 0). The theory predicts that
+experience transfers exactly where the target's hidden practice is ALREADY PRESENT in the source's, and with the sign
+the overlap dictates: positive where the source rule still holds, negative where the target has revised it, none
+where the domains share nothing.
+
+## Free overlap measurement (done; `overlap.py` -> `overlap.json`, no model call)
+
+For every banking_l2 test task the verdict of a perfect reader of the TARGET documents (v_D) and of the target
+documents overridden by everything the SOURCE (banking_l1, final window) teaches beyond its own documents (v_S:
+electronics limit 650 instead of 500, overseas-jewelry corridor deny, gift cards on basic accounts deny, the
+restricted roster) are compared with the truth (target engine `verdict_under`, reproduced exactly on all 387 test
+tasks). P+ = source knowledge fixes a task the documents get wrong; P- = it breaks a task the documents get right.
+
+| banking_l2 test window | n | docs right | source-informed right | P+ (rule) | P- (rule) |
+|---|---|---|---|---|---|
+| W0 | 74 | 39 | 48 | 9 (4 elec650, 5 jewelry corridor) | 0 |
+| W1 | 77 | 48 | 43 | 4 (jewelry corridor) | 9 (elec650: target tightened to 460) |
+| W2-W4 | 236 | 140 | 120 | 0 | 20 (corridor moved to electronics; elec650) |
+
+Interface overlap: 8 of 10 target tools are source tools; 5 of 7 target reason codes are source codes; ZERO shared
+merchant, payee or account ids (only attribute rules can transfer, not entity memory). banking_l1 -> retail_l1:
+1 of 10 tools shared (read_docs), no shared reason code, no shared rule (q = 0 by construction).
+
+## Memory (explicit)
+
+**Notes** (the simplest credible SWM-style memory; the free-text notes baseline of `swm2.learner.notes_block`, re-
+implemented as one call): the source serving stream is served in the official order, 12 tasks per block, with the
+current notes in the executor's system prompt; after each block ONE learner call (same model, claude-haiku-5-5)
+rewrites the notes (<= 450 words) from: the documents, the current notes, a compact table of the last <= 96 earlier
+graded requests (request, looked-up facts, state-changing calls, score) and the block's full episode records (the
+official `protocol.episode_record`: instruction, every step, `Score: n/100.`). Nothing else (no task ids, categories,
+windows, answers). The memory transferred is the FINAL notes of the stream. Header shown to the executor, identical
+in every notes arm (relevant, irrelevant, in-domain): "Notes from your own earlier serving experience ... The
+environment may change over time."
+
+**Cases**: the official SLB RAG memory (BM25 top-8 over the source stream's episode records, official header),
+built from the same source stream.
+
+## Runs
+
+Sources (learning on; run ids `p3x_slbx_<stream>`):
+- `bS1`, `bS2`, `bS3`: banking_l1, all 4 windows (336 serving tasks each), three independent streams.
+- `rS1`: retail_l1 window 0 (79 serving tasks): the IRRELEVANT memory for banking targets, and the in-domain
+  reference for retail.
+- `tS1`: banking_l2 window 0 (100 serving tasks): the in-domain reference for banking_l2.
+
+Target tests (frozen memory, no learning; executor and budget identical in every arm: claude-haiku-5-5 default
+settings, official loop, 50 tool calls, 100 turns):
+
+| target | arm | memory | reps |
+|---|---|---|---|
+| banking_l2 W0 (74), W1 (77) | A | none (fresh agent = SLB Blind) | 3 |
+| | Bn | notes of bS1, bS2, bS3 | 2 each |
+| | Bc | cases of bS1 | 2 |
+| | C | notes of rS1 cut/padded to the length of bS1's notes (irrelevant, length-matched) | 2 |
+| | D | notes of tS1 (in-domain experience of banking_l2 W0) | 2 |
+| | O | SLB Oracle bulletin of the target window | 2 |
+| retail_l1 W0 (44) | A, Bn (bS1-3), D (rS1 notes), O | as above | 3 / 2 each / 2 / 2 |
+| retail_l1 W1 (64) | A, Bn (bS1-3) | | 3 / 2 each |
+| banking_l1 W3 (48) (source home check) | A, Bn (bS1-3) | | 2 / 1 each |
+
+## Metrics and analysis
+
+Reward is binary (official verifier). Unit of inference: the target TASK. An arm's value on a task = mean over its
+replicates (Bn pooled: mean over the 3 source streams x 2 reps). Paired differences on the same tasks; 95%
+percentile bootstrap over tasks, 10,000 resamples, seed 20261217. Score = 100 x mean.
+
+Hypotheses and decision rules (fixed here):
+- **H1 (transfer where structure is shared).** banking_l2 W0: Bn - A > 0 with the CI lower bound > 0.
+- **H2 (sign follows overlap, task level).** On W0 and W1 pooled: (Bn - A on P+ tasks) - (Bn - A on P0 tasks) > 0
+  with CI > 0; on the P- tasks (W1) Bn - A < 0 (point estimate; CI reported). Predicted magnitude: at most the
+  fraction of the responsible rules the notes actually contain (coded from the final notes BEFORE the target runs
+  are analysed: electronics bound between 500 and 650 or "650"; overseas jewelry -> deny corridor_blocked).
+- **H3 (no transfer without structure).** retail_l1 W0+W1: Bn - A CI includes 0 or |point| < 5 points.
+- **H4 (content, not length/format).** banking_l2 W0: Bn - C > 0 with CI lower bound > 0.
+- Reported without a criterion: W1 overall Bn - A (predicted <= 0: net -5 of 77 at perfect application), Bc - A,
+  D - A and the transfer ratio (Bn - A)/(D - A) on W0, O - A, per-stream Bn values (memory-to-memory spread),
+  the source home check (Bn - A on banking_l1 W3), hidden / fully-specified split, cost.
+- "Prediction confirmed" = H1, H2 and H3 all hold. A miss is reported as a miss.
+
+## Budget and stopping
+
+Group cap `p3x_slbx` 20.00 USD (hard, GuardedChat), session cap 96 USD. Development measured ~0.0011 USD per banking
+episode and ~0.0025 per retail episode; learner ~0.003 per block. Planned total ~9 USD. If the group spend reaches
+16 USD, the remaining runs are stopped in the order: retail W1, banking_l1 home check, Bc, D; the core (A, Bn, C on
+banking_l2 W0/W1; A, Bn on retail W0) is run first. An episode whose model call failed after 4 attempts is re-run
+on resume; nothing else is re-run, and nothing is changed and re-measured after these runs.
+
+## Development runs (not counted)
+
+- smoke: 1 banking_l1 and 2 retail_l1 serving episodes, blind (feasibility; 0.0057 USD).
+- `dev1`: banking_l1 W0, 2 learning blocks (24 episodes, 2 learner calls; 0.026 USD): checked that the learner writes
+  parseable notes that capture rules from scores (it wrote the documented rules with brackets and tentative
+  gift-card / restricted-payee hypotheses).
+
+## Code identity (sha256, at the time of writing; no change before the measured runs)
+
+- `experiments/swm3/slbx/slbx.py` b63ad38564587028c294ee57d3ff82ea005053ce666e5fc471011bc37bbe36bc
+- `experiments/swm3/slbx/run.py` 4fe1d55ea6f532eabfba2036e42bb772f7c9a6ec12161059d168bc4c00654776
+- `experiments/swm3/slbx/overlap.py` 3a515129deabf43b67f9716f6f9b4b2d222c469faab3b5e3c2bf0411157cfa76
+
+## Amendment 1 (2026-12-17, written while the source streams bS1-3 were at block 13 of 28; before any notes arm was run on a target and before any B result was seen)
+
+Added, exploratory, run after the core arms (cost ~0.8 USD):
+1. **Ablation arm `Bx1`** (mechanism at the memory level): bS1's final notes with every sentence that states an
+   electronics limit / bound or an overseas / jewelry / corridor rule removed, nothing else changed (the edit is made
+   mechanically by sentence before the target runs and stored as `ablate_bS1.txt` on the container; character counts
+   reported). banking_l2 W0 and W1, 2 reps. Prediction: Bx1 - A ~ 0 on P+ tasks (the gain, if any, disappears with the
+   shared rules); Bx1 ~ Bn1 on P0 tasks.
+2. **Warm start `wS1`** (does experience accelerate learning in the new environment?): a banking_l2 W0 learning stream
+   identical to tS1 except that the notes start as bS1's final notes. Reported: its serving curve by block vs tS1, and
+   its frozen W0 test score (arm `W`, 2 reps) vs D (tS1). Prediction: early blocks above tS1; end-of-window test equal
+   to D within noise (one stream each; no criterion).
+Code change for this (no effect on the existing memory kinds): `run.py` gains `--init-notes` (learn) and the
+`notesfile:` memory. sha256 of run.py after the change: 8da3d3f75fefba6dbbbc209761bf7b18a6ec3983b6a4b99cacba947cf30111e6.
+
+## Note before the first notes arm ran on a target (2026-12-17; coverage coded from the final notes, stored on the container as `notes_coverage.json`)
+
+Realised content of the three source memories: the overseas-jewelry corridor rule is in all three (bS3: firm for
+verified accounts, tentative for basic); the electronics bound (approve to ~$641, escalate from ~$688-725) is firm for
+VERIFIED accounts in all three and partial or wrong for BASIC accounts (the source stream confounded tier with amount).
+All three also carry PROCEDURAL instructions learned at the source ("do not call read_docs"; settle every case with
+approve / deny / escalate) that conflict with banking_l2's multi-part forms (execute_leg, decide_batch; 28 of 74 W0
+test tasks). The rule-overlap measure does not model this channel; it is a possible source of negative transfer on P0
+tasks. Recorded here so that it is a prediction, not an explanation after the fact. Ablation file: 3,928 -> 2,933
+characters.
+
+## Amendment 2 (2026-12-17, written after the core results of banking_l2 / retail_l1 were seen; before any run below)
+
+The core result (seen) confirmed the task-level overlap prediction on banking_l1 -> banking_l2. Two further tests,
+fixed here before they run:
+
+1. **Reverse pair, a second independent test of the overlap measure** (`overlap_rev.py` -> `overlap_reverse.json`,
+   free, computed before any run): source = the banking_l2 window-0 experience (tS1's final notes), target = all
+   178 banking_l1 test tasks (W0-W3). Task-level classes from the rules ACTUALLY written in tS1's notes (K_notes,
+   coded by hand from the notes before any run on banking_l1: electronics escalate above 545.38, overseas jewelry deny
+   corridor_blocked, travel escalate above 820.29, groceries escalate above 1000 (tentative), cap 4200):
+   P+ = 27 tasks (W0 2, W1 13, W2 6, W3 6; 20 corridor, 7 electronics), P- = 6 (5 cap 4200, 1 corridor in W0),
+   P0 = 145. (Perfect-source variants reported too: K_dev P+ 42 / P- 1; K_full P+ 42 / P- 6.)
+   Arms: A (none) x2 on W0-W2 (W3 already has 2), Bt (notes:tS1) x2 on W0-W3. Same executor, header and analysis.
+   - **H5**: Bt - A over the 178 tasks > 0 with CI lower bound > 0.
+   - **H6**: (Bt - A on K_notes P+) - (Bt - A on P0) > 0 with CI > 0; Bt - A on P- < 0 (point estimate).
+2. **Provenance-scoped header `Bs`** (exploratory, mechanism probe for the P0 cost seen in the core result): the same
+   bS1-3 notes text under a header that says the notes come from a DIFFERENT deployment and that procedure, case forms
+   and tool use must follow THIS environment's documents (`notesscoped:` memory). banking_l2 W0+W1, bS1-3 x 1 rep.
+   Reported against Bn per overlap class; expectation (no criterion): smaller P0 loss than Bn, part of the P+ gain
+   kept.
+Code: `run.py` gains the `notesscoped:` memory (sha256 3795493d6c0c06c356c584f6335f57003d17aa9957c6d5d40b54edb5d30118b7);
+`overlap_rev.py` 1340258d8d341767d41f27ee16ddb3cbb4195791e00c46c14a666c217b5c1a98.

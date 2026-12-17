@@ -1,0 +1,273 @@
+S1-t0 train gravity{'d': 'up'} -> upscale{'k': 2} -> crop_largest{} {}
+S1-t1 train upscale{'k': 2} -> rotate{'k': 1} -> mirror{'axis': 'v'} {}
+S1-t2 train gravity{'d': 'down'} -> upscale{'k': 2} -> mirror{'axis': 'h'} {}
+S1-t3 train gravity{'d': 'down'} -> upscale{'k': 2} -> rotate{'k': 2} {}
+S1-t4 train rotate{'k': 1} -> upscale{'k': 2} -> gravity{'d': 'left'} {}
+S1-t5 train rotate{'k': 1} -> upscale{'k': 3} -> crop_largest{} {}
+S1-t6 train extend_rays{'d': 'left'} -> gravity{'d': 'left'} -> mirror{'axis': 'h'} {}
+S1-t7 train extend_rays{'d': 'right'} -> mirror{'axis': 'v'} -> gravity{'d': 'down'} {}
+S1-t8 train gravity{'d': 'up'} -> mirror{'axis': 'v'} -> upscale{'k': 2} {}
+S1-t9 train extend_rays{'d': 'right'} -> upscale{'k': 2} -> rotate{'k': 3} {}
+S1-c10 comp extend_rays{'d': 'down'} -> gravity{'d': 'right'} -> crop_largest{} {}
+S1-c11 comp mirror{'axis': 'v'} -> gravity{'d': 'down'} -> rotate{'k': 1} {}
+S1-c12 comp rotate{'k': 1} -> crop_largest{} -> upscale{'k': 2} {}
+S1-c13 comp gravity{'d': 'up'} -> crop_largest{} -> rotate{'k': 3} {}
+S1-c14 comp extend_rays{'d': 'left'} -> upscale{'k': 3} -> gravity{'d': 'down'} {}
+S1-c15 comp extend_rays{'d': 'left'} -> gravity{'d': 'down'} -> upscale{'k': 2} {}
+S1-c16 comp rotate{'k': 3} -> mirror{'axis': 'v'} -> extend_rays{'d': 'down'} {}
+S1-c17 comp extend_rays{'d': 'down'} -> gravity{'d': 'down'} -> rotate{'k': 1} {}
+S1-p18 param upscale{'k': 2} -> rotate{'k': 2} -> mirror{'axis': 'h'} {'of': 'S1-t1'}
+S1-p19 param gravity{'d': 'down'} -> upscale{'k': 2} -> mirror{'axis': 'v'} {'of': 'S1-t2'}
+S1-p20 param gravity{'d': 'up'} -> upscale{'k': 3} -> rotate{'k': 2} {'of': 'S1-t3'}
+S1-p21 param rotate{'k': 3} -> upscale{'k': 2} -> gravity{'d': 'up'} {'of': 'S1-t4'}
+S2-t0 train fill_enclosed{'c': 9} -> remove_color{'c': 7} -> recolor_by_size{'a': 6, 'b': 5} {}
+S2-t1 train keep_largest{} -> recolor_by_size{'a': 3, 'b': 9} -> fill_enclosed{'c': 2} {}
+S2-t2 train fill_enclosed{'c': 4} -> remove_color{'c': 5} -> swap_colors{'a': 8, 'b': 9} {}
+S2-t3 train fill_enclosed{'c': 2} -> keep_largest{} -> swap_colors{'a': 2, 'b': 3} {}
+S2-t4 train recolor_by_size{'a': 6, 'b': 3} -> swap_colors{'a': 6, 'b': 7} -> remove_color{'c': 7} {}
+S2-t5 train keep_largest{} -> fill_enclosed{'c': 1} -> swap_colors{'a': 8, 'b': 7} {}
+S2-t6 train hollow{'c': 9} -> swap_colors{'a': 2, 'b': 1} -> keep_largest{} {}
+S2-t7 train keep_largest{} -> swap_colors{'a': 3, 'b': 8} -> hollow{'c': 7} {}
+S2-t8 train hollow{'c': 9} -> recolor_by_size{'a': 7, 'b': 2} -> swap_colors{'a': 2, 'b': 3} {}
+S2-t9 train recolor_by_size{'a': 9, 'b': 1} -> keep_largest{} -> fill_enclosed{'c': 3} {}
+S2-c10 comp recolor_by_size{'a': 9, 'b': 7} -> fill_enclosed{'c': 5} -> swap_colors{'a': 7, 'b': 5} {}
+S2-c11 comp keep_largest{} -> hollow{'c': 1} -> recolor_by_size{'a': 7, 'b': 6} {}
+S2-c12 comp recolor_by_size{'a': 5, 'b': 4} -> swap_colors{'a': 5, 'b': 2} -> hollow{'c': 7} {}
+S2-c13 comp swap_colors{'a': 1, 'b': 2} -> keep_largest{} -> fill_enclosed{'c': 2} {}
+S2-c14 comp keep_largest{} -> recolor_by_size{'a': 8, 'b': 1} -> hollow{'c': 2} {}
+S2-c15 comp swap_colors{'a': 5, 'b': 8} -> fill_enclosed{'c': 8} -> remove_color{'c': 5} {}
+S2-c16 comp keep_largest{} -> swap_colors{'a': 7, 'b': 3} -> fill_enclosed{'c': 5} {}
+S2-c17 comp hollow{'c': 4} -> remove_color{'c': 1} -> swap_colors{'a': 7, 'b': 2} {}
+S2-p18 param fill_enclosed{'c': 4} -> remove_color{'c': 3} -> recolor_by_size{'a': 6, 'b': 9} {'of': 'S2-t0'}
+S2-p19 param keep_largest{} -> recolor_by_size{'a': 4, 'b': 6} -> fill_enclosed{'c': 9} {'of': 'S2-t1'}
+S2-p20 param fill_enclosed{'c': 8} -> remove_color{'c': 7} -> swap_colors{'a': 4, 'b': 6} {'of': 'S2-t2'}
+S2-p21 param fill_enclosed{'c': 9} -> keep_largest{} -> swap_colors{'a': 9, 'b': 7} {'of': 'S2-t3'}
+rejected 227 candidates:
+  Counter({('comp', 'F1'): 91, ('train', 'F1'): 79, ('param', 'F2'): 19, ('param', 'F1'): 13, ('param', 'F3'): 10, ('comp', 'F2'): 6, ('comp', 'F3'): 5, ('train', 'F3'): 4})
+  train ('mirror', 'crop_largest', 'rotate') F1 step 0 invisible on 0.57
+  train ('gravity', 'upscale', 'extend_rays') F1 step 2 invisible on 1.00
+  train ('crop_largest', 'rotate', 'upscale') F1 step 1 invisible on 1.00
+  train ('gravity', 'extend_rays', 'upscale') F1 step 1 invisible on 0.50
+  train ('extend_rays', 'mirror', 'crop_largest') F1 step 0 invisible on 0.53
+  train ('crop_largest', 'gravity', 'mirror') F1 step 1 invisible on 1.00
+  train ('extend_rays', 'crop_largest', 'rotate') F1 step 0 invisible on 0.47
+  train ('mirror', 'crop_largest', 'extend_rays') F1 step 2 invisible on 1.00
+  train ('upscale', 'crop_largest', 'extend_rays') F1 step 2 invisible on 1.00
+  train ('extend_rays', 'gravity', 'crop_largest') F1 step 0 invisible on 0.42
+  train ('crop_largest', 'gravity', 'extend_rays') F1 step 1 invisible on 1.00
+  train ('crop_largest', 'rotate', 'extend_rays') F1 step 2 invisible on 1.00
+  train ('upscale', 'extend_rays', 'crop_largest') F1 step 1 invisible on 1.00
+  train ('rotate', 'crop_largest', 'gravity') F1 step 2 invisible on 1.00
+  train ('rotate', 'upscale', 'extend_rays') F1 step 2 invisible on 1.00
+  train ('upscale', 'extend_rays', 'gravity') F1 step 1 invisible on 1.00
+  train ('rotate', 'gravity', 'extend_rays') F1 step 2 invisible on 0.47
+  train ('gravity', 'crop_largest', 'extend_rays') F1 step 2 invisible on 0.82
+  train ('rotate', 'mirror', 'crop_largest') F1 step 1 invisible on 0.60
+  train ('mirror', 'gravity', 'rotate') F3 duplicates S1-t7
+  comp ('mirror', 'crop_largest', 'rotate') F1 step 0 invisible on 0.65
+  comp ('gravity', 'upscale', 'extend_rays') F1 step 2 invisible on 1.00
+  comp ('crop_largest', 'rotate', 'upscale') F1 step 1 invisible on 0.40
+  comp ('gravity', 'extend_rays', 'upscale') F1 step 1 invisible on 0.47
+  comp ('extend_rays', 'mirror', 'crop_largest') F1 step 1 invisible on 0.38
+  comp ('crop_largest', 'gravity', 'mirror') F1 step 1 invisible on 1.00
+  comp ('extend_rays', 'crop_largest', 'rotate') F1 step 0 invisible on 0.42
+  comp ('mirror', 'crop_largest', 'extend_rays') F1 step 2 invisible on 1.00
+  comp ('upscale', 'crop_largest', 'extend_rays') F1 step 2 invisible on 1.00
+  comp ('crop_largest', 'gravity', 'extend_rays') F1 step 1 invisible on 1.00
+  comp ('crop_largest', 'rotate', 'extend_rays') F1 step 2 invisible on 1.00
+  comp ('upscale', 'extend_rays', 'crop_largest') F1 step 1 invisible on 1.00
+  comp ('rotate', 'crop_largest', 'gravity') F1 step 2 invisible on 1.00
+  comp ('rotate', 'upscale', 'extend_rays') F1 step 2 invisible on 1.00
+  comp ('upscale', 'extend_rays', 'gravity') F1 step 1 invisible on 1.00
+  comp ('rotate', 'gravity', 'extend_rays') F1 step 2 invisible on 1.00
+  comp ('gravity', 'crop_largest', 'extend_rays') F1 step 2 invisible on 0.82
+  comp ('rotate', 'mirror', 'crop_largest') F1 step 1 invisible on 0.60
+  comp ('crop_largest', 'upscale', 'rotate') F2 reproduced by S1-t5
+  comp ('crop_largest', 'upscale', 'extend_rays') F1 step 2 invisible on 1.00
+  comp ('upscale', 'rotate', 'crop_largest') F1 step 1 invisible on 0.38
+  param ('gravity', 'upscale', 'crop_largest') F2 reproduced by S1-t5
+  param ('gravity', 'upscale', 'crop_largest') F3 duplicates S1-c12
+  param ('gravity', 'upscale', 'crop_largest') F2 reproduced by S1-t5
+  param ('gravity', 'upscale', 'crop_largest') F3 duplicates S1-c12
+  param ('gravity', 'upscale', 'crop_largest') F3 duplicates S1-c12
+  param ('gravity', 'upscale', 'crop_largest') F3 duplicates S1-c12
+  param ('gravity', 'upscale', 'crop_largest') F2 reproduced by S1-t5
+  param ('gravity', 'upscale', 'crop_largest') F2 reproduced by S1-t5
+  param ('gravity', 'upscale', 'crop_largest') F3 duplicates S1-c12
+  param ('gravity', 'upscale', 'crop_largest') F3 duplicates S1-c12
+  param ('gravity', 'upscale', 'crop_largest') F2 reproduced by S1-t5
+  param ('gravity', 'upscale', 'crop_largest') F2 reproduced by S1-t5
+  param ('gravity', 'upscale', 'crop_largest') F3 duplicates S1-c12
+  param ('gravity', 'upscale', 'crop_largest') F2 reproduced by S1-t5
+  param ('gravity', 'upscale', 'crop_largest') F3 duplicates S1-c12
+  param ('gravity', 'upscale', 'crop_largest') F2 reproduced by S1-t5
+  param ('gravity', 'upscale', 'crop_largest') F2 reproduced by S1-t5
+  param ('gravity', 'upscale', 'crop_largest') F2 reproduced by S1-t5
+  param ('gravity', 'upscale', 'crop_largest') F2 reproduced by S1-t5
+  param ('gravity', 'upscale', 'crop_largest') F3 duplicates S1-c12
+  param ('gravity', 'upscale', 'crop_largest') F2 reproduced by S1-t5
+  param ('gravity', 'upscale', 'crop_largest') F2 reproduced by S1-t5
+  param ('gravity', 'upscale', 'crop_largest') F2 reproduced by S1-t5
+  param ('gravity', 'upscale', 'crop_largest') F2 reproduced by S1-t5
+  param ('gravity', 'upscale', 'crop_largest') F2 reproduced by S1-t5
+  param ('gravity', 'upscale', 'crop_largest') F2 reproduced by S1-t5
+  param ('gravity', 'upscale', 'crop_largest') F2 reproduced by S1-t5
+  param ('gravity', 'upscale', 'crop_largest') F3 duplicates S1-c12
+  param ('gravity', 'upscale', 'mirror') F2 reproduced by S1-t8
+  train ('hollow', 'remove_color', 'recolor_by_size') F1 step 0 invisible on 0.45
+  train ('hollow', 'fill_enclosed', 'keep_largest') F1 step 1 invisible on 1.00
+  train ('swap_colors', 'keep_largest', 'remove_color') F1 step 2 invisible on 0.85
+  train ('keep_largest', 'hollow', 'fill_enclosed') F1 step 1 invisible on 0.90
+  train ('swap_colors', 'recolor_by_size', 'keep_largest') F1 step 0 invisible on 1.00
+  train ('hollow', 'recolor_by_size', 'remove_color') F1 step 2 invisible on 1.00
+  train ('recolor_by_size', 'fill_enclosed', 'swap_colors') F3 duplicates S2-t0
+  train ('fill_enclosed', 'swap_colors', 'recolor_by_size') F1 step 1 invisible on 1.00
+  train ('remove_color', 'recolor_by_size', 'keep_largest') F1 step 0 invisible on 0.47
+  train ('swap_colors', 'keep_largest', 'hollow') F1 step 2 invisible on 0.38
+  train ('recolor_by_size', 'remove_color', 'fill_enclosed') F1 step 1 invisible on 1.00
+  train ('recolor_by_size', 'fill_enclosed', 'remove_color') F1 step 2 invisible on 1.00
+  train ('keep_largest', 'hollow', 'recolor_by_size') F1 step 1 invisible on 0.38
+  train ('hollow', 'recolor_by_size', 'fill_enclosed') F1 step 0 invisible on 0.85
+  train ('keep_largest', 'remove_color', 'fill_enclosed') F1 step 2 invisible on 0.85
+  train ('hollow', 'keep_largest', 'swap_colors') F1 step 0 invisible on 0.38
+  train ('keep_largest', 'remove_color', 'hollow') F1 step 1 invisible on 0.80
+  train ('keep_largest', 'remove_color', 'swap_colors') F1 step 1 invisible on 0.78
+  train ('fill_enclosed', 'keep_largest', 'recolor_by_size') F1 step 0 invisible on 1.00
+  train ('fill_enclosed', 'hollow', 'keep_largest') F1 step 0 invisible on 1.00
+  train ('fill_enclosed', 'recolor_by_size', 'hollow') F1 step 2 invisible on 0.72
+  train ('swap_colors', 'fill_enclosed', 'hollow') F1 step 2 invisible on 0.88
+  train ('swap_colors', 'recolor_by_size', 'remove_color') F1 step 0 invisible on 1.00
+  train ('remove_color', 'swap_colors', 'fill_enclosed') F1 step 2 invisible on 0.93
+  train ('recolor_by_size', 'fill_enclosed', 'hollow') F1 step 2 invisible on 0.80
+  train ('keep_largest', 'recolor_by_size', 'swap_colors') F3 duplicates S2-t3
+  train ('recolor_by_size', 'remove_color', 'keep_largest') F1 step 1 invisible on 1.00
+  train ('fill_enclosed', 'hollow', 'recolor_by_size') F1 step 1 invisible on 0.90
+  train ('fill_enclosed', 'swap_colors', 'remove_color') F1 step 2 invisible on 0.42
+  train ('recolor_by_size', 'remove_color', 'swap_colors') F1 step 1 invisible on 1.00
+  train ('fill_enclosed', 'recolor_by_size', 'remove_color') F1 step 2 invisible on 1.00
+  train ('fill_enclosed', 'remove_color', 'hollow') F1 step 2 invisible on 0.85
+  train ('remove_color', 'hollow', 'swap_colors') F1 step 1 invisible on 0.72
+  train ('recolor_by_size', 'swap_colors', 'hollow') F1 step 1 invisible on 1.00
+  train ('swap_colors', 'keep_largest', 'fill_enclosed') F3 duplicates S2-t1
+  train ('recolor_by_size', 'hollow', 'swap_colors') F1 step 2 invisible on 1.00
+  train ('remove_color', 'swap_colors', 'recolor_by_size') F1 step 1 invisible on 1.00
+  train ('remove_color', 'keep_largest', 'fill_enclosed') F1 step 2 invisible on 0.95
+  train ('swap_colors', 'keep_largest', 'recolor_by_size') F1 step 0 invisible on 1.00
+  train ('keep_largest', 'recolor_by_size', 'remove_color') F1 step 2 invisible on 1.00
+  train ('swap_colors', 'hollow', 'remove_color') F1 step 2 invisible on 0.38
+  train ('recolor_by_size', 'hollow', 'fill_enclosed') F1 step 1 invisible on 0.88
+  train ('keep_largest', 'fill_enclosed', 'hollow') F1 step 2 invisible on 0.90
+  train ('hollow', 'swap_colors', 'recolor_by_size') F1 step 1 invisible on 1.00
+  train ('fill_enclosed', 'remove_color', 'keep_largest') F1 step 0 invisible on 0.88
+  train ('remove_color', 'hollow', 'keep_largest') F1 step 1 invisible on 0.55
+  train ('keep_largest', 'swap_colors', 'recolor_by_size') F1 step 1 invisible on 1.00
+  train ('hollow', 'remove_color', 'keep_largest') F1 step 0 invisible on 0.47
+  train ('remove_color', 'fill_enclosed', 'swap_colors') F1 step 1 invisible on 0.93
+  train ('swap_colors', 'hollow', 'fill_enclosed') F1 step 1 invisible on 0.80
+  train ('recolor_by_size', 'keep_largest', 'swap_colors') F1 step 2 invisible on 1.00
+  train ('remove_color', 'swap_colors', 'hollow') F1 step 2 invisible on 0.50
+  train ('hollow', 'keep_largest', 'fill_enclosed') F1 step 0 invisible on 0.80
+  train ('fill_enclosed', 'recolor_by_size', 'keep_largest') F1 step 0 invisible on 0.95
+  train ('remove_color', 'recolor_by_size', 'fill_enclosed') F1 step 2 invisible on 0.93
+  train ('swap_colors', 'remove_color', 'hollow') F1 step 1 invisible on 0.55
+  train ('hollow', 'recolor_by_size', 'keep_largest') F1 step 0 invisible on 0.42
+  train ('swap_colors', 'remove_color', 'keep_largest') F1 step 1 invisible on 0.85
+  train ('remove_color', 'hollow', 'recolor_by_size') F1 step 1 invisible on 0.80
+  train ('hollow', 'fill_enclosed', 'swap_colors') F1 step 0 invisible on 0.82
+  train ('recolor_by_size', 'keep_largest', 'hollow') F1 step 2 invisible on 0.40
+  train ('keep_largest', 'swap_colors', 'remove_color') F1 step 2 invisible on 0.88
+  train ('remove_color', 'swap_colors', 'keep_largest') F1 step 2 invisible on 0.57
+  comp ('hollow', 'remove_color', 'recolor_by_size') F1 step 0 invisible on 0.75
+  comp ('hollow', 'fill_enclosed', 'keep_largest') F1 step 1 invisible on 1.00
+  comp ('swap_colors', 'keep_largest', 'remove_color') F1 step 2 invisible on 0.95
+  comp ('keep_largest', 'hollow', 'fill_enclosed') F1 step 1 invisible on 0.85
+  comp ('swap_colors', 'recolor_by_size', 'keep_largest') F1 step 0 invisible on 1.00
+  comp ('hollow', 'recolor_by_size', 'remove_color') F1 step 2 invisible on 1.00
+  comp ('fill_enclosed', 'swap_colors', 'recolor_by_size') F1 step 1 invisible on 1.00
+  comp ('remove_color', 'recolor_by_size', 'keep_largest') F2 reproduced by S2-t5
+  comp ('swap_colors', 'keep_largest', 'hollow') F1 step 2 invisible on 0.45
+  comp ('recolor_by_size', 'remove_color', 'fill_enclosed') F1 step 2 invisible on 0.78
+  comp ('recolor_by_size', 'fill_enclosed', 'remove_color') F1 step 2 invisible on 1.00
+  comp ('hollow', 'recolor_by_size', 'fill_enclosed') F1 step 0 invisible on 0.90
+  comp ('keep_largest', 'remove_color', 'fill_enclosed') F1 step 2 invisible on 0.80
+  comp ('hollow', 'keep_largest', 'swap_colors') F2 reproduced by S2-t9
+  comp ('keep_largest', 'remove_color', 'hollow') F1 step 1 invisible on 0.65
+  comp ('keep_largest', 'remove_color', 'swap_colors') F1 step 1 invisible on 0.50
+  comp ('fill_enclosed', 'keep_largest', 'recolor_by_size') F1 step 0 invisible on 1.00
+  comp ('fill_enclosed', 'hollow', 'keep_largest') F1 step 0 invisible on 1.00
+  comp ('fill_enclosed', 'recolor_by_size', 'hollow') F1 step 2 invisible on 0.72
+  comp ('swap_colors', 'fill_enclosed', 'hollow') F1 step 2 invisible on 0.90
+  comp ('swap_colors', 'recolor_by_size', 'remove_color') F1 step 0 invisible on 1.00
+  comp ('remove_color', 'swap_colors', 'fill_enclosed') F1 step 2 invisible on 0.88
+  comp ('recolor_by_size', 'fill_enclosed', 'hollow') F1 step 2 invisible on 0.90
+  comp ('keep_largest', 'recolor_by_size', 'swap_colors') F1 step 2 invisible on 1.00
+  comp ('recolor_by_size', 'remove_color', 'keep_largest') F1 step 1 invisible on 1.00
+  comp ('fill_enclosed', 'hollow', 'recolor_by_size') F1 step 1 invisible on 0.82
+  comp ('fill_enclosed', 'swap_colors', 'remove_color') F1 step 2 invisible on 0.55
+  comp ('recolor_by_size', 'remove_color', 'swap_colors') F1 step 2 invisible on 1.00
+  comp ('fill_enclosed', 'recolor_by_size', 'remove_color') F1 step 2 invisible on 1.00
+  comp ('fill_enclosed', 'remove_color', 'hollow') F1 step 2 invisible on 0.90
+  comp ('remove_color', 'hollow', 'swap_colors') F1 step 1 invisible on 0.60
+  comp ('recolor_by_size', 'hollow', 'swap_colors') F2 reproduced by S2-t0
+  comp ('remove_color', 'swap_colors', 'recolor_by_size') F1 step 1 invisible on 1.00
+  comp ('remove_color', 'keep_largest', 'fill_enclosed') F1 step 2 invisible on 0.90
+  comp ('swap_colors', 'keep_largest', 'recolor_by_size') F1 step 0 invisible on 1.00
+  comp ('keep_largest', 'recolor_by_size', 'remove_color') F1 step 2 invisible on 1.00
+  comp ('swap_colors', 'hollow', 'remove_color') F1 step 2 invisible on 0.57
+  comp ('recolor_by_size', 'hollow', 'fill_enclosed') F1 step 1 invisible on 1.00
+  comp ('keep_largest', 'fill_enclosed', 'hollow') F1 step 2 invisible on 0.85
+  comp ('hollow', 'swap_colors', 'recolor_by_size') F1 step 1 invisible on 1.00
+  comp ('fill_enclosed', 'remove_color', 'keep_largest') F1 step 0 invisible on 0.85
+  comp ('remove_color', 'hollow', 'keep_largest') F1 step 1 invisible on 0.60
+  comp ('keep_largest', 'swap_colors', 'recolor_by_size') F1 step 1 invisible on 1.00
+  comp ('hollow', 'remove_color', 'keep_largest') F1 step 0 invisible on 0.60
+  comp ('remove_color', 'fill_enclosed', 'swap_colors') F1 step 1 invisible on 0.88
+  comp ('swap_colors', 'hollow', 'fill_enclosed') F1 step 1 invisible on 0.82
+  comp ('recolor_by_size', 'keep_largest', 'swap_colors') F1 step 0 invisible on 0.45
+  comp ('remove_color', 'swap_colors', 'hollow') F1 step 2 invisible on 0.62
+  comp ('hollow', 'keep_largest', 'fill_enclosed') F1 step 0 invisible on 0.85
+  comp ('fill_enclosed', 'recolor_by_size', 'keep_largest') F1 step 0 invisible on 0.90
+  comp ('remove_color', 'recolor_by_size', 'fill_enclosed') F1 step 2 invisible on 0.90
+  comp ('swap_colors', 'remove_color', 'hollow') F1 step 1 invisible on 0.57
+  comp ('hollow', 'recolor_by_size', 'keep_largest') F2 reproduced by S2-t1
+  comp ('swap_colors', 'remove_color', 'keep_largest') F1 step 1 invisible on 0.45
+  comp ('remove_color', 'hollow', 'recolor_by_size') F1 step 1 invisible on 0.60
+  comp ('hollow', 'fill_enclosed', 'swap_colors') F1 step 0 invisible on 0.85
+  comp ('recolor_by_size', 'keep_largest', 'hollow') F3 duplicates S2-c10
+  comp ('keep_largest', 'swap_colors', 'remove_color') F1 step 2 invisible on 0.95
+  comp ('remove_color', 'swap_colors', 'keep_largest') F1 step 2 invisible on 0.62
+  comp ('swap_colors', 'hollow', 'recolor_by_size') F1 step 1 invisible on 0.57
+  comp ('hollow', 'swap_colors', 'fill_enclosed') F1 step 0 invisible on 0.82
+  comp ('remove_color', 'recolor_by_size', 'hollow') F1 step 2 invisible on 0.55
+  comp ('recolor_by_size', 'hollow', 'remove_color') F1 step 2 invisible on 1.00
+  comp ('swap_colors', 'hollow', 'keep_largest') F2 reproduced by S2-t2
+  comp ('hollow', 'keep_largest', 'recolor_by_size') F1 step 0 invisible on 0.40
+  comp ('hollow', 'fill_enclosed', 'recolor_by_size') F1 step 0 invisible on 0.75
+  comp ('recolor_by_size', 'remove_color', 'hollow') F1 step 1 invisible on 1.00
+  comp ('fill_enclosed', 'keep_largest', 'remove_color') F1 step 0 invisible on 1.00
+  comp ('fill_enclosed', 'keep_largest', 'hollow') F1 step 0 invisible on 1.00
+  comp ('keep_largest', 'hollow', 'remove_color') F3 duplicates S2-c13
+  comp ('remove_color', 'fill_enclosed', 'keep_largest') F1 step 1 invisible on 1.00
+  comp ('swap_colors', 'recolor_by_size', 'fill_enclosed') F1 step 0 invisible on 1.00
+  comp ('keep_largest', 'fill_enclosed', 'remove_color') F3 duplicates S2-c13
+  comp ('recolor_by_size', 'swap_colors', 'keep_largest') F3 duplicates S2-c13
+  comp ('keep_largest', 'fill_enclosed', 'recolor_by_size') F3 duplicates S2-c11
+  comp ('swap_colors', 'remove_color', 'recolor_by_size') F1 step 0 invisible on 1.00
+  comp ('swap_colors', 'fill_enclosed', 'recolor_by_size') F1 step 0 invisible on 1.00
+  comp ('fill_enclosed', 'hollow', 'swap_colors') F1 step 1 invisible on 0.82
+  comp ('remove_color', 'keep_largest', 'recolor_by_size') F1 step 0 invisible on 0.40
+  comp ('remove_color', 'fill_enclosed', 'hollow') F1 step 1 invisible on 0.93
+  comp ('remove_color', 'keep_largest', 'swap_colors') F1 step 0 invisible on 0.38
+  param ('fill_enclosed', 'keep_largest', 'swap_colors') F1 step 0 invisible on 1.00
+  param ('fill_enclosed', 'keep_largest', 'swap_colors') F1 step 0 invisible on 1.00
+  param ('fill_enclosed', 'keep_largest', 'swap_colors') F1 step 0 invisible on 1.00
+  param ('fill_enclosed', 'keep_largest', 'swap_colors') F1 step 0 invisible on 1.00
+  param ('fill_enclosed', 'keep_largest', 'swap_colors') F1 step 0 invisible on 0.90
+  param ('fill_enclosed', 'keep_largest', 'swap_colors') F1 step 0 invisible on 1.00
+  param ('fill_enclosed', 'keep_largest', 'swap_colors') F1 step 0 invisible on 1.00
+  param ('fill_enclosed', 'keep_largest', 'swap_colors') F1 step 0 invisible on 1.00
+  param ('fill_enclosed', 'keep_largest', 'swap_colors') F1 step 0 invisible on 1.00
+  param ('fill_enclosed', 'keep_largest', 'swap_colors') F1 step 0 invisible on 1.00
+  param ('fill_enclosed', 'keep_largest', 'swap_colors') F1 step 0 invisible on 1.00
+  param ('fill_enclosed', 'keep_largest', 'swap_colors') F1 step 0 invisible on 1.00
+  param ('fill_enclosed', 'keep_largest', 'swap_colors') F1 step 0 invisible on 1.00

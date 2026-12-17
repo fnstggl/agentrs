@@ -135,3 +135,30 @@ Every swarm headline was re-derived or spot-checked by the coordinator: abstenti
 0 / 989 (re-run), length gap 3.65x (re-measured by characters, excluding abstentions), simulator calibration (25.4% /
 12.90 reproduced in the agent's own run). Paid in this phase: oracle 1.44 USD, self-focus 0.36 USD. Session total 33.41
 of the 36 USD cap; the track's Anthropic ledger 190.63 of the 200 authorised. No paid call was made by any swarm agent.
+
+## 8. Three domains, one law (added after the controlled-domain and ServeLearnBench tests, 2026-12-17)
+
+The theory above predicted that transfer requires shared structure between experience and new tasks, at the
+granularity the learner stores. Two further domains tested it, each pre-registered and adversarially reviewed:
+
+| domain | measured shared structure | result (fresh vs experienced, same model and budget) |
+|---|---|---|
+| Continual-ARC held-out (ARC-AGI-2 evaluation) | q ~ 0 (0 of 1,106 family pairs) | no transfer; slightly harmful through the prompt (sections 2-6) |
+| **Compositional grid worlds** (`results/swm3/cgw`), crossover of two primitive sets, 2 worlds, 48 test families | q > 0 by construction (shared primitives), 0 exact reproductions (gated) | **existing SWM: matched - unmatched +20.8 points solved [+6.3, +35.4], +28.4 per-call correctness [+18.9, +38.3]**, replicated per world on per-call; unmatched - fresh ~0. **Learned-primitive composition search: 89.6% vs 62.5% fresh at a third of the model calls; learned library 30/48 vs a zero-shot generic library 4/48**; coverage grows with families met (1-2 -> 14-16 of 24) |
+| **ServeLearnBench** (`results/swm3/slbx`, subagent, verified), banking_l1 <-> banking_l2, -> retail_l1 | q+ (shared rules) and q- (rules the target REVISED), counted for free before any run | task-level: shared-rule tasks 0% -> 87-100%; revised-rule tasks 96-100% -> 0-6% (strong NEGATIVE transfer); no overlap (retail) no effect; irrelevant notes +0.7. Aggregate follows the mix: reverse pair +8.4 [+1.4, +15.7]; forward pair not significant, one window -12.6 |
+
+**The law (fitted, not independently forecast):** Delta ~ a (q+ - q-) + (1 - q) delta_0 - kappa: forward transfer is
+the rate a at which shared, still-valid structure is applied, minus the rate at which shared-but-revised structure is
+misapplied, minus small context costs on unrelated tasks. ARC (q+ = q- = 0), CGW (q+ > 0, q- = 0) and SLB (both) are
+three points on it.
+
+**What a generalising learner therefore needs** (each now measured, not assumed):
+1. Shared structure in the domain -- measurable in advance (cross-explanation rate, library information beyond the
+   generator's own outputs, overlap counts).
+2. Knowledge stored at the granularity of the shared structure: whole programs do not transfer to new compositions;
+   learned primitives + composition search do (CGW: +27 points over fresh at a third of the inference), and learned
+   primitives beat generic ones because experience fixes the domain's exact conventions.
+3. Revision: transferred structure must be treated as a hypothesis in the new environment and confirmed or demoted
+   by its evidence (SLB: revised rules turn transfer negative; a learner cannot tell shared from revised rules without
+   the target's own feedback). This is the Bayesian Mechanism Revision Engine's job; the next experiment is to put it
+   between memory and the agent in SLB, where the negative-transfer cases are known in advance.

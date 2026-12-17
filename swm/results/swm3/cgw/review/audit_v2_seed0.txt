@@ -1,0 +1,18 @@
+== A. exact transfer (training TRUE function reproduces the 2-demo suite) ==
+== B. functional overlap (share of the test family's instances where another family's function agrees) ==
+== C. degeneracy: share of instances where step i is invisible (dropping it changes nothing) ==
+  S1-t5 (train, rotate{'k': 1} -> upscale{'k': 3} -> crop_largest{}): {'noop': [0.38, 0.0, 0.0]}
+  S2-t6 (train, hollow{'c': 9} -> swap_colors{'a': 2, 'b': 1} -> keep_largest{}): {'noop': [0.32, 0.05, 0.05]}
+  S2-t7 (train, keep_largest{} -> swap_colors{'a': 3, 'b': 8} -> hollow{'c': 7}): {'noop': [0.12, 0.13, 0.35]}
+  S2-t8 (train, hollow{'c': 9} -> recolor_by_size{'a': 7, 'b': 2} -> swap_colors{'a': 2, 'b': 3}): {'noop': [0.3, 0.0, 0.0]}
+  S2-c11 (comp, keep_largest{} -> hollow{'c': 1} -> recolor_by_size{'a': 7, 'b': 6}): {'noop': [0.02, 0.33, 0.03]}
+  S2-c12 (comp, recolor_by_size{'a': 5, 'b': 4} -> swap_colors{'a': 5, 'b': 2} -> hollow{'c': 7}): {'noop': [0.03, 0.0, 0.32]}
+  S2-c14 (comp, keep_largest{} -> recolor_by_size{'a': 8, 'b': 1} -> hollow{'c': 2}): {'noop': [0.1, 0.1, 0.37]}
+== D. difficulty summary per set x kind (driver test pairs, reps 0/1) ==
+  S1 comp: same_shape 0.00  out_cells 131  changed(same-shape) 0.00
+  S1 param: same_shape 0.00  out_cells 411  changed(same-shape) 0.00
+  S2 comp: same_shape 1.00  out_cells 62  changed(same-shape) 0.31
+  S2 param: same_shape 1.00  out_cells 62  changed(same-shape) 0.40
+== E. related(): what each arm's prompt shows (assuming every training family stored) ==
+  S1 test families: programs shown matched 2.00 vs unmatched 0.79 per first message; matched-shown sharing >=1 primitive 48/48; param parent retrieved 5/8
+  S2 test families: programs shown matched 2.00 vs unmatched 0.50 per first message; matched-shown sharing >=1 primitive 46/48; param parent retrieved 4/8
