@@ -162,3 +162,17 @@ three points on it.
    by its evidence (SLB: revised rules turn transfer negative; a learner cannot tell shared from revised rules without
    the target's own feedback). This is the Bayesian Mechanism Revision Engine's job; the next experiment is to put it
    between memory and the agent in SLB, where the negative-transfer cases are known in advance.
+
+### 8.1 Revision-gated transfer on ServeLearnBench (pre-registered amendment 3; subagent; re-run and verified)
+Each transferred rule becomes a hypothesis with a discounted Beta status updated, after every serving block, from the
+TARGET's own graded outcomes (the target's documents cannot be the gate: every hidden rule deviates from them by
+construction). Forward pair (banking_l1 -> banking_l2, 151 tasks, 3 streams): the gate removes the negative transfer
+(revised-rule tasks 5.6% with plain notes -> 100%) while keeping most of the gain (shared-rule tasks 69% vs 87% plain),
+and is the only transfer arm with a positive whole-set effect: **+4.6 points vs fresh [+0.2, +9.1], +7.5 vs plain
+notes [+2.2, +13.1]**; the revised rule was demoted within 1-2 blocks in every stream. Reverse pair: the pre-registered
+gate FAILED (-2.2 vs fresh): a rule false in the first window and true from the second stayed hidden, because the
+evidence model ignored the failures of the alternative decision. A post-hoc fix (amendment 4, exploratory, one stream)
+counts those failures and restores the gain (+10.1 [+3.9, +16.6]) without harming the forward pair (+5.3). Learning on
+the target itself dominates once a window of its feedback exists (+23.7 forward, +43.5 reverse); transfer is worth
+most early and as a prior (gate + target learner +10.8 over target-only in the first window), and the gate must cover
+locally learned rules too (a free-text target learner kept its own stale rule and lost 23 points in W1).

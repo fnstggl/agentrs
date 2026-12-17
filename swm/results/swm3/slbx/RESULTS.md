@@ -279,3 +279,123 @@ against 100% for A. It also makes fewer tool calls (4.3-5.0 vs 8.1 per episode).
   - `chain.sh`.
 - **Results**, `results/swm3/slbx/`: `PREREG.md`, `RESULTS.md`, `analysis.json`, `analysis.md`, `overlap.json`,
   `overlap_reverse.json`. These are counts only: no task text, ids or notes.
+
+## 9. Revision-gated transfer (amendments 3 and 4; group `p3x_slbx2`, 5.87 of 12.00 USD)
+
+**Question.** Can a transferred rule be treated as a hypothesis in the new environment? It would be kept while the
+new environment's own evidence agrees with it and demoted when that evidence contradicts it. If so, the P+ gain
+should be kept and the P- loss avoided. Pre-registered as amendment 3 before any call of this group. Amendment 4 is
+an exploratory post-hoc fix, written before it ran. Numbers: `analysis_gate.md` / `analysis_gate.json`
+(`analyze_gate.py`).
+
+**The target's documents cannot be the gate (logical; no run needed).**
+- Every SLB hidden rule deviates from the documents by construction.
+- Both banking tiers print the same values on the shared axes (electronics $500; "no regional restriction").
+- So the rule behind each of the 13 forward P+ tasks AND each of the 9 P- tasks conflicts with the target documents.
+- A docs-gate therefore equals the fresh agent exactly where transfer matters.
+- The only admissible evidence that separates a still-valid rule from a revised one is the target's graded serving
+  feedback.
+
+**Mechanism (`gate.py`).**
+- One Haiku call turns the source's final notes into JSON rules: conditions over looked-up fields, an action and a
+  reason.
+- The target's serving stream runs in the official order, 12 tasks per block, with blocks never crossing a window.
+- After each block every rule is checked mechanically against the block's graded single-request episodes:
+  - the rule matches and the agent took its decision: success if the score is 100, failure if it is 0;
+  - the rule matches and another decision scored 100: failure;
+  - (amendment 4 only) the rule matches and another decision scored 0: +0.5 success.
+- The posterior is Beta(1.5 + S, 1 + F), with S and F discounted by 0.8 per block.
+- A rule is shown while its posterior mean is >= 0.5, labelled CONFIRMED or UNVERIFIED.
+- Amendment 4 also hides rules that use a field the target never exposes.
+- Each window's test tasks use the snapshot taken at the end of that window's serving.
+
+**Forward pair, banking_l1 -> banking_l2, W0+W1 (151 tasks).**
+
+| arm | P+ (13) | P- (9, all W1) | P0 (129) | whole set | vs fresh | vs plain notes |
+|---|---|---|---|---|---|---|
+| A fresh | 0.0 | 96.3 | 59.7 | 56.7 | | |
+| Bn plain notes | 87.2 | 5.6 | 53.9 | 53.9 | -2.9 [-10.0, +4.4] | |
+| Bs "different deployment" header | 64.1 | 66.7 | 56.1 | 57.4 | +0.7 | +3.5 |
+| G0 gate at time zero (rules, no target evidence yet) | 51.3 | 63.0 | 59.4 | 58.9 | +2.2 [-1.6, +6.2] | +5.1 [-0.3, +10.6] |
+| **G revision gate** (amendment 3; 3 streams) | 69.2 | **100.0** | 57.9 | **61.4** | **+4.6 [+0.2, +9.1]** | **+7.5 [+2.2, +13.1]** |
+| Gb revision gate, amendment 4 (3 streams) | **84.6** | **100.0** | 57.1 | 62.0 | +5.3 [+0.7, +10.2] | +8.2 [+2.9, +13.7] |
+| T target learning only (notes from empty) | 69.2 | 100.0 | 80.2 | **80.5** | +23.7 [+15.9, +31.6] | |
+| GT gate + target notes learner | 92.3 | 0.0 | 77.1 | 73.8 | +17.1 [+7.4, +26.6] | (vs T -6.6 [-14.6, +1.0]) |
+
+- **H7 holds.** On the P- tasks the gate scores 100.0 against plain notes' 5.6 (+94.4 [+87.0, +100]). On the P+ tasks
+  G - A = +69.2 [+51.3, +84.6].
+- **H8 holds.** Both whole-set CIs exclude 0.
+- **Over time.** In all three gate streams the revised rule (approve electronics up to $640.83) was contradicted
+  within W1's first 2-3 blocks (gS1 block 1, gS2 block 2, gS3 block 2), and it was contradicted at the window end.
+  The 0.8 discount makes it be shown again and re-demoted (gS1 block 4; gS2 blocks 6-7; gS3 blocks 5 and 7). A test snapshot taken
+  in such a block would have shown it again. The corridor rule, valid in both windows, stayed shown and was
+  CONFIRMED.
+- **P+ retention.** It is 69% with G and 85% with Gb, against plain notes' 87%. The cost is visible already at time
+  zero (G0 51%): the "hypothesis / UNVERIFIED" framing and the extraction lower how often the executor applies a
+  rule. The "different deployment" header shows the same cost (64%).
+
+**Reverse pair, banking_l2 W0 -> banking_l1 W0-W3 (178 tasks; K_notes classes).**
+
+| arm | P+ (27) | P- (6) | P0 (145) | whole set | vs fresh |
+|---|---|---|---|---|---|
+| A fresh | 0.0 | 100.0 | 59.7 | 52.0 | |
+| Bt plain notes | 100.0 | 0.0 | 55.5 | 60.4 | +8.4 [+1.4, +15.7] |
+| G0r gate at time zero | 33.3 | 50.0 | 53.1 | 50.0 | |
+| **Gr revision gate (amendment 3)** | 35.2 | 58.3 | 52.1 | 49.7 | **-2.2 [-7.0, +2.5]** |
+| Grb revision gate, amendment 4 (post hoc) | **100.0** | 25.0 | 56.5 | **62.1** | **+10.1 [+3.9, +16.6]** (vs Bt +1.7 [-2.2, +5.6]) |
+| Tr target learning only (in-domain notes at each window end) | 100.0 | 100.0 | 94.5 | **95.5** | +43.5 |
+
+- **H9 fails.** The gate improves P- over plain notes (58.3 vs 0, as predicted), but the whole set is -2.2.
+- **The cause was predicted in amendment 3.** The corridor rule is FALSE in banking_l1 W0 and TRUE from W1.
+  - The gate demoted it in W0 (6 failures).
+  - It kept it hidden through W1: there the agent's alternative (approve) fails, and amendment 3 counts that as no
+    evidence. W1 P+ fell to 7.7%.
+- **Amendment 4 repairs this** by counting that alternative failure as weak support. The corridor rule came back as
+  UNVERIFIED by W1 block 2 and was CONFIRMED by block 6. P+ was 100%, and on the forward pair nothing was lost.
+  - It is post hoc and one stream.
+  - It also lets a partly-wrong rule survive. The P- cap tasks recover only 25%: "deny above $4200" is right above
+    $5000 and wrong between, so its Beta mixes successes and failures and the rule stays shown.
+  - The gate tests rules as given. It cannot move a threshold.
+
+**What this establishes.**
+1. **Gating removes the revision harm when the revision is visible in serving feedback.** On the forward pair, P- went
+   from 6% to 100% in all three streams, and the gate beats plain transfer on the whole set (+7.5 to +8.2). It is the
+   only transfer arm with a significant positive whole-set effect over both windows (+4.6 to +5.3).
+2. **Gating costs part of the P+ gain.** Treating rules as unverified makes the executor apply them less; amendment 4
+   brought retention back to 85-100%.
+3. **The evidence model must treat the alternative's failures as evidence.** Without that, a gate cannot follow a
+   rule that disappears and comes back. This is the non-monotonic case, and it is SLB's L3 tier.
+4. **Target learning dominates once a window of target feedback exists.** T scores 80.5 against Gb's 62.0 on the
+   forward pair; Tr scores 95.5 against Grb's 62.1 on the reverse pair. Transfer is worth most before target evidence
+   accumulates, and as a prior to the target learner: GT beats T in W0 (+10.8 [0.0, +22.3]).
+5. **The gate must cover every rule, not only transferred ones.** In GT the gate correctly demoted the transferred
+   electronics rule in W1. But the free-text TARGET notes, which had learned "approve electronics up to $650" in W0
+   where it was true, were not revised: the learner blamed the same-day total instead. GT therefore scored 0% on P-
+   and fell 23 points below T in W1. The other free-text target learner (T) did revise. The free-text learner revised
+   in 1 of 2 streams; the per-rule gate revised in 6 of 6. This points to an architecture in which every rule,
+   whether transferred or learned locally, carries a per-environment, discounted Beta status updated mechanically
+   from graded outcomes.
+
+**What would make this wrong.**
+- **Few streams.** Each gate arm is one stream per source memory (3 forward, 1 reverse). T and GT are one stream each.
+- **Amendment 4 is post hoc.** It was motivated by the reverse-pair failure and tested on that pair; the forward pair
+  is only a no-harm check.
+- **Few rules.** The P+ and P- classes rest on 2-3 rules per direction.
+- **Extraction risk.** Haiku's rule extraction can misstate conditions: it turned "100 at $71.60-$832.11" into amount
+  bounds, and in the reverse pair dropped the precedence between rules. Some of the gate's P+ cost may be extraction,
+  not gating.
+- **Label effect.** The CONFIRMED / UNVERIFIED label changes how often the executor applies a rule. Part of the
+  measured effect is framing.
+- **Snapshot timing.** The 0.8 discount re-tests a demoted rule. A test snapshot taken in a re-test block shows it
+  again.
+- **Evidence supply.** The gate needs matching single-request cases in serving. Rules for rare cases or multi-part
+  forms get no evidence.
+
+**Files.**
+- `experiments/swm3/slbx/gate.py` (sha256 230b897f...)
+- `experiments/swm3/slbx/analyze_gate.py`
+- `experiments/swm3/slbx/gchain.sh`
+- `experiments/swm3/slbx/gwait.sh`
+- `results/swm3/slbx/analysis_gate.{md,json}`
+- `PREREG.md` amendments 3 and 4
+- Raw streams and snapshots: `/home/user/swm_ext/slbx_runs/gate_*`

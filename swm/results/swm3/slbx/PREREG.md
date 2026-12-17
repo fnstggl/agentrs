@@ -157,3 +157,78 @@ fixed here before they run:
    kept.
 Code: `run.py` gains the `notesscoped:` memory (sha256 3795493d6c0c06c356c584f6335f57003d17aa9957c6d5d40b54edb5d30118b7);
 `overlap_rev.py` 1340258d8d341767d41f27ee16ddb3cbb4195791e00c46c14a666c217b5c1a98.
+
+## Amendment 3 (2026-12-17; written before any call of group `p3x_slbx2`): REVISION-GATED transfer
+
+Motivation (from the core result): transfer is signed -- shared rules 0% -> 87-100%, REVISED rules 96-100% -> 0-6%.
+Claim under test: a transferred rule should be a HYPOTHESIS in the new environment, kept while the new environment's
+own evidence does not contradict it and demoted when it does.
+
+**Why the target's documents cannot be the gate (free, logical; no run).** In SLB every hidden rule is by construction
+a deviation from the documents, and the two banking tiers print the same documented values on the shared axes
+(electronics $500; "no category is restricted by merchant region"). So every transferred rule behind a P+ task AND
+every one behind a P- task conflicts with the target documents (forward pair: 13/13 P+ and 9/9 P- tasks; this is
+checked from `overlap_tasks.json` and the docs in the report). A docs-gate therefore equals the fresh agent on exactly
+the tasks where transfer matters. The only admissible evidence that can separate a still-valid from a revised rule is
+the target's graded serving feedback (`Score: n/100.`, SLB's protocol). Hidden labels are never used.
+
+**Mechanism (`experiments/swm3/slbx/gate.py`).**
+1. Extraction: one Haiku call per source memory turns the source's final notes into JSON rules (kind; conditions
+   over looked-up fields: category, region, verification, standing, amount, payee_id, today_total, added_days_ago;
+   action; reason). Frozen before the target runs.
+2. Target serving stream (official order; blocks of 12 that never cross a window, as the official runner): the
+   executor sees the rules whose posterior mean >= 0.5, labelled CONFIRMED (mean >= 0.75 and discounted successes
+   >= 1) or UNVERIFIED, under a header saying they are hypotheses tested against THIS environment's outcomes.
+3. After each block every rule is checked mechanically against the block's graded single-request episodes (facts =
+   what the agent looked up; decision = its decision call): rule matches and same decision -> success if 100, failure
+   if 0; rule matches, another decision scored 100 -> failure; another decision scored 0 -> no evidence. Multi-part
+   cases give no evidence. Posterior Beta(1.5 + S, 1 + F) (transferred rules start slightly trusted: mean 0.6), S and
+   F discounted by 0.8 per block before the block's counts are added (non-stationarity: a demoted rule with no new
+   evidence is re-tested after about 4 blocks). Hidden when mean < 0.5.
+4. Test tasks of window w use the frozen snapshot at the end of window w's serving.
+
+**Arms** (same executor, header style and analysis; existing arms re-used on the same tasks: A, Bn, Bs, Bt):
+
+| pair | arm | memory | reps |
+|---|---|---|---|
+| forward, banking_l2 W0 + W1 | G0 | bS1-3 rules, gate at time zero (all UNVERIFIED, no target feedback) | 1 per source |
+| | G | gate stream gS1-3 (bS1-3 rules) over banking_l2 W0, W1; tested with the window-end snapshot | 1 per source |
+| | T | target learning only: notes learner from empty over banking_l2 W0, W1 (ceiling reference) | 2 |
+| | GT | gate (bS1 rules) + target notes learner in the same stream | 2 |
+| reverse, banking_l1 W0-W3 | G0r | tS1 rules at time zero | 1 |
+| | Gr | gate stream over banking_l1 W0-W3 with tS1 rules | 2 |
+| | Tr | target learning only: bS1's notes at each window end (existing stream, versions 7/14/21/28) | 1 |
+
+**Primary quantities** (task-level paired bootstrap as before; P+/P-/P0 classes as before: forward K_dev, reverse
+K_notes): P+ retention = G - A on P+ (and G vs Bn); P- recovery = G - Bn on P- (and G vs A); whole set G - A and
+G - Bn per window and pooled; over time: the per-block status of the rules behind P+ and P- (`history.jsonl`).
+
+**Hypotheses / decision rules.**
+- H7 (revision): forward W1 P- tasks: G - Bn > 0 with CI > 0; AND forward P+ tasks (W0+W1): G - A > 0 with CI > 0.
+- H8 (net): forward W0+W1 whole set: G - Bn > 0 with CI > 0 and G - A > 0 with CI > 0.
+- H9 (reverse): G - Bt on the K_notes P- tasks > 0 (point) and Gr - A whole set (W0-W3) > 0 with CI > 0.
+- Reported without criterion: G0 vs Bn (structured rules vs free notes at time zero), GT vs T (does gated transfer
+  add to target learning), Gr vs Tr, rule-status trajectories. Predicted risk, stated now: in the reverse pair the
+  corridor rule is FALSE in banking_l1 W0 and TRUE from W1 (non-monotonic), so the gate is expected to demote it in W0
+  and may lose part of the W1 P+ gain until the discounted contradiction decays and the rule is re-tested.
+
+**Budget**: group `p3x_slbx2`, cap 12.00 USD; planned ~5 USD (1,336 serving + ~2,200 test episodes + 4 extraction
+calls + notes learner calls). Stop order if 10 USD is reached: G0r, G0, Tr, GT.
+
+## Amendment 4 (2026-12-17; EXPLORATORY, post hoc; written after the amendment-3 results below were seen, before any run of it)
+
+Seen: forward pair -- the gate recovers P- completely and keeps most P+ (H7, H8 hold). Reverse pair -- H9 fails, and
+the failure is the predicted non-monotonic case: the corridor rule is false in banking_l1 W0, is demoted there (6
+failures), and stays hidden through W1 where it becomes true, because while it is hidden the agent's alternative
+decision (approve) fails and the amendment-3 evidence table counts "another decision scored 0" as no evidence. Also
+seen: rules on a field the target never exposes (the same-day total, absent in banking_l1) are never tested, stay
+shown, and conflict with other rules.
+
+Two principled changes, both stated before running them (`gate.py --alt-evidence 0.5 --applicability`):
+1. Another decision scored 0 on a case the rule matches = weak support for the rule (+0.5 to S). Rationale: the
+   agent's alternative failed exactly where the rule speaks; this is the only way a demoted rule can be re-supported
+   while it is not applied.
+2. A rule is shown only if every field of its condition has been observed in at least one target episode.
+Runs: gS1b-gS3b (forward, banking_l2 W0+W1, bS1-3 rules, 1 test rep each) and gRb (reverse, banking_l1 W0-W3, tS1
+rules, 2 test reps). Expectation: reverse W1 P+ largely recovered; forward P- recovery and P+ retention unchanged.
+No criterion (post hoc); reported as exploratory next to amendment 3.

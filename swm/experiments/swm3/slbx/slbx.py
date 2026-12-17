@@ -101,11 +101,12 @@ class _OneCallChat(AnthropicChat):
 class GuardedModel:
     """``servelearnbench.llm.LLM``-compatible: complete(messages, tools=...) -> content/reasoning/tool_calls/finish."""
 
-    def __init__(self, run: str, max_tokens: int = 8000, purpose: str = "agent") -> None:
-        assert run.startswith(GROUP + "_"), run
-        inner = _OneCallChat(MODEL, run_id=run, run_cap_usd=GROUP_CAP, timeout_s=600.0)
+    def __init__(self, run: str, max_tokens: int = 8000, purpose: str = "agent", group: str = GROUP,
+                 group_cap: float = GROUP_CAP) -> None:
+        assert run.startswith(group + "_"), run
+        inner = _OneCallChat(MODEL, run_id=run, run_cap_usd=group_cap, timeout_s=600.0)
         inner._fallbacks = False
-        self.llm = GuardedChat(inner, BUDGET, log_path=None, group=GROUP, group_cap=GROUP_CAP)
+        self.llm = GuardedChat(inner, BUDGET, log_path=None, group=group, group_cap=group_cap)
         self.max_tokens = max_tokens
         self.purpose = purpose
         self.cost = 0.0
