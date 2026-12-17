@@ -166,3 +166,42 @@ condition per family (all families' sample 1 first, then sample 2); hard group c
 consistent with the pairs and right on the test input (sandbox; the experienced arm's helpers defined for E, as in the
 learner). Primary: paired difference E - F in per-family P(correct first reply), bootstrap 95% over families and sign
 test. H-strong is supported only if the interval excludes 0. Secondary: P(consistent), reply tokens.
+
+## Amendment 5 (2026-12-17, after the generalisation swarm's offline analyses, before any run of this test): ORACLE DECOMPOSITION
+
+Purpose: decide WHICH kind of knowledge could raise the generator's reachable support on unfamiliar families. Swarm
+facts: selection is saturated; re-allocation is capped near +4 points; 12 of the 22 families with a known correct
+program are reached only by Opus, never by Haiku in about 194 calls each; any prompt context so far costs about 1 point
+of per-call correctness and raises abstention. This is a DIAGNOSTIC with oracle information, not a learner.
+
+For each of the 22 D24 families with a correct program in the logs: its example pairs (at most 5) and test input;
+the baseline first message (empty state) preceded by a hint section, one wave of 5 independent Haiku 5.5 replies
+(16,000 tokens) per condition:
+* NONE: no hint (matched re-run of the baseline first message);
+* RULE: "A HINT about the rule (it may be imperfect; check it against every example):" + the RULE line of a correct
+  program of this family (an Opus program when one exists);
+* ROLES: the same wording + a rewrite of that rule naming only WHICH entities and structures matter, not what happens
+  to them (one Haiku rewrite call per family, instructed not to state the transformation);
+* MISMATCH: the same wording + the RULE line of a different family (the next family in the ordinal order).
+Outcomes per reply (sandbox, experimenter only): consistent with the pairs, right on the test, abstention.
+Reading, fixed now: on the 12 Haiku-unreachable families, P(correct | RULE) >= 20% -> the bottleneck is INDUCTION
+(identifying the rule): knowledge that conveys insight is the lever, and its transferability is a question of insight
+overlap between families; P(correct | RULE) < 5% -> the bottleneck is IMPLEMENTATION / perception-in-code: no memory of
+insights can help, only implementation capacity. ROLES - NONE measures the value of perceptual focus alone; MISMATCH -
+NONE the cost of a plausible but wrong hint. Hard group cap 1.50 USD.
+
+## Amendment 6 (2026-12-17, after the oracle decomposition, before any run of this test): SELF-FOCUS
+
+Oracle result (amendment 5; 457 of 462 replies, the last 5 MISMATCH replies refused at the 1.50 USD sub-cap): per-call
+P(correct) on the 11 Haiku-reachable families NONE 7.3% -> RULE 61.8% (+54.5 [+38.2, +72.7]) -> ROLES 34.6% (+27.3
+[+9.1, +49.1]); MISMATCH 2.0%. On the 11 Haiku-dead families NONE 0% -> RULE 10.9% (2 of 11 families) -> ROLES 10.9%.
+By the pre-registered reading the dead families are mostly IMPLEMENTATION-bound (9 of 11 stay at 0 even told the rule);
+the reachable ones are INDUCTION-bound, and correct task-specific focus alone carries half the gain.
+
+Question: can the generator produce useful focus FOR ITSELF inside the family's own search (no oracle, no cross-family
+content), i.e. does factorising induction into "what to look at" then "the program" raise per-call correctness?
+Test, same 22 families and pairs as amendment 5: stage 1, one Haiku call asks for 5 DISTINCT focus hypotheses (which
+entities / structures matter, not what happens to them), JSON list; stage 2, one program call per focus hypothesis with
+the same hint wording as ROLES. Primary: per-call P(correct) of stage-2 calls vs the matched NONE calls of amendment 5
+(family-level paired difference, bootstrap), separately for reachable and dead families; token cost reported (stage 1
+included). Supported if the reachable-family difference is > 0 with the interval excluding 0. Hard sub-cap 0.70 USD.
