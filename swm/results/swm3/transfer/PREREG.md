@@ -146,3 +146,23 @@ Primary contrast: R-exp - R-gen on per-call P(correct) (the experience effect be
 readings); secondary: R-exp - A, solve rate, charge, calls, tokens. Retention rule: R-exp - R-gen > 0 with a bootstrap
 interval over families excluding 0 on P(correct), or >= +10 points solve rate; only then is it validated on V24
 (families never run by this track) against A and R-gen, with no change to the readings or settings.
+
+## Amendment 4 (2026-12-17, after the escalation arms and the readings arms, before any run of this test)
+
+Readings outcome (amendment 3 rule): R-exp - R-gen on per-call P(correct) -0.11 points [-0.81, +0.48]: not retained;
+both reading arms are below A (R-exp - A -1.40 [-2.92, -0.36], sign p 0.016). No V24 run.
+
+Observation motivating this test (post hoc, one replicate): in the escalation arms, on the 18 families escalated in both,
+the first Opus reply was right 13 of 18 times with the experienced state vs 9 of 18 fresh (per-call difference +16.7
+points [-2.8, +36.1]). Haiku showed no such effect. Hypothesis H-strong: the experienced state's prompt knowledge (R2
+concepts and helper signatures, R3 related programs) raises the STRONG proposer's first-reply correctness on
+unfamiliar families, although the small proposer does not use it.
+
+Test (`experiments/swm3/transfer/strong_probe.py`): for each of the 24 D24 families, the instance's available example
+pairs (as the learner buys them, at most 5) and its test input; the escalation first message built by the unchanged
+`_first_message` of a frozen learner with (E) the f200r final state and (F) the empty state, so the two prompts
+differ only by the knowledge sections; one `claude-opus-5-5` reply per prompt at 12,000 tokens; 2 samples per
+condition per family (all families' sample 1 first, then sample 2); hard group cap 9.00 USD. Outcome per reply:
+consistent with the pairs and right on the test input (sandbox; the experienced arm's helpers defined for E, as in the
+learner). Primary: paired difference E - F in per-family P(correct first reply), bootstrap 95% over families and sign
+test. H-strong is supported only if the interval excludes 0. Secondary: P(consistent), reply tokens.

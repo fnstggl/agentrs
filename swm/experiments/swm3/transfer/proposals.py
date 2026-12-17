@@ -108,7 +108,10 @@ def per_family(rows: list[dict]) -> dict[str, dict]:
                   "p_right_output": sum(c["right_any"] for c in cs) / max(1, len(cs)),
                   "any_correct": float(any(c["correct"] for r in rs for c in r["calls"])),
                   "solved": sum(r["solved"] for r in rs) / len(rs),
-                  "p_calls_mech": sum(c["calls_mech"] for c in cs) / max(1, len(cs))}
+                  "p_calls_mech": sum(c["calls_mech"] for c in cs) / max(1, len(cs)),
+                  "n_strong": len(ss := [c for r in rs for c in r["calls"] if c["strong"]]),
+                  "p_correct_strong": (sum(c["correct"] for c in ss) / len(ss)) if ss else 0.0,
+                  "p_consistent_strong": (sum(c["consistent"] for c in ss) / len(ss)) if ss else 0.0}
     return out
 
 
@@ -132,7 +135,8 @@ def main() -> None:
         mlib = {m["alias"]: library_entry(m["alias"], m["code"])
                 for m in MechanismStore(json.loads(Path(g).read_text())).mechs()} if g else {}
         fams[label] = per_family(run_arm(runs.split(","), data, lib, mlib))
-    keys = ["p_consistent", "p_correct", "p_right_output", "any_correct", "solved", "p_calls_mech"]
+    keys = ["p_consistent", "p_correct", "p_right_output", "any_correct", "solved", "p_calls_mech", "n_strong",
+            "p_correct_strong", "p_consistent_strong"]
     res = {"arms": {k: {m: round(sum(v[m] for v in f.values()) / len(f), 4) for m in keys} | {"families": len(f)}
                     for k, f in fams.items()}, "pairs": {}}
     for pr in a.pair:
