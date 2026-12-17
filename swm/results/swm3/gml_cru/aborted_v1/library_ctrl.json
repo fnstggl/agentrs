@@ -1,0 +1,164 @@
+{
+ "format": "gml_cru.library/1",
+ "kind": "ctrl",
+ "schemas": [],
+ "log": [
+  {
+   "origin": "train/abm_wom/101",
+   "world_index": 1,
+   "calls": [],
+   "admitted": null,
+   "skipped": "final model not verified (prospective ratio 1.000)"
+  },
+  {
+   "origin": "train/abm_utility/102",
+   "world_index": 2,
+   "calls": [],
+   "admitted": null,
+   "skipped": "final model not verified (prospective ratio 1.026)"
+  },
+  {
+   "origin": "train/abm_congestion/103",
+   "world_index": 3,
+   "calls": [],
+   "admitted": null,
+   "skipped": "final model not verified (prospective ratio 1.169)"
+  },
+  {
+   "origin": "train/scm_additive/104",
+   "world_index": 4,
+   "calls": [
+    {
+     "attempt": 1,
+     "usd": 0.00371945,
+     "prompt_tokens": 5307,
+     "completion_tokens": 6309,
+     "verify": {
+      "admitted": false,
+      "per_world": {
+       "origin": {
+        "ratio": 0.9954713745184511,
+        "model": 0.4232869386839323,
+        "persist": 0.42521256715060535,
+        "fail_share": 0.0,
+        "error": null
+       },
+       "unseen sibling": {
+        "ratio": 1.1850287585236692,
+        "model": 0.3818941615326634,
+        "persist": 0.3222657330345588,
+        "fail_share": 0.0,
+        "error": null
+       }
+      }
+     },
+     "name": "delayed_lever_response_with_cost_regress",
+     "verdict": "rejected"
+    },
+    {
+     "attempt": 2,
+     "usd": 0.00339795,
+     "prompt_tokens": 5411,
+     "completion_tokens": 5640,
+     "verify": {
+      "admitted": false,
+      "per_world": {
+       "origin": {
+        "ratio": 1.0,
+        "model": 0.42521256715060535,
+        "persist": 0.42521256715060535,
+        "fail_share": 0.0,
+        "error": null
+       },
+       "unseen sibling": {
+        "ratio": 1.2522116735406261,
+        "model": 0.4035449128880015,
+        "persist": 0.3222657330345588,
+        "fail_share": 0.0,
+        "error": null
+       }
+      }
+     },
+     "name": "gated_lever_driver_with_persistence_fall",
+     "verdict": "rejected"
+    }
+   ],
+   "admitted": null
+  },
+  {
+   "origin": "train/scm_gate/105",
+   "world_index": 5,
+   "calls": [],
+   "admitted": null,
+   "skipped": "final model not verified (prospective ratio 1.010)"
+  },
+  {
+   "origin": "train/scm_delay/106",
+   "world_index": 6,
+   "calls": [
+    {
+     "attempt": 1,
+     "usd": 0.0018128250000000001,
+     "prompt_tokens": 4690,
+     "completion_tokens": 2650,
+     "verify": {
+      "admitted": false,
+      "per_world": {
+       "origin": {
+        "ratio": 1.3791944083049885,
+        "model": 0.38021220620848495,
+        "persist": 0.2756770212516745,
+        "fail_share": 0.0,
+        "error": null
+       },
+       "unseen sibling": {
+        "ratio": 4.206736234484182,
+        "model": 1.50827193245246,
+        "persist": 0.3585373192853391,
+        "fail_share": 0.0,
+        "error": null
+       }
+      }
+     },
+     "name": "lagged_lever_response_arx",
+     "verdict": "rejected"
+    },
+    {
+     "attempt": 2,
+     "usd": 0.0027183249999999997,
+     "prompt_tokens": 4794,
+     "completion_tokens": 4435,
+     "verify": {
+      "admitted": false,
+      "per_world": {
+       "origin": {
+        "ratio": 1.1543833106075805,
+        "model": 0.3182369524509443,
+        "persist": 0.2756770212516745,
+        "fail_share": 0.0,
+        "error": null
+       },
+       "unseen sibling": {
+        "ratio": 1.2450871569440425,
+        "model": 0.4464102115273213,
+        "persist": 0.3585373192853391,
+        "fail_share": 0.0,
+        "error": null
+       }
+      }
+     },
+     "name": "holdout_selected_lagged_response",
+     "verdict": "rejected"
+    }
+   ],
+   "admitted": null
+  },
+  {
+   "origin": "train/scm_additive/107",
+   "world_index": 7,
+   "calls": [],
+   "admitted": null,
+   "skipped": "final model not verified (prospective ratio 1.067)"
+  }
+ ]
+}

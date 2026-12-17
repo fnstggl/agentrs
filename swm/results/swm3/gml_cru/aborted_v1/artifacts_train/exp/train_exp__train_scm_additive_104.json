@@ -1,0 +1,92 @@
+{
+ "world": "train/scm_additive/104",
+ "arm": "train_exp",
+ "versions": [
+  {
+   "start": 0,
+   "call": 0,
+   "program": "def fit(history):\n    return None\n\n\ndef predict(history, settings, params):\n    return persist(history)\n"
+  },
+  {
+   "start": 6,
+   "call": 1,
+   "program": "import math\n\ndef _norm_settings(settings):\n    x = [1.0]\n    for L in SPEC[\"levers\"]:\n        name = L[\"name\"]\n        lo, hi = float(L[\"min\"]), float(L[\"max\"])\n        v = settings.get(name, L[\"default\"])\n        try:\n            v = float(v)\n        except Exception:\n            v = float(L[\"default\"])\n        span = (hi - lo) if hi > lo else 1.0\n        x.append((v - lo) / span)\n    return x\n\ndef fit(history):\n    try:\n        if not history or len(history) < 8:\n            return None\n        X = [_norm_settings(r[\"settings\"]) for r in history]\n        params = {}\n        for tgt in [\"revenue\", \"cost\"]:\n            y = [float(value(r, tgt)) for r in history]\n            b = lstsq(X, y, ridge=0.5)\n            params[tgt] = list(b)\n        return params\n    except Exception:\n        return None\n\ndef predict(history, settings, params):\n    base = persist(history)\n    if params is None or not history:\n        return base\n    try:\n        x = _norm_settings(settings)\n        out = dict(base)\n        for tgt in [\"revenue\", \"cost\"]:\n            if tgt in params:\n                pred = dot(params[tgt], x)\n                if isinstance(pred, (int, float)) and math.isfinite(pred):\n                    out[tgt] = float(pred)\n        # gauges: persistence (no reliable signal in the sparse data)\n        for g in GAUGES:\n            if g in out:\n                out[g] = float(out[g])\n        for t in TARGETS:\n            if t not in out:\n                out[t] = float(base.get(t, 0.0))\n        return out\n    except Exception:\n        return base\n"
+  },
+  {
+   "start": 12,
+   "call": 2,
+   "program": "import math\n\ndef _feat(settings):\n    x = _norm_settings(settings)\n    # x[0] is intercept; x[1..5] normalised levers in SPEC order\n    # add |su15| style nonlinearity (su15 is lever index 3 in LEVERS order)\n    try:\n        s = x[3]\n        extra = abs(2.0 * s - 1.0)\n    except Exception:\n        extra = 0.0\n    return [x[1], x[2], x[3], x[4], x[5], extra]\n\ndef _vals(rec, name):\n    try:\n        return float(value(rec, name))\n    except Exception:\n        return None\n\ndef fit(history):\n    try:\n        if not history or len(history) < 3:\n            return None\n        F = [_feat(r[\"settings\"]) for r in history]\n        params = {\"delta\": {}, \"level\": {}}\n        # delta model: response to changes in settings\n        D = []\n        for i in range(1, len(history)):\n            D.append([F[i][k] - F[i-1][k] for k in range(len(F[i]))])\n        for tgt in TARGETS:\n            ys = [_vals(r, tgt) for r in history]\n            if any(v is None for v in ys):\n                continue\n            d = [ys[i] - ys[i-1] for i in range(1, len(ys))]\n            try:\n                params[\"delta\"][tgt] = list(lstsq(D, d, ridge=0.05))\n            except Exception:\n                pass\n            if tgt in (\"revenue\", \"cost\") and len(history) >= 6:\n                try:\n                    params[\"level\"][tgt] = list(lstsq(F, ys, ridge=1.0))\n                except Exception:\n                    pass\n        return params\n    except Exception:\n        return None\n\ndef predict(history, settings, params):\n    base = persist(history)\n    if params is None or not history:\n        return base\n    try:\n        last = history[-1]\n        xl = _feat(last[\"settings\"])\n        xn = _feat(settings)\n        dx = [xn[k] - xl[k] for k in range(len(xn))]\n        out = dict(base)\n        for tgt in TARGETS:\n            lastv = _vals(last, tgt)\n            if lastv is None:\n                continue\n            pred = lastv\n            if tgt in params.get(\"delta\", {}):\n                dlt = dot(params[\"delta\"][tgt], dx)\n                if isinstance(dlt, (int, float)) and math.isfinite(dlt):\n                    if tgt in GAUGES:\n                        pred = lastv + 0.8 * dlt\n                    else:\n                        pred = lastv + dlt\n            if tgt in params.get(\"level\", {}):\n                lv = dot(params[\"level\"][tgt], xn)\n                if isinstance(lv, (int, float)) and math.isfinite(lv):\n                    pred = 0.5 * pred + 0.5 * lv\n            if math.isfinite(pred):\n                out[tgt] = float(pred)\n        for t in TARGETS:\n            if t not in out:\n                out[t] = float(base.get(t, 0.0))\n        return out\n    except Exception:\n        return base\n"
+  },
+  {
+   "start": 20,
+   "call": 3,
+   "program": "import math\n\ndef _norm(settings):\n    out = []\n    for L in SPEC[\"levers\"]:\n        lo, hi = float(L[\"min\"]), float(L[\"max\"])\n        try:\n            v = float(settings.get(L[\"name\"], L[\"default\"]))\n        except Exception:\n            v = float(L[\"default\"])\n        out.append((v - lo) / (hi - lo) if hi > lo else 0.0)\n    return out\n\ndef _feat(settings):\n    x = _norm(settings)\n    return [1.0] + x\n\ndef _vals(rec, name):\n    try:\n        return float(value(rec, name))\n    except Exception:\n        return None\n\ndef _key(settings):\n    try:\n        return tuple(round(float(settings.get(L[\"name\"], L[\"default\"])), 6) for L in SPEC[\"levers\"])\n    except Exception:\n        return None\n\ndef fit(history):\n    try:\n        if not history or len(history) < 3:\n            return None\n        F = [_feat(r[\"settings\"]) for r in history]\n        params = {\"delta\": {}, \"level\": {}, \"exact\": {}}\n        D = []\n        for i in range(1, len(history)):\n            D.append([F[i][k] - F[i-1][k] for k in range(len(F[i]))])\n        for tgt in TARGETS:\n            ys = [_vals(r, tgt) for r in history]\n            if any(v is None for v in ys):\n                continue\n            d = [ys[i] - ys[i-1] for i in range(1, len(ys))]\n            try:\n                params[\"delta\"][tgt] = list(lstsq(D, d, ridge=0.05))\n            except Exception:\n                pass\n            if len(history) >= 6:\n                try:\n                    ridge = 0.1 if tgt == \"cost\" else 1.0\n                    params[\"level\"][tgt] = list(lstsq(F, ys, ridge=ridge))\n                except Exception:\n                    pass\n        # exact-setting memory for cost (cost looks deterministic in settings)\n        ex = {}\n        for r in history:\n            k = _key(r[\"settings\"])\n            c = _vals(r, \"cost\")\n            if k is None or c is None:\n                continue\n            ex.setdefault(k, []).append(c)\n        params[\"exact\"][\"cost\"] = {k: sum(v) / len(v) for k, v in ex.items()}\n        return params\n    except Exception:\n        return None\n\ndef predict(history, settings, params):\n    base = persist(history)\n    if params is None or not history:\n        return base\n    try:\n        last = history[-1]\n        xl = _feat(last[\"settings\"])\n        xn = _feat(settings)\n        dx = [xn[k] - xl[k] for k in range(len(xn))]\n        out = dict(base)\n        key = _key(settings)\n        for tgt in TARGETS:\n            lastv = _vals(last, tgt)\n            if lastv is None:\n                continue\n            pred = lastv\n            if tgt in params.get(\"delta\", {}):\n                dlt = dot(params[\"delta\"][tgt], dx)\n                if isinstance(dlt, (int, float)) and math.isfinite(dlt):\n                    if tgt in GAUGES:\n                        pred = lastv + 0.8 * dlt\n                    else:\n                        pred = lastv + dlt\n            if tgt in params.get(\"level\", {}):\n                lv = dot(params[\"level\"][tgt], xn)\n                if isinstance(lv, (int, float)) and math.isfinite(lv):\n                    if tgt == \"cost\":\n                        pred = lv\n                    elif tgt in GAUGES:\n                        pred = 0.7 * pred + 0.3 * lv\n                    else:\n                        pred = 0.5 * pred + 0.5 * lv\n            if tgt == \"cost\":\n                ex = params.get(\"exact\", {}).get(\"cost\", {})\n                if key in ex:\n                    pred = ex[key]\n            if math.isfinite(pred):\n                out[tgt] = float(pred)\n        for t in TARGETS:\n            if t not in out:\n                out[t] = float(base.get(t, 0.0))\n        return out\n    except Exception:\n        return base\n"
+  },
+  {
+   "start": 28,
+   "call": 4,
+   "program": "import math\n\ndef _key(settings):\n    try:\n        return tuple(round(float(settings.get(L[\"name\"], L[\"default\"])), 6) for L in SPEC[\"levers\"])\n    except Exception:\n        return None\n\ndef _vals(rec, name):\n    try:\n        v = float(value(rec, name))\n        return v if math.isfinite(v) else None\n    except Exception:\n        return None\n\ndef _norm(settings):\n    out = []\n    for L in SPEC[\"levers\"]:\n        lo, hi = float(L[\"min\"]), float(L[\"max\"])\n        try:\n            v = float(settings.get(L[\"name\"], L[\"default\"]))\n        except Exception:\n            v = float(L[\"default\"])\n        out.append((v - lo) / (hi - lo) if hi > lo else 0.0)\n    return out\n\ndef _regime_avg(history, name, maxn=3):\n    # average of the last few ticks that ran at the current (most recent) settings\n    if not history:\n        return None\n    k = _key(history[-1][\"settings\"])\n    vals = []\n    for r in reversed(history):\n        if _key(r[\"settings\"]) != k:\n            break\n        v = _vals(r, name)\n        if v is None:\n            break\n        vals.append(v)\n        if len(vals) >= maxn:\n            break\n    if not vals:\n        return None\n    return sum(vals) / len(vals)\n\ndef fit(history):\n    try:\n        if not history:\n            return None\n        ex = {}\n        cs = []\n        X = []\n        for r in history:\n            k = _key(r[\"settings\"])\n            c = _vals(r, \"cost\")\n            if k is None or c is None:\n                continue\n            ex.setdefault(k, []).append(c)\n            cs.append(c)\n            X.append([1.0] + _norm(r[\"settings\"]))\n        exact = {k: sum(v) / len(v) for k, v in ex.items()}\n        coef = None\n        if len(X) >= 6:\n            try:\n                coef = list(lstsq(X, cs, ridge=0.5))\n            except Exception:\n                coef = None\n        cmax = max(cs) if cs else 0.0\n        return {\"exact\": exact, \"coef\": coef, \"cmax\": cmax}\n    except Exception:\n        return None\n\ndef predict(history, settings, params):\n    base = persist(history)\n    if not history:\n        return base\n    out = dict(base)\n    try:\n        # noisy gauges and revenue: regime average over recent ticks at current settings\n        for tgt in list(GAUGES) + [\"revenue\"]:\n            ra = _regime_avg(history, tgt)\n            if ra is not None and math.isfinite(ra):\n                out[tgt] = float(ra)\n        # cost: deterministic in settings\n        pred = None\n        if params is not None:\n            key = _key(settings)\n            exact = params.get(\"exact\", {})\n            if key in exact:\n                pred = exact[key]\n            elif params.get(\"coef\") is not None:\n                try:\n                    x = [1.0] + _norm(settings)\n                    p = dot(params[\"coef\"], x)\n                    if isinstance(p, (int, float)) and math.isfinite(p):\n                        pred = min(max(p, 0.0), 1.5 * max(params.get(\"cmax\", 0.0), 1.0))\n                except Exception:\n                    pred = None\n        if pred is not None:\n            out[\"cost\"] = float(pred)\n        for t in TARGETS:\n            if t not in out or out[t] is None or not math.isfinite(out[t]):\n                out[t] = float(base.get(t, 0.0))\n        return out\n    except Exception:\n        return base\n"
+  }
+ ],
+ "consolidation": {
+  "origin": "train/scm_additive/104",
+  "world_index": 4,
+  "calls": [
+   {
+    "attempt": 1,
+    "usd": 0.0022520749999999997,
+    "prompt_tokens": 4908,
+    "completion_tokens": 3474,
+    "verify": {
+     "admitted": false,
+     "per_world": {
+      "origin": {
+       "ratio": 1.4000816234383473,
+       "model": 0.5953323013226068,
+       "persist": 0.42521256715060535,
+       "fail_share": 0.0,
+       "error": null
+      },
+      "unseen sibling": {
+       "ratio": 1.0220471268759679,
+       "model": 0.3293707665385485,
+       "persist": 0.3222657330345588,
+       "fail_share": 0.0,
+       "error": null
+      }
+     }
+    },
+    "name": "regime_plateau_with_setting_cost_map",
+    "verdict": "rejected"
+   },
+   {
+    "attempt": 2,
+    "usd": 0.002936075,
+    "prompt_tokens": 5012,
+    "completion_tokens": 4816,
+    "verify": {
+     "admitted": false,
+     "per_world": {
+      "origin": {
+       "ratio": 0.984052472900922,
+       "model": 0.41843147821310256,
+       "persist": 0.42521256715060535,
+       "fail_share": 0.0,
+       "error": null
+      },
+      "unseen sibling": {
+       "ratio": 5.710945400960344,
+       "model": 1.8404420059608275,
+       "persist": 0.3222657330345588,
+       "fail_share": 0.0,
+       "error": null
+      }
+     }
+    },
+    "name": "adaptive_input_response_selector",
+    "verdict": "rejected"
+   }
+  ],
+  "admitted": null
+ }
+}

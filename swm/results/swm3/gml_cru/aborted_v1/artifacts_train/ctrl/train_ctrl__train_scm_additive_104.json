@@ -1,0 +1,92 @@
+{
+ "world": "train/scm_additive/104",
+ "arm": "train_ctrl",
+ "versions": [
+  {
+   "start": 0,
+   "call": 0,
+   "program": "def fit(history):\n    return None\n\n\ndef predict(history, settings, params):\n    return persist(history)\n"
+  },
+  {
+   "start": 6,
+   "call": 1,
+   "program": "import math\n\ndef _key(settings):\n    out = []\n    for lv in LEVERS:\n        try:\n            out.append(round(float(settings.get(lv, 0.0)), 3))\n        except Exception:\n            out.append(0.0)\n    return tuple(out)\n\ndef fit(history):\n    # No parametric fit: the model is a lookup of recent outcomes per settings configuration.\n    return None\n\ndef predict(history, settings, params):\n    try:\n        base = persist(history)\n    except Exception:\n        base = {}\n    try:\n        if not history or len(history) < 2:\n            return {t: float(base.get(t, 0.0)) for t in TARGETS}\n        last_key = _key(history[-1][\"settings\"])\n        key = _key(settings)\n        if key == last_key:\n            # settings unchanged: persistence is the best guess\n            return {t: float(base.get(t, 0.0)) for t in TARGETS}\n        matches = [r for r in history if _key(r[\"settings\"]) == key]\n        if not matches:\n            return {t: float(base.get(t, 0.0)) for t in TARGETS}\n        recent = matches[-3:]\n        out = {}\n        for tg in TARGETS:\n            vals = []\n            for r in recent:\n                if tg in GAUGES:\n                    v = r[\"readings\"].get(tg)\n                else:\n                    v = r.get(tg)\n                if v is not None:\n                    vals.append(float(v))\n            if vals:\n                out[tg] = sum(vals) / len(vals)\n            else:\n                out[tg] = float(base.get(tg, 0.0))\n        return out\n    except Exception:\n        return {t: float(base.get(t, 0.0)) for t in TARGETS}\n"
+  },
+  {
+   "start": 12,
+   "call": 2,
+   "program": "import math\n\ndef _scaled(settings):\n    # map each lever to [0,1] using SPEC bounds; bias term first\n    out = [1.0]\n    for lv in SPEC[\"levers\"]:\n        name = lv[\"name\"]\n        lo = float(lv[\"min\"]); hi = float(lv[\"max\"])\n        try:\n            v = float(settings.get(name, lv.get(\"default\", 0.0)))\n        except Exception:\n            v = float(lv.get(\"default\", 0.0))\n        span = hi - lo if hi > lo else 1.0\n        out.append((v - lo) / span)\n    return out\n\ndef fit(history):\n    if not history or len(history) < 6:\n        return None\n    try:\n        X = [_scaled(r[\"settings\"]) for r in history]\n        params = {}\n        for tg in TARGETS:\n            ys = []\n            for r in history:\n                if tg in GAUGES:\n                    v = r[\"readings\"].get(tg)\n                else:\n                    v = r.get(tg)\n                ys.append(float(v) if v is not None else 0.0)\n            b = lstsq(X, ys, ridge=1.0)\n            params[tg] = [float(c) for c in b]\n        return params\n    except Exception:\n        return None\n\ndef predict(history, settings, params):\n    try:\n        base = persist(history)\n    except Exception:\n        base = {}\n    base_out = {}\n    for t in TARGETS:\n        try:\n            base_out[t] = float(base.get(t, 0.0))\n        except Exception:\n            base_out[t] = 0.0\n    try:\n        if params is None or not history:\n            return base_out\n        last_settings = history[-1][\"settings\"]\n        if _scaled(last_settings) == _scaled(settings):\n            return base_out\n        x_new = _scaled(settings)\n        x_last = _scaled(last_settings)\n        alpha = 0.7\n        out = {}\n        for tg in TARGETS:\n            b = params.get(tg)\n            if b is None:\n                out[tg] = base_out[tg]\n                continue\n            delta = dot(b, x_new) - dot(b, x_last)\n            out[tg] = base_out[tg] + alpha * delta\n        return out\n    except Exception:\n        return base_out\n"
+  },
+  {
+   "start": 20,
+   "call": 3,
+   "program": "import math\n\ndef _scaled(settings):\n    # map each lever to [0,1] using SPEC bounds; bias term first\n    out = [1.0]\n    for lv in SPEC[\"levers\"]:\n        name = lv[\"name\"]\n        lo = float(lv[\"min\"]); hi = float(lv[\"max\"])\n        try:\n            v = float(settings.get(name, lv.get(\"default\", 0.0)))\n        except Exception:\n            v = float(lv.get(\"default\", 0.0))\n        span = hi - lo if hi > lo else 1.0\n        out.append((v - lo) / span)\n    return out\n\ndef _target_val(r, tg):\n    try:\n        if tg in GAUGES:\n            v = r[\"readings\"].get(tg)\n        else:\n            v = r.get(tg)\n        return float(v) if v is not None else 0.0\n    except Exception:\n        return 0.0\n\n_ALPHAS = [0.0, 0.5, 1.0]\n\ndef _std_safe(ys):\n    try:\n        s = std(ys)\n        s = float(s)\n        return s if s > 1e-9 else 1.0\n    except Exception:\n        return 1.0\n\ndef fit(history):\n    if not history or len(history) < 8:\n        return None\n    try:\n        n = len(history)\n        X = [_scaled(r[\"settings\"]) for r in history]\n        params = {}\n        for tg in TARGETS:\n            ys = [_target_val(r, tg) for r in history]\n            scale = _std_safe(ys)\n            # rolling one-step backtest to pick how much of the lever delta to use\n            errs = {a: 0.0 for a in _ALPHAS}\n            count = 0\n            for k in range(6, n):\n                Xk = X[:k]\n                yk = ys[:k]\n                try:\n                    bk = lstsq(Xk, yk, ridge=0.1)\n                except Exception:\n                    continue\n                d = dot(bk, X[k]) - dot(bk, X[k - 1])\n                for a in _ALPHAS:\n                    p = ys[k - 1] + a * d\n                    errs[a] += abs(p - ys[k]) / scale\n                count += 1\n            if count == 0:\n                best_a = 0.0\n            else:\n                best_a = min(_ALPHAS, key=lambda a: (errs[a], 0 if a == 0.0 else 1))\n            try:\n                b = lstsq(X, ys, ridge=0.1)\n                b = [float(c) for c in b]\n            except Exception:\n                b = None\n            params[tg] = (b, best_a)\n        return params\n    except Exception:\n        return None\n\ndef predict(history, settings, params):\n    try:\n        base = persist(history)\n    except Exception:\n        base = {}\n    base_out = {}\n    for t in TARGETS:\n        try:\n            base_out[t] = float(base.get(t, 0.0))\n        except Exception:\n            base_out[t] = 0.0\n    try:\n        if params is None or not history:\n            return base_out\n        last_settings = history[-1][\"settings\"]\n        x_new = _scaled(settings)\n        x_last = _scaled(last_settings)\n        if x_new == x_last:\n            return base_out\n        out = {}\n        for tg in TARGETS:\n            try:\n                pr = params.get(tg)\n                if pr is None:\n                    out[tg] = base_out[tg]\n                    continue\n                b, a = pr\n                if b is None or a == 0.0:\n                    out[tg] = base_out[tg]\n                    continue\n                delta = dot(b, x_new) - dot(b, x_last)\n                out[tg] = base_out[tg] + a * delta\n            except Exception:\n                out[tg] = base_out.get(tg, 0.0)\n        return out\n    except Exception:\n        return base_out\n"
+  },
+  {
+   "start": 28,
+   "call": 4,
+   "program": "import math\n\ndef _scaled(settings):\n    out = []\n    for lv in SPEC[\"levers\"]:\n        name = lv[\"name\"]\n        lo = float(lv[\"min\"]); hi = float(lv[\"max\"])\n        try:\n            v = float(settings.get(name, lv.get(\"default\", 0.0)))\n        except Exception:\n            v = float(lv.get(\"default\", 0.0))\n        span = hi - lo if hi > lo else 1.0\n        out.append((v - lo) / span)\n    return out\n\ndef _target_val(r, tg):\n    try:\n        if tg in GAUGES:\n            v = r[\"readings\"].get(tg)\n        else:\n            v = r.get(tg)\n        return float(v) if v is not None else 0.0\n    except Exception:\n        return 0.0\n\ndef _std_safe(ys):\n    try:\n        s = float(std(ys))\n        return s if s > 1e-9 else 1.0\n    except Exception:\n        return 1.0\n\n_CANDS = [(\"cur\", 0.5), (\"cur\", 1.0), (\"avg\", 0.5), (\"avg\", 1.0)]\n\ndef _feat(X, k, mode):\n    cur = X[k]\n    if mode == \"avg\":\n        prev = X[k - 1] if k >= 1 else cur\n        return [1.0] + [0.5 * (cur[i] + prev[i]) for i in range(1, len(cur))]\n    return [1.0] + cur[1:]\n\ndef _fit_b(X, ys, mode, end):\n    F = [_feat(X, k, mode) for k in range(end)]\n    try:\n        b = lstsq(F, ys[:end], ridge=0.1)\n        return [float(c) for c in b]\n    except Exception:\n        return None\n\ndef fit(history):\n    if not history or len(history) < 8:\n        return None\n    try:\n        n = len(history)\n        X = [_scaled(r[\"settings\"]) for r in history]\n        params = {}\n        for tg in TARGETS:\n            ys = [_target_val(r, tg) for r in history]\n            scale = _std_safe(ys)\n            errs = {c: 0.0 for c in [(\"p\", 0.0)] + _CANDS}\n            count = 0\n            for k in range(8, n):\n                bcache = {}\n                for mode in (\"cur\", \"avg\"):\n                    bcache[mode] = _fit_b(X, ys, mode, k)\n                for c in errs:\n                    mode, a = c\n                    if mode == \"p\":\n                        p = ys[k - 1]\n                    else:\n                        b = bcache.get(mode)\n                        if b is None:\n                            p = ys[k - 1]\n                        else:\n                            d = dot(b, _feat(X, k, mode)) - dot(b, _feat(X, k - 1, mode))\n                            p = ys[k - 1] + a * d\n                    errs[c] += abs(p - ys[k]) / scale\n                count += 1\n            if count == 0:\n                best = (\"p\", 0.0)\n            else:\n                best = min(errs.keys(), key=lambda c: (errs[c], 0 if c[1] == 0.0 else 1))\n            if best[1] == 0.0:\n                params[tg] = (None, \"p\", 0.0)\n            else:\n                b = _fit_b(X, ys, best[0], n)\n                params[tg] = (b, best[0], best[1])\n        return params\n    except Exception:\n        return None\n\ndef predict(history, settings, params):\n    try:\n        base = persist(history)\n    except Exception:\n        base = {}\n    base_out = {}\n    for t in TARGETS:\n        try:\n            base_out[t] = float(base.get(t, 0.0))\n        except Exception:\n            base_out[t] = 0.0\n    try:\n        if params is None or not history or len(history) < 8:\n            return base_out\n        X = [_scaled(r[\"settings\"]) for r in history]\n        n = len(history)\n        x_new = _scaled(settings)\n        # build a temporary feature set: rows 0..n-1 plus the new tick at index n\n        Xe = X + [x_new]\n        out = {}\n        for tg in TARGETS:\n            try:\n                pr = params.get(tg)\n                if pr is None:\n                    out[tg] = base_out[tg]\n                    continue\n                b, mode, a = pr\n                if b is None or a == 0.0:\n                    out[tg] = base_out[tg]\n                    continue\n                d = dot(b, _feat(Xe, n, mode)) - dot(b, _feat(Xe, n - 1, mode))\n                out[tg] = base_out[tg] + a * d\n            except Exception:\n                out[tg] = base_out.get(tg, 0.0)\n        return out\n    except Exception:\n        return base_out\n"
+  }
+ ],
+ "consolidation": {
+  "origin": "train/scm_additive/104",
+  "world_index": 4,
+  "calls": [
+   {
+    "attempt": 1,
+    "usd": 0.00371945,
+    "prompt_tokens": 5307,
+    "completion_tokens": 6309,
+    "verify": {
+     "admitted": false,
+     "per_world": {
+      "origin": {
+       "ratio": 0.9954713745184511,
+       "model": 0.4232869386839323,
+       "persist": 0.42521256715060535,
+       "fail_share": 0.0,
+       "error": null
+      },
+      "unseen sibling": {
+       "ratio": 1.1850287585236692,
+       "model": 0.3818941615326634,
+       "persist": 0.3222657330345588,
+       "fail_share": 0.0,
+       "error": null
+      }
+     }
+    },
+    "name": "delayed_lever_response_with_cost_regress",
+    "verdict": "rejected"
+   },
+   {
+    "attempt": 2,
+    "usd": 0.00339795,
+    "prompt_tokens": 5411,
+    "completion_tokens": 5640,
+    "verify": {
+     "admitted": false,
+     "per_world": {
+      "origin": {
+       "ratio": 1.0,
+       "model": 0.42521256715060535,
+       "persist": 0.42521256715060535,
+       "fail_share": 0.0,
+       "error": null
+      },
+      "unseen sibling": {
+       "ratio": 1.2522116735406261,
+       "model": 0.4035449128880015,
+       "persist": 0.3222657330345588,
+       "fail_share": 0.0,
+       "error": null
+      }
+     }
+    },
+    "name": "gated_lever_driver_with_persistence_fall",
+    "verdict": "rejected"
+   }
+  ],
+  "admitted": null
+ }
+}

@@ -105,3 +105,44 @@ reported too. Before the paid arms: a free offline COVERAGE analysis on D24's ow
 learner itself buys): how many families any schema explains fully / at >= 0.5, and how often B's routes (exact
 transfer, related programs) fire. No GML setting is changed after seeing it; if a change is wanted it is a new
 pre-registered iteration evaluated on V24.
+
+## Amendment 2 (2026-12-17, after the Phase-1 Haiku result B - A, before any ablation run): causal test of anchoring
+
+Evidence (Phase 1 traces, free analysis): in arm B, 445 of 926 replies copy >= 20% of their non-trivial program lines
+verbatim from the "related" programs that `related()` retrieved by grid statistics; such replies are consistent 0.7%
+and correct 0.2% of the time, against 10.5% and 2.8% for B's other replies and 2.8% correct for arm A. Retrieval fired
+for nearly every held-out family (the similarity threshold is almost always met). Hypothesis H-anchor: surface-feature
+retrieval of whole programs causes the proposer to anchor on irrelevant solutions, wasting about half of its calls.
+
+Arm **B-noR3**: B with route R3 (related-program retrieval) closed and everything else of B unchanged
+(`ablate.py: no_related`; unit-tested route by route), Haiku only, D24, R = 2, matched as in section 2.
+Prediction if H-anchor holds: per-call P(correct) of B-noR3 above B's (and not below A's), share of copied replies
+near A's chance level. Decision: H-anchor is supported if P(correct) B-noR3 - B > 0 with a bootstrap interval over
+families excluding 0, or, failing that, if the direction holds and the copy share falls to chance. Solve rate is
+reported but is not expected to resolve a difference of this size with 24 families.
+The rest of the ablation set (C, D, E, F, G, H) is NOT run for now: B - A shows no positive transfer to decompose,
+and each of those arms costs about 1 USD for a difference below what 24 families resolve; the trace evidence above is
+the cheaper decomposition. Helpers (R1/R2) were shown in every B instance and called by 0 of 926 replies.
+
+## Amendment 3 (2026-12-17, after Phase 1 and the GML coverage analysis, before any reading-arm run): READINGS
+
+Evidence: (1) GML coverage on D24 (`coverage_D24.json`): the 22 admitted mechanism schemas explain 0 of 24 families
+fully and 0 at >= 0.5 (mean best score 0.011); stored programs explain 0 fully (mean best 0.029). So GML arms C and D
+are, by construction, request-for-request arms A and B (nothing reaches gml_min; unit-tested) and are NOT run: the
+mechanism layer at the granularity of one schema per family does not reach unfamiliar ARC-AGI-2 families. (2) Arm A
+traces: the proposer explores about 5 independent readings per instance (later calls repair them); 2.8% of calls are
+right. Hypothesis H-read: experience can still shape WHERE the proposer searches, one level more abstract than a
+mechanism: a READING (what to segment, which relation to test) with an executable detector (`swm2.gml.readings`).
+
+Construction (one Haiku call each, no task of D24 or V24 involved): **experience readings**: K = 8 readings induced
+from the 22 mechanism schemas of the f200r final state, each detector checked on the 25 stream tasks' suites (support
+and false alarms -> prior). **Generic readings (control)**: K = 8 readings written zero-shot by the same model with no
+experience, same format, uniform prior. Use: detectors run on the new task's examples; readings ranked by (fires,
+prior); slot i of the first wave starts from reading i; nothing else of the baseline changes (unit tests).
+
+Arms (Haiku only, D24, R = 2, matched as in section 2, EMPTY SWM stores so that the reading layer is the only prior
+knowledge): **R-exp** (experience readings), **R-gen** (generic readings); A is the no-reading reference.
+Primary contrast: R-exp - R-gen on per-call P(correct) (the experience effect beyond mere diversification of starting
+readings); secondary: R-exp - A, solve rate, charge, calls, tokens. Retention rule: R-exp - R-gen > 0 with a bootstrap
+interval over families excluding 0 on P(correct), or >= +10 points solve rate; only then is it validated on V24
+(families never run by this track) against A and R-gen, with no change to the readings or settings.

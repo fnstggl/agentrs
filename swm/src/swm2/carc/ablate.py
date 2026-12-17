@@ -84,12 +84,14 @@ def apply(name: str, state: dict[str, Any] | None) -> tuple[dict[str, Any] | Non
     if name == "D_programs":              # stored programs only: R3 + R4 (each program keeps its own lib); no R1, R2
         _empty_knowledge(st)
         return st, _no_render
+    if name == "no_related":              # everything of B except R3 (related-program retrieval): R1, R2, R4 open
+        return st, _no_related
     if name == "H_related":               # related-program retrieval only: R3; no R1, R2, R4
         _empty_knowledge(st)
         return st, _chain(_no_render, _no_transfer)
     raise ValueError(f"unknown ablation {name!r}")
 
 
-NAMES = ("none", "noknow_full", "noknow_prompt", "C_knowledge", "E_helpers", "F_concepts", "D_programs", "H_related")
+NAMES = ("none", "no_related", "noknow_full", "noknow_prompt", "C_knowledge", "E_helpers", "F_concepts", "D_programs", "H_related")
 
 __all__ = ["apply", "NAMES", "TASK_LOCAL"]

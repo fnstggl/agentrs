@@ -71,6 +71,7 @@ def routes(L) -> dict:
 EXPECT = {   # R1, R2 concepts, R2 helpers, R3, R4
     "none": (1, 1, 1, 1, 1),
     "noknow_full": (0, 0, 0, 0, 0),
+    "no_related": (1, 1, 1, 0, 1),
     "noknow_prompt": (1, 0, 0, 0, 0),
     "C_knowledge": (1, 1, 1, 0, 0),
     "E_helpers": (1, 0, 1, 0, 0),

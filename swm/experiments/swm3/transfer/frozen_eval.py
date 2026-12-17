@@ -77,6 +77,7 @@ def main() -> None:
     p.add_argument("--cap", type=float, default=2.0)
     p.add_argument("--strong-cap", type=float, default=8.0)
     p.add_argument("--gml", default="", help="mechanism store (swm2.gml) for the GML layer; empty: the baseline")
+    p.add_argument("--readings", default="", help="reading store (swm2.gml.readings) for the reading-prior layer")
     p.add_argument("--fake", action="store_true")
     p.add_argument("--resume", action="store_true")
     a = p.parse_args()
@@ -98,6 +99,15 @@ def main() -> None:
             def __init__(self, llm, **kw):
                 super().__init__(llm, mech_state=mstate, **kw)
         ens_mod.EnsembleCarcLearner = Bound          # run.make_learner imports the class at call time
+    if a.readings:
+        import swm2.carc.ensemble as ens_mod
+        from swm2.gml.readings import ReadingCarcLearner
+        rstate = json.loads(Path(a.readings).read_text())
+
+        class BoundR(ReadingCarcLearner):
+            def __init__(self, llm, **kw):
+                super().__init__(llm, reading_state=rstate, **kw)
+        ens_mod.EnsembleCarcLearner = BoundR
     orig_make = R.make_learner
 
     def make_learner(args, *, arm, state, frozen, trace):
@@ -136,10 +146,12 @@ def main() -> None:
     work = Path(os.environ["CARC_WORK"]) / a.name
     meta = {"code": common.code_hashes(["experiments/swm3/transfer/frozen_eval.py",
                                         "experiments/swm3/transfer/common.py", "src/swm2/carc/ablate.py",
-                                        "src/swm2/gml/learner.py", "src/swm2/gml/mechanisms.py"]),
+                                        "src/swm2/gml/learner.py", "src/swm2/gml/mechanisms.py",
+                                        "src/swm2/gml/readings.py"]),
             "args": vars(a), "settings": {k: v for k, v in vars(ns).items() if k not in ("name",)},
             "state_sha256": h0, "state_file_sha256": (hashlib.sha256(Path(a.state).read_bytes()).hexdigest()
                                                       if a.state != "empty" else None),
+            "readings_sha256": hashlib.sha256(Path(a.readings).read_bytes()).hexdigest() if a.readings else None,
             "gml_sha256": hashlib.sha256(Path(a.gml).read_bytes()).hexdigest() if a.gml else None,
             "salt_sha256": hashlib.sha256((Path(a.salt_from) / "alias-salt").read_bytes()).hexdigest(),
             "slots_sha256": common.sha([[x.task_id, x.instance_seed] for x in s.slots]),
@@ -150,7 +162,7 @@ def main() -> None:
     t0 = time.time()
     out = R.run_one(ns, s, arm="ours", state=state, frozen=True, salt_from=Path(a.salt_from),
                     extra={"kind": "transfer:held-out", "select": a.select, "offset": a.offset,
-                           "ablation": a.ablation, "gml": bool(a.gml), "state_kind": "empty" if a.state == "empty" else "loaded",
+                           "ablation": a.ablation, "gml": bool(a.gml), "readings": bool(a.readings), "state_kind": "empty" if a.state == "empty" else "loaded",
                            "state_sha256": h0, "slots_sha256": meta["slots_sha256"],
                            "salt_sha256": meta["salt_sha256"], "strong": a.strong,
                            "code": meta["code"]})
