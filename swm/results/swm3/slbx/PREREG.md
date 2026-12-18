@@ -232,3 +232,76 @@ Two principled changes, both stated before running them (`gate.py --alt-evidence
 Runs: gS1b-gS3b (forward, banking_l2 W0+W1, bS1-3 rules, 1 test rep each) and gRb (reverse, banking_l1 W0-W3, tS1
 rules, 2 test reps). Expectation: reverse W1 P+ largely recovered; forward P- recovery and P+ retention unchanged.
 No criterion (post hoc); reported as exploratory next to amendment 3.
+
+## Amendment 5 (2026-12-17; written before any call of group `p3x_slbx3`): FORM-LEVEL transfer and acquisition speed
+
+**Question (compounding as inductive-bias learning).** Does experience make ACQUISITION of a new environment faster
+when the target's rule VALUES differ, because what transfers is the rule FORM (condition structure on looked-up
+attributes + decision + free parameters)? Gates keep or drop whole rules and cannot move a threshold (section 9).
+
+**Form memory (`forms.py`).**
+- **Extraction.** One Haiku call per source memory turns the final notes into forms of three types:
+  - *threshold* (selector, numeric field, decision above / at-or-below a FREE threshold);
+  - *set* (selector, field, decision when the value is in a FREE set);
+  - *fixed* (selector -> decision).
+  The source's values are recorded but never shown or used.
+- **Online estimation**, from the TARGET's graded single-request serving episodes only, with the discounted
+  bookkeeping of the gate (weights x 0.8 per block):
+  - *Threshold.* The above-decision scoring 100 = the amount is above the threshold (weight 1); the below-decision
+    scoring 100 = at or below (weight 1); either decision scoring 0 = weak evidence for the other side (weight 0.5).
+    Other decisions give no evidence. The estimate minimises the weighted misclassification; it is shown as the
+    bracket between the nearest supported cases on each side; a side without support is "unknown".
+  - *Set.* Member-decision scoring 100 = in (1); another decision scoring 100 = out (1); member-decision scoring 0 =
+    out (0.5); another decision scoring 0 = in (0.5). Estimated set = values with net evidence > 0.
+  - *Fixed.* The amendment-4 gate (Beta(1.5 + S, 1 + F); alternative failure +0.5).
+  - Forms on fields the target never exposes are hidden.
+- **Display.** Each form is shown with its CURRENT target estimate, or as "not yet estimated here: follow the
+  documents" before evidence.
+
+**Arms** (banking_l2 W0+W1; same streams / blocks / test protocol as section 9):
+
+| arm | memory | runs |
+|---|---|---|
+| A0 | fresh serving stream (no memory), for the paired learning curve | new: stream f0 |
+| A | fresh test arm | existing |
+| Bn | plain notes | existing |
+| Gb | amendment-4 gate | existing streams gS1b-gS3b |
+| T | target-learning-only notes learner | existing stream tT |
+| GT | gate + notes | existing stream gT1 |
+| F | form-level transfer, no notes | new: streams fS1-fS3 from bS1-3, test 1 rep each |
+| FT | forms from bS1 + target notes learner | new: stream fT1, test 2 reps |
+| Fr | reverse pair, forms from tS1 on banking_l1 W0-W3 | new: stream fR, test 1 rep (if time allows) |
+
+**Primary (compounding) measures.**
+- Acquisition on the target's SERVING stream: per-block accuracy within each window (12 tasks per block; arms
+  serve the same tasks in the same order), with paired differences over serving tasks (bootstrap over tasks).
+- Blocks-to-criterion: the first block b of a window at which the mean of blocks b..b+2 reaches 0.80 (fixed now;
+  "not reached" = 10).
+- Test scores as before: P+, P-, whole set, plus a new free class R+ (`overlap_forms.py`, computed before the
+  runs): tasks that the source form fixes only with the TARGET's parameter value (for example banking_l2 W1
+  electronics amounts between $460 and $500: the documents and the source value both approve, the truth escalates).
+
+**Decision rule (from the coordinator's definition).** Compounding is supported if ALL hold:
+- (i) F reaches criterion in fewer blocks than T in both windows (median over fS1-3), and F - T serving accuracy
+  over W0+W1 > 0 (point; CI reported);
+- (ii) F keeps the P+ gain: F - A on P+ with CI > 0, and F >= Bn - 10 points on P+;
+- (iii) F recovers revised rules better than the gate: F - Gb on P- plus R+ > 0 (point; CI reported).
+
+Reported without a criterion: FT vs T and GT, the reverse pair, and the trajectories of the electronics threshold
+and corridor-set estimates.
+
+**Stated risks.**
+- The threshold estimate is fed by the executor's own decisions; under a stale documented value it climbs one case
+  at a time.
+- 12-task blocks are noisy, and T / FT / GT are one stream each.
+
+**Budget.** `p3x_slbx3` cap 10 USD; planned ~3 USD.
+
+Pre-run notes for amendment 5 (no target run seen):
+- The free class count (`overlap_forms.py`) is R+ = 5 tasks, all in W1 (electronics, between $460 and $500).
+- First extraction: Haiku kept "overseas jewelry -> deny" as a FIXED rule. I added one sentence to the extraction
+  prompt (a rule singling out values of one attribute is a SET form over that attribute) and re-extracted once.
+  - bS1 and bS2 now carry the corridor as a set form over category.
+  - bS3 and tS1 still carry it as a fixed rule.
+  - Some category spellings are wrong ("gift_card"), so those forms never match and stay UNVERIFIED.
+  - Frozen as is. sha256 of forms.py: cf5f1fc5185f527def6259c1b7c3d02eed40877dff68972d26826895eb782b48.

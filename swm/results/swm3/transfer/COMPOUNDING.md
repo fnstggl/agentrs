@@ -114,11 +114,78 @@ Compounding through this mechanism is NOT supported; the facts HARM the generato
     harmful). Condition (ii) appears to fail at this scale; the benchmark is built so that every task needs a new
     insight.
   - ServeLearnBench: environments share rule FORMS with different parameters; the revised rules that turned transfer
-    negative are "same form, new value". Condition (ii) holds at the form level. Test running (form-level transfer
-    with parameters re-estimated from the new environment's feedback; acquisition speed as the compounding measure).
+    negative are "same form, new value". Condition (ii) holds at the form level, but only for the part of the target
+    the source's forms span (section 8).
 * **Implementation consequence.** SWM stores CONTENT (programs, helpers, concepts, notes). To compound it must store
   the BIAS explicitly, as objects that are re-instantiated on each new task: (a) a basis of verified operations with
   exact semantics + composition search (`swm2.gml.compose`: works); (b) rule FORMS with parameters re-estimated from
-  the new environment (being tested); (c) a prior over hypothesis types, which needs many same-environment tasks before
+  the new environment (tested, section 8: works on what it spans); (c) a prior over hypothesis types, which needs many same-environment tasks before
   it can be trusted. Every stored bias element must also pass the revision gate, because a shared form with a changed
   value is the main source of negative transfer.
+
+## 8. Form-level transfer on ServeLearnBench (pre-registered `results/swm3/slbx/PREREG.md` amendment 5; subagent; re-run and verified)
+
+**Mechanism** (`experiments/swm3/slbx/forms.py`):
+- One Haiku call per source memory turns its notes into rule FORMS: threshold, set and fixed rules. The source's
+  values are dropped.
+- Each free parameter is re-estimated online from the TARGET's graded serving outcomes, discounted by 0.8 per block.
+- Before any evidence, a form is shown as "not yet estimated here: follow the documents".
+
+The pair is banking_l1 -> banking_l2 (real benchmark, development scenarios only). Every arm serves the same 200
+tasks in the same order. Measures:
+- acquisition: per-block serving accuracy, and blocks to criterion (the first block at which the mean of 3 blocks
+  reaches 0.80);
+- test accuracy (151 tasks).
+
+| arm | serving W0 / W1 | blocks to criterion W0 / W1 | test: revised-value class R+ (5) | test: all |
+|---|---|---|---|---|
+| fresh | 0.64 / 0.69 | never / never | 0 | 56.7 |
+| revision gate (amendment 4) | 0.68 / 0.68 | never / never | 0 | 62.0 |
+| **forms, parameters from the target (3 streams)** | 0.66 / 0.67 | never / never | **80** | 64.0 |
+| target learning only (notes) | 0.71 / 0.86 | 6 / 2 | 100 | 80.5 |
+| forms + target notes (1 stream) | 0.71 / 0.83 | 6 / **1** | 40 | **88.1** |
+
+**Pre-registered verdict: compounding NOT supported.**
+- (i) Faster acquisition than target-only learning fails: on serving, forms minus target-only is -12.0 [-17.5, -6.5].
+- (ii) Keeping the shared-rule gain fails narrowly: 76.9 against a bar of 77.2.
+- (iii) Revised rules recovered better than the gate holds: +26.2 [+2.4, +50.0].
+- What the mechanism does, it does correctly:
+  - Re-estimated parameters land on the target's true values: electronics threshold $642-670 (truth $650; the source
+    notes said $545); limit cap $4,975-5,035 (truth $5,000).
+  - Revised-value tasks go from 0% to 80% (forward pair). In the reverse pair they go from 25% to 100%, and the whole
+    set is +22.8 [+16.3, +29.5] over fresh.
+
+**Why there is no net speed-up, from the counts** (free, from the task definitions):
+- Of the 200 serving tasks, the documents already decide 133.
+- Of the 67 hidden-practice tasks, the source's forms span **17**.
+- The other **50** follow rules that no source form names (same-day cap, travel limit, new-payee threshold).
+- On the 17 spanned tasks, forms do acquire faster: 0.83 vs 0.00 for target-only in W0 blocks 3-5 (exploratory, tiny
+  n). That is diluted by the 50 tasks where forms cannot help and a parameter estimator cannot propose a new form.
+
+### 8.1 One law across the three domains
+
+**Acquisition speed-up ≈ c · g − κ**, where:
+- c = the share of what the target must acquire that the transferred bias spans;
+- g = the per-element gain on spanned items;
+- κ = the cost of carrying it (context, misleading stale values).
+
+| domain | coverage c | observed |
+|---|---|---|
+| compositional grid worlds | high (shared operation basis, by construction) | 3-5 calls instead of 14; 89.6% vs 62.5% solved |
+| ServeLearnBench banking_l1 -> l2 | 17/67 ≈ 0.25 | g large on spanned tasks, net ≈ 0 alone; forms + local learning +7.6 [+2.0, +13.6] test vs local learning alone |
+| ARC-AGI-2 evaluation | ≈ 0 (0 of 1,106 family pairs share content; no learnable shared perception found) | ≈ 0 to negative; κ dominates |
+
+### 8.2 What it would take, at the implementation level
+
+1. **Bias objects, not content.** Store bases, forms with free parameters, and hypothesis-type priors, each
+   re-instantiated from the new environment's evidence. Built and verified: `swm2.gml.compose`, `forms.py`.
+2. **Proposal and estimation in one learner.**
+   - Transferred forms are re-estimated; the local learner may add NEW forms; conflicts are resolved by evidence, not
+     by whichever text the executor reads last.
+   - The forms + notes run showed both the gain (+7.6) and the failure: free-text notes overrode a correctly
+     re-estimated threshold, so R+ fell from 80% to 40%.
+3. **Interaction-aware evidence.** A failure informs a parameter only if no other rule explains it. The W0
+   electronics estimate drifted to about $710 (truth $650) because daily-cap failures were credited to it.
+4. **Measure where c is high, on real data.** Real-benchmark sequences where later tasks re-use earlier forms with new
+   values or compositions are candidates: Continual-ARC's other tracks, and ConceptARC (concept groups). The
+   prediction to test is speed-up ∝ c.

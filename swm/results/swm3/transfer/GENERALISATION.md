@@ -176,3 +176,21 @@ counts those failures and restores the gain (+10.1 [+3.9, +16.6]) without harmin
 the target itself dominates once a window of its feedback exists (+23.7 forward, +43.5 reverse); transfer is worth
 most early and as a prior (gate + target learner +10.8 over target-only in the first window), and the gate must cover
 locally learned rules too (a free-text target learner kept its own stale rule and lost 23 points in W1).
+
+### 8.2 Form-level transfer and acquisition speed (pre-registered amendment 5; subagent; re-run and verified)
+Rule forms are carried with their free parameters re-estimated from the target's graded outcomes. The source's
+values are never shown.
+
+**What it does:**
+- It finds the target's values: electronics $642-670 (truth $650), cap $4,975-5,035 (truth $5,000).
+- It fixes the revised-value tasks the gate cannot: 0 -> 80% forward, 25 -> 100% reverse. Reverse whole set:
+  +22.8 [+16.3, +29.5] over fresh.
+
+**What it does not do:**
+- It does not acquire the target faster than learning on the target alone: serving -12.0 [-17.5, -6.5]. Compounding
+  as pre-registered is not supported.
+- The counts say why: the source's forms span 17 of the target's 67 hidden-practice serving tasks.
+- Forms combined with a local learner gain +7.6 [+2.0, +13.6] on the test over the local learner alone (one stream,
+  exploratory).
+
+Synthesis across domains: `COMPOUNDING.md` section 8 (speed-up ≈ coverage x per-element gain - carrying cost).

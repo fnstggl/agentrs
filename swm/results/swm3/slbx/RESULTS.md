@@ -399,3 +399,149 @@ an exploratory post-hoc fix, written before it ran. Numbers: `analysis_gate.md` 
 - `results/swm3/slbx/analysis_gate.{md,json}`
 - `PREREG.md` amendments 3 and 4
 - Raw streams and snapshots: `/home/user/swm_ext/slbx_runs/gate_*`
+
+## 10. Form-level transfer and acquisition speed (amendment 5; group `p3x_slbx3`, 2.52 of 10.00 USD)
+
+**Question (compounding as inductive-bias learning).** Does source experience make ACQUISITION of a new environment
+faster when it transfers rule FORMS whose parameters are re-estimated from the target's own outcomes? A form is a
+condition structure on looked-up attributes, a decision, and FREE thresholds or sets. The values are not carried.
+Pre-registered (amendment 5) before any call of this group. Numbers: `analysis_forms.md` / `analysis_forms.json`
+(`analyze_forms.py`).
+
+**Mechanism (`forms.py`).**
+- **Extraction.** One Haiku call per source turns the final notes into forms of three types:
+  - threshold forms (e.g. "electronics, verified: amount above θ -> escalate over_limit, else approve");
+  - set forms (e.g. "overseas: category in S -> deny corridor_blocked");
+  - fixed rules.
+  The source's values are dropped.
+- **Estimation**, from the target's graded single-request serving episodes, with weights discounted by 0.8 per block:
+  - Threshold: a decision scoring 100 places the amount on that decision's side (weight 1); a decision scoring 0
+    places it weakly on the other side (weight 0.5). θ minimises the weighted misclassification.
+  - Set: membership is the net weighted evidence.
+  - Fixed: the amendment-4 gate.
+- **Display.** Each form is shown with its current estimate, or as "not yet estimated here: follow the documents".
+- **Pre-run correction.** One extraction-prompt correction was made before any target run (PREREG): Haiku first kept
+  "overseas jewelry -> deny" as a fixed rule.
+
+**Acquisition on the target's serving stream** (banking_l2, W0 then W1; 100 serving tasks per window, blocks of 12;
+every arm serves the same tasks in the same order).
+
+| arm | window-mean serving accuracy W0 / W1 | blocks to criterion (mean of 3 blocks >= 0.80), W0 / W1 |
+|---|---|---|
+| A0 fresh (no memory) | 0.64 / 0.69 | not reached / not reached |
+| Gb gate (amendment 4; 3 streams) | 0.68 / 0.68 | median not reached / not reached (one stream: 6 / 6) |
+| **F form-level transfer (3 streams)** | 0.66 / 0.67 | **not reached / not reached** (one stream: W1 5) |
+| T target learning only (notes) | 0.71 / 0.86 | **6 / 2** |
+| GT gate + target notes | 0.72 / 0.76 | not reached / 5 |
+| FT forms + target notes | 0.71 / 0.83 | 6 / **1** |
+
+Paired over the 200 serving tasks:
+- F - T = -12.0 [-17.5, -6.5]; F - A0 = 0.0 [-4.0, +4.2].
+- FT - T = -1.5 [-6.5, +3.5]; in the first 3 blocks of each window, +5.6 [-1.4, +13.9].
+
+**Test** (banking_l2 W0+W1; P+ 13, P- 9, R+ 5, P0 124). R+ is the new free class: W1 electronics amounts between
+$460 and $500. There the documents and the source VALUE both approve; only the source FORM with the TARGET's
+parameter gets them right.
+
+| arm | P+ | P- | R+ | P0 | all |
+|---|---|---|---|---|---|
+| A fresh | 0.0 | 96.3 | 0.0 | 62.1 | 56.7 |
+| Bn plain notes | 87.2 | 5.6 | 0.0 | 56.0 | 53.9 |
+| Gb gate (amendment 4) | 84.6 | 100.0 | 0.0 | 59.4 | 62.0 |
+| **F form-level** | 76.9 | 96.3 | **80.0** | 59.7 | **64.0** |
+| T target learning only | 69.2 | 100.0 | 100.0 | 79.4 | 80.5 |
+| GT gate + notes | 92.3 | 0.0 | 0.0 | 80.2 | 73.8 |
+| FT forms + notes | 69.2 | 88.9 | 40.0 | 91.9 | **88.1** |
+
+Contrasts:
+- F - A = +7.3 [+2.2, +12.6].
+- F - Bn = +10.2 [+3.9, +16.8].
+- F - Gb = +2.0 [-2.2, +6.4]; on P- and R+ together, **+26.2 [+2.4, +50.0]**.
+- FT - T = **+7.6 [+2.0, +13.6]** (P0 +12.5; R+ -60).
+- FT - GT = +14.2 [+7.6, +21.2].
+
+**Reverse pair** (forms from the banking_l2-W0 notes onto banking_l1 W0-W3, one stream, 178 tasks). Fr scores 74.7:
+
+| vs | difference |
+|---|---|
+| A | **+22.8 [+16.3, +29.5]** |
+| plain notes Bt | +14.3 [+9.3, +19.7] |
+| gate Grb | +12.6 [+7.6, +18.0] |
+| target-only learner (in-domain notes) | -20.8 |
+
+- **P+ 100%, P- 100%.** The cap form was re-estimated to $4,975-$5,035 (truth $5,000), where the gate kept only 25%.
+- **P0 +9.3 against A.** The electronics form was re-estimated to $642-$670 (truth $650), where the source notes
+  had said $545.
+
+**Pre-registered decision.** Compounding is supported only if (i), (ii) and (iii) all hold.
+- **(i) Fails decisively.** F does not reach criterion in either window (median over three streams), and F - T on
+  serving accuracy is -12.0 [-17.5, -6.5]. Form-level transfer by itself acquires no faster than a fresh agent.
+- **(ii) Fails narrowly.** F - A on P+ = +76.9 [+69.2, +84.6], but F (76.9) misses "Bn - 10" (77.2) by 0.3 points.
+- **(iii) Holds.** F beats the gate on revised rules: P- plus R+ +26.2 [+2.4, +50.0]. R+ goes from 0% to 80%, and
+  reverse P- from 25% to 100%.
+
+**Compounding, as defined, is NOT supported.**
+
+**Why it is not, mechanically.**
+1. **The source's forms cover only a small part of what the target must acquire.** Of the 200 W0+W1 serving tasks:
+
+   | serving tasks | count |
+   |---|---|
+   | the documents decide correctly | 133 |
+   | hidden; the source's forms with target parameters fix them | **17** |
+   | hidden; governed by target-only forms (same-day cap, travel limit, new-payee threshold) | **50** |
+
+   Acquisition speed over the window is bounded by those 50, which no source form names. On the 17 form-governed
+   serving tasks (exploratory; `form_tasks.py`), forms do acquire faster:
+
+   | arm | W0 | W1 |
+   |---|---|---|
+   | F | 0.50 | 0.62 |
+   | target-only learner T | 0.30 | 0.71 |
+   | fresh | 0.00 | 0.00 |
+
+   In W0 mid-window (blocks 3-5) F scores 0.83 against T's 0.00; n is tiny. Baxter's bound applies: transferred
+   bias helps only on the part of the target's hypothesis space it spans. Here that is 17 of 67 hidden serving
+   tasks.
+2. **A mechanical estimator cannot add forms.** F has no way to propose a NEW form. The target-only learner (notes)
+   can, and it wins the window.
+3. **Forms plus local learning is the combination that helps (one stream each, exploratory).** FT reaches criterion
+   in W1 one block before T (1 vs 2), ties in W0 (6 vs 6), and is +7.6 on the test. But its R+ dropped to 40%: the
+   free-text target notes override the re-estimated threshold.
+4. **The estimator's weak-evidence rule is wrong under rule interaction.** In W0 the verified-electronics threshold
+   was estimated at about $710, against a truth of $650. Some "escalate over_limit scored 0" cases failed because the
+   right answer was escalate daily_cap (another rule), not because the amount was below the threshold. In W1 it
+   recovered to $464-$486 (truth $460).
+
+**What would make this wrong.**
+- **Few streams.** F has 3 streams; FT, T, GT, Fr and A0 have one each. Blocks of 12 tasks are noisy, so a 3-block
+  criterion at 0.80 is a coarse instrument.
+- **Same-session baselines.** The T and Gb streams were run in the previous section's session (same code, earlier
+  hours).
+- **Extraction variance.** Extraction quality varies by source: one bS2 form is nonsense ("basic electronics ->
+  deny restricted_payee"), and category spellings were wrong ("gift_card").
+- **Tiny form-governed sample.** The class rests on 17 serving tasks and 5 R+ test tasks.
+- **Weak-evidence rule.** It needs rule-interaction awareness (a failure is informative about θ only if no other rule
+  could be why).
+- **Bundled hybrid.** FT gives the executor both estimated forms and free-text notes. When they disagree the
+  executor's resolution is uncontrolled.
+- **Interrupted replicate.** A container restart cut one FT W1 test replicate (38 of 77). It was resumed to 77 with
+  the same snapshot; no other effect.
+
+**What would take it over the edge (from these mechanics).**
+- The compounding claim needs a target whose hidden practice is MOSTLY spanned by source forms. Example: a sequence
+  of environments sharing most rule forms with drifting parameters, such as banking_l1 -> banking_l2 -> banking_l3 if
+  it were not sealed, or a generated family.
+- It also needs a learner that can add new forms (proposal) as well as re-estimate parameters of transferred ones
+  (estimation), with interaction-aware evidence.
+- Measure acquisition then on the spanned-versus-unspanned split. The prediction from section 5 holds at the form
+  level: acquisition speed-up = coverage of the target's hidden forms by the source's forms x the per-form gain.
+
+**Files.**
+- `experiments/swm3/slbx/forms.py` (sha256 cf5f1fc5...)
+- `experiments/swm3/slbx/overlap_forms.py`
+- `experiments/swm3/slbx/form_tasks.py`
+- `experiments/swm3/slbx/analyze_forms.py`
+- `experiments/swm3/slbx/fwait.sh`
+- `results/swm3/slbx/analysis_forms.{md,json}`
+- Raw streams: `/home/user/swm_ext/slbx_runs/forms_*`
