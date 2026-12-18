@@ -64,4 +64,57 @@ def features(pairs: list[list[Any]]) -> list[str]:
     return sorted(toks)
 
 
-__all__ = ["features"]
+def struct_vec(pairs: list[list[Any]]) -> dict[str, float]:
+    """A fixed numeric description of WHAT CHANGES between input and output (generic; used for retrieval)."""
+    import math
+    v: dict[str, float] = {}
+
+    def add(k: str, x: float) -> None:
+        v[k] = v.get(k, 0.0) + x / len(pairs)
+    for x, y in pairs:
+        hx, wx, hy, wy = len(x), len(x[0]), len(y), len(y[0])
+        add("same_shape", float((hx, wx) == (hy, wy)))
+        add("area_ratio", math.log((hy * wy) / (hx * wx)))
+        cx = {c for r in x for c in r}
+        cy = {c for r in y for c in r}
+        add("n_col_in", len(cx))
+        add("n_col_out", len(cy))
+        add("new_col", len(cy - cx))
+        add("lost_col", len(cx - cy))
+        bg = max(range(10), key=lambda c: sum(r.count(c) for r in x))
+        fx = sum(c != bg for r in x for c in r) / (hx * wx)
+        fy = sum(c != bg for r in y for c in r) / (hy * wy)
+        add("fg_in", fx)
+        add("fg_out", fy)
+        add("fg_delta", fy - fx)
+        ox, oy = _objects(x), _objects(y)
+        add("obj_in", math.log1p(ox))
+        add("obj_out", math.log1p(oy))
+        add("obj_delta", math.log1p(oy) - math.log1p(ox))
+        if (hx, wx) == (hy, wy):
+            ch = [(i, j) for i in range(hx) for j in range(wx) if x[i][j] != y[i][j]]
+            add("changed", len(ch) / (hx * wx))
+            add("to_bg", sum(y[i][j] == bg for i, j in ch) / max(1, len(ch)))
+            add("from_bg", sum(x[i][j] == bg for i, j in ch) / max(1, len(ch)))
+            add("recol", sum(x[i][j] != bg and y[i][j] != bg for i, j in ch) / max(1, len(ch)))
+    return v
+
+
+def nearest(query: dict[str, float], bank: list[dict[str, float]], k: int) -> list[tuple[int, float]]:
+    """Cosine similarity after z-scoring every feature over the bank and the query."""
+    import math
+    vs = bank + [query]
+    ks = sorted(set().union(*vs))
+    mu = {f: sum(v.get(f, 0.0) for v in vs) / len(vs) for f in ks}
+    sd = {f: math.sqrt(sum((v.get(f, 0.0) - mu[f]) ** 2 for v in vs) / len(vs)) + 1e-6 for f in ks}
+    z = [[(v.get(f, 0.0) - mu[f]) / sd[f] for f in ks] for v in vs]
+    q = z[-1]
+    nq = math.sqrt(sum(a * a for a in q)) + 1e-9
+    sims = []
+    for i, b in enumerate(z[:-1]):
+        nb = math.sqrt(sum(a * a for a in b)) + 1e-9
+        sims.append((i, sum(a * c for a, c in zip(q, b)) / (nq * nb)))
+    return sorted(sims, key=lambda t: -t[1])[:k]
+
+
+__all__ = ["features", "struct_vec", "nearest"]

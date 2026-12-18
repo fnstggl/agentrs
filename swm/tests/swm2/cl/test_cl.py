@@ -200,3 +200,19 @@ def test_object_rule_pieces_recombine_without_model_calls():
     assert r["path"] == "rule" and r["calls"] == 0 and len(chat.calls) == n, r.get("rule_search")
     assert r["rule"]["pred"] == "has_size" and r["rule"]["act"] == "delete_object"
     assert r["preds"][0][0] == outs[0]
+
+
+def test_learn_batch_matches_sequential_admission():
+    chat = ScriptedObj()
+    a1 = ContinualAgent(chat, learn=True, cfg={"base": True})
+    items = []
+    for colour, rule, key in ((1, rule_A, "A"), (4, rule_B, "B")):
+        pairs, tests, _ = grid_task(colour, rule)
+        items.append((a1.acquire(key, pairs, tests), pairs, tests))
+    outs = a1.learn_batch(items)
+    assert all(o["abstract_ok"] for o in outs)
+    assert {"has_size", "recolour_object", "is_largest", "delete_object"} <= set(a1.lib.entries)
+    assert len(a1.bank) == 2 and len(a1.episodes) == 2
+    pairs, tests, outs_c = grid_task(6, rule_C)
+    r = a1.acquire("C", pairs, tests)
+    assert r["path"] == "rule" and r["preds"][0][0] == outs_c[0]

@@ -25,7 +25,11 @@ THEMES = ["objects and connected components (finding, filtering, sorting, measur
           "geometry (cropping, bounding boxes, mirroring, rotating, scaling, tiling, symmetry, translation)",
           "colours and counting (background, colour counts, majority/minority colours, recolouring by rule)",
           "lines, rays, filling and boundaries (draw lines, extend until obstacle, flood fill, enclosed regions, "
-          "borders, moving objects until they touch something)"]
+          "borders, moving objects until they touch something)",
+          "PREDICATES over objects (kind 'predicate', the object interface): size, colour, shape, position, "
+          "orientation, holes, enclosure, relations to other objects or to the grid border",
+          "ACTIONS on one object (kind 'action', the object interface): recolour, delete, move or extend until "
+          "something stops it, fill holes, mirror, copy, outline"]
 
 SYSTEM = SYSTEM_ABSTRACT.split("Reply with ONE JSON object")[0] + (
     "Reply with ONE JSON object and nothing else:\n{\"functions\": [{\"name\": \"snake_case_name\", \"kind\": "
@@ -44,12 +48,12 @@ def parse(text: str) -> list[dict]:
         code = str(f.get("code", "")).rstrip()
         m2 = DEF.search(code)
         dom = f.get("domain") or {}
-        if not m2 or f.get("kind") not in ("stage", "helper") or not isinstance(dom, dict):
+        if not m2 or f.get("kind") not in ("stage", "helper", "objects", "predicate", "action") or not isinstance(dom, dict):
             continue
         if not all(v == "colour" or isinstance(v, list) for v in dom.values()):
             continue
         out.append({"name": m2.group(1), "kind": f["kind"], "doc": str(f.get("doc", ""))[:200], "code": code,
-                    "domain": dom if f["kind"] == "stage" else {}})
+                    "domain": dom if f["kind"] != "helper" else {}})
     return out
 
 

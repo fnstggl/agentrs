@@ -195,12 +195,15 @@ class Budget:
 
 
 def llm_stage(chat: Any, lib: Library, shown: list[str], pairs: list[list[Any]], tests: list[Any], budget: Budget,
-              *, k: int = 2, rounds: int = 5, max_tokens: int = 12000) -> dict[str, Any]:
+              *, k: int = 2, rounds: int = 5, max_tokens: int = 12000, context: str = "") -> dict[str, Any]:
     """Rounds of k parallel samples; from round 2 one slot repairs the best near-miss so far. Stops after the first
     round that yields a demo-verified program."""
     lib_src = lib.source(shown) if shown else ""
     system = SYSTEM + (LIB_NOTE.format(api=lib.api(shown)) if shown else "")
-    base = [{"role": "system", "content": system}, {"role": "user", "content": task_text(pairs, tests)}]
+    user = task_text(pairs, tests)
+    if context:
+        user = context + "\n\nTHE PUZZLE TO SOLVE NOW:\n\n" + user
+    base = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     tried: list[dict[str, Any]] = []
     for r in range(rounds):
         if budget.calls >= budget.max_calls:
@@ -221,7 +224,13 @@ def llm_stage(chat: Any, lib: Library, shown: list[str], pairs: list[list[Any]],
                 convs.append(list(base))
 
         def one(msgs: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], Any]:
-            return msgs, chat(msgs, max_tokens=max_tokens)
+            try:
+                return msgs, chat(msgs, max_tokens=max_tokens)
+            except RuntimeError as e:  # e.g. a refused request: a failed sample, never a silent retry elsewhere
+                if type(e).__name__ in ("BudgetExceeded", "ModelMismatch") or "model mismatch" in str(e):
+                    raise
+                from types import SimpleNamespace as NS
+                return msgs, NS(text="", usage=None, error=str(e)[:200])
         with ThreadPoolExecutor(max_workers=n) as ex:
             outs = list(ex.map(one, convs))
         got = []

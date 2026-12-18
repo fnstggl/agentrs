@@ -103,3 +103,132 @@ recombine), first at level B, then at C.
 
 **Falsifier.** After the full 32-task stream, the zero-call share on DEV is no larger than v1's (≈ 0.03), or accuracy
 stays below the memoryless agent.
+
+## Amendment 2 (2026-12-18): v3 (worked-example retrieval + trust-gated library)
+
+Written while the first v3 DEV runs were starting. DEV is exploratory, so no confirmatory claim rests on them.
+
+**Exploratory DEV findings that motivate v3**
+1. **v1 library at 32 tasks:** 10% of tasks solved with zero calls (19% at level B). Those solutions are mostly wrong,
+   and accuracy changes by −8.1 [−17.8, 0.0]. Each added entry is another chance for a composition to fit 2–3
+   demonstrations by accident.
+2. **v2 typed library at 32 tasks:** reuse rises (9 entries used by ≥2 tasks), and a recombined predicate + action
+   fires on an unfamiliar-group task. But in a leave-one-task-out replay only 1 of 26 experienced tasks gets a
+   zero-call solution that agrees with its verified program.
+3. **ASSISTED context** (the experimenter's labels pick 3 same-group experienced tasks: one example + verified
+   program each):
+
+   | arm | share of calls producing a verified program | calls per task |
+   |---|---|---|
+   | memoryless (2 repeats) | 0.55 / 0.60 | 2.78 |
+   | other-group context (format control) | 0.64 | — |
+   | same-group context | 0.77 | 2.26 |
+
+   Accuracy with same-group context: +2.7 [−7.0, +10.9].
+   So the right experience makes acquisition cheaper, and the bottleneck is finding it.
+4. **Label-free retrieval of same-group experience:** structural similarity gives precision@3 of 0.21 (chance 0.06).
+
+**v3 (cfg `examples=3`, `trust="calibrated"`, `base`, `api_gate="ground"`)**
+- The agent keeps a bank of its own solved tasks: one demonstration + the verified program each.
+- Before the model's first call it retrieves the 3 structurally nearest (z-scored cosine over generic change
+  descriptors) and shows them as worked examples.
+- Zero-call library solutions are accepted only for entries with ≥2 agreements in a consolidation replay; otherwise
+  the solution becomes one candidate next to the model's.
+
+**Primary measure added (more sensitive than calls in rounds of 2):** the per-call verified rate p, the share of
+model calls that produce a demonstration-verified program. Expected calls for one-at-a-time sampling are 1/p.
+Reported per task, paired, bootstrapped.
+
+**Prediction.** p rises with bank size n (8 → 16 → 32) at level B, and less at level C. Accuracy is not lower than
+the memoryless agent.
+
+## Amendment 3 (2026-12-18; written before ANY call on VAL tasks): confirmatory test of v3 on VAL
+
+**Frozen configuration** (no further change to code or prompts before the VAL runs):
+- cfg `{"base": true, "api_gate": "ground", "examples": 3, "trust": "calibrated"}`, medium effort (client default);
+- k = 2, ≤ 10 calls;
+- states `stream2_GA/snapshots/s32bc.json` and `stream2_GB/snapshots/s32bc.json`, built from the v2 streams on the
+  EXP tasks: library + prior + episodes + bank of 29 own solved tasks each + trust calibration.
+
+The code hashes are recorded in each run's meta.json.
+
+**Runs on the 32 VAL tasks (all 3 test inputs):**
+- fresh × 2 repeats;
+- v3@GA32 × 2 and v3@GB32 × 2 (crossover: each VAL task is level B for its own half's state and level C for the
+  other's);
+- secondary: v3@GA08 and v3@GA16 × 1, for the experience curve. Their snapshots get banks and calibration exactly as
+  s32 did.
+
+**Hypotheses and decision rules.** Bootstrap over tasks clustered by concept group; repeats averaged per task first.
+- **H1 (familiar concepts, accuracy).** Per-input any-of-3 accuracy, v3 (own-half state) − fresh. Supported if the
+  95% CI excludes 0 from below.
+- **H2 (north star, cost).** USD per task, v3 (own-half state) − fresh. Supported if the 95% CI is below 0.
+  Prediction from DEV: NOT supported. On DEV, v3 costs $0.008–0.009 against $0.007, because worked examples add
+  input and output tokens.
+- **H3 (unfamiliar concepts, no negative transfer).** Per-input accuracy, v3 (other-half state) − fresh. Negative
+  transfer is declared if the 95% CI lies below 0.
+- **Also reported:** calls, per-call verified rate, top-1, tokens, and paths. Experience curve: n = 8, 16, 32 (GA,
+  levels B and C).
+
+FINAL (sealed) and the official-protocol run are specified in a later amendment, before they run.
+
+## VAL result (amendment 3, as pre-registered; `val_confirmatory.json`)
+| hypothesis | estimate | verdict |
+|---|---|---|
+| H1, familiar-concept accuracy | **+7.8 points [+3.1, +13.0]** (84.9% vs 77.1%) | supported |
+| H2, cost | +$0.0013 [+0.0001, +0.0026] per task | not supported, as predicted |
+| H3, unfamiliar concepts | +7.3 [+0.5, +15.1] | no negative transfer; the effect is positive |
+
+Calls fall in both conditions: −0.31 [−0.56, −0.06] and −0.38 [−0.78, −0.03].
+The GA experience curve (n = 8, 16, 32) is flat within noise.
+
+## Amendment 4 (2026-12-18; written before any call on FINAL tasks and before the official-protocol run)
+**Configuration.** Frozen as in amendment 3. One addition: `learn_batch` (parallel abstraction calls, sequential
+merge) for the online run, tested in `tests/swm2/cl`. Group sub-cap `p4ca` raised from 20 to 26 USD, inside the
+unchanged 96 USD session cap.
+
+**(A) FINAL split, frozen crossover** (the sealed 32 tasks; unsealed only for this run and the official run).
+- Arms: fresh × 2, v3@GA32 × 2, v3@GB32 × 2.
+- Hypotheses, as on VAL:
+  - **H4:** familiar-concept accuracy gain > 0 (CI excludes 0);
+  - **H5:** negative transfer on unfamiliar concepts is declared if the CI lies below 0;
+  - **H6:** cost lower (predicted not supported).
+
+**(B) Official protocol.**
+- All 160 corpus tasks (480 test inputs), in one seeded order (`official-order`).
+- Scoring: per test input, correct if any of up to 3 predictions matches; top-1 also reported.
+- No feedback of any kind.
+- Arms:
+  - **fresh:** memoryless, every task from the empty state;
+  - **v3-online:** starts EMPTY and learns ONLINE through the 160 tasks, label-free. It is prequential: each task
+    is scored before anything is learned from it. Batches of 8 run in parallel from the same state.
+
+  The online arm uses only information any zero-shot solver also has (demonstrations and its own programs). It does
+  not use the earlier streams.
+- **Reported:** overall per-input accuracy for both arms, paired difference, prequential curves (accuracy and cost by
+  position), the FINAL-split subset, cost per input. Published systems are compared with their attempt counts and
+  base models stated; any SOTA statement must be like-for-like.
+- **Caveat stated in advance.** DEV, VAL and EXP tasks were used in development, so only the FINAL subset of the
+  official run is untouched.
+
+## FINAL result (amendment 4A, as pre-registered; `final_confirmatory.json`)
+| hypothesis | estimate | verdict |
+|---|---|---|
+| H4, familiar concepts | +4.2 points [−2.6, +10.4] (90.6% vs 86.5%) | **NOT supported** |
+| H5, unfamiliar concepts | +3.6 [−4.7, +12.5] | no negative transfer declared |
+| H6, cost | −$0.0001 [−0.0022, +0.0021] per task | not supported |
+
+The direction matches VAL: on familiar concepts 8 tasks are better and 4 worse. But the confirmatory gain does not
+replicate at significance on the sealed split, where the memoryless agent is stronger (86.5% vs 77.1% on VAL).
+
+## Amendment 5 (2026-12-18; written right after launching the runs, before seeing any of their results): levels A and D
+- **Level A** (`levelA_GA32`): the frozen v3@GA32 state on its own 32 EXP tasks, all 3 test inputs. These are new
+  instances of experienced tasks (inputs 1-2 were never scored in the stream; input 0 was). It also measures
+  retention.
+- **Level D** (`run_d.py`):
+  - Two agents learn online through GB's 32 EXP tasks, one concept group at a time (4 tasks per group, groups in a
+    seeded order), with the v3 configuration. Both see the same sequence.
+  - One starts from v3@GA32 (experienced on the other half); one starts empty.
+  - Measure: calls, USD and accuracy on the k-th task of each new group, k = 1..4.
+  - Learning new concepts faster means a steeper within-group decline for the experienced agent.
+  - Exploratory: one sequence per arm.

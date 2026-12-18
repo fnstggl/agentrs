@@ -1,0 +1,1085 @@
+{
+ "arm": "swm (EnsembleCarcLearner, unchanged; F200, claude-haiku-5-5, no escalation)",
+ "protocol": {
+  "test_input": 0,
+  "attempt_cap": 3,
+  "demo_cap": "len(train), file order",
+  "feedback": "correct/incorrect after every submission (more than the label-free arms)",
+  "split": "DEV (exploratory)"
+ },
+ "cells": {
+  "empty | all": {
+   "n": 32,
+   "solved": 0.9375,
+   "first": 0.84375,
+   "calls": 7.8125,
+   "usd": 0.012628,
+   "tokens": 33087.9375,
+   "wall": 63.528125,
+   "demos": 2.28125,
+   "transfer": 0.0
+  },
+  "empty | GA-half": {
+   "n": 16,
+   "solved": 0.9375,
+   "first": 0.875,
+   "calls": 7.0,
+   "usd": 0.010296,
+   "tokens": 26853.8125,
+   "wall": 57.15625,
+   "demos": 2.1875,
+   "transfer": 0.0
+  },
+  "empty | GB-half": {
+   "n": 16,
+   "solved": 0.9375,
+   "first": 0.8125,
+   "calls": 8.625,
+   "usd": 0.01496,
+   "tokens": 39322.0625,
+   "wall": 69.9,
+   "demos": 2.375,
+   "transfer": 0.0
+  },
+  "GA-exp | all": {
+   "n": 32,
+   "solved": 0.96875,
+   "first": 0.84375,
+   "calls": 7.625,
+   "usd": 0.013687,
+   "tokens": 51128.84375,
+   "wall": 53.803125,
+   "demos": 2.1875,
+   "transfer": 0.03125
+  },
+  "GA-exp | B (GA-half)": {
+   "n": 16,
+   "solved": 1.0,
+   "first": 0.9375,
+   "calls": 6.6875,
+   "usd": 0.010565,
+   "tokens": 39537.4375,
+   "wall": 43.3375,
+   "demos": 2.125,
+   "transfer": 0.0625
+  },
+  "GA-exp | C (GB-half)": {
+   "n": 16,
+   "solved": 0.9375,
+   "first": 0.75,
+   "calls": 8.5625,
+   "usd": 0.016809,
+   "tokens": 62720.25,
+   "wall": 64.26875,
+   "demos": 2.25,
+   "transfer": 0.0
+  },
+  "GB-exp | all": {
+   "n": 32,
+   "solved": 0.96875,
+   "first": 0.8125,
+   "calls": 8.3125,
+   "usd": 0.015462,
+   "tokens": 57565.75,
+   "wall": 64.171875,
+   "demos": 2.25,
+   "transfer": 0.03125
+  },
+  "GB-exp | B (GB-half)": {
+   "n": 16,
+   "solved": 0.9375,
+   "first": 0.75,
+   "calls": 9.4375,
+   "usd": 0.018387,
+   "tokens": 68075.6875,
+   "wall": 71.03125,
+   "demos": 2.375,
+   "transfer": 0.0625
+  },
+  "GB-exp | C (GA-half)": {
+   "n": 16,
+   "solved": 1.0,
+   "first": 0.875,
+   "calls": 7.1875,
+   "usd": 0.012538,
+   "tokens": 47055.8125,
+   "wall": 57.3125,
+   "demos": 2.125,
+   "transfer": 0.0
+  }
+ },
+ "paired": {
+  "GA-exp - empty | B (GA-half) | solved": {
+   "n": 16,
+   "n_groups": 8,
+   "mean": 0.0625,
+   "ci95_task": [
+    0.0,
+    0.1875
+   ],
+   "ci95_group": [
+    0.0,
+    0.1875
+   ]
+  },
+  "GA-exp - empty | B (GA-half) | first": {
+   "n": 16,
+   "n_groups": 8,
+   "mean": 0.0625,
+   "ci95_task": [
+    -0.125,
+    0.25
+   ],
+   "ci95_group": [
+    -0.125,
+    0.25
+   ]
+  },
+  "GA-exp - empty | B (GA-half) | calls": {
+   "n": 16,
+   "n_groups": 8,
+   "mean": -0.3125,
+   "ci95_task": [
+    -1.4375,
+    0.8125
+   ],
+   "ci95_group": [
+    -1.5,
+    0.875
+   ]
+  },
+  "GA-exp - empty | B (GA-half) | usd": {
+   "n": 16,
+   "n_groups": 8,
+   "mean": 0.000269,
+   "ci95_task": [
+    -0.001712,
+    0.002286
+   ],
+   "ci95_group": [
+    -0.001796,
+    0.002225
+   ]
+  },
+  "GA-exp - empty | C (GB-half) | solved": {
+   "n": 16,
+   "n_groups": 8,
+   "mean": 0.0,
+   "ci95_task": [
+    0.0,
+    0.0
+   ],
+   "ci95_group": [
+    0.0,
+    0.0
+   ]
+  },
+  "GA-exp - empty | C (GB-half) | first": {
+   "n": 16,
+   "n_groups": 8,
+   "mean": -0.0625,
+   "ci95_task": [
+    -0.3125,
+    0.1875
+   ],
+   "ci95_group": [
+    -0.3125,
+    0.1875
+   ]
+  },
+  "GA-exp - empty | C (GB-half) | calls": {
+   "n": 16,
+   "n_groups": 8,
+   "mean": -0.0625,
+   "ci95_task": [
+    -2.75,
+    2.375
+   ],
+   "ci95_group": [
+    -3.0,
+    2.5
+   ]
+  },
+  "GA-exp - empty | C (GB-half) | usd": {
+   "n": 16,
+   "n_groups": 8,
+   "mean": 0.001849,
+   "ci95_task": [
+    -0.005151,
+    0.008339
+   ],
+   "ci95_group": [
+    -0.005742,
+    0.008802
+   ]
+  },
+  "GA-exp - empty | all | solved": {
+   "n": 32,
+   "n_groups": 16,
+   "mean": 0.03125,
+   "ci95_task": [
+    0.0,
+    0.09375
+   ],
+   "ci95_group": [
+    0.0,
+    0.09375
+   ]
+  },
+  "GA-exp - empty | all | first": {
+   "n": 32,
+   "n_groups": 16,
+   "mean": 0.0,
+   "ci95_task": [
+    -0.1875,
+    0.15625
+   ],
+   "ci95_group": [
+    -0.15625,
+    0.15625
+   ]
+  },
+  "GA-exp - empty | all | calls": {
+   "n": 32,
+   "n_groups": 16,
+   "mean": -0.1875,
+   "ci95_task": [
+    -1.625,
+    1.15625
+   ],
+   "ci95_group": [
+    -1.84375,
+    1.28125
+   ]
+  },
+  "GA-exp - empty | all | usd": {
+   "n": 32,
+   "n_groups": 16,
+   "mean": 0.001059,
+   "ci95_task": [
+    -0.002558,
+    0.004592
+   ],
+   "ci95_group": [
+    -0.002951,
+    0.00471
+   ]
+  },
+  "GB-exp - empty | B (GB-half) | solved": {
+   "n": 16,
+   "n_groups": 8,
+   "mean": 0.0,
+   "ci95_task": [
+    0.0,
+    0.0
+   ],
+   "ci95_group": [
+    0.0,
+    0.0
+   ]
+  },
+  "GB-exp - empty | B (GB-half) | first": {
+   "n": 16,
+   "n_groups": 8,
+   "mean": -0.0625,
+   "ci95_task": [
+    -0.25,
+    0.125
+   ],
+   "ci95_group": [
+    -0.25,
+    0.125
+   ]
+  },
+  "GB-exp - empty | B (GB-half) | calls": {
+   "n": 16,
+   "n_groups": 8,
+   "mean": 0.8125,
+   "ci95_task": [
+    -0.9375,
+    2.5
+   ],
+   "ci95_group": [
+    -1.0,
+    2.4375
+   ]
+  },
+  "GB-exp - empty | B (GB-half) | usd": {
+   "n": 16,
+   "n_groups": 8,
+   "mean": 0.003426,
+   "ci95_task": [
+    -0.002665,
+    0.009613
+   ],
+   "ci95_group": [
+    -0.002872,
+    0.009292
+   ]
+  },
+  "GB-exp - empty | C (GA-half) | solved": {
+   "n": 16,
+   "n_groups": 8,
+   "mean": 0.0625,
+   "ci95_task": [
+    0.0,
+    0.1875
+   ],
+   "ci95_group": [
+    0.0,
+    0.1875
+   ]
+  },
+  "GB-exp - empty | C (GA-half) | first": {
+   "n": 16,
+   "n_groups": 8,
+   "mean": 0.0,
+   "ci95_task": [
+    -0.25,
+    0.25
+   ],
+   "ci95_group": [
+    -0.25,
+    0.25
+   ]
+  },
+  "GB-exp - empty | C (GA-half) | calls": {
+   "n": 16,
+   "n_groups": 8,
+   "mean": 0.1875,
+   "ci95_task": [
+    -1.0625,
+    1.5625
+   ],
+   "ci95_group": [
+    -1.125,
+    1.5625
+   ]
+  },
+  "GB-exp - empty | C (GA-half) | usd": {
+   "n": 16,
+   "n_groups": 8,
+   "mean": 0.002243,
+   "ci95_task": [
+    -0.000307,
+    0.00501
+   ],
+   "ci95_group": [
+    -0.000284,
+    0.005088
+   ]
+  },
+  "GB-exp - empty | all | solved": {
+   "n": 32,
+   "n_groups": 16,
+   "mean": 0.03125,
+   "ci95_task": [
+    0.0,
+    0.09375
+   ],
+   "ci95_group": [
+    0.0,
+    0.09375
+   ]
+  },
+  "GB-exp - empty | all | first": {
+   "n": 32,
+   "n_groups": 16,
+   "mean": -0.03125,
+   "ci95_task": [
+    -0.1875,
+    0.125
+   ],
+   "ci95_group": [
+    -0.1875,
+    0.125
+   ]
+  },
+  "GB-exp - empty | all | calls": {
+   "n": 32,
+   "n_groups": 16,
+   "mean": 0.5,
+   "ci95_task": [
+    -0.59375,
+    1.59375
+   ],
+   "ci95_group": [
+    -0.59375,
+    1.625
+   ]
+  },
+  "GB-exp - empty | all | usd": {
+   "n": 32,
+   "n_groups": 16,
+   "mean": 0.002835,
+   "ci95_task": [
+    -0.000535,
+    0.006254
+   ],
+   "ci95_group": [
+    -0.000465,
+    0.006167
+   ]
+  }
+ },
+ "negative_transfer": {
+  "GA-exp": {
+   "solved_lost": [],
+   "solved_gained": [
+    "InsideOutside6"
+   ]
+  },
+  "GB-exp": {
+   "solved_lost": [],
+   "solved_gained": [
+    "InsideOutside6"
+   ]
+  }
+ },
+ "per_task": {
+  "empty": {
+   "AboveBelow2": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 11.0,
+    "usd": 0.030625
+   },
+   "AboveBelow6": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.008669
+   },
+   "Center4": {
+    "solved": 1.0,
+    "first": 0.0,
+    "calls": 11.0,
+    "usd": 0.015446
+   },
+   "Center6": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.003442
+   },
+   "CleanUp10": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.003284
+   },
+   "CleanUp8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.01249
+   },
+   "CompleteShape4": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 8.0,
+    "usd": 0.009518
+   },
+   "CompleteShape8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.012958
+   },
+   "Copy5": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 10.0,
+    "usd": 0.012942
+   },
+   "Copy8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.015492
+   },
+   "Count2": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.007678
+   },
+   "Count3": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.004455
+   },
+   "ExtendToBoundary4": {
+    "solved": 1.0,
+    "first": 0.0,
+    "calls": 16.0,
+    "usd": 0.023363
+   },
+   "ExtendToBoundary6": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.002114
+   },
+   "ExtractObjects7": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.009963
+   },
+   "ExtractObjects9": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.007503
+   },
+   "FilledNotFilled2": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.004914
+   },
+   "FilledNotFilled3": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 8.0,
+    "usd": 0.010794
+   },
+   "HorizontalVertical7": {
+    "solved": 0.0,
+    "first": 0.0,
+    "calls": 18.0,
+    "usd": 0.026519
+   },
+   "HorizontalVertical8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.007792
+   },
+   "InsideOutside6": {
+    "solved": 0.0,
+    "first": 0.0,
+    "calls": 20.0,
+    "usd": 0.041358
+   },
+   "InsideOutside8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.008653
+   },
+   "MoveToBoundary3": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.00263
+   },
+   "MoveToBoundary5": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.006482
+   },
+   "Order1": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.013639
+   },
+   "Order10": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.003702
+   },
+   "SameDifferent5": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.008285
+   },
+   "SameDifferent8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 14.0,
+    "usd": 0.026445
+   },
+   "TopBottom2D3": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.001175
+   },
+   "TopBottom2D8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.006792
+   },
+   "TopBottom3D1": {
+    "solved": 1.0,
+    "first": 0.0,
+    "calls": 20.0,
+    "usd": 0.043263
+   },
+   "TopBottom3D8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 9.0,
+    "usd": 0.011709
+   }
+  },
+  "GA-exp": {
+   "AboveBelow2": {
+    "solved": 1.0,
+    "first": 0.0,
+    "calls": 20.0,
+    "usd": 0.058258
+   },
+   "AboveBelow6": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.012141
+   },
+   "Center4": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.005964
+   },
+   "Center6": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 4.0,
+    "usd": 0.003154
+   },
+   "CleanUp10": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.004017
+   },
+   "CleanUp8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.014257
+   },
+   "CompleteShape4": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.008011
+   },
+   "CompleteShape8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.011555
+   },
+   "Copy5": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 10.0,
+    "usd": 0.011246
+   },
+   "Copy8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.014152
+   },
+   "Count2": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 8.0,
+    "usd": 0.016183
+   },
+   "Count3": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.00502
+   },
+   "ExtendToBoundary4": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.008498
+   },
+   "ExtendToBoundary6": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.002849
+   },
+   "ExtractObjects7": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 9.0,
+    "usd": 0.013149
+   },
+   "ExtractObjects9": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.006919
+   },
+   "FilledNotFilled2": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.006762
+   },
+   "FilledNotFilled3": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.008999
+   },
+   "HorizontalVertical7": {
+    "solved": 0.0,
+    "first": 0.0,
+    "calls": 17.0,
+    "usd": 0.028794
+   },
+   "HorizontalVertical8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 10.0,
+    "usd": 0.019394
+   },
+   "InsideOutside6": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 20.0,
+    "usd": 0.045821
+   },
+   "InsideOutside8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.006964
+   },
+   "MoveToBoundary3": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.002785
+   },
+   "MoveToBoundary5": {
+    "solved": 1.0,
+    "first": 0.0,
+    "calls": 10.0,
+    "usd": 0.014745
+   },
+   "Order1": {
+    "solved": 1.0,
+    "first": 0.0,
+    "calls": 8.0,
+    "usd": 0.018524
+   },
+   "Order10": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.005265
+   },
+   "SameDifferent5": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.008683
+   },
+   "SameDifferent8": {
+    "solved": 1.0,
+    "first": 0.0,
+    "calls": 20.0,
+    "usd": 0.052696
+   },
+   "TopBottom2D3": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.001617
+   },
+   "TopBottom2D8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.006062
+   },
+   "TopBottom3D1": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 8.0,
+    "usd": 0.008868
+   },
+   "TopBottom3D8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.00664
+   }
+  },
+  "GB-exp": {
+   "AboveBelow2": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 18.0,
+    "usd": 0.057622
+   },
+   "AboveBelow6": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.010714
+   },
+   "Center4": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.007645
+   },
+   "Center6": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.003695
+   },
+   "CleanUp10": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.004111
+   },
+   "CleanUp8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 8.0,
+    "usd": 0.018338
+   },
+   "CompleteShape4": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 9.0,
+    "usd": 0.013928
+   },
+   "CompleteShape8": {
+    "solved": 1.0,
+    "first": 0.0,
+    "calls": 12.0,
+    "usd": 0.028865
+   },
+   "Copy5": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 10.0,
+    "usd": 0.012653
+   },
+   "Copy8": {
+    "solved": 1.0,
+    "first": 0.0,
+    "calls": 9.0,
+    "usd": 0.025766
+   },
+   "Count2": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.008876
+   },
+   "Count3": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.006766
+   },
+   "ExtendToBoundary4": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 13.0,
+    "usd": 0.02266
+   },
+   "ExtendToBoundary6": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.003671
+   },
+   "ExtractObjects7": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.005861
+   },
+   "ExtractObjects9": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.009078
+   },
+   "FilledNotFilled2": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.006916
+   },
+   "FilledNotFilled3": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.007645
+   },
+   "HorizontalVertical7": {
+    "solved": 0.0,
+    "first": 0.0,
+    "calls": 13.0,
+    "usd": 0.015809
+   },
+   "HorizontalVertical8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 9.0,
+    "usd": 0.018897
+   },
+   "InsideOutside6": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 20.0,
+    "usd": 0.04939
+   },
+   "InsideOutside8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.007308
+   },
+   "MoveToBoundary3": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.00236
+   },
+   "MoveToBoundary5": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.010009
+   },
+   "Order1": {
+    "solved": 1.0,
+    "first": 0.0,
+    "calls": 10.0,
+    "usd": 0.028713
+   },
+   "Order10": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 8.0,
+    "usd": 0.006919
+   },
+   "SameDifferent5": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.00859
+   },
+   "SameDifferent8": {
+    "solved": 1.0,
+    "first": 0.0,
+    "calls": 20.0,
+    "usd": 0.05531
+   },
+   "TopBottom2D3": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.001446
+   },
+   "TopBottom2D8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 5.0,
+    "usd": 0.007342
+   },
+   "TopBottom3D1": {
+    "solved": 1.0,
+    "first": 0.0,
+    "calls": 14.0,
+    "usd": 0.018161
+   },
+   "TopBottom3D8": {
+    "solved": 1.0,
+    "first": 1.0,
+    "calls": 8.0,
+    "usd": 0.009735
+   }
+  }
+ },
+ "streams": {
+  "stream_GA": {
+   "n": 32,
+   "solved": 0.96875,
+   "first": 0.875,
+   "calls": 7.3125,
+   "learn_calls": 0.96875,
+   "usd_solve": 0.3536,
+   "usd_learn": 0.0313,
+   "transfer": 0,
+   "complete": true,
+   "final_state": {
+    "skills_ok": 31,
+    "helpers": 24,
+    "concepts": 24,
+    "tasks_unsolved": 1
+   }
+  },
+  "stream_GB": {
+   "n": 32,
+   "solved": 0.9375,
+   "first": 0.78125,
+   "calls": 8.5,
+   "learn_calls": 1.34375,
+   "usd_solve": 0.5831,
+   "usd_learn": 0.083,
+   "transfer": 1,
+   "complete": true,
+   "final_state": {
+    "skills_ok": 30,
+    "helpers": 24,
+    "concepts": 24,
+    "tasks_unsolved": 2
+   }
+  }
+ },
+ "spend": {
+  "total_usd": 2.3879,
+  "calls": 1340,
+  "by_run": {
+   "p4ca_swm_stream_GA": {
+    "usd": 0.3849,
+    "calls": 265
+   },
+   "p4ca_swm_stream_GB": {
+    "usd": 0.6661,
+    "calls": 315
+   },
+   "p4ca_swm_test_GA": {
+    "usd": 0.438,
+    "calls": 244
+   },
+   "p4ca_swm_test_GB": {
+    "usd": 0.4948,
+    "calls": 266
+   },
+   "p4ca_swm_test_empty": {
+    "usd": 0.4041,
+    "calls": 250
+   }
+  }
+ }
+}

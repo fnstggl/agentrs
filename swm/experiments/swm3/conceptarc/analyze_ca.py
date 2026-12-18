@@ -16,7 +16,7 @@ from collections import defaultdict
 from pathlib import Path
 
 RUNS = Path("/home/user/carc/ca")
-METRICS = ["any3", "top1", "solved", "calls", "usd", "tout", "zero_call", "verified"]
+METRICS = ["any3", "top1", "solved", "calls", "usd", "tout", "zero_call", "verified", "pcv"]
 
 
 def per_task(runs: list[str]) -> dict[str, dict[str, float]]:
@@ -35,6 +35,9 @@ def per_task(runs: list[str]) -> dict[str, dict[str, float]]:
                     "tout": st.mean(x["tout"] for x in xs),
                     "zero_call": st.mean(float(x["calls"] == 0 and x["verified"]) for x in xs),
                     "verified": st.mean(float(x["verified"]) for x in xs),
+                    # per-call verified rate (share of model calls yielding a demo-verified program); zero-call = 1
+                    "pcv": st.mean((x.get("n_verified") or 0) / x["n_tried"] if x.get("n_tried") else
+                                   (1.0 if x["verified"] else 0.0) for x in xs),
                     "paths": [x["path"] for x in xs], "n": len(xs)}
     return out
 
@@ -83,7 +86,7 @@ def main() -> None:
                 continue
             d = {"arm": summary(A, tids), "base": summary(B, tids)}
             groups = {t: A[t]["group"] for t in tids}
-            for m in ("any3", "top1", "calls", "usd", "tout", "zero_call"):
+            for m in ("any3", "top1", "calls", "usd", "tout", "zero_call", "pcv"):
                 mm, lo, hi = boot({t: A[t][m] - B[t][m] for t in tids}, groups)
                 d[f"d_{m}"] = [round(mm, 4), round(lo, 4), round(hi, 4)]
             d["worse_any3"] = [t for t in tids if A[t]["any3"] < B[t]["any3"] - 1e-9]
@@ -93,7 +96,7 @@ def main() -> None:
             row["levels"][lv] = d
             print(f"{lab:14s} {lv:13s} n={len(tids):2d} any3 {d['arm']['any3']:.3f} (base {d['base']['any3']:.3f}) "
                   f"d={d['d_any3']}  calls {d['arm']['calls']:.2f} (base {d['base']['calls']:.2f}) d={d['d_calls']}  "
-                  f"usd d={d['d_usd']}  zero-call {d['arm']['zero_call']:.2f}  paths {d['paths']}")
+                  f"pcv {d['arm']['pcv']:.3f} (base {d['base']['pcv']:.3f}) d={d['d_pcv']}  zero-call {d['arm']['zero_call']:.2f}")
         res["arms"].append(row)
     if a.out:
         Path(a.out).write_text(json.dumps(res, indent=1))

@@ -188,7 +188,14 @@ def abstract(chat: Any, lib: Library, prior: Prior, *, key: str, step: int, pair
     calls = 0
     usd = 0.0
     for attempt in range(1 + repairs):
-        res = chat(msgs, max_tokens=max_tokens)
+        try:
+            res = chat(msgs, max_tokens=max_tokens)
+        except RuntimeError as e:
+            if type(e).__name__ in ("BudgetExceeded", "ModelMismatch") or "model mismatch" in str(e):
+                raise
+            log.append({"attempt": attempt, "error": str(e)[:200]})
+            calls += 1
+            break
         calls += 1
         usd += float(getattr(getattr(res, "usage", None), "cost_usd", 0.0) or 0.0)
         text = getattr(res, "text", "") or ""
