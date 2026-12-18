@@ -1,0 +1,202 @@
+"""Plumbing of the continual library learner with a scripted model ($0): solve -> abstract -> search reuse."""
+import json
+from types import SimpleNamespace as NS
+
+from swm2.cl import ContinualAgent
+from swm2.cl.features import features
+from swm2.cl.solve import vote
+
+SOLVE = "```python\ndef transform(grid):\n    return [[2 if c == 1 else c for c in r] for r in grid]\n```"
+ABSTRACT = json.dumps({
+    "functions": [{"name": "recolour", "kind": "stage", "doc": "replace one colour by another",
+                   "code": "def recolour(grid, src, dst):\n    return [[dst if c == src else c for c in r] for r in grid]",
+                   "domain": {"src": "colour", "dst": "colour"}}],
+    "transform": "def transform(grid):\n    return recolour(grid, src=1, dst=2)"})
+
+
+class Scripted:
+    def __init__(self):
+        self.calls = []
+
+    def __call__(self, msgs, max_tokens=0):
+        sys_ = msgs[0]["content"]
+        self.calls.append("abstract" if "LIBRARY of reusable" in sys_ else "solve")
+        text = ABSTRACT if "LIBRARY of reusable" in sys_ else SOLVE
+        return NS(text=text, usage=NS(cost_usd=0.001, prompt_tokens=100, completion_tokens=50))
+
+
+def task(src, dst):
+    xs = [[[0, src, 0], [src, src, 0]], [[src, 0, 0], [0, 0, src]], [[0, 0, src], [0, src, src]]]
+    f = lambda g: [[dst if c == src else c for c in r] for r in g]
+    return [[x, f(x)] for x in xs[:2]], [xs[2]], [f(xs[2])]
+
+
+def test_learn_then_search_reuse():
+    chat = Scripted()
+    ag = ContinualAgent(chat, learn=True)
+    pairs, tests, outs = task(1, 2)
+    r = ag.acquire("a", pairs, tests)
+    assert r["path"] == "llm" and r["verified"] and r["preds"][0][0] == outs[0]
+    lr = ag.learn(r, pairs, tests)
+    assert lr["abstract_ok"] and "recolour" in ag.lib.entries
+    assert ag.lib.entries["recolour"]["stats"]["used_tasks"] == ["a"]
+    # a DIFFERENT task (other colours) is solved by the composition search, with no model call
+    pairs2, tests2, outs2 = task(3, 4)
+    n = len(chat.calls)
+    r2 = ag.acquire("b", pairs2, tests2)
+    assert r2["path"] == "search" and r2["calls"] == 0 and len(chat.calls) == n
+    assert r2["preds"][0][0] == outs2[0]
+    ag.learn(r2, pairs2, tests2)
+    assert ag.lib.entries["recolour"]["stats"]["search_hits"] == 1
+    # the same task again: episodic reuse
+    r3 = ag.acquire("a", pairs, tests)
+    assert r3["path"] == "episode" and r3["calls"] == 0
+
+
+def test_memoryless_baseline_is_plain_llm():
+    chat = Scripted()
+    ag = ContinualAgent(chat, learn=False)
+    pairs, tests, outs = task(1, 2)
+    r = ag.acquire("a", pairs, tests)
+    assert r["path"] == "llm" and r["shown"] == [] and r["calls"] == 2  # one round of k=2
+    ag.learn(r, pairs, tests)
+    assert len(ag.lib) == 0 and chat.calls.count("abstract") == 0
+
+
+def test_vote_and_features():
+    p = vote([[[[1]]], [[[2]]], [[[1]]]], 1)
+    assert p[0][0] == [[1]] and p[0][1] == [[2]]
+    pairs, _, _ = task(1, 2)
+    toks = features(pairs)
+    assert "same_shape" in toks and "new_colours" in toks
+
+
+def test_ground_gate_shows_only_relevant_entries():
+    chat = Scripted()
+    ag = ContinualAgent(chat, learn=True)
+    pairs, tests, _ = task(1, 2)
+    ag.learn(ag.acquire("a", pairs, tests), pairs, tests)
+    from swm2.cl.solve import ground
+    names = list(ag.lib.entries)
+    assert ground(ag.lib, names, *task(3, 4)[:2])["recolour"] > 0          # recolouring task: relevant
+    flip = [[[[1, 0], [0, 0]], [[0, 0], [0, 1]]], [[[0, 1], [0, 0]], [[0, 0], [1, 0]]]]
+    assert ground(ag.lib, names, flip, [[[1, 0], [0, 0]]])["recolour"] == 0  # a geometric task: not relevant
+    ag2 = ContinualAgent(chat, state=ag.state(), learn=False, cfg={"api_gate": "ground", "use_search": False})
+    r = ag2.acquire("c", flip, [[[1, 0], [0, 0]]])
+    assert r["shown"] == []                                                   # memoryless prompt when nothing fits
+
+
+# ---------------------------------------------------------------- object rules: learned pieces recombine (no model)
+P_SIZE = ("def has_size(obj, objs, grid, n):\n    return len(obj) == n", "predicate", {"n": [1, 2, 3, 4]})
+P_LARGEST = ("def is_largest(obj, objs, grid):\n    return len(obj) == max(len(o) for o in objs)", "predicate", {})
+A_RECOL = ("def recolour_object(grid, obj, objs, colour):\n    g = [r[:] for r in grid]\n    for r, c, _ in obj:\n"
+           "        g[r][c] = colour\n    return g", "action", {"colour": "colour"})
+A_DELETE = ("def delete_object(grid, obj, objs):\n    g = [r[:] for r in grid]\n    for r, c, _ in obj:\n"
+            "        g[r][c] = 0\n    return g", "action", {})
+
+
+def fn(spec, doc="x"):
+    code, kind, dom = spec
+    return {"name": code.split("(")[0][4:], "kind": kind, "doc": doc, "code": code, "domain": dom}
+
+
+def grid_task(colour, rule):
+    xs = [[[colour, 0, colour, 0], [0, 0, 0, 0], [colour, colour, 0, colour], [colour, colour, 0, colour]],
+          [[0, colour, 0, 0], [0, 0, 0, 0], [colour, colour, colour, 0], [0, 0, 0, colour]],
+          [[colour, colour, 0, colour], [colour, colour, 0, 0], [0, 0, 0, 0], [0, colour, colour, 0]]]
+    if colour == 4:  # task B: a medium object that is neither size 1 nor the largest
+        xs[1] = [[colour, colour, 0, 0], [0, 0, 0, 0], [colour, colour, colour, 0], [0, 0, 0, colour]]
+    return [[x, rule(x)] for x in xs[:2]], [xs[2]], [rule(xs[2])]
+
+
+def comps(g):
+    h, w, seen, out = len(g), len(g[0]), set(), []
+    for i in range(h):
+        for j in range(w):
+            if g[i][j] and (i, j) not in seen:
+                st, cells = [(i, j)], []
+                seen.add((i, j))
+                while st:
+                    a, b = st.pop()
+                    cells.append((a, b))
+                    for da, db in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        x, y = a + da, b + db
+                        if 0 <= x < h and 0 <= y < w and (x, y) not in seen and g[x][y] == g[a][b]:
+                            seen.add((x, y))
+                            st.append((x, y))
+                out.append(cells)
+    return out
+
+
+def rule_A(g):  # size-1 objects -> colour 2
+    g2 = [r[:] for r in g]
+    for o in comps(g):
+        if len(o) == 1:
+            for r, c in o:
+                g2[r][c] = 2
+    return g2
+
+
+def rule_B(g):  # delete the largest object
+    g2 = [r[:] for r in g]
+    os_ = comps(g)
+    m = max(len(o) for o in os_)
+    for o in os_:
+        if len(o) == m:
+            for r, c in o:
+                g2[r][c] = 0
+    return g2
+
+
+def rule_C(g):  # delete size-1 objects: a NEW combination of A's predicate and B's action
+    g2 = [r[:] for r in g]
+    for o in comps(g):
+        if len(o) == 1:
+            for r, c in o:
+                g2[r][c] = 0
+    return g2
+
+
+class ScriptedObj:
+    """Answers by the task's colour: 1 -> task A, 4 -> task B (never used for C: C must need no call)."""
+
+    def __init__(self):
+        self.calls = []
+
+    def __call__(self, msgs, max_tokens=0):
+        user = msgs[1]["content"]
+        a = "\n1" in user or "1\n" in user
+        if "LIBRARY of reusable" in msgs[0]["content"]:
+            self.calls.append("abstract")
+            if a:
+                body = {"functions": [fn(P_SIZE), fn(A_RECOL)], "transform": "def transform(grid):\n    return apply_rule("
+                        "grid, objects_by_colour_4, has_size, recolour_object, {}, {'n': 1}, {'colour': 2})"}
+            else:
+                body = {"functions": [fn(P_LARGEST), fn(A_DELETE)], "transform": "def transform(grid):\n    return "
+                        "apply_rule(grid, objects_by_colour_4, is_largest, delete_object)"}
+            text = json.dumps(body)
+        else:
+            self.calls.append("solve")
+            import inspect
+            src = inspect.getsource(comps) + "\n" + inspect.getsource(rule_A if a else rule_B)
+            text = "```python\n" + src + f"\ndef transform(grid):\n    return {'rule_A' if a else 'rule_B'}(grid)\n```"
+        return NS(text=text, usage=NS(cost_usd=0.001, prompt_tokens=100, completion_tokens=50))
+
+
+def test_object_rule_pieces_recombine_without_model_calls():
+    chat = ScriptedObj()
+    ag = ContinualAgent(chat, learn=True, cfg={"base": True})
+    for colour, rule, key in ((1, rule_A, "A"), (4, rule_B, "B")):
+        pairs, tests, outs = grid_task(colour, rule)
+        r = ag.acquire(key, pairs, tests)
+        assert r["path"] == "llm" and r["preds"][0][0] == outs[0], r["path"]
+        lr = ag.learn(r, pairs, tests)
+        assert lr["abstract_ok"], lr
+    kinds = {e["kind"] for e in ag.lib.entries.values()}
+    assert {"objects", "predicate", "action"} <= kinds
+    n = len(chat.calls)
+    pairs, tests, outs = grid_task(6, rule_C)
+    r = ag.acquire("C", pairs, tests)
+    assert r["path"] == "rule" and r["calls"] == 0 and len(chat.calls) == n, r.get("rule_search")
+    assert r["rule"]["pred"] == "has_size" and r["rule"]["act"] == "delete_object"
+    assert r["preds"][0][0] == outs[0]
