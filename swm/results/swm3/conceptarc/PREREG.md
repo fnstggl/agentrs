@@ -272,3 +272,35 @@ first 3 entries of the state's bank, i.e. the first 3 tasks the stream solved. N
 - If retrieved beats fixed, retrieval from accumulated experience adds to it.
 
 **Status.** Exploratory, because VAL has already been used once.
+
+## Amendment 6 result (post-hoc, exploratory; `val_fixed_control.json`)
+Fixed set of the first 3 solved tasks vs retrieval from 29, on VAL:
+
+| contrast | B | C | pooled |
+|---|---|---|---|
+| fixed − fresh, accuracy | +6.3 [+1.0, +12.0] | +5.2 [−0.5, +12.5] | **+5.7 [+1.0, +10.4]** |
+| retrieved − fixed, accuracy | +1.6 [−3.1, +6.3] | +2.1 [−2.6, +7.3] | **+1.8 [−1.8, +5.7]** |
+
+Cost: fixed − fresh +$0.0016 (B); retrieved vs fixed ≈ 0.
+
+**Reading, as pre-registered:** retrieved ≈ fixed (within ±3 points). MOST of the VAL gain is a generic few-shot
+effect, available after the agent's first 3 solved tasks. Accumulating and retrieving more experience adds at most
+about 2 points, not significantly.
+
+## Amendment 4B and 5 results
+**Official protocol** (`official.json`): memoryless 83.1% (399/480) vs online continual 87.3% (419/480).
+
+| measure | difference [95% CI] |
+|---|---|
+| accuracy, any of 3 | +4.2 [+0.2, +9.2] |
+| first attempt | −1.3 [−5.2, +3.1] |
+| USD per task | +0.0017 [+0.0003, +0.0033], +24% |
+| FINAL subset | −1.0 [−9.4, +8.3] |
+
+The gain comes from more distinct verified candidates (attempts 2–3), not from a better first choice. Cost does not
+fall along the prequential curve.
+
+**Level A** (`levelA_GA32`): 26/32 experienced tasks answered from episodes with no call; calls 0.56 vs 2.50;
+accuracy 81.2% vs 86.5%. A stored program keeps the original attempt's quality, and there is no forgetting.
+
+**Level D** (`levelD.json`): no faster learning of new concepts: accuracy −1.0 [−10.4, +9.4], calls −0.19.

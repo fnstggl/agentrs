@@ -18,8 +18,9 @@ baselines `LITERATURE.md`. Raw records stay on the container; this directory hol
    - The gain is already present after 8 experienced tasks and does not rise to 32.
    - The per-call verified rate at the familiar level FELL with experience (+0.10 → +0.05 → +0.01 over n = 8, 16,
      32), contrary to amendment 2's prediction.
-   - With no arm that shows a FIXED set of worked examples, a generic few-shot effect cannot be ruled out as the
-     whole explanation.
+   - **A post-hoc control settles it** (amendment 6, VAL): showing every task the SAME first 3 solved tasks gives
+     +5.7 [+1.0, +10.4] over fresh. Retrieval from all 29 adds only +1.8 [−1.8, +5.7]. Most of the gain is a generic
+     few-shot effect available after 3 solved tasks: learn once, not compounding.
 3. **Cost, the north star: not achieved.** The pre-registered cost measure moved the wrong way.
    - VAL: +$0.0013 per task (+16%). Worked examples lengthen prompts and the model thinks more.
    - FINAL: ≈ 0.
@@ -107,10 +108,50 @@ The gain is flat or slightly falling with more experience: **no compounding**.
 | A, new instances of experienced tasks | v3@GA32 on its own 32 EXP tasks | 26/32 answered from stored programs with no call; calls 0.56 vs 2.50 (−1.94 [−2.56, −1.38]); accuracy 81.2% vs 86.5% for fresh (−5.2 [−13.5, +3.1]). A stored program keeps the original attempt's quality: the stream's own first pass scored 82.3%, so nothing is forgotten |
 | B, new tasks of experienced concept groups | VAL/FINAL level B | +7.8 (significant) / +4.2 (n.s.) |
 | C, unfamiliar concept groups | VAL/FINAL level C | +7.3 / +3.6, no negative transfer: transfer is domain-level |
-| D, learning new concepts faster | `run_d.py`, see below | (filled in below) |
+| D, learning new concepts faster | `run_d.py` (amendment 5): agents learn online through GB's 32 EXP tasks, one concept group at a time; experienced start (GA state) vs empty start | no difference: accuracy −1.0 [−10.4, +9.4], calls −0.19, USD +$0.0005. The within-group curves (task 1..4 of each new group) are alike. The fresh learner gets the same few-shot benefit after its first tasks (`levelD.json`) |
 
-## Official protocol (all 160 tasks, 480 test inputs, 3 attempts per input)
-(filled in below)
+## Official protocol (amendment 4B; all 160 tasks, 480 test inputs, up to 3 attempts per input; `official.json`)
+Both agents saw the same tasks in the same seeded order. The continual learner started EMPTY and learned online,
+label-free. It is prequential: each task was scored before the learner learned from it, in batches of 8.
+
+| | memoryless | online continual learner | difference [95% CI] |
+|---|---|---|---|
+| per-input accuracy, any of 3 attempts | **83.1%** (399/480) | **87.3%** (419/480) | **+4.2 [+0.2, +9.2]** |
+| per-input accuracy, first attempt | 81.7% (392/480) | 80.4% (386/480) | −1.3 [−5.2, +3.1] |
+| total USD (USD per input) | 1.16 (0.0024) | 1.43 (0.0030) | +$0.0017 per task [+0.0003, +0.0033], i.e. +24% |
+| model calls per task | 2.96 | 2.90 | −0.06 [−0.36, +0.24] |
+| FINAL subset (32 untouched tasks) | 94.8% | 93.8% | −1.0 [−9.4, +8.3] |
+
+- **Where the gain comes from.** It lies entirely in attempts 2–3. The learner recovered 33 test inputs through a
+  second or third prediction, against 7 for the memoryless agent. Only 2 of those came from the library's
+  composition search. The rest are additional distinct verified programs from the model. Experience diversified the
+  candidates; it did not make the first choice better.
+- **Prequential curve** (`northstar_official.png`):
+
+  | tasks already experienced | 0–31 | 32–63 | 64–95 | 96–127 | 128–159 |
+  |---|---|---|---|---|---|
+  | accuracy diff (points) | +6.3 | +2.1 | +10.4 | +8.3 | −6.3 |
+  | cost diff (USD per task) | +0.0025 | +0.0037 | +0.0015 | −0.0015 | +0.0025 |
+
+  **The cost of acquiring a new task does not fall as experience accumulates.**
+
+**Comparison with published results** (`LITERATURE.md`; per test input).
+- Humans: 91% (3 attempts).
+- ARC-Kaggle first place: 51.9% (3 attempts).
+- GPT-4 one-shot: 33% (3 attempts).
+- Cleanest published single-attempt API results: o3-medium 77.1%, o4-mini with tools 77.7%.
+- Qwen3.5-27B: 86.7% (single attempt; its authors flag possible contamination).
+- ARChitects test-time training: 73.3% (2 attempts).
+
+**This is not a like-for-like SOTA claim.**
+- Our memoryless agent already scores 83.1% (3 attempts) and 81.7% first attempt. That level comes from a newer
+  base model (Claude Haiku 5.5, 2026) and a program-synthesis harness that writes, verifies and repairs programs
+  with up to 10 calls. It is not from continual learning.
+- The corpus files include later corrections to four tasks.
+- The continual-learning contribution on the official protocol is +4.2 points at 3 attempts, at +24% cost, and none
+  on the first attempt.
+- By the program's own standard (SOTA *through* continual learning, at matched inference spend), SOTA was **not**
+  shown.
 
 ## Why the cost curve does not fall here (mechanism)
 1. **Floor.** With thinking on, 26 of 32 tasks are acquired in the first round. Cost can only fall by answering with
@@ -134,3 +175,24 @@ The gain is flat or slightly falling with more experience: **no compounding**.
 3. **Library density.** Recombination needs many small typed pieces. The model factored only about 10 predicates and
    actions per 32 tasks.
 4. **Token cost of experience.** Any context channel must pay for itself in thinking saved. Here it did not.
+
+## What to build next (ranked by what the evidence says limits the north star)
+1. **Make the zero-call channel dense, then let trust admit it.** Only answers that need no model call can make the
+   cost of a new task fall.
+   - That needs a far larger concept-structured stream than 32–64 tasks, e.g. the 1,600 generated tasks of
+     ConceptARC-100, or RE-ARC.
+   - The abstraction step must factor every solution into small typed predicates and actions, and compress across
+     tasks.
+   - Trust stays calibrated by leave-one-task-out replay.
+   - Prediction: cost falls once trusted coverage of new tasks exceeds the token cost of carrying experience. CGW,
+     with a small basis, showed exactly that curve.
+2. **Learned selection among consistent hypotheses.** Most residual errors are under-determination. Experience
+   already diversifies the candidates (attempts 2–3 recover 33 inputs), but the first choice did not improve.
+   - A label-free way to learn the selector: replay experienced tasks with one demonstration held out, and learn
+     which candidate features (description length under the library, agreement, structure) predict the held-out
+     demonstration.
+3. **Experience must pay for itself.** A per-task controller that decides whether to show worked examples, and at
+   which effort, learned from the agent's own outcome history (a bandit on cost × success). Worked examples help on
+   some tasks and only add tokens on others.
+4. **Concept-level retrieval without labels.** Train the retrieval metric on the agent's own programs, using program
+   similarity as the target. Label-free structural retrieval reaches only 0.21 precision@3.
