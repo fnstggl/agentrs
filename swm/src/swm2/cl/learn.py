@@ -109,7 +109,8 @@ class Prior:
 
 # ------------------------------------------------------------------------------------------------ credit assignment
 def used_names(lib: Library, program: str) -> list[str]:
-    direct = [n for n in lib.entries if re.search(rf"\b{n}\s*\(", program or "")]
+    # references, not only calls: predicates/actions/segmenters are passed as values to apply_rule / select_crop
+    direct = [n for n in lib.entries if re.search(rf"\b{n}\b", program or "")]
     return lib.closure(direct)
 
 
@@ -154,8 +155,64 @@ def _parse(text: str) -> dict[str, Any] | None:
     return {"functions": fns, "transform": str(obj["transform"]).rstrip()}
 
 
+CONTRACT = r'''
+def _seg(grid):
+    h, w = len(grid), len(grid[0])
+    seen, out = set(), []
+    for i in range(h):
+        for j in range(w):
+            if grid[i][j] and (i, j) not in seen:
+                st, cells = [(i, j)], []
+                seen.add((i, j))
+                while st:
+                    a, b = st.pop()
+                    cells.append((a, b, grid[a][b]))
+                    for x, y in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1)):
+                        if 0 <= x < h and 0 <= y < w and (x, y) not in seen and grid[x][y] == grid[a][b]:
+                            seen.add((x, y))
+                            st.append((x, y))
+                out.append(sorted(cells))
+    return out
+
+def transform(grid):
+    ok = 0
+    for p in _P:
+        try:
+            if _KIND == "objects":
+                objs = _F([r[:] for r in grid], **p)
+                assert isinstance(objs, list) and all(all(len(c) == 3 for c in o) for o in objs)
+            elif _KIND == "predicate":
+                objs = _seg(grid)
+                [bool(_F(o, objs, grid, **p)) for o in objs]
+            else:
+                objs = _seg(grid)
+                g = _F([r[:] for r in grid], objs[0], objs, **p)
+                assert isinstance(g, list) and len(g) > 0 and isinstance(g[0], list)
+            ok += 1
+        except Exception:
+            pass
+    return [[1 if ok else 0]]
+'''
+
+
+def _contract_ok(e: dict[str, Any], lib_src: str) -> bool:
+    """Typed entries must work under the shared object interface (objects = lists of (row, col, colour))."""
+    vals: list[dict[str, Any]] = [{}]
+    for k, vs in (e.get("domain") or {}).items():
+        vs = list(range(1, 10)) if vs == "colour" else list(vs)[:6]
+        vals = [{**o, k: v} for o in vals for v in vs]
+    src = (lib_src + "\n\n" + e["code"] + f"\n_F = {e['name']}\n_KIND = {json.dumps(e['kind'])}\n_P = {json.dumps(vals[:40])}\n"
+           + CONTRACT)
+    res = run_programs([src], PROBES, call_s=8.0)[0]
+    return sum(1 for g, err in res if err is None and g == [[1]]) >= 2
+
+
 def _sig(e: dict[str, Any], lib_src: str) -> str:
     """Behaviour signature: a stage on the probes over its whole domain (colours 1-9); a helper by its code."""
+    if e["kind"] in ("objects", "predicate", "action"):
+        if not _contract_ok(e, lib_src):
+            return ""
+        return e["kind"][0] + hashlib.sha256(norm_code(e["code"]).encode()).hexdigest()[:12]
     if e["kind"] != "stage":
         return e["kind"][0] + hashlib.sha256(norm_code(e["code"]).encode()).hexdigest()[:12]
     vals: list[dict[str, Any]] = [{}]
@@ -238,4 +295,72 @@ def abstract(chat: Any, lib: Library, prior: Prior, *, key: str, step: int, pair
     return {"ok": False, "log": log, "calls": calls, "usd": usd}
 
 
-__all__ = ["Prior", "credit", "abstract", "used_names", "PROBES"]
+SYSTEM_COMPRESS = SYSTEM_ABSTRACT.split("Reply with ONE JSON object")[0] + """You now get SEVERAL verified programs from \
+DIFFERENT puzzles at once. Find what they SHARE: the same way of selecting objects or cells, the same action, the \
+same layout handling, possibly with different parameters. Write ONE set of library functions (new ones only where \
+the current library lacks the concept) such that EVERY program becomes a SHORT composition of library calls \
+(apply_rule / select_crop / stages / helpers). The goal is the smallest total library + programs that still \
+reproduces every puzzle exactly: a function used by several programs is worth far more than one used once.
+
+Reply with ONE JSON object and nothing else:
+{"functions": [{"name": "snake_case_name", "kind": "stage|helper|objects|predicate|action", "doc": "one line",
+                "code": "def snake_case_name(grid, ...):\\n    ...", "domain": {"param": [values] or "colour"}}],
+ "programs": {"<puzzle id>": "def transform(grid):\\n    ..."}}"""
+
+
+def compress(chat: Any, lib: Library, items: list[dict[str, Any]], *, step: int, max_api: int = 60,
+             max_tokens: int = 32000) -> dict[str, Any]:
+    """JOINT refactoring of several tasks' verified programs into shared library functions (fitting a shared
+    vocabulary instead of appending per-task abstractions). items: [{key, pairs, tests, program, test_outs}].
+    A new function is admitted only if some program that uses it reproduces its own task exactly."""
+    api = lib.api(list(lib.entries)[:max_api]) if len(lib) else "(empty)"
+    parts = []
+    for it in items:
+        x, y = it["pairs"][0]
+        parts.append(f"PUZZLE {it['key']}: one example\ninput ({shape(x)}):\n{render(x)}\noutput ({shape(y)}):\n{render(y)}\n"
+                     f"verified program:\n```python\n{it['program']}\n```")
+    user = "\n\n".join(parts) + f"\n\nCURRENT LIBRARY:\n{api}"
+    res = chat([{"role": "system", "content": SYSTEM_COMPRESS}, {"role": "user", "content": user}], max_tokens=max_tokens)
+    usd = float(getattr(getattr(res, "usage", None), "cost_usd", 0.0) or 0.0)
+    m = re.search(r"\{.*\}", getattr(res, "text", "") or "", re.S)
+    try:
+        obj = json.loads(m.group(0)) if m else None
+    except ValueError:
+        obj = None
+    if not isinstance(obj, dict) or not isinstance(obj.get("programs"), dict):
+        return {"ok": False, "usd": usd, "parse": False}
+    fake = _parse(json.dumps({"functions": obj.get("functions") or [], "transform": "def transform(grid):\n    return grid"}))
+    fns = [f for f in (fake or {}).get("functions", []) if f["name"] not in lib.entries and NAME.match(f["name"])]
+    ok_keys, used_new = [], set()
+    progs = {}
+    for it in items:
+        prog = str(obj["programs"].get(it["key"], ""))
+        if "def transform" not in prog:
+            continue
+        names = used_names(lib, prog + "\n" + "\n".join(f["code"] for f in fns))
+        src = "\n\n".join([lib.source(names)] + [f["code"] for f in fns] + [prog])
+        out = run_programs([src], [x for x, _ in it["pairs"]] + list(it["tests"]))[0]
+        demo_ok = all(e is None and g == y for (g, e), (_, y) in zip(out[:len(it["pairs"])], it["pairs"]))
+        test_ok = [g for g, _ in out[len(it["pairs"]):]] == list(it["test_outs"])
+        if demo_ok and test_ok:
+            ok_keys.append(it["key"])
+            progs[it["key"]] = prog
+            used_new |= {f["name"] for f in fns if re.search(rf"\b{f['name']}\s*\(", prog + "".join(g["code"] for g in fns if g is not f))}
+    admitted = []
+    keep = [f for f in fns if f["name"] in used_new]
+    base_src = lib.source()
+    for f in keep:
+        sig = _sig(f, base_src + "\n\n" + "\n\n".join(g["code"] for g in keep if g is not f))
+        if not sig:
+            continue
+        name, new = lib.admit({**f, "sig": sig}, origin="joint:" + ",".join(ok_keys), step=step)
+        admitted.append(name)
+        for k in ok_keys:
+            if re.search(rf"\b{f['name']}\s*\(", progs[k]) and k not in lib.entries[name]["stats"]["used_tasks"]:
+                lib.entries[name]["stats"]["used_tasks"].append(k)
+    for n in admitted:
+        lib.entries[n]["deps"] = lib.deps_of(lib.entries[n]["code"], n)
+    return {"ok": bool(ok_keys), "usd": usd, "verified": ok_keys, "admitted": admitted, "proposed": len(fns), "programs": progs}
+
+
+__all__ = ["Prior", "credit", "abstract", "compress", "used_names", "PROBES"]

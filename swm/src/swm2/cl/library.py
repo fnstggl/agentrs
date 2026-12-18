@@ -50,7 +50,8 @@ class Library:
 
     # ------------------------------------------------------------------ structure
     def deps_of(self, code: str, own: str = "") -> list[str]:
-        return [n for n in self.entries if n != own and re.search(rf"\b{n}\s*\(", code)]
+        # any reference counts: a function passed as a value (apply_rule(grid, seg, pred, act)) is a dependency too
+        return [n for n in self.entries if n != own and re.search(rf"\b{n}\b", code)]
 
     def closure(self, names: list[str]) -> list[str]:
         out: list[str] = []

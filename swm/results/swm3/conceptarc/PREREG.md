@@ -304,3 +304,115 @@ fall along the prequential curve.
 accuracy 81.2% vs 86.5%. A stored program keeps the original attempt's quality, and there is no forgetting.
 
 **Level D** (`levelD.json`): no faster learning of new concepts: accuracy −1.0 [−10.4, +9.4], calls −0.19.
+
+## Amendment 7 (2026-12-18; written before any call on ConceptARC-100): FITTED shared factors vs APPENDED abstractions
+**Data.** ConceptARC-100 (mainlp, generated; 3 examples and 10 test queries per task), kept on the container only.
+- Excluded: 9 tasks that reuse an input grid of an original ConceptARC task.
+- Concepts: the 4 with the most (selector, action) overlap between a seeded 12/12 split of their tasks: CleanUp,
+  CompleteShape, FilledNotFilled, Order. The rule was fixed before any run, and the generator specs are used only to
+  choose concepts and in analysis.
+- EXP: 48 tasks. HELD_B: 48 tasks of the same concepts. HELD_C: 16 tasks of the other 12 concepts.
+
+**$0 finding that motivates it** (`ca100_factor_coverage.json`). After 64–128 tasks:
+- 48% of new tasks have every part (layout, selector, action) seen before;
+- 13% have their whole rule seen before.
+
+Generalisation that makes later tasks easier lives in the parts. Appending instances cannot reach it.
+
+**Arms (all $0 except building).** The same 48 verified memoryless programs for the EXP tasks feed:
+- (a) per-task abstraction (`learn.abstract`, today);
+- (b) JOINT compression (`learn.compress`): batches of 8 programs refactored together into shared objects,
+  predicates, actions and stages, written in terms of the library built so far; every refactored program must
+  reproduce its task's examples and original test outputs;
+- (c) templates (instances with lifted colours).
+
+**Measures.** Zero-call coverage on HELD_B and HELD_C (stage search, object-rule search, templates); precision over
+the 10 test queries; library size; entries reused by ≥ 2 EXP tasks. Memoryless costs of EXP and HELD tasks are
+recorded as the reference.
+
+**Hypotheses.**
+- **F1:** coverage(b) > coverage(a) on HELD_B, with precision(b) ≥ precision(a).
+  Falsified if coverage(b) ≤ coverage(a), or precision drops by > 10 points.
+- **F2:** in (b), the share of entries reused by ≥ 2 EXP tasks exceeds (a)'s.
+
+**Budget.** ≤ $2.5 (group `p4ca`).
+
+## Amendment 8 (2026-12-18; before the runs): contraction test, fitted vocabulary + learned recognition
+**Debugging so far** (all $0 except the builds).
+- Joint fitting: first attempt lost 16/35 programs to JSON escaping, and random batches shared nothing.
+- Fixed by similarity-grouped fitting with robust parsing.
+- Two implementation bugs fixed: `used_names`/`deps_of` ignored functions passed as values (`apply_rule(grid, seg,
+  pred, act)`), and typed entries were never checked against the object interface.
+- Zero-call coverage on HELD_B: append library 7/48 (86% precise), fitted library 2/48, structural templates over
+  fitted programs 1/48.
+- Ceiling from the generator's own programs (params abstracted): only 9/48 HELD_B tasks have a whole program
+  structure seen in EXP, though 78% of their op-subtrees are seen. Programs average ~10 nested ops.
+- So at 48 tasks the zero-call channel is near its ceiling. The realistic payoff of a fitted vocabulary is
+  CONTRACTION: the model composes known parts instead of writing from scratch.
+
+**Test.** The first 24 HELD_B tasks, solved twice:
+- (a) memoryless;
+- (b) with the fitted library (`lib_fit_grouped2.json`) defined, its recogniser's top-12 active entries listed in
+  the prompt, and zero-call search first.
+
+Measures: output tokens per call, USD per task, calls, accuracy over 10 queries.
+
+**C-hypothesis:** (b) lowers USD per task by ≥ 20% at ≥ equal accuracy.
+**Falsified if** USD is not lower, or accuracy drops by > 5 points.
+
+## Amendment 8 result and amendment 9 (2026-12-18; written before the decomposition runs)
+**Amendment 8 result** (`ca100_contraction.json`, 24 HELD_B tasks): the fitted DSL + recogniser changes
+- USD per task by −15% [−41%, +5%]: C-hypothesis not supported (bar: −20%);
+- accuracy by +7.9 [−10.4, +26.3];
+- output tokens per call by only −4%.
+
+The library was used in 11/24 programs, but only generic helpers (cells, components, bounding boxes). The
+concept-level parts were retired because only 14/35 whole-program rewrites verified.
+
+**Debug finding** ($0, `selection_probe.py`). Verified at the level of ONE factor against the data, an existing
+learned (segmenter, predicate) reproduces exactly which objects change on every demonstration:
+- EXP: 37/48;
+- HELD_B: 28/48;
+- HELD_C: 9/16.
+
+Whole-program reuse is 1–7/48. Diagnosis: the bottleneck is all-or-nothing whole-program verification, not missing
+shared structure.
+
+**Amendment 9: decomposed acquisition.** For each of the first 24 HELD_B tasks whose selection is matched:
+- the model is told the verified fact "on every example, the objects that change are exactly those selected by SEG
+  / PRED(params)";
+- both functions are defined in its namespace;
+- it must work out only what happens to them.
+
+Compared with the memoryless arm on the same tasks.
+
+**D-hypothesis:** USD per task lower by ≥ 20% at ≥ equal accuracy. Falsified otherwise.
+
+## Amendment 9 result and amendment 10 (2026-12-18; before the low-effort runs)
+**Amendment 9 result** (`ca100_decomp.json`, 20 HELD_B tasks with a verified selection):
+- USD per task −16% [−42%, +8%] (D not supported);
+- accuracy −2.5 [−19.5, +15];
+- output tokens per call −3%.
+
+**Debug finding.** Output per call is 5.5–5.9k tokens in EVERY arm (memoryless, fitted DSL, verified decomposition).
+Thinking length is set by the effort level and question type, not by how much of the problem is already solved. The
+two contractions seen so far are low effort (−30%) and the narrow check question (2.3k tokens).
+
+**Amendment 10.** The same 20 tasks; memoryless and decomposed at LOW effort.
+
+**E-hypothesis:** decomposed + low effort reaches the accuracy of memoryless + medium effort (within 5 points) at
+≥ 30% lower USD; and decomposition protects accuracy at low effort (decomposed-low > memoryless-low).
+
+## Amendment 10 result (`ca100_effort.json`, 20 HELD_B tasks with a verified selection)
+| arm | accuracy | USD/task | calls | output tokens/call |
+|---|---|---|---|---|
+| memoryless, medium | 72.0% | 0.0140 | 4.8 | 5,684 |
+| decomposed, medium | 69.5% | 0.0119 | 4.1 | 5,497 |
+| memoryless, low | 64.5% | 0.0093 | 5.8 | 3,074 |
+| decomposed, low | 67.0% | 0.0076 | 4.7 | 3,011 |
+
+**Decomposed-low vs memoryless-medium:** USD −0.0064 [−0.0105, −0.0028], i.e. **−46%** (cost part of E met);
+accuracy −5.0 [−20.5, +9.0] (accuracy parity inconclusive).
+**Decomposed-low vs memoryless-low:** accuracy +2.5 [−12, +18.5], n.s. (protection part of E not supported); USD −17%.
+
+**Mechanism.** Effort sets thinking per call. Decomposition does not change it but reduces calls by 15–19%.

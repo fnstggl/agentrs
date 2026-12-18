@@ -47,12 +47,17 @@ class ContinualAgent:
         self.prior = Prior(s.get("prior"))
         self.episodes: dict[str, dict[str, Any]] = dict(s.get("episodes", {}))
         self.bank: list[dict[str, Any]] = list(s.get("bank", []))  # worked examples: own solved tasks
+        self.recognizer = None
+        if s.get("recognizer"):
+            from .fit import Recognizer
+            self.recognizer = Recognizer(s["recognizer"])
         self.step = int(s.get("step", 0))
         self.learn_on = learn
 
     def state(self) -> dict[str, Any]:
         return {"library": self.lib.export(), "prior": self.prior.export(), "episodes": self.episodes,
-                "bank": self.bank, "step": self.step}
+                "bank": self.bank, "step": self.step,
+                "recognizer": self.recognizer.export() if self.recognizer is not None else None}
 
     # ------------------------------------------------------------------ acquisition
     def acquire(self, key: str, pairs: list[list[Any]], tests: list[Any]) -> dict[str, Any]:
@@ -73,6 +78,11 @@ class ContinualAgent:
                 rec["wall"] = round(time.time() - t0, 1)
                 return rec
         order = self.prior.order(self.lib, toks) if len(self.lib) else []
+        if self.recognizer is not None and cfg.get("recognizer", True):
+            sc = self.recognizer.scores(pairs)  # learned: which fitted parts this task is likely to need
+            order = sorted(order, key=lambda n: -sc.get(n, -1.0))
+            rec["recog_top"] = [n for n in order[:5]]
+        order = [n for n in order if not self.lib.entries[n].get("retired")]
         if cfg["use_search"] and self.lib.stages():
             sr = search(self.lib, order, pairs, tests, beam=cfg["beam"], depth=cfg["depth"], max_ops=cfg["max_ops"],
                         time_s=cfg["search_s"])

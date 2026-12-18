@@ -216,3 +216,15 @@ def test_learn_batch_matches_sequential_admission():
     pairs, tests, outs_c = grid_task(6, rule_C)
     r = a1.acquire("C", pairs, tests)
     assert r["path"] == "rule" and r["preds"][0][0] == outs_c[0]
+
+
+def test_used_names_counts_functions_passed_as_values_and_contract_rejects_bad_typed_entries():
+    from swm2.cl.learn import _sig, used_names
+    from swm2.cl.objrule import base_library
+    lib = base_library()
+    prog = "def transform(grid):\n    return apply_rule(grid, objects_multicolour, is_x, act_y)"
+    assert "objects_multicolour" in used_names(lib, prog)
+    bad = {"name": "bad_pred", "kind": "predicate", "domain": {}, "code": "def bad_pred(obj, objs, grid):\n    r, c = obj[0]\n    return r > 0"}
+    good = {"name": "good_pred", "kind": "predicate", "domain": {}, "code": "def good_pred(obj, objs, grid):\n    r, c, k = obj[0]\n    return r > 0"}
+    assert _sig(bad, lib.source()) == ""
+    assert _sig(good, lib.source()) != ""

@@ -180,3 +180,199 @@ def build(programs: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 __all__ = ["lift", "build", "match"]
+
+
+# ------------------------------------------------------------------------------------------- typed structural templates
+def lift_typed(program: str, lib: Any) -> tuple[str, list[dict[str, Any]]] | None:
+    """Lift the SLOTS of a program written in the library's vocabulary: integer literals, string literals that are
+    values of a keyword some library entry declares a domain for, and references to typed library entries
+    (objects / predicate / action / stage). -> (source with slots __p<i>, slot descriptions)."""
+    try:
+        tree = ast.parse(program)
+    except SyntaxError:
+        return None
+    doms: dict[str, set] = {}
+    for e in lib.entries.values():
+        for k, v in (e.get("domain") or {}).items():
+            if isinstance(v, list):
+                doms.setdefault(k, set()).update(x for x in v if isinstance(x, (str, int)) and not isinstance(x, bool))
+    slots: list[dict[str, Any]] = []
+    typed = {n for n, e in lib.entries.items() if e["kind"] in ("objects", "predicate", "action", "stage") and not e.get("retired")}
+
+    class T(ast.NodeTransformer):
+        key_stack: list[str | None] = [None]
+
+        def visit_keyword(self, node: ast.keyword) -> Any:
+            self.key_stack.append(node.arg)
+            node.value = self.visit(node.value)
+            self.key_stack.pop()
+            return node
+
+        def visit_Dict(self, node: ast.Dict) -> Any:
+            vals = []
+            for k, v in zip(node.keys, node.values):
+                kk = k.value if isinstance(k, ast.Constant) and isinstance(k.value, str) else None
+                self.key_stack.append(kk)
+                vals.append(self.visit(v))
+                self.key_stack.pop()
+            node.values = vals
+            return node
+
+        def _slot(self, node: ast.AST, desc: dict[str, Any]) -> ast.AST:
+            slots.append(desc)
+            return ast.copy_location(ast.Name(id=f"__p{len(slots) - 1}", ctx=ast.Load()), node)
+
+        def visit_Constant(self, node: ast.Constant) -> Any:
+            v, key = node.value, self.key_stack[-1]
+            if isinstance(v, int) and not isinstance(v, bool) and -1 <= v <= 9:
+                return self._slot(node, {"type": "int", "orig": v, "key": key})
+            if isinstance(v, str) and key and key in doms and v in doms[key]:
+                return self._slot(node, {"type": "str", "orig": v, "key": key, "cands": sorted(map(str, doms[key]))})
+            return node
+
+        def visit_Name(self, node: ast.Name) -> Any:
+            if node.id in typed and isinstance(node.ctx, ast.Load):
+                kind = lib.entries[node.id]["kind"]
+                slots.append({"type": "fn", "orig": node.id, "kind": kind})
+                return ast.copy_location(ast.parse(f"_LIB[__p{len(slots) - 1}]", mode="eval").body, node)
+            return node
+    tree = T().visit(tree)
+    ast.fix_missing_locations(tree)
+    try:
+        return ast.unparse(tree), slots
+    except Exception:
+        return None
+
+
+def combos_for(slots: list[dict[str, Any]], colours: list[int], fn_rank: dict[str, list[str]], max_changes: int = 2,
+               cap: int = 400) -> list[list[Any]]:
+    """Assignments that change at most `max_changes` slots from the original, fewest changes first."""
+    import itertools
+    cands = []
+    for s in slots:
+        if s["type"] == "int":
+            c = [s["orig"]] + [x for x in sorted(set(colours) | {-1, 0, 1, 2, 3}) if x != s["orig"]]
+        elif s["type"] == "str":
+            c = [s["orig"]] + [x for x in s["cands"] if x != s["orig"]]
+        else:
+            c = [s["orig"]] + [x for x in fn_rank.get(s["kind"], []) if x != s["orig"]][:6]
+        cands.append(c)
+    orig = [c[0] for c in cands]
+    out = [orig]
+    for k in range(1, max_changes + 1):
+        for idx in itertools.combinations(range(len(cands)), k):
+            for alt in itertools.product(*[cands[i][1:] for i in idx]):
+                a = orig[:]
+                for i, v in zip(idx, alt):
+                    a[i] = v
+                out.append(a)
+                if len(out) >= cap:
+                    return out
+    return out
+
+
+TSEARCH = r'''
+import json, signal
+_EX = __EX__
+_TESTS = __TESTS__
+_TPL = __TPL__
+_LIB = globals()
+class _Slow(Exception):
+    pass
+def _alarm(*a):
+    raise _Slow()
+signal.signal(signal.SIGALRM, _alarm)
+def _run(f, g):
+    signal.setitimer(signal.ITIMER_REAL, 0.3)
+    try:
+        r = f([row[:] for row in g])
+        return [list(map(int, row)) for row in r]
+    except BaseException:
+        return None
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+def _make(src, n):
+    args = ", ".join(f"__p{i}" for i in range(n))
+    body = "\n".join("    " + ln for ln in src.splitlines())
+    ns = dict(globals())
+    exec(f"def _factory({args}):\n{body}\n    return transform\n", ns)
+    return ns["_factory"]
+def _search():
+    out = []
+    for ti, (src, n, combos) in enumerate(_TPL):
+        try:
+            fac = _make(src, n)
+        except BaseException:
+            continue
+        fits = []
+        for vals in combos:
+            try:
+                f = fac(*vals)
+            except BaseException:
+                continue
+            if all(_run(f, x) == y for x, y in _EX):
+                fits.append(vals)
+                break
+        if not fits:
+            continue
+        loo = len(_EX) >= 2
+        for j in range(len(_EX)):
+            rest = [p for k, p in enumerate(_EX) if k != j]
+            ch = None
+            for vals in combos:
+                try:
+                    f = fac(*vals)
+                except BaseException:
+                    continue
+                if all(_run(f, x) == y for x, y in rest):
+                    ch = f
+                    break
+            if ch is None or _run(ch, _EX[j][0]) != _EX[j][1]:
+                loo = False
+                break
+        f = fac(*fits[0])
+        out.append({"t": ti, "vals": fits[0], "loo": loo, "test": [_run(f, t) for t in _TESTS],
+                    "changes": sum(a != b for a, b in zip(fits[0], combos[0]))})
+    return out
+_OUT = _search()
+_S = json.dumps(_OUT).encode()
+def transform(arg):
+    part = _S[arg["chunk"] * 290:(arg["chunk"] + 1) * 290]
+    cells = [1 if part else 0] + [int(d) for d in f"{len(part):03d}"] + [int(d) for b in part for d in f"{b:03d}"]
+    cells += [0] * (900 - len(cells))
+    return [cells[r * 30:(r + 1) * 30] for r in range(30)]
+'''
+
+
+def match_typed(lib: Any, templates: list[dict[str, Any]], pairs: list[list[Any]], tests: list[Any],
+                fn_rank: dict[str, list[str]], time_s: float = 120.0) -> list[dict[str, Any]]:
+    """Re-instantiate typed structural templates on a new task (sandbox, no model call)."""
+    if not templates:
+        return []
+    colours = sorted({c for p in pairs for g in p for r in g for c in r})
+    tpl = []
+    for t in templates:
+        combos = combos_for(t["slots"], colours, fn_rank)
+        tpl.append([t["src"], len(t["slots"]), combos])
+    names = sorted({n for t in templates for n in t["uses"]})
+    src = lib.source(names) + "\n\n" + (TSEARCH.replace("__EX__", json.dumps(pairs)).replace("__TESTS__", json.dumps(tests))
+                                         .replace("__TPL__", json.dumps(tpl)))
+    res = run_programs([src], [{"chunk": i} for i in range(80)], wall_s=time_s + 30, call_s=time_s, mem_mb=384)[0]
+    data = bytearray()
+    for g, e in res:
+        if e is not None or not g or g[0][0] == 0:
+            break
+        cells = [c for row in g for c in row]
+        n = int("".join(map(str, cells[1:4])))
+        digs = cells[4:4 + 3 * n]
+        data += bytes(int("".join(map(str, digs[k:k + 3]))) for k in range(0, len(digs), 3))
+    try:
+        out = json.loads(data.decode()) if data else []
+    except ValueError:
+        out = []
+    for o in out:
+        o["src_key"] = templates[o["t"]]["key"]
+    return out
+
+
+__all__ = ["lift", "build", "match", "lift_typed", "combos_for", "match_typed"]
