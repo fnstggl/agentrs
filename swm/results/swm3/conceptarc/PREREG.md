@@ -416,3 +416,78 @@ accuracy −5.0 [−20.5, +9.0] (accuracy parity inconclusive).
 **Decomposed-low vs memoryless-low:** accuracy +2.5 [−12, +18.5], n.s. (protection part of E not supported); USD −17%.
 
 **Mechanism.** Effort sets thinking per call. Decomposition does not change it but reduces calls by 15–19%.
+
+## Amendment 11 (2026-12-18; written before any call of the part engine): part-based acquisition
+**Why the earlier fixes are not enough.** Telling the model more did not change how much it thinks (amendments
+8–10). Experience must change how the SYSTEM solves.
+
+**The engine** (`swm2.cl.decompose.PartEngine`). Each task is decomposed against its demonstrations, part by part,
+each part verified on its own:
+1. a known (segmenter, predicate) reproducing exactly which objects change + a known action reproducing every output
+   → zero model calls;
+2. known selection, missing action → ONE narrow low-effort question for the action only, verified as that part;
+3. no known selection → a narrow low-effort question for the predicate (objects labelled changing/unchanged), then
+   the action;
+4. otherwise full generation (the memoryless procedure).
+
+Every verified part is admitted and composes with every earlier part.
+
+**Experience.** The engine runs once through the 48 EXP tasks, starting from the base segmenters. Tasks that fall
+back to step 4 reuse the cached memoryless run of the same task.
+
+**Evaluation** (frozen; each held-out task gets its own copy of the library). Arms on HELD_B (48) and HELD_C (16):
+- engine + EXP parts;
+- engine + empty library;
+- memoryless (cached HELD_B runs; a new HELD_C run).
+
+**G-hypotheses.**
+- **G1:** engine + EXP parts costs less per task than engine + empty AND less than memoryless on HELD_B, at accuracy
+  within 5 points.
+- **G2:** the same on HELD_C (unfamiliar concepts).
+- **G3:** the share of tasks solved with 0 or 1 narrow call is higher with EXP parts than with an empty library.
+
+Falsified, each, by the opposite sign or by an accuracy drop greater than 5 points.
+
+## Amendment 11 result and amendment 12 (2026-12-18; before the gated runs)
+**Amendment 11 result** (`ca100_partengine.json`). G1 and G2 are falsified. Engine + EXP parts vs engine + empty
+library:
+- HELD_B: accuracy −9.2 [−17.5, −1.0], cost ≈ equal;
+- HELD_C: accuracy −10.6 [−23.8, −1.9].
+
+Both engine arms cost more than the memoryless agent: failed narrow attempts add overhead. Cheap-path tasks with EXP
+parts were 79% accurate (HELD_B) and 36% (HELD_C).
+
+**Debug.** Reused library predicates that fit 3 demonstrations by chance pick the wrong selection, and the more parts
+the library has, the more such fits exist. The same under-determination failure, now at the part level.
+
+**Amendment 12.**
+1. **Label-free part reliability** (`part_reliability`). Every part that fits an EXP task's main demonstrations is
+   re-checked on that task's 7 ALTERNATIVE demonstration sets (ConceptARC-100-8; demonstrations only). 448 checks:
+   22 parts have a record, 15 are reliable (rate ≥ 0.7). The engine reuses only reliable parts, ranked by record.
+2. **Agreement gate.** A narrow answer is accepted only if two independent narrow answers verify and agree on the
+   test inputs.
+
+Arms on HELD_B and HELD_C: engine + calibrated EXP parts (gated), and engine + empty library (gated).
+**H-hypothesis:** with calibration, EXP parts no longer cost accuracy relative to the empty library (difference ≥ −2
+points), and cost per task is lower than with the empty library.
+
+## Amendment 12 result (`ca100_pe2.json`)
+| arm | HELD_B accuracy | HELD_B USD/task | HELD_C accuracy | HELD_C USD/task |
+|---|---|---|---|---|
+| engine + calibrated EXP parts (gated) | 72.5% | 0.0167 | 71.3% | 0.0138 |
+| engine + empty library (gated) | 66.2% | 0.0175 | 73.8% | 0.0154 |
+| memoryless | 65.4% | 0.0159 | 68.8% | 0.0099 |
+
+**EXP − empty:**
+- HELD_B: accuracy +6.3 [−1.7, +13.8], USD −0.0007 [−0.0026, +0.0011];
+- HELD_C: accuracy −2.5 [−6.9, 0.0], USD −0.0016 [−0.0035, +0.0001].
+
+**H:** accuracy is no longer hurt on HELD_B. On HELD_C, −2.5 misses the −2 bar narrowly. Cost is lower than the empty
+engine in direction, not significantly.
+
+**What calibration fixed.** Cheap-path tasks are now 94% accurate (HELD_B, 10 tasks, $0.0037 each), against 79% and
+36% before.
+
+**What remains.** Neither engine is cheaper than the memoryless agent. Fallback tasks pay +$0.0026 to +$0.0053 for
+failed narrow attempts. A known-reliable-part-only policy (estimated from these runs) equals memoryless cost and
+accuracy, because only 4/48 HELD_B tasks have a reliable known part at 48 experienced tasks.

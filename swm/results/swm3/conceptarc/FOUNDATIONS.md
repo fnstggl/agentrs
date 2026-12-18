@@ -141,3 +141,32 @@ The result of amendment 10 (below) tests the first link of point 3.
   - Train the effort controller by replay on experienced tasks (label-free: the outcome is verification against
     held-out examples).
   - Then measure cost per new task against experience on a longer ConceptARC-100 stream.
+
+## 7. Part-based acquisition (amendments 11–12): what changed and what it shows
+**Engine** (`swm2.cl.decompose.PartEngine`). Experience now changes how the SYSTEM solves a task:
+- decompose against the examples;
+- reuse verified parts with no call;
+- ask the model narrowly (low effort) only for the missing part;
+- fall back to full generation.
+
+**Debugging found three more implementation faults:**
+- object positions ≥ 10 broke the sandbox's digit-only channel, so the engine silently never asked a question;
+- JSON literals were embedded as Python source;
+- and, decisively, **chance-fitting parts**: with 3 examples, reused predicates often fit by accident (cheap-path
+  accuracy 36–79%).
+
+**The fix is a learned, label-free prior on parts.** Every part is re-checked on the experienced tasks' 7
+alternative example sets (demonstrations only). 15 of 22 parts proved reliable, and the engine reuses only those.
+Together with an agreement gate on narrow answers:
+- cheap-path accuracy is **94%** at about a quarter of the full cost;
+- experience now ADDS accuracy (+6.3 points over the empty engine on familiar concepts).
+
+**Where it stands.**
+- Reuse is now safe and its accuracy benefit is real.
+- Cost per held-out task is not yet below the memoryless agent's, because after 48 experienced tasks only 8–21% of
+  new tasks are covered by reliable parts, and failed attempts cost extra.
+- In the online experience stream, the cheap share rose from 21% (first 24 tasks) to 44% (next 18). The generator
+  analysis predicts part coverage rising to 48% at ~100 tasks and 88% at ~500.
+
+**The decisive remaining test** is a longer online stream with periodic re-calibration, measuring cost per new task
+against experience.

@@ -272,6 +272,80 @@ def cmd_decomp(a) -> None:
         list(ex.map(one, ids))
 
 
+def _chats(tag: str):
+    """(low-effort chat for narrow part questions, medium-effort chat for full generation): same model."""
+    import os
+    os.environ["CA_EFFORT"] = "low"
+    low = make_chat(f"ca100_{tag}_low")
+    os.environ.pop("CA_EFFORT", None)
+    return low, make_chat(f"ca100_{tag}_full")
+
+
+def _score(tid: str, rec: dict) -> dict:
+    t = TASKS[tid]
+    outs = rec.get("test_outs") or [None] * len(t["test"])
+    return {"tid": tid, "path": rec["path"], "verified": rec["verified"], "calls": rec["calls"], "usd": round(rec["usd"], 6),
+            "tout": rec["tout"], "right": [o == y for o, (_, y) in zip(outs, t["test"])], "parts": rec.get("parts"),
+            "selection_matched": rec.get("selection_matched")}
+
+
+def cmd_pe_stream(a) -> None:
+    """Experience: the part engine runs through the EXP tasks in order, admitting every verified part. Tasks that
+    fall back to full generation reuse the cached memoryless run of the same task (same procedure, no new spend)."""
+    from swm2.cl.decompose import PartEngine
+    low, full = _chats("pe_stream")
+    cache = {r["tid"]: r for r in map(json.loads, (D / "exp_fresh.jsonl").read_text().splitlines())}
+    lib = base_library()
+    eng = PartEngine(lib, low, full, fallback=lambda k: cache.get(k))
+    out = (D / "pe_stream.jsonl").open("w")
+    for tid in SEL["exp"]:
+        t = TASKS[tid]
+        rec = eng.acquire(tid, t["train"], [x for x, _ in t["test"]])
+        r = _score(tid, rec)
+        out.write(json.dumps(r) + "\n")
+        out.flush()
+        print(json.dumps({k: r[k] for k in ("tid", "path", "calls")} | {"right": sum(r["right"]), "lib": len(lib)}), flush=True)
+    Path(a.out).write_text(json.dumps({"library": lib.export()}))
+
+
+def cmd_pe_calibrate(a) -> None:
+    """$0: generalisation record of every stored part, from the EXP tasks' ALTERNATIVE demonstration sets."""
+    from swm2.cl.decompose import PartEngine, part_reliability
+    lib = Library.load(json.loads(Path(a.lib).read_text())["library"])
+    alts = json.loads((D / "exp_alt_supports.json").read_text())
+    eng = PartEngine(lib, None, None)
+    rep = part_reliability(eng, {t: (TASKS[t]["train"], alts[t]) for t in SEL["exp"] if t in alts})
+    parts = [e for e in lib.entries.values() if e["kind"] in ("predicate", "action")]
+    rep["parts_with_record"] = sum(e["stats"].get("gen_n", 0) >= 3 for e in parts)
+    rep["parts_reliable"] = sum(e["stats"].get("gen_n", 0) >= 3 and (e["stats"]["gen_ok"] + 1) / (e["stats"]["gen_n"] + 2) >= 0.7 for e in parts)
+    rep["records"] = {e["name"]: [e["kind"], e["stats"].get("gen_ok", 0), e["stats"].get("gen_n", 0)] for e in parts}
+    Path(a.out).write_text(json.dumps({"library": lib.export()}))
+    print(json.dumps({k: v for k, v in rep.items() if k != "records"}))
+    (RES / "ca100_part_reliability.json").write_text(json.dumps(rep, indent=1))
+
+
+def cmd_pe_eval(a) -> None:
+    """Frozen evaluation: each held-out task gets its own copy of the library (nothing carries between them)."""
+    from swm2.cl.decompose import PartEngine
+    lib0 = Library.load(json.loads(Path(a.lib).read_text())["library"]) if a.lib != "empty" else base_library()
+    low, full = _chats("pe_" + a.name)
+    out = (D / f"{a.name}.jsonl").open("a")
+    lock = threading.Lock()
+
+    def one(tid):
+        t = TASKS[tid]
+        eng = PartEngine(lib0.copy(), low, full)
+        eng.require_record, eng.agree = a.require_record, a.agree
+        rec = eng.acquire(tid, t["train"], [x for x, _ in t["test"]])
+        r = _score(tid, rec)
+        with lock:
+            out.write(json.dumps(r) + "\n")
+            out.flush()
+        print(json.dumps({k: r[k] for k in ("tid", "path", "calls")} | {"right": sum(r["right"])}), flush=True)
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        list(ex.map(one, SEL[a.set]))
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     s = p.add_subparsers(dest="cmd", required=True)
@@ -286,11 +360,16 @@ def main() -> None:
     q = s.add_parser("fit"); q.add_argument("--src", default="exp_fresh"); q.add_argument("--out", required=True)
     q.add_argument("--batch", type=int, default=8); q.add_argument("--mode", default="global")
     q = s.add_parser("decomp"); q.add_argument("--name", required=True)
+    q = s.add_parser("pe_stream"); q.add_argument("--out", required=True)
+    q = s.add_parser("pe_eval"); q.add_argument("--lib", required=True); q.add_argument("--set", required=True)
+    q.add_argument("--name", required=True); q.add_argument("--require_record", action="store_true")
+    q.add_argument("--agree", action="store_true")
+    q = s.add_parser("pe_calibrate"); q.add_argument("--lib", required=True); q.add_argument("--out", required=True)
     q = s.add_parser("ztyped"); q.add_argument("--lib", required=True); q.add_argument("--set", required=True)
     q.add_argument("--out", required=True); q.add_argument("--src", default="exp_fresh"); q.add_argument("--recognizer", action="store_true")
     q.add_argument("--max_lines", type=int, default=40)
     a = p.parse_args()
-    {"decomp": cmd_decomp, "ztyped": cmd_ztyped, "solve": cmd_solve, "build": cmd_build, "zerocall": cmd_zerocall, "fit": cmd_fit}[a.cmd](a)
+    {"pe_calibrate": cmd_pe_calibrate, "pe_stream": cmd_pe_stream, "pe_eval": cmd_pe_eval, "decomp": cmd_decomp, "ztyped": cmd_ztyped, "solve": cmd_solve, "build": cmd_build, "zerocall": cmd_zerocall, "fit": cmd_fit}[a.cmd](a)
 
 
 if __name__ == "__main__":

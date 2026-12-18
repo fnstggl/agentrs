@@ -228,3 +228,55 @@ def test_used_names_counts_functions_passed_as_values_and_contract_rejects_bad_t
     good = {"name": "good_pred", "kind": "predicate", "domain": {}, "code": "def good_pred(obj, objs, grid):\n    r, c, k = obj[0]\n    return r > 0"}
     assert _sig(bad, lib.source()) == ""
     assert _sig(good, lib.source()) != ""
+
+
+class ScriptedParts:
+    """Answers the part engine's narrow questions: a size-1 predicate, then the action the prompt's task needs."""
+
+    def __init__(self):
+        self.asked = []
+
+    def __call__(self, msgs, max_tokens=0):
+        import re
+        u = msgs[0]["content"]
+        name = re.search(r"def (\w+)\(", u).group(1)
+        if "is True exactly for the changing objects" in u or "True exactly for the changing" in u:
+            self.asked.append("pred")
+            code = f"def {name}(obj, objs, grid):\n    return len(obj) == 1"
+        else:
+            self.asked.append("act")
+            colour = 0 if "\n6" in u or "6\n" in u else 2
+            code = (f"def {name}(grid, obj, objs):\n    g = [r[:] for r in grid]\n    for r, c, _ in obj:\n"
+                    f"        g[r][c] = {colour}\n    return g")
+        return NS(text=f"```python\n{code}\n```", usage=NS(cost_usd=0.0005, prompt_tokens=10, completion_tokens=10))
+
+
+def test_part_engine_learns_parts_and_reuses_them_on_a_new_task():
+    from swm2.cl.decompose import PartEngine
+    from swm2.cl.objrule import base_library
+    chat = ScriptedParts()
+    eng = PartEngine(base_library(), chat, chat)
+    pairs, tests, outs = grid_task(1, rule_A)            # size-1 objects -> colour 2
+    r = eng.acquire("A", pairs, tests)
+    assert r["path"] == "narrow_pred_action" and r["test_outs"][0] == outs[0], r
+    assert chat.asked == ["pred", "act"]
+    pairs, tests, outs = grid_task(6, rule_C)            # size-1 objects deleted: the predicate is REUSED
+    r = eng.acquire("C", pairs, tests)
+    assert r["path"] == "narrow_action" and r["test_outs"][0] == outs[0], r
+    assert chat.asked == ["pred", "act", "act"]          # no second predicate question
+    pairs, tests, outs = grid_task(4, rule_A)            # a third task needing both known parts: zero calls
+    n = len(chat.asked)
+    r = eng.acquire("A2", pairs, tests)
+    assert r["path"] == "parts" and r["calls"] == 0 and len(chat.asked) == n and r["test_outs"][0] == outs[0]
+
+
+def test_part_engine_describes_objects_beyond_row_and_column_nine():
+    from swm2.cl.decompose import PartEngine
+    from swm2.cl.objrule import base_library
+    eng = PartEngine(base_library(), None, None)
+    x = [[0] * 14 for _ in range(14)]
+    x[12][11] = 3
+    y = [r[:] for r in x]
+    y[12][11] = 5
+    d = eng._changed_desc([[x, y], [x, y]], "objects_by_colour_4")
+    assert "rows 12-12, cols 11-11" in d
