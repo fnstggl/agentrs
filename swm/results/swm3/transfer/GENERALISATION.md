@@ -194,3 +194,18 @@ values are never shown.
   exploratory).
 
 Synthesis across domains: `COMPOUNDING.md` section 8 (speed-up ≈ coverage x per-element gain - carrying cost).
+
+### 8.3 ConceptARC (pre-registered; `results/swm3/conceptarc/RESULTS.md`)
+**Positive:**
+- The agent's own solved tasks, used as retrieved worked examples alongside a gated executable library, raise
+  accuracy on new tasks.
+  - VAL: +7.8 [+3.1, +13.0] on familiar concept groups, +7.3 [+0.5, +15.1] on unfamiliar ones (fragile). The gain is
+    not concept-specific, and it is flat in experience.
+  - Sealed FINAL: +4.2 [−2.6, +10.4], n.s.
+- There is no negative transfer.
+
+**Not achieved:**
+- The cost of acquiring a new task does not fall.
+- The gain does not grow with experience.
+
+Transfer here is domain-level: it does not depend on concept-group overlap.

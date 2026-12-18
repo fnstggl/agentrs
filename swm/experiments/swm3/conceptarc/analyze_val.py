@@ -21,9 +21,10 @@ for m in ("any3", "top1", "calls", "usd", "tout", "pcv", "zero_call"):
     out["tests"][f"B-fresh {m}"] = [round(x, 4) for x in boot({t: B[t][m] - F[t][m] for t in tids}, groups)]
     out["tests"][f"C-fresh {m}"] = [round(x, 4) for x in boot({t: C[t][m] - F[t][m] for t in tids}, groups)]
 h1 = out["tests"]["B-fresh any3"]; h2 = out["tests"]["B-fresh usd"]; h3 = out["tests"]["C-fresh any3"]
-out["verdict"] = {"H1_familiar_accuracy": "supported" if h1[1] > 0 else "not supported",
-                  "H2_cost_lower": "supported" if h2[2] < 0 else "not supported",
-                  "H3_negative_transfer": "declared" if h3[2] < 0 else "not declared"}
+hn = ("H1", "H2", "H3") if PFX == "val" else ("H4", "H5", "H6")
+out["verdict"] = {f"{hn[0]}_level_B_accuracy": "supported" if h1[1] > 0 else "not supported",
+                  f"{hn[2]}_cost_lower": "supported" if h2[2] < 0 else "not supported",
+                  f"{hn[1]}_negative_transfer_level_C": "declared" if h3[2] < 0 else "not declared"}
 curve = {}
 for lab, runs in ((("n08", ["val_v3GA08"]), ("n16", ["val_v3GA16"]), ("n32", ["val_v3GA32_r0", "val_v3GA32_r1"]))
                   if PFX == "val" else ()):

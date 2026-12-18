@@ -189,3 +189,38 @@ tasks in the same order. Measures:
 4. **Measure where c is high, on real data.** Real-benchmark sequences where later tasks re-use earlier forms with new
    values or compositions are candidates: Continual-ARC's other tracks, and ConceptARC (concept groups). The
    prediction to test is speed-up ∝ c.
+
+## 9. ConceptARC: a real benchmark with shared concept structure (`results/swm3/conceptarc/`)
+
+**What was built** (`swm2.cl`): an agent whose experience enters the COMPUTATION, not only the prompt.
+- executable library: stages, plus typed object predicates and actions that recombine;
+- composition search with learned trust;
+- a recognition prior;
+- episodic programs;
+- worked-example retrieval.
+
+All of it is learned label-free from the agent's own verified programs.
+
+**Pre-registered findings.**
+- **Accuracy, VAL:** **+7.8 [+3.1, +13.0]** on familiar concept groups and +7.3 [+0.5, +15.1] on unfamiliar ones. The
+  gain is NOT concept-specific (B ≈ C, audit), and it is already present at 8 tasks.
+- **Accuracy, sealed FINAL:** +4.2 [−2.6, +10.4] and +3.6 [−4.7, +12.5], not significant.
+- **Cost:** model calls fall about 0.3 per task, but dollars per task do not fall (VAL +16%).
+- **No growth** of the gain from 8 to 32 experienced tasks.
+
+**Formal reading, in the terms of section 8.1** (speed-up ≈ c · g − κ):
+- **Domain-level coverage is high and saturates quickly.** Every ConceptARC task shares "how such puzzles are
+  solved", so a few worked examples carry it, and the gain is the same for familiar and unfamiliar groups.
+- **Concept-level coverage is real but unexploited.** With perfect, label-assisted retrieval, same-group experience
+  helps per-call success somewhat more than other-group experience. Label-free retrieval reaches only 0.21
+  precision@3.
+- **Zero-call coverage at 32–64 tasks is too low to be trusted.** Leave-one-task-out agreement is 1/26.
+- **κ (prompt tokens and extra thinking) is about as large as the calls saved.** So the cost curve stays flat.
+
+**What it would take.**
+- Concept-level retrieval or abstraction that is accurate WITHOUT labels.
+- A library dense enough in small typed pieces that trusted zero-call coverage grows.
+- Context that pays for itself in thinking saved.
+- Section 8.2's learner that both proposes and re-estimates.
+
+The north-star curve (cost falling with experience) was not achieved on this benchmark.

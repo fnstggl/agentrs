@@ -232,3 +232,43 @@ replicate at significance on the sealed split, where the memoryless agent is str
   - Measure: calls, USD and accuracy on the k-th task of each new group, k = 1..4.
   - Learning new concepts faster means a steeper within-group decline for the experienced agent.
   - Exploratory: one sequence per arm.
+
+## Independent audit and corrections (2026-12-18; `AUDIT.md`)
+A separate agent recomputed everything with its own code. It found:
+- **Numbers:** all reproduced; 448/448 task-runs re-scored correctly.
+- **Leakage:** none. The states contain only their own half's EXP tasks, and no test output appears in any prompt.
+- **Sealing and code:** sealing held, as far as local evidence can show; VAL and FINAL ran behaviourally identical
+  code.
+
+**Corrections to the result sections above.** The amendments themselves are unchanged.
+1. **H1 is supported, but not as concept-specific transfer.** B ≈ C (B − C +0.5 [−4.7, +5.2] on VAL). The curve is
+   flat from n = 8. VAL has no arm with a FIXED, non-accumulated set of worked examples, so a generic few-shot effect
+   cannot be separated from accumulated experience.
+2. **Amendment 2's prediction failed.** It said the per-call verified rate at B would rise with n. It fell:
+   +0.101 (n = 8), +0.054 (16), +0.014 (32). That rate, B − fresh, is +4.2 [−1.3, +11.0], n.s. Top-1 at B is +5.2
+   [−1.6, +12.5], n.s.
+3. **H3 was a test for negative transfer, not for a positive effect.** "The effect is positive" was not
+   pre-registered and is fragile: cluster t-interval [−0.8, +15.4], p ≈ 0.07.
+4. **Fewer calls is not a cost win.** The call reduction is fragile (B: p ≈ 0.06; C: p ≈ 0.13). The pre-registered
+   cost measure (USD) moved the wrong way on VAL: +16%.
+5. **FINAL duplicate.** FINAL task MoveToBoundary10 has demonstrations byte-identical to EXP task MoveToBoundary9.
+   - The v3@GA32 agent reused the stored program (0 calls) and scored 0/3 on it in both repeats.
+   - Excluding it, H4 = +5.4 [−1.0, +11.8], still not supported.
+   - Partial demonstration overlaps: SameDifferent2 (FINAL) / SameDifferent3 (EXP), and TopBottom3D3 (VAL) /
+     TopBottom3D1 (DEV, different outputs).
+6. **Exploratory pooled VAL + FINAL (not pre-registered):** B − fresh +6.0 [+1.3, +11.5]; C − fresh +5.5
+   [−0.3, +11.7].
+7. **Labels.** `final_confirmatory.json` now labels its verdicts H4–H6.
+
+## Amendment 6 (2026-12-18; post-hoc exploratory, written before running it): fixed vs retrieved worked examples
+**Question.** Is the VAL gain an accumulated-experience effect or a generic few-shot effect?
+
+**Arm.** Identical to v3@GA32 and v3@GB32 on VAL, except that every task is shown the SAME 3 worked examples: the
+first 3 entries of the state's bank, i.e. the first 3 tasks the stream solved. Nothing is retrieved
+(`run_fixed.py`). One repeat each.
+
+**Reading.**
+- If fixed ≈ retrieved (difference within ±3 points), the VAL gain is a generic few-shot effect.
+- If retrieved beats fixed, retrieval from accumulated experience adds to it.
+
+**Status.** Exploratory, because VAL has already been used once.

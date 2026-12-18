@@ -4,27 +4,32 @@ The pre-registration and its amendments, each written before the runs it governs
 mechanistic analysis is `ANALYSIS.md`, the architecture `ARCHITECTURE.md`, and the literature and published
 baselines `LITERATURE.md`. Raw records stay on the container; this directory holds counts only.
 
-## Bottom line
-1. **Accuracy, confirmatory.** Experience improved accuracy on genuinely new tasks in both confirmatory tests. The
-   gain was significant on VAL and not significant on the sealed FINAL split.
+## Bottom line (corrected after the independent audit, `AUDIT.md`)
+1. **Accuracy.** Experience improved accuracy on new tasks on VAL. On the sealed FINAL split the direction was the
+   same but not significant.
    - The experience is the agent's own label-free record of solved tasks: worked examples plus an executable
      library.
-   - VAL, familiar concept groups: **+7.8 points per test input [+3.1, +13.0]**.
-   - VAL, unfamiliar groups: +7.3 [+0.5, +15.1].
-   - FINAL: +4.2 [−2.6, +10.4] and +3.6 [−4.7, +12.5].
-   - No negative transfer was declared anywhere.
-2. **Cost, the north star: not achieved.** Experience did not reduce the dollar cost of acquiring a new task.
-   - Model calls fell slightly (VAL −0.31 [−0.56, −0.06]).
-   - Tokens per call rose: worked examples lengthen the prompt, and the model thinks more.
-   - VAL cost +$0.0013 per task [+0.0001, +0.0026]; FINAL ≈ 0.
-3. **No compounding.** On VAL the accuracy gain is about the same after 8, 16 or 32 experienced tasks. It is the same
-   for familiar and unfamiliar concept groups. What transfers is domain-level ("how to solve this kind of puzzle"),
-   not concept-level, and it saturates early.
+   - VAL: **+7.8 points per test input [+3.1, +13.0]** (H1 supported; robust to a cluster t-test, p = 0.013).
+   - FINAL: +4.2 [−2.6, +10.4] (H4 not supported).
+   - Exploratory pooled estimate: +6.0 [+1.3, +11.5].
+   - No negative transfer was declared on unfamiliar concept groups.
+2. **The gain is not concept-specific and does not grow with experience, so it is not compounding.**
+   - Familiar and unfamiliar groups gain the same (B − C +0.5).
+   - The gain is already present after 8 experienced tasks and does not rise to 32.
+   - The per-call verified rate at the familiar level FELL with experience (+0.10 → +0.05 → +0.01 over n = 8, 16,
+     32), contrary to amendment 2's prediction.
+   - With no arm that shows a FIXED set of worked examples, a generic few-shot effect cannot be ruled out as the
+     whole explanation.
+3. **Cost, the north star: not achieved.** The pre-registered cost measure moved the wrong way.
+   - VAL: +$0.0013 per task (+16%). Worked examples lengthen prompts and the model thinks more.
+   - FINAL: ≈ 0.
+   - The small reduction in model calls is fragile and did not lower cost.
 4. **Memory and retention work, but they are not generalisation (level A).** Experienced tasks are re-solved from
-   episodic programs at 0.56 calls instead of 2.50, with no forgetting.
+   episodic programs at 0.56 calls instead of 2.50, with no forgetting. A stored program also keeps its mistakes:
+   one FINAL task duplicates an EXP task's demonstrations, and the stored program scored 0/3 on it.
 5. **The executable library is mechanistically sound but too sparse here.** Learned pieces recombine (a predicate
-   from one task with an action from another), but at 32–64 experienced tasks they rarely produce zero-call solutions
-   that can be trusted. The learned-trust layer correctly keeps the untrustworthy ones out.
+   from one task with an action from another), but at 32–64 experienced tasks they rarely produce zero-call
+   solutions that can be trusted. The learned-trust layer correctly keeps the untrustworthy ones out.
 
 ## Setup
 - **Data.** ConceptARC corpus (16 concept groups × 10 tasks, 3 test inputs each). Seeded split: GA/GB halves of 8
@@ -74,10 +79,18 @@ one state and level C for the other.
 
 | split | level | v3 | fresh | accuracy diff [95% CI] | calls diff | USD diff | verdict |
 |---|---|---|---|---|---|---|---|
-| VAL | B (familiar concept groups) | 84.9% | 77.1% | **+7.8 [+3.1, +13.0]** | −0.31 [−0.56, −0.06] | +0.0013 [+0.0001, +0.0026] | H1 supported; H2 not |
-| VAL | C (unfamiliar groups) | 84.4% | 77.1% | +7.3 [+0.5, +15.1] | −0.38 [−0.78, −0.03] | +0.0013 [−0.0006, +0.0031] | no negative transfer |
+| VAL | B (familiar concept groups) | 84.9% | 77.1% | **+7.8 [+3.1, +13.0]** | −0.31 [−0.56, −0.06] (fragile, p≈0.06) | +0.0013 [+0.0000, +0.0026] | H1 supported; H2 not (cost up 16%) |
+| VAL | C (unfamiliar groups) | 84.4% | 77.1% | +7.3 [+0.5, +15.1] (fragile: t-interval [−0.8, +15.4]) | −0.38 [−0.78, −0.03] (fragile) | +0.0013 [−0.0006, +0.0031] | no negative transfer |
 | FINAL | B | 90.6% | 86.5% | +4.2 [−2.6, +10.4] | −0.34 [−0.97, +0.28] | −0.0001 [−0.0022, +0.0021] | **H4 not supported** |
 | FINAL | C | 90.1% | 86.5% | +3.6 [−4.7, +12.5] | −0.28 [−0.78, +0.19] | +0.0006 [−0.0013, +0.0023] | no negative transfer |
+
+**Other pre-declared measures, VAL level B:**
+- per-call verified rate +4.2 [−1.3, +11.0];
+- top-1 +5.2 [−1.6, +12.5];
+- both n.s.
+
+**FINAL:** excluding the duplicated task MoveToBoundary10 (demonstrations identical to an EXP task), H4 = +5.4
+[−1.0, +11.8].
 
 **Experience curve, VAL, GA state, accuracy diff vs fresh:**
 
