@@ -108,7 +108,7 @@ nearest experienced program turns generation into repair.
 | T2 | leave-one-demo-out gates template precision | it filters none of the wrong fits | template replay | **falsified** |
 | X | execution novelty flags wrong verified outputs | no accuracy difference between flagged and unflagged | trace replay | **partially supported** (87% vs 55%; 19% recall) |
 | C1 | a calibrator trained by held-out-demo replay on experienced tasks reaches ≥ 90% precision at ≥ 30% of its own coverage on NEW tasks | precision on new tasks < 85% at any useful coverage | $0: replay on EXP, evaluate on DEV/VAL template + library candidates (needs more coverage than 9 tasks to be conclusive) | to test |
-| C2 | a narrow check call (verify or fix a given candidate) costs ≤ 40% of a generation call at equal precision | check calls think as much as generation | small paid pilot on tasks with candidates (~$0.3) | to test |
+| C2 | a narrow check call (verify or fix a given candidate) costs ≤ 40% of a generation call at equal precision | check calls think as much as generation | paid pilot (`check_pilot.json`, $0.035): 27 VAL candidates, low effort | **narrowly falsified as stated** (46% of a first-attempt call: 2,275 vs 4,916 tokens). But it is **~1/6 of a task's acquisition cost** ($0.0013 vs $0.0082), and discriminative: YES on 13/17 right and 2/10 wrong candidates, so precision of YES 87% (base rate 63%) |
 | C3 | with a long concept-structured stream, P(rung 0) and the calibrator improve together, so C(new task) falls below the memoryless line at matched accuracy | after hundreds of tasks the cost curve is still flat at matched accuracy | needs a much longer stream than 64 tasks | to test, data needed |
 
 ## 6. What has to change in the implementation (concretely)
