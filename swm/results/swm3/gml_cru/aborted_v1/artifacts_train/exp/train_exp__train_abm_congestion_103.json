@@ -1,0 +1,92 @@
+{
+ "world": "train/abm_congestion/103",
+ "arm": "train_exp",
+ "versions": [
+  {
+   "start": 0,
+   "call": 0,
+   "program": "def fit(history):\n    return None\n\n\ndef predict(history, settings, params):\n    return persist(history)\n"
+  },
+  {
+   "start": 6,
+   "call": 1,
+   "program": "import math\n\ndef _persist_safe(history):\n    try:\n        return persist(history)\n    except Exception:\n        if history:\n            return {k: float(history[-1][\"readings\"].get(k, 0.0)) if k in history[-1][\"readings\"]\n                    else float(history[-1].get(k, 0.0)) for k in GAUGES}\n        return {k: 0.0 for k in GAUGES}\n\ndef fit(history):\n    try:\n        if not history or len(history) < 3:\n            return None\n        # estimate cost slope per unit of ga82 from history\n        xs = [float(h[\"settings\"].get(\"ga82\", 0.0)) for h in history]\n        ys = [float(h[\"cost\"]) for h in history]\n        mx = sum(xs) / len(xs)\n        my = sum(ys) / len(ys)\n        vx = sum((x - mx) ** 2 for x in xs)\n        slope = None\n        if vx > 1e-9:\n            cov = sum((x - mx) * (y - my) for x, y in zip(xs, ys))\n            slope = cov / vx\n        if slope is None or not math.isfinite(slope):\n            slope = 54.5\n        # clamp to a plausible range\n        slope = max(0.0, min(200.0, slope))\n        return {\"slope\": slope}\n    except Exception:\n        return None\n\ndef predict(history, settings, params):\n    try:\n        base = _persist_safe(history)\n        out = {}\n        for g in GAUGES:\n            out[g] = float(base.get(g, 0.0))\n        last = history[-1]\n        rev = float(last[\"revenue\"])\n        cost = float(last[\"cost\"])\n        slope = params[\"slope\"] if params else 54.5\n        dga = float(settings.get(\"ga82\", 0.0)) - float(last[\"settings\"].get(\"ga82\", 0.0))\n        cost_pred = cost + slope * dga\n        cost_pred = max(0.0, cost_pred)\n        out[\"revenue\"] = max(0.0, rev)\n        out[\"cost\"] = float(cost_pred)\n        for k in TARGETS:\n            if k not in out:\n                out[k] = float(base.get(k, 0.0)) if k in base else 0.0\n        return out\n    except Exception:\n        try:\n            return persist(history)\n        except Exception:\n            return {k: 0.0 for k in TARGETS}\n"
+  },
+  {
+   "start": 12,
+   "call": 2,
+   "program": "import math\n\n_FEAT = [\"ku48\", \"su78\", \"pe51\", \"to51\", \"ga82\"]\n\ndef _safe_val(rec, name):\n    try:\n        return float(value(rec, name))\n    except Exception:\n        return 0.0\n\ndef _feats(settings):\n    return [1.0] + [float(settings.get(k, 0.0)) for k in _FEAT]\n\ndef _persist_fallback(history):\n    try:\n        return {k: float(v) for k, v in persist(history).items()}\n    except Exception:\n        if history:\n            return {k: _safe_val(history[-1], k) for k in TARGETS}\n        return {k: 0.0 for k in TARGETS}\n\ndef _method_pred(history, i, name, method, beta):\n    # prediction for record index i using only history[:i]\n    if method == \"last\":\n        return _safe_val(history[i - 1], name)\n    if method == \"mean3\":\n        vals = [_safe_val(h, name) for h in history[max(0, i - 3):i]]\n        return sum(vals) / len(vals)\n    if method == \"mean5\":\n        vals = [_safe_val(h, name) for h in history[max(0, i - 5):i]]\n        return sum(vals) / len(vals)\n    if method == \"reg\":\n        x = _feats(history[i][\"settings\"])\n        return sum(b * xi for b, xi in zip(beta, x))\n    return _safe_val(history[i - 1], name)\n\ndef fit(history):\n    try:\n        if not history or len(history) < 5:\n            return None\n        n = len(history)\n        # regression on current settings for every target (in-sample)\n        X = [_feats(h[\"settings\"]) for h in history]\n        beta_by = {}\n        for name in TARGETS:\n            try:\n                y = [_safe_val(h, name) for h in history]\n                beta = lstsq(X, y, ridge=1e-6)\n                if beta is None or any(not math.isfinite(b) for b in beta):\n                    beta = None\n            except Exception:\n                beta = None\n            beta_by[name] = beta\n        chosen = {}\n        for name in TARGETS:\n            ys = [_safe_val(h, name) for h in history]\n            try:\n                sd = std(ys)\n            except Exception:\n                sd = 0.0\n            if not sd or not math.isfinite(sd) or sd < 1e-9:\n                sd = 1.0\n            methods = [\"last\", \"mean3\", \"mean5\"]\n            if beta_by[name] is not None:\n                methods.append(\"reg\")\n            best, best_err = \"last\", None\n            for m in methods:\n                errs = []\n                for i in range(3, n):\n                    try:\n                        p = _method_pred(history, i, name, m, beta_by[name])\n                    except Exception:\n                        p = ys[i - 1]\n                    errs.append(abs(p - ys[i]) / sd)\n                e = sum(errs) / len(errs) if errs else 1e9\n                if m == \"reg\":\n                    e *= 1.2  # penalise in-sample optimism\n                if best_err is None or e < best_err:\n                    best, best_err = m, e\n            chosen[name] = (best, beta_by[name])\n        return {\"chosen\": chosen}\n    except Exception:\n        return None\n\ndef predict(history, settings, params):\n    try:\n        if not history or params is None or \"chosen\" not in params:\n            return _persist_fallback(history)\n        base = _persist_fallback(history)\n        out = {}\n        n = len(history)\n        for name in TARGETS:\n            method, beta = params[\"chosen\"].get(name, (\"last\", None))\n            try:\n                if method == \"reg\" and beta is not None:\n                    x = _feats(settings)\n                    p = sum(b * xi for b, xi in zip(beta, x))\n                elif method == \"mean3\":\n                    vals = [_safe_val(h, name) for h in history[max(0, n - 3):n]]\n                    p = sum(vals) / len(vals)\n                elif method == \"mean5\":\n                    vals = [_safe_val(h, name) for h in history[max(0, n - 5):n]]\n                    p = sum(vals) / len(vals)\n                else:\n                    p = _safe_val(history[-1], name)\n                if not math.isfinite(p):\n                    p = base.get(name, 0.0)\n            except Exception:\n                p = base.get(name, 0.0)\n            if name in (\"revenue\", \"cost\"):\n                p = max(0.0, p)\n            out[name] = float(p)\n        for g in GAUGES:\n            if g not in out:\n                out[g] = float(base.get(g, 0.0))\n        return out\n    except Exception:\n        try:\n            return persist(history)\n        except Exception:\n            return {k: 0.0 for k in TARGETS}\n"
+  },
+  {
+   "start": 20,
+   "call": 3,
+   "program": "import math\n\n_LEVERS_USED = [\"ku48\", \"su78\", \"pe51\", \"to51\", \"ga82\"]\n\ndef _sv(rec, name):\n    try:\n        v = float(value(rec, name))\n        return v if math.isfinite(v) else 0.0\n    except Exception:\n        return 0.0\n\ndef _sett(rec):\n    s = rec.get(\"settings\", {}) or {}\n    return [float(s.get(k, 0.0)) for k in _LEVERS_USED]\n\ndef _xdelta(history, i):\n    a = _sett(history[i - 1])\n    b = _sett(history[i])\n    return [bb - aa for aa, bb in zip(a, b)]\n\ndef _pred_method(history, i, name, method, beta):\n    # predict record i using history[:i]\n    if method == \"last\":\n        return _sv(history[i - 1], name)\n    if method == \"mean3\":\n        vals = [_sv(h, name) for h in history[max(0, i - 3):i]]\n        return sum(vals) / len(vals)\n    # delta\n    last = _sv(history[i - 1], name)\n    if beta is None:\n        return last\n    dx = _xdelta(history, i)\n    return last + sum(b * x for b, x in zip(beta, dx))\n\ndef _fit_beta(history, upto, name):\n    # fit delta model on transitions 1..upto-1\n    X, y = [], []\n    for i in range(1, upto):\n        X.append(_xdelta(history, i))\n        y.append(_sv(history[i], name) - _sv(history[i - 1], name))\n    if len(X) < 3:\n        return None\n    try:\n        beta = lstsq(X, y, ridge=0.5)\n        if beta is None or any((not math.isfinite(b)) for b in beta):\n            return None\n        return beta\n    except Exception:\n        return None\n\ndef fit(history):\n    try:\n        if not history or len(history) < 6:\n            return None\n        n = len(history)\n        chosen = {}\n        for name in TARGETS:\n            ys = [_sv(h, name) for h in history]\n            sd = std(ys) if len(ys) > 1 else 0.0\n            if not sd or not math.isfinite(sd) or sd < 1e-9:\n                sd = 1.0\n            errs_by = {\"last\": [], \"mean3\": [], \"delta\": []}\n            for i in range(4, n):\n                beta = _fit_beta(history, i, name)\n                for m in errs_by:\n                    try:\n                        p = _pred_method(history, i, name, m, beta)\n                    except Exception:\n                        p = ys[i - 1]\n                    errs_by[m].append(abs(p - ys[i]) / sd)\n            scores = {}\n            for m, es in errs_by.items():\n                e = sum(es) / len(es) if es else 1e9\n                if m == \"delta\":\n                    e *= 1.1\n                scores[m] = e\n            best = min(scores, key=lambda k: scores[k])\n            beta = _fit_beta(history, n, name) if best == \"delta\" else None\n            chosen[name] = (best, beta)\n        return {\"chosen\": chosen}\n    except Exception:\n        return None\n\ndef predict(history, settings, params):\n    try:\n        if not history:\n            return {k: 0.0 for k in TARGETS}\n        if params is None or \"chosen\" not in params:\n            return persist(history)\n        n = len(history)\n        # build a temporary extended history with the new settings to reuse delta logic\n        probe = {\"t\": history[-1].get(\"t\", n) + 1, \"settings\": dict(settings),\n                 \"readings\": {}, \"revenue\": 0.0, \"cost\": 0.0}\n        ext = list(history) + [probe]\n        out = {}\n        base = persist(history)\n        for name in TARGETS:\n            method, beta = params[\"chosen\"].get(name, (\"last\", None))\n            try:\n                p = _pred_method(ext, n, name, method, beta)\n                if not math.isfinite(p):\n                    p = float(base.get(name, 0.0))\n            except Exception:\n                p = float(base.get(name, _sv(history[-1], name)))\n            if name in (\"revenue\", \"cost\"):\n                p = max(0.0, p)\n            out[name] = float(p)\n        return out\n    except Exception:\n        try:\n            return persist(history)\n        except Exception:\n            return {k: 0.0 for k in TARGETS}\n"
+  },
+  {
+   "start": 28,
+   "call": 4,
+   "program": "import math\n\n_F = [\"ku48\", \"su78\", \"pe51\", \"to51\", \"ga82\"]\n\n\ndef _defaults():\n    try:\n        return {l[\"name\"]: float(l[\"default\"]) for l in SPEC[\"levers\"]}\n    except Exception:\n        return {k: 0.0 for k in _F}\n\n\n_DEF = _defaults()\n\n\ndef _s(rec):\n    s = rec.get(\"settings\", {}) or {}\n    out = {}\n    for k in _F:\n        try:\n            out[k] = float(s.get(k, _DEF.get(k, 0.0)))\n        except Exception:\n            out[k] = float(_DEF.get(k, 0.0))\n    return out\n\n\ndef _u(k, x):\n    try:\n        v = float(unit(k, x))\n        return v if math.isfinite(v) else x / 100.0\n    except Exception:\n        return x / 100.0\n\n\ndef _lev(rec):\n    s = _s(rec)\n    return [_u(k, s[k]) for k in _F]\n\n\ndef _lvl_feat(rec):\n    return [1.0] + _lev(rec)\n\n\ndef _dfeat(h, i):\n    a = _lev(h[i - 1])\n    b = _lev(h[i])\n    return [y - x for x, y in zip(a, b)]\n\n\ndef _dot(b, x):\n    return sum(p * q for p, q in zip(b, x))\n\n\ndef _fit_cand(hist, name, kind):\n    try:\n        if kind == \"level\":\n            X = [_lvl_feat(r) for r in hist]\n            y = [_sv(r, name) for r in hist]\n            beta = lstsq(X, y, ridge=0.3)\n        elif kind == \"delta\":\n            X = [_dfeat(hist, i) for i in range(1, len(hist))]\n            y = [_sv(hist[i], name) - _sv(hist[i - 1], name) for i in range(1, len(hist))]\n            beta = lstsq(X, y, ridge=0.5)\n        else:\n            return None\n        if beta is None or any((not math.isfinite(b)) for b in beta):\n            return None\n        return list(beta)\n    except Exception:\n        return None\n\n\ndef _pred_cand(hist, rec_new, name, kind, beta):\n    if kind == \"persist\" or beta is None:\n        return _sv(hist[-1], name)\n    if kind == \"level\":\n        return _dot(beta, _lvl_feat(rec_new))\n    # delta\n    a = _lev(hist[-1])\n    b = _lev(rec_new)\n    dx = [y - x for x, y in zip(a, b)]\n    return _sv(hist[-1], name) + _dot(beta, dx)\n\n\ndef _sv(rec, name):\n    try:\n        v = float(value(rec, name))\n        return v if math.isfinite(v) else 0.0\n    except Exception:\n        return 0.0\n\n\ndef fit(history):\n    try:\n        if not history or len(history) < 8:\n            return None\n        n = len(history)\n        chosen = {}\n        for name in TARGETS:\n            ys = [_sv(h, name) for h in history]\n            sd = std(ys) if len(ys) > 1 else 0.0\n            if not sd or not math.isfinite(sd) or sd < 1e-9:\n                sd = 1.0\n            scores = {}\n            for kind in [\"persist\", \"level\", \"delta\"]:\n                es = []\n                for i in range(5, n):\n                    hist = history[:i]\n                    beta = _fit_cand(hist, name, kind) if kind != \"persist\" else None\n                    if kind != \"persist\" and beta is None:\n                        p = _sv(hist[-1], name)\n                    else:\n                        p = _pred_cand(hist, history[i], name, kind, beta)\n                    es.append(abs(p - ys[i]) / sd)\n                scores[kind] = sum(es) / len(es) if es else 1e9\n            best_kind = \"persist\"\n            best_score = scores[\"persist\"]\n            for kind in [\"level\", \"delta\"]:\n                # require a clear margin over persistence\n                if scores[kind] < 0.85 * scores[\"persist\"] and scores[kind] < best_score:\n                    best_kind = kind\n                    best_score = scores[kind]\n            beta = _fit_cand(history, name, best_kind) if best_kind != \"persist\" else None\n            if best_kind != \"persist\" and beta is None:\n                best_kind = \"persist\"\n            chosen[name] = (best_kind, beta)\n        return {\"chosen\": chosen}\n    except Exception:\n        return None\n\n\ndef predict(history, settings, params):\n    try:\n        if not history:\n            return {k: 0.0 for k in TARGETS}\n        base = persist(history)\n        if params is None or \"chosen\" not in params:\n            return base\n        rec_new = {\"settings\": dict(settings), \"readings\": {}, \"revenue\": 0.0, \"cost\": 0.0}\n        out = {}\n        for name in TARGETS:\n            kind, beta = params[\"chosen\"].get(name, (\"persist\", None))\n            try:\n                p = _pred_cand(history, rec_new, name, kind, beta)\n                if not math.isfinite(p):\n                    p = float(base.get(name, _sv(history[-1], name)))\n            except Exception:\n                p = float(base.get(name, _sv(history[-1], name)))\n            if name in (\"revenue\", \"cost\"):\n                p = max(0.0, p)\n            out[name] = float(p)\n        return out\n    except Exception:\n        try:\n            return persist(history)\n        except Exception:\n            return {k: 0.0 for k in TARGETS}\n"
+  }
+ ],
+ "consolidation": {
+  "origin": "train/abm_congestion/103",
+  "world_index": 3,
+  "calls": [
+   {
+    "attempt": 1,
+    "usd": 0.0038759000000000003,
+    "prompt_tokens": 5452,
+    "completion_tokens": 6389,
+    "verify": {
+     "admitted": false,
+     "per_world": {
+      "origin": {
+       "ratio": 1.6407020779379449,
+       "model": 0.513587706181369,
+       "persist": 0.3130292288206598,
+       "fail_share": 0.0,
+       "error": null
+      },
+      "unseen sibling": {
+       "ratio": 3.0054236542613846,
+       "model": 0.6682712245844236,
+       "persist": 0.22235508249789776,
+       "fail_share": 0.0,
+       "error": null
+      }
+     }
+    },
+    "name": "gated_yield_with_threshold_cost",
+    "verdict": "rejected"
+   },
+   {
+    "attempt": 2,
+    "usd": 0.0025595749999999997,
+    "prompt_tokens": 5556,
+    "completion_tokens": 3927,
+    "verify": {
+     "admitted": false,
+     "per_world": {
+      "origin": {
+       "ratio": 1.0803736517179705,
+       "model": 0.33818853103543645,
+       "persist": 0.3130292288206598,
+       "fail_share": 0.0,
+       "error": null
+      },
+      "unseen sibling": {
+       "ratio": 1.1544521642028296,
+       "model": 0.25669830621119677,
+       "persist": 0.22235508249789776,
+       "fail_share": 0.0,
+       "error": null
+      }
+     }
+    },
+    "name": "lagged_gated_drive_with_safe_fallback",
+    "verdict": "rejected"
+   }
+  ],
+  "admitted": null
+ }
+}

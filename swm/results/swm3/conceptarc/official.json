@@ -1,0 +1,170 @@
+{
+ "n_tasks": 160,
+ "n_inputs": 480,
+ "fresh": {
+  "any3_inputs": 399,
+  "top1_inputs": 392,
+  "any3": 0.8313,
+  "top1": 0.8167,
+  "usd_total": 1.1562,
+  "usd_per_input": 0.002409,
+  "calls_per_task": 2.962,
+  "paths": {
+   "llm": 150,
+   "search": 0,
+   "rule": 0,
+   "episode": 0,
+   "none": 10
+  }
+ },
+ "online": {
+  "any3_inputs": 419,
+  "top1_inputs": 386,
+  "any3": 0.8729,
+  "top1": 0.8042,
+  "usd_total": 1.4344,
+  "usd_per_input": 0.002988,
+  "calls_per_task": 2.9,
+  "paths": {
+   "llm": 147,
+   "search": 0,
+   "rule": 0,
+   "episode": 1,
+   "none": 12
+  }
+ },
+ "diff_online_minus_fresh": {
+  "any3": [
+   0.0417,
+   0.0021,
+   0.0917
+  ],
+  "top1": [
+   -0.0125,
+   -0.0521,
+   0.0312
+  ],
+  "usd": [
+   0.0017,
+   0.0003,
+   0.0033
+  ],
+  "calls": [
+   -0.0625,
+   -0.3625,
+   0.2375
+  ]
+ },
+ "FINAL_subset": {
+  "n": 32,
+  "fresh_any3": 0.9479,
+  "online_any3": 0.9375,
+  "diff": [
+   -0.0104,
+   -0.0938,
+   0.0833
+  ]
+ },
+ "prequential_blocks": [
+  {
+   "experienced_before": "0-31",
+   "n": 32,
+   "fresh_usd": 0.00759,
+   "online_usd": 0.01007,
+   "fresh_calls": 3.0,
+   "online_calls": 3.5,
+   "fresh_any3": 0.7812,
+   "online_any3": 0.8438,
+   "d_usd": [
+    0.0025,
+    0.0003,
+    0.0047
+   ],
+   "d_any3": [
+    0.0625,
+    -0.0222,
+    0.1574
+   ]
+  },
+  {
+   "experienced_before": "32-63",
+   "n": 32,
+   "fresh_usd": 0.00718,
+   "online_usd": 0.01089,
+   "fresh_calls": 3.188,
+   "online_calls": 3.312,
+   "fresh_any3": 0.8333,
+   "online_any3": 0.8542,
+   "d_usd": [
+    0.0037,
+    0.0004,
+    0.0087
+   ],
+   "d_any3": [
+    0.0208,
+    -0.08,
+    0.114
+   ]
+  },
+  {
+   "experienced_before": "64-95",
+   "n": 32,
+   "fresh_usd": 0.00635,
+   "online_usd": 0.00786,
+   "fresh_calls": 2.562,
+   "online_calls": 2.5,
+   "fresh_any3": 0.8333,
+   "online_any3": 0.9375,
+   "d_usd": [
+    0.0015,
+    -0.0009,
+    0.0043
+   ],
+   "d_any3": [
+    0.1042,
+    0.009,
+    0.2366
+   ]
+  },
+  {
+   "experienced_before": "96-127",
+   "n": 32,
+   "fresh_usd": 0.00638,
+   "online_usd": 0.00487,
+   "fresh_calls": 2.875,
+   "online_calls": 2.062,
+   "fresh_any3": 0.8229,
+   "online_any3": 0.9062,
+   "d_usd": [
+    -0.0015,
+    -0.0033,
+    0.0005
+   ],
+   "d_any3": [
+    0.0833,
+    0.0155,
+    0.1852
+   ]
+  },
+  {
+   "experienced_before": "128-159",
+   "n": 32,
+   "fresh_usd": 0.00864,
+   "online_usd": 0.01114,
+   "fresh_calls": 3.188,
+   "online_calls": 3.125,
+   "fresh_any3": 0.8854,
+   "online_any3": 0.8229,
+   "d_usd": [
+    0.0025,
+    -0.0001,
+    0.0066
+   ],
+   "d_any3": [
+    -0.0625,
+    -0.1414,
+    0.0108
+   ]
+  }
+ ]
+}

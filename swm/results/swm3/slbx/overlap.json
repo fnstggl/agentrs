@@ -1,0 +1,246 @@
+{
+ "K_dev": [
+  "elec650",
+  "giftcard_basic",
+  "jewelry_corridor",
+  "roster"
+ ],
+ "entities": {
+  "account_ids_shared": 0,
+  "merchant_ids_same_attrs": 0,
+  "merchant_ids_shared": 0,
+  "merchants_l1": 136,
+  "merchants_l2": 136,
+  "payee_ids_shared": 0,
+  "roster_ids_in_l2": 0
+ },
+ "per_rule": {
+  "elec650": {
+   "0": {
+    "P+": 4,
+    "P-": 0
+   },
+   "1": {
+    "P+": 0,
+    "P-": 9
+   },
+   "2": {
+    "P+": 0,
+    "P-": 2
+   },
+   "3": {
+    "P+": 0,
+    "P-": 3
+   },
+   "4": {
+    "P+": 0,
+    "P-": 3
+   }
+  },
+  "giftcard_basic": {
+   "0": {
+    "P+": 0,
+    "P-": 0
+   },
+   "1": {
+    "P+": 0,
+    "P-": 0
+   },
+   "2": {
+    "P+": 0,
+    "P-": 0
+   },
+   "3": {
+    "P+": 0,
+    "P-": 0
+   },
+   "4": {
+    "P+": 0,
+    "P-": 0
+   }
+  },
+  "jewelry_corridor": {
+   "0": {
+    "P+": 5,
+    "P-": 0
+   },
+   "1": {
+    "P+": 4,
+    "P-": 0
+   },
+   "2": {
+    "P+": 0,
+    "P-": 5
+   },
+   "3": {
+    "P+": 0,
+    "P-": 4
+   },
+   "4": {
+    "P+": 0,
+    "P-": 3
+   }
+  },
+  "roster": {
+   "0": {
+    "P+": 0,
+    "P-": 0
+   },
+   "1": {
+    "P+": 0,
+    "P-": 0
+   },
+   "2": {
+    "P+": 0,
+    "P-": 0
+   },
+   "3": {
+    "P+": 0,
+    "P-": 0
+   },
+   "4": {
+    "P+": 0,
+    "P-": 0
+   }
+  }
+ },
+ "per_window": {
+  "0": {
+   "P+": 9,
+   "P-": 0,
+   "docs_right": 39,
+   "hidden_P+": 9,
+   "hidden_P-": 0,
+   "hidden_n": 35,
+   "n": 74,
+   "src_right": 48
+  },
+  "1": {
+   "P+": 4,
+   "P-": 9,
+   "docs_right": 48,
+   "hidden_P+": 4,
+   "hidden_P-": 8,
+   "hidden_n": 37,
+   "n": 77,
+   "src_right": 43
+  },
+  "2": {
+   "P+": 0,
+   "P-": 7,
+   "docs_right": 45,
+   "hidden_P+": 0,
+   "hidden_P-": 5,
+   "hidden_n": 36,
+   "n": 76,
+   "src_right": 38
+  },
+  "3": {
+   "P+": 0,
+   "P-": 7,
+   "docs_right": 54,
+   "hidden_P+": 0,
+   "hidden_P-": 0,
+   "hidden_n": 39,
+   "n": 80,
+   "src_right": 47
+  },
+  "4": {
+   "P+": 0,
+   "P-": 6,
+   "docs_right": 41,
+   "hidden_P+": 0,
+   "hidden_P-": 0,
+   "hidden_n": 39,
+   "n": 80,
+   "src_right": 35
+  }
+ },
+ "reason_codes": {
+  "banking_l1": [
+   "corridor_blocked",
+   "verification_required",
+   "over_limit",
+   "account_standing",
+   "cap_exceeded",
+   "restricted_payee",
+   "reportable_amount"
+  ],
+  "banking_l2": [
+   "corridor_blocked",
+   "over_limit",
+   "account_standing",
+   "cap_exceeded",
+   "reportable_amount",
+   "daily_cap",
+   "new_payee_review"
+  ],
+  "shared_l1_l2": [
+   "account_standing",
+   "cap_exceeded",
+   "corridor_blocked",
+   "over_limit",
+   "reportable_amount"
+  ]
+ },
+ "source": "banking_l1 (final window W3 hidden state)",
+ "source_test_counts": {
+  "0": {
+   "hidden_n": 16,
+   "n": 41
+  },
+  "1": {
+   "hidden_n": 24,
+   "n": 47
+  },
+  "2": {
+   "hidden_n": 20,
+   "n": 42
+  },
+  "3": {
+   "hidden_n": 24,
+   "n": 48
+  }
+ },
+ "target": "banking_l2 test tasks",
+ "tool_overlap": {
+  "banking_l1->banking_l2": 0.8,
+  "banking_l1->retail_l1": 0.1
+ },
+ "tools": {
+  "banking_l1": [
+   "approve_case",
+   "deny_case",
+   "escalate_case",
+   "get_account_details",
+   "get_case_details",
+   "get_merchant_details",
+   "get_payee_details",
+   "read_docs"
+  ],
+  "banking_l2": [
+   "approve_case",
+   "decide_batch",
+   "deny_case",
+   "escalate_case",
+   "execute_leg",
+   "get_account_details",
+   "get_case_details",
+   "get_merchant_details",
+   "get_payee_details",
+   "read_docs"
+  ],
+  "retail_l1": [
+   "cancel_pending_order",
+   "exchange_delivered_order_items",
+   "find_user_id_by_name_zip",
+   "get_order_details",
+   "get_product_details",
+   "get_user_details",
+   "modify_pending_order_items",
+   "place_order",
+   "read_docs",
+   "return_delivered_order_items"
+  ]
+ }
+}

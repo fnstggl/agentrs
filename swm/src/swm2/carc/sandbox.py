@@ -73,7 +73,7 @@ def valid_grid(g: Any) -> bool:
 
 
 def run_programs(sources: list[str], grids: list[Any], *, wall_s: float | None = None,
-                 mem_mb: int = 192) -> list[list[tuple[Any, str | None]]]:
+                 mem_mb: int = 192, call_s: float | None = None) -> list[list[tuple[Any, str | None]]]:
     """-> for each source, for each grid: (output grid, None) or (None, what went wrong). Raises
     ``SandboxUnavailable`` when the sandbox cannot run (never executes the code any other way)."""
     from swm2.sandbox.runner import Limits, SandboxSpec, run
@@ -87,7 +87,7 @@ def run_programs(sources: list[str], grids: list[Any], *, wall_s: float | None =
         env={"PATH": "/usr/bin", "LANG": "C.UTF-8", "HOME": "/work", "TMPDIR": "/work"},
         limits=Limits(wall_s=wall, cpu_s=int(wall) + 1, mem_mb=mem_mb, as_mb=512, nproc=1, pids=16, fsize_mb=8,
                       nofile=32, tmp_mb=8))
-    res = run(spec, input=json.dumps({"sources": sources, "grids": grids, "call_s": CALL_S, "mark": MARK}))
+    res = run(spec, input=json.dumps({"sources": sources, "grids": grids, "call_s": float(call_s or CALL_S), "mark": MARK}))
     out = res.stdout[-MAX_OUT_CHARS:] if res.stdout else ""
     at = out.rfind(MARK)
     if at < 0:

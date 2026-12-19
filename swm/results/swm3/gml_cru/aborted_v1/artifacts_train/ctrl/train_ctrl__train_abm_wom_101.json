@@ -1,0 +1,32 @@
+{
+ "world": "train/abm_wom/101",
+ "arm": "train_ctrl",
+ "versions": [
+  {
+   "start": 0,
+   "call": 0,
+   "program": "def fit(history):\n    return None\n\n\ndef predict(history, settings, params):\n    return persist(history)\n"
+  },
+  {
+   "start": 6,
+   "call": 1,
+   "program": "import math\n\ndef _recent(history, name, k):\n    vals = [value(r, name) for r in history[-k:]]\n    return vals\n\ndef fit(history):\n    if not history or len(history) < 3:\n        return None\n    # estimate revenue per active vi tick\n    revs = [r[\"revenue\"] for r in history if value(r, \"vi51\") >= 0.5]\n    rev_on = mean(revs) if revs else 1564.0\n    return {\"rev_on\": rev_on}\n\ndef predict(history, settings, params):\n    base = persist(history)\n    if not history or params is None:\n        return base\n    try:\n        out = dict(base)\n        k = 4\n        # gauges: persistence (small drift handled by last value)\n        # binary-ish vi51: recent frequency -> expected revenue\n        vi_recent = _recent(history, \"vi51\", k)\n        p_on = sum(1 for v in vi_recent if v >= 0.5) / float(len(vi_recent))\n        last_vi = value(history[-1], \"vi51\")\n        # use last observed state mostly, blend with frequency for revenue\n        p = 0.5 * p_on + 0.5 * (1.0 if last_vi >= 0.5 else 0.0)\n        out[\"revenue\"] = params[\"rev_on\"] * p\n        # cost: smoothed recent cost, changes when settings change\n        costs = [r[\"cost\"] for r in history[-3:]]\n        same = all(history[-1][\"settings\"].get(k2) == settings.get(k2)\n                   for k2 in settings)\n        if same:\n            srt = sorted(costs)\n            out[\"cost\"] = srt[len(srt) // 2]\n        else:\n            out[\"cost\"] = mean(costs)\n        return {name: float(out[name]) for name in TARGETS}\n    except Exception:\n        return persist(history)\n"
+  },
+  {
+   "start": 12,
+   "call": 2,
+   "program": "import math\n\ndef _vals(history, name, k):\n    return [value(r, name) for r in history[-k:]]\n\ndef fit(history):\n    if not history or len(history) < 3:\n        return None\n    units = []\n    for r in history:\n        v = value(r, \"vi51\")\n        if v >= 0.5 and r[\"revenue\"] > 0:\n            units.append(r[\"revenue\"] / v)\n    if units:\n        s = sorted(units)\n        unit_rev = s[len(s) // 2]\n    else:\n        unit_rev = 1564.0\n    return {\"unit_rev\": unit_rev}\n\ndef predict(history, settings, params):\n    base = persist(history)\n    if not history or params is None:\n        return base\n    try:\n        out = dict(base)\n        # vi51 is a small count; estimate with recency-weighted mean over last 6\n        vis = _vals(history, \"vi51\", 6)\n        w = list(range(1, len(vis) + 1))\n        vi_hat = sum(wi * vi for wi, vi in zip(w, vis)) / float(sum(w))\n        out[\"revenue\"] = params[\"unit_rev\"] * vi_hat\n        # cost: settings-dependent; use median when settings held, mean on change\n        costs = [r[\"cost\"] for r in history[-3:]]\n        same = all(history[-1][\"settings\"].get(k2) == settings.get(k2)\n                   for k2 in settings)\n        if same:\n            srt = sorted(costs)\n            out[\"cost\"] = srt[len(srt) // 2]\n        else:\n            out[\"cost\"] = mean(costs)\n        # gauges: persistence (matches or beats the baseline)\n        return {name: float(out[name]) for name in TARGETS}\n    except Exception:\n        return persist(history)\n"
+  },
+  {
+   "start": 20,
+   "call": 3,
+   "program": "import math\n\ndef _vals(history, name, k):\n    return [value(r, name) for r in history[-k:]]\n\ndef fit(history):\n    if not history or len(history) < 3:\n        return None\n    ratios = []\n    for r in history:\n        v = value(r, \"vi51\")\n        if v >= 0.5 and r[\"revenue\"] > 0:\n            ratios.append((r[\"t\"], r[\"revenue\"] / v))\n    if ratios:\n        recent = [x for _, x in ratios[-5:]]\n        s = sorted(recent)\n        unit_rev = s[len(s) // 2]\n    else:\n        unit_rev = 400.0\n    return {\"unit_rev\": unit_rev}\n\ndef predict(history, settings, params):\n    base = persist(history)\n    if not history or params is None:\n        return base\n    try:\n        out = dict(base)\n        vis = _vals(history, \"vi51\", 4)\n        last = vis[-1]\n        if len(vis) >= 3:\n            slope = (vis[-1] - vis[-3]) / 2.0\n            vi_hat = last + 0.5 * slope\n        else:\n            vi_hat = last\n        vi_hat = max(0.0, vi_hat)\n        out[\"vi51\"] = vi_hat\n        out[\"revenue\"] = max(0.0, params[\"unit_rev\"] * vi_hat)\n        # cost: persistence when settings held; short mean average on change\n        costs = [r[\"cost\"] for r in history[-3:]]\n        same = all(history[-1][\"settings\"].get(k2) == settings.get(k2)\n                   for k2 in settings)\n        if same:\n            out[\"cost\"] = history[-1][\"cost\"]\n        else:\n            out[\"cost\"] = mean(costs)\n        return {name: float(out[name]) for name in TARGETS}\n    except Exception:\n        return persist(history)\n"
+  },
+  {
+   "start": 28,
+   "call": 4,
+   "program": "import math\n\ndef _latest_unit(history):\n    # Most recent revenue-per-vi51 ratio with a meaningful vi51 count.\n    for r in reversed(history):\n        v = value(r, \"vi51\")\n        if v >= 1.0 and r[\"revenue\"] > 0:\n            return r[\"revenue\"] / v\n    return None\n\ndef fit(history):\n    if not history or len(history) < 2:\n        return None\n    return {\"unit\": _latest_unit(history)}\n\ndef predict(history, settings, params):\n    base = persist(history)\n    if not history or params is None:\n        return base\n    try:\n        out = dict(base)\n        # vi51: persistence was the better predictor (extrapolation hurt).\n        vi_hat = max(0.0, value(history[-1], \"vi51\"))\n        out[\"vi51\"] = vi_hat\n        # revenue: latest per-unit price times predicted count; zero when count is zero.\n        unit = params.get(\"unit\")\n        if unit is None:\n            unit = _latest_unit(history)\n        if unit is None or vi_hat < 0.5:\n            out[\"revenue\"] = 0.0 if vi_hat < 0.5 else base[\"revenue\"]\n        else:\n            out[\"revenue\"] = max(0.0, unit * vi_hat)\n        # cost and all gauges: persistence.\n        return {name: float(out[name]) for name in TARGETS}\n    except Exception:\n        return persist(history)\n"
+  }
+ ],
+ "consolidation": null
+}

@@ -1,0 +1,21 @@
+hazard by (round, n_held): P(reply consistent with held examples) / P(consistent and right on test); pooled over calls, family-clustered 95% CI
+  n=2 round 1: calls 1200 fams 24  consistent  6.42 [1.33,13.58]  good  0.83 [0.17,1.75]
+  n=2 round 2: calls 1096 fams 24  consistent  6.39 [2.04,12.92]  good  1.00 [0.34,1.89]
+  n=2 round 3: calls  383 fams 14  consistent  4.44 [1.10,10.68]  good  1.31 [0.00,3.83]
+  n=2 round 4: calls  317 fams 12  consistent  1.89 [0.00,6.52]  good  0.32 [0.00,1.29]
+  n=3 round 2: calls   94 fams  6  consistent 58.51 [15.15,77.78]  good 10.64 [0.00,36.36]
+  n=3 round 3: calls  763 fams 19  consistent  9.96 [2.80,20.05]  good  2.88 [0.77,6.00]
+  n=3 round 4: calls  694 fams 19  consistent  9.51 [3.10,19.24]  good  1.59 [0.31,3.92]
+
+restart (new conversation after 4 rounds, old program shown) vs repair, same instance, n>=3:
+  families 8; restart good 2/33, round-4 repair good 1/89; diff +4.9 [-3.1, +16.7]
+
+persistence: next-round outcome by the parent's outcome (n unchanged):
+  parent passed 0/2     : child good 6/1623 = 0.37%
+  parent passed 0/3     : child good 0/494 = 0.00%
+  parent passed 1/2     : child good 11/169 = 6.51%
+  parent passed 1/3     : child good 6/85 = 7.06%
+  parent passed 2/3     : child good 3/89 = 3.37%
+  parent passed 3/3     : child good 3/67 = 4.48%
+
+family heterogeneity: families with >=1 good call in any cell: 10 of 24 ; with >=1 right output: 11

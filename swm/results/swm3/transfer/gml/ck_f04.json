@@ -1,0 +1,110 @@
+{
+ "name": "ck_f04",
+ "state_sha256": "ab7d144b6af2e0042504c46f38d7ea92712ad04806e5b5f96140fb74f6e9653b",
+ "families_met": 4,
+ "instances_played": 10,
+ "mech_sha256": "1c6b504cd7ad0c81f97dbd29ca02d198537aebeb389b664d825ce31e41371554",
+ "usage": {
+  "calls": 5,
+  "usd": 0.0126,
+  "prompt": 19519,
+  "completion": 21855,
+  "cut": 0
+ },
+ "wall_s": 72,
+ "code": {
+  "src/swm2/carc/ensemble.py": "41e873a8184691f0",
+  "src/swm2/carc/stores.py": "cdc682c61baca0c9",
+  "src/swm2/carc/learner.py": "c2bf9e9b0e752aa5",
+  "src/swm2/carc/sandbox.py": "e4831bc632eaf372",
+  "src/swm2/llm_anthropic.py": "78b65d1160c7a071",
+  "src/swm/llm.py": "5056d1874cc25d70",
+  "src/swm2/carc/budget.py": "0635baeb9b92762f",
+  "experiments/swm3/carc/run.py": "b6f51ab6e2d41396",
+  "src/swm2/gml/extract.py": "90bc2226614fd672",
+  "src/swm2/gml/mechanisms.py": "b0150365375eccde",
+  "git_head": "c72fe4a022548e0ee262b092cda4e8eddea838e2",
+  "git_dirty": true,
+  "continual_arc": "0.5.1"
+ },
+ "tasks": 3,
+ "admitted": 3,
+ "per_task": [
+  {
+   "task": 0,
+   "ok": true,
+   "attempts": 1,
+   "log": [
+    {
+     "attempt": 0,
+     "parse": true,
+     "contract": true,
+     "loo": [
+      4,
+      4
+     ],
+     "ok": true
+    }
+   ]
+  },
+  {
+   "task": 1,
+   "ok": true,
+   "attempts": 1,
+   "log": [
+    {
+     "attempt": 0,
+     "parse": true,
+     "contract": true,
+     "loo": [
+      4,
+      4
+     ],
+     "ok": true
+    }
+   ]
+  },
+  {
+   "task": 2,
+   "ok": true,
+   "attempts": 3,
+   "log": [
+    {
+     "attempt": 0,
+     "parse": true,
+     "contract": false,
+     "loo": [
+      0,
+      4
+     ],
+     "ok": false
+    },
+    {
+     "attempt": 1,
+     "parse": true,
+     "contract": false,
+     "loo": [
+      0,
+      4
+     ],
+     "ok": false
+    },
+    {
+     "attempt": 2,
+     "parse": true,
+     "contract": true,
+     "loo": [
+      4,
+      4
+     ],
+     "ok": true
+    }
+   ]
+  }
+ ],
+ "cross_full": {
+  "mech1": 0,
+  "mech2": 0,
+  "mech3": 0
+ }
+}
