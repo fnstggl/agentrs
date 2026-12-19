@@ -406,14 +406,15 @@ def transform(arg):
 '''
 
 
-def part_reliability(eng: "PartEngine", tasks: dict[str, tuple[list, list[list]]]) -> dict[str, Any]:
+def part_reliability(eng: "PartEngine", tasks: dict[str, tuple[list, list[list]]], reset: bool = True) -> dict[str, Any]:
     """Label-free generalisation record of every stored part: for each experienced task, every (segmenter, predicate)
     [+ action] that fits its MAIN demonstrations is re-checked on the task's ALTERNATIVE demonstration sets
     (demonstrations only, never test answers). Records stats gen_ok / gen_n on the predicates and actions."""
     lib = eng.lib
-    for n in lib.entries:
-        lib.entries[n]["stats"]["gen_ok"] = 0
-        lib.entries[n]["stats"]["gen_n"] = 0
+    for n in lib.entries:  # reset=False: accumulate (incremental re-calibration on newly experienced tasks)
+        if reset or "gen_n" not in lib.entries[n]["stats"]:
+            lib.entries[n]["stats"]["gen_ok"] = 0
+            lib.entries[n]["stats"]["gen_n"] = 0
     rep = {"tasks": 0, "matches": 0, "checks": 0}
     for key, (main, alts) in tasks.items():
         colours = sorted({c for p in main for g in p for r in g for c in r})

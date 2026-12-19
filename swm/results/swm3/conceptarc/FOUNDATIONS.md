@@ -170,3 +170,23 @@ Together with an agreement gate on narrow answers:
 
 **The decisive remaining test** is a longer online stream with periodic re-calibration, measuring cost per new task
 against experience.
+
+## 8. The 150-task online stream (amendment 13): the north star is not reached, and why
+**Result.** Cost per new task did not fall below the memoryless agent's, and the cheap share did not grow
+(22% → 14%).
+
+**Debugging.** The engine's cheap path is sound: 89% accurate at one eighth of the cost. It is simply too rarely
+applicable. The reason is precise: **the parts the model writes are reliable but not reusable.**
+- 47 predicates and 20 actions were learned.
+- Only 3 predicates and 4 actions were ever used on a second task.
+- Each new task mostly needs a NEW action, and actions written for one task's exact situation do not recur.
+
+Below ~28% coverage, the overhead of failed cheap attempts outweighs the savings.
+
+**What this says about the architecture.** Verification, part-level calibration and safe reuse now work. What is
+still missing is **generality by construction**: turning many single-use parts into a few parameterised ones, e.g.
+anti-unifying similar actions into one action with an inferred parameter. Only then does one new part cover many
+future tasks. That is the compression step DreamCoder-style learners rely on, and it is the next bottleneck.
+
+A learned gate that skips cheap attempts when they are unlikely to succeed would remove the overhead (break-even at
+worst). But it cannot create the compounding by itself.

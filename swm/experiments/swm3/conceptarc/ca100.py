@@ -324,6 +324,50 @@ def cmd_pe_calibrate(a) -> None:
     (RES / "ca100_part_reliability.json").write_text(json.dumps(rep, indent=1))
 
 
+def cmd_pe_online(a) -> None:
+    """Amendment 13: ONLINE, prequential stream. Batches of B tasks are attempted in parallel from the current
+    library (each task on its own copy); every task is scored before anything is learned from it. After each batch the
+    newly verified parts are merged into the library and the batch's tasks join the calibration set (their
+    ALTERNATIVE demonstration sets re-check every part; demonstrations only)."""
+    from swm2.cl.decompose import PartEngine, part_reliability
+    lib = Library.load(json.loads(Path(a.lib).read_text())["library"])
+    alts = json.loads((D / "exp_alt_supports.json").read_text())
+    low, full = _chats("pe_online")
+    out = (D / f"{a.name}.jsonl").open("a")
+    done = {json.loads(x)["tid"] for x in (D / f"{a.name}.jsonl").read_text().splitlines()} if (D / f"{a.name}.jsonl").exists() else set()
+    ids = [t for t in SEL["stream"] if t not in done]
+    for b0 in range(0, len(ids), a.batch):
+        batch = ids[b0:b0 + a.batch]
+        size0 = len(lib)
+
+        def one(tid):
+            t = TASKS[tid]
+            eng = PartEngine(lib.copy(), low, full)
+            eng.require_record, eng.agree = True, True
+            rec = eng.acquire(tid, t["train"], [x for x, _ in t["test"]])
+            return tid, rec, eng.lib
+        with ThreadPoolExecutor(max_workers=len(batch)) as ex:
+            res = list(ex.map(one, batch))
+        for tid, rec, tlib in res:  # merge parts verified on this batch (behaviour-signature dedupe)
+            for n, e in tlib.entries.items():
+                if n not in lib.entries:
+                    name, _ = lib.admit(dict(e), origin=tid, step=0)
+                    lib.entries[name]["deps"] = lib.deps_of(lib.entries[name]["code"], name)
+            for n in (rec.get("parts") or []):
+                if n in lib.entries and tid not in lib.entries[n]["stats"]["used_tasks"]:
+                    lib.entries[n]["stats"]["used_tasks"].append(tid)
+            r = _score(tid, rec)
+            r["pos"] = len(done) + b0 + batch.index(tid)
+            r["lib_size_before"] = size0
+            out.write(json.dumps(r) + "\n")
+            out.flush()
+        cal = part_reliability(PartEngine(lib, None, None), {t: (TASKS[t]["train"], alts[t]) for t in batch if t in alts}, reset=False)
+        Path(a.out).write_text(json.dumps({"library": lib.export()}))
+        cheap = sum(r.get("path") != "full" for _, r, _ in res)
+        print(json.dumps({"batch": b0 // a.batch, "lib": len(lib), "cheap": cheap, "checks": cal["checks"],
+                          "usd": round(sum(r["usd"] for _, r, _ in res) / len(res), 4)}), flush=True)
+
+
 def cmd_pe_eval(a) -> None:
     """Frozen evaluation: each held-out task gets its own copy of the library (nothing carries between them)."""
     from swm2.cl.decompose import PartEngine
@@ -365,11 +409,13 @@ def main() -> None:
     q.add_argument("--name", required=True); q.add_argument("--require_record", action="store_true")
     q.add_argument("--agree", action="store_true")
     q = s.add_parser("pe_calibrate"); q.add_argument("--lib", required=True); q.add_argument("--out", required=True)
+    q = s.add_parser("pe_online"); q.add_argument("--lib", required=True); q.add_argument("--out", required=True)
+    q.add_argument("--name", required=True); q.add_argument("--batch", type=int, default=10)
     q = s.add_parser("ztyped"); q.add_argument("--lib", required=True); q.add_argument("--set", required=True)
     q.add_argument("--out", required=True); q.add_argument("--src", default="exp_fresh"); q.add_argument("--recognizer", action="store_true")
     q.add_argument("--max_lines", type=int, default=40)
     a = p.parse_args()
-    {"pe_calibrate": cmd_pe_calibrate, "pe_stream": cmd_pe_stream, "pe_eval": cmd_pe_eval, "decomp": cmd_decomp, "ztyped": cmd_ztyped, "solve": cmd_solve, "build": cmd_build, "zerocall": cmd_zerocall, "fit": cmd_fit}[a.cmd](a)
+    {"pe_online": cmd_pe_online, "pe_calibrate": cmd_pe_calibrate, "pe_stream": cmd_pe_stream, "pe_eval": cmd_pe_eval, "decomp": cmd_decomp, "ztyped": cmd_ztyped, "solve": cmd_solve, "build": cmd_build, "zerocall": cmd_zerocall, "fit": cmd_fit}[a.cmd](a)
 
 
 if __name__ == "__main__":

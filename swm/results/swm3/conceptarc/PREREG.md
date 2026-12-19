@@ -491,3 +491,59 @@ engine in direction, not significantly.
 **What remains.** Neither engine is cheaper than the memoryless agent. Fallback tasks pay +$0.0026 to +$0.0053 for
 failed narrow attempts. A known-reliable-part-only policy (estimated from these runs) equals memoryless cost and
 accuracy, because only 4/48 HELD_B tasks have a reliable known part at 48 experienced tasks.
+
+## Amendment 13 (2026-12-18; written before any call of the online stream): does cost per new task fall with experience?
+**Stream.** 150 NEW ConceptARC-100 tasks of the same 4 concepts: not EXP, HELD_B or HELD_C, and none of the 9
+excluded. Seeded order.
+
+**Learner.** The amendment-12 engine: calibrated part reuse, agreement-gated narrow answers, full-generation fallback.
+- Starts from the calibrated EXP library (48 tasks of experience).
+- Runs ONLINE and prequentially, in batches of 10: each task is attempted (on its own library copy) and scored before
+  anything is learned from it.
+- After each batch:
+  - newly verified parts are merged into the library;
+  - the batch's tasks join the calibration set (their 7 alternative DEMONSTRATION sets re-check every part).
+
+**Reference.** The memoryless agent on a seeded random 50 of the same 150 tasks. It cannot learn, so its expected cost
+per task is flat; the subsample estimates that line.
+
+**Measures:** cost (USD, calls), accuracy over 10 queries, and the share of tasks solved through parts, per 25-task
+block of the stream.
+
+**Hypotheses.**
+- **N1 (the north star).** The engine's mean USD per task in the LAST 50 stream tasks is below the memoryless mean,
+  at accuracy within 5 points. Falsified otherwise.
+- **N2.** The cheap-path share and the reliable-part count rise from the first to the last 50 tasks.
+
+**Budget.** Group `p4ca` sub-cap raised 26 → 33 USD, inside the unchanged 96 USD session cap (84.08 spent before the
+stream). Estimated cost ≈ 3.5 USD.
+
+## Amendment 13 result (`ca100_online.json`, 150-task online stream)
+| tasks into the stream | engine USD/task | engine accuracy | share solved through parts |
+|---|---|---|---|
+| 0–24 | 0.0156 | 78% | 16% |
+| 25–49 | 0.0143 | 66% | 28% |
+| 50–74 | 0.0096 | 84% | 20% |
+| 75–99 | 0.0097 | 70% | 40% |
+| 100–124 | 0.0137 | 78% | 24% |
+| 125–149 | 0.0214 | 47% | 4% |
+
+Memoryless reference (50 of the same tasks): $0.0130, 60.8%.
+
+**Verdicts.**
+- **N1:** last 50 tasks USD +0.0045 [−0.0001, +0.0092] vs memoryless, accuracy +1.8 [−15.6, +19.2] → **falsified**.
+- **N2:** the cheap share fell from 22% (first 50) to 14% (last 50), while reliable parts rose from 15 to 43 →
+  **falsified**.
+
+**Debug.**
+1. Per-block cost is dominated by task difficulty: memoryless on the same reference tasks ranges $0.009–0.021 per
+   block. Engine vs memoryless on the same tasks per block: −13%, +13%, +9%, +2%, −9%, +27%. No trend.
+2. **The cheap path works but covers too little.** 33/150 tasks, $0.0017 each, 89% accurate. Fallbacks cost $0.0175
+   vs $0.0130 memoryless (+35% overhead from failed attempts). Break-even needs ~28% coverage; 22% was reached.
+3. **Even with a reliable selection, the action is found only 36% of the time.**
+4. **Reliable ≠ reusable.**
+   - 47 predicates (30 reliable), of which only 3 were used on ≥ 2 tasks.
+   - 20 actions (13 reliable), of which 4 were used on ≥ 2 tasks.
+
+   The parts the model writes are task-specific code. Reuse is concentrated in a handful of generic parts, so the
+   library grows without coverage growing.
