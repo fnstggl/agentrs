@@ -574,10 +574,11 @@ def cmd_eval(a):
             truth = {opaque(t): truth_digests(S, t) for t in tids}
             uid2tid = {opaque(t): t for t in tids}
             for B in (int(b) for b in a.budgets.split(",")):
-                name = f"eval_E{ck}_{split}_B{B}.jsonl"
+                name = f"eval_E{ck}_{split}_B{B}{'_mask' if a.mask_invented else ''}.jsonl"
                 t0 = time.time()
                 rc = run_box(P, ["eval", str(P["box"]), "--ckpt", ck, "--inputs", str(inp), "--budget", str(B),
-                                 "--out", name, "--workers", str(a.workers)], [inp], wall_s=a.wall)
+                                 "--out", name, "--workers", str(a.workers)] + (["--mask-invented"] if a.mask_invented
+                                                                                 else []), [inp], wall_s=a.wall)
                 if rc != 0:
                     raise SystemExit(f"sandboxed eval exited {rc}")
                 rows = []
@@ -598,7 +599,7 @@ def cmd_eval(a):
                 s["wall"] = time.time() - t0
                 s["selected_uses_invented"] = sum(1 for r in rows if r["invented_used"])
                 s["selected_uses_invented_correct"] = sum(1 for r in rows if r["invented_used"] and r["correct_all"])
-                key = f"E{ck}|{split}|B{B}|inv"
+                key = f"E{ck}|{split}|B{B}|{'inv_masked' if a.mask_invented else 'inv'}"
                 out[key] = s
                 with open(P["trusted"] / f"scored_{name}", "w") as f:
                     for r in rows:
@@ -792,6 +793,8 @@ def main():
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--splits", default="EVAL_B,EVAL_C")
     ap.add_argument("--budgets", default="5000")
+    ap.add_argument("--mask-invented", action="store_true",
+                    help="eval only, analysis: invented primitives (and abstractions calling them) get prior weight 0")
     a = ap.parse_args()
     if FORBIDDEN_SPLITS & set(a.splits.split(",")):
         raise SystemExit("VAL splits are reserved")

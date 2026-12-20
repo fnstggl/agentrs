@@ -293,9 +293,46 @@ def eval_row(r: dict) -> dict:
             "error": r.get("error")}
 
 
+def masked_names(L) -> set:
+    """Invented primitives plus every library abstraction whose body (transitively) calls one."""
+    from . import dsl
+    from .invent import GROUP
+    m = {n for n, p in dsl.PRIMS.items() if p.group == GROUP}
+    bodies = dict(getattr(L.reg, "bodies", {}) or {})
+
+    def calls(e) -> set:
+        out = {e[0]}
+        for c in e[1:]:
+            out |= calls(c)
+        return out
+    grew = True
+    while grew:
+        grew = False
+        for n, b in bodies.items():
+            if n not in m and calls(b) & m:
+                m.add(n)
+                grew = True
+    return m
+
+
+def mask_invented(L) -> list:
+    """ANALYSIS ONLY (diagnosis of amendment I1's INV3 failure): every Grammar built in this process gives the masked
+    productions log-weight -1e9, i.e. probability 0 after normalisation; all other learner state is unchanged."""
+    from . import program
+    m = masked_names(L)
+    orig = program.Grammar.w
+
+    def w(self, name):
+        return -1e9 if name in m else orig(self, name)
+    program.Grammar.w = w
+    return sorted(m)
+
+
 def cmd_eval(a):
     box = Path(a.box)
     L, inv, _ = load_ckpt(box / f"ckpt_E{a.ckpt}.pkl.gz")
+    if a.mask_invented:
+        print(f"masked productions: {len(mask_invented(L))}", flush=True)
     tasks = load_tasks(a.inputs)
     t0 = time.time()
     res = forkmap(lambda t: wake_record(L, t, a.budget), tasks, workers=a.workers, timeout=a.task_timeout)
@@ -423,6 +460,7 @@ def main(argv=None):
     ap.add_argument("--round", type=int, default=1)
     ap.add_argument("--turn", type=int, default=0)
     ap.add_argument("--task-timeout", type=float, default=900.0)
+    ap.add_argument("--mask-invented", action="store_true", help="analysis only: invented productions get weight 0")
     a = ap.parse_args(argv)
     if a.cmd == "segment":
         code = Segment(Path(a.box)).run()

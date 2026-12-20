@@ -629,3 +629,26 @@ def test_v3_probation_checks_older_failures_once(failed_learner):
     assert set(inv.probation[0]["checked"]) == {L.memory[i]["uid"] for i in (0, 1, 2)}
     evs = invent.probation_round(L, inv, [0, 1, 2, 3], tasks, g, 3, 4, log=lambda *a: None)
     assert evs[0]["checked"] == 0
+
+
+def test_mask_invented_zeroes_invented_and_dependent_abstractions(monkeypatch):
+    """Analysis-only mask (INV3 diagnosis): invented primitives and abstractions that call them get weight 0;
+    every other production keeps its probability."""
+    from types import SimpleNamespace
+    from swm2.ws import invent_box, program
+    monkeypatch.setattr(program.Grammar, "w", program.Grammar.w)          # restored after the test
+    install("n0", ("G",), "G", make_callable(compile_primitive(SORT_ROWS, "sort_rows", 1), "n0", ("G",), "G"),
+            "sort rows")
+    reg = Registry()
+    reg.add("f0", ("G",), "G", ("n0", ("$0",)))
+    reg.add("f1", ("G",), "G", ("f0", ("flip_lr", ("$0",))))
+    reg.add("f2", ("G",), "G", ("flip_lr", ("$0",)))
+    L = SimpleNamespace(reg=reg)
+    assert invent_box.masked_names(L) == {"n0", "f0", "f1"}
+    before = {n: l for n, _, l in Grammar(reg, {}).productions([0, 1])["G"]}
+    assert invent_box.mask_invented(L) == ["f0", "f1", "n0"]
+    after = {n: l for n, _, l in Grammar(reg, {}).productions([0, 1])["G"]}
+    assert all(after[n] < -1e8 for n in ("n0", "f0", "f1"))
+    kept = [n for n in after if n not in ("n0", "f0", "f1")]
+    z = np.logaddexp.reduce([before[n] for n in kept])                   # renormalised over the unmasked set
+    assert all(abs(after[n] - (before[n] - z)) < 1e-9 for n in kept)

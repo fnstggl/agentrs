@@ -196,9 +196,9 @@ primitive:
   Still solved but now selecting a wrong program: 1 SameDifferent and 1 TopBottom3D task. Newly correct via `n6`:
   1 TopBottom3D task.
 - **20k:** 1 HorizontalVertical task is lost; 1 SameDifferent and 1 TopBottom3D task select a wrong program.
-- **Likely mechanism (not tested):** the added productions dilute prior mass and change the recognizer, so some
-  base-DSL solutions fall outside the fixed budget or lose the ranking. This is the same mechanism as the stream's 25–27
-  verified losses.
+- **Mechanism (tested afterwards, §8):** about half is the added productions themselves (search mass and ranking).
+  The rest is the learner state, which grew on a different corpus. Masking the invented productions recovers 3 of
+  the 5 control-correct tasks lost at 5k and 1 of the 3 lost at 20k.
 - **The shuffled order shows no such loss.** At 128 tasks per order this is within the order variance seen before; but
   the decision rule is per order, and main fails it.
 
@@ -281,3 +281,57 @@ Done by the coordinating session from the raw logs, without loading any checkpoi
 - **Tests and code review.** 96 tests in `tests/swm2/ws` pass. The diff of the invention code touches no scoring,
   budget, sandbox-limit or reserved-split code.
 - **Leak scan.** The committed result files contain no task ids, grids, digests, program text or primitive source.
+
+## 8. Diagnosis of the INV3 failure: masking the invented productions (analysis only)
+
+**Question.** Are the lost EVAL_C tasks caused by the new productions taking search mass from base-DSL programs, or by
+the rest of the learner state? Library, prior and recognizer all grew from a corpus that now includes invented-primitive
+programs.
+
+**Method.**
+- `ws_invent.py eval --mask-invented` evaluates the same E1071 checkpoint, in the sandbox, with every invented
+  primitive weighted 0. Every library abstraction that calls one, directly or transitively, is weighted 0 too.
+- Technically each such production gets log-weight −10⁹. After normalisation it has probability 0, and the other
+  productions keep their relative weights. Nothing else changes: library, prior, recognizer, ranker and budget.
+- Run on the control checkpoint, which has no inventions, the mask reproduces the control exactly: 11, 12, 11 and 11
+  correct.
+- Files: `ws_invent_eval_diag_{inv_main,inv_shuf,ctl_L1_main}.json`. Regression test:
+  `test_mask_invented_zeroes_invented_and_dependent_abstractions`.
+
+**Correct at E1071** (solved / correct):
+
+| | control | invention | invention, inventions masked |
+|---|---|---|---|
+| main EVAL_B 5k | 14 / 11 | 21 / 19 | 14 / 12 |
+| main EVAL_B 20k | 16 / 12 | 24 / 21 | 16 / 13 |
+| main EVAL_C 5k | 15 / 11 | 12 / 7 | 13 / 9 |
+| main EVAL_C 20k | 15 / 11 | 15 / 9 | 14 / 9 |
+| shuf EVAL_B 5k | 12 / 11 | 14 / 13 | 12 / 9 |
+| shuf EVAL_B 20k | 14 / 11 | 18 / 16 | 15 / 11 |
+| shuf EVAL_C 5k | 13 / 9 | 14 / 10 | 14 / 10 |
+| shuf EVAL_C 20k | 14 / 10 | 15 / 11 | 14 / 10 |
+
+**Main order, EVAL_C, per task.**
+- **At 5k** the invention run loses 5 control-correct tasks. Masking recovers 3:
+  - one HorizontalVertical and one SameDifferent task that were no longer found;
+  - one TopBottom3D task where a wrong program had been selected.
+  - It does not recover a second HorizontalVertical task (not found) or a second SameDifferent task (wrong selection).
+- **At 20k** the invention run loses 3. Masking recovers 1, the TopBottom3D wrong selection.
+- Masking also removes the run's one EVAL_C gain, the TopBottom3D task solved through `n6`.
+
+**Reading.**
+- **The EVAL_B gain is the invented primitives themselves.** Masked, the invention learner is at the control's
+  level on EVAL_B: 12 vs 11 and 13 vs 12 (main), 9 vs 11 and 11 vs 11 (shuf). The re-grown library, prior and
+  recognizer add nothing measurable on their own.
+- **The EVAL_C loss has two parts.**
+  - **Part one: the new productions.** At the fixed 5k budget they cost about 3 base-DSL tasks, by search mass and by
+    which program is found and ranked first.
+  - **Part two: the changed learner state.** It costs about 2 tasks at each budget.
+- **The state part is not consistent in sign.** In the shuffled order the masked invention learner is 1 task
+  *above* the control on EVAL_C. A state-driven swing of ±2 tasks on 40 is within the order-to-order variance seen
+  throughout this track.
+- **The production part is a real cost.** It is a known effect of a growing grammar: every new production takes prior
+  mass from every existing program.
+- **A design that would remove it** (not implemented, not tested):
+  - gate the prior weight of an invented primitive on the recognizer's evidence for the task (conditioned phase only);
+  - or keep a base-DSL-only share of the portfolio budget, as L1 did for recognition.
