@@ -63,12 +63,14 @@ def overrides(a) -> dict:
         o.update(cdream=True, use_library=False, learn_prior=False)
     if a.no_portfolio:
         o["portfolio"] = False
+    if a.recog_base:
+        o["recog_base"] = True
     return o
 
 
 def tag_of(a) -> str:
     t = [k for k in ("no_library", "no_recognition", "prior_only", "uniform", "no_dreams", "random_rank", "cdream",
-                     "no_portfolio") if getattr(a, k)]
+                     "no_portfolio", "recog_base") if getattr(a, k)]
     if a.rank:
         t.append("rank_" + a.rank)
     return "+".join(t) or "full"
@@ -473,7 +475,7 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--n-dreams", type=int, default=600)
     for f in ("no_library", "no_recognition", "prior_only", "uniform", "no_dreams", "random_rank", "cdream",
-              "no_portfolio", "shuffle_experience", "skip_wake"):
+              "no_portfolio", "shuffle_experience", "skip_wake", "recog_base"):
         ap.add_argument("--" + f.replace("_", "-"), action="store_true")
     ap.add_argument("--ks", default="0,4,8,16")
     ap.add_argument("--resume", type=int, default=0)

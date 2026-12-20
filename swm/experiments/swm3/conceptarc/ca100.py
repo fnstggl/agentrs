@@ -47,7 +47,13 @@ def cmd_solve(a) -> None:
     if st:
         st = {"library": st["library"], "recognizer": st.get("recognizer")}
     cfg = json.loads(a.cfg or "{}")
-    ids = SEL[a.set][a.offset:a.offset + a.n] if a.n else SEL[a.set]
+    if a.set.startswith("ws:"):         # hybrid-track split (EVAL_B / EVAL_C only; VAL_* are reserved)
+        split = json.loads((D / "ws_split.json").read_text())
+        assert a.set[3:] in ("EVAL_B", "EVAL_C"), "only EVAL_B / EVAL_C of the ws split may be solved here"
+        pool = split[a.set[3:]]
+    else:
+        pool = SEL[a.set]
+    ids = pool[a.offset:a.offset + a.n] if a.n else pool
 
     def one(tid):
         t = TASKS[tid]

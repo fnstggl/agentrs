@@ -63,6 +63,9 @@ class Config:
     seed: int = 0
     portfolio: bool = True             # split the wake budget 50/50: conditioned grammar, then unconditioned one
     cdream: bool = False               # C-DREAM control: recognition trained only on BASE-DSL dreams, no real data
+    recog_base: bool = False           # amendment L1: recognition predicts BASE-DSL production use (targets from the
+                                       # inlined corpus, dreams from the base-form prior) and conditions a base-DSL
+                                       # grammar; library abstractions stay in the unconditioned phase only
 
 
 def _eq(a, b) -> bool:
@@ -74,6 +77,7 @@ class WakeSleepLearner:
         self.cfg = cfg or Config()
         self.library = Library()
         self.logw: dict = dict(dsl.INNATE_LOGW)
+        self.logw_base: dict = dict(dsl.INNATE_LOGW)   # base-form prior (recog_base): fitted to the inlined corpus
         self.recog: Recognizer | None = None
         self.ranker = Ranker()
         self.memory: list[dict] = []
@@ -95,14 +99,29 @@ class WakeSleepLearner:
             return dict(dsl.INNATE_LOGW)
         return dict(self.logw)
 
+    @property
+    def rec_reg(self) -> Registry:
+        """Registry the recognition model predicts over: the base DSL under recog_base, else the full registry."""
+        if self.cfg.recog_base:
+            if getattr(self, "_base_reg", None) is None:
+                self._base_reg = Registry()
+            return self._base_reg
+        return self.reg
+
+    def rec_prior_logw(self) -> dict:
+        """Unconditional log-weights over the recognition registry (base-form prior under recog_base)."""
+        if self.cfg.recog_base and not self.cfg.uniform and self.cfg.learn_prior and not self.cfg.cdream:
+            return dict(self.logw_base)
+        return self.base_logw()
+
     def has_recognizer(self) -> bool:
         return (self.cfg.use_recognition and not self.cfg.uniform and self.recog is not None
-                and set(self.recog.vocab) == set(vocab_of(self.reg)[0]))
+                and set(self.recog.vocab) == set(vocab_of(self.rec_reg)[0]))
 
     def base_logp(self) -> dict:
         """Per-type normalised log-probabilities of the unconditional grammar over the recognition vocabulary."""
-        voc, typ = vocab_of(self.reg)
-        lw = self.base_logw()
+        voc, typ = vocab_of(self.rec_reg)
+        lw = self.rec_prior_logw()
         by: dict = {}
         for n in voc:
             by.setdefault(typ[n], []).append(n)
@@ -120,6 +139,7 @@ class WakeSleepLearner:
         lw = self.base_logw()
         if feats is not None and self.has_recognizer():
             lw = self.recog.task_logw(feats, self.base_logp(), self.cfg.eps_mix)
+            return Grammar(self.rec_reg, lw)
         return Grammar(self.reg, lw)
 
     def phases_for(self, feats, budget: int) -> list:
@@ -292,17 +312,24 @@ class WakeSleepLearner:
         voc, _ = vocab_of(self.reg)
         a = self.cfg.alpha
         self.logw = {n: math.log(a * math.exp(dsl.INNATE_LOGW.get(n, 0.0)) + cnt.get(n, 0)) for n in voc}
+        if self.cfg.recog_base:
+            cb = Counter()
+            for _, e in self.corpus():                     # stored in base form (inlined)
+                cb.update(counts_of(names(e)))
+            vb, _ = vocab_of(self.rec_reg)
+            self.logw_base = {n: math.log(a * math.exp(dsl.INNATE_LOGW.get(n, 0.0)) + cb.get(n, 0)) for n in vb}
 
     # ------------------------------------------------------------------------------------------- sleep
     def sleep(self) -> dict:
         cfg = self.cfg
         t0 = time.process_time()
         self.n_sleeps += 1
-        voc, typ = vocab_of(self.reg)
+        voc, typ = vocab_of(self.rec_reg)
         idx = {n: i for i, n in enumerate(voc)}
         Xr, Cr = [], []
         mem = {mm["uid"]: mm for mm in self.memory}
-        for uid, e in ([] if cfg.cdream else self.rewritten_corpus()):
+        targets = self.corpus() if cfg.recog_base else self.rewritten_corpus()
+        for uid, e in ([] if cfg.cdream else targets):
             m = mem[uid]
             c = np.zeros(len(voc))
             for n, k in counts_of(names(e)).items():
@@ -314,7 +341,12 @@ class WakeSleepLearner:
         Xd, Cd = [], []
         if cfg.use_dreams and self.memory and cfg.n_dreams > 0:
             td = time.process_time()
-            G = Grammar(Registry(), dict(dsl.INNATE_LOGW)) if cfg.cdream else Grammar(self.reg, self.base_logw())
+            if cfg.cdream:
+                G = Grammar(Registry(), dict(dsl.INNATE_LOGW))
+            elif cfg.recog_base:
+                G = Grammar(self.rec_reg, self.rec_prior_logw())
+            else:
+                G = Grammar(self.reg, self.base_logw())
             sets = [m["demo_in"] for m in self.memory]
             ds = make_dreams(G, sets, cfg.n_dreams, seed=cfg.seed * 1000 + self.n_sleeps, temp=cfg.dream_temp)
             for e, xs, ys in ds:
@@ -352,6 +384,7 @@ class WakeSleepLearner:
         for m in self.memory:
             mem.append({k: v for k, v in m.items() if not k.startswith("_")})
         return {"cfg": asdict(self.cfg), "library": self.library.to_dict(), "logw": self.logw,
+                "logw_base": self.logw_base,
                 "recog": None if self.recog is None else self.recog.to_dict(), "ranker": self.ranker.to_dict(),
                 "memory": mem, "history": self.history, "n_sleeps": self.n_sleeps}
 
@@ -365,6 +398,7 @@ class WakeSleepLearner:
         L = WakeSleepLearner(cfg)
         L.library = Library.from_dict(st["library"])
         L.logw = dict(st["logw"])
+        L.logw_base = dict(st.get("logw_base", dsl.INNATE_LOGW))
         L.recog = None if st["recog"] is None else Recognizer.from_dict(st["recog"])
         L.ranker = Ranker.from_dict(st["ranker"])
         L.memory = list(st["memory"])

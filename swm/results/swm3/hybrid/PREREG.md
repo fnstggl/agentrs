@@ -72,3 +72,51 @@ the confirmatory test of this design is VAL_C.
 - Ratios are reported on the paired solved sets with their counts.
 - The DEV results here are exploratory. VAL_B / VAL_C are run once, after the design is frozen, for the confirmatory
   claims.
+
+## Amendment L1 (2026-12-20, before any L1 run): why the library lost, and the fix to be tested
+
+**Diagnosis (DEV, experience tasks only):**
+- In the full run, the no-library ablation beat the full learner from the first 128 experience tasks onwards (31 vs 27
+  solved) and in every 128-task window.
+- 41 of the 47 tasks only the no-library stream solved were found by its recognition-conditioned phase.
+- **Prior only.** On the frozen E512 state and 187 held-out experience tasks (positions 513–1071, every 3rd), at
+  B = 5k, the current library grammar is the best variant (29 verified, vs 25 for the same corpus without
+  abstractions and 14 for the innate prior). So abstractions' share of the prior mass is not the cause.
+- **With recognition.** Retraining the recognizer on the same corpus in base (inlined) form, over the base-DSL
+  vocabulary, raises verified solves on the same 187 tasks from 28 to 32 in the 50/50 portfolio, and from 30 to 35
+  as a single conditioned phase.
+- **Abstractions add nothing beyond that.** Keeping abstractions in the unconditioned phase scores 32, the same as
+  without them.
+- **Interpretation.** A recognizer whose targets are sparse, task-specific abstraction specialisations generalises
+  worse from task features than one whose targets are shared base operations.
+
+**Fix L1 (`Config.recog_base=True`, `ws_run.py --recog-base`):**
+- The recognition model predicts base-DSL production use: targets come from the inlined corpus, and dreams from a
+  base-form prior fitted to the inlined corpus.
+- It conditions a base-DSL grammar in the first portfolio phase.
+- Library abstractions remain in the unconditioned second phase.
+- Everything else is as in the main run.
+- Through the learner's own code, on the same 187 tasks, the fix reproduces the dev result exactly (40 solved,
+  32 verified).
+
+**Runs:**
+- **New:** `L1_main` (main order), `L1_shuf` (the fixed shuffled order already used), `nolib_shuf` (no library,
+  shuffled order).
+- **Existing:** `main` and `abl_no-library` (main order) and `abl_shuffle-experience` (full, shuffled).
+- **Protocol:** stream wake 20k, sleep every 16; checkpoints 0, 128, 512, 1071.
+- **Evaluation:** frozen, on EVAL_B and EVAL_C at 5k and 20k (E128 and E1071).
+
+**Primary measure:** verified (corpus-entering) experience tasks in the stream, and EVAL correct at E1071.
+
+**Decision rules** (fixed now):
+- **Library safe:** L1 ≥ no-library in both orders on stream verified count.
+- **Library helpful:** L1 exceeds no-library by ≥ 5% (relative) in both orders AND EVAL_B + EVAL_C correct at E1071
+  is not lower at either budget.
+- **Library harmful:** otherwise. Mixed outcomes are reported as mixed.
+- **Fix improves on the old design:** L1 > old full design in both orders on stream verified count.
+
+My prediction, recorded before the runs: L1 ≈ no-library (within ±5%), and L1 > old full design. That is, in this
+shallow, high-level DSL the library is roughly neutral once recognition is fixed.
+
+The WS1–WS5 hypotheses are re-assessed on `L1_main` as the frozen design. They are reported as DEV and exploratory,
+since this amendment follows the first full run.
