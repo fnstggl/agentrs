@@ -1,0 +1,307 @@
+"""WakeSleepLearner: the persistent state and the three learning operations.
+
+State
+    library      learned abstractions (with provenance, versions, rollback)
+    logw         unconditional PCFG log-weights fitted to the (rewritten) solution corpus
+    recog        recognition model (task features -> task-conditioned PCFG)
+    ranker       learned generalisation ranker (optional use)
+    memory       episodic memory: every task attempted (features, inputs, programs found, verification, costs,
+                 failures included)
+
+wake(task)     enumerate with the task-conditioned grammar under a budget -> rank -> record
+consolidate()  compression of the solution corpus into new abstractions; refit unconditional weights
+sleep()        dreams from the current grammar + retrain recognition from scratch on full replay; retrain ranker
+
+Everything is deterministic given the config seed. No model clients, no network: CPU numpy only.
+"""
+from __future__ import annotations
+
+import gzip
+import math
+import pickle
+import time
+import zlib
+from collections import Counter
+from dataclasses import asdict, dataclass, field
+
+import numpy as np
+
+from . import dsl
+from .dreams import make_dreams
+from .features import DIM, task_features
+from .grid import EvalError, clear_cache
+from .library import Library, ProbeSet, inline
+from .program import Grammar, LIT, Registry, enumerate_programs, names, parse, run, run_safe, to_str
+from .ranker import Ranker, program_features
+from .recognition import Recognizer, counts_of, vocab_of
+
+
+@dataclass
+class Config:
+    budget: int = 5000
+    sleep_every: int = 8
+    use_library: bool = True
+    use_recognition: bool = True       # task-conditioned grammar from the recognition model
+    learn_prior: bool = True           # unconditional weights fitted to the corpus (else innate prior)
+    uniform: bool = False              # all production weights equal (overrides the two above)
+    use_dreams: bool = True
+    n_dreams: int = 600
+    dream_weight: float = 0.3          # total weight of dreams relative to real examples in recognition training
+    dream_temp: float = 0.7
+    rank: str = "prior"                # prior | learned | random
+    eps_mix: float = 0.1
+    max_new: int = 3                   # abstractions added per consolidation
+    min_tasks: int = 2
+    min_score_bits: float = 2.0        # minimum description-length gain (bits) for a new abstraction
+    hidden: int = 64
+    epochs: int = 400
+    alpha: float = 0.5                 # pseudo-count scale of the innate prior
+    verify_k: int = 40                 # consistent programs checked against alternative support sets
+    max_found: int = 200
+    patience: int | None = None
+    time_limit: float | None = 300.0
+    seed: int = 0
+
+
+def _eq(a, b) -> bool:
+    return a is not None and b is not None and a.shape == b.shape and bool((a == b).all())
+
+
+class WakeSleepLearner:
+    def __init__(self, cfg: Config | None = None):
+        self.cfg = cfg or Config()
+        self.library = Library()
+        self.logw: dict = dict(dsl.INNATE_LOGW)
+        self.recog: Recognizer | None = None
+        self.ranker = Ranker()
+        self.memory: list[dict] = []
+        self.history: list[dict] = []
+        self.n_sleeps = 0
+        self._reg: Registry | None = None
+
+    # ------------------------------------------------------------------------------------------- grammar
+    @property
+    def reg(self) -> Registry:
+        if self._reg is None:
+            self._reg = self.library.registry() if self.cfg.use_library else Registry()
+        return self._reg
+
+    def base_logw(self) -> dict:
+        if self.cfg.uniform:
+            return {}
+        if not self.cfg.learn_prior:
+            return dict(dsl.INNATE_LOGW)
+        return dict(self.logw)
+
+    def base_logp(self) -> dict:
+        """Per-type normalised log-probabilities of the unconditional grammar over the recognition vocabulary."""
+        voc, typ = vocab_of(self.reg)
+        lw = self.base_logw()
+        by: dict = {}
+        for n in voc:
+            by.setdefault(typ[n], []).append(n)
+        out = {}
+        for t, ns in by.items():
+            ws = [lw.get(n, 0.0) for n in ns]
+            m = max(ws)
+            z = m + math.log(sum(math.exp(w - m) for w in ws))
+            for n, w in zip(ns, ws):
+                out[n] = w - z
+        return out
+
+    def grammar_for(self, feats: np.ndarray | None) -> Grammar:
+        lw = self.base_logw()
+        if (self.cfg.use_recognition and not self.cfg.uniform and self.recog is not None and feats is not None
+                and set(self.recog.vocab) == set(vocab_of(self.reg)[0])):
+            lw = self.recog.task_logw(feats, self.base_logp(), self.cfg.eps_mix)
+        return Grammar(self.reg, lw)
+
+    # ------------------------------------------------------------------------------------------- wake
+    def rank_order(self, found, task) -> list:
+        if not found:
+            return []
+        if self.cfg.rank == "random":
+            rng = np.random.default_rng(zlib.crc32(task.uid.encode()) + self.cfg.seed)
+            return [int(i) for i in rng.permutation(len(found))]
+        if self.cfg.rank == "learned" and self.ranker.w is not None:
+            X = np.stack([program_features(f, found, task.demo_in, task.demo_out, task.test_in, self.reg)
+                          for f in found])
+            s = self.ranker.score(X)
+            return sorted(range(len(found)), key=lambda i: (-s[i], -found[i].lp, i))
+        return sorted(range(len(found)), key=lambda i: (-found[i].lp, i))
+
+    def wake(self, task, learn: bool = True, budget: int | None = None) -> dict:
+        cfg = self.cfg
+        t0 = time.process_time()
+        feats = task_features(task.demo_in, task.demo_out)
+        G = self.grammar_for(feats)
+        clear_cache()
+        res = enumerate_programs(task.demo_in, task.demo_out, task.test_in, G, budget or cfg.budget,
+                                 colors=task.colors(), patience=cfg.patience, max_found=cfg.max_found,
+                                 time_limit=cfg.time_limit)
+        found = res.found
+        order = self.rank_order(found, task)
+        verified: list = [None] * len(found)
+        rX, ry = [], []
+        if task.alt_demos and found:
+            for i in order[:cfg.verify_k]:
+                f = found[i]
+                ok = True
+                for sup in task.alt_demos:
+                    for x, y in sup:
+                        if not _eq(run_safe(f.expr, x, self.reg), y):
+                            ok = False
+                            break
+                    if not ok:
+                        break
+                verified[i] = ok
+                rX.append(program_features(f, found, task.demo_in, task.demo_out, task.test_in, self.reg))
+                ry.append(float(ok))
+        corpus = None
+        if found:
+            if task.alt_demos:
+                ver = [i for i in order if verified[i]]
+                pick = ver[0] if ver else None
+            else:
+                pick = order[0]
+            if pick is not None:
+                corpus = to_str(inline(found[pick].expr, self.library.by_name())) if cfg.use_library else \
+                    to_str(found[pick].expr)
+        rec = {
+            "uid": task.uid, "feats": feats, "demo_in": task.demo_in, "demo_out": task.demo_out,
+            "test_in": task.test_in, "solved": bool(found), "n_found": len(found),
+            "found": [{"text": f.text, "lp": f.lp, "evals": f.evals, "dup": f.dup, "verified": verified[i]}
+                      for i, f in enumerate(found)],
+            "order": order, "selected": found[order[0]].text if found else None, "corpus": corpus,
+            "evals": res.evals, "first_evals": res.first_evals, "search_cpu": res.cpu, "levels": res.levels,
+            "cpu": time.process_time() - t0, "ranker_X": rX, "ranker_y": ry, "lib_size": len(self.library.items),
+        }
+        if learn:
+            self.memory.append(rec)
+        rec["_preds"] = [found[i].preds for i in order]
+        rec["_found_order"] = [found[i].text for i in order]
+        return rec
+
+    # ------------------------------------------------------------------------------------------- consolidate
+    def corpus(self) -> list:
+        return [(m["uid"], parse(m["corpus"])) for m in self.memory if m.get("corpus")]
+
+    def consolidate(self) -> dict:
+        t0 = time.process_time()
+        corpus = self.corpus()
+        new = []
+        if self.cfg.use_library and corpus:
+            mem = {m["uid"]: m for m in self.memory}
+
+            def verify(uid, e2, reg):
+                m = mem[uid]
+                try:
+                    return all(_eq(run(e2, x, reg), y) for x, y in zip(m["demo_in"], m["demo_out"]))
+                except EvalError:
+                    return False
+            grids = [m["demo_in"][0] for m in self.memory[:24]]
+            bits = {n: -lp / math.log(2) for n, lp in self.base_logp().items()}
+            new = self.library.compress(corpus, max_new=self.cfg.max_new, min_tasks=self.cfg.min_tasks,
+                                        probes=ProbeSet(grids), verify=verify, bits=bits,
+                                        min_score=self.cfg.min_score_bits)
+            self._reg = None
+        self.refit_prior()
+        info = {"new": [a.name + " = " + to_str(a.body) for a in new], "corpus": len(corpus),
+                "lib_size": len(self.library.items), "cpu": time.process_time() - t0}
+        return info
+
+    def rewritten_corpus(self) -> list:
+        c = self.corpus()
+        return self.library.rewrite_corpus(c) if self.cfg.use_library else c
+
+    def refit_prior(self) -> None:
+        cnt = Counter()
+        for _, e in self.rewritten_corpus():
+            cnt.update(counts_of(names(e)))
+        voc, _ = vocab_of(self.reg)
+        a = self.cfg.alpha
+        self.logw = {n: math.log(a * math.exp(dsl.INNATE_LOGW.get(n, 0.0)) + cnt.get(n, 0)) for n in voc}
+
+    # ------------------------------------------------------------------------------------------- sleep
+    def sleep(self) -> dict:
+        cfg = self.cfg
+        t0 = time.process_time()
+        self.n_sleeps += 1
+        voc, typ = vocab_of(self.reg)
+        idx = {n: i for i, n in enumerate(voc)}
+        Xr, Cr = [], []
+        mem = {mm["uid"]: mm for mm in self.memory}
+        for uid, e in self.rewritten_corpus():
+            m = mem[uid]
+            c = np.zeros(len(voc))
+            for n, k in counts_of(names(e)).items():
+                if n in idx:
+                    c[idx[n]] += k
+            Xr.append(m["feats"])
+            Cr.append(c)
+        dreams_info = {"n": 0, "cpu": 0.0}
+        Xd, Cd = [], []
+        if cfg.use_dreams and self.memory and cfg.n_dreams > 0:
+            td = time.process_time()
+            G = Grammar(self.reg, self.base_logw())
+            sets = [m["demo_in"] for m in self.memory]
+            ds = make_dreams(G, sets, cfg.n_dreams, seed=cfg.seed * 1000 + self.n_sleeps, temp=cfg.dream_temp)
+            for e, xs, ys in ds:
+                c = np.zeros(len(voc))
+                for n, k in counts_of(names(e)).items():
+                    if n in idx:
+                        c[idx[n]] += k
+                Xd.append(task_features(xs, ys))
+                Cd.append(c)
+            dreams_info = {"n": len(ds), "cpu": time.process_time() - td,
+                           "top_prods": Counter(n for e, _, _ in ds for n in set(names(e))).most_common(8)}
+        rec_info = None
+        if Xr or Xd:
+            X = np.array(Xr + Xd)
+            C = np.array(Cr + Cd)
+            w = np.array([1.0] * len(Xr) + ([cfg.dream_weight * max(1, len(Xr)) / len(Xd)] * len(Xd) if Xd else []))
+            self.recog = Recognizer(voc, typ, DIM, cfg.hidden, seed=cfg.seed + self.n_sleeps)
+            rec_info = self.recog.fit(X, C, w, epochs=cfg.epochs)
+            if Xr:
+                rec_info["nll_real"] = self.recog.nll(np.array(Xr), np.array(Cr)) / max(1.0, np.array(Cr).sum() / len(Cr))
+        rk = [(x, y, m["uid"]) for m in self.memory for x, y in zip(m["ranker_X"], m["ranker_y"])]
+        if rk:
+            rinfo = self.ranker.fit(np.array([r[0] for r in rk]), np.array([r[1] for r in rk]),
+                                    np.array([r[2] for r in rk]))
+        else:
+            rinfo = {"n": 0}
+        info = {"sleep": self.n_sleeps, "real": len(Xr), "dreams": dreams_info, "recog": rec_info,
+                "ranker": rinfo, "cpu": time.process_time() - t0}
+        return info
+
+    # ------------------------------------------------------------------------------------------- persistence
+    def state(self) -> dict:
+        mem = []
+        for m in self.memory:
+            mem.append({k: v for k, v in m.items() if not k.startswith("_")})
+        return {"cfg": asdict(self.cfg), "library": self.library.to_dict(), "logw": self.logw,
+                "recog": None if self.recog is None else self.recog.to_dict(), "ranker": self.ranker.to_dict(),
+                "memory": mem, "history": self.history, "n_sleeps": self.n_sleeps}
+
+    def save(self, path) -> None:
+        with gzip.open(path, "wb") as f:
+            pickle.dump(self.state(), f, protocol=4)
+
+    @staticmethod
+    def from_state(st: dict, **overrides) -> "WakeSleepLearner":
+        cfg = Config(**{**st["cfg"], **overrides})
+        L = WakeSleepLearner(cfg)
+        L.library = Library.from_dict(st["library"])
+        L.logw = dict(st["logw"])
+        L.recog = None if st["recog"] is None else Recognizer.from_dict(st["recog"])
+        L.ranker = Ranker.from_dict(st["ranker"])
+        L.memory = list(st["memory"])
+        L.history = list(st.get("history", []))
+        L.n_sleeps = st.get("n_sleeps", 0)
+        return L
+
+    @staticmethod
+    def load(path, **overrides) -> "WakeSleepLearner":
+        with gzip.open(path, "rb") as f:
+            st = pickle.load(f)
+        return WakeSleepLearner.from_state(st, **overrides)
