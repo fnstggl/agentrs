@@ -569,3 +569,63 @@ def test_v2_clusters_take_neighbours_from_the_whole_pool():
     cl = invent.pick_clusters(Z, [0, 1], R=2, k=2, pool=[2, 3, 4])
     assert cl[0][0] in (0, 1) and sorted(cl[0][1:]) in ([3, 4], [1, 2])
     assert all(c[0] in (0, 1) for c in cl)          # seeds only from the new failures
+
+
+# ----------------------------------------------------------------------------------------------- v3
+
+
+def _fb(pairs_ok, n=3):
+    """A validated-feedback-shaped dict: one task per entry of pairs_ok (list of per-pair booleans)."""
+    tasks = []
+    for k, oks in enumerate(pairs_ok):
+        tasks.append({"uid": f"t{k:012x}", "pairs": [{"grid": [[1]] if ok else [[2]], "err": None} for ok in oks],
+                      "best": sum(oks), "n": len(oks)})
+    return {"static": None, "error": None, "tasks": tasks}
+
+
+def test_v3_seed_first_prompt_and_repair():
+    pair = ([[0, 1]], [[1, 0]])
+    msgs = T.build_prompt([[pair], [pair], [pair]], [], [], {}, v2=True, seed_first=True)
+    text = msgs[1]["content"]
+    assert "Task A (THE TARGET TASK)" in text and "Task B (optional)" in text
+    assert "welcome but not required" in text and "For the target task A (required)" in text
+    exp = [[[[1]]] * 3] * 3
+    inst = [[1], [1], None]
+    # the seed matches, a neighbour does not: done (the stop rule concerns the seed only)
+    msg, matched, done = T.repair_message(_fb([[True] * 3, [False] * 3, [False] * 3]), inst, exp, seed_first=True)
+    assert done and matched == [3, 0, 0] and "Task B" not in msg and "task B" not in msg
+    # the seed does not match: feedback on task A only; the signature may change
+    msg, matched, done = T.repair_message(_fb([[True, False, True], [True] * 3, [False] * 3]), inst, exp,
+                                          seed_first=True)
+    assert not done and matched == [2, 3, 0]
+    assert "pair 2 does NOT match" in msg and "Fix the mismatches on task A" in msg
+    assert "signature may change" in msg and "Task B" not in msg and "task B" not in msg
+    # v2 behaviour unchanged: every task is fed back, done only when all match
+    msg, _, done = T.repair_message(_fb([[True] * 3, [False] * 3, [True] * 3]), inst, exp)
+    assert not done and "Task B" in msg
+
+
+def test_v3_probation_checks_older_failures_once(failed_learner):
+    """v3: a probation entry is direct-fit against every still-failed task seen so far (not only the round's new
+    ones), and each (entry, task) pair is checked once."""
+    L0, tasks = failed_learner
+    L = WakeSleepLearner.from_state(L0.state())
+    L.memory = L.memory[:4]                          # tasks 0..3 all seen (and failed) before the entry exists
+    inv = InventionSet()
+    Z = zfeats(L.memory)
+    g = GateCfg(budget=1500, wide_budget=1500, wide_n=0, workers=2, task_timeout=120)
+    v, _ = gate_proposal(L, inv, _prop(SORT_ROWS, "sort_rows", ["G"], "G"), [0], tasks, Z, g, 1, 4,
+                         log=lambda *a: None, probation=True)
+    assert v["verdict"] == "probation"
+    # a non-fitting entry, also on probation
+    inv.add_probation({"pid": "r1c1s0", "args": ["G", "C"], "ret": "G", "doc": "corner", "fn_name": "corner",
+                       "source": USELESS, "uid": L.memory[3]["uid"], "round": 1, "E": 4})
+    # next round: NO new failures; the old failures 1..3 are still checked (v2 would check none)
+    evs = {e["pid"]: e for e in invent.probation_round(L, inv, [0, 1, 2, 3], tasks, g, 2, 4, log=lambda *a: None)}
+    assert evs["r1c0s0"]["verdict"] == "adopted" and evs["r1c0s0"]["hits"] == 3 and evs["r1c0s0"]["checked"] == 3
+    assert evs["r1c1s0"]["verdict"] == "kept" and evs["r1c1s0"]["hits"] == 0
+    assert inv.items[0].gate["via"] == "probation" and all(L.memory[i]["solved"] for i in (0, 1, 2, 3))
+    # the kept entry checked every other failed task once; a later round re-checks nothing it has seen
+    assert set(inv.probation[0]["checked"]) == {L.memory[i]["uid"] for i in (0, 1, 2)}
+    evs = invent.probation_round(L, inv, [0, 1, 2, 3], tasks, g, 3, 4, log=lambda *a: None)
+    assert evs[0]["checked"] == 0

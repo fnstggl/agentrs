@@ -129,6 +129,22 @@ def task_json(S: TaskStore, tid: str, with_alt: bool) -> dict:
     return d
 
 
+def experience_ids(S: TaskStore, n: int, shuffle: bool) -> list:
+    """The stream order: ws_split.json EXPERIENCE order, or exactly ws_run.py's fixed shuffle."""
+    ids = list(S.split["EXPERIENCE"])
+    if shuffle:
+        import random
+        sys.path.insert(0, str(HERE))
+        from ws_run import SHUFFLE_SEED
+        random.Random(SHUFFLE_SEED).shuffle(ids)
+    return ids[:n]
+
+
+def run_order(P: dict, S: TaskStore, n: int) -> list:
+    man = load_json(P["trusted"] / "manifest.json", {})
+    return experience_ids(S, n, bool((man.get("args") or {}).get("shuffle_experience")))
+
+
 def write_inputs(path: Path, S: TaskStore, tids: list, with_alt: bool) -> None:
     if path.exists():
         return
@@ -255,7 +271,7 @@ def answer_request(P: dict, R: int, S: TaskStore, allowed: dict, uid2tid: dict, 
                         for r in sorted(recs.values(), key=lambda r: (r["round"], r["pid"]))
                         if u in (r.get("cluster_uids") or []) and r.get("status") == "ok"
                         and r.get("verdict") in ("rejected", "probation") and r.get("args")]
-        msgs = T.build_prompt(tasks, adopted, rejected, tried, v2=True)
+        msgs = T.build_prompt(tasks, adopted, rejected, tried, v2=True, seed_first=a.design == "v3")
         (P["trusted"] / "replies").mkdir(parents=True, exist_ok=True)
         (P["trusted"] / "replies" / f"prompt_r{R}c{cid}.json").write_text(json.dumps(msgs))
         for s in range(a.samples):
@@ -314,7 +330,8 @@ def answer_request(P: dict, R: int, S: TaskStore, allowed: dict, uid2tid: dict, 
             if f is None:
                 c["done"] = True
                 continue
-            msg, matched, allok = T.repair_message(f, v["inst"], [[o for _, o in t] for t in c["tasks"]])
+            msg, matched, allok = T.repair_message(f, v["inst"], [[o for _, o in t] for t in c["tasks"]],
+                                                   seed_first=a.design == "v3")
             v.update(matched=matched, n=[len(t) for t in c["tasks"]], best=[t["best"] for t in f["tasks"]] or None,
                      static=f["static"], fb_error=f["error"])
             if allok or turn == a.repair_turns:
@@ -327,7 +344,12 @@ def answer_request(P: dict, R: int, S: TaskStore, allowed: dict, uid2tid: dict, 
     for (cid, s), c in sorted(convs.items()):
         vs = c["versions"]
         ok = [v for v in vs if v.get("status") == "ok"]
-        best = max(ok, key=lambda v: (sum(v.get("matched") or [0]), v["turn"])) if ok else (vs[-1] if vs else None)
+        if a.design == "v3":                      # seed first, then the optional tasks, then the later turn
+            best = max(ok, key=lambda v: ((v.get("matched") or [0])[0], sum(v.get("matched") or [0]), v["turn"])) \
+                if ok else (vs[-1] if vs else None)
+        else:
+            best = max(ok, key=lambda v: (sum(v.get("matched") or [0]), v["turn"])) if ok else \
+                (vs[-1] if vs else None)
         traj = [{k: v.get(k) for k in ("turn", "status", "fail_reason", "args", "ret", "doc", "matched", "n", "best",
                                        "static", "fb_error", "usd", "tokens_in", "tokens_out", "finish", "inst")}
                 for v in vs]
@@ -361,7 +383,10 @@ def answer_request(P: dict, R: int, S: TaskStore, allowed: dict, uid2tid: dict, 
 def cmd_stream(a, fake_chat=None):
     P = paths(a.run)
     S = TaskStore()
-    ids = list(S.split["EXPERIENCE"])[:a.n]
+    ids = experience_ids(S, a.n, a.shuffle_experience)
+    if a.resume:
+        man = load_json(P["trusted"] / "manifest.json", {})
+        assert bool((man.get("args") or {}).get("shuffle_experience")) == a.shuffle_experience, "order mismatch"
     allowed = {opaque(t): k + 1 for k, t in enumerate(ids)}
     uid2tid = {opaque(t): t for t in ids}
     fresh = not (P["box"] / "state" / "cur.pkl.gz").exists()
@@ -382,7 +407,8 @@ def cmd_stream(a, fake_chat=None):
                "gate": {"budget": a.gate_budget, "wide_budget": a.wide_budget, "wide_n": a.wide_n,
                         "min_tasks": a.min_tasks}, "overrides": {"recog_base": True} if a.recog_base else {},
                "probation": not a.no_probation, "neighbour_pool": a.neighbour_pool,
-               "repair_turns": a.repair_turns}
+               "repair_turns": a.repair_turns, "design": a.design,
+               "probation_scope": "all" if a.design == "v3" else "new", "shuffle_experience": a.shuffle_experience}
         (P["box"] / "run.json").write_text(json.dumps(cfg, indent=1))
         save_json(P["trusted"] / "manifest.json", {
             "args": vars(a), "code": hashes, "code_rev": a.code_rev, "model": MODEL, "group": GROUP,
@@ -397,15 +423,27 @@ def cmd_stream(a, fake_chat=None):
         R = st["answered"] + 1
         if (P["box"] / f"req_{R}.json").exists():
             chat = chat or make_chat(a.run, P, fake_chat)
+            ts = time.time()
             answer_request(P, R, S, allowed, uid2tid, chat, a)
+            st = load_json(P["trusted"] / "state.json", {"answered": 0, "ingested": 0})
+            st.setdefault("teacher_walls", []).append({"round": R, "start": ts, "wall": time.time() - ts})
+            save_json(P["trusted"] / "state.json", st)
+        ts = time.time()
         rc = run_box(P, ["segment", str(P["box"])], [P["inputs"] / "exp.json"], wall_s=a.wall)
         ingest_verdicts(P)
         ingest_probation(P)
+        st = load_json(P["trusted"] / "state.json", {"answered": 0, "ingested": 0})
+        st.setdefault("segments", []).append({"start": ts, "wall": time.time() - ts, "rc": rc})
+        save_json(P["trusted"] / "state.json", st)
         if rc == EXIT_REQUEST:
             continue
         if rc != 0:
             raise SystemExit(f"sandboxed segment exited {rc}")
         break
+    st = load_json(P["trusted"] / "state.json", {"answered": 0, "ingested": 0})
+    st.setdefault("invocations", []).append({"start": t0, "end": time.time(), "wall": time.time() - t0,
+                                             "resume": bool(a.resume)})
+    save_json(P["trusted"] / "state.json", st)
     print(f"stream {a.run} done in {time.time() - t0:.0f}s wall", flush=True)
 
 
@@ -583,7 +621,7 @@ def cmd_report(a):
     st = read_stream(P)
     tasks = st["tasks"]
     n = max(tasks) if tasks else 0
-    ids = list(S.split["EXPERIENCE"])[:n]
+    ids = run_order(P, S, n)
     uid2tid = {opaque(t): t for t in ids}
     truth = {u: truth_digests(S, t) for u, t in uid2tid.items()}
     recs = load_json(P["trusted"] / "proposals.json", {})
@@ -733,6 +771,10 @@ def main():
     ap.add_argument("--neighbours", type=int, default=2)
     ap.add_argument("--samples", type=int, default=1)
     ap.add_argument("--repair-turns", type=int, default=2)
+    ap.add_argument("--design", default="v3", choices=["v2", "v3"],
+                    help="v3 (amendment I1): seed-first feedback, probation checks against all failures so far")
+    ap.add_argument("--shuffle-experience", action="store_true",
+                    help="the fixed shuffled order of ws_run.py --shuffle-experience")
     ap.add_argument("--no-probation", action="store_true")
     ap.add_argument("--neighbour-pool", default="all", choices=["all", "window"])
     ap.add_argument("--recog-base", action="store_true", help="amendment L1 learner (Config.recog_base=True)")

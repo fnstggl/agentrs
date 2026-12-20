@@ -917,17 +917,23 @@ def wake_record(L, task, budget: int) -> dict:
     rec["found_digests"] = [[digest(p) for p in ps] for ps in preds]
     sel = rec.get("selected")
     inv_names = set(installed())
-    rec["invented_used"] = sorted({n for n in _names_of(sel) if n in inv_names}) if sel else []
+    rec["invented_used"] = sorted({n for n in _names_of(sel, L) if n in inv_names}) if sel else []
     rec["guard"] = guard_stats()
     for k in [k for k in rec if k.startswith("_")]:
         rec.pop(k)
     return rec
 
 
-def _names_of(text):
+def _names_of(text, L=None):
+    """Production names of a program; with a learner, library abstractions are inlined first (an abstraction
+    whose body calls an invented primitive counts as using it)."""
+    from .library import inline
     from .program import names, parse
     try:
-        return names(parse(text))
+        e = parse(text)
+        if L is not None and getattr(L.cfg, "use_library", True):
+            e = inline(e, L.library.by_name())
+        return names(e)
     except Exception:                                  # noqa: BLE001
         return []
 
@@ -1258,44 +1264,61 @@ def gate_proposal(L, invset: InventionSet, prop: dict, cluster_idx: list, tasks:
     return done(f"utility:{n_ok}/{tried}")
 
 
-def probation_round(L, invset: InventionSet, new_fail: list, tasks: dict, gcfg: GateCfg, round_: int, E: int,
+def probation_round(L, invset: InventionSet, failed: list, tasks: dict, gcfg: GateCfg, round_: int, E: int,
                     log=print) -> list:
     """Before any model call of a round: test every probation primitive by direct application with exhaustive
-    typed-parameter enumeration on the round's new failures; run the full search only on hits (and on the task the
-    candidate was verified on when it entered probation); adopt as soon as >= gcfg.min_tasks distinct tasks are
-    verified with it. Returns event dicts (with "new": {memory index: record} for adoptions)."""
+    typed-parameter enumeration on the still-failed tasks in `failed` (v3: every still-failed experience task seen so
+    far; v2: the round's new failures); run the full search only on hits (plus the task the candidate was verified on
+    when it entered probation); adopt as soon as >= gcfg.min_tasks distinct tasks are verified with it.
+
+    A direct fit depends only on the primitive and the task's demos, so each (entry, task) pair is checked once
+    (entry["checked"] remembers the uids); re-checking every round would give the same answer. The fits of all
+    entries run in parallel forked children; the searches on hits then run entry by entry (oldest first), skipping
+    tasks solved meanwhile. Returns event dicts (with "new": {memory index: record} for adoptions)."""
     mem = L.memory
     uid_idx = {m["uid"]: i for i, m in enumerate(mem)}
-    events = []
-    for entry in list(invset.probation):
-        live = [i for i in new_fail if not mem[i]["solved"]]
-        if not live:
-            break
-        ev = {"type": "probation_check", "pid": entry["pid"], "round": round_, "E": E, "checked": len(live),
-              "hits": 0, "verdict": "kept", "name": None, "verified": 0, "entered_round": entry["round"],
-              "entered_E": entry["E"], "cpu": 0.0}
-        prep = _prep_candidate(entry, invset, check_dup=False)
-        if isinstance(prep, str):                       # cannot happen for an entry that passed the gate
-            invset.probation.remove(entry)
-            ev["verdict"] = "dropped"
-            events.append(ev)
-            continue
-        args, ret, src, fn_name, raw = prep
-        fcheck = make_callable(raw, "nprobe", args, ret)
+    entries = list(invset.probation)
+    jobs, events = [], {}
+    for entry in entries:
+        done_uids = set(entry.get("checked", []))
+        todo = [i for i in failed if not mem[i]["solved"] and mem[i]["uid"] not in done_uids
+                and mem[i]["uid"] != entry["uid"]]
+        events[entry["pid"]] = {"type": "probation_check", "pid": entry["pid"], "round": round_, "E": E,
+                                "checked": len(todo), "hits": 0, "verdict": "kept", "name": None, "verified": 0,
+                                "entered_round": entry["round"], "entered_E": entry["E"], "cpu": 0.0}
+        jobs.append((entry, todo))
 
-        def _fit(_):
-            c0 = time.process_time()
-            return [i for i in live if direct_fit_all(fcheck, args, ret, tasks[mem[i]["uid"]])], \
-                time.process_time() - c0
-        st, res = forkmap(_fit, [0], workers=1, timeout=gcfg.dyn_timeout)[0]
-        if st != "ok":
-            events.append(ev)
+    def _fit(job):
+        entry, todo = job
+        prep = _prep_candidate(entry, invset, check_dup=False)
+        if isinstance(prep, str):
+            return None
+        args, ret, _, _, raw = prep
+        fcheck = make_callable(raw, "nprobe", args, ret)
+        c0 = time.process_time()
+        hits = [i for i in todo if direct_fit_all(fcheck, args, ret, tasks[mem[i]["uid"]])]
+        return hits, time.process_time() - c0
+    fits = forkmap(_fit, [j for j in jobs], workers=gcfg.workers, timeout=max(gcfg.dyn_timeout, 1800.0))
+    out = []
+    for (entry, todo), (st, res) in zip(jobs, fits):
+        ev = events[entry["pid"]]
+        if st != "ok" or res is None:
+            if res is None and st == "ok":              # cannot happen for an entry that passed the gate
+                invset.probation.remove(entry)
+                ev["verdict"] = "dropped"
+            else:
+                ev["verdict"] = "kept"                   # fit timed out / crashed: not marked checked
+            out.append(ev)
             continue
         hits, c0 = res
+        entry["checked"] = sorted(set(entry.get("checked", [])) | {mem[i]["uid"] for i in todo})
+        hits = [i for i in hits if not mem[i]["solved"]]
         ev["hits"], ev["cpu"] = len(hits), c0
         if not hits:
-            events.append(ev)
+            out.append(ev)
             continue
+        prep = _prep_candidate(entry, invset, check_dup=False)
+        args, ret, src, fn_name, raw = prep
         name = invset.next_name()
         fn = make_callable(raw, name, args, ret)
         idx = list(hits) + ([uid_idx[entry["uid"]]] if entry["uid"] in uid_idx else [])
@@ -1312,13 +1335,18 @@ def probation_round(L, invset: InventionSet, new_fail: list, tasks: dict, gcfg: 
                              "search": stats})
             invset.add(inv)
             invset.probation.remove(entry)
-            ev.update(verdict="adopted", name=name, new={i: r for i, r in new.items() if not mem[i]["solved"]})
+            new_unsolved = {i: r for i, r in new.items() if not mem[i]["solved"]}
+            for i, r in new_unsolved.items():           # later entries see these tasks as solved
+                mem[i] = {**{kk: x for kk, x in r.items() if kk not in ("found_digests", "sel_digests", "guard")},
+                          "inv_round": round_, "inv_name": name}
+            L.refit_prior()
+            ev.update(verdict="adopted", name=name, new=new_unsolved)
             log(f"  ADOPT from probation {entry['pid']} as {name}: verified {len(new)}/{len(idx)} "
                 f"(entered E={entry['E']}, adopted E={E})")
         else:
             restore(L, name, old_logw)
-        events.append(ev)
-    return events
+        out.append(ev)
+    return out
 
 
 __all__ = ["GROUP", "ARG_TYPES", "RET_TYPES", "check_source", "compile_primitive", "make_callable", "install",

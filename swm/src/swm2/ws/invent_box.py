@@ -163,18 +163,15 @@ class Segment:
     def probation(self, E) -> None:
         """v2: test the probation pool on this round's new failures before any model call."""
         L, mem = self.L, self.L.memory
-        new_fail = [i for i in range(self.last_inv, E) if not mem[i]["solved"]]
-        evs = probation_round(L, self.inv, new_fail, self.tasks, self.gcfg, self.R, E) if self.inv.probation else []
+        lo = 0 if self.cfg.get("probation_scope", "all") == "all" else self.last_inv
+        failed = [i for i in range(lo, E) if not mem[i]["solved"]]
+        evs = probation_round(L, self.inv, failed, self.tasks, self.gcfg, self.R, E) if self.inv.probation else []
         out = []
         for ev in evs:
             new = ev.pop("new", {}) or {}
-            for i, r in sorted(new.items()):
+            for i, r in sorted(new.items()):            # memory already updated by probation_round
                 self.write({"type": "inv_solved", "round": self.R, "E": E, "pid": ev["pid"], "name": ev["name"],
                             "via": "probation", **{k: x for k, x in task_line(i + 1, r).items() if k != "type"}})
-                L.memory[i] = {**{kk: x for kk, x in r.items() if kk not in MEM_DROP}, "inv_round": self.R,
-                               "inv_name": ev["name"]}
-            if new:
-                L.refit_prior()
             self.write(ev)
             out.append({k: ev[k] for k in ("pid", "verdict", "name", "checked", "hits", "verified", "entered_round",
                                            "entered_E", "cpu")})

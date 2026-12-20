@@ -1,6 +1,8 @@
-# Representation growth: LLM-proposed primitives for the wake-sleep learner (dev smokes v1, v2)
+# Representation growth: LLM-proposed primitives for the wake-sleep learner (dev smokes v1, v2; v3 sanity run)
 
-Status: **mechanism built and tested; two dev smokes run on the first 128 EXPERIENCE tasks.**
+Status: **mechanism built and tested; two dev smokes on the first 128 EXPERIENCE tasks, then v3 (the design frozen in
+amendment I1, `PREREG.md`) with a 64-task sanity run (§9).** The full runs and their analysis are in
+`ws_invent_results.{json,md}`.
 
 - **v1** (proposal → gate): 24 proposals, nothing adopted.
 - **v2** (stated instantiation, sandboxed execution feedback with up to 2 repair turns, probation pool): 16
@@ -33,7 +35,8 @@ To add new capabilities, acquisition must be able to add genuinely new primitive
 | `src/swm2/ws/invent_box.py` | Sandboxed entry point: `segment` (stream up to the next invention point), `feedback` (one repair turn), `eval`, `wake`, `diag` |
 | `src/swm2/ws/teacher.py` | Trusted side: schema validation of everything read from the sandbox, DSL listing, prompts, regex-only parsing of replies and stated parameters, repair messages, `Teacher` |
 | `experiments/swm3/hybrid/ws_invent.py` | Driver (the trusted teacher process): `stream` (checkpoints, `--resume`), `eval`, `report`, `diag` |
-| `tests/swm2/ws/test_ws_invent.py` | 61 tests, no network or API; the whole `tests/swm2/ws` suite passes |
+| `tests/swm2/ws/test_ws_invent.py` | 63 tests, no network or API; the whole `tests/swm2/ws` suite passes |
+| `experiments/swm3/hybrid/ws_invent_analyze.py` | Amendment I1 analysis: INV1-INV4 verdicts, attribution, flips, router view |
 
 - **Hooks in existing files: none.**
   - Invented primitives are installed into the sandboxed process's DSL table (`dsl.PRIMS`, `dsl.INNATE_LOGW`).
@@ -346,7 +349,60 @@ assignment. This motivated v2.
 - **Signature changes.** Whether a repair turn may change the signature, or must keep it.
 - **Repeats.** Seeds or orders: one adoption in one family is a single event.
 
-## 9. Reproduce
+## 9. v3 (amendment I1) and the 64-task sanity run
+
+**Changes from v2** (frozen in amendment I1):
+1. **Seed-first.**
+   - The cluster's seed is "Task A (THE TARGET TASK)". The two neighbours are listed under "other failed tasks that
+     may share structure (optional context: a parameterisation that also covers them is welcome but not required)".
+   - Parameter lines are required for task A and optional for the others.
+   - The repair message gives feedback on task A only and says "Fix the mismatches on task A … The signature may
+     change if needed."
+   - A conversation stops repairing as soon as task A's demos all match.
+   - The version sent to the gate is the best by task A's matched demos, then all tasks, then the later turn.
+   - The neighbours' matches are still computed and logged, never shown.
+2. **Wider probation checks.**
+   - Each round, every probation entry is direct-fit against **all still-failed experience tasks seen so far**.
+   - A direct fit depends only on the primitive and the task's demos, so each (entry, task) pair is checked once and
+     remembered (`entry["checked"]`). This gives the same answers as re-checking everything every round, at a
+     fraction of the cost.
+   - The fits of all entries run in parallel forked children. Searches on hits then run oldest entry first,
+     skipping tasks solved meanwhile.
+   - A probation adoption updates memory immediately, so later entries in the same round see those tasks as solved.
+3. **Kept from the post-v2 change:** the bare `_` is allowed.
+4. **Also changed:** a task's "invented primitive used" flag now sees through library abstractions: the selected
+   program is inlined before its names are read.
+5. **Tests:** one for each change.
+   - Seed-first prompt and stop rule; v2 behaviour unchanged.
+   - Probation catching OLDER failures, with no repeated checks.
+
+**Order.** `--shuffle-experience` reproduces `ws_run.py`'s fixed shuffle exactly: all 1,071 positions equal
+`L1_shuf`'s.
+
+**Evaluation paths agree.** My sandboxed frozen evaluation of `L1_main`'s E128 checkpoint at 5k equals `ws_run.py`'s
+non-sandboxed evaluation in every field of every task, on EVAL_B (72) and EVAL_C (40).
+
+**Sanity run** (first 64 tasks, main order, L1 learner, 2 rounds, 2 workers).
+- **Equivalence:** identical to `L1_main` for positions 1–39 (first adoption at E = 32).
+- **Proposals:** 8 conversations, 17 calls, $0.043. 7 parsed; 1 reply was truncated at 8000 output tokens.
+- **Seed fit:** the seed fully matched under its stated parameters in **4 of 8** conversations: 1 at turn 0, 3 after
+  one repair. In v2, only 1 of 16 conversations matched all its tasks.
+- **Verdicts:** 1 adopted, 3 probation, 2 never defined, 1 utility 0/3, 1 teacher failure.
+- **Adopted:** `n0 (G, D) → G`, "Reflow multicolour objects along direction d, ordered by width descending, keeping
+  the original gap sequence". This is again an object re-stacking primitive. It re-solved 2 failed Order /
+  `reorder_objects` tasks, both test-correct.
+- **Probation:** both entries were checked against 45 failures each; 0 hits.
+- **Stream:** verified at wake 14 vs 15 for the control (one InsideOutside task flipped by the changed learner
+  state); 16 including the gate re-solves.
+- **Defects found:** none in the mechanism. One report-only bug: the probation pool size was read before the last
+  round's gate. It was fixed in the analysis script before the full runs. The hypotheses are unchanged.
+
+**Full runs.** `inv_main` and `inv_shuf` (1,071 tasks each, against `L1_main` / `L1_shuf`) are reported in
+`ws_invent_results.md`.
+- **Workers.** Each stream ran with 2 workers while the control pipeline was running. After the pipeline finished, the
+  box's `run.json` was edited between segments to 3 workers (from about E = 450–510 on). This changes wall time only.
+
+## 10. Reproduce
 
 All commands run from `swm/experiments/swm3/hybrid/` with `/home/user/carc/venv/bin/python`.
 
@@ -357,6 +413,13 @@ INV_CAP=3.0 INV_EFFORT=medium python ws_invent.py stream --run inv_v2 --n 128 --
     --neighbour-pool all --code-rev c07f32ac --max-usd 1.0
 python ws_invent.py report --run inv_v2 --ref /home/user/carc/ws/L1_main/stream.jsonl    # -> ws_invent_inv_v2.json
 python ws_invent.py eval --run inv_v2 --ckpts 128 --splits EVAL_B,EVAL_C --budgets 5000   # -> ws_invent_eval_inv_v2.json
+
+# v3 sanity run and full runs (amendment I1)
+INV_CAP=5.0 INV_EFFORT=medium python ws_invent.py stream --run inv_sanity --n 64 --budget 20000 --sleep-every 16 \
+    --invent-every 32 --ckpts 0,64 --workers 2 --recog-base --clusters 4 --samples 1 --repair-turns 2 \
+    --neighbour-pool all --design v3 --max-usd 4.9
+#   full: --run inv_main / --run inv_shuf --shuffle-experience, --n 1071 --ckpts 0,128,512,1071 (add --resume after
+#   an interruption); then ws_invent.py eval --ckpts 128,512,1071 --budgets 5000,20000; ws_invent_analyze.py
 
 # v1 smoke
 #   earlier code state: no feedback or probation; 3 clusters x 2 samples; --code-rev 35172d19; ckpts 0,8,16,32,64,128

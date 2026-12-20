@@ -249,11 +249,13 @@ def reason_text(reason: str) -> str:
         r, "it violated the code rules (" + r.split(":", 1)[-1] + ")" if r.startswith("static:") else r)
 
 
-def build_prompt(tasks: list, adopted: list, rejected: list, tried: dict | None = None, v2: bool = False) -> list:
+def build_prompt(tasks: list, adopted: list, rejected: list, tried: dict | None = None, v2: bool = False,
+                 seed_first: bool = False) -> list:
     """tasks: [list of (input grid, output grid)] TRAIN pairs of each clustered failed task (lists of lists).
     adopted / rejected: [{"name"?, "args", "ret", "doc", "reason"?}] (trusted records). tried (v2): {task index:
     [earlier failed proposals that targeted that task]}. v2: ask for the stated instantiation per task and announce
-    the execution feedback. Returns chat messages."""
+    the execution feedback. seed_first (v3): tasks[0] is the TARGET (seed); the others are optional context.
+    Returns chat messages."""
     parts = ["You are extending this DSL. A bottom-up enumerator composes the primitives below (filling typed "
              "parameters with constants or sub-programs) and keeps programs that reproduce every training pair.",
              "", TYPES_DOC, "", "EXISTING PRIMITIVES  name(argument types) -> return type: description",
@@ -267,7 +269,15 @@ def build_prompt(tasks: list, adopted: list, rejected: list, tried: dict | None 
                   f"{reason_text(r['reason'])}" for r in rejected]
     parts += ["", "UNSOLVED TASKS (training pairs only; each grid is written as rows of colour digits)"]
     for k, pairs in enumerate(tasks):
-        parts.append(f"Task {chr(65 + k)}")
+        if seed_first and k == 0:
+            parts.append("Task A (THE TARGET TASK)")
+        elif seed_first:
+            if k == 1:
+                parts += ["OTHER FAILED TASKS THAT MAY SHARE STRUCTURE (optional context: a parameterisation that "
+                          "also covers them is welcome but not required)"]
+            parts.append(f"Task {chr(65 + k)} (optional)")
+        else:
+            parts.append(f"Task {chr(65 + k)}")
         for r in (tried or {}).get(k, [])[:3]:
             parts.append(f"(already tried for this task, failed: ({', '.join(r['args'])}) -> {r['ret']}: "
                          f"{r['doc'] or '(no description)'} -- {reason_text(r['reason'])})")
@@ -277,8 +287,11 @@ def build_prompt(tasks: list, adopted: list, rejected: list, tried: dict | None 
             parts.append(f"pair {j + 1} output ({len(go)}x{len(go[0])}):")
             parts.append(render_grid(go))
         parts.append("")
-    parts += ["The current DSL cannot express these tasks. Propose ONE new generic, parameterised primitive that, "
-              "composed with the existing primitives, would make tasks like these expressible.",
+    parts += [("The current DSL cannot express the target task A. Propose ONE new generic, parameterised primitive "
+               "that, composed with the existing primitives, would make it (and ideally tasks like the optional "
+               "ones) expressible.") if seed_first else
+              ("The current DSL cannot express these tasks. Propose ONE new generic, parameterised primitive that, "
+               "composed with the existing primitives, would make tasks like these expressible."),
               "- Generic: do not hard-code the colours, sizes, counts or positions of these examples; use typed "
               "parameters (C, I, D or G) so the search can fill them in, or derive them from the input.",
               "- Signature: 1 to 3 arguments, each of type G, C, I or D; return type G, C or I.",
@@ -291,14 +304,18 @@ def build_prompt(tasks: list, adopted: list, rejected: list, tried: dict | None 
                   '    """One-line description."""', "    ...", "```"]
     else:
         letters = [chr(65 + k) for k in range(len(tasks))]
+        which = ("For the target task A (required), and for any optional task it also covers, state"
+                 if seed_first else "For EACH task above, state")
         parts += ["- Prefer a primitive that can be applied directly: first argument the input grid, result the output "
-                  "grid. For EACH task above, state the parameter values under which f(input, *parameters) "
+                  f"grid. {which} the parameter values under which f(input, *parameters) "
                   "reproduces that task's training outputs: one line per task inside the code block, after the sig "
                   "line, values in parameter order after the first grid argument (colours and integers as numbers, "
                   "directions as (dr, dc), an extra grid argument as x for the input grid; '()' if the primitive "
                   "takes only the grid), or 'none' if the primitive does not apply to that task directly.",
-                  "- Your function will be run with these parameters on the training inputs; you will get the "
-                  "outputs back and up to two chances to revise it.", "",
+                  ("- Your function will be run with your parameters on task A's training inputs; you will get the "
+                   "outputs back and up to two chances to revise it." if seed_first else
+                   "- Your function will be run with these parameters on the training inputs; you will get the "
+                   "outputs back and up to two chances to revise it."), "",
                   "Answer with at most three sentences of explanation, then exactly one fenced code block of this "
                   "form:", "```python", "# sig: G C D -> G"]
         parts += [f"# {L}: " + ("3, (0, 1)" if i == 0 else "5, (1, 0)" if i == 1 else "none")
@@ -415,9 +432,13 @@ def _fmt_inst(v) -> str:
     return ", ".join("x" if x == "x" else f"({x[0]}, {x[1]})" if isinstance(x, list) else str(x) for x in v)
 
 
-def repair_message(fb: dict, inst: list, expected: list) -> tuple:
+def repair_message(fb: dict, inst: list, expected: list, seed_first: bool = False) -> tuple:
     """fb: validated feedback of one proposal; inst: stated values per task (in task order); expected: TRAIN outputs
-    per task (trusted). Returns (message text, matched per task, all matched?)."""
+    per task (trusted). Returns (message text, matched per task, done?). v2: feedback on every shown task, done when
+    all match. seed_first (v3): the message concerns the seed (task A) only, done when the seed matches; matches on
+    the optional tasks are still counted (for the record), never shown."""
+    if seed_first:
+        return _repair_seed(fb, inst, expected)
     if fb["static"] is not None:
         why = _STATIC_TEXT.get(fb["static"], fb["static"].replace(":", " ").replace("_", " "))
         return (f"FEEDBACK: your code was rejected by the automatic code checker ({why}) and was not run. Follow "
@@ -457,6 +478,44 @@ def repair_message(fb: dict, inst: list, expected: list) -> tuple:
                  "training output of every task. Keep it generic. Answer in the same format (at most three sentences, "
                  "then one code block with the sig line, one parameter line per task, and the def).")
     return "\n".join(lines), matched, all(m == t["n"] for m, t in zip(matched, fb["tasks"]))
+
+
+def _repair_seed(fb: dict, inst: list, expected: list) -> tuple:
+    if fb["static"] is not None or fb["error"] is not None:
+        msg, matched, _ = repair_message(fb, inst, expected, seed_first=False)
+        return msg, matched, False
+    matched = [sum(p["grid"] is not None and p["grid"] == y for p, y in zip(t["pairs"], exp))
+               for t, exp in zip(fb["tasks"], expected)]
+    t, iv, exp = fb["tasks"][0], inst[0], expected[0]
+    seed_ok = matched[0] == t["n"]
+    lines = ["FEEDBACK on the target task A: your function was run with the parameters you stated, on task A's "
+             "training inputs."]
+    if seed_ok:
+        lines.append(f"All {t['n']} pairs of task A match.")
+        return "\n".join(lines), matched, True
+    errs = {p["err"] for p in t["pairs"]}
+    if errs & {"no_params", "bad_params", "not_direct"}:
+        lines.append("Task A: " + ("no parameters were stated" if "no_params" in errs else "the stated parameters "
+                     "were invalid for the signature" if "bad_params" in errs else "the function is not of the form "
+                     "f(input grid, *parameters) -> grid") + ".")
+    else:
+        lines.append(f"Parameters used: {_fmt_inst(iv)}.")
+        for j, p in enumerate(t["pairs"]):
+            if p["grid"] is not None and p["grid"] == exp[j]:
+                lines.append(f"pair {j + 1} matches.")
+            elif p["grid"] is not None:
+                g = p["grid"]
+                lines.append(f"pair {j + 1} does NOT match; your output ({len(g)}x{len(g[0])}):")
+                lines.append(render_grid(g))
+            else:
+                lines.append(f"pair {j + 1}: error {p['err']}.")
+    lines.append(f"Best over all parameter assignments (task A's colours, integers 0-9, the 8 directions): "
+                 f"{t['best']} of {t['n']} pairs.")
+    lines.append("Fix the mismatches on task A: revise the function and/or its parameter line so that "
+                 "f(input, *parameters) reproduces every training output of task A. The signature may change if "
+                 "needed. Keep it generic. Answer in the same format (at most three sentences, then one code block "
+                 "with the sig line, the parameter line(s) and the def).")
+    return "\n".join(lines), matched, False
 
 
 # ----------------------------------------------------------------------------------------------- reply parsing

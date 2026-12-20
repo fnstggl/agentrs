@@ -1,0 +1,495 @@
+{
+ "run": "inv_sanity",
+ "n": 64,
+ "stream_at_wake": {
+  "solved": 16,
+  "verified": 14,
+  "test_correct_selected": 15,
+  "selected_uses_invented": 0,
+  "selected_uses_invented_verified": 0,
+  "selected_uses_invented_test_correct": 0
+ },
+ "main_first_n": {
+  "solved": 17,
+  "verified": 15,
+  "test_correct_selected": 16
+ },
+ "identical_to_main_for_first_positions": 39,
+ "first_adoption_E": 32,
+ "windows": {
+  "1-32": {
+   "main_solved": 7,
+   "inv_solved": 7,
+   "main_verified": 5,
+   "inv_verified": 5,
+   "main_test_correct": 6,
+   "inv_test_correct": 6
+  },
+  "33-64": {
+   "main_solved": 10,
+   "inv_solved": 9,
+   "main_verified": 10,
+   "inv_verified": 9,
+   "main_test_correct": 10,
+   "inv_test_correct": 9
+  }
+ },
+ "solved_by_invention_gate": {
+  "tasks": 2,
+  "test_correct": 2,
+  "by_concept": {
+   "Order": 2
+  }
+ },
+ "stream_using_invented_by_concept": {},
+ "union_verified": 16,
+ "newly_solved": {
+  "n": 2,
+  "verified": 2,
+  "test_correct": 2,
+  "via_probation": 0,
+  "by_concept": {
+   "Order": 2
+  },
+  "by_family": {
+   "Order/uniform_interior_containers_with_fill_states/axis_separated_objects/reorder_objects": 1,
+   "Order/gapped_aligned_objects/axis_separated_objects/reorder_objects": 1
+  },
+  "by_name": {
+   "n0": 2
+  }
+ },
+ "repair_trajectories": {
+  "r1c0s0": [
+   "0/9",
+   "3/9"
+  ],
+  "r1c1s0": [
+   "0/9",
+   "0/9",
+   "0/9"
+  ],
+  "r1c2s0": [
+   "0/9",
+   "3/9"
+  ],
+  "r1c3s0": [
+   "2/9",
+   "3/9"
+  ],
+  "r2c0s0": [
+   "0/9",
+   "0/9",
+   "0/9"
+  ],
+  "r2c1s0": [
+   "0/9",
+   "0/9",
+   "0/9"
+  ],
+  "r2c2s0": [
+   null
+  ],
+  "r2c3s0": [
+   "3/9"
+  ]
+ },
+ "repair_summary": {
+  "conversations": 8,
+  "calls": 17,
+  "first_turn_all_matched": 0,
+  "any_turn_all_matched": 0,
+  "tasks_fully_matched_turn0": 1,
+  "tasks_fully_matched_best": 4,
+  "tasks_shown": 24
+ },
+ "probation": {
+  "entered": 3,
+  "adopted_from_probation": 0,
+  "waits_E": [],
+  "checks": 2,
+  "hits": 0
+ },
+ "proposals": {
+  "n": 8,
+  "parsed_ok": 7,
+  "teacher_fail": {
+   "truncated": 1
+  },
+  "verdicts": {
+   "adopted": 1,
+   "rejected": 4,
+   "probation": 3
+  },
+  "reasons": {
+   "utility": 5,
+   "dynamic:never_defined": 2,
+   "teacher:truncated": 1
+  },
+  "usd": 0.04339734,
+  "tokens_in": 133421,
+  "tokens_out": 68277
+ },
+ "adopted": [
+  {
+   "name": "n0",
+   "signature": "(G, D) -> G",
+   "doc": "Reflow multicolour objects along direction d, ordered by width descending, keeping the original gap sequence.",
+   "round": 1,
+   "E": 32,
+   "reason": "utility:2/25",
+   "via": "gate",
+   "adopted_E": 32,
+   "stage1": {
+    "tried": 3,
+    "consistent": 2,
+    "verified": 2,
+    "verified_with": 2
+   },
+   "stage2": {
+    "tried": 22,
+    "consistent": 1,
+    "verified": 1,
+    "verified_with": 0
+   },
+   "dyn": {
+    "n_probes": 60,
+    "n_defined": 16,
+    "n_bad_return": 0,
+    "n_undefined": 44,
+    "n_timeout": 0,
+    "n_nondet": 0,
+    "n_distinct": 12,
+    "mean_ms": 0.09,
+    "max_ms": 3.959,
+    "cpu": 0.011
+   }
+  }
+ ],
+ "per_proposal": [
+  {
+   "pid": "r1c0s0",
+   "round": 1,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "D"
+   ],
+   "ret": "G",
+   "doc": "Reflow multicolour objects along direction d, ordered by width descending, keeping the original gap sequence.",
+   "verdict": "adopted",
+   "reason": "utility:2/25",
+   "name": "n0",
+   "usd": 0.005649995,
+   "tokens_in": 21379,
+   "tokens_out": 8290,
+   "stage1": {
+    "tried": 3,
+    "consistent": 2,
+    "verified": 2,
+    "verified_with": 2
+   },
+   "stage2": {
+    "tried": 22,
+    "consistent": 1,
+    "verified": 1,
+    "verified_with": 0
+   },
+   "gate_cpu": 84.749,
+   "diag": null,
+   "chosen_turn": 1,
+   "via": null,
+   "adopted_E": null,
+   "E": 32,
+   "trajectory": [
+    "0/9",
+    "3/9"
+   ]
+  },
+  {
+   "pid": "r1c1s0",
+   "round": 1,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "I"
+   ],
+   "ret": "G",
+   "doc": "Cyclically shift the equal-width non-background column bands by k positions (slots kept).",
+   "verdict": "rejected",
+   "reason": "dynamic:never_defined",
+   "name": "n1",
+   "usd": 0.006092274999999999,
+   "tokens_in": 23123,
+   "tokens_out": 9747,
+   "stage1": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 0.007,
+   "diag": null,
+   "chosen_turn": 2,
+   "via": null,
+   "adopted_E": null,
+   "E": 32,
+   "trajectory": [
+    "0/9",
+    "0/9",
+    "0/9"
+   ]
+  },
+  {
+   "pid": "r1c2s0",
+   "round": 1,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "C"
+   ],
+   "ret": "G",
+   "doc": "Paint a radius-1 plus of colour c centred on the bounding-box centre of all non-background cells.",
+   "verdict": "probation",
+   "reason": "utility:1/23",
+   "name": "n1",
+   "usd": 0.003403045,
+   "tokens_in": 13836,
+   "tokens_out": 4890,
+   "stage1": {
+    "tried": 3,
+    "consistent": 1,
+    "verified": 1,
+    "verified_with": 1
+   },
+   "stage2": {
+    "tried": 20,
+    "consistent": 1,
+    "verified": 1,
+    "verified_with": 0
+   },
+   "gate_cpu": 76.126,
+   "diag": null,
+   "chosen_turn": 1,
+   "via": null,
+   "adopted_E": null,
+   "E": 32,
+   "trajectory": [
+    "0/9",
+    "3/9"
+   ]
+  },
+  {
+   "pid": "r1c3s0",
+   "round": 1,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G"
+   ],
+   "ret": "G",
+   "doc": "Drop colour-objects whose bbox strictly encloses another object's bbox; keep only the largest survivor.",
+   "verdict": "probation",
+   "reason": "utility:1/23",
+   "name": "n1",
+   "usd": 0.005399005,
+   "tokens_in": 13811,
+   "tokens_out": 8889,
+   "stage1": {
+    "tried": 3,
+    "consistent": 1,
+    "verified": 1,
+    "verified_with": 1
+   },
+   "stage2": {
+    "tried": 20,
+    "consistent": 1,
+    "verified": 1,
+    "verified_with": 0
+   },
+   "gate_cpu": 84.564,
+   "diag": null,
+   "chosen_turn": 1,
+   "via": null,
+   "adopted_E": null,
+   "E": 32,
+   "trajectory": [
+    "2/9",
+    "3/9"
+   ]
+  },
+  {
+   "pid": "r2c0s0",
+   "round": 2,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "C",
+    "D"
+   ],
+   "ret": "G",
+   "doc": "From each cell of colour c, step in d over background to the border; paint every second background cell counted from the border end with 2.",
+   "verdict": "rejected",
+   "reason": "utility:0/3",
+   "name": "n1",
+   "usd": 0.008711025,
+   "tokens_in": 22134,
+   "tokens_out": 15018,
+   "stage1": {
+    "tried": 3,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 8.574,
+   "diag": null,
+   "chosen_turn": 2,
+   "via": null,
+   "adopted_E": null,
+   "E": 64,
+   "trajectory": [
+    "0/9",
+    "0/9",
+    "0/9"
+   ]
+  },
+  {
+   "pid": "r2c1s0",
+   "round": 2,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "C"
+   ],
+   "ret": "G",
+   "doc": "Fit the cheapest small 2-D period on non-c cells; repaint each c cell with its residue-class majority.",
+   "verdict": "rejected",
+   "reason": "dynamic:never_defined",
+   "name": "n1",
+   "usd": 0.006524195,
+   "tokens_in": 20974,
+   "tokens_out": 10748,
+   "stage1": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 0.01,
+   "diag": null,
+   "chosen_turn": 2,
+   "via": null,
+   "adopted_E": null,
+   "E": 64,
+   "trajectory": [
+    "0/9",
+    "0/9",
+    "0/9"
+   ]
+  },
+  {
+   "pid": "r2c2s0",
+   "round": 2,
+   "status": "failed",
+   "fail_reason": "truncated",
+   "args": null,
+   "ret": null,
+   "doc": "",
+   "verdict": "rejected",
+   "reason": "teacher:truncated",
+   "name": null,
+   "usd": 0.005382774999999999,
+   "tokens_in": 11063,
+   "tokens_out": 8000,
+   "stage1": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 0.0,
+   "diag": null,
+   "chosen_turn": 0,
+   "via": null,
+   "adopted_E": null,
+   "E": 64,
+   "trajectory": [
+    null
+   ]
+  },
+  {
+   "pid": "r2c3s0",
+   "round": 2,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "D"
+   ],
+   "ret": "G",
+   "doc": "Keep only the largest solid-rectangle object and place it at the grid corner/edge given by d.",
+   "verdict": "probation",
+   "reason": "utility:1/27",
+   "name": "n1",
+   "usd": 0.0022350250000000003,
+   "tokens_in": 7101,
+   "tokens_out": 2695,
+   "stage1": {
+    "tried": 3,
+    "consistent": 1,
+    "verified": 1,
+    "verified_with": 1
+   },
+   "stage2": {
+    "tried": 24,
+    "consistent": 1,
+    "verified": 1,
+    "verified_with": 0
+   },
+   "gate_cpu": 70.186,
+   "diag": null,
+   "chosen_turn": 0,
+   "via": null,
+   "adopted_E": null,
+   "E": 64,
+   "trajectory": [
+    "3/9"
+   ]
+  }
+ ],
+ "cpu": {
+  "wake": 204.863897246,
+  "consolidate": 0.02488142000000071,
+  "sleep": 14.039444122,
+  "gate": 324.216
+ }
+}
