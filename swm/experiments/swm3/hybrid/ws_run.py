@@ -59,12 +59,16 @@ def overrides(a) -> dict:
         o["rank"] = "random"
     if a.rank:
         o["rank"] = a.rank
+    if a.cdream:
+        o.update(cdream=True, use_library=False, learn_prior=False)
+    if a.no_portfolio:
+        o["portfolio"] = False
     return o
 
 
 def tag_of(a) -> str:
-    t = [k for k in ("no_library", "no_recognition", "prior_only", "uniform", "no_dreams", "random_rank")
-         if getattr(a, k)]
+    t = [k for k in ("no_library", "no_recognition", "prior_only", "uniform", "no_dreams", "random_rank", "cdream",
+                     "no_portfolio") if getattr(a, k)]
     if a.rank:
         t.append("rank_" + a.rank)
     return "+".join(t) or "full"
@@ -103,7 +107,9 @@ def _eval_task(tid):
     sc = _score(rec, _S.test_outputs(tid))
     return {"tid": tid, "solved": rec["solved"], "n_found": rec["n_found"], "evals": rec["evals"],
             "first_evals": rec["first_evals"], "cpu": rec["cpu"], "levels": rec["levels"], **sc,
-            "selected": rec["selected"]}
+            "selected": rec["selected"], "abstractions_used": rec["abstractions_used"],
+            "needed_budget": rec["needed_budget"],
+            "phases": [{k: p[k] for k in ("phase", "budget", "evals", "first", "cpu")} for p in rec["phases"]]}
 
 
 def _pool(n):
@@ -113,7 +119,21 @@ def _pool(n):
 # ----------------------------------------------------------------------------------------------- stream
 
 
+SHUFFLE_SEED = "ws-shuffle-experience-2026-12-20"
+
+
+def experience_ids(a, S) -> list:
+    ids = list(S.split["EXPERIENCE"])
+    if getattr(a, "shuffle_experience", False):
+        import random
+        random.Random(SHUFFLE_SEED).shuffle(ids)
+    return ids[:a.n]
+
+
 def cmd_stream(a):
+    """Experience stream. Consolidate+sleep every `sleep_every` tasks AND at every checkpoint E (so a checkpoint
+    reflects all experience up to E) and at the end. Wakes within a block run in parallel: the learner state only
+    changes at consolidate/sleep, so this is exactly the sequential order."""
     global _S, _L, _B
     _S = TaskStore()
     run = WS / a.run
@@ -123,29 +143,61 @@ def cmd_stream(a):
         setattr(cfg, k, v)
     _L = WakeSleepLearner(cfg)
     _B = a.budget
-    ids = _S.split["EXPERIENCE"][:a.n]
+    ids = experience_ids(a, _S)
+    n = len(ids)
     ckpts = sorted(int(c) for c in a.ckpts.split(","))
-    log = open(run / "stream.jsonl", "w")
+    bounds = sorted(set(range(a.sleep_every, n, a.sleep_every)) | {c for c in ckpts if 0 < c <= n} | {n})
+    if a.skip_wake:
+        assert cfg.cdream, "--skip-wake is only exact for the C-dream control (its state ignores wake outcomes)"
+    b0 = 0
     hist = []
-    if 0 in ckpts:
-        _L.save(run / "ckpt_E0.pkl.gz")
+    if a.resume:
+        # Resume from a saved checkpoint: its state (memory, library, weights, recognizer, ranker, sleep count,
+        # history) is complete, every step is deterministic, so the continuation equals an uninterrupted run.
+        b0 = a.resume
+        _L = WakeSleepLearner.load(run / f"ckpt_E{b0}.pkl.gz")
+        assert len(_L.memory) == b0
+        hist = list(_L.history)
+        keep = [l for l in (run / "stream.jsonl").open() if json.loads(l)["pos"] <= b0]
+        log = open(run / "stream.jsonl", "w")
+        log.writelines(keep)
+        bounds = [E for E in bounds if E > b0]
+        print("resumed at", b0, flush=True)
+    else:
+        log = open(run / "stream.jsonl", "w")
+        if 0 in ckpts:
+            _L.save(run / "ckpt_E0.pkl.gz")
     t0 = time.time()
-    for b0 in range(0, len(ids), a.sleep_every):
-        block = ids[b0:b0 + a.sleep_every]
-        with _pool(a.workers) as p:
-            recs = p.map(_wake_exp, block, chunksize=1)
-        for r in recs:
+    for E in bounds:
+        block = ids[b0:E]
+        tw = time.time()
+        if a.skip_wake:
+            recs = []
+            for tid in block:
+                t = _S.task(tid)
+                _L.memory.append({"uid": t.uid, "demo_in": t.demo_in, "demo_out": t.demo_out, "test_in": t.test_in,
+                                  "solved": False, "corpus": None, "ranker_X": [], "ranker_y": [], "found": []})
+        else:
+            with _pool(a.workers) as p:
+                recs = list(p.imap(_wake_exp, block, chunksize=1))
+        wake_wall = time.time() - tw
+        for k, r in enumerate(recs):
             tc = r.pop("_test_correct")
-            _L.memory.append({k: v for k, v in r.items() if not k.startswith("_")})
-            log.write(json.dumps({"tid": r["_tid"], "uid": r["uid"], "solved": r["solved"], "n_found": r["n_found"],
-                                  "verified": sum(1 for f in r["found"] if f["verified"]),
-                                  "corpus": r["corpus"], "first_evals": r["first_evals"], "evals": r["evals"],
-                                  "cpu": r["cpu"], "test_correct_selected": tc, "lib_size": r["lib_size"]}) + "\n")
+            _L.memory.append({kk: v for kk, v in r.items() if not kk.startswith("_")})
+            log.write(json.dumps({
+                "pos": b0 + k + 1, "tid": r["_tid"], "uid": r["uid"], "solved": r["solved"], "n_found": r["n_found"],
+                "verified": sum(1 for f in r["found"] if f["verified"]), "corpus": r["corpus"],
+                "in_corpus": bool(r["corpus"]), "first_evals": r["first_evals"], "evals": r["evals"],
+                "needed_budget": r["needed_budget"], "phases": [{kk: p[kk] for kk in ("phase", "budget", "evals",
+                                                                                     "first", "cpu")}
+                                                                for p in r["phases"]],
+                "abstractions_used": r["abstractions_used"], "cpu": r["cpu"], "test_correct_selected": tc,
+                "lib_size": r["lib_size"]}) + "\n")
         log.flush()
-        E = b0 + len(block)
         ci = _L.consolidate()
         si = _L.sleep()
-        h = {"E": E, "wall": time.time() - t0, "solved_block": sum(r["solved"] for r in recs),
+        h = {"E": E, "wall": time.time() - t0, "wake_wall": wake_wall, "block": len(block),
+             "solved_block": sum(r["solved"] for r in recs), "wake_cpu_block": sum(r["cpu"] for r in recs),
              "corpus": ci["corpus"], "lib_size": ci["lib_size"], "new": ci["new"], "consolidate_cpu": ci["cpu"],
              "sleep_cpu": si["cpu"], "dreams": si["dreams"]["n"], "dream_cpu": si["dreams"]["cpu"],
              "recog": None if si["recog"] is None else {"n": si["recog"]["n"], "cpu": si["recog"]["cpu"],
@@ -154,9 +206,10 @@ def cmd_stream(a):
              "ranker": si["ranker"]}
         _L.history.append(h)
         hist.append(h)
-        print(json.dumps({k: v for k, v in h.items() if k != "new"}), "new:", ci["new"], flush=True)
+        print(json.dumps({k: v for k, v in h.items() if k not in ("new", "ranker")}), "new:", ci["new"], flush=True)
         if E in ckpts:
             _L.save(run / f"ckpt_E{E}.pkl.gz")
+        b0 = E
     log.close()
     (run / "stream_history.json").write_text(json.dumps(hist, indent=1, default=str))
     print("stream done", time.time() - t0)
@@ -225,7 +278,7 @@ def cmd_coverage(a):
         setattr(cfg, k, v)
     _L = WakeSleepLearner(cfg)
     _B = a.budget
-    ids = _S.split["EXPERIENCE"][:a.n]
+    ids = _S.split["EXPERIENCE"][a.start:a.start + a.n]
     t0 = time.time()
     with _pool(a.workers) as p:
         recs = p.map(_wake_exp, ids, chunksize=1)
@@ -234,7 +287,8 @@ def cmd_coverage(a):
              "n_found": r["n_found"], "corpus": r["corpus"]} for r in recs]
     run = WS / "coverage"
     run.mkdir(parents=True, exist_ok=True)
-    with open(run / f"coverage_n{a.n}_B{a.budget}_{tag_of(a)}.jsonl", "w") as f:
+    sfx = f"_s{a.start}" if a.start else ""
+    with open(run / f"coverage_n{a.n}{sfx}_B{a.budget}_{tag_of(a)}.jsonl", "w") as f:
         for r in rows:
             f.write(json.dumps(r) + "\n")
     n = len(rows)
@@ -250,13 +304,164 @@ def cmd_coverage(a):
     RES.mkdir(parents=True, exist_ok=True)
     p = RES / "ws_coverage.json"
     prev = json.loads(p.read_text()) if p.exists() else {}
-    prev[f"n{a.n}_B{a.budget}_{tag_of(a)}"] = s
+    prev[f"n{a.n}{sfx}_B{a.budget}_{tag_of(a)}"] = s
     p.write_text(json.dumps(prev, indent=1, sort_keys=True))
+
+
+# ----------------------------------------------------------------------------------------------- retention
+
+
+def _retain(job):
+    tid, nb, big = job
+    t = _S.task(tid, with_alt=True)
+    out = {"tid": tid, "needed_budget": nb}
+    outs = _S.test_outputs(tid)
+    for tag, B in (("at_needed", nb), ("at_big", big)):
+        rec = _L.wake(t, learn=False, budget=B)
+        out[tag] = {"budget": B, "solved": rec["solved"], "first_evals": rec["first_evals"],
+                    "verified_any": any(f["verified"] for f in rec["found"]),
+                    "test_correct_selected": _score(rec, outs)["correct_all"] if rec["solved"] else False,
+                    "cpu": rec["cpu"]}
+    return out
+
+
+def cmd_retention(a):
+    """Re-solve every stream-solved experience task from later checkpoints (frozen copy per task), at the budget it
+    needed when first solved (exact under the deterministic, prefix-consistent phase schedule) and at a big budget."""
+    global _S, _L
+    _S = TaskStore()
+    run = WS / a.run
+    rows = [json.loads(l) for l in (run / "stream.jsonl").open()]
+    out = {}
+    for ck in (int(c) for c in a.ckpts.split(",")):
+        _L = WakeSleepLearner.load(run / f"ckpt_E{ck}.pkl.gz")
+        jobs = [(r["tid"], r["needed_budget"], a.budget) for r in rows if r["solved"] and r["pos"] <= ck]
+        t0 = time.time()
+        with _pool(a.workers) as p:
+            res = list(p.imap(_retain, jobs, chunksize=1))
+        with open(run / f"retention_E{ck}.jsonl", "w") as f:
+            for r in res:
+                f.write(json.dumps(r) + "\n")
+        n = len(res)
+        corpus_tids = {r["tid"] for r in rows if r["in_corpus"] and r["pos"] <= ck}
+        rc = [r for r in res if r["tid"] in corpus_tids]
+        s = {"n_stream_solved": n, "resolved_at_needed": sum(r["at_needed"]["solved"] for r in res),
+             "resolved_at_big": sum(r["at_big"]["solved"] for r in res),
+             "n_in_corpus": len(rc), "corpus_resolved_at_needed": sum(r["at_needed"]["solved"] for r in rc),
+             "corpus_resolved_at_big": sum(r["at_big"]["solved"] for r in rc),
+             "corpus_verified_at_big": sum(r["at_big"]["verified_any"] for r in rc),
+             "big_budget": a.budget, "wall": time.time() - t0,
+             "cpu": sum(r["at_needed"]["cpu"] + r["at_big"]["cpu"] for r in res)}
+        out[f"E{ck}"] = s
+        print(ck, json.dumps(s), flush=True)
+    p = RES / f"ws_retention_{a.run}.json"
+    p.write_text(json.dumps(out, indent=1))
+
+
+# ----------------------------------------------------------------------------------------------- level D
+
+
+def _leveld_job(job):
+    concept, ck, ks, wb, eb, run = job
+    L = WakeSleepLearner.load(WS / run / f"ckpt_E{ck}.pkl.gz")
+    stream = _S.split["TARGET_STREAM"][concept]
+    evals = [t for t in _S.split["EVAL_C"] if _S.meta(t)["concept"] == concept]   # protocol grouping only
+    out = {"concept": concept, "E": ck, "curve": []}
+    prev = 0
+    for K in ks:
+        tw = time.process_time()
+        solved = 0
+        if K > prev:
+            for tid in stream[prev:K]:
+                r = L.wake(_S.task(tid, with_alt=True), learn=True, budget=wb)
+                solved += r["solved"]
+            L.consolidate()
+            L.sleep()
+        learn_cpu = time.process_time() - tw
+        rows = []
+        for tid in evals:
+            t = _S.task(tid)
+            rec = L.wake(t, learn=False, budget=eb)
+            sc = _score(rec, _S.test_outputs(tid))
+            rows.append({"tid": tid, "solved": rec["solved"], "correct_all": sc["correct_all"],
+                         "query_acc": sc["query_acc"], "first_evals": rec["first_evals"], "cpu": rec["cpu"]})
+        out["curve"].append({"K": K, "stream_solved": solved, "learn_cpu": learn_cpu,
+                             "coverage": sum(r["solved"] for r in rows), "correct": sum(r["correct_all"] for r in rows),
+                             "n": len(rows), "rows": rows, "lib_size": len(L.library.items)})
+        prev = K
+    return out
+
+
+def cmd_leveld(a):
+    global _S
+    _S = TaskStore()
+    ks = [int(k) for k in a.ks.split(",")]
+    jobs = [(c, int(ck), ks, a.budget, int(a.budgets.split(",")[0]), a.run)
+            for c in sorted(_S.split["TARGET_STREAM"]) for ck in a.ckpts.split(",")]
+    t0 = time.time()
+    with _pool(a.workers) as p:
+        res = list(p.imap(_leveld_job, jobs, chunksize=1))
+    run = WS / a.run
+    tag = a.ckpts.replace(",", "_")
+    (run / f"leveld_E{tag}.json").write_text(json.dumps(res, indent=1))
+    summ = {f"{r['concept']}|E{r['E']}": [{k: v for k, v in c.items() if k != "rows"} for c in r["curve"]]
+            for r in res}
+    summ["_wall"] = time.time() - t0
+    p = RES / f"ws_leveld_{a.run}.json"
+    prev = json.loads(p.read_text()) if p.exists() else {}
+    prev.update({k: v for k, v in summ.items() if k != "_wall"})
+    prev[f"_wall_E{tag}"] = summ["_wall"]
+    p.write_text(json.dumps(prev, indent=1))
+    print(json.dumps(summ, indent=1))
+
+
+# ----------------------------------------------------------------------------------------------- diagnosis
+
+
+def _base_task(tid):
+    t = _S.task(tid)
+    rec = _L.wake(t, learn=False, budget=_B)
+    sc = _score(rec, _S.test_outputs(tid))
+    return {"tid": tid, "solved": rec["solved"], "first_evals": rec["first_evals"], "oracle": sc["oracle"],
+            "correct_all": sc["correct_all"], "cpu": rec["cpu"]}
+
+
+def cmd_diagnose(a):
+    """For EVAL tasks not correct at checkpoint E (budget B): selection (consistent found, selected wrong), search
+    budget (the BASE DSL finds a consistent program within the big budget), or DSL reach (it does not)."""
+    global _S, _L, _B
+    _S = TaskStore(alt=False)
+    run = WS / a.run
+    B0 = int(a.budgets.split(",")[0])
+    rows = {}
+    for split in a.splits.split(","):
+        for r in map(json.loads, (run / f"eval_E{a.ckpts}_{split}_B{B0}_full.jsonl").open()):
+            rows[r["tid"]] = dict(r, split=split)
+    todo = [t for t, r in rows.items() if not r["correct_all"] and not r["solved"]]
+    _L = WakeSleepLearner(Config(budget=a.budget))
+    _B = a.budget
+    t0 = time.time()
+    with _pool(a.workers) as p:
+        base = {r["tid"]: r for r in p.imap(_base_task, todo, chunksize=1)}
+    out = []
+    for t, r in rows.items():
+        if r["correct_all"]:
+            continue
+        if r["solved"]:
+            cls = "selection:correct_candidate_found" if r["oracle"] else "selection:only_wrong_candidates"
+        else:
+            b = base[t]
+            cls = ("search_budget" if b["solved"] else "dsl_reach") + (":base_correct" if b["correct_all"] else "")
+        out.append({"tid": t, "split": r["split"], "class": cls, "base": base.get(t)})
+    with open(run / f"diagnose_E{a.ckpts}_B{B0}.jsonl", "w") as f:
+        for o in out:
+            f.write(json.dumps(o) + "\n")
+    print("diagnose wall", time.time() - t0, len(todo))
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["stream", "eval", "coverage"])
+    ap.add_argument("cmd", choices=["stream", "eval", "coverage", "retention", "leveld", "diagnose"])
     ap.add_argument("--run", default="smoke")
     ap.add_argument("--n", type=int, default=64)
     ap.add_argument("--budget", type=int, default=5000)
@@ -267,12 +472,17 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--n-dreams", type=int, default=600)
-    for f in ("no_library", "no_recognition", "prior_only", "uniform", "no_dreams", "random_rank"):
+    for f in ("no_library", "no_recognition", "prior_only", "uniform", "no_dreams", "random_rank", "cdream",
+              "no_portfolio", "shuffle_experience", "skip_wake"):
         ap.add_argument("--" + f.replace("_", "-"), action="store_true")
+    ap.add_argument("--ks", default="0,4,8,16")
+    ap.add_argument("--resume", type=int, default=0)
+    ap.add_argument("--start", type=int, default=0)
     ap.add_argument("--rank", default=None, choices=[None, "prior", "learned", "random"])
     a = ap.parse_args()
     assert not ({"VAL_B", "VAL_C"} & set(a.splits.split(","))), "VAL splits are reserved"
-    {"stream": cmd_stream, "eval": cmd_eval, "coverage": cmd_coverage}[a.cmd](a)
+    {"stream": cmd_stream, "eval": cmd_eval, "coverage": cmd_coverage, "retention": cmd_retention,
+     "leveld": cmd_leveld, "diagnose": cmd_diagnose}[a.cmd](a)
 
 
 if __name__ == "__main__":

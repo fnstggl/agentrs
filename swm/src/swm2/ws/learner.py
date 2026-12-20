@@ -61,6 +61,8 @@ class Config:
     patience: int | None = None
     time_limit: float | None = 300.0
     seed: int = 0
+    portfolio: bool = True             # split the wake budget 50/50: conditioned grammar, then unconditioned one
+    cdream: bool = False               # C-DREAM control: recognition trained only on BASE-DSL dreams, no real data
 
 
 def _eq(a, b) -> bool:
@@ -89,9 +91,13 @@ class WakeSleepLearner:
     def base_logw(self) -> dict:
         if self.cfg.uniform:
             return {}
-        if not self.cfg.learn_prior:
+        if not self.cfg.learn_prior or self.cfg.cdream:
             return dict(dsl.INNATE_LOGW)
         return dict(self.logw)
+
+    def has_recognizer(self) -> bool:
+        return (self.cfg.use_recognition and not self.cfg.uniform and self.recog is not None
+                and set(self.recog.vocab) == set(vocab_of(self.reg)[0]))
 
     def base_logp(self) -> dict:
         """Per-type normalised log-probabilities of the unconditional grammar over the recognition vocabulary."""
@@ -110,11 +116,24 @@ class WakeSleepLearner:
         return out
 
     def grammar_for(self, feats: np.ndarray | None) -> Grammar:
+        """Recognition-conditioned grammar if a recognizer is available, else the unconditioned one."""
         lw = self.base_logw()
-        if (self.cfg.use_recognition and not self.cfg.uniform and self.recog is not None and feats is not None
-                and set(self.recog.vocab) == set(vocab_of(self.reg)[0])):
+        if feats is not None and self.has_recognizer():
             lw = self.recog.task_logw(feats, self.base_logp(), self.cfg.eps_mix)
         return Grammar(self.reg, lw)
+
+    def phases_for(self, feats, budget: int) -> list:
+        """[(name, grammar, budget)]. Portfolio: the budget is split 50/50 between the recognition-conditioned grammar
+        and the unconditioned learned grammar (in that order). Without a recognizer the two are the same grammar and
+        a single search gets the whole budget (running the identical search twice would only waste evaluations)."""
+        G_u = Grammar(self.reg, self.base_logw())
+        if not self.has_recognizer():
+            return [("uncond", G_u, budget)]
+        G_c = self.grammar_for(feats)
+        if not self.cfg.portfolio:
+            return [("cond", G_c, budget)]
+        b1 = budget // 2
+        return [("cond", G_c, b1), ("uncond", G_u, budget - b1)]
 
     # ------------------------------------------------------------------------------------------- wake
     def rank_order(self, found, task) -> list:
@@ -130,16 +149,62 @@ class WakeSleepLearner:
             return sorted(range(len(found)), key=lambda i: (-s[i], -found[i].lp, i))
         return sorted(range(len(found)), key=lambda i: (-found[i].lp, i))
 
+    def search(self, task, feats, budget: int) -> tuple:
+        """Run the wake phases; returns (found (union, distinct test predictions), phase records, total evals,
+        search cpu). Evaluations of later phases are offset by the evaluations already spent, so `evals` of every
+        Found counts total evaluations. Selection prior of a program: under a portfolio, the log of the 50/50
+        mixture of its probabilities under the two grammars searched; else its log prior under the one grammar."""
+        cfg = self.cfg
+        colors = task.colors()
+        clear_cache()
+        phases = self.phases_for(feats, budget)
+        union: dict = {}
+        found: list = []
+        recs = []
+        spent, cpu = 0, 0.0
+        for name, G, b in phases:
+            res = enumerate_programs(task.demo_in, task.demo_out, task.test_in, G, b, colors=colors,
+                                     patience=cfg.patience, max_found=cfg.max_found, time_limit=cfg.time_limit)
+            recs.append({"phase": name, "budget": b, "evals": res.evals, "first": res.first_evals,
+                         "n_found": len(res.found), "cpu": res.cpu, "levels": res.levels})
+            for f in res.found:
+                k = b"".join((p.tobytes() + bytes(p.shape)) if p is not None else b"-" for p in f.preds)
+                if k in union:
+                    union[k].dup += 1 + f.dup
+                    continue
+                f.evals += spent
+                union[k] = f
+                found.append(f)
+            spent += res.evals
+            cpu += res.cpu
+        if len(phases) > 1 and found:
+            lps = []
+            for _, G, _ in phases:
+                pr = G.productions(colors)
+                lps.append({n: l for t in pr for n, _, l in pr[t]})
+            for f in found:
+                ns = names(f.expr)
+                a = [sum(lp.get(n, -50.0) for n in ns) for lp in lps]
+                m = max(a)
+                f.lp = m + math.log(sum(math.exp(v - m) for v in a) / len(a))
+        return found, recs, spent, cpu
+
+    @staticmethod
+    def needed_budget(phases: list) -> int | None:
+        """Smallest wake budget under which the same (deterministic, prefix-consistent) phase schedule would have
+        found a consistent program: one phase -> its first; 50/50 portfolio -> 2 * min over phases of the
+        phase-local first."""
+        firsts = [p["first"] for p in phases if p["first"] is not None]
+        if not firsts:
+            return None
+        return firsts[0] if len(phases) == 1 else 2 * min(firsts)
+
     def wake(self, task, learn: bool = True, budget: int | None = None) -> dict:
         cfg = self.cfg
         t0 = time.process_time()
         feats = task_features(task.demo_in, task.demo_out)
-        G = self.grammar_for(feats)
-        clear_cache()
-        res = enumerate_programs(task.demo_in, task.demo_out, task.test_in, G, budget or cfg.budget,
-                                 colors=task.colors(), patience=cfg.patience, max_found=cfg.max_found,
-                                 time_limit=cfg.time_limit)
-        found = res.found
+        found, phases, spent, scpu = self.search(task, feats, budget or cfg.budget)
+        first_evals = min((f.evals for f in found), default=None)
         order = self.rank_order(found, task)
         verified: list = [None] * len(found)
         rX, ry = [], []
@@ -173,7 +238,11 @@ class WakeSleepLearner:
             "found": [{"text": f.text, "lp": f.lp, "evals": f.evals, "dup": f.dup, "verified": verified[i]}
                       for i, f in enumerate(found)],
             "order": order, "selected": found[order[0]].text if found else None, "corpus": corpus,
-            "evals": res.evals, "first_evals": res.first_evals, "search_cpu": res.cpu, "levels": res.levels,
+            "evals": spent, "first_evals": first_evals, "search_cpu": scpu, "phases": phases,
+            "levels": max(p["levels"] for p in phases), "needed_budget": self.needed_budget(phases),
+            "abstractions_used": sorted({n for n in names(found[order[0]].expr)
+                                         if n in self.reg.prims and self.reg.prims[n].group == "invented"})
+            if found else [],
             "cpu": time.process_time() - t0, "ranker_X": rX, "ranker_y": ry, "lib_size": len(self.library.items),
         }
         if learn:
@@ -190,6 +259,8 @@ class WakeSleepLearner:
         t0 = time.process_time()
         corpus = self.corpus()
         new = []
+        if self.cfg.cdream:
+            return {"new": [], "corpus": len(corpus), "lib_size": 0, "cpu": time.process_time() - t0}
         if self.cfg.use_library and corpus:
             mem = {m["uid"]: m for m in self.memory}
 
@@ -231,7 +302,7 @@ class WakeSleepLearner:
         idx = {n: i for i, n in enumerate(voc)}
         Xr, Cr = [], []
         mem = {mm["uid"]: mm for mm in self.memory}
-        for uid, e in self.rewritten_corpus():
+        for uid, e in ([] if cfg.cdream else self.rewritten_corpus()):
             m = mem[uid]
             c = np.zeros(len(voc))
             for n, k in counts_of(names(e)).items():
@@ -243,7 +314,7 @@ class WakeSleepLearner:
         Xd, Cd = [], []
         if cfg.use_dreams and self.memory and cfg.n_dreams > 0:
             td = time.process_time()
-            G = Grammar(self.reg, self.base_logw())
+            G = Grammar(Registry(), dict(dsl.INNATE_LOGW)) if cfg.cdream else Grammar(self.reg, self.base_logw())
             sets = [m["demo_in"] for m in self.memory]
             ds = make_dreams(G, sets, cfg.n_dreams, seed=cfg.seed * 1000 + self.n_sleeps, temp=cfg.dream_temp)
             for e, xs, ys in ds:
@@ -264,7 +335,8 @@ class WakeSleepLearner:
             rec_info = self.recog.fit(X, C, w, epochs=cfg.epochs)
             if Xr:
                 rec_info["nll_real"] = self.recog.nll(np.array(Xr), np.array(Cr)) / max(1.0, np.array(Cr).sum() / len(Cr))
-        rk = [(x, y, m["uid"]) for m in self.memory for x, y in zip(m["ranker_X"], m["ranker_y"])]
+        rk = [] if cfg.cdream else [(x, y, m["uid"]) for m in self.memory
+                                     for x, y in zip(m.get("ranker_X", []), m.get("ranker_y", []))]
         if rk:
             rinfo = self.ranker.fit(np.array([r[0] for r in rk]), np.array([r[1] for r in rk]),
                                     np.array([r[2] for r in rk]))

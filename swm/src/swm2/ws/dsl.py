@@ -240,19 +240,24 @@ def map_fg(g, c):
 
 
 def _reach_from_border(free: np.ndarray) -> np.ndarray:
-    """Cells of `free` 4-reachable from the grid border through `free` cells."""
-    H, W = free.shape
+    """Cells of `free` 4-reachable from the grid border through `free` cells (iterative dilation)."""
     reach = np.zeros_like(free)
-    stack = [(r, c) for r in range(H) for c in (0, W - 1) if free[r, c]]
-    stack += [(r, c) for c in range(W) for r in (0, H - 1) if free[r, c]]
-    for r, c in stack:
-        reach[r, c] = True
-    while stack:
-        r, c = stack.pop()
-        for rr, cc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
-            if 0 <= rr < H and 0 <= cc < W and free[rr, cc] and not reach[rr, cc]:
-                reach[rr, cc] = True
-                stack.append((rr, cc))
+    reach[0, :] = free[0, :]
+    reach[-1, :] = free[-1, :]
+    reach[:, 0] |= free[:, 0]
+    reach[:, -1] |= free[:, -1]
+    n = int(reach.sum())
+    for _ in range(free.size):
+        nxt = reach.copy()
+        nxt[1:, :] |= reach[:-1, :]
+        nxt[:-1, :] |= reach[1:, :]
+        nxt[:, 1:] |= reach[:, :-1]
+        nxt[:, :-1] |= reach[:, 1:]
+        nxt &= free
+        m = int(nxt.sum())
+        if m == n:
+            break
+        reach, n = nxt, m
     return reach
 
 

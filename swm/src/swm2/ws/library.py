@@ -346,11 +346,20 @@ class Library:
 
 
 def _same(a, b) -> bool:
-    if isinstance(a, np.ndarray) and isinstance(b, np.ndarray):
-        return a.shape == b.shape and bool((a == b).all())
-    if callable(a) or callable(b):
+    """Behavioural equality of two probe results (grids, ints, objects); closures and mixed kinds never compare
+    equal (one side failing while the other succeeds is a disagreement)."""
+    if isinstance(a, np.ndarray) or isinstance(b, np.ndarray):
+        return (isinstance(a, np.ndarray) and isinstance(b, np.ndarray) and a.shape == b.shape
+                and bool((a == b).all()))
+    if callable(a) or callable(b) or a is None or b is None:
         return False
-    return a == b
+    if hasattr(a, "rows") or hasattr(b, "rows"):
+        return (hasattr(a, "rows") and hasattr(b, "rows") and a.rows.tobytes() == b.rows.tobytes()
+                and a.cols.tobytes() == b.cols.tobytes() and a.colors.tobytes() == b.colors.tobytes())
+    try:
+        return bool(a == b)
+    except Exception:
+        return False
 
 
 class ProbeSet:

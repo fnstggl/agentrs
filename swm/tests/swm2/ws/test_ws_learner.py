@@ -114,3 +114,58 @@ def test_wake_sleep_cycle_and_checkpoint_roundtrip(tmp_path):
     rec2 = L2.wake(t, learn=False)
     assert rec2["_found_order"] == rec["_found_order"]
     assert rec2["evals"] == rec["evals"]
+
+
+def _trained_learner(**kw):
+    progs = ["(apply x s_cc4 p_largest a_delete)", "(apply x s_cc4 p_smallest a_delete)",
+             "(apply x s_cc4 p_border a_delete)", "(apply x s_cc4 p_rect a_delete)"]
+    L = WakeSleepLearner(Config(budget=20000, n_dreams=30, epochs=50, max_new=2, seed=0, **kw))
+    for i, p in enumerate(progs):
+        t, _ = synth_task(p, f"s{i}", 10 + i)
+        L.wake(t)
+    L.consolidate()
+    L.sleep()
+    return L
+
+
+def test_portfolio_wake_splits_budget_and_needed_budget_is_exact():
+    L = _trained_learner()
+    assert L.has_recognizer()
+    t, _ = synth_task("(apply x s_cc4 p_top a_delete)", "new", 99)
+    rec = L.wake(t, learn=False, budget=8000)
+    assert [p["phase"] for p in rec["phases"]] == ["cond", "uncond"]
+    assert [p["budget"] for p in rec["phases"]] == [4000, 4000]
+    assert rec["evals"] == sum(p["evals"] for p in rec["phases"]) <= 8000
+    assert rec["solved"]
+    # first consistent program, in total evaluations, is the earliest over the two phases
+    p1, p2 = rec["phases"]
+    cands = [x for x in [p1["first"], (p1["evals"] + p2["first"]) if p2["first"] is not None else None] if x]
+    assert rec["first_evals"] == min(cands)
+    # union: distinct test predictions only
+    nb = rec["needed_budget"]
+    assert nb is not None and nb % 2 == 0
+    # enumeration is deterministic and prefix-consistent: exactly the needed budget suffices, 2 fewer does not
+    assert L.wake(t, learn=False, budget=nb)["solved"]
+    if nb > 2:
+        assert not L.wake(t, learn=False, budget=nb - 2)["solved"]
+    # the selection prior is the log of the 50/50 mixture
+    assert all(f["lp"] <= 0 for f in rec["found"])
+
+
+def test_portfolio_off_and_single_phase_without_recognizer():
+    L = WakeSleepLearner(Config(budget=3000))
+    t, _ = synth_task("(flip_lr x)", "a", 0)
+    rec = L.wake(t, learn=False)
+    assert [p["phase"] for p in rec["phases"]] == ["uncond"] and rec["phases"][0]["budget"] == 3000
+    assert rec["needed_budget"] == rec["first_evals"]
+    L2 = _trained_learner(portfolio=False)
+    rec2 = L2.wake(t, learn=False, budget=3000)
+    assert [p["phase"] for p in rec2["phases"]] == ["cond"]
+
+
+def test_cdream_control_uses_no_real_experience():
+    L = _trained_learner(cdream=True, use_library=False, learn_prior=False)
+    assert L.library.items == []
+    assert L.base_logw() == dict(dsl.INNATE_LOGW)
+    assert L.recog is not None and L.recog.info["n"] == 30          # dreams only, no real solutions
+    assert L.ranker.w is None

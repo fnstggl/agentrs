@@ -87,3 +87,11 @@ def test_probe_alias_recorded_not_merged_silently():
     other = Abstraction("fy", ("G", "D"), "G", parse("(apply $0 s_cc4 p_smallest (a_move $1))"))
     assert lib._probe_alias(other, reg, ProbeSet(GRIDS)) is None
     assert first.witnesses
+
+
+def test_probe_comparison_handles_failures_and_mixed_kinds():
+    from swm2.ws.library import _same
+    g = G([[1, 2], [3, 4]])
+    assert _same(g, g.copy())
+    assert not _same(None, g) and not _same(g, None) and not _same(g, 3) and not _same(None, None)
+    assert _same(3, 3) and not _same(3, 4)
