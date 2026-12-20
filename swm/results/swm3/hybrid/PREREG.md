@@ -120,3 +120,54 @@ shallow, high-level DSL the library is roughly neutral once recognition is fixed
 
 The WS1–WS5 hypotheses are re-assessed on `L1_main` as the frozen design. They are reported as DEV and exploratory,
 since this amendment follows the first full run.
+
+## Amendment I1 (2026-12-20, before any full invention run): learned growth of the representation
+
+**Dev evidence** (first 128 experience tasks; `INVENTION.md`):
+- **v1** (blind proposals): 0 of 24 adopted. 18 of 23 fit none of their own examples.
+- **v2** (stated instantiation, sandboxed execution feedback with 2 repair turns, probation pool): 1 adopted.
+  - The adopted primitive `n0 (G, D, I) → G` re-stacks objects along an axis by a selectable key.
+  - It newly solves 4 experience tasks and 1 EVAL_B task, all in one generator family.
+  - The bottleneck is fit: 7 of 48 shown tasks fully matched at the best turn. Each conversation asked one primitive
+    to fit three tasks that often follow different rules; feature clusters were single-concept 6 times out of 12.
+
+**Design v3 (frozen for these runs):**
+- **As v2, with two changes:**
+  1. **Seed-first.** Feedback, and the stop-when-matched rule, concern the cluster's seed task only. The two
+     neighbours are shown as optional context.
+  2. **Wider probation checks.** Each round, every probation primitive is direct-fit against ALL still-failed
+     experience tasks seen so far, not only the new ones.
+- **Generality is enforced by adoption, not by the prompt.** A primitive is adopted only when ≥2 distinct failed
+  tasks verify on their alternative support sets.
+- **Unchanged:** the learner is L1 (`recog_base`); wake 20k; sleep every 16; invention every 32 tasks with R = 4
+  clusters, S = 1, 2 repair turns; group `p5inv`, sub-cap $5.
+- **Checkpoints and evaluation:** checkpoints at 0, 128, 512, 1071. Frozen CPU-only evaluation on EVAL_B and EVAL_C at
+  5k and 20k. No LLM at evaluation.
+- **Orders:** main and shuffled.
+- **Controls:** the same code and order without invention, i.e. `L1_main` and `L1_shuf` (already run).
+- **Sanity run:** a 64-task run is made first. A defect found there is fixed and disclosed; the hypotheses below do
+  not change.
+
+**Hypotheses (DEV):**
+- **INV1 (experience grows the representation).**
+  - In each order ≥1 primitive is adopted.
+  - The invention stream's verified experience tasks exceed its control's.
+  - "Reach extended" requires ≥10 *attributable* verified tasks per order. Attributable means the corpus program
+    calls an invented primitive.
+- **INV2 (familiar transfer).** EVAL_B correct at E1071 is ≥ the control's in both orders at both budgets. The number
+  of EVAL_B correct answers whose program uses an invented primitive is reported.
+- **INV3 (unfamiliar concepts).**
+  - EVAL_C correct at E1071 is not below the control's by more than 1 task, in either order at either budget.
+  - "Transfer beyond the experienced concepts" requires ≥1 EVAL_C task correct *through* an invented primitive in both
+    orders.
+- **INV4 (cost of acquisition falls).**
+  - In the second half of each stream (positions 536–1071), ≥50% of attributable tasks are solved at wake time by
+    already-adopted primitives, i.e. with no model call made for that task.
+  - The router's model spend per EVAL task at E1071 is lower than the control's.
+
+**Also reported:**
+- model $ per adopted primitive and per attributable task;
+- probation waiting times;
+- concentration of attributable tasks in generator families (metadata used in analysis only);
+- tasks flipped by changed learner state;
+- all failures.
