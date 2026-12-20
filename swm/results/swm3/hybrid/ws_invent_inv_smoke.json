@@ -1,0 +1,970 @@
+{
+ "run": "inv_smoke",
+ "n": 128,
+ "stream_at_wake": {
+  "solved": 27,
+  "verified": 23,
+  "test_correct_selected": 24,
+  "selected_uses_invented": 0,
+  "selected_uses_invented_verified": 0,
+  "selected_uses_invented_test_correct": 0
+ },
+ "main_first_n": {
+  "solved": 27,
+  "verified": 23,
+  "test_correct_selected": 24
+ },
+ "identical_to_main_for_first_positions": 128,
+ "first_adoption_E": null,
+ "windows": {
+  "1-32": {
+   "main_solved": 8,
+   "inv_solved": 8,
+   "main_verified": 5,
+   "inv_verified": 5,
+   "main_test_correct": 6,
+   "inv_test_correct": 6
+  },
+  "33-64": {
+   "main_solved": 9,
+   "inv_solved": 9,
+   "main_verified": 9,
+   "inv_verified": 9,
+   "main_test_correct": 9,
+   "inv_test_correct": 9
+  },
+  "65-96": {
+   "main_solved": 5,
+   "inv_solved": 5,
+   "main_verified": 5,
+   "inv_verified": 5,
+   "main_test_correct": 4,
+   "inv_test_correct": 4
+  },
+  "97-128": {
+   "main_solved": 5,
+   "inv_solved": 5,
+   "main_verified": 4,
+   "inv_verified": 4,
+   "main_test_correct": 5,
+   "inv_test_correct": 5
+  }
+ },
+ "solved_by_invention_gate": {
+  "tasks": 0,
+  "test_correct": 0,
+  "by_concept": {}
+ },
+ "stream_using_invented_by_concept": {},
+ "union_verified": 23,
+ "proposals": {
+  "n": 24,
+  "parsed_ok": 23,
+  "teacher_fail": {
+   "truncated": 1
+  },
+  "verdicts": {
+   "rejected": 24
+  },
+  "reasons": {
+   "utility": 20,
+   "dynamic:never_defined": 2,
+   "teacher:truncated": 1,
+   "dynamic:bad_return": 1
+  },
+  "usd": 0.060327975,
+  "tokens_in": 183336,
+  "tokens_out": 94394
+ },
+ "adopted": [],
+ "per_proposal": [
+  {
+   "pid": "r1c0s0",
+   "round": 1,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "D"
+   ],
+   "ret": "G",
+   "doc": "Reorder multicolour objects along d's axis: keep original gaps, place objects sorted by extent ascending.",
+   "verdict": "rejected",
+   "reason": "utility:0/3",
+   "name": "n0",
+   "usd": 0.00375615,
+   "tokens_in": 9402,
+   "tokens_out": 5162,
+   "stage1": {
+    "tried": 3,
+    "consistent": 1,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 15.974,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 1,
+    "fit_some": 3,
+    "fit_all_alt_ok": 0
+   }
+  },
+  {
+   "pid": "r1c0s1",
+   "round": 1,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "D"
+   ],
+   "ret": "G",
+   "doc": "Re-stack objects along direction d, keeping the gaps; shapes reassigned in ascending size order.",
+   "verdict": "rejected",
+   "reason": "utility:0/3",
+   "name": "n0",
+   "usd": 0.00190188,
+   "tokens_in": 9402,
+   "tokens_out": 3615,
+   "stage1": {
+    "tried": 3,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 18.236,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 0,
+    "fit_some": 1,
+    "fit_all_alt_ok": 0
+   }
+  },
+  {
+   "pid": "r1c1s0",
+   "round": 1,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "C",
+    "C"
+   ],
+   "ret": "G",
+   "doc": "Exchange colours a and b everywhere in the grid (simultaneous swap).",
+   "verdict": "rejected",
+   "reason": "utility:0/3",
+   "name": "n0",
+   "usd": 0.0025899,
+   "tokens_in": 6720,
+   "tokens_out": 3500,
+   "stage1": {
+    "tried": 3,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 14.243,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 0,
+    "fit_some": 0,
+    "fit_all_alt_ok": 0
+   }
+  },
+  {
+   "pid": "r1c1s1",
+   "round": 1,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G"
+   ],
+   "ret": "G",
+   "doc": "Swap colours between each pair of same-shape objects that differ in colour.",
+   "verdict": "rejected",
+   "reason": "utility:0/3",
+   "name": "n0",
+   "usd": 0.00152406,
+   "tokens_in": 6720,
+   "tokens_out": 2913,
+   "stage1": {
+    "tried": 3,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 14.934,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 0,
+    "fit_some": 0,
+    "fit_all_alt_ok": 0
+   }
+  },
+  {
+   "pid": "r1c2s0",
+   "round": 1,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "C"
+   ],
+   "ret": "G",
+   "doc": "Paint a radius-1 plus of colour c centred on the centroid of the largest multicolour object.",
+   "verdict": "rejected",
+   "reason": "utility:1/24",
+   "name": "n0",
+   "usd": 0.0027684000000000003,
+   "tokens_in": 6212,
+   "tokens_out": 3984,
+   "stage1": {
+    "tried": 3,
+    "consistent": 1,
+    "verified": 1,
+    "verified_with": 1
+   },
+   "stage2": {
+    "tried": 21,
+    "consistent": 1,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 96.984,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 1,
+    "fit_some": 1,
+    "fit_all_alt_ok": 1
+   }
+  },
+  {
+   "pid": "r1c2s1",
+   "round": 1,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "C"
+   ],
+   "ret": "G",
+   "doc": "Paint a plus (bbox centre cell + its 4 orthogonal neighbours) of each same-colour object with colour c.",
+   "verdict": "rejected",
+   "reason": "utility:1/24",
+   "name": "n0",
+   "usd": 0.00190798,
+   "tokens_in": 6212,
+   "tokens_out": 3691,
+   "stage1": {
+    "tried": 3,
+    "consistent": 1,
+    "verified": 1,
+    "verified_with": 1
+   },
+   "stage2": {
+    "tried": 21,
+    "consistent": 1,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 97.49,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 1,
+    "fit_some": 1,
+    "fit_all_alt_ok": 1
+   }
+  },
+  {
+   "pid": "r2c0s0",
+   "round": 2,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "D",
+    "C"
+   ],
+   "ret": "G",
+   "doc": "From each non-background cell, paint background cells at steps 2,4,... in direction d with colour c, stopping at a non-background cell or the border.",
+   "verdict": "rejected",
+   "reason": "utility:0/3",
+   "name": "n0",
+   "usd": 0.0024145250000000003,
+   "tokens_in": 6549,
+   "tokens_out": 3192,
+   "stage1": {
+    "tried": 3,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 9.882,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 0,
+    "fit_some": 0,
+    "fit_all_alt_ok": 0
+   }
+  },
+  {
+   "pid": "r2c0s1",
+   "round": 2,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "D",
+    "I"
+   ],
+   "ret": "G",
+   "doc": "From each non-background cell paint every k-th background cell along direction d, stopping at obstacles or the border.",
+   "verdict": "rejected",
+   "reason": "utility:0/3",
+   "name": "n0",
+   "usd": 0.001863525,
+   "tokens_in": 6549,
+   "tokens_out": 2090,
+   "stage1": {
+    "tried": 3,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 9.737,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 0,
+    "fit_some": 0,
+    "fit_all_alt_ok": 0
+   }
+  },
+  {
+   "pid": "r2c1s0",
+   "round": 2,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "C"
+   ],
+   "ret": "G",
+   "doc": "Set every cell of colour c with no 4-adjacent same-colour cell to background.",
+   "verdict": "rejected",
+   "reason": "utility:0/3",
+   "name": "n0",
+   "usd": 0.002167525,
+   "tokens_in": 6105,
+   "tokens_out": 2809,
+   "stage1": {
+    "tried": 3,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 9.305,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 0,
+    "fit_some": 1,
+    "fit_all_alt_ok": 0
+   }
+  },
+  {
+   "pid": "r2c1s1",
+   "round": 2,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "C"
+   ],
+   "ret": "G",
+   "doc": "Set to background every cell of colour c that has no 8-neighbour of colour c.",
+   "verdict": "rejected",
+   "reason": "utility:0/3",
+   "name": "n0",
+   "usd": 0.00158391,
+   "tokens_in": 6105,
+   "tokens_out": 3045,
+   "stage1": {
+    "tried": 3,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 8.653,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 0,
+    "fit_some": 1,
+    "fit_all_alt_ok": 0
+   }
+  },
+  {
+   "pid": "r2c2s0",
+   "round": 2,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "C",
+    "D"
+   ],
+   "ret": "G",
+   "doc": "Slide each non-background object (not colour c) in direction d until it touches a colour-c cell in its path.",
+   "verdict": "rejected",
+   "reason": "utility:0/3",
+   "name": "n0",
+   "usd": 0.003498775,
+   "tokens_in": 10671,
+   "tokens_out": 4330,
+   "stage1": {
+    "tried": 3,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 15.334,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 0,
+    "fit_some": 1,
+    "fit_all_alt_ok": 0
+   }
+  },
+  {
+   "pid": "r2c2s1",
+   "round": 2,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "D"
+   ],
+   "ret": "G",
+   "doc": "Slide single pixels inside a frame's bounding box in direction d until they hit the frame or another cell.",
+   "verdict": "rejected",
+   "reason": "utility:0/3",
+   "name": "n0",
+   "usd": 0.00222607,
+   "tokens_in": 10671,
+   "tokens_out": 4238,
+   "stage1": {
+    "tried": 3,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 15.699,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 0,
+    "fit_some": 0,
+    "fit_all_alt_ok": 0
+   }
+  },
+  {
+   "pid": "r3c0s0",
+   "round": 3,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "C"
+   ],
+   "ret": "G",
+   "doc": "Paint the largest enclosed background region (not reachable from the border) with colour c; all else becomes background.",
+   "verdict": "rejected",
+   "reason": "utility:1/27",
+   "name": "n0",
+   "usd": 0.004490025,
+   "tokens_in": 7645,
+   "tokens_out": 7069,
+   "stage1": {
+    "tried": 3,
+    "consistent": 2,
+    "verified": 2,
+    "verified_with": 1
+   },
+   "stage2": {
+    "tried": 24,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 91.172,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 1,
+    "fit_some": 1,
+    "fit_all_alt_ok": 1
+   }
+  },
+  {
+   "pid": "r3c0s1",
+   "round": 3,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "C"
+   ],
+   "ret": "G",
+   "doc": "Keep only the enclosed background cells (holes) of the object with most holes, painted colour c.",
+   "verdict": "rejected",
+   "reason": "dynamic:never_defined",
+   "name": "n0",
+   "usd": 0.0033713099999999998,
+   "tokens_in": 7645,
+   "tokens_out": 6589,
+   "stage1": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 0.02,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 0,
+    "fit_some": 0,
+    "fit_all_alt_ok": 0
+   }
+  },
+  {
+   "pid": "r3c1s0",
+   "round": 3,
+   "status": "failed",
+   "fail_reason": "truncated",
+   "args": null,
+   "ret": null,
+   "doc": "",
+   "verdict": "rejected",
+   "reason": "teacher:truncated",
+   "name": null,
+   "usd": 0.004805775,
+   "tokens_in": 6447,
+   "tokens_out": 8000,
+   "stage1": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 0.0,
+   "diag": null
+  },
+  {
+   "pid": "r3c1s1",
+   "round": 3,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "C",
+    "C"
+   ],
+   "ret": "G",
+   "doc": "Repaint the bottom row of each same-colour object with an alternating a,b stripe starting at its left edge.",
+   "verdict": "rejected",
+   "reason": "utility:0/3",
+   "name": "n0",
+   "usd": 0.00290233,
+   "tokens_in": 6447,
+   "tokens_out": 5675,
+   "stage1": {
+    "tried": 3,
+    "consistent": 1,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 5.423,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 1,
+    "fit_some": 1,
+    "fit_all_alt_ok": 0
+   }
+  },
+  {
+   "pid": "r3c2s0",
+   "round": 3,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G"
+   ],
+   "ret": "G",
+   "doc": "Fill background cells whose 180-degree rotational counterpart (about the grid centre) is non-background.",
+   "verdict": "rejected",
+   "reason": "utility:0/3",
+   "name": "n0",
+   "usd": 0.001735025,
+   "tokens_in": 6333,
+   "tokens_out": 1887,
+   "stage1": {
+    "tried": 3,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 7.598,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 0,
+    "fit_some": 0,
+    "fit_all_alt_ok": 0
+   }
+  },
+  {
+   "pid": "r3c2s1",
+   "round": 3,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "C"
+   ],
+   "ret": "G",
+   "doc": "Within the bounding box of all non-background cells, swap background and foreground (foreground -> bg, bg -> c); everything outside is background.",
+   "verdict": "rejected",
+   "reason": "dynamic:never_defined",
+   "name": "n0",
+   "usd": 0.0013001900000000001,
+   "tokens_in": 6333,
+   "tokens_out": 2473,
+   "stage1": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 0.005,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 0,
+    "fit_some": 0,
+    "fit_all_alt_ok": 0
+   }
+  },
+  {
+   "pid": "r4c0s0",
+   "round": 4,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "I"
+   ],
+   "ret": "G",
+   "doc": "Set to background every non-background cell with exactly k same-colour 8-neighbours.",
+   "verdict": "rejected",
+   "reason": "utility:0/3",
+   "name": "n0",
+   "usd": 0.00408215,
+   "tokens_in": 11194,
+   "tokens_out": 5366,
+   "stage1": {
+    "tried": 3,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 20.472,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 0,
+    "fit_some": 0,
+    "fit_all_alt_ok": 0
+   }
+  },
+  {
+   "pid": "r4c0s1",
+   "round": 4,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "I"
+   ],
+   "ret": "G",
+   "doc": "Set to background each non-background cell having exactly k same-colour 8-neighbours.",
+   "verdict": "rejected",
+   "reason": "utility:0/3",
+   "name": "n0",
+   "usd": 0.0015863,
+   "tokens_in": 11194,
+   "tokens_out": 2948,
+   "stage1": {
+    "tried": 3,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 20.263,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 0,
+    "fit_some": 0,
+    "fit_all_alt_ok": 0
+   }
+  },
+  {
+   "pid": "r4c1s0",
+   "round": 4,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "D"
+   ],
+   "ret": "G",
+   "doc": "Slide each multicolour object rigidly in direction d, packing nearest-to-destination first until blocked.",
+   "verdict": "rejected",
+   "reason": "utility:0/3",
+   "name": "n0",
+   "usd": 0.0022554000000000003,
+   "tokens_in": 6264,
+   "tokens_out": 2945,
+   "stage1": {
+    "tried": 3,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 6.66,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 0,
+    "fit_some": 0,
+    "fit_all_alt_ok": 0
+   }
+  },
+  {
+   "pid": "r4c1s1",
+   "round": 4,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G"
+   ],
+   "ret": "G",
+   "doc": "Collapse runs of identical consecutive rows, then identical consecutive columns.",
+   "verdict": "rejected",
+   "reason": "utility:0/3",
+   "name": "n0",
+   "usd": 0.0010135,
+   "tokens_in": 6264,
+   "tokens_out": 1901,
+   "stage1": {
+    "tried": 3,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 6.799,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 0,
+    "fit_some": 0,
+    "fit_all_alt_ok": 0
+   }
+  },
+  {
+   "pid": "r4c2s0",
+   "round": 4,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "D"
+   ],
+   "ret": "G",
+   "doc": "Crop each non-background cc8 object to its bbox and concatenate them in reading order along d (up/down stacks vertically, left/right horizontally).",
+   "verdict": "rejected",
+   "reason": "utility:0/3",
+   "name": "n0",
+   "usd": 0.00264115,
+   "tokens_in": 8126,
+   "tokens_out": 3251,
+   "stage1": {
+    "tried": 3,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 20.193,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 0,
+    "fit_some": 0,
+    "fit_all_alt_ok": 0
+   }
+  },
+  {
+   "pid": "r4c2s1",
+   "round": 4,
+   "status": "ok",
+   "fail_reason": "",
+   "args": [
+    "G",
+    "D"
+   ],
+   "ret": "G",
+   "doc": "Crop each same-colour 8-connected object and stack the crops in direction d, top-left aligned.",
+   "verdict": "rejected",
+   "reason": "dynamic:bad_return",
+   "name": "n0",
+   "usd": 0.0019421199999999999,
+   "tokens_in": 8126,
+   "tokens_out": 3721,
+   "stage1": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "stage2": {
+    "tried": 0,
+    "consistent": 0,
+    "verified": 0,
+    "verified_with": 0
+   },
+   "gate_cpu": 0.023,
+   "diag": {
+    "tasks": 3,
+    "fit_all": 0,
+    "fit_some": 0,
+    "fit_all_alt_ok": 0
+   }
+  }
+ ],
+ "cpu": {
+  "wake": 521.130907918,
+  "consolidate": 0.046057464999997855,
+  "sleep": 37.386649302,
+  "gate": 505.099
+ }
+}
