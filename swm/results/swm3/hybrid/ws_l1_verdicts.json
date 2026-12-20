@@ -1,0 +1,496 @@
+{
+ "WS1_WS3": {
+  "WS1": {
+   "supported": true,
+   "rule": "median evals to first consistent on EVAL_B tasks solved at both E0 and E1071 fall >= 2x (required at both budgets) AND EVAL_B coverage at B=5k rises",
+   "B5000": {
+    "paired_n_E1071": 3,
+    "speedup_E1071": 18.10948905109489,
+    "speedup_E1071_ci": [
+     2.2773722627737225,
+     106.64
+    ],
+    "paired_n_E128": 3,
+    "speedup_E128": 59.07142857142857,
+    "speedup_E128_ci": [
+     5.300198807157058,
+     827.0
+    ],
+    "speedup_diff_1071_minus_128_ci": [
+     -822.497277676951,
+     101.33980119284294
+    ],
+    "triple_paired": {
+     "n": 3,
+     "speedup_E128": 59.07142857142857,
+     "speedup_E1071": 18.10948905109489
+    },
+    "coverage_E0": 3,
+    "coverage_E128": 7,
+    "coverage_E1071": 14,
+    "coverage_diff_1071_ci": [
+     3.0,
+     20.0
+    ],
+    "n": 72
+   },
+   "B20000": {
+    "paired_n_E1071": 10,
+    "speedup_E1071": 55.414746543778804,
+    "speedup_E1071_ci": [
+     0.5224916534879634,
+     864.4999999999903
+    ],
+    "paired_n_E128": 10,
+    "speedup_E128": 5.061026936026936,
+    "speedup_E128_ci": [
+     0.5779959179706483,
+     17.593893129770994
+    ],
+    "speedup_diff_1071_minus_128_ci": [
+     -16.82254105480446,
+     862.0893197777498
+    ],
+    "triple_paired": {
+     "n": 10,
+     "speedup_E128": 5.061026936026936,
+     "speedup_E1071": 55.414746543778804
+    },
+    "coverage_E0": 10,
+    "coverage_E128": 11,
+    "coverage_E1071": 16,
+    "coverage_diff_1071_ci": [
+     1.0,
+     13.0
+    ],
+    "n": 72
+   }
+  },
+  "WS3": {
+   "supported": false,
+   "rule": "WS1 speed-up at E1071 exceeds that at E128 (each on its own paired set; required at both budgets); triple-paired set and coverage reported as checks"
+  }
+ },
+ "WS2": {
+  "supported": true,
+  "rule": "EVAL_C accuracy (all 10 queries) at E1071 >= E0 - 1 task (paired; required at both budgets)",
+  "B5000": {
+   "correct_E0": 5,
+   "correct_E1071": 11,
+   "n": 40,
+   "lost": 0,
+   "gained": 6,
+   "diff_ci": [
+    0.0,
+    14.0
+   ],
+   "coverage_E0": 7,
+   "coverage_E1071": 15
+  },
+  "B20000": {
+   "correct_E0": 10,
+   "correct_E1071": 11,
+   "n": 40,
+   "lost": 1,
+   "gained": 2,
+   "diff_ci": [
+    -4.0,
+    7.0
+   ],
+   "coverage_E0": 12,
+   "coverage_E1071": 15
+  }
+ },
+ "WS4": {
+  "supported": false,
+  "rule": "Level D: (AUC_E1071 - AUC_E0) - (acc_E1071(K=0) - acc_E0(K=0)) > 0; AUC = trapezoid over K in {0,4,8,16} / 16, accuracy = selected program correct on all 10 queries, 10 EVAL_C tasks/concept",
+  "n_tasks": 40,
+  "Ks": [
+   0,
+   4,
+   8,
+   16
+  ],
+  "pooled_correct": {
+   "E0": {
+    "K0": 5,
+    "K4": 5,
+    "K8": 7,
+    "K16": 8
+   },
+   "E1071": {
+    "K0": 11,
+    "K4": 10,
+    "K8": 10,
+    "K16": 11
+   }
+  },
+  "auc": {
+   "E0": 0.1625,
+   "E1071": 0.259375
+  },
+  "did": -0.053125000000000006,
+  "did_ci": [
+   -0.13437499999999997,
+   0.009374999999999994
+  ],
+  "curves": {
+   "FilledNotFilled|E0": [
+    {
+     "K": 0,
+     "stream_solved": 0,
+     "learn_cpu": 1.020000000000014e-06,
+     "coverage": 1,
+     "correct": 0,
+     "n": 10,
+     "lib_size": 0
+    },
+    {
+     "K": 4,
+     "stream_solved": 0,
+     "learn_cpu": 16.170023758,
+     "coverage": 1,
+     "correct": 0,
+     "n": 10,
+     "lib_size": 0
+    },
+    {
+     "K": 8,
+     "stream_solved": 1,
+     "learn_cpu": 13.587485736999998,
+     "coverage": 1,
+     "correct": 1,
+     "n": 10,
+     "lib_size": 0
+    },
+    {
+     "K": 16,
+     "stream_solved": 1,
+     "learn_cpu": 21.637074526,
+     "coverage": 1,
+     "correct": 0,
+     "n": 10,
+     "lib_size": 0
+    }
+   ],
+   "HorizontalVertical|E0": [
+    {
+     "K": 0,
+     "stream_solved": 0,
+     "learn_cpu": 1.4059999999998032e-06,
+     "coverage": 1,
+     "correct": 1,
+     "n": 10,
+     "lib_size": 0
+    },
+    {
+     "K": 4,
+     "stream_solved": 1,
+     "learn_cpu": 14.185619188,
+     "coverage": 1,
+     "correct": 1,
+     "n": 10,
+     "lib_size": 0
+    },
+    {
+     "K": 8,
+     "stream_solved": 2,
+     "learn_cpu": 10.248221745999995,
+     "coverage": 2,
+     "correct": 2,
+     "n": 10,
+     "lib_size": 1
+    },
+    {
+     "K": 16,
+     "stream_solved": 5,
+     "learn_cpu": 28.962184557,
+     "coverage": 3,
+     "correct": 3,
+     "n": 10,
+     "lib_size": 1
+    }
+   ],
+   "SameDifferent|E0": [
+    {
+     "K": 0,
+     "stream_solved": 0,
+     "learn_cpu": 7.870000047205394e-07,
+     "coverage": 3,
+     "correct": 3,
+     "n": 10,
+     "lib_size": 0
+    },
+    {
+     "K": 4,
+     "stream_solved": 3,
+     "learn_cpu": 14.133809088999996,
+     "coverage": 3,
+     "correct": 3,
+     "n": 10,
+     "lib_size": 1
+    },
+    {
+     "K": 8,
+     "stream_solved": 0,
+     "learn_cpu": 15.324088996,
+     "coverage": 3,
+     "correct": 3,
+     "n": 10,
+     "lib_size": 1
+    },
+    {
+     "K": 16,
+     "stream_solved": 2,
+     "learn_cpu": 33.839105270999994,
+     "coverage": 4,
+     "correct": 4,
+     "n": 10,
+     "lib_size": 1
+    }
+   ],
+   "TopBottom3D|E0": [
+    {
+     "K": 0,
+     "stream_solved": 0,
+     "learn_cpu": 1.0020000047461508e-06,
+     "coverage": 2,
+     "correct": 1,
+     "n": 10,
+     "lib_size": 0
+    },
+    {
+     "K": 4,
+     "stream_solved": 0,
+     "learn_cpu": 9.869324358,
+     "coverage": 2,
+     "correct": 1,
+     "n": 10,
+     "lib_size": 0
+    },
+    {
+     "K": 8,
+     "stream_solved": 0,
+     "learn_cpu": 9.614563548999996,
+     "coverage": 2,
+     "correct": 1,
+     "n": 10,
+     "lib_size": 0
+    },
+    {
+     "K": 16,
+     "stream_solved": 2,
+     "learn_cpu": 17.59187484799999,
+     "coverage": 2,
+     "correct": 1,
+     "n": 10,
+     "lib_size": 0
+    }
+   ],
+   "FilledNotFilled|E1071": [
+    {
+     "K": 0,
+     "stream_solved": 0,
+     "learn_cpu": 2.0699999999651553e-06,
+     "coverage": 2,
+     "correct": 0,
+     "n": 10,
+     "lib_size": 29
+    },
+    {
+     "K": 4,
+     "stream_solved": 0,
+     "learn_cpu": 13.243204900999999,
+     "coverage": 2,
+     "correct": 0,
+     "n": 10,
+     "lib_size": 29
+    },
+    {
+     "K": 8,
+     "stream_solved": 1,
+     "learn_cpu": 12.650209721,
+     "coverage": 2,
+     "correct": 0,
+     "n": 10,
+     "lib_size": 29
+    },
+    {
+     "K": 16,
+     "stream_solved": 2,
+     "learn_cpu": 20.144017518999995,
+     "coverage": 2,
+     "correct": 0,
+     "n": 10,
+     "lib_size": 29
+    }
+   ],
+   "HorizontalVertical|E1071": [
+    {
+     "K": 0,
+     "stream_solved": 0,
+     "learn_cpu": 2.2339999999898552e-06,
+     "coverage": 4,
+     "correct": 4,
+     "n": 10,
+     "lib_size": 29
+    },
+    {
+     "K": 4,
+     "stream_solved": 1,
+     "learn_cpu": 12.272467594,
+     "coverage": 4,
+     "correct": 4,
+     "n": 10,
+     "lib_size": 29
+    },
+    {
+     "K": 8,
+     "stream_solved": 2,
+     "learn_cpu": 10.829555762999998,
+     "coverage": 4,
+     "correct": 4,
+     "n": 10,
+     "lib_size": 29
+    },
+    {
+     "K": 16,
+     "stream_solved": 5,
+     "learn_cpu": 25.424344352999995,
+     "coverage": 4,
+     "correct": 4,
+     "n": 10,
+     "lib_size": 30
+    }
+   ],
+   "SameDifferent|E1071": [
+    {
+     "K": 0,
+     "stream_solved": 0,
+     "learn_cpu": 1.2799999922208372e-06,
+     "coverage": 7,
+     "correct": 6,
+     "n": 10,
+     "lib_size": 29
+    },
+    {
+     "K": 4,
+     "stream_solved": 4,
+     "learn_cpu": 12.268422375,
+     "coverage": 5,
+     "correct": 5,
+     "n": 10,
+     "lib_size": 29
+    },
+    {
+     "K": 8,
+     "stream_solved": 0,
+     "learn_cpu": 17.904538407000004,
+     "coverage": 6,
+     "correct": 5,
+     "n": 10,
+     "lib_size": 29
+    },
+    {
+     "K": 16,
+     "stream_solved": 3,
+     "learn_cpu": 23.17773681700001,
+     "coverage": 6,
+     "correct": 6,
+     "n": 10,
+     "lib_size": 29
+    }
+   ],
+   "TopBottom3D|E1071": [
+    {
+     "K": 0,
+     "stream_solved": 0,
+     "learn_cpu": 1.5539999935754167e-06,
+     "coverage": 2,
+     "correct": 1,
+     "n": 10,
+     "lib_size": 29
+    },
+    {
+     "K": 4,
+     "stream_solved": 0,
+     "learn_cpu": 9.332301147999999,
+     "coverage": 2,
+     "correct": 1,
+     "n": 10,
+     "lib_size": 29
+    },
+    {
+     "K": 8,
+     "stream_solved": 0,
+     "learn_cpu": 9.309595799999997,
+     "coverage": 2,
+     "correct": 1,
+     "n": 10,
+     "lib_size": 29
+    },
+    {
+     "K": 16,
+     "stream_solved": 2,
+     "learn_cpu": 17.224407298000003,
+     "coverage": 2,
+     "correct": 1,
+     "n": 10,
+     "lib_size": 29
+    }
+   ]
+  }
+ },
+ "WS5": {
+  "supported": false,
+  "rule": ">= 98% of stream-solved experience tasks re-solved at later checkpoints (512, 1071) within the budget each needed when first solved (needed budget is exact: the phase schedule is deterministic and prefix-consistent)",
+  "pooled_frac": 0.8937093275488069,
+  "E512": {
+   "n_stream_solved": 152,
+   "resolved_within_needed_budget": 137,
+   "frac": 0.9013157894736842,
+   "resolved_at_20k": 150,
+   "frac_20k": 0.9868421052631579,
+   "lost_at_needed_by_concept": {
+    "MoveToBoundary": 2,
+    "Center": 3,
+    "ExtractObjects": 2,
+    "CleanUp": 3,
+    "InsideOutside": 3,
+    "AboveBelow": 2
+   },
+   "lost_at_20k": 2,
+   "verified_at_20k": 133,
+   "selected_test_correct_at_20k": 135,
+   "frac_ci": [
+    0.8130081300813008,
+    0.9608031674208144
+   ]
+  },
+  "E1071": {
+   "n_stream_solved": 309,
+   "resolved_within_needed_budget": 275,
+   "frac": 0.889967637540453,
+   "resolved_at_20k": 305,
+   "frac_20k": 0.9870550161812298,
+   "lost_at_needed_by_concept": {
+    "MoveToBoundary": 4,
+    "ExtractObjects": 4,
+    "CleanUp": 3,
+    "InsideOutside": 8,
+    "Center": 2,
+    "ExtendToBoundary": 4,
+    "AboveBelow": 3,
+    "TopBottom2D": 4,
+    "CompleteShape": 2
+   },
+   "lost_at_20k": 4,
+   "verified_at_20k": 266,
+   "selected_test_correct_at_20k": 272,
+   "frac_ci": [
+    0.8303075277443509,
+    0.9366666666666666
+   ]
+  }
+ }
+}
