@@ -171,3 +171,33 @@ since this amendment follows the first full run.
 - concentration of attributable tasks in generator families (metadata used in analysis only);
 - tasks flipped by changed learner state;
 - all failures.
+
+## Amendment V (2026-12-20): confirmatory run on the reserved VAL_B / VAL_C (fixed before any VAL run)
+
+Written after the L1 DEV results and before any invention full-run result was seen. VAL_B (48 tasks, familiar
+concepts) and VAL_C (20 tasks, unfamiliar concepts) are evaluated **once**.
+
+**What is evaluated:**
+- Frozen checkpoints, CPU only, in the same scoring path as the DEV evaluations: `L1_main` E0 and E1071, and
+  `L1_shuf` E1071 as a descriptive replicate.
+- Budgets: 5k and 20k.
+- The memoryless model is run once on the 68 VAL tasks (≈ $0.8, group `p4ca`), for the router view only.
+
+**Confirmatory tests.** Each is a one-sided exact McNemar test on tasks correct on all queries, paired by task. Holm
+correction across the tests that are run, at α = 0.05.
+- **C1 (familiar):** VAL_B at B = 5k: `L1_main` E1071 correct > E0 correct.
+- **C2 (unfamiliar, matched compute):** VAL_C at B = 5k: `L1_main` E1071 > E0.
+- **C3 (conditional, invention).** Run only if INV1 is supported in both orders on DEV.
+  - Test: VAL_B + VAL_C at B = 20k, `inv_main` E1071 > `L1_main` E1071.
+  - Also reported: the number of VAL tasks correct through an invented primitive.
+
+**Descriptive, no test:**
+- VAL_C at 20k, non-inferiority (E1071 ≥ E0 − 1);
+- coverage;
+- the shuffled-order replicate;
+- router model spend per task, E0 vs E1071;
+- accuracy at matched compute.
+
+**No change after looking.** Whatever comes out, the results are reported as they are. No design change follows a VAL
+look without a new reserved set. VAL_C's 20 tasks give low power, and C2 can fail for that reason alone; this is
+stated in advance.
