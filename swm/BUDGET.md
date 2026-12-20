@@ -32,3 +32,11 @@ See `results/cost_ledger.jsonl` (append-only) and the summary written by `python
 | 12-13 | see ledger (≈ $75 DeepSeek) | $5.89 | ≈ $13.5 | User raised DeepSeek cap 87.35 → 95.00 and the Anthropic ceiling to ≈ $150 (in chat): prioritise discovery, do not be bottlenecked by cost, do not make costs exorbitant. |
 | 12-14 | DeepSeek $90.71 | $5.89 | $127.57 | User raised the Anthropic ceiling from ≈$150 to $200 (in chat, 2026-12-14) to finish the ServeLearnBench all-windows re-measurement and follow-ups. DeepSeek cap unchanged at $95. |
 | 12-17 | (Anthropic: ledger 157.22 before this session; this session 33.41 by 09:20 UTC) | | | User (chat, 2026-12-17): "boost the spending cap, you don't have to ask me each time". This session's single hard cap (all processes, `swm2.carc.budget.SessionBudget`, `/home/user/carc/session/cap.json`) raised from 36 to 96 USD: the track's Anthropic total can reach at most 253.22 USD (was 200). Further raises are allowed by the user without asking; each is recorded here. |
+
+## 2026-12-20: session cap 96 -> 146 USD (hybrid continual-learning track)
+- **Authority:** the user, in chat: "feel free to boost the paid budget on anthropic API key if you need it".
+- **Recorded in:** `/home/user/carc/session/cap.json`; the previous values are kept in its `history`.
+- **Spend before the change:** 86.84 USD.
+- **Policy:** the hybrid track runs on the CPU at no cost wherever possible. Paid model calls are used only for the
+  base-model ceiling diagnostics and for the hybrid route, where the model invents what the learned language cannot
+  express. Each run sits in its own budget group with its own sub-cap.
