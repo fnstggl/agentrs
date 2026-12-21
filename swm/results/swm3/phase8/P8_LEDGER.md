@@ -1,0 +1,167 @@
+# Phase 8 ledger: can experience teach SWM to extract, revise and reuse structure?
+
+Start: commit `64d28a80`. DEV data only. VAL_B, VAL_C, amendment V and every guard are untouched. Zero API spend unless
+an entry says otherwise. L1 (`swm2.ws`) and Phase 7 (`swm2.ng`) stay as reproducible baselines.
+
+Each entry is written in two steps: prediction, falsifier and controls BEFORE the comparison is inspected; outcome and
+decision after. "Source" means the EXPERIENCE stream. "Target" means EVAL_C queries and the TARGET_STREAM.
+
+Terms that are kept apart throughout:
+- **initial accuracy**: score with no new practice;
+- **retrieval**: reading stored solutions of other tasks;
+- **knowledge acquisition**: new stored structure that solves tasks it was not built from;
+- **better acquisition**: the same new evidence becoming more useful because the learner's update process improved.
+
+---
+
+## Cycle 1. What did Phase 7 actually measure? (criteria written before the runs)
+
+**Defects found by reading the code**
+1. The 127 (main) and 132 (shuffled) later queries are exactly the tasks L1 verified at 20k. L1 wins ties by selection.
+2. `ng_search_validate` and `ng_surrogate` scale E0's kernel with the standard deviation over ALL verified tasks,
+   including later ones.
+3. `fast_recent` uses positions >= 512. Position 512 was already consolidated by the E512 learner.
+4. Phase allocation differs by experience: at E0 the fast posterior steers 100% of the budget, at E128 and E512 only the
+   conditioned half. V(E) in Phase 7 therefore mixes experience with allocation.
+5. "Innate prior + retrieval" is not an inexperienced system. It reads programs that L1 found with 512+ tasks of
+   experience.
+
+**1a. Reconciliation (`p8.py later`)**
+- Queries: every position 513-1071 (559 tasks), and the L1-verified subset reported separately.
+- Arms at 1k and 5k: E0; E512; exact L1 states replayed to the last 16-task boundary before the query ("rolling
+  training"); innate + frozen prefix memory (positions <= 512); E512 + the same frozen memory; innate + rolling memory
+  (positions <= the same boundary); rolling training + rolling memory; uniform reading; mismatched pairing; the learned
+  read rule refitted with prefix-only scaling.
+- Scale: standard deviation of the features of all observed tasks at positions <= 512, or identity with no data.
+- *Prediction:* on all 559 positions training and reading the same prefix differ by less than 3% of queries at 1k; the
+  learned rule's advantage over the default shrinks once scaling is prefix-only.
+- *Falsifier:* a paired difference above 3% with a family-clustered 95% interval excluding zero.
+
+**1b. Isolation of allocation (V(E) with everything else matched)**
+- All checkpoints get one phase, the full budget, the same scale, tau 0.25 and a = 2. Memory: positions 513 to the query.
+- *Prediction:* V(E) still falls with E, but less steeply than +42 / +16 / +3.
+- *Falsifier:* V(512) >= V(128) or V(128) >= V(0) at 1k.
+
+**1c. Calibration artifact (synthetic, identical episodes)**
+- Cross {old scale 1/recognizer sd, prefix-calibrated scale} x {uniform, fixed kernel, learned kernel} at E0 and E1071
+  on the Phase 7 families.
+- *Prediction:* the 6 vs 22 gap on composition families at E1071 is mostly calibration: a scale fitted on the support
+  itself or on a broad prefix recovers at least 12 of the 16 missing queries.
+- *Falsifier:* less than half of the gap is recovered.
+
+**1d. The 300-episode read experiment with support the learner acquired itself (`p8_synth.py episodes`)**
+- Same episodes and seeds as Phase 7. Support programs now come from the learner's own search on the support
+  demonstrations (innate grammar, 5k evaluations, stop at the first program that passes the alternative supports). The
+  old version, which read generator programs, is kept and labelled "generator support (privileged)".
+- Arms: query only; uniform; fixed kernel; Phase 7 meta-trained rule; known boundary (privileged relevance);
+  unrelated supports only; permuted outputs; equal-compute search (query budget + every support evaluation spent).
+- *Prediction:* the meta-trained rule still beats uniform but by about half as much as with generator support, and
+  equal-compute search beats or matches every arm, because half of the supports are unsolved and still paid for.
+- *Falsifier:* the meta rule's paired gain over uniform is <= 0, or practice beats equal-compute search.
+
+**1e. Old slow pathway: what does practice teach it? (`p8_slow.py`)**
+- True, permuted and input-only practice with the identical K schedule 0 / 4 / 8 / 16, sleep count, seeds and practice
+  compute, with and without synthetic replay (dreams), at E0 and E1071 on the Level D protocol.
+- *Prediction:* with replay on, true and permuted practice at E0 stay within 1 query; with replay off, only true
+  practice improves.
+- *Falsifier:* true minus permuted >= 3 queries at K = 16 with replay on.
+
+**1f. The learned read rule under the locked target protocol (exploratory, separate from the locked verdict)**
+- *Prediction:* no arm moves E128-E1071 by more than 1 query.
+
+---
+
+## Cycle 2. Which failures need new structure? (diagnosis, source stream only)
+
+- The two programs `(rot90 (gravity x d_down))` and `(gravity (rot90 x) d_down)` give different grids and identical
+  operation counts (`tests/swm2/sl/test_templates.py`).
+- *Prediction (written before the count):* order ambiguity is rare in real programs; re-binding constants of a seen
+  ordered template matters more.
+- *Falsifier:* more than 10% of later verified programs share the counts of a seen program but not its structure.
+
+**Cycle 2 outcome (diagnosis).**
+
+| later verified programs (positions 513+) | main (127) | shuffled (132) |
+|---|---|---|
+| exact program already seen in positions 1-512 | 25 | 26 |
+| ordered template seen, constants re-bound (includes exact) | **48** | **49** |
+| same operation counts as a seen program but different structure | **0** | **1** |
+| new template, but a composition of seen ordered fragments | 15 | 11 |
+| new template containing an operation never seen | 10 | 13 |
+| count signatures covering more than one real structure | 1 of 166 | 1 of 155 |
+
+- Falsifier not met (0-1%, threshold 10%): **order blindness is real but almost never decisive in this stream.** The
+  headroom on real data is re-binding constants of a seen ordered program.
+- Executing the 97 prefix templates directly, nearest first, on every later task (main): 73 / 559 correct, 69 of them
+  among the 127 L1-verified, at a **median of 4 evaluations**; 64 within 100. A full unsuccessful scan costs about 720
+  evaluations. Only 4 correct answers fall outside what L1 verified at 20k, so this is cheaper reuse, not new reach.
+- **Recurring transformations with zero solved source tasks:** counting (90), reordering objects (80), all Copy tasks
+  (90), packing object patches (29), pattern recolouring (46), corner removal (21), erosion (16).
+
+---
+
+## Cycle 3A. Ordered, slot-bound programs as the unit of memory (`swm2/sl/store.py`, `solver.py`, `learner.py`)
+
+**Mechanism.** A verified program is stored as an ordered tree whose constants are typed slots. A slot remembers which
+role its values played (for example "the colour the output adds"), so later bindings are tried in that order.
+Fragments (grid to grid parts with at least two operations) enter a macro language. One budget covers stored
+templates, macros and the unchanged base search; macro bodies are charged per operation.
+
+**End-to-end test (`p8_stream.py`).** Each arm starts empty and lives on its own victories and failures over all 1,071
+source tasks, budget 1k or 5k per task, stopping at the first program that passes the alternative supports.
+- Arms: no learning; exact programs; templates; templates + fragments; operation counts (Phase 7 reading over the arm's
+  own memory); templates + counts; L1 itself run end to end at the same budget.
+- Primary outcome: tasks verified per evaluation spent, and verified tasks at the fixed per-task budget. Secondary:
+  selected-output test correctness.
+- *Prediction:* templates beat exact storage and no learning; templates beat counts at 1k; fragments add little on real
+  data (cycle 2: 11-15 of ~130 possible), and may cost some.
+- *Falsifier:* templates do not beat counts at 1k in both orders (paired, over all 1,071 tasks).
+- *Keep rule:* fragments stay only if templates + fragments verify more tasks than templates at the same budget in both
+  orders.
+
+---
+
+## Cycle 3B. Can the learner acquire operations the base language cannot express? (criteria before the runs)
+
+**Hand-added substrate** (`swm2/sl/substrate.py`): cell masks, object lists, sort keys, sequence layout; 31 general
+building blocks chosen after looking at unsolved SOURCE tasks. It is language, not learned knowledge. The untrained
+learner always gets the same language and the same total compute.
+
+**3B-0. Reach (`p8_reach.py`).** Random sample of source tasks at positions 1-512 that L1 failed at 20k. Search from
+scratch, no learning, base vs rich language, 20k evaluations.
+- *Prediction:* the rich language solves at least 5% of them, the base language at most 2%.
+- *Falsifier (stop rule):* fewer than 3% solved with the rich language: then the substrate, not learning, is the
+  problem, and it must change before any learning claim.
+
+**3B-1. Acquisition (after 3B-0).** Same end-to-end stream with the rich language: untrained, counts, exact, templates
+with typed holes. Investment in deep searches is charged to the same total.
+- Primary: later source tasks (positions 513+) verified at a fixed total cost, structure learner minus the strongest
+  of {untrained rich, counts rich}.
+- *Falsifier:* no advantage in both orders, or the advantage consists only of exact program repeats.
+
+---
+
+## Cycle 4. Learning the update function (design and criteria before the runs)
+
+`S_next = U_theta(S, task, attempt, permitted feedback)`. The writer chooses, per event, which hypothesis survives.
+
+**Menu.** After a verified success: ignore, store exact, open constant slots (template), open a typed structural hole
+(generalize). After a refutation: keep, specialize, retire. The reader chooses the order of stored hypotheses and when to
+stop reading and return to the base search.
+
+**Step 1, headroom.** On source positions 1-512 only: hindsight-best action per event against the best fixed action, by
+marginal utility on DIFFERENT later source tasks (verified solutions first, then evaluations saved).
+- *Stop rule:* if the hindsight writer beats the best fixed writer by less than 2% of later tasks and saves less than
+  10% of evaluations on the real stream, no learned writer can matter there. Report it and use the controlled streams,
+  where the right action varies by construction.
+
+**Step 2, learning.** Fork the same pre-update state, apply competing actions, score each on disjoint later source tasks
+reserved for reward (never used to propose or search). Fit a ridge action-value model on features available at update
+time. Controls: no update, best fixed writer, shuffled rewards, ordinary retrieval, equal-compute search.
+
+**Step 3, factorial.** {fixed, learned} writer x {fixed, learned} reader, same engine, same start, same compute.
+
+**Step 4, does the update rule itself improve with experience?** Rules trained on 1/4, 1/2 and all training episodes are
+swapped into the SAME initial store and given the SAME new evidence.
+- *Claim allowed only if* the learned writer beats the strongest fixed writer on independent tasks (paired, clustered by
+  family, 95% interval above zero) AND later gains rise with the amount of update training under matched starts.
