@@ -239,3 +239,9 @@ substrate queue finds `arrange(sort(objects, key), direction)` from scratch afte
 
 **3B-1 as revised (before the run).** Budget 5k per task over both queues; investments are 100k-evaluation searches in
 the substrate queue. Arms, primary outcome and falsifier are unchanged.
+
+**Untrained reach of the substrate queue (from scratch, all 1,071 source tasks, 10k evaluations in that queue).** 106
+verified, 78 of them not reached by the base language at 5k, and **62 never verified by L1 in either order at 20k** (23
+reordering, 22 corner removal or erosion). Median 3,797 evaluations to the first verified program. With both queues under
+one budget: 34 / 95 / 156 verified at 1k / 5k / 10k in total. This is hand-added language plus engineering, and it is the
+baseline every learning arm must beat.
