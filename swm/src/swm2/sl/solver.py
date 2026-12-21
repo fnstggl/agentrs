@@ -57,7 +57,7 @@ class Attempt:
 class Solver:
     def __init__(self, cfg: SolverConfig | None = None, store: Store | None = None, slow=None, scale=None, lang=None):
         self.cfg = cfg or SolverConfig()
-        self.store = store or Store()
+        self.store = store if store is not None else Store()      # an empty store is falsy: never replace it
         self.slow = slow                                # frozen L1 state or None (innate prior)
         self.scale = scale                              # feature scale fitted on allowed experience only
         self.lang0 = lang                               # extended language (cycle 3B) or None

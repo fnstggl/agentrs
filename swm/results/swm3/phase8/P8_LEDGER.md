@@ -165,3 +165,54 @@ time. Controls: no update, best fixed writer, shuffled rewards, ordinary retriev
 swapped into the SAME initial store and given the SAME new evidence.
 - *Claim allowed only if* the learned writer beats the strongest fixed writer on independent tasks (paired, clustered by
   family, 95% interval above zero) AND later gains rise with the amount of update training under matched starts.
+
+**3B-0b. Privileged probe (hand-written shapes, positions 1-512, not used by any learner).** Seven simple substrate
+shapes, executed on 150 random unsolved source tasks, fit about 9% of them; `arrange(sort(objects, key), direction)`
+recurs with different keys and directions. Each such program costs about 24 bits under innate weights, beyond a 20k
+search. So the gap is discovery cost, not expressivity, for these tasks.
+
+**3B-1 (revised before any run): discovery by investment (`p8_rich.py`).**
+- Per task: 5k evaluations. Every 64 tasks the learner invests in 2 deep searches (100k evaluations each) on its OWN
+  unsolved tasks, chosen where failures recur (highest density of similar unsolved tasks). A discovery is executed on
+  the 40 most similar earlier failures; it is promoted only if it verifies on one that did not propose it. Every
+  evaluation is charged.
+- Arms, same language and same investment rule: untrained (discoveries are not stored), exact, template, generalize.
+  Plus equal-compute untrained: the whole investment is spread over all tasks as extra per-task budget.
+- Primary: verified source tasks at positions 513-1071, paired; exact repeats of a stored program reported separately.
+- *Prediction:* generalize > template > exact ~ untrained on later tasks, and the difference is concentrated in tasks
+  whose solution uses the substrate.
+- *Falsifier:* generalize does not beat both untrained arms in both orders.
+
+---
+
+## Outcomes recorded so far (runs still computing are marked)
+
+**1a, main order, all 559 later positions, 1k evaluations (`later_L1_main.json`; remaining arms computing).**
+
+| arm | correct of 559 | of the 127 L1-verified | of the other 432 |
+|---|---|---|---|
+| E0, no memory | 14 | 12 | 2 |
+| E512 (trained on positions 1-512) | 84 | 79 | 5 |
+| innate prior + the same frozen 512-prefix read as counts | 84 | 78 | 6 |
+| exact L1 state rolled forward to the query | 91 | 86 | 5 |
+
+- E512 vs frozen-prefix reading: 84 vs 84, +11 / -11, 95% CI [-1.6, +1.8] pp clustered by family. **Prediction met:**
+  training on a prefix and reading the same prefix are equivalent at 1k, now on every later task, with prefix-only
+  scaling and equal access.
+- All arms get almost nothing outside the L1-verified subset (5-6 of 432): the subset is where the DSL reaches.
+
+**Selection among stored hypotheses (`conflicts.json`, prefix store, 559 later tasks).** A stored template fits the
+demonstrations of 84 tasks. The first one tried is right in 73. In the other 11 no stored alternative is right.
+- **Re-ranking stored candidates has zero headroom. It is dropped.**
+- 9 of the 11 wrong ones would be refuted by the permitted practice feedback (alternative supports), so revision by
+  counterexample is possible in practice but can only prevent wrong answers here, not create right ones.
+
+**Support acquisition in the Phase 7 synthetic read test.** With 5k evaluations the learner acquires 172 of the 480
+support programs (36%); 36 more fit the demonstrations but fail verification. With permuted outputs it acquires 0.
+Phase 7 used all 480 generator programs.
+
+**Defects of my own, fixed before their results were used**
+- A chained launch (`;` instead of `&&`) ran one comparison twice; 0 disagreements between duplicate rows.
+- Bit-equality was required of replayed network weights; they differ by 3e-14 (another CPU model). Tolerance 1e-9.
+- An empty store is falsy, so `store or Store()` detached it from the solver; all rows of the affected arms were deleted
+  and are being recomputed. Regression test added.

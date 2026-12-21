@@ -67,6 +67,9 @@ ARMS = {
     "E512+pre": {"slow": 512, "mem": "pre"}, "E0+rollmem": {"slow": 0, "mem": "roll"},
     "E0+rollmem_learned": {"slow": 0, "mem": "roll", "read": "learned"},
     "roll+rollmem": {"slow": "roll", "mem": "roll"},
+    # ordered templates of the same prefix, executed first (at most 40% of the budget), then the same base with the rest
+    "tpl>E0": {"slow": 0, "tpl": "template"}, "tpl>E512": {"slow": 512, "tpl": "template"},
+    "exact>E512": {"slow": 512, "tpl": "exact"}, "gen>E512": {"slow": 512, "tpl": "generalize"},
     # isolation: one phase, full budget, the same scale for every checkpoint
     "iso_E0": {"slow": 0, "alloc": "single"}, "iso_E128": {"slow": 128, "alloc": "single"},
     "iso_E512": {"slow": 512, "alloc": "single"},
@@ -116,9 +119,39 @@ def read_memory(pos: int, f: np.ndarray, arm: dict) -> tuple:
     return ev, {"n_mem": len(M), "mass": float(w.sum()), "near": [round(float(x), 3) for x in near]}
 
 
+def prefix_solver(kind: str):
+    """Store written from the L1 stream's verified prefix programs (positions <= 512), same content as "pre"."""
+    from swm2.sl.learner import StructureLearner, apply_success
+    from swm2.sl.solver import SolverConfig
+    from swm2.sl.store import color_roles
+    if kind not in _G.setdefault("solver", {}):
+        st = _G["stream"]
+        L = StructureLearner(SolverConfig(macro_share=0.0))
+        for p, t in st.corpus(1, 512):
+            task = st.S.task(st.tids[p - 1])
+            apply_success(L.store, kind, parse(t), task.uid, st.F[p - 1], color_roles(task), {"pos": p})
+        L.solver.scale = _G["scale"]
+        _G["solver"][kind] = L.solver
+    return _G["solver"][kind]
+
+
 def later_one(job):
     pos, arm, B = job["pos"], ARMS[job["arm"]], job["B"]
     st: Stream = _G["stream"]
+    used = 0
+    if arm.get("tpl"):
+        task = st.S.task(st.tids[pos - 1])
+        sv = prefix_solver(arm["tpl"])
+        sv.cache = {task.uid: {"budget": 10 ** 9, "found": []}}          # template phase only
+        A = sv.solve(task, B, feats=st.F[pos - 1])
+        used = A.spent["template"]
+        if A.expr is not None:
+            outs = st.S.test_outputs(st.tids[pos - 1])
+            ok = all(p is not None and p.shape == o.shape and bool((p == o).all()) for p, o in zip(A.preds, outs))
+            return {"solved": True, "correct": ok, "oracle": ok, "first": used, "evals": used, "cpu": round(A.cpu, 4),
+                    "shift": None, "via": "template"}
+        job = {**job, "B": B - used}
+        B = B - used
     slow = arm["slow"]
     E = max(512, last_boundary(pos)) if slow == "roll" else slow
     cache = _G.setdefault("L", {})
@@ -151,8 +184,8 @@ def later_one(job):
     finally:
         del L.phases_for
     sc = ws_run._score(rec, st.S.test_outputs(st.tids[pos - 1]))
-    return {"solved": rec["solved"], "correct": sc["correct_all"], "oracle": sc["oracle"], "first": rec["first_evals"],
-            "evals": rec["evals"], "cpu": round(rec["cpu"], 4), "shift": shift, **stats}
+    return {"solved": rec["solved"], "correct": sc["correct_all"], "oracle": sc["oracle"],
+            "first": None if rec["first_evals"] is None else rec["first_evals"] + used, "evals": rec["evals"] + used, "cpu": round(rec["cpu"], 4), "shift": shift, **stats}
 
 
 def build_globals(run: str):
@@ -194,7 +227,8 @@ def cmd_later(a):
 CONTRASTS = [("E512", "E0+pre"), ("E512", "E0"), ("E0+pre", "E0+pre_mismatch"), ("E0+pre_learned", "E0+pre"),
              ("E512+pre", "E512"), ("roll", "E0+rollmem"), ("roll+rollmem", "roll"),
              ("E0+rollmem_learned", "E0+rollmem"), ("roll", "E0+rollmem_learned"), ("E0+pre_uniform", "E0+pre"),
-             ("iso_E0+recent", "iso_E0"), ("iso_E128+recent", "iso_E128"), ("iso_E512+recent", "iso_E512")]
+             ("tpl>E512", "E512"), ("tpl>E512", "E0+pre"), ("tpl>E0", "E0+pre"), ("tpl>E512", "exact>E512"),
+             ("gen>E512", "tpl>E512"), ("iso_E0+recent", "iso_E0"), ("iso_E128+recent", "iso_E128"), ("iso_E512+recent", "iso_E512")]
 
 
 def cmd_later_report(a):
@@ -220,7 +254,7 @@ def cmd_later_report(a):
                     "shift_mean": float(np.mean([r["shift"] or 0 for r in rr]))}
                 if scope != "not L1-verified":
                     print(f"  {arm:20s} correct {s['correct']:3d} solved {s['solved']:3d} oracle {s['oracle']:3d} "
-                          f"cpu {s['cpu_s']:.0f}s mass {s['mass_median']:.2f} near {s['near1_median']:.2f} shift {s['shift_mean']:.2f}")
+                          f"cpu {s['cpu_s']:.0f}s evals {s['Mevals']:.2f}M med {s['median_evals_correct']:.0f} mass {s['mass_median']:.2f} near {s['near1_median']:.2f} shift {s['shift_mean']:.2f}")
             for x, y in CONTRASTS:
                 if x in rows and y in rows:
                     p = paired({q: r["correct"] for q, r in rows[x].items() if keep(q)},

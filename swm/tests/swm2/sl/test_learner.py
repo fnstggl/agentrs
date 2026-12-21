@@ -153,3 +153,8 @@ def test_cached_base_search_replays_exactly_for_every_smaller_budget():
                 b.solver.cache = {t.uid: rec}
                 x, y = a.solve(t, B, verify), b.solve(t, B, verify)
                 assert (x.expr, x.verified, x.evals, x.source) == (y.expr, y.verified, y.evals, y.source)
+
+
+def test_solver_keeps_the_store_it_was_given_even_when_empty():
+    L = StructureLearner()
+    assert L.solver.store is L.store

@@ -20,6 +20,7 @@ from p8common import P8, RES, Stream, paired
 
 from swm2.sl.learner import Policy, StructureLearner
 from swm2.sl.solver import SolverConfig
+from swm2.sl.templates import abstract
 from swm2.sl.substrate import rich_language
 from swm2.ws.data import TaskStore
 
@@ -34,12 +35,24 @@ ARMS = {
     "template+counts": (dict(macro_share=0.0), "template", True),
     "generalize": (dict(macro_share=0.0), "generalize", False),
 }
-CACHED = {"none", "exact", "template", "generalize"}     # their base search does not depend on the learner's state
+ARMS["hindsight (privileged)"] = (dict(macro_share=0.0), "template", False)
+CACHED = {"none", "exact", "template", "generalize", "hindsight (privileged)"}     # their base search does not depend on the learner's state
 
 
 def score(A, outs) -> bool:
     return A.preds is not None and all(p is not None and p.shape == o.shape and bool((p == o).all())
                                        for p, o in zip(A.preds, outs))
+
+
+class Hindsight(Policy):
+    """PRIVILEGED headroom diagnostic: writes only templates that the plain template arm later reused."""
+
+    def __init__(self, good: set):
+        super().__init__("template", "keep")
+        self.good = good
+
+    def on_success(self, S, A, ctx):
+        return "template" if abstract(A.expr)[0] in self.good else "ignore"
 
 
 def run_arm(job):
@@ -54,6 +67,9 @@ def run_arm(job):
                          lang=rich_language if lang == "rich" else None)
     if arm in CACHED:
         L.solver.cache = load_cache(lang, 5000 if B <= 5000 else 20000)
+    if arm.startswith("hindsight"):
+        with open(P8 / "stream" / f"{order}_template_B{B}.E1071.pkl", "rb") as g:      # written by this script
+            L.policy = Hindsight({h.tree for h in pickle.load(g)["store"].items if h.hits > 0})
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w") as f:
         for i, tid in enumerate(ids, 1):
@@ -122,7 +138,7 @@ def cmd_report(a):
                 s["verified_per_Meval"] = round(s["verified"] / max(1e-9, s["Mevals"]), 1)
                 print(f"{o} B{B} {arm:20s}", s)
             for x, y in (("template", "none"), ("template", "exact"), ("template", "counts"), ("template+fragments", "template"),
-                         ("template+counts", "template"), ("template+counts", "counts"), ("counts", "none"), ("generalize", "template"), ("generalize", "none"), ("generalize", "exact"), ("generalize", "counts"),
+                         ("template+counts", "template"), ("template+counts", "counts"), ("counts", "none"), ("hindsight (privileged)", "template"), ("generalize", "template"), ("generalize", "none"), ("generalize", "exact"), ("generalize", "counts"),
                          ("template", "L1 end to end"), ("template+counts", "L1 end to end")):
                 if x in R and y in R:
                     for m in ("verified", "correct"):
