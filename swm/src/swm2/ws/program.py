@@ -273,12 +273,15 @@ def context_heuristic(plist) -> dict:
 
 def enumerate_programs(demo_in, demo_out, test_in, grammar: Grammar, budget: int, colors=None,
                        patience: int | None = None, max_found: int = 200, max_level: int = 400,
-                       time_limit: float | None = None) -> SearchResult:
+                       time_limit: float | None = None, observe=None) -> SearchResult:
     """Bottom-up enumeration in increasing cost until `budget` evaluations are spent.
 
     An evaluation = computing one candidate sub-expression's values on all demo inputs (or a predicate's truth
     values for its deduplication signature). Returns every demo-consistent program found (distinct test
-    predictions), in the order found, with its log prior."""
+    predictions), in the order found, with its log prior.
+
+    observe: optional callback(expr, vals, lp, evals) called for every NEW (deduplicated, not demo-consistent)
+    Grid-typed candidate as it enters the bank. Analysis / next-generation learners only; None changes nothing."""
     t0 = time.process_time()
     reg = grammar.reg
     if colors is None:
@@ -405,6 +408,8 @@ def enumerate_programs(demo_in, demo_out, test_in, grammar: Grammar, budget: int
                             break
                         continue
                     seen[t].add(key)
+                    if observe is not None and t == "G":
+                        observe(expr, vals, lp, evals)
                 new[t].append(Entry(expr, vals, own, lp))
                 if evals >= budget:
                     stop = True

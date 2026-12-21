@@ -184,7 +184,8 @@ class WakeSleepLearner:
         spent, cpu = 0, 0.0
         for name, G, b in phases:
             res = enumerate_programs(task.demo_in, task.demo_out, task.test_in, G, b, colors=colors,
-                                     patience=cfg.patience, max_found=cfg.max_found, time_limit=cfg.time_limit)
+                                     patience=cfg.patience, max_found=cfg.max_found, time_limit=cfg.time_limit,
+                                     observe=getattr(self, "_observe", None))
             recs.append({"phase": name, "budget": b, "evals": res.evals, "first": res.first_evals,
                          "n_found": len(res.found), "cpu": res.cpu, "levels": res.levels})
             for f in res.found:
