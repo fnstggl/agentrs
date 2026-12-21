@@ -280,5 +280,19 @@ def rich_language(logw: dict | None = None) -> Language:
     return Language(extra=EXTRA, sigs=SIGS, logw=logw)
 
 
+# The substrate searched on its own: the base grid operations are left out, so that its programs do not compete with
+# every base program at the root. Same primitives, no task knowledge; the untrained learner uses the same queue.
+SUB_G = ("arrange", "pack", "paint", "erase")
+SUB_LOGW = {"x": 1.0, "p_true": 2.0, "d_ul": -1.0, "d_ur": -1.0, "d_dl": -1.0, "d_dr": -1.0, "LIT": 1.0, "p_and": -1.0}
+
+
+def substrate_language(logw: dict | None = None) -> Language:
+    L = Language(extra=EXTRA, sigs=SIGS, logw=dict(SUB_LOGW) if logw is None else logw)
+    for n in [n for n, p in L.prims.items() if (p.ret == "G" and n not in SUB_G) or p.ret in ("A", "O")
+              or any(a in ("A", "O") for a in p.args)]:
+        del L.prims[n]
+    return L
+
+
 # checked at import: the substrate never shadows a base primitive
 assert not set(EXTRA) & set(PRIMS)

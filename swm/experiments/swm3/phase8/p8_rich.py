@@ -15,18 +15,18 @@ import numpy as np
 
 import p8common as C
 from p8common import P8, RES, Stream, paired
-from p8_base import load_cache
+from p8_base import load_two_queues
 
 from swm2.sl.learner import Policy, StructureLearner, apply_success
 from swm2.sl.solver import Attempt, SolverConfig, base_record
 from swm2.sl.store import color_roles
-from swm2.sl.substrate import EXTRA, rich_language
+from swm2.sl.substrate import EXTRA, rich_language, substrate_language
 from swm2.ws.data import TaskStore
 from swm2.ws.program import names, to_str
 
 B, DEEP, EVERY, N_DEEP, REPLAY = 5000, 100000, 64, 2, 40
 ARMS = {"untrained": "ignore", "exact": "exact", "template": "template", "generalize": "generalize"}
-DEEPF = P8 / f"deep_rich_B{DEEP}.jsonl"
+DEEPF = P8 / f"deep_sub_B{DEEP}.jsonl"
 
 
 def deep_record(task) -> dict:
@@ -36,7 +36,7 @@ def deep_record(task) -> dict:
             r = json.loads(l)
             if r["uid"] == task.uid:
                 return r
-    r = {"uid": task.uid, **base_record(task, rich_language(), DEEP)}
+    r = {"uid": task.uid, **base_record(task, substrate_language(), DEEP)}
     with DEEPF.open("a") as f:
         fcntl.flock(f, fcntl.LOCK_EX)
         f.write(json.dumps(r) + "\n")
@@ -75,7 +75,7 @@ def run_arm(job):
     S = TaskStore()
     ids = Stream(order, S).tids
     L = StructureLearner(SolverConfig(macro_share=0.0), Policy(ARMS[arm], "keep"), lang=rich_language)
-    cache = load_cache("rich", B)
+    cache = load_two_queues()
     L.solver.cache = cache
     tasks, unsolved, tried = [], [], set()
     with path.open("w") as f:

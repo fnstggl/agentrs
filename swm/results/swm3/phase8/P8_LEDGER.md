@@ -216,3 +216,26 @@ Phase 7 used all 480 generator programs.
 - Bit-equality was required of replayed network weights; they differ by 3e-14 (another CPU model). Tolerance 1e-9.
 - An empty store is falsy, so `store or Store()` detached it from the solver; all rows of the affected arms were deleted
   and are being recomputed. Regression test added.
+
+**3A outcome, stored structure end to end (5k evaluations per task, own experience only, `stream_structure_B1000_5000.json`).**
+
+| verified of 1,071 | none | exact | template | generalize (typed holes) | hindsight writer (privileged) |
+|---|---|---|---|---|---|
+| main | 112 | 115 | 119 | 126 | 121 |
+| shuffled | 112 | 116 | 127 | 125 | 128 |
+
+- Templates beat no learning by +7 (p = 0.09) and +15 (p = 0.0003); typed holes by +14 and +13. At 1k nothing helps
+  (35 vs 36-37): the learner's own discoveries at 1k are too few and too easy to be worth reusing.
+- **Writer headroom on the real stream: a privileged hindsight writer adds +2 / +1 tasks (0.1-0.2%) and saves under
+  0.1% of evaluations. The pre-registered stop rule (2% / 10%) fires: no learned writer is trained on this stream.**
+- Comparison with counts and with L1 end to end at 5k: computing.
+
+**3B-0 outcome: the reach gate FAILED as configured.** 0 of 54 unsolved tasks at 20k with the rich language in one
+queue (stopped early). Per the stop rule the substrate setup changed before any learning claim: substrate programs are
+now searched in their own queue, interleaved evaluation for evaluation with the base queue under ONE budget. The
+untrained learner has the same queues. In a first check on 14 source tasks chosen by generator action (diagnostic) the
+substrate queue finds `arrange(sort(objects, key), direction)` from scratch after about 1,500 evaluations in 4 of them.
+**This reach comes from hand-added language and engineering, not from learning.**
+
+**3B-1 as revised (before the run).** Budget 5k per task over both queues; investments are 100k-evaluation searches in
+the substrate queue. Arms, primary outcome and falsifier are unchanged.

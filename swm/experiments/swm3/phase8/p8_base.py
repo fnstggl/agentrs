@@ -12,7 +12,7 @@ from p8common import P8, run_jobs
 
 from swm2.sl.enum import Language
 from swm2.sl.solver import base_record
-from swm2.sl.substrate import rich_language
+from swm2.sl.substrate import rich_language, substrate_language
 from swm2.ws.data import TaskStore
 
 _G: dict = {}
@@ -28,7 +28,8 @@ def tasks_of(S, name):
 def one(j):
     S = _G["S"]
     t = S.task(j["tid"], with_alt=_G["alt"])
-    return {"uid": t.uid, **base_record(t, rich_language() if j["lang"] == "rich" else Language(), j["B"])}
+    lang = {"rich": rich_language, "sub": substrate_language, "base": Language}[j["lang"]]()
+    return {"uid": t.uid, **base_record(t, lang, j["B"])}
 
 
 def load_cache(lang, B, name="EXPERIENCE") -> dict:
@@ -37,6 +38,23 @@ def load_cache(lang, B, name="EXPERIENCE") -> dict:
         r = json.loads(l)
         out[r["uid"]] = {k: r[k] for k in ("budget", "evals", "found", "cpu")}
     return out
+
+
+def interleave(a: dict, b: dict, budget: int) -> dict:
+    """Two queues sharing one budget evaluation by evaluation: a program found after e evaluations of its queue costs
+    2e in total. Exact for every budget up to twice the shorter record; stops at the first verified program."""
+    fs = sorted([(2 * e, i, t, g) for i, r in enumerate((a, b)) for e, t, g in r["found"]], key=lambda x: x[:2])
+    out = []
+    for e, _, t, g in fs:
+        out.append((e, t, g))
+        if g:
+            break
+    return {"budget": min(budget, 2 * min(a["budget"], b["budget"])), "found": out}
+
+
+def load_two_queues(budget: int = 10000, name: str = "EXPERIENCE") -> dict:
+    a, b = load_cache("base", 5000, name), load_cache("sub", 10000, name)
+    return {u: interleave(a[u], b[u], budget) for u in a}
 
 
 if __name__ == "__main__":

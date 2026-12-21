@@ -50,3 +50,21 @@ def test_the_generic_search_finds_a_mask_program():
     ys = [L.run(parse("(erase x (m_few (m_objs x s_cc4 p_true) i2))"), x) for x in xs]
     r = search(xs[:3], ys[:3], xs[3:], L, 20000, accept=lambda e, p: np.array_equal(p[0], ys[3]))
     assert r.accepted is not None
+
+
+def test_two_queues_share_one_budget_exactly():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "experiments/swm3/phase8"))
+    from p8_base import interleave
+    a = {"budget": 100, "found": [(10, "x1", False), (40, "x2", True)]}
+    b = {"budget": 200, "found": [(15, "y1", True), (20, "y2", False)]}
+    r = interleave(a, b, 1000)
+    assert r["budget"] == 200 and r["found"] == [(20, "x1", False), (30, "y1", True)]
+
+
+def test_substrate_queue_has_no_base_grid_operations():
+    from swm2.sl.substrate import SUB_G, substrate_language
+    L = substrate_language()
+    assert {n for n, p in L.prims.items() if p.ret == "G"} == set(SUB_G)
+    assert "arrange" not in dsl.PRIMS
