@@ -360,3 +360,70 @@ with E in both:
 
 **The relevance effect replicates.** Retrieval minus mismatched retrieval is positive in all 12 cells (both orders,
 three checkpoints, two budgets) and shrinks with E: +31 / +21 / +11 (main, 1k) and +32 / +19 / +11 (shuffled, 1k).
+
+### L1. Level D on EVAL_C, locked fast learner (main order; correct out of 40 at 5k; K = 0 / 4 / 8 / 16)
+
+| E | fast, relevant practice | fast, other concept's practice | fast, permuted feedback | headroom (13 − K = 0) |
+|---|---|---|---|---|
+| 0 | 5 / 10 / 11 / 12 | 5 / 9 / 9 / 10 | 5 / 5 / 5 / 5 | 8 |
+| 128 | 8 / 8 / 8 / 8 | 8 / 8 / 8 / 8 | 8 / 8 / 8 / 8 | 5 |
+| 512 | 10 / 10 / 10 / 10 | 10 / 10 / 10 / 10 | 10 / 10 / 10 / 10 | 3 |
+| 1071 | 11 / 11 / 11 / 10 | 11 / 11 / 11 / 11 | 11 / 11 / 11 / 11 | 2 |
+
+**G(E)** (the original WS4 statistic, in tasks): E0 +5.25, E128 0, E512 0, E1071 −0.25.
+- **G(1071) − G(0) = −5.5 tasks (−0.14).**
+- T(1071, 16) is −1 against other-concept practice and −1 against permuted feedback.
+- **Pre-registered L1 verdict: improved acquisition NOT supported** (as predicted).
+- K = 0 equals L1 at every E (8, 10 and 11 match the committed L1 frozen evaluations at 5k).
+
+**E128 is the informative row.** It has 5 tasks of headroom and the fast learner gains nothing from 16 relevant practice
+tasks. Its practice programs are verified and enter the fast state, but they carry no information that moves these
+queries. The E0 gain is generic: other-concept practice gives most of it.
+
+### L1, shuffled-order replicate (E0 is the same empty learner in both orders)
+
+| E | fast, relevant practice | fast, other concept's practice | fast, permuted feedback |
+|---|---|---|---|
+| 128 | 5 / 5 / 5 / 6 | 5 / 6 / 6 / 6 | 5 / 5 / 5 / 5 |
+| 512 | 9 / 9 / 9 / 9 | 9 / 9 / 9 / 10 | 9 / 9 / 9 / 9 |
+| 1071 | 9 / 9 / 10 / 10 | 9 / 9 / 9 / 9 | 9 / 9 / 9 / 9 |
+
+- **G (shuffled):** E128 +0.25, E512 0, E1071 +0.63. G(1071) − G(0) = −4.6 tasks.
+- **T(1071, 16)** is +1 against both controls in this order and −1 in the main order. **Not robust to order.**
+- **Locked L1 verdict (both orders): not supported.**
+
+---
+
+## Cycle 5: growing the representation during practice (teacher-assisted invention in Level D; agent-built, verified here)
+
+**Design.** `ng_inv_leveld.py` plus the sandboxed `ws/practice_box.py`:
+- K = 32 practice tasks per concept, invention rounds every 8 (design v3, probation on);
+- frozen EVAL_C evaluation after K = 0 / 8 / 16 / 32;
+- ledger group `p6lvd`, cap $3; the teacher only ever sees practice tasks.
+
+**Conditions.**
+- **(a)** experienced: `inv_main` E1071, with 23 primitives, invention on;
+- **(b)** fresh E0, invention on;
+- **(c)** = (a) with invention off;
+- **(d)** = (a) practising on another concept (teacher help without relevant practice).
+
+EVAL_C correct out of 40 (verified here from the raw scored files):
+
+| condition | K = 0, 5k / 20k | K = 8 | K = 16 | K = 32 | spend |
+|---|---|---|---|---|---|
+| (a) experienced + invention | 7 / 9 | 9 / 11 | 11 / 11 | 12 / 12 | $0.316 |
+| (b) fresh + invention | 5 / 10 | 7 / 10 | 10 / 11 | 11 / 11 | $0.330 |
+| (c) experienced, invention off | 7 / 9 | 9 / 11 | 11 / 11 | 12 / 12 | $0 |
+| (d) experienced + invention, other concept's practice | 7 / 9 | 10 / 11 | 9 / 11 | 9 / 11 | $0.323 |
+
+- **The teacher added nothing net:** (a) equals (c) in every cell.
+  - The only query-level differences are at TopBottom3D, K = 32: one previously never-solved query became correct
+    through the practice-invented primitive `n23`, and one other query lost its ranking.
+- **The practice gain is relevant practice without invention:** (a) − (d) = +3 at K = 32 and 5k.
+- **(a) vs (b): no clear evidence that experience accelerates teacher-assisted acquisition.** Gains from K = 0 to 32
+  are +5 vs +6 at 5k, with the same teacher spend; final totals differ by one.
+- **Adopted practice primitives rarely fire on later practice tasks.** The inherited 18-entry probation pool gave 0 hits
+  over about 1,580 checks.
+- **Audit (done here).** All 457 task handles in teacher requests are practice tasks. None of the 352 model calls
+  contains an EVAL_C handle. The agent also checked that no distinctive EVAL_C grid block appears in any prompt.
+- Total spend $0.98 (ledger group p6lvd).

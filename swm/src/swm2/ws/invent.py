@@ -1161,11 +1161,14 @@ def restore(L, name, old_logw) -> None:
 
 
 def gate_proposal(L, invset: InventionSet, prop: dict, cluster_idx: list, tasks: dict, Z: np.ndarray,
-                  gcfg: GateCfg, round_: int, E: int, log=print, probation: bool = False) -> tuple:
+                  gcfg: GateCfg, round_: int, E: int, log=print, probation: bool = False,
+                  wide_pool: list | None = None) -> tuple:
     """Run the adoption gate for one proposal. Returns (verdict dict, {memory index: new wake record} for the tasks
     that become verified-solved by the adopted primitive (empty unless adopted)). On adoption the primitive stays
     installed and is added to invset; otherwise the process state is restored exactly. With probation=True a
-    candidate verified on exactly 1 failed task enters the probation pool (verdict 'probation')."""
+    candidate verified on exactly 1 failed task enters the probation pool (verdict 'probation'). wide_pool: the
+    memory indices the wide stage may search (default None: all of memory, the stream design; the practice mode of
+    the Level D protocol passes the practice tasks only)."""
     t0, w0 = time.process_time(), time.time()
     v = {"pid": str(prop.get("pid", "")), "verdict": "rejected", "reason": "", "name": None,
          "args": list(prop.get("args") or []), "ret": prop.get("ret"), "dyn": None,
@@ -1228,7 +1231,8 @@ def gate_proposal(L, invset: InventionSet, prop: dict, cluster_idx: list, tasks:
                                       tasks)
     cpu += c1
     if new:
-        failed = [i for i in range(len(mem)) if not mem[i]["solved"] and i not in set(cluster_idx)]
+        failed = [i for i in (range(len(mem)) if wide_pool is None else wide_pool)
+                  if not mem[i]["solved"] and i not in set(cluster_idx)]
         wide = nearest(Z, list(cluster_idx), failed, gcfg.wide_n)
         out = forkmap(lambda i: wake_record(L, tasks[mem[i]["uid"]], gcfg.wide_budget), wide, workers=gcfg.workers,
                       timeout=gcfg.task_timeout)
