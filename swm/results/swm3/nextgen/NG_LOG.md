@@ -211,3 +211,94 @@ fitted on the same chronological episodes on top of the learned kernel. Bits sav
 
 The Dirichlet posterior already shrinks by evidence mass. A learned gate has nothing left to add here, and a simpler
 method matches it, so it is rejected.
+
+### 2g. Does representation growth get cheaper with experience? (existing invention logs; no new spend)
+
+| invention run | proposals | adopted | $ | $ per adoption |
+|---|---|---|---|---|
+| main, E ≤ 512 | 64 | 16 | 0.345 | 0.022 |
+| main, E > 512 | 68 | 7 | 0.375 | 0.054 |
+| shuf, E ≤ 512 | 64 | 13 | 0.354 | 0.027 |
+| shuf, E > 512 | 68 | 7 | 0.415 | 0.059 |
+
+- **Teacher-assisted capability acquisition shows diminishing returns, not compounding.** Cost per adopted primitive
+  roughly doubles in the second half.
+- **Competing explanation:** the remaining failures are harder. These logs cannot separate that from a lack of
+  compounding.
+
+### 2h. Near-miss decomposition (`ng_residual.py`): discarded
+
+The test takes a strong near-miss c as an intermediate state and searches for a repair r with r[x := c] consistent.
+On the 200 failed experience tasks, both arms use 4,000 evaluations in total:
+
+| method (4,000 evaluations each) | correct | of which only by this method |
+|---|---|---|
+| plain search | 22 | 21 |
+| 2,000 search + 2 near-misses × 1,000 repair | 3 (all verified on alternative supports) | 2 |
+
+Near-misses are poor intermediate states in this DSL. Combined with 2c, a failed search's partial agreement is not a
+productive learning signal here.
+
+### 2i. The dual-timescale learner on the full experience stream (`ng_stream.py`; same schedule, budget 20k)
+
+| 1,071-task stream, main order | solved | verified | selected program test-correct |
+|---|---|---|---|
+| L1 (slow only) | 309 | **259** | **246** |
+| L1 + fast retrieval in the conditioned phase | 295 | 242 | 233 |
+
+- The two overlap on 236 verified tasks. The fast stream found 6 tasks L1 did not, and lost 23 that L1 found.
+- By stream segment (verified, fast vs L1): positions 1–256: 57 vs 59; 257–512: 68 vs 73; 513–1071: 117 vs 127.
+- **At a generous budget the fast path does not help acquisition, and displaces some solutions the recognizer would
+  have found.** This is the same crowding mechanism seen with invention: retrieval evidence pulls the conditioned
+  phase toward similar-looking tasks' operations.
+- The difference (−17 verified) is at the edge of the order-to-order variance between L1's two orders (13).
+- The fast path's value is tight-budget efficiency (2b), not coverage. A protected allocation (the fast posterior as
+  its own phase inside the same total budget) would avoid displacing the slow phases. Coverage at 20k is
+  reach-limited regardless.
+
+---
+
+## Cycle 3: the fast learner on Level D, and the failed-feedback test (`ng_leveld.py`, run `d2`)
+
+The slow learner is frozen; the fast state is built online from the K support tasks (each support task is searched
+at 20k with the current fast state). Query budget 5k; correct out of 40.
+
+| variant | E0: K = 0 / 4 / 16 / 32 | E1071: K = 0 / 4 / 16 / 32 |
+|---|---|---|
+| fast, relevant practice | 5 / 10 / 12 / 12 | 11 / 11 / 10 / 11 |
+| fast, other concept's practice | 5 / 9 / 10 / 9 | 11 / 11 / 11 / 11 |
+| fast + near-miss evidence from failed practice | 5 / 12 / 12 / 12 | 11 / 11 / 10 / 11 |
+| fast, **permuted feedback** (same inputs, outputs given to the wrong inputs) | 5 / 5 / 5 / 5 | 11 / 11 / 11 / 11 |
+| fast + near-miss, permuted feedback | 5 / 5 / 5 / 5 | 11 / 11 / 11 / 11 |
+| slow learner (wake + sleep), permuted feedback | 5 / 7 / 8 / 6 | 11 / 9 / 10 / 11 |
+| retrieval over the slow learner's own memory, no practice | 5 (empty) | 10 / 10 / 10 / 10 |
+| equal-compute search (query budget + K × 20k / 10) | 5 / 7 / 12 / 12 | 11 / 11 / 11 / 11 |
+
+The slow learner's true-feedback curve, from `d1`, is E0: 5 / 5 / 7 / 8 and E1071: 11 / 10 / 10 / 11 at K = 0 / 4 / 8 / 16.
+
+**Failed-feedback test (identical learners and inputs, different feedback).**
+- **The slow learner's E0 practice gain does not depend on the feedback.** Permuted outputs give 8 at K = 16, the same
+  as true outputs.
+  - With permuted feedback nothing is solved, so the change comes from dreams over the practice tasks' INPUT grids.
+  - The internal trace confirms it: no corpus additions, yet a different recognizer.
+- **The fast learner's gain depends entirely on correct feedback.** Permuted feedback leaves it flat at 5.
+- Near-miss evidence adds +2 at K = 4 only. Under permuted feedback it neither helps nor hurts.
+
+**Support vs controls.**
+- **E0:** relevant minus other-concept practice is +1 / +2 / +3 (K = 4 / 16 / 32).
+  - At K ≥ 16, equal-compute search does as well (12).
+  - At K = 4 the fast learner beats it, 10 vs 7.
+- **E1071:** nothing moves, not even 14× more search compute.
+
+**Per concept** (E0 fast, K = 32 / known DSL-correct ceiling): FilledNotFilled 1 / 2, HorizontalVertical 4 / 4,
+SameDifferent 6 / 6, TopBottom3D 1 / 1.
+- The E0 fast learner reaches 12 of the 13 queries ever solved in the DSL; the E1071 slow learner sits at 11.
+- The only concept-specific gain over other-concept practice is SameDifferent (6 vs 3), and equal-compute search
+  matches it.
+
+**Reading.**
+- On EVAL_C, Level D is bounded by the representation ceiling (13 / 40), reached by several routes: experience,
+  practice and compute.
+- T(E, K) cannot grow with E there: E1071 has 2 tasks of headroom and E0 has 8, of which the fast learner takes 7.
+- This environment cannot measure learning-to-learn. The controlled environment (cycle 4) and growth of the
+  representation (cycle 5) are the remaining tests.

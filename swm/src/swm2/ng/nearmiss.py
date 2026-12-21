@@ -55,9 +55,9 @@ def trivial_scores(xs, ys) -> dict:
 class NearMissCollector:
     """Callback for enumerate_programs(observe=...): keeps the best-scoring non-consistent Grid candidates."""
 
-    def __init__(self, demo_in, demo_out, keep: int = 64, margin: float = 0.05):
+    def __init__(self, demo_in, demo_out, keep: int = 64, margin: float = 0.05, keep_vals: bool = False):
         self.xs, self.ys = list(demo_in), list(demo_out)
-        self.keep, self.margin = keep, margin
+        self.keep, self.margin, self.keep_vals = keep, margin, keep_vals
         tr = trivial_scores(self.xs, self.ys)
         self.floor = max(v[0] for v in tr.values())
         self.trivial = tr
@@ -74,7 +74,7 @@ class NearMissCollector:
         sc = float(np.mean(ss))
         if sc < self.floor + self.margin or sc <= self._min:
             return
-        self.items.append((sc, mn, evals, lp, expr))
+        self.items.append((sc, mn, evals, lp, expr) + ((vals,) if self.keep_vals else ()))
         if len(self.items) > 4 * self.keep:
             self.items.sort(key=lambda r: (-r[0], -r[3]))
             self.items = self.items[:self.keep]
