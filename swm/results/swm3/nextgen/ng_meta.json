@@ -1,0 +1,76 @@
+{
+ "n_train_families": 120,
+ "n_test_families": 60,
+ "n_train_episodes": 600,
+ "n_test_episodes": 300,
+ "synthetic_test": {
+  "none": {
+   "bits": 25.72186593216006,
+   "saved_vs_none": 0.0
+  },
+  "uniform": {
+   "bits": 17.81867302358,
+   "saved_vs_none": 7.903192908580062
+  },
+  "oracle": {
+   "bits": 13.028774520440571,
+   "saved_vs_none": 12.693091411719491
+  },
+  "fixed": {
+   "bits": 22.12287524091424,
+   "saved_vs_none": 3.598990691245819
+  },
+  "meta": {
+   "bits": 15.276843303363343,
+   "saved_vs_none": 10.44502262879672,
+   "theta": {
+    "tau": 1.0,
+    "a": 0.5,
+    "features_zeroed": 35
+   }
+  },
+  "meta_shuf": {
+   "bits": 23.84663157860729,
+   "saved_vs_none": 1.8752343535527696
+  },
+  "real": {
+   "bits": 21.558497830775238,
+   "saved_vs_none": 4.163368101384823
+  },
+  "meta_curve": {
+   "0.1": {
+    "n_episodes": 60,
+    "bits": 16.198912076422612,
+    "saved_vs_none": 9.522953855737448
+   },
+   "0.3": {
+    "n_episodes": 180,
+    "bits": 15.253561336406749,
+    "saved_vs_none": 10.46830459575331
+   },
+   "1.0": {
+    "n_episodes": 600,
+    "bits": 15.276843303363343,
+    "saved_vs_none": 10.44502262879672
+   }
+  }
+ },
+ "real_transfer": {
+  "fixed_real_default": {
+   "bits_fast": 13.584872328671539,
+   "saved": 8.280532901385607
+  },
+  "synthetic_meta": {
+   "bits_fast": 13.47943574854867,
+   "saved": 8.385969481508475
+  },
+  "synthetic_meta_shuf": {
+   "bits_fast": 15.332176664339226,
+   "saved": 6.533228565717917
+  },
+  "real_meta": {
+   "bits_fast": 11.9256312846239,
+   "saved": 9.939773945433247
+  }
+ }
+}

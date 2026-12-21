@@ -452,3 +452,127 @@ displaced, only delayed.
 - It does not remove the trade-off at the needed budget, which is by definition the minimum the slow schedule needed,
   so any reallocation of the same budget costs tasks there.
 - At 5k it is free.
+
+---
+
+## Cycle 7: controlled environment with real shared latent structure (Milestone 2; `ng/synth.py`, `ng_synth.py`)
+
+**Families over the base DSL** (agent-built; verified here from the summary file):
+- **template:** one latent program; colours, directions and constants are re-sampled per task.
+- **compose:** a shared pool of 3–4 operations; each task is a different composition.
+- **negative:** independent programs matched in size and difficulty.
+
+**Tasks.** Every task is innate-hard: the innate grammar at 5k finds no correct program. Every task is also
+identifiable: its own-program oracle grammar selects a correct program at 5k. Inputs come from real EXPERIENCE input
+grids.
+
+**Scale.** 11–12 families per kind, 8 support and 5 query tasks per family. Query budget 5k; correct queries out of
+55 / 55 / 60; K = 0 / 1 / 2 / 4 / 8.
+
+| kind, E | fast, no kernel | fast, feature kernel | fast, other family's support | slow learner, relevant (wake + sleep) | slow, sham |
+|---|---|---|---|---|---|
+| template, E0 | 0 / **13** / 13 / 13 / 16 | 0 / 13 / 13 / 13 / 16 | 0 / 0 / 0 / 0 / 0 | 0 / 11 / 13 / 20 / 22 | 0 / 0 / 0 / 0 / 0 |
+| template, E1071 | 2 / 7 / 15 / 16 / **21** | 2 / 3 / 4 / 5 / 11 | 2 / 2 / 2 / 2 / 3 | 2 / 2 / 5 / 8 / 16 | 2 / 4 / 2 / 2 / 3 |
+| compose, E0 | 0 / 9 / 12 / 18 / **25** | 0 / 9 / 11 / 16 / 25 | 0 / 2 / 3 / 2 / 3 | 0 / 12 / 11 / 12 / 14 | 0 / 0 / 0 / 0 / 0 |
+| compose, E1071 | 3 / 5 / 5 / 13 / **22** | 3 / 3 / 3 / 4 / 6 | 3 / 4 / 4 / 3 / 3 | 3 / 4 / 7 / 10 / 9 | 3 / 4 / 5 / 4 / 5 |
+| negative, E0 | 0 / 1 / 1 / 0 / 0 | 0 / 1 / 1 / 0 / 0 | 0 / 0 / 0 / 3 / 2 | 0 / 6 / 3 / 2 / 5 | 0 / 0 / 0 / 0 / 0 |
+| negative, E1071 | 5 / 5 / 3 / 4 / 4 | 5 / 5 / 5 / 5 / 5 | 5 / 5 / 5 / 5 / 4 | 5 / 6 / 6 / 3 / 4 | 5 / 7 / 6 / 2 / 5 |
+
+**Milestone 2: rapid adaptation where shared latent structure exists is demonstrated.**
+- The fast learner goes from 0 to 13 / 55 after ONE support task on template families, and to 25 / 55 by K = 8 on
+  compose families.
+- The negative control and other-family support give nothing.
+- The slow learner also adapts, more slowly on compose families (14 vs 25 at K = 8).
+
+**Learning-to-learn on the same families (E1071 vs E0): not shown.** Fast learner without kernel, K = 8 gain over
+other-family support:
+
+| kind | E0 | E1071 |
+|---|---|---|
+| template | +16 | +18 |
+| compose | +22 | +19 |
+
+Mixed sign; E1071 starts from 2–3 rather than 0.
+
+**Plasticity suppressed by accumulated experience: a found failure mode.** At E1071 the feature kernel retrieves almost
+nothing (mean evidence mass 0.004–0.09, against 0.2–1.7 at E0):
+- the kernel scales features by the slow recognizer's training statistics;
+- on novel tasks every distance looks large, so retrieval is switched off by what was learned before;
+- result at K = 8: template 11 vs 21 without the kernel; compose 6 vs 22.
+
+## Cycle 8: meta-learning WHICH experience transfers (Milestone 3; `ng_meta.py`, unknown context boundaries)
+
+**Setup.**
+- Episodes: the support is 2 tasks from each of 4 families, shuffled and unlabelled; the query comes from one of them.
+- The read rule (kernel scale per feature, τ, a) is meta-trained on 600 episodes from 120 TRAINING families (seed 21).
+- Test: 300 episodes from 60 held-out families (seed 22).
+- Base: the innate prior. Metric: bits of the query's true program.
+
+| read rule | bits | saved |
+|---|---|---|
+| none | 25.72 | 0 |
+| hand-set feature kernel | 22.12 | 3.60 |
+| uniform over all 8 supports (local learner, no relevance) | 17.82 | 7.90 |
+| **meta-trained** | **15.28** | **10.45** |
+| meta-trained on shuffled query programs (control) | 23.85 | 1.88 |
+| rule learned on real experience (cycle 2) | 21.56 | 4.16 |
+| oracle boundary (only the target family's supports) | 13.03 | 12.69 |
+
+Meta-training curve (bits saved): 60 episodes 9.52; 180 episodes 10.47; 600 episodes 10.45. It saturates at about
+180 episodes.
+
+- **The meta-trained rule beats the fixed rule, the uniform local learner and the shuffled-label control.** It
+  recovers about half of the gap between uniform and oracle-boundary.
+
+**Synthetic-to-real transfer: none beyond the hand-set default.** On the 127 real later-task queries (E0 base, all
+memory), bits saved:
+
+| read rule | bits saved |
+|---|---|
+| synthetic-trained | 8.39 |
+| real-data default | 8.28 |
+| synthetic-trained on shuffled programs | 6.53 |
+| real-trained | 9.94 |
+
+- In the other direction, the real-trained rule is poor on synthetic families (4.16 saved).
+- **The learned "which experience transfers" is domain-specific feature relevance, not a general acquisition
+  strategy.**
+
+### Cycle 7, continued: learning from FAILED support tasks in the controlled environment
+
+The agent added `fast_nm`: near-miss evidence from failed support searches, kernel none, one program-equivalent per
+failed support. Verified here from `ng_synth_summary.json`. Correct out of 55 at K = 0 / 1 / 2 / 4 / 8; "seen" = queries
+whose exact program was among the supports.
+
+| kind, E | fast, verified programs only | fast + near-miss evidence | + near-miss, other family's support |
+|---|---|---|---|
+| template, E0 | 0 / 13 / 13 / 13 / 16 (13 seen) | 0 / 20 / 20 / 30 / **35** (24 seen) | 0 / 0 / 0 / 0 / 1 |
+| template, E1071 | 2 / 7 / 15 / 16 / 21 (12 seen) | 2 / 8 / 18 / 24 / **33** (22 seen) | 2 / 2 / 2 / 2 / 2 |
+| compose, E0 | 0 / 9 / 12 / 18 / 25 (all unseen compositions) | 0 / 17 / 28 / 34 / **45** | 0 / 5 / 4 / 4 / 4 |
+| compose, E1071 | 3 / 5 / 5 / 13 / 22 | 3 / 13 / 22 / 35 / **45** | 3 / 3 / 2 / 2 / 1 |
+| negative, E0 | 0 / 1 / 1 / 0 / 0 | 0 / 4 / 3 / 5 / 4 | 0 / 2 / 2 / 3 / 1 |
+| negative, E1071 | 5 / 5 / 3 / 4 / 4 | 5 / 4 / 2 / 3 / 3 | 5 / 3 / 1 / 1 / 1 |
+
+- **Where real shared structure exists, failed support tasks ARE informative.** Near-miss evidence:
+  - roughly doubles transfer: compose 25 → 45 of 55, with every query a composition never seen in support;
+  - verifies more support tasks: 126 / 272 vs 74 / 272 at E0;
+  - only helps when the support is relevant: irrelevant near-miss evidence of the same mass gives nothing.
+- **This revises the real-data verdict.** In cycles 2c and 2h, on real experience, near-miss evidence was no better
+  than equal-compute search within a task. In cycle 3 it added only +2 at K = 4 on EVAL_C. The difference is not the
+  mechanism but the environment: on real data the failed tasks rarely share structure with what follows.
+- **Bootstrapping is the gate.** Within a family, transfer is all-or-nothing until one support task is solved.
+  Near-miss evidence breaks that deadlock.
+- **Still no learning-to-learn.** K = 8 gain over irrelevant near-miss evidence:
+
+| kind | E0 | E1071 |
+|---|---|---|
+| template | +34 | +31 |
+| compose | +41 | +44 |
+
+  The slow learner's T shrinks from E0 to E1071: template +22 → +13, compose +14 → +4. That is dilution of 8 new
+  programs among 1,071 memories.
+- **The slow path forgets within an episode; the fast path does not.** The slow learner loses compose queries it had
+  solved at smaller K (5 at E0, 8 at E1071). The fast learner never loses one as K grows.
+- **Limitation.** Most template gains are on exactly-seen parameterisations (24 of 35 at E0). The unigram Dirichlet
+  learns constant VALUES as content, not as slots. A slot-aware update is a natural next step.
+- **Not run:** 20k queries, E128 / E512, and an equal-compute search control for `fast_nm`.
