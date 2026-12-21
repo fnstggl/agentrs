@@ -18,8 +18,7 @@ just the efficiency of its search?
   - Their defaults are unchanged, and tests show K = 0 identity is exact.
 - **Model spend in this phase:** $0.98 (ledger group p6lvd: teacher-assisted invention). The session total is $90.77
   of the $146 cap; no limit was changed.
-- **Tests:** 103 pass in `tests/swm2/ws` and `tests/swm2/ng`, excluding `test_synth.py`; the full `tests/swm2/ng` folder
-  (10 tests, including `test_synth.py`) also passes.
+- **Tests:** 108 pass (`tests/swm2/ws` and `tests/swm2/ng`).
 
 ## What was built
 
