@@ -576,3 +576,18 @@ whose exact program was among the supports.
 - **Limitation.** Most template gains are on exactly-seen parameterisations (24 of 35 at E0). The unigram Dirichlet
   learns constant VALUES as content, not as slots. A slot-aware update is a natural next step.
 - **Not run:** 20k queries, E128 / E512, and an equal-compute search control for `fast_nm`.
+
+### Cycle 8, search validation (`ng_meta_search.py`; the same 300 held-out episodes, budget 5k, correct)
+
+| read rule | template (150) | compose (150) | total (300) |
+|---|---|---|---|
+| none (innate) | 41 | 74 | 115 |
+| hand-set kernel | 79 | 87 | 166 |
+| uniform over all 8 supports | 111 | 108 | 219 |
+| **meta-trained** | **129** | **114** | **243** |
+| oracle boundary | 138 | 121 | 259 |
+
+- **Confirmed in search.** The meta-trained read rule beats the uniform local learner by +24 and recovers 60% of the
+  uniform-to-oracle gap.
+- These test families were generated without the difficulty filter (`check="none"`), so the innate grammar already
+  solves 115.
