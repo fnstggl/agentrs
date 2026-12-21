@@ -56,7 +56,8 @@ def one(job):
     L = _L
     st = FA.FastState()
     if variant != "slow":
-        mem = [m for m in _MEM if m["pos"] < q["pos"]]
+        lo = _A.q0 if variant == "fast_recent" else 0      # recent: only experience after the slow checkpoint window
+        mem = [m for m in _MEM if lo <= m["pos"] < q["pos"]]
         progs = [m["c"] for m in mem]
         if variant == "shuffled":
             rng = np.random.default_rng(q["pos"])

@@ -302,3 +302,61 @@ SameDifferent 6 / 6, TopBottom3D 1 / 1.
 - T(E, K) cannot grow with E there: E1071 has 2 tasks of headroom and E0 has 8, of which the fast learner takes 7.
 - This environment cannot measure learning-to-learn. The controlled environment (cycle 4) and growth of the
   representation (cycle 5) are the remaining tests.
+
+---
+
+## Locked evaluation (pre-registered in `NG_PREREG.md`, commit 3ee434a7)
+
+**Sequencing disclosure.** The main-order `fast_recent` arm of L2 was launched a few minutes before the
+pre-registration was committed. Its output had not been inspected, and the run is deterministic, so a re-run is
+identical.
+
+### L2. The value of the same new experience as prior experience grows (main order, 127 later verified tasks)
+
+| slow learner | slow, 1k | + recent experience, 1k | **V(E), 1k** | + all memory, 1k | slow, 5k | + recent, 5k | **V(E), 5k** | + all memory, 5k |
+|---|---|---|---|---|---|---|---|---|
+| E0 | 12 | 54 | **+42** | 79 | 42 | 77 | **+35** | 98 |
+| E128 | 58 | 74 | **+16** | 82 | 80 | 91 | **+11** | 98 |
+| E512 | 79 | 82 | **+3** | 80 | 95 | 103 | **+8** | 102 |
+
+- **Pre-registered prediction confirmed: V(E) decreases with E** (+42 → +16 → +3 at 1k).
+- More prior experience makes the same new experience LESS valuable here. Diminishing returns, not learning to learn.
+- The final accuracy with the new experience does rise with E: 54 → 74 → 82 at 1k, and 77 → 91 → 103 at 5k.
+- The shuffled-order replicate is running.
+
+### L3. Retention at matched compute (re-solve with frozen checkpoints; selected-output test correctness primary)
+
+| checkpoint (tasks test-correct in the main stream up to E) | arm | needed budget: correct | demo-consistent | verified available | 5k: correct |
+|---|---|---|---|---|---|
+| E512 (122) | slow | 119 (97.5%) | 119 | 118 | 122 (100%) |
+| E512 (122) | slow + fast | 117 (95.9%) | 117 | 116 | 122 (100%) |
+| E1071 (246) | slow | 239 (97.2%) | 241 | 232 | 244 (99.2%) |
+| E1071 (246) | slow + fast | **228 (92.7%)** | 230 | 221 | 243 (98.8%) |
+
+- **The fast state hurts retention at tight budgets as memory grows.** At E1071 it costs −11 tasks at the needed
+  budget: retrieval pulls the conditioned phase toward neighbours' programs and displaces a task's own solution. This
+  is the same mechanism as the in-stream loss (2i).
+- The 98% target is met only by the slow learner at 5k, and by neither arm at the needed budget.
+- **Reference reconciled.** The earlier "89%" (WS5) counted all 309 stream-solved tasks for demonstration consistency
+  at E1071: 275 / 309. The verified-corpus subset is **258 / 259 (99.6%)**, confirming the historical finding.
+  - The low number comes from solved-but-unverified tasks, whose solutions were fragile to begin with.
+  - Test-correct retention, the measure that matters, is 97.2% at the needed budget.
+
+### L2, shuffled-order replicate (132 later verified tasks of `L1_shuf`)
+
+| slow learner | slow, 1k | + recent, 1k | **V, 1k** | + all memory, 1k | mismatched retrieval, 1k | slow, 5k | + recent, 5k | **V, 5k** | + all memory, 5k | mismatched retrieval, 5k |
+|---|---|---|---|---|---|---|---|---|---|---|
+| E0 | 16 | 76 | **+60** | 91 | 59 | 56 | 94 | **+38** | 106 | 91 |
+| E128 | 69 | 87 | **+18** | 92 | 73 | 82 | 99 | **+17** | 105 | 96 |
+| E512 | 87 | 87 | **0** | 94 | 83 | 104 | 106 | **+2** | 107 | 98 |
+
+**Pre-registered L2 verdict: learning-to-learn (V increasing with E) is NOT supported in either order.** V decreases
+with E in both:
+
+| order | V at 1k: E0 / E128 / E512 | V at 5k: E0 / E128 / E512 |
+|---|---|---|
+| main | +42 / +16 / +3 | +35 / +11 / +8 |
+| shuffled | +60 / +18 / 0 | +38 / +17 / +2 |
+
+**The relevance effect replicates.** Retrieval minus mismatched retrieval is positive in all 12 cells (both orders,
+three checkpoints, two budgets) and shrinks with E: +31 / +21 / +11 (main, 1k) and +32 / +19 / +11 (shuffled, 1k).
