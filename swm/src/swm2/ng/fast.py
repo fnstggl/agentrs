@@ -37,6 +37,10 @@ class FastConfig:
     nm_n: int = 16
     target: str = "cond"            # which slow phase the local evidence modifies: cond | uncond | both
     online: bool = True             # support tasks are themselves searched with the adapted grammar
+    mode: str = "mix"               # mix: the fast posterior replaces the targeted slow phase
+                                    # phase: a separate "fast" phase gets `share` of the SAME total budget and the
+                                    #        slow phases keep their own grammars on the rest (protected allocation)
+    share: float = 0.25
 
 
 @dataclass
@@ -98,9 +102,16 @@ def attach(L, st: FastState, cfg: FastConfig):
     orig = type(L).phases_for
 
     def phases_for(self, feats, budget):
-        ph = orig(self, feats, budget)
         if not st.items:
-            return ph
+            return orig(self, feats, budget)
+        if cfg.mode == "phase":
+            P = adapted_P(self, feats, st, cfg, phase="cond" if self.has_recognizer() else "uncond")
+            if P is None:
+                return orig(self, feats, budget)
+            bf = int(round(budget * cfg.share))
+            slow = orig(self, feats, budget - bf)
+            return [("fast", Grammar(self.rec_reg, PR.logw(P)), bf)] + slow
+        ph = orig(self, feats, budget)
         out = []
         for name, G, b in ph:
             tgt = cfg.target in (name, "both") or (len(ph) == 1)

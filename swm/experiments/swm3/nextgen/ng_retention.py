@@ -37,13 +37,14 @@ WS = Path("/home/user/carc/ws")
 NG = Path("/home/user/carc/ng")
 RES = HERE.parents[2] / "results" / "swm3" / "nextgen"
 _S = _L = _ST = None
+_MODE, _SHARE = "mix", 0.25
 
 
 def one(job):
     tid, B, arm = job
     L = _L
     if arm == "fast":
-        FA.attach(L, _ST, FA.FastConfig(kernel="feat", tau=0.25, a=2.0))
+        FA.attach(L, _ST, FA.FastConfig(kernel="feat", tau=0.25, a=2.0, mode=_MODE, share=_SHARE))
     t = _S.task(tid, with_alt=True)
     rec = L.wake(t, learn=False, budget=B)
     sc = ws_run._score(rec, _S.test_outputs(tid))
@@ -54,12 +55,16 @@ def one(job):
 
 
 def main():
-    global _S, _L, _ST
+    global _S, _L, _ST, _MODE, _SHARE
     ap = argparse.ArgumentParser()
+    ap.add_argument("--mode", default="mix")
+    ap.add_argument("--share", type=float, default=0.25)
     ap.add_argument("--run", default="L1_main")
     ap.add_argument("--E", type=int, default=512)
     ap.add_argument("--workers", type=int, default=1)
     a = ap.parse_args()
+    _MODE, _SHARE = a.mode, a.share
+    tag = "" if a.mode == "mix" else f"_{a.mode}{a.share}"
     _S = TaskStore()
     rows = [json.loads(l) for l in (WS / a.run / "stream.jsonl").open()]
     _L = WakeSleepLearner.load(WS / a.run / f"ckpt_E{a.E}.pkl.gz")
@@ -76,7 +81,7 @@ def main():
     t0 = time.time()
     with mp.get_context("fork").Pool(a.workers) as p:
         res = list(p.imap(one, jobs, chunksize=4))
-    (NG / f"retention_{a.run}_E{a.E}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in res))
+    (NG / f"retention_{a.run}_E{a.E}{tag}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in res))
     nb = {r["tid"]: int(r.get("needed_budget") or 20000) for r in tasks}
     out = {"run": a.run, "E": a.E, "n_tasks": len(tasks), "wall": time.time() - t0}
     for arm in ("slow", "fast"):
@@ -88,7 +93,7 @@ def main():
                                    "correct_rate": sum(x["correct"] for x in rr) / max(1, len(rr)),
                                    "cpu": round(sum(x["cpu"] for x in rr), 1)}
     RES.mkdir(parents=True, exist_ok=True)
-    (RES / f"ng_retention_{a.run}_E{a.E}.json").write_text(json.dumps(out, indent=1))
+    (RES / f"ng_retention_{a.run}_E{a.E}{tag}.json").write_text(json.dumps(out, indent=1))
     print(json.dumps(out, indent=1))
 
 

@@ -427,3 +427,28 @@ EVAL_C correct out of 40 (verified here from the raw scored files):
 - **Audit (done here).** All 457 task handles in teacher requests are practice tasks. None of the 352 model calls
   contains an EVAL_C handle. The agent also checked that no distinctive EVAL_C grid block appears in any prompt.
 - Total spend $0.98 (ledger group p6lvd).
+
+---
+
+## Cycle 6: protected allocation of ONE budget (fast phase share 25%; slow phases keep their own grammars)
+
+`FastConfig(mode="phase", share=0.25)`: a separate "fast" phase gets 25% of the same total budget. The slow learner's
+conditioned and unconditioned phases split the remaining 75% exactly as in L1. Nothing the slow phases search is
+displaced, only delayed.
+
+| 127 later tasks, main order | slow alone, 1k / 5k | fast replaces the conditioned phase | fast as a protected 25% phase |
+|---|---|---|---|
+| E0 | 12 / 42 | 79 / 98 | 67 / 89 |
+| E128 | 58 / 80 | 82 / 98 | 76 / 92 |
+| E512 | 79 / 95 | 80 / 102 | 81 / 99 |
+
+| retention, E1071 (246 test-correct tasks) | needed budget | 5k |
+|---|---|---|
+| slow alone | 239 | 244 |
+| fast replaces the conditioned phase | 228 | 243 |
+| fast as a protected 25% phase | 232 | 244 |
+
+- **Protected allocation trades part of the acquisition gain for less interference.**
+- It does not remove the trade-off at the needed budget, which is by definition the minimum the slow schedule needed,
+  so any reallocation of the same budget costs tasks there.
+- At 5k it is free.

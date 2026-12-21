@@ -68,7 +68,7 @@ def one(job):
         th = _A.theta_obj
         cfg = FA.FastConfig(kernel="feat", tau=th["tau"], a=th["a"], metric=th["metric"])
     else:
-        cfg = FA.FastConfig(kernel="feat", tau=_A.tau, a=_A.a,
+        cfg = FA.FastConfig(kernel="feat", tau=_A.tau, a=_A.a, mode=_A.mode, share=_A.share,
                             metric=None if L.recog is not None else list(1.0 / _A.sdF))
     FA.attach(L, st, cfg)
     t = _S.task(q["tid"])
@@ -92,6 +92,8 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--theta", default="", help="learned read rule (json from ng_surrogate.protocol_v2)")
     ap.add_argument("--tag", default="")
+    ap.add_argument("--mode", default="mix")
+    ap.add_argument("--share", type=float, default=0.25)
     _A = a = ap.parse_args()
     a.theta_obj = json.loads(Path(a.theta).read_text()) if a.theta else None
     _S = TaskStore(alt=False)
