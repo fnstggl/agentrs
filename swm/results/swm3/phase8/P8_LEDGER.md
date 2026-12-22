@@ -995,3 +995,16 @@ Counting every run since, 673 were never verified in the earlier language and 57
 **Cycle 10c, why do the other concepts lose tasks? (post hoc; written before the run)** Explanation to test: solutions of counting and copying tasks dilute
 the counts used for the other concepts. All 891 other tasks per order are solved again with those solutions hidden. *Supported* if hiding them wins back
 at least half of the 9 / 20 lost tasks in each order. Otherwise the loss comes from the different search path of the larger stream.
+
+**Cycle 10c outcome (`language_test_dilution.json`): dilution is not supported.** Hiding all counting and copying solutions wins back 6 of the 9 lost
+tasks in the main order (269 against 263, +0.7 pp [+0.2, +1.2]) and none of the 20 in the shuffled order (259 against 261, -0.2 pp [-0.8, +0.4]).
+- *What it is instead.* A task without a layout is searched exactly as before, given the same memory. So the rest of the loss must come from OTHER
+  solutions the memory holds or lacks. The two shuffled runs differ first at task 5: the new language solves "grow the shape" in 267 evaluations
+  with four shifted copies, the earlier one in 2,058 with the operation `a_grow`. That operation is then missing from the memory. By task 24 four tasks solved
+  before are unsolved, among them one that had taken 2 evaluations because its operation had been found (at 4,528 of 5,000) fifteen tasks earlier.
+- **What is found first decides what can be found later.** A quick shortcut can displace a more reusable solution, because the learner keeps the first
+  program that passes and nothing asks which one will be more useful. This is one traced case (post hoc), not a measured rate.
+- *Consequence for reading all stream totals:* the family-clustered intervals do not cover this path dependence. Two orders are two samples of it.
+
+**Independent recount with the new language (`recount_place.json`): passed.** 349 / 343 claimed, all fit the demonstrations and every alternative support;
+342 / 336 right on hidden outputs; none over budget; outcome and cost identical to the first run on 1,071 of 1,071 tasks in both orders.

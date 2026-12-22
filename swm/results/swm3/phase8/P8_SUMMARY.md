@@ -139,7 +139,7 @@ that is told which past tasks are related gains only +0.4 points at 5k (CI [-0.7
 
 Of 1,071 source tasks, 673 (63%) were never verified by any run in the earlier language, and 572 (53%) are left after adding counting and
 copying. No way of remembering can help there. What can be solved is limited by what the language can express and what search can find, and
-experience here only reorders the search. That reordering is also why related evidence and general experience replace each other: both
+experience here only reorders the search. That reordering is probably also why related evidence and general experience replace each other: both
 move the same operations forward. (An earlier version said 687 tasks had no fitting program; that counted only the searches available then.)
 
 ## Language test (cycle 10)
@@ -168,7 +168,10 @@ of the main order, frozen, criteria registered, then tested on tasks 513-1,071 i
   effort is informative there, with intervals close to zero.
 - **Experience does not solve more of the new kinds**; it finds the solutions sooner (+0.37 doublings over no memory, +0.45 with cautious trust). It solves slightly
   fewer: -2.8 points [-7.3, +1.1] and -5.0 [-9.8, -0.5]. Cautious trust removes most of that loss but costs 1.9 points on the other concepts.
-- **A cost of the larger language:** other concepts lose 9 and 20 tasks (-1.0 points [-2.4, +0.2] and -2.2 [-3.9, -0.7]). Solutions of the new kinds dilute the counts.
+- **A cost of the larger language:** other concepts lose 9 and 20 tasks (-1.0 points [-2.4, +0.2] and -2.2 [-3.9, -0.7]). Hiding the counting and copying solutions
+  wins back 6 and none of them, so they do not simply crowd out the rest. The trace shows another cause: a shortcut built from the new operations
+  solved an early task first, the more reusable operation was never stored, and later tasks that had depended on it stayed unsolved. The learner
+  keeps the first program that passes; it never asks which one will be more useful. This is one traced case, not a measured rate.
 - The other ten concepts kept their language. For them a ceiling is less likely now, but it was not tested.
 
 ## Limits
@@ -190,6 +193,7 @@ The cheap first step, a wider language, is done and did not change it (cycle 10)
 but is not expected to change how evidence is used. What is left is a learner that does more than reorder a search:
 - *The real test:* a learner that builds such operations itself from its solved tasks. The conclusion changes if operations it built solve tasks that 100k untrained
   evaluations do not, on tasks other than those they came from, and if the contrast of cycles 9 and 10 is then above zero.
+- *A smaller lead from the trace:* keep searching a little after the first solution and store the program that would have helped most on earlier tasks. Untested.
 - *Design lesson from cycle 10:* choose tasks where untrained search solves few and the language allows many. Otherwise there is nothing left to learn.
 
 ## Checks
@@ -197,7 +201,9 @@ but is not expected to change how evidence is used. What is left is a learner th
 - **Independent recount** (`recount.json`): the best learner was run again from an empty start and its programs were rescored from the raw files by
   separate code. All 272 / 281 claimed solutions fit the demonstrations and all alternative examples, 267 / 275 are right on the hidden
   outputs, no task exceeds 5,000 evaluations, and outcome and cost match the first run on 1,071 of 1,071 tasks in both orders.
-- **Tests:** 168 pass (`tests/swm2/sl`, `ws`, `ng`). They cover the guards on reserved sets and that a disabled fast path changes nothing.
+- **Recount with counting and copying** (`recount_place.json`): 349 / 343 claimed solutions all fit, 342 / 336 are right on the hidden outputs, none is over budget, and
+  both runs repeat exactly.
+- **Tests:** 175 pass (`tests/swm2/sl`, `ws`, `ng`). They cover the guards on reserved sets and that a disabled fast path changes nothing.
 - **Leaks:** no task ids, grids or keys in the committed files (checked against all 1,591 task ids).
 
 ## Reproduce
@@ -217,7 +223,7 @@ python p8_revise.py make; python p8_revise.py report; python p8_trace.py   # rev
 python p8_reach.py deep                   # new reach against 20 times the budget
 python p8_recount.py replay; python p8_recount.py check
 python p8_stream.py run --lang place --arms "counts tuned" --B 5000                              # language test
-python p8_lang.py none; python p8_lang.py interact; python p8_lang.py report; python p8_lang.py cautious
+python p8_lang.py none; python p8_lang.py interact; python p8_lang.py report; python p8_lang.py cautious; python p8_lang.py dilute
 python p8_recount.py replay --lang place; python p8_recount.py check --lang place
 cd ../../.. && python -m pytest -q tests/swm2/sl tests/swm2/ws tests/swm2/ng
 ```
