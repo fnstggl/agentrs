@@ -1,71 +1,66 @@
-"""Cycle 3B-0: what does the richer language reach from scratch, compared with the base language?
+"""New reach or cheaper search? Solved source tasks of the best learner (5k evaluations) against everything searched without
+learning at larger budgets, and against L1 at 20k. Finished rows only.
 
-    python p8_reach.py --n 200 --B 20000 --lang base,rich
+    python p8_reach.py              # counts from finished runs
+    python p8_reach.py deep         # untrained search, same language and queues, 100k evaluations, on tasks only the learner solved
 """
-from __future__ import annotations
-
-import argparse
 import json
-from collections import Counter
+import sys
 
-import numpy as np
-
-from p8common import P8, RES, Stream, run_jobs
-
-from swm2.sl.enum import Language, search
-from swm2.sl.substrate import EXTRA, rich_language
+import p8common as C
+from p8common import P8, RES, WS, Stream, run_jobs
 from swm2.ws.data import TaskStore
-from swm2.ws.program import names, to_str
 
-_G: dict = {}
-
-
-def eval_parse(s):
-    from swm2.ws.program import parse
-    return parse(s)
+S = TaskStore()
+tids = {o: Stream(o, S).tids for o in ("L1_main", "L1_shuf")}
 
 
-def one(j):
-    S = _G["S"]
-    t = S.task(j["tid"], with_alt=True)
-    L = rich_language() if j["lang"] == "rich" else Language()
-
-    def ok(e, _p):
-        for s in t.alt_demos:
-            for x, y in s:
-                v = L.run(e, x)
-                if v is None or v.shape != y.shape or not (v == y).all():
-                    return False
-        return True
-    r = search(t.demo_in, t.demo_out, t.test_in, L, j["B"], colors=t.colors(), accept=ok)
-    e = r.found[r.accepted] if r.accepted is not None else None
-    good = e is not None and all(p is not None and p.shape == o.shape and bool((p == o).all())
-                                 for p, o in zip(e.preds, S.test_outputs(j["tid"])))
-    return {"verified": e is not None, "correct": good, "consistent": len(r.found), "evals": r.evals,
-            "cpu": round(r.cpu, 2), "program": to_str(e.expr) if e else None}
+def stream(o, arm, B):
+    return {tids[o][r["pos"] - 1] for r in map(json.loads, (P8 / "stream" / f"rich_{o}_{arm}_B{B}.jsonl").open()) if r["verified"]}
 
 
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--n", type=int, default=200)
-    ap.add_argument("--B", type=int, default=20000)
-    ap.add_argument("--lang", default="rich,base")
-    ap.add_argument("--workers", type=int, default=4)
-    a = ap.parse_args()
-    st = Stream("L1_main")
-    fail = [r["tid"] for r in st.rows[:512] if not r["corpus"]]
-    pick = [fail[i] for i in sorted(np.random.default_rng(0).permutation(len(fail))[:a.n])]
-    _G["S"] = TaskStore()
-    out = {"unsolved in 1-512": len(fail), "sample": len(pick), "budget": a.B}
-    for lg in a.lang.split(","):
-        rows = run_jobs(P8 / "reach.jsonl", [{"tid": t, "lang": lg, "B": a.B} for t in pick], one, a.workers, 2)
-        new = [r for r in rows if r["verified"] and any(n in EXTRA for n in names(eval_parse(r["program"])))] if lg == "rich" else []
-        out[lg] = {"verified": sum(r["verified"] for r in rows), "correct": sum(r["correct"] for r in rows),
-                   "uses_substrate": len(new), "cpu_s": round(sum(r["cpu"] for r in rows)),
-                   "by_action (analysis only)": dict(Counter(_G["S"].meta(r["tid"])["action"] for r in rows if r["verified"]))}
-        if lg == "rich":
-            for r in new[:40]:
-                print("  ", _G["S"].meta(r["tid"])["action"], r["evals"], r["program"], r["correct"])
-    print(json.dumps(out, indent=1))
-    RES.mkdir(parents=True, exist_ok=True)
-    (RES / f"reach_B{a.B}.json").write_text(json.dumps(out, indent=1))
+def deep_one(j):
+    from p8_stream import ARMS, rich_base
+    from swm2.sl.learner import Policy, StructureLearner
+    from swm2.sl.solver import SolverConfig
+    from swm2.sl.substrate import rich_language, substrate_language
+    sc, act, _ = ARMS["none"]
+    L = StructureLearner(SolverConfig(**sc), Policy(act, "keep"), lang=rich_language)
+    L.solver.two_queues = (rich_base, substrate_language)
+    A = L.solve(S.task(j["tid"], with_alt=True), 100000, verify=True)
+    return {"verified": A.verified, "evals": A.evals}
+
+
+def cached(name):
+    out = {}
+    for r in map(json.loads, (P8 / name).open()):
+        out[r["tid"]] = any(g for _, _, g in r["found"])
+    return {t for t, v in out.items() if v}, len(out)
+
+
+A = {o: stream(o, "counts tuned", 5000) for o in tids}
+both, union = A["L1_main"] & A["L1_shuf"], A["L1_main"] | A["L1_shuf"]
+b20, n20 = cached("base_EXPERIENCE_base_B20000.jsonl")
+s10, n10 = cached("base_EXPERIENCE_sub_B10000.jsonl")
+u10 = stream("L1_main", "none", 10000) | stream("L1_shuf", "none", 10000)
+l1 = set()
+for o in tids:
+    l1 |= {tids[o][r["pos"] - 1] for r in map(json.loads, (WS / o / "stream.jsonl").open()) if r.get("pos") and r["in_corpus"]}
+unl = b20 | s10 | u10
+print("coverage of the untrained searches (tasks):", n20, n10)
+out = {"untrained: base 20k": len(b20), "untrained: added operations 10k": len(s10), "untrained: either or both queues 10k": len(unl), "L1 at 20k, either order": len(l1)}
+for o in tids:
+    out[o] = {"solved": len(A[o]), "never by any untrained search": len(A[o] - unl), "never by untrained search nor L1 at 20k": len(A[o] - unl - l1), "untrained solves, learner does not": len(unl - A[o])}
+out["either order"], out["both orders"] = {"solved": len(union), "never by any untrained search": len(union - unl), "never by untrained nor L1": len(union - unl - l1)}, {"solved": len(both), "never by any untrained search": len(both - unl), "never by untrained nor L1": len(both - unl - l1)}
+fam = {}
+for t in union - unl - l1:
+    fam[S.meta(t)["concept"]] = fam.get(S.meta(t)["concept"], 0) + 1
+out["by concept, never by untrained nor L1 (either order)"] = dict(sorted(fam.items(), key=lambda x: -x[1]))
+if len(sys.argv) > 1:
+    todo = sorted(union - unl)
+    rows = {r["tid"]: r for r in run_jobs(P8 / "reach_deep.jsonl", [{"tid": t} for t in todo], deep_one, 2)}
+    out["untrained at up to 100k, on tasks the learner solved at 5k and untrained search at 10k did not"] = {
+        "tasks": len(todo), "solved within": {b: sum(r["verified"] and r["evals"] <= b for r in rows.values()) for b in (20000, 50000, 100000)},
+        "still unsolved, solved by the learner in": {o: sum(not rows[t]["verified"] for t in A[o] if t in rows) for o in tids}}
+print(json.dumps(out, indent=1))
+(RES / "reach.json").write_text(json.dumps(out, indent=1))

@@ -836,3 +836,10 @@ rule 100 against 89 (+13/-2, CI [+0.4, +3.7] pp). Stored programs on top of E512
   above zero. *Secondary:* T(32); the same within 1,000 evaluations; per concept.
 - *Prediction:* below zero: general and related experience overlap (they are substitutes).
 - *Limit:* the programs were found by the experienced learner; the test is about using evidence, not finding it.
+
+**New reach or cheaper search? (`p8_reach.py`; rule written before the deep runs).** The best learner solves 100 / 99 source tasks
+at 5k that no untrained search solved within 10k, 24 of them in each order also not solved by L1 at 20k in either order. That does not
+yet show new reach, because a larger search might find them. Test: the untrained learner (same language, same two queues) gets
+100,000 evaluations, 20 times the learner's budget, on every task of this set (133 over both orders).
+- *New reach* is claimed only for tasks still unsolved at 100k. *Prediction:* half of them fall by 100k, so most of the gain is
+  cheaper search and a minority is reach at any budget we can afford.

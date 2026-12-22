@@ -1,0 +1,140 @@
+# Phase 8 summary (draft; items marked "running" are open): can experience teach SWM to extract, revise and reuse structure?
+
+Development data only (ConceptARC-100 EXPERIENCE, EVAL_B, EVAL_C, TARGET_STREAM, and generated worlds). VAL_B, VAL_C, every
+guard and amendment V are untouched. API spend in this phase: **$0** (session total $90.77 of the $146 cap). Every prediction,
+falsifier, outcome and decision, including my own errors, is in `P8_LEDGER.md`. *Verified* means that a program found by the
+learner also passes the task's alternative examples, which is permitted practice feedback. *Right* means right on hidden test
+outputs, used for scoring only.
+
+## Answer
+
+**Yes for reuse, partly for revision, no for learning how to learn.**
+
+1. **The system learns from its own solutions, and it transfers.** From an empty start, at 5,000 evaluations per task, it
+   verifies 272 / 281 of 1,071 tasks (two orders) against 95 / 95 for the same system without memory. On 380 tasks from four
+   concepts whose task families it never met, right answers rise from 76 to 175 of 760 as experience grows from 0 to 1,071 tasks.
+2. **What it learns is simple.** The best learner is a similarity-weighted count of which operations worked. Stored programs,
+   templates, typed holes, graded variations, fragments and relations between operations were each beaten or matched by it.
+3. **Revision works when evidence is filed correctly**: +5.0 points on one-example queries, +9.4 after a rule change. This came
+   from a change I made to the bookkeeping, not from a learned rule.
+4. **No learned update rule beat the strongest fixed one**, in four separate tests.
+5. **Practice did not become more useful with experience** in the registered test. A cleaner test with matched evidence is running.
+
+## What each question got
+
+| question | best evidence | verdict |
+|---|---|---|
+| rapid adaptation | 16 practice tasks of an unseen concept: 56 to 70 right of 358 with no experience, 76 to 89 after 128 tasks, no gain after 1,071 | yes, for learners with little experience |
+| transfer to unseen concepts (no practice) | 5k evaluations: 76, 105, 146, 175 right of 760 at E = 0, 128, 512, 1,071; at 1k: 48, 79, 107, 118 | yes |
+| transfer across concepts inside the stream | own concept hidden: 107 / 122 of 559 against 48 / 52 without memory and 144 / 154 with everything | yes, 61 to 69% of the gain |
+| new reach | 100 / 99 solved tasks were not found by untrained search within 10k evaluations; a search at 100k is running | open |
+| better acquisition (compounding) | benefit of relevant practice at E = 1,071 minus at E = 0: -4.2 points, CI [-8.2, -0.9] | no |
+| learned writer or update rule beats the strongest fixed one | 4 tests, see below | no |
+| retention | every solved task solved again at 5k; within the evaluations first needed 96.7 / 96.4% | full budget yes; 98% goal narrowly missed (L1: 89.0%) |
+
+## The best learner and where its gain comes from
+
+Source stream, 5k evaluations per task, own experience only, verified of 1,071 (main / shuffled order):
+
+| | no learning | counts, first setting | counts, tuned | L1 end to end |
+|---|---|---|---|---|
+| base language | 112 / 112 | not finished | 210 / 219 | 204 / 202 |
+| with hand-added operations | 95 / 95 | 222 / 220 | **272 / 281** | not run |
+
+- **Learned by the system:** which operations work for tasks that look alike. Worth +98 / +107 tasks in the base language and
+  +177 / +186 in the richer one.
+- **Engineering:** 31 hand-added operations and a second search queue; the similarity measure over 51 hand-built visible features;
+  one weight (trust in evidence against the starting probabilities) chosen on positions 1-512 of the main order. The added
+  operations are worth nothing without learning (-1.6 points, CI [-4.0, +1.0]) and +5.8 points with it.
+- The clean part for the tuned weight is positions 513-1,071: 144 / 154 against 116 / 133 with the first setting.
+- One tuned number does as well as L1's neural guide, library and self-generated practice in the same language.
+
+**Paired learning curve.** Tasks gained over the same system without memory, by quarter of the stream: 38, 45, 52, 42 and 32, 55,
+43, 56. It rises after the first quarter and then levels off (`learning_curves.json`, all arms).
+
+## What was tried and dropped
+
+| idea | result | decision |
+|---|---|---|
+| ordered programs with slots (templates, typed holes) | beat no learning (+7 to +32 tasks), lose to counts; on top of tuned counts 263 / 263 against 272 / 281 | dropped |
+| deciding what to store | a writer with perfect hindsight adds 1 to 2 tasks | no headroom, not trained |
+| graded variations of one example | +38 / +43 tasks when given a memory found with twice the budget; -1 to +2 with its own | dropped |
+| stored structure on top of L1 | 198 against 204 | dropped |
+| fragments promoted to operations | help on unseen compositions, cost 13 of 50 right answers where nothing recurs | dropped |
+| relations (which operation goes inside which) | 252 / 250; scrambled relations 245 / 251; no gain over tuned counts | dropped |
+| long searches as an investment | 1 to 3 of 32 found anything | dropped |
+
+In 32 held-out worlds built so that whole structures recur, tuned counts still beat typed holes: 32 against 17 right of 180 at 1k
+evaluations (+8.3 points, CI [+3.1, +14.3]).
+
+## Learned update rules: four tests, no win over the strongest fixed rule
+
+| what was learned | learned minus strongest fixed rule on held-out tasks |
+|---|---|
+| how far to generalise one example (4R-2) | 200 against 197 of 1,024; permuted experience gives 199 |
+| how to revise a belief (5R) | -0.4 points, CI [-0.9, +0.1] |
+| how to revise, with corrected evidence (5R-2) | +0.1 points, CI [-0.3, +0.6] |
+| similarity, trust and forgetting (cycle 8) | 178 against 174 of 680; training on 1,071 instead of 128 tasks changes nothing |
+
+Two registered contrasts passed (4R-2 replication, cycle 8), but only because the comparison rule was not the strongest one. They are
+not counted as wins.
+
+## A failed and then repaired knowledge revision (`revision_trace.json`)
+
+One held-out world. The learner first acquires "crop the ?which object" from one task with 576 evaluations, then solves later tasks
+of that kind with 3. The first task points to the object of the most common colour, the next ones to the smallest object, and it revises
+that correctly. After task 8 the rule silently changes to the object with a unique colour. The learner still solves every practice
+task (39 evaluations each), but credits them to a near-duplicate operation that differs only in how it separates objects. The first
+operation is consulted first and keeps answering with the old rule.
+Repair: a solved task counts as evidence for every stored operation that explains it, and a new operation is checked against
+earlier tasks. In this world 34 of 42 queries are then right instead of 32. On 60 fresh worlds: 84.9 against 79.9% (+142 / -16), and
+94.4 against 85.0% after a rule change. My first explanation of why it works was wrong: in 65 of 74 cases the old operation could
+not explain the task at all. What helps is replacing a hypothesis by a rival that explains more of the learner's own past.
+
+## Phase 7 measured again
+
+- **79 against 79, 89 against 79.** On all 559 later tasks at 1k: training on a prefix and simply reading it are equivalent, 84
+  against 84 (+11 / -11) and 88 against 89 (+8 / -9). Rolling access to the same later tasks: 94 against 96 (shuffled).
+- Nearly all solved tasks lie in the subset L1 had verified at 20k; 5 to 6 of the other 432 are reached.
+- With one phase, one scale and one budget, later evidence is still worth +64, +20 and +1 at E = 0, 128, 512 (shuffled): the falling
+  value of new evidence is real, not an artefact of phase allocation.
+- Slow pathway, learned read rule on the locked protocol, synthetic episodes and calibration: running.
+
+## Why it stops here
+
+Of 1,071 source tasks, 687 (64%) had no program that fits even the demonstrations at any budget tried; 15 of 43 underlying actions were
+never solved by any means. No way of remembering can help there. The limit is what the language can express and what search can
+find, and experience here only reorders the search.
+
+## Limits
+
+- One benchmark and one task generator, plus generated worlds. No generality or state-of-the-art claim.
+- EVAL_B, EVAL_C and TARGET_STREAM were used in earlier phases. They are development evidence.
+- The unseen concepts share 22 of their 39 underlying actions with experience.
+- Only TARGET_STREAM has alternative examples, so "verified" on EVAL_B and EVAL_C is not possible.
+- Not finished: end-to-end graded variations at 0.6 and with learned spread; counts with the first setting in the base language.
+- Not reached: a joint policy over ignore, store, generalise, compose, specialise, revise and retire. Each action was tested alone and
+  none had headroom that a learned choice could use.
+
+## The experiment that would change the conclusion
+
+To be fixed when the running tests are read.
+
+## Reproduce
+
+```
+cd swm/experiments/swm3/phase8            # python 3 with numpy and torch; ConceptARC-100 data in the container only
+python p8.py later --run L1_main          # Phase 7 comparison (same with L1_shuf)
+python p8_stream.py run --lang rich --B 5000 --arms "none,counts,counts tuned,edges,edges broken,generalize+counts tuned"
+python p8_stream.py run --B 5000 --arms "none,counts tuned"
+python p8_curves.py                       # paired learning curves
+python p8_frozen.py states; python p8_frozen.py transfer; python p8_frozen.py practice; python p8_frozen.py report
+python p8_interact.py                     # the same relevant evidence at different experience
+python p8_retain.py run                   # retention and hidden related experience
+python p8_rule.py search; python p8_rule_more.py       # learned update rule
+python p8_worlds.py fixed --split test; python p8_worlds_more.py
+python p8_revise.py make; python p8_revise.py report; python p8_trace.py   # revision and its trace
+python p8_reach.py deep                   # new reach against 20 times the budget
+python p8_recount.py replay; python p8_recount.py check
+cd ../../.. && python -m pytest -q tests/swm2/sl tests/swm2/ws tests/swm2/ng
+```
