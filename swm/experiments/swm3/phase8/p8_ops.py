@@ -11,6 +11,7 @@ import json
 import multiprocessing as mp
 import pickle
 import time
+from collections import defaultdict
 
 import numpy as np
 
@@ -145,6 +146,84 @@ def test(a):
             print(round(time.time() - t0), r["id"], sum(x["solved"] for x in r["rows"]), "of", len(r["rows"]), flush=True)
 
 
+def report(a):
+    setup(a)
+    from p8_frozen import cboot
+    meta, R = _G["meta"], {}
+    for f in OUT.glob("test_*.pkl"):
+        with f.open("rb") as h:
+            R[f.stem[5:]] = pickle.load(h)
+    main = Stream("L1_main").tids
+    design_set, fam = set(main[:512]), lambda t: C.family(meta[t])
+    N = {B: {x["tid"]: x for x in R[f"L1_main_no memory_B{B}"]["rows"] + R[f"L1_main_no memory_B{B}"]["target"]} for B in (5000, 100000)}
+    get = lambda n, o, B, w="rows": R[f"{o}_{n}_B{B}"][w]
+    late = lambda n, o, B: [N[B][t] | {"pos": i} for i, t in enumerate(Stream(o).tids, 1) if i > 512] if n == "no memory" else [x for x in get(n, o, B) if x["pos"] > 512]
+    tgt = lambda n, o: get(n, ORD[0] if n == "no memory" else o, 5000, "target")
+    out = {"solved": {}, "B1": {}, "B2 B3": {}, "B4": {}}
+    names = [n for n in ARMS]
+    for B in (5000, 100000):
+        for n in names:
+            if f"{ORD[0]}_{n}_B{B}" not in R:
+                continue
+            q = {o: late(n, o, B) for o in ORD}
+            out["solved"][f"{n} @{B}"] = z = {
+                "later half solved": [sum(x["solved"] for x in q[o]) for o in ORD], "right": [sum(x["right"] for x in q[o]) for o in ORD],
+                "within 100": [sum(x["solved"] and x["evals"] <= 100 for x in q[o]) for o in ORD], "within 1000": [sum(x["solved"] and x["evals"] <= 1000 for x in q[o]) for o in ORD]}
+            if B == 5000:
+                z["unseen concepts solved"] = [sum(x["solved"] for x in tgt(n, o)) for o in ORD]
+                z["unseen concepts within 100"] = [sum(x["solved"] and x["evals"] <= 100 for x in tgt(n, o)) for o in ORD]
+            print(n, B, z)
+    # B1: new reach
+    for n in names[1:]:
+        S = defaultdict(list)
+        for o in ORD:
+            for x in late(n, o, 5000) + tgt(n, o):
+                if x["solved"] and not N[100000][x["tid"]]["solved"]:
+                    S["design" if x["tid"] in design_set else "new"].append((x["tid"], bool(x["own built"]), x["right"]))
+        d = {k: {"distinct tasks beyond untrained 100k": len({t for t, _, _ in v}), "with a rule built from a failure": len({t for t, b, _ in v if b}),
+                 "of these right on hidden outputs": len({t for t, b, r in v if b and r})} for k, v in S.items()}
+        out["B1"][n] = d
+        print("B1", n, d)
+    out["B1"]["no memory: solved at 100k only"] = sum(N[100000][t]["solved"] and not N[5000][t]["solved"] for t in N[5000] if t not in design_set)
+    out["B1"]["complete effect, unsolved at 100k"] = sum(x["any full"] and not x["solved"] for t, x in N[100000].items() if t not in design_set)
+    print({k: v for k, v in out["B1"].items() if isinstance(v, int)})
+    # B2, B3: paired differences
+    pairs = [("own operations", m, 5000) for m in ("counts + stored", "counts", "no memory", "own operations, random labels")] + [("own operations", "counts", 100000)]
+    for a1, b1, B in pairs:
+        for lab, orders in (("both orders", ORD), ("main", ORD[:1])):
+            for th in (100, B):
+                X, Y = ({(o, x["tid"]): x["solved"] and x["evals"] <= th for o in orders for x in late(n, o, B)} for n in (a1, b1))
+                d = {k: int(X[k]) - int(Y[k]) for k in X}
+                out["B2 B3"][f"{a1} - {b1} | {lab} | {th} of {B}"] = z = {"pp": cboot(d, {k: fam(k[1]) for k in d}), "gained/lost": [sum(v > 0 for v in d.values()), sum(v < 0 for v in d.values())]}
+                print(a1, "-", b1, lab, th, "of", B, z)
+        if B == 5000:
+            for th in (100, B):
+                X, Y = ({(o, x["tid"]): x["solved"] and x["evals"] <= th for o in ORD for x in tgt(n, o)} for n in (a1, b1))
+                d = {k: int(X[k]) - int(Y[k]) for k in X}
+                out["B2 B3"][f"{a1} - {b1} | unseen concepts | {th} of {B}"] = z = {"pp": cboot(d, {k: fam(k[1]) for k in d}), "gained/lost": [sum(v > 0 for v in d.values()), sum(v < 0 for v in d.values())]}
+                print(a1, "-", b1, "unseen", th, z)
+    # B4: compounding contrast
+    sv = lambda x: float(np.log2(5000 / max(1, x["evals"]))) if x["solved"] else 0.0
+    for n in ("counts", "own operations"):
+        V = {}
+        for o in ORD:
+            for m in ("own", "others"):
+                for k, r in R.items():
+                    if k.startswith(f"{o}_{n}_{m}_"):
+                        c = k.rsplit("_", 1)[1]
+                        V |= {(m, o, x["tid"]): x for x in r["rows"] if x["pos"] > 512 and meta[x["tid"]]["concept"] == c}
+            V |= {("all", o, x["tid"]): x for x in late(n, o, 5000)} | {("none", o, x["tid"]): x for x in late("no memory", o, 5000)}
+        K = [k[1:] for k in V if k[0] == "all"]
+        for lab, ks in (("both orders", K), ("main", [k for k in K if k[0] == ORD[0]])):
+            z = {"solved": {m: sum(V[(m, *k)]["solved"] for k in ks) for m in ("none", "own", "others", "all")}, "tasks": len(ks)}
+            for what, f in (("solved, points", lambda x: int(x["solved"])), ("doublings x 100", sv)):
+                d = {k: f(V[("all", *k)]) - f(V[("others", *k)]) - f(V[("own", *k)]) + f(V[("none", *k)]) for k in ks}
+                z[what] = cboot(d, {k: fam(k[1]) for k in d})
+            out["B4"][f"{n} | {lab}"] = z
+            print("B4", n, lab, z)
+    (RES / "ops_test.json").write_text(json.dumps(out, indent=1))
+
+
 def design(a):
     setup(a)
     tids = Stream("L1_main").tids[:512]
@@ -159,9 +238,9 @@ def design(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("cases", "design", "test"))
+    ap.add_argument("cmd", choices=("cases", "design", "test", "report"))
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--B", type=int, default=5000)
     ap.add_argument("--tag", default="v1")
     a = ap.parse_args()
-    {"cases": lambda a: cases(a.workers), "design": design, "test": test}[a.cmd](a)
+    {"cases": lambda a: cases(a.workers), "design": design, "test": test, "report": report}[a.cmd](a)
