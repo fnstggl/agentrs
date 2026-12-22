@@ -266,3 +266,43 @@ not compose for 8. Ceiling for exploiting acquired operations: 26 of 66.
 - *Prediction:* generalize beats untrained at every budget; counts are the strongest competitor; generalize + counts is
   the best arm.
 - *Falsifier for "structure matters beyond counts":* generalize + counts does not beat counts in both orders at 5k.
+
+**3B-1 outcome, with investments (`rich_acquisition.json`).** Verified of 1,071 (later 559 in brackets):
+
+| | untrained | generalize | paired, later tasks |
+|---|---|---|---|
+| main | 95 (48) | 118 (58) | +13 / -3, 95% CI [+0.2, +3.6] pp |
+| shuffled | 95 (52) | 135 (83) | +34 / -3, 95% CI [+3.0, +8.3] pp |
+
+- Self-acquired operations that solved tasks other than those that proposed them include
+  `arrange(sort(objects(?S, all), ?key), ?direction)`, `erase(few(boxes(?which), ?n))`, `apply(?which, move ?direction)`.
+- Without exact repeats of earlier programs the later-task gain is 32 vs 31 (main) and 53 vs 35 (shuffled): in the main
+  order it is mostly repeated programs. The exact arm and the two registered controls decide what may be claimed.
+- Investments found something in 1-3 of 32 cases; they are not a good use of compute here.
+
+---
+
+## Cycle 4R. Learning how far to generalise from ONE example (real source data; criteria before any run)
+
+**Why here.** Whether to store has no headroom (hindsight +1-2 tasks). What to leave open does: opening a slot that never
+varies wastes evaluations on every later task, keeping a slot closed that varies loses the reuse.
+
+**Update rule.** For one verified program, choose which typed leaves become slots: constants (C, D, I), segmentation (S),
+sort key (K), selection predicate (P), action (A). Fixed rules: exact; constants only (template); constants + S + K;
+everything; pairwise merging (generalize, needs a second example). Learned rule U_theta: choose per program by predicted
+downstream utility, from features available at update time, including how often leaves of that type under that parent
+differed between earlier solutions.
+
+**Reward.** Same evidence, same state: each opened variant of program i is executed on OTHER source tasks (capped at 300
+evaluations), verified with permitted feedback. Utility = new solutions minus evaluations / 5,000, where a solution
+counts 1 if the base search fails at 5k and 0.1 otherwise.
+
+**Protocol.** Chronological: rules are fitted on programs and reward tasks from positions 1-E only and tested on programs
+from positions 513-1071 against tasks from 513-1071 (never the proposing task). Test families seen in training are
+reported separately. Controls: best fixed rule chosen on the same training data, shuffled rewards, hindsight rule.
+E in {128, 256, 512}: the SAME new evidence and starting state with rules trained on more or less experience.
+
+- *Prediction:* there is headroom (hindsight at least 1.3x the best fixed rule); the learned rule beats the best fixed
+  rule by less than half of it; more training helps from 128 to 512.
+- *Falsifier:* the learned rule does not beat the best fixed rule on held-out programs (paired bootstrap over programs,
+  95% interval above zero) in both orders. Then it is reported as not supported.
