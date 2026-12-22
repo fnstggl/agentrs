@@ -736,3 +736,21 @@ of tuned counts (prior weight 0.25 from the source stream, not tuned on worlds).
 - *Reading:* right answers at K = 24, exact repeats excluded, per kind; paired by query, clustered by world.
 **Attribution run.** Tuned counts on the base language, source stream, both orders: separates what the hand-built language adds
 from what counting adds.
+
+**Runs dropped after a container restart (no results read from them).** Both would restart from the first task.
+- Counts and typed holes + counts with the OLD prior weight on the base language (task 208-228 of 1,071): superseded by the
+  registered tuned-counts run on the same language.
+- The remaining end-to-end graded-variation arms (fixed 0.6 at 942 / 915 of 1,071; learned, +/- counts not started): graded
+  variations at 0.1 and 0.3 already tie no learning end to end, and matched tests found no gain from a learned rule. The arms are
+  reported as not finished, not as failures. The corrected 4R rerun (`p8_general.py`) is dropped for the same reason.
+Everything else continues: controlled worlds, base-language tuned counts, and the Phase 7 re-checks (shuffled order, slow pathway,
+learned read rule on the locked protocol, synthetic episodes with acquired supports, calibration cross).
+
+**Clarifications to the tuned-counts result.** (1) The weight 0.25 is the offline choice on positions 1-512 of the MAIN order (the
+shuffled order chose 0.125) and was used for both orders, so positions 513-1,071 are the clean part: tuned counts 144 / 154, true
+edges 132 / 138, broken edges 130 / 137, old counts 116 / 133. (2) True edges ran end to end with the hand-set rule only; the
+comparison with tuned edges is the held-out search test of cycle 8 (a tie). (3) Gain over the same learner without memory by
+quarter of the stream: 38, 45, 52, 42 (main) and 32, 55, 43, 56 (shuffled): it rises after the first quarter, then levels off.
+**Independent recount registered** (`p8_recount.py`): the best learner is replayed from an empty start, its programs are kept in
+the container and rescored from the raw task files by separate code. Passes if all claimed solutions fit all alternative supports,
+no task exceeds 5,000 evaluations, and outcomes and costs match the original run on every task.

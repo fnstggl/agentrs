@@ -13,10 +13,10 @@ from p8common import P8, RES, WS, Stream, fmt, paired
 
 N, BL = 1071, ((1, 268), (269, 536), (537, 804), (805, 1071))
 ARMS = {"base language": {"none": "stream/{o}_none_B5000", "exact": "stream/{o}_exact_B5000", "templates": "stream/{o}_template_B5000", "typed holes": "stream/{o}_generalize_B5000",
-                          "counts": "stream/{o}_counts_B5000", "typed holes + counts": "stream/{o}_generalize+counts_B5000",
+                          "counts tuned": "stream/{o}_counts tuned_B5000",
                           "L1": "ws:p8_{o}_B5000", "L1 + graded 0.3": "ws:p8_graded_fixed_{o}_B5000", "L1 + graded learned": "ws:p8_graded_learned_{o}_B5000"},
         "richer language": {"none": "stream/rich_{o}_none_B5000", "exact": "stream/rich_{o}_exact_B5000", "templates": "stream/rich_{o}_template_B5000", "typed holes": "stream/rich_{o}_generalize_B5000",
-                            "counts": "stream/rich_{o}_counts_B5000", "typed holes + counts": "stream/rich_{o}_generalize+counts_B5000",
+                            "counts": "stream/rich_{o}_counts_B5000", "counts tuned": "stream/rich_{o}_counts tuned_B5000", "relations": "stream/rich_{o}_edges_B5000", "relations scrambled": "stream/rich_{o}_edges broken_B5000", "typed holes + counts": "stream/rich_{o}_generalize+counts_B5000",
                             "graded 0.3": "stream/soft_{o}_soft_fixed_0.3_B5000", "graded learned": "stream/soft_{o}_soft_learned_B5000",
                             "graded 0.3 + counts": "stream/soft_{o}_soft_fixed_0.3+counts_B5000", "graded learned + counts": "stream/soft_{o}_soft_learned+counts_B5000"}}
 
