@@ -9,6 +9,8 @@ Every learner, the untrained one included, gets the same operations, constants a
 """
 from __future__ import annotations
 
+import ast
+
 import numpy as np
 
 from .enum import Language
@@ -345,6 +347,14 @@ def fit_stamp(xs, ys, max_places: int = 4, max_checks: int = 300) -> tuple:
 
 # ---------------------------------------------------------------------------------------------- the language
 
+
+def add_layouts(lang: Language, names) -> None:
+    """Make the layout constants named in a stored program available again (their name spells out their value)."""
+    for n in names:
+        if n[1:2] == ":":
+            lang.prims[n] = Prim(n, (), n[0].upper(), (lambda v=ast.literal_eval(n[2:]): v), "layout", "layout constant fitted to the demonstrations")
+
+
 PLACE_G = ("tally", "stamp")
 PLACE_LOGW = {**SUB_LOGW, "n_diff": -1.0}
 _DROP_M = ("m_alt", "m_side", "m_few", "m_grow", "m_shift")          # shape edits: they never change what is there to count
@@ -364,10 +374,7 @@ def place_language(task) -> Language | None:
     for n in [n for n, p in L.prims.items() if (p.ret == "G" and n not in PLACE_G) or p.ret in ("A", "O") or n in _DROP_M
               or any(a in ("A", "O") for a in p.args) or (n == "tally" and not Y) or (n == "stamp" and not Q)]:
         del L.prims[n]
-    for t, lits in (("Y", Y), ("Q", Q)):
-        for v in lits:
-            n = f"{t.lower()}:{v}".replace(" ", "")
-            L.prims[n] = Prim(n, (), t, (lambda v=v: v), "layout", "layout constant fitted to the demonstrations")
+    add_layouts(L, [f"{t}:{v}".replace(" ", "") for t, lits in (("y", Y), ("q", Q)) for v in lits])
     L.fit_cost = checks + len(Y)                                 # charged like any other evaluation on the demonstrations
     return L
 
