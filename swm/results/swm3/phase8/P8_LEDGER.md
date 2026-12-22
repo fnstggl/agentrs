@@ -359,3 +359,48 @@ fragments, 6 against 7 on re-binding). These are training worlds; held-out world
 within one query of best everywhere screened, so a writer choosing between them has little to gain. The costly forks run
 only if, on the held-out worlds, choosing the best fixed writer per world beats the best single fixed writer by at least
 5 pp. The learned update functions with headroom are tested in cycles 4R (how far to generalise) and 5R (how to revise).
+
+**4R outcome: NOT supported (`generalise_one_example.json`).** Rules trained on positions 1-512, 53 / 59 new programs from
+513-1071, utility of the learned choice minus the best fixed rule (storing the exact program): +4.4 [-4.5, +16.4] in the
+main order and -2.5 [-8.4, +4.1] in the shuffled order. Training on more experience did not help (shuffled order: +45.8,
++12.5, -2.5 at E = 128, 256, 512, the first against a worse baseline). Shuffled rewards are far worse (-320 to -550), so
+the rule learns that opening is expensive, but not where it pays.
+- *What the failure shows.* The choice was all or nothing per leaf type, and each stored program paid its full search on
+  every later task. Coverage is there: earlier second-half programs reach 9-12 later unsolved tasks as stored, 22-24 with
+  open constants, 56-63 with every leaf open. The bottleneck is the order in which variations are tried, not which to allow.
+
+## Cycle 4R-2. Learned graded generalisation (criteria before any run)
+
+**Mechanism.** One new program spreads probability over its variations: every leaf keeps its value with probability 1 - r
+and changes with probability r, to values drawn from q. All variations of all stored programs are tried best first in one
+queue, so opening a slot costs only as much as its probability. The learned part is how evidence spreads: r per leaf type
+and parent operation, and q, both estimated from pairs of earlier solutions with the same shape. No generator labels.
+
+**Matched test.** Tasks 513-1071, both orders. Stored evidence: only programs verified at positions 513 up to the task, the
+same for every arm. Read cap 2,000 of 5,000 evaluations, then the same base search. Arms: none; exact (r = 0); fixed r in
+{0.1, 0.3, 0.6} with uniform q; learned r; learned q; both; each learned from positions 1-E, E in {128, 256, 512};
+control: r and q learned after permuting leaf values within type across programs.
+- *Primary:* verified tasks, learned r and q at E = 512 minus the best fixed arm on the same test tasks.
+- *Secondary:* E = 128 / 256 / 512 with the same new evidence (does earlier experience improve what the SAME new example
+  teaches?); evaluations per solved task; then the end-to-end stream against `generalize` and counts.
+- *Prediction:* learned beats the best fixed arm by at least 5 tasks in both orders and grows with E.
+- *Falsifier:* not better than the best fixed arm in both orders, or no growth from 128 to 512.
+
+**5R outcome (`revise.json`; 60 held-out worlds, 2,487 ambiguous queries, 1,424 of 1,440 practice tasks solved by the
+learner's own search). Learned revision is NOT supported.**
+
+| accuracy % | all | steady | switch | context | new rule, 1-3 seen | new rule, 4+ seen |
+|---|---|---|---|---|---|---|
+| no use of experience | 32.2 | 29.2 | 31.9 | 35.4 | 42.4 | 45.1 |
+| cumulative counts | 71.7 | 69.9 | 71.2 | 74.0 | 45.8 | 63.2 |
+| decay (best single rule) | 73.3 | 66.1 | 78.0 | 75.8 | 58.5 | 80.3 |
+| untrained adaptive mixture | 75.8 | 68.1 | 74.4 | 84.6 | 55.1 | 79.3 |
+| learned, 3 / 12 / 48 worlds | 74.9 / 75.4 / 75.4 | 67.2 | 74.5 | 84.2 | 55.1 | 78.8 |
+| knows the generator's rule | 84.8 | 80.8 | 83.5 | 89.9 | 86.4 | 81.9 |
+
+- Learned minus the strongest fixed rule: -0.4 pp, 95% CI [-0.9, +0.1]. The falsifier fires.
+- What holds: self-acquired operations more than double accuracy on tasks that one example leaves open (32% to 72-76%),
+  and rules that can revise recover after a change (79-80% against 63% for pure accumulation once 4 examples were seen).
+  Both come from fixed, hand-written rules. Weighing them by past success beats the best single rule by +2.4 pp
+  [+0.2, +4.8]; that is engineering, not learned updating.
+- About 9 pp to the generator's rule remain; no weighing of these five rules has captured it.

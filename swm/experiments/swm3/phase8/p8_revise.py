@@ -259,12 +259,15 @@ def answer(w, q, rule, oracle=None):
         elif rule == "uninformed":
             o = VALUES
         else:
-            F, V = [x[1] for x in h], [x[2] for x in h]
-            ds = R.experts(F, V, np.array(q["f"]), R.prefix_scale(F), len(VALUES))
-            if isinstance(rule, str):
-                o = R.order(ds[R.EXPERTS.index(rule)], VALUES)
-            else:
-                o = R.order(rule.predict(ds, R.history_scores(F, V, len(VALUES))), VALUES)
+            key = (w["split"], w["idx"], op)
+            if (key, id(q)) not in _G:                       # shared by all rules: same history, same predictions
+                F, V = [x[1] for x in h], [x[2] for x in h]
+                if key not in _G:
+                    A = histories(w)[op]
+                    _G[key] = R.history_scores([x[1] for x in A], [x[2] for x in A], len(VALUES))
+                _G[(key, id(q))] = (R.experts(F, V, np.array(q["f"]), R.prefix_scale(F), len(VALUES)), _G[key][:len(V) - 1])
+            ds, S = _G[(key, id(q))]
+            o = R.order(ds[R.EXPERTS.index(rule)] if isinstance(rule, str) else rule.predict(ds, S), VALUES)
         return tab[next(u for u in o if u in tab)]
     return 0
 
