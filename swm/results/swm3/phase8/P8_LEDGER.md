@@ -306,3 +306,48 @@ E in {128, 256, 512}: the SAME new evidence and starting state with rules traine
   rule by less than half of it; more training helps from 128 to 512.
 - *Falsifier:* the learned rule does not beat the best fixed rule on held-out programs (paired bootstrap over programs,
   95% interval above zero) in both orders. Then it is reported as not supported.
+
+**Source failure classes (`failure_classes.json`, existing searches only).** Of 1,071 source tasks: 112 solved by the base
+language within 5k, 78 more by the substrate queue within 10k, 159 only with experience or a 20k-100k search (finite
+search), 35 have programs that fit the demonstrations but none that passes feedback (ambiguity), and 687 (64%) have no
+fitting program at any budget tried. Of 60 deep 100k searches on recurring failures 54 fitted nothing. Reranking and
+better storing cannot help those tasks; the language or much deeper search is the bottleneck. 15 of 43 generator actions
+(labels used for analysis only) have never been solved by any means.
+
+**Screen on training worlds (6 worlds, 5k queries, unseen compositions, ceiling 26 of 66).** No storage 5, templates 5,
+templates + fragments as macros 9 (macro share 0.4) and 11 (macro share 0.8, one fewer re-binding query). Macro share
+0.8 at weight 4.0 is still running. Acquired fragments are used for unseen compositions, at a low level.
+
+---
+
+## Cycle 5R. Learning how to REVISE (criteria before any run)
+
+**Why a new setting.** ConceptARC tasks and the worlds carry enough examples to identify the rule, so stored knowledge can
+be unhelpful but never wrong, and revision has no headroom (cycle 3A conflicts: 0). Revision matters when the new task is
+ambiguous and only experience can settle it. Construction: a recurring operation with one latent choice (which object it
+acts on). Practice tasks have full supports and are solved by the learner's own search. Queries have ONE demonstration that
+at least two choices explain with different test outputs.
+
+**Worlds** (kinds are never told to the learner): *steady* (one choice 80% of the time, otherwise random), *switch* (the
+choice changes at an unknown time and later changes back), *context* (the choice depends on one visible input feature).
+24 practice tasks; after each practice task from the 4th on, 2 queries under the then-current rule, never fed back.
+Training worlds: grow / move / delete. Test worlds: crop / ray / keep (operations never seen in training) with
+context features not used in training. (Changed before any result: recolour and outline were replaced because the
+learner's own 10k search does not acquire them; inputs have at least 3 objects, the supports of practice tasks identify
+the choice, and a query leaves at least 2 wrong choices open, because a first look showed many one-object tasks in which
+the choice did not matter.) Histories are identical for every rule (matched states).
+
+**Rules** order the candidate choices of the stored operation; the first one consistent with the demonstration is used.
+Fixed: cumulative counts; decay 0.5; last wins; similarity-weighted counts; split on the best single feature (narrowing the
+hypothesis). Strong fixed baseline: an untrained adaptive mixture weighing these five by their past predictive score in
+the same world. Learned U_theta: mixture weights computed from each rule's recent and overall predictive success and the
+amount of evidence, trained to predict the next verified choice on training worlds.
+Controls: uninformed order, weights trained on shuffled targets, and an oracle that knows the generator's rule.
+
+- *Primary:* query accuracy on test worlds, learned minus the strongest fixed rule on the test worlds (untrained mixture
+  included), clustered by world. *Secondary:* accuracy by number of practice tasks for rules trained on 3 / 12 / 48
+  worlds with the same histories; accuracy after the switch and after the switch back.
+- *Prediction:* the best single rule differs by kind; the untrained mixture takes most of the headroom; training adds up
+  to 5 pp; more training worlds make the same practice more useful.
+- *Falsifier:* the 95% interval of learned minus strongest fixed includes zero, or the K-curves do not improve from 3 to
+  48 training worlds. Then "learned revision" is reported as not supported.
