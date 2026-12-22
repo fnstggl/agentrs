@@ -40,6 +40,12 @@ def test_worlds_are_deterministic_correct_and_leak_free():
     assert len({t.program for t in fam}) == len(fam)                                           # unseen compositions
 
 
+def test_task_ids_are_unique_across_world_kinds():
+    P = pool()
+    ids = [t.task.uid for k in ("rebind", "compose", "change", "negative") for t in make_world(k, 0, 9, P, 4, 2).tasks]
+    assert len(ids) == len(set(ids))
+
+
 def test_forbidden_operator_pairs_keep_held_out_families_disjoint():
     P = pool()
     used = {frozenset(f) for i in range(3) for f in make_world("rebind", i, 7, P, 4, 2).info["families"]}

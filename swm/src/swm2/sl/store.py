@@ -71,6 +71,7 @@ class Hyp:
     parent: int | None = None
     values: dict = field(default_factory=dict)         # structural slot -> observed sub-expressions (typed holes)
     proposers: list = field(default_factory=list)      # tasks whose programs were merged to propose this entry
+    seen: dict = field(default_factory=dict)           # slot -> Counter(constant) over supporting tasks
 
     def applies(self, f: np.ndarray) -> bool:
         return all(lo <= f[j] <= hi for j, lo, hi in self.pre)
@@ -128,6 +129,7 @@ class Store:
     def _roles(h: Hyp, bind: dict, roles: dict) -> None:
         for s, v in bind.items():
             if s in h.roles:
+                h.seen.setdefault(s, Counter())[v] += 1
                 if isinstance(v, tuple):
                     v = v[0] if len(v) == 1 else v
                 h.roles[s].update(roles.get(v, set()) if (s[1] == "C" and not isinstance(v, tuple)) else [v])
@@ -226,6 +228,18 @@ class Store:
         return copy.deepcopy(self)
 
     # ---- reading
+    @staticmethod
+    def settled(h: Hyp, min_support: int = 2) -> dict:
+        """Slots whose constant was the same in every supporting task (at least `min_support`): the minimal hypothesis
+        keeps them fixed. A slot opens again as soon as one support disagrees."""
+        out = {}
+        if len(h.support) >= min_support:
+            for s in T.slots(h.tree):
+                vals = h.seen.get(s, Counter())
+                if len(vals) == 1 and s not in h.values:
+                    out[s] = next(iter(vals))
+        return out
+
     def slot_values(self, h: Hyp, dom: dict, roles: dict, leaves: dict | None = None) -> dict:
         """Slot -> candidate values, best first: values whose role in the current demonstrations matches the roles the
         slot had in earlier tasks; ties keep the domain order."""

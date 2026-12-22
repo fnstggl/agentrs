@@ -29,7 +29,8 @@ from ..ws.program import parse, run_safe, to_str
 class SolverConfig:
     tpl_share: float = 0.4            # largest share of the budget stored programs may use
     macro_share: float = 0.3          # largest share of the REMAINING budget for the macro language (0: no macros)
-    max_macros: int = 24
+    max_macros: int = 12
+    settle: bool = True               # macros keep constants fixed that never varied across supporting tasks
     order: str = "near"               # near | freq | learned (reader)
     stop: str = "first"               # first: stop at the first accepted program; budget: spend everything (L1 style)
     max_bind: int = 240
@@ -107,8 +108,8 @@ class Solver:
         sc = self.scale if self.scale is not None else np.ones(len(feats))
 
         def rel(h):
-            d = min(float((((g - feats) * sc) ** 2).mean()) for g in h.feats)
-            return math.exp(-d) + math.log1p(len(h.support)) + math.log1p(h.hits)
+            """Evidence that the part recurs, times the search it saves (innate bits of its concrete structure)."""
+            return (math.log1p(len(h.support)) + math.log1p(h.hits)) * T.innate_bits(h.tree)
         return sorted(fr, key=lambda h: (-rel(h), h.hid))[:self.cfg.max_macros]
 
     # ---- solving
@@ -182,7 +183,9 @@ class Solver:
         if ms:
             ml = self.base_language(f)
             for h in ms:
-                ss = T.slots(h.tree)
+                fixed = self.store.settled(h) if cfg.settle else {}
+                tree = T.fill(h.tree, {**{s: (s,) for s in T.slots(h.tree)}, **fixed}) if fixed else h.tree
+                ss = T.slots(tree)
                 names = {s: (f"${i + 1}",) for i, s in enumerate(ss)}
 
                 def body(e):
@@ -191,7 +194,7 @@ class Solver:
                     if e[0] in names:
                         return names[e[0]]
                     return (e[0],) + tuple(body(c) for c in e[1:])
-                ml.add_macro(f"m{h.hid}", ("G",) + tuple(s[1] for s in ss), "G", body(h.tree),
+                ml.add_macro(f"m{h.hid}", ("G",) + tuple(s[1] for s in ss), "G", body(tree),
                              cfg.macro_logw + 0.5 * math.log1p(len(h.support)))
             b = int((budget - used) * cfg.macro_share)
             r = search(task.demo_in, task.demo_out, task.test_in, ml, b, colors=task.colors(),
@@ -208,6 +211,10 @@ class Solver:
                 if ev > left:
                     break
                 e = parse(txt)
+                for x, y in zip(task.demo_in, task.demo_out):   # guard: a cached program must fit THIS task
+                    v = lang.run(e, x)
+                    if v is None or v.shape != y.shape or not bool((v == y).all()):
+                        raise RuntimeError(f"cached program does not fit task {task.uid}: wrong or colliding cache")
                 cands.append((0 if (good or ok is None) else 1, len(cands), e, None, "base", None, bool(good and ok)))
                 if good or ok is None:
                     spent = ev

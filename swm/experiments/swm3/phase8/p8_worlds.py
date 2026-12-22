@@ -59,6 +59,9 @@ def worlds(split):
     if split not in _G:
         with gzip.open(wpath(split), "rb") as f:          # written by this script
             _G[split] = {w.wid: w for w in pickle.load(f)}
+        for w in _G[split].values():                       # ids unique over all worlds (they key the search cache)
+            for i, t in enumerate(w.tasks):
+                t.task.uid = f"{w.wid}#{i}"
     return _G[split]
 
 
@@ -80,7 +83,7 @@ def cmd_base(a):
 
 def base_cache() -> dict:
     if "cache" not in _G:
-        _G["cache"] = {r["uid"]: {k: r[k] for k in ("budget", "evals", "found", "cpu")}
+        _G["cache"] = {f"{r['wid']}#{r['i']}": {k: r[k] for k in ("budget", "evals", "found", "cpu")}
                        for r in map(json.loads, (P8 / "worlds_base.jsonl").open())}
     return _G["cache"]
 

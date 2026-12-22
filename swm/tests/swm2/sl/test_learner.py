@@ -158,3 +158,26 @@ def test_cached_base_search_replays_exactly_for_every_smaller_budget():
 def test_solver_keeps_the_store_it_was_given_even_when_empty():
     L = StructureLearner()
     assert L.solver.store is L.store
+
+
+def test_a_cache_entry_from_another_task_is_refused():
+    import pytest
+    from swm2.sl.solver import base_record
+    a, _ = make("(flip_lr x)", 40, uid="same")
+    b, _ = make("(rot180 (map_fg x c3))", 41, uid="same")                 # colliding identifier
+    L = StructureLearner()
+    L.solver.cache = {"same": base_record(a, Language(), 500)}
+    assert L.solve(a, 500, verify=True).verified
+    with pytest.raises(RuntimeError, match="does not fit"):
+        L.solve(b, 500, verify=True)
+
+
+def test_constants_stay_fixed_until_a_supporting_task_disagrees():
+    S = Store()
+    for uid, c, d in (("a", "c3", "d_up"), ("b", "c5", "d_up")):
+        t, b = abstract(parse(f"(gravity (map_fg x {c}) {d})"))
+        h = S.add("template", t, b, uid, np.zeros(3), {})
+    assert S.settled(h) == {"?D0": "d_up"}                                 # colour varied, direction never did
+    t, b = abstract(parse("(gravity (map_fg x c3) d_left)"))
+    S.add("template", t, b, "c", np.zeros(3), {})
+    assert S.settled(h) == {}                                              # new evidence reopens the slot

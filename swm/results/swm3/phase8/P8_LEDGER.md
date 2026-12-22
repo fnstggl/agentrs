@@ -245,3 +245,13 @@ verified, 78 of them not reached by the base language at 5k, and **62 never veri
 reordering, 22 corner removal or erosion). Median 3,797 evaluations to the first verified program. With both queues under
 one budget: 34 / 95 / 156 verified at 1k / 5k / 10k in total. This is hand-added language plus engineering, and it is the
 baseline every learning arm must beat.
+
+**Defect of my own (found by reading failures, all affected rows deleted).** "Compose" and "change" worlds shared the
+task-id prefix `c`, and the search cache is keyed by task id, so their cached searches overwrote each other. Every
+interim number for compose and change worlds before this entry is INVALID, including "fragments solve 6-7 of 66 unseen
+compositions". Ids are now unique per world, and the solver refuses a cached program that does not fit the task
+(regression tests for both). Real-data caches are keyed by a 48-bit hash of the benchmark id and are not affected.
+
+**Diagnosis on training worlds after the fix (privileged, functional).** For 66 unseen compositions: the family was never
+solved in practice for 32; the learner's own solution, re-bound and composed with the true extra step, fits 26; it does
+not compose for 8. Ceiling for exploiting acquired operations: 26 of 66.

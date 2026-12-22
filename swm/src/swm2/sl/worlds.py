@@ -29,6 +29,7 @@ STEPS = [(g, ()) for g in GEOM] + [
     ("gravity", ("D",)), ("map_fg", ("N",)), ("keep_color", ("C",)), ("remove_color", ("C",)), ("recolor", ("C", "N")),
     ("crop_content", ()), ("sym_lr", ()), ("sym_ud", ()), ("del", ("P",)), ("keep", ("P",)), ("move", ("P", "D")),
     ("paint", ("P", "N")), ("outline", ("P", "N")), ("ray", ("P", "D"))]
+KINDS = ("rebind", "compose", "change", "negative")
 DIRS = ("d_up", "d_down", "d_left", "d_right")
 
 
@@ -187,7 +188,7 @@ def make_world(kind: str, idx: int, seed: int, pool: list, n_learn: int = 24, n_
                     f["g"] = (opts[int(rng.integers(len(opts)))], "in" if rng.random() < 0.5 else "out")
                 regime = int(kind == "change" and n_learn // 3 <= i < 2 * n_learn // 3)
                 e = program(f, reverse=bool(regime), palette=pal)
-            r = realise(e, grids, f"{kind[0]}{seed}-{idx}-{i}")
+            r = realise(e, grids, f"w{'rcxn'[KINDS.index(kind)]}{seed}-{idx}-{i}")
             if r is None:
                 continue
             if fi >= 0 and f["g"] is not None:

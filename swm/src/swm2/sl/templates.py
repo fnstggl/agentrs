@@ -11,6 +11,7 @@ memoised per task, so shared parts of different instantiations are paid for once
 from __future__ import annotations
 
 import itertools
+import math
 
 import numpy as np
 
@@ -227,6 +228,18 @@ class Exec:
 
 def same(vals, ys) -> bool:
     return vals is not None and all(v.shape == y.shape and bool((v == y).all()) for v, y in zip(vals, ys))
+
+
+_BITS: dict = {}
+
+
+def innate_bits(tpl) -> float:
+    """Innate description length of the concrete structure of a template (slots, hole and x are free)."""
+    if tpl not in _BITS:
+        from ..ng import prior as PR
+        P = _BITS.setdefault("P", PR.innate())
+        _BITS[tpl] = sum(-math.log2(max(P.get(s[0], 1e-3), 1e-9)) for s in subtrees(tpl) if s[0][0] != "?" and s[0] != "x")
+    return _BITS[tpl]
 
 
 def text(e) -> str:

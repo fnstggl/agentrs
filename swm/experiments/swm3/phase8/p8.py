@@ -249,6 +249,8 @@ def cmd_later_report(a):
                 out[f"{B}|{scope}|{arm}"] = s = {
                     "n": len(rr), "correct": sum(r["correct"] for r in rr), "solved": sum(r["solved"] for r in rr),
                     "oracle": sum(r["oracle"] for r in rr), "cpu_s": round(sum(r["cpu"] for r in rr), 1),
+                    "Mevals": round(sum(r["evals"] for r in rr) / 1e6, 3),
+                    "median_evals_correct": float(np.median([r["first"] for r in rr if r["correct"]] or [0])),
                     "mass_median": float(np.median([r.get("mass", 0) for r in rr])),
                     "near1_median": float(np.median([r["near"][0] for r in rr if r.get("near")] or [0])),
                     "shift_mean": float(np.mean([r["shift"] or 0 for r in rr]))}
