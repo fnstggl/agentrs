@@ -661,3 +661,22 @@ criteria are unchanged. The transfer runs (counts and hand-set edges) continue a
 **Search check outcome (`alias_check.json`): not adopted.** Keeping cheaper equivalents changes 3 of 560 searches (log2 evaluations
 -0.002, CI [-0.007, +0.000]; 123 solved either way). My explanation for the small saving was wrong. The offline bits are measured on
 solutions that the edge learner itself found, which favours its own rule; they are a training signal, not evidence of a gain.
+
+**7b transfer outcome (`frozen_transfer.json`; frozen learners, no practice, demonstrations only, right on hidden test outputs,
+both orders pooled; intervals clustered by family).** Unfamiliar concepts, 380 tasks x 2 orders:
+
+| evaluations | learner | E = 0 | 128 | 512 | 1,071 | 1,071 minus 0 |
+|---|---|---|---|---|---|---|
+| 1,000 | counts | 48 | 79 | 107 | 118 | +70/-0, +9.2 pp, CI [+5.6, +13.8] |
+| 1,000 | edges | 48 | 98 | 134 | 150 | +102/-0, +13.4 pp, CI [+8.4, +19.9] |
+| 5,000 | counts | 76 | 105 | 146 | 175 | +99/-0, +13.0 pp, CI [+6.9, +20.8] |
+| 5,000 | edges | 76 | 125 | 153 | 182 | +106/-0, +13.9 pp, CI [+8.1, +21.1] |
+
+- **Registered primary NOT met**: edges minus counts at E = 1,071, 5k: +15/-8, +0.9 pp, CI [-0.9, +2.7]. At 1k the difference is
+  +39/-7, +4.2 pp, CI [+0.5, +8.8]; both use the hand-set rule, which cycle 7 showed to be too weak for counts.
+- **Own experience transfers to concepts whose task families it never saw, and more experience transfers more**, with either way
+  of remembering. The experienced learner at 1,000 evaluations (150) solves twice as many as the untrained one at 5,000 (76).
+- EVAL_B, familiar concepts, 72 x 2: 8 to 25 (counts) and 34 (edges) at 5k. At 20k (EVAL_B and EVAL_C only) experience still adds
+  +9 to +11 pp.
+- Limits: the concepts are new, but 22 of their 39 underlying actions also occur in experience and all tasks come from one
+  benchmark. This is rapid transfer of learned search preferences, not new reach and not compounding.
