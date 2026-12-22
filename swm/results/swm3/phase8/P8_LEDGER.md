@@ -1058,3 +1058,8 @@ is answered before it is learned from. Intervals: bootstrap over task families.*
 - **W4 not replaceable by computation.** Above 100,000 untrained evaluations and above building from the related task alone with 8,000 instead of 600 rules.
 - Falsifier for the learner: W1 or W3 fails. If W1 to W4 pass and B1 and B4 fail, the conclusion is that the mechanism compounds where hard rules share
   parts, and that this benchmark, in this language, does not offer that; it is NOT that the system compounds on the benchmark.
+- *Correction, written while the runs compute and before reading any of their output:* "899" is wrong. The later halves of the two orders hold
+  different tasks, and the later half of the shuffled order contains tasks of the design half. B1 is therefore counted on tasks that
+  were never used for design: positions 513 to 1,071 of the main order (in either order's run, when answered) and the 340 unseen-concept tasks,
+  again 899 distinct tasks; the shuffled order's design tasks are reported separately. B2 to B4 keep both orders as in cycles 9 and 10,
+  with the main order alone beside them.
