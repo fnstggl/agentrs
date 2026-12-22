@@ -802,3 +802,37 @@ of the budget costs more than they return once the counts are tuned.
   family, or (control) without as many random programs of other concepts. Reading: "hidden concept minus no memory" is the gain that
   crosses concepts; "hidden concept minus random" is what relatedness adds. Falsifier for transfer across concepts: the interval of
   the first contrast includes zero.
+
+**Retention outcome (`retention.json`; tuned counts, both orders).**
+
+| state | solved before | again within 5k | again within the evaluations first needed | right selected output kept | median evaluations, first / now |
+|---|---|---|---|---|---|
+| 512 | 128 / 127 | 128 / 127 | 126 / 125 (98.4 / 98.4%) | 126 of 126 / 122 of 125 | 167 to 7 / 384 to 12 |
+| 1,071 | 272 / 281 | 272 / 281 (100%) | 263 / 271 (96.7 / 96.4%) | 263 of 267 / 268 of 275 (98.5 / 97.5%) | 110 to 14 / 122 to 16 |
+
+- WS5 (98% within the evaluations first needed) is met at 512 and **narrowly missed at 1,071** (L1: 89.0%). Nothing is lost at
+  the full budget, including every first-quarter task (63 / 63, 58 / 58). Selected outputs: 98% met in one order, missed in the other.
+
+**Hidden related experience, outcome (verified, 559 later tasks, main / shuffled).** All experience 144 / 154; own concept hidden
+107 / 122; as many random other programs hidden 143 / 154; own family hidden 139 / 154; no memory 48 / 52.
+- **Gain across concepts confirmed**: own concept hidden minus no memory +66/-7, +10.6 pp, CI [+6.9, +14.1] and +76/-6, +12.5 pp,
+  CI [+9.0, +16.5]. That is 61% and 69% of the whole gain.
+- **Relatedness matters**: own concept hidden minus random hidden +0/-36, -6.4 pp, CI [-9.0, -4.1] and +1/-33, -5.7 pp, CI [-8.0, -3.7]. The own
+  concept is 8% of the memory and carries 31 to 39% of the gain.
+- The family version hides only 0.4 programs on average (families rarely repeat among solved tasks), so it says little.
+
+**1a / 1b, shuffled order (`later_L1_shuf.json`, 1k, right of 559).** E0 16; E512 88; innate + the same prefix read as counts 89
+(+8/-9, CI [-1.8, +1.5] pp): the equivalence of training and reading replicates. Rolling training 94, rolling memory 96. Learned read
+rule 100 against 89 (+13/-2, CI [+0.4, +3.7] pp). Stored programs on top of E512: 88 to 91, no gain. Isolation: later evidence adds
++64 at E0, +20 at E128, +1 at E512: the falling V(E) of Phase 7 is not an artefact of phase allocation.
+
+**Cycle 9. Is relevant evidence worth more to a learner with more experience? (criteria before any run; `p8_interact.py`)**
+- *Why again.* In 7b, 16 practice tasks gave only 4 solved tasks over the four concepts at E = 0 and 18 at E = 1,071, while the
+  stream test above shows that about 16 solved tasks of the own concept matter even to an experienced learner. 7b mixed how much a
+  learner acquires from practice with how well it uses it, and had little evidence to use.
+- *Test.* Tasks 513-1,071, both orders. The SAME solved programs of the task's own concept (all the learner had by then, about 16)
+  are added to 0, 32 or all (about 183) solved programs of other concepts. T(n) = verified with minus without them.
+- *Primary:* T(all) - T(0), both orders pooled, clustered by family. Compounding in the use of evidence only if the interval is
+  above zero. *Secondary:* T(32); the same within 1,000 evaluations; per concept.
+- *Prediction:* below zero: general and related experience overlap (they are substitutes).
+- *Limit:* the programs were found by the experienced learner; the test is about using evidence, not finding it.
