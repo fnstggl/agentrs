@@ -202,7 +202,7 @@ but is not expected to change how evidence is used. What is left is a learner th
   separate code. All 272 / 281 claimed solutions fit the demonstrations and all alternative examples, 267 / 275 are right on the hidden
   outputs, no task exceeds 5,000 evaluations, and outcome and cost match the first run on 1,071 of 1,071 tasks in both orders.
 - **Recount with counting and copying** (`recount_place.json`): 349 / 343 claimed solutions all fit, 342 / 336 are right on the hidden outputs, none is over budget, and
-  both runs repeat exactly.
+  both runs repeat exactly. The earlier language gives identical results on the changed solver code (1,071 of 1,071 in both orders).
 - **Tests:** 175 pass (`tests/swm2/sl`, `ws`, `ng`). They cover the guards on reserved sets and that a disabled fast path changes nothing.
 - **Leaks:** no task ids, grids or keys in the committed files (checked against all 1,591 task ids).
 
