@@ -21,6 +21,8 @@ outputs, used for scoring only.
 4. **No learned update rule beat the strongest fixed one**, in four separate tests.
 5. **Learning does not compound.** The same 16 or so related solutions add 18.1 points to a learner with no other experience and 6.2
    points to one with all of it: difference -11.9 points, CI [-15.4, -8.7]. Experience and related evidence replace each other.
+6. **The language was a limit on what could be solved, not the reason for point 5.** With counting and copying operations added the learner
+   verifies 349 / 343 tasks, and the same comparison gives -11.5 points, CI [-15.1, -8.2] ("Language test" below).
 
 ## What each question got
 
@@ -31,6 +33,7 @@ outputs, used for scoring only.
 | transfer across concepts inside the stream | own concept hidden: 107 / 122 of 559 against 48 / 52 without memory and 144 / 154 with everything | yes, 61 to 69% of the gain |
 | new reach | 30 / 36 tasks solved at 5k evaluations stay unsolved by untrained search in the same language at 100k; most other gains are cheaper search (81 of 133 fall by 100k) | yes, small: 11 to 13% of what it solves |
 | better use of the same new evidence (compounding) | matched evidence, cycle 9: -11.9 points, CI [-15.4, -8.7]; frozen practice test: -4.2, CI [-8.2, -0.9] | no, the opposite |
+| the same after adding counting and copying operations | cycle 10: -11.5 points, CI [-15.1, -8.2]; -0.71 doublings of search saved, CI [-0.87, -0.56] | no, unchanged |
 | finding the first solutions of a new concept | 4, 13, 14, 18 of 64 practice tasks solved at E = 0, 128, 512, 1,071 | yes |
 | learned writer or update rule beats the strongest fixed one | 4 tests, see below | no |
 | retention | every solved task solved again at 5k; within the evaluations first needed 96.7 / 96.4% | full budget yes; 98% goal narrowly missed (L1: 89.0%) |
@@ -134,9 +137,39 @@ that is told which past tasks are related gains only +0.4 points at 5k (CI [-0.7
 
 ## Why it stops here
 
-Of 1,071 source tasks, 687 (64%) had no program that fits even the demonstrations at any budget tried; 15 of 43 underlying actions were
-never solved by any means. No way of remembering can help there. The limit is what the language can express and what search can
-find, and experience here only reorders the search.
+Of 1,071 source tasks, 673 (63%) were never verified by any run in the earlier language, and 572 (53%) are left after adding counting and
+copying. No way of remembering can help there. What can be solved is limited by what the language can express and what search can find, and
+experience here only reorders the search. That reordering is also why related evidence and general experience replace each other: both
+move the same operations forward. (An earlier version said 687 tasks had no fitting program; that counted only the searches available then.)
+
+## Language test (cycle 10)
+
+*Question.* Did the language hide compounding? Nothing had ever solved the 90 counting and 90 copying tasks.
+
+*Change, engineering.* A third search queue with two writing operations, `tally` (draw a number as equal marks) and `stamp` (copy listed objects), and
+operations that say what to count or copy (`swm2/sl/place.py`). Where they write is read off the demonstrations and charged to the budget. Designed on tasks 1-512
+of the main order, frozen, criteria registered, then tested on tasks 513-1,071 in both orders.
+
+| verified of 1,071 (main / shuffled) | no memory | learner | learner, earlier language |
+|---|---|---|---|
+| all | 186 / 186 | **349 / 343** | 272 / 281 |
+| Count and Copy (180) | 91 / 91 | 86 / 82 | 0 / 0 |
+| other concepts (891) | 95 / 95 | 263 / 261 | 272 / 281 |
+
+| value of the same related evidence, experienced minus novice | solved at 5k | doublings of search saved |
+|---|---|---|
+| all tasks (1,118 runs) | **-11.5 points [-15.1, -8.2]** | **-0.71 [-0.87, -0.56]** |
+| Count and Copy (215) | -0.5 [-4.2, +3.6] | -0.27 [-0.49, -0.05] |
+| other concepts (903) | -14.2 [-18.4, -10.2] | -0.82 [-1.01, -0.64] |
+| all tasks, more cautious trust in evidence (post hoc) | -9.7 [-13.2, -6.4] | -0.46 [-0.58, -0.35] |
+
+- Both registered measures are clearly negative again and do not differ from the earlier language on the same tasks (+0.4 points, CI [-1.0, +1.8]).
+- **Weak spot:** the new operations made Count and Copy easy. Untrained search solves 106 of their 215 later runs and all learners together 115, so only search
+  effort is informative there, with intervals close to zero.
+- **Experience does not solve more of the new kinds**; it finds the solutions sooner (+0.37 doublings over no memory, +0.45 with cautious trust). It solves slightly
+  fewer: -2.8 points [-7.3, +1.1] and -5.0 [-9.8, -0.5]. Cautious trust removes most of that loss but costs 1.9 points on the other concepts.
+- **A cost of the larger language:** other concepts lose 9 and 20 tasks (-1.0 points [-2.4, +0.2] and -2.2 [-3.9, -0.7]). Solutions of the new kinds dilute the counts.
+- The other ten concepts kept their language. For them a ceiling is less likely now, but it was not tested.
 
 ## Limits
 
@@ -153,12 +186,11 @@ find, and experience here only reorders the search.
 
 ## The experiment that would change the conclusion
 
-All learners with related evidence end near 300 of 1,118 tasks. That could be the limit of the language, not of learning.
-1. *Cheap first step:* add operations for the largest never-solved groups (counting, 90 tasks; copying, 90) to the language of every learner
-   and repeat cycle 9. If the contrast stays below zero although more can be solved, experience and evidence are substitutes in general. If it
-   turns positive, the present result was a ceiling.
-2. *The real test:* a learner that builds such operations itself. The conclusion changes if operations it built solve tasks that 100k
-   untrained evaluations do not, on tasks other than those they came from, and if the cycle 9 contrast is then above zero.
+The cheap first step, a wider language, is done and did not change it (cycle 10). Adding more operations by hand would raise the number of solved tasks
+but is not expected to change how evidence is used. What is left is a learner that does more than reorder a search:
+- *The real test:* a learner that builds such operations itself from its solved tasks. The conclusion changes if operations it built solve tasks that 100k untrained
+  evaluations do not, on tasks other than those they came from, and if the contrast of cycles 9 and 10 is then above zero.
+- *Design lesson from cycle 10:* choose tasks where untrained search solves few and the language allows many. Otherwise there is nothing left to learn.
 
 ## Checks
 
@@ -184,5 +216,8 @@ python p8_worlds.py fixed --split test; python p8_worlds_more.py
 python p8_revise.py make; python p8_revise.py report; python p8_trace.py   # revision and its trace
 python p8_reach.py deep                   # new reach against 20 times the budget
 python p8_recount.py replay; python p8_recount.py check
+python p8_stream.py run --lang place --arms "counts tuned" --B 5000                              # language test
+python p8_lang.py none; python p8_lang.py interact; python p8_lang.py report; python p8_lang.py cautious
+python p8_recount.py replay --lang place; python p8_recount.py check --lang place
 cd ../../.. && python -m pytest -q tests/swm2/sl tests/swm2/ws tests/swm2/ng
 ```

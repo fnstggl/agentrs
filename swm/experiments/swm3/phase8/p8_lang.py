@@ -5,6 +5,7 @@
     python p8_lang.py interact --workers 4
     python p8_lang.py report
     python p8_lang.py cautious --workers 4                                              # cycle 10b: prior weight 2
+    python p8_lang.py dilute                                                            # other concepts without Count and Copy solutions
 
 The best learner of phase 8 gets counting and copying operations (swm2.sl.place) and cycle 9 is repeated: the same solved
 programs of the task's own concept are given to learners with 0, 32 or all solved programs of other concepts. Concept and
@@ -81,6 +82,29 @@ def cautious_rows(workers=4, a=2.0):
     """Cycle 10b: the same cells and stored programs, prior weight 2 (n = 0 without programs is the untrained run in both)."""
     return run_jobs(P8 / "place_interact_a2.jsonl", [{"order": o, "pos": p, "n": n, "with": w, "a": a} for n, w in CELLS if (n, w) != (0, False)
                                                      for o in R.ORD for p in P], one, workers, 4)
+
+
+def one_dilute(j):
+    g, p = R._G[j["order"]], j["pos"]
+    keep = [x for q, x in zip(g["pos"], g["progs"]) if q < p and g["concept"][q - 1] not in NEW]
+    A = learner(g["F"][:p - 1], keep).solve(R._G["S"].task(g["tids"][p - 1], with_alt=True), B, verify=True)
+    return {"verified": A.verified, "evals": A.evals}
+
+
+def report_dilute(a):
+    """Do solutions of the new kinds make the other concepts harder? Every task of the other concepts again, those solutions hidden."""
+    jobs = [{"order": o, "pos": p} for o in R.ORD for p in range(1, 1072) if R._G[o]["concept"][p - 1] not in NEW]
+    rows, out = run_jobs(P8 / "place_dilute.jsonl", jobs, one_dilute, a.workers, 4), {}
+    for o in R.ORD:
+        g = R._G[o]
+        prev = {r["pos"]: r for r in map(json.loads, (P8 / "stream" / f"rich_{o}_counts tuned_B{B}.jsonl").open())}
+        h = {r["pos"]: int(bool(r["verified"])) for r in rows if r["order"] == o}
+        cl = {p: g["family"][p - 1] for p in h}
+        full, old = {p: int(bool(g["rows"][p - 1]["verified"])) for p in h}, {p: int(bool(prev[p]["verified"])) for p in h}
+        for k, x, y in (("hidden - everything", h, full), ("hidden - earlier language", h, old)):
+            q = out[f"{o}|{k}"] = C.paired(x, y, cl)
+            print(o, k, C.fmt(q))
+    (RES / "language_test_dilution.json").write_text(json.dumps(out, indent=1))
 
 
 def load():
@@ -194,7 +218,7 @@ def report(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("none", "interact", "report", "cautious"))
+    ap.add_argument("cmd", choices=("none", "interact", "report", "cautious", "dilute"))
     ap.add_argument("--workers", type=int, default=4)
     a = ap.parse_args()
     if a.cmd == "none":
@@ -203,4 +227,4 @@ if __name__ == "__main__":
         print("untrained:", sum(bool(x["verified"]) for x in r.values()), "of", len(r), "| tasks with the new queue", sum(x["queue"] for x in r.values()))
     else:
         load()
-        {"interact": lambda: interact_rows(a.workers), "report": lambda: report(a), "cautious": lambda: report_cautious(a)}[a.cmd]()
+        {"interact": lambda: interact_rows(a.workers), "report": lambda: report(a), "cautious": lambda: report_cautious(a), "dilute": lambda: report_dilute(a)}[a.cmd]()

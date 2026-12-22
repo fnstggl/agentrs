@@ -971,3 +971,27 @@ trust in few counts could produce both the losses above and a negative contrast.
 Phase 7 and exactly the same stored programs.
 - A larger weight makes small amounts of evidence count for less, which pushes T(0) down by itself. So the verdict changes only if T(all) - T(0) is
   above zero at weight 2 AND the learner with everything (all, with) is better there than the novice with own-concept evidence at 0.25.
+
+**Cycle 10b outcome (`language_test_cautious.json`): the trust setting is not the reason.** Same stored programs, prior weight 2:
+
+| T(all) - T(0) | weight 0.25 | weight 2 |
+|---|---|---|
+| all tasks, solved at 5,000 | -11.5 pp [-15.1, -8.2] | -9.7 pp [-13.2, -6.4] |
+| all tasks, doublings of search saved | -0.71 [-0.87, -0.56] | -0.46 [-0.58, -0.35] |
+| Count and Copy, solved at 5,000 | -0.5 pp [-4.2, +3.6] | +0.5 pp [-3.7, +5.0] |
+| Count and Copy, doublings of search saved | -0.27 [-0.49, -0.05] | -0.21 [-0.39, -0.01] |
+
+- Neither condition for changing the verdict is met. The experienced learner with everything at weight 2 is worse than the novice with own-concept
+  evidence at weight 0.25 (-1.6 pp [-2.9, -0.3]).
+- Less trust removes most of the loss against untrained search on Count and Copy (-1.9 pp [-6.0, +2.3] instead of -5.6 pp) and costs 1.9 pp on the other
+  concepts. In search effort experience does help on the new kinds (+0.45 doublings [0.17, 0.74]).
+- **Verdict of cycle 10: the language limited how much could be solved, but it did not hide compounding.** For the two groups whose language was
+  changed this rests on search effort alone (intervals close to zero), because solved-or-not is saturated there. The other ten concepts kept
+  their language, so for them the ceiling explanation is made less likely, not tested.
+
+**Correction.** "687 of 1,071 tasks have no fitting program at any budget tried" described the searches available when the failure classes were made.
+Counting every run since, 673 were never verified in the earlier language and 572 with the new operations.
+
+**Cycle 10c, why do the other concepts lose tasks? (post hoc; written before the run)** Explanation to test: solutions of counting and copying tasks dilute
+the counts used for the other concepts. All 891 other tasks per order are solved again with those solutions hidden. *Supported* if hiding them wins back
+at least half of the 9 / 20 lost tasks in each order. Otherwise the loss comes from the different search path of the larger stream.
