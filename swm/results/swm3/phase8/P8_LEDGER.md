@@ -533,3 +533,15 @@ with 4+ new examples).**
   Counting failures to explain against an operation (explained share instead of count) adds +1.2 pp on the fresh worlds,
   CI [-0.4, +2.9]: exploratory, not adopted.
 - This is an engineering change to the learner's bookkeeping, not something it learned.
+
+**4R-2 end to end: the matched gain does not survive own experience (first arms, 5k per task, richer language, verified of
+1,071).** Graded 0.1: 95 / 94; graded 0.3: 97 (main); no learning 95 / 95; typed holes 116 / 127. In the matched test the
+stored programs came from the untrained search at 10,000 evaluations per task, twice the budget of the learner being tested,
+and that cost was not charged. **The statement that graded variations "nearly double" later solves holds only for a learner
+that is given such a memory.**
+
+**4R-2b. Why? (criteria before the run.)** Later 559 tasks, same code, fixed rate 0.3, no learning in the test.
+- *Memory:* programs the learner could find itself at 5k ("affordable"), or all programs found at 10k. *Test budget:* 5k, 10k.
+- *Prediction:* at 5k, affordable memory gains fewer than 5 tasks over no memory while the 10k memory gains about 40.
+- At equal budget for finding and using (10k / 10k) a gain above 5 pp of tasks would mean real new reach; a small gain
+  would mean variations mostly save search that a bigger budget would have done.

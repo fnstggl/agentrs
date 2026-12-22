@@ -152,6 +152,50 @@ def matched_one(j):
     return {"arms": out, "store": len(mem.items), "cpu": round(time.process_time() - t0, 2)}
 
 
+EVID = {f"{m}, test {b // 1000}k": (m, b) for b in (5000, 10000) for m in ("no memory", "affordable memory", "10k memory")}
+
+
+def evidence_one(j):
+    """4R-2b: whose budget paid for the memory? Fixed rate 0.3; memory from positions 513 up to the task."""
+    pos, st = j["pos"], W["st"]
+    t, rec = st.practice_task(st.tids[pos - 1]), W["cache"][opaque(st.tids[pos - 1])]
+    f, scale, R, out, mems = st.F[pos - 1], prefix_scale(st.F[:pos]), Reader(t), {}, {"affordable memory": Memory(), "10k memory": Memory()}
+    for p in sorted(W["ev"]):
+        if HALF < p < pos:
+            mems["10k memory"].add(W["ev"][p], st.F[p - 1])
+            if base_solution(W["cache"][opaque(st.tids[p - 1])], 5000)[0]:
+                mems["affordable memory"].add(W["ev"][p], st.F[p - 1])
+    for name, (m, b) in EVID.items():
+        e, used, bad = R.read(mems[m], spread_for("fix", 0.3, 0), f, scale, int(0.4 * b)) if m in mems else (None, 0, 0)
+        got = "read" if e is not None else None
+        if e is None:
+            p, n = base_solution(rec, b - used)
+            used, got = used + n, "base" if p else None
+        out[name] = [got, used, bad]
+    return {"arms": out, "store": {m: len(x.items) for m, x in mems.items()}}
+
+
+def cmd_evidence(a):
+    V, cl, out = defaultdict(dict), {}, {}
+    for run in ("L1_main", "L1_shuf"):
+        setup(run)
+        r = run_jobs(P8 / f"soft_evidence_{run}.jsonl", [{"pos": p} for p in range(HALF + 1, len(W["st"].tids) + 1)], evidence_one, a.workers)
+        for x in r:
+            cl[(run, x["pos"])] = W["st"].fam[x["pos"] - 1]
+            for n, y in x["arms"].items():
+                V[n][(run, x["pos"])] = int(y[0] is not None)
+        out[run] = {n: {"verified": sum(v for k, v in V[n].items() if k[0] == run), "Mevals": round(sum(x["arms"][n][1] for x in r) / 1e6, 2)} for n in EVID}
+        out[run]["programs at the end"] = r[-1]["store"]
+        print(run, json.dumps(out[run]), flush=True)
+    for b in ("5k", "10k"):
+        for x in ("affordable memory", "10k memory"):
+            for run in ("L1_main", "L1_shuf"):
+                ks = [k for k in cl if k[0] == run]
+                d = out[f"{run}|{x} - none, test {b}"] = paired({k: V[f"{x}, test {b}"][k] for k in ks}, {k: V[f"no memory, test {b}"][k] for k in ks}, cl)
+                print(f"  {run} test {b}: {x} - no memory: {C.fmt(d)}")
+    (RES / "soft_evidence.json").write_text(json.dumps(out, indent=1))
+
+
 REPL = {"none": None, "exact": ("fix", 0.0, "rev"), "fixed 0.1": ("fix", 0.1, "rev"), "fixed 0.3": ("fix", 0.3, "rev"), "fixed 0.6": ("fix", 0.6, "rev"),
         "learned r": ("r", 0.3, "rev"), "learned q": ("q", 0.3, "rev"), "learned r+q": ("rq", 0.3, "rev"), "permuted r+q": ("rq", 0.3, "rev-permuted"),
         "learned r+q, own concept left out": ("rq", 0.3, "loco")}
@@ -310,4 +354,4 @@ if __name__ == "__main__":
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--arms", default="")
     a = ap.parse_args()
-    {"matched": cmd_matched, "report": cmd_report, "stream": cmd_stream, "replicate": cmd_replicate}[a.cmd](a)
+    {"matched": cmd_matched, "report": cmd_report, "stream": cmd_stream, "replicate": cmd_replicate, "evidence": cmd_evidence}[a.cmd](a)
