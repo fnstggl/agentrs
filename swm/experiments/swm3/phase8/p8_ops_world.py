@@ -27,6 +27,8 @@ ARMS = {"no memory": dict(count_a=None), "counts": {}, "counts + stored": dict(s
         "own operations, random labels": dict(store=True, build=True, permute=1)}
 REL = ["same_rows", "same_cols", "same_size", "same_color", "beyond_up", "beyond_down", "beyond_left", "beyond_right"]
 LIT = ["p_cell", "p_line", "p_rect", "p_square", "p_taller", "p_wider", "p_color_common", "p_border", "p_largest", "p_smallest"]
+BIG = "own operations, 8,000 rules instead of 600"                                # can computation replace the earlier tasks?
+ARMS[BIG] = dict(store=True, build=True, pool=8000)
 CELLS = [(x, e) for x in ("none", "parts", "other world") for e in (False, True)]
 
 
@@ -106,8 +108,11 @@ def one(j):
         return [make_case(task(U[k][i], base + 100 * k + 10 * i + c, A[(3 * k + i + 2 * c) % 6])[0]) for k, i, c in rs]
     P = {"none": [], "parts": parts(W, 10 ** 5 * w), "other world": parts(world(w + 5000), 10 ** 5 * w + 5000)}
     q = [(task(r, 10 ** 5 * w + 900 + i, A[i])[0], *task(r, 10 ** 5 * w + 950 + i, A[i + 3])) for i, r in enumerate(W[3])]
+    P |= {"first 4 parts": P["parts"][:4], "first 8 parts": P["parts"][:8]}
     out = []
-    for x in ("none", "parts", "other world"):
+    for x in P:
+        if (x != "none" and arm == BIG) or (x[:5] == "first" and arm not in ("own operations", "counts + stored")):
+            continue
         for i, (ev, qt, truth) in enumerate(q):
             for e in (False, True):
                 if (arm == "no memory") and (x, e) != ("none", False):
@@ -142,12 +147,19 @@ def report(a):
     f = lambda arm, x, e, k: int(X[(arm, x, e, *k)]["right"])
     res = {"queries": len(U), "worlds": len(set(cl.values())), "untrained 5k": sum(f("no memory", "none", False, k) for k in U), "untrained 100k": sum(D.values()), "arms": {}}
     print(res)
-    for n in list(ARMS)[1:]:
+    big = {k: f(BIG, "none", True, k) for k in U}
+    res["one related task, no parts, 8,000 rules"] = sum(big.values())
+    for n in ("own operations", "counts + stored"):
+        res[f"curve {n}"] = {x: [sum(f(n, x, e, k) for k in U) for e in (False, True)] for x in ("none", "first 4 parts", "first 8 parts", "parts")}
+    print(json.dumps(res))
+    for n in [n for n in ARMS if n not in ("no memory", BIG)]:
         c = {f"{x}{' + evidence' if e else ''}": sum(f(n, x, e, k) for k in U) for x, e in CELLS}
         T = {x: {k: f(n, x, True, k) - f(n, x, False, k) for k in U} for x in ("none", "parts", "other world")}
         z = {"right": c, "beyond untrained 100k": sum(f(n, "parts", True, k) and not D[k] for k in U),
              "T(parts) - T(none)": cboot({k: T["parts"][k] - T["none"][k] for k in U}, cl), "T(other world) - T(none)": cboot({k: T["other world"][k] - T["none"][k] for k in U}, cl),
              "T(parts) - T(other world)": cboot({k: T["parts"][k] - T["other world"][k] for k in U}, cl)}
+        if n == "own operations":
+            z["parts + evidence, minus 8,000 rules without parts"] = cboot({k: f(n, "parts", True, k) - big[k] for k in U}, cl)
         if n != "counts + stored":
             z["parts + evidence, minus counts + stored"] = cboot({k: f(n, "parts", True, k) - f("counts + stored", "parts", True, k) for k in U}, cl)
         res["arms"][n] = z

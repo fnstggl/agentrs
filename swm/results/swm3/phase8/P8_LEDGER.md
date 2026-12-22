@@ -1026,3 +1026,35 @@ kept-out supports (build), uses its own rules as atoms of further rules, and rep
 explains the evidence the old one came from (revise). Baselines get the same search, labels and budget: no memory, tuned counts
 (the strongest fixed learner of phase 8), counts + stored rules. Control: building from the same number of labels on random objects.
 The first builder was greedy and recovered 11 of 30 made-up rules; it was replaced by a beam search (25 of 30) before any run of the arms.
+
+**Design runs (tasks 1 to 512).** Solved at 5,000 / within 100 evaluations: no memory 166 / 132, counts 178 / 151, counts + stored 180 / 163, counts + built
+181 / 158, own operations 181 / 167, own operations from random labels 180 / 163. Rules built from failures are used in 26 later tasks. **But untrained
+search at 100,000 solves 186 of the 244 tasks that have a complete effect, among them every task any learner solves: no new reach.**
+*Ceiling:* of 43 labelled tasks beyond 100,000, a rule can be built from all 24 pairs for 30, mostly long patchworks (median 15 symbols), and only 1 of
+the 43 is solved by a rule built from another one. On this half of the benchmark the learner had next to nothing to reuse beyond what
+search finds. Either the learner is faulty or hard rules do not recur here in a form this language can state.
+
+**Controlled worlds (`p8_ops_world.py`) separate the two.** Hidden rules on three levels, each containing one of the level below. Query: a level-3 rule.
+Two development worlds: own operations 4 of 4 queries with parts and one related task, 0 of 4 with either alone; all other arms 0 of 4.
+The worlds are written in the learner's rule language: they test whether the mechanism can compound, not whether it generalises.
+
+### Criteria, written before any run on tasks 513 to 1,071, on the unseen concepts or on worlds 100 to 123
+
+*Benchmark (`p8_ops.py test`; 5,000 evaluations; 559 later tasks x 2 orders; 340 tasks of four unseen concepts, frozen after 1,071 tasks). Solved = fits
+demonstrations and alternative supports; right on hidden outputs is reported beside it. Tasks a rule was born from never count for it, because a task
+is answered before it is learned from. Intervals: bootstrap over task families.*
+- **B1 new reach (primary).** Distinct tasks that own operations solve with a rule built from a FAILED other task and that 100,000 untrained evaluations do not
+  solve. Fewer than 5 of the 899: the claim that self-built operations extend reach on this benchmark is refused. *Prediction: refused.*
+- **B2 against the strongest fixed learner.** Own operations minus counts + stored rules, and minus counts, solved at 5,000; interval above zero or no claim.
+  The same at 100,000 for both. *Prediction: under 1 point, no claim.*
+- **B3 is it the content of the labels?** Own operations minus the same learner building from random labels.
+- **B4 compounding.** T(all) - T(0) as in cycles 9 and 10, in solved tasks and in doublings of search saved, for counts and for own operations. Above zero
+  or no claim. *Prediction: at or below zero.*
+
+*Worlds 100 to 123 (48 queries, right on hidden outputs, bootstrap over worlds).*
+- **W1 compounding.** T(x) = queries right with minus without one related task, given experience x. T(parts) - T(none) for own operations: interval above zero.
+- **W2 it must be the shared parts.** T(parts) - T(other world) above zero; T(other world) - T(none) about zero.
+- **W3 it must be the building.** With parts and related task, own operations above counts + stored, and above random labels.
+- **W4 not replaceable by computation.** Above 100,000 untrained evaluations and above building from the related task alone with 8,000 instead of 600 rules.
+- Falsifier for the learner: W1 or W3 fails. If W1 to W4 pass and B1 and B4 fail, the conclusion is that the mechanism compounds where hard rules share
+  parts, and that this benchmark, in this language, does not offer that; it is NOT that the system compounds on the benchmark.

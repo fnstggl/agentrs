@@ -2,6 +2,7 @@
 
     python p8_ops.py cases --workers 4                       # what each task says about its objects (shared by all arms)
     python p8_ops.py design                                  # positions 1-512 of the main order only
+    python p8_ops.py test                                    # registered runs: both orders, unseen concepts, contrast cells
 
 Raw cases, rules and per-task rows stay outside the repository.
 """
@@ -53,20 +54,51 @@ def target_ids() -> list:
 
 
 def stream(job) -> dict:
-    """One arm over an ordered list of tasks: answer, then learn."""
-    name, kw, tids, B = job["name"], job["kw"], job["tids"], job["B"]
-    L, D, rows = OpsLearner(**kw), _G["cases"], []
+    """One arm over an ordered list of tasks: answer, then learn. mode: all | own (learn only from tasks of `concept`) | others (all but those).
+    Tasks that are not learned from still enter the feature scaling, so compared learners start from the same scale."""
+    f = OUT / (job["id"] + ".pkl") if "id" in job else None
+    if f and f.exists():
+        with f.open("rb") as h:
+            return pickle.load(h)
+    kw, tids, B, mode, con = job["kw"], job["tids"], job["B"], job.get("mode", "all"), job.get("concept")
+    L, D, rows, meta = OpsLearner(**kw), _G["cases"], [], _G["meta"]
     for i, t in enumerate(tids, 1):
-        c = D[t]
+        c, mine = D[t], mode == "all" or (meta[t]["concept"] == con)
+        learn = mode == "all" or mine == (mode == "own")
+        if not learn and (not mine or i <= 512):
+            L.F.append(c.feats)
+            continue
         a = time.process_time()
         A = L.solve(c, B)
-        b0 = L.build_evals
-        did = L.observe(c, A)
-        rows.append({"pos": i, "tid": t, "goals": len(c.goals), "labelled": any(l is not None and g.kind != "tally" for g, l in zip(c.goals, c.alt)),
-                     "any full": any(l is not None for l in c.alt), "solved": A.solved, "evals": A.evals, "checks": A.checks, "kind": A.goal.kind if A.goal else None,
-                     "own": [s for s in O_symbols(A.expr) if s in L.ops] if A.solved else [], "rule": repr(A.expr) if A.solved else None,
-                     "build evals": L.build_evals - b0, "did": did, "cpu": round(time.process_time() - a, 3)})
-    return {"name": name, "rows": rows, "log": L.log, "ops": {n: {"rule": repr(o.expr), "how": o.how, "born": o.born, "version": o.version, "uses": o.uses} for n, o in L.ops.items()}}
+        b0, did = L.build_evals, {}
+        if learn:
+            did = L.observe(c, A)
+        else:
+            L.F.append(c.feats)
+        rows.append(row(i, t, c, A, L) | {"build evals": L.build_evals - b0, "did": did, "cpu": round(time.process_time() - a, 3)})
+    out = {"id": job.get("id"), "name": job["name"], "rows": rows, "log": L.log,
+           "ops": {n: {"rule": repr(o.expr), "how": o.how, "born": o.born, "version": o.version, "uses": o.uses} for n, o in L.ops.items()}}
+    if job.get("target"):
+        out["target"] = [row(i, t, D[t], L.solve(D[t], B), L) for i, t in enumerate(job["target"], 1)]
+    if f:
+        with f.open("wb") as h:
+            pickle.dump(out, h)
+    return out
+
+
+def row(i, t, c, A, L):
+    """right: the prediction equals the hidden test outputs. Computed here, for scoring only; the learner never receives it."""
+    own = [s for s in O_symbols(A.expr) if s in L.ops]
+    truth = _G["truth"](t)
+    return {"pos": i, "tid": t, "goals": len(c.goals), "labelled": any(l is not None and g.kind != "tally" for g, l in zip(c.goals, c.alt)),
+            "any full": any(l is not None for l in c.alt), "solved": A.solved, "evals": A.evals, "checks": A.checks, "kind": A.goal.kind if A.goal else None, "own": own,
+            "own built": [s for s in own if from_built(L, s)], "rule": repr(A.expr) if A.solved else None,
+            "right": bool(A.solved and len(A.preds) == len(truth) and all(p is not None and p.shape == y.shape and (p == y).all() for p, y in zip(A.preds, truth)))}
+
+
+def from_built(L, s) -> bool:
+    """Does this rule, or one it is made of, come from a failed task?"""
+    return L.ops[s].how == "built" or any(from_built(L, q) for q in O_symbols(L.ops[s].expr) if q in L.ops and q != s)
 
 
 def O_symbols(e):
@@ -82,8 +114,39 @@ def show(r, lo=1, hi=10 ** 9):
             "checks": sum(x["checks"] for x in q), "cpu": round(sum(x["cpu"] for x in q))}
 
 
-def design(a):
+def setup(a):
+    S = _G["S"] = TaskStore()
     _G["cases"] = cases(a.workers)
+    _G["meta"] = {t: S.meta(t) for t in _G["cases"]}
+    _G["truth"] = S.test_outputs
+
+
+def test_jobs() -> list:
+    """The registered runs. Contrast cells: own concept only, other concepts only (T(0) and T(all) of cycles 9 and 10)."""
+    J, tg = [], target_ids()
+    for o in ORD:
+        tids = Stream(o).tids
+        for n, kw in ARMS.items():
+            if n != "no memory" or o == ORD[0]:
+                J.append({"id": f"test_{o}_{n}_B5000", "name": n, "kw": kw, "tids": tids, "B": 5000, "target": tg})
+            if n == "own operations" or n == "counts" or (n == "no memory" and o == ORD[0]):
+                J.append({"id": f"test_{o}_{n}_B100000", "name": n, "kw": kw, "tids": tids, "B": 100000, "target": tg if n == "no memory" else None})
+        cs = sorted({_G["meta"][t]["concept"] for t in tids})
+        for n in ("counts", "own operations"):
+            J += [{"id": f"test_{o}_{n}_{m}_{c}", "name": n, "kw": ARMS[n], "tids": tids, "B": 5000, "mode": m, "concept": c} for m in ("own", "others") for c in cs]
+    return sorted(J, key=lambda j: (-j["B"], "mode" in j))
+
+
+def test(a):
+    setup(a)
+    t0 = time.time()
+    with mp.get_context("fork").Pool(a.workers, maxtasksperchild=4) as p:
+        for r in p.imap_unordered(stream, test_jobs()):
+            print(round(time.time() - t0), r["id"], sum(x["solved"] for x in r["rows"]), "of", len(r["rows"]), flush=True)
+
+
+def design(a):
+    setup(a)
     tids = Stream("L1_main").tids[:512]
     jobs = [{"name": n, "kw": kw, "tids": tids, "B": a.B} for n, kw in ARMS.items()]
     with mp.get_context("fork").Pool(a.workers) as p:
@@ -96,9 +159,9 @@ def design(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("cases", "design"))
+    ap.add_argument("cmd", choices=("cases", "design", "test"))
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--B", type=int, default=5000)
     ap.add_argument("--tag", default="v1")
     a = ap.parse_args()
-    cases(a.workers) if a.cmd == "cases" else design(a)
+    {"cases": lambda a: cases(a.workers), "design": design, "test": test}[a.cmd](a)
