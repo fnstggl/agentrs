@@ -212,9 +212,44 @@ def setup():
             _G["side"][(n, False, k)] = np.nonzero((~hi[:, :k]).all(1))[0].tolist()
 
 
+def explain(j):
+    """5R-2: which choice of each stored operation explains each practice task (verified examples only, all charged)."""
+    w = _G["rows"][(j["split"], j["idx"])]
+    practice = next(r for k in range(20) if (r := make_tasks(j["split"], j["idx"], k)) is not None)[0]
+    created: dict = {}
+    for h in w["hist"]:
+        if h["op"]:
+            created.setdefault(h["op"], h["t"])
+    fit, evals = {op: [] for op in created}, 0
+    for t, (task, _) in enumerate(practice):
+        alts = [xy for sup in task.alt_demos for xy in sup]
+        L, ys, seen = Lazy(list(task.demo_in) + [x for x, _ in alts]), list(task.demo_out) + [y for _, y in alts], set()
+        for op in created:
+            tree, ok = parse(op), []
+            for u in VALUES:
+                for b in T.bindings(tree, {**T.domains(task), "P": [u]}, cap=200):
+                    e = T.fill(tree, b)
+                    evals += charge(e, seen)
+                    if fits(L, e, ys, 0, len(ys)):
+                        ok.append(u)
+                        break
+            fit[op].append(ok)
+    return {"created": created, "fit": fit, "evals": evals}
+
+
+def cmd_explain(a):
+    setup()
+    _G["rows"] = {(r["split"], r["idx"]): r for r in map(json.loads, (P8 / "revise.jsonl").open()) if r["ok"]}
+    r = run_jobs(P8 / "revise_explain.jsonl", [{"split": s, "idx": i} for s, i in sorted(_G["rows"])], explain, a.workers)
+    print("worlds", len(r), "extra evaluations per practice task", round(sum(x["evals"] for x in r) / sum(len(next(iter(x["fit"].values()))) for x in r), 1),
+          "practice search per task", round(sum(w["evals"] for w in _G["rows"].values()) / (N * len(_G["rows"]))))
+
+
 def cmd_make(a):
     setup()
     jobs = [{"split": s, "idx": i} for i in range(max(N_WORLDS.values())) for s in ("train", "test") if i < N_WORLDS[s]]
+    if a.fresh:                                                             # 5R-2 confirmation worlds
+        jobs = [{"split": "test", "idx": i} for i in range(60, 120)]
     if a.limit:
         jobs = jobs[:a.limit]
     r = run_jobs(P8 / "revise.jsonl", jobs, world, a.workers)
@@ -231,6 +266,16 @@ def cmd_make(a):
 def histories(w):
     """operation -> [(t, features, value)] in order, from the learner's own verified practice."""
     H = defaultdict(list)
+    x = w.get("explain")
+    if x:                                                                   # 5R-2: credit every operation that explains the task
+        for op, t0 in x["created"].items():
+            for h, ok in zip(w["hist"], x["fit"][op]):
+                if h["t"] < t0 and not x["replay"]:
+                    continue
+                v = h["value"] if h["op"] == op else ok[0] if len(ok) == 1 else None
+                if v is not None:
+                    H[op].append((h["t"], np.array(h["f"]), v))
+        return H
     for h in w["hist"]:
         if h["value"] is not None:
             H[h["op"]].append((h["t"], np.array(h["f"]), h["value"]))
@@ -249,7 +294,8 @@ def train_rows(ws):
 
 def answer(w, q, rule, oracle=None):
     """1 if the first demonstration-consistent choice under the rule is right. Same operations and data for every rule."""
-    H = {op: [x for x in h if x[0] < q["t"]] for op, h in histories(w).items()}
+    born = w["explain"]["created"] if "explain" in w else {}
+    H = {op: [x for x in h if x[0] < q["t"]] if born.get(op, -1) < q["t"] else [] for op, h in histories(w).items()}
     for op, h in sorted(H.items(), key=lambda z: -len(z[1])):
         tab = q["tab"].get(op, {})
         if not h or not tab:
@@ -259,7 +305,7 @@ def answer(w, q, rule, oracle=None):
         elif rule == "uninformed":
             o = VALUES
         else:
-            key = (w["split"], w["idx"], op)
+            key = (w["split"], w["idx"], op, w.get("filing"))
             if (key, id(q)) not in _G:                       # shared by all rules: same history, same predictions
                 F, V = [x[1] for x in h], [x[2] for x in h]
                 if key not in _G:
@@ -272,8 +318,48 @@ def answer(w, q, rule, oracle=None):
     return 0
 
 
-def cmd_report(a):
+FILINGS = ("as before", "shared", "shared + replay")
+
+
+def cmd_filing(a):
+    """5R-2: the same update rules, worlds and queries under three ways of filing verified evidence."""
+    X = {(r["split"], r["idx"]): r for r in map(json.loads, (P8 / "revise_explain.jsonl").open())}
     rows = [r for r in map(json.loads, (P8 / "revise.jsonl").open()) if r["ok"]]
+    A, out, info = {}, {}, {}
+    for fl in FILINGS:
+        ws = [{**r, "filing": fl, **({} if fl == "as before" else {"explain": {**X[(r["split"], r["idx"])], "replay": fl == "shared + replay"}})} for r in rows]
+        tr = [w for w in ws if w["split"] == "train"]
+        rules = {**{e: e for e in R.EXPERTS}, "untrained mixture": R.Mixture(), "learned": R.Mixture().fit(train_rows(tr)), "oracle": None}
+        for w in ws:
+            if w["split"] == "test":
+                for i, q in enumerate(w["queries"]):
+                    info[(w["idx"], i)] = (w["info"], q["t"])
+                    for n, r in rules.items():
+                        A.setdefault((fl, n), {})[(w["idx"], i)] = answer(w, q, r, q["true"] if n == "oracle" else None)
+    sets = {"development (0-59)": lambda k: k[0] < 60, "fresh (60-119)": lambda k: k[0] >= 60}
+    after = lambda k: info[k][0]["kind"] == "switch" and info[k][0]["t1"] + 3 <= info[k][1] < info[k][0]["t2"]
+    names = [*R.EXPERTS, "untrained mixture", "learned", "oracle"]
+    best = max(names[:-2], key=lambda n: sum(v for k, v in A[("shared + replay", n)].items() if k[0] < 60))
+    for lab, sel in sets.items():
+        ks = [k for k in info if sel(k)]
+        if not ks:
+            continue
+        print(f"== {lab}: {len({k[0] for k in ks})} worlds, {len(ks)} queries; strongest fixed on development: {best}")
+        for fl in FILINGS:
+            r = out[f"{lab}|{fl}"] = {n: [round(100 * float(np.mean([A[(fl, n)][k] for k in ks if s(k)])), 1) for s in (lambda k: True, after)] for n in names}
+            print(f"  {fl:16s} " + "  ".join(f"{n} {r[n][0]}/{r[n][1]}" for n in names))
+        for what, x, y in (("primary", ("shared + replay", "untrained mixture"), ("as before", "untrained mixture")), ("shared only", ("shared", "untrained mixture"), ("as before", "untrained mixture")),
+                           ("learned - strongest fixed", ("shared + replay", "learned"), ("shared + replay", best)), ("cumulative", ("shared + replay", "cumulative"), ("as before", "cumulative"))):
+            for part, s in (("all", lambda k: True), ("after change, 4+", after)):
+                kk = [k for k in ks if s(k)]
+                d = out[f"{lab}|{what}|{part}"] = paired({k: A[x][k] for k in kk}, {k: A[y][k] for k in kk}, {k: k[0] for k in kk})
+                print(f"    {what} [{part}]: {C.fmt(d)}")
+    out["strongest fixed"] = best
+    (RES / "revise_filing.json").write_text(json.dumps(out, indent=1))
+
+
+def cmd_report(a):
+    rows = [r for r in map(json.loads, (P8 / "revise.jsonl").open()) if r["ok"] and r["idx"] < 60]     # the 5R set
     tr, te = [r for r in rows if r["split"] == "train"], [r for r in rows if r["split"] == "test"]
     tr.sort(key=lambda r: r["idx"])
     rules = {"uninformed": "uninformed", **{e: e for e in R.EXPERTS}, "untrained mixture": R.Mixture()}
@@ -333,5 +419,6 @@ if __name__ == "__main__":
     ap.add_argument("cmd")
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--fresh", action="store_true")
     a = ap.parse_args()
-    {"make": cmd_make, "report": cmd_report}[a.cmd](a)
+    {"make": cmd_make, "report": cmd_report, "explain": cmd_explain, "filing": cmd_filing}[a.cmd](a)

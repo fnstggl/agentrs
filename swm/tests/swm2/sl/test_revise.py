@@ -64,3 +64,19 @@ def test_learning_the_weighing_improves_prediction_on_new_histories():
     def score(M):
         return np.mean([np.log((M.weights(S) * p).sum()) for S, p in te])
     assert score(R.Mixture().fit(tr)) > score(R.Mixture()) and np.isfinite(score(R.Mixture()))
+
+
+def test_evidence_is_credited_to_every_operation_that_explains_it():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "experiments/swm3/phase8"))
+    import p8_revise as V
+    hist = [{"t": 0, "op": "A", "value": "a", "f": [0.0]}, {"t": 1, "op": "A", "value": "a", "f": [0.0]}, {"t": 2, "op": "B", "value": "b", "f": [0.0]},
+            {"t": 3, "op": "B", "value": "b", "f": [0.0]}]
+    w = {"hist": hist}
+    assert [x[2] for x in V.histories(w)["A"]] == ["a", "a"]                      # the contradicting tasks never reach A
+    x = {"created": {"A": 0, "B": 2}, "fit": {"A": [["a"], ["a"], ["b"], ["b", "c"]], "B": [["a"], [], ["b"], ["b"]]}}
+    shared, replay = ({**w, "explain": {**x, "replay": r}} for r in (False, True))
+    assert [v[2] for v in V.histories(shared)["A"]] == ["a", "a", "b"]            # an ambiguous task is not evidence
+    assert [v[2] for v in V.histories(shared)["B"]] == ["b", "b"]
+    assert [(v[0], v[2]) for v in V.histories(replay)["B"]] == [(0, "a"), (2, "b"), (3, "b")]
