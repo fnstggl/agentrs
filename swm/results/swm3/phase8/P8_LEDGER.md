@@ -704,3 +704,35 @@ enter the registered means as ties). On the 340 verifiable tasks x 2 orders, sam
 - Relations add nothing to counts once counts are tuned: solved within 1,000: 132-147 against 141.
 
 **Consequence for 7b.** The practice and compounding test uses the simplest of the tied rules: tuned counts.
+
+**Fair counting baseline end to end (richer language, 5k, own experience from an empty start, verified of 1,071).** Counts with the
+prior weight chosen offline on positions 1-512 (0.25 instead of 2): **272 / 281** (positions 513-1,071: 144 / 154) against 222 / 220
+for the old weight, 252 / 250 true edges, 245 / 251 broken edges, 204 / 202 L1 (base language), 95 / 95 no learning. Tuned counts
+minus true edges: +39/-19, +1.9 pp, CI [+0.3, +3.5] and +46/-15, +2.9 pp, CI [+1.3, +4.6]. **The strongest learner of this phase is a
+plain count model over a richer hand-built language.**
+
+**7b practice outcome (`frozen_practice.json`): compounding refuted.** 179 queries x 2 orders from four unfamiliar concepts, families
+not in practice; right answers with K practice tasks of the same / another concept, 5k evaluations:
+
+| experience | K = 0 | K = 4 | K = 8 | K = 16 | benefit of relevant practice at K = 16 |
+|---|---|---|---|---|---|
+| 0 | 56 | 56 / 56 | 62 / 56 | 70 / 56 | +3.9 pp, CI [+1.2, +7.2] |
+| 128 | 76 | 84 / 76 | 84 / 78 | 89 / 80 | +2.5 pp, CI [+0.8, +4.6] |
+| 512 | 90 | 91 / 91 | 92 / 92 | 95 / 95 | +0.0 pp, CI [-2.1, +2.1] |
+| 1,071 | 101 | 103 / 103 | 103 / 103 | 102 / 103 | -0.3 pp, CI [-2.4, +1.7] |
+
+- *Registered primary*, benefit at E = 1,071 minus benefit at E = 0: **-4.2 pp, CI [-8.2, -0.9]**. Practice becomes LESS useful with
+  experience, as predicted. At 500 evaluations per query the benefit stays about constant (+3.4 against +3.9 pp).
+- Experience and practice are substitutes here: 128 earlier tasks of other concepts (76) are worth more than 16 practice tasks of
+  the concept itself (70), and after 1,071 tasks (101) relevant practice has nothing left to add.
+- *Rapid adaptation: yes* (E = 0 and 128). *Compounding: no.*
+
+**Cycle 5, controlled worlds: counts against stored structure (criteria before these arms run).** The 32 held-out worlds have a
+recurring structure (new constants, unseen compositions, a rule change) or none (negative). If stored programs have an advantage
+anywhere it is here, where whole structures recur. Two arms are added to the fixed-writer runs: tuned counts, and typed holes on top
+of tuned counts (prior weight 0.25 from the source stream, not tuned on worlds).
+- *Prediction:* counts match or beat every stored-program arm on compose and change; stored programs win on rebind at 1,000
+  evaluations, where the exact skeleton recurs.
+- *Reading:* right answers at K = 24, exact repeats excluded, per kind; paired by query, clustered by world.
+**Attribution run.** Tuned counts on the base language, source stream, both orders: separates what the hand-built language adds
+from what counting adds.

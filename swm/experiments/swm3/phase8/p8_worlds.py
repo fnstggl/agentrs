@@ -89,6 +89,7 @@ def base_cache() -> dict:
 
 
 FIXED = {"none": ("ignore", dict(tpl_share=0.0, macro_share=0.0)), "exact": ("exact", {}), "template": ("template", {}),
+         "counts tuned": ("ignore", dict(tpl_share=0.0, macro_share=0.0)), "generalize+counts tuned": ("generalize", {}),
          "generalize": ("generalize", {}), "fragments": ("fragments", {}), "template+fragments": ("template+fragments", {})}
 KS = (0, 4, 8, 16, 24)
 
@@ -120,8 +121,12 @@ def frozen_queries(L, w, budgets) -> list:
 def fixed_one(j):
     w = worlds(j["split"])[j["wid"]]
     act, sc = FIXED[j["arm"]]
-    L = StructureLearner(SolverConfig(**sc), Policy(act, j.get("conflict", "keep")))
-    L.solver.cache = base_cache()
+    counts = "counts" in j["arm"]
+    L = StructureLearner(SolverConfig(**sc), Policy(act, j.get("conflict", "keep")), count_read=counts)
+    if counts:
+        L.solver.count_a = 0.25                              # as tuned on the source stream (cycle 8), not on worlds
+    else:
+        L.solver.cache = base_cache()                        # the base search depends on what was learned only through counts
     out, log, prev, t0 = [], [], 0, time.process_time()
     for K in KS:
         practise(L, w, K, prev, log)

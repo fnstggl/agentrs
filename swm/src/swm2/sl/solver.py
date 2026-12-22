@@ -81,7 +81,7 @@ class Solver:
             P = None
         ev = self.evidence(feats) if self.evidence is not None else None
         if ev:
-            P = PR.posterior(ev, P if P is not None else PR.innate(), 2.0)
+            P = PR.posterior(ev, P if P is not None else PR.innate(), self.count_a)
         if P is not None:
             lang.logw.update(PR.logw(P))
         return lang
