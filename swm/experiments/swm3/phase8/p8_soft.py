@@ -192,7 +192,7 @@ def cmd_report(a):
 
 STREAM = {"none": None, "soft fixed 0.1": dict(r0=0.1, learn_r=False, learn_q=False), "soft fixed 0.3": dict(r0=0.3, learn_r=False, learn_q=False),
           "soft fixed 0.6": dict(r0=0.6, learn_r=False, learn_q=False), "soft learned": dict(r0=0.3),
-          "counts": None, "soft fixed 0.3+counts": dict(r0=0.3, learn_r=False, learn_q=False), "soft learned+counts": dict(r0=0.3)}
+          "soft fixed 0.3+counts": dict(r0=0.3, learn_r=False, learn_q=False), "soft learned+counts": dict(r0=0.3)}
 
 
 def count_learner():
