@@ -63,7 +63,6 @@ def make_tasks(split, idx, attempt=0):
     a, b = (SEL[int(i)] for i in rng.choice(len(SEL), 2, replace=False))
     t1, t2 = int(rng.integers(7, 11)), int(rng.integers(15, 19))
     ctx = CTX[split][int(rng.integers(3))]
-    med = _G["median"][ctx]
 
     def value(t):
         """(selector, required side of the context feature or None)"""
@@ -74,8 +73,10 @@ def make_tasks(split, idx, attempt=0):
         s = bool(rng.random() < 0.5)
         return (a if s else b), s
 
-    def on_side(grids, s):
-        return s is None or all((feat_of(x, ctx) > med) == s for x in grids)
+    def pick(s, k):
+        """Random input set whose first k grids lie on the required side of the visible condition."""
+        ids = _G["side"][(ctx, s, k)] if s is not None else range(len(pool))
+        return pool[ids[int(rng.integers(len(ids)))]]
 
     def program(v, grids):
         pal = sorted(set().union(*(set(np.unique(g).tolist()) for g in grids[:3])) - {0}) or [1]
@@ -84,9 +85,7 @@ def make_tasks(split, idx, attempt=0):
     for t in range(N):
         v, s = value(t)
         for _ in range(600):
-            grids = pool[int(rng.integers(len(pool)))]
-            if not on_side(grids[:3], s):
-                continue
+            grids = pick(s, 3)
             e = program(v, grids)
             r = realise(e, grids, f"rv{split}{idx}p{t}")
             if r is not None and identified(e, v, r[0]):
@@ -98,10 +97,8 @@ def make_tasks(split, idx, attempt=0):
             continue
         for q in range(N_Q):
             v, s = value(t + 1 if t + 1 < N else t)
-            for _ in range(1500):
-                grids = pool[int(rng.integers(len(pool)))]
-                if not on_side(grids[:1], s):
-                    continue
+            for _ in range(300):
+                grids = pick(s, 1)
                 e = program(v, grids)
                 r = realise(e, grids, f"rv{split}{idx}q{t}{q}")
                 if r is None:
@@ -119,6 +116,8 @@ def make_tasks(split, idx, attempt=0):
                 if amb >= 2:
                     queries.append((t + 1, Task(task.uid, task.demo_in[:1], task.demo_out[:1], task.test_in, []), outs, v))
                     break
+    if len(queries) < 30:                                    # a pair of choices that one example rarely confuses
+        return None
     info = {"kind": kind, "op": op[0], "a": a, "b": b, "t1": t1, "t2": t2, "ctx": ctx}
     return practice, queries, info
 
@@ -145,7 +144,7 @@ def fits(L, e, ys, lo, hi):
 
 
 def world(j):
-    r = next((r for k in range(8) if (r := make_tasks(j["split"], j["idx"], k)) is not None), None)
+    r = next((r for k in range(20) if (r := make_tasks(j["split"], j["idx"], k)) is not None), None)
     if r is None:
         return {"ok": False}
     practice, queries, info = r
@@ -204,7 +203,13 @@ def world(j):
 
 def setup():
     _G["pool"] = [p for p in input_pool(TaskStore()) if min(len(segment(g, "cc8").objs) for g in p) >= 3]
-    _G["median"] = {n: float(np.median([feat_of(g, n) for p in _G["pool"][:300] for g in p[:3]])) for s in CTX.values() for n in s}
+    X = {n: np.array([[feat_of(g, n) for g in p[:3]] for p in _G["pool"]]) for s in CTX.values() for n in s}
+    _G["side"] = {}
+    for n, x in X.items():
+        hi = x > np.median(x)
+        for k in (1, 3):
+            _G["side"][(n, True, k)] = np.nonzero(hi[:, :k].all(1))[0].tolist()
+            _G["side"][(n, False, k)] = np.nonzero((~hi[:, :k]).all(1))[0].tolist()
 
 
 def cmd_make(a):

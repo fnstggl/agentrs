@@ -351,3 +351,11 @@ Controls: uninformed order, weights trained on shuffled targets, and an oracle t
   to 5 pp; more training worlds make the same practice more useful.
 - *Falsifier:* the 95% interval of learned minus strongest fixed includes zero, or the K-curves do not improve from 3 to
   48 training worlds. Then "learned revision" is reported as not supported.
+
+**Screen finished.** Macro share 0.8 at weight 4.0: 9 of 66. Kept: share 0.8, weight 2.5 (11 of 66 against 5 without
+fragments, 6 against 7 on re-binding). These are training worlds; held-out worlds are run once with this setting.
+
+**Change of plan for cycle 4 (before running it).** On the training worlds storing fragments as well as templates is best or
+within one query of best everywhere screened, so a writer choosing between them has little to gain. The costly forks run
+only if, on the held-out worlds, choosing the best fixed writer per world beats the best single fixed writer by at least
+5 pp. The learned update functions with headroom are tested in cycles 4R (how far to generalise) and 5R (how to revise).

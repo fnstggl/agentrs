@@ -28,7 +28,7 @@ from ..ws.program import parse, run_safe, to_str
 @dataclass
 class SolverConfig:
     tpl_share: float = 0.4            # largest share of the budget stored programs may use
-    macro_share: float = 0.3          # largest share of the REMAINING budget for the macro language (0: no macros)
+    macro_share: float = 0.8          # largest share of the REMAINING budget for the macro language (0: no macros)
     max_macros: int = 12
     settle: bool = True               # macros keep constants fixed that never varied across supporting tasks
     order: str = "near"               # near | freq | learned (reader)
