@@ -18,7 +18,8 @@ outputs, used for scoring only.
 3. **Revision works when evidence is filed correctly**: +5.0 points on one-example queries, +9.4 after a rule change. This came
    from a change I made to the bookkeeping, not from a learned rule.
 4. **No learned update rule beat the strongest fixed one**, in four separate tests.
-5. **Practice did not become more useful with experience** in the registered test. A cleaner test with matched evidence is running.
+5. **Learning does not compound.** The same 16 or so related solutions add 18.1 points to a learner with no other experience and 6.2
+   points to one with all of it: difference -11.9 points, CI [-15.4, -8.7]. Experience and related evidence replace each other.
 
 ## What each question got
 
@@ -28,7 +29,8 @@ outputs, used for scoring only.
 | transfer to unseen concepts (no practice) | 5k evaluations: 76, 105, 146, 175 right of 760 at E = 0, 128, 512, 1,071; at 1k: 48, 79, 107, 118 | yes |
 | transfer across concepts inside the stream | own concept hidden: 107 / 122 of 559 against 48 / 52 without memory and 144 / 154 with everything | yes, 61 to 69% of the gain |
 | new reach | 100 / 99 solved tasks were not found by untrained search within 10k evaluations; a search at 100k is running | open |
-| better acquisition (compounding) | benefit of relevant practice at E = 1,071 minus at E = 0: -4.2 points, CI [-8.2, -0.9] | no |
+| better use of the same new evidence (compounding) | matched evidence, cycle 9: -11.9 points, CI [-15.4, -8.7]; frozen practice test: -4.2, CI [-8.2, -0.9] | no, the opposite |
+| finding the first solutions of a new concept | 4, 13, 14, 18 of 64 practice tasks solved at E = 0, 128, 512, 1,071 | yes |
 | learned writer or update rule beats the strongest fixed one | 4 tests, see below | no |
 | retention | every solved task solved again at 5k; within the evaluations first needed 96.7 / 96.4% | full budget yes; 98% goal narrowly missed (L1: 89.0%) |
 
@@ -90,6 +92,18 @@ Repair: a solved task counts as evidence for every stored operation that explain
 earlier tasks. In this world 34 of 42 queries are then right instead of 32. On 60 fresh worlds: 84.9 against 79.9% (+142 / -16), and
 94.4 against 85.0% after a rule change. My first explanation of why it works was wrong: in 65 of 74 cases the old operation could
 not explain the task at all. What helps is replacing a hypothesis by a rival that explains more of the learner's own past.
+
+## Why no update rule wins and nothing compounds (cycle 9)
+
+| solved programs of other concepts | own concept hidden | own concept available (about 16 programs) |
+|---|---|---|
+| 0 | 100 of 1,118 | 302 |
+| 32 | 197 | 306 |
+| all (about 183) | 229 | 298 |
+
+About 16 related solutions are worth as much as the whole memory. Once they are there, other experience adds nothing. Even a learner
+that is told which past tasks are related gains only +0.4 points at 5k (CI [-0.7, +1.5]) and +1.3 within 1,000 evaluations
+(CI [+0.3, +2.2]). So a cleverer rule for reading memory has almost nothing left to win here.
 
 ## Phase 7 measured again
 

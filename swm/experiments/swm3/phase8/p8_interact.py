@@ -9,7 +9,7 @@ from collections import defaultdict
 import numpy as np
 
 import p8_retain as R
-from p8common import P8, RES, run_jobs
+from p8common import P8, RES, fmt, paired, run_jobs
 from p8_frozen import cboot
 
 NS = (0, 32, "all")
@@ -57,6 +57,10 @@ def main(a):
         for n in NS[1:]:
             out[f"{b}|T({n}) - T(0)"] = c = cboot({k: T[n][k] - T[0][k] for k in cl}, cl)
             print(f"   T({n}) - T(0): {c} pp")
+        own = {k: int(bool(X[(0, True, *k)]["verified"]) and X[(0, True, *k)]["evals"] <= b) for k in cl}                         # privileged relevance: own concept only
+        al = {k: int(bool(X[("all", True, *k)]["verified"]) and X[("all", True, *k)]["evals"] <= b) for k in cl}
+        d = out[f"{b}|told which past tasks are related - all experience"] = paired(own, al, cl)
+        print(f"   told which past tasks are related (own concept only) - all experience: {fmt(d)}")
     print("own-concept / other programs on average:", {n: [round(float(np.mean([r[k] for r in rows if r["n"] == n and r["with"]])), 1) for k in ("same", "other")] for n in (0, 32)})
     (RES / "interact.json").write_text(json.dumps(out, indent=1))
 

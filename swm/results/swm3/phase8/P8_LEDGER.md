@@ -843,3 +843,25 @@ yet show new reach, because a larger search might find them. Test: the untrained
 100,000 evaluations, 20 times the learner's budget, on every task of this set (133 over both orders).
 - *New reach* is claimed only for tasks still unsolved at 100k. *Prediction:* half of them fall by 100k, so most of the gain is
   cheaper search and a minority is reach at any budget we can afford.
+
+**Cycle 9 outcome (`interact.json`): relevant evidence is worth LESS to a more experienced learner.** 559 tasks x 2 orders, 5k
+evaluations, verified of 1,118; the same solved programs of the own concept (16 on average) in every "with" cell:
+
+| solved programs of other concepts | without own concept | with own concept | benefit |
+|---|---|---|---|
+| 0 | 100 | 302 | +18.1 pp, CI [+14.7, +21.7] |
+| 32 | 197 | 306 | +9.7 pp, CI [+7.5, +12.0] |
+| all (about 183) | 229 | 298 | +6.2 pp, CI [+4.4, +8.1] |
+
+- *Registered primary*, T(all) - T(0): **-11.9 pp, CI [-15.4, -8.7]**; within 1,000 evaluations -11.7 pp, CI [-14.7, -8.9].
+  Prediction met. Compounding in the use of evidence is refuted, now with matched and sufficient evidence.
+- **About 16 solved programs of the own concept are worth as much as the whole memory** (302 against 298), and adding any
+  amount of other experience to them adds nothing (302, 306, 298). General experience stands in for related experience until
+  that arrives; it does not multiply it.
+- *Post hoc, privileged:* reading only the related past tasks (concept labels) instead of all of them by similarity: 302 against 298 at 5k
+  (+18/-14, +0.4 pp, CI [-0.7, +1.5]) and 264 against 250 within 1,000 (+24/-10, +1.3 pp, CI [+0.3, +2.2]). A better rule for WHAT TO
+  READ has no measurable headroom at 5k and a little at small budgets. This is probably why every learned reading rule tied.
+- *What experience does improve* is getting the first solutions of a new concept: the frozen learners of 7b solved 4, 13, 14 and 18
+  of 64 practice tasks at E = 0, 128, 512, 1,071.
+- *Limits:* the programs were found by the experienced learner; and all "with" cells may sit at the same ceiling of what this
+  language can solve at 5k, although the same pattern at 1k speaks against a pure budget ceiling.
