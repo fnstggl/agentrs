@@ -404,3 +404,12 @@ learner's own search). Learned revision is NOT supported.**
   Both come from fixed, hand-written rules. Weighing them by past success beats the best single rule by +2.4 pp
   [+0.2, +4.8]; that is engineering, not learned updating.
 - About 9 pp to the generator's rule remain; no weighing of these five rules has captured it.
+
+**3A completed: L1 end to end is far stronger than every store on the base language.** At 5k evaluations per task, own
+experience only, main order: L1 verifies **204** of 1,071 (5.36M evaluations), against 112 without learning, 119 templates
+and 126 typed holes. L1 alone solves 81 tasks the best store misses; the store alone solves 3 that L1 misses. Only 9 of
+L1's 204 use an abstraction: its gain comes from re-weighted operation statistics and recognition. Same verification, same
+stream, same budget (L1's sleep computation is extra and not charged here). The shuffled order is running.
+- *Consequence.* Structure stores must be judged on top of learned operation statistics, not instead of them. The registered
+  counts control in the richer language is therefore the decisive comparison, and arms combining counts with stored
+  structure are added to the graded-generalisation stream before their results are seen.

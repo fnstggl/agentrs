@@ -23,10 +23,15 @@ from p8_general import Lazy, charge
 
 from swm2.sl import generalise as G
 from swm2.sl import templates as T
+from swm2.sl.enum import Language
+from swm2.sl.learner import Policy, StructureLearner
 from swm2.sl.soft import Memory, Spread, proposals
+from swm2.sl.solver import SolverConfig
+from swm2.sl.substrate import rich_language, substrate_language
 from swm2.sl.store import color_roles
 from swm2.ws.data import opaque
-from swm2.ws.program import parse, to_str
+from swm2.ws.program import names, parse, to_str
+from swm2.ws.recognition import counts_of
 
 B, READ, HALF = 5000, 2000, 512
 W: dict = {}
@@ -186,7 +191,15 @@ def cmd_report(a):
 
 
 STREAM = {"none": None, "soft fixed 0.1": dict(r0=0.1, learn_r=False, learn_q=False), "soft fixed 0.3": dict(r0=0.3, learn_r=False, learn_q=False),
-          "soft fixed 0.6": dict(r0=0.6, learn_r=False, learn_q=False), "soft learned": dict(r0=0.3)}
+          "soft fixed 0.6": dict(r0=0.6, learn_r=False, learn_q=False), "soft learned": dict(r0=0.3),
+          "counts": None, "soft fixed 0.3+counts": dict(r0=0.3, learn_r=False, learn_q=False), "soft learned+counts": dict(r0=0.3)}
+
+
+def count_learner():
+    """Operation-count learning (kernel over task features) that re-weights both languages; searches the two queues live."""
+    L = StructureLearner(SolverConfig(tpl_share=0.0, macro_share=0.0), Policy("ignore"), count_read=True, lang=rich_language)
+    L.solver.two_queues = (Language, substrate_language)
+    return L
 
 
 def stream_arm(job):
@@ -196,17 +209,27 @@ def stream_arm(job):
         return str(path)
     st, cache = Stream(run), load_two_queues()
     mem, sp = Memory(), Spread(**(STREAM[arm] or {}))
+    CL = count_learner() if "counts" in arm else None
     with path.open("w") as g:
         for pos, tid in enumerate(st.tids, 1):
             t, f, t0 = st.S.task(tid, with_alt=True), st.F[pos - 1], time.process_time()
             R = Reader(t)
             e, used, bad = R.read(mem, sp, f, prefix_scale(st.F[:pos]), READ) if STREAM[arm] else (None, 0, 0)
             src = "read" if e is not None else None
-            if e is None:
+            if e is None and CL is not None:
+                A = CL.solve(t, B - used, verify=True)
+                used += A.evals
+                if A.verified:
+                    e, src = A.expr, "base"
+            elif e is None:
                 p, n = base_solution(cache[opaque(tid)], B - used)
                 used += n
                 if p:
                     e, src = parse(p), "base"
+            if CL is not None:
+                CL.F.append(f)
+                if e is not None:
+                    CL.progs.append((f, dict(counts_of(names(e)))))
             if e is not None:
                 known = e in mem.items
                 mem.add(e, f)
