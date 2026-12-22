@@ -1,4 +1,4 @@
-# Phase 8 summary (draft; items marked "running" are open): can experience teach SWM to extract, revise and reuse structure?
+# Phase 8 summary: can experience teach SWM to extract, revise and reuse structure?
 
 Development data only (ConceptARC-100 EXPERIENCE, EVAL_B, EVAL_C, TARGET_STREAM, and generated worlds). VAL_B, VAL_C, every
 guard and amendment V are untouched. API spend in this phase: **$0** (session total $90.77 of the $146 cap). Every prediction,
@@ -12,7 +12,8 @@ outputs, used for scoring only.
 
 1. **The system learns from its own solutions, and it transfers.** From an empty start, at 5,000 evaluations per task, it
    verifies 272 / 281 of 1,071 tasks (two orders) against 95 / 95 for the same system without memory. On 380 tasks from four
-   concepts whose task families it never met, right answers rise from 76 to 175 of 760 as experience grows from 0 to 1,071 tasks.
+   concepts whose task families it never met, right answers rise from 76 to 175 of 760 as experience grows from 0 to 1,071 tasks
+   (measured with the first counting setting, before tuning).
 2. **What it learns is simple.** The best learner is a similarity-weighted count of which operations worked. Stored programs,
    templates, typed holes, graded variations, fragments and relations between operations were each beaten or matched by it.
 3. **Revision works when evidence is filed correctly**: +5.0 points on one-example queries, +9.4 after a rule change. This came
@@ -33,6 +34,16 @@ outputs, used for scoring only.
 | finding the first solutions of a new concept | 4, 13, 14, 18 of 64 practice tasks solved at E = 0, 128, 512, 1,071 | yes |
 | learned writer or update rule beats the strongest fixed one | 4 tests, see below | no |
 | retention | every solved task solved again at 5k; within the evaluations first needed 96.7 / 96.4% | full budget yes; 98% goal narrowly missed (L1: 89.0%) |
+
+## The original goals
+
+| goal | result |
+|---|---|
+| 10 points more on unfamiliar tasks at fixed compute | against the same learner without experience: **yes**, +13.0 points, CI [+6.9, +20.8]. Against L1: **no**, both get 11 of 40 on EVAL_C at 5k; on the source stream +6.3 / +7.4 points |
+| 30% less compute at matched performance | on unseen concepts 1k evaluations with experience (118 right) beat 5k without (76), not counting the cost of the experience. Against L1 on the stream: 22% fewer evaluations, 37 / 46% less CPU time, with more tasks solved. **Partly** |
+| 30% fewer practice examples | 128 earlier tasks and no practice (76) beat 16 practice tasks and no experience (70). **Yes against no experience**; relevant practice adds nothing after 512 tasks |
+| 98% retention | 100% at 5k; 96.7 / 96.4% within the evaluations first needed. **No on the strict version** |
+| learning becomes more efficient with experience | **No** (cycle 9) |
 
 ## The best learner and where its gain comes from
 
@@ -134,8 +145,11 @@ find, and experience here only reorders the search.
 - The unseen concepts share 22 of their 39 underlying actions with experience.
 - Only TARGET_STREAM has alternative examples, so "verified" on EVAL_B and EVAL_C is not possible.
 - Not finished: end-to-end graded variations at 0.6 and with learned spread; counts with the first setting in the base language.
-- Not reached: a joint policy over ignore, store, generalise, compose, specialise, revise and retire. Each action was tested alone and
-  none had headroom that a learned choice could use.
+- On EVAL_C a frozen language model without memory gets 27 of 40 (earlier phase); this learner gets 11.
+- Not done: a joint learned policy over ignore, store, generalise, compose, specialise, revise and retire, and the full cross of fixed and
+  learned writing with fixed and learned reading. Storing, generalising, revising and reading were each tested as learned choices and none beat
+  its strongest fixed rule. Composing was tested with fixed rules only; retiring was implemented but not tested as a learned choice.
+- Not done: E = 512 and 128 at 20k evaluations on held-out tasks, and L1 on TARGET_STREAM at the same budget.
 
 ## The experiment that would change the conclusion
 
@@ -146,10 +160,18 @@ All learners with related evidence end near 300 of 1,118 tasks. That could be th
 2. *The real test:* a learner that builds such operations itself. The conclusion changes if operations it built solve tasks that 100k
    untrained evaluations do not, on tasks other than those they came from, and if the cycle 9 contrast is then above zero.
 
+## Checks
+
+- **Independent recount** (`recount.json`): the best learner was run again from an empty start and its programs were rescored from the raw files by
+  separate code. All 272 / 281 claimed solutions fit the demonstrations and all alternative examples, 267 / 275 are right on the hidden
+  outputs, no task exceeds 5,000 evaluations, and outcome and cost match the first run on 1,071 of 1,071 tasks in both orders.
+- **Tests:** 168 pass (`tests/swm2/sl`, `ws`, `ng`). They cover the guards on reserved sets and that a disabled fast path changes nothing.
+- **Leaks:** no task ids, grids or keys in the committed files (checked against all 1,591 task ids).
+
 ## Reproduce
 
 ```
-cd swm/experiments/swm3/phase8            # python 3 with numpy and torch; ConceptARC-100 data in the container only
+cd swm/experiments/swm3/phase8            # Python 3 with numpy; ConceptARC-100 data and raw runs stay outside the repository
 python p8.py later --run L1_main          # Phase 7 comparison (same with L1_shuf)
 python p8_stream.py run --lang rich --B 5000 --arms "none,counts,counts tuned,edges,edges broken,generalize+counts tuned"
 python p8_stream.py run --B 5000 --arms "none,counts tuned"

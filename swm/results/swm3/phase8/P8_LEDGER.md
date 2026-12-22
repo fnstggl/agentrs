@@ -918,3 +918,9 @@ almost no weight (median mass 0.0004 to 0.003 against 2.0 for uniform); it takes
 K = 0 / 4 / 8 / 16, relevant practice (other concept): E0 5 / 6 / 8 / 10 (10); E128 8 / 8 / 10 / 10 (8); E512 10 / 10 / 10 / 11 (10); E1,071 11 / 11 / 13 / 12
 (11). At K = 16 relevant practice is worth 0, 2, 1 and 1 queries over practice on another concept. I predicted at most 1 query of movement at
 E128 to E1,071; it was 2 at E128. No sign of compounding.
+
+**Independent recount, outcome (`recount.json`): passed.** 272 / 281 claimed, all fit the demonstrations and every alternative support; 267 / 275 right on
+hidden outputs; none over 5,000 evaluations; outcome and cost identical to the first run on 1,071 of 1,071 tasks in both orders.
+
+**Against L1 on EVAL_C (5k, 1,071 tasks of experience, no practice):** counts 22 of 80 runs over two orders, L1 11 of 40. No difference. The lead over L1 is
+shown on the source stream only.
