@@ -92,6 +92,7 @@ def transfer(j):
 
 def practice(j):
     S, L, t0 = _G["S"], state(j["order"], j["arm"], j["E"]), time.process_time()
+    L.set_rule(_G["rules"]["L1_main" if j["order"] == "none" else j["order"]][j["rule"]])
     c = j["concept"]
     stream = S.split["TARGET_STREAM"][c if j["practice"] == "same concept" else ROT[c]]
     own = S.split["TARGET_STREAM"][c]
@@ -205,7 +206,9 @@ def cmd_report(a):
 
 def cmd_practice(a):
     cells = [("none", 0)] + [(o, E) for E in ES[1:] for o in ("L1_main", "L1_shuf")]
-    jobs = [{"order": o, "arm": a.arm, "E": E, "concept": c, "practice": p} for o, E in cells for c in ROT for p in ("same concept", "another concept")]
+    with (P8 / "rules.pkl").open("rb") as g:                                          # written by p8_rule.py
+        _G["rules"] = pickle.load(g)
+    jobs = [{"order": o, "arm": "edges", "rule": a.rule, "E": E, "concept": c, "practice": p} for o, E in cells for c in ROT for p in ("same concept", "another concept")]
     run_jobs(P8 / "frozen_practice.jsonl", jobs, practice, a.workers)
 
 
@@ -213,7 +216,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd")
     ap.add_argument("--arms", default="counts,edges")
-    ap.add_argument("--arm", default="edges")
+    ap.add_argument("--rule", default="best counts only")
     ap.add_argument("--workers", type=int, default=3)
     a = ap.parse_args()
     _G["S"] = TaskStore()

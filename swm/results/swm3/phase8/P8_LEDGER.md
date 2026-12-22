@@ -680,3 +680,27 @@ both orders pooled; intervals clustered by family).** Unfamiliar concepts, 380 t
   +9 to +11 pp.
 - Limits: the concepts are new, but 22 of their 39 underlying actions also occur in experience and all tasks come from one
   benchmark. This is rapid transfer of learned search preferences, not new reach and not compounding.
+
+**Cycle 8 outcome (`rule_search.json`, `rule_search_more.json`): no learned update rule beats the strongest fixed one.**
+Only TARGET_STREAM tasks have alternative supports, so EVAL_B and EVAL_C can never count as verified (a flaw of my design; they
+enter the registered means as ties). On the 340 verifiable tasks x 2 orders, same memory, 5k evaluations:
+
+| rule | within 250 | 1,000 | 5,000 |
+|---|---|---|---|
+| tuned counts (prior weight 0.25 / 0.125, edges off) | 70 | 141 | 174 |
+| hand-set edges | 70 | 147 | 173 |
+| "best fixed" edges (chosen offline by bits) | 59 | 132 | 173 |
+| learned on 128 | 69 | 143 | 179 |
+| learned on 512 | 66 | 149 | 181 |
+| learned on 1,071 | 73 | 145 | 178 |
+| learned on 1,071, features shuffled | 29 | 88 | 147 |
+
+- *Registered primary* (learned 1,071 minus the offline choice): log2 evaluations -0.046, CI [-0.079, -0.017], met. **It does not
+  carry the claim**: the offline choice was itself worse than the hand-set rule (+0.043, CI [+0.014, +0.075]). Against the
+  strongest fixed rules the learned one ties: -0.004, CI [-0.062, +0.052] (hand-set) and -0.019, CI [-0.117, +0.065] (tuned counts).
+- *Learning to learn* (1,071 minus 128, same memory): +0.002, CI [-0.024, +0.026]. **Not met.** The offline trend in bits did not
+  become less search.
+- The large gap to shuffled features shows that relevance matters, not that learning it beats the hand-set kernel.
+- Relations add nothing to counts once counts are tuned: solved within 1,000: 132-147 against 141.
+
+**Consequence for 7b.** The practice and compounding test uses the simplest of the tied rules: tuned counts.
