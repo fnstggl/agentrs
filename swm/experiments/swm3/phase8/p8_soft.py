@@ -135,7 +135,7 @@ class Reader:
 def matched_one(j):
     pos = j["pos"]
     st = W["st"]
-    t, rec = st.S.task(st.tids[pos - 1], with_alt=True), W["cache"][opaque(st.tids[pos - 1])]
+    t, rec = st.practice_task(st.tids[pos - 1]), W["cache"][opaque(st.tids[pos - 1])]
     f, scale = st.F[pos - 1], prefix_scale(st.F[:pos])
     mem = Memory()
     for p in sorted(W["ev"]):
@@ -212,7 +212,7 @@ def stream_arm(job):
     CL = count_learner() if "counts" in arm else None
     with path.open("w") as g:
         for pos, tid in enumerate(st.tids, 1):
-            t, f, t0 = st.S.task(tid, with_alt=True), st.F[pos - 1], time.process_time()
+            t, f, t0 = st.practice_task(tid), st.F[pos - 1], time.process_time()
             R = Reader(t)
             e, used, bad = R.read(mem, sp, f, prefix_scale(st.F[:pos]), READ) if STREAM[arm] else (None, 0, 0)
             src = "read" if e is not None else None

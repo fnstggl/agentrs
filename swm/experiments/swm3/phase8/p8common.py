@@ -59,6 +59,16 @@ class Stream:
         self.fam = [family(self.S.meta(t)) for t in self.tids]            # analysis / clustering only
         self.concept = [self.S.meta(t)["concept"] for t in self.tids]     # analysis only
 
+    def practice_task(self, tid: str):
+        """The task with its alternative supports. Refuses to run without them: a program would then count as verified
+        although nothing but the demonstrations had been checked."""
+        if self.S._alt is None or not self.S._alt:
+            self.S = TaskStore()
+        t = self.S.task(tid, with_alt=True)
+        if not t.alt_demos:
+            raise RuntimeError("no alternative supports for this task: verification would be empty")
+        return t
+
     def corpus(self, lo: int, hi: int) -> list:
         """[(position, program text)] verified by L1 at positions lo..hi (1-based, inclusive)."""
         return [(r["pos"], r["corpus"]) for r in self.rows[max(0, lo - 1):hi] if r.get("corpus")]

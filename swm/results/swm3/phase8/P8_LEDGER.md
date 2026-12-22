@@ -413,3 +413,9 @@ stream, same budget (L1's sleep computation is extra and not charged here). The 
 - *Consequence.* Structure stores must be judged on top of learned operation statistics, not instead of them. The registered
   counts control in the richer language is therefore the decisive comparison, and arms combining counts with stored
   structure are added to the graded-generalisation stream before their results are seen.
+
+**Second defect of my own (found because "refuted fits" was 0 in every row). The 4R outcome above is INVALID and withdrawn;
+4R-2 had not been reported.** `p8_general.py` and `p8_soft.py` loaded tasks without their alternative supports, so a
+program that fitted the demonstrations counted as verified. Both are rerun with a guard that refuses an empty
+verification. The streams, investments, worlds, conflicts and L1 runs load the supports and are not affected. The raw
+rows are kept in the container for comparison. Designs, arms, primaries and falsifiers are unchanged.

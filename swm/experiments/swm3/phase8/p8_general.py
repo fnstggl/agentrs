@@ -88,7 +88,7 @@ def setup(run: str):
 def job(j):
     """All programs of the same half of the stream executed on one task."""
     pos = j["pos"]
-    t = W["st"].S.task(W["st"].tids[pos - 1], with_alt=True)
+    t = W["st"].practice_task(W["st"].tids[pos - 1])
     alts = [(x, y) for sup in t.alt_demos for x, y in sup]
     xs, ys = list(t.demo_in) + [x for x, _ in alts], list(t.demo_out) + [y for _, y in alts]
     nd = len(t.demo_in)
