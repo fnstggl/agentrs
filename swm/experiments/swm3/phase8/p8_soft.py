@@ -152,6 +152,61 @@ def matched_one(j):
     return {"arms": out, "store": len(mem.items), "cpu": round(time.process_time() - t0, 2)}
 
 
+REPL = {"none": None, "exact": ("fix", 0.0, "rev"), "fixed 0.1": ("fix", 0.1, "rev"), "fixed 0.3": ("fix", 0.3, "rev"), "fixed 0.6": ("fix", 0.6, "rev"),
+        "learned r": ("r", 0.3, "rev"), "learned q": ("q", 0.3, "rev"), "learned r+q": ("rq", 0.3, "rev"), "permuted r+q": ("rq", 0.3, "rev-permuted"),
+        "learned r+q, own concept left out": ("rq", 0.3, "loco")}
+
+
+def setup_replication(run):
+    """Spread learned from the second half; ANALYSIS labels (concepts) only build the leave-one-concept-out split."""
+    setup(run)
+    seq = [(p, W["ev"][p]) for p in sorted(W["ev"]) if p > HALF]
+    W["spread"] = {"rev": train([e for _, e in seq]), "rev-permuted": train(permuted([e for _, e in seq]))}
+    for c in set(W["st"].concept):
+        W["spread"][("loco", c)] = train([e for p, e in seq if W["st"].concept[p - 1] != c])
+
+
+def replicate_one(j):
+    pos, st = j["pos"], W["st"]
+    t, rec = st.practice_task(st.tids[pos - 1]), W["cache"][opaque(st.tids[pos - 1])]
+    f, scale = st.F[pos - 1], prefix_scale(st.F[:pos])
+    mem = Memory()
+    for p in sorted(W["ev"]):
+        if p < pos:
+            mem.add(W["ev"][p], st.F[p - 1])
+    R, out, t0 = Reader(t), {}, time.process_time()
+    for name, a in REPL.items():
+        e, used, bad = None, 0, 0
+        if a is not None:
+            kind, r0, E = a
+            e, used, bad = R.read(mem, spread_for(kind, r0, (E, st.concept[pos - 1]) if E == "loco" else E), f, scale, READ)
+        got = "read" if e is not None else None
+        if e is None:
+            p, n = base_solution(rec, B - used)
+            used, got = used + n, "base" if p else None
+        out[name] = [got, used, bad]
+    return {"arms": out, "store": len(mem.items), "cpu": round(time.process_time() - t0, 2)}
+
+
+def cmd_replicate(a):
+    V, cl, out = defaultdict(dict), {}, {}
+    for run in ("L1_main", "L1_shuf"):
+        setup_replication(run)
+        r = run_jobs(P8 / f"soft_replicate_{run}.jsonl", [{"pos": p} for p in range(1, HALF + 1)], replicate_one, a.workers)
+        for x in r:
+            cl[(run, x["pos"])] = W["st"].fam[x["pos"] - 1]
+            for n, y in x["arms"].items():
+                V[n][(run, x["pos"])] = int(y[0] is not None)
+        out[run] = {n: {"verified": sum(v for k, v in V[n].items() if k[0] == run), "Mevals": round(sum(x["arms"][n][1] for x in r) / 1e6, 3)} for n in REPL}
+        print(run, json.dumps(out[run]), flush=True)
+    for x, y in (("learned r+q", "fixed 0.3"), ("learned r+q", "permuted r+q"), ("learned r+q, own concept left out", "fixed 0.3"), ("learned q", "fixed 0.3"), ("learned r", "fixed 0.3"), ("fixed 0.3", "none"), ("fixed 0.3", "exact")):
+        for run in ("pooled", "L1_main", "L1_shuf"):
+            ks = [k for k in cl if run in ("pooled", k[0])]
+            d = out[f"{run}|{x} - {y}"] = paired({k: V[x][k] for k in ks}, {k: V[y][k] for k in ks}, cl)
+            print(f"  {run:8s} {x} - {y}: {C.fmt(d)}")
+    (RES / "soft_replication.json").write_text(json.dumps(out, indent=1))
+
+
 def cmd_matched(a):
     for run in ("L1_main", "L1_shuf"):
         setup(run)
@@ -255,4 +310,4 @@ if __name__ == "__main__":
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--arms", default="")
     a = ap.parse_args()
-    {"matched": cmd_matched, "report": cmd_report, "stream": cmd_stream}[a.cmd](a)
+    {"matched": cmd_matched, "report": cmd_report, "stream": cmd_stream, "replicate": cmd_replicate}[a.cmd](a)

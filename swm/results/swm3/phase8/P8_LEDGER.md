@@ -419,3 +419,44 @@ stream, same budget (L1's sleep computation is extra and not charged here). The 
 program that fitted the demonstrations counted as verified. Both are rerun with a guard that refuses an empty
 verification. The streams, investments, worlds, conflicts and L1 runs load the supports and are not affected. The raw
 rows are kept in the container for comparison. Designs, arms, primaries and falsifiers are unchanged.
+
+**3A replicated in the shuffled order.** L1 end to end at 5k: 204 (main) and 202 (shuffled) of 1,071, against 126 / 125 for
+typed holes, 119 / 127 templates and 112 without learning. L1 alone solves 81-84 tasks typed holes miss; typed holes alone 3-7.
+
+**3B-1 equal compute, complete (richer language, verified of 1,071, main / shuffled).**
+
+| evaluations per task | no learning | exact | templates | typed holes |
+|---|---|---|---|---|
+| 2,500 | 58 / 58 | 56 / 57 | 56 / 57 | 59 / 58 |
+| 5,000 | 95 / 95 | 95 / 94 | 101 / 99 | 116 / 127 |
+| 8,000 | 117 / 117 | 121 / 125 | 121 / 124 | 150 / 154 |
+| 10,000 | 156 / 156 | 163 / 158 | 176 / 171 | 169 / 165 |
+
+- Typed holes beat no learning at 5k and 8k in both orders (all p <= 0.0001). At 2.5k there is nothing to learn from and at
+  10k the advantage shrinks (+19/-6, p = 0.015; +19/-10, p = 0.14), so the prediction "at every budget" is refuted.
+- With investments the learner spends 7.96M evaluations for 118 / 135; without them it solves 150 / 154 at 7.5M.
+  Investments are dropped.
+
+**4R-2 outcome, matched test with real verification (`soft_matched.json`; 559 later tasks per order, evidence only from
+positions after 512).**
+
+| verified | none | exact | best fixed spread | learned, E=128 | E=256 | E=512 | values permuted |
+|---|---|---|---|---|---|---|---|
+| main | 48 | 59 | 86 | 88 | 90 | 91 | 90 |
+| shuffled | 52 | 64 | 95 | 97 | 97 | 104 | 101 |
+
+- **Graded generalisation is the strongest use of stored structure so far**: +38 and +43 tasks over no learning and about +30
+  over exact programs, with the same evidence. This is a hand-written rule.
+- Learned minus best fixed: main +8/-3, CI [-0.2, +2.0] pp; shuffled +9/-0, CI [+0.5, +2.9] pp. The pre-registered rule
+  asked for both orders: **not met in the main order**. Pooled (exploratory): +16/-2, CI [+0.5, +2.1] pp. More earlier
+  experience with the same new evidence, E 128 to 512: +3/-0 and +7/-0.
+- Learned minus permuted: +2/-1 and +3/-0. Most of the gain is learning which values are common, not how solutions of the
+  same shape differ.
+
+**4R-2 replication (criteria before the run).** Same code, other half of the data: tasks 1-512, evidence from earlier
+positions in that half only, spread learned from positions 513-1071. Training and test tasks are disjoint and no test task was
+used in the comparison above. Arms: none, exact, fixed 0.1 / 0.3 / 0.6, learned r, learned q, learned r and q, permuted, and
+learned r and q without any program from the test task's own concept (concept labels used only to build this split).
+- *Primary:* learned r and q minus fixed 0.3, both orders pooled, clustered by family: 95% interval above zero.
+- *Secondary:* minus permuted; the version without the task's own concept minus fixed 0.3.
+- *If the primary fails*, learned generalisation is reported as not established.
