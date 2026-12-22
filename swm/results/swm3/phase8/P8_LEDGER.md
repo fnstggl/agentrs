@@ -657,3 +657,7 @@ weight and kernel width, edges off) is added to cycle 8 before it has run on any
 **7b amendment (before any practice result).** The practice and compounding test is held until cycle 8 has chosen the rule, and
 then runs once with that rule instead of the hand-set edge rule, which the control showed to be badly tuned. Design, queries and
 criteria are unchanged. The transfer runs (counts and hand-set edges) continue as registered.
+
+**Search check outcome (`alias_check.json`): not adopted.** Keeping cheaper equivalents changes 3 of 560 searches (log2 evaluations
+-0.002, CI [-0.007, +0.000]; 123 solved either way). My explanation for the small saving was wrong. The offline bits are measured on
+solutions that the edge learner itself found, which favours its own rule; they are a training signal, not evidence of a gain.
