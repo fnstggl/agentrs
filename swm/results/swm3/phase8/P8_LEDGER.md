@@ -789,3 +789,16 @@ excluded).** Right answers:
 
 **Last stored-program check (registered now).** Typed holes on top of TUNED counts, richer language, source stream, both orders.
 Stored programs are kept only if they add verified tasks in both orders with an interval above zero. Prediction: they do not.
+
+**Last stored-program check, outcome: stored programs do not help; dropped.** Typed holes on top of tuned counts minus tuned counts,
+verified: 263 against 272 (+14/-23, -0.8 pp, CI [-2.3, +0.4]) and 263 against 281 (+12/-30, -1.7 pp, CI [-3.1, -0.4]). Their share
+of the budget costs more than they return once the counts are tuned.
+
+**Retention (WS5) and hidden related experience, for the best learner (criteria before any run; `p8_retain.py`).**
+- *Retention.* Every task solved on the stream is solved again from the frozen states at 512 and 1,071. Goal unchanged: 98% again
+  within the evaluations first needed (WS5), and 98% of the right selected outputs still right without alternative supports.
+  Prediction: within 5k above 98%; within the evaluations first needed below 98%, because later evidence reorders the search.
+- *Hidden experience.* Positions 513-1,071 solved again without the learner's programs from the same concept, or from the same
+  family, or (control) without as many random programs of other concepts. Reading: "hidden concept minus no memory" is the gain that
+  crosses concepts; "hidden concept minus random" is what relatedness adds. Falsifier for transfer across concepts: the interval of
+  the first contrast includes zero.
