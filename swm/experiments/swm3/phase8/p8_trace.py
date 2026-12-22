@@ -38,6 +38,23 @@ for h in w["hist"]:
     out["steps"].append(row)
     print(row["task"], h["evals"], h["value"], "|", " | ".join(f"{row[n]['p(before)']:.2f}/{row[n]['p(after)']:.2f}" for n in rules if n in row), "| needs", row["next queries"]["needed"],
           [row["next queries"][n] for n in rules])
+# the same history with every verified task credited to each stored operation that explains it (5R-2)
+X = {(r["split"], r["idx"]): r for r in map(json.loads, (P8 / "revise_explain.jsonl").open())}
+w2 = {**w, "filing": "shared + replay", "explain": {**X[(w["split"], w["idx"])], "replay": True}}
+H2 = V.histories(w2)
+a, b, mix = w["info"]["a"], w["info"]["b"], R.Mixture()
+for s in out["steps"]:
+    t, row = s["task"] - 1, {}
+    for op, h in H2.items():
+        past = [x for x in h if x[0] <= t]
+        if w2["explain"]["created"][op] <= t and past:
+            F, vals = [x[1] for x in past], [x[2] for x in past]
+            d = mix.predict(R.experts(F, vals, F[-1], R.prefix_scale(F), len(V.VALUES)), R.history_scores(F, vals, len(V.VALUES)))
+            row[op] = {"tasks explained": len(past), "believes": R.order(d, V.VALUES)[0], "p(before)": round(R.prob(d, a), 2), "p(after)": round(R.prob(d, b), 2)}
+    s["with shared evidence"] = {"operations": row, "next queries": [V.answer(w2, q, mix) for q in w["queries"] if q["t"] == t + 1]}
+    print(s["task"], s["observed choice"], {k: list(v.values()) for k, v in row.items()}, s["with shared evidence"]["next queries"])
+out["queries answered with shared evidence, mixture"] = sum(sum(s["with shared evidence"]["next queries"]) for s in out["steps"])
+print(out["queries answered with shared evidence, mixture"])
 out["queries answered"] = {n: [sum(sum(s["next queries"][n]) for s in out["steps"]), sum(len(s["next queries"]["needed"]) for s in out["steps"])] for n in rules}
 print(out["queries answered"])
 (RES / "revision_trace.json").write_text(json.dumps(out, indent=1))

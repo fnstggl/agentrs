@@ -511,3 +511,25 @@ code and not inspected before scoring. Learned rule trained on the 48 training w
 - *Secondary B:* learned rule minus the strongest fixed rule, both with shared + replay; "strongest" is chosen on worlds 0-59.
 - *Prediction:* primary +3 pp, secondary A +6 pp, secondary B still within 1 pp.
 - *Falsifier:* interval includes zero. Then split evidence is real but does not limit revision.
+
+**5R-2 outcome (`revise_filing.json`; 60 fresh worlds, 2,503 ambiguous one-example queries; % right, all / after a rule change
+with 4+ new examples).**
+
+| evidence filing | cumulative | decay | untrained mixture | learned mixture | true choice known |
+|---|---|---|---|---|---|
+| as before | 78.5 / 66.7 | 78.3 / 85.6 | 79.9 / 85.0 | 80.1 / 83.3 | 88.7 / 85.6 |
+| shared | 80.3 / 73.3 | 79.6 / 88.3 | 81.8 / 88.3 | 81.9 / 87.8 | 90.5 / 88.3 |
+| shared + replay | 82.9 / 74.4 | 82.5 / 94.4 | 84.9 / 94.4 | 85.1 / 92.8 | 93.6 / 95.0 |
+
+- **Primary confirmed**: +142/-16, +5.0 pp, CI [+2.9, +7.5] (development worlds +10.3 pp). *Secondary A confirmed*: +18/-1,
+  +9.4 pp, CI [+2.9, +17.5]. Extra cost at most 130 evaluations per practice task on top of 402 for the search.
+- *Secondary B, learned update rule: no gain again*: +12/-9, +0.1 pp, CI [-0.3, +0.6].
+- **My stated reason was wrong** (`revise_filing_why.json`). Of 74 successes that did not reach the older operation, it could
+  not explain 65 at all and explained 8 several ways; only 1 was a contradiction it had missed. Updating the old operation's
+  belief is worth +0.1 pp. The gain needs both parts: consulting the operation that explains more of the learner's tasks, and
+  informing it with the earlier tasks (operation choice alone +0.5 pp, belief alone +0.1 pp, together +5.0 pp). So the useful
+  revision is REPLACING a hypothesis by a rival that explains more past experience, by replaying that experience.
+- In the traced world the fix alone answers 34 of 42 queries against 32: the old operation keeps being consulted first.
+  Counting failures to explain against an operation (explained share instead of count) adds +1.2 pp on the fresh worlds,
+  CI [-0.4, +2.9]: exploratory, not adopted.
+- This is an engineering change to the learner's bookkeeping, not something it learned.
