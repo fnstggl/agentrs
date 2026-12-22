@@ -4,6 +4,7 @@
     python p8_lang.py none --workers 4
     python p8_lang.py interact --workers 4
     python p8_lang.py report
+    python p8_lang.py cautious --workers 4                                              # cycle 10b: prior weight 2
 
 The best learner of phase 8 gets counting and copying operations (swm2.sl.place) and cycle 9 is repeated: the same solved
 programs of the task's own concept are given to learners with 0, 32 or all solved programs of other concepts. Concept and
@@ -29,10 +30,10 @@ B, P, NEW = 5000, range(513, 1072), ("Count", "Copy")
 CELLS = [(n, w) for n in (0, 32, "all") for w in (True, False)]
 
 
-def learner(F, progs):
+def learner(F, progs, a=0.25):
     sc, act, cnt = ARMS["counts tuned"]
     L = StructureLearner(SolverConfig(**sc), Policy(act, "keep"), count_read=cnt, lang=rich_language)
-    L.solver.count_a, L.solver.two_queues, L.solver.task_queue = 0.25, (rich_base, substrate_language), place_language
+    L.solver.count_a, L.solver.two_queues, L.solver.task_queue = a, (rich_base, substrate_language), place_language
     L.F, L.progs = F, progs
     return L
 
@@ -66,7 +67,7 @@ def one(j):
         rest = np.random.default_rng([9, p]).choice(rest, min(j["n"], len(rest)), replace=False).tolist()
     keep = set(rest) | (set(same) if j["with"] else set())
     tid = g["tids"][p - 1]
-    A = learner(g["F"][:p - 1], [x for i, x in enumerate(g["progs"]) if i in keep]).solve(R._G["S"].task(tid, with_alt=True), B, verify=True)
+    A = learner(g["F"][:p - 1], [x for i, x in enumerate(g["progs"]) if i in keep], j.get("a", 0.25)).solve(R._G["S"].task(tid, with_alt=True), B, verify=True)
     return {"verified": A.verified, "correct": R.right(A, tid), "evals": A.evals, "same": len(same), "other": len(rest)}
 
 
@@ -74,6 +75,12 @@ def interact_rows(workers=4):
     jobs = [{"order": o, "pos": p, "n": n, "with": w} for n, w in ((0, True), (32, True), (32, False), ("all", False)) for o in R.ORD for p in P]
     jobs += [{"order": o, "pos": p, "n": "all", "with": True} for o in R.ORD for p in range(513, 1072, 40)]        # must reproduce the stream
     return run_jobs(P8 / "place_interact.jsonl", jobs, one, workers, 4)
+
+
+def cautious_rows(workers=4, a=2.0):
+    """Cycle 10b: the same cells and stored programs, prior weight 2 (n = 0 without programs is the untrained run in both)."""
+    return run_jobs(P8 / "place_interact_a2.jsonl", [{"order": o, "pos": p, "n": n, "with": w, "a": a} for n, w in CELLS if (n, w) != (0, False)
+                                                     for o in R.ORD for p in P], one, workers, 4)
 
 
 def load():
@@ -114,6 +121,30 @@ def contrasts(X, units, cl, f):
     return r, {k: T["all"][k] - T[0][k] for k in units}
 
 
+def report_cautious(a):
+    none, X, Z, out = none_rows(a.workers), {}, {}, {}
+    for r in cautious_rows(a.workers):
+        X[(r["n"], r["with"], r["order"], r["pos"])] = r
+    for r in interact_rows(a.workers):
+        Z[(r["n"], r["with"], r["order"], r["pos"])] = r
+    con = {(o, p): R._G[o]["concept"][p - 1] for o in R.ORD for p in P}
+    cl = {(o, p): R._G[o]["family"][p - 1] for o in R.ORD for p in P}
+    for o, p in cl:
+        X[(0, False, o, p)] = none[R._G[o]["tids"][p - 1]]
+    for grp, u in (("all tasks", list(cl)), ("Count and Copy", [k for k in cl if con[k] in NEW]), ("other concepts", [k for k in cl if con[k] not in NEW])):
+        for m, f in (("solved within 5000", lambda r: 100.0 * bool(r["verified"])), ("doublings of search saved", saved)):
+            r, _ = contrasts(X, u, cl, f)
+            r["all, with, weight 2 - novice with own concept, weight 0.25"] = cboot({k: f(X[("all", True, *k)]) - f(Z[(0, True, *k)]) for k in u}, {k: cl[k] for k in u})
+            r["all, with - untrained, weight 2"] = cboot({k: f(X[("all", True, *k)]) - f(X[(0, False, *k)]) for k in u}, {k: cl[k] for k in u})
+            r = out[f"{grp}|{m}"] = {k: ([round(z / 100, 3) for z in v] if isinstance(v, list) else v) for k, v in r.items()}
+            print(f"\n{grp} ({len(u)} runs), {m}, prior weight 2:", *(f"\n    {k} {v}" for k, v in r.items()))
+    (RES / "language_test_cautious.json").write_text(json.dumps(out, indent=1))
+
+
+def saved(r):
+    return float(np.log2(B) - np.log2(max(1, min(B, r["evals"])) if r["verified"] else B))
+
+
 def report(a):
     none, rows, out = none_rows(a.workers), interact_rows(a.workers), {}
     X, bad, n = {}, 0, 0
@@ -141,18 +172,14 @@ def report(a):
             print(o, grp, s)
     groups = {"all tasks": list(cl), "Count and Copy": [k for k in cl if con[k] in NEW], "other concepts": [k for k in cl if con[k] not in NEW]}
     fs = {f"solved within {b}": (lambda r, b=b: 100.0 * bool(r["verified"] and r["evals"] <= b)) for b in (300, 1000, 5000)}
-    fs["doublings of search saved"] = lambda r: float(np.log2(B) - np.log2(max(1, min(B, r["evals"])) if r["verified"] else B))
+    fs["doublings of search saved"] = saved
     for grp, u in groups.items():
         for m, f in fs.items():
             r, d = contrasts(X, u, cl, f)
             r0, d0 = contrasts(old, u, cl, f)
             r["earlier language: T(all) - T(0)"] = r0["T(all) - T(0)"]
             r["new - earlier language"] = cboot({k: d[k] - d0[k] for k in u}, {k: cl[k] for k in u})
-            for x in (r, ):                                                       # cboot multiplies by 100
-                for k, v in x.items():
-                    if isinstance(v, list):
-                        x[k] = [round(z / 100, 3) for z in v]
-            out[f"{grp}|{m}"] = r
+            r = out[f"{grp}|{m}"] = {k: ([round(z / 100, 3) for z in v] if isinstance(v, list) else v) for k, v in r.items()}        # cboot multiplies by 100
             print(f"\n{grp} ({len(u)} runs), {m}:")
             for k, v in r.items():
                 print("   ", k, v)
@@ -167,7 +194,7 @@ def report(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("none", "interact", "report"))
+    ap.add_argument("cmd", choices=("none", "interact", "report", "cautious"))
     ap.add_argument("--workers", type=int, default=4)
     a = ap.parse_args()
     if a.cmd == "none":
@@ -176,4 +203,4 @@ if __name__ == "__main__":
         print("untrained:", sum(bool(x["verified"]) for x in r.values()), "of", len(r), "| tasks with the new queue", sum(x["queue"] for x in r.values()))
     else:
         load()
-        interact_rows(a.workers) if a.cmd == "interact" else report(a)
+        {"interact": lambda: interact_rows(a.workers), "report": lambda: report(a), "cautious": lambda: report_cautious(a)}[a.cmd]()

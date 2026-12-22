@@ -949,3 +949,25 @@ shown on the source stream only.
   same tasks.
 - *Prediction:* both primaries below zero; for Count and Copy alone nearer zero, because experience with other concepts says little about what
   to count, so there is less to substitute.
+
+**Cycle 10 outcome (`language_test.json`): both registered measures are below zero again.** 559 tasks x 2 orders, same analysis as cycle 9.
+
+| all tasks (1,118 runs) | without own concept, other = 0 / 32 / all | with own concept, 0 / 32 / all | T(all) - T(0) | earlier language, same tasks |
+|---|---|---|---|---|
+| solved at 5,000, % | 18.4 / 26.7 / 29.2 | 34.9 / 35.2 / 34.1 | **-11.5 pp [-15.1, -8.2]** | -11.9 pp [-15.4, -8.7] |
+| doublings of search saved | 0.66 / 1.07 / 1.23 | 2.16 / 2.15 / 2.01 | **-0.71 [-0.87, -0.56]** | -0.69 [-0.86, -0.54] |
+
+- Validity conditions met: 94 of 215 Count and Copy runs after position 512 solved by the learner (43.7%; 0 before); T(0) there +0.40 doublings [0.09, 0.72].
+- *Count and Copy only (215 runs):* -0.27 doublings [-0.49, -0.05]; solved at 5,000 -0.5 pp [-4.2, +3.6], at 1,000 +3.7 [0.0, +7.6], at 300 -7.9 [-14.0, -1.9].
+  Prediction (nearer zero than the rest) met. *Other concepts:* -14.2 pp [-18.4, -10.2] and -0.82 doublings.
+- **A weakness of this test, seen only now:** in Count and Copy the untrained search solves 106 of 215 and all arms together 115. The new
+  operations made these tasks easy, so solved-or-not has almost no room there; only search effort is informative.
+- *Not predicted:* experience does not help to solve more of the new kinds. Learner against untrained, whole stream, Count and Copy: 86 against 91
+  (-2.8 pp [-7.3, +1.1]) and 82 against 91 (-5.0 pp [-9.8, -0.5]) of 180. And in the shuffled order the learner solves fewer of the OTHER
+  concepts than with the earlier language: 261 against 281 (-2.2 pp [-3.9, -0.7]); main 263 against 272 (-1.0 [-2.4, +0.2]).
+
+**Cycle 10b, check of the trust setting (post hoc; written before the run).** The prior weight 0.25 was chosen in the earlier language; too much
+trust in few counts could produce both the losses above and a negative contrast. All six cells are run again with the weight 2 of
+Phase 7 and exactly the same stored programs.
+- A larger weight makes small amounts of evidence count for less, which pushes T(0) down by itself. So the verdict changes only if T(all) - T(0) is
+  above zero at weight 2 AND the learner with everything (all, with) is better there than the novice with own-concept evidence at 0.25.
