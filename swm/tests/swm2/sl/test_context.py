@@ -63,3 +63,22 @@ def test_the_learner_uses_its_own_edges_and_the_control_keeps_the_counts():
         assert L.edge_mem and len(L.edge_mem) == len(L.progs)
         for (_, es), (_, c) in zip(L.edge_mem, L.progs):
             assert len(es) == sum(c.values())
+
+
+def test_the_reading_rule_can_be_replaced_and_restored():
+    L = StructureLearner(SolverConfig(tpl_share=0.0, macro_share=0.0), Policy("ignore"), count_read=True, lang=rich_language, edge_read="true")
+    rng = np.random.default_rng(0)
+    for i, p in enumerate(("(rot90 x)", "(flip_lr x)", "(gravity x d_up)")):
+        f = rng.random(51)
+        L.F.append(f)
+        L.progs.append((f, {n: 1 for _, n in edges(parse(p))}))
+        L._remember_edges(f, parse(p))
+    f = L.F[0] + 0.01
+    old = (L._counts(f), {c: dict(v) for c, v in L._edges(f).c.items()})
+    L.set_rule({"lt": np.log(0.25), "la": np.log(2.0), "le": 0.0, "lr": -np.inf, "s": np.zeros(51)})
+    assert L._counts(f) == old[0] and {c: dict(v) for c, v in L._edges(f).c.items()} == old[1]
+    L.set_rule({"lt": 0.0, "la": 0.5, "le": -1.0, "lr": np.log(0.5), "s": np.full(51, -50.0)})      # irrelevant features, only recency
+    w = L._weights(f, L.progs)
+    assert np.allclose(w, np.exp(-0.5 * np.array([2, 1, 0]))) and L.solver.edge_a == np.exp(-1.0) and L.solver.count_a == np.exp(0.5)
+    L.set_rule(None)
+    assert L._counts(f) == old[0] and (L.solver.count_a, L.solver.edge_a) == (2.0, 1.0)

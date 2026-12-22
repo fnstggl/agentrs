@@ -66,7 +66,7 @@ class Solver:
         self.reader = None                              # learned ordering (cycle 4)
         self.evidence = None                            # callable(feats) -> count evidence (Phase 7 read), optional
         self.edges = None                               # callable(feats) -> EdgeCounts: relations between operations (cycle 7)
-        self.edge_a = 1.0
+        self.edge_a, self.count_a = 1.0, 2.0
         self.two_queues = None                          # (language factory, language factory): interleaved, one budget
         self.cache = None                               # uid -> precomputed base search (exact replay, see base_record)
 
@@ -234,7 +234,7 @@ class Solver:
             for mk in self.two_queues:
                 lq = mk()
                 if ev:
-                    lq.adapt(ev)
+                    lq.adapt(ev, self.count_a)
                 flags: dict = {}
 
                 def acc(e, _p, flags=flags):

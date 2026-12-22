@@ -603,3 +603,36 @@ more as experience grows?** `p8_frozen.py`. Learner states are taken from its ow
 - *Prediction:* transfer +3 to +6 pp for edges over counts; practice helps by a few points at every E; the gain from practice
   does NOT grow with E (earlier phases: it shrinks as easy tasks are already solved).
 - These are development sets that were used in earlier phases; results are development evidence, not a benchmark claim.
+
+**Cycle 7 outcome, primary (control still running).** Verified of 1,071 at 5k per task, own experience from an empty start:
+edges **252 / 250** against counts 222 / 220. Edges minus counts: +40/-10, +2.8 pp, CI [+1.2, +4.5], p < 0.0001 (main);
++42/-12, +2.8 pp, CI [+1.2, +4.5], p = 0.0001 (shuffled). Evaluations 4.26M against 4.40M, CPU 692 s against 777 s. Prediction
+(+20 to +40) met in both orders. On the later 559 tasks: +21/-5 (main) and +11/-6 (shuffled, interval includes zero).
+
+## Cycle 8. Learning the update rule itself, on a dense signal (criteria before any search run)
+
+**Why now.** Learned rules tied the best fixed ones in 4R-2 and 5R, where the signal was solved / not solved. With edge
+probabilities every solution scores the rule: how many bits did it need, given earlier experience?
+
+**Rule** S_next = U_theta(S, solution): each verified program is stored as weighted edges; theta sets how much it counts for the
+next task (relevance of each of 51 visible features, kernel width, forgetting) and how strongly edges and counts are trusted
+against the innate prior. 55 numbers, fitted by gradient descent on the learner's own earlier solutions, each predicted from
+what preceded it, regularised towards the hand-set rule (l2 = 0.02, 250 steps; not tuned).
+
+**Offline (`p8_rule.py`, solutions of positions 513-1071, evidence only from positions after 512, bits per solution against the
+best of 140 fixed rules chosen on positions 1-512).** Learned on 128 / 256 / 512 tasks: +0.21 / -0.30 / -0.38 (main), -0.06 /
+-0.17 / -0.20 (shuffled). Learning only the three scalars ties the best fixed rule, so the gain is in feature relevance and
+forgetting. The hand-set rule used so far is 0.8 / 0.6 bits worse than the best fixed one. These later source tasks are
+therefore spent for this question.
+
+**Search test on independent tasks.** 452 held-out tasks (EVAL_B 72, EVAL_C 40, TARGET_STREAM 340; the last two from concepts
+that share no family with experience). Every arm has the SAME memory (the edge learner after 1,071 tasks) and the same 5k
+evaluations; only theta differs: hand-set, best fixed (chosen on 1-512), learned on E = 128, 512, 1,071, and learned on 1,071
+with features shuffled among solutions. Both orders.
+- *Outcome:* log2 evaluations until the first program that passes the task's alternative supports, 5k if none (denser than
+  solved / not solved); solved tasks and hidden-test correctness are reported too.
+- *Primary:* learned (1,071) minus best fixed, both orders, clustered by family: interval below zero.
+- *Learning to learn:* learned (1,071) minus learned (128), same memory: interval below zero.
+- *Control:* learned minus shuffled below zero. *Prediction:* -0.05 to -0.15 on average over all tasks (most are never solved
+  and count as zero), about +5 solved tasks per order.
+- *Falsifier:* primary interval includes zero. Then no learned update rule has beaten a fixed one anywhere in this phase.

@@ -100,28 +100,43 @@ class StructureLearner:
         self.trace = None                               # writer's memory of earlier tasks (policy.Trace), optional
         self.types = {n: p.ret for n, p in (lang().prims if lang is not None else PRIMS).items()}
         self.edge_read, self.edge_mem, self._pool = edge_read, [], {}        # "true" | "broken" (control) | None
+        self.rule = None                                # learned or tuned reading rule (cycle 8), see set_rule
         if count_read:
             self.solver.evidence = self._counts
         if edge_read:
             self.solver.edges = self._edges
 
+    def set_rule(self, theta: dict | None) -> None:
+        """theta: log kernel width lt, log trust in the prior la (counts) and le (edges), log forgetting rate lr, optional log
+        feature weights s. None restores the hand-set rule."""
+        self.rule = theta
+        self.solver.count_a = 2.0 if theta is None else float(np.exp(theta["la"]))
+        self.solver.edge_a = 1.0 if theta is None else float(np.exp(theta["le"]))
+
+    def _weights(self, f, mem) -> np.ndarray:
+        """How much each remembered program (features first) counts for a task with features f."""
+        th = self.rule or {"lt": np.log(0.25), "lr": -np.inf}
+        X = ((np.array([m[0] for m in mem]) - f) * self.scale()) ** 2
+        if th.get("s") is not None:
+            X = X * np.exp(th["s"])
+        return np.exp(-X.mean(1) / np.exp(th["lt"]) - np.exp(th["lr"]) * np.arange(len(mem))[::-1])
+
     def _counts(self, f):
         """Phase 7's reading rule (operation counts, kernel tau 0.25) over this learner's own verified programs."""
         if not self.progs:
             return None
-        sc = self.scale()
         ev: dict = {}
-        for g, c in self.progs:
-            w = float(np.exp(-(((g - f) * sc) ** 2).mean() / 0.25))
+        for w, (_, c) in zip(self._weights(f, self.progs).tolist(), self.progs):
             for n, k in c.items():
                 ev[n] = ev.get(n, 0.0) + w * k
         return ev
 
     def _edges(self, f):
         """The same reading rule over the relations (parent operation, argument position, child) of the same programs."""
-        ev, sc = EdgeCounts(), self.scale()
-        for g, es in self.edge_mem:
-            ev.add(es, float(np.exp(-(((g - f) * sc) ** 2).mean() / 0.25)))
+        ev = EdgeCounts()
+        if self.edge_mem:
+            for w, (_, es) in zip(self._weights(f, self.edge_mem).tolist(), self.edge_mem):
+                ev.add(es, w)
         return ev
 
     def _remember_edges(self, f, e) -> None:
