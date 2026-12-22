@@ -585,3 +585,21 @@ the per-operation one. No stored program is executed or replayed. Everything lea
 **Cycle 6 outcome (`l1_graded.json`): not kept.** L1 plus graded variations verifies 198 of 1,071 against 204 for L1, +23/-29,
 CI [-2.0, +1.0] pp in the main order. The rule needed a gain in both orders, so the remaining runs (shuffled order, learned
 spread) were stopped. The interrupted shuffled run is not used.
+
+**3B-1 decisive control, both orders.** Typed holes plus counts against counts alone: 203 against 222 (+11/-30) and 211 against
+220 (+16/-25, CI [-2.6, +0.8] pp). Stored programs add nothing to counts in either order: the hypothesis is refuted.
+
+**Cycle 7b (written while the cycle 7 streams run, before reading them). Frozen states on held-out tasks; does practice help
+more as experience grows?** `p8_frozen.py`. Learner states are taken from its own stream at E = 0, 128, 512, 1,071.
+- *Transfer (no practice):* EVAL_B (72, familiar concepts), EVAL_C (40) and TARGET_STREAM (340), the last two from four
+  concepts that share no task family with EXPERIENCE. Demonstrations only, first fitting program is the answer, 5k
+  evaluations; EVAL_B and EVAL_C also at 20k. Score: hidden test outputs.
+  *Primary:* unfamiliar concepts (EVAL_C and TARGET, 380 tasks), edges minus counts at E = 1,071, both orders pooled,
+  clustered by family: interval above zero. *Also:* every arm at each E against E = 0.
+- *Practice:* the winning arm of cycle 7, K = 0, 4, 8, 16 tasks of one unfamiliar concept, 5k evaluations each, against the same
+  number from another unfamiliar concept. Queries: 179 tasks of the concept whose family does NOT occur in its practice.
+  *Primary for compounding:* (same concept minus another concept at K = 16) at E = 1,071 minus the same at E = 0, clustered by
+  family. Compounding is claimed only if this interval is above zero.
+- *Prediction:* transfer +3 to +6 pp for edges over counts; practice helps by a few points at every E; the gain from practice
+  does NOT grow with E (earlier phases: it shrinks as easy tasks are already solved).
+- These are development sets that were used in earlier phases; results are development evidence, not a benchmark claim.
