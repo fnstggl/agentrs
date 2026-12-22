@@ -924,3 +924,28 @@ hidden outputs; none over 5,000 evaluations; outcome and cost identical to the f
 
 **Against L1 on EVAL_C (5k, 1,071 tasks of experience, no practice):** counts 22 of 80 runs over two orders, L1 11 of 40. No difference. The lead over L1 is
 shown on the source stream only.
+
+## Cycle 10. Language test: was "no compounding" a ceiling of the language? (criteria before any run on tasks 513 to 1,071)
+
+- *Why.* 687 of 1,071 tasks have no program in the old language that fits even their demonstrations. Counting (90 tasks) and copying (90)
+  were never solved by anything. If learners cannot use related evidence because the language cannot express the answer, cycle 9 measured
+  the language.
+- *Change (engineering, `swm2/sl/place.py`).* A third search queue with two writing operations: `tally` draws a number as equal marks, `stamp`
+  copies listed objects; plus numbers, masks and one predicate to say what is counted or copied. WHERE they write is a constant fitted
+  to the demonstrations, offered like colour literals and charged to the budget. The queue exists only when a layout fits, so other
+  tasks are searched exactly as before. Untrained and trained learners get the same thing.
+- *Designed on tasks 1 to 512 of the main order only.* There the layouts fit 33 of 33 counting and 38 of 44 copying tasks and 4 of 435 others;
+  the untrained new queue alone solves 18 and 24 of them within 20,000 evaluations (before: 0). Two versions were tried (41, then 42 of 77).
+  The language is frozen now. The shuffled order reuses some of these tasks after position 512; results are reported per order too.
+- *Test.* The learner's stream is run again in both orders, then cycle 9 exactly: own-concept programs (with / without) x 0 / 32 / all
+  programs of other concepts, tasks 513 to 1,071, both orders, 5,000 evaluations, clusters = families.
+- *Valid only if* at least 25% of the Count and Copy tasks after position 512 are solved by the learner, and own-concept evidence helps there
+  at n = 0 (T(0) above zero in search effort). Otherwise the language still caps the test and it answers nothing for them.
+- *Primary 1:* T(all) - T(0) in tasks solved at 5k, all tasks (as in cycle 9). *Primary 2:* the same in doublings of search saved,
+  log2(5000 / evaluations), unsolved = 0. Added because many new tasks fall in few evaluations, where solved-or-not is saturated.
+- *Verdicts.* Compounding: either interval above zero and the other not below zero. Language ceiling refuted as the explanation: both intervals
+  below zero again. Anything else: undecided.
+- *Secondary:* the same for Count and Copy only and for other concepts only; at 300 and 1,000 evaluations; new minus earlier language on the
+  same tasks.
+- *Prediction:* both primaries below zero; for Count and Copy alone nearer zero, because experience with other concepts says little about what
+  to count, so there is less to substitute.

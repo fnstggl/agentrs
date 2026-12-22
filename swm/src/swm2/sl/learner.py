@@ -194,7 +194,7 @@ class StructureLearner:
                           self.types)
             done["success"] = act
             if self.count_read:
-                self.progs.append((A.feats, dict(counts_of(names(A.expr)))))
+                self.progs.append((A.feats, {n: k for n, k in counts_of(names(A.expr)).items() if n[1:2] != ":"}))   # no layout constants
             if self.edge_read:
                 self._remember_edges(A.feats, A.expr)
         if self.trace is not None:

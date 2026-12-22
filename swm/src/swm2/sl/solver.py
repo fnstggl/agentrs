@@ -68,7 +68,8 @@ class Solver:
         self.edges = None                               # callable(feats) -> EdgeCounts: relations between operations (cycle 7)
         self.edge_a, self.count_a = 1.0, 2.0
         self.aliases = False                            # keep cheaper equivalents per argument place (cycle 8 check)
-        self.two_queues = None                          # (language factory, language factory): interleaved, one budget
+        self.two_queues = None                          # language factories: one queue each, interleaved, one budget
+        self.task_queue = None                          # callable(task) -> further language for this task, or None (language test)
         self.cache = None                               # uid -> precomputed base search (exact replay, see base_record)
 
     # ---- base distribution
@@ -227,13 +228,19 @@ class Solver:
             used += spent
             A.spent["base"] = spent
         elif not done and used < budget and self.two_queues is not None:
-            # two languages interleaved evaluation for evaluation, both weighted by this learner's own count evidence
+            # languages interleaved evaluation for evaluation, all weighted by this learner's own count evidence
             ev = self.evidence(f) if self.evidence is not None else None
             left = budget - used
             rs = []
-            lim = left // 2
-            for mk in self.two_queues:
-                lq = mk()
+            langs = [mk() for mk in self.two_queues]
+            extra = self.task_queue(task) if self.task_queue is not None else None
+            if extra is not None:
+                langs.append(extra)
+                for n, p in extra.prims.items():        # `lang` runs and verifies whatever any queue finds
+                    lang.prims.setdefault(n, p)
+            q, lim = len(langs), left // len(langs)
+            for lq in langs:
+                paid = getattr(lq, "fit_cost", 0)       # evaluations already spent on fitting this queue's constants
                 if ev:
                     lq.adapt(ev, self.count_a)
                 flags: dict = {}
@@ -241,15 +248,18 @@ class Solver:
                 def acc(e, _p, flags=flags):
                     flags[e] = ok(e) if ok is not None else True
                     return flags[e]
+                if lim <= paid:
+                    rs.append([])
+                    continue
                 if self.edges is not None:
-                    r = search_edges(task.demo_in, task.demo_out, task.test_in, lq, lim, self.edges(f), self.edge_a, task.colors(), accept=acc, aliases=self.aliases)
+                    r = search_edges(task.demo_in, task.demo_out, task.test_in, lq, lim - paid, self.edges(f), self.edge_a, task.colors(), accept=acc, aliases=self.aliases)
                 else:
-                    r = search(task.demo_in, task.demo_out, task.test_in, lq, lim, colors=task.colors(), accept=acc)
-                rs.append([(2 * x.evals, i, x, flags[x.expr]) for i, x in enumerate(r.found)])
+                    r = search(task.demo_in, task.demo_out, task.test_in, lq, lim - paid, colors=task.colors(), accept=acc)
+                rs.append([(q * (x.evals + paid), i, x, flags[x.expr]) for i, x in enumerate(r.found)])
                 if r.accepted is not None:
-                    lim = min(lim, r.found[r.accepted].evals)
+                    lim = min(lim, r.found[r.accepted].evals + paid)
             spent = left
-            for ev2, _, x, good in sorted(rs[0] + rs[1], key=lambda q: (q[0], q[1])):
+            for ev2, _, x, good in sorted(sum(rs, []), key=lambda z: (z[0], z[1])):
                 if ev2 > left:
                     break
                 if accept(x.expr, "base", None, x.preds) or good:

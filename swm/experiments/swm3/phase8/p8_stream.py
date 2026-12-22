@@ -22,6 +22,7 @@ from swm2.sl.learner import Policy, StructureLearner
 from swm2.sl.solver import SolverConfig
 from swm2.sl.templates import abstract
 from swm2.sl.enum import Language
+from swm2.sl.place import place_language
 from swm2.sl.substrate import rich_language, substrate_language
 from swm2.ws.data import TaskStore
 
@@ -43,6 +44,9 @@ ARMS["counts tuned"] = (dict(tpl_share=0.0, macro_share=0.0), "ignore", True)   
 ARMS["generalize+counts tuned"] = (dict(ARMS["generalize+counts"][0]), ARMS["generalize+counts"][1], True)
 ARMS["hindsight (privileged)"] = (dict(macro_share=0.0), "template", False)
 CACHED = {"none", "exact", "template", "generalize", "hindsight (privileged)"}     # their base search does not depend on the learner's state
+
+
+PRE = {"base": "", "rich": "rich_", "place": "place_"}                             # place: rich + counting and copying (p8_lang.py)
 
 
 def rich_base():
@@ -67,20 +71,21 @@ class Hindsight(Policy):
 
 def run_arm(job):
     order, arm, B, ck, lang = job
-    out = P8 / "stream" / f"{'rich_' if lang == 'rich' else ''}{order}_{arm}_B{B}.jsonl"
+    out = P8 / "stream" / f"{PRE[lang]}{order}_{arm}_B{B}.jsonl"
     if out.exists() and sum(1 for _ in out.open()) == 1071:
         return str(out)
     S = TaskStore()
     ids = Stream(order, S).tids
     sc, act, cnt = ARMS[arm]
     L = StructureLearner(SolverConfig(**sc), Policy(act, "keep"), count_read=cnt,
-                         lang=rich_language if lang == "rich" else None, edge_read=EDGES.get(arm))
+                         lang=None if lang == "base" else rich_language, edge_read=EDGES.get(arm))
     if arm.endswith("counts tuned"):
         L.solver.count_a = 0.25
-    if arm in CACHED:
+    if arm in CACHED and lang != "place":
         L.solver.cache = load_two_queues() if lang == "rich" else load_cache(lang, 5000 if B <= 5000 else 20000)
-    elif lang == "rich":
+    elif lang != "base":
         L.solver.two_queues = (rich_base, substrate_language)
+        L.solver.task_queue = place_language if lang == "place" else None
     if arm.startswith("hindsight"):
         with open(P8 / "stream" / f"{order}_template_B{B}.E1071.pkl", "rb") as g:      # written by this script
             L.policy = Hindsight({h.tree for h in pickle.load(g)["store"].items if h.hits > 0})
@@ -112,7 +117,7 @@ def cmd_run(a):
 
 
 def rows_of(order, arm, B, lang="base"):
-    p = P8 / "stream" / f"{'rich_' if lang == 'rich' else ''}{order}_{arm}_B{B}.jsonl"
+    p = P8 / "stream" / f"{PRE[lang]}{order}_{arm}_B{B}.jsonl"
     if not p.exists():
         return None
     r = [json.loads(l) for l in p.open()]
