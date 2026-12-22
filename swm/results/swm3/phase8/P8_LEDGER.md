@@ -871,3 +871,20 @@ least one order and no untrained search solved within 10k, untrained search with
 100k evaluations. **52 stay unsolved at 100k**, 20 times the learner's budget; the learner solves 30 of them in the main and 36 in the
 shuffled order (11% and 13% of what it solves). Prediction (about half fall) roughly met. The other side: untrained search at 10k solves 25 / 15
 tasks that the learner misses at 5k. Not measured: how many tasks the learner misses would fall to 100k untrained evaluations.
+
+**1e outcome, the old slow pathway (`slow_feedback.json`; L1, 40 EVAL_C queries, right after K = 0 / 4 / 8 / 16 practice tasks).**
+
+| | true feedback | permuted feedback | inputs only |
+|---|---|---|---|
+| no experience, synthetic replay on | 5 / 5 / 7 / 8 | 5 / 7 / 9 / 5 | 5 / 7 / 9 / 5 |
+| no experience, replay off | **5 / 7 / 8 / 10** | 5 / 5 / 5 / 5 | 5 / 5 / 5 / 5 |
+| 1,071 tasks, replay on | 11 / 10 / 10 / 11 | 11 / 9 / 11 / 11 | 11 / 9 / 11 / 11 |
+
+- Prediction half right. Without replay only true practice improves the learner, as predicted. With replay, true minus permuted is +3 at
+  K = 16, which meets my falsifier, but -2 at K = 4 and 8: replay moves the learner by up to 4 queries from inputs alone, in both
+  directions, and hides what the labels teach. Permuted and input-only practice are identical everywhere, because nothing is
+  verified in either.
+- So in Phase 7 the labels were not useless; synthetic replay covered their effect. For the experienced learner neither
+  matters. These are 40 queries; no interval is claimed.
+
+**Tests.** `tests/swm2/sl`, `tests/swm2/ws`, `tests/swm2/ng`: 168 passed.

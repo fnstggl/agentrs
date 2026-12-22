@@ -112,7 +112,10 @@ that is told which past tasks are related gains only +0.4 points at 5k (CI [-0.7
 - Nearly all solved tasks lie in the subset L1 had verified at 20k; 5 to 6 of the other 432 are reached.
 - With one phase, one scale and one budget, later evidence is still worth +64, +20 and +1 at E = 0, 128, 512 (shuffled): the falling
   value of new evidence is real, not an artefact of phase allocation.
-- Slow pathway, learned read rule on the locked protocol, synthetic episodes and calibration: running.
+- The old slow pathway does learn from labels: without synthetic replay, 16 practice tasks take it from 5 to 10 right of 40, while
+  permuted labels and inputs alone leave it at 5. With replay on, inputs alone move it between 5 and 9 and hide that effect. With
+  1,071 tasks of experience nothing moves it (11).
+- Learned read rule on the locked protocol, synthetic episodes and calibration: running.
 
 ## Why it stops here
 
