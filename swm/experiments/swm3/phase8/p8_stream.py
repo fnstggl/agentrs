@@ -164,7 +164,7 @@ def cmd_report(a):
                         out[f"{o}|B{B}|{x} - {y}|{m}"] = p = paired({q: r[m] for q, r in R[x].items()}, {q: r[m] for q, r in R[y].items()}, clus)
                         print(f"   {m:8s} {x} - {y}: {C.fmt(p)}")
     RES.mkdir(parents=True, exist_ok=True)
-    (RES / f"stream_structure{'_rich' if a.lang == 'rich' else ''}_B{a.B.replace(',', '_')}.json").write_text(json.dumps(out, indent=1))
+    (RES / f"stream_structure{'' if a.lang == 'base' else '_' + a.lang}_B{a.B.replace(',', '_')}.json").write_text(json.dumps(out, indent=1))
 
 
 if __name__ == "__main__":
