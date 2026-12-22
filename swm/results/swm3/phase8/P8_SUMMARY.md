@@ -28,7 +28,7 @@ outputs, used for scoring only.
 | rapid adaptation | 16 practice tasks of an unseen concept: 56 to 70 right of 358 with no experience, 76 to 89 after 128 tasks, no gain after 1,071 | yes, for learners with little experience |
 | transfer to unseen concepts (no practice) | 5k evaluations: 76, 105, 146, 175 right of 760 at E = 0, 128, 512, 1,071; at 1k: 48, 79, 107, 118 | yes |
 | transfer across concepts inside the stream | own concept hidden: 107 / 122 of 559 against 48 / 52 without memory and 144 / 154 with everything | yes, 61 to 69% of the gain |
-| new reach | 100 / 99 solved tasks were not found by untrained search within 10k evaluations; a search at 100k is running | open |
+| new reach | 30 / 36 tasks solved at 5k evaluations stay unsolved by untrained search in the same language at 100k; most other gains are cheaper search (81 of 133 fall by 100k) | yes, small: 11 to 13% of what it solves |
 | better use of the same new evidence (compounding) | matched evidence, cycle 9: -11.9 points, CI [-15.4, -8.7]; frozen practice test: -4.2, CI [-8.2, -0.9] | no, the opposite |
 | finding the first solutions of a new concept | 4, 13, 14, 18 of 64 practice tasks solved at E = 0, 128, 512, 1,071 | yes |
 | learned writer or update rule beats the strongest fixed one | 4 tests, see below | no |
@@ -132,7 +132,12 @@ find, and experience here only reorders the search.
 
 ## The experiment that would change the conclusion
 
-To be fixed when the running tests are read.
+All learners with related evidence end near 300 of 1,118 tasks. That could be the limit of the language, not of learning.
+1. *Cheap first step:* add operations for the largest never-solved groups (counting, 90 tasks; copying, 90) to the language of every learner
+   and repeat cycle 9. If the contrast stays below zero although more can be solved, experience and evidence are substitutes in general. If it
+   turns positive, the present result was a ceiling.
+2. *The real test:* a learner that builds such operations itself. The conclusion changes if operations it built solve tasks that 100k
+   untrained evaluations do not, on tasks other than those they came from, and if the cycle 9 contrast is then above zero.
 
 ## Reproduce
 

@@ -865,3 +865,9 @@ evaluations, verified of 1,118; the same solved programs of the own concept (16 
   of 64 practice tasks at E = 0, 128, 512, 1,071.
 - *Limits:* the programs were found by the experienced learner; and all "with" cells may sit at the same ceiling of what this
   language can solve at 5k, although the same pattern at 1k speaks against a pure budget ceiling.
+
+**New reach, outcome (`reach.json`): mostly cheaper search, with a minority of real reach.** Of the 133 tasks the learner solved at 5k in at
+least one order and no untrained search solved within 10k, untrained search with the same language finds 27 by 20k, 67 by 50k and 81 (61%) by
+100k evaluations. **52 stay unsolved at 100k**, 20 times the learner's budget; the learner solves 30 of them in the main and 36 in the
+shuffled order (11% and 13% of what it solves). Prediction (about half fall) roughly met. The other side: untrained search at 10k solves 25 / 15
+tasks that the learner misses at 5k. Not measured: how many tasks the learner misses would fall to 100k untrained evaluations.
