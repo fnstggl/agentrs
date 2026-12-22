@@ -754,3 +754,38 @@ quarter of the stream: 38, 45, 52, 42 (main) and 32, 55, 43, 56 (shuffled): it r
 **Independent recount registered** (`p8_recount.py`): the best learner is replayed from an empty start, its programs are kept in
 the container and rescored from the raw task files by separate code. Passes if all claimed solutions fit all alternative supports,
 no task exceeds 5,000 evaluations, and outcomes and costs match the original run on every task.
+
+**Cycle 5 outcome, controlled worlds (`worlds_fixed_test.json`, `worlds_counts.json`; 32 held-out worlds, K = 24, exact repeats
+excluded).** Right answers:
+
+| kind (queries) | evaluations | no memory | exact | templates | typed holes | fragments | tuned counts | holes + tuned counts |
+|---|---|---|---|---|---|---|---|---|
+| rebind (57) | 1,000 | 1 | 2 | 8 | 8 | 7 | 7 | 8 |
+| compose (92) | 1,000 | 0 | 2 | 3 | 3 | 9 | 16 | 16 |
+| change (31) | 1,000 | 3 | 5 | 7 | 6 | 7 | 9 | 11 |
+| compose (92) | 5,000 | 15 | 16 | 16 | 16 | 18 | 24 | 25 |
+| change (31) | 5,000 | 7 | 7 | 7 | 7 | 7 | 9 | 11 |
+| negative (123) | 5,000 | 50 | 50 | 49 | 49 | 37 | 50 | 50 |
+
+- *Prediction half right.* Counts beat stored programs on unseen compositions (+14/-1, +14.1 pp, CI [+5.6, +23.3] at 1k; +8/-0 at 5k).
+  Stored programs win on rebind by ONE query of 57, which is no evidence.
+- Over the three structured kinds: tuned counts minus typed holes +17/-2, +8.3 pp, CI [+3.1, +14.3] at 1k; +10/-1, +5.0 pp, CI
+  [+0.7, +9.6] at 5k. Holes on top of counts: +5/-2 and +4/-0, intervals reach zero: not established.
+- Fragments (sub-programs promoted to operations) help on compose and cost 13 of 50 right answers on negatives: they take budget
+  without evidence that the next task needs them.
+- Counts do no measurable harm where nothing recurs (+2/-2 at 5k).
+
+**Attribution outcome (source stream, 5k, verified, main / shuffled).**
+
+| | no learning | tuned counts | gain from learning |
+|---|---|---|---|
+| base language | 112 / 112 | 210 / 219 | +98 / +107 |
+| richer hand-built language | 95 / 95 | 272 / 281 | +177 / +186 |
+
+- The hand-built operations alone make the untrained learner slightly WORSE (-1.6 pp, CI [-4.0, +1.0]); they pay off only once
+  experience says when to use them (+5.8 pp in both orders, CI [+3.0, +8.8] and [+3.2, +8.6] over counts in the base language).
+- In the same language as L1, one tuned number ties its neural search guide, library and dreams (210 against 204, CI [-1.0, +2.1];
+  219 against 202, CI [+0.3, +2.9]).
+
+**Last stored-program check (registered now).** Typed holes on top of TUNED counts, richer language, source stream, both orders.
+Stored programs are kept only if they add verified tasks in both orders with an interval above zero. Prediction: they do not.
