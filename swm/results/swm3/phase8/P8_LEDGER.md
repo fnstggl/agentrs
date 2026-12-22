@@ -460,3 +460,16 @@ learned r and q without any program from the test task's own concept (concept la
 - *Primary:* learned r and q minus fixed 0.3, both orders pooled, clustered by family: 95% interval above zero.
 - *Secondary:* minus permuted; the version without the task's own concept minus fixed 0.3.
 - *If the primary fails*, learned generalisation is reported as not established.
+
+## Cycle 6. Does stored structure add to L1 itself? (criteria before any run)
+
+**System.** L1 unchanged (statistics, recognition, library, sleep). Before its own search on a task it may spend up to 40% of
+the same 5k budget on graded variations of programs it verified itself before the current block. Tasks solved by reading
+also teach L1. Base language only.
+- *Arms:* L1 (done: 204 / 202 of 1,071); L1 + graded reading with fixed change rate 0.3; L1 + graded reading with the spread
+  learned online from its own solutions.
+- *Primary:* verified tasks, L1 + graded (fixed) minus L1, each order, clustered by family. Kept if the 95% interval is above
+  zero in both orders. *Secondary:* learned minus fixed spread; tasks 513-1071; evaluations and CPU.
+- *Prediction:* +10 to +25 tasks and about 15% fewer evaluations; learned spread within 5 tasks of fixed.
+- *Falsifier:* no gain in both orders. Then stored structure adds no accuracy beyond L1's learned statistics in this language,
+  and only the richer language is left as a source of new reach.
