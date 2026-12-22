@@ -473,3 +473,18 @@ also teach L1. Base language only.
 - *Prediction:* +10 to +25 tasks and about 15% fewer evaluations; learned spread within 5 tasks of fixed.
 - *Falsifier:* no gain in both orders. Then stored structure adds no accuracy beyond L1's learned statistics in this language,
   and only the richer language is left as a source of new reach.
+
+**4R-2 replication outcome (`soft_replication.json`, `soft_strongest_fixed.json`; tasks 1-512, spread learned from 513-1071).**
+
+| verified of 512 | none | exact | fixed 0.1 | fixed 0.3 | fixed 0.6 | learned | permuted | learned, own concept left out |
+|---|---|---|---|---|---|---|---|---|
+| main | 47 | 60 | 96 | 100 | 105 | 106 | 105 | 102 |
+| shuffled | 43 | 57 | 83 | 85 | 92 | 94 | 94 | 93 |
+
+- **Graded generalisation with a fixed rule replicates**: +54/-1 and +44/-2 over no learning, +41/-1 and +30/-2 over exact.
+- The registered primary passes: learned minus fixed 0.3 is +17/-2 pooled, CI [+0.6, +2.4] pp; without the task's own
+  concept +14/-4, CI [+0.1, +1.9] pp.
+- **The stricter rule of the directive (beat the STRONGEST fixed rule on independent tasks) is not met**: on this half a
+  fixed rate of 0.6 does as well as the learned rule (197 against 200 of 1,024). Permuted experience does as well too
+  (199 against 200). What experience teaches here is an overall change rate and which values are common; there is no
+  evidence that it learned how a particular kind of example generalises. No claim of a learned update function is made.
