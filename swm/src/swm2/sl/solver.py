@@ -67,6 +67,7 @@ class Solver:
         self.evidence = None                            # callable(feats) -> count evidence (Phase 7 read), optional
         self.edges = None                               # callable(feats) -> EdgeCounts: relations between operations (cycle 7)
         self.edge_a, self.count_a = 1.0, 2.0
+        self.aliases = False                            # keep cheaper equivalents per argument place (cycle 8 check)
         self.two_queues = None                          # (language factory, language factory): interleaved, one budget
         self.cache = None                               # uid -> precomputed base search (exact replay, see base_record)
 
@@ -241,7 +242,7 @@ class Solver:
                     flags[e] = ok(e) if ok is not None else True
                     return flags[e]
                 if self.edges is not None:
-                    r = search_edges(task.demo_in, task.demo_out, task.test_in, lq, lim, self.edges(f), self.edge_a, task.colors(), accept=acc)
+                    r = search_edges(task.demo_in, task.demo_out, task.test_in, lq, lim, self.edges(f), self.edge_a, task.colors(), accept=acc, aliases=self.aliases)
                 else:
                     r = search(task.demo_in, task.demo_out, task.test_in, lq, lim, colors=task.colors(), accept=acc)
                 rs.append([(2 * x.evals, i, x, flags[x.expr]) for i, x in enumerate(r.found)])

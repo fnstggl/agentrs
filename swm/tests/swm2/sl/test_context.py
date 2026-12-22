@@ -82,3 +82,23 @@ def test_the_reading_rule_can_be_replaced_and_restored():
     assert np.allclose(w, np.exp(-0.5 * np.array([2, 1, 0]))) and L.solver.edge_a == np.exp(-1.0) and L.solver.count_a == np.exp(0.5)
     L.set_rule(None)
     assert L._counts(f) == old[0] and (L.solver.count_a, L.solver.edge_a) == (2.0, 1.0)
+
+
+def test_a_cheaper_equivalent_takes_the_place_of_the_first_program():
+    """(flip_lr (flip_ud x)) equals (rot180 x). Evidence says flip_lr goes inside gravity, so that form must be used there."""
+    ev = EdgeCounts()
+    ev.add([(ROOT, "gravity"), (("gravity", 0), "flip_lr"), (("flip_lr", 0), "flip_ud"), (("flip_ud", 0), "x"), (("gravity", 1), "d_up")], 200.0)
+    t, _ = make("(gravity (rot180 x) d_up)", 85)
+    got = {}
+    for al in (False, True):
+        seen = []
+        r = search_edges(t.demo_in, t.demo_out, t.test_in, Language(), 4000, ev, colors=t.colors(), accept=lambda e, _p: True, aliases=al)
+        got[al] = r
+    assert got[True].first_evals is not None and got[True].first_evals <= (got[False].first_evals or 10 ** 9)
+    assert to_str(got[True].found[0].expr) == "(gravity (flip_lr (flip_ud x)) d_up)"
+
+
+def test_aliases_change_nothing_without_evidence():
+    t, _ = make("(gravity (flip_lr x) d_up)", 86)
+    a, b = (search_edges(t.demo_in, t.demo_out, t.test_in, Language(), 3000, None, colors=t.colors(), aliases=al) for al in (False, True))
+    assert (a.evals, a.first_evals, a.levels) == (b.evals, b.first_evals, b.levels) and [f.expr for f in a.found] == [f.expr for f in b.found]

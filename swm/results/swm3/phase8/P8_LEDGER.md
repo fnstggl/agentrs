@@ -636,3 +636,24 @@ with features shuffled among solutions. Both orders.
 - *Control:* learned minus shuffled below zero. *Prediction:* -0.05 to -0.15 on average over all tasks (most are never solved
   and count as zero), about +5 solved tasks per order.
 - *Falsifier:* primary interval includes zero. Then no learned update rule has beaten a fixed one anywhere in this phase.
+
+**Cycle 7 control: relations are NOT what beats counting at 5k.** Broken edges (each operation keeps its count but gets a random
+place) verify 245 / 251 against 252 / 250 for true edges: +22/-15 and +15/-16. By the registered falsifier the claim "relations
+between operations help" fails at this budget. What the control still has: more trust in the evidence. Offline, counts alone need
+12.5 / 12.1 bits per later solution with the prior weight used so far (a = 2) and 11.1 / 10.8 with a = 0.25; broken edges 12.1 /
+11.6; true edges 9.4 / 8.9. **The counting baseline was too weak.**
+
+At smaller budgets true edges are ahead of broken ones (tasks after position 128 solved within 100 / 500 / 1,000 evaluations: 121
+/ 172 / 192 against 107 / 153 / 174 main, 126 / 173 / 189 against 97 / 157 / 181 shuffled; read after the fact, not registered).
+On tasks both solve, true edges need 0.4-0.6 bits less search, far from the 2.7 bits of the offline measure.
+
+**Suspected loss in the search (check before the held-out test of cycle 8).** The search keeps one program per distinct result, the
+first one found. With edge costs an equivalent program with another top operation can be much cheaper in its place, and is lost.
+Fix: keep equivalent programs per argument place where they are cheaper, without evaluating the same combination twice.
+*Check:* source positions 513-1071, edge learner state at 512, same memory: fix minus current, log2 evaluations to the first
+verified program. Adopted for all arms of cycle 8 if the interval is below zero. An arm "best counts only" (grid over prior
+weight and kernel width, edges off) is added to cycle 8 before it has run on any held-out task.
+
+**7b amendment (before any practice result).** The practice and compounding test is held until cycle 8 has chosen the rule, and
+then runs once with that rule instead of the hand-set edge rule, which the control showed to be badly tuned. Design, queries and
+criteria are unchanged. The transfer runs (counts and hand-set edges) continue as registered.

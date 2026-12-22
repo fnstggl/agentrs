@@ -34,6 +34,14 @@ def edges(e, ctx=ROOT):
         yield from edges(c, (e[0], i))
 
 
+class Keyed(Entry):
+    __slots__ = ("key",)
+
+    def __init__(self, expr, vals, cost, lp, key):
+        super().__init__(expr, vals, cost, lp)
+        self.key = key
+
+
 class EdgeCounts:
     def __init__(self):
         self.c: dict = defaultdict(lambda: defaultdict(float))
@@ -62,7 +70,9 @@ def edge_costs(lang: Language, colors, ev: EdgeCounts | None, a: float = 1.0):
 
 
 def search_edges(demo_in, demo_out, test_in, lang: Language, budget: int, ev: EdgeCounts | None = None, a: float = 1.0, colors=None,
-                 max_found: int = 200, max_level: int = 400, accept=None) -> Result:
+                 max_found: int = 200, max_level: int = 400, accept=None, aliases: bool = True) -> Result:
+    """aliases: a result already in the bank may be reached by an equivalent program that is cheaper as a certain argument.
+    It then takes the first one's place there. No combination of values is evaluated twice."""
     t0 = time.process_time()
     if colors is None:
         colors = set()
@@ -118,7 +128,9 @@ def search_edges(demo_in, demo_out, test_in, lang: Language, budget: int, ev: Ed
             users[t].append((name, i))
     bank = {s: defaultdict(list) for s in slot}           # argument slot -> cost there -> lists of entries
     costs = {s: [] for s in slot}
-    seen = defaultdict(set)
+    seen = defaultdict(dict)                              # type -> result -> (inside cost, operation) of its first program
+    over = {s: {} for s in slot}                          # argument slot -> result -> cost of a cheaper equivalent there
+    gain: dict = {}
     found: list[Found] = []
     fkeys: dict = {}
     evals, first, accepted, level, stop, sizes = 0, None, None, 0, False, defaultdict(int)
@@ -133,12 +145,30 @@ def search_edges(demo_in, demo_out, test_in, lang: Language, budget: int, ev: Ed
             return None
         return _sig(t, vals)
 
+    def alias(t, name, key, r, expr, vals, lp):
+        """Offer an equivalent program to every argument slot where it is cheaper than what is there."""
+        r0, name0 = seen[t][key]
+        if (name, name0) not in gain:
+            gain[(name, name0)] = max((slot[s][name0] - slot[s][name] for s in users[t]), default=-INF)
+        if r - r0 >= gain[(name, name0)]:
+            return
+        e = Keyed(expr, vals, r, lp, key)
+        for s in users[t]:
+            c = r + slot[s][name]
+            if c < min(over[s].get(key, INF), r0 + slot[s][name0]):
+                over[s][key] = c
+                if c not in bank[s]:
+                    bisect.insort(costs[s], c)
+                bank[s][c].append([e])
+
     def combos(ss, r):
         s = ss[0]
+        o = over[s]
         if len(ss) == 1:
             for lst in bank[s].get(r, ()):
                 for e in lst:
-                    yield (e,)
+                    if not o or o.get(e.key, r) >= r:
+                        yield (e,)
             return
         rest = sum(costs[q][0] if costs[q] else INF for q in ss[1:])
         for c in list(costs[s]):
@@ -146,8 +176,9 @@ def search_edges(demo_in, demo_out, test_in, lang: Language, budget: int, ev: Ed
                 break
             for lst in bank[s][c]:
                 for e in lst:
-                    for tail in combos(ss[1:], r - c):
-                        yield (e,) + tail
+                    if not o or o.get(e.key, c) >= c:
+                        for tail in combos(ss[1:], r - c):
+                            yield (e,) + tail
 
     def consistent(expr, lp):
         nonlocal first, accepted
@@ -200,6 +231,7 @@ def search_edges(demo_in, demo_out, test_in, lang: Language, budget: int, ev: Ed
                         continue
                     expr = (name,) + tuple(k.expr for k in kids)
                     lp = sum(k.lp + logp[s][k.expr[0]] for k, s in zip(kids, ss))
+                key = None
                 if t != "A":
                     key = signature(t, vals)
                     if key is None and t == "P":
@@ -211,12 +243,14 @@ def search_edges(demo_in, demo_out, test_in, lang: Language, budget: int, ev: Ed
                         continue
                     if key is not None:
                         if key in seen[t]:
+                            if aliases:
+                                alias(t, name, key, r, expr, vals, lp)
                             if t != "P" and evals >= budget:
                                 stop = True
                                 break
                             continue
-                        seen[t].add(key)
-                new[(t, name)].append(Entry(expr, vals, r, lp))
+                        seen[t][key] = (r, name)
+                new[(t, name)].append(Keyed(expr, vals, r, lp, key))
                 if evals >= budget:
                     stop = True
                     break

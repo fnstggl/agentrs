@@ -177,13 +177,15 @@ class Shuffled(Data):
         self.D = self.D[q][:, q]
 
 
-ARMS = ("hand-set", "best fixed", "learned 128", "learned 512", "learned 1071", "learned 1071, features shuffled")
+ARMS = ("hand-set", "best counts only", "best fixed", "learned 128", "learned 512", "learned 1071", "learned 1071, features shuffled")
 
 
 def rules(order):
     d = Data(order)
     tr = (d.pos <= 512) & (np.arange(d.n) >= 5)
     out = {"hand-set": None, "best fixed": min(grid(), key=lambda th: float(bits(d, th)[tr].mean()))}
+    only = [{"lt": math.log(t), "la": math.log(x), "le": math.log(1e6), "lr": -20.0} for t in (0.05, 0.1, 0.25, 0.5, 1.0, 4.0, 1e6) for x in (0.03, 0.06, 0.125, 0.25, 0.5, 1, 2, 4)]
+    out["best counts only"] = min(only, key=lambda th: float(bits(d, th)[tr].mean()))
     for E in (128, 512, 1071):
         out[f"learned {E}"] = fit(d, E)
     out["learned 1071, features shuffled"] = fit(Shuffled(order), 1071)
@@ -223,7 +225,7 @@ def cmd_search(a):
         print(f"== {lab}: {len(ks)} task runs")
         for n in ARMS:
             print(f"  {n:34s} {out[lab][n]}")
-        for x, y in (("learned 1071", "best fixed"), ("learned 1071", "learned 128"), ("learned 1071", "learned 512"), ("learned 1071", "learned 1071, features shuffled"), ("best fixed", "hand-set"), ("learned 1071", "hand-set")):
+        for x, y in (("learned 1071", "best fixed"), ("learned 1071", "learned 128"), ("learned 1071", "learned 512"), ("learned 1071", "learned 1071, features shuffled"), ("best fixed", "hand-set"), ("best fixed", "best counts only"), ("learned 1071", "best counts only")):
             dl = {k: math.log2(X[x][k][1]) - math.log2(X[y][k][1]) for k in ks}
             ci = boot(dl, cl)
             v = C.paired({k: X[x][k][0] for k in ks}, {k: X[y][k][0] for k in ks}, cl)
