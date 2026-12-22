@@ -16,11 +16,12 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import templates as T
+from .context import EdgeCounts, edges
 from .solver import Attempt, Solver, SolverConfig
 from .store import Store, color_roles
 from ..ng import prior as PR
 from ..ws.dsl import PRIMS
-from ..ws.program import names
+from ..ws.program import LIT, names
 from ..ws.recognition import counts_of
 
 SUCCESS_ACTIONS = ("ignore", "exact", "template", "fragments", "template+fragments", "generalize")
@@ -88,7 +89,7 @@ def apply_conflict(S: Store, action: str, h, uid: str, feats) -> None:
 
 class StructureLearner:
     def __init__(self, solver_cfg: SolverConfig | None = None, policy=None, slow=None, count_read: bool = False,
-                 lang=None):
+                 lang=None, edge_read: str | None = None):
         self.store = Store()
         self.solver = Solver(solver_cfg, self.store, slow, None, lang)
         self.policy = policy or Policy()
@@ -98,8 +99,11 @@ class StructureLearner:
         self.n = 0
         self.trace = None                               # writer's memory of earlier tasks (policy.Trace), optional
         self.types = {n: p.ret for n, p in (lang().prims if lang is not None else PRIMS).items()}
+        self.edge_read, self.edge_mem, self._pool = edge_read, [], {}        # "true" | "broken" (control) | None
         if count_read:
             self.solver.evidence = self._counts
+        if edge_read:
+            self.solver.edges = self._edges
 
     def _counts(self, f):
         """Phase 7's reading rule (operation counts, kernel tau 0.25) over this learner's own verified programs."""
@@ -112,6 +116,23 @@ class StructureLearner:
             for n, k in c.items():
                 ev[n] = ev.get(n, 0.0) + w * k
         return ev
+
+    def _edges(self, f):
+        """The same reading rule over the relations (parent operation, argument position, child) of the same programs."""
+        ev, sc = EdgeCounts(), self.scale()
+        for g, es in self.edge_mem:
+            ev.add(es, float(np.exp(-(((g - f) * sc) ** 2).mean() / 0.25)))
+        return ev
+
+    def _remember_edges(self, f, e) -> None:
+        es = list(edges(e))
+        if self.edge_read == "broken":                  # control: every operation keeps its count but gets the place of another one
+            rng = np.random.default_rng([11, len(self.edge_mem)])
+            typ = lambda n: "G" if n == "x" else "C" if n == LIT else self.types[n]
+            for ctx, n in es:
+                self._pool.setdefault(typ(n), []).append(ctx)
+            es = [(self._pool[typ(n)][int(rng.integers(len(self._pool[typ(n)])))], n) for _, n in es]
+        self.edge_mem.append((f, es))
 
     def scale(self) -> np.ndarray:
         d = 51 if not self.F else len(self.F[0])
@@ -159,6 +180,8 @@ class StructureLearner:
             done["success"] = act
             if self.count_read:
                 self.progs.append((A.feats, dict(counts_of(names(A.expr)))))
+            if self.edge_read:
+                self._remember_edges(A.feats, A.expr)
         if self.trace is not None:
             self.trace.add(A.feats, A.expr if A.verified else None)
         return done

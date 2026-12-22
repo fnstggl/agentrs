@@ -37,6 +37,8 @@ ARMS = {
     "generalize": (dict(macro_share=0.0), "generalize", False),
     "generalize+counts": (dict(macro_share=0.0), "generalize", True),
 }
+EDGES = {"edges": "true", "edges broken": "broken"}                                # cycle 7: relations between operations on top of counts
+ARMS.update({k: (dict(tpl_share=0.0, macro_share=0.0), "ignore", True) for k in EDGES})
 ARMS["hindsight (privileged)"] = (dict(macro_share=0.0), "template", False)
 CACHED = {"none", "exact", "template", "generalize", "hindsight (privileged)"}     # their base search does not depend on the learner's state
 
@@ -70,7 +72,7 @@ def run_arm(job):
     ids = Stream(order, S).tids
     sc, act, cnt = ARMS[arm]
     L = StructureLearner(SolverConfig(**sc), Policy(act, "keep"), count_read=cnt,
-                         lang=rich_language if lang == "rich" else None)
+                         lang=rich_language if lang == "rich" else None, edge_read=EDGES.get(arm))
     if arm in CACHED:
         L.solver.cache = load_two_queues() if lang == "rich" else load_cache(lang, 5000 if B <= 5000 else 20000)
     elif lang == "rich":

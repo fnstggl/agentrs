@@ -545,3 +545,43 @@ that is given such a memory.**
 - *Prediction:* at 5k, affordable memory gains fewer than 5 tasks over no memory while the 10k memory gains about 40.
 - At equal budget for finding and using (10k / 10k) a gain above 5 pp of tasks would mean real new reach; a small gain
   would mean variations mostly save search that a bigger budget would have done.
+
+**3B-1 decisive control, main order (shuffled still running): counting beats stored structure.** Richer language, 5k per task,
+own experience: operation counts verify **222** of 1,071 (shuffled 220) against 95 / 95 without learning, 116 / 127 typed
+holes and 204 / 202 for L1 on the base language. 217 / 216 of them are also right on the hidden test outputs. Typed holes plus
+counts: 203, i.e. +11/-30 against counts alone, CI [-3.1, -0.5] pp. **"Structure matters beyond counts" is refuted for stored
+programs**: replaying them costs budget that counting uses better.
+
+## Cycle 7. Structure as learned probabilities: which operation goes inside which (criteria before any search run)
+
+**Diagnosis (offline, solutions already found, `bits`).** Bits needed to name each later solution given all earlier ones: innate
+20.2, counts 12.1 / 11.6, parent-child counts 9.1 / 8.5 (median, main / shuffled); shorter on 90% of tasks. If bits translate
+into search, that is about six times less search per solution.
+
+**Mechanism** (`swm2/sl/context.py`). Each verified program contributes its edges (parent operation, argument position, child
+operation), weighted by task similarity exactly as counts are. An edge's probability backs off to the operation count:
+(C + a * p_count) / (C_total + a), a = 1 (the best of 1, 2, 5 in the diagnosis). A search that charges costs per edge replaces
+the per-operation one. No stored program is executed or replayed. Everything learned comes from the learner's own successes.
+
+**Test.** Source stream, both orders, richer language, 5k evaluations, own experience from an empty start.
+- *Arms:* counts (done); parent-child counts; control with the edges broken (children reassigned at random among edges of the
+  same type in each program set, so operation counts are kept).
+- *Primary:* parent-child minus counts, verified tasks, clustered by family, each order: 95% interval above zero in both.
+- *Prediction:* +20 to +40 tasks; the broken-edge control within 10 tasks of counts.
+- *Falsifier:* no gain in either order, or the control does as well. Then relations between operations do not help search here.
+- *If it passes:* repeat at 1k and 20k, then the frozen EVAL_B / EVAL_C comparison at E = 0, 128, 512, 1,071.
+
+**4R-2b outcome (`soft_evidence.json`; later 559 tasks, fixed rate 0.3, main / shuffled).**
+
+| test budget | no memory | memory the learner could afford (5k) | memory found at 10k |
+|---|---|---|---|
+| 5k | 48 / 52 | 50 / 69 | 86 / 95 |
+| 10k | 70 / 80 | 64 / 79 | 92 / 105 |
+
+- Prediction "fewer than 5 tasks with an affordable memory" holds in the main order (+5/-3) and fails in the shuffled one
+  (+22/-5, +3.0 pp, CI [+1.0, +5.1]). Most of the matched gain (38 and 43 tasks) needs the more expensive memory.
+- With equal budgets for finding and using (10k / 10k) the gain is +3.9 and +4.5 pp, below my 5 pp mark for real new reach.
+
+**Cycle 6 outcome (`l1_graded.json`): not kept.** L1 plus graded variations verifies 198 of 1,071 against 204 for L1, +23/-29,
+CI [-2.0, +1.0] pp in the main order. The rule needed a gain in both orders, so the remaining runs (shuffled order, learned
+spread) were stopped. The interrupted shuffled run is not used.

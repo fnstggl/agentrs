@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import templates as T
+from .context import search_edges
 from .enum import Language, search
 from .store import Store, color_roles
 from ..ng import prior as PR
@@ -64,6 +65,8 @@ class Solver:
         self.lang0 = lang                               # extended language (cycle 3B) or None
         self.reader = None                              # learned ordering (cycle 4)
         self.evidence = None                            # callable(feats) -> count evidence (Phase 7 read), optional
+        self.edges = None                               # callable(feats) -> EdgeCounts: relations between operations (cycle 7)
+        self.edge_a = 1.0
         self.two_queues = None                          # (language factory, language factory): interleaved, one budget
         self.cache = None                               # uid -> precomputed base search (exact replay, see base_record)
 
@@ -237,7 +240,10 @@ class Solver:
                 def acc(e, _p, flags=flags):
                     flags[e] = ok(e) if ok is not None else True
                     return flags[e]
-                r = search(task.demo_in, task.demo_out, task.test_in, lq, lim, colors=task.colors(), accept=acc)
+                if self.edges is not None:
+                    r = search_edges(task.demo_in, task.demo_out, task.test_in, lq, lim, self.edges(f), self.edge_a, task.colors(), accept=acc)
+                else:
+                    r = search(task.demo_in, task.demo_out, task.test_in, lq, lim, colors=task.colors(), accept=acc)
                 rs.append([(2 * x.evals, i, x, flags[x.expr]) for i, x in enumerate(r.found)])
                 if r.accepted is not None:
                     lim = min(lim, r.found[r.accepted].evals)
