@@ -21,6 +21,7 @@ from .store import Store, color_roles
 from ..ng import prior as PR
 from ..ws.dsl import PRIMS
 from ..ws.program import names
+from ..ws.recognition import counts_of
 
 SUCCESS_ACTIONS = ("ignore", "exact", "template", "fragments", "template+fragments", "generalize")
 CONFLICT_ACTIONS = ("keep", "specialize", "retire")
@@ -157,7 +158,7 @@ class StructureLearner:
                           self.types)
             done["success"] = act
             if self.count_read:
-                self.progs.append((A.feats, dict(PR.counts(A.expr))))
+                self.progs.append((A.feats, dict(counts_of(names(A.expr)))))
         if self.trace is not None:
             self.trace.add(A.feats, A.expr if A.verified else None)
         return done

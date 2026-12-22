@@ -21,10 +21,11 @@ from p8common import P8, RES, Stream, paired
 from swm2.sl.learner import Policy, StructureLearner
 from swm2.sl.solver import SolverConfig
 from swm2.sl.templates import abstract
-from swm2.sl.substrate import rich_language
+from swm2.sl.enum import Language
+from swm2.sl.substrate import rich_language, substrate_language
 from swm2.ws.data import TaskStore
 
-from p8_base import load_cache
+from p8_base import load_cache, load_two_queues
 
 ARMS = {
     "none": (dict(tpl_share=0.0, macro_share=0.0), "ignore", False),
@@ -34,9 +35,14 @@ ARMS = {
     "counts": (dict(tpl_share=0.0, macro_share=0.0), "ignore", True),
     "template+counts": (dict(macro_share=0.0), "template", True),
     "generalize": (dict(macro_share=0.0), "generalize", False),
+    "generalize+counts": (dict(macro_share=0.0), "generalize", True),
 }
 ARMS["hindsight (privileged)"] = (dict(macro_share=0.0), "template", False)
 CACHED = {"none", "exact", "template", "generalize", "hindsight (privileged)"}     # their base search does not depend on the learner's state
+
+
+def rich_base():
+    return Language()
 
 
 def score(A, outs) -> bool:
@@ -66,7 +72,9 @@ def run_arm(job):
     L = StructureLearner(SolverConfig(**sc), Policy(act, "keep"), count_read=cnt,
                          lang=rich_language if lang == "rich" else None)
     if arm in CACHED:
-        L.solver.cache = load_cache(lang, 5000 if B <= 5000 else 20000)
+        L.solver.cache = load_two_queues() if lang == "rich" else load_cache(lang, 5000 if B <= 5000 else 20000)
+    elif lang == "rich":
+        L.solver.two_queues = (rich_base, substrate_language)
     if arm.startswith("hindsight"):
         with open(P8 / "stream" / f"{order}_template_B{B}.E1071.pkl", "rb") as g:      # written by this script
             L.policy = Hindsight({h.tree for h in pickle.load(g)["store"].items if h.hits > 0})
@@ -138,7 +146,7 @@ def cmd_report(a):
                 s["verified_per_Meval"] = round(s["verified"] / max(1e-9, s["Mevals"]), 1)
                 print(f"{o} B{B} {arm:20s}", s)
             for x, y in (("template", "none"), ("template", "exact"), ("template", "counts"), ("template+fragments", "template"),
-                         ("template+counts", "template"), ("template+counts", "counts"), ("counts", "none"), ("hindsight (privileged)", "template"), ("generalize", "template"), ("generalize", "none"), ("generalize", "exact"), ("generalize", "counts"),
+                         ("template+counts", "template"), ("template+counts", "counts"), ("counts", "none"), ("hindsight (privileged)", "template"), ("generalize", "template"), ("generalize", "none"), ("generalize", "exact"), ("generalize", "counts"), ("generalize+counts", "counts"), ("generalize+counts", "generalize"),
                          ("template", "L1 end to end"), ("template+counts", "L1 end to end")):
                 if x in R and y in R:
                     for m in ("verified", "correct"):

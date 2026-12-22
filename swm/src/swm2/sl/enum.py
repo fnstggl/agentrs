@@ -72,6 +72,21 @@ class Language:
             return (b[0],) + tuple(sub(c) for c in b[1:])
         return self.expand(sub(self.bodies[e[0]]))
 
+    def adapt(self, ev: dict, a: float = 2.0) -> None:
+        """Operation-count learning (the L1 / Phase 7 kind of evidence) in ANY language: per return type, a Dirichlet
+        posterior around the current weights with fractional counts `ev` (colour literals pooled as LIT)."""
+        by = defaultdict(list)
+        by["G"].append("x")
+        for n, p in self.prims.items():
+            k = LIT if dsl.is_color_lit(n) else n
+            if k not in by[p.ret]:
+                by[p.ret].append(k)
+        for ns in by.values():
+            w = [math.exp(self.logw.get(n, 0.0)) for n in ns]
+            z, N = sum(w), sum(ev.get(n, 0.0) for n in ns)
+            for n, v in zip(ns, w):
+                self.logw[n] = math.log((ev.get(n, 0.0) + a * v / z) / (N + a))
+
     def productions(self, colors) -> dict:
         cols = {int(c) for c in colors}
         by = defaultdict(list)

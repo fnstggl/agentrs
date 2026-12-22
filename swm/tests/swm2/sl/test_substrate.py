@@ -68,3 +68,28 @@ def test_substrate_queue_has_no_base_grid_operations():
     L = substrate_language()
     assert {n for n, p in L.prims.items() if p.ret == "G"} == set(SUB_G)
     assert "arrange" not in dsl.PRIMS
+
+
+def test_uncached_two_queue_search_equals_the_interleaved_cache_and_counts_adapt_both_languages():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "experiments/swm3/phase8"))
+    from p8_base import interleave
+    from swm2.sl.enum import Language
+    from swm2.sl.learner import Policy, StructureLearner
+    from swm2.sl.solver import SolverConfig, base_record
+    from swm2.sl.substrate import substrate_language
+    from test_learner import make
+    for p, s in (("(map_fg (rot90 x) c3)", 50), ("(flip_lr x)", 51)):
+        t, _ = make(p, s)
+        a = StructureLearner(SolverConfig(tpl_share=0, macro_share=0), Policy("ignore"), lang=rich_language)
+        b = StructureLearner(SolverConfig(tpl_share=0, macro_share=0), Policy("ignore"), lang=rich_language)
+        a.solver.two_queues = (Language, substrate_language)
+        b.solver.cache = {t.uid: interleave(base_record(t, Language(), 2000), base_record(t, substrate_language(), 2000), 4000)}
+        x, y = a.solve(t, 4000, verify=True), b.solve(t, 4000, verify=True)
+        assert (x.expr, x.verified, x.evals) == (y.expr, y.verified, y.evals)
+    L = substrate_language()
+    before = {n: q for n, _, q in L.productions([0, 1])["K"]}
+    L.adapt({"k_width": 5.0})
+    after = {n: q for n, _, q in L.productions([0, 1])["K"]}
+    assert after["k_width"] > before["k_width"] and after["k_size"] < before["k_size"]

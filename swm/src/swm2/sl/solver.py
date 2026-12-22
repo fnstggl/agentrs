@@ -64,6 +64,7 @@ class Solver:
         self.lang0 = lang                               # extended language (cycle 3B) or None
         self.reader = None                              # learned ordering (cycle 4)
         self.evidence = None                            # callable(feats) -> count evidence (Phase 7 read), optional
+        self.two_queues = None                          # (language factory, language factory): interleaved, one budget
         self.cache = None                               # uid -> precomputed base search (exact replay, see base_record)
 
     # ---- base distribution
@@ -218,6 +219,34 @@ class Solver:
                 cands.append((0 if (good or ok is None) else 1, len(cands), e, None, "base", None, bool(good and ok)))
                 if good or ok is None:
                     spent = ev
+                    break
+            used += spent
+            A.spent["base"] = spent
+        elif not done and used < budget and self.two_queues is not None:
+            # two languages interleaved evaluation for evaluation, both weighted by this learner's own count evidence
+            ev = self.evidence(f) if self.evidence is not None else None
+            left = budget - used
+            rs = []
+            lim = left // 2
+            for mk in self.two_queues:
+                lq = mk()
+                if ev:
+                    lq.adapt(ev)
+                flags: dict = {}
+
+                def acc(e, _p, flags=flags):
+                    flags[e] = ok(e) if ok is not None else True
+                    return flags[e]
+                r = search(task.demo_in, task.demo_out, task.test_in, lq, lim, colors=task.colors(), accept=acc)
+                rs.append([(2 * x.evals, i, x, flags[x.expr]) for i, x in enumerate(r.found)])
+                if r.accepted is not None:
+                    lim = min(lim, r.found[r.accepted].evals)
+            spent = left
+            for ev2, _, x, good in sorted(rs[0] + rs[1], key=lambda q: (q[0], q[1])):
+                if ev2 > left:
+                    break
+                if accept(x.expr, "base", None, x.preds) or good:
+                    spent = ev2
                     break
             used += spent
             A.spent["base"] = spent

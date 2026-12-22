@@ -255,3 +255,14 @@ compositions". Ids are now unique per world, and the solver refuses a cached pro
 **Diagnosis on training worlds after the fix (privileged, functional).** For 66 unseen compositions: the family was never
 solved in practice for 32; the learner's own solution, re-bound and composed with the true extra step, fits 26; it does
 not compose for 8. Ceiling for exploiting acquired operations: 26 of 66.
+
+**3B-1 controls, written after an interim look at untrained vs generalize (101 vs 80 and 105 vs 77 with the run at
+~900 of 1,071 tasks) and BEFORE any of the runs below.**
+- *Equal compute.* Investments cost about 3,000 evaluations per task and rarely find anything (1-4 of 28). The same
+  comparison without investments, at 2.5k / 5k / 8k / 10k evaluations per task, so untrained and learning arms spend the
+  same per-task budget. The learning claim must hold against untrained at the learning arm's TOTAL cost.
+- *Counts.* A learner that stores only operation counts from its own successes and re-weights both languages with them
+  (the L1 / Phase 7 kind of learning, in the richer language).
+- *Prediction:* generalize beats untrained at every budget; counts are the strongest competitor; generalize + counts is
+  the best arm.
+- *Falsifier for "structure matters beyond counts":* generalize + counts does not beat counts in both orders at 5k.
