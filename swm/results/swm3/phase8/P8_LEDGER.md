@@ -888,3 +888,33 @@ tasks that the learner misses at 5k. Not measured: how many tasks the learner mi
   matters. These are 40 queries; no interval is claimed.
 
 **Tests.** `tests/swm2/sl`, `tests/swm2/ws`, `tests/swm2/ng`: 168 passed.
+
+**1d outcome, synthetic episodes with support the learner found itself (`synth_episodes_acquired.json`; 300 episodes, 8 support tasks each,
+of which it solves 2.96 on average; every failed search is charged).**
+
+| arm | right of 300 | evaluations per episode |
+|---|---|---|
+| query only | 115 | 5,000 |
+| unrelated support | 101 | 33,000 |
+| permuted answers | 115 | 45,000 |
+| fixed kernel | 123 | 33,000 |
+| uniform reading | 129 | 33,000 |
+| meta-trained reading rule | 133 | 33,000 |
+| boundary known (privileged) | 138 | 33,000 |
+| **the same evaluations spent on the query itself** | **167** | 33,000 |
+| generator programs, uniform / meta-trained (privileged) | 219 / 243 | 33,000 |
+
+- The meta-trained rule's advantage over uniform falls from +24 (CI [+3.0, +13.7] pp) with generator programs to +4 (+9/-5, CI [-1.0, +4.0] pp)
+  with its own: about a sixth, not the half I predicted. **The Phase 7 gain depended on solutions the learner did not have.**
+- Practice helps against no practice (+25/-7, CI [+2.7, +9.7] pp), but searching the query longer beats it clearly (+46/-12, 11.3 pp, CI [4.7, 18.3]).
+- Unrelated solutions hurt: 101 against 115.
+
+**1c outcome, calibration cross (`synth_calibration.json`; L1 with 1,071 tasks, 55 composition queries).** Uniform 22; old scale with fixed kernel
+6 (Phase 7 reproduced); prefix scale 10; support scale 7; old scale with learned relevance 15; prefix scale with learned relevance 24. **My explanation
+is refuted**: a better scale alone recovers 4 of the 16 missing queries, the falsifier was "less than half". The fixed kernel gives new evidence
+almost no weight (median mass 0.0004 to 0.003 against 2.0 for uniform); it takes the scale and the learned relevance together to repair that.
+
+**1f outcome, learned reading rule on the locked protocol (`learned_read_leveld.json`; exploratory, the Phase 7 verdict stands).** Right of 40 after
+K = 0 / 4 / 8 / 16, relevant practice (other concept): E0 5 / 6 / 8 / 10 (10); E128 8 / 8 / 10 / 10 (8); E512 10 / 10 / 10 / 11 (10); E1,071 11 / 11 / 13 / 12
+(11). At K = 16 relevant practice is worth 0, 2, 1 and 1 queries over practice on another concept. I predicted at most 1 query of movement at
+E128 to E1,071; it was 2 at E128. No sign of compounding.

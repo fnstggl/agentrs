@@ -115,7 +115,11 @@ that is told which past tasks are related gains only +0.4 points at 5k (CI [-0.7
 - The old slow pathway does learn from labels: without synthetic replay, 16 practice tasks take it from 5 to 10 right of 40, while
   permuted labels and inputs alone leave it at 5. With replay on, inputs alone move it between 5 and 9 and hide that effect. With
   1,071 tasks of experience nothing moves it (11).
-- Learned read rule on the locked protocol, synthetic episodes and calibration: running.
+- The Phase 7 gain of the meta-trained reading rule depended on generator programs. With support the learner found itself it is +4 of 300
+  (CI [-1.0, +4.0] points) instead of +24, and spending the same evaluations on the query itself beats every form of practice: 167 against 133.
+- The gap of 6 against 22 on synthetic compositions is not mainly calibration, as I had claimed: a better scale recovers 4 of 16 queries. Scale and
+  learned relevance together close it (24).
+- On the locked protocol, relevant practice with the learned reading rule is worth 0 to 2 of 40 queries over practice on another concept.
 
 ## Why it stops here
 
