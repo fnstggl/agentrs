@@ -1008,3 +1008,21 @@ tasks in the main order (269 against 263, +0.7 pp [+0.2, +1.2]) and none of the 
 
 **Independent recount with the new language (`recount_place.json`): passed.** 349 / 343 claimed, all fit the demonstrations and every alternative support;
 342 / 336 right on hidden outputs; none over budget; outcome and cost identical to the first run on 1,071 of 1,071 tasks in both orders.
+
+## Cycle 11. A learner that builds its own operations
+
+**Diagnosis on tasks 1 to 512 of the main order (metadata used for this analysis only).**
+- What varies between tasks is mostly WHICH objects or cells are acted on. 36 of the 67 selection rules of the generator occur in more than one
+  concept and cover 453 of 512 tasks. Several are hardly ever solved ("objects outside the container": five concepts, 1 of 21).
+- Applying an effect to one object at a time labels the objects of a demonstration as acted on or not, without knowing the rule (`goals.py`).
+  211 of 512 tasks get labels on all 24 practice pairs, 106 of them unsolved by the best learner so far. **A failure is then a labelled data set.**
+- Searching selection rules directly against the labels, without memory (`rules.py`, a new relational language): 150 of 211 within 5,000 rule
+  evaluations, 136 within 300; 52 of them new. This is engineering and every arm gets it. 18 more fall by 100,000.
+- Of the remaining 61, a rule built from the labels of 18 pairs holds on 6 kept-out pairs in 23 cases, 9 of them beyond the 100,000 search. The
+  same built rules recur in several tasks (one of them in four).
+
+**Learner (`ops.py`).** It names rules that solved a task (store), constructs rules from the labels of failed tasks and keeps them only if they hold on
+kept-out supports (build), uses its own rules as atoms of further rules, and replaces an own rule by a new version when that also
+explains the evidence the old one came from (revise). Baselines get the same search, labels and budget: no memory, tuned counts
+(the strongest fixed learner of phase 8), counts + stored rules. Control: building from the same number of labels on random objects.
+The first builder was greedy and recovered 11 of 30 made-up rules; it was replaced by a beam search (25 of 30) before any run of the arms.
