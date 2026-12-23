@@ -378,6 +378,31 @@ def reach(a):
         (RES / f"circ_{a.tag}_reach.json").write_text(json.dumps(res, indent=1))
 
 
+def layers(a):
+    """How many layers of own rules lie under each right answer that no memory does not have (1 = a rule built or stored from raw inputs)."""
+    rows, res = [json.loads(l) for l in (OUT / f"stream_{a.tag}.jsonl").open()], {}
+    base = {(r["name"], x["out"]): x["right"] for r in rows if r["arm"] == "no memory" for x in r["rows"]}
+    syms = lambda e: [e[0]] if len(e) == 1 else [s for q in e[1:] for s in syms(q)]
+
+    def deep(e, need, seen):
+        for s in set(syms(e)):
+            if s in need and s not in seen:
+                seen[s] = 1 + deep(need[s], need, seen)
+        return max([seen[s] for s in set(syms(e)) if s in need], default=0)
+    for m in [m for m in ARMS if any(r["arm"] == m for r in rows) and m != "no memory"]:
+        n, best = {}, {}
+        for r in rows:
+            for x in r["rows"] if r["arm"] == m else []:
+                if x["right"] and not base[r["name"], x["out"]]:
+                    k = deep(*x["rule"], {})
+                    n[k] = n.get(k, 0) + 1
+                    best[r["name"]] = max(best.get(r["name"], 0), k)
+        res[m] = {"new right answers by layers, all orders": dict(sorted(n.items())), "circuits with 4 or more layers": {k: v for k, v in sorted(best.items()) if v >= 4}}
+        print(f"{m:45s}", res[m])
+    if a.split == "test":
+        (RES / f"circ_{a.tag}_layers.json").write_text(json.dumps(res, indent=1))
+
+
 # ---- the ladder check
 
 
@@ -446,7 +471,7 @@ def report(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("data", "screen", "ladder", "stream", "stream_report", "reach", "run", "report", "again"))
+    ap.add_argument("cmd", choices=("data", "screen", "ladder", "stream", "stream_report", "reach", "layers", "run", "report", "again"))
     ap.add_argument("--B", type=int, default=0, help="evaluations; 5,000, for screen 100,000")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--split", default="design")
@@ -462,4 +487,4 @@ if __name__ == "__main__":
     ap.add_argument("--first", type=int, default=0)
     a = ap.parse_args()
     a.B = a.B or (100000 if a.cmd == "screen" else 5000)
-    {"data": lambda a: make_ml() if a.set == "ml" else make_data(), "screen": screen, "ladder": ladder, "stream": stream, "stream_report": stream_report, "reach": reach, "run": run, "report": report, "again": again}[a.cmd](a)
+    {"data": lambda a: make_ml() if a.set == "ml" else make_data(), "screen": screen, "ladder": ladder, "stream": stream, "stream_report": stream_report, "reach": reach, "layers": layers, "run": run, "report": report, "again": again}[a.cmd](a)
