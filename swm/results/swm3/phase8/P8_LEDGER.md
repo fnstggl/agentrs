@@ -1214,3 +1214,12 @@ Right on hidden vectors; "kept" = share of the answers right without memory that
 - **C10 (a) passes in both sets. (b)** Espresso +2.69 [1.02, 4.61] and +2.78 [0.32, 5.49], above zero; multi-level +0.97 [-0.17, 2.59] and +1.29 [0.0, 2.9], no claim. As predicted.
 - Against no memory the changed learners gain +5.6 [3.1, 9.1] and +7.8 [3.9, 13.0] on Espresso, +3.7 [1.6, 6.3] and +3.7 [1.8, 6.0] on the second set.
 - **Second set, C1:** counts + stored minus no memory +2.74 [0.0, 5.79]: touches zero, no claim. **C2:** -0.32 [-1.18, 0.33], no claim. Self-built operations add nothing there.
+
+### Outcome of C7, and one last registered test
+
+**C7, 381 queries on 37 new circuits:** right with nothing 173, with R 187, with E 182, with both 187. T(E) - T(0) = **-2.36 [-5.31, 0.25]** for own operations with retry and
+-2.36 [-5.57, 0.52] for counts + stored. No claim, and the sign is the opposite of Espresso (I had predicted about +1, no claim). By the decision rule the conclusion does not change, whatever C9 gives:
+the four related outputs and the other experience replace each other again.
+
+- **C11 the same with the corrected learner.** C7 and C3 used the learner that loses answers to memory, which could hide an effect. Own operations with retry, plain first: the 381 queries of C7 and all
+  396 Espresso outputs (draw 1). Same decision rule: above zero on the multi-level circuits and the same sign on Espresso. *Prediction: between -2 and +1 on the multi-level circuits, no claim.*
