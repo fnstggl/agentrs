@@ -3,7 +3,7 @@
     python p8_circ.py data                # two-level: Espresso examples (ptolemy.berkeley.edu, espresso-book-examples.tar.gz) unpacked in cand/esp
     python p8_circ.py data --set ml       # multi-level: LGSynth91 BLIF files (ddd.fit.cvut.cz, LGSynth91.7z) unpacked in cand/mcnc/x
     python p8_circ.py screen              # design circuits only: does another output, taken as a part, open a hard output?
-    python p8_circ.py ladder [--set ml]   # design circuits only: how many outputs can be reached step by step from those learnable alone?
+    python p8_circ.py ladder [--set ml]   # design circuits (test circuits only after the runs): how many outputs can be reached step by step from those learnable alone?
     python p8_circ.py stream ...          # the learner on a stream of outputs; see P8_LEDGER.md, cycle 12
 
 A circuit is a set of input vectors; every output is one task: for some vectors the learner sees whether the output is on. Outputs keep the
@@ -230,7 +230,7 @@ def _cells(j):
     Cells: nothing, R, E, E then R. Control: E from another circuit of the same split, moved to these inputs."""
     name, q, arm, frac, B_, other = j["name"], j["q"], j["arm"], j["frac"], j["B"], j["other"]
     D, cs = cases(name, frac)
-    order = [i for i in np.random.default_rng([32, q]).permutation(len(cs)) if i != q]
+    order = [i for i in np.random.default_rng([32, q] + ([j["draw"]] if j.get("draw") else [])).permutation(len(cs)) if i != q]
     R_, E_ = [cs[i] for i in order[:RELATED]], [cs[i] for i in order[RELATED:]]
     t0, out = time.process_time(), {}
     new = lambda: SetLearner(D, shape=SHAPE, **ARMS[arm])
@@ -261,7 +261,8 @@ def run(a):
     for i, k in enumerate(ks):
         n = len(circuit(k)[1])
         qs = np.random.default_rng([33, i]).permutation(n)[:a.queries]
-        J += [{"name": k, "q": int(q), "arm": m, "frac": a.frac, "B": a.B, "other": ks[(i + 1) % len(ks)] if a.control else None} for q in qs for m in (a.arms or ARMS)]
+        J += [{"name": k, "q": int(q), "arm": m, "frac": a.frac, "B": a.B, "other": ks[(i + 1) % len(ks)] if a.control else None} | ({"draw": w} if w else {})
+              for w in range(a.first, a.first + a.draws) for q in qs for m in (a.arms or ARMS)]
     from p8common import run_jobs
     J.sort(key=lambda j: -len(circuit(j["name"])[1]) * len(circuit(j["name"])[0].ATOMS))
     run_jobs(OUT / f"cells_{a.tag}.jsonl", J, _cells, a.workers)
@@ -335,6 +336,26 @@ def stream_report(a) -> dict:
     return res
 
 
+def reach(a):
+    """Outputs right in at least two orders and wrong for no memory with many more evaluations (runs `tag` and `tag`_long)."""
+    load = lambda tag, arm: [r for r in map(json.loads, (OUT / f"stream_{tag}.jsonl").open()) if r["arm"] == arm]
+    long = {(r["name"], x["out"]): x["right"] for r in load(a.tag + "_long", "no memory") for x in r["rows"]}
+    res = {}
+    for m in [m for m in ARMS if m != "no memory"]:
+        n, built = {}, {}
+        for r in load(a.tag, m):
+            for x in r["rows"]:
+                k = (r["name"], x["out"])
+                n[k] = n.get(k, 0) + x["right"]
+                built[k] = built.get(k, 0) + (x["right"] and x["built"])
+        new, lost = [k for k in n if n[k] >= 2 and not long[k]], [k for k in n if n[k] <= 1 and long[k]]
+        res[m] = {"new": len(new), "in circuits": len({k[0] for k in new}), "most in one circuit": max([sum(k[0] == c for k in new) for c in {k[0] for k in new}], default=0),
+                  "with a built rule in two orders": sum(built[k] >= 2 for k in new), "right in at most one order but right for the long search": len(lost)}
+        print(f"{m:45s}", res[m])
+    if a.split == "test":
+        (RES / f"circ_{a.tag}_reach.json").write_text(json.dumps(res, indent=1))
+
+
 # ---- the ladder check
 
 
@@ -353,7 +374,7 @@ def _ladder(j):
 
 
 def ladder(a):
-    d, _G["frac"] = split("design", a.set), a.frac
+    d, _G["frac"] = split(a.split, a.set), a.frac
     _G["d"] = d
     n = {k: len(circuit(k)[1]) for k in d}
     K, steps, live = {k: [] for k in d}, {k: [] for k in d}, sorted(d)
@@ -371,7 +392,7 @@ def ladder(a):
     res = {"circuits": len(d), "outputs": sum(n.values()), "learnable alone": al, "step by step": sum(map(len, K.values())), "with all other outputs as perfect parts":
            sum(map(len, K.values())) + sum(r[2] for r in R), "steps per circuit": steps}
     print(json.dumps(res))
-    (RES / f"circ_ladder_{a.set}.json").write_text(json.dumps(res, indent=1))
+    (RES / f"circ_ladder_{a.set}{'_test' if a.split == 'test' else ''}.json").write_text(json.dumps(res, indent=1))
 
 
 def report(a):
@@ -380,7 +401,7 @@ def report(a):
     res = {"queries": len({(r["name"], r["q"]) for r in rows}), "circuits": len({r["name"] for r in rows}), "arms": {}}
     print(res)
     for m in ARMS:
-        q = {(r["name"], r["q"]): r["cells"] for r in rows if r["arm"] == m}
+        q = {(r["name"], r["q"], r.get("draw", 0)): r["cells"] for r in rows if r["arm"] == m}
         if not q:
             continue
         cl, cells = {k: k[0] for k in q}, list(next(iter(q.values())))
@@ -403,7 +424,7 @@ def report(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("data", "screen", "ladder", "stream", "stream_report", "run", "report"))
+    ap.add_argument("cmd", choices=("data", "screen", "ladder", "stream", "stream_report", "reach", "run", "report"))
     ap.add_argument("--B", type=int, default=0, help="evaluations; 5,000, for screen 100,000")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--split", default="design")
@@ -415,6 +436,8 @@ if __name__ == "__main__":
     ap.add_argument("--set", choices=("esp", "ml"), default="esp")
     ap.add_argument("--orders", type=int, default=3)
     ap.add_argument("--pool", type=int, default=0)
+    ap.add_argument("--draws", type=int, default=1, help="run: random choices of the related evidence per query, numbered from --first")
+    ap.add_argument("--first", type=int, default=0)
     a = ap.parse_args()
     a.B = a.B or (100000 if a.cmd == "screen" else 5000)
-    {"data": lambda a: make_ml() if a.set == "ml" else make_data(), "screen": screen, "ladder": ladder, "stream": stream, "stream_report": stream_report, "run": run, "report": report}[a.cmd](a)
+    {"data": lambda a: make_ml() if a.set == "ml" else make_data(), "screen": screen, "ladder": ladder, "stream": stream, "stream_report": stream_report, "reach": reach, "run": run, "report": report}[a.cmd](a)

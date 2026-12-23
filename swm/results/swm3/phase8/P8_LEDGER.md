@@ -1159,3 +1159,15 @@ one of them takes 6 s instead of 675 s. The Espresso contrast for C3 is positive
 
 - **C7 compounding on the second set.** T(E) - T(0) as in C3, R = four random other outputs, E = the rest (at most 19), up to 12 queries for each of the 37 multi-level test circuits, own operations with
   retry (decides) and counts + stored. Interval above zero or no claim. If C7 passes and C3 has the same sign, the conclusion changes. *Prediction: about +1, no claim.*
+
+### Second addition: does the length of the ladder decide where memory pays?
+
+Seen when this was written: all Espresso results, the overall result of the streams of the second set, nothing of C7 and no ladder of the second test set. Looking at Espresso circuit by circuit (exploration): the ladder of the test
+circuits has 150 outputs learnable alone, 219 step by step (69 of 246 hard ones, 28%; 27 in a third or later step), 275 with all others given. Memory gains 17.3 outputs in the 15 circuits
+with a ladder and 2.7 in the 13 without (own operations with retry against no memory; rank correlation 0.68). T(E) - T(0) is +7.5 [-1.2, 17.4] in the eight circuits with a third step and -0.9 [-3.6, 1.9] in those without a ladder. To test this:
+
+- **C8 the ladder predicts the gain.** On the 37 multi-level test circuits: rank correlation between the share of outputs that become reachable after the first step and the gain of own
+  operations with retry over no memory, one-sided permutation test, p < 0.05. *Prediction: passes.*
+- **C9 a more precise estimate of C3.** All 396 Espresso test outputs as queries, three new random choices of R each (draws 1 to 3), same two learners. Same circuits as C3, so not independent
+  evidence. Reported for all 28 circuits and for the eight with a third step. *Prediction: about +1.5 overall with an interval that still includes zero, +5 in the eight.*
+- **Decision rule.** The conclusion "learning does not compound on a benchmark nobody built for it" changes only if C7 (new circuits) is above zero and C9 has the same sign. C9 alone would count as a lead.
