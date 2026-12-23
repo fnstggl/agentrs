@@ -131,17 +131,20 @@ def grow(P: list, N: list, pool: list, max_and: int = 4, max_or: int = 4, beam: 
     if not y.any():
         return None
     lits, rows, seen = [], [], set()
+    at = [(k, np.array([i for q, i in where if q == k])) for k in sorted({k for k, _ in where})]
+    size = [(k, int(ix[-1]) // 8 + 1, ix) for k, ix in at]
     for e, v, s in pool:
-        r = np.array([v[k] >> i & 1 for k, i in where], dtype=bool)
+        r = np.concatenate([np.unpackbits(np.frombuffer((v[k] & (1 << 8 * m) - 1).to_bytes(m, "little"), dtype=np.uint8), bitorder="little")[ix] for k, m, ix in size]).astype(bool)
         for f, q, z in ((e, r, s), (("not", e), ~r, s + 1)):
             key = q.tobytes()
             if key not in seen and q.any() and not (q.all() and lits):
                 seen.add(key)
                 lits.append((f, z))
                 rows.append(q)
-    X, sz = np.array(rows, dtype=np.float32), np.array([l[1] for l in lits])
+    X, sz = np.array(rows, dtype=np.float32).T.copy(), np.array([l[1] for l in lits])
+    nb, off = (len(y) + 7) // 8, (~y).astype(np.float32)
     asint = lambda b: int.from_bytes(np.packbits(b, bitorder="little").tobytes(), "little")
-    asbool = lambda v: np.unpackbits(np.frombuffer(v.to_bytes((len(y) + 7) // 8, "little"), dtype=np.uint8), bitorder="little")[:len(y)].astype(bool)
+    asbits = lambda vs: np.unpackbits(np.frombuffer(b"".join(v.to_bytes(nb, "little") for v in vs), dtype=np.uint8).reshape(-1, nb), axis=1, count=len(y), bitorder="little")
     bitrows, ones = [asint(r) for r in rows], (1 << len(y)) - 1       # the same rows as Python integers, for fast single steps
     left, terms = y.copy(), []
     worth = math.log2(len(y) / y.sum()) + 1.0                       # bits saved per explained positive
@@ -151,14 +154,17 @@ def grow(P: list, N: list, pool: list, max_and: int = 4, max_or: int = 4, beam: 
         states, best = [(ones, (), 0)], None
         for _ in range(max_and):
             new = {}
-            for cur_, js, z in states:
-                cur = asbool(cur_)
-                p1, n1 = X @ (cur & left).astype(np.float32), X @ (cur & ~y).astype(np.float32)
-                tp, tn = float((cur & left).sum()), float((cur & ~y).sum())
-                with np.errstate(divide="ignore", invalid="ignore"):
-                    prec = np.where(p1 > 0, np.log2(np.maximum(p1, 1e-9) / (p1 + n1 + 1e-9)), -np.inf)
-                    sc = np.where(p1 > 0, p1 * (prec - math.log2(max(tp, 1e-9) / (tp + tn)) + 0.05), -np.inf) - 0.3 * sz
-                top = np.argsort(-sc, kind="stable")[:beam]
+            cur = asbits([q[0] for q in states]).astype(np.float32)          # one row per state; all states are scored in one product (counts, so exact)
+            curp, curn = cur * left, cur * off
+            P1, N1, TP, TN = curp @ X, curn @ X, curp.sum(1).tolist(), curn.sum(1).tolist()
+            base = np.array([math.log2(max(tp, 1e-9) / (tp + tn)) for tp, tn in zip(TP, TN)], dtype=np.float32)[:, None]
+            with np.errstate(divide="ignore", invalid="ignore"):
+                PR = np.where(P1 > 0, np.log2(np.maximum(P1, 1e-9) / (P1 + N1 + 1e-9)), -np.inf)
+                SC = np.where(P1 > 0, P1 * (PR - base + 0.05), -np.inf) - 0.3 * sz
+            kth = np.partition(-SC, beam - 1, axis=1)[:, beam - 1] if SC.shape[1] > beam else np.full(len(states), np.inf)
+            for (cur_, js, z), p1, n1, prec, sc, tn, lim in zip(states, P1, N1, PR, SC, TN, kth):
+                top = np.flatnonzero(-sc <= lim)
+                top = top[np.argsort(-sc[top], kind="stable")[:beam]]
                 ln = z + sz[top] + (1 if js else 0)
                 gain = p1[top] * worth - (bits * ln).astype(np.float32)
                 val = p1[top] * np.maximum(prec[top], -99) + p1[top] * worth - (0.3 * ln).astype(np.float32)       # those without positives are skipped below
@@ -180,7 +186,7 @@ def grow(P: list, N: list, pool: list, max_and: int = 4, max_or: int = 4, beam: 
         for j in best[2][1:]:
             e = ("and", e, lits[j][0])
         terms.append(e)
-        left &= ~asbool(best[1])
+        left &= asbits([best[1]])[0] == 0
     e = terms[0]
     for t in terms[1:]:
         e = ("or", e, t)

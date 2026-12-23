@@ -1150,3 +1150,12 @@ may also build a rule from the query's own labels, because a query shows many. T
 - **C6 less evidence.** C1 and C2 with 50% visible. *Prediction: nothing.*
 - **Second set.** C1 and C2 on the 37 multi-level circuits, up to 24 neighbouring outputs each, one order.
 - All claimed answers are rescored from the raw files by code that shares nothing with the learner. The ladder of the test circuits is NOT computed before the runs.
+
+### Addition after the Espresso results, before any result of the second set was read
+
+The queue was stopped by its two-hour limit after all four Espresso runs and 2 of the 111 streams of the second set (only their run times and shapes were looked at). Cause of the slowness: `p8_circ.py` loaded numpy before the
+one-thread limit was set, so four processes fought over four cores. Fixed; the builder now also scores all beam states in one matrix product. 57 finished streams (816 answers, rules included) replay identically;
+one of them takes 6 s instead of 675 s. The Espresso contrast for C3 is positive but uncertain (+1.5 points, interval -2.6 to 5.7; counts + stored +2.7, -0.4 to 6.5), so it is repeated on circuits nobody has looked at:
+
+- **C7 compounding on the second set.** T(E) - T(0) as in C3, R = four random other outputs, E = the rest (at most 19), up to 12 queries for each of the 37 multi-level test circuits, own operations with
+  retry (decides) and counts + stored. Interval above zero or no claim. If C7 passes and C3 has the same sign, the conclusion changes. *Prediction: about +1, no claim.*

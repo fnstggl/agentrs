@@ -10,6 +10,7 @@ for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
 
 import hashlib
+import functools
 import json
 import math
 import multiprocessing as mp
@@ -104,6 +105,10 @@ def key_of(d: dict) -> str:
     return hashlib.sha256(json.dumps(d, sort_keys=True).encode()).hexdigest()[:16]
 
 
+def _numbered(fn, ij):
+    return ij[0], fn(ij[1])
+
+
 def run_jobs(path: Path, jobs: list, fn, workers: int = 4, chunksize: int = 1, init=None) -> list:
     """jobs: list of JSON dicts. Results (dict) are appended to `path` as they arrive and never recomputed."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -119,7 +124,8 @@ def run_jobs(path: Path, jobs: list, fn, workers: int = 4, chunksize: int = 1, i
     if todo:
         t0 = time.time()
         with path.open("a") as f, mp.get_context("fork").Pool(workers) as p:
-            for j, r in zip(todo, p.imap(fn, todo, chunksize=chunksize)):
+            for i, r in p.imap_unordered(functools.partial(_numbered, fn), enumerate(todo), chunksize=chunksize):      # saved as they arrive: a stop loses nothing finished
+                j = todo[i]
                 r = {**j, **r, "_k": key_of(j)}
                 done[r["_k"]] = r
                 f.write(json.dumps(r) + "\n")

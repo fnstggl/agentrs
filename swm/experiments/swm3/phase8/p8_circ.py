@@ -17,9 +17,10 @@ import pickle
 import re
 import time
 
+import p8common as C                                                           # noqa: F401  (puts swm/src on the path, one thread per process: before numpy)
+
 import numpy as np
 
-import p8common as C                                                           # noqa: F401  (puts swm/src on the path)
 from p8common import P8, RES                                                   # noqa: F401
 from swm2.sl import bools as B
 from swm2.sl.setlearn import SetLearner, make_case, ok
