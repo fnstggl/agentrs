@@ -3,6 +3,7 @@
     python p8_ops_world.py run --lo 0 --hi 4 --tag dev          # development worlds
     python p8_ops_world.py run --lo 100 --hi 140 --tag test     # registered worlds
     python p8_ops_world.py report --tag test
+    python p8_ops_world.py retry --lo 200 --hi 230 --tag retry  # cycle 11b: old failures are tried again
 
 A world has hidden selection rules on three levels; a rule of level k contains one of level k - 1 inside a relation. A task shows one rule with
 a random action on fresh random scenes. The query uses a level-3 rule. Cells: earlier tasks on the parts of this world (levels 1 and 2),
@@ -29,6 +30,9 @@ REL = ["same_rows", "same_cols", "same_size", "same_color", "beyond_up", "beyond
 LIT = ["p_cell", "p_line", "p_rect", "p_square", "p_taller", "p_wider", "p_color_common", "p_border", "p_largest", "p_smallest"]
 BIG = "own operations, 8,000 rules instead of 600"                                # can computation replace the earlier tasks?
 ARMS[BIG] = dict(store=True, build=True, pool=8000)
+ARMS["own operations + retry"] = dict(store=True, build=True, retry=6)            # cycle 11b
+ARMS["own operations + retry, random labels"] = dict(store=True, build=True, retry=6, permute=1)
+ARMS["own operations, same building cost"] = dict(store=True, build=True, pool=1100)
 CELLS = [(x, e) for x in ("none", "parts", "other world") for e in (False, True)]
 
 
@@ -111,7 +115,7 @@ def one(j):
     P |= {"first 4 parts": P["parts"][:4], "first 8 parts": P["parts"][:8]}
     out = []
     for x in P:
-        if (x != "none" and arm == BIG) or (x[:5] == "first" and arm not in ("own operations", "counts + stored")):
+        if (x != "none" and arm == BIG) or (x[:5] == "first" and arm not in ("own operations", "counts + stored", "own operations + retry")):
             continue
         for i, (ev, qt, truth) in enumerate(q):
             for e in (False, True):
@@ -128,7 +132,7 @@ def one(j):
 
 
 def run(a):
-    J = [{"world": w, "arm": n, "B": 1000, "Bq": 5000} for w in range(a.lo, a.hi) for n in ARMS] + \
+    J = [{"world": w, "arm": n, "B": 1000, "Bq": 5000} for w in range(a.lo, a.hi) for n in list(ARMS)[:5] + [BIG]] + \
         [{"world": w, "arm": "no memory", "B": 0, "Bq": 100000} for w in range(a.lo, a.hi)]
     run_jobs(P8 / f"ops_world_{a.tag}.jsonl", J, one, a.workers)
     report(a)
@@ -152,7 +156,7 @@ def report(a):
     for n in ("own operations", "counts + stored"):
         res[f"curve {n}"] = {x: [sum(f(n, x, e, k) for k in U) for e in (False, True)] for x in ("none", "first 4 parts", "first 8 parts", "parts")}
     print(json.dumps(res))
-    for n in [n for n in ARMS if n not in ("no memory", BIG)]:
+    for n in [n for n in ARMS if n in list(ARMS)[1:5]]:
         c = {f"{x}{' + evidence' if e else ''}": sum(f(n, x, e, k) for k in U) for x, e in CELLS}
         T = {x: {k: f(n, x, True, k) - f(n, x, False, k) for k in U} for x in ("none", "parts", "other world")}
         z = {"right": c, "beyond untrained 100k": sum(f(n, "parts", True, k) and not D[k] for k in U),
@@ -169,12 +173,39 @@ def report(a):
         (RES / f"ops_world_{a.tag}.json").write_text(json.dumps(res, indent=1))
 
 
+def retry(a):
+    """Cycle 11b: does trying old failures again raise what the parts are worth?"""
+    A = ["own operations", "own operations + retry", "own operations + retry, random labels", "own operations, same building cost"]
+    run_jobs(P8 / f"ops_world_{a.tag}.jsonl", [{"world": w, "arm": n, "B": 1000, "Bq": 5000} for n in A for w in range(a.lo, a.hi)] +
+             [{"world": w, "arm": "no memory", "B": 0, "Bq": 100000} for w in range(a.lo, a.hi)], one, a.workers)
+    X, D, cost = {}, {}, {}
+    for r in map(json.loads, (P8 / f"ops_world_{a.tag}.jsonl").open()):
+        for o in r["out"]:
+            if r["Bq"] > 5000:
+                D[(r["world"], o["query"])] = o["solved"]
+            else:
+                X[(r["arm"], o["exp"], o["evidence"], r["world"], o["query"])] = int(o["right"])
+                if o["exp"] == "parts" and o["evidence"]:
+                    cost.setdefault(r["arm"], []).append(o["build evals"])
+    U = sorted(D)
+    res = {"queries": len(U), "untrained 100k": sum(D.values()), "right": {n: {f"{x}{' + evidence' if e else ''}": sum(X.get((n, x, e, *k), 0) for k in U) for x, e in CELLS} for n in A},
+           "curve with evidence": {n: {x: sum(X.get((n, x, True, *k), 0) for k in U) for x in ("none", "first 4 parts", "first 8 parts", "parts")} for n in A[:2]},
+           "build evaluations over the 13 tasks": {n: round(float(np.mean(v))) for n, v in cost.items()},
+           "T(parts) - T(none)": {n: cboot({k: X[(n, "parts", True, *k)] - X[(n, "parts", False, *k)] - X[(n, "none", True, *k)] + X[(n, "none", False, *k)] for k in U}, {k: k[0] for k in U}) for n in A},
+           "retry - no retry, parts + evidence": cboot({k: X[(A[1], "parts", True, *k)] - X[(A[0], "parts", True, *k)] for k in U}, {k: k[0] for k in U}),
+           "retry - same building cost, parts + evidence": cboot({k: X[(A[1], "parts", True, *k)] - X[(A[3], "parts", True, *k)] for k in U}, {k: k[0] for k in U}),
+           "gained/lost": [sum(X[(A[1], "parts", True, *k)] > X[(A[0], "parts", True, *k)] for k in U), sum(X[(A[1], "parts", True, *k)] < X[(A[0], "parts", True, *k)] for k in U)]}
+    print(json.dumps(res, indent=1))
+    if a.tag != "dev":
+        (RES / f"ops_world_{a.tag}.json").write_text(json.dumps(res, indent=1))
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("run", "report"))
+    ap.add_argument("cmd", choices=("run", "report", "retry"))
     ap.add_argument("--lo", type=int, default=0)
     ap.add_argument("--hi", type=int, default=4)
     ap.add_argument("--tag", default="dev")
     ap.add_argument("--workers", type=int, default=4)
     a = ap.parse_args()
-    {"run": run, "report": report}[a.cmd](a)
+    {"run": run, "report": report, "retry": retry}[a.cmd](a)

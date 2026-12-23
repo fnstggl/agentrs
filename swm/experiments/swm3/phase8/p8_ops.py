@@ -23,6 +23,7 @@ from swm2.ws.data import TaskStore
 ORD, OUT = ("L1_main", "L1_shuf"), P8 / "ops"
 ARMS = {"no memory": dict(count_a=None), "counts": {}, "counts + stored": dict(store=True), "counts + built": dict(build=True),
         "own operations": dict(store=True, build=True), "own operations, random labels": dict(store=True, build=True, permute=1)}
+EXTRA = {"own operations + retry": dict(store=True, build=True, retry=6)}                       # cycle 11b, exploration on tasks already seen
 _G: dict = {}
 
 
@@ -138,6 +139,19 @@ def test_jobs() -> list:
     return sorted(J, key=lambda j: (-j["B"], "mode" in j))
 
 
+def explore(a):
+    """Cycle 11b on the benchmark: old failures are tried again."""
+    setup(a)
+    J = [{"id": f"test_{o}_{n}_B5000", "name": n, "kw": kw, "tids": Stream(o).tids, "B": 5000} for n, kw in EXTRA.items() for o in ORD]
+    N = stream({"id": f"test_{ORD[0]}_no memory_B100000"} | {"kw": {}, "tids": [], "B": 0})                      # read from disk
+    deep = {x["tid"] for x in N["rows"] + N["target"] if x["solved"]}
+    with mp.get_context("fork").Pool(2) as p:
+        for r in p.map(stream, J):
+            q = [x for x in r["rows"] if x["pos"] > 512]
+            print(r["id"], show(r, 513), "built rules", sum(o["how"] == "built" for o in r["ops"].values()), "tasks using one", sum(bool(x["own built"]) for x in q),
+                  "beyond untrained 100k with a built rule", sum(x["solved"] and bool(x["own built"]) and x["tid"] not in deep for x in q), "right", sum(x["right"] for x in q))
+
+
 def test(a):
     setup(a)
     t0 = time.time()
@@ -238,9 +252,9 @@ def design(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("cases", "design", "test", "report"))
+    ap.add_argument("cmd", choices=("cases", "design", "test", "report", "explore"))
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--B", type=int, default=5000)
     ap.add_argument("--tag", default="v1")
     a = ap.parse_args()
-    {"cases": lambda a: cases(a.workers), "design": design, "test": test, "report": report}[a.cmd](a)
+    {"cases": lambda a: cases(a.workers), "design": design, "test": test, "report": report, "explore": explore}[a.cmd](a)

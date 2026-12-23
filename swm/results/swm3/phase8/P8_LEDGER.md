@@ -1063,3 +1063,39 @@ is answered before it is learned from. Intervals: bootstrap over task families.*
   were never used for design: positions 513 to 1,071 of the main order (in either order's run, when answered) and the 340 unseen-concept tasks,
   again 899 distinct tasks; the shuffled order's design tasks are reported separately. B2 to B4 keep both orders as in cycles 9 and 10,
   with the main order alone beside them.
+
+**Cycle 11 outcome (`ops_test.json`, `ops_world_test.json`, `ops_recount.json`).**
+Solved at 5,000 in the later halves (main / shuffled, of 559): no memory 172 / 184, counts 183 / 195, counts + stored 180 / 199, counts + built 184 / 198,
+own operations 185 / 201, random labels 180 / 199. At 100,000: no memory 187 / 206, counts 190 / 208, own operations 194 / 212.
+- **B1 passes, and my prediction ("refused") was wrong: 7 distinct new tasks** are solved with a rule built from a failed other task and not by 100,000
+  untrained evaluations (bar: 5); 6 are also right on hidden outputs in at least one order. From-failure rules are used in 60 / 51 tasks per order.
+  *Tried to break it afterwards (not registered):* 1,000,000 untrained evaluations solve 4 of the 7 (after 227,000 to 579,000); building from the query's
+  three demonstrations alone solves 2 of those 4; counts at 100,000 solve 4 of the 7. **Three tasks survive everything, all of one concept
+  (InsideOutside)**, solved after 8 to 96 evaluations in the order that solves them right. Two of the 7 come from the same task family as their source. So: real, reproducible and small,
+  3 to 7 of 899 tasks; 99 tasks with a complete effect stay unsolved by untrained search.
+- **B2 fails as predicted.** Against counts + stored +0.6 points, CI [-0.3, +1.6]; against counts +0.7 [-0.5, +2.1], at 100,000 +0.7 [0.0, +1.5]. Within 100
+  evaluations it is ahead of counts by 1.5 points [+0.1, +3.0] and not clearly ahead of stored rules (+0.5 [-0.4, +1.4]).
+- **B3 fails.** Against random labels +0.6 [-0.3, +1.6]. Random labels yield no rule at all, so that arm equals counts + stored.
+- **B4 fails as predicted: no compounding on the benchmark.** Own operations -1.3 points [-3.2, +0.4], -0.38 doublings of search [-0.54, -0.23]; counts -0.8
+  [-2.1, +0.4], -0.34 [-0.45, -0.24]. Learning from the own concept alone solves 393 of 1,118, from everything 386.
+- *Unseen concepts:* 89 of 340 for every arm. Untrained search has them all within 30 evaluations; experience makes the first 100 evaluations
+  slightly worse (-3.7 points [-6.4, -1.5]). No room to show learning, and a real cost of misplaced counts.
+- **W1 to W4 pass.** 48 new queries in 24 worlds, right on hidden outputs: 25 for own operations with parts and one related task; **0 in every other cell and
+  arm**: without the related task, without parts, with parts of another world, counts, counts + stored, random labels, untrained at 100,000, and
+  the related task alone with 8,000 rules. T(parts) - T(none) = +52 points [+33, +71]. With the related task: 0, 1, 16, 25 right after 0, 4, 8, 12 earlier tasks.
+- *Why 23 queries fail:* the level-2 part the query needs is owned exactly in 26 cases, 24 of them right; not owned in 22, 1 right. Level-1 rules are owned
+  in 85% of cases, level-2 rules in 64%. A failure is used once, when it happens; if its part is learned later the chance is gone.
+- *Recount:* 729 solves checked by a second evaluator that shares no code with the first: 0 fail; 708 right on hidden outputs; 0 over budget; no rule used
+  on the task it came from; replay identical on 1,071 of 1,071 tasks in both orders. The two evaluators agree on 1,412 of 1,412 random rules.
+
+**Conclusion.** The learner compounds where hard rules share parts, and the same code does not on this benchmark, where it only reaches a few tasks more.
+
+### Cycle 11b. Trying old failures again (criteria before any run on worlds 200 to 229)
+
+*Hypothesis:* the 22 missing parts are mostly a matter of order. Failures without a rule are kept; after a rule is added or revised up to 6 of them are tried
+again, and every retry is charged as building. Five development worlds: 9 of 10 against 8 of 10, building cost x 1.8.
+- **R1:** retry minus no retry, queries right with parts and related task, 60 queries in 30 worlds: interval above zero.
+- **R2:** retry minus the same learner without retry but with the pool raised from 600 to 1,100 rules (about the same building cost): interval above zero,
+  otherwise the gain is computation, not order.
+- Falsifier: R1 at or below zero. *Prediction: R1 about +10 points, R2 positive, neither certain to clear zero.*
+- On the benchmark retry is run in both orders as an EXPLORATION only; those tasks have now been seen.

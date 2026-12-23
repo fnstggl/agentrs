@@ -110,6 +110,22 @@ def test_a_rule_built_from_a_failure_solves_another_task():
     assert not plain.solve(cb, 300).solved
 
 
+def test_a_failure_is_tried_again_once_its_part_is_known():
+    part = ("and", ("beyond_up", ("p_largest",)), ("not", ("p_rect",)))
+    whole = ("or", ("same_rows", part), ("and", ("p_line",), ("p_border",)))
+    hard, easy = make_case(world(whole, 41)[0]), make_case(world(part, 42, colour=8)[0])   # scenes on which the part is learned exactly
+    got = {}
+    for n in (0, 3):
+        L = OpsLearner(store=True, build=True, retry=n)
+        for c in (hard, easy):
+            got[n, c.uid] = L.observe(c, L.solve(c, 200))
+        got[n] = L
+    assert not got[0, "w41"] and not got[3, "w41"] and got[3, "w42"].get("new")
+    assert not got[0].open and len(got[0].ops) == 1                          # without retry the first failure is lost
+    assert got[3, "w42"]["retried"] and not got[3].open and any("r1" in R.symbols(o.expr) for o in got[3].ops.values())
+    assert got[3].build_evals > got[0].build_evals                            # retrying is charged
+
+
 def test_random_labels_do_not_yield_the_rule():
     (a, _), (b, _) = world(HARD, 5), world(HARD, 6, colour=8)
     L = OpsLearner(store=True, build=True, permute=1)

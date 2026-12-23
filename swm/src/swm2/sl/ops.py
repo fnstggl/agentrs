@@ -9,6 +9,7 @@ Learning, after the answer has been given and only from the demonstrations and a
   build   on a FAILED task whose effect explains all pairs, a rule is constructed from the labels: conjunctions are grown greedily from
           rules the learner can evaluate, own earlier rules included, joined by "or", fitted on part of the supports and adopted
           only if it holds on the supports that were kept out
+  retry   (cycle 11b) failures without a rule are kept; when a rule has been added or revised, up to `retry` of them are tried again
   revise  a new rule that uses an earlier own rule and also explains the pairs that one came from replaces it
 """
 from __future__ import annotations
@@ -208,10 +209,11 @@ class OpsLearner:
     """store / build / revise switch the parts on; with all off this is the count learner, with count_a = None the untrained search."""
 
     def __init__(self, count_a: float | None = 0.25, store=False, build=False, revise=True, tau: float = 0.25, pool: int = 600, permute: int | None = None,
-                 max_ops: int = 200):
+                 max_ops: int = 200, retry: int = 0):
         self.count_a, self.store, self.do_build, self.do_revise, self.tau, self.pool = count_a, store, build, revise, tau, pool
         self.permute = permute                   # control: build from labels moved to random objects
-        self.max_ops = max_ops
+        self.max_ops, self.retry = max_ops, retry
+        self.open: list = []                     # failed cases no rule could be built for, least recently tried first
         self.ops: dict[str, Op] = {}
         self.F: list = []
         self.mem: list = []                      # (feats, symbol counts) of rules that solved or were built
@@ -294,6 +296,20 @@ class OpsLearner:
                 done = self._adopt(A.expr, c, "solved", None if A.goal.kind == "tally" else (A.goal.seg, lab))
         elif self.do_build:
             done = self._build(c)
+            if self.retry and not done and any(l is not None and g.kind != "tally" for g, l in zip(c.goals, c.alt)):
+                self.open.append(c)
+        new, left = done, self.retry
+        while left and self.open and ("new" in new or "revised" in new):          # something was learned: look at old failures again
+            new = {}
+            for q in self.open[:left]:
+                left -= 1
+                self.open.remove(q)
+                new = self._build(q)
+                if new:
+                    done = {**done, "retried": done.get("retried", []) + [new]}
+                    self.log.append({"after retry": q.uid, "at": len(self.F)})
+                    break
+                self.open.append(q)
         return done
 
     @staticmethod
