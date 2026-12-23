@@ -184,6 +184,8 @@ def screen(a):
 
 ARMS = {"no memory": dict(count_a=None), "counts": {}, "counts + stored": dict(store=True), "own operations": dict(store=True, build=True),
         "own operations + retry": dict(store=True, build=True, retry=6), "own operations + retry, random labels": dict(store=True, build=True, retry=6, permute=1)}
+FIRST = list(ARMS)                                                            # the arms of the first registration
+ARMS |= {"counts + stored, plain first": dict(store=True, plain_first=True), "own operations + retry, plain first": dict(store=True, build=True, retry=6, plain_first=True)}
 SHAPE, RELATED = (8, 10), 4
 
 
@@ -262,7 +264,7 @@ def run(a):
         n = len(circuit(k)[1])
         qs = np.random.default_rng([33, i]).permutation(n)[:a.queries]
         J += [{"name": k, "q": int(q), "arm": m, "frac": a.frac, "B": a.B, "other": ks[(i + 1) % len(ks)] if a.control else None} | ({"draw": w} if w else {})
-              for w in range(a.first, a.first + a.draws) for q in qs for m in (a.arms or ARMS)]
+              for w in range(a.first, a.first + a.draws) for q in qs for m in (a.arms or FIRST)]
     from p8common import run_jobs
     J.sort(key=lambda j: -len(circuit(j["name"])[1]) * len(circuit(j["name"])[0].ATOMS))
     run_jobs(OUT / f"cells_{a.tag}.jsonl", J, _cells, a.workers)
@@ -299,7 +301,7 @@ def _stream(j):
 
 def stream(a):
     d = _G["d"] = split(a.split, a.set)
-    J = [{"name": k, "arm": m, "frac": a.frac, "B": a.B, "order": o, "pool": a.pool} for o in range(a.orders) for m in (a.arms or ARMS) for k in d if m != "no memory" or o == 0]
+    J = [{"name": k, "arm": m, "frac": a.frac, "B": a.B, "order": o, "pool": a.pool} for o in range(a.orders) for m in (a.arms or FIRST) for k in d if m != "no memory" or o == 0]
     J.sort(key=lambda j: -len(circuit(j["name"])[1]) * len(circuit(j["name"])[0].ATOMS))
     from p8common import run_jobs
     run_jobs(OUT / f"stream_{a.tag}.jsonl", J, _stream, a.workers)
@@ -324,8 +326,10 @@ def stream_report(a) -> dict:
                   "build evals per output": round(sum(r["build evals"] for r in R) / sum(len(r["rows"]) for r in R)), "cpu": round(sum(r["cpu"] for r in R))}
         half = lambda lo, hi: [int(x["right"]) for r in R for i, x in enumerate(r["rows"]) if lo <= i / len(r["rows"]) < hi]
         if m != "no memory":
+            base = [k for k in ks if val[arms[0], "right"][k][0]]
+            res[m]["kept of the answers right without memory, %"] = round(100 * float(np.mean([m_(m, k) for k in base])), 1)
             res[m]["right by quarter of the stream, %"] = [round(100 * float(np.mean(half(q / 4, q / 4 + 0.25))), 1) for q in range(4)]
-    for m, n in [("own operations + retry", x) for x in arms] + [("own operations", x) for x in ("no memory", "counts + stored")] + [("counts + stored", "no memory")]:
+    for m, n in [("own operations + retry", x) for x in arms] + [("own operations", x) for x in ("no memory", "counts + stored")] + [("counts + stored", "no memory")] + [(x + ", plain first", y) for x in ("counts + stored", "own operations + retry") for y in ("no memory", x)]:
         if m != n and m in arms and n in arms:
             res[f"{m} - {n}"] = cboot({k: m_(m, k) - m_(n, k) for k in ks}, cl)
     print("outputs", len(ks), "circuits", len({k[0] for k in ks}))

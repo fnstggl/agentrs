@@ -45,15 +45,17 @@ def _sample(s: int, k: int, rng) -> int:
 
 
 class SetLearner(OpsLearner):
-    def __init__(self, domain, shape=(6, 6), labels: int = 192, rounds: int = 4, query_build: bool = True, **kw):
+    def __init__(self, domain, shape=(6, 6), labels: int = 192, rounds: int = 4, query_build: bool = True, plain_first: bool = False, **kw):
         super().__init__(domain=domain, **kw)
         self.shape, self.labels, self.rounds, self.query_build = shape, labels, rounds, query_build
+        self.plain_first = plain_first           # build from the query without memory first; use own rules only if that fails
         self.query_evals = 0
 
-    def _construct(self, P: int, Q: int, feats):
-        """A rule that separates P (must) from Q (must not): grown on a sample of the labels, which is extended by the mistakes found on the rest."""
-        R, names, V, pool = self.R, self.names, self.R.View(), []
-        W = {n: v for n, v in R.costs(self.weights(feats), names).items() if n not in ("and", "or", "not")}
+    def _construct(self, P: int, Q: int, feats, plain: bool = False):
+        """A rule that separates P (must) from Q (must not): grown on a sample of the labels, which is extended by the mistakes found on the rest.
+        plain = as the learner without memory would do it."""
+        R, names, V, pool = self.R, {} if plain else self.names, self.R.View(), []
+        W = {n: v for n, v in R.costs({**R.INNATE} if plain else self.weights(feats), names).items() if n not in ("and", "or", "not")}
         n, _ = R.search([V], W, names, self.pool, lambda e, v, ev: pool.append((e, v, len(R.symbols(e)))))
         rng = np.random.default_rng([13, bin(P).count("1"), bin(Q).count("1")])
         p, q = _sample(P, self.labels, rng), _sample(Q, self.labels, rng)
@@ -81,8 +83,10 @@ class SetLearner(OpsLearner):
                 A.solved, A.evals, A.expr, A.goal, self.value_ = True, ev, e, g, vals[0]
             return A.solved
         R.search([V], R.costs(self.weights(c.feats), names), names, budget, hit)
-        if not A.solved and self.query_build:
-            e, n = self._construct(*fit, c.feats)
+        for plain in (True, False) if self.plain_first and self.mem else (False,):
+            if A.solved or not self.query_build:
+                break
+            e, n = self._construct(*fit, c.feats, plain)
             A.evals += n
             self.query_evals += n
             if e is not None:

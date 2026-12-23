@@ -1171,3 +1171,13 @@ with a ladder and 2.7 in the 13 without (own operations with retry against no me
 - **C9 a more precise estimate of C3.** All 396 Espresso test outputs as queries, three new random choices of R each (draws 1 to 3), same two learners. Same circuits as C3, so not independent
   evidence. Reported for all 28 circuits and for the eight with a third step. *Prediction: about +1.5 overall with an interval that still includes zero, +5 in the eight.*
 - **Decision rule.** The conclusion "learning does not compound on a benchmark nobody built for it" changes only if C7 (new circuits) is above zero and C9 has the same sign. C9 alone would count as a lead.
+
+### Third addition: memory must not cost answers it had without memory
+
+*Failure seen on the Espresso test circuits.* Memory keeps only 91.7% (counts + stored) and 89.5% (own operations with retry) of the answers that are right without memory; the goal is 98%. Most losses are answers built from
+the query with own rules that fit every visible and feedback label and are wrong on hidden vectors (worst circuit: 5 of 12 lost). *Change:* when search fails, first build from the query exactly as
+the learner without memory would, and use own rules only if that fails (`plain_first`; 600 more evaluations per unsolved query). *Design circuits* (208 outputs, 2 orders): kept 99.2% instead of 90.7 and
+89.8%, right 70 and 70 instead of 66 and 65.
+
+- **C10**, the same on the 28 Espresso (3 orders) and 37 multi-level (1 order) test circuits. The circuits were used above, the change was tuned on design circuits only. (a) at least 98% kept, in both
+  sets; (b) right answers against the same learner without the change: interval above zero or no claim. *Prediction: (a) passes in both, (b) about +1.5 points, passes on Espresso only.*

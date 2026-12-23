@@ -46,3 +46,22 @@ def test_random_labels_do_not_yield_a_rule():
     L = SetLearner(D, store=True, build=True, permute=1)
     L.F.append(c.feats)
     assert L._build(c) == {} and L.build_evals > 0
+
+
+def test_plain_first_gives_the_answer_of_the_learner_without_memory():
+    e = ("or", ("and", ("and", X[0], X[1]), ("not", X[2])), ("and", ("and", X[3], ("not", X[4])), X[5]))
+    c, _ = case("dnf", e)
+    known, _ = case("part", PART, 1)
+    base = SetLearner(D, count_a=None).solve(c, 50)
+    out = {}
+    for first in (False, True):
+        L = SetLearner(D, store=True, build=True, plain_first=first)
+        L.ops["r1"] = __import__("swm2.sl.ops", fromlist=["Op"]).Op("r1", PART, "part", "solved")
+        L.mem.append((known.feats, {"xor": 2.0, "x1": 1.0}))
+        L.F.append(known.feats)
+        out[first] = L.solve(c, 50)
+    assert out[True].solved and out[True].expr == base.expr and out[True].evals == base.evals
+    w, hid = case("whole", WHOLE)                                             # and a known part still opens what needs it
+    L.ops["r1"].expr = PART
+    A = L.solve(w, 2000)
+    assert A.solved and "r1" in str(A.expr)
