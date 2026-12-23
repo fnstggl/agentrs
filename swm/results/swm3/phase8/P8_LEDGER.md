@@ -1099,3 +1099,15 @@ again, and every retry is charged as building. Five development worlds: 9 of 10 
   otherwise the gain is computation, not order.
 - Falsifier: R1 at or below zero. *Prediction: R1 about +10 points, R2 positive, neither certain to clear zero.*
 - On the benchmark retry is run in both orders as an EXPLORATION only; those tasks have now been seen.
+
+**Cycle 11b outcome (`ops_world_retry.json`, `ops_world_retry_parts.json`, `ops_retry_benchmark.json`).** 60 queries in 30 new worlds, right on hidden outputs.
+- **R1 passes:** 49 with retry, 45 without: +6.7 points, CI [+1.7, +13.3], 4 gained, none lost. I had predicted about +10.
+- **R2 passes:** the same building cost spent on 1,100 instead of 600 candidate rules gives 45, no gain: +6.7 [+1.7, +13.3]. (It cost 250,000 building evaluations per
+  world against 222,000 for retry and 138,000 without.) So the gain is order, not computation. Random labels with retry: 0.
+- *Mechanism as predicted:* level-2 rules owned rise from 71 to 81%, queries with their part missing fall from 14 to 11. With fewer earlier tasks the gain is larger:
+  25 against 16 right after 4 tasks, 39 against 32 after 8 (not registered).
+- *Main result repeated on worlds it was not measured on:* own operations 45 of 60 with parts and related task; 2 with the related task alone, 1 with the parts
+  alone, 2 with parts of another world, 1 for untrained search at 100,000. T(parts) - T(none) = +70 points [+57, +83]; with retry +77 [+63, +88].
+- *Benchmark, exploration on tasks already seen:* solved 188 / 201 against 185 / 201 (+0.3 points [-0.8, +1.2], 10 gained, 7 lost); new tasks beyond 100,000 untrained
+  evaluations 10 instead of 7, 9 of them right; building costs six times as much (4,360 / 5,017 evaluations per task). No claim.
+- *Never solved by any run:* 495 of 1,071 source tasks, 570 without the rule-search runs. (Cycle 10 said 572; its later cautious runs had solved two more.)

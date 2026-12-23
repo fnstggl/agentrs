@@ -244,16 +244,28 @@ def trace(a):
 
 
 def explore(a):
-    """Cycle 11b on the benchmark: old failures are tried again."""
+    """Cycle 11b on the benchmark, tasks already seen: old failures are tried again."""
     setup(a)
+    from p8_frozen import cboot
     J = [{"id": f"test_{o}_{n}_B5000", "name": n, "kw": kw, "tids": Stream(o).tids, "B": 5000} for n, kw in EXTRA.items() for o in ORD]
-    N = stream({"id": f"test_{ORD[0]}_no memory_B100000"} | {"kw": {}, "tids": [], "B": 0})                      # read from disk
-    deep = {x["tid"] for x in N["rows"] + N["target"] if x["solved"]}
     with mp.get_context("fork").Pool(2) as p:
-        for r in p.map(stream, J):
-            q = [x for x in r["rows"] if x["pos"] > 512]
-            print(r["id"], show(r, 513), "built rules", sum(o["how"] == "built" for o in r["ops"].values()), "tasks using one", sum(bool(x["own built"]) for x in q),
-                  "beyond untrained 100k with a built rule", sum(x["solved"] and bool(x["own built"]) and x["tid"] not in deep for x in q), "right", sum(x["right"] for x in q))
+        p.map(stream, J)
+    main, N, out, S = set(Stream("L1_main").tids[:512]), _load(f"{ORD[0]}_no memory_B100000"), {}, {}
+    deep = {x["tid"] for x in N["rows"] + N["target"] if x["solved"]}
+    for n in ("own operations", *EXTRA):
+        new, right, S[n] = set(), set(), {}
+        for o in ORD:
+            q = [x for x in _load(f"{o}_{n}_B5000")["rows"] if x["pos"] > 512]
+            S[n] |= {(o, x["tid"]): int(x["solved"]) for x in q}
+            z = [x for x in q if x["solved"] and x["own built"] and x["tid"] not in deep | main]
+            new |= {x["tid"] for x in z}
+            right |= {x["tid"] for x in z if x["right"]}
+            out[f"{o} | {n}"] = {"later half solved": sum(x["solved"] for x in q), "right": sum(x["right"] for x in q), "building evaluations per task": round(sum(x["build evals"] for x in q) / len(q))}
+        out[n] = {"new tasks beyond untrained 100k with a built rule": len(new), "right": len(right)}
+    d = {k: S["own operations + retry"][k] - v for k, v in S["own operations"].items()}
+    out["retry - no retry"] = {"pp": cboot(d, {k: C.family(_G["meta"][k[1]]) for k in d}), "gained/lost": [sum(v > 0 for v in d.values()), sum(v < 0 for v in d.values())]}
+    print(json.dumps(out, indent=1))
+    (RES / "ops_retry_benchmark.json").write_text(json.dumps(out, indent=1))
 
 
 def test(a):

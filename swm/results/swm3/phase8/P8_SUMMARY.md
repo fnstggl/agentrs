@@ -25,7 +25,7 @@ outputs, used for scoring only.
    verifies 349 / 343 tasks, and the same comparison gives -11.5 points, CI [-15.1, -8.2] ("Language test" below).
 7. **A learner that builds its own operations compounds in worlds made to have shared parts, and not on this benchmark.** In 24 new artificial worlds
    it answers 25 of 48 hard queries once it has met their parts and one related task, and 0 of 48 without either; every other method, and
-   untrained search at 100,000 evaluations, answers 0. On the benchmark the same code reaches 7 new tasks beyond 100,000 untrained evaluations, 3 of
+   untrained search at 100,000 evaluations, answers 0. 30 further worlds repeat this (45 of 60; 49 when old failures are tried again). On the benchmark the same code reaches 7 new tasks beyond 100,000 untrained evaluations, 3 of
    which survive stronger baselines, and related evidence still does not gain value with experience ("Self-built operations" below).
 8. **Best system so far:** the earlier learner and the new rule search sharing one budget of 5,000 verify 471 / 468 of 1,071 tasks, against 349 / 343
    before and 361 / 361 for the same two searches without memory. The new search is engineering; self-built operations are 7 and 11 of these tasks.
@@ -42,7 +42,7 @@ outputs, used for scoring only.
 | the same after adding counting and copying operations | cycle 10: -11.5 points, CI [-15.1, -8.2]; -0.71 doublings of search saved, CI [-0.87, -0.56] | no, unchanged |
 | new reach through self-built operations | cycle 11: 7 of 899 new tasks beyond 100k untrained evaluations (registered bar 5); 3 survive 1,000,000 evaluations and two other baselines | yes, small |
 | compounding with self-built operations, benchmark | -1.3 points, CI [-3.2, +0.4]; -0.38 doublings, CI [-0.54, -0.23] | no |
-| the same in artificial worlds with shared parts | +52 points, CI [+33, +71]; 0 with parts of another world | yes, by design of the worlds |
+| the same in artificial worlds with shared parts | +52 points, CI [+33, +71]; repeated on 30 other worlds: +70, CI [+57, +83]; 0 with parts of another world | yes, by design of the worlds |
 | finding the first solutions of a new concept | 4, 13, 14, 18 of 64 practice tasks solved at E = 0, 128, 512, 1,071 | yes |
 | learned writer or update rule beats the strongest fixed one | 4 tests, see below | no |
 | retention | every solved task solved again at 5k; within the evaluations first needed 96.7 / 96.4% | full budget yes; 98% goal narrowly missed (L1: 89.0%) |
@@ -146,8 +146,8 @@ that is told which past tasks are related gains only +0.4 points at 5k (CI [-0.7
 
 ## Why it stops here
 
-Of 1,071 source tasks, 673 (63%) were never verified by any run in the earlier language, and 572 (53%) are left after adding counting and
-copying. No way of remembering can help there. What can be solved is limited by what the language can express and what search can find, and
+Of 1,071 source tasks, 673 (63%) were never verified by any run in the earlier language, 570 (53%) are left after adding counting and copying, and
+495 (46%) after rule search (cycle 11). No way of remembering can help there. What can be solved is limited by what the language can express and what search can find, and
 experience here only reorders the search. That reordering is probably also why related evidence and general experience replace each other: both
 move the same operations forward. (An earlier version said 687 tasks had no fitting program; that counted only the searches available then.)
 
@@ -229,8 +229,11 @@ concepts and with eight different actions**: moving, counting, removing, copying
 - **What this does not show:** I wrote these worlds in the learner's own rule language, with shared parts on purpose. They prove that the mechanism can compound, not
   that it does so on tasks nobody designed for it.
 
-**Trying old failures again (cycle 11b).** A failure was used once, when it happened, so a part learned later came too late. Keeping failures and trying them
-again is implemented and tested; its registered test on 30 more worlds is running, result to follow in `P8_LEDGER.md`.
+**Trying old failures again (cycle 11b).** A failure was used once, when it happened, so a part learned later came too late. Now failures are kept and tried again
+whenever a rule is added or revised. On 30 further new worlds (60 queries, criteria registered first): **49 right against 45 without retry** (+6.7 points, CI
+[+1.7, +13.3], 4 gained, none lost), while spending the same building cost on more candidate rules gains nothing (45). These worlds also repeat the main result:
+45 right with parts and one related task, 2 with the related task alone, 1 with the parts alone, 1 for untrained search at 100,000. On the benchmark (exploration, tasks already
+seen) retry changes little: 188 / 201 against 185 / 201 solved, 10 instead of 7 new tasks beyond untrained search, at six times the building cost.
 
 *Learned by the system:* the rules, their names, when to use them, and when to replace them. *Engineering:* the labels, the rule language, the search, the
 construction procedure and the test on kept-out examples.
@@ -291,6 +294,6 @@ python p8_recount.py replay --lang place; python p8_recount.py check --lang plac
 python p8_ops.py cases; python p8_ops.py test; python p8_ops.py report; python p8_ops_recount.py           # self-built operations
 python p8_ops.py stress; python p8_ops.py combine; python p8_ops.py trace; python p8_ops.py explore
 python p8_ops_world.py run --lo 100 --hi 124 --tag test; python p8_ops_world.py parts --lo 100 --hi 124 --tag test
-python p8_ops_world.py retry --lo 200 --hi 230 --tag retry
+python p8_ops_world.py retry --lo 200 --hi 230 --tag retry; python p8_ops_world.py parts --lo 200 --hi 230 --tag retry
 cd ../../.. && python -m pytest -q tests/swm2/sl tests/swm2/ws tests/swm2/ng
 ```
