@@ -2,6 +2,7 @@
 
     python p8_ops.py cases --workers 4                       # what each task says about its objects (shared by all arms)
     python p8_ops.py design                                  # positions 1-512 of the main order only
+    python p8_ops.py report | stress | combine | trace | explore     # criteria; stronger baselines; with the earlier learner; examples; 11b
     python p8_ops.py test                                    # registered runs: both orders, unseen concepts, contrast cells
 
 Raw cases, rules and per-task rows stay outside the repository.
@@ -139,6 +140,109 @@ def test_jobs() -> list:
     return sorted(J, key=lambda j: (-j["B"], "mode" in j))
 
 
+def _load(k):
+    with (OUT / f"test_{k}.pkl").open("rb") as h:
+        return pickle.load(h)
+
+
+def _stress(j):
+    """One task beyond 100,000 untrained evaluations, attacked without memory: a ten times longer search, or a rule built from its three demonstrations."""
+    from swm2.sl import rules as R
+    from swm2.sl.ops import fits, grow
+    c = _G["cases"][j["tid"]]
+    if j["what"] == "search":
+        z = OpsLearner(count_a=None).solve(c, j["B"])
+        return {"ok": z.solved, "evals": z.evals}
+    W, seen, fit = {n: v for n, v in R.costs(R.INNATE, {}).items() if n not in ("and", "or", "not")}, set(), 0
+    for g, l in zip(c.goals, c.alt):
+        k = (g.seg, str(g.pos), str(g.neg))
+        if g.kind == "tally" or l is None or k in seen:
+            continue
+        seen.add(k)
+        if len(seen) > 8:
+            break
+        pool = []
+        R.search([R.View(x, g.seg) for x in c.demo_in], W, {}, j["B"], lambda e, v, ev: pool.append((e, v, len(R.symbols(e)))))
+        e = grow(g.pos, g.neg, pool)
+        fit += e is not None
+        if e is not None and all(fits(g, R.value(e, R.View(x, g.seg), {}), q) for (x, _), q in zip(c.pairs, l)):
+            return {"ok": True, "fits demos": fit}
+    return {"ok": False, "fits demos": fit}
+
+
+def stress(a):
+    """After the fact: do the tasks counted for B1 survive stronger baselines?"""
+    setup(a)
+    N, T, main = _load(f"{ORD[0]}_no memory_B100000"), {}, set(Stream("L1_main").tids[:512])
+    deep = {x["tid"] for x in N["rows"] + N["target"] if x["solved"]}
+    for o in ORD:
+        for x in _load(f"{o}_own operations_B5000")["rows"]:
+            if x["pos"] > 512 and x["solved"] and x["own built"] and x["tid"] not in deep | main:
+                T.setdefault(x["tid"], []).append((x["evals"], x["right"]))
+    rows = C.run_jobs(P8 / "own_stress.jsonl", [{"tid": t, "what": "search", "B": 1000000} for t in T] + [{"tid": t, "what": "builder", "B": b} for t in T for b in (600, 8000)], _stress, 2)
+    cnt, out = [{x["tid"]: x["solved"] for x in _load(f"{o}_counts_B100000")["rows"]} for o in ORD], []
+    for t, own in T.items():
+        q = {(r["what"], r["B"]): r for r in rows if r["tid"] == t}
+        out.append({"concept": _G["meta"][t]["concept"], "own operations, evaluations and right": own, "untrained at 1,000,000": q["search", 1000000]["ok"] and q["search", 1000000]["evals"],
+                    "builder on the demonstrations, 600 / 8,000 rules": [q["builder", 600]["ok"], q["builder", 8000]["ok"]], "counts at 100,000": [c[t] for c in cnt]})
+        print(out[-1])
+    alive = sum(not (z["untrained at 1,000,000"] or any(z["builder on the demonstrations, 600 / 8,000 rules"]) or any(z["counts at 100,000"])) for z in out)
+    print("survive all", alive, "of", len(out))
+    (RES / "ops_stress.json").write_text(json.dumps({"tasks": out, "survive all": alive}, indent=1))
+
+
+def combine(a):
+    """After the fact: the best earlier learner (cycle 10) and rule search share one budget of 5,000, half each."""
+    setup(a)
+    from p8_frozen import cboot
+    from p8_retain import _G as RG
+    import p8_lang
+    RG["S"], out = _G["S"], {}
+    fam, nomem = (lambda t: C.family(_G["meta"][t])), p8_lang.none_rows()
+    for o in ORD:
+        T, Z = Stream(o).tids, nomem
+        P = {T[r["pos"] - 1]: r for r in map(json.loads, (P8 / "stream" / f"place_{o}_counts tuned_B5000.jsonl").open())}
+        D = {n: {x["tid"]: x for x in _load(f"{ORD[0] if n == 'no memory' else o}_{n}_B5000")["rows"]} for n in ("own operations", "counts", "no memory")}
+        ok = lambda R, k, t, b: bool(R[t][k]) and R[t]["evals"] <= b
+        for lab, ts in (("all", T), ("later half", T[512:])):
+            v = {"earlier learner alone": [ok(P, "verified", t, 5000) for t in ts], "earlier search without memory": [ok(Z, "verified", t, 5000) for t in ts],
+                 "both searches without memory": [ok(Z, "verified", t, 2500) or ok(D["no memory"], "solved", t, 2500) for t in ts]}
+            v |= {f"earlier learner + rule search, {n}": [ok(P, "verified", t, 2500) or ok(D[n], "solved", t, 2500) for t in ts] for n in D}
+            pp = lambda x, y: cboot({t: int(p) - int(q) for t, p, q in zip(ts, v[x], v[y])}, {t: fam(t) for t in ts})
+            own = "earlier learner + rule search, own operations"
+            out[f"{o} | {lab}"] = z = {"tasks": len(ts)} | {k: sum(x) for k, x in v.items()} | {"combined - earlier learner": pp(own, "earlier learner alone"), "combined - without memory": pp(own, "both searches without memory"),
+                                       "own operations - counts inside the combination": pp(own, "earlier learner + rule search, counts")}
+            print(o, lab, z)
+    (RES / "ops_combined.json").write_text(json.dumps(out, indent=1))
+
+
+def trace(a):
+    """The most reused rule built from a failure, every revised rule's later use, and paired learning curves. Names are generator metadata, added here."""
+    setup(a)
+    M, U, out = _G["meta"], {c.uid: t for t, c in _G["cases"].items()}, {"built": {}, "revised": [], "curves": {}, "compute per task": {}}
+    act = lambda t: C.family(M[t]).split("/")[-1]
+    for o in ORD:
+        r = _load(f"{o}_own operations_B5000")
+        use = {n: [x for x in r["rows"] if n in x["own"]] for n in r["ops"]}
+        n = max((n for n, q in r["ops"].items() if q["how"] == "built"), key=lambda n: len(use[n]))
+        b, u = U[r["ops"][n]["born"]], use[n]
+        out["built"][o] = {"rule": r["ops"][n]["rule"], "parts": {k: r["ops"][k]["rule"] for k in r["ops"] if f"'{k}'" in r["ops"][n]["rule"]}, "from a failed task about": [M[b]["concept"], act(b)],
+                           "at position": next(l["at"] for l in r["log"] if l.get("new") == n), "used directly in": len(u), "right on hidden outputs": sum(x["right"] for x in u),
+                           "concepts": sorted({M[x["tid"]]["concept"] for x in u}), "actions": sorted({act(x["tid"]) for x in u}), "median evaluations": float(np.median([x["evals"] for x in u]))}
+        for l in r["log"]:
+            if "revised" in l:
+                q = [x for x in use[l["revised"]] if x["pos"] > l["at"]]
+                out["revised"].append({"order": o, "at": l["at"], "from": l["from"][:160], "to": l["to"][:160], "used later in": len(q), "right": sum(x["right"] for x in q)})
+        for n in ("no memory", "counts", "counts + stored", "own operations"):
+            q = _load(f"{ORD[0] if n == 'no memory' else o}_{n}_B5000")["rows"]
+            d = {x["tid"]: x for x in q}
+            q = [d[t] for t in Stream(o).tids]
+            out["curves"][f"{o} | {n}"] = {f"solved within {b}, up to task 128, 256, 512, 768, 1071": [sum(x["solved"] and x["evals"] <= b for x in q[:k]) for k in (128, 256, 512, 768, 1071)] for b in (100, 5000)}
+            out["compute per task"][f"{o} | {n}"] = {"solving": round(sum(x["evals"] for x in q) / len(q)), "building": round(sum(x["build evals"] for x in q) / len(q))}
+    print(json.dumps(out, indent=1))
+    (RES / "ops_trace.json").write_text(json.dumps(out, indent=1))
+
+
 def explore(a):
     """Cycle 11b on the benchmark: old failures are tried again."""
     setup(a)
@@ -252,9 +356,9 @@ def design(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("cases", "design", "test", "report", "explore"))
+    ap.add_argument("cmd", choices=("cases", "design", "test", "report", "explore", "stress", "combine", "trace"))
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--B", type=int, default=5000)
     ap.add_argument("--tag", default="v1")
     a = ap.parse_args()
-    {"cases": lambda a: cases(a.workers), "design": design, "test": test, "report": report, "explore": explore}[a.cmd](a)
+    {"cases": lambda a: cases(a.workers), "design": design, "test": test, "report": report, "explore": explore, "stress": stress, "combine": combine, "trace": trace}[a.cmd](a)

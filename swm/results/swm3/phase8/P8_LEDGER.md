@@ -1078,7 +1078,7 @@ own operations 185 / 201, random labels 180 / 199. At 100,000: no memory 187 / 2
 - **B3 fails.** Against random labels +0.6 [-0.3, +1.6]. Random labels yield no rule at all, so that arm equals counts + stored.
 - **B4 fails as predicted: no compounding on the benchmark.** Own operations -1.3 points [-3.2, +0.4], -0.38 doublings of search [-0.54, -0.23]; counts -0.8
   [-2.1, +0.4], -0.34 [-0.45, -0.24]. Learning from the own concept alone solves 393 of 1,118, from everything 386.
-- *Unseen concepts:* 89 of 340 for every arm. Untrained search has them all within 30 evaluations; experience makes the first 100 evaluations
+- *Unseen concepts:* 89 of 340 for every arm. Untrained search has them all within 49 evaluations; experience makes the first 100 evaluations
   slightly worse (-3.7 points [-6.4, -1.5]). No room to show learning, and a real cost of misplaced counts.
 - **W1 to W4 pass.** 48 new queries in 24 worlds, right on hidden outputs: 25 for own operations with parts and one related task; **0 in every other cell and
   arm**: without the related task, without parts, with parts of another world, counts, counts + stored, random labels, untrained at 100,000, and

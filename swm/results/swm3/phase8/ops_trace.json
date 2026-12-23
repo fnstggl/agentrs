@@ -1,0 +1,328 @@
+{
+ "built": {
+  "L1_main": {
+   "rule": "('and', ('not', ('r1',)), ('not', ('p_color_unique',)))",
+   "parts": {
+    "r1": "('within', ('p_color_unique',))"
+   },
+   "from a failed task about": [
+    "InsideOutside",
+    "translate_object_group"
+   ],
+   "at position": 33,
+   "used directly in": 21,
+   "right on hidden outputs": 20,
+   "concepts": [
+    "Copy",
+    "Count",
+    "ExtendToBoundary",
+    "InsideOutside",
+    "MoveToBoundary"
+   ],
+   "actions": [
+    "compose_canvas",
+    "count",
+    "draw_line_each",
+    "grow_object_group_outward",
+    "isolate_group_same_canvas",
+    "remove_group",
+    "translate_each_until_blocked",
+    "translate_object_group"
+   ],
+   "median evaluations": 2.0
+  },
+  "L1_shuf": {
+   "rule": "('min_h', ('or', ('and', ('p_mid',), ('not', ('p_contains',))), ('p_inside',)))",
+   "parts": {},
+   "from a failed task about": [
+    "InsideOutside",
+    "clip_to_region"
+   ],
+   "at position": 31,
+   "used directly in": 8,
+   "right on hidden outputs": 8,
+   "concepts": [
+    "ExtendToBoundary",
+    "InsideOutside",
+    "MoveToBoundary"
+   ],
+   "actions": [
+    "clip_to_region",
+    "draw_line_each",
+    "isolate_group_same_canvas",
+    "translate_each_until_blocked"
+   ],
+   "median evaluations": 24.5
+  }
+ },
+ "revised": [
+  {
+   "order": "L1_main",
+   "at": 491,
+   "from": "('beyond_up', ('p_color_unique',))",
+   "to": "('or', ('or', ('or', ('and', ('and', ('not', ('beyond_down', ('max_row', ('beyond_up', ('p_color_unique',))))), ('beyond_up', ('or', ('or', ('and', ('not', ('p_",
+   "used later in": 1,
+   "right": 1
+  },
+  {
+   "order": "L1_main",
+   "at": 529,
+   "from": "('beyond_up', ('p_largest',))",
+   "to": "('and', ('p_smallest',), ('beyond_up', ('p_largest',)))",
+   "used later in": 2,
+   "right": 2
+  },
+  {
+   "order": "L1_main",
+   "at": 594,
+   "from": "('and', ('p_smallest',), ('p_square',))",
+   "to": "('and', ('and', ('p_smallest',), ('p_square',)), ('p_shape_common',))",
+   "used later in": 0,
+   "right": 0
+  },
+  {
+   "order": "L1_main",
+   "at": 839,
+   "from": "('or', ('not', ('same_cols', ('not', ('or', ('p_bottom',), ('p_top',))))), ('not', ('adjacent', ('or', ('p_bottom',), ('p_top',)))))",
+   "to": "('min_row', ('or', ('not', ('same_cols', ('not', ('or', ('p_bottom',), ('p_top',))))), ('not', ('adjacent', ('or', ('p_bottom',), ('p_top',))))))",
+   "used later in": 0,
+   "right": 0
+  },
+  {
+   "order": "L1_main",
+   "at": 870,
+   "from": "('and', ('p_color_common',), ('p_nearly_rect',))",
+   "to": "('and', ('p_smallest',), ('and', ('p_color_common',), ('p_nearly_rect',)))",
+   "used later in": 0,
+   "right": 0
+  },
+  {
+   "order": "L1_shuf",
+   "at": 172,
+   "from": "('beyond_down', ('p_largest',))",
+   "to": "('or', ('p_line',), ('beyond_down', ('p_largest',)))",
+   "used later in": 5,
+   "right": 5
+  },
+  {
+   "order": "L1_shuf",
+   "at": 310,
+   "from": "('or', ('and', ('p_mid',), ('not', ('p_contains',))), ('p_inside',))",
+   "to": "('min_h', ('or', ('and', ('p_mid',), ('not', ('p_contains',))), ('p_inside',)))",
+   "used later in": 6,
+   "right": 6
+  },
+  {
+   "order": "L1_shuf",
+   "at": 362,
+   "from": "('or', ('same_rows', ('min_row', ('p_square',))), ('and', ('max_row', ('max_col', ('p_true',))), ('min_row', ('min_col', ('p_true',)))))",
+   "to": "('or', ('p_largest',), ('or', ('same_rows', ('min_row', ('p_square',))), ('and', ('max_row', ('max_col', ('p_true',))), ('min_row', ('min_col', ('p_true',))))))",
+   "used later in": 1,
+   "right": 0
+  },
+  {
+   "order": "L1_shuf",
+   "at": 575,
+   "from": "('and', ('p_line',), ('p_color_common',))",
+   "to": "('or', ('or', ('and', ('and', ('p_line',), ('p_color_common',)), ('same_size', ('not', ('p_color_common',)))), ('and', ('and', ('p_line',), ('p_color_common',))",
+   "used later in": 1,
+   "right": 0
+  },
+  {
+   "order": "L1_shuf",
+   "at": 627,
+   "from": "('or', ('p_largest',), ('or', ('same_rows', ('min_row', ('p_square',))), ('and', ('max_row', ('max_col', ('p_true',))), ('min_row', ('min_col', ('p_true',))))))",
+   "to": "('min_row', ('or', ('p_largest',), ('or', ('same_rows', ('min_row', ('p_square',))), ('and', ('max_row', ('max_col', ('p_true',))), ('min_row', ('min_col', ('p_",
+   "used later in": 0,
+   "right": 0
+  },
+  {
+   "order": "L1_shuf",
+   "at": 690,
+   "from": "('and', ('p_color_common',), ('not', ('p_inside',)))",
+   "to": "('or', ('and', ('not', ('or', ('and', ('and', ('and', ('not', ('p_top',)), ('beyond_left', ('p_true',))), ('not', ('p_bottom',))), ('beyond_right', ('or', ('and",
+   "used later in": 9,
+   "right": 8
+  },
+  {
+   "order": "L1_shuf",
+   "at": 927,
+   "from": "('not', ('p_hollow',))",
+   "to": "('and', ('not', ('p_hollow',)), ('not', ('within', ('p_inside',))))",
+   "used later in": 1,
+   "right": 1
+  },
+  {
+   "order": "L1_shuf",
+   "at": 1008,
+   "from": "('or', ('max_size', ('p_color_common',)), ('and', ('p_right',), ('p_vline',)))",
+   "to": "('or', ('and', ('min_h', ('or', ('max_size', ('p_color_common',)), ('and', ('p_right',), ('p_vline',)))), ('not', ('or', ('and', ('and', ('and', ('not', ('p_top",
+   "used later in": 0,
+   "right": 0
+  }
+ ],
+ "curves": {
+  "L1_main | no memory": {
+   "solved within 100, up to task 128, 256, 512, 768, 1071": [
+    35,
+    67,
+    132,
+    189,
+    262
+   ],
+   "solved within 5000, up to task 128, 256, 512, 768, 1071": [
+    39,
+    79,
+    166,
+    240,
+    338
+   ]
+  },
+  "L1_main | counts": {
+   "solved within 100, up to task 128, 256, 512, 768, 1071": [
+    35,
+    71,
+    151,
+    221,
+    314
+   ],
+   "solved within 5000, up to task 128, 256, 512, 768, 1071": [
+    41,
+    83,
+    178,
+    256,
+    361
+   ]
+  },
+  "L1_main | counts + stored": {
+   "solved within 100, up to task 128, 256, 512, 768, 1071": [
+    36,
+    75,
+    163,
+    236,
+    331
+   ],
+   "solved within 5000, up to task 128, 256, 512, 768, 1071": [
+    41,
+    85,
+    180,
+    255,
+    360
+   ]
+  },
+  "L1_main | own operations": {
+   "solved within 100, up to task 128, 256, 512, 768, 1071": [
+    38,
+    76,
+    167,
+    240,
+    340
+   ],
+   "solved within 5000, up to task 128, 256, 512, 768, 1071": [
+    41,
+    84,
+    181,
+    258,
+    366
+   ]
+  },
+  "L1_shuf | no memory": {
+   "solved within 100, up to task 128, 256, 512, 768, 1071": [
+    26,
+    58,
+    114,
+    184,
+    262
+   ],
+   "solved within 5000, up to task 128, 256, 512, 768, 1071": [
+    35,
+    78,
+    154,
+    242,
+    338
+   ]
+  },
+  "L1_shuf | counts": {
+   "solved within 100, up to task 128, 256, 512, 768, 1071": [
+    27,
+    61,
+    129,
+    210,
+    307
+   ],
+   "solved within 5000, up to task 128, 256, 512, 768, 1071": [
+    34,
+    77,
+    159,
+    247,
+    354
+   ]
+  },
+  "L1_shuf | counts + stored": {
+   "solved within 100, up to task 128, 256, 512, 768, 1071": [
+    28,
+    65,
+    140,
+    222,
+    325
+   ],
+   "solved within 5000, up to task 128, 256, 512, 768, 1071": [
+    35,
+    80,
+    160,
+    251,
+    359
+   ]
+  },
+  "L1_shuf | own operations": {
+   "solved within 100, up to task 128, 256, 512, 768, 1071": [
+    28,
+    68,
+    143,
+    226,
+    328
+   ],
+   "solved within 5000, up to task 128, 256, 512, 768, 1071": [
+    35,
+    81,
+    162,
+    255,
+    363
+   ]
+  }
+ },
+ "compute per task": {
+  "L1_main | no memory": {
+   "solving": 965,
+   "building": 0
+  },
+  "L1_main | counts": {
+   "solving": 839,
+   "building": 0
+  },
+  "L1_main | counts + stored": {
+   "solving": 830,
+   "building": 0
+  },
+  "L1_main | own operations": {
+   "solving": 796,
+   "building": 864
+  },
+  "L1_shuf | no memory": {
+   "solving": 965,
+   "building": 0
+  },
+  "L1_shuf | counts": {
+   "solving": 869,
+   "building": 0
+  },
+  "L1_shuf | counts + stored": {
+   "solving": 843,
+   "building": 0
+  },
+  "L1_shuf | own operations": {
+   "solving": 816,
+   "building": 924
+  }
+ }
+}

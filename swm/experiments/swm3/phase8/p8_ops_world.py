@@ -4,6 +4,7 @@
     python p8_ops_world.py run --lo 100 --hi 140 --tag test     # registered worlds
     python p8_ops_world.py report --tag test
     python p8_ops_world.py retry --lo 200 --hi 230 --tag retry  # cycle 11b: old failures are tried again
+    python p8_ops_world.py parts --lo 100 --hi 124 --tag test   # which parts were owned when a query failed
 
 A world has hidden selection rules on three levels; a rule of level k contains one of level k - 1 inside a relation. A task shows one rule with
 a random action on fresh random scenes. The query uses a level-3 rule. Cells: earlier tasks on the parts of this world (levels 1 and 2),
@@ -173,6 +174,40 @@ def report(a):
         (RES / f"ops_world_{a.tag}.json").write_text(json.dumps(res, indent=1))
 
 
+def _owned(j):
+    """Which hidden parts does the learner own after the 12 earlier tasks? Compared by value on 60 fresh scenes; complements count."""
+    w, L = j["world"], OpsLearner(**ARMS[j["arm"]])
+    U, A = world(w), [5, 6, 7, 8, "erase", "keep"]
+    rs = [(k, i, c) for k in (1, 2) for i in range(3) for c in range(2)]
+    for k, i, c in [rs[i] for i in np.random.default_rng([80, w]).permutation(12)]:
+        z = make_case(task(U[k][i], 10 ** 5 * w + 100 * k + 10 * i + c, A[(3 * k + i + 2 * c) % 6])[0])
+        L.observe(z, L.solve(z, 1000))
+    V = [R.View(scene(np.random.default_rng([5, s])), "cc4") for s in range(60)]
+    f = lambda e: tuple(R.value(e, v, L.names) for v in V)
+    own = {f((n,)) for n in L.ops}
+    own |= {tuple(v.all & ~s for s, v in zip(k, V)) for k in own}
+    return {"level 1": [f(e) in own for e in U[1]], "level 2": [f(e) in own for e in U[2]], "part": [f(e[1][1]) in own for e in U[3]]}
+
+
+def parts(a):
+    """After the fact: is a query missed because its part was never learned?"""
+    T = [json.loads(l) for l in (P8 / f"ops_world_{a.tag}.jsonl").open()]
+    arms, out = [n for n in ("own operations", "own operations + retry", "own operations, same building cost") if any(r["arm"] == n for r in T)], {}
+    rows = run_jobs(P8 / "own_parts.jsonl", [{"world": w, "arm": n} for n in arms for w in range(a.lo, a.hi)], _owned, a.workers)
+    for n in arms:
+        q = {r["world"]: r for r in rows if r["arm"] == n}
+        z = {f"part {'owned' if p else 'missing'}": [0, 0] for p in (True, False)}
+        for r in T:
+            for o in r["out"] if r["arm"] == n else []:
+                if o["exp"] == "parts" and o["evidence"]:
+                    k = z[f"part {'owned' if q[r['world']]['part'][o['query']] else 'missing'}"]
+                    k[0] += o["right"]
+                    k[1] += 1
+        out[n] = {"queries right, of": z} | {f"level {k} rules owned": round(float(np.mean([r[f"level {k}"] for r in q.values()])), 3) for k in (1, 2)}
+        print(n, out[n])
+    (RES / f"ops_world_{a.tag}_parts.json").write_text(json.dumps(out, indent=1))
+
+
 def retry(a):
     """Cycle 11b: does trying old failures again raise what the parts are worth?"""
     A = ["own operations", "own operations + retry", "own operations + retry, random labels", "own operations, same building cost"]
@@ -202,10 +237,10 @@ def retry(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("run", "report", "retry"))
+    ap.add_argument("cmd", choices=("run", "report", "retry", "parts"))
     ap.add_argument("--lo", type=int, default=0)
     ap.add_argument("--hi", type=int, default=4)
     ap.add_argument("--tag", default="dev")
     ap.add_argument("--workers", type=int, default=4)
     a = ap.parse_args()
-    {"run": run, "report": report, "retry": retry}[a.cmd](a)
+    {"run": run, "report": report, "retry": retry, "parts": parts}[a.cmd](a)

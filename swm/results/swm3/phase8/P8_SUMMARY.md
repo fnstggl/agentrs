@@ -23,6 +23,12 @@ outputs, used for scoring only.
    points to one with all of it: difference -11.9 points, CI [-15.4, -8.7]. Experience and related evidence replace each other.
 6. **The language was a limit on what could be solved, not the reason for point 5.** With counting and copying operations added the learner
    verifies 349 / 343 tasks, and the same comparison gives -11.5 points, CI [-15.1, -8.2] ("Language test" below).
+7. **A learner that builds its own operations compounds in worlds made to have shared parts, and not on this benchmark.** In 24 new artificial worlds
+   it answers 25 of 48 hard queries once it has met their parts and one related task, and 0 of 48 without either; every other method, and
+   untrained search at 100,000 evaluations, answers 0. On the benchmark the same code reaches 7 new tasks beyond 100,000 untrained evaluations, 3 of
+   which survive stronger baselines, and related evidence still does not gain value with experience ("Self-built operations" below).
+8. **Best system so far:** the earlier learner and the new rule search sharing one budget of 5,000 verify 471 / 468 of 1,071 tasks, against 349 / 343
+   before and 361 / 361 for the same two searches without memory. The new search is engineering; self-built operations are 7 and 11 of these tasks.
 
 ## What each question got
 
@@ -34,6 +40,9 @@ outputs, used for scoring only.
 | new reach | 30 / 36 tasks solved at 5k evaluations stay unsolved by untrained search in the same language at 100k; most other gains are cheaper search (81 of 133 fall by 100k) | yes, small: 11 to 13% of what it solves |
 | better use of the same new evidence (compounding) | matched evidence, cycle 9: -11.9 points, CI [-15.4, -8.7]; frozen practice test: -4.2, CI [-8.2, -0.9] | no, the opposite |
 | the same after adding counting and copying operations | cycle 10: -11.5 points, CI [-15.1, -8.2]; -0.71 doublings of search saved, CI [-0.87, -0.56] | no, unchanged |
+| new reach through self-built operations | cycle 11: 7 of 899 new tasks beyond 100k untrained evaluations (registered bar 5); 3 survive 1,000,000 evaluations and two other baselines | yes, small |
+| compounding with self-built operations, benchmark | -1.3 points, CI [-3.2, +0.4]; -0.38 doublings, CI [-0.54, -0.23] | no |
+| the same in artificial worlds with shared parts | +52 points, CI [+33, +71]; 0 with parts of another world | yes, by design of the worlds |
 | finding the first solutions of a new concept | 4, 13, 14, 18 of 64 practice tasks solved at E = 0, 128, 512, 1,071 | yes |
 | learned writer or update rule beats the strongest fixed one | 4 tests, see below | no |
 | retention | every solved task solved again at 5k; within the evaluations first needed 96.7 / 96.4% | full budget yes; 98% goal narrowly missed (L1: 89.0%) |
@@ -174,6 +183,58 @@ of the main order, frozen, criteria registered, then tested on tasks 513-1,071 i
   keeps the first program that passes; it never asks which one will be more useful. This is one traced case, not a measured rate.
 - The other ten concepts kept their language. For them a ceiling is less likely now, but it was not tested.
 
+## Self-built operations (cycle 11)
+
+*Question.* Can the learner build operations from its own tasks and reuse them on different ones, and does it then compound?
+
+*How it works* (`swm2/sl/goals.py`, `rules.py`, `ops.py`). In many tasks the effect is plain and only the rule for which objects it applies to is missing. Trying the
+effect on one object at a time labels every object as acted on or not, so **a failed task becomes a labelled data set**. The learner constructs a rule
+that fits part of these labels, keeps it only if it holds on examples that were kept out, gives it a name and may use it inside later rules. It
+replaces an own rule when a wider one also explains the old evidence. All baselines get the same labels, the same rule search and the same budget.
+
+**On the benchmark** (559 later tasks in each of two orders, criteria registered first, 5,000 evaluations):
+
+| solved, main / shuffled | within 100 | within 5,000 | within 100,000 |
+|---|---|---|---|
+| no memory | 130 / 148 | 172 / 184 | 187 / 206 |
+| counts (strongest fixed learner before) | 163 / 178 | 183 / 195 | 190 / 208 |
+| counts + stored rules that worked | 168 / 185 | 180 / 199 | not run |
+| own operations | 173 / 185 | 185 / 201 | 194 / 212 |
+| own operations built from random labels | 168 / 185 | 180 / 199 | not run |
+
+- **New reach: small but real.** 7 new tasks are solved with a rule built from a failed other task and not by 100,000 untrained evaluations; I had
+  predicted fewer than 5. Afterwards I tried to explain them away: 1,000,000 evaluations solve 4 of them, building from the query alone 2, counts at
+  100,000 solve 4. **3 survive everything**, all about inside and outside. All three are right on the hidden outputs in at least one order.
+- **No claim against the strongest fixed learners:** +0.6 points over stored rules (CI [-0.3, +1.6]) and +0.7 over counts ([-0.5, +2.1]).
+- **It is not cheaper overall.** It solves with fewer evaluations (796 / 816 per task against 839 / 869 for counts) but building costs 864 / 924 more per task.
+- **No compounding** (table above). On the four unseen concepts every method solves the same 89 of 340, because untrained search has them within 49 evaluations.
+- *Why:* on tasks 1-512, rules built from ALL examples of a hard task solve only 1 of 43 other hard tasks. Most are patchworks of 13 or more symbols, a
+  sign that the language lacks the word the task needs. Rules that do recur are mostly simple enough for plain search.
+
+**One trace** (`ops_trace.json`). Task 33 of the main order fails: some objects move and others do not. From its labels the learner builds "not within the object of
+unique colour, and not that object itself", in effect *outside the container*. It used that rule directly in **21 later tasks, 20 of them right, in five
+concepts and with eight different actions**: moving, counting, removing, copying, growing, drawing lines and others, after a median of 2 evaluations.
+
+**In artificial worlds** (24 worlds, 48 queries, none seen before; hidden rules on three levels, each containing one of the level below):
+
+| right on hidden outputs, of 48 | no earlier tasks | 12 tasks on the parts | 12 tasks of another world |
+|---|---|---|---|
+| own operations, without a related task | 0 | 0 | 0 |
+| own operations, with one related task | 0 | **25** | 0 |
+| counts; counts + stored; random labels | 0 | 0 | 0 |
+
+- Untrained search at 100,000 evaluations: 0. The related task alone with 13 times as many candidate rules: 0. With the related task the learner gets 0, 1, 16 and 25 right
+  after 0, 4, 8 and 12 earlier tasks: **the same new evidence is worth more the more it already knows.**
+- When it owns the part a query needs it is right in 24 of 26 cases, otherwise in 1 of 22.
+- **What this does not show:** I wrote these worlds in the learner's own rule language, with shared parts on purpose. They prove that the mechanism can compound, not
+  that it does so on tasks nobody designed for it.
+
+**Trying old failures again (cycle 11b).** A failure was used once, when it happened, so a part learned later came too late. Keeping failures and trying them
+again is implemented and tested; its registered test on 30 more worlds is running, result to follow in `P8_LEDGER.md`.
+
+*Learned by the system:* the rules, their names, when to use them, and when to replace them. *Engineering:* the labels, the rule language, the search, the
+construction procedure and the test on kept-out examples.
+
 ## Limits
 
 - One benchmark and one task generator, plus generated worlds. No generality or state-of-the-art claim.
@@ -189,12 +250,12 @@ of the main order, frozen, criteria registered, then tested on tasks 513-1,071 i
 
 ## The experiment that would change the conclusion
 
-The cheap first step, a wider language, is done and did not change it (cycle 10). Adding more operations by hand would raise the number of solved tasks
-but is not expected to change how evidence is used. What is left is a learner that does more than reorder a search:
-- *The real test:* a learner that builds such operations itself from its solved tasks. The conclusion changes if operations it built solve tasks that 100k untrained
-  evaluations do not, on tasks other than those they came from, and if the contrast of cycles 9 and 10 is then above zero.
-- *A smaller lead from the trace:* keep searching a little after the first solution and store the program that would have helped most on earlier tasks. Untested.
-- *Design lesson from cycle 10:* choose tasks where untrained search solves few and the language allows many. Otherwise there is nothing left to learn.
+The experiment named here before, a learner that builds its own operations, is done (cycle 11). Its first condition is met narrowly (new reach), its second
+is not (compounding on the benchmark). The mechanism compounds when hard tasks share parts that plain search cannot find.
+- *The real test now:* a benchmark that nobody built for this learner and whose hard tasks do share parts. Whether one qualifies can be measured before any learner is
+  run: build rules from all examples of the hard tasks and count how many OTHER hard tasks they solve. Here it was 1 of 43. The conclusion
+  changes if a benchmark with a clearly higher count gives a compounding contrast above zero.
+- *What would not change it:* more tasks of this benchmark, or more hand-added operations. The latter solves more tasks and leaves less to learn.
 
 ## Checks
 
@@ -203,7 +264,9 @@ but is not expected to change how evidence is used. What is left is a learner th
   outputs, no task exceeds 5,000 evaluations, and outcome and cost match the first run on 1,071 of 1,071 tasks in both orders.
 - **Recount with counting and copying** (`recount_place.json`): 349 / 343 claimed solutions all fit, 342 / 336 are right on the hidden outputs, none is over budget, and
   both runs repeat exactly. The earlier language gives identical results on the changed solver code (1,071 of 1,071 in both orders).
-- **Tests:** 175 pass (`tests/swm2/sl`, `ws`, `ng`). They cover the guards on reserved sets and that a disabled fast path changes nothing.
+- **Recount of self-built operations** (`ops_recount.json`): 729 claimed solutions in both orders checked by a second evaluator that shares no code with the
+  first: none fails, 708 are right on the hidden outputs, none is over budget, no rule is used on the task it came from, and the replay is identical.
+- **Tests:** 185 pass (`tests/swm2/sl`, `ws`, `ng`). They cover the guards on reserved sets and that a disabled fast path changes nothing.
 - **Leaks:** no task ids, grids or keys in the committed files (checked against all 1,591 task ids).
 
 ## Reproduce
@@ -225,5 +288,9 @@ python p8_recount.py replay; python p8_recount.py check
 python p8_stream.py run --lang place --arms "counts tuned" --B 5000                              # language test
 python p8_lang.py none; python p8_lang.py interact; python p8_lang.py report; python p8_lang.py cautious; python p8_lang.py dilute
 python p8_recount.py replay --lang place; python p8_recount.py check --lang place
+python p8_ops.py cases; python p8_ops.py test; python p8_ops.py report; python p8_ops_recount.py           # self-built operations
+python p8_ops.py stress; python p8_ops.py combine; python p8_ops.py trace; python p8_ops.py explore
+python p8_ops_world.py run --lo 100 --hi 124 --tag test; python p8_ops_world.py parts --lo 100 --hi 124 --tag test
+python p8_ops_world.py retry --lo 200 --hi 230 --tag retry
 cd ../../.. && python -m pytest -q tests/swm2/sl tests/swm2/ws tests/swm2/ng
 ```
