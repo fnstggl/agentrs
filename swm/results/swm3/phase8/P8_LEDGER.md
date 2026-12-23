@@ -1245,3 +1245,4 @@ has met (the ladder inside that set), with the same search for the query. Same q
 
 *Outcomes so far (C9 repeat, C12 on the second set and the rescoring are still running).* **C11** Espresso, 396 queries: right with nothing 136, R 166, E 169, both 180:
 T(E) - T(0) = **-4.80 [-8.11, -1.71]**, clearly below zero; second set -1.31 [-3.68, 0.52]. **C12** Espresso, 263 queries: perfect memory 109, 121, 134, 148: +0.76 [-3.80, 5.65], not above zero.
+**C12** second set, 381 queries: perfect memory 178, 189, 193, 196: **-2.10 [-4.10, -0.26]**, below zero. So the prediction (not above zero in either set) holds; "positive only in circuits with a third step" does not (+8.8 [-3.4, 20.3] on Espresso, -4.2 [-8.3, 4.2] on the second set).
