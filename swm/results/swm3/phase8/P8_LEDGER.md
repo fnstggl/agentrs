@@ -1111,3 +1111,42 @@ again, and every retry is charged as building. Five development worlds: 9 of 10 
 - *Benchmark, exploration on tasks already seen:* solved 188 / 201 against 185 / 201 (+0.3 points [-0.8, +1.2], 10 gained, 7 lost); new tasks beyond 100,000 untrained
   evaluations 10 instead of 7, 9 of them right; building costs six times as much (4,360 / 5,017 evaluations per task). No claim.
 - *Never solved by any run:* 495 of 1,071 source tasks, 570 without the rule-search runs. (Cycle 10 said 572; its later cautious runs had solved two more.)
+
+## Cycle 12. Is there a real benchmark whose hard tasks share parts?
+
+Rule from the end of cycle 11: count, before running any learner, how many hard tasks are opened by a rule of ANOTHER hard task (ConceptARC-100: 1 of 43).
+Only design splits were opened for screening. ARC-AGI training tasks were not considered, because they may overlap with sealed seeds.
+
+**Candidate 1, OEIS** (oeis.org, CC BY-SA 4.0; "numbers n such that ..." read as sets of integers; `nums.py`, `p8_num.py`; 20,156 tasks, 1,500 for design, 11,656 set aside
+and never opened). Untrained search solves 9 of 1,500 at 20,000 evaluations, 18 at 100,000, 26 at 1,000,000. True sets of other hard tasks as parts open 27 of 1,482
+hard tasks (1.8%), many of them near-copies. Solving, naming the solutions and searching again reaches 21 with ten rounds of 100,000 (23 with counts
+only), **fewer than the 26 of one untrained search with the same total**. Rejected in this language and at this scale. Self-learning on OEIS does work at far
+larger scale (Gauthier and Urban, arXiv 2202.11908 and 2301.11479); this is not evidence against that.
+
+**Candidate 2, logic circuits** (`bools.py`, `setlearn.py`, `p8_circ.py`). A circuit is a set of input vectors, each output is one task: see for 75% of the vectors whether
+it is on, answer, get feedback on 12.5%, be scored on the hidden 12.5%. Language: the inputs, not, and, or, xor. The split of the vectors is the same for all
+outputs of a circuit. Sets: Espresso examples of UC Berkeley (42 circuits after removing copies, 14 for design with 208 outputs, 28 untouched with 396) and
+the multi-level circuits of LGSynth91 (55, 18 for design, 37 untouched). The learner of cycle 11 runs unchanged except that every arm, no memory included,
+may also build a rule from the query's own labels, because a query shows many. The builder was made faster; the benchmark run of cycle 11 replays identically (1,071 of 1,071, both orders).
+- *Reuse check:* 29 of 194 hard outputs (15%) are opened by another output of the same circuit, 0 by outputs of another circuit. By the old rule circuits qualify.
+- **The old rule is not enough.** Parts are shared in circles: output 0 is easy given output 1 and the reverse, and neither can be learned first. Of 65 design outputs solved only
+  with perfect parts, 8 need only parts that can be learned alone. New check, the **ladder**: start from what is learnable alone, give the TRUE
+  functions of that as parts, repeat. Espresso: 64 alone, 90 step by step (26 of 144 hard ones, 18%), 135 with all other outputs given. Third and later steps hold 8 outputs.
+- *Perfect shared terms* (the product terms of the other outputs as written in the files) do not help: 52 right against 59 without. Not pursued.
+- *Learner on the design circuits* (208 outputs, 2 orders, right on hidden vectors): no memory 59, counts 58.5, counts + stored 66, own operations 64, with retry 65, with retry from random labels 66.
+  Contrast T(E) - T(0) on 82 queries: 0.0 for counts + stored, -2.4 for own operations with retry. With 50% instead of 75% of the vectors visible memory gives nothing (43 without, 40 and 41 with). 75% was therefore chosen on design data.
+
+### Criteria, written before any run on the 28 Espresso and 37 multi-level test circuits
+
+*First attempt at each output, 5,000 evaluations plus building from own labels, right on hidden vectors, bootstrap over circuits. Three random orders.*
+- **C1 does memory help on a benchmark not built for it?** Counts + stored minus no memory: interval above zero. *Prediction: about +3 points, passes.*
+- **C2 against the strongest fixed learner.** Own operations with retry minus counts + stored: interval above zero or no claim. *Prediction: no claim.*
+- **C3 compounding (decides the conclusion).** Per query R = four random other outputs of the circuit, E = all remaining ones. T(E) - T(0) =
+  [right(E, R) - right(E)] - [right(R) - right(none)] for own operations with retry; up to 12 queries per circuit. Interval above zero or no claim.
+  *Prediction: about zero, no claim, because the ladder is short.*
+- **C4 is it the content?** Memory of the same circuit minus memory of another circuit's outputs moved to these inputs (E+R against X+R): interval above zero. *Prediction: passes.*
+- **C5 reach.** Outputs right with own operations + retry in at least two of three orders and wrong for no memory with 100,000 evaluations and 2,000 instead of 600 rules to build from. Bar: 5.
+  *Prediction: around 10.*
+- **C6 less evidence.** C1 and C2 with 50% visible. *Prediction: nothing.*
+- **Second set.** C1 and C2 on the 37 multi-level circuits, up to 24 neighbouring outputs each, one order.
+- All claimed answers are rescored from the raw files by code that shares nothing with the learner. The ladder of the test circuits is NOT computed before the runs.

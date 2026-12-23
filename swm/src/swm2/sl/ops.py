@@ -140,31 +140,37 @@ def grow(P: list, N: list, pool: list, max_and: int = 4, max_or: int = 4, beam: 
                 lits.append((f, z))
                 rows.append(q)
     X, sz = np.array(rows, dtype=np.float32), np.array([l[1] for l in lits])
+    asint = lambda b: int.from_bytes(np.packbits(b, bitorder="little").tobytes(), "little")
+    asbool = lambda v: np.unpackbits(np.frombuffer(v.to_bytes((len(y) + 7) // 8, "little"), dtype=np.uint8), bitorder="little")[:len(y)].astype(bool)
+    bitrows, ones = [asint(r) for r in rows], (1 << len(y)) - 1       # the same rows as Python integers, for fast single steps
     left, terms = y.copy(), []
     worth = math.log2(len(y) / y.sum()) + 1.0                       # bits saved per explained positive
     while left.any():
         if len(terms) == max_or:
             return None
-        states, best = [(np.ones(len(y), dtype=bool), (), 0)], None
+        states, best = [(ones, (), 0)], None
         for _ in range(max_and):
             new = {}
-            for cur, js, z in states:
+            for cur_, js, z in states:
+                cur = asbool(cur_)
                 p1, n1 = X @ (cur & left).astype(np.float32), X @ (cur & ~y).astype(np.float32)
                 tp, tn = float((cur & left).sum()), float((cur & ~y).sum())
                 with np.errstate(divide="ignore", invalid="ignore"):
                     prec = np.where(p1 > 0, np.log2(np.maximum(p1, 1e-9) / (p1 + n1 + 1e-9)), -np.inf)
                     sc = np.where(p1 > 0, p1 * (prec - math.log2(max(tp, 1e-9) / (tp + tn)) + 0.05), -np.inf) - 0.3 * sz
-                for j in np.argsort(-sc, kind="stable")[:beam]:
-                    if not np.isfinite(sc[j]) or j in js or (n1[j] == tn and js):
+                top = np.argsort(-sc, kind="stable")[:beam]
+                ln = z + sz[top] + (1 if js else 0)
+                gain = p1[top] * worth - (bits * ln).astype(np.float32)
+                val = p1[top] * np.maximum(prec[top], -99) + p1[top] * worth - (0.3 * ln).astype(np.float32)       # those without positives are skipped below
+                for j, scj, nj, z2, g, vj in zip(top.tolist(), sc[top].tolist(), n1[top].tolist(), ln.tolist(), gain.tolist(), val.tolist()):
+                    if scj == -math.inf or j in js or (nj == tn and js):
                         continue
-                    c2 = cur & (X[j] > 0)
-                    k2, z2 = c2.tobytes(), z + lits[j][1] + (1 if js else 0)
-                    if n1[j] == 0:
-                        g = p1[j] * worth - bits * z2
+                    c2 = cur_ & bitrows[j]
+                    if nj == 0:
                         if best is None or g > best[0]:
-                            best = (g, c2, js + (int(j),))
-                    elif k2 not in new or new[k2][0] < float(sc[j]):
-                        new[k2] = (float(p1[j] * prec[j] + p1[j] * worth - 0.3 * z2), c2, js + (int(j),), z2)
+                            best = (g, c2, js + (j,))
+                    elif c2 not in new or new[c2][0] < scj:
+                        new[c2] = (vj, c2, js + (j,), z2)
             states = [(c, js, z) for _, c, js, z in sorted(new.values(), key=lambda q: -q[0])[:beam]]
             if not states:
                 break
@@ -174,7 +180,7 @@ def grow(P: list, N: list, pool: list, max_and: int = 4, max_or: int = 4, beam: 
         for j in best[2][1:]:
             e = ("and", e, lits[j][0])
         terms.append(e)
-        left &= ~best[1]
+        left &= ~asbool(best[1])
     e = terms[0]
     for t in terms[1:]:
         e = ("or", e, t)
@@ -209,7 +215,8 @@ class OpsLearner:
     """store / build / revise switch the parts on; with all off this is the count learner, with count_a = None the untrained search."""
 
     def __init__(self, count_a: float | None = 0.25, store=False, build=False, revise=True, tau: float = 0.25, pool: int = 600, permute: int | None = None,
-                 max_ops: int = 200, retry: int = 0):
+                 max_ops: int = 200, retry: int = 0, domain=R):
+        self.R = domain                          # the rule language: rules.py, or a sets.Domain
         self.count_a, self.store, self.do_build, self.do_revise, self.tau, self.pool = count_a, store, build, revise, tau, pool
         self.permute = permute                   # control: build from labels moved to random objects
         self.max_ops, self.retry = max_ops, retry
@@ -226,7 +233,7 @@ class OpsLearner:
         return {n: o.expr for n, o in self.ops.items()}
 
     def weights(self, f) -> dict:
-        w0 = {**R.INNATE}
+        w0 = {**self.R.INNATE}
         if self.count_a is None or not self.mem:
             return w0
         F = np.array(self.F)
@@ -237,11 +244,11 @@ class OpsLearner:
         for w, (_, c) in zip(k.tolist(), self.mem):
             for n, m in c.items():
                 ev[n] = ev.get(n, 0.0) + w * m
-        ps = list(R.ATOMS) + R.UNARY + R.BINARY + list(self.ops)
-        p = np.array([math.exp(w0.get(n, 0.0) + (1.5 if n in R.ATOMS or n in self.ops else 0.0)) for n in ps])
+        ps = list(self.R.ATOMS) + self.R.UNARY + self.R.BINARY + list(self.ops)
+        p = np.array([math.exp(w0.get(n, 0.0) + (1.5 if n in self.R.ATOMS or n in self.ops else 0.0)) for n in ps])
         e = np.array([ev.get(n, 0.0) for n in ps])
         q = (e + self.count_a * p / p.sum()) / (e.sum() + self.count_a)
-        return {n: float(math.log(x)) - (1.5 if n in R.ATOMS or n in self.ops else 0.0) for n, x in zip(ps, q)}       # costs() adds the 1.5 back
+        return {n: float(math.log(x)) - (1.5 if n in self.R.ATOMS or n in self.ops else 0.0) for n, x in zip(ps, q)}       # costs() adds the 1.5 back
 
     # ---- solving
     def solve(self, c: Case, budget: int) -> Out:
@@ -250,7 +257,7 @@ class OpsLearner:
             A.evals = 0
             return A
         segs, xs, nd = sorted({g.seg for g in c.goals}), c.demo_in + c.test_in, len(c.demo_in)
-        views = [R.View(x, s) for s in segs for x in xs]
+        views = [self.R.View(x, s) for s in segs for x in xs]
         off, names, AV = {s: i * len(xs) for i, s in enumerate(segs)}, self.names, {}
 
         def hit(e, vals, ev) -> bool:
@@ -265,10 +272,10 @@ class OpsLearner:
                 if L is None:
                     continue
                 if g.seg not in AV:
-                    AV[g.seg] = [R.View(x, g.seg) for x, _ in c.pairs]
+                    AV[g.seg] = [self.R.View(x, g.seg) for x, _ in c.pairs]
                 ss = []
                 for V, l in zip(AV[g.seg], L):
-                    ss.append(R.value(e, V, names))
+                    ss.append(self.R.value(e, V, names))
                     if not fits(g, ss[-1], l):
                         break
                 else:
@@ -278,7 +285,7 @@ class OpsLearner:
                         A.preds = [produce(g, x, vals[o + nd + i]) for i, x in enumerate(c.test_in)]
                         return True
             return False
-        R.search(views, R.costs(self.weights(c.feats), names), names, budget, hit)
+        self.R.search(views, self.R.costs(self.weights(c.feats), names), names, budget, hit)
         return A
 
     # ---- learning
@@ -288,10 +295,10 @@ class OpsLearner:
         if self.count_a is None:
             return done
         if A.solved:
-            for s in set(R.symbols(A.expr)) & set(self.ops):
+            for s in set(self.R.symbols(A.expr)) & set(self.ops):
                 self.ops[s].uses += 1
             self.mem.append((c.feats, self._count(A.expr)))
-            if self.store and len(R.symbols(A.expr)) > 1:
+            if self.store and len(self.R.symbols(A.expr)) > 1:
                 lab = [(x, l) for (x, _), l in zip(c.pairs, c.alt[c.goals.index(A.goal)])]
                 done = self._adopt(A.expr, c, "solved", None if A.goal.kind == "tally" else (A.goal.seg, lab))
         elif self.do_build:
@@ -323,7 +330,7 @@ class OpsLearner:
         """A rule from the labels of a failed task: fitted on the demonstrations and five sevenths of the supports, kept only if it holds on the rest."""
         cand, names = [], self.names
         k = len(c.demo_in) + len(c.pairs) * 5 // 7
-        W = {n: v for n, v in R.costs(self.weights(c.feats), names).items() if n not in ("and", "or", "not")}
+        W = {n: v for n, v in self.R.costs(self.weights(c.feats), names).items() if n not in ("and", "or", "not")}
         seen: set = set()
         for g, L in zip(c.goals, c.alt):
             if L is None or g.kind == "tally":
@@ -336,12 +343,12 @@ class OpsLearner:
             xs = c.demo_in + [x for x, _ in c.pairs]
             if self.permute is not None:
                 lab = self._permuted(lab, xs, g.seg, len(self.F))
-            views, pool = [R.View(x, g.seg) for x in xs[:k]], []
-            n, _ = R.search(views, W, names, self.pool, lambda e, v, ev: pool.append((e, v, len(R.symbols(e)))))       # W has no connectives: grow adds them
+            views, pool = [self.R.View(x, g.seg) for x in xs[:k]], []
+            n, _ = self.R.search(views, W, names, self.pool, lambda e, v, ev: pool.append((e, v, len(self.R.symbols(e)))))       # W has no connectives: grow adds them
             self.build_evals += n * k // len(c.demo_in)                  # one evaluation = one rule on three pairs, as in solving
             e = grow([l[0] for l in lab[:k]], [l[1] for l in lab[:k]], pool)
-            if e is not None and all(fits(g, R.value(e, R.View(x, g.seg), names), l) for x, l in zip(xs[k:], lab[k:])):
-                cand.append((R.size(e, names), len(cand), e, (g.seg, list(zip(xs, lab)))))
+            if e is not None and all(fits(g, self.R.value(e, self.R.View(x, g.seg), names), l) for x, l in zip(xs[k:], lab[k:])):
+                cand.append((self.R.size(e, names), len(cand), e, (g.seg, list(zip(xs, lab)))))
         if not cand:
             return {}
         _, _, e, ep = min(cand, key=lambda z: z[:2])
@@ -360,21 +367,21 @@ class OpsLearner:
 
     def _adopt(self, e, c: Case, how: str, episode) -> dict:
         names = self.names
-        full = repr(R.expand(e, names))
+        full = repr(self.R.expand(e, names))
         for o in self.ops.values():
-            if repr(R.expand(o.expr, names)) == full:
+            if repr(self.R.expand(o.expr, names)) == full:
                 self.mem.append((c.feats, {o.name: 1}))
                 return {"known": o.name}
-        parents = [s for s in dict.fromkeys(R.symbols(e)) if s in self.ops]
+        parents = [s for s in dict.fromkeys(self.R.symbols(e)) if s in self.ops]
         if self.do_revise and episode is not None:
             for s in parents:
                 o = self.ops[s]
-                if o.episodes and e != (s,) and all((lambda v: not v & l[1] and not l[0] & ~v)(R.value(e, R.View(x, sg), names)) for sg, xs in o.episodes for x, l in xs):
+                if o.episodes and e != (s,) and all((lambda v: not v & l[1] and not l[0] & ~v)(self.R.value(e, self.R.View(x, sg), names)) for sg, xs in o.episodes for x, l in xs):
                     new, old = _inline(e, s, o.expr), o.expr
                     for q in self.ops.values():                                   # rules built on the old version keep the old meaning
                         if q is not o:
                             q.expr = _inline(q.expr, s, old)
-                    self.log.append({"revised": s, "from": repr(R.expand(o.expr, names)), "to": full, "at": len(self.F), "why": how})
+                    self.log.append({"revised": s, "from": repr(self.R.expand(o.expr, names)), "to": full, "at": len(self.F), "why": how})
                     o.expr, o.version = new, o.version + 1
                     o.episodes = (o.episodes + [episode])[-2:]
                     self.mem.append((c.feats, {s: 1}))
