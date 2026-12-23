@@ -1231,3 +1231,14 @@ Of the replayed streams of the first runs all but 4 were identical (560 replayed
 below it could read each other's value. No claimed answer was wrong (0 misfits in all recounts), but a run could be influenced by another one. The table now belongs to one call. The engine
 of cycles 1 to 11 (`rules.py`) has no such table; the ladder checks make a new table per output, and the OEIS search ran one learner per process and never revised a rule, so both are unaffected. Runs on design circuits were not repeated. **All streams and compounding runs of the test circuits are repeated with the corrected code, criteria unchanged;
 the numbers above are kept as a record and are superseded by the table at the end of this cycle.** C9 as first run: +0.34 [-2.03, 2.78] (own operations with retry), -1.09 [-2.70, 0.47] (counts + stored).
+
+### C12, registered while C11 on Espresso and the repeat of C9 were running: is it the learner or the benchmark?
+
+Seen when this was written: the repeated runs of C1 to C7, C10 and C11 on the multi-level circuits (-1.31 [-3.68, 0.52]).
+If related evidence never gains value with experience, either the learner fails to use what it has met or these circuits give nothing to gain. A **privileged control**
+separates the two: a *perfect memory* that knows the TRUE function of every output it has met, provided that output can be learned step by step from the others it
+has met (the ladder inside that set), with the same search for the query. Same queries as C3 and C7, same R and E.
+
+- **C12** T(E) - T(0) of the perfect memory. Interval above zero: the circuits allow compounding and the learner misses it. Otherwise: even a learner that
+  remembers and generalises every reachable part perfectly would not compound in this test, and no change to the learner can alter the conclusion here.
+  *Prediction: not above zero in either set (between -6 and +2); positive only in circuits with a third step.*

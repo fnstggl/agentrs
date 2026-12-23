@@ -442,6 +442,91 @@ def ladder(a):
     (RES / f"circ_ladder_{a.set}{'_test' if a.split == 'test' else ''}.json").write_text(json.dumps(res, indent=1))
 
 
+def gain(a):
+    """Does the ladder say where memory pays? Per circuit: share of outputs that become reachable after the first step of the ladder against the gain of
+    a learner over no memory (runs `tag`), rank correlation with a one-sided permutation test; and T(E) - T(0) (runs `tag`_cells) with and without a ladder."""
+    from p8_frozen import cboot
+    A = json.loads((RES / f"circ_ladder_{a.set}{'_test' if a.split == 'test' else ''}.json").read_text())["steps per circuit"]
+    v, n = {}, {}
+    for r in map(json.loads, (OUT / f"stream_{a.tag}.jsonl").open()):
+        v.setdefault(r["arm"], {}).setdefault(r["name"], []).append(sum(x["right"] for x in r["rows"]))
+        n[r["name"]] = len(r["rows"])
+    ks = sorted(A)
+    room = np.array([sum(A[k][1:]) / n[k] for k in ks])
+    rank = lambda x: np.array([np.mean((x < z) + 0.5 * (x == z)) for z in x])
+    rho = lambda x, y: float(np.corrcoef(rank(x), rank(y))[0, 1])
+    parts = {"without a ladder": room == 0, "with a ladder": room > 0, "with a third step": np.array([sum(A[k][2:]) > 0 for k in ks])}
+    res = {"circuits, outputs": {q: [int(s.sum()), sum(n[k] for k, t in zip(ks, s) if t)] for q, s in parts.items()}, "gain over no memory": {}, "T(E) - T(0)": {}}
+    for m in [m for m in ARMS if m in v and m != "no memory"]:
+        d = np.array([np.mean(v[m][k]) - np.mean(v["no memory"][k]) for k in ks])
+        g, rng = d / [n[k] for k in ks], np.random.default_rng(0)
+        r = rho(room, g)
+        res["gain over no memory"][m] = {"rank correlation": round(r, 2), "p, one-sided": round((1 + sum(rho(room, rng.permutation(g)) >= r - 1e-9 for _ in range(9999))) / 10000, 4),
+                                         "outputs gained": {q: round(float(d[s].sum()), 1) for q, s in parts.items()}}
+        print(f"{m:45s}", res["gain over no memory"][m])
+    f = OUT / f"cells_{a.tag}_cells.jsonl"
+    rows = list(map(json.loads, f.open())) if f.exists() else []
+    for m in [m for m in ARMS if any(r["arm"] == m for r in rows)]:
+        for q, s in parts.items():
+            on = {k for k, t in zip(ks, s) if t}
+            c = {(r["name"], r["q"]): {k: int(x["right"]) for k, x in r["cells"].items()} for r in rows if r["arm"] == m and r["name"] in on}
+            res["T(E) - T(0)"].setdefault(m, {})[q] = [len(c), cboot({k: x["E+R"] - x["E"] - x["R"] + x["none"] for k, x in c.items()}, {k: k[0] for k in c})]
+        print(f"{m:45s}", res["T(E) - T(0)"][m])
+    if a.split == "test":
+        (RES / f"circ_{a.tag}_gain.json").write_text(json.dumps(res, indent=1))
+
+
+def _ideal(j):
+    """PRIVILEGED control. The queries of one circuit as in `_cells`, but the memory is perfect: of the outputs it has met it knows the TRUE function of every one
+    that can be learned step by step from the others it has met (the ladder inside that set). Cells: nothing, R, E, both."""
+    name, qs = j
+    n, memo = len(cases(name, _G["frac"])[1]), {}
+
+    def right(i, have):
+        k = (i, tuple(sorted(have)))
+        if k not in memo:
+            memo[k] = _ladder((name, i, k[1]))[2]
+        return memo[k]
+
+    def learned(met):
+        K = set()
+        while new := {i for i in met if i not in K and right(i, K)}:
+            K |= new
+        return K
+    out = []
+    for q in qs:
+        order = [int(i) for i in np.random.default_rng([32, q]).permutation(n) if i != q]
+        R_, E_ = order[:RELATED], order[RELATED:]
+        K = {"none": set(), "R": learned(R_), "E": learned(E_), "E+R": learned(order)}
+        out.append({"name": name, "q": q, "arm": "perfect memory", "cells": {c: {"right": right(q, k), "known": len(k)} for c, k in K.items()}})
+    return out
+
+
+def ideal(a):
+    """Could any learner with this search compound here? T(E) - T(0) of a perfect memory on the queries of the runs `tag`_cells."""
+    from p8_frozen import cboot
+    d, _G["frac"] = split(a.split, a.set), a.frac
+    _G["d"], ks, J = d, sorted(d), []
+    for i, k in enumerate(ks):                                     # the same queries as in `run`
+        n = len(circuit(k)[1])
+        if n > 1:
+            J.append((k, [int(q) for q in np.random.default_rng([33, i]).permutation(n)[:a.queries]]))
+    with mp.get_context("fork").Pool(a.workers) as p:
+        rows = [r for x in p.imap_unordered(_ideal, sorted(J, key=lambda j: -len(circuit(j[0])[1])), chunksize=1) for r in x]
+    c = {(r["name"], r["q"]): {k: int(x["right"]) for k, x in r["cells"].items()} for r in rows}
+    A = json.loads((RES / f"circ_ladder_{a.set}{'_test' if a.split == 'test' else ''}.json").read_text())["steps per circuit"]
+    res = {"queries": len(c), "circuits": len({k[0] for k in c}), "right": {m: sum(x[m] for x in c.values()) for m in ("none", "R", "E", "E+R")},
+           "needs both": sum(x["E+R"] and not x["E"] and not x["R"] for x in c.values()), "T(E) - T(0)": {}}
+    for q, f in (("all", lambda k: True), ("without a ladder", lambda k: sum(A[k][1:]) == 0), ("with a ladder", lambda k: sum(A[k][1:]) > 0), ("with a third step", lambda k: sum(A[k][2:]) > 0)):
+        z = {k: x["E+R"] - x["E"] - x["R"] + x["none"] for k, x in c.items() if f(k[0])}
+        res["T(E) - T(0)"][q] = [len(z), cboot(z, {k: k[0] for k in z})]
+    print(json.dumps(res))
+    with (OUT / f"ideal_{a.tag}.jsonl").open("w") as f:
+        f.writelines(json.dumps(r) + "\n" for r in rows)
+    if a.split == "test":
+        (RES / f"circ_{a.tag}_ideal.json").write_text(json.dumps(res, indent=1))
+
+
 def report(a):
     from p8_frozen import cboot
     rows = [json.loads(l) for l in (OUT / f"cells_{a.tag}.jsonl").open()]
@@ -471,7 +556,7 @@ def report(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("data", "screen", "ladder", "stream", "stream_report", "reach", "layers", "run", "report", "again"))
+    ap.add_argument("cmd", choices=("data", "screen", "ladder", "stream", "stream_report", "reach", "layers", "gain", "ideal", "run", "report", "again"))
     ap.add_argument("--B", type=int, default=0, help="evaluations; 5,000, for screen 100,000")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--split", default="design")
@@ -487,4 +572,4 @@ if __name__ == "__main__":
     ap.add_argument("--first", type=int, default=0)
     a = ap.parse_args()
     a.B = a.B or (100000 if a.cmd == "screen" else 5000)
-    {"data": lambda a: make_ml() if a.set == "ml" else make_data(), "screen": screen, "ladder": ladder, "stream": stream, "stream_report": stream_report, "reach": reach, "layers": layers, "run": run, "report": report, "again": again}[a.cmd](a)
+    {"data": lambda a: make_ml() if a.set == "ml" else make_data(), "screen": screen, "ladder": ladder, "stream": stream, "stream_report": stream_report, "reach": reach, "layers": layers, "gain": gain, "ideal": ideal, "run": run, "report": report, "again": again}[a.cmd](a)
