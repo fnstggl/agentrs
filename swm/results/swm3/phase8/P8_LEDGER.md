@@ -1198,3 +1198,19 @@ No memory with 100,000 evaluations and 2,000 rules to build from: 138.
 
 - `amd` alone gives 6.3 of the 8.3 outputs own operations gain over stored solutions; it is the circuit with the deepest ladder (4, 5, 6, 6, 3 outputs per step). `pope.rom` loses 4 to memory.
 - Random labels give 144.3, 11.7 fewer than true labels (+2.95 [0.36, 6.83]): the content of the built rules matters.
+
+### Outcome of C10 and of the streams of the second set
+
+Right on hidden vectors; "kept" = share of the answers right without memory that are still right.
+
+| | Espresso, 396 outputs, 3 orders | kept | multi-level, 620 outputs, 1 order | kept |
+|---|---|---|---|---|
+| no memory | 136 | | 261 | |
+| counts + stored | 147.7 | 91.7% | 278 | 97.3% |
+| own operations with retry | 156.0 | 89.5% | 276 | 96.6% |
+| counts + stored, plain first | 158.3 | **99.5%** | 284 | **100%** |
+| own operations with retry, plain first | **167.0** | **99.3%** | 284 | **100%** |
+
+- **C10 (a) passes in both sets. (b)** Espresso +2.69 [1.02, 4.61] and +2.78 [0.32, 5.49], above zero; multi-level +0.97 [-0.17, 2.59] and +1.29 [0.0, 2.9], no claim. As predicted.
+- Against no memory the changed learners gain +5.6 [3.1, 9.1] and +7.8 [3.9, 13.0] on Espresso, +3.7 [1.6, 6.3] and +3.7 [1.8, 6.0] on the second set.
+- **Second set, C1:** counts + stored minus no memory +2.74 [0.0, 5.79]: touches zero, no claim. **C2:** -0.32 [-1.18, 0.33], no claim. Self-built operations add nothing there.
