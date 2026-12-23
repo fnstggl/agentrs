@@ -1246,3 +1246,33 @@ has met (the ladder inside that set), with the same search for the query. Same q
 *Outcomes so far (C9 repeat, C12 on the second set and the rescoring are still running).* **C11** Espresso, 396 queries: right with nothing 136, R 166, E 169, both 180:
 T(E) - T(0) = **-4.80 [-8.11, -1.71]**, clearly below zero; second set -1.31 [-3.68, 0.52]. **C12** Espresso, 263 queries: perfect memory 109, 121, 134, 148: +0.76 [-3.80, 5.65], not above zero.
 **C12** second set, 381 queries: perfect memory 178, 189, 193, 196: **-2.10 [-4.10, -0.26]**, below zero. So the prediction (not above zero in either set) holds; "positive only in circuits with a third step" does not (+8.8 [-3.4, 20.3] on Espresso, -4.2 [-8.3, 4.2] on the second set).
+
+### Final results of cycle 12 (corrected code; these supersede every circuit number above)
+
+Repeating everything changed 46 of 4,689 stored records, nearly all in details (which rule was stored, how many evaluations), and 5 of 30,688 "solved" or "right" outcomes. All five are in C9; two of them are
+right answers that became wrong, in cells that cancel. No contrast and no verdict changed.
+
+| criterion | result (points, 95% interval over circuits) | verdict | prediction |
+|---|---|---|---|
+| C1 memory helps: counts + stored minus none, Espresso | +2.95 [1.27, 5.21] | passes | right |
+| C1 second set | +2.74 [0.0, 5.79] | no claim | (none written) |
+| C2 own operations with retry minus counts + stored, Espresso / second set | +2.10 [-1.20, 6.38] / -0.32 [-1.18, 0.33] | no claim | right |
+| C3 T(E) - T(0), Espresso, 263 queries | +1.52 [-2.56, 5.74] (counts + stored +2.66 [-0.40, 6.50]) | no claim | right |
+| C4 same circuit minus other circuit | +6.46 [2.26, 10.69] | passes | right |
+| C5 new reach against 100,000 evaluations | 29 outputs in 11 circuits (counts + stored 17, random labels 15; plain first 26 and 20) | passes (bar 5) | too low (10) |
+| C6 half visible: C1 / C2 | +2.53 [-0.51, 6.11] / +3.11 [0.57, 7.12], +1.43 [0.31, 2.75] without `amd` | no claim / passes | **wrong** (nothing) |
+| **C7 T(E) - T(0), 37 new circuits, 381 queries (decides)** | **-2.36 [-5.31, 0.25]** (counts + stored -2.36 [-5.57, 0.52]) | no claim | right verdict, wrong sign |
+| C8 ladder predicts the gain, second set | rank correlation 0.72, p = 0.0001 | passes | right |
+| C9 T(E) - T(0), Espresso, 396 queries, 3 draws | +0.34 [-2.03, 2.78] (counts + stored -1.09 [-2.70, 0.47]); eight circuits with a third step +2.75 [-3.19, 8.77] | no claim | verdict right, sizes too high (+1.5 and +5) |
+| C10 (a) at least 98% kept | 99.5 / 99.3% on Espresso, 100 / 100% on the second set | passes | right |
+| C10 (b) against the same learner without the change | Espresso +2.69 [1.02, 4.61] / +2.78 [0.32, 5.49]; second set +0.97 [-0.17, 2.59] / +1.29 [0.0, 2.93] | passes / no claim | right |
+| **C11 T(E) - T(0), corrected learner** | second set **-1.31 [-3.68, 0.52]**; Espresso **-4.80 [-8.11, -1.71]** | no claim | right |
+| C12 T(E) - T(0) of a perfect memory (privileged) | Espresso +0.76 [-3.80, 5.65]; second set **-2.10 [-4.10, -0.26]** | not above zero | right on the verdict; wrong that circuits with a third step are positive (+8.8 [-3.4, 20.3] and -4.2 [-8.3, 4.2]) |
+
+- **C8 in outputs.** Second set: memory gains 21 (own operations) in the 13 circuits with a ladder and loses 6 in the 24 without. With the corrected learner +22 and +1; on Espresso
+  +28.7 of 228 outputs in the 15 circuits with a ladder and +2.3 of 168 in the 13 without. The ladder check costs minutes, needs no learner run, and says where memory will pay.
+  It does not say that learning compounds: in circuits with a ladder T(E) - T(0) is -0.8 [-5.9, 3.5] on the second set.
+- **C12 reading.** A perfect memory of everything reachable gains 39 of 263 and 18 of 381 queries over no memory, but the four related outputs are not worth more to it once it knows the rest. Queries that need both: 8 and 2. The control was checked against the
+  ladder: in all 29 circuits whose outputs were all queried its first step has the same number of right answers.
+- **Interference.** Corrected learner, Espresso: 9 of 396 queries are right with R alone and wrong with E and with both (4 unsolved, 5 answered wrong). The perfect memory is right on 6 of the 7 it was asked. This is a fault of the learner, worth at most about 2.3 points of the contrast.
+- **Lesson for choosing benchmarks.** Neither the reuse check of cycle 11 nor the ladder says whether learning can compound; the ladder says where memory pays. The contrast of the perfect memory does, and it needs no learner run.

@@ -1,6 +1,6 @@
 # Phase 8 summary: can experience teach SWM to extract, revise and reuse structure?
 
-Development data only (ConceptARC-100 EXPERIENCE, EVAL_B, EVAL_C, TARGET_STREAM, and generated worlds). VAL_B, VAL_C, every
+Development data only (ConceptARC-100 EXPERIENCE, EVAL_B, EVAL_C, TARGET_STREAM, generated worlds, and public logic circuits). VAL_B, VAL_C, every
 guard and amendment V are untouched. API spend in this phase: **$0** (session total $90.77 of the $146 cap). Every prediction,
 falsifier, outcome and decision, including my own errors, is in `P8_LEDGER.md`. *Verified* means that a program found by the
 learner also passes the task's alternative examples, which is permitted practice feedback. *Right* means right on hidden test
@@ -29,6 +29,10 @@ outputs, used for scoring only.
    which survive stronger baselines, and related evidence still does not gain value with experience ("Self-built operations" below).
 8. **Best system so far:** the earlier learner and the new rule search sharing one budget of 5,000 verify 471 / 468 of 1,071 tasks, against 349 / 343
    before and 361 / 361 for the same two searches without memory. The new search is engineering; self-built operations are 7 and 11 of these tasks.
+9. **On a public benchmark nobody built for this learner, logic circuits, memory helps and learning still does not compound.** On 28 unseen circuits the
+   learner answers 167 of 396 tasks against 136 without memory and 138 for untrained search at 20 times the budget; on 37 further circuits 284 of 620 against 261. It keeps at least
+   99.3% of the answers it would have without memory. Related tasks are worth less to an experienced learner there, not more (-4.8 points, CI [-8.1, -1.7], and -1.3, CI [-3.7, +0.5]). A memory that knows every learnable part
+   perfectly does not compound either (+0.8, CI [-3.8, +5.7], and -2.1, CI [-4.1, -0.3]), so this benchmark leaves little to gain ("Real benchmark" below).
 
 ## What each question got
 
@@ -43,6 +47,8 @@ outputs, used for scoring only.
 | new reach through self-built operations | cycle 11: 7 of 899 new tasks beyond 100k untrained evaluations (registered bar 5); 3 survive 1,000,000 evaluations and two other baselines | yes, small |
 | compounding with self-built operations, benchmark | -1.3 points, CI [-3.2, +0.4]; -0.38 doublings, CI [-0.54, -0.23] | no |
 | the same in artificial worlds with shared parts | +52 points, CI [+33, +71]; repeated on 30 other worlds: +70, CI [+57, +83]; 0 with parts of another world | yes, by design of the worlds |
+| memory on a benchmark not built for it (logic circuits) | cycle 12: +7.8 points, CI [+3.9, +13.0], on 28 circuits; +3.7, CI [+1.8, +6.0], on 37 others (corrected learner) | yes |
+| compounding there | cycle 12, deciding test on 37 new circuits: -2.4 points, CI [-5.3, +0.3]; corrected learner -1.3, CI [-3.7, +0.5], and on Espresso -4.8, CI [-8.1, -1.7] | no |
 | finding the first solutions of a new concept | 4, 13, 14, 18 of 64 practice tasks solved at E = 0, 128, 512, 1,071 | yes |
 | learned writer or update rule beats the strongest fixed one | 4 tests, see below | no |
 | retention | every solved task solved again at 5k; within the evaluations first needed 96.7 / 96.4% | full budget yes; 98% goal narrowly missed (L1: 89.0%) |
@@ -54,8 +60,8 @@ outputs, used for scoring only.
 | 10 points more on unfamiliar tasks at fixed compute | against the same learner without experience: **yes**, +13.0 points, CI [+6.9, +20.8]. Against L1: **no**, both get 11 of 40 on EVAL_C at 5k; on the source stream +6.3 / +7.4 points |
 | 30% less compute at matched performance | on unseen concepts 1k evaluations with experience (118 right) beat 5k without (76), not counting the cost of the experience. Against L1 on the stream: 22% fewer evaluations, 37 / 46% less CPU time, with more tasks solved. **Partly** |
 | 30% fewer practice examples | 128 earlier tasks and no practice (76) beat 16 practice tasks and no experience (70). **Yes against no experience**; relevant practice adds nothing after 512 tasks |
-| 98% retention | 100% at 5k; 96.7 / 96.4% within the evaluations first needed. **No on the strict version** |
-| learning becomes more efficient with experience | **No** (cycle 9) |
+| 98% retention | 100% at 5k; 96.7 / 96.4% within the evaluations first needed. **No on the strict version**. On logic circuits, answers right without memory that stay right with it: 89.5 to 97.3% before and **99.3 to 100%** after a change made on design circuits |
+| learning becomes more efficient with experience | **No** (cycles 9 to 12) |
 
 ## The best learner and where its gain comes from
 
@@ -238,9 +244,62 @@ seen) retry changes little: 188 / 201 against 185 / 201 solved, 10 instead of 7 
 *Learned by the system:* the rules, their names, when to use them, and when to replace them. *Engineering:* the labels, the rule language, the search, the
 construction procedure and the test on kept-out examples.
 
+## Real benchmark: logic circuits (cycle 12)
+
+*Question.* Is there a public benchmark, not built for this learner, whose hard tasks share parts, and does the learner compound there?
+
+*Search.* The number sequences of OEIS were screened first and rejected: perfect parts from other hard tasks open only 27 of 1,482 hard ones (1.8%). Logic circuits
+qualified (29 of 194, 15%): the Espresso examples of UC Berkeley and the multi-level circuits of LGSynth91. One output of a circuit is one task: see it for 75% of the input vectors,
+give a rule, get feedback on 12.5%, be scored on the hidden 12.5%. The learner of cycle 11 runs unchanged except that every arm, no memory included, may also build a rule from the
+task's own labels. Everything was designed on 32 circuits; the 65 test circuits were untouched and the criteria were written first.
+
+| right on hidden vectors | Espresso, 28 circuits, 396 tasks, 3 orders | kept | second set, 37 circuits, 620 tasks | kept |
+|---|---|---|---|---|
+| no memory | 136 | | 261 | |
+| no memory, 20 times the budget | 138 | | not run | |
+| counts + stored rules (strongest fixed learner) | 147.7 | 91.7% | 278 | 97.3% |
+| own operations, old failures tried again | 156.0 | 89.5% | 276 | 96.6% |
+| the same from random labels | 144.3 | 90.4% | not run | |
+| counts + stored, plain first | 158.3 | 99.5% | 284 | 100% |
+| **own operations, plain first** | **167.0** | **99.3%** | **284** | **100%** |
+
+*Kept* = share of the answers right without memory that are still right with it.
+
+- **Memory helps on a benchmark nobody built for it.** Best learner minus no memory: +7.8 points [3.9, 13.0] and +3.7 [1.8, 6.0]. It is the content that helps: memory of another
+  circuit is worth 6.5 points less [2.3, 10.7] (measured before the change below).
+- **New reach.** 26 of the 396 Espresso outputs are right in at least two of three orders and wrong for untrained search with 20 times the evaluations and more rules to build from (29 before the change below).
+- **Memory first cost answers; that is fixed.** Rules built from own parts fitted all visible labels and were wrong on hidden ones. Now the learner first builds exactly what it would build
+  without memory and uses own rules only if that fails. This is engineering, designed on the design circuits. It reaches the 98% goal in both sets and gains 2.8 points on Espresso [0.3, 5.5].
+- **No claim for self-built operations against stored solutions:** +2.1 points [-1.2, 6.4] on Espresso, mostly from one circuit, and -0.3 [-1.2, 0.3] on the second set.
+- **Learning does not compound here either.** The four related tasks are other outputs of the same circuit; the experience is the rest of that circuit. How much more they are worth with experience than without:
+
+| points, 95% interval | Espresso | second set |
+|---|---|---|
+| first learner | +1.5 [-2.6, 5.7]; three new draws: +0.3 [-2.0, 2.8] | -2.4 [-5.3, 0.3] (the deciding test) |
+| corrected learner (plain first) | **-4.8 [-8.1, -1.7]** | -1.3 [-3.7, 0.5] |
+| perfect memory (privileged control) | +0.8 [-3.8, 5.7] | **-2.1 [-4.1, -0.3]** |
+
+- **Much of the reason lies in the benchmark.** The perfect memory knows the true function of every met output that can be learned step by step. It does not compound either. On the second set 178 of 381 queries
+  are right without memory, 176 stay wrong even with the perfect memory, and only 2 need both the related tasks and the experience (Espresso: 109, 108 and 8 of 263). On the second set no better way of remembering
+  can be expected to change the result with this search; on Espresso a small effect is not excluded.
+- **The test could have shown it.** In a circuit with 20 outputs a task that needs two particular other outputs adds +0.35 to this value on average, a task that needs one adds 0, and a task that can use either of two
+  adds -0.35. What is missing is tasks of the first kind.
+- **A weakness of the learner found on the way.** In 9 of 396 Espresso queries the related tasks help only when there is no other experience. The perfect memory gets 6 of the 7 it was tested on. Probably the builder
+  picks wrong pieces once it owns many; that was not tested. Repairing all nine would leave the corrected learner at about -2.5 points.
+- **A cheap check says where memory pays.** The *ladder*: which tasks can be learned alone, which only once those are known, and so on. On the second set the share of tasks above the first step
+  predicts each circuit's gain (rank correlation 0.72, p = 0.0001, registered). With the corrected learner nearly all of the gain is in circuits with a ladder: 28.7 of 31.0 outputs on Espresso and 22 of 23 on the second set.
+
+**One trace.** Circuit `amd` (24 outputs, 4 right without memory). In one order the learner answers 17: it builds a rule from early outputs, uses it inside the next one, and so on, up to 13 layers of own
+rules. In the two other orders it answers 10 and 7; why was not examined, but it shows how much the order matters. Learned: the rules, their names and their use. Engineering: the language (not, and, or, xor), the builder, retrying, plain first.
+
+*A bug.* Replays showed that learners in the same process could read each other's rule values in this engine. It was fixed and all test runs were repeated: 5 of 30,688 outcomes changed, no contrast and no conclusion did.
+
 ## Limits
 
-- One benchmark and one task generator, plus generated worlds. No generality or state-of-the-art claim.
+- One grid benchmark, one task generator, generated worlds and one family of logic circuits. No generality or state-of-the-art claim.
+- Circuits: one rule language and one builder; related tasks are random other outputs of the same circuit; the 75% visible share was chosen on design circuits; the second set was run in one order; the
+  corrected learner and the perfect memory were tested on circuits already used for the first tests. Results depend on the order of the tasks. Nothing was compared with published circuit-learning systems.
+- The perfect memory is a limit for remembering with this search, not for a learner with a different search or language.
 - EVAL_B, EVAL_C and TARGET_STREAM were used in earlier phases. They are development evidence.
 - The unseen concepts share 22 of their 39 underlying actions with experience.
 - Only TARGET_STREAM has alternative examples, so "verified" on EVAL_B and EVAL_C is not possible.
@@ -253,12 +312,13 @@ construction procedure and the test on kept-out examples.
 
 ## The experiment that would change the conclusion
 
-The experiment named here before, a learner that builds its own operations, is done (cycle 11). Its first condition is met narrowly (new reach), its second
-is not (compounding on the benchmark). The mechanism compounds when hard tasks share parts that plain search cannot find.
-- *The real test now:* a benchmark that nobody built for this learner and whose hard tasks do share parts. Whether one qualifies can be measured before any learner is
-  run: build rules from all examples of the hard tasks and count how many OTHER hard tasks they solve. Here it was 1 of 43. The conclusion
-  changes if a benchmark with a clearly higher count gives a compounding contrast above zero.
-- *What would not change it:* more tasks of this benchmark, or more hand-added operations. The latter solves more tasks and leaves less to learn.
+The experiment named here before, a public benchmark whose hard tasks share parts, is done (cycle 12). Shared parts were there and memory paid, but nothing compounded. Counting shared parts was too weak a test: parts can be shared
+in circles, and one part is often enough, so that related tasks and experience replace each other.
+- *The better screen:* run the compounding test with a **perfect memory** before running any learner (`p8_circ.py ideal`; 10 to 20 minutes here, no training). With a given search, a benchmark can only show compounding if that value is clearly above zero. Then
+  a learner either reaches it or has a fault that can be located. The artificial worlds of cycle 11 show that a learner can do it when the tasks require several parts at once; whether they pass this screen was not computed, and the screen
+  has not yet come out clearly positive on any data.
+- *What would change the conclusion:* a public benchmark that passes this screen and on which the learner's own value is above zero.
+- *What would not:* more circuits of this kind, better storage, or more hand-added operations.
 
 ## Checks
 
@@ -269,7 +329,9 @@ is not (compounding on the benchmark). The mechanism compounds when hard tasks s
   both runs repeat exactly. The earlier language gives identical results on the changed solver code (1,071 of 1,071 in both orders).
 - **Recount of self-built operations** (`ops_recount.json`): 729 claimed solutions in both orders checked by a second evaluator that shares no code with the
   first: none fails, 708 are right on the hidden outputs, none is over budget, no rule is used on the task it came from, and the replay is identical.
-- **Tests:** 185 pass (`tests/swm2/sl`, `ws`, `ng`). They cover the guards on reserved sets and that a disabled fast path changes nothing.
+- **Recount of the circuits** (`circ_recount_*.json`): 7,406 claimed answers of the streams and of a sample of the compounding cells were rescored from the raw files by code that shares nothing with the
+  learner. All fit every visible and feedback label, and right or wrong agrees with the run every time. A sample of 397 compounding queries was run again: all 1,764 cells are identical.
+- **Tests:** 198 pass (`tests/swm2/sl`, `ws`, `ng`). They cover the guards on reserved sets and that a disabled fast path changes nothing.
 - **Leaks:** no task ids, grids or keys in the committed files (checked against all 1,591 task ids).
 
 ## Reproduce
@@ -295,5 +357,20 @@ python p8_ops.py cases; python p8_ops.py test; python p8_ops.py report; python p
 python p8_ops.py stress; python p8_ops.py combine; python p8_ops.py trace; python p8_ops.py explore
 python p8_ops_world.py run --lo 100 --hi 124 --tag test; python p8_ops_world.py parts --lo 100 --hi 124 --tag test
 python p8_ops_world.py retry --lo 200 --hi 230 --tag retry; python p8_ops_world.py parts --lo 200 --hi 230 --tag retry
+export OPENBLAS_NUM_THREADS=1                                                                            # logic circuits (data: Espresso examples, LGSynth91)
+python p8_num.py screen                   # number sequences, rejected
+python p8_circ.py data; python p8_circ.py data --set ml; python p8_circ.py screen; python p8_circ.py ladder --split test; python p8_circ.py ladder --split test --set ml
+python p8_circ.py stream --split test --tag esp_test
+python p8_circ.py stream --split test --tag esp_test --arms "counts + stored, plain first" "own operations + retry, plain first"
+python p8_circ.py stream --split test --tag esp_test_long --orders 1 --B 100000 --pool 2000 --arms "no memory"
+python p8_circ.py stream --split test --tag esp_test_half --frac 0.5 --arms "no memory" "counts + stored" "own operations + retry"
+python p8_circ.py stream --split test --set ml --tag ml_test --orders 1 --arms "no memory" "counts + stored" "own operations + retry" "counts + stored, plain first" "own operations + retry, plain first"
+python p8_circ.py run --split test --tag esp_test_cells --queries 12 --control 1 --arms "counts + stored" "own operations + retry"     # compounding; second set: --set ml --tag ml_test_cells
+python p8_circ.py run --split test --tag esp_test_cells_plain --queries 1000 --first 1 --arms "own operations + retry, plain first"
+python p8_circ.py run --split test --set ml --tag ml_test_cells_plain --queries 12 --arms "own operations + retry, plain first"
+python p8_circ.py run --split test --tag esp_test_cells3 --queries 1000 --draws 3 --first 1 --arms "counts + stored" "own operations + retry"
+python p8_circ.py ideal --split test --tag esp_test --queries 12; python p8_circ.py ideal --split test --set ml --tag ml_test --queries 12       # perfect memory
+python p8_circ.py reach --split test --tag esp_test; python p8_circ.py gain --split test --set ml --tag ml_test; python p8_circ_recount.py --tag esp_test
+python p8_circ.py again --split test --tag esp_test_cells --draws 6; python p8_circ_recount.py --tag esp_test_cells_again
 cd ../../.. && python -m pytest -q tests/swm2/sl tests/swm2/ws tests/swm2/ng
 ```
