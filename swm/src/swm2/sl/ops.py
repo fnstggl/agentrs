@@ -366,10 +366,10 @@ class OpsLearner:
         return out
 
     def _adopt(self, e, c: Case, how: str, episode) -> dict:
-        names = self.names
-        full = repr(self.R.expand(e, names))
+        names, table, done = self.names, {}, {}
+        full, me = _Text(self.R, e, names), _key(e, names, table, done)
         for o in self.ops.values():
-            if repr(self.R.expand(o.expr, names)) == full:
+            if _key(o.expr, names, table, done) == me:
                 self.mem.append((c.feats, {o.name: 1}))
                 return {"known": o.name}
         parents = [s for s in dict.fromkeys(self.R.symbols(e)) if s in self.ops]
@@ -381,7 +381,7 @@ class OpsLearner:
                     for q in self.ops.values():                                   # rules built on the old version keep the old meaning
                         if q is not o:
                             q.expr = _inline(q.expr, s, old)
-                    self.log.append({"revised": s, "from": repr(self.R.expand(o.expr, names)), "to": full, "at": len(self.F), "why": how})
+                    self.log.append({"revised": s, "from": str(_Text(self.R, o.expr, names)), "to": str(full), "at": len(self.F), "why": how})
                     o.expr, o.version = new, o.version + 1
                     o.episodes = (o.episodes + [episode])[-2:]
                     self.mem.append((c.feats, {s: 1}))
@@ -391,8 +391,39 @@ class OpsLearner:
         n = f"r{len(self.ops) + 1}"
         self.ops[n] = Op(n, e, c.uid, how, [episode] if episode is not None else [])
         self.mem.append((c.feats, {n: 1}))
-        self.log.append({"new": n, "how": how, "rule": full, "at": len(self.F), "uses": parents})
+        self.log.append({"new": n, "how": how, "rule": str(full), "at": len(self.F), "uses": parents})
         return {"new": n, "how": how}
+
+
+def _key(e, names: dict, table: dict, done: dict) -> int:
+    """A number that is equal for two rules exactly if they are the same when written out; long chains of own rules are never written out."""
+    if len(e) == 1 and e[0] in names:
+        if e[0] not in done:
+            done[e[0]] = _key(names[e[0]], names, table, done)
+        return done[e[0]]
+    k = (e[0],) + tuple(_key(q, names, table, done) for q in e[1:])
+    return table.setdefault(k, len(table))
+
+
+class _Text:
+    """A rule written out for the log, unless that would be very long."""
+
+    def __init__(self, dom, e, names):
+        self.a = dom, e, names
+
+    def __str__(self) -> str:
+        dom, e, names = self.a
+        n: dict = {}
+
+        def size(q):
+            if len(q) == 1:
+                if q[0] not in names:
+                    return 1
+                if q[0] not in n:
+                    n[q[0]] = size(names[q[0]])
+                return n[q[0]]
+            return 1 + sum(map(size, q[1:]))
+        return repr(dom.expand(e, names)) if size(e) <= 5000 else repr(e)
 
 
 def _inline(e, s, body):
