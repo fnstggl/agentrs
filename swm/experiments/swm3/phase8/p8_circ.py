@@ -10,6 +10,7 @@ A circuit is a set of input vectors; every output is one task: for some vectors 
 order of the file. Circuits are the units of splitting and of every interval. Raw tables stay outside the repository.
 """
 import argparse
+import functools
 import json
 import math
 import multiprocessing as mp
@@ -242,7 +243,11 @@ def _cells(j):
             A = L.solve(c, B_)
             L.observe(c, A)
         return L
-    ask = lambda L: answer(L, *cs[q], B_)[0] | {"rules": len(L.ops), "build evals": L.build_evals + L.query_evals}
+
+    def ask(L):
+        r, A = answer(L, *cs[q], B_)
+        r |= {"rules": len(L.ops), "build evals": L.build_evals + L.query_evals}
+        return r | {"rule": rule_of(L, A.expr) if A.solved else None} if j.get("show") else r
     out["none"] = ask(new())
     if arm != "no memory":
         out["R"] = ask(after(R_, new()))
@@ -269,6 +274,19 @@ def run(a):
     J.sort(key=lambda j: -len(circuit(j["name"])[1]) * len(circuit(j["name"])[0].ATOMS))
     run_jobs(OUT / f"cells_{a.tag}.jsonl", J, _cells, a.workers)
     report(a)
+
+
+def again(a):
+    """Every --draws-th stored query is run again; the cells must repeat, and the rules are written out for p8_circ_recount.py --tag <tag>_again."""
+    _G["d"] = split(a.split, a.set)
+    rows, same, n = [json.loads(l) for l in (OUT / f"cells_{a.tag}.jsonl").open()], 0, 0
+    rows = sorted(rows, key=lambda r: r["_k"])[::a.draws]
+    with mp.get_context("fork").Pool(a.workers) as p, (OUT / f"stream_{a.tag}_again.jsonl").open("w") as f:
+        for i, r in p.imap_unordered(functools.partial(C._numbered, _cells), [(i, {**r, "show": 1}) for i, r in enumerate(rows)], chunksize=1):
+            for c, x in r["cells"].items():
+                same, n = same + ({k: v for k, v in x.items() if k != "rule"} == rows[i]["cells"][c]), n + 1
+                f.write(json.dumps({"name": rows[i]["name"], "arm": rows[i]["arm"], "frac": rows[i]["frac"], "cell": c, "rows": [{"out": rows[i]["q"], **x}]}) + "\n")
+    print(json.dumps({"queries run again": len(rows), "cells": n, "identical": same}))
 
 
 # ---- streams: every output of a circuit once, in random order; answered before it is learned from
@@ -428,7 +446,7 @@ def report(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("data", "screen", "ladder", "stream", "stream_report", "reach", "run", "report"))
+    ap.add_argument("cmd", choices=("data", "screen", "ladder", "stream", "stream_report", "reach", "run", "report", "again"))
     ap.add_argument("--B", type=int, default=0, help="evaluations; 5,000, for screen 100,000")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--split", default="design")
@@ -440,8 +458,8 @@ if __name__ == "__main__":
     ap.add_argument("--set", choices=("esp", "ml"), default="esp")
     ap.add_argument("--orders", type=int, default=3)
     ap.add_argument("--pool", type=int, default=0)
-    ap.add_argument("--draws", type=int, default=1, help="run: random choices of the related evidence per query, numbered from --first")
+    ap.add_argument("--draws", type=int, default=1, help="run: random choices of the related evidence per query, numbered from --first; again: every n-th query")
     ap.add_argument("--first", type=int, default=0)
     a = ap.parse_args()
     a.B = a.B or (100000 if a.cmd == "screen" else 5000)
-    {"data": lambda a: make_ml() if a.set == "ml" else make_data(), "screen": screen, "ladder": ladder, "stream": stream, "stream_report": stream_report, "reach": reach, "run": run, "report": report}[a.cmd](a)
+    {"data": lambda a: make_ml() if a.set == "ml" else make_data(), "screen": screen, "ladder": ladder, "stream": stream, "stream_report": stream_report, "reach": reach, "run": run, "report": report, "again": again}[a.cmd](a)

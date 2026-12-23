@@ -1181,3 +1181,20 @@ the learner without memory would, and use own rules only if that fails (`plain_f
 
 - **C10**, the same on the 28 Espresso (3 orders) and 37 multi-level (1 order) test circuits. The circuits were used above, the change was tuned on design circuits only. (a) at least 98% kept, in both
   sets; (b) right answers against the same learner without the change: interval above zero or no claim. *Prediction: (a) passes in both, (b) about +1.5 points, passes on Espresso only.*
+
+### Outcome on the 28 Espresso test circuits (396 outputs)
+
+Right on hidden vectors, 75% visible, mean of three orders: no memory 136, counts 138.3, counts + stored 147.7, own operations 151.3, with retry 156.0, with retry from random labels 144.3.
+No memory with 100,000 evaluations and 2,000 rules to build from: 138.
+
+| criterion | result (points, 95% interval over circuits) | verdict | prediction |
+|---|---|---|---|
+| C1 counts + stored minus no memory | +2.95 [1.27, 5.21] | passes | right (+3) |
+| C2 own operations with retry minus counts + stored | +2.10 [-1.20, 6.38]; +0.54 [-1.80, 2.79] without circuit `amd` | no claim | right |
+| C3 T(E) - T(0), 263 queries | own operations with retry +1.52 [-2.56, 5.74]; counts + stored +2.66 [-0.40, 6.50] | no claim | right |
+| C4 same circuit minus other circuit | +6.46 [2.26, 10.69]; other circuit minus none +1.52 [-1.85, 4.98] | passes | right |
+| C5 new reach | 29 outputs in 11 circuits, 17 of them with a built rule in two orders; counts + stored 17, random labels 15 | passes (bar 5) | too low (10) |
+| C6 half of the vectors visible | C1 +2.53 [-0.51, 6.11], no claim; C2 +3.11 [0.57, 7.12], above zero, and +1.43 [0.31, 2.75] without `amd` | C2 passes | **wrong** (nothing) |
+
+- `amd` alone gives 6.3 of the 8.3 outputs own operations gain over stored solutions; it is the circuit with the deepest ladder (4, 5, 6, 6, 3 outputs per step). `pope.rom` loses 4 to memory.
+- Random labels give 144.3, 11.7 fewer than true labels (+2.95 [0.36, 6.83]): the content of the built rules matters.
