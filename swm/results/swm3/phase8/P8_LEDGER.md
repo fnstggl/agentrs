@@ -1223,3 +1223,11 @@ the four related outputs and the other experience replace each other again.
 
 - **C11 the same with the corrected learner.** C7 and C3 used the learner that loses answers to memory, which could hide an effect. Own operations with retry, plain first: the 381 queries of C7 and all
   396 Espresso outputs (draw 1). Same decision rule: above zero on the multi-level circuits and the same sign on Espresso. *Prediction: between -2 and +1 on the multi-level circuits, no claim.*
+
+### A bug, found by replaying: every circuit result above is run again
+
+Of the replayed streams of the first runs all but 4 were identical (560 replayed for the main Espresso run, 196 for the half-visible one). The 4 others differ in single rules, only when a process had worked on something else before. Cause, my error:
+`sets.py` kept one table of rule values per number of inputs, looked up by a rule's name and text. Two learners in one process (or two circuits with equally many inputs) that both had a rule `r2` with the same text but different `r1`
+below it could read each other's value. No claimed answer was wrong (0 misfits in all recounts), but a run could be influenced by another one. The table now belongs to one call. The engine
+of cycles 1 to 11 (`rules.py`) has no such table; the OEIS and ladder checks use no own rules on shared domains. **All streams and compounding runs of the test circuits are repeated with the corrected code, criteria unchanged;
+the numbers above are kept as a record and are superseded by the table at the end of this cycle.** C9 as first run: +0.34 [-2.03, 2.78] (own operations with retry), -1.09 [-2.70, 0.47] (counts + stored).

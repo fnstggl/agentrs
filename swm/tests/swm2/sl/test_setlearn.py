@@ -65,3 +65,10 @@ def test_plain_first_gives_the_answer_of_the_learner_without_memory():
     L.ops["r1"].expr = PART
     A = L.solve(w, 2000)
     assert A.solved and "r1" in str(A.expr)
+
+
+def test_a_rule_keeps_no_value_from_another_learner_or_an_older_version():
+    """r2 has the same text in both cases, but r1 means something else. Values were once shared through the domain."""
+    r2 = ("or", ("r1",), X[2])
+    for body in (X[0], ("not", X[1]), ("and", X[0], X[3])):
+        assert D.value(("r2",), D.View(), {"r1": body, "r2": r2}) == f(body) | f(X[2])

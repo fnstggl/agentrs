@@ -21,20 +21,18 @@ class Domain:
     def __init__(self, atoms: dict, un: dict, bi: dict, sym: set, innate: dict, full: int, n: int):
         self.ATOMS, self.UN, self.BI, self.SYM, self.INNATE, self.FULL, self.n = atoms, un, bi, sym, innate, full, n
         self.UNARY, self.BINARY = list(un), list(bi)
-        self.view = SetView(self)
 
     def View(self, x=None, seg=None):
-        return self.view                                                      # the objects are the same in every example
+        return SetView(self)                                                  # new each time: it remembers values of own rules, whose meaning changes between learners and with revisions
 
     def value(self, e, V, names: dict) -> int:
         n = e[0]
         if len(e) == 1:
             if n in self.ATOMS:
                 return self.ATOMS[n]
-            k = (n, names[n])
-            if k not in V.cache:
-                V.cache[k] = self.value(names[n], V, names)
-            return V.cache[k]
+            if n not in V.cache:
+                V.cache[n] = self.value(names[n], V, names)
+            return V.cache[n]
         if len(e) == 2:
             return self.UN[n](self.value(e[1], V, names))
         return self.BI[n](self.value(e[1], V, names), self.value(e[2], V, names))
@@ -107,5 +105,7 @@ class Domain:
 
 
 class SetView:
+    """Values of own rules under one fixed set of names. Never use a view with two different sets."""
+
     def __init__(self, dom):
         self.all, self.n, self.cache = dom.FULL, dom.n, {}
