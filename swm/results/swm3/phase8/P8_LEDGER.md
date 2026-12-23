@@ -1242,3 +1242,6 @@ has met (the ladder inside that set), with the same search for the query. Same q
 - **C12** T(E) - T(0) of the perfect memory. Interval above zero: the circuits allow compounding and the learner misses it. Otherwise: even a learner that
   remembers and generalises every reachable part perfectly would not compound in this test, and no change to the learner can alter the conclusion here.
   *Prediction: not above zero in either set (between -6 and +2); positive only in circuits with a third step.*
+
+*Outcomes so far (C9 repeat, C12 on the second set and the rescoring are still running).* **C11** Espresso, 396 queries: right with nothing 136, R 166, E 169, both 180:
+T(E) - T(0) = **-4.80 [-8.11, -1.71]**, clearly below zero; second set -1.31 [-3.68, 0.52]. **C12** Espresso, 263 queries: perfect memory 109, 121, 134, 148: +0.76 [-3.80, 5.65], not above zero.
