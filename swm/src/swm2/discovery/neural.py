@@ -54,7 +54,7 @@ def relations(d):
         sw, nrm, h = torch.zeros_like, torch.abs, torch.zeros_like(A)
     n = [len(ls), len(le), len(lc), len(lk)]
     ty = torch.repeat_interleave(torch.arange(4), torch.tensor(n))
-    f = torch.cat([torch.stack([A, sw(A), B, sw(B), Q, sw(Q), Y, sw(Y), nrm(A), nrm(B), h], -1), nn.functional.one_hot(ty, TYPES).float()[None, :, None].expand(T, -1, C, -1)], -1)
+    f = torch.cat([torch.stack([A, sw(A), B, sw(B), Q, sw(Q), Y, sw(Y), nrm(A), nrm(B), h], -1), nn.functional.one_hot(ty, TYPES).to(torch.get_default_dtype())[None, :, None].expand(T, -1, C, -1)], -1)
     snd = torch.cat([is_, je, N + mc, torch.full_like(ik, N + M)])
     pos = (torch.cat([ls, le, lc, lk]) * N + torch.cat([is_, ie, ic, ik])) * S + snd
     tt = torch.full((N, S), 1)
@@ -124,7 +124,7 @@ class SIE(nn.Module):
 
     def init(self, W, N, S, ty):
         z = lambda *s: torch.zeros(W, *s, self.D)
-        return {"e": z(N, S), "r": z(N), "s": z(S), "w": z(), "q": torch.zeros(W, N, S, self.B), "t": nn.functional.one_hot(ty, TYPES).float().expand(W, N, S, TYPES)}
+        return {"e": z(N, S), "r": z(N), "s": z(S), "w": z(), "q": torch.zeros(W, N, S, self.B), "t": nn.functional.one_hot(ty, TYPES).to(torch.get_default_dtype()).expand(W, N, S, TYPES)}
 
     def ctx(self, st):
         W, N, S = st["e"].shape[:3]
@@ -167,7 +167,7 @@ class SIE(nn.Module):
         return st
 
 
-def solve2(ev, t, lam, live, B):
+def solve2(ev, t, lam, live, B, only_shared=False, only_own=False):
     """Two-level ridge: coefficients shared by all relations of a type, then deviations of single relations. ``lam`` = trained log strengths [2,TYPES,B]."""
     G, b, n = ev[:3]
     W, N, P = b.shape
@@ -178,8 +178,13 @@ def solve2(ev, t, lam, live, B):
     A = (Z.transpose(-1, -2) @ GZ).mean(1)
     r = (Z * b[..., None]).sum(2).mean(1)
     s0 = (1.0 / n.clamp(min=1.0)).view(-1, 1)
+    if only_own:
+        l1 = (t @ torch.exp(lam[1])).reshape(W, N, P) * s0[:, None] * 24 + 1e-4
+        return torch.linalg.solve(G + torch.diag_embed(l1), b[..., None])[..., 0].view(W, N, S, B) * live[..., None]
     c0 = torch.linalg.solve(A + torch.diag_embed(torch.exp(lam[0]).reshape(1, -1) * s0 * 24 + 1e-4), r[..., None])
     cs = (Z @ c0[:, None])[..., 0]
+    if only_shared:
+        return cs.view(W, N, S, B) * live[..., None]
     rr = b - (G @ cs[..., None])[..., 0]
     l1 = (t @ torch.exp(lam[1])).reshape(W, N, P) * s0[:, None] * 24 + 1e-4
     d = torch.linalg.solve(G + torch.diag_embed(l1), rr[..., None])[..., 0]
@@ -196,7 +201,7 @@ class Solve(nn.Module):
         self.prior = nn.Parameter(torch.zeros(TYPES, B))
 
     def init(self, W, N, S, ty):
-        return {"t": nn.functional.one_hot(ty, TYPES).float().expand(W, N, S, TYPES), "c": torch.zeros(W, N, S, self.B)}
+        return {"t": nn.functional.one_hot(ty, TYPES).to(torch.get_default_dtype()).expand(W, N, S, TYPES), "c": torch.zeros(W, N, S, self.B)}
 
     def coef(self, st):
         return st["t"] @ self.prior + st["c"]
@@ -229,7 +234,7 @@ class Fast(nn.Module):
     def init(self, W, N, S, ty):
         z = lambda *s: torch.zeros(W, *s, self.D)
         return {"e": z(N, S), "r": z(N), "w": z(), "c": torch.zeros(W, N, S, self.B), "d": torch.zeros(W, N, S, self.B), "k": 0,
-                "t": nn.functional.one_hot(ty, TYPES).float().expand(W, N, S, TYPES)}
+                "t": nn.functional.one_hot(ty, TYPES).to(torch.get_default_dtype()).expand(W, N, S, TYPES)}
 
     def coef(self, st):
         return st["t"] @ self.prior + st["c"]
@@ -310,7 +315,87 @@ class RWM(nn.Module):
         return st
 
 
-KINDS = {"sie": SIE, "solve": Solve, "fast": Fast, "rwm": RWM}
+class GD(nn.Module):
+    """Baseline for B: ordinary gradient descent on the temporary weights (delta rule) with trained scalar rates, one per relation type and activation."""
+
+    def __init__(self, B, iters=4, **_):
+        super().__init__()
+        self.B, self.iters = B, iters
+        self.eta = nn.Parameter(torch.full((TYPES, B), 0.0))
+        self.dec = nn.Parameter(torch.full((TYPES, B), -5.0))
+        self.prior = nn.Parameter(torch.zeros(TYPES, B))
+
+    init = Solve.init
+    coef = Solve.coef
+
+    def forward(self, st, psi, r, wt, live, iters=None):
+        nw = wt.sum(1).clamp(min=1)
+        d = (psi ** 2 * wt[..., None, None]).sum(1) / nw[..., None, None]
+        lf = live[..., None]
+        tot = (d * lf).sum((2, 3), keepdim=True) + 0.02
+        eta, dec = st["t"] @ torch.exp(self.eta), st["t"] @ torch.sigmoid(self.dec)
+        for _ in range(iters or self.iters):
+            c = self.coef(st) * lf
+            err = (r - (psi * c[:, None]).sum((3, 4))) * wt
+            g = (err[..., None, None] * psi).sum(1) / nw[..., None, None]
+            st = dict(st, c=(st["c"] + eta * g / tot - dec * st["c"]) * lf)
+        return st
+
+
+class Tied(nn.Module):
+    """D. Structured closed-form inference: relations are not independent. Every entity gets a few numbers as a sender and as a receiver, and a relation's coefficients are
+    products of them: c[i,s] = shared + sum_r p[i,r] * q[s,r] * D[r] + own deviation. Unrolled alternating least squares; every strength and the directions D are trained across
+    worlds, so what is learned is *how knowledge about one relation constrains the others*. The deviation keeps the model complete when the structure is wrong."""
+
+    def __init__(self, B, iters=3, rank=3, **_):
+        super().__init__()
+        self.B, self.iters, self.R = B, iters, rank
+        self.lam = nn.Parameter(torch.full((2, TYPES, B), 1.0))
+        self.prior = nn.Parameter(torch.zeros(TYPES, B))
+        self.D = nn.Parameter(torch.randn(rank, TYPES, B) * 0.3)
+        self.q0 = nn.Parameter(torch.ones(TYPES, rank) + 0.1 * torch.randn(TYPES, rank))
+        self.p0 = nn.Parameter(torch.ones(rank))
+        self.lp = nn.Parameter(torch.zeros(2, rank))
+        self.trust = nn.Parameter(torch.tensor(-1.0))
+
+    init = Solve.init
+    coef = Solve.coef
+
+    def forward(self, st, ev, last, live, iters=None):
+        W, N, S = live.shape
+        B, R = self.B, self.R
+        G, b, n = ev[:3]
+        lf = live[..., None]
+        t = st["t"]
+        s0 = (24.0 / n.clamp(min=1.0)).view(-1, 1, 1)
+        c0 = (t @ self.prior) * lf
+        res = lambda c: b - (G @ c.reshape(W, N, S * B, 1))[..., 0]
+        shared = solve2((G, res(c0), n), t, self.lam, live, B, only_shared=True)               # what all relations of a type have in common
+        base = c0 + shared
+        r = res(base)
+        E = torch.einsum("wnst,rtb->wnsrb", t, self.D) * lf[..., None]                       # [W,N,S,R,B]
+        q = torch.einsum("wnst,tr->wnsr", t, self.q0).sum(1) / N                              # sender numbers [W,S,R]
+        q0 = q
+        p = self.p0.expand(W, N, R)
+        lp, eye = torch.exp(self.lp), torch.eye(R)
+        for _ in range(iters or self.iters):
+            Z = (E * q[:, None, :, :, None]).transpose(-1, -2).reshape(W, N, S * B, R)        # receiver step
+            A = Z.transpose(-1, -2) @ (G @ Z) + (lp[0] * eye) * s0[..., None] * 0.1 + 1e-4 * eye
+            p = torch.linalg.solve(A, (Z.transpose(-1, -2) @ r[..., None])[..., 0] + lp[0] * self.p0 * s0 * 0.1 + 1e-4 * self.p0)
+            Y = (E * p[:, :, None, :, None]).transpose(-1, -2)                                # sender step: [W,N,S,B,R]; unknowns q of all S senders together
+            GY = torch.einsum("wnasb,wnsbr->wnasr", G.view(W, N, S * B, S, B), Y).reshape(W, N, S, B, S, R)
+            H = torch.einsum("wnabr,wnabsq->warsq", Y, GY).reshape(W, S * R, S * R)
+            g = torch.einsum("wnsbr,wnsb->wsr", Y, r.view(W, N, S, B)).reshape(W, S * R)
+            pr = (lp[1].repeat(S)) * s0[:, 0] * 0.1 + 1e-4
+            q = torch.linalg.solve(H + torch.diag_embed(pr.expand(W, S * R)), g + pr * q0.reshape(W, S * R)).view(W, S, R)
+        low = torch.einsum("wnsrb,wnr,wsr->wnsb", E, p, q)
+        k = 2 * torch.sigmoid(self.trust)
+        c = base + k * low
+        d = solve2((G, res(c), n), t, self.lam, live, B, only_own=True)
+        return dict(st, c=(c + d) - (t @ self.prior), p=p, q=q)
+
+
+KINDS = {"gd": GD, "tied": Tied, "sie": SIE, "solve": Solve, "fast": Fast, "rwm": RWM}
 
 
 class Learner(nn.Module):
@@ -341,11 +426,11 @@ class Learner(nn.Module):
         _, N, Q, S, B = psi.shape
         psi = psi.reshape(W, K, N, Q, S, B)
         r, wt = r.view(W, K, Q, N), wt.view(W, K, Q, N)
-        live = (m.view(W, K, N, S).cumsum(1) > 0).float()
+        live = (m.view(W, K, N, S).cumsum(1) > 0).to(torch.get_default_dtype())
         st = self.fast.init(W, N, S, ty)
         out = [(self.fast.coef(st), torch.ones(W), live[:, 0])]
         ee, nn_ = 0.0, 0.0
-        if self.kind in ("sie", "solve"):
+        if self.kind in ("sie", "solve", "tied"):
             P = psi.reshape(W, K, N, Q, S * B)
             Pw = P * wt.permute(0, 1, 3, 2)[..., None]
             Gk = Pw.transpose(-1, -2) @ P
@@ -357,7 +442,7 @@ class Learner(nn.Module):
             ee = ee + (wt[:, k] * r[:, k] ** 2).sum((1, 2))
             nn_ = nn_ + wt[:, k].sum((1, 2))
             s = torch.sqrt(ee / nn_.clamp(min=1) + 1e-8)                       # scale of the rates seen so far; the only normaliser a learner may use
-            if self.kind in ("sie", "solve"):
+            if self.kind in ("sie", "solve", "tied"):
                 G, b, yy, n = G + Gk[:, k], b + bk[:, k], yy + yk[:, k], n + nk[:, k]
                 v = lambda q: q.view(-1, 1, 1)
                 pack = lambda G, b, yy, n: (G / n.view(-1, 1, 1, 1), b / v(n) / v(s), n, yy / n[:, None] / s[:, None] ** 2)
