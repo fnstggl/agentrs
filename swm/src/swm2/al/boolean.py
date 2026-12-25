@@ -60,13 +60,13 @@ class TableOracle:
 class NetOracle:
     """A multi-level circuit simulated on demand; scored on fixed random vectors that are never queryable."""
 
-    def __init__(self, net: tuple, out: int, n: int, score_X: np.ndarray):
+    def __init__(self, net: tuple, out: int, n: int, score_X: np.ndarray, eval_y: np.ndarray | None = None):
         from swm2.sl.bools import simulate
         ins, outs, gates = net
         self._sim, self.net, self.n, self.N, self.pool = simulate, (ins, [outs[out]], gates), n, None, None
         self.eval_X = score_X
         self._forbid = {x.tobytes() for x in score_X}
-        self.eval_y = self.ask(self.eval_X).astype(np.uint8)
+        self.eval_y = self.ask(self.eval_X).astype(np.uint8) if eval_y is None else eval_y
 
     def allowed(self, X: np.ndarray) -> np.ndarray:
         return np.array([x.tobytes() not in self._forbid for x in X], bool)

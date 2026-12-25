@@ -49,7 +49,15 @@ def oracle(s: str, nm: str, i: int):
     o = e["outputs"][i]
     if e["kind"] == "table":
         return TableOracle(e["n"], o["on"], o["care"], score_mask(nm, e["n"]))
-    return NetOracle(e["net"], o["out"], e["n"], score_vectors(nm, e["n"]))
+    key = ("eval", s, nm)
+    if key not in _G:                                                                     # all outputs of the circuit on its scoring vectors, once
+        from swm2.al.boolean import bits_of, int_of
+        from swm2.sl.bools import simulate
+        X = score_vectors(nm, e["n"])
+        sims = simulate(e["net"], [int_of(X[:, t]) for t in range(e["n"])], (1 << len(X)) - 1)
+        _G[key] = (X, {j: bits_of(v, len(X)).astype(np.uint8) for j, v in enumerate(sims)})
+    X, ys = _G[key]
+    return NetOracle(e["net"], o["out"], e["n"], X, ys[o["out"]])
 
 
 def family(s, nm):
@@ -106,9 +114,11 @@ def seq_path(s, nm, i, v):
 def _seq(j):
     s, nm, i, v = j["set"], j["name"], j["out"], j["variant"]
     o = oracle(s, nm, i)
-    ch, c, k, od = variant(v)
+    base, _, seed = v.partition("@")                                                       # "probe@1": another seed for the chooser's own choices
+    ch, c, k, od = variant(base)
     t0 = time.process_time()
-    st = choose(o, ch, task_seed(s, nm, i), task_seed(s, nm, i) + [sum(map(ord, v))], scorer=scorer_of(k, od) if ch == "learned" else None, c=c)
+    st = choose(o, ch, task_seed(s, nm, i), task_seed(s, nm, i) + [sum(map(ord, base))] + ([int(seed)] if seed else []),
+                scorer=scorer_of(k, od) if ch == "learned" else None, c=c)
     cpu = time.process_time() - t0
     X = np.array(st.X, dtype=np.uint8)
     p = seq_path(s, nm, i, v)
@@ -477,6 +487,17 @@ def report(a):
     res["share of chosen queries that change one input of an asked vector, %"] = {
         v: round(100 * sum(r["picked_nb"] for r in S if r["variant"] == v) / max(1, sum(r["picked"] for r in S if r["variant"] == v)), 1)
         for v in sorted({r["variant"] for r in S}) if v.startswith("learned") or v == "disagreement+"}
+    res["costs"] = costs(s, T, ref, best, full, q)
+    sd = {}
+    for v in sorted({v for v, kd in T if "@" in v and kd == ref}):                        # seed sensitivity: the chooser's own random choices
+        b = v.split("@")[0]
+        sd.setdefault(b, [fam_boot(s, {k: area(c) for k, c in T[(b, ref)].items()})[0]] if (b, ref) in T else [])
+        sd[b].append(fam_boot(s, {k: area(c) for k, c in T[(v, ref)].items()})[0])
+    if sd:
+        res["seed sensitivity: family-averaged area per chooser seed"] = sd
+        tags = sorted({v.split("@")[1] for v, kd in T if "@" in v})
+        res["seed sensitivity: S4 per seed"] = [contrast(s, (f"{full}@{t}", ref), (f"{best}@{t}", ref)) for t in tags
+                                                if (f"{full}@{t}", ref) in T and (f"{best}@{t}", ref) in T]
     per = {}
     for v, kd in ((v, kd) for v, kd in sorted(T) if kd == ref):
         fm = {}
@@ -487,6 +508,33 @@ def report(a):
     res["per family area with the reference learner"] = per
     print(json.dumps({k: v for k, v in res.items() if not k.startswith("per family")}, indent=1))
     (RES / f"e2_{s}.json").write_text(json.dumps(res, indent=1))
+
+
+def costs(s, T, ref, best, full, q) -> dict:
+    """Cold-start and per-task costs in labels and CPU; cumulative cost over new tasks and the break-even workload, if any."""
+    out = {}
+    f = OUT / "train_states.jsonl"
+    if f.exists():
+        R = [json.loads(l) for l in f.open()]
+        R = [r for r in R if "skip" not in r]
+        out["chooser training (all training families): states, branches, labels, CPU seconds"] = [len(R), int(sum(r["branches"] for r in R)),
+                                                                                                int(sum(r["labels"] for r in R)), round(sum(r["cpu"] for r in R), 1)]
+        train_labels = int(sum(r["labels"] for r in R))
+    else:
+        train_labels = 0
+    S = [json.loads(l) for l in (OUT / f"seq_{s}.jsonl").open()]
+    cpu = {v: float(np.mean([r["cpu"] for r in S if r["variant"] == v])) for v in (best, full) if any(r["variant"] == v for r in S)}
+    out["chooser CPU seconds per task"] = {v: round(x, 3) for v, x in cpu.items()}
+    if best in q and full in q:
+        ks = [k for k in q[full] if k in q[best]]
+        qb, qf = float(np.mean([q[best][k] for k in ks])), float(np.mean([q[full][k] for k in ks]))
+        out["mean queries to balanced error <= 0.05 (censored at 4096)"] = {best: round(qb, 1), full: round(qf, 1)}
+        saved = qb - qf
+        out["labels saved per new task by the learned chooser"] = round(saved, 1)
+        out["break-even workload (new tasks) counting the chooser's training labels"] = round(train_labels / saved, 1) if saved > 0 else "none: no saving"
+        out["cumulative labels after N new tasks (strongest fixed, learned incl. training)"] = {
+            N: [round(N * qb), round(train_labels + N * qf)] for N in (1, 10, 100, 1000, 10000)}
+    return out
 
 
 if __name__ == "__main__":

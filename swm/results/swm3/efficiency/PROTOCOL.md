@@ -136,4 +136,11 @@ a recommendation on which mechanism merits another run. Every registered contras
 
 ## Amendments
 
-(selections from the training data are recorded here before evaluation)
+Selections from the training data, recorded before any evaluation run:
+
+- **E4, 2026-12-25:** strongest fixed method on the 20 training datasets (leave-one-dataset-out portfolios, 5 repetitions): **portfolio with successive
+  halving**, test-regret area 3.89 points [2.38, 5.63], against portfolio 4.20 [2.05, 7.06] and successive halving 5.74 [3.26, 8.85] (`e4_selection.json`).
+  Learned policies fitted for both splits, four feature sets, k = 1, 4, 8, 16 (three orders) and 20 (`e4_policies.json`).
+- **Implementation notes, no change of design:** E4 reveals every epoch as it completes (the selected model may be at any epoch reached); before
+  any epoch has completed, the selected model is the first configuration started, untrained. The policy's candidate features are computed in batch
+  (identical values, checked). E2 caches each multi-level circuit's labels on its scoring vectors (identical values, checked).

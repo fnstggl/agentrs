@@ -204,20 +204,46 @@ class Policy:
         return ((_poly(F) - self.mu) / self.sd) @ self.w
 
 
+PREV = {1: 0, 3: 1, 9: 3, 27: 9, 51: 27}
+NEXT = {0: 1, 1: 3, 3: 9, 9: 27, 27: 51}
+
+
+def batch_features(g: dict, C: np.ndarray, Ep_: np.ndarray, best: float, pf: np.ndarray, fs: str) -> np.ndarray:
+    """act_features for many started configurations at once (same definitions)."""
+    v = g["val"]
+    pv = np.array([PREV[e] for e in Ep_])
+    ve = v[C, Ep_]
+    base = np.stack([np.zeros(len(C)), pf[C], ve / 100, (ve - v[C, pv]) / 100, (best - ve) / 100, np.log(Ep_), (g["tr"][C, Ep_] - ve) / 100,
+                     np.log10(g["vce"][C, Ep_] + 1e-6), np.full(len(C), best / 100)], 1)
+    if fs == "curves":
+        return base
+    if fs == "curves+grad":
+        gf = g["grad"][C, Ep_]
+    elif fs == "curves+shuffled grad":
+        gf = g["grad_shuf"][C, Ep_]
+    else:
+        gf = np.zeros((len(C), 10))
+    return np.concatenate([base, gf], 1)
+
+
 def candidates(ep: Ep, nxt: int | None, pf: np.ndarray, fs: str):
     best = float(ep.g["val"][ep.sel]) if ep.sel else 0.0
+    live = [(c, e) for c, e in ep.at.items() if e < 51]
     acts, F, dt = [], [], []
-    for c, e in ep.at.items():
-        if e < 51:
-            r = next_rung(e)
-            acts.append((c, r))
-            F.append(act_features(ep.g, c, e, best, pf[c], fs))
-            dt.append(ep.g["time"][c, r] - ep.g["time"][c, e])
+    if live:
+        C = np.array([c for c, _ in live])
+        E_ = np.array([e for _, e in live])
+        R_ = np.array([NEXT[e] for e in E_])
+        acts = [(int(c), int(r)) for c, r in zip(C, R_)]
+        F = [batch_features(ep.g, C, E_, best, pf, fs)]
+        dt = [ep.g["time"][C, R_] - ep.g["time"][C, E_]]
     if nxt is not None:
-        acts.append((nxt, 1))
-        F.append(act_features(ep.g, nxt, 0, best, pf[nxt], fs))
-        dt.append(ep.g["time"][nxt, 1] - ep.g["time"][nxt, 0])
-    return acts, np.array(F), np.maximum(np.array(dt), 1e-3), best
+        acts.append((int(nxt), 1))
+        F.append(act_features(ep.g, nxt, 0, best, pf[nxt], fs)[None])
+        dt.append(np.array([ep.g["time"][nxt, 1] - ep.g["time"][nxt, 0]]))
+    if not acts:
+        return [], np.zeros((0, 1)), np.zeros(0), best
+    return acts, np.concatenate(F), np.maximum(np.concatenate(dt), 1e-3), best
 
 
 def run_policy(ep: Ep, pol: Policy, order: np.ndarray, pf: np.ndarray):
