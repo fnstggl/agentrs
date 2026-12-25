@@ -46,7 +46,7 @@ def episode(key, K=10, Q=4, policy="mix", seed=0, opt=None):
     lab = W.Lab(w, led, budget=1e9)
     pol = policy if policy != "mix" else str(r.choice(["random", "designed"], p=[0.7, 0.3]))
     runs, after, spent = [], [], []
-    N, T = NMAX[w.kind], w.T
+    N, T = max(NMAX[w.kind], w.N), w.T
     with led.time("experiment"):
         for k in range(K):
             a = lab.sample(r, 1)[0] if pol == "random" else designed(lab.spec, k, r)
@@ -74,8 +74,27 @@ def stack(recs):
     return out
 
 
+def _widen(r, N):
+    n = r["y"].shape[-1]
+    if n == N:
+        return r
+    out = dict(r)
+    for p in ("", "q_"):
+        for f in ARR:
+            a = r[p + f]
+            w = [(0, 0)] * (a.ndim - 1) + [(0, N - n)]
+            if f == "adj":
+                w[-2] = (0, N - n)
+            out[p + f] = np.pad(a, w)
+    return out
+
+
 def groups(recs):
     g = {}
+    top = {}
+    for r in recs:
+        top[r["kind"]] = max(top.get(r["kind"], 0), r["y"].shape[-1])
+    recs = [_widen(r, top[r["kind"]]) for r in recs]
     for r in recs:
         g.setdefault((r["kind"], r["M"]), []).append(r)
     return {k: stack(v) for k, v in g.items()}

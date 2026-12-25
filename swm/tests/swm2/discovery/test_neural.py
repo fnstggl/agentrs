@@ -109,3 +109,28 @@ def test_detectors_on_plain_numbers():
     assert D.evidence(z + 0.1, z + 1, {"scrambled": z + 1.0})["flags"] == []
     assert D.evidence(z + 0.1, z + 1, {"scrambled": z + 0.1})["flags"] == ["gain_without_correct_evidence"]
     assert D.evidence(z + 1, z + 1, {})["flags"] == ["ignores_observations"]
+
+
+@pytest.mark.parametrize("family", ["trail", "cut", "gyro"])
+def test_rollout_obeys_the_equation_used_in_training(family):
+    """Rates recomputed from a predicted trajectory with the training code must equal the rates the rollout used."""
+    from swm2.discovery import neural_agent as NA
+    from swm2.discovery import worlds as W
+    w = W.World("unit", family, 1)
+    lab = W.Lab(w, None, budget=1e9)
+    r = np.random.default_rng(3)
+    acts = lab.sample(r, 3)
+    c = NA.planned(W.canon(lab.spec, acts, w.T), w.T)
+    m = small("solve")
+    N_, S = w.N, w.N + w.M + 1
+    coef = torch.tensor(r.normal(0, 0.2, (3, N_, S, 6)), dtype=torch.float32)
+    X, Y = m.rollout(coef, c, w.T, w.dt)
+    t = lambda a: torch.tensor(np.moveaxis(a, -1, 0).copy(), dtype=torch.float32)
+    y = t(Y)
+    run = dict({k: c[k] for k in ("u", "on", "cl", "adj", "pres")}, y=y, x=torch.zeros_like(y) if X is None else t(X))
+    with torch.no_grad():
+        d, rate, wt = N.prepare(run, torch.full((3,), w.dt))
+        psi, _, _ = m.activations(d)                                                         # [L,N,Q,S,B]
+        want = torch.einsum("lnqsb,lnsb->lqn", psi, coef)
+    ok = (y[:, 1:].abs() < 11).reshape(rate.shape) & (wt > 0)
+    assert float((rate - want).abs()[ok].max()) < 5e-3 * (1 + float(rate.abs()[ok].max()))

@@ -23,11 +23,13 @@ ENGINE_OF = {**{f: "A" for f in EA.FAMILIES}, **{f: "B" for f in EB.FAMILIES}, "
              "scm_delay": "F", "scm_delay_gate": "F", "scm_invu": "F", "tech_pipeline": "F"}
 FACTS = {**EA.FAMILIES, **EB.FAMILIES, "kinetics": {"memory": 0, "regime": 0, "types": 1}, "enzyme": {"memory": 1, "regime": 0, "types": 1},
          "train": {"memory": 1, "regime": 0, "types": 1}, "wake": {"memory": 1, "regime": 0, "types": 0}}
+ENGINE_OF.update({"gyro+trail": "A", "contact+trail": "A", "valve+store": "B", "nlperm+release": "B"})
 # split of the law families (the confirmation families are never simulated for a learner before the freeze)
 TRAIN_A = ("power", "screened", "contact", "gyro", "trail", "regime")
 TRAIN_B = ("nlperm", "valve", "release", "store", "cut")
 TRAIN_FAMILIES = TRAIN_A + TRAIN_B
 COMBO_FAMILIES = ("screened+trail", "gyro+contact", "valve+release", "nlperm+store")   # level C: known mechanisms, combinations never practised
+DEV_COMBOS = ("gyro+trail", "contact+trail", "valve+store", "nlperm+release")           # for development only; never part of a confirmation set
 HELDOUT_FAMILIES = ("encounter", "retarded", "thermal", "terrain", "gate3", "density", "budget", "inertia", "twofield", "fuse")   # level D
 INDEPENDENT_FAMILIES = ("wake", "kinetics", "enzyme")                                 # level E: other solvers
 CRUCIBLE_FAMILIES = ("scm_delay", "scm_delay_gate", "scm_invu", "tech_pipeline")      # level E: written by others; Crucible's train and val splits only
@@ -83,6 +85,8 @@ class World:
             self.sim.p.update(opt["law"])
         self.p = self.sim.p
         self.vis = np.sort(r.permutation(self.N_all)[:n])                    # which entities the instruments can see
+        if opt.get("graph") and "K" in self.sim.p:                             # another causal graph under the same law
+            self._regraph(r, opt["graph"])
         self.N = n
         self.sigma = float(r.choice([0.005, 0.015, 0.03])) if self.kind == "kin" else float(r.choice([0.01, 0.025, 0.05]))
         self.noisy = int(r.integers(0, n)) if (r.random() < 0.25 and not opt.get("clean")) else -1   # one entity shaken at random
@@ -90,6 +94,21 @@ class World:
         if FACTS.get(family, {}).get("regime"):
             self.clock_change = float(r.uniform(2.5, 6.0))
         self.dt = self.sim.dt
+
+    def _regraph(self, r, shape):
+        p, N = self.sim.p, self.N_all
+        old = p["K"][p["A"] > 0]
+        A = np.zeros((N, N))
+        o = r.permutation(N)
+        h = int(np.flatnonzero(np.isin(o, self.vis))[0])                        # the centre of a star is one of the observed entities
+        o[0], o[h] = o[h], o[0]
+        for k in range(1, N):
+            i, j = (o[0], o[k]) if shape == "star" else (o[k - 1], o[k])
+            A[i, j] = A[j, i] = 1
+        if shape == "ring":
+            A[o[0], o[-1]] = A[o[-1], o[0]] = 1
+        S = np.triu(r.choice(old, (N, N)), 1)                                  # strengths of the same size as before
+        p.update(A=A, K=A * (S + S.T))
 
     # ---- training runs ----
     def _init_train(self, r, split, opt):

@@ -18,7 +18,53 @@ def ckpt(tag):
 
 
 def data(tag):
-    return pickle.load(open(os.path.join(R.ART, f"ep_{tag}.pkl"), "rb"))
+    """Stored episodes. Large sets live in a folder of memory-mapped arrays that all processes share."""
+    d = os.path.join(R.ART, f"ep_{tag}")
+    if not os.path.isdir(d):
+        return pickle.load(open(d + ".pkl", "rb"))
+    out = {}
+    for name, meta in pickle.load(open(os.path.join(d, "meta.pkl"), "rb")).items():
+        out[name] = dict(meta, **{f[:-4].split("__")[1]: np.load(os.path.join(d, f), mmap_mode="r") for f in sorted(os.listdir(d)) if f.startswith(f"{name[0]}{name[1]}__")})
+    return out
+
+
+def generate(tag, split, families, count, first=0, salt="dev", K=10, Q=4, opt=None, block=440):
+    """``count`` worlds, taking the families in turn, so any prefix is balanced. Written block by block to keep memory small."""
+    from . import episodes as EP, pool
+    d = os.path.join(R.ART, f"ep_{tag}")
+    os.makedirs(d, exist_ok=True)
+    jobs = [((split, families[i % len(families)], first + i // len(families), salt, 0), K, Q, "mix", 0, opt) for i in range(count)]
+    size, files, meta, cost = {}, {}, {}, []
+    for a in range(0, count, block):
+        res = pool.pmap(EP.episode, jobs[a:a + block], chunk=8)
+        if not all(r[0] for r in res):
+            raise RuntimeError([r[1] for r in res if not r[0]][0])
+        cost += [r[1][1] for r in res]
+        for name, g in EP.groups([r[1][0] for r in res if r[1][0] is not None]).items():
+            m = meta.setdefault(name, {"kind": g["kind"], "M": g["M"], "key": [], "n": [], "dt": [], "sigma": [], "family": [], "after": [], "spent": []})
+            for k in m:
+                if k not in ("kind", "M"):
+                    m[k] += list(g[k])
+            for k, v in g.items():
+                if isinstance(v, np.ndarray) and k not in m:
+                    p = os.path.join(d, f"{name[0]}{name[1]}__{k}.npy")
+                    if p not in files:                                                       # header for the largest possible length, corrected at the end
+                        files[p] = open(p, "wb")
+                        size[p] = [0, v.shape[1:], v.dtype]
+                        files[p].write(b"\0" * 128)
+                    files[p].write(np.ascontiguousarray(v).tobytes())
+                    size[p][0] += len(v)
+    for p, f in files.items():
+        n, sh, ty = size[p]
+        h = ("{'descr': %r, 'fortran_order': False, 'shape': %r, }" % (np.lib.format.dtype_to_descr(ty), (n,) + sh)).encode()
+        f.seek(0)
+        f.write(b"\x93NUMPY\x01\x00" + (118).to_bytes(2, "little") + h + b" " * (117 - len(h)) + b"\n")
+        f.close()
+    for m in meta.values():
+        for k in ("n", "dt", "sigma", "family", "after", "spent"):
+            m[k] = np.array(m[k])
+    pickle.dump(meta, open(os.path.join(d, "meta.pkl"), "wb"))
+    return {k: len(m["n"]) for k, m in meta.items()}
 
 
 def _score(c):

@@ -50,3 +50,8 @@ least 5 times the measurement noise; (d) *predictable*: starting from a state me
 
 - 2026-12-25, before any learned component existed: an engineering check of the term interpreter printed the error of a *fixed ridge* on six pilot training-run worlds
   (0.8 to 1.4). Rule 2 speaks of learner scores; this was one. No design choice of the clean lineage uses it. From here on ML scores of pilot runs go to a sealed file.
+
+## Disclosures added after the first freeze of this file
+
+- **2026-12-25, reserved family touched by a plumbing check.** While testing that the neural agent runs at all, one `wake` world (independent engine) of the separate `unit` split was run with an *untrained* network. Its score (J -1.11, that is no knowledge) informed no decision. `wake` worlds of the confirmation split have not been simulated for any learner. The statement "no learner has been run on reserved families" is true from here on only for trained learners.
+- **2026-12-25, new brief and directive.** The hypotheses and priorities of the first brief are replaced by `RESEARCH_BRIEF.md` and `RESEARCH_DIRECTIVE.md`. Detector thresholds in `detect.py` and claim rules in `audit.py` were written before any neural learner was scored with them.

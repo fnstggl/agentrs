@@ -21,7 +21,17 @@ TYPES = 4                                                                      #
 
 
 # ---- relations ----------------------------------------------------------------------------------------------------------------------------
-def relations(d):
+def exists(d):
+    """Which relations occur anywhere in these runs (index lists: self, entity pairs, controls, clamps)."""
+    adj, on, here = d["adj"].amax(1) > 0, d["on"].amax(1) > 0, d["pres"].amax(1) > 0
+    M = d["u"].shape[2]
+    ls, is_ = here.nonzero(as_tuple=True)
+    le, ie, je = adj.nonzero(as_tuple=True)                                    # receiver i, sender j
+    lk, ik = (on & here).nonzero(as_tuple=True)
+    return ls, is_, le, ie, je, ls.repeat_interleave(M), is_.repeat_interleave(M), torch.arange(M).repeat(len(ls)), lk, ik
+
+
+def relations(d, index=None):
     """d: y0, x0 [L,T,C,N], u [L,T,M,C,N], on, cl [L,T,N], adj [L,T,N,N], pres [L,T,N]. Only relations that exist are built.
     Returns inputs [T,R,C,F], activity [T,R], flat position (run, receiver, sender) of every relation [R], type ids [N,S].
     S = N entities (itself on the diagonal) + M controls + 1 clamp."""
@@ -31,12 +41,7 @@ def relations(d):
     M = u.shape[3]
     S = N + M + 1
     adj, on, pres = d["adj"].transpose(0, 1), d["on"].transpose(0, 1), d["pres"].transpose(0, 1)
-    here = pres.amax(0) > 0
-    ls, is_ = here.nonzero(as_tuple=True)                                      # self
-    le, ie, je = (adj.amax(0) > 0).nonzero(as_tuple=True)                      # receiver i, sender j
-    lc = ls.repeat_interleave(M)
-    ic, mc = is_.repeat_interleave(M), torch.arange(M).repeat(len(ls))
-    lk, ik = ((on.amax(0) > 0) & here).nonzero(as_tuple=True)
+    ls, is_, le, ie, je, lc, ic, mc, lk, ik = index or exists(d)
     z = lambda n: torch.zeros(T, n, C)
     yi, yj = y[:, le, ie], y[:, le, je]
     k = torch.zeros(T, len(lk), C)
@@ -451,6 +456,41 @@ class Learner(nn.Module):
                 st = self.fast(st, psi[:, k].transpose(1, 2), r[:, k] / s.view(-1, 1, 1), wt[:, k], live[:, k], iters)
             out.append((self.fast.coef(st), s, live[:, k]))
         return out
+
+    @torch.no_grad()
+    def rollout(self, coef, c, T, dt, bound=12.0):
+        """Long predictions. coef [B,N,S,Bf] in units of rate, one table per experiment; c: planned experiments with leading dims [B, ...] as in ``episodes``.
+        Same integration as the engineered model. Returns x, y [T+1,C,N,B] as numpy (x None for levels)."""
+        y, x = c["y0"].clone(), c["x0"].clone()
+        kin = y.shape[1] == 2
+        ix = exists(c)
+        Y, X, s = [y], [x], None
+        co = None
+        for t in range(T):
+            d = {k: c[k][:, t:t + 1] for k in ("u", "on", "cl", "adj", "pres")}
+            d.update(y0=y[:, None], x0=(x + 0.5 * dt * y if kin else x)[:, None])
+            f, act, pos, _, (L, N, S) = relations(d, ix)
+            if co is None:
+                co = coef.reshape(L * N * S, -1)[pos]                          # [R,B]
+                rec = pos // S
+            h, st, cc = self.slow.pre(f)
+            m = act[:, :, None, None]
+            v = st * m
+            if self.slow.mem:
+                s = torch.zeros(cc.shape[1:]) if s is None else s
+                s = self.slow.cell(h[0], cc[0] * m[0], s)
+                v = torch.cat([v, s[None]], -1)
+            q = (v[0] * co[:, None]).sum(-1)                                   # [R,C]
+            rate = torch.zeros(L * N, q.shape[1]).index_add(0, rec, q).view(L, N, -1).transpose(1, 2)
+            pr = c["pres"][:, t][:, None]
+            yn = (y + dt * rate * pr).clamp(-bound, bound)
+            if kin:
+                x = (x + 0.5 * dt * (y + yn) * pr).clamp(-30, 30)
+            y = yn
+            Y.append(y)
+            X.append(x)
+        g = lambda z: torch.stack(z).permute(0, 2, 3, 1).numpy().astype(float)
+        return (g(X) if kin else None), g(Y)
 
     def loss(self, bt, k_from=0, credit=None):
         """Log share of unexplained query variance after 0..K runs (mean over the learning curve). Returns loss, curve [W,K+1]."""

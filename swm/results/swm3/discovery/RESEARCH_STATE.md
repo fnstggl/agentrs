@@ -1,7 +1,7 @@
 # Research state
 
 Update after every substantial iteration. Read `RESEARCH_DIRECTIVE.md` first. Numbers here are from development data (`dev` worlds of the training families) unless stated.
-No learner has been run on held-out, combination, independent, Crucible or ML-confirmation families.
+No trained learner has been run on held-out, combination, independent, Crucible or ML-confirmation families (one untrained plumbing check on `wake` is disclosed in `PROTOCOL.md`).
 
 _Last update: 2026-12-25, iteration 1._
 

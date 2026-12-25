@@ -1,0 +1,59 @@
+"""Training jobs for the neural learners. Checkpoint -> artifacts/N_<tag>.pkl, raw per-world curves and the training log -> runs/N.train.<tag>.json."""
+from __future__ import annotations
+
+import os
+import pickle
+
+import numpy as np
+
+from . import neural as N
+from . import records as R
+from .neural_eval import data
+
+
+def subset(G, n):
+    """The first n worlds, spread evenly over families: smaller budgets are contained in larger ones."""
+    out = {}
+    fams = sorted({f for g in G.values() for f in np.unique(g["family"])})
+    for k, g in G.items():
+        ix = []
+        for j, f in enumerate(fams):
+            w = np.flatnonzero(g["family"] == f)
+            ix += w[:n // len(fams) + (j < n % len(fams))].tolist()
+        out[k] = np.array(ix, int)
+    return {k: v for k, v in out.items() if len(v)}
+
+
+def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", valid="dev", init=None, families=None, K=(4, 8), bs=12, **cfg):
+    G, V = data(dataset), data(valid)
+    if families:
+        G = {k: {a: (v[np.isin(g["family"], families)] if isinstance(v, np.ndarray) else v) for a, v in g.items()} for k, g in G.items()}
+        G = {k: g for k, g in G.items() if len(g["n"])}
+    ix = subset(G, worlds)
+    G = {k: G[k] for k in ix}
+    m = N.load(pickle.load(open(os.path.join(R.ART, f"N_{init}.pkl"), "rb"))["model"]) if init else N.Learner(kind, seed=seed, **cfg)
+    p0 = {k: v.clone() for k, v in m.state_dict().items()}
+    few = {k: {a: (v[:20] if isinstance(v, (np.ndarray, list)) else v) for a, v in g.items()} for k, g in V.items()}
+    hist, diag = N.train(m, G, steps, batch_size=bs, lr=lr, K=K, seed=seed, every=max(steps // 8, 25), valid=few, worlds=ix)
+    fam, cur = N.curves(m, V)
+    tr = {k: {a: (v[ix[k][:60]] if isinstance(v, np.ndarray) else v) for a, v in g.items()} for k, g in G.items()}
+    ftr, ctr = N.curves(m, tr)
+    pickle.dump({"model": N.save(m), "tag": tag}, open(os.path.join(R.ART, f"N_{tag}.pkl"), "wb"))
+    move = {k: float((v - p0[k]).norm() / (p0[k].norm() + 1e-9)) for k, v in m.state_dict().items()}
+    return {"tag": tag, "kind": kind, "cfg": m.cfg, "steps": steps, "lr": lr, "worlds": int(sum(len(v) for v in ix.values())), "seed": seed, "parameters": sum(p.numel() for p in m.parameters()),
+            "valid": valid, "family": fam.tolist(), "curve": np.round(cur, 5).tolist(), "train_family": ftr.tolist(), "train_curve": np.round(ctr, 5).tolist(), "log": diag,
+            "loss": np.round(np.array(hist)[:: max(1, len(hist) // 200)], 4).tolist(), "relative_parameter_change": move}
+
+
+def score(curve):
+    """Mean log unexplained share over the learning curve, per world (lower is better). 0.01 keeps single perfect worlds from dominating."""
+    return np.log(np.asarray(curve)[:, 1:] + 0.01).mean(1)
+
+
+def reference(name, kind, weights=None, dataset="dev"):
+    """The engineered learner on exactly the same evidence and queries (raw per-world curves)."""
+    from . import learner as LL
+    from . import reference as RF
+    th = None if weights is None else pickle.load(open(os.path.join(R.ART, weights), "rb"))["th"]
+    fam, c = RF.curves(data(dataset), LL.seed_genome()["features"], kind, th)
+    return {"name": name, "kind": kind, "weights": weights, "dataset": dataset, "family": fam.tolist(), "curve": np.round(c, 5).tolist()}
