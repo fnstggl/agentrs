@@ -37,6 +37,14 @@ def _solve(m, G, b, n, s, live, ty):
     return m.fast.coef(m.fast(st, ev, ev, live.expand(W, nn_, S))) * live[..., None]
 
 
+def _donor(G, i, n):
+    """Runs of an unrelated world with the same number of entities: the hardest control, a real and learnable but irrelevant law."""
+    same = np.flatnonzero((G["n"] == G["n"][i]) & (G["family"] != G["family"][i]))
+    j = int(same[i % len(same)])
+    b = N.batch(G, np.array([j]), np.arange(n))
+    return b["runs"], b["dt"]
+
+
 def own_error(m, runs, dt, mode="held_out"):
     """Share of unexplained variance of the learner's own runs. held_out: every run predicted from the others; fit: predicted from all runs."""
     G, b, yy, n, live, ty = _moments(m, runs, dt)
@@ -80,7 +88,7 @@ def grow(m, runs, dt, steps=20, lr=3e-3, mode="held_out", accept=True):
     return g, log
 
 
-def one_world(rec, G, k, i, ks=(3, 6, 10), steps=20, lr=3e-3, modes=("held_out", "fit", "scrambled")):
+def one_world(rec, G, k, i, ks=(3, 6, 10), steps=20, lr=3e-3, modes=("held_out", "fit", "scrambled", "unrelated")):
     """Query error (never used for growth) before and after growing, for one stored world after 3, 6 and 10 runs."""
     torch.set_num_threads(1)
     m = N.load(rec)
@@ -91,9 +99,20 @@ def one_world(rec, G, k, i, ks=(3, 6, 10), steps=20, lr=3e-3, modes=("held_out",
         with torch.no_grad():
             out["frozen"][n] = float(m.loss(b)[1][0, -1])
         for q in modes:
-            h, log = grow(m, b["runs"], b["dt"], steps, lr, q)
+            src = _donor(g, i, n) if q == "unrelated" else (b["runs"], b["dt"])
+            h, log = grow(m, *src, steps, lr, "held_out" if q == "unrelated" else q)
             with torch.no_grad():
                 out[q][n] = float(h.loss(b)[1][0, -1])
             if q == "held_out":
                 out["log"][n] = [round(v, 4) for v in log]
     return out
+
+
+def family_job(tag, family, dataset="dev", n=20, steps=20, lr=3e-3, ks=(3, 6, 10)):
+    """All growth conditions for the first ``n`` stored worlds of one law."""
+    from .neural_eval import ckpt, data
+    rec, G, out = ckpt(tag)["model"], data(dataset), []
+    for k, g in G.items():
+        for i in np.flatnonzero(g["family"] == family)[:n]:
+            out.append(one_world(rec, G, k, int(i), ks, steps, lr))
+    return {"tag": tag, "family": family, "dataset": dataset, "steps": steps, "lr": lr, "worlds": out}

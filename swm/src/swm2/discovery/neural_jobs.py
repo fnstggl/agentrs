@@ -24,7 +24,7 @@ def subset(G, n):
     return {k: v for k, v in out.items() if len(v)}
 
 
-def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", valid="dev", init=None, freeze=(), families=None, K=(4, 8), bs=12, **cfg):
+def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", valid="dev", init=None, freeze=(), families=None, K=(4, 8), bs=12, units=0.0, frame=0.0, **cfg):
     G, V = data(dataset), data(valid)
     if families:
         G = {k: {a: (v[np.isin(g["family"], families)] if isinstance(v, np.ndarray) else v) for a, v in g.items()} for k, g in G.items()}
@@ -35,7 +35,7 @@ def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", 
     took = N.adopt(m, pickle.load(open(os.path.join(R.ART, f"N_{init}.pkl"), "rb"))["model"], tuple(freeze)) if init else []
     p0 = {k: v.clone() for k, v in m.state_dict().items()}
     few = {k: {a: (v[:20] if isinstance(v, (np.ndarray, list)) else v) for a, v in g.items()} for k, g in V.items()}
-    hist, diag = N.train(m, G, steps, batch_size=bs, lr=lr, K=K, seed=seed, every=max(steps // 8, 25), valid=few, worlds=ix)
+    hist, diag = N.train(m, G, steps, batch_size=bs, lr=lr, K=K, seed=seed, every=max(steps // 8, 25), valid=few, worlds=ix, units=units, frame=frame)
     fam, cur = N.curves(m, V)
     tr = {k: {a: (v[ix[k][:60]] if isinstance(v, np.ndarray) else v) for a, v in g.items()} for k, g in G.items()}
     ftr, ctr = N.curves(m, tr)

@@ -7,6 +7,8 @@ from swm2.discovery import diagnostics as D
 from swm2.discovery import neural_eval as NE
 from swm2.discovery import neural_jobs as NJ
 from swm2.discovery import records as R
+from swm2.discovery import grow as GR
+from swm2.discovery import worlds as W
 
 
 def jobs():
@@ -55,13 +57,21 @@ def training():
         add(f"S.{k}.free", k, init="solve.base.s0", steps=600, lr=1e-3)
     add("S.solve.frozen", "solve", init="solve.base.s0", freeze=("slow.",), steps=600)
     add("S.solve.free", "solve", init="solve.base.s0", steps=600, lr=1e-3)                   # control: the same extra training without a new updater
+    keep = [f for f in W.TRAIN_FAMILIES if f not in UNSEEN]
+    for s in range(2):
+        add(f"unseen.solve.s{s}", "solve", seed=s, families=keep, steps=1600)
     return J
+
+
+UNSEEN = ("gyro", "trail", "valve", "release")                                               # left out of training to study new mechanisms without touching reserved families
 
 
 def measuring():
     J = {}
     for n, k, w in (("ridge", "ridge", None), ("eb", "eb", None), ("net200", "net", "U_net_1_2200_200_0.pkl"), ("net800", "net", "U_net_1_2200_800_0.pkl"), ("net2400", "net", "U_net_1_2200_2400_0.pkl")):
         J[f"N.ref.{n}.dev"] = (NJ.reference, (n, k, w, "dev"), {}, ("reference", "neural_jobs", "meta", "updaters"))
+    for f in W.TRAIN_FAMILIES:
+        J[f"F.grow.unseen.solve.s0.{f}"] = (GR.family_job, ("unseen.solve.s0", f), {"n": 12}, NEURAL + ("grow",))
     for t in ("solve.base.s0", "tied.base.s0", "fast.base.s0", "rwm.base.s0", "S.refine.free"):
         J[f"A.evidence.{t}"] = (NE.evidence, (t,), {}, NEURAL)
     return J

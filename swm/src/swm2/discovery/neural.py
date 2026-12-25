@@ -642,6 +642,31 @@ def batch(g, ix, runs=None, nq=2, rng=None, scramble=None):
     return out
 
 
+def vary(bt, r, units=0.0, frame=0.0):
+    """Training variation: the same worlds described differently. ``units``: spread of a random log scale of all positions, speeds and levels; ``frame``: share of worlds seen in a
+    turned (and possibly mirrored) coordinate system, or with levels counted downwards. The physics is untouched, only its description changes."""
+    W = bt["runs"]["y"].shape[0]
+    a = torch.tensor(np.exp(units * r.normal(0, 1, W)), dtype=torch.float32)
+    on = r.random(W) < frame
+    th = r.uniform(0, 2 * np.pi, W) * on
+    mir = np.where(on & (r.random(W) < 0.5), -1.0, 1.0)
+    c, s_ = np.cos(th), np.sin(th)
+    M = torch.tensor(np.stack([np.stack([c, -s_ * mir], -1), np.stack([s_, c * mir], -1)], -2), dtype=torch.float32)      # [W,2,2]
+    down = torch.tensor(np.where(on, -1.0, 1.0), dtype=torch.float32)
+    for part in ("runs", "q"):
+        d = bt[part]
+        sh = lambda v, z: z.view((W,) + (1,) * (v.dim() - 1))
+        for k in ("y", "x", "u"):
+            v = d[k]
+            if bt["kin"]:
+                v = torch.einsum("wab,w...bn->w...an", M, v)
+            elif k != "x":
+                v = v * sh(v, down)
+            d[k] = v if k == "u" else v * sh(v, a)
+        d["cl"] = d["cl"] * sh(d["cl"], a) * (1 if bt["kin"] else sh(d["cl"], down))
+    return bt
+
+
 def _outcomes(bt, r):
     """Outcomes of other runs of the same world attached to the interventions of this one (breaks cause and effect, keeps all marginals)."""
     K = bt["runs"]["y"].shape[1]
@@ -678,7 +703,7 @@ def adopt(model, rec, freeze=()):
     return took
 
 
-def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100, log=None, clip=1.0, valid=None, every=0, worlds=None, budget_s=None):
+def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100, log=None, clip=1.0, valid=None, every=0, worlds=None, budget_s=None, units=0.0, frame=0.0):
     """G: groups from ``episodes.groups``. ``worlds``: use only the first n worlds of every family (nested experience)."""
     import time
     torch.set_num_threads(1)
@@ -701,7 +726,10 @@ def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100,
         regs = bool((G[k]["after"][ix].max(1) > 0).any())
         runs = np.arange(n) if regs else r.permutation(G[k]["y"].shape[1])[:n]
         ask = None if model.kind not in ("solve", "tied") else sorted(r.permutation(np.arange(1, n + 1))[:max(2, (n + 1) // 2)].tolist())
-        l, cur = model.loss(batch(G[k], ix, runs, 2, r), credit=ask)
+        bt = batch(G[k], ix, runs, 2, r)
+        if units or frame:
+            bt = vary(bt, r, units, frame)
+        l, cur = model.loss(bt, credit=ask)
         opt.zero_grad()
         l.backward()
         gn = float(nn.utils.clip_grad_norm_(ps, clip))

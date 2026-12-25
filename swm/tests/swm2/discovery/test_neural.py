@@ -146,3 +146,19 @@ def test_learned_correction_starts_at_the_closed_form(data):
         for g in data.values():
             x = N.batch(g, np.arange(3))
             assert torch.allclose(a.loss(x)[1], b.loss(x)[1], atol=1e-4)
+
+
+def test_redescription_keeps_the_physics(data):
+    """A turned frame must keep all distances, and other units must scale rates like states."""
+    r = np.random.default_rng(0)
+    for g in data.values():
+        a, b = N.batch(g, np.arange(3)), N.vary(N.batch(g, np.arange(3)), r, 0.0, 1.0)
+        n = lambda v: (v ** 2).sum(-2)
+        assert torch.allclose(n(a["runs"]["y"]), n(b["runs"]["y"]), atol=1e-3, rtol=1e-3)
+        if a["kin"]:
+            d = lambda x: ((x[..., :, None] - x[..., None, :]) ** 2).sum(-3)
+            assert torch.allclose(d(a["runs"]["x"]), d(b["runs"]["x"]), atol=1e-3, rtol=1e-3)
+        c = N.vary(N.batch(g, np.arange(3)), r, 0.5, 0.0)
+        q = c["runs"]["y"].flatten(1).norm(dim=1) / a["runs"]["y"].flatten(1).norm(dim=1)
+        assert torch.allclose(c["q"]["y"], a["q"]["y"] * q.view(-1, 1, 1, 1, 1, 1), rtol=1e-3, atol=1e-3)
+        assert torch.allclose(c["runs"]["u"], a["runs"]["u"])

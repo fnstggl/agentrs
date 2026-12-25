@@ -1,0 +1,352 @@
+"""Recursive improvement of neural learners, with the bench outside the reach of anything that is edited.
+
+* A *learner program* describes network, training and use of a learner. A child inherits its parent's trained weights (new parts start fresh) and gets a fixed number of steps.
+* An *improver program* describes how children are made: how symptoms are turned into edits (a table it learns from its own results), how many children, how the training steps
+  are divided between them, when an edit is accepted, whether edits are combined. It edits learners, and it edits itself.
+* The *bench* (trusted): draws fresh worlds, trains, measures, counts steps. Every comparison is against the unedited parent trained for the same total number of steps as all
+  children of the round together had, so spending more is never an improvement.
+All edit operators were written by Claude (engineering). What the system itself finds is which of them to use when, how to spend steps, and how to change its own habits.
+"""
+from __future__ import annotations
+
+import copy
+
+import numpy as np
+import torch
+
+from . import detect as D
+from . import neural as N
+from . import worlds as W
+from .core import digest
+
+LEARNER = {"kind": "solve", "B": 16, "mem": 8, "width": 48, "lr": 1e-3, "K": [4, 8], "units": 0.0, "frame": 0.0, "focus": 0.0, "late": 0.0}
+SYMPTOMS = ("bias", "early_error", "late_error", "hidden_state_gap", "worst_family_gap", "units_gap", "frame_gap", "worsens_late", "unfit")
+HIDDEN = ("trail", "store", "valve", "release")
+
+
+def _set(p, **kw):
+    return {**copy.deepcopy(p), **kw}
+
+
+OPS = {
+    "more_memory": lambda p, r: _set(p, mem=min(p["mem"] + 4, 24), B=min(p["B"] + 4, 40)),
+    "less_memory": lambda p, r: _set(p, mem=max(p["mem"] - 4, 0), B=max(p["B"] - 4, 8)),
+    "more_features": lambda p, r: _set(p, B=min(p["B"] + 6, 40)),
+    "wider": lambda p, r: _set(p, width=min(int(p["width"] * 1.5), 160)),
+    "tie_relations": lambda p, r: _set(p, kind="tied"),
+    "learned_correction": lambda p, r: _set(p, kind="refine"),
+    "closed_form": lambda p, r: _set(p, kind="solve"),
+    "vary_units": lambda p, r: _set(p, units=min(p["units"] + 0.4, 0.8)),
+    "vary_frame": lambda p, r: _set(p, frame=min(p["frame"] + 0.5, 1.0)),
+    "practise_weak_laws": lambda p, r: _set(p, focus=min(p["focus"] + 1.0, 3.0)),
+    "longer_histories": lambda p, r: _set(p, K=[min(p["K"][0] + 2, 8), 10]),
+    "shorter_histories": lambda p, r: _set(p, K=[2, max(p["K"][1] - 2, 4)]),
+    "faster": lambda p, r: _set(p, lr=min(p["lr"] * 2, 8e-3)),
+    "slower": lambda p, r: _set(p, lr=max(p["lr"] / 2, 1e-4)),
+}
+NAMES = tuple(OPS)
+
+
+def seed_improver(kind="learner"):
+    """Three starting strategies. ``uniform`` never learns which edits work (control strategy), ``learner`` does, ``racer`` spreads steps over many children first."""
+    I = {"name": kind, "table": np.zeros((len(NAMES), len(SYMPTOMS))).tolist(), "n": 3, "temp": 0.5, "rate": 1.0, "rungs": [0.5, 0.5], "combine": 0.0, "margin": 0.0, "self_table": [0.0] * len(SELF_OPS), "generation": 0}
+    if kind == "uniform":
+        I.update(rate=0.0, temp=9.0)
+    if kind == "racer":
+        I.update(n=5, rungs=[0.3, 0.3, 0.4])
+    return I
+
+
+SELF_OPS = {
+    "more_children": lambda I, r: dict(I, n=min(I["n"] + 2, 8)),
+    "fewer_children": lambda I, r: dict(I, n=max(I["n"] - 1, 2)),
+    "bolder": lambda I, r: dict(I, temp=min(I["temp"] * 2, 4.0)),
+    "greedier": lambda I, r: dict(I, temp=max(I["temp"] / 2, 0.05)),
+    "race": lambda I, r: dict(I, rungs=[0.3, 0.3, 0.4]),
+    "commit_early": lambda I, r: dict(I, rungs=[0.3, 0.7]),
+    "combine_edits": lambda I, r: dict(I, combine=min(I["combine"] + 0.5, 1.0)),
+    "single_edits": lambda I, r: dict(I, combine=0.0),
+    "learn_faster": lambda I, r: dict(I, rate=min(I["rate"] * 2 + 0.25, 4.0)),
+    "stricter": lambda I, r: dict(I, margin=min(I["margin"] + 0.01, 0.05)),
+}
+
+
+def valid(p):
+    return (p["kind"] in ("solve", "tied", "refine") and 8 <= p["B"] <= 40 and 0 <= p["mem"] <= p["B"] - 4 and 16 <= p["width"] <= 160 and 1e-4 <= p["lr"] <= 1e-2
+            and 1 <= p["K"][0] <= p["K"][1] <= 10 and 0 <= p["units"] <= 1 and 0 <= p["frame"] <= 1 and 0 <= p["focus"] <= 4)
+
+
+# ---- inheriting weights -----------------------------------------------------------------------------------------------------------------------------
+def transplant(rec, p, seed):
+    """New network for program ``p`` that keeps everything the parent had learned. Old activations keep their meaning, added ones start with little weight."""
+    m = N.Learner(p["kind"], B=p["B"], mem=p["mem"], width=p["width"], D=48, seed=seed)
+    old, new = rec["state"], m.state_dict()
+    b0, m0 = rec["cfg"]["B"], rec["cfg"]["mem"]
+    s0, s1 = b0 - m0, p["B"] - p["mem"]
+    keep = [(i, i) for i in range(min(s0, s1))]
+    mem = [(j, j) for j in range(min(m0, p["mem"]))]
+    allb = keep + [(s0 + a, s1 + b) for a, b in mem]
+    fmap = lambda pairs: (torch.tensor([a for a, _ in pairs], dtype=torch.long), torch.tensor([b for _, b in pairs], dtype=torch.long))
+    for k, v in new.items():
+        if k not in old:
+            continue
+        o = torch.tensor(old[k])
+        if tuple(o.shape) == tuple(v.shape) and b0 == p["B"] and m0 == p["mem"]:
+            v.copy_(o)
+            continue
+        out = {"slow.gate": keep, "slow.lin": keep, "slow.add": keep, "slow.inw": mem, "slow.fg": mem}.get(k.rsplit(".", 1)[0])
+        if out is not None or k in ("slow.l1.weight", "slow.l1.bias", "slow.l2.weight", "slow.l2.bias"):
+            a, b = fmap(out) if out is not None else (torch.arange(min(o.shape[0], v.shape[0])),) * 2
+            if o.dim() == 1:
+                v[b] = o[a]
+                continue
+            w0, w1 = rec["cfg"]["width"], p["width"]
+            c = min(w0, w1)
+            if k.startswith(("slow.gate", "slow.add", "slow.l2")):
+                v[:, w0:] *= 0.1
+                v[b.unsqueeze(1), torch.arange(c)] = o[a.unsqueeze(1), torch.arange(c)]
+            elif k.startswith(("slow.lin", "slow.l1")):
+                v[b] = o[a]
+            elif k.startswith("slow.inw"):                                                 # inputs: width + raw
+                v[b.unsqueeze(1), torch.arange(c)] = o[a.unsqueeze(1), torch.arange(c)]
+                v[b.unsqueeze(1), w1 + torch.arange(N.F_IN)] = o[a.unsqueeze(1), w0 + torch.arange(N.F_IN)]
+            else:                                                                            # gate of the memory: width + memory
+                v[b.unsqueeze(1), torch.arange(c)] = o[a.unsqueeze(1), torch.arange(c)]
+                if len(mem):
+                    v[b.unsqueeze(1), w1 + b] = o[a.unsqueeze(1), w0 + a]
+        elif k in ("fast.lam", "fast.prior", "fast.D"):
+            a, b = fmap(allb)
+            if k == "fast.lam":
+                v += 1.0
+            v[..., b] = o[..., a]
+        elif tuple(o.shape) == tuple(v.shape):
+            v.copy_(o)
+    m.load_state_dict(new)
+    return m
+
+
+# ---- the bench (trusted) --------------------------------------------------------------------------------------------------------------------------
+def _train(args):
+    """One training slice in its own process. Returns the checkpoint and its per-world scores on the round's fresh validation worlds."""
+    rec, prog, steps, seed, tag, valid_sets, weights, total = args
+    from .neural_eval import data
+    torch.set_num_threads(1)
+    G = data(tag)
+    m = transplant(rec, prog, seed)
+    sub = None
+    if weights:                                                                              # practise some laws more often, by drawing world numbers with repetition
+        r = np.random.default_rng([seed, 3])
+        sub = {}
+        for k, g in G.items():
+            w = np.array([weights.get(f, 1.0) for f in g["family"]])
+            sub[k] = r.choice(len(w), len(w), p=w / w.sum())
+    if steps:
+        N.train(m, G, steps, lr=prog["lr"], K=tuple(prog["K"]), seed=seed, warmup=20, worlds=sub, units=prog["units"], frame=prog["frame"])
+    out = {}
+    for name, t in valid_sets.items():
+        f, c = N.curves(m, data(t))
+        out[name] = {"family": f.tolist(), "curve": c.tolist()}
+    return N.save(m), out
+
+
+def per_world(meas, judge=False):
+    """The objective: mean log unexplained share, over the sets with equal weight. Returns one row per world and the cluster label. ``judge``: the worlds nobody selected on."""
+    s, c = [], []
+    for name, v in meas.items():
+        if name.startswith("judge_") != judge:
+            continue
+        s.append(np.log(np.asarray(v["curve"])[:, 1:] + 0.01).mean(1))
+        c += [f"{name}:{f}" for f in v["family"]]
+    return np.concatenate(s), np.array(c)
+
+
+class Bench:
+    """Owns data, step counting and measurement. Programs are values passed in; nothing in them can reach the bench."""
+
+    def __init__(self, train="train", steps=600, seed=0, nproc=4):
+        self.train_tag, self.steps, self.seed, self.nproc = train, steps, seed, nproc
+        self.used, self.calls = 0, 0
+
+    def fresh(self, name, n=55):
+        """Two disjoint groups: worlds the improver may select on, and ``judge_`` worlds that only the acceptance rule sees."""
+        return {**self._fresh(name, n), **{"judge_" + k: v for k, v in self._fresh(name + "_judge", n).items()}}
+
+    def _fresh(self, name, n):
+        """Validation worlds nobody has used before, plus the same laws in other units and another frame (generalisation is part of the objective)."""
+        import os
+        import pickle
+        from . import novel as NV
+        from . import records as R
+        tags = {"familiar": f"rsi_{name}", "units": f"rsi_{name}_u", "frame": f"rsi_{name}_f"}
+        if not os.path.exists(os.path.join(R.ART, f"ep_{tags['familiar']}.pkl")):
+            G = NV._gen(f"rsi_{name}", W.TRAIN_FAMILIES, n, salt="rsi")
+            for t, g in zip(tags.values(), (G, NV._units(G), NV._frame(G))):
+                pickle.dump(g, open(os.path.join(R.ART, f"ep_{t}.pkl"), "wb"), protocol=5)
+        return tags
+
+    def run(self, jobs, sets):
+        return self.run_mixed([(j, sets) for j in jobs]) if jobs else []
+
+    def run_mixed(self, jobs):
+        """jobs: ((checkpoint, program, steps, family weights), sets to measure on). Parallel, one process each."""
+        from . import pool
+        a = []
+        for (rec, prog, steps, w), sets in jobs:
+            if not valid(prog):
+                raise ValueError(prog)
+            self.used += steps
+            self.calls += 1
+            a.append(((rec, prog, int(steps), self.seed * 1000 + self.calls, self.train_tag, sets, w, None),))
+        res = pool.pmap(_train, a, chunk=1, nproc=self.nproc)
+        if not all(r[0] for r in res):
+            raise RuntimeError([r[1] for r in res if not r[0]][0])
+        return [r[1] for r in res]
+
+
+def symptoms(meas):
+    g = lambda c: float(np.log(np.asarray(c) + 0.01).mean())
+    v = meas["familiar"]
+    c, f = np.asarray(v["curve"]), np.array(v["family"])
+    fam = {k: g(c[f == k][:, 1:]) for k in np.unique(f)}
+    h = [fam[k] for k in fam if k in HIDDEN]
+    o = [fam[k] for k in fam if k not in HIDDEN]
+    a = g(c[:, 1:])
+    s = [1.0, g(c[:, 1:3]) + 1.5, g(c[:, 8:]) + 2.0, np.mean(h) - np.mean(o), max(fam.values()) - a, g(np.asarray(meas["units"]["curve"])[:, 1:]) - a, g(np.asarray(meas["frame"]["curve"])[:, 1:]) - a,
+         10 * (g(c[:, 10:]) - g(c[:, 7:8])), a + 2.0]
+    return np.clip(np.array(s), -2, 3), {k: float(x - a) for k, x in fam.items()}
+
+
+# ---- the improver (editable, runs through the bench only) ----------------------------------------------------------------------------------------------
+def propose(I, s, r, tried=()):
+    T = np.asarray(I["table"])
+    v = T @ s / np.sqrt(len(s))
+    out = []
+    for _ in range(I["n"]):
+        p = np.exp((v - v.max()) / I["temp"])
+        for t in [q[0] for q in out if len(q) == 1] + list(tried):
+            p[NAMES.index(t)] *= 0.05
+        k = [NAMES[int(r.choice(len(NAMES), p=p / p.sum()))]]
+        if r.random() < I["combine"]:
+            p[NAMES.index(k[0])] = 0
+            k.append(NAMES[int(r.choice(len(NAMES), p=p / p.sum()))])
+        out.append(tuple(k))
+    return out
+
+
+def improve(I, parent, bench, sets, r, control=None):
+    """parent: (checkpoint, program). The improver spends exactly ``bench.steps`` training steps: a first look at all children (one of them unedited), then ever fewer of them,
+    and the rest on the best one. The control is the unedited parent with all ``bench.steps`` steps, so search has to pay for itself."""
+    rec, prog = parent
+    if control is None:
+        control = {}
+    first = bench.run([(rec, prog, 0, None)], {k: v for k, v in sets.items() if not k.startswith("judge_")})[0][1] if "before" not in control else control["before"]
+    control["before"] = first
+    s, excess = symptoms(first)
+    w = lambda p: None if p["focus"] <= 0 else {k: float(np.exp(p["focus"] * np.clip(x, -1, 1))) for k, x in excess.items()}
+    kids = [{"edit": (), "program": prog, "ckpt": rec, "steps": 0}]
+    for e in propose(I, s, r):
+        p = prog
+        for q in e:
+            p = OPS[q](p, r)
+        kids.append({"edit": e, "program": p, "ckpt": rec, "steps": 0})
+    share = np.array(I["rungs"], float) / sum(I["rungs"])
+    alive, ctl = list(range(len(kids))), None
+    for q, z in enumerate(share):
+        n = int(bench.steps * z / len(alive))
+        jobs = [(kids[i]["ckpt"], kids[i]["program"], n, w(kids[i]["program"])) for i in alive]
+        extra = [(rec, prog, bench.steps, None)] if (ctl is None and "control" not in control) else []
+        see = sets if q + 1 == len(share) else {k: v for k, v in sets.items() if not k.startswith("judge_")}
+        res = bench.run_mixed([(e, sets) for e in extra] + [(j, see) for j in jobs])
+        if extra:
+            ctl, res = res[0], res[1:]
+        for i, (c, m) in zip(alive, res):
+            kids[i].update(ckpt=c, meas=m, steps=kids[i]["steps"] + n)
+        if q == 0:
+            zero = per_world(kids[0]["meas"])[0]
+            for k in kids:
+                k["gain"] = float((zero - per_world(k["meas"])[0]).mean())                    # worth of the edit after the same few steps
+        if q + 1 < len(share):
+            left = max(1, len(alive) // 2) if q + 2 < len(share) else 1
+            alive = sorted(alive, key=lambda i: per_world(kids[i]["meas"])[0].mean())[:left]
+    ctl = control.setdefault("control", ctl)
+    best = min(alive, key=lambda i: per_world(kids[i]["meas"])[0].mean())
+    base, lab = per_world(ctl[1], True)
+    x = per_world(kids[best]["meas"], True)[0]
+    return {"symptoms": s.tolist(), "children": [{q: v for q, v in k.items() if q not in ("ckpt", "meas")} for k in kids], "chosen": best, "edit": list(kids[best]["edit"]),
+            "gain_at_equal_compute": (base - x).tolist(), "cluster": lab.tolist(), "parent_before": float(per_world(first)[0].mean()), "child": float(x.mean()), "control": float(base.mean()),
+            "steps": bench.steps}, {"child": (kids[best]["ckpt"], kids[best]["program"]), "control": (ctl[0], prog)}
+
+
+def accept(I, rec):
+    """The bench's rule; the margin is the only part an improver may tighten."""
+    g = D.boot(rec["gain_at_equal_compute"], by=rec["cluster"])
+    return g[1] > max(0.0, I["margin"]), g
+
+
+def learn(I, rec):
+    """Credit assignment: which edit helped under which symptoms."""
+    T, s = np.array(I["table"]), np.array(rec["symptoms"])
+    for k in rec["children"]:
+        for q in k["edit"]:
+            i = NAMES.index(q)
+            e = 10 * k["gain"] / len(k["edit"]) - T[i] @ s / np.sqrt(len(s))
+            T[i] += I["rate"] * 0.5 * e * s / (np.sqrt(len(s)) * (0.5 + (s @ s) / len(s)))
+    return dict(I, table=np.clip(T, -5, 5).tolist())
+
+
+def lineage(strategy, start, seed=0, rounds=3, steps=600, self_edit=True, nproc=2, name=None):
+    """``rounds`` generations. Every round: the improver edits the learner; learns from its results; then proposes a change of itself, which is kept only if the changed improver
+    makes a better child than the unchanged one from the same archived parent, on the same fresh worlds, with the same steps."""
+    from .neural_eval import ckpt
+    rec = ckpt(start)["model"]
+    prog = dict(LEARNER, **{k: rec["cfg"][k] for k in ("B", "mem", "width")}, kind=rec["cfg"]["kind"])
+    bench = Bench(steps=steps, seed=seed + 1, nproc=nproc)
+    I, me, archive, log = seed_improver(strategy), (rec, prog), [(rec, prog)], []
+    r = np.random.default_rng([seed, 91])
+    name = name or f"{strategy}{seed}"
+    for g in range(rounds):
+        sets = bench.fresh(f"{name}_{g}")
+        res, out = improve(I, me, bench, sets, r)
+        ok, ci = accept(I, res)
+        me = out["child"] if ok else out["control"]                                          # a rejected child costs nothing but time: the equally trained parent goes on
+        entry = {"round": g, "learner": dict(res, accepted=bool(ok), interval=ci), "program": me[1], "improver_before": I}
+        J = learn(I, res)
+        if self_edit:
+            t = np.array(J["self_table"])
+            p = np.exp((t - t.max()) / 0.5)
+            q = int(r.choice(len(SELF_OPS), p=p / p.sum()))
+            K = dict(SELF_OPS[list(SELF_OPS)[q]](J, r), generation=J["generation"] + 1)
+            target, s2, shared = archive[int(r.integers(len(archive)))], bench.fresh(f"{name}_{g}_self"), {}
+            z = int(r.integers(1, 2 ** 30))
+            a, _ = improve(J, target, bench, s2, np.random.default_rng(z), shared)
+            b, _ = improve(K, target, bench, s2, np.random.default_rng(z), shared)
+            d = np.array(b["gain_at_equal_compute"]) - np.array(a["gain_at_equal_compute"])
+            better = bool(d.mean() > 0)
+            for x in (a, b):
+                J, K = learn(J, x), learn(K, x)
+            t[q] += 5 * float(np.clip(d.mean(), -0.1, 0.1))
+            I = dict(K if better else J, self_table=t.tolist())
+            entry["improver"] = {"edit": list(SELF_OPS)[q], "accepted": better, "difference": D.boot(d, by=a["cluster"]), "unchanged": a["child"], "changed": b["child"], "control": a["control"]}
+        else:
+            I = J
+        archive.append(me)
+        entry["improver_after"] = I
+        log.append(entry)
+    return {"name": name, "strategy": strategy, "start": start, "seed": seed, "log": log, "steps_used": bench.used}, {"learner": me, "improver": I}
+
+
+def compare_improvers(improvers, targets, bench, name, seed=0):
+    """Matched comparison: every improver gets the same parents, fresh worlds, random numbers and steps. Returns per target and improver the gain of its child over the equally
+    trained parent (per world)."""
+    out = []
+    for t, (label, parent) in enumerate(targets):
+        sets, shared, row = bench.fresh(f"{name}_{t}"), {}, {}
+        for k, I in improvers.items():
+            res, _ = improve(I, parent, bench, sets, np.random.default_rng([seed, t, 92]), shared)
+            row[k] = {"gain": res["gain_at_equal_compute"], "cluster": res["cluster"], "edit": res["edit"], "children": res["children"]}
+        out.append({"target": label, "improvers": row})
+    return out
+
+
+def program_digest(p):
+    return digest(p)
