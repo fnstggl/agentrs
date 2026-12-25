@@ -7,6 +7,9 @@ doing a job, and gets better, cheaper and more reliable as it learns.
 
 This directory is self-contained. It does not modify `src/agentrs`, `crucible/` or CAM code.
 
+**Standing directive (2026-12-25, in force):** `results/swm3/discovery/RESEARCH_DIRECTIVE.md` - build learning competence first and diagnose failures causally; state and
+resume commands of that track are in `results/swm3/discovery/RESEARCH_STATE.md`.
+
 **Resume here:** read `STATUS.md` (what exists, what ran), then `TODO.md` (next steps), then
 `LEDGER.md` (dated decisions and findings), `EXPERIMENTS.md` (every run, including failed ones) and
 `BUDGET.md` (spend caps and spend so far).

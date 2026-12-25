@@ -1,0 +1,538 @@
+"""Learners whose features, hidden state and belief update are all trained across worlds. Nothing here knows a law; there is no term language.
+
+Slow part (weights shared by all worlds): a network that looks at one *sender -> receiver* relation at a time (another entity, the entity itself, a control
+channel, a clamp) and turns it into activations, some of which come from a gated hidden state that is carried through the run.
+Fast part (one world): what the evidence so far says about every relation. Three ways to compute it, all trained by the error on future, disjoint interventions:
+
+* ``rwm``   A. recurrent world model: the belief is a set of latent vectors; errors of predictions made *before* seeing a run are encoded and drive a recurrent update.
+* ``fast``  B. fast weights: the belief is a set of temporary weights; a learned rule writes low-rank changes computed from activations and errors.
+* ``sie``   C. structured inference: the evidence is kept as second moments of the learned activations; a recurrent message-passing network with latents for the world,
+            every entity (as receiver and as sender) and every relation turns them into coefficients, for as many internal steps as wanted.
+* ``solve`` reference: the same activations with a closed-form hierarchical ridge solution whose strengths are trained (conventional last step).
+"""
+from __future__ import annotations
+
+import numpy as np
+import torch
+import torch.nn as nn
+
+F_IN = 15
+TYPES = 4                                                                      # self, entity, control, clamp
+
+
+# ---- relations ----------------------------------------------------------------------------------------------------------------------------
+def relations(d):
+    """d: y0, x0 [L,T,C,N], u [L,T,M,C,N], on, cl [L,T,N], adj [L,T,N,N], pres [L,T,N]. Only relations that exist are built.
+    Returns inputs [T,R,C,F], activity [T,R], flat position (run, receiver, sender) of every relation [R], type ids [N,S].
+    S = N entities (itself on the diagonal) + M controls + 1 clamp."""
+    y, x = d["y0"].permute(1, 0, 3, 2), d["x0"].permute(1, 0, 3, 2)            # [T,L,N,C]
+    u = d["u"].permute(1, 0, 4, 2, 3)                                          # [T,L,N,M,C]
+    T, L, N, C = y.shape
+    M = u.shape[3]
+    S = N + M + 1
+    adj, on, pres = d["adj"].transpose(0, 1), d["on"].transpose(0, 1), d["pres"].transpose(0, 1)
+    here = pres.amax(0) > 0
+    ls, is_ = here.nonzero(as_tuple=True)                                      # self
+    le, ie, je = (adj.amax(0) > 0).nonzero(as_tuple=True)                      # receiver i, sender j
+    lc = ls.repeat_interleave(M)
+    ic, mc = is_.repeat_interleave(M), torch.arange(M).repeat(len(ls))
+    lk, ik = ((on.amax(0) > 0) & here).nonzero(as_tuple=True)
+    z = lambda n: torch.zeros(T, n, C)
+    yi, yj = y[:, le, ie], y[:, le, je]
+    k = torch.zeros(T, len(lk), C)
+    k[..., 0] = on[:, lk, ik] * (d["cl"].transpose(0, 1)[:, lk, ik] - y[:, lk, ik, 0])
+    A = torch.cat([y[:, ls, is_], yj - yi, u[:, lc, ic, mc], k], 1)
+    B = torch.cat([x[:, ls, is_], x[:, le, je] - x[:, le, ie], z(len(lc)), z(len(lk))], 1)
+    Q = torch.cat([z(len(ls)), yj, z(len(lc)), z(len(lk))], 1)
+    Y = torch.cat([y[:, ls, is_], yi, y[:, lc, ic], y[:, lk, ik]], 1)
+    act = torch.cat([pres[:, ls, is_], adj[:, le, ie, je], pres[:, lc, ic], on[:, lk, ik]], 1)
+    if C == 2:
+        sw = lambda v: v.flip(-1)
+        nrm = lambda v: torch.sqrt((v * v).sum(-1, keepdim=True) + 1e-6).expand_as(v)
+        h = torch.tensor([1.0, -1.0]).expand_as(A)
+    else:
+        sw, nrm, h = torch.zeros_like, torch.abs, torch.zeros_like(A)
+    n = [len(ls), len(le), len(lc), len(lk)]
+    ty = torch.repeat_interleave(torch.arange(4), torch.tensor(n))
+    f = torch.cat([torch.stack([A, sw(A), B, sw(B), Q, sw(Q), Y, sw(Y), nrm(A), nrm(B), h], -1), nn.functional.one_hot(ty, TYPES).float()[None, :, None].expand(T, -1, C, -1)], -1)
+    snd = torch.cat([is_, je, N + mc, torch.full_like(ik, N + M)])
+    pos = (torch.cat([ls, le, lc, lk]) * N + torch.cat([is_, ie, ic, ik])) * S + snd
+    tt = torch.full((N, S), 1)
+    tt[torch.arange(N), torch.arange(N)] = 0
+    tt[:, N:N + M] = 2
+    tt[:, N + M] = 3
+    return f, act, pos, tt, (L, N, S)
+
+
+class Slow(nn.Module):
+    """Activations of every relation at every time. ``step`` form for rollouts, whole-run form for training."""
+
+    def __init__(self, B=16, mem=8, width=48):
+        super().__init__()
+        self.B, self.mem, self.Bs = B, mem, B - mem
+        self.l1, self.l2 = nn.Linear(F_IN, width), nn.Linear(width, width)
+        self.gate, self.lin, self.add = nn.Linear(width, self.Bs), nn.Linear(F_IN, self.Bs), nn.Linear(width, self.Bs)
+        self.inw = nn.Linear(width + F_IN, mem)                                # candidate content of the hidden state
+        self.fg = nn.Linear(width + mem, mem)                                  # how fast it changes, depending on itself (allows latches)
+        with torch.no_grad():
+            self.fg.bias.uniform_(-3.0, 0.0)
+            self.add.weight.mul_(0.3)
+
+    def pre(self, f):
+        h = torch.tanh(self.l1(f))
+        h = h + torch.tanh(self.l2(h))
+        st = self.gate(h) * self.lin(f) + self.add(h)
+        return h, st, torch.tanh(self.inw(torch.cat([h, f], -1)))
+
+    def cell(self, h, c, s):
+        g = torch.sigmoid(self.fg(torch.cat([h, s], -1)))
+        return s + g * (c - s)
+
+    def forward(self, f, act):
+        """f [T,R,C,F], act [T,R] -> [T,R,C,B]."""
+        h, st, c = self.pre(f)
+        m = act[:, :, None, None]
+        if not self.mem:
+            return st * m
+        s, out = torch.zeros(c.shape[1:]), []
+        for hh, cc in zip(h.unbind(0), (c * m).unbind(0)):
+            s = self.cell(hh, cc, s)
+            out.append(s)
+        return torch.cat([st * m, torch.stack(out)], -1)
+
+
+# ---- belief updates ---------------------------------------------------------------------------------------------------------------------------
+class SIE(nn.Module):
+    """C. Learned inference on second moments. State: coefficient table w [W,N,S,B] decoded from latents plus a directly written part."""
+
+    def __init__(self, B, D=48, iters=2, warm=True, width=None):
+        super().__init__()
+        self.B, self.D, self.iters, self.warm = B, D, iters, warm
+        k = 7 * B + 6 + TYPES + 4 * D
+        w = width or 2 * D
+        self.msg = nn.Sequential(nn.Linear(k, w), nn.Tanh(), nn.Linear(w, w), nn.Tanh())
+        self.up = nn.ModuleDict({n: nn.GRUCell(w, D) for n in ("e", "r", "s", "w")})
+        self.dec = nn.Sequential(nn.Linear(4 * D + TYPES, w), nn.Tanh(), nn.Linear(w, B))
+        self.step = nn.Linear(w, 2 * B)
+        self.prior = nn.Parameter(torch.zeros(TYPES, B))
+        self.lam = nn.Parameter(torch.full((2, TYPES, B), 1.0))
+        with torch.no_grad():
+            self.dec[2].weight.mul_(0.02)
+            self.dec[2].bias.zero_()
+            self.step.weight.mul_(0.02)
+            self.step.bias.zero_()
+
+    def init(self, W, N, S, ty):
+        z = lambda *s: torch.zeros(W, *s, self.D)
+        return {"e": z(N, S), "r": z(N), "s": z(S), "w": z(), "q": torch.zeros(W, N, S, self.B), "t": nn.functional.one_hot(ty, TYPES).float().expand(W, N, S, TYPES)}
+
+    def ctx(self, st):
+        W, N, S = st["e"].shape[:3]
+        ex = lambda v, d: v.unsqueeze(d).expand(W, N, S, self.D)
+        return torch.cat([st["e"], ex(st["r"], 2), ex(st["s"], 1), st["w"][:, None, None].expand(W, N, S, self.D)], -1)
+
+    def coef(self, st):
+        return st["t"] @ self.prior + st["q"] + self.dec(torch.cat([self.ctx(st), st["t"]], -1))
+
+    def forward(self, st, ev, last, live, iters=None):
+        """ev/last: (G [W,N,P,P], b [W,N,P], n [W]) in units of the target scale, divided by n; live [W,N,S] existing relations."""
+        W, N, S = live.shape
+        B = self.B
+        lf = live[..., None]
+        sol = solve2(ev, st["t"], self.lam, live, B) if self.warm else torch.zeros(W, N, S, B)
+        dg = lambda e: torch.diagonal(e[0], dim1=-2, dim2=-1).view(W, N, S, B)
+        g = lambda e, c: (e[1] - (e[0] @ c.reshape(W, N, S * B, 1))[..., 0]).view(W, N, S, B)
+        da, dl = dg(ev), dg(last)
+        ln = torch.log(ev[2] + 1).view(-1, 1, 1, 1).expand(W, N, S, 1) / 6
+        for _ in range(iters or self.iters):
+            c = self.coef(st) * lf
+            ga, gl = g(ev, c), g(last, c)
+            ra = (ev[3] - (c * (ev[1].view(W, N, S, B) + ga)).sum((2, 3))).clamp(min=0)   # unexplained share per receiver, all evidence and newest run
+            rl = (last[3] - (c * (last[1].view(W, N, S, B) + gl)).sum((2, 3))).clamp(min=0)
+            sc = [torch.sqrt(v + 1e-4)[:, :, None, None].expand(W, N, S, 1).clamp(max=3) for v in (ra, rl)]
+            sq = lambda v: torch.asinh(4 * v)
+            tk = torch.cat([sq(ga), sq(gl), torch.log(da + 1e-3) / 3, torch.log(dl + 1e-3) / 3, sq(c) / 2, sq(sol) / 2, sq(ga / (da + 0.02)) / 2, ln, *sc, live[..., None],
+                            torch.zeros(W, N, S, 2), st["t"], self.ctx(st)], -1)
+            m = self.msg(tk) * lf
+            nz = lambda d: lf.sum(d).clamp(min=1)
+            D = self.D
+            e = self.up["e"](m.reshape(-1, m.shape[-1]), st["e"].reshape(-1, D)).view(W, N, S, D)
+            r = self.up["r"]((m.sum(2) / nz(2)).reshape(-1, m.shape[-1]), st["r"].reshape(-1, D)).view(W, N, D)
+            s = self.up["s"]((m.sum(1) / nz(1)).reshape(-1, m.shape[-1]), st["s"].reshape(-1, D)).view(W, S, D)
+            w = self.up["w"](m.sum((1, 2)) / lf.sum((1, 2)).clamp(min=1), st["w"])
+            a, k = self.step(m).chunk(2, -1)
+            pull = (sol - self.coef(st)) if self.warm else ga / (da + 0.02)
+            q = st["q"] + torch.sigmoid(k + (2.0 if self.warm else -1.0)) * pull + a          # written part: learned move toward the solved coefficients
+            st = {"e": e, "r": r, "s": s, "w": w, "q": q * lf, "t": st["t"]}
+        return st
+
+
+def solve2(ev, t, lam, live, B):
+    """Two-level ridge: coefficients shared by all relations of a type, then deviations of single relations. ``lam`` = trained log strengths [2,TYPES,B]."""
+    G, b, n = ev[:3]
+    W, N, P = b.shape
+    S = P // B
+    Z = (t[..., None, :, None] * torch.eye(B)[None, None, None, :, None, :]).reshape(W, N, P, TYPES * B)      # relation columns -> shared columns
+    Z = Z * live[..., None].expand(W, N, S, B).reshape(W, N, P, 1)
+    GZ = G @ Z
+    A = (Z.transpose(-1, -2) @ GZ).mean(1)
+    r = (Z * b[..., None]).sum(2).mean(1)
+    s0 = (1.0 / n.clamp(min=1.0)).view(-1, 1)
+    c0 = torch.linalg.solve(A + torch.diag_embed(torch.exp(lam[0]).reshape(1, -1) * s0 * 24 + 1e-4), r[..., None])
+    cs = (Z @ c0[:, None])[..., 0]
+    rr = b - (G @ cs[..., None])[..., 0]
+    l1 = (t @ torch.exp(lam[1])).reshape(W, N, P) * s0[:, None] * 24 + 1e-4
+    d = torch.linalg.solve(G + torch.diag_embed(l1), rr[..., None])[..., 0]
+    return (cs + d).view(W, N, S, B) * live[..., None]
+
+
+class Solve(nn.Module):
+    """Reference belief: the two-level ridge with trained strengths; no learned computation at adaptation time."""
+
+    def __init__(self, B, **_):
+        super().__init__()
+        self.B = B
+        self.lam = nn.Parameter(torch.full((2, TYPES, B), 1.0))
+        self.prior = nn.Parameter(torch.zeros(TYPES, B))
+
+    def init(self, W, N, S, ty):
+        return {"t": nn.functional.one_hot(ty, TYPES).float().expand(W, N, S, TYPES), "c": torch.zeros(W, N, S, self.B)}
+
+    def coef(self, st):
+        return st["t"] @ self.prior + st["c"]
+
+    def forward(self, st, ev, last, live, iters=None):
+        W, N, S = live.shape
+        c0 = (st["t"] @ self.prior) * live[..., None]
+        e = (ev[0], ev[1] - (ev[0] @ c0.reshape(W, N, -1, 1))[..., 0], ev[2])
+        return dict(st, c=solve2(e, st["t"], self.lam, live, self.B))
+
+
+class Fast(nn.Module):
+    """B. Fast weights: w is a temporary weight table, changed only by learned low-rank writes; no evidence is stored.
+    Write for a run: dw[i,s] = sum_r A_r(relation state) * mean_t[ err * key_r(activation, err) ] mapped back through value_r, plus a gated decay. Several sweeps per run."""
+
+    def __init__(self, B, D=48, iters=4, rank=6, **_):
+        super().__init__()
+        self.B, self.D, self.iters, self.R = B, D, iters, rank
+        self.key = nn.Sequential(nn.Linear(B + 3, 32), nn.Tanh(), nn.Linear(32, rank))
+        self.val = nn.Linear(rank, B, bias=False)
+        k = 3 * B + rank + 4 + TYPES + 3 * D
+        self.msg = nn.Sequential(nn.Linear(k, 2 * D), nn.Tanh(), nn.Linear(2 * D, 2 * D), nn.Tanh())
+        self.up = nn.ModuleDict({n: nn.GRUCell(2 * D, D) for n in ("e", "r", "w")})
+        self.out = nn.Linear(2 * D, 2 * B + rank)
+        self.prior = nn.Parameter(torch.zeros(TYPES, B))
+        with torch.no_grad():
+            self.out.weight.mul_(0.05)
+            self.out.bias.copy_(torch.cat([torch.full((B,), -2.0), torch.full((B,), -4.0), torch.zeros(rank)]))
+
+    def init(self, W, N, S, ty):
+        z = lambda *s: torch.zeros(W, *s, self.D)
+        return {"e": z(N, S), "r": z(N), "w": z(), "c": torch.zeros(W, N, S, self.B), "d": torch.zeros(W, N, S, self.B), "k": 0,
+                "t": nn.functional.one_hot(ty, TYPES).float().expand(W, N, S, TYPES)}
+
+    def coef(self, st):
+        return st["t"] @ self.prior + st["c"]
+
+    def forward(self, st, psi, r, wt, live, iters=None):
+        """psi [W,Q,N,S,B] activations of the newest run (Q = time x component), r [W,Q,N] targets in scale units, wt [W,Q,N] weights."""
+        W, Q, N, S, B = psi.shape
+        nw = wt.sum(1).clamp(min=1)
+        d = (psi ** 2 * wt[..., None, None]).sum(1) / nw[..., None, None]
+        k = st["k"] + 1
+        dd = st["d"] + (d - st["d"]) / min(k, 4)
+        st = dict(st, k=k, d=dd)
+        lf = live[..., None]
+        for _ in range(iters or self.iters):
+            c = self.coef(st) * lf
+            err = (r - (psi * c[:, None]).sum((3, 4))) * wt
+            ee = torch.sqrt((err ** 2).sum(1) / nw + 1e-6)
+            e4 = err[..., None, None].expand(W, Q, N, S, 1)
+            g = (e4 * psi).sum(1) / nw[..., None, None]
+            ky = self.key(torch.cat([psi / torch.sqrt(dd[:, None] + 0.02), torch.tanh(e4), torch.tanh(e4.abs()), ee[:, None, :, None, None].expand(W, Q, N, S, 1)], -1))
+            wr = (e4 * ky).sum(1) / nw[..., None, None]                         # [W,N,S,rank]
+            ex = lambda v, a: v.unsqueeze(a).expand(W, N, S, self.D)
+            sq = lambda v: torch.asinh(4 * v)
+            tk = torch.cat([sq(g), torch.log(dd + 1e-3) / 3, sq(c) / 2, sq(wr), ee[:, :, None, None].expand(W, N, S, 1).clamp(max=3), torch.full((W, N, S, 1), np.log(k) / 3), lf,
+                            torch.zeros(W, N, S, 1), st["t"], st["e"], ex(st["r"], 2), st["w"][:, None, None].expand(W, N, S, self.D)], -1)
+            m = self.msg(tk) * lf
+            D = self.D
+            e = self.up["e"](m.reshape(-1, 2 * D), st["e"].reshape(-1, D)).view(W, N, S, D)
+            rr = self.up["r"]((m.sum(2) / lf.sum(2).clamp(min=1)).reshape(-1, 2 * D), st["r"].reshape(-1, D)).view(W, N, D)
+            w = self.up["w"](m.sum((1, 2)) / lf.sum((1, 2)).clamp(min=1), st["w"])
+            o = self.out(m)
+            eta, dec, amp = torch.sigmoid(o[..., :B]), torch.sigmoid(o[..., B:2 * B]), o[..., 2 * B:]
+            tot = (d * lf).sum((2, 3), keepdim=True) + 0.02                    # a step of this size cannot overshoot
+            dc = 1.5 * eta * g / tot * 4 + self.val(amp * wr) - 0.2 * dec * st["c"]
+            st = dict(st, e=e, r=rr, w=w, c=(st["c"] + dc.clamp(-1.5, 1.5)) * lf)
+        return st
+
+
+class RWM(nn.Module):
+    """A. Recurrent world model: belief = latents only. Prediction errors, activations and predictions of a run are encoded, pooled over time and drive GRUs.
+    The coefficients that the decoder uses are a function of the latents, so everything known about the world has to live in them."""
+
+    def __init__(self, B, D=48, iters=2, **_):
+        super().__init__()
+        self.B, self.D, self.iters = B, D, iters
+        self.enc = nn.Sequential(nn.Linear(2 * B + 4, 64), nn.Tanh(), nn.Linear(64, 2 * D))
+        self.msg = nn.Sequential(nn.Linear(2 * D + 4 * D + TYPES + 2, 2 * D), nn.Tanh(), nn.Linear(2 * D, 2 * D), nn.Tanh())
+        self.up = nn.ModuleDict({n: nn.GRUCell(2 * D, D) for n in ("e", "r", "s", "w")})
+        self.dec = nn.Sequential(nn.Linear(4 * D + TYPES, 2 * D), nn.Tanh(), nn.Linear(2 * D, B))
+        self.prior = nn.Parameter(torch.zeros(TYPES, B))
+        with torch.no_grad():
+            self.dec[2].weight.mul_(0.1)
+
+    init = SIE.init
+    ctx = SIE.ctx
+    coef = SIE.coef
+
+    def forward(self, st, psi, r, wt, live, iters=None):
+        W, Q, N, S, B = psi.shape
+        nw = wt.sum(1).clamp(min=1)[..., None, None]
+        lf = live[..., None]
+        st = dict(st, k=st.get("k", 0) + 1)
+        for _ in range(iters or self.iters):
+            c = self.coef(st) * lf
+            part = psi * c[:, None]
+            pr = part.sum((3, 4))
+            err = (r - pr) * wt
+            z = lambda v: v[..., None, None].expand(W, Q, N, S, 1)
+            tk = torch.cat([psi, torch.tanh(z(err)) * psi, z(torch.tanh(err)), z(torch.tanh(pr)), torch.tanh(part.sum(-1, keepdim=True)), z(err.abs().clamp(max=3))], -1)
+            ev = (self.enc(tk) * wt[..., None, None]).sum(1) / nw
+            m = self.msg(torch.cat([ev, self.ctx(st), st["t"], lf, torch.full((W, N, S, 1), np.log(st["k"]) / 3)], -1)) * lf
+            D = self.D
+            e = self.up["e"](m.reshape(-1, 2 * D), st["e"].reshape(-1, D)).view(W, N, S, D)
+            rr = self.up["r"]((m.sum(2) / lf.sum(2).clamp(min=1)).reshape(-1, 2 * D), st["r"].reshape(-1, D)).view(W, N, D)
+            s = self.up["s"]((m.sum(1) / lf.sum(1).clamp(min=1)).reshape(-1, 2 * D), st["s"].reshape(-1, D)).view(W, S, D)
+            w = self.up["w"](m.sum((1, 2)) / lf.sum((1, 2)).clamp(min=1), st["w"])
+            st = dict(st, e=e, r=rr, s=s, w=w)
+        return st
+
+
+KINDS = {"sie": SIE, "solve": Solve, "fast": Fast, "rwm": RWM}
+
+
+class Learner(nn.Module):
+    def __init__(self, kind="sie", B=16, mem=8, width=48, D=48, iters=2, warm=True, seed=0):
+        super().__init__()
+        torch.manual_seed(seed)
+        self.cfg = dict(kind=kind, B=B, mem=mem, width=width, D=D, iters=iters, warm=warm, seed=seed)
+        self.slow = Slow(B, mem, width)
+        self.fast = KINDS[kind](B, D=D, iters=iters, **({"warm": warm} if kind == "sie" else {}))
+        self.kind = kind
+
+    # ---- pieces ----
+    def activations(self, d):
+        """Dense activations [L,N,T*C,S,B], existing relations [L,N,S], type table [N,S]."""
+        f, act, pos, ty, (L, N, S) = relations(d)
+        psi = self.slow(f, act)
+        T, R, C, B = psi.shape
+        out = torch.zeros(L * N * S, T * C, B).index_copy(0, pos, psi.permute(1, 0, 2, 3).reshape(R, T * C, B))
+        live = torch.zeros(L * N * S).index_fill(0, pos, 1.0)
+        return out.view(L, N, S, T * C, B).transpose(2, 3), live.view(L, N, S), ty
+
+    def adapt(self, runs, dt, k_eval=None, iters=None, after=None):
+        """runs: dict of [W,K,...] arrays. Yields the belief after 0..K runs; ``coef`` tables in units of rate. Strictly causal in k."""
+        W, K = runs["y"].shape[:2]
+        fl = {k: v.reshape((W * K,) + v.shape[2:]) for k, v in runs.items() if k != "spent"}
+        d, r, wt = prepare(fl, dt.repeat_interleave(K))
+        psi, m, ty = self.activations(d)
+        _, N, Q, S, B = psi.shape
+        psi = psi.reshape(W, K, N, Q, S, B)
+        r, wt = r.view(W, K, Q, N), wt.view(W, K, Q, N)
+        live = (m.view(W, K, N, S).cumsum(1) > 0).float()
+        st = self.fast.init(W, N, S, ty)
+        out = [(self.fast.coef(st), torch.ones(W), live[:, 0])]
+        ee, nn_ = 0.0, 0.0
+        if self.kind in ("sie", "solve"):
+            P = psi.reshape(W, K, N, Q, S * B)
+            Pw = P * wt.permute(0, 1, 3, 2)[..., None]
+            Gk = Pw.transpose(-1, -2) @ P
+            bk = (Pw * r.permute(0, 1, 3, 2)[..., None]).sum(3)
+            yk = (wt * r * r).sum(2)
+            nk = wt.sum((2, 3)) / wt.amax(2).sum(-1).clamp(min=1)              # rows per receiver
+            G, b, yy, n = 0.0, 0.0, 0.0, 0.0
+        for k in range(K):
+            ee = ee + (wt[:, k] * r[:, k] ** 2).sum((1, 2))
+            nn_ = nn_ + wt[:, k].sum((1, 2))
+            s = torch.sqrt(ee / nn_.clamp(min=1) + 1e-8)                       # scale of the rates seen so far; the only normaliser a learner may use
+            if self.kind in ("sie", "solve"):
+                G, b, yy, n = G + Gk[:, k], b + bk[:, k], yy + yk[:, k], n + nk[:, k]
+                v = lambda q: q.view(-1, 1, 1)
+                pack = lambda G, b, yy, n: (G / n.view(-1, 1, 1, 1), b / v(n) / v(s), n, yy / n[:, None] / s[:, None] ** 2)
+                st = self.fast(st, pack(G, b, yy, n), pack(Gk[:, k], bk[:, k], yk[:, k], nk[:, k].clamp(min=1)), live[:, k], iters)
+            else:
+                st = self.fast(st, psi[:, k].transpose(1, 2), r[:, k] / s.view(-1, 1, 1), wt[:, k], live[:, k], iters)
+            out.append((self.fast.coef(st), s, live[:, k]))
+        return out
+
+    def loss(self, bt, k_from=0, credit=None):
+        """Log share of unexplained query variance after 0..K runs (mean over the learning curve). Returns loss, curve [W,K+1]."""
+        beliefs = self.adapt(bt["runs"], bt["dt"])
+        W, K = bt["runs"]["y"].shape[:2]
+        q = bt["q"]                                                            # [W,2,Q,...]
+        reg = torch.cat([bt["after"][:, :1] * 0, bt["after"]], 1)
+        nr = int(reg.max()) + 1                                                # the second set of queries exists only for worlds whose law changes
+        q = {k: v[:, :nr] for k, v in q.items()}
+        R, Q = q["y"].shape[1:3]
+        fl = {k: v.reshape((W * R * Q,) + v.shape[3:]) for k, v in q.items()}
+        d, r, wt = prepare(fl, bt["dt"].repeat_interleave(R * Q))
+        psi, _, _ = self.activations(d)
+        _, N, Z, S, B = psi.shape
+        psi = psi.reshape(W, R, Q, N, Z, S * B).transpose(2, 3).reshape(W, R, N, Q * Z, S * B)
+        r, wt = (v.view(W, R, Q, Z, N).permute(0, 1, 4, 2, 3).reshape(W, R, N, Q * Z) for v in (r, wt))
+        base = (wt * r * r).sum((2, 3)) + 1e-9
+        cs = torch.stack([(c * s.view(-1, 1, 1, 1)).reshape(W, N, S * B) for c, s, _ in beliefs], -1)          # [W,N,P,K+1]
+        curve, ix = [], torch.arange(W)
+        for g in range(R):
+            e = r[:, g, :, :, None] - psi[:, g] @ cs
+            curve.append((wt[:, g, :, :, None] * e * e).sum((1, 2)) / base[:, g, None])
+        curve = torch.stack(curve, 1)
+        curve = [curve[ix, reg[:, k], k] for k in range(K + 1)]
+        curve = torch.stack(curve, 1)
+        l = torch.log(curve[:, 1:] + 0.01).mean(1)
+        l0 = torch.log(curve[:, 0] + 0.01)
+        return (l + 0.1 * l0).mean(), curve
+
+
+def prepare(fl, dt):
+    """Measured run -> state at the middle of each step, target rates and weights [L, T*C, N]."""
+    y, x = fl["y"], fl["x"]
+    v = dt.view(-1, 1, 1, 1)
+    y0 = y[:, :-1]
+    r = (y[:, 1:] - y[:, :-1]) / v
+    d = {"y0": y0, "x0": x[:, :-1] + 0.5 * v * y0 * (x.abs().sum((1, 2, 3), keepdim=True) > 0), "u": fl["u"], "on": fl["on"], "cl": fl["cl"], "adj": fl["adj"], "pres": fl["pres"]}
+    T, C = r.shape[1:3]
+    wt = fl["pres"][:, :, None].expand_as(r)
+    return d, r.reshape(len(r), T * C, -1), wt.reshape(len(r), T * C, -1)
+
+
+# ---- batches ------------------------------------------------------------------------------------------------------------------------------------
+ARR = ("y", "x", "u", "on", "cl", "adj", "pres")
+
+
+def batch(g, ix, runs=None, nq=2, rng=None, scramble=None):
+    """Worlds ``ix`` of one shape group as tensors, trimmed to the largest entity count present. ``runs``: which stored runs, in which order."""
+    n = int(g["n"][ix].max())
+    kin = g["kind"] == "kin"
+    K = g["y"].shape[1]
+    runs = np.arange(K) if runs is None else np.asarray(runs)
+    cut = {"y": 5, "x": 5, "u": 6, "on": 4, "cl": 4, "adj": 5, "pres": 4}
+
+    def get(k, pre=""):
+        a = g[pre + k][ix]
+        if not pre:
+            a = a[:, runs]
+        a = a[..., :n]
+        if k == "adj":
+            a = a[..., :n, :]
+        return torch.tensor(np.ascontiguousarray(a), dtype=torch.float32)
+    del cut
+    R = {k: get(k) for k in ARR}
+    q = np.arange(g["q_y"].shape[2]) if rng is None else rng.permutation(g["q_y"].shape[2])[:nq]
+    Qr = {k: get(k, "q_")[:, :, q] for k in ARR}
+    out = {"runs": R, "q": Qr, "dt": torch.tensor(g["dt"][ix]), "after": torch.tensor(g["after"][ix][:, runs]), "kin": kin}
+    if scramble:
+        out = SCRAMBLE[scramble](out, rng or np.random.default_rng(0))
+    return out
+
+
+def _outcomes(bt, r):
+    """Outcomes of other runs of the same world attached to the interventions of this one (breaks cause and effect, keeps all marginals)."""
+    K = bt["runs"]["y"].shape[1]
+    p = np.roll(np.arange(K), 1)
+    for k in ("y", "x"):
+        bt["runs"][k] = bt["runs"][k][:, p]
+    return bt
+
+
+def _other_world(bt, r):
+    W = bt["runs"]["y"].shape[0]
+    p = np.roll(np.arange(W), 1)
+    bt["runs"] = {k: v[p] for k, v in bt["runs"].items()}
+    return bt
+
+
+def _negated(bt, r):
+    """Contradictory evidence: every measured response has the opposite sign."""
+    y = bt["runs"]["y"]
+    bt["runs"]["y"] = 2 * y[:, :, :1] - y
+    return bt
+
+
+SCRAMBLE = {"outcomes": _outcomes, "other_world": _other_world, "negated": _negated}
+
+
+def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100, log=None, clip=1.0, valid=None, every=0, worlds=None, budget_s=None):
+    """G: groups from ``episodes.groups``. ``worlds``: use only the first n worlds of every family (nested experience)."""
+    import time
+    torch.set_num_threads(1)
+    torch.set_flush_denormal(True)
+    r = np.random.default_rng([seed, 21])
+    ps = [p for p in model.parameters() if p.requires_grad]
+    opt = torch.optim.AdamW(ps, lr=lr, weight_decay=1e-4)
+    ks = list(G)
+    idx = {k: np.arange(len(G[k]["n"])) if worlds is None else worlds[k] for k in ks}
+    pr = np.array([len(idx[k]) for k in ks], float)
+    pr /= pr.sum()
+    hist, diag, t0 = [], [], time.time()
+    for s in range(steps):
+        f = min(1.0, (s + 1) / warmup) * 0.5 * (1 + np.cos(np.pi * min(1.0, s / steps)))
+        for o in opt.param_groups:
+            o["lr"] = lr * (0.02 + 0.98 * f)
+        k = ks[int(r.choice(len(ks), p=pr))]
+        n = int(r.integers(K[0], K[1] + 1))
+        ix = r.choice(idx[k], min(batch_size, len(idx[k])), replace=False)
+        regs = bool((G[k]["after"][ix].max(1) > 0).any())
+        runs = np.arange(n) if regs else r.permutation(G[k]["y"].shape[1])[:n]
+        l, cur = model.loss(batch(G[k], ix, runs, 2, r))
+        opt.zero_grad()
+        l.backward()
+        gn = float(nn.utils.clip_grad_norm_(ps, clip))
+        if np.isfinite(gn):
+            opt.step()
+        hist.append(float(l))
+        if every and (s + 1) % every == 0:
+            v = evaluate(model, valid) if valid is not None else None
+            diag.append({"step": s + 1, "train": float(np.mean(hist[-every:])), "grad_norm": gn, "valid": v, "s": round(time.time() - t0)})
+            if log:
+                print(log, diag[-1], flush=True)
+        if budget_s and time.time() - t0 > budget_s:
+            break
+    return hist, diag
+
+
+@torch.no_grad()
+def curves(model, G, scramble=None, K=None, seed=0, bs=20, iters=None):
+    """Per world: family and unexplained share after 0..K runs."""
+    torch.set_num_threads(1)
+    fam, cur = [], []
+    old = model.fast.__dict__.get("iters")
+    if iters:
+        model.fast.iters = iters
+    for k, g in G.items():
+        order = np.argsort(g["n"], kind="stable")
+        for i in range(0, len(order), bs):
+            ix = order[i:i + bs]
+            _, c = model.loss(batch(g, ix, None if K is None else np.arange(K), scramble=scramble))
+            fam += g["family"][ix].tolist()
+            cur.append(c.numpy())
+    if iters:
+        model.fast.iters = old
+    return np.array(fam), np.concatenate(cur)
+
+
+def evaluate(model, G, **kw):
+    f, c = curves(model, G, **kw)
+    return round(float(np.log(c[:, 1:] + 0.01).mean()), 4)
+
+
+def save(model):
+    return {"cfg": model.cfg, "state": {k: v.numpy().copy() for k, v in model.state_dict().items()}}
+
+
+def load(rec):
+    m = Learner(**rec["cfg"])
+    m.load_state_dict({k: torch.tensor(v) for k, v in rec["state"].items()})
+    return m
