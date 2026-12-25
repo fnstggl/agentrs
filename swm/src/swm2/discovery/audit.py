@@ -22,7 +22,7 @@ from . import records as R
 from .neural_jobs import score
 
 ST = ("SUPPORTED", "UNSUPPORTED", "INCONCLUSIVE", "NOT TESTED")
-PRIMARY = ("rwm", "fast", "sie", "tied")
+PRIMARY = ("rwm", "fast", "refine", "tied")
 STILL = 0.03                                                                                 # doubling the steps still gains more than this = training-limited
 
 
@@ -54,7 +54,7 @@ def adequacy(T):
         for t in r:
             worlds.setdefault(t["worlds"], []).append(float(score(t["curve"]).mean()))
         out[kind] = {"best": round(min(min(v) for v in by.values()), 3), "steps": s, "gain_from_more_steps": gain, "worlds": {k: round(min(v), 3) for k, v in sorted(worlds.items())},
-                     "D": sorted({t["cfg"]["D"] for t in r}), "lr": sorted({t["lr"] for t in r}), "seeds": sorted({t["seed"] for t in r}),
+                     "D": sorted({(t["cfg"]["D"], t["cfg"]["width"]) for t in r}), "lr": sorted({t["lr"] for t in r}), "seeds": sorted({t["seed"] for t in r}),
                      "training_limited": (not gain) or gain[-1][1] > STILL,
                      "fits_training_worlds": round(min(float(score(t["train_curve"]).mean()) for t in r), 3)}
     return out
@@ -120,6 +120,18 @@ def claims(all_):
         add(f"delayed.{env}", text, st, why, learned=[round(v["credit_learned"]["accuracy"][-1], 3) for v in r.values()], immediate=[round(v["credit_immediate"]["accuracy"][-1], 3) for v in r.values()],
             random_continuation=[round(v["credit_random"]["accuracy"][-1], 3) for v in r.values()], scans_first=[round(v["credit_learned"]["first_is_scan"], 2) for v in r.values()])
 
+    for env in ("finder", "chain"):
+        r = ok({k: v for k, v in all_.items() if k.startswith(f"C.scaffold.{env}.")})
+        text = f"{env}: practising the last decision first and all experiment types equally removes the failure of delayed credit"
+        if len(r) < 3:
+            add(f"scaffold.{env}", text, "NOT TESTED", f"{len(r)} of 3 seeds")
+            continue
+        e = [(v["belief_unbalanced"][q]["accuracy"][-1]) for q in ("backward_balanced", "old_recipe", "immediate") for v in r.values()]
+        n = len(r)
+        ci = D.boot(np.array(e[:n]) - np.maximum(e[n:2 * n], e[2 * n:]))
+        st, why = verdict(ci, True)
+        add(f"scaffold.{env}", text, st, why, difference=ci)
+
     r = ok({k: v for k, v in all_.items() if k.startswith("E.history.")})
     text = "The same surprise leads to different updates after different histories, beyond any single forgetting rate"
     if len(r) < 5:
@@ -177,7 +189,7 @@ def ladder(all_):
 
 
 # ---- execution ---------------------------------------------------------------------------------------------------------------------------------------
-REQUIRED = [("Shortcut diagnostic, two training conditions", "B.shortcut.", 10), ("Delayed-experiment diagnostic", "C.delayed.", 9), ("Staged against from-scratch training", "C.scratch.", 9),
+REQUIRED = [("Shortcut diagnostic, two training conditions", "B.shortcut.", 10), ("Delayed-experiment diagnostic", "C.delayed.", 9), ("Staged against from-scratch training", "C.scratch.", 9), ("Cause of the failure of delayed credit", "C.scaffold.", 6),
             ("Contradictory-history diagnostic", "E.history.", 5), ("Engineered baselines on the same evidence", "N.ref.", 3), ("Evidence dependence of the primary learners", "A.evidence.", 2),
             ("Representation insufficiency (F)", "X.representation.", 1), ("Structural novelty by type (D)", "X.novelty.", 1), ("Previous experience", "X.experience.", 1),
             ("Selector against fixed choice rules", "X.selector.", 1), ("Transfer to independent simulators", "X.transfer.simulators.", 1), ("Transfer to real network training", "X.transfer.ml.", 1),

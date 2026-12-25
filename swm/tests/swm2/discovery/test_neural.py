@@ -8,7 +8,7 @@ from swm2.discovery import detect as D
 from swm2.discovery import episodes as EP
 from swm2.discovery import neural as N
 
-KINDS = ["solve", "sie", "fast", "rwm", "gd", "tied"]
+KINDS = ["solve", "sie", "fast", "rwm", "gd", "tied", "refine"]
 
 
 @pytest.fixture(scope="module")
@@ -134,3 +134,15 @@ def test_rollout_obeys_the_equation_used_in_training(family):
         want = torch.einsum("lnqsb,lnsb->lqn", psi, coef)
     ok = (y[:, 1:].abs() < 11).reshape(rate.shape) & (wt > 0)
     assert float((rate - want).abs()[ok].max()) < 5e-3 * (1 + float(rate.abs()[ok].max()))
+
+
+def test_learned_correction_starts_at_the_closed_form(data):
+    a, b = small("solve"), small("refine")
+    with torch.no_grad():
+        for p in a.parameters():
+            p.add_(0.1 * torch.randn_like(p))
+    N.adopt(b, N.save(a))
+    with torch.no_grad():
+        for g in data.values():
+            x = N.batch(g, np.arange(3))
+            assert torch.allclose(a.loss(x)[1], b.loss(x)[1], atol=1e-4)

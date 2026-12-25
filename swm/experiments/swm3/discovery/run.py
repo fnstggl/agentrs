@@ -2,7 +2,10 @@
 import fnmatch
 import sys
 
+from swm2.discovery import backward as BW
 from swm2.discovery import diagnostics as D
+from swm2.discovery import neural_eval as NE
+from swm2.discovery import neural_jobs as NJ
 from swm2.discovery import records as R
 
 
@@ -16,12 +19,58 @@ def jobs():
         for s in range(3):
             J[f"C.delayed.{e}.{s}"] = (D.delayed, (e, s))
             J[f"C.scratch.{e}.{s}"] = (D.from_scratch, (e, s))
+            if e != "scan_read":
+                J[f"C.scaffold.{e}.{s}"] = (BW.experiment, (e, s), {}, ("diagnostics", "backward"))
+    J.update(training())
+    J.update(measuring())
+    return J
+
+
+NEURAL = ("neural", "neural_jobs", "neural_eval", "episodes")
+
+
+def training():
+    """Star-shaped adequacy study around one base setting, for every kind of learner that starts from random weights (E), and the staged comparison (S) on shared trained features."""
+    J = {}
+
+    def add(tag, kind, **kw):
+        J[f"N.train.{tag}"] = (NJ.train, (tag, kind), kw, NEURAL)
+
+    for k in ("solve", "tied", "fast", "rwm"):
+        base = dict(steps=1200)
+        for s in range(3):
+            add(f"{k}.base.s{s}", k, seed=s, **base)
+        for st in (300, 4000):
+            add(f"{k}.steps{st}", k, steps=st)
+        for w in (16, 64, 256):
+            add(f"{k}.worlds{w}", k, worlds=w, **base)
+        for d in (16, 128):
+            add(f"{k}.size{d}", k, D=d, width=d, **base)
+        for lr in (7e-4, 5e-3):
+            add(f"{k}.lr{lr:g}", k, lr=lr, **base)
+    add("solve.nomem", "solve", mem=0, **base)                                               # same number of activations, no hidden state
+    add("sie.base.s0", "sie", **base)
+    for k in ("refine", "tied", "fast", "rwm", "gd"):                                        # updater only: features of the trained reference, frozen, then free
+        add(f"S.{k}.frozen", k, init="solve.base.s0", freeze=("slow.",), steps=600)
+        add(f"S.{k}.free", k, init="solve.base.s0", steps=600, lr=1e-3)
+    add("S.solve.frozen", "solve", init="solve.base.s0", freeze=("slow.",), steps=600)
+    add("S.solve.free", "solve", init="solve.base.s0", steps=600, lr=1e-3)                   # control: the same extra training without a new updater
+    return J
+
+
+def measuring():
+    J = {}
+    for n, k, w in (("ridge", "ridge", None), ("eb", "eb", None), ("net200", "net", "U_net_1_2200_200_0.pkl"), ("net800", "net", "U_net_1_2200_800_0.pkl"), ("net2400", "net", "U_net_1_2200_2400_0.pkl")):
+        J[f"N.ref.{n}.dev"] = (NJ.reference, (n, k, w, "dev"), {}, ("reference", "neural_jobs", "meta", "updaters"))
+    for t in ("solve.base.s0", "tied.base.s0", "fast.base.s0", "rwm.base.s0", "S.refine.free"):
+        J[f"A.evidence.{t}"] = (NE.evidence, (t,), {}, NEURAL)
     return J
 
 
 def one(j):
-    f, a = jobs()[j]
-    return R.execute(j, f, a)
+    f, a, *more = jobs()[j]
+    kw, mods = more if more else ({}, ("diagnostics",))
+    return R.execute(j, f, a, kw, mods)
 
 
 if __name__ == "__main__":
@@ -34,5 +83,5 @@ if __name__ == "__main__":
         from multiprocessing import get_context
         n = int(sys.argv[3]) if len(sys.argv) > 3 else 2
         with get_context("fork").Pool(n, maxtasksperchild=1) as p:
-            for r in p.imap_unordered(one, [j for j in todo if not R.done(j)]):
+            for r in p.imap_unordered(one, [j for j in todo if not R.done(j)][:int(sys.argv[4]) if len(sys.argv) > 4 else None]):
                 print(*r, flush=True)

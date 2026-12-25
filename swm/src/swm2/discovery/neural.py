@@ -172,6 +172,30 @@ class SIE(nn.Module):
         return st
 
 
+class _Spd(torch.autograd.Function):
+    """x = A^-1 b by Cholesky; the derivative reuses the factor (dA -> -A^-1 g x^T), which is far cheaper than differentiating the factorisation."""
+
+    @staticmethod
+    def forward(ctx, A, b):
+        L, bad = torch.linalg.cholesky_ex(A)
+        if bool((bad > 0).any()):
+            L = torch.linalg.cholesky(A + 1e-3 * A.diagonal(dim1=-2, dim2=-1).mean(-1)[..., None, None] * torch.eye(A.shape[-1]))
+        x = torch.cholesky_solve(b, L)
+        ctx.save_for_backward(L, x)
+        return x
+
+    @staticmethod
+    def backward(ctx, g):
+        L, x = ctx.saved_tensors
+        y = torch.cholesky_solve(g, L)
+        return -y @ x.transpose(-1, -2), y
+
+
+def spd(A, b):
+    """Solves A x = b for symmetric positive definite A."""
+    return _Spd.apply(A, b)
+
+
 def solve2(ev, t, lam, live, B, only_shared=False, only_own=False):
     """Two-level ridge: coefficients shared by all relations of a type, then deviations of single relations. ``lam`` = trained log strengths [2,TYPES,B]."""
     G, b, n = ev[:3]
@@ -185,14 +209,14 @@ def solve2(ev, t, lam, live, B, only_shared=False, only_own=False):
     s0 = (1.0 / n.clamp(min=1.0)).view(-1, 1)
     if only_own:
         l1 = (t @ torch.exp(lam[1])).reshape(W, N, P) * s0[:, None] * 24 + 1e-4
-        return torch.linalg.solve(G + torch.diag_embed(l1), b[..., None])[..., 0].view(W, N, S, B) * live[..., None]
-    c0 = torch.linalg.solve(A + torch.diag_embed(torch.exp(lam[0]).reshape(1, -1) * s0 * 24 + 1e-4), r[..., None])
+        return spd(G + torch.diag_embed(l1), b[..., None])[..., 0].view(W, N, S, B) * live[..., None]
+    c0 = spd(A + torch.diag_embed(torch.exp(lam[0]).reshape(1, -1) * s0 * 24 + 1e-4), r[..., None])
     cs = (Z @ c0[:, None])[..., 0]
     if only_shared:
         return cs.view(W, N, S, B) * live[..., None]
     rr = b - (G @ cs[..., None])[..., 0]
     l1 = (t @ torch.exp(lam[1])).reshape(W, N, P) * s0[:, None] * 24 + 1e-4
-    d = torch.linalg.solve(G + torch.diag_embed(l1), rr[..., None])[..., 0]
+    d = spd(G + torch.diag_embed(l1), rr[..., None])[..., 0]
     return (cs + d).view(W, N, S, B) * live[..., None]
 
 
@@ -400,7 +424,53 @@ class Tied(nn.Module):
         return dict(st, c=(c + d) - (t @ self.prior), p=p, q=q)
 
 
-KINDS = {"gd": GD, "tied": Tied, "sie": SIE, "solve": Solve, "fast": Fast, "rwm": RWM}
+class Refine(SIE):
+    """C'. Closed-form belief plus a learned correction that starts at exactly zero. Anything gained over ``solve`` is therefore the work of the learned inference:
+    recurrent messages between the world, the entities (as receivers and senders) and the relations, with latents that persist from run to run."""
+
+    def __init__(self, B, D=48, iters=2, **_):
+        super().__init__(B, D, iters, True)
+        with torch.no_grad():
+            self.dec[2].weight.zero_()
+            self.step.weight.zero_()
+
+    def init(self, W, N, S, ty):
+        st = super().init(W, N, S, ty)
+        return dict(st, a=torch.zeros(W, N, S, self.B))
+
+    def forward(self, st, ev, last, live, iters=None):
+        W, N, S = live.shape
+        B, D, lf = self.B, self.D, live[..., None]
+        c0 = (st["t"] @ self.prior) * lf
+        res = (ev[0], ev[1] - (ev[0] @ c0.reshape(W, N, -1, 1))[..., 0], ev[2])
+        sol = solve2(res, st["t"], self.lam, live, B)
+        dg = lambda e: torch.diagonal(e[0], dim1=-2, dim2=-1).view(W, N, S, B)
+        g = lambda e, c: (e[1] - (e[0] @ c.reshape(W, N, S * B, 1))[..., 0]).view(W, N, S, B)
+        da, dl = dg(ev), dg(last)
+        ln = torch.log(ev[2] + 1).view(-1, 1, 1, 1).expand(W, N, S, 1) / 6
+        sq = lambda v: torch.asinh(4 * v)
+        st = dict(st, q=(sol + st["a"]) * lf)
+        for _ in range(iters or self.iters):
+            c = self.coef(st) * lf
+            ga, gl = g(ev, c), g(last, c)
+            ra = (ev[3] - (c * (ev[1].view(W, N, S, B) + ga)).sum((2, 3))).clamp(min=0)
+            rl = (last[3] - (c * (last[1].view(W, N, S, B) + gl)).sum((2, 3))).clamp(min=0)
+            sc = [torch.sqrt(v + 1e-4)[:, :, None, None].expand(W, N, S, 1).clamp(max=3) for v in (ra, rl)]
+            tk = torch.cat([sq(ga), sq(gl), torch.log(da + 1e-3) / 3, torch.log(dl + 1e-3) / 3, sq(c) / 2, sq(sol) / 2, sq(ga / (da + 0.02)) / 2, ln, *sc, lf,
+                            torch.zeros(W, N, S, 2), st["t"], self.ctx(st)], -1)
+            m = self.msg(tk) * lf
+            nz = lambda d: lf.sum(d).clamp(min=1)
+            e = self.up["e"](m.reshape(-1, m.shape[-1]), st["e"].reshape(-1, D)).view(W, N, S, D)
+            r = self.up["r"]((m.sum(2) / nz(2)).reshape(-1, m.shape[-1]), st["r"].reshape(-1, D)).view(W, N, D)
+            s = self.up["s"]((m.sum(1) / nz(1)).reshape(-1, m.shape[-1]), st["s"].reshape(-1, D)).view(W, S, D)
+            w = self.up["w"](m.sum((1, 2)) / lf.sum((1, 2)).clamp(min=1), st["w"])
+            u, k = self.step(m).chunk(2, -1)
+            a = (torch.sigmoid(k + 2.0) * st["a"] + u) * lf                                   # the correction is remembered, and can be forgotten
+            st = {"e": e, "r": r, "s": s, "w": w, "a": a, "q": (sol + a) * lf, "t": st["t"]}
+        return st
+
+
+KINDS = {"refine": Refine, "gd": GD, "tied": Tied, "sie": SIE, "solve": Solve, "fast": Fast, "rwm": RWM}
 
 
 class Learner(nn.Module):
@@ -422,7 +492,7 @@ class Learner(nn.Module):
         live = torch.zeros(L * N * S).index_fill(0, pos, 1.0)
         return out.view(L, N, S, T * C, B).transpose(2, 3), live.view(L, N, S), ty
 
-    def adapt(self, runs, dt, k_eval=None, iters=None, after=None):
+    def adapt(self, runs, dt, k_eval=None, iters=None):
         """runs: dict of [W,K,...] arrays. Yields the belief after 0..K runs; ``coef`` tables in units of rate. Strictly causal in k."""
         W, K = runs["y"].shape[:2]
         fl = {k: v.reshape((W * K,) + v.shape[2:]) for k, v in runs.items() if k != "spent"}
@@ -435,7 +505,7 @@ class Learner(nn.Module):
         st = self.fast.init(W, N, S, ty)
         out = [(self.fast.coef(st), torch.ones(W), live[:, 0])]
         ee, nn_ = 0.0, 0.0
-        if self.kind in ("sie", "solve", "tied"):
+        if self.kind in ("sie", "solve", "tied", "refine"):
             P = psi.reshape(W, K, N, Q, S * B)
             Pw = P * wt.permute(0, 1, 3, 2)[..., None]
             Gk = Pw.transpose(-1, -2) @ P
@@ -443,17 +513,24 @@ class Learner(nn.Module):
             yk = (wt * r * r).sum(2)
             nk = wt.sum((2, 3)) / wt.amax(2).sum(-1).clamp(min=1)              # rows per receiver
             G, b, yy, n = 0.0, 0.0, 0.0, 0.0
+            Gk, bk, yk, nk = Gk.unbind(1), bk.unbind(1), yk.unbind(1), nk.unbind(1)      # slicing in the loop would allocate full-size zeros in the backward pass
+        else:
+            psi = psi.unbind(1)
+        skip = self.kind in ("solve", "tied") and k_eval is not None               # these keep no state between runs: beliefs nobody asks for need no solving
         for k in range(K):
             ee = ee + (wt[:, k] * r[:, k] ** 2).sum((1, 2))
             nn_ = nn_ + wt[:, k].sum((1, 2))
             s = torch.sqrt(ee / nn_.clamp(min=1) + 1e-8)                       # scale of the rates seen so far; the only normaliser a learner may use
-            if self.kind in ("sie", "solve", "tied"):
-                G, b, yy, n = G + Gk[:, k], b + bk[:, k], yy + yk[:, k], n + nk[:, k]
+            if self.kind in ("sie", "solve", "tied", "refine"):
+                G, b, yy, n = G + Gk[k], b + bk[k], yy + yk[k], n + nk[k]
                 v = lambda q: q.view(-1, 1, 1)
                 pack = lambda G, b, yy, n: (G / n.view(-1, 1, 1, 1), b / v(n) / v(s), n, yy / n[:, None] / s[:, None] ** 2)
-                st = self.fast(st, pack(G, b, yy, n), pack(Gk[:, k], bk[:, k], yk[:, k], nk[:, k].clamp(min=1)), live[:, k], iters)
+                if skip and k + 1 not in k_eval:
+                    out.append(None)
+                    continue
+                st = self.fast(st, pack(G, b, yy, n), pack(Gk[k], bk[k], yk[k], nk[k].clamp(min=1)), live[:, k], iters)
             else:
-                st = self.fast(st, psi[:, k].transpose(1, 2), r[:, k] / s.view(-1, 1, 1), wt[:, k], live[:, k], iters)
+                st = self.fast(st, psi[k].transpose(1, 2), r[:, k] / s.view(-1, 1, 1), wt[:, k], live[:, k], iters)
             out.append((self.fast.coef(st), s, live[:, k]))
         return out
 
@@ -494,8 +571,10 @@ class Learner(nn.Module):
 
     def loss(self, bt, k_from=0, credit=None):
         """Log share of unexplained query variance after 0..K runs (mean over the learning curve). Returns loss, curve [W,K+1]."""
-        beliefs = self.adapt(bt["runs"], bt["dt"])
+        beliefs = self.adapt(bt["runs"], bt["dt"], credit)
         W, K = bt["runs"]["y"].shape[:2]
+        ks = [k for k in range(K + 1) if beliefs[k] is not None]
+        beliefs = [beliefs[k] for k in ks]
         q = bt["q"]                                                            # [W,2,Q,...]
         reg = torch.cat([bt["after"][:, :1] * 0, bt["after"]], 1)
         nr = int(reg.max()) + 1                                                # the second set of queries exists only for worlds whose law changes
@@ -514,7 +593,7 @@ class Learner(nn.Module):
             e = r[:, g, :, :, None] - psi[:, g] @ cs
             curve.append((wt[:, g, :, :, None] * e * e).sum((1, 2)) / base[:, g, None])
         curve = torch.stack(curve, 1)
-        curve = [curve[ix, reg[:, k], k] for k in range(K + 1)]
+        curve = [curve[ix, reg[:, k], j] for j, k in enumerate(ks)]
         curve = torch.stack(curve, 1)
         l = torch.log(curve[:, 1:] + 0.01).mean(1)
         l0 = torch.log(curve[:, 0] + 0.01)
@@ -589,6 +668,16 @@ def _negated(bt, r):
 SCRAMBLE = {"outcomes": _outcomes, "other_world": _other_world, "negated": _negated}
 
 
+def adopt(model, rec, freeze=()):
+    """Takes over every parameter of a checkpoint that has the same name and shape. ``freeze``: name prefixes that stay fixed."""
+    own = model.state_dict()
+    took = [k for k, v in rec["state"].items() if k in own and tuple(own[k].shape) == v.shape]
+    model.load_state_dict({**own, **{k: torch.tensor(rec["state"][k]) for k in took}})
+    for k, p in model.named_parameters():
+        p.requires_grad_(not any(k.startswith(f) for f in freeze))
+    return took
+
+
 def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100, log=None, clip=1.0, valid=None, every=0, worlds=None, budget_s=None):
     """G: groups from ``episodes.groups``. ``worlds``: use only the first n worlds of every family (nested experience)."""
     import time
@@ -611,7 +700,8 @@ def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100,
         ix = r.choice(idx[k], min(batch_size, len(idx[k])), replace=False)
         regs = bool((G[k]["after"][ix].max(1) > 0).any())
         runs = np.arange(n) if regs else r.permutation(G[k]["y"].shape[1])[:n]
-        l, cur = model.loss(batch(G[k], ix, runs, 2, r))
+        ask = None if model.kind not in ("solve", "tied") else sorted(r.permutation(np.arange(1, n + 1))[:max(2, (n + 1) // 2)].tolist())
+        l, cur = model.loss(batch(G[k], ix, runs, 2, r), credit=ask)
         opt.zero_grad()
         l.backward()
         gn = float(nn.utils.clip_grad_norm_(ps, clip))

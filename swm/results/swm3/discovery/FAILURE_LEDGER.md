@@ -27,3 +27,11 @@ An entry is closed only when a distinguishing experiment has run.
 - **Explanations:** (a) undertrained; (b) the state cannot hold which kind of world it is in.
 - **Experiment:** the same network for 2,500 steps: 1.01 / 0.06 / 0.00. Error 0.068 / 0.060 / 0.240 against 0.131 / 0.125 / 0.386 for the best shared forgetting rate.
 - **Cause:** (a). The network learns to read the kind of world from the past and changes its update accordingly, which no single forgetting rate can do.
+
+## F4. Delayed credit fails again when preparation is one option among many (open until three seeds are in)
+- **Observed:** continuous version `finder` (a scan or a probe anywhere on a line): 75% like immediate credit, no scan first, in the recipe that solves SCAN/READ. Trained from scratch it found the scan once (97%) and lost it again.
+- **First hypothesis (wrong):** the chooser's practice is in the wrong order or unbalanced. In a test where the *belief* had also been trained on balanced experiments, all four orders and balances reached 99%, so this did not isolate the cause.
+- **Controlled replacement (seed 0):** belief trained on all options alike or on all experiment types alike, crossed with the chooser recipe. With perfect choices both beliefs are 100% right. Unbalanced belief: old recipe 75.6%, more branches 73.4%, last decision first with balanced types 98.8%. Balanced belief: 99.2% with every recipe.
+- **Likely cause:** scanning is 1 of 17 options, so what comes after a scan is hardly practised, by the belief or by the chooser. The measured value of the scan is the value of an incompetent continuation. Either balance removes the limit.
+- **Principle to carry over:** practise experiment types equally often, and train late decisions before early ones.
+- **Remaining:** seeds 1 and 2, and the three-stage version `chain`.

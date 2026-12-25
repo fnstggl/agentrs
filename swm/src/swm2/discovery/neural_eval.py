@@ -97,7 +97,7 @@ def changes(model, G, bs=20):
 def evidence(tag, dataset="dev"):
     """Raw curves [world][runs 0..K] of the unexplained share of future queries."""
     m, G = N.load(ckpt(tag)["model"]), data(dataset)
-    out = {"tag": tag, "dataset": dataset, "curves": {}}
+    out = {"tag": tag, "kind": m.kind, "dataset": dataset, "curves": {}}
     for c in CONDITIONS:
         f, cur = N.curves(m, G, scramble=None if c == "correct" else c)
         out["curves"][c] = np.round(cur, 5).tolist()

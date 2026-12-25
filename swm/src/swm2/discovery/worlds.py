@@ -83,12 +83,16 @@ class World:
             self.sim = ED.Reactions(family, p)
         if opt.get("law"):
             self.sim.p.update(opt["law"])
+        if opt.get("scale_couplings"):                                          # hidden charges beyond the range of the training worlds
+            self.sim.p["c"] = self.sim.p["c"] * opt["scale_couplings"]
         self.p = self.sim.p
         self.vis = np.sort(r.permutation(self.N_all)[:n])                    # which entities the instruments can see
         if opt.get("graph") and "K" in self.sim.p:                             # another causal graph under the same law
             self._regraph(r, opt["graph"])
         self.N = n
         self.sigma = float(r.choice([0.005, 0.015, 0.03])) if self.kind == "kin" else float(r.choice([0.01, 0.025, 0.05]))
+        if "sigma" in opt:
+            self.sigma = opt["sigma"]
         self.noisy = int(r.integers(0, n)) if (r.random() < 0.25 and not opt.get("clean")) else -1   # one entity shaken at random
         self.shake = 0.5 * self.umax * 0.5
         if FACTS.get(family, {}).get("regime"):

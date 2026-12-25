@@ -24,14 +24,15 @@ def subset(G, n):
     return {k: v for k, v in out.items() if len(v)}
 
 
-def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", valid="dev", init=None, families=None, K=(4, 8), bs=12, **cfg):
+def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", valid="dev", init=None, freeze=(), families=None, K=(4, 8), bs=12, **cfg):
     G, V = data(dataset), data(valid)
     if families:
         G = {k: {a: (v[np.isin(g["family"], families)] if isinstance(v, np.ndarray) else v) for a, v in g.items()} for k, g in G.items()}
         G = {k: g for k, g in G.items() if len(g["n"])}
     ix = subset(G, worlds)
     G = {k: G[k] for k in ix}
-    m = N.load(pickle.load(open(os.path.join(R.ART, f"N_{init}.pkl"), "rb"))["model"]) if init else N.Learner(kind, seed=seed, **cfg)
+    m = N.Learner(kind, seed=seed, **cfg)
+    took = N.adopt(m, pickle.load(open(os.path.join(R.ART, f"N_{init}.pkl"), "rb"))["model"], tuple(freeze)) if init else []
     p0 = {k: v.clone() for k, v in m.state_dict().items()}
     few = {k: {a: (v[:20] if isinstance(v, (np.ndarray, list)) else v) for a, v in g.items()} for k, g in V.items()}
     hist, diag = N.train(m, G, steps, batch_size=bs, lr=lr, K=K, seed=seed, every=max(steps // 8, 25), valid=few, worlds=ix)
@@ -42,7 +43,7 @@ def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", 
     move = {k: float((v - p0[k]).norm() / (p0[k].norm() + 1e-9)) for k, v in m.state_dict().items()}
     return {"tag": tag, "kind": kind, "cfg": m.cfg, "steps": steps, "lr": lr, "worlds": int(sum(len(v) for v in ix.values())), "seed": seed, "parameters": sum(p.numel() for p in m.parameters()),
             "valid": valid, "family": fam.tolist(), "curve": np.round(cur, 5).tolist(), "train_family": ftr.tolist(), "train_curve": np.round(ctr, 5).tolist(), "log": diag,
-            "loss": np.round(np.array(hist)[:: max(1, len(hist) // 200)], 4).tolist(), "relative_parameter_change": move}
+            "init": init, "adopted": took, "frozen": list(freeze), "loss": np.round(np.array(hist)[:: max(1, len(hist) // 200)], 4).tolist(), "relative_parameter_change": move}
 
 
 def score(curve):
