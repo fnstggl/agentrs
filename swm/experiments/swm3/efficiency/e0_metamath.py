@@ -6,8 +6,8 @@
 
 set.mm (Metamath, public domain), propositional calculus only: everything before the first quantifier (wal). Axioms and definitions are available to
 every arm. R = the 4 theorems just before the target; E = 32 random theorems from before the target's section (excluding R). The target's proof and
-its dependency list are used only by the labelled positive control. The searcher is depth-limited backward chaining with unification; it stops at
-10^5 nodes and records the node count at success, so the result at 10^3 and 10^4 nodes follows from the same run. Raw data under /home/user/carc/metamath.
+its dependency list are used only by the labelled positive control. The searcher is depth-limited backward chaining with unification; every
+unification attempt is a node; it stops at 10^5 nodes and records the node count at success, so the result at 10^3 and 10^4 nodes follows from the same run. Raw data under /home/user/carc/metamath.
 """
 from __future__ import annotations
 
@@ -223,6 +223,9 @@ def prove(goal, facts, rules, max_nodes=BUDGETS[-1], maxd=MAXD):
         rest = goals[:k] + goals[k + 1:]
         gw = walk(g, s)
         for f in facts:
+            cnt[0] += 1                                                       # every unification attempt counts against the budget
+            if cnt[0] > max_nodes:
+                raise Out
             s2 = unify(gw, f, s)
             if s2 is not None:
                 yield from solve(rest, s2)

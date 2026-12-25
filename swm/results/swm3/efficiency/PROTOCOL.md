@@ -141,6 +141,11 @@ Selections from the training data, recorded before any evaluation run:
 - **E4, 2026-12-25:** strongest fixed method on the 20 training datasets (leave-one-dataset-out portfolios, 5 repetitions): **portfolio with successive
   halving**, test-regret area 3.89 points [2.38, 5.63], against portfolio 4.20 [2.05, 7.06] and successive halving 5.74 [3.26, 8.85] (`e4_selection.json`).
   Learned policies fitted for both splits, four feature sets, k = 1, 4, 8, 16 (three orders) and 20 (`e4_policies.json`).
+- **E2a, 2026-12-25:** on the 26 training families (all 980 outputs, family-averaged primary area). Reference learner: **fringe**, 0.214 [0.177, 0.253],
+  against tree 0.221 [0.182, 0.260], junta 0.240 [0.201, 0.279], vote 0.261 [0.224, 0.299], DNF 0.265 [0.227, 0.302] (random queries). Diverse chooser: **c = 32**.
+  Strongest fixed chooser: **disagreement**, 0.203 [0.166, 0.242], against probe 0.207 [0.171, 0.244], disagreement+ 0.208 [0.173, 0.246],
+  diverse 0.210 [0.174, 0.248] and random 0.214 [0.177, 0.253] (`e2_selection.json`). The learned chooser is trained from one state per training output
+  (the protocol fixes 128 branches per state, not the number of states; fringe refits are slow).
 - **Implementation notes, no change of design:** E4 reveals every epoch as it completes (the selected model may be at any epoch reached); before
   any epoch has completed, the selected model is the first configuration started, untrained. The policy's candidate features are computed in batch
   (identical values, checked). E2 caches each multi-level circuit's labels on its scoring vectors (identical values, checked).

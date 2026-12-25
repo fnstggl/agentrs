@@ -304,7 +304,7 @@ def train(a):
     ref = amend()["reference learner"]
     jobs = []
     for _, nm, i in tasks("training"):
-        for rep in range(2):
+        for rep in range(1):                                                               # one state per training output (fringe refits are slow)
             r = np.random.default_rng([ORDER_SEED, i, rep, len(nm)])
             jobs.append({"name": nm, "out": i, "rep": rep, "ref": ref, "via": ["random", "disagreement", "probe"][int(r.integers(3))],
                          "budget": int(2 ** r.integers(4, 11))})
