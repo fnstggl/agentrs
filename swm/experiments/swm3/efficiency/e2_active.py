@@ -308,7 +308,7 @@ def train(a):
             r = np.random.default_rng([ORDER_SEED, i, rep, len(nm)])
             jobs.append({"name": nm, "out": i, "rep": rep, "ref": ref, "via": ["random", "disagreement", "probe"][int(r.integers(3))],
                          "budget": int(2 ** r.integers(4, 11))})
-    rows = [r for r in run_jobs(OUT / "train_states.jsonl", jobs, _state, a.workers) if "skip" not in r]
+    rows = [r for r in run_jobs(OUT / "train_states.jsonl", jobs, _state, a.workers) if "skip" not in r and len(r["F"])]
     fam_of = lambda r: family("training", r["name"])
     out, info = {"chooser": {}, "update": {}}, {"reference learner": ref, "states": len(rows)}
     nfam = len(families_order(0))
@@ -516,7 +516,7 @@ def costs(s, T, ref, best, full, q) -> dict:
     f = OUT / "train_states.jsonl"
     if f.exists():
         R = [json.loads(l) for l in f.open()]
-        R = [r for r in R if "skip" not in r]
+        R = [r for r in R if "skip" not in r and len(r["F"])]
         out["chooser training (all training families): states, branches, labels, CPU seconds"] = [len(R), int(sum(r["branches"] for r in R)),
                                                                                                 int(sum(r["labels"] for r in R)), round(sum(r["cpu"] for r in R), 1)]
         train_labels = int(sum(r["labels"] for r in R))

@@ -1,0 +1,722 @@
+{
+ "datasets": {
+  "datasets": 15,
+  "areas": {
+   "halving k=0": [
+    4.946,
+    2.738,
+    7.393
+   ],
+   "policy:curves k=0": [
+    13.391,
+    7.918,
+    19.327
+   ],
+   "policy:curves k=1": [
+    9.53,
+    6.059,
+    13.034
+   ],
+   "policy:curves k=4": [
+    6.465,
+    4.142,
+    8.901
+   ],
+   "policy:curves k=8": [
+    5.231,
+    3.263,
+    7.363
+   ],
+   "policy:curves k=16": [
+    3.592,
+    2.033,
+    5.282
+   ],
+   "policy:curves k=20": [
+    3.571,
+    1.918,
+    5.411
+   ],
+   "policy:curves+grad k=1": [
+    9.208,
+    5.992,
+    12.456
+   ],
+   "policy:curves+grad k=4": [
+    5.91,
+    3.57,
+    8.476
+   ],
+   "policy:curves+grad k=8": [
+    5.257,
+    3.289,
+    7.401
+   ],
+   "policy:curves+grad k=16": [
+    3.735,
+    2.148,
+    5.46
+   ],
+   "policy:curves+grad k=20": [
+    3.708,
+    1.944,
+    5.668
+   ],
+   "policy:curves+masked grad k=1": [
+    9.53,
+    6.059,
+    13.034
+   ],
+   "policy:curves+masked grad k=4": [
+    6.465,
+    4.142,
+    8.901
+   ],
+   "policy:curves+masked grad k=8": [
+    5.229,
+    3.26,
+    7.363
+   ],
+   "policy:curves+masked grad k=16": [
+    3.592,
+    2.033,
+    5.282
+   ],
+   "policy:curves+masked grad k=20": [
+    3.569,
+    1.914,
+    5.409
+   ],
+   "policy:curves+shuffled grad k=1": [
+    9.367,
+    5.921,
+    12.835
+   ],
+   "policy:curves+shuffled grad k=4": [
+    7.098,
+    4.199,
+    10.279
+   ],
+   "policy:curves+shuffled grad k=8": [
+    5.399,
+    3.394,
+    7.578
+   ],
+   "policy:curves+shuffled grad k=16": [
+    3.768,
+    2.162,
+    5.505
+   ],
+   "policy:curves+shuffled grad k=20": [
+    3.613,
+    1.919,
+    5.493
+   ],
+   "portfolio k=1": [
+    15.537,
+    9.473,
+    21.938
+   ],
+   "portfolio k=4": [
+    10.149,
+    5.879,
+    14.78
+   ],
+   "portfolio k=8": [
+    7.389,
+    4.478,
+    10.604
+   ],
+   "portfolio k=16": [
+    4.564,
+    2.743,
+    6.539
+   ],
+   "portfolio k=20": [
+    4.384,
+    2.579,
+    6.365
+   ],
+   "portfolio+halving k=1": [
+    9.975,
+    6.169,
+    13.685
+   ],
+   "portfolio+halving k=4": [
+    4.588,
+    2.526,
+    6.939
+   ],
+   "portfolio+halving k=8": [
+    4.315,
+    2.424,
+    6.426
+   ],
+   "portfolio+halving k=16": [
+    3.759,
+    2.128,
+    5.598
+   ],
+   "portfolio+halving k=20": [
+    3.753,
+    2.097,
+    5.615
+   ]
+  },
+  "contrasts (test-regret area, accuracy points; negative = better)": {
+   "L1 portfolio (k=all) - halving": [
+    -0.562,
+    -2.456,
+    1.682
+   ],
+   "L1 portfolio with halving (k=all) - halving": [
+    -1.193,
+    -2.018,
+    -0.423
+   ],
+   "L2 learned policy (curves, k=all) - strongest fixed (portfolio+halving)": [
+    -0.182,
+    -1.187,
+    0.781
+   ],
+   "L2 learned policy (curves+grad, k=all) - strongest fixed (portfolio+halving)": [
+    -0.045,
+    -1.002,
+    0.876
+   ],
+   "L2 learned policy (curves+shuffled grad, k=all) - strongest fixed (portfolio+halving)": [
+    -0.14,
+    -1.139,
+    0.819
+   ],
+   "L2 learned policy (curves+masked grad, k=all) - strongest fixed (portfolio+halving)": [
+    -0.184,
+    -1.191,
+    0.779
+   ],
+   "L3 curves+grad - curves (k=all)": [
+    0.137,
+    -0.023,
+    0.344
+   ],
+   "L3 curves+shuffled grad - curves (k=all)": [
+    0.042,
+    -0.031,
+    0.15
+   ],
+   "L3 curves+masked grad - curves (k=all)": [
+    -0.003,
+    -0.008,
+    0.0
+   ],
+   "L4 policy (curves) k=all - k=1 (mean of 3 orders)": [
+    -5.959,
+    -9.622,
+    -2.751
+   ],
+   "L4 order spread k=1": [
+    10.323,
+    2.701,
+    15.566
+   ],
+   "K portfolio k=1 - halving": [
+    10.59,
+    5.398,
+    16.489
+   ],
+   "L4 policy (curves) k=all - k=4 (mean of 3 orders)": [
+    -2.893,
+    -4.98,
+    -1.155
+   ],
+   "L4 order spread k=4": [
+    7.593,
+    8.093,
+    3.708
+   ],
+   "K portfolio k=4 - halving": [
+    5.202,
+    1.776,
+    9.232
+   ],
+   "L4 policy (curves) k=all - k=8 (mean of 3 orders)": [
+    -1.66,
+    -3.096,
+    -0.464
+   ],
+   "L4 order spread k=8": [
+    3.668,
+    5.536,
+    6.489
+   ],
+   "K portfolio k=8 - halving": [
+    2.443,
+    0.004,
+    5.705
+   ],
+   "L4 policy (curves) k=all - k=16 (mean of 3 orders)": [
+    -0.021,
+    -0.372,
+    0.297
+   ],
+   "L4 order spread k=16": [
+    3.551,
+    4.134,
+    3.092
+   ],
+   "K portfolio k=16 - halving": [
+    -0.383,
+    -2.288,
+    1.835
+   ],
+   "L4 policy (curves) k=all - untrained default (k=0)": [
+    -9.82,
+    -15.59,
+    -4.925
+   ]
+  },
+  "selector cpu seconds per episode": {
+   "halving": 0.001,
+   "policy:curves": 0.121,
+   "policy:curves+grad": 0.26,
+   "policy:curves+masked grad": 0.256,
+   "policy:curves+shuffled grad": 0.269,
+   "portfolio": 0.001,
+   "portfolio+halving": 0.001
+  },
+  "test regret by budget (U = median full run), k=all or k=0": {
+   "halving k=0": [
+    7.821,
+    7.165,
+    6.166,
+    4.751,
+    3.633,
+    2.842,
+    2.245
+   ],
+   "policy:curves k=0": [
+    23.048,
+    21.703,
+    18.941,
+    11.92,
+    7.847,
+    5.86,
+    4.418
+   ],
+   "policy:curves k=20": [
+    5.147,
+    4.38,
+    4.14,
+    3.815,
+    3.397,
+    2.26,
+    1.86
+   ],
+   "policy:curves+grad k=20": [
+    5.801,
+    4.435,
+    3.93,
+    3.88,
+    3.453,
+    2.332,
+    2.126
+   ],
+   "policy:curves+masked grad k=20": [
+    5.147,
+    4.38,
+    4.14,
+    3.815,
+    3.397,
+    2.241,
+    1.86
+   ],
+   "policy:curves+shuffled grad k=20": [
+    5.205,
+    4.385,
+    4.145,
+    3.804,
+    3.322,
+    2.299,
+    2.134
+   ],
+   "portfolio k=20": [
+    12.416,
+    7.86,
+    4.704,
+    2.646,
+    1.529,
+    0.801,
+    0.734
+   ],
+   "portfolio+halving k=20": [
+    5.925,
+    5.499,
+    5.113,
+    4.305,
+    2.697,
+    1.418,
+    1.314
+   ]
+  }
+ },
+ "configs": {
+  "datasets": 15,
+  "areas": {
+   "halving k=0": [
+    4.941,
+    2.552,
+    7.659
+   ],
+   "policy:curves k=0": [
+    12.752,
+    7.808,
+    18.045
+   ],
+   "policy:curves k=1": [
+    6.585,
+    4.08,
+    9.224
+   ],
+   "policy:curves k=4": [
+    4.338,
+    2.449,
+    6.433
+   ],
+   "policy:curves k=8": [
+    4.363,
+    2.686,
+    6.179
+   ],
+   "policy:curves k=16": [
+    3.427,
+    1.904,
+    5.165
+   ],
+   "policy:curves k=20": [
+    3.386,
+    1.815,
+    5.144
+   ],
+   "policy:curves+grad k=1": [
+    6.52,
+    4.016,
+    9.152
+   ],
+   "policy:curves+grad k=4": [
+    4.257,
+    2.376,
+    6.337
+   ],
+   "policy:curves+grad k=8": [
+    4.115,
+    2.419,
+    5.951
+   ],
+   "policy:curves+grad k=16": [
+    3.368,
+    1.862,
+    5.091
+   ],
+   "policy:curves+grad k=20": [
+    3.338,
+    1.79,
+    5.082
+   ],
+   "policy:curves+masked grad k=1": [
+    6.585,
+    4.08,
+    9.224
+   ],
+   "policy:curves+masked grad k=4": [
+    4.338,
+    2.449,
+    6.433
+   ],
+   "policy:curves+masked grad k=8": [
+    4.363,
+    2.686,
+    6.179
+   ],
+   "policy:curves+masked grad k=16": [
+    3.427,
+    1.904,
+    5.165
+   ],
+   "policy:curves+masked grad k=20": [
+    3.386,
+    1.815,
+    5.144
+   ],
+   "policy:curves+shuffled grad k=1": [
+    6.431,
+    3.936,
+    9.069
+   ],
+   "policy:curves+shuffled grad k=4": [
+    4.678,
+    2.738,
+    6.825
+   ],
+   "policy:curves+shuffled grad k=8": [
+    4.382,
+    2.7,
+    6.19
+   ],
+   "policy:curves+shuffled grad k=16": [
+    3.391,
+    1.86,
+    5.137
+   ],
+   "policy:curves+shuffled grad k=20": [
+    3.396,
+    1.842,
+    5.151
+   ],
+   "portfolio k=1": [
+    11.723,
+    7.763,
+    15.36
+   ],
+   "portfolio k=4": [
+    5.73,
+    3.59,
+    8.011
+   ],
+   "portfolio k=8": [
+    4.191,
+    2.336,
+    6.221
+   ],
+   "portfolio k=16": [
+    2.717,
+    1.471,
+    4.177
+   ],
+   "portfolio k=20": [
+    2.269,
+    1.253,
+    3.457
+   ],
+   "portfolio+halving k=1": [
+    6.04,
+    3.758,
+    8.384
+   ],
+   "portfolio+halving k=4": [
+    3.976,
+    2.156,
+    5.966
+   ],
+   "portfolio+halving k=8": [
+    3.584,
+    1.959,
+    5.351
+   ],
+   "portfolio+halving k=16": [
+    3.497,
+    1.897,
+    5.266
+   ],
+   "portfolio+halving k=20": [
+    3.506,
+    1.909,
+    5.267
+   ]
+  },
+  "contrasts (test-regret area, accuracy points; negative = better)": {
+   "L1 portfolio (k=all) - halving": [
+    -2.672,
+    -4.569,
+    -1.056
+   ],
+   "L1 portfolio with halving (k=all) - halving": [
+    -1.434,
+    -2.57,
+    -0.515
+   ],
+   "L2 learned policy (curves, k=all) - strongest fixed (portfolio+halving)": [
+    -0.121,
+    -1.196,
+    0.832
+   ],
+   "L2 learned policy (curves+grad, k=all) - strongest fixed (portfolio+halving)": [
+    -0.169,
+    -1.228,
+    0.771
+   ],
+   "L2 learned policy (curves+shuffled grad, k=all) - strongest fixed (portfolio+halving)": [
+    -0.111,
+    -1.183,
+    0.841
+   ],
+   "L2 learned policy (curves+masked grad, k=all) - strongest fixed (portfolio+halving)": [
+    -0.121,
+    -1.196,
+    0.832
+   ],
+   "L3 curves+grad - curves (k=all)": [
+    -0.048,
+    -0.106,
+    0.001
+   ],
+   "L3 curves+shuffled grad - curves (k=all)": [
+    0.01,
+    -0.033,
+    0.057
+   ],
+   "L3 curves+masked grad - curves (k=all)": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "L4 policy (curves) k=all - k=1 (mean of 3 orders)": [
+    -3.199,
+    -4.754,
+    -1.86
+   ],
+   "L4 order spread k=1": [
+    8.446,
+    7.079,
+    4.228
+   ],
+   "K portfolio k=1 - halving": [
+    6.782,
+    3.738,
+    9.989
+   ],
+   "L4 policy (curves) k=all - k=4 (mean of 3 orders)": [
+    -0.952,
+    -2.084,
+    -0.061
+   ],
+   "L4 order spread k=4": [
+    4.499,
+    5.443,
+    3.073
+   ],
+   "K portfolio k=4 - halving": [
+    0.789,
+    -0.431,
+    2.132
+   ],
+   "L4 policy (curves) k=all - k=8 (mean of 3 orders)": [
+    -0.978,
+    -1.724,
+    -0.286
+   ],
+   "L4 order spread k=8": [
+    3.703,
+    3.858,
+    5.529
+   ],
+   "K portfolio k=8 - halving": [
+    -0.75,
+    -2.463,
+    0.72
+   ],
+   "L4 policy (curves) k=all - k=16 (mean of 3 orders)": [
+    -0.041,
+    -0.19,
+    0.123
+   ],
+   "L4 order spread k=16": [
+    3.294,
+    3.233,
+    3.754
+   ],
+   "K portfolio k=16 - halving": [
+    -2.224,
+    -3.992,
+    -0.725
+   ],
+   "L4 policy (curves) k=all - untrained default (k=0)": [
+    -9.366,
+    -14.461,
+    -4.88
+   ]
+  },
+  "selector cpu seconds per episode": {
+   "halving": 0.002,
+   "policy:curves": 0.087,
+   "policy:curves+grad": 0.155,
+   "policy:curves+masked grad": 0.153,
+   "policy:curves+shuffled grad": 0.159,
+   "portfolio": 0.001,
+   "portfolio+halving": 0.002
+  },
+  "test regret by budget (U = median full run), k=all or k=0": {
+   "halving k=0": [
+    8.937,
+    7.317,
+    5.847,
+    4.238,
+    3.38,
+    2.686,
+    2.183
+   ],
+   "policy:curves k=0": [
+    21.523,
+    19.79,
+    18.055,
+    10.465,
+    8.69,
+    6.471,
+    4.267
+   ],
+   "policy:curves k=20": [
+    4.11,
+    3.641,
+    3.526,
+    3.34,
+    3.404,
+    3.039,
+    2.642
+   ],
+   "policy:curves+grad k=20": [
+    4.11,
+    3.641,
+    3.392,
+    3.407,
+    3.352,
+    2.932,
+    2.531
+   ],
+   "policy:curves+masked grad k=20": [
+    4.11,
+    3.641,
+    3.526,
+    3.34,
+    3.404,
+    3.039,
+    2.642
+   ],
+   "policy:curves+shuffled grad k=20": [
+    4.11,
+    3.641,
+    3.585,
+    3.394,
+    3.376,
+    3.038,
+    2.627
+   ],
+   "portfolio k=20": [
+    3.199,
+    2.646,
+    2.267,
+    2.291,
+    2.287,
+    2.089,
+    1.102
+   ],
+   "portfolio+halving k=20": [
+    5.335,
+    5.03,
+    4.63,
+    3.886,
+    2.468,
+    1.64,
+    1.556
+   ]
+  }
+ }
+}
