@@ -35,7 +35,7 @@ def constants(G, V, names, families=None):
     return [{k: np.nan_to_num((v - m) / s).clip(-4, 4).astype(np.float32) for k, v in H.items()} for H in (A, B)]
 
 
-def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", valid="dev", init=None, freeze=(), families=None, K=(4, 8), bs=12, units=0.0, frame=0.0, horizon=0, weight=1.0, rel=0.0, hint=0.0, often=(), times=4, also=None, plan=None, told=(), floor=0.01, **cfg):
+def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", valid="dev", init=None, freeze=(), families=None, K=(4, 8), bs=12, units=0.0, frame=0.0, horizon=0, weight=1.0, rel=0.0, hint=0.0, often=(), times=4, also=None, plan=None, told=(), floor=0.01, turn=0.0, **cfg):
     G, V = data(dataset), data(valid)
     if told:                                                                                 # privileged diagnosis only: true constants of the world bend the activations
         cg, cv = constants(G, V, told, families)
@@ -59,7 +59,7 @@ def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", 
     if plan:                                                                                 # a curriculum; the score half way shows what is forgotten afterwards
         from .curriculum import Plan
         P = Plan(plan, sorted({str(f) for k in ix for f in np.unique(G[k]["family"][ix[k]])}))
-    hist, diag = N.train(m, G, steps, batch_size=bs, lr=lr, K=K, seed=seed, every=max(steps // 8, 25), valid=few, worlds=ix, units=units, frame=frame, horizon=horizon, weight=weight, rel=rel, hint=hint, floor=floor,
+    hist, diag = N.train(m, G, steps, batch_size=bs, lr=lr, K=K, seed=seed, every=max(steps // 8, 25), valid=few, worlds=ix, units=units, frame=frame, horizon=horizon, weight=weight, rel=rel, hint=hint, floor=floor, turn=turn,
                          plan=P, half=(lambda q: middle.append(N.curves(q, V)[1])) if plan else None)
     fam, cur = N.curves(m, V)
     _, fut = N.futures(m, V)
@@ -69,7 +69,7 @@ def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", 
     pickle.dump({"model": N.save(m), "tag": tag}, open(os.path.join(R.ART, f"N_{tag}.pkl"), "wb"))
     move = {k: float((v - p0[k]).norm() / (p0[k].norm() + 1e-9)) for k, v in m.state_dict().items()}
     return {"tag": tag, "kind": kind, "cfg": m.cfg, "steps": steps, "lr": lr, "families": families, "often": list(often), "worlds": int(sum(len(np.unique(v)) for v in ix.values())), "seed": seed, "parameters": sum(p.numel() for p in m.parameters()),
-            "valid": valid, "order": "stored", "family": fam.tolist(), "curve": np.round(cur, 5).tolist(), "futures_after": [1, 3, 6, 10], "futures": np.round(fut, 5).tolist(), "horizon": horizon, "rel": rel, "hint": hint, "floor": floor, "train_family": ftr.tolist(), "train_curve": np.round(ctr, 5).tolist(), "log": diag,
+            "valid": valid, "order": "stored", "family": fam.tolist(), "curve": np.round(cur, 5).tolist(), "futures_after": [1, 3, 6, 10], "futures": np.round(fut, 5).tolist(), "horizon": horizon, "rel": rel, "hint": hint, "floor": floor, "turn": turn, "train_family": ftr.tolist(), "train_curve": np.round(ctr, 5).tolist(), "log": diag,
             "init": init, "also": also, "told": list(told), "plan": plan, "practised": P and P.seen, "middle": np.round(middle[0], 5).tolist() if middle else None, "adopted": took, "frozen": list(freeze), "loss": np.round(np.array(hist)[:: max(1, len(hist) // 200)], 4).tolist(), "relative_parameter_change": move}
 
 

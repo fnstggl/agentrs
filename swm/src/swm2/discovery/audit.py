@@ -22,7 +22,8 @@ from . import records as R
 from .neural_jobs import score
 
 ST = ("SUPPORTED", "UNSUPPORTED", "INCONCLUSIVE", "NOT TESTED")
-PRIMARY = ("rwm", "fast", "refine", "revise")
+PRIMARY = ("rwm", "fast", "law")                                                             # three different ways to turn evidence into a belief, each trained from random weights
+BUILT_ON = {"whole": "law"}                                                                   # learned revision on top of a trained ``law``; its training adequacy is that of the learner it extends
 STILL = 0.03                                                                                 # doubling the steps still gains more than this = training-limited
 
 
@@ -77,7 +78,7 @@ def claims(all_):
     add = lambda i, text, st, why="", **num: C.append({"id": i, "claim": text, "status": st, "why": why, **num})
 
     ev = ok({k: v for k, v in all_.items() if k.startswith("A.evidence.")})
-    for kind in PRIMARY:
+    for kind in (*PRIMARY, *BUILT_ON):
         r = [e for e in ev.values() if e["kind"] == kind]
         if not r:
             add(f"evidence.{kind}", f"{kind}: predictions improve because of correct evidence", "NOT TESTED")
@@ -94,8 +95,8 @@ def claims(all_):
             state=D.state_change(e["belief_change"])["flags"])
 
     ref = ok({k: v for k, v in all_.items() if k.startswith("N.ref.")})
-    for kind in PRIMARY:
-        best = None
+    for kind in (*PRIMARY, *BUILT_ON):
+        best, trained = None, BUILT_ON.get(kind, kind)
         for t in T.values():
             if t["kind"] == kind and (best is None or (t["valid"].startswith("confirm"), -score(t["curve"]).mean()) > (best["valid"].startswith("confirm"), -score(best["curve"]).mean())):
                 best = t
@@ -109,7 +110,7 @@ def claims(all_):
             add(f"beats_engineered.{kind}", text, "NOT TESTED", f"run {best['tag']} lists its worlds in another order, so the learners cannot be paired")
             continue
         ci = D.boot(score(b["curve"]) - score(best["curve"]), by=best["family"])
-        st, why = verdict(ci, best["valid"].startswith("confirm"), kind in ad and not ad[kind]["training_limited"])
+        st, why = verdict(ci, best["valid"].startswith("confirm"), trained in ad and not ad[trained]["training_limited"])
         add(f"beats_engineered.{kind}", text, st, why, difference=ci, baseline=b["name"], run=best["tag"])
 
     a, b = (ok({k: v for k, v in all_.items() if k.startswith("B.shortcut." + n)}) for n in ("with_cue", "cue_randomised"))
@@ -183,13 +184,15 @@ PARTS = ("behaviour", "positive_control", "negative_control", "fixed_baseline", 
 
 def ladder(all_):
     """A level counts as shown only if every part exists and the behaviour passes its own recorded threshold with both controls behaving as they must."""
-    out = []
+    out, main = [], None
+    if os.path.exists(os.path.join(R.ROOT, "FREEZE.json")):
+        main = json.load(open(os.path.join(R.ROOT, "FREEZE.json")))["tags"].get("main")
     for n, text in LEVELS.items():
         r = ok({k: v for k, v in all_.items() if k.startswith(f"L.{n}.")})
         if not r:
             out.append({"level": n, "text": text, "status": "NOT TESTED", "missing": list(PARTS)})
             continue
-        v = sorted(r.items())[-1][1]
+        v = r.get(f"L.{n}.{main}", sorted(r.items())[-1][1])                                   # the learner that was declared before the confirmation, if there is one
         miss = [p for p in PARTS if p not in v]
         if miss:
             out.append({"level": n, "text": text, "status": "INCONCLUSIVE", "missing": miss})

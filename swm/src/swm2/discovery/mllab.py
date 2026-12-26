@@ -96,11 +96,12 @@ def episodes(learners, first, n, split="mlconfirm", engineered=(("engineered", "
     return {"dataset": "confirm_ml_episodes" if split == "mlconfirm" else "ml_dev_episodes", "worlds": out}
 
 
-def transfer(arm_a, arm_b):
-    """Per world: log error of b minus log error of a (positive = a learns training runs better)."""
-    A, B = (R.load(j)[j]["result"] for j in (arm_a, arm_b))
-    out = CF.paired(A, B)
-    L = lambda r: np.log(np.asarray(r["futures"]) + 0.01).mean(1)
-    if "futures" in A and "futures" in B:
-        out["difference_long"] = np.round(L(B) - L(A), 5).tolist()
-    return out
+def transfer(prefix_a, prefix_b):
+    """Per world, averaged over the trainings of each arm: log error of b minus log error of a (positive = a learns training runs better)."""
+    A, B = ([v["result"] for v in R.load(q).values() if "result" in v] for q in (prefix_a, prefix_b))
+    if len({tuple(r["family"]) for r in A + B}) != 1:
+        raise ValueError("records of different worlds")
+    s = lambda rs, f: np.mean([f(r) for r in rs], 0)
+    long = lambda r: np.log(np.asarray(r["futures"]) + 0.01).mean(1)
+    return {"difference": np.round(s(B, lambda r: NJ.score(r["curve"])) - s(A, lambda r: NJ.score(r["curve"])), 5).tolist(), "cluster": A[0]["family"], "dataset": A[0]["dataset"], "trainings": [len(A), len(B)],
+            "difference_long": np.round(s(B, long) - s(A, long), 5).tolist()}

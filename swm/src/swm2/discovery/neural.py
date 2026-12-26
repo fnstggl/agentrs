@@ -1320,14 +1320,41 @@ def adopt(model, rec, freeze=()):
     return took
 
 
-def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100, log=None, clip=1.0, valid=None, every=0, worlds=None, budget_s=None, units=0.0, frame=0.0, horizon=0, weight=1.0, rel=0.0, hint=0.0, floor=0.01, plan=None, half=None):
-    """G: groups from ``episodes.groups``. ``worlds``: use only the first n worlds of every family (nested experience)."""
+class Turn(torch.optim.Optimizer):
+    """Orthogonalised momentum (Muon; K. Jordan, 2024) for weight matrices: every direction of a matrix moves by the same amount, also those the gradient hardly points to. Step size relative to
+    the size of the matrix' own rows."""
+
+    def __init__(self, ps, lr, momentum=0.95):
+        super().__init__(ps, dict(lr=lr, momentum=momentum))
+
+    @torch.no_grad()
+    def step(self):
+        for g in self.param_groups:
+            for p in g["params"]:
+                if p.grad is None:
+                    continue
+                m = self.state[p].setdefault("m", torch.zeros_like(p))
+                m.mul_(g["momentum"]).add_(p.grad)
+                x = p.grad + g["momentum"] * m
+                x = x.T if x.shape[0] > x.shape[1] else x
+                x = x / (x.norm() + 1e-12)
+                for _ in range(5):                                             # Newton-Schulz iteration towards the nearest matrix with orthonormal rows
+                    y = x @ x.T
+                    x = 3.4445 * x - 4.7750 * (y @ x) + 2.0315 * (y @ (y @ x))
+                x = x.T if p.shape[0] > p.shape[1] else x
+                p.add_(x, alpha=-g["lr"] * max(1.0, p.shape[0] / p.shape[1]) ** 0.5)
+
+
+def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100, log=None, clip=1.0, valid=None, every=0, worlds=None, budget_s=None, units=0.0, frame=0.0, horizon=0, weight=1.0, rel=0.0, hint=0.0, floor=0.01, plan=None, half=None, turn=0.0):
+    """G: groups from ``episodes.groups``. ``worlds``: use only the first n worlds of every family (nested experience). ``turn``: orthogonalised momentum for the weight matrices of the
+    activations, with this multiple of the learning rate (0: AdamW for everything)."""
     import time
     torch.set_num_threads(1)
     torch.set_flush_denormal(True)
     r = np.random.default_rng([seed, 21])
     ps = [p for p in model.parameters() if p.requires_grad]
-    opt = torch.optim.AdamW(ps, lr=lr, weight_decay=1e-4)
+    big = [p for n, p in model.named_parameters() if turn and p.requires_grad and n.startswith("slow.") and p.dim() == 2 and min(p.shape) > 2]
+    opts = [torch.optim.AdamW([p for p in ps if not any(p is q for q in big)], lr=lr, weight_decay=1e-4)] + ([Turn(big, lr=lr * turn)] if big else [])
     ks = list(G)
     idx = {k: np.arange(len(G[k]["n"])) if worlds is None else worlds[k] for k in ks}
     pr = np.array([len(idx[k]) for k in ks], float)
@@ -1338,8 +1365,9 @@ def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100,
         size_of = {f: int((fa == f).sum()) for f in plan.fams}
     for s in range(steps):
         f = min(1.0, (s + 1) / warmup) * 0.5 * (1 + np.cos(np.pi * min(1.0, s / steps)))
-        for o in opt.param_groups:
-            o["lr"] = lr * (0.02 + 0.98 * f)
+        for q, x in zip(opts, (1.0, turn)):
+            for o in q.param_groups:
+                o["lr"] = lr * x * (0.02 + 0.98 * f)
         if plan is None:
             k = ks[int(r.choice(len(ks), p=pr))]
             n = int(r.integers(K[0], K[1] + 1))
@@ -1364,11 +1392,13 @@ def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100,
         l, cur = model.loss(bt, credit=ask, horizon=int(min(horizon, 4 + (horizon - 4) * 2 * (s + 1) / steps)) if horizon else 0, weight=weight, rng=r, rel=rel, hint=hint * max(0.0, 1 - 2 * s / steps), floor=floor)
         if plan is not None:
             plan.told(G[k]["family"][ix], torch.log(cur[:, 1:].detach() + 0.01).mean(1).tolist())
-        opt.zero_grad()
+        for q in opts:
+            q.zero_grad()
         l.backward()
         gn = float(nn.utils.clip_grad_norm_(ps, clip))
         if np.isfinite(gn):
-            opt.step()
+            for q in opts:
+                q.step()
         hist.append(float(l))
         if every and (s + 1) % every == 0:
             v = evaluate(model, valid) if valid is not None else None

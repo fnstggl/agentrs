@@ -145,7 +145,7 @@ def foresee(m, found, q, dt, T):
     return out
 
 
-def study(tag, dataset, kind="kin", first=0, n=20, families=None, seed=0):
+def study(tag, dataset, kind="kin", first=0, n=20, families=None, seed=0, parts=1, part=0):
     """Per world: decision, whole futures with and without the posited entity, and the control in which the entity starts at a random place and is fitted without a search.
     Which worlds really hold an unseen entity is looked up afterwards, for the record only."""
     from . import worlds as W
@@ -160,7 +160,7 @@ def study(tag, dataset, kind="kin", first=0, n=20, families=None, seed=0):
         ok = [i for i, w in enumerate(ws) if (families is None or w.family in families)]
         hid = [i for i in ok if ws[i].N_all > ws[i].N]
         rest = [i for i in ok if ws[i].N_all == ws[i].N]
-        for i in hid[first:first + n] + rest[first:first + n]:
+        for i in (hid[first:first + n] + rest[first:first + n])[part::parts]:
             w, b = ws[i], N.batch(g, np.array([i]))
             f = posit(m, b["runs"], b["dt"])
             q = {a: v[:, int(b["after"][0, -1])] for a, v in b["q"].items()}
@@ -172,6 +172,12 @@ def study(tag, dataset, kind="kin", first=0, n=20, families=None, seed=0):
             out.append({"key": list(g["key"][i]), "family": w.family, "unseen": int(w.N_all > w.N), "shaken": int(w.noisy >= 0), "gain": f["gain"], "kept": bool(f["kept"]), "plain": e["plain"],
                         "with": e["with"], "misplaced": foresee(m, c, q, b["dt"], T)["with"], "found": f["start"].tolist(), "true": hidden.tolist()})
     return {"tag": tag, "dataset": dataset, "kind": kind, "margin": MARGIN, "worlds": out}
+
+
+def joined(prefix):
+    from . import records as R
+    r = [v["result"] for v in R.load(prefix).values() if "result" in v]
+    return dict(r[0], worlds=[w for x in r for w in x["worlds"]])
 
 
 def claim(res, hidden=1):

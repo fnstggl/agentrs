@@ -14,7 +14,7 @@ Status words: *supported on development data* is not a claim (claims need the co
 | H8 | Inventing latent variables from residuals finds mechanisms outside the initial class | `F2.grow.*`, `X.representation.dev` | Works for one law without hidden state (`gyro`), not for `trail` |
 | H9 | Reusable abstractions make learning increasingly efficient | not built beyond learned activations | Not tested |
 | H10 | Compressed predictive state and selective retrieval beat raw episodic memory | `recall` keeps statistics per run | Partly tested, see H7 |
-| H11 | Choosing training worlds by expected progress | curriculum comparison | Not tested yet |
+| H11 | Choosing training worlds by expected progress beats even practice | `N.train.K.solve.*`: same 1,200 updates, same worlds, only order and shares differ | Not supported (one seed, development data): shares by expected progress are worse than even practice (+0.186, 0.087 to 0.297), shares by present error +0.039 (-0.035 to 0.113), simple laws first +0.001 (-0.042 to 0.046) |
 | H12 | Adversarial worlds plus diversity improve transfer | | Not tested yet |
 | H13 | Structural program edits find what tuning cannot | `X.self_improvement.*` | Pending |
 | H14 | An editing policy becomes better at proposing with experience | `X.self_improvement.learner` against `.uniform` | Pending |
