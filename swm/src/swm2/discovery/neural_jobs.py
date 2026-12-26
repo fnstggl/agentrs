@@ -24,8 +24,19 @@ def subset(G, n):
     return {k: v for k, v in out.items() if len(v)}
 
 
-def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", valid="dev", init=None, freeze=(), families=None, K=(4, 8), bs=12, units=0.0, frame=0.0, horizon=0, weight=1.0, rel=0.0, hint=0.0, often=(), times=4, also=None, plan=None, **cfg):
+def constants(g, names):
+    """True law constants of stored worlds, scaled by their spread. Privileged: for finding out what a learner lacks, never for a learner that is evaluated."""
+    from . import worlds as W
+    v = np.array([[float(np.ravel(W.World(*k).p.get(n, 0.0))[0]) for n in names] for k in g["key"]], np.float32)
+    ok = np.abs(v).sum(1) > 0
+    return (v - v[ok].mean(0)) / (v[ok].std(0) + 1e-6) * ok[:, None]
+
+
+def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", valid="dev", init=None, freeze=(), families=None, K=(4, 8), bs=12, units=0.0, frame=0.0, horizon=0, weight=1.0, rel=0.0, hint=0.0, often=(), times=4, also=None, plan=None, told=(), **cfg):
     G, V = data(dataset), data(valid)
+    if told:                                                                                 # privileged diagnosis only: true constants of the world bend the activations
+        G, V = ({k: dict(g, code=constants(g, told)) for k, g in H.items()} for H in (G, V))
+        cfg = dict(cfg, code=len(told))
     if families:
         G = {k: {a: (v[np.isin(g["family"], families)] if isinstance(v, np.ndarray) else v) for a, v in g.items()} for k, g in G.items()}
         G = {k: g for k, g in G.items() if len(g["n"])}
@@ -55,7 +66,7 @@ def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", 
     move = {k: float((v - p0[k]).norm() / (p0[k].norm() + 1e-9)) for k, v in m.state_dict().items()}
     return {"tag": tag, "kind": kind, "cfg": m.cfg, "steps": steps, "lr": lr, "families": families, "often": list(often), "worlds": int(sum(len(np.unique(v)) for v in ix.values())), "seed": seed, "parameters": sum(p.numel() for p in m.parameters()),
             "valid": valid, "order": "stored", "family": fam.tolist(), "curve": np.round(cur, 5).tolist(), "futures_after": [1, 3, 6, 10], "futures": np.round(fut, 5).tolist(), "horizon": horizon, "rel": rel, "hint": hint, "train_family": ftr.tolist(), "train_curve": np.round(ctr, 5).tolist(), "log": diag,
-            "init": init, "also": also, "plan": plan, "practised": P and P.seen, "middle": np.round(middle[0], 5).tolist() if middle else None, "adopted": took, "frozen": list(freeze), "loss": np.round(np.array(hist)[:: max(1, len(hist) // 200)], 4).tolist(), "relative_parameter_change": move}
+            "init": init, "also": also, "told": list(told), "plan": plan, "practised": P and P.seen, "middle": np.round(middle[0], 5).tolist() if middle else None, "adopted": took, "frozen": list(freeze), "loss": np.round(np.array(hist)[:: max(1, len(hist) // 200)], 4).tolist(), "relative_parameter_change": move}
 
 
 def score(curve):

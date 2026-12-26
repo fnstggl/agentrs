@@ -10,7 +10,7 @@ Status words: *supported on development data* is not a claim (claims need the co
 | H4 | Learned multistep choice beats one-step where information is delayed | `C.*` (small designed tasks) | Works in `scan_read` (3 of 3 seeds), fails in `finder` and `chain` with the plain recipe; practising the last decision first repairs `finder`. Not tested in the physical worlds |
 | H5 | Recurrent, error-conditioned updates adapt faster | `rwm`, `fast` against `solve` | Not so far: behind at equal steps; adequacy grid pending |
 | H6 | Learned plasticity extracts more from identical evidence | `refine` against `solve` on the same frozen activations | Development data: yes, -0.087 (-0.116 to -0.057), one seed |
-| H7 | Handling of changed laws improves adaptation | `recall` against `solve` | Development data: small gain in `regime` and `cut`; a privileged learner that knows the change is far better |
+| H7 | Handling of changed laws improves adaptation | `revise`, `recall` against `solve` | Development data: yes. `revise` (competing histories judged on held-out runs) cuts the long error in `regime` from 1.14 to 0.60 without cost elsewhere; `recall` with the same practice reaches 0.87 |
 | H8 | Inventing latent variables from residuals finds mechanisms outside the initial class | `F2.grow.*`, `X.representation.dev` | Works for one law without hidden state (`gyro`), not for `trail` |
 | H9 | Reusable abstractions make learning increasingly efficient | not built beyond learned activations | Not tested |
 | H10 | Compressed predictive state and selective retrieval beat raw episodic memory | `recall` keeps statistics per run | Partly tested, see H7 |

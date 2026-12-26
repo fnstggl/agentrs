@@ -72,7 +72,7 @@ def adequacy(T):
 
 # ---- claims -------------------------------------------------------------------------------------------------------------------------------------
 def claims(all_):
-    T, C = ok({k: v for k, v in all_.items() if k.startswith("N.train.")}), []
+    T, C = {k: v for k, v in ok({k: v for k, v in all_.items() if k.startswith("N.train.")}).items() if not v.get("told")}, []      # privileged diagnosis runs are never evidence
     ad = adequacy(T)
     add = lambda i, text, st, why="", **num: C.append({"id": i, "claim": text, "status": st, "why": why, **num})
 

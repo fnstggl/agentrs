@@ -72,7 +72,7 @@ def relations(d, index=None):
 class Slow(nn.Module):
     """Activations of every relation at every time. ``step`` form for rollouts, whole-run form for training."""
 
-    def __init__(self, B=16, mem=8, width=48, logs=False, touch=False):
+    def __init__(self, B=16, mem=8, width=48, logs=False, touch=False, code=0):
         super().__init__()
         self.B, self.mem, self.Bs, self.logs = B, mem, B - mem, logs
         if logs:                                                               # sizes also on a logarithmic scale, and activations that can be products of powers of them
@@ -90,13 +90,23 @@ class Slow(nn.Module):
             self.fg.bias.uniform_(-3.0, 0.0)
             self.add.weight.mul_(0.3)
         self.touch = nn.Linear(mem, self.Bs, bias=False) if touch and mem else None     # hidden state also scales the present activations (last, so older seeds give the same weights)
+        if code:                                                               # numbers that belong to a world and bend the functions themselves: thresholds (bend) and exponents (power)
+            self.bend, self.power = nn.Linear(code, width, bias=False), nn.Linear(code, 2 * self.Bs, bias=False)
+            with torch.no_grad():
+                self.bend.weight.mul_(0.5)
+                self.power.weight.mul_(0.5)
 
-    def pre(self, f):
+    def pre(self, f, code=None):
+        """code [R,Z]: numbers of the world every relation belongs to."""
         if self.logs:
             z = torch.log(f[..., 8:10] + 0.05)                                 # size of the relative rate and of the relative position
-            h = torch.tanh(self.l1(f) + self.enc(z))
+            a, e = self.l1(f) + self.enc(z), self.expo(z)
+            if code is not None:
+                a = a + self.bend(code)[:, None]
+                e = e + (self.power(code).view(-1, 1, self.Bs, 2) * z[..., None, :]).sum(-1)
+            h = torch.tanh(a)
             h = h + torch.tanh(self.l2(h))
-            st = self.gate(h) * torch.exp(self.expo(z).clamp(-4, 4)) * self.lin(f) + self.add(h)
+            st = self.gate(h) * torch.exp(e.clamp(-4, 4)) * self.lin(f) + self.add(h)
         else:
             h = torch.tanh(self.l1(f))
             h = h + torch.tanh(self.l2(h))
@@ -111,9 +121,9 @@ class Slow(nn.Module):
         """All activations: the present ones (multiplied by what the hidden state says, if ``touch``) and the hidden state itself."""
         return torch.cat([st if self.touch is None else st * (1 + self.touch(s)), s], -1)
 
-    def forward(self, f, act):
+    def forward(self, f, act, code=None):
         """f [T,R,C,F], act [T,R] -> [T,R,C,B]."""
-        h, st, c = self.pre(f)
+        h, st, c = self.pre(f) if code is None else self.pre(f, code)
         m = act[:, :, None, None]
         if not self.mem:
             return st * m
@@ -655,12 +665,12 @@ KINDS = {"union": Union, "revise": Revise, "full": Full, "recall": Recall, "refi
 
 
 class Learner(nn.Module):
-    def __init__(self, kind="sie", B=16, mem=8, width=48, D=48, iters=2, warm=True, seed=0, logs=False, trust=False, touch=False):
+    def __init__(self, kind="sie", B=16, mem=8, width=48, D=48, iters=2, warm=True, seed=0, logs=False, trust=False, touch=False, code=0):
         super().__init__()
         torch.manual_seed(seed)
-        self.cfg = dict(kind=kind, B=B, mem=mem, width=width, D=D, iters=iters, warm=warm, seed=seed, logs=logs, trust=trust, touch=touch)
+        self.cfg = dict(kind=kind, B=B, mem=mem, width=width, D=D, iters=iters, warm=warm, seed=seed, logs=logs, trust=trust, touch=touch, code=code)
         self.kappa = nn.Parameter(torch.tensor(-4.0)) if trust else None           # how much less a large rate counts as evidence (error of the model grows with the size of what it describes)
-        self.slow = Slow(B, mem, width, logs, touch)
+        self.slow = Slow(B, mem, width, logs, touch, code)
         self.fast = KINDS[kind](B, D=D, iters=iters, **({"warm": warm} if kind == "sie" else {}))
         self.kind = kind
 
@@ -668,7 +678,7 @@ class Learner(nn.Module):
     def activations(self, d):
         """Dense activations [L,N,T*C,S,B], existing relations [L,N,S], type table [N,S]."""
         f, act, pos, ty, (L, N, S) = relations(d)
-        psi = self.slow(f, act)
+        psi = self.slow(f, act, d["code"][pos // (N * S)] if self.cfg.get("code") else None)
         T, R, C, B = psi.shape
         out = torch.zeros(L * N * S, T * C, B).index_copy(0, pos, psi.permute(1, 0, 2, 3).reshape(R, T * C, B))
         live = torch.zeros(L * N * S).index_fill(0, pos, 1.0)
@@ -743,7 +753,8 @@ class Learner(nn.Module):
             if co is None:
                 co = coef.reshape(L * N * S, -1)[pos]                          # [R,B]
                 rec = pos // S
-            h, st, cc = self.slow.pre(f)
+                code = c["code"][pos // (N * S)] if self.cfg.get("code") else None
+            h, st, cc = self.slow.pre(f) if code is None else self.slow.pre(f, code)
             m = act[0][:, None, None]
             v = st[0] * m
             if self.slow.mem:
@@ -780,10 +791,10 @@ class Learner(nn.Module):
         out = []
         for k, (c, s, _) in zip(ks, beliefs):
             g = reg[:, k]
-            z = {n: q[n][ix, g][:, which].reshape((W * len(which),) + q[n].shape[3:]) for n in ARR}
+            z = {n: q[n][ix, g][:, which].reshape((W * len(which),) + q[n].shape[3:]) for n in q}
             dt = bt["dt"].repeat_interleave(len(which))
             tab = (c * s.view(-1, 1, 1, 1)).repeat_interleave(len(which), 0)
-            X, Y = self.unroll(tab, {"y0": z["y"][:, 0], "x0": z["x"][:, 0], "u": z["u"], "on": z["on"], "cl": z["cl"], "adj": z["adj"], "pres": z["pres"]}, H, dt)
+            X, Y = self.unroll(tab, {"y0": z["y"][:, 0], "x0": z["x"][:, 0], "u": z["u"], "on": z["on"], "cl": z["cl"], "adj": z["adj"], "pres": z["pres"], **({"code": z["code"]} if "code" in z else {})}, H, dt)
             m = z["pres"][:, :H, None]
             err = lambda P, t: ((torch.stack(P[1:], 1) - t[:, 1:H + 1]) ** 2 * m).sum((1, 2, 3))
             y0, x0 = z["y"][:, :1], z["x"][:, :1]
@@ -862,7 +873,7 @@ def prepare(fl, dt):
     v = dt.view(-1, 1, 1, 1)
     y0 = y[:, :-1]
     r = (y[:, 1:] - y[:, :-1]) / v
-    d = {"y0": y0, "x0": x[:, :-1] + 0.5 * v * y0 * (x.abs().sum((1, 2, 3), keepdim=True) > 0), "u": fl["u"], "on": fl["on"], "cl": fl["cl"], "adj": fl["adj"], "pres": fl["pres"]}
+    d = {"y0": y0, "x0": x[:, :-1] + 0.5 * v * y0 * (x.abs().sum((1, 2, 3), keepdim=True) > 0), "u": fl["u"], "on": fl["on"], "cl": fl["cl"], "adj": fl["adj"], "pres": fl["pres"], **({"code": fl["code"]} if "code" in fl else {})}
     T, C = r.shape[1:3]
     wt = fl["pres"][:, :, None].expand_as(r)
     return d, r.reshape(len(r), T * C, -1), wt.reshape(len(r), T * C, -1)
@@ -892,6 +903,9 @@ def batch(g, ix, runs=None, nq=2, rng=None, scramble=None):
     R = {k: get(k) for k in ARR}
     q = np.arange(g["q_y"].shape[2]) if rng is None else rng.permutation(g["q_y"].shape[2])[:nq]
     Qr = {k: get(k, "q_")[:, :, q] for k in ARR}
+    if "code" in g:                                                            # numbers of the world, the same for all its runs
+        z = torch.tensor(np.asarray(g["code"][ix]), dtype=torch.float32)
+        R["code"], Qr["code"] = z[:, None].expand(-1, len(runs), -1), z[:, None, None].expand(-1, Qr["y"].shape[1], Qr["y"].shape[2], -1)
     out = {"runs": R, "q": Qr, "dt": torch.tensor(g["dt"][ix]), "after": torch.tensor(g["after"][ix][:, runs]), "kin": kin}
     if scramble:
         out = SCRAMBLE[scramble](out, rng or np.random.default_rng(0))

@@ -67,7 +67,7 @@ An entry is closed only when a distinguishing experiment has run.
 - **Full training from scratch (2,500 steps, all laws, seed 0):** with the spread -1.98 and long error 0.376 after 10 runs, without it -1.93 and 0.416; log ratio of the long error -0.084 (-0.125 to -0.046). `power` 0.34 against 0.43. In whole episodes (33 worlds) J -0.388 against -0.405 for the engineered learner, the first tie; interval -0.041 to +0.068.
 - **Remaining:** second seed; training was still improving; `contact` got worse (0.32 against 0.21 for the engineered learner at the end of the episodes).
 
-## F9. The learner does not let go of evidence that a changed law has made false (cause found, mechanism works in part)
+## F9. The learner does not let go of evidence that a changed law has made false (cause found, second mechanism works)
 - **Observed:** `regime` worlds, score after 10 runs -1.49 against -2.78 with 10 runs from after the change only. Noise-free instruments change nothing (-1.50), so the instruments are not the limit.
 - **Correction:** that bound was unfair: it gave the learner 10 runs under the new law, the learner itself has about 3.5 of them by then. The fair privileged bound keeps the same 10 runs and drops those from before the change: `regime` -1.73 to -2.62, `cut` -1.64 to -1.74 (20 development worlds each).
 - **Mechanism tried:** `recall`: the learner remembers what each run said and learns to weigh remembered runs by how well they agree with the present belief and with the newest runs.
@@ -79,7 +79,7 @@ An entry is closed only when a distinguishing experiment has run.
 - **What it costs in long predictions (20 `regime` worlds, after 10 runs):** long error 1.38 with all runs, 0.41 with only the runs after the change. No other single cause found so far is that large in any law.
 - **Why `recall` stays half way:** it judges every remembered run by a belief that already contains this run. With few runs a belief fits what it contains, so agreement says little. A fixed rule that only uses *held-out* recent runs (start at the run that makes the newest two runs most predictable, if better by a fixed margin) reaches -2.27 and long error 0.96, with no harm in `power`, `nlperm`, `cut`.
 - **Second mechanism, `revise`:** the learner compares the hypotheses "everything before run s no longer holds" by held-out predictions and by the surprise of run s, and learns from other worlds how to decide and how much old evidence to keep. 600 steps, activations frozen, changing laws practised four times as often: `regime` long error 0.61 against 1.14, score -0.51; mean over all laws 0.330 against 0.376. Weight of outdated runs 0.04 in `regime` (0.69 for `recall`), 0.22 in `cut`.
-- **Price:** valid runs in stable worlds are weighed 0.6-0.85, score +0.08 in `store`, +0.05 in `release`. Probable cause: practice in which every second world changes. Test: more practice on the ordinary mixture (`W.calm`), and the ordinary mixture from the start (`W.revise1`).
+- **Price:** valid runs in stable worlds are weighed 0.6-0.85, score +0.08 in `store`, +0.05 in `release`. Probable cause: practice in which every second world changes. Test: 500 more steps on the ordinary mixture (`W.calm`): `store` +0.01, `release` +0.02, `regime` stays at -0.50 and 0.60. So one-sided practice was the cause and the price is gone. `recall` with the same extra practice (`W.recall4`): long error in `regime` 0.87 against 0.60, so the gain is the mechanism, not the practice.
 - **Remaining:** one seed; whole episodes.
 
 ## F10. Growing features inside a world hurts when evidence is scarce (open)
@@ -105,3 +105,12 @@ An entry is closed only when a distinguishing experiment has run.
 - **New question:** does the loss trade one against the other (`N.train.Q.weight1` against `.weight4`), or do products with a hidden state make rollouts fragile, because in a rollout the hidden state is fed with the learner's own predictions?
 - **`trail`:** `touch` -0.358 (-0.489 to -0.241) in score and long error 20% *lower* (10% to 27%). `mem16` (more hidden values, same total) in `valve`: no change (+0.026), so (b) is out.
 - **Decision:** one full training from scratch with `touch` against the same training without (`N.train.W.touch.s0` against `N.train.W.solve.s0`).
+
+## F12. Long predictions stop improving although one-step predictions go on improving (open)
+- **Observed:** 5,000 more steps (`main.solve.s0`): score -2.10 against -1.98 (-0.166 to -0.081), long error after 10 runs 0.369 against 0.376 (log ratio -0.030, -0.062 to 0.003). So "still training-limited" was true for one step and not for whole futures.
+- **Facts:** the same worlds are hard for all learners (rank correlation of the long error within laws 0.72 to 0.96). In motion worlds the long error goes with more bodies (0.36) and closer approaches (-0.33), not with states outside the evidence (0.05 to 0.18).
+- **Explanations and tests (development worlds, `main.solve.s0`, nothing retrained):**
+  - *Coarse prediction step:* two or four sub-steps per measurement change nothing (0.369, 0.370, 0.372). Out.
+  - *Too little evidence:* three more exact, noise-free, long runs of the kind that is asked: 0.349 to 0.321, most of it in `regime`. Out for the other laws.
+  - *The loss prefers one step over futures:* running (`N.train.Q.*`).
+  - *Every world has constants that bend the functions* (exponent, contact radius, valve thresholds, screening length), and the belief can only weigh fixed functions. Privileged test running (`N.train.U.*`): the activations are told the true constants, same steps.

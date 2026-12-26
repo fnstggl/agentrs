@@ -87,6 +87,9 @@ def training():
         add(f"main.recall.s{s}", "recall", init=f"main.solve.s{s}", freeze=("slow.",), steps=600, units=0.4, frame=0.5, often=("regime", "cut"), lr=5e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
     for q in CU.PLANS:                                                                        # K: order and shares of the practised laws; same steps, same worlds
         add(f"K.solve.{q}", "solve", steps=1200, plan=q, **recipe)
+    for f, names in (("power", ("n",)), ("contact", ("n", "rc")), ("valve", ("hi", "lo")), ("screened", ("n", "lam"))):      # U: is a weak law weak because its nonlinear constants cannot be learned inside a world?
+        for n, kw in (("plain", {}), ("told", {"told": names})):
+            add(f"U.{f}.{n}", "solve", steps=800, families=(f,), B=24, mem=8, **recipe, **kw)
     for w in (1.0, 4.0):                                                                      # Q: is the long error traded against the one-step error by the loss? same start, same steps
         add(f"Q.weight{w:g}", "solve", init="W.solve.s0", steps=1000, lr=1e-3, weight=w, B=24, mem=8, **recipe)
     for f in ("valve", "trail", "release"):                                                    # SP: one law alone. Is a weak score in this law the architecture, or the sharing of capacity?
