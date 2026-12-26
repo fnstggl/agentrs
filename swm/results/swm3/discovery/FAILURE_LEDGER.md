@@ -12,10 +12,11 @@ An entry is closed only when a distinguishing experiment has run.
 - **Correction (2026-12-26):** an earlier version of this entry said better learning from the same runs was worth "about 0.1-0.2" of J. No experiment measured that; the sentence is withdrawn.
 - **Next:** a chooser trained on the planner's branches in training worlds (`chooser.py`), which also sees the first step, where disagreement has nothing to say.
 
-## F1. Neural learners leave hidden-state families unexplained on a tiny training set (open)
+## F1. Neural learners leave hidden-state families unexplained on a tiny training set (closed: undertrained)
 - **Observed:** 8 worlds, about 260 steps. Unexplained share after all runs, by learner solve / sie / fast / rwm: `trail` 0.75 / 0.80 / 1.06 / 0.93, `regime` 0.50 / 0.67 / 0.79 / 0.68, `valve` 0.40 / 0.44 / 0.36 / 0.46. The other five families: 0.02-0.34.
 - **Explanations:** (a) too few steps; (b) the per-relation memory cannot represent the hidden variable; (c) the memory can, but its gradient is too weak because it is a small part of the loss; (d) for `regime`, evidence from before the change contaminates the belief; (e) these worlds have few usable queries, so the metric is dominated by noise.
 - **Distinguishing experiments:** longer runs on the same 8 worlds (a); larger memory and slower gates (b); a hand-made hidden-state feature given to the learner (b against c); evidence from after the change only (d); the score of the true law on the same queries (e).
+- **Result (`L.0.*`, the same eight laws, 1,200 steps from random weights):** the closed-form learner now explains 99.6% in `trail`, 85% in `release` and `contact`, 69% in `valve`; the declared architecture 99.8%, 95%, 87% and 82%. So (a) was the cause: the memory can represent the hidden variable and the gradient is strong enough. `valve` stays the hardest law even on eight fixed worlds; there the form of the law matters too (69% to 82%).
 
 ## F2. The chooser trained on delayed credit still reads first (closed: undertrained selector)
 - **Observed:** SCAN/READ, seed 0, belief trained for 1,500 steps, selector with 20 branch batches and 600 steps per round: 75.8% (best fixed sequence 75%, optimum 100%). It never scanned first although its credit reached the last experiment.
@@ -85,7 +86,7 @@ An entry is closed only when a distinguishing experiment has run.
 - **Price:** valid runs in stable worlds are weighed 0.6-0.85, score +0.08 in `store`, +0.05 in `release`. Probable cause: practice in which every second world changes. Test: 500 more steps on the ordinary mixture (`W.calm`): `store` +0.01, `release` +0.02, `regime` stays at -0.50 and 0.60. So one-sided practice was the cause and the price is gone. `recall` with the same extra practice (`W.recall4`): long error in `regime` 0.87 against 0.60, so the gain is the mechanism, not the practice.
 - **Remaining:** one seed; whole episodes.
 
-## F10. Growing features inside a world hurts when evidence is scarce (open)
+## F10. Growing features inside a world hurts when evidence is scarce (cause found: one world holds too little evidence for new functions)
 - **Observed (learner that never practised `gyro`, `trail`, `valve`, `release`; 12 worlds each, mean log share of unexplained variance):** following the error on left-out own runs helps after 10 runs in `gyro` (-1.47 against -1.14 frozen) and `valve` (-1.17 against -0.99), and hurts after 3 runs in `gyro`, `release` and `trail`. It beats growth on fitting error and on an unrelated world's runs in all four laws after 10 runs, so the gain comes from this world's evidence.
 - **Explanations:** (a) three runs give a left-out error that is too noisy to follow; (b) all features move, also those that were right; (c) the step size is not matched to the evidence.
 - **Second version (`grow2`):** only new activations grow, the old ones stay, and the newest run, not used for growing, decides whether they are adopted. `gyro` (4 worlds): -1.71 against -0.99 after 10 runs, -0.76 when grown on an unrelated world. But `valve` (-0.90 against -0.97) and `release` (-1.54 against -2.00) still get worse, so (b) was only part of the cause and one run is a weak judge.
@@ -97,6 +98,7 @@ An entry is closed only when a distinguishing experiment has run.
 - **Distinguishing experiment (next):** a specialist trained only on `valve`. If it also stays near -1.4, the activations cannot express the law (architecture); if it goes far below, it is the sharing of capacity between laws or too little training.
 - **In practised laws growth gains nothing** (`F2.known.*`, 12 worlds each of `power`, `screened`, `contact`, `gyro`, `trail`: gain after 10 runs between -0.03 and +0.01; without the adoption test it would lose 0.3 to 0.7). The remaining six laws were not run: the group was stopped after five equal answers to free the processor.
 - **Limit:** with the start learned on `gyro` itself, growing on an unrelated world's runs also helps in `gyro` (-1.75 against -1.31). Part of the gain is knowledge about `gyro` stored in the start, only the rest is learned inside the world.
+- **Distinguishing experiment, run:** the same step (new activations, everything else fixed) with the evidence of 32 worlds instead of the ten runs of one. `NK.dev.*`: gains in four of four laws, two of them with hidden state (`valve+store`, `nlperm+release`), chosen correctly by the evidence of the world. Final worlds (`F.new.*.32.start`): gains in all reserved laws measured. So neither the architecture nor hidden state is the obstacle, but the amount of evidence.
 
 ## F11. Laws whose hidden state switches an interaction on and off are learned badly even with practice (closed for the cause: amount of practice)
 - **Observed:** `valve` is the worst practised law without a change of law: score -1.04 (`W.solve.s0`), long error 0.30.
@@ -162,10 +164,28 @@ An entry is closed only when a distinguishing experiment has run.
 - **Conclusion:** the gain of the library over its start is a gain of more practice. A specialist learns its law faster, but it has to learn everything alone, and both effects cancel. The unrelated gradients (above) are real, yet they do not make shared practice wasteful over thousands of steps. My earlier reading was wrong because it compared 400 specialised steps with 400 shared ones, not equal totals.
 - **What the library may still be good for:** kinds of worlds that arrive later can get a member without touching what is known (tested separately in `NK.*`).
 
-## F16. The improver never finds the one good change (cause found, new design running)
+## F16. The improver never finds the one good change (closed: it lacked experience)
 
 - **Seen:** on the new bench (small learners, 1,000 steps per round) the lineage `X.self_improvement.small.learner.0` ends 0.023 (0.011 to 0.037) *worse* than its untouched ancestor with the same compute. On the first bench: no difference.
 - **Explanation 1, trials are too short to show the worth of a structural change (rejected here):** the told improver sees 0.075 for the learned form after 250 steps, and its child beats the control by 0.068 (0.031 to 0.107) in the pilot.
 - **Explanation 2, coverage (supported):** in three rounds 9 of 24 possible changes were tried, the learned form was not among them. A blank table of experience makes guesses, and each lineage starts blank.
 - **Explanation 3, restarts cost:** three rounds with a fresh learning-rate schedule are worth less than one long schedule. The ancestor gets the long schedule, so a lineage that finds nothing must end slightly below zero. This is a fair price and stays in the comparison.
 - **Next:** give the improver experience: it first tries every change once on two other ancestors (`T.sweep`), learns its table from them, and chooses how strictly to follow it by what it is worth on an ancestor it did not learn from (`T.apprentice`). Compared with the same improver without experience, with guessing, and with the told improver.
+- **Result:** in the practice trials the learned form of laws, alone or with revision, comes first on both practice ancestors (+0.049 and +0.021 after 250 steps, +0.044 and +0.030 with revision), 16 and 9 of the 24 changes do harm of 0.005 or more. Following this experience strictly (temperature 0.02) is worth most on the ancestor left out. Lineages on two ancestors it has never seen: **+0.125 (0.072 to 0.175) and +0.141 (0.091 to 0.191)** against the untouched ancestor with the same compute. The improver that is told the answer reaches +0.124 (0.086 to 0.162). In both lineages the change is the same one, `solve` to `law`.
+- **What this shows and what not:** the improver chooses from 24 changes that Claude wrote. It has learned which of them pays and that this carries over to other ancestors. It has not invented a change, and after the first good one the later rounds found no second.
+
+## F17. In worlds written by others the learner is worse than assuming that nothing acts (two causes, one removed in part)
+
+- **Seen in the confirmation:** Crucible families: score +0.48 for the declared learner, 0.00 for the engineered one (0 = "nothing acts"), difference -0.56 (-0.69 to -0.42). Before the first run the error is already 5 times that of "nothing acts" on average. In the three other independent simulators the same learner is ahead (+0.31, 0.01 to 0.49).
+- **Explanation 1, wrong experience is not doubted (supported, about half of the damage):** if the learner may lower the trust in its own explanation (1, 1/2, 1/4, 0) according to left-out runs (`doubt.py`), the score falls to +0.21 (gain 0.27, 0.19 to 0.34; measured on the same worlds, so a diagnosis). On development worlds with other units and another clock it changes nothing: there the experience holds and trust stays at 1.
+- **Explanation 2, the form of the law is outside everything practised (supported by the data):** steps of Crucible worlds are anti-correlated in time (-0.27, against +0.5 to +0.6 in all other worlds): levels do not flow, they jump to a value set by five controls some steps earlier. No practice world has more than one control or a delayed static answer. Even with doubt nobody, the engineered learner included, explains more than 8% there after ten runs.
+- **Rejected:** units and time step alone (development worlds with a clock four times slower and other units: score -1.74, full trust).
+- **Remaining:** whether some practice in Crucible-like worlds makes them learnable (a new member, as in F10) was not tested.
+
+## F18. Experience with simulated physics does not help to learn real network training (negative transfer, small)
+
+- **Seen in the confirmation:** after the same further practice on 24 training-lab worlds the learner that comes from physics is 0.030 *worse* than the same architecture from random weights (-0.062 to 0.001, two trainings each), long predictions 0.051 worse (0.026 to 0.078). After 264 worlds: 0.066 worse (0.040 to 0.091, one training).
+- **Is it the weights at all?** Yes: with the weights shuffled inside each matrix the same practice ends 0.61 worse (0.51 to 0.70). The physics weights are far better than arbitrary ones of the same size, but not better than a proper random start.
+- **Explanation 1, too little practice to leave the old functions behind:** 11 times more worlds help the physics start less (0.018) than the random start (0.053). The gap grows with experience, so more worlds do not close it at these 600 steps.
+- **Explanation 2, the architecture already carries what could be transferred:** the random start is ahead of every engineered learner (-0.46 against -0.27) after 24 worlds.
+- **Remaining:** whether four times the steps change the comparison (`ML.scratch4`).

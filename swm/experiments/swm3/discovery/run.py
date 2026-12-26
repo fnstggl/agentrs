@@ -142,6 +142,12 @@ def training():
     J["DB.dev.mixed_up"] = (DB.study, ("main.calm.s0", "dev_final_known"), {"scramble": "outcomes"}, NEURAL + ("doubt", "library"))
     if os.path.exists(CF.FREEZE):                                                            # diagnosis on worlds already used by the first confirmation: explains F17, proves nothing
         J["DB.look.crucible"] = (DB.study, ("main.calm.s0", "confirm_crucible"), {}, NEURAL + ("doubt", "library"))
+    if os.path.exists(os.path.join(R.ROOT, "FREEZE2.json")):                                  # one-time confirmation of doubt
+        D2 = NEURAL + ("doubt", "library")
+        for q, slack in (("crucible", 0.0), ("known", 0.05)):
+            J[f"F2nd.build.{q}"] = (DB.build2, (q,), {}, D2)
+            J[f"F2nd.doubt.{q}"] = (DB.study, ("main.calm.s0", f"confirm2_{q}"), {"leads": (0.1,)}, D2)
+            J[f"X.doubt.{q}.confirm"] = (DB.claim, (f"F2nd.doubt.{q}", 0.1), {}, ("doubt",))
     J["NK.bank"] = (LB.bank, ("dev_new", W.DEV_COMBOS, 14), {}, LIB)                          # NK: a kind of world the learner has never met gets a member of its own (development: combinations of practised laws)
     for f in W.DEV_COMBOS:
         for n, src in ((32, "start"), (32, "scratch"), (32, "rehearse"), (8, "start"), (128, "start")):

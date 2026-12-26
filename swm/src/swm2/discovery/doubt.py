@@ -119,3 +119,38 @@ def strange(dataset, name, n=66):
     G = {k: dict(g, dt=g["dt"] * 4) for k, g in G.items()}
     pickle.dump(G, open(os.path.join(R.ART, f"ep_{name}.pkl"), "wb"), protocol=5)
     return {"dataset": name}
+
+
+# ---- confirmation: a second freeze, because this mechanism was designed after the first confirmation had shown the failure ------------------------------------
+SETS2 = {"crucible": 48, "known": 66}
+
+
+def freeze(tag, lead):
+    import os
+    import secrets
+    import time
+    from . import confirm as CF
+    from . import records as R
+    from .core import write_json
+    p = os.path.join(R.ROOT, "FREEZE2.json")
+    if os.path.exists(p):
+        raise RuntimeError("already frozen")
+    d = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "tag": tag, "lead": lead, "levels": list(LEVELS), "code": {m: R.code_digest(m) for m in ("doubt", "library", "neural", "neural_eval", "episodes", "worlds")},
+         "checkpoint": CF.file_hash(os.path.join(R.ART, f"N_{tag}.pkl")), "salt": secrets.token_hex(8), "sets": SETS2,
+         "rule": "supported if the lower end of the gain is above 0 in Crucible worlds and above -0.05 in worlds of practised laws"}
+    write_json(p, d)
+    return d
+
+
+def build2(name):
+    """Fresh worlds of the second freeze, from its salt."""
+    import json
+    import os
+    import pickle
+    from . import episodes as EP
+    from . import records as R
+    from . import worlds as W
+    d, fams = json.load(open(os.path.join(R.ROOT, "FREEZE2.json"))), {"crucible": W.CRUCIBLE_FAMILIES, "known": W.TRAIN_FAMILIES}[name]
+    r = [x for i in range(SETS2[name]) if (x := EP.episode(("confirm", fams[i % len(fams)], i // len(fams), d["salt"], 0), 10, 4)[0]) is not None]
+    pickle.dump(EP.groups(r), open(os.path.join(R.ART, f"ep_confirm2_{name}.pkl"), "wb"), protocol=5)
+    return {"dataset": f"confirm2_{name}", "worlds": len(r)}

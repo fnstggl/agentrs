@@ -109,3 +109,45 @@ def text(t):
     if a:
         L += ["", f"Is an entity missing? Log error on left-out runs without and with one: {a['log_error_on_left_out_runs_without_and_with']}. Kept: {a['kept']}. Start found: {a['start_found']}" + (f", true start: {a['start_shown_to_reader_only']}." if "start_shown_to_reader_only" in a else ".")]
     return "\n".join(L)
+
+
+def improvement(job):
+    """One self-improvement lineage in words, from its record only."""
+    from . import records as R
+    from .rsi import NAMES
+    r = R.load(job)[job]["result"]
+    L = [f"### {job}: improver `{r['strategy']}`, ancestor `{r['start']}`", "", "Scores are mean log unexplained shares on fresh worlds, lower is better. `Control` = the parent trained on with the same compute. Only worlds the improver never saw decide about acceptance.", ""]
+    for x in r["log"]:
+        q, I = x["learner"], x["improver_before"]
+        want = np.array(I["table"]) @ np.array(q["symptoms"], float) / np.sqrt(len(q["symptoms"]))
+        top = np.argsort(-want)[:3]
+        L.append(f"**Round {x['round'] + 1}.** What the improver expects of its best three changes here: " + (", ".join(f"`{NAMES[i]}` {want[i]:+.3f}" for i in top) if np.abs(want).max() > 1e-9 else "nothing, it has no experience yet") + ".")
+        L += ["", "| Trial | Steps | Gain over the parent on worlds for selection |", "|---|---|---|"]
+        L += [f"| {', '.join(c['edit']) or 'no change'} | {c['steps']} | {c['gain']:+.3f} |" for c in q["children"]]
+        ci = q["interval"]
+        L += ["", f"Chosen: {', '.join(q['edit']) or 'no change'}. Child {q['child']:.3f}, control {q['control']:.3f}, difference {ci[0]:+.3f} ({ci[1]:+.3f} to {ci[2]:+.3f}) on unseen worlds: **{'accepted' if q['accepted'] else 'rejected'}**.", ""]
+        s = x.get("self")
+        if s:
+            L += [f"Change of the improver itself: {s.get('edit', s.get('op'))}, {'accepted' if s.get('accepted') else 'rejected'}.", ""]
+    from .detect import boot
+    b = boot(r["difference"], by=r["cluster"])
+    L += [f"**End against the untouched ancestor with the same total compute, fresh worlds: {b[0]:+.3f} ({b[1]:+.3f} to {b[2]:+.3f}).** Changed settings: {r.get('changed')}", ""]
+    return "\n".join(L)
+
+
+if __name__ == "__main__":
+    import json
+    import os
+    from . import records as R
+    salt = json.load(open(os.path.join(R.ROOT, "FREEZE.json")))["salt"]
+    head = "Written by `python -m swm2.discovery.trace` from what the learner actually did. Nothing is added afterwards except the name of the law, which the learner never sees.\n\n"
+    keys = [("dev4", "gyro", 1, "trace", 0), ("dev4", "regime", 0, "trace", 0), ("dev4", "power", 2, "trace", 0), ("dev4", "release", 0, "trace", 0), ("confirm", "inertia", 1, salt + "_trace", 0), ("confirm", "gate3", 0, salt + "_trace", 0)]
+    out = []
+    for k in keys:
+        try:
+            out.append(text(world("main.calm.s0", k)))
+        except Exception as e:                                                               # a world that is not usable is named, not hidden
+            out.append(f"### World {'/'.join(map(str, k[:3]))}\nnot usable: {e!r}")
+    open(os.path.join(R.ROOT, "DISCOVERY_TRACES.md"), "w").write("# Six investigations, step by step\n\n" + head + "\n\n".join(out) + "\n")
+    jobs = sorted(k for k, v in R.load("X.self_improvement.").items() if "result" in v and "log" in v["result"])
+    open(os.path.join(R.ROOT, "IMPROVEMENT_TRACES.md"), "w").write("# How each lineage of self-improvement went\n\n" + head.split(" Nothing")[0] + "\n\n" + "\n".join(improvement(j) for j in jobs))
