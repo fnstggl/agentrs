@@ -48,3 +48,12 @@ def test_judge_worlds_are_not_visible_to_selection():
 def test_uniform_improver_never_learns_and_learner_does():
     rec = {"symptoms": [1.0] * len(X.SYMPTOMS), "children": [{"edit": ("wider",), "gain": 0.1}]}
     assert not np.any(X.learn(X.seed_improver("uniform"), rec)["table"]) and np.any(X.learn(X.seed_improver("learner"), rec)["table"])
+
+
+def test_dearer_programs_get_fewer_steps():
+    b = X.Bench(steps=600, unit=X.cost(X.LEARNER))
+    assert b.affords(600, X.LEARNER) == 600 and b.affords(600, dict(X.LEARNER, kind="recall")) == 200
+    ref = dict(X.LEARNER, B=24, horizon=24)
+    for change, measured in (({"kind": "revise"}, 2.07), ({"horizon": 0}, 0.73), ({"horizon": 12}, 0.82), ({"B": 16}, 0.72), ({"B": 40}, 2.35), ({"B": 16, "mem": 0}, 0.62), ({"width": 108}, 1.35),
+                             ({"K": [2, 6]}, 0.74), ({"K": [8, 10]}, 1.28)):
+        assert abs(X.cost(dict(ref, **change)) / X.cost(ref) / measured - 1) < 0.15, change

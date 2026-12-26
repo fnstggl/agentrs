@@ -143,3 +143,12 @@ def test_revision_starts_as_solve_and_finds_a_change_when_told_what_counts(data)
         z = real(q.adapt(b["runs"], b["dt"])[-1])
         w = real(a.adapt({k: v[:, 5:6] for k, v in b["runs"].items()}, b["dt"])[-1])
     assert (z - w).abs().max() < 0.05 * (x - w).abs().max()
+
+
+def test_union_equals_refine_when_everything_is_kept(data):
+    a, b = N.Learner("refine", seed=0), N.Learner("union", seed=0)
+    N.adopt(b, N.save(a))
+    with torch.no_grad():
+        b.fast.stay.fill_(30.0)
+        b.fast.left.bias.fill_(30.0)
+    assert np.allclose(N.curves(a, data)[1], N.curves(b, data)[1], atol=3e-3)

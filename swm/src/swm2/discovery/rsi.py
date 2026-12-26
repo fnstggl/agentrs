@@ -39,6 +39,7 @@ OPS = {
     "practise_futures": lambda p, r: _set(p, horizon=min(p["horizon"] + 12, 24)),
     "one_step_only": lambda p, r: _set(p, horizon=0),
     "relative_errors": lambda p, r: _set(p, rel=min(p["rel"] + 0.5, 1.5)),
+    "revise_evidence": lambda p, r: _set(p, kind="revise"),
     "tie_relations": lambda p, r: _set(p, kind="tied"),
     "learned_correction": lambda p, r: _set(p, kind="refine"),
     "closed_form": lambda p, r: _set(p, kind="solve"),
@@ -78,8 +79,15 @@ SELF_OPS = {
 
 
 def valid(p):
-    return (p["kind"] in ("solve", "tied", "refine", "recall") and 0 <= p["horizon"] <= 24 and 0 <= p["rel"] <= 1.5 and 8 <= p["B"] <= 40 and 0 <= p["mem"] <= p["B"] - 4 and 16 <= p["width"] <= 160 and 1e-4 <= p["lr"] <= 1e-2
+    return (p["kind"] in ("solve", "tied", "refine", "recall", "revise") and 0 <= p["horizon"] <= 24 and 0 <= p["rel"] <= 1.5 and 8 <= p["B"] <= 40 and 0 <= p["mem"] <= p["B"] - 4 and 16 <= p["width"] <= 160 and 1e-4 <= p["lr"] <= 1e-2
             and 1 <= p["K"][0] <= p["K"][1] <= 10 and 0 <= p["units"] <= 1 and 0 <= p["frame"] <= 1 and 0 <= p["focus"] <= 4)
+
+
+def cost(p):
+    """CPU time of one training step relative to the reference program (kind solve, B 24, width 48, histories 4-8, horizon 24). Fitted on 2026-12-26 to timings of 8 to 16 steps of 13
+    programs on this machine (every measured ratio is met within 15%); a fixed table, so that budgets do not depend on how busy the machine is."""
+    k = {"solve": 1.0, "tied": 1.29, "refine": 1.84, "recall": 3.0, "revise": 2.07}[p["kind"]]
+    return (k * (0.5 + 0.5 * (p["B"] / 24) ** 2.5) * (0.86 + 0.14 * p["mem"] / 8) * (1 + 0.35 * (p["width"] - 48) / 60) * (0.4 + 0.05 * (p["K"][0] + p["K"][1])) * (0.73 + 0.27 * (p["horizon"] / 24) ** 1.5))
 
 
 # ---- inheriting weights -----------------------------------------------------------------------------------------------------------------------------
@@ -169,9 +177,13 @@ def per_world(meas, judge=False):
 class Bench:
     """Owns data, step counting and measurement. Programs are values passed in; nothing in them can reach the bench."""
 
-    def __init__(self, train="train", steps=600, seed=0, nproc=4):
-        self.train_tag, self.steps, self.seed, self.nproc = train, steps, seed, nproc
-        self.used, self.calls = 0, 0
+    def __init__(self, train="train", steps=600, seed=0, nproc=4, unit=1.0):
+        """``unit``: cost of one budgeted step (``cost`` of the program a lineage started with). A program whose steps are dearer gets fewer of them."""
+        self.train_tag, self.steps, self.seed, self.nproc, self.unit = train, steps, seed, nproc, unit
+        self.used, self.calls = 0.0, 0
+
+    def affords(self, budget, prog):
+        return int(round(budget * self.unit / cost(prog)))
 
     def fresh(self, name, n=55):
         """Two disjoint groups: worlds the improver may select on, and ``judge_`` worlds that only the acceptance rule sees."""
@@ -200,7 +212,7 @@ class Bench:
         for (rec, prog, steps, w), sets in jobs:
             if not valid(prog):
                 raise ValueError(prog)
-            self.used += steps
+            self.used += steps * cost(prog) / self.unit
             self.calls += 1
             a.append(((rec, prog, int(steps), self.seed * 1000 + self.calls, self.train_tag, sets, w, None),))
         res = pool.pmap(_train, a, chunk=1, nproc=self.nproc)
@@ -240,7 +252,7 @@ def propose(I, s, r, tried=()):
 
 
 def improve(I, parent, bench, sets, r, control=None):
-    """parent: (checkpoint, program). The improver spends exactly ``bench.steps`` training steps: a first look at all children (one of them unedited), then ever fewer of them,
+    """parent: (checkpoint, program). The improver spends exactly ``bench.steps`` budgeted training steps (``cost``): a first look at all children (one of them unedited), then ever fewer of them,
     and the rest on the best one. The control is the unedited parent with all ``bench.steps`` steps, so search has to pay for itself."""
     rec, prog = parent
     if control is None:
@@ -259,14 +271,15 @@ def improve(I, parent, bench, sets, r, control=None):
     alive, ctl = list(range(len(kids))), None
     for q, z in enumerate(share):
         n = int(bench.steps * z / len(alive))
-        jobs = [(kids[i]["ckpt"], kids[i]["program"], n, w(kids[i]["program"])) for i in alive]
-        extra = [(rec, prog, bench.steps, None)] if (ctl is None and "control" not in control) else []
+        steps = {i: bench.affords(n, kids[i]["program"]) for i in alive}
+        jobs = [(kids[i]["ckpt"], kids[i]["program"], steps[i], w(kids[i]["program"])) for i in alive]
+        extra = [(rec, prog, bench.affords(bench.steps, prog), None)] if (ctl is None and "control" not in control) else []
         see = sets if q + 1 == len(share) else {k: v for k, v in sets.items() if not k.startswith("judge_")}
         res = bench.run_mixed([(e, sets) for e in extra] + [(j, see) for j in jobs])
         if extra:
             ctl, res = res[0], res[1:]
         for i, (c, m) in zip(alive, res):
-            kids[i].update(ckpt=c, meas=m, steps=kids[i]["steps"] + n)
+            kids[i].update(ckpt=c, meas=m, steps=kids[i]["steps"] + steps[i], budget=kids[i].get("budget", 0) + n)
         if q == 0:
             zero = per_world(kids[0]["meas"])[0]
             for k in kids:
@@ -306,7 +319,7 @@ def lineage(strategy, start, seed=0, rounds=3, steps=600, self_edit=True, nproc=
     from .neural_eval import ckpt
     rec = ckpt(start)["model"]
     prog = dict(LEARNER, **{k: rec["cfg"][k] for k in ("B", "mem", "width")}, kind=rec["cfg"]["kind"], logs=rec["cfg"].get("logs", False), **(program or {}))
-    bench = Bench(steps=steps, seed=seed + 1, nproc=nproc)
+    bench = Bench(steps=steps, seed=seed + 1, nproc=nproc, unit=cost(prog))
     I, me, archive, log = seed_improver(strategy), (rec, prog), [(rec, prog)], []
     r = np.random.default_rng([seed, 91])
     name = name or f"{strategy}{seed}"
@@ -347,6 +360,7 @@ def compare_improvers(improvers, targets, bench, name, seed=0):
     out = []
     for t, (label, parent) in enumerate(targets):
         sets, shared, row = bench.fresh(f"{name}_{t}"), {}, {}
+        bench.unit = cost(parent[1])
         for k, I in improvers.items():
             res, _ = improve(I, parent, bench, sets, np.random.default_rng([seed, t, 92]), shared)
             row[k] = {"gain": res["gain_at_equal_compute"], "cluster": res["cluster"], "edit": res["edit"], "children": res["children"]}
@@ -363,7 +377,7 @@ def lineage_job(strategy, start, seed=0, rounds=3, steps=600, program=None, self
     log, end = lineage(strategy, start, seed, rounds, steps, self_edit, 1, name, program)
     rec = ckpt(start)["model"]
     first = dict(LEARNER, **{k: rec["cfg"][k] for k in ("B", "mem", "width")}, kind=rec["cfg"]["kind"], logs=rec["cfg"].get("logs", False), **(program or {}))
-    bench = Bench(steps=rounds * steps, seed=seed + 5000, nproc=1)
+    bench = Bench(steps=rounds * steps, seed=seed + 5000, nproc=1, unit=cost(first))
     sets = {k: v for k, v in bench.fresh(f"{name}_final").items() if k.startswith("judge_")}
     (anc, m0), = bench.run([(rec, first, rounds * steps, None)], sets)
     (_, m1), = bench.run([(end["learner"][0], end["learner"][1], 0, None)], sets)

@@ -552,30 +552,6 @@ class Recall(nn.Module):
         return dict(st, c=c)
 
 
-class Full(Refine):
-    """F. ``recall`` and ``refine`` together: decide which remembered runs still count, solve the belief from them, then let the learned inference correct it."""
-
-    def __init__(self, B, D=48, iters=2, **_):
-        super().__init__(B, D, iters)
-        z = Recall(B, D, iters)
-        self.fade, self.net = z.fade, z.net
-
-    def forward(self, st, ev, live, iters=None):
-        G, b, yy, n = ev
-        w = Recall.__new__(Recall)                                             # the weighing step alone, on this module's own parameters
-        nn.Module.__init__(w)
-        w.B, w.iters, w.said, w.lam, w.prior, w.fade, w.net = self.B, self.iters, None, self.lam, self.prior, self.fade, self.net
-        z = w({"t": st["t"]}, ev, live, iters)
-        a = z.get("a")
-        a = torch.ones_like(yy) if a is None else a
-        here = (live.sum(-1) > 0).to(b.dtype)
-        m = ((a * here[:, None]).sum(2) / here.sum(1).clamp(min=1)[:, None] * n).sum(1).clamp(min=1)
-        v = m.view(-1, 1, 1)
-        pooled = (torch.einsum("wjn,wjnpq->wnpq", a, G) / v[..., None], torch.einsum("wjn,wjnp->wnp", a, b) / v, m, (a * yy).sum(1) / v[..., 0])
-        l = n[:, -1].clamp(min=1).view(-1, 1, 1)
-        return super().forward(st, pooled, (G[:, -1] / l[..., None], b[:, -1] / l, l[:, 0, 0], yy[:, -1] / l[..., 0]), live, iters)
-
-
 class Revise(nn.Module):
     """G. Belief revision by competing histories. After every run the learner compares the hypotheses "everything before run s no longer holds" for all s, judging each one by
     how well a belief built without a recent run predicts that run (never by runs the belief already contains), and by how surprising run s was to a belief built from everything before
@@ -640,7 +616,42 @@ class Revise(nn.Module):
         return dict(st, c=c, a=a[..., None].expand(W, J, N), p=p)
 
 
-KINDS = {"revise": Revise, "full": Full, "recall": Recall, "refine": Refine, "gd": GD, "tied": Tied, "sie": SIE, "solve": Solve, "fast": Fast, "rwm": RWM}
+class Full(Refine):
+    """F. ``recall`` and ``refine`` together: decide which remembered runs still count, solve the belief from them, then let the learned inference correct it."""
+
+    WEIGH, OWN = Recall, ("fade", "net")
+
+    def __init__(self, B, D=48, iters=2, **_):
+        super().__init__(B, D, iters)
+        z = self.WEIGH(B, D=D, iters=iters)
+        for k in self.OWN:
+            setattr(self, k, getattr(z, k))
+        self.said = None
+
+    def forward(self, st, ev, live, iters=None):
+        G, b, yy, n = ev
+        w = self.WEIGH.__new__(self.WEIGH)                                     # the weighing step alone, on this module's own parameters
+        nn.Module.__init__(w)
+        w.B, w.iters, w.said = self.B, self.iters, self.said
+        for k in ("lam", "prior", *self.OWN):
+            setattr(w, k, getattr(self, k))
+        z = w({"t": st["t"]}, ev, live, iters)
+        a = z.get("a")
+        a = torch.ones_like(yy) if a is None else a
+        here = (live.sum(-1) > 0).to(b.dtype)
+        m = ((a * here[:, None]).sum(2) / here.sum(1).clamp(min=1)[:, None] * n).sum(1).clamp(min=1)
+        v = m.view(-1, 1, 1)
+        pooled = (torch.einsum("wjn,wjnpq->wnpq", a, G) / v[..., None], torch.einsum("wjn,wjnp->wnp", a, b) / v, m, (a * yy).sum(1) / v[..., 0])
+        l = n[:, -1].clamp(min=1).view(-1, 1, 1)
+        return super().forward(st, pooled, (G[:, -1] / l[..., None], b[:, -1] / l, l[:, 0, 0], yy[:, -1] / l[..., 0]), live, iters)
+
+
+class Union(Full):
+    """H. ``revise`` and ``refine`` together."""
+    WEIGH, OWN = Revise, ("net", "lin", "stay", "left")
+
+
+KINDS = {"union": Union, "revise": Revise, "full": Full, "recall": Recall, "refine": Refine, "gd": GD, "tied": Tied, "sie": SIE, "solve": Solve, "fast": Fast, "rwm": RWM}
 
 
 class Learner(nn.Module):
@@ -680,7 +691,7 @@ class Learner(nn.Module):
         st = self.fast.init(W, N, S, ty)
         out = [(self.fast.coef(st), torch.ones(W), live[:, 0])]
         ee, nn_ = 0.0, 0.0
-        if self.kind in ("sie", "solve", "tied", "refine", "recall", "full", "revise"):
+        if self.kind in ("sie", "solve", "tied", "refine", "recall", "full", "revise", "union"):
             P = psi.reshape(W, K, N, Q, S * B)
             Pw = P * wt.permute(0, 1, 3, 2)[..., None]
             Gk = Pw.transpose(-1, -2) @ P
@@ -688,7 +699,7 @@ class Learner(nn.Module):
             yk = (wt * r * r).sum(2)
             nk = wt.sum((2, 3)) / wt.amax(2).sum(-1).clamp(min=1)              # rows per receiver
             G, b, yy, n = 0.0, 0.0, 0.0, 0.0
-            if self.kind not in ("recall", "full", "revise"):
+            if self.kind not in ("recall", "full", "revise", "union"):
                 Gk, bk, yk, nk = Gk.unbind(1), bk.unbind(1), yk.unbind(1), nk.unbind(1)  # slicing in the loop would allocate full-size zeros in the backward pass
         else:
             psi = psi.unbind(1)
@@ -697,8 +708,8 @@ class Learner(nn.Module):
             ee = ee + (wt[:, k] * r[:, k] ** 2).sum((1, 2))
             nn_ = nn_ + wt[:, k].sum((1, 2))
             s = torch.sqrt(ee / nn_.clamp(min=1) + 1e-8)                       # scale of the rates seen so far; the only normaliser a learner may use
-            if self.kind in ("recall", "full", "revise"):
-                if self.kind != "full" and k_eval is not None and k + 1 not in k_eval:
+            if self.kind in ("recall", "full", "revise", "union"):
+                if self.kind not in ("full", "union") and k_eval is not None and k + 1 not in k_eval:
                     out.append(None)
                     continue
                 z = s.view(-1, 1, 1, 1)
