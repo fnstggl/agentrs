@@ -61,3 +61,13 @@ def test_groups_found_without_names():
     c = np.eye(3)[np.repeat(np.arange(3), 30)] + 0.05 * r.normal(size=(90, 3))
     a = LB.group(c, 3, r)[1]
     assert all(len(set(a[i * 30:(i + 1) * 30])) == 1 for i in range(3)) and len(set(a)) == 3
+
+
+def test_weights_of_old_runs_are_those_of_the_shared_start():
+    G, m = worlds(3), member(0, "whole")
+    L, g = LB.Library([m, member(1, "whole")], ["a", "b"]), next(iter(G.values()))
+    x = N.batch(g, np.arange(len(g["n"])))
+    a = L.counted(x["runs"], x["dt"], [0, 1, 3, 5])
+    for i, k in ((1, 1), (2, 3), (3, 5)):
+        m.adapt({q: v[:, :k] for q, v in x["runs"].items()}, x["dt"], [k])
+        assert torch.allclose(a[i, :, :k], m.fast.counted) and float(a[i, :, k:].abs().sum()) == 0

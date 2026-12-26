@@ -45,9 +45,9 @@ def adequacy(T):
     """Per kind: which budgets, sizes and rates were tried, and does more training still help?"""
     out = {}
     for kind in sorted({t["kind"] for t in T.values()}):
-        r = [t for t in T.values() if t["kind"] == kind and not t["init"] and not t.get("families") and not t.get("plan")]      # continued runs say nothing about budgets from scratch
+        r = [t for t in T.values() if t["kind"] == kind and not t.get("init", True) and not t.get("families") and not t.get("plan")]      # continued runs say nothing about budgets from scratch
         if not r:                                                                             # staged learners: runs of the updater alone on the same frozen activations
-            st = [t for t in T.values() if t["kind"] == kind and t["init"] and "slow." in t["frozen"] and not t.get("families") and not t.get("also")]
+            st = [t for t in T.values() if t["kind"] == kind and t.get("init") and "slow." in t["frozen"] and not t.get("families") and not t.get("also")]
             top = max({t["init"] for t in st}, key=lambda i: sum(t["init"] == i for t in st), default=None)
             r = [t for t in st if t["init"] == top]
         if not r:
@@ -71,7 +71,8 @@ def adequacy(T):
     return out
 
 
-MORE = {"mechanism": "The mechanism helps against the same learner without it", "beats": "The declared learner learns worlds from the same evidence better than the strongest engineered learner",
+NOTHING_LOST = {"new_kind.no_forgetting": 0.05, "unseen_none": 0.05}                         # claims that nothing is lost: the lower end must stay above minus this margin (written before the freeze)
+MORE = {"unseen_none": "Asking for a missing entity costs nothing where none is missing", "mechanism": "The mechanism helps against the same learner without it", "beats": "The declared learner learns worlds from the same evidence better than the strongest engineered learner",
         "experience_new_laws": "More previous worlds make worlds with laws never practised cheaper to learn", "episodes": "Whole episodes with own choice of experiments: better than the engineered learner",
         "unseen": "An entity nobody measures is found and used", "transfer": "The advantage holds elsewhere", "new_kind": "A few worlds of a law never practised make its later worlds cheaper, without forgetting"}
 
@@ -84,10 +85,11 @@ def claims(all_):
 
     def one(i, text, v):
         ci = D.boot(v["difference"], by=v.get("cluster"))
-        st, why = verdict(ci, str(v.get("dataset", "")).startswith("confirm"), v.get("adequate", True))
+        slack = next((x for k, x in NOTHING_LOST.items() if i.startswith(k)), 0.0)
+        st, why = verdict([x + slack for x in ci], str(v.get("dataset", "")).startswith("confirm"), v.get("adequate", True))
         if v.get("flags"):
             st, why = "UNSUPPORTED", ", ".join(v["flags"])
-        add(i, text, st, why, difference=ci)
+        add(i, text, st, why or (f"judged as not worse by more than {slack}" if slack else ""), difference=ci)
 
     ev = ok({k: v for k, v in all_.items() if k.startswith("A.evidence.")})
     for kind in (*PRIMARY, *BUILT_ON):

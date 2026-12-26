@@ -31,10 +31,13 @@ class Library:
         a = (torch.arange(K) < torch.tensor(ks)[:, None]).to(torch.get_default_dtype())[:, None].repeat(1, W, 1)
         m = self.members[0]
         if m.kind in ("revise", "whole"):
-            for i, k in enumerate(ks):
-                if k:
-                    m.adapt({q: v[:, :k] for q, v in runs.items()}, dt, [k])
-                    a[i, :, :k] = m.fast.counted
+            m.fast.trace = []
+            try:
+                m.adapt(runs, dt, [k for k in ks if k])
+                for k, z in zip([k for k in ks if k], m.fast.trace):
+                    a[ks.index(k), :, :k] = z
+            finally:
+                m.fast.trace = None
         return a
 
     @torch.no_grad()
@@ -42,6 +45,8 @@ class Library:
         """[len(ks), W, members]: mean log unexplained share of runs left out, from the first k runs only. After one run: how well the member's expectation before any run foresaw it."""
         W, K = runs["y"].shape[:2]
         out = torch.full((len(ks), W, len(self.members)), float("inf"))
+        if len(self.able(runs)) == 1:                                          # nobody to choose from
+            return out.index_fill(2, torch.tensor(self.able(runs)), 0.0)
         count, use, ask, at = self.counted(runs, dt, ks), [], [], []
         for i, k in enumerate(ks):
             for f in range(min(self.folds, k)):
@@ -51,7 +56,7 @@ class Library:
                 ask.append(b)
                 at.append(i)
         if not at:
-            return torch.where(torch.isinf(out), out, 0.0) if not self.able(runs) else out.index_fill(2, torch.tensor(self.able(runs)), 0.0)
+            return out.index_fill(2, torch.tensor(self.able(runs)), 0.0)
         use, ask, at = torch.stack(use), torch.stack(ask), torch.tensor(at)
         share = torch.zeros(len(ks)).index_add(0, at, torch.ones(len(at))).clamp(min=1)
         for j in self.able(runs):

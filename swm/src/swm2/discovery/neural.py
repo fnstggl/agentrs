@@ -576,6 +576,8 @@ class Revise(nn.Module):
     it. What these signs mean, how much of the old evidence survives, and when to do nothing is learned across worlds; it starts as 'keep everything', which is ``solve``."""
     F = 11
 
+    trace = None                                                               # a list here collects ``counted`` of every belief asked for
+
     def __init__(self, B, D=48, **_):
         super().__init__()
         self.B, self.said = B, None
@@ -617,6 +619,8 @@ class Revise(nn.Module):
         if J == 1:
             one = torch.ones(W, 1)
             self.counted = one
+            if self.trace is not None:
+                self.trace.append(one)
             return dict(st, c=self.finish(st, solve, G, b, b0, yy, n, one, one[:, :, None, None], live))
         with torch.no_grad():
             suf = [(G[:, s:].sum(1), b0[:, s:].sum(1), n[:, s:].sum(1)) for s in range(J)]
@@ -633,6 +637,8 @@ class Revise(nn.Module):
         a = torch.cumsum(p, 1).clamp(max=1.0)
         a = a + (1 - a) * keep
         self.counted = a.detach()                                              # how much each run counts, for those who want to build on the same evidence (``unseen``)
+        if self.trace is not None:
+            self.trace.append(self.counted)
         if self.said is not None:
             q = a.clamp(1e-4, 1 - 1e-4)
             self.said.append((J, torch.log(q / (1 - q))[..., None].expand(W, J, N), here))
