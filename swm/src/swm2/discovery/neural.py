@@ -113,24 +113,32 @@ class Slow(nn.Module):
             st = self.gate(h) * self.lin(f) + self.add(h)
         return h, st, torch.tanh(self.inw(torch.cat([h, f], -1)))
 
-    def cell(self, h, c, s):
+    def cell(self, h, c, s, part=1.0):
+        """``part``: which part of a measured step passes (the share that is replaced follows, so finer steps end in the same place)."""
         g = torch.sigmoid(self.fg(torch.cat([h, s], -1)))
+        if part != 1.0:
+            g = 1 - (1 - g).clamp(min=1e-6) ** part
         return s + g * (c - s)
 
     def join(self, st, s):
         """All activations: the present ones (multiplied by what the hidden state says, if ``touch``) and the hidden state itself."""
         return torch.cat([st if self.touch is None else st * (1 + self.touch(s)), s], -1)
 
-    def forward(self, f, act, code=None):
-        """f [T,R,C,F], act [T,R] -> [T,R,C,B]."""
+    def forward(self, f, act, code=None, part=1.0, starts=False):
+        """f [T,R,C,F], act [T,R] -> [T,R,C,B]. ``starts``: only the hidden state before every time instead."""
         h, st, c = self.pre(f) if code is None else self.pre(f, code)
         m = act[:, :, None, None]
         if not self.mem:
             return st * m
         s, out = torch.zeros(c.shape[1:]), []
         for hh, cc in zip(h.unbind(0), (c * m).unbind(0)):
-            s = self.cell(hh, cc, s)
-            out.append(s)
+            if starts:
+                out.append(s)
+            s = self.cell(hh, cc, s, part)
+            if not starts:
+                out.append(s)
+        if starts:
+            return torch.stack(out)
         return self.join(st * m, torch.stack(out))
 
 
@@ -759,11 +767,12 @@ class Belief(tuple):
 
 
 class Learner(nn.Module):
-    def __init__(self, kind="sie", B=16, mem=8, width=48, D=48, iters=2, warm=True, seed=0, logs=False, trust=False, touch=False, code=0, infer=0):
-        """``code``: how many numbers of a world bend the activations. ``infer``: steps of finding them inside a world from its runs (0: they are given, a privileged diagnosis)."""
+    def __init__(self, kind="sie", B=16, mem=8, width=48, D=48, iters=2, warm=True, seed=0, logs=False, trust=False, touch=False, code=0, infer=0, fine=0):
+        """``code``: how many numbers of a world bend the activations. ``infer``: steps of finding them inside a world from its runs (0: they are given, a privileged diagnosis).
+        ``fine``: points per measured step at which evidence is read, and midpoint steps per measured step when the model runs forward (0: one Euler step, evidence at the start of the step)."""
         super().__init__()
         torch.manual_seed(seed)
-        self.cfg = dict(kind=kind, B=B, mem=mem, width=width, D=D, iters=iters, warm=warm, seed=seed, logs=logs, trust=trust, touch=touch, code=code, infer=infer)
+        self.cfg = dict(kind=kind, B=B, mem=mem, width=width, D=D, iters=iters, warm=warm, seed=seed, logs=logs, trust=trust, touch=touch, code=code, infer=infer, fine=fine)
         self.kappa = nn.Parameter(torch.tensor(-4.0)) if trust else None           # how much less a large rate counts as evidence (error of the model grows with the size of what it describes)
         self.slow = Slow(B, mem, width, logs, touch, code)
         self.fast = KINDS[kind](B, D=D, iters=iters, **({"warm": warm} if kind == "sie" else {}))
@@ -773,7 +782,10 @@ class Learner(nn.Module):
     def activations(self, d):
         """Dense activations [L,N,T*C,S,B], existing relations [L,N,S], type table [N,S]."""
         f, act, pos, ty, (L, N, S) = relations(d)
-        psi = self.slow(f, act, d["code"][pos // (N * S)] if self.cfg.get("code") else None)
+        q = d.get("fine", 0)
+        psi = self.slow(f, act, d["code"][pos // (N * S)] if self.cfg.get("code") else None, 1.0 / max(q, 1))
+        if q:
+            psi = psi.view((-1, q) + psi.shape[1:]).mean(1)
         T, R, C, B = psi.shape
         out = torch.zeros(L * N * S, T * C, B).index_copy(0, pos, psi.permute(1, 0, 2, 3).reshape(R, T * C, B))
         live = torch.zeros(L * N * S).index_fill(0, pos, 1.0)
@@ -847,7 +859,7 @@ class Learner(nn.Module):
         """runs: dict of [W,K,...] arrays. Yields the belief after 0..K runs; ``coef`` tables in units of rate. Strictly causal in k."""
         W, K = runs["y"].shape[:2]
         fl = {k: v.reshape((W * K,) + v.shape[2:]) for k, v in runs.items() if k != "spent"}
-        d, r, wt = prepare(fl, dt.repeat_interleave(K))
+        d, r, wt = prepare(fl, dt.repeat_interleave(K), self.cfg.get("fine", 0))
         psi, m, ty = acts or self.activations(d)
         _, N, Q, S, B = psi.shape
         if self.kappa is not None:
@@ -896,11 +908,76 @@ class Learner(nn.Module):
             out.append((self.fast.coef(st), s, live[:, k]))
         return out
 
+    def advance(self, y, x, s, us, co, rec, ix, h, part, bound=12.0):
+        """One midpoint step of size h for states y, x [L,Z,C,N] at Z independent times, hidden state s [Z,R,C,mem] or None, conditions us [L,Z,...], coefficients co [R,B] of the relations."""
+        kin = y.shape[2] == 2
+        L, Z, C, N = y.shape
+
+        def rate(yy, xx, p):
+            f, act, _, _, _ = relations(dict(us, y0=yy, x0=xx), ix)
+            hh, st, cc = self.slow.pre(f)
+            m = act[:, :, None, None]
+            v, s1 = st * m, s
+            if self.slow.mem:
+                s1 = self.slow.cell(hh, cc * m, s, p)
+                v = self.slow.join(v, s1)
+            q = (v * co[None, :, None]).sum(-1)                                # [Z,R,C]
+            out = torch.zeros(L * N, Z, C).index_add(0, rec, q.transpose(0, 1)).view(L, N, Z, C).permute(0, 2, 3, 1)
+            return out * us["pres"][:, :, None], s1
+        k, _ = rate(y, x, 0.5 * part)
+        ym, xm = (y + 0.5 * h * k).clamp(-bound, bound), (x + 0.5 * h * y + 0.125 * h * h * k if kin else x)
+        k, s = rate(ym, xm, part)
+        yn = (y + h * k).clamp(-bound, bound)
+        if kin:
+            x = (x + 0.5 * h * (y + yn) * us["pres"][:, :, None]).clamp(-30, 30)
+        return yn, x, s
+
+    def ahead(self, coef, fl, dt, times=None, memo=None):
+        """Mean rate over the next measured step from every true state (or from ``times``), predicted by running the model forward from that state: [L,Z,C,N]. Nothing after the
+        start of the step is used. The hidden state before a step comes from the true path up to there."""
+        q = self.cfg["fine"]
+        if memo is None or "ix" not in memo:
+            memo = {} if memo is None else memo
+            memo["ix"] = exists(fl)
+            if self.slow.mem:
+                d, _, _ = prepare(fl, dt, q)
+                f, act, _, _, _ = relations(d, memo["ix"])
+                memo["s"] = self.slow(f, act, None, 1.0 / q, starts=True)[::q]
+        T = fl["u"].shape[1]
+        t = torch.arange(T) if times is None else times
+        us = {k: fl[k][:, t] for k in ("u", "on", "cl", "adj", "pres")}
+        y, x = fl["y"][:, t], fl["x"][:, t]
+        s = memo["s"][t] if self.slow.mem else None
+        _, _, pos, _, (L, N, S) = relations(dict(us, y0=y, x0=x), memo["ix"])
+        co, rec, h, y0 = coef.reshape(L * N * S, -1)[pos], pos // S, dt.view(-1, 1, 1, 1) / q, y
+        for _ in range(q):
+            y, x, s = self.advance(y, x, s, us, co, rec, memo["ix"], h, 1.0 / q)
+        return (y - y0) / dt.view(-1, 1, 1, 1)
+
     def unroll(self, coef, c, T, dt, bound=12.0):
         """Predicted future of planned experiments, differentiable. coef [L,N,S,B] in units of rate, one table per experiment; c: y0, x0 [L,C,N], u, on, cl, adj, pres [L,T,...];
         dt number or [L]. Returns lists of x and y [L,C,N] at times 0..T. The hidden state of every relation runs along, from zero, on predicted inputs only."""
         y, x = c["y0"], c["x0"]
         kin = y.shape[1] == 2
+        q = self.cfg.get("fine", 0)
+        if q:
+            L, N, S, B = coef.shape
+            ix = exists(c)
+            Y, X = [y], [x]
+            h = (dt.view(-1, 1, 1, 1) if torch.is_tensor(dt) else dt) / q
+            us = {k: c[k].split(1, 1) for k in ("u", "on", "cl", "adj", "pres")}
+            y, x, s = y[:, None], (x[:, None] if x is not None else torch.zeros_like(y)[:, None]), None
+            for t in range(T):
+                u = {k: us[k][t] for k in us}
+                if s is None:
+                    _, _, pos, _, _ = relations(dict(u, y0=y, x0=x), ix)
+                    co, rec = coef.reshape(L * N * S, -1)[pos], pos // S
+                    s = torch.zeros(1, len(pos), y.shape[2], self.slow.mem)
+                for _ in range(q):
+                    y, x, s = self.advance(y, x, s, u, co, rec, ix, h, 1.0 / q, bound)
+                Y.append(y[:, 0])
+                X.append(x[:, 0])
+            return X, Y
         dt = dt.view(-1, 1, 1) if torch.is_tensor(dt) else dt
         ix = exists(c)
         Y, X, s, co = [y], [x], None, None
@@ -982,6 +1059,9 @@ class Learner(nn.Module):
         nr = int(reg.max()) + 1                                                # the second set of queries exists only for worlds whose law changes
         q = {k: v[:, :nr] for k, v in q.items()}
         R, Q = q["y"].shape[1:3]
+        if self.cfg.get("fine"):
+            curve, crel = self.errors_ahead(bt, q, reg, ks, beliefs, rel, rng if horizon else None)
+            return self.total(bt, curve, crel, ks, beliefs, floor, rel, hint, horizon, weight, rng, q["y"].shape[2])
         fl = {k: v.reshape((W * R * Q,) + v.shape[3:]) for k, v in q.items()}
         d, r, wt = prepare(fl, bt["dt"].repeat_interleave(R * Q))
 
@@ -1009,6 +1089,36 @@ class Learner(nn.Module):
         curve = torch.stack(curve, 1)
         curve = [curve[ix, reg[:, k], j] for j, k in enumerate(ks)]
         curve = torch.stack(curve, 1)
+        if rel:
+            crel = torch.stack(crel, 1)
+            crel = torch.stack([crel[ix, reg[:, k], j] for j, k in enumerate(ks)], 1)
+        return self.total(bt, curve, crel, ks, beliefs, floor, rel, hint, horizon, weight, rng, q["y"].shape[2])
+
+    def errors_ahead(self, bt, q, reg, ks, beliefs, rel, rng):
+        """As the errors in ``loss``, but every measured step is predicted by running the model forward from its true start. While practising only some steps are asked."""
+        W, _, Q = q["y"].shape[:3]
+        T, ix = q["u"].shape[3], torch.arange(W)
+        times = None if rng is None else torch.tensor(np.sort(rng.permutation(T)[:max(6, T // 4)]))
+        dt = bt["dt"].repeat_interleave(Q)
+        curve, crel, memo, was = [], [], {}, None
+        for k, (c, s, _) in zip(ks, beliefs):
+            g = reg[:, k]
+            if was is None or bool((g != was).any()):                          # another law holds now: other true outcomes
+                fl, memo, was = {n: v[ix, g].reshape((W * Q,) + v.shape[3:]) for n, v in q.items()}, {}, g
+                r = (fl["y"][:, 1:] - fl["y"][:, :-1]) / dt.view(-1, 1, 1, 1)
+                wt = fl["pres"][:, :, None].expand_as(r)
+                mean = lambda z: z.reshape(W, -1).sum(1)
+                base = mean(wt * r * r) + 1e-9
+                wr = wt / ((r * r).mean(2, keepdim=True) + 0.03 * (base / mean(wt).clamp(min=1)).repeat_interleave(Q).view(-1, 1, 1, 1))
+                br = mean(wr * r * r) + 1e-9
+                pick = (lambda z: z) if times is None else (lambda z: z[:, times])
+            e = pick(r) - self.ahead((c * s.view(-1, 1, 1, 1)).repeat_interleave(Q, 0), fl, dt, times, memo)
+            up = 1.0 if times is None else T / len(times)
+            curve.append(up * mean(pick(wt) * e * e) / base)
+            crel.append(up * mean(pick(wr) * e * e) / br)
+        return torch.stack(curve, 1), torch.stack(crel, 1)
+
+    def total(self, bt, curve, crel, ks, beliefs, floor, rel, hint, horizon, weight, rng, Q):
         l = torch.log(curve[:, 1:] + floor).mean(1)
         l0 = torch.log(curve[:, 0] + 0.01)
         l = (l + 0.1 * l0).mean()
@@ -1021,11 +1131,10 @@ class Learner(nn.Module):
             self.fast.said = None
             l = l + hint * torch.stack(h).mean()
         if rel:
-            crel = torch.stack(crel, 1)
-            l = l + rel * torch.log(torch.stack([crel[ix, reg[:, k], j] for j, k in enumerate(ks)], 1)[:, 1:] + floor).mean()
+            l = l + rel * torch.log(crel[:, 1:] + floor).mean()
         if horizon:                                                            # whole futures from two of the beliefs (random amounts of evidence), one query each
             z = np.sort(rng.permutation(np.arange(1, len(ks)))[:2]) if len(ks) > 2 else np.array([len(ks) - 1])
-            f = self.future(bt, [beliefs[i] for i in z], [ks[i] for i in z], horizon, [int(rng.integers(q["y"].shape[2]))])
+            f = self.future(bt, [beliefs[i] for i in z], [ks[i] for i in z], horizon, [int(rng.integers(Q))])
             l = l + weight * 0.5 * torch.log(f + 0.3 * floor).mean()
         return l, curve
 
@@ -1036,10 +1145,23 @@ def size(r, C):
     return (r.view(L, Q // C, C, N) ** 2).mean(2, keepdim=True).expand(L, Q // C, C, N).reshape(L, Q, N)
 
 
-def prepare(fl, dt):
-    """Measured run -> state at the middle of each step, target rates and weights [L, T*C, N]."""
+def prepare(fl, dt, fine=0):
+    """Measured run -> state at the middle of each step, target rates and weights [L, T*C, N].
+    ``fine`` q: instead the states at q points on the path between two measurements (a measured change is the mean of the rate along the step, which stays linear in the coefficients).
+    These states know the end of the step, so they may only be used to read evidence, never to test a prediction."""
     y, x = fl["y"], fl["x"]
     v = dt.view(-1, 1, 1, 1)
+    if fine:
+        T = fl["u"].shape[1]
+        a, b, kin = y[:, :-1, None], y[:, 1:, None], (x.abs().sum((1, 2, 3)) > 0).view(-1, 1, 1, 1, 1)
+        f = ((torch.arange(fine) + 0.5) / fine).view(1, 1, -1, 1, 1)
+        w, g = v[:, :, None], 1 - f
+        xx = 0.5 * (x[:, :-1, None] + w * (f * a + 0.5 * f * f * (b - a)) + x[:, 1:, None] - w * (g * b - 0.5 * g * g * (b - a)))
+        flat = lambda z: z.reshape((len(z), T * fine) + z.shape[3:])
+        d = {"y0": flat(a + f * (b - a)), "x0": flat(torch.where(kin, xx, torch.zeros(()))), "fine": fine, **{k: fl[k].repeat_interleave(fine, 1) for k in ("u", "on", "cl", "adj", "pres")}}
+        r = (y[:, 1:] - y[:, :-1]) / v
+        C = r.shape[2]
+        return d, r.reshape(len(r), T * C, -1), fl["pres"][:, :, None].expand_as(r).reshape(len(r), T * C, -1)
     y0 = y[:, :-1]
     r = (y[:, 1:] - y[:, :-1]) / v
     d = {"y0": y0, "x0": x[:, :-1] + 0.5 * v * y0 * (x.abs().sum((1, 2, 3), keepdim=True) > 0), "u": fl["u"], "on": fl["on"], "cl": fl["cl"], "adj": fl["adj"], "pres": fl["pres"], **({"code": fl["code"]} if "code" in fl else {})}
