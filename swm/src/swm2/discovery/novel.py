@@ -77,7 +77,5 @@ def novelty(tag, reference=("U_net_1_2200_200_0.pkl", "net")):
         f, c = N.curves(m, G)
         _, e = RF.curves(G, LL.seed_genome()["features"], reference[1], th)
         out["types"][t] = {"family": f.tolist(), "curve": np.round(c, 5).tolist()}
-        # reference curves come in storage order, the neural ones sorted by size: match by sorting the same way
-        o = np.concatenate([np.argsort(g["n"], kind="stable") + s for g, s in zip(G.values(), np.cumsum([0] + [len(g["n"]) for g in G.values()])[:-1])])
-        out["types"][t]["engineered"] = np.round(e[o], 5).tolist()
+        out["types"][t]["engineered"] = np.round(e, 5).tolist()
     return out

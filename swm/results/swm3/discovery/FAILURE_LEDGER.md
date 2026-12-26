@@ -34,4 +34,43 @@ An entry is closed only when a distinguishing experiment has run.
 - **Controlled replacement (seed 0):** belief trained on all options alike or on all experiment types alike, crossed with the chooser recipe. With perfect choices both beliefs are 100% right. Unbalanced belief: old recipe 75.6%, more branches 73.4%, last decision first with balanced types 98.8%. Balanced belief: 99.2% with every recipe.
 - **Likely cause:** scanning is 1 of 17 options, so what comes after a scan is hardly practised, by the belief or by the chooser. The measured value of the scan is the value of an incompetent continuation. Either balance removes the limit.
 - **Principle to carry over:** practise experiment types equally often, and train late decisions before early ones.
-- **Remaining:** seeds 1 and 2, and the three-stage version `chain`.
+- **Update:** the old recipe also fails on the three-stage version `chain` on all three seeds (delayed credit 56-62%, immediate credit 56-62%, random choice 55-56%).
+- **Remaining:** the scaffold test (`C.scaffold.*`) on three seeds of `finder` and `chain`.
+
+## F5. Learners that beat the baseline at one-step prediction lose badly in whole episodes (closed for the cause; remedy continues in F8)
+- **Observed (2026-12-25, 22 development worlds):** the fast-weight learner beats the engineered learner on matched evidence (-1.90 against -1.68, one-step share of unexplained variance) but its episode score J is -0.72 against -0.40. Its long-prediction error stays near 0.8 however many probes it makes, while the engineered learner goes from 1.0 to 0.30.
+- **Why it matters:** all neural training so far optimised a quantity that is not the one the learner is judged by. The matched-evidence table alone would have been a misleading success.
+- **Explanations:** (a) training never let the learner live with its own predictions, so small errors and hidden states run away; (b) the judge starts from states outside the learner's experience; (c) the beliefs themselves are too poor; (d) the simulator step (hidden state on predicted inputs) is wrong.
+- **Evidence so far:** on queries drawn exactly like the training runs the whole-future error of the fast learner is also 0.56-0.67 (median), so (b) is not the main cause. (d) is excluded by the test that a teacher-forced and an unrolled first step agree. The closed-form learner has half that error (0.31), so (c) contributes.
+- **Distinguishing experiment (`N.train.H.*`, seed 0, 220 development worlds):** 600 more steps from the same checkpoint with the error of whole predicted futures in the loss, against the same 600 steps without it. Log ratio of the long error: fast weights -0.23 (-0.29 to -0.17), closed form -0.06 (-0.08 to -0.04). One-step scores hardly change (fast -1.89 against -1.94, closed form -2.10 against -2.11).
+- **Cause:** (a) is real and large for the fast-weight learner, small for the closed-form one. What is left is concentrated in laws that depend on distance (`power`, `screened`, `regime`); see F8.
+- **Kept:** whole futures are part of the training loss from now on, and every record stores the long error next to the one-step score.
+
+## F6. The comparison with the engineered learner paired different worlds (closed: evaluation defect, found before any claim used it)
+- **Observed:** neural curves were stored sorted by world size, the engineered ones in storage order; the paired difference in the audit mixed worlds.
+- **Change:** `neural.curves` returns stored order, records carry `order`, the audit refuses to pair records whose family lists differ. Test `test_curves_keep_the_stored_order`. The four pilot records were re-evaluated from their checkpoints.
+
+## F7. A belief depended on the size of other worlds in the same batch (closed: implementation defect)
+- **Observed:** the shared system of the closed-form belief was averaged over the padded entity count, so the effective strength of its prior changed by up to N_max/N with the batch. Predictions moved by up to 0.7% of the variance.
+- **Change:** average over the world's own entities; the same in `tied`. Runs `*_a` were trained with the defect (their final scores were recomputed without it and are unchanged to two decimals).
+
+## F8. Laws that depend on distance are learned imprecisely, whatever the evidence (cause found, full training running)
+- **Observed:** `power` worlds, random experiments: the long error of the closed-form learner is 0.40 / 0.44 / 0.41 after 6 / 14 / 40 runs, the engineered learner reaches 0.19 / 0.15 / 0.14.
+- **Explanations:** (a) too little evidence; (b) no averaging over what is uncertain (the engineered learner mixes several hypotheses); (c) the learned activations cannot express the law precisely enough; (d) the loss does not see the error that matters.
+- **Controlled replacement:** 40 runs instead of 10 do not help, so (a) is out. Averaging over 12 resampled beliefs gives 0.39 at 40 runs, and the engineered learner without its mixture is as good as with it, so (b) is out. The same architecture trained on this law alone still has 0.33 against 0.20 in episodes, so it is not a conflict between laws.
+- **Where the error sits:** forces close to another body carry nearly all the variance. In `power` and `screened` 20-40% of the force at distances 0.5-2 is unexplained, and bodies spend about 60% of their time there. A loss that weighs errors relative to the local force changes this only a little (0.38 against 0.40).
+- **Representation:** activations that may be products of powers of the sizes involved. Added at zero effect to a trained network they gave nothing (`N.train.M.logs`, -0.002). Started from scratch with a spread of exponents they gave, on `power` alone at 500 steps, -2.68 against -1.99 and a long error of 0.35 against 0.50, level with the specialist that had been trained ten times longer.
+- **Cause:** (c), and more exactly the starting point: exponents near -2 are out of reach of a few hundred small steps from zero. The null result of `M.logs` was an optimisation failure, not evidence against the idea.
+- **Remaining:** one seed, one law; the full training with and without the spread (`N.train.W.*`) is running.
+
+## F9. The learner does not let go of evidence that a changed law has made false (open, intervention running)
+- **Observed:** `regime` worlds, score after 10 runs -1.49; with 10 runs from after the change only (privileged) -2.78; `cut` -1.87 against -2.43. Noise-free instruments change nothing (-1.50), so the instruments are not the limit.
+- **Mechanism tried:** `recall`: the learner remembers what each run said and learns to weigh remembered runs by how well they agree with the present belief and with the newest runs.
+- **First result (800 steps, one seed):** -0.05 on `regime` and `cut`, about nothing elsewhere; runs from before the change keep a weight of 0.76 against 0.90. Far from the privileged bound.
+- **Explanations:** (a) the weighing network hardly trained, because it started where its output is saturated; (b) disagreement between runs does not reveal the change; (c) few training worlds change their law.
+- **Distinguishing experiment (`N.train.M.recall2`):** the same network trained alone with a five times larger rate.
+
+## F10. Growing features inside a world hurts when evidence is scarce (open)
+- **Observed (learner that never practised `gyro`, `trail`, `valve`, `release`; 12 worlds each, mean log share of unexplained variance):** following the error on left-out own runs helps after 10 runs in `gyro` (-1.47 against -1.14 frozen) and `valve` (-1.17 against -0.99), and hurts after 3 runs in `gyro`, `release` and `trail`. It beats growth on fitting error and on an unrelated world's runs in all four laws after 10 runs, so the gain comes from this world's evidence.
+- **Explanations:** (a) three runs give a left-out error that is too noisy to follow; (b) all features move, also those that were right; (c) the step size is not matched to the evidence.
+- **Next:** grow only new activations, anchor the old ones, decide by a run that was not used for growing.

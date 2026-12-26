@@ -42,8 +42,7 @@ def training():
         base = dict(steps=1200)
         for s in range(3):
             add(f"{k}.base.s{s}", k, seed=s, **base)
-        for st in (300, 4000):
-            add(f"{k}.steps{st}", k, steps=st)
+        add(f"{k}.steps300", k, steps=300)                                                    # the long budget is the pilot run N.train.pilot.<kind> (2,500 to 4,200 steps)
         for w in (16, 64, 256):
             add(f"{k}.worlds{w}", k, worlds=w, **base)
         for d in (16, 128):
@@ -57,6 +56,15 @@ def training():
         add(f"S.{k}.free", k, init="solve.base.s0", steps=600, lr=1e-3)
     add("S.solve.frozen", "solve", init="solve.base.s0", freeze=("slow.",), steps=600)
     add("S.solve.free", "solve", init="solve.base.s0", steps=600, lr=1e-3)                   # control: the same extra training without a new updater
+    for k in ("solve", "fast", "sie", "rwm"):                                                 # H: does practice on whole predicted futures repair long predictions? equal extra steps
+        for h in (0, 25):
+            add(f"H.{k}.h{h}", k, init=f"{k}_a", steps=600, lr=1e-3, horizon=h)
+    for n, k, kw in (("control", "solve", {}), ("recall", "recall", {}), ("logs", "solve", {"logs": True})):      # M: one new mechanism at a time, from the same learner, equal extra steps
+        add(f"M.{n}", k, init="H.solve.h25", steps=800, lr=1e-3, horizon=25, **kw)
+    add("M.recall2", "recall", init="M.recall", freeze=("slow.",), steps=600, lr=5e-3)        # the weighing network alone, fast: did it only learn too slowly?
+    for s in range(2):                                                                        # W: features on a logarithmic scale that start with many different exponents, from scratch
+        add(f"W.solve.s{s}", "solve", seed=s, steps=2500, horizon=25, rel=0.5, logs="wide", B=24, mem=8)
+        add(f"W.old.s{s}", "solve", seed=s, steps=2500, horizon=25, rel=0.5, B=24, mem=8)
     keep = [f for f in W.TRAIN_FAMILIES if f not in UNSEEN]
     for s in range(2):
         add(f"unseen.solve.s{s}", "solve", seed=s, families=keep, steps=1600)
@@ -85,7 +93,7 @@ def one(j):
 
 if __name__ == "__main__":
     cmd, pat = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else "*")
-    todo = [j for j in jobs() if fnmatch.fnmatch(j, pat)]
+    todo = list(dict.fromkeys(j for q in pat.split(",") for j in jobs() if fnmatch.fnmatch(j, q)))      # several patterns = that order
     if cmd == "list":
         for j in todo:
             print("done" if R.done(j) else "open", j)

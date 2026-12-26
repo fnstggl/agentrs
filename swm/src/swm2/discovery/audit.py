@@ -44,14 +44,17 @@ def adequacy(T):
     """Per kind: which budgets, sizes and rates were tried, and does more training still help?"""
     out = {}
     for kind in sorted({t["kind"] for t in T.values()}):
-        r = [t for t in T.values() if t["kind"] == kind]
+        r = [t for t in T.values() if t["kind"] == kind and not t["init"] and not t.get("families")]      # continued runs say nothing about budgets from scratch
+        if not r:
+            continue
+        top = max(t["worlds"] for t in r)
         by = {}
-        for t in r:
+        for t in [t for t in r if t["worlds"] == top]:
             by.setdefault(t["steps"], []).append(float(score(t["curve"]).mean()))
         s = sorted(by)
         gain = [(b, round(min(by[a]) - min(by[b]), 3)) for a, b in zip(s[:-1], s[1:])]
         worlds = {}
-        for t in r:
+        for t in [t for t in r if t["steps"] >= 1000]:
             worlds.setdefault(t["worlds"], []).append(float(score(t["curve"]).mean()))
         out[kind] = {"best": round(min(min(v) for v in by.values()), 3), "steps": s, "gain_from_more_steps": gain, "worlds": {k: round(min(v), 3) for k, v in sorted(worlds.items())},
                      "D": sorted({(t["cfg"]["D"], t["cfg"]["width"]) for t in r}), "lr": sorted({t["lr"] for t in r}), "seeds": sorted({t["seed"] for t in r}),
@@ -95,8 +98,11 @@ def claims(all_):
             add(f"beats_engineered.{kind}", text, "NOT TESTED")
             continue
         b = min(base.values(), key=lambda v: score(v["curve"]).mean())
+        if list(b["family"]) != list(best["family"]) or best.get("order") != "stored":
+            add(f"beats_engineered.{kind}", text, "NOT TESTED", f"run {best['tag']} lists its worlds in another order, so the learners cannot be paired")
+            continue
         ci = D.boot(score(b["curve"]) - score(best["curve"]), by=best["family"])
-        st, why = verdict(ci, best["valid"].startswith("confirm"), not ad[kind]["training_limited"])
+        st, why = verdict(ci, best["valid"].startswith("confirm"), kind in ad and not ad[kind]["training_limited"])
         add(f"beats_engineered.{kind}", text, st, why, difference=ci, baseline=b["name"], run=best["tag"])
 
     a, b = (ok({k: v for k, v in all_.items() if k.startswith("B.shortcut." + n)}) for n in ("with_cue", "cue_randomised"))

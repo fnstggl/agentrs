@@ -162,3 +162,31 @@ def test_redescription_keeps_the_physics(data):
         q = c["runs"]["y"].flatten(1).norm(dim=1) / a["runs"]["y"].flatten(1).norm(dim=1)
         assert torch.allclose(c["q"]["y"], a["q"]["y"] * q.view(-1, 1, 1, 1, 1, 1), rtol=1e-3, atol=1e-3)
         assert torch.allclose(c["runs"]["u"], a["runs"]["u"])
+
+
+def test_curves_keep_the_stored_order(data):
+    m = N.Learner("solve", seed=0)
+    f, c = N.curves(m, data, bs=5)
+    _, z = N.futures(m, data, ks=(2,), bs=5)
+    assert f.tolist() == [x for g in data.values() for x in g["family"].tolist()]
+    at = 0
+    for g in data.values():
+        for i in (0, len(g["n"]) - 1):
+            one = {"g": {a: (v[i:i + 1] if isinstance(v, np.ndarray) else v) for a, v in g.items()}}
+            assert np.allclose(N.curves(m, one)[1][0], c[at + i], atol=2e-3), i
+            assert np.allclose(N.futures(m, one, ks=(2,))[1][0], z[at + i], atol=5e-3), i
+        at += len(g["n"])
+
+
+def test_unrolled_future_is_differentiable_and_matches_the_simulator_time_axis(data):
+    """Whole-future practice must reach the slow network, and with zero coefficients the future is 'nothing acts' (error 1 for levels and speeds)."""
+    m = N.Learner("solve", seed=0)
+    r = np.random.default_rng(0)
+    for g in data.values():
+        b = N.batch(g, np.arange(3), None, 2, r)
+        m.zero_grad()
+        z = m.adapt(b["runs"], b["dt"], [4])
+        (w := m.future(b, [z[4]], [4], 10)).mean().backward()
+        assert torch.isfinite(w).all() and sum(float(p.grad.abs().sum()) for p in m.slow.parameters() if p.grad is not None) > 0
+        zero = [(z[4][0] * 0, z[4][1], z[4][2])]
+        assert torch.allclose(m.future(b, zero, [4]), torch.ones(3, 1), atol=0.05)

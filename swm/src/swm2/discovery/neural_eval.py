@@ -80,7 +80,7 @@ def last_only(model, G, bs=20):
         for i in range(0, len(order), bs):
             _, c = model.loss(N.batch(g, order[i:i + bs], [g["y"].shape[1] - 1]))
             out.append(c.numpy()[:, -1])
-    return np.concatenate(out)
+    return np.concatenate(out)[np.argsort(N.stored(G))]
 
 
 @torch.no_grad()

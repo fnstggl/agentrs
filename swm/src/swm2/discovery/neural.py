@@ -72,9 +72,16 @@ def relations(d, index=None):
 class Slow(nn.Module):
     """Activations of every relation at every time. ``step`` form for rollouts, whole-run form for training."""
 
-    def __init__(self, B=16, mem=8, width=48):
+    def __init__(self, B=16, mem=8, width=48, logs=False):
         super().__init__()
-        self.B, self.mem, self.Bs = B, mem, B - mem
+        self.B, self.mem, self.Bs, self.logs = B, mem, B - mem, logs
+        if logs:                                                               # sizes also on a logarithmic scale, and activations that can be products of powers of them
+            self.enc, self.expo = nn.Linear(2, width, bias=False), nn.Linear(2, self.Bs, bias=False)
+            with torch.no_grad():
+                self.enc.weight.zero_()
+                self.expo.weight.zero_()
+                if logs == "wide":                                             # start with many different exponents instead of none
+                    self.expo.weight[:, 1] = torch.linspace(-3.0, 1.0, self.Bs)[torch.randperm(self.Bs)]
         self.l1, self.l2 = nn.Linear(F_IN, width), nn.Linear(width, width)
         self.gate, self.lin, self.add = nn.Linear(width, self.Bs), nn.Linear(F_IN, self.Bs), nn.Linear(width, self.Bs)
         self.inw = nn.Linear(width + F_IN, mem)                                # candidate content of the hidden state
@@ -84,9 +91,15 @@ class Slow(nn.Module):
             self.add.weight.mul_(0.3)
 
     def pre(self, f):
-        h = torch.tanh(self.l1(f))
-        h = h + torch.tanh(self.l2(h))
-        st = self.gate(h) * self.lin(f) + self.add(h)
+        if self.logs:
+            z = torch.log(f[..., 8:10] + 0.05)                                 # size of the relative rate and of the relative position
+            h = torch.tanh(self.l1(f) + self.enc(z))
+            h = h + torch.tanh(self.l2(h))
+            st = self.gate(h) * torch.exp(self.expo(z).clamp(-4, 4)) * self.lin(f) + self.add(h)
+        else:
+            h = torch.tanh(self.l1(f))
+            h = h + torch.tanh(self.l2(h))
+            st = self.gate(h) * self.lin(f) + self.add(h)
         return h, st, torch.tanh(self.inw(torch.cat([h, f], -1)))
 
     def cell(self, h, c, s):
@@ -204,8 +217,9 @@ def solve2(ev, t, lam, live, B, only_shared=False, only_own=False):
     Z = (t[..., None, :, None] * torch.eye(B)[None, None, None, :, None, :]).reshape(W, N, P, TYPES * B)      # relation columns -> shared columns
     Z = Z * live[..., None].expand(W, N, S, B).reshape(W, N, P, 1)
     GZ = G @ Z
-    A = (Z.transpose(-1, -2) @ GZ).mean(1)
-    r = (Z * b[..., None]).sum(2).mean(1)
+    own = (live.sum(-1) > 0).to(b.dtype).sum(1).clamp(min=1)                     # entities of this world; padding to the largest world of the batch must not count
+    A = (Z.transpose(-1, -2) @ GZ).sum(1) / own.view(-1, 1, 1)
+    r = (Z * b[..., None]).sum(2).sum(1) / own.view(-1, 1)
     s0 = (1.0 / n.clamp(min=1.0)).view(-1, 1)
     if only_own:
         l1 = (t @ torch.exp(lam[1])).reshape(W, N, P) * s0[:, None] * 24 + 1e-4
@@ -403,7 +417,7 @@ class Tied(nn.Module):
         base = c0 + shared
         r = res(base)
         E = torch.einsum("wnst,rtb->wnsrb", t, self.D) * lf[..., None]                       # [W,N,S,R,B]
-        q = torch.einsum("wnst,tr->wnsr", t, self.q0).sum(1) / N                              # sender numbers [W,S,R]
+        q = torch.einsum("wnst,tr->wnsr", t * lf, self.q0).sum(1) / lf.sum(1).clamp(min=1)    # sender numbers [W,S,R], over the relations that exist
         q0 = q
         p = self.p0.expand(W, N, R)
         lp, eye = torch.exp(self.lp), torch.eye(R)
@@ -470,15 +484,76 @@ class Refine(SIE):
         return st
 
 
-KINDS = {"refine": Refine, "gd": GD, "tied": Tied, "sie": SIE, "solve": Solve, "fast": Fast, "rwm": RWM}
+class Recall(nn.Module):
+    """E. Evidence with a memory of where it came from. The learner keeps what every single run said and decides anew, after each run, which of its past experience still applies:
+    a learned network looks at how well each remembered run agrees with the present belief and with a belief built mostly from the newest runs, and weighs it before the belief is
+    solved again. Old evidence that a changed law has made false can so be dropped, and taken up again. Starts as 'trust everything', which is exactly ``solve``."""
+
+    def __init__(self, B, D=48, iters=2, **_):
+        super().__init__()
+        self.B, self.iters = B, iters
+        self.lam = nn.Parameter(torch.full((2, TYPES, B), 1.0))
+        self.prior = nn.Parameter(torch.zeros(TYPES, B))
+        self.fade = nn.Parameter(torch.tensor(0.0))                            # how fast the comparison belief forgets
+        self.net = nn.Sequential(nn.Linear(13, D), nn.Tanh(), nn.Linear(D, D), nn.Tanh(), nn.Linear(D, 1))
+        with torch.no_grad():
+            self.net[4].weight.zero_()
+            self.net[4].bias.fill_(2.5)
+
+    init = Solve.init
+    coef = Solve.coef
+
+    def forward(self, st, ev, live, iters=None):
+        """ev: G [W,J,N,P,P], b [W,J,N,P], yy [W,J,N], n [W,J] of every remembered run (sums, rates in scale units)."""
+        G, b, yy, n = ev
+        W, J, N = yy.shape
+        S = live.shape[2]
+        c0 = (st["t"] @ self.prior) * live[..., None]
+        z0 = c0.reshape(W, N, -1)
+        Gz = (G @ z0[:, None, :, :, None])[..., 0]
+        here = (live.sum(-1) > 0).to(b.dtype)
+        cnt = here.sum(1).clamp(min=1)
+
+        def solve(a):                                                          # a [W,J,N]
+            m = ((a * here[:, None]).sum(2) / cnt[:, None] * n).sum(1).clamp(min=1)
+            v = m.view(-1, 1, 1)
+            A = torch.einsum("wjn,wjnpq->wnpq", a, G) / v[..., None]
+            return solve2((A, torch.einsum("wjn,wjnp->wnp", a, b - Gz) / v, m), st["t"], self.lam, live, self.B)
+
+        def miss(c):                                                           # mean squared error of every remembered run under coefficients c0 + c
+            z = (c0 + c).reshape(W, N, -1)[:, None]
+            Gc = (G @ z[..., None])[..., 0]
+            return ((yy - 2 * (z * b).sum(-1) + (z * Gc).sum(-1)) / n[..., None]).clamp(min=0)
+
+        age = torch.arange(J - 1, -1, -1, dtype=b.dtype)
+        one = torch.ones(W, J, N)
+        lg = lambda v: torch.log(v + 1e-3) / 3
+        wm = lambda v: ((v * here[:, None]).sum(2, keepdim=True) / cnt.view(-1, 1, 1)).expand(W, J, N)
+        base = yy / n[..., None]
+        c = solve(one)
+        if J > 1:
+            new = miss(solve(torch.exp(-nn.functional.softplus(self.fade) * age).view(1, -1, 1) * one))
+            ts = [lg(new), lg(wm(new)), lg(base), lg(wm(base)), (age / 8).view(1, -1, 1) * one, one * np.log(J) / 3, (age == 0).to(b.dtype).view(1, -1, 1) * one]
+            for _ in range(iters or self.iters):
+                e = miss(c)
+                w = wm(e)
+                last, lw = e[:, -1:].expand_as(e), w[:, -1:].expand_as(e)
+                a = torch.sigmoid(self.net(torch.stack([lg(e), lg(w), lg(last), lg(lw), lg(w) - lg(wm(base)), lg(w) - lg(wm(new)), *ts], -1))[..., 0])
+                c = solve(a)
+            st = dict(st, a=a)
+        return dict(st, c=c)
+
+
+KINDS = {"recall": Recall, "refine": Refine, "gd": GD, "tied": Tied, "sie": SIE, "solve": Solve, "fast": Fast, "rwm": RWM}
 
 
 class Learner(nn.Module):
-    def __init__(self, kind="sie", B=16, mem=8, width=48, D=48, iters=2, warm=True, seed=0):
+    def __init__(self, kind="sie", B=16, mem=8, width=48, D=48, iters=2, warm=True, seed=0, logs=False, trust=False):
         super().__init__()
         torch.manual_seed(seed)
-        self.cfg = dict(kind=kind, B=B, mem=mem, width=width, D=D, iters=iters, warm=warm, seed=seed)
-        self.slow = Slow(B, mem, width)
+        self.cfg = dict(kind=kind, B=B, mem=mem, width=width, D=D, iters=iters, warm=warm, seed=seed, logs=logs, trust=trust)
+        self.kappa = nn.Parameter(torch.tensor(-4.0)) if trust else None           # how much less a large rate counts as evidence (error of the model grows with the size of what it describes)
+        self.slow = Slow(B, mem, width, logs)
         self.fast = KINDS[kind](B, D=D, iters=iters, **({"warm": warm} if kind == "sie" else {}))
         self.kind = kind
 
@@ -499,13 +574,17 @@ class Learner(nn.Module):
         d, r, wt = prepare(fl, dt.repeat_interleave(K))
         psi, m, ty = self.activations(d)
         _, N, Q, S, B = psi.shape
+        if self.kappa is not None:
+            mag, tot = size(r, runs["y"].shape[3]), wt.sum((1, 2), keepdim=True).clamp(min=1)
+            v = wt / (1 + nn.functional.softplus(self.kappa) * mag / ((wt * mag).sum((1, 2), keepdim=True) / tot + 1e-8))
+            wt = v * tot / v.sum((1, 2), keepdim=True).clamp(min=1e-3)
         psi = psi.reshape(W, K, N, Q, S, B)
         r, wt = r.view(W, K, Q, N), wt.view(W, K, Q, N)
         live = (m.view(W, K, N, S).cumsum(1) > 0).to(torch.get_default_dtype())
         st = self.fast.init(W, N, S, ty)
         out = [(self.fast.coef(st), torch.ones(W), live[:, 0])]
         ee, nn_ = 0.0, 0.0
-        if self.kind in ("sie", "solve", "tied", "refine"):
+        if self.kind in ("sie", "solve", "tied", "refine", "recall"):
             P = psi.reshape(W, K, N, Q, S * B)
             Pw = P * wt.permute(0, 1, 3, 2)[..., None]
             Gk = Pw.transpose(-1, -2) @ P
@@ -513,7 +592,8 @@ class Learner(nn.Module):
             yk = (wt * r * r).sum(2)
             nk = wt.sum((2, 3)) / wt.amax(2).sum(-1).clamp(min=1)              # rows per receiver
             G, b, yy, n = 0.0, 0.0, 0.0, 0.0
-            Gk, bk, yk, nk = Gk.unbind(1), bk.unbind(1), yk.unbind(1), nk.unbind(1)      # slicing in the loop would allocate full-size zeros in the backward pass
+            if self.kind != "recall":
+                Gk, bk, yk, nk = Gk.unbind(1), bk.unbind(1), yk.unbind(1), nk.unbind(1)  # slicing in the loop would allocate full-size zeros in the backward pass
         else:
             psi = psi.unbind(1)
         skip = self.kind in ("solve", "tied") and k_eval is not None               # these keep no state between runs: beliefs nobody asks for need no solving
@@ -521,7 +601,13 @@ class Learner(nn.Module):
             ee = ee + (wt[:, k] * r[:, k] ** 2).sum((1, 2))
             nn_ = nn_ + wt[:, k].sum((1, 2))
             s = torch.sqrt(ee / nn_.clamp(min=1) + 1e-8)                       # scale of the rates seen so far; the only normaliser a learner may use
-            if self.kind in ("sie", "solve", "tied", "refine"):
+            if self.kind == "recall":
+                if k_eval is not None and k + 1 not in k_eval:
+                    out.append(None)
+                    continue
+                z = s.view(-1, 1, 1, 1)
+                st = self.fast(st, (Gk[:, :k + 1], bk[:, :k + 1] / z, yk[:, :k + 1] / z[..., 0] ** 2, nk[:, :k + 1]), live[:, k], iters)
+            elif self.kind in ("sie", "solve", "tied", "refine"):
                 G, b, yy, n = G + Gk[k], b + bk[k], yy + yk[k], n + nk[k]
                 v = lambda q: q.view(-1, 1, 1)
                 pack = lambda G, b, yy, n: (G / n.view(-1, 1, 1, 1), b / v(n) / v(s), n, yy / n[:, None] / s[:, None] ** 2)
@@ -534,42 +620,74 @@ class Learner(nn.Module):
             out.append((self.fast.coef(st), s, live[:, k]))
         return out
 
-    @torch.no_grad()
-    def rollout(self, coef, c, T, dt, bound=12.0):
-        """Long predictions. coef [B,N,S,Bf] in units of rate, one table per experiment; c: planned experiments with leading dims [B, ...] as in ``episodes``.
-        Same integration as the engineered model. Returns x, y [T+1,C,N,B] as numpy (x None for levels)."""
-        y, x = c["y0"].clone(), c["x0"].clone()
+    def unroll(self, coef, c, T, dt, bound=12.0):
+        """Predicted future of planned experiments, differentiable. coef [L,N,S,B] in units of rate, one table per experiment; c: y0, x0 [L,C,N], u, on, cl, adj, pres [L,T,...];
+        dt number or [L]. Returns lists of x and y [L,C,N] at times 0..T. The hidden state of every relation runs along, from zero, on predicted inputs only."""
+        y, x = c["y0"], c["x0"]
         kin = y.shape[1] == 2
+        dt = dt.view(-1, 1, 1) if torch.is_tensor(dt) else dt
         ix = exists(c)
-        Y, X, s = [y], [x], None
-        co = None
+        Y, X, s, co = [y], [x], None, None
+        us = {k: c[k].unbind(1) for k in ("u", "on", "cl", "adj", "pres")}
         for t in range(T):
-            d = {k: c[k][:, t:t + 1] for k in ("u", "on", "cl", "adj", "pres")}
+            d = {k: us[k][t][:, None] for k in us}
             d.update(y0=y[:, None], x0=(x + 0.5 * dt * y if kin else x)[:, None])
             f, act, pos, _, (L, N, S) = relations(d, ix)
             if co is None:
                 co = coef.reshape(L * N * S, -1)[pos]                          # [R,B]
                 rec = pos // S
             h, st, cc = self.slow.pre(f)
-            m = act[:, :, None, None]
-            v = st * m
+            m = act[0][:, None, None]
+            v = st[0] * m
             if self.slow.mem:
-                s = torch.zeros(cc.shape[1:]) if s is None else s
-                s = self.slow.cell(h[0], cc[0] * m[0], s)
-                v = torch.cat([v, s[None]], -1)
-            q = (v[0] * co[:, None]).sum(-1)                                   # [R,C]
+                s = self.slow.cell(h[0], cc[0] * m, torch.zeros(cc.shape[1:]) if s is None else s)
+                v = torch.cat([v, s], -1)
+            q = (v * co[:, None]).sum(-1)                                      # [R,C]
             rate = torch.zeros(L * N, q.shape[1]).index_add(0, rec, q).view(L, N, -1).transpose(1, 2)
-            pr = c["pres"][:, t][:, None]
+            pr = us["pres"][t][:, None]
             yn = (y + dt * rate * pr).clamp(-bound, bound)
             if kin:
                 x = (x + 0.5 * dt * (y + yn) * pr).clamp(-30, 30)
             y = yn
             Y.append(y)
             X.append(x)
-        g = lambda z: torch.stack(z).permute(0, 2, 3, 1).numpy().astype(float)
-        return (g(X) if kin else None), g(Y)
+        return X, Y
 
-    def loss(self, bt, k_from=0, credit=None):
+    @torch.no_grad()
+    def rollout(self, coef, c, T, dt, bound=12.0):
+        """Long predictions as numpy arrays x, y [T+1,C,N,L] (x None for levels)."""
+        X, Y = self.unroll(coef, c, T, dt, bound)
+        g = lambda z: torch.stack(z).permute(0, 2, 3, 1).numpy().astype(float)
+        return (g(X) if c["y0"].shape[1] == 2 else None), g(Y)
+
+    def future(self, bt, beliefs, ks, H=None, which=None):
+        """Error of whole predicted futures relative to a world in which nothing acts, [W, len(ks)]: root mean square over time, for speeds (levels) and positions.
+        The queries start from their true initial state; everything later is predicted."""
+        q = bt["q"]
+        W, R, Q = q["y"].shape[:3]
+        T = q["u"].shape[3]
+        H = min(H or T, T)
+        which = list(range(Q)) if which is None else which
+        reg = torch.cat([bt["after"][:, :1] * 0, bt["after"]], 1)
+        ix = torch.arange(W)
+        out = []
+        for k, (c, s, _) in zip(ks, beliefs):
+            g = reg[:, k]
+            z = {n: q[n][ix, g][:, which].reshape((W * len(which),) + q[n].shape[3:]) for n in ARR}
+            dt = bt["dt"].repeat_interleave(len(which))
+            tab = (c * s.view(-1, 1, 1, 1)).repeat_interleave(len(which), 0)
+            X, Y = self.unroll(tab, {"y0": z["y"][:, 0], "x0": z["x"][:, 0], "u": z["u"], "on": z["on"], "cl": z["cl"], "adj": z["adj"], "pres": z["pres"]}, H, dt)
+            m = z["pres"][:, :H, None]
+            err = lambda P, t: ((torch.stack(P[1:], 1) - t[:, 1:H + 1]) ** 2 * m).sum((1, 2, 3))
+            y0, x0 = z["y"][:, :1], z["x"][:, :1]
+            e = err(Y, z["y"]) / (((z["y"][:, 1:H + 1] - y0) ** 2 * m).sum((1, 2, 3)) + 1e-3)
+            if bt["kin"]:
+                free = x0 + torch.arange(1, H + 1).view(1, -1, 1, 1) * dt.view(-1, 1, 1, 1) * y0
+                e = 0.5 * e + 0.5 * err(X, z["x"]) / (((z["x"][:, 1:H + 1] - free) ** 2 * m).sum((1, 2, 3)) + 1e-3)
+            out.append(e.view(W, -1).clamp(max=20.0).mean(1))
+        return torch.stack(out, 1)
+
+    def loss(self, bt, k_from=0, credit=None, horizon=0, weight=1.0, rng=None, rel=0.0):
         """Log share of unexplained query variance after 0..K runs (mean over the learning curve). Returns loss, curve [W,K+1]."""
         beliefs = self.adapt(bt["runs"], bt["dt"], credit)
         W, K = bt["runs"]["y"].shape[:2]
@@ -585,19 +703,39 @@ class Learner(nn.Module):
         psi, _, _ = self.activations(d)
         _, N, Z, S, B = psi.shape
         psi = psi.reshape(W, R, Q, N, Z, S * B).transpose(2, 3).reshape(W, R, N, Q * Z, S * B)
-        r, wt = (v.view(W, R, Q, Z, N).permute(0, 1, 4, 2, 3).reshape(W, R, N, Q * Z) for v in (r, wt))
+        mag = size(r, bt["q"]["y"].shape[4]) if rel else r
+        r, wt, mag = (v.view(W, R, Q, Z, N).permute(0, 1, 4, 2, 3).reshape(W, R, N, Q * Z) for v in (r, wt, mag))
         base = (wt * r * r).sum((2, 3)) + 1e-9
+        if rel:                                                                # the same errors relative to the local size of the rate: small lasting forces decide long futures
+            wr = wt / (mag + 0.03 * (base / wt.sum((2, 3)).clamp(min=1))[..., None, None])
+            br = (wr * r * r).sum((2, 3)) + 1e-9
         cs = torch.stack([(c * s.view(-1, 1, 1, 1)).reshape(W, N, S * B) for c, s, _ in beliefs], -1)          # [W,N,P,K+1]
-        curve, ix = [], torch.arange(W)
+        curve, ix, crel = [], torch.arange(W), []
         for g in range(R):
             e = r[:, g, :, :, None] - psi[:, g] @ cs
             curve.append((wt[:, g, :, :, None] * e * e).sum((1, 2)) / base[:, g, None])
+            if rel:
+                crel.append((wr[:, g, :, :, None] * e * e).sum((1, 2)) / br[:, g, None])
         curve = torch.stack(curve, 1)
         curve = [curve[ix, reg[:, k], j] for j, k in enumerate(ks)]
         curve = torch.stack(curve, 1)
         l = torch.log(curve[:, 1:] + 0.01).mean(1)
         l0 = torch.log(curve[:, 0] + 0.01)
-        return (l + 0.1 * l0).mean(), curve
+        l = (l + 0.1 * l0).mean()
+        if rel:
+            crel = torch.stack(crel, 1)
+            l = l + rel * torch.log(torch.stack([crel[ix, reg[:, k], j] for j, k in enumerate(ks)], 1)[:, 1:] + 0.01).mean()
+        if horizon:                                                            # whole futures from two of the beliefs (random amounts of evidence), one query each
+            z = np.sort(rng.permutation(np.arange(1, len(ks)))[:2]) if len(ks) > 2 else np.array([len(ks) - 1])
+            f = self.future(bt, [beliefs[i] for i in z], [ks[i] for i in z], horizon, [int(rng.integers(q["y"].shape[2]))])
+            l = l + weight * 0.5 * torch.log(f + 0.003).mean()
+        return l, curve
+
+
+def size(r, C):
+    """Squared size of the rate of every entity at every time, the same for all components. r [L,T*C,N]."""
+    L, Q, N = r.shape
+    return (r.view(L, Q // C, C, N) ** 2).mean(2, keepdim=True).expand(L, Q // C, C, N).reshape(L, Q, N)
 
 
 def prepare(fl, dt):
@@ -703,7 +841,7 @@ def adopt(model, rec, freeze=()):
     return took
 
 
-def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100, log=None, clip=1.0, valid=None, every=0, worlds=None, budget_s=None, units=0.0, frame=0.0):
+def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100, log=None, clip=1.0, valid=None, every=0, worlds=None, budget_s=None, units=0.0, frame=0.0, horizon=0, weight=1.0, rel=0.0):
     """G: groups from ``episodes.groups``. ``worlds``: use only the first n worlds of every family (nested experience)."""
     import time
     torch.set_num_threads(1)
@@ -725,11 +863,11 @@ def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100,
         ix = r.choice(idx[k], min(batch_size, len(idx[k])), replace=False)
         regs = bool((G[k]["after"][ix].max(1) > 0).any())
         runs = np.arange(n) if regs else r.permutation(G[k]["y"].shape[1])[:n]
-        ask = None if model.kind not in ("solve", "tied") else sorted(r.permutation(np.arange(1, n + 1))[:max(2, (n + 1) // 2)].tolist())
+        ask = None if model.kind not in ("solve", "tied", "recall") else sorted(r.permutation(np.arange(1, n + 1))[:max(2, (n + 1) // 2)].tolist())
         bt = batch(G[k], ix, runs, 2, r)
         if units or frame:
             bt = vary(bt, r, units, frame)
-        l, cur = model.loss(bt, credit=ask)
+        l, cur = model.loss(bt, credit=ask, horizon=int(min(horizon, 4 + (horizon - 4) * 2 * (s + 1) / steps)) if horizon else 0, weight=weight, rng=r, rel=rel)
         opt.zero_grad()
         l.backward()
         gn = float(nn.utils.clip_grad_norm_(ps, clip))
@@ -746,9 +884,15 @@ def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100,
     return hist, diag
 
 
+def stored(G):
+    """Evaluation runs through the worlds by size (little padding). Returns the stored position of the i-th evaluated world."""
+    n = [len(g["n"]) for g in G.values()]
+    return np.concatenate([np.argsort(g["n"], kind="stable") + a for g, a in zip(G.values(), np.cumsum([0] + n)[:-1])])
+
+
 @torch.no_grad()
 def curves(model, G, scramble=None, K=None, seed=0, bs=20, iters=None):
-    """Per world: family and unexplained share after 0..K runs."""
+    """Per world, in the order in which the worlds are stored: family and unexplained share after 0..K runs."""
     torch.set_num_threads(1)
     fam, cur = [], []
     old = model.fast.__dict__.get("iters")
@@ -763,7 +907,24 @@ def curves(model, G, scramble=None, K=None, seed=0, bs=20, iters=None):
             cur.append(c.numpy())
     if iters:
         model.fast.iters = old
-    return np.array(fam), np.concatenate(cur)
+    back = np.argsort(stored(G))
+    return np.array(fam)[back], np.concatenate(cur)[back]
+
+
+@torch.no_grad()
+def futures(model, G, ks=(1, 3, 6, 10), bs=20):
+    """Per world: family and error of whole predicted futures (0 = perfect, 1 = as bad as assuming that nothing acts) after ks runs."""
+    fam, out = [], []
+    for k, g in G.items():
+        order = np.argsort(g["n"], kind="stable")
+        for i in range(0, len(order), bs):
+            ix = order[i:i + bs]
+            b = batch(g, ix)
+            z = model.adapt(b["runs"], b["dt"], list(ks))
+            out.append(torch.sqrt(model.future(b, [z[j] for j in ks], ks)).numpy())
+            fam += g["family"][ix].tolist()
+    back = np.argsort(stored(G))
+    return np.array(fam)[back], np.concatenate(out)[back]
 
 
 def evaluate(model, G, **kw):
