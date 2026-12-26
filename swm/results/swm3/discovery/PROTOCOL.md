@@ -57,3 +57,29 @@ least 5 times the measurement noise; (d) *predictable*: starting from a state me
 - **2026-12-25, new brief and directive.** The hypotheses and priorities of the first brief are replaced by `RESEARCH_BRIEF.md` and `RESEARCH_DIRECTIVE.md`. Detector thresholds in `detect.py` and claim rules in `audit.py` were written before any neural learner was scored with them.
 - **2026-12-26, training lab touched by a plumbing check.** Four *untrained* neural learners ran one episode each on one training-lab world of the separate `unit` split, to see that the code runs. Only the number of runs and whether the score was finite were printed; the scores were neither shown nor stored.
 - **2026-12-26, adequacy grid changed.** The grid written on 2026-12-25 used the first training recipe. Before any run of it was started it was replaced by `N.train.G.*` with the present recipe (whole futures, relative errors, spread of exponents), because that recipe is what the learners now use. The audit compares budgets only within one recipe. The "still improving" threshold (0.03) is unchanged.
+
+## Confirmation plan (written 2026-12-26, before the freeze and before any learner was run on a reserved family)
+
+**Declared learner.** `main` = `whole`: activations and learned form of laws trained in stages (`W.solve` 2,500 steps, `J.law` 1,500, `D.fine` 1,500, `main.law` 5,000), then learned revision of old evidence (`main.whole` 600, `main.calm` 400). Three trainings with different random numbers. Its history of stages is Claude's engineering; what is learned are the activations, the form and the revision rule.
+
+**Data.** `confirm.freeze` stores hashes of code and checkpoints and draws the salt of all final worlds. Sets: `known` 220 worlds of the 11 practised laws, `combos` 80, `laws` 160 (10 laws never practised), `simulators` 90 (separately written programs), `crucible` 80. Every set is used once. A repaired bug after the freeze is recorded here, with everything it touched.
+
+**Score.** Matched evidence: mean over 1 to 10 runs of log(unexplained share of rate variance in future interventions + 0.01). Long: the same for the error of whole predicted futures after 1, 3, 6, 10 runs. Intervals: 95% cluster bootstrap over laws, then worlds. Trainings are averaged per world. SUPPORTED = lower end above 0.
+
+| Claim | Contrast | Set |
+|---|---|---|
+| C1 learns worlds better than the strongest engineered learner | `main` against `eng:net` | known |
+| C2 the learned form of laws is what helps | `law` against `solve` (the first joint stage; `law` had more steps after it, so C2 is also reported on the equal-step pair `J.law`/`J.solve`) | known, combos, laws |
+| C3 learned revision helps long predictions | `main` against `law` | known |
+| C4 the advantage holds for unfamiliar laws | `main` against `eng:net` | combos, laws |
+| C5 it holds in other simulators | `main` against `eng:net` | simulators, crucible separately |
+| C6 predictions rest on correct evidence | shuffled outcomes, shuffled experiments, runs of another world, state reset | known |
+| C7 more previous worlds make the runs of a new world worth more (first guess not counted) | `base` (2,200 worlds) against 16, 64, 256 worlds, equal steps; twin with 2,200 worlds as negative control | known, laws |
+| C8 an entity nobody measures is found and used | long error with the decision to posit against without | known, bodies |
+| C9 learned choice of experiments beats the best fixed rule | `learned` against the best of random, fixed, disagree (picked with hindsight) | whole episodes, known |
+| C10 the system improves its own learning algorithm | end of a lineage against its untouched ancestor with equal compute | known |
+| C11 the improved improver makes better children than its ancestor | same parents, same compute; positive control: an improver told a good edit | fresh worlds of the bench |
+| C12 physics experience helps to learn real network training | physics against scratch and against shuffled weights, after 24, 88, 264 practice worlds | training lab, data sources and architectures not practised |
+| C13 activations grown inside a world help with laws never practised, and removing them undoes it | grown against frozen; negative control: grown on an unrelated world | laws |
+
+**Changes to the audit, before the freeze.** `PRIMARY` was (`rwm`, `fast`, `refine`, `revise`) and is now (`rwm`, `fast`, `law`): three computations trained from random weights. `refine` was dropped as a line of work when `law` proved stronger, `revise` lives on inside `whole`, which is judged by the claims of its own and by the training adequacy of `law`. The requirement per primary learner (3 budgets, 4 world counts, 3 widths, 2 rates) is unchanged. The ladder shows the declared learner instead of the alphabetically last one.

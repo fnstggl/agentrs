@@ -31,14 +31,17 @@ An entry is closed only when a distinguishing experiment has run.
 - **Experiment:** the same network for 2,500 steps: 1.01 / 0.06 / 0.00. Error 0.068 / 0.060 / 0.240 against 0.131 / 0.125 / 0.386 for the best shared forgetting rate.
 - **Cause:** (a). The network learns to read the kind of world from the past and changes its update accordingly, which no single forgetting rate can do.
 
-## F4. Delayed credit fails again when preparation is one option among many (open until three seeds are in)
+## F4. Delayed credit fails again when preparation is one option among many (closed: two causes, both removed)
 - **Observed:** continuous version `finder` (a scan or a probe anywhere on a line): 75% like immediate credit, no scan first, in the recipe that solves SCAN/READ. Trained from scratch it found the scan once (97%) and lost it again.
 - **First hypothesis (wrong):** the chooser's practice is in the wrong order or unbalanced. In a test where the *belief* had also been trained on balanced experiments, all four orders and balances reached 99%, so this did not isolate the cause.
 - **Controlled replacement (seed 0):** belief trained on all options alike or on all experiment types alike, crossed with the chooser recipe. With perfect choices both beliefs are 100% right. Unbalanced belief: old recipe 75.6%, more branches 73.4%, last decision first with balanced types 98.8%. Balanced belief: 99.2% with every recipe.
 - **Likely cause:** scanning is 1 of 17 options, so what comes after a scan is hardly practised, by the belief or by the chooser. The measured value of the scan is the value of an incompetent continuation. Either balance removes the limit.
 - **Principle to carry over:** practise experiment types equally often, and train late decisions before early ones.
 - **Update:** the old recipe also fails on the three-stage version `chain` on all three seeds (delayed credit 56-62%, immediate credit 56-62%, random choice 55-56%).
-- **Remaining:** the scaffold test (`C.scaffold.*`) on three seeds of `finder` and `chain`.
+- **Three seeds (`C.scaffold.*`, belief trained on all options alike):** `finder` 98.8 / 98.8 / 98.7% with the last decision first and balanced types, against 75.6 / 81.7 / 98.7% for the old recipe. `chain` stays at 62.5 / 58.8 / 57.8% (random choice 55%), although perfect choices give 100%. So a second cause exists in the three-stage task.
+- **Second cause (`C.chain_limit.*`):** told the hidden place, the same chooser reaches 99.9%, so credit over three stages is not the limit. The best option on the menu gives 95%. What is missing is a sharp comparison between an option and the place the belief has in mind; a plain network needs four times the training to approach it (66.5 to 85.1%, 64.5 to 76.6%).
+- **Mechanism:** a chooser that reads points from the belief and describes every option by its distance to them (`Pointing`): 81.4% and 84.3% at equal training, against 66.5% and 64.5% (seeds 0 and 1). It always starts with the scan.
+- **Principle to carry over:** experiment choice should compare options with the content of the belief, not only take both as inputs.
 
 ## F5. Learners that beat the baseline at one-step prediction lose badly in whole episodes (closed for the cause; remedy continues in F8)
 - **Observed (2026-12-25, 22 development worlds):** the fast-weight learner beats the engineered learner on matched evidence (-1.90 against -1.68, one-step share of unexplained variance) but its episode score J is -0.72 against -0.40. Its long-prediction error stays near 0.8 however many probes it makes, while the engineered learner goes from 1.0 to 0.30.
@@ -95,7 +98,7 @@ An entry is closed only when a distinguishing experiment has run.
 - **In practised laws growth gains nothing** (`F2.known.*`, 12 worlds each of `power`, `screened`, `contact`, `gyro`, `trail`: gain after 10 runs between -0.03 and +0.01; without the adoption test it would lose 0.3 to 0.7). The remaining six laws were not run: the group was stopped after five equal answers to free the processor.
 - **Limit:** with the start learned on `gyro` itself, growing on an unrelated world's runs also helps in `gyro` (-1.75 against -1.31). Part of the gain is knowledge about `gyro` stored in the start, only the rest is learned inside the world.
 
-## F11. Laws whose hidden state switches an interaction on and off are learned badly even with practice (open)
+## F11. Laws whose hidden state switches an interaction on and off are learned badly even with practice (closed for the cause: amount of practice)
 - **Observed:** `valve` is the worst practised law without a change of law: score -1.04 (`W.solve.s0`), long error 0.30.
 - **Is it shared capacity or too little training?** A specialist that practises only `valve` for 800 steps reaches -1.39 (long error 0.26) and then stops improving; its score on its own training worlds is the same (log error after 10 runs -1.44 against -1.49 on fresh worlds). So neither sharing nor overfitting explains most of it. This reading was written down (in F10) before the run.
 - **Explanations:** (a) the hidden state enters the prediction only as an extra summand, while a valve multiplies the present difference by the state; (b) eight hidden values are too few for thresholds that differ from world to world; (c) the state is observed too coarsely (one measurement per step, the valve switches in between).
@@ -106,7 +109,10 @@ An entry is closed only when a distinguishing experiment has run.
 - **`trail`:** `touch` -0.358 (-0.489 to -0.241) in score and long error 20% *lower* (10% to 27%). `mem16` (more hidden values, same total) in `valve`: no change (+0.026), so (b) is out.
 - **Decision:** one full training from scratch with `touch` against the same training without (`N.train.W.touch.s0` against `N.train.W.solve.s0`).
 
-## F12. Long predictions stop improving although one-step predictions go on improving (open)
+- **Full training with `touch`:** one-step score -0.112 (-0.177 to -0.060), long error unchanged (0.377 against 0.376). Not adopted.
+- **Later, with the learned form of laws:** the best learner continued on `valve` alone for 400 steps goes from -1.47 to -1.76 (long 0.31 to 0.26), `contact` from -1.36 to -1.71 (0.33 to 0.28); 400 steps on all laws change nothing. The earlier "stops improving" was a property of the old belief. See F15.
+
+## F12. Long predictions stop improving although one-step predictions go on improving (closed for the cause: F13, F14, F15 and the reading of evidence)
 - **Observed:** 5,000 more steps (`main.solve.s0`): score -2.10 against -1.98 (-0.166 to -0.081), long error after 10 runs 0.369 against 0.376 (log ratio -0.030, -0.062 to 0.003). So "still training-limited" was true for one step and not for whole futures.
 - **Facts:** the same worlds are hard for all learners (rank correlation of the long error within laws 0.72 to 0.96). In motion worlds the long error goes with more bodies (0.36) and closer approaches (-0.33), not with states outside the evidence (0.05 to 0.18).
 - **Explanations and tests (development worlds, `main.solve.s0`, nothing retrained):**
@@ -124,13 +130,25 @@ An entry is closed only when a distinguishing experiment has run.
 - **Replacement in the level laws:** exact functions in the learner's closed form, one step: `nlperm` -2.84 against -2.88 for the learned ones, `store` -3.24 against -3.42, `valve` -1.00 against -1.27; only `contact` is limited by its functions (-3.97 against -1.58). Reading evidence along the path between two measurements instead of at its start: `nlperm` 0.24 to 0.18, the others hardly change while untested effects are wrong. With the mean of the kind filled in it matters everywhere (median long error `nlperm` 0.149 to 0.068, `cut` 0.320 to 0.192, `release` 0.104 to 0.070, `store` 0.076 to 0.045). Mechanism `fine`: with exact functions for the power law 0.144 to 0.084.
 - **Cause found (level laws):** with exact functions and noise-free runs the tested coefficients are right and the untested ones are zero. Half of the level worlds have no clamp in any run, while 16% of the test runs use one; links and pushes are missing too. Long error with exact functions (`nlperm`, `store`, `release`): every coefficient alone 0.18, 0.19, 0.35; pulled to the mean of its kind 0.09, 0.06, 0.20. What remains is knowledge about *this* world that sits in other effects: a sluggish node is sluggish towards everything. See F14.
 
-## F13. Entities that are not measured (open)
+## F13. Entities that are not measured (cause found, mechanism works for bodies)
 - **Observed:** a fifth of the worlds contain a body or node that the instruments do not show. Clean worlds without `regime`: long error 0.26, one-step log error -2.60 (n = 130). With an unseen entity: 0.46 and -1.66 (n = 22). Worst in motion laws: power 0.71 against 0.21, trail 0.88 against 0.29 (few worlds each).
 - **Evidence is sufficient:** the oracle, which knows that the entity exists and where it starts, reaches 0.039.
-- **Not yet tested:** whether the residual error alone reveals the entity, and a mechanism that adds a latent entity and infers its state.
+- **Mechanism (`unseen.py`):** posit one more entity with a start state and hidden numbers of its own. The learned form supplies all its effects, so nothing else has to be learned. Start states are proposed, the entity's numbers inferred, its path simulated against the measured paths of the others, and everything inferred again. It is kept only if runs that were left out of the fit are explained better. The margin was set on 60 practice worlds (kept in 73% of the worlds with an unseen body, in 3% of the others).
+- **Result (`U.unseen.J.law.s0`, development worlds, bodies):** kept in 17 of 23 worlds with an unseen body and in 1 of 25 without. Gain in log long error 0.246 (0.091 to 0.427) and -0.001 (-0.004 to 0.000). The found start is often within 0.1 of the true one.
+- **Negative control:** a body posited at a random place and always kept: -0.013 (-0.046 to 0.020) and -0.061 (-0.104 to -0.028).
+- **Limit:** nodes with levels: only 0.045 (-0.051 to 0.158) in 15 practice worlds. A node's place in the graph is unknown and its level alone says little.
 
-## F14. The belief treats every effect as its own number (mechanism works, seeds running)
+## F14. The belief treats every effect as its own number (closed: mechanism works in two trainings)
 - **Limitation:** about a hundred free coefficients per world, while the laws have 10 to 20 constants that each appear in many effects (sluggishness of a node, charge of a body, strength of a link in both directions). So ten runs are spread over far too many numbers and nothing is known about untested effects beyond the mean of their kind.
 - **Mechanism:** `Law` (update kind `law`): a few hidden numbers per world, entity and link; a decoder learned across worlds turns them into all effects; inside a world only the numbers are inferred (Gauss-Newton on the same sufficient statistics); the closed form remains on top.
 - **Controls (`tests/.../test_law.py`, synthetic worlds):** effects that share a hidden factor and were never tested: error 0.0003 against 0.48 for the closed form. Effects without a shared factor: no advantage.
-- **Result (220 development worlds, one seed):** frozen functions, 1,000 steps each: `S.law` -2.227 against `S.solve` -1.998, difference -0.229 (-0.295 to -0.155 over laws), better in all 11 laws; long error after 3 runs 0.336 against 0.391, after 10 runs 0.361 against 0.375. Functions trained together with the form (`J.law`, 1,500 steps): -2.401, long 0.334. Equal-step control `J.solve` and seeds 1 and 2 are running.
+- **Result (220 development worlds, one seed):** frozen functions, 1,000 steps each: `S.law` -2.227 against `S.solve` -1.998, difference -0.229 (-0.295 to -0.155 over laws), better in all 11 laws; long error after 3 runs 0.336 against 0.391, after 10 runs 0.361 against 0.375. Functions trained together with the form (`J.law`, 1,500 steps): -2.401, long 0.334. Equal-step control `J.solve`: -2.035, long 0.371, so -0.366 (-0.436 to -0.293) in score and 18% (12% to 24%) in long error. Second training: -2.425 and 0.334.
+- **Together with revision (`S.whole.s0`, revision learned on top of the frozen `S.law.s0`):** `regime` long error 1.15 to 0.45, `cut` 0.26 to 0.21, all worlds 0.361 to 0.300; small price in `release` and `store` (+0.05 in score), as with `revise` before its practice on the ordinary mixture.
+
+## F15. The learned functions are still too imprecise (open: training-limited)
+- **Observed:** with the learned form and the finer reading, 40 runs instead of 10 lower the long error only from 0.193 to 0.175 (no unseen entities, without `regime`); less noise changes nothing. An observer who knows the laws reaches 0.024. So what binds is no longer the evidence and not the inference, but the activations.
+- **Not the optimiser (`N.train.O.*`, same start, same worlds seen):** orthogonalised momentum -0.014 (-0.019 to -0.009) at the same rate and +0.006 at four times the rate, three times the rate of AdamW +0.042, batches four times as large with a quarter of the steps +0.012.
+- **Not capacity:** 40 activations and width 96 instead of 24 and 48, same steps, three times the compute: +0.019 (0.012 to 0.027), slightly worse.
+- **Amount of practice per law:** 400 steps on one law alone lower its score by 0.35 (`contact`) and 0.29 (`valve`); 400 steps on all 11 laws (36 per law) by 0.01. The 1,500 steps before that lowered `contact` by 0.13 with 136 steps per law. All three agree on roughly 0.0009 per step and law, so the laws do not get in each other's way, there is simply too little practice.
+- **Not a gap between practised and fresh worlds:** the score on practised worlds is the same as on fresh ones (-2.51 and -2.56).
+- **Next:** `main.law` (5,000 steps).

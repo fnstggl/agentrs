@@ -49,7 +49,13 @@ def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", 
     if often:                                                                                # some laws are practised ``times`` as often
         ix = {k: np.concatenate([v] + [v[np.isin(G[k]["family"][v], often)]] * (times - 1)) for k, v in ix.items()}
     m = N.Learner(kind, seed=seed, **cfg)
-    took = N.adopt(m, pickle.load(open(os.path.join(R.ART, f"N_{init}.pkl"), "rb"))["model"], tuple(freeze)) if init else []
+    first = pickle.load(open(os.path.join(R.ART, f"N_{init}.pkl"), "rb"))["model"] if init else None
+    if init and any(cfg.get(k, first["cfg"][k]) != first["cfg"][k] for k in ("B", "mem", "width")):      # a larger or smaller network that keeps what the first one had learned
+        from .rsi import transplant
+        m = transplant(first, {**m.cfg, "kind": kind}, seed)
+        took = ["transplanted"]
+    else:
+        took = N.adopt(m, first, tuple(freeze)) if init else []
     if also:                                                                                 # parts that only the second checkpoint has
         rec = pickle.load(open(os.path.join(R.ART, f"N_{also}.pkl"), "rb"))["model"]
         took += N.adopt(m, dict(rec, state={k: v for k, v in rec["state"].items() if k not in took}), tuple(freeze))

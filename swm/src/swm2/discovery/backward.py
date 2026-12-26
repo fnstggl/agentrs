@@ -30,10 +30,10 @@ def balanced(env, A, r):
     return s.argmax(1)
 
 
-def train(env, m, seed, steps=2000, B=256, batches=60, balance=True, order="backward", passes=2):
+def train(env, m, seed, steps=2000, B=256, batches=60, balance=True, order="backward", passes=2, sel=None):
     """``balance`` and ``order`` can be switched off separately, to find out which of the two matters."""
     r = np.random.default_rng([seed, 47])
-    sel = Selector(m.H, env.na, env.steps, seed)
+    sel = sel or Selector(m.H, env.na, env.steps, seed)
     explore = (lambda A: balanced(env, A, r)) if balance else (lambda A: r.integers(0, A.shape[1], len(A)))
     seq = list(range(env.steps))[::-1] if order == "backward" else list(range(env.steps))
     D_ = {k: [] for k in range(env.steps)}
@@ -110,4 +110,74 @@ def experiment(env_name, seed=0, belief_steps=3000):
              "old_recipe": D.run_policy(env, m, D.train_policy(env, m, "learned", seed), seed), "forward": D.run_policy(env, m, train(env, m, seed, order="forward", balance=False), seed),
              "backward_balanced": D.run_policy(env, m, train(env, m, seed), seed)}
         out["belief_balanced" if bal else "belief_unbalanced"] = c
+    return out
+
+
+class Pointing(torch.nn.Module):
+    """Chooser that can compare an option with what the belief says. From the belief it reads several points in the space of experiments; an option is described by its distances to these
+    points on several learned scales. A plain network has to build such a sharp comparison out of sums of the two, which takes many units."""
+
+    def __init__(self, H, na, steps, seed=0, W=64, J=8):
+        super().__init__()
+        torch.manual_seed(seed + 1000)
+        self.steps, self.J, self.na = steps, J, na
+        self.point = torch.nn.Linear(H, J * na)
+        self.scale = torch.nn.Parameter(torch.linspace(-3.0, 0.0, J)[:, None].repeat(1, na))
+        self.f = torch.nn.Sequential(torch.nn.Linear(H + na + steps + 2 * J, W), torch.nn.Tanh(), torch.nn.Linear(W, W), torch.nn.Tanh(), torch.nn.Linear(W, 1))
+
+    def forward(self, h, A, left):
+        B, n = A.shape[:2]
+        k = torch.zeros(B, n, self.steps)
+        k[..., left - 1] = 1.0
+        d = (A[:, :, None] - self.point(h).view(B, 1, self.J, self.na)) * torch.exp(-self.scale)
+        d2 = (d[..., -1:] ** 2).sum(-1)                                                      # the continuous part of an experiment
+        return self.f(torch.cat([h[:, None].expand(B, n, -1), A, k, torch.exp(-0.5 * d2), torch.tanh(d[..., -1])], -1))[..., 0]
+
+
+class Told:
+    """Privileged state for the chooser only: the belief plus the true hidden place."""
+
+    def __init__(self, m, env):
+        self.m, self.H, self.last = m, m.H + 1, None
+
+    def start(self, n):
+        return torch.cat([self.m.start(n), T(self.last["c"])[:, None]], -1)
+
+    def update(self, h, a, o):
+        g, l = self.m.update(h[:, :-1], a, o)
+        return torch.cat([g, h[:, -1:]], -1), l
+
+    def answer(self, h, q):
+        return self.m.answer(h[:, :-1], q)
+
+
+def chain_limit(seed=0, env_name="chain"):
+    """Why does the best recipe still fail with three stages? Controlled replacements, all with the last decision first and balanced types: a chooser that can point, a chooser that is told
+    the hidden place (privileged), four times the training. ``best_menu``: accuracy with the best option of the menu at every step, the ceiling."""
+    env = D.ENVS[env_name](seed)
+    m = belief(env, seed, 3000, True)
+    out = {"perfect_choices": after_scan(env, m, seed), "random": D.run_policy(env, m, None, seed)}
+    t = Told(m, env)
+    draw = env.draw
+
+    def spy(r, B):
+        t.last = draw(r, B)
+        return t.last
+    for name, state, cls, kw in (("plain", m, Selector, {}), ("plain_long", m, Selector, {"steps": 8000, "batches": 120}), ("pointing", m, Pointing, {}), ("told_plain", t, Selector, {}), ("told_pointing", t, Pointing, {})):
+        env.draw = spy
+        sel = train(env, state, seed, sel=cls(state.H, env.na, env.steps, seed), **kw)
+        out[name] = D.run_policy(env, state, sel, seed)
+        env.draw = draw
+    r = np.random.default_rng([seed, 50])                                                    # rough scan, then always the option nearest to the true place
+    n = 3000
+    w, h = env.draw(r, n), m.start(n)
+    with torch.no_grad():
+        for k in range(env.steps):
+            A = env.options(r, n)
+            ok = A[:, :, 0] > 0.5 if k == 0 else (A[:, :, 1] > 0.5 if k < env.steps - 1 else A[:, :, :-1].max(-1) < 0.5)
+            i = np.where(ok, np.abs(A[:, :, -1] - w["c"][:, None]), 9.0).argmin(1) if k else np.zeros(n, int)
+            a = _pick(A, i)
+            h, _ = m.update(h, T(a), T(env.step(r, w, a)))
+        g = m.answer(h, D._q0(n))[:, 0].numpy()
+    out["best_menu"] = float((np.sign(g) == w["y"]).mean())
     return out

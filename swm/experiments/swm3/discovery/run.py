@@ -36,6 +36,8 @@ def jobs():
             J[f"C.scratch.{e}.{s}"] = (D.from_scratch, (e, s))
             if e != "scan_read":
                 J[f"C.scaffold.{e}.{s}"] = (BW.experiment, (e, s), {}, ("diagnostics", "backward"))
+    for s in range(3):
+        J[f"C.chain_limit.{s}"] = (BW.chain_limit, (s,), {}, ("diagnostics", "backward"))
     J.update(training())
     J.update(measuring())
     J.update(final("dev"))
@@ -109,6 +111,7 @@ def training():
     for f in ("contact", "valve", "power"):                                                    # O.only: do the laws compete for shared capacity? the same start practises one law alone
         add(f"O.only.{f}", "law", init="D.coarse.s0", families=(f,), steps=400, lr=1.5e-3, seed=71, B=24, mem=8, **recipe)
     add("O.all", "law", init="D.coarse.s0", steps=400, lr=1.5e-3, seed=71, B=24, mem=8, **recipe)
+    add("O.wide", "law", init="D.coarse.s0", steps=400, lr=1.5e-3, seed=71, B=40, mem=12, width=96, **recipe)      # more room for all laws, same steps (about three times the compute)
     for s in range(3):                                                                        # main: the strongest line. Long practice of functions and form, then revision learned on top
         add(f"main.law.s{s}", "law", init=f"D.fine.s{s}", steps=5000, lr=2e-3, units=0.4, frame=0.5, seed=10 + s, fine=2, B=24, mem=8, **recipe)
         parts = ("slow.", "fast.U", "fast.a", "fast.V", "fast.P", "fast.which", "fast.trust", "fast.lam", "fast.prior")
