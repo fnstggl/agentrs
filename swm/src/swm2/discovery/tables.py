@@ -90,5 +90,47 @@ def build():
     return len(all_)
 
 
+WORDS = [
+    ("Learning worlds", [("beats.known", "declared learner against the best engineered learner, practised laws"), ("transfer.families", "the same on combinations and laws never practised"), ("transfer.simulators", "the same in three independent simulators"),
+                         ("transfer.crucible", "the same in Crucible worlds"), ("transfer.untrained", "the untrained architecture against the engineered learner, independent simulators"), ("unseen", "asking for an entity nobody measures, worlds that hide one"),
+                         ("unseen_none", "the same question in worlds that hide nothing (may lose 0.05)"), ("doubt.crucible", "doubt about the own experience, fresh Crucible worlds (second freeze)"), ("doubt.known", "doubt in practised laws (may lose 0.05)")]),
+    ("Which mechanism", [("mechanism.form_equal", "learned form of laws against none, equal training (4,000 steps each)"), ("mechanism.form_equal_new_laws", "the same on laws never practised"), ("mechanism.form", "with the longer training of the declared line (10,500 against 4,000 steps)"), ("mechanism.form_new_laws", "the same on laws never practised"), ("mechanism.revision", "learned revision of old evidence, long predictions, all laws"),
+                         ("representation", "activations grown inside one world")]),
+    ("Learning from experience", [("experience.few16", "2,200 practice worlds against 16, practised laws, first guess not counted"), ("experience.few64", "against 64"), ("experience.few256", "against 256"), ("experience_new_laws.few16", "2,200 against 16, laws never practised"),
+                                  ("experience_new_laws.few64", "against 64"), ("experience_new_laws.few256", "against 256"), ("experience_new_laws.twin", "control: the same training with another seed")]),
+    ("A new kind of world", [("new_kind.new_member", "after 32 worlds of a new law, other worlds of it"), ("new_kind.new_member8", "after 8 worlds"), ("new_kind.new_member128", "after 128 worlds"), ("new_kind.earlier_experience", "start from experience against random start, same 32 worlds"),
+                             ("new_kind.no_forgetting", "familiar worlds with the new member (may lose 0.05)"), ("new_kind.forgetting_without_library", "familiar worlds if the learner itself practises the new law"), ("new_kind.rehearsal", "new member against rehearsal of all old worlds, new law"),
+                             ("new_kind.rehearsal_known", "the same on familiar worlds (may lose 0.05)"), ("new_kind.wrong_member", "control: a member of another new law"), ("new_kind.unlabelled", "ten new laws in one unlabelled stream"), ("new_kind.unlabelled_known", "familiar worlds after the stream (may lose 0.05)")]),
+    ("Choice of experiments", [("selector", "learned choice against the best fixed rule, whole episodes"), ("episodes.engineered", "whole episodes against the engineered learner")]),
+    ("Real network training", [("ml.scratch24", "physics experience against a random start, 24 worlds"), ("ml.scratch88", "the same, 88 worlds"), ("ml.scratch264", "the same, 264 worlds"), ("ml.shuffled24", "control: physics weights against shuffled ones"), ("ml.steps24", "against a random start with four times the steps")]),
+    ("Self-improvement", [("self_improvement.apprentice", "improver with practice: end of its lineages against the untouched ancestor, equal compute"), ("self_improvement.learner", "blank improver"), ("self_improvement.uniform", "guessing improver"), ("self_improvement.told", "improver that knows a good change"),
+                          ("self_improvement.twin", "control: the ancestor trained again with another seed"), ("improver.small.apprentice", "improver after its practice against the same one before, one round")])]
+
+
+def confirmed():
+    """CONFIRMED.md: every registered contrast on final worlds, whatever its outcome. Positive = the first named is better."""
+    from . import audit as A
+    from . import detect as D
+    all_ = R.load("X.")
+    L = ["# Results on the final worlds", "", "Rebuilt from the raw records by `python -m swm2.discovery.tables`. Difference in mean log unexplained error, positive = the first named is better (0.1 is about 10%, 0.7 is half the error), 95% intervals over laws. "
+         "*Shown* = lower end above 0, or above the margin named. *Against* = upper end at or below it. Worlds were drawn after the freeze and used once.", ""]
+    for head, rows_ in WORDS:
+        L += [f"## {head}", "", "| Comparison | Difference | Interval | Worlds | Laws | Outcome |", "|---|---|---|---|---|---|"]
+        for k, w in rows_:
+            r = next((all_[j]["result"] for j in (f"X.{k}.confirm", f"X.transfer.{k}") if j in all_ and "result" in all_[j]), None)
+            if k.startswith("improver."):
+                z = [v["result"] for j, v in sorted(all_.items()) if j.startswith(f"X.{k}.") and "result" in v]
+                r = z and {"difference": sum((x["difference"] for x in z), []), "cluster": [f"{i}{c.split(':')[0]}" for i, x in enumerate(z) for c in x["cluster"]]}
+            if not r:
+                L.append(f"| {w} | | | | | not measured |")
+                continue
+            m, lo, hi = D.boot(r["difference"], by=r["cluster"])
+            slack = A.NOTHING_LOST.get(k, 0.0)
+            L.append(f"| {w} | {m:+.3f} | {lo:+.3f} to {hi:+.3f} | {len(r['difference'])} | {len(set(r['cluster']))} | {'**shown**' if lo + slack > 0 else 'against' if hi + slack <= 0 else 'open'} |")
+        L.append("")
+    open(os.path.join(R.ROOT, "CONFIRMED.md"), "w").write("\n".join(L))
+
+
 if __name__ == "__main__":
     print(build(), "records ->", OUT)
+    confirmed()

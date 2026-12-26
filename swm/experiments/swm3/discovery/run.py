@@ -271,6 +271,11 @@ def final(mode):
         C(f"experience_new_laws.{few}", FI.experience, (few, new[-1]), m)
     C("experience_new_laws.twin", FI.experience, ("base1", new[-1]), m)
     if mode == "confirm":
+        for q in ("known", "combos", "laws"):                                                # the equal-step pair promised for C2 in the protocol; forgotten in ROLES, checkpoints older than the freeze
+            for k in range(3):
+                J[f"F.{q}.jlaw{k}"] = (CF.matched, (f"jlaw{k}", f"J.law.s{k}", q), {}, FIN)
+        C("mechanism.form_equal", FI.contrast, ("jlaw", "solve", ["known"]), {**m, **s3})
+        C("mechanism.form_equal_new_laws", FI.contrast, ("jlaw", "solve", new), {**m, **s3})
         C("transfer.untrained", FI.contrast, ("raw", "eng:net", ["simulators"]), m)
         C("transfer.simulators", FI.contrast, ("main", "eng:net", ["simulators"]), {**m, **s3})
         C("transfer.crucible", FI.contrast, ("main", "eng:net", ["crucible"]), {**m, **s3})
