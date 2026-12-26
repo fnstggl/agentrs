@@ -9,6 +9,7 @@ from swm2.discovery import neural_jobs as NJ
 from swm2.discovery import records as R
 from swm2.discovery import compare as CP
 from swm2.discovery import grow as GR
+from swm2.discovery import novel as NV
 from swm2.discovery import worlds as W
 
 
@@ -69,7 +70,10 @@ def training():
         for k in ("rwm", "fast"):                                                             # the same features and losses for the two learners whose update is learned
             add(f"W.{k}.s{s}", k, seed=s, steps=2500, horizon=25, rel=0.5, logs="wide", B=24, mem=8)
         add(f"W.recall.s{s}", "recall", init=f"W.solve.s{s}", freeze=("slow.",), steps=600, lr=5e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
+        add(f"W.recall4.s{s}", "recall", init=f"W.solve.s{s}", freeze=("slow.",), steps=600, often=("regime", "cut"), lr=5e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
         add(f"W.refine.s{s}", "refine", init=f"W.solve.s{s}", freeze=("slow.",), steps=1000, lr=2e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
+        add(f"main.solve.s{s}", "solve", init=f"W.solve.s{s}", steps=5000, lr=2e-3, units=0.4, frame=0.5, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=10 + s)      # was still improving: twice the training again
+        add(f"main.recall.s{s}", "recall", init=f"main.solve.s{s}", freeze=("slow.",), steps=600, units=0.4, frame=0.5, often=("regime", "cut"), lr=5e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
     keep = [f for f in W.TRAIN_FAMILIES if f not in UNSEEN]
     for s in range(2):
         add(f"unseen.solve.s{s}", "solve", seed=s, families=keep, steps=1600)
@@ -85,6 +89,14 @@ def measuring():
         J[f"N.ref.{n}.dev"] = (NJ.reference, (n, k, w, "dev"), {}, ("reference", "neural_jobs", "meta", "updaters"))
     for f in W.TRAIN_FAMILIES:
         J[f"F.grow.unseen.solve.s0.{f}"] = (GR.family_job, ("unseen.solve.s0", f), {"n": 12}, NEURAL + ("grow",))
+    folds = {"gyro-valve": ("gyro", "valve"), "trail-release": ("trail", "release")}          # F2: growth with a start learned on two laws, tested on all four laws the base never practised
+    for n, f in folds.items():
+        J[f"F2.meta.{n}"] = (GR.meta, ("unseen.solve.s0", f), {"steps": 400, "name": f"SP2_{n}.pkl"}, NEURAL + ("grow",))
+    for n in ("none", *folds):
+        for f in UNSEEN:
+            J[f"F2.grow.{n}.{f}"] = (GR.family_job2, ("unseen.solve.s0", f), {"n": 20, "steps": 8, "start": None if n == "none" else f"SP2_{n}.pkl"}, NEURAL + ("grow",))
+    for t in ("pilot.solve", "W.solve.s0", "W.rwm.s0", "main.recall.s0"):
+        J[f"X.novelty.{t}"] = (NV.novelty, (t if t != "pilot.solve" else "solve_a",), {}, NEURAL + ("novel", "reference"))
     for t in ("W.solve.s0", "W.recall.s0", "W.rwm.s0", "W.fast.s0"):                            # P: whole episodes with own choice of experiments, development worlds
         for q in range(3):
             J[f"P.{t}.{q}"] = (CP.part, (t, W.TRAIN_FAMILIES, 2 * q, 2), {}, NEURAL + ("compare", "planner", "neural_agent"))

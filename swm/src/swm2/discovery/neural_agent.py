@@ -46,13 +46,14 @@ class NeuralAgent:
         return c * s.view(-1, 1, 1, 1)
 
     def freeze(self):
-        return self.table[-1]
+        return self.m, self.table[-1]
 
-    def predict(self, table, canon, T):
-        """Mean prediction for planned experiments from one belief."""
+    def predict(self, frozen, canon, T):
+        """Mean prediction for planned experiments from one belief (with the activations it was built on)."""
+        m, table = frozen if isinstance(frozen, tuple) else (self.m, frozen)
         c = planned(canon, T)
         B = len(c["y0"])
-        return self.m.rollout(table[:1].expand(B, -1, -1, -1), c, T, self.spec["dt"])
+        return m.rollout(table[:1].expand(B, -1, -1, -1), c, T, self.spec["dt"])
 
     def disagreement(self, acts):
         """Spread of the predictions of beliefs built from different parts of the evidence, relative to the size of the observed motion."""
@@ -107,11 +108,39 @@ class NeuralAgent:
         return True
 
 
+class GrowingAgent(NeuralAgent):
+    """The same learner, which also tries at set moments to grow new activations for this world from its own runs, and adopts them only if they predict its newest run better.
+    ``start``: (state of a small ``Slow`` network, strength), learned across worlds. Growth always restarts from the shared activations, so a wrong adoption is not final."""
+
+    def __init__(self, model, lab, rng, select="disagree", start=None, when=(5, 8, 12), steps=8, lr=1e-2, **kw):
+        from . import grow as GR
+        super().__init__(model, lab, rng, select, **kw)
+        self.base, self.when, self.g_steps, self.g_lr, self.adopted = model, when, steps, lr, []
+        self.new, self.strength = GR.fresh(), 0.0
+        if start is not None:
+            self.new.load_state_dict({k: torch.tensor(v) for k, v in start["state"].items()})
+            self.strength = start["strength"]
+
+    def absorb(self, a, tr):
+        from . import grow as GR
+        super().absorb(a, tr)
+        k = len(self.runs)
+        if k in self.when:
+            with self.led.time("grow"):
+                ev = {q: torch.stack([torch.tensor(r[q], dtype=torch.float32) for r in self.runs])[None] for q in ARR}
+                m, log = GR.grow2(self.base, self.new, ev, self.dt, self.g_steps, self.g_lr, True, self.strength)
+                self.adopted.append((k, bool(log["adopted"])))
+                if m is not self.m:
+                    self.m = m
+                    self.table[0] = self._belief([])
+                    self.table[-1] = self._belief([list(range(k))])
+
+
 def run_episode(model, world, judge, seed=0, select="disagree", history=None, budget=W.BUDGET, **kw):
     from .evaluate import area
     led = Ledger()
     lab = W.Lab(world, led, "full", budget)
-    ag = NeuralAgent(model, lab, rng_of("agent", seed, *world.key), select, ledger=led, **kw)
+    ag = (GrowingAgent if "start" in kw else NeuralAgent)(model, lab, rng_of("agent", seed, *world.key), select, ledger=led, **kw)
     snaps = [(0.0, ag.freeze())]
     if history is not None:
         for a, tr in history:
@@ -131,4 +160,4 @@ def run_episode(model, world, judge, seed=0, select="disagree", history=None, bu
     _, y = ag.predict(snaps[-1][1], judge.menu_canon, world.T_long)
     reg = world.regime_at(W.GRID[-1])
     return {"e": [round(v, 5) for v in errs], "J": area(errs), "e_end": errs[-1], "regret": [judge.regret(y, q, reg) for q in (0, 1)], "runs": len(ag.runs), "family": world.family,
-            "key": list(world.key), "seed": seed, "select": select, "cost": led.dump()}
+            "key": list(world.key), "seed": seed, "select": select, "adopted": getattr(ag, "adopted", None), "cost": led.dump()}

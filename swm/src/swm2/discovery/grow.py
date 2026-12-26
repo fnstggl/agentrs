@@ -159,6 +159,21 @@ def sprout(m, new, strength=0.0):
     return g
 
 
+def rejoin(g, m):
+    """Growth uses the plain closed-form belief; if the learner weighs its evidence (``recall``), the grown one does so again afterwards."""
+    if m.kind != "recall":
+        return g
+    f = N.Recall(g.slow.B, D=m.cfg["D"], iters=m.cfg["iters"])
+    with torch.no_grad():
+        f.lam.copy_(g.fast.lam)
+        f.prior.copy_(g.fast.prior)
+        f.fade.copy_(m.fast.fade)
+        f.net.load_state_dict(m.fast.net.state_dict())
+    g.fast, g.kind = f, "recall"
+    g.cfg = dict(g.cfg, kind="recall")
+    return g
+
+
 def grow2(m, new, runs, dt, steps=20, lr=1e-2, keep_out=True, strength=0.0):
     """Grow new activations by the error on left-out own runs. With ``keep_out`` one run (the latest) is not used for growing and decides whether, and after how many steps, the new
     activations are adopted: the learner keeps its old representation unless the new one predicts an experience better that it was not built from."""
@@ -185,7 +200,7 @@ def grow2(m, new, runs, dt, steps=20, lr=1e-2, keep_out=True, strength=0.0):
     for i in range(steps + 1):
         e = own_error(g, tr, dt)
         if keep_out and i % 4 == 0:
-            z = outside(g)
+            z = outside(g if m.kind != "recall" else rejoin(copy.deepcopy(g), m))
             log.append(z)
             if z < 0.95 * best[0]:
                 best = (z, {k: v.detach().clone() for k, v in g.state_dict().items()}, i)
@@ -199,7 +214,7 @@ def grow2(m, new, runs, dt, steps=20, lr=1e-2, keep_out=True, strength=0.0):
         if best[1] is None:
             return m, {"adopted": False, "log": log}
         g.load_state_dict(best[1])
-    return g, {"adopted": True, "log": log, "steps": best[2] if keep_out else steps}
+    return rejoin(g, m), {"adopted": True, "log": log, "steps": best[2] if keep_out else steps}
 
 
 def meta(tag, families, steps=300, inner=8, lr_in=1e-2, lr=3e-3, worlds=3, seed=0, name=None, dataset="train"):

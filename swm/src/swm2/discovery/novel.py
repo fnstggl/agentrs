@@ -64,7 +64,7 @@ def build(kind, n=88):
     return {str(k): int(len(g["n"])) for k, g in G.items()}
 
 
-def novelty(tag, reference=("U_net_1_2200_200_0.pkl", "net")):
+def novelty(tag, reference=("U_net_1_2200_2400_0.pkl", "net")):
     """Raw final and mean scores of one trained learner and of the engineered learner, separately for each type of novelty. No overall number on purpose."""
     from . import learner as LL
     from . import neural as N
@@ -75,7 +75,8 @@ def novelty(tag, reference=("U_net_1_2200_200_0.pkl", "net")):
     for t in TYPES:
         G = data("nov_" + t)
         f, c = N.curves(m, G)
+        z = N.futures(m, G)[1]
         _, e = RF.curves(G, LL.seed_genome()["features"], reference[1], th)
-        out["types"][t] = {"family": f.tolist(), "curve": np.round(c, 5).tolist()}
+        out["types"][t] = {"family": f.tolist(), "curve": np.round(c, 5).tolist(), "futures": np.round(z, 5).tolist()}
         out["types"][t]["engineered"] = np.round(e, 5).tolist()
     return out

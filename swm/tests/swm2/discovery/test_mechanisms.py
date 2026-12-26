@@ -82,3 +82,14 @@ def test_grown_learner_predicts_step_by_step_as_over_the_whole_run(data):
         h, st, c = g.slow.pre(f[t:t + 1])
         s = g.slow.cell(h[0], c[0] * act[t][:, None, None], s)
         assert torch.allclose(torch.cat([st[0] * act[t][:, None, None], s], -1), whole[t], atol=1e-5)
+
+
+@pytest.mark.parametrize("kind", ["solve", "recall"])
+def test_growing_agent_completes_an_episode(kind):
+    from swm2.discovery import neural_agent as NA
+    from swm2.discovery import worlds as W
+    w = W.World("unit", "power", 1, "mech", 0)
+    j = W.Judge(w)
+    m = N.Learner(kind, seed=0)
+    r = NA.run_episode(m, w, j, 0, "random", start=None, when=(4, 6), steps=2)
+    assert len(r["adopted"]) == 2 and np.isfinite(r["J"]) and r["e"][0] == NA.run_episode(m, w, j, 0, "random")["e"][0]
