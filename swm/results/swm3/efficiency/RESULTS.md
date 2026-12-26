@@ -163,3 +163,49 @@ No fresh training runs were possible here, so none of this is a validated comput
 - **The searcher can use relevant lemmas** (positive control 82 to 91%), but neither recency nor random earlier lemmas supply them, and 32 extra lemmas slow the search
   (both solves fewer than R alone at 10^5). The bottleneck in this setup is retrieving the right lemmas, not combining them. This setup is shelved, as the
   brief provides; the gap between 10% (neighbours) and 91% (the right lemmas) is the value of choosing what to retrieve, which is the same question as E2.
+
+## Audit of the cycle-12 circuit case builder and solver (required by the brief)
+
+`src/swm2/sl/setlearn.py`, `solve()`: the search callback `hit()` accepted a candidate only if it fit the visible labels **and** the feedback labels, and
+kept searching otherwise. Every candidate that fit the visible labels was therefore checked against the feedback labels at no cost, so in cycle 12 the
+feedback labels acted as extra training labels. All arms used the same solver, so cycle 12's paired contrasts (memory against no memory, the compounding
+contrast, the perfect-memory control) are not biased by it, but its absolute solve counts are inflated. The E2a code does not reuse this solver. Its
+choosers and learners see only the labels of the vectors they asked for; scoring vectors are never queryable, and a test flips every unrevealed label and
+checks that no query and no prediction changes (`tests/swm2/al/test_al.py`, all six choosers and all six learners).
+
+## Not available locally ($0, CPU only)
+
+- **Fresh training runs** for LCBench: the replay can only schedule runs that were logged, so no LCBench result here is a validated compute saving.
+- **Paid model calls, rented machines, a GPU, a pretrained teacher and leaderboard submissions:** none used (the API ledger is unchanged at $90.77).
+- **Games and E3 (compute frontier against standard training):** deferred, as the brief allows.
+- **Metamath beyond propositional calculus:** not attempted in the one-day screen.
+- **New circuit families:** the confirmation set uses public archives already on disk; no new benchmark was generated.
+
+## Reproduce
+
+Data (public): LCBench `data_2k.zip` from [figshare](https://figshare.com/articles/dataset/LCBench/11604705) into `/home/user/carc/lcbench/raw`, converted with
+`python -I lc_convert.py data_2k.zip /home/user/carc/lcbench/npz`; `metamath.zip` from [metamath.org](https://us.metamath.org/downloads/) (set.mm);
+circuit archives from the [CTU benchmark collection](https://ddd.fit.cvut.cz/www/prj/Benchmarks/) into `/home/user/carc/cand/mcnc`. Raw data and run logs
+stay outside the repository (`/home/user/carc/eff`). From `swm/experiments/swm3/efficiency`, with `OPENBLAS_NUM_THREADS=1`:
+
+```bash
+python e2_data.py
+python e2_active.py seq --set training --choosers random diverse32 diverse512 disagreement disagreement+ probe
+python e2_active.py replay --set training --sources random --kinds tree dnf junta vote fringe
+python e2_active.py replay --set training --sources diverse32 diverse512 disagreement disagreement+ probe --kinds REF
+python e2_active.py select
+python e2_active.py train
+python e2_active.py durable
+python e2_active.py seq --set exploratory --choosers random diverseC disagreement disagreement+ probe learned
+python e2_active.py replay --set exploratory --sources random diverseC disagreement disagreement+ probe learned --kinds REF
+python e2_active.py replay --set exploratory --sources random disagreement --kinds tree dnf junta vote fringe mlp combo:0 combo:1:0 combo:4:0 combo:8:0 combo:16:0 combo:26:0
+python e2_active.py replay --set exploratory --sources learned:26:0 --kinds tree fringe
+python e2_active.py replay --set exploratory --sources probe --kinds junta tree
+python e2_active.py seq --set exploratory --choosers disagreement@1 disagreement@2 learned:26:0@1 learned:26:0@2
+python e2_active.py replay --set exploratory --sources disagreement@1 disagreement@2 learned:26:0@1 learned:26:0@2 --kinds REF
+python e2_active.py report --set exploratory
+```
+
+The confirmation set runs the same commands with `--set confirmation`. LCBench: `python e4_lcbench.py train`, `select`, `run --split datasets`,
+`run --split configs`, `report`. Metamath: `python e0_metamath.py design`, `run`, `report`. Tests: `pytest tests/swm2/al`. All jobs append to resumable
+JSONL files and can be restarted after an interruption.

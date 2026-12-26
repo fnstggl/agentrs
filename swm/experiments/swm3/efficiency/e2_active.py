@@ -7,7 +7,7 @@ Choosers only collect query sequences; learners are replayed on exactly those se
     python e2_active.py select                         # reference learner, diverse c and strongest fixed chooser (training families only)
     python e2_active.py train                          # learned choosers and update rules on nested prefixes of training families, three orders
     python e2_active.py seq --set exploratory --choosers random diverseC disagreement disagreement+ probe learned
-    python e2_active.py replay --set exploratory ...   # see `plan` for the full list
+    python e2_active.py replay --set exploratory ...   # full list: "Reproduce" in results/swm3/efficiency/RESULTS.md
     python e2_active.py durable                        # training families only
     python e2_active.py report --set exploratory
 Data: /home/user/carc/eff/e2/data.pkl from e2_data.py. Raw sequences and rows stay under /home/user/carc/eff/e2.
