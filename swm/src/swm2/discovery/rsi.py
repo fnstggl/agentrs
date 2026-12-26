@@ -21,7 +21,7 @@ from . import neural as N
 from . import worlds as W
 from .core import digest
 
-LEARNER = {"kind": "solve", "B": 16, "mem": 8, "width": 48, "lr": 1e-3, "K": [4, 8], "units": 0.0, "frame": 0.0, "focus": 0.0, "horizon": 0, "weight": 1.0, "rel": 0.0, "logs": False}
+LEARNER = {"kind": "solve", "B": 16, "mem": 8, "width": 48, "lr": 1e-3, "K": [4, 8], "units": 0.0, "frame": 0.0, "focus": 0.0, "horizon": 0, "weight": 1.0, "rel": 0.0, "logs": False, "fine": 0}
 SYMPTOMS = ("bias", "early_error", "late_error", "hidden_state_gap", "worst_family_gap", "units_gap", "frame_gap", "worsens_late", "unfit", "long_error")
 HIDDEN = ("trail", "store", "valve", "release")
 
@@ -44,6 +44,10 @@ OPS = {
     "tie_relations": lambda p, r: _set(p, kind="tied"),
     "learned_correction": lambda p, r: _set(p, kind="refine"),
     "closed_form": lambda p, r: _set(p, kind="solve"),
+    "learned_form": lambda p, r: _set(p, kind="law"),
+    "revise_with_form": lambda p, r: _set(p, kind="whole"),
+    "read_along_path": lambda p, r: _set(p, fine=2),
+    "read_at_start": lambda p, r: _set(p, fine=0),
     "vary_units": lambda p, r: _set(p, units=min(p["units"] + 0.4, 0.8)),
     "vary_frame": lambda p, r: _set(p, frame=min(p["frame"] + 0.5, 1.0)),
     "practise_weak_laws": lambda p, r: _set(p, focus=min(p["focus"] + 1.0, 3.0)),
@@ -80,21 +84,21 @@ SELF_OPS = {
 
 
 def valid(p):
-    return (p["kind"] in ("solve", "tied", "refine", "recall", "revise") and 0 <= p["horizon"] <= 24 and 0.25 <= p["weight"] <= 8 and 0 <= p["rel"] <= 1.5 and 8 <= p["B"] <= 40 and 0 <= p["mem"] <= p["B"] - 4 and 16 <= p["width"] <= 160 and 1e-4 <= p["lr"] <= 1e-2
+    return (p["kind"] in ("solve", "tied", "refine", "recall", "revise", "law", "whole") and p["fine"] in (0, 2) and 0 <= p["horizon"] <= 24 and 0.25 <= p["weight"] <= 8 and 0 <= p["rel"] <= 1.5 and 8 <= p["B"] <= 40 and 0 <= p["mem"] <= p["B"] - 4 and 16 <= p["width"] <= 160 and 1e-4 <= p["lr"] <= 1e-2
             and 1 <= p["K"][0] <= p["K"][1] <= 10 and 0 <= p["units"] <= 1 and 0 <= p["frame"] <= 1 and 0 <= p["focus"] <= 4)
 
 
 def cost(p):
     """CPU time of one training step relative to the reference program (kind solve, B 24, width 48, histories 4-8, horizon 24). Fitted on 2026-12-26 to timings of 8 to 16 steps of 13
     programs on this machine (every measured ratio is met within 15%); a fixed table, so that budgets do not depend on how busy the machine is."""
-    k = {"solve": 1.0, "tied": 1.29, "refine": 1.84, "recall": 3.0, "revise": 2.07}[p["kind"]]
+    k = {"solve": 1.0, "tied": 1.29, "refine": 1.84, "recall": 3.0, "revise": 2.07, "law": 1.25, "whole": 2.5}[p["kind"]] + (1.5 if p["fine"] else 0.0)      # the last three: timed the same day, within 7%
     return (k * (0.5 + 0.5 * (p["B"] / 24) ** 2.5) * (0.86 + 0.14 * p["mem"] / 8) * (1 + 0.35 * (p["width"] - 48) / 60) * (0.4 + 0.05 * (p["K"][0] + p["K"][1])) * (0.73 + 0.27 * (p["horizon"] / 24) ** 1.5))
 
 
 # ---- inheriting weights -----------------------------------------------------------------------------------------------------------------------------
 def transplant(rec, p, seed):
     """New network for program ``p`` that keeps everything the parent had learned. Old activations keep their meaning, added ones start with little weight."""
-    m = N.Learner(p["kind"], B=p["B"], mem=p["mem"], width=p["width"], D=48, seed=seed, logs=p.get("logs", False))
+    m = N.Learner(p["kind"], B=p["B"], mem=p["mem"], width=p["width"], D=48, seed=seed, logs=p.get("logs", False), fine=p.get("fine", 0))
     old, new = rec["state"], m.state_dict()
     b0, m0 = rec["cfg"]["B"], rec["cfg"]["mem"]
     s0, s1 = b0 - m0, p["B"] - p["mem"]
@@ -129,6 +133,10 @@ def transplant(rec, p, seed):
                 v[b.unsqueeze(1), torch.arange(c)] = o[a.unsqueeze(1), torch.arange(c)]
                 if len(mem):
                     v[b.unsqueeze(1), w1 + b] = o[a.unsqueeze(1), w0 + a]
+        elif k in ("fast.V", "fast.P") and o.dim() == 3:                                         # decoder of the learned form: [type, activation, input]
+            a, b = fmap(allb)
+            v *= 0.1
+            v[:, b] = o[:, a]
         elif k in ("fast.lam", "fast.prior", "fast.D"):
             a, b = fmap(allb)
             if k == "fast.lam":
@@ -322,7 +330,7 @@ def lineage(strategy, start, seed=0, rounds=3, steps=600, self_edit=True, nproc=
     makes a better child than the unchanged one from the same archived parent, on the same fresh worlds, with the same steps."""
     from .neural_eval import ckpt
     rec = ckpt(start)["model"]
-    prog = dict(LEARNER, **{k: rec["cfg"][k] for k in ("B", "mem", "width")}, kind=rec["cfg"]["kind"], logs=rec["cfg"].get("logs", False), **(program or {}))
+    prog = dict(LEARNER, **{k: rec["cfg"][k] for k in ("B", "mem", "width")}, kind=rec["cfg"]["kind"], logs=rec["cfg"].get("logs", False), fine=rec["cfg"].get("fine", 0), **(program or {}))
     bench = Bench(steps=steps, seed=seed + 1, nproc=nproc, unit=cost(prog))
     I, me, archive, log = seed_improver(strategy), (rec, prog), [(rec, prog)], []
     r = np.random.default_rng([seed, 91])
@@ -380,7 +388,7 @@ def lineage_job(strategy, start, seed=0, rounds=3, steps=600, program=None, self
     name = f"{strategy}{seed}_{start}"
     log, end = lineage(strategy, start, seed, rounds, steps, self_edit, 1, name, program)
     rec = ckpt(start)["model"]
-    first = dict(LEARNER, **{k: rec["cfg"][k] for k in ("B", "mem", "width")}, kind=rec["cfg"]["kind"], logs=rec["cfg"].get("logs", False), **(program or {}))
+    first = dict(LEARNER, **{k: rec["cfg"][k] for k in ("B", "mem", "width")}, kind=rec["cfg"]["kind"], logs=rec["cfg"].get("logs", False), fine=rec["cfg"].get("fine", 0), **(program or {}))
     bench = Bench(steps=rounds * steps, seed=seed + 5000, nproc=1, unit=cost(first))
     sets = {k: v for k, v in bench.fresh(f"{name}_final").items() if k.startswith("judge_")}
     (anc, m0), = bench.run([(rec, first, rounds * steps, None)], sets)
@@ -400,7 +408,7 @@ def ancestor_job(strategy, start, seed, targets, steps=600):
     par = []
     for t, prog in targets:
         rec = ckpt(t)["model"]
-        par.append((t, (rec, dict(LEARNER, **{k: rec["cfg"][k] for k in ("B", "mem", "width")}, kind=rec["cfg"]["kind"], logs=rec["cfg"].get("logs", False), **prog))))
+        par.append((t, (rec, dict(LEARNER, **{k: rec["cfg"][k] for k in ("B", "mem", "width")}, kind=rec["cfg"]["kind"], logs=rec["cfg"].get("logs", False), fine=rec["cfg"].get("fine", 0), **prog))))
     out = compare_improvers({"improved": end["improver"], "ancestor": seed_improver(strategy), "uniform": seed_improver("uniform")}, par, Bench(steps=steps, seed=seed + 9000, nproc=1), f"anc_{strategy}{seed}_{start}", seed)
     d = [np.array(o["improvers"]["improved"]["gain"]) - np.array(o["improvers"]["ancestor"]["gain"]) for o in out]
     return {"targets": out, "difference": np.concatenate(d).tolist(), "cluster": [o["target"] for o, x in zip(out, d) for _ in x], "dataset": f"rsi_anc_{strategy}{seed}_{start}", "adequate": False}

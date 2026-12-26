@@ -8,7 +8,7 @@ Code: `swm/src/swm2/discovery/`. Runner: `swm/experiments/swm3/discovery/run.py`
 |---|---|---|
 | Worlds, laboratory, judge, scoring, accounting, splits | `core`, `engine_*`, `worlds`, `evaluate`, `episodes`, `records`, `detect`, `audit`, `confirm` | nobody after the freeze; never by a learner or an improver |
 | Learner weights | checkpoints of `neural` | training |
-| Learner program (network size, update kind, losses, practice) | typed values `LEARNER` in `rsi` | the improver, through 18 fixed edit operators |
+| Learner program (network size, update kind, losses, practice) | typed values `LEARNER` in `rsi` | the improver, through 24 fixed edit operators (the learned form, its combination with revision, and the way evidence is read were added on 2026-12-26 before the first recorded lineage) |
 | Improver program (which edit when, how steps are spent) | typed values in `rsi` | the improver itself, through 10 fixed operators |
 | Edit operators, architectures, losses | source code | Claude (engineering, a separate lineage) |
 

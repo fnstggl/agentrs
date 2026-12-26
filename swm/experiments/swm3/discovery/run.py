@@ -139,9 +139,9 @@ def measuring():
     recipe, RS = {"horizon": 24, "rel": 0.5, "lr": 1e-3}, NEURAL + ("rsi", "novel")
     for st in ("learner", "uniform", "racer"):                                                # X.self_improvement: three generations at equal compute; X.improver: does the improver itself get better?
         for q in range(2):
-            J[f"X.self_improvement.{st}.{q}"] = (RSI.lineage_job, (st, "W.solve.s0", q, 3, 400, recipe), {}, RS)
+            J[f"X.self_improvement.{st}.{q}"] = (RSI.lineage_job, (st, "W.solve.s0", q, 3, 600, recipe), {}, RS)
             if st != "uniform":
-                J[f"X.improver.{st}.{q}"] = (RSI.ancestor_job, (st, "W.solve.s0", q, (("W.solve.s1", recipe), ("W.old.s0", recipe), ("unseen.solve.s0", recipe)), 400), {}, RS)
+                J[f"X.improver.{st}.{q}"] = (RSI.ancestor_job, (st, "W.solve.s0", q, (("W.solve.s1", recipe), ("W.old.s0", recipe), ("unseen.solve.s0", recipe)), 600), {}, RS)
     CH = NEURAL + ("chooser", "planner", "neural_agent")
     for q in range(6):
         J[f"V.branches.{q}"] = (CH_.branches, ("W.solve.s0", W.TRAIN_FAMILIES, 3 * q, 3), {}, CH)
