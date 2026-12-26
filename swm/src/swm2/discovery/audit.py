@@ -22,7 +22,7 @@ from . import records as R
 from .neural_jobs import score
 
 ST = ("SUPPORTED", "UNSUPPORTED", "INCONCLUSIVE", "NOT TESTED")
-PRIMARY = ("rwm", "fast", "refine", "tied")
+PRIMARY = ("rwm", "fast", "refine", "revise")
 STILL = 0.03                                                                                 # doubling the steps still gains more than this = training-limited
 
 
