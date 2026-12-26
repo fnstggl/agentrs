@@ -77,6 +77,24 @@ MORE = {"doubt.crucible": "Doubt about the own experience helps in worlds far fr
         "unseen": "An entity nobody measures is found and used", "transfer": "The advantage holds elsewhere", "new_kind": "A few worlds of a law never practised make its later worlds cheaper, without forgetting"}
 
 
+CONTROL = {"experience_new_laws.twin": "the same training with another seed (should show nothing)", "new_kind.wrong_member": "a member that practised another new law (should show little)",
+           "new_kind.forgetting_without_library": "what is lost if the learner itself practises the new law", "transfer.ml.shuffled": "physics weights against the same weights shuffled",
+           "self_improvement.told": "an improver that knows a good change (must succeed)", "self_improvement.small.told": "an improver that knows a good change (must succeed)", "self_improvement.twin": "the ancestor trained again with another seed (should show nothing)",
+           "transfer.untrained": "the untrained architecture against the engineered learner"}                                              # measured to read the claims by; never a claim about the system
+
+
+def against_twin(k, all_):
+    """Claims about experience must also beat a second training with all worlds (added after the confirmation had shown that two such trainings can differ by 0.06; it can only take claims away)."""
+    m = re.match(r"(experience|experience_new_laws)\.(few\d+)\.confirm$", k)
+    q = m and {"experience": "known", "experience_new_laws": "laws"}[m[1]]
+    r = ok({j: all_[j] for j in (f"F.{q}.{m[2]}", f"F.{q}.base1") if j in all_}) if m else {}
+    if len(r) < 2:
+        return None
+    from .confirm import gained
+    a, b = r[f"F.{q}.{m[2]}"], r[f"F.{q}.base1"]
+    return D.boot(gained(b["curve"]) - gained(a["curve"]), by=b["family"])
+
+
 # ---- claims -------------------------------------------------------------------------------------------------------------------------------------
 def claims(all_):
     T, C = {k: v for k, v in ok({k: v for k, v in all_.items() if k.startswith("N.train.")}).items() if not v.get("told")}, []      # privileged diagnosis runs are never evidence
@@ -89,6 +107,13 @@ def claims(all_):
         st, why = verdict([x + slack for x in ci], str(v.get("dataset", "")).startswith("confirm"), v.get("adequate", True))
         if v.get("flags"):
             st, why = "UNSUPPORTED", ", ".join(v["flags"])
+        tw = against_twin(i, all_)
+        if tw and tw[1] <= 0 and st == "SUPPORTED":
+            st, why = "INCONCLUSIVE", f"not beyond a second training with all worlds: {tw[0]:.3f}; {tw[1]:.3f} to {tw[2]:.3f}"
+        ctl = next((x for k, x in CONTROL.items() if i.startswith(k)), None)
+        if ctl:
+            C.append({"id": i, "claim": f"{ctl} [{i}]", "status": "difference" if ci[1] > 0 else "loss" if ci[2] <= 0 else "none", "why": "", "difference": ci, "control": True})
+            return
         add(i, text, st, why or (f"judged as not worse by more than {slack}" if slack else ""), difference=ci)
 
     ev = ok({k: v for k, v in all_.items() if k.startswith("A.evidence.")})
@@ -280,7 +305,9 @@ def text(a):
     L.append("COMPETENCE LADDER")
     L += [f"  {l['level']:>2} {l['status']:<13}{l['text']}" + (f" ({l['why']})" if l.get("why") else "") for l in a["ladder"]]
     L.append("CLAIMS")
-    for c in a["claims"]:
+    for c in sorted(a["claims"], key=lambda c: bool(c.get("control"))):
+        if c.get("control") and "CONTROLS (difference shown or not)" not in L:
+            L.append("CONTROLS (difference shown or not)")
         num = c.get("difference") or c.get("gain") or c.get("error_reduction")
         L.append(f"  {c['status']:<13}{c['claim']}" + (f"  [{num[0]:.3f}; {num[1]:.3f} to {num[2]:.3f}]" if num else "") + (f" ({c['why']})" if c["why"] else ""))
     L.append("TRAINING ADEQUACY")

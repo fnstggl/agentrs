@@ -111,7 +111,8 @@ def confirmed():
     """CONFIRMED.md: every registered contrast on final worlds, whatever its outcome. Positive = the first named is better."""
     from . import audit as A
     from . import detect as D
-    all_ = R.load("X.")
+    every = R.load("")
+    all_ = {k: v for k, v in every.items() if k.startswith("X.")}
     L = ["# Results on the final worlds", "", "Rebuilt from the raw records by `python -m swm2.discovery.tables`. Difference in mean log unexplained error, positive = the first named is better (0.1 is about 10%, 0.7 is half the error), 95% intervals over laws. "
          "*Shown* = lower end above 0, or above the margin named. *Against* = upper end at or below it. Worlds were drawn after the freeze and used once.", ""]
     for head, rows_ in WORDS:
@@ -125,8 +126,13 @@ def confirmed():
                 L.append(f"| {w} | | | | | not measured |")
                 continue
             m, lo, hi = D.boot(r["difference"], by=r["cluster"])
-            slack = A.NOTHING_LOST.get(k, 0.0)
-            L.append(f"| {w} | {m:+.3f} | {lo:+.3f} to {hi:+.3f} | {len(r['difference'])} | {len(set(r['cluster']))} | {'**shown**' if lo + slack > 0 else 'against' if hi + slack <= 0 else 'open'} |")
+            slack, tw, ctl = A.NOTHING_LOST.get(k, 0.0), A.against_twin(f"{k}.confirm", every), any(f"{k}.confirm".startswith(c) or k.startswith(c) for c in A.CONTROL)
+            word = "**shown**" if lo + slack > 0 else "against" if hi + slack <= 0 else "open"
+            if tw and tw[1] <= 0 and "shown" in word:
+                word = f"open: not beyond the second training ({tw[0]:+.3f}, {tw[1]:+.3f} to {tw[2]:+.3f})"
+            if ctl:
+                word = "control: " + ("difference" if lo > 0 else "loss" if hi <= 0 else "none")
+            L.append(f"| {w} | {m:+.3f} | {lo:+.3f} to {hi:+.3f} | {len(r['difference'])} | {len(set(r['cluster']))} | {word} |")
         L.append("")
     open(os.path.join(R.ROOT, "CONFIRMED.md"), "w").write("\n".join(L))
 
