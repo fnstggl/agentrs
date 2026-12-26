@@ -1,8 +1,10 @@
 """Resumable runner. ``python run.py list [pattern]`` or ``python run.py go <pattern> [procs]``. Finished jobs are skipped; delete a record to repeat it."""
 import fnmatch
+import json
 import os
 import sys
 
+from swm2.discovery import doubt as DB
 from swm2.discovery import library as LB
 from swm2.discovery import backward as BW
 from swm2.discovery import diagnostics as D
@@ -134,6 +136,12 @@ def training():
         J[f"LB.{name}.again"] = (LB.again, (start, [f"LB.{name}.a{j}" for j in range(m)], dom), {}, LIB)
         J[f"N.train.LB.{name}"] = (LB.study, (f"LB.{name}", start, [f"LB.{name}.b{j}" for j in range(m)], dom), {"revision": revision}, LIB)
     J["N.train.LB.base"] = (LB.study, ("LB.base", "main.law.s0", [], []), {"revision": "main.calm.s0"}, LIB)       # the declared learner as a library with one member; new kinds of worlds are added to it
+    J["DB.strange"] = (DB.strange, ("dev_final_known", "dev_strange"), {}, NEURAL + ("doubt",))    # DB: doubt about the own experience (F17, designed after the first confirmation showed the failure in Crucible)
+    for ds in ("dev", "dev_new", "nov_other_units", "dev_strange"):
+        J[f"DB.dev.{ds}"] = (DB.study, ("main.calm.s0", ds), {}, NEURAL + ("doubt", "library"))
+    J["DB.dev.mixed_up"] = (DB.study, ("main.calm.s0", "dev_final_known"), {"scramble": "outcomes"}, NEURAL + ("doubt", "library"))
+    if os.path.exists(CF.FREEZE):                                                            # diagnosis on worlds already used by the first confirmation: explains F17, proves nothing
+        J["DB.look.crucible"] = (DB.study, ("main.calm.s0", "confirm_crucible"), {}, NEURAL + ("doubt", "library"))
     J["NK.bank"] = (LB.bank, ("dev_new", W.DEV_COMBOS, 14), {}, LIB)                          # NK: a kind of world the learner has never met gets a member of its own (development: combinations of practised laws)
     for f in W.DEV_COMBOS:
         for n, src in ((32, "start"), (32, "scratch"), (32, "rehearse"), (8, "start"), (128, "start")):
@@ -187,12 +195,12 @@ def measuring():
             J[f"T.sweep.s{q}.{part}"] = (RSI.sweep, (f"T.small.s{q}", q, 8 * part, 8, 250, small), {}, RS)
     J["T.apprentice"] = (RSI.apprentice, ("T.sweep.",), {}, RS)                             # s0, s1, s4 and s5 are never part of its practice
     for q in range(2):
-        J[f"X.improver.small.apprentice.{q}"] = (RSI.experience_job, (q, ((f"T.small.s{q}", small), (f"T.small.s{q + 4}", small)), 1000), {"dataset": f"confirm_rsi_exp{q}_{CF.frozen()[0]['salt']}" if os.path.exists(CF.FREEZE) else None}, RS)
+        J[f"X.improver.small.apprentice.{q}"] = (RSI.experience_job, (q, ((f"T.small.s{q}", small), (f"T.small.s{q + 4}", small)), 1000), {"dataset": f"confirm_rsi_exp{q}_{SALT}" if os.path.exists(CF.FREEZE) else None}, RS)
     for st, edit in (("learner", True), ("uniform", False), ("told", False), ("apprentice", False)):
         for q in range(2):
             J[f"X.self_improvement.small.{st}.{q}"] = (RSI.lineage_job, (st, f"T.small.s{q}", q, 3, 1000, small), {"self_edit": edit}, RS)
             if edit:
-                J[f"X.improver.small.{st}.{q}"] = (RSI.ancestor_job, (st, f"T.small.s{q}", q, ((f"T.small.s{1 - q}", small), (f"T.small.s{q + 4}", small)), 1000), {"dataset": f"confirm_rsi_anc_{st}{q}_{CF.frozen()[0]['salt']}" if os.path.exists(CF.FREEZE) else None}, RS)
+                J[f"X.improver.small.{st}.{q}"] = (RSI.ancestor_job, (st, f"T.small.s{q}", q, ((f"T.small.s{1 - q}", small), (f"T.small.s{q + 4}", small)), 1000), {"dataset": f"confirm_rsi_anc_{st}{q}_{SALT}" if os.path.exists(CF.FREEZE) else None}, RS)
     for q in range(2):
         J[f"T.twin.{q}"] = (RSI.twin_job, (f"T.small.s{q}", q, 3000, small), {}, RS)
     CH = NEURAL + ("chooser", "planner", "neural_agent")
@@ -231,6 +239,9 @@ FIN = NEURAL + ("confirm", "final", "compare")
 CHOOSER = {"value": "V_W.solve.s0.pkl"}
 
 
+SALT = json.load(open(CF.FREEZE))["salt"] if os.path.exists(CF.FREEZE) else ""                # read once: ``CF.frozen`` also checks every hash
+
+
 def final(mode):
     """The one-time measurements after the freeze (mode confirm, jobs F.*), and the same code on development worlds (mode dev, jobs FD.*)."""
     J, F, X = {}, "F" if mode == "confirm" else "FD", "confirm" if mode == "confirm" else "devfinal"
@@ -259,10 +270,10 @@ def final(mode):
         C("transfer.crucible", FI.contrast, ("main", "eng:net", ["crucible"]), {**m, **s3})
         for f in W.HELDOUT_FAMILIES:
             same = [q for q in W.HELDOUT_FAMILIES if W.ENGINE_OF[q] == W.ENGINE_OF[f]]
-            for n_, src in ((32, "start"), (32, "scratch"), (32, "rehearse"), (8, "start"), (128, "start")):
-                J[f"F.new.{f}.{n_}.{src}"] = (LB.new_kind, ("LB.base", f, n_, "confirm_laws", "confirm_known"), {"source": src, "brief": n_ != 32, "other": same[(same.index(f) + 1) % len(same)] if (n_, src) == (32, "start") else None, "split": "confirm", "salt": (CF.frozen()[0]["salt"] if os.path.exists(CF.FREEZE) else "") + "_practice"}, FIN + ("library",))
-            J[f"F.grow.{f}"] = (FI.grown, ("law0", "laws", f), {**m, "n": 12}, FIN + ("grow",))
-        J["F.stream"] = (LB.stream, ("LB.base", W.HELDOUT_FAMILIES, "confirm_laws", "confirm_known"), {"k": 5, "split": "confirm", "salt": (CF.frozen()[0]["salt"] if os.path.exists(CF.FREEZE) else "") + "_practice"}, FIN + ("library",))
+            for n_, src in ((32, "start"), (32, "scratch"), *(((32, "rehearse"), (8, "start"), (128, "start")) if f in W.HELDOUT_FAMILIES[1::2] else ())):      # cut on 2026-12-26 13:50, see PROTOCOL
+                J[f"F.new.{f}.{n_}.{src}"] = (LB.new_kind, ("LB.base", f, n_, "confirm_laws", "confirm_known"), {"source": src, "brief": n_ != 32, "other": same[(same.index(f) + 1) % len(same)] if (n_, src) == (32, "start") else None, "split": "confirm", "salt": SALT + "_practice"}, FIN + ("library",))
+            J[f"F.grown.{f}"] = (FI.grown, ("law0", "laws", f), {**m, "n": 12}, FIN + ("grow",))
+        J["F.stream"] = (LB.stream, ("LB.base", W.HELDOUT_FAMILIES, "confirm_laws", "confirm_known"), {"k": 5, "split": "confirm", "salt": SALT + "_practice"}, FIN + ("library",))
         for name, on in (("unlabelled", "new"), ("unlabelled_known", "known")):
             C(f"new_kind.{name}", LB.stream_claim, ("F.stream", on), {})
         w, a, z = (32, "start", "with"), (32, "start", "alone"), (32, "start", "before")
@@ -270,13 +281,13 @@ def final(mode):
                                ("no_forgetting", w, z, "known"), ("forgetting_without_library", a, z, "known"), ("rehearsal", w, (32, "rehearse", "alone"), "new"), ("rehearsal_known", w, (32, "rehearse", "alone"), "known"),
                                ("wrong_member", w, z, "other")):
             C(f"new_kind.{name}", LB.new_claim, ("F.new.", x, y, on), {})
-        C("representation", FI.grown_claim, ("F.grow.",), {})
+        C("representation", FI.grown_claim, ("F.grown.",), {})
         for q in range(4):
             J[f"F.unseen.{q}"] = (FI.unseen, ("main0", "known"), {**m, "n": 60, "parts": 4, "part": q}, FIN + ("unseen",))
         C("unseen", FI.unseen_claim, ("F.unseen.",), {})
         C("unseen_none", FI.unseen_claim, ("F.unseen.",), {"hidden": 0})
         for st in ("learner", "apprentice", "uniform", "told", "twin"):
-            for q in range(1 if st == "told" else 2):
+            for q in range(1 if st in ("told", "learner") else 2):
                 J[f"F.lineage.{st}.{q}"] = (FI.lineage, (st, q, f"T.small.s{q}"), m, FIN + ("rsi",))
             C(f"self_improvement.{st}", FI.pooled, (f"F.lineage.{st}.",), {})
     J[f"A.evidence.{X}"] = (NE.evidence, ("main.calm.s0", CF.where("known", mode)[0] if mode == "dev" or os.path.exists(CF.FREEZE) else ""), {}, NEURAL)
@@ -325,7 +336,8 @@ def one(j):
 
 if __name__ == "__main__":
     cmd, pat = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else "*")
-    todo = list(dict.fromkeys(j for q in pat.split(",") for j in jobs() if fnmatch.fnmatch(j, q)))      # several patterns = that order
+    ALL = list(jobs())
+    todo = list(dict.fromkeys(j for q in pat.split(",") for j in ALL if fnmatch.fnmatch(j, q)))      # several patterns = that order
     if cmd == "list":
         for j in todo:
             print("done" if R.done(j) else "open", j)
