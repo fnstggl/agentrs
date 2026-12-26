@@ -3,46 +3,46 @@
 Update after every substantial iteration. Read `RESEARCH_DIRECTIVE.md` first. Numbers here are from development data (`dev` worlds of the training families) unless stated.
 No trained learner has been run on held-out, combination, independent, Crucible or ML-confirmation families (one untrained plumbing check on `wake` is disclosed in `PROTOCOL.md`).
 
-_Last update: 2026-12-26, iteration 4 (trainings still running, see "Next experiment")._
+_Last update: 2026-12-26 09:00 UTC, iteration 5._
 
 ## Where we are
 
-Matched evidence = 220 fresh development worlds, the same 10 stored runs for everyone, mean log share of unexplained query variance over the learning curve (lower is better). Long error = error of whole predicted futures after 10 runs (0 perfect, 1 = nothing acts). Whole episodes = own choice of experiments, score J (0 = perfect). One seed unless stated.
+Matched evidence = 220 fresh development worlds, the same 10 stored runs for everyone, mean log share of unexplained query variance over the learning curve (lower is better). Long error = error of whole predicted futures after 10 runs (0 perfect, 1 = nothing acts).
 
 | Learner | Matched evidence | Long error | Note |
 |---|---|---|---|
-| Engineered, trained strengths, 2,400 steps (the bar) | -1.68 | | J -0.41 (66 worlds) |
-| `W.solve.s0`, `.s1`: closed-form belief on learned activations, from scratch | -1.98, -1.96 | 0.376, 0.376 | J -0.37 |
-| `main.solve.s0`: 5,000 more steps | -2.10 | 0.369 | one step still improves, long futures do not |
-| `W.touch.s0`: hidden state multiplies the present | -2.09 | 0.377 | |
-| `W.refine.s0`: learned correction of the closed form | -2.07 | 0.370 | |
-| `W.calm.s0`: `revise`, competing histories | -2.04 | 0.322 | `regime` 1.14 to 0.60, no cost elsewhere |
-| `S.law.s0`: `law`, few hidden numbers behind all effects, frozen activations | -2.23 | 0.361 | equal-step control `S.solve` -2.00 |
-| **`J.law.s0`**: activations and form together, 1,500 steps | **-2.40** | **0.334** | better in all 11 laws; control `J.solve` running |
-| `W.rwm.s0`: recurrent world model, from scratch | -1.74 | 0.418 | |
-| `W.fast.s0`: learned fast weights, from scratch | -1.59 | 0.432 | |
+| Engineered, trained strengths (the bar) | -1.68 | | |
+| `W.fast.s0`, `W.rwm.s0`: learned fast weights, recurrent world model, from scratch | -1.59, -1.74 | 0.43, 0.42 | |
+| `W.solve.s0`: closed-form belief on learned activations | -1.98 | 0.376 | |
+| `J.solve.s0`: 1,500 more steps | -2.04 | 0.371 | control for the next line |
+| `J.law.s0`: activations and a learned form of laws together | -2.40 | 0.334 | |
+| `D.coarse.s0`, `D.fine.s0`: 1,500 more steps; `fine` reads evidence along the path | -2.50, -2.56 | 0.325, 0.330 | |
+| `main.law.s0`, `.s1`: 5,000 more steps | -2.67, -2.66 | 0.324, 0.321 | |
+| `main.calm.s0`: with learned revision of old evidence | -2.69 | 0.276 | `regime` 1.19 to 0.59 |
+| `LB.coarse.s0`: **library** of 12 specialists, kinds found by the learner, from `D.coarse.s0` | -2.65 | 0.309 | -0.153 against its start; equal-compute control running |
+| `LB.main.s0..2`: library on `main.law`, with revision | running | | will be the declared learner |
 
 ## What binds (established by controlled replacement, details in `FAILURE_LEDGER.md`)
 
-1. **F14 The belief treats every effect as its own number.** About a hundred coefficients per world where the laws have 10 to 20 constants. The learned form (`law`) is the largest single gain so far (-0.229, -0.295 to -0.155, against equal training of the old update).
-2. **F12 Evidence is read at the start of a step.** Binding in the level laws once untested effects are filled in. `fine` reads along the measured path and predicts with midpoint steps; training runs (`D.fine` against `D.coarse`).
-3. **F9 Old evidence after a law has changed.** `revise` works; combined with `law` as `whole`.
-4. **F13 Entities that are not measured** (a fifth of the worlds): long error 0.46 against 0.26. No mechanism yet.
-5. **F0 Choice of experiments** is worth about 0.054 of J (privileged one-step planner against random). A chooser trained on the planner's branches ties with the best fixed rule (+0.006, -0.013 to +0.023).
-6. **F10 Growth inside a world** helps only in `gyro`.
+1. **F15 Practice is diluted.** One step of practice helps one kind of world and hardly any other (gradients of the laws are nearly unrelated). Specialists that share a start and are chosen by the evidence of the world remove part of it.
+2. **F14 The belief treated every effect as its own number.** Solved in part by the learned form of laws (largest single gain).
+3. **F13 Entities nobody measures** (a fifth of the worlds). Positing one works: on practice worlds with a hidden body the long error falls by 36% (log 0.45), nothing is posited in worlds without one.
+4. **F9 Old evidence after a law has changed**: learned revision.
+5. **F16 The improver** finds nothing because it starts without experience and tries too few of the possible changes. An improver with practice is being trained.
+6. **F0 Choice of experiments** is worth about 0.054 of J (privileged one-step planner against random), the learned chooser ties with the best fixed rule.
+7. **F10 Growth inside a world** helps only in `gyro`.
 
-What the evidence allows: an observer who knows the form of the law reaches a long error of 0.024 from the same runs, and about 0.46 without any run (`oracle.py`).
+What the evidence allows: an observer who knows the form of the law reaches a long error of 0.024 from the same runs.
 
-Ruled out for the long error: noise, number of runs, weight of futures in the loss, precision floor of the loss, constants that bend the activations.
+Ruled out for the long error: noise, number of runs (40 instead of 10 change little), weight of futures in the loss, precision floor of the loss, constants that bend the activations, optimiser, batch size.
 
 ## Next experiment
 
-1. `N.train.D.fine.s0` against `N.train.D.coarse.s0`; `J.solve.s0`; seeds 1 and 2 of `J.law`, `S.law`.
-2. `main.law` (5,000 steps, described in varied units and frames), then `main.whole`.
-3. A mechanism for unseen entities (F13).
-4. Adequacy grids, ladder levels 0-3, evidence dependence for the final learners; experience curves.
-5. `X.self_improvement.*`, `X.improver.*` with the new operators.
-6. Freeze (`confirm.py`), then fresh and reserved families, once. Then the training laboratory (`mllab.py`).
+1. Library on the three long trainings (`$S/lib.sh`: `LB.main.s*.kinds`, `N.train.LB.main.s*.a*`, `.again`, `.b*`, `N.train.LB.main.s*`) and its equal-compute control `N.train.LB.more`.
+2. New member for an unfamiliar kind of world (does experience with a new law make its later worlds cheaper, without forgetting?).
+3. `T.sweep.*`, `T.apprentice`, `X.self_improvement.small.*`, `X.improver.small.*`.
+4. Adequacy grids `N.train.G.fast.*`, `N.train.G.law.*`, `N.train.G.rwm.lr*`, then `X.experience.*`.
+5. Ladder levels 0-3 of the declared learner, rehearsal `FD.*`, freeze, `F.*`, training laboratory, `L.4` to `L.10`, audit, report.
 
 ## Resume
 

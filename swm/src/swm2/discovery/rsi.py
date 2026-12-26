@@ -63,6 +63,9 @@ def seed_improver(kind="learner"):
     """Starting strategies. ``uniform`` never learns which edits work (control strategy), ``learner`` does, ``racer`` spreads steps over many children first, ``told`` is the positive control."""
     if kind == "told":
         return told_improver()
+    if kind == "apprentice":
+        from . import records as R
+        return pickle.load(open(os.path.join(R.ART, "RSI_apprentice.pkl"), "rb"))
     I = {"name": kind, "table": np.zeros((len(NAMES), len(SYMPTOMS))).tolist(), "n": 3, "temp": 0.5, "rate": 1.0, "rungs": [0.5, 0.5], "combine": 0.0, "margin": 0.0, "self_table": [0.0] * len(SELF_OPS), "generation": 0}
     if kind == "uniform":
         I.update(rate=0.0, temp=9.0)
@@ -420,6 +423,66 @@ def told_improver(edits=("learned_form",)):
     for e in edits:
         I["table"][NAMES.index(e)][0] = 5.0
     return dict(I, temp=0.05, n=2)
+
+
+def program_of(rec, program=None):
+    return dict(LEARNER, **{k: rec["cfg"][k] for k in ("B", "mem", "width")}, kind=rec["cfg"]["kind"], logs=rec["cfg"].get("logs", False), fine=rec["cfg"].get("fine", 0), **(program or {}))
+
+
+def sweep(start, seed, first, n, steps=250, program=None):
+    """Practice for an improver: a short look at ``n`` single edits of one ancestor, and at the ancestor without an edit. What it learned from this is in ``apprentice``."""
+    from .neural_eval import ckpt
+    rec = ckpt(start)["model"]
+    prog, r = program_of(rec, program), np.random.default_rng([seed, 93])
+    bench = Bench(steps=steps, seed=seed + 300, nproc=1, unit=cost(prog))
+    sets = {k: v for k, v in bench.fresh(f"sweep_{start}").items() if not k.startswith("judge_")}
+    s, _ = symptoms(bench.run([(rec, prog, 0, None)], sets)[0][1])
+    edits = [()] + [(e,) for e in NAMES[first:first + n]]
+    progs = [prog if not e else OPS[e[0]](prog, r) for e in edits]
+    m = [per_world(x[1])[0] for x in bench.run([(rec, p, bench.affords(steps, p), None) for p in progs], sets)]
+    return {"start": start, "symptoms": s.tolist(), "steps": steps, "used": bench.used, "unchanged": float(m[0].mean()), "gain": {e[0]: float((m[0] - x).mean()) for e, x in zip(edits[1:], m[1:])}}
+
+
+def _study(rows, passes=60):
+    """The improver's own learning rule, applied to recorded trials until it no longer changes its mind."""
+    I = seed_improver("learner")
+    for _ in range(passes):
+        for s, e, g in rows:
+            I = learn(I, {"symptoms": s, "children": [{"edit": (e,), "gain": g}]})
+    return I
+
+
+def apprentice(prefix, temps=(0.5, 0.2, 0.1, 0.05, 0.02)):
+    """An improver that has practised on other ancestors. How strictly it follows its experience (``temp``) is chosen by what that experience is worth on an ancestor it was not learned from."""
+    from . import records as R
+    rows = {}
+    for v in R.load(prefix).values():
+        v = v["result"]
+        rows.setdefault(v["start"], []).extend((v["symptoms"], e, g) for e, g in v["gain"].items())
+    worth = {t: [] for t in temps}
+    for out in rows:
+        I = _study([q for k, z in rows.items() if k != out for q in z])
+        s, g = np.array(rows[out][0][0]), {e: x for _, e, x in rows[out]}
+        v = np.array(I["table"]) @ s / np.sqrt(len(s))
+        for t in temps:
+            p = np.exp((v - v.max()) / t)
+            worth[t].append(float(sum(a * g.get(e, 0.0) for a, e in zip(p / p.sum(), NAMES))))
+    best = max(temps, key=lambda t: np.mean(worth[t]))
+    I = dict(_study([q for z in rows.values() for q in z]), temp=best, name="apprentice")
+    pickle.dump(I, open(os.path.join(R.ART, "RSI_apprentice.pkl"), "wb"))
+    s = np.mean([z[0][0] for z in rows.values()], 0)
+    v = np.array(I["table"]) @ s / np.sqrt(len(s))
+    return {"temp": best, "worth_on_the_other_ancestor": {str(k): x for k, x in worth.items()}, "trials": {k: {e: g for _, e, g in z} for k, z in rows.items()}, "expects": {e: round(float(x), 3) for e, x in sorted(zip(NAMES, v), key=lambda q: -q[1])}}
+
+
+def experience_job(seed, targets, steps=1000, dataset=None):
+    """The improver with experience against the same improver without: who makes the better child from the same parents at equal compute? The compute of the practice is reported in ``sweep``."""
+    from .neural_eval import ckpt
+    par = [(t, (rec, program_of(rec, prog))) for t, prog in targets for rec in (ckpt(t)["model"],)]
+    name = dataset or f"rsi_experience{seed}"
+    out = compare_improvers({"apprentice": seed_improver("apprentice"), "blank": seed_improver("learner"), "uniform": seed_improver("uniform"), "told": told_improver()}, par, Bench(steps=steps, seed=seed + 9500, nproc=1), name, seed)
+    d = [np.array(o["improvers"]["apprentice"]["gain"]) - np.array(o["improvers"]["blank"]["gain"]) for o in out]
+    return {"targets": out, "difference": np.concatenate(d).tolist(), "cluster": [o["target"] + ":" + str(c) for o in out for c in o["improvers"]["blank"]["cluster"]], "dataset": name, "adequate": False}
 
 
 def ancestor_job(strategy, start, seed, targets, steps=600, dataset=None):

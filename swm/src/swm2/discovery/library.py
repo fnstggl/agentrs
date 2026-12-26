@@ -42,21 +42,24 @@ class Library:
         """[len(ks), W, members]: mean log unexplained share of runs left out, from the first k runs only. After one run: how well the member's expectation before any run foresaw it."""
         W, K = runs["y"].shape[:2]
         out = torch.full((len(ks), W, len(self.members)), float("inf"))
-        count = self.counted(runs, dt, ks)
+        count, use, ask, at = self.counted(runs, dt, ks), [], [], []
+        for i, k in enumerate(ks):
+            for f in range(min(self.folds, k)):
+                b = torch.zeros(W, K)
+                b[:, f:k:self.folds] = count[i][:, f:k:self.folds]
+                use.append(count[i] - b)
+                ask.append(b)
+                at.append(i)
+        if not at:
+            return torch.where(torch.isinf(out), out, 0.0) if not self.able(runs) else out.index_fill(2, torch.tensor(self.able(runs)), 0.0)
+        use, ask, at = torch.stack(use), torch.stack(ask), torch.tensor(at)
+        share = torch.zeros(len(ks)).index_add(0, at, torch.ones(len(at))).clamp(min=1)
         for j in self.able(runs):
-            m, out[:, :, j] = self.members[j], 0.0
+            m = self.members[j]
             q = m.statistics(runs, dt)
-            for i, k in enumerate(ks):
-                if k == 0:
-                    continue
-                e = []
-                for f in range(min(self.folds, k)):
-                    a, b = count[i].clone(), torch.zeros(W, K)
-                    b[:, f:k:self.folds] = a[:, f:k:self.folds]
-                    a[:, f:k:self.folds] = 0
-                    has = b.sum(1) > 1e-3
-                    e.append(torch.where(has, torch.log(m.missed(q, m.settle(q, a), b) + 1e-3), torch.zeros(W)))
-                out[i, :, j] = torch.stack(e).mean(0)
+            e = torch.log(m.missed_many(q, m.settle_many(q, use), ask) + 1e-3)
+            e = torch.where(ask.sum(2) > 1e-3, e, torch.zeros_like(e))
+            out[:, :, j] = torch.zeros(len(ks), W).index_add(0, at, e) / share[:, None]
         return out
 
     # A table of a library has one block of coefficients per member, and only the block of the member that speaks is filled. So whoever carries tables around need not know about members.
@@ -259,3 +262,88 @@ def again(start, tags, domains, dataset="train", bs=40):
             gap += (e[:, 0] - e[:, 1:].min(-1)[0]).tolist()
         at[str(q)] = out
     return {"start": start, "dataset": dataset, "member": at, "domains": list(domains), "law_of_each_kind": _laws(G, at), "gain_of_the_best_specialist": float(np.mean(gap))}
+
+
+# ---- a kind of world the learner has never met ------------------------------------------------------------------------------------------------------------
+def _practice(law, n, split, salt):
+    from . import episodes as EP
+    out, i = [], 0
+    while len(out) < n and i < 3 * n:
+        r = EP.episode((split, law, i, salt, 0), 10, 4)[0]
+        i += 1
+        if r is not None:
+            out.append(r)
+    return EP.groups(out)
+
+
+def _some(G, keep):
+    out = {}
+    for k, g in G.items():
+        ix = np.flatnonzero(keep(g))
+        if len(ix):
+            out[k] = {a: (v[ix] if isinstance(v, np.ndarray) else ([v[i] for i in ix] if isinstance(v, list) and len(v) == len(g["n"]) else v)) for a, v in g.items()}
+    return out
+
+
+def new_kind(tag, law, n, dataset, known, steps=200, source="start", seed=0, split="dev4", salt="practice", lr=1.5e-3, every=5):
+    """The learner meets ``n`` practice worlds of an unfamiliar law and adds one member for them. ``source``: "start" = the new member begins as the shared start (all earlier experience), "scratch" = from
+    random weights with the same practice. Measured on other worlds of this law, and on every ``every``-th familiar world (forgetting): the library before, with the new member (evidence chooses),
+    and the new member alone, which is what a learner without a library would have become."""
+    from .neural_eval import ckpt, data
+    torch.set_num_threads(1)
+    lib = ckpt(tag)["model"]
+    first = lib["library"][0]
+    m = N.Learner(**dict(first["cfg"], kind="law", seed=seed + 40))
+    if source == "start":
+        N.adopt(m, first)
+    P = _practice(law, n, split, salt)
+    N.train(m, P, steps, lr=lr, seed=seed, warmup=30, horizon=25, rel=0.5)
+    rec = {"cfg": dict(m.cfg, kind=first["cfg"]["kind"]), "state": {**first["state"], **N.save(m)["state"]}}
+    more = dict(lib, library=[*lib["library"], rec], names=[*lib["names"], f"new:{law}"], domains=[*lib["domains"], next(iter(P.values()))["kind"]])
+    T, count = _some(data(dataset), lambda g: g["family"] == law), [0]
+
+    def nth(g):
+        i = np.arange(count[0], count[0] + len(g["n"]))
+        count[0] += len(g["n"])
+        return i % every == 0
+    F = _some(data(known), nth)
+    out = {"tag": tag, "law": law, "n": n, "steps": steps, "source": source, "dataset": dataset, "practice_worlds": int(sum(len(g["n"]) for g in P.values()))}
+    for name, r in (("before", lib), ("with", more), ("alone", rec)):
+        L = N.load(r)
+        for q, G in (("new", T), ("known", F)):
+            f, c = N.curves(L, G)
+            z = {"family": f.tolist(), "curve": np.round(c, 5).tolist()}
+            if name == "with":
+                last = [L.evidence(b["runs"], b["dt"], [3, 10]).argmin(-1).T.tolist() for g in G.values() for i in range(0, len(g["n"]), 20) for b in [N.batch(g, np.arange(i, min(i + 20, len(g["n"]))))]]
+                z["new_member_speaks_after_3_and_10_runs"] = np.mean([[a == len(L.members) - 1 for a in x] for b in last for x in b], 0).round(3).tolist()
+            if q == "new":
+                z["futures"] = np.round(N.futures(L, G)[1], 5).tolist()
+            out[f"{name}.{q}"] = z
+    return out
+
+
+def bank(name, laws, each, split="dev4", salt="newkind"):
+    """Test worlds of unfamiliar laws for development (the final ones come from ``confirm.build``)."""
+    import os
+    import pickle
+    from . import episodes as EP
+    from . import records as R
+    r = [x for f in laws for i in range(each) if (x := EP.episode((split, f, i, salt, 0), 10, 4)[0]) is not None]
+    pickle.dump(EP.groups(r), open(os.path.join(R.ART, f"ep_{name}.pkl"), "wb"), protocol=5)
+    return {"dataset": name, "worlds": len(r)}
+
+
+def new_claim(prefix, a, b, on="new"):
+    """Per world, positive = a better than b. a, b: (n, source, "before" | "with" | "alone")."""
+    from . import records as R
+    s = lambda c: np.log(np.asarray(c)[:, 1:] + 0.01).mean(1)
+    rec = {(v["result"]["law"], v["result"]["n"], v["result"]["source"]): v["result"] for v in R.load(prefix).values() if "result" in v}
+    d, c = [], []
+    for law in sorted({k[0] for k in rec}):
+        x, y = (rec.get((law, n, src)) for n, src, _ in (a, b))
+        if x and y:
+            u, v = x[f"{a[2]}.{on}"], y[f"{b[2]}.{on}"]
+            d += (s(v["curve"]) - s(u["curve"])).tolist()
+            c += [law] * len(u["family"]) if on == "new" else u["family"]
+    ds = next(iter(rec.values()))["dataset"]
+    return {"difference": np.round(d, 5).tolist(), "cluster": c, "dataset": ds, "a": list(a), "b": list(b), "on": on}

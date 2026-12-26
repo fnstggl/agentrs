@@ -73,7 +73,7 @@ def adequacy(T):
 
 MORE = {"mechanism": "The mechanism helps against the same learner without it", "beats": "The declared learner learns worlds from the same evidence better than the strongest engineered learner",
         "experience_new_laws": "More previous worlds make worlds with laws never practised cheaper to learn", "episodes": "Whole episodes with own choice of experiments: better than the engineered learner",
-        "unseen": "An entity nobody measures is found and used", "transfer": "The advantage holds elsewhere"}
+        "unseen": "An entity nobody measures is found and used", "transfer": "The advantage holds elsewhere", "new_kind": "A few worlds of a law never practised make its later worlds cheaper, without forgetting"}
 
 
 # ---- claims -------------------------------------------------------------------------------------------------------------------------------------

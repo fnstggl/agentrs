@@ -23,7 +23,7 @@ from .neural_eval import ckpt, data
 from .neural_jobs import score
 
 FREEZE = os.path.join(R.ROOT, "FREEZE.json")
-CODE = ("neural", "neural_agent", "neural_eval", "neural_jobs", "grow", "compare", "confirm", "worlds", "episodes", "evaluate", "learner", "reference", "updaters", "detect", "audit", "engine_bodies",
+CODE = ("neural", "neural_agent", "neural_eval", "neural_jobs", "grow", "compare", "confirm", "worlds", "episodes", "evaluate", "learner", "reference", "updaters", "detect", "audit", "library", "engine_bodies",
         "engine_fields", "engine_reactions", "engine_coupled", "engine_crucible", "engine_train")
 SETS = {"known": (W.TRAIN_FAMILIES, 220), "combos": (W.COMBO_FAMILIES, 80), "laws": (W.HELDOUT_FAMILIES, 160), "simulators": (W.INDEPENDENT_FAMILIES, 90), "crucible": (W.CRUCIBLE_FAMILIES, 80)}
 REHEARSAL = {"known": (W.TRAIN_FAMILIES, 44), "combos": (W.DEV_COMBOS, 16)}

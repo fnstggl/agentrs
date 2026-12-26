@@ -885,6 +885,29 @@ class Learner(nn.Module):
         st = f(self.fast, st, (G / v(n, 3), b / v(n, 2) / v(s, 2), n, yy / v(n, 1) / v(s, 1) ** 2), None, live)
         return self.fast.coef(st) * live[..., None] * v(s, 3)
 
+    def settle_many(self, q, A):
+        """``settle`` for many weightings at once, A [F,W,K] -> [F,W,N,S,B]. One batch of F*W solves instead of F passes."""
+        F, W, _ = A.shape
+        G, b, yy, n = (torch.einsum("fwk,wk...->fw...", A, q[k]).flatten(0, 1) for k in ("G", "b", "yy", "n"))
+        s = torch.sqrt(yy.sum(1) / torch.einsum("fwk,wk->fw", A, q["rows"]).flatten().clamp(min=1) + 1e-8)
+        n = n.clamp(min=1)
+        live = (torch.einsum("fwk,wk...->fw...", (A > 0).to(b.dtype), q["live"]).flatten(0, 1) > 0).to(b.dtype)
+        v = lambda x, k: x.view((-1,) + (1,) * k)
+        st = self.fast.init(F * W, *q["form"][1:], q["ty"])
+        f = Law.forward if isinstance(self.fast, (Law, Whole)) else Solve.forward
+        st = f(self.fast, st, (G / v(n, 3), b / v(n, 2) / v(s, 2), n, yy / v(n, 1) / v(s, 1) ** 2), None, live)
+        c = self.fast.coef(st) * live[..., None] * v(s, 3)
+        return c.view((F, W) + c.shape[1:])
+
+    @staticmethod
+    def missed_many(q, c, A):
+        """``missed`` for many beliefs c [F,W,N,S,B], each asked about the runs with weights A [F,W,K]."""
+        z = c.flatten(3)
+        G, b = (torch.einsum("fwk,wk...->fw...", A, q[k]) for k in ("G", "b"))
+        yy = torch.einsum("fwk,wk->fw", A, q["yy"].sum(2))
+        e = yy - 2 * (z * b).sum((2, 3)) + torch.einsum("fwnp,fwnpq,fwnq->fw", z, G, z)
+        return e / (yy + 1e-9)
+
     @staticmethod
     def missed(q, c, a):
         """Share of the measured changes in the runs with weights a [W,K] that coefficients c leave unexplained."""
