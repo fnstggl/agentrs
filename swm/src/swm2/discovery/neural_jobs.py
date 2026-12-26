@@ -35,7 +35,7 @@ def constants(G, V, names, families=None):
     return [{k: np.nan_to_num((v - m) / s).clip(-4, 4).astype(np.float32) for k, v in H.items()} for H in (A, B)]
 
 
-def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", valid="dev", init=None, freeze=(), families=None, K=(4, 8), bs=12, units=0.0, frame=0.0, horizon=0, weight=1.0, rel=0.0, hint=0.0, often=(), times=4, also=None, plan=None, told=(), floor=0.01, turn=0.0, **cfg):
+def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", valid="dev", init=None, freeze=(), families=None, K=(4, 8), bs=12, units=0.0, frame=0.0, horizon=0, weight=1.0, rel=0.0, hint=0.0, often=(), times=4, also=None, plan=None, told=(), floor=0.01, turn=0.0, only=None, **cfg):
     G, V = data(dataset), data(valid)
     if told:                                                                                 # privileged diagnosis only: true constants of the world bend the activations
         cg, cv = constants(G, V, told, families)
@@ -44,7 +44,12 @@ def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", 
     if families:
         G = {k: {a: (v[np.isin(g["family"], families)] if isinstance(v, np.ndarray) else v) for a, v in g.items()} for k, g in G.items()}
         G = {k: g for k, g in G.items() if len(g["n"])}
-    ix = subset(G, worlds)
+    if only:                                                                                 # (job, j): the worlds that ``library.kinds`` or ``library.again`` gave to member j
+        at = R.load(only[0])[only[0]]["result"]["member"]
+        ix = {k: np.flatnonzero(np.array(at[str(k)]) == only[1]) for k in G if str(k) in at}
+        ix = {k: v for k, v in ix.items() if len(v)}
+    else:
+        ix = subset(G, worlds)
     G = {k: G[k] for k in ix}
     if often:                                                                                # some laws are practised ``times`` as often
         ix = {k: np.concatenate([v] + [v[np.isin(G[k]["family"][v], often)]] * (times - 1)) for k, v in ix.items()}
@@ -76,7 +81,7 @@ def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", 
     move = {k: float((v - p0[k]).norm() / (p0[k].norm() + 1e-9)) for k, v in m.state_dict().items()}
     return {"tag": tag, "kind": kind, "cfg": m.cfg, "steps": steps, "lr": lr, "families": families, "often": list(often), "worlds": int(sum(len(np.unique(v)) for v in ix.values())), "seed": seed, "parameters": sum(p.numel() for p in m.parameters()),
             "valid": valid, "order": "stored", "family": fam.tolist(), "curve": np.round(cur, 5).tolist(), "futures_after": [1, 3, 6, 10], "futures": np.round(fut, 5).tolist(), "horizon": horizon, "rel": rel, "hint": hint, "floor": floor, "turn": turn, "train_family": ftr.tolist(), "train_curve": np.round(ctr, 5).tolist(), "log": diag,
-            "init": init, "also": also, "told": list(told), "plan": plan, "practised": P and P.seen, "middle": np.round(middle[0], 5).tolist() if middle else None, "adopted": took, "frozen": list(freeze), "loss": np.round(np.array(hist)[:: max(1, len(hist) // 200)], 4).tolist(), "relative_parameter_change": move}
+            "init": init, "only": only and list(only), "also": also, "told": list(told), "plan": plan, "practised": P and P.seen, "middle": np.round(middle[0], 5).tolist() if middle else None, "adopted": took, "frozen": list(freeze), "loss": np.round(np.array(hist)[:: max(1, len(hist) // 200)], 4).tolist(), "relative_parameter_change": move}
 
 
 def score(curve):

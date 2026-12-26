@@ -815,6 +815,14 @@ class Learner(nn.Module):
         live = torch.zeros(L * N * S).index_fill(0, pos, 1.0)
         return out.view(L, N, S, T * C, B).transpose(2, 3), live.view(L, N, S), ty
 
+    def before(self, N, S, ty):
+        """Coefficients [1,N,S,B] before any run of a world."""
+        return self.fast.coef(self.fast.init(1, N, S, ty))
+
+    def speaker(self, runs, dt):
+        """The learner that speaks for this world (a library of learners chooses one of its members)."""
+        return self
+
     @torch.no_grad()
     def bent(self, runs, dt, z0=None, steps=None):
         """The numbers of each world [W,Z] that let the closed form explain these runs best. For given numbers the best coefficients follow exactly, so only the numbers are searched:
@@ -1465,6 +1473,9 @@ def save(model):
 
 
 def load(rec):
+    if "library" in rec:
+        from .library import unpack
+        return unpack(rec)
     m = Learner(**rec["cfg"])
     m.load_state_dict({k: torch.tensor(v) for k, v in rec["state"].items()})
     return m

@@ -104,6 +104,13 @@ def unseen(tag_role, name="known", mode="confirm", given=None, n=60, parts=1, pa
     return U.study(t, CF.where(name, mode)[0], "kin", 0, n, part=part, parts=parts)
 
 
+def unseen_claim(prefix, hidden=1):
+    """``hidden`` = 0: worlds in which nothing is hidden, where positing must cost nothing."""
+    from . import unseen as U
+    c = U.claim(U.joined(prefix), hidden)
+    return dict(c, random_place_gain=float(np.mean(c["misplaced"])), flags=["an entity at a random place helps as much"] if hidden and np.mean(c["misplaced"]) >= np.mean(c["difference"]) else [])
+
+
 def grown(role, name, family, n=16, mode="confirm", given=None, start="SP2_trail-release.pkl", steps=8):
     """New activations grown inside an unfamiliar world, on top of the frozen learner; removal gives the frozen learner back exactly."""
     from . import grow as G

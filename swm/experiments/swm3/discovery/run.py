@@ -3,6 +3,7 @@ import fnmatch
 import os
 import sys
 
+from swm2.discovery import library as LB
 from swm2.discovery import backward as BW
 from swm2.discovery import diagnostics as D
 from swm2.discovery import neural_eval as NE
@@ -72,6 +73,7 @@ def training():
             add(f"G.{k}.size{d}", k, D=d, width=d, **base)
         for lr in (7e-4, 5e-3):
             add(f"G.{k}.lr{lr:g}", k, lr=lr, **base)
+    add("G.law.steps2500", "law", **dict(base, steps=2500))
     add("G.solve.nomem", "solve", mem=0, **base)                                              # same number of activations, no hidden state
     # S: only the update is learned, on the frozen activations of one trained learner (staged training); ``refine`` also gets its own adequacy study
     st = dict(init="W.solve.s0", freeze=("slow.",), steps=1000, lr=2e-3, B=24, mem=8, **recipe)
@@ -110,7 +112,7 @@ def training():
         add(f"O.{n}", "law", **{**dict(init="J.law.s0", steps=600, lr=1.5e-3, seed=70, B=24, mem=8, **recipe), **kw})
     for s in range(4):                                                                        # T: small learners as starting points for self-improvement (a fifth of the cost per step)
         add(f"T.small.s{s}", "solve", seed=s, steps=1500, lr=3e-3, horizon=12, rel=0.5, logs="wide", B=12, mem=4, width=24)
-    for f in ("contact", "valve", "power"):                                                    # O.only: do the laws compete for shared capacity? the same start practises one law alone
+    for f in W.TRAIN_FAMILIES:                                                                  # O.only: do the laws compete for shared capacity? the same start practises one law alone
         add(f"O.only.{f}", "law", init="D.coarse.s0", families=(f,), steps=400, lr=1.5e-3, seed=71, B=24, mem=8, **recipe)
     add("O.all", "law", init="D.coarse.s0", steps=400, lr=1.5e-3, seed=71, B=24, mem=8, **recipe)
     add("O.wide", "law", init="D.coarse.s0", steps=400, lr=1.5e-3, seed=71, B=40, mem=12, width=96, **recipe)      # more room for all laws, same steps (about three times the compute)
@@ -121,6 +123,18 @@ def training():
         for n, a, fi in (("S.whole", f"S.law.s{s}", 0), ("D.whole", f"D.fine.s{s}", 2), ("main.whole", f"main.law.s{s}", 2)):
             add(f"{n}.s{s}", "whole", init=a, also="W.calm.s0", steps=600, often=("regime", "cut"), lr=3e-3, seed=80 + s, fine=fi, **rev)
             add(f"{n.split('.')[0]}.calm.s{s}", "whole", init=f"{n}.s{s}", steps=400, lr=2e-3, seed=90 + s, fine=fi, **rev)      # then the ordinary mixture, as W.calm after W.revise
+    LIB = NEURAL + ("library",)
+    for name, start, a, b, revision, kw in (("coarse.s0", "D.coarse.s0", 150, 250, None, dict(lr=1.5e-3)),):        # LB: a library of specialised activations, kinds found by the learner itself (F15)
+        m, dom = 12, ["kin"] * 6 + ["lvl"] * 6
+        mem = {**dict(B=24, mem=8, **recipe), **kw}
+        J[f"LB.{name}.kinds"] = (LB.kinds, (start,), {}, LIB)
+        for j in range(m):
+            add(f"LB.{name}.a{j}", "law", init=start, only=(f"LB.{name}.kinds", j), steps=a, seed=100 + j, **mem)
+            add(f"LB.{name}.b{j}", "law", init=f"LB.{name}.a{j}", only=(f"LB.{name}.again", j), steps=b, seed=200 + j, **mem)
+        J[f"LB.{name}.again"] = (LB.again, (start, [f"LB.{name}.a{j}" for j in range(m)], dom), {}, LIB)
+        J[f"N.train.LB.{name}"] = (LB.study, (f"LB.{name}", start, [f"LB.{name}.b{j}" for j in range(m)], dom), {"revision": revision}, LIB)
+    J["N.train.LB.told"] = (LB.study, ("LB.told", "D.coarse.s0", [f"O.only.{f}" for f in W.TRAIN_FAMILIES], ["kin"] * 6 + ["lvl"] * 5), {}, LIB)       # kinds given by the names of the laws: privileged comparison
+    add("LB.more", "law", init="D.coarse.s0", steps=4800, lr=1.5e-3, seed=71, B=24, mem=8, **recipe)      # the same compute spent on the shared mixture
     for q in CU.PLANS:                                                                        # K: order and shares of the practised laws; same steps, same worlds
         add(f"K.solve.{q}", "solve", steps=1200, plan=q, **recipe)
     for f, names in (("power", ("n",)), ("contact", ("n", "rc")), ("valve", ("hi", "lo")), ("screened", ("n", "lam"))):      # U: is a weak law weak because its nonlinear constants cannot be learned inside a world?
@@ -236,6 +250,8 @@ def final(mode):
         C("representation", FI.grown_claim, ("F.grow.",), {})
         for q in range(4):
             J[f"F.unseen.{q}"] = (FI.unseen, ("main0", "known"), {**m, "n": 60, "parts": 4, "part": q}, FIN + ("unseen",))
+        C("unseen", FI.unseen_claim, ("F.unseen.",), {})
+        C("unseen_none", FI.unseen_claim, ("F.unseen.",), {"hidden": 0})
         for st in ("learner", "racer", "uniform", "told", "twin"):
             for q in range(2):
                 J[f"F.lineage.{st}.{q}"] = (FI.lineage, (st, q, f"T.small.s{q}"), m, FIN + ("rsi",))

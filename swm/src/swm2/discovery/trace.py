@@ -67,7 +67,7 @@ class Recorder(NeuralAgent):
             r["per_price_rank"] = int((d / np.array([x["price"] for x in self.last[0]]) > d[i] / a["price"]).sum()) + 1
         old = self.table[-1]
         self.absorb(a, tr)
-        if self.m.kind in ("revise", "whole") and hasattr(self.m.fast, "counted"):
+        if self.m.kind in ("revise", "whole", "library") and hasattr(self.m.fast, "counted"):
             r["weight_of_every_run_afterwards"] = [round(float(v), 2) for v in self.m.fast.counted[0]]
         r["belief_change"] = round(float((self.table[-1] - old).norm() / (self.table[-1].norm() + 1e-9)), 3)
         self.log.append(r)
@@ -88,8 +88,11 @@ def world(tag, key, select="fixed", seed=0):
         e.append(err())
         ag.log[-1]["error_on_new_interventions"] = e[-1]
     out = {"tag": tag, "key": list(key), "law_shown_to_reader_only": w.family, "entities_seen": w.N, "entities_really": w.N_all, "error_before": e[0], "runs": ag.log}
-    if m.kind in ("law", "whole") and len(ag.runs) >= 3:
+    if m.kind in ("law", "whole", "library") and len(ag.runs) >= 3:
         ev = {q: torch.stack([torch.tensor(r[q], dtype=torch.float32) for r in ag.runs])[None] for q in ARR}
+        if m.kind == "library":
+            out["specialist_that_spoke_after_every_run"] = [m.names[int(m.speaks(t)[0])] for t in ag.table]
+            m = m.speaker(ev, ag.dt)
         f = U.posit(m, ev, ag.dt)
         out["asked_for_a_missing_entity"] = {"log_error_on_left_out_runs_without_and_with": [round(f["before"], 3), round(f["after"], 3)], "kept": bool(f["kept"]), "start_found": np.round(f["start"].tolist(), 2).tolist()}
         if w.kind == "kin" and w.N_all > w.N:

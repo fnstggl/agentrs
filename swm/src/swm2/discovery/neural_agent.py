@@ -39,8 +39,7 @@ class NeuralAgent:
             t[torch.arange(N), torch.arange(N)] = 0
             t[:, N:N + self.spec["M"]] = 2
             t[:, -1] = 3
-            c = self.m.fast.coef(self.m.fast.init(1, N, S, t))
-            return c
+            return self.m.before(N, S, t)
         r = {k: torch.stack([torch.stack([torch.tensor(self.runs[i][k], dtype=torch.float32) for i in ix]) for ix in idx]) for k in ARR}
         c, s, _ = self.m.adapt(r, self.dt.repeat(len(idx)))[-1]
         return c * s.view(-1, 1, 1, 1)

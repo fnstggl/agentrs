@@ -23,7 +23,7 @@ from .neural_jobs import score
 
 ST = ("SUPPORTED", "UNSUPPORTED", "INCONCLUSIVE", "NOT TESTED")
 PRIMARY = ("rwm", "fast", "law")                                                             # three different ways to turn evidence into a belief, each trained from random weights
-BUILT_ON = {"whole": "law"}                                                                   # learned revision on top of a trained ``law``; its training adequacy is that of the learner it extends
+BUILT_ON = {"whole": "law", "library": "law"}                                                                   # learned revision on top of a trained ``law``; its training adequacy is that of the learner it extends
 STILL = 0.03                                                                                 # doubling the steps still gains more than this = training-limited
 
 
@@ -71,11 +71,23 @@ def adequacy(T):
     return out
 
 
+MORE = {"mechanism": "The mechanism helps against the same learner without it", "beats": "The declared learner learns worlds from the same evidence better than the strongest engineered learner",
+        "experience_new_laws": "More previous worlds make worlds with laws never practised cheaper to learn", "episodes": "Whole episodes with own choice of experiments: better than the engineered learner",
+        "unseen": "An entity nobody measures is found and used", "transfer": "The advantage holds elsewhere"}
+
+
 # ---- claims -------------------------------------------------------------------------------------------------------------------------------------
 def claims(all_):
     T, C = {k: v for k, v in ok({k: v for k, v in all_.items() if k.startswith("N.train.")}).items() if not v.get("told")}, []      # privileged diagnosis runs are never evidence
     ad = adequacy(T)
     add = lambda i, text, st, why="", **num: C.append({"id": i, "claim": text, "status": st, "why": why, **num})
+
+    def one(i, text, v):
+        ci = D.boot(v["difference"], by=v.get("cluster"))
+        st, why = verdict(ci, str(v.get("dataset", "")).startswith("confirm"), v.get("adequate", True))
+        if v.get("flags"):
+            st, why = "UNSUPPORTED", ", ".join(v["flags"])
+        add(i, text, st, why, difference=ci)
 
     ev = ok({k: v for k, v in all_.items() if k.startswith("A.evidence.")})
     for kind in (*PRIMARY, *BUILT_ON):
@@ -165,13 +177,14 @@ def claims(all_):
         r = ok({k: v for k, v in all_.items() if k.startswith(f"X.{i}.")})
         if not r:
             add(i, text, "NOT TESTED")
-        else:
-            v = sorted(r.values(), key=lambda q: str(q.get("dataset", "")).startswith("confirm"))[-1]
-            ci = D.boot(v["difference"], by=v.get("cluster"))
-            st, why = verdict(ci, str(v.get("dataset", "")).startswith("confirm"), v.get("adequate", True))
-            if v.get("flags"):
-                st, why = "UNSUPPORTED", ", ".join(v["flags"])
-            add(i, text, st, why, difference=ci)
+            continue
+        final = {k: v for k, v in r.items() if str(v.get("dataset", "")).startswith("confirm")}
+        for k, v in (final or dict([list(r.items())[-1]])).items():                            # every confirmation record is shown, none is picked; before the confirmation the newest development record
+            one(k[2:], f"{text} [{k[len(i) + 3:]}]", v)
+    seen = {c["id"] for c in C}
+    for k, v in ok({k: v for k, v in all_.items() if k.startswith("X.")}).items():            # everything else that was measured after the freeze
+        if k[2:] not in seen and str(v.get("dataset", "")).startswith("confirm") and "difference" in v:
+            one(k[2:], f"{MORE.get(k.split('.')[1], 'Contrast')} [{k[2:]}]", v)
     return C, ad
 
 

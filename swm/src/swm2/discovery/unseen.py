@@ -173,7 +173,7 @@ def study(tag, dataset, kind="kin", first=0, n=20, families=None, seed=0, parts=
     from . import worlds as W
     from .neural_eval import ckpt, data
     torch.set_num_threads(1)
-    m, out = N.load(ckpt(tag)["model"]), []
+    all_, out = N.load(ckpt(tag)["model"]), []
     r = np.random.default_rng([seed, 5])
     for g in data(dataset).values():
         if g["kind"] != kind or "train" in set(g["family"]):
@@ -184,6 +184,7 @@ def study(tag, dataset, kind="kin", first=0, n=20, families=None, seed=0, parts=
         rest = [i for i in ok if ws[i].N_all == ws[i].N]
         for i in (hid[first:first + n] + rest[first:first + n])[part::parts]:
             w, b = ws[i], N.batch(g, np.array([i]))
+            m = all_.speaker(b["runs"], b["dt"])
             f = posit(m, b["runs"], b["dt"])
             q = {a: v[:, int(b["after"][0, -1])] for a, v in b["q"].items()}
             T = q["u"].shape[2]
