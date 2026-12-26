@@ -78,6 +78,7 @@ def training():
             add(f"W.{k}.s{s}", k, seed=s, steps=2500, horizon=25, rel=0.5, logs="wide", B=24, mem=8)
         add(f"W.recall.s{s}", "recall", init=f"W.solve.s{s}", freeze=("slow.",), steps=600, lr=5e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
         add(f"W.recall4.s{s}", "recall", init=f"W.solve.s{s}", freeze=("slow.",), steps=600, often=("regime", "cut"), lr=5e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
+        add(f"W.revise.s{s}", "revise", init=f"W.solve.s{s}", freeze=("slow.",), steps=600, often=("regime", "cut"), lr=5e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
         add(f"W.refine.s{s}", "refine", init=f"W.solve.s{s}", freeze=("slow.",), steps=1000, lr=2e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
         add(f"main.solve.s{s}", "solve", init=f"W.solve.s{s}", steps=5000, lr=2e-3, units=0.4, frame=0.5, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=10 + s)      # was still improving: twice the training again
         add(f"main.recall.s{s}", "recall", init=f"main.solve.s{s}", freeze=("slow.",), steps=600, units=0.4, frame=0.5, often=("regime", "cut"), lr=5e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)

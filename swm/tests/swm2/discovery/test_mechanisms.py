@@ -123,3 +123,23 @@ def test_hidden_state_scales_activations_the_same_in_training_and_rollout(data):
         r = torch.einsum("lnsb,lnsb->ln", psi[:, :, 0], c)
         want = q["y"][:, 0, 0] + b["dt"][:, None] * r * q["pres"][:, 0]
         assert torch.allclose(Y[1][:, 0], want, atol=1e-4)
+
+
+def test_revision_starts_as_solve_and_finds_a_change_when_told_what_counts(data):
+    a = N.Learner("solve", seed=0)
+    q = N.Learner("revise", seed=0)
+    N.adopt(q, N.save(a))
+    g = next(iter(data.values()))
+    b = N.batch(g, np.arange(2), np.arange(6))
+    with torch.no_grad():
+        q.fast.stay.fill_(30.0)
+        q.fast.left.bias.fill_(-30.0)
+        x, y = a.adapt(b["runs"], b["dt"])[-1][0], q.adapt(b["runs"], b["dt"])[-1][0]
+        assert torch.allclose(x, y, atol=1e-4)
+        q.fast.stay.fill_(0.0)
+        q.fast.lin.weight[0, 9] = 60.0                                         # "only the newest run counts"
+        real = lambda o: o[0] * o[1].view(-1, 1, 1, 1)                         # the unit of the coefficients is the size of all rates seen so far
+        x = real(a.adapt(b["runs"], b["dt"])[-1])
+        z = real(q.adapt(b["runs"], b["dt"])[-1])
+        w = real(a.adapt({k: v[:, 5:6] for k, v in b["runs"].items()}, b["dt"])[-1])
+    assert (z - w).abs().max() < 0.05 * (x - w).abs().max()

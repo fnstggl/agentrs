@@ -576,7 +576,71 @@ class Full(Refine):
         return super().forward(st, pooled, (G[:, -1] / l[..., None], b[:, -1] / l, l[:, 0, 0], yy[:, -1] / l[..., 0]), live, iters)
 
 
-KINDS = {"full": Full, "recall": Recall, "refine": Refine, "gd": GD, "tied": Tied, "sie": SIE, "solve": Solve, "fast": Fast, "rwm": RWM}
+class Revise(nn.Module):
+    """G. Belief revision by competing histories. After every run the learner compares the hypotheses "everything before run s no longer holds" for all s, judging each one by
+    how well a belief built without a recent run predicts that run (never by runs the belief already contains), and by how surprising run s was to a belief built from everything before
+    it. What these signs mean, how much of the old evidence survives, and when to do nothing is learned across worlds; it starts as 'keep everything', which is ``solve``."""
+    F = 11
+
+    def __init__(self, B, D=48, **_):
+        super().__init__()
+        self.B, self.said = B, None
+        self.lam = nn.Parameter(torch.full((2, TYPES, B), 1.0))
+        self.prior = nn.Parameter(torch.zeros(TYPES, B))
+        self.net = nn.Sequential(nn.Linear(self.F, D), nn.Tanh(), nn.Linear(D, D), nn.Tanh(), nn.Linear(D, 1))
+        self.lin, self.stay = nn.Linear(self.F, 1, bias=False), nn.Parameter(torch.tensor(4.0))
+        self.left = nn.Linear(self.F, 1)                                       # weight that old evidence keeps when it is set aside
+        with torch.no_grad():
+            for w in (self.net[4].weight, self.net[4].bias, self.lin.weight, self.left.weight):
+                w.zero_()
+            self.left.bias.fill_(-3.0)
+
+    init = Solve.init
+    coef = Solve.coef
+
+    def forward(self, st, ev, live, iters=None):
+        G, b, yy, n = ev
+        W, J, N = yy.shape
+        c0 = (st["t"] @ self.prior) * live[..., None]
+        z0 = c0.reshape(W, N, -1)
+        b0 = b - (G @ z0[:, None, :, :, None])[..., 0]
+        here = (live.sum(-1) > 0).to(b.dtype)
+        cnt = here.sum(1).clamp(min=1)
+
+        def solve(Gs, bs, ns):                                                 # sums over the runs that count
+            m = ns.clamp(min=1)
+            return solve2((Gs / m.view(-1, 1, 1, 1), bs / m.view(-1, 1, 1), m), st["t"], self.lam, live, self.B)
+
+        def miss(c, j):                                                        # unexplained share of run j under coefficients c0 + c
+            z = (c0 + c).reshape(W, N, -1)
+            e = yy[:, j] - 2 * (z * b[:, j]).sum(-1) + (z * (G[:, j] @ z[..., None])[..., 0]).sum(-1)
+            return torch.log(((e.clamp(min=0) * here).sum(1) / ((yy[:, j] * here).sum(1) + 1e-6)).clamp(max=30) + 0.003)
+
+        if J == 1:
+            return dict(st, c=solve(G[:, 0], b0[:, 0], n[:, 0]))
+        with torch.no_grad():
+            suf = [(G[:, s:].sum(1), b0[:, s:].sum(1), n[:, s:].sum(1)) for s in range(J)]
+            out = lambda s, h: miss(solve(suf[s][0] - G[:, h], suf[s][1] - b0[:, h], suf[s][2] - n[:, h]), h)
+            sc = torch.stack([out(s, J - 1) if s == J - 1 else 0.5 * (out(s, J - 1) + out(s, J - 2)) for s in range(J)], 1)                    # [W,J]
+            su = torch.stack([miss(torch.zeros_like(c0) if s == 0 else solve(suf[0][0] - suf[s][0], suf[0][1] - suf[s][1], suf[0][2] - suf[s][2]), s) for s in range(J)], 1)
+            mean = torch.cumsum(su, 1) / torch.arange(1, J + 1)
+            one, k = torch.ones(W, J), torch.arange(J, dtype=b.dtype)
+            f = torch.stack([sc[:, :1] - sc, sc.min(1, keepdim=True)[0] - sc, sc / 3, torch.cat([su[:, :1] * 0, su[:, 1:] - mean[:, :-1]], 1), (su - sc[:, :1]) / 3, su / 3, one * (J - k) / 8,
+                             one * k / 8, one * (k == 0), one * (k == J - 1), one * np.log(J) / 3], -1)
+        lg = (self.net(f) + self.lin(f))[..., 0] + self.stay * (k == 0)
+        p = torch.softmax(lg, 1)
+        keep = torch.sigmoid(self.left((p[..., None] * f).sum(1)))             # [W,1]
+        a = torch.cumsum(p, 1).clamp(max=1.0)
+        a = a + (1 - a) * keep
+        if self.said is not None:
+            q = a.clamp(1e-4, 1 - 1e-4)
+            self.said.append((J, torch.log(q / (1 - q))[..., None].expand(W, J, N), here))
+        g = a[:, :, None, None]
+        c = solve((G * g[..., None]).sum(1), (b0 * g).sum(1), (n * a).sum(1))
+        return dict(st, c=c, a=a[..., None].expand(W, J, N), p=p)
+
+
+KINDS = {"revise": Revise, "full": Full, "recall": Recall, "refine": Refine, "gd": GD, "tied": Tied, "sie": SIE, "solve": Solve, "fast": Fast, "rwm": RWM}
 
 
 class Learner(nn.Module):
@@ -616,7 +680,7 @@ class Learner(nn.Module):
         st = self.fast.init(W, N, S, ty)
         out = [(self.fast.coef(st), torch.ones(W), live[:, 0])]
         ee, nn_ = 0.0, 0.0
-        if self.kind in ("sie", "solve", "tied", "refine", "recall", "full"):
+        if self.kind in ("sie", "solve", "tied", "refine", "recall", "full", "revise"):
             P = psi.reshape(W, K, N, Q, S * B)
             Pw = P * wt.permute(0, 1, 3, 2)[..., None]
             Gk = Pw.transpose(-1, -2) @ P
@@ -624,7 +688,7 @@ class Learner(nn.Module):
             yk = (wt * r * r).sum(2)
             nk = wt.sum((2, 3)) / wt.amax(2).sum(-1).clamp(min=1)              # rows per receiver
             G, b, yy, n = 0.0, 0.0, 0.0, 0.0
-            if self.kind not in ("recall", "full"):
+            if self.kind not in ("recall", "full", "revise"):
                 Gk, bk, yk, nk = Gk.unbind(1), bk.unbind(1), yk.unbind(1), nk.unbind(1)  # slicing in the loop would allocate full-size zeros in the backward pass
         else:
             psi = psi.unbind(1)
@@ -633,8 +697,8 @@ class Learner(nn.Module):
             ee = ee + (wt[:, k] * r[:, k] ** 2).sum((1, 2))
             nn_ = nn_ + wt[:, k].sum((1, 2))
             s = torch.sqrt(ee / nn_.clamp(min=1) + 1e-8)                       # scale of the rates seen so far; the only normaliser a learner may use
-            if self.kind in ("recall", "full"):
-                if self.kind == "recall" and k_eval is not None and k + 1 not in k_eval:
+            if self.kind in ("recall", "full", "revise"):
+                if self.kind != "full" and k_eval is not None and k + 1 not in k_eval:
                     out.append(None)
                     continue
                 z = s.view(-1, 1, 1, 1)
@@ -919,7 +983,9 @@ def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100,
             half(model)
         regs = bool((G[k]["after"][ix].max(1) > 0).any())
         runs = np.arange(n) if regs else r.permutation(G[k]["y"].shape[1])[:n]
-        ask = None if model.kind not in ("solve", "tied", "recall") else sorted(r.permutation(np.arange(1, n + 1))[:max(2, (n + 1) // 2)].tolist())
+        ask = None if model.kind not in ("solve", "tied", "recall", "revise") else sorted(r.permutation(np.arange(1, n + 1))[:max(2, (n + 1) // 2)].tolist())
+        if model.kind == "revise":                                             # every belief costs three solves per remembered run: two beliefs per world, always the last one
+            ask = sorted({int(r.integers(2, n + 1)), n})
         bt = batch(G[k], ix, runs, 2, r)
         if units or frame:
             bt = vary(bt, r, units, frame)

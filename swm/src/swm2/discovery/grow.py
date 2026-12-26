@@ -166,16 +166,17 @@ def sprout(m, new, strength=0.0):
 
 def rejoin(g, m):
     """Growth uses the plain closed-form belief; if the learner weighs its evidence (``recall``), the grown one does so again afterwards."""
-    if m.kind != "recall":
+    if m.kind not in ("recall", "revise"):
         return g
-    f = N.Recall(g.slow.B, D=m.cfg["D"], iters=m.cfg["iters"])
+    f = N.KINDS[m.kind](g.slow.B, D=m.cfg["D"], iters=m.cfg["iters"])
     with torch.no_grad():
         f.lam.copy_(g.fast.lam)
         f.prior.copy_(g.fast.prior)
-        f.fade.copy_(m.fast.fade)
-        f.net.load_state_dict(m.fast.net.state_dict())
-    g.fast, g.kind = f, "recall"
-    g.cfg = dict(g.cfg, kind="recall")
+        for k, v in m.fast.state_dict().items():
+            if k not in ("lam", "prior"):
+                f.state_dict()[k].copy_(v)
+    g.fast, g.kind = f, m.kind
+    g.cfg = dict(g.cfg, kind=m.kind)
     return g
 
 
@@ -205,7 +206,7 @@ def grow2(m, new, runs, dt, steps=20, lr=1e-2, keep_out=True, strength=0.0):
     for i in range(steps + 1):
         e = own_error(g, tr, dt)
         if keep_out and i % 4 == 0:
-            z = outside(g if m.kind != "recall" else rejoin(copy.deepcopy(g), m))
+            z = outside(g if m.kind not in ("recall", "revise") else rejoin(copy.deepcopy(g), m))
             log.append(z)
             if z < 0.95 * best[0]:
                 best = (z, {k: v.detach().clone() for k, v in g.state_dict().items()}, i)
