@@ -193,3 +193,81 @@ Chosen: learned_form. Child -1.386, control -1.406, difference -0.019 (-0.045 to
 Chosen: learned_form. Child -1.417, control -1.455, difference -0.038 (-0.052 to -0.024) on unseen worlds: **rejected**.
 
 **End against the untouched ancestor with the same total compute, fresh worlds: +0.124 (+0.086 to +0.162).** Changed settings: {'kind': ['solve', 'law']}
+
+### X.self_improvement.small.uniform.0: improver `uniform`, ancestor `T.small.s0`
+
+Scores are mean log unexplained shares on fresh worlds, lower is better. `Control` = the parent trained on with the same compute. Only worlds the improver never saw decide about acceptance.
+
+**Round 1.** What the improver expects of its best three changes here: nothing, it has no experience yet.
+
+| Trial | Steps | Gain over the parent on worlds for selection |
+|---|---|---|
+| no change | 125 | +0.000 |
+| less_memory | 149 | -0.018 |
+| revise_evidence | 302 | +0.001 |
+| practise_futures | 103 | -0.009 |
+
+Chosen: revise_evidence. Child -1.194, control -1.204, difference -0.010 (-0.035 to +0.020) on unseen worlds: **rejected**.
+
+**Round 2.** What the improver expects of its best three changes here: nothing, it has no experience yet.
+
+| Trial | Steps | Gain over the parent on worlds for selection |
+|---|---|---|
+| no change | 125 | +0.000 |
+| vary_frame | 625 | +0.011 |
+| remember_evidence | 42 | -0.024 |
+| learned_form | 75 | -0.002 |
+
+Chosen: vary_frame. Child -1.209, control -1.201, difference +0.007 (-0.010 to +0.029) on unseen worlds: **rejected**.
+
+**Round 3.** What the improver expects of its best three changes here: nothing, it has no experience yet.
+
+| Trial | Steps | Gain over the parent on worlds for selection |
+|---|---|---|
+| no change | 125 | +0.000 |
+| shorter_histories | 156 | -0.012 |
+| vary_units | 625 | +0.015 |
+| practise_futures | 103 | -0.016 |
+
+Chosen: vary_units. Child -1.321, control -1.320, difference +0.001 (-0.027 to +0.030) on unseen worlds: **rejected**.
+
+**End against the untouched ancestor with the same total compute, fresh worlds: -0.021 (-0.037 to -0.005).** Changed settings: {}
+
+### X.self_improvement.small.uniform.1: improver `uniform`, ancestor `T.small.s1`
+
+Scores are mean log unexplained shares on fresh worlds, lower is better. `Control` = the parent trained on with the same compute. Only worlds the improver never saw decide about acceptance.
+
+**Round 1.** What the improver expects of its best three changes here: nothing, it has no experience yet.
+
+| Trial | Steps | Gain over the parent on worlds for selection |
+|---|---|---|
+| no change | 625 | +0.000 |
+| practise_weak_laws | 125 | -0.008 |
+| revise_with_form | 50 | -0.005 |
+| weigh_futures | 125 | -0.015 |
+
+Chosen: no change. Child -1.173, control -1.199, difference -0.027 (-0.037 to -0.018) on unseen worlds: **rejected**.
+
+**Round 2.** What the improver expects of its best three changes here: nothing, it has no experience yet.
+
+| Trial | Steps | Gain over the parent on worlds for selection |
+|---|---|---|
+| no change | 125 | +0.000 |
+| weigh_futures | 125 | -0.010 |
+| closed_form | 625 | +0.005 |
+| less_memory | 149 | -0.079 |
+
+Chosen: closed_form. Child -1.325, control -1.348, difference -0.023 (-0.033 to -0.013) on unseen worlds: **rejected**.
+
+**Round 3.** What the improver expects of its best three changes here: nothing, it has no experience yet.
+
+| Trial | Steps | Gain over the parent on worlds for selection |
+|---|---|---|
+| no change | 125 | +0.000 |
+| wider | 116 | -0.006 |
+| practise_futures | 103 | -0.022 |
+| vary_units | 625 | +0.020 |
+
+Chosen: vary_units. Child -1.521, control -1.477, difference +0.044 (+0.016 to +0.076) on unseen worlds: **accepted**.
+
+**End against the untouched ancestor with the same total compute, fresh worlds: +0.016 (+0.000 to +0.034).** Changed settings: {'units': [0.0, 0.4]}

@@ -1,6 +1,6 @@
 # Negative results
 
-What was tried and did not help, or helped less than expected. Numbers are development data (220 fresh worlds of practised laws) with 95% intervals, clustered by law. Score = mean log unexplained share, lower is better. Causes and controls are in `FAILURE_LEDGER.md` under the given number. Nothing here was removed because it was negative.
+What was tried and did not help, or helped less than expected. Numbers in the first table are development data (220 fresh worlds of practised laws) with 95% intervals, clustered by law. Score = mean log unexplained share, lower is better. Causes and controls are in `FAILURE_LEDGER.md` under the given number. Nothing here was removed because it was negative.
 
 | Idea | Result | Why (as far as tested) |
 |---|---|---|
@@ -21,6 +21,22 @@ What was tried and did not help, or helped less than expected. Numbers are devel
 | Self-improvement, first design (600 steps per round) | 0.000 (-0.005 to 0.006), no change accepted | F16 |
 | Self-improvement, second design (small learners, 1,000 steps per round, blank improver) | 0.023 *worse* than the untouched ancestor (0.011 to 0.037) | 9 of 24 changes tried, the useful one not among them; restarts cost (F16) |
 | Second sorting of practice worlds by the specialists themselves | kinds do not become purer | after 150 steps the specialists differ little and left-out errors are noisy |
+
+## On the final worlds (after the freeze)
+
+| Claim that failed | Result | Why (as far as tested) |
+|---|---|---|
+| The learner carries over to worlds written by others | Crucible -0.56 (-0.69 to -0.42) against the engineered learner | experience of the wrong kind is trusted fully; doubt repairs about 40% (F17) |
+| It predicts whole courses of new laws better than the engineered learner | +0.027 of J (-0.011 to 0.061); other simulators -0.001 (-0.049 to 0.040) | functions for these laws are missing; errors adding up is ruled out (F19) |
+| Learned choice of experiments beats the best fixed rule | -0.021 (-0.033 to -0.008) of J | little to gain in these worlds (F0) |
+| Activations grown inside one world help | -0.042 (-0.082 to -0.007) | too little evidence in one world (F10) |
+| Learned revision of old evidence helps in general | +0.011 (-0.027 to 0.069) | helps only where the law changes, +0.27 |
+| Physics experience helps with real network training | -0.03 (24 practice worlds), -0.08 (88), -0.07 (264) | the same compute spent on lab worlds is worth +0.26 (F18) |
+| 2,200 practice worlds are better than 64 for new laws | +0.033 (-0.041 to 0.102) beyond a second training | more of the same laws teaches nothing new (F20) |
+| More variety of laws makes new laws easier to learn | +0.048 (-0.030 to 0.122) for 16 against 4 laws, development data | helps the first guess only (F20) |
+| A start trained for quick adaptation learns new laws faster | -0.133 (-0.182 to -0.095) against ordinary practice, development data | it knows less when it meets the law and gains little extra (F21) |
+| Unlabelled sorting costs nothing in familiar worlds | -0.022 (-0.090 to 0.046), allowed -0.05 | 44 worlds are too few to decide |
+| An improver that starts blank, or edits itself, gets better | -0.011 (-0.035 to 0.007); -0.004 and -0.010 | too few trials per lineage (F16) |
 
 ## What the positive results do not show
 

@@ -48,7 +48,7 @@ def adequacy(T):
         r = [t for t in T.values() if t["kind"] == kind and not t.get("init", True) and not t.get("families") and not t.get("plan")]      # continued runs say nothing about budgets from scratch
         if not r:                                                                             # staged learners: runs of the updater alone on the same frozen activations
             st = [t for t in T.values() if t["kind"] == kind and t.get("init") and "slow." in t["frozen"] and not t.get("families") and not t.get("also")]
-            top = max({t["init"] for t in st}, key=lambda i: sum(t["init"] == i for t in st), default=None)
+            top = max({t["init"] for t in st}, key=lambda i: (sum(t["init"] == i for t in st), i), default=None)                  # ties by name: a set has no fixed order
             r = [t for t in st if t["init"] == top]
         if not r:
             continue

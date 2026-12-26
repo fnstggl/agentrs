@@ -2,7 +2,7 @@
 
 Update after every substantial iteration. Read `RESEARCH_DIRECTIVE.md` first. Final numbers: `CONFIRMED.md` (rebuilt from raw records). Causes of failures: `FAILURE_LEDGER.md`. Order of events: `RESEARCH_LOG.md`.
 
-_Last update: 2026-12-26 16:50 UTC, iteration 6, after the freeze of 11:38 UTC (`FREEZE.json`) and the second freeze of 15:19 UTC (`FREEZE2.json`, doubt)._
+_Last update: 2026-12-26 20:00 UTC, iteration 7. The audit is complete (exit 0), the report is `REPORT.md`. After the freeze of 11:38 UTC (`FREEZE.json`) and the second freeze of 15:19 UTC (`FREEZE2.json`, doubt)._
 
 ## Strongest learner
 
@@ -21,22 +21,25 @@ It reaches the error the engineered learner has after ten runs after two runs (p
 
 ## What binds now (established by controlled replacement)
 
-1. **F17 Experience of the wrong kind.** The learner trusts its experience fully. In Crucible worlds, whose laws are not made of the parts it practised, that is worse than an engineered learner. Doubt repairs about 40% of the loss. What is missing is a way to *replace* a wrong form of laws from the few runs of one world.
-2. **F10 Growth inside a world does not work.** Ten runs do not hold enough evidence for new functions: -0.04 on final worlds. New functions can be learned from **32 worlds** of a new kind (+0.42, all ten laws in the same direction, familiar worlds unchanged). So the unit of representation learning is a group of related worlds, not one world.
-3. **More worlds of the same eleven laws have stopped helping.** On new laws 2,200 practice worlds are not demonstrably better than 64. The variety of laws, not the number of worlds, is the next thing to raise.
-4. **F0, choice of experiments.** Learned choice is slightly worse than the best fixed rule (-0.02). A privileged one-step planner gains only 0.054 of J over random choice, so these worlds leave little room.
-5. **F18 Real network training.** Physics experience does not help and is slightly harmful from 88 practice worlds on.
-6. **F16 Self-improvement needs prior practice of the improver.** A blank improver gains nothing. One that first tried every change on two other learners finds the learned form of laws and gains +0.18 (0.12 to 0.24) at equal compute. It chooses from 24 changes written by Claude; it invents none.
+1. **Training steps.** With worlds and laws fixed, 1,800 more steps still improve worlds with laws never practised by 0.17 (F21), and the adequacy grids still improve with steps for two of three kinds of learner. More worlds (64 to 2,200) and more laws (8 to 16) at fixed steps add nothing that can be told from chance there (F20).
+2. **Functions for a new law come only from that law.** Growth inside one world fails (-0.04, F10). 8 worlds of the law give +0.37, 32 give +0.42, 128 give +0.52, familiar worlds stay as they were, and it works on unlabelled worlds. So the unit of representation learning is a group of related worlds, not one world.
+3. **F19 Whole courses of new laws.** The learner predicts the next step of new laws better, but whole courses no better than the engineered learner once ten runs are in. Errors adding up is ruled out; missing functions are the supported cause.
+4. **F17 Experience of the wrong kind.** In Crucible worlds the learner trusts experience that does not apply and is worse than the engineered learner (-0.56). Doubt repairs about 40%.
+5. **F0 Choice of experiments.** Learned choice is slightly worse than the best fixed rule (-0.02). A privileged one-step planner gains 0.07 of J over random choice, so these worlds leave little room.
+6. **F18 Real network training.** Physics experience does not help. The same compute spent on lab worlds is worth +0.26.
+7. **F16 Self-improvement needs prior practice of the improver.** A blank or guessing improver gains nothing (-0.01, -0.02), one that first tried every change on two other learners gains +0.18 (0.12 to 0.24) at equal compute. It chooses from 24 changes written by Claude and invents none.
+
+Tried and refuted in the last iteration: a start trained for quick adaptation (F21, -0.13 against ordinary practice).
 
 ## Next experiment (most valuable first)
 
-1. **Variety of laws at fixed compute.** Same number of worlds and steps, but 3, 6, 11 and 20 different laws. Prediction: the error on new laws falls with the number of laws and not with the number of worlds.
-2. **Replace instead of doubt.** Let the unlabelled stream (`library.stream`) start new members from the *untrained* form when doubt says that the experience is worthless, and test on Crucible-like development worlds.
-3. **Improver with an open space of changes**: programs composed of typed parts instead of a list of 24.
+1. **How far do steps carry?** `law` from scratch at 2,500, 10,000 and 40,000 steps on the same worlds, judged on laws never practised, whole courses included. About 8 CPU hours, jobs `V.build.judge,N.train.Z.law.*`. Decides whether new mechanisms or training is the better investment.
+2. **Practise in self-found groups all the time.** Merge the unlabelled stream (`library.stream`) into ordinary practice: a new member whenever a group of recent worlds is explained badly, merged back into the shared start later.
+3. **Improver with an open space of changes:** programs composed of typed parts instead of a list of 24.
 
 ## Running or open
 
-See the last section of `REPORT.md` for what was not measured, with resume commands. `python -m swm2.discovery.audit` lists missing requirements.
+Nothing is running. `REPORT.md`, section "Not done, and how to go on", lists what was not measured, with commands. `python -m swm2.discovery.audit` lists missing requirements.
 
 ## Resume
 
@@ -62,4 +65,4 @@ PYTHONPATH=src $P -m swm2.discovery.audit --fast
 PYTHONPATH=src $P -m swm2.discovery.tables
 ```
 
-Do not edit the modules listed in `FREEZE.json` without a line in `PROTOCOL.md`. Final worlds are spent: a changed learner needs a new freeze with a new salt. Checkpoints live in `artifacts/` (ignored by git, so they vanish with the container; every one can be regenerated from its seed).
+Do not edit the modules listed in `FREEZE.json` without a line in `PROTOCOL.md`. Final worlds are spent: a changed learner needs a new freeze with a new salt. Raw records (`runs/`) and checkpoints (`artifacts/`) are ignored by git and vanish with the container. **In a fresh clone first unpack `discovery_records.tar.xz` (the owner has it) in `results/swm3/discovery/`**, otherwise the audit reports everything as missing. Without it everything has to be run again from the seeds.

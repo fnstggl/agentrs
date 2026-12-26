@@ -202,5 +202,16 @@ An entry is closed only when a distinguishing experiment has run.
 
 ## F20. More variety among the practised laws does not make the runs of a world with a new law teach more
 
-- **Question, written down before the runs (`PROTOCOL.md`, 16:50):** more worlds of the same eleven laws stop helping on new laws. Is variety what is missing?
-VARIETY
+- **Question, written down before the runs (`PROTOCOL.md`, 16:47):** more worlds of the same eleven laws stop helping on new laws. Is variety what is missing?
+- **Result (three rotations, 15 judged laws, one training per cell, what the runs teach):** 16 against 4 laws +0.048 (-0.030 to 0.122), so the main contrast is not shown. 4 against 2 laws +0.53 (0.31 to 0.74), 8 against 4 laws +0.125 (0.035 to 0.235), 16 against 8 laws -0.077 (-0.226 to 0.046). Four times the worlds at 16 laws +0.053 (0.017 to 0.095), about as much as two trainings differ by chance (0.06). With the first guess counted, 16 laws are 0.14 (0.07 to 0.21) better than 4: variety improves what the learner expects, hardly what it learns.
+- **Explanation 1, too few worlds (rejected as main cause):** see above, and 2,200 against 64 worlds of eleven laws.
+- **Explanation 2, too little variety (rejected beyond four to eight laws):** see above.
+- **Explanation 3, the functions a new law needs can only be learned from that law (supported):** 8 worlds of the new law and 200 steps give +0.37 (0.12 to 0.63), 32 worlds +0.42, 128 worlds +0.52. One world is not enough (F10). So the learner should not be prepared better, it should learn faster from the first few worlds of a new kind.
+
+## F21. A start trained to be adapted quickly is worse than the same compute spent on ordinary practice
+
+- **Idea (from F20):** if only worlds of the new law help, train the shared start for exactly that: again and again a copy practises 30 steps on 8 worlds of one law, and the start moves towards the copy (first-order meta-learning, `quick.py`). Registered in `PROTOCOL.md` at 18:47 before the runs.
+- **Result (three rotations, 15 laws never practised, 8 worlds and 200 steps of practice, development data):** -0.133 (-0.182 to -0.095) against 1,800 steps of ordinary mixed practice, worse in what the runs teach (-0.09) and in long predictions (-0.03).
+- **Explanation 1, it knows less when it meets the law (supported):** before any practice in the new law it is already 0.17 behind (0.12 to 0.22). The practice closes only 0.04 of that. It does learn a little more from the 8 worlds, as intended, but far too little to pay for the knowledge it gave up.
+- **Explanation 2, the start hardly moves (supported in part):** 60 rounds improve it by only 0.05 (0.00 to 0.09) over the start they began from, ordinary practice improves it by 0.22. One round uses 30 steps for one averaged move. More rounds or second-order gradients were not tried, so the idea is refuted for this budget only.
+- **What the control teaches:** 1,800 more ordinary steps on the *same* 960 worlds make unfamiliar laws easier: +0.17 (0.14 to 0.20) after practice in them, +0.11 in what the runs teach. More worlds and more laws at fixed steps did not (F20). So the learner is still **limited by training steps**, also for laws it has never met.

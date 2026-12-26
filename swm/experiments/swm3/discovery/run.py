@@ -13,6 +13,7 @@ from swm2.discovery import neural_jobs as NJ
 from swm2.discovery import ladder as LD
 from swm2.discovery import ladder_high as LH
 from swm2.discovery import variety as VA
+from swm2.discovery import quick as QU
 from swm2.discovery import courses as CO
 from swm2.discovery import records as R
 from swm2.discovery import chooser as CH_
@@ -78,6 +79,8 @@ def training():
         for lr in (7e-4, 5e-3):
             add(f"G.{k}.lr{lr:g}", k, lr=lr, **base)
     add("G.law.steps2500", "law", **dict(base, steps=2500))
+    for n in (2500, 10000, 40000):                                                            # next experiment: how far do steps carry, judged on 11 practised and 10 never practised laws (needs V.build.judge)
+        add(f"Z.law.{n}", "law", valid="variety_judge", **dict(base, steps=n))
     add("G.solve.nomem", "solve", mem=0, **base)                                              # same number of activations, no hidden state
     # S: only the update is learned, on the frozen activations of one trained learner (staged training); ``refine`` also gets its own adequacy study
     st = dict(init="W.solve.s0", freeze=("slow.",), steps=1000, lr=2e-3, B=24, mem=8, **recipe)
@@ -158,6 +161,16 @@ def training():
     for w in ("runs", "score"):
         for a, b in (("laws16", "laws2"), ("laws16", "laws4"), ("laws16", "laws8"), ("laws16w960", "laws16")):
             J[f"X.variety.{w}.{a}_{b}.dev"] = (VA.contrast, (a, b, w), {}, ("variety",))
+    QM = VM + ("quick", "library")                                                            # a start trained to be adapted quickly, against ordinary practice with the same compute
+    for r in range(3):
+        for h in ("quick", "mixed"):
+            J[f"Q.prepare.{h}.r{r}"] = (QU.prepare, (r, h), {}, QM)
+            J[f"Q.adapt.{h}.r{r}"] = (QU.adapt, (f"Q.{h}.r{r}", r), {}, QM)
+        J[f"Q.adapt.start.r{r}"] = (QU.adapt, (QU.start(r), r), {}, QM)
+    for a, b in (("quick", "mixed"), ("quick", "start"), ("mixed", "start")):
+        for t in ("before", "after"):
+            for w in ("score", "runs", "long"):
+                J[f"X.quick.{a}_{b}.{t}.{w}.dev"] = (QU.contrast, (a, b, t, w), {}, ("quick",))
     J["CO.new"] = (CO.study, ("main.calm.s0", W.HELDOUT_FAMILIES, 5), {}, NEURAL + ("courses",))                       # error along whole courses, both learners on the same runs
     J["CO.known"] = (CO.study, ("main.calm.s0", W.TRAIN_FAMILIES, 4), {}, NEURAL + ("courses",))
     J["NK.bank"] = (LB.bank, ("dev_new", W.DEV_COMBOS, 14), {}, LIB)                          # NK: a kind of world the learner has never met gets a member of its own (development: combinations of practised laws)
