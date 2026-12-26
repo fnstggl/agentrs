@@ -1,0 +1,23 @@
+--- a/experiments/swm3/cgw/run_cgw.py	2026-12-17 20:19:49.027282200 +0000
++++ b/experiments/swm3/cgw/run_cgw.py	2026-12-17 20:19:49.040140893 +0000
+@@ -27,7 +27,9 @@
+ sys.path.insert(0, str(HERE.parent / "transfer"))
+ import common  # noqa: E402
+ 
+-from worlds import design, instance  # noqa: E402
++from worlds import instance  # noqa: E402
++sys.path.insert(0, str(HERE / "review"))
++from design_v2 import design_checked as design  # noqa: E402  (review: admissibility filters F0-F4)
+ 
+ OUT = Path("/home/user/carc/cgw")
+ F200 = dict(k=5, min_agree=3, max_calls=20, max_buy=5, first_demos=2, max_tokens=16000, posthoc_calls=10, parallel=5)
+@@ -150,7 +152,8 @@
+                                                                    recs.flush()))
+         print(json.dumps(r), flush=True)
+     meta = {"state_sha256": want, "gml": a.gml, "kinds": a.kinds, "sets": a.sets, "part": a.part, "nparts": a.nparts,
+-            "rep": a.rep, "code": common.code_hashes(["experiments/swm3/cgw/worlds.py", "experiments/swm3/cgw/run_cgw.py"])}
++            "rep": a.rep, "code": common.code_hashes(["experiments/swm3/cgw/worlds.py", "experiments/swm3/cgw/run_cgw.py",
++                                                "experiments/swm3/cgw/review/design_v2.py"])}
+     (d / "meta.json").write_text(json.dumps(meta, indent=1))
+ 
+ 

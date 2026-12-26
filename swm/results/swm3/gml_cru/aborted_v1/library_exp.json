@@ -1,0 +1,150 @@
+{
+ "format": "gml_cru.library/1",
+ "kind": "exp",
+ "schemas": [],
+ "log": [
+  {
+   "origin": "train/abm_wom/101",
+   "world_index": 1,
+   "calls": [],
+   "admitted": null,
+   "skipped": "final model not verified (prospective ratio 1.090)"
+  },
+  {
+   "origin": "train/abm_utility/102",
+   "world_index": 2,
+   "calls": [],
+   "admitted": null,
+   "skipped": "final model not verified (prospective ratio 1.029)"
+  },
+  {
+   "origin": "train/abm_congestion/103",
+   "world_index": 3,
+   "calls": [
+    {
+     "attempt": 1,
+     "usd": 0.0038759000000000003,
+     "prompt_tokens": 5452,
+     "completion_tokens": 6389,
+     "verify": {
+      "admitted": false,
+      "per_world": {
+       "origin": {
+        "ratio": 1.6407020779379449,
+        "model": 0.513587706181369,
+        "persist": 0.3130292288206598,
+        "fail_share": 0.0,
+        "error": null
+       },
+       "unseen sibling": {
+        "ratio": 3.0054236542613846,
+        "model": 0.6682712245844236,
+        "persist": 0.22235508249789776,
+        "fail_share": 0.0,
+        "error": null
+       }
+      }
+     },
+     "name": "gated_yield_with_threshold_cost",
+     "verdict": "rejected"
+    },
+    {
+     "attempt": 2,
+     "usd": 0.0025595749999999997,
+     "prompt_tokens": 5556,
+     "completion_tokens": 3927,
+     "verify": {
+      "admitted": false,
+      "per_world": {
+       "origin": {
+        "ratio": 1.0803736517179705,
+        "model": 0.33818853103543645,
+        "persist": 0.3130292288206598,
+        "fail_share": 0.0,
+        "error": null
+       },
+       "unseen sibling": {
+        "ratio": 1.1544521642028296,
+        "model": 0.25669830621119677,
+        "persist": 0.22235508249789776,
+        "fail_share": 0.0,
+        "error": null
+       }
+      }
+     },
+     "name": "lagged_gated_drive_with_safe_fallback",
+     "verdict": "rejected"
+    }
+   ],
+   "admitted": null
+  },
+  {
+   "origin": "train/scm_additive/104",
+   "world_index": 4,
+   "calls": [
+    {
+     "attempt": 1,
+     "usd": 0.0022520749999999997,
+     "prompt_tokens": 4908,
+     "completion_tokens": 3474,
+     "verify": {
+      "admitted": false,
+      "per_world": {
+       "origin": {
+        "ratio": 1.4000816234383473,
+        "model": 0.5953323013226068,
+        "persist": 0.42521256715060535,
+        "fail_share": 0.0,
+        "error": null
+       },
+       "unseen sibling": {
+        "ratio": 1.0220471268759679,
+        "model": 0.3293707665385485,
+        "persist": 0.3222657330345588,
+        "fail_share": 0.0,
+        "error": null
+       }
+      }
+     },
+     "name": "regime_plateau_with_setting_cost_map",
+     "verdict": "rejected"
+    },
+    {
+     "attempt": 2,
+     "usd": 0.002936075,
+     "prompt_tokens": 5012,
+     "completion_tokens": 4816,
+     "verify": {
+      "admitted": false,
+      "per_world": {
+       "origin": {
+        "ratio": 0.984052472900922,
+        "model": 0.41843147821310256,
+        "persist": 0.42521256715060535,
+        "fail_share": 0.0,
+        "error": null
+       },
+       "unseen sibling": {
+        "ratio": 5.710945400960344,
+        "model": 1.8404420059608275,
+        "persist": 0.3222657330345588,
+        "fail_share": 0.0,
+        "error": null
+       }
+      }
+     },
+     "name": "adaptive_input_response_selector",
+     "verdict": "rejected"
+    }
+   ],
+   "admitted": null
+  },
+  {
+   "origin": "train/scm_gate/105",
+   "world_index": 5,
+   "calls": [],
+   "admitted": null,
+   "skipped": "final model not verified (prospective ratio 1.864)"
+  }
+ ]
+}

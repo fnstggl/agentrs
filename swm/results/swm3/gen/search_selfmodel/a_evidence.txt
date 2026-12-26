@@ -1,0 +1,44 @@
+families by max examples held: Counter({3: 17, 2: 5, 4: 1, 5: 1})
+families by n_pairs_known: Counter({3: 16, 2: 5, 5: 2, 4: 1})
+
+round x n_held: calls, cons_held%, good_held%, good3%, right% (Haiku arms, 240 instances)
+  r1 n2:  1200  cons   6.4  good  0.83  good3  0.83  right  1.00
+  r1 n3:    47  cons  53.2  good 12.77  good3 12.77  right 12.77
+  r2 n2:  1096  cons   6.4  good  1.00  good3  1.00  right  1.73
+  r2 n3:    94  cons  58.5  good 10.64  good3 10.64  right 10.64
+  r3 n2:   383  cons   4.4  good  1.31  good3  1.31  right  1.31
+  r3 n3:   762  cons  10.0  good  2.89  good3  2.89  right  3.54
+  r3 n4:     1  cons   0.0  good  0.00  good3  0.00  right  0.00
+  r4 n2:   317  cons   1.9  good  0.32  good3  0.00  right  0.32
+  r4 n3:   689  cons   9.0  good  1.16  good3  1.16  right  2.61
+  r4 n4:     5  cons  80.0  good 60.00  good3 60.00  right 60.00
+
+[good_held] round1 n3 vs round1 n2: 10 fams, calls 47 vs 500: mean A 15.17% B 1.60%  diff +13.57 [+1.60, +26.60]  up/down 4/0
+[good_held] round2 n3 vs round2 n2: 6 fams, calls 94 vs 204: mean A 38.67% B 1.43%  diff +37.24 [+3.45, +70.63]  up/down 3/1
+[good_held] round3 n3 vs round3 n2: 9 fams, calls 265 vs 133: mean A 8.88% B 3.17%  diff +5.70 [-0.53, +14.37]  up/down 5/1
+[good_held] round4 n3 vs round4 n2: 7 fams, calls 139 vs 67: mean A 3.79% B 0.89%  diff +2.90 [-2.25, +10.08]  up/down 2/1
+[good_held] fresh conv (round1, no old prog) n3 vs n2 no families
+
+[cons_held] round1 n3 vs round1 n2: 10 fams, calls 47 vs 500: mean A 38.60% B 15.00%  diff +23.60 [+4.10, +43.67]  up/down 5/4
+[cons_held] round2 n3 vs round2 n2: 6 fams, calls 94 vs 204: mean A 67.50% B 38.07%  diff +29.43 [-21.80, +72.45]  up/down 4/2
+[cons_held] round3 n3 vs round3 n2: 9 fams, calls 265 vs 133: mean A 18.43% B 13.77%  diff +4.67 [-7.10, +19.76]  up/down 6/3
+[cons_held] round4 n3 vs round4 n2: 7 fams, calls 139 vs 67: mean A 14.72% B 16.96%  diff -2.25 [-34.37, +21.88]  up/down 4/2
+[cons_held] fresh conv (round1, no old prog) n3 vs n2 no families
+
+[good3] round1 n3 vs round1 n2: 10 fams, calls 47 vs 500: mean A 15.17% B 1.60%  diff +13.57 [+1.60, +26.60]  up/down 4/0
+[good3] round2 n3 vs round2 n2: 6 fams, calls 94 vs 204: mean A 38.67% B 1.43%  diff +37.24 [+3.45, +70.63]  up/down 3/1
+[good3] round3 n3 vs round3 n2: 9 fams, calls 265 vs 133: mean A 8.88% B 3.17%  diff +5.70 [-0.53, +14.37]  up/down 5/1
+[good3] round4 n3 vs round4 n2: 7 fams, calls 139 vs 67: mean A 3.79% B 0.00%  diff +3.79 [+0.00, +10.52]  up/down 2/0
+[good3] fresh conv (round1, no old prog) n3 vs n2 no families
+
+round-1 n3 calls: waves Counter({4: 47}) old_prog Counter({True: 47}) wrong_note Counter({False: 47}) instances 32 families 10
+
+round-3 continuation after round-2 failure (n 2->3 vs 2->2):
+  [good_held]: 9 fams, calls 250 vs 134: mean A 8.19% B 3.08%  diff +5.11 [-0.45, +12.50]  up/down 5/1
+  [good3]: 9 fams, calls 250 vs 134: mean A 8.19% B 3.08%  diff +5.11 [-0.45, +12.50]  up/down 5/1
+  [cons_held]: 9 fams, calls 250 vs 134: mean A 17.83% B 13.61%  diff +4.22 [-7.83, +19.78]  up/down 6/3
+FE logit [good_held] rows 1138: round2 +0.15 round3 -0.47 round4 -0.92  n3 +2.32 (OR 10.15; family-cluster 95% [4.77, 42.07])
+FE logit [cons_held] rows 1965: round2 +0.54 round3 +0.07 round4 +0.19  n3 +0.46 (OR 1.58; family-cluster 95% [0.46, 4.39])
+FE logit [good3] rows 1138: round2 +0.11 round3 -0.60 round4 -1.16  n3 +2.49 (OR 12.04; family-cluster 95% [6.49, 46.21])
+
+[exited with code 0]

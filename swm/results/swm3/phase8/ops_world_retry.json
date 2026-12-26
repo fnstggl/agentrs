@@ -1,0 +1,94 @@
+{
+ "queries": 60,
+ "untrained 100k": 1,
+ "right": {
+  "own operations": {
+   "none": 0,
+   "none + evidence": 2,
+   "parts": 1,
+   "parts + evidence": 45,
+   "other world": 0,
+   "other world + evidence": 2
+  },
+  "own operations + retry": {
+   "none": 0,
+   "none + evidence": 2,
+   "parts": 1,
+   "parts + evidence": 49,
+   "other world": 0,
+   "other world + evidence": 2
+  },
+  "own operations + retry, random labels": {
+   "none": 0,
+   "none + evidence": 0,
+   "parts": 0,
+   "parts + evidence": 0,
+   "other world": 0,
+   "other world + evidence": 0
+  },
+  "own operations, same building cost": {
+   "none": 0,
+   "none + evidence": 2,
+   "parts": 1,
+   "parts + evidence": 45,
+   "other world": 0,
+   "other world + evidence": 2
+  }
+ },
+ "curve with evidence": {
+  "own operations": {
+   "none": 2,
+   "first 4 parts": 16,
+   "first 8 parts": 32,
+   "parts": 45
+  },
+  "own operations + retry": {
+   "none": 2,
+   "first 4 parts": 25,
+   "first 8 parts": 39,
+   "parts": 49
+  }
+ },
+ "build evaluations over the 13 tasks": {
+  "own operations": 137760,
+  "own operations + retry": 222480,
+  "own operations + retry, random labels": 187200,
+  "own operations, same building cost": 249920
+ },
+ "T(parts) - T(none)": {
+  "own operations": [
+   70.0,
+   56.67,
+   83.33
+  ],
+  "own operations + retry": [
+   76.67,
+   63.33,
+   88.33
+  ],
+  "own operations + retry, random labels": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "own operations, same building cost": [
+   70.0,
+   56.67,
+   83.33
+  ]
+ },
+ "retry - no retry, parts + evidence": [
+  6.67,
+  1.67,
+  13.33
+ ],
+ "retry - same building cost, parts + evidence": [
+  6.67,
+  1.67,
+  13.33
+ ],
+ "gained/lost": [
+  4,
+  0
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "untrained: base 20k": 24,
+ "untrained: added operations 10k": 106,
+ "untrained: either or both queues 10k": 197,
+ "L1 at 20k, either order": 281,
+ "L1_main": {
+  "solved": 272,
+  "never by any untrained search": 100,
+  "never by untrained search nor L1 at 20k": 24,
+  "untrained solves, learner does not": 25
+ },
+ "L1_shuf": {
+  "solved": 281,
+  "never by any untrained search": 99,
+  "never by untrained search nor L1 at 20k": 24,
+  "untrained solves, learner does not": 15
+ },
+ "either order": {
+  "solved": 323,
+  "never by any untrained search": 133,
+  "never by untrained nor L1": 36
+ },
+ "both orders": {
+  "solved": 230,
+  "never by any untrained search": 66,
+  "never by untrained nor L1": 12
+ },
+ "by concept, never by untrained nor L1 (either order)": {
+  "InsideOutside": 10,
+  "TopBottom2D": 7,
+  "AboveBelow": 6,
+  "Order": 4,
+  "CleanUp": 4,
+  "ExtractObjects": 3,
+  "Center": 2
+ },
+ "untrained at up to 100k, on tasks the learner solved at 5k and untrained search at 10k did not": {
+  "tasks": 133,
+  "solved within": {
+   "20000": 27,
+   "50000": 67,
+   "100000": 81
+  },
+  "still unsolved, solved by the learner in": {
+   "L1_main": 30,
+   "L1_shuf": 36
+  }
+ }
+}

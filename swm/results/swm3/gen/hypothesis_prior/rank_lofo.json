@@ -1,0 +1,578 @@
+[
+ {
+  "name": "stage2:agree_only",
+  "feats": [
+   "agree"
+  ],
+  "contexts": 18,
+  "families": 8,
+  "wrong_before_model": 0.583,
+  "wrong_before_base": 0.667,
+  "wrong_before_random": 0.583,
+  "diff_model_minus_base": -0.083,
+  "diff_ci": [
+   -0.333,
+   0.118
+  ],
+  "top_model": 0.472,
+  "top_base": 0.444,
+  "dtop_ci": [
+   -0.146,
+   0.278
+  ],
+  "fam_wins": 4,
+  "fam_losses": 3,
+  "mean_weights": {
+   "agree": -0.482
+  }
+ },
+ {
+  "name": "stage2:occam_static",
+  "feats": [
+   "log_chars",
+   "big_literals",
+   "cmp_const",
+   "loops"
+  ],
+  "contexts": 18,
+  "families": 8,
+  "wrong_before_model": 0.556,
+  "wrong_before_base": 0.667,
+  "wrong_before_random": 0.583,
+  "diff_model_minus_base": -0.111,
+  "diff_ci": [
+   -0.733,
+   0.318
+  ],
+  "top_model": 0.5,
+  "top_base": 0.444,
+  "dtop_ci": [
+   -0.353,
+   0.625
+  ],
+  "fam_wins": 5,
+  "fam_losses": 3,
+  "mean_weights": {
+   "log_chars": 0.181,
+   "big_literals": 0.533,
+   "cmp_const": -0.276,
+   "loops": 1.113
+  }
+ },
+ {
+  "name": "stage2:static+agree",
+  "feats": [
+   "log_chars",
+   "big_literals",
+   "cmp_const",
+   "loops",
+   "agree"
+  ],
+  "contexts": 18,
+  "families": 8,
+  "wrong_before_model": 0.556,
+  "wrong_before_base": 0.667,
+  "wrong_before_random": 0.583,
+  "diff_model_minus_base": -0.111,
+  "diff_ci": [
+   -0.733,
+   0.318
+  ],
+  "top_model": 0.5,
+  "top_base": 0.444,
+  "dtop_ci": [
+   -0.353,
+   0.625
+  ],
+  "fam_wins": 5,
+  "fam_losses": 3,
+  "mean_weights": {
+   "log_chars": 0.151,
+   "big_literals": 0.601,
+   "cmp_const": -0.256,
+   "loops": 1.1,
+   "agree": -0.497
+  }
+ },
+ {
+  "name": "stage2:invariance",
+  "feats": [
+   "n_eq_ex",
+   "eq_gain",
+   "agree"
+  ],
+  "contexts": 18,
+  "families": 8,
+  "wrong_before_model": 0.528,
+  "wrong_before_base": 0.667,
+  "wrong_before_random": 0.583,
+  "diff_model_minus_base": -0.139,
+  "diff_ci": [
+   -0.357,
+   0.045
+  ],
+  "top_model": 0.528,
+  "top_base": 0.444,
+  "dtop_ci": [
+   -0.069,
+   0.319
+  ],
+  "fam_wins": 5,
+  "fam_losses": 2,
+  "mean_weights": {
+   "n_eq_ex": 0.069,
+   "eq_gain": -0.491,
+   "agree": -0.482
+  }
+ },
+ {
+  "name": "stage2:all_small",
+  "feats": [
+   "log_chars",
+   "loops",
+   "big_literals",
+   "cmp_const",
+   "n_eq_ex",
+   "agree",
+   "repair"
+  ],
+  "contexts": 18,
+  "families": 8,
+  "wrong_before_model": 0.611,
+  "wrong_before_base": 0.667,
+  "wrong_before_random": 0.583,
+  "diff_model_minus_base": -0.056,
+  "diff_ci": [
+   -0.625,
+   0.333
+  ],
+  "top_model": 0.444,
+  "top_base": 0.444,
+  "dtop_ci": [
+   -0.364,
+   0.5
+  ],
+  "fam_wins": 5,
+  "fam_losses": 3,
+  "mean_weights": {
+   "log_chars": 0.153,
+   "loops": 1.111,
+   "big_literals": 0.616,
+   "cmp_const": -0.214,
+   "n_eq_ex": 0.066,
+   "agree": -0.501,
+   "repair": -0.136
+  }
+ },
+ {
+  "name": "stage2:length_only",
+  "feats": [
+   "log_chars"
+  ],
+  "contexts": 18,
+  "families": 8,
+  "wrong_before_model": 0.333,
+  "wrong_before_base": 0.667,
+  "wrong_before_random": 0.583,
+  "diff_model_minus_base": -0.333,
+  "diff_ci": [
+   -0.917,
+   0.048
+  ],
+  "top_model": 0.667,
+  "top_base": 0.444,
+  "dtop_ci": [
+   -0.172,
+   0.8
+  ],
+  "fam_wins": 5,
+  "fam_losses": 1,
+  "mean_weights": {
+   "log_chars": 0.365
+  }
+ },
+ {
+  "name": "stage3:agree_only",
+  "feats": [
+   "agree"
+  ],
+  "contexts": 41,
+  "families": 12,
+  "wrong_before_model": 0.78,
+  "wrong_before_base": 1.049,
+  "wrong_before_random": 0.829,
+  "diff_model_minus_base": -0.268,
+  "diff_ci": [
+   -0.63,
+   -0.016
+  ],
+  "top_model": 0.442,
+  "top_base": 0.366,
+  "dtop_ci": [
+   -0.101,
+   0.264
+  ],
+  "fam_wins": 10,
+  "fam_losses": 2,
+  "mean_weights": {
+   "agree": 0.752
+  }
+ },
+ {
+  "name": "stage3:occam_static",
+  "feats": [
+   "log_chars",
+   "big_literals",
+   "cmp_const",
+   "loops"
+  ],
+  "contexts": 41,
+  "families": 12,
+  "wrong_before_model": 0.732,
+  "wrong_before_base": 1.049,
+  "wrong_before_random": 0.829,
+  "diff_model_minus_base": -0.317,
+  "diff_ci": [
+   -0.969,
+   0.118
+  ],
+  "top_model": 0.488,
+  "top_base": 0.366,
+  "dtop_ci": [
+   -0.205,
+   0.441
+  ],
+  "fam_wins": 6,
+  "fam_losses": 2,
+  "mean_weights": {
+   "log_chars": 0.635,
+   "big_literals": 0.003,
+   "cmp_const": -0.408,
+   "loops": 0.008
+  }
+ },
+ {
+  "name": "stage3:static+agree",
+  "feats": [
+   "log_chars",
+   "big_literals",
+   "cmp_const",
+   "loops",
+   "agree"
+  ],
+  "contexts": 41,
+  "families": 12,
+  "wrong_before_model": 0.61,
+  "wrong_before_base": 1.049,
+  "wrong_before_random": 0.829,
+  "diff_model_minus_base": -0.439,
+  "diff_ci": [
+   -1.067,
+   0.0
+  ],
+  "top_model": 0.537,
+  "top_base": 0.366,
+  "dtop_ci": [
+   -0.149,
+   0.48
+  ],
+  "fam_wins": 6,
+  "fam_losses": 1,
+  "mean_weights": {
+   "log_chars": 0.682,
+   "big_literals": -0.007,
+   "cmp_const": -0.353,
+   "loops": 0.092,
+   "agree": 0.824
+  }
+ },
+ {
+  "name": "stage3:invariance",
+  "feats": [
+   "n_eq_ex",
+   "eq_gain",
+   "agree"
+  ],
+  "contexts": 41,
+  "families": 12,
+  "wrong_before_model": 0.573,
+  "wrong_before_base": 1.049,
+  "wrong_before_random": 0.829,
+  "diff_model_minus_base": -0.476,
+  "diff_ci": [
+   -1.152,
+   -0.118
+  ],
+  "top_model": 0.539,
+  "top_base": 0.366,
+  "dtop_ci": [
+   -0.03,
+   0.44
+  ],
+  "fam_wins": 9,
+  "fam_losses": 2,
+  "mean_weights": {
+   "n_eq_ex": 0.893,
+   "eq_gain": -0.232,
+   "agree": 0.741
+  }
+ },
+ {
+  "name": "stage3:all_small",
+  "feats": [
+   "log_chars",
+   "loops",
+   "big_literals",
+   "cmp_const",
+   "n_eq_ex",
+   "agree",
+   "repair"
+  ],
+  "contexts": 41,
+  "families": 12,
+  "wrong_before_model": 0.463,
+  "wrong_before_base": 1.049,
+  "wrong_before_random": 0.829,
+  "diff_model_minus_base": -0.585,
+  "diff_ci": [
+   -1.317,
+   -0.079
+  ],
+  "top_model": 0.634,
+  "top_base": 0.366,
+  "dtop_ci": [
+   -0.048,
+   0.531
+  ],
+  "fam_wins": 8,
+  "fam_losses": 1,
+  "mean_weights": {
+   "log_chars": 0.831,
+   "loops": 0.164,
+   "big_literals": 0.058,
+   "cmp_const": -0.208,
+   "n_eq_ex": 0.719,
+   "agree": 0.727,
+   "repair": -0.42
+  }
+ },
+ {
+  "name": "stage3:length_only",
+  "feats": [
+   "log_chars"
+  ],
+  "contexts": 41,
+  "families": 12,
+  "wrong_before_model": 0.512,
+  "wrong_before_base": 1.049,
+  "wrong_before_random": 0.829,
+  "diff_model_minus_base": -0.537,
+  "diff_ci": [
+   -1.269,
+   -0.091
+  ],
+  "top_model": 0.61,
+  "top_base": 0.366,
+  "dtop_ci": [
+   -0.1,
+   0.548
+  ],
+  "fam_wins": 10,
+  "fam_losses": 1,
+  "mean_weights": {
+   "log_chars": 0.649
+  }
+ },
+ {
+  "name": "stageboth:agree_only",
+  "feats": [
+   "agree"
+  ],
+  "contexts": 59,
+  "families": 16,
+  "wrong_before_model": 0.729,
+  "wrong_before_base": 0.932,
+  "wrong_before_random": 0.754,
+  "diff_model_minus_base": -0.203,
+  "diff_ci": [
+   -0.468,
+   -0.028
+  ],
+  "top_model": 0.443,
+  "top_base": 0.39,
+  "dtop_ci": [
+   -0.085,
+   0.234
+  ],
+  "fam_wins": 12,
+  "fam_losses": 3,
+  "mean_weights": {
+   "agree": 0.353
+  }
+ },
+ {
+  "name": "stageboth:occam_static",
+  "feats": [
+   "log_chars",
+   "big_literals",
+   "cmp_const",
+   "loops"
+  ],
+  "contexts": 59,
+  "families": 16,
+  "wrong_before_model": 0.559,
+  "wrong_before_base": 0.932,
+  "wrong_before_random": 0.754,
+  "diff_model_minus_base": -0.373,
+  "diff_ci": [
+   -0.895,
+   0.0
+  ],
+  "top_model": 0.576,
+  "top_base": 0.39,
+  "dtop_ci": [
+   -0.118,
+   0.522
+  ],
+  "fam_wins": 9,
+  "fam_losses": 2,
+  "mean_weights": {
+   "log_chars": 0.478,
+   "big_literals": 0.107,
+   "cmp_const": -0.406,
+   "loops": 0.489
+  }
+ },
+ {
+  "name": "stageboth:static+agree",
+  "feats": [
+   "log_chars",
+   "big_literals",
+   "cmp_const",
+   "loops",
+   "agree"
+  ],
+  "contexts": 59,
+  "families": 16,
+  "wrong_before_model": 0.576,
+  "wrong_before_base": 0.932,
+  "wrong_before_random": 0.754,
+  "diff_model_minus_base": -0.356,
+  "diff_ci": [
+   -0.895,
+   0.067
+  ],
+  "top_model": 0.525,
+  "top_base": 0.39,
+  "dtop_ci": [
+   -0.2,
+   0.5
+  ],
+  "fam_wins": 9,
+  "fam_losses": 2,
+  "mean_weights": {
+   "log_chars": 0.512,
+   "big_literals": 0.1,
+   "cmp_const": -0.382,
+   "loops": 0.535,
+   "agree": 0.457
+  }
+ },
+ {
+  "name": "stageboth:invariance",
+  "feats": [
+   "n_eq_ex",
+   "eq_gain",
+   "agree"
+  ],
+  "contexts": 59,
+  "families": 16,
+  "wrong_before_model": 0.568,
+  "wrong_before_base": 0.932,
+  "wrong_before_random": 0.754,
+  "diff_model_minus_base": -0.364,
+  "diff_ci": [
+   -0.833,
+   -0.122
+  ],
+  "top_model": 0.527,
+  "top_base": 0.39,
+  "dtop_ci": [
+   -0.015,
+   0.365
+  ],
+  "fam_wins": 11,
+  "fam_losses": 2,
+  "mean_weights": {
+   "n_eq_ex": 0.823,
+   "eq_gain": -0.309,
+   "agree": 0.343
+  }
+ },
+ {
+  "name": "stageboth:all_small",
+  "feats": [
+   "log_chars",
+   "loops",
+   "big_literals",
+   "cmp_const",
+   "n_eq_ex",
+   "agree",
+   "repair"
+  ],
+  "contexts": 59,
+  "families": 16,
+  "wrong_before_model": 0.542,
+  "wrong_before_base": 0.932,
+  "wrong_before_random": 0.754,
+  "diff_model_minus_base": -0.39,
+  "diff_ci": [
+   -0.97,
+   0.026
+  ],
+  "top_model": 0.542,
+  "top_base": 0.39,
+  "dtop_ci": [
+   -0.148,
+   0.449
+  ],
+  "fam_wins": 10,
+  "fam_losses": 2,
+  "mean_weights": {
+   "log_chars": 0.612,
+   "loops": 0.638,
+   "big_literals": 0.11,
+   "cmp_const": -0.207,
+   "n_eq_ex": 0.761,
+   "agree": 0.387,
+   "repair": -0.357
+  }
+ },
+ {
+  "name": "stageboth:length_only",
+  "feats": [
+   "log_chars"
+  ],
+  "contexts": 59,
+  "families": 16,
+  "wrong_before_model": 0.458,
+  "wrong_before_base": 0.932,
+  "wrong_before_random": 0.754,
+  "diff_model_minus_base": -0.475,
+  "diff_ci": [
+   -1.056,
+   -0.048
+  ],
+  "top_model": 0.627,
+  "top_base": 0.39,
+  "dtop_ci": [
+   -0.118,
+   0.595
+  ],
+  "fam_wins": 12,
+  "fam_losses": 1,
+  "mean_weights": {
+   "log_chars": 0.696
+  }
+ }
+]

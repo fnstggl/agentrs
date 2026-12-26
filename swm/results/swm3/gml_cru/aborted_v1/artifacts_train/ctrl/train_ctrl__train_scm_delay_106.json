@@ -1,0 +1,92 @@
+{
+ "world": "train/scm_delay/106",
+ "arm": "train_ctrl",
+ "versions": [
+  {
+   "start": 0,
+   "call": 0,
+   "program": "def fit(history):\n    return None\n\n\ndef predict(history, settings, params):\n    return persist(history)\n"
+  },
+  {
+   "start": 6,
+   "call": 1,
+   "program": "import math\n\ndef _sig_dist(a, b):\n    s = 0.0\n    for l in LEVERS:\n        try:\n            s += (unit(l, a[l]) - unit(l, b[l])) ** 2\n        except Exception:\n            pass\n    return s\n\ndef fit(history):\n    if not history or len(history) < 2:\n        return None\n    return {\"n\": len(history)}\n\ndef _persist_safe(history):\n    try:\n        return persist(history)\n    except Exception:\n        return {}\n\ndef predict(history, settings, params):\n    try:\n        if not history:\n            return {t: 0.0 for t in TARGETS}\n        last = history[-1]\n        out = {}\n        # gauges: smoothed for noisy ones, last value for trending za92\n        recent = history[-3:]\n        for g in GAUGES:\n            try:\n                if g == \"za92\":\n                    out[g] = float(value(last, g))\n                else:\n                    out[g] = float(mean([value(r, g) for r in recent]))\n            except Exception:\n                out[g] = float(value(last, g))\n        # revenue and cost: use ticks with matching / nearest settings\n        dists = [(_sig_dist(r[\"settings\"], settings), i) for i, r in enumerate(history)]\n        dmin = min(d for d, _ in dists)\n        matches = [history[i] for d, i in dists if d <= dmin + 1e-9]\n        # cost: use the most recent matching-or-nearest group\n        cost_vals = [float(r[\"cost\"]) for r in matches]\n        if dmin < 1e-9:\n            out[\"cost\"] = float(mean(cost_vals))\n        else:\n            # nearest group; if settings changed, cost is probably set by the\n            # nearest settings group, so take the mean over that group\n            out[\"cost\"] = float(mean(cost_vals))\n        # revenue: average over matched group, damped toward overall recent mean\n        rev_all = [float(r[\"revenue\"]) for r in history[-6:]]\n        rev_match = [float(r[\"revenue\"]) for r in matches][-6:]\n        if rev_match:\n            out[\"revenue\"] = 0.7 * float(mean(rev_match)) + 0.3 * float(mean(rev_all))\n        else:\n            out[\"revenue\"] = float(mean(rev_all))\n        for t in TARGETS:\n            if t not in out:\n                out[t] = float(value(last, t))\n        return out\n    except Exception:\n        return _persist_safe(history)\n"
+  },
+  {
+   "start": 12,
+   "call": 2,
+   "program": "import math\n\ndef _same_settings(a, b):\n    try:\n        for l in LEVERS:\n            if abs(float(a[l]) - float(b[l])) > 1e-9:\n                return False\n        return True\n    except Exception:\n        return False\n\ndef fit(history):\n    # No heavy fitting: the mechanism is poorly identified from few ticks,\n    # so use robust, mostly persistence-based rules selected per target.\n    if not history:\n        return None\n    return {\"n\": len(history)}\n\ndef predict(history, settings, params):\n    try:\n        if not history:\n            return {t: 0.0 for t in TARGETS}\n        last = history[-1]\n        prev = history[-2] if len(history) >= 2 else last\n        out = {}\n\n        # Gauges\n        for g in GAUGES:\n            try:\n                lv = float(value(last, g))\n            except Exception:\n                lv = 0.0\n            if g == \"ko29\":\n                # noisy gauge: 3-tick mean did much better than persistence\n                vals = []\n                for r in history[-3:]:\n                    try:\n                        vals.append(float(value(r, g)))\n                    except Exception:\n                        pass\n                out[g] = float(mean(vals)) if vals else lv\n            elif g == \"za92\":\n                # slowly trending: last value plus damped one-step trend\n                try:\n                    pv = float(value(prev, g))\n                    out[g] = lv + 0.5 * (lv - pv)\n                except Exception:\n                    out[g] = lv\n            else:\n                # ko35, pa37, tu93: persistence did better than smoothing\n                out[g] = lv\n\n        # Cost: depends mainly on settings. Use the most recent tick with\n        # identical settings if any; otherwise keep last cost.\n        same_recs = [r for r in history if _same_settings(r[\"settings\"], settings)]\n        if same_recs:\n            out[\"cost\"] = float(same_recs[-1][\"cost\"])\n        else:\n            out[\"cost\"] = float(last[\"cost\"])\n\n        # Revenue: near persistence; smooth over last two ticks only when\n        # settings are unchanged (reduces noise), otherwise last value.\n        if _same_settings(last[\"settings\"], settings) and len(history) >= 2:\n            out[\"revenue\"] = 0.5 * float(last[\"revenue\"]) + 0.5 * float(prev[\"revenue\"])\n        else:\n            out[\"revenue\"] = float(last[\"revenue\"])\n\n        for t in TARGETS:\n            if t not in out:\n                try:\n                    out[t] = float(value(last, t))\n                except Exception:\n                    out[t] = 0.0\n        return {t: float(out[t]) for t in TARGETS}\n    except Exception:\n        return _persist_safe(history)\n\ndef _persist_safe(history):\n    try:\n        return persist(history)\n    except Exception:\n        return {t: 0.0 for t in TARGETS}\n"
+  },
+  {
+   "start": 20,
+   "call": 3,
+   "program": "import math\n\ndef _same_settings(a, b):\n    try:\n        for l in LEVERS:\n            if abs(float(a[l]) - float(b[l])) > 1e-9:\n                return False\n        return True\n    except Exception:\n        return False\n\ndef _feat(settings):\n    row = [1.0]\n    for l in LEVERS:\n        try:\n            row.append(float(unit(l, float(settings[l]))))\n        except Exception:\n            row.append(0.0)\n    return row\n\ndef fit(history):\n    if not history:\n        return None\n    params = {\"n\": len(history), \"cost_b\": None}\n    # Cost regression on unit-scaled levers (ridge to stay stable on few ticks)\n    try:\n        X = []\n        y = []\n        for r in history:\n            X.append(_feat(r[\"settings\"]))\n            y.append(float(r[\"cost\"]))\n        if len(X) >= 3:\n            params[\"cost_b\"] = lstsq(X, y, ridge=1e-3)\n    except Exception:\n        params[\"cost_b\"] = None\n    return params\n\ndef predict(history, settings, params):\n    try:\n        if not history:\n            return {t: 0.0 for t in TARGETS}\n        last = history[-1]\n        prev = history[-2] if len(history) >= 2 else last\n        out = {}\n\n        # Gauges\n        for g in GAUGES:\n            try:\n                lv = float(value(last, g))\n            except Exception:\n                lv = 0.0\n            if g == \"ko29\":\n                # noisy gauge: 3-tick mean\n                vals = []\n                for r in history[-3:]:\n                    try:\n                        vals.append(float(value(r, g)))\n                    except Exception:\n                        pass\n                out[g] = float(mean(vals)) if vals else lv\n            elif g == \"za92\":\n                # slowly trending: last value plus damped trend\n                try:\n                    pv = float(value(prev, g))\n                    out[g] = lv + 0.5 * (lv - pv)\n                except Exception:\n                    out[g] = lv\n            else:\n                out[g] = lv\n\n        # Cost\n        same_recs = [r for r in history if _same_settings(r[\"settings\"], settings)]\n        cost_val = None\n        if same_recs:\n            cost_val = float(same_recs[-1][\"cost\"])\n        elif params and params.get(\"cost_b\") is not None:\n            try:\n                cost_val = float(dot(params[\"cost_b\"], _feat(settings)))\n                # keep within plausible range of observed costs\n                cs = [float(r[\"cost\"]) for r in history]\n                lo, hi = min(cs), max(cs)\n                cost_val = max(0.5 * lo, min(1.5 * hi, cost_val))\n            except Exception:\n                cost_val = None\n        if cost_val is None:\n            cost_val = float(last[\"cost\"])\n        out[\"cost\"] = cost_val\n\n        # Revenue: persistence, lightly smoothed when settings unchanged\n        if _same_settings(last[\"settings\"], settings) and len(history) >= 2:\n            out[\"revenue\"] = 0.5 * float(last[\"revenue\"]) + 0.5 * float(prev[\"revenue\"])\n        else:\n            out[\"revenue\"] = float(last[\"revenue\"])\n\n        for t in TARGETS:\n            if t not in out:\n                try:\n                    out[t] = float(value(last, t))\n                except Exception:\n                    out[t] = 0.0\n        return {t: float(out[t]) for t in TARGETS}\n    except Exception:\n        return _persist_safe(history)\n\ndef _persist_safe(history):\n    try:\n        return persist(history)\n    except Exception:\n        return {t: 0.0 for t in TARGETS}\n"
+  },
+  {
+   "start": 28,
+   "call": 4,
+   "program": "import math\n\ndef _feat(settings):\n    row = []\n    for l in LEVERS:\n        try:\n            row.append(float(unit(l, float(settings[l]))))\n        except Exception:\n            row.append(0.0)\n    return row\n\ndef _same_settings(a, b):\n    try:\n        for l in LEVERS:\n            if abs(float(a[l]) - float(b[l])) > 1e-9:\n                return False\n        return True\n    except Exception:\n        return False\n\ndef fit(history):\n    if not history or len(history) < 4:\n        return None\n    params = {\"dcost_b\": None, \"n\": len(history)}\n    try:\n        X, y = [], []\n        for i in range(1, len(history)):\n            a, b = history[i - 1], history[i]\n            if _same_settings(a[\"settings\"], b[\"settings\"]):\n                continue\n            fa, fb = _feat(a[\"settings\"]), _feat(b[\"settings\"])\n            X.append([fb[k] - fa[k] for k in range(len(fa))])\n            y.append(float(b[\"cost\"]) - float(a[\"cost\"]))\n        if len(X) >= 3:\n            params[\"dcost_b\"] = lstsq(X, y, ridge=1e-2)\n    except Exception:\n        params[\"dcost_b\"] = None\n    return params\n\ndef predict(history, settings, params):\n    try:\n        if not history:\n            return {t: 0.0 for t in TARGETS}\n        last = history[-1]\n        prev = history[-2] if len(history) >= 2 else last\n        out = {}\n\n        # Gauges\n        for g in GAUGES:\n            try:\n                lv = float(value(last, g))\n            except Exception:\n                lv = 0.0\n            if g == \"ko29\":\n                vals = []\n                for r in history[-3:]:\n                    try:\n                        vals.append(float(value(r, g)))\n                    except Exception:\n                        pass\n                out[g] = float(mean(vals)) if vals else lv\n            else:\n                # persistence: trend extrapolation hurt on za92 previously\n                out[g] = lv\n\n        # Cost: persistence when settings unchanged; otherwise shrunk\n        # regression on the change in settings\n        last_cost = float(last[\"cost\"])\n        if _same_settings(last[\"settings\"], settings):\n            cost_val = last_cost\n        else:\n            cost_val = last_cost\n            if params and params.get(\"dcost_b\") is not None:\n                try:\n                    fa = _feat(last[\"settings\"])\n                    fb = _feat(settings)\n                    dx = [fb[k] - fa[k] for k in range(len(fa))]\n                    # bias term-free delta model, shrunk by 0.5 toward persistence\n                    d = float(dot(params[\"dcost_b\"], dx))\n                    cost_val = last_cost + 0.5 * d\n                except Exception:\n                    cost_val = last_cost\n            # keep within plausible observed range\n            cs = [float(r[\"cost\"]) for r in history]\n            lo, hi = min(cs), max(cs)\n            cost_val = max(0.7 * lo, min(1.3 * hi, cost_val))\n        out[\"cost\"] = cost_val\n\n        # Revenue: persistence, lightly smoothed when settings unchanged\n        if _same_settings(last[\"settings\"], settings) and len(history) >= 2:\n            out[\"revenue\"] = 0.5 * float(last[\"revenue\"]) + 0.5 * float(prev[\"revenue\"])\n        else:\n            out[\"revenue\"] = float(last[\"revenue\"])\n\n        for t in TARGETS:\n            if t not in out:\n                try:\n                    out[t] = float(value(last, t))\n                except Exception:\n                    out[t] = 0.0\n        return {t: float(out[t]) for t in TARGETS}\n    except Exception:\n        try:\n            return persist(history)\n        except Exception:\n            return {t: 0.0 for t in TARGETS}\n"
+  }
+ ],
+ "consolidation": {
+  "origin": "train/scm_delay/106",
+  "world_index": 6,
+  "calls": [
+   {
+    "attempt": 1,
+    "usd": 0.0018128250000000001,
+    "prompt_tokens": 4690,
+    "completion_tokens": 2650,
+    "verify": {
+     "admitted": false,
+     "per_world": {
+      "origin": {
+       "ratio": 1.3791944083049885,
+       "model": 0.38021220620848495,
+       "persist": 0.2756770212516745,
+       "fail_share": 0.0,
+       "error": null
+      },
+      "unseen sibling": {
+       "ratio": 4.206736234484182,
+       "model": 1.50827193245246,
+       "persist": 0.3585373192853391,
+       "fail_share": 0.0,
+       "error": null
+      }
+     }
+    },
+    "name": "lagged_lever_response_arx",
+    "verdict": "rejected"
+   },
+   {
+    "attempt": 2,
+    "usd": 0.0027183249999999997,
+    "prompt_tokens": 4794,
+    "completion_tokens": 4435,
+    "verify": {
+     "admitted": false,
+     "per_world": {
+      "origin": {
+       "ratio": 1.1543833106075805,
+       "model": 0.3182369524509443,
+       "persist": 0.2756770212516745,
+       "fail_share": 0.0,
+       "error": null
+      },
+      "unseen sibling": {
+       "ratio": 1.2450871569440425,
+       "model": 0.4464102115273213,
+       "persist": 0.3585373192853391,
+       "fail_share": 0.0,
+       "error": null
+      }
+     }
+    },
+    "name": "holdout_selected_lagged_response",
+    "verdict": "rejected"
+   }
+  ],
+  "admitted": null
+ }
+}

@@ -1,0 +1,2558 @@
+{
+ "protocol": {
+  "k": 32,
+  "ks": [
+   0,
+   8,
+   16,
+   32
+  ],
+  "budgets": [
+   5000,
+   20000
+  ],
+  "practice": "TARGET_STREAM first K, wake 20k, consolidate+sleep and invention round every 8 (R=4, S=1, 2 repairs, v3, probation)",
+  "conditions": {
+   "a": {
+    "start": 1071,
+    "invent": true,
+    "rot": false
+   },
+   "b": {
+    "start": 0,
+    "invent": true,
+    "rot": false
+   },
+   "c": {
+    "start": 1071,
+    "invent": false,
+    "rot": false
+   },
+   "d": {
+    "start": 1071,
+    "invent": true,
+    "rot": true
+   }
+  },
+  "rotation": {
+   "FilledNotFilled": "HorizontalVertical",
+   "HorizontalVertical": "SameDifferent",
+   "SameDifferent": "TopBottom3D",
+   "TopBottom3D": "FilledNotFilled"
+  },
+  "model": "claude-haiku-5-5",
+  "group": "p6lvd"
+ },
+ "previously_unreachable": {
+  "definition": "EVAL_C queries never correct in /home/user/carc/ws/*/eval_E*_EVAL_C_B*_full.jsonl",
+  "per_concept": {
+   "FilledNotFilled": 8,
+   "HorizontalVertical": 6,
+   "SameDifferent": 4,
+   "TopBottom3D": 9
+  },
+  "total": 27,
+  "also_never_correct_in_ws_inv_runs": 26
+ },
+ "runs": {
+  "a|FilledNotFilled": {
+   "cond": "a",
+   "concept": "FilledNotFilled",
+   "practice_concept": "FilledNotFilled",
+   "start": 1071,
+   "done": true,
+   "spend_usd": 0.0722,
+   "proposal_usd": 0.0722,
+   "rounds_answered": 4,
+   "conversations": 13,
+   "calls": 29,
+   "verdicts": {
+    "adopted": 1,
+    "rejected": 9,
+    "probation": 3
+   },
+   "adopted": 1,
+   "adopted_via_gate": 0,
+   "adopted_via_probation_new": 1,
+   "adopted_via_probation_inherited": 0,
+   "adopted_list": [
+    {
+     "name": "n23",
+     "signature": "(G, I) -> G",
+     "doc": "Remove the four bounding-box corner cells of each solid same-colour cc4 rectangle with min side >= k.",
+     "via": "probation",
+     "reason": "utility:1/6"
+    }
+   ],
+   "practice_wall": 646.4768884181976,
+   "practice_stream": {
+    "n": 32,
+    "solved_at_wake": 7,
+    "verified_at_wake": 4,
+    "uses_invented_at_wake": 3,
+    "uses_practice_invented_at_wake": 0,
+    "re_solved_by_gate_or_probation": 2,
+    "inherited_memory_tasks_re_solved": 0,
+    "verified_total": 6,
+    "wake_cpu": 82.0,
+    "gate_cpu": 203.1
+   },
+   "eval": {
+    "K0|B5000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K0|B20000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B5000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B20000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B5000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B20000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B5000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B20000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    }
+   },
+   "flips_vs_K0": {
+    "K8|B5000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K8|B20000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K16|B5000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K16|B20000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K32|B5000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K32|B20000": {
+     "gained": 0,
+     "lost": 0
+    }
+   }
+  },
+  "a|HorizontalVertical": {
+   "cond": "a",
+   "concept": "HorizontalVertical",
+   "practice_concept": "HorizontalVertical",
+   "start": 1071,
+   "done": true,
+   "spend_usd": 0.0752,
+   "proposal_usd": 0.0752,
+   "rounds_answered": 4,
+   "conversations": 13,
+   "calls": 32,
+   "verdicts": {
+    "rejected": 8,
+    "probation": 5
+   },
+   "adopted": 0,
+   "adopted_via_gate": 0,
+   "adopted_via_probation_new": 0,
+   "adopted_via_probation_inherited": 0,
+   "adopted_list": [],
+   "practice_wall": 708.3488736152649,
+   "practice_stream": {
+    "n": 32,
+    "solved_at_wake": 13,
+    "verified_at_wake": 13,
+    "uses_invented_at_wake": 1,
+    "uses_practice_invented_at_wake": 0,
+    "re_solved_by_gate_or_probation": 0,
+    "inherited_memory_tasks_re_solved": 0,
+    "verified_total": 13,
+    "wake_cpu": 92.2,
+    "gate_cpu": 170.1
+   },
+   "eval": {
+    "K0|B5000": {
+     "solved": 2,
+     "correct": 2,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K0|B20000": {
+     "solved": 3,
+     "correct": 3,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B5000": {
+     "solved": 2,
+     "correct": 2,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B20000": {
+     "solved": 3,
+     "correct": 3,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B5000": {
+     "solved": 4,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B20000": {
+     "solved": 4,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B5000": {
+     "solved": 4,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B20000": {
+     "solved": 4,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    }
+   },
+   "flips_vs_K0": {
+    "K8|B5000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K8|B20000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K16|B5000": {
+     "gained": 2,
+     "lost": 0
+    },
+    "K16|B20000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K32|B5000": {
+     "gained": 2,
+     "lost": 0
+    },
+    "K32|B20000": {
+     "gained": 1,
+     "lost": 0
+    }
+   }
+  },
+  "a|SameDifferent": {
+   "cond": "a",
+   "concept": "SameDifferent",
+   "practice_concept": "SameDifferent",
+   "start": 1071,
+   "done": true,
+   "spend_usd": 0.0745,
+   "proposal_usd": 0.0745,
+   "rounds_answered": 4,
+   "conversations": 12,
+   "calls": 23,
+   "verdicts": {
+    "rejected": 10,
+    "probation": 2
+   },
+   "adopted": 0,
+   "adopted_via_gate": 0,
+   "adopted_via_probation_new": 0,
+   "adopted_via_probation_inherited": 0,
+   "adopted_list": [],
+   "practice_wall": 577.230747461319,
+   "practice_stream": {
+    "n": 32,
+    "solved_at_wake": 14,
+    "verified_at_wake": 13,
+    "uses_invented_at_wake": 1,
+    "uses_practice_invented_at_wake": 0,
+    "re_solved_by_gate_or_probation": 0,
+    "inherited_memory_tasks_re_solved": 0,
+    "verified_total": 13,
+    "wake_cpu": 110.1,
+    "gate_cpu": 108.4
+   },
+   "eval": {
+    "K0|B5000": {
+     "solved": 5,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K0|B20000": {
+     "solved": 7,
+     "correct": 5,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B5000": {
+     "solved": 6,
+     "correct": 5,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B20000": {
+     "solved": 7,
+     "correct": 6,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B5000": {
+     "solved": 6,
+     "correct": 6,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B20000": {
+     "solved": 7,
+     "correct": 6,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B5000": {
+     "solved": 6,
+     "correct": 6,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B20000": {
+     "solved": 6,
+     "correct": 6,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    }
+   },
+   "flips_vs_K0": {
+    "K8|B5000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K8|B20000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K16|B5000": {
+     "gained": 2,
+     "lost": 0
+    },
+    "K16|B20000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K32|B5000": {
+     "gained": 2,
+     "lost": 0
+    },
+    "K32|B20000": {
+     "gained": 1,
+     "lost": 0
+    }
+   }
+  },
+  "a|TopBottom3D": {
+   "cond": "a",
+   "concept": "TopBottom3D",
+   "practice_concept": "TopBottom3D",
+   "start": 1071,
+   "done": true,
+   "spend_usd": 0.094,
+   "proposal_usd": 0.094,
+   "rounds_answered": 4,
+   "conversations": 13,
+   "calls": 31,
+   "verdicts": {
+    "rejected": 10,
+    "adopted": 1,
+    "probation": 2
+   },
+   "adopted": 1,
+   "adopted_via_gate": 0,
+   "adopted_via_probation_new": 1,
+   "adopted_via_probation_inherited": 0,
+   "adopted_list": [
+    {
+     "name": "n23",
+     "signature": "(G, D) -> G",
+     "doc": "Clear the smallest cc8 object and repaint its full bounding box shifted by d, only over background (occluders stay in front).",
+     "via": "probation",
+     "reason": "utility:1/8"
+    }
+   ],
+   "practice_wall": 589.4427409172058,
+   "practice_stream": {
+    "n": 32,
+    "solved_at_wake": 6,
+    "verified_at_wake": 3,
+    "uses_invented_at_wake": 1,
+    "uses_practice_invented_at_wake": 0,
+    "re_solved_by_gate_or_probation": 2,
+    "inherited_memory_tasks_re_solved": 0,
+    "verified_total": 5,
+    "wake_cpu": 65.9,
+    "gate_cpu": 94.1
+   },
+   "eval": {
+    "K0|B5000": {
+     "solved": 3,
+     "correct": 1,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K0|B20000": {
+     "solved": 3,
+     "correct": 1,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B5000": {
+     "solved": 3,
+     "correct": 2,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B20000": {
+     "solved": 3,
+     "correct": 2,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B5000": {
+     "solved": 3,
+     "correct": 1,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B20000": {
+     "solved": 4,
+     "correct": 1,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B5000": {
+     "solved": 4,
+     "correct": 2,
+     "correct_via_invented": 2,
+     "correct_via_practice_invented": 1,
+     "solved_via_practice_invented": 1,
+     "prev_unreachable_correct": 2,
+     "prev_unreachable_correct_strict": 1
+    },
+    "K32|B20000": {
+     "solved": 4,
+     "correct": 2,
+     "correct_via_invented": 2,
+     "correct_via_practice_invented": 1,
+     "solved_via_practice_invented": 1,
+     "prev_unreachable_correct": 2,
+     "prev_unreachable_correct_strict": 1
+    }
+   },
+   "flips_vs_K0": {
+    "K8|B5000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K8|B20000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K16|B5000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K16|B20000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K32|B5000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K32|B20000": {
+     "gained": 1,
+     "lost": 0
+    }
+   }
+  },
+  "b|FilledNotFilled": {
+   "cond": "b",
+   "concept": "FilledNotFilled",
+   "practice_concept": "FilledNotFilled",
+   "start": 0,
+   "done": true,
+   "spend_usd": 0.0848,
+   "proposal_usd": 0.0848,
+   "rounds_answered": 4,
+   "conversations": 15,
+   "calls": 40,
+   "verdicts": {
+    "adopted": 2,
+    "rejected": 11,
+    "probation": 2
+   },
+   "adopted": 2,
+   "adopted_via_gate": 0,
+   "adopted_via_probation_new": 2,
+   "adopted_via_probation_inherited": 0,
+   "adopted_list": [
+    {
+     "name": "n0",
+     "signature": "(G, C) -> G",
+     "doc": "Recolour odd-parity cells (offset from bbox corner) of every hollow same-colour 4-component with colour c.",
+     "via": "probation",
+     "reason": "utility:1/14"
+    },
+    {
+     "name": "n1",
+     "signature": "(G) -> G",
+     "doc": "Clear the four corner cells of every solid rectangle (at least 3x3).",
+     "via": "probation",
+     "reason": "utility:1/7"
+    }
+   ],
+   "practice_wall": 755.6120138168335,
+   "practice_stream": {
+    "n": 32,
+    "solved_at_wake": 3,
+    "verified_at_wake": 3,
+    "uses_invented_at_wake": 0,
+    "uses_practice_invented_at_wake": 0,
+    "re_solved_by_gate_or_probation": 4,
+    "inherited_memory_tasks_re_solved": 0,
+    "verified_total": 7,
+    "wake_cpu": 90.6,
+    "gate_cpu": 264.8
+   },
+   "eval": {
+    "K0|B5000": {
+     "solved": 1,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K0|B20000": {
+     "solved": 2,
+     "correct": 1,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B5000": {
+     "solved": 1,
+     "correct": 1,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B20000": {
+     "solved": 2,
+     "correct": 2,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B5000": {
+     "solved": 1,
+     "correct": 1,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B20000": {
+     "solved": 2,
+     "correct": 2,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B5000": {
+     "solved": 1,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B20000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    }
+   },
+   "flips_vs_K0": {
+    "K8|B5000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K8|B20000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K16|B5000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K16|B20000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K32|B5000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K32|B20000": {
+     "gained": 0,
+     "lost": 1
+    }
+   }
+  },
+  "b|HorizontalVertical": {
+   "cond": "b",
+   "concept": "HorizontalVertical",
+   "practice_concept": "HorizontalVertical",
+   "start": 0,
+   "done": true,
+   "spend_usd": 0.0681,
+   "proposal_usd": 0.0681,
+   "rounds_answered": 4,
+   "conversations": 14,
+   "calls": 29,
+   "verdicts": {
+    "probation": 5,
+    "rejected": 8,
+    "adopted": 1
+   },
+   "adopted": 1,
+   "adopted_via_gate": 1,
+   "adopted_via_probation_new": 0,
+   "adopted_via_probation_inherited": 0,
+   "adopted_list": [
+    {
+     "name": "n0",
+     "signature": "(G) -> G",
+     "doc": "Remove the four corner cells of each solid cc4 rectangle that is taller than wide (width >= 2).",
+     "via": "gate",
+     "reason": "utility:2/11"
+    }
+   ],
+   "practice_wall": 567.5126597881317,
+   "practice_stream": {
+    "n": 32,
+    "solved_at_wake": 11,
+    "verified_at_wake": 11,
+    "uses_invented_at_wake": 0,
+    "uses_practice_invented_at_wake": 0,
+    "re_solved_by_gate_or_probation": 2,
+    "inherited_memory_tasks_re_solved": 0,
+    "verified_total": 13,
+    "wake_cpu": 71.3,
+    "gate_cpu": 154.8
+   },
+   "eval": {
+    "K0|B5000": {
+     "solved": 1,
+     "correct": 1,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K0|B20000": {
+     "solved": 4,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B5000": {
+     "solved": 1,
+     "correct": 1,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B20000": {
+     "solved": 3,
+     "correct": 3,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B5000": {
+     "solved": 4,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B20000": {
+     "solved": 4,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B5000": {
+     "solved": 4,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B20000": {
+     "solved": 4,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    }
+   },
+   "flips_vs_K0": {
+    "K8|B5000": {
+     "gained": 1,
+     "lost": 1
+    },
+    "K8|B20000": {
+     "gained": 0,
+     "lost": 1
+    },
+    "K16|B5000": {
+     "gained": 3,
+     "lost": 0
+    },
+    "K16|B20000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K32|B5000": {
+     "gained": 3,
+     "lost": 0
+    },
+    "K32|B20000": {
+     "gained": 0,
+     "lost": 0
+    }
+   }
+  },
+  "b|SameDifferent": {
+   "cond": "b",
+   "concept": "SameDifferent",
+   "practice_concept": "SameDifferent",
+   "start": 0,
+   "done": true,
+   "spend_usd": 0.084,
+   "proposal_usd": 0.084,
+   "rounds_answered": 4,
+   "conversations": 12,
+   "calls": 26,
+   "verdicts": {
+    "rejected": 12
+   },
+   "adopted": 0,
+   "adopted_via_gate": 0,
+   "adopted_via_probation_new": 0,
+   "adopted_via_probation_inherited": 0,
+   "adopted_list": [],
+   "practice_wall": 533.5635163784027,
+   "practice_stream": {
+    "n": 32,
+    "solved_at_wake": 12,
+    "verified_at_wake": 11,
+    "uses_invented_at_wake": 0,
+    "uses_practice_invented_at_wake": 0,
+    "re_solved_by_gate_or_probation": 0,
+    "inherited_memory_tasks_re_solved": 0,
+    "verified_total": 11,
+    "wake_cpu": 108.6,
+    "gate_cpu": 70.0
+   },
+   "eval": {
+    "K0|B5000": {
+     "solved": 3,
+     "correct": 3,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K0|B20000": {
+     "solved": 4,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B5000": {
+     "solved": 4,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B20000": {
+     "solved": 4,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B5000": {
+     "solved": 4,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B20000": {
+     "solved": 5,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B5000": {
+     "solved": 6,
+     "correct": 6,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B20000": {
+     "solved": 7,
+     "correct": 6,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    }
+   },
+   "flips_vs_K0": {
+    "K8|B5000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K8|B20000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K16|B5000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K16|B20000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K32|B5000": {
+     "gained": 3,
+     "lost": 0
+    },
+    "K32|B20000": {
+     "gained": 2,
+     "lost": 0
+    }
+   }
+  },
+  "b|TopBottom3D": {
+   "cond": "b",
+   "concept": "TopBottom3D",
+   "practice_concept": "TopBottom3D",
+   "start": 0,
+   "done": true,
+   "spend_usd": 0.093,
+   "proposal_usd": 0.093,
+   "rounds_answered": 4,
+   "conversations": 14,
+   "calls": 31,
+   "verdicts": {
+    "rejected": 13,
+    "probation": 1
+   },
+   "adopted": 0,
+   "adopted_via_gate": 0,
+   "adopted_via_probation_new": 0,
+   "adopted_via_probation_inherited": 0,
+   "adopted_list": [],
+   "practice_wall": 479.2377941608429,
+   "practice_stream": {
+    "n": 32,
+    "solved_at_wake": 4,
+    "verified_at_wake": 2,
+    "uses_invented_at_wake": 0,
+    "uses_practice_invented_at_wake": 0,
+    "re_solved_by_gate_or_probation": 0,
+    "inherited_memory_tasks_re_solved": 0,
+    "verified_total": 2,
+    "wake_cpu": 55.8,
+    "gate_cpu": 72.5
+   },
+   "eval": {
+    "K0|B5000": {
+     "solved": 2,
+     "correct": 1,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K0|B20000": {
+     "solved": 2,
+     "correct": 1,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B5000": {
+     "solved": 2,
+     "correct": 1,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B20000": {
+     "solved": 2,
+     "correct": 1,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B5000": {
+     "solved": 2,
+     "correct": 1,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B20000": {
+     "solved": 2,
+     "correct": 1,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B5000": {
+     "solved": 2,
+     "correct": 1,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B20000": {
+     "solved": 2,
+     "correct": 1,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    }
+   },
+   "flips_vs_K0": {
+    "K8|B5000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K8|B20000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K16|B5000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K16|B20000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K32|B5000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K32|B20000": {
+     "gained": 0,
+     "lost": 0
+    }
+   }
+  },
+  "c|FilledNotFilled": {
+   "cond": "c",
+   "concept": "FilledNotFilled",
+   "practice_concept": "FilledNotFilled",
+   "start": 1071,
+   "done": true,
+   "spend_usd": 0.0,
+   "proposal_usd": 0,
+   "rounds_answered": 0,
+   "conversations": 0,
+   "calls": 0,
+   "verdicts": {},
+   "adopted": 0,
+   "adopted_via_gate": 0,
+   "adopted_via_probation_new": 0,
+   "adopted_via_probation_inherited": 0,
+   "adopted_list": [],
+   "practice_wall": 137.63870096206665,
+   "practice_stream": {
+    "n": 32,
+    "solved_at_wake": 7,
+    "verified_at_wake": 4,
+    "uses_invented_at_wake": 3,
+    "uses_practice_invented_at_wake": 0,
+    "re_solved_by_gate_or_probation": 0,
+    "inherited_memory_tasks_re_solved": 0,
+    "verified_total": 4,
+    "wake_cpu": 88.9,
+    "gate_cpu": 0
+   },
+   "eval": {
+    "K0|B5000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K0|B20000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B5000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B20000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B5000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B20000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B5000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B20000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    }
+   },
+   "flips_vs_K0": {
+    "K8|B5000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K8|B20000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K16|B5000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K16|B20000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K32|B5000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K32|B20000": {
+     "gained": 0,
+     "lost": 0
+    }
+   }
+  },
+  "c|HorizontalVertical": {
+   "cond": "c",
+   "concept": "HorizontalVertical",
+   "practice_concept": "HorizontalVertical",
+   "start": 1071,
+   "done": true,
+   "spend_usd": 0.0,
+   "proposal_usd": 0,
+   "rounds_answered": 0,
+   "conversations": 0,
+   "calls": 0,
+   "verdicts": {},
+   "adopted": 0,
+   "adopted_via_gate": 0,
+   "adopted_via_probation_new": 0,
+   "adopted_via_probation_inherited": 0,
+   "adopted_list": [],
+   "practice_wall": 139.3678686618805,
+   "practice_stream": {
+    "n": 32,
+    "solved_at_wake": 13,
+    "verified_at_wake": 13,
+    "uses_invented_at_wake": 1,
+    "uses_practice_invented_at_wake": 0,
+    "re_solved_by_gate_or_probation": 0,
+    "inherited_memory_tasks_re_solved": 0,
+    "verified_total": 13,
+    "wake_cpu": 81.0,
+    "gate_cpu": 0
+   },
+   "eval": {
+    "K0|B5000": {
+     "solved": 2,
+     "correct": 2,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K0|B20000": {
+     "solved": 3,
+     "correct": 3,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B5000": {
+     "solved": 2,
+     "correct": 2,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B20000": {
+     "solved": 3,
+     "correct": 3,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B5000": {
+     "solved": 4,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B20000": {
+     "solved": 4,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B5000": {
+     "solved": 4,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B20000": {
+     "solved": 4,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    }
+   },
+   "flips_vs_K0": {
+    "K8|B5000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K8|B20000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K16|B5000": {
+     "gained": 2,
+     "lost": 0
+    },
+    "K16|B20000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K32|B5000": {
+     "gained": 2,
+     "lost": 0
+    },
+    "K32|B20000": {
+     "gained": 1,
+     "lost": 0
+    }
+   }
+  },
+  "c|SameDifferent": {
+   "cond": "c",
+   "concept": "SameDifferent",
+   "practice_concept": "SameDifferent",
+   "start": 1071,
+   "done": true,
+   "spend_usd": 0.0,
+   "proposal_usd": 0,
+   "rounds_answered": 0,
+   "conversations": 0,
+   "calls": 0,
+   "verdicts": {},
+   "adopted": 0,
+   "adopted_via_gate": 0,
+   "adopted_via_probation_new": 0,
+   "adopted_via_probation_inherited": 0,
+   "adopted_list": [],
+   "practice_wall": 154.59923219680786,
+   "practice_stream": {
+    "n": 32,
+    "solved_at_wake": 14,
+    "verified_at_wake": 13,
+    "uses_invented_at_wake": 1,
+    "uses_practice_invented_at_wake": 0,
+    "re_solved_by_gate_or_probation": 0,
+    "inherited_memory_tasks_re_solved": 0,
+    "verified_total": 13,
+    "wake_cpu": 117.8,
+    "gate_cpu": 0
+   },
+   "eval": {
+    "K0|B5000": {
+     "solved": 5,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K0|B20000": {
+     "solved": 7,
+     "correct": 5,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B5000": {
+     "solved": 6,
+     "correct": 5,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B20000": {
+     "solved": 7,
+     "correct": 6,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B5000": {
+     "solved": 6,
+     "correct": 6,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B20000": {
+     "solved": 7,
+     "correct": 6,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B5000": {
+     "solved": 6,
+     "correct": 6,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B20000": {
+     "solved": 6,
+     "correct": 6,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    }
+   },
+   "flips_vs_K0": {
+    "K8|B5000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K8|B20000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K16|B5000": {
+     "gained": 2,
+     "lost": 0
+    },
+    "K16|B20000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K32|B5000": {
+     "gained": 2,
+     "lost": 0
+    },
+    "K32|B20000": {
+     "gained": 1,
+     "lost": 0
+    }
+   }
+  },
+  "c|TopBottom3D": {
+   "cond": "c",
+   "concept": "TopBottom3D",
+   "practice_concept": "TopBottom3D",
+   "start": 1071,
+   "done": true,
+   "spend_usd": 0.0,
+   "proposal_usd": 0,
+   "rounds_answered": 0,
+   "conversations": 0,
+   "calls": 0,
+   "verdicts": {},
+   "adopted": 0,
+   "adopted_via_gate": 0,
+   "adopted_via_probation_new": 0,
+   "adopted_via_probation_inherited": 0,
+   "adopted_list": [],
+   "practice_wall": 109.33561754226685,
+   "practice_stream": {
+    "n": 32,
+    "solved_at_wake": 6,
+    "verified_at_wake": 3,
+    "uses_invented_at_wake": 1,
+    "uses_practice_invented_at_wake": 0,
+    "re_solved_by_gate_or_probation": 0,
+    "inherited_memory_tasks_re_solved": 0,
+    "verified_total": 3,
+    "wake_cpu": 72.4,
+    "gate_cpu": 0
+   },
+   "eval": {
+    "K0|B5000": {
+     "solved": 3,
+     "correct": 1,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K0|B20000": {
+     "solved": 3,
+     "correct": 1,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B5000": {
+     "solved": 3,
+     "correct": 2,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B20000": {
+     "solved": 3,
+     "correct": 2,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B5000": {
+     "solved": 3,
+     "correct": 1,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B20000": {
+     "solved": 4,
+     "correct": 1,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B5000": {
+     "solved": 3,
+     "correct": 2,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B20000": {
+     "solved": 3,
+     "correct": 2,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    }
+   },
+   "flips_vs_K0": {
+    "K8|B5000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K8|B20000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K16|B5000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K16|B20000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K32|B5000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K32|B20000": {
+     "gained": 1,
+     "lost": 0
+    }
+   }
+  },
+  "d|FilledNotFilled": {
+   "cond": "d",
+   "concept": "FilledNotFilled",
+   "practice_concept": "HorizontalVertical",
+   "start": 1071,
+   "done": true,
+   "spend_usd": 0.0739,
+   "proposal_usd": 0.0739,
+   "rounds_answered": 4,
+   "conversations": 13,
+   "calls": 25,
+   "verdicts": {
+    "rejected": 9,
+    "probation": 4
+   },
+   "adopted": 0,
+   "adopted_via_gate": 0,
+   "adopted_via_probation_new": 0,
+   "adopted_via_probation_inherited": 0,
+   "adopted_list": [],
+   "practice_wall": 544.6512529850006,
+   "practice_stream": {
+    "n": 32,
+    "solved_at_wake": 13,
+    "verified_at_wake": 13,
+    "uses_invented_at_wake": 1,
+    "uses_practice_invented_at_wake": 0,
+    "re_solved_by_gate_or_probation": 0,
+    "inherited_memory_tasks_re_solved": 0,
+    "verified_total": 13,
+    "wake_cpu": 81.6,
+    "gate_cpu": 146.8
+   },
+   "eval": {
+    "K0|B5000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K0|B20000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B5000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B20000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B5000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B20000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B5000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B20000": {
+     "solved": 2,
+     "correct": 0,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    }
+   },
+   "flips_vs_K0": {
+    "K8|B5000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K8|B20000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K16|B5000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K16|B20000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K32|B5000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K32|B20000": {
+     "gained": 0,
+     "lost": 0
+    }
+   }
+  },
+  "d|HorizontalVertical": {
+   "cond": "d",
+   "concept": "HorizontalVertical",
+   "practice_concept": "SameDifferent",
+   "start": 1071,
+   "done": true,
+   "spend_usd": 0.0933,
+   "proposal_usd": 0.0933,
+   "rounds_answered": 4,
+   "conversations": 12,
+   "calls": 29,
+   "verdicts": {
+    "rejected": 11,
+    "probation": 1
+   },
+   "adopted": 0,
+   "adopted_via_gate": 0,
+   "adopted_via_probation_new": 0,
+   "adopted_via_probation_inherited": 0,
+   "adopted_list": [],
+   "practice_wall": 730.312638759613,
+   "practice_stream": {
+    "n": 32,
+    "solved_at_wake": 14,
+    "verified_at_wake": 13,
+    "uses_invented_at_wake": 1,
+    "uses_practice_invented_at_wake": 0,
+    "re_solved_by_gate_or_probation": 0,
+    "inherited_memory_tasks_re_solved": 0,
+    "verified_total": 13,
+    "wake_cpu": 118.1,
+    "gate_cpu": 105.7
+   },
+   "eval": {
+    "K0|B5000": {
+     "solved": 2,
+     "correct": 2,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K0|B20000": {
+     "solved": 3,
+     "correct": 3,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B5000": {
+     "solved": 2,
+     "correct": 2,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B20000": {
+     "solved": 3,
+     "correct": 3,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B5000": {
+     "solved": 2,
+     "correct": 2,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B20000": {
+     "solved": 4,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B5000": {
+     "solved": 2,
+     "correct": 2,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B20000": {
+     "solved": 3,
+     "correct": 3,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    }
+   },
+   "flips_vs_K0": {
+    "K8|B5000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K8|B20000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K16|B5000": {
+     "gained": 1,
+     "lost": 1
+    },
+    "K16|B20000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K32|B5000": {
+     "gained": 1,
+     "lost": 1
+    },
+    "K32|B20000": {
+     "gained": 0,
+     "lost": 0
+    }
+   }
+  },
+  "d|SameDifferent": {
+   "cond": "d",
+   "concept": "SameDifferent",
+   "practice_concept": "TopBottom3D",
+   "start": 1071,
+   "done": true,
+   "spend_usd": 0.0844,
+   "proposal_usd": 0.0844,
+   "rounds_answered": 4,
+   "conversations": 13,
+   "calls": 26,
+   "verdicts": {
+    "rejected": 10,
+    "adopted": 1,
+    "probation": 2
+   },
+   "adopted": 1,
+   "adopted_via_gate": 0,
+   "adopted_via_probation_new": 1,
+   "adopted_via_probation_inherited": 0,
+   "adopted_list": [
+    {
+     "name": "n23",
+     "signature": "(G, D) -> G",
+     "doc": "In each multicolour 4-object, erase its least-frequent colour and repaint that colour's bounding box shifted by d; body colours win overlaps.",
+     "via": "probation",
+     "reason": "utility:1/8"
+    }
+   ],
+   "practice_wall": 505.4937446117401,
+   "practice_stream": {
+    "n": 32,
+    "solved_at_wake": 7,
+    "verified_at_wake": 4,
+    "uses_invented_at_wake": 2,
+    "uses_practice_invented_at_wake": 1,
+    "re_solved_by_gate_or_probation": 2,
+    "inherited_memory_tasks_re_solved": 0,
+    "verified_total": 6,
+    "wake_cpu": 64.0,
+    "gate_cpu": 85.0
+   },
+   "eval": {
+    "K0|B5000": {
+     "solved": 5,
+     "correct": 4,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K0|B20000": {
+     "solved": 7,
+     "correct": 5,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B5000": {
+     "solved": 7,
+     "correct": 6,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B20000": {
+     "solved": 7,
+     "correct": 6,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B5000": {
+     "solved": 6,
+     "correct": 6,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B20000": {
+     "solved": 7,
+     "correct": 6,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B5000": {
+     "solved": 5,
+     "correct": 5,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B20000": {
+     "solved": 6,
+     "correct": 6,
+     "correct_via_invented": 0,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 0,
+     "prev_unreachable_correct_strict": 0
+    }
+   },
+   "flips_vs_K0": {
+    "K8|B5000": {
+     "gained": 2,
+     "lost": 0
+    },
+    "K8|B20000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K16|B5000": {
+     "gained": 2,
+     "lost": 0
+    },
+    "K16|B20000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K32|B5000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K32|B20000": {
+     "gained": 1,
+     "lost": 0
+    }
+   }
+  },
+  "d|TopBottom3D": {
+   "cond": "d",
+   "concept": "TopBottom3D",
+   "practice_concept": "FilledNotFilled",
+   "start": 1071,
+   "done": true,
+   "spend_usd": 0.0716,
+   "proposal_usd": 0.0716,
+   "rounds_answered": 4,
+   "conversations": 13,
+   "calls": 26,
+   "verdicts": {
+    "adopted": 1,
+    "rejected": 8,
+    "probation": 4
+   },
+   "adopted": 1,
+   "adopted_via_gate": 0,
+   "adopted_via_probation_new": 1,
+   "adopted_via_probation_inherited": 0,
+   "adopted_list": [
+    {
+     "name": "n23",
+     "signature": "(G, I) -> G",
+     "doc": "Clear the four corner cells of every solid same-colour cc4 rectangle with both sides >= k.",
+     "via": "probation",
+     "reason": "utility:1/6"
+    }
+   ],
+   "practice_wall": 676.518438577652,
+   "practice_stream": {
+    "n": 32,
+    "solved_at_wake": 7,
+    "verified_at_wake": 4,
+    "uses_invented_at_wake": 3,
+    "uses_practice_invented_at_wake": 0,
+    "re_solved_by_gate_or_probation": 2,
+    "inherited_memory_tasks_re_solved": 0,
+    "verified_total": 6,
+    "wake_cpu": 85.2,
+    "gate_cpu": 242.5
+   },
+   "eval": {
+    "K0|B5000": {
+     "solved": 3,
+     "correct": 1,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K0|B20000": {
+     "solved": 3,
+     "correct": 1,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B5000": {
+     "solved": 4,
+     "correct": 2,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K8|B20000": {
+     "solved": 4,
+     "correct": 2,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B5000": {
+     "solved": 3,
+     "correct": 1,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K16|B20000": {
+     "solved": 3,
+     "correct": 1,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B5000": {
+     "solved": 3,
+     "correct": 2,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    },
+    "K32|B20000": {
+     "solved": 3,
+     "correct": 2,
+     "correct_via_invented": 1,
+     "correct_via_practice_invented": 0,
+     "solved_via_practice_invented": 0,
+     "prev_unreachable_correct": 1,
+     "prev_unreachable_correct_strict": 0
+    }
+   },
+   "flips_vs_K0": {
+    "K8|B5000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K8|B20000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K16|B5000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K16|B20000": {
+     "gained": 0,
+     "lost": 0
+    },
+    "K32|B5000": {
+     "gained": 1,
+     "lost": 0
+    },
+    "K32|B20000": {
+     "gained": 1,
+     "lost": 0
+    }
+   }
+  }
+ },
+ "table": {
+  "a|K0|B5000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 2,
+   "SameDifferent": 4,
+   "TopBottom3D": 1,
+   "total": 7
+  },
+  "a|K0|B20000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 3,
+   "SameDifferent": 5,
+   "TopBottom3D": 1,
+   "total": 9
+  },
+  "a|K8|B5000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 2,
+   "SameDifferent": 5,
+   "TopBottom3D": 2,
+   "total": 9
+  },
+  "a|K8|B20000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 3,
+   "SameDifferent": 6,
+   "TopBottom3D": 2,
+   "total": 11
+  },
+  "a|K16|B5000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 4,
+   "SameDifferent": 6,
+   "TopBottom3D": 1,
+   "total": 11
+  },
+  "a|K16|B20000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 4,
+   "SameDifferent": 6,
+   "TopBottom3D": 1,
+   "total": 11
+  },
+  "a|K32|B5000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 4,
+   "SameDifferent": 6,
+   "TopBottom3D": 2,
+   "total": 12
+  },
+  "a|K32|B20000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 4,
+   "SameDifferent": 6,
+   "TopBottom3D": 2,
+   "total": 12
+  },
+  "b|K0|B5000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 1,
+   "SameDifferent": 3,
+   "TopBottom3D": 1,
+   "total": 5
+  },
+  "b|K0|B20000": {
+   "FilledNotFilled": 1,
+   "HorizontalVertical": 4,
+   "SameDifferent": 4,
+   "TopBottom3D": 1,
+   "total": 10
+  },
+  "b|K8|B5000": {
+   "FilledNotFilled": 1,
+   "HorizontalVertical": 1,
+   "SameDifferent": 4,
+   "TopBottom3D": 1,
+   "total": 7
+  },
+  "b|K8|B20000": {
+   "FilledNotFilled": 2,
+   "HorizontalVertical": 3,
+   "SameDifferent": 4,
+   "TopBottom3D": 1,
+   "total": 10
+  },
+  "b|K16|B5000": {
+   "FilledNotFilled": 1,
+   "HorizontalVertical": 4,
+   "SameDifferent": 4,
+   "TopBottom3D": 1,
+   "total": 10
+  },
+  "b|K16|B20000": {
+   "FilledNotFilled": 2,
+   "HorizontalVertical": 4,
+   "SameDifferent": 4,
+   "TopBottom3D": 1,
+   "total": 11
+  },
+  "b|K32|B5000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 4,
+   "SameDifferent": 6,
+   "TopBottom3D": 1,
+   "total": 11
+  },
+  "b|K32|B20000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 4,
+   "SameDifferent": 6,
+   "TopBottom3D": 1,
+   "total": 11
+  },
+  "c|K0|B5000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 2,
+   "SameDifferent": 4,
+   "TopBottom3D": 1,
+   "total": 7
+  },
+  "c|K0|B20000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 3,
+   "SameDifferent": 5,
+   "TopBottom3D": 1,
+   "total": 9
+  },
+  "c|K8|B5000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 2,
+   "SameDifferent": 5,
+   "TopBottom3D": 2,
+   "total": 9
+  },
+  "c|K8|B20000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 3,
+   "SameDifferent": 6,
+   "TopBottom3D": 2,
+   "total": 11
+  },
+  "c|K16|B5000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 4,
+   "SameDifferent": 6,
+   "TopBottom3D": 1,
+   "total": 11
+  },
+  "c|K16|B20000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 4,
+   "SameDifferent": 6,
+   "TopBottom3D": 1,
+   "total": 11
+  },
+  "c|K32|B5000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 4,
+   "SameDifferent": 6,
+   "TopBottom3D": 2,
+   "total": 12
+  },
+  "c|K32|B20000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 4,
+   "SameDifferent": 6,
+   "TopBottom3D": 2,
+   "total": 12
+  },
+  "d|K0|B5000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 2,
+   "SameDifferent": 4,
+   "TopBottom3D": 1,
+   "total": 7
+  },
+  "d|K0|B20000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 3,
+   "SameDifferent": 5,
+   "TopBottom3D": 1,
+   "total": 9
+  },
+  "d|K8|B5000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 2,
+   "SameDifferent": 6,
+   "TopBottom3D": 2,
+   "total": 10
+  },
+  "d|K8|B20000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 3,
+   "SameDifferent": 6,
+   "TopBottom3D": 2,
+   "total": 11
+  },
+  "d|K16|B5000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 2,
+   "SameDifferent": 6,
+   "TopBottom3D": 1,
+   "total": 9
+  },
+  "d|K16|B20000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 4,
+   "SameDifferent": 6,
+   "TopBottom3D": 1,
+   "total": 11
+  },
+  "d|K32|B5000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 2,
+   "SameDifferent": 5,
+   "TopBottom3D": 2,
+   "total": 9
+  },
+  "d|K32|B20000": {
+   "FilledNotFilled": 0,
+   "HorizontalVertical": 3,
+   "SameDifferent": 6,
+   "TopBottom3D": 2,
+   "total": 11
+  }
+ },
+ "spend": {
+  "a": 0.3159,
+  "b": 0.3299,
+  "c": 0.0,
+  "d": 0.3232,
+  "group_total_ledger": 0.9787
+ },
+ "contrasts": {
+  "K0|B5000": {
+   "a": 7,
+   "b": 5,
+   "c": 7,
+   "d": 7,
+   "a_minus_d": 0,
+   "a_minus_c": 0,
+   "a_minus_b": 2
+  },
+  "K0|B20000": {
+   "a": 9,
+   "b": 10,
+   "c": 9,
+   "d": 9,
+   "a_minus_d": 0,
+   "a_minus_c": 0,
+   "a_minus_b": -1
+  },
+  "K8|B5000": {
+   "a": 9,
+   "b": 7,
+   "c": 9,
+   "d": 10,
+   "a_minus_d": -1,
+   "a_minus_c": 0,
+   "a_minus_b": 2
+  },
+  "K8|B20000": {
+   "a": 11,
+   "b": 10,
+   "c": 11,
+   "d": 11,
+   "a_minus_d": 0,
+   "a_minus_c": 0,
+   "a_minus_b": 1
+  },
+  "K16|B5000": {
+   "a": 11,
+   "b": 10,
+   "c": 11,
+   "d": 9,
+   "a_minus_d": 2,
+   "a_minus_c": 0,
+   "a_minus_b": 1
+  },
+  "K16|B20000": {
+   "a": 11,
+   "b": 11,
+   "c": 11,
+   "d": 11,
+   "a_minus_d": 0,
+   "a_minus_c": 0,
+   "a_minus_b": 0
+  },
+  "K32|B5000": {
+   "a": 12,
+   "b": 11,
+   "c": 12,
+   "d": 9,
+   "a_minus_d": 3,
+   "a_minus_c": 0,
+   "a_minus_b": 1
+  },
+  "K32|B20000": {
+   "a": 12,
+   "b": 11,
+   "c": 12,
+   "d": 11,
+   "a_minus_d": 1,
+   "a_minus_c": 0,
+   "a_minus_b": 1
+  }
+ }
+}

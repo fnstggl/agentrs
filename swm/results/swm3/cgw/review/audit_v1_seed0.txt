@@ -1,0 +1,65 @@
+== A. exact transfer (training TRUE function reproduces the 2-demo suite) ==
+  S1-c10 (comp, upscale{'k': 3} -> crop_largest{} -> extend_rays{'d': 'left'}): [{'rep': 0, 'train': 'S1-t2', 'test_right': True, 'demos_fit': 8}, {'rep': 1, 'train': 'S1-t2', 'test_right': True, 'demos_fit': 8}]
+  S1-c14 (comp, crop_largest{} -> gravity{'d': 'left'} -> extend_rays{'d': 'down'}): [{'rep': 0, 'train': 'S1-t7', 'test_right': True, 'demos_fit': 2}]
+  S1-c17 (comp, upscale{'k': 3} -> extend_rays{'d': 'left'} -> crop_largest{}): [{'rep': 0, 'train': 'S1-t2', 'test_right': True, 'demos_fit': 8}, {'rep': 1, 'train': 'S1-t2', 'test_right': True, 'demos_fit': 8}]
+  S1-p18 (param, mirror{'axis': 'h'} -> crop_largest{} -> rotate{'k': 2}): [{'rep': 0, 'train': 'S1-t4', 'test_right': False, 'demos_fit': 2}, {'rep': 0, 'train': 'S1-t6', 'test_right': True, 'demos_fit': 5}, {'rep': 0, 'train': 'S1-t7', 'test_right': True, 'demos_fit': 8}, {'rep': 1, 'train': 'S1-t7', 'test_right': True, 'demos_fit': 8}]
+  S2-c14 (comp, fill_enclosed{'c': 5} -> swap_colors{'a': 9, 'b': 5} -> keep_largest{}): [{'rep': 0, 'train': 'S2-t9', 'test_right': False, 'demos_fit': 2}]
+  S2-p21 (param, recolor_by_size{'a': 2, 'b': 9} -> keep_largest{} -> hollow{'c': 6}): [{'rep': 1, 'train': 'S2-t3', 'test_right': False, 'demos_fit': 2}]
+== B. functional overlap (share of the test family's instances where another family's function agrees) ==
+  S1-c10 (comp): {'S1-t2': 1.0, 'S1-c17': 1.0}
+  S1-c13 (comp): {'S1-t6': 0.1, 'S1-c14': 0.1}
+  S1-c14 (comp): {'S1-t0': 0.25, 'S1-t4': 0.17, 'S1-t6': 0.5, 'S1-t7': 0.55, 'S1-c13': 0.1, 'S1-c16': 0.35, 'S1-p18': 0.55}
+  S1-c16 (comp): {'S1-t0': 0.57, 'S1-t6': 0.17, 'S1-t7': 0.15, 'S1-c14': 0.37, 'S1-p18': 0.15}
+  S1-c17 (comp): {'S1-t2': 1.0, 'S1-c10': 1.0}
+  S1-p18 (param): {'S1-t4': 0.28, 'S1-t5': 0.17, 'S1-t6': 0.5, 'S1-t7': 1.0, 'S1-c14': 0.63, 'S1-c16': 0.17}
+  S1-p19 (param): {'S1-p21': 0.2}
+  S1-p21 (param): {'S1-p19': 0.27}
+  S2-c10 (comp): {'S2-t3': 0.13, 'S2-p21': 0.13}
+  S2-c14 (comp): {'S2-t9': 0.75}
+  S2-c17 (comp): {'S2-t6': 0.33, 'S2-c10': 0.1, 'S2-c14': 0.22}
+  S2-p21 (param): {'S2-t3': 0.23}
+== C. degeneracy: share of instances where step i is invisible (dropping it changes nothing) ==
+  S1-t0 (train, mirror{'axis': 'v'} -> crop_largest{} -> rotate{'k': 3}): {'noop': [0.58, 0.0, 0.23]}
+  S1-t1 (train, gravity{'d': 'down'} -> upscale{'k': 3} -> extend_rays{'d': 'left'}): {'noop': [0.0, 0.0, 1.0]}
+  S1-t2 (train, crop_largest{} -> rotate{'k': 2} -> upscale{'k': 3}): {'noop': [0.0, 1.0, 0.0]}
+  S1-t3 (train, gravity{'d': 'up'} -> extend_rays{'d': 'left'} -> upscale{'k': 2}): {'noop': [0.0, 0.53, 0.0]}
+  S1-t4 (train, extend_rays{'d': 'down'} -> mirror{'axis': 'v'} -> crop_largest{}): {'noop': [0.43, 0.35, 0.0]}
+  S1-t5 (train, crop_largest{} -> gravity{'d': 'up'} -> mirror{'axis': 'h'}): {'noop': [0.0, 1.0, 0.0]}
+  S1-t6 (train, extend_rays{'d': 'right'} -> crop_largest{} -> rotate{'k': 2}): {'noop': [0.48, 0.0, 0.48]}
+  S1-t7 (train, mirror{'axis': 'h'} -> crop_largest{} -> extend_rays{'d': 'up'}): {'noop': [0.63, 0.0, 1.0]}
+  S1-c10 (comp, upscale{'k': 3} -> crop_largest{} -> extend_rays{'d': 'left'}): {'noop': [0.0, 0.0, 1.0]}
+  S1-c13 (comp, extend_rays{'d': 'right'} -> gravity{'d': 'left'} -> crop_largest{}): {'noop': [0.38, 0.12, 0.0]}
+  S1-c14 (comp, crop_largest{} -> gravity{'d': 'left'} -> extend_rays{'d': 'down'}): {'noop': [0.0, 1.0, 1.0]}
+  S1-c16 (comp, crop_largest{} -> rotate{'k': 3} -> extend_rays{'d': 'up'}): {'noop': [0.0, 0.37, 1.0]}
+  S1-c17 (comp, upscale{'k': 3} -> extend_rays{'d': 'left'} -> crop_largest{}): {'noop': [0.0, 1.0, 0.0]}
+  S1-p18 (param, mirror{'axis': 'h'} -> crop_largest{} -> rotate{'k': 2}): {'noop': [0.63, 0.0, 1.0], 'eq_parent': 0.08, 'changed_steps': [0, 2]}
+  S1-p19 (param, gravity{'d': 'left'} -> upscale{'k': 3} -> extend_rays{'d': 'up'}): {'noop': [0.0, 0.0, 1.0], 'eq_parent': 0.0, 'changed_steps': [0, 2]}
+  S1-p20 (param, crop_largest{} -> rotate{'k': 1} -> upscale{'k': 2}): {'noop': [0.0, 0.32, 0.0], 'eq_parent': 0.0, 'changed_steps': [1, 2]}
+  S2-t0 (train, fill_enclosed{'c': 2} -> hollow{'c': 1} -> remove_color{'c': 3}): {'noop': [0.0, 0.8, 0.0]}
+  S2-t1 (train, hollow{'c': 2} -> fill_enclosed{'c': 6} -> swap_colors{'a': 6, 'b': 2}): {'noop': [0.97, 0.0, 0.0]}
+  S2-t2 (train, recolor_by_size{'a': 1, 'b': 8} -> fill_enclosed{'c': 7} -> keep_largest{}): {'noop': [0.13, 1.0, 0.0]}
+  S2-t4 (train, fill_enclosed{'c': 1} -> recolor_by_size{'a': 8, 'b': 3} -> hollow{'c': 8}): {'noop': [0.0, 0.0, 0.73]}
+  S2-t5 (train, hollow{'c': 5} -> remove_color{'c': 5} -> fill_enclosed{'c': 7}): {'noop': [0.88, 0.0, 0.82]}
+  S2-t7 (train, swap_colors{'a': 4, 'b': 3} -> remove_color{'c': 9} -> hollow{'c': 7}): {'noop': [0.0, 0.48, 0.43]}
+  S2-t8 (train, remove_color{'c': 9} -> hollow{'c': 2} -> recolor_by_size{'a': 8, 'b': 9}): {'noop': [0.0, 0.58, 0.05]}
+  S2-t9 (train, fill_enclosed{'c': 2} -> recolor_by_size{'a': 5, 'b': 9} -> keep_largest{}): {'noop': [0.9, 0.05, 0.0]}
+  S2-c10 (comp, swap_colors{'a': 7, 'b': 2} -> keep_largest{} -> hollow{'c': 8}): {'noop': [0.12, 0.05, 0.3]}
+  S2-c11 (comp, fill_enclosed{'c': 5} -> hollow{'c': 2} -> swap_colors{'a': 9, 'b': 7}): {'noop': [0.0, 0.73, 0.0]}
+  S2-c12 (comp, remove_color{'c': 7} -> fill_enclosed{'c': 6} -> hollow{'c': 4}): {'noop': [0.0, 0.83, 0.87]}
+  S2-c13 (comp, swap_colors{'a': 3, 'b': 2} -> recolor_by_size{'a': 6, 'b': 1} -> hollow{'c': 1}): {'noop': [1.0, 0.0, 0.25]}
+  S2-c14 (comp, fill_enclosed{'c': 5} -> swap_colors{'a': 9, 'b': 5} -> keep_largest{}): {'noop': [0.9, 0.0, 0.0]}
+  S2-c15 (comp, hollow{'c': 4} -> fill_enclosed{'c': 8} -> remove_color{'c': 4}): {'noop': [0.72, 0.0, 0.0]}
+  S2-c16 (comp, remove_color{'c': 6} -> swap_colors{'a': 2, 'b': 7} -> hollow{'c': 1}): {'noop': [0.0, 0.0, 0.63]}
+  S2-c17 (comp, keep_largest{} -> remove_color{'c': 5} -> fill_enclosed{'c': 9}): {'noop': [0.27, 0.58, 0.85]}
+  S2-p18 (param, fill_enclosed{'c': 9} -> hollow{'c': 2} -> remove_color{'c': 5}): {'noop': [0.0, 0.78, 0.0], 'eq_parent': 0.0, 'changed_steps': [0, 1, 2]}
+  S2-p19 (param, hollow{'c': 9} -> fill_enclosed{'c': 1} -> swap_colors{'a': 6, 'b': 1}): {'noop': [0.85, 0.0, 0.0], 'eq_parent': 0.0, 'changed_steps': [0, 1, 2]}
+  S2-p20 (param, recolor_by_size{'a': 3, 'b': 9} -> fill_enclosed{'c': 6} -> keep_largest{}): {'noop': [0.08, 1.0, 0.0], 'eq_parent': 0.0, 'changed_steps': [0, 1]}
+  S2-p21 (param, recolor_by_size{'a': 2, 'b': 9} -> keep_largest{} -> hollow{'c': 6}): {'noop': [0.05, 0.02, 0.23], 'eq_parent': 0.23, 'changed_steps': [0, 2]}
+== D. difficulty summary per set x kind (driver test pairs, reps 0/1) ==
+  S1 comp: same_shape 0.00  out_cells 147  changed(same-shape) 0.00
+  S1 param: same_shape 0.12  out_cells 292  changed(same-shape) 0.14
+  S2 comp: same_shape 1.00  out_cells 59  changed(same-shape) 0.31
+  S2 param: same_shape 1.00  out_cells 62  changed(same-shape) 0.32
+== E. related(): what each arm's prompt shows (assuming every training family stored) ==
+  S1 test families: programs shown matched 2.00 vs unmatched 0.04 per first message; matched-shown sharing >=1 primitive 48/48; param parent retrieved 6/8
+  S2 test families: programs shown matched 2.00 vs unmatched 1.08 per first message; matched-shown sharing >=1 primitive 47/48; param parent retrieved 6/8
