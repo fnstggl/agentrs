@@ -6,6 +6,7 @@ from swm2.discovery import backward as BW
 from swm2.discovery import diagnostics as D
 from swm2.discovery import neural_eval as NE
 from swm2.discovery import neural_jobs as NJ
+from swm2.discovery import ladder as LD
 from swm2.discovery import records as R
 from swm2.discovery import chooser as CH_
 from swm2.discovery import compare as CP
@@ -92,6 +93,10 @@ def training():
             add(f"U.{f}.{n}", "solve", steps=800, families=(f,), B=24, mem=8, **recipe, **kw)
     for w in (1.0, 4.0):                                                                      # Q: is the long error traded against the one-step error by the loss? same start, same steps
         add(f"Q.weight{w:g}", "solve", init="W.solve.s0", steps=1000, lr=1e-3, weight=w, B=24, mem=8, **recipe)
+    for fl in (1e-3, 1e-4):                                                                    # Q.floor: below which unexplained share does the loss stop asking for precision? control = Q.weight1
+        add(f"Q.floor{fl:g}", "solve", init="W.solve.s0", steps=1000, lr=1e-3, floor=fl, B=24, mem=8, **recipe)
+    for f, fl in (("power", 1e-4),):
+        add(f"U.{f}.floor", "solve", steps=800, families=(f,), floor=fl, B=24, mem=8, **recipe)
     for f in ("valve", "trail", "release"):                                                    # SP: one law alone. Is a weak score in this law the architecture, or the sharing of capacity?
         for n, kw in (("mem8", {}), ("mem16", {"mem": 16}), ("touch", {"touch": True})):
             add(f"SP.{f}.{n}", "solve", steps=800, families=(f,), **{**dict(horizon=25, rel=0.5, logs="wide", B=24, mem=8), **kw})
@@ -139,8 +144,14 @@ def measuring():
     for t in ("W.solve.s0", "W.recall.s0", "W.calm.s0", "W.refine.s0", "main.solve.s0", "main.union.s0"):      # P: whole episodes with own choice of experiments, development worlds
         for q in range(3):
             J[f"P.{t}.{q}"] = (CP.part, (t, W.TRAIN_FAMILIES, 2 * q, 2), {}, NEURAL + ("compare", "planner", "neural_agent"))
-    for t in ("W.solve.s0", "W.fast.s0", "W.rwm.s0", "W.refine.s0", "W.recall.s0"):
+    for t in ("W.solve.s0", "W.fast.s0", "W.rwm.s0", "W.refine.s0", "W.recall.s0", "W.calm.s0", "main.solve.s0"):
         J[f"A.evidence.{t}"] = (NE.evidence, (t,), {}, NEURAL)
+    LM = NEURAL + ("ladder", "reference")
+    for t in ("W.solve.s0", "W.calm.s0", "W.rwm.s0", "W.fast.s0", "main.solve.s0", "G.solve.base.s0"):                        # L: levels 0-3; the memoryless twin has the training of G.solve.base
+        J[f"L.0.{t}"] = (LD.level0, (t,), {}, LM)
+        J[f"L.1.{t}"] = (LD.level1, (t,), {}, LM)
+        J[f"L.2.{t}"] = (LD.level2_record, (t, "G.solve.nomem"), {}, LM)
+        J[f"L.3.{t}"] = (LD.level3, (t, "G.solve.nomem"), {}, LM)
     return J
 
 

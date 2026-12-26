@@ -43,14 +43,8 @@ def build(name):
 
 
 def tasks(name):
-    """Data source and architecture of every stored world: the cluster for intervals."""
-    out = []
-    for g in data(name).values():
-        for k in g["key"]:
-            w = W.World(*k).w
-            out.append(f"{w['data']}/{w['arch']}")
-    G = data(name)
-    return np.array(out)[np.argsort(N.stored(G))].tolist() if len(G) > 1 else out
+    """Data source and architecture of every stored world, in stored order (the order of ``neural.curves``): the cluster for intervals."""
+    return [f"{w['data']}/{w['arch']}" for w in (W.World(*k).w for g in data(name).values() for k in g["key"])]
 
 
 def start(arm, tag, seed):

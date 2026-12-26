@@ -664,11 +664,17 @@ class Union(Full):
 KINDS = {"union": Union, "revise": Revise, "full": Full, "recall": Recall, "refine": Refine, "gd": GD, "tied": Tied, "sie": SIE, "solve": Solve, "fast": Fast, "rwm": RWM}
 
 
+class Belief(tuple):
+    """(coefficients, scale, existing relations) after some runs; ``code``: the numbers found for this world that bend the activations (None: fixed activations)."""
+    code = None
+
+
 class Learner(nn.Module):
-    def __init__(self, kind="sie", B=16, mem=8, width=48, D=48, iters=2, warm=True, seed=0, logs=False, trust=False, touch=False, code=0):
+    def __init__(self, kind="sie", B=16, mem=8, width=48, D=48, iters=2, warm=True, seed=0, logs=False, trust=False, touch=False, code=0, infer=0):
+        """``code``: how many numbers of a world bend the activations. ``infer``: steps of finding them inside a world from its runs (0: they are given, a privileged diagnosis)."""
         super().__init__()
         torch.manual_seed(seed)
-        self.cfg = dict(kind=kind, B=B, mem=mem, width=width, D=D, iters=iters, warm=warm, seed=seed, logs=logs, trust=trust, touch=touch, code=code)
+        self.cfg = dict(kind=kind, B=B, mem=mem, width=width, D=D, iters=iters, warm=warm, seed=seed, logs=logs, trust=trust, touch=touch, code=code, infer=infer)
         self.kappa = nn.Parameter(torch.tensor(-4.0)) if trust else None           # how much less a large rate counts as evidence (error of the model grows with the size of what it describes)
         self.slow = Slow(B, mem, width, logs, touch, code)
         self.fast = KINDS[kind](B, D=D, iters=iters, **({"warm": warm} if kind == "sie" else {}))
@@ -684,12 +690,76 @@ class Learner(nn.Module):
         live = torch.zeros(L * N * S).index_fill(0, pos, 1.0)
         return out.view(L, N, S, T * C, B).transpose(2, 3), live.view(L, N, S), ty
 
+    @torch.no_grad()
+    def bent(self, runs, dt, z0=None, steps=None):
+        """The numbers of each world [W,Z] that let the closed form explain these runs best. For given numbers the best coefficients follow exactly, so only the numbers are searched:
+        Gauss-Newton on the remaining error (variable projection), a prior that keeps them small, and no step that does not pay."""
+        W, K = runs["y"].shape[:2]
+        Z = self.cfg["code"]
+        fl = {k: v.reshape((W * K,) + v.shape[2:]) for k, v in runs.items() if k not in ("spent", "code")}
+        d, r, wt = prepare(fl, dt.repeat_interleave(K))
+        w = (wt / (size(r, runs["y"].shape[3]) + 0.1 * ((wt * r * r).view(W, -1).sum(1) / wt.view(W, -1).sum(1).clamp(min=1)).repeat_interleave(K).view(-1, 1, 1) + 1e-9)) ** 0.5       # relative errors
+
+        def rest(z):
+            acts = self.activations(dict(d, code=z.repeat_interleave(K, 0)))
+            c, s, _ = self.closed(runs, dt, acts)
+            psi = acts[0]
+            e = r - (psi * (c * s.view(-1, 1, 1, 1)).repeat_interleave(K, 0)[:, :, None]).sum((-1, -2)).transpose(1, 2)
+            return (e * w).reshape(W, -1)
+        rows = (w > 0).to(r.dtype).view(W, -1).sum(1).clamp(min=1)
+        z = torch.zeros(W, Z) if z0 is None else z0.clone()
+        e = rest(z)
+        cost = lambda e, z, v: (e * e).sum(1) / v + 24 * (z * z).sum(1)
+        for _ in range(steps or self.cfg["infer"]):
+            v = (e * e).sum(1) / rows + 1e-6
+            J = torch.stack([(rest(z + 0.3 * one) - e) / 0.3 for one in torch.eye(Z)], -1)                    # [W,rows,Z]
+            H = J.transpose(1, 2) @ J + (24 * v).view(-1, 1, 1) * torch.eye(Z)
+            step = -torch.linalg.solve(H, (J * e[..., None]).sum(1) + 24 * v[:, None] * z)
+            step = step * (1.5 / step.norm(dim=1, keepdim=True).clamp(min=1.5))
+            best, at, en = cost(e, z, v), z, e
+            for a in (1.0, 0.3):
+                y = (z + a * step).clamp(-3, 3)
+                f = rest(y)
+                c = cost(f, y, v)
+                ok = c < best
+                best, at, en = torch.where(ok, c, best), torch.where(ok[:, None], y, at), torch.where(ok[:, None], f, en)
+            z, e = at, en
+        return z
+
+    def closed(self, runs, dt, acts=None):
+        """Belief of the closed form from all these runs together. ``acts``: their activations, if already known."""
+        kind, self.kind = self.kind, "solve"
+        try:
+            return self._adapt(runs, dt, [runs["y"].shape[1]], acts=acts)[-1]
+        finally:
+            self.kind = kind
+
     def adapt(self, runs, dt, k_eval=None, iters=None):
+        """Beliefs after 0..K runs (None where nobody asked). With ``infer`` every belief first finds the world's own numbers from the runs it may use, then learns with bent activations."""
+        if not self.cfg.get("infer"):
+            return self._adapt(runs, dt, k_eval, iters)
+        W, K = runs["y"].shape[:2]
+        runs = {k: v for k, v in runs.items() if k != "code"}
+        cut = lambda k, z: {**{a: v[:, :k] for a, v in runs.items()}, "code": z[:, None].expand(W, k, -1)}
+        z = torch.zeros(W, self.cfg["code"])
+        out = [Belief(self._adapt(cut(1, z), dt, [1], iters)[0])]
+        out[0].code = z
+        for k in range(1, K + 1):
+            if k_eval is not None and k not in k_eval:
+                out.append(None)
+                continue
+            z = self.bent({a: v[:, :k] for a, v in runs.items()}, dt, z)
+            b = Belief(self._adapt(cut(k, z), dt, [k], iters)[-1])
+            b.code = z
+            out.append(b)
+        return out
+
+    def _adapt(self, runs, dt, k_eval=None, iters=None, acts=None):
         """runs: dict of [W,K,...] arrays. Yields the belief after 0..K runs; ``coef`` tables in units of rate. Strictly causal in k."""
         W, K = runs["y"].shape[:2]
         fl = {k: v.reshape((W * K,) + v.shape[2:]) for k, v in runs.items() if k != "spent"}
         d, r, wt = prepare(fl, dt.repeat_interleave(K))
-        psi, m, ty = self.activations(d)
+        psi, m, ty = acts or self.activations(d)
         _, N, Q, S, B = psi.shape
         if self.kappa is not None:
             mag, tot = size(r, runs["y"].shape[3]), wt.sum((1, 2), keepdim=True).clamp(min=1)
@@ -789,9 +859,12 @@ class Learner(nn.Module):
         reg = torch.cat([bt["after"][:, :1] * 0, bt["after"]], 1)
         ix = torch.arange(W)
         out = []
-        for k, (c, s, _) in zip(ks, beliefs):
+        for k, bl in zip(ks, beliefs):
+            c, s, _ = bl
             g = reg[:, k]
             z = {n: q[n][ix, g][:, which].reshape((W * len(which),) + q[n].shape[3:]) for n in q}
+            if getattr(bl, "code", None) is not None:
+                z["code"] = bl.code.repeat_interleave(len(which), 0)
             dt = bt["dt"].repeat_interleave(len(which))
             tab = (c * s.view(-1, 1, 1, 1)).repeat_interleave(len(which), 0)
             X, Y = self.unroll(tab, {"y0": z["y"][:, 0], "x0": z["x"][:, 0], "u": z["u"], "on": z["on"], "cl": z["cl"], "adj": z["adj"], "pres": z["pres"], **({"code": z["code"]} if "code" in z else {})}, H, dt)
@@ -805,8 +878,9 @@ class Learner(nn.Module):
             out.append(e.view(W, -1).clamp(max=20.0).mean(1))
         return torch.stack(out, 1)
 
-    def loss(self, bt, k_from=0, credit=None, horizon=0, weight=1.0, rng=None, rel=0.0, hint=0.0):
+    def loss(self, bt, k_from=0, credit=None, horizon=0, weight=1.0, rng=None, rel=0.0, hint=0.0, floor=0.01):
         """Log share of unexplained query variance after 0..K runs (mean over the learning curve). Returns loss, curve [W,K+1].
+        ``floor``: share below which the training loss stops asking for precision (the reported score always uses 0.01).
         ``hint``: weight of a training-only signal for ``recall``: which remembered runs were made under the law that held in the newest run (known in training worlds)."""
         if hint:
             self.fast.said = []
@@ -821,9 +895,14 @@ class Learner(nn.Module):
         R, Q = q["y"].shape[1:3]
         fl = {k: v.reshape((W * R * Q,) + v.shape[3:]) for k, v in q.items()}
         d, r, wt = prepare(fl, bt["dt"].repeat_interleave(R * Q))
-        psi, _, _ = self.activations(d)
-        _, N, Z, S, B = psi.shape
-        psi = psi.reshape(W, R, Q, N, Z, S * B).transpose(2, 3).reshape(W, R, N, Q * Z, S * B)
+
+        def ask(d):
+            psi, _, _ = self.activations(d)
+            _, N, Z, S, B = psi.shape
+            return psi.reshape(W, R, Q, N, Z, S * B).transpose(2, 3).reshape(W, R, N, Q * Z, S * B), N, Z, S, B
+        own = self.cfg.get("infer")                                            # activations bent by the belief itself: one pass per belief
+        psis = [ask(dict(d, code=b.code.repeat_interleave(R * Q, 0))) for b in beliefs] if own else [ask(d)]
+        psi, N, Z, S, B = psis[0]
         mag = size(r, bt["q"]["y"].shape[4]) if rel else r
         r, wt, mag = (v.view(W, R, Q, Z, N).permute(0, 1, 4, 2, 3).reshape(W, R, N, Q * Z) for v in (r, wt, mag))
         base = (wt * r * r).sum((2, 3)) + 1e-9
@@ -833,14 +912,15 @@ class Learner(nn.Module):
         cs = torch.stack([(c * s.view(-1, 1, 1, 1)).reshape(W, N, S * B) for c, s, _ in beliefs], -1)          # [W,N,P,K+1]
         curve, ix, crel = [], torch.arange(W), []
         for g in range(R):
-            e = r[:, g, :, :, None] - psi[:, g] @ cs
+            said = torch.stack([(p[0][:, g] @ cs[..., j:j + 1])[..., 0] for j, p in enumerate(psis)], -1) if own else psi[:, g] @ cs
+            e = r[:, g, :, :, None] - said
             curve.append((wt[:, g, :, :, None] * e * e).sum((1, 2)) / base[:, g, None])
             if rel:
                 crel.append((wr[:, g, :, :, None] * e * e).sum((1, 2)) / br[:, g, None])
         curve = torch.stack(curve, 1)
         curve = [curve[ix, reg[:, k], j] for j, k in enumerate(ks)]
         curve = torch.stack(curve, 1)
-        l = torch.log(curve[:, 1:] + 0.01).mean(1)
+        l = torch.log(curve[:, 1:] + floor).mean(1)
         l0 = torch.log(curve[:, 0] + 0.01)
         l = (l + 0.1 * l0).mean()
         if hint:
@@ -853,11 +933,11 @@ class Learner(nn.Module):
             l = l + hint * torch.stack(h).mean()
         if rel:
             crel = torch.stack(crel, 1)
-            l = l + rel * torch.log(torch.stack([crel[ix, reg[:, k], j] for j, k in enumerate(ks)], 1)[:, 1:] + 0.01).mean()
+            l = l + rel * torch.log(torch.stack([crel[ix, reg[:, k], j] for j, k in enumerate(ks)], 1)[:, 1:] + floor).mean()
         if horizon:                                                            # whole futures from two of the beliefs (random amounts of evidence), one query each
             z = np.sort(rng.permutation(np.arange(1, len(ks)))[:2]) if len(ks) > 2 else np.array([len(ks) - 1])
             f = self.future(bt, [beliefs[i] for i in z], [ks[i] for i in z], horizon, [int(rng.integers(q["y"].shape[2]))])
-            l = l + weight * 0.5 * torch.log(f + 0.003).mean()
+            l = l + weight * 0.5 * torch.log(f + 0.3 * floor).mean()
         return l, curve
 
 
@@ -973,7 +1053,7 @@ def adopt(model, rec, freeze=()):
     return took
 
 
-def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100, log=None, clip=1.0, valid=None, every=0, worlds=None, budget_s=None, units=0.0, frame=0.0, horizon=0, weight=1.0, rel=0.0, hint=0.0, plan=None, half=None):
+def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100, log=None, clip=1.0, valid=None, every=0, worlds=None, budget_s=None, units=0.0, frame=0.0, horizon=0, weight=1.0, rel=0.0, hint=0.0, floor=0.01, plan=None, half=None):
     """G: groups from ``episodes.groups``. ``worlds``: use only the first n worlds of every family (nested experience)."""
     import time
     torch.set_num_threads(1)
@@ -1014,7 +1094,7 @@ def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100,
         bt = batch(G[k], ix, runs, 2, r)
         if units or frame:
             bt = vary(bt, r, units, frame)
-        l, cur = model.loss(bt, credit=ask, horizon=int(min(horizon, 4 + (horizon - 4) * 2 * (s + 1) / steps)) if horizon else 0, weight=weight, rng=r, rel=rel, hint=hint * max(0.0, 1 - 2 * s / steps))
+        l, cur = model.loss(bt, credit=ask, horizon=int(min(horizon, 4 + (horizon - 4) * 2 * (s + 1) / steps)) if horizon else 0, weight=weight, rng=r, rel=rel, hint=hint * max(0.0, 1 - 2 * s / steps), floor=floor)
         if plan is not None:
             plan.told(G[k]["family"][ix], torch.log(cur[:, 1:].detach() + 0.01).mean(1).tolist())
         opt.zero_grad()
