@@ -279,8 +279,11 @@ def fallback(Y: np.ndarray, size: int) -> np.ndarray:
     return np.full(size, v, np.uint8)
 
 
-def replay(oracle, X: np.ndarray, Y: np.ndarray, kinds, rng_seed, budgets=BUDGETS, feats: Feats | None = None, combos: dict | None = None) -> dict:
-    """Score learners on the first b queries of a fixed sequence, for every budget b. combos: name -> weights over `kinds` (+ bias)."""
+def replay(oracle, X: np.ndarray, Y: np.ndarray, kinds, rng_seed, budgets=BUDGETS, feats: Feats | None = None, combos: dict | None = None,
+           combo_kinds=None) -> dict:
+    """Score learners on the first b queries of a fixed sequence, for every budget b.
+    combos: name -> weights over `combo_kinds` (default: all `kinds`), then a bias."""
+    combo_kinds = list(kinds if combo_kinds is None else combo_kinds)
     feats = feats or Feats(oracle.n)
     Fe = feats.compute(oracle.eval_X)
     out = {k: [] for k in list(kinds) + list(combos or {})}
@@ -296,6 +299,6 @@ def replay(oracle, X: np.ndarray, Y: np.ndarray, kinds, rng_seed, budgets=BUDGET
             preds[kind] = pr
             out[kind].append(scores(pr, oracle.eval_y))
         for name, w in (combos or {}).items():
-            Z = np.stack([2.0 * preds[k] - 1 for k in kinds] + [np.ones(len(oracle.eval_y))], 1)
+            Z = np.stack([2.0 * preds[k] - 1 for k in combo_kinds] + [np.ones(len(oracle.eval_y))], 1)
             out[name].append(scores((Z @ np.asarray(w) > 0).astype(np.uint8), oracle.eval_y))
     return out

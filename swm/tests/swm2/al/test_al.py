@@ -77,3 +77,15 @@ def test_replay_is_deterministic():
     b = replay(o, X, Y, ("tree", "vote", "mlp"), 3, budgets=(8, 32, 128))
     assert a == b
     assert a["tree"][-1]["berr"] <= a["tree"][0]["berr"] + 1e-9
+
+
+def test_combination_weights_cover_only_the_combined_learners():
+    """Learned update rules weight the five inference methods; an extra replayed learner (the neural baseline) must not shift them."""
+    n = 8
+    o = _oracle(_fn(n, 4), n)
+    st = choose(o, "random", [1], [2], budgets=(8, 32, 128))
+    X, Y = np.array(st.X), np.array(st.Y)
+    w = np.r_[np.ones(len(INFER)), 0.0]
+    a = replay(o, X, Y, list(INFER) + ["mlp"], 3, budgets=(8, 32, 128), combos={"c": w}, combo_kinds=INFER)
+    b = replay(o, X, Y, list(INFER), 3, budgets=(8, 32, 128), combos={"c": w})
+    assert a["c"] == b["c"]

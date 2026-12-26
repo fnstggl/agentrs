@@ -175,7 +175,7 @@ def _replay(j):
     if combos:
         kinds = list(INFER) + [k for k in kinds if k not in INFER]
     t0 = time.process_time()
-    r = replay(o, X, Y, kinds, task_seed(s, nm, i) + [5], combos=combos)
+    r = replay(o, X, Y, kinds, task_seed(s, nm, i) + [5], combos=combos, combo_kinds=INFER if combos else None)
     return {"curves": r, "cpu": round(time.process_time() - t0, 3)}
 
 
@@ -225,6 +225,15 @@ def fam_boot(s, vals: dict, keep_sparse=False) -> list:
         fm.setdefault(cl[k], []).append(x)
     fv = {f: float(np.mean(x)) for f, x in fm.items()}
     return boot(fv, {f: f for f in fv})
+
+
+def fam_mean(s, vals: dict, keep_sparse=False) -> float:
+    """Family-averaged mean without a bootstrap."""
+    v, cl = fam_values(s, vals, keep_sparse)
+    fm = {}
+    for k, x in v.items():
+        fm.setdefault(cl[k], []).append(x)
+    return float(np.mean([np.mean(x) for x in fm.values()]))
 
 
 def contrast(s, a_key, b_key, f=area, keep_sparse=False):
@@ -432,6 +441,9 @@ def report(a):
         f"{v} / {kd}": [round(float(np.mean([c[-1]["acc"] for k, c in T[(v, kd)].items() if not sparse(s, *k)])), 4),
                         round(100 * float(np.mean([c[-1]["exact"] for k, c in T[(v, kd)].items() if not sparse(s, *k)])), 1),
                         round(float(np.mean([c[-1]["worst"] for k, c in T[(v, kd)].items() if not sparse(s, *k)])), 4)] for v, kd in sorted(T)}
+    res["acquisition curves: family-averaged balanced error at each budget (non-sparse)"] = {
+        "budgets": list(BUDGETS), **{f"{v} / {kd}": [round(fam_mean(s, {k: cv[i]["berr"] for k, cv in T[(v, kd)].items()}), 4) for i in range(len(BUDGETS))]
+                                     for v, kd in sorted(T) if "@" not in v}}
     c = res["contrasts (area; negative = better)"] = {}
     dv = f"diverse{sel.get('diverse c', 512)}"
     c["S1 disagreement - random"] = contrast(s, ("disagreement", ref), ("random", ref))

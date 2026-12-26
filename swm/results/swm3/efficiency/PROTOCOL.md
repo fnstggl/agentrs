@@ -149,3 +149,7 @@ Selections from the training data, recorded before any evaluation run:
 - **Implementation notes, no change of design:** E4 reveals every epoch as it completes (the selected model may be at any epoch reached); before
   any epoch has completed, the selected model is the first configuration started, untrained. The policy's candidate features are computed in batch
   (identical values, checked). E2 caches each multi-level circuit's labels on its scoring vectors (identical values, checked).
+- **Crash fix during evaluation, 2026-12-26, no change of design:** the replay that scores learned update rules stacked every replayed learner,
+  including the neural baseline, against weights fitted over the five inference methods, and stopped with a shape error before writing any of those
+  rows. The combination now uses exactly the five inference methods it was fitted on (regression test added); every other replay row and every
+  chooser sequence is unaffected. The exploratory replays of these rows were rerun after the fix; confirmation reached them only after it.
