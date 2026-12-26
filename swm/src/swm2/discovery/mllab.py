@@ -105,5 +105,6 @@ def transfer(prefix_a, prefix_b):
         raise ValueError("records of different worlds")
     s = lambda rs, f: np.mean([f(r) for r in rs], 0)
     long = lambda r: np.log(np.asarray(r["futures"]) + 0.01).mean(1)
+    both = all("futures" in r for r in A + B)                                                 # the engineered learners predict no whole futures
     return {"difference": np.round(s(B, lambda r: NJ.score(r["curve"])) - s(A, lambda r: NJ.score(r["curve"])), 5).tolist(), "cluster": A[0]["family"], "dataset": A[0]["dataset"], "trainings": [len(A), len(B)],
-            "difference_long": np.round(s(B, long) - s(A, long), 5).tolist()}
+            "difference_long": np.round(s(B, long) - s(A, long), 5).tolist() if both else None}

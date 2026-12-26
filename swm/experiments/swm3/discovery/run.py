@@ -12,6 +12,8 @@ from swm2.discovery import neural_eval as NE
 from swm2.discovery import neural_jobs as NJ
 from swm2.discovery import ladder as LD
 from swm2.discovery import ladder_high as LH
+from swm2.discovery import variety as VA
+from swm2.discovery import courses as CO
 from swm2.discovery import records as R
 from swm2.discovery import chooser as CH_
 from swm2.discovery import compare as CP
@@ -148,6 +150,16 @@ def training():
             J[f"F2nd.build.{q}"] = (DB.build2, (q,), {}, D2)
             J[f"F2nd.doubt.{q}"] = (DB.study, ("main.calm.s0", f"confirm2_{q}"), {"leads": (0.1,)}, D2)
             J[f"X.doubt.{q}.confirm"] = (DB.claim, (f"F2nd.doubt.{q}", 0.1), {}, ("doubt",))
+    VM = NEURAL + ("variety", "worlds")                                                       # variety of laws at a fixed number of worlds and steps
+    J["V.build.practice"], J["V.build.judge"] = (VA.build, (0, 120, "variety_practice"), {}, VM), (VA.build, (1000, 12, "variety_judge"), {}, VM)
+    for r in range(3):
+        for a in VA.ARMS:
+            J[f"N.train.V.{a}.r{r}"] = (VA.arm, (r, a), {}, VM)
+    for w in ("runs", "score"):
+        for a, b in (("laws16", "laws2"), ("laws16", "laws4"), ("laws16", "laws8"), ("laws16w960", "laws16")):
+            J[f"X.variety.{w}.{a}_{b}.dev"] = (VA.contrast, (a, b, w), {}, ("variety",))
+    J["CO.new"] = (CO.study, ("main.calm.s0", W.HELDOUT_FAMILIES, 5), {}, NEURAL + ("courses",))                       # error along whole courses, both learners on the same runs
+    J["CO.known"] = (CO.study, ("main.calm.s0", W.TRAIN_FAMILIES, 4), {}, NEURAL + ("courses",))
     J["NK.bank"] = (LB.bank, ("dev_new", W.DEV_COMBOS, 14), {}, LIB)                          # NK: a kind of world the learner has never met gets a member of its own (development: combinations of practised laws)
     for f in W.DEV_COMBOS:
         for n, src in ((32, "start"), (32, "scratch"), (32, "rehearse"), (8, "start"), (128, "start")):
@@ -312,6 +324,8 @@ def final(mode):
             J[f"F.episodes.simulators.{q}"] = (FI.episodes, ("simulators", 2 * q, 2, ways), g, FIN + ("chooser", "neural_agent"))
     C("selector", FI.choice, (f"{F}.episodes.known.", "learned", ("random", "fixed", "disagree")), {})
     C("episodes.engineered", FI.choice, (f"{F}.episodes.known.", "fixed", "engineered"), {})
+    for q in ("laws", "simulators"):
+        C(f"episodes.{q}", FI.choice, (f"{F}.episodes.{q}.", "fixed", "engineered"), {})
     return J
 
 

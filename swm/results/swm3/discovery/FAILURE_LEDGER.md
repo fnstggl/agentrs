@@ -188,4 +188,19 @@ An entry is closed only when a distinguishing experiment has run.
 - **Is it the weights at all?** Yes: with the weights shuffled inside each matrix the same practice ends 0.61 worse (0.51 to 0.70). The physics weights are far better than arbitrary ones of the same size, but not better than a proper random start.
 - **Explanation 1, too little practice to leave the old functions behind:** 11 times more worlds help the physics start less (0.018) than the random start (0.053). The gap grows with experience, so more worlds do not close it at these 600 steps.
 - **Explanation 2, the architecture already carries what could be transferred:** the random start is ahead of every engineered learner (-0.46 against -0.27) after 24 worlds.
-- **Remaining:** whether four times the steps change the comparison (`ML.scratch4`).
+- **Explanation 3, too little training of either (supported):** the random start with four times the steps on the same 24 worlds (2,400 instead of 600) reaches -0.65 instead of -0.46 and is 0.26 (0.24 to 0.28) ahead of the physics start. The physics start has about 11,500 steps behind it. The same compute is worth far more when it is spent on lab worlds, even on only 24 of them.
+
+## F19. On laws never practised the learner predicts the next step better, but whole courses no better than the engineered learner
+
+- **Seen in the confirmation:** matched evidence on new laws +0.59, whole investigations there +0.027 of J (-0.011 to 0.061), in the other simulators -0.001 (-0.049 to 0.040). In practised laws the advantage holds in both measures (+1.04; +0.136 of J, 0.105 to 0.165).
+- **Part of it is the unit of measurement:** the matched score is the log of a *squared* error averaged over 1 to 10 runs. As log of the plain error the lead on new laws is 0.32 after one run and 0.17 (0.08 to 0.26) after ten; in practised laws it stays at 0.5.
+- **Explanation 1, errors add up along the course (rejected):** both learners got the same 12 or so runs in 49 fresh worlds of the ten laws (`CO.new`). The lead is +0.03 in the first twentieth of the course and -0.06 in its last part, so there is no early lead that gets lost. In practised laws it is +0.5 to +0.6 along most of the course and +0.3 at the end (`CO.known`).
+- **Explanation 2, courses leave the range the runs have shown (not supported):** only 2% of the points lie outside. Within worlds the learner does lose more on these interventions than the engineered one (slope -1.7), too rarely to matter.
+- **Explanation 3, functions for these laws are missing (supported):** a member that practised 32 worlds of the law improves whole courses in nine of ten laws, +0.13 (0.06 to 0.22), long error after ten runs 0.48 to 0.42. The learned functions beat the engineered terms in some laws (`fuse`, `thermal`, `density`) and lose in others (`budget`); choosing the better one of both in every world would lower the error from 0.425 to 0.384.
+- **Also seen:** in one practised law, `contact`, the engineered learner predicts whole courses better (-0.45).
+- **Consequence:** "learns new laws better" is true for the first guess and the first runs, not for the end state after ten runs.
+
+## F20. More variety among the practised laws does not make the runs of a world with a new law teach more
+
+- **Question, written down before the runs (`PROTOCOL.md`, 16:50):** more worlds of the same eleven laws stop helping on new laws. Is variety what is missing?
+VARIETY
