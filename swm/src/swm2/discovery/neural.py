@@ -661,7 +661,96 @@ class Union(Full):
     WEIGH, OWN = Revise, ("net", "lin", "stay", "left")
 
 
-KINDS = {"union": Union, "revise": Revise, "full": Full, "recall": Recall, "refine": Refine, "gd": GD, "tied": Tied, "sie": SIE, "solve": Solve, "fast": Fast, "rwm": RWM}
+class Law(nn.Module):
+    """H. A learned form of laws. Effects are not free numbers: a few hidden numbers of the world, of every entity and of every link (the same in both directions) appear in many effects at
+    once. A decoder, learned across worlds, turns these numbers into all coefficients; inside a world only the numbers are inferred, by Gauss-Newton on the same sufficient statistics,
+    against a prior whose weight follows how well the form fits so far. What the form cannot express is left to the two-level closed form on top. With a silent decoder this is ``solve``.
+    What it can do that ``solve`` cannot: predict effects of relations that no run has tested from others that were."""
+    Zw, Zi, Ze = 4, 4, 2
+
+    def __init__(self, B, D=48, iters=4, **_):
+        super().__init__()
+        self.B, self.steps = B, max(iters, 4)
+        self.lam = nn.Parameter(torch.full((2, TYPES, B), 1.0))
+        self.prior = nn.Parameter(torch.zeros(TYPES, B))
+        X = self.Zw + 2 * self.Zi + self.Ze
+        self.U, self.a = nn.Parameter(torch.randn(TYPES, D, X) * 0.4), nn.Parameter(torch.randn(TYPES, D) * 0.5)
+        self.V, self.P = nn.Parameter(torch.randn(TYPES, B, D) * 0.01), nn.Parameter(torch.randn(TYPES, B, X) * 0.03)
+        self.which = nn.Parameter(torch.randn(8, self.Zi) * 0.3)               # what a control is, the same in all worlds
+        self.trust = nn.Parameter(torch.tensor([-1.0, 1.0]))                   # log weight of the prior on the hidden numbers: base, and per log of the share not yet explained
+        self.off = False
+
+    init = Solve.init
+    coef = Solve.coef
+
+    def places(self, N, S):
+        """Which hidden numbers feed relation (receiver i, sender s): [N,S,X,L], and the fixed inputs [N,S,X]."""
+        key = (N, S)
+        memo = self.__dict__.setdefault("_places", {})
+        if key not in memo:
+            w, i_, e_ = self.Zw, self.Zi, self.Ze
+            L, X = w + N * i_ + N * (N - 1) // 2 * e_, w + 2 * i_ + e_
+            M = torch.zeros(N, S, X, L)
+            pair = {}
+            for i in range(N):
+                for j in range(i + 1, N):
+                    pair[i, j] = pair[j, i] = w + N * i_ + len(pair) // 2 * e_
+            for i in range(N):
+                for s in range(S):
+                    M[i, s, range(w), range(w)] = 1
+                    M[i, s, range(w, w + i_), range(w + i * i_, w + (i + 1) * i_)] = 1
+                    if s < N and s != i:
+                        M[i, s, range(w + i_, w + 2 * i_), range(w + s * i_, w + (s + 1) * i_)] = 1
+                        M[i, s, range(w + 2 * i_, X), range(pair[i, s], pair[i, s] + e_)] = 1
+            memo[key] = M
+        return memo[key]
+
+    def decode(self, z, t, M):
+        """Effects [W,N,S,B] of hidden numbers z [W,L] and their derivative [W,N,S,B,L]."""
+        W, N, S = t.shape[:3]
+        x = torch.einsum("nsxl,wl->wnsx", M, z)
+        c = S - 1 - N
+        if c > 0:
+            fix = torch.zeros(N, S, x.shape[-1])
+            fix[:, N:N + c, self.Zw + self.Zi:self.Zw + 2 * self.Zi] = self.which[:c]
+            x = x + fix
+        U, a, V, P = (torch.einsum("wnst,t...->wns...", t[:1], q) for q in (self.U, self.a, self.V, self.P))       # types are the same in all worlds of a batch
+        h = torch.tanh((U @ x[..., None])[..., 0] + a)
+        out = ((V @ h[..., None]) + P @ x[..., None])[..., 0]
+        J = (V * (1 - h * h)[..., None, :]) @ U + P
+        return out, J @ M
+
+    def forward(self, st, ev, last, live, iters=None):
+        G, b, n, yy = ev
+        W, N, S = live.shape
+        c0 = (st["t"] @ self.prior) * live[..., None]
+        b0 = b - (G @ c0.reshape(W, N, -1, 1))[..., 0]
+        lat = torch.zeros_like(c0)
+        if not self.off:
+            M = self.places(N, S)
+            on = live[..., None]
+            z = torch.zeros(W, M.shape[-1])
+            zero = self.decode(z, st["t"], M)[0]
+            here = (live.sum(-1) > 0).to(b.dtype)
+            tot = ((yy - 2 * (c0.reshape(W, N, -1) * b).sum(-1) + (c0.reshape(W, N, -1) * (b - b0)).sum(-1)) * here).sum(1).clamp(min=1e-3)
+            for _ in range(self.steps):
+                c, J = self.decode(z, st["t"], M)
+                c, J = ((c - zero) * on).reshape(W, N, -1), (J * on[..., None]).reshape(W, N, S * self.B, -1)
+                Gc = (G @ c[..., None])[..., 0]
+                left = ((tot - 2 * (c * b0).sum((1, 2)) + (c * Gc).sum((1, 2))) / tot).clamp(1e-3, 1.5)      # share not yet explained
+                lm = torch.exp(self.trust[0] + self.trust[1] * torch.log(left)) * 24 / n
+                GJ = G @ J
+                H = (J.transpose(-1, -2) @ GJ).sum(1) + lm.view(-1, 1, 1) * torch.eye(z.shape[1])
+                g = (J * (b0 - Gc)[..., None]).sum((1, 2)) - lm[:, None] * z
+                d = spd(H, g[..., None])[..., 0]
+                z = z + d * (3.0 / d.norm(dim=1, keepdim=True).clamp(min=3.0))
+            lat = (self.decode(z, st["t"], M)[0] - zero) * on
+            b0 = b0 - (G @ lat.reshape(W, N, -1, 1))[..., 0]
+            st = dict(st, z=z)
+        return dict(st, c=lat + solve2((G, b0, n), st["t"], self.lam, live, self.B))
+
+
+KINDS = {"law": Law, "union": Union, "revise": Revise, "full": Full, "recall": Recall, "refine": Refine, "gd": GD, "tied": Tied, "sie": SIE, "solve": Solve, "fast": Fast, "rwm": RWM}
 
 
 class Belief(tuple):
@@ -771,7 +860,7 @@ class Learner(nn.Module):
         st = self.fast.init(W, N, S, ty)
         out = [(self.fast.coef(st), torch.ones(W), live[:, 0])]
         ee, nn_ = 0.0, 0.0
-        if self.kind in ("sie", "solve", "tied", "refine", "recall", "full", "revise", "union"):
+        if self.kind in ("sie", "solve", "law", "tied", "refine", "recall", "full", "revise", "union"):
             P = psi.reshape(W, K, N, Q, S * B)
             Pw = P * wt.permute(0, 1, 3, 2)[..., None]
             Gk = Pw.transpose(-1, -2) @ P
@@ -783,7 +872,7 @@ class Learner(nn.Module):
                 Gk, bk, yk, nk = Gk.unbind(1), bk.unbind(1), yk.unbind(1), nk.unbind(1)  # slicing in the loop would allocate full-size zeros in the backward pass
         else:
             psi = psi.unbind(1)
-        skip = self.kind in ("solve", "tied") and k_eval is not None               # these keep no state between runs: beliefs nobody asks for need no solving
+        skip = self.kind in ("solve", "tied", "law") and k_eval is not None               # these keep no state between runs: beliefs nobody asks for need no solving
         for k in range(K):
             ee = ee + (wt[:, k] * r[:, k] ** 2).sum((1, 2))
             nn_ = nn_ + wt[:, k].sum((1, 2))
@@ -794,7 +883,7 @@ class Learner(nn.Module):
                     continue
                 z = s.view(-1, 1, 1, 1)
                 st = self.fast(st, (Gk[:, :k + 1], bk[:, :k + 1] / z, yk[:, :k + 1] / z[..., 0] ** 2, nk[:, :k + 1]), live[:, k], iters)
-            elif self.kind in ("sie", "solve", "tied", "refine"):
+            elif self.kind in ("sie", "solve", "law", "tied", "refine"):
                 G, b, yy, n = G + Gk[k], b + bk[k], yy + yk[k], n + nk[k]
                 v = lambda q: q.view(-1, 1, 1)
                 pack = lambda G, b, yy, n: (G / n.view(-1, 1, 1, 1), b / v(n) / v(s), n, yy / n[:, None] / s[:, None] ** 2)
@@ -1088,8 +1177,8 @@ def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100,
             half(model)
         regs = bool((G[k]["after"][ix].max(1) > 0).any())
         runs = np.arange(n) if regs else r.permutation(G[k]["y"].shape[1])[:n]
-        ask = None if model.kind not in ("solve", "tied", "recall", "revise") else sorted(r.permutation(np.arange(1, n + 1))[:max(2, (n + 1) // 2)].tolist())
-        if model.kind == "revise":                                             # every belief costs three solves per remembered run: two beliefs per world, always the last one
+        ask = None if model.kind not in ("solve", "tied", "recall", "revise", "law") else sorted(r.permutation(np.arange(1, n + 1))[:max(2, (n + 1) // 2)].tolist())
+        if model.kind in ("revise", "law"):                                             # every belief costs three solves per remembered run: two beliefs per world, always the last one
             ask = sorted({int(r.integers(2, n + 1)), n})
         bt = batch(G[k], ix, runs, 2, r)
         if units or frame:

@@ -1,7 +1,9 @@
 """How well could anyone predict? A privileged fit: the true form of the law and the number and places of unseen entities are given, only the constants have to be found, from the same noisy runs.
 
-Gauss-Newton on whole trajectories from the true constants (so a failure to find them does not count against it). What it still gets wrong is the price of ten noisy runs; the distance
-between a learner and this fit is the price of not knowing the form of the law. Never part of a learner."""
+Gauss-Newton on whole trajectories, with the spread of every constant among worlds of this law as prior. The search starts at the true constants (so a failure to search does not count
+against it), but whatever the runs do not determine is pulled to the average of the population: without that, constants nobody tested would stay at the truth and the bound would be too
+optimistic (first version, corrected 2026-12-26). What it still gets wrong is the price of ten noisy runs; the distance between a learner and this fit is the price of not knowing the form of
+the law. Never part of a learner."""
 from __future__ import annotations
 
 import numpy as np
@@ -87,10 +89,30 @@ def missed(w, p, q, reg):
     return float(np.sqrt(np.clip(e, 0, 20).mean()))
 
 
-def fit(w, a, reg, steps=4):
-    """Constants that explain these runs best, from exact starts. Errors are measured in units of the instrument's noise."""
+_POP: dict = {}
+
+
+def population(w, n=80):
+    """Mean and spread of every constant among worlds of the same law (entries of an array are exchangeable)."""
+    key = (w.family, w.engine)
+    if key not in _POP:
+        out = {}
+        for i in range(n):
+            q = W.World("oracle", w.family, i, "population").sim.p
+            for k, i_ in pack(q):
+                out.setdefault(k, []).append(q[k] if i_ is None else q[k][i_])
+        _POP[key] = {k: (float(np.mean(v)), float(np.std(v)) + 1e-3) for k, v in out.items()}
+    return _POP[key]
+
+
+def fit(w, a, reg, steps=4, prior=True):
+    """Most probable constants given these runs. Errors are measured in units of the instrument's noise."""
     p, pl = w.sim.p, pack(w.sim.p)
     th = np.array([p[k] if i is None else p[k][i] for k, i in pl], float)
+    pop = population(w)
+    mu, sd = (np.array([pop.get(k, (float(p[k] if i is None else p[k][i]), 0.5))[c] for k, i in pl]) for c in (0, 1))
+    if not prior:
+        mu, sd = th.copy(), np.full(len(th), 0.5) * np.maximum(np.abs(th), 0.2)
     s = max(w.sigma, 1e-3)
 
     def rest(t):
@@ -98,13 +120,13 @@ def fit(w, a, reg, steps=4):
         r = [(Y - a["y"])[:, 1:]] + ([(X - a["x"])[:, 1:]] if X is not None else [])
         r = [(z * a["pres"][:, :, None]).ravel() for z in r]
         z = np.concatenate(r) / s
-        return np.clip(np.nan_to_num(z, nan=50.0), -50, 50)
+        return np.concatenate([np.clip(np.nan_to_num(z, nan=50.0), -50, 50), (t - mu) / sd])
     e = rest(th)
     for _ in range(steps):
         h = 1e-3 * np.maximum(np.abs(th), 0.1)
         J = np.stack([(rest(th + h[j] * (np.arange(len(th)) == j)) - e) / h[j] for j in range(len(th))], 1)
-        d = np.linalg.solve(J.T @ J + np.diag(1.0 / (0.5 * np.maximum(np.abs(th), 0.2)) ** 2), J.T @ e)
-        for f in (1.0, 0.3):
+        d = np.linalg.solve(J.T @ J + 1e-6 * np.eye(len(th)), J.T @ e)
+        for f in (1.0, 0.3, 0.1):
             z = rest(th - f * d)
             if z @ z < e @ e:
                 th, e = th - f * d, z
@@ -127,7 +149,7 @@ def floor(dataset="dev", limit=None):
             r = {"key": list(g["key"][i]), "family": w.family, "unseen": int(w.N_all > w.N), "shaken": int(w.noisy >= 0), "sigma": w.sigma, "exact": missed(w, w.sim.p, q, reg), "runs": len(now)}
             if w.noisy < 0:
                 p, k = fit(w, arrays(g, i, "", now), reg)
-                r.update(fitted=missed(w, p, q, reg), constants=k)
+                r.update(fitted=missed(w, p, q, reg), untested=missed(w, fit(w, arrays(g, i, '', now[:0]), reg)[0], q, reg) if len(now) else None, constants=k)
             out.append(r)
             if limit and len(out) >= limit:
                 return {"dataset": dataset, "worlds": out}

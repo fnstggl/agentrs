@@ -86,6 +86,10 @@ def training():
         add(f"W.refine.s{s}", "refine", init=f"W.solve.s{s}", freeze=("slow.",), steps=1000, lr=2e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
         add(f"main.solve.s{s}", "solve", init=f"W.solve.s{s}", steps=5000, lr=2e-3, units=0.4, frame=0.5, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=10 + s)      # was still improving: twice the training again
         add(f"main.recall.s{s}", "recall", init=f"main.solve.s{s}", freeze=("slow.",), steps=600, units=0.4, frame=0.5, often=("regime", "cut"), lr=5e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
+    for s in range(3):                                                                        # law: a learned form of laws (F14). Frozen functions, then functions and form together; control = S.solve and J.solve with equal steps
+        add(f"S.law.s{s}", "law", **{**st, "init": f"W.solve.s{min(s, 1)}"}, seed=s)
+        add(f"J.law.s{s}", "law", init=f"W.solve.s{min(s, 1)}", steps=1500, lr=2e-3, seed=30 + s, B=24, mem=8, **recipe)
+        add(f"J.solve.s{s}", "solve", init=f"W.solve.s{min(s, 1)}", steps=1500, lr=2e-3, seed=30 + s, B=24, mem=8, **recipe)
     for q in CU.PLANS:                                                                        # K: order and shares of the practised laws; same steps, same worlds
         add(f"K.solve.{q}", "solve", steps=1200, plan=q, **recipe)
     for f, names in (("power", ("n",)), ("contact", ("n", "rc")), ("valve", ("hi", "lo")), ("screened", ("n", "lam"))):      # U: is a weak law weak because its nonlinear constants cannot be learned inside a world?
