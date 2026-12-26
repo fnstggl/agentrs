@@ -51,7 +51,7 @@ def adequacy(T):
             r = [t for t in st if t["init"] == top]
         if not r:
             continue
-        rec = lambda t: (t.get("horizon", 0), t.get("rel", 0.0), str(t["cfg"].get("logs", False)))      # budgets are only comparable under one recipe: the one studied most
+        rec = lambda t: (t.get("horizon", 0), t.get("rel", 0.0), str(t["cfg"].get("logs", False)), bool(t["cfg"].get("touch", False)))      # budgets are only comparable under one recipe: the one studied most
         best = max({rec(t) for t in r}, key=lambda q: (sum(rec(t) == q for t in r), q))
         r = [t for t in r if rec(t) == best]
         top = max(t["worlds"] for t in r)

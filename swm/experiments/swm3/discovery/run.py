@@ -73,6 +73,7 @@ def training():
     add("M.recall2", "recall", init="M.recall", freeze=("slow.",), steps=600, lr=5e-3)        # the weighing network alone, fast: did it only learn too slowly?
     for s in range(2):                                                                        # W: features on a logarithmic scale that start with many different exponents, from scratch
         add(f"W.solve.s{s}", "solve", seed=s, steps=2500, horizon=25, rel=0.5, logs="wide", B=24, mem=8)
+        add(f"W.touch.s{s}", "solve", seed=s, steps=2500, horizon=25, rel=0.5, logs="wide", B=24, mem=8, touch=True)      # hidden state may multiply the present (F11)
         add(f"W.old.s{s}", "solve", seed=s, steps=2500, horizon=25, rel=0.5, B=24, mem=8)
         for k in ("rwm", "fast"):                                                             # the same features and losses for the two learners whose update is learned
             add(f"W.{k}.s{s}", k, seed=s, steps=2500, horizon=25, rel=0.5, logs="wide", B=24, mem=8)
