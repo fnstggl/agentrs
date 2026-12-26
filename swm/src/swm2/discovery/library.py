@@ -322,10 +322,10 @@ def _nth(G, every):
     return _some(G, keep)
 
 
-def new_kind(tag, law, n, dataset, known, steps=200, source="start", seed=0, split="dev4", salt="practice", lr=1.5e-3, every=5, other=None):
+def new_kind(tag, law, n, dataset, known, steps=200, source="start", seed=0, split="dev4", salt="practice", lr=1.5e-3, every=5, other=None, brief=False):
     """The learner meets ``n`` practice worlds of an unfamiliar law and adds one member for them. ``source``: "start" = the new member begins as the shared start (all earlier experience), "scratch" = from
     random weights with the same practice, "rehearse" = no member: the shared learner itself goes on, half on the new worlds and half on all stored old ones, with twice the steps (as much new practice as
-    the member gets; read "alone"). ``other``: an unrelated unfamiliar law of the same kind of measurement, on whose worlds this member should not help (negative control). Measured on other worlds of this law, and on every ``every``-th familiar world (forgetting): the library before, with the new member (evidence chooses),
+    the member gets; read "alone"). ``other``: an unrelated unfamiliar law of the same kind of measurement, on whose worlds this member should not help (negative control). ``brief``: measure only the library with the member on the new law. Measured on other worlds of this law, and on every ``every``-th familiar world (forgetting): the library before, with the new member (evidence chooses),
     and the new member alone, which is what a learner without a library would have become."""
     from .neural_eval import ckpt, data
     torch.set_num_threads(1)
@@ -348,11 +348,11 @@ def new_kind(tag, law, n, dataset, known, steps=200, source="start", seed=0, spl
     O = _some(data(dataset), lambda g: g["family"] == other) if other else {}
     out = {"tag": tag, "law": law, "n": n, "steps": steps, "source": source, "other": other, "dataset": dataset, "practice_worlds": int(sum(len(g["n"]) for g in P.values()))}
     for name, r in (("before", lib), ("with", more), ("alone", rec)):
-        if source == "rehearse" and name == "with":
+        if (source == "rehearse" and name == "with") or (brief and name != "with"):
             continue
         L = N.load(r)
         for q, G in (("new", T), ("known", F), ("other", O)):
-            if G and not (q == "other" and name == "alone"):
+            if G and not (q == "other" and name == "alone") and not (brief and q != "new"):
                 out[f"{name}.{q}"] = _measure(L, G, q == "new")
                 if name == "with":
                     last = [L.evidence(b["runs"], b["dt"], [3, 10]).argmin(-1).T.tolist() for g in G.values() for i in range(0, len(g["n"]), 20) for b in [N.batch(g, np.arange(i, min(i + 20, len(g["n"]))))]]
@@ -435,9 +435,18 @@ def new_claim(prefix, a, b, on="new"):
     d, c = [], []
     for law in sorted({k[0] for k in rec}):
         x, y = (rec.get((law, n, src)) for n, src, _ in (a, b))
-        if x and y:
+        if x and y and f"{a[2]}.{on}" in x:
             u, v = x[f"{a[2]}.{on}"], y[f"{b[2]}.{on}"]
             d += (s(v["curve"]) - s(u["curve"])).tolist()
             c += [law] * len(u["family"]) if on in ("new", "other") else u["family"]
     ds = next(iter(rec.values()))["dataset"]
     return {"difference": np.round(d, 5).tolist(), "cluster": c, "dataset": ds, "a": list(a), "b": list(b), "on": on}
+
+
+def stream_claim(job, on="new"):
+    """Per world: the library after the unlabelled stream against the learner before it."""
+    from . import records as R
+    r = R.load(job)[job]["result"]
+    s = lambda c: np.log(np.asarray(c)[:, 1:] + 0.01).mean(1)
+    a, b = r[f"with.{on}"], r[f"before.{on}"]
+    return {"difference": np.round(s(b["curve"]) - s(a["curve"]), 5).tolist(), "cluster": b["family"], "dataset": r["dataset"], "on": on}

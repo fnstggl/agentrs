@@ -187,12 +187,12 @@ def measuring():
             J[f"T.sweep.s{q}.{part}"] = (RSI.sweep, (f"T.small.s{q}", q, 8 * part, 8, 250, small), {}, RS)
     J["T.apprentice"] = (RSI.apprentice, ("T.sweep.",), {}, RS)                             # s0, s1, s4 and s5 are never part of its practice
     for q in range(2):
-        J[f"X.improver.small.apprentice.{q}"] = (RSI.experience_job, (q, ((f"T.small.s{q}", small), (f"T.small.s{q + 4}", small)), 1000), {"dataset": f"confirm_rsi_exp{q}" if os.path.exists(CF.FREEZE) else None}, RS)
+        J[f"X.improver.small.apprentice.{q}"] = (RSI.experience_job, (q, ((f"T.small.s{q}", small), (f"T.small.s{q + 4}", small)), 1000), {"dataset": f"confirm_rsi_exp{q}_{CF.frozen()[0]['salt']}" if os.path.exists(CF.FREEZE) else None}, RS)
     for st, edit in (("learner", True), ("uniform", False), ("told", False), ("apprentice", False)):
         for q in range(2):
             J[f"X.self_improvement.small.{st}.{q}"] = (RSI.lineage_job, (st, f"T.small.s{q}", q, 3, 1000, small), {"self_edit": edit}, RS)
             if edit:
-                J[f"X.improver.small.{st}.{q}"] = (RSI.ancestor_job, (st, f"T.small.s{q}", q, ((f"T.small.s{1 - q}", small), (f"T.small.s{q + 4}", small)), 1000), {"dataset": f"confirm_rsi_anc_{st}{q}" if os.path.exists(CF.FREEZE) else None}, RS)
+                J[f"X.improver.small.{st}.{q}"] = (RSI.ancestor_job, (st, f"T.small.s{q}", q, ((f"T.small.s{1 - q}", small), (f"T.small.s{q + 4}", small)), 1000), {"dataset": f"confirm_rsi_anc_{st}{q}_{CF.frozen()[0]['salt']}" if os.path.exists(CF.FREEZE) else None}, RS)
     for q in range(2):
         J[f"T.twin.{q}"] = (RSI.twin_job, (f"T.small.s{q}", q, 3000, small), {}, RS)
     CH = NEURAL + ("chooser", "planner", "neural_agent")
@@ -260,8 +260,11 @@ def final(mode):
         for f in W.HELDOUT_FAMILIES:
             same = [q for q in W.HELDOUT_FAMILIES if W.ENGINE_OF[q] == W.ENGINE_OF[f]]
             for n_, src in ((32, "start"), (32, "scratch"), (32, "rehearse"), (8, "start"), (128, "start")):
-                J[f"F.new.{f}.{n_}.{src}"] = (LB.new_kind, ("LB.base", f, n_, "confirm_laws", "confirm_known"), {"source": src, "other": same[(same.index(f) + 1) % len(same)] if (n_, src) == (32, "start") else None, "split": "confirm", "salt": (CF.frozen()[0]["salt"] if os.path.exists(CF.FREEZE) else "") + "_practice"}, FIN + ("library",))
+                J[f"F.new.{f}.{n_}.{src}"] = (LB.new_kind, ("LB.base", f, n_, "confirm_laws", "confirm_known"), {"source": src, "brief": n_ != 32, "other": same[(same.index(f) + 1) % len(same)] if (n_, src) == (32, "start") else None, "split": "confirm", "salt": (CF.frozen()[0]["salt"] if os.path.exists(CF.FREEZE) else "") + "_practice"}, FIN + ("library",))
             J[f"F.grow.{f}"] = (FI.grown, ("law0", "laws", f), {**m, "n": 12}, FIN + ("grow",))
+        J["F.stream"] = (LB.stream, ("LB.base", W.HELDOUT_FAMILIES, "confirm_laws", "confirm_known"), {"k": 5, "split": "confirm", "salt": (CF.frozen()[0]["salt"] if os.path.exists(CF.FREEZE) else "") + "_practice"}, FIN + ("library",))
+        for name, on in (("unlabelled", "new"), ("unlabelled_known", "known")):
+            C(f"new_kind.{name}", LB.stream_claim, ("F.stream", on), {})
         w, a, z = (32, "start", "with"), (32, "start", "alone"), (32, "start", "before")
         for name, x, y, on in (("new_member", w, z, "new"), ("new_member8", (8, "start", "with"), z, "new"), ("new_member128", (128, "start", "with"), z, "new"), ("earlier_experience", a, (32, "scratch", "alone"), "new"),
                                ("no_forgetting", w, z, "known"), ("forgetting_without_library", a, z, "known"), ("rehearsal", w, (32, "rehearse", "alone"), "new"), ("rehearsal_known", w, (32, "rehearse", "alone"), "known"),
@@ -300,6 +303,11 @@ def laboratory():
             for s in range(2):
                 J[f"N.train.ml.{a}.law0.{k}.s{s}"] = (ML.arm, (a, "law0", k, s), {}, MLM)
                 J[f"ML.{a}.{k}.s{s}"] = (ML.score, (f"ml.{a}.law0.{k}.s{s}",), {}, MLM)
+    J["N.train.ml.scratch4.law0.24.s0"] = (ML.arm, ("scratch4", "law0", 24, 0), {}, MLM)
+    J["ML.scratch4.24.s0"] = (ML.score, ("ml.scratch4.law0.24.s0",), {}, MLM)
+    J["X.transfer.ml.steps24"] = (ML.transfer, ("ML.physics.24.s", "ML.scratch4.24.s"), {}, ("mllab",))
+    for q in range(3):                                                                       # whole investigations: own runs of real trainings, and how good the schedule is that the learner would pick
+        J[f"ML.episodes.{q}"] = (ML.episodes, ([("physics", "ml.physics.law0.264.s0", "fixed"), ("scratch", "ml.scratch.law0.264.s0", "fixed"), ("zero", "main.calm.s0", "fixed")], 8 * q, 8), {}, MLM)
     J["ML.zero"] = (ML.score, ("zero",), {"role": "main"}, MLM)
     for e in ("net", "eb", "ridge"):
         J[f"ML.eng.{e}"] = (ML.score, (f"eng:{e}",), {}, MLM)

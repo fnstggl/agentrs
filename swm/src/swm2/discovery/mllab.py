@@ -7,6 +7,7 @@ physics    the frozen physics learner, practised further on k training-lab world
 scratch    the same architecture from random weights on the same k worlds with the same steps
 shuffled   the physics learner with the values inside every weight matrix permuted (same sizes and scales, no knowledge), then like the others
 zero       the frozen physics learner without any training-lab experience
+scratch4   like scratch with four times the steps (24 worlds only): is a deficit of ``scratch`` a lack of steps or of experience?
 
 The final test uses other data sources (surveys, text) and other architectures (residual, attention) than the practice worlds (UCI data, linear and MLP models).
 """
@@ -63,9 +64,10 @@ def start(arm, tag, seed):
 def arm(which, role, k, seed=0, steps=STEPS, lr=RATE, freeze=()):
     d = _locked()
     tag = d["tags"][role]
+    base, steps = (which[:-1], 4 * steps) if which.endswith("4") else (which, steps)
     cfg = {q: v for q, v in ckpt(tag)["model"]["cfg"].items() if q not in ("kind", "seed")}
     kind = ckpt(tag)["model"]["cfg"]["kind"]
-    return NJ.train(f"ml.{which}.{role}.{k}.s{seed}", kind, steps=steps, lr=lr, worlds=k, seed=seed, dataset="ml_train", valid="ml_dev", init=start(which, tag, seed), freeze=freeze, horizon=16, rel=0.5, **cfg)
+    return NJ.train(f"ml.{which}.{role}.{k}.s{seed}", kind, steps=steps, lr=lr, worlds=k, seed=seed, dataset="ml_train", valid="ml_dev", init=start(base, tag, seed), freeze=freeze, horizon=16, rel=0.5, **cfg)
 
 
 def score(tag, name="confirm_ml", role=None):
