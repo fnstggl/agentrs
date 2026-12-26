@@ -79,11 +79,15 @@ def training():
         add(f"W.recall.s{s}", "recall", init=f"W.solve.s{s}", freeze=("slow.",), steps=600, lr=5e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
         add(f"W.recall4.s{s}", "recall", init=f"W.solve.s{s}", freeze=("slow.",), steps=600, often=("regime", "cut"), lr=5e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
         add(f"W.revise.s{s}", "revise", init=f"W.solve.s{s}", freeze=("slow.",), steps=600, often=("regime", "cut"), lr=5e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
+        add(f"W.calm.s{s}", "revise", init=f"W.revise.s{s}", freeze=("slow.",), steps=500, lr=3e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=20 + s)      # then the ordinary mixture: is suspicion in stable worlds the price of one-sided practice?
+        add(f"W.revise1.s{s}", "revise", init=f"W.solve.s{s}", freeze=("slow.",), steps=1100, lr=5e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)      # the ordinary mixture from the start, equal steps
         add(f"W.refine.s{s}", "refine", init=f"W.solve.s{s}", freeze=("slow.",), steps=1000, lr=2e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
         add(f"main.solve.s{s}", "solve", init=f"W.solve.s{s}", steps=5000, lr=2e-3, units=0.4, frame=0.5, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=10 + s)      # was still improving: twice the training again
         add(f"main.recall.s{s}", "recall", init=f"main.solve.s{s}", freeze=("slow.",), steps=600, units=0.4, frame=0.5, often=("regime", "cut"), lr=5e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
     for q in CU.PLANS:                                                                        # K: order and shares of the practised laws; same steps, same worlds
         add(f"K.solve.{q}", "solve", steps=1200, plan=q, **recipe)
+    for w in (1.0, 4.0):                                                                      # Q: is the long error traded against the one-step error by the loss? same start, same steps
+        add(f"Q.weight{w:g}", "solve", init="W.solve.s0", steps=1000, lr=1e-3, weight=w, B=24, mem=8, **recipe)
     for f in ("valve", "trail", "release"):                                                    # SP: one law alone. Is a weak score in this law the architecture, or the sharing of capacity?
         for n, kw in (("mem8", {}), ("mem16", {"mem": 16}), ("touch", {"touch": True})):
             add(f"SP.{f}.{n}", "solve", steps=800, families=(f,), **{**dict(horizon=25, rel=0.5, logs="wide", B=24, mem=8), **kw})
@@ -128,7 +132,7 @@ def measuring():
         J[f"X.experience.{few}"] = (DR.experience, ("G.solve.base.s0", f"G.solve.{few}"), {}, ("derive",))
     for t in ("pilot.solve", "W.solve.s0", "W.rwm.s0", "main.recall.s0"):
         J[f"X.novelty.{t}"] = (NV.novelty, (t if t != "pilot.solve" else "solve_a",), {}, NEURAL + ("novel", "reference"))
-    for t in ("W.solve.s0", "W.recall.s0", "W.rwm.s0", "W.fast.s0"):                            # P: whole episodes with own choice of experiments, development worlds
+    for t in ("W.solve.s0", "W.recall.s0", "W.calm.s0", "W.refine.s0", "main.solve.s0", "main.union.s0"):      # P: whole episodes with own choice of experiments, development worlds
         for q in range(3):
             J[f"P.{t}.{q}"] = (CP.part, (t, W.TRAIN_FAMILIES, 2 * q, 2), {}, NEURAL + ("compare", "planner", "neural_agent"))
     for t in ("W.solve.s0", "W.fast.s0", "W.rwm.s0", "W.refine.s0", "W.recall.s0"):
