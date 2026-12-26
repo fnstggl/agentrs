@@ -86,15 +86,15 @@ def FI_ml(a, b):
 
 def level9():
     v, u = _res("X.self_improvement.learner.confirm"), _res("X.self_improvement.uniform.confirm")
-    hand = _res("X.mechanism.form.confirm")
+    hand = _res("X.self_improvement.told.confirm")
     twin = _res("X.self_improvement.twin.confirm")
-    log = [x for q in range(2) for x in _res(f"X.self_improvement.learner.{q}")["log"]]
+    log = [x for q in range(2) for x in _res(f"X.self_improvement.small.learner.{q}")["log"]]
     return _pack(0.0, low(v), low(hand), low(twin), mean(u), [float(np.mean(x["learner"]["gain_at_equal_compute"])) for x in log], min(x for x in v["per_lineage"].values()), 0.0,
                  {"gain": mean(v), "random_editing": mean(u), "edits": [[x["learner"]["edit"], x["learner"]["accepted"]] for x in log]}, {"unit": "log error"})
 
 
 def level10():
-    r = [_res(f"X.improver.learner.{q}") for q in range(2)]
+    r = [_res(f"X.improver.small.learner.{q}") for q in range(2)]
     def d(a, b):
         z = [(o["target"], np.array(o["improvers"][a]["gain"]) - np.array(o["improvers"][b]["gain"])) for x in r for o in x["targets"]]
         return {"difference": np.concatenate([v for _, v in z]).tolist(), "cluster": [f"{i}:{t}" for i, (t, v) in enumerate(z) for _ in v]}

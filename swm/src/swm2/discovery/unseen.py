@@ -58,25 +58,39 @@ def imagine(m, c, runs, dt, start):
     return f(Y), f(X)
 
 
-def _judge(m, runs, dt, folds):
-    """Mean log unexplained share of left-out runs, and the belief from all runs."""
+def _judge(m, runs, dt, folds, count):
+    """Mean log unexplained share of left-out runs, and the belief from all runs. ``count`` [K]: how much every run still counts for this learner."""
     q = m.statistics(runs, dt)
     P, K = runs["y"].shape[:2]
     out = []
     for f in folds:
-        a = torch.ones(P, K)
+        a, b = count.repeat(P, 1), torch.zeros(P, K)
         a[:, f] = 0
-        out.append(torch.log(m.missed(q, m.settle(q, a), 1 - a) + 1e-3))
-    return torch.stack(out).mean(0), m.settle(q, torch.ones(P, K))
+        b[:, f] = count[f]
+        out.append(torch.log(m.missed(q, m.settle(q, a), b) + 1e-3))
+    return torch.stack(out).mean(0), m.settle(q, count.repeat(P, 1))
+
+
+def posit(m, runs, dt, rounds=4, keep=8, start=None, margin=MARGIN):
+    """runs [1,K,...] trimmed to the visible entities; dt [1]. Returns a dict with the decision, the start state and the belief with one more entity. The search reads evidence at the start
+    of every step (cheap), the comparison that decides reads it the way the learner does."""
+    fine = m.cfg.get("fine", 0)
+    try:
+        return _posit(m, runs, dt, rounds, keep, start, margin, fine)
+    finally:
+        m.cfg["fine"] = fine
 
 
 @torch.no_grad()
-def posit(m, runs, dt, rounds=3, keep=5, start=None, margin=MARGIN):
-    """runs [1,K,...] trimmed to the visible entities; dt [1]. Returns a dict with the decision, the start state and the belief with one more entity."""
+def _posit(m, runs, dt, rounds, keep, start, margin, fine):
     K, T1, C = runs["y"].shape[1], runs["y"].shape[2], runs["y"].shape[3]
     runs = {k: v for k, v in runs.items() if k in N.ARR}
     folds = [list(range(i, K, 3)) for i in range(min(3, K))]
-    base, c0 = _judge(m, runs, dt, folds)
+    c, s, _ = m.adapt(runs, dt, [K])[K]
+    plain = c * s.view(-1, 1, 1, 1)                                            # the learner's own belief without any addition
+    count = getattr(m.fast, "counted", torch.ones(1, K))[0] if m.kind == "whole" else torch.ones(K)
+    base, _ = _judge(m, runs, dt, folds, count)
+    m.cfg["fine"] = 0
     kin, given = C == 2, start
     if given is not None:                                                      # control: no search for the start state
         start = torch.tensor(np.asarray(given), dtype=torch.float32).view(1, C)
@@ -97,15 +111,18 @@ def posit(m, runs, dt, rounds=3, keep=5, start=None, margin=MARGIN):
         w[(T1 - 1) // 3:] = 0
         r["seen"] = r["seen"] * w.view(1, 1, -1, 1)
         return r
-    r = early(extend(runs, *rest(start)))
-    e, c = _judge(m, r, dt.expand(len(start)), folds)
+
+    def settle(start, c, times=2):
+        for _ in range(times):
+            r = extend(runs, *imagine(m, c, extend(runs, *rest(start)), dt.expand(len(start)), start))
+            e, c = _judge(m, r, dt.expand(len(start)), folds, count)
+        return e, c
+    e, c = _judge(m, early(extend(runs, *rest(start))), dt.expand(len(start)), folds, count)
     best = torch.argsort(e)[:keep]
     start, c = start[best], c[best]
     hist = [float(e.min())]
     for turn in range(rounds):
-        for _ in range(2):
-            r = extend(runs, *imagine(m, c, extend(runs, *rest(start)), dt.expand(len(start)), start))
-            e, c = _judge(m, r, dt.expand(len(start)), folds)
+        e, c = settle(start, c)
         hist.append(float(e.min()))
         if turn + 1 == rounds:
             break
@@ -113,9 +130,14 @@ def posit(m, runs, dt, rounds=3, keep=5, start=None, margin=MARGIN):
         d = [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)] if kin else [(0,), (1,), (-1,)]
         d = torch.tensor(d, dtype=torch.float32) * half * 0.6 ** turn
         start, c = (start[i][:, None] + d).reshape(-1, C), c[i].repeat_interleave(len(d), 0)
+    m.cfg["fine"] = fine
+    if fine:
+        i = torch.argsort(e)[:3]
+        start = start[i]
+        e, c = settle(start, c[i])
     j = int(torch.argmin(e))
     gain = float(base[0] - e[j])
-    return {"gain": gain, "kept": gain > margin, "start": start[j], "coef": c[j:j + 1], "plain": c0, "before": float(base[0]), "after": float(e[j]), "course": hist}
+    return {"gain": gain, "kept": gain > margin, "start": start[j], "coef": c[j:j + 1], "plain": plain, "before": float(base[0]), "after": float(e[j]), "course": hist}
 
 
 @torch.no_grad()

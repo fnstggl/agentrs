@@ -60,7 +60,9 @@ NAMES = tuple(OPS)
 
 
 def seed_improver(kind="learner"):
-    """Three starting strategies. ``uniform`` never learns which edits work (control strategy), ``learner`` does, ``racer`` spreads steps over many children first."""
+    """Starting strategies. ``uniform`` never learns which edits work (control strategy), ``learner`` does, ``racer`` spreads steps over many children first, ``told`` is the positive control."""
+    if kind == "told":
+        return told_improver()
     I = {"name": kind, "table": np.zeros((len(NAMES), len(SYMPTOMS))).tolist(), "n": 3, "temp": 0.5, "rate": 1.0, "rungs": [0.5, 0.5], "combine": 0.0, "margin": 0.0, "self_table": [0.0] * len(SELF_OPS), "generation": 0}
     if kind == "uniform":
         I.update(rate=0.0, temp=9.0)
@@ -90,9 +92,10 @@ def valid(p):
 
 def cost(p):
     """CPU time of one training step relative to the reference program (kind solve, B 24, width 48, histories 4-8, horizon 24). Fitted on 2026-12-26 to timings of 8 to 16 steps of 13
-    programs on this machine (every measured ratio is met within 15%); a fixed table, so that budgets do not depend on how busy the machine is."""
-    k = {"solve": 1.0, "tied": 1.29, "refine": 1.84, "recall": 3.0, "revise": 2.07, "law": 1.25, "whole": 2.5}[p["kind"]] + (1.5 if p["fine"] else 0.0)      # the last three: timed the same day, within 7%
-    return (k * (0.5 + 0.5 * (p["B"] / 24) ** 2.5) * (0.86 + 0.14 * p["mem"] / 8) * (1 + 0.35 * (p["width"] - 48) / 60) * (0.4 + 0.05 * (p["K"][0] + p["K"][1])) * (0.73 + 0.27 * (p["horizon"] / 24) ** 1.5))
+    programs on this machine (every measured ratio is met within 15%; for the small learners of ``T.small`` 15 further programs within 22%); a fixed table, so that budgets do not depend on how busy the machine is."""
+    k = {"solve": 1.0, "tied": 1.29, "refine": 1.84, "recall": 3.0, "revise": 2.07, "law": 1.0, "whole": 2.5}[p["kind"]] + (1.5 if p["fine"] else 0.0)
+    more = 0.26 if p["kind"] == "law" else 0.0                                               # inferring the hidden numbers costs the same however small the network is (1.25 at B 24, 1.63 at B 12)
+    return more + (k * (0.5 + 0.5 * (p["B"] / 24) ** 2.5) * (0.86 + 0.14 * p["mem"] / 8) * (1 + 0.35 * (p["width"] - 48) / 60) * (0.4 + 0.05 * (p["K"][0] + p["K"][1])) * (0.73 + 0.27 * (p["horizon"] / 24) ** 1.5))
 
 
 # ---- inheriting weights -----------------------------------------------------------------------------------------------------------------------------
@@ -398,6 +401,17 @@ def lineage_job(strategy, start, seed=0, rounds=3, steps=600, program=None, self
     pickle.dump(dict(end, ancestor=(anc, first)), open(os.path.join(R.ART, f"RSI_{name}.pkl"), "wb"))
     return dict(log, file=f"RSI_{name}.pkl", difference=(a - b).tolist(), cluster=lab.tolist(), dataset=f"rsi_{name}_final", start_score=c.tolist(), ancestor_score=a.tolist(), end_score=b.tolist(),
                 changed={k: [first[k], v] for k, v in end["learner"][1].items() if first[k] != v}, adequate=False)
+
+
+def twin_job(start, seed, steps, program):
+    """Negative control for lineages: the same ancestor trained twice for the same steps with other random numbers. Stored like a lineage whose "end" is the second training."""
+    from . import records as R
+    from .neural_eval import ckpt
+    rec = ckpt(start)["model"]
+    first = dict(LEARNER, **{k: rec["cfg"][k] for k in ("B", "mem", "width")}, kind=rec["cfg"]["kind"], logs=rec["cfg"].get("logs", False), fine=rec["cfg"].get("fine", 0), **program)
+    out = [Bench(steps=steps, seed=seed + s, nproc=1, unit=cost(first)).run([(rec, first, steps, None)], {})[0][0] for s in (5000, 7000)]
+    pickle.dump({"learner": (out[1], first), "improver": None, "ancestor": (out[0], first)}, open(os.path.join(R.ART, f"RSI_twin{seed}_{start}.pkl"), "wb"))
+    return {"file": f"RSI_twin{seed}_{start}.pkl", "steps": steps}
 
 
 def told_improver(edits=("learned_form",)):

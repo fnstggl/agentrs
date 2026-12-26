@@ -135,19 +135,8 @@ def lineage(strategy, seed, start, name="known", mode="confirm"):
         m = N.load(rec)
         f, c = N.curves(m, G)
         s[k], _ = Z.per_world({"judge_x": {"family": f.tolist(), "curve": c.tolist(), "futures": N.futures(m, G)[1].tolist()}}, True)
-    return {"difference": np.round(s["ancestor"] - s["end"], 5).tolist(), "cluster": f.tolist(), "dataset": ds, "strategy": strategy, "seed": seed, "ancestor": np.round(s["ancestor"], 5).tolist(),
+    return {"difference": np.round(s["ancestor"] - s["end"], 5).tolist(), "cluster": f.tolist(), "dataset": ds, "strategy": strategy, "seed": seed,
             "programs": {"end": end["learner"][1], "ancestor": end["ancestor"][1]}}
-
-
-def twins(prefix):
-    """Negative control: the untouched ancestors of two lineages differ only in their random numbers."""
-    a, b = (_lin(j) for j in sorted(R.load(prefix)))
-    return {"difference": np.round(a["ancestor"] - b["ancestor"], 5).tolist(), "cluster": a["cluster"], "dataset": a["dataset"]}
-
-
-def _lin(j):
-    r = R.load(j)[j]["result"]
-    return {"ancestor": np.array(r["ancestor"]), "cluster": r["cluster"], "dataset": r["dataset"]}
 
 
 def pooled(prefix):

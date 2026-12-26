@@ -108,6 +108,8 @@ def training():
             add(f"D.{n}.s{s}", "law", init=f"J.law.s{s}", steps=1500, lr=1.5e-3, seed=60 + s, fine=fi, B=24, mem=8, **recipe)
     for n, kw in (("adam", {}), ("turn1", {"turn": 1.0}), ("turn4", {"turn": 4.0}), ("adam.bs48", {"bs": 48, "steps": 150}), ("adam.lr3", {"lr": 4.5e-3})):      # O: more runs no longer help, so the learned functions bind. Is it the optimiser that makes them slow to sharpen? equal worlds seen
         add(f"O.{n}", "law", **{**dict(init="J.law.s0", steps=600, lr=1.5e-3, seed=70, B=24, mem=8, **recipe), **kw})
+    for s in range(4):                                                                        # T: small learners as starting points for self-improvement (a fifth of the cost per step)
+        add(f"T.small.s{s}", "solve", seed=s, steps=1500, lr=3e-3, horizon=12, rel=0.5, logs="wide", B=12, mem=4, width=24)
     for f in ("contact", "valve", "power"):                                                    # O.only: do the laws compete for shared capacity? the same start practises one law alone
         add(f"O.only.{f}", "law", init="D.coarse.s0", families=(f,), steps=400, lr=1.5e-3, seed=71, B=24, mem=8, **recipe)
     add("O.all", "law", init="D.coarse.s0", steps=400, lr=1.5e-3, seed=71, B=24, mem=8, **recipe)
@@ -157,11 +159,16 @@ def measuring():
     for f in W.TRAIN_FAMILIES:                                                                # does growth inside the world also sharpen laws the learner has practised (F8)?
         J[f"F2.known.{f}"] = (GR.family_job2, ("W.solve.s0", f), {"n": 12, "steps": 24, "start": "SP2_trail-release.pkl"}, NEURAL + ("grow",))
     recipe, RS = {"horizon": 24, "rel": 0.5, "lr": 1e-3}, NEURAL + ("rsi", "novel")
-    for st in ("learner", "uniform", "racer"):                                                # X.self_improvement: three generations at equal compute; X.improver: does the improver itself get better?
+    for st in ("learner",):                                                                   # first design (steps too few for a structural edit to pay, F16); one lineage was run and stays
+        J[f"X.self_improvement.{st}.0"] = (RSI.lineage_job, (st, "W.solve.s0", 0, 3, 600, recipe), {}, RS)
+    small = {"horizon": 12, "rel": 0.5, "lr": 2e-3}                                           # second design: small learners, 1,000 steps per arm. told = positive control (knows one good edit), uniform = guesses and never learns
+    for st, edit in (("learner", True), ("racer", True), ("uniform", False), ("told", False)):
         for q in range(2):
-            J[f"X.self_improvement.{st}.{q}"] = (RSI.lineage_job, (st, "W.solve.s0", q, 3, 600, recipe), {}, RS)
-            if st != "uniform":
-                J[f"X.improver.{st}.{q}"] = (RSI.ancestor_job, (st, "W.solve.s0", q, (("W.solve.s1", recipe), ("W.old.s0", recipe), ("unseen.solve.s0", recipe)), 600), {"dataset": f"confirm_rsi_anc_{st}{q}" if os.path.exists(CF.FREEZE) else None}, RS)
+            J[f"X.self_improvement.small.{st}.{q}"] = (RSI.lineage_job, (st, f"T.small.s{q}", q, 3, 1000, small), {"self_edit": edit}, RS)
+            if edit:
+                J[f"X.improver.small.{st}.{q}"] = (RSI.ancestor_job, (st, f"T.small.s{q}", q, ((f"T.small.s{1 - q}", small), ("T.small.s2", small), ("T.small.s3", small)), 1000), {"dataset": f"confirm_rsi_anc_{st}{q}" if os.path.exists(CF.FREEZE) else None}, RS)
+    for q in range(2):
+        J[f"T.twin.{q}"] = (RSI.twin_job, (f"T.small.s{q}", q, 3000, small), {}, RS)
     CH = NEURAL + ("chooser", "planner", "neural_agent")
     for q in range(6):
         J[f"V.branches.{q}"] = (CH_.branches, ("W.solve.s0", W.TRAIN_FAMILIES, 3 * q, 3), {}, CH)
@@ -222,7 +229,6 @@ def final(mode):
     C("experience_new_laws.twin", FI.experience, ("base1", new[-1]), m)
     if mode == "confirm":
         C("transfer.untrained", FI.contrast, ("raw", "eng:net", ["simulators"]), m)
-        C("self_improvement.twin", FI.twins, ("F.lineage.learner.",), {})
         C("transfer.simulators", FI.contrast, ("main", "eng:net", ["simulators"]), {**m, **s3})
         C("transfer.crucible", FI.contrast, ("main", "eng:net", ["crucible"]), {**m, **s3})
         for f in W.HELDOUT_FAMILIES:
@@ -230,9 +236,9 @@ def final(mode):
         C("representation", FI.grown_claim, ("F.grow.",), {})
         for q in range(4):
             J[f"F.unseen.{q}"] = (FI.unseen, ("main0", "known"), {**m, "n": 60, "parts": 4, "part": q}, FIN + ("unseen",))
-        for st in ("learner", "uniform", "racer"):
+        for st in ("learner", "racer", "uniform", "told", "twin"):
             for q in range(2):
-                J[f"F.lineage.{st}.{q}"] = (FI.lineage, (st, q, "W.solve.s0"), m, FIN + ("rsi",))
+                J[f"F.lineage.{st}.{q}"] = (FI.lineage, (st, q, f"T.small.s{q}"), m, FIN + ("rsi",))
             C(f"self_improvement.{st}", FI.pooled, (f"F.lineage.{st}.",), {})
     J[f"A.evidence.{X}"] = (NE.evidence, ("main.calm.s0", CF.where("known", mode)[0] if mode == "dev" or os.path.exists(CF.FREEZE) else ""), {}, NEURAL)
     ways = [("random", "main0", "random"), ("fixed", "main0", "fixed"), ("disagree", "main0", "disagree"), ("learned", "main0", "disagree", CHOOSER), ("solve", "solve0", "fixed")]
