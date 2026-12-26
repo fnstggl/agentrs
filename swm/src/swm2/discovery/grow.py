@@ -138,6 +138,11 @@ class Both(torch.nn.Module):
         k, m = self.cut, self.old.mem
         return torch.cat([self.old.cell(h[..., :k], c[..., :m], s[..., :m]), self.new.cell(h[..., k:], c[..., m:], s[..., m:])], -1)
 
+    def join(self, st, s):
+        a, m = self.old.Bs, self.old.mem
+        o, n = self.old.join(st[..., :a], s[..., :m]), self.new.join(st[..., a:], s[..., m:])
+        return torch.cat([o[..., :a], n[..., :self.new.Bs], s], -1)
+
     forward = N.Slow.forward
 
 

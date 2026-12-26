@@ -84,7 +84,7 @@ def training():
     for q in CU.PLANS:                                                                        # K: order and shares of the practised laws; same steps, same worlds
         add(f"K.solve.{q}", "solve", steps=1200, plan=q, **recipe)
     for f in ("valve", "trail", "release"):                                                    # SP: one law alone. Is a weak score in this law the architecture, or the sharing of capacity?
-        for n, kw in (("mem8", {}), ("mem16", {"mem": 16})):
+        for n, kw in (("mem8", {}), ("mem16", {"mem": 16}), ("touch", {"touch": True})):
             add(f"SP.{f}.{n}", "solve", steps=800, families=(f,), **{**dict(horizon=25, rel=0.5, logs="wide", B=24, mem=8), **kw})
     keep = [f for f in W.TRAIN_FAMILIES if f not in UNSEEN]
     for s in range(2):
@@ -107,6 +107,8 @@ def measuring():
     for n in ("none", *folds):
         for f in UNSEEN:
             J[f"F2.grow.{n}.{f}"] = (GR.family_job2, ("unseen.solve.s0", f), {"n": 20, "steps": 8, "start": None if n == "none" else f"SP2_{n}.pkl"}, NEURAL + ("grow",))
+    for f in W.TRAIN_FAMILIES:                                                                # does growth inside the world also sharpen laws the learner has practised (F8)?
+        J[f"F2.known.{f}"] = (GR.family_job2, ("W.solve.s0", f), {"n": 12, "steps": 24, "start": "SP2_trail-release.pkl"}, NEURAL + ("grow",))
     recipe, RS = {"horizon": 24, "rel": 0.5, "lr": 1e-3}, NEURAL + ("rsi", "novel")
     for st in ("learner", "uniform", "racer"):                                                # X.self_improvement: three generations at equal compute; X.improver: does the improver itself get better?
         for q in range(2):

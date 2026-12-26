@@ -101,3 +101,25 @@ def test_full_equals_refine_when_every_run_is_trusted(data):
     with torch.no_grad():
         b.fast.net[4].bias.fill_(30.0)
     assert np.allclose(N.curves(a, data)[1], N.curves(b, data)[1], atol=3e-3)
+
+
+def test_hidden_state_scales_activations_the_same_in_training_and_rollout(data):
+    m = N.Learner("solve", seed=0, logs="wide", touch=True)
+    g = next(iter(data.values()))
+    b = N.batch(g, np.arange(2), np.arange(4))
+    q = {k: v[:, 0, 0] for k, v in b["q"].items()}
+    with torch.no_grad():
+        d, _, _ = N.prepare(q, b["dt"])
+        psi, _, _ = m.activations(d)
+        z = m.slow.touch.weight.clone()
+        m.slow.touch.weight.zero_()
+        plain, _, _ = m.activations(d)
+        m.slow.touch.weight.copy_(z)
+        Bs = m.slow.Bs
+        assert not torch.allclose(psi[..., :Bs], plain[..., :Bs]) and torch.allclose(psi[..., Bs:], plain[..., Bs:])
+        c = torch.randn(2, psi.shape[1], psi.shape[3], m.slow.B) * 0.02
+        c0 = {"y0": q["y"][:, 0], "x0": q["x"][:, 0], **{k: q[k] for k in ("u", "on", "cl", "adj", "pres")}}
+        _, Y = m.unroll(c, c0, 1, b["dt"])
+        r = torch.einsum("lnsb,lnsb->ln", psi[:, :, 0], c)
+        want = q["y"][:, 0, 0] + b["dt"][:, None] * r * q["pres"][:, 0]
+        assert torch.allclose(Y[1][:, 0], want, atol=1e-4)

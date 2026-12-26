@@ -72,7 +72,7 @@ def relations(d, index=None):
 class Slow(nn.Module):
     """Activations of every relation at every time. ``step`` form for rollouts, whole-run form for training."""
 
-    def __init__(self, B=16, mem=8, width=48, logs=False):
+    def __init__(self, B=16, mem=8, width=48, logs=False, touch=False):
         super().__init__()
         self.B, self.mem, self.Bs, self.logs = B, mem, B - mem, logs
         if logs:                                                               # sizes also on a logarithmic scale, and activations that can be products of powers of them
@@ -89,6 +89,7 @@ class Slow(nn.Module):
         with torch.no_grad():
             self.fg.bias.uniform_(-3.0, 0.0)
             self.add.weight.mul_(0.3)
+        self.touch = nn.Linear(mem, self.Bs, bias=False) if touch and mem else None     # hidden state also scales the present activations (last, so older seeds give the same weights)
 
     def pre(self, f):
         if self.logs:
@@ -106,6 +107,10 @@ class Slow(nn.Module):
         g = torch.sigmoid(self.fg(torch.cat([h, s], -1)))
         return s + g * (c - s)
 
+    def join(self, st, s):
+        """All activations: the present ones (multiplied by what the hidden state says, if ``touch``) and the hidden state itself."""
+        return torch.cat([st if self.touch is None else st * (1 + self.touch(s)), s], -1)
+
     def forward(self, f, act):
         """f [T,R,C,F], act [T,R] -> [T,R,C,B]."""
         h, st, c = self.pre(f)
@@ -116,7 +121,7 @@ class Slow(nn.Module):
         for hh, cc in zip(h.unbind(0), (c * m).unbind(0)):
             s = self.cell(hh, cc, s)
             out.append(s)
-        return torch.cat([st * m, torch.stack(out)], -1)
+        return self.join(st * m, torch.stack(out))
 
 
 # ---- belief updates ---------------------------------------------------------------------------------------------------------------------------
@@ -575,12 +580,12 @@ KINDS = {"full": Full, "recall": Recall, "refine": Refine, "gd": GD, "tied": Tie
 
 
 class Learner(nn.Module):
-    def __init__(self, kind="sie", B=16, mem=8, width=48, D=48, iters=2, warm=True, seed=0, logs=False, trust=False):
+    def __init__(self, kind="sie", B=16, mem=8, width=48, D=48, iters=2, warm=True, seed=0, logs=False, trust=False, touch=False):
         super().__init__()
         torch.manual_seed(seed)
-        self.cfg = dict(kind=kind, B=B, mem=mem, width=width, D=D, iters=iters, warm=warm, seed=seed, logs=logs, trust=trust)
+        self.cfg = dict(kind=kind, B=B, mem=mem, width=width, D=D, iters=iters, warm=warm, seed=seed, logs=logs, trust=trust, touch=touch)
         self.kappa = nn.Parameter(torch.tensor(-4.0)) if trust else None           # how much less a large rate counts as evidence (error of the model grows with the size of what it describes)
-        self.slow = Slow(B, mem, width, logs)
+        self.slow = Slow(B, mem, width, logs, touch)
         self.fast = KINDS[kind](B, D=D, iters=iters, **({"warm": warm} if kind == "sie" else {}))
         self.kind = kind
 
@@ -668,7 +673,7 @@ class Learner(nn.Module):
             v = st[0] * m
             if self.slow.mem:
                 s = self.slow.cell(h[0], cc[0] * m, torch.zeros(cc.shape[1:]) if s is None else s)
-                v = torch.cat([v, s], -1)
+                v = self.slow.join(v, s)
             q = (v * co[:, None]).sum(-1)                                      # [R,C]
             rate = torch.zeros(L * N, q.shape[1]).index_add(0, rec, q).view(L, N, -1).transpose(1, 2)
             pr = us["pres"][t][:, None]
