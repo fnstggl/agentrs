@@ -21,8 +21,8 @@ from . import neural as N
 from . import worlds as W
 from .core import digest
 
-LEARNER = {"kind": "solve", "B": 16, "mem": 8, "width": 48, "lr": 1e-3, "K": [4, 8], "units": 0.0, "frame": 0.0, "focus": 0.0, "horizon": 0, "rel": 0.0, "logs": False}
-SYMPTOMS = ("bias", "early_error", "late_error", "hidden_state_gap", "worst_family_gap", "units_gap", "frame_gap", "worsens_late", "unfit")
+LEARNER = {"kind": "solve", "B": 16, "mem": 8, "width": 48, "lr": 1e-3, "K": [4, 8], "units": 0.0, "frame": 0.0, "focus": 0.0, "horizon": 0, "weight": 1.0, "rel": 0.0, "logs": False}
+SYMPTOMS = ("bias", "early_error", "late_error", "hidden_state_gap", "worst_family_gap", "units_gap", "frame_gap", "worsens_late", "unfit", "long_error")
 HIDDEN = ("trail", "store", "valve", "release")
 
 
@@ -37,6 +37,7 @@ OPS = {
     "wider": lambda p, r: _set(p, width=min(int(p["width"] * 1.5), 160)),
     "remember_evidence": lambda p, r: _set(p, kind="recall"),
     "practise_futures": lambda p, r: _set(p, horizon=min(p["horizon"] + 12, 24)),
+    "weigh_futures": lambda p, r: _set(p, weight=min(p["weight"] * 2, 8.0)),
     "one_step_only": lambda p, r: _set(p, horizon=0),
     "relative_errors": lambda p, r: _set(p, rel=min(p["rel"] + 0.5, 1.5)),
     "revise_evidence": lambda p, r: _set(p, kind="revise"),
@@ -79,7 +80,7 @@ SELF_OPS = {
 
 
 def valid(p):
-    return (p["kind"] in ("solve", "tied", "refine", "recall", "revise") and 0 <= p["horizon"] <= 24 and 0 <= p["rel"] <= 1.5 and 8 <= p["B"] <= 40 and 0 <= p["mem"] <= p["B"] - 4 and 16 <= p["width"] <= 160 and 1e-4 <= p["lr"] <= 1e-2
+    return (p["kind"] in ("solve", "tied", "refine", "recall", "revise") and 0 <= p["horizon"] <= 24 and 0.25 <= p["weight"] <= 8 and 0 <= p["rel"] <= 1.5 and 8 <= p["B"] <= 40 and 0 <= p["mem"] <= p["B"] - 4 and 16 <= p["width"] <= 160 and 1e-4 <= p["lr"] <= 1e-2
             and 1 <= p["K"][0] <= p["K"][1] <= 10 and 0 <= p["units"] <= 1 and 0 <= p["frame"] <= 1 and 0 <= p["focus"] <= 4)
 
 
@@ -155,21 +156,24 @@ def _train(args):
             w = np.array([weights.get(f, 1.0) for f in g["family"]])
             sub[k] = r.choice(len(w), len(w), p=w / w.sum())
     if steps:
-        N.train(m, G, steps, lr=prog["lr"], K=tuple(prog["K"]), seed=seed, warmup=20, worlds=sub, units=prog["units"], frame=prog["frame"], horizon=prog["horizon"], rel=prog["rel"])
+        N.train(m, G, steps, lr=prog["lr"], K=tuple(prog["K"]), seed=seed, warmup=20, worlds=sub, units=prog["units"], frame=prog["frame"], horizon=prog["horizon"], weight=prog["weight"], rel=prog["rel"])
     out = {}
     for name, t in valid_sets.items():
-        f, c = N.curves(m, data(t))
-        out[name] = {"family": f.tolist(), "curve": c.tolist()}
+        V = data(t)
+        f, c = N.curves(m, V)
+        out[name] = {"family": f.tolist(), "curve": c.tolist(), "futures": N.futures(m, V)[1].tolist()}
     return N.save(m), out
 
 
 def per_world(meas, judge=False):
-    """The objective: mean log unexplained share, over the sets with equal weight. Returns one row per world and the cluster label. ``judge``: the worlds nobody selected on."""
+    """The objective, over the sets with equal weight: half the mean log unexplained share of the next rate, half the mean log error of whole predicted futures (1, 3, 6, 10 runs).
+    Returns one number per world and the cluster label. ``judge``: the worlds nobody selected on. (Futures were added on 2026-12-26 before the first recorded lineage.)"""
     s, c = [], []
     for name, v in meas.items():
         if name.startswith("judge_") != judge:
             continue
-        s.append(np.log(np.asarray(v["curve"])[:, 1:] + 0.01).mean(1))
+        x = np.log(np.asarray(v["curve"])[:, 1:] + 0.01).mean(1)
+        s.append(0.5 * x + 0.5 * np.log(np.asarray(v["futures"]) + 0.01).mean(1) if "futures" in v else x)
         c += [f"{name}:{f}" for f in v["family"]]
     return np.concatenate(s), np.array(c)
 
@@ -230,7 +234,7 @@ def symptoms(meas):
     o = [fam[k] for k in fam if k not in HIDDEN]
     a = g(c[:, 1:])
     s = [1.0, g(c[:, 1:3]) + 1.5, g(c[:, 8:]) + 2.0, np.mean(h) - np.mean(o), max(fam.values()) - a, g(np.asarray(meas["units"]["curve"])[:, 1:]) - a, g(np.asarray(meas["frame"]["curve"])[:, 1:]) - a,
-         10 * (g(c[:, 10:]) - g(c[:, 7:8])), a + 2.0]
+         10 * (g(c[:, 10:]) - g(c[:, 7:8])), a + 2.0, g(v["futures"]) + 1.0 if "futures" in v else 0.0]
     return np.clip(np.array(s), -2, 3), {k: float(x - a) for k, x in fam.items()}
 
 
