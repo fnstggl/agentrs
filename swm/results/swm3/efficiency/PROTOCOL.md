@@ -153,3 +153,11 @@ Selections from the training data, recorded before any evaluation run:
   including the neural baseline, against weights fitted over the five inference methods, and stopped with a shape error before writing any of those
   rows. The combination now uses exactly the five inference methods it was fitted on (regression test added); every other replay row and every
   chooser sequence is unaffected. The exploratory replays of these rows were rerun after the fix; confirmation reached them only after it.
+- **Second crash fix during evaluation, 2026-12-26, no change of design:** the confirmation set has three 4-input circuits (dekoder, newcwp, wim;
+  18 outputs, 7 non-sparse), each the only circuit of its family. By the registered rule (25% of all vectors, at least 16) all 16 of their vectors
+  are scoring vectors, so the pool is empty and every run stops at once, as registered ("until the pool is empty"). Saving an empty sequence
+  crashed and stopped the confirmation queue before any confirmation result was read; the partial report it wrote is overwritten (only its last few lines appeared in a log tail; none of it was used). Fixed
+  (regression tests added); these outputs count as registered: every chooser asks nothing and every learner gives the fallback at every budget,
+  so they add exactly zero to every paired contrast and pull family averages toward zero. The report therefore also gives every contrast without
+  them, labeled as a sensitivity check that was not registered; the decision rule uses the registered contrasts. The exploratory and training
+  sets have no such circuit (their reports are byte-identical after the change).

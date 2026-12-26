@@ -120,16 +120,25 @@ def _seq(j):
     st = choose(o, ch, task_seed(s, nm, i), task_seed(s, nm, i) + [sum(map(ord, base))] + ([int(seed)] if seed else []),
                 scorer=scorer_of(k, od) if ch == "learned" else None, c=c)
     cpu = time.process_time() - t0
-    X = np.array(st.X, dtype=np.uint8)
     p = seq_path(s, nm, i, v)
     p.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(p, X=np.packbits(X, axis=1), n=o.n, Y=np.array(st.Y, np.int8))
+    np.savez_compressed(p, X=pack_seq(st.X, o.n), n=o.n, Y=np.array(st.Y, np.int8))
     return {"asked": st.count, "dc": int(sum(y < 0 for y in st.Y)), "cpu": round(cpu, 3), "picked": getattr(st, "picked", 0), "picked_nb": getattr(st, "picked_nb", 0)}
+
+
+def pack_seq(X: list, n: int) -> np.ndarray:
+    """Queries as packed bits, one row each. An output whose pool is empty (every vector of a 4-input circuit is a scoring vector)
+    has no rows: every chooser then asks nothing and every learner gives the fallback."""
+    return np.packbits(np.array(X, dtype=np.uint8).reshape(-1, n), axis=1)
+
+
+def unpack_seq(P: np.ndarray, n: int) -> np.ndarray:
+    return np.unpackbits(P, axis=1)[:, :n]
 
 
 def load_seq(s, nm, i, v):
     z = np.load(seq_path(s, nm, i, v))
-    return np.unpackbits(z["X"], axis=1)[:, :int(z["n"])], z["Y"].astype(int)
+    return unpack_seq(z["X"], int(z["n"])), z["Y"].astype(int)
 
 
 def seqs(a):
@@ -213,7 +222,7 @@ def table(s: str) -> dict:
 
 
 def fam_values(s, vals: dict, keep_sparse=False) -> tuple:
-    v = {k: x for k, x in vals.items() if keep_sparse == sparse(s, *k)}
+    v = {k: x for k, x in vals.items() if keep_sparse == sparse(s, *k) and k not in _G.get("drop", ())}
     return v, {k: family(s, k[0]) for k in v}
 
 
@@ -240,6 +249,47 @@ def contrast(s, a_key, b_key, f=area, keep_sparse=False):
     T = table(s)
     A, B = T.get(a_key, {}), T.get(b_key, {})
     return fam_boot(s, {k: f(A[k]) - f(B[k]) for k in A if k in B}, keep_sparse)
+
+
+def contrasts(s, T, ref, best, full, nfam, dv) -> dict:
+    """The registered contrasts (area; negative = better)."""
+    c = {}
+    c["S1 disagreement - random"] = contrast(s, ("disagreement", ref), ("random", ref))
+    c["S1b disagreement+ - random"] = contrast(s, ("disagreement+", ref), ("random", ref))
+    c["S2 probe - random"] = contrast(s, ("probe", ref), ("random", ref))
+    c["S3 diverse - random"] = contrast(s, (dv, ref), ("random", ref))
+    c["S4 learned chooser (all training families) - strongest fixed"] = contrast(s, (full, ref), (best, ref))
+    c["S4b learned chooser untrained (k=0) - strongest fixed"] = contrast(s, ("learned:0:0", ref), (best, ref))
+    for k in PREFIXES:
+        vs = [f"learned:{k}:{o}" for o in range(ORDERS) if (f"learned:{k}:{o}", ref) in T]
+        if vs:
+            mean_k = {kk: float(np.mean([area(T[(v, ref)][kk]) for v in vs])) - area(T[(full, ref)][kk]) for kk in T[(full, ref)] if all(kk in T[(v, ref)] for v in vs)}
+            c[f"S5 learned k=all - k={k} (mean of {len(vs)} orders)"] = fam_boot(s, {kk: -x for kk, x in mean_k.items()})
+            c[f"S5 order spread at k={k}: area per order"] = [fam_boot(s, {kk: area(cv) for kk, cv in T[(v, ref)].items()})[0] for v in vs]
+    c["S5 learned k=all - k=0"] = contrast(s, (full, ref), ("learned:0:0", ref))
+    for src in ("random", best):
+        if (src, f"combo:{nfam}:0") in T:
+            c[f"X1 learned update rule (k=all) - equal weights, {src} sequences"] = contrast(s, (src, f"combo:{nfam}:0"), (src, "combo:0"))
+            for k in PREFIXES:
+                if (src, f"combo:{k}:0") in T:
+                    c[f"X1 update rule k={k} (order 0) - equal weights, {src} sequences"] = contrast(s, (src, f"combo:{k}:0"), (src, "combo:0"))
+    bestx = min([kd for kd in INFER if ("random", kd) in T], key=lambda kd: fam_boot(s, {k: area(cv) for k, cv in T[("random", kd)].items()})[0])
+    c[f"X2 best fixed inference ({bestx}) - tree, random sequences"] = contrast(s, ("random", bestx), ("random", "tree"))
+    if ("probe", "junta") in T and ("random", "junta") in T:
+        A, B, Cc, D = T[("probe", "junta")], T[("probe", "tree")], T[("random", "junta")], T[("random", "tree")]
+        c["X3 (junta - tree) on probe minus on random sequences"] = fam_boot(s, {k: (area(A[k]) - area(B[k])) - (area(Cc[k]) - area(D[k])) for k in A if k in B and k in Cc and k in D})
+    for src in ("random", best, full):
+        if (src, "fringe") in T and (src, "tree") in T:
+            c[f"R1 fringe (invents features) - tree, {src} sequences"] = contrast(s, (src, "fringe"), (src, "tree"))
+    if (best, "fringe") in T and (full, "fringe") in T:
+        c["R2 2x2: learned chooser with fringe - strongest fixed with tree"] = contrast(s, (full, "fringe"), (best, "tree"))
+        c["R2 2x2: learned - strongest fixed, both with fringe"] = contrast(s, (full, "fringe"), (best, "fringe"))
+    if ("random", "mlp") in T:
+        c["N1 network - reference learner, random sequences"] = contrast(s, ("random", "mlp"), ("random", ref))
+        if (best, "mlp") in T:
+            c["N1 network - reference learner, strongest fixed sequences"] = contrast(s, (best, "mlp"), (best, ref))
+            c["N1 whole system: network with strongest fixed queries - network with random queries"] = contrast(s, (best, "mlp"), ("random", "mlp"))
+    return c
 
 
 # ------------------------------------------------------------------------------------------------ selection on training families
@@ -446,44 +496,17 @@ def report(a):
     res["acquisition curves: family-averaged balanced error at each budget (non-sparse)"] = {
         "budgets": list(BUDGETS), **{f"{v} / {kd}": [round(fam_mean(s, {k: cv[i]["berr"] for k, cv in T[(v, kd)].items()}), 4) for i in range(len(BUDGETS))]
                                      for v, kd in sorted(T) if "@" not in v}}
-    c = res["contrasts (area; negative = better)"] = {}
-    dv = f"diverse{sel.get('diverse c', 512)}"
-    c["S1 disagreement - random"] = contrast(s, ("disagreement", ref), ("random", ref))
-    c["S1b disagreement+ - random"] = contrast(s, ("disagreement+", ref), ("random", ref))
-    c["S2 probe - random"] = contrast(s, ("probe", ref), ("random", ref))
-    c["S3 diverse - random"] = contrast(s, (dv, ref), ("random", ref))
+    dv = f"diverse{amend().get('diverse c', 512)}"
     full = f"learned:{nfam}:0"
-    c["S4 learned chooser (all training families) - strongest fixed"] = contrast(s, (full, ref), (best, ref))
-    c["S4b learned chooser untrained (k=0) - strongest fixed"] = contrast(s, ("learned:0:0", ref), (best, ref))
-    for k in PREFIXES:
-        vs = [f"learned:{k}:{o}" for o in range(ORDERS) if (f"learned:{k}:{o}", ref) in T]
-        if vs:
-            mean_k = {kk: float(np.mean([area(T[(v, ref)][kk]) for v in vs])) - area(T[(full, ref)][kk]) for kk in T[(full, ref)] if all(kk in T[(v, ref)] for v in vs)}
-            c[f"S5 learned k=all - k={k} (mean of {len(vs)} orders)"] = fam_boot(s, {kk: -x for kk, x in mean_k.items()})
-            c[f"S5 order spread at k={k}: area per order"] = [fam_boot(s, {kk: area(cv) for kk, cv in T[(v, ref)].items()})[0] for v in vs]
-    c["S5 learned k=all - k=0"] = contrast(s, (full, ref), ("learned:0:0", ref))
-    for src in ("random", best):
-        if (src, f"combo:{nfam}:0") in T:
-            c[f"X1 learned update rule (k=all) - equal weights, {src} sequences"] = contrast(s, (src, f"combo:{nfam}:0"), (src, "combo:0"))
-            for k in PREFIXES:
-                if (src, f"combo:{k}:0") in T:
-                    c[f"X1 update rule k={k} (order 0) - equal weights, {src} sequences"] = contrast(s, (src, f"combo:{k}:0"), (src, "combo:0"))
-    bestx = min([kd for kd in INFER if ("random", kd) in T], key=lambda kd: fam_boot(s, {k: area(cv) for k, cv in T[("random", kd)].items()})[0])
-    c[f"X2 best fixed inference ({bestx}) - tree, random sequences"] = contrast(s, ("random", bestx), ("random", "tree"))
-    if ("probe", "junta") in T and ("random", "junta") in T:
-        A, B, Cc, D = T[("probe", "junta")], T[("probe", "tree")], T[("random", "junta")], T[("random", "tree")]
-        c["X3 (junta - tree) on probe minus on random sequences"] = fam_boot(s, {k: (area(A[k]) - area(B[k])) - (area(Cc[k]) - area(D[k])) for k in A if k in B and k in Cc and k in D})
-    for src in ("random", best, full):
-        if (src, "fringe") in T and (src, "tree") in T:
-            c[f"R1 fringe (invents features) - tree, {src} sequences"] = contrast(s, (src, "fringe"), (src, "tree"))
-    if (best, "fringe") in T and (full, "fringe") in T:
-        c["R2 2x2: learned chooser with fringe - strongest fixed with tree"] = contrast(s, (full, "fringe"), (best, "tree"))
-        c["R2 2x2: learned - strongest fixed, both with fringe"] = contrast(s, (full, "fringe"), (best, "fringe"))
-    if ("random", "mlp") in T:
-        c["N1 network - reference learner, random sequences"] = contrast(s, ("random", "mlp"), ("random", ref))
-        if (best, "mlp") in T:
-            c["N1 network - reference learner, strongest fixed sequences"] = contrast(s, (best, "mlp"), (best, ref))
-            c["N1 whole system: network with strongest fixed queries - network with random queries"] = contrast(s, (best, "mlp"), ("random", "mlp"))
+    res["contrasts (area; negative = better)"] = c = contrasts(s, T, ref, best, full, nfam, dv)
+    emp = {(r["name"], r["out"]) for r in map(json.loads, (OUT / f"seq_{s}.jsonl").open()) if r["variant"] == "random" and r["asked"] == 0}
+    if emp:                                                                               # 4-input circuits: every vector is a scoring vector
+        res["outputs whose pool is empty: every chooser asks nothing, every learner gives the fallback"] = {
+            "outputs": len(emp), "non-sparse": sum(not sparse(s, *k) for k in emp), "circuits": sorted({k[0] for k in emp}),
+            "families with no other circuit": sorted({family(s, k[0]) for k in emp} - {family(s, nm) for _, nm, i in tasks(s) if (nm, i) not in emp})}
+        _G["drop"] = emp
+        res["sensitivity (not registered): contrasts without empty-pool outputs"] = contrasts(s, T, ref, best, full, nfam, dv)
+        _G.pop("drop")
     res["Z zero-label balanced error"] = "0.5 for every variant: with no label, every learner falls back to a constant, and no input-dependent prior transfers across circuits"
     q = {}
     for v in ("random", best, full):
