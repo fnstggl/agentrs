@@ -1,23 +1,114 @@
 # Results: does experience teach SWM to choose better experiments? (pilot, in progress)
 
 Protocol: `PROTOCOL.md` (frozen 2026-12-25 before any held-out case; selections recorded as amendments before evaluation). CPU only, $0.
-**Status:** E4 and E0 are complete. E2a training-family results (used for selection) and the durable-learning test are complete; the exploratory and
-confirmation evaluations of E2a are running and will be added here.
+**Status:** E4, E0, the E2a training-family selection, the durable-learning test and the E2a exploratory evaluation are complete. The E2a
+confirmation evaluation is running and will be added here.
 
-## E2a so far (training families; these chose the reference learner and the strongest fixed chooser, so they are not held-out evidence)
+## E2a exploratory set (31 families, cycle 12's test circuits; exploratory evidence)
 
-980 outputs in 26 families, family-averaged area under the balanced-error curve (`e2_training.json`, `e2_selection.json`).
+505 outputs (425 with both classes present at least 8 times among the scoring vectors; 80 sparse outputs reported separately), family-averaged area under
+the balanced-error curve over budgets 8 to 2048 (lower is better), 95% intervals from 10,000 bootstrap resamples of families (`e2_exploratory.json`).
+Every entry below covers the same 425 outputs; every contrast is paired.
 
-| area | random | diverse | disagreement | disagreement+ | probe |
+**Experiment selection, reference learner (fringe) fixed:**
+
+| chooser | area | queries to balanced error <= 0.05, relative |
+|---|---|---|
+| random | 0.198 [0.167, 0.232] | 1.26x the strongest fixed [1.10, 1.45] |
+| diverse (c = 32) | 0.195 [0.164, 0.229] | |
+| **disagreement (strongest fixed, chosen on training families)** | **0.186 [0.155, 0.220]** | 1 |
+| disagreement + one-input changes | 0.188 [0.158, 0.222] | |
+| probe (relevant-input search) | 0.187 [0.159, 0.219] | |
+| learned chooser, untrained default (k = 0) | 0.187 [0.157, 0.221] | |
+| learned chooser, all 26 training families | 0.190 [0.161, 0.223] | 1.11x the strongest fixed (ratio 0.90 [0.80, 1.02]) |
+
+| id | contrast | result | prediction |
+|---|---|---|---|
+| S1 | disagreement − random | **−0.012 [−0.018, −0.007]**; better in 24 of 30 families | better, −0.02 or more: right sign, smaller |
+| S1b | disagreement+ − random | **−0.010 [−0.015, −0.005]** | |
+| S2 | probe − random | **−0.010 [−0.016, −0.005]** | about −0.02: right sign, smaller |
+| S3 | diverse − random | −0.003 [−0.006, 0.000] | about 0: confirmed |
+| **S4** | **learned chooser (k = all) − strongest fixed** | **+0.005 [−0.004, +0.012]**; better in 11 of 30 families | no claim: **no gain** |
+| S4b | untrained default − strongest fixed | +0.002 [−0.002, +0.005] | |
+| **S5** | **learned k = all − k = 1 (mean of 3 orders)** | **−0.023 [−0.032, −0.015]** | flat: **wrong, but see k = 0** |
+| S5 | learned k = all − k = 4 / 8 / 16 | −0.041 [−0.052, −0.029] / −0.026 [−0.034, −0.018] / −0.006 [−0.009, −0.003] | |
+| **S5** | **learned k = all − k = 0 (untrained)** | **+0.003 [−0.004, +0.009]** | |
+| S5 | order spread (area per family order) at k = 1, 4, 8, 16 | 0.227 / 0.219 / 0.194; 0.237 / 0.212 / 0.244; 0.206 / 0.203 / 0.240; 0.191 / 0.198 / 0.200 | |
+
+**The learned chooser improves with experience only by undoing the damage of too little experience.** Trained on 1 to 8 families it is clearly worse than
+its untrained default (disagreement over the same candidates); with all 26 it returns to the default's level and no further. Under replay through a common
+learner the result does not change sign: with tree replayed on both, learned minus disagreement is +0.008 [+0.002, +0.014]. The trained scorer moves
+choices toward one-input changes of asked vectors (71% of its queries against 38% for disagreement+), which carried less information on unseen families.
+Seeds: area per chooser seed 0.186 / 0.186 / 0.187 (disagreement) and 0.190 / 0.191 / 0.190 (learned); S4 per extra seed +0.005 [−0.002, +0.012] and
++0.003 [−0.004, +0.011].
+
+**Selection effect by learner (disagreement − random, identical inference code):** tree −0.016 [−0.022, −0.010], junta −0.015 [−0.026, −0.006],
+vote −0.021 [−0.030, −0.014], fringe −0.012 [−0.018, −0.007], network −0.021 [−0.028, −0.014], equal-weight combination −0.015 [−0.022, −0.009];
+DNF **+0.038 [+0.020, +0.057]** (worse). Probe − random: tree −0.009 [−0.013, −0.004], junta −0.026 [−0.040, −0.015]. Chosen queries help every learner
+here except the greedy DNF learner.
+
+**Extraction from identical evidence and representation:**
+
+| id | contrast | result | prediction |
+|---|---|---|---|
+| X1 | learned update rule (k = all) − equal weights, random sequences | −0.001 [−0.003, +0.001] | about −0.01: **no gain** |
+| X1 | same, disagreement sequences | −0.002 [−0.004, 0.000] | |
+| X1 | update rule at k = 1 / 4 / 8 / 16, random sequences | 0.000 / −0.002 / −0.003 / **−0.004 [−0.006, −0.001]** | |
+| | learned update rule − fringe alone, random / disagreement sequences | +0.005 [+0.002, +0.009] / +0.001 [−0.004, +0.006] | |
+| X2 | best fixed inference (fringe) − tree, random sequences | **−0.015 [−0.030, −0.004]** | gain: confirmed |
+| X3 | (junta − tree) on probe minus on random sequences | **−0.018 [−0.032, −0.006]** | below 0: confirmed |
+| R1 | fringe (invents conjunction features) − tree, random / disagreement / learned sequences | **−0.015 [−0.030, −0.004]** / −0.011 [−0.025, 0.000] / **−0.014 [−0.031, −0.003]** | about 0: **wrong; invented features help** |
+| R2 | learned chooser with fringe − strongest fixed with tree | −0.006 [−0.025, +0.009] | |
+| R2 | learned − strongest fixed, both with fringe | +0.005 [−0.004, +0.012] | |
+| N1 | network − fringe, random / disagreement sequences | **+0.053 [+0.036, +0.072]** / **+0.044 [+0.030, +0.060]** | network worse: confirmed |
+| N1 | network with disagreement − network with random queries | **−0.021 [−0.028, −0.014]** | active helps it less: **wrong; it helps it more** |
+| Z | balanced error before any label | 0.5 for every variant | confirmed |
+
+The learned update rule (weights over five inference methods fitted on training families) improves slightly on equal weights at k = 16 but never beats the
+single best fixed learner. What does carry over is the choice of inference method itself (fringe, selected on training families, beats tree on unseen ones) and
+the features fringe constructs inside each task.
+
+**Acquisition curves** (family-averaged balanced error by number of queries, 425 outputs):
+
+| queries | 8 | 16 | 32 | 64 | 128 | 256 | 512 | 1024 | 2048 |
+|---|---|---|---|---|---|---|---|---|---|
+| random, fringe | 0.411 | 0.370 | 0.280 | 0.203 | 0.150 | 0.112 | 0.096 | 0.084 | 0.073 |
+| disagreement, fringe | 0.412 | 0.351 | 0.266 | 0.179 | 0.129 | 0.101 | 0.084 | 0.081 | 0.069 |
+| probe, fringe | 0.412 | 0.348 | 0.270 | 0.194 | 0.128 | 0.100 | 0.085 | 0.076 | 0.073 |
+| learned untrained, fringe | 0.411 | 0.367 | 0.261 | 0.184 | 0.127 | 0.102 | 0.086 | 0.077 | 0.072 |
+| learned k = 26, fringe | 0.412 | 0.362 | 0.264 | 0.179 | 0.137 | 0.105 | 0.094 | 0.083 | 0.078 |
+| random, tree | 0.410 | 0.366 | 0.303 | 0.222 | 0.166 | 0.130 | 0.116 | 0.103 | 0.095 |
+| random, network | 0.441 | 0.411 | 0.363 | 0.291 | 0.233 | 0.182 | 0.146 | 0.108 | 0.083 |
+| disagreement, network | 0.441 | 0.400 | 0.342 | 0.257 | 0.191 | 0.146 | 0.115 | 0.097 | 0.081 |
+
+Outputs reaching balanced error <= 0.05 by 2048 queries: random 69.4%, disagreement 74.1%, learned 68.0%. At 2048 queries: raw accuracy 0.953 / 0.956 /
+0.951, exactly right on every scoring vector 55.3% / 57.9% / 53.2%, worst-class recall 0.894 / 0.903 / 0.874. **Sparse outputs** (80): random 0.279
+[0.194, 0.362], disagreement 0.291 [0.200, 0.378], probe 0.279, learned 0.295; active choosing does not help when one class is rare.
+
+**Cost and break-even** (strongest fixed against learned chooser): mean queries to balanced error <= 0.05 (censored at 4,096) 1,184 against 1,367, so
+the learned chooser costs 183 more labels per new task, plus 296,292 labels, 106,868 branches and 914 CPU seconds of training on the 26 training families;
+chooser CPU 0.58 against 0.99 s per task. There is no break-even workload. Cumulative labels after 1,000 new tasks: 1.18 M against 1.66 M.
+
+## E2a confirmation set (65 families cycle 12 never used)
+
+Running; results and the decision rule will be added here.
+
+## E2a training families (selection only; not held-out evidence)
+
+980 outputs in 26 families (`e2_training.json`, `e2_selection.json`). Random sequences were replayed through all five inference methods on every output;
+the other choosers were replayed through the reference learner on every output, and through the other learners only on the first 74 outputs (4 large
+circuits in 2 families) before that replay was narrowed for time. **Correction (2026-12-26):** an earlier version of this section compared those 74 outputs
+with random on all 980 and concluded that chosen queries hurt the plain learners; that comparison was not paired and the conclusion was wrong.
+
+| area (fringe, 883 outputs with both classes) | random | diverse | disagreement | disagreement+ | probe |
 |---|---|---|---|---|---|
 | fringe (reference learner) | 0.214 | 0.210 | **0.203** | 0.208 | 0.207 |
-| tree | **0.221** | 0.320 | 0.314 | 0.309 | 0.304 |
-| DNF | **0.265** | 0.379 | 0.413 | 0.413 | 0.372 |
-| junta | **0.240** | 0.320 | 0.314 | 0.335 | 0.273 |
+| paired difference from random | | −0.004 [−0.009, +0.001] | **−0.011 [−0.018, −0.005]** | −0.006 [−0.011, 0.000] | −0.007 [−0.013, −0.002] |
 
-- **Chosen queries help only a learner that builds its own features.** With fringe every active chooser beats random (disagreement −0.011 [−0.018, −0.005]).
-  With a plain tree, DNF or junta, every active chooser is clearly worse than random: actively chosen vectors are a biased sample, and only the learner that
-  constructs features turns them into a good hypothesis. Better experiments and better use of evidence are not separable here; they interact.
+On the 74 matched outputs (2 families only, intervals not informative): tree −0.002 (disagreement), −0.013 (probe); junta −0.002, **−0.043** (probe);
+DNF **+0.031** (disagreement); vote −0.009. The selections stand: the reference learner was chosen from all five learners on random sequences on all 980
+outputs, and the strongest fixed chooser from all choosers with fringe on all 980 outputs, both paired.
+
 - **Durable learning** (3,330 pairs on training families): keeping the learned rule of an output as a feature for the circuit's next outputs changes their
   area by −0.001 [−0.003, +0.001]; keeping its raw observations at matched memory by +0.001 [0.000, +0.002]; rule minus observations −0.002 [−0.004, 0.000].
   As a **starting point** before any label, a kept rule predicts the next output with balanced error 0.448 [0.417, 0.468] against 0.5 for a constant;

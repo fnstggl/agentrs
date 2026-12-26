@@ -432,6 +432,8 @@ def report(a):
     lv = sorted({v for v, _ in T})
     res["primary area (family-averaged), non-sparse"] = {f"{v} / {kd}": fam_boot(s, {k: area(c) for k, c in T[(v, kd)].items()})
                                                          for v, kd in sorted(T)}
+    res["non-sparse outputs per entry (entries with fewer outputs are not comparable in the table; contrasts are always paired)"] = {
+        f"{v} / {kd}": sum(not sparse(s, *k) for k in T[(v, kd)]) for v, kd in sorted(T)}
     res["primary area, sparse outputs"] = {f"{v} / {kd}": fam_boot(s, {k: area(c) for k, c in T[(v, kd)].items()}, True) for v, kd in sorted(T)}
     for thr in (0.05, 0.01):
         res[f"share reaching balanced error <= {thr} by budget, %"] = {
