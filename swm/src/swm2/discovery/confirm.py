@@ -24,7 +24,7 @@ from .neural_jobs import score
 
 FREEZE = os.path.join(R.ROOT, "FREEZE.json")
 CODE = ("neural", "neural_agent", "neural_eval", "neural_jobs", "grow", "compare", "confirm", "worlds", "episodes", "evaluate", "learner", "reference", "updaters", "detect", "audit", "library", "engine_bodies",
-        "engine_fields", "engine_reactions", "engine_coupled", "engine_crucible", "engine_train")
+        "engine_fields", "engine_reactions", "engine_coupled", "engine_crucible", "engine_train", "final", "rsi", "novel", "unseen", "chooser", "planner", "mllab", "ladder", "ladder_high")
 SETS = {"known": (W.TRAIN_FAMILIES, 220), "combos": (W.COMBO_FAMILIES, 80), "laws": (W.HELDOUT_FAMILIES, 160), "simulators": (W.INDEPENDENT_FAMILIES, 90), "crucible": (W.CRUCIBLE_FAMILIES, 80)}
 REHEARSAL = {"known": (W.TRAIN_FAMILIES, 44), "combos": (W.DEV_COMBOS, 16)}
 ENG = CP.ENG
@@ -35,13 +35,17 @@ def file_hash(p):
     return hashlib.sha256(open(p, "rb").read()).hexdigest()
 
 
-def freeze(tags, note=""):
-    """``tags``: role -> checkpoint tag. Refuses to run twice: a second freeze needs a new file name and is a new experiment."""
+def freeze(tags, note="", extra=(), pending=()):
+    """``tags``: role -> checkpoint tag. ``extra``: other files in the artifact folder that the final jobs read. ``pending``: tags still in training; they are fully determined by the frozen code, their seeds
+    and the old practice worlds. Any other missing checkpoint stops the freeze. Refuses to run twice: a second freeze needs a new file name and is a new experiment."""
     if os.path.exists(FREEZE):
         raise RuntimeError("already frozen")
+    missing = [t for t in tags.values() if not os.path.exists(os.path.join(R.ART, f"N_{t}.pkl")) and t not in pending]
+    if missing:
+        raise RuntimeError(f"no checkpoint: {missing}")
     d = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "code": {m: R.code_digest(m) for m in CODE}, "tags": tags,
          "checkpoints": {t: file_hash(os.path.join(R.ART, f"N_{t}.pkl")) for t in tags.values() if os.path.exists(os.path.join(R.ART, f"N_{t}.pkl"))},
-         "engineered": file_hash(os.path.join(R.ART, ENG)), "salt": secrets.token_hex(8), "sets": {k: [list(f), n] for k, (f, n) in SETS.items()}, "note": note}
+         "extra": {x: file_hash(os.path.join(R.ART, x)) for x in extra}, "pending": sorted(set(pending) & set(tags.values())), "engineered": file_hash(os.path.join(R.ART, ENG)), "salt": secrets.token_hex(8), "sets": {k: [list(f), n] for k, (f, n) in SETS.items()}, "note": note}
     d["digest"] = digest({k: v for k, v in d.items() if k != "digest"})
     write_json(FREEZE, d)
     return d
@@ -49,7 +53,8 @@ def freeze(tags, note=""):
 
 def frozen():
     d = read_json(FREEZE)
-    changed = [m for m, h in d["code"].items() if R.code_digest(m) != h] + [t for t, h in d["checkpoints"].items() if file_hash(os.path.join(R.ART, f"N_{t}.pkl")) != h]
+    changed = [m for m, h in d["code"].items() if R.code_digest(m) != h] + [t for t, h in d["checkpoints"].items() if file_hash(os.path.join(R.ART, f"N_{t}.pkl")) != h] + \
+        [x for x, h in d.get("extra", {}).items() if file_hash(os.path.join(R.ART, x)) != h]
     return d, changed
 
 

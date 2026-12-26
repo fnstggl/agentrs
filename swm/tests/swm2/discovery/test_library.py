@@ -7,8 +7,8 @@ from swm2.discovery import library as LB
 from swm2.discovery import neural as N
 
 
-def worlds(n=4, fam="power"):
-    r = [EP.episode(("unit", fam, i, "library", 0), K=5, Q=2)[0] for i in range(n)]
+def worlds(n=4, fam="power", K=5):
+    r = [EP.episode(("unit", fam, i, "library", 0), K=K, Q=2)[0] for i in range(n)]
     return EP.groups([x for x in r if x is not None])
 
 
@@ -71,3 +71,19 @@ def test_weights_of_old_runs_are_those_of_the_shared_start():
     for i, k in ((1, 1), (2, 3), (3, 5)):
         m.adapt({q: v[:, :k] for q, v in x["runs"].items()}, x["dt"], [k])
         assert torch.allclose(a[i, :, :k], m.fast.counted) and float(a[i, :, k:].abs().sum()) == 0
+
+
+def test_member_for_a_new_kind_leaves_old_members_alone(tmp_path, monkeypatch):
+    import pickle
+    from swm2.discovery import neural_eval as NE
+    G, m = worlds(3, K=10), member(0, "whole")
+    rec = {"cfg": m.cfg, "library": [N.save(m)], "names": ["start"], "domains": [None], "lead": 0.0}
+    monkeypatch.setattr(NE, "ckpt", lambda t: {"model": rec})
+    monkeypatch.setattr(NE, "data", lambda n: G)
+    monkeypatch.setattr(LB, "_practice", lambda law, n, split, salt: next(iter([{k: dict(g, family=np.array([law] * len(g["n"]))) for k, g in list(G.items())[:1]}])))
+    law = next(iter(G.values()))["family"][0]
+    for src in ("start", "rehearse"):
+        r = LB.new_kind("x", law if src == "start" else "strange", 3, "d", "d", steps=2, source=src, every=1)
+        assert np.isfinite(r["alone.known"]["curve"]).all()
+        if src == "start":
+            assert np.shape(r["with.new"]["curve"]) == np.shape(r["before.new"]["curve"]) and np.allclose(np.array(r["with.new"]["curve"])[:, 0], np.array(r["before.new"]["curve"])[:, 0])

@@ -46,13 +46,14 @@ def level4(mode="confirm"):
 
 
 def level5():
-    """Activations grown inside worlds whose law was never practised. Negative control: grown on the runs of an unrelated world."""
-    v, dev = _res("X.representation.confirm"), _res("X.representation.dev")
-    gyro = [d for d, c in zip(dev["difference"], dev["cluster"]) if c == "gyro"]
-    wrong = {"difference": v["unrelated_gain"], "cluster": v["cluster"]}
-    return _pack(0.0, low(v), float(np.mean(gyro)), low(wrong), 0.0, [0.0, mean(v)], v["over_unrelated"], 0.0,
-                 {"gain": mean(v), "per_law": {c: round(float(np.mean([d for d, q in zip(v["difference"], v["cluster"]) if q == c])), 3) for c in sorted(set(v["cluster"]))}, "gain_from_an_unrelated_world": mean(wrong)},
-                 {"unit": "log error"})
+    """New activations learned from 32 worlds of a law never practised, judged on other worlds of this law, with the learner's own evidence deciding whether they speak. Positive control: 128 worlds.
+    Negative control: the same new activations in worlds of another unfamiliar law. Adversarial: nothing may be lost in familiar worlds (allowed: 0.05). Growth inside one single world, the first form of
+    this test, is reported beside it."""
+    v, one = _res("X.new_kind.new_member.confirm"), _res("X.representation.confirm")
+    dose = [mean(_res(f"X.new_kind.{k}.confirm")) for k in ("new_member8", "new_member", "new_member128")]
+    return _pack(0.0, low(v), low(_res("X.new_kind.new_member128.confirm")), low(_res("X.new_kind.wrong_member.confirm")), 0.0, dose, low(_res("X.new_kind.no_forgetting.confirm")), -0.05,
+                 {"gain": mean(v), "against_rehearsal": mean(_res("X.new_kind.rehearsal.confirm")), "inside_one_world": {"gain": mean(one), "lower_end": low(one), "gain_from_an_unrelated_world": float(np.mean(one["unrelated_gain"]))},
+                  "per_law": {c: round(float(np.mean([d for d, q in zip(v["difference"], v["cluster"]) if q == c])), 3) for c in sorted(set(v["cluster"]))}}, {"unit": "log error"})
 
 
 def level6():
@@ -60,7 +61,7 @@ def level6():
     v, home, twin = _res("X.experience_new_laws.few16.confirm"), _res("X.experience.few16.confirm"), _res("X.experience_new_laws.twin.confirm")
     steps = [mean(_res(f"X.experience_new_laws.{f}.confirm")) for f in ("few256", "few64", "few16")]
     eng = _res("X.transfer.families.confirm")
-    return _pack(0.0, low(v), low(home), low(twin), 0.0, steps, mean(eng), 0.0, {"gain": mean(v), "score_difference": v["score_difference"], "against_engineered": mean(eng)}, {"unit": "log error"})
+    return _pack(0.0, low(v), low(home), low(twin), 0.0, steps, mean(eng), 0.0, {"gain": mean(v), "score_difference": v["score_difference"], "against_engineered": mean(eng), "practice_worlds_with_and_without_earlier_experience": low(_res("X.new_kind.earlier_experience.confirm"))}, {"unit": "log error"})
 
 
 def level7():
@@ -84,20 +85,27 @@ def FI_ml(a, b):
     return mllab.transfer(a, b)
 
 
-def level9():
-    v, u = _res("X.self_improvement.learner.confirm"), _res("X.self_improvement.uniform.confirm")
+def level9(st="apprentice"):
+    """The learner at the end of a lineage against its untouched ancestor with the same compute. ``apprentice``: an improver that practised on other ancestors; ``learner``: one that starts blank."""
+    v, u = _res(f"X.self_improvement.{st}.confirm"), _res("X.self_improvement.uniform.confirm")
     hand = _res("X.self_improvement.told.confirm")
     twin = _res("X.self_improvement.twin.confirm")
-    log = [x for q in range(2) for x in _res(f"X.self_improvement.small.learner.{q}")["log"]]
+    log = [x for q in range(2) for x in _res(f"X.self_improvement.small.{st}.{q}")["log"]]
     return _pack(0.0, low(v), low(hand), low(twin), mean(u), [float(np.mean(x["learner"]["gain_at_equal_compute"])) for x in log], min(x for x in v["per_lineage"].values()), 0.0,
-                 {"gain": mean(v), "random_editing": mean(u), "edits": [[x["learner"]["edit"], x["learner"]["accepted"]] for x in log]}, {"unit": "log error"})
+                 {"gain": mean(v), "random_editing": mean(u), "blank_improver": mean(_res("X.self_improvement.learner.confirm")), "edits": [[x["learner"]["edit"], x["learner"]["accepted"]] for x in log]}, {"unit": "log error"})
 
 
 def level10():
-    r = [_res(f"X.improver.small.learner.{q}") for q in range(2)]
-    def d(a, b):
+    """The improver after practice against the same improver before it: who makes the better child from the same parents at the same compute? Beside it: an improver that edited itself during a lineage."""
+    def d(r, a, b):
         z = [(o["target"], np.array(o["improvers"][a]["gain"]) - np.array(o["improvers"][b]["gain"])) for x in r for o in x["targets"]]
         return {"difference": np.concatenate([v for _, v in z]).tolist(), "cluster": [f"{i}:{t}" for i, (t, v) in enumerate(z) for _ in v]}
-    v = d("improved", "ancestor")
-    return _pack(0.0, low(v), low(d("told", "ancestor")), low(d("uniform", "ancestor")), mean(d("uniform", "ancestor")), [mean({"difference": np.concatenate([np.array(o["improvers"][k]["gain"]) for x in r for o in x["targets"]])}) for k in ("ancestor", "improved")],
-                 low(d("improved", "uniform")), 0.0, {"gain": mean(v), "told": mean(d("told", "ancestor"))}, {"unit": "log error"})
+    r = [_res(f"X.improver.small.apprentice.{q}") for q in range(2)]
+    v = d(r, "apprentice", "blank")
+    try:
+        own = d([_res(f"X.improver.small.learner.{q}") for q in range(2)], "improved", "ancestor")
+    except RuntimeError:
+        own = None
+    return _pack(0.0, low(v), low(d(r, "told", "blank")), low(d(r, "uniform", "blank")), mean(d(r, "uniform", "blank")), [mean({"difference": np.concatenate([np.array(o["improvers"][k]["gain"]) for x in r for o in x["targets"]])})
+                 for k in ("blank", "uniform", "apprentice", "told")], low(d(r, "apprentice", "uniform")), 0.0,
+                 {"gain": mean(v), "told": mean(d(r, "told", "blank")), "edited_itself": own and {"gain": mean(own), "lower_end": low(own)}}, {"unit": "log error"})

@@ -110,7 +110,7 @@ def training():
             add(f"D.{n}.s{s}", "law", init=f"J.law.s{s}", steps=1500, lr=1.5e-3, seed=60 + s, fine=fi, B=24, mem=8, **recipe)
     for n, kw in (("adam", {}), ("turn1", {"turn": 1.0}), ("turn4", {"turn": 4.0}), ("adam.bs48", {"bs": 48, "steps": 150}), ("adam.lr3", {"lr": 4.5e-3})):      # O: more runs no longer help, so the learned functions bind. Is it the optimiser that makes them slow to sharpen? equal worlds seen
         add(f"O.{n}", "law", **{**dict(init="J.law.s0", steps=600, lr=1.5e-3, seed=70, B=24, mem=8, **recipe), **kw})
-    for s in range(4):                                                                        # T: small learners as starting points for self-improvement (a fifth of the cost per step)
+    for s in range(6):                                                                        # T: small learners as starting points for self-improvement (a fifth of the cost per step)
         add(f"T.small.s{s}", "solve", seed=s, steps=1500, lr=3e-3, horizon=12, rel=0.5, logs="wide", B=12, mem=4, width=24)
     for f in W.TRAIN_FAMILIES:                                                                  # O.only: do the laws compete for shared capacity? the same start practises one law alone
         add(f"O.only.{f}", "law", init="D.coarse.s0", families=(f,), steps=400, lr=1.5e-3, seed=71, B=24, mem=8, **recipe)
@@ -136,8 +136,9 @@ def training():
     J["N.train.LB.base"] = (LB.study, ("LB.base", "main.law.s0", [], []), {"revision": "main.calm.s0"}, LIB)       # the declared learner as a library with one member; new kinds of worlds are added to it
     J["NK.bank"] = (LB.bank, ("dev_new", W.DEV_COMBOS, 14), {}, LIB)                          # NK: a kind of world the learner has never met gets a member of its own (development: combinations of practised laws)
     for f in W.DEV_COMBOS:
-        for n, src in ((32, "start"), (32, "scratch"), (8, "start"), (128, "start")):
+        for n, src in ((32, "start"), (32, "scratch"), (32, "rehearse"), (8, "start"), (128, "start")):
             J[f"NK.dev.{f}.{n}.{src}"] = (LB.new_kind, ("LB.base", f, n, "dev_new", "dev"), {"source": src}, LIB)
+    J["NK.stream.dev"] = (LB.stream, ("LB.base", W.DEV_COMBOS, "dev_new", "dev"), {}, LIB)      # the same new worlds without labels, mixed with familiar ones
     J["N.train.LB.told"] = (LB.study, ("LB.told", "D.coarse.s0", [f"O.only.{f}" for f in W.TRAIN_FAMILIES], ["kin"] * 6 + ["lvl"] * 5), {}, LIB)       # kinds given by the names of the laws: privileged comparison
     add("LB.more", "law", init="D.coarse.s0", steps=4800, lr=1.5e-3, seed=71, B=24, mem=8, **recipe)      # the same compute spent on the shared mixture
     for q in CU.PLANS:                                                                        # K: order and shares of the practised laws; same steps, same worlds
@@ -184,14 +185,14 @@ def measuring():
     for q in (2, 3):                                                                         # third design (F16): the improver first practises on other ancestors
         for part in range(3):
             J[f"T.sweep.s{q}.{part}"] = (RSI.sweep, (f"T.small.s{q}", q, 8 * part, 8, 250, small), {}, RS)
-    J["T.apprentice"] = (RSI.apprentice, ("T.sweep.",), {}, RS)
+    J["T.apprentice"] = (RSI.apprentice, ("T.sweep.",), {}, RS)                             # s0, s1, s4 and s5 are never part of its practice
     for q in range(2):
-        J[f"X.improver.small.apprentice.{q}"] = (RSI.experience_job, (q, ((f"T.small.s{q}", small),), 1000), {"dataset": f"confirm_rsi_exp{q}" if os.path.exists(CF.FREEZE) else None}, RS)
+        J[f"X.improver.small.apprentice.{q}"] = (RSI.experience_job, (q, ((f"T.small.s{q}", small), (f"T.small.s{q + 4}", small)), 1000), {"dataset": f"confirm_rsi_exp{q}" if os.path.exists(CF.FREEZE) else None}, RS)
     for st, edit in (("learner", True), ("uniform", False), ("told", False), ("apprentice", False)):
         for q in range(2):
             J[f"X.self_improvement.small.{st}.{q}"] = (RSI.lineage_job, (st, f"T.small.s{q}", q, 3, 1000, small), {"self_edit": edit}, RS)
             if edit:
-                J[f"X.improver.small.{st}.{q}"] = (RSI.ancestor_job, (st, f"T.small.s{q}", q, ((f"T.small.s{1 - q}", small), ("T.small.s2", small), ("T.small.s3", small)), 1000), {"dataset": f"confirm_rsi_anc_{st}{q}" if os.path.exists(CF.FREEZE) else None}, RS)
+                J[f"X.improver.small.{st}.{q}"] = (RSI.ancestor_job, (st, f"T.small.s{q}", q, ((f"T.small.s{1 - q}", small), (f"T.small.s{q + 4}", small)), 1000), {"dataset": f"confirm_rsi_anc_{st}{q}" if os.path.exists(CF.FREEZE) else None}, RS)
     for q in range(2):
         J[f"T.twin.{q}"] = (RSI.twin_job, (f"T.small.s{q}", q, 3000, small), {}, RS)
     CH = NEURAL + ("chooser", "planner", "neural_agent")
@@ -257,12 +258,14 @@ def final(mode):
         C("transfer.simulators", FI.contrast, ("main", "eng:net", ["simulators"]), {**m, **s3})
         C("transfer.crucible", FI.contrast, ("main", "eng:net", ["crucible"]), {**m, **s3})
         for f in W.HELDOUT_FAMILIES:
-            for n_, src in ((32, "start"), (32, "scratch"), (8, "start"), (128, "start")):
-                J[f"F.new.{f}.{n_}.{src}"] = (LB.new_kind, ("LB.base", f, n_, "confirm_laws", "confirm_known"), {"source": src, "split": "confirm", "salt": (CF.frozen()[0]["salt"] if os.path.exists(CF.FREEZE) else "") + "_practice"}, FIN + ("library",))
+            same = [q for q in W.HELDOUT_FAMILIES if W.ENGINE_OF[q] == W.ENGINE_OF[f]]
+            for n_, src in ((32, "start"), (32, "scratch"), (32, "rehearse"), (8, "start"), (128, "start")):
+                J[f"F.new.{f}.{n_}.{src}"] = (LB.new_kind, ("LB.base", f, n_, "confirm_laws", "confirm_known"), {"source": src, "other": same[(same.index(f) + 1) % len(same)] if (n_, src) == (32, "start") else None, "split": "confirm", "salt": (CF.frozen()[0]["salt"] if os.path.exists(CF.FREEZE) else "") + "_practice"}, FIN + ("library",))
             J[f"F.grow.{f}"] = (FI.grown, ("law0", "laws", f), {**m, "n": 12}, FIN + ("grow",))
         w, a, z = (32, "start", "with"), (32, "start", "alone"), (32, "start", "before")
         for name, x, y, on in (("new_member", w, z, "new"), ("new_member8", (8, "start", "with"), z, "new"), ("new_member128", (128, "start", "with"), z, "new"), ("earlier_experience", a, (32, "scratch", "alone"), "new"),
-                               ("no_forgetting", w, z, "known"), ("forgetting_without_library", a, z, "known")):
+                               ("no_forgetting", w, z, "known"), ("forgetting_without_library", a, z, "known"), ("rehearsal", w, (32, "rehearse", "alone"), "new"), ("rehearsal_known", w, (32, "rehearse", "alone"), "known"),
+                               ("wrong_member", w, z, "other")):
             C(f"new_kind.{name}", LB.new_claim, ("F.new.", x, y, on), {})
         C("representation", FI.grown_claim, ("F.grow.",), {})
         for q in range(4):
@@ -270,7 +273,7 @@ def final(mode):
         C("unseen", FI.unseen_claim, ("F.unseen.",), {})
         C("unseen_none", FI.unseen_claim, ("F.unseen.",), {"hidden": 0})
         for st in ("learner", "apprentice", "uniform", "told", "twin"):
-            for q in range(2):
+            for q in range(1 if st == "told" else 2):
                 J[f"F.lineage.{st}.{q}"] = (FI.lineage, (st, q, f"T.small.s{q}"), m, FIN + ("rsi",))
             C(f"self_improvement.{st}", FI.pooled, (f"F.lineage.{st}.",), {})
     J[f"A.evidence.{X}"] = (NE.evidence, ("main.calm.s0", CF.where("known", mode)[0] if mode == "dev" or os.path.exists(CF.FREEZE) else ""), {}, NEURAL)

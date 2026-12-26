@@ -290,40 +290,129 @@ def _some(G, keep):
     return out
 
 
-def new_kind(tag, law, n, dataset, known, steps=200, source="start", seed=0, split="dev4", salt="practice", lr=1.5e-3, every=5):
+class _Mixed:
+    """Half of the practice goes to the new law, the other half is spread evenly over the old ones (rehearsal from stored worlds)."""
+
+    def __init__(self, new, old):
+        self.fams = [new, *old]
+
+    def shares(self, t):
+        return [0.5] + [0.5 / (len(self.fams) - 1)] * (len(self.fams) - 1)
+
+    def told(self, *_):
+        pass
+
+
+def _measure(L, G, futures=False):
+    f, c = N.curves(L, G)
+    z = {"family": f.tolist(), "curve": np.round(c, 5).tolist()}
+    if futures:
+        z["futures"] = np.round(N.futures(L, G)[1], 5).tolist()
+    return z
+
+
+def _nth(G, every):
+    """Every ``every``-th stored world."""
+    count = [0]
+
+    def keep(g):
+        i = np.arange(count[0], count[0] + len(g["n"]))
+        count[0] += len(g["n"])
+        return i % every == 0
+    return _some(G, keep)
+
+
+def new_kind(tag, law, n, dataset, known, steps=200, source="start", seed=0, split="dev4", salt="practice", lr=1.5e-3, every=5, other=None):
     """The learner meets ``n`` practice worlds of an unfamiliar law and adds one member for them. ``source``: "start" = the new member begins as the shared start (all earlier experience), "scratch" = from
-    random weights with the same practice. Measured on other worlds of this law, and on every ``every``-th familiar world (forgetting): the library before, with the new member (evidence chooses),
+    random weights with the same practice, "rehearse" = no member: the shared learner itself goes on, half on the new worlds and half on all stored old ones, with twice the steps (as much new practice as
+    the member gets; read "alone"). ``other``: an unrelated unfamiliar law of the same kind of measurement, on whose worlds this member should not help (negative control). Measured on other worlds of this law, and on every ``every``-th familiar world (forgetting): the library before, with the new member (evidence chooses),
     and the new member alone, which is what a learner without a library would have become."""
     from .neural_eval import ckpt, data
     torch.set_num_threads(1)
     lib = ckpt(tag)["model"]
     first = lib["library"][0]
     m = N.Learner(**dict(first["cfg"], kind="law", seed=seed + 40))
-    if source == "start":
+    if source != "scratch":
         N.adopt(m, first)
     P = _practice(law, n, split, salt)
-    N.train(m, P, steps, lr=lr, seed=seed, warmup=30, horizon=25, rel=0.5)
+    dom = next(iter(P.values()))["kind"]
+    if source == "rehearse":
+        old = data("train")
+        N.train(m, {**{("new", k): g for k, g in P.items()}, **old}, 2 * steps, lr=lr, seed=seed, warmup=30, horizon=25, rel=0.5, plan=_Mixed(law, sorted({f for g in old.values() for f in g["family"]})))
+    else:
+        N.train(m, P, steps, lr=lr, seed=seed, warmup=30, horizon=25, rel=0.5)
     rec = {"cfg": dict(m.cfg, kind=first["cfg"]["kind"]), "state": {**first["state"], **N.save(m)["state"]}}
-    more = dict(lib, library=[*lib["library"], rec], names=[*lib["names"], f"new:{law}"], domains=[*lib["domains"], next(iter(P.values()))["kind"]])
-    T, count = _some(data(dataset), lambda g: g["family"] == law), [0]
-
-    def nth(g):
-        i = np.arange(count[0], count[0] + len(g["n"]))
-        count[0] += len(g["n"])
-        return i % every == 0
-    F = _some(data(known), nth)
-    out = {"tag": tag, "law": law, "n": n, "steps": steps, "source": source, "dataset": dataset, "practice_worlds": int(sum(len(g["n"]) for g in P.values()))}
+    more = dict(lib, library=[*lib["library"], rec], names=[*lib["names"], f"new:{law}"], domains=[*lib["domains"], dom])
+    T = _some(data(dataset), lambda g: g["family"] == law)
+    F = _nth(data(known), every)
+    O = _some(data(dataset), lambda g: g["family"] == other) if other else {}
+    out = {"tag": tag, "law": law, "n": n, "steps": steps, "source": source, "other": other, "dataset": dataset, "practice_worlds": int(sum(len(g["n"]) for g in P.values()))}
     for name, r in (("before", lib), ("with", more), ("alone", rec)):
+        if source == "rehearse" and name == "with":
+            continue
         L = N.load(r)
-        for q, G in (("new", T), ("known", F)):
-            f, c = N.curves(L, G)
-            z = {"family": f.tolist(), "curve": np.round(c, 5).tolist()}
-            if name == "with":
-                last = [L.evidence(b["runs"], b["dt"], [3, 10]).argmin(-1).T.tolist() for g in G.values() for i in range(0, len(g["n"]), 20) for b in [N.batch(g, np.arange(i, min(i + 20, len(g["n"]))))]]
-                z["new_member_speaks_after_3_and_10_runs"] = np.mean([[a == len(L.members) - 1 for a in x] for b in last for x in b], 0).round(3).tolist()
-            if q == "new":
-                z["futures"] = np.round(N.futures(L, G)[1], 5).tolist()
-            out[f"{name}.{q}"] = z
+        for q, G in (("new", T), ("known", F), ("other", O)):
+            if G and not (q == "other" and name == "alone"):
+                out[f"{name}.{q}"] = _measure(L, G, q == "new")
+                if name == "with":
+                    last = [L.evidence(b["runs"], b["dt"], [3, 10]).argmin(-1).T.tolist() for g in G.values() for i in range(0, len(g["n"]), 20) for b in [N.batch(g, np.arange(i, min(i + 20, len(g["n"]))))]]
+                    out[f"{name}.{q}"]["new_member_speaks_after_3_and_10_runs"] = np.mean([[a == len(L.members) - 1 for a in x] for b in last for x in b], 0).round(3).tolist()
+    return out
+
+
+def stream(tag, laws, dataset, known, each=32, old=12, k=3, rounds=2, steps=100, seed=0, split="dev4", salt="practice", lr=1.5e-3, every=5):
+    """Unlabelled worlds arrive, half of them of unfamiliar laws. Nobody says which belong together or which are new. The learner sorts them by how the shared start explains them (``signature``), lets one
+    member per group practise from the shared start, sorts again by left-out error among the shared start and the new members, and practises again. Worlds best explained by the shared start teach nobody."""
+    from . import worlds as W
+    from .neural_eval import ckpt, data
+    torch.set_num_threads(1)
+    lib, r = ckpt(tag)["model"], np.random.default_rng([seed, 33])
+    first = lib["library"][0]
+    parts = [_practice(f, each, split, salt) for f in laws] + [_practice(f, old, split, salt) for f in W.TRAIN_FAMILIES]
+    G = {(i, *(k_ if isinstance(k_, tuple) else (k_,))): g for i, p in enumerate(parts) for k_, g in p.items()}
+    start, members, doms, table = N.load(first), [], [], []
+    at = {}
+    for d in ("kin", "lvl"):
+        ks = [q for q, g in G.items() if g["kind"] == d]
+        x = [signature(start, G[q]) for q in ks]
+        a = group(np.concatenate(x), k, r)[1] + len(members)
+        for q, v in zip(ks, np.split(a, np.cumsum([len(z) for z in x])[:-1])):
+            at[q] = v
+        for j in range(k):
+            m = N.Learner(**dict(first["cfg"], kind="law", seed=seed + 40 + len(members)))
+            N.adopt(m, first)
+            members.append(m)
+            doms.append(d)
+
+    def laws_of():
+        t = {}
+        for q, v in at.items():
+            for f, j in zip(G[q]["family"], v):
+                t.setdefault(str(int(j)), {}).setdefault(str(f), 0)
+                t[str(int(j))][str(f)] += 1
+        return t
+    full = lambda m: {"cfg": dict(m.cfg, kind=first["cfg"]["kind"]), "state": {**first["state"], **N.save(m)["state"]}}
+    for t in range(rounds):
+        table.append(laws_of())
+        for j, m in enumerate(members):
+            mine = {q: np.flatnonzero(v == j) for q, v in at.items() if (v == j).any()}
+            if sum(len(v) for v in mine.values()) >= 8:
+                N.train(m, {q: G[q] for q in mine}, steps, lr=lr, seed=seed + 10 * t + j, warmup=20, horizon=25, rel=0.5, worlds=mine)
+        L = Library([start, *[N.load(full(m)) for m in members]], [tag, *map(str, range(len(members)))], [None, *doms])
+        for q, g in G.items():
+            z = []
+            for i in range(0, len(g["n"]), 20):
+                b = N.batch(g, np.arange(i, min(i + 20, len(g["n"]))))
+                z += L.evidence(b["runs"], b["dt"], [b["runs"]["y"].shape[1]])[0].argmin(-1).tolist()
+            at[q] = np.array(z) - 1                                            # -1: the shared start explains it best
+    table.append(laws_of())
+    more = dict(lib, library=[*lib["library"], *map(full, members)], names=[*lib["names"], *(f"stream{j}" for j in range(len(members)))], domains=[*lib["domains"], *doms])
+    T, F = _some(data(dataset), lambda g: np.isin(g["family"], laws)), _nth(data(known), every)
+    out = {"tag": tag, "laws": list(laws), "steps": steps, "rounds": rounds, "members": len(members), "dataset": dataset, "law_of_each_kind": table}
+    for name, rec in (("before", lib), ("with", more)):
+        L = N.load(rec)
+        for q, g in (("new", T), ("known", F)):
+            out[f"{name}.{q}"] = _measure(L, g, q == "new")
     return out
 
 
@@ -342,13 +431,13 @@ def new_claim(prefix, a, b, on="new"):
     """Per world, positive = a better than b. a, b: (n, source, "before" | "with" | "alone")."""
     from . import records as R
     s = lambda c: np.log(np.asarray(c)[:, 1:] + 0.01).mean(1)
-    rec = {(v["result"]["law"], v["result"]["n"], v["result"]["source"]): v["result"] for v in R.load(prefix).values() if "result" in v}
+    rec = {(v["result"]["law"], v["result"]["n"], v["result"]["source"]): v["result"] for v in R.load(prefix).values() if "result" in v and "law" in v["result"]}
     d, c = [], []
     for law in sorted({k[0] for k in rec}):
         x, y = (rec.get((law, n, src)) for n, src, _ in (a, b))
         if x and y:
             u, v = x[f"{a[2]}.{on}"], y[f"{b[2]}.{on}"]
             d += (s(v["curve"]) - s(u["curve"])).tolist()
-            c += [law] * len(u["family"]) if on == "new" else u["family"]
+            c += [law] * len(u["family"]) if on in ("new", "other") else u["family"]
     ds = next(iter(rec.values()))["dataset"]
     return {"difference": np.round(d, 5).tolist(), "cluster": c, "dataset": ds, "a": list(a), "b": list(b), "on": on}
