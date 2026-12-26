@@ -9,8 +9,10 @@ from swm2.discovery import neural_jobs as NJ
 from swm2.discovery import records as R
 from swm2.discovery import chooser as CH_
 from swm2.discovery import compare as CP
+from swm2.discovery import derive as DR
 from swm2.discovery import grow as GR
 from swm2.discovery import novel as NV
+from swm2.discovery import rsi as RSI
 from swm2.discovery import worlds as W
 
 
@@ -102,10 +104,22 @@ def measuring():
     for n in ("none", *folds):
         for f in UNSEEN:
             J[f"F2.grow.{n}.{f}"] = (GR.family_job2, ("unseen.solve.s0", f), {"n": 20, "steps": 8, "start": None if n == "none" else f"SP2_{n}.pkl"}, NEURAL + ("grow",))
+    recipe, RS = {"horizon": 24, "rel": 0.5, "lr": 1e-3}, NEURAL + ("rsi", "novel")
+    for st in ("learner", "uniform", "racer"):                                                # X.self_improvement: three generations at equal compute; X.improver: does the improver itself get better?
+        for q in range(2):
+            J[f"X.self_improvement.{st}.{q}"] = (RSI.lineage_job, (st, "W.solve.s0", q, 3, 400, recipe), {}, RS)
+            if st != "uniform":
+                J[f"X.improver.{st}.{q}"] = (RSI.ancestor_job, (st, "W.solve.s0", q, (("W.solve.s1", recipe), ("W.old.s0", recipe), ("unseen.solve.s0", recipe)), 400), {}, RS)
     CH = NEURAL + ("chooser", "planner", "neural_agent")
     for q in range(6):
         J[f"V.branches.{q}"] = (CH_.branches, ("W.solve.s0", W.TRAIN_FAMILIES, 3 * q, 3), {}, CH)
     J["V.fit"] = (CH_.fit, ("W.solve.s0", "V.branches."), {}, CH)
+    for q in range(4):
+        J[f"V.dev.{q}"] = (DR.chooser_part, ("W.solve.s0", "V_W.solve.s0.pkl", W.TRAIN_FAMILIES, q, 1), {}, CH + ("compare", "derive"))
+    J["X.selector.dev"] = (DR.selector, ("V.dev.", "learned", ("random", "fixed", "disagree"), "dev5"), {}, ("derive",))
+    J["X.representation.dev"] = (DR.representation, (), {}, ("derive",))
+    for few in ("worlds16", "worlds64", "worlds256"):
+        J[f"X.experience.{few}"] = (DR.experience, ("G.solve.base.s0", f"G.solve.{few}"), {}, ("derive",))
     for t in ("pilot.solve", "W.solve.s0", "W.rwm.s0", "main.recall.s0"):
         J[f"X.novelty.{t}"] = (NV.novelty, (t if t != "pilot.solve" else "solve_a",), {}, NEURAL + ("novel", "reference"))
     for t in ("W.solve.s0", "W.recall.s0", "W.rwm.s0", "W.fast.s0"):                            # P: whole episodes with own choice of experiments, development worlds

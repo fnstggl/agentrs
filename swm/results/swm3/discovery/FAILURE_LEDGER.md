@@ -3,12 +3,13 @@
 One entry per failure that matters: observed failure, competing explanations, distinguishing experiment, result, likely cause, remaining uncertainty, modification, outcome.
 An entry is closed only when a distinguishing experiment has run.
 
-## F0. The learned probe selector does not beat disagreement per price (cause found: little to gain; a new chooser is being trained)
+## F0. The learned probe selector does not beat disagreement per price (cause found: a one-step chooser can gain about 0.05; a learned chooser is being trained)
 - **Observed:** 77 fresh training-family worlds, engineered learner with trained strengths. J: disagreement/price -0.460, learned selector -0.464 (difference -0.003 +- 0.006). Random -0.499, fixed -0.494.
 - **Explanations:** (a) the updater leaves little for a better choice to gain; (b) the value target is too noisy (rank quality only 0.20-0.29 on held states); (c) the selector sees too little of the belief state; (d) undertrained.
 - **Known defect:** horizon-3 targets divided by the first probe's price only, which rewarded cheap probes. Fixed in `meta.py`; the horizon-3 branches must be regenerated before any conclusion about longer horizons.
-- **Distinguishing experiment (`P.W.solve.s0.0`, 22 development worlds, neural learner):** a privileged planner that tries 12 candidates in the true world before every step. J: planner -0.337, disagreement -0.370, random -0.383, fixed -0.386. Nearly all of its advantage comes from the first two or three experiments (error 0.39 against 0.48 after one unit of budget, 0.27 against 0.37 after two); afterwards the curves meet.
-- **Cause:** (a). With perfect one-step foresight only 0.03-0.05 of J can be gained by choosing, against about 0.1-0.2 by better learning from the same runs. Choice is not what limits this system. (Two-step foresight is untested.)
+- **Distinguishing experiment (`P.W.solve.s0.*`, 66 development worlds, neural learner):** a privileged planner that tries 12 candidates in the true world before every step and judges them on questions of its own. J: planner -0.327, disagreement -0.373, fixed -0.379, random -0.381. Planner minus random +0.054 (0.043 to 0.067), disagreement minus random +0.008 (-0.000 to 0.015). Most of the planner's advantage is in the first two units of budget (error 0.38 against 0.48 after one, 0.28 against 0.39 after two); it shrinks to about 0.03 at the end.
+- **Cause:** both. Choice is worth something and disagreement gets about 15% of it. But with perfect one-step choice 86% of the remaining error area (0.327 of 0.381) is still there, so choice alone cannot make this a much better learner. Two-step foresight is untested, so this is a bound for one-step choosers only.
+- **Correction (2026-12-26):** an earlier version of this entry said better learning from the same runs was worth "about 0.1-0.2" of J. No experiment measured that; the sentence is withdrawn.
 - **Next:** a chooser trained on the planner's branches in training worlds (`chooser.py`), which also sees the first step, where disagreement has nothing to say.
 
 ## F1. Neural learners leave hidden-state families unexplained on a tiny training set (open)

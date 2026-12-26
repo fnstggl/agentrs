@@ -10,6 +10,8 @@ All edit operators were written by Claude (engineering). What the system itself 
 from __future__ import annotations
 
 import copy
+import pickle
+import os
 
 import numpy as np
 import torch
@@ -350,6 +352,40 @@ def compare_improvers(improvers, targets, bench, name, seed=0):
             row[k] = {"gain": res["gain_at_equal_compute"], "cluster": res["cluster"], "edit": res["edit"], "children": res["children"]}
         out.append({"target": label, "improvers": row})
     return out
+
+
+def lineage_job(strategy, start, seed=0, rounds=3, steps=600, program=None, self_edit=True):
+    """One recorded lineage, and its only fair summary: the learner at the end against the untouched ancestor program that got the same number of steps in one piece, on worlds that
+    neither the edits nor their acceptance ever saw. Steps spent on changing the improver itself are extra and are reported."""
+    from . import records as R
+    from .neural_eval import ckpt
+    name = f"{strategy}{seed}_{start}"
+    log, end = lineage(strategy, start, seed, rounds, steps, self_edit, 1, name, program)
+    rec = ckpt(start)["model"]
+    first = dict(LEARNER, **{k: rec["cfg"][k] for k in ("B", "mem", "width")}, kind=rec["cfg"]["kind"], logs=rec["cfg"].get("logs", False), **(program or {}))
+    bench = Bench(steps=rounds * steps, seed=seed + 5000, nproc=1)
+    sets = {k: v for k, v in bench.fresh(f"{name}_final").items() if k.startswith("judge_")}
+    (anc, m0), = bench.run([(rec, first, rounds * steps, None)], sets)
+    (_, m1), = bench.run([(end["learner"][0], end["learner"][1], 0, None)], sets)
+    (_, m2), = bench.run([(rec, first, 0, None)], sets)
+    (a, lab), (b, _), (c, _) = per_world(m0, True), per_world(m1, True), per_world(m2, True)
+    pickle.dump(dict(end, ancestor=(anc, first)), open(os.path.join(R.ART, f"RSI_{name}.pkl"), "wb"))
+    return dict(log, file=f"RSI_{name}.pkl", difference=(a - b).tolist(), cluster=lab.tolist(), dataset=f"rsi_{name}_final", start_score=c.tolist(), ancestor_score=a.tolist(), end_score=b.tolist(),
+                changed={k: [first[k], v] for k, v in end["learner"][1].items() if first[k] != v}, adequate=False)
+
+
+def ancestor_job(strategy, start, seed, targets, steps=600):
+    """The improver at the end of a lineage against the improver it started as, and against uniform guessing: who makes the better child from the same parents at equal compute?"""
+    from . import records as R
+    from .neural_eval import ckpt
+    end = pickle.load(open(os.path.join(R.ART, f"RSI_{strategy}{seed}_{start}.pkl"), "rb"))
+    par = []
+    for t, prog in targets:
+        rec = ckpt(t)["model"]
+        par.append((t, (rec, dict(LEARNER, **{k: rec["cfg"][k] for k in ("B", "mem", "width")}, kind=rec["cfg"]["kind"], logs=rec["cfg"].get("logs", False), **prog))))
+    out = compare_improvers({"improved": end["improver"], "ancestor": seed_improver(strategy), "uniform": seed_improver("uniform")}, par, Bench(steps=steps, seed=seed + 9000, nproc=1), f"anc_{strategy}{seed}_{start}", seed)
+    d = [np.array(o["improvers"]["improved"]["gain"]) - np.array(o["improvers"]["ancestor"]["gain"]) for o in out]
+    return {"targets": out, "difference": np.concatenate(d).tolist(), "cluster": [o["target"] for o, x in zip(out, d) for _ in x], "dataset": f"rsi_anc_{strategy}{seed}_{start}", "adequate": False}
 
 
 def program_digest(p):
