@@ -44,7 +44,7 @@ def adequacy(T):
     """Per kind: which budgets, sizes and rates were tried, and does more training still help?"""
     out = {}
     for kind in sorted({t["kind"] for t in T.values()}):
-        r = [t for t in T.values() if t["kind"] == kind and not t["init"] and not t.get("families")]      # continued runs say nothing about budgets from scratch
+        r = [t for t in T.values() if t["kind"] == kind and not t["init"] and not t.get("families") and not t.get("plan")]      # continued runs say nothing about budgets from scratch
         if not r:                                                                             # staged learners: runs of the updater alone on the same frozen activations
             st = [t for t in T.values() if t["kind"] == kind and t["init"] and "slow." in t["frozen"] and not t.get("families") and not t.get("also")]
             top = max({t["init"] for t in st}, key=lambda i: sum(t["init"] == i for t in st), default=None)

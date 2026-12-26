@@ -3,38 +3,40 @@
 Update after every substantial iteration. Read `RESEARCH_DIRECTIVE.md` first. Numbers here are from development data (`dev` worlds of the training families) unless stated.
 No trained learner has been run on held-out, combination, independent, Crucible or ML-confirmation families (one untrained plumbing check on `wake` is disclosed in `PROTOCOL.md`).
 
-_Last update: 2026-12-26, iteration 2._
+_Last update: 2026-12-26, iteration 3 (trainings still running, see "Next experiment")._
 
 ## Where we are
 
-Matched evidence = 220 fresh development worlds, the same 10 stored runs for everyone, mean log share of unexplained query variance over the learning curve. Whole episodes = own choice of experiments, score J (0 = perfect, -1 = no knowledge).
+Matched evidence = 220 fresh development worlds, the same 10 stored runs for everyone, mean log share of unexplained query variance over the learning curve (lower is better). Long error = error of whole predicted futures after 10 runs (0 perfect, 1 = nothing acts). Whole episodes = own choice of experiments, score J (0 = perfect).
 
-| Learner | Matched evidence | Whole episodes J (33 worlds) |
-|---|---|---|
-| Engineered, trained strengths, 2,400 steps (the bar) | -1.68 | **-0.41** |
-| `solve` closed-form belief on learned activations | -2.10 | -0.49 |
-| the same, 600 more steps with whole predicted futures in the loss | -2.10 | -0.45 |
-| `sie` learned message passing | -1.95 | |
-| `fast` learned fast weights | -1.90 | -0.72 (22 worlds) |
-| `rwm` recurrent world model | -1.85 | |
+| Learner | Matched evidence | Long error | Whole episodes J |
+|---|---|---|---|
+| Engineered, trained strengths, 2,400 steps (the bar) | -1.68 | not on these worlds | -0.41 (66 worlds) |
+| `W.solve.s0`: closed-form belief on learned activations with a spread of exponents, from scratch, 2,500 steps | -1.98 | 0.376 | **-0.37** (66 worlds) |
+| `W.recall.s0`: the same, learned weighing of remembered runs | -2.02 | 0.359 | running |
+| `W.refine.s0`: the same, learned correction of the closed form | **-2.07** | 0.370 | |
+| `W.rwm.s0`: recurrent world model, from scratch, same recipe | -1.74 | 0.418 | |
+| `W.fast.s0`: learned fast weights, from scratch, same recipe | -1.59 | 0.432 | |
+| pilot `solve` (old recipe, 4,200 steps) | -2.10 | 0.43 (88 other worlds) | -0.49 (33 worlds) |
 
-- All neural learners beat the engineered one at one-step prediction from the same evidence and **none beats it in whole episodes**. The engineered learner owns a hand-written library that contains the exact distance laws of the training families.
-- The two styles are complementary: the closed form is best in motion worlds, the recurrent model in most level worlds (`valve`, `store`, `cut`, `release`).
-- One seed each, development data, so nothing here is a claim.
+- In whole episodes the neural learner is ahead of the engineered one by 0.039 with an interval of -0.009 to 0.086 over laws: a tie that leans its way, on development data, one seed.
+- The two staged learned updates (`recall`, `refine`) each improve on the closed form they start from. The two learners whose whole update is learned from scratch (`rwm`, `fast`) are clearly behind at equal steps. Whether that is the idea or the training is what the adequacy grid `N.train.G.*` and the staged runs `N.train.S.*` have to show.
 
 ## What binds (established by controlled replacement, details in `FAILURE_LEDGER.md`)
 
-1. **F8 Precision of the learned activations in distance laws.** Not evidence, not uncertainty. Activations with a spread of exponents learn `power` about ten times faster. Full training running (`N.train.W.*`).
-2. **F9 Old evidence after a law has changed.** Learned weighing of remembered runs (`recall`) closes about half of the gap to a privileged learner that knows when the law changed.
-3. **F5 One-step training.** Whole futures in the loss: long error -21% for fast weights, -6% for the closed form.
-4. **F10 Missing mechanisms.** New activations grown inside a world, adopted only if they predict a run they were not grown from, with a start learned across worlds: large gain in `gyro`, none in `valve`, `trail`, `release`.
+1. **F8 Precision of the learned activations.** Even perfect one-step choice of experiments leaves 86% of the error area, and more runs stop helping after about six. The spread of exponents lowers the long error by 8%. Still training-limited: 5,000 more steps are running (`N.train.main.solve.s0`).
+2. **F9 Old evidence after a law has changed.** `recall` helps in `regime` and `cut`, long error in `regime` still about 1.
+3. **F0 Choice of experiments.** Worth about 0.054 of J (privileged one-step planner against random choice); disagreement gets 0.008 of it, mainly because it has nothing to say about the first two runs. A chooser trained on the planner's branches is in preparation (`chooser.py`).
+4. **F10 Missing mechanisms.** Growth inside a world, crossed test over four never-practised laws: +0.16, interval -0.02 to 0.48 over laws. All of it comes from `gyro` (+0.64). In `valve` and `release` there was little to gain, in `trail` there was and it was not found.
 
 ## Next experiment
 
-1. Read `N.train.W.solve.s0` against `N.train.W.old.s0`; then `W.recall`, `W.refine`, `W.rwm`, `W.fast`, two seeds.
-2. Whole episodes with random, fixed, disagreement and privileged choice of experiments (`P.*`): is choice worth learning in these worlds?
-3. Adequacy grid, ladder levels 0-3, novelty by type, evidence dependence on the best learners.
-4. Self-improvement loop (`rsi.py`) from the best learner, three rounds, equal compute.
+1. `N.train.main.solve.s0`, then `main.recall`: does twice the training close the gap in long error?
+2. `N.train.SP.*`: is `valve` weak because of the architecture or because laws share capacity?
+3. `V.branches.*`, `V.fit`, `V.dev.*`, `X.selector.dev`: learned chooser against fixed rules and planner.
+4. Adequacy grid `N.train.G.*`, staged updaters `N.train.S.*`; ladder levels 0-3 with `G.solve.nomem` as memoryless twin.
+5. `X.self_improvement.*`, `X.improver.*`: three generations, three strategies, two seeds, equal compute.
+6. Freeze (`confirm.py`), then fresh and reserved families, once.
 
 ## Resume
 

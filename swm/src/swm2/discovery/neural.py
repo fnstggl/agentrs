@@ -879,7 +879,7 @@ def adopt(model, rec, freeze=()):
     return took
 
 
-def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100, log=None, clip=1.0, valid=None, every=0, worlds=None, budget_s=None, units=0.0, frame=0.0, horizon=0, weight=1.0, rel=0.0, hint=0.0):
+def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100, log=None, clip=1.0, valid=None, every=0, worlds=None, budget_s=None, units=0.0, frame=0.0, horizon=0, weight=1.0, rel=0.0, hint=0.0, plan=None, half=None):
     """G: groups from ``episodes.groups``. ``worlds``: use only the first n worlds of every family (nested experience)."""
     import time
     torch.set_num_threads(1)
@@ -892,13 +892,26 @@ def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100,
     pr = np.array([len(idx[k]) for k in ks], float)
     pr /= pr.sum()
     hist, diag, t0 = [], [], time.time()
+    if plan is not None:
+        fa = np.concatenate([G[k]["family"][idx[k]] for k in ks])
+        size_of = {f: int((fa == f).sum()) for f in plan.fams}
     for s in range(steps):
         f = min(1.0, (s + 1) / warmup) * 0.5 * (1 + np.cos(np.pi * min(1.0, s / steps)))
         for o in opt.param_groups:
             o["lr"] = lr * (0.02 + 0.98 * f)
-        k = ks[int(r.choice(len(ks), p=pr))]
-        n = int(r.integers(K[0], K[1] + 1))
-        ix = r.choice(idx[k], min(batch_size, len(idx[k])), replace=False)
+        if plan is None:
+            k = ks[int(r.choice(len(ks), p=pr))]
+            n = int(r.integers(K[0], K[1] + 1))
+            ix = r.choice(idx[k], min(batch_size, len(idx[k])), replace=False)
+        else:                                                                  # shares of the laws are set by a plan; worlds within a law stay equally likely
+            sh = dict(zip(plan.fams, plan.shares(s / steps)))
+            w = {q: np.array([sh[f] / size_of[f] for f in G[q]["family"][idx[q]]]) for q in ks}
+            pk = np.array([w[q].sum() for q in ks])
+            k = ks[int(r.choice(len(ks), p=pk / pk.sum()))]
+            n = int(r.integers(K[0], K[1] + 1))
+            ix = r.choice(idx[k], min(batch_size, int((w[k] > 0).sum())), replace=False, p=w[k] / w[k].sum())
+        if half is not None and s == steps // 2:
+            half(model)
         regs = bool((G[k]["after"][ix].max(1) > 0).any())
         runs = np.arange(n) if regs else r.permutation(G[k]["y"].shape[1])[:n]
         ask = None if model.kind not in ("solve", "tied", "recall") else sorted(r.permutation(np.arange(1, n + 1))[:max(2, (n + 1) // 2)].tolist())
@@ -906,6 +919,8 @@ def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100,
         if units or frame:
             bt = vary(bt, r, units, frame)
         l, cur = model.loss(bt, credit=ask, horizon=int(min(horizon, 4 + (horizon - 4) * 2 * (s + 1) / steps)) if horizon else 0, weight=weight, rng=r, rel=rel, hint=hint * max(0.0, 1 - 2 * s / steps))
+        if plan is not None:
+            plan.told(G[k]["family"][ix], torch.log(cur[:, 1:].detach() + 0.01).mean(1).tolist())
         opt.zero_grad()
         l.backward()
         gn = float(nn.utils.clip_grad_norm_(ps, clip))

@@ -9,6 +9,7 @@ from swm2.discovery import neural_jobs as NJ
 from swm2.discovery import records as R
 from swm2.discovery import chooser as CH_
 from swm2.discovery import compare as CP
+from swm2.discovery import curriculum as CU
 from swm2.discovery import derive as DR
 from swm2.discovery import grow as GR
 from swm2.discovery import novel as NV
@@ -80,6 +81,8 @@ def training():
         add(f"W.refine.s{s}", "refine", init=f"W.solve.s{s}", freeze=("slow.",), steps=1000, lr=2e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
         add(f"main.solve.s{s}", "solve", init=f"W.solve.s{s}", steps=5000, lr=2e-3, units=0.4, frame=0.5, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=10 + s)      # was still improving: twice the training again
         add(f"main.recall.s{s}", "recall", init=f"main.solve.s{s}", freeze=("slow.",), steps=600, units=0.4, frame=0.5, often=("regime", "cut"), lr=5e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
+    for q in CU.PLANS:                                                                        # K: order and shares of the practised laws; same steps, same worlds
+        add(f"K.solve.{q}", "solve", steps=1200, plan=q, **recipe)
     for f in ("valve", "trail", "release"):                                                    # SP: one law alone. Is a weak score in this law the architecture, or the sharing of capacity?
         for n, kw in (("mem8", {}), ("mem16", {"mem": 16})):
             add(f"SP.{f}.{n}", "solve", steps=800, families=(f,), **{**dict(horizon=25, rel=0.5, logs="wide", B=24, mem=8), **kw})
