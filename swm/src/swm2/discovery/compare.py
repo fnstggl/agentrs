@@ -63,3 +63,21 @@ def table(res, ref):
         out[k] = {"J": round(float(J.mean()), 4), "e_end": round(float(np.mean([w["res"][k]["e"][-1] for w in ws])), 3), "e": np.round(np.mean([w["res"][k]["e"] for w in ws], 0), 3).tolist(),
                   "runs": round(float(np.mean([w["res"][k]["runs"] for w in ws])), 1), "diff": [round(x, 4) for x in d]}
     return out
+
+
+def part(tag, families, first, n, split="dev3", selects=("random", "fixed", "disagree"), planner=True, engineered=True, salt="compare", obs=None):
+    """One share of a comparison, serial: ``n`` worlds of every given family starting at index ``first``. All learners meet the same worlds, budgets, prices and judge."""
+    out, bad = [], 0
+    for f in families:
+        for i in range(first, first + n):
+            r = world_job((split, f, i, salt, 0), [(f"{tag}/{s}", tag, s) for s in selects], [("eng/disagree", "disagree", "net")] if engineered else (), [(f"{tag}/planner", tag, 1)] if planner else (), obs=obs)
+            bad += bool(r.get("unusable"))
+            if not r.get("unusable"):
+                out.append(r)
+    return {"tag": tag, "split": split, "worlds": out, "unusable": bad}
+
+
+def joined(prefix):
+    """Worlds of all stored parts of one comparison."""
+    w = [x for r in R.load(prefix).values() if "result" in r for x in r["result"]["worlds"]]
+    return {"worlds": w}

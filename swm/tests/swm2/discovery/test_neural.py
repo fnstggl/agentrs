@@ -8,7 +8,7 @@ from swm2.discovery import detect as D
 from swm2.discovery import episodes as EP
 from swm2.discovery import neural as N
 
-KINDS = ["solve", "sie", "fast", "rwm", "gd", "tied", "refine"]
+KINDS = ["solve", "sie", "fast", "rwm", "gd", "tied", "refine", "recall"]
 
 
 @pytest.fixture(scope="module")

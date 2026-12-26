@@ -3,25 +3,38 @@
 Update after every substantial iteration. Read `RESEARCH_DIRECTIVE.md` first. Numbers here are from development data (`dev` worlds of the training families) unless stated.
 No trained learner has been run on held-out, combination, independent, Crucible or ML-confirmation families (one untrained plumbing check on `wake` is disclosed in `PROTOCOL.md`).
 
-_Last update: 2026-12-25, iteration 1._
+_Last update: 2026-12-26, iteration 2._
 
 ## Where we are
 
-- **Strongest learner so far:** the *engineered* learner (typed term library, trained per-term prior strengths `updaters.py` kind `net`, probe choice by hypothesis disagreement per price). It is a strong baseline in the sense of the directive, not the contribution.
-- **Matched-evidence bar** (220 fresh worlds, 10 stored runs, mean log share of unexplained query variance over the learning curve, lower is better): ridge -1.129, empirical Bayes -1.293, trained strengths **-1.503**.
-- **Neural learners** (`neural.py`): `solve` (reference), `sie` (structured inference), `fast` (learned fast weights), `rwm` (recurrent world model). First long training runs in progress. Nothing about them is interpretable yet.
-- **Level 0 (fit a small set):** 8 worlds, about 260 steps: solve -1.45, sie -1.57, fast -1.51, rwm -1.23, all from about 0. All four learn, but `trail`, `regime` and `valve` stay above 0.4 unexplained. Level 0 is therefore **not yet passed**.
+Matched evidence = 220 fresh development worlds, the same 10 stored runs for everyone, mean log share of unexplained query variance over the learning curve. Whole episodes = own choice of experiments, score J (0 = perfect, -1 = no knowledge).
 
-## Current bottleneck (hypothesis, not established)
+| Learner | Matched evidence | Whole episodes J (33 worlds) |
+|---|---|---|
+| Engineered, trained strengths, 2,400 steps (the bar) | -1.68 | **-0.41** |
+| `solve` closed-form belief on learned activations | -2.10 | -0.49 |
+| the same, 600 more steps with whole predicted futures in the loss | -2.10 | -0.45 |
+| `sie` learned message passing | -1.95 | |
+| `fast` learned fast weights | -1.90 | -0.72 (22 worlds) |
+| `rwm` recurrent world model | -1.85 | |
 
-The learned activations may not represent slow hidden state (`trail`, `regime`) after so few steps. Competing explanations are in `FAILURE_LEDGER.md` F1.
+- All neural learners beat the engineered one at one-step prediction from the same evidence and **none beats it in whole episodes**. The engineered learner owns a hand-written library that contains the exact distance laws of the training families.
+- The two styles are complementary: the closed form is best in motion worlds, the recurrent model in most level worlds (`valve`, `store`, `cut`, `release`).
+- One seed each, development data, so nothing here is a claim.
+
+## What binds (established by controlled replacement, details in `FAILURE_LEDGER.md`)
+
+1. **F8 Precision of the learned activations in distance laws.** Not evidence, not uncertainty. Activations with a spread of exponents learn `power` about ten times faster. Full training running (`N.train.W.*`).
+2. **F9 Old evidence after a law has changed.** Learned weighing of remembered runs (`recall`) closes about half of the gap to a privileged learner that knows when the law changed.
+3. **F5 One-step training.** Whole futures in the loss: long error -21% for fast weights, -6% for the closed form.
+4. **F10 Missing mechanisms.** New activations grown inside a world, adopted only if they predict a run they were not grown from, with a start learned across worlds: large gain in `gyro`, none in `valve`, `trail`, `release`.
 
 ## Next experiment
 
-1. Finish the four first training runs, read learning curves, classify each as converged or training-limited.
-2. Settle F1 by controlled replacement (more steps, larger memory, privileged features).
-3. Learning curves over 16...16,384 worlds, widths 16/64/128, several learning rates.
-4. Competence ladder and diagnostics A-F on the trained learners.
+1. Read `N.train.W.solve.s0` against `N.train.W.old.s0`; then `W.recall`, `W.refine`, `W.rwm`, `W.fast`, two seeds.
+2. Whole episodes with random, fixed, disagreement and privileged choice of experiments (`P.*`): is choice worth learning in these worlds?
+3. Adequacy grid, ladder levels 0-3, novelty by type, evidence dependence on the best learners.
+4. Self-improvement loop (`rsi.py`) from the best learner, three rounds, equal compute.
 
 ## Resume
 
@@ -29,6 +42,18 @@ The learned activations may not represent slow hidden state (`trail`, `regime`) 
 
 ```bash
 PYTHONPATH=src $P -m pytest -q tests/swm2/discovery
+```
+
+```bash
+PYTHONPATH=src $P experiments/swm3/discovery/run.py list "*"
+```
+
+```bash
+PYTHONPATH=src $P experiments/swm3/discovery/run.py go "N.train.W.*" 3
+```
+
+```bash
+PYTHONPATH=src $P -m swm2.discovery.audit --fast
 ```
 
 Training episodes come from `swm2.discovery.episodes.episode`, training from `swm2.discovery.neural.train`. Checkpoints live in `artifacts/` (ignored by git, so they vanish with the container; every one can be regenerated from its seed).

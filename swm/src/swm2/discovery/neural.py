@@ -491,7 +491,7 @@ class Recall(nn.Module):
 
     def __init__(self, B, D=48, iters=2, **_):
         super().__init__()
-        self.B, self.iters = B, iters
+        self.B, self.iters, self.said = B, iters, None
         self.lam = nn.Parameter(torch.full((2, TYPES, B), 1.0))
         self.prior = nn.Parameter(torch.zeros(TYPES, B))
         self.fade = nn.Parameter(torch.tensor(0.0))                            # how fast the comparison belief forgets
@@ -538,7 +538,10 @@ class Recall(nn.Module):
                 e = miss(c)
                 w = wm(e)
                 last, lw = e[:, -1:].expand_as(e), w[:, -1:].expand_as(e)
-                a = torch.sigmoid(self.net(torch.stack([lg(e), lg(w), lg(last), lg(lw), lg(w) - lg(wm(base)), lg(w) - lg(wm(new)), *ts], -1))[..., 0])
+                o = self.net(torch.stack([lg(e), lg(w), lg(last), lg(lw), lg(w) - lg(wm(base)), lg(w) - lg(wm(new)), *ts], -1))[..., 0]
+                a = torch.sigmoid(o)
+                if self.said is not None:
+                    self.said.append((J, o, here))
                 c = solve(a)
             st = dict(st, a=a)
         return dict(st, c=c)
@@ -687,8 +690,11 @@ class Learner(nn.Module):
             out.append(e.view(W, -1).clamp(max=20.0).mean(1))
         return torch.stack(out, 1)
 
-    def loss(self, bt, k_from=0, credit=None, horizon=0, weight=1.0, rng=None, rel=0.0):
-        """Log share of unexplained query variance after 0..K runs (mean over the learning curve). Returns loss, curve [W,K+1]."""
+    def loss(self, bt, k_from=0, credit=None, horizon=0, weight=1.0, rng=None, rel=0.0, hint=0.0):
+        """Log share of unexplained query variance after 0..K runs (mean over the learning curve). Returns loss, curve [W,K+1].
+        ``hint``: weight of a training-only signal for ``recall``: which remembered runs were made under the law that held in the newest run (known in training worlds)."""
+        if hint:
+            self.fast.said = []
         beliefs = self.adapt(bt["runs"], bt["dt"], credit)
         W, K = bt["runs"]["y"].shape[:2]
         ks = [k for k in range(K + 1) if beliefs[k] is not None]
@@ -722,6 +728,14 @@ class Learner(nn.Module):
         l = torch.log(curve[:, 1:] + 0.01).mean(1)
         l0 = torch.log(curve[:, 0] + 0.01)
         l = (l + 0.1 * l0).mean()
+        if hint:
+            h = []
+            for J, o, here in self.fast.said:
+                y = (bt["after"][:, :J] == bt["after"][:, J - 1:J]).to(o.dtype)[..., None].expand_as(o)
+                w = here[:, None] * (1 + 3 * (1 - y))
+                h.append((w * nn.functional.binary_cross_entropy_with_logits(o, y, reduction="none")).sum() / w.sum())
+            self.fast.said = None
+            l = l + hint * torch.stack(h).mean()
         if rel:
             crel = torch.stack(crel, 1)
             l = l + rel * torch.log(torch.stack([crel[ix, reg[:, k], j] for j, k in enumerate(ks)], 1)[:, 1:] + 0.01).mean()
@@ -841,7 +855,7 @@ def adopt(model, rec, freeze=()):
     return took
 
 
-def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100, log=None, clip=1.0, valid=None, every=0, worlds=None, budget_s=None, units=0.0, frame=0.0, horizon=0, weight=1.0, rel=0.0):
+def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100, log=None, clip=1.0, valid=None, every=0, worlds=None, budget_s=None, units=0.0, frame=0.0, horizon=0, weight=1.0, rel=0.0, hint=0.0):
     """G: groups from ``episodes.groups``. ``worlds``: use only the first n worlds of every family (nested experience)."""
     import time
     torch.set_num_threads(1)
@@ -867,7 +881,7 @@ def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100,
         bt = batch(G[k], ix, runs, 2, r)
         if units or frame:
             bt = vary(bt, r, units, frame)
-        l, cur = model.loss(bt, credit=ask, horizon=int(min(horizon, 4 + (horizon - 4) * 2 * (s + 1) / steps)) if horizon else 0, weight=weight, rng=r, rel=rel)
+        l, cur = model.loss(bt, credit=ask, horizon=int(min(horizon, 4 + (horizon - 4) * 2 * (s + 1) / steps)) if horizon else 0, weight=weight, rng=r, rel=rel, hint=hint * max(0.0, 1 - 2 * s / steps))
         opt.zero_grad()
         l.backward()
         gn = float(nn.utils.clip_grad_norm_(ps, clip))

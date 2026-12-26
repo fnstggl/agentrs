@@ -19,7 +19,7 @@ from . import neural as N
 from . import worlds as W
 from .core import digest
 
-LEARNER = {"kind": "solve", "B": 16, "mem": 8, "width": 48, "lr": 1e-3, "K": [4, 8], "units": 0.0, "frame": 0.0, "focus": 0.0, "late": 0.0}
+LEARNER = {"kind": "solve", "B": 16, "mem": 8, "width": 48, "lr": 1e-3, "K": [4, 8], "units": 0.0, "frame": 0.0, "focus": 0.0, "horizon": 0, "rel": 0.0, "logs": False}
 SYMPTOMS = ("bias", "early_error", "late_error", "hidden_state_gap", "worst_family_gap", "units_gap", "frame_gap", "worsens_late", "unfit")
 HIDDEN = ("trail", "store", "valve", "release")
 
@@ -33,6 +33,10 @@ OPS = {
     "less_memory": lambda p, r: _set(p, mem=max(p["mem"] - 4, 0), B=max(p["B"] - 4, 8)),
     "more_features": lambda p, r: _set(p, B=min(p["B"] + 6, 40)),
     "wider": lambda p, r: _set(p, width=min(int(p["width"] * 1.5), 160)),
+    "remember_evidence": lambda p, r: _set(p, kind="recall"),
+    "practise_futures": lambda p, r: _set(p, horizon=min(p["horizon"] + 12, 24)),
+    "one_step_only": lambda p, r: _set(p, horizon=0),
+    "relative_errors": lambda p, r: _set(p, rel=min(p["rel"] + 0.5, 1.5)),
     "tie_relations": lambda p, r: _set(p, kind="tied"),
     "learned_correction": lambda p, r: _set(p, kind="refine"),
     "closed_form": lambda p, r: _set(p, kind="solve"),
@@ -72,14 +76,14 @@ SELF_OPS = {
 
 
 def valid(p):
-    return (p["kind"] in ("solve", "tied", "refine") and 8 <= p["B"] <= 40 and 0 <= p["mem"] <= p["B"] - 4 and 16 <= p["width"] <= 160 and 1e-4 <= p["lr"] <= 1e-2
+    return (p["kind"] in ("solve", "tied", "refine", "recall") and 0 <= p["horizon"] <= 24 and 0 <= p["rel"] <= 1.5 and 8 <= p["B"] <= 40 and 0 <= p["mem"] <= p["B"] - 4 and 16 <= p["width"] <= 160 and 1e-4 <= p["lr"] <= 1e-2
             and 1 <= p["K"][0] <= p["K"][1] <= 10 and 0 <= p["units"] <= 1 and 0 <= p["frame"] <= 1 and 0 <= p["focus"] <= 4)
 
 
 # ---- inheriting weights -----------------------------------------------------------------------------------------------------------------------------
 def transplant(rec, p, seed):
     """New network for program ``p`` that keeps everything the parent had learned. Old activations keep their meaning, added ones start with little weight."""
-    m = N.Learner(p["kind"], B=p["B"], mem=p["mem"], width=p["width"], D=48, seed=seed)
+    m = N.Learner(p["kind"], B=p["B"], mem=p["mem"], width=p["width"], D=48, seed=seed, logs=p.get("logs", False))
     old, new = rec["state"], m.state_dict()
     b0, m0 = rec["cfg"]["B"], rec["cfg"]["mem"]
     s0, s1 = b0 - m0, p["B"] - p["mem"]
@@ -94,8 +98,8 @@ def transplant(rec, p, seed):
         if tuple(o.shape) == tuple(v.shape) and b0 == p["B"] and m0 == p["mem"]:
             v.copy_(o)
             continue
-        out = {"slow.gate": keep, "slow.lin": keep, "slow.add": keep, "slow.inw": mem, "slow.fg": mem}.get(k.rsplit(".", 1)[0])
-        if out is not None or k in ("slow.l1.weight", "slow.l1.bias", "slow.l2.weight", "slow.l2.bias"):
+        out = {"slow.gate": keep, "slow.lin": keep, "slow.add": keep, "slow.expo": keep, "slow.inw": mem, "slow.fg": mem}.get(k.rsplit(".", 1)[0])
+        if out is not None or k in ("slow.l1.weight", "slow.l1.bias", "slow.l2.weight", "slow.l2.bias", "slow.enc.weight"):
             a, b = fmap(out) if out is not None else (torch.arange(min(o.shape[0], v.shape[0])),) * 2
             if o.dim() == 1:
                 v[b] = o[a]
@@ -105,7 +109,7 @@ def transplant(rec, p, seed):
             if k.startswith(("slow.gate", "slow.add", "slow.l2")):
                 v[:, w0:] *= 0.1
                 v[b.unsqueeze(1), torch.arange(c)] = o[a.unsqueeze(1), torch.arange(c)]
-            elif k.startswith(("slow.lin", "slow.l1")):
+            elif k.startswith(("slow.lin", "slow.l1", "slow.expo", "slow.enc")):
                 v[b] = o[a]
             elif k.startswith("slow.inw"):                                                 # inputs: width + raw
                 v[b.unsqueeze(1), torch.arange(c)] = o[a.unsqueeze(1), torch.arange(c)]
@@ -141,7 +145,7 @@ def _train(args):
             w = np.array([weights.get(f, 1.0) for f in g["family"]])
             sub[k] = r.choice(len(w), len(w), p=w / w.sum())
     if steps:
-        N.train(m, G, steps, lr=prog["lr"], K=tuple(prog["K"]), seed=seed, warmup=20, worlds=sub, units=prog["units"], frame=prog["frame"])
+        N.train(m, G, steps, lr=prog["lr"], K=tuple(prog["K"]), seed=seed, warmup=20, worlds=sub, units=prog["units"], frame=prog["frame"], horizon=prog["horizon"], rel=prog["rel"])
     out = {}
     for name, t in valid_sets.items():
         f, c = N.curves(m, data(t))
@@ -294,12 +298,12 @@ def learn(I, rec):
     return dict(I, table=np.clip(T, -5, 5).tolist())
 
 
-def lineage(strategy, start, seed=0, rounds=3, steps=600, self_edit=True, nproc=2, name=None):
+def lineage(strategy, start, seed=0, rounds=3, steps=600, self_edit=True, nproc=2, name=None, program=None):
     """``rounds`` generations. Every round: the improver edits the learner; learns from its results; then proposes a change of itself, which is kept only if the changed improver
     makes a better child than the unchanged one from the same archived parent, on the same fresh worlds, with the same steps."""
     from .neural_eval import ckpt
     rec = ckpt(start)["model"]
-    prog = dict(LEARNER, **{k: rec["cfg"][k] for k in ("B", "mem", "width")}, kind=rec["cfg"]["kind"])
+    prog = dict(LEARNER, **{k: rec["cfg"][k] for k in ("B", "mem", "width")}, kind=rec["cfg"]["kind"], logs=rec["cfg"].get("logs", False), **(program or {}))
     bench = Bench(steps=steps, seed=seed + 1, nproc=nproc)
     I, me, archive, log = seed_improver(strategy), (rec, prog), [(rec, prog)], []
     r = np.random.default_rng([seed, 91])

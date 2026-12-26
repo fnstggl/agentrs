@@ -7,6 +7,7 @@ from swm2.discovery import diagnostics as D
 from swm2.discovery import neural_eval as NE
 from swm2.discovery import neural_jobs as NJ
 from swm2.discovery import records as R
+from swm2.discovery import compare as CP
 from swm2.discovery import grow as GR
 from swm2.discovery import worlds as W
 
@@ -65,6 +66,10 @@ def training():
     for s in range(2):                                                                        # W: features on a logarithmic scale that start with many different exponents, from scratch
         add(f"W.solve.s{s}", "solve", seed=s, steps=2500, horizon=25, rel=0.5, logs="wide", B=24, mem=8)
         add(f"W.old.s{s}", "solve", seed=s, steps=2500, horizon=25, rel=0.5, B=24, mem=8)
+        for k in ("rwm", "fast"):                                                             # the same features and losses for the two learners whose update is learned
+            add(f"W.{k}.s{s}", k, seed=s, steps=2500, horizon=25, rel=0.5, logs="wide", B=24, mem=8)
+        add(f"W.recall.s{s}", "recall", init=f"W.solve.s{s}", freeze=("slow.",), steps=600, lr=5e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
+        add(f"W.refine.s{s}", "refine", init=f"W.solve.s{s}", freeze=("slow.",), steps=1000, lr=2e-3, horizon=25, rel=0.5, logs="wide", B=24, mem=8, seed=s)
     keep = [f for f in W.TRAIN_FAMILIES if f not in UNSEEN]
     for s in range(2):
         add(f"unseen.solve.s{s}", "solve", seed=s, families=keep, steps=1600)
@@ -80,6 +85,9 @@ def measuring():
         J[f"N.ref.{n}.dev"] = (NJ.reference, (n, k, w, "dev"), {}, ("reference", "neural_jobs", "meta", "updaters"))
     for f in W.TRAIN_FAMILIES:
         J[f"F.grow.unseen.solve.s0.{f}"] = (GR.family_job, ("unseen.solve.s0", f), {"n": 12}, NEURAL + ("grow",))
+    for t in ("W.solve.s0", "W.recall.s0", "W.rwm.s0", "W.fast.s0"):                            # P: whole episodes with own choice of experiments, development worlds
+        for q in range(3):
+            J[f"P.{t}.{q}"] = (CP.part, (t, W.TRAIN_FAMILIES, 2 * q, 2), {}, NEURAL + ("compare", "planner", "neural_agent"))
     for t in ("solve.base.s0", "tied.base.s0", "fast.base.s0", "rwm.base.s0", "S.refine.free"):
         J[f"A.evidence.{t}"] = (NE.evidence, (t,), {}, NEURAL)
     return J
