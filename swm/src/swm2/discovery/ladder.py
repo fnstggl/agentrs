@@ -75,6 +75,31 @@ def level0(tag, steps=1200, lr=2e-3):
                  {"per_family": _per_family(f, e), "loss": np.round(out[0][1][::40], 3).tolist()}, {"tag": tag})
 
 
+def _told_form(a):
+    """Explained share of the future rates of one world for a fit that knows the form of the law and the unseen entities (``oracle``). It has to predict the whole course from the start, the learners only
+    every single step, so this is a cautious positive control. None for shaken worlds, whose runs cannot be replayed."""
+    from . import oracle as O
+    key, g = a
+    w = W.World(*key)
+    if w.noisy >= 0:
+        return None
+    q = O.arrays(g, 0, "q_")
+    _, Y = O.simulate(w, O.fit(w, O.arrays(g, 0), 0)[0], q, 0)
+    m, d = q["pres"][:, :, None], np.diff(q["y"], axis=1)
+    return float(np.clip(1 - ((np.diff(Y, axis=1) - d) ** 2 * m).sum() / ((d ** 2 * m).sum() + 1e-9), -1, 1))
+
+
+def privileged(G):
+    todo = []
+    for g in G.values():
+        for i in range(len(g["n"])):
+            todo.append((g["key"][i], {"n": g["n"][i:i + 1], **{k: g[k][i:i + 1] for k in EP.ARR}, **{"q_" + k: g["q_" + k][i:i + 1, 0] for k in EP.ARR}}))
+    r = pool.pmap(_told_form, [(t,) for t in todo], chunk=2)
+    if not all(x[0] for x in r):
+        raise RuntimeError([x[1] for x in r if not x[0]][0])
+    return np.array([x[1] for x in r if x[1] is not None])
+
+
 def level1(tag, n=48):
     """Unknown continuous constants of a known law (power law between bodies, transport between nodes)."""
     m = N.load(ckpt(tag)["model"])
@@ -84,8 +109,8 @@ def level1(tag, n=48):
     strong = make(("power",), n // 2, salt="ladder_strong", opt={"scale_couplings": 1.5})       # constants outside the practised range
     _, ref = engineered(G)
     _, plain = engineered(G, "ridge")
-    return _pack(NEEDED[1], e[:, -1].mean(), ref[:, -1].mean(), _curve(m, G, scramble="outcomes")[1][:, -1].mean(), plain[:, -1].mean(), e.mean(0), _curve(m, strong)[1][:, -1].mean(), 0.7,
-                 {"per_family": _per_family(f, e), "other_world": float(_curve(m, G, scramble="other_world")[1][:, -1].mean())}, {"tag": tag})
+    return _pack(NEEDED[1], e[:, -1].mean(), privileged(G).mean(), _curve(m, G, scramble="outcomes")[1][:, -1].mean(), max(ref[:, -1].mean(), plain[:, -1].mean()), e.mean(0), _curve(m, strong)[1][:, -1].mean(), 0.7,
+                 {"per_family": _per_family(f, e), "engineered": float(ref[:, -1].mean()), "ridge": float(plain[:, -1].mean()), "other_world": float(_curve(m, G, scramble="other_world")[1][:, -1].mean())}, {"tag": tag})
 
 
 def _twins(i):

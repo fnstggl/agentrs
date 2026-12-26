@@ -199,8 +199,10 @@ def ladder(all_):
             continue
         good = v["behaviour"]["value"] >= v["behaviour"]["needed"]
         ctrl = v["positive_control"]["value"] >= v["behaviour"]["needed"] and v["negative_control"]["value"] < v["behaviour"]["needed"]
-        st = "INCONCLUSIVE" if not ctrl else ("SUPPORTED" if good and v["adversarial"]["passed"] and v["behaviour"]["value"] > v["fixed_baseline"]["value"] else "UNSUPPORTED")
-        out.append({"level": n, "text": text, "status": st, "why": "" if ctrl else "a control did not behave as it must", **{p: v[p] for p in PARTS}})
+        good, more = good and v["adversarial"]["passed"], v["behaviour"]["value"] > v["fixed_baseline"]["value"]
+        st = "INCONCLUSIVE" if not ctrl or (good and not more) else ("SUPPORTED" if good else "UNSUPPORTED")
+        why = "a control did not behave as it must" if not ctrl else ("passes its bar, but a fixed rule does as well" if good and not more else "")
+        out.append({"level": n, "text": text, "status": st, "why": why, **{p: v[p] for p in PARTS}})
     return out
 
 
