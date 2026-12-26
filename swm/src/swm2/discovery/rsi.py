@@ -400,7 +400,15 @@ def lineage_job(strategy, start, seed=0, rounds=3, steps=600, program=None, self
                 changed={k: [first[k], v] for k, v in end["learner"][1].items() if first[k] != v}, adequate=False)
 
 
-def ancestor_job(strategy, start, seed, targets, steps=600):
+def told_improver(edits=("learned_form",)):
+    """Positive control for ``ancestor_job``: a strategy that is told which edit is good (by Claude, from J.law against J.solve). If the comparison cannot see that this one is better, it can see nothing."""
+    I = seed_improver("learner")
+    for e in edits:
+        I["table"][NAMES.index(e)][0] = 5.0
+    return dict(I, temp=0.05, n=2)
+
+
+def ancestor_job(strategy, start, seed, targets, steps=600, dataset=None):
     """The improver at the end of a lineage against the improver it started as, and against uniform guessing: who makes the better child from the same parents at equal compute?"""
     from . import records as R
     from .neural_eval import ckpt
@@ -409,9 +417,9 @@ def ancestor_job(strategy, start, seed, targets, steps=600):
     for t, prog in targets:
         rec = ckpt(t)["model"]
         par.append((t, (rec, dict(LEARNER, **{k: rec["cfg"][k] for k in ("B", "mem", "width")}, kind=rec["cfg"]["kind"], logs=rec["cfg"].get("logs", False), fine=rec["cfg"].get("fine", 0), **prog))))
-    out = compare_improvers({"improved": end["improver"], "ancestor": seed_improver(strategy), "uniform": seed_improver("uniform")}, par, Bench(steps=steps, seed=seed + 9000, nproc=1), f"anc_{strategy}{seed}_{start}", seed)
+    out = compare_improvers({"improved": end["improver"], "ancestor": seed_improver(strategy), "uniform": seed_improver("uniform"), "told": told_improver()}, par, Bench(steps=steps, seed=seed + 9000, nproc=1), f"anc_{strategy}{seed}_{start}", seed)
     d = [np.array(o["improvers"]["improved"]["gain"]) - np.array(o["improvers"]["ancestor"]["gain"]) for o in out]
-    return {"targets": out, "difference": np.concatenate(d).tolist(), "cluster": [o["target"] for o, x in zip(out, d) for _ in x], "dataset": f"rsi_anc_{strategy}{seed}_{start}", "adequate": False}
+    return {"targets": out, "difference": np.concatenate(d).tolist(), "cluster": [o["target"] for o, x in zip(out, d) for _ in x], "dataset": dataset or f"rsi_anc_{strategy}{seed}_{start}", "adequate": False}
 
 
 def program_digest(p):

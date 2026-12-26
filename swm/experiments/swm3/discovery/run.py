@@ -8,6 +8,7 @@ from swm2.discovery import diagnostics as D
 from swm2.discovery import neural_eval as NE
 from swm2.discovery import neural_jobs as NJ
 from swm2.discovery import ladder as LD
+from swm2.discovery import ladder_high as LH
 from swm2.discovery import records as R
 from swm2.discovery import chooser as CH_
 from swm2.discovery import compare as CP
@@ -41,6 +42,8 @@ def jobs():
     if os.path.exists(CF.FREEZE):                                                            # these exist only after the freeze
         J.update(final("confirm"))
         J.update(laboratory())
+        for n, f in enumerate((LH.level4, LH.level5, LH.level6, LH.level7, LH.level8, LH.level9, LH.level10), 4):
+            J[f"L.{n}.main.calm.s0"] = (f, (), {}, ("ladder_high", "final"))
     return J
 
 
@@ -103,12 +106,16 @@ def training():
             add(f"D.{n}.s{s}", "law", init=f"J.law.s{s}", steps=1500, lr=1.5e-3, seed=60 + s, fine=fi, B=24, mem=8, **recipe)
     for n, kw in (("adam", {}), ("turn1", {"turn": 1.0}), ("turn4", {"turn": 4.0}), ("adam.bs48", {"bs": 48, "steps": 150}), ("adam.lr3", {"lr": 4.5e-3})):      # O: more runs no longer help, so the learned functions bind. Is it the optimiser that makes them slow to sharpen? equal worlds seen
         add(f"O.{n}", "law", **{**dict(init="J.law.s0", steps=600, lr=1.5e-3, seed=70, B=24, mem=8, **recipe), **kw})
+    for f in ("contact", "valve", "power"):                                                    # O.only: do the laws compete for shared capacity? the same start practises one law alone
+        add(f"O.only.{f}", "law", init="D.coarse.s0", families=(f,), steps=400, lr=1.5e-3, seed=71, B=24, mem=8, **recipe)
+    add("O.all", "law", init="D.coarse.s0", steps=400, lr=1.5e-3, seed=71, B=24, mem=8, **recipe)
     for s in range(3):                                                                        # main: the strongest line. Long practice of functions and form, then revision learned on top
         add(f"main.law.s{s}", "law", init=f"D.fine.s{s}", steps=5000, lr=2e-3, units=0.4, frame=0.5, seed=10 + s, fine=2, B=24, mem=8, **recipe)
         parts = ("slow.", "fast.U", "fast.a", "fast.V", "fast.P", "fast.which", "fast.trust", "fast.lam", "fast.prior")
         rev = dict(freeze=parts, horizon=25, rel=0.5, logs="wide", B=24, mem=8)
         for n, a, fi in (("S.whole", f"S.law.s{s}", 0), ("D.whole", f"D.fine.s{s}", 2), ("main.whole", f"main.law.s{s}", 2)):
             add(f"{n}.s{s}", "whole", init=a, also="W.calm.s0", steps=600, often=("regime", "cut"), lr=3e-3, seed=80 + s, fine=fi, **rev)
+            add(f"{n.split('.')[0]}.calm.s{s}", "whole", init=f"{n}.s{s}", steps=400, lr=2e-3, seed=90 + s, fine=fi, **rev)      # then the ordinary mixture, as W.calm after W.revise
     for q in CU.PLANS:                                                                        # K: order and shares of the practised laws; same steps, same worlds
         add(f"K.solve.{q}", "solve", steps=1200, plan=q, **recipe)
     for f, names in (("power", ("n",)), ("contact", ("n", "rc")), ("valve", ("hi", "lo")), ("screened", ("n", "lam"))):      # U: is a weak law weak because its nonlinear constants cannot be learned inside a world?
@@ -151,7 +158,7 @@ def measuring():
         for q in range(2):
             J[f"X.self_improvement.{st}.{q}"] = (RSI.lineage_job, (st, "W.solve.s0", q, 3, 600, recipe), {}, RS)
             if st != "uniform":
-                J[f"X.improver.{st}.{q}"] = (RSI.ancestor_job, (st, "W.solve.s0", q, (("W.solve.s1", recipe), ("W.old.s0", recipe), ("unseen.solve.s0", recipe)), 600), {}, RS)
+                J[f"X.improver.{st}.{q}"] = (RSI.ancestor_job, (st, "W.solve.s0", q, (("W.solve.s1", recipe), ("W.old.s0", recipe), ("unseen.solve.s0", recipe)), 600), {"dataset": f"confirm_rsi_anc_{st}{q}" if os.path.exists(CF.FREEZE) else None}, RS)
     CH = NEURAL + ("chooser", "planner", "neural_agent")
     for q in range(6):
         J[f"V.branches.{q}"] = (CH_.branches, ("W.solve.s0", W.TRAIN_FAMILIES, 3 * q, 3), {}, CH)
@@ -163,18 +170,18 @@ def measuring():
     for few in ("worlds16", "worlds64", "worlds256"):
         J[f"X.experience.law.{few}"] = (DR.experience, ("G.law.base.s0", f"G.law.{few}"), {}, ("derive",))
         J[f"X.experience.{few}"] = (DR.experience, ("G.solve.base.s0", f"G.solve.{few}"), {}, ("derive",))
-    for t in ("pilot.solve", "W.solve.s0", "W.rwm.s0", "D.fine.s0", "main.whole.s0"):
+    for t in ("pilot.solve", "W.solve.s0", "W.rwm.s0", "D.fine.s0", "main.calm.s0"):
         J[f"X.novelty.{t}"] = (NV.novelty, (t if t != "pilot.solve" else "solve_a",), {}, NEURAL + ("novel", "reference"))
-    for t in ("W.solve.s0", "W.recall.s0", "W.calm.s0", "W.refine.s0", "main.solve.s0", "D.fine.s0", "main.whole.s0"):      # P: whole episodes with own choice of experiments, development worlds
+    for t in ("W.solve.s0", "W.recall.s0", "W.calm.s0", "W.refine.s0", "main.solve.s0", "D.fine.s0", "main.calm.s0"):      # P: whole episodes with own choice of experiments, development worlds
         for q in range(3):
             J[f"P.{t}.{q}"] = (CP.part, (t, W.TRAIN_FAMILIES, 2 * q, 2), {}, NEURAL + ("compare", "planner", "neural_agent"))
-    for t in ("W.solve.s0", "W.fast.s0", "W.rwm.s0", "W.refine.s0", "W.recall.s0", "W.calm.s0", "main.solve.s0", "D.fine.s0", "main.law.s0", "main.whole.s0"):
+    for t in ("W.solve.s0", "W.fast.s0", "W.rwm.s0", "W.refine.s0", "W.recall.s0", "W.calm.s0", "main.solve.s0", "D.fine.s0", "main.law.s0", "main.calm.s0"):
         J[f"A.evidence.{t}"] = (NE.evidence, (t,), {}, NEURAL)
-    for t in ("J.law.s0", "D.fine.s0", "main.whole.s0"):              # U: entities nobody measures (F13)
+    for t in ("J.law.s0", "D.fine.s0", "main.calm.s0"):              # U: entities nobody measures (F13)
         J[f"U.unseen.{t}"] = (UN.study, (t, "dev"), {"n": 25}, NEURAL + ("unseen",))
     J["U.levels.D.fine.s0"] = (UN.study, ("D.fine.s0", "dev", "lvl"), {"n": 25}, NEURAL + ("unseen",))
     LM = NEURAL + ("ladder", "reference")
-    for t in ("W.solve.s0", "W.calm.s0", "W.rwm.s0", "W.fast.s0", "main.solve.s0", "G.solve.base.s0", "main.whole.s0"):                        # L: levels 0-3; the memoryless twin has the training of G.solve.base
+    for t in ("W.solve.s0", "W.calm.s0", "W.rwm.s0", "W.fast.s0", "main.solve.s0", "G.solve.base.s0", "main.calm.s0"):                        # L: levels 0-3; the memoryless twin has the training of G.solve.base
         J[f"L.0.{t}"] = (LD.level0, (t,), {}, LM)
         J[f"L.1.{t}"] = (LD.level1, (t,), {}, LM)
         J[f"L.2.{t}"] = (LD.level2_record, (t, "G.solve.nomem"), {}, LM)
@@ -182,8 +189,8 @@ def measuring():
     return J
 
 
-ROLES = {**{f"main{s}": f"main.whole.s{s}" for s in range(3)}, **{f"law{s}": f"main.law.s{s}" for s in range(3)}, **{f"solve{s}": f"J.solve.s{s}" for s in range(3)}, "rwm0": "W.rwm.s0", "fast0": "W.fast.s0", "base": "G.law.base.s0",
-         "few16": "G.law.worlds16", "few64": "G.law.worlds64", "few256": "G.law.worlds256", "main": "main.whole.s0"}
+ROLES = {**{f"main{s}": f"main.calm.s{s}" for s in range(3)}, **{f"law{s}": f"main.law.s{s}" for s in range(3)}, **{f"solve{s}": f"J.solve.s{s}" for s in range(3)}, "rwm0": "W.rwm.s0", "fast0": "W.fast.s0", "base": "G.law.base.s0", "base1": "G.law.base.s1",
+         "few16": "G.law.worlds16", "few64": "G.law.worlds64", "few256": "G.law.worlds256", "main": "main.calm.s0"}
 FIN = NEURAL + ("confirm", "final", "compare")
 CHOOSER = {"value": "V_W.solve.s0.pkl"}
 
@@ -196,7 +203,7 @@ def final(mode):
     g = {**m, "given": ROLES} if mode == "dev" else m
     for q in sets:
         J[f"{F}.build.{q}"] = (CF.build, (q, mode), {}, FIN)
-        for r in [k for k in ROLES if k != "main"] + ["eng:net", "eng:eb", "eng:ridge"]:
+        for r in [k for k in ROLES if k != "main"] + ["raw", "eng:net", "eng:eb", "eng:ridge"]:
             J[f"{F}.{q}.{r}"] = (FI.matched, (r, q), g, FIN)
     new = [q for q in sets if q in ("combos", "laws")]
     s3 = {"seeds": ("0", "1", "2")}
@@ -209,7 +216,10 @@ def final(mode):
     for few in ("few16", "few64", "few256"):
         C(f"experience.{few}", FI.experience, (few, "known"), m)
         C(f"experience_new_laws.{few}", FI.experience, (few, new[-1]), m)
+    C("experience_new_laws.twin", FI.experience, ("base1", new[-1]), m)
     if mode == "confirm":
+        C("transfer.untrained", FI.contrast, ("raw", "eng:net", ["simulators"]), m)
+        C("self_improvement.twin", FI.twins, ("F.lineage.learner.",), {})
         C("transfer.simulators", FI.contrast, ("main", "eng:net", ["simulators"]), {**m, **s3})
         C("transfer.crucible", FI.contrast, ("main", "eng:net", ["crucible"]), {**m, **s3})
         for f in W.HELDOUT_FAMILIES:
@@ -221,7 +231,7 @@ def final(mode):
             for q in range(2):
                 J[f"F.lineage.{st}.{q}"] = (FI.lineage, (st, q, "W.solve.s0"), m, FIN + ("rsi",))
             C(f"self_improvement.{st}", FI.pooled, (f"F.lineage.{st}.",), {})
-    J[f"A.evidence.{X}"] = (NE.evidence, ("main.whole.s0", CF.where("known", mode)[0] if mode == "dev" or os.path.exists(CF.FREEZE) else ""), {}, NEURAL)
+    J[f"A.evidence.{X}"] = (NE.evidence, ("main.calm.s0", CF.where("known", mode)[0] if mode == "dev" or os.path.exists(CF.FREEZE) else ""), {}, NEURAL)
     ways = [("random", "main0", "random"), ("fixed", "main0", "fixed"), ("disagree", "main0", "disagree"), ("learned", "main0", "disagree", CHOOSER), ("solve", "solve0", "fixed")]
     n = 6 if mode == "confirm" else 1
     for q in range(n):

@@ -21,7 +21,15 @@ def tags(mode, given=None):
 
 
 def matched(role, name, mode="confirm", given=None):
-    """One frozen learner (or ``eng:net``, ``eng:ridge``, ``eng:eb``) on stored evidence."""
+    """One frozen learner (or ``eng:net``, ``eng:ridge``, ``eng:eb``, or ``raw``: the declared architecture before any training) on stored evidence."""
+    if role == "raw":
+        import os
+        import pickle
+        from . import neural as N
+        from .neural_eval import ckpt
+        cfg = dict(ckpt(tags(mode, given)["main0"])["model"]["cfg"], seed=4711)
+        pickle.dump({"model": N.save(N.Learner(**cfg)), "tag": "raw"}, open(os.path.join(R.ART, "N_raw.pkl"), "wb"))
+        return CF.matched(role, "raw", name, mode)
     return CF.matched(role, role if role.startswith("eng:") else tags(mode, given)[role], name, mode)
 
 
@@ -42,7 +50,7 @@ def contrast(a, b, names, mode="confirm", seeds=("",), what="score"):
     for n in names:
         D = []
         for s in seeds:
-            A, B = record(a + s, n, mode), record(b if b.startswith("eng:") or b in ("base",) else b + s, n, mode)
+            A, B = record(a + s, n, mode), record(b if b.startswith("eng:") or b in ("base", "raw") else b + s, n, mode)
             if A["family"] != B["family"]:
                 raise ValueError("records of different worlds")
             D.append(f(B) - f(A))
@@ -103,14 +111,15 @@ def grown(role, name, family, n=16, mode="confirm", given=None, start="SP2_trail
 
 
 def grown_claim(prefix):
-    d, u, c, ds = [], [], [], ""
+    d, u, w0, c, ds = [], [], [], [], ""
     for v in R.load(prefix).values():
         w, ds = v["result"]["worlds"], v["result"]["dataset"]
         g = {q: L([x[q]["10"] for x in w]) for q in ("frozen", "accept", "unrelated")}
         d += (g["frozen"] - g["accept"]).tolist()
         u += (g["unrelated"] - g["accept"]).tolist()
+        w0 += (g["frozen"] - g["unrelated"]).tolist()
         c += [v["result"]["family"]] * len(w)
-    return {"difference": d, "cluster": c, "dataset": ds, "over_unrelated": float(np.mean(u)), "flags": ["growing on an unrelated world helps as much"] if np.mean(u) <= 0 else []}
+    return {"difference": d, "unrelated_gain": w0, "cluster": c, "dataset": ds, "over_unrelated": float(np.mean(u)), "flags": ["growing on an unrelated world helps as much"] if np.mean(u) <= 0 else []}
 
 
 def lineage(strategy, seed, start, name="known", mode="confirm"):
@@ -126,8 +135,19 @@ def lineage(strategy, seed, start, name="known", mode="confirm"):
         m = N.load(rec)
         f, c = N.curves(m, G)
         s[k], _ = Z.per_world({"judge_x": {"family": f.tolist(), "curve": c.tolist(), "futures": N.futures(m, G)[1].tolist()}}, True)
-    return {"difference": np.round(s["ancestor"] - s["end"], 5).tolist(), "cluster": f.tolist(), "dataset": ds, "strategy": strategy, "seed": seed,
+    return {"difference": np.round(s["ancestor"] - s["end"], 5).tolist(), "cluster": f.tolist(), "dataset": ds, "strategy": strategy, "seed": seed, "ancestor": np.round(s["ancestor"], 5).tolist(),
             "programs": {"end": end["learner"][1], "ancestor": end["ancestor"][1]}}
+
+
+def twins(prefix):
+    """Negative control: the untouched ancestors of two lineages differ only in their random numbers."""
+    a, b = (_lin(j) for j in sorted(R.load(prefix)))
+    return {"difference": np.round(a["ancestor"] - b["ancestor"], 5).tolist(), "cluster": a["cluster"], "dataset": a["dataset"]}
+
+
+def _lin(j):
+    r = R.load(j)[j]["result"]
+    return {"ancestor": np.array(r["ancestor"]), "cluster": r["cluster"], "dataset": r["dataset"]}
 
 
 def pooled(prefix):
