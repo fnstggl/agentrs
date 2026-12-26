@@ -93,3 +93,11 @@ def test_growing_agent_completes_an_episode(kind):
     m = N.Learner(kind, seed=0)
     r = NA.run_episode(m, w, j, 0, "random", start=None, when=(4, 6), steps=2)
     assert len(r["adopted"]) == 2 and np.isfinite(r["J"]) and r["e"][0] == NA.run_episode(m, w, j, 0, "random")["e"][0]
+
+
+def test_full_equals_refine_when_every_run_is_trusted(data):
+    a, b = N.Learner("refine", seed=0), N.Learner("full", seed=0)
+    N.adopt(b, N.save(a))
+    with torch.no_grad():
+        b.fast.net[4].bias.fill_(30.0)
+    assert np.allclose(N.curves(a, data)[1], N.curves(b, data)[1], atol=3e-3)

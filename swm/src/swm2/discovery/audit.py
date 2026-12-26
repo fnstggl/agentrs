@@ -45,8 +45,15 @@ def adequacy(T):
     out = {}
     for kind in sorted({t["kind"] for t in T.values()}):
         r = [t for t in T.values() if t["kind"] == kind and not t["init"] and not t.get("families")]      # continued runs say nothing about budgets from scratch
+        if not r:                                                                             # staged learners: runs of the updater alone on the same frozen activations
+            st = [t for t in T.values() if t["kind"] == kind and t["init"] and "slow." in t["frozen"] and not t.get("families") and not t.get("also")]
+            top = max({t["init"] for t in st}, key=lambda i: sum(t["init"] == i for t in st), default=None)
+            r = [t for t in st if t["init"] == top]
         if not r:
             continue
+        rec = lambda t: (t.get("horizon", 0), t.get("rel", 0.0), str(t["cfg"].get("logs", False)))      # budgets are only comparable under one recipe: the one studied most
+        best = max({rec(t) for t in r}, key=lambda q: (sum(rec(t) == q for t in r), q))
+        r = [t for t in r if rec(t) == best]
         top = max(t["worlds"] for t in r)
         by = {}
         for t in [t for t in r if t["worlds"] == top]:

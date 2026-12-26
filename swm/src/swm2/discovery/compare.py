@@ -18,6 +18,17 @@ from .neural_eval import ckpt
 ENG = "U_net_1_2200_2400_0.pkl"
 
 
+def options(kw):
+    """Optional fourth entry of a learner: {"value": file of a learned chooser, "start": file of learned starting weights for new activations}."""
+    from . import chooser
+    kw = dict(kw[0]) if kw else {}
+    if "value" in kw:
+        kw["value"] = chooser.load(kw["value"])
+    if kw.get("start"):
+        kw["start"] = pickle.load(open(os.path.join(R.ART, kw["start"]), "rb"))
+    return kw
+
+
 def world_job(key, neural=(), engineered=(), planner=(), seed=0, replay=False, obs=None):
     """neural: (label, tag, select); engineered: (label, select, update); planner: (label, tag, depth). ``replay``: every neural learner also gets the runs the first one chose."""
     w = W.World(*key, **(obs or {}))
@@ -26,10 +37,10 @@ def world_job(key, neural=(), engineered=(), planner=(), seed=0, replay=False, o
         return {"key": list(key), "unusable": True}
     out = {"key": list(key), "family": w.family, "res": {}}
     models = {}
-    f = lambda r: {"J": round(float(r["J"]), 5), "e": r["e"], "regret": [round(float(x), 4) for x in r.get("regret", [])], "runs": r.get("runs", r.get("trials"))}
-    for label, tag, sel in neural:
+    f = lambda r: {"J": round(float(r["J"]), 5), "e": r["e"], "regret": [round(float(x), 4) for x in r.get("regret", [])], "runs": r.get("runs", r.get("trials")), **({"adopted": r["adopted"]} if r.get("adopted") else {})}
+    for label, tag, sel, *kw in neural:
         m = models.setdefault(tag, N.load(ckpt(tag)["model"]))
-        out["res"][label] = f(NA.run_episode(m, w, j, seed, sel))
+        out["res"][label] = f(NA.run_episode(m, w, j, seed, sel, **options(kw)))
     if engineered:
         th = pickle.load(open(os.path.join(R.ART, ENG), "rb"))["th"]
         for label, sel, upd in engineered:

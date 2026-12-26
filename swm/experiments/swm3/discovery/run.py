@@ -7,6 +7,7 @@ from swm2.discovery import diagnostics as D
 from swm2.discovery import neural_eval as NE
 from swm2.discovery import neural_jobs as NJ
 from swm2.discovery import records as R
+from swm2.discovery import chooser as CH_
 from swm2.discovery import compare as CP
 from swm2.discovery import grow as GR
 from swm2.discovery import novel as NV
@@ -40,24 +41,27 @@ def training():
     def add(tag, kind, **kw):
         J[f"N.train.{tag}"] = (NJ.train, (tag, kind), kw, NEURAL)
 
-    for k in ("solve", "tied", "fast", "rwm"):
-        base = dict(steps=1200)
-        for s in range(3):
-            add(f"{k}.base.s{s}", k, seed=s, **base)
-        add(f"{k}.steps300", k, steps=300)                                                    # the long budget is the pilot run N.train.pilot.<kind> (2,500 to 4,200 steps)
+    # G: star-shaped adequacy study with the present recipe, learners trained from random weights. The long budget is N.train.W.<kind> (2,500 steps).
+    recipe = dict(horizon=25, rel=0.5, logs="wide")
+    for k in ("solve", "fast", "rwm"):
+        base = dict(steps=1200, **recipe)
+        for s in range(2 if k != "solve" else 1):
+            add(f"G.{k}.base.s{s}", k, seed=s, **base)
+        add(f"G.{k}.steps300", k, **dict(base, steps=300))
         for w in (16, 64, 256):
-            add(f"{k}.worlds{w}", k, worlds=w, **base)
+            add(f"G.{k}.worlds{w}", k, worlds=w, **base)
         for d in (16, 128):
-            add(f"{k}.size{d}", k, D=d, width=d, **base)
+            add(f"G.{k}.size{d}", k, D=d, width=d, **base)
         for lr in (7e-4, 5e-3):
-            add(f"{k}.lr{lr:g}", k, lr=lr, **base)
-    add("solve.nomem", "solve", mem=0, **base)                                               # same number of activations, no hidden state
-    add("sie.base.s0", "sie", **base)
-    for k in ("refine", "tied", "fast", "rwm", "gd"):                                        # updater only: features of the trained reference, frozen, then free
-        add(f"S.{k}.frozen", k, init="solve.base.s0", freeze=("slow.",), steps=600)
-        add(f"S.{k}.free", k, init="solve.base.s0", steps=600, lr=1e-3)
-    add("S.solve.frozen", "solve", init="solve.base.s0", freeze=("slow.",), steps=600)
-    add("S.solve.free", "solve", init="solve.base.s0", steps=600, lr=1e-3)                   # control: the same extra training without a new updater
+            add(f"G.{k}.lr{lr:g}", k, lr=lr, **base)
+    add("G.solve.nomem", "solve", mem=0, **base)                                              # same number of activations, no hidden state
+    # S: only the update is learned, on the frozen activations of one trained learner (staged training); ``refine`` also gets its own adequacy study
+    st = dict(init="W.solve.s0", freeze=("slow.",), steps=1000, lr=2e-3, B=24, mem=8, **recipe)
+    for k in ("tied", "fast", "rwm", "gd", "solve"):
+        add(f"S.{k}", k, **st)
+    for n, kw in (("steps300", {"steps": 300}), ("steps2500", {"steps": 2500}), ("worlds16", {"worlds": 16}), ("worlds64", {"worlds": 64}), ("worlds256", {"worlds": 256}), ("size16", {"D": 16}), ("size128", {"D": 128}),
+                  ("lr7e-4", {"lr": 7e-4}), ("lr5e-3", {"lr": 5e-3})):
+        add(f"S.refine.{n}", "refine", **{**st, **kw})
     for k in ("solve", "fast", "sie", "rwm"):                                                 # H: does practice on whole predicted futures repair long predictions? equal extra steps
         for h in (0, 25):
             add(f"H.{k}.h{h}", k, init=f"{k}_a", steps=600, lr=1e-3, horizon=h)
@@ -95,12 +99,16 @@ def measuring():
     for n in ("none", *folds):
         for f in UNSEEN:
             J[f"F2.grow.{n}.{f}"] = (GR.family_job2, ("unseen.solve.s0", f), {"n": 20, "steps": 8, "start": None if n == "none" else f"SP2_{n}.pkl"}, NEURAL + ("grow",))
+    CH = NEURAL + ("chooser", "planner", "neural_agent")
+    for q in range(6):
+        J[f"V.branches.{q}"] = (CH_.branches, ("W.solve.s0", W.TRAIN_FAMILIES, 3 * q, 3), {}, CH)
+    J["V.fit"] = (CH_.fit, ("W.solve.s0", "V.branches."), {}, CH)
     for t in ("pilot.solve", "W.solve.s0", "W.rwm.s0", "main.recall.s0"):
         J[f"X.novelty.{t}"] = (NV.novelty, (t if t != "pilot.solve" else "solve_a",), {}, NEURAL + ("novel", "reference"))
     for t in ("W.solve.s0", "W.recall.s0", "W.rwm.s0", "W.fast.s0"):                            # P: whole episodes with own choice of experiments, development worlds
         for q in range(3):
             J[f"P.{t}.{q}"] = (CP.part, (t, W.TRAIN_FAMILIES, 2 * q, 2), {}, NEURAL + ("compare", "planner", "neural_agent"))
-    for t in ("solve.base.s0", "tied.base.s0", "fast.base.s0", "rwm.base.s0", "S.refine.free"):
+    for t in ("W.solve.s0", "W.fast.s0", "W.rwm.s0", "W.refine.s0", "W.recall.s0"):
         J[f"A.evidence.{t}"] = (NE.evidence, (t,), {}, NEURAL)
     return J
 

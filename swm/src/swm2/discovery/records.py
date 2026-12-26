@@ -15,10 +15,17 @@ RUNS = os.path.join(ROOT, "runs")
 ART = os.path.join(ROOT, "artifacts")
 
 
-def code_digest(*modules):
+def _read(m):
+    return open(os.path.join(HERE, m + ".py"), "rb").read()
+
+
+LOADED = {f[:-3]: _read(f[:-3]) for f in os.listdir(HERE) if f.endswith(".py")}               # the code as it was when this process started, which is what it runs
+
+
+def code_digest(*modules, loaded=False):
     h = hashlib.sha256()
     for m in sorted(modules):
-        h.update(open(os.path.join(HERE, m + ".py"), "rb").read())
+        h.update(LOADED[m] if loaded else _read(m))
     return h.hexdigest()[:16]
 
 
@@ -33,7 +40,7 @@ def done(job):
 def execute(job, fn, args=(), kw=None, modules=("diagnostics",)):
     """Runs one job and stores its raw result. An exception is stored too (``error``): a crashed job is not a missing job."""
     t, c = time.time(), time.process_time()
-    rec = {"job": job, "fn": f"{fn.__module__}.{fn.__name__}", "args": list(args), "kw": kw or {}, "modules": list(modules), "code": code_digest(*modules)}
+    rec = {"job": job, "fn": f"{fn.__module__}.{fn.__name__}", "args": list(args), "kw": kw or {}, "modules": list(modules), "code": code_digest(*modules, loaded=True)}
     try:
         rec["result"] = fn(*args, **(kw or {}))
     except Exception as e:                                                                     # noqa: BLE001

@@ -85,10 +85,10 @@ class NeuralAgent:
             acts = [a for a in self.lab.sample(self.rng, 12) if a["price"] <= left][:1]
             if not acts:
                 return None
-        if self.select == "random" or len(acts) == 1 or not self.runs:
+        if self.select == "random" or len(acts) == 1 or (not self.runs and self.value is None):
             return acts[0]
         with self.led.time("select"):
-            d = self.disagreement(acts)
+            d = self.disagreement(acts) if self.runs else np.zeros(len(acts))
             pr = np.array([a["price"] for a in acts])
             s = d / pr if self.value is None else self.value(self, acts, d, pr)
         return acts[int(np.argmax(s))]

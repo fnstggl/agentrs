@@ -24,7 +24,7 @@ def subset(G, n):
     return {k: v for k, v in out.items() if len(v)}
 
 
-def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", valid="dev", init=None, freeze=(), families=None, K=(4, 8), bs=12, units=0.0, frame=0.0, horizon=0, weight=1.0, rel=0.0, hint=0.0, often=(), times=4, **cfg):
+def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", valid="dev", init=None, freeze=(), families=None, K=(4, 8), bs=12, units=0.0, frame=0.0, horizon=0, weight=1.0, rel=0.0, hint=0.0, often=(), times=4, also=None, **cfg):
     G, V = data(dataset), data(valid)
     if families:
         G = {k: {a: (v[np.isin(g["family"], families)] if isinstance(v, np.ndarray) else v) for a, v in g.items()} for k, g in G.items()}
@@ -35,6 +35,9 @@ def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", 
         ix = {k: np.concatenate([v] + [v[np.isin(G[k]["family"][v], often)]] * (times - 1)) for k, v in ix.items()}
     m = N.Learner(kind, seed=seed, **cfg)
     took = N.adopt(m, pickle.load(open(os.path.join(R.ART, f"N_{init}.pkl"), "rb"))["model"], tuple(freeze)) if init else []
+    if also:                                                                                 # parts that only the second checkpoint has
+        rec = pickle.load(open(os.path.join(R.ART, f"N_{also}.pkl"), "rb"))["model"]
+        took += N.adopt(m, dict(rec, state={k: v for k, v in rec["state"].items() if k not in took}), tuple(freeze))
     p0 = {k: v.clone() for k, v in m.state_dict().items()}
     few = {k: {a: (v[:20] if isinstance(v, (np.ndarray, list)) else v) for a, v in g.items()} for k, g in V.items()}
     hist, diag = N.train(m, G, steps, batch_size=bs, lr=lr, K=K, seed=seed, every=max(steps // 8, 25), valid=few, worlds=ix, units=units, frame=frame, horizon=horizon, weight=weight, rel=rel, hint=hint)
@@ -47,7 +50,7 @@ def train(tag, kind, steps=1500, lr=2e-3, worlds=2200, seed=0, dataset="train", 
     move = {k: float((v - p0[k]).norm() / (p0[k].norm() + 1e-9)) for k, v in m.state_dict().items()}
     return {"tag": tag, "kind": kind, "cfg": m.cfg, "steps": steps, "lr": lr, "families": families, "often": list(often), "worlds": int(sum(len(np.unique(v)) for v in ix.values())), "seed": seed, "parameters": sum(p.numel() for p in m.parameters()),
             "valid": valid, "order": "stored", "family": fam.tolist(), "curve": np.round(cur, 5).tolist(), "futures_after": [1, 3, 6, 10], "futures": np.round(fut, 5).tolist(), "horizon": horizon, "rel": rel, "hint": hint, "train_family": ftr.tolist(), "train_curve": np.round(ctr, 5).tolist(), "log": diag,
-            "init": init, "adopted": took, "frozen": list(freeze), "loss": np.round(np.array(hist)[:: max(1, len(hist) // 200)], 4).tolist(), "relative_parameter_change": move}
+            "init": init, "also": also, "adopted": took, "frozen": list(freeze), "loss": np.round(np.array(hist)[:: max(1, len(hist) // 200)], 4).tolist(), "relative_parameter_change": move}
 
 
 def score(curve):
