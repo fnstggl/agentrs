@@ -92,6 +92,12 @@ def training():
         add(f"J.solve.s{s}", "solve", init=f"W.solve.s{min(s, 1)}", steps=1500, lr=2e-3, seed=30 + s, B=24, mem=8, **recipe)
         for n, fi in (("coarse", 0), ("fine", 2)):                                            # D: evidence read along the measured path and midpoint steps forward, against more of the same (equal steps)
             add(f"D.{n}.s{s}", "law", init=f"J.law.s{s}", steps=1500, lr=1.5e-3, seed=60 + s, fine=fi, B=24, mem=8, **recipe)
+    for s in range(3):                                                                        # main: the strongest line. Long practice of functions and form, then revision learned on top
+        add(f"main.law.s{s}", "law", init=f"D.fine.s{s}", steps=5000, lr=2e-3, units=0.4, frame=0.5, seed=10 + s, fine=2, B=24, mem=8, **recipe)
+        parts = ("slow.", "fast.U", "fast.a", "fast.V", "fast.P", "fast.which", "fast.trust", "fast.lam", "fast.prior")
+        rev = dict(freeze=parts, horizon=25, rel=0.5, logs="wide", B=24, mem=8)
+        for n, a, fi in (("S.whole", f"S.law.s{s}", 0), ("D.whole", f"D.fine.s{s}", 2), ("main.whole", f"main.law.s{s}", 2)):
+            add(f"{n}.s{s}", "whole", init=a, also="W.calm.s0", steps=600, often=("regime", "cut"), lr=3e-3, seed=80 + s, fine=fi, **rev)
     for q in CU.PLANS:                                                                        # K: order and shares of the practised laws; same steps, same worlds
         add(f"K.solve.{q}", "solve", steps=1200, plan=q, **recipe)
     for f, names in (("power", ("n",)), ("contact", ("n", "rc")), ("valve", ("hi", "lo")), ("screened", ("n", "lam"))):      # U: is a weak law weak because its nonlinear constants cannot be learned inside a world?

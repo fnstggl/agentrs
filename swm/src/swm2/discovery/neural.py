@@ -592,6 +592,10 @@ class Revise(nn.Module):
     init = Solve.init
     coef = Solve.coef
 
+    def finish(self, st, solve, G, b, b0, yy, n, a, g, live):
+        """The belief from the runs that still count, with weights a."""
+        return solve((G * g[..., None]).sum(1), (b0 * g).sum(1), (n * a).sum(1))
+
     def forward(self, st, ev, live, iters=None):
         G, b, yy, n = ev
         W, J, N = yy.shape
@@ -611,7 +615,8 @@ class Revise(nn.Module):
             return torch.log(((e.clamp(min=0) * here).sum(1) / ((yy[:, j] * here).sum(1) + 1e-6)).clamp(max=30) + 0.003)
 
         if J == 1:
-            return dict(st, c=solve(G[:, 0], b0[:, 0], n[:, 0]))
+            one = torch.ones(W, 1)
+            return dict(st, c=self.finish(st, solve, G, b, b0, yy, n, one, one[:, :, None, None], live))
         with torch.no_grad():
             suf = [(G[:, s:].sum(1), b0[:, s:].sum(1), n[:, s:].sum(1)) for s in range(J)]
             out = lambda s, h: miss(solve(suf[s][0] - G[:, h], suf[s][1] - b0[:, h], suf[s][2] - n[:, h]), h)
@@ -630,7 +635,7 @@ class Revise(nn.Module):
             q = a.clamp(1e-4, 1 - 1e-4)
             self.said.append((J, torch.log(q / (1 - q))[..., None].expand(W, J, N), here))
         g = a[:, :, None, None]
-        c = solve((G * g[..., None]).sum(1), (b0 * g).sum(1), (n * a).sum(1))
+        c = self.finish(st, solve, G, b, b0, yy, n, a, g, live)
         return dict(st, c=c, a=a[..., None].expand(W, J, N), p=p)
 
 
@@ -681,6 +686,9 @@ class Law(nn.Module):
         self.B, self.steps = B, max(iters, 4)
         self.lam = nn.Parameter(torch.full((2, TYPES, B), 1.0))
         self.prior = nn.Parameter(torch.zeros(TYPES, B))
+        self.form(B, D)
+
+    def form(self, B, D):
         X = self.Zw + 2 * self.Zi + self.Ze
         self.U, self.a = nn.Parameter(torch.randn(TYPES, D, X) * 0.4), nn.Parameter(torch.randn(TYPES, D) * 0.5)
         self.V, self.P = nn.Parameter(torch.randn(TYPES, B, D) * 0.01), nn.Parameter(torch.randn(TYPES, B, X) * 0.03)
@@ -758,7 +766,21 @@ class Law(nn.Module):
         return dict(st, c=lat + solve2((G, b0, n), st["t"], self.lam, live, self.B))
 
 
-KINDS = {"law": Law, "union": Union, "revise": Revise, "full": Full, "recall": Recall, "refine": Refine, "gd": GD, "tied": Tied, "sie": SIE, "solve": Solve, "fast": Fast, "rwm": RWM}
+class Whole(Revise):
+    """I. Both: ``revise`` decides which runs still count, ``law`` explains those that do."""
+    Zw, Zi, Ze, form, places, decode = Law.Zw, Law.Zi, Law.Ze, Law.form, Law.places, Law.decode
+
+    def __init__(self, B, D=48, iters=4, **_):
+        super().__init__(B, D)
+        self.steps = max(iters, 4)
+        self.form(B, D)
+
+    def finish(self, st, solve, G, b, b0, yy, n, a, g, live):
+        m = (n * a).sum(1).clamp(min=1)
+        return Law.forward(self, st, ((G * g[..., None]).sum(1) / m.view(-1, 1, 1, 1), (b * g).sum(1) / m.view(-1, 1, 1), m, (yy * a[..., None]).sum(1) / m[:, None]), None, live)["c"]
+
+
+KINDS = {"law": Law, "whole": Whole, "union": Union, "revise": Revise, "full": Full, "recall": Recall, "refine": Refine, "gd": GD, "tied": Tied, "sie": SIE, "solve": Solve, "fast": Fast, "rwm": RWM}
 
 
 class Belief(tuple):
@@ -872,7 +894,7 @@ class Learner(nn.Module):
         st = self.fast.init(W, N, S, ty)
         out = [(self.fast.coef(st), torch.ones(W), live[:, 0])]
         ee, nn_ = 0.0, 0.0
-        if self.kind in ("sie", "solve", "law", "tied", "refine", "recall", "full", "revise", "union"):
+        if self.kind in ("sie", "solve", "law", "tied", "refine", "recall", "full", "revise", "union", "whole"):
             P = psi.reshape(W, K, N, Q, S * B)
             Pw = P * wt.permute(0, 1, 3, 2)[..., None]
             Gk = Pw.transpose(-1, -2) @ P
@@ -880,7 +902,7 @@ class Learner(nn.Module):
             yk = (wt * r * r).sum(2)
             nk = wt.sum((2, 3)) / wt.amax(2).sum(-1).clamp(min=1)              # rows per receiver
             G, b, yy, n = 0.0, 0.0, 0.0, 0.0
-            if self.kind not in ("recall", "full", "revise", "union"):
+            if self.kind not in ("recall", "full", "revise", "union", "whole"):
                 Gk, bk, yk, nk = Gk.unbind(1), bk.unbind(1), yk.unbind(1), nk.unbind(1)  # slicing in the loop would allocate full-size zeros in the backward pass
         else:
             psi = psi.unbind(1)
@@ -889,7 +911,7 @@ class Learner(nn.Module):
             ee = ee + (wt[:, k] * r[:, k] ** 2).sum((1, 2))
             nn_ = nn_ + wt[:, k].sum((1, 2))
             s = torch.sqrt(ee / nn_.clamp(min=1) + 1e-8)                       # scale of the rates seen so far; the only normaliser a learner may use
-            if self.kind in ("recall", "full", "revise", "union"):
+            if self.kind in ("recall", "full", "revise", "union", "whole"):
                 if self.kind not in ("full", "union") and k_eval is not None and k + 1 not in k_eval:
                     out.append(None)
                     continue
@@ -1299,8 +1321,8 @@ def train(model, G, steps, batch_size=12, lr=2e-3, seed=0, K=(4, 8), warmup=100,
             half(model)
         regs = bool((G[k]["after"][ix].max(1) > 0).any())
         runs = np.arange(n) if regs else r.permutation(G[k]["y"].shape[1])[:n]
-        ask = None if model.kind not in ("solve", "tied", "recall", "revise", "law") else sorted(r.permutation(np.arange(1, n + 1))[:max(2, (n + 1) // 2)].tolist())
-        if model.kind in ("revise", "law"):                                             # every belief costs three solves per remembered run: two beliefs per world, always the last one
+        ask = None if model.kind not in ("solve", "tied", "recall", "revise", "law", "whole") else sorted(r.permutation(np.arange(1, n + 1))[:max(2, (n + 1) // 2)].tolist())
+        if model.kind in ("revise", "law", "whole"):                                             # every belief costs three solves per remembered run: two beliefs per world, always the last one
             ask = sorted({int(r.integers(2, n + 1)), n})
         bt = batch(G[k], ix, runs, 2, r)
         if units or frame:

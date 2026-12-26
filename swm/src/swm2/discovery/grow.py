@@ -134,9 +134,9 @@ class Both(torch.nn.Module):
         self.cut = h.shape[-1]
         return torch.cat([h, g], -1), torch.cat([st, su], -1), torch.cat([c, d], -1)
 
-    def cell(self, h, c, s):
+    def cell(self, h, c, s, part=1.0):
         k, m = self.cut, self.old.mem
-        return torch.cat([self.old.cell(h[..., :k], c[..., :m], s[..., :m]), self.new.cell(h[..., k:], c[..., m:], s[..., m:])], -1)
+        return torch.cat([self.old.cell(h[..., :k], c[..., :m], s[..., :m], part), self.new.cell(h[..., k:], c[..., m:], s[..., m:], part)], -1)
 
     def join(self, st, s):
         a, m = self.old.Bs, self.old.mem

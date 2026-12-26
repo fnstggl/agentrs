@@ -62,3 +62,54 @@ def test_silent_decoder_is_the_closed_form():
     with torch.no_grad():
         x, y = (m.coef(m(m.init(8, NN, S, w[2]), w[0], None, w[1])) for m in (a, b))
     assert torch.allclose(x, y)
+
+
+def _batch(kind="kin", n=6):
+    from swm2.discovery import episodes as EP
+    r = np.random.default_rng(0)
+    fam = "power" if kind == "kin" else "nlperm"
+    recs = [EP.episode(("lawtest", fam, i, "t", 0), 4, 2, "random", 0, {"clean": True})[0] for i in range(n)]
+    g = list(EP.groups(recs).values())[0] if hasattr(EP, "groups") else None
+    return N.batch(g, np.arange(len(g["n"])), None, 2, r)
+
+
+def test_reading_along_the_path_never_shows_the_answer_to_a_prediction():
+    """Changing the measured outcome after a step must not change the prediction of that step."""
+    for kind in ("kin", "lvl"):
+        bt = _batch(kind)
+        m = N.Learner("solve", B=6, mem=2, width=8, logs="wide", fine=2, seed=0)
+        fl = {k: v[:, 0, 0].clone() for k, v in bt["q"].items()}
+        co = torch.randn(len(bt["dt"]), fl["y"].shape[-1], fl["y"].shape[-1] + 2, 6) * 0.1
+        with torch.no_grad():
+            a = m.ahead(co, fl, bt["dt"])
+            t = 5
+            later = {k: v.clone() for k, v in fl.items()}
+            later["y"][:, t + 1:] += 0.7
+            if kind == "kin":
+                later["x"][:, t + 1:] += 0.3
+            b = m.ahead(co, later, bt["dt"])
+        assert torch.allclose(a[:, :t + 1], b[:, :t + 1], atol=1e-6), kind
+        assert not torch.allclose(a[:, t + 1:], b[:, t + 1:], atol=1e-3), kind
+
+
+def test_one_step_predictions_are_the_start_of_a_rollout():
+    bt = _batch("kin")
+    m = N.Learner("solve", B=6, mem=2, width=8, logs="wide", fine=2, seed=0)
+    fl = {k: v[:, 0, 0] for k, v in bt["q"].items()}
+    co = torch.randn(len(bt["dt"]), fl["y"].shape[-1], fl["y"].shape[-1] + 2, 6) * 0.1
+    with torch.no_grad():
+        r = m.ahead(co, fl, bt["dt"])[:, 0]
+        _, Y = m.unroll(co, dict(fl, y0=fl["y"][:, 0], x0=fl["x"][:, 0]), 1, bt["dt"])
+    assert torch.allclose((Y[1] - Y[0]) / bt["dt"].view(-1, 1, 1), r, atol=1e-4)
+
+
+def test_whole_with_untouched_revision_is_law():
+    w = worlds(8, np.random.default_rng(4))
+    a, b = N.Law(B, D=16), N.Whole(B, D=16)
+    b.load_state_dict(a.state_dict(), strict=False)
+    (G, bb, n, yy), live, ty, _, _ = w
+    with torch.no_grad():
+        x = a.coef(a(a.init(8, NN, S, ty), w[0], None, live))
+        ev = tuple(v[:, None] for v in (G * n[0], bb * n[0], yy * n[0], n))
+        y = b.coef(b(b.init(8, NN, S, ty), ev, live))
+    assert torch.allclose(x, y, atol=1e-5)
