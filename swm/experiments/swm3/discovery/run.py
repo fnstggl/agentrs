@@ -15,6 +15,7 @@ from swm2.discovery import derive as DR
 from swm2.discovery import grow as GR
 from swm2.discovery import novel as NV
 from swm2.discovery import rsi as RSI
+from swm2.discovery import unseen as UN
 from swm2.discovery import worlds as W
 
 
@@ -158,6 +159,9 @@ def measuring():
             J[f"P.{t}.{q}"] = (CP.part, (t, W.TRAIN_FAMILIES, 2 * q, 2), {}, NEURAL + ("compare", "planner", "neural_agent"))
     for t in ("W.solve.s0", "W.fast.s0", "W.rwm.s0", "W.refine.s0", "W.recall.s0", "W.calm.s0", "main.solve.s0"):
         J[f"A.evidence.{t}"] = (NE.evidence, (t,), {}, NEURAL)
+    for t in ("J.law.s0", "J.law.s1", "D.fine.s0", "D.whole.s0", "main.whole.s0"):              # U: entities nobody measures (F13)
+        J[f"U.unseen.{t}"] = (UN.study, (t, "dev"), {"n": 25}, NEURAL + ("unseen",))
+    J["U.levels.D.fine.s0"] = (UN.study, ("D.fine.s0", "dev", "lvl"), {"n": 25}, NEURAL + ("unseen",))
     LM = NEURAL + ("ladder", "reference")
     for t in ("W.solve.s0", "W.calm.s0", "W.rwm.s0", "W.fast.s0", "main.solve.s0", "G.solve.base.s0"):                        # L: levels 0-3; the memoryless twin has the training of G.solve.base
         J[f"L.0.{t}"] = (LD.level0, (t,), {}, LM)

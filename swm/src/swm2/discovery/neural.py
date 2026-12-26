@@ -849,6 +849,39 @@ class Learner(nn.Module):
             z, e = at, en
         return z
 
+    def statistics(self, runs, dt):
+        """What every run says, as sums that can be added in any combination: G [W,K,N,P,P], b, yy, rows, live [W,K,N,S], types."""
+        W, K = runs["y"].shape[:2]
+        fl = {k: v.reshape((W * K,) + v.shape[2:]) for k, v in runs.items() if k != "spent"}
+        d, r, wt = prepare(fl, dt.repeat_interleave(K), self.cfg.get("fine", 0))
+        psi, m, ty = self.activations(d)
+        _, N, Q, S, B = psi.shape
+        P = psi.reshape(W, K, N, Q, S * B)
+        r, wt = r.view(W, K, Q, N), wt.view(W, K, Q, N)
+        Pw = P * wt.permute(0, 1, 3, 2)[..., None]
+        return {"G": Pw.transpose(-1, -2) @ P, "b": (Pw * r.permute(0, 1, 3, 2)[..., None]).sum(3), "yy": (wt * r * r).sum(2), "n": wt.sum((2, 3)) / wt.amax(2).sum(-1).clamp(min=1),
+                "rows": wt.sum((2, 3)), "live": m.view(W, K, N, S), "ty": ty, "form": (W, N, S)}
+
+    def settle(self, q, a):
+        """Coefficients in units of rate from the runs with weights a [W,K]."""
+        w = lambda v: a.view(a.shape + (1,) * (v.dim() - 2))
+        G, b, yy, n = ((q[k] * w(q[k])).sum(1) for k in ("G", "b", "yy", "n"))
+        s = torch.sqrt(yy.sum(1) / (q["rows"] * a).sum(1).clamp(min=1) + 1e-8)
+        n = n.clamp(min=1)
+        live = ((q["live"] * (a > 0)[..., None, None]).amax(1) > 0).to(b.dtype)
+        v = lambda x, k: x.view((-1,) + (1,) * k)
+        st = self.fast.init(*q["form"], q["ty"])
+        f = Law.forward if isinstance(self.fast, (Law, Whole)) else Solve.forward
+        st = f(self.fast, st, (G / v(n, 3), b / v(n, 2) / v(s, 2), n, yy / v(n, 1) / v(s, 1) ** 2), None, live)
+        return self.fast.coef(st) * live[..., None] * v(s, 3)
+
+    @staticmethod
+    def missed(q, c, a):
+        """Share of the measured changes in the runs with weights a [W,K] that coefficients c leave unexplained."""
+        z = c.reshape(c.shape[0], c.shape[1], -1)
+        e = q["yy"] - 2 * torch.einsum("wnp,wknp->wkn", z, q["b"]) + torch.einsum("wnp,wknpq,wnq->wkn", z, q["G"], z)
+        return (e.sum(2) * a).sum(1) / ((q["yy"].sum(2) * a).sum(1) + 1e-9)
+
     def closed(self, runs, dt, acts=None):
         """Belief of the closed form from all these runs together. ``acts``: their activations, if already known."""
         kind, self.kind = self.kind, "solve"
@@ -1183,12 +1216,13 @@ def prepare(fl, dt, fine=0):
         d = {"y0": flat(a + f * (b - a)), "x0": flat(torch.where(kin, xx, torch.zeros(()))), "fine": fine, **{k: fl[k].repeat_interleave(fine, 1) for k in ("u", "on", "cl", "adj", "pres")}}
         r = (y[:, 1:] - y[:, :-1]) / v
         C = r.shape[2]
-        return d, r.reshape(len(r), T * C, -1), fl["pres"][:, :, None].expand_as(r).reshape(len(r), T * C, -1)
+        wt = fl["pres"] * fl["seen"] if "seen" in fl else fl["pres"]           # an entity whose path is only imagined teaches nothing about itself
+        return d, r.reshape(len(r), T * C, -1), wt[:, :, None].expand_as(r).reshape(len(r), T * C, -1)
     y0 = y[:, :-1]
     r = (y[:, 1:] - y[:, :-1]) / v
     d = {"y0": y0, "x0": x[:, :-1] + 0.5 * v * y0 * (x.abs().sum((1, 2, 3), keepdim=True) > 0), "u": fl["u"], "on": fl["on"], "cl": fl["cl"], "adj": fl["adj"], "pres": fl["pres"], **({"code": fl["code"]} if "code" in fl else {})}
     T, C = r.shape[1:3]
-    wt = fl["pres"][:, :, None].expand_as(r)
+    wt = (fl["pres"] * fl["seen"] if "seen" in fl else fl["pres"])[:, :, None].expand_as(r)
     return d, r.reshape(len(r), T * C, -1), wt.reshape(len(r), T * C, -1)
 
 
