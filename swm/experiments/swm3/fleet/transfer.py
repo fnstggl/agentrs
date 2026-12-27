@@ -4,6 +4,7 @@ AdamW re-tuned for the new kind (nine tries on practice problems of that kind), 
 (a third, one and three times its re-tuned step size) and keeps the one with the lowest kept loss, at three times the cost. Unit: seed. Development.
 python transfer.py FAMILY TAG STEP_SIZE [KIND ..]"""
 import json
+import os
 import sys
 import time
 
@@ -21,6 +22,7 @@ KINDS = {"as practised": W, "deeper": dict(W, layers=(4, 5)), "wider": dict(W, h
          "noisier steps": dict(W, mb=4), "few rows": dict(W, n=(32, 48)), "all of it": dict(W, layers=(4, 5), hidden=(48, 64), T=(128, 192), scale=3.0, mb=4)}
 F.FAMILY.update({"new " + k: v for k, v in KINDS.items()})
 SEARCH, SETS, B = 64, 4, 128
+AT_ONCE = 16                                                                                 # rules per call: memory only, every rule meets the same problems (names, not places, choose them)
 
 
 def test(d):
@@ -29,7 +31,7 @@ def test(d):
 
 
 def fixed(Z, pool, fam, name):
-    out = [RC.evaluate(F.fixed(z), pool, ["common"] * len(z), fam, SETS, B, name=name, raw=True)[0] for z in torch.as_tensor(np.asarray(Z), dtype=torch.float32, device="cuda").split(16)]
+    out = [RC.evaluate(F.fixed(z), pool, ["common"] * len(z), fam, SETS, B, name=name, raw=True)[0] for z in torch.as_tensor(np.asarray(Z), dtype=torch.float32, device="cuda").split(AT_ONCE)]
     return torch.cat(out).flatten(1).cpu().numpy()                                           # [rules, problems]
 
 
@@ -51,8 +53,10 @@ if __name__ == "__main__":
     j, d, o = json.load(open(f"{RD.RUNS}/learn_{base}_{tag}.json")), RD.load(f"learn_{base}_{tag}"), json.load(open(f"{RD.RUNS}/opponents_{base}.json"))
     use = [i for i, r in enumerate(j["rows"]) if abs(r[1] - lr) < 1e-9 and r[0]]
     c, th, practice, dev = F.Controller(j["width"], write=j.get("write", 12) > 12), d["P"][use].cuda(), PO.Pool("practice"), PO.Pool("develop")
-    out = {}
+    old = f"{RD.RUNS}/transfer_{base}_{tag}.json"
+    out = json.load(open(old))["result"] if sys.argv[4:] and os.path.exists(old) else {}            # named kinds are added to what is there
     for kind in sys.argv[4:] or KINDS:
+        AT_ONCE = 4 if kind == "all of it" else 16
         fam, r = "new " + kind, S.rng("transfer", kind)
         G = [R.inverse(lr=l, wd=1e-4).numpy() for l in LRS]
         g = fixed(G, practice, fam, "tune").mean(1)
@@ -65,7 +69,7 @@ if __name__ == "__main__":
             Z, v = Z + new, np.concatenate([v, fixed(new, practice, fam, "tune").mean(1)])
 
         def me(seen=None):
-            return np.concatenate([RC.evaluate(c.bind(x), dev, ["common"] * len(x), fam, SETS, B, name="transfer", raw=True, seen=None if seen is None else seen(len(x)))[0].flatten(1).mean(1).cpu().numpy() for x in th.split(16)])
+            return np.concatenate([RC.evaluate(c.bind(x), dev, ["common"] * len(x), fam, SETS, B, name="transfer", raw=True, seen=None if seen is None else seen(len(x)))[0].flatten(1).mean(1).cpu().numpy() for x in th.split(AT_ONCE)])
         own, swap = me(), me(other)
         f = fixed([o["universal"], R.inverse(lr=o["adamw"], wd=1e-4).numpy(), R.inverse(lr=lr_new, wd=1e-4).numpy(), Z[int(v.argmin())]], dev, fam, "transfer").mean(1)
         three = float(chosen_by_kept([R.inverse(lr=lr_new * x, wd=1e-4).numpy() for x in (1 / 3, 1, 3)], dev, fam, "transfer").mean())

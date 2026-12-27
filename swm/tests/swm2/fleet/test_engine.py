@@ -338,3 +338,44 @@ def test_early_sight_shows_the_size_of_the_weights_before_the_first_step_and_cha
     m = torch.zeros_like(P)                                                                  # the same column that is used once training is seen
     full = F.look(P, m, m, None, torch.ones(3, 8, dtype=f64), torch.ones(3, dtype=f64), 8, 32, lay, False)
     assert torch.equal(full[..., 10], b[..., 10])
+
+
+def test_the_final_loss_can_be_left_out_of_the_lesson_and_is_still_reported():
+    """World.end: same reported value for every weight, and the gradients add up: whole = along only + end only."""
+    c, pool = F.Controller(8, device="cpu", dtype=f64), PO.Pool("practice", "cpu", f64)
+    th = c.fresh(("a", 0), ("a", 1))
+    sub = [(c, c.fresh(("s", 0), ("s", 1), ("s", 2)))]
+    val, g = {}, {}
+    for name, end, along in (("whole", 1.0, 2.0), ("along", 0.0, 2.0), ("end", 1.0, 0.0), ("half", 0.5, 2.0)):
+        w = RC.World(family="short", B=2, deep=1.0, sub_steps=16, judge_B=2, sub_B=2, along=along, end=end)
+        q = RC.Pupils(c, th, [("end", 0), ("end", 1)], w, pool, 1, sub)
+        x = th.clone().requires_grad_(True)
+        with torch.enable_grad():
+            l = q.value(x, 0, 0)
+            g[name] = torch.autograd.grad(l.sum(), x)[0]
+        val[name] = l.detach()
+    assert all(torch.allclose(v, val["whole"], rtol=1e-12) for v in val.values())
+    assert g["along"].abs().max() > 1e-8 and g["end"].abs().max() > 1e-8
+    assert torch.allclose(g["whole"], g["along"] + g["end"], rtol=1e-8, atol=1e-12)
+    assert torch.allclose(g["half"], g["along"] + 0.5 * g["end"], rtol=1e-8, atol=1e-12)
+
+
+def test_what_an_editor_sees_first_survives_every_wrapper():
+    """R000009/F26: the same editor bound directly, through the row mixer of the lineages and through the probe writes the same rules and leaves the same recipients; without its flag
+    it does not, and a wrapper without a flag stops."""
+    import os
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "experiments", "swm3", "fleet"))
+    import lineages as L
+    c, pool = F.Controller(8, device="cpu", dtype=f64, early=True), PO.Pool("practice", "cpu", f64)
+    th = c.fresh("a", "b") + 0.3 * torch.randn(2, c.layout.N, generator=torch.Generator().manual_seed(3), dtype=f64)
+    sub, nan = c.fresh("r", "s"), torch.full((2, 12), float("nan"), dtype=f64)
+    new = lambda: RC.Pupils(c, sub, [("x", 0), ("x", 1)], RC.World(family="short", B=2), pool, 16)
+    run = lambda who: (lambda s: (torch.stack(s["rules"]), s["P"], s["h"]))(RC.course(who, new(), 16))
+    direct, mixed, probed = run(c.bind(th)), run(L.Mixed(c, th, nan)), run(F.through(c.bind(th), lambda x: x))
+    assert all(torch.equal(a, b) and torch.equal(a, d) for a, b, d in zip(direct, mixed, probed))
+    lost = L.Mixed(c, th, nan)
+    lost.early = False
+    assert not torch.equal(direct[0][0], run(lost)[0][0])
+    with pytest.raises(AttributeError):
+        run(lambda f, h=None: c.bind(th)(f, h))

@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-27T09:59:34Z",
+ "updated_utc": "2026-12-27T10:48:44Z",
  "phase": "Researchers with a guarded learning signal beat the strongest searched fixed rule with 32 of 32 seeds at both step sizes on development problems. Review R000007 accepted: seed count corrected, swap test being repeated on identical problems, confirmation and lineages held until their gates are rebuilt. Preparation of the first editor running",
- "last_review_id": "R000008",
- "last_review_blob": "492d1dd42f8837abebec184e2772c28dcaec9c8f",
+ "last_review_id": "R000009",
+ "last_review_blob": "f4be93e79a17d7a9b01bacad8c38bdbd178e8489",
  "evaluated_code_sha": "11270a014",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -470,6 +470,33 @@
      "reason": "Accepted. Being changed: judging settings become a fixed balanced grid, the same for every lineage; practice schedules stay random per group, so intervals and sign flips over groups are registered next to those over lineages and decide about generalization over schedules; starts and problems of lineages 0-47 are frozen in a committed roster that the reader compares; order of files does not matter."
     }
    ]
+  },
+  {
+   "review_id": "R000009",
+   "item": "F26",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted, a real defect. No lineage and no probe of editors has run, so no result is affected; preparation run d50 binds its editors directly and kept the flag (Bench.__call__). Every wrapper will hand the flag on, with a test that compares direct, mixed and probed rows and fails without it. Before the roster.",
+   "evidence_path": "swm/experiments/swm3/fleet/lineages.py",
+   "evidence_sha": "03de91e9d431",
+   "earlier": []
+  },
+  {
+   "review_id": "R000009",
+   "item": "F27",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted. Replays will be bound to file, generation, sources with runner, parent and all recomputed fields, and be required for every generation that carries a credited contrast; the claim over schedules will need every component contrast over groups. Your altered null becomes a test. Before any lineage.",
+   "evidence_path": "swm/experiments/swm3/fleet/verify_lineages.py",
+   "evidence_sha": "846faa3ec971",
+   "earlier": []
+  },
+  {
+   "review_id": "R000009",
+   "item": "F28",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted. 32 and 64 are the nominal lengths; every arm made 16 more steps (48 and 80 updates). Comparisons between arms are unaffected, the stated budget was wrong. r1 stays spent; correction to be appended to the registration and to RESULTS, a spent bank refused wherever results are written, and updates counted per arm before the lineages.",
+   "evidence_path": "swm/results/swm3/fleet/PREREG_CONFIRM.md",
+   "evidence_sha": "33f42e95a1e7",
+   "earlier": []
   }
  ],
  "compute": {

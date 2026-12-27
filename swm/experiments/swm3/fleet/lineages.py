@@ -40,6 +40,7 @@ class Mixed:
 
     def __init__(self, ctl, theta, z):
         self.who, self.z = ctl.bind(torch.nan_to_num(theta)), z
+        self.early = self.who.early                                                          # R000009/F26
 
     def __call__(self, f, h=None):
         r, h = self.who(f, h)

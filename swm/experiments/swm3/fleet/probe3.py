@@ -17,9 +17,7 @@ if __name__ == "__main__":
 
     def who_of(how):
         def f(lo, hi):
-            w = c.bind(th[lo:hi])
-            s = {"own": lambda x: x, "other": other(hi - lo), "nothing": nothing}[how]
-            return lambda x, h=None: w(s(x), h)
+            return F.through(c.bind(th[lo:hi]), {"own": lambda x: x, "other": other(hi - lo), "nothing": nothing}[how])
         return f
     r = {how: b(who_of(how), len(th)) for how in ("own", "other", "nothing")}
     lr = np.array([x[0] for x in j["rows"]])

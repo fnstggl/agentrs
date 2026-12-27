@@ -317,12 +317,22 @@ def sight(flags, nf, device, dtype=torch.float32):
     return m
 
 
+def through(who, see):
+    """The same researchers looking through ``see(features) -> features``. What a researcher sees before its first step belongs to it and stays with it (R000009/F26); ``look`` has
+    no default, so a wrapper that forgets it stops with an error."""
+    def f(x, h=None):
+        return who(see(x), h)
+    f.early = who.early
+    return f
+
+
 def fixed(z):
     """Rules that look at nothing: z [R, 12], or [12] for everybody."""
     z = z if z.dim() == 2 else z[None]
 
     def who(f, h=None):
         return z.repeat_interleave(f.shape[0] // z.shape[0], 0)[:, None].expand(-1, f.shape[1], -1), h
+    who.early = False
     return who
 
 
@@ -474,7 +484,7 @@ def drive(who, tr, P, T, h=None, probe=False, which=0, graph=False, seen=None, T
     guard = getattr(tr, "guard", None) if graph else None
     with torch.set_grad_enabled(graph):
         for a in range(0, T, CHUNK):
-            f = look(P, m, v, old, L, l0, a, T0 or T, tr.layout, probe, getattr(who, "early", False))
+            f = look(P, m, v, old, L, l0, a, T0 or T, tr.layout, probe, who.early)
             if K is not None:
                 K.append(tr.kept(P))
                 points.append(P)

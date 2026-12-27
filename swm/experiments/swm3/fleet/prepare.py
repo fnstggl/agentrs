@@ -5,7 +5,8 @@ Judged at marks on development problems: ``networks`` (what its rules do for net
 The practice step size warms up over 5% and falls linearly to 0 (constant step sizes left researchers that jump between good and useless, records learn_wide_*); next to the last
 weights their running mean (rate 1/8 per 8 steps) is judged as well.
 Seeds: 100 and up for choosing the preparation, 0-63 for the editors of lineages 0-55.
-python prepare.py NAME FAMILY WIDTH DEEP STEPS lr,lr,.. FIRST_SEED [CONTINUE_FROM]"""
+python prepare.py NAME FAMILY WIDTH DEEP STEPS lr,lr,.. FIRST_SEED [CONTINUE_FROM] [end=WEIGHT] [untrained=SHARE]
+end: weight of the final loss in the lesson of an editor (ledger G8). untrained: share of practice recipients without any practice of their own (0.25 = one of the four ages)."""
 import json
 import os
 import sys
@@ -91,6 +92,10 @@ def networks(who, n, dev, fam):
 
 
 if __name__ == "__main__":
+    opt = {k: float(v) for k, v in (x.split("=") for x in sys.argv if "=" in x)}
+    sys.argv = [x for x in sys.argv if "=" not in x]
+    end, share = opt.pop("end", 1.0), opt.pop("untrained", 0.25)
+    assert not opt, opt
     name, fam, width, deep, T, lrs = sys.argv[1], sys.argv[2], int(sys.argv[3]), float(sys.argv[4]), int(sys.argv[5]), [float(x) for x in sys.argv[6].split(",")]
     F.FAST.update(on=True, unroll=8)
     t0, rows = time.time(), 64
@@ -99,14 +104,17 @@ if __name__ == "__main__":
     sub = []
     for w in (24, 48):
         g = RD.load(f"grown_{fam}_{w}")
-        sub.append((F.Controller(w), g["theta"].cuda()))
+        young, rest = g["theta"][g["age"] == 0], g["theta"][g["age"] > 0]
+        k = share / (1 - share) * len(rest) / len(young)                                     # copies of the untrained ones that make up their share
+        assert abs(k - round(k)) < 1e-6, "share cannot be made of whole copies"
+        sub.append((F.Controller(w), torch.cat([young] * round(k) + [rest]).cuda() if share != 0.25 else g["theta"].cuda()))
     lab = [(l, int(sys.argv[7]) + s) for l in lrs for s in range(seeds)]
     th = c.fresh(*[("prepare", s) for _, s in lab])
     if len(sys.argv) > 8:
         th = RD.load(sys.argv[8])["mean"].cuda()
     bench = Bench(fam, pool, dev)
-    q = RC.Pupils(c, th, [("prepare", s) for _, s in lab], world(fam, deep=deep), pool, T, sub)
-    out = {"rows": lab, "deep": deep, "width": width, "family": fam, "planned": T, "before": bench.before.tolist(), "start": START, "along": ALONG, "early": True, "guard": GUARD, "recipient_B": FEW, "marks": {}}
+    q = RC.Pupils(c, th, [("prepare", s) for _, s in lab], world(fam, deep=deep, end=end), pool, T, sub)
+    out = {"rows": lab, "deep": deep, "width": width, "family": fam, "planned": T, "before": bench.before.tolist(), "start": START, "along": ALONG, "end": end, "untrained": share, "early": True, "guard": GUARD, "recipient_B": FEW, "marks": {}}
 
     mean = {"P": th.clone()}
 
