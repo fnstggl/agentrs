@@ -7,6 +7,7 @@ import inventor as IV
 import measure as ME
 import recursion as RE
 import researcher as RS
+import sequences as SQ
 import twins as TW
 from swm2.investigation import pilots as P
 
@@ -35,6 +36,7 @@ for arm in TW.ARMS:
     for seed in range(3):
         J[f"twins.{arm}.{seed}"] = (TW.run, dict(arm=arm, seed=seed))
 J["recursion.tune"] = (RE.tune, {})
+J["recursion.pilot"] = (RE.run, dict(lineage=100, generations=2))                              # development, not part of the test
 for lin in RE.DEVELOPMENT:
     J[f"recursion.tune.{lin}"] = (RE.tune_part, dict(lin=lin))
 J["inventor.opponents"] = (IV.opponents, {})
@@ -43,9 +45,17 @@ for arm in ("full", "targetonly", "nofailure", "shuffled"):
         J[f"inventor.{arm}.{seed}"] = (IV.run, dict(arm=arm, seed=seed))
 for seed in range(1, 5):
     J[f"inventor.random.{seed}"] = (IV.chance, dict(seed=seed))
+J["sequences.tune"] = (SQ.tune, {})
+for seed in range(5):
+    J[f"sequences.opponents.{seed}"] = (SQ.opponents, dict(seed=seed))
+    for arm in ("full", "targetonly", "nofailure", "shuffled"):
+        J[f"sequences.{arm}.{seed}"] = (SQ.run, dict(arm=arm, seed=seed))
+J["researcher.headroom"] = (RS.headroom, {})
 J["researcher.opponents"] = (RS.opponents, {})
+for seed in range(7):
+    J[f"researcher.judged.{seed}"] = (RS.judged, dict(seed=seed))
 for arm in RS.HOW:
-    for seed in range(4):
+    for seed in range(7):
         J[f"researcher.{arm}.{seed}"] = (RS.run, dict(arm=arm, seed=seed))
 for lin in range(12):
     J[f"recursion.{lin}"] = (RE.run, dict(lineage=lin))

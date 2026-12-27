@@ -15,7 +15,7 @@ import sys
 import numpy as np
 
 RUNS = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "results", "swm3", "investigation", "runs"))
-LINEAGES, GENS, SEEDS = tuple(range(6)), (1, 2, 3), (0, 1, 2)
+LINEAGES, GENS, SEEDS = tuple(range(6)), (1, 2, 3), (1, 2, 3, 4, 5, 6)
 REC_ARMS = ("live", "live_nomem", "frozen0", "frozen0_mem", "renamed0", "ordinary", "search", "random", "none")
 INV_SEEDS = (1, 2, 3, 4)
 MARGIN = {"recursion": 0.005, "researcher": 0.01, "invention": 0.05}                                             # smallest relative gain worth calling an improvement
@@ -134,36 +134,64 @@ def claim_lineage_gain(runs, **kw):
 
 
 # ---- researcher
-def _curves(runs, arm, seeds):
-    out, ev = [], set()
-    for s in seeds:
-        d = load(runs, f"researcher_{arm}_{s}")
-        if d.get("arm") != arm or d.get("seed") != s:
-            raise Contaminated(f"researcher_{arm}_{s} holds {d.get('arm')} {d.get('seed')}")
-        ev.add(d["evaluator"])
-        out.append(d)
-    if len(ev) != 1:
+def _same_targets(ds, what):
+    """Records of one seed must come from one evaluator and one set of targets."""
+    if len({d["evaluator"] for d in ds}) != 1:
+        raise Contaminated(f"{what}: judged by different evaluators or on different targets")
+    return ds[0]["evaluator"].split(":")
+
+
+def _independent(names, n):
+    """Across seeds: one procedure, targets of their own."""
+    if len({a for a, _ in names}) != 1:
         raise Contaminated("several evaluator versions")
-    return out, ev
+    if len({b for _, b in names}) != n:
+        raise Contaminated("seeds share targets; they are not independent units")
 
 
-def _against(runs, a, b, seeds, last="960"):
-    x, e = _curves(runs, a, seeds)
-    y, f = _curves(runs, b, seeds)
-    if e != f:
-        raise Contaminated("arms were judged by different evaluators")
-    get = lambda d, w: numbers(d["curve"].get(last, {}).get("unseen"), w).mean()
-    return [1 - get(p, a) / get(q, b) for p, q in zip(x, y)]
+def _arm(runs, arm, s):
+    d = load(runs, f"researcher_{arm}_{s}")
+    if d.get("arm") != arm or d.get("seed") != s:
+        raise Contaminated(f"researcher_{arm}_{s} holds {d.get('arm')} {d.get('seed')}")
+    return d
+
+
+def _at(d, k="960"):
+    return numbers(d["curve"].get(k, {}).get("unseen"), f"{d['arm']} {d['seed']} after {k}").mean()
+
+
+def _against(runs, a, b, seeds):
+    out, names = [], []
+    for s in seeds:
+        x, y = _arm(runs, a, s), _arm(runs, b, s)
+        names.append(_same_targets([x, y], f"seed {s}"))
+        out.append(1 - _at(x) / _at(y))
+    _independent(names, len(seeds))
+    return out
+
+
+OPPONENTS = {"adamw_0.0003", "adamw_0.001", "adamw_0.002", "adamw_0.003", "adamw_0.005", "adamw_0.01", "adamw_0.02", "universal", "tuned_per_problem"}
 
 
 def claim_loop(runs, seeds=SEEDS):
-    """Practice improves a researcher: on unseen targets, fresh networks and equal steps, its algorithms beat the best rule that looks at nothing."""
-    x, e = _curves(runs, "full", seeds)
-    o = load(runs, "researcher_opponents")
-    if {o["evaluator"]} != e:
-        raise Contaminated("opponents were judged by another evaluator")
-    best = min(numbers(v["unseen"], k).mean() for k, v in o["scores"].items())
-    return verdict([1 - numbers(d["curve"]["960"]["unseen"], "full").mean() / best for d in x], MARGIN["researcher"])
+    """Practice improves a researcher: on unseen targets, fresh networks and equal steps, its algorithms beat the best of all opponents, which for each seed is picked with
+    knowledge of the result (in the opponents' favour)."""
+    out, names = [], []
+    for s in seeds:
+        x, o = _arm(runs, "full", s), load(runs, f"researcher_opponents_{s}")
+        if set(o["scores"]) != OPPONENTS:
+            raise Missing(f"seed {s}: opponents {OPPONENTS ^ set(o['scores'])}")
+        names.append(_same_targets([x, o], f"seed {s}"))
+        out.append(1 - _at(x) / min(numbers(v["unseen"], k).mean() for k, v in o["scores"].items()))
+    _independent(names, len(seeds))
+    return verdict(out, MARGIN["researcher"])
+
+
+def claim_experience(runs, seeds=SEEDS):
+    """Prior research experience: the same researcher after 960 practice steps against itself before any."""
+    d = [_arm(runs, "full", s) for s in seeds]
+    _independent([x["evaluator"].split(":") for x in d], len(seeds))
+    return verdict([1 - _at(x) / _at(x, "0") for x in d], MARGIN["researcher"])
 
 
 def claim_observation(runs, seeds=SEEDS):
@@ -206,7 +234,7 @@ def claim_invention(other, note):
     return f
 
 
-MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on unseen targets": claim_loop, "research loop: observation is needed": claim_observation, "research loop: separate trials pay for themselves": claim_trials,
+MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on unseen targets": claim_loop, "research loop: prior experience transfers to unseen targets": claim_experience, "research loop: observation is needed": claim_observation, "research loop: separate trials pay for themselves": claim_trials,
             "research loop: chosen trials beat random trials": claim_choice, "recursion: descendants improve over generations": claim_lineage_gain, "recursion: evolved editor beats frozen ancestor": claim_recursive,
             "invention: beats random programs at equal evaluations": claim_invention("random", "against chance"), "invention: failure information is needed": claim_invention("nofailure", "against architectural bias only"),
             "invention: seeing where the program fails helps": claim_invention("targetonly", "against seeing the task only"), "invention: needs its own failure": claim_invention("shuffled", "against failures of other problems")}

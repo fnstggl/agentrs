@@ -117,6 +117,11 @@ class Twins:
         self.n += go
         self.over |= ~go | (self.n >= self.BUDGET)
 
+    def rich(self):
+        """Privileged: the action that makes the next reading informative. Used only to produce histories from which the ANSWER is learned; the policy never sees or imitates it."""
+        want = np.where(self.n == 0, self.clue, np.where(self.n == 1, 2 + self.lens, 4))
+        return (self.perm == want[:, None]).argmax(1)
+
     def done(self):
         return self.over
 
@@ -252,20 +257,21 @@ def branches(net, env, horizon, answer=None):
     return R, len(i)
 
 
-def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, seed=0, shuffle=False, minutes=None, log=None, thin=1.0, warm=0, wide=512):
+def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, seed=0, shuffle=False, minutes=None, log=None, thin=1.0, warm=0, wide=512, rich=0.0):
     """``make(r, B)`` -> environment. ``thin``: share of the decision points that are labelled by branching (chosen at random). ``warm``: steps in which only the reading of evidence is learned, on histories of ``wide`` random investigations
-    (no plan is shown, nothing is imitated); afterwards such histories stay in the mixture. One round: collect histories with the current policy, freeze it, label by branching, fit. Returns the record of training."""
+    (no plan is shown, nothing is imitated); afterwards such histories stay in the mixture. ``rich``: share of actions in these histories that come from ``env.rich`` (excellent evidence first; identical for all arms). One round: collect histories with the current policy, freeze it, label by branching, fit. Returns the record of training."""
     torch.manual_seed(seed)
     o = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=1e-3)
     hist, sims, t0 = [], 0, time.time()
     total = rounds * inner
 
     def anything(r, B):
-        """Loss of the answer after random investigations of random length (the last action is always 'stop'-free, so evidence is rich)."""
+        """Loss of the answer after investigations of random length that never stop by themselves; their actions are random or, with probability ``rich``, privileged."""
         env = make(r, B)
         for _ in range(int(r.integers(1, env.BUDGET + 1))):
             am = env.view()[3] & (env.perm != env.A - 1)
-            env.step(np.where(am.any(1), pick(np.zeros(am.shape), am, r.random(B), 0.0, False), (env.perm == env.A - 1).argmax(1)))
+            a = np.where(am.any(1), pick(np.zeros(am.shape), am, r.random(B), 0.0, False), (env.perm == env.A - 1).argmax(1))
+            env.step(np.where(r.random(B) < rich, env.rich(), a) if rich else a)
         return F.nll_loss(net(*map(torch.as_tensor, env.view()))[2], torch.as_tensor(env.y))
     for k in range(warm):
         l = anything(np.random.default_rng([seed, 10 ** 6 + k]), wide)

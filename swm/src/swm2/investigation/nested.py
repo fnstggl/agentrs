@@ -315,6 +315,15 @@ def _read(who, tr, rec, h, graph, seen):
         return who(f if seen is None else seen(f), h)
 
 
+WORST = 20.0
+
+
+def outcome(r):
+    """A diverged run counts, but only so much: logarithmic above twice the starting loss, at most as ``WORST`` times it; a run that ended without a number is the worst."""
+    r = torch.nan_to_num(r, nan=WORST, posinf=WORST).clamp(max=WORST)
+    return torch.where(r > 2, 2 + torch.log(r.clamp(min=2) / 2), r)
+
+
 def research(who, tr, J=2, T=None, graph=True, fresh=1, **kw):
     """Whole of level 2 on one target: experiments on copies, then the constructed algorithm trains a FRESH target; returns its independent loss relative to the start.
     Differentiable in the researcher, through the experiments too: a probe is good if it leads to a better algorithm."""
@@ -326,8 +335,7 @@ def research(who, tr, J=2, T=None, graph=True, fresh=1, **kw):
         P = P.requires_grad_(True)
     P, _, _ = drive(who, tr, P, T or tr.T, h, False, fresh, graph, kw.get("seen"))
     with torch.set_grad_enabled(graph):
-        r = tr.judge(P) / q0
-        return torch.where(r > 2, 2 + torch.log(r.clamp(min=2) / 2), r).mean()                # a diverged run counts, but only so much
+        return outcome(tr.judge(P) / q0).mean()
 
 
 # ------------------------------------------------------------------ editor and edited are separate arguments

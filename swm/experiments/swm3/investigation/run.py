@@ -19,7 +19,7 @@ torch.set_num_threads(1)
 
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "src", "swm2", "investigation")
-SHARED = ("rule.py", "episodes.py", "child.py", "nested.py", "decide.py", "exam.py", "sources.py")
+SHARED = ("rule.py", "invent.py", "episodes.py", "child.py", "nested.py", "decide.py", "exam.py", "sources.py")
 
 
 def source():

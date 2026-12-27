@@ -11,7 +11,7 @@ from swm2.investigation import invent as V
 from swm2.investigation import meta as M
 
 
-def run(arm, seed, steps=800, labels="all"):
+def run(arm, seed, steps=1200, labels="own"):
     torch.manual_seed(seed)
     net = V.Inventor()
     salt = 100 + seed if seed else 9                                                         # seed 0 is the development run

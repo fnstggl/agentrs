@@ -139,3 +139,11 @@ def test_a_rule_number_at_its_limit_is_not_dead():
             P, m, v = N.step(N.decode(z, lay, 6), lay, P, torch.randn(1, 15, generator=g), m, v, t)
         got += torch.autograd.grad(sign * (P * torch.randn(1, 15, generator=g)).sum(), z)[0].abs().sum((0, 1))
     assert (got > 0).all(), dict(zip(R.NAMES, got.tolist()))
+
+
+def test_a_run_that_diverges_is_the_worst_result_and_not_a_missing_one():
+    t = N.Targets(("diverge",), 4, "unseen")
+    t.judge = lambda P, f=t.judge: f(P) * torch.tensor([1.0, float("nan"), float("inf"), 1.0])
+    r = float(N.research(N.Fixed(R.inverse(lr=1e-3, wd=1e-4)), t, 0, 8, graph=False))
+    assert np.isfinite(r) and r > 1.5
+    assert N.outcome(torch.tensor([0.5, 2.0, 1e9, float("nan")])).tolist() == pytest.approx([0.5, 2.0, 2 + np.log(10), 2 + np.log(10)])

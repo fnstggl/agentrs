@@ -31,11 +31,11 @@ def invent(d, gain=0.03, seed=0):
         json.dump({"lineage": l, "cfg": {"M": 96}, "evaluator": f"e1:{l}", "I0": {"digest": f"i0-{l}"}, "R0": {"rules": [{"unseen": n(0.9)}], "models": [{"tables": n(0.9), "mech": n(0.9)}]}, "gens": rows}, open(d / f"recursion_{l}.json", "w"))
     for s in V.SEEDS:
         for a, v in {"full": 0.7, "blind": 0.75, "notrial": 0.7, "chance": 0.7}.items():
-            json.dump({"arm": a, "seed": s, "evaluator": "e2", "curve": {"960": {"unseen": n(v)}}}, open(d / f"researcher_{a}_{s}.json", "w"))
+            json.dump({"arm": a, "seed": s, "evaluator": f"e2:{s}", "curve": {"0": {"unseen": n(0.9)}, "960": {"unseen": n(v)}}}, open(d / f"researcher_{a}_{s}.json", "w"))
+        json.dump({"seed": s, "evaluator": f"e2:{s}", "scores": {k: {"unseen": n(0.76)} for k in V.OPPONENTS}}, open(d / f"researcher_opponents_{s}.json", "w"))
     for s in V.INV_SEEDS:
         for a, v in {"full": -1.0, "random": -0.3, "nofailure": -0.4, "targetonly": -1.0, "shuffled": -0.3}.items():
             json.dump({"arm": a, "seed": s, "trained": {k: {"log_ratio": [n(v)] * 6, "counts": {"evaluated": 3000}, "truth": [f"{k}{s}"]} for k in ("newpairs", "deeper")}}, open(d / f"inventor_{a}_{s}.json", "w"))
-    json.dump({"evaluator": "e2", "scores": {"adamw": {"unseen": n(0.76)}}}, open(d / "researcher_opponents.json", "w"))
 
 
 @pytest.fixture
@@ -93,7 +93,15 @@ def test_deleting_a_whole_lineage_or_generation(runs):
 def test_another_evaluator(runs):
     assert change(runs, lambda d: d.update(evaluator="other:" + d["evaluator"].split(":")[1]))[REC]["execution"] == "CONTAMINATED"
     assert change(runs, lambda d: d.update(evaluator="e1:0" if d["lineage"] else "e1:1"))[REC]["execution"] == "CONTAMINATED"      # judged on the targets of another lineage
-    assert change(runs, lambda d: d.update(evaluator="other"), "researcher_full_1")[FULL]["execution"] == "CONTAMINATED"
+    assert change(runs, lambda d: d.update(evaluator="other:1"), "researcher_full_1")[FULL]["execution"] == "CONTAMINATED"
+
+
+def test_researcher_seeds_must_have_targets_of_their_own_and_all_opponents(runs):
+    s = change(runs, lambda d: d["scores"].pop("tuned_per_problem"), "researcher_opponents_3")
+    assert s[FULL]["execution"] == "NOT_TESTED"
+    for a in ("full", "blind"):
+        s = change(runs, lambda d: d.update(evaluator=json.load(open(runs / "researcher_full_2.json"))["evaluator"]), f"researcher_{a}_1")
+    assert s["research loop: observation is needed"]["execution"] == "CONTAMINATED"
 
 
 def test_unchanged_parent_in_place_of_the_artifact(runs):
@@ -105,7 +113,7 @@ def test_unchanged_parent_in_place_of_the_artifact(runs):
 
 def test_removed_target_results(runs):
     assert change(runs, lambda d: d["gens"][1]["live"].pop("models"))[REC]["execution"] == "NOT_TESTED"
-    assert change(runs, lambda d: d["curve"].clear(), "researcher_full_0")[FULL]["execution"] == "NOT_TESTED"
+    assert change(runs, lambda d: d["curve"].clear(), "researcher_full_1")[FULL]["execution"] == "NOT_TESTED"
 
 
 def test_recipient_swapped_budget_changed_or_name_matters(runs):

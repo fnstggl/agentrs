@@ -92,3 +92,46 @@ def test_lineage_refuses_what_is_not_autonomous_or_not_shown(tmp_path):
     with pytest.raises(ValueError):
         P.Lineage(L.path, "h2").add("H", **ok)
     assert len(L.rows()) == 1
+
+
+def test_state_nodes_follow_their_definition_and_start_anew_in_every_sequence():
+    r = np.random.default_rng(0)
+    seg = [(3, 5), (2, 9)]
+    a, b = r.normal(size=(2, 33)), r.normal(size=(2, 33))
+    for op in V.FOLDS:
+        got, i = V.fold(op, a, b, seg), 0
+        for c, L in seg:
+            for _ in range(c):
+                for k in range(2):
+                    h, want = 1.0 if op == "flip" else 0.0, []
+                    for t in range(L):
+                        x, y = a[k, i + t], b[k, i + t]
+                        if op == "hold":
+                            h = x if y > 0 else h
+                        elif op == "flip":
+                            h = -h if x > 0 else h
+                        elif op == "peak":
+                            h = x if y > 0 or t == 0 else max(h, x)
+                        elif op == "leak":
+                            h = 0.7 * h + x
+                        want.append(h if op != "prev" else (a[k, i + t - 1] if t else 0.0))
+                    assert np.allclose(got[k, i:i + L], want), op
+                i += L
+
+
+def test_long_sequences_and_judging_rows_change_nothing_the_inventor_sees():
+    a, b = V.Long(("w",), 3), V.Long(("w",), 3)
+    assert a.far is not None and all(any(f in t for t in x for f in V.FOLDS) for x in a.truth)
+    n = V.Sequences.ntr
+    b.Z[:, :, n:] = 0
+    b.y[:, n:] = 7
+    b.fit()
+    net = V.Inventor(ops=V.Long.ops)
+    for x, y in zip(net(*a.view()), net(*b.view())):
+        assert torch.equal(x, y)
+    prop = [[("flip", 0, 0), ("hold", 1, 2), ("mul", 0, 3)]] * 3
+    single = [V.std(V.compute(op, a.Z[0, i], a.Z[0, j], a.seg), n) for op, i, j in prop[0]]
+    g = a.evaluate(prop, 8)
+    for k, c in enumerate(single):                                                            # batched state loops give the same nodes as single ones
+        p = a._solve(np.concatenate([a.Z[:1], c[None, None]], 1), a.y[:1])[0]
+        assert np.isclose(g[0][k], np.log(a.va[0] / ((a.y[0] - p) ** 2)[n:n + V.Sequences.nva].mean()))
