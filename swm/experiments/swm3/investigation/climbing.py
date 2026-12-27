@@ -59,7 +59,7 @@ def run(seed=0, count=32, each=16, flat=True, producers=True):
     out["lineages"]["unrelated"], tools["unrelated"] = lineage("unrelated", (seed,), W, count, given=[[]] + theirs[:3])
     print(seed, "unrelated", [(s["found"], s["at hand"], s["candidates"]) for s in out["lineages"]["unrelated"]["stages"]], round(time.time() - t0), "s", flush=True)
     cells = {**{f"level {g + 1}": W[g] for g in range(len(W))}, **{k: v for k, v in new.items() if v}}
-    final = {**{k: v[-1] for k, v in tools.items()}, "nothing": [], "I1": tools["recursive"][0], "I2": tools["recursive"][1], "I3": tools["recursive"][2], "true": [t for l in W for t in l][:16]}
+    final = {**{k: v[-1] for k, v in tools.items()}, "nothing": [], "I1": tools["recursive"][0], "I2": tools["recursive"][1], "I3": tools["recursive"][2], **({"true": [t for l in W for t in l][:16]} if seed < 1000 else {})}      # privileged ceiling: development worlds only
     for k, t in final.items():
         out["exam"][k] = {c: L.examine(t, (seed, c), m, each) for c, m in cells.items()}
         print(seed, "exam", k, {c: round(float(np.mean(v["gain"])), 2) for c, v in out["exam"][k].items()}, round(time.time() - t0), "s", flush=True)

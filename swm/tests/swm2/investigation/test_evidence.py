@@ -49,6 +49,9 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
         json.dump({"made_by": "v1", "seed": s, "mechanisms": [[f"m{s}"]], "lineages": {"recursive": st((4, 4, 4, 3), 1e6), "ancestor": st((4, 1, 0, 0), 2e6), "first": st((4, 4, 0, 0), 5e5), "unrelated": st((4, 0, 0, 0), 1.1e6)},
                    "flat": {"recursive": st((4, 0, 0, 0), 1e6), "ancestor": st((4, 0, 0, 0), 2e6)}, "exam": {"recursive": e(-2.5), "ancestor": e(0.3), "first": e(-0.8), "unrelated": e(0.4), "conventional": e(-0.3), "exhaustive": e(0.1, 8)},
                    "producers": {f"I{g} on level {h}": {"found": 4 if g >= h - 1 else 0} for g in range(4) for h in (2, 3, 4)}}, open(d / f"climbing_{s}.json", "w"))
+    for s in V.LADDER_SEEDS:
+        B = {"right": {"fixed 0": -2.6, "null 0": -3, "tuned broad": -3, "trust broad": -3.2, "trust moved": -2.9}, "wrong": {"fixed 0": 0.6, "null 0": 0, "tuned broad": 0, "trust broad": -0.2, "trust moved": 0.4}, "none": {"fixed 0": 0.2, "null 0": 0}}
+        json.dump({"made_by": "v1", "seed": s, "tools": {"right": [f"r{s}"], "wrong": [f"w{s}"], "none": []}, "arms": {f"{m} {r}": {c: {"gain": n(v, 16)} for c in V.DOUBT} for m, z in B.items() for r, v in z.items()}}, open(d / f"doubting_{s}.json", "w"))
     for s in V.CREDIT_SEEDS:
         for a, v in {"full7": (0.1, 0.1), "noclue7": (0.70, 0.71), "myopic7": (0.71, 0.71), "shuffled7": (1.3, 1.3), "noclue": (1.15, 1.15)}.items():
             t = {k: {"loss": q, "per_problem": n(q, 600)} for k, q in (("learned", v[0]), ("explorer", v[1]), ("myopic_exact", 0.7), ("fixed_peek", 0.7))}
@@ -71,7 +74,7 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
 def runs(tmp_path):
     if os.environ.get("AGENTRS_REAL_RECORDS"):
         for f in os.listdir(V.RUNS):
-            if f.startswith(("recursion_", "researcher_", "inventor_", "remembering_", "building_", "twins_", "climbing_")):
+            if f.startswith(("recursion_", "researcher_", "inventor_", "remembering_", "building_", "twins_", "climbing_", "doubting_")):
                 shutil.copy(os.path.join(V.RUNS, f), tmp_path / f)
     else:
         invent(tmp_path)
@@ -325,3 +328,20 @@ def test_improver_claims_refuse_cheap_ancestors_missing_stages_and_copied_genera
     for s in V.LADDER_SEEDS:                                                                 # generation 2 is a copy of generation 1; gains without reusable parts betray a leak
         S = change(runs, lambda d: (d["producers"]["I2 on level 3"].update(found=d["producers"]["I1 on level 3"]["found"]), d["flat"].update(recursive=d["lineages"]["recursive"])), f"climbing_{s}")
     assert S[k + "every generation makes better tools from the same experience"]["result"] == "UNSUPPORTED" and S[k + "nothing to gain without reusable parts"]["result"] == "UNSUPPORTED"
+
+
+def test_belief_claims_refuse_one_memory_twice_and_see_a_learner_that_never_rejects(runs):
+    k, one = "beliefs: ", f"doubting_{V.LADDER_SEEDS[1]}"
+    if not os.environ.get("AGENTRS_REAL_RECORDS"):
+        S = V.status(str(runs))
+        assert [x for x in S if x.startswith(k) and S[x]["result"] != "SUPPORTED"] == []
+    S = change(runs, lambda d: d["tools"].update(wrong=d["tools"]["right"]), one)
+    assert S[k + "scrambled search rejects that memory without experience"]["execution"] == "CONTAMINATED"
+    invent(runs)
+    for s in V.LADDER_SEEDS:                                                                 # the scrambled search believes the wrong memory
+        S = change(runs, lambda d: d["arms"].update({"wrong null 0": d["arms"]["wrong fixed 0"]}), f"doubting_{s}")
+    assert S[k + "scrambled search rejects that memory without experience"]["result"] == "UNSUPPORTED"
+    invent(runs)
+    for s in V.LADDER_SEEDS:                                                                 # rejecting everything is not a solution either
+        S = change(runs, lambda d: d["arms"].update({"right null 0": d["arms"]["none null 0"], "right trust broad": d["arms"]["none null 0"]}), f"doubting_{s}")
+    assert S[k + "scrambled search still uses the right memory"]["result"] == "UNSUPPORTED" and S[k + "learned trust beats thresholds tuned on the same rehearsals"]["result"] == "UNSUPPORTED"

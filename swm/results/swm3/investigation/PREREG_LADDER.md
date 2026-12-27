@@ -1,6 +1,6 @@
 # Preregistration (DRAFT until development world 1 has run on this code): do discoveries make later discoveries possible, generation after generation?
 
-Draft of 2026-12-27 08:47 UTC. Known: development world 0. Confirmatory: worlds 1001 to 1012, none generated.
+Draft of 2026-12-27 08:47 UTC. Known: development world 0. Confirmatory: worlds 1001 to 1008, none generated.
 
 **World (`swm2.investigation.ladder`).** Four levels with four hidden mechanisms each. A mechanism of level g+1 applies one mechanism of level g to the output of another, so the number of operations doubles: 2, 4, 8, 16. Stage g of the experience holds 32 tasks (128 rows, 25% with something else entirely); every task contains one mechanism of level g. Nobody is told levels, mechanisms or their number.
 
@@ -20,7 +20,7 @@ Draft of 2026-12-27 08:47 UTC. Known: development world 0. Confirmatory: worlds 
 
 **What the ancestor could do with more.** Level 2 is one computation of two operations inside another, so a search over all pairs of the 106 would find it, at about 3 million candidates per task instead of 0.15 million; levels 3 and 4 are outside every list that can be searched here. The claim is therefore "at equal computation", and level 2 alone would not carry it.
 
-**Unit.** World (12), 95% t interval over worlds. Code: `evidence.claim_descendants`, `claim_producers`, `claim_learners`. SUPPORTED: interval above 0 and mean at least the margin; UNSUPPORTED: upper end below the margin; else INCONCLUSIVE.
+**Unit.** World (8), 95% t interval over worlds. Code: `evidence.claim_descendants`, `claim_producers`, `claim_learners`. SUPPORTED: interval above 0 and mean at least the margin; UNSUPPORTED: upper end below the margin; else INCONCLUSIVE.
 
 | Claim | Measure | Margin | Expectation |
 |---|---|---|---|

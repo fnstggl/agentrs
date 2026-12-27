@@ -383,7 +383,7 @@ def claim_accumulates(runs, seeds=MEM_SEEDS):
 
 
 # ---- improvers on ladder worlds (PREREG_LADDER.md). Unit: a world with a ladder of mechanisms of its own.
-LADDER_SEEDS, OTHERS = tuple(range(1001, 1013)), ("ancestor", "first", "unrelated", "exhaustive", "conventional")
+LADDER_SEEDS, OTHERS = tuple(range(1001, 1009)), ("ancestor", "first", "unrelated", "exhaustive", "conventional")
 
 
 def ladders(runs, seeds):
@@ -444,6 +444,40 @@ def claim_producers(runs, seeds=LADDER_SEEDS):
     for x in ladders(runs, seeds):
         d.append(min((x["producers"][f"I{g} on level {g + 1}"]["found"] - x["producers"][f"I{g - 1} on level {g + 1}"]["found"]) / 4 for g in (1, 2, 3)))
     return verdict(d, 0.25)
+
+
+# ---- rejecting knowledge that does not apply (PREREG_DOUBT.md). Unit: a ladder world; mean over fresh tasks of levels 2 to 4.
+DOUBT = ("level 2", "level 3", "level 4")
+
+
+def claim_doubt(worse, better, margin=0.1, equal=False):
+    """Mean log loss of arm ``worse`` minus that of ``better``; several names: the worst of ``worse`` counts (smallest difference in every world). ``equal``: the whole interval must
+    lie below the margin (nothing is lost by using ``worse``)."""
+    def f(runs, seeds=LADDER_SEEDS):
+        X, d = [load(runs, f"doubting_{s}") for s in seeds], []
+        one_version(X, "doubt")
+        if len({json.dumps(x["tools"]["right"]) for x in X}) != len(X):
+            raise Contaminated("two worlds with the same memory are not independent units")
+        for s, x in zip(seeds, X):
+            if x.get("seed") != s or x["tools"]["right"] == x["tools"]["wrong"]:
+                raise Contaminated(f"doubting_{s} holds seed {x.get('seed')} or offers the same memory twice")
+            m = lambda a: float(np.mean([numbers(x["arms"][a][c]["gain"], f"{s} {a} {c}", 16).mean() for c in DOUBT]))
+            d.append(min(m(a) - m(b) for a in worse for b in better))
+        if equal:
+            _, r = verdict(d, 0.0)
+            return ("SUPPORTED" if r["high"] < margin else "UNSUPPORTED" if r["low"] >= margin else "INCONCLUSIVE"), r
+        return verdict(d, margin)
+    return f
+
+
+def claim_trust(runs, seeds=LADDER_SEEDS):
+    """Learned trust against the better of tuned thresholds (same rehearsals) and the scrambled search, mean over right and wrong memory."""
+    X, d = [load(runs, f"doubting_{s}") for s in seeds], []
+    one_version(X, "doubt")
+    for s, x in zip(seeds, X):
+        m = lambda rule: float(np.mean([numbers(x["arms"][f"{a} {rule}"][c]["gain"], f"{s} {a} {rule} {c}", 16).mean() for a in ("right", "wrong") for c in DOUBT]))
+        d.append(min(m("tuned broad"), m("null 0")) - m("trust broad"))
+    return verdict(d, 0.1)
 
 
 # ---- delayed value of an experiment (PREREG_CREDIT.md). Unit: training seed; every seed has 600 problems of its own.
@@ -520,6 +554,9 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "improvers: need their own ladder's discoveries": claim_descendants("unrelated", (2, 3, 4)), "improvers: nothing to gain without reusable parts": claim_descendants("ancestor", (2, 3, 4), flat=True),
             "improvers: every generation makes better tools from the same experience": claim_producers, "improvers: learners with the last tools beat all others on levels 3 and 4": claim_learners(OTHERS, ("level 3", "level 4")),
             "improvers: tools serve combinations never practised": claim_learners(OTHERS, ("new 3", "new 4")),
+            "beliefs: a memory from another world harms the usual rule": claim_doubt(["wrong fixed 0"], ["none fixed 0"]), "beliefs: scrambled search rejects that memory without experience": claim_doubt(["wrong null 0"], ["none null 0"], equal=True),
+            "beliefs: scrambled search still uses the right memory": claim_doubt(["none null 0"], ["right null 0"], 0.3), "beliefs: learned trust is lost after a move": claim_doubt(["wrong trust moved"], ["wrong trust broad", "wrong null 0"]),
+            "beliefs: learned trust beats thresholds tuned on the same rehearsals": claim_trust,
             "delayed value: learned plan beats the best one-step plan": claim_credit("plan"), "delayed value: does not gamble when the sign is missing": claim_credit("careful"),
             "delayed value: needs complete returns": claim_credit("horizon"), "delayed value: one head for exploring and deciding gambles": claim_credit("roles"), "delayed value: needs true outcomes": claim_credit("outcomes"),
             "judging computations: learned judge beats tuned greedy search": claim_judge("conventional"), "judging computations: needs true outcomes": claim_judge("wrong"), "judging computations: needs the rows": claim_judge("summary"),
