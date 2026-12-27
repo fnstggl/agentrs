@@ -401,3 +401,32 @@ def test_updates_that_are_reported_are_updates_that_are_made(monkeypatch):
     made.clear()
     q.value(q.start, 0, 0)
     assert q.targets == 2 * 3 * sum(made)
+
+
+def test_a_curved_lesson_is_the_true_slope_and_a_first_order_one_is_not():
+    """World.curved: slope of what is reported after an edit along random directions of the editor's weights, against paired differences of the very same quantity. Away from kinks: no
+    choice among checkpoints, and all twelve numbers inside their limits. At a limit (AdamW starts at several) a gradient jumps, and beyond one it is a helpful fiction (rule.hold), whose
+    change is not a curvature (ledger G9)."""
+    c, pool, gen = F.Controller(8, device="cpu", dtype=f64), PO.Pool("practice", "cpu", f64), torch.Generator().manual_seed(5)
+    off = lambda x: x + 0.05 * torch.randn(*x.shape, generator=gen, dtype=f64)
+    c.base = c.base.clamp(-0.5, 0.5)
+    th, sub = off(c.fresh(("a", 0), ("a", 1))), [(c, off(c.fresh(("s", 0), ("s", 1))))]
+
+    def ask(**k):
+        return RC.Pupils(c, th, [("end", 0), ("end", 1)], RC.World(**{**dict(family="short", B=2, deep=1.0, sub_steps=24, judge_B=2, sub_B=2, keep=0.0), **k}), pool, 1, sub)
+
+    def lesson(**k):
+        q, x = ask(**k), th.clone().requires_grad_(True)
+        with torch.enable_grad():
+            g = torch.autograd.grad(q.value(x, 0, 0).sum(), x)[0]
+        return g, q
+    d, q = torch.randn(4, *th.shape, generator=gen, dtype=f64), ask()
+    d = d / d.norm(dim=-1, keepdim=True)
+    with torch.no_grad():
+        true = torch.stack([(q.value(th + 1e-5 * x, 0, 0) - q.value(th - 1e-5 * x, 0, 0)) / 2e-5 for x in d])
+    (exact, qe), (first, qf) = lesson(curved=1e-5), lesson()
+    exact, first = ((d * g).sum(-1) for g in (exact, first))
+    print("true", true.tolist(), "curved", exact.tolist(), "first order", first.tolist())
+    assert (exact - true).abs().max() < 1e-2 * true.abs().max()
+    assert (first - true).abs().max() > 5 * (exact - true).abs().max()
+    assert qe.targets == qf.targets == qf.spent and qe.spent > 1.5 * qe.targets                 # the lesson costs more and says so

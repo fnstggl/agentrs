@@ -5,8 +5,9 @@ Judged at marks on development problems: ``networks`` (what its rules do for net
 The practice step size warms up over 5% and falls linearly to 0 (constant step sizes left researchers that jump between good and useless, records learn_wide_*); next to the last
 weights their running mean (rate 1/8 per 8 steps) is judged as well.
 Seeds: 100 and up for choosing the preparation, 0-63 for the editors of lineages 0-55.
-python prepare.py NAME FAMILY WIDTH DEEP STEPS lr,lr,.. FIRST_SEED [CONTINUE_FROM] [end=WEIGHT] [untrained=SHARE]
-end: weight of the final loss in the lesson of an editor (ledger G8). untrained: share of practice recipients without any practice of their own (0.25 = one of the four ages)."""
+python prepare.py NAME FAMILY WIDTH DEEP STEPS lr,lr,.. FIRST_SEED [CONTINUE_FROM] [end=WEIGHT] [untrained=SHARE] [curved=STEP]
+end: weight of the final loss in the lesson of an editor (ledger G8). untrained: share of practice recipients without any practice of their own (0.25 = one of the four ages).
+curved: the lesson contains the curvature of the pupil's losses (recurse.Curved)."""
 import json
 import os
 import sys
@@ -107,7 +108,7 @@ def networks(who, n, dev, fam):
 if __name__ == "__main__":
     opt = {k: float(v) for k, v in (x.split("=") for x in sys.argv if "=" in x)}
     sys.argv = [x for x in sys.argv if "=" not in x]
-    end, share = opt.pop("end", 1.0), opt.pop("untrained", 0.25)
+    end, share, curved = opt.pop("end", 1.0), opt.pop("untrained", 0.25), opt.pop("curved", 0.0)
     assert not opt, opt
     name, fam, width, deep, T, lrs = sys.argv[1], sys.argv[2], int(sys.argv[3]), float(sys.argv[4]), int(sys.argv[5]), [float(x) for x in sys.argv[6].split(",")]
     F.FAST.update(on=True, unroll=8)
@@ -120,8 +121,8 @@ if __name__ == "__main__":
     if len(sys.argv) > 8:
         th = RD.load(sys.argv[8])["mean"].cuda()
     bench = Bench(fam, pool, dev)
-    q = RC.Pupils(c, th, [("prepare", s) for _, s in lab], world(fam, deep=deep, end=end), pool, T, sub)
-    out = {"rows": lab, "deep": deep, "width": width, "family": fam, "planned": T, "before": bench.before.tolist(), "start": START, "along": ALONG, "end": end, "untrained": share, "early": True, "guard": GUARD, "recipient_B": FEW, "marks": {}}
+    q = RC.Pupils(c, th, [("prepare", s) for _, s in lab], world(fam, deep=deep, end=end, curved=curved), pool, T, sub)
+    out = {"rows": lab, "deep": deep, "width": width, "family": fam, "planned": T, "before": bench.before.tolist(), "start": START, "along": ALONG, "end": end, "untrained": share, "curved": curved, "early": True, "guard": GUARD, "recipient_B": FEW, "marks": {}}
 
     mean = {"P": th.clone()}
 
@@ -132,7 +133,7 @@ if __name__ == "__main__":
                 break
             r.update({tag + k: v for k, v in {"networks": networks(c.bind(x), rows, dev, fam), **bench(lambda lo, hi: c.bind(x[lo:hi]), rows)}.items()})
         out["marks"][a] = r
-        RD.save(f"prepare_{name}", dict(out, wall_s=round(time.time() - t0), target_steps=q.targets))
+        RD.save(f"prepare_{name}", dict(out, wall_s=round(time.time() - t0), target_steps=q.spent))
         print(name, a, json.dumps({k: np.mean(np.reshape(v, (len(lrs), -1)), 1).round(4).tolist() for k, v in r.items()}), round(time.time() - t0), "s", flush=True)
 
     def after(s):

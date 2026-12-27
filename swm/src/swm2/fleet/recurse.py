@@ -15,6 +15,23 @@ from ..investigation import sources as S
 from . import engine as F
 
 
+class Curved(torch.autograd.Function):
+    """The gradient g of a loss at P as a function of P: hands back H v, the curvature times what arrives, from two more gradients at P +- step x v/|v| (per row). So an editor's lesson
+    knows that its pupil's later gradients answer to earlier updates, exactly up to the finite step, without a graph of second order. ``f(P)`` gives the plain gradient per row."""
+
+    @staticmethod
+    def forward(ctx, P, g, f, step):
+        ctx.P, ctx.f, ctx.step = P.detach(), f, step
+        return g.clone()
+
+    @staticmethod
+    def backward(ctx, v):
+        n = torch.nan_to_num(v).norm(dim=1, keepdim=True)
+        u = torch.nan_to_num(v) / n.clamp(min=1e-30)
+        h = (ctx.f(ctx.P + ctx.step * u) - ctx.f(ctx.P - ctx.step * u)) / (2 * ctx.step)
+        return torch.nan_to_num(h, nan=0.0, posinf=0.0, neginf=0.0) * n, None, None, None
+
+
 @dataclasses.dataclass(frozen=True)
 class World:
     """Everything about practice that is the same for all arms of an experiment."""
@@ -30,6 +47,7 @@ class World:
     sub_B: int = 0                   # problems per practice step of a recipient; 0 = B
     along: float = 0.0               # weight of the pupil's losses along the edit in the lesson of an editor, see Pupils.grad
     end: float = 1.0                 # weight of the final loss in the lesson of an editor (its value is reported in any case); 0: no graph through the final evaluation
+    curved: float = 0.0              # > 0: the lesson of an editor contains the curvature of its pupil's losses (Curved), with this finite step in the norm of a pupil's weights; 0: first order
     guard: tuple = ()                # (limit, push) of engine.Guard for the learning signal; empty: the plain gradient
 
 
@@ -40,10 +58,16 @@ class Pupils:
         """``sub``: list of (Controller, tensor [K, N]) researchers to practise on; the step names the kind for all rows, the stream of a row names which one."""
         self.ctl, self.start, self.streams, self.w, self.pool, self.T, self.sub, self.tag = ctl, theta.detach(), list(streams), world, pool, T, sub, tag
         self.layout, self.G = ctl.layout, theta.shape[0]
+        self.lesson = [0]                                                                    # updates of networks that only lessons needed (Curved), known after the way back; ``spent`` has both
         self.targets, self.sees, self.path, self.guard = 0, sees, [], F.Guard(*world.guard) if world.guard else None
 
     def init(self, which=0):
         return self.start.clone()
+
+    @property
+    def spent(self):
+        """All updates of small networks so far, lessons included."""
+        return self.targets + self.lesson[0]
 
     def _s(self, *k):
         return [(*s, self.tag, *k) if isinstance(s, tuple) else (s, self.tag, *k) for s in self.streams]
@@ -78,6 +102,7 @@ class Pupils:
         who_ = [(*s, j) for s in self._s(*k) for j in range(w.sub_Q)]
         pick = torch.as_tensor([int(S.rng("fleet sub", *s).integers(len(P))) for s in who_], device=P.device)
         p = Pupils(c, P[pick], who_, dataclasses.replace(w, deep=0.0, B=w.sub_B or w.B), self.pool, w.sub_steps, tag="sub")
+        p.lesson = self.lesson
         out, _, _ = edit(who, p, w.sub_steps, w.edit_J, graph)
         with torch.no_grad():
             q0 = p.value(p.start, "after", B=w.judge_B)
@@ -97,13 +122,27 @@ class Pupils:
             q = P.detach().requires_grad_(True)
             l = self.value(q, which, t)
             g = torch.autograd.grad(l.sum(), q)[0]
+        if graph and self.w.curved and P.requires_grad:
+            def again(x):
+                spent = self.targets
+                with torch.enable_grad():
+                    x = x.detach().requires_grad_(True)
+                    y = torch.autograd.grad(self.value(x, which, t).sum(), x)[0]
+                self.lesson[0] += self.targets - spent
+                self.targets = spent
+                return y
+            x = (g * P).sum(1)
+            l = l.detach() + x - x.detach()                                                  # the editor sees these losses: their slope is the gradient itself
+            g = Curved.apply(P, g, again, self.w.curved)
+        else:
+            l = l.detach()
         g = F.clip(g)
         if graph and self.w.along and P.requires_grad:
             # The pupil's loss at step t is measured on problems it has not met before and its gradient is known already. <g, P> therefore teaches the editor how its earlier
             # rules changed this loss, without training one more network. Only the gradient is used, the value is zero.
-            x = (g * P).sum(1)
+            x = (g.detach() * P).sum(1)
             self.path.append(x - x.detach())
-        return l.detach(), g
+        return l, g
 
     def judge(self, P):
         return self.value(P, "judge", B=self.w.judge_B)

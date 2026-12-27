@@ -62,3 +62,21 @@ Found before any lineage was run, by the supervisor (R000007/F22) and by an inde
 - **Reading:** where larger steps help an untrained recipient, the end of the edit teaches smaller ones. Later gradients would have corrected part of what an earlier step did; a lesson that takes them as fixed does not know that. The losses along the way agree with the truth in size and sign.
 - **Limits:** one direction (step size) out of twelve; one kind of rule; the check was ended before 32 steps at 0.005.
 - **Decided by:** run e50, the same preparation without the end (`World.end = 0`), then f50 with half of the recipients untrained.
+
+## G9. All twelve numbers, and an exact lesson as a check (2026-12-27 11:30 UTC, `slopes12.py`, `slopes12c.py`)
+
+- **Untrained recipients, 16 steps, 64 cases:** the first-order lesson from the end has the opposite sign of the truth on all five numbers whose true slope is largest; the lesson along the way has the right sign on each.
+
+| Number | True, end | True, along the way | First order, end | First order, along | With curvature (step 0.5), end |
+|---|---|---|---|---|---|
+| step size | -0.035 +- 0.016 | -0.034 +- 0.008 | **+0.119 +- 0.081** | -0.016 +- 0.008 | -0.058 +- 0.061 |
+| power | -0.011 +- 0.010 | -0.007 +- 0.003 | **+0.026 +- 0.027** | -0.006 +- 0.003 | -0.023 +- 0.027 |
+| relative | +0.012 +- 0.009 | +0.010 +- 0.004 | **-0.050 +- 0.034** | +0.007 +- 0.003 | +0.022 +- 0.025 |
+| tilt | -0.010 +- 0.013 | -0.010 +- 0.003 | **+0.026 +- 0.018** | -0.005 +- 0.002 | -0.005 +- 0.013 |
+| cool | +0.013 +- 0.010 | +0.002 +- 0.002 | **-0.030 +- 0.023** | +0.002 +- 0.002 | -0.004 +- 0.021 |
+
+- **For recipients with 256 practice steps** no true slope can be told from zero with 64 cases (+-0.015 to 0.02).
+- **Exact lesson.** `recurse.Curved` gives the way back the curvature of the pupil's losses from two more gradients per step. Where slopes exist it equals paired differences to 9 digits (test), the first-order lesson is off. At the limits of a rule number, where AdamW starts, gradients jump and only a finite step means anything. On real recipients it repairs the signs of the first four numbers, which shows that the missing curvature is the cause; it is as noisy as its values and costs three times as many updates.
+- **What the wrong lesson was not alone in doing:** without it (e50) untrained recipients still end worse (0.833 to 0.836 after 128 steps; before practice 0.823). The editors of e50 move all recipients alike, whatever their age, towards more decay, warm-up and "relative", less tilt: right for networks or older recipients, harmful for untrained ones. They see the age (first sight -2.30 against -0.88) and do not use it yet.
+- **Half of the practice recipients untrained, as in the test (f50):** 0.823 to 0.829 after 64 steps against 0.828 to 0.833 (e50) and 0.831 to 0.840 (d50). Better each time, not yet better than the start.
+- **Running:** editing only, without the end (e100, g100): is practice on networks the other source?
