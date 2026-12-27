@@ -42,6 +42,7 @@ if __name__ == "__main__":
         loss["tuned AdamW"] = best
         out["after"][M] = {k: v.tolist() for k, v in loss.items()}
         RD.save(f"own_kind_{fam}_{name}", out)
-        for kind, s in (("weak", slice(0, 8)), ("able", slice(8, 16)), ("all", slice(0, 16))):
-            print(f"{M} steps, {kind} improvers, gain:", {k: round(float((before - v)[s].mean()), 4) for k, v in loss.items()}, "| better than tuned AdamW:", {p: test((best - loss[p])[s]) for p in prepared},
-                  *([f"| {prepared[1]} better than {prepared[0]}:", test((loss[prepared[0]] - loss[prepared[1]])[s])] if len(prepared) == 2 else []), round(time.time() - t0), "s", flush=True)
+        pair = lambda x: x.reshape(2, 8).mean(0)                                             # R000014: the same editor develops a weak and an able improver; over both it is one unit
+        for kind, s in (("weak", lambda x: x[:8]), ("able", lambda x: x[8:]), ("both, editors as units", pair)):
+            print(f"{M} steps, {kind} improvers, gain:", {k: round(float(s(before - v).mean()), 4) for k, v in loss.items()}, "| better than tuned AdamW:", {p: test(s(best - loss[p])) for p in prepared},
+                  *([f"| {prepared[1]} better than {prepared[0]}:", test(s(loss[prepared[0]] - loss[prepared[1]]))] if len(prepared) == 2 else []), round(time.time() - t0), "s", flush=True)

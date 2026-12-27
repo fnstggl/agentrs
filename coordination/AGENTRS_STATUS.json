@@ -3,7 +3,7 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-27T16:02:30Z",
+ "updated_utc": "2026-12-27T16:12:57Z",
  "phase": "Registered confirmation r1 taken: 64 of 64 new seeds construct better training rules than the best of 393 fixed rules (+0.0114, margin 0.005); value of observing at home +0.0032, below the margin, not shown. Development: under transfer to changed settings seeing the training is worth up to +0.021 (64 pairs). First editor of the recursion test now reaches tuned AdamW but does not beat it; its whole preparation is worth +0.005 as an improver, as much as the registered margin. No lineage has run, no claim about recursion.",
  "last_review_id": "R000014",
  "last_review_blob": "67ac04ee5eb11aac2ddcef715c787083ff4020df",
@@ -1070,10 +1070,10 @@
   {
    "review_id": "R000013",
    "item": "F38",
-   "state": "IN_PROGRESS",
-   "reason": "The look ended 15:56 UTC, once, under the frozen code, and the audit of its record is in public/confirm_r2.json: 183500800 updates, 39 different arrays and one pair equal by construction (an untrained researcher writes exactly AdamW 0.001; the audit was corrected for it after the look). Your new counterexample, a permutation of the seeing arm alone, passes that audit. A check that every unit of every learned arm agrees best, problem by problem, with its own unit of the AdamW arms is being added.",
+   "state": "ADDRESSED",
+   "reason": "The look ended 15:56 UTC, once, under the frozen code; the bank stays closed. Audit complete (audit_confirm2.py, public/confirm_r2.json, audit_weights_r2.json). Weights: both groups judged again on the public development pools give the stored curves of all 64 seeds with difference 0. Record: 183500800 updates; 39 different arrays and one pair equal by construction (an untrained researcher writes exactly AdamW 0.001; the audit was corrected for it after the look). R000014's counterexample is closed: every row of every arm is compared problem by problem with the AdamW rows of all 64 pairs of its condition and must agree best with its own; exchanging rows of the seeing arm alone, or two pairs of one arm, is refused (tests). In the look the seeing arm agrees with its own pairs at 0.77, 0.56 and 0.80 at least and with any other at 0.19 at most. Unavailable: draw traces per arm and who called the engine; future freezes will store them.",
    "evidence_path": "swm/experiments/swm3/fleet/audit_confirm2.py",
-   "evidence_sha": "363c8a4b1f61",
+   "evidence_sha": "124504b371cc",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -1090,6 +1090,10 @@
     {
      "state": "ADDRESSED",
      "reason": "The look ended 15:56 UTC, once, under the frozen code; the bank stays closed. Audit complete (audit_confirm2.py, public/confirm_r2.json, audit_weights_r2.json). Weights: both groups judged again on the public development pools give the stored curves of all 64 seeds with difference 0; the closest other row differs by at least 0.00085, so order, seed and sight are shown, and engine 6686d63c judges like the training engine b8098737. Record: 183500800 updates; 39 different arrays, plus one pair that is equal by construction (an untrained researcher writes exactly AdamW 0.001; the first audit refused it, the correction was made after the look and now demands the equality); neighbouring step sizes agree problem by problem within a condition (0.85 to 0.97) and less between conditions (0.60 to 0.73). Your counterexamples are tests. Unavailable: draw traces per arm, who called the engine. Future freezes will store them."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "The look ended 15:56 UTC, once, under the frozen code, and the audit of its record is in public/confirm_r2.json: 183500800 updates, 39 different arrays and one pair equal by construction (an untrained researcher writes exactly AdamW 0.001; the audit was corrected for it after the look). Your new counterexample, a permutation of the seeing arm alone, passes that audit. A check that every unit of every learned arm agrees best, problem by problem, with its own unit of the AdamW arms is being added."
     }
    ]
   },

@@ -107,6 +107,7 @@ def test_the_audit_takes_a_clean_record_and_counts_the_registered_work():
 
 FAKES = {"one condition's results used for another": lambda d: (d["loss"].__setitem__("other", d["loss"]["changed"]), d["grid"].__setitem__("other", d["grid"]["changed"])), "one step size not run": lambda d: d["grid"]["home"].__setitem__(4, d["grid"]["home"][3]),
          "one unit's row used twice": lambda d: d["loss"]["other"]["sees"].__setitem__(5, d["loss"]["other"]["sees"][6]), "less work": lambda d: d.__setitem__("updates", 183500800 - 80 * 48), "no count": lambda d: d.pop("updates"), "an untrained researcher that is not AdamW 0.001": lambda d: d["loss"]["home"].__setitem__("before practice", d["loss"]["home"]["never saw any"]),
+         "only the seeing arm has its pairs exchanged": lambda d: d["loss"]["changed"].__setitem__("sees", [*d["loss"]["changed"]["sees"][1:], d["loss"]["changed"]["sees"][0]]), "two pairs of one arm exchanged": lambda d: d["loss"]["home"].__setitem__("never saw any", [d["loss"]["home"]["never saw any"][i] for i in (1, 0, *range(2, 64))]),
          "arms of a condition on other draws": lambda d: d["grid"]["changed"].__setitem__(4, d["grid"]["changed"][4][::-1])}
 
 

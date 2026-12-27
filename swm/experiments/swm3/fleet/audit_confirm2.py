@@ -49,7 +49,18 @@ def records(d, m):
     inside = {c: r(d["grid"][c][3], d["grid"][c][4]) for c in W.CONDITIONS}
     between = {f"{a} / {b}": r(d["grid"][a][3], d["grid"][b][3]) for a, b in (("home", "changed"), ("home", "other"), ("changed", "other"))}
     need(min(inside.values()) > max(between.values()), "problems agree no better within a condition than between conditions")
-    return {"updates": d["updates"], "digests": marks, "the same by construction": "before practice = AdamW 0.001, in every condition", "agreement of AdamW 0.002 and 0.003 per problem": inside, "the same step size in two conditions": between,
+    # R000014/F38: pairs own their 480 problems, so row i of every arm must agree with row i of AdamW better than with the row of any other pair; exchanging rows of one arm alone shows here
+    pairs = {}
+    for c in W.CONDITIONS:
+        z = lambda x: (lambda y: (y - y.mean(1, keepdims=True)) / y.std(1, keepdims=True))(np.array(x, float))
+        known = z(d["grid"][c][3])
+        for a in (*W.ARMS, *(f"grid {x}" for x in W.GRID)):
+            k = (z(d["loss"][c][a] if a in W.ARMS else d["grid"][c][W.GRID.index(float(a[5:]))]) @ known.T) / known.shape[1]
+            off = np.where(np.eye(len(k)) > 0, -9, k).max(1)
+            need((k.argmax(1) == np.arange(len(k))).all(), f"{c}, {a}: rows {np.where(k.argmax(1) != np.arange(len(k)))[0][:5].tolist()} are on the problems of other pairs")
+            if a != "grid 0.002":
+                pairs[f"{c}: {a}"] = [round(float(np.diag(k).min()), 3), round(float(off.max()), 3)]
+    return {"updates": d["updates"], "digests": marks, "every row is on its own pair's problems": {"weakest agreement with its own pair, strongest with another (AdamW 0.002, over all arms)": [min(x for x, _ in pairs.values()), max(y for _, y in pairs.values())], "arms": pairs}, "the same by construction": "before practice = AdamW 0.001, in every condition", "agreement of AdamW 0.002 and 0.003 per problem": inside, "the same step size in two conditions": between,
             "unavailable": ["traces of depth, length, width, scales and minibatches per arm: not stored by the look; that arms of a condition share them rests on the code (names, not places, choose the draws) and on the agreement above",
                             "who called the judging engine and on which machine, beyond the digests in the record"]}
 
