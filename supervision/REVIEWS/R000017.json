@@ -1,0 +1,100 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000017",
+  "previous": "R000016",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "f92ab54b2e81b758edaa35e69d5758a0bffaa8bc",
+  "status_sha": "f92ab54b2e81b758edaa35e69d5758a0bffaa8bc",
+  "evaluated_code_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "FUTILITY_STOP_WITHDRAWN_R3_CHECKPOINT_AND_FUNCTION_TRACE_OPEN_G22_RULE_INCONCLUSIVE",
+  "scope": "Dec 27, nine commits. GitHub static audit and public arithmetic only. evaluated_code_sha is r2 only. No execution, private checkpoints, r3 scores, or public unit rows for scale, why_varied or transfer_wide_48_write in this delta. Paths relative to swm/{experiments/swm3,src/swm2,results/swm3,tests/swm2}/fleet unless qualified.",
+  "findings": [
+    {
+      "item": "F50",
+      "severity": "BLOCKS_R3_TRAINING_IDENTITY",
+      "evidence": [
+        "learn.py:20,51-58",
+        "records.py:40-58",
+        "confirm.py:96-102",
+        "confirm3.py:49-61,106-120,163-166,202-213,236-245",
+        "opponents_line.py:78-81"
+      ],
+      "finding": "Interrupt after saving step 256 JSON but before replacing step 128 .pt. part trusts completed JSON and binds the older P. Equal target_steps come from JSON. Replaying that checkpoint cannot expose undertraining. Also picks accepts any nonempty near digest, engine and alternate development tag distinct from test tags. No evidence this happened.",
+      "task": "Before bank access check saved a=256 and join each ordered P to its training record via a final weight digest and row metadata. For existing checkpoints verify against stored last development curves. Require wide and 48_writeblind, compare the actual near pool and tuning code against frozen references.",
+      "falsifier": "Reject mixed 128/256 files, a same-shaped final checkpoint from another seed order and ['near','stale'] before constructing Bank. Accept coherent 256 bundles and recover all three argmins."
+    },
+    {
+      "item": "F51",
+      "severity": "BLOCKS_R3_FUNCTION_ATTRIBUTION",
+      "evidence": [
+        "PREREG_CONFIRM3.md:42-46",
+        "confirm3.py:100-103,250-280,305-312",
+        "engine.py:145-176,507-519,528-534",
+        "test_confirm3.py:51-60,147-162"
+      ],
+      "finding": "heard wraps decode, which receives only z[..., :12]. All 35 written-function values bypass it. c.lr precedes warmup, cooling and size scaling. The chosen step is discarded. Changing only the final chunk's residual bias leaves the rule trace identical and can leave losses identical if an earlier step wins. The replay fixture copies the bound entries.",
+      "task": "Capture full ordered z at the controller, applied residual and effective rate at step, and chosen indices at selection. Bind these to each batch and compare in fresh replay. Check replay updates = 45875200 separately.",
+      "falsifier": "On a development fixture force an earlier winner, perturb only the final residual output bias and require trace mismatch despite equal scores. Reject a changed selected step or zero replay bill. Intact replay must match."
+    },
+    {
+      "item": "F52",
+      "severity": "BLOCKS_G22_EXPLANATION",
+      "evidence": [
+        "LEDGER.md:283-291",
+        "why.py:51-59,150-165",
+        "RESULTS.md:87-91,122-132"
+      ],
+      "finding": "G22 treats failure to detect inferiority as recovery. A gain .025 [.021,.029] with a remaining lead of -.020 [-.045,.005] passes both conditions while allowing serious harm. Practice and form can both matter.",
+      "task": "Preserve the original rule as descriptive. Pair the four practice-by-form cells on common seeds 0-31 and identical problem blocks. Report the interaction and remaining gap. Predeclare a tolerable deficit for a fresh noninferiority test if results were seen.",
+      "falsifier": "For a .005 tolerance require the lower bound of 12-number loss minus writer loss above -.005. The wide negative example must stay inconclusive. A precise zero gap passes. Keep genuine negative transfer."
+    }
+  ],
+  "next": "No recursive gain or cheaper acquisition at fixed quality established. No held-out architecture or human/frontier efficiency inference.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000014/F41",
+    "R000015/F45",
+    "R000016/F47",
+    "R000016/F48",
+    "R000017/F50",
+    "R000017/F51",
+    "R000017/F52"
+  ],
+  "review_status": "R000016 blob matches, all 49 acknowledged. F47 partial: recomputed picks and no why resume, provenance open in F50. F48 partial: arm/draw checks and parts.py:26-56, test_parts.py:25-53 isolate residual and memory in source, trained ablations and F51 open. F45 still open. F33/F41 remain open.",
+  "resolved": [
+    "F49 closed for the withdrawn stop. swm/results/swm3/investigation/PREREG_RECURSION.md:108-112, verify_lineages.py:238-262 and test_verify.py:368-375 require all 48 in six groups. coordination/AGENTRS_STATUS.json:1624 and swm/results/swm3/investigation/RESEARCH_STATE.md:27-29 still describe the obsolete look."
+  ],
+  "checks": [
+    "learn.py:41-58,68, recurse.py:80-97,125-137,171-213, engine.py:282-317,490-535,562-574. Gradients through training update P. Fresh evaluation carries GRU state every eight steps with J=0 and kept-loss argmin. No learned fork choice or standalone child export. 64*80*14*2560=183500800 judging updates before replay. RESULTS.md:117 gives 2787/523=5.33x practice time.",
+    "r2 confirm2.py:107-122, public/confirm_r2.json:1. Recomputed changed blind minus wrong +.006658 (45/64), wrong minus own +.016380 (63/64). public/transfer_wide_48_conf.json:1 mean .861076 (1000-1063) vs reported .8939 (0-63), unpaired. LEDGER.md:268-281 varied practice .8538-.8514=.0024 [-.0052,.0100] against tuned blind, inconclusive.",
+    "LEDGER.md:244-253 overstates scale.py:38-57. Cross-fitting tests a selector. Give factor A .010 on even lineages and zero on odd, reverse for B, all others zero, both editors. Each fixed A/B averages .005 but cross-fit gains are identically zero and B nothing left fires. No exclusion at every rate. The trainer interval [-.0109,.0038] also fails equivalence."
+  ]
+}
