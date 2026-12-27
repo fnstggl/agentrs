@@ -27,7 +27,7 @@ CLAIMS = {
     "9": {"question": "Does it generalize to structurally unfamiliar mathematical families?", "experiments": ["C1", "C4"], "margin": 0.1, "share": 0.8, "rule": "the practised learner beats the same learner before any practice by more than 0.1 on average over 24 unfamiliar kinds, and on at least 80 % of the kinds"},
     "10": {"question": "Does it transfer between independent environments?", "experiments": ["C5"], "margin": 0.05, "rule": "start from physics practice against fresh start with the same real-training experience, at 20 and at 360 problems, both above 0.05; and above a start from the same numbers in shuffled order"},
     "11": {"question": "Does simulated learning improve real AI research?", "experiments": ["C6"], "margin": 0.05, "rule": "cost until the goal in real training (log ratio): learner with physics practice cheaper than the same learner without, by more than 5 %"},
-    "12": {"question": "Can the system discover a training algorithm that reduces actual neural training cost?", "experiments": ["C6"], "margin": 0.05, "rule": "update rule built by the improver, chosen on practice problems, cheaper than the best of tuned gradient descent, momentum and AdamW (chosen on the same practice problems) by more than 5 % in multiplications"},
+    "12": {"question": "Can the system discover a training algorithm that reduces actual neural training cost?", "experiments": ["C6"], "margin": 0.05, "rule": "update rule built by the improver, chosen on practice problems, cheaper than the best of tuned gradient descent, momentum and AdamW, the last two also with a cosine schedule (chosen on the same practice problems), by more than 5 % in multiplications"},
     "13": {"question": "Can the system autonomously improve its own learner?", "experiments": ["C7"], "margin": 0.02, "rule": "learning rules written by the improver after its practice (without a person's help) for the learner that already has the learned law lower its error on unfamiliar mechanisms by more than 0.02"},
     "14": {"question": "Can it autonomously improve its own improvement procedure?", "experiments": ["C7"], "margin": 0.02, "rule": "third self-edited improver against an improver with fixed structure that practised with the same number of evaluations, on damaged versions of three kinds of learners never met before: better by more than 0.02, and better in each of the three lineages"},
     "15": {"question": "Do gains continue across successive generations?", "experiments": ["C7"], "margin": 0.0, "rule": "on the same problems each generation of the self-edited line better than the one before (first against the beginning, second against first, third against second), every interval above zero"},
@@ -355,9 +355,11 @@ def _12(c):
     z = rec("6.league")
     R_, pr = z["rows"], z["practice"]
     f = np.array([r["family"] for r in R_])
-    best = min(("sgd", "momentum", "adamw"), key=lambda k: pr[k])
+    from .rules import PLAIN
+    known = [k for k in PLAIN if k in pr]
+    best = min(known, key=lambda k: pr[k])
     l = lambda k: np.log([r[k] for r in R_])
-    g = {f"{k} against {b}": boot(l(b) - l(k), f) for k in ("found (improver)", "found (random search)") if k in R_[0] for b in ("sgd", "momentum", "adamw")}
+    g = {f"{k} against {b}": boot(l(b) - l(k), f) for k in ("found (improver)", "found (improver, nothing learned)", "found (random search)") if k in R_[0] for b in known}
     m = g[f"found (improver) against {best}"]
     return {"status": verdict(m, c["margin"]), "best": f"rule {z['chosen on practice'].get('found (improver)')} against tuned {best}: log cost ratio {fmt(m)} over {len(np.unique(f))} data/architecture pairs", "measured": {**g, "chosen": z["chosen on practice"]}}
 

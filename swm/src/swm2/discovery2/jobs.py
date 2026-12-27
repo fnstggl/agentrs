@@ -478,7 +478,7 @@ def traces(add):
     for f, s, i in (("longecho", "surprise", 12000), ("tripwire", "surprise", 12000), ("switchyard", "surprise", 12000), ("rootfinder", "dev", 12000)):
         add(f"TRACE.physical.{f}", "trace.physical", m, dict(split=s, family=f, first=i), needs=("E4.train.basis.s0",), reads=(f"P_{NET}.pkl",), experiment="TRACE", prio=20, mem=1, split="dev")
     for q in range(2):
-        add(f"TRACE.training.{q}", "trace.training", m, dict(name="dv0", which=q, rules="E8.trial.improver.training.0"), needs=("E7.problems.dev.0", "E6.train.all360.s0", "E8.trial.improver.training.0"), reads=("e7_dv0.pkl", "P_E6.all360.s0.pkl"), experiment="TRACE", prio=20, mem=1, split="dev")
+        add(f"TRACE.training.{q}", "trace.training", m, dict(name="dv0", which=q, rules="E8.trial.search_learn.tuned.0"), needs=("E7.problems.dev.0", "E6.train.all360.s0", "E8.trial.search_learn.tuned.0"), reads=("e7_dv0.pkl", "P_E6.all360.s0.pkl"), experiment="TRACE", prio=20, mem=1, split="dev")
     for t in ("echo", "training_res"):
         add(f"TRACE.rework.{t}", "trace.rework", IMP + ("trace", "learner"), dict(target=t, improvers=("I0", "E9.self1.s0", "E9.self3.s0", "E9.prac3.s0"), budget=60), needs=TPACK + ("E9.make.self3.s0", "E9.make.prac3.s0"), reads=("g_train.pkl", "g_fresh.pkl", "g_dev.pkl") + tuple(f"I_E9.{x}.s0.pkl" for x in ("self1", "self3", "prac3")), experiment="TRACE", prio=20, mem=1, split="dev")
 

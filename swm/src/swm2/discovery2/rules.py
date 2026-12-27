@@ -14,7 +14,8 @@ from . import targets as T
 from .rec import art, result
 from .transfer import CAP, LEVELS, TL, hit
 
-PLAIN = {"sgd": ("sgd", 0.0, M.CENTER["momentum"]), "momentum": ("momentum", 0.9, M.CENTER["momentum"]), "adamw": ("adamw", 0.9, M.CENTER["adamw"])}
+PLAIN = {"sgd": ("sgd", 0.0, M.CENTER["momentum"]), "momentum": ("momentum", 0.9, M.CENTER["momentum"]), "adamw": ("adamw", 0.9, M.CENTER["adamw"]),
+         "momentum cosine": ("momentum", 0.9, M.CENTER["momentum"]), "adamw cosine": ("adamw", 0.9, M.CENTER["adamw"])}             # a found rule may let its steps fall, so the usual ones may too
 
 
 def tup(p):
@@ -43,7 +44,7 @@ def race(name, problems, jobs, seeds=(1, 2), limit=None):
             for n in PLAIN:
                 kind, mom, ctr = PLAIN[n]
                 R = M.Rule(t, 8, kind, lr=ctr * 10 ** (1.25 * LEVELS) * ((1 - mom) if kind == "momentum" else 1), mom=mom)
-                _, rec = M.train(t, R, steps, s, every=M.MLWorld.K)
+                _, rec = M.train(t, R, steps, s, schedule=(lambda k: 0.5 + 0.5 * np.cos(np.pi * k / steps)) if n.endswith("cosine") else None, every=M.MLWorld.K)
                 Y.append(rec["val"].T), c.append(rec["cost"])
             f = np.arange(steps) / steps
             pace = np.stack([np.clip(T.run(q["pace"], [f, np.arange(steps) / 100.0], f.shape), 0, 100) for q in F.values()], 1).repeat(8, 1)
