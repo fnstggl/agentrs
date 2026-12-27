@@ -1,7 +1,8 @@
 """Writes results/swm3/investigation/public/: what an outsider needs to recompute the decided claims without the raw records (which stay out of git).
 
   claims.json        every claim with its result and the value of every unit (world or seed), and which records it rests on
-  <family>.jsonl     one line per registered record: digest of the raw file, commit, source digest, and the record itself with long lists of numbers replaced by n, mean and sd"""
+  <family>.jsonl     one line per registered record: number of starts of the job in the append-only worker logs (more than one must be explained in the registration), digest of the raw file, commit, source digest, and the record itself with long lists of numbers replaced by n, mean and sd"""
+import glob
 import hashlib
 import json
 import math
@@ -31,7 +32,21 @@ def compact(x):
     return round(x, 5) if isinstance(x, float) else x
 
 
+def launches():
+    """job -> times at which a worker started it, from the logs, which are only ever appended to; for jobs of the first workers, whose logs hold no starts, the ends."""
+    out, ends = {}, {}
+    for p in sorted(glob.glob(os.path.join(V.RUNS, "log*.txt"))):
+        for line in open(p, errors="replace"):
+            w = line.split()
+            if line.startswith("--- ") and len(w) == 3:
+                out.setdefault(w[2].replace(".", "_"), []).append(w[1])
+            elif line.startswith("finished ") and len(w) == 4:
+                ends.setdefault(w[1].replace(".", "_"), []).append(f"finished after {w[2]} s")
+    return {**ends, **out}
+
+
 def main():
+    starts = launches()
     os.makedirs(OUT, exist_ok=True)
     json.dump({k: {"execution": v["execution"], "result": v["result"], "numbers": v.get("numbers"), "why": v.get("why")} for k, v in V.status().items()}, open(os.path.join(OUT, "claims.json"), "w"), indent=0)
     for f, names in FAMILY.items():
@@ -42,7 +57,7 @@ def main():
         with open(os.path.join(OUT, f + ".jsonl"), "w") as g:
             for n in have:
                 raw = open(os.path.join(V.RUNS, n + ".json"), "rb").read()
-                g.write(json.dumps({"record": n, "sha256": hashlib.sha256(raw).hexdigest(), **compact(json.loads(raw))}, separators=(",", ":")) + "\n")
+                g.write(json.dumps({"record": n, "starts": starts.get(n, []), "sha256": hashlib.sha256(raw).hexdigest(), **compact(json.loads(raw))}, separators=(",", ":")) + "\n")
         print(f, "published", os.path.getsize(os.path.join(OUT, f + ".jsonl")) // 1024, "kB")
 
 

@@ -96,13 +96,14 @@ def judge(w, I, pairs, own, lib, least=0.2):
     return round(float(w.outcomes(np.array([[0, 0, 0, 0]]), U.apply(lib[k], a, w.n)[None])["gain"][0]), 4)
 
 
-def alternate(w, I, many, seed=0):
-    """Conventional search over pairs at a given number of candidates: from a random pair change one half at a time to the best choice, start again when nothing improves."""
-    ok, r, got, spent = K.allowed(w.library), S.rng("alternate", seed, len(I), many), [], 0
+def alternate(w, I, many, seed=0, clock=np.inf):
+    """Conventional search over pairs at a given number of candidates or CPU seconds: from a random pair change one half at a time to the best choice, start again when nothing improves."""
+    ok, r, got, spent, t0 = K.allowed(w.library), S.rng("alternate", seed, len(I)), [], 0, time.process_time()
+    on = lambda: spent < many and time.process_time() - t0 < clock
     P_, Q_ = np.nonzero(ok)
-    while spent < many:
+    while on():
         c, last = int(r.integers(len(I))), -np.inf
-        while spent < many:
+        while on():
             a = (np.full(len(P_), c), P_, Q_)                                                # best use of this inner computation
             v = K.exact(w, 0, I, a)
             j = int(np.argmax(v))
@@ -118,13 +119,15 @@ def alternate(w, I, many, seed=0):
     return tuple(z[:, k].astype(int) for k in range(3)), z[:, 3]
 
 
-def alone(seed=0, sizes=(16, 48, 96), n=48, count=24, steps=3500, rank=128, many=(256, 1024, 4096), full=(24, 24, 8), kind="nest2", noise=0.2, least=0.2):
+def alone(seed=0, sizes=(16, 48, 96), n=48, count=24, steps=5000, rank=384, many=(256, 1024, 4096), full=(24, 24, 8), kind="nest2", noise=0.2, least=0.2):
     """One lasting memory that grows (mechanisms of the examination half of the stock), many tasks per size. The learner makes its memory searchable by practising on it alone; no task is
     needed for that. Every arm proposes pairs, the learner's own exact error chooses among them, independent rows judge the choice.
       full       all pairs (the first ``full`` tasks of a size)
       filters    network trained from new weights on this memory;   grown: the network of the smaller memory, with new heads, a third of the practice
       other      filters of a memory with other computations (same number and shapes of heads): what is known must be about this memory
-      random, alternate      conventional proposals with the largest number of candidates of the filters; ``time``: random pairs for the CPU time the filters needed
+      random, alternate      conventional proposals with the largest number of candidates of the filters
+      random time, alternate time, screen time    the same and the screening rule (inner computations in the order of their best single operation, every outer one on each)
+                 for the CPU time that the filters needed: the rivals that count
       screen     best 8 inner computations by single operations, then every outer one"""
     out, t0, old = {}, time.time(), None
     stock = P.pick(1, ("alone", seed), 10 ** 6)                                              # the whole examination half in the order of this seed
@@ -145,7 +148,7 @@ def alone(seed=0, sizes=(16, 48, 96), n=48, count=24, steps=3500, rank=128, many
             meta[a], nets[a] = {"practice_cpu_s": round(time.process_time() - t, 1), "learning": h}, net.eval()
             torch.save({"state": net.state_dict(), "cfg": net.cfg}, f"{M.ART}/filters_{a}_{size}_{seed}.pt")
         old = nets.get("grown", nets["filters"])
-        names = [f"{a} {m}" for a in nets for m in many] + ["random", "alternate", "time", "screen", "full"]
+        names = [f"{a} {m}" for a in nets for m in many] + ["random", "alternate", "random time", "alternate time", "screen time", "screen", "full"]
         R = {a: {"gain": [], "own": [], "cost": [], "cpu_s": []} for a in names}
 
         def note(a, w, I, pairs, own, c0, t):
@@ -173,11 +176,20 @@ def alone(seed=0, sizes=(16, 48, 96), n=48, count=24, steps=3500, rank=128, many
                 j = int(np.argmax(v))
                 got.append((*[int(x[j]) for x in pr], v[j]))
             z = np.array(got)
-            note("time", w, I, tuple(z[:, k].astype(int) for k in range(3)), z[:, 3], c0, t)
-            for a in ("screen", "full")[:1 + (q < nf)]:
+            note("random time", w, I, tuple(z[:, k].astype(int) for k in range(3)), z[:, 3], c0, t)
+            c0, t = w.cost["candidates"], time.process_time()
+            pr, v = alternate(w, I, np.inf, seed, spent)
+            note("alternate time", w, I, pr, v, c0, t)
+            for a in ("screen time", "screen", "full")[:2 + (q < nf)]:
                 c0, t = w.cost["candidates"], time.process_time()
                 ix = np.arange(len(I)) if a == "full" else np.argsort(-K.screen(w, 0, I), kind="stable")[:8]
-                g, what = w.outer(0, I[ix])
+                if a == "screen time":
+                    ix, g, what, k = np.argsort(-K.screen(w, 0, I), kind="stable"), np.zeros(0), [], 0
+                    while k < len(ix) and (k == 0 or time.process_time() - t < spent):
+                        u, x = w.outer(0, I[ix[k:k + 32]])
+                        g, what, k = np.r_[g, u], what + x, k + 32
+                else:
+                    g, what = w.outer(0, I[ix])
                 j = int(np.argmax(g))
                 k, slot, rest = what[j]
                 pl = next(z for z, x in enumerate(K.PLACES) if x[:len(rest)] == tuple(int(v) for v in rest) and K.allowed(lib)[z, K.heads(lib).index((k, slot))])

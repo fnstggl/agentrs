@@ -54,7 +54,7 @@ An independent check of the code (`VERIFICATION.md`, V1) and development worlds 
 
 ## Amendment 2 (2026-12-27 09:15 UTC): restart on faster code, nothing else
 
-World 1001 had been running for 30 minutes on commit f756614f0 when the search was made about twice as fast (single precision inside the pair search, independent rows no longer touched while searching; the chosen candidate is computed exactly as before). The run was stopped before it wrote a record, and all twelve worlds start again on one new commit. **Disclosure:** the log had already shown the mean losses of most arms of world 1001. They led to no change of arms, cells, thresholds, claims or number of worlds.
+World 1001 had been running for 30 minutes on commit f756614f0 when the search was made about twice as fast (single precision inside the pair search, independent rows no longer touched while searching; the chosen candidate is computed exactly as before). The run was stopped before it wrote a record, and all twelve worlds start again on one new commit. **Disclosure:** the log had already shown the mean losses of most arms of world 1001. They led to no change of arms, cells, thresholds, claims or number of worlds. (Added 10:50 UTC: at 09:32 UTC I saw a few log lines of world 1001 once more, of the second run, while looking for its progress. Nothing was changed after that either; amendment 3 rests on the generator alone. The job is exported with both of its starts.)
 
 Check on development world 0: all arms, candidates, removals and the accumulation curve are identical to the old code to every printed digit, except the memory `unrelated` (ties between equally good computations on tasks without anything to find are broken by rounding): 0.10 / 0.50 before, -0.01 / 0.45 after.
 
