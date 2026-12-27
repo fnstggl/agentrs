@@ -276,7 +276,7 @@ The full search keeps its quality and pays with the square of the memory; every 
 - **Limit:** one world, so differences of one or two points are not established. The lead of the memory (16 against 4) is large.
 - **Consequence:** no learned order in further work. The pool version of self-made operations (`forms.live`) goes through all open tasks once a day, which is that simple rule.
 
-## V24. Buying information with real outcomes: the old credit rule never tries anything, the new one does (2026-12-27 13:46 UTC, development, one training seed)
+## V24. Buying information with real outcomes: the old credit rule never tries anything, the new one does (2026-12-27 13:43 UTC, development, one training seed)
 
 - **Setting** (`buy.py`): a trial costs a unit and brings no gain of its own; all outcomes are measured losses of really generated specialists on real tables and generated mechanisms.
 - **Seen**, mean log loss against no inputs, 768 development problems: rule 7 with full returns -0.054 (5 trials and 1.2 purchases per problem); the same crediting the next state only -0.038 (0.3 trials); exchanged outcomes -0.028; old rule, where the head that explores also decides, -0.026 (0.1 trials); buying three groups blind -0.034; best of 68 fixed plans -0.060 (all six trials, then the best group).

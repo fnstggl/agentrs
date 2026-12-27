@@ -87,6 +87,16 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
         for a, v in {"full7": (0.1, 0.1), "noclue7": (0.70, 0.71), "myopic7": (0.71, 0.71), "shuffled7": (1.3, 1.3), "noclue": (1.15, 1.15)}.items():
             t = {k: {"loss": q, "per_problem": n(q, 600)} for k, q in (("learned", v[0]), ("explorer", v[1]), ("myopic_exact", 0.7), ("fixed_peek", 0.7))}
             json.dump({"made_by": "v1", "arm": a, "seed": s, "train": {"rounds": 250}, "trained": t}, open(d / f"twins_{a}_{s}.json", "w"))
+    for s in V.FORMS_SEEDS:
+        lv, e = lambda *v: dict(zip(V.FORMS_LEVELS, v)), lambda c: {f"{k} {z}": n(v, 24) for k, v in c.items() for z in (24, 48)}
+        new = lambda v: {"new 2": v, "new 3": v}
+        X = {a: e(lv(*v) | new(w)) for a, (*v, w) in {"build": (-2.9, -2.8, -2.7, -1.5), "unrevised": (-2.8, -2.4, -1.9, -1.2), "keep": (-2.8, 0.1, 0.1, 0.1), "foreign": (-2.5, 0.2, 0.2, 0.3), "surface": (-1.6, 0.1, 0.1, 0.1),
+                                                      "conventional": (-1.3, 0.0, 0.0, 0.0), "network": (-0.3, 0.0, 0.0, 0.0), "flat": (-2.5, -0.4, 0.2, 0.0), "true": (-2.9, -2.9, -2.9, -2.9)}.items()}
+        X |= {"day 0": e(lv(-2.8, 0.1, 0.1)), "day 1": e(lv(-2.9, -2.7, 0.0)), "day 2": e(lv(-2.9, -2.8, -2.7))}
+        far = {f"{w}, level {g}, {z} tasks": {"gain": n(v[g - 1], 24)} for w, v in {"nothing": (-2.5, 0.1, 0.1), "day 0": (-2.5, -2.4, 0.1), "day 1": (-2.5, -2.4, -2.0), "day 2": (-2.5, -2.4, -2.1), "foreign": (-2.4, 0.1, 0.2)}.items()
+               for g in (1, 2, 3) for z in (8, 16)}
+        json.dump({"made_by": "v1", "seed": s, "tasks": 124, "exam": X, "further": far, "lives": {"build": [{"explained_by_kind": {"-1": 0}}], "exchanged": [{"explained": 0}]}}, open(d / f"forming_pool_{s}.json", "w"))
+        json.dump({"made_by": "v1", "seed": s, "exam": {a: e(lv(-2.6, 0.2, 0.2)) for a in ("recursive", "ancestor", "true")}}, open(d / f"forming_flat_{s}.json", "w"))
     for s in V.BUY_SEEDS:
         for a, v in {"full": -0.055, "myopic": -0.035, "shuffled": -0.03}.items():
             e = {p: {w: {"per_problem": [round(q + 0.03 * r.normal(), 5) for _ in range(192)]} for w, q in (("learned", v), ("best_plan", -0.06), ("buy3_blind", -0.035), ("looker", -0.025))} for p in V.BUY_PARTS}
@@ -344,6 +354,34 @@ def test_delayed_value_claims_refuse_a_gambler_a_short_run_and_a_mixed_record(ru
         bet = json.load(open(runs / f"twins_noclue_{s}.json"))["trained"]["learned"]
         S = change(runs, lambda d: d["trained"].update(learned=bet), f"twins_noclue{V.RULE}_{s}")
     assert S[k + "does not gamble when the sign is missing"]["result"] == "UNSUPPORTED" and S[k + "one head for exploring and deciding gambles"]["result"] == "UNSUPPORTED"
+
+
+@pytest.mark.skipif(bool(os.environ.get("AGENTRS_REAL_RECORDS")), reason="invented records")
+def test_claims_on_own_operations_catch_learners_that_only_seem_to_build(runs):
+    k = "own operations: "
+    S = V.status(str(runs))
+    assert all(S[n]["result"] == "SUPPORTED" for n in S if n.startswith(k)), {n: S[n] for n in S if n.startswith(k)}
+
+    def everywhere(f, name="forming_pool"):
+        for s in V.FORMS_SEEDS:
+            S = change(runs, f, f"{name}_{s}")
+        invent(runs)
+        return S
+    S = everywhere(lambda d: d["exam"].update(build=d["exam"]["keep"]))                      # keeps what it finds but never builds on it
+    assert S[k + "later levels need them"]["result"] == S[k + "serve combinations never practised"]["result"] == "UNSUPPORTED"
+    S = everywhere(lambda d: d["exam"].update({"day 2": d["exam"]["day 1"]}))                # one improvement, then none: net gain is not repeated gain (R000010/F30)
+    assert S[k + "every day makes a better learner"]["result"] == "UNSUPPORTED" and S[k + "later levels need them"]["result"] == "SUPPORTED"
+    S = everywhere(lambda d: d["exam"].update(flat=d["exam"]["build"]))                      # a rival that learns whole operations is as good
+    assert S[k + "later levels need them"]["result"] == "UNSUPPORTED"
+    S = everywhere(lambda d: d["further"].update({a.replace("day 1", "foreign"): v for a, v in d["further"].items() if a.startswith("day 1")}))      # any memory would do
+    assert S[k + "later learners find new functions from fewer tasks"]["result"] == "UNSUPPORTED"
+    S = everywhere(lambda d: d["exam"].update(ancestor={c: [v + 2 for v in g] for c, g in d["exam"]["ancestor"].items()}), "forming_flat")            # a gain where none is possible
+    assert S[k + "nothing to gain without reusable functions"]["result"] == "UNSUPPORTED"
+    S = everywhere(lambda d: d["lives"]["exchanged"][-1].update(explained=30))               # explains answers that mean nothing
+    assert S[k + "nothing is made of nothing"]["result"] == "UNSUPPORTED"
+    copy = json.load(open(runs / "forming_pool_1001.json"))
+    S = change(runs, lambda d: d.update({x: v for x, v in copy.items() if x != "seed"}), "forming_pool_1002")
+    assert S[k + "later levels need them"]["execution"] == "CONTAMINATED"
 
 
 @pytest.mark.skipif(bool(os.environ.get("AGENTRS_REAL_RECORDS")), reason="invented records")

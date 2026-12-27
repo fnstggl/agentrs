@@ -669,6 +669,75 @@ def claim_credit(kind):
     return f
 
 
+# ---- operations made by the learner itself (PREREG_FORMS.md). Unit: a world with hidden functions, tasks and exam problems of its own.
+FORMS_SEEDS, FORMS_LEVELS, FORMS_EACH = (1001, 1002, 1003, 1004, 1005, 1006), ("level 1", "level 2", "level 3"), 24
+RIVALS = ("keep", "foreign", "surface", "conventional", "network", "flat")
+
+
+def forms(runs, seeds, name="forming_pool"):
+    ds = [load(runs, f"{name}_{s}") for s in seeds]
+    one_version(ds, "forms")
+    for d, s in zip(ds, seeds):
+        if d["seed"] != s:
+            raise Contaminated(f"forms {s}: record of world {d['seed']}")
+    if len({json.dumps(d["exam"]["true"], sort_keys=True) for d in ds}) != len(seeds):
+        raise Contaminated("one world under two numbers")
+    return ds
+
+
+def _gain(x, arm, cells, rows="48"):
+    """Mean log loss of an arm over cells, from the single problems."""
+    if arm not in x["exam"]:
+        raise Missing(f"{x['seed']}: {arm}")
+    return float(np.mean([numbers(x["exam"][arm][f"{c} {rows}"], f"{x['seed']} {arm} {c}", FORMS_EACH).mean() for c in cells]))
+
+
+def claim_forms(kind):
+    def f(runs, seeds=FORMS_SEEDS):
+        if kind == "no reuse":                                                               # negative control: worlds in which nothing found earlier can help
+            d = [_gain(x, "ancestor", FORMS_LEVELS[1:]) - _gain(x, "recursive", FORMS_LEVELS[1:]) for x in forms(runs, seeds, "forming_flat")]
+            _, s = verdict(d, 0.0)
+            return ("SUPPORTED" if s["high"] < MARGIN["memory"] else "UNSUPPORTED" if s["low"] >= MARGIN["memory"] else "INCONCLUSIVE"), s
+        d = []
+        for x in forms(runs, seeds):
+            if kind in ("levels", "combinations"):                                           # against the best rival of this world, on the cell where the lead is smallest
+                cells = FORMS_LEVELS[1:] if kind == "levels" else ("new 2", "new 3")
+                d.append(min(_gain(x, r, [c]) - _gain(x, "build", [c]) for c in cells for r in RIVALS))
+            elif kind == "days":                                                             # three learners frozen on three evenings, same problems; the smallest step counts
+                g = [_gain(x, a, FORMS_LEVELS) for a in ("surface", "day 0", "day 1")]
+                g.append(_gain(x, "day 2" if "day 2" in x["exam"] else "build", FORMS_LEVELS))
+                d.append(min(a - b for a, b in zip(g, g[1:])))
+            elif kind == "revision":
+                c = (*FORMS_LEVELS, "new 2", "new 3")
+                d.append(_gain(x, "unrevised", c) - _gain(x, "build", c))
+            else:
+                z = lambda who, level: float(np.mean([numbers(x["further"][f"{who}, level {level}, {n} tasks"]["gain"], f"{x['seed']} further {who}", FORMS_EACH).mean() for n in (8, 16)]))
+                last = max((k.split(",")[0] for k in x["further"] if k.startswith("day")), key=lambda k: int(k.split()[1]))
+                if last == "day 0":
+                    raise Missing(f"{x['seed']}: no learner of a later day")
+                if kind == "faster":                                                         # new functions of old computations, from 8 and 16 tasks
+                    d.append(min(z(w, 3) for w in ("nothing", "day 0", "foreign")) - z(last, 3))
+                elif kind == "harmless":                                                     # new functions of plain inputs: nothing earlier helps, it must not hurt
+                    d.append(z(last, 1) - z("nothing", 1))
+        if kind == "harmless":
+            _, s = verdict(d, 0.0)
+            return ("SUPPORTED" if s["high"] < MARGIN["memory"] else "UNSUPPORTED" if s["low"] >= MARGIN["memory"] else "INCONCLUSIVE"), s
+        return verdict(d, 0.1 if kind == "revision" else MARGIN["memory"])
+    return f
+
+
+def claim_silence(runs, seeds=FORMS_SEEDS):
+    """Nothing is made of nothing: no task without a function is explained, and exchanged answers leave no operation. Counted over all worlds; one-sided 95% bound of the rate below 10%."""
+    from scipy import stats
+    k = n = 0
+    for x in forms(runs, seeds):
+        e = x["lives"]["exchanged"][-1]
+        k += x["lives"]["build"][-1]["explained_by_kind"]["-1"] + e["explained"]
+        n += 8 + x["tasks"]
+    high = float(stats.beta.ppf(0.95, k + 1, n - k)) if k < n else 1.0
+    return ("SUPPORTED" if high < 0.1 else "UNSUPPORTED"), {"explained": k, "tasks": n, "high": round(high, 4), "units": len(seeds)}
+
+
 # ---- real purchases of information (PREREG_BUY.md). Units: training seeds, and sources of problems (a real table, a family of mechanisms) averaged over seeds; a claim needs both.
 # Problems from one table are not independent of each other (R000012/F37).
 BUY_SEEDS, BUY_PARTS, BUY_EACH = (1, 2, 3, 4, 5, 6), ("known", "tables", "mech", "newmech"), 192
@@ -806,6 +875,10 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "self-editing: the experienced descendant also learns unfamiliar targets better": claim_edits("I0", "carried 3", AWAY), "self-editing: it does no harm on any unfamiliar target": claim_edits("I0", "carried 3", AWAY, harmless=True),
             "delayed value: learned plan beats the best one-step plan": claim_credit("plan"), "delayed value: does not gamble when the sign is missing": claim_credit("careful"),
             "delayed value: needs complete returns": claim_credit("horizon"), "delayed value: one head for exploring and deciding gambles": claim_credit("roles"), "delayed value: needs true outcomes": claim_credit("outcomes"),
+            "own operations: later levels need them": claim_forms("levels"), "own operations: serve combinations never practised": claim_forms("combinations"),
+            "own operations: every day makes a better learner": claim_forms("days"), "own operations: later learners find new functions from fewer tasks": claim_forms("faster"),
+            "own operations: no harm where nothing earlier helps": claim_forms("harmless"), "own operations: nothing to gain without reusable functions": claim_forms("no reuse"),
+            "own operations: revising old ones by later evidence helps": claim_forms("revision"), "own operations: nothing is made of nothing": claim_silence,
             "buying information: later returns teach it to try first": claim_buy("myopic"), "buying information: the outcomes must be true": claim_buy("shuffled"),
             "buying information: beats plans without trials": claim_buy("blind"), "buying information: as good as the best fixed plan with trials": claim_buy("equal"),
             "buying information: better than the best fixed plan with trials": claim_buy("better"),

@@ -225,6 +225,7 @@ def pool(seed=0, levels=3, count=36, each=24, steps=1500, k=(8, 16)):
             for a, q in who.items():
                 z = out["further"][f"{a}, level {g}, {n} tasks"] = further(q, seed, g, hidden, n, each, f"{a}-{g}-{n}")
                 say("further", a, "level", g, n, "tasks", z["found"], round(float(np.mean(z["gain"])), 2), z["cpu_s"])
+    out["memory"] = {"programs": [str(q) for q in end["build"].programs], "operations": {a: np.round(f.W, 4).tolist() for a, f in end["build"].ops.items()}}      # for recounting by somebody else
     out["wall_s"] = round(time.time() - t0)
     M.save(f"forming_pool_{seed}", out)
 
