@@ -133,6 +133,13 @@ def define(add):
                 add(f"E17.exam.{sp}.{f}", "known.exam", (*M, "ceiling", "newkinds", "known"), dict(family=f, split=sp, first=12000 if sp == "train" else d["first"], nets=nets), needs=("E4.train.kernel.s0", "E4.train.gp_raw", "E15.train.fields.s0"), reads=tuple(f"P_{t}.pkl" for t in nets.values()),
                     experiment="E17", prio=2, mem=1, split="dev" if sp == "train" else "confirm")
 
+        # E15.more (written after E15 and E16 had ended undecided with +0.12 [-0.004, 0.23] and +0.16 [-0.04, 0.35]): the same two comparisons, same rules, on new worlds of the 24 kinds of the first confirmation, judged on these alone.
+        arms = {"full": {f"s{s}": f"E4.kernel.s{s}" for s in range(3)}, "fields": {f"s{s}": f"E15.fields.s{s}" for s in range(3)}, "numbers": {f"s{s}": f"E16.numbers.s{s}" for s in range(3)}, "raw": {"s0": "E4.gp_raw"}}
+        for f in labs.families("confirm"):
+            for a, T in arms.items():
+                add(f"E15.more.{a}.{f}", "fields.exam", (*M, "ceiling", "newkinds", "fields"), dict(family=f, nets=T, first=40000, split="confirm", n=6), needs=tuple({"E15": "E15.train.", "E16": "E16.make."}.get(t[:3], "E4.train.") + t.split(".", 1)[1] for t in T.values()),
+                    reads=tuple(f"P_{t}.pkl" for t in T.values()), experiment="E15", prio=4, mem=1, split="confirm")
+
 
 def main():
     from . import audit
