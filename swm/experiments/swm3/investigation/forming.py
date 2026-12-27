@@ -67,13 +67,21 @@ def combined(w, m, least=0.1):
         G = F.ground(X[:, :n], y[:n])
         zero, best = float(((G[1] / np.diag(G[0])) ** 2).mean()), (np.inf, None)
         P = F.pairs(tags, True)
+        inner = P >= F.D
         for k in names:
-            e = F.ones(*G, F.U.std(m.fixed[k](Q[P[:, 0]], Q[P[:, 1]]), n), y[:n])
-            j = int(e.argmin())
-            if e[j] < best[0]:
-                best = (float(e[j]), (k, tags[P[j, 0]], tags[P[j, 1]]))
+            for s in (1, -1):                                                                # the sign of a stored computation is an accident of how it was found
+                S_ = np.where(inner, s, 1)
+                q = np.arange(len(P)) if s == 1 else np.flatnonzero(inner.any(1))
+                if not len(q):
+                    continue
+                e = F.ones(*G, F.U.std(m.fixed[k](S_[q, :1] * Q[P[q, 0]], S_[q, 1:] * Q[P[q, 1]]), n), y[:n])
+                j = int(e.argmin())
+                if e[j] < best[0]:
+                    best = (float(e[j]), (k, *P[q[j]], *S_[q[j]]))
         if best[1] and np.log(zero / best[0]) > least:
-            c = F.U.apply(best[1], X, n)
+            k, a, b, u, v = best[1]
+            A = np.concatenate([X, m.values(X)[0][F.D:]]) if max(a, b) >= F.D else X
+            c = F.U.std(m.fixed[k](u * A[a], v * A[b]), n)
             K = 100.0 + 3.0 * X[:, :n].T @ X + F.RHO * np.outer(c[:n], c)
             p = np.linalg.solve(K[:, :n] + np.eye(n), y[:n]) @ K
             out.append(((p - y)[n:] ** 2).mean() / w.loss()[i])
@@ -128,9 +136,10 @@ def run(seed=0, levels=3, count=48, each=24, flat=False, rivals=True, steps=1500
 
 # ---------------------------------------------------------------- one unsorted pool: nobody says what can be solved when
 def mixture(seed, W, count, once=8, noise=8):
-    """Tasks of all levels, tasks whose function hardly ever comes back, tasks without any function; in random order. -> [(X, y)], kind of every task (for the record only)"""
+    """Tasks of all levels, tasks whose function never comes back, tasks without any function; in random order. -> [(X, y)], kind of every task (for the record only)"""
     T, kind = [], []
-    for key, M_, n, share, k in [*[(("stage", seed, g), x, count, 1.0, g + 1) for g, x in enumerate(W)], (("once", seed), F.unknown(f"x{seed}_", (seed, "once"), once), once, 1.0, 0), (("noise", seed), W[0], noise, 0.0, -1)]:
+    alone = F.unknown(f"x{seed}_", (seed, "once"), once)
+    for key, M_, n, share, k in [*[(("stage", seed, g), x, count, 1.0, g + 1) for g, x in enumerate(W)], *[(("once", seed, i), [t], 1, 1.0, 0) for i, t in enumerate(alone)], (("noise", seed), W[0], noise, 0.0, -1)]:
         w = F.world(key, n, 128, M_, share=share)
         T += [(w.Z[i, :F.D, :w.n].copy(), w.y[i, :w.n].copy()) for i in range(n)]
         kind += [k] * n
@@ -139,10 +148,12 @@ def mixture(seed, W, count, once=8, noise=8):
 
 
 class Snap:
-    """A learner frozen at the end of a day: its operations as they were then and the computations it had."""
+    """A learner frozen at the end of a day: its operations as they were then and the computations it had, given ``material`` included."""
 
-    def __init__(self, m=None, programs=(), names=()):
-        self.ops, self.programs = (dict(m.fixed), list(m.known_programs)) if m else ({k: F.V.LEARNED[k] for k in names}, list(programs))
+    def __init__(self, m=None, programs=(), material=()):
+        self.programs = [*material, *[q for q in (m.known_programs if m else programs) if q not in material]]
+        own = dict(m.fixed) if m else {}
+        self.ops = {k: own.get(k, F.V.LEARNED[k]) for k in sorted(set(own) | set().union(set(), *[ops(q) for q in self.programs]))}
 
     def __enter__(self):
         F.V.LEARNED.update(self.ops)
@@ -151,35 +162,44 @@ class Snap:
     def __exit__(self, *_):
         pass
 
+    def learner(self, name="f"):
+        m = F.Forms(name=name)
+        m.fixed, m.old = dict(self.ops), [q for q in self.programs if F.U.size(q)[0] < 4]
+        return m
+
     def answer(self, w, _=None):
         """One procedure for every kind of task: any own operation on inputs and stored computations at all places, chosen by leave-one-out error. What was found whole is among them."""
-        with self as P:
-            m = F.Forms()
-            m.fixed, m.old = dict(self.ops), [q for q in P if F.U.size(q)[0] < 4]
-            return combined(w, m)
+        with self:
+            return combined(w, self.learner())
+
+    def digest(self):
+        import hashlib
+        u = F._probe()
+        return hashlib.sha256(repr([str(q) for q in self.programs]).encode() + b"".join(k.encode() + np.round(f(u[0], u[1]), 6).tobytes() for k, f in self.ops.items())).hexdigest()[:16]
 
 
 def further(snap, seed, level, hidden, k, each, tag):
-    """What a frozen learner makes of ``k`` new tasks with NEW functions: one stage of learning, then the exam. -> how well every function was found, loss, CPU seconds"""
+    """What a frozen learner makes of ``k`` new tasks with NEW functions: one stage of learning (``forms.learn``), then the exam. -> how well every function was found, loss, CPU seconds"""
     t = time.process_time()
     with snap as P:
-        m = F.Forms(name=f"further-{tag}-{seed}_")
-        m.fixed, m.old = dict(snap.ops), [q for q in P if F.U.size(q)[0] < 4]
+        m = snap.learner(f"further-{tag}-{seed}_")
         F.learn(m, F.world(("further", seed, level), k, 128, hidden))
         new = m.advance()
-        after = Snap(programs=[*P, *[q for q in new if q not in P]], names={*snap.ops, *set().union(set(), *[ops(q) for q in new])})
+        after = Snap(programs=[*P, *new])
+        after.ops |= dict(snap.ops)                                                          # operations without a computation of their own stay known
     g = after.answer(F.world(("further exam", seed, level), each, 48, hidden))
     return {"found": F.found(new, hidden), "gain": np.round(g, 4).tolist(), "cpu_s": round(time.process_time() - t, 1)}
 
 
-def pool(seed=0, levels=3, count=36, each=24, steps=1500, k=(8, 16)):
-    t0, W = time.time(), F.ladder(seed, levels)
+def pool(seed=0, levels=3, count=36, each=24, steps=1500, k=(8, 16), flat=False):
+    """``flat``: a world in which the inner functions of the later levels occur nowhere else (negative control); only the learner that builds and the one that does not."""
+    t0, W = time.time(), F.ladder(seed, levels, flat=flat)
     T, kind = mixture(seed, W, count)
-    out = {"seed": seed, "count": count, "tasks": len(T), "lives": {}, "exam": {}, "further": {}}
+    out = {"seed": seed, "flat": flat, "count": count, "tasks": len(T), "lives": {}, "exam": {}, "further": {}, "memories": {}}
     say = lambda *a: print("pool", seed, *a, round(time.time() - t0), "s", flush=True)
     other = [t for x in F.ladder((seed, "other"), 2) for t in x]                             # as many true computations as two days bring, from another world
     r = F.S.rng("forming", "exchange", seed)
-    lives = {"build": {}, "keep": dict(build=False), "unrevised": dict(retune=False), "foreign": dict(build=False, material=other), "exchanged": {}}
+    lives = {"build": {}, "keep": dict(build=False)} | ({} if flat else {"unrevised": dict(retune=False), "foreign": dict(build=False, material=other[:4]), "exchanged": {}})
     end, snaps = {}, []
     for a, kw in lives.items():
         t, days = time.process_time(), []
@@ -190,44 +210,50 @@ def pool(seed=0, levels=3, count=36, each=24, steps=1500, k=(8, 16)):
             if a == "build":
                 snaps.append(Snap(m))
             say(a, "day", len(days) - 1, {x: days[-1][x] for x in ("open", "new", "programs", "explained_by_kind")})
-        m = F.live([(X, r.permutation(y)) for X, y in T] if a == "exchanged" else T, f"pool-{a}{seed}_", watch=watch, **kw)
-        out["lives"][a], end[a] = days, Snap(m)
-    X, Y_ = [np.stack(z) for z in zip(*T)]
-
-    class All:                                                                               # the pool as the network reads it: the same rows and labels, nothing else
-        Z, y, n = np.concatenate([X, X[:, :1]], 1), Y_, 128
-    t = time.process_time()
-    net = F.network([All], steps, seed=seed)
-    out["network"], t, fl = {"taken_at": net.taken, "cpu_s": round(time.process_time() - t, 1)}, time.process_time(), F.Flat()
-    for i, (x, y) in enumerate(T):
-        fl.meet(x, y)
-        if i % 32 == 31:
-            fl.sleep(1)
-    fl.sleep(3)
-    out["flat"] = {"arity and support": [(o[0], s) for o, s in zip(fl.ops, fl.support)], "cpu_s": round(time.process_time() - t, 1)}
-    say("flat", out["flat"], "network", out["network"])
-    cells = {**{f"level {g + 1}": x for g, x in enumerate(W)}, **mixed(W, seed)}
+        m = F.live([(X, r.permutation(y)) for X, y in T] if a == "exchanged" else T, f"pool-{'flat-' if flat else ''}{a}{seed}_", watch=watch, **kw)
+        out["lives"][a], end[a] = days, Snap(m, material=kw.get("material", ()))
+    own = {f"level {g + 1}": x for g, x in enumerate(W)}
+    cells = own if flat else {**own, **mixed(W, seed)}
     exam = lambda f, C=cells: {f"{c} {n}": np.round(f(F.world(("exam", seed, c, n), each, n, x), x), 4).tolist() for c, x in C.items() for n in ROWS}
-    own = {c: x for c, x in cells.items() if c.startswith("level")}
 
     def recall(w, x):
         with end["build"] as P:
             return F.answer(w, P)
-    for a, f, C in [*[(a, end[a].answer, cells) for a in lives], *[(f"day {d}", q.answer, own) for d, q in enumerate(snaps[:-1])], ("recall", recall, cells), ("true", lambda w, x: F.answer(w, x), cells), ("surface", lambda w, x: F.without_memory(w), cells),
-                    ("conventional", lambda w, x: np.array(L.conventional(w)[0]), cells), ("network", lambda w, x: net(w), cells), ("flat", lambda w, x: fl.answer(w), cells)]:
+    who = [*[(a, end[a].answer, cells) for a in lives], *[(f"day {d}", q.answer, own) for d, q in enumerate(snaps)], ("true", lambda w, x: F.answer(w, x), cells)]
+    out["memories"] = {a: q.digest() for a, q in [*end.items(), *[(f"day {d}", q) for d, q in enumerate(snaps)]]}
+    if not flat:
+        X, Y_ = [np.stack(z) for z in zip(*T)]
+
+        class All:                                                                           # the pool as the network reads it: the same rows and labels, nothing else
+            Z, y, n = np.concatenate([X, X[:, :1]], 1), Y_, 128
+        t = time.process_time()
+        net = F.network([All], steps, seed=seed)
+        out["network"], t, fl = {"taken_at": net.taken, "cpu_s": round(time.process_time() - t, 1)}, time.process_time(), F.Flat()
+        for i, (x, y) in enumerate(T):
+            fl.meet(x, y)
+            if i % 32 == 31:
+                fl.sleep(1)
+        fl.sleep(3)
+        out["flat rival"] = {"arity, width, support": [(o[0], o[1], z) for o, z in zip(fl.ops, fl.support)], "cpu_s": round(time.process_time() - t, 1)}
+        say("flat", out["flat rival"], "network", out["network"])
+        who += [("recall", recall, cells), ("surface", lambda w, x: F.without_memory(w), cells), ("conventional", lambda w, x: np.array(L.conventional(w)[0]), cells), ("network", lambda w, x: net(w), cells),
+                ("flat", lambda w, x: fl.answer(w), cells)]
+    for a, f, C in who:
         out["exam"][a] = exam(f, C)
         say("exam", a, {c: round(float(np.mean(v)), 2) for c, v in out["exam"][a].items()})
-    who = {"nothing": Snap(), **{f"day {d}": q for d, q in enumerate(snaps[:-1])}, "foreign": Snap(programs=other, names={o for t_ in other for o in ops(t_)})}
-    for g in range(1, levels + 1):                                                           # new functions, of inputs or of a computation of the level below
-        new = F.unknown(f"n{seed}_{g}_", (seed, "further", g), 4)
-        hidden = new if g == 1 else [(q[0], W[g - 2][i], g) for i, q in enumerate(new)]
-        for n in k:
-            for a, q in who.items():
-                z = out["further"][f"{a}, level {g}, {n} tasks"] = further(q, seed, g, hidden, n, each, f"{a}-{g}-{n}")
-                say("further", a, "level", g, n, "tasks", z["found"], round(float(np.mean(z["gain"])), 2), z["cpu_s"])
+    if not flat:
+        old = [(t[0], 0, 1) for x in W for t in x]
+        frozen = {"nothing": Snap(), "day 0": snaps[0], "day 1": snaps[min(1, len(snaps) - 1)], "last": snaps[-1], "foreign": Snap(programs=other)}
+        for g in range(1, levels + 1):                                                       # new functions, of inputs or of a computation of the level below, unlike all functions of the pool
+            new = F.unknown(f"n{seed}_{g}_", (seed, "further", g), 4, avoid=old)
+            hidden = new if g == 1 else [(q[0], W[g - 2][i], g) for i, q in enumerate(new)]
+            for n in k:
+                for a, q in frozen.items():
+                    z = out["further"][f"{a}, level {g}, {n} tasks"] = further(q, seed, g, hidden, n, each, f"{a}-{g}-{n}")
+                    say("further", a, "level", g, n, "tasks", z["found"], round(float(np.mean(z["gain"])), 2), z["cpu_s"])
     out["memory"] = {"programs": [str(q) for q in end["build"].programs], "operations": {a: np.round(f.W, 4).tolist() for a, f in end["build"].ops.items()}}      # for recounting by somebody else
-    out["wall_s"] = round(time.time() - t0)
-    M.save(f"forming_pool_{seed}", out)
+    out["cpu_s"], out["wall_s"] = round(time.process_time(), 1), round(time.time() - t0)
+    M.save(f"forming_pool_{'flat_' if flat else ''}{seed}", out)
 
 
 def adequacy(seed=0, levels=3, each=24):

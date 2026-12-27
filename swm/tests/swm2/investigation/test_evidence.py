@@ -92,11 +92,13 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
         new = lambda v: {"new 2": v, "new 3": v}
         X = {a: e(lv(*v) | new(w)) for a, (*v, w) in {"build": (-2.9, -2.8, -2.7, -1.5), "unrevised": (-2.8, -2.4, -1.9, -1.2), "keep": (-2.8, 0.1, 0.1, 0.1), "foreign": (-2.5, 0.2, 0.2, 0.3), "surface": (-1.6, 0.1, 0.1, 0.1),
                                                       "conventional": (-1.3, 0.0, 0.0, 0.0), "network": (-0.3, 0.0, 0.0, 0.0), "flat": (-2.5, -0.4, 0.2, 0.0), "true": (-2.9, -2.9, -2.9, -2.9)}.items()}
-        X |= {"day 0": e(lv(-2.8, 0.1, 0.1)), "day 1": e(lv(-2.9, -2.7, 0.0)), "day 2": e(lv(-2.9, -2.8, -2.7))}
-        far = {f"{w}, level {g}, {z} tasks": {"gain": n(v[g - 1], 24)} for w, v in {"nothing": (-2.5, 0.1, 0.1), "day 0": (-2.5, -2.4, 0.1), "day 1": (-2.5, -2.4, -2.0), "day 2": (-2.5, -2.4, -2.1), "foreign": (-2.4, 0.1, 0.2)}.items()
+        X |= {"day 0": e(lv(-2.8, 0.1, 0.1)), "day 1": e(lv(-2.9, -2.7, 0.0)), "day 2": e(lv(-2.9, -2.8, -2.7)), "day 3": e(lv(-2.9, -2.8, -2.7))}
+        far = {f"{w}, level {g}, {z} tasks": {"gain": n(v[g - 1], 24)} for w, v in {"nothing": (-2.5, 0.1, 0.1), "day 0": (-2.5, -1.4, 0.1), "day 1": (-2.5, -1.8, -1.5), "last": (-2.5, -2.0, -1.8), "foreign": (-2.4, 0.1, 0.2)}.items()
                for g in (1, 2, 3) for z in (8, 16)}
-        json.dump({"made_by": "v1", "seed": s, "tasks": 124, "exam": X, "further": far, "lives": {"build": [{"explained_by_kind": {"-1": 0}}], "exchanged": [{"explained": 0}]}}, open(d / f"forming_pool_{s}.json", "w"))
-        json.dump({"made_by": "v1", "seed": s, "exam": {a: e(lv(-2.6, 0.2, 0.2)) for a in ("recursive", "ancestor", "true")}}, open(d / f"forming_flat_{s}.json", "w"))
+        life = {"build": [{"explained_by_kind": {"-1": 0}}] * 4, "exchanged": [{"explained": 0}]}
+        head = lambda flat, X: {"made_by": "v1", "seed": s, "flat": flat, "count": 36, "tasks": 124, "lives": life, "exam": X, "memories": {a: f"{a}{s}{flat}" for a in X if a not in ("true", "surface", "conventional", "network", "flat")}}
+        json.dump(head(False, X) | {"further": far}, open(d / f"forming_pool_{s}.json", "w"))
+        json.dump(head(True, {a: e(lv(-2.6, 0.2, 0.2)) for a in ("build", "keep", "true", *[f"day {q}" for q in range(4)])}), open(d / f"forming_pool_flat_{s}.json", "w"))
     for s in V.BUY_SEEDS:
         for a, v in {"full": -0.055, "myopic": -0.035, "shuffled": -0.03}.items():
             e = {p: {w: {"per_problem": [round(q + 0.03 * r.normal(), 5) for _ in range(192)]} for w, q in (("learned", v), ("best_plan", -0.06), ("buy3_blind", -0.035), ("looker", -0.025))} for p in V.BUY_PARTS}
@@ -361,36 +363,62 @@ def test_claims_on_own_operations_catch_learners_that_only_seem_to_build(runs):
     k = "own operations: "
     S = V.status(str(runs))
     assert all(S[n]["result"] == "SUPPORTED" for n in S if n.startswith(k)), {n: S[n] for n in S if n.startswith(k)}
+    text = {n: open(runs / n).read() for n in os.listdir(runs) if n.startswith("forming_")}
+    names = [n for n in V.MANIFEST if n.startswith(k)]
 
-    def everywhere(f, name="forming_pool"):
-        for s in V.FORMS_SEEDS:
-            S = change(runs, f, f"{name}_{s}")
-        invent(runs)
-        return S
-    zero = {f"nothing, level 3, {z} tasks": {"gain": [0.0] * 24} for z in (8, 16)}
-    assert change(runs, lambda d: d["further"].update(zero), "forming_pool_1002")[k + "later levels need them"]["execution"] == "VALID"
-    invent(runs)
+    def after(f, flat=False, worlds=V.FORMS_SEEDS):
+        """Verdicts after the same damage to the given worlds; the records are put back."""
+        for s in worlds:
+            p = runs / f"forming_pool_{'flat_' if flat else ''}{s}.json"
+            d = json.load(open(p))
+            f(d)
+            json.dump(d, open(p, "w"))
+        out = {}
+        for n in names:
+            try:
+                out[n[len(k):]] = V.MANIFEST[n](str(runs))[0]
+            except (V.Missing, V.Contaminated) as e:
+                out[n[len(k):]] = type(e).__name__
+        for n, t in text.items():
+            open(runs / n, "w").write(t)
+        return out
     alike = lambda e: {c: [round(v + 1e-3, 4) for v in g] for c, g in e.items()}
-    assert change(runs, lambda d: d["exam"].update(build=d["exam"]["keep"]), "forming_pool_1002")[k + "later levels need them"]["execution"] == "CONTAMINATED"      # R000013/F38
-    invent(runs)
-    S = everywhere(lambda d: d["exam"].update(build=alike(d["exam"]["keep"])))                      # keeps what it finds but never builds on it
-    assert S[k + "later levels need them"]["result"] == S[k + "serve combinations never practised"]["result"] == "UNSUPPORTED"
-    S = everywhere(lambda d: d["exam"].update({"day 2": alike(d["exam"]["day 1"])}))                # one improvement, then none: net gain is not repeated gain (R000010/F30)
-    assert S[k + "every day makes a better learner"]["result"] == "UNSUPPORTED" and S[k + "later levels need them"]["result"] == "SUPPORTED"
-    S = everywhere(lambda d: d["exam"].update(flat=alike(d["exam"]["build"])))                      # a rival that learns whole operations is as good
-    assert S[k + "later levels need them"]["result"] == "UNSUPPORTED"
-    S = everywhere(lambda d: d["further"].update({a.replace("day 1", "foreign"): alike(v) for a, v in d["further"].items() if a.startswith("day 1")}))      # any memory would do
-    assert S[k + "later learners find new functions from fewer tasks"]["result"] == "UNSUPPORTED"
-    S = everywhere(lambda d: d["exam"].update(ancestor={c: [v + 2 for v in g] for c, g in d["exam"]["ancestor"].items()}), "forming_flat")            # a gain where none is possible
-    assert S[k + "nothing to gain without reusable functions"]["result"] == "UNSUPPORTED"
-    far = lambda w: {f"{w}, level 1, {z} tasks": {"gain": [round(0.001 * i + (0.01 if w[0] == "d" else 0) + z * 1e-4, 4) for i in range(24)]} for z in (8, 16)}
-    S = everywhere(lambda d: d["further"].update(far("nothing") | far("day 2")))             # nobody learns anything: "no harm" is empty (V21)
-    assert S[k + "no harm where nothing earlier helps"]["result"] == "INCONCLUSIVE"
-    S = everywhere(lambda d: d["lives"]["exchanged"][-1].update(explained=30))               # explains answers that mean nothing
-    assert S[k + "nothing is made of nothing"]["result"] == "UNSUPPORTED"
-    copy = json.load(open(runs / "forming_pool_1001.json"))
-    S = change(runs, lambda d: d.update({x: v for x, v in copy.items() if x != "seed"}), "forming_pool_1002")
-    assert S[k + "later levels need them"]["execution"] == "CONTAMINATED"
+    far = lambda d, a, b: d["further"].update({q.replace(b, a, 1): {"gain": [round(v + 1e-3, 4) for v in g["gain"]]} for q, g in list(d["further"].items()) if q.startswith(b + ",")})
+    lvl, day, learn, last = "later levels need them", "solves more every day", "learns new functions better every day", "the last learner learns what the first and any other memory cannot"
+    r = after(lambda d: d["exam"].update(build=d["exam"]["keep"]), worlds=(1002,))           # one learner under two names
+    assert r[lvl] == "Contaminated"
+    r = after(lambda d: d["exam"].update(build=alike(d["exam"]["keep"])))                    # keeps what it finds but never builds on it
+    assert r[lvl] == r["serve combinations never practised"] == "UNSUPPORTED"
+    r = after(lambda d: d["exam"].update({"day 2": alike(d["exam"]["day 1"])}))              # one improvement, then none: net gain is not repeated gain (R000010/F30)
+    assert r[day] == "UNSUPPORTED" and r[lvl] == "SUPPORTED"
+
+    def stops(d):                                                                            # a life that ends after its second day is judged, not excused
+        d["lives"]["build"] = d["lives"]["build"][:2]
+        [d["exam"].pop(q) for q in ("day 2", "day 3")]
+    r = after(stops)
+    assert r[day] == "UNSUPPORTED" and r[learn] == "SUPPORTED"
+    r = after(lambda d: d["exam"].pop("day 1"), worlds=(1003,))
+    assert r[day] == "Missing"
+    r = after(lambda d: d["exam"].update(flat=alike(d["exam"]["build"])))                    # a rival that learns whole operations is as good
+    assert r[lvl] == "UNSUPPORTED"
+    r = after(lambda d: far(d, "foreign", "last"))                                           # any memory would do
+    assert r[last] == "UNSUPPORTED"
+    r = after(lambda d: far(d, "day 1", "day 0"))                                            # knows more after the second day but does not learn better
+    assert r[learn] == "UNSUPPORTED" and r[day] == "SUPPORTED"
+    r = after(lambda d: d["exam"].update(keep={c: [v + 2 for v in g] for c, g in d["exam"]["keep"].items()}), flat=True)      # a gain where none is possible
+    assert r["nothing to gain without reusable functions"] == "UNSUPPORTED"
+    r = after(lambda d: d.update(flat=False), flat=True, worlds=(1001,))
+    assert r["nothing to gain without reusable functions"] == "Contaminated"
+    r = after(lambda d: d["further"].update({f"{w}, level 1, {z} tasks": {"gain": [0.0] * 24} for w in ("nothing", "last") for z in (8, 16)}))      # nobody learns anything: "no harm" is empty (V21)
+    assert r["no harm where nothing earlier helps"] == "INCONCLUSIVE"
+    r = after(lambda d: d["further"].update({f"{w}, level 1, 16 tasks": d["further"]["nothing, level 1, 16 tasks"] for w in ("day 0", "last")}))    # honest twins: a memory that neither helps nor hurts
+    assert r["no harm where nothing earlier helps"] == "SUPPORTED"
+    r = after(lambda d: d["lives"]["build"][-1].update(explained_by_kind={"-1": 8}))         # explains every task that holds nothing; 744 exchanged ones must not hide it
+    assert r["nothing is made of nothing"] == "UNSUPPORTED"
+    r = after(lambda d: d["lives"]["exchanged"][-1].update(explained=9))
+    assert r["nothing is made of nothing"] == "UNSUPPORTED"
+    r = after(lambda d: (d["exam"].update(true=json.loads(text["forming_pool_1001.json"])["exam"]["true"])), worlds=(1002,))
+    assert r[lvl] == "Contaminated"
 
 
 @pytest.mark.skipif(bool(os.environ.get("AGENTRS_REAL_RECORDS")), reason="invented records")

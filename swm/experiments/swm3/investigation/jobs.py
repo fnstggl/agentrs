@@ -88,10 +88,11 @@ for a in ("tables", "invented", "physics", "others", "mixed", "shuffled"):
 for seed in range(7):
     J[f"crossing.run.{seed}"] = (CR.run, dict(seed=seed))
     J[f"forming.run.{seed}"], J[f"forming.flat.{seed}"] = (FO.run, dict(seed=seed)), (FO.run, dict(seed=seed, flat=True, rivals=False))
-    J[f"forming.pool.{seed}"] = (FO.pool, dict(seed=seed))
     J[f"forming.adequacy.{seed}"] = (FO.adequacy, dict(seed=seed))
     J["selfset.onestep.0"], J["selfset.averaging.0"] = (SS.onestep, {}), (SS.averaging, {})
     J[f"crossing.transplants.{seed}"] = (CR.transplants, dict(seed=seed))
+for seed in (*range(4), *range(1001, 1007)):                                                 # PREREG_FORMS.md: 1001 to 1006
+    J[f"forming.pool.{seed}"], J[f"forming.poolflat.{seed}"] = (FO.pool, dict(seed=seed)), (FO.pool, dict(seed=seed, flat=True))
 for part in range(8):
     J[f"scouting.stock.{part}"] = (SK.make, dict(name="b", part=part))
 for kind in ("mlp", "product"):

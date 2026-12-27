@@ -672,14 +672,19 @@ def claim_credit(kind):
 # ---- operations made by the learner itself (PREREG_FORMS.md). Unit: a world with hidden functions, tasks and exam problems of its own.
 FORMS_SEEDS, FORMS_LEVELS, FORMS_EACH = (1001, 1002, 1003, 1004, 1005, 1006), ("level 1", "level 2", "level 3"), 24
 RIVALS = ("keep", "foreign", "surface", "conventional", "network", "flat")
+FORMS_ALL = (*RIVALS, "build", "unrevised", "true")
 
 
-def forms(runs, seeds, name="forming_pool"):
-    ds = [load(runs, f"{name}_{s}") for s in seeds]
+def forms(runs, seeds, flat=False):
+    ds = [load(runs, f"forming_pool_{'flat_' if flat else ''}{s}") for s in seeds]
     one_version(ds, "forms")
     for d, s in zip(ds, seeds):
-        if d["seed"] != s:
-            raise Contaminated(f"forms {s}: record of world {d['seed']}")
+        if d["seed"] != s or d["flat"] != flat or d["count"] != 36 or d["tasks"] != 124:
+            raise Contaminated(f"forms {s}: record of world {d['seed']}, flat {d['flat']}, {d['tasks']} tasks")
+        # results or memories of one learner under two names (R000013/F38). Honest twins exist among frozen learners that learned nothing, so only arms that must differ are compared.
+        arms = [json.dumps(e, sort_keys=True) for a, e in d["exam"].items() if a in FORMS_ALL and np.any(list(e.values()))]
+        if len(set(arms)) != len(arms) or len(set(d["memories"].values())) != len(d["memories"]):
+            raise Contaminated(f"forms {s}: one learner under two names")
     if len({json.dumps(d["exam"]["true"], sort_keys=True) for d in ds}) != len(seeds):
         raise Contaminated("one world under two numbers")
     return ds
@@ -692,62 +697,60 @@ def _gain(x, arm, cells, rows="48"):
     return float(np.mean([numbers(x["exam"][arm][f"{c} {rows}"], f"{x['seed']} {arm} {c}", FORMS_EACH).mean() for c in cells]))
 
 
+def _evening(x, d):
+    """The learner frozen after day ``d``; a life that ended earlier leaves its last learner, so a learner that stops is judged, not excused."""
+    days = sorted(int(a.split()[1]) for a in x["exam"] if a.startswith("day "))
+    if not days or days != list(range(len(days))) or len(days) != len(x["lives"]["build"]):
+        raise Missing(f"{x['seed']}: evenings {days}")
+    return f"day {min(d, days[-1])}"
+
+
+def _learns(x, who, level):
+    """Loss after learning new functions from 8 and from 16 tasks, averaged."""
+    return float(np.mean([numbers(x["further"][f"{who}, level {level}, {n} tasks"]["gain"], f"{x['seed']} further {who} {level}", FORMS_EACH).mean() for n in (8, 16)]))
+
+
 def claim_forms(kind):
+    def equal(d, able, note):
+        """Not worse by the margin; means something only if the same measure can differ (V21)."""
+        _, s = verdict(d, 0.0)
+        sure = verdict(able, MARGIN["memory"])
+        return ("UNSUPPORTED" if s["low"] >= MARGIN["memory"] else "SUPPORTED" if s["high"] < MARGIN["memory"] and sure[0] == "SUPPORTED" else "INCONCLUSIVE"), s | {note: sure[1]["mean"]}
+
     def f(runs, seeds=FORMS_SEEDS):
+        X = forms(runs, seeds)
+        lead = lambda x: _gain(x, "keep", FORMS_LEVELS[1:]) - _gain(x, "build", FORMS_LEVELS[1:])
         if kind == "no reuse":                                                               # negative control: worlds in which nothing found earlier can help
-            ds = forms(runs, seeds, "forming_flat")
-            if any(x["exam"]["ancestor"] == x["exam"]["recursive"] for x in ds):
-                raise Contaminated("one learner under two names")
-            d = [_gain(x, "ancestor", FORMS_LEVELS[1:]) - _gain(x, "recursive", FORMS_LEVELS[1:]) for x in ds]
-            _, s = verdict(d, 0.0)
-            able = verdict([_gain(x, "keep", FORMS_LEVELS[1:]) - _gain(x, "build", FORMS_LEVELS[1:]) for x in forms(runs, seeds)], MARGIN["memory"])      # an equality means something only if the same measure can differ
-            return ("UNSUPPORTED" if s["low"] >= MARGIN["memory"] else "SUPPORTED" if s["high"] < MARGIN["memory"] and able[0] == "SUPPORTED" else "INCONCLUSIVE"), s | {"with reuse": able[1]["mean"]}
-        d, able = [], []
-        for x in forms(runs, seeds):
-            seen = {}
-            for w, e in [*x["exam"].items(), *[(k, v["gain"]) for k, v in x["further"].items()]]:      # results of one learner under two names (R000013/F38)
-                if np.any(e if isinstance(e, list) else list(e.values())):                   # a learner that found nothing answers with the start everywhere: honest zeros
-                    seen.setdefault(json.dumps(e, sort_keys=True), []).append(w)
-            if any(len(w) > 1 for w in seen.values()):
-                raise Contaminated(f"{x['seed']}: equal results of {max(seen.values(), key=len)}")
+            return equal([lead(x) for x in forms(runs, seeds, flat=True)], [lead(x) for x in X], "with reuse")
+        if kind == "harmless":                                                               # new functions of plain inputs: nothing earlier helps, it must not hurt
+            return equal([_learns(x, "last", 1) - _learns(x, "nothing", 1) for x in X], [-_learns(x, "nothing", 1) for x in X], "gain without experience")
+        d = []
+        for x in X:
             if kind in ("levels", "combinations"):                                           # against the best rival of this world, on the cell where the lead is smallest
                 cells = FORMS_LEVELS[1:] if kind == "levels" else ("new 2", "new 3")
                 d.append(min(_gain(x, r, [c]) - _gain(x, "build", [c]) for c in cells for r in RIVALS))
-            elif kind == "days":                                                             # three learners frozen on three evenings, same problems; the smallest step counts
-                g = [_gain(x, a, FORMS_LEVELS) for a in ("surface", "day 0", "day 1")]
-                g.append(_gain(x, "day 2" if "day 2" in x["exam"] else "build", FORMS_LEVELS))
-                d.append(min(a - b for a, b in zip(g, g[1:])))
+            elif kind == "days":                                                             # every evening on the level that day opens, same problems for both learners; the smallest step counts
+                g = ["surface", *[_evening(x, k) for k in range(3)]]
+                d.append(min(_gain(x, a, [c]) - _gain(x, b, [c]) for a, b, c in zip(g, g[1:], FORMS_LEVELS)))
+            elif kind == "learning":                                                         # frozen learners learn NEW functions from the same few tasks; both steps must be there
+                d.append(min(_learns(x, "nothing", 2) - _learns(x, "day 0", 2), _learns(x, "day 0", 3) - _learns(x, "day 1", 3)))
+            elif kind == "faster":
+                d.append(min(_learns(x, w, 3) for w in ("nothing", "day 0", "foreign")) - _learns(x, "last", 3))
             elif kind == "revision":
                 c = (*FORMS_LEVELS, "new 2", "new 3")
                 d.append(_gain(x, "unrevised", c) - _gain(x, "build", c))
-            else:
-                z = lambda who, level: float(np.mean([numbers(x["further"][f"{who}, level {level}, {n} tasks"]["gain"], f"{x['seed']} further {who}", FORMS_EACH).mean() for n in (8, 16)]))
-                last = max((k.split(",")[0] for k in x["further"] if k.startswith("day")), key=lambda k: int(k.split()[1]))
-                if last == "day 0":
-                    raise Missing(f"{x['seed']}: no learner of a later day")
-                if kind == "faster":                                                         # new functions of old computations, from 8 and 16 tasks
-                    d.append(min(z(w, 3) for w in ("nothing", "day 0", "foreign")) - z(last, 3))
-                elif kind == "harmless":                                                     # new functions of plain inputs: nothing earlier helps, it must not hurt
-                    d.append(z(last, 1) - z("nothing", 1))
-                    able.append(-z("nothing", 1))                                            # there must be something to lose
-        if kind == "harmless":
-            _, s = verdict(d, 0.0)
-            sure = verdict(able, MARGIN["memory"])
-            return ("UNSUPPORTED" if s["low"] >= MARGIN["memory"] else "SUPPORTED" if s["high"] < MARGIN["memory"] and sure[0] == "SUPPORTED" else "INCONCLUSIVE"), s | {"gain without experience": sure[1]["mean"]}
         return verdict(d, 0.1 if kind == "revision" else MARGIN["memory"])
     return f
 
 
 def claim_silence(runs, seeds=FORMS_SEEDS):
-    """Nothing is made of nothing: no task without a function is explained, and exchanged answers leave no operation. Counted over all worlds; one-sided 95% bound of the rate below 10%."""
+    """Nothing is made of nothing: tasks without a function (8 per world) and tasks with exchanged answers (124 per world) are not explained. Two rates, each with its one-sided 95% bound."""
     from scipy import stats
-    k = n = 0
-    for x in forms(runs, seeds):
-        e = x["lives"]["exchanged"][-1]
-        k += x["lives"]["build"][-1]["explained_by_kind"]["-1"] + e["explained"]
-        n += 8 + x["tasks"]
-    high = float(stats.beta.ppf(0.95, k + 1, n - k)) if k < n else 1.0
-    return ("SUPPORTED" if high < 0.1 else "UNSUPPORTED"), {"explained": k, "tasks": n, "high": round(high, 4), "units": len(seeds)}
+    X = forms(runs, seeds)
+    k = (sum(x["lives"]["build"][-1]["explained_by_kind"]["-1"] for x in X), sum(x["lives"]["exchanged"][-1]["explained"] for x in X))
+    n = (8 * len(X), sum(x["tasks"] for x in X))
+    high = [float(stats.beta.ppf(0.95, a + 1, b - a)) if a < b else 1.0 for a, b in zip(k, n)]
+    return ("SUPPORTED" if high[0] < 0.1 and high[1] < 0.02 else "UNSUPPORTED"), {"explained": k, "tasks": n, "high": [round(h, 4) for h in high], "units": len(seeds)}
 
 
 # ---- real purchases of information (PREREG_BUY.md). Units: training seeds, and sources of problems (a real table, a family of mechanisms) averaged over seeds; a claim needs both.
@@ -889,7 +892,8 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "delayed value: learned plan beats the best one-step plan": claim_credit("plan"), "delayed value: does not gamble when the sign is missing": claim_credit("careful"),
             "delayed value: needs complete returns": claim_credit("horizon"), "delayed value: one head for exploring and deciding gambles": claim_credit("roles"), "delayed value: needs true outcomes": claim_credit("outcomes"),
             "own operations: later levels need them": claim_forms("levels"), "own operations: serve combinations never practised": claim_forms("combinations"),
-            "own operations: every day makes a better learner": claim_forms("days"), "own operations: later learners find new functions from fewer tasks": claim_forms("faster"),
+            "own operations: solves more every day": claim_forms("days"), "own operations: learns new functions better every day": claim_forms("learning"),
+            "own operations: the last learner learns what the first and any other memory cannot": claim_forms("faster"),
             "own operations: no harm where nothing earlier helps": claim_forms("harmless"), "own operations: nothing to gain without reusable functions": claim_forms("no reuse"),
             "own operations: revising old ones by later evidence helps": claim_forms("revision"), "own operations: nothing is made of nothing": claim_silence,
             "buying information: later returns teach it to try first": claim_buy("myopic"), "buying information: the outcomes must be true": claim_buy("shuffled"),

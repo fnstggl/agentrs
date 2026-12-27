@@ -111,3 +111,51 @@ def test_two_learners_cannot_share_names():
     except ValueError:
         return
     raise AssertionError("a second learner of the same name was accepted")
+
+
+def test_a_computation_is_one_function_of_its_inputs_in_every_task():
+    """Inner values standardised on the rows of a task made the hidden functions of later levels different in every task, which no whole function can represent (VERIFICATION V4)."""
+    W = F.ladder(21, 3, k=2)
+    x = np.random.default_rng(0).normal(0, 1, (4, 300))
+    for t in W[2]:
+        assert np.allclose(F.U.value(t, x, 300)[:40], F.U.value(t, x[:, :40], 40))
+        a, b = F.U.apply(t, x, 300), F.U.value(t, x, 300)
+        assert np.isclose(abs(np.corrcoef(a, b)[0, 1]), 1, atol=1e-3)                        # only the last standardisation differs
+
+
+def test_foreign_parts_stay_and_only_own_operations_are_revised():
+    """An explanation built on somebody else's computation: revision used to fail, and the frozen learner lost the part."""
+    import sys
+    sys.path.insert(0, "experiments/swm3/investigation")
+    import forming as E
+    W = F.ladder(31, 2, k=2)
+    T = [(x, y) for g in (0, 1) for x, y in rows(F.world(("t", 31, g), 14, 128, W[g]))]
+    u = F._probe()
+    before = {t[0]: V.LEARNED[t[0]](*u).copy() for t in W[0]}
+    m = F.live(T, "tforeign_", days=2, material=W[0])
+    q = E.Snap(m, material=W[0])
+    assert all(np.array_equal(V.LEARNED[k](*u), v) for k, v in before.items())
+    assert set(W[0]) <= set(q.programs) and max(F.found(m.known_programs, W[1])) > 0.9 and any(isinstance(t[1], tuple) and t[1] in W[0] for t in m.known_programs)
+    d = q.digest()
+    F.revise(m, 20)
+    assert E.Snap(m, material=W[0]).digest() != d
+
+
+def test_answers_do_not_depend_on_the_sign_of_a_stored_computation():
+    import sys
+    sys.path.insert(0, "experiments/swm3/investigation")
+    import forming as E
+    W = F.ladder(41, 2, k=1)
+    (inner,), (outer,) = W
+    V.LEARNED["turned_0"] = type("Turned", (), {"whole": True, "__call__": lambda self, u, v, f=V.LEARNED[inner[0]]: -f(u, v)})()
+    w = lambda: F.world(("e", 41), 10, 48, [outer])
+    a = E.Snap(programs=[inner, (outer[0], inner, 2)]).answer(w())
+    s = E.Snap(programs=[("turned_0", 0, 1)])
+    s.ops[outer[0]] = V.LEARNED[outer[0]]
+    assert abs(a.mean() - s.answer(w()).mean()) < 0.05 and a.mean() < -1
+
+
+def test_new_functions_differ_from_the_old_ones():
+    old = F.unknown("avo_", 1, 3)
+    for t in F.unknown("avn_", 2, 3, avoid=old):
+        assert not any(F.Y.alike(t, q, 0.7) for q in old)

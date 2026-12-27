@@ -41,17 +41,26 @@ KINDS = dict(V.KINDS, simple=dict(terms=(1, 1), depth=(1, 1), pairs="seen"))
 
 def apply(tree, x, n):
     """A stored abstraction on arguments. tree: argument number or (op, left, right); x [arguments, ..., rows]. Inner values are standardised on the learning rows
-    exactly as in a program that grows node by node, so a stored computation is the same computation that was found (tested)."""
+    exactly as in a program that grows node by node, so a stored computation is the same computation that was found (tested). Operations with constants of their own
+    (``whole``, forms.py) keep them inside a computation: then the computation is one fixed function of its inputs, the same in every task."""
+    return x[tree] if isinstance(tree, int) else std(value(tree, x, n), n)
+
+
+def value(tree, x, n):
+    """The same before the last standardisation."""
     if isinstance(tree, int):
         return x[tree]
-    a = apply(tree[1], x, n)
-    return std(V.compute(tree[0], a, a if tree[0] in UNARY else apply(tree[2], x, n)), n)
+    part = lambda t: np.clip(value(t, x, n), -6, 6) if not isinstance(t, int) and getattr(V.LEARNED.get(t[0]), "whole", False) else apply(t, x, n)
+    a = part(tree[1])
+    return V.compute(tree[0], a, a if tree[0] in UNARY else part(tree[2]))
 
 
 def swift(tree, x, n, memo=None):
     """``apply`` in single precision without spare copies, for searches over many candidates whose winner is computed again with ``apply`` (tested equal to 1e-4)."""
     if isinstance(tree, int):
         return x[tree]
+    if tree[0] in V.LEARNED:
+        return apply(tree, x, n)
     a = swift(tree[1], x, n)
     c = V.compute(tree[0], a, a if tree[0] in UNARY else swift(tree[2], x, n))
     t = c[..., :n]

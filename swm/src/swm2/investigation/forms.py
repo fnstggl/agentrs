@@ -35,14 +35,18 @@ def phi(u):
 
 # ---------------------------------------------------------------- hidden functions of the worlds
 class Net:
-    """A random smooth function of two standardised quantities."""
+    """A random smooth function of two quantities, with a shift and a scale of its own (mean 0 and variance 1 on normal quantities): the same function in every task."""
+    whole = True
 
     def __init__(self, r, width=6):
         self.a, self.w, self.b, self.k = r.normal(0, 1, width), r.normal(0, 1.3, (width, 2)), r.uniform(-2, 2, width), r.integers(0, 2, width)
+        self.m, self.s = 0.0, 1.0
+        v = self(*_probe())
+        self.m, self.s = float(v.mean()), float(v.std() + 1e-9)
 
     def __call__(self, u, v):
         h = np.asarray(u)[..., None] * self.w[:, 0] + np.asarray(v)[..., None] * self.w[:, 1] + self.b
-        return (np.where(self.k == 1, np.sin(h), np.tanh(h)) @ self.a).astype(np.asarray(u).dtype)
+        return ((np.where(self.k == 1, np.sin(h), np.tanh(h)) @ self.a - self.m) / self.s).astype(np.asarray(u).dtype)
 
 
 @functools.lru_cache(None)
@@ -83,7 +87,7 @@ def ladder(seed, levels=3, k=4, flat=False):
         return [ladder(seed, 1, k)[0]] + [ladder((seed, "flat", g), g, k)[-1] for g in range(2, levels + 1)]
     out = [unknown(f"u{seed}_1_", seed, k)]
     for g in range(2, levels + 1):
-        r, new = S.rng("forms", "ladder", seed, g), unknown(f"u{seed}_{g}_", (seed, g), k)
+        r, new = S.rng("forms", "ladder", seed, g), unknown(f"u{seed}_{g}_", (seed, g), k, avoid=[(t[0], 0, 1) for l in out for t in l])
         inner = r.permutation(k)
         out.append([(t[0], out[-1][inner[i]], g) for i, t in enumerate(new)])
     return out
@@ -138,13 +142,22 @@ def pairs(tags, both):
     return np.array(P + [(b, a) for a, b in P if both and a >= D])
 
 
+@functools.lru_cache(None)
+def _basis():
+    """Products of the basis at the probe quantities [1500, 121]: they fix shift and scale of an operation."""
+    u = _probe()
+    return np.einsum("na,nb->nab", phi(u[0]), phi(u[1])).reshape(u.shape[1], -1)
+
+
 class Grid:
-    """A learned operation: coefficients of the basis, looked up on a fine grid."""
+    """A learned operation: coefficients of the basis, looked up on a fine grid. Shift and scale belong to it: mean 0, variance 1 on normal quantities."""
+    whole = True
 
     def __init__(self, W):
-        self.W = np.asarray(W, float)
-        f = phi(FINE)
-        self.T = (f @ self.W @ f.T).astype(np.float32)
+        v = _basis() @ np.asarray(W, float).ravel()
+        self.W = np.asarray(W, float) / (v.std() + 1e-9)
+        f, self.m = phi(FINE), float(v.mean() / (v.std() + 1e-9))
+        self.T = (f @ self.W @ f.T - self.m).astype(np.float32)
 
     def __call__(self, u, v):
         x, y = [np.clip((np.clip(np.asarray(q), -4, 4) + 4) * 10, 0, 79.999) for q in (u, v)]
@@ -169,7 +182,7 @@ class Forms:
         Q, tag = [x for x in X], list(range(D))
         for t in self.old:
             for g in U.places(U.size(t)[0], D):
-                Q.append(U.apply(t, [X[v] for v in g], X.shape[1])), tag.append(U.put(t, [int(v) for v in g]))
+                Q.append(np.clip(U.value(t, [X[v] for v in g], X.shape[1]), -6, 6)), tag.append(U.put(t, [int(v) for v in g]))
         return np.array(Q), tuple(tag)
 
     def known(self, X, y, Q, tags, G=None):
@@ -217,8 +230,7 @@ class Forms:
         for _ in range(1 if one else rounds):
             W = np.linalg.solve(np.eye(n0 * n0) / tau + sum(v * v * a for v, a in zip(w, Q)), sum(v * b for v, b in zip(w, q)))
             w = [float((W @ b) / (W @ a @ W + 1e-3 * np.abs(W @ b) + 1e-9)) for a, b in zip(Q, q)]
-        u, W = _probe(), W.reshape(n0, n0)
-        return Grid(W / (np.einsum("na,ab,nb->n", phi(u[0]), W, phi(u[1])).std() + 1e-9))
+        return Grid(W.reshape(n0, n0))
 
     def doubles(self, level=0.9):
         """Two operations that differ only by what a linear part can absorb are one; the one with less support goes."""
@@ -286,22 +298,43 @@ def revise(m, steps=300, lr=0.01, tasks=None):
     weight and noise of a task integrated or maximised in closed form). -> objective before and after"""
     import torch
     past = m.past if tasks is None else tasks
-    names = sorted(m.fixed)
+    names = sorted(k for k, f in m.fixed.items() if isinstance(f, Grid))                     # somebody else's operations stay as they are
+    if not names:
+        return 0.0, 0.0
     W = {k: torch.tensor(m.fixed[k].W, dtype=torch.float32, requires_grad=True) for k in names}
     cen, X, y = torch.tensor(CEN, dtype=torch.float32), [torch.tensor(x, dtype=torch.float32) for x, _, _ in past], torch.tensor(np.stack([y for _, y, _ in past]), dtype=torch.float32)
     G = torch.tensor(np.stack([ground(x, z)[0] for x, z, _ in past]), dtype=torch.float32)
     a0, n = (G @ y[..., None])[..., 0], y.shape[1]
     yy = (a0 * y).sum(1)
     f = lambda u: torch.exp(-0.5 * ((u.clamp(-4, 4)[..., None] - cen) / 0.7) ** 2)
+    probe, own = torch.tensor(_basis(), dtype=torch.float32), lambda t: isinstance(t, int) or (t[0] in W and own(t[1]) and own(t[2]))
 
-    def value(t, x):
+    def value(t, x, i, top=False):
         if isinstance(t, int):
             return x[t]
-        c = ((f(value(t[1], x)) @ W[t[0]]) * f(value(t[2], x))).sum(-1)
-        return ((c - c.mean()) / (c.std() + 1e-6)).clamp(-6, 6)
+        if not own(t) and t[0] not in W:
+            return given[i, t]
+        c = ((f(value(t[1], x, i)) @ W[t[0]]) * f(value(t[2], x, i))).sum(-1)
+        if top:
+            return ((c - c.mean()) / (c.std() + 1e-6)).clamp(-6, 6)
+        return ((c - now[t[0]][0]) / now[t[0]][1]).clamp(-6, 6)                              # inside a computation: shift and scale of the operation itself
+
+    given, now = {}, {}
+    for i, (x, _, t) in enumerate(past):                                                     # parts made of somebody else's operations are plain numbers here
+        todo = [t]
+        while todo:
+            q = todo.pop()
+            if not isinstance(q, int):
+                if q[0] in W:
+                    todo += q[1:]
+                else:
+                    given[i, q] = torch.tensor(np.clip(U.value(q, [v for v in x], n), -6, 6), dtype=torch.float32)
 
     def objective():
-        c = torch.stack([value(t, x) for (_, _, t), x in zip(past, X)])
+        for k in names:
+            v = probe @ W[k].reshape(-1)
+            now[k] = v.mean(), v.std() + 1e-6
+        c = torch.stack([value(t, x, i, True) for i, ((_, _, t), x) in enumerate(zip(past, X))])
         q = (torch.bmm(G, c[..., None])[..., 0] * c).sum(1)
         e = yy - (c * a0).sum(1) ** 2 / (1 / RHO + q)
         return (n / 2 * torch.log(e.clamp(min=1e-3)) + 0.5 * torch.log(1 + RHO * q)).sum() + 0.5 * sum((w ** 2).sum() for w in W.values())
@@ -312,10 +345,8 @@ def revise(m, steps=300, lr=0.01, tasks=None):
         l = objective()
         out.append(float(l))
         o.zero_grad(), l.backward(), o.step()
-    u = _probe()
     for k in names:
-        w = W[k].detach().double().numpy()
-        m.fixed[k] = Grid(w / (np.einsum("na,ab,nb->n", phi(u[0]), w, phi(u[1])).std() + 1e-9))
+        m.fixed[k] = Grid(W[k].detach().double().numpy())
     V.LEARNED.update(m.fixed)
     return out[0], out[-1]
 
@@ -435,7 +466,9 @@ class Flat:
     """The same way of learning WITHOUT composition: operations of two, three or four inputs, learned whole. Surfaces are smooth functions of any two to four inputs; tasks with the same one
     pool their rows. What level 2 and 3 hide are functions of three and four inputs, so nothing keeps this learner from finding them except the number of rows it takes."""
 
-    def __init__(self, least=0.2, better=0.1, width=600):
+    WIDTHS = (0.35, 0.5, 0.7, 1.0, 1.4, 2.0)
+
+    def __init__(self, least=0.2, better=0.1, width=800):
         self.least, self.better, self.ops, self.rows, self.support = least, better, [], [], []
         r = S.rng("forms", "flat")
         self.F = {a: (r.normal(0, 1, (a, width)).astype(np.float32), r.uniform(0, 2 * np.pi, width).astype(np.float32)) for a in (2, 3, 4)}
@@ -451,7 +484,7 @@ class Flat:
         for a, P in self.sub.items():
             d = ((X[P][:, :, :, None] - X[P][:, :, None, :]) ** 2).sum(1).astype(np.float32)
             K0 = K0.astype(np.float32)
-            for l in (1.0, 2.0):
+            for l in self.WIDTHS:
                 for tau in (1.0, 10.0, 100.0):
                     G = np.linalg.inv(K0 + tau * np.exp(-d / (2 * l * l)))
                     e = (((G @ y) / np.maximum(np.diagonal(G, axis1=1, axis2=2), 1e-3)) ** 2).mean(1)
@@ -476,6 +509,20 @@ class Flat:
             if e[j] < best[0]:
                 best = (float(e[j]), k, tuple(int(v) for v in P[j]))
         return best
+
+    def width(self, a, l, data):
+        """The width again, now from all tasks of the operation: learned from every second task, judged by the leave-one-out error in the others."""
+        if len(data) < 4:
+            return l
+        best = (np.inf, l)
+        for w in self.WIDTHS:
+            e = []
+            for h in (0, 1):
+                _, _, W = self.shape(a, w, data[h::2])
+                for X, y, p, _ in data[1 - h::2]:
+                    e.append(np.log(ones(*ground(X, y), U.std(self.feature(X[list(p)], a, w) @ W, len(y))[None], y)[0]))
+            best = min(best, (float(np.mean(e)), w))
+        return best[1]
 
     def shape(self, a, l, data, tau=30.0, rounds=3):
         N = [np.linalg.inv(np.eye(len(y)) + 100.0 + 3.0 * X.T @ X) for X, y, _, _ in data]
@@ -507,7 +554,7 @@ class Flat:
                 if np.log(float(((G[1] / np.diag(G[0])) ** 2).mean()) / e) > self.least:
                     a, l, W = self.ops[k]
                     use.setdefault(k, []).append((X, y, p, float(np.sign(U.std(self.feature(X[list(p)], a, l) @ W, len(y)) @ G[1]))))
-            self.ops, self.support = [self.shape(*self.ops[k][:2], v) for k, v in use.items()], [len(v) for v in use.values()]
+            self.ops, self.support = [self.shape(self.ops[k][0], self.width(*self.ops[k][:2], v), v) for k, v in use.items()], [len(v) for v in use.values()]
 
     def answer(self, w, turns=2, least=0.1):
         out, ops = [], [o for o, s in zip(self.ops, self.support) if s >= 2]
