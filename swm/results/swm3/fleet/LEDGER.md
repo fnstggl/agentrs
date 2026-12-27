@@ -11,3 +11,9 @@
 ## G2. Wasted GPU time, my own (2026-12-27)
 
 - Two jobs died because a third took their memory; four compiled the same shapes at once on 7.65 processor cores (GPU at 3-18% for about 10 minutes); a shared process kept old problem pools on the device. Repairs: `jobs.py` (declared memory is enforced per job), `together.py` (one compilation for many experiments, one copy of the pools), fillers that sleep while the main job computes.
+
+## G3. One set of recipients cannot rank editors (2026-12-27)
+
+- **Seen:** the same fixed rule (AdamW 0.005) on the same recipients, streams and problems gave 0.8307 in a batch of 44 recipients and 0.8399 in a batch of 128; AdamW 0.001 gave 0.8619 both times (difference below 0.0001).
+- **Cause:** batch shapes change the last bits of matrix products; 32 practice steps near the edge of stability amplify them. Rows inside one batch stay bit-identical (the renamed-ancestor check is not affected), and arms of a lineage share a batch.
+- **Consequence:** a single edit has a spread of the size of the effects of interest. The table in RESULTS section 3 is one draw per rule. Repair: every editor group and every fixed rule is judged on 16 sets of recipients with their own streams and problems; lineages are the unit and there are 48 of them.

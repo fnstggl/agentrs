@@ -201,21 +201,24 @@ def eight(P, m, v, x, mem, X, y, wsc, mask, act, hm, wide, lr, w, c, q, lb1, lb2
     return P, m, v, mem, torch.stack(L, 1)
 
 
-FAST = {"on": False, "fn": {}, "again": False}                                                # compiled versions per shape; off = the reference path above. again: less memory, more work
+FAST = {"on": False, "fn": {}, "again": False, "unroll": 1}                                                # compiled versions per shape; off = the reference path above. again: less memory, more work
 
 
 def advance(tr, c, P, m, v, a, steps, graph, which, x=None, s=None):
     """``steps`` updates from step ``a`` -> (weights, both moments, memory of a written function, losses). One compiled call for networks where that is switched on, else step by step."""
     if FAST["on"] and isinstance(tr, Targets):
-        lay = tr.layout
-        b = [tr.batch(a + k, which) for k in range(steps)]
-        X, y = torch.stack([x for x, _ in b]), torch.stack([x for _, x in b])
-        key = (lay.n, lay.N, P.shape, steps, tr.act is None, graph, x is None)
-        if key not in FAST["fn"]:
-            FAST["fn"][key] = torch.compile(functools.partial(eight, shapes=lay.shapes, size=lay.size), dynamic=False)
-        t = torch.arange(a, a + steps, device=P.device, dtype=P.dtype)
-        return FAST["fn"][key](P, m, v, x, s, X, y, tr.wsc, tr.mask, tr.act, tr.hm, torch.stack([c["wide"][k] for k in ("b1", "b2", "p", "s", "nu", "wd")]), c["lr"], c["w"], c["c"], c["q"], c["b1"], c["b2"], t,
-                               torch.tensor(float(c["T"]), device=P.device, dtype=P.dtype), lay.A, lay.Mt, lay.isw)
+        lay, u, L = tr.layout, FAST["unroll"] or steps, []
+        co = (torch.stack([c["wide"][k] for k in ("b1", "b2", "p", "s", "nu", "wd")]), c["lr"], c["w"], c["c"], c["q"], c["b1"], c["b2"])
+        T = torch.tensor(float(c["T"]), device=P.device, dtype=P.dtype)
+        for i in range(a, a + steps, u):
+            b = [tr.batch(i + k, which) for k in range(u)]
+            X, y = torch.stack([x for x, _ in b]), torch.stack([x for _, x in b])
+            key = (lay.n, lay.N, P.shape, u, tr.act is None, graph, x is None)
+            if key not in FAST["fn"]:
+                FAST["fn"][key] = torch.compile(functools.partial(eight, shapes=lay.shapes, size=lay.size), dynamic=False)
+            P, m, v, s, l = FAST["fn"][key](P, m, v, x, s, X, y, tr.wsc, tr.mask, tr.act, tr.hm, *co, torch.arange(i, i + u, device=P.device, dtype=P.dtype), T, lay.A, lay.Mt, lay.isw)
+            L.append(l)
+        return P, m, v, s, torch.cat(L, 1)
     L = []
     for t in range(a, a + steps):
         l, G = tr.grad(P, t, graph, which)

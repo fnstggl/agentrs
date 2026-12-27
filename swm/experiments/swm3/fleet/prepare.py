@@ -21,6 +21,7 @@ M = 32
 GUARD = (0.3, 0.1)                                                                           # learning signal of all level-3 experiments (engine.Guard), the same for every arm; judging never uses it
 
 
+START = 5e-3                                                                                 # editors start as tuned AdamW (the best step size for networks and for young researchers alike)
 FEW = 8                                                                                      # problems per practice step of a recipient, in practice and in the test alike
 
 
@@ -28,40 +29,51 @@ def world(fam, **k):
     return RC.World(family=fam, guard=GUARD, sub_B=FEW, **k)
 
 
-SALTS = ("bench", "search 0", "search 1")
+SETS = 16
 
 
-def olds(fam, width=24):
-    """64 mature researchers (128 practice steps under tuned AdamW), one origin each; made once, side by side. 0-7 are for development, 8 + l belongs to lineage l only."""
-    keep = f"olds_{fam}_{width}"
+def olds(fam, width=24, tag="old"):
+    """64 mature researchers (128 practice steps under tuned AdamW), one origin each; made once, side by side. tag "old": number l belongs to lineage l only; "old dev": for development."""
+    keep = f"olds_{fam}_{width}_{tag}".replace(" ", "_")
     if not os.path.exists(f"{RD.RUNS}/{keep}.pt"):
         fast, F.FAST["on"] = F.FAST["on"], True
-        c, who = F.Controller(width), [("old", i) for i in range(64)]
+        c, who = F.Controller(width), [(tag, i) for i in range(64)]
         RD.keep(keep, {"P": RC.course(F.fixed(R.inverse(lr=3e-3, wd=1e-4).cuda()), RC.Pupils(c, c.fresh(*who), who, world(fam), PO.Pool("practice"), 128), 128)["P"].cpu()})
         F.FAST["on"] = fast
     return RD.load(keep)["P"].cuda()
 
 
 class Bench:
-    """Editing measured the same way for everybody: 4 recipients per editor, all editors get the same ones, the same practice problems and the same judging problems."""
+    """Editing measured the same way for everybody. 16 sets of recipients (three untrained, one mature, practice streams and judging problems of their own); editor i of n gets set
+    i mod 16, so a group of 16 editors, or a fixed rule repeated 16 times, is judged on the same 64 recipients. One set alone is not enough: rounding differences between batch
+    shapes grow during an edit and moved the result of one rule by 0.009 (ledger G3)."""
 
     def __init__(self, fam, pool, dev, width=24, salt="bench"):
         self.c, self.fam, self.pool, self.dev, self.salt = F.Controller(width), fam, pool, dev, salt
-        self.rec = torch.cat([self.c.fresh(*[(salt, i) for i in range(3)]), olds(fam, width)[SALTS.index(salt)][None]])
-        self.before = self.judge(self.rec, 1)[0]
+        old = olds(fam, width, "old dev")[{"bench": 0, "search": 16}[salt]:][:SETS]
+        self.rec = torch.stack([torch.cat([self.c.fresh(*[(salt, r, i) for i in range(3)]), old[r][None]]) for r in range(SETS)])
+        self.before = self.judge(self.rec.flatten(0, 1), range(SETS))
 
-    def judge(self, th, n):
-        return torch.cat([RC.evaluate(self.c.bind(x), self.dev, ["common"] * len(x), self.fam, 4, 128, name="bench " + str(self.salt)).mean(1) for x in th.split(32)]).reshape(n, -1).cpu().numpy()
+    def judge(self, th, sets):
+        name = [(str(self.salt), r) for r in sets for _ in range(4)]
+        out = [RC.evaluate(self.c.bind(x), self.dev, name[i:i + 32], self.fam, 4, 64, name="bench").mean(1) for i, x in zip(range(0, len(th), 32), th.split(32))]
+        return torch.cat(out).reshape(-1, 4).cpu().numpy()
 
     def __call__(self, who_of, n, m=M):
         """``who_of(lo, hi)`` -> the editors lo..hi as a callable. Returns {young, mature}: loss of the edited researchers [n]."""
         out = []
         for lo in range(0, n, 32):
             k = min(32, n - lo)
-            q = RC.Pupils(self.c, self.rec.repeat(k, 1), [(self.salt, i) for i in range(4)] * k, world(self.fam, B=FEW), self.pool, m)
+            r = [(lo + i) % SETS for i in range(k)]
+            q = RC.Pupils(self.c, self.rec[r].flatten(0, 1), [(self.salt, x, i) for x in r for i in range(4)], world(self.fam, B=FEW), self.pool, m)
             out.append(RC.course(who_of(lo, lo + k), q, m)["P"])
-        a = np.nan_to_num(self.judge(torch.cat(out), n), nan=9.0)
+        a = np.nan_to_num(self.judge(torch.cat(out), [i % SETS for i in range(n)]), nan=9.0)
         return {"young": a[:, :3].mean(1).round(5).tolist(), "mature": a[:, 3].round(5).tolist()}
+
+    def rules(self, Z):
+        """Fixed rules [k, 12], each on all sets -> {kind: [k, sets]}."""
+        Z = torch.as_tensor(np.asarray(Z), dtype=torch.float32, device="cuda").repeat_interleave(SETS, 0)
+        return {a: np.reshape(v, (-1, SETS)) for a, v in self(lambda lo, hi: F.fixed(Z[lo:hi]), len(Z)).items()}
 
 
 def networks(who, n, dev, fam):
@@ -71,8 +83,8 @@ def networks(who, n, dev, fam):
 if __name__ == "__main__":
     name, fam, width, deep, T, lrs = sys.argv[1], sys.argv[2], int(sys.argv[3]), float(sys.argv[4]), int(sys.argv[5]), [float(x) for x in sys.argv[6].split(",")]
     F.FAST["on"], t0, rows = True, time.time(), 64
-    seeds = rows // len(lrs)
-    c, pool, dev = F.Controller(width), PO.Pool("practice"), PO.Pool("near")
+    seeds = rows // len(lrs)                                                                 # 16, 32 or 64 seeds per step size: every group meets all sets of recipients equally often
+    c, pool, dev = F.Controller(width, lr=START), PO.Pool("practice"), PO.Pool("near")
     sub = []
     for w in (24, 48):
         g = RD.load(f"grown_{fam}_{w}")
@@ -83,7 +95,7 @@ if __name__ == "__main__":
         th = RD.load(sys.argv[8])["mean"].cuda()
     bench = Bench(fam, pool, dev)
     q = RC.Pupils(c, th, [("prepare", s) for _, s in lab], world(fam, deep=deep), pool, T, sub)
-    out = {"rows": lab, "deep": deep, "width": width, "family": fam, "planned": T, "before": bench.before.tolist(), "marks": {}}
+    out = {"rows": lab, "deep": deep, "width": width, "family": fam, "planned": T, "before": bench.before.tolist(), "start": START, "marks": {}}
 
     mean = {"P": th.clone()}
 
@@ -95,14 +107,22 @@ if __name__ == "__main__":
             r.update({tag + k: v for k, v in {"networks": networks(c.bind(x), rows, dev, fam), **bench(lambda lo, hi: c.bind(x[lo:hi]), rows)}.items()})
         out["marks"][a] = r
         RD.save(f"prepare_{name}", dict(out, wall_s=round(time.time() - t0), target_steps=q.targets))
-        print(name, a, json.dumps({k: np.median(np.reshape(v, (len(lrs), -1)), 1).round(4).tolist() for k, v in r.items()}), round(time.time() - t0), "s", flush=True)
+        print(name, a, json.dumps({k: np.mean(np.reshape(v, (len(lrs), -1)), 1).round(4).tolist() for k, v in r.items()}), round(time.time() - t0), "s", flush=True)
 
     def after(s):
+        if s["a"] < 64:
+            print(name, s["a"], "of", T, round(time.time() - t0), "s", "loss", round(float(s["L"].mean()), 4), round(torch.cuda.max_memory_allocated() / 2 ** 30, 1), "GB", flush=True)
         mean["P"] = mean["P"] + (s["P"] - mean["P"]) / min(8, s["a"] / 8)
         if s["a"] in (32, 64, 128, 256, 384, 512, 768, 1024) or s["a"] == T:
             RD.keep(f"prepare_{name}", dict({k: v for k, v in s.items() if k != "rules"}, mean=mean["P"]))
             mark(s["P"], s["a"])
         SV.breathe()
-    print("recipients before", bench.before.round(4).tolist(), flush=True)
+    o3 = f"{RD.RUNS}/opponents3_{fam}.json"
+    ref = {"none": {"young": bench.before[:, :3].mean(1), "mature": bench.before[:, 3]}}
+    names = {"adamw 0.001": R.inverse(lr=1e-3, wd=1e-4).numpy(), "adamw 0.005": R.inverse(lr=5e-3, wd=1e-4).numpy(), "adamw 0.01": R.inverse(lr=1e-2, wd=1e-4).numpy(), "searched": np.array(json.load(open(o3))["searched"])}
+    r = bench.rules(list(names.values()))
+    ref.update({n: {k: v[i] for k, v in r.items()} for i, n in enumerate(names)})
+    out["reference"] = {n: {k: np.round(v, 5).tolist() for k, v in x.items()} for n, x in ref.items()}
+    print("reference (16 sets of recipients)", json.dumps({n: {k: round(float(np.mean(v)), 4) for k, v in x.items()} for n, x in ref.items()}), flush=True)
     mark(th, 0)
     RC.course(F.fixed(torch.stack([R.inverse(lr=l, wd=1e-4, warmup=0.05, cool=1.0) for l, _ in lab]).cuda()), q, T, after=after)

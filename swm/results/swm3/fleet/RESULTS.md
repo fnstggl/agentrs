@@ -47,3 +47,11 @@ Both are as large as the whole lead over the fixed rule. A researcher that never
 - Editing untrained researchers gains 0.068, more than the 0.02 required before any lineage may start (condition proposed by the CPU worker, whose narrower targets gave none).
 - For mature recipients no fixed rule gains more than 0.005 and the usual one does harm. The best step size differs five-fold between the two kinds. An editor that looks can in principle win on both; a fixed one cannot.
 - Searching 224 rules did not beat AdamW on recipients it was not chosen on.
+
+### What the trained researchers write (`behaviour.py`, 16 seeds, 128 problems, two hidden layers)
+
+Found by practice, not written by hand; the starting point was plain AdamW with step size 0.001.
+
+- **Step size:** made smaller during a training (coordinate 0.49 to 0.34 over 32 steps, 0.50 to 0.23 over 64). 59% of all variation of the written step size (32 steps) belongs to the problem at hand, not to seed or time; it follows the loss on kept rows (correlation -0.6: where the kept loss is high, the step is made smaller).
+- **Constant traits of all seeds, decoded:** less momentum than AdamW (0.70 instead of 0.9); weaker division by the gradient's size (exponent 0.43 at the start, 0.39 to 0.40 at the end, Adam has 0.5); later layers slower than early ones; biases about 2.4 times faster than weights; hardly any warm-up.
+- **Early stopping is used:** in 38% of the trainings of 32 steps the last state is the chosen one, in 8% the start.
