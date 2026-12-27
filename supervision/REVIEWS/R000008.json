@@ -1,0 +1,84 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000008",
+  "previous": "R000007",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "777e44184914baa090da15971f32371d065a0b7a",
+  "status_sha": "777e44184914baa090da15971f32371d065a0b7a",
+  "evaluated_code_sha": "11270a014610cb5108057a74bd2aaf187e742aca",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "DEVELOPMENT_PROBE_REPRODUCED_FROM_ROWS_CONFIRMATION_AND_RECURSION_OPEN",
+  "scope": "Dec 27. Seven commits. Static audit, independent lineage verifier and arithmetic from public seed means only. No execution, private replay or sealed results. AGENTRS_STATUS.json:10 still refers to 11270a014, which predates probe.py and the revised gates. Public made_by does not identify the experiment driver. At head, swm/experiments/swm3/fleet/learn.py:41-58,68 and swm/src/swm2/fleet/recurse.py:53-70,90-95,113-151, engine.py:231-249,273-295,452-495,516-528 connect loss, moments and kept readings to GRU carry, tensor rules, fresh targets, query gradients and last weights. J=0. No chosen experimental fork or independent export replay.",
+  "findings": [
+    {
+      "item": "F23",
+      "severity": "BLOCKS_CONFIRMATION",
+      "evidence": [
+        "swm/results/swm3/fleet/PREREG_CONFIRM.md:5-15",
+        "swm/experiments/swm3/fleet/confirm.py:41-58,75-81,91-126",
+        "swm/src/swm2/fleet/records.py:11-19",
+        "swm/src/swm2/fleet/pool.py:60-64,82-87",
+        "swm/src/swm2/fleet/engine.py:366,408-409",
+        "swm/tests/swm2/fleet/test_confirm.py:22-35"
+      ],
+      "finding": "F21 alias and alignment checks improved. But made() earns SUPPORTED with no bank or rules in its manifest and 20 origins. Changing both rosters to 0-63 and resealing still passes. Deleting fresh from the bank after freeze leaves the stored digest intact and silently scores every row. Changing probe.other to identity evades both code digests.",
+      "task": "Before the look require exact registered seeds 1000-1063, recipe and controls. Bind the runner dependencies, actual tensors, mandatory fresh mask, origins and allocated IDs to a committed manifest. Recompute on load and check the plan in report. Record consumption by bank across names.",
+      "falsifier": "Reject the above mutations, a consistent ID permutation against the plan and a renamed second look. Accept the full frozen fixture with both primary contrasts by origin."
+    },
+    {
+      "item": "F24",
+      "severity": "BLOCKS_EDITOR_CREDIT",
+      "evidence": [
+        "swm/experiments/swm3/fleet/lineages.py:93-107,134-140,189-202",
+        "swm/experiments/swm3/fleet/verify_lineages.py:62-93,119-138",
+        "swm/tests/swm2/fleet/test_verify.py:18-46,81-84"
+      ],
+      "finding": "F22 exact alias now caught. With evolved=.012, grow=-.02, noise=0 the harmful fixture gives live worth .030,.022,.002 versus I0 .050. Replace only I0.as_improver with 1.10 times R0.loss. C flips from -.048 to +.102, A/B/D stay +.012, and the strongest recursive verdict passes despite late no-edit delta -.014. Replay skips zero. applied_all is only length checked.",
+      "task": "Replay zero and verify I0 alongside descendants. Across generations bind each R0, practice stream and applied_all to one developed recipient and its paired scores. Require beneficial late change vs unchanged continuation for sustained credit. Separate an initial gain from later deterioration.",
+      "falsifier": "Reject changed I0 losses and a frozen applied_all copied onto differing live developments. A consistent decline after I1 must never certify sustained improvement. Preserve a genuine null."
+    },
+    {
+      "item": "F25",
+      "severity": "BLOCKS_GENERALIZATION_OVER_SETTINGS",
+      "evidence": [
+        "swm/results/swm3/investigation/PREREG_RECURSION.md:50-54",
+        "swm/experiments/swm3/fleet/lineages.py:32,91,105,132,153",
+        "swm/src/swm2/fleet/recurse.py:50-51,67,145-146",
+        "swm/experiments/swm3/fleet/verify_lineages.py:96-118,121-126"
+      ],
+      "finding": "Eight lineages share settings. Three groups all +.03 and three all -.01 give mean .010 and 48-row t CI [.0041,.0159], versus six-group CI [-.0130,.0330]. Independent row flips also break shared shocks. Relabeling a single shard six times with disjoint lineage and problem offsets evades within-file I0/R0 checks.",
+      "task": "Before lineages freeze unique starts and bank assignments globally. Draw settings independently or preregister group-level intervals and sign flips for generalization, separating conditional seed estimates.",
+      "falsifier": "Reject relabeled duplicate shards. For the shared-shock example return inconclusive across settings. Reordering shards must preserve inference."
+    }
+  ],
+  "next": "Keep the adverse mature-recipient result. Target steps alone omit preparation, search and judging. No evidence of lower all-in cost to fixed quality, held-out architecture transfer, scale sufficiency, sustained recursion or human/frontier efficiency.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25"
+  ],
+  "review_status": "R000007 blob and acknowledgments verified. F8/F9 cite stale preregistration blobs (status:175,201). F15 memory matched in primary. F17/F22 remain open despite fixed shard count and both after calls counted (recurse.py:80-87). F19 novel scoring conditional on F23. F18 correction GPU_HANDOFF.md:9 and stricter evidence.py:269-282 at separate CPU reference 5e5847c5, no primary replication. Other pending items unchanged. F14/F16 prior closures stand.",
+  "resolved": [
+    "R000007/F20 closed for development arithmetic and corrected attribution only. swm/results/swm3/fleet/public/probe_wide_48_push.json:1 and RESULTS.md:16-34, swm/experiments/swm3/fleet/probe.py:35-56,68-88. Averaging both rates per seed (32), develop searched minus own .012696 [.011856,.013537], swapped -.000973 [-.002175,.000229], schedule .001441 [.000228,.002654]. Both residual intervals within ±.005. Near leads .013926, -.000197, .000605. Public rows omit draw IDs, so pairing is static only. Masking at test cannot establish superiority to trained blind."
+  ]
+}
