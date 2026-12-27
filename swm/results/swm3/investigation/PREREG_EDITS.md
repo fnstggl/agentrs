@@ -1,6 +1,6 @@
 # Preregistration: does an improver gain from learning what its own edits brought? (24 fresh lineages)
 
-Draft of 2026-12-27 16:28 UTC. Follows `PREREG_PROCEDURE.md`, whose eight lineages left the question open: `learned 3` was better than `recursive 3` in **all eight** lineages, but the 95% t interval (+0.27 [-0.03, 0.58]) touches zero because one difference was very large. That verdict stays INCONCLUSIVE. This registration is **informed by those results**; only lineages nobody has seen decide it.
+Drafted 2026-12-27 16:28 UTC, final 16:40 UTC, before the first of the lineages 2001 to 2024. Follows `PREREG_PROCEDURE.md`, whose eight lineages left the question open: `learned 3` was better than `recursive 3` in **all eight** lineages, but the 95% t interval (+0.27 [-0.03, 0.58]) touches zero because one difference was very large. That verdict stays INCONCLUSIVE. This registration is **informed by those results**; only lineages nobody has seen decide it.
 
 **The same improver** (`swm2.investigation.procedure`): eight settings of its own search, six edited copies per generation, three generations, one small practice world per generation. The settings, their ranges and the way of learning from outcomes (Gaussian process over paired differences, Thompson sampling) were written by a person (Claude).
 
@@ -27,3 +27,9 @@ Draft of 2026-12-27 16:28 UTC. Follows `PREREG_PROCEDURE.md`, whose eight lineag
 `recursive` and `fooled` cannot be matched by construction: where they looked at less than 80% of the candidates of `learned`, the lineage counts at most as 0; if only that stands in the way, the result is INCONCLUSIVE.
 
 **What a positive result means:** an improver that remembers what its own changes brought makes better changes, in worlds of the same kind, over eight given settings. That is known (Bayesian optimisation against random search) and says nothing about inventing new kinds of changes. The earlier finding that simply inheriting the last procedure is better than knowing the outcomes stays.
+
+**Development lineage 0** (mean of new worlds at 48 and 24 rows): I0 -0.87, recursive 3 -3.05, learned 3 -3.05, fooled 3 -3.14, frozen 3 -2.61, drift 3 -2.59. Near the ceiling the arms cannot differ; how many lineages end there is part of the result.
+
+## Freeze (2026-12-27 16:40 UTC)
+
+Code: export a492cc3345d0, queue `queue_edits.txt`, worker 9. No setting was changed after development lineage 0.
