@@ -13,6 +13,7 @@ import scouting as SK
 import building as BD
 import crossing as CR
 import climbing as CL
+import doubting as DB
 import sequences as SQ
 import twins as TW
 from swm2.investigation import pilots as P
@@ -65,6 +66,8 @@ for seed in list(range(4)) + list(range(1001, 1013)):
 J["scouting.conventional.0"] = (SK.conventional, {})
 for seed in [*range(4), *range(1001, 1013)]:
     J[f"climbing.{seed}"] = (CL.run, dict(seed=seed))
+for seed, other in [(0, 1), (1, 0), (2, 3), (3, 2), *[(q, q + 1 if q < 1012 else 1001) for q in range(1001, 1013)]]:
+    J[f"doubting.{seed}"] = (DB.run, dict(seed=seed, other=other))
 for a in ("tables", "invented", "physics", "others", "mixed", "shuffled"):
     J[f"crossing.adequacy.{a}.0"] = (CR.adequacy, dict(arm=a, seed=0))
 for seed in range(7):
