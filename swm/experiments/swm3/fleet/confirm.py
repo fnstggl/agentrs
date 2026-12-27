@@ -131,13 +131,13 @@ def run(name):
     from swm2.fleet import banks as BK, engine as F, records as RD, recurse as RC
     from swm2.investigation import rule as R
     m = json.load(open(os.path.join(MANIFESTS, f"confirm_{name}.json")))
-    fam = m["family"]
+    fam, seen = m["family"], looks()
     check_manifest(m)
+    need(BANK not in seen, f"{BANK} is spent: it was looked at under manifest {seen.get(BANK)}")                # wherever results are written (R000009/F28); a look that was interrupted is spent too
     need(not os.path.exists(f"{RD.RUNS}/confirm_{name}.json"), "the look was already taken")
     need(m["engine"] == RD.SOURCE and m["files"] == code(), "the code changed after freezing")
-    P, seen = BK.Bank(BANK), looks()
+    P = BK.Bank(BANK)
     need(json.loads(json.dumps(P.about)) == m["bank"], "other bank than frozen")
-    need(seen.get(BANK, sealed(m)) == sealed(m), f"{BANK} was already looked at under another manifest")
     json.dump({**seen, BANK: sealed(m)}, open(os.path.join(MANIFESTS, "looks.json"), "w"), indent=1)
     who = {}
     for k in ("observing", "blind"):

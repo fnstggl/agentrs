@@ -56,7 +56,29 @@ Found by practice, not written by hand; the starting point was plain AdamW with 
 
 With the 22 tables and kinds as units: +0.0107 [0.0075, 0.0139] against the searched rule (21 of 22), +0.0024 [0.0004, 0.0044] against the blind one.
 
+Budget: nominal lengths 32 and 64 are 48 and 80 updates per network, the same for every arm (correction in the registration, R000009/F28).
+
 **Registered conclusion: a better schedule or rule; use of observation not shown.** Meta-learning found training rules that beat the best fixed rule of the same form, on unfamiliar data, with every seed. About three quarters of that lead is available to a controller that never looks at the training: a schedule per kind of tensor and time. What observing adds is above zero and smaller than the margin fixed beforehand.
 
 **Correction of section 2.** There, researchers trained with sight lost their whole lead when shown another problem's training. That measures how much they rely on what they see, not how much seeing is worth: a researcher trained without sight does better (0.840) than a seeing one with wrong sight (0.853). Section 2 must not be cited for the value of observation.
+
+## 5. Transfer to other kinds of training problems (development, `transfer.py`)
+
+32 researchers of section 2, frozen, no further learning. Each kind changes the networks or their training, on the same held-out tables and functions for everybody. The searched rule is carried over like the researchers (no tries on the new kind); the last three columns were allowed to tune on practice problems of the NEW kind (64 tries, 9 step sizes, and three networks trained instead of one). Positive = the researcher is better; intervals over researchers, so they do not cover other tables.
+
+| Kind | Researcher | Searched rule, carried over | Rule searched anew there | AdamW re-tuned there | Best of three AdamW, triple cost |
+|---|---|---|---|---|---|
+| as practised | 0.8195 | +0.0129 [+0.0120, +0.0138] | +0.0128 [+0.0119, +0.0138] | +0.0494 [+0.0485, +0.0503] | +0.0478 [+0.0468, +0.0487] |
+| deeper | 0.8662 | +0.0152 [+0.0130, +0.0173] | -0.0023 [-0.0044, -0.0001] | +0.0287 [+0.0265, +0.0308] | +0.0421 [+0.0400, +0.0443] |
+| wider | 0.8347 | +0.0119 [+0.0109, +0.0130] | +0.0077 [+0.0067, +0.0088] | +0.0337 [+0.0327, +0.0348] | +0.0485 [+0.0474, +0.0495] |
+| longer | 0.8187 | +0.0097 [+0.0084, +0.0110] | +0.0091 [+0.0079, +0.0104] | +0.0350 [+0.0337, +0.0363] | +0.0329 [+0.0316, +0.0341] |
+| much shorter | 0.8515 | +0.0120 [+0.0101, +0.0139] | +0.0049 [+0.0030, +0.0068] | +0.0426 [+0.0407, +0.0445] | +0.0387 [+0.0367, +0.0406] |
+| worse scaled | 0.8446 | +0.0166 [+0.0151, +0.0180] | +0.0122 [+0.0107, +0.0137] | +0.0497 [+0.0482, +0.0512] | +0.0417 [+0.0402, +0.0432] |
+| noisier steps | 0.8461 | +0.0067 [+0.0053, +0.0081] | +0.0022 [+0.0008, +0.0035] | +0.0353 [+0.0339, +0.0367] | +0.0262 [+0.0248, +0.0276] |
+| few rows | 0.9118 | +0.0094 [+0.0078, +0.0110] | +0.0059 [+0.0043, +0.0075] | +0.0251 [+0.0235, +0.0268] | +0.0468 [+0.0452, +0.0485] |
+| all of it | 0.8603 | +0.0259 [+0.0207, +0.0310] | -0.0106 [-0.0157, -0.0054] | +0.0113 [+0.0062, +0.0164] | +0.0190 [+0.0139, +0.0242] |
+
+- **Holds:** on every kind the frozen researchers beat the rule carried over with them and AdamW tuned for the new kind.
+- **Does not hold:** where the kind is far away (deeper; everything at once) 64 tries on the new kind find a fixed rule that is better than the frozen researcher. The researcher needs no tries there; whether that saves anything depends on how its practice is paid for, which is not shown here.
+- **Not shown:** that seeing the training is what carries over. A researcher trained without sight was not part of this test (review R000009); `develop` was used many times before, and all networks are small dense ones.
 

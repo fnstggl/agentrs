@@ -379,3 +379,25 @@ def test_what_an_editor_sees_first_survives_every_wrapper():
     assert not torch.equal(direct[0][0], run(lost)[0][0])
     with pytest.raises(AttributeError):
         run(lambda f, h=None: c.bind(th)(f, h))
+
+
+def test_updates_that_are_reported_are_updates_that_are_made(monkeypatch):
+    """R000009/F28: a nominal length of 32 is 48 updates, also when an earlier checkpoint is kept; traced where the updates happen."""
+    real, made = F.advance, []
+
+    def advance(tr, c, *a, **k):
+        made.append(k["steps"] if "steps" in k else a[4])
+        return real(tr, c, *a, **k)
+    monkeypatch.setattr(F, "advance", advance)
+    pool = PO.Pool("practice", "cpu", f64)
+    for J in (0, 2):
+        made.clear()
+        t = F.Targets(pool, [("u", 0)], ("u",), 2, "short", 0.25, dict(F.FAMILY["short"], layers=(1,), T=(32,)))
+        with torch.no_grad():
+            _, rec = F.research(F.Controller(8, device="cpu", dtype=f64).bind(F.Controller(8, device="cpu", dtype=f64).fresh("u")), t, J, False, record=True)
+        assert t.T == 32 and sum(made) == F.updates(32) == 48 and len(rec["kept"]) > 1
+    c = F.Controller(8, device="cpu", dtype=f64)
+    q = RC.Pupils(c, c.fresh("a", "b"), [("a", 0), ("b", 0)], RC.World(family="short", B=3), pool, 1)
+    made.clear()
+    q.value(q.start, 0, 0)
+    assert q.targets == 2 * 3 * sum(made)

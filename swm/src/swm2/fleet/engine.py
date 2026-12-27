@@ -540,13 +540,18 @@ def investigate(who, tr, J, graph=False, seen=None, h=None):
     return h
 
 
+def updates(T):
+    """How many updates a network of nominal length T really gets, experiments included, whatever checkpoint is kept in the end. "32" and "64" steps are 48 and 80 updates."""
+    return T + 2 * CHUNK
+
+
 def research(who, tr, J=0, graph=True, fresh=1, seen=None, record=False):
     """All of level 2: experiments, then the constructed algorithm trains FRESH networks for T + 16 - 8 J steps; independent loss relative to the start [G]."""
     h = investigate(who, tr, J, graph, seen) if J else None
     P = tr.init(fresh)
     with torch.no_grad():
         q0 = tr.judge(P)
-    P, _, rec = drive(who, tr, P, tr.T + 2 * CHUNK - J * CHUNK, h, False, fresh, graph, seen)
+    P, _, rec = drive(who, tr, P, updates(tr.T) - J * CHUNK, h, False, fresh, graph, seen)
     with torch.set_grad_enabled(graph):
         o = outcome(tr.judge(P) / q0)
         if graph and getattr(tr, "guard", None) is not None and "kept" in rec:

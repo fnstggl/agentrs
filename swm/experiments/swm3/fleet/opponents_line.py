@@ -11,7 +11,7 @@ import time
 import numpy as np
 import torch
 
-from prepare import Bench, editor, world
+from prepare import Bench, editor, recipients, world
 from swm2.fleet import engine as F, pool as PO, records as RD, recurse as RC
 from swm2.investigation import rule as R, sources as S
 
@@ -24,7 +24,7 @@ if __name__ == "__main__":
     if min(s for _, s in info["rows"]) < 100 or d["a"] != info["planned"]:
         raise SystemExit("only finished development improvers")
     imp = d["mean"][[i for i, (l, _) in enumerate(info["rows"]) if abs(l - lr) < 1e-9]].cuda()
-    sub, bench = [(F.Controller(w), RD.load(f"grown_{fam}_{w}")["theta"].cuda()) for w in (24, 48)], Bench(fam, pool, PO.Pool("near"))
+    sub, bench = recipients(fam, info["untrained"]), Bench(fam, pool, PO.Pool("near"))
     x = bench(lambda lo, hi: c.bind(imp[lo:hi]), len(imp))
     base = np.array([x["young"], x["mature"]]).mean(0)                                       # the improvers before the edit, number i with set i mod 16
     print("improvers", len(imp), "before", round(float(base.mean()), 4), round(time.time() - t0), "s", flush=True)
@@ -41,7 +41,7 @@ if __name__ == "__main__":
         pair = [(k, i) for k in who for i in which]
         for lo in range(0, len(pair), 80):
             p = pair[lo:lo + 80]
-            q = RC.Pupils(c, imp[[i for _, i in p]], [("line", i) for _, i in p], world(fam, deep=deep), pool, M, sub, tag="opponents line")
+            q = RC.Pupils(c, imp[[i for _, i in p]], [("line", i) for _, i in p], world(fam, deep=deep, end=info["end"]), pool, M, sub, tag="opponents line")
             D = RC.course(F.fixed(torch.as_tensor(np.stack([Z[k] for k, _ in p]), dtype=torch.float32, device="cuda")), q, M)["P"]
             y = bench(lambda a, b: c.bind(torch.nan_to_num(D[a:b])), len(p), sets=[i % 16 for _, i in p])
             for (k, i), g in zip(p, base[[i for _, i in p]] - np.array([y["young"], y["mature"]]).mean(0)):

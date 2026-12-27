@@ -67,7 +67,7 @@ class Pupils:
             e = (*k, j) if j else k
             t = F.Targets(self.pool, self._s(*e), ("shape", self.tag, *e), w.B, w.family, w.keep)
             t.guard = self.guard
-            self.targets += t.G * (t.T + 16)
+            self.targets += t.G * F.updates(t.T)
             out.append(F.research(who, t, w.J, graph).reshape(self.G, -1).mean(1))
         return torch.stack(out).mean(0)
 

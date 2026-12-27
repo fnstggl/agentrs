@@ -101,3 +101,19 @@ def test_a_bank_without_its_mask_of_new_rows_is_refused(tmp_path, monkeypatch):
         torch.save(bad, tmp_path / "bank_trial.pt")
         with pytest.raises(RuntimeError):
             BK.Bank("bank_trial", "cpu")
+
+
+def test_a_spent_bank_is_refused_from_an_empty_output_folder(tmp_path, monkeypatch):
+    """R000009/F28: the same, valid manifest a second time, with nothing in the folder for results."""
+    pytest.importorskip("torch")
+    monkeypatch.syspath_prepend(os.path.dirname(V.__file__))
+    real = os.path.join(os.path.dirname(V.__file__), "..", "..", "..", "results", "swm3", "fleet", "manifests")
+    m = json.load(open(os.path.join(real, "confirm_r1.json")))
+    json.dump(m, open(tmp_path / "confirm_r1.json", "w"))
+    json.dump({V.BANK: V.sealed(m)}, open(tmp_path / "looks.json", "w"))
+    monkeypatch.setattr(V, "MANIFESTS", str(tmp_path))
+    monkeypatch.setattr(V, "RULES", V.sealed(m["rules"]))
+    from swm2.fleet import records as RD
+    monkeypatch.setattr(RD, "RUNS", str(tmp_path / "empty"))
+    with pytest.raises(V.Refused, match="spent"):
+        V.run("r1")

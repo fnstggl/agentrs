@@ -45,3 +45,20 @@ Found before any lineage was run, by the supervisor (R000007/F22) and by an inde
 - **Not the cause:** the effect does not sit in one setting (0.001 to 0.008 over the six depths and lengths) and does not shrink with practice between 32 and 256 steps (0.003 to 0.007 on `develop`).
 - **Open explanations and the runs that separate them:** (a) too little practice: seeing against blind at 1024 steps (`learn48_long`, `learn48_longblind`); (b) too small a controller: width 192, seeing against blind; (c) a family of problems so uniform that one schedule serves all: the same researchers and new blind ones on problems that differ more in scale, noise and length (`transfer.py`, then practice there); (d) what is shown is too poor: a researcher that may also run experiments of its own (J > 0), not started.
 - **What it changes here:** claims about researchers say "constructs better rules", not "adapts by observing".
+
+## G8. The lesson from the end of an edit points the wrong way (2026-12-27, `slopecheck.py`)
+
+- **Seen:** early sight (G6) does not help: run d50 leaves untrained recipients at 0.836 to 0.838 after 128 steps, before practice 0.823, tuned AdamW 0.821. Mature ones improve as before (0.815 -> 0.808). My explanation in G6, that editors could not tell recipients apart in time, is refuted as the main cause.
+- **Measured:** the slope of the practised objective in the log step size of a fixed editing rule. Truth: paired evaluations at +-0.35. Lesson: the derivative practice uses, which counts the pupil's later gradients as fixed. 16 practice steps, 64 cases per cell, +-2 standard errors:
+
+| Step size | Recipient's age | True slope | Lesson from the end | Lesson along the way (weight 10 taken out) |
+|---|---|---|---|---|
+| 0.0015 | 0 | -0.019 +- 0.007 | -0.005 +- 0.015 | -0.017 +- 0.002 |
+| 0.0015 | 16 / 64 / 256 | -0.006 / +0.001 / 0.000 | +0.008 / -0.022 / -0.002 | -0.004 / +0.003 / +0.003 |
+| 0.005 | 0 | -0.012 +- 0.011 | **+0.046 +- 0.031** | -0.006 +- 0.003 |
+| 0.005 | 16 / 64 / 256 | +0.007 / +0.013 / +0.006 | +0.037 / +0.022 / +0.024 | +0.008 / +0.011 / +0.010 |
+
+  32 practice steps, step size 0.0015, age 0: truth -0.022 +- 0.007, end **+0.063 +- 0.033**, along the way -0.019 +- 0.003.
+- **Reading:** where larger steps help an untrained recipient, the end of the edit teaches smaller ones. Later gradients would have corrected part of what an earlier step did; a lesson that takes them as fixed does not know that. The losses along the way agree with the truth in size and sign.
+- **Limits:** one direction (step size) out of twelve; one kind of rule; the check was ended before 32 steps at 0.005.
+- **Decided by:** run e50, the same preparation without the end (`World.end = 0`), then f50 with half of the recipients untrained.

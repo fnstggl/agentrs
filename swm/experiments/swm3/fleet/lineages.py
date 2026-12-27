@@ -15,7 +15,8 @@ stored. No score is printed before the reader (verify_lineages.py) has all linea
 python lineages.py run NAME FAMILY FIRST_LINEAGE PREPARED ROW_LR DEEP M GENERATIONS BANK [MR LINEAGES]   (the last two only for trials of the code)
 python lineages.py roster FAMILY PREPARED ROW_LR DEEP M GENERATIONS      before the first lineage: settings, first editors, recipients and problems of lineages 0-47, to be committed;
                                                 the runner refuses anything else on the bank of the lineages, and so does the reader
-python lineages.py replay NAME GENERATION..     does the start (0) or a generation again from the stored weights and compares every number and fingerprint"""
+python lineages.py replay NAME GENERATION..     does the start (0) or a generation again from the stored weights and compares every number and fingerprint;
+                                                the registered reading needs all of 0 1 2 3 for every file"""
 import hashlib
 import json
 import os
@@ -25,13 +26,14 @@ import time
 import numpy as np
 import torch
 
-from prepare import ALONG, FEW, GUARD, START, editor, olds, world
+from prepare import ALONG, FEW, GUARD, START, editor, olds, recipients, world
 from swm2.fleet import banks as BK, engine as F, pool as PO, records as RD, recurse as RC
 from swm2.investigation import rule as R, supervision as SV
 
 ARMS = ("live", "frozen0", "renamed0", "practised", "live_mem", "frozen0_mem", "adamw", "searched", "line0", "lineS")
 FIXED = {"adamw": "adamw", "searched": "searched", "lineS": "searched"}
 ROSTER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "results", "swm3", "fleet", "manifests", "lineages.json")
+JUDGED = BK.EACH // BK.SETS * sum(F.updates(T) for _, T in BK.GRID)                          # updates behind one judging of one researcher on its lineage's problems
 LIN, MR, WR, ROWS = 8, 32, 24, 40                                                            # ROWS: editors, recipients or descendants per call, the same everywhere
 
 
@@ -73,9 +75,20 @@ class Trace:
         return [h.hexdigest()[:12] for h in self.h]
 
 
+def parent(x):
+    """What generation g + 1 is made from: the descendants of generation g and the state of the live editor."""
+    return {k: x[k] for k in ("who", "memory_out")}
+
+
 def content(x):
     """Digest of a part of a record as it is written to disk."""
     return hashlib.sha256(json.dumps(json.loads(json.dumps(x)), sort_keys=True).encode()).hexdigest()[:16]
+
+
+def source():
+    """Engine and every script a lineage depends on."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    return hashlib.sha256("".join([RD.SOURCE] + [hashlib.sha256(open(os.path.join(here, f), "rb").read()).hexdigest() for f in ("lineages.py", "prepare.py")]).encode()).hexdigest()[:16]
 
 
 def judge(c, th, streams, pool, fam, name):
@@ -102,19 +115,21 @@ class Improving:
 
     def __call__(self, editor, lin):
         """``editor(rows)`` -> callable for these rows; ``lin``: lineage index per row."""
-        out, rules, acts = [], [], []
+        out, rules, acts, spent = [], [], [], 0
         for lo in range(0, len(lin), ROWS):
             row = list(range(lo, lo + ROWS)) if lo + ROWS <= len(lin) else list(range(lo, len(lin)))
             pick = [4 * lin[i] + j for i in row for j in range(4)]
             q, t = RC.Pupils(self.c, self.r[pick], [("develop", *self.key[k][1:]) for k in pick], world(self.fam, B=FEW), self.p, MR), Trace(len(pick))
             s = RC.course(editor(row), q, MR, after=t)
+            spent += q.targets
             out.append(s["P"])
             rules.append(torch.stack(s["rules"], 1))
             acts += t.done()
         done, n = torch.cat(out), len(lin)
         x, _ = judge(self.c, done, self.unit(lin), self.u, self.fam, "R0")
         four = lambda v: np.reshape(v, (n, 4)).tolist()
-        return {"as_improver": raw(x.reshape(n, 4, -1)), "applied": raw(torch.cat(rules).reshape(n, 4, -1, 12)), "developed": four(prints(done)), "applied_all": four(acts)}
+        return {"as_improver": raw(x.reshape(n, 4, -1)), "applied": raw(torch.cat(rules).reshape(n, 4, -1, 12)), "developed": four(prints(done)), "applied_all": four(acts),
+                "updates_worth": [spent // n + 4 * JUDGED] * n}
 
 
 class Experiment:
@@ -125,16 +140,18 @@ class Experiment:
         self.practice, self.bank, self.C = PO.Pool("practice"), BK.Bank(where), editor()
         d, info = RD.load(prepared), json.load(open(f"{RD.RUNS}/{prepared}.json"))
         use = [i for i, (l, s) in enumerate(info["rows"]) if abs(l - lr) < 1e-9 and first <= s - info.get("shift", 0) < first + LIN]
-        if len(use) != LIN or d["a"] != info["planned"] or first + LIN > self.bank.units:
+        self.lesson = {k: info[k] for k in ("end", "along", "untrained")}                    # as in the preparation of these very editors
+        if info["along"] != ALONG or len(use) != LIN or d["a"] != info["planned"] or first + LIN > self.bank.units:
             raise RuntimeError(f"{len(use)} prepared editors for {LIN} lineages, {d['a']} of {info['planned']} steps, bank for {self.bank.units}")
         self.I0, o = d["mean"][use].cuda(), RD.load(f"opponents_line_{fam}")
         self.rule = {k: torch.tensor(o[k], dtype=torch.float32) for k in ("adamw", "searched")}
-        self.sub = [(F.Controller(w), RD.load(f"grown_{fam}_{w}")["theta"].cuda()) for w in (24, 48)]
+        self.sub = recipients(fam, self.lesson["untrained"])
         self.imp, self.nA = Improving(first, fam, self.practice, self.bank, judge_now), len(ARMS)
         self.lin = [l for l in range(LIN) for _ in ARMS]
         self.z = torch.stack([self.rule[FIXED[a]] if a in FIXED else torch.full((12,), float("nan")) for _ in range(LIN) for a in ARMS]).cuda()
-        self.about = {"family": fam, "lineages": list(range(first, first + LIN)), "arms": ARMS, "M": M, "MR": MR, "deep": deep, "guard": GUARD, "recipient_B": FEW, "start": START, "along": ALONG, "early": True, "prepared": prepared,
-                      "prepared_digest": hashlib.sha256(d["mean"].numpy().tobytes()).hexdigest()[:16], "lr": lr, "pool": [where, self.bank.full], "plan": self.bank.about["plan"], "grid": BK.GRID, "rules": {k: prints(v[None])[0] for k, v in self.rule.items()}, "source": RD.SOURCE}
+        self.about = {"family": fam, "lineages": list(range(first, first + LIN)), "arms": ARMS, "M": M, "MR": MR, "deep": deep, "guard": GUARD, "recipient_B": FEW, "start": START, **self.lesson, "early": True, "prepared": prepared,
+                      "prepared_digest": hashlib.sha256(d["mean"].numpy().tobytes()).hexdigest()[:16], "lr": lr, "pool": [where, self.bank.full], "plan": self.bank.about["plan"], "grid": BK.GRID, "rules": {k: prints(v[None])[0] for k, v in self.rule.items()}, "source": source(), "judged_updates": [F.updates(T) for _, T in BK.GRID],
+                      "prepared_updates": info["target_steps"] / len(info["rows"]), "searched_updates": o["target_steps"]}
 
     def at(self, a):
         return torch.arange(LIN, device="cuda") * self.nA + ARMS.index(a)
@@ -161,7 +178,7 @@ class Experiment:
             h = torch.zeros(len(lin), *S["mem"].shape[1:], device="cuda")
             h[at("live_mem")], h[at("frozen0_mem")] = S["mem"], S["mem"]
             given = [x if ARMS[i % self.nA].endswith("_mem") else "none" for i, x in enumerate(prints(h))]
-        q = RC.Pupils(C, P, [("gen", self.first + l, g) for l in lin], world(self.fam, deep=self.deep), self.practice, self.M, self.sub, tag=f"edit {self.first} {g}")
+        q = RC.Pupils(C, P, [("gen", self.first + l, g) for l in lin], world(self.fam, deep=self.deep, end=self.lesson["end"]), self.practice, self.M, self.sub, tag=f"edit {self.first} {g}")
         t = Trace(len(lin))
         s = RC.course(Mixed(C, E, self.z), q, self.M, after=t, state=None if h is None else dict(a=0, P=q.init(1), m=P * 0, v=P * 0, old=None, L=None, l0=None, h=h, loss=[], rules=[]))
         D, who = s["P"], prints(E)
@@ -169,7 +186,7 @@ class Experiment:
             for i in at(a).tolist():
                 who[i] = "rule " + self.about["rules"][FIXED[a]]
         rec = {"recipient": prints(P), "editor": who, "who": prints(D), "memory_in": given, "memory_out": prints(s["h"]), "edit_all": t.done(), "edit_rules": raw(torch.stack(s["rules"], 1)), "edit_loss": raw(torch.cat(s["loss"], 1)),
-               "networks": self.networks(D, lin), "steps": self.M, "target_steps": q.targets, **self.imp(lambda row: C.bind(D[row]), lin)}
+               "networks": self.networks(D, lin), "steps": self.M, "updates_edit": [q.targets // len(lin)] * len(lin), "updates_networks": [JUDGED] * len(lin), "target_steps": q.targets, **self.imp(lambda row: C.bind(D[row]), lin)}
         return rec, {"cur": D[at("live")].clone(), "line0": D[at("line0")].clone(), "lineS": D[at("lineS")].clone(), "mem": s["h"][at("live")].clone()}, D
 
 
@@ -233,10 +250,12 @@ def replay(name, *gens):
         else:
             S = {"mem": None, **{k: v.cuda() for k, v in RD.load(f"lineages_{name}_{g - 1}")["S"].items()}}
             rec, was = json.loads(json.dumps(X.generation(g, S)[0])), x["gens"][g - 1]
-        out = {k: v == was[k] for k, v in rec.items()}
+        was = {k: v for k, v in was.items() if k != "wall_s"}
+        out = {k: v == was.get(k) for k, v in rec.items()}
+        out["nothing else in the record"] = set(was) == set(rec)
         out["same source"] = X.about["source"] == x["source"]
         print(name, "generation", g, "again:", all(out.values()), [k for k, v in out.items() if not v], flush=True)
-        RD.save(f"replay_{name}_{g}", {"same": out, "content": content(rec)})
+        RD.save(f"replay_{name}_{g}", {"name": name, "generation": g, "lineages": x["lineages"], "source": X.about["source"], "parent": "start" if g < 2 else content(parent(x["gens"][g - 2])), "same": out, "content": content(rec)})
 
 
 if __name__ == "__main__":

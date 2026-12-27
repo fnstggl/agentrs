@@ -42,6 +42,19 @@ def world(fam, **k):
 SETS = 16
 
 
+def recipients(fam, untrained=0.25):
+    """The researchers that editors practise on, of four ages (0, 16, 64, 256 practice steps) and two widths; ``untrained``: share of age 0, made of whole copies. The same for the
+    preparation of I0, for every later generation and for the search of the opponents."""
+    out = []
+    for w in (24, 48):
+        g = RD.load(f"grown_{fam}_{w}")
+        young, rest = g["theta"][g["age"] == 0], g["theta"][g["age"] > 0]
+        k = untrained / (1 - untrained) * len(rest) / len(young)
+        assert abs(k - round(k)) < 1e-6, "share cannot be made of whole copies"
+        out.append((F.Controller(w), (g["theta"] if untrained == 0.25 else torch.cat([young] * round(k) + [rest])).cuda()))
+    return out
+
+
 def olds(fam, width=24, tag="old"):
     """64 mature researchers (128 practice steps under tuned AdamW), one origin each; made once, side by side. tag "old": number l belongs to lineage l only; "old dev": for development."""
     keep = f"olds_{fam}_{width}_{tag}".replace(" ", "_")
@@ -101,13 +114,7 @@ if __name__ == "__main__":
     t0, rows = time.time(), 64
     seeds = rows // len(lrs)                                                                 # 16, 32 or 64 seeds per step size: every group meets all sets of recipients equally often
     c, pool, dev = editor(width), PO.Pool("practice"), PO.Pool("near")
-    sub = []
-    for w in (24, 48):
-        g = RD.load(f"grown_{fam}_{w}")
-        young, rest = g["theta"][g["age"] == 0], g["theta"][g["age"] > 0]
-        k = share / (1 - share) * len(rest) / len(young)                                     # copies of the untrained ones that make up their share
-        assert abs(k - round(k)) < 1e-6, "share cannot be made of whole copies"
-        sub.append((F.Controller(w), torch.cat([young] * round(k) + [rest]).cuda() if share != 0.25 else g["theta"].cuda()))
+    sub = recipients(fam, share)
     lab = [(l, int(sys.argv[7]) + s) for l in lrs for s in range(seeds)]
     th = c.fresh(*[("prepare", s) for _, s in lab])
     if len(sys.argv) > 8:
