@@ -25,9 +25,10 @@ from . import supervision as SV
 class Policy(nn.Module):
     """Recurrent core over history and candidates; one value and one preference per candidate; optionally an answer of its own."""
 
-    def __init__(self, ftok, fact, d=96, blocks=2, depth=2, slots=8, answers=0, core="gated", bins=0, by="policy"):
+    def __init__(self, ftok, fact, d=96, blocks=2, depth=2, slots=8, answers=0, core="gated", bins=0, by="policy", span=(-7, 0.5)):
         super().__init__()
-        self.cfg = dict(ftok=ftok, fact=fact, d=d, blocks=blocks, depth=depth, slots=slots, answers=answers, core=core, **({"bins": bins} if bins else {}), **({"by": by} if by != "policy" else {}))
+        self.cfg = dict(ftok=ftok, fact=fact, d=d, blocks=blocks, depth=depth, slots=slots, answers=answers, core=core, **({"bins": bins} if bins else {}), **({"by": by} if by != "policy" else {}), **({"span": tuple(span)} if tuple(span) != (-7, 0.5) else {}))
+        self.span = span                                                                     # returns the bins cover
         self.bins, self.logits, self.by = bins, None, by                                      # by "critic": the action with the highest predicted return is taken; the policy head then only explores while learning
         self.tok, self.act = nn.Linear(ftok, d), nn.Linear(fact, d)
         self.S0 = nn.Parameter(torch.randn(slots, d))
@@ -40,7 +41,7 @@ class Policy(nn.Module):
             nn.init.zeros_(l.bias)
 
     def support(self):
-        return torch.linspace(-7, 0.5, self.bins)
+        return torch.linspace(*self.span, self.bins)
 
     def forward(self, tok, tmask, act, amask, depth=None, tamper=None):
         T, A = self.tok(tok), self.act(act)

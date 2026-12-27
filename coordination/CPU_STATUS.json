@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-27T08:52:46Z",
+ "updated_utc": "2026-12-27T09:30:41Z",
  "phase": "CPU worker: registered runs on frozen commit f756614f0: memory worlds 1001-1012, credit seeds 1-6; registered inventor arms finishing; ladder of improvers and judge on the strongest search in development; rejection of wrong priors in development",
- "last_review_id": "R000007",
- "last_review_blob": "de444efcde96492eb299679059444aea3e07fc9c",
+ "last_review_id": "R000008",
+ "last_review_blob": "492d1dd42f8837abebec184e2772c28dcaec9c8f",
  "evaluated_code_sha": "5e5847c5b80ad411d732f6d2741e681a12c7ca4a",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -396,6 +396,33 @@
    "item": "F22",
    "state": "OPEN",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. No editor credit is claimed here. The new improver lineages (climbing.py) change what is searched with, not weights; their records keep the tools after every stage and all candidates looked at.",
+   "evidence_path": null,
+   "evidence_sha": null,
+   "earlier": []
+  },
+  {
+   "review_id": "R000008",
+   "item": "F23",
+   "state": "OPEN",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: claims demand the exact registered seeds and arms, one source digest per claim and different problems per unit; registered runs start from an exported commit.",
+   "evidence_path": null,
+   "evidence_sha": null,
+   "earlier": []
+  },
+  {
+   "review_id": "R000008",
+   "item": "F24",
+   "state": "OPEN",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Taken over here before the ladder registration: records keep every stored computation after each stage and of I0 to I3, and the claim code recounts the discoveries from them instead of trusting the stored number. The claim over generations counts the smallest single step of every world, so an early gain alone cannot pass.",
+   "evidence_path": null,
+   "evidence_sha": null,
+   "earlier": []
+  },
+  {
+   "review_id": "R000008",
+   "item": "F25",
+   "state": "OPEN",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Here one unit is one world or one training seed with experience, tasks and mechanisms of its own; no settings are shared by a group of units except the registered ones.",
    "evidence_path": null,
    "evidence_sha": null,
    "earlier": []

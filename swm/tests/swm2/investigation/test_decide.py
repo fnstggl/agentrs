@@ -88,3 +88,12 @@ def test_the_critic_decides_where_it_is_asked_to():
     again = D.Policy(**net.cfg)
     again.load_state_dict(net.state_dict())
     assert (D.ask(again.eval(), e)[1] == pi).all()
+
+
+def test_range_of_returns_travels_with_the_network():
+    import torch
+    n = D.Policy(5, 5, d=48, bins=31, by="critic", span=(-1.5, 1.0))
+    m = D.Policy(**n.cfg)
+    assert torch.equal(m.support(), torch.linspace(-1.5, 1.0, 31)) and "span" not in D.Policy(5, 5, d=48, bins=31).cfg
+    x = torch.tensor([[-0.213, 0.4]])
+    assert torch.allclose((D.two_hot(x, m.support()) * m.support()).sum(-1), x, atol=1e-6)

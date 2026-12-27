@@ -15,15 +15,26 @@ from swm2.investigation import sources as S
 SIZE, HAND, EXTRA = 12, 20, 2                                                                                    # tools at hand at any time
 
 
-def lineage(kind, key, W, count, given=None):
-    """``given``: tools per stage that come from elsewhere (unrelated). -> (record, tools after every stage)"""
+def search_on(tools, store, key, mechs, count, match, most=12):
+    """One stage; whoever has looked at fewer than ``match`` candidates goes through the same tasks again with fresh random tools added, until it has. (Without that a search that finds
+    nothing stops early and has had less computation than a successful one.)"""
+    start = store.log["tasks"]
+    c, k = L.improve(tools, store, key, mechs, count), 0
+    while c < match and k < most:
+        store.log["tasks"] = start                                                           # the same tasks keep their numbers: seeing one twice is not support from two
+        c, k = c + L.improve([*tools, *L.chance((*key, "again", k), SIZE + EXTRA)], store, key, mechs, count), k + 1
+    return c
+
+
+def lineage(kind, key, W, count, given=None, match=None):
+    """``given``: tools per stage that come from elsewhere (unrelated). ``match``: candidates per stage that must at least be looked at. -> (record, tools after every stage)"""
     store, after, rec = Y.Memory(), [], []
     for g, mechs in enumerate(W):
         tools = {"recursive": after[-1] if after else [], "first": after[0] if after else [], "ancestor": L.chance((*key, g), SIZE + EXTRA) if g else [], "unrelated": (given or [None] * 9)[g] or []}[kind]
         t = time.process_time()
-        c = L.improve(tools, store, (*key, g), mechs, count)
+        c = search_on(tools, store, (*key, g), mechs, count, match[g] if match else 0)
         after.append(store.library(SIZE))
-        rec.append({"stage": g + 1, "tools": len(tools), "found": L.found(store, mechs, 99), "at hand": L.found(store, mechs, SIZE), "candidates": c, "cpu_s": round(time.process_time() - t, 1)})
+        rec.append({"stage": g + 1, "tools": len(tools), "found": L.found(store, mechs, 99), "at hand": L.found(store, mechs, SIZE), "candidates": c, "cpu_s": round(time.process_time() - t, 1), "store": [str(t) for t in store.library(99)]})
     after.append(store.library(HAND))                                                        # what a learner is given in the end: more than an improver searches with
     return {"stages": rec, "after": [[str(t) for t in a] for a in after]}, after
 
@@ -53,7 +64,7 @@ def run(seed=0, count=32, each=16, flat=True, producers=True):
         raise RuntimeError(f"seed {seed} gives no complete ladder")
     new, out, tools = unseen(seed, W), {"seed": seed, "mechanisms": [[str(t) for t in l] for l in W], "lineages": {}, "exam": {}}, {}
     for kind in ("recursive", "ancestor", "first"):
-        out["lineages"][kind], tools[kind] = lineage(kind, (seed,), W, count)
+        out["lineages"][kind], tools[kind] = lineage(kind, (seed,), W, count, match=[s["candidates"] for s in out["lineages"]["recursive"]["stages"]] if kind == "ancestor" else None)
         print(seed, kind, [(s["found"], s["at hand"], s["candidates"]) for s in out["lineages"][kind]["stages"]], round(time.time() - t0), "s", flush=True)
     _, theirs = lineage("recursive", (seed + 5000,), other, count)
     out["lineages"]["unrelated"], tools["unrelated"] = lineage("unrelated", (seed,), W, count, given=[[]] + theirs[:3])
@@ -69,18 +80,19 @@ def run(seed=0, count=32, each=16, flat=True, producers=True):
     if producers:
         out["producers"] = {}
         for h in range(1, len(W)):
-            for g in range(0, 4):
-                use = [] if g == 0 else tools["recursive"][g - 1]
-                use = L.chance((seed, "p", h), SIZE + EXTRA) if g == 0 else use                      # I0 has the same number of candidates and no discoveries
-                store = Y.Memory()
-                c = L.improve(use, store, (seed, h, "again"), W[h], count)
+            most = 0
+            for g in (3, 2, 1, 0):                                                           # the latest first: every earlier improver gets at least as much computation as all later ones
+                use, store = tools["recursive"][g - 1] if g else L.chance((seed, "p", h), SIZE + EXTRA), Y.Memory()
+                c = search_on(use, store, (seed, h, "again"), W[h], count, most)
+                most = max(most, c)
                 made = store.library(HAND)
-                out["producers"][f"I{g} on level {h + 1}"] = {"found": L.found(store, W[h], 99), "candidates": c, **L.examine(made, (seed, "made", h), W[h], each)}
+                out["producers"][f"I{g} on level {h + 1}"] = {"store": [str(t) for t in store.library(99)], "found": L.found(store, W[h], 99), "candidates": c, **L.examine(made, (seed, "made", h), W[h], each)}
             print(seed, "producers", h + 1, {g: (out["producers"][f"I{g} on level {h + 1}"]["found"], round(float(np.mean(out["producers"][f"I{g} on level {h + 1}"]["gain"])), 2)) for g in range(4)}, round(time.time() - t0), "s", flush=True)
     if flat:
         F, out["flat"] = L.ladder(seed, flat=True), {}
+        out["flat_mechanisms"] = [[str(t) for t in l] for l in F or []]
         for kind in ("recursive", "ancestor") if F else ():
-            r, t = lineage(kind, (seed, "flat"), F, count)
+            r, t = lineage(kind, (seed, "flat"), F, count, match=[s["candidates"] for s in out["flat"]["recursive"]["stages"]] if kind == "ancestor" else None)
             out["flat"][kind] = {**r, "exam": {f"level {g + 1}": L.examine(t[-1], (seed, "flat", g), F[g], each) for g in range(len(F))}}
             print(seed, "flat", kind, [(s["found"], s["candidates"]) for s in r["stages"]], {c: round(float(np.mean(v["gain"])), 2) for c, v in out["flat"][kind]["exam"].items()}, round(time.time() - t0), "s", flush=True)
     out["wall_s"] = round(time.time() - t0)

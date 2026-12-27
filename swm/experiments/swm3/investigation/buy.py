@@ -12,7 +12,7 @@ from swm2.investigation import decide as D
 from swm2.investigation import meta as M
 from swm2.investigation import pilots as P
 
-ARMS = {"full": {}, "myopic": dict(horizon=0), "shuffled": dict(shuffle=True)}
+ARMS = {"full": {}, "myopic": dict(horizon=0), "shuffled": dict(shuffle=True), "hopeful": {}}      # rule 7 of twins.py; "hopeful" = the old rule, where the head that explores also decides
 SIZE = dict(d=96, blocks=2, depth=2, slots=8)
 G = P.G
 
@@ -69,7 +69,7 @@ def best_plan(tab, w):
 
 def evaluate(net, tab, best, w, reps=3):
     n = len(tab["tag"])
-    F = {"learned": D.by_policy(net), "best_plan": plan(*best[:2], w if best[2] else None, *best[3:]), "random": D.at_random(3), "buy3_blind": plan(0, 3), "looker": looker}
+    F = {"learned": D.by_policy(net), "best_plan": plan(*best[:2], w if best[2] else None, *best[3:]), "random": D.at_random(3), "buy3_blind": plan(0, 3), "looker": looker, "explorer": D.by_policy(net, by="policy")}
     out = {}
     for nm, f in F.items():
         L, K = [], []
@@ -89,9 +89,10 @@ def run(arm, seed, source="main.gated.0", rounds=200, minutes=None, steps=0):
     k, res = best_plan(tr, w)
     torch.manual_seed(seed)
     probe = D.Pilots(tr, [0])
-    net = D.Policy(probe.FT, probe.FA, **SIZE)
+    by = "policy" if arm == "hopeful" else "critic"
+    net = D.Policy(probe.FT, probe.FA, bins=31, by=by, span=(-1.5, 1.0), **SIZE)
     t, n = time.process_time(), len(tr["tag"])
-    rec = D.learn(lambda r, B: D.Pilots(tr, r.integers(0, n, B), r), net, rounds=rounds, B=96, seed=seed, minutes=minutes, log=50, temp=0.02, thin=0.35, **ARMS[arm])
+    rec = D.learn(lambda r, B: D.Pilots(tr, r.integers(0, n, B), r), net, rounds=rounds, B=96, seed=seed, minutes=minutes, log=50, temp=0.02, thin=0.35, follow=by, **ARMS[arm])
     out = {"arm": arm, "seed": seed, "source": source, "train": rec, "cpu_s": round(time.process_time() - t, 1), "practice_problems": n, "plan": list(k), "plans": {str(a): b for a, b in res.items()}, "eval": {}}
     for part in ("train", "known", "tables", "mech", "newmech"):
         tab = {a: b[:300] for a, b in tr.items()} if part == "train" else P.load(source, part, steps)

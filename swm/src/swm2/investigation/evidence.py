@@ -7,12 +7,16 @@ A valid negative experiment passes execution. ``python -m swm2.investigation.evi
 """
 from __future__ import annotations
 
+import ast
+import functools
 import json
 import math
 import os
 import sys
 
 import numpy as np
+
+from . import memory as Y
 
 RUNS = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "results", "swm3", "investigation", "runs"))
 LINEAGES, GENS, SEEDS = tuple(range(6)), (1, 2, 3), (1, 2, 3, 4, 5, 6)
@@ -397,11 +401,25 @@ def ladders(runs, seeds):
     return X
 
 
+@functools.lru_cache(None)
+def _recount(store, mechs):
+    """How many of the mechanisms (text) are among the stored computations (text): behaves alike on probe rows no record contains. The number in the record is only compared."""
+    return sum(any(Y.alike(ast.literal_eval(m), ast.literal_eval(t), 0.95) for t in store) for m in mechs)
+
+
+def recount(rec, mechs, what):
+    """The discoveries of a record, counted again from what was stored (after R000008/F24)."""
+    n = _recount(tuple(rec["store"]), tuple(mechs))
+    if len(mechs) != 4 or n != rec["found"]:
+        raise Contaminated(f"{what}: {rec['found']} discoveries stated, {n} in the store")
+    return n / 4
+
+
 def _found(x, kind, stages, where="lineages"):
-    S = {s["stage"]: s for s in (x[where][kind]["stages"])}
+    S, W = {s["stage"]: s for s in (x[where][kind]["stages"])}, x["flat_mechanisms" if where == "flat" else "mechanisms"]
     if set(S) != {1, 2, 3, 4}:
         raise Contaminated(f"{x['seed']} {kind}: stages {sorted(S)}")
-    return float(np.mean([S[g]["found"] / 4 for g in stages])), sum(S[g]["candidates"] for g in S)
+    return float(np.mean([recount(S[g], W[g - 1], f"{x['seed']} {where} {kind} {g}") for g in stages])), sum(S[g]["candidates"] for g in S)
 
 
 def claim_descendants(other, stages, flat=False):
@@ -410,7 +428,7 @@ def claim_descendants(other, stages, flat=False):
         d = []
         for x in ladders(runs, seeds):
             (a, ca), (b, cb) = [_found(x, k, stages, "flat" if flat else "lineages") for k in ("recursive", other)]
-            d.append(a - b if flat or other == "first" or cb >= ca else min(0.0, a - b))
+            d.append(a - b if flat or cb >= {"ancestor": 1.0, "unrelated": 0.5, "first": 0.0}[other] * ca else min(0.0, a - b))
         if flat:                                                                             # equivalence: without reusable parts nothing may be gained
             _, s = verdict(d, 0.0)
             return ("SUPPORTED" if s["high"] < 0.25 else "UNSUPPORTED" if s["low"] >= 0.25 else "INCONCLUSIVE"), s
@@ -442,7 +460,10 @@ def claim_producers(runs, seeds=LADDER_SEEDS):
     """Improvers compared as improvers: the same stage of experience, an empty store. Generation g against generation g - 1 on level g + 1; the smallest step counts in every world."""
     d = []
     for x in ladders(runs, seeds):
-        d.append(min((x["producers"][f"I{g} on level {g + 1}"]["found"] - x["producers"][f"I{g - 1} on level {g + 1}"]["found"]) / 4 for g in (1, 2, 3)))
+        n = lambda g, h: recount(x["producers"][f"I{g} on level {h}"], x["mechanisms"][h - 1], f"{x['seed']} I{g} level {h}")
+        if any(x["producers"][f"I{g} on level {g + 1}"]["candidates"] > x["producers"][f"I{g - 1} on level {g + 1}"]["candidates"] for g in (1, 2, 3)):
+            raise Contaminated(f"{x['seed']}: an improver looked at more candidates than the one before it")
+        d.append(min(n(g, g + 1) - n(g - 1, g + 1) for g in (1, 2, 3)))
     return verdict(d, 0.25)
 
 
@@ -478,6 +499,51 @@ def claim_trust(runs, seeds=LADDER_SEEDS):
         m = lambda rule: float(np.mean([numbers(x["arms"][f"{a} {rule}"][c]["gain"], f"{s} {a} {rule} {c}", 16).mean() for a in ("right", "wrong") for c in DOUBT]))
         d.append(min(m("tuned broad"), m("null 0")) - m("trust broad"))
     return verdict(d, 0.1)
+
+
+# ---- improvers that edit their own procedure (PREREG_PROCEDURE.md). Unit: a lineage with practice and examination worlds of its own.
+AWAY, SIZES = ("flat", "physics", "tables"), {"worlds": 48, "few": 48, "flat": 24, "physics": 24, "tables": 48}
+
+
+def lineage_of(x, kind, s):
+    """The chain of procedures of one lineage, rebuilt from what every generation tried, scored and chose. -> (procedures, candidates looked at)"""
+    L = x["lineages"][kind]
+    if len(L) != 4 or L[0]["procedure"] != x["lineages"]["recursive"][0]["procedure"]:
+        raise Contaminated(f"{s} {kind}: not three generations from the common ancestor")
+    for g in (1, 2, 3):
+        now, k = L[g], L[g]["chosen"]
+        if {**L[g - 1]["procedure"], **now["tried"][k]} != now["procedure"] or len(now["tried"]) != len(now["scores"]) or now["tried"][0]:
+            raise Contaminated(f"{s} {kind} {g}: the survivor is not the copy that was chosen")
+        if kind != "drift" and now["scores"][k] > min(now["scores"]) + 1e-4:
+            raise Contaminated(f"{s} {kind} {g}: not the best copy survived")
+    return [q["procedure"] for q in L], sum(q["candidates"] for q in L)
+
+
+def claim_edits(worse, cells, margin=0.1, harmless=False):
+    """Mean log loss of learners with procedure ``worse`` minus that of the last self-edited one (I3), mean over cells. ``harmless``: I3 minus ``worse``, largest cell of every
+    lineage, whole interval below the margin."""
+    def f(runs, seeds=LADDER_SEEDS):
+        X, d, keys = [load(runs, f"procedures_{s}") for s in seeds], [], []
+        one_version(X, "edits")
+        for s, x in zip(seeds, X):
+            if x.get("seed") != s:
+                raise Contaminated(f"procedures_{s} holds seed {x.get('seed')}")
+            P, cost = lineage_of(x, "recursive", s)
+            keys.append(json.dumps([x["lineages"]["recursive"][1]["scores"], x["exam"]["I0"]["worlds"]["gain"]]))
+            m = lambda a, c: float(numbers(x["exam"][a][c]["gain"], f"{s} {a} {c}", SIZES[c]).mean())
+            v = [m(worse, c) - m("I3", c) for c in cells]
+            d.append(-min(v) if harmless else float(np.mean(v)))
+            if worse in ("frozen", "drift"):
+                _, other = lineage_of(x, worse, s)
+                if worse == "frozen" and other < 0.8 * cost:                                 # the rival had less computation: its loss says nothing
+                    d[-1] = min(0.0, d[-1])
+        if len(set(keys)) != len(keys):
+            raise Contaminated("one lineage under two seed numbers")
+        if harmless:
+            _, r = verdict(d, 0.0)
+            return ("SUPPORTED" if r["high"] < margin else "UNSUPPORTED" if r["low"] >= margin else "INCONCLUSIVE"), r
+        return verdict(d, margin)
+    return f
 
 
 # ---- delayed value of an experiment (PREREG_CREDIT.md). Unit: training seed; every seed has 600 problems of its own.
@@ -557,6 +623,9 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "beliefs: a memory from another world harms the usual rule": claim_doubt(["wrong fixed 0"], ["none fixed 0"]), "beliefs: scrambled search rejects that memory without experience": claim_doubt(["wrong null 0"], ["none null 0"], equal=True),
             "beliefs: scrambled search still uses the right memory": claim_doubt(["none null 0"], ["right null 0"], 0.3), "beliefs: learned trust is lost after a move": claim_doubt(["wrong trust moved"], ["wrong trust broad", "wrong null 0"]),
             "beliefs: learned trust beats thresholds tuned on the same rehearsals": claim_trust,
+            "self-editing: the descendant beats its frozen ancestor on new worlds": claim_edits("I0", ("worlds", "few")), "self-editing: editing the edited beats as many edits of the ancestor": claim_edits("frozen", ("worlds", "few")),
+            "self-editing: choosing by results matters": claim_edits("drift", ("worlds", "few")), "self-editing: gains go on after the first generation": claim_edits("I1", ("worlds", "few")),
+            "self-editing: the descendant also learns unfamiliar targets better": claim_edits("I0", AWAY), "self-editing: it does no harm on any unfamiliar target": claim_edits("I0", AWAY, harmless=True),
             "delayed value: learned plan beats the best one-step plan": claim_credit("plan"), "delayed value: does not gamble when the sign is missing": claim_credit("careful"),
             "delayed value: needs complete returns": claim_credit("horizon"), "delayed value: one head for exploring and deciding gambles": claim_credit("roles"), "delayed value: needs true outcomes": claim_credit("outcomes"),
             "judging computations: learned judge beats tuned greedy search": claim_judge("conventional"), "judging computations: needs true outcomes": claim_judge("wrong"), "judging computations: needs the rows": claim_judge("summary"),

@@ -2,7 +2,7 @@
 
 Draft of 2026-12-27 09:09 UTC. Known: a small trial on world 0 (8 tasks per level, 4 rehearsals), ledger V16. Confirmatory: ladder worlds 1001 to 1008 with the memories that the registered ladder runs make there; none exists yet.
 
-**Setting.** A memory of 20 computations is offered: `right` (made in this world), `wrong` (made by the same procedure in the next world), or none. The learner is not told which. 16 fresh tasks per level (2 to 4), 48 rows.
+**Setting.** A memory of 20 computations is offered: `right` (made in this world), `wrong` (made by the same procedure in the next world; for 1008 it is 1001), or none. The learner is not told which. 16 fresh tasks per level (2 to 4), 48 rows.
 
 | Rule for believing the best hypothesis of a class | Experience used |
 |---|---|

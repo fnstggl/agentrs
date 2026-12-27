@@ -42,14 +42,23 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
     for s in V.INV_SEEDS:
         for a, v in {"full": -1.0, "random": -0.3, "nofailure": -0.4, "targetonly": -1.0, "shuffled": -0.3, "screen": -0.6}.items():
             json.dump({"arm": a, "seed": s, "trained": {k: {"log_ratio": [n(v, 64)] * 6, "counts": {"evaluated": 3000}, "problems": f"{k}{s}", "budget": 8} for k in ("newpairs", "deeper")}}, open(d / f"inventor_{a}_{s}.json", "w"))
+    from swm2.investigation import ladder as L
+    pool = [str(t) for t in L.short()]
+    apart = [t for k, t in enumerate(pool) if not any(V.Y.alike(V.ast.literal_eval(t), V.ast.literal_eval(q), 0.9) for q in pool[:k])]      # behave differently: one cannot pass for another
     for s in V.LADDER_SEEDS:
-        st = lambda F, c: {"stages": [{"stage": g + 1, "found": f, "candidates": c} for g, f in enumerate(F)]}
+        k = [apart[(4 * (s - 1001) + j) % len(apart)] for j in range(16)]
+        W = [k[4 * g:4 * g + 4] for g in range(4)]
+        st = lambda F, c, W=W: {"stages": [{"stage": g + 1, "found": f, "store": W[g][:f], "candidates": c} for g, f in enumerate(F)]}
         T = {"level 3": 1, "level 4": 1, "new 3": 1, "new 4": 1}
         e = lambda v, m=16: {t: {"gain": n(v, m)} for t in T if m == 16 or t[0] == "l"}
-        json.dump({"made_by": "v1", "seed": s, "mechanisms": [[f"m{s}"]], "lineages": {"recursive": st((4, 4, 4, 3), 1e6), "ancestor": st((4, 1, 0, 0), 2e6), "first": st((4, 4, 0, 0), 5e5), "unrelated": st((4, 0, 0, 0), 1.1e6)},
+        json.dump({"made_by": "v1", "seed": s, "mechanisms": W, "flat_mechanisms": W, "lineages": {"recursive": st((4, 4, 4, 3), 1e6), "ancestor": st((4, 1, 0, 0), 2e6), "first": st((4, 4, 0, 0), 5e5), "unrelated": st((4, 0, 0, 0), 9e5)},
                    "flat": {"recursive": st((4, 0, 0, 0), 1e6), "ancestor": st((4, 0, 0, 0), 2e6)}, "exam": {"recursive": e(-2.5), "ancestor": e(0.3), "first": e(-0.8), "unrelated": e(0.4), "conventional": e(-0.3), "exhaustive": e(0.1, 8)},
-                   "producers": {f"I{g} on level {h}": {"found": 4 if g >= h - 1 else 0} for g in range(4) for h in (2, 3, 4)}}, open(d / f"climbing_{s}.json", "w"))
+                   "producers": {f"I{g} on level {h}": {"found": 4 if g >= h - 1 else 0, "store": W[h - 1] if g >= h - 1 else [], "candidates": 9 - g} for g in range(4) for h in (2, 3, 4)}}, open(d / f"climbing_{s}.json", "w"))
     for s in V.LADDER_SEEDS:
+        chain = lambda k: [{"procedure": {"turns": 3, "tools": 12, "excess": 0.05}, "candidates": 0}, *[{"procedure": {"turns": 3, "tools": 12 + g, "excess": 0.05}, "scores": [-1.0, -1.0 - s / 1e4 - g / 10],
+                                       "chosen": 1, "candidates": 1000, "tried": [{}, {"tools": 12 + g}]} for g in (1, 2, 3)]]
+        json.dump({"made_by": "v1", "seed": s, "lineages": {q: chain(q) for q in ("recursive", "frozen", "drift")}, "exam": {q: {c: {"gain": n(v, m)} for c, m in V.SIZES.items()} for q, v in
+                   {"I0": 0.0, "I1": -0.5, "I2": -0.8, "I3": -1.0, "frozen": -0.4, "drift": 0.1}.items()}}, open(d / f"procedures_{s}.json", "w"))
         B = {"right": {"fixed 0": -2.6, "null 0": -3, "tuned broad": -3, "trust broad": -3.2, "trust moved": -2.9}, "wrong": {"fixed 0": 0.6, "null 0": 0, "tuned broad": 0, "trust broad": -0.2, "trust moved": 0.4}, "none": {"fixed 0": 0.2, "null 0": 0}}
         json.dump({"made_by": "v1", "seed": s, "tools": {"right": [f"r{s}"], "wrong": [f"w{s}"], "none": []}, "arms": {f"{m} {r}": {c: {"gain": n(v, 16)} for c in V.DOUBT} for m, z in B.items() for r, v in z.items()}}, open(d / f"doubting_{s}.json", "w"))
     for s in V.CREDIT_SEEDS:
@@ -321,13 +330,40 @@ def test_improver_claims_refuse_cheap_ancestors_missing_stages_and_copied_genera
     invent(runs)
     assert change(runs, lambda d: d["exam"].pop("exhaustive"), one)[k + "learners with the last tools beat all others on levels 3 and 4"]["execution"] == "NOT_TESTED"
     invent(runs)
+    S = change(runs, lambda d: d["lineages"]["recursive"]["stages"][3].update(found=4), one)                      # more discoveries stated than stored (R000008/F24)
+    assert S[k + "descendants discover what the frozen ancestor cannot"]["execution"] == "CONTAMINATED"
+    invent(runs)
+    S = change(runs, lambda d: d["producers"]["I0 on level 2"].update(candidates=1), one)
+    assert S[k + "every generation makes better tools from the same experience"]["execution"] == "CONTAMINATED"
+    invent(runs)
     for s in V.LADDER_SEEDS:                                                                 # an ancestor that was given less to look at proves nothing
         S = change(runs, lambda d: [q.update(candidates=1e5) for q in d["lineages"]["ancestor"]["stages"]], f"climbing_{s}")
     assert S[k + "descendants discover what the frozen ancestor cannot"]["result"] == "UNSUPPORTED"
     invent(runs)
     for s in V.LADDER_SEEDS:                                                                 # generation 2 is a copy of generation 1; gains without reusable parts betray a leak
-        S = change(runs, lambda d: (d["producers"]["I2 on level 3"].update(found=d["producers"]["I1 on level 3"]["found"]), d["flat"].update(recursive=d["lineages"]["recursive"])), f"climbing_{s}")
+        S = change(runs, lambda d: (d["producers"].update({"I2 on level 3": d["producers"]["I1 on level 3"] | {"candidates": 7}}), d["flat"].update(recursive=d["lineages"]["recursive"])), f"climbing_{s}")
     assert S[k + "every generation makes better tools from the same experience"]["result"] == "UNSUPPORTED" and S[k + "nothing to gain without reusable parts"]["result"] == "UNSUPPORTED"
+
+
+def test_self_editing_claims_rebuild_the_chain_and_count_the_rivals_computation(runs):
+    k, one = "self-editing: ", f"procedures_{V.LADDER_SEEDS[3]}"
+    if not os.environ.get("AGENTRS_REAL_RECORDS"):
+        S = V.status(str(runs))
+        assert [x for x in S if x.startswith(k) and S[x]["result"] != "SUPPORTED"] == []
+    beats = k + "editing the edited beats as many edits of the ancestor"
+    S = change(runs, lambda d: d["lineages"]["recursive"][2]["procedure"].update(turns=9), one)                   # a survivor nobody chose
+    assert S[beats]["execution"] == "CONTAMINATED"
+    invent(runs)
+    S = change(runs, lambda d: d["lineages"]["frozen"][2].update(chosen=0, procedure=d["lineages"]["frozen"][1]["procedure"]), one)      # a rival that keeps the worse copy
+    assert S[beats]["execution"] == "CONTAMINATED"
+    invent(runs)
+    for s in V.LADDER_SEEDS:
+        S = change(runs, lambda d: [q.update(candidates=q["candidates"] // 2) for q in d["lineages"]["frozen"]], f"procedures_{s}")
+    assert S[beats]["result"] == "UNSUPPORTED"
+    invent(runs)
+    for s in V.LADDER_SEEDS:                                                                 # better at home, worse abroad
+        S = change(runs, lambda d: d["exam"]["I3"].update(tables=d["exam"]["drift"]["tables"] | {"gain": [2.0] * 48}), f"procedures_{s}")
+    assert S[k + "it does no harm on any unfamiliar target"]["result"] == "UNSUPPORTED"
 
 
 def test_belief_claims_refuse_one_memory_twice_and_see_a_learner_that_never_rejects(runs):
