@@ -1,0 +1,61 @@
+"""Experiments registered after the freeze of the cycle. They change nothing that is frozen, decide none of the 18 frozen verdicts and are reported apart.
+
+E11  Why does invention from one surprise fail so often, and does learned recognition of what is missing repair it? (``seer``)
+     Registered 2026-12-27, before its first job; informed by the confirmation of claim 6, so anything it claims needs worlds of kinds that did not exist when its method was fixed (E12).
+     Rule for choosing the method that goes on to E12: the arm without a person's help with the lowest mean error in the next world over all development pairs, strongest learner (``how`` = after).
+
+python -m swm2.discovery2.later       writes LATER_CONTRACT.json (exact jobs, sealed) and checks all records of these experiments
+"""
+from __future__ import annotations
+
+import os
+
+from . import rec as R
+
+CONTRACT = os.path.join(R.ROOT, "LATER_CONTRACT.json")
+M = ("families", "engines", "extras", "labs", "graph", "scholar", "hybrid", "kernel", "grown", "induce", "lives", "seer")
+DEV = [("dev", f) for f in ("gate3", "allee", "vardelay", "fuse", "melt", "burst", "rootfinder", "controller")] + [("surprise", f) for f in ("longecho", "switchyard", "tripwire")]
+NET, OLD = "E4.kernel.s0", "E4.basis.s0"
+
+
+def define(add):
+    for q in range(4):
+        add(f"E11.night.{q}", "seer.night", M, dict(net=NET, part=q, parts=4, worlds=6, each=400, name=f"D_E11.night.{q}.pkl"), reads=(f"P_{NET}.pkl",), writes=(f"D_E11.night.{q}.pkl",), experiment="E11", prio=1, mem=1, split="train", category="practice")
+    D = tuple(f"D_E11.night.{q}.pkl" for q in range(4))
+    N = tuple(f"E11.night.{q}" for q in range(4))
+
+    def wake(n, **kw):
+        add(f"E11.wake.{n}", "seer.wake", M, dict(tag=f"E11.{n}", parts=D, **kw), needs=N, reads=D, writes=(f"Y_E11.{n}.pkl",), experiment="E11", prio=2, mem=2, split="train", category="training")
+    for s in range(3):
+        wake(f"s{s}", seed=s)
+        wake(f"exchanged.s{s}", seed=s, exchanged=True)
+    for n, kw in (("w32", dict(width=32)), ("w512", dict(width=512)), ("fast", dict(rate=3e-3)), ("slow", dict(rate=3e-4))):
+        wake(n, seed=0, **kw)
+    for sp, f in DEV:
+        for p in range(6):
+            s = p % 3
+            for how, net, last in (("after", NET, 6), (None, OLD, 4)):
+                if p < last:
+                    Y = {"real": f"E11.s{s}", "exchanged": f"E11.exchanged.s{s}"}
+                    add(f"E11.pair.{how or 'fixed'}.{f}.{p}", "seer.pair", M, dict(family=f, pair=p, net=net, how=how, seers=Y, split=sp, tries=2000), needs=(f"E11.wake.s{s}", f"E11.wake.exchanged.s{s}"),
+                        reads=(f"P_{net}.pkl", f"Y_E11.s{s}.pkl", f"Y_E11.exchanged.s{s}.pkl"), experiment="E11", prio=3, mem=1, split="dev")
+
+
+def main():
+    from . import audit
+    T = {}
+    define(lambda name, fn, modules, kw=None, needs=(), **m: T.__setitem__(name, dict(job=name, fn=fn, kw=kw or {}, split=m.get("split", "dev"), modules=list(modules), experiment=m["experiment"])))
+    c = {"jobs": list(T.values())}
+    c["seal"] = R.digest(c)
+    R.write_json(CONTRACT, c, indent=None)
+    out = {}
+    for e in sorted({j["experiment"] for j in T.values()}):
+        J = [j for j in T.values() if j["experiment"] == e]
+        bad = {j["job"]: v for j in J if (v := audit.verify(j))}
+        out[e] = {"required": len(J), "valid": len(J) - len(bad), "wrong": {k: v for k, v in bad.items() if v != ["missing"]}}
+        print(e, out[e])
+    return out
+
+
+if __name__ == "__main__":
+    main()

@@ -23,7 +23,7 @@ Affected conclusion: "+0.59 on unfamiliar laws" mixed new combinations with new 
 
 Held-out laws, advantage after 0, 1, 2, 3, 6, 8, 10 experiments: 0.33, 0.62, 0.47, 0.46, 0.41, 0.38, 0.32 (claimed 0.33, 0.64, 0.49, 0.48, 0.44, 0.41, 0.35).
 The neural learner's own log error falls from -0.34 to -1.99 over ten experiments; the engineered one falls from 0.02 to -1.69. So both learn, at about the same rate after the first experiment; what training bought is mostly a better start.
-Causes tested: missing credit (item 3), more runs in training, revision (item 4). Result after correction (fresh confirmation worlds, three trainings, `C1.old.*`, table in item 3): neither credit nor training on 1-32 runs makes the advantage grow with experiments. The cause is elsewhere: the fixed set of functions. The new learner whose functions grow with the evidence still gains +0.19 [0.07, 0.33] from 12 to 24 runs on 21 new kinds, the one with fixed functions +0.06 [-0.08, 0.16] (`C1.limits.*`).
+Causes tested: missing credit (item 3), more runs in training, revision (item 4). Result after correction (fresh confirmation worlds, three trainings, `C1.old.*`, table in item 3): neither credit nor training on 1-32 runs makes the advantage grow with experiments. So the cause lies elsewhere. Consistent with a fixed set of functions as the limit: the new learner whose functions grow with the evidence still gains +0.19 [0.07, 0.33] from 12 to 24 runs on 21 new kinds, the one with fixed functions +0.06 [-0.08, 0.16] (`C1.limits.*`).
 
 ## 3. Training horizon and credited prefixes (§10) - confirmed
 
