@@ -10,9 +10,14 @@ RULES, fixed before any of these runs was read:
  longer practice                    the same three sentences for 1,024 steps at width 48 (one comparison, 95%)
  beyond 256 steps                   nothing is said if the largest width still improves: gain from step 128 to step 256 on ``near`` larger than that of width 48 by an interval above 0 -> then it gets
                                     1,024 steps too before anything general is said
-python size.py"""
+python size.py
+python size.py improver     the same question for the improver itself (ledger G30): prepare.py icapWIDTH wide WIDTH 0.5 512 3e-3,1e-2 300 end=0 untrained=0.5 each=2, widths 16, 48, 128, 256.
+ Everything is read from the records of preparation: worth of an improver = mean loss of the researchers it edits (three untrained, one mature, one half each age), and the loss of the networks it
+ trains itself. Step size per width by the sum of both at step 384, judged at step 512, last weights; seeds in pairs (the same recipients and lessons), t interval over seeds. Margin 0.0025, half of
+ the margin of the registered recursion: ADEQUATE only if the upper bounds of all larger widths are below it, NOT ADEQUATE if one lower bound is above it; better: interval at 97.5% above 0"""
 import json
 import os
+import sys
 import time
 
 import numpy as np
@@ -96,5 +101,40 @@ def main():
     RD.save("size", dict(cells=about, seeds=list(range(16)), loss={k: v.round(5).tolist() for k, v in loss.items()}, loss_mean={k: v.round(5).tolist() for k, v in means.items()}, growth=growth, reading=out, updates=F.MADE[0], complete=len(loss) == len(ARMS)))
 
 
+IMPROVERS, HALF = (16, 48, 128, 256), 0.0025
+
+
+def paired(d, level=0.95):
+    d = np.asarray(d, float)
+    h = stats.t.ppf(0.5 + level / 2, len(d) - 1) * d.std(ddof=1) / len(d) ** 0.5
+    return [round(float(x), 5) for x in (d.mean(), d.mean() - h, d.mean() + h)]
+
+
+def improvers(recs):
+    """``recs``: {width: record of prepare.py}. Two outcomes: worth as improver, and as trainer of networks."""
+    val = lambda d, a: {"as improver": (np.array(d["marks"][a]["young"]) + np.array(d["marks"][a]["mature"])) / 2, "as trainer": np.array(d["marks"][a]["networks"])}
+    x, out = {}, {"step size": {}, "loss": {}}
+    for w, d in recs.items():
+        lr, at = pick([[None, *r] for r in d["rows"]], [[v] for v in sum(val(d, "384").values())])
+        x[w] = {k: v[at[lr]] for k, v in val(d, "512").items()}
+        out["step size"][w], out["loss"][w] = lr, {k: round(float(v.mean()), 4) for k, v in x[w].items()}
+    for k in ("as improver", "as trainer"):
+        g = {w: paired(x[48][k] - x[w][k]) for w in recs if w != 48}
+        big = [w for w in g if w > 48]
+        out[k] = {"gain over width 48": g, "width 48": "NOT ADEQUATE" if any(g[w][1] > HALF for w in big) else "ADEQUATE" if all(g[w][2] < HALF for w in big) else "OPEN",
+                  "better": [w for w in big if paired(x[48][k] - x[w][k], 0.975)[1] > 0]}
+    return out
+
+
+def improver_main():
+    recs = {w: json.load(open(f"{RD.RUNS}/prepare_icap{w}.json")) for w in IMPROVERS}
+    one = {json.dumps([d[k] for k in ("deep", "family", "planned", "end", "untrained", "each", "length", "broad", "rows", "early", "guard")]) for d in recs.values()}
+    if len(one) != 1 or any(d["width"] != w or "512" not in d["marks"] for w, d in recs.items()):
+        raise SystemExit("different recipes, or not finished")
+    out = improvers(recs)
+    print(json.dumps(out, indent=1))
+    RD.save("size_improver", dict(cells={w: {k: d[k] for k in ("width", "total_updates", "wall_s", "made_by")} for w, d in recs.items()}, rows=recs[48]["rows"], loss={w: d["marks"] for w, d in recs.items()}, reading=out, updates=0, complete=True))
+
+
 if __name__ == "__main__":
-    main()
+    improver_main() if "improver" in sys.argv else main()

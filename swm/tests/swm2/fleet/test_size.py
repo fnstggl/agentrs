@@ -41,3 +41,17 @@ def test_identical_arms_tie_failed_seeds_count_and_the_largest_may_still_improve
     assert y["gain over width 48"]["384"][0] < -.01 and y["holds beyond 256 steps"].startswith("NOT SAID")
     assert np.allclose(Z.cross(base - bad), W.cross(base - bad), atol=1e-4)
     assert Z.cross(base - bad, .9833)[1] < Z.cross(base - bad)[1]
+
+
+def test_improvers_are_paired_by_seed_and_judged_after_the_step_they_were_picked_at():
+    r = np.random.default_rng(1)
+    base = r.normal(.81, .004, 16)
+
+    def rec(gain, late=0.0):
+        good, bad = base - gain + r.normal(0, .0005, 16), base + .01
+        at = lambda v: dict(young=(v + .01).tolist(), mature=(v - .01).tolist(), networks=v.tolist())
+        return dict(rows=[[l, s] for l in (3e-3, 1e-2) for s in range(300, 316)], marks={"384": at(np.concatenate([bad, good])), "512": at(np.concatenate([bad - .02, good - late]))})
+    x = Z.improvers({16: rec(-.004), 48: rec(0), 128: rec(0), 256: rec(.001)})
+    assert x["step size"] == dict.fromkeys((16, 48, 128, 256), 1e-2)                         # what happens at step 512 does not pick
+    assert x["as improver"]["width 48"] == "ADEQUATE" and x["as trainer"]["better"] == [256] and x["as improver"]["gain over width 48"][16][2] < 0
+    assert Z.improvers({16: rec(0), 48: rec(0), 128: rec(0), 256: rec(.004)})["as trainer"]["width 48"] == "NOT ADEQUATE"

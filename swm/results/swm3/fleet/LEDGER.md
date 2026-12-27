@@ -496,3 +496,13 @@ So the majority claim holds without the memory, for the fit that changes with st
 - **The two parts of the tuned family.** On these draws the family (step 1.35 with decay against 0.75 without) gains +0.0083 [0.0050, 0.0115]. At step 0.75 decay alone gives +0.0050; at 1.35 it gives +0.0110 [0.0073, 0.0147] more than at 0.75. Without decay the larger step is worse (0.8552 against 0.8475). So the larger step pays only because of the decay. (Computed from the published blocks, not among the rules fixed before.)
 - **Predictions:** helps at a fixed step (0.85): right. More than 0.007 (0.6): right. Last state does not need movement (0.7): right. Kept state does not need it (0.45): right.
 - **Limits.** One searched rule, one strength, home. What decay does instead (smaller weights, hence larger relative steps, or less overfitting) is not separated.
+
+## G30. Is the improver itself large enough? (written 21:42 UTC, before the runs)
+
+**Why.** Every improver so far has width 48. If a larger one were clearly better, a recursion experiment with width 48 would say little about recursion. The brief asks for adequacy of researcher (G28) and improver separately.
+
+**Test.** `prepare.py icapWIDTH wide WIDTH 0.5 512 3e-3,1e-2 300 end=0 untrained=0.5 each=2` for widths 16, 48, 128, 256: 16 seeds per step size, the same seeds, lessons and recipients for all widths. This is the cheap recipe h50 with two recipients per lesson instead of one (then half the memory is enough); the registered experiment uses eight recipients and edits of several kinds, which did not make better improvers (G19 to G21: level). Reader `size.py improver`, tests written now.
+
+**Rules.** Worth as improver (loss of the edited researchers, half untrained, half mature) and as trainer of networks, each: ADEQUATE only if the upper bounds of the gains of widths 128 and 256 over 48 are all below 0.0025, half of the margin of the registered recursion; NOT ADEQUATE if a lower bound is above it; else OPEN. *Better* only at 97.5%. Step size per width by both outcomes at step 384, judged at step 512.
+
+**Prediction.** Adequate as improver (0.7), as trainer of networks open (0.5) or adequate (0.35); width 16 worse as trainer of networks (0.7).
