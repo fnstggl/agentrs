@@ -27,3 +27,7 @@ The fixed plan is the best of 68 (number of trials, number of purchases, reading
 **Reported without a test:** trials and purchases per problem, share of problems where the first action is a trial, results per kind of problem, computation.
 
 **Not claimed.** The credit rule, the action set and the costs were written by a person (Claude); the learner finds the plan. Trying groups before buying is an obvious plan for a person. The advantage of the learned policy would be that the same rule finds it in problems with other plans; the registered twin problems test that.
+
+## Freeze (2026-12-27 14:29 UTC, before the first confirmatory run)
+
+Code: export 702172240c05, queue `queue_buy.txt`, worker 8. Inputs (sha256 of names, types, shapes and values, `pilots.digest`): practice `233da73b346d00f69e125d4a03b82912bae66a14e9cf6d6e0dc3c7149461926e`; exams of salt 1: known `759b04d8c5c88360d9417e7ca1752a8dd08aee8e592794c977c0b5cff9a02eca`, tables `b86976f1239b204b9c8dbe0a2cbfdc8b62fabc961d7634ad5c53425aa5eab653`, mech `4ab24ca2dcd94016289052690edfdc42dd29379220c5057413f4b3bee9befe82`, newmech `6ddb88389d1ac0f2b89071055d7ec32689e4996ee5f42eb8855d7132a4974f67`. Only their digests and their overall mean losses (printed while measuring) were looked at; no policy or plan has been run on them.
