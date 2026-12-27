@@ -783,6 +783,8 @@ def claim_buy(kind):
             raise Contaminated("a problem without a source")
         if len({x["rounds"] for x, _ in R.values()}) != 1 or len({tuple(x["plan"]) for x, _ in R.values()}) != 1:
             raise Contaminated("runs of different length or with different practice")
+        if any(len(x["plans"]) < 60 or min(x["plans"], key=x["plans"].get) != str(tuple(x["plan"])) for x, _ in R.values()):      # the strongest opponent must have won its search (R000014/F42)
+            raise Contaminated("the best fixed plan is not the winner of the recorded search")
         if len({x["weights"] for x, _ in R.values()}) != len(R) or len({p["learned"].tobytes() for _, p in R.values()}) != len(R):
             raise Contaminated("one policy, or the results of one, under two names")
         if any(x["train"]["rounds"] != x["rounds"] or not x["train"]["branches"] for x, _ in R.values()):

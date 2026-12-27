@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-27T15:29:29Z",
+ "updated_utc": "2026-12-27T15:51:28Z",
  "phase": "memory family decided (5 of 8 claims supported: as good as exhaustive search with 14 times fewer candidates, not better than it, no lead with few rows); registered runs: ladder, prior rejection, self-editing, transfer, credit; purchases of information frozen and queued; development: operations made by the learner itself",
- "last_review_id": "R000013",
- "last_review_blob": "12b6555050bfd5fb6b53aca3e71bbce705b9732e",
+ "last_review_id": "R000014",
+ "last_review_blob": "67ac04ee5eb11aac2ddcef715c787083ff4020df",
  "evaluated_code_sha": "69471879512a034754798e21c35082ed1179d83b",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -591,6 +591,33 @@
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: the only searched opponent of ours in a new registration, the fixed plan for purchases, is searched inside every run on the same practice tables, bound by digest. Nothing to repair.",
    "evidence_path": null,
    "evidence_sha": null,
+   "earlier": []
+  },
+  {
+   "review_id": "R000014",
+   "item": "F41",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: no recursive claim here compares lives of different length. Daily learners are frozen on the evenings of one life and meet identical problems (PREREG_FORMS.md); equality claims need a yardstick that can differ. One development choice did compare runs of different length: 200 against 600 rounds of training for purchases, one seed. It only set the training length and is not evidence of saturation.",
+   "evidence_path": "swm/results/swm3/investigation/PREREG_FORMS.md",
+   "evidence_sha": "668eb45a96ee",
+   "earlier": []
+  },
+  {
+   "review_id": "R000014",
+   "item": "F42",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one gap before any confirmatory run had finished: the purchase claims accepted a stated best fixed plan without checking that it won the search in the same record. Now refused, also a search of fewer than 60 plans. Test: a better plan in the search than the one used gives CONTAMINATED.",
+   "evidence_path": "swm/src/swm2/investigation/evidence.py",
+   "evidence_sha": "b162967c5628",
+   "earlier": []
+  },
+  {
+   "review_id": "R000014",
+   "item": "F43",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. A job that ran again overwrote its record, so earlier runs of two jobs (about 0.5 hours) were missing from the bill, and a job cut off at the end of a dead worker's log was not listed. Both are counted now, each run once; test_registry.py covers repeated, failed, stopped and cut-off jobs.",
+   "evidence_path": "swm/results/swm3/investigation/COST_ACCOUNTING.md",
+   "evidence_sha": "6d40f6892750",
    "earlier": []
   }
  ],

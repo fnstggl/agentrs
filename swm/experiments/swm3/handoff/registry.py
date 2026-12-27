@@ -52,6 +52,18 @@ def failed():
     return out
 
 
+def repeated():
+    """A job that ran again overwrote its record: the time of the earlier runs, from the logs (R000014/F43). -> {job: seconds not in the record}"""
+    t = defaultdict(list)
+    for p in sorted(glob.glob(os.path.join(RUNS, "log_*.txt"))):
+        for l in open(p, errors="replace"):
+            m = re.match(r"finished (\S+) (\d+) s\s*$", l)
+            if m:
+                t[m.group(1)].append(float(m.group(2)))
+    last = {f["job"]: f["s"] for f in finished()}
+    return {j: max(sum(v) - last.get(j, 0.0), 0.0) for j, v in t.items() if len(v) > 1}
+
+
 def stopped():
     """Starts of workers that never reported an end (stopped by hand, machine trouble): job and at most how long they ran, namely until the same worker started again (R000011/F34)."""
     out, sec = [], lambda t: sum(int(a) * b for a, b in zip(t.split(":"), (3600, 60, 1)))
@@ -64,11 +76,13 @@ def stopped():
                 now = l.split()[1:3]
             elif l.startswith(("finished", "FAILED", "done already")):
                 now = None
+        if now:                                                                              # the last start in a log: running, or its worker is gone; until the last sign of life
+            out.append({"job": now[1], "s": (int(os.path.getmtime(p)) - sec(now[0])) % 86400, "log": os.path.basename(p), "open": True})
     return out
 
 
 def main():
-    F, X = finished(), failed()
+    F, X, again = finished(), failed(), repeated()
     fam = lambda j: j.split(".")[0]
     G = defaultdict(lambda: {"done": [], "failed": []})
     for f in F:
@@ -86,10 +100,10 @@ def main():
     tot = [0, 0, 0.0]
     for g in sorted(G, key=lambda g: -sum(f["s"] for f in G[g]["done"])):
         d, x = G[g]["done"], G[g]["failed"]
-        h = (sum(f["s"] for f in d) + sum(f["s"] for f in x)) / 3600
+        h = (sum(f["s"] for f in d) + sum(f["s"] for f in x) + sum(s for j, s in again.items() if fam(j) == g)) / 3600
         tot = [tot[0] + len(d), tot[1] + len(x), tot[2] + h]
         C.append(f"| {g} | {len(d)} | {len(x)} | {h:.2f} |")
-    C += [f"| **sum** | {tot[0]} | {tot[1]} | **{tot[2]:.2f}** |", "", f"Starts that never reported an end: {len(stopped())}, together at most {sum(x['s'] for x in stopped()) / 3600:.2f} hours (until the same worker started again); not in the table: " + ", ".join(f"{x['job']} ({x['s'] / 60:.0f} min)" for x in stopped()) + ".", "", "Not counted: tests, scratch checks, the time of the assistant that wrote the code, work of the A40 worker (its own records are under `results/swm3/fleet`).", ""]
+    C += [f"| **sum** | {tot[0]} | {tot[1]} | **{tot[2]:.2f}** |", "", f"Starts that never reported an end: {len(stopped())}, together at most {sum(x['s'] for x in stopped()) / 3600:.2f} hours (until the same worker started again); not in the table: " + ", ".join(f"{x['job']} ({x['s'] / 60:.0f} min)" for x in stopped()) + ".", "", "Jobs that ran more than once, earlier runs included in the table: " + (", ".join(f"{j} ({s:.0f} s more)" for j, s in again.items()) or "none") + ".", "", "Not counted: tests, scratch checks, the time of the assistant that wrote the code, work of the A40 worker (its own records are under `results/swm3/fleet`).", ""]
     C += ["## Meta-cost and break-even", "", "`C_average(N) = C_meta / N + C_adaptation`. Filled per mechanism from its own record; a mechanism without a confirmed advantage has no break-even.", ""]
     p = os.path.join(RUNS, "remembering_0.json")
     d = read(p) if os.path.exists(p) else None
