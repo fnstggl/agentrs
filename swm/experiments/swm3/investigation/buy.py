@@ -103,3 +103,22 @@ def run(arm, seed, source="main.gated.0", rounds=200, minutes=None, steps=0, tag
             print(arm, seed, part, {a: round(b["gain"], 4) for a, b in out["eval"][part].items() if "gain" in b}, flush=True)
     M.save(f"buy_{arm}{tag}_{seed}", out)
     torch.save({"state": net.state_dict(), "cfg": net.cfg}, f"{M.ART}/buy_{arm}{tag}_{seed}.pt")
+
+
+def replay(arm, seed, tag="_confirm", source="main.gated.0", steps=0, salt=1):
+    """Do the recorded losses belong to this policy (R000016/F48)? The stored weights, and nothing else of the record, play the same problems again. Prints no scores."""
+    import json
+    import os
+    x, z = json.load(open(os.path.join(M.RUNS, f"buy_{arm}{tag}_{seed}.json"))), torch.load(f"{M.ART}/buy_{arm}{tag}_{seed}.pt", weights_only=False)
+    c = dict(z["cfg"])
+    net = D.Policy(c.pop("ftok"), c.pop("fact"), **{"by": "critic", "span": (-1.5, 1.0), **c})
+    net.load_state_dict(z["state"])
+    out = {"arm": arm, "seed": seed, "weights": P.digest({a: b.numpy() for a, b in net.state_dict().items()}) == x["weights"], "parts": {}}
+    for part in ("known", "tables", "mech", "newmech"):
+        tab, L = P.load(source, part, steps, salt), []
+        for s in range(3):
+            L.append(D.play(D.by_policy(net), D.Pilots(tab, np.arange(len(tab["tag"])), np.random.default_rng([4, s])))[0])
+        out["parts"][part] = bool(np.abs(np.mean(L, 0) - x["eval"][part]["learned"]["per_problem"]).max() < 2e-5)
+    out["agree"] = out["weights"] and all(out["parts"].values())
+    print("replay", arm, seed, out["weights"], out["parts"], flush=True)
+    M.save(f"replay_buy_{arm}{tag}_{seed}", out)

@@ -251,9 +251,35 @@ def pool(seed=0, levels=3, count=36, each=24, steps=1500, k=(8, 16), flat=False)
                 for a, q in frozen.items():
                     z = out["further"][f"{a}, level {g}, {n} tasks"] = further(q, seed, g, hidden, n, each, f"{a}-{g}-{n}")
                     say("further", a, "level", g, n, "tasks", z["found"], round(float(np.mean(z["gain"])), 2), z["cpu_s"])
-    out["memory"] = {"programs": [str(q) for q in end["build"].programs], "operations": {a: np.round(f.W, 4).tolist() for a, f in end["build"].ops.items()}}      # for recounting by somebody else
+    out["memory"] = {a: {"programs": [str(q) for q in s.programs], "operations": {k: np.round(f.W, 6).tolist() for k, f in s.ops.items() if isinstance(f, F.Grid)}}      # for recounting by somebody else
+                     for a, s in [*end.items(), *[(f"day {d}", q) for d, q in enumerate(snaps)]]}
     out["cpu_s"], out["wall_s"] = round(time.process_time(), 1), round(time.time() - t0)
     M.save(f"forming_pool_{'flat_' if flat else ''}{seed}", out)
+
+
+def replay(seed, flat=False):
+    """Do the recorded losses belong to these memories (R000016/F48)? Every stored memory, and nothing else of the record, takes the examination again. Prints no scores."""
+    import ast
+    import json
+    import os
+    name = f"forming_pool_{'flat_' if flat else ''}{seed}"
+    x, W = json.load(open(os.path.join(M.RUNS, f"{name}.json"))), F.ladder(seed, 3, flat=flat)
+    cells = {f"level {g + 1}": w for g, w in enumerate(W)}
+    cells |= {} if flat else mixed(W, seed)
+    F.ladder((seed, "other"), 2)                                                             # the foreign operations are made again from their keys
+    out = {"seed": seed, "flat": flat, "arms": {}}
+    for a, m in x["memory"].items():
+        F.V.LEARNED.update({k: F.Grid(np.array(w)) for k, w in m["operations"].items()})
+        q, off = Snap(programs=[ast.literal_eval(t) for t in m["programs"]]), []
+        q.ops |= {k: F.V.LEARNED[k] for k in m["operations"]}
+        for c, v in x["exam"][a].items():
+            c, n = c.rsplit(" ", 1)
+            off.append(np.abs(q.answer(F.world(("exam", seed, c, int(n)), len(v), int(n), cells[c])) - v))
+        off = np.concatenate(off)
+        out["arms"][a] = {"problems": len(off), "same": round(float((off < 0.01).mean()), 4), "largest": round(float(off.max()), 3)}
+    out["agree"] = all(v["same"] > 0.98 for v in out["arms"].values())
+    print("replay", name, out["arms"], flush=True)
+    M.save(f"replay_{name}", out)
 
 
 def adequacy(seed=0, levels=3, each=24):

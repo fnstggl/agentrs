@@ -94,6 +94,7 @@ for seed in range(7):
     J[f"crossing.transplants.{seed}"] = (CR.transplants, dict(seed=seed))
 for seed in (*range(4), *range(1001, 1007)):                                                 # PREREG_FORMS.md: 1001 to 1006
     J[f"forming.pool.{seed}"], J[f"forming.poolflat.{seed}"] = (FO.pool, dict(seed=seed)), (FO.pool, dict(seed=seed, flat=True))
+    J[f"forming.replay.{seed}"], J[f"forming.replayflat.{seed}"] = (FO.replay, dict(seed=seed)), (FO.replay, dict(seed=seed, flat=True))
 for seed in (*range(4), *range(2001, 2025)):                                                 # PREREG_EDITS.md: 2001 to 2024
     J[f"procedures.outcomes.{seed}"] = (PR.outcomes, dict(seed=seed))
     J[f"procedures.recount.outcomes.{seed}"] = (PR.recount, dict(record="outcomes", seed=seed))
@@ -159,7 +160,7 @@ for arm in BU.ARMS:
         J[f"buy.{arm}.{seed}"] = (BU.run, dict(arm=arm, seed=seed))
 for arm in ("full", "myopic", "shuffled"):                                                  # PREREG_BUY.md; the number of rounds is entered there before the first of them starts
     for seed in range(1, 7):
-        J[f"buy.confirm.{arm}.{seed}"] = (BU.run, dict(arm=arm, seed=seed, rounds=BUY_ROUNDS, tag="_confirm", salt=1))
+        J[f"buy.confirm.{arm}.{seed}"], J[f"buy.replay.{arm}.{seed}"] = (BU.run, dict(arm=arm, seed=seed, rounds=BUY_ROUNDS, tag="_confirm", salt=1)), (BU.replay, dict(arm=arm, seed=seed))
 J["buy.long.0"] = (BU.run, dict(arm="full", seed=0, rounds=600, tag="_long"))
 
 
