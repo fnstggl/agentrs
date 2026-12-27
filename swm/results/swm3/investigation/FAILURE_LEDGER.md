@@ -238,4 +238,13 @@ The full search keeps its quality and pays with the square of the memory; every 
 - **Reading:** it learned something general (well above chance on unrelated mechanisms), but less than what a simple measure of dependence gives for free. It was still improving slowly, so "training-limited" remains possible; more practice was not bought, because a stronger idea was at hand.
 - **Competing explanation tested by replacement:** the scout does not know which outer computations are available, the full search does. A network that imitates the learner's OWN stored computations (`scout.Filters`, `distil`: 20 to 70 CPU seconds of practice on made-up inputs, no task) and compares all pairs with the residual in matrix products names the best pair among its first 256 of 0.45 million in 88 to 94% of the tasks with 16 stored mechanisms, and in 88% with 48 (rank 384; 62% with rank 128). The same network trained on another memory names nothing.
 - **So the binding limitation was knowledge of one's own memory, not the recognition of delayed value.**
-- **What is not claimed yet:** at equal time an ordinary alternating search and a screened search are strong rivals (they were missing in the first version of the experiment). With 16 stored mechanisms the complete search is as fast as the filters, so they are useless there. The comparison at 48 and 96 is running (`scouting.alone`).
+- **At equal time the lead is gone (2026-12-27 11:36 UTC, `scouting.alone.0`, one seed, 16 tasks).** First the proposal of the network was made 5 to 10 times faster (memory layout), then the rivals got the same care: a fast full search, and `scout.tabled`, which tabulates every stored computation once per task on a grid of its inner argument and needs no practice at all.
+
+| Stored | tables | filters (72 s practice) | another memory's filters | screening | alternating | everything (seconds) |
+|---|---|---|---|---|---|---|
+| 16 | 1.94 in 0.12 s | 1.85 in 0.41 s | 0.80 | 1.73 | 1.28 | 2.02 (0.45) |
+| 48 | **1.74 in 0.29 s** | 1.46 in 0.49 s | 0.74 | 1.54 | 0.86 | 2.14 (2.31) |
+
+- **Why:** imitation leaves 0.27 to 0.42 of a computation unexplained (0.42 at rank 128, 0.32 at rank 512), a table with 65 points misses only the standardisation of the actual inner value. Both cost one matrix product per task. A learned approximation has room only where the exact thing cannot be written down, and stored computations are written down.
+- **Decision:** no claim about learned filters is registered. `tabled` stays as an ordinary tool: 80% of the gain of the full search in an eighth of its time at 48 stored computations.
+- **Lesson, third time (V8, V15):** my first comparison ran a slow rival. A learned method must meet the fastest conventional form somebody could write in an hour, not the one that lies around.
