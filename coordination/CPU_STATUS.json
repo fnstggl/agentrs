@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-27T07:17:03Z",
- "phase": "CPU worker: registered inventor test running; repaired credit rule under test; judge of computations from few rows (builder) in training; recursion left to the A40 worker",
- "last_review_id": "R000005",
- "last_review_blob": "8a4f53cfb6831728fc793ec69e0d3f97d26a7b63",
- "evaluated_code_sha": "7f388db98cdb8b00de1218b3ca1c612931cd8cfb",
+ "updated_utc": "2026-12-27T08:06:31Z",
+ "phase": "CPU worker: registered inventor test running; credit rule with a distributional critic under test; memory and judge registered, waiting for an independent code check; transfer to real tables being prepared",
+ "last_review_id": "R000006",
+ "last_review_blob": "264ea4f7d4b00e38b234f2fb01a52348c55b23ef",
+ "evaluated_code_sha": "3e818d50e9c1b492d91a09b16a0729f824abe7bb",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -51,13 +51,17 @@
    "review_id": "R000001",
    "item": "F3",
    "state": "IN_PROGRESS",
-   "reason": "Development, one seed: the learned policy pays for an experiment without immediate value; judged at once it stays in the trap, with returns of other actions it learns nothing. Without the sign it bets instead of peeking: the credit rule prefers what was best in hindsight (ledger V10). To be repaired before seeds and real purchases. No sequential claim is made.",
+   "reason": "Development, one seed. Old rule: finds the delayed value (0.093), gambles without the sign (1.148). Three risk-neutral repairs stop the gambling and lose the plan; the third refuted my explanation (optimism first). Cause found by controlled comparison: their squared-error critic is wrong by up to 1.3 where the true return is -0.16. A critic over a distribution of returns is running (full5, noclue5). No sequential claim is made.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "2d2ca5f6db01",
+   "evidence_sha": "d359352c5b53",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Engine ready, no learned policy trained yet. No sequential claim is made."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Development, one seed: the learned policy pays for an experiment without immediate value; judged at once it stays in the trap, with returns of other actions it learns nothing. Without the sign it bets instead of peeking: the credit rule prefers what was best in hindsight (ledger V10). To be repaired before seeds and real purchases. No sequential claim is made."
     }
    ]
   },
@@ -65,9 +69,9 @@
    "review_id": "R000001",
    "item": "F4",
    "state": "ADDRESSED",
-   "reason": "See R000004/F11: encoding no longer depends on other rows, and rejected attempts cannot depend on rows that judge later. Whether a column counts as numeric is still read from the whole file (schema).",
+   "reason": "Unchanged in substance; the file got the tests of R000006/F19. Encoding does not depend on other rows, rejected attempts cannot depend on judging rows, repeated judging rows are now counted. Whether a column counts as numeric is still read from the whole file (schema).",
    "evidence_path": "swm/tests/swm2/investigation/test_episodes.py",
-   "evidence_sha": "66510e382f3e",
+   "evidence_sha": "c946ba011abd",
    "earlier": [
     {
      "state": "ADDRESSED",
@@ -76,6 +80,10 @@
     {
      "state": "ADDRESSED",
      "reason": "The dispute was right: the table bank fitted imputation, clipping and vocabularies on all rows and judging labels decided acceptance. Rewritten: raw rows are split first, everything else is a function of the learning rows, judging rows come from other blocks by their own stream. Awaiting independent check."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "See R000004/F11: encoding no longer depends on other rows, and rejected attempts cannot depend on rows that judge later. Whether a column counts as numeric is still read from the whole file (schema)."
     }
    ]
   },
@@ -83,9 +91,9 @@
    "review_id": "R000002",
    "item": "F5",
    "state": "ADDRESSED",
-   "reason": "Unchanged tests of the generated rule's gradient for gated, hrm and flat cores still pass at the new head. A live trace on real tables is not yet published.",
-   "evidence_path": "swm/tests/swm2/investigation/test_episodes.py",
-   "evidence_sha": "66510e382f3e",
+   "reason": "The gradient tests of the generated rule pass on the present code (run again after the edits for R000006). A live trace on real tables is not yet published.",
+   "evidence_path": "swm/tests/swm2/investigation/test_gradients.py",
+   "evidence_sha": "572c4dd6fae8",
    "earlier": [
     {
      "state": "ADDRESSED",
@@ -94,6 +102,10 @@
     {
      "state": "ADDRESSED",
      "reason": "Added: for gated, hrm and flat cores the starting weights and beliefs are held fixed and only the generated rule carries the gradient over three updates; autodiff matches a central difference along the gradient in 64 bits, a step along it lowers the loss, and a detached rule leaves nothing. Awaiting independent check."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "Unchanged tests of the generated rule's gradient for gated, hrm and flat cores still pass at the new head. A live trace on real tables is not yet published."
     }
    ]
   },
@@ -101,9 +113,9 @@
    "review_id": "R000002",
    "item": "F6",
    "state": "IN_PROGRESS",
-   "reason": "Seed 0, all four arms finished: full 0.093 (privileged 0.093, twins reversed in 100%), myopic 0.707, shuffled 1.383, no sign 1.148 where peeking gives 0.706. The last one is a failure of the rule under uncertainty, ledger V10. Seeds 1 and 2 only after its repair and a registration.",
+   "reason": "Same state as F3. Seeds 1 and 2 and a registration only after one rule passes both halves of the falsifier.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "2d2ca5f6db01",
+   "evidence_sha": "d359352c5b53",
    "earlier": [
     {
      "state": "OPEN",
@@ -120,6 +132,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Seed 0 now succeeds: loss 0.093 = privileged plan, first action has the immediate value of doing nothing, twins reverse in 100%. Needed: order of events in the view, reading stage with informative histories, episodes that start in late states (all arms alike). Controls (myopic, shuffled, no sign) and more seeds are running; no claim yet."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Seed 0, all four arms finished: full 0.093 (privileged 0.093, twins reversed in 100%), myopic 0.707, shuffled 1.383, no sign 1.148 where peeking gives 0.706. The last one is a failure of the rule under uncertainty, ledger V10. Seeds 1 and 2 only after its repair and a registration."
     }
    ]
   },
@@ -127,9 +143,9 @@
    "review_id": "R000002",
    "item": "F7",
    "state": "IN_PROGRESS",
-   "reason": "Preregistered with F9, no lineage started. The first editor is not competent yet: apprenticeship protects mature recipients (0.944 to 0.867) but costs its own skill on networks (0.858 to 0.902-1.025). Handed over.",
+   "reason": "Preregistered, no lineage started on the CPU. The A40 worker has taken over the first editor and the lineages; the verifier for them was made stricter here (R000006/F17).",
    "evidence_path": "swm/results/swm3/investigation/GPU_HANDOFF.md",
-   "evidence_sha": "63a2e49b2965",
+   "evidence_sha": "38c9b6fbf1e6",
    "earlier": [
     {
      "state": "OPEN",
@@ -138,6 +154,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Preregistered with F9: descendants improve identical copies of fresh R0 of two kinds, editors removed, common unseen targets."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Preregistered with F9, no lineage started. The first editor is not competent yet: apprenticeship protects mature recipients (0.944 to 0.867) but costs its own skill on networks (0.858 to 0.902-1.025). Handed over."
     }
    ]
   },
@@ -145,9 +165,9 @@
    "review_id": "R000003",
    "item": "F10",
    "state": "ADDRESSED",
-   "reason": "Editor credit needs equal memory and different actions (F15); judging problems of the inventor are named by a digest of all of them, with budget and turns. Damage tests run on invented records; on real ones when they exist.",
+   "reason": "Inventor comparison is exactly the registered one (F18). New: records of one claim must come from one code version; behavioural gates in gates.py; test_defects.py maps all 20 deliberate defects of the directive to tests that refuse them.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "9d651916ee66",
+   "evidence_sha": "61a19597548f",
    "earlier": [
     {
      "state": "OPEN",
@@ -156,6 +176,14 @@
     {
      "state": "ADDRESSED",
      "reason": "evidence.py recomputes each claim from raw records over an exact list of cells and separates execution validity from the result. Damage tests: autonomous rows deleted with controls kept, frozen ancestor deleted, evaluator digest changed, artifact replaced by its parent, target results removed, recipient or budget changed; a valid null passes execution only. To be repeated on copies of the real records by an independent verifier."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "Editor credit needs equal memory and different actions (F15); judging problems of the inventor are named by a digest of all of them, with budget and turns. Damage tests run on invented records; on real ones when they exist."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "Unchanged in substance; the invented records of the damage tests got the new registered arm (greedy screening). All damage tests pass on the changed file. Damage tests on real records follow when the inventor runs are complete."
     }
    ]
   },
@@ -163,9 +191,9 @@
    "review_id": "R000003",
    "item": "F8",
    "state": "IN_PROGRESS",
-   "reason": "Recorded collapse is a regression fixture; copies and duplicates get no credit and no evaluation. Seed 0 of the failure-conditioned inventor finished; the registered seeds 1-4 with three trained control arms and random programs are the first job of the new worker.",
-   "evidence_path": "swm/results/swm3/investigation/GPU_HANDOFF.md",
-   "evidence_sha": "63a2e49b2965",
+   "reason": "Copies and duplicates get no credit and no evaluation. Registered seeds 1-4 with three trained control arms are running on the CPU; not read yet. A stronger opponent, greedy screening, was registered as a separate claim before reading (ledger V11: on seed 0 it beats the inventor).",
+   "evidence_path": "swm/results/swm3/investigation/PREREG_INVENTOR.md",
+   "evidence_sha": "662fb93781df",
    "earlier": [
     {
      "state": "OPEN",
@@ -178,6 +206,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "The recorded collapse is a regression fixture: 18 proposals, 5 parent copies, 5 duplicates, 8 distinct; copies and duplicates get no credit and no evaluation; abstaining is possible. A new failure-conditioned inventor uses it; its four arms are preregistered on seeds 1-4."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Recorded collapse is a regression fixture; copies and duplicates get no credit and no evaluation. Seed 0 of the failure-conditioned inventor finished; the registered seeds 1-4 with three trained control arms and random programs are the first job of the new worker."
     }
    ]
   },
@@ -185,9 +217,9 @@
    "review_id": "R000003",
    "item": "F9",
    "state": "IN_PROGRESS",
-   "reason": "Implemented and preregistered with the frozen, renamed, unchanged, ordinary, search and random arms and both memory strata. Lineages 0-5 not started, blocked by the preparation of the first editor. Handed over.",
+   "reason": "Arms, memory strata and frozen ancestor implemented and preregistered; lineages now belong to the A40 worker, none started here. Verifier repaired under R000006/F17.",
    "evidence_path": "swm/results/swm3/investigation/GPU_HANDOFF.md",
-   "evidence_sha": "63a2e49b2965",
+   "evidence_sha": "38c9b6fbf1e6",
    "earlier": [
     {
      "state": "OPEN",
@@ -196,6 +228,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Implemented and preregistered: live editor against frozen I0 on identical recipients, renamed copy as falsifier, unchanged recipient, ordinary practice, fixed search, random proposals, memory swapped both ways; three generations, six lineages. Development runs now, confirmatory lineages next."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Implemented and preregistered with the frozen, renamed, unchanged, ordinary, search and random arms and both memory strata. Lineages 0-5 not started, blocked by the preparation of the first editor. Handed over."
     }
    ]
   },
@@ -203,13 +239,17 @@
    "review_id": "R000004",
    "item": "F11",
    "state": "ADDRESSED",
-   "reason": "The dispute was right. Codes are now a function of the name alone; the raw frame is changed before encoding in the new test. It exposed one more path (a rejected attempt drew a new split), now one split per problem and table. Problems whose judging rows all repeat learning rows are marked, not dropped. Every record carries a digest of the whole source, policy and runner included.",
+   "reason": "Category order and retries as confirmed; the remaining part, copies among the judging rows, is repaired under R000006/F19.",
    "evidence_path": "swm/tests/swm2/investigation/test_episodes.py",
-   "evidence_sha": "66510e382f3e",
+   "evidence_sha": "c946ba011abd",
    "earlier": [
     {
      "state": "ADDRESSED",
      "reason": "Confirmed and fixed. Falsifier implemented as asked: raw judging rows changed in every column before episodes are built; accepted ids, learning rows, actions and exported weights stay bit-identical, scores change; a mutant with joint quantiles is caught. exam.Exam owns the judging rows; final problems open only while the digests of code and raw files equal a freeze. The learning-rate screen trained on the old pipeline and is developmental only."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "The dispute was right. Codes are now a function of the name alone; the raw frame is changed before encoding in the new test. It exposed one more path (a rejected attempt drew a new split), now one split per problem and table. Problems whose judging rows all repeat learning rows are marked, not dropped. Every record carries a digest of the whole source, policy and runner included."
     }
    ]
   },
@@ -230,14 +270,22 @@
   {
    "review_id": "R000004",
    "item": "F13",
-   "state": "IN_PROGRESS",
-   "reason": "Reviews are fetched before every job and, new, between the generations of a long job (breathe); a worker stopped by R000005 as intended.",
+   "state": "ADDRESSED",
+   "reason": "Long practice of the inventor, the judge of computations and the decision learner now fetches reviews inside its loop (at most every 20 minutes) and stops for an unread one, like the recursion loop. R000006 stopped three queues as intended.",
    "evidence_path": "swm/src/swm2/investigation/supervision.py",
-   "evidence_sha": "c036f52eeaaa",
+   "evidence_sha": "a6404b8b1dcf",
    "earlier": [
     {
      "state": "ADDRESSED",
      "reason": "Confirmed and fixed. The runner checks reviews before every job; the test drives the actual runner with a stub job: no call until a disposition exists. A blocker stays listed until a later review closes it, stale evidence is reported separately, a failed fetch shows OFFLINE."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Reviews are fetched before every job and, new, between the generations of a long job (breathe); a worker stopped by R000005 as intended."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Unchanged in substance: reviews are fetched before every job and between parts of long jobs. The status file of this worker is now CPU_STATUS.json, because the A40 worker writes AGENTRS_STATUS.json."
     }
    ]
   },
@@ -259,13 +307,21 @@
    "review_id": "R000005",
    "item": "F15",
    "state": "ADDRESSED",
-   "reason": "Combined contrast kept and named so. Second registered claim: editor at equal memory, both strata reported, different editing actions required in every pair. Memory-only fixture gives the editor no credit; a changed models score of the renamed editor invalidates; per-recipient scores stored. No lineage had started. Awaiting independent check.",
+   "reason": "Superseded by the stricter criterion of R000006/F17: equal memory, and recipients that really came out different.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "9d651916ee66",
+   "evidence_sha": "61a19597548f",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Confirmed. The combined contrast cannot credit the editor. A matched-memory editor claim over both strata, the memory-only fixture and the models part of the renamed check are being added before any lineage."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "Combined contrast kept and named so. Second registered claim: editor at equal memory, both strata reported, different editing actions required in every pair. Memory-only fixture gives the editor no credit; a changed models score of the renamed editor invalidates; per-recipient scores stored. No lineage had started. Awaiting independent check."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "Unchanged in substance: combined contrast named so, second claim for the editor at equal memory with different editing actions in every pair; tests pass on the changed file (only a new inventor arm was added to it). Recursion lineages are now run by the A40 worker. Awaiting independent check."
     }
    ]
   },
@@ -286,6 +342,33 @@
      "reason": "One function gives every arm T+16 steps in practice and when judged; a test counts calls for T=16/24/32 and 0, 1, 2 trials. Affected arms were stopped and are developmental; the next test uses fresh seeds and targets. Cost-to-quality table still missing. Awaiting independent check."
     }
    ]
+  },
+  {
+   "review_id": "R000006",
+   "item": "F17",
+   "state": "ADDRESSED",
+   "reason": "Worth is computed from three identified recipients per kind, paired with the same recipients at the start; stored averages must agree with them. Records now hold recipient and result fingerprints, size of the change and loss of every improvement. Your fixture (only averages improved) and a swapped recipient are rejected; a masked edit is a valid null and earns no credit. Replaces the comparison of logged actions of F15. The A40 worker's recorder needs the same fields; told in PROPOSALS.",
+   "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
+   "evidence_sha": "61a19597548f",
+   "earlier": []
+  },
+  {
+   "review_id": "R000006",
+   "item": "F18",
+   "state": "ADDRESSED",
+   "reason": "Correct: my cap was one-sided in the wrong way. Enforced now per family: 6 turns, 8 validations, 64 problems, 95% to 100% of the inventor's evaluations, no problem bank twice across seeds or families. Your three falsifiers are tests; complete pairs reproduce the direct mean. Handover text corrected to 0.75 (two-family mean). Export is strict JSON with failure flags and all per-problem scores. Repaired before any confirmatory result was read. Greedy screening is a separate claim.",
+   "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
+   "evidence_sha": "61a19597548f",
+   "earlier": []
+  },
+  {
+   "review_id": "R000006",
+   "item": "F19",
+   "state": "ADDRESSED",
+   "reason": "Counts of new and of different judging rows now reach the evaluator and never the learner; problems with only repeats are left out of the mean and counted, sources are counted. In the evaluators used so far: at most 1 of 120 problems has only repeats. Learning draws unchanged. The freeze covers every file of package and runners; a changed policy or runner closes the final examination (tested). Clustering by source in the intervals is not needed where the unit is the seed or lineage.",
+   "evidence_path": "swm/tests/swm2/investigation/test_episodes.py",
+   "evidence_sha": "c946ba011abd",
+   "earlier": []
   }
  ],
  "compute": {
@@ -294,5 +377,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "inventor seeds 1-4 (running); twins full3/noclue3 (running); building.* (running)"
+ "next_test": "inventor seeds 1-4 (running); twins full5/noclue5 (running); remembering 1001-1012 and building 1-6 on frozen code after the check; crossing.adequacy, crossing.run"
 }
