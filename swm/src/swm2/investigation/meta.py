@@ -1,6 +1,7 @@
 """Meta-training of the investigator and matched evaluation of everything that learns from the same rows."""
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -20,8 +21,23 @@ RUNS = os.path.join(os.path.dirname(ART), "runs")
 SIZES = (8, 16, 32, 64, 128)
 
 
+def source():
+    """Digest of all source of this track as it is on disk when the process first asks: package and experiment scripts."""
+    global _SRC
+    if _SRC is None:
+        here = os.path.dirname(os.path.abspath(__file__))
+        exp = os.path.join(here, "..", "..", "..", "experiments", "swm3", "investigation")
+        _SRC = hashlib.sha256(b"".join(open(os.path.join(d, f), "rb").read() for d in (here, exp) for f in sorted(os.listdir(d)) if f.endswith(".py"))).hexdigest()[:16]
+    return _SRC
+
+
+_SRC = None
+
+
 def save(name, obj):
     os.makedirs(RUNS, exist_ok=True)
+    if isinstance(obj, dict):
+        obj = dict(obj, made_by=source())
     p = os.path.join(RUNS, name + ".json")
     json.dump(obj, open(p + ".tmp", "w"))
     os.replace(p + ".tmp", p)

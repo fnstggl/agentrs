@@ -9,10 +9,10 @@ import pytest
 
 from swm2.investigation import evidence as V
 
-REC, FULL = "recursion: evolved editor beats frozen ancestor", "research loop: constructed algorithms beat the best fixed rule on unseen targets"
+REC, EDITOR, FULL = "recursion: evolved editor with its memory beats frozen ancestor without", "recursion: evolved editor beats frozen ancestor at equal memory", "research loop: constructed algorithms beat the best fixed rule on unseen targets"
 
 
-def invent(d, gain=0.03, seed=0):
+def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
     """Records of a campaign in which the evolved editor is better by ``gain``."""
     r = np.random.default_rng(seed)
     n = lambda m, k=8: (m + r.normal(0, 0.002, k)).round(5).tolist()
@@ -21,8 +21,8 @@ def invent(d, gain=0.03, seed=0):
         for g in V.GENS:
             row = {}
             for a in V.REC_ARMS:
-                v = 0.8 * (1 - (gain * g if a == "live" and g > 1 else 0.0))
-                row[a] = {"rules": {"unseen": n(v)}, "models": {"tables": n(v), "mech": n(v)}, "digest": f"{l}-{g}-{a}", "recipient": before, "edit": {"identity": a == "none", "steps": 96 if a != "none" else 0}}
+                v = 0.8 * (1 - (gain * g if a in better and g > 1 else 0.0))
+                row[a] = {"rules": {"unseen": n(v)}, "models": {"tables": n(v), "mech": n(v)}, "digest": f"{l}-{g}-{a}", "recipient": before, "edit": {"identity": a == "none", "steps": 96 if a != "none" else 0, "rules": f"{a}{g}"}}
             row["renamed0"] = copy.deepcopy(row["frozen0"])
             if g == 1:
                 row["live"] = copy.deepcopy(row["frozen0"])
@@ -35,7 +35,7 @@ def invent(d, gain=0.03, seed=0):
         json.dump({"seed": s, "evaluator": f"e2:{s}", "scores": {k: {"unseen": n(0.76)} for k in V.OPPONENTS}}, open(d / f"researcher_opponents_{s}.json", "w"))
     for s in V.INV_SEEDS:
         for a, v in {"full": -1.0, "random": -0.3, "nofailure": -0.4, "targetonly": -1.0, "shuffled": -0.3}.items():
-            json.dump({"arm": a, "seed": s, "trained": {k: {"log_ratio": [n(v)] * 6, "counts": {"evaluated": 3000}, "truth": [f"{k}{s}"]} for k in ("newpairs", "deeper")}}, open(d / f"inventor_{a}_{s}.json", "w"))
+            json.dump({"arm": a, "seed": s, "trained": {k: {"log_ratio": [n(v)] * 6, "counts": {"evaluated": 3000}, "problems": f"{k}{s}", "budget": 8} for k in ("newpairs", "deeper")}}, open(d / f"inventor_{a}_{s}.json", "w"))
 
 
 @pytest.fixture
@@ -68,6 +68,24 @@ def test_deleting_autonomous_results_while_keeping_controls(runs):
     assert s[REC]["execution"] == "NOT_TESTED" and s[REC]["result"] is None
 
 
+def test_memory_alone_earns_the_editor_nothing(tmp_path):
+    invent(tmp_path, better=("live", "frozen0_mem"))
+    s = V.status(str(tmp_path))
+    assert s[REC]["result"] == "SUPPORTED" and s[EDITOR]["execution"] == "VALID" and s[EDITOR]["result"] != "SUPPORTED"
+
+
+def test_editor_credit_needs_other_actions(runs):
+    if not os.environ.get("AGENTRS_REAL_RECORDS"):
+        assert V.status(str(runs))[EDITOR]["result"] == "SUPPORTED"
+    s = change(runs, lambda d: d["gens"][1]["live_nomem"]["edit"].update(rules=d["gens"][1]["frozen0"]["edit"]["rules"]))
+    assert s[EDITOR]["execution"] == "CONTAMINATED"
+
+
+def test_a_changed_model_score_of_the_renamed_editor(runs):
+    s = change(runs, lambda d: d["gens"][1]["renamed0"]["models"]["mech"].__setitem__(0, 0.123))
+    assert s[REC]["execution"] == s[EDITOR]["execution"] == "CONTAMINATED"
+
+
 def test_deleting_the_frozen_ancestor(runs):
     assert change(runs, lambda d: d["gens"][2].pop("frozen0"))[REC]["execution"] == "NOT_TESTED"
 
@@ -78,7 +96,7 @@ def test_invention_claims_can_be_broken(runs):
         s = V.status(str(runs))
         assert s[k]["result"] == "SUPPORTED" and s[t]["result"] == "UNSUPPORTED"
     assert change(runs, lambda d: [x["counts"].update(evaluated=30 * x["counts"]["evaluated"]) for x in d["trained"].values()], "inventor_full_2")[k]["execution"] == "CONTAMINATED"        # a larger search budget
-    assert change(runs, lambda d: d["trained"]["deeper"].update(truth=["other"]), "inventor_nofailure_3")[k]["execution"] == "CONTAMINATED"
+    assert change(runs, lambda d: d["trained"]["deeper"].update(problems="other"), "inventor_nofailure_3")[k]["execution"] == "CONTAMINATED"
     assert change(runs, lambda d: d["trained"].pop("deeper"), "inventor_full_1")[k]["execution"] == "NOT_TESTED"
     os.remove(runs / "inventor_nofailure_1.json")
     assert V.status(str(runs))[k]["execution"] == "NOT_TESTED"

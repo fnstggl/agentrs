@@ -36,6 +36,8 @@ for arm in TW.ARMS:
     for seed in range(3):
         J[f"twins.{arm}.{seed}"] = (TW.run, dict(arm=arm, seed=seed))
 J["recursion.tune"] = (RE.tune, {})
+for lr in (3e-4, 1e-3, 3e-3):
+    J[f"recursion.apprentice.{lr}"] = (RE.apprenticeship, dict(lin=100, lr=lr))
 J["recursion.pilot"] = (RE.run, dict(lineage=100, generations=2))                              # development, not part of the test
 for lin in RE.DEVELOPMENT:
     J[f"recursion.tune.{lin}"] = (RE.tune_part, dict(lin=lin))
@@ -50,6 +52,9 @@ for seed in range(5):
     J[f"sequences.opponents.{seed}"] = (SQ.opponents, dict(seed=seed))
     for arm in ("full", "targetonly", "nofailure", "shuffled"):
         J[f"sequences.{arm}.{seed}"] = (SQ.run, dict(arm=arm, seed=seed))
+for arm in RS.HOW2:
+    for seed in range(20):
+        J[f"researcher2.{arm}.{seed}"] = (RS.run2, dict(arm=arm, seed=seed))
 J["researcher.headroom"] = (RS.headroom, {})
 J["researcher.opponents"] = (RS.opponents, {})
 for seed in range(7):

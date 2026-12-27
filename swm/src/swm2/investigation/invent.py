@@ -10,6 +10,7 @@ evaluated twice and never credited; ``stop`` is always possible.
 """
 from __future__ import annotations
 
+import hashlib
 import math
 import time
 
@@ -417,9 +418,11 @@ def judge(net, kind, arm="full", turns=6, K=8, B=64, salt=0, see=None, world=Pro
     """Independent loss (rows used by nobody) after every turn, relative to the start, per problem; and how often the hidden structure was found."""
     pb, r, out = world(("judge", salt), B, kind, slots=turns), S.rng("judge", kind, salt), []
     t0, l0 = pb.te.copy(), pb.far
+    name = hashlib.sha256(pb.Z[:, :D].tobytes() + pb.y.tobytes()).hexdigest()[:16]            # all judging problems, not a sample of their descriptions
     for _ in range(turns):
         _, pr, _, _ = propose(net, pb, 2 * K, see or NOTHING[arm], r)
         pb.accept(pr, pb.evaluate(pr, K))
         out.append(np.log(pb.te / t0).round(4).tolist())
-    more = {"long_start": l0.round(5).tolist(), "long_end": pb.far.round(5).tolist()} if pb.far is not None else {}
+    more = {"problems": name, "arm": arm, "budget": K}
+    more |= {"long_start": l0.round(5).tolist(), "long_end": pb.far.round(5).tolist()} if pb.far is not None else {}
     return {"log_ratio": out, "start": t0.round(5).tolist(), "end": pb.te.round(5).tolist(), **more, "counts": pb.count, "programs": [n[D:] for n in pb.names[:4]], "truth": pb.truth[:4]}

@@ -88,6 +88,21 @@ def gate(claim_only=True, **kw):
     return c
 
 
+def breathe(wait=120, least=1200, clock=[0.0]):
+    """For long jobs, called between parts of the work (R000004/F13): at most every ``least`` seconds the reviews are fetched; an unread one stops the job here until it is answered."""
+    import time
+    if time.time() - clock[0] < least:
+        return
+    while True:
+        try:
+            gate()
+            break
+        except SystemExit as e:
+            print("waiting inside the job:", e, flush=True)
+            time.sleep(wait)
+    clock[0] = time.time()
+
+
 def update(**fields):
     """Rewrite the status file. Unknown fields are refused so that the format stays the agreed one."""
     s = json.load(open(STATUS)) if os.path.exists(STATUS) else dict.fromkeys(FIELDS)

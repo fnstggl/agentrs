@@ -2,7 +2,6 @@
 
 Before every job the supervisor's reviews are fetched. A review that was not read, or a finding without a recorded answer, stops the worker before the job
 starts (exit 3). Open blockers do not stop development; they are printed and forbid the claims they name."""
-import hashlib
 import json
 import os
 import sys
@@ -18,18 +17,15 @@ import torch  # noqa: E402
 torch.set_num_threads(1)
 
 
-SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "src", "swm2", "investigation")
-SHARED = ("rule.py", "invent.py", "episodes.py", "child.py", "nested.py", "decide.py", "exam.py", "sources.py")
-
-
-def source():
-    """Digest of the shared source, so that a result names the code that made it. A finished job whose code has changed since is reported, not silently reused."""
-    return hashlib.sha256(b"".join(open(os.path.join(SRC, f), "rb").read() for f in SHARED)).hexdigest()[:12]
+def M_source():
+    """Digest of the code, so that a result names what made it. A finished job whose code has changed since is reported, not silently reused."""
+    from swm2.investigation import meta
+    return meta.source()
 
 
 def work(names, find, gate, runs, save):
     """Returns the names that were run."""
-    ran, src = [], source()
+    ran, src = [], M_source()
     for name in names:
         if os.path.exists(os.path.join(runs, "done_" + name + ".json")):
             old = json.load(open(os.path.join(runs, "done_" + name + ".json"))).get("source")

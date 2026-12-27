@@ -105,13 +105,24 @@ def look(P, m, v, old, L, l0, t, T, lay, probe):
     return torch.stack(f, -1)
 
 
+KEPT = 5
+
+
+def reading(k, n):
+    """Losses on kept-out learning rows so far, [B] each -> features: since the start, since the last look, above the best so far, level, present."""
+    r = lambda a, b, c: ((a - b) / (b.abs() + 1e-3)).clamp(-c, c)
+    best = torch.stack(k).min(0).values
+    f = torch.stack([r(k[-1], k[0], 2), r(k[-1], k[-2], 1) * 5 if len(k) > 1 else k[-1] * 0, r(k[-1], best, 1) * 5, k[-1].clamp(max=5) / 2, k[-1] * 0 + 1], -1)
+    return torch.nan_to_num(f, nan=5.0)[:, None].expand(-1, n, -1)
+
+
 class Researcher(nn.Module):
     """Recurrent controller, one state per weight tensor of the network it trains, coupled through their mean. Reads ``look``, writes 12 numbers of the update rule."""
 
-    def __init__(self, width=48, lr=1e-3):
+    def __init__(self, width=48, lr=1e-3, sight=0):
         super().__init__()
-        self.cfg = dict(width=width, lr=lr)
-        self.enc = nn.Sequential(nn.Linear(NF, width), nn.Tanh())
+        self.cfg, self.nf = dict(width=width, lr=lr, sight=sight), NF + sight                 # ``sight`` = KEPT: reads the loss on kept-out learning rows as well
+        self.enc = nn.Sequential(nn.Linear(NF + sight, width), nn.Tanh())
         self.cell = nn.GRUCell(2 * width, width)
         self.out = nn.Linear(width, R.D)
         nn.init.zeros_(self.out.weight)
@@ -120,6 +131,7 @@ class Researcher(nn.Module):
 
     def forward(self, f, h=None):
         B, n = f.shape[:2]
+        f = f[..., :self.nf] if f.shape[-1] >= self.nf else torch.cat([f, f.new_zeros(B, n, self.nf - f.shape[-1])], -1)
         e = self.enc(f)
         h = self.cell(torch.cat([e, e.mean(1, keepdim=True).expand_as(e)], -1).reshape(B * n, -1), h)
         return R.hold(self.base + self.out(h).reshape(B, n, -1), -1.25, 1.25), h
@@ -157,7 +169,8 @@ FAMILY = {"practice": dict(split="train", part=0, fams=E.TRAIN_FAM, n=(32, 64), 
 class Targets:
     """``B`` small networks side by side, each with a problem of its own. Tensors carry random hidden scales, so no single step size fits all."""
 
-    def __init__(self, key, B=8, kind="practice"):
+    def __init__(self, key, B=8, kind="practice", keep=0.0):
+        """``keep``: share of the learning rows that no gradient ever sees; their loss can be read (``kept``) and decides which checkpoint is returned."""
         c, r = FAMILY[kind], S.rng("targets", kind, *key)
         self.n, self.lay, self.hid = int(r.choice(c["n"])), int(r.choice(c["layers"])), int(r.choice(c["hidden"]))
         self.ep = I.tensors(E.batch(("targets", kind, *key), B, self.n, 64, 0.5, bank(c["split"]), c["part"], c["fams"]))
@@ -166,6 +179,9 @@ class Targets:
         mb = min(self.n, int(r.choice([16, 32])))
         self.rows = torch.as_tensor(np.stack([r.permuted(np.tile(np.arange(self.n), (B, 1)), axis=1)[:, :mb] for _ in range(80)]))
         self.seed, self.ar = int(r.integers(1 << 30)), torch.arange(B)[:, None]
+        self.cut = self.n - int(round(keep * self.n)) if keep else None
+        if keep:
+            self.rows = torch.as_tensor(np.stack([r.permuted(np.tile(np.arange(self.cut), (B, 1)), axis=1)[:, :min(mb, self.cut)] for _ in range(80)]))
         k = 2 * (self.lay + 1)
         self.layout = Layout(CH.shapes(E.D, self.hid, E.C, self.lay), [2 * (i // 2) / max(1, k - 2) for i in range(k)], [i % 2 == 0 for i in range(k)])
         self.wsc = self.layout.spread(self.sc[..., 0, 0].T)
@@ -187,6 +203,9 @@ class Targets:
     def judge(self, P):
         return self._f(P, self.ep["Xq"], self.ep["yq"])
 
+    def kept(self, P):
+        return self._f(P, self.ep["X"][:, self.cut:], self.ep["y"][:, self.cut:])
+
 
 # ------------------------------------------------------------------ level 2 and 3: researchers that learn
 class Pupil:
@@ -194,7 +213,8 @@ class Pupil:
 
     ``deep``: share of steps in which the pupil practises on researchers instead of networks, i.e. learns to improve researchers."""
 
-    def __init__(self, who, stream, T, deep=0.0, pool=(), B=8, how=None):
+    def __init__(self, who, stream, T, deep=0.0, pool=(), B=8, how=None, keep=0.0):
+        self.keep = keep
         self.how = how or {}                                                                 # how this pupil investigates (arms: no trials, blind, random trials)
         self.net, self.stream, self.T, self.B, self.deep, self.pool, self.b = who, stream, T, 1, deep, pool, B
         self.layout = of(who)
@@ -209,9 +229,9 @@ class Pupil:
         if self.deep and S.rng("deep", *key).random() < self.deep:
             r = S.rng("deep pupil", *key)
             q = self.pool[int(r.integers(len(self.pool)))]
-            return research(f, Pupil(q, ("sub", *key), 16, B=self.b), J=1)
-        how = {k: (x(key) if k == "probes" else x) for k, x in self.how.items()}
-        return research(f, Targets(key, self.b), **how)
+            return research(f, Pupil(q, ("sub", *key), 16, B=self.b, keep=self.keep), J=1)
+        how, t = {k: (x(key) if k == "probes" else x) for k, x in self.how.items()}, Targets(key, self.b, keep=self.keep)
+        return research(f, t, T=share(t, how.get("J", 2)), **how)
 
     def grad(self, P, t, graph, which=0):
         q = P.detach().requires_grad_(True)                                                  # first order: the pupil's gradient is a constant for its improver
@@ -226,11 +246,11 @@ class Maker:
     """The second kind of researcher in training: an ``Investigator`` that writes specialists' weights."""
 
     def __init__(self, net, stream, T, B=16):
-        self.net, self.stream, self.T, self.B, self.b = net, stream, T, 1, B
-        self.layout = of(net)
+        self.net, self.stream, self.T, self.B, self.b = clone(net), stream, T, 1, B           # a work copy: ``grad`` writes into it
+        self.start, self.layout = pack(net), of(net)                                          # every experiment and the final training begin here (R000005/F14)
 
     def init(self, which=0):
-        return pack(self.net)
+        return self.start.clone()
 
     def grad(self, P, t, graph, which=0):
         r = S.rng("maker", *self.stream, which, t)
@@ -269,9 +289,14 @@ def drive(who, tr, P, T, h=None, probe=False, which=0, graph=False, seen=None, s
     ``seen``: what replaces the observation (controls)."""
     m, v = torch.zeros_like(P), torch.zeros_like(P)
     old, L, l0, rec = None, None, None, {"loss": [], "rules": []}
+    K, points = [] if getattr(tr, "cut", None) else None, []
     for a in range(0, T, CHUNK):
         with torch.set_grad_enabled(graph):
             f = look(P, m, v, old, L, l0, a, T0 or T, tr.layout, probe)
+            if K is not None:
+                K.append(tr.kept(P))
+                points.append(P)
+                f = torch.cat([f, reading(K, tr.layout.n)], -1)
             f = f if seen is None else seen(f)
             z, h = who(f, h)
             old, c, L = m, decode(z, tr.layout, T0 or T), []
@@ -285,7 +310,14 @@ def drive(who, tr, P, T, h=None, probe=False, which=0, graph=False, seen=None, s
         L = torch.stack(L, 1)
         l0 = L[:, 0] if l0 is None else l0
         rec["loss"].append(L.detach())
-    rec["loss"], rec["end"] = torch.cat(rec["loss"], 1), (P, m, v, L)
+    if K is not None:                                                                        # the checkpoint with the lowest loss on the kept-out rows is the result
+        with torch.set_grad_enabled(graph):
+            K.append(tr.kept(P))
+        points.append(P)
+        i = torch.nan_to_num(torch.stack(K).detach(), nan=9e9).argmin(0)
+        rec["kept"], rec["chosen"] = K, i
+        P = torch.stack(points)[i, torch.arange(P.shape[0])]
+    rec["loss"], rec["end"] = torch.cat(rec["loss"], 1), (points[-1] if points else P, m, v, L)
     return P, h, rec
 
 
@@ -312,6 +344,8 @@ def _read(who, tr, rec, h, graph, seen):
     with torch.set_grad_enabled(graph):
         P, m, v, L = rec["end"]
         f = look(P, m, v, None, L, L[:, 0], CHUNK, CHUNK, tr.layout, True)
+        if "kept" in rec:
+            f = torch.cat([f, reading(rec["kept"], tr.layout.n)], -1)
         return who(f if seen is None else seen(f), h)
 
 
@@ -322,6 +356,11 @@ def outcome(r):
     """A diverged run counts, but only so much: logarithmic above twice the starting loss, at most as ``WORST`` times it; a run that ended without a number is the worst."""
     r = torch.nan_to_num(r, nan=WORST, posinf=WORST).clamp(max=WORST)
     return torch.where(r > 2, 2 + torch.log(r.clamp(min=2) / 2), r)
+
+
+def share(t, J):
+    """Every researcher has T + 16 steps per target, in practice and when judged; what its J trials do not use goes into the final training (R000005/F16)."""
+    return t.T + 2 * CHUNK - J * CHUNK
 
 
 def research(who, tr, J=2, T=None, graph=True, fresh=1, **kw):
@@ -374,14 +413,14 @@ class IndependentEvaluator:
     """Fixed unseen problems. Researchers go in, losses come out; nothing here is passed to any learned part. ``digest`` = procedure:targets; the
     first part must agree between lineages, the second must not (each lineage has targets of its own)."""
 
-    def __init__(self, salt, count=10, B=12):
+    def __init__(self, salt, count=10, B=12, keep=0.0):
         from . import exam as X
         self.salt = salt
-        self.new = [Targets(("evaluator", salt, i), B, "unseen") for i in range(count)]
-        self.near = [Targets(("evaluator", salt, i), B, "practice") for i in range(count // 2)]
+        self.new = [Targets(("evaluator", salt, i), B, "unseen", keep) for i in range(count)]
+        self.near = [Targets(("evaluator", salt, i), B, "practice", keep) for i in range(count // 2)]
         self.exams = {k: X.Exam(k, 96, salt=700 + salt) for k in ("tables", "mech")}
         src = b"".join(open(os.path.join(os.path.dirname(__file__), f), "rb").read() for f in ("nested.py", "exam.py", "episodes.py", "child.py", "rule.py", "sources.py"))
-        self.digest = hashlib.sha256(src + repr((count, B)).encode()).hexdigest()[:16] + ":" + hashlib.sha256(repr(salt).encode()).hexdigest()[:8]
+        self.digest = hashlib.sha256(src + repr((count, B) + ((keep,) if keep else ())).encode()).hexdigest()[:16] + ":" + hashlib.sha256(repr(salt).encode()).hexdigest()[:8]
 
     @torch.no_grad()
     def measure(self, who, J=2, sets=("unseen", "near"), **how):
@@ -389,7 +428,7 @@ class IndependentEvaluator:
         a researcher pays for its trials out of them."""
         J = 0 if isinstance(who, Fixed) else J
         pr = how.pop("probes", None)
-        one = lambda t, i: float(research(who, t, J, t.T + 2 * CHUNK - J * CHUNK, graph=False, **how, **({"probes": pr((self.salt, i))} if pr and J else {})))
+        one = lambda t, i: float(research(who, t, J, share(t, J), graph=False, **how, **({"probes": pr((self.salt, i))} if pr and J else {})))
         return {k: [round(one(t, i), 5) for i, t in enumerate({"unseen": self.new, "near": self.near}[k])] for k in sets}
 
     def measure_maker(self, net):

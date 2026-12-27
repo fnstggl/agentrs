@@ -257,9 +257,10 @@ def branches(net, env, horizon, answer=None):
     return R, len(i)
 
 
-def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, seed=0, shuffle=False, minutes=None, log=None, thin=1.0, warm=0, wide=512, rich=0.0):
+def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, seed=0, shuffle=False, minutes=None, log=None, thin=1.0, warm=0, wide=512, rich=0.0, starts=0.0):
     """``make(r, B)`` -> environment. ``thin``: share of the decision points that are labelled by branching (chosen at random). ``warm``: steps in which only the reading of evidence is learned, on histories of ``wide`` random investigations
-    (no plan is shown, nothing is imitated); afterwards such histories stay in the mixture. ``rich``: share of actions in these histories that come from ``env.rich`` (excellent evidence first; identical for all arms). One round: collect histories with the current policy, freeze it, label by branching, fit. Returns the record of training."""
+    (no plan is shown, nothing is imitated); afterwards such histories stay in the mixture. ``rich``: share of actions in these histories that come from ``env.rich`` (excellent evidence first; identical for all arms). ``starts``: share of episodes whose first actions (0 to all but one) come from ``env.rich`` with probability ``rich``, so that
+    late states are visited at all; the policy then acts by itself, and every action is judged by its return only, never imitated. One round: collect histories with the current policy, freeze it, label by branching, fit. Returns the record of training."""
     torch.manual_seed(seed)
     o = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=1e-3)
     hist, sims, t0 = [], 0, time.time()
@@ -287,7 +288,8 @@ def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, s
         r = np.random.default_rng([seed, k])
         frozen = copy.deepcopy(net).eval()
         env = make(r, B)
-        data, eps = [], max(0.1, 1 - 2 * k / rounds)
+        data, eps, t = [], max(0.1, 1 - 2 * k / rounds), 0
+        led = np.where(r.random(env.B) < starts, r.integers(0, getattr(env, "BUDGET", 1), env.B), 0) if starts else np.zeros(env.B, int)
         while not env.done().all():                                                           # histories of the current policy, with some exploration
             live = np.flatnonzero(~env.done() & (r.random(env.B) < thin))
             if len(live):
@@ -296,7 +298,9 @@ def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, s
                 sims += n
                 data.append((e.view(), R, None))
             _, pi, am = ask(frozen, env)
-            env.step(pick(pi, am, r.random(env.B), eps, False))
+            a = pick(pi, am, r.random(env.B), eps, False)
+            env.step(np.where((t < led) & (r.random(env.B) < rich), env.rich(), a) if starts else a)
+            t += 1
         final = None
         if net.ans is not None:
             final = (env.view(), env.y)

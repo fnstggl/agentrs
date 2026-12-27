@@ -102,7 +102,7 @@ def recursion(runs, lineages=LINEAGES, gens=GENS):
                         raise Contaminated(f"lineage {l} generation {g} arm {a}: the edit changed nothing; no credit")
                     if c["edit"]["steps"] != d["cfg"]["M"]:
                         raise Contaminated(f"lineage {l} generation {g} arm {a}: budget {c['edit']['steps']} is not {d['cfg']['M']}")
-            if row["renamed0"]["digest"] != row["frozen0"]["digest"] or row["renamed0"]["rules"] != row["frozen0"]["rules"]:
+            if any(row["renamed0"][k] != row["frozen0"][k] for k in ("digest", "rules", "models")):
                 raise Contaminated(f"lineage {l} generation {g}: the same editor under another name gave another result")
             if g > 1 and row["live"]["digest"] == row["frozen0"]["digest"]:
                 raise Contaminated(f"lineage {l} generation {g}: live and frozen editor produced the same descendant")
@@ -124,6 +124,23 @@ def claim_recursive(runs, **kw):
     if r == "SUPPORTED" and any(s["against"][a][0] == "UNSUPPORTED" and s["against"][a][1]["mean"] < 0 for a in ("ordinary", "search", "random", "none")):
         r = "INCONCLUSIVE"                                                                   # better than its ancestor and worse than something that learned nothing
     s["worth_by_generation"] = {a: v.mean(0).round(5).tolist() for a, v in V.items()}
+    return r, s
+
+
+def claim_editor(runs, **kw):
+    """Credit for the EDITOR alone (R000005/F15): evolved against frozen editor with the same memory, once without any and once with the live editor's memory. Unit: lineage,
+    mean of both contrasts over generations >= 2. Needs different editing actions in every pair and no contrast that points the other way."""
+    V = recursion(runs, **kw)
+    for l in kw.get("lineages", LINEAGES):
+        for g, row in enumerate(load(runs, f"recursion_{l}")["gens"], 1):
+            for a, b in (("live_nomem", "frozen0"), ("live", "frozen0_mem")):
+                if g > 1 and row[a]["edit"]["rules"] == row[b]["edit"]["rules"]:
+                    raise Contaminated(f"lineage {l} generation {g}: {a} and {b} acted alike; nothing to credit")
+    no, mem = (V["live_nomem"] - V["frozen0"])[:, 1:].mean(1), (V["live"] - V["frozen0_mem"])[:, 1:].mean(1)
+    r, s = verdict((no + mem) / 2, MARGIN["recursion"])
+    s["strata"] = {"without memory": verdict(no, MARGIN["recursion"]), "with memory": verdict(mem, MARGIN["recursion"])}
+    if r == "SUPPORTED" and min(no.mean(), mem.mean()) <= 0:
+        r = "INCONCLUSIVE"
     return r, s
 
 
@@ -222,10 +239,10 @@ def claim_invention(other, note):
                     raise Contaminated(f"inventor_{a}_{s} holds {x.get('arm')} {x.get('seed')}")
                 t = x["trained"]
                 v[a] = np.mean([numbers(t[k]["log_ratio"][-1], f"{a} {s} {k}").mean() for k in ("newpairs", "deeper")])
-                v[a, "n"], v[a, "turns"] = sum(t[k]["counts"]["evaluated"] for k in ("newpairs", "deeper")), len(t["deeper"]["log_ratio"])
-                v[a, "truth"] = t["deeper"]["truth"]
-            if v["full", "truth"] != v[other, "truth"] or v["full", "turns"] != v[other, "turns"]:
-                raise Contaminated(f"seed {s}: the arms were judged on different problems or numbers of turns")
+                v[a, "n"] = sum(t[k]["counts"]["evaluated"] for k in ("newpairs", "deeper"))
+                v[a, "problems"] = [(t[k]["problems"], t[k]["budget"], len(t[k]["log_ratio"])) for k in ("newpairs", "deeper")]
+            if v["full", "problems"] != v[other, "problems"]:
+                raise Contaminated(f"seed {s}: the arms were judged on different problems, budgets or numbers of turns")
             if not 0.95 * v["full", "n"] <= v[other, "n"] or v["full", "n"] < 0.95 * v[other, "n"]:
                 raise Contaminated(f"seed {s}: {v['full', 'n']} against {v[other, 'n']} evaluations")
             d.append(v[other] - v["full"])
@@ -235,7 +252,7 @@ def claim_invention(other, note):
 
 
 MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on unseen targets": claim_loop, "research loop: prior experience transfers to unseen targets": claim_experience, "research loop: observation is needed": claim_observation, "research loop: separate trials pay for themselves": claim_trials,
-            "research loop: chosen trials beat random trials": claim_choice, "recursion: descendants improve over generations": claim_lineage_gain, "recursion: evolved editor beats frozen ancestor": claim_recursive,
+            "research loop: chosen trials beat random trials": claim_choice, "recursion: descendants improve over generations": claim_lineage_gain, "recursion: evolved editor with its memory beats frozen ancestor without": claim_recursive, "recursion: evolved editor beats frozen ancestor at equal memory": claim_editor,
             "invention: beats random programs at equal evaluations": claim_invention("random", "against chance"), "invention: failure information is needed": claim_invention("nofailure", "against architectural bias only"),
             "invention: seeing where the program fails helps": claim_invention("targetonly", "against seeing the task only"), "invention: needs its own failure": claim_invention("shuffled", "against failures of other problems")}
 

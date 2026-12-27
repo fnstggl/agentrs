@@ -2,7 +2,8 @@
 
 Arms: full = returns after the frozen policy has finished; myopic = judged at once; noclue = the sign is missing; shuffled = returns of other actions. These
 learn first to read evidence (answer head only, on histories that are partly privileged, so that informative readings occur at all) and then to investigate; scratch = everything at once from the start. In the scratch run and
-in the staged run without rich histories the reader never learned the path (random play reaches it in under 1% of the histories): FAILURE_LEDGER V2."""
+in the staged run without rich histories the reader never learned the path (random play reaches it in under 1% of the histories): FAILURE_LEDGER V2. With them but without led starts
+it read the path and the policy still stayed in the trap, because it never met the states in which the path pays."""
 import time
 
 import numpy as np
@@ -11,7 +12,7 @@ import torch
 from swm2.investigation import decide as D
 from swm2.investigation import meta as M
 
-W = dict(warm=1000, wide=256, rich=0.75)
+W = dict(warm=1000, wide=256, rich=0.75, starts=0.5)
 ARMS = {"full": W, "myopic": dict(horizon=0, **W), "noclue": W, "shuffled": dict(shuffle=True, **W), "scratch": {}}
 SIZE = dict(d=64, blocks=2, depth=2, slots=6)                                                  # (scratch seed 0 ran at d=96, slots=8)
 

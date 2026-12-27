@@ -147,3 +147,48 @@ def test_a_run_that_diverges_is_the_worst_result_and_not_a_missing_one():
     r = float(N.research(N.Fixed(R.inverse(lr=1e-3, wd=1e-4)), t, 0, 8, graph=False))
     assert np.isfinite(r) and r > 1.5
     assert N.outcome(torch.tensor([0.5, 2.0, 1e9, float("nan")])).tolist() == pytest.approx([0.5, 2.0, 2 + np.log(10), 2 + np.log(10)])
+
+
+def test_a_probe_leaves_no_trace_in_the_recipient():
+    """R000005/F14: whatever was tried on a copy, the final training starts from the recipient, bit by bit."""
+    from swm2.investigation import investigator as I
+    torch.manual_seed(0)
+    R0 = {"maker": I.Investigator(d=32, blocks=2, depth=1, slots=4, K=1, hidden=8, dec=32), "pupil": N.Researcher(8)}
+    for name, r0 in R0.items():
+        want, res = N.pack(r0), []
+        for lr in (1e-4, 3e-2):
+            tr = N.trainee(N.clone(r0), ("probe", name), 24, **({} if name == "maker" else {"B": 2}))
+            assert torch.equal(tr.init(0), want)
+            N.drive(N.Fixed(R.inverse(lr=lr, wd=1e-4)), tr, tr.init(0), N.CHUNK, None, True)
+            assert torch.equal(tr.init(0), want) and torch.equal(tr.init(1), want)
+            res.append(N.drive(N.Fixed(R.inverse(lr=1e-3, wd=1e-4)), tr, tr.init(1), 8, None, False, 1)[0])
+        assert torch.equal(*res)
+        assert torch.equal(N.pack(r0), want)
+    tr = N.trainee(N.clone(R0["maker"]), ("probe", "old"), 24)
+    tr.init = lambda which=0: N.pack(tr.net)                                                  # the old way is caught
+    N.drive(N.Fixed(R.inverse(lr=3e-2, wd=1e-4)), tr, tr.init(0), N.CHUNK, None, True)
+    assert not torch.equal(tr.init(1), N.pack(R0["maker"]))
+
+
+@pytest.mark.parametrize("J", [0, 1, 2])
+def test_every_arm_has_the_same_number_of_steps_in_practice_and_when_judged(monkeypatch, J):
+    """R000005/F16."""
+    seen, old = [], N.Targets.grad
+
+    def count(self, P, t, graph, which=0):
+        seen.append((self.T, which, t))
+        return old(self, P, t, graph, which)
+    monkeypatch.setattr(N.Targets, "grad", count)
+    who, totals = N.Researcher(8), set()
+    pup = N.Pupil(who, ("count",), 8, B=2, how={"J": J})
+    for i in range(8):
+        seen.clear()
+        pup.value(pup.init(), ("count", i))
+        T = seen[0][0]
+        assert len(seen) == T + 16 and sum(w == 0 for _, w, _ in seen) == 8 * J
+        totals.add((T, len(seen)))
+    assert totals <= {(16, 32), (24, 40), (32, 48)} and len(totals) > 1
+    ev = N.IndependentEvaluator(5, count=2, B=2)
+    seen.clear()
+    ev.measure(who, J, sets=("unseen",))
+    assert len(seen) == sum(t.T + 16 for t in ev.new)

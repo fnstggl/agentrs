@@ -24,6 +24,7 @@ from swm2.investigation import meta as M
 from swm2.investigation import nested as N
 from swm2.investigation import rule as R
 from swm2.investigation import sources as S
+from swm2.investigation import supervision as SV
 
 MAKER = dict(core="gated", d=64, blocks=2, depth=2, low=1, slots=8, K=2, hidden=24, dec=128)
 RATES = (3e-4, 1e-3, 3e-3, 1e-2)
@@ -57,6 +58,7 @@ def as_improver(ed, R0, lineage, ev, J=1):
             c += rec["cpu_s"]
             res.append(ev.measure_researcher(new))
         out[kind] = {k: np.round(np.mean([x[k] for x in res], 0), 5).tolist() for k in res[0]}
+        out[kind + "_each"] = res                                                            # every recipient by itself
     out["targets"] = ev.measure(ed)                                                          # and its skill one level below, on networks directly
     out["cpu_s"] = round(c, 1)
     return out
@@ -95,6 +97,37 @@ def tune():
     print(best, {k: round(v, 4) for k, v in mean.items()}, flush=True)
 
 
+def apprenticeship(lin, lr, marks=(0, 50, 100, 200)):
+    """Development: how much practice at improving researchers makes a competent editor? Stage A: ordinary practice on networks. Stage B: only improving researchers,
+    young and mature ones. Judged as in the experiment, plus on a mature recipient of other origin. Fixed rules on the same recipients for comparison."""
+    best, ev, t0 = json.load(open(os.path.join(M.RUNS, "recursion_tune.json")))["best"], N.IndependentEvaluator(lin), time.time()
+    fix, grow = N.Fixed(adamw(best["rules"])), lambda who, key, k, **kw: N.modify(fix, who, key, k, **kw)[0]
+    torch.manual_seed(5000 + lin)
+    pool = [N.Researcher(16)]
+    pool += [grow(pool[-1], ("pool", lin, 24), 24)]
+    pool += [grow(N.Researcher(24), ("pool", lin, 96), 96)]
+    A, foreign = grow(N.Researcher(48), ("I0", lin), 240), grow(N.Researcher(48), ("foreign", lin), 240)
+    pool += [N.clone(A)]
+    R0 = {"rules": [grow(N.Researcher(24), ("R0", lin, c), 24) for c in range(3)], "models": [N.modify(N.Fixed(adamw(best["models"])), I.Investigator(**MAKER), ("R0", lin, c), 100)[0] for c in range(2)]}
+
+    def worthy(ed):
+        w = worth(as_improver(ed, R0, lin, ev))
+        new = N.modify(ed, foreign, ("mature", lin), 96)[0]
+        w["mature"] = {k: round(float(np.mean(v)), 4) for k, v in ev.measure(new).items()}
+        return w
+    out = {"lr": lr, "foreign": {k: round(float(np.mean(v)), 4) for k, v in ev.measure(foreign).items()}, "fixed": {str(x): worthy(N.Fixed(adamw(x))) for x in RATES[:3]} if lr == 1e-3 else {}, "editor": {}}
+    print(lin, lr, "foreign", out["foreign"], "fixed", out["fixed"], round(time.time() - t0), "s", flush=True)
+    who, done = A, 0
+    for k in marks:
+        if k > done:
+            who = N.modify(N.Fixed(adamw(lr)), who, ("apprentice", lin, done), k - done, deep=1.0, pool=pool)[0]
+            done = k
+        out["editor"][k] = worthy(who)
+        print(lin, lr, k, out["editor"][k], round(time.time() - t0), "s", flush=True)
+        M.save(f"recursion_apprentice_{lin}_{lr}", out)
+        torch.save({"state": who.state_dict(), "cfg": who.cfg}, f"{M.ART}/apprentice_{lin}_{lr}_{k}.pt")
+
+
 def edit(how, cur, mem, I0, lineage, g, best, pool):
     kw, st, m = dict(deep=CFG["deep"], pool=pool), ("gen", lineage, g), CFG["M"]
     if how == "live":
@@ -125,13 +158,14 @@ def run(lineage, generations=3):
     print(lineage, "start", round(time.time() - t0), "s; I0", worth(out["I0_as_improver"]), "fixed", {k: worth(v) for k, v in out["fixed_as_improver"].items()}, flush=True)
     cur, mem = I0, None
     for g in range(1, generations + 1):
+        SV.breathe()
         row, nxt = {}, None
         for how in ARMS:
             new, h, info = edit(how, cur, mem, I0, lineage, g, best, pool)
             row[how] = dict(as_improver(N.clone(new), R0, lineage, ev), digest=N.digest(new), recipient=N.digest(cur), identity=N.digest(new) == N.digest(cur), edit=info)
             if how == "live":
                 nxt = (new, h)
-        if row["frozen0"]["digest"] != row["renamed0"]["digest"] or row["frozen0"]["rules"] != row["renamed0"]["rules"]:
+        if any(row["frozen0"][k] != row["renamed0"][k] for k in ("digest", "rules", "models", "targets")):
             raise RuntimeError("a new name changed the result")
         if g == 1 and row["live"]["digest"] != row["frozen0"]["digest"]:
             raise RuntimeError("in generation 1 the live editor is I0")

@@ -165,3 +165,35 @@ def test_no_judging_row_repeats_a_learning_row(bank):
         row = lambda s: {x.tobytes() for x in np.nan_to_num(np.column_stack([a["X"][s], a["y"][s]]), nan=-1e30)}
         raw = lambda s: {x.tobytes() for x in np.nan_to_num(np.column_stack([a["X"][s], next(t for t in bank.tabs if t["name"] == a["table"])["cols"][a["target"]][1][a["ids"][s]]]), nan=-1e30)}
         assert not raw(slice(0, 64)) & raw(slice(64, None))
+
+
+def test_names_in_judging_rows_cannot_change_the_order_of_other_names(monkeypatch):
+    """R000005: categories were numbered by first appearance over all rows. The raw frame is changed BEFORE it is encoded."""
+    import pandas as pd
+    real, n = E.S._table, 0
+    for name in ("ggplot2/diamonds", "Ecdat/HI"):
+        a = E.Bank("train", [name])
+        for i in range(15):
+            x = E.items(("order", i), 1, 32, 32, 1.0, a)[0]
+
+            def other(nm, x=x):
+                d = real(nm).copy()
+                m = len(d)
+                s = int(E.S.rng("bank", nm).integers(0, m - 6000)) if m > 6000 else 0
+                k = min(m, 6000)
+                rows = s + np.flatnonzero(np.isin(np.arange(k) // E.S.BLOCK, x["judge_blocks"]))
+                for c in d.columns:
+                    if not pd.api.types.is_numeric_dtype(d[c]):
+                        v = d[c].astype(object).to_numpy(copy=True)
+                        u = list(dict.fromkeys(q for q in v if isinstance(q, str)))
+                        swap = dict(zip(u, u[::-1]))
+                        v[rows] = [swap.get(q, q) for q in v[rows]]
+                        d[c] = v
+                return d
+            monkeypatch.setattr(E.S, "_table", other)
+            y = E.items(("order", i), 1, 32, 32, 1.0, E.Bank("train", [name]))[0]
+            monkeypatch.setattr(E.S, "_table", real)
+            assert np.array_equal(x["ids"][:32], y["ids"][:32]) and x["target"] == y["target"] and x["k"] == y["k"]
+            assert np.array_equal(x["X"][:32], y["X"][:32], equal_nan=True) and np.array_equal(x["y"][:32], y["y"][:32])
+            n += not np.array_equal(x["X"][32:], y["X"][32:], equal_nan=True) or not np.array_equal(x["y"][32:], y["y"][32:])
+    assert n >= 10

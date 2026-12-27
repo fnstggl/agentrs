@@ -34,6 +34,16 @@ def manifest(split):
     return out
 
 
+def encode(v):
+    """Names -> numbers that depend on the name alone (48 bits of its hash), so that no other row, a judging row least of all, can change them or their order. -1 = missing."""
+    import pandas as pd
+    code, names = pd.factorize(v)
+    num = np.array([int.from_bytes(hashlib.sha256(str(x).encode()).digest()[:6], "big") for x in names] + [-1], float)
+    if len(np.unique(num)) != len(num):
+        raise RuntimeError("two names with one number")
+    return num[code]
+
+
 class Bank:
     """Raw columns of real tables; nothing is estimated here. ``part``: 'all' rows, or 0 = 70% of the blocks (experience), 1 = the rest (new rows of known tables)."""
 
@@ -56,7 +66,7 @@ class Bank:
                 a = v.astype(float).to_numpy(copy=True)
                 cols.append(("num", np.where(np.isfinite(a), a, np.nan)))
             else:
-                cols.append(("cat", pd.factorize(v)[0].astype(float)))                          # a number per name in order of appearance; -1 = missing
+                cols.append(("cat", encode(v)))
         return {"name": name, "cols": cols, "block": np.arange(len(d)) // S.BLOCK}
 
     def draw(self, key, n, q, part="all", table=None, least=3):
@@ -66,7 +76,7 @@ class Bank:
             t = self.tabs[int(r.integers(len(self.tabs))) if table is None else table]
             nb = int(t["block"].max()) + 1
             hold, cut = S.rng("part", t["name"]).permutation(nb), int(0.7 * nb)
-            b = r.permutation({"all": hold, 0: hold[:cut], 1: hold[cut:]}[part])
+            b = S.rng(*key, "split", t["name"]).permutation({"all": hold, 0: hold[:cut], 1: hold[cut:]}[part])   # the same split in every attempt: a judging row must not decide which attempt is accepted
             h = min(max(1, round(len(b) * n / (n + q))), len(b) - 1)
             j, most = int(r.integers(len(t["cols"]))), int(r.integers(2, C + 1))
             kind, v = t["cols"][j]
@@ -102,16 +112,22 @@ class Bank:
             ib = np.flatnonzero(np.isin(t["block"], b[h:]) & there)
             if len(ib) == 0:
                 raise RuntimeError(f"no judging rows in {t['name']}")
-            ib = rq.permutation(ib)[:3 * q]
+            ib = rq.permutation(ib)
             take = lambda ix: np.stack([t["cols"][i][1][ix] if x is None else (t["cols"][i][1][ix] == x).astype(float) for i, x in make], 1)
             row = lambda ix: [a.tobytes() for a in np.nan_to_num(np.column_stack([take(ix), v[ix]]), nan=-9.87e30)]
             known = set(row(ia))                                                              # a judging row that repeats a learning row exactly tests memory, not learning
-            new = np.array([a not in known for a in row(ib)])
-            ib = ib[new] if new.any() else ib
+            fresh = np.zeros(0, int)
+            for s in range(0, len(ib), 3 * q):
+                part_ = ib[s:s + 3 * q]
+                fresh = np.concatenate([fresh, part_[np.array([a not in known for a in row(part_)])]])
+                if len(fresh) >= q:
+                    break
+            repeats = len(fresh) == 0                                                         # every judging row repeats a learning row: kept (dropping it would let judging rows choose problems) and marked
+            ib = ib if repeats else fresh
             ib = ib[:q] if len(ib) >= q else np.concatenate([ib, rq.choice(ib, q - len(ib))])
             ix = np.concatenate([ia, ib])
             X = take(ix)
-            return {"X": X, "y": f(v[ix]), "k": k, "tag": "real:" + t["name"], "ids": ix, "table": t["name"], "target": j, "judge_blocks": b[h:]}
+            return {"X": X, "y": f(v[ix]), "k": k, "tag": "real:" + t["name"], "ids": ix, "table": t["name"], "target": j, "judge_blocks": b[h:], "repeats": repeats}
         raise RuntimeError("no problem found")
 
 
