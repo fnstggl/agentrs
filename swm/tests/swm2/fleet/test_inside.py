@@ -51,3 +51,40 @@ def test_the_reading():
     r, g = lambda v: (v + 1e-4 * np.random.default_rng(int(v * 1e4)).normal(size=(8, 384))).tolist(), {k: 0.82 for k in I.ARMS}
     out = I.read({k: r(v) for k, v in dict(g, **{"no function": 0.85, "linear": 0.823, "one linear": 0.845}).items()})
     assert out["linear"]["reading"] == "keeps more than half" and out["one linear"]["reading"] == "keeps less than half" and abs(out["no function"]["costs"][0] - 0.03) < 1e-3
+
+
+def test_a_readout_can_live_on_a_nonlinear_memory_and_the_replacement_without_memory_cannot(monkeypatch):
+    """R000018/F55: a function writes something nonlinear into its memory and puts out what it finds there one step later. The linear readout is exact; without memory the signal is gone, the
+    written function is not called at all, and what it would have done makes no difference."""
+    c, P = researcher()
+    w = c.bind(P)
+
+    def hidden(x, size, spread, g, mh, vh, a, P, scale, s):
+        return 0.5 * s, torch.tanh(3 * g / torch.sqrt(vh)) ** 2 * torch.sign(mh)
+    monkeypatch.setattr(F, "apply_written", hidden)
+    true = run(w)
+    with I.Linear(2) as L:
+        run(w)
+    said = [i for i, S in enumerate(L.sums) if S[..., 6, 6].sum() > 0]                       # before the first step the memory is empty and nothing is put out
+    total = lambda f: sum(float(I.explained(L.sums[i], f[i]) * L.sums[i][..., 6, 6].sum()) for i in said) / sum(float(L.sums[i][..., 6, 6].sum()) for i in said)
+    whole, bare = [I.solve(S, 1e-12) for S in L.sums], [I.solve(S, 1e-12, without=(2,)) for S in L.sums]
+    with I.Linear(2, whole):
+        assert torch.allclose(run(w), true, atol=1e-6)
+    assert total(whole) > 1 - 1e-6 and total(bare) < 0.9 and all((k[..., 2] == 0).all() for k in bare)
+    with I.Linear(2, bare, stateless=True):
+        lost = run(w)
+    assert not torch.allclose(lost, true, atol=1e-5)
+
+    def poison(*a):
+        raise AssertionError("the written function was called")
+    monkeypatch.setattr(F, "apply_written", poison)
+    with I.Linear(2, bare, stateless=True):
+        assert torch.equal(run(w), lost)
+
+
+def test_leaving_an_input_out_is_the_fit_without_it():
+    S = torch.randn(40, 7, dtype=torch.float64)
+    S = (S.T @ S)[None]
+    k = [0, 1, 3, 4, 5]
+    assert torch.allclose(I.solve(S, 0.0, without=(2,))[0, k], torch.linalg.solve(S[0][k][:, k], S[0][k, 6])) and I.explained(S, I.solve(S, 0.0)) > I.explained(S, I.solve(S, 0.0, without=(2,)))
+

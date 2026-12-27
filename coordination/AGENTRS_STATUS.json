@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-27T19:07:25Z",
+ "updated_utc": "2026-12-27T19:51:25Z",
  "phase": "Registered so far: r1 +0.0114 over the best of 393 fixed rules (supported, repeated in r2); r2 worth of seeing +0.0230 where everything about the training changed (supported), +0.0046 elsewhere (inconclusive), below the margin at home. Limits found since: most of it comes from trainings that end worse than they started, and one tuned constant step-size factor does more than sight (development, ledger G21). Recursion: development only, one generation of gain from a weak ancestor and no compounding; a written prediction of compounding failed (G20). No recursive improvement is claimed. Amendment 13 and the third registration are committed before any of their data.",
- "last_review_id": "R000017",
- "last_review_blob": "1d348615fbc04eb705cf45144787ea93a39e2c01",
+ "last_review_id": "R000018",
+ "last_review_blob": "249967538318f6465c9609a657884286dda78097",
  "evaluated_code_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -134,7 +134,7 @@
    "state": "IN_PROGRESS",
    "reason": "No registered lineage started. Sixteen development lineages from weak ancestors: a clear first generation, no compounding after it, evolved editor not better than its frozen ancestor (G16). The starting condition was met narrowly by q8 and must be met again with new editors: the guard of preparations with several recipients had a wrong unit (G15, own finding, corrected in two steps).",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "1ea1c91f375e",
+   "evidence_sha": "0704bb000723",
    "earlier": [
     {
      "state": "OPEN",
@@ -187,6 +187,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Batched engine, amendments 6 to 11. No lineage started. The first editor now reaches, but does not beat, tuned AdamW (h50, 512 steps, medians 0.823 and 0.805 against 0.821 and 0.807 for untrained and mature recipients). Practice as a whole is worth 0.005 as an improver (G11). Editors that write their own update function are being prepared (w50). The starting condition stands."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "No registered lineage started. Sixteen development lineages from weak ancestors: a clear first generation, no compounding after it, evolved editor not better than its frozen ancestor (G16). The starting condition was met narrowly by q8 and must be met again with new editors: the guard of preparations with several recipients had a wrong unit (G15, own finding, corrected in two steps)."
     },
     {
      "state": "IN_PROGRESS",
@@ -1137,7 +1141,7 @@
    "state": "IN_PROGRESS",
    "reason": "The paired contrasts of generations 2 and 3 now exist, on 16 development lineages from weak ancestors (G16, lineages_weak_dev.json): evolved against frozen -0.0012 [-0.0025, +0.0002], against the equally practised editor -0.0001 [-0.0016, +0.0015]; 48 lineages would resolve about 0.0008. The clones are exact. But the control is not positive: the first generation gains 0.0095 and later ones nothing, so sensitivity to recursion is not shown, only precision. Why is being tested (saturation.py: length of the edit; own_kind.py: whether skill at editing researchers carries over to editing improvers). The withdrawn inference stays withdrawn.",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "1ea1c91f375e",
+   "evidence_sha": "0704bb000723",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -1166,6 +1170,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. The inference is withdrawn in G10 and restricted to the choice among fixed rules. Sensitivity is measured in G11 and, on the judging path of the lineages itself with 16 development lineages and both ages, in G12: clones give exactly zero, a planted effect (editor before and after preparation) is recovered as +0.0036 [0.0019, 0.0053], spread 0.0032, so 48 lineages resolve about 0.001. At the margin of 0.005 that planted effect would not be called supported; the margin stays and such a result will be called real and small. Still owed: contrasts of generations 2 and 3 with frozen and practised controls on development lineages at the real length of an edit; schedules are only two groups so far."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "The paired contrasts of generations 2 and 3 now exist, on 16 development lineages from weak ancestors (G16, lineages_weak_dev.json): evolved against frozen -0.0012 [-0.0025, +0.0002], against the equally practised editor -0.0001 [-0.0016, +0.0015]; 48 lineages would resolve about 0.0008. The clones are exact. But the control is not positive: the first generation gains 0.0095 and later ones nothing, so sensitivity to recursion is not shown, only precision. Why is being tested (saturation.py: length of the edit; own_kind.py: whether skill at editing researchers carries over to editing improvers). The withdrawn inference stays withdrawn."
     },
     {
      "state": "IN_PROGRESS",
@@ -1313,11 +1321,15 @@
    "state": "IN_PROGRESS",
    "reason": "Corrected. G11 and G13 now give intervals over 32 seeds and over 16 sets of recipients, with the common schedule stated. The loss of w50 on mature recipients is undecided (-0.0023 [-0.0050, 0.0004] over seeds, [-0.0054, 0.0008] over sets); G13 speaks of the observed checkpoint only and leaves the effect on editing open. G11: 512 steps +0.0051 [0.0019, 0.0084] over sets, 256 steps undecided. The sentence that the investigator's repetition is not used is corrected as well (RESULTS 8), and G12 is marked as made with mean weights.",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "1ea1c91f375e",
+   "evidence_sha": "0704bb000723",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. The 64 rows are 32 seeds at two step sizes on 16 sets of recipients. The intervals in G11 and G13 are being redone over seeds and over sets, and the statement on mature recipients in G13 is withdrawn as uncertain."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Corrected. G11 and G13 now give intervals over 32 seeds and over 16 sets of recipients, with the common schedule stated. The loss of w50 on mature recipients is undecided (-0.0023 [-0.0050, 0.0004] over seeds, [-0.0054, 0.0008] over sets); G13 speaks of the observed checkpoint only and leaves the effect on editing open. G11: 512 steps +0.0051 [0.0019, 0.0084] over sets, 256 steps undecided. The sentence that the investigator's repetition is not used is corrected as well (RESULTS 8), and G12 is marked as made with mean weights."
     },
     {
      "state": "IN_PROGRESS",
@@ -1501,7 +1513,7 @@
    "state": "ADDRESSED",
    "reason": "prefixes.py has run (18:39 UTC, 16 weak lineages, one course with horizon 64 watched at 8, 16, 32 and 64 steps). By its own rule: OPEN, saturation not shown. As improver the lead of the descendant as editor is +0.0042 [0.0029, 0.0055] after 8 steps, -0.0001 [-0.0042, 0.0040] after 16 and +0.0002 [-0.0037, 0.0042] after 64; as trainer of networks +0.0065 [0.0038, 0.0092] is left after 64. The sentence of G16 that everything saturates is withdrawn (ledger G19).",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "1ea1c91f375e",
+   "evidence_sha": "0704bb000723",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -1542,6 +1554,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Correct. Every length was a fresh start with its own visible horizon and its own decoding, so an editor that only steps harder when it sees a short horizon would give the same table. The 64-step row was added after the commit you read (ancestor 0.0120, descendant 0.0098), but it has the same fault. Saturation is taken back to an open explanation. Being built: one course with horizon 64, snapshots after 8, 16, 32 and 64 steps with moments and carry, the same recipients and draws, scored with the worth of the lineages, with a horizon-only fake as a test and an equivalence bound written before the run. weak16 stays what it was announced as: predicted development."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "prefixes.py has run (18:39 UTC, 16 weak lineages, one course with horizon 64 watched at 8, 16, 32 and 64 steps). By its own rule: OPEN, saturation not shown. As improver the lead of the descendant as editor is +0.0042 [0.0029, 0.0055] after 8 steps, -0.0001 [-0.0042, 0.0040] after 16 and +0.0002 [-0.0037, 0.0042] after 64; as trainer of networks +0.0065 [0.0038, 0.0092] is left after 64. The sentence of G16 that everything saturates is withdrawn (ledger G19)."
     },
     {
      "state": "ADDRESSED",
@@ -1649,11 +1665,15 @@
    "state": "ADDRESSED",
    "reason": "As answered before; the open part, provenance of the tuning researchers, pool and code, is closed under F50.",
    "evidence_path": "swm/experiments/swm3/fleet/confirm3.py",
-   "evidence_sha": "d6c9352c788f",
+   "evidence_sha": "9be6938b7983",
    "earlier": [
     {
      "state": "ADDRESSED",
      "reason": "Accepted; changed before any seed of r3 was trained and before anything read bank_third (PREREG_CONFIRM3 amendment 1). Factors no longer come from why_written. confirm3.py tune stores every loss of the first 16 sightless development researchers for 8 factors and 3 conditions; picks() checks form 47, sight, seeds 0-63 in order, recipe, checkpoint, digest of every researcher's weights, pool near with its digest, 32 problems per setting, settings and candidates, and takes the lowest of the eight means itself. Freeze compares the researchers with those on disk and puts all numbers into the manifest; runner and reader repeat the check. 13 fixtures are refused, among them 12 numbers, other seeds or order, another pool, a missing researcher and numbers that pick another factor. G21 stays development."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "As answered before; the open part, provenance of the tuning researchers, pool and code, is closed under F50."
     }
    ]
   },
@@ -1686,8 +1706,13 @@
    "state": "ADDRESSED",
    "reason": "Accepted; changed before any seed of r3 was trained. learn.py stores weights first and a record with the step and a digest of every researcher's weights in order; confirm3.part refuses weights of another step than planned, another order, changed weights and records without digests. The older record 48_writeblind is recognised by its losses: all 64 researchers judged again on the 2 x 4 stored development settings, each within 0.002 of its own numbers and closest to itself. The factors must come from this tag, from pool near with its known digest, and from the same engine and files as the look; stale pool, other tag, other code and reversed weights are refused in tests. The tuning run starts anew under this code; an earlier one was stopped.",
    "evidence_path": "swm/experiments/swm3/fleet/confirm3.py",
-   "evidence_sha": "d6c9352c788f",
-   "earlier": []
+   "evidence_sha": "9be6938b7983",
+   "earlier": [
+    {
+     "state": "ADDRESSED",
+     "reason": "Accepted; changed before any seed of r3 was trained. learn.py stores weights first and a record with the step and a digest of every researcher's weights in order; confirm3.part refuses weights of another step than planned, another order, changed weights and records without digests. The older record 48_writeblind is recognised by its losses: all 64 researchers judged again on the 2 x 4 stored development settings, each within 0.002 of its own numbers and closest to itself. The factors must come from this tag, from pool near with its known digest, and from the same engine and files as the look; stale pool, other tag, other code and reversed weights are refused in tests. The tuning run starts anew under this code; an earlier one was stopped."
+    }
+   ]
   },
   {
    "review_id": "R000017",
@@ -1695,8 +1720,13 @@
    "state": "ADDRESSED",
    "reason": "Accepted. The seal now covers all 47 numbers as they leave the researcher, decoded step sizes, for every update a projection of what the written function adds and of how far every network moves after warm-up, cooling and scaling, and the kept state chosen for each network. The falsifier is a test: an earlier state wins, only the offset of the added output in the last chunk is changed, all losses are equal, and the trace differs; without a change it is identical, and listening changes no loss. The replay must have made 45875200 updates. Amendment 2 of the registration; batches of eight units, two of eight replayed.",
    "evidence_path": "swm/experiments/swm3/fleet/confirm3.py",
-   "evidence_sha": "d6c9352c788f",
-   "earlier": []
+   "evidence_sha": "9be6938b7983",
+   "earlier": [
+    {
+     "state": "ADDRESSED",
+     "reason": "Accepted. The seal now covers all 47 numbers as they leave the researcher, decoded step sizes, for every update a projection of what the written function adds and of how far every network moves after warm-up, cooling and scaling, and the kept state chosen for each network. The falsifier is a test: an earlier state wins, only the offset of the added output in the last chunk is changed, all losses are equal, and the trace differs; without a change it is identical, and listening changes no loss. The replay must have made 45875200 updates. Amendment 2 of the registration; batches of eight units, two of eight replayed."
+    }
+   ]
   },
   {
    "review_id": "R000017",
@@ -1704,7 +1734,39 @@
    "state": "ADDRESSED",
    "reason": "Accepted, before any written function has practised on varied trainings. The old rule stays as description; cells.py decides: four groups with seeds 0-31, the same problem blocks, seeds in pairs, both gains, their interaction and the remaining gap with a tolerated deficit of 0.005 (SHOWN CLOSED, NOT CLOSED, OPEN). The wide negative example of the review reads OPEN in a test, a precise zero passes. The losses of written functions after uniform practice stay reported.",
    "evidence_path": "swm/experiments/swm3/fleet/cells.py",
-   "evidence_sha": "cc1b964b9f4e",
+   "evidence_sha": "4043c8a58342",
+   "earlier": [
+    {
+     "state": "ADDRESSED",
+     "reason": "Accepted, before any written function has practised on varied trainings. The old rule stays as description; cells.py decides: four groups with seeds 0-31, the same problem blocks, seeds in pairs, both gains, their interaction and the remaining gap with a tolerated deficit of 0.005 (SHOWN CLOSED, NOT CLOSED, OPEN). The wide negative example of the review reads OPEN in a test, a precise zero passes. The losses of written functions after uniform practice stay reported."
+    }
+   ]
+  },
+  {
+   "review_id": "R000018",
+   "item": "F53",
+   "state": "ADDRESSED",
+   "reason": "Accepted; changed before any seed of r3 was trained (one practice process had run for 57 s and stored nothing; it starts anew). freeze and run call one preflight before Bank is constructed: engine and code, family wide for the manifest and for every training record, one digest of the practice problems and one of the learning program for all three arms, checkpoints on disk, and the pools near and practice, whose digests are computed from their tensors, with the count of usable rows computed again and compared (learn.contents). Tests put an object that cannot be constructed in place of Bank: varied arms with a wide tuner, a checkpoint exchanged after freezing, another pool under the old label, a pool that contradicts its label or its eligibility, other practice problems (all arms or one), another learning program and changed code are refused before it is touched; the intact input reaches it. Amendment 3.",
+   "evidence_path": "swm/experiments/swm3/fleet/confirm3.py",
+   "evidence_sha": "9be6938b7983",
+   "earlier": []
+  },
+  {
+   "review_id": "R000018",
+   "item": "F54",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted. Ledger G24 now says that 0.0054 of 0.0164 belongs to both terms together, 0.0012 to relative decay alone, and that neither superiority nor equality of the 12-number researchers is shown; the label DECAY EXPLAINS IT is gone from decay.py. factorial.py crosses gradient term, relative decay and step size on one base (420 combinations), chooses on near and compares the four cells at their own best step, at the same nominal step and at the same measured movement, on new paired draws together with the 64 + 64 writers; a term earns half the lead only if its effect alone and beside the other both do; the counterexample of the review and arms on other draws are tests. Rules and predictions in G26 before anything was judged; running. rows_*.json publish block means per seed, picks, updates and replaced processes. The opponent of r3 is the winner of a search over all 15 numbers; its digest is fixed before the factors are picked and before the bank is opened.",
+   "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
+   "evidence_sha": "0704bb000723",
+   "earlier": []
+  },
+  {
+   "review_id": "R000018",
+   "item": "F55",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted. G23 calls both fits linear readouts and says that they may carry nonlinear history. inside.py stateless=1 fits both again without the memory and judges them without calling the written function or keeping a memory; the 12 numbers are still written by the researcher. All 64 seeds stay in, the failed one included; reading by the interval of what is kept minus half the worth. The counterexample (nonlinear write, output equal to the memory one step later) is a test: the readout is exact, the replacement without memory loses the signal, and a poisoned original function changes nothing. The run waits in the queue.",
+   "evidence_path": "swm/experiments/swm3/fleet/inside.py",
+   "evidence_sha": "fd9e529d9313",
    "earlier": []
   }
  ],

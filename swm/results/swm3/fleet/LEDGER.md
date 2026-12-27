@@ -323,7 +323,9 @@ C. *A lost skill.* The evolved editor has become a worse editor in form, not in 
 | linear fit for every step and tensor | 0.8353 | +0.0111 [0.0075, 0.0147] | keeps more than half (73% of the worth) |
 | one linear formula per researcher | 0.8424 | +0.0182 [0.0129, 0.0235] | keeps 56%, not shown to be more than half |
 
-**The function is, in the main, linear:** 0.68 g/sqrt(v) + 0.21 m/sqrt(v) + 0.33 P/rms(P) (medians of 31; gradient and weight positive in all 31). The predictions hold for gradient, memory and the fine linear fit; that the weight would matter most I had not expected. About a quarter of the worth is in what the fine linear fit leaves out. Cutting an input shows what a practised function leans on; it does not say what a function practised without that input would reach.
+*Corrected 19:51 UTC after R000018/F55:* both fits are linear **readouts**. They read the memory that the original nonlinear function goes on writing, so they may carry nonlinear history, and "one formula" is not a rule that anybody could apply. A fit without memory, judged without ever calling the written function, runs now (64 seeds, `inside.py ... stateless=1`).
+
+**What the function puts out is, in the main, linear in what it reads:** 0.68 g/sqrt(v) + 0.21 m/sqrt(v) + 0.33 P/rms(P) (medians of 31; gradient and weight positive in all 31). The predictions hold for gradient, memory and the fine linear fit; that the weight would matter most I had not expected. About a quarter of the worth is in what the fine linear fit leaves out. Cutting an input shows what a practised function leans on; it does not say what a function practised without that input would reach.
 
 ## G24. Is the invention only a stronger decay of the weights? (written 18:59 UTC, before the run of `decay.py`)
 
@@ -340,8 +342,9 @@ C. *A lost skill.* The evolved editor has become a worse editor in form, not in 
 | AdamW, step size and strength tuned | 0.8678 | 0.8552 | 0.8505 | 0.8499 |
 | searched rule | 0.8413 | 0.8427 | 0.8401 | **0.8359** |
 
-- **OPEN by the rule.** Decay wins back a third of the lead of the sightless written functions (0.0054 of 0.0164): won back minus half of the lead -0.0028 [-0.0105, +0.0049]. Written functions still lead the best fixed rule with decay by +0.0110 [0.0015, 0.0205] (sightless) and +0.0135 [0.0048, 0.0223] (seeing).
-- **The older result is hit harder.** Researchers with 12 numbers (r1's, 64 seeds) lead the best rule without decay by +0.0074 [0.0011, 0.0137] on these problems, and the best rule with the two terms by **+0.0020 [-0.0049, 0.0089]: no lead shown.** r1 stands as registered (against the best of 393 rules *of the same form*), but it must not be read as "better than what a fixed rule can do".
+- *Corrected 19:51 UTC after R000018/F54:* the rule behind this number has the gradient term AND relative decay; relative decay alone wins back 0.0012 of 0.0164. The table has no rule with the gradient term alone, so it says nothing about which of the two matters; G26 asks that. Read "decay" below as "the two terms together".
+- **OPEN by the rule.** The two terms win back a third of the lead of the sightless written functions (0.0054 of 0.0164): won back minus half of the lead -0.0028 [-0.0105, +0.0049]. Written functions still lead the best fixed rule with decay by +0.0110 [0.0015, 0.0205] (sightless) and +0.0135 [0.0048, 0.0223] (seeing).
+- **The older result is hit harder.** Researchers with 12 numbers (r1's, 64 seeds) lead the best rule without decay by +0.0074 [0.0011, 0.0137] on these problems, and the best rule with the two terms by **+0.0020 [-0.0049, 0.0089]: neither a lead nor equality is shown.** r1 stands as registered (against the best of 393 rules *of the same form*), but it must not be read as "better than what a fixed rule can do".
 - **"AdamW" was a weak opponent in all my tables.** With its decay tuned it gains 0.0126 to 0.0179 at home. Leads over "tuned AdamW" shrink by that much.
 
 **Written functions under the changed condition (`parts.py`, 64 seeds, 19:27 UTC):** with the function switched off the same researchers do no worse (0.8802 against 0.8931; -0.0129 [-0.0294, +0.0035]). What carries the lead at home (+0.0293) carries nothing there.
@@ -353,4 +356,16 @@ C. *A lost skill.* The evolved editor has become a worse editor in form, not in 
 **Test (`learn.py ... write terms`, seeds 0-31, all see, recipe as before).** Practice on uniform and on varied trainings; compared by `cells.py terms` with 12 numbers and with written functions of the same seeds on the same problems, seeds in pairs, three conditions.
 
 **Predictions.** (a) At home, terms lie at most 0.005 behind written functions (lower bound of written minus terms above -0.005) (0.5) and ahead of 12 numbers with an interval above 0 (0.75). (b) In `changed`, after the same practice, terms are ahead of written functions, interval above 0 (0.7). (c) After varied practice terms are the best of the three forms in all three conditions, by mean (0.5). **What would refute the idea:** terms no better than 12 numbers at home; then the worth of the written function sits in what the linear fit leaves out. **Whose finding:** which terms matter was found by practice (31 of 31 seeds); that I looked for them, named them and built them in is my engineering. A system that does this step itself does not exist here yet.
+
+## G26. Gradient term or decay term? And does the linear replacement need the memory? (written 19:51 UTC, after R000018/F54 and F55, before anything was judged)
+
+**Test 1 (`factorial.py`, home).** The searched rule with 10 step sizes x 6 strengths of gradient/sqrt(v) x 7 strengths of weight/rms(weights), all 420 combinations. Strengths and step sizes are chosen on `near`; the four cells (neither, gradient, decay, both) are judged on new draws of `develop` together with the 64 + 64 researchers that write functions, each batch with digests of its problems, start weights and minibatches; other draws are refused. Three ways of comparing: each cell at its own best step (main reading), all at the same nominal step, all at the same movement of the networks. A term earns half the lead only if BOTH its effect alone and its effect beside the other do. The review's counterexample (decay that does nothing beside the gradient) is a test case.
+
+*Two false starts, nothing judged in either:* 19:48 UTC an indexing error; 19:50 UTC stopped by me after the choice on `near` was printed: the grid was too coarse, the smallest strengths above zero had won (0.3 and 0.1). At the same nominal step the gradient term made the networks move 3.4 times as far, so it is to a large part a step size in disguise. The grid now goes down to 0.03 and 0.012.
+
+**Prediction.** At its own best step the gradient term adds something (0.5), relative decay beside it nothing shown (0.6); both together earn half the lead (0.25).
+
+**Test 2 (`inside.py 48_writeblind n=64 stateless=1`).** Rules as in G23. **Prediction:** the fine fit without memory keeps more than half (0.65); the single formula stays open (0.6).
+
+**Published for recomputation:** `public/rows_*.json` has the 16 block means of every researcher, rule, arm and condition behind G18, G19, G21, G23 and G24, with picks, updates and replaced processes (`rows.py`). Work of processes that died before storing is known in queue hours only (`costs.json`), not in updates.
 

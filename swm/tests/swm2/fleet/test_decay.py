@@ -47,9 +47,9 @@ def test_the_reading_tells_a_lead_that_is_decay_from_one_that_is_not():
     fam = ["AdamW", "searched", "AdamW + relative decay", "searched + relative decay"]
     dev = np.concatenate([n(0.05), n(0.03), n(0.02), n(0.004)])
     out = Y.read(fam, dev.mean(1, keepdims=True), dev, {"written": n(0.0, 16)})
-    assert out["against written"]["reading"] == "DECAY EXPLAINS IT" and out["chosen without decay"] == "searched" and out["chosen with decay"] == "searched + relative decay"
+    assert out["against written"]["reading"] == "THE TERMS EXPLAIN IT" and out["chosen without decay"] == "searched" and out["chosen with decay"] == "searched + relative decay"
     dev[3], dev[2] = n(0.026)[0], n(0.04)[0]
-    assert Y.read(fam, dev.mean(1, keepdims=True), dev, {"written": n(0.0, 16)})["against written"]["reading"] == "DECAY DOES NOT EXPLAIN IT"
+    assert Y.read(fam, dev.mean(1, keepdims=True), dev, {"written": n(0.0, 16)})["against written"]["reading"] == "THE TERMS DO NOT EXPLAIN IT"
 
 
 def test_the_search_finds_a_better_rule_than_it_was_given_and_repeats_itself():

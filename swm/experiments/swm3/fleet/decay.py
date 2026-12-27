@@ -3,7 +3,7 @@ update (inside.py). People gave AdamW a decay of 1e-4 as opponent, and the 12 nu
  u = rule + a g/sqrt(v) + b P/rms(P) + c P       (added inside the update, so times the rule's step size, on weight matrices only, like the decay of the 12 numbers)
 Bases: AdamW with nine step sizes, and the searched rule with its step sizes times 0.3, 0.55, 1, 1.8. Every base meets every strength of one term, and both terms together. Chosen on pool ``near``,
 judged on pool ``develop``, on the very problems, start weights and minibatches on which why_written and why3 judged researchers. Three conditions. Development.
-RULES, fixed before the run (home): DECAY EXPLAINS IT if the best fixed rule with decay (chosen on near) wins back more than half of the lead that written functions (48_writeblind, never saw any)
+RULES, fixed before the run (home): THE TERMS EXPLAIN IT (called DECAY EXPLAINS IT until R000018/F54; the best rule may have the gradient term too, factorial.py separates them) if the best fixed rule with decay (chosen on near) wins back more than half of the lead that written functions (48_writeblind, never saw any)
 have over the searched rule: interval of (lead won back minus half of the lead) above 0, crossed over researchers and blocks of problems; NOT if below 0; else open.
 python decay.py            python decay.py search    (afterwards: a search over all 15 numbers, the opponent of the third look)"""
 import contextlib
@@ -84,7 +84,7 @@ def read(rows, near, dev, others):
         lead, back = dev[plain][None] - x, (dev[plain] - dev[pulled])[None].repeat(len(x), 0)
         d = cross(in_blocks(back - lead / 2))
         out[f"against {k}"] = {"its lead over the best rule without decay": cross(in_blocks(lead)), "its lead over the best rule with decay": cross(in_blocks(lead - back)), "won back minus half of the lead": d,
-                               "reading": "DECAY EXPLAINS IT" if d[1] > 0 else "DECAY DOES NOT EXPLAIN IT" if d[2] < 0 else "OPEN"}
+                               "reading": "THE TERMS EXPLAIN IT" if d[1] > 0 else "THE TERMS DO NOT EXPLAIN IT" if d[2] < 0 else "OPEN"}
     return out
 
 
