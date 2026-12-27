@@ -82,7 +82,7 @@ def plan(start, dry=False):
         b = f"E4.basis.s{p % 3}"
         add(f"C3.{f}.{p}", "confirm.surprise", m, dict(start=start, split=sp, family=f, pair=p, net=b), reads=(f"P_{b}.pkl",), prio=4)
     for sp, f, n in [(sur, f, 4) for f in L.families(sur)] + [(con, f, 1) for f in L.families(con)][::few(1, 5)]:
-        add(f"C3.growth.{f}", "growth.study", J.LIFE + ("revise", "growth"), dict(net=J.NET, family=f, split=sp, worlds=few(n), first=start, tries=1000), reads=(f"P_{J.NET}.pkl",), prio=5)
+        add(f"C3.growth.{f}", "growth.study", J.LIFE + ("revise", "growth"), dict(net=J.NET, family=f, split=sp, worlds=few(n), first=start, tries=1000, numbers="E1.revision.tune.0"), reads=(f"P_{J.NET}.pkl",), prio=5)
     m2 = m + ("nets", "growth", "kernel", "grown")
     for f, p in [(f, p) for f in L.families(sur) for p in range(few(8))][::few(1, 2)]:
         k = f"E4.kernel.s{p % 3}"
@@ -173,8 +173,25 @@ def table():
     return T
 
 
+def borrowed(P, dev):
+    """Development records whose results the confirmation uses (found programs, tuned numbers): every name of a development job among the arguments."""
+    out = set()
+
+    def walk(x):
+        if isinstance(x, str):
+            out.update({x} & dev.keys())
+        elif isinstance(x, dict):
+            walk(list(x.items()))
+        elif isinstance(x, (list, tuple)):
+            for q in x:
+                walk(q)
+    walk([v["kw"] for v in P.values()])
+    return sorted(out)
+
+
 def modules():
-    return sorted(f[:-3] for f in os.listdir(R.HERE) if f.endswith(".py")) + ["d1." + m for m in ("neural", "worlds", "episodes", "learner", "reference", "core")]
+    """Everything except ``report``, which only prints what ``claims`` and ``views`` say."""
+    return sorted(f[:-3] for f in os.listdir(R.HERE) if f.endswith(".py") and f != "report.py") + ["d1." + m for m in ("neural", "worlds", "episodes", "learner", "reference", "core")]
 
 
 def freeze():
@@ -189,15 +206,19 @@ def freeze():
     gone = [a for a in arts if not os.path.exists(R.art(a))]
     if gone:
         raise SystemExit(f"checkpoints missing: {gone[:8]}")
+    used = borrowed(P, dev)
+    gone = [j for j in used if not R.done(j)]
+    if gone:
+        raise SystemExit(f"development records missing: {gone[:8]}")
     git = subprocess.run(["git", "status", "--porcelain", "--", "src"], capture_output=True, text=True, cwd=os.path.join(R.HERE, "../../.."), check=False)
     head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=R.HERE, check=False).stdout.strip()
     if git.stdout.strip():
         raise SystemExit("commit the code first:\n" + git.stdout)
-    f = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "commit": head, "code": {m: R.code_hash(m) for m in modules()}, "artifacts": {a: R.file_hash(R.art(a)) for a in arts}, "packages": packages(),
+    f = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "commit": head, "code": {m: R.code_hash(m) for m in modules()}, "artifacts": {a: R.file_hash(R.art(a)) for a in arts}, "records": {j: R.file_hash(R.path(j)) for j in used}, "packages": packages(),
          "plan": R.digest({k: {a: b for a, b in v.items()} for k, v in P.items()}), "jobs": len(P), "claims": claims.CLAIMS, "development jobs without a valid record": miss}
     f["seal"] = R.digest(f)
     R.write_json(FREEZE, f)
-    print(f"frozen at {f['at']}: {len(f['code'])} modules, {len(arts)} artifacts, {len(P)} jobs; {len(miss)} development jobs open")
+    print(f"frozen at {f['at']}: {len(f['code'])} modules, {len(arts)} artifacts, {len(used)} development records, {len(P)} jobs; {len(miss)} development jobs open")
 
 
 def draw():
@@ -206,7 +227,7 @@ def draw():
     f = R.read_json(FREEZE)
     if f["seal"] != R.digest({k: v for k, v in f.items() if k != "seal"}):
         raise SystemExit("the freeze was changed")
-    bad = [m for m, h in f["code"].items() if R.code_hash(m) != h] + [a for a, h in f["artifacts"].items() if R.file_hash(R.art(a)) != h]
+    bad = [m for m, h in f["code"].items() if R.code_hash(m) != h] + [a for a, h in f["artifacts"].items() if R.file_hash(R.art(a)) != h] + [j for j, h in f.get("records", {}).items() if R.file_hash(R.path(j)) != h]
     if bad:
         raise SystemExit(f"not the frozen state: {bad[:6]}")
     d = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "freeze": f["seal"], "start": 10 ** 6 + secrets.randbelow(10 ** 9)}
@@ -223,7 +244,7 @@ def contract():
     ex = {k: [] for k in QUESTIONS}
     for k, v in {**table(), **(plan(d["start"]) if drawn else {})}.items():
         ex.setdefault(v["experiment"], []).append({"job": k, "fn": v["fn"], "kw": v["kw"], "split": v.get("split", "dev"), "modules": list(v["modules"])})
-    c = {"experiments": {e: {"question": QUESTIONS.get(e, e), "jobs": j} for e, j in ex.items()}, "claims": f["claims"], "frozen": {"at": f["at"], "code": f["code"], "artifacts": f["artifacts"], "packages": f["packages"], "start": d["start"], "drawn": d["at"]},
+    c = {"experiments": {e: {"question": QUESTIONS.get(e, e), "jobs": j} for e, j in ex.items()}, "claims": f["claims"], "frozen": {"at": f["at"], "code": f["code"], "artifacts": f["artifacts"], "records": f.get("records", {}), "packages": f["packages"], "start": d["start"], "drawn": d["at"]},
          "repeat": REPEAT, "tolerance": 1e-4, "matrix": {"policy": "E2.p.boot1.s0"}}
     c["seal"] = R.digest(c)
     R.write_json(CONTRACT, c, indent=None)

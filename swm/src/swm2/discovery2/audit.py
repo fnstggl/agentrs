@@ -143,6 +143,9 @@ def contract_problems(c):
             out.append(f"frozen artifact missing: {a}")
         elif R.file_hash(R.art(a)) != h:
             out.append(f"frozen artifact changed: {a}")
+    for j, h in f.get("records", {}).items():
+        if not os.path.exists(R.path(j)) or R.file_hash(R.path(j)) != h:
+            out.append(f"frozen development record missing or changed: {j}")
     return out
 
 

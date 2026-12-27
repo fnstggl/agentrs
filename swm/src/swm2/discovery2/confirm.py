@@ -39,7 +39,7 @@ def later(start):
     try:
         for m in old:
             m.L = _Later(start)
-        V.IDEAS = {**{f: [] for f in L.families("confirm")}, **ideas}
+        V.IDEAS = {**{f: [] for q in ("dev", "confirm") for f in L.families(q)}, **ideas}       # "dev": rehearsal
         yield
     finally:
         for m, q in old.items():

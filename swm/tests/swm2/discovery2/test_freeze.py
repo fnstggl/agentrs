@@ -78,3 +78,20 @@ def test_draw_once_and_only_from_the_frozen_state(desk, monkeypatch):
         F.draw()
     with pytest.raises(SystemExit, match="already drawn"):
         F.freeze()
+
+
+def test_development_records_used_by_the_confirmation_are_frozen(desk, tmp_path, monkeypatch):
+    """The rehearsal of 2026-12-27 found that tuned numbers and found programs were read from records nobody had checked."""
+    dev = F.table()
+    b = F.borrowed(F.plan(12345), dev)
+    assert "E1.revision.tune.0" in b and any("taught.programs" in j for j in b) and set(b) <= set(dev)
+    monkeypatch.setattr(R, "RUNS", str(tmp_path))
+    R.write_json(R.path("one"), {"a": 1})
+    f = {**{k: v for k, v in desk.items() if k != "seal"}, "records": {"one": R.file_hash(R.path("one"))}}
+    f["seal"] = R.digest(f)
+    R.write_json(F.FREEZE, f)
+    R.write_json(R.path("one"), {"a": 2})
+    with pytest.raises(SystemExit, match="not the frozen state.*one"):
+        F.draw()
+    from swm2.discovery2 import audit
+    assert any("record" in q for q in audit.contract_problems({"frozen": {"records": f["records"]}}))
