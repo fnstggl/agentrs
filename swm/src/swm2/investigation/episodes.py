@@ -3,108 +3,137 @@
 Two origins. ``Bank``: real tables (which tables belong to training, development and final use is fixed in ``sources.SPLIT``); every column can serve as
 the target, so one table gives many problems. ``synth``: functions composed from seven kinds of mechanisms, with six more kinds held out.
 All problems have at most ``D`` inputs and ``C`` classes; order of inputs and names of classes are random, so neither carries information.
+
+Order of operations (review R000004/F11): raw rows are split first. Which problem is accepted, what the classes are, which inputs and categories exist,
+means and scales are functions of the labelled rows alone. Judging rows are drawn from other blocks by a stream of their own and touch nothing else.
+Every problem has its own stream, so a change in one cannot shift another.
 """
 from __future__ import annotations
 
+import hashlib
 import os
-import pickle
+import re
 
 import numpy as np
 
 from . import sources as S
 
-D, C = 20, 5
+D, C, POOL = 20, 5, 128
 TRAIN_FAM = ("linear", "additive", "pair", "mlp", "tree", "radial", "periodic")
 HELD_FAM = ("gate3", "power", "density", "maxplus", "parity3", "rational")
+_ID = re.compile(r"^(.*[._ ]?id|obs|rownames?|case|index|seqn|newid)$", re.I)                 # row names are recognised by their column name only, never by their values
+
+
+def manifest(split):
+    """Digest of every raw file behind a split."""
+    out = {}
+    for t in S.SPLIT[split]:
+        if t.startswith("tab:") and t != "tab:cancer":
+            p = os.path.join(S.CACHE, "pydataset", "resources", "rdata", "csv", *t[4:].split("/")) + ".csv"
+            out[t[4:]] = hashlib.sha256(open(p, "rb").read()).hexdigest()[:16]
+    return out
 
 
 class Bank:
-    """Real tables as numbers. ``part``: 'all' rows, or 0 = first 70% of the blocks (experience), 1 = the rest (new rows of known tables)."""
+    """Raw columns of real tables; nothing is estimated here. ``part``: 'all' rows, or 0 = 70% of the blocks (experience), 1 = the rest (new rows of known tables)."""
 
     def __init__(self, split, names=None):
-        self.tabs = []
-        for name in names or [s[4:] for s in S.SPLIT[split] if s.startswith("tab:") and s != "tab:cancer"]:
-            self.tabs.append(self._load(name))
+        self.tabs = [self._load(name) for name in names or [s[4:] for s in S.SPLIT[split] if s.startswith("tab:") and s != "tab:cancer"]]
 
     @staticmethod
     def _load(name):
         import pandas as pd
-        p = os.path.join(S.CACHE, "bank", name.replace("/", "_") + ".pkl")
-        if os.path.exists(p):
-            return pickle.load(open(p, "rb"))
         d = S._table(name)
         if len(d) > 6000:
             s = int(S.rng("bank", name).integers(0, len(d) - 6000))
             d = d.iloc[s:s + 6000]
-        d = d.reset_index(drop=True)
-        F, owner, cols = [], [], []
+        cols = []
         for c in d.columns:
-            v = d[c]
-            if v.nunique() < 2:
+            if _ID.match(str(c)):
                 continue
+            v = d[c]
             if pd.api.types.is_numeric_dtype(v):
-                a = v.astype(float).values
-                if len(np.unique(a)) > 0.9 * len(a) and np.all(np.diff(a) >= 0):
-                    continue
-                cols.append(("num", a))
-                a = np.where(np.isfinite(a), a, np.nan)
-                q = np.nanquantile(a, [0.005, 0.995])
-                a = np.clip(np.where(np.isnan(a), np.nanmean(a), a), *q)
-                F.append(a[:, None])
-                owner.append(len(cols) - 1)
+                a = v.astype(float).to_numpy(copy=True)
+                cols.append(("num", np.where(np.isfinite(a), a, np.nan)))
             else:
-                s = v.astype(str)
-                top = list(s.value_counts().index[:5])
-                if s.value_counts().iloc[0] > 0.98 * len(s) or s.nunique() > 0.5 * len(s):
-                    continue
-                cols.append(("cat", np.array([top.index(x) if x in top else -1 for x in s])))
-                F.append(np.stack([(s == q).values.astype(float) for q in top], 1))
-                owner += [len(cols) - 1] * len(top)
-        F = np.concatenate(F, 1).astype(np.float32)
-        n = len(F)
-        out = {"name": name, "F": F, "owner": np.array(owner), "cols": cols, "block": np.arange(n) // S.BLOCK}
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        pickle.dump(out, open(p, "wb"))
-        return out
+                cols.append(("cat", pd.factorize(v)[0].astype(float)))                          # a number per name in order of appearance; -1 = missing
+        return {"name": name, "cols": cols, "block": np.arange(len(d)) // S.BLOCK}
 
-    def draw(self, r, n, q, part="all", table=None):
-        """One problem: (X [n+q, d], y [n+q], k, tag). Learning rows and judging rows come from different blocks of neighbours."""
-        for _ in range(200):
+    def draw(self, key, n, q, part="all", table=None):
+        """One problem. Returns {X [n+q, d] with nan for missing, y, k, tag, ids}; the first n rows are for learning."""
+        r = S.rng(*key, "learn")
+        for _ in range(400):
             t = self.tabs[int(r.integers(len(self.tabs))) if table is None else table]
             nb = int(t["block"].max()) + 1
-            cut = int(0.7 * nb)
-            hold = S.rng("part", t["name"]).permutation(nb)
-            blocks = {"all": hold, 0: hold[:cut], 1: hold[cut:]}[part]
-            j = int(r.integers(len(t["cols"])))
+            hold, cut = S.rng("part", t["name"]).permutation(nb), int(0.7 * nb)
+            b = r.permutation({"all": hold, 0: hold[:cut], 1: hold[cut:]}[part])
+            h = min(max(1, round(len(b) * n / (n + q))), len(b) - 1)
+            j, most = int(r.integers(len(t["cols"]))), int(r.integers(2, C + 1))
             kind, v = t["cols"][j]
-            b = r.permutation(blocks)
-            h = max(1, len(b) * n // (n + q))
-            sa, sb = np.isin(t["block"], b[:h]), np.isin(t["block"], b[h:])
-            if kind == "num":
-                fin = np.isfinite(v)
-                u = np.unique(v[fin])
-                if len(u) <= C:
-                    y = np.searchsorted(u, np.where(fin, v, u[0]))
-                    k = len(u)
+            there = np.isfinite(v) if kind == "num" else v >= 0
+            ia = np.flatnonzero(np.isin(t["block"], b[:h]) & there)
+            if len(ia) < n:
+                continue
+            ia = r.permutation(ia)[:n]
+            f = _question(kind, v[ia], most)
+            if f is None:
+                continue
+            ya, k = f(v[ia]), f.k
+            c = np.bincount(ya, minlength=k)
+            if (c > 0).sum() < 2 or c.max() > 0.86 * n or len(np.unique(ya[:8])) < 2:
+                continue
+            want, X, make = int(r.integers(3, D + 1)), [], []
+            for i in r.permutation(len(t["cols"])):                                          # inputs: decided by the learning rows
+                if i == j or len(make) >= want:
+                    continue
+                kd, u = t["cols"][i]
+                if kd == "num":
+                    g = u[ia]
+                    if np.isfinite(g).sum() > 1 and np.nanstd(g) > 1e-9:
+                        make.append((i, None))
                 else:
-                    k = int(r.integers(2, C + 1))
-                    e = np.unique(np.quantile(v[fin & sa], np.linspace(0, 1, k + 1)[1:-1])) if (fin & sa).any() else u[:1]
-                    y, k = np.searchsorted(e, np.where(fin, v, u[0]), side="right"), len(e) + 1
-                ok = fin
-            else:
-                y, ok, k = np.maximum(v, 0), v >= 0, int(v.max()) + 1
-            ia, ib = np.flatnonzero(sa & ok), np.flatnonzero(sb & ok)
-            if len(ia) < n or len(ib) < q:
+                    top, m = np.unique(u[ia][u[ia] >= 0], return_counts=True)
+                    if len(top) > 1:
+                        make += [(i, x) for x in top[np.argsort(-m, kind="stable")][:5 if len(top) != 2 else 1]]
+            if len(make) < 3:
                 continue
-            ix = np.concatenate([r.permutation(ia)[:n], r.permutation(ib)[:q]])
-            y = y[ix]
-            f = np.bincount(y, minlength=k) / len(y)
-            if k < 2 or f.max() > 0.85 or len(np.unique(y[:n])) < 2:
-                continue
-            f = np.flatnonzero(t["owner"] != j)
-            f = r.permutation(f)[:int(r.integers(3, D + 1))]
-            return t["F"][np.ix_(ix, f)], y, k, "real:" + t["name"]
+            make = make[:D]
+            rq = S.rng(*key, "judge")                                                          # from here on nothing can change the problem any more
+            ib = np.flatnonzero(np.isin(t["block"], b[h:]) & there)
+            if len(ib) == 0:
+                raise RuntimeError(f"no judging rows in {t['name']}")
+            ib = rq.permutation(ib)[:q] if len(ib) >= q else rq.choice(ib, q)
+            ix = np.concatenate([ia, ib])
+            X = np.stack([t["cols"][i][1][ix] if x is None else (t["cols"][i][1][ix] == x).astype(float) for i, x in make], 1)
+            return {"X": X, "y": f(v[ix]), "k": k, "tag": "real:" + t["name"], "ids": ix, "table": t["name"], "target": j, "judge_blocks": b[h:]}
         raise RuntimeError("no problem found")
+
+
+def _question(kind, v, most):
+    """Class definition from the learning rows ``v``: a function of raw values, defined for every value that may appear later."""
+    if kind == "num":
+        u = np.unique(v)
+        e = (u[1:] if len(u) <= C else np.unique(np.quantile(v, np.linspace(0, 1, most + 1)[1:-1])))
+        e = e[e > u[0]]
+        if len(e) == 0:
+            return None
+        f = lambda x: np.searchsorted(e, x, side="right")
+        f.k = len(e) + 1
+        return f
+    top, m = np.unique(v, return_counts=True)
+    o = np.argsort(-m, kind="stable")
+    top, m = top[o], m[o]
+    own = top[m >= 2][:C - 1]
+    if len(own) == 0 or (len(own) == len(top) == 1):
+        return None
+    if len(own) == len(top):                                                                 # the rarest class also takes every name never met while learning
+        own = own[:-1]
+    f = lambda x: np.where((x[:, None] == own[None]).any(1), (x[:, None] == own[None]).argmax(1), len(own))
+    f.k = len(own) + 1
+    return f
+
+
+REF = 256                                                                                    # extra rows that only fix scales and thresholds of an invented function; never shown, never judged
 
 
 def _inputs(r, n, d):
@@ -119,7 +148,7 @@ def _inputs(r, n, d):
         X = c[r.integers(0, len(c), n)] + 0.7 * X
     m = r.random(d) < 0.25                                                                   # some inputs take few values
     X[:, m] = np.round(X[:, m] * 1.2)
-    return X / (X.std(0) + 1e-6)
+    return X / (X[-REF:].std(0) + 1e-6)
 
 
 def _score(fam, r, X):
@@ -169,47 +198,65 @@ def _score(fam, r, X):
     raise ValueError(fam)
 
 
-def synth(r, n, q, fams=TRAIN_FAM, d=None):
+def synth(key, n, q, fams=TRAIN_FAM, d=None):
+    r = S.rng(*key, "synth")
     fam = str(fams[int(r.integers(len(fams)))])
-    for _ in range(50):
+    m = n + q + REF
+    for _ in range(100):
         d_ = d or int(r.integers(3, D + 1))
-        X = _inputs(r, n + q, d_)
+        X = _inputs(r, m, d_)
         k = int(r.integers(2, C + 1))
         if r.random() < 0.7:
             s = _score(fam, r, X)
-            s = (s - s.mean()) / (s.std() + 1e-9) + r.choice([0, 0.1, 0.4]) * r.normal(0, 1, n + q)
+            s = (s - s[-REF:].mean()) / (s[-REF:].std() + 1e-9) + r.choice([0, 0.1, 0.4]) * r.normal(0, 1, m)
             e = np.sort(r.uniform(0.1, 0.9, k - 1)) if r.random() < 0.5 else np.linspace(0, 1, k + 1)[1:-1]
-            y = np.searchsorted(np.quantile(s, e), s)
+            y = np.searchsorted(np.quantile(s[-REF:], e), s)
         else:
             s = np.stack([_score(fam, r, X) for _ in range(k)], 1)
-            s = (s - s.mean(0)) / (s.std(0) + 1e-9)
+            s = (s - s[-REF:].mean(0)) / (s[-REF:].std(0) + 1e-9)
             y = (s + r.gumbel(0, 1, s.shape) * r.choice([0.02, 0.2])).argmax(1)
-        f = np.bincount(y, minlength=k) / len(y)
-        if f.max() < 0.85 and len(np.unique(y[:n])) >= 2:
-            return X, y, k, "synth:" + fam
+        c = np.bincount(y[:n], minlength=k)
+        if c.max() <= 0.86 * n and len(np.unique(y[:8])) >= 2:
+            return {"X": X[:n + q], "y": y[:n + q], "k": k, "tag": "synth:" + fam, "ids": np.arange(n + q), "table": fam, "target": -1}
     raise RuntimeError(fam)
 
 
-def pack(items, n):
-    """Problems -> arrays with common size. Inputs are scaled with the learning rows only; order of inputs and class names are shuffled by the caller's stream."""
-    B, m = len(items), len(items[0][1])
-    X, y, d, k = np.zeros((B, m, D), np.float32), np.zeros((B, m), np.int64), np.zeros(B, np.int64), np.zeros(B, np.int64)
-    for i, (x, t, c, _) in enumerate(items):
-        mu, sd = x[:n].mean(0), x[:n].std(0)
-        X[i, :, :x.shape[1]] = np.clip((x - mu) / np.where(sd < 1e-6, 1.0, sd), -5, 5)
-        y[i], d[i], k[i] = t, x.shape[1], c
-    return {"X": X[:, :n], "y": y[:, :n], "Xq": X[:, n:], "yq": y[:, n:], "d": d, "k": k, "tag": [t[3] for t in items]}
+def pack(items, N, n=None):
+    """Problems -> arrays. ``N`` learning rows were drawn, the first ``n`` of them are used; missing values and scales come from those n only."""
+    n = n or N
+    B, q = len(items), len(items[0]["y"]) - N
+    X, y, d, k = np.zeros((B, n + q, D), np.float32), np.zeros((B, n + q), np.int64), np.zeros(B, np.int64), np.zeros(B, np.int64)
+    ix = np.r_[np.arange(n), np.arange(N, N + q)]
+    for i, it in enumerate(items):
+        x = it["X"][ix].astype(float)
+        have = np.isfinite(x[:n])
+        cnt = np.maximum(have.sum(0), 1)
+        mu = np.where(have, x[:n], 0).sum(0) / cnt
+        x = np.where(np.isfinite(x), x, mu)
+        sd = x[:n].std(0)
+        flat = sd < 1e-9 * np.maximum(1, np.abs(mu))
+        X[i, :, :x.shape[1]] = np.where(flat, 0, np.clip((x - mu) / np.where(flat, 1, sd), -5, 5))
+        y[i], d[i], k[i] = it["y"][ix], x.shape[1], it["k"]
+    return {"X": X[:, :n], "y": y[:, :n], "Xq": X[:, n:], "yq": y[:, n:], "d": d, "k": k, "tag": [t["tag"] for t in items]}
 
 
-def shuffle(item, r):
-    x, y, k, t = item
-    return x[:, r.permutation(x.shape[1])], r.permutation(k)[y], k, t
+def shuffle(it, r):
+    return dict(it, X=it["X"][:, r.permutation(it["X"].shape[1])], y=r.permutation(it["k"])[it["y"]])
+
+
+def items(key, B, n, q, mix, bank=None, part=0, fams=TRAIN_FAM):
+    """``mix``: share of real tables. Problem i depends on (key, i) only."""
+    out = []
+    for i in range(B):
+        k = ("episode", *key, i)
+        r = S.rng(*k, "names")
+        out.append(shuffle(bank.draw(k, n, q, part) if r.random() < mix else synth(k, n, q, fams), r))
+    return out
 
 
 def batch(key, B, n, q, mix, bank=None, part=0, fams=TRAIN_FAM, wrong=False):
-    """``mix``: share of real tables. ``wrong``: labels drawn from another problem of the batch (a control without anything to learn)."""
-    r = S.rng("episodes", *key)
-    it = [shuffle(bank.draw(r, n, q, part) if r.random() < mix else synth(r, n, q, fams), r) for _ in range(B)]
+    """``wrong``: labels drawn from another problem of the batch (a control without anything to learn)."""
+    it = items(key, B, n, q, mix, bank, part, fams)
     if wrong:
-        it = [(x, it[(i + 1) % B][1], it[(i + 1) % B][2], t) for i, (x, _, _, t) in enumerate(it)]
+        it = [dict(t, y=it[(i + 1) % B]["y"], k=it[(i + 1) % B]["k"]) for i, t in enumerate(it)]
     return pack(it, n)

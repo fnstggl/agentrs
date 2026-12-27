@@ -1,0 +1,71 @@
+"""F6 / addendum 6: does the learner choose an action because of what becomes possible later? Paired problems, fixed budget, frozen continuations.
+
+Arms: full = returns after the frozen policy has finished; myopic = judged at once; noclue = the sign is missing; shuffled = returns of other actions; random = untrained parameters."""
+import time
+
+import numpy as np
+import torch
+
+from swm2.investigation import decide as D
+from swm2.investigation import meta as M
+
+ARMS = {"full": {}, "myopic": dict(horizon=0), "noclue": {}, "shuffled": dict(shuffle=True)}
+SIZE = dict(d=96, blocks=2, depth=2, slots=8)
+
+
+def fixed(plan):
+    """A fixed list of named actions, the same for every problem."""
+    def f(env):
+        want = np.array([D.Twins.NAMES.index(plan[min(k, len(plan) - 1)]) for k in env.n])
+        return (env.perm == want[:, None]).argmax(1)
+    return f
+
+
+def privileged(env):
+    """Knows the hidden key and lens: the best that three units can buy."""
+    want = np.where(env.n == 0, env.clue, np.where(env.n == 1, 2 + env.lens, 4))
+    return (env.perm == want[:, None]).argmax(1)
+
+
+def report(net, clue=True, seed=0, B=600):
+    env = lambda k=0: D.Twins(np.random.default_rng([77, seed, k]), B, clue)
+    e = env()
+    out = {}
+    for nm, f in {"learned": D.by_policy(net), "random": D.at_random(5), "myopic_exact": D.myopic_exact(net), "fixed_peek": fixed(["peek", "stop"]), "fixed_path": fixed(["keyA", "lens0", "read"]), "privileged": privileged}.items():
+        x = env()
+        l, k = D.play(f, x, net)
+        k = k[:, :3]
+        out[nm] = {"loss": float(l.mean()), "exact_loss": float(x.exact().mean()) if clue else None, "right_key_first": float((k[:, 0] == x.clue).mean()), "key_first": float((k[:, 0] < 2).mean()), "peek_first": float((k[:, 0] == 5).mean()),
+                   "stop_first": float((k[:, 0] == 6).mean()), "right_lens_second": float((k[:, 1] == 2 + x.lens).mean()) if k.shape[1] > 1 else 0.0}
+        if nm == "learned":                                                                  # the two halves are twins: do opposite signs reverse the first choice?
+            h = B // 2
+            out[nm]["twins_reversed"] = float(((k[:h, 0] == 0) & (k[h:, 0] == 1)).mean())
+            out[nm]["per_problem"] = l.round(4).tolist()
+    # forced interventions on the first action, every branch finished by the learned policy
+    R, _ = D.branches(net, env(), 20)
+    R0, _ = D.branches(net, env(), 0)
+    kind = np.take_along_axis(R, np.argsort(e.perm, 1), 1)                                   # position -> named action
+    kind0 = np.take_along_axis(R0, np.argsort(e.perm, 1), 1)
+    i = np.arange(B)
+    named = lambda x: {"right_key": -float(x[i, e.clue].mean()), "wrong_key": -float(x[i, 1 - e.clue].mean()), "peek": -float(x[:, 5].mean()), "stop": -float(x[:, 6].mean()), "lens": -float(x[:, 2:4].mean()), "read": -float(x[:, 4].mean())}
+    out["forced_final_loss"], out["forced_immediate_loss"] = named(kind), named(kind0)
+    x = env()
+    out["ranking_first"] = D.ranking(net, x)
+    x.step(D.by_policy(net)(x))
+    live = np.flatnonzero(~x.done())
+    out["ranking_second"] = D.ranking(net, x.clone(live)) if len(live) > 20 else None
+    out["depth"] = {d: float(D.play(D.by_policy(net, depth=d), env(), net)[0].mean()) for d in (1, 2, 4)}
+    return out
+
+
+def run(arm, seed, rounds=400, minutes=14):
+    clue = arm != "noclue"
+    torch.manual_seed(seed)
+    net = D.Policy(D.Twins.FT, D.Twins.FA, answers=4, **SIZE)
+    before = report(net, clue, seed)
+    t = time.process_time()
+    rec = D.learn(lambda r, B: D.Twins(r, B, clue), net, rounds=rounds, B=96, seed=seed, minutes=minutes, log=50, **ARMS[arm])
+    M.save(f"twins_{arm}_{seed}", {"arm": arm, "seed": seed, "train": rec, "cpu_s": round(time.process_time() - t, 1), "params": sum(p.numel() for p in net.parameters()), "untrained": before, "trained": report(net, clue, seed)})
+    r = report(net, clue, seed)
+    print(arm, seed, {k: round(v["loss"], 3) for k, v in r.items() if isinstance(v, dict) and "loss" in v}, r["learned"]["twins_reversed"], r["forced_final_loss"], flush=True)
+    torch.save({"state": net.state_dict(), "cfg": net.cfg}, f"{M.ART}/twins_{arm}_{seed}.pt")

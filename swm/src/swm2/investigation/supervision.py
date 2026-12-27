@@ -40,8 +40,23 @@ def reviews(root=ROOT, ref=REF):
     return sorted(out, key=lambda r: r["id"])
 
 
+def resolved(root=ROOT, ref=REF):
+    """Findings a later review closed itself: listed under ``resolved`` / ``closed`` there. Nothing we write can add to this set."""
+    out = set()
+    for l in (git("ls-tree", "-r", ref, "--", "supervision/REVIEWS", root=root, ok=True) or "").splitlines():
+        d = json.loads(git("cat-file", "blob", l.split("\t")[0].split()[2], root=root))
+        for k in ("resolved", "closed", "resolutions"):
+            for x in d.get(k) or []:
+                x = x if isinstance(x, str) else f"{x.get('review_id', x.get('id', ''))}/{x.get('item', '')}"
+                out.add(x)
+    return out
+
+
 def check(root=ROOT, ref=REF, status=STATUS, fetch=True):
-    """{online, unseen, unanswered, blockers, stale}. ``online`` False = the list may be old and must not be called a fresh review."""
+    """{online, unseen, unanswered, blockers, proposed, stale}. ``online`` False = the list may be old and must not be called a fresh review.
+
+    ``blockers`` keeps every blocking finding until an independent review closes it. ``proposed`` = those we call ADDRESSED with evidence that is unchanged
+    since; they are still blockers for claims."""
     online = False
     if fetch:
         try:
@@ -50,7 +65,7 @@ def check(root=ROOT, ref=REF, status=STATUS, fetch=True):
             pass
     s = json.load(open(status)) if os.path.exists(status) else {"acknowledged": [], "last_review_id": None}
     ack = {(a["review_id"], a["item"]): a for a in s["acknowledged"]}
-    R = reviews(root, ref)
+    R, done = reviews(root, ref), resolved(root, ref)
     last = s.get("last_review_id") or ""
     stale = []
     for a in s["acknowledged"]:                                                               # evidence that was changed after it was cited
@@ -60,7 +75,8 @@ def check(root=ROOT, ref=REF, status=STATUS, fetch=True):
             if h is None or not h.startswith(a["evidence_sha"]):
                 stale.append(f"{a['review_id']}/{a['item']}")
     return {"online": online, "unseen": [r["id"] for r in R if r["id"] > last], "unanswered": [f"{r['id']}/{i}" for r in R for i in r["items"] if (r["id"], i) not in ack],
-            "blockers": [f"{r['id']}/{i}: {r['severity'][i]}" for r in R for i in r["items"] if "BLOCK" in (r["severity"][i] or "") and ack.get((r["id"], i), {}).get("state") != "ADDRESSED"], "stale": stale}
+            "blockers": [f"{r['id']}/{i}: {r['severity'][i]}" for r in R for i in r["items"] if "BLOCK" in (r["severity"][i] or "") and f"{r['id']}/{i}" not in done],
+            "proposed": [f"{r['id']}/{i}" for r in R for i in r["items"] if ack.get((r["id"], i), {}).get("state") == "ADDRESSED" and f"{r['id']}/{i}" not in stale], "stale": stale}
 
 
 def gate(claim_only=True, **kw):

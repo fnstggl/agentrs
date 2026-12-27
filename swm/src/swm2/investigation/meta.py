@@ -81,46 +81,35 @@ def load(name):
     return m.eval()
 
 
-# ---- evaluation on fixed problems
-EVAL = {"known": ("train", 1, 1.0, E.TRAIN_FAM), "tables": ("held", "all", 1.0, E.TRAIN_FAM), "final": ("final", "all", 1.0, E.TRAIN_FAM), "mech": ("held", "all", 0.0, E.TRAIN_FAM), "newmech": ("held", "all", 0.0, E.HELD_FAM)}
-_B = {}
+# ---- evaluation on fixed problems. ``ex``: exam.Exam, the only holder of the judging rows
+def adapt(m, pub, steps=(0,), depth=None, rule=None, tamper=None, swap=False, curve=False, parent=None):
+    """Export specialists from the learning rows: {steps: (weights, log shares)}.
 
-
-def problems(kind, n, B=128, salt=0, q=128):
-    """known: new rows of practised tables. tables: tables never practised. mech: new functions of practised mechanisms. newmech: mechanisms never practised."""
-    sp, part, mix, fams = EVAL[kind]
-    if mix and sp not in _B:
-        _B[sp] = E.Bank(sp)
-    return I.tensors(E.batch(("eval", kind, n, salt), B, n, q, mix, _B.get(sp), part, fams))
-
-
-@torch.no_grad()
-def judge(P, w, ep, K):
-    lp = I.logp(P, ep["Xq"], ep, K)
-    p = torch.logsumexp(lp + w[:, :, None, None], 1)
-    y = ep["yq"][..., None]
-    return -torch.gather(p, 2, y)[..., 0].mean(1).numpy(), (p.argmax(-1) == ep["yq"]).float().mean(1).numpy()
-
-
-def generated(m, ep, steps=(0,), depth=None, rule=None, tamper=None, swap=False):
-    """Loss of the exported specialists after 0, ... updates. ``swap``: children of another problem."""
+    Default: each entry is a separate budget, the schedule laid out for exactly that many updates. ``curve``: points of ONE run with horizon max(steps).
+    ``swap``: children of another problem. ``rule``: a fixed rule instead of the generated one."""
     with torch.no_grad():
-        P, w, z = m(ep, depth, tamper=tamper)
+        P, w, z = parent or m(pub, depth, tamper=tamper)
     if swap:
         ix = torch.roll(torch.arange(len(w)), 1)
         P, w = [p.reshape(len(w), m.K, *p.shape[1:])[ix].reshape(p.shape) for p in P], w[ix]
     z = z if rule is None else torch.as_tensor(rule, dtype=torch.float32).expand(len(w), R.D)
-    out = {}
-    for s in steps:
-        out[s] = judge(I.study(P, z, ep, s, m.K, exact=False), w, ep, m.K)
-    return out
+    return _runs(P, z, pub, steps, w, curve)
 
 
-def ordinary(ep, rule, steps, hidden=48, seed=0, members=1, layers=1):
+def _runs(P, z, pub, steps, w, curve):
+    K = w.shape[1]
+    if curve:
+        s = I.study(P, z, pub, max(steps), K, exact=False, snaps=tuple(steps)) if max(steps) else {0: P}
+        return {k: (s[k], w) for k in steps}
+    return {k: (I.study(P, z, pub, k, K, exact=False), w) for k in steps}
+
+
+def ordinary(pub, rule, steps, hidden=48, seed=0, members=1, layers=1, curve=False):
     """A network of the same size from ordinary random weights, trained on the same rows. ``members`` > 1: average of several."""
-    B = len(ep["k"])
+    B = len(pub["k"])
     P = CH.random_init(E.D, hidden, E.C, B * members, torch.Generator().manual_seed(seed), layers)
-    out, w = {}, torch.full((B, members), -math.log(members))
-    for s in steps:
-        out[s] = judge(I.study(P, torch.as_tensor(rule, dtype=torch.float32).expand(B, R.D), ep, s, members, exact=False), w, ep, members)
-    return out
+    return _runs(P, torch.as_tensor(rule, dtype=torch.float32).expand(B, R.D), pub, steps, torch.full((B, members), -math.log(members)), curve)
+
+
+def grades(ex, n, runs):
+    return {k: ex.grade(n, *v) for k, v in runs.items()}

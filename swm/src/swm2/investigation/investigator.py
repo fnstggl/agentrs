@@ -50,10 +50,10 @@ class Investigator(nn.Module):
         """Rows as tokens. ep: X [B,n,D], y [B,n], d, k. Absent rows are marked by y = -1."""
         X, y = ep["X"], ep["y"]
         have = y >= 0
-        sc = (D / ep["d"].float()).sqrt()[:, None, None]
+        sc = (D / ep["d"].to(X.dtype)).sqrt()[:, None, None]
         t = self.x_in(X * sc) + self.y_in(torch.where(have, y, torch.full_like(y, C)))
         n = have.sum(1).float()
-        c = torch.stack([ep["d"].float() / D, ep["k"].float() / C, torch.log(n + 1) / 5, (n / 64).clamp(max=4)], -1)
+        c = torch.stack([ep["d"].float() / D, ep["k"].float() / C, torch.log(n + 1) / 5, (n / 64).clamp(max=4)], -1).to(X.dtype)
         t = torch.cat([self.size_in(c)[:, None], t], 1)
         m = torch.cat([torch.ones(len(X), 1, dtype=torch.bool), have], 1)
         if self.blind:
@@ -66,7 +66,7 @@ class Investigator(nn.Module):
             B = len(E)
             S = torch.cat([self.S0, self.H0]).unsqueeze(0).expand(B, -1, -1)
             z, out = self.core(S, E, m, depth, carry, every, tamper)
-        return z.float(), out
+        return (z if z.dtype == torch.float64 else z.float()), out
 
     def decode(self, z):
         """State -> (children weights [B*K, ...], log belief [B, K], rule [B, tensors, 12])."""

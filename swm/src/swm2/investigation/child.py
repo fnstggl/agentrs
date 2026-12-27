@@ -61,15 +61,21 @@ def step(c, P, G, m, v, t):
     return out
 
 
-def unroll(P, z, X, y, steps, mask=None, w=None, exact=True, first_order=False, last=None, T=None, trace=False, penalty=0.0):
-    """Full-batch learning from (X, y). Returns the trained weights (and the training losses)."""
-    T = T or max(steps, 1)
+def unroll(P, z, X, y, steps, mask=None, w=None, exact=True, first_order=False, last=None, T=None, trace=False, state=None, start=0, snaps=None):
+    """Full-batch learning from (X, y). Returns the trained weights (and the training losses).
+
+    ``T`` is the horizon the schedule is laid out for; without it the run is a budget of its own (T = steps) and two runs of different length are two
+    experiments, not two points of one curve. For a curve give ``T`` and ``snaps``: {step: weights} from one run. ``state`` = (m, v) with ``start`` continues a
+    run exactly; ``trace`` then also returns the state."""
+    T = T or max(start + steps, 1)
     B = P[0].shape[0]
     c = coefficients(z, P, T)
-    m, v = [torch.zeros_like(p) for p in P], [torch.zeros_like(p) for p in P]
-    L = []
-    for s in range(steps):
-        keep = exact and (last is None or s >= steps - last)
+    m, v = state if state is not None else ([torch.zeros_like(p) for p in P], [torch.zeros_like(p) for p in P])
+    L, out = [], {}
+    for s in range(start, start + steps):
+        if snaps is not None and s in snaps:
+            out[s] = P
+        keep = exact and (last is None or s >= start + steps - last)
         if not keep:
             P = [p.detach() for p in P]
             m, v = [q.detach() for q in m], [q.detach() for q in v]
@@ -83,4 +89,6 @@ def unroll(P, z, X, y, steps, mask=None, w=None, exact=True, first_order=False, 
         else:
             P, m, v = step(c, P, g, m, v, torch.full((B,), s))
         L.append(l.detach())
-    return (P, torch.stack(L, 1) if L else torch.zeros(B, 0)) if trace else P
+    if snaps is not None:
+        return {**out, **({start + steps: P} if start + steps in snaps else {})}
+    return (P, torch.stack(L, 1) if L else torch.zeros(B, 0), (m, v)) if trace else P
