@@ -234,3 +234,14 @@ A. *One number, moved the wrong way.* What a generation learns is a larger step 
 B. *Nothing left to gain at this noise.* No editor gains anything on I2, at any step size; the steps only add noise. Predicts: the best factor of either editor gives less than 0.002 on I2, and lessons with 8 times the problems bring gains back.
 C. *A lost skill.* The evolved editor has become a worse editor in form, not in scale. Predicts: worse than the frozen one at every factor.
 `scale.py` separates A, B and C (rules written there before the run).
+
+## G21. Sight was never needed in practice: a test with varied practice (written 2026-12-27 17:05 UTC, before the runs)
+
+**Occasion.** The first explanation run was stopped after two conditions because review R000015 found faults in its ablations (F44, F45). What it had finished, on common draws within a condition, 64 pairs of r1, four settings: in the changed condition seeing is worth +0.0126 [0.0076, 0.0175] as practised, but against a sightless researcher whose step size is multiplied by one constant (0.3, picked on other problems) **-0.0117 [-0.0149, -0.0085]**. The worth of seeing there is thus no more than a partial correction of a wrong step size, and one number does it better. This limits what r2 means. The corrected run (`why3`) replaces these numbers.
+
+**Hypothesis.** All practised trainings were alike (family `wide`), so one learned schedule was enough and nothing in practice rewarded reading the training. If practice covers many kinds of trainings that need different step sizes, a researcher that sees should learn to adapt, and one that does not cannot.
+
+**Test.** Family `varied`: six kinds (1 to 5 layers, widths 8 to 64, 32 to 144 updates, input scale 1 to 3, minibatches 4 to 32), one drawn per practice step. The conditions `changed` and `other` of the second look stay unpractised. 32 pairs of seeds, sees and never saw any, same recipe as r1; then `why.py` on home, changed and other with nine AdamW step sizes beside them.
+
+**Predictions.** (a) Seeing is worth at least 0.01 in changed and in other, intervals above 0. (b) It stays above 0 against the sightless one with its best constant factor. (c) The seeing one beats the best AdamW in hindsight in both unfamiliar conditions.
+**What would refute it.** (b) at or below 0 in both: adaptation is not learned this way even when practice needs it. Then the next suspects are the length of practice (256 steps), the sight itself (what is shown says too little about the right step size), and the capacity to use it, in this order.
