@@ -119,6 +119,18 @@ Instead of 12 numbers of a fixed form the researcher writes the weights of a sma
 - **Failures are real:** 1 of 64 seeds in either arm ends without a working rule. The 12-number form had none. A registered test must count them.
 - **Status:** development. A registered look needs new seeds, a new bank, and a measure fixed beforehand that says what a failed seed counts.
 
+### Written functions on other kinds of training (`transfer.py`, 18:16 UTC, seeds 0-63, frozen, record `transfer_wide_48_write`)
+
+Positive = the written function that sees is better; intervals over researchers, all on the same problems.
+
+| Kind | Loss | Searched rule, carried over | Rule searched anew there | AdamW re-tuned there | Best of three AdamW | The same without sight | 12 numbers on this kind (section 6, other seeds) |
+|---|---|---|---|---|---|---|---|
+| as practised | 0.8043 | +0.0281 [+0.0214, +0.0348] | | | | +0.0057 [-0.0041, +0.0154] | 0.8191 |
+| longer | 0.8056 | +0.0228 [+0.0160, +0.0295] | +0.0222 [+0.0155, +0.0290] | +0.0481 [+0.0413, +0.0548] | +0.0459 [+0.0392, +0.0527] | +0.0034 [-0.0074, +0.0142] | 0.8192 |
+| all of it | 0.8939 | **-0.0077** [-0.0122, -0.0032] | **-0.0441** [-0.0486, -0.0396] | **-0.0223** [-0.0268, -0.0178] | **-0.0145** [-0.0190, -0.0100] | +0.0129 [+0.0056, +0.0202] | 0.8611 |
+
+**What was invented for the practised trainings does not carry far.** On longer trainings the lead stays. Where depth, width, scale, minibatch and data all change at once the written functions lose to everything that is allowed to tune there, even to the fixed rule that was carried over with them, and are 0.033 behind researchers that write only 12 numbers. More freedom of form gave more fit to the practised kind, not more generality. Two explanations with different consequences: practice was too uniform (then written functions with varied practice, G21, close the gap), or the form is too free for signals outside the practised range (then they do not).
+
 ## 8. Investigator: width, reasoning depth, learning steps (development, one seed each, `capacity.py`)
 
 Log loss (nats) on 128 judged problems per row, after 6000 practice steps with 256 problems each; depth 2 and 8 learning steps unless said otherwise. Intervals are over tables or kinds of functions (their number in brackets), because problems of one table are not independent. With one seed per width they say nothing about other seeds. Forest: a random forest with settings chosen on the rows of the problem.

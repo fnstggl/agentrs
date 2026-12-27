@@ -89,16 +89,8 @@ def test_finds_a_planted_effect_and_its_size(put):
 
 
 def test_no_effect_is_not_reported_as_one(put):
-    """The whole registered course: the check after 24 lineages, and all 48 where it says go on."""
-    v = []
-    for s in range(20):
-        try:
-            v.append(V.report(put(n=3, seed=s, noise=0.012)))
-        except V.Refused as e:
-            assert "GO ON" in str(e)
-            v.append(V.report(put(seed=s, noise=0.012)))
-    n = [r["lineages"] for r in v]
-    assert 24 in n and 48 in n and sum(r[o]["claims"][EVOLVED]["verdict"] == "SUPPORTED" for r in v for o in (G, NET)) <= 2
+    v = [V.report(put(seed=s, noise=0.012)) for s in range(20)]
+    assert sum(r[o]["claims"][EVOLVED]["verdict"] == "SUPPORTED" for r in v for o in (G, NET)) <= 2
 
 
 def test_more_practice_alone_is_not_called_recursion(put):
@@ -113,14 +105,14 @@ def test_a_line_that_gets_worse_is_not_called_improvement(put):
 
 
 def test_memory_alone_gives_the_editor_no_credit(put):
-    c = V.report(put(n=3, memory=0.03))[G]["claims"]
+    c = V.report(put(memory=0.03))[G]["claims"]
     assert c["memory alone, frozen ancestor"]["verdict"] == "SUPPORTED" and c[EVOLVED]["verdict"] != "SUPPORTED"
 
 
 def test_editors_that_act_alike_are_a_null_and_not_an_error(put):
-    r = V.report(put(n=3, idle=True))
+    r = V.report(put(idle=True))
     assert r[G]["claims"][EVOLVED]["mean"] == 0 and r[G]["claims"][EVOLVED]["verdict"] == "UNSUPPORTED"
-    assert r["pairs where live and frozen editor made the same descendant (count as zero effect)"] == 48
+    assert r["pairs where live and frozen editor made the same descendant (count as zero effect)"] == 96
 
 
 def test_every_broken_record_is_refused():
@@ -192,7 +184,7 @@ def test_losses_changed_after_the_replay_are_refused_and_the_clean_null_is_not(p
                 k = l * len(ARMS)
                 d["gens"][g]["as_improver"][k] = (np.array(d["gens"][g]["as_improver"][k]) * 0.97).tolist()
         return d
-    assert V.report(put(n=3, noise=0))[G]["conclusion"].startswith("ENDED")
+    assert V.report(put(noise=0))[G]["conclusion"].startswith("NO RECURSIVE IMPROVEMENT SHOWN")
     names = put(noise=0, after=better)
     assert V.report(names, registered=False)[G]["claims"][EVOLVED]["mean"] > 0.02                 # what it would have shown
     with pytest.raises(V.Refused, match="replay"):
@@ -373,26 +365,11 @@ def test_rules_of_a_search_that_the_roster_did_not_check_are_refused(put, k):
             V.report(put(change=lambda i, d: {**d, **k}))
 
 
-def test_the_check_after_half_can_end_an_experiment_but_shows_nothing_else(put):
-    """Amendment 13: no lead at all ends it after 24 lineages; a real one goes on, and the refusal contains no number of the result."""
-    r = V.report(put(n=3))
-    assert all(r[o]["conclusion"].startswith("ENDED AFTER 24") and "NO RECURSIVE IMPROVEMENT SHOWN" in r[o]["conclusion"] for o in (G, NET)) and r["lineages"] == 24
-    with pytest.raises(V.Refused, match="GO ON") as e:
-        V.report(put(n=3, evolved=0.02, grow=0.01))
-    assert "0.0" not in str(e.value)
-    assert V.report(put(evolved=0.02, grow=0.01))["lineages"] == 48
-
-
-def test_an_experiment_that_should_have_ended_gets_no_second_half(put):
-    with pytest.raises(V.Refused, match="ended this experiment"):
-        V.report(put(noise=0.001))
-    for n in (2, 4, 5):
-        with pytest.raises(V.Refused, match="0-47"):
+def test_half_an_experiment_is_no_experiment(put):
+    """R000016/F49: a check after 24 lineages sees three of six practice schedules, so no interval over lineages bounds its error (three low schedules out of three: 1 in 8, whatever the
+    spread). There is none any more: every number of lineages but all is refused, with no number of the result."""
+    for n in (1, 2, 3, 4, 5):
+        with pytest.raises(V.Refused, match="0-47") as e:
             V.report(put(n=n))
-
-
-def test_how_often_the_check_ends_an_experiment():
-    r, W = np.random.default_rng(0), lambda lead, sd: {"live": r.normal(lead, sd, (24, 1)) * np.ones((1, 3)), "frozen0": np.zeros((24, 3))}
-    ends = lambda a, b, n=2000: np.mean([V.futile({"x": W(*a), "y": W(*b)}) for _ in range(n)])
-    assert ends((0.005, 0.003), (0.0, 0.003)) < 0.01                                          # a true lead of the margin in one outcome is hardly ever given up
-    assert ends((0.0, 0.0025), (0.0, 0.006)) > 0.7                                            # no lead: mostly over after half, at the spread of the trial lineages
+        assert "0.0" not in str(e.value)
+    assert V.report(put())["lineages"] == 48

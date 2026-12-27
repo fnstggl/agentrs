@@ -5,10 +5,14 @@ what it computes from gradient, moments, memory and weights is theirs. 64 new se
   one factor, never saw any   the sightless one, all its step sizes times one constant per condition. The constants were picked in development on other researchers and problems (why.py) and
                               are in the manifest: is seeing worth more than one number that anybody can tune? (ledger G18, G21)
 Beside every claim the same with bad endings capped: a loss worse than the start counts as the start (independent check of r2: most of the worth of seeing came from such endings).
+Every judged batch is bound to its arm when it is scored: the very weights in their order, sight, factor, what was drawn, every rule that was applied, the losses (R000016/F48).
 No further learning. Every seed owns 480 problems of ``bank_third`` and trains fresh networks on them under the three conditions of the second look (none of them practised but ``home``).
+python confirm3.py tune FAMILY WRITES_BLIND                            the constant factors, on the development pair's sightless half: every number behind the pick is kept (R000016/F47)
 python confirm3.py freeze NAME FAMILY WRITES WRITES_BLIND NUMBERS     the manifest, to be committed before the look
 python confirm3.py run NAME                                            refuses if anything differs from the manifest or the bank was looked at
-python confirm3.py report NAME                                         numpy and json only"""
+python confirm3.py replay NAME                                         a quarter of the look once more in another process; which quarter follows from the digest of the record
+python confirm3.py report NAME                                         numpy and json only; refuses without the replay"""
+import contextlib
 import hashlib
 import json
 import os
@@ -26,6 +30,9 @@ FILES = ("confirm3.py", "confirm2.py", "confirm.py", "learn.py", "why.py")
 WHO = {"writes, sees": (True, 47), "writes, never saw any": (False, 47), "12 numbers, sees": (True, 12)}                  # sight, numbers written per tensor
 ONE = "one factor, never saw any"
 ARMS = (*WHO, ONE, "searched rule")
+FACTORS, TUNERS, TUNE = (0.06, 0.1, 0.18, 0.3, 0.55, 1.0, 1.8, 3.0), 16, 32         # factors tried, researchers (seeds 0-15) and problems per setting (pool ``near``) that pick one
+BATCH, CHALLENGE = 4, 4                                                                      # units judged at a time; batches that are done again
+UPDATES = UNITS * (EACH // 6) * (len(ARMS) + len(GRID)) * sum(t + 16 for x in SETS.values() for _, t in x)
 # the claims, in fixed order: (condition, whose loss, minus whose). Five chances, so every interval of a claim covers 99%
 CLAIMS = {"home: writing against 12 numbers": ("home", "12 numbers, sees", "writes, sees"), "home: writing against the searched rule": ("home", "searched rule", "writes, sees"),
           "changed: writing against 12 numbers": ("changed", "12 numbers, sees", "writes, sees"), "other: writing against 12 numbers": ("other", "12 numbers, sees", "writes, sees"),
@@ -39,6 +46,63 @@ def test(d, chances=len(CLAIMS)):
     return dict(verdict="SUPPORTED" if lo > 0 and m >= MARGIN else "UNSUPPORTED" if hi < MARGIN else "INCONCLUSIVE", mean=round(m, 5), low=round(lo, 5), high=round(hi, 5), median=round(float(np.median(d)), 5), wins=int((d > 0).sum()), units=len(d))
 
 
+def picks(t):
+    """The constant factor of every condition from the numbers behind it: lowest mean over the 16 development researchers. Everything about where they come from is checked first."""
+    w = t.get("who") or {}
+    need((w.get("sees"), w.get("write")) == WHO["writes, never saw any"] and all(w.get(k) == v for k, v in V.RECIPE.items()) and w.get("seeds") == list(range(64)), "factors were not picked on the sightless development researchers that write, seeds 0 to 63 in order")
+    need(len(w.get("rows") or ()) == 64 == len(set(w["rows"])) and w.get("checkpoint") and t.get("engine") and t.get("family") == "wide", "the researchers behind the factors are not bound")
+    need(t["pool"][0] == "near" and t["pool"][1] and t["each"] == TUNE and t["factors"] == list(FACTORS) and t["conditions"] == plain(CONDITIONS) and t["sets"] == plain(SETS), "factors picked on other problems, settings or candidates")
+    need(set(t["loss"]) == set(CONDITIONS), "a condition without a factor")
+    out = {}
+    for c in CONDITIONS:
+        need([len(x) for x in t["loss"][c]] == [TUNERS] * len(FACTORS), "numbers behind a factor are missing")
+        v = np.array(t["loss"][c], float)
+        need(np.isfinite(v).all(), "numbers behind a factor are missing")
+        out[c] = FACTORS[int(v.mean(1).argmin())]
+    return out
+
+
+def bind(entry):
+    """One digest over everything that belongs to one judged batch."""
+    return sealed({k: v for k, v in entry.items() if k != "seal"})
+
+
+def lost(x):
+    """Digest of the losses of a batch as they are stored."""
+    return hashlib.sha256(json.dumps(np.round(np.asarray(x, float), 5).tolist()).encode()).hexdigest()[:16]
+
+
+def challenge(d):
+    """Which batches are done again: decided by the record itself, so nobody knows it before the look."""
+    r = np.random.default_rng(int(sealed(d["bound"]), 16))
+    return sorted(int(x) for x in r.choice(UNITS // BATCH, CHALLENGE, replace=False))
+
+
+def attributed(d, m, L):
+    """Every batch of every arm has the weights, the sight and the factor of that arm, the draws all arms share, and the losses that stand in the record."""
+    n, twin = UNITS // BATCH, "writes, never saw any"
+    for c in CONDITIONS:
+        for a, b in d["bound"][c].items():
+            w = m["who"].get(a if a != ONE else twin)
+            need(len(b) == n and all(x["seal"] == bind(x) for x in b), f"{c}, {a}: batches missing or changed after scoring")
+            for i, x in enumerate(b):
+                need(x["units"] == list(range(i * BATCH, (i + 1) * BATCH)) and x["arm"] == a and x["condition"] == c, f"{c}, {a}: a batch of something else")
+                need(x["weights"] == (w["rows"][i * BATCH:(i + 1) * BATCH] if w else [m["fixed"][a]] * BATCH), f"{c}, {a}: other weights than this arm has")
+                need(x["sees"] == (w["sees"] if w else False) and x["factor"] == (m["factors"][c] if a == ONE else 1.0), f"{c}, {a}: other sight or factor than this arm has")
+                need(len(x["draws"]) == 6 and x["losses"] == lost(L[c][a][i * BATCH:(i + 1) * BATCH]), f"{c}, {a}: the losses are not those that were scored for this arm")
+        draws = {a: [y for x in b for y in x["draws"]] for a, b in d["bound"][c].items()}
+        need(len({json.dumps(x) for x in draws.values()}) == 1 and len(set(draws[ONE])) == 6 * n, f"{c}: arms of a condition were judged on different problems, start weights or minibatches, or draws are missing")
+        rules = {a: tuple(x["rules"] for x in b) for a, b in d["bound"][c].items() if a != ONE or m["factors"][c] != 1.0}
+        need(len(set(rules.values())) == len(rules), f"{c}: two arms applied the same rules")
+    need(len({json.dumps([x["draws"] for x in d["bound"][c][ONE]]) for c in CONDITIONS}) == 3, "two conditions with the same draws")
+
+
+def replayed(d, r):
+    """The batches that the record itself asks for came out again, number by number, in another process."""
+    need(r.get("record") == sealed(d["bound"]) and r["batches"] == challenge(d) and r["process"] != d["process"] and r["engine"] == d["judged by"]["engine"], "no replay of this record, or of other batches than it asks for")
+    need(r["bound"] == {c: {a: [b[i] for i in r["batches"]] for a, b in x.items()} for c, x in d["bound"].items()}, "the replay came out differently")
+
+
 def check_manifest(m):
     need(set(m["who"]) == set(WHO), "other researchers than registered")
     parts = [m["who"][k] for k in WHO]
@@ -50,23 +114,26 @@ def check_manifest(m):
     k = m.get("bank") or {}
     need(k.get("kind") == BANK and k.get("units") == UNITS and k.get("each") == EACH and all(k.get(x) for x in ("digest", "plan", "origins", "tables and kinds")), "bank missing or not the registered one")
     f = m.get("factors") or {}
-    need(set(f) == set(CONDITIONS) and all(isinstance(x, float) and 0 < x <= 10 for x in f.values()) and m.get("factors from"), "no constant factor for every condition, or unknown from where")
+    need(f == picks(m.get("tuning") or {}), "other constant factors than the numbers behind them pick")
+    need(m["tuning"]["who"]["tag"] not in {x["tag"] for x in parts}, "factors picked on the registered researchers")
+    need(all(len(x["rows"]) == UNITS == len(set(x["rows"])) for x in parts) and set(m.get("fixed") or {}) == {"searched rule", *(f"grid {x}" for x in GRID)}, "weights or fixed rules are not bound one by one")
     need(set(m.get("files") or {}) == set(FILES) and m.get("engine"), "code not bound")
     need(m["conditions"] == plain(CONDITIONS) and m["sets"] == plain(SETS) and m["arms"] == list(ARMS) and m["grid"] == list(GRID) and m["claims"] == plain(CLAIMS), "other conditions, arms, step sizes or claims than registered")
 
 
-def report(d, m):
+def report(d, m, again):
     check_manifest(m)
     need(d["manifest"] == sealed(m), "judged under another manifest")
+    need(d["updates"] == UPDATES and d["judged by"] == {"engine": m["engine"], "file": m["files"]["confirm3.py"]}, "another number of updates than registered, or judged by other code")
     ids, org = np.array(d["problems"]), np.array(d["origin"])
     need(ids.shape == (UNITS, EACH) and len(np.unique(ids)) == ids.size and same(ids) == m["bank"]["plan"], "problems missing, used twice or other than allotted")
     need(org.shape == ids.shape and same(org) == m["bank"]["origins"], "origins differ from the bank's")
     names = [*ARMS, *(f"grid {x}" for x in GRID)]
-    need(set(d["loss"]) == set(CONDITIONS) and all(set(d["loss"][c]) == set(names) for c in CONDITIONS), "a condition or an arm is missing")
-    need(set(d["draws"]) == set(CONDITIONS) and all(set(d["draws"][c]) == set(names) and len({json.dumps(x) for x in d["draws"][c].values()}) == 1 for c in CONDITIONS), "arms of a condition were judged on different problems, start weights or minibatches")
-    need(len({json.dumps(d["draws"][c][names[0]]) for c in CONDITIONS}) == 3, "two conditions with the same draws")
+    need(all(set(d[k]) == set(CONDITIONS) and all(set(d[k][c]) == set(names) for c in CONDITIONS) for k in ("loss", "bound")), "a condition or an arm is missing")
     L = {c: {k: np.array(v, float) for k, v in d["loss"][c].items()} for c in CONDITIONS}
     need(all(v.shape == ids.shape and np.isfinite(v).all() for x in L.values() for v in x.values()), "numbers missing")
+    attributed(d, m, L)
+    replayed(d, again)
     for c in CONDITIONS:
         need(np.array_equal(L[c][ONE], L[c]["writes, never saw any"]) == (m["factors"][c] == 1.0), f"{c}: the arm with one factor does not fit its factor")
     marks = [hashlib.sha256(v.tobytes()).hexdigest() for c, x in L.items() for k, v in x.items() if k != ONE or m["factors"][c] != 1.0]
@@ -95,23 +162,56 @@ def report(d, m):
 
 def part(tag, fam, sees):
     from swm2.fleet import records as RD
-    j = json.load(open(f"{RD.RUNS}/learn_{fam}_{tag}.json"))
-    return dict(V.part(tag, fam, sees), write=int(j.get("write", 12)))
+    j, w = json.load(open(f"{RD.RUNS}/learn_{fam}_{tag}.json")), RD.load(f"learn_{fam}_{tag}")["P"]
+    return dict(V.part(tag, fam, sees), write=int(j.get("write", 12)), rows=[mark(x) for x in w])
 
 
-def freeze(name, fam, *tags, factors="why_written"):
+def mark(x):
+    """Digest of one researcher's weights, or of one fixed rule."""
+    return hashlib.sha256(x.detach().cpu().contiguous().numpy().astype(np.float32).tobytes()).hexdigest()[:16]
+
+
+def constant(m):
+    """{arm: rule} of the arms that look at nothing."""
+    import torch
+
+    from swm2.investigation import rule as R
+    return {"searched rule": torch.tensor(m["rules"]["searched rule"], dtype=torch.float32), **{f"grid {x}": R.inverse(lr=x, wd=1e-4).to(torch.float32) for x in GRID}}
+
+
+def tune(fam, tag):
+    """The numbers behind the constant factors, on development researchers and the pool ``near``."""
+    from swm2.fleet import engine as F, pool as PO, records as RD, recurse as RC
+    from why import rate
+    who, near = part(tag, fam, False), PO.Pool("near")
+    need(who["write"] == 47 and who["seeds"] == list(range(64)), "not the sightless development researchers that write")
+    c, P, loss = F.Controller(who["width"], write=True), RD.load(f"learn_{fam}_{tag}")["P"][:TUNERS].cuda(), {}
+    F.FAMILY.update({f"confirm3 {k}": v for k, v in CONDITIONS.items()})
+    for k in CONDITIONS:
+        loss[k] = []
+        for f in FACTORS:
+            with rate(f):
+                loss[k].append(np.concatenate([RC.evaluate(c.bind(x, F.sight([False] * len(x), c.nf, "cuda")), near, ["common"] * len(x), f"confirm3 {k}", B=TUNE, name="confirm3 tune", raw=True, grid=SETS[k])[0].flatten(1).mean(1).cpu().numpy()
+                                               for x in P.split(BATCH)]).round(6).tolist())
+        print(k, dict(zip(FACTORS, np.mean(loss[k], 1).round(4).tolist())), flush=True)
+    out = plain(dict(family=fam, who=who, pool=["near", near.digest], each=TUNE, factors=FACTORS, conditions=CONDITIONS, sets=SETS, loss=loss, engine=RD.SOURCE))
+    print(picks(out))
+    RD.save(f"confirm3_factors_{fam}", dict(tuning=out, updates=F.MADE[0]))
+
+
+def freeze(name, fam, *tags):
     from swm2.fleet import banks as BK, records as RD
     from swm2.investigation import rule as R
     p, o = os.path.join(V.MANIFESTS, f"confirm_{name}.json"), json.load(open(f"{RD.RUNS}/opponents_{fam}.json"))
     need(not os.path.exists(p), "already frozen")
-    w = json.load(open(f"{RD.RUNS}/{factors}.json"))
-    need(w["complete"] and not set(w["seeds"]) & set(SEEDS), "factors from an unfinished run, or picked on these researchers")
-    f = {c: float(w["picked"][f"{c}: never saw any"]) for c in CONDITIONS}
-    m = plain(dict(name=name, family=fam, who={k: part(t, fam, WHO[k][0]) for k, t in zip(WHO, tags)}, weights="last", bank=BK.Bank(BANK, "cpu").about, units=UNITS, each=EACH, arms=ARMS, grid=GRID, conditions=CONDITIONS, sets=SETS, claims=CLAIMS, factors=f, **{"factors from": {"run": factors, "record": digest(f"{RD.RUNS}/{factors}.json"), "tags": w["tags"]}},
-                   rules={"tuned AdamW": R.inverse(lr=o["adamw"], wd=1e-4).tolist(), "searched rule": list(o["universal"])}, tries=o["tries"], margin=MARGIN, engine=RD.SOURCE, files=code(), rows="only judging rows that are new"))
+    t = json.load(open(f"{RD.RUNS}/confirm3_factors_{fam}.json"))["tuning"]
+    need(t["who"] == plain(part(t["who"]["tag"], fam, False)), "the researchers behind the factors are not those on disk")
+    m = plain(dict(name=name, family=fam, who={k: part(t_, fam, WHO[k][0]) for k, t_ in zip(WHO, tags)}, weights="last", bank=BK.Bank(BANK, "cpu").about, units=UNITS, each=EACH, arms=ARMS, grid=GRID, conditions=CONDITIONS, sets=SETS, claims=CLAIMS,
+                   tuning=t, factors=picks(t), rules={"tuned AdamW": R.inverse(lr=o["adamw"], wd=1e-4).tolist(), "searched rule": list(o["universal"])}, tries=o["tries"], margin=MARGIN, engine=RD.SOURCE, files=code(), rows="only judging rows that are new"))
+    m["fixed"] = {k: mark(x) for k, x in constant(m).items()}
     check_manifest(m)
     json.dump(m, open(p, "w"), indent=1)
-    print("frozen", p)
+    print("frozen", p, m["factors"])
 
 
 def code():
@@ -130,54 +230,96 @@ def tracing(F, log):
     return Traced
 
 
-def run(name):
-    import torch
+class Look:
+    """The arms of the look, and one judged batch at a time with everything that belongs to it."""
 
-    from swm2.fleet import banks as BK, engine as F, records as RD, recurse as RC
-    from swm2.investigation import rule as R
-    from why import rate
+    def __init__(self, m):
+        from swm2.fleet import banks as BK, engine as F, records as RD
+        need(m["engine"] == RD.SOURCE and m["files"] == code(), "the code changed after freezing")
+        self.m, self.P, self.arms, fam = m, BK.Bank(BANK), {}, m["family"]
+        need(plain(self.P.about) == m["bank"], "other bank than frozen")
+        F.FAMILY.update({f"confirm3 {k}": v for k, v in CONDITIONS.items()})
+        for k, x in m["who"].items():
+            need(plain(part(x["tag"], fam, x["sees"])) == x, f"{k}: not the frozen checkpoint")
+            c, th = F.Controller(x["width"], write=x["write"] > 12), RD.load(f"learn_{fam}_{x['tag']}")["P"].cuda()
+            self.arms[k] = (x["sees"], th, lambda w, c=c, dark=None if x["sees"] else F.sight([False] * BATCH, c.nf, "cuda"): c.bind(w, dark))
+        self.arms[ONE] = self.arms["writes, never saw any"]
+        for k, z in constant(m).items():
+            self.arms[k] = (False, z.cuda()[None].expand(UNITS, -1), F.fixed)
+
+    def __call__(self, cond, arm, i):
+        """Batch ``i`` -> (losses, problems, what it is bound to)."""
+        from swm2.fleet import engine as F, recurse as RC
+        from why import rate
+        (sees, W, who), u, factor, log, said = self.arms[arm], list(range(i * BATCH, (i + 1) * BATCH)), self.m["factors"][cond] if arm == ONE else 1.0, [], hashlib.sha256()
+        w, usual = W[u], F.Targets
+        F.Targets = tracing(F, log)
+        try:
+            with rate(factor), heard(F, said):
+                l, ids = RC.evaluate(who(w), self.P, [("confirm3", x) for x in u], f"confirm3 {cond}", B=EACH // len(SETS[cond]), name="confirm3", raw=True, grid=SETS[cond])
+        finally:
+            F.Targets = usual
+        l = np.round(l.reshape(BATCH, -1).cpu().numpy().astype(float), 5)
+        e = dict(condition=cond, arm=arm, units=u, weights=[mark(x) for x in w], sees=sees, factor=factor, draws=log, rules=said.hexdigest()[:16], losses=lost(l))
+        return l, ids.reshape(BATCH, -1).cpu().numpy(), dict(e, seal=bind(e))
+
+
+@contextlib.contextmanager
+def heard(F, said):
+    """Every rule that is applied inside goes into the digest: what was written, and the step size that came out of it."""
+    usual = F.decode
+
+    def decode(z, lay, T):
+        c = usual(z, lay, T)
+        said.update(z.detach().cpu().contiguous().numpy().tobytes() + c["lr"].detach().cpu().contiguous().numpy().tobytes())
+        return c
+    F.decode = decode
+    try:
+        yield
+    finally:
+        F.decode = usual
+
+
+def run(name):
+    from swm2.fleet import engine as F, records as RD
     m, seen = json.load(open(os.path.join(V.MANIFESTS, f"confirm_{name}.json"))), V.looks()
     check_manifest(m)
     need(BANK not in seen, f"{BANK} is spent: it was looked at under manifest {seen.get(BANK)}")                # an interrupted look is spent too
     need(not os.path.exists(f"{RD.RUNS}/confirm_{name}.json"), "the look was already taken")
-    need(m["engine"] == RD.SOURCE and m["files"] == code(), "the code changed after freezing")
-    P, fam, arms = BK.Bank(BANK), m["family"], {}
-    need(plain(P.about) == m["bank"], "other bank than frozen")
-    for k, x in m["who"].items():
-        need(part(x["tag"], fam, x["sees"]) == x, f"{k}: not the frozen checkpoint")
-        c, th = F.Controller(x["width"], write=x["write"] > 12), RD.load(f"learn_{fam}_{x['tag']}")["P"].cuda()
-        arms[k] = (lambda i, c=c, th=th, dark=None if x["sees"] else F.sight([False] * 4, c.nf, "cuda"): c.bind(th[i], dark))
-    arms[ONE] = arms["writes, never saw any"]
+    look, made = Look(m), F.MADE[0]
     json.dump({**seen, BANK: sealed(m)}, open(os.path.join(V.MANIFESTS, "looks.json"), "w"), indent=1)
-    F.FAMILY.update({f"confirm3 {k}": v for k, v in CONDITIONS.items()})
-    fixed = lambda z: (lambda i: F.fixed(torch.as_tensor(np.asarray(z), dtype=torch.float32, device="cuda")[None].expand(4, -1)))
-    arms.update({"searched rule": fixed(m["rules"]["searched rule"]), **{f"grid {x}": fixed(R.inverse(lr=x, wd=1e-4)) for x in GRID}})
-    made, loss, draws, ids, log, usual = F.MADE[0], {k: {} for k in CONDITIONS}, {k: {} for k in CONDITIONS}, None, [], F.Targets
-    F.Targets = tracing(F, log)
-    try:
-        for k in CONDITIONS:
-            for a, w in arms.items():
-                log.clear()
-                with rate(m["factors"][k] if a == ONE else 1.0):
-                    x = [RC.evaluate(w(slice(i, i + 4)), P, [("confirm3", u) for u in range(i, i + 4)], f"confirm3 {k}", B=EACH // len(SETS[k]), name="confirm3", raw=True, grid=SETS[k]) for i in range(0, UNITS, 4)]
-                l, j = (torch.cat([y[n] for y in x]).reshape(UNITS, -1).cpu().numpy() for n in (0, 1))
-                ids = j if ids is None else ids
-                need(np.array_equal(ids, j), f"{k}, {a}: other problems")
-                loss[k][a], draws[k][a] = np.round(l.astype(float), 5).tolist(), list(log)
-            print(k, "judged", flush=True)                                                   # no number before the reader has all
-    finally:
-        F.Targets = usual
-    RD.save(f"confirm_{name}", {"manifest": sealed(m), "problems": ids.tolist(), "origin": P.origin[ids].tolist(), "names": P.names, "loss": loss, "draws": draws, "judged by": {"engine": RD.SOURCE, "file": digest(os.path.abspath(__file__))}, "updates": F.MADE[0] - made})
-    print("stored; read it with: confirm3.py report", name)
+    loss, bound, ids = {k: {} for k in CONDITIONS}, {k: {} for k in CONDITIONS}, None
+    for k in CONDITIONS:
+        for a in look.arms:
+            x = [look(k, a, i) for i in range(UNITS // BATCH)]
+            j = np.concatenate([y[1] for y in x])
+            ids = j if ids is None else ids
+            need(np.array_equal(ids, j), f"{k}, {a}: other problems")
+            loss[k][a], bound[k][a] = np.concatenate([y[0] for y in x]).tolist(), [y[2] for y in x]
+        print(k, "judged", flush=True)                                                       # no number before the reader has all
+    RD.save(f"confirm_{name}", {"manifest": sealed(m), "problems": ids.tolist(), "origin": look.P.origin[ids].tolist(), "names": look.P.names, "loss": loss, "bound": bound, "judged by": {"engine": RD.SOURCE, "file": digest(os.path.abspath(__file__))},
+                               "updates": F.MADE[0] - made})
+    print("stored; next: confirm3.py replay", name)
+
+
+def replay(name):
+    from swm2.fleet import engine as F, records as RD
+    m, d = (json.load(open(p)) for p in (os.path.join(V.MANIFESTS, f"confirm_{name}.json"), f"{RD.RUNS}/confirm_{name}.json"))
+    check_manifest(m)
+    need(V.looks().get(BANK) == sealed(m) == d["manifest"], "not the look that spent this bank")
+    look, made, b = Look(m), F.MADE[0], challenge(d)
+    again = {k: {a: [look(k, a, i)[2] for i in b] for a in look.arms} for k in CONDITIONS}
+    RD.save(f"confirm_{name}_replay", dict(record=sealed(d["bound"]), batches=b, bound=plain(again), engine=RD.SOURCE, updates=F.MADE[0] - made))
+    print("done again: batches", b, "the same:", all(again[k][a] == [d["bound"][k][a][i] for i in b] for k in CONDITIONS for a in look.arms))
 
 
 if __name__ == "__main__":
     if sys.argv[1] == "freeze":
         freeze(*sys.argv[2:])
-    elif sys.argv[1] == "run":
-        run(sys.argv[2])
+    elif sys.argv[1] in ("run", "tune", "replay"):
+        {"run": run, "tune": tune, "replay": replay}[sys.argv[1]](*sys.argv[2:])
     else:
-        r = report(json.load(open(f"{V.RUNS}/confirm_{sys.argv[2]}.json")), json.load(open(os.path.join(V.MANIFESTS, f"confirm_{sys.argv[2]}.json"))))
+        r = report(json.load(open(f"{V.RUNS}/confirm_{sys.argv[2]}.json")), json.load(open(os.path.join(V.MANIFESTS, f"confirm_{sys.argv[2]}.json"))), json.load(open(f"{V.RUNS}/confirm_{sys.argv[2]}_replay.json")))
         r = json.loads(json.dumps(r, default=lambda x: x.item()))
         print(json.dumps(r, indent=1))
         json.dump(r, open(f"{V.RUNS}/verdict_confirm_{sys.argv[2]}.json", "w"), indent=1)
