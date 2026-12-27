@@ -82,7 +82,7 @@ def define(add):
             add(f"E13.exam.{n}.{f}", "steady.exam", (*M, "ceiling", "steady"), dict(family=f, split=sp, trusts=tr, **kw), needs=(*(f"E13.fit.{q}" for q in tr), "E4.train.kernel.s0"), reads=(f"P_{kw['net']}.pkl", *tr.values()), experiment="E13", prio=3, mem=1, split="dev")
 
     from . import second
-    second.define(add, M)                                                                    # E14, only after its draw
+    second.define(lambda *a, **k: add(*a, **{**k, "split": "confirm"}), M)                  # E14, only after its draw. ``rec`` knows no split "fresh"; ``second`` is frozen, so the label of the record is set here
 
 
 def main():
