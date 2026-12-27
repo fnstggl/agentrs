@@ -1,0 +1,201 @@
+"""Verifier of claims. Reads the raw records of completed runs and nothing else: no headings, no file counts, no name prefixes, no stored verdicts.
+
+For each claim ``MANIFEST`` names the exact cells (arm, seed or lineage, generation) that must exist. The answer has two independent parts:
+ execution  VALID, NOT_TESTED (a required cell or result is missing) or CONTAMINATED (cells exist but cannot be compared)
+ result     SUPPORTED, UNSUPPORTED (interval below or around zero with the effect excluded) or INCONCLUSIVE; None unless execution is VALID
+A valid negative experiment passes execution. ``python -m swm2.investigation.evidence`` prints the status and returns 1 while a required claim is not VALID.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import sys
+
+import numpy as np
+
+RUNS = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "results", "swm3", "investigation", "runs"))
+LINEAGES, GENS, SEEDS = tuple(range(6)), (1, 2, 3), (0, 1, 2)
+REC_ARMS = ("live", "live_nomem", "frozen0", "frozen0_mem", "renamed0", "ordinary", "search", "random", "none")
+MARGIN = {"recursion": 0.005, "researcher": 0.01}                                             # smallest relative gain worth calling an improvement
+
+
+class Missing(Exception):
+    pass
+
+
+class Contaminated(Exception):
+    pass
+
+
+def load(runs, name):
+    p = os.path.join(runs, name + ".json")
+    if not os.path.exists(p):
+        raise Missing(f"{name} does not exist")
+    return json.load(open(p))
+
+
+def numbers(x, what, least=4):
+    """Independent target results: a list of finite numbers."""
+    if not isinstance(x, list) or len(x) < least:
+        raise Missing(f"no independent target results: {what}")
+    a = np.array(x, float)
+    if not np.isfinite(a).all():
+        raise Contaminated(f"non-finite results: {what}")
+    return a
+
+
+def interval(d):
+    """Mean and 95% t interval over independent units."""
+    from scipy import stats
+    d = np.asarray(d, float)
+    if len(d) < 2:
+        raise Missing("fewer than two independent units")
+    h = float(stats.t.ppf(0.975, len(d) - 1) * d.std(ddof=1) / math.sqrt(len(d)))
+    return float(d.mean()), float(d.mean() - h), float(d.mean() + h)
+
+
+def verdict(d, margin):
+    m, lo, hi = interval(d)
+    r = "SUPPORTED" if lo > 0 and m >= margin else ("UNSUPPORTED" if hi < margin else "INCONCLUSIVE")
+    return r, {"mean": round(m, 5), "low": round(lo, 5), "high": round(hi, 5), "units": len(d), "per_unit": [round(float(x), 5) for x in d]}
+
+
+# ---- recursion
+def value(cell, R0, what):
+    """Worth of a descendant: relative loss reduction it achieves on fresh researchers of both kinds, on unseen targets."""
+    base = {"rules": np.mean([numbers(r["unseen"], "R0") for r in R0["rules"]], 0), "models": np.mean([(numbers(r["tables"], "R0") + numbers(r["mech"], "R0")) / 2 for r in R0["models"]], 0)}
+    for k in ("rules", "models"):
+        if k not in cell:
+            raise Missing(f"no independent target results: {what} {k}")
+    now = {"rules": numbers(cell["rules"].get("unseen"), what), "models": (numbers(cell["models"].get("tables"), what) + numbers(cell["models"].get("mech"), what)) / 2}
+    if any(len(now[k]) != len(base[k]) for k in now):
+        raise Contaminated(f"{what}: another set of targets")
+    return float(np.mean([1 - now[k].mean() / base[k].mean() for k in now]))
+
+
+def recursion(runs, lineages=LINEAGES, gens=GENS):
+    """Checks every lineage; returns {arm: [lineage][generation] worth}. Raises if anything needed is absent or not comparable."""
+    V, ev, cfg = {a: [] for a in REC_ARMS}, set(), set()
+    for l in lineages:
+        d = load(runs, f"recursion_{l}")
+        if d.get("lineage") != l:
+            raise Contaminated(f"recursion_{l} holds lineage {d.get('lineage')}")
+        cfg.add(json.dumps(d["cfg"], sort_keys=True))
+        ev.add(d["evaluator"].split(":")[0])
+        rows, before = d["gens"], d["I0"]["digest"]
+        for g in gens:
+            if len(rows) < g:
+                raise Missing(f"lineage {l}: generation {g}")
+            row = rows[g - 1]
+            for a in REC_ARMS:
+                if a not in row:
+                    raise Missing(f"lineage {l} generation {g}: arm {a}")
+                c = row[a]
+                if c.get("recipient") != before:
+                    raise Contaminated(f"lineage {l} generation {g} arm {a}: recipient is not the researcher the previous generation produced")
+                if a != "none":
+                    if c["digest"] == c["recipient"] or c["edit"].get("identity"):
+                        raise Contaminated(f"lineage {l} generation {g} arm {a}: the edit changed nothing; no credit")
+                    if c["edit"]["steps"] != d["cfg"]["M"]:
+                        raise Contaminated(f"lineage {l} generation {g} arm {a}: budget {c['edit']['steps']} is not {d['cfg']['M']}")
+            if row["renamed0"]["digest"] != row["frozen0"]["digest"] or row["renamed0"]["rules"] != row["frozen0"]["rules"]:
+                raise Contaminated(f"lineage {l} generation {g}: the same editor under another name gave another result")
+            if g > 1 and row["live"]["digest"] == row["frozen0"]["digest"]:
+                raise Contaminated(f"lineage {l} generation {g}: live and frozen editor produced the same descendant")
+            before = row["live"]["digest"]
+        for a in REC_ARMS:
+            V[a].append([value(rows[g - 1][a], d["R0"], f"lineage {l} generation {g} {a}") for g in gens])
+    if len(ev) != 1 or len(cfg) != 1:
+        raise Contaminated(f"{len(ev)} evaluator versions, {len(cfg)} configurations in one comparison")
+    return {a: np.array(v) for a, v in V.items()}
+
+
+def claim_recursive(runs, **kw):
+    """The evolved editor makes better improvers than its frozen ancestor, from identical recipients. Unit: lineage, mean over generations >= 2."""
+    V = recursion(runs, **kw)
+    r, s = verdict((V["live"] - V["frozen0"])[:, 1:].mean(1), MARGIN["recursion"])
+    s["against"] = {a: verdict((V["live"] - V[a])[:, 1:].mean(1), MARGIN["recursion"]) for a in ("live_nomem", "frozen0_mem", "ordinary", "search", "random", "none")}
+    if r == "SUPPORTED" and any(s["against"][a][0] == "UNSUPPORTED" and s["against"][a][1]["mean"] < 0 for a in ("ordinary", "search", "random", "none")):
+        r = "INCONCLUSIVE"                                                                   # better than its ancestor and worse than something that learned nothing
+    s["worth_by_generation"] = {a: v.mean(0).round(5).tolist() for a, v in V.items()}
+    return r, s
+
+
+def claim_lineage_gain(runs, **kw):
+    """Descendants of the last generation are better improvers than unchanged first-generation recipients (says nothing about who caused it)."""
+    V = recursion(runs, **kw)
+    return verdict(V["live"][:, -1] - V["none"][:, 0], MARGIN["recursion"])
+
+
+# ---- researcher
+def _curves(runs, arm, seeds):
+    out, ev = [], set()
+    for s in seeds:
+        d = load(runs, f"researcher_{arm}_{s}")
+        if d.get("arm") != arm or d.get("seed") != s:
+            raise Contaminated(f"researcher_{arm}_{s} holds {d.get('arm')} {d.get('seed')}")
+        ev.add(d["evaluator"])
+        out.append(d)
+    if len(ev) != 1:
+        raise Contaminated("several evaluator versions")
+    return out, ev
+
+
+def _against(runs, a, b, seeds, last="960"):
+    x, e = _curves(runs, a, seeds)
+    y, f = _curves(runs, b, seeds)
+    if e != f:
+        raise Contaminated("arms were judged by different evaluators")
+    get = lambda d, w: numbers(d["curve"].get(last, {}).get("unseen"), w).mean()
+    return [1 - get(p, a) / get(q, b) for p, q in zip(x, y)]
+
+
+def claim_loop(runs, seeds=SEEDS):
+    """Practice improves a researcher: on unseen targets, fresh networks and equal steps, its algorithms beat the best rule that looks at nothing."""
+    x, e = _curves(runs, "full", seeds)
+    o = load(runs, "researcher_opponents")
+    if {o["evaluator"]} != e:
+        raise Contaminated("opponents were judged by another evaluator")
+    best = min(numbers(v["unseen"], k).mean() for k, v in o["scores"].items())
+    return verdict([1 - numbers(d["curve"]["960"]["unseen"], "full").mean() / best for d in x], MARGIN["researcher"])
+
+
+def claim_observation(runs, seeds=SEEDS):
+    """The advantage needs observation: against a researcher that practised as much without seeing anything."""
+    return verdict(_against(runs, "full", "blind", seeds), MARGIN["researcher"])
+
+
+def claim_trials(runs, seeds=SEEDS):
+    """Separate experiments pay for themselves: against observing only the running training, with the trial steps spent on training."""
+    return verdict(_against(runs, "full", "notrial", seeds), MARGIN["researcher"])
+
+
+def claim_choice(runs, seeds=SEEDS):
+    """Chosen trials beat random trials."""
+    return verdict(_against(runs, "full", "chance", seeds), MARGIN["researcher"])
+
+
+MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on unseen targets": claim_loop, "research loop: observation is needed": claim_observation, "research loop: separate trials pay for themselves": claim_trials,
+            "research loop: chosen trials beat random trials": claim_choice, "recursion: descendants improve over generations": claim_lineage_gain, "recursion: evolved editor beats frozen ancestor": claim_recursive}
+
+
+def status(runs=RUNS):
+    out = {}
+    for name, f in MANIFEST.items():
+        try:
+            r, s = f(runs)
+            out[name] = {"execution": "VALID", "result": r, "numbers": s}
+        except Missing as e:
+            out[name] = {"execution": "NOT_TESTED", "result": None, "why": str(e)}
+        except KeyError as e:
+            out[name] = {"execution": "NOT_TESTED", "result": None, "why": f"field {e} is missing"}
+        except (Contaminated, TypeError, ValueError) as e:
+            out[name] = {"execution": "CONTAMINATED", "result": None, "why": f"{type(e).__name__}: {e}"}
+    return out
+
+
+if __name__ == "__main__":
+    S = status()
+    print(json.dumps(S, indent=1))
+    sys.exit(0 if all(v["execution"] == "VALID" for v in S.values()) else 1)

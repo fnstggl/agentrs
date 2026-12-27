@@ -82,7 +82,7 @@ def check(root=ROOT, ref=REF, status=STATUS, fetch=True):
 def gate(claim_only=True, **kw):
     """Called before a long run and a release. Unread or unanswered findings stop it; open blockers are reported, they forbid claims and not work."""
     c = check(**kw)
-    print("supervisor:", "ONLINE" if c["online"] else "OFFLINE, the list below may be old", json.dumps({k: v for k, v in c.items() if k != "online"}), flush=True)
+    print("supervisor:", "ONLINE" if c["online"] else "OFFLINE, the list below may be old", json.dumps({k: (len(v) if k == "blockers" else v) for k, v in c.items() if k != "online"}), flush=True)
     if c["unseen"] or c["unanswered"]:
         raise SystemExit("read the new reviews and record an answer to every finding first")
     return c

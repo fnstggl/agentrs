@@ -51,6 +51,11 @@ def coefficients(z, P, T):
     return [R.decode(z[:, i], dep, isw, T) for i in range(n)]
 
 
+def coefficients_named(z, dep, isw, T):
+    """The same for any list of tensors: position in the network ``dep`` in [0, 1] and whether each is a weight are given."""
+    return [R.decode(z[:, i], dep, isw, T) for i in range(len(dep))]
+
+
 def step(c, P, G, m, v, t):
     """One update of every tensor by its own coefficients. Out of place."""
     out = ([], [], [])

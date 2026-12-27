@@ -1,0 +1,114 @@
+"""EXECUTION_PRIORITIES 10: copies of the records are damaged in the ways that must not pass. Runs on invented records; ``AGENTRS_REAL_RECORDS=1`` runs the same damage on copies of the real ones."""
+import copy
+import json
+import os
+import shutil
+
+import numpy as np
+import pytest
+
+from swm2.investigation import evidence as V
+
+REC, FULL = "recursion: evolved editor beats frozen ancestor", "research loop: constructed algorithms beat the best fixed rule on unseen targets"
+
+
+def invent(d, gain=0.03, seed=0):
+    """Records of a campaign in which the evolved editor is better by ``gain``."""
+    r = np.random.default_rng(seed)
+    n = lambda m, k=8: (m + r.normal(0, 0.002, k)).round(5).tolist()
+    for l in V.LINEAGES:
+        rows, before = [], f"i0-{l}"
+        for g in V.GENS:
+            row = {}
+            for a in V.REC_ARMS:
+                v = 0.8 * (1 - (gain * g if a == "live" and g > 1 else 0.0))
+                row[a] = {"rules": {"unseen": n(v)}, "models": {"tables": n(v), "mech": n(v)}, "digest": f"{l}-{g}-{a}", "recipient": before, "edit": {"identity": a == "none", "steps": 96 if a != "none" else 0}}
+            row["renamed0"] = copy.deepcopy(row["frozen0"])
+            if g == 1:
+                row["live"] = copy.deepcopy(row["frozen0"])
+            before = row["live"]["digest"]
+            rows.append(row)
+        json.dump({"lineage": l, "cfg": {"M": 96}, "evaluator": "e1", "I0": {"digest": f"i0-{l}"}, "R0": {"rules": [{"unseen": n(0.9)}], "models": [{"tables": n(0.9), "mech": n(0.9)}]}, "gens": rows}, open(d / f"recursion_{l}.json", "w"))
+    for s in V.SEEDS:
+        for a, v in {"full": 0.7, "blind": 0.75, "notrial": 0.7, "chance": 0.7}.items():
+            json.dump({"arm": a, "seed": s, "evaluator": "e2", "curve": {"960": {"unseen": n(v)}}}, open(d / f"researcher_{a}_{s}.json", "w"))
+    json.dump({"evaluator": "e2", "scores": {"adamw": {"unseen": n(0.76)}}}, open(d / "researcher_opponents.json", "w"))
+
+
+@pytest.fixture
+def runs(tmp_path):
+    if os.environ.get("AGENTRS_REAL_RECORDS"):
+        for f in os.listdir(V.RUNS):
+            if f.startswith(("recursion_", "researcher_")):
+                shutil.copy(os.path.join(V.RUNS, f), tmp_path / f)
+    else:
+        invent(tmp_path)
+    return tmp_path
+
+
+def change(runs, f, name="recursion_2"):
+    d = json.load(open(runs / f"{name}.json"))
+    f(d)
+    json.dump(d, open(runs / f"{name}.json", "w"))
+    return V.status(str(runs))
+
+
+def test_untouched_records_are_valid(runs):
+    s = V.status(str(runs))
+    assert all(v["execution"] == "VALID" for v in s.values()), s
+    if not os.environ.get("AGENTRS_REAL_RECORDS"):
+        assert s[REC]["result"] == "SUPPORTED" and s["research loop: separate trials pay for themselves"]["result"] == "UNSUPPORTED"
+
+
+def test_deleting_autonomous_results_while_keeping_controls(runs):
+    s = change(runs, lambda d: [g.pop("live") for g in d["gens"]])
+    assert s[REC]["execution"] == "NOT_TESTED" and s[REC]["result"] is None
+
+
+def test_deleting_the_frozen_ancestor(runs):
+    assert change(runs, lambda d: d["gens"][2].pop("frozen0"))[REC]["execution"] == "NOT_TESTED"
+
+
+def test_deleting_a_whole_lineage_or_generation(runs):
+    assert change(runs, lambda d: d["gens"].pop())[REC]["execution"] == "NOT_TESTED"
+    os.remove(runs / "recursion_4.json")
+    assert V.status(str(runs))[REC]["execution"] == "NOT_TESTED"
+
+
+def test_another_evaluator(runs):
+    assert change(runs, lambda d: d.update(evaluator="other"))[REC]["execution"] == "CONTAMINATED"
+    assert change(runs, lambda d: d.update(evaluator="other"), "researcher_full_1")[FULL]["execution"] == "CONTAMINATED"
+
+
+def test_unchanged_parent_in_place_of_the_artifact(runs):
+    def f(d):
+        c = d["gens"][1]["live"]
+        c["digest"] = c["recipient"]
+    assert change(runs, f)[REC]["execution"] == "CONTAMINATED"
+
+
+def test_removed_target_results(runs):
+    assert change(runs, lambda d: d["gens"][1]["live"].pop("models"))[REC]["execution"] == "NOT_TESTED"
+    assert change(runs, lambda d: d["curve"].clear(), "researcher_full_0")[FULL]["execution"] == "NOT_TESTED"
+
+
+def test_recipient_swapped_budget_changed_or_name_matters(runs):
+    keep = open(runs / "recursion_2.json").read()
+    for f in (lambda d: d["gens"][1]["frozen0"].update(recipient="x"), lambda d: d["gens"][1]["live"]["edit"].update(steps=960), lambda d: d["gens"][1]["renamed0"].update(digest="x"),
+              lambda d: d.update(lineage=3)):
+        assert change(runs, f)[REC]["execution"] == "CONTAMINATED"
+        open(runs / "recursion_2.json", "w").write(keep)
+
+
+def test_valid_null_passes_execution_and_is_not_supported(tmp_path):
+    invent(tmp_path, gain=0.0)
+    s = V.status(str(tmp_path))[REC]
+    assert s["execution"] == "VALID" and s["result"] in ("UNSUPPORTED", "INCONCLUSIVE")
+
+
+def test_controls_alone_support_nothing(tmp_path):
+    invent(tmp_path)
+    for l in V.LINEAGES:
+        change(tmp_path, lambda d: [[g.pop(a) for a in ("live", "live_nomem")] for g in d["gens"]], f"recursion_{l}")
+    s = V.status(str(tmp_path))
+    assert s[REC]["result"] is None and s["recursion: descendants improve over generations"]["result"] is None

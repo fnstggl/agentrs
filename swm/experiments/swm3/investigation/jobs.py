@@ -2,7 +2,12 @@
 from swm2.investigation import classic as K
 from swm2.investigation import meta as M
 
+import buy as BU
+import measure as ME
+import recursion as RE
+import researcher as RS
 import twins as TW
+from swm2.investigation import pilots as P
 
 SMALL = dict(d=192, blocks=4, slots=32, K=4)
 J = {}
@@ -27,6 +32,26 @@ for n in (8, 16, 32, 64, 128):
 for arm in TW.ARMS:
     for seed in range(3):
         J[f"twins.{arm}.{seed}"] = (TW.run, dict(arm=arm, seed=seed))
+J["recursion.tune"] = (RE.tune, {})
+J["researcher.opponents"] = (RS.opponents, {})
+for arm in RS.HOW:
+    for seed in range(4):
+        J[f"researcher.{arm}.{seed}"] = (RS.run, dict(arm=arm, seed=seed))
+for lin in range(12):
+    J[f"recursion.{lin}"] = (RE.run, dict(lineage=lin))
+# matched evaluation of trained investigators
+for nm in [k for k in J if k.startswith("main.")]:
+    J[f"spec.{nm}"] = (ME.specialists, dict(name=nm))
+    J[f"think.{nm}"] = (ME.thinking, dict(name=nm))
+# the same credit rule on real learning: measured outcome trees, then policies on them
+for src in ("main.gated.0",):
+    for salt in range(3):
+        J[f"trees.{src}.train.{salt}"] = (P.make, dict(name=src, part="train", count=400, salt=salt))
+    for part in ("known", "tables", "mech", "newmech"):
+        J[f"trees.{src}.{part}"] = (P.make, dict(name=src, part=part, count=192))
+for arm in BU.ARMS:
+    for seed in range(3):
+        J[f"buy.{arm}.{seed}"] = (BU.run, dict(arm=arm, seed=seed))
 
 
 def find(name):

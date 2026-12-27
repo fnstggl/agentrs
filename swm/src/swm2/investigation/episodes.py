@@ -59,7 +59,7 @@ class Bank:
                 cols.append(("cat", pd.factorize(v)[0].astype(float)))                          # a number per name in order of appearance; -1 = missing
         return {"name": name, "cols": cols, "block": np.arange(len(d)) // S.BLOCK}
 
-    def draw(self, key, n, q, part="all", table=None):
+    def draw(self, key, n, q, part="all", table=None, least=3):
         """One problem. Returns {X [n+q, d] with nan for missing, y, k, tag, ids}; the first n rows are for learning."""
         r = S.rng(*key, "learn")
         for _ in range(400):
@@ -82,7 +82,7 @@ class Bank:
             c = np.bincount(ya, minlength=k)
             if (c > 0).sum() < 2 or c.max() > 0.86 * n or len(np.unique(ya[:8])) < 2:
                 continue
-            want, X, make = int(r.integers(3, D + 1)), [], []
+            want, make = int(r.integers(least, D + 1)), []
             for i in r.permutation(len(t["cols"])):                                          # inputs: decided by the learning rows
                 if i == j or len(make) >= want:
                     continue
@@ -95,7 +95,7 @@ class Bank:
                     top, m = np.unique(u[ia][u[ia] >= 0], return_counts=True)
                     if len(top) > 1:
                         make += [(i, x) for x in top[np.argsort(-m, kind="stable")][:5 if len(top) != 2 else 1]]
-            if len(make) < 3:
+            if len(make) < least:
                 continue
             make = make[:D]
             rq = S.rng(*key, "judge")                                                          # from here on nothing can change the problem any more
@@ -198,12 +198,12 @@ def _score(fam, r, X):
     raise ValueError(fam)
 
 
-def synth(key, n, q, fams=TRAIN_FAM, d=None):
+def synth(key, n, q, fams=TRAIN_FAM, d=None, least=3):
     r = S.rng(*key, "synth")
     fam = str(fams[int(r.integers(len(fams)))])
     m = n + q + REF
     for _ in range(100):
-        d_ = d or int(r.integers(3, D + 1))
+        d_ = d or int(r.integers(least, D + 1))
         X = _inputs(r, m, d_)
         k = int(r.integers(2, C + 1))
         if r.random() < 0.7:
@@ -244,13 +244,13 @@ def shuffle(it, r):
     return dict(it, X=it["X"][:, r.permutation(it["X"].shape[1])], y=r.permutation(it["k"])[it["y"]])
 
 
-def items(key, B, n, q, mix, bank=None, part=0, fams=TRAIN_FAM):
+def items(key, B, n, q, mix, bank=None, part=0, fams=TRAIN_FAM, least=3):
     """``mix``: share of real tables. Problem i depends on (key, i) only."""
     out = []
     for i in range(B):
         k = ("episode", *key, i)
         r = S.rng(*k, "names")
-        out.append(shuffle(bank.draw(k, n, q, part) if r.random() < mix else synth(k, n, q, fams), r))
+        out.append(shuffle(bank.draw(k, n, q, part, least=least) if r.random() < mix else synth(k, n, q, fams, least=least), r))
     return out
 
 

@@ -1,6 +1,7 @@
 """F6 / addendum 6: does the learner choose an action because of what becomes possible later? Paired problems, fixed budget, frozen continuations.
 
-Arms: full = returns after the frozen policy has finished; myopic = judged at once; noclue = the sign is missing; shuffled = returns of other actions; random = untrained parameters."""
+Arms: full = returns after the frozen policy has finished; myopic = judged at once; noclue = the sign is missing; shuffled = returns of other actions. These
+learn first to read arbitrary evidence (random investigations, no plan shown) and then to investigate; scratch = everything at once from the start."""
 import time
 
 import numpy as np
@@ -9,8 +10,9 @@ import torch
 from swm2.investigation import decide as D
 from swm2.investigation import meta as M
 
-ARMS = {"full": {}, "myopic": dict(horizon=0), "noclue": {}, "shuffled": dict(shuffle=True)}
-SIZE = dict(d=96, blocks=2, depth=2, slots=8)
+W = dict(warm=1500, wide=384)
+ARMS = {"full": W, "myopic": dict(horizon=0, **W), "noclue": W, "shuffled": dict(shuffle=True, **W), "scratch": {}}
+SIZE = dict(d=64, blocks=2, depth=2, slots=6)                                                  # (scratch seed 0 ran at d=96, slots=8)
 
 
 def fixed(plan):
@@ -58,7 +60,7 @@ def report(net, clue=True, seed=0, B=600):
     return out
 
 
-def run(arm, seed, rounds=400, minutes=14):
+def run(arm, seed, rounds=250, minutes=16):
     clue = arm != "noclue"
     torch.manual_seed(seed)
     net = D.Policy(D.Twins.FT, D.Twins.FA, answers=4, **SIZE)

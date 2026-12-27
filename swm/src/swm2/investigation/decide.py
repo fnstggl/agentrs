@@ -204,7 +204,8 @@ class Pilots:
         return self.over
 
     def loss(self, net=None):
-        return self.t["loss"][self.ix, self.mask].astype(float)
+        """Log loss minus that of the class shares, so 0 = nothing bought."""
+        return (self.t["loss"][self.ix, self.mask] - self.t["loss"][self.ix, 0]).astype(float)
 
     def kinds(self, a):
         return np.where(a < self.G, 0, np.where(a < 2 * self.G, 1, 2))
@@ -250,23 +251,43 @@ def branches(net, env, horizon, answer=None):
     return R, len(i)
 
 
-def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, seed=0, shuffle=False, minutes=None, log=None, warm=0):
-    """``make(r, B)`` -> environment. One round: collect histories with the current policy, freeze it, label by branching, fit. Returns the record of training."""
+def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, seed=0, shuffle=False, minutes=None, log=None, thin=1.0, warm=0, wide=512):
+    """``make(r, B)`` -> environment. ``thin``: share of the decision points that are labelled by branching (chosen at random). ``warm``: steps in which only the reading of evidence is learned, on histories of ``wide`` random investigations
+    (no plan is shown, nothing is imitated); afterwards such histories stay in the mixture. One round: collect histories with the current policy, freeze it, label by branching, fit. Returns the record of training."""
     torch.manual_seed(seed)
     o = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=1e-3)
     hist, sims, t0 = [], 0, time.time()
     total = rounds * inner
+
+    def anything(r, B):
+        """Loss of the answer after random investigations of random length (the last action is always 'stop'-free, so evidence is rich)."""
+        env = make(r, B)
+        for _ in range(int(r.integers(1, env.BUDGET + 1))):
+            am = env.view()[3] & (env.perm != env.A - 1)
+            env.step(np.where(am.any(1), pick(np.zeros(am.shape), am, r.random(B), 0.0, False), (env.perm == env.A - 1).argmax(1)))
+        return F.nll_loss(net(*map(torch.as_tensor, env.view()))[2], torch.as_tensor(env.y))
+    for k in range(warm):
+        l = anything(np.random.default_rng([seed, 10 ** 6 + k]), wide)
+        for g in o.param_groups:
+            g["lr"] = lr * min(1, (k + 1) / 50)
+        o.zero_grad()
+        l.backward()
+        torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+        o.step()
+        if log and k % 200 == 199:
+            print("reading", k + 1, round(float(l.detach()), 4), round(time.time() - t0), "s", flush=True)
     for k in range(rounds):
         r = np.random.default_rng([seed, k])
         frozen = copy.deepcopy(net).eval()
         env = make(r, B)
         data, eps = [], max(0.1, 1 - 2 * k / rounds)
         while not env.done().all():                                                           # histories of the current policy, with some exploration
-            live = np.flatnonzero(~env.done())
-            e = env.clone(live)
-            R, n = branches(frozen, e, horizon)
-            sims += n
-            data.append((e.view(), R, None))
+            live = np.flatnonzero(~env.done() & (r.random(env.B) < thin))
+            if len(live):
+                e = env.clone(live)
+                R, n = branches(frozen, e, horizon)
+                sims += n
+                data.append((e.view(), R, None))
             _, pi, am = ask(frozen, env)
             env.step(pick(pi, am, r.random(env.B), eps, False))
         final = None
@@ -292,6 +313,8 @@ def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, s
             if final:
                 la = net(*map(torch.as_tensor, final[0]))[2]
                 loss = loss + F.nll_loss(la, torch.as_tensor(final[1]))
+                if warm:
+                    loss = loss + anything(np.random.default_rng([seed, 2 * 10 ** 6 + k * inner + s]), wide // 2)
             for g in o.param_groups:
                 g["lr"] = lr * min(1, (k * inner + s + 1) / 20) * (1 - 0.9 * (k * inner + s) / total)
             o.zero_grad()
