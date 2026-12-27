@@ -6,6 +6,7 @@ judged on pool ``develop``, on the very problems, start weights and minibatches 
 RULES, fixed before the run (home): DECAY EXPLAINS IT if the best fixed rule with decay (chosen on near) wins back more than half of the lead that written functions (48_writeblind, never saw any)
 have over the searched rule: interval of (lead won back minus half of the lead) above 0, crossed over researchers and blocks of problems; NOT if below 0; else open.
 python decay.py            python decay.py search    (afterwards: a search over all 15 numbers, the opponent of the third look)"""
+import contextlib
 import json
 import os
 import sys
@@ -51,13 +52,20 @@ class Terms:
         return torch.cat([x[..., :12], x[..., 12:] * f[..., 2:3]], -1), h                    # feature 2: is this tensor a weight matrix
 
 
-def losses(rules, cond, pool, name):
+@contextlib.contextmanager
+def terms():
+    """Inside, the numbers after the first twelve are strengths of the three terms, not weights of a written function."""
     usual, F.apply_written = F.apply_written, added
     try:
-        z = torch.stack([torch.cat([z, torch.tensor([a, b, c])]) for _, z, a, b, c in rules]).cuda()
-        return np.concatenate([judged(Terms(x), cond, pool, ["common"] * len(x), B, name) for x in z.split(AT_ONCE)])
+        yield
     finally:
         F.apply_written = usual
+
+
+def losses(rules, cond, pool, name):
+    z = torch.stack([torch.cat([z, torch.tensor([a, b, c])]) for _, z, a, b, c in rules]).cuda()
+    with terms():
+        return np.concatenate([judged(Terms(x), cond, pool, ["common"] * len(x), B, name) for x in z.split(AT_ONCE)])
 
 
 def read(rows, near, dev, others):

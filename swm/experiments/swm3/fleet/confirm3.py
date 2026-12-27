@@ -26,16 +26,18 @@ from confirm import Refused, digest, need, same, sealed  # noqa: F401
 from confirm2 import CONDITIONS, SETS, plain
 
 MARGIN, UNITS, EACH, BANK, SEEDS, GRID = V.MARGIN, 64, 480, "bank_third", list(range(4000, 4064)), V.GRID
-FILES = ("confirm3.py", "confirm2.py", "confirm.py", "learn.py", "why.py")
+FILES = ("confirm3.py", "confirm2.py", "confirm.py", "learn.py", "why.py", "decay.py")
 WHO = {"writes, sees": (True, 47), "writes, never saw any": (False, 47), "12 numbers, sees": (True, 12)}                  # sight, numbers written per tensor
 ONE = "one factor, never saw any"
-ARMS = (*WHO, ONE, "searched rule")
+RULE = "best fixed rule, 15 numbers"                                                          # the 12 and three more terms that practice pointed to (ledger G24): gradient, relative and plain decay
+ARMS = (*WHO, ONE, "searched rule", RULE)
 TUNER, NEAR = "48_writeblind", "59c2efb4b76b4a1c"                                                    # who picks the constant factors, and on which problems
+RULE15 = "RULE15DIGEST"
 FACTORS, TUNERS, TUNE = (0.06, 0.1, 0.18, 0.3, 0.55, 1.0, 1.8, 3.0), 16, 32         # factors tried, researchers (seeds 0-15) and problems per setting (pool ``near``) that pick one
 BATCH, CHALLENGE = 8, 2                                                                      # units judged at a time; batches that are done again
 UPDATES = UNITS * (EACH // 6) * (len(ARMS) + len(GRID)) * sum(t + 16 for x in SETS.values() for _, t in x)
 # the claims, in fixed order: (condition, whose loss, minus whose). Five chances, so every interval of a claim covers 99%
-CLAIMS = {"home: writing against 12 numbers": ("home", "12 numbers, sees", "writes, sees"), "home: writing against the searched rule": ("home", "searched rule", "writes, sees"),
+CLAIMS = {"home: writing against 12 numbers": ("home", "12 numbers, sees", "writes, sees"), "home: writing against the best fixed rule": ("home", RULE, "writes, sees"),
           "changed: writing against 12 numbers": ("changed", "12 numbers, sees", "writes, sees"), "other: writing against 12 numbers": ("other", "12 numbers, sees", "writes, sees"),
           "changed: seeing against the sightless one with its best constant factor": ("changed", ONE, "writes, sees")}
 
@@ -114,14 +116,14 @@ def check_manifest(m):
     need(all(x[k] == v for x in parts for k, v in V.RECIPE.items()), "another recipe than registered")
     need(all((x["sees"], x["write"]) == WHO[k] for k, x in m["who"].items()), "a researcher has another part than its name says")
     need(len({x["checkpoint"] for x in parts}) == len({x["tag"] for x in parts}) == 3 and len({(x["made_by"], x["target_steps"]) for x in parts}) == 1, "the same researchers twice, or practised differently")
-    need(sealed(m.get("rules")) == V.RULES, "other fixed rules than registered")
+    need(sealed(m.get("rules")) == V.RULES and sealed(m.get("rule15")) == RULE15, "other fixed rules than registered")
     k = m.get("bank") or {}
     need(k.get("kind") == BANK and k.get("units") == UNITS and k.get("each") == EACH and all(k.get(x) for x in ("digest", "plan", "origins", "tables and kinds")), "bank missing or not the registered one")
     f = m.get("factors") or {}
     need(f == picks(m.get("tuning") or {}), "other constant factors than the numbers behind them pick")
     need(TUNER not in {x["tag"] for x in parts}, "factors picked on the registered researchers")
     need(m["tuning"]["engine"] == m["engine"] and m["tuning"]["code"] == m["files"], "factors picked under other code than the look")
-    need(all(len(x["rows"]) == UNITS == len(set(x["rows"])) for x in parts) and set(m.get("fixed") or {}) == {"searched rule", *(f"grid {x}" for x in GRID)}, "weights or fixed rules are not bound one by one")
+    need(all(len(x["rows"]) == UNITS == len(set(x["rows"])) for x in parts) and set(m.get("fixed") or {}) == {"searched rule", RULE, *(f"grid {x}" for x in GRID)}, "weights or fixed rules are not bound one by one")
     need(set(m.get("files") or {}) == set(FILES) and m.get("engine"), "code not bound")
     need(m["conditions"] == plain(CONDITIONS) and m["sets"] == plain(SETS) and m["arms"] == list(ARMS) and m["grid"] == list(GRID) and m["claims"] == plain(CLAIMS), "other conditions, arms, step sizes or claims than registered")
 
@@ -157,7 +159,7 @@ def report(d, m, again):
     v = {k: x["verdict"] == "SUPPORTED" for k, x in out["claims"].items()}
     a, b, c, o, s = v.values()
     out["conclusion"] = ("NOT CONFIRMED: writing an update function is not shown to be better at home than 12 numbers" if not a else
-                         "WRITING IS BETTER AT HOME" + (" also than the searched rule" if b else ", not shown against the searched rule") +
+                         "WRITING IS BETTER AT HOME" + (" also than the best fixed rule" if b else ", not shown against the best fixed rule") +
                          ("; it carries over to both unfamiliar conditions" if c and o else f"; it carries over to the condition '{'changed' if c else 'other'}' only" if c or o else "; not shown to carry over to unfamiliar conditions") +
                          ("; in the changed condition seeing is worth more than one tuned number" if s else "; that seeing is worth more than one tuned number is not shown"))
     rest = [k for k, x in out["claims"].items() if x["verdict"] == "SUPPORTED" and not x["bad endings capped at the start"]["low"] > 0]
@@ -203,7 +205,7 @@ def constant(m):
     import torch
 
     from swm2.investigation import rule as R
-    return {"searched rule": torch.tensor(m["rules"]["searched rule"], dtype=torch.float32), **{f"grid {x}": R.inverse(lr=x, wd=1e-4).to(torch.float32) for x in GRID}}
+    return {"searched rule": torch.tensor(m["rules"]["searched rule"], dtype=torch.float32), RULE: torch.tensor(m["rule15"]["rule"], dtype=torch.float32), **{f"grid {x}": R.inverse(lr=x, wd=1e-4).to(torch.float32) for x in GRID}}
 
 
 def tune(fam, tag):
@@ -237,7 +239,7 @@ def freeze(name, fam, *tags):
     t = json.load(open(f"{RD.RUNS}/confirm3_factors_{fam}.json"))["tuning"]
     need(t["who"] == plain(part(t["who"]["tag"], fam, False)), "the researchers behind the factors are not those on disk")
     m = plain(dict(name=name, family=fam, who={k: part(t_, fam, WHO[k][0]) for k, t_ in zip(WHO, tags)}, weights="last", bank=BK.Bank(BANK, "cpu").about, units=UNITS, each=EACH, arms=ARMS, grid=GRID, conditions=CONDITIONS, sets=SETS, claims=CLAIMS,
-                   tuning=t, factors=picks(t), rules={"tuned AdamW": R.inverse(lr=o["adamw"], wd=1e-4).tolist(), "searched rule": list(o["universal"])}, tries=o["tries"], margin=MARGIN, engine=RD.SOURCE, files=code(), rows="only judging rows that are new"))
+                   tuning=t, factors=picks(t), rules={"tuned AdamW": R.inverse(lr=o["adamw"], wd=1e-4).tolist(), "searched rule": list(o["universal"])}, tries=o["tries"], rule15={k: json.load(open(f"{RD.RUNS}/fixed15.json"))[k] for k in ("rule", "tries")}, margin=MARGIN, engine=RD.SOURCE, files=code(), rows="only judging rows that are new"))
     from learn import mark
     m["fixed"] = {k: mark(x) for k, x in constant(m).items()}
     check_manifest(m)
@@ -266,6 +268,7 @@ class Look:
 
     def __init__(self, m):
         from swm2.fleet import banks as BK, engine as F, records as RD
+        from decay import Terms
         need(m["engine"] == RD.SOURCE and m["files"] == code(), "the code changed after freezing")
         self.m, self.P, self.arms, fam = m, BK.Bank(BANK), {}, m["family"]
         need(plain(self.P.about) == m["bank"], "other bank than frozen")
@@ -276,10 +279,11 @@ class Look:
             self.arms[k] = (x["sees"], th, lambda w, c=c, dark=None if x["sees"] else F.sight([False] * BATCH, c.nf, "cuda"): c.bind(w, dark))
         self.arms[ONE] = self.arms["writes, never saw any"]
         for k, z in constant(m).items():
-            self.arms[k] = (False, z.cuda()[None].expand(UNITS, -1), F.fixed)
+            self.arms[k] = (False, z.cuda()[None].expand(UNITS, -1), Terms if k == RULE else F.fixed)
 
     def __call__(self, cond, arm, i):
         """Batch ``i`` -> (losses, problems, what it is bound to)."""
+        from decay import terms
         from learn import mark
         from swm2.fleet import engine as F, recurse as RC
         from why import rate
@@ -287,7 +291,7 @@ class Look:
         w, usual = W[u], F.Targets
         F.Targets = tracing(F, log)
         try:
-            with rate(factor), heard(F, said) as listen:
+            with rate(factor), terms() if arm == RULE else contextlib.nullcontext(), heard(F, said) as listen:
                 l, ids = RC.evaluate(listen(who(w)), self.P, [("confirm3", x) for x in u], f"confirm3 {cond}", B=EACH // len(SETS[cond]), name="confirm3", raw=True, grid=SETS[cond])
         finally:
             F.Targets = usual

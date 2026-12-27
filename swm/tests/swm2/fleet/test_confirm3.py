@@ -13,12 +13,14 @@ sys.path.insert(0, HERE)
 import confirm3 as W  # noqa: E402
 
 RULES = {"tuned AdamW": [0.0] * 12, "searched rule": [0.1] * 12}
+FIFTEEN = {"rule": [0.2] * 15, "tries": 900}
 A, Z, B, O = "writes, sees", "12 numbers, sees", "writes, never saw any", W.ONE
 
 
 @pytest.fixture(autouse=True)
 def rules(monkeypatch):
     monkeypatch.setattr(W.V, "RULES", W.sealed(RULES))
+    monkeypatch.setattr(W, "RULE15", W.sealed(FIFTEEN))
 
 
 _k = np.random.default_rng(5).uniform(0.75, 0.9, (64, 8)).round(5)
@@ -35,12 +37,12 @@ def made(form, seeing, failed=0, seed=0, tuned=0.0, blown=0.0):
     t = dict(family="wide", who=dict(tag=W.TUNER, **W.V.RECIPE, seeds=list(range(64)), sees=False, write=47, checkpoint="d", rows=[f"d{u}" for u in range(64)], made_by="x", target_steps=5), pool=["near", W.NEAR], each=W.TUNE, code=dict.fromkeys(W.FILES, "f"), known=KNOWN,
              factors=W.FACTORS, conditions=W.CONDITIONS, sets=W.SETS, engine="e", loss={c: [[0.9 + 0.01 * abs(i - best[c]) + 0.001 * j for j in range(W.TUNERS)] for i in range(len(W.FACTORS))] for c in W.CONDITIONS})
     bank = {"kind": W.BANK, "digest": "d", "plan": W.same(ids), "origins": W.same(org), "tables and kinds": 22, "units": U, "each": E}
-    m = W.plain(dict(rules=RULES, bank=bank, files=dict.fromkeys(W.FILES, "f"), engine="e", who=who, arms=W.ARMS, grid=W.GRID, conditions=W.CONDITIONS, sets=W.SETS, claims=W.CLAIMS, tuning=t, factors=W.picks(W.plain(t)), fixed={k: "rule " + k for k in ("searched rule", *(f"grid {x}" for x in W.GRID))}))
+    m = W.plain(dict(rules=RULES, rule15=FIFTEEN, bank=bank, files=dict.fromkeys(W.FILES, "f"), engine="e", who=who, arms=W.ARMS, grid=W.GRID, conditions=W.CONDITIONS, sets=W.SETS, claims=W.CLAIMS, tuning=t, factors=W.picks(W.plain(t)), fixed={k: "rule " + k for k in ("searched rule", W.RULE, *(f"grid {x}" for x in W.GRID))}))
     loss, draws = {}, {}
     for c in W.CONDITIONS:
         base, unit = r.uniform(0.6, 0.95, (U, E)), lambda: r.normal(0, 0.006, (U, 1))
         n = lambda x: (base + x + unit() + r.normal(0, 0.03, (U, E))).round(5)
-        loss[c] = {A: n(0), Z: n(form[c]), B: n(seeing[c]), "searched rule": n(form[c] + 0.012), **{f"grid {x}": n(0.05) for x in W.GRID}}
+        loss[c] = {A: n(0), Z: n(form[c]), B: n(seeing[c]), "searched rule": n(form[c] + 0.022), W.RULE: n(form[c] + 0.012), **{f"grid {x}": n(0.05) for x in W.GRID}}
         if blown:
             loss[c][B] = np.where(r.random((U, E)) < blown, 1.5, loss[c][A] + r.normal(0, 0.001, (U, E))).round(5)
             loss[c][A] = np.where(loss[c][B] == 1.5, 1.2, loss[c][A]).round(5)
