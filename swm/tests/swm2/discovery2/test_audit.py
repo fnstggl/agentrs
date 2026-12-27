@@ -91,7 +91,10 @@ def test_full_mode_repeats_the_measurement(desk, monkeypatch):
     monkeypatch.setattr(B, "matrix", lambda **k: {"caught": 1, "of": 1, "false": 0, "healthy tests": 1, "hit": {"q": [True, 1]}, "false alarms": {}})
     o = A.run(True, contract=desk)
     assert o["exit"] == 0 and o["reproduction"]["X1.a"]["same"]
-    monkeypatch.setattr(B, "_toy", lambda x=1: {"rows": [{"id": ["train", "lotka", 1], "mark": "m", "seed": x + 1e-3}]})
+    def _toy(x=1):                                                                           # the same function by name, other numbers
+        return {"rows": [{"id": ["train", "lotka", 1], "mark": "m", "seed": x + 1e-3}]}
+    _toy.__module__ = B.__name__
+    monkeypatch.setattr(B, "_toy", _toy)
     assert A.run(True, contract=desk)["exit"] == 3
     monkeypatch.setattr(B, "matrix", lambda **k: {"caught": 0, "of": 1, "false": 0, "healthy tests": 1, "hit": {"q": [False, 1]}, "false alarms": {}})
     desk["repeat"] = []
