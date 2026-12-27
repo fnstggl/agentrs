@@ -2,7 +2,7 @@
 
 Written by `experiments/swm3/handoff/registry.py` from `runs/`. Do not edit by hand.
 
-148 finished jobs, 4 failed attempts, 45 versions of the code.
+164 finished jobs, 4 failed attempts, 49 versions of the code.
 
 ## inventor
 
@@ -115,6 +115,10 @@ memory of discovered computations in new combinations (WS7)
 | remembering.1006 | 2088 | 6fdb7d03 |
 | remembering.1007 | 1620 | 6fdb7d03 |
 | remembering.1008 | 1301 | 6fdb7d03 |
+| remembering.1009 | 1801 | 6fdb7d03 |
+| remembering.1010 | 1652 | 6fdb7d03 |
+| remembering.1011 | 1474 | 6fdb7d03 |
+| remembering.1012 | 1211 | 6fdb7d03 |
 
 ## scouting
 
@@ -134,6 +138,20 @@ delayed value of inner computations (WS5)
 | scouting.stock.2 | 88 | 554c2df7 |
 | scouting.full.0 **failed** | 505+ | log_g5.txt |
 
+## climbing
+
+improvers whose discoveries are the next improver's tools (WS7, 9)
+
+| job | seconds | code |
+|---|---|---|
+| climbing.0 | 2553 | 66282c78 |
+| climbing.1 | 1236 | 6fdb7d03 |
+| climbing.1001 | 2484 | ec088989 |
+| climbing.1002 | 2365 | ec088989 |
+| climbing.1003 | 2675 | ec088989 |
+| climbing.1004 | 3126 | ec088989 |
+| climbing.1005 | 2501 | ec088989 |
+
 ## trees
 
 measured outcomes of real purchases of inputs
@@ -148,18 +166,6 @@ measured outcomes of real purchases of inputs
 | trees.main.gated.0.train.1 | 588 | 31be17c6 |
 | trees.main.gated.0.train.2 | 581 | 31be17c6 |
 
-## climbing
-
-improvers whose discoveries are the next improver's tools (WS7, 9)
-
-| job | seconds | code |
-|---|---|---|
-| climbing.0 | 2553 | 66282c78 |
-| climbing.1 | 1236 | 6fdb7d03 |
-| climbing.1001 | 2484 | ec088989 |
-| climbing.1002 | 2365 | ec088989 |
-| climbing.1003 | 2675 | ec088989 |
-
 ## crossing
 
 judge trained in one domain, used in another (WS8)
@@ -170,7 +176,21 @@ judge trained in one domain, used in another (WS8)
 | crossing.run.0 | 2300 | 32eb22bc |
 | crossing.run.1 | 3419 | a108d3f9 |
 | crossing.run.2 | 3446 | a108d3f9 |
+| crossing.run.3 | 3094 | a108d3f9 |
 | crossing.transplants.0 | 264 | 98c6d50e |
+
+## procedures
+
+improvers that edit their own search settings and learn from the outcomes (WS6, 9)
+
+| job | seconds | code |
+|---|---|---|
+| procedures.0 | 1666 | ee46574e |
+| procedures.1001 | 2144 | 2eba284d |
+| procedures.1002 | 1975 | 2eba284d |
+| procedures.1003 | 2652 | 2eba284d |
+| procedures.1004 | 2152 | 2eba284d |
+| procedures.0 | 591 | d11b12ad |
 
 ## recursion
 
@@ -207,6 +227,17 @@ judge of new computations from few rows (WS4, 6)
 | building.store.0 | 1789 | 077047f3 |
 | building.strong.0 | 346 | 106da934 |
 
+## buy
+
+policies for real purchases with delayed value (WS5)
+
+| job | seconds | code |
+|---|---|---|
+| buy.full.0 | 1359 | 4f09992a |
+| buy.hopeful.0 | 1115 | 4f09992a |
+| buy.myopic.0 | 352 | 7c819041 |
+| buy.shuffled.0 | 1021 | 7c819041 |
+
 ## lr
 
 learning rates of the investigator
@@ -218,16 +249,16 @@ learning rates of the investigator
 | lr.gated.0.002 | 495 | not reco |
 | lr.gated.0.004 | 488 | not reco |
 
-## procedures
+## tune
 
-improvers that edit their own search settings and learn from the outcomes (WS6, 9)
+no purpose recorded
 
 | job | seconds | code |
 |---|---|---|
-| procedures.0 | 1666 | ee46574e |
-| procedures.1001 | 2144 | 2eba284d |
-| procedures.1002 | 1975 | 2eba284d |
-| procedures.0 | 591 | d11b12ad |
+| tune.mech.8 | 219 | 5b5d15d0 |
+| tune.tables.128 | 409 | 2eba284d |
+| tune.tables.32 | 287 | 2eba284d |
+| tune.tables.8 | 221 | 2c26697e |
 
 ## sequences
 
@@ -239,16 +270,6 @@ programs with state for sequences (V9)
 | sequences.opponents.0 | 57 | e115f621 |
 | sequences.tune | 26 | e115f621 |
 
-## tune
-
-no purpose recorded
-
-| job | seconds | code |
-|---|---|---|
-| tune.tables.128 | 409 | 2eba284d |
-| tune.tables.32 | 287 | 2eba284d |
-| tune.tables.8 | 221 | 2c26697e |
-
 ## doubting
 
 rejecting a memory that does not apply (WS4)
@@ -258,6 +279,15 @@ rejecting a memory that does not apply (WS4)
 | doubting.0 | 775 | 31aaa207 |
 | doubting.1 | 825 | 31aaa207 |
 | doubting.0 **failed** | 0+ | log_crew1.txt |
+
+## forming
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| forming.flat.0 | 697 | b5b36a6c |
+| forming.run.0 | 2968 | b5b36a6c |
 
 ## main
 
