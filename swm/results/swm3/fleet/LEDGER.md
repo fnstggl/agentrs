@@ -239,6 +239,17 @@ C. *A lost skill.* The evolved editor has become a worse editor in form, not in 
 
 **Edits of 64 steps, editors as units (`own_kind.py`, finished 17:02 UTC, 8 editors per recipe, 8 weak and 8 able improvers).** Better than tuned AdamW: narrow practice -0.0023 [-0.0046, 0.0000], broad practice -0.0008 [-0.0036, +0.0020]; broad minus narrow +0.0015 [-0.0018, +0.0048]. Able improvers gain +0.0027 from AdamW at 0.001 and +0.0009 to +0.0014 from the prepared editors. With 16 steps (above) the differences were 0.0000 to 0.0009. **Our prepared editors have no advantage over a fixed rule at improving improvers, at either length.** A lineage in which the live editor beats all fixed rules as improver is therefore not to be expected with either recipe; the registered recursion test goes ahead as a test that can come out against us, not because we expect it to succeed.
 
+**Reading of `scale.py` (17:37 UTC, 16 lineages, 16 steps, five constant factors on all step sizes of either editor, factor picked on the other half of the lineages).**
+
+| Recipient, outcome | Frozen editor: best factor, gain | Evolved editor: best factor, gain | Evolved minus frozen, each with its factor | Rule that holds |
+|---|---|---|---|---|
+| I1, as improver | 0.1 or 3: -0.0011 [-0.0037, 0.0016] | 0.3 or 1: -0.0002 [-0.0031, 0.0027] | +0.0008 [-0.0018, 0.0035] | none |
+| I2, as improver | 0.1 or 0.3: -0.0003 [-0.0018, 0.0012] | 0.1 or 0.3: -0.0018 [-0.0045, 0.0008] | -0.0015 [-0.0047, 0.0016] | **B, nothing left** |
+| I1, as trainer of networks | 3: +0.0143 [0.0074, 0.0212] | 3: +0.0139 [0.0074, 0.0204] | -0.0004 [-0.0070, 0.0062] | none |
+| I2, as trainer of networks | 3: +0.0165 [0.0116, 0.0215] | 1: +0.0130 [0.0049, 0.0211] | -0.0035 [-0.0109, 0.0038] | none |
+
+*As improver* there is nothing left to gain on I2 with 16 steps, at any step size and from either editor (B); on I1 the same is likely but not shown. A needs an equality that these intervals are too wide for, C and D are not shown. *As trainers of networks* the descendants still have much to gain, and three times the ancestor's step size gets it. What generations of evolution brought in this outcome is no more than a better step size: with its best constant factor the frozen ancestor does as well. **Consequence for the registered test:** it needs the fixed rule searched for this second outcome as an opponent (it is there: lineSN, practisedN, searchedN), and the first outcome can hardly show a lead.
+
 ## G21. Sight was never needed in practice: a test with varied practice (written 2026-12-27 17:05 UTC, before the runs)
 
 **Occasion.** The first explanation run was stopped after two conditions because review R000015 found faults in its ablations (F44, F45). What it had finished, on common draws within a condition, 64 pairs of r1, four settings: in the changed condition seeing is worth +0.0126 [0.0076, 0.0175] as practised, but against a sightless researcher whose step size is multiplied by one constant (0.3, picked on other problems) **-0.0117 [-0.0149, -0.0085]**. The worth of seeing there is thus no more than a partial correction of a wrong step size, and one number does it better. This limits what r2 means. The corrected run (below) replaces these numbers.
