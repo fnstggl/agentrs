@@ -95,18 +95,28 @@ class Filters(nn.Module):
     are computed row by row; its score is the evidence for the best of them. Layout of the network: Claude. What it knows about a memory: learned from tasks or examples the learner
     makes from that memory."""
 
-    def __init__(self, heads, rank=96, hid=48, top=3):
+    def __init__(self, heads, rank=96, hid=48, top=3, lead=64):
+        """``lead``: the first functions also serve alone, with weights of their own, for a cheap first look at everything."""
         super().__init__()
-        self.cfg = dict(heads=heads, rank=rank, hid=hid, top=top)
+        lead = min(lead, rank)
+        self.cfg, self.lead = dict(heads=heads, rank=rank, hid=hid, top=top, lead=lead), lead
+        self.V = nn.Parameter(torch.randn(heads, lead) / math.sqrt(lead))
         self.kind, self.top = "filters", top
         self.one = nn.ModuleList(nn.Sequential(nn.Linear(1, hid), nn.GELU(), nn.Linear(hid, hid), nn.GELU(), nn.Linear(hid, rank)) for _ in range(3))
         self.W = nn.Parameter(torch.randn(heads, rank) / math.sqrt(rank))
         self.b, self.t = nn.Parameter(torch.zeros(heads)), nn.Parameter(torch.zeros(()))
 
     def values(self, z, x, y):
-        """[..., rows] each -> value of every head [..., rows, heads]"""
+        """[..., rows] each -> value of every head [..., rows, heads], from all functions and from the leading ones"""
         a, b, c = [g(v[..., None]) for g, v in zip(self.one, (z, x, y))]
-        return (a * b * c) @ self.W.T
+        f = a * b * c
+        return f @ self.W.T, f[..., :self.lead] @ self.V.T
+
+    def tables(self, points=1025):
+        """The learned functions on a fine grid: functions of one quantity need not be computed again for every value."""
+        with torch.no_grad():
+            g = torch.linspace(-4, 4, points)[:, None]
+            return [f(g) for f in self.one]
 
     def forward(self, f):
         I, X, e = f[:, 0, :, 0], f[0, :, :, 1], f[0, 0, :, 2]
@@ -147,15 +157,17 @@ def distil(net, library, steps, seed=0, lr=3e-3, rows=384):
             a.insert(slot, z)
             Y_.append(U.swift(library[k], a, rows))
         y = torch.as_tensor(np.stack(Y_, 1))
-        p = net.values(torch.as_tensor(z), torch.as_tensor(X[0]), torch.as_tensor(X[1]))
-        q = p - p.mean(0)
-        loss = (1 - (q * y).mean(0) ** 2 / ((q ** 2).mean(0) * (y ** 2).mean(0) + 1e-6)).mean() + 0.01 * (torch.log((q ** 2).mean(0) + 1e-6) ** 2).mean()
+        loss, part = 0.0, []
+        for p in net.values(torch.as_tensor(z), torch.as_tensor(X[0]), torch.as_tensor(X[1])):
+            q = p - p.mean(0)
+            part.append((1 - (q * y).mean(0) ** 2 / ((q ** 2).mean(0) * (y ** 2).mean(0) + 1e-6)).mean())
+            loss = loss + part[-1] + 0.01 * (torch.log((q ** 2).mean(0) + 1e-6) ** 2).mean()
         o.zero_grad(set_to_none=True)
         loss.backward()
         nn.utils.clip_grad_norm_(net.parameters(), 1.0)
         o.step()
-        hist.append(float(loss.detach()))
-    return [round(float(np.mean(hist[k:k + 50])), 3) for k in range(0, steps, max(50, steps // 10))]
+        hist.append([float(v.detach()) for v in part])
+    return [np.round(np.mean(hist[k:k + 50], 0), 3).tolist() for k in range(0, steps, max(50, steps // 10))]
 
 
 def exact(w, i, I, tasks_, chunk=20000):
@@ -183,6 +195,37 @@ def exact(w, i, I, tasks_, chunk=20000):
     return out
 
 
+def quick_outer(w, i, I, library=None, chunk=20000):
+    """``World.outer`` made as fast as I can for the conventional rivals: every pair is compared by its correlation with the residual after the straight line, and only the best use of every
+    inner computation gets the exact leave-one-out error. -> as ``World.outer``"""
+    n, X, lib, f = w.n, w.Z[i, :D, :w.n].astype(np.float32), w.library if library is None else library, np.float32
+    Q = np.linalg.qr(np.vstack([np.ones(n), w.Z[i, :w.m[i], :n]]).T)[0].astype(f)
+    e = (w.y - w.p)[i, :n]
+    e = (e - Q @ (Q.T @ e)).astype(f)
+    M_ = np.concatenate([Q, e[:, None]], 1)
+    best, what, J_ = np.full(len(I), -1.0), [None] * len(I), I[:, :n].astype(f)
+    for k, t in enumerate(lib):
+        a = U.size(t)[0]
+        rest = U.places(a - 1, D) if a > 1 else np.zeros((1, 0), int)
+        for slot in range(a):
+            per = max(1, chunk // len(rest))
+            for s0 in range(0, len(I), per):
+                J, args, q = J_[s0:s0 + per, None], [], 0
+                for v in range(a):
+                    args.append(np.broadcast_to(J if v == slot else X[rest[:, q]][None], (len(J), len(rest), n)))
+                    q += v != slot
+                C = U.swift(t, args, n).reshape(-1, n)
+                w.cost["candidates"] += len(C)
+                g = C @ M_
+                r = g[:, -1] ** 2 / np.maximum(n - (g[:, :-1] ** 2).sum(1), 0.02 * n)        # stored computations have unit variance on the rows
+                r = np.where((g[:, :-1] ** 2).sum(1) < 0.98 * n, r, 0).reshape(len(J), len(rest))
+                b = r.argmax(1)
+                v = r[np.arange(len(J)), b]
+                for u in np.flatnonzero(v > best[s0:s0 + per]):
+                    best[s0 + u], what[s0 + u] = v[u], (k, slot, rest[b[u]])
+    return best, what
+
+
 def allowed(library):
     """[places, heads]: a computation with one free argument is asked once per input, not once per pair of inputs."""
     two = np.array([U.size(library[k])[0] < 3 for k, _ in heads(library)])
@@ -190,33 +233,101 @@ def allowed(library):
     return first[:, None] | ~two[None]
 
 
-def propose(net, w, i, I, many=1024, wide=3072, part=512):
-    """The filters look at every pair (matrix products only) and name the ``many`` most promising ones. -> (inner numbers, places, heads)"""
-    f, ok = rows(w, i, I[:1]), torch.as_tensor(allowed(w.library))
-    X, e, n = f[0, :, :, 1], f[0, 0, :, 2], w.n
-    Q, _ = torch.linalg.qr(torch.cat([torch.ones(1, n), X]).T)
-    e = e - Q @ (Q.T @ e)
+def propose(net, w, i, I, many=512, wide=2048, share=8, least=192, part=256):
+    """The filters look at every pair (matrix products only) and name the ``many`` most promising ones: a first look at everything with the leading functions, then all functions on the
+    best 1/``share`` of the inner computations, then the correlation of the ``wide`` best imitated pairs row by row. -> (inner numbers, places, heads)"""
+    X, ok, n = np.clip(w.Z[i, :D, :w.n], -4, 4).astype(np.float32), torch.as_tensor(allowed(w.library)), w.n
+    e = (w.y - w.p)[i, :n].astype(np.float32)
+    t0, t1, t2 = net.tables()
+    grid = lambda v: torch.as_tensor(np.rint((np.clip(v, -4, 4) + 4) * ((len(t0) - 1) / 8)).astype(np.int64))
     with torch.no_grad():
-        B, G = net.one[1](X[..., None]), net.one[2](X[..., None])
-        P = (B[[a for a, _ in PLACES]] * G[[b for _, b in PLACES]]).permute(2, 1, 0)         # [R, n, places]
+        X, e = torch.as_tensor(X), torch.as_tensor(e / (e.std() + 1e-9))
+        Q, _ = torch.linalg.qr(torch.cat([torch.ones(1, n), X]).T)
+        e = e - Q @ (Q.T @ e)
+        x = grid(X.numpy())
+        U_ = t1[x][[a for a, _ in PLACES]] * t2[x][[b for _, b in PLACES]]                   # [places, n, functions]
+        P = U_.permute(2, 1, 0).contiguous()
+        z = grid(I[:, :n])
+        te = t0.T.contiguous()
+
+        def look(ix, W, R):
+            """[inner, places, heads] covariance of the residual with every imitated pair"""
+            A = te[:R][:, z[ix].flatten()].view(R, len(ix), n) * e
+            return (torch.bmm(A, P[:R]).view(R, -1).T @ W.T).abs_().view(len(ix), *ok.shape).masked_fill_(~ok, -1.0)
+        keep = max(least, len(I) // share)
+        every = torch.arange(len(I))
+        if net.lead < net.W.shape[1] and keep < len(I):
+            s = torch.cat([look(c, net.V, net.lead).flatten(1).amax(1) for c in every.split(part)])
+            every = s.topk(keep).indices
         best, where = [], []
-        for s0 in range(0, len(I), part):
-            z = torch.as_tensor(np.clip(I[s0:s0 + part, :n], -4, 4), dtype=torch.float32)
-            A = net.one[0](z[..., None])
-            T = (torch.bmm((A * e[None, :, None]).permute(2, 0, 1), P).permute(1, 2, 0) @ net.W.T).abs()
-            T = torch.where(ok[None], T, T.new_tensor(-1.0)).flatten()
-            v, ix = T.topk(min(wide * part // max(len(I), part) + 1, len(T)))
-            best.append(v), where.append(ix + s0 * ok.numel())
-        ix = torch.cat(where)
+        for c in every.split(part):
+            v, ix = look(c, net.W, net.W.shape[1]).flatten().topk(min(wide * len(c) // len(every) + 1, len(c) * ok.numel()))
+            best.append(v), where.append(c[ix // ok.numel()] * ok.numel() + ix % ok.numel())
+        ix = torch.cat(where)[torch.cat(best).argsort(descending=True)[:wide]]
         q, p, c = ix % ok.shape[1], ix // ok.shape[1] % ok.shape[0], ix // ok.numel()
-        z = torch.as_tensor(np.clip(I[:, :n], -4, 4), dtype=torch.float32)
-        A, corr = net.one[0](z[..., None]), []
-        for u in torch.arange(len(ix)).split(4096):                                          # the correlation of the imitated pair, row by row
-            v = torch.einsum("mnr,mnr,mr->mn", A[c[u]], P.permute(2, 1, 0)[p[u]], net.W[q[u]])
-            v = v - (v @ Q) @ Q.T
-            corr.append((v @ e).abs() / (v.norm(dim=-1) * e.norm() + 1e-6))
-        o = torch.cat(corr).argsort(descending=True)[:many]
+        v = []
+        for u in torch.arange(len(ix)).split(128):                                           # small pieces stay in the cache
+            f = t0.index_select(0, z[c[u]].flatten()).view(len(u), n, -1).mul_(U_[p[u]])
+            v.append(torch.bmm(f, net.W[q[u]][:, :, None])[..., 0])
+        v = torch.cat(v)
+        v = v - (v @ Q) @ Q.T
+        o = ((v @ e).abs() / (v.norm(dim=-1) * e.norm() + 1e-6)).argsort(descending=True)[:many]
     return c[o].numpy(), p[o].numpy(), q[o].numpy()
+
+
+def table(t, slot, X, grid, weight):
+    """A stored computation as a function of ONE argument, for every place of the others and every row, tabulated on a grid. Inner values are standardised over the rows and a standard
+    normal argument instead of over the actual candidate, which is the only approximation besides the grid. -> [places, rows, grid]"""
+    a, G = U.size(t)[0], len(grid)
+    rest = U.places(a - 1, D) if a > 1 else np.zeros((1, 0), int)
+    n, args, q = X.shape[1], [], 0
+    for v in range(a):
+        args.append(np.broadcast_to(grid, (len(rest), n, G)) if v == slot else np.broadcast_to(X[rest[:, q]][..., None], (len(rest), n, G)))
+        q += v != slot
+
+    def f(u):
+        if isinstance(u, int):
+            return args[u]
+        x = f(u[1])
+        c = U.V.compute(u[0], x, x if u[0] in U.UNARY else f(u[2]))
+        c = c - np.einsum("png,g->p", c, weight)[:, None, None] / n
+        s = np.sqrt(np.einsum("png,png,g->p", c, c, weight) / n)[:, None, None]
+        return np.clip(np.where(s < 1e-6, 0, c / np.maximum(s, 1e-6)), -6, 6).astype(np.float32)
+    return f(t)
+
+
+def tabled(w, i, I, many=512, points=65, wide=4096, block=512):
+    """Conventional and without any practice: every pair is judged by looking up its values in ``table`` and adding them up. -> (inner numbers, places, heads) of the best ones after their
+    correlation has been computed from the tables as well."""
+    n, ok, H = w.n, allowed(w.library), heads(w.library)
+    grid = np.linspace(-4, 4, points).astype(np.float32)
+    weight = np.exp(-grid ** 2 / 2)
+    weight /= weight.sum()
+    X = w.Z[i, :D, :n].astype(np.float32)
+    Q = np.linalg.qr(np.vstack([np.ones(n), X]).T)[0].astype(np.float32)
+    e = (w.y - w.p)[i, :n].astype(np.float32)
+    e = e - Q @ (Q.T @ e)
+    tabs, who = [], []
+    for q, (k, slot) in enumerate(H):
+        tabs.append(table(w.library[k], slot, X, grid, weight.astype(np.float32)))
+        who.append(np.stack([np.flatnonzero(ok[:, q]), np.full(ok[:, q].sum(), q)], 1))
+    T, who = np.concatenate(tabs), np.concatenate(who)                                       # [uses, rows, grid]
+    z = np.rint((np.clip(I[:, :n], -4, 4) + 4) * ((points - 1) / 8)).astype(np.int64)
+    from scipy import sparse
+    S_ = sparse.csr_matrix((np.ones(z.size, np.float32), (z + np.arange(n) * points).ravel(), np.arange(0, z.size + 1, n)), (len(z), n * points))
+    best, where = [], []
+    for u in range(0, len(T), block):
+        K_ = np.ascontiguousarray((T[u:u + block] * e[None, :, None]).reshape(-1, n * points).T)
+        s = np.abs(S_ @ K_)
+        ix = np.argpartition(s.ravel(), -min(wide, s.size))[-min(wide, s.size):]
+        best.append(s.ravel()[ix]), where.append(np.stack([ix // s.shape[1], ix % s.shape[1] + u], 1))
+    best, where = np.concatenate(best), np.concatenate(where)
+    where = where[np.argsort(-best)[:wide]]
+    v = T[where[:, 1][:, None], np.arange(n)[None], z[where[:, 0]]]
+    v = v - (v @ Q) @ Q.T
+    o = np.argsort(-np.abs(v @ e) / (np.linalg.norm(v, axis=1) + 1e-6), kind="stable")[:many]
+    c, g = where[o].T
+    return c, who[g, 0], who[g, 1]
 
 
 def random_pairs(seed=0):

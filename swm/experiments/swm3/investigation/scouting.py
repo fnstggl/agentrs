@@ -131,89 +131,78 @@ def named(w, I, ix, what, lib):
     return tuple(np.array(v) for v in zip(*out))
 
 
-def guided(net, w, I, many=512, repair=3):
-    """The filters name pairs, the exact error of the learner orders them, and the best few inner computations start a short alternating search."""
-    pr = K.propose(net, w, 0, I, many)
+def guided(propose, w, I, repair=3):
+    """``propose`` names pairs, the exact error of the learner orders them, and the best few inner computations start a short alternating search."""
+    pr = propose(w, I)
     v = K.exact(w, 0, I, pr)
     if not repair:
         return pr, v
-    start = list(dict.fromkeys(pr[0][np.argsort(-v)].tolist()))[:repair]
+    start = list(dict.fromkeys(pr[0][np.argsort(-v)[:256]].tolist()))[:repair]
     p2, v2 = alternate(w, I, np.inf, start=start)
     return tuple(np.r_[x, y] for x, y in zip(pr, p2)), np.r_[v, v2]
 
 
-def alone(seed=0, sizes=(16, 48, 96), n=48, count=24, steps=5000, rank=384, full=(24, 24, 8), kind="nest2", noise=0.2, least=0.2):
-    """One lasting memory that grows (mechanisms of the examination half of the stock), many tasks per size. The learner makes its memory searchable by practising on it alone; no task is
-    needed for that. Every arm proposes pairs, the learner's own exact error chooses among them, independent rows judge the choice.
-      filters    network trained from new weights on this memory, its best three proposals repaired by a short alternating search;   ``filters bare``: without the repair
-      grown      the network of the smaller memory with new heads and a third of the practice
-      other      filters of a memory with other computations (same number and shapes of heads), same repair: what is known must be about this memory
-      full       all pairs (the first ``full`` tasks of a size)
-    Conventional rivals, each for the CPU time that ``filters`` needed on the same task:
-      alternate          from random inner computations
-      screen             every outer computation on the inner ones in the order of their best single operation
-      screen alternate   alternating search from the inner computations in that order"""
-    out, t0, old = {}, time.time(), None
+def alone(seed=0, sizes=(16, 48, 96), n=48, count=16, steps=5000, rank=512, lead=128, many=4096, kind="nest2", noise=0.2, least=0.2):
+    """One lasting memory that grows (mechanisms of the examination half of the stock). How does a learner keep finding the right pair of stored computations for a new task? Every arm
+    proposes pairs, the learner's own exact error chooses among them, independent rows judge the choice.
+      full       all pairs, in the fastest form I could write
+      tables     every stored computation tabulated once per task on a grid of its inner argument (``scout.tabled``): conventional, no practice
+      filters    a network that has practised to imitate the stored computations (``scout.Filters``); ``other``: the same with the computations of another memory
+      tables bare, filters bare      without the short alternating search from their best three proposals
+    Rivals for the CPU time that the slower of ``tables`` and ``filters`` needed on the same task:
+      alternate, screen, screen alternate"""
+    out, t0 = {}, time.time()
     stock = P.pick(1, ("alone", seed), 10 ** 6)                                              # the whole examination half in the order of this seed
-    for size, nf in zip(sizes, full):
+    for size in sizes:
         lib, foreign, nets, meta = stock[:size], [], {}, {}
         for t in lib:                                                                        # the same number of arguments, another computation
             foreign.append(next(q for q in stock[max(sizes):] if U.size(q)[0] == U.size(t)[0] and q not in foreign))
-        for a in ("filters", "grown", "other"):
-            if a == "grown" and old is None:
-                continue
+        for a in ("filters", "other"):
             SV.breathe()
             torch.manual_seed(seed + 1000 * (a == "other"))
-            net, t = K.Filters(len(K.heads(lib)), rank=rank), time.process_time()
-            if a == "grown":
-                with torch.no_grad():
-                    net.one.load_state_dict(old.one.state_dict())
-                    net.W[:len(old.W)] = old.W
-            h = K.distil(net, foreign if a == "other" else lib, steps // 3 if a == "grown" else steps, seed)
+            net, t = K.Filters(len(K.heads(lib)), rank=rank, lead=lead), time.process_time()
+            h = K.distil(net, foreign if a == "other" else lib, steps, seed)
             meta[a], nets[a] = {"practice_cpu_s": round(time.process_time() - t, 1), "learning": h}, net.eval()
             torch.save({"state": net.state_dict(), "cfg": net.cfg}, f"{M.ART}/filters_{a}_{size}_{seed}.pt")
-        old = nets.get("grown", nets["filters"])
-        names = [*nets, "filters bare", "alternate", "screen", "screen alternate", "full"]
-        R = {a: {"gain": [], "own": [], "cost": [], "cpu_s": []} for a in names}
+        R = {}
 
         def note(a, w, I, f):
-            c0, t = w.cost["candidates"], time.process_time()
+            c0, t, r = w.cost["candidates"], time.process_time(), R.setdefault(a, {"gain": [], "own": [], "cost": [], "cpu_s": []})
             pairs, own = f()
-            R[a]["cpu_s"].append(round(time.process_time() - t, 4)), R[a]["cost"].append(int(w.cost["candidates"] - c0))
-            R[a]["own"].append(round(float(own.max()), 4)), R[a]["gain"].append(judge(w, I, pairs, own, lib, least))
+            r["cpu_s"].append(round(time.process_time() - t, 4)), r["cost"].append(int(w.cost["candidates"] - c0))
+            r["own"].append(round(float(own.max()), 4)), r["gain"].append(judge(w, I, pairs, own, lib, least))
+            return r["cpu_s"][-1]
 
-        def blocks(w, I, clock):
+        def blocks(w, I, clock=np.inf, ix=None):
             t, g, what, k = time.process_time(), np.zeros(0), [], 0
-            ix = np.argsort(-K.screen(w, 0, I), kind="stable")
+            ix = np.argsort(-K.quick_outer(w, 0, I, K.PRIMITIVES)[0], kind="stable") if ix is None else ix
+            step = len(ix) if clock == np.inf else 32
             while k < len(ix) and (k == 0 or time.process_time() - t < clock):
-                u, x = w.outer(0, I[ix[k:k + 32]])
-                g, what, k = np.r_[g, u], what + x, k + 32
-            return named(w, I, ix, what, lib), g
+                u, x = K.quick_outer(w, 0, I[ix[k:k + step]])
+                g, what, k = np.r_[g, u], what + x, k + step
+            j = np.argsort(-g)[:64]
+            pr = named(w, I, ix[j], [what[c] for c in j], lib)
+            return pr, K.exact(w, 0, I, pr)
 
         def climbs(w, I, clock):
             t = time.process_time()
-            ix = np.argsort(-K.screen(w, 0, I), kind="stable")
+            ix = np.argsort(-K.quick_outer(w, 0, I, K.PRIMITIVES)[0], kind="stable")
             return alternate(w, I, np.inf, clock=max(1e-6, clock - (time.process_time() - t)), start=ix)
+        by = {"tables": lambda w, I: K.tabled(w, 0, I, many, wide=4 * many), **{a: lambda w, I, net=net: K.propose(net, w, 0, I, many, wide=many) for a, net in nets.items()}}
         for q in range(count):
             w = Y.tasks(("alone", seed, size, q), 1, n, lib, kind, library=lib, noise=noise)
             I, _ = w.inner(0)
-            for a, net in nets.items():
-                note(a, w, I, lambda: guided(net, w, I))
-            clock = R["filters"]["cpu_s"][-1]
-            note("filters bare", w, I, lambda: guided(nets["filters"], w, I, repair=0))
+            clock = max(note("tables", w, I, lambda: guided(by["tables"], w, I)), note("filters", w, I, lambda: guided(by["filters"], w, I)))
+            for a in ("tables", "filters"):
+                note(a + " bare", w, I, lambda: guided(by[a], w, I, 0))
+            note("other", w, I, lambda: guided(by["other"], w, I))
             note("alternate", w, I, lambda: alternate(w, I, np.inf, seed, clock))
             note("screen", w, I, lambda: blocks(w, I, clock))
             note("screen alternate", w, I, lambda: climbs(w, I, clock))
-            if q < nf:
-                def everything():
-                    g, what = w.outer(0, I)
-                    j = int(np.argmax(g))
-                    return named(w, I, [j], [what[j]], lib), g[[j]]
-                note("full", w, I, everything)
+            note("full", w, I, lambda: blocks(w, I, ix=np.arange(len(I))))
         out[size] = {"arms": R, "meta": meta, "library": [str(t) for t in lib]}
-        print("alone", seed, size, {a: (round(float(np.mean(v["gain"])), 2), f'{np.mean(v["cost"]):.2g}', round(float(np.mean(v["cpu_s"])), 2)) for a, v in R.items()},
-              "| first", nf, {a: round(float(np.mean(R[a]["gain"][:nf])), 2) for a in nets}, {a: m["practice_cpu_s"] for a, m in meta.items()}, round(time.time() - t0), "s", flush=True)
-    M.save(f"scouting_alone_{seed}", {"seed": seed, "n": n, "sizes": list(sizes), "full": list(full), "steps": steps, "rank": rank, "exam": out, "wall_s": round(time.time() - t0)})
+        print("alone", seed, size, {a: (round(float(np.mean(v["gain"])), 2), f'{np.mean(v["cost"]):.2g}', round(float(np.mean(v["cpu_s"])), 2)) for a, v in R.items()}, {a: m["practice_cpu_s"] for a, m in meta.items()}, round(time.time() - t0), "s", flush=True)
+    M.save(f"scouting_alone_{seed}", {"seed": seed, "n": n, "sizes": list(sizes), "steps": steps, "rank": rank, "lead": lead, "many": many, "exam": out, "wall_s": round(time.time() - t0)})
 
 
 def growth(seed=0, sizes=(4, 16, 48), n=48, count=24, nets=None, keeps=(8, 32), noise=0.2):

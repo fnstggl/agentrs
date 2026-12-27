@@ -55,7 +55,7 @@ def test_filters_name_allowed_pairs_and_know_their_own_memory():
     torch.manual_seed(0)
     net = K.Filters(len(K.heads(lib)), rank=48)
     h = K.distil(net, lib, 1200)
-    assert h[-1] < 0.6 < h[0]
+    assert h[-1][0] < 0.6 < h[0][0]
     found, blind = [], []
     for q in range(6):
         w = Y.tasks(("t", 3, q), 1, 48, lib, "nest2", library=lib)
@@ -64,3 +64,18 @@ def test_filters_name_allowed_pairs_and_know_their_own_memory():
         assert K.allowed(lib)[pr[1], pr[2]].all() and len(set(zip(*[x.tolist() for x in pr]))) == 128
         found.append(K.exact(w, 0, I, pr).max()), blind.append(K.exact(w, 0, I, K.random_pairs()(w, 0, I, 128)).max())
     assert np.mean(found) > np.mean(blind) + 0.3
+
+
+def test_tables_and_the_fast_search_name_what_the_full_search_finds():
+    lib, hit, same = P.pick(1, ("t", 4), 8), [], []
+    H, ok = K.heads(lib), K.allowed(lib)
+    for q in range(8):
+        w = Y.tasks(("t", 4, q), 1, 48, lib, "nest2", library=lib)
+        I, _ = w.inner(0)
+        g, what = w.outer(0, I)
+        r, other = K.quick_outer(w, 0, I)
+        same.append(g[int(np.argmax(r))] > g.max() - 0.02)
+        pr = K.tabled(w, 0, I, 2048)
+        assert ok[pr[1], pr[2]].all() and len(pr[0]) == 2048
+        hit.append(K.exact(w, 0, I, pr).max() > g.max() - 0.02)
+    assert np.mean(same) == 1 and np.mean(hit) >= 0.75
