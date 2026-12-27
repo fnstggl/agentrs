@@ -6,6 +6,7 @@ python -m swm2.discovery2.report [--rehearsal]
   results/swm3/discovery2/TRACES.md           investigations step by step
   results/swm3/discovery2/COSTS.md            compute, all categories, failed runs included
   results/swm3/discovery2/figures/*.png
+  results/swm3/discovery2/DELIVERABLES.md     section 76: exists, partly, missing
   results/swm3/discovery2/MANIFEST.json       every artifact with hash, size and the job that makes it
 """
 from __future__ import annotations
@@ -132,6 +133,57 @@ def manifest():
 
 
 # ---- pictures -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+DELIVERABLES = (                                                                             # directive, section 76: what counts as evidence that it exists -> (jobs that must all be valid, files)
+    ("working integrated learning system", (r"E10\.exam\.after_base\..*", r"C4\.grown_base\..*", r"E3\.life\.full\..*"), ("src:grown.py", "src:learner.py")),
+    ("repaired experimental integrity", (r"A0\..*",), ("PREVIOUS_EXPERIMENT_AUDIT.md", "test:test_previous.py")),
+    ("several serious trainable architectures", (r"E4\.train\..*",), ("src:nets.py", "src:kernel.py", "src:attend.py")),
+    ("much larger variety of mathematical mechanisms", (r"E5\..*",), ("src:families.py", "src:engines.py")),
+    ("learned policy for several experiments", (r"E2\..*", r"C2\..*"), ("src:policy.py",)),
+    ("trainable updating of beliefs", (r"E4\.train\.(kernel|basis|slots|attend)\..*", r"C1\.(kernel|basis|slots|attend)\..*"), ()),
+    ("autonomous construction of representations", (r"E3\.life\..*", r"C3\.growth\..*"), ("src:induce.py", "src:graph.py")),
+    ("one surprise carried to another world", (r"E3\.surprise.*", r"C3g?h?\.(?!growth).*"), ()),
+    ("persistent memory judged by later use", (r"E10\.remember\..*", r"C4\.(library|counts|episodes|both)\..*"), ("src:sustain.py",)),
+    ("environment with real training of networks", (r"E7\.problems\.(tr|dv).*",), ("src:ml.py",)),
+    ("transfer matrices from simulation to real training", (r"E6\..*", r"C5\..*"), ("src:transfer.py",)),
+    ("bounded search for the structure of learning algorithms", (r"E8\.trial\..*",), ("src:improve.py", "src:targets.py")),
+    ("improvement procedure that can be edited", (r"E9\.make\..*",), ("src:improve.py",)),
+    ("generations compared on the same targets", (r"E9\..*", r"C7\..*"), ()),
+    ("independent verification system", (), ("src:audit.py", "test:test_audit.py", "EXPERIMENT_CONTRACT.json")),
+    ("deliberately broken implementations", (), ("src:broken.py",)),
+    ("curves for training adequacy", (r"E4\.train\..*_long",), ("figures/adequacy.png",)),
+    ("learning curves over experiments", (r"C1\..*",), ("figures/same_histories.png",)),
+    ("learning curves over previous experience", (r"E10\..*", r"C4\..*"), ("figures/experience.png",)),
+    ("learning curves over variety of mechanisms", (r"E5\..*",), ("figures/diversity.png",)),
+    ("learning curves over computation", (r"E7\.quality\..*", r"C6\.quality\..*"), ("figures/real_training.png",)),
+    ("results for every kind of mechanism", (r"C1\.(kernel|basis|hand)\..*",), ("figures/by_kind.png",)),
+    ("cold start and shared cost", (r"C6\..*",), ("COSTS.md",)),
+    ("complete history of accepted and rejected changes", (r"E8\.trial\..*", r"E9\.make\..*"), ("AUTONOMOUS.md",)),
+    ("record of negative results", (), ("FAILURE_LEDGER.md",)),
+    ("commands that reproduce everything", (), ("RESEARCH_STATE.md", "run")),
+    ("archive and manifest of raw records and checkpoints", (), ("MANIFEST.json",)),
+    ("test from a clean checkout", (), ("CLEAN_CHECKOUT.md",)),
+    ("what the system found apart from what Claude built", (r"E3\.surprise\..*",), ("AUTONOMOUS.md", "HYPOTHESES.md")),
+    ("recommendation for the next decisive experiment", (), ("REPORT.md",)))
+
+
+def deliverables():
+    """Section 76: exists, partly there or missing - decided by valid records and files, not by hand."""
+    from . import audit as A
+    c = R.read_json(A.CONTRACT)
+    jobs, L = [j for e in c["experiments"].values() for j in e["jobs"]], ["# The 30 deliverables", "", "Decided by `report.py` from valid records and existing files.", "", "| # | Deliverable | State | Valid records | Missing |", "|---|---|---|---|---|"]
+    src, test, run = R.HERE, os.path.join(R.HERE, "../../../tests/swm2/discovery2"), os.path.join(R.HERE, "../../../experiments/swm3/discovery2/run.py")
+    ok = {j["job"]: not A.verify(j, c.get("frozen")) for j in jobs}
+    for i, (name, pats, files) in enumerate(DELIVERABLES, 1):
+        J_ = [k for k in ok if any(re.fullmatch(p, k) for p in pats)]
+        none = [p.replace("\\", "") for p in pats if not any(re.fullmatch(p, k) for k in ok)]
+        path = lambda f: os.path.join(src, f[4:]) if f[:4] == "src:" else os.path.join(test, f[5:]) if f[:5] == "test:" else run if f == "run" else os.path.join(OUT if OUT != R.ROOT and os.path.exists(os.path.join(OUT, f)) else R.ROOT, f)
+        lost = [f for f in files if not os.path.exists(path(f))] + [f"{k}" for k in J_ if not ok[k]][:3] + [f"no job {p}" for p in none]
+        n = sum(ok[k] for k in J_)
+        state = "exists" if not lost else "missing" if (n == 0 and pats) or (not pats and len([f for f in files if not os.path.exists(path(f))]) == len(files)) else "partly"
+        L.append(f"| {i} | {name} | **{state}** | {n} of {len(J_)} | {', '.join(lost).replace('|', '/') or '-'} |")
+    return "\n".join(L) + "\n"
+
+
 def axes(w=7.2, h=4.2, n=1, **kw):
     import matplotlib
     matplotlib.use("Agg")
@@ -345,6 +397,7 @@ def main(argv=None):
             print("ok     ", f.__name__)
         except LookupError as e:
             print("missing", f.__name__, str(e)[:100])
+    put("DELIVERABLES.md", deliverables())                                                   # last: it looks at the files made above
     print({k: v["status"] for k, v in res.items()})
 
 
