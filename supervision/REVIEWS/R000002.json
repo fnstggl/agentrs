@@ -1,0 +1,57 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000002",
+  "previous": "R000001",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
+  "status_sha": null,
+  "evaluated_code_sha": null,
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "implementation_guidance",
+  "verdict": "V2_UNTESTED",
+  "scope": "Manual preflight review. Static v1 code inspection and a scalar analytical check only. No v2 commits or worker acknowledgement visible. These are first-loop tests, not a requirement for any particular research result.",
+  "findings": [
+    {
+      "item": "F5",
+      "severity": "BLOCKS_META_GRADIENT_CLAIM",
+      "evidence": [
+        "swm/src/swm2/discovery/engine_train.py:189-230"
+      ],
+      "finding": "Trainer.run uses autograd.grad without create_graph, detaches P, and calls update inside no_grad. This is fine for black-box evaluation. Reusing it as a differentiable inner loop silently severs the default path from terminal loss to the generator.",
+      "task": "Keep v1 untouched. Add a tiny functional reference with out-of-place updates, explicit state and create_graph=True. Use separate inner-train and query batches. Backpropagate the independent inner query loss through the generated update into the generator. Log full-path gradients and actual changes. For truncated/first-order variants document their approximation. For a black-box path instead require a paired test of estimator direction against a known objective.",
+      "falsifier": "FP64 scalar witness w0=0, w'=w-a*(w-1) three times, L=(w3-1)^2/2, a=0.5 gives L=0.0078125 and exact dL/da=-0.09375. Require absolute agreement within 1e-6 against analytic and central difference on the full unroll. Detaching a must break the gradient test. Then show a nonzero directional derivative from query loss to generator weights on a real tiny target without any auxiliary loss."
+    },
+    {
+      "item": "F6",
+      "severity": "BLOCKS_LEARNED_DELAYED_CREDIT_CLAIM",
+      "evidence": [
+        "swm/src/swm2/discovery/planner.py:50-64",
+        "swm/src/swm2/discovery/neural_agent.py:77-93"
+      ],
+      "finding": "A multistep trace alone cannot demonstrate that future returns train the policy.",
+      "task": "At a common training snapshot compare feasible first probes under equal remaining budget, then three adaptive decisions under a frozen current policy. Score each terminal export using common independent inner queries. Fit an action-value head to paired terminal returns and train the actor toward softmax of stop-gradient advantages over a fixed continuation. Freeze label versions and refresh after on-policy collection. Only the chosen action and its outcome enter the live history. Charge all label generation. Equivalent methods must show their assignment of delayed credit.",
+      "falsifier": "Construct balanced twins with an observable clue reversing which first probe enables success, equal immediate values and prices, shuffled action order, and a common budget forbidding both probes. Compare held-out first-choice accuracy and terminal regret against fixed and horizon-one. Retrain with shuffled branch targets or hide the clue. Gains should disappear. Repeat the treatment versus myopic comparison on real ML tasks."
+    },
+    {
+      "item": "F7",
+      "severity": "BLOCKS_RECURSION_CLAIM",
+      "evidence": [
+        "swm/src/swm2/discovery/rsi.py:334-385"
+      ],
+      "finding": "Improving a target and producing an improver that subsequently improves a fresh researcher are different effects.",
+      "task": "Freeze I0 and I1 before comparing. From the identical R0 and common development tasks let each I produce a new R at the same cost. Freeze both outputs. Evaluate each R on fresh, matched target learners with no improver present and no inherited memory. Score paired differences versus R0. Repeat with memory restored and against ordinary extra practice. Apply the same design through I3. Test the ability to produce better next improvers separately.",
+      "falsifier": "Clone I0 under the I1 name. Paired exogenous streams, budgets and outcomes must agree. Gain that requires more budget, transferred solved tasks or only extra memory cannot support an improved-procedure claim."
+    }
+  ],
+  "next": "First publish a compact evidence packet with actual target, proposal, selected branch, terminal credit path, control, measured costs, mutation results and the exact source SHA. Keep the initial end-to-end run ahead of broad framework work.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7"
+  ],
+  "review_status": "Manual guidance. Worker acknowledgment pending."
+}
