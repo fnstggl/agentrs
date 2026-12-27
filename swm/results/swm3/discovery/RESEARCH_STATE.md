@@ -1,5 +1,7 @@
 # Research state
 
+**Newer track:** AgentRS v2 continues in `swm/results/swm3/investigation/` (start with `GPU_HANDOFF.md` there). This file describes the finished discovery track.
+
 Update after every substantial iteration. Read `RESEARCH_DIRECTIVE.md` first. Final numbers: `CONFIRMED.md` (rebuilt from raw records). Causes of failures: `FAILURE_LEDGER.md`. Order of events: `RESEARCH_LOG.md`.
 
 _Last update: 2026-12-26 20:00 UTC, iteration 7. The audit is complete (exit 0), the report is `REPORT.md`. After the freeze of 11:38 UTC (`FREEZE.json`) and the second freeze of 15:19 UTC (`FREEZE2.json`, doubt)._

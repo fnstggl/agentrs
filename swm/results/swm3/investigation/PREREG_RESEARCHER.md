@@ -19,3 +19,7 @@ Written 2026-12-27 after the development run seed 0 of arm `full` and before any
 ## Stopped and replaced (2026-12-27)
 
 Seeds 1 and 2 had finished for some arms when the external review showed that practice of the arm without trials was 16 steps per target shorter (R000005/F16). These runs were stopped; they are developmental and will not enter a test (seed 1: full 0.8245, blind 0.8208, notrial 0.8224; best opponent 0.8804). The headroom diagnostic on development targets showed why observing did not pay: the lowest training loss picks worse rules than no choice at all, at any length of the trial, while the loss on kept-out learning rows picks better ones, but only after 32 or more steps. A second version of the researcher reads that loss (`researcher.HOW2`). Its test will be registered separately, after its development run, on fresh seeds and targets, with early stopping given to the opponents as well (universal rule with early stopping: 0.869 on the development targets, without 0.899).
+
+## Outcome of the development run of version two (2026-12-27): not registered
+
+Seed 0, targets 400: `seen` 0.872, `dark` 0.867, `hidden` 0.868, `trials` 0.878, `allrows` 0.883; universal rule with the same early stopping 0.869. There is nothing to confirm. Version two is not registered; the seeds and targets named above stay unused. The next researcher test needs targets on which a privileged choice is worth at least 0.05 (ledger V8) and a registration of its own.
