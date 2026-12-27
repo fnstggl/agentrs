@@ -35,7 +35,13 @@ def records(d, m):
     need(d.get("updates") == UPDATES, f"{d.get('updates')} updates, {UPDATES} are the registered work")
     arrays = {f"{c}: {a}": d["loss"][c][a] for c in W.CONDITIONS for a in W.ARMS} | {f"{c}: grid {x}": d["grid"][c][i] for c in W.CONDITIONS for i, x in enumerate(W.GRID)}
     marks = {k: digest(v) for k, v in arrays.items()}
-    need(len(marks) == 42 and len(set(marks.values())) == 42, "two arms or conditions have the same numbers: " + str(sorted(k for k, v in marks.items() if list(marks.values()).count(v) > 1)))
+    # An untrained researcher writes exactly AdamW 0.001 (its output weights are zero), so this pair must be equal and no other may be. Changed after the look: the first version refused the
+    # record for this pair, which it should have known.
+    for c in W.CONDITIONS:
+        need(marks[f"{c}: before practice"] == marks[f"{c}: grid 0.001"], f"{c}: an untrained researcher is AdamW 0.001 by construction, here it is not")
+        arrays.pop(f"{c}: before practice")
+    left = [marks[k] for k in arrays]
+    need(len(marks) == 42 and len(set(left)) == len(left) == 39, "two arms or conditions have the same numbers: " + str(sorted(k for k in arrays if left.count(marks[k]) > 1)))
     units = [(k, digest(r)) for k, v in arrays.items() for r in v]
     need(len({u for _, u in units}) == len(units), "rows of one arm appear again in another arm, condition or unit")
     # networks of one unit and condition share problem, start weights and minibatches between arms: neighbouring step sizes must then agree problem by problem, and not across conditions
@@ -43,7 +49,7 @@ def records(d, m):
     inside = {c: r(d["grid"][c][3], d["grid"][c][4]) for c in W.CONDITIONS}
     between = {f"{a} / {b}": r(d["grid"][a][3], d["grid"][b][3]) for a, b in (("home", "changed"), ("home", "other"), ("changed", "other"))}
     need(min(inside.values()) > max(between.values()), "problems agree no better within a condition than between conditions")
-    return {"updates": d["updates"], "digests": marks, "agreement of AdamW 0.002 and 0.003 per problem": inside, "the same step size in two conditions": between,
+    return {"updates": d["updates"], "digests": marks, "the same by construction": "before practice = AdamW 0.001, in every condition", "agreement of AdamW 0.002 and 0.003 per problem": inside, "the same step size in two conditions": between,
             "unavailable": ["traces of depth, length, width, scales and minibatches per arm: not stored by the look; that arms of a condition share them rests on the code (names, not places, choose the draws) and on the agreement above",
                             "who called the judging engine and on which machine, beyond the digests in the record"]}
 

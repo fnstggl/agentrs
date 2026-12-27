@@ -140,3 +140,23 @@ Log loss (nats) on 128 judged problems per row, after 6000 practice steps with 2
 - **Against a forest, 16 rows:** better on all four exams, 0.04 to 0.06 less loss, new kinds of functions included. It is also better than tuned logistic regression, boosting and a tuned small network there.
 - **Against a forest, 64 rows:** better on new tables, undecided on known tables and known kinds of functions, clearly worse on new kinds of functions (+0.080). It does not use additional rows as well as a forest does.
 - **Open:** training length (18 000 steps), number of hypotheses, slots and a flat control are queued; width 512 is unfinished.
+
+## 9. Registered confirmation r2: seeing a training that is unlike the practised ones (*registered*, one look, 2026-12-27 14:20 to 15:56 UTC, `PREREG_CONFIRM2.md`, manifest `manifests/confirm_r2.json`)
+
+64 new pairs (seeds 3000-3063; same start, same practice, same number of steps; one saw every training, the other never any), 480 problems of their own per pair from a bank nobody had read, three conditions. No further learning. Loss relative to the start, lower is better; interval over 64 pairs; margin 0.005.
+
+| Condition | Sees | Never saw any | Worth of seeing | Pairs won | Verdict | Tables and kinds as units (22) |
+|---|---|---|---|---|---|---|
+| **changed:** deeper, wider, longer, worse scaled, noisier (where it was found) | 0.8636 | 0.8866 | **+0.0230 [0.0194, 0.0267]** | 60 of 64 | **supported** | +0.0237 [0.0207, 0.0267], 22 of 22 |
+| **other:** shallow, very wide, tanh, up to 272 updates (never tried before) | 0.8271 | 0.8317 | +0.0046 [0.0027, 0.0065] | 50 of 64 | inconclusive | +0.0068 [0.0023, 0.0112], 15 of 22 |
+| home: as practised | 0.8404 | 0.8440 | +0.0036 [0.0026, 0.0046] | 54 of 64 | below the margin | +0.0027 [0.0004, 0.0050], 14 of 22 |
+
+**The registered sentence:** supported only where it was found: seeing is worth something when everything is changed at once; not shown for the other combination.
+
+- **Confirmed:** in the changed condition seeing the training is worth 0.023, 0.019 [0.015, 0.023] more than at home. The development value was 0.021 on other pairs and problems.
+- **Not confirmed:** that this holds for unfamiliar trainings in general. In the other combination the worth is above 0 but not shown to reach the margin, and not shown to be larger than at home (+0.0010 [-0.0013, +0.0032]).
+- **Repeated from r1 with new seeds and problems:** at home the researcher beats the searched fixed rule by 0.0116 [0.0104, 0.0127], all 64 pairs, and what seeing adds there stays below the margin (r1: 0.0114 and 0.0032).
+- **Against fixed rules away from home:** better than AdamW with the best of nine step sizes picked in hindsight by 0.021 (changed) and 0.042 (other); better than the carried-over searched rule by 0.032 [0.028, 0.036] (changed), and by 0.0041 [0.0023, 0.0058] (other: inconclusive). In development, 64 tries on the changed condition itself found a fixed rule that was better than the frozen researcher by 0.011. This look did not repeat that comparison, and nothing here contradicts it.
+- **No failed units.** Worst pair member in the changed condition: 0.906 with sight, 0.935 without.
+
+**Audit (R000013/F38, `audit_confirm2.py`).** Judged again on the public development pools, all 128 frozen researchers reproduce the curves stored in practice with difference 0. The record holds the registered 183,500,800 updates, and no arm or condition is a copy of another, with one exception that is so by construction: an untrained researcher writes exactly AdamW 0.001, so "before practice" is no opponent of its own. The first version of the audit refused the record for that pair; it was corrected after the look and now demands this equality. Draws per arm were not stored.
