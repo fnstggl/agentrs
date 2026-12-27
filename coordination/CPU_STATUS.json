@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-27T19:35:18Z",
+ "updated_utc": "2026-12-27T20:47:16Z",
  "phase": "development: a learner that learns its own expectations about unknown functions; self-made operations repaired after an architecture challenge; registered runs: prior rejection, credit, purchases, learning from own edits",
- "last_review_id": "R000018",
- "last_review_blob": "249967538318f6465c9609a657884286dda78097",
+ "last_review_id": "R000019",
+ "last_review_blob": "e58feb33a54fc252fee6af517f2cd06437bcd968",
  "evaluated_code_sha": "9aaf6eac19c00c7e75ef21297771ebbc69ece4c1",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -726,6 +726,33 @@
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: the same kind of confusion existed in the draft on self-made operations: 'unrevised' lost the first shaping on its own day as well as later evidence. Replaced before the freeze by an arm that keeps the first and loses only the second (retune = fresh).",
    "evidence_path": "swm/src/swm2/investigation/forms.py",
    "evidence_sha": "726363d5dc65",
+   "earlier": []
+  },
+  {
+   "review_id": "R000019",
+   "item": "F56",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: yes, a small one. This worker's only reserved sample was never opened, and its worlds are made from their keys, so a second run gives the same record and no second look. But two workers could both find no finished marker and run one job twice, and a crashed start left no trace. Now a job is held by a kernel lock from before the check of its marker, and every start is appended to attempts.jsonl; test_run.py races three processes at a barrier and kills one holder. Families frozen earlier keep the old runner; their queues are disjoint.",
+   "evidence_path": "swm/experiments/swm3/investigation/run.py",
+   "evidence_sha": "a1b3205e87ee",
+   "earlier": []
+  },
+  {
+   "review_id": "R000019",
+   "item": "F57",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: yes, twice, both already recorded before this review: cores compared at one learning rate swept for one of them (depth.*, no ranking is claimed; every core is now swept or run with its own recipe), and an ancestor judged with a stopping threshold far from the tuned one (control at 0.4 to follow). No necessity is claimed here from a difference that is merely not significant: equalities need an upper bound below a stated margin and a yardstick that can fail (V21).",
+   "evidence_path": "swm/results/swm3/investigation/VERIFICATION.md",
+   "evidence_sha": "eb6f6dcccc14",
+   "earlier": []
+  },
+  {
+   "review_id": "R000019",
+   "item": "F58",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: self-editing lineages keep every attempt with its outcome and are recounted from the record (procedures.recount); the choice among 31 kernels is stored as a whole table with each run; counts of tuned rivals are configurations scored, not unique ones, and are stated that way in COST_ACCOUNTING.md.",
+   "evidence_path": "swm/src/swm2/investigation/procedure.py",
+   "evidence_sha": "78fb663cda91",
    "earlier": []
   }
  ],

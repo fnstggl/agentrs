@@ -2,6 +2,7 @@
 
 Before every job the supervisor's reviews are fetched. A review that was not read, or a finding without a recorded answer, stops the worker before the job
 starts (exit 3). Open blockers do not stop development; they are printed and forbid the claims they name."""
+import fcntl
 import json
 import os
 import sys
@@ -23,16 +24,34 @@ def M_source():
     return meta.source()
 
 
+def hold(name, runs):
+    """One worker per job (R000019/F56: two workers could both find no finished marker and run the same job). The lock goes with its holder, also in a crash. -> open file or None"""
+    os.makedirs(os.path.join(runs, "locks"), exist_ok=True)
+    f = open(os.path.join(runs, "locks", name + ".lock"), "a")
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        f.close()
+        return None
+    return f
+
+
 def work(names, find, gate, runs, save):
-    """Returns the names that were run."""
+    """Returns the names that were run. Every start is written to ``attempts.jsonl``, so that crashed and repeated runs stay visible."""
     ran, src = [], M_source()
     for name in names:
+        held = hold(name, runs)
+        if held is None:
+            print("runs already in another worker:", name, flush=True)
+            continue
         if os.path.exists(os.path.join(runs, "done_" + name + ".json")):
             old = json.load(open(os.path.join(runs, "done_" + name + ".json"))).get("source")
             print("done already:", name, "" if old == src else f"(BY OTHER CODE: {old}, now {src})", flush=True)
             continue
         c = gate()                                                                            # raises SystemExit if something is unread
         t = time.time()
+        with open(os.path.join(runs, "attempts.jsonl"), "a") as f:
+            f.write(json.dumps({"job": name, "source": src, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "pid": os.getpid()}) + "\n")
         try:
             fn, args = find(name)
             fn(**args)
@@ -40,6 +59,7 @@ def work(names, find, gate, runs, save):
             print("finished", name, round(time.time() - t), "s", flush=True)
         except Exception:
             print("FAILED", name, traceback.format_exc(), flush=True)
+        held.close()
         ran.append(name)
     return ran
 

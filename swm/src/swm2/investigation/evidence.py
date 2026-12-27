@@ -831,13 +831,13 @@ def claim_silence(runs, seeds=FORMS_SEEDS):
 
 # ---- learned expectations about unknown functions (PREREG_EXPECT.md). Unit: a seed with four domains of its own (wavelengths, directions), averaged.
 GUESS_SEEDS, GUESS_DOMAINS, GUESS_ROWS, GUESS_EACH = tuple(range(1001, 1013)), ("waves", "rings", "plaids", "stripes"), ("24", "48", "96"), 48
-GUESS_ARMS = {False: ("given", "chosen", "learned 8", "learned 32", "learned 128", "both", "other", "broad", "exchanged", "true"), True: ("generation 1", "generation 2", "longer", "stranger", "told")}
+GUESS_ARMS = {False: ("given", "alone", "chosen", "learned 8", "learned 32", "learned 128", "both", "other", "broad", "exchanged", "true"), True: ("generation 1", "generation 2", "longer", "half", "stranger", "told")}
 
 
 def guesses(runs, s, name, thin):
     """Log loss of every arm in one domain, averaged over new tasks and numbers of rows"""
     x = load(runs, f"priors_{'thin_' if thin else ''}{name}_{s}")
-    if (x["seed"], x["domain"], x["each"], x["amount"], x["rows"]) != (s, name, GUESS_EACH, *((256, 24) if thin else (128, 48))):
+    if (x["seed"], x["domain"], x["each"], x["amount"], x["rows"]) != (s, name, GUESS_EACH, *((512, 16) if thin else (128, 48))):
         raise Contaminated(f"expectations {name} {s}: a record of another experiment")
     if any(a not in x["exam"] for a in GUESS_ARMS[thin]):
         raise Missing(f"expectations {name} {s}: arms are missing")
@@ -1027,10 +1027,12 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "expectations: more experience, better learner": claim_guess_steps(("given", "learned 8", "learned 32", "learned 128"), 0.05),
             "expectations: it is knowledge of this domain": claim_guess(["other"], "learned 128", 0.3), "expectations: the answers must be true": claim_guess(["exchanged"], "learned 128", 0.3),
             "expectations: beats the best of 31 usual kernels": claim_guess(["chosen"], "learned 128", 0.1), "expectations: learning improves on the best usual kernel": claim_guess(["chosen"], "both", 0.1),
+            "expectations: beats the best usual kernel picked for each task": claim_guess(["alone"], "learned 128", 0.1),
             "expectations: experience in four other domains helps in a new one": claim_guess(["given"], "broad", 0.1),
             "expectations: no harm where the given ones were right": claim_guess(["learned 128"], "given", 0.1, domains=("smooth",), equal="other"),
             "expectations: a better learner learns more from the same experience": claim_guess(["generation 1", "longer"], "generation 2", 0.05, thin=True),
             "expectations: and once more": claim_guess(["generation 2"], "generation 3", 0.05, thin=True),
+            "expectations: a second reading is worth more than twice the experience": claim_guess(["generation 1"], "half", 0.0, thin=True),
             "expectations: the reader must know the domain": claim_guess(["stranger"], "generation 2", 0.05, thin=True),
             "buying information: later returns teach it to try first": claim_buy("myopic"), "buying information: the outcomes must be true": claim_buy("shuffled"),
             "buying information: beats plans without trials": claim_buy("blind"), "buying information: as good as the best fixed plan with trials": claim_buy("equal"),

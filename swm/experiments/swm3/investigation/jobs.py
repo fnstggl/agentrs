@@ -106,9 +106,12 @@ for core in ("gated", "hrm", "flat", "untied"):
         for seed in range(3):
             J[f"depth.{core}.{lr}.{seed}"] = (DP.run, dict(kind=core, lr=lr, seed=seed))
             J[f"depth.{core}.{lr}.{seed}.one"] = (DP.run, dict(kind=core, lr=lr, seed=seed, depth=1))
+            J[f"depth.{core}.{lr}.{seed}.long"] = (DP.run, dict(kind=core, lr=lr, seed=seed, steps=16000, tag="_long"))      # limited by training?
             if core == "hrm":                                                                # why it fails: gradients through all calls, or its shape? (upstream: 2 x 3 calls, the last 2 to 5 carry gradients)
                 J[f"depth.hrm.{lr}.{seed}.recipe"] = (DP.run, dict(kind=core, lr=lr, seed=seed, recipe=True, tag="_recipe"))
                 J[f"depth.hrm.{lr}.{seed}.upstream"] = (DP.run, dict(kind=core, lr=lr, seed=seed, depth=2, low=3, recipe=True, tag="_upstream"))
+                J[f"depth.hrm.{lr}.{seed}.upstreamlong"] = (DP.run, dict(kind=core, lr=lr, seed=seed, depth=2, low=3, recipe=True, steps=16000, tag="_upstream_long"))
+                J[f"depth.hrm.{lr}.{seed}.half"] = (DP.run, dict(kind=core, lr=lr, seed=seed, depth=4, tag="_half"))      # half the passes, gradients through all
 for name in PI.FAMILIES:
     for seed in (0, 1, 2, *range(1001, 1013)):
         J[f"priors.{name}.{seed}"], J[f"priors.thin.{name}.{seed}"], J[f"priors.network.{name}.{seed}"] = (PI.domain, dict(name=name, seed=seed)), (PI.thin, dict(name=name, seed=seed)), (PI.network, dict(name=name, seed=seed))

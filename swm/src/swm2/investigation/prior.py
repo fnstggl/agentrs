@@ -5,7 +5,7 @@ guess about functions it does not know is written by Claude (``forms.phi``: bump
 
 Here that guess itself is learned. Every unknown function is 121 coefficients of the same basis; the learner estimates from its own earlier tasks which coefficients go together and how large
 they are (their covariance), although no function ever comes back. A new task is then learned with this covariance instead of the given one. Nothing else differs: same search over pairs of
-inputs, same leave-one-out choice of the strength.
+inputs, same choice of the strength by the likelihood of the labelled rows.
 
 Written by Claude: the model (unknown function = Gaussian coefficients next to a linear part), the estimation (expectation-maximisation with a pull towards the given guess). Learned: the
 covariance, 7381 numbers, and the noise."""
@@ -30,6 +30,13 @@ def features(a, b, centres=F.CEN, width=0.7):
     return x.reshape(*x.shape[:-2], -1)
 
 
+def unlikely(K, y):
+    """-2 log likelihood of y under covariances K [.., n, n] times a noise variance that fits best"""
+    L = np.linalg.cholesky(K)
+    u = np.linalg.solve(L, np.broadcast_to(y, K.shape[:-1])[..., None])[..., 0]
+    return len(y) * np.log((u ** 2).sum(-1) / len(y)) + 2 * np.log(np.diagonal(L, axis1=-2, axis2=-1)).sum(-1)
+
+
 class Guess:
     """What the learner expects of a function it does not know. ``R`` [121, r]: coefficients are R times independent numbers."""
 
@@ -49,12 +56,12 @@ class Guess:
         return Z[..., :n, :] @ Z.swapaxes(-1, -2)
 
     def look(self, X, y, n):
-        """Which two inputs, how strong? By leave-one-out error on the n labelled rows. -> (error, pair, strength)"""
+        """Which two inputs, how strong? By the likelihood of the n labelled rows, the size of the noise fitted. (By the error of every row predicted from the others, as in the first version,
+        24 rows are read worse by every guess, V29.) -> (-2 log likelihood, pair, strength)"""
         P, best, K0 = ordered(), (np.inf, None, None), np.eye(n) + 100.0 + 3.0 * X[:, :n].T @ X[:, :n]
         Q = self.kernel(X[P[:, 0], :n], X[P[:, 1], :n], n)
         for s in self.strengths:
-            G = np.linalg.inv(K0 + s * Q)
-            e = (((G @ y[:n]) / np.maximum(np.diagonal(G, axis1=1, axis2=2), 1e-3)) ** 2).mean(1)
+            e = unlikely(K0 + s * Q, y[:n])
             j = int(e.argmin())
             if e[j] < best[0]:
                 best = (float(e[j]), tuple(int(v) for v in P[j]), s)
@@ -98,12 +105,41 @@ def kernels():
 
 
 def choose(T):
-    """The best of the usual guesses on the same experience, by leave-one-out error; read with half of the rows of every task, since new tasks may have fewer. -> guess, table"""
+    """The best of the usual guesses on the same experience, by likelihood; read with half of the rows of every task and with all, since new tasks may have fewer. -> guess, table"""
     table, K = {}, kernels()
     for g in K:
-        table[g.name] = float(np.mean([np.log(g.look(X, y, n)[0]) for X, y in T for n in (len(y) // 2, len(y))]))
+        table[g.name] = float(np.mean([g.look(X, y, n)[0] / n for X, y in T for n in (len(y) // 2, len(y))]))
     best = min(table, key=table.get)
     return next(g for g in K if g.name == best), {"best": best, "table": {k: round(v, 4) for k, v in table.items()}}
+
+
+class Alone:
+    """The strong rival without any experience: for every new task the kernel, the two inputs and the strength under which its own labelled rows are most likely, among all 31 usual kernels"""
+
+    def __init__(self, strengths=(3.0, 10.0, 30.0, 100.0)):
+        self.strengths, self.kernels, self.picks = strengths, kernels(), []
+
+    def digest(self):
+        return "alone"
+
+    def answer(self, w):
+        P, out, start, n = np.array([(a, b) for a in range(D) for b in range(a + 1, D)]), [], w.loss(), w.n
+        for i in range(w.B):
+            X, y, best = w.Z[i, :D], w.y[i], (np.inf,)
+            L = 100.0 + 3.0 * X[:, :n].T @ X
+            for g in self.kernels:
+                Q = g.kernel(X[P[:, 0], :n], X[P[:, 1], :n], n)
+                for s in self.strengths:
+                    e = unlikely(L[:, :n] + np.eye(n) + s * Q, y[:n])
+                    j = int(e.argmin())
+                    if e[j] < best[0]:
+                        best = (float(e[j]), g, P[j], s)
+            _, g, (a, b), s = best
+            self.picks.append(g.name)
+            K = L + s * g.kernel(X[a], X[b], n)
+            p = np.linalg.solve(K[:, :n] + np.eye(n), y[:n]) @ K
+            out.append(((p - y)[n:] ** 2).mean() / start[i])
+        return np.log(out)
 
 
 def experience(tasks, guess=None, seen=None, told=None):

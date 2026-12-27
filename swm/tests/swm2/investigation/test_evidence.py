@@ -107,10 +107,10 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
     for s in V.GUESS_SEEDS:
         for i, dom in enumerate((*V.GUESS_DOMAINS, "smooth")):
             e = lambda v: {z: [round(q + 0.05 * r.normal(), 4) for _ in range(48)] for z, q in (("24", v + 0.5), ("48", v), ("96", v - 0.5))}
-            arms = {"given": -1.2, "chosen": -1.6, "learned 8": -1.4, "learned 32": -1.7, "learned 128": -2.0, "both": -2.2, "other": -1.1, "broad": -1.4, "exchanged": -1.2, "true": -2.4} if dom != "smooth" else {
-                "given": -1.7, "chosen": -1.72, "learned 8": -1.7, "learned 32": -1.7, "learned 128": -1.71, "both": -1.7, "other": -1.3, "broad": -1.6, "exchanged": -1.7, "true": -1.8}
-            deep = {"generation 1": -1.5, "generation 2": -1.7, "generation 3": -1.71, "generation 4": -1.71, "longer": -1.5, "stranger": -1.55, "told": -1.72}
-            for tag, A, z in (("", arms, (128, 48)), *([("thin_", deep, (256, 24))] if dom != "smooth" else [])):
+            arms = {"given": -1.2, "alone": -1.7, "chosen": -1.6, "learned 8": -1.4, "learned 32": -1.7, "learned 128": -2.0, "both": -2.2, "other": -1.1, "broad": -1.4, "exchanged": -1.2, "true": -2.4} if dom != "smooth" else {
+                "given": -1.7, "alone": -1.6, "chosen": -1.72, "learned 8": -1.7, "learned 32": -1.7, "learned 128": -1.71, "both": -1.7, "other": -1.3, "broad": -1.6, "exchanged": -1.7, "true": -1.8}
+            deep = {"generation 1": -1.5, "generation 2": -1.7, "generation 3": -1.71, "generation 4": -1.71, "longer": -1.5, "half": -1.6, "stranger": -1.55, "told": -1.72}
+            for tag, A, z in (("", arms, (128, 48)), *([("thin_", deep, (512, 16))] if dom != "smooth" else [])):
                 json.dump({"made_by": "v1", "seed": s, "domain": dom, "each": 48, "amount": z[0], "rows": z[1], "exam": {a: e(v) for a, v in A.items()}, "guesses": {a: f"{a}{s}{dom}" for a in A}}, open(d / f"priors_{tag}{dom}_{s}.json", "w"))
     for x in [q.stem for q in d.iterdir() if q.name.startswith(("buy_", "forming_pool_"))]:
         sign(d, x)
@@ -403,7 +403,7 @@ def test_claims_on_own_operations_catch_learners_that_only_seem_to_build(runs):
             open(runs / n, "w").write(t)
         return out
     alike = lambda e: {c: [round(v + 1e-3, 4) for v in g] for c, g in e.items()}
-    far = lambda d, a, b: d["further"].update({q.replace(b, a, 1): {"gain": [round(v + 1e-3, 4) for v in g["gain"]]} for q, g in list(d["further"].items()) if q.startswith(b + ",")})
+    far = lambda d, a, b: d["further"].update({q.replace(b, a, 1): d["further"][q.replace(b, a, 1)] | {"gain": [round(v + 1e-3, 4) for v in g["gain"]]} for q, g in list(d["further"].items()) if q.startswith(b + ",")})
     lvl, day, learn, last = "later levels need them", "solves more every day", "each day opens functions the learner of the day before cannot learn", "later experience still improves how new functions are learned"
     r = after(lambda d: d["exam"].update(build=d["exam"]["keep"]), worlds=(1002,))           # one learner under two names
     assert r[lvl] == "Contaminated"
@@ -714,7 +714,7 @@ def test_claims_on_learned_expectations(runs):
             open(runs / n, "w").write(t)
         return out
     like = lambda e: {c: [round(v + 1e-3, 4) for v in g] for c, g in e.items()}
-    learns, more, own, true, best, harm, reads, once = [n[len(k):] for n in names if any(q in n for q in ("never return", "more experience", "this domain", "must be true", "best of 31", "no harm", "learns more", "once more"))]
+    learns, more, own, true, best, alone, harm, reads, once, half = [n[len(k):] for n in names if any(q in n for q in ("never return", "more experience", "this domain", "must be true", "best of 31", "picked for each", "no harm", "learns more", "once more", "twice the"))]
     r = after()
     assert {n for n, v in r.items() if v != "SUPPORTED"} == {once}, r
     assert after(lambda d: d["exam"].update({"learned 128": like(d["exam"]["given"])}))[learns] == "UNSUPPORTED"
@@ -727,6 +727,8 @@ def test_claims_on_learned_expectations(runs):
     assert r[harm] == "INCONCLUSIVE"
     r = after(lambda d: d["exam"].update(longer=like(d["exam"]["generation 2"])), thin=True)                                 # more estimation does it, not better reading
     assert r[reads] == "UNSUPPORTED"
+    assert after(lambda d: d["exam"].update(half=like(d["exam"]["generation 1"])), thin=True)[half] == "UNSUPPORTED"
+    assert after(lambda d: d["exam"].update(alone=like(d["exam"]["learned 128"])))[alone] == "UNSUPPORTED"      # a usual learner without experience is as good
     r = after(lambda d: d["guesses"].update({"generation 2": d["guesses"]["generation 1"]}), thin=True, seeds=(1002,))
     assert r[reads] == "Contaminated"
     assert after(lambda d: d.update(domain="waves"), domains=("rings",), seeds=(1001,))[learns] == "Contaminated"

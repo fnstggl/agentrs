@@ -569,13 +569,17 @@ class Flat:
         return U.std(np.concatenate([self.feature(X[P[s:s + 30]].swapaxes(0, 1), a, l) @ w for s in range(0, len(P), 30)]).astype(float), n), P
 
     def known(self, X, y, G):
-        best = (np.inf, None, None)
-        for k, op in enumerate(self.ops):
-            C, P = self.at(op, X, len(y))
-            e = ones(*G, C, y)
-            j = int(e.argmin())
-            if e[j] < best[0]:
-                best = (float(e[j]), k, tuple(int(v) for v in P[j]))
+        best, alike = (np.inf, None, None), {}
+        for k, (a, l, _) in enumerate(self.ops):                                             # operations of one arity and width share the costly part
+            alike.setdefault((a, l), []).append(k)
+        for (a, l), K in alike.items():
+            P, W = U.places(a, D), np.stack([self.ops[k][2] for k in K], 1).astype(np.float32)
+            V_ = np.concatenate([self.feature(X[P[s:s + 30]].swapaxes(0, 1), a, l) @ W for s in range(0, len(P), 30)]).astype(float)
+            for i, k in enumerate(K):
+                e = ones(*G, U.std(V_[..., i], len(y)), y)
+                j = int(e.argmin())
+                if e[j] < best[0]:
+                    best = (float(e[j]), k, tuple(int(v) for v in P[j]))
         return best
 
     def width(self, a, l, data):

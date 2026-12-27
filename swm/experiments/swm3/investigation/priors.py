@@ -3,7 +3,7 @@
 A domain is a family of hidden functions with a trait of its own (wavelength, direction). Experience: 128 tasks with 48 rows, every one with a function of its own, nothing marked. Examination:
 new tasks of the domain with new functions. Everything a stored part could bring is excluded: no function ever returns.
 
-Arms: given (Claude's guess, the ancestor), chosen (the best of 31 kernels on the same experience; the list was written by Claude and holds the exactly right one for waves), learned from 8, 32
+Arms: given (Claude's guess, the ancestor), alone (no experience: for every new task the most likely of 31 kernels), chosen (the best of 31 kernels on the same experience; the list was written by Claude and holds the exactly right one for waves), learned from 8, 32
 and 128 tasks, second (the learner of the first generation reads the same experience again and learns once more), other (learned in another domain), broad (learned from the four other
 domains together), both (the best kernel, corrected by learning from there), exchanged (answers dealt out to other rows), true (covariance of 1000 true functions, positive control)."""
 import time
@@ -137,6 +137,7 @@ def domain(name, seed=0, each=48, amount=128, rows=48, sizes=(8, 32, 128)):
         out["cpu_s"][arm], out["noise"][arm], out["pairs"][arm] = round(time.process_time() - t, 1), round(s2 ** 0.5, 3), seen
         return g
     exam("given", P.Guess(), True)
+    exam("alone", P.Alone())
     t = time.process_time()
     g, out["choice"] = P.choose(T)
     out["cpu_s"]["chosen"] = round(time.process_time() - t, 1)
@@ -156,16 +157,17 @@ def domain(name, seed=0, each=48, amount=128, rows=48, sizes=(8, 32, 128)):
     M.save(f"priors_{name}_{seed}", out)
 
 
-def thin(name, seed=0, each=48, amount=256, rows=24, generations=4):
-    """Does a better learner learn MORE from the same experience? 256 tasks with only 24 rows: which two inputs matter is hard to see for the ancestor. Generation 1 learns from the tasks as the
+def thin(name, seed=0, each=48, amount=512, rows=16, generations=5):
+    """Does a better learner learn MORE from the same experience? 512 tasks with only 16 rows: which two inputs matter is hard to see for the ancestor. Generation 1 learns from the tasks as the
     ancestor reads them, generation 2 from the same tasks as generation 1 reads them, and so on. Nothing else changes: same rows, same estimation, always from the given guess.
+    ``half``: two readings of the first half of the tasks, against one reading of all: is reading better worth more than twice the experience?
     Controls: ``longer`` = the ancestor's reading, estimated until a hundred times smaller gains; ``stranger`` = read by the learner of another domain; ``told`` = the true pairs (ceiling of better reading)."""
     t0, true = time.time(), []
     W, w = {n: tasks(name, seed, ("exam", n), each, n) for n in ROWS}, tasks(name, seed, ("thin",), amount, rows, true)
     T, others = rows_of(w), [q for q in FAMILIES if q != name]
     out = {"seed": seed, "domain": name, "each": each, "amount": amount, "rows": rows, "exam": {}, "cpu_s": {}, "noise": {}, "read right": {}, "guesses": {}, "cycles": {}}
 
-    def one(arm, reader=None, told=None, **kw):
+    def one(arm, reader=None, told=None, T=T, **kw):
         t, seen, rec = time.process_time(), [], []
         g, s2 = P.learn(P.experience(T, reader, seen, told), record=rec, **kw)
         out["cycles"][arm] = [len(rec), round(rec[-1] - rec[-6], 5)]
@@ -178,6 +180,7 @@ def thin(name, seed=0, each=48, amount=256, rows=24, generations=4):
     for i in range(generations):
         g = one(f"generation {i + 1}", g)
     one("longer", None, tolerance=1e-5, cycles=600)
+    one("half", one("half, once", T=T[:amount // 2]), T=T[:amount // 2])
     o = others[seed % len(others)]
     one("stranger", P.learn(P.experience(rows_of(tasks(o, seed, ("thin",), amount, rows))))[0])
     one("told", told=true)
