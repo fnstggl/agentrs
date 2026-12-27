@@ -94,7 +94,7 @@ def league(train, test):
     O = [order(Ha[:, i]) for i in range(len(n))]
     practice = [float(np.mean([np.log(spend(h[i], O[i])) for h in Ha])) for i in range(len(n))]
     own = [i for i in range(len(n)) if n[i] not in PLAIN and n[i] != "plain gradient"]
-    group = {"found (improver)": ("improver", "search_learn", "search_taught"), "found (improver, nothing learned)": ("search_fixed",), "found (random search)": ("uniform", "search_uniform")}
+    group = {"found (improver)": ("improver", "search_learn", "search_taught", "search_long"), "found (improver, nothing learned)": ("search_fixed",), "found (random search)": ("uniform", "search_uniform")}
     pick = {k: [i for i in own if n[i].startswith(v)] for k, v in group.items()}
     pick = {k: min(v, key=lambda i: practice[i]) for k, v in pick.items() if v}
     rows = []

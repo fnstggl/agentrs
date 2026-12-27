@@ -420,6 +420,7 @@ def e7b(add):
         for arm, kw in (("learn", {}), ("fixed", dict(learn=False)), ("uniform", dict(style="uniform")), ("taught", dict(improver="E9.prac1.s0"))):
             tg = arm == "taught"
             add(f"E8.trial.search_{arm}.tuned.{q}", "repair.discover", IMP + ("repair",), dict(kw, rounds=20, budget=60, seed=q), needs=TPACK + (("E9.make.prac1.s0",) if tg else ()), reads=rd + (("I_E9.prac1.s0.pkl",) if tg else ()), category="search", experiment="E8", prio=8, mem=1, split="dev")
+        add(f"E8.trial.search_long.tuned_full.{q}", "repair.discover", IMP + ("repair",), dict(target="tuned_full", rounds=50, budget=60, seed=q), needs=TPACK, reads=rd, category="search", experiment="E8", prio=8, mem=1, split="dev")          # as long as the real runs
     for k, v in P.items():
         for n, p in v:
             n = n.replace("race", "race2")
@@ -428,7 +429,7 @@ def e7b(add):
     add("E7.league2.dev", "rules.league", m, dict(train=a, test=b), needs=tuple(f"E7.{x.replace('_', '.')}" for x in a + b), reads=tuple(f"e7_{x}.pkl" for x in a + b), experiment="E7", prio=9, mem=1, split="dev")
 
 
-RACERS = tuple(f"E8.trial.{a}.training.{q}" for a in ("improver", "uniform") for q in range(4)) + tuple(f"E8.trial.search_{a}.tuned.{q}" for a in ("learn", "taught", "fixed", "uniform") for q in range(4))
+RACERS = tuple(f"E8.trial.{a}.training.{q}" for a in ("improver", "uniform") for q in range(4)) + tuple(f"E8.trial.search_{a}.tuned.{q}" for a in ("learn", "taught", "fixed", "uniform") for q in range(4)) + tuple(f"E8.trial.search_long.tuned_full.{q}" for q in range(4))
 
 
 _define8 = define

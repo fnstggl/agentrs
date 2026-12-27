@@ -381,7 +381,7 @@ def target(name):
 @functools.lru_cache(maxsize=None)
 def _made(name):
     return {"ridge": Ridge, "tracer": Tracer, "fast": Fast, "neighbour": Neighbour, "twospeed": TwoSpeed, "echo": Echo}[name]() if name in ("ridge", "tracer", "fast", "neighbour", "twospeed", "echo") else {
-        "programs": lambda: Learner("programs"), "hybrid": lambda: Learner("hybrid", "E4.basis.s0", library="E3.full.s0"), "training": lambda: Training(), "tuned": lambda: Tuned("tuned"), "training_seq": lambda: Training("training_seq", ("dev",), arch="rnn", source="parity"),
+        "programs": lambda: Learner("programs"), "hybrid": lambda: Learner("hybrid", "E4.basis.s0", library="E3.full.s0"), "training": lambda: Training(), "tuned": lambda: Tuned("tuned"), "tuned_full": lambda: Tuned("tuned_full", steps=108), "training_seq": lambda: Training("training_seq", ("dev",), arch="rnn", source="parity"),
         "training_res": lambda: Training("training_res", ("dev",), arch="resnorm")}[name]()
 
 
