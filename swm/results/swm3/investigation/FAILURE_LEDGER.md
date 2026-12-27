@@ -212,3 +212,21 @@ A trial leaked into the final training of weight-writing recipients (F14); the p
 - **Repair:** claims on level 4 only, equal computation for every rival, the two dead settings removed, a rival that inherits the last procedure without knowing the outcomes, and an auditor that checks whether every arm is what its name says (`VERIFICATION.md`, V2).
 - **Pattern in V15 and V18:** my own review misses rivals that are cheap and simple. An independent reader before every registration stays the rule.
 - **Seen on the way:** in world 1 the fourth discovery of level 3 was pushed out of the 12 places at hand by older tools with a larger total gain. The memory has no way to keep what will be needed next (H6c).
+
+## V19. "New mechanisms" were 14 old ones (2026-12-27, found while scaling the memory)
+
+- **What was wrong.** `memory.random_tree` was believed to give endless mechanisms. Its filters leave 14 different behaviours in 1500 draws. The scout's documentation said "fresh mechanisms in every problem, none seen in practice"; in truth practice and examination held the same 14.
+- **Consequences.** (1) The memory worlds share mechanisms: `PREREG_MEMORY.md`, amendment 3, limits the claim to this family. (2) The scout's bank "a" and its examination are withdrawn; V13 is unaffected in its conclusion (training-limited) but a success there would have proved nothing about new mechanisms. (3) The ladder is not affected above level 1.
+- **How it was found.** Drawing 16 mutually different mechanisms never came to an end.
+- **Repair:** `pool.py`, a stock of about 650 mechanisms of two to four operations, no two alike, split into a practice half and an examination half without relatives.
+- **Rule:** a generator is measured for how many different things it can make before "new" is said about it.
+
+**A growing memory (development, tasks with one stored mechanism inside another, 48 rows, 8 tasks per size).**
+
+| Stored mechanisms | all pairs: gain, candidates | chance 8 | present gain 8 | distance correlation 8 | screening with single operations 8 (candidates) |
+|---|---|---|---|---|---|
+| 4 | 1.82, 43 thousand | 0.06 | 0.50 | 0.67 | 0.48 (22 thousand) |
+| 16 | 1.96, 0.45 million | 0.00 | 0.13 | 0.79 | 1.15 (73 thousand) |
+| 48 | 1.91, 4.4 million | -0.08 | 0.12 | 0.29 | 0.29 (230 thousand) |
+
+The full search keeps its quality and pays with the square of the memory; every cheap conventional choice of the first computation loses most of the gain. This is the first place in this track where a learned proposal has clear room (compare V17: where everything can be tried, it has none).

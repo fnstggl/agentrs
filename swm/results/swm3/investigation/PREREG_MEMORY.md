@@ -57,3 +57,11 @@ An independent check of the code (`VERIFICATION.md`, V1) and development worlds 
 World 1001 had been running for 30 minutes on commit f756614f0 when the search was made about twice as fast (single precision inside the pair search, independent rows no longer touched while searching; the chosen candidate is computed exactly as before). The run was stopped before it wrote a record, and all twelve worlds start again on one new commit. **Disclosure:** the log had already shown the mean losses of most arms of world 1001. They led to no change of arms, cells, thresholds, claims or number of worlds.
 
 Check on development world 0: all arms, candidates, removals and the accumulation curve are identical to the old code to every printed digit, except the memory `unrelated` (ties between equally good computations on tasks without anything to find are broken by rounding): 0.10 / 0.50 before, -0.01 / 0.45 after.
+
+## Amendment 3 (2026-12-27 10:10 UTC, no result read except the disclosed lines of world 1001): the worlds share their mechanisms
+
+The generator of these mechanisms (two operations on two or three inputs, clearly more than one operation can explain) knows only **14 really different ones** (correlation below 0.8). The twelve worlds draw four each: 13 different mechanisms, used 1 to 8 times. This was found while preparing another experiment and changes the meaning, not the runs:
+
+- The unit stays the world, with its own experience, tasks and combinations. The intervals hold for **new combinations and new data from this family of 14 mechanisms**, which the twelve worlds nearly exhaust. They say nothing about mechanisms outside it.
+- Memories of other worlds are not used as an opponent here (`unrelated` comes from experience without mechanisms, `random` leaves out the mechanisms of the world), so no opponent holds a needed mechanism by accident.
+- Variety is the subject of the ladder experiment: 30 development ladders held 30 different mechanisms on level 1, 118 of 120 on level 2 and 120 of 120 on levels 3 and 4.

@@ -15,6 +15,7 @@ import torch.nn as nn
 
 from . import builder as U
 from . import memory as Y
+from . import pool as P
 from . import sources as S
 from . import supervision as SV
 
@@ -93,10 +94,10 @@ def learned(net):
 
 
 def lesson(key, n, kind="nest2", extra=2):
-    """One practice problem with mechanisms of its own: (rows, delayed value of every inner computation). ``extra`` mechanisms of the library do not occur in the problem."""
+    """One practice problem: (rows, delayed value of every inner computation). ``extra`` mechanisms of the library do not occur in the problem. All mechanisms come from the practice
+    half of the stock; no relative of them is ever examined. (Until 2026-12-27 10:10 they came from ``memory.mechanisms``, which knows only 14: bank "a", ledger V19.)"""
     r = S.rng("lesson", *key)
-    seed = int(r.integers(1 << 40)) + (1 << 41)                                              # far from the numbers of all development and confirmatory worlds
-    m = Y.mechanisms(seed, 2 + extra)
+    m = P.pick(0, ("lesson", *key), 2 + extra)
     w = Y.tasks(("lesson", *key), 1, n, m, kind, library=m, noise=float(r.choice([0.1, 0.2, 0.3])))
     I, _ = w.inner(0)
     g, what = w.outer(0, I)
@@ -117,7 +118,8 @@ def bank(name, count, sizes=(32, 48, 64), start=0):
     for q in range(start, start + count):
         if (q - start) % 200 == 0:
             SV.breathe()
-        (I, X, e), v = lesson(("bank", name, q), int(S.rng("bank size", name, q).choice(sizes)))
+        z = S.rng("bank size", name, q)
+        (I, X, e), v = lesson(("bank", name, q), int(z.choice(sizes)), extra=int(z.integers(1, 7)))
         if float(v.max()) >= 0.3:
             out.append((I.astype(np.float32), X.astype(np.float32), e.astype(np.float32), v.numpy()))
     return out, {"problems": count, "kept": len(out), "wall_s": round(time.time() - t0)}

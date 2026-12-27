@@ -66,7 +66,7 @@ for arm in ("all", "summary", "rows", "wrong"):
     J[f"building.{arm}.long.0"] = (BD.judge, dict(arm=arm, steps=3000, tag="_long"))
 for seed in list(range(4)) + list(range(1001, 1013)):
     J[f"remembering.{seed}"] = (RB.run, dict(seed=seed))
-J["scouting.conventional.0"] = (SK.conventional, {})
+J["scouting.ordinary.0"] = (SK.conventional, {})
 for seed in [*range(4), *range(1001, 1013)]:
     J[f"climbing.{seed}"] = (CL.run, dict(seed=seed))
 for seed, other in [(0, 1), (1, 0), (2, 3), (3, 2), *[(q, q + 1 if q not in (1008, 1012) else 1001) for q in range(1001, 1013)]]:
@@ -83,10 +83,10 @@ for a in ("tables", "invented", "physics", "others", "mixed", "shuffled"):
 for seed in range(7):
     J[f"crossing.run.{seed}"] = (CR.run, dict(seed=seed))
 for part in range(8):
-    J[f"scouting.bank.{part}"] = (SK.make, dict(name="a", part=part))
+    J[f"scouting.stock.{part}"] = (SK.make, dict(name="b", part=part))
 for kind in ("mlp", "product"):
     for lr in (1e-3, 3e-3, 1e-2):
-        J[f"scouting.try.{kind}.{lr}"] = (SK.train, dict(kind=kind, lr=lr, steps=1000, tag=f"_{kind}_{lr}", parts=(0, 1)))
+        J[f"scouting.new.{kind}.{lr}"] = (SK.train, dict(kind=kind, lr=lr, steps=1500, tag=f"_{kind}_{lr}", parts=(0, 1)))
 for arm in ("full", "wrong"):
     for seed in range(7):
         J[f"scouting.{arm}.{seed}"] = (SK.train, dict(arm=arm, seed=seed, key=0 if seed == 0 else 1000 + seed))
