@@ -234,11 +234,13 @@ def advance(tr, c, P, m, v, a, steps, graph, which, x=None, s=None):
 
 
 # ------------------------------------------------------------------ what every training shows (nested.look, nested.reading)
-def look(P, m, v, old, L, l0, t, T, lay, probe):
+def look(P, m, v, old, L, l0, t, T, lay, probe, early=False):
+    """``early``: before the first step the size of every weight tensor is shown already (it costs nothing to know), otherwise nothing but the schedule is."""
     one = torch.ones(P.shape[0], lay.n, dtype=P.dtype, device=P.device)
     f = [one * (t / T), one * (math.log(T) / 6), one * lay.isw, one * lay.dep, one * torch.log(lay.count) / 12, one * float(probe)]
     if L is None:
-        return torch.stack(f + [one * 0] * (NF - 6), -1)
+        w = (torch.log((lay.mean(P * P) + 1e-16).sqrt() + 1e-3) / 3).clamp(-3, 3) if early else one * 0
+        return torch.stack(f + [one * 0] * 4 + [w] + [one * 0] * (NF - 11), -1)
     con = lambda x: x[:, None].expand(-1, lay.n)
     h = max(1, L.shape[1] // 2)
     a, b = L[:, :h].mean(1), L[:, -h:].mean(1)
@@ -259,7 +261,8 @@ def reading(k, n):
 class Controller:
     """R researchers of one shape. ``theta`` [R, N]; everything a researcher sees or remembers stays in its own row."""
 
-    def __init__(self, width=48, sight=KEPT, device="cuda", dtype=torch.float32, lr=1e-3, write=False):
+    def __init__(self, width=48, sight=KEPT, device="cuda", dtype=torch.float32, lr=1e-3, write=False, early=False):
+        self.early = early                                                                   # sees the size of the weights before the first step (see look)
         self.out = R.D + (EXT if write else 0)                                               # write: also writes an update function
         self.width, self.nf, self.sight, self.device, self.dtype = width, NF + sight, sight, device, dtype
         self.layout = ctl_layout(width, self.nf, device, dtype, self.out)
@@ -299,6 +302,7 @@ class Controller:
             z = torch.baddbmm(ob[:, None], h, oW.transpose(1, 2)).reshape(G, n, self.out)
             z = self.base + z
             return (hold(z, -1.25, 1.25) if self.out == R.D else torch.cat([hold(z[..., :R.D], -1.25, 1.25), hold(z[..., R.D:], -5.0, 5.0)], -1)), h
+        who.early = self.early
         return who
 
 
@@ -470,7 +474,7 @@ def drive(who, tr, P, T, h=None, probe=False, which=0, graph=False, seen=None, T
     guard = getattr(tr, "guard", None) if graph else None
     with torch.set_grad_enabled(graph):
         for a in range(0, T, CHUNK):
-            f = look(P, m, v, old, L, l0, a, T0 or T, tr.layout, probe)
+            f = look(P, m, v, old, L, l0, a, T0 or T, tr.layout, probe, getattr(who, "early", False))
             if K is not None:
                 K.append(tr.kept(P))
                 points.append(P)

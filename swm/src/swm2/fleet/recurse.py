@@ -121,7 +121,7 @@ def course(who, tr, T, state=None, stop=None, after=None):
     s = {k: ([y.cpu() for y in x] if isinstance(x, list) else x.to(d) if torch.is_tensor(x) else x) for k, x in state.items()}
     with torch.no_grad():
         while s["a"] < (stop or T):
-            f = F.look(s["P"], s["m"], s["v"], s["old"], s["L"], s["l0"], s["a"], T, tr.layout, False)
+            f = F.look(s["P"], s["m"], s["v"], s["old"], s["L"], s["l0"], s["a"], T, tr.layout, False, getattr(who, "early", False))
             z, s["h"] = who(f, s["h"])
             c, s["old"], x = F.decode(z[..., :F.R.D], tr.layout, T), s["m"], z[..., F.R.D:] if z.shape[-1] > F.R.D else None
             s["mem"] = torch.zeros_like(s["P"]) if x is not None and s.get("mem") is None else s.get("mem")

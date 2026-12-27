@@ -328,3 +328,13 @@ def test_minibatches_of_many_steps_are_those_of_single_steps():
     for k in range(8):
         x, z = t.batch(5 + k, 1)
         assert torch.equal(X[k], x) and torch.equal(y[k], z)
+
+
+def test_early_sight_shows_the_size_of_the_weights_before_the_first_step_and_changes_nothing_else():
+    lay, P = F.ctl_layout(8, 18, "cpu", f64), torch.randn(3, F.ctl_layout(8, 18, "cpu", f64).N, dtype=f64)
+    a, b = (F.look(P, None, None, None, None, None, 0, 32, lay, False, e) for e in (False, True))
+    d = (a != b).any(0).any(0)
+    assert d.nonzero().flatten().tolist() == [10]
+    m = torch.zeros_like(P)                                                                  # the same column that is used once training is seen
+    full = F.look(P, m, m, None, torch.ones(3, 8, dtype=f64), torch.ones(3, dtype=f64), 8, 32, lay, False)
+    assert torch.equal(full[..., 10], b[..., 10])
