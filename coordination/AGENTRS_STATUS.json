@@ -3,7 +3,7 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-27T20:57:00Z",
+ "updated_utc": "2026-12-27T20:57:24Z",
  "phase": "Registered so far: r1 +0.0114 over the best of 393 fixed rules of the same 12-number form (supported, repeated in r2); r2 worth of seeing +0.0230 where everything about the training changed (supported), +0.0046 elsewhere (inconclusive), below the margin at home. Limits found since (development): most of that worth comes from trainings that end worse than they started; one tuned step-size factor does more than sight; against a fixed rule with two more terms no lead at home is shown; under unfamiliar conditions no researcher beats a fixed rule tuned for the condition (ledger G18, G21, G24, G26). Running: 48 registered lineages of recursion from weak first editors (roster committed before the first), preparations for the main recursion, practice for the third look. No recursive improvement is claimed.",
  "last_review_id": "R000019",
  "last_review_blob": "e58feb33a54fc252fee6af517f2cd06437bcd968",
@@ -1905,13 +1905,17 @@
    "review_id": "R000019",
    "item": "F57",
    "state": "ADDRESSED",
-   "reason": "movement.py has run twice (20:55 and 20:57 UTC, 1536 problems on new draws, every cell at its own best on near, each update of each network scaled to the wanted length). With a chosen state the lengths were met exactly, but the way to the chosen state was 1.15 and 0.83 times the wanted one, beyond the tolerance: not read. Without choosing a state all of the way is matched: held to the movement of the rule with neither term, the rule with both keeps +0.0273 [0.0168, 0.0379] of +0.0307, so the gain DOES NOT NEED the movement; pushing the rule with neither to the larger movement harms it (-0.1430). At their own best strengths decay alone helps (+0.0073 [0.0016, 0.0130] with, +0.0311 [0.0255, 0.0367] without a chosen state) and both over decay alone is not shown (+0.0022 [-0.0007, 0.0051]; -0.0004). My reading 'neither term alone' is reversed (G27). Block means, ways and draw digests in public/rows_movement.json and rows_movement_last.json.",
+   "reason": "movement.py has run twice (20:55 and 20:56 UTC, 1536 problems on new draws, every cell at its own best on near, each update of each network scaled to the wanted length). With a chosen state the lengths were met exactly, but the way to the chosen state was 1.15 and 0.83 times the wanted one, beyond the tolerance: not read. Without choosing a state all of the way is matched: held to the movement of the rule with neither term, the rule with both keeps +0.0273 [0.0168, 0.0379] of +0.0307, so the gain DOES NOT NEED the movement; pushing the rule with neither to the larger movement harms it (-0.1430). At their own best strengths decay alone helps (+0.0073 [0.0016, 0.0130] with, +0.0311 [0.0255, 0.0367] without a chosen state) and both over decay alone is not shown (+0.0022 [-0.0007, 0.0051]; -0.0004). My reading 'neither term alone' is reversed (G27). Block means, ways and draw digests in public/rows_movement.json and rows_movement_last.json.",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
    "evidence_sha": "0a9dc2f2cb22",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. G26 withdraws that the gain needs larger movement (OPEN) and limits the statement on single terms to the strengths of the best pair; RESULTS and the state document follow. movement.py is written and queued: every cell at its own best strengths and step on near; the rule with both terms with every update of every network scaled to the length that the rule with neither had on the same network at the same update, and the reverse; realised lengths over all updates and to the kept state recorded on the judged problems, new draws, 1536 problems. Tolerance 2% per update and 10% to the kept state, else not read; needs the movement only if the whole interval of the held gain is below 0.005, less than half is kept and letting go restores the gain; a wide interval around zero reads OPEN in a test. Rules and prediction in G27 before the run."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "movement.py has run twice (20:55 and 20:57 UTC, 1536 problems on new draws, every cell at its own best on near, each update of each network scaled to the wanted length). With a chosen state the lengths were met exactly, but the way to the chosen state was 1.15 and 0.83 times the wanted one, beyond the tolerance: not read. Without choosing a state all of the way is matched: held to the movement of the rule with neither term, the rule with both keeps +0.0273 [0.0168, 0.0379] of +0.0307, so the gain DOES NOT NEED the movement; pushing the rule with neither to the larger movement harms it (-0.1430). At their own best strengths decay alone helps (+0.0073 [0.0016, 0.0130] with, +0.0311 [0.0255, 0.0367] without a chosen state) and both over decay alone is not shown (+0.0022 [-0.0007, 0.0051]; -0.0004). My reading 'neither term alone' is reversed (G27). Block means, ways and draw digests in public/rows_movement.json and rows_movement_last.json."
     }
    ]
   },
