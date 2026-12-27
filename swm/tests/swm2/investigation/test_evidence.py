@@ -470,7 +470,7 @@ def test_buying_claims_need_both_kinds_of_units_and_fresh_problems(runs):
     k = "buying information: "
     S = V.status(str(runs))
     first, plan = k + "later returns teach it to try first", k + "as good as the best fixed plan with trials"
-    assert S[first]["result"] == S[k + "the outcomes must be true"]["result"] == S[k + "beats plans without trials"]["result"] == S[plan]["result"] == "SUPPORTED"
+    assert S[first]["result"] == S[k + "the outcomes must be true"]["result"] == S[k + "beats the two registered plans without trials"]["result"] == S[plan]["result"] == "SUPPORTED"
     assert S[k + "better than the best fixed plan with trials"]["result"] == "UNSUPPORTED"
     assert change(runs, lambda d: d.update(exam_salt=0), "buy_full_confirm_2")[first]["execution"] == "CONTAMINATED"
     invent(runs)

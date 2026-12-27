@@ -1130,7 +1130,7 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "real training: adapting to the outcomes on the target beats its fixed list": claim_tryouts(["own"], "own, adapting", 0.02),
             "expectations: the reader must know the domain": claim_guess(["stranger"], "generation 2", 0.05, thin=True),
             "buying information: later returns teach it to try first": claim_buy("myopic"), "buying information: the outcomes must be true": claim_buy("shuffled"),
-            "buying information: beats plans without trials": claim_buy("blind"), "buying information: as good as the best fixed plan with trials": claim_buy("equal"),
+            "buying information: beats the two registered plans without trials": claim_buy("blind"), "buying information: as good as the best fixed plan with trials": claim_buy("equal"),
             "buying information: better than the best fixed plan with trials": claim_buy("better"),
             "judging computations: learned judge beats tuned greedy search": claim_judge("conventional"), "judging computations: needs true outcomes": claim_judge("wrong"), "judging computations: needs the rows": claim_judge("summary"),
             "memory: nested, better than every search without memory": claim_memory("none", "direct", "direct ahead", tasks=NEST), "memory: nested, as good as the exhaustive pair search with fewer computations": claim_cheaper,

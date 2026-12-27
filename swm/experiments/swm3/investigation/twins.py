@@ -26,7 +26,8 @@ for q, follow in (("6", "policy"), ("7", "critic")):                            
     ARMS |= {"full" + q: dict(T, follow=follow), "myopic" + q: dict(T, follow=follow, horizon=0), "noclue" + q: dict(T, follow=follow), "shuffled" + q: dict(T, follow=follow, shuffle=True)}
     ARMS |= {a + q: dict(T, follow=follow) for a in ("once", "untied", "fourfold")}
 ARMS |= {"wander7": dict(T, follow="critic", wander=True), "nocluewander7": dict(T, follow="critic", wander=True)}      # the simpler rival named by the architecture challenger (V7)
-SHAPE = {"once": dict(depth=1), "untied": dict(depth=1, blocks=4), "fourfold": dict(depth=4)}    # is it the repeated pass? one pass with the same weights; one pass through twice as many different layers (equal computation, twice the numbers); four passes
+ARMS |= {a + "bound7": dict(T, follow="critic", **({"horizon": 0} if a == "myopic" else {"shuffle": True} if a == "shuffled" else {})) for a in ("", "myopic", "noclue", "shuffled")}      # actions and situation are multiplied
+SHAPE = {**{a + "bound": dict(bind=True) for a in ("", "myopic", "noclue", "shuffled")}, "once": dict(depth=1), "untied": dict(depth=1, blocks=4), "fourfold": dict(depth=4)}    # is it the repeated pass? one pass with the same weights; one pass through twice as many different layers (equal computation, twice the numbers); four passes
 SIZE = dict(d=64, blocks=2, depth=2, slots=6)                                                  # (scratch seed 0 ran at d=96, slots=8)
 
 

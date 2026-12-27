@@ -116,3 +116,21 @@ Read-only, by an independent agent asked whether the mechanisms are the right on
 | Credit rule: led starts are privileged practice; a random explorer with the same critic is missing | control to be run; limits stated in the report |
 | Buying policy: bins of its critic wider than the plan's whole gain | development run with a narrower span after the registered runs |
 | Inventor: "failure information needed" removes the target as well; the failure-specific effect is 0.32 | wording corrected |
+
+## V8. Results of buying, doubting, credit and the matched ladder, recomputed (independent reader with code of its own, 23:02 to 23:12 UTC, 2026-12-27)
+
+All 17 verdicts agree with `CLAIMS.md` (own reading of the raw records; for the ladder also an own evaluator of the stored computations). No margin, unit or comparison was changed after results. Examined digests match the registration; one of 768 fresh buying problems looks identical to a development one. What the reader found wrong, and what was done:
+
+| Finding | Checked by me | Done |
+|---|---|---|
+| The report said learned trust is lost after a move; the registered claim is UNSUPPORTED | yes, my error | corrected |
+| "Beats every plan without trials" was two plans; a plan with column counts and a stopping rule, chosen on practice problems, is 0.009 [0.004, 0.014] behind the learner, below the margin | rerun, same numbers | wording corrected in ledger, report and claim name; a further registration needs a searched plan |
+| "Tries first, so delayed value is learned" ignores that policies with false outcomes also try first (3 of 6) | yes | corrected |
+| V30 misreads the exploring head: it opens a key in 93 to 100% of the problems, the right one by chance | yes | corrected; led to the diagnosis in V36 |
+| "Luck, not capacity" rests on three seeds per variant | yes | corrected |
+| "Every generation makes better tools" holds on one new level per generation; elsewhere descendants find the same | yes | limit stated with the claim |
+| One of 224 stored discoveries is spurious (world 1003, first generation, level 3: correlation 0.95 on 400 probe rows, 0.12 on 30000); it counts against the claim | not rerun | recorded; verdict unaffected (their recount 0.81 [0.67, 0.96], published 0.78) |
+| "One head gambles" compares arms that also differ in who finishes the training branches; letting the old networks' critic decide gives the same reading (0.44 [0.38, 0.51]) | not rerun | limit stated with the claim |
+| Wrong memory "rejected": its tools are still used about 45 times in 48 tasks | not rerun | "costs less than 0.1" stated with the claim |
+
+Not checked by the reader: retraining from seeds, and whether the exports equal their commits.

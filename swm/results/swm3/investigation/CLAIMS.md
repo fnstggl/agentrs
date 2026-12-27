@@ -1,6 +1,6 @@
 # Claims
 
-Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-27 22:56 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
+Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-27 23:18 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
 
 9 INCONCLUSIVE, 53 NOT TESTED, 31 SUPPORTED, 12 UNSUPPORTED.
 
@@ -38,7 +38,7 @@ Belongs to the A40 worker; its records are read by another program (fleet/verify
 
 ## Improvers whose discoveries are the next improver's tools (WS7, 9)
 
-Only the memory changes between generations. The search (one stored computation inside another) was written by Claude and mirrors how the worlds are built: that an improver without the parts of one level cannot reach the level two above is close to certain by construction. What was tested is whether the chain of own discoveries holds over four levels.
+'Better tools from the same experience' means one level further per generation; on levels its ancestor reached a descendant finds the same. Only the memory changes between generations. The search (one stored computation inside another) was written by Claude and mirrors how the worlds are built: that an improver without the parts of one level cannot reach the level two above is close to certain by construction. What was tested is whether the chain of own discoveries holds over four levels.
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
@@ -86,13 +86,15 @@ Same eight settings, written by Claude. Informed by the family above; only fresh
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| learning from their outcomes beats blind edits | NOT TESTED | outcomes_2016 does not exist |  |
-| the outcomes must be true | NOT TESTED | outcomes_2016 does not exist |  |
-| choosing by results matters | NOT TESTED | outcomes_2016 does not exist |  |
-| accumulating beats as many edits of the ancestor | NOT TESTED | outcomes_2016 does not exist |  |
-| every generation improves on the one before | NOT TESTED | outcomes_2016 does not exist |  |
+| learning from their outcomes beats blind edits | NOT TESTED | outcomes_2017 does not exist |  |
+| the outcomes must be true | NOT TESTED | outcomes_2017 does not exist |  |
+| choosing by results matters | NOT TESTED | outcomes_2017 does not exist |  |
+| accumulating beats as many edits of the ancestor | NOT TESTED | outcomes_2017 does not exist |  |
+| every generation improves on the one before | NOT TESTED | outcomes_2017 does not exist |  |
 
 ## Rejecting knowledge that does not apply (WS4)
+
+'Rejects' means costs less than 0.1 log loss: tools of the wrong memory are still taken up, less often and for little.
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
@@ -104,6 +106,8 @@ Same eight settings, written by Claude. Informed by the family above; only fresh
 | learned trust beats thresholds tuned on the same rehearsals | UNSUPPORTED | -0.025 [-0.073, +0.024] | 8 |
 
 ## Experiments whose value shows later (WS5)
+
+All six networks take the safe small reading; such a learner also passes 'does not gamble' (ledger V30). In 'one head gambles' the arms also differ in who finishes the training branches.
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
@@ -157,13 +161,13 @@ How operations are found, pooled, merged and revised was written by Claude; the 
 
 ## Real purchases of information (WS1, 5)
 
-Credit rule, actions and costs were written by Claude.
+Credit rule, actions and costs were written by Claude. Interval over training seeds; a claim also needs the one over 43 sources of problems. The two plans without trials are buying three blind and stopping by the own checked loss; a better one found afterwards is 0.009 [0.004, 0.014] behind the learner (V35).
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| later returns teach it to try first | INCONCLUSIVE |  |  |
-| the outcomes must be true | SUPPORTED |  |  |
-| beats plans without trials | SUPPORTED |  |  |
-| as good as the best fixed plan with trials | INCONCLUSIVE |  |  |
-| better than the best fixed plan with trials | UNSUPPORTED |  |  |
+| later returns teach it to try first | INCONCLUSIVE | +0.008 [+0.003, +0.013] | 6 seeds |
+| the outcomes must be true | SUPPORTED | +0.025 [+0.018, +0.033] | 6 seeds |
+| beats the two registered plans without trials | SUPPORTED | +0.015 [+0.010, +0.020] | 6 seeds |
+| as good as the best fixed plan with trials | INCONCLUSIVE | -0.011 [-0.016, -0.006] | 6 seeds |
+| better than the best fixed plan with trials | UNSUPPORTED | -0.011 [-0.016, -0.006] | 6 seeds |
 
