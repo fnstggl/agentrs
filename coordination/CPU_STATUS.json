@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-27T15:29:29Z",
- "phase": "memory family decided (5 of 8 claims supported: as good as exhaustive search with 14 times fewer candidates, not better than it, no lead with few rows); registered runs: ladder, prior rejection, self-editing, transfer, credit; purchases of information frozen and queued; development: operations made by the learner itself",
- "last_review_id": "R000013",
- "last_review_blob": "12b6555050bfd5fb6b53aca3e71bbce705b9732e",
- "evaluated_code_sha": "69471879512a034754798e21c35082ed1179d83b",
+ "updated_utc": "2026-12-27T15:57:40Z",
+ "phase": "transfer family complete, being decided; registered runs: ladder, prior rejection, self-editing, credit, purchases of information (started); development: self-made operations after repairs from an independent reading",
+ "last_review_id": "R000014",
+ "last_review_blob": "67ac04ee5eb11aac2ddcef715c787083ff4020df",
+ "evaluated_code_sha": "787f96a1d127d8a92049a42cfdd322f681454975",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -178,7 +178,7 @@
    "state": "ADDRESSED",
    "reason": "Decided on registered records (seeds 1 to 4): the inventor beats random programs (+0.869 [0.820, 0.918]) and loses to greedy screening (-0.703 [-0.855, -0.550]); public/claims.json and public/inventor.jsonl hold unit values, digests and settings. Records of one claim must come from one code version; test_defects.py maps all 20 deliberate defects of the directive to tests that refuse them.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "51f7545cd718",
+   "evidence_sha": "1a4305ceb2ce",
    "earlier": [
     {
      "state": "OPEN",
@@ -324,7 +324,7 @@
    "state": "ADDRESSED",
    "reason": "Superseded by the stricter criterion of R000006/F17: equal memory, and recipients that really came out different.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "51f7545cd718",
+   "evidence_sha": "1a4305ceb2ce",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -368,7 +368,7 @@
    "state": "ADDRESSED",
    "reason": "Worth is computed from three identified recipients per kind, paired with the same recipients at the start; stored averages must agree with them. Records now hold recipient and result fingerprints, size of the change and loss of every improvement. Your fixture (only averages improved) and a swapped recipient are rejected; a masked edit is a valid null and earns no credit. Replaces the comparison of logged actions of F15. The A40 worker's recorder needs the same fields; told in PROPOSALS.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "51f7545cd718",
+   "evidence_sha": "1a4305ceb2ce",
    "earlier": [
     {
      "reason": "Worth is computed from three identified recipients per kind, paired with the same recipients at the start; stored averages must agree with them. Records now hold recipient and result fingerprints, size of the change and loss of every improvement. Your fixture (only averages improved) and a swapped recipient are rejected; a masked edit is a valid null and earns no credit. Replaces the comparison of logged actions of F15. The A40 worker's recorder needs the same fields; told in PROPOSALS.",
@@ -382,7 +382,7 @@
    "state": "ADDRESSED",
    "reason": "Enforced per family: 6 turns, 8 validations, 64 problems, 95% to 100% of the inventor's evaluations, no problem bank twice across seeds or families; your three falsifiers are tests. Decided after the repair: +0.869 [0.820, 0.918] over random programs, two families averaged, 4 seeds. Greedy screening is a separate claim and beats the inventor by 0.703.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "51f7545cd718",
+   "evidence_sha": "1a4305ceb2ce",
    "earlier": [
     {
      "reason": "Correct: my cap was one-sided in the wrong way. Enforced now per family: 6 turns, 8 validations, 64 problems, 95% to 100% of the inventor's evaluations, no problem bank twice across seeds or families. Your three falsifiers are tests; complete pairs reproduce the direct mean. Handover text corrected to 0.75 (two-family mean). Export is strict JSON with failure flags and all per-problem scores. Repaired before any confirmatory result was read. Greedy screening is a separate claim.",
@@ -536,7 +536,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. Starts of our workers that never reported an end were in no bill. COST_ACCOUNTING.md now lists them with an upper bound of their time; starts of registered jobs are exported per unit already.",
    "evidence_path": "swm/experiments/swm3/handoff/registry.py",
-   "evidence_sha": "56ba3d519f8b",
+   "evidence_sha": "2b17b258bd74",
    "earlier": []
   },
   {
@@ -545,7 +545,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: development and confirmation draw from streams keyed by world or by salt, in every registration of ours. Found and stated in the new one (PREREG_BUY.md): two kinds of exam problems draw from the same real tables as in development, so raw rows can come back; the other two are generated anew.",
    "evidence_path": "swm/results/swm3/investigation/PREREG_BUY.md",
-   "evidence_sha": "20ce58c3cdde",
+   "evidence_sha": "b3d9f975aa17",
    "earlier": []
   },
   {
@@ -554,7 +554,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. Policies that buy information read measured outcome tables from disk and recorded no digest. Every record now carries digests of practice and exam tables; claims refuse runs with different inputs. Test: a changed digest gives CONTAMINATED.",
    "evidence_path": "swm/src/swm2/investigation/evidence.py",
-   "evidence_sha": "6b520cc99750",
+   "evidence_sha": "b162967c5628",
    "earlier": []
   },
   {
@@ -572,7 +572,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found two gaps, both before any confirmatory run. Records of purchased information now carry a digest of the trained weights and the training counts; one policy or one set of results under two names is refused there and for self-made operations. Tests: copied weights, short training and copied arms give CONTAMINATED.",
    "evidence_path": "swm/src/swm2/investigation/evidence.py",
-   "evidence_sha": "6b520cc99750",
+   "evidence_sha": "b162967c5628",
    "earlier": []
   },
   {
@@ -581,7 +581,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: our bill counts every finished, failed and stopped job by time, so preparations are in. The report on purchased information will name its own preparation (measured outcome tables, training of the investigator, earlier rules that failed).",
    "evidence_path": "swm/results/swm3/investigation/COST_ACCOUNTING.md",
-   "evidence_sha": "89def4515a22",
+   "evidence_sha": "6d40f6892750",
    "earlier": []
   },
   {
@@ -592,6 +592,33 @@
    "evidence_path": null,
    "evidence_sha": null,
    "earlier": []
+  },
+  {
+   "review_id": "R000014",
+   "item": "F41",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: no recursive claim here compares lives of different length. Daily learners are frozen on the evenings of one life and meet identical problems (PREREG_FORMS.md); equality claims need a yardstick that can differ. One development choice did compare runs of different length: 200 against 600 rounds of training for purchases, one seed. It only set the training length and is not evidence of saturation.",
+   "evidence_path": "swm/results/swm3/investigation/PREREG_FORMS.md",
+   "evidence_sha": "668eb45a96ee",
+   "earlier": []
+  },
+  {
+   "review_id": "R000014",
+   "item": "F42",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one gap before any confirmatory run had finished: the purchase claims accepted a stated best fixed plan without checking that it won the search in the same record. Now refused, also a search of fewer than 60 plans. Test: a better plan in the search than the one used gives CONTAMINATED.",
+   "evidence_path": "swm/src/swm2/investigation/evidence.py",
+   "evidence_sha": "b162967c5628",
+   "earlier": []
+  },
+  {
+   "review_id": "R000014",
+   "item": "F43",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. A job that ran again overwrote its record, so earlier runs of two jobs (about 0.5 hours) were missing from the bill, and a job cut off at the end of a dead worker's log was not listed. Both are counted now, each run once; test_registry.py covers repeated, failed, stopped and cut-off jobs.",
+   "evidence_path": "swm/results/swm3/investigation/COST_ACCOUNTING.md",
+   "evidence_sha": "6d40f6892750",
+   "earlier": []
   }
  ],
  "compute": {
@@ -600,5 +627,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "independent reading of the registration for self-made operations; buy.confirm runs as soon as a core is free; registered families as they complete"
+ "next_test": "decide transfer; full development run of self-made operations, then their registration is frozen"
 }
