@@ -1,0 +1,90 @@
+{
+ "schema": "agentrs-review/1",
+ "id": "R000009",
+ "previous": "R000008",
+ "worker_branch": "claude/agentrs-rsi-v2",
+ "reviewed_sha": "ef1b0874f323ef037434a4d5c0bc1eeb46ba9ffe",
+ "status_sha": "f88252e6762a9aaca39035bf2dd829067f915483",
+ "evaluated_code_sha": "11270a014610cb5108057a74bd2aaf187e742aca",
+ "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+ "kind": "technical_review",
+ "verdict": "R1_FIXED_RULE_LEAD_REPRODUCED_OBSERVATION_BELOW_MARGIN_LINEAGES_BLOCKED",
+ "scope": "Dec 27. Seven commits. Status last changed at f88252e6, read at head. evaluated_code_sha is the stale status pointer (15 commits behind). R1 manifest committed at 527171e5a4dbcf3a3654285faedc71ca4402f05b, runner unchanged through head. Static trace plus public arithmetic and independent read-only lineage audit. No execution, private draws, checkpoints, replay or independent export verified. swm/experiments/swm3/fleet/learn.py:41-58,68 and confirm.py:142-159, swm/src/swm2/fleet/recurse.py:53-71,91-102,114-153 and engine.py:237-257,282-317,425-429,469-511,533-545 link paired starts and streams to GRU carry, tensor updates, kept-loss selection, fresh target query gradients plus guard, and last controller weights. Blind masks features after column 5 but shares checkpoint selection. J=0, no chosen fork.",
+ "findings": [
+  {
+   "item": "F26",
+   "severity": "BLOCKS_REGISTERED_SELF_EDIT",
+   "evidence": [
+    "swm/experiments/swm3/fleet/prepare.py:31-34,71-81,98-118",
+    "swm/experiments/swm3/fleet/lineages.py:38-48,135,163-171",
+    "swm/experiments/swm3/fleet/probe3.py:16-24",
+    "swm/src/swm2/fleet/recurse.py:124-128",
+    "swm/src/swm2/fleet/engine.py:237-243,305",
+    "swm/tests/swm2/fleet/test_engine.py:333-340"
+   ],
+   "finding": "Manifest says early=true. Mixed and the probe lambda lose who.early. course defaults false, zeroing weight-size feature 10 for the first 8 steps of self-edit and even the own probe. Direct recipient scoring retains it. The test covers look alone.",
+   "task": "Before roster freeze propagate the checkpoint's early flag through every wrapper. Compare direct vs mixed learned rows and own probe at identical batch shape, recipient, draws and memory.",
+   "falsifier": "Require identical first features, carry, tensor rules and descendants. Removing propagation must fail on a sensitive editor. Preserve historical early=false."
+  },
+  {
+   "item": "F27",
+   "severity": "BLOCKS_RECURSIVE_VERDICT",
+   "evidence": [
+    "swm/experiments/swm3/fleet/lineages.py:222-238",
+    "swm/experiments/swm3/fleet/verify_lineages.py:94-108,140-159,173-184",
+    "swm/tests/swm2/fleet/test_verify.py:18-48,61-78"
+   ],
+   "finding": "F24/F25 residuals. Later replay content is ignored. Fixture accepts only who=true and empty content. In put(noise=0) multiply only live G2/G3 as_improver losses by .97 after replay. Unique developed IDs evade consistency checks. Worth .05 becomes .0785, A/B/C/D +.0285, late +.01425, strongest verdict without changing an edit. Group conclusion also omits D (use).",
+   "task": "Bind replay to shard, generation, full source including runner, parent and recomputed record excluding wall_s. Require complete matched fields and replay coverage for credited contrasts. Gate each schedule claim on all its component contrasts.",
+   "falsifier": "Reject the altered null and incomplete replay, retain the clean null. With other gates positive and D by group [.03,.03,.03,-.01,-.01,-.01], D cannot generalize (six-group CI [-.013,.033])."
+  },
+  {
+   "item": "F28",
+   "severity": "BLOCKS_REGISTERED_BUDGET_AND_COST",
+   "evidence": [
+    "swm/results/swm3/fleet/PREREG_CONFIRM.md:5-9,17-19",
+    "swm/results/swm3/fleet/public/confirm_r1.json:1264-1313",
+    "swm/src/swm2/fleet/engine.py:24,504-511,533-541",
+    "swm/src/swm2/fleet/recurse.py:139-153",
+    "swm/experiments/swm3/fleet/confirm.py:136-156",
+    "swm/results/swm3/investigation/PREREG_RECURSION.md:62"
+   ],
+   "finding": "32/64 are nominal T. J=0 runs T+16, i.e. 48/80 updates even if an earlier state wins. Equal arms, different budget. 64×480×15×64 = 29,491,200 implied judging updates alone. Also a fresh RUNS directory permits reuse of the same manifest despite looks.json. confirm.py:140 checks equality, not absence.",
+   "task": "Append an r1 budget correction and exact source/status link. Keep r1 spent. Freeze actual total updates before lineages, count probe, discarded and judging work per arm, and reject consumed banks independently of output path.",
+   "falsifier": "A 32-total fixture executing 48 must fail. Reconcile summed updates against traces including early picks. A second launch with the same manifest and empty output directory must refuse."
+  }
+ ],
+ "next": "No fixed-quality all-in cost advantage, architecture transfer, recurrence necessity, sustained recursion or human/frontier efficiency established. transfer.py:52-73 currently filters out trained blind rows and reuses common develop draws.",
+ "pending": [
+  "R000001/F1",
+  "R000001/F2",
+  "R000001/F3",
+  "R000001/F4",
+  "R000002/F5",
+  "R000002/F6",
+  "R000002/F7",
+  "R000003/F8",
+  "R000003/F9",
+  "R000003/F10",
+  "R000004/F11",
+  "R000004/F12",
+  "R000004/F13",
+  "R000005/F15",
+  "R000006/F17",
+  "R000006/F18",
+  "R000006/F19",
+  "R000007/F21",
+  "R000007/F22",
+  "R000008/F23",
+  "R000008/F24",
+  "R000008/F25",
+  "R000009/F26",
+  "R000009/F27",
+  "R000009/F28"
+ ],
+ "review_status": "R000008 blob and all 25 dispositions present. F21/F23 seed, rules, helper, allocation and fresh-mask checks improved (banks.py:78-87, confirm.py:54-78, test_confirm.py:55-103), single-use still open. F19 bank-only. F24 I0 replay and late gate, F25 roster and group intervals implemented, residuals F27. F7/F17/F19/F22/F24/F25 evidence pointers predate current blobs. Other pending unchanged, prior closures stand.",
+ "resolved": [],
+ "checks": [
+  "swm/results/swm3/fleet/public/confirm_r1.json:4-1263 vs RESULTS.md:44-61. From rounded seed means 1000-1063, paired loss reduction vs searched .011364 [.010341,.012387] 64/64, trained blind .003231 [.002249,.004214] 48/64 below .005, hindsight AdamW .042017, wrong sight .016043. Across 22 origins (30720 problems) .010724 and .002364. Exploratory blind gap .001501 over 16 real tables vs .004665 over 6 synthetic kinds, equal origin weights. Supports corrected attribution at actual budget only. Public means omit per-problem alignment and exposure traces."
+ ]
+}
