@@ -1,0 +1,98 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000015",
+  "previous": "R000014",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "1b8eb4031ee16c5cbe92437edc3d896c6bd30e32",
+  "status_sha": "1b8eb4031ee16c5cbe92437edc3d896c6bd30e32",
+  "evaluated_code_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "R2_CHANGED_CONTRAST_REPRODUCED_FROM_SUMMARIES_ONLY",
+  "scope": "Dec 27, 12 commits. Static trace and independent read-only verifier, arithmetic on rounded public units. No execution, raw 11 MB record, private weights, training replay or sealed access. Experiment paths under swm/experiments/swm3/fleet, results under swm/results/swm3/fleet, engine paths under swm/src/swm2/fleet. r2 source at evaluated SHA, follow-up at reviewed SHA.",
+  "findings": [
+    {
+      "item": "F44",
+      "severity": "BLOCKS_WHY_RUN",
+      "evidence": [
+        "why.py:50-56,65-72,95-108",
+        "swm/tests/swm2/fleet/test_why.py:30-51"
+      ],
+      "finding": "At the first 'without layers' progress print, read gets only that condition. Line 56 indexes missing w['changed'] before save. The tests only give read complete dictionaries. Static failure path, no runtime log.",
+      "task": "Compute progress on accumulated loss or defer paired contrasts until both keys exist. Exercise the exact streaming loop with a stub judge and count interrupted work.",
+      "falsifier": "The old singleton ablation must fail. Require all nine condition saves and complete=true with the same five ingredient results as a single final read."
+    },
+    {
+      "item": "F45",
+      "severity": "BLOCKS_INGREDIENT_ATTRIBUTION",
+      "evidence": [
+        "why.py:21-35,65-71,89-103",
+        "confirm2.py:23-26",
+        "recurse.py:195-205",
+        "engine.py:117-123,362-376",
+        "pool.py:89-92"
+      ],
+      "finding": "'without mb' also changes the family key for shape, problem, initialization and scale draws. Four shared sets omit the registered middle T=160 in changed. A problem-set shock repeats across all 64 seeds. Also z0=-1.25 times a requested 0.3 factor stays at the same decoded rate after clipping.",
+      "task": "Separate RNG keys from treatment. Pair underlying problem IDs, draws and schedule cells across ablations, map common uniforms to changed dimensions, use the six settings and replicate problem blocks. Apply the factor to decoded log rate or report realized clipping.",
+      "falsifier": "Rename a null treatment and require identical draw traces and zero contrast. Changing only mb must preserve all non-batch draws. Test rate ratios at both coordinate limits. Require the half-effect decision to survive paired problem-block uncertainty."
+    },
+    {
+      "item": "F46",
+      "severity": "BLOCKS_MATCHED_SEARCH_RECEIPT",
+      "evidence": [
+        "match.py:95-123",
+        "opponents_line.py:69-83",
+        "lineages.py:172-185",
+        "verify_lineages.py:239-246",
+        "swm/tests/swm2/fleet/test_match.py:23-40,60-62"
+      ],
+      "finding": "F40/F42 partial. Producer cross-checks F.MADE but fits only compares self-reported totals. Set cost to 50 zeros and target_steps to updates_before. Same 240 pairs and winners pass while all candidate work disappears from the roster bill. The given rules and editor names are also supplied by the receipt.",
+      "task": "Before roster, reconstruct given from the frozen grid and prior rules, check editor rows against actual preparations, and reconcile the selection bill with independently recorded process deltas. Bind the checked receipt to the roster.",
+      "falsifier": "Reject joint cost/total reduction, relabelled preparation and substituted initial grid even with internally consistent replay. Accept the unchanged producer receipt with 240 measured pairs."
+    }
+  ],
+  "next": "Preserve r2 and keep bank_second spent. Repair the development comparison before interpreting causes. No evidence yet of lower all-in cost to fixed quality, architecture transfer, recursive gain or human/frontier efficiency.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000013/F40",
+    "R000014/F41",
+    "R000014/F42",
+    "R000014/F43",
+    "R000015/F44",
+    "R000015/F45",
+    "R000015/F46"
+  ],
+  "review_status": "R000014 blob matches. All 43 items acknowledged. F38 partial: audit_confirm2.py:32-65,80-98 now tests row alignment and expected equality. Swapping entire sees/blind arrays preserves all checks while reversing the contrast. No evidence this occurred. Actual arm-bound draws and checkpoint traces unavailable. F43 records.py:27-45, costs.py:40-67 and test_costs.py:49-74 cover replacement maxima in source. Refreshed cutoff pending. F33 sensitivity still open. No closures.",
+  "resolved": [],
+  "checks": [
+    "public/confirm_r2.json:1, RESULTS.md:144-162, PREREG_CONFIRM2.md:19-27. Blind minus observing paired t95: changed +.023038 [.019372,.026704] 60/64, other +.004567 [.002654,.006480], home +.003600 [.002625,.004575]. Changed origin mean +.023670 (22/22), other-training minus own +.016380 (63/64) in changed. Expected 64×80×14×2560=183500800 updates. Conditional on this bank and small dense models. The stronger development fixed rule was not retested.",
+    "learn.py:41-58,68, recurse.py:79-96,125-149,169-205, engine.py:237-249,287-317,484-533,554-566, confirm2.py:92-122. Query gradients train GRU weights saved as P. Frozen rows control fresh networks every eight steps from loss and tensor features. Blind retains tensor position/size. Both choose checkpoints by kept loss. J=0, no learned experiment fork or standalone export. Finite pair summaries cannot exclude failed trajectories after fallback or score sanitization.",
+    "F41 withdrawal accepted. saturation_wide.json:1 I0 minus I1 at 8/16/64 = +.004626/+.005913/-.002170 on restarts. prefixes.py:21-39,56-67 and test_prefixes.py:34-55 implement fixed-horizon challenge, no paired output yet. own_kind.py:45-48 now pairs repeated editors."
+  ]
+}
