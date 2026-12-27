@@ -15,7 +15,9 @@ RUNS = os.path.join(OUT, "runs")
 WHAT = {"researcher": "constructs a learning algorithm for a fresh network; blind, chance and no-trial controls (WS1, 5, 6)", "researcher2": "the same on wider targets with hidden, dark and trial arms (V8)", "inventor": "writes programs of new computations conditioned on its own failure; random, target-only, no-failure, shuffled and screening opponents (WS4, 6)",
         "twins": "delayed value of an experiment; credit rules and their falsifier (WS5)", "recursion": "editors applied to researchers and to editors (WS9)", "sequences": "programs with state for sequences (V9)", "train": "investigator pretraining pilots (WS2, 3)", "spec": "generated specialists against ordinary training (WS3)",
         "lr": "learning rates of the investigator", "building": "judge of new computations from few rows (WS4, 6)", "scouting": "delayed value of inner computations (WS5)", "school": "headroom of a fixed editor (V12)", "remembering": "memory of discovered computations in new combinations (WS7)", "think": "depth of recurrent passes (WS2)",
-        "memory": "earlier memory of the editor", "main": "main investigator and its blind control (WS2, 3)", "pilots": "pilot problems", "before": "state before the first repair", "trees": "real delayed purchases", "buy": "real delayed purchases"}
+        "memory": "earlier memory of the editor", "main": "main investigator and its blind control (WS2, 3)", "pilots": "pilot problems", "before": "state before the first repair", "trees": "measured outcomes of real purchases of inputs", "buy": "policies for real purchases with delayed value (WS5)", "climbing": "improvers whose discoveries are the next improver's tools (WS7, 9)",
+        "doubting": "rejecting a memory that does not apply (WS4)", "procedures": "improvers that edit their own search settings and learn from the outcomes (WS6, 9)", "crossing": "judge trained in one domain, used in another (WS8)", "choosing": "which task to attempt next without a given order (WS5)",
+        "published": "ICPE by its authors' code on the delayed-value problems (WS2, 5)"}
 
 
 def read(p):

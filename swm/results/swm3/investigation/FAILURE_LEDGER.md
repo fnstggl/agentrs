@@ -203,3 +203,12 @@ A trial leaked into the final training of weight-writing recipients (F14); the p
 - **Binding limitation:** the space of single next steps is small enough to try completely. A learned proposer can only pay where trying is expensive or the space is too large. In this track that is the pair search (14 million candidates), where stored computations cut the cost (`PREREG_MEMORY.md`), and real training runs (A40 worker).
 - **Not repaired:** a larger or longer trained inventor was not tried; the training curves were flat after 900 of 1200 steps. With 0.70 to close, and a rival without training cost, this path is closed here.
 
+**V16, full development runs (worlds 0 and 1, 16 rehearsals, 16 tasks per level).** The harm of the wrong memory (+0.24 in both worlds) disappears with the permutation test (-0.07, -0.01), with thresholds tuned on 16 rehearsals (-0.12, -0.05) and with thresholds taken over from another world (-0.11, -0.05). So the cause is confirmed by two different repairs: the learner believed too small gains. The flexible learned trust is never better than one tuned threshold. After a move it failed in one of two worlds (+0.17 against -0.03). Registered: `PREREG_DOUBT.md`.
+
+## V18. Two planned claims would have passed for the wrong reason (2026-12-27, found by the second independent reader before registration)
+
+- **Ladder:** the lead of the learners was averaged over levels 3 and 4. On level 3 there is none (a search over pairs of tools gains one level for free); the large lead on level 4 hid that.
+- **Self-editing:** "recursion beats a frozen ancestor" was ordinary accumulation of edits. Two of the ten settings (how far an edit goes) could not be selected at all, because they have no effect inside one life: 14 of the 18 edits of the first lineage scored exactly like their parent.
+- **Repair:** claims on level 4 only, equal computation for every rival, the two dead settings removed, a rival that inherits the last procedure without knowing the outcomes, and an auditor that checks whether every arm is what its name says (`VERIFICATION.md`, V2).
+- **Pattern in V15 and V18:** my own review misses rivals that are cheap and simple. An independent reader before every registration stays the rule.
+- **Seen on the way:** in world 1 the fourth discovery of level 3 was pushed out of the 12 places at hand by older tools with a larger total gain. The memory has no way to keep what will be needed next (H6c).
