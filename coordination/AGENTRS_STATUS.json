@@ -4,7 +4,7 @@
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
  "updated_utc": "2026-12-27T17:31:03Z",
- "phase": "Second registered look r2 taken 14:20-15:56 UTC on code 3fd045a08 (64 new pairs, three conditions): what seeing the training is worth is +0.0230 [0.0194, 0.0267] where depth, width, length, scaling and minibatch all changed (supported), +0.0046 [0.0027, 0.0065] in another unfamiliar combination (inconclusive), +0.0036 at home (below the margin 0.005). r1: +0.0114 over the best of 393 fixed rules. Frozen-ancestor experiment: development only; from a weak ancestor one generation of gain and no compounding at 64 steps; 16 steps per generation being read against a prediction written beforehand. No recursive improvement is claimed. The saturation claim is withdrawn until one course is watched (prefixes.py).",
+ "phase": "Registered so far: r1 +0.0114 over the best of 393 fixed rules (supported, repeated in r2); r2 worth of seeing +0.0230 where everything about the training changed (supported), +0.0046 elsewhere (inconclusive), below the margin at home. Limits found since: most of it comes from trainings that end worse than they started, and one tuned constant step-size factor does more than sight (development, ledger G21). Recursion: development only, one generation of gain from a weak ancestor and no compounding; a written prediction of compounding failed (G20). No recursive improvement is claimed. Amendment 13 and the third registration are committed before any of their data.",
  "last_review_id": "R000015",
  "last_review_blob": "a57d3b26047fc0a2de0af415438cc3801843e976",
  "evaluated_code_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
@@ -12,6 +12,8 @@
  "evidence_paths": [
   "swm/results/swm3/fleet/ENGINE.md",
   "swm/results/swm3/fleet/LEDGER.md",
+  "swm/results/swm3/fleet/PREREG_CONFIRM2.md",
+  "swm/results/swm3/fleet/PREREG_CONFIRM3.md",
   "swm/results/swm3/fleet/RESULTS.md",
   "swm/results/swm3/investigation/FAILURE_LEDGER.md",
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -1496,5 +1498,5 @@
   "usd": 0
  },
  "blocker": null,
- "next_test": "weak16 (16 lineages, 16 steps per generation) for two outcomes; prefixes.py; why.py (three explanations of r2); then searched rules for both outcomes, roster, registered lineages."
+ "next_test": "varied practice (G21); third look r3 on update functions written by researchers (PREREG_CONFIRM3.md); registered lineages 0-23 with futility check (PREREG_RECURSION.md, amendment 13)."
 }
