@@ -230,3 +230,12 @@ A trial leaked into the final training of weight-writing recipients (F14); the p
 | 48 | 1.91, 4.4 million | -0.08 | 0.12 | 0.29 | 0.29 (230 thousand) |
 
 The full search keeps its quality and pays with the square of the memory; every cheap conventional choice of the first computation loses most of the gain. This is the first place in this track where a learned proposal has clear room (compare V17: where everything can be tried, it has none).
+
+## V20. A general scout for delayed value loses to a one-line statistic; knowing one's own memory does not (2026-12-27, development)
+
+- **Question:** can a network learn from practice which inner computation will pay only through a second one, and use that on mechanisms that have no relative in its practice (`pool.py`)?
+- **Result after 1500 updates on 2000 practice problems** (right inner computation among the first 8 of about 200; 24, 48, 96 rows): network with learned products 0.06 to 0.25, plain network 0.06, 0.23, 0.23; chance 0.06, 0.02, 0.00; own gain 0.19 to 0.33; **distance correlation 0.28, 0.38, 0.38; screening with single operations 0.17, 0.42, 0.54**. Gain of the best 8 at 96 rows: 0.80 and 0.68 against 1.11 and 1.48, of 2.66 possible.
+- **Reading:** it learned something general (well above chance on unrelated mechanisms), but less than what a simple measure of dependence gives for free. It was still improving slowly, so "training-limited" remains possible; more practice was not bought, because a stronger idea was at hand.
+- **Competing explanation tested by replacement:** the scout does not know which outer computations are available, the full search does. A network that imitates the learner's OWN stored computations (`scout.Filters`, `distil`: 20 to 70 CPU seconds of practice on made-up inputs, no task) and compares all pairs with the residual in matrix products names the best pair among its first 256 of 0.45 million in 88 to 94% of the tasks with 16 stored mechanisms, and in 88% with 48 (rank 384; 62% with rank 128). The same network trained on another memory names nothing.
+- **So the binding limitation was knowledge of one's own memory, not the recognition of delayed value.**
+- **What is not claimed yet:** at equal time an ordinary alternating search and a screened search are strong rivals (they were missing in the first version of the experiment). With 16 stored mechanisms the complete search is as fast as the filters, so they are useless there. The comparison at 48 and 96 is running (`scouting.alone`).
