@@ -1,0 +1,71 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000005",
+  "previous": "R000004",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "76aed908d401f57f6a34b90208b8e9c1e8acf464",
+  "status_sha": "76aed908d401f57f6a34b90208b8e9c1e8acf464",
+  "evaluated_code_sha": "e2a5bcc16d8b3d22e5bcac9452d47730abc610f7",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "DEVELOPMENTAL_RECURSION_AND_TRIAL_ATTRIBUTION_BLOCKED",
+  "scope": "Dec 27. Six commits since R000004. Status read at head names e2a5bcc, 3 commits behind. Findings at head, F14-15 also present at e2a5bcc. Static review, separate read-only recursion trace and analytical counterexamples. No execution or public run rows. PREREG_RESEARCHER.md:17 reports seed 0 loss .919 to .845 but random probes .843. Preserve as developmental, no chosen-trial gain established. FAILURE_LEDGER.md:14-21 supersedes the original cold-start explanation.",
+  "findings": [
+    {
+      "item": "F14",
+      "severity": "BLOCKS_FRESH_MODEL_RECIPIENT",
+      "evidence": [
+        "swm/src/swm2/investigation/nested.py:232-242,267-289,296-306,349-357",
+        "swm/experiments/swm3/investigation/recursion.py:50-59,130-131",
+        "swm/tests/swm2/investigation/test_nested.py:89-114"
+      ],
+      "finding": "Maker.grad copies pre-update P into self.net. After eight out-of-place updates the module holds P7. Maker.init(1) repacks P7 with reset moments, leaking probe updates even with h erased. Fixed skips the probe. The Pupil and Targets tests miss Maker.",
+      "task": "Snapshot immutable Maker P0 or use functional_call. Record per-copy entry and exit digests, probe cost and state. Separate affected models scores before pooling.",
+      "falsifier": "Vary probe rule with h zeroed and deployment draws fixed. Every Maker start must equal R0 and deployment must match bitwise. Restoring mutable init must fail."
+    },
+    {
+      "item": "F15",
+      "severity": "BLOCKS_EDITOR_ATTRIBUTION",
+      "evidence": [
+        "swm/experiments/swm3/investigation/recursion.py:98-107,126-142",
+        "swm/src/swm2/investigation/evidence.py:98-126"
+      ],
+      "finding": "Live alone in the primary contrast carries memory. Set g2-3 worth live=frozen0_mem=.02 and all others=0 across six lineages with distinct valid edits. Delta=.02, CI [.02,.02] gives SUPPORTED even though both fixed-memory editor effects are zero. Renamed equality omits models.",
+      "task": "Keep the preregistered combined contrast. Separately preregister a matched-memory editor test on fresh units, report both memory strata, and require changed future actions plus paired downstream gain for editor credit. Retain per-R0 scores before averaging.",
+      "falsifier": "Memory-only fixture must earn zero editor credit. A changed renamed model score must invalidate pairing. A valid behavioral null stays reportable."
+    },
+    {
+      "item": "F16",
+      "severity": "BLOCKS_TRIAL_COST_COMPARISON",
+      "evidence": [
+        "swm/experiments/swm3/investigation/researcher.py:40-56",
+        "swm/src/swm2/investigation/nested.py:209-219,327-338,386-393",
+        "swm/results/swm3/investigation/PREREG_RESEARCHER.md:5-15"
+      ],
+      "finding": "Practice calls research with T unset. At target T=16 full gets 16 probe + 16 deployment steps, notrial gets only 16 total. Evaluation correctly gives both 32. Over 960 practice batches the gap is 15,360 batched inner updates. This confounds the trained trial comparison.",
+      "task": "Use a common total T+16 in Pupil.value for these arms and allocate T+16-8J to deployment as in measure. Version changed practice separately. Publish paired per-unit step, draw, CPU and quality records including rejected work.",
+      "falsifier": "For T=16/24/32 assert totals 32/40/48 in practice and scoring, identical shared draw prefixes and no probe calls for notrial. Removing the refund must fail."
+    }
+  ],
+  "next": "Trace nested.py:108-125,181-188,267-338 from observation through GRU carry, rule, target gradients and fresh query. Probes are discarded, not continued. No standalone replay, held-architecture replication, cost-to-quality or efficiency credit.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F14",
+    "R000005/F15",
+    "R000005/F16"
+  ],
+  "review_status": "All F1-13 acknowledged. No closures. F1/F5 await live traces (test_episodes.py:122-157 uses synthetic data). F2/F3/F6-F9 partial. F10 disputed per F15 and evidence.py:223-230 checks only deeper truth, limited to four examples by invent.py:425. F4/F11 disputed: episodes.py:59,95-97,129-136 factorizes globally, so an earlier judging A vs B flips tied support ordering. test_episodes.py:21-53 mutates after encoding. Line 110 retains all duplicates if none are new. exam.py:20-27 omits policy and runner. F12 snapshot API exists but measure.py:34-39 uses separate budgets (meta.py:85-104). F13 pre-job gate wired, no in-job poll shown (run.py:30-43). Stale evidence references at head for F2,F4-F6,F8,F10-F12.",
+  "resolved": []
+}
