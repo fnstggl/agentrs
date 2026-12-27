@@ -1,0 +1,70 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000001",
+  "previous": null,
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
+  "status_sha": null,
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "baseline",
+  "verdict": "V1_USEFUL_AS_BASELINE_V2_NOT_STARTED",
+  "scope": "Static code inspection and committed tables, including independent read-only checks. No training or private artifact replay. Preserve the historical results. These requirements apply to v2 claims.",
+  "findings": [
+    {
+      "item": "F1",
+      "severity": "BLOCKS_SEQUENTIAL_CLAIMS",
+      "evidence": [
+        "swm/src/swm2/discovery/engine_train.py:176-230",
+        "swm/src/swm2/discovery/worlds.py:150-162"
+      ],
+      "finding": "The existing fork copies row zero and the simulation discards the returned training state. This handles a shared root. It cannot by itself establish continuation down a chosen branch.",
+      "task": "First run two real, divergent updates from a common root. Select row one and fork it. Preserve optimizer, schedule, batch cursor and RNG. Compare to sequential replay. Submit matched end losses and trajectory digests.",
+      "falsifier": "A row-zero mutant must fail. Sibling mutations must leave parent and other children unchanged."
+    },
+    {
+      "item": "F2",
+      "severity": "BLOCKS_RSI_AND_COMPUTE_CLAIMS",
+      "evidence": [
+        "swm/src/swm2/discovery/rsi.py:158-179,226-239,288-314,334-406",
+        "swm/src/swm2/discovery/neural.py:1387-1429",
+        "swm/experiments/swm3/discovery/run.py:220-234"
+      ],
+      "finding": "Seeds depend on call order. Sliced candidates restart AdamW and its learning-rate schedule. A full control is available on rejection while final ancestor training uses rounds times steps. Self-editing is disabled on the apprentice. A positive sample mean promotes self-edits in the enabled path.",
+      "task": "Implement paired replay, canonical and behavioral no-op rejection, a schedule-preserving control, and a ledger that bills every candidate, retained fallback and meta-edit. Use the same external tasks across strategies. Prove an improver edit changes the next research decision on a fixed target.",
+      "falsifier": "Insert duplicate, identity and unused future-threshold changes, reorder jobs and force rejection. No fake gain may survive. Charge the retained control. Reproduce K+L vs split K then L."
+    },
+    {
+      "item": "F3",
+      "severity": "BLOCKS_INVESTIGATION_TRANSFER",
+      "evidence": [
+        "swm/src/swm2/discovery/planner.py:17-64",
+        "swm/src/swm2/discovery/neural_agent.py:77-107",
+        "swm/experiments/swm3/discovery/run.py:347-359"
+      ],
+      "finding": "Planner.depth is stored but choose scores only immediate outcomes. All three neural ML episode arms request fixed. The previous comparison leaves learned policy transfer open.",
+      "task": "Build one end-to-end real ML episode now. Branch on a training snapshot and unroll at least two subsequent conditional choices. Train a policy and generator with a disjoint inner terminal scoring set. Trace action values, branch lineage, prediction before outcome, resulting change and a fresh-init evaluation. Compare to fixed, disagreement, and ML-only training.",
+      "falsifier": "Disabling the learned policy must change logged decisions on a designed witness. Horizon one must miss a delayed benefit recovered by deeper branching. Report power to detect an advantage and held-out value ranking regret."
+    },
+    {
+      "item": "F4",
+      "severity": "BLOCKS_GENERALIZATION",
+      "evidence": [
+        "swm/src/swm2/discovery/engine_train.py:45-104,232-244",
+        "swm/src/swm2/discovery/worlds.py:464-469",
+        "swm/src/swm2/discovery/confirm.py:46-58",
+        "swm/src/swm2/discovery/mllab.py:32-39"
+      ],
+      "finding": "Data preprocessing and overlapping window construction precede splitting. Validation loss is visible as a diagnostic. The ML freeze check filters changes to checkpoint names. This setup is insufficient for a blind final efficiency test.",
+      "task": "Split raw sources first, keep a third evaluator-only target, and enforce every frozen digest. Group transformations of one world together for inference.",
+      "falsifier": "Flip private answers and show no trajectory difference before scoring. A changed scorer must fail before test data access. Deliberate overlapping windows must be rejected."
+    }
+  ],
+  "next": "Publish the actual first vertical run, its matched control and failure tests. In parallel profile width and depth and verify upstream reuse. No requirement to beat a baseline for this review. A wiring test alone leaves learning, scaling, invention and recursion open.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4"
+  ],
+  "review_status": "No worker acknowledgement yet."
+}
