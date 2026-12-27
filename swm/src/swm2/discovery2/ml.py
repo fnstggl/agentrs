@@ -195,12 +195,12 @@ class Task:
             return act(z) @ P[-2] + P[-1]
         if a == "conv":
             I = X.reshape(-1, 8, 8).unfold(1, 3, 1).unfold(2, 3, 1).reshape(len(X), 36, 9)
-            z = act(I[None] @ P[0] + P[1][:, None])
+            z = act(I[None] @ P[0][:, None] + P[1][:, None])
             return z.flatten(2) @ P[2] + P[3]
         if a == "resconv":
             pad = t.nn.functional.pad
             I = pad(X, (1, 1)).unfold(1, 3, 1)                                              # [n,d,3]
-            z = act(I[None] @ P[0] + P[1][:, None])                                          # [B,n,d,8]
+            z = act(I[None] @ P[0][:, None] + P[1][:, None])                                          # [B,n,d,8]
             w = pad(z, (0, 0, 1, 1)).unfold(2, 3, 1).flatten(3)
             z = z + act(w @ P[2][:, None] + P[3][:, None])
             return z.mean(2) @ P[4] + P[5]
