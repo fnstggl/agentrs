@@ -184,3 +184,19 @@ The weak ancestor makes itself 0.009 better in one generation, and that better e
 With 4 to 16 steps the better editors are ahead of the ancestor by 0.003 to 0.007 (only prepared at 4 steps has an interval above 0: 0.0073 [0.0009, 0.0137]); at 32 steps all are close to the same 0.01. That is what (a) predicts, against (b) in its strong form. **The first control was run at a length at which the quality of an editor can hardly show.** It is repeated with 16 steps per generation (weak16_a, weak16_b). Prediction written before the run: evolved against frozen above 0 in generation 2, by about 0.003 to 0.006, and shrinking in generation 3. If that fails too, (a) is not enough.
 
 **Where there is room: noise, not the rule** (combine.py, 32 untrained recipients, 32 steps, AdamW with its best step size for each way, chosen on the other half). Eight gradients of single problems combined in seven other ways than their mean: none has an interval above 0 (best: mean of the middle four, +0.0035 [-0.0010, +0.0081]). Eight times as many problems per step: +0.0138 [0.0096, 0.0179], at eight times the cost.
+
+## G17. The same lineages judged as trainers of networks: a trace of compounding (found after looking, 2026-12-27, development)
+
+In every generation the descendants were also judged as researchers: the loss of 480 fresh networks each trains. This was recorded as a secondary contrast; the breakdown by generation was made after seeing G16. 16 lineages from weak ancestors, 64 steps per generation, positive = live editor better:
+
+| Contrast (loss of the networks) | Generation 2 | Generation 3 |
+|---|---|---|
+| live edit against no edit | +0.0096 [0.0063, 0.0128], 15 of 16 | +0.0058 [0.0014, 0.0101], 13 |
+| evolved against frozen editor | +0.0048 [0.0009, 0.0086], 12 | +0.0012 [-0.0016, +0.0040], 9 |
+| self-edited against equally practised editor | +0.0004 [-0.0026, +0.0035], 9 | +0.0043 [0.0006, 0.0079], 12 |
+
+Whole live line against a line edited by I0 for ever: +0.0046 [0.0012, 0.0080], 13 of 16. As trainers of networks the ancestors stand at 0.908 and the descendants at 0.859, 0.850, 0.844; prepared editors reach 0.814. This ability is far from its ceiling after one generation, unlike the ability to edit (G16).
+
+**What it does not show.** (1) It was picked after looking, among two outcomes and several contrasts. (2) No contrast holds in both generations, so by the registered standard this is not recursive improvement. (3) The editors that beat AdamW and the searched rule here beat rules chosen for another criterion and other recipients (worth as improver, of able editors: AdamW with step size 0.0003); that is no fair fight and is not claimed. (4) The simplest reading is one number, a better step size, inherited.
+
+**Prediction, written before weak16_a and weak16_b were run** (16 steps per generation, same ancestors, same recipients): evolved against frozen on the loss of networks above 0 in generation 2 and in generation 3, larger than here, because after 16 steps the ability is still further from its ceiling. If it comes out, the next registered lineages get this outcome as a primary one next to the worth as improver, with fixed rules searched for each outcome.
