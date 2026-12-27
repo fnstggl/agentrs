@@ -40,3 +40,23 @@ Found by practice, not written by hand; the starting point was plain AdamW with 
 - **Step size:** made smaller during a training (coordinate 0.49 to 0.34 over 32 steps, 0.50 to 0.23 over 64). 59% of all variation of the written step size (32 steps) belongs to the problem at hand, not to seed or time; it follows the loss on kept rows (correlation -0.6: where the kept loss is high, the step is made smaller).
 - **Constant traits of all seeds, decoded:** less momentum than AdamW (0.70 instead of 0.9); weaker division by the gradient's size (exponent 0.43 at the start, 0.39 to 0.40 at the end, Adam has 0.5); later layers slower than early ones; biases about 2.4 times faster than weights; hardly any warm-up.
 - **Early stopping is used:** in 38% of the trainings of 32 steps the last state is the chosen one, in 8% the start.
+
+## 4. Registered confirmation r1 (2026-12-27 10:27 UTC, one look, `PREREG_CONFIRM.md`, manifest `manifests/confirm_r1.json`)
+
+64 new seeds, each judged on 480 problems of its own (tables and kinds of functions nobody practised on, new judging rows only). Loss relative to the start; positive = the researcher is better; 95% t interval over seeds, margin 0.005.
+
+| The trained researcher (0.8369) against | Loss | Difference | Seeds won | Verdict |
+|---|---|---|---|---|
+| the best of 393 fixed rules | 0.8483 | +0.0114 [0.0103, 0.0124] | 64 of 64 | SUPPORTED |
+| **a researcher that practised as long but never observed anything** | 0.8402 | **+0.0032 [0.0023, 0.0042]** | 48 of 64 | **UNSUPPORTED** (below the margin) |
+| AdamW with the best of nine step sizes, picked per seed in hindsight | 0.8789 | +0.0420 [0.0407, 0.0433] | 64 of 64 | SUPPORTED |
+| tuned AdamW | 0.8799 | +0.0430 [0.0416, 0.0444] | 64 of 64 | SUPPORTED |
+| itself before practice | 0.9084 | +0.0714 [0.0696, 0.0732] | 64 of 64 | SUPPORTED |
+| itself, shown the training of another problem | 0.8530 | +0.0160 [0.0147, 0.0174] | 64 of 64 | SUPPORTED |
+
+With the 22 tables and kinds as units: +0.0107 [0.0075, 0.0139] against the searched rule (21 of 22), +0.0024 [0.0004, 0.0044] against the blind one.
+
+**Registered conclusion: a better schedule or rule; use of observation not shown.** Meta-learning found training rules that beat the best fixed rule of the same form, on unfamiliar data, with every seed. About three quarters of that lead is available to a controller that never looks at the training: a schedule per kind of tensor and time. What observing adds is above zero and smaller than the margin fixed beforehand.
+
+**Correction of section 2.** There, researchers trained with sight lost their whole lead when shown another problem's training. That measures how much they rely on what they see, not how much seeing is worth: a researcher trained without sight does better (0.840) than a seeing one with wrong sight (0.853). Section 2 must not be cited for the value of observation.
+
