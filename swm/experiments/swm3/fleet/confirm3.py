@@ -174,6 +174,7 @@ def part(tag, fam, sees):
     j, w = json.load(open(f"{RD.RUNS}/learn_{fam}_{tag}.json")), RD.load(f"learn_{fam}_{tag}")
     rows = [mark(x) for x in w["P"]]
     need(w["a"] == j["planned"] == int(max(j["curve"], key=int)), f"{tag}: weights of step {w['a']}, planned {j['planned']}")
+    need(j.get("form") != "terms", f"{tag}: writes strengths of given terms, not a function")
     if "weights" in j:
         need(j["weights"] == {"step": w["a"], "rows": rows}, f"{tag}: weights and record are not of the same researchers")
     else:

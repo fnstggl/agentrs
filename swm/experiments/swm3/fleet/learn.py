@@ -5,7 +5,9 @@ Judged on 1024 problems common to all rows: ``near`` (new rows of known tables, 
 python learn.py WIDTH FAMILY STEPS [NAME LIMIT PUSH [write] [blind] [seedsFIRST] [lrA,B] [n=SEEDS]]
 With a NAME: only observing rows, 32 seeds per step size, step size with warm-up and linear decay, running mean of the weights judged as well; LIMIT and PUSH of the guarded
 learning signal (engine.Guard), LIMIT 0 = plain gradient. ``write``: the researcher also writes an update function with a memory (engine.EXT numbers per tensor);
-``blind``: nobody observes anything but the schedule."""
+``blind``: nobody observes anything but the schedule. ``terms`` (with ``write``): instead of a function the researcher writes the strengths of three given terms, the ones that practice
+had pointed to when it could write functions (ledger G23, G25); the other numbers it writes are ignored."""
+import contextlib
 import hashlib
 import itertools
 import json
@@ -31,6 +33,29 @@ def judge_rows(c, th, sees, pools, family, n=16):
     return {k: sum((x[k] for x in d), []) for k in pools}
 
 
+def strengths(x, size, spread, g, mh, vh, a, P, scale, s):
+    """In place of a written function: gradient/sqrt(v), weight/rms(weights) and weight, with strengths from the first three numbers. A new researcher starts with (1, 0, 0) there, which is
+    read as no term at all, so it starts as the same AdamW as everybody. The memory is never used."""
+    k = [spread(x[..., i] - float(i == 0)) for i in range(3)]
+    return k[0] * g / torch.sqrt(vh) + k[1] * P / (scale + 1e-3) + k[2] * P, s
+
+
+@contextlib.contextmanager
+def form(name):
+    """``terms``: inside, what is written beyond the 12 numbers is read by ``strengths``. Anything else: nothing changes."""
+    usual = F.apply_written
+    if name == "terms":
+        F.apply_written, old = strengths, dict(F.FAST["fn"])
+        F.FAST["fn"].clear()                                                                 # compiled updates know the function they were compiled with
+    try:
+        yield
+    finally:
+        if name == "terms":
+            F.apply_written = usual
+            F.FAST["fn"].clear()
+            F.FAST["fn"].update(old)
+
+
 def mark(x):
     """Digest of one researcher's weights, or of one fixed rule."""
     return hashlib.sha256(x.detach().cpu().contiguous().numpy().astype(np.float32).tobytes()).hexdigest()[:16]
@@ -47,6 +72,7 @@ if __name__ == "__main__":
     rows = list(itertools.product(("blind" not in sys.argv,) if name else (True, False), LR, range(first, first + SEEDS)))
     F.FAST["again"] = "write" in sys.argv or family == "varied"                              # half the memory, the same numbers (tested)
     c, pool, pools = F.Controller(width, write="write" in sys.argv), PO.Pool("practice"), {k: PO.Pool(k) for k in ("near", "develop")}
+    kind = "12 numbers" if "write" not in sys.argv else "terms" if "terms" in sys.argv else "function"
     sees = F.sight([r[0] for r in rows], c.nf, "cuda")
     th = c.fresh(*[("learn", s) for _, _, s in rows])                                         # same start and same problems for the arms of a seed
     q = RC.Pupils(c, th, [("learn", s) for _, _, s in rows], RC.World(family=family, guard=guard), pool, T, sees=sees)
@@ -62,7 +88,7 @@ if __name__ == "__main__":
             print(tag, s["a"], json.dumps({k: {p: {"median": np.median(v, 1).round(4).tolist(), "worst": v.max(1).round(3).tolist()} for p, v in d.items()} for k, d in m.items()}), round(time.time() - t0), "s", flush=True)
             RD.keep(tag, dict({k: v for k, v in s.items() if k != "rules"}, mean=mean["P"]))     # weights first: a record never speaks of weights that are not there (R000017/F50)
             RD.save(tag, dict(width=width, params=c.layout.N, family=family, rows=rows, guard=guard, write=c.out, curve=out, planned=T, wall_s=round(time.time() - t0), target_steps=q.targets, pools={k: p.digest for k, p in pools.items()},
-                              weights={"step": s["a"], "rows": [mark(x) for x in s["P"]]}))
+                              weights={"step": s["a"], "rows": [mark(x) for x in s["P"]]}, form=kind))
         elif s["a"] in MARKS:
             out[s["a"]] = judge(c.bind(s["P"], sees), len(rows), pools, family)
             m = {k: np.array(v).mean(1).reshape(2, len(LR), SEEDS).mean(2).round(4).tolist() for k, v in out[s["a"]].items()}
@@ -70,6 +96,7 @@ if __name__ == "__main__":
             RD.save(f"learn_{family}_{width}", dict(width=width, params=c.layout.N, family=family, rows=rows, curve=out, planned=T, wall_s=round(time.time() - t0), target_steps=q.targets, pools={k: p.digest for k, p in pools.items()}))
             RD.keep(f"learn_{family}_{width}", {k: v for k, v in s.items() if k != "rules"})
         SV.breathe()
-    out[0] = judge_rows(c, th, sees, pools, family)
-    print(width, family, 0, {k: round(float(np.mean(v)), 4) for k, v in out[0].items()}, flush=True)
-    RC.course(F.fixed(Z), q, T, after=after)
+    with form(kind):
+        out[0] = judge_rows(c, th, sees, pools, family)
+        print(width, family, 0, kind, {k: round(float(np.mean(v)), 4) for k, v in out[0].items()}, flush=True)
+        RC.course(F.fixed(Z), q, T, after=after)

@@ -343,3 +343,14 @@ C. *A lost skill.* The evolved editor has become a worse editor in form, not in 
 - **OPEN by the rule.** Decay wins back a third of the lead of the sightless written functions (0.0054 of 0.0164): won back minus half of the lead -0.0028 [-0.0105, +0.0049]. Written functions still lead the best fixed rule with decay by +0.0110 [0.0015, 0.0205] (sightless) and +0.0135 [0.0048, 0.0223] (seeing).
 - **The older result is hit harder.** Researchers with 12 numbers (r1's, 64 seeds) lead the best rule without decay by +0.0074 [0.0011, 0.0137] on these problems, and the best rule with the two terms by **+0.0020 [-0.0049, 0.0089]: no lead shown.** r1 stands as registered (against the best of 393 rules *of the same form*), but it must not be read as "better than what a fixed rule can do".
 - **"AdamW" was a weak opponent in all my tables.** With its decay tuned it gains 0.0126 to 0.0179 at home. Leads over "tuned AdamW" shrink by that much.
+
+**Written functions under the changed condition (`parts.py`, 64 seeds, 19:27 UTC):** with the function switched off the same researchers do no worse (0.8802 against 0.8931; -0.0129 [-0.0294, +0.0035]). What carries the lead at home (+0.0293) carries nothing there.
+
+## G25. Can what practice found be given back as a form? (written 19:36 UTC, before the runs)
+
+**Occasion.** A free function was needed to find the two terms, but most of the 35 numbers may be dead weight, and far from home the function helps nothing. A researcher that writes the 12 numbers and only the strengths of the three terms (gradient/sqrt(v), weight/rms(weights), weight) has the finding built in and little room for anything else.
+
+**Test (`learn.py ... write terms`, seeds 0-31, all see, recipe as before).** Practice on uniform and on varied trainings; compared by `cells.py terms` with 12 numbers and with written functions of the same seeds on the same problems, seeds in pairs, three conditions.
+
+**Predictions.** (a) At home, terms lie at most 0.005 behind written functions (lower bound of written minus terms above -0.005) (0.5) and ahead of 12 numbers with an interval above 0 (0.75). (b) In `changed`, after the same practice, terms are ahead of written functions, interval above 0 (0.7). (c) After varied practice terms are the best of the three forms in all three conditions, by mean (0.5). **What would refute the idea:** terms no better than 12 numbers at home; then the worth of the written function sits in what the linear fit leaves out. **Whose finding:** which terms matter was found by practice (31 of 31 seeds); that I looked for them, named them and built them in is my engineering. A system that does this step itself does not exist here yet.
+

@@ -51,3 +51,35 @@ def test_a_memory_that_is_off_cannot_matter():
     assert torch.equal(run(deaf), a)
     silent = A.without(A.without(w, "no function"), "no memory")                             # with nothing added, the memory is worth nothing
     assert torch.equal(run(silent), run(A.without(w, "no function")))
+
+
+def test_strengths_start_as_the_same_adamw_and_can_be_learned():
+    """The form of ledger G25: what a new researcher writes adds nothing, the lesson reaches all three strengths, and the rest of what it writes cannot matter."""
+    from learn import form
+    c, _ = researcher(noise=0.0)
+    P = c.fresh(0, 1)
+    with torch.no_grad():
+        c.layout.split(P)[-1][..., 12:] = 0.0 if c.layout.split(P)[-1].shape[-1] >= 47 else c.layout.split(P)[-1][..., 12:]
+    w, usual = c.bind(P), F.apply_written
+
+    def writes(k):
+        def f(x, h=None):
+            z, h = w(x, h)
+            return torch.cat([z[..., :12], z[..., 12:] * 0 + F.ext_base().to(z) + k], -1), h
+        f.early = w.early
+        return f
+
+    def twelve(x, h=None):
+        z, h = w(x, h)
+        return z[..., :12], h
+    twelve.early = w.early
+    k = torch.zeros(35, dtype=torch.float64, requires_grad=True)
+    with form("terms"):
+        assert F.apply_written is not usual and torch.allclose(run(writes(k)), run(twelve), atol=1e-12)
+        t = F.Targets(PO.Pool("practice", "cpu", torch.float64), [("parts", r) for r in range(2)], ("parts", 0), 2, "short", 0.25)
+        g, = torch.autograd.grad(F.research(writes(k), t, 0).sum(), k)
+        e = torch.zeros(35, dtype=torch.float64)
+        e[1] = 0.4
+        assert not torch.allclose(run(writes(e)), run(twelve), atol=1e-6)
+    assert (g[:3].abs() > 1e-8).all() and (g[3:] == 0).all() and F.apply_written is usual
+
