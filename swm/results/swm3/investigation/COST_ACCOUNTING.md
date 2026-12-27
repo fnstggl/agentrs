@@ -7,24 +7,30 @@ All work ran on 4 CPU cores with one thread per job. Money spent: $0. Failed and
 | family | finished | failed | CPU hours |
 |---|---|---|---|
 | inventor | 27 | 0 | 6.13 |
+| remembering | 10 | 0 | 3.53 |
 | twins | 23 | 2 | 3.19 |
-| remembering | 7 | 0 | 2.14 |
-| climbing | 3 | 0 | 1.74 |
-| crossing | 2 | 0 | 0.98 |
+| climbing | 5 | 0 | 3.14 |
+| crossing | 5 | 0 | 2.96 |
+| procedures | 4 | 0 | 1.77 |
+| choosing | 1 | 0 | 1.45 |
 | main | 2 | 0 | 0.96 |
 | building | 4 | 0 | 0.90 |
+| trees | 7 | 0 | 0.83 |
+| scouting | 10 | 1 | 0.96 |
 | school | 1 | 0 | 0.64 |
 | lr | 4 | 0 | 0.55 |
 | researcher | 22 | 0 | 0.45 |
 | doubting | 2 | 1 | 0.44 |
-| scouting | 9 | 1 | 0.57 |
 | recursion | 5 | 0 | 0.32 |
+| tune | 3 | 0 | 0.25 |
 | sequences | 3 | 0 | 0.20 |
-| procedures | 1 | 0 | 0.16 |
 | researcher2 | 5 | 0 | 0.13 |
+| selfset | 2 | 0 | 0.05 |
 | spec | 2 | 0 | 0.02 |
 | think | 1 | 0 | 0.01 |
-| **sum** | 123 | 4 | **19.56** |
+| **sum** | 148 | 4 | **28.91** |
+
+Starts that never reported an end: 10, together at most 2.32 hours (until the same worker started again); not in the table: building.wrong.0 (9 min), twins.full6.0 (2 min), building.all.0 (0 min), school.A.16.0.5.100 (0 min), school.A.64.0.5.100 (0 min), school.A.16.0.5.100 (2 min), school.A.64.0.5.100 (0 min), climbing.1 (9 min), scouting.alone.0 (4 min), remembering.1001 (113 min).
 
 Not counted: tests, scratch checks, the time of the assistant that wrote the code, work of the A40 worker (its own records are under `results/swm3/fleet`).
 

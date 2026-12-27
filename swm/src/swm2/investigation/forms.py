@@ -76,8 +76,11 @@ def unknown(name, seed, count=4, avoid=()):
     return out
 
 
-def ladder(seed, levels=3, k=4):
-    """Level 1: k unknown functions of two inputs. Level g: k NEW unknown functions, each of a computation of level g - 1 and one more input. -> [[trees]] with 2, 3, .. arguments"""
+def ladder(seed, levels=3, k=4, flat=False):
+    """Level 1: k unknown functions of two inputs. Level g: k NEW unknown functions, each of a computation of level g - 1 and one more input. -> [[trees]] with 2, 3, .. arguments
+    ``flat``: the functions inside a level occur nowhere else, so nothing found earlier can help."""
+    if flat:
+        return [ladder(seed, 1, k)[0]] + [ladder((seed, "flat", g), g, k)[-1] for g in range(2, levels + 1)]
     out = [unknown(f"u{seed}_1_", seed, k)]
     for g in range(2, levels + 1):
         r, new = S.rng("forms", "ladder", seed, g), unknown(f"u{seed}_{g}_", (seed, g), k)
@@ -157,7 +160,7 @@ class Forms:
     def __init__(self, name="f", least=0.2, better=0.1, pool=True):
         self.name, self.least, self.better, self.pool = name, least, better, pool
         self.ops, self.made, self.rows, self.fits, self.cost, self.old = {}, 0, [], [], {"known": 0, "surfaces": 0}, []
-        self.support, self.fixed, self.log = {}, {}, []
+        self.support, self.fixed, self.log, self.past = {}, {}, [], []
 
     def values(self, X):
         """Quantities: the inputs, and the stored computations of earlier levels at all places. -> (values, trees)"""
@@ -194,7 +197,7 @@ class Forms:
         zero = float(((base[1] / np.diag(base[0])) ** 2).mean())
         e, k, a, b = self.known(X, y, Q, tags, base)
         fit = (k, a, b) if k and np.log(zero / e) > self.least else None
-        s, tau, c, d = self.free(X, y, Q, tags)
+        s, tau, c, d = self.free(X, y, Q, tags) if not fit or np.log(zero / e) < 1.5 else (np.inf, 1, 0, 0)      # well explained already: no search for a new operation
         if np.log(zero / s) > self.least and np.log(min(e, zero) / s) > self.better:         # nothing known does it: a new operation, for now from this task alone
             k = f"{self.name}{self.made}"
             self.made, fit = self.made + 1, (k, c, d)
@@ -271,8 +274,48 @@ class Forms:
         self.log.append({"tasks": len(self.rows), "explained": sum(f is not None for f in self.fits), "programs": [str(t) for t in new], "cost": dict(self.cost)})
         self.fixed.update({k: f for k, f in self.ops.items() if self.support.get(k, 0) >= support})
         self.old += [t for t in new if t not in self.old]
+        self.past += [(X, y, (f[0], tags[f[1]], tags[f[2]])) for f, (X, y, _, tags) in zip(self.fits, self.rows) if f and f[0] in self.fixed]
         self.ops, self.rows, self.fits = {}, [], []
         return new
+
+
+def revise(m, steps=300, lr=0.01, tasks=None):
+    """Old operations in the light of later evidence: all of them together, from all explained tasks of all stages, by gradient through the whole computation of every task (linear part,
+    weight and noise of a task integrated or maximised in closed form). -> objective before and after"""
+    import torch
+    past = m.past if tasks is None else tasks
+    names = sorted(m.fixed)
+    W = {k: torch.tensor(m.fixed[k].W, dtype=torch.float32, requires_grad=True) for k in names}
+    cen, X, y = torch.tensor(CEN, dtype=torch.float32), [torch.tensor(x, dtype=torch.float32) for x, _, _ in past], torch.tensor(np.stack([y for _, y, _ in past]), dtype=torch.float32)
+    G = torch.tensor(np.stack([ground(x, z)[0] for x, z, _ in past]), dtype=torch.float32)
+    a0, n = (G @ y[..., None])[..., 0], y.shape[1]
+    yy = (a0 * y).sum(1)
+    f = lambda u: torch.exp(-0.5 * ((u.clamp(-4, 4)[..., None] - cen) / 0.7) ** 2)
+
+    def value(t, x):
+        if isinstance(t, int):
+            return x[t]
+        c = ((f(value(t[1], x)) @ W[t[0]]) * f(value(t[2], x))).sum(-1)
+        return ((c - c.mean()) / (c.std() + 1e-6)).clamp(-6, 6)
+
+    def objective():
+        c = torch.stack([value(t, x) for (_, _, t), x in zip(past, X)])
+        q = (torch.bmm(G, c[..., None])[..., 0] * c).sum(1)
+        e = yy - (c * a0).sum(1) ** 2 / (1 / RHO + q)
+        return (n / 2 * torch.log(e.clamp(min=1e-3)) + 0.5 * torch.log(1 + RHO * q)).sum() + 0.5 * sum((w ** 2).sum() for w in W.values())
+    o, out = torch.optim.Adam(W.values(), lr=lr), []
+    for s in range(steps):
+        for g in o.param_groups:
+            g["lr"] = lr * min(1, (steps - s) / (0.5 * steps))
+        l = objective()
+        out.append(float(l))
+        o.zero_grad(), l.backward(), o.step()
+    u = _probe()
+    for k in names:
+        w = W[k].detach().double().numpy()
+        m.fixed[k] = Grid(w / (np.einsum("na,ab,nb->n", phi(u[0]), w, phi(u[1])).std() + 1e-9))
+    V.LEARNED.update(m.fixed)
+    return out[0], out[-1]
 
 
 def learn(m, w, every=16, rounds=3):
@@ -322,3 +365,164 @@ def without_memory(w):
         p = np.linalg.solve(K[:, :n] + np.eye(n), y[:n]) @ K
         out.append(((p - y)[n:] ** 2).mean() / w.loss()[i])
     return np.log(out)
+
+
+# ---------------------------------------------------------------- rivals
+class Flat:
+    """The same way of learning WITHOUT composition: operations of two, three or four inputs, learned whole. Surfaces are smooth functions of any two to four inputs; tasks with the same one
+    pool their rows. What level 2 and 3 hide are functions of three and four inputs, so nothing keeps this learner from finding them except the number of rows it takes."""
+
+    def __init__(self, least=0.2, better=0.1, width=600):
+        self.least, self.better, self.ops, self.rows, self.support = least, better, [], [], []
+        r = S.rng("forms", "flat")
+        self.F = {a: (r.normal(0, 1, (a, width)), r.uniform(0, 2 * np.pi, width)) for a in (2, 3, 4)}
+        self.sub = {a: np.array([p for p in np.ndindex(*[D] * a) if list(p) == sorted(set(p))]) for a in (2, 3, 4)}
+
+    def feature(self, x, a, l):
+        """x [a, ..., rows] -> random features of a smooth kernel of width l"""
+        w, b = self.F[a]
+        return np.cos(np.moveaxis(x, 0, -1) @ (w / l) + b) * np.sqrt(2 / len(b))
+
+    def free(self, X, y):
+        best, K0, n = (np.inf,), np.eye(X.shape[1]) + 100.0 + 3.0 * X.T @ X, X.shape[1]
+        for a, P in self.sub.items():
+            d = ((X[P][:, :, :, None] - X[P][:, :, None, :]) ** 2).sum(1)
+            for l in (1.0, 2.0):
+                for tau in (1.0, 10.0, 100.0):
+                    G = np.linalg.inv(K0 + tau * np.exp(-d / (2 * l * l)))
+                    e = (((G @ y) / np.maximum(np.diagonal(G, axis1=1, axis2=2), 1e-3)) ** 2).mean(1)
+                    j = int(e.argmin())
+                    if e[j] < best[0]:
+                        best = (float(e[j]), a, l, tau, tuple(int(v) for v in P[j]))
+        return best
+
+    def at(self, op, X, n):
+        """Values of an operation at all places. -> [places, rows]"""
+        a, l, w = op
+        P = U.places(a, D)
+        return U.std(np.concatenate([self.feature(X[P[s:s + 60]].swapaxes(0, 1), a, l) @ w for s in range(0, len(P), 60)]), n), P
+
+    def known(self, X, y, G):
+        best = (np.inf, None, None)
+        for k, op in enumerate(self.ops):
+            C, P = self.at(op, X, len(y))
+            e = ones(*G, C, y)
+            j = int(e.argmin())
+            if e[j] < best[0]:
+                best = (float(e[j]), k, tuple(int(v) for v in P[j]))
+        return best
+
+    def shape(self, a, l, data, tau=30.0, rounds=3):
+        N = [np.linalg.inv(np.eye(len(y)) + 100.0 + 3.0 * X.T @ X) for X, y, _, _ in data]
+        F, w = [self.feature(X[list(p)], a, l) for X, _, p, _ in data], [s for *_, s in data]
+        Q, q = [f.T @ g @ f for f, g in zip(F, N)], [f.T @ (g @ y) for f, g, (_, y, *_) in zip(F, N, data)]
+        for _ in range(1 if len(data) == 1 else rounds):
+            W = np.linalg.solve(np.eye(len(q[0])) / tau + sum(v * v * b for v, b in zip(w, Q)), sum(v * b for v, b in zip(w, q)))
+            w = [float((W @ b) / (W @ c @ W + 1e-3 * abs(W @ b) + 1e-9)) for c, b in zip(Q, q)]
+        return a, l, W
+
+    def meet(self, X, y):
+        G = ground(X, y)
+        zero = float(((G[1] / np.diag(G[0])) ** 2).mean())
+        e, _, _ = self.known(X, y, G)
+        if np.log(zero / e) < 1.5:
+            s, a, l, tau, p = self.free(X, y)
+            if np.log(zero / s) > self.least and np.log(min(e, zero) / s) > self.better:
+                self.ops.append(self.shape(a, l, [(X, y, p, 1.0)], tau))
+        self.rows.append((X, y))
+
+    def sleep(self, rounds=3):
+        for _ in range(rounds):
+            use = {}
+            for X, y in self.rows:
+                if not self.ops:
+                    return
+                G = ground(X, y)
+                e, k, p = self.known(X, y, G)
+                if np.log(float(((G[1] / np.diag(G[0])) ** 2).mean()) / e) > self.least:
+                    a, l, W = self.ops[k]
+                    use.setdefault(k, []).append((X, y, p, float(np.sign(U.std(self.feature(X[list(p)], a, l) @ W, len(y)) @ G[1]))))
+            self.ops, self.support = [self.shape(*self.ops[k][:2], v) for k, v in use.items()], [len(v) for v in use.values()]
+
+    def answer(self, w, turns=2, least=0.1):
+        out, ops = [], [o for o, s in zip(self.ops, self.support) if s >= 2]
+        for i in range(w.B):
+            n, X, y = w.n, w.Z[i, :D], w.y[i]
+            Z, C = X, [self.at(o, X, n)[0] for o in ops]
+            C = np.concatenate(C) if C else np.zeros((0, X.shape[1]))
+            for _ in range(turns if len(C) else 0):
+                K = np.eye(n) + 100.0 + 3.0 * Z[:, :n].T @ Z[:, :n]
+                G = np.linalg.inv(K)
+                e, a = ones(G, G @ y[:n], C[:, :n], y[:n]), G @ y[:n]
+                j = int(e.argmin())
+                if np.log(float(((a / np.diag(G)) ** 2).mean()) / e[j]) < least:
+                    break
+                Z = np.vstack([Z, C[j] * np.sqrt(RHO / 3.0)])
+            K = 100.0 + 3.0 * Z[:, :n].T @ Z
+            p = np.linalg.solve(K[:, :n] + np.eye(n), y[:n]) @ K
+            out.append(((p - y)[n:] ** 2).mean() / w.loss()[i])
+        return np.log(out)
+
+
+def network(worlds, steps=1500, d=96, layers=3, seed=0, batch=32, lr=1e-3, rows=(16, 24, 48), log=0):
+    """The conventional way to learn from many tasks: a network that reads the labelled rows of a task and answers for new ones, trained on the same tasks. Inputs are dealt out anew and signs
+    changed at every step, so it can use every task in all arrangements. It improves on the ridge reader. One eighth of the tasks chooses the moment to stop. -> function(World) -> log loss ratio"""
+    import torch
+    import torch.nn as nn
+    torch.manual_seed(seed)
+    X, y = [torch.tensor(np.concatenate([a for a in z]), dtype=torch.float32) for z in ([w.Z[:, :D, :w.n] for w in worlds], [w.y[:, :w.n] for w in worlds])]
+    r, T = torch.Generator().manual_seed(seed), len(X)
+    o = torch.randperm(T, generator=r)
+    keep, own = o[:T // 8], o[T // 8:]
+
+    class Reader(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.i, self.a = nn.Linear(D + 3, d), nn.TransformerEncoder(nn.TransformerEncoderLayer(d, 4, 2 * d, 0.0, "gelu", batch_first=True, norm_first=True), layers, enable_nested_tensor=False)
+            self.o = nn.Linear(d, 1)
+            nn.init.zeros_(self.o.weight), nn.init.zeros_(self.o.bias)
+
+        def forward(self, x, y, n):
+            """x [B, D, rows], y [B, rows]: the first n rows are read -> prediction for all rows"""
+            K = 100.0 + 3.0 * x.mT @ x
+            p = (K[:, :, :n] @ torch.linalg.solve(K[:, :n, :n] + torch.eye(n), y[:, :n, None]))[..., 0]
+            s = torch.arange(x.shape[2]) < n
+            z = torch.cat([x.mT, torch.stack([torch.where(s, y, 0 * y), torch.where(s, y - p, 0 * y), s.float().expand(len(x), -1)], -1)], -1)
+            m = torch.zeros(len(s), len(s), dtype=torch.bool)
+            m[:, n:] = True                                                                  # nobody looks at rows without an answer, except such a row at itself
+            m.fill_diagonal_(False)
+            return p + self.o(self.a(self.i(z), mask=m))[..., 0]
+    net = Reader()
+    opt, best = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=1e-2), (np.inf, None, 0)
+
+    def deal(ix, g):
+        q = torch.stack([torch.randperm(D, generator=g) for _ in ix])
+        x = torch.gather(X[ix], 1, q[:, :, None].expand(-1, -1, X.shape[2]))
+        k = torch.randperm(X.shape[2], generator=g)
+        return x[:, :, k], (y[ix] * (2 * torch.randint(0, 2, (len(ix), 1), generator=g) - 1))[:, k]
+    for s in range(steps):
+        for g in opt.param_groups:
+            g["lr"] = lr * min(1, (s + 1) / 100, 2 * (steps - s) / steps)
+        n = rows[int(torch.randint(len(rows), (1,), generator=r))]
+        a, b = deal(own[torch.randint(len(own), (batch,), generator=r)], r)
+        l = ((net(a, b, n) - b)[:, n:] ** 2).mean()
+        opt.zero_grad(), l.backward()
+        nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+        opt.step()
+        if s % 100 == 99:
+            with torch.no_grad():
+                g = torch.Generator().manual_seed(1)
+                v = float(np.mean([float(torch.log(((net(a, b, n) - b)[:, n:] ** 2).mean(1)).mean()) for n in rows for a, b in [deal(keep.repeat(3), g)]]))
+            if log and s % log == log - 1:
+                print("network", s + 1, round(float(l), 3), "kept out", round(v, 3), flush=True)
+            if v < best[0]:
+                best = (v, {k: q.clone() for k, q in net.state_dict().items()}, s + 1)
+    net.load_state_dict(best[1])
+    net.taken = best[2]
+
+    def f(w):
+        with torch.no_grad():
+            p = net(torch.tensor(w.Z[:, :D], dtype=torch.float32), torch.tensor(np.where(np.arange(w.y.shape[1]) < w.n, w.y, 0), dtype=torch.float32), w.n).numpy()
+        return np.log(((p - w.y)[:, w.n:] ** 2).mean(1) / w.loss())
+    f.taken = best[2]
+    return f

@@ -2,7 +2,7 @@
 
 Written by `experiments/swm3/handoff/registry.py` from `runs/`. Do not edit by hand.
 
-123 finished jobs, 4 failed attempts, 35 versions of the code.
+148 finished jobs, 4 failed attempts, 45 versions of the code.
 
 ## inventor
 
@@ -99,23 +99,6 @@ constructs a learning algorithm for a fresh network; blind, chance and no-trial 
 | researcher.notrial.2 | 60 | cae8d38f |
 | researcher.opponents | 211 | edb267a5 |
 
-## scouting
-
-delayed value of inner computations (WS5)
-
-| job | seconds | code |
-|---|---|---|
-| scouting.bank.0 | 142 | e052b073 |
-| scouting.bank.1 | 174 | e052b073 |
-| scouting.conventional.0 | 41 | 2fcfbe8c |
-| scouting.new.mlp.0.003 | 204 | 20fd1e46 |
-| scouting.new.product.0.003 | 654 | 0a34f4b1 |
-| scouting.ordinary.0 | 16 | a108d3f9 |
-| scouting.stock.0 | 113 | c006cbe0 |
-| scouting.stock.1 | 122 | 0a34f4b1 |
-| scouting.stock.2 | 88 | 554c2df7 |
-| scouting.full.0 **failed** | 505+ | log_g5.txt |
-
 ## remembering
 
 memory of discovered computations in new combinations (WS7)
@@ -129,6 +112,65 @@ memory of discovered computations in new combinations (WS7)
 | remembering.1003 | 952 | 6fdb7d03 |
 | remembering.1004 | 1142 | 6fdb7d03 |
 | remembering.1005 | 1139 | 6fdb7d03 |
+| remembering.1006 | 2088 | 6fdb7d03 |
+| remembering.1007 | 1620 | 6fdb7d03 |
+| remembering.1008 | 1301 | 6fdb7d03 |
+
+## scouting
+
+delayed value of inner computations (WS5)
+
+| job | seconds | code |
+|---|---|---|
+| scouting.alone.0 | 1406 | fa0a300a |
+| scouting.bank.0 | 142 | e052b073 |
+| scouting.bank.1 | 174 | e052b073 |
+| scouting.conventional.0 | 41 | 2fcfbe8c |
+| scouting.new.mlp.0.003 | 204 | 20fd1e46 |
+| scouting.new.product.0.003 | 654 | 0a34f4b1 |
+| scouting.ordinary.0 | 16 | a108d3f9 |
+| scouting.stock.0 | 113 | c006cbe0 |
+| scouting.stock.1 | 122 | 0a34f4b1 |
+| scouting.stock.2 | 88 | 554c2df7 |
+| scouting.full.0 **failed** | 505+ | log_g5.txt |
+
+## trees
+
+measured outcomes of real purchases of inputs
+
+| job | seconds | code |
+|---|---|---|
+| trees.main.gated.0.known | 307 | 5617fb20 |
+| trees.main.gated.0.mech | 313 | f1a542f9 |
+| trees.main.gated.0.newmech | 332 | f1a542f9 |
+| trees.main.gated.0.tables | 315 | 5617fb20 |
+| trees.main.gated.0.train.0 | 570 | 55854038 |
+| trees.main.gated.0.train.1 | 588 | 31be17c6 |
+| trees.main.gated.0.train.2 | 581 | 31be17c6 |
+
+## climbing
+
+improvers whose discoveries are the next improver's tools (WS7, 9)
+
+| job | seconds | code |
+|---|---|---|
+| climbing.0 | 2553 | 66282c78 |
+| climbing.1 | 1236 | 6fdb7d03 |
+| climbing.1001 | 2484 | ec088989 |
+| climbing.1002 | 2365 | ec088989 |
+| climbing.1003 | 2675 | ec088989 |
+
+## crossing
+
+judge trained in one domain, used in another (WS8)
+
+| job | seconds | code |
+|---|---|---|
+| crossing.adequacy.tables.0 | 1232 | e052b073 |
+| crossing.run.0 | 2300 | 32eb22bc |
+| crossing.run.1 | 3419 | a108d3f9 |
+| crossing.run.2 | 3446 | a108d3f9 |
+| crossing.transplants.0 | 264 | 98c6d50e |
 
 ## recursion
 
@@ -176,15 +218,16 @@ learning rates of the investigator
 | lr.gated.0.002 | 495 | not reco |
 | lr.gated.0.004 | 488 | not reco |
 
-## climbing
+## procedures
 
-improvers whose discoveries are the next improver's tools (WS7, 9)
+improvers that edit their own search settings and learn from the outcomes (WS6, 9)
 
 | job | seconds | code |
 |---|---|---|
-| climbing.0 | 2553 | 66282c78 |
-| climbing.1 | 1236 | 6fdb7d03 |
-| climbing.1001 | 2484 | ec088989 |
+| procedures.0 | 1666 | ee46574e |
+| procedures.1001 | 2144 | 2eba284d |
+| procedures.1002 | 1975 | 2eba284d |
+| procedures.0 | 591 | d11b12ad |
 
 ## sequences
 
@@ -196,14 +239,15 @@ programs with state for sequences (V9)
 | sequences.opponents.0 | 57 | e115f621 |
 | sequences.tune | 26 | e115f621 |
 
-## crossing
+## tune
 
-judge trained in one domain, used in another (WS8)
+no purpose recorded
 
 | job | seconds | code |
 |---|---|---|
-| crossing.adequacy.tables.0 | 1232 | e052b073 |
-| crossing.run.0 | 2300 | 32eb22bc |
+| tune.tables.128 | 409 | 2eba284d |
+| tune.tables.32 | 287 | 2eba284d |
+| tune.tables.8 | 221 | 2c26697e |
 
 ## doubting
 
@@ -224,6 +268,15 @@ main investigator and its blind control (WS2, 3)
 | main.blind.0 | 1729 | not reco |
 | main.gated.0 | 1743 | not reco |
 
+## selfset
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| selfset.averaging.0 | 63 | 98c6d50e |
+| selfset.onestep.0 | 105 | 98c6d50e |
+
 ## spec
 
 generated specialists against ordinary training (WS3)
@@ -233,13 +286,13 @@ generated specialists against ordinary training (WS3)
 | spec.main.blind.0 | 45 | b3bdc3e9 |
 | spec.main.gated.0 | 40 | b3bdc3e9 |
 
-## procedures
+## choosing
 
-improvers that edit their own search settings and learn from the outcomes (WS6, 9)
+which task to attempt next without a given order (WS5)
 
 | job | seconds | code |
 |---|---|---|
-| procedures.0 | 591 | d11b12ad |
+| choosing.headroom.0 | 5217 | 7595bfd0 |
 
 ## school
 

@@ -52,6 +52,21 @@ def failed():
     return out
 
 
+def stopped():
+    """Starts of workers that never reported an end (stopped by hand, machine trouble): job and at most how long they ran, namely until the same worker started again (R000011/F34)."""
+    out, sec = [], lambda t: sum(int(a) * b for a, b in zip(t.split(":"), (3600, 60, 1)))
+    for p in sorted(glob.glob(os.path.join(RUNS, "log_crew*.txt"))):
+        now = None
+        for l in open(p, errors="replace"):
+            if re.match(r"--- \d\d:\d\d:\d\d ", l):
+                if now:
+                    out.append({"job": now[1], "s": (sec(l.split()[1]) - sec(now[0])) % 86400, "log": os.path.basename(p)})
+                now = l.split()[1:3]
+            elif l.startswith(("finished", "FAILED", "done already")):
+                now = None
+    return out
+
+
 def main():
     F, X = finished(), failed()
     fam = lambda j: j.split(".")[0]
@@ -74,7 +89,7 @@ def main():
         h = (sum(f["s"] for f in d) + sum(f["s"] for f in x)) / 3600
         tot = [tot[0] + len(d), tot[1] + len(x), tot[2] + h]
         C.append(f"| {g} | {len(d)} | {len(x)} | {h:.2f} |")
-    C += [f"| **sum** | {tot[0]} | {tot[1]} | **{tot[2]:.2f}** |", "", "Not counted: tests, scratch checks, the time of the assistant that wrote the code, work of the A40 worker (its own records are under `results/swm3/fleet`).", ""]
+    C += [f"| **sum** | {tot[0]} | {tot[1]} | **{tot[2]:.2f}** |", "", f"Starts that never reported an end: {len(stopped())}, together at most {sum(x['s'] for x in stopped()) / 3600:.2f} hours (until the same worker started again); not in the table: " + ", ".join(f"{x['job']} ({x['s'] / 60:.0f} min)" for x in stopped()) + ".", "", "Not counted: tests, scratch checks, the time of the assistant that wrote the code, work of the A40 worker (its own records are under `results/swm3/fleet`).", ""]
     C += ["## Meta-cost and break-even", "", "`C_average(N) = C_meta / N + C_adaptation`. Filled per mechanism from its own record; a mechanism without a confirmed advantage has no break-even.", ""]
     p = os.path.join(RUNS, "remembering_0.json")
     d = read(p) if os.path.exists(p) else None
