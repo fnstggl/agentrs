@@ -12,37 +12,38 @@ spec = importlib.util.spec_from_file_location("verify_lineages", P)
 V = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(V)
 ARMS, L, Q = V.NEED, 8, 16
+G, NET = "as improver", "as trainer of networks"
 EVOLVED, SELF = "EVOLVED AGAINST FROZEN EDITOR", "SELF-EDITED AGAINST EQUALLY PRACTISED EDITOR"
 
 
-def record(first=0, evolved=0.0, practised=0.0, memory=0.0, noise=0.004, seed=0, grow=0.0, idle=False, jump=0.0, shock=None, cost=(100, 100, 100)):
+def record(first=0, evolved=0.0, practised=0.0, memory=0.0, noise=0.004, seed=0, grow=0.0, idle=False, jump=0.0, shock=None, cost=(100, 100, 100), nets=0.1):
     """``evolved``: what the weights of I1, I2 add to the worth of what they edit in generations 2 and 3; ``practised``: the same for the ordinarily practised editor;
     ``memory``: what a state handed over adds; ``grow``: what every edit adds to the recipient's worth; ``idle``: live and frozen editor do the very same;
-    ``jump``: what the first edit adds once and for all; ``shock``: added to the live editor in one group of lineages (they share a practice schedule)."""
+    ``jump``: what the first edit adds once and for all; ``nets``: how much of a gain shows in the networks that a descendant trains; ``shock``: added to the live editor in one group of lineages (they share a practice schedule)."""
     r = np.random.default_rng([seed, first])
     evolved = evolved + (shock[first // L] if shock else 0)
     base = r.uniform(0.7, 1.0, (L, 4, Q))
     ids = np.repeat((np.arange(L * Q) + first * Q).reshape(L, 1, Q), 4, 1)
     tag = lambda *k: "-".join(map(str, (first, *k)))
-    who, I0, rules = [[tag("R0", l, i) for i in range(4)] for l in range(L)], [tag("I0", l) for l in range(L)], {"adamw": "a", "searched": "s"}
+    who, I0, rules = [[tag("R0", l, i) for i in range(4)] for l in range(L)], [tag("I0", l) for l in range(L)], {"worth adamw": "a", "worth searched": "s", "networks adamw": "an", "networks searched": "sn"}
     d = dict(name=f"t{first // L}", complete=True, generations=3, family="wide", arms=list(ARMS), lineages=list(range(first, first + L)), pool=[V.BANK, "digest"], plan="plan", grid=[[1, 32]], M=16, MR=16, deep=0.5, guard=[0.3, 0.1], recipient_B=8, start=5e-3, along=10.0, end=0.0, untrained=0.25, curved=0.0, each=1, length=16, inputs={"practice": "x", "recipients": "y"}, draws="z", early=True,
              prepared="p", prepared_digest="q", lr=1e-3, rules=rules, rules_for_this_recipe=True, recipe="opponents_line_wide_x", source="c", judged_updates=[Q], prepared_updates=1000.0, prepared_total=64000, searched_updates=4800, updates_start=dict(R0=L * 4 * Q * Q, I0=L * (5000 + Q * Q), padding=0, made=L * 5 * Q * Q + L * 5000), R0={"loss": base.tolist(), "problems": ids.tolist(), "who": who},
              I0={"updates_worth": [5000] * L, "as_improver": (base * 0.95).tolist(), "networks": np.full((L, Q), 0.8).tolist(), "who": I0, "developed": [[f"{x}d{i}" for i in range(4)] for x in I0], "applied_all": [[f"{x}r{i}" for i in range(4)] for x in I0]}, gens=[])
-    now, mem = {a: I0 for a in ("live", "line0", "lineS")}, None
+    now, mem = {a: I0 for a in V.LINES}, None
     for g in range(1, 4):
         x = {k: [] for k in ("as_improver", "networks", "recipient", "editor", "who", "memory_in", "memory_out", "edit_all", "edit_rules", "applied", "applied_all", "developed")}
         for l in range(L):
             done = {}
             for a in ARMS:
                 rec = now[a][l] if a in now else now["live"][l]
-                ed = "rule " + rules[V.FIXED[a]] if a in V.FIXED else now["live"][l] if a in ("live", "live_mem") else now["lineS"][l] if a == "practised" else I0[l]
+                ed = "rule " + rules[V.FIXED[a]] if a in V.FIXED else now["live"][l] if a in ("live", "live_mem") else now[V.PRACTISED[a]][l] if a in V.PRACTISED else I0[l]
                 m = mem[l] if mem and a.endswith("_mem") else "none"
                 cause = (rec, I0[l] if idle and a == "live" else ed, m)
                 if cause not in done:
-                    gain = 0.05 + jump + grow * g + evolved * (g > 1 and cause[1] == now["live"][l]) + practised * (g > 1 and a == "practised") + memory * (m != "none") + r.normal(0, noise)
+                    gain = 0.05 + jump + grow * g + evolved * (g > 1 and cause[1] == now["live"][l]) + practised * (g > 1 and a in V.PRACTISED) + memory * (m != "none") + r.normal(0, noise)
                     done[cause] = (gain, tag("D", g, l, len(done)))
                 gain, name = done[cause]
-                for k, v in dict(as_improver=(base[l] * (1 - gain)).tolist(), networks=[0.8 - gain / 10] * Q, recipient=rec, editor=ed, who=name, memory_in=m, memory_out="m" + name, edit_all="e" + name,
+                for k, v in dict(as_improver=(base[l] * (1 - gain)).tolist(), networks=[0.8 - nets * gain] * Q, recipient=rec, editor=ed, who=name, memory_in=m, memory_out="m" + name, edit_all="e" + name,
                                  edit_rules=[[gain] * 12] * 2, applied=[[[gain] * 12] * 2] * 4, applied_all=[name + "r" + str(i) for i in range(4)], developed=[name + "d" + str(i) for i in range(4)]).items():
                     x[k].append(v)
         n = L * len(ARMS)
@@ -82,35 +83,35 @@ def put(tmp_path, monkeypatch):
 
 def test_finds_a_planted_effect_and_its_size(put):
     r = V.report(put(evolved=0.02, grow=0.01))
-    c = r["claims"]
+    c = r[G]["claims"]
     assert c[EVOLVED]["verdict"] == c[SELF]["verdict"] == "SUPPORTED" and abs(c[EVOLVED]["mean"] - 0.02) < 0.003 and c[EVOLVED]["units"] == 48
-    assert r["conclusion"].startswith("RECURSIVE IMPROVEMENT") and "other practice schedules too" in r["conclusion"]
+    assert r[G]["conclusion"].startswith("RECURSIVE IMPROVEMENT") and "other practice schedules too" in r[G]["conclusion"]
 
 
 def test_no_effect_is_not_reported_as_one(put):
-    v = [V.report(put(seed=s))["claims"][EVOLVED]["verdict"] for s in range(20)]
+    v = [V.report(put(seed=s))[G]["claims"][EVOLVED]["verdict"] for s in range(20)]
     assert v.count("SUPPORTED") <= 2
 
 
 def test_more_practice_alone_is_not_called_recursion(put):
     r = V.report(put(evolved=0.02, practised=0.02, grow=0.01))
-    assert r["claims"][EVOLVED]["verdict"] == "SUPPORTED" and r["claims"][SELF]["verdict"] != "SUPPORTED" and "MORE PRACTICE" in r["conclusion"]
+    assert r[G]["claims"][EVOLVED]["verdict"] == "SUPPORTED" and r[G]["claims"][SELF]["verdict"] != "SUPPORTED" and "MORE PRACTICE" in r[G]["conclusion"]
 
 
 def test_a_line_that_gets_worse_is_not_called_improvement(put):
     """The audit's example: every edit harms, the evolved editor only harms less."""
     r = V.report(put(evolved=0.012, grow=-0.02))
-    assert r["claims"][EVOLVED]["verdict"] == "SUPPORTED" and r["conclusion"].startswith("NO RECURSIVE IMPROVEMENT")
+    assert r[G]["claims"][EVOLVED]["verdict"] == "SUPPORTED" and r[G]["conclusion"].startswith("NO RECURSIVE IMPROVEMENT")
 
 
 def test_memory_alone_gives_the_editor_no_credit(put):
-    c = V.report(put(memory=0.03))["claims"]
+    c = V.report(put(memory=0.03))[G]["claims"]
     assert c["memory alone, frozen ancestor"]["verdict"] == "SUPPORTED" and c[EVOLVED]["verdict"] != "SUPPORTED"
 
 
 def test_editors_that_act_alike_are_a_null_and_not_an_error(put):
     r = V.report(put(idle=True))
-    assert r["claims"][EVOLVED]["mean"] == 0 and r["claims"][EVOLVED]["verdict"] == "UNSUPPORTED"
+    assert r[G]["claims"][EVOLVED]["mean"] == 0 and r[G]["claims"][EVOLVED]["verdict"] == "UNSUPPORTED"
     assert r["pairs where live and frozen editor made the same descendant (count as zero effect)"] == 96
 
 
@@ -154,15 +155,15 @@ def test_only_the_registered_set_gets_a_verdict(put, what):
 def test_a_gain_that_decays_is_not_called_sustained(put):
     """R000008/F24: I1 is much better than I0, everything after it goes down, the evolved editor only harms less."""
     r = V.report(put(evolved=0.012, grow=-0.02, jump=0.12))
-    assert r["claims"]["I3 against I0 as improver"]["verdict"] == "SUPPORTED" and r["conclusion"].startswith("GAIN NOT SUSTAINED")
+    assert r[G]["claims"]["I3 against I0"]["verdict"] == "SUPPORTED" and r[G]["conclusion"].startswith("GAIN NOT SUSTAINED")
 
 
 def test_a_shock_shared_by_a_group_is_not_48_units_for_other_schedules(put):
     """R000008/F25: three groups +0.03, three groups -0.01."""
     r = V.report(put(shock=[0.03, 0.03, 0.03, -0.01, -0.01, -0.01], grow=0.02))
-    c = r["claims"][EVOLVED]
+    c = r[G]["claims"][EVOLVED]
     assert c["verdict"] == "SUPPORTED" and not c["over groups"]["holds"] and c["over groups"]["low"] < 0 and c["over groups"]["units"] == 6
-    assert "Shown only for the practice schedules drawn here" in r["conclusion"]
+    assert "Shown only for the practice schedules drawn here" in r[G]["conclusion"]
 
 
 def test_the_order_of_the_files_does_not_matter(put):
@@ -172,7 +173,7 @@ def test_the_order_of_the_files_does_not_matter(put):
 
 def test_development_gives_numbers_without_a_verdict(put):
     r = V.report(put(n=1, evolved=0.02), registered=False)
-    assert r["conclusion"].startswith("DEVELOPMENT") and not any("verdict" in x for x in r["claims"].values())
+    assert r[G]["conclusion"].startswith("DEVELOPMENT") and not any("verdict" in x for x in r[G]["claims"].values())
 
 
 def test_losses_changed_after_the_replay_are_refused_and_the_clean_null_is_not(put):
@@ -183,9 +184,9 @@ def test_losses_changed_after_the_replay_are_refused_and_the_clean_null_is_not(p
                 k = l * len(ARMS)
                 d["gens"][g]["as_improver"][k] = (np.array(d["gens"][g]["as_improver"][k]) * 0.97).tolist()
         return d
-    assert not V.report(put(noise=0))["conclusion"].startswith("RECURSIVE")
+    assert not V.report(put(noise=0))[G]["conclusion"].startswith("RECURSIVE")
     names = put(noise=0, after=better)
-    assert V.report(names, registered=False)["claims"][EVOLVED]["mean"] > 0.02                 # what it would have shown
+    assert V.report(names, registered=False)[G]["claims"][EVOLVED]["mean"] > 0.02                 # what it would have shown
     with pytest.raises(V.Refused, match="replay"):
         V.report(names)
 
@@ -223,7 +224,7 @@ def test_every_try_is_charged_once(put):
     x = {k: v for k, v in x.items() if k not in ("kind", "name", "generation", "attempt")}
     put.receipt("replay", 2, 2, "s", **x)                                                    # a second valid replay costs as much again and is no further evidence
     two = V.report(names)
-    assert two["updates"]["research"]["replays"] == bill["replays"] + u and two["claims"] == one["claims"] and two["conclusion"] == one["conclusion"]
+    assert two["updates"]["research"]["replays"] == bill["replays"] + u and two[G]["claims"] == one[G]["claims"] and two[G]["conclusion"] == one[G]["conclusion"]
     put.receipt("run", 2, 2, "b", lineages=x["lineages"], finished=False, updates_made=None)     # killed: in full
     put.receipt("run", 2, 3, "c", lineages=x["lineages"], finished=False, updates_made=11)       # stopped after 11 updates
     r = V.report(names)["updates"]["research"]
@@ -240,17 +241,17 @@ def test_every_try_is_charged_once(put):
 def test_usefulness_for_other_schedules_needs_its_own_interval(put, monkeypatch):
     """R000009/F27: everything else holds over groups; the lead over the line of the best rule is +0.03 in three groups and -0.01 in three."""
     r = V.report(put(evolved=0.02, grow=0.01, noise=0.001))
-    assert r["conclusion"].endswith("(groups as units)")
+    assert r[G]["conclusion"].endswith("(groups as units)")
     real, D = V.test, np.repeat([0.03, 0.03, 0.03, -0.01, -0.01, -0.01], 8) + np.tile([1e-4, -1e-4], 24)
     n = []
 
     def test(d, group=None, margin=V.MARGIN):
         n.append(1)
-        return real(D if len(n) == 8 else d, group, margin)                                  # the eighth contrast of the report: live line against the rule's line
+        return real(D if len(n) == 7 else d, group, margin)                                  # the seventh contrast of the report: live line against the rule's line
     monkeypatch.setattr(V, "test", test)
     r = V.report(["t0", "t1", "t2", "t3", "t4", "t5"])
-    use = r["claims"]["live line against a line edited by the searched rule for ever, last generation"]
-    assert use["verdict"] == "SUPPORTED" and use["over groups"]["low"] < 0 and r["conclusion"].startswith("RECURSIVE IMPROVEMENT, also") and "Shown only for the practice schedules" in r["conclusion"]
+    use = r[G]["claims"]["live line against a line edited by the searched rule for ever, last generation"]
+    assert use["verdict"] == "SUPPORTED" and use["over groups"]["low"] < 0 and r[G]["conclusion"].startswith("RECURSIVE IMPROVEMENT, also") and "Shown only for the practice schedules" in r[G]["conclusion"]
 
 
 def test_the_bill_counts_what_each_arm_needed(put):
@@ -280,9 +281,9 @@ def test_a_bill_that_does_not_add_up_is_refused(put, what):
 def test_one_helpful_generation_is_a_net_gain_and_not_repeated_improvement(put):
     """R000010/F30: worth 0.05, 0.04, 0.07, 0.06; only the edit of generation 2 helps."""
     r = V.report(put(evolved=0.04, grow=-0.01, noise=0))
-    assert r["claims"]["live edit against no edit, generations 2 and 3"]["mean"] == pytest.approx(0.01, abs=1e-6)
-    assert r["conclusion"].startswith("NET GAIN") and r["each generation"]["generation 3"]["edit against no edit"]["mean"] < 0 < r["each generation"]["generation 2"]["edit against no edit"]["mean"]
-    assert V.report(put(evolved=0.02, grow=0.01))["conclusion"].startswith("RECURSIVE IMPROVEMENT")
+    assert r[G]["claims"]["live edit against no edit, generations 2 and 3"]["mean"] == pytest.approx(0.01, abs=1e-6)
+    assert r[G]["conclusion"].startswith("NET GAIN") and r[G]["each generation"]["generation 3"]["edit against no edit"]["mean"] < 0 < r[G]["each generation"]["generation 2"]["edit against no edit"]["mean"]
+    assert V.report(put(evolved=0.02, grow=0.01))[G]["conclusion"].startswith("RECURSIVE IMPROVEMENT")
 
 
 def test_an_open_comparison_is_not_called_equal(put, monkeypatch):
@@ -291,10 +292,10 @@ def test_an_open_comparison_is_not_called_equal(put, monkeypatch):
 
     def test(d, group=None, margin=V.MARGIN):
         n.append(1)
-        return real(wide if len(n) == 8 else d, group, margin)
+        return real(wide if len(n) == 7 else d, group, margin)
     monkeypatch.setattr(V, "test", test)
     r = V.report(names)
-    assert r["claims"]["live line against a line edited by the searched rule for ever, last generation"]["verdict"] == "INCONCLUSIVE" and "stays open" in r["conclusion"]
+    assert r[G]["claims"]["live line against a line edited by the searched rule for ever, last generation"]["verdict"] == "INCONCLUSIVE" and "stays open" in r[G]["conclusion"]
 
 
 def test_unequal_updates_between_arms_are_refused(put):
@@ -323,3 +324,32 @@ def test_rules_of_another_recipe_are_refused(put, k):
     if k.get("recipe") != "opponents_line_wide_y":
         with pytest.raises(V.Refused, match="another recipe"):
             V.report(put(change=lambda i, d: {**d, **k}))
+
+
+def test_each_outcome_has_its_own_sentence_and_its_own_opponents(put):
+    r = V.report(put(evolved=0.02, grow=0.01, nets=0.0))                                     # better improvers that train networks no better
+    assert r[G]["conclusion"].startswith("RECURSIVE IMPROVEMENT") and r[NET]["conclusion"].startswith("NO RECURSIVE")
+    r = V.report(put(evolved=0.02, grow=0.01, nets=0.8))
+    assert r[NET]["conclusion"].startswith("RECURSIVE IMPROVEMENT") and abs(r[NET]["claims"][EVOLVED]["mean"] - 0.02) < 0.003
+
+    def better(which):
+        def f(i, d):                                                                         # the rule searched for ``which`` leaves networks 0.05 better than anybody else's
+            for x in d["gens"]:
+                for l in range(L):
+                    who = x["who"][l * len(ARMS) + ARMS.index("searched" + which)]           # in generation 1 the rule's own line has the same descendant
+                    for i in range(l * len(ARMS), (l + 1) * len(ARMS)):
+                        if x["who"][i] == who:
+                            x["networks"][i] = [0.5] * Q
+            return d
+        return f
+    N = V.report(put(evolved=0.02, grow=0.01, nets=0.8, change=better("N")))
+    assert N[NET]["claims"]["live against searched"]["mean"] < -0.1 < 0 < N[G]["claims"]["live against searched"]["mean"]
+    old = V.report(put(evolved=0.02, grow=0.01, nets=0.8, change=better("")))
+    assert old[NET]["claims"]["live against searched"]["mean"] > 0
+
+
+def test_intervals_allow_for_two_chances():
+    d = np.random.default_rng(0).normal(0, 1, 48)
+    from scipy import stats
+    lo, hi = V.interval(d)
+    assert (hi - lo) / 2 == pytest.approx(stats.t.ppf(0.9875, 47) * d.std(ddof=1) / np.sqrt(48))

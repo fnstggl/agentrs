@@ -21,11 +21,27 @@ SOURCE = source()
 PROCESS = secrets.token_hex(4)                                                              # names this process: several records of one process share one counter of updates
 
 
+BEFORE = {}                                                                                   # name of a record -> counters of other processes whose version of it this process replaces
+
+
+def before(name, p):
+    """{process: its highest counter}: what a replaced record knew, so that no interruption makes work disappear (R000014/F43)."""
+    if name not in BEFORE:
+        old = json.load(open(p)) if os.path.exists(p) else {}
+        a = dict(old.get("replaced", {}))
+        if old.get("process") not in (None, PROCESS):
+            a[old["process"]] = max(a.get(old["process"], 0), old["process_updates"])
+        if old.get("updates_before_interruption"):
+            a[f"before {old['process']}"] = old["updates_before_interruption"]
+        BEFORE[name] = a
+    return BEFORE[name]
+
+
 def save(name, obj):
     os.makedirs(RUNS, exist_ok=True)
     p = os.path.join(RUNS, name + ".json")
     from . import engine as F
-    json.dump(dict(obj, process=PROCESS, process_updates=F.MADE[0], made_by=SOURCE, device=torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu", torch=torch.__version__), open(p + ".tmp", "w"))
+    json.dump(dict(obj, process=PROCESS, process_updates=F.MADE[0], replaced=before(name, p), made_by=SOURCE, device=torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu", torch=torch.__version__), open(p + ".tmp", "w"))
     os.replace(p + ".tmp", p)
 
 

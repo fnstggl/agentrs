@@ -41,7 +41,7 @@ class Fake:
         F.MADE[0] += 7
         D, h = S["cur"].repeat_interleave(len(A), 0) + g + torch.arange(N * len(A))[:, None], torch.ones(N * len(A), 3) * g
         at = lambda a: torch.arange(N) * len(A) + A.index(a)
-        return {"who": L.prints(D), "memory_out": L.prints(h), "updates_made": 7}, {"cur": D[at("live")], "line0": D[at("line0")], "lineS": D[at("lineS")], "mem": h[at("live")]}, D
+        return {"who": L.prints(D), "memory_out": L.prints(h), "updates_made": 7}, {**{k: D[at(a)] for k, a in L.LINES.items()}, "mem": h[at("live")]}, D
 
 
 @pytest.fixture

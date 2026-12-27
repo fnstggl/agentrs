@@ -1,11 +1,12 @@
-"""Frozen-ancestor experiment on the batched engine: 8 lineages x 10 arms in one batch, generations I0 -> I1 -> I2 -> I3.
+"""Frozen-ancestor experiment on the batched engine: 8 lineages x 14 arms in one batch, generations I0 -> I1 -> I2 -> I3.
 
 Same recipient I(g-1) of the live line, same practice stream, same number of gradient steps, different editor. Nobody has memory unless it is said:
   live          I(g-1); its descendant carries the line on         frozen0      I0
   renamed0      a copy of I0 in another row: must equal frozen0 bit by bit
   practised     as many further practice steps as I(g-1) had, but given by the searched fixed rule, never by an improver: is SELF-editing the reason, or just more practice?
   live_mem      I(g-1) with the state it had after its last edit   frozen0_mem  I0 with that same state (nobody ever practised with a state handed over)
-  adamw, searched   tuned AdamW and the best fixed editing rule, both chosen for this very job (opponents_line.py)
+  adamw, searched   tuned AdamW and the best fixed editing rule, both chosen for this very job (opponents_line.py): descendants that improve researchers best
+  adamwN, searchedN, practisedN, lineSN   the same four with the rules chosen for the second outcome: descendants that train networks best themselves
 Own line, i.e. what a whole programme with one constant editor reaches at the same total cost:
   line0         I0 edits its own line for ever                     lineS        the searched rule edits its own line; its members are the editors of ``practised``
 "No edit" needs no row: it is the worth of I(g-1), which the previous generation has stored.
@@ -28,15 +29,19 @@ import numpy as np
 import torch
 
 import match as MA
+import opponents_line as OL
 from prepare import ALONG, FEW, GUARD, START, editor, olds, recipients, world
 from swm2.fleet import banks as BK, engine as F, pool as PO, records as RD, recurse as RC
 from swm2.investigation import rule as R, supervision as SV
 
-ARMS = ("live", "frozen0", "renamed0", "practised", "live_mem", "frozen0_mem", "adamw", "searched", "line0", "lineS")
-FIXED = {"adamw": "adamw", "searched": "searched", "lineS": "searched"}
+ARMS = ("live", "frozen0", "renamed0", "practised", "live_mem", "frozen0_mem", "adamw", "searched", "line0", "lineS", "adamwN", "searchedN", "practisedN", "lineSN")
+FIXED = {"adamw": "worth adamw", "searched": "worth searched", "lineS": "worth searched", "adamwN": "networks adamw", "searchedN": "networks searched", "lineSN": "networks searched"}
+LINES = {"cur": "live", "line0": "line0", "lineS": "lineS", "lineSN": "lineSN"}             # weights that are carried on -> the arm whose descendant they are
+PRACTISED = {"practised": "lineS", "practisedN": "lineSN"}                                   # arm -> the line its editors come from
 ROSTER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "results", "swm3", "fleet", "manifests", "lineages.json")
 JUDGED = BK.EACH // BK.SETS * sum(F.updates(T) for _, T in BK.GRID)                          # updates behind one judging of one researcher on its lineage's problems
-LIN, MR, WR, ROWS = 8, 32, 24, 40                                                            # ROWS: editors, recipients or descendants per call, the same everywhere
+PORTION = 7                                                                                  # lineages x this = rows per call: 14 arms in two equal calls, so that everybody is judged in one batch shape
+LIN, MR, WR, ROWS = 8, 32, 24, 56                                                            # ROWS: editors, recipients or descendants per call, the same everywhere
 
 
 OWN = {"bank_trial": ("", "old", "old b"), "bank_lineage": ("confirm", "old confirm", "old confirm b"), "bank_weak": ("weak", "old weak", "old weak b")}
@@ -116,7 +121,7 @@ def content(x):
 def source():
     """Engine and every script a lineage depends on."""
     here = os.path.dirname(os.path.abspath(__file__))
-    return hashlib.sha256("".join([RD.SOURCE] + [hashlib.sha256(open(os.path.join(here, f), "rb").read()).hexdigest() for f in ("lineages.py", "prepare.py", "match.py")]).encode()).hexdigest()[:16]
+    return hashlib.sha256("".join([RD.SOURCE] + [hashlib.sha256(open(os.path.join(here, f), "rb").read()).hexdigest() for f in ("lineages.py", "prepare.py", "match.py", "opponents_line.py")]).encode()).hexdigest()[:16]
 
 
 def judge(c, th, streams, pool, fam, name):
@@ -170,8 +175,8 @@ class Experiment:
         if info["along"] != ALONG or len(use) != LIN or d["a"] != info["planned"] or first + LIN > self.bank.units:
             raise RuntimeError(f"{len(use)} prepared editors for {LIN} lineages, {d['a']} of {info['planned']} steps, bank for {self.bank.units}")
         self.want = MA.recipe(info, lr, M, deep, RD.SOURCE)
-        self.I0, (rules, o, own) = d["P"][use].cuda(), MA.rules_for(RD.load, self.want, where)        # R000013/F40: rules searched for this recipe, not for the family
-        self.rule = {k: torch.tensor(x, dtype=torch.float32) for k, x in rules.items()}
+        self.I0, (rules, o, own) = d["P"][use].cuda(), MA.rules_for(RD.load, self.want, where, OL.stream(fam))        # R000013/F40: rules searched for this recipe, not for the family
+        self.rule = {f"{w} {k}": torch.tensor(x, dtype=torch.float32) for w, r in rules.items() for k, x in r.items()}
         self.sub = recipients(fam, self.lesson["untrained"])
         self.imp, self.nA = Improving(first, fam, self.practice, self.bank, where), len(ARMS)
         self.lin = [l for l in range(LIN) for _ in ARMS]
@@ -199,11 +204,13 @@ class Experiment:
                 "I0": {**{k: v[:LIN] for k, v in x.items()}, "networks": nets, "who": prints(self.I0)}}
 
     def generation(self, g, S):
-        """S: cur, line0, lineS [lineage, weights] and mem (or None). Returns (record of the generation, the next S, all descendants)."""
+        """S: the lines (LINES) [lineage, weights] and mem (or None). Returns (record of the generation, the next S, all descendants)."""
         lin, at, C, made = self.lin, self.at, self.C, F.MADE[0]
         P, E = S["cur"].repeat_interleave(self.nA, 0), self.I0.repeat_interleave(self.nA, 0)
-        P[at("line0")], P[at("lineS")] = S["line0"], S["lineS"]
-        E[at("live")], E[at("live_mem")], E[at("practised")] = S["cur"], S["cur"], S["lineS"]
+        for k, a in LINES.items():
+            P[at(a)] = S[k]
+        for a, k in {"live": "cur", "live_mem": "cur", **PRACTISED}.items():
+            E[at(a)] = S[k]
         h, given = None, ["none"] * len(lin)
         if S["mem"] is not None:
             h = torch.zeros(len(lin), *S["mem"].shape[1:], device="cuda")
@@ -219,7 +226,7 @@ class Experiment:
         rec = {"recipient": prints(P), "editor": who, "who": prints(D), "memory_in": given, "memory_out": prints(s["h"]), "edit_all": t.done(), "edit_rules": raw(torch.stack(s["rules"], 1)), "edit_loss": raw(torch.cat(s["loss"], 1)),
                "networks": self.networks(D, lin), "steps": self.M, "updates_edit": [q.spent // len(lin)] * len(lin), "updates_networks": [JUDGED] * len(lin), "target_steps": q.spent, **self.imp(lambda row: C.bind(D[row]), lin)}
         rec["updates_made"] = F.MADE[0] - made                                               # counted where they were made, not added up from the arms
-        return rec, {"cur": D[at("live")].clone(), "line0": D[at("line0")].clone(), "lineS": D[at("lineS")].clone(), "mem": s["h"][at("live")].clone()}, D
+        return rec, {**{k: D[at(a)].clone() for k, a in LINES.items()}, "mem": s["h"][at("live")].clone()}, D
 
 
 def roster(fam, prepared, lr, deep, M, gens, where="bank_lineage"):
@@ -308,7 +315,7 @@ def checkpoint(keep, x):
     d = RD.load(f"{keep}_{g}")
     S = {"mem": None, **{k: v.to("cuda" if torch.cuda.is_available() else "cpu") for k, v in d["S"].items()}}
     at = lambda k, a: [x["gens"][-1][k][l * len(ARMS) + ARMS.index(a)] for l in range(LIN)]
-    want = {k: x["I0"]["who"] for k in ("cur", "line0", "lineS")} if g == 0 else {"cur": at("who", "live"), "line0": at("who", "line0"), "lineS": at("who", "lineS"), "mem": at("memory_out", "live")}
+    want = {k: x["I0"]["who"] for k in LINES} if g == 0 else {**{k: at("who", a) for k, a in LINES.items()}, "mem": at("memory_out", "live")}
     if any(prints(S[k]) != v for k, v in want.items()):
         raise SystemExit(f"{keep}: the weights on disk are not those of the record")
     return S
@@ -351,7 +358,7 @@ def main(name, gens, *a):
     if "R0" not in x:
         with Attempt("run", name, 0, x["lineages"]) as t:
             x.update(X.zero())
-            RD.keep(f"{keep}_0", {"S": {k: X.I0.cpu() for k in ("cur", "line0", "lineS")}})
+            RD.keep(f"{keep}_0", {"S": {k: X.I0.cpu() for k in LINES}})
             x["attempts"].append(t["attempt"])
             RD.save(keep, x)
     for g in range(len(x["gens"]) + 1, gens + 1):
@@ -392,7 +399,7 @@ def replay(name, *gens):
     global MR, LIN, ROWS
     x = json.load(open(f"{RD.RUNS}/lineages_{name}.json"))
     if len(x["lineages"]) != LIN:                                                            # a trial
-        MR, LIN, ROWS, F.FAST["again"] = x["MR"], len(x["lineages"]), 5 * len(x["lineages"]), True
+        MR, LIN, ROWS, F.FAST["again"] = x["MR"], len(x["lineages"]), PORTION * len(x["lineages"]), True
     X = rebuilt(x)
     S = preflight(X, x, name, gens)
     for g in gens:
@@ -415,6 +422,6 @@ if __name__ == "__main__":
         sys.exit()
     if len(a) > 9:
         MR, LIN = int(a[9]), int(a[10])
-        ROWS = LIN * 5
+        ROWS = LIN * PORTION
         F.FAST["again"] = True
     main(a[0], int(a[7]), a[1], int(a[2]), a[3], float(a[4]), float(a[5]), int(a[6]), a[8])
