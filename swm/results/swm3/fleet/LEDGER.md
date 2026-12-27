@@ -180,8 +180,9 @@ The weak ancestor makes itself 0.009 better in one generation, and that better e
 | 8 | 0.0041 | 0.0087 | 0.0073 | 0.0106 |
 | 16 | 0.0056 | 0.0115 | 0.0106 | 0.0108 |
 | 32 | 0.0092 | 0.0107 | 0.0117 | 0.0116 |
+| 64 (stopped after this row) | 0.0120 | 0.0098 | 0.0100 | 0.0119 |
 
-With 4 to 16 steps the better editors are ahead of the ancestor by 0.003 to 0.007 (only prepared at 4 steps has an interval above 0: 0.0073 [0.0009, 0.0137]); at 32 steps all are close to the same 0.01. That is what (a) predicts, against (b) in its strong form. **The first control was run at a length at which the quality of an editor can hardly show.** It is repeated with 16 steps per generation (weak16_a, weak16_b). Prediction written before the run: evolved against frozen above 0 in generation 2, by about 0.003 to 0.006, and shrinking in generation 3. If that fails too, (a) is not enough.
+With 4 to 16 steps the better editors are ahead of the ancestor by 0.003 to 0.007 (only prepared at 4 steps has an interval above 0: 0.0073 [0.0009, 0.0137]); at 32 steps all are close to the same 0.01, and at 64 steps the weak ancestor is nominally ahead of its better descendant (0.0022 [-0.0045, +0.0088]). That is what (a) predicts, against (b) in its strong form. **The first control was run at a length at which the quality of an editor can hardly show.** It is repeated with 16 steps per generation (weak16_a, weak16_b). Prediction written before the run: evolved against frozen above 0 in generation 2, by about 0.003 to 0.006, and shrinking in generation 3. If that fails too, (a) is not enough.
 
 **Where there is room: noise, not the rule** (combine.py, 32 untrained recipients, 32 steps, AdamW with its best step size for each way, chosen on the other half). Eight gradients of single problems combined in seven other ways than their mean: none has an interval above 0 (best: mean of the middle four, +0.0035 [-0.0010, +0.0081]). Eight times as many problems per step: +0.0138 [0.0096, 0.0179], at eight times the cost.
 

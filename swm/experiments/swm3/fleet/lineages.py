@@ -161,7 +161,7 @@ class Improving:
 class Experiment:
     def __init__(self, fam, first, prepared, lr, deep, M, where):
         self.t0 = time.time()
-        F.FAST.update(on=True, unroll=8)
+        F.FAST.update(on=True, unroll=8, again=True)                                         # again: half the memory, the same numbers (tested); room for a second job on the card
         self.fam, self.first, self.deep, self.M = fam, first, deep, M
         self.practice, self.bank, self.C = PO.Pool("practice"), BK.Bank(where), editor()
         d, info = RD.load(prepared), json.load(open(f"{RD.RUNS}/{prepared}.json"))

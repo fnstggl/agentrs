@@ -17,6 +17,6 @@ f = torch.randn(16, 6, c.nf, device=th.device) * 0.1
 z = c.bind(th)(f)[0].mean((0, 1)).cpu()
 assert torch.allclose(z, R.inverse(lr=lr, wd=1e-4).to(z), atol=1e-4), (z, R.inverse(lr=lr, wd=1e-4))
 RD.keep(f"prepare_{name}", {"a": 0, "P": th.cpu(), "mean": th.cpu()})
-RD.save(f"prepare_{name}", {"rows": [[lr, s] for s in seeds], "shift": first, "planned": 0, "width": 48, "start": lr, "along": ALONG, "end": 0.0, "untrained": 0.5, "curved": 0.0, "write": False, "each": 1, "length": 16,
+RD.save(f"prepare_{name}", {"rows": [[lr, s] for s in seeds], "shift": first, "planned": 0, "family": "wide", "width": 48, "start": lr, "along": ALONG, "end": 0.0, "untrained": 0.5, "curved": 0.0, "write": False, "each": 1, "length": 16,
                             "early": True, "guard": GUARD, "recipient_B": FEW, "target_steps": 0, "total_updates": 0, "note": "weak on purpose, never practised"})
 print("weak editors", th.shape, "write", z.numpy().round(3).tolist())
