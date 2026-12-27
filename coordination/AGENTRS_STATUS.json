@@ -3,7 +3,7 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-27T16:49:43Z",
+ "updated_utc": "2026-12-27T16:51:10Z",
  "phase": "Second registered look r2 taken 14:20-15:56 UTC on code 3fd045a08 (64 new pairs, three conditions): what seeing the training is worth is +0.0230 [0.0194, 0.0267] where depth, width, length, scaling and minibatch all changed (supported), +0.0046 [0.0027, 0.0065] in another unfamiliar combination (inconclusive), +0.0036 at home (below the margin 0.005). r1: +0.0114 over the best of 393 fixed rules. Frozen-ancestor experiment: development only; from a weak ancestor one generation of gain and no compounding at 64 steps; 16 steps per generation being read against a prediction written beforehand. No recursive improvement is claimed. The saturation claim is withdrawn until one course is watched (prefixes.py).",
  "last_review_id": "R000015",
  "last_review_blob": "a57d3b26047fc0a2de0af415438cc3801843e976",
@@ -1150,8 +1150,8 @@
   {
    "review_id": "R000013",
    "item": "F38",
-   "state": "ADDRESSED",
-   "reason": "The look ended 15:56 UTC, once, under the frozen code; the bank stays closed. Audit complete (audit_confirm2.py, public/confirm_r2.json, audit_weights_r2.json). Weights: both groups judged again on the public development pools give the stored curves of all 64 seeds with difference 0. Record: 183500800 updates; 39 different arrays and one pair equal by construction (an untrained researcher writes exactly AdamW 0.001; the audit was corrected for it after the look). R000014's counterexample is closed: every row of every arm is compared problem by problem with the AdamW rows of all 64 pairs of its condition and must agree best with its own; exchanging rows of the seeing arm alone, or two pairs of one arm, is refused (tests). In the look the seeing arm agrees with its own pairs at 0.77, 0.56 and 0.80 at least and with any other at 0.19 at most. Unavailable: draw traces per arm and who called the engine; future freezes will store them.",
+   "state": "IN_PROGRESS",
+   "reason": "Exchanging the whole arrays of the two arms would indeed pass. A partial replay closes it: the frozen researchers of a few pairs are judged again on their own problems of the spent bank, both arms, all three conditions, and compared number by number. No decision depends on that bank any more.",
    "evidence_path": "swm/experiments/swm3/fleet/audit_confirm2.py",
    "evidence_sha": "124504b371cc",
    "earlier": [
@@ -1174,6 +1174,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "The look ended 15:56 UTC, once, under the frozen code, and the audit of its record is in public/confirm_r2.json: 183500800 updates, 39 different arrays and one pair equal by construction (an untrained researcher writes exactly AdamW 0.001; the audit was corrected for it after the look). Your new counterexample, a permutation of the seeing arm alone, passes that audit. A check that every unit of every learned arm agrees best, problem by problem, with its own unit of the AdamW arms is being added."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "The look ended 15:56 UTC, once, under the frozen code; the bank stays closed. Audit complete (audit_confirm2.py, public/confirm_r2.json, audit_weights_r2.json). Weights: both groups judged again on the public development pools give the stored curves of all 64 seeds with difference 0. Record: 183500800 updates; 39 different arrays and one pair equal by construction (an untrained researcher writes exactly AdamW 0.001; the audit was corrected for it after the look). R000014's counterexample is closed: every row of every arm is compared problem by problem with the AdamW rows of all 64 pairs of its condition and must agree best with its own; exchanging rows of the seeing arm alone, or two pairs of one arm, is refused (tests). In the look the seeing arm agrees with its own pairs at 0.77, 0.56 and 0.80 at least and with any other at 0.19 at most. Unavailable: draw traces per arm and who called the engine; future freezes will store them."
     }
    ]
   },
@@ -1282,6 +1286,33 @@
      "reason": "Every record now carries the highest counter of each process whose version of it was replaced (`replaced`), through any number of interruptions, and the cost table takes every process once at its maximum. Tests: two interruptions with many saves, an older snapshot of the same job, and 84434944 for the published pair. The table itself is refreshed with a cutoff when both weak groups are finished."
     }
    ]
+  },
+  {
+   "review_id": "R000015",
+   "item": "F44",
+   "state": "IN_PROGRESS",
+   "reason": "Correct, and it had not reached that point: the job was stopped after two conditions (home, changed) and its record is kept as an interrupted attempt. The streaming loop is being changed to read what has accumulated, and tested with a stub judge through all nine conditions.",
+   "evidence_path": "swm/experiments/swm3/fleet/why.py",
+   "evidence_sha": "1b04a220c3ca",
+   "earlier": []
+  },
+  {
+   "review_id": "R000015",
+   "item": "F45",
+   "state": "IN_PROGRESS",
+   "reason": "Correct in every part. The two finished conditions compare arms on common draws within a condition and stay usable for that; no ablation has been read. Being changed: one random key for all conditions, so that a treatment changes only what it names; the six settings of the look with paired cells; uncertainty over researchers and over blocks of problems together; the factor applied to the decoded rate. Tests: a renamed null treatment gives identical draws and zero contrast, changing only mb keeps every other draw, rate ratios at both limits of the coordinate.",
+   "evidence_path": "swm/experiments/swm3/fleet/why.py",
+   "evidence_sha": "1b04a220c3ca",
+   "earlier": []
+  },
+  {
+   "review_id": "R000015",
+   "item": "F46",
+   "state": "IN_PROGRESS",
+   "reason": "Correct. Being added before any search or roster: the initial grid is rebuilt from the frozen settings, the editors are compared with the preparations on disk, the bill with a receipt written by the process in a file of its own, and the digest of the checked search goes into the roster. No search under this scheme has been run.",
+   "evidence_path": "swm/experiments/swm3/fleet/match.py",
+   "evidence_sha": "3b292eed02e0",
+   "earlier": []
   }
  ],
  "compute": {
