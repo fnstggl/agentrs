@@ -3,7 +3,7 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-27T20:46:05Z",
+ "updated_utc": "2026-12-27T20:46:40Z",
  "phase": "Registered so far: r1 +0.0114 over the best of 393 fixed rules of the same 12-number form (supported, repeated in r2); r2 worth of seeing +0.0230 where everything about the training changed (supported), +0.0046 elsewhere (inconclusive), below the margin at home. Limits found since (development): most of that worth comes from trainings that end worse than they started; one tuned step-size factor does more than sight; against a fixed rule with two more terms no lead at home is shown; under unfamiliar conditions no researcher beats a fixed rule tuned for the condition (ledger G18, G21, G24, G26). Running: 48 registered lineages of recursion from weak first editors (roster committed before the first), preparations for the main recursion, practice for the third look. No recursive improvement is claimed.",
  "last_review_id": "R000019",
  "last_review_blob": "e58feb33a54fc252fee6af517f2cd06437bcd968",
@@ -132,9 +132,9 @@
    "review_id": "R000002",
    "item": "F7",
    "state": "IN_PROGRESS",
-   "reason": "No registered lineage started. Sixteen development lineages from weak ancestors: a clear first generation, no compounding after it, evolved editor not better than its frozen ancestor (G16). The starting condition was met narrowly by q8 and must be met again with new editors: the guard of preparations with several recipients had a wrong unit (G15, own finding, corrected in two steps).",
-   "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "6dd550886115",
+   "reason": "Registered lineages have started: the experiment from weak first editors (positive control) runs with lineages 0-7 since 20:10 UTC, after its roster of 48 first editors, 192 recipients and problems was committed (f1d4e1599); every lineage is reserved once in manifests/taken. R0 is identical for all arms, I0 and the generations are frozen before they are compared, every descendant is scored on what it makes of fresh recipients and on what it trains itself, with practised, memory and fixed-rule arms, through three generations. Nothing is read before all 48 are in and every generation has been replayed (amendment 14). The main experiment from strong first editors waits for its three preparations. Earlier development runs (G16, G17, G19, G20) showed no compounding and remain as they are. No recursive improvement is claimed.",
+   "evidence_path": "swm/results/swm3/investigation/PREREG_RECURSION.md",
+   "evidence_sha": "76984e3c7c94",
    "earlier": [
     {
      "state": "OPEN",
@@ -187,6 +187,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Batched engine, amendments 6 to 11. No lineage started. The first editor now reaches, but does not beat, tuned AdamW (h50, 512 steps, medians 0.823 and 0.805 against 0.821 and 0.807 for untrained and mature recipients). Practice as a whole is worth 0.005 as an improver (G11). Editors that write their own update function are being prepared (w50). The starting condition stands."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "No registered lineage started. Sixteen development lineages from weak ancestors: a clear first generation, no compounding after it, evolved editor not better than its frozen ancestor (G16). The starting condition was met narrowly by q8 and must be met again with new editors: the guard of preparations with several recipients had a wrong unit (G15, own finding, corrected in two steps)."
     },
     {
      "state": "IN_PROGRESS",
@@ -1151,7 +1155,7 @@
    "review_id": "R000011",
    "item": "F33",
    "state": "IN_PROGRESS",
-   "reason": "The paired contrasts of generations 2 and 3 now exist, on 16 development lineages from weak ancestors (G16, lineages_weak_dev.json): evolved against frozen -0.0012 [-0.0025, +0.0002], against the equally practised editor -0.0001 [-0.0016, +0.0015]; 48 lineages would resolve about 0.0008. The clones are exact. But the control is not positive: the first generation gains 0.0095 and later ones nothing, so sensitivity to recursion is not shown, only precision. Why is being tested (saturation.py: length of the edit; own_kind.py: whether skill at editing researchers carries over to editing improvers). The withdrawn inference stays withdrawn.",
+   "reason": "The withdrawn inference stays withdrawn. Paired contrasts of generations 2 and 3 exist on 16 development lineages (G16: evolved against frozen -0.0012 [-0.0025, 0.0002]); 48 lineages would resolve about 0.0008. A known effective edit has been measured since (scale1, G20): a frozen first editor with three times the step size is worth +0.0165 as trainer of networks against +0.0130 of the evolved one, so the measurement sees gains of that size. It does not show that a gain by recursion would be seen: later generations gain nothing in development, and the registered positive control from weak editors is running.",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
    "evidence_sha": "6dd550886115",
    "earlier": [
@@ -1182,6 +1186,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. The inference is withdrawn in G10 and restricted to the choice among fixed rules. Sensitivity is measured in G11 and, on the judging path of the lineages itself with 16 development lineages and both ages, in G12: clones give exactly zero, a planted effect (editor before and after preparation) is recovered as +0.0036 [0.0019, 0.0053], spread 0.0032, so 48 lineages resolve about 0.001. At the margin of 0.005 that planted effect would not be called supported; the margin stays and such a result will be called real and small. Still owed: contrasts of generations 2 and 3 with frozen and practised controls on development lineages at the real length of an edit; schedules are only two groups so far."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "The paired contrasts of generations 2 and 3 now exist, on 16 development lineages from weak ancestors (G16, lineages_weak_dev.json): evolved against frozen -0.0012 [-0.0025, +0.0002], against the equally practised editor -0.0001 [-0.0016, +0.0015]; 48 lineages would resolve about 0.0008. The clones are exact. But the control is not positive: the first generation gains 0.0095 and later ones nothing, so sensitivity to recursion is not shown, only precision. Why is being tested (saturation.py: length of the edit; own_kind.py: whether skill at editing researchers carries over to editing improvers). The withdrawn inference stays withdrawn."
     },
     {
      "state": "IN_PROGRESS",
@@ -1675,9 +1683,9 @@
    "review_id": "R000015",
    "item": "F45",
    "state": "ADDRESSED",
-   "reason": "Code and tests as described before (one random key for all conditions, draws equal except for what a treatment names, six settings matched cell by cell, crossed random effects over researchers and 16 blocks of problems, factor on the decoded rate beyond both limits). First corrected numbers, development, 64 pairs of r1: changed +0.0248 [0.0162, 0.0333] as practised, -0.0126 [-0.0196, -0.0055] against the sightless one with its best constant factor; home +0.0037 [-0.0001, 0.0076]. No ablation has been read or interpreted; that waits for the complete run.",
-   "evidence_path": "swm/experiments/swm3/fleet/why.py",
-   "evidence_sha": "a26baf85520a",
+   "reason": "Code and tests as described before. The complete run of single ingredients (why4) was stopped on 2026-12-27 19:33 UTC and will not be finished: the question it served was overtaken by varied practice (G21), and no ingredient of the changed condition is credited anywhere. What stands from this program are the comparisons of whole conditions, 64 pairs, home, changed and other. If an ingredient is ever credited, that run has to be made first.",
+   "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
+   "evidence_sha": "6dd550886115",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -1690,6 +1698,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "All conditions go by one random key; tests show that a renamed null treatment gives identical draw traces and losses, that taking back mb changes nothing but mb, and that hidden widths come from the same uniforms. Six settings per condition, matched cell by cell; crossed random effects for researchers and 16 blocks of problems (a test shows that the interval over researchers alone calls a shared shock certain in more than half of 200 null draws, the crossed one in less than a tenth); the factor multiplies the decoded rate, tested beyond both limits. The first corrected number already matters: at home the interval now includes zero. Closed when the run is complete."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "Code and tests as described before (one random key for all conditions, draws equal except for what a treatment names, six settings matched cell by cell, crossed random effects over researchers and 16 blocks of problems, factor on the decoded rate beyond both limits). First corrected numbers, development, 64 pairs of r1: changed +0.0248 [0.0162, 0.0333] as practised, -0.0126 [-0.0196, -0.0055] against the sightless one with its best constant factor; home +0.0037 [-0.0001, 0.0076]. No ablation has been read or interpreted; that waits for the complete run."
     }
    ]
   },
