@@ -214,3 +214,23 @@ Prediction before the look (PREREG_CONFIRM2.md): seeing is worth at least the ma
 ## G19. The table of G16 does not show saturation (2026-12-27, correction after R000014/F41)
 
 G16 concluded from `saturation.py` that improving improvers is a job that 64 steps exhaust: the lead of the better editor is +0.0046 after 8 steps, +0.0059 after 16 and -0.0022 after 64. Every length was a course of its own, and an editor sees its horizon. An editor that only learned "step harder when the horizon is short" would give the same table. **The conclusion is withdrawn until `prefixes.py` is read**: one course with horizon 64 watched after 8, 16, 32 and 64 steps, equal recipients, practice and draws, scored with the worth of the lineages, against restarts on the same draws. Its rule was written before the run (docstring): saturated only if the gap after 16 steps is above 0, the interval after 64 steps lies within +-0.0025 and the gap shrinks. A made-up editor that knows nothing but the horizon has no lead on prefixes and the full apparent lead on restarts (`test_prefixes.py`).
+
+## G20. The prediction of G17 failed: with 16 steps per generation the evolved editor is worse than its frozen ancestor (2026-12-27, development, 16 lineages, predicted beforehand)
+
+| Contrast, 16 lineages, 95% t intervals | Generation 1 | Generation 2 | Generation 3 |
+|---|---|---|---|
+| As improver: live edit against no edit | +0.0063 [0.0048, 0.0077] | +0.0002 [-0.0022, 0.0025] | -0.0002 [-0.0041, 0.0038] |
+| As improver: evolved against frozen editor | same editor | **-0.0014 [-0.0028, -0.0001]** | -0.0010 [-0.0034, 0.0015] |
+| As trainer of networks: live edit against no edit | +0.0277 [0.0249, 0.0305] | +0.0121 [0.0087, 0.0154] | -0.0028 [-0.0083, 0.0028] |
+| As trainer: evolved against frozen editor | same editor | +0.0021 [0.0001, 0.0041] | **-0.0047 [-0.0081, -0.0014]** |
+| As trainer: self-edited against practised editor | same editor | -0.0002 [-0.0017, 0.0013] | +0.0006 [-0.0021, 0.0033] |
+
+- **Predicted:** as improver above 0 in generation 2 (0.003 to 0.006); as trainer above 0 in generations 2 and 3 and larger than at 64 steps (+0.0048). **Found:** as improver below 0; as trainer smaller in generation 2 and reversed in generation 3. All of it refuted except the sign in generation 2. The trace of compounding in G17 was a product of looking at many contrasts, or needs 64 steps; it is not carried further as a finding.
+- **What the editors do differently (stored rules).** The weak ancestor writes step size 0.001 for ever. The evolved editors write 0.0013 to 0.0017 in generation 2 and 0.0018 to 0.0028 in generation 3 (64 steps: 0.002 to 0.0042 and 0.003 to 0.0054). The practised editor does the same.
+- **What able improvers want (`own_kind.py`, 8 editors as units).** Weak improvers gain most at 0.003 (+0.012), able ones nothing worth the name from any of five step sizes (at most +0.0008), and lose at 0.01 (-0.0044). Prepared editors, narrow or broad practice, equal tuned AdamW on both (differences 0.0000 to 0.0009, all intervals include 0).
+
+**Competing explanations.**
+A. *One number, moved the wrong way.* What a generation learns is a larger step size, right for researchers it practises on, wrong for improvers that are already better. Predicts: with its best constant factor the evolved editor equals the frozen one with its best factor, and that factor is below 1 for the evolved one.
+B. *Nothing left to gain at this noise.* No editor gains anything on I2, at any step size; the steps only add noise. Predicts: the best factor of either editor gives less than 0.002 on I2, and lessons with 8 times the problems bring gains back.
+C. *A lost skill.* The evolved editor has become a worse editor in form, not in scale. Predicts: worse than the frozen one at every factor.
+`scale.py` separates A, B and C (rules written there before the run).

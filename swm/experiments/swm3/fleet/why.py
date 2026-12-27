@@ -20,7 +20,7 @@ from swm2.fleet import engine as F, pool as PO, records as RD, recurse as RC
 
 FACTORS = (0.06, 0.1, 0.18, 0.3, 0.55, 1.0, 1.8, 3.0)
 SETS, B, TUNE, TUNED_ON = 4, 64, 32, 16                                                      # problems per set in judging and in picking factors; pairs that pick factors
-AT_ONCE = 32
+AT_ONCE = 12
 
 
 class Scaled:

@@ -1,0 +1,564 @@
+{
+ "lineages": 16,
+ "problems_per_lineage": 480,
+ "pairs where live and frozen editor made the same descendant (count as zero effect)": 0,
+ "updates made in the generations": 164044800,
+ "manifest": {
+  "family": "wide",
+  "arms": [
+   "live",
+   "frozen0",
+   "renamed0",
+   "practised",
+   "live_mem",
+   "frozen0_mem",
+   "adamw",
+   "searched",
+   "line0",
+   "lineS"
+  ],
+  "M": 16,
+  "MR": 32,
+  "deep": 0.5,
+  "guard": [
+   0.3,
+   0.1
+  ],
+  "recipient_B": 8,
+  "start": 0.005,
+  "along": 10.0,
+  "end": 0.0,
+  "untrained": 0.5,
+  "curved": 0.0,
+  "each": 1,
+  "length": 16,
+  "inputs": {
+   "practice": "06aa54bc0fe17713",
+   "recipients": "c51679f28b68bf70"
+  },
+  "draws": "3dd878e2790492c6",
+  "early": true,
+  "prepared": "prepare_weak",
+  "prepared_digest": "1b54e078be4c9025",
+  "lr": 0.001,
+  "pool": [
+   "bank_trial",
+   "52b4ee014fc1d4a5"
+  ],
+  "plan": "554c6b9e6142417c",
+  "grid": [
+   [
+    1,
+    32
+   ],
+   [
+    1,
+    64
+   ],
+   [
+    2,
+    32
+   ],
+   [
+    2,
+    64
+   ],
+   [
+    3,
+    32
+   ],
+   [
+    3,
+    64
+   ]
+  ],
+  "rules": {
+   "adamw": "4ea503832e84",
+   "searched": "3bb69c2e2f92"
+  },
+  "source": "3adaa531881843d4",
+  "judged_updates": [
+   48,
+   80,
+   48,
+   80,
+   48,
+   80
+  ],
+  "prepared_updates": 0.0,
+  "prepared_total": 0,
+  "searched_updates": 151478272,
+  "generations": 3
+ },
+ "updates": {
+  "per lineage and arm": {
+   "live": {
+    "deployment": 355584,
+    "to make": 355584
+   },
+   "frozen0": {
+    "deployment": 355584,
+    "to make": 355584
+   },
+   "renamed0": {
+    "deployment": 355584,
+    "to make": 355584
+   },
+   "practised": {
+    "deployment": 562432,
+    "to make": 10029824
+   },
+   "live_mem": {
+    "deployment": 355584,
+    "to make": 355584
+   },
+   "frozen0_mem": {
+    "deployment": 355584,
+    "to make": 355584
+   },
+   "adamw": {
+    "deployment": 355584,
+    "to make": 9822976
+   },
+   "searched": {
+    "deployment": 355584,
+    "to make": 9822976
+   },
+   "line0": {
+    "deployment": 355584,
+    "to make": 355584
+   },
+   "lineS": {
+    "deployment": 355584,
+    "to make": 9822976
+   }
+  },
+  "research": {
+   "preparing first editors": 0,
+   "search of the fixed rules": 151478272,
+   "start": 19824640,
+   "generations, all arms, with judging": 164044800,
+   "replays": 0,
+   "interrupted tries": 0,
+   "total": 335347712
+  }
+ },
+ "conclusion": "DEVELOPMENT, no conclusion",
+ "claims": {
+  "EVOLVED AGAINST FROZEN EDITOR": {
+   "mean": -0.0012,
+   "low": -0.0024,
+   "high": 0.0,
+   "wins": 4,
+   "units": 16,
+   "over groups": {
+    "low": -0.00893,
+    "high": 0.00653,
+    "wins": 0,
+    "units": 2,
+    "signflip_p": 0.5,
+    "holds": false
+   }
+  },
+  "SELF-EDITED AGAINST EQUALLY PRACTISED EDITOR": {
+   "mean": -0.00078,
+   "low": -0.00267,
+   "high": 0.00112,
+   "wins": 9,
+   "units": 16,
+   "over groups": {
+    "low": -0.0054,
+    "high": 0.00385,
+    "wins": 0,
+    "units": 2,
+    "signflip_p": 0.5,
+    "holds": false
+   }
+  },
+  "live edit against no edit, generations 2 and 3": {
+   "mean": 0.0,
+   "low": -0.00173,
+   "high": 0.00173,
+   "wins": 9,
+   "units": 16,
+   "over groups": {
+    "low": -0.01611,
+    "high": 0.01612,
+    "wins": 1,
+    "units": 2,
+    "signflip_p": 1.0,
+    "holds": false
+   }
+  },
+  "live edit against no edit, generation 1": {
+   "mean": 0.00627,
+   "low": 0.00484,
+   "high": 0.00769,
+   "wins": 16,
+   "units": 16,
+   "over groups": {
+    "low": -0.00386,
+    "high": 0.0164,
+    "wins": 2,
+    "units": 2,
+    "signflip_p": 0.5,
+    "holds": false
+   }
+  },
+  "I3 against I0 as improver": {
+   "mean": 0.00627,
+   "low": 0.00348,
+   "high": 0.00906,
+   "wins": 14,
+   "units": 16,
+   "over groups": {
+    "low": -0.01583,
+    "high": 0.02837,
+    "wins": 2,
+    "units": 2,
+    "signflip_p": 0.5,
+    "holds": false
+   }
+  },
+  "I3 against I0 as researcher (relative loss)": {
+   "mean": 0.04081,
+   "low": 0.03428,
+   "high": 0.04734,
+   "wins": 16,
+   "units": 16,
+   "over groups": {
+    "low": 0.03277,
+    "high": 0.04885,
+    "wins": 2,
+    "units": 2,
+    "signflip_p": 0.5,
+    "holds": true
+   }
+  },
+  "live line against a line edited by I0 for ever, last generation": {
+   "mean": -0.00071,
+   "low": -0.00356,
+   "high": 0.00214,
+   "wins": 6,
+   "units": 16,
+   "over groups": {
+    "low": -0.0085,
+    "high": 0.00708,
+    "wins": 0,
+    "units": 2,
+    "signflip_p": 0.5,
+    "holds": false
+   }
+  },
+  "live line against a line edited by the searched rule for ever, last generation": {
+   "mean": -0.00217,
+   "low": -0.00523,
+   "high": 0.00088,
+   "wins": 4,
+   "units": 16,
+   "over groups": {
+    "low": -0.02202,
+    "high": 0.01767,
+    "wins": 0,
+    "units": 2,
+    "signflip_p": 0.5,
+    "holds": false
+   }
+  },
+  "live against adamw": {
+   "mean": -0.00113,
+   "low": -0.00298,
+   "high": 0.00072,
+   "wins": 4,
+   "units": 16,
+   "over groups": {
+    "low": -0.01168,
+    "high": 0.00942,
+    "wins": 0,
+    "units": 2,
+    "signflip_p": 0.5,
+    "holds": false
+   }
+  },
+  "live against searched": {
+   "mean": -0.00163,
+   "low": -0.00369,
+   "high": 0.00044,
+   "wins": 3,
+   "units": 16,
+   "over groups": {
+    "low": -0.01389,
+    "high": 0.01063,
+    "wins": 0,
+    "units": 2,
+    "signflip_p": 0.5,
+    "holds": false
+   }
+  },
+  "evolved against frozen, both with the live editor's memory": {
+   "mean": -0.00017,
+   "low": -0.00148,
+   "high": 0.00114,
+   "wins": 9,
+   "units": 16,
+   "over groups": {
+    "low": -0.00594,
+    "high": 0.00559,
+    "wins": 1,
+    "units": 2,
+    "signflip_p": 1.0,
+    "holds": false
+   }
+  },
+  "memory alone, frozen ancestor": {
+   "mean": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "wins": 0,
+   "units": 16,
+   "over groups": {
+    "low": 0.0,
+    "high": 0.0,
+    "wins": 0,
+    "units": 2,
+    "signflip_p": 1.0,
+    "holds": false
+   }
+  },
+  "memory alone, live editor": {
+   "mean": 0.00103,
+   "low": -0.00042,
+   "high": 0.00247,
+   "wins": 11,
+   "units": 16,
+   "over groups": {
+    "low": -0.00094,
+    "high": 0.00299,
+    "wins": 2,
+    "units": 2,
+    "signflip_p": 0.5,
+    "holds": false
+   }
+  },
+  "evolved against frozen editor, descendants as researchers": {
+   "mean": -0.00155,
+   "low": -0.00412,
+   "high": 0.00103,
+   "wins": 6,
+   "units": 16,
+   "over groups": {
+    "low": -0.00603,
+    "high": 0.00294,
+    "wins": 0,
+    "units": 2,
+    "signflip_p": 0.5,
+    "holds": false
+   }
+  }
+ },
+ "each generation": {
+  "generation 2": {
+   "edit against no edit": {
+    "mean": 0.00015,
+    "low": -0.00219,
+    "high": 0.00249,
+    "wins": 11,
+    "units": 16,
+    "over groups": {
+     "low": -0.01505,
+     "high": 0.01536,
+     "wins": 1,
+     "units": 2,
+     "signflip_p": 1.0,
+     "holds": false
+    }
+   },
+   "against the frozen editor": {
+    "mean": -0.00144,
+    "low": -0.00278,
+    "high": -0.0001,
+    "wins": 3,
+    "units": 16,
+    "over groups": {
+     "low": -0.00619,
+     "high": 0.0033,
+     "wins": 0,
+     "units": 2,
+     "signflip_p": 0.5,
+     "holds": false
+    }
+   },
+   "against the equally practised editor": {
+    "mean": -0.00142,
+    "low": -0.00345,
+    "high": 0.0006,
+    "wins": 5,
+    "units": 16,
+    "over groups": {
+     "low": -0.002,
+     "high": -0.00084,
+     "wins": 0,
+     "units": 2,
+     "signflip_p": 0.5,
+     "holds": false
+    }
+   }
+  },
+  "generation 3": {
+   "edit against no edit": {
+    "mean": -0.00015,
+    "low": -0.00411,
+    "high": 0.0038,
+    "wins": 8,
+    "units": 16,
+    "over groups": {
+     "low": -0.01718,
+     "high": 0.01687,
+     "wins": 1,
+     "units": 2,
+     "signflip_p": 1.0,
+     "holds": false
+    }
+   },
+   "against the frozen editor": {
+    "mean": -0.00096,
+    "low": -0.00339,
+    "high": 0.00148,
+    "wins": 5,
+    "units": 16,
+    "over groups": {
+     "low": -0.01167,
+     "high": 0.00975,
+     "wins": 0,
+     "units": 2,
+     "signflip_p": 0.5,
+     "holds": false
+    }
+   },
+   "against the equally practised editor": {
+    "mean": -0.00013,
+    "low": -0.00355,
+    "high": 0.00329,
+    "wins": 9,
+    "units": 16,
+    "over groups": {
+     "low": -0.00995,
+     "high": 0.0097,
+     "wins": 1,
+     "units": 2,
+     "signflip_p": 1.0,
+     "holds": false
+    }
+   }
+  }
+ },
+ "worth": {
+  "I0": 0.0202,
+  "live": [
+   0.0265,
+   0.0266,
+   0.0265
+  ],
+  "frozen0": [
+   0.0265,
+   0.0281,
+   0.0275
+  ],
+  "renamed0": [
+   0.0265,
+   0.0281,
+   0.0275
+  ],
+  "practised": [
+   0.0265,
+   0.0281,
+   0.0266
+  ],
+  "live_mem": [
+   0.0265,
+   0.0282,
+   0.027
+  ],
+  "frozen0_mem": [
+   0.0265,
+   0.0281,
+   0.0275
+  ],
+  "adamw": [
+   0.0216,
+   0.0278,
+   0.0276
+  ],
+  "searched": [
+   0.026,
+   0.0277,
+   0.0287
+  ],
+  "line0": [
+   0.0265,
+   0.0281,
+   0.0272
+  ],
+  "lineS": [
+   0.026,
+   0.0281,
+   0.0287
+  ]
+ },
+ "networks": {
+  "I0": 0.9077,
+  "live": [
+   0.88,
+   0.8679,
+   0.8707
+  ],
+  "frozen0": [
+   0.88,
+   0.87,
+   0.866
+  ],
+  "renamed0": [
+   0.88,
+   0.87,
+   0.866
+  ],
+  "practised": [
+   0.88,
+   0.8678,
+   0.8713
+  ],
+  "live_mem": [
+   0.88,
+   0.8685,
+   0.8703
+  ],
+  "frozen0_mem": [
+   0.88,
+   0.87,
+   0.866
+  ],
+  "adamw": [
+   0.9012,
+   0.8746,
+   0.8661
+  ],
+  "searched": [
+   0.8875,
+   0.8729,
+   0.8666
+  ],
+  "line0": [
+   0.88,
+   0.87,
+   0.8677
+  ],
+  "lineS": [
+   0.8875,
+   0.8791,
+   0.8753
+  ]
+ },
+ "damage": {
+  "broken copies refused": 20
+ }
+}
