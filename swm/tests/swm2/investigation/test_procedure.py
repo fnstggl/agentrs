@@ -4,15 +4,12 @@ import numpy as np
 from swm2.investigation import procedure as P
 
 
-def test_edits_stay_in_range_and_follow_the_editing_settings():
+def test_edits_stay_in_range_and_always_change_something():
     r = np.random.default_rng(0)
     for _ in range(300):
-        p = P.edit(P.START, r)
-        assert sum(p[k] != P.START[k] for k in p) <= 1 and sum(a != b for a, b in zip(P.several(P.START, r).items(), P.START.items())) <= 9
-        q = P.edit(dict(p, wild=4, bold=2.5), r)
+        p, q = P.edit(P.START, r), P.several(P.START, r)
+        assert sum(p[k] != P.START[k] for k in p) <= 1 <= sum(q[k] != P.START[k] for k in q) <= 3
         assert all(P.RANGE[k][0] <= q[k] <= P.RANGE[k][1] for k in P.RANGE) and all(type(q[k]) is type(P.START[k]) for k in q)
-    many = [sum(a[k] != P.START[k] for k in a) for a in (P.edit(dict(P.START, wild=4), r) for _ in range(100))]
-    assert np.mean(many) > 2
 
 
 def test_recursion_accumulates_where_one_edit_is_not_enough_and_the_frozen_rival_cannot():
@@ -54,6 +51,12 @@ def test_outcomes_of_earlier_changes_guide_later_ones_and_exchanged_outcomes_do_
     assert one["carried"] < one["recursive"] - 0.15 and one["carried"] < one["misled"] - 0.15, one
     assert abs(one["learned"] - one["recursive"]) < 0.3                                       # nothing learned yet
     assert after("learned", 4) < after("recursive", 4) + 0.05
+
+
+def test_heir_starts_where_the_earlier_life_ended():
+    first = dict(P.START, null=True)
+    L = P.generations("heir", 3, 2, 4, live=_toy, start=first)
+    assert L[0]["procedure"] == first and P.START["null"] is False and L[1]["scores"][0] == round(_toy(first, 3030)[0], 4)
 
 
 def test_experience_uses_differences_only_and_history_rebuilds_them():

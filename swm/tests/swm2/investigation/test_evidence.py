@@ -12,6 +12,9 @@ from swm2.investigation import evidence as V
 REC, EDITOR, FULL = "recursion: evolved editor with its memory beats frozen ancestor without", "recursion: evolved editor beats frozen ancestor at equal memory", "research loop: constructed algorithms beat the best fixed rule on unseen targets"
 
 
+V_KINDS = ("recursive", "frozen", "drift", "learned", "carried", "misled", "heir")
+
+
 def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
     """Records of a campaign in which the evolved editor is better by ``gain``."""
     r = np.random.default_rng(seed)
@@ -51,14 +54,24 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
         st = lambda F, c, W=W: {"stages": [{"stage": g + 1, "found": f, "store": W[g][:f], "candidates": c} for g, f in enumerate(F)]}
         T = {"level 3": 1, "level 4": 1, "new 3": 1, "new 4": 1}
         e = lambda v, m=16: {t: {"gain": n(v, m)} for t in T if m == 16 or t[0] == "l"}
-        json.dump({"made_by": "v1", "seed": s, "mechanisms": W, "flat_mechanisms": W, "lineages": {"recursive": st((4, 4, 4, 3), 1e6), "ancestor": st((4, 1, 0, 0), 2e6), "first": st((4, 4, 0, 0), 5e5), "unrelated": st((4, 0, 0, 0), 9e5)},
+        json.dump({"made_by": "v1", "seed": s, "mechanisms": W, "flat_mechanisms": W, "lineages": {"recursive": st((4, 4, 4, 3), 1e6), "ancestor": st((4, 1, 0, 0), 2e6), "first": st((4, 4, 0, 0), 2e6), "unrelated": st((4, 0, 0, 0), 2e6)},
                    "flat": {"recursive": st((4, 0, 0, 0), 1e6), "ancestor": st((4, 0, 0, 0), 2e6)}, "exam": {"recursive": e(-2.5), "ancestor": e(0.3), "first": e(-0.8), "unrelated": e(0.4), "conventional": e(-0.3), "exhaustive": e(0.1, 8)},
                    "producers": {f"I{g} on level {h}": {"found": 4 if g >= h - 1 else 0, "store": W[h - 1] if g >= h - 1 else [], "candidates": 9 - g} for g in range(4) for h in (2, 3, 4)}}, open(d / f"climbing_{s}.json", "w"))
     for s in V.LADDER_SEEDS:
-        chain = lambda k: [{"procedure": {"turns": 3, "tools": 12, "excess": 0.05}, "candidates": 0}, *[{"procedure": {"turns": 3, "tools": 12 + g, "excess": 0.05}, "scores": [-1.0, -1.0 - s / 1e4 - g / 10],
-                                       "chosen": 1, "candidates": 1000, "tried": [{}, {"tools": 12 + g}]} for g in (1, 2, 3)]]
-        json.dump({"made_by": "v1", "seed": s, "earlier": [chain(q) for q in range(4)], "lineages": {q: chain(q) for q in ("recursive", "frozen", "drift", "learned", "carried", "misled")}, "exam": {q: {c: {"gain": n(v, m)} for c, m in V.SIZES.items()} for q, v in
-                   {"I0": 0.0, "recursive 1": -0.5, "recursive 3": -1.0, "frozen 3": -0.4, "drift 3": 0.1, "learned 3": -1.3, "carried 1": -1.2, "misled 1": -0.4, "carried 3": -1.5}.items()}}, open(d / f"procedures_{s}.json", "w"))
+        P0 = {"turns": 3, "tools": 12, "excess": 0.05, "worth": 0.1}
+
+        def chain(kind, start=P0, s=s):                                                      # the rival edits the ancestor: it can only move one setting away from it
+            q, C = dict(start), [{"procedure": dict(start), "candidates": 0}]
+            for g in (1, 2, 3):
+                e = {"tools": 12 + g} if kind != "heir" else {"worth": 0.1 + g / 100}
+                q = {**q, **e}
+                C.append({"procedure": dict(q), "scores": [-1.0, -1.0 - s / 1e4 - g / 10], "chosen": 1, "candidates": 1000, "tried": [{}, e]})
+            return C
+        L, early = {q: chain(q) for q in V_KINDS if q != "heir"}, [chain(q) for q in range(4)]
+        L["heir"] = chain("heir", early[-1][-1]["procedure"])
+        done = lambda q: P0 if q == "I0" else L[q.split()[0]][int(q.split()[1])]["procedure"]
+        json.dump({"made_by": "v1", "seed": s, "earlier": early, "lineages": L, "exam": {q: {"procedure": done(q)} | {c: {"gain": n(v, m)} for c, m in V.SIZES.items()} for q, v in
+                   {"I0": 0.0, "recursive 1": -0.5, "recursive 3": -1.0, "frozen 3": -0.4, "drift 3": 0.1, "learned 3": -1.3, "carried 1": -1.2, "misled 1": -0.4, "carried 3": -1.5, "heir 1": -0.9}.items()}}, open(d / f"procedures_{s}.json", "w"))
         B = {"right": {"fixed 0": -2.6, "null 0": -3, "tuned broad": -3, "trust broad": -3.2, "trust moved": -2.9}, "wrong": {"fixed 0": 0.6, "null 0": 0, "tuned broad": 0, "trust broad": -0.2, "trust moved": 0.4}, "none": {"fixed 0": 0.2, "null 0": 0}}
         json.dump({"made_by": "v1", "seed": s, "tools": {"right": [f"r{s}"], "wrong": [f"w{s}"], "none": []}, "arms": {f"{m} {r}": {c: {"gain": n(v, 16)} for c in V.DOUBT} for m, z in B.items() for r, v in z.items()}}, open(d / f"doubting_{s}.json", "w"))
     for s in V.CREDIT_SEEDS:
@@ -328,7 +341,7 @@ def test_improver_claims_refuse_cheap_ancestors_missing_stages_and_copied_genera
     S = change(runs, lambda d: d["lineages"]["recursive"]["stages"].pop(), one)
     assert S[k + "descendants discover what the frozen ancestor cannot"]["execution"] == "CONTAMINATED"
     invent(runs)
-    assert change(runs, lambda d: d["exam"].pop("exhaustive"), one)[k + "learners with the last tools beat all others on levels 3 and 4"]["execution"] == "NOT_TESTED"
+    assert change(runs, lambda d: d["exam"].pop("exhaustive"), one)[k + "learners with the last tools beat all others on level 4"]["execution"] == "NOT_TESTED"
     invent(runs)
     S = change(runs, lambda d: d["lineages"]["recursive"]["stages"][3].update(found=4), one)                      # more discoveries stated than stored (R000008/F24)
     assert S[k + "descendants discover what the frozen ancestor cannot"]["execution"] == "CONTAMINATED"
@@ -350,8 +363,23 @@ def test_self_editing_claims_rebuild_the_chain_and_count_the_rivals_computation(
     if not os.environ.get("AGENTRS_REAL_RECORDS"):
         S = V.status(str(runs))
         assert [x for x in S if x.startswith(k) and S[x]["result"] != "SUPPORTED"] == []
-    beats = k + "editing the edited beats as many edits of the ancestor"
+    beats = k + "accumulating edits beats as many edits of the ancestor"
     S = change(runs, lambda d: d["lineages"]["recursive"][2]["procedure"].update(turns=9), one)                   # a survivor nobody chose
+    assert S[beats]["execution"] == "CONTAMINATED"
+    invent(runs)
+    S = change(runs, lambda d: d["exam"]["recursive 3"].update(procedure=d["exam"]["recursive 1"]["procedure"]), one)      # another procedure was examined
+    assert S[beats]["execution"] == "CONTAMINATED"
+    invent(runs)
+
+    def copied(d):                                                                           # the frozen rival is a lineage that edited its own descendants
+        q = dict(d["lineages"]["frozen"][0]["procedure"])
+        for g, k in enumerate(("turns", "tools", "excess", "worth")[:3]):
+            q = {**q, k: q[k] + 1}
+            d["lineages"]["frozen"][g + 1].update(procedure=dict(q), tried=[{}, {k: q[k]}])
+        d["lineages"]["frozen"][3]["tried"] = [{}, {"excess": 1.05, "worth": 0.5}]
+        d["lineages"]["frozen"][3]["procedure"] = {**q, "worth": 0.5}
+        d["exam"]["frozen 3"]["procedure"] = {**q, "worth": 0.5}
+    S = change(runs, copied, one)
     assert S[beats]["execution"] == "CONTAMINATED"
     invent(runs)
     S = change(runs, lambda d: d["lineages"]["frozen"][2].update(chosen=0, procedure=d["lineages"]["frozen"][1]["procedure"]), one)      # a rival that keeps the worse copy

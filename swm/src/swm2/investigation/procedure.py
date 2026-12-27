@@ -1,15 +1,16 @@
 """An improver that changes its own procedure (EXECUTION_PRIORITIES 1 to 3), small enough for exact controls.
 
-A procedure is what a learner does with experience: how it searches, when it believes a hypothesis, how many of its discoveries it keeps at hand, what it stores, and how it changes
-itself (``wild``: how many settings one edit touches, ``bold``: how far). One generation: the improver makes edited copies of itself, lets every copy live through a small world of its own
+A procedure is what a learner does with experience: how it searches, when it believes a hypothesis, how many of its discoveries it keeps at hand, what it stores. (How far an edit goes
+is fixed: inside one life it has no effect, so selection could not act on it; found by the second verification, VERIFICATION.md V2.) One generation: the improver makes edited copies of itself, lets every copy live through a small world of its own
 (two stages of experience, then new tasks) and keeps the one whose solutions hold best on rows it kept back. The survivor makes the next edits.
 
   recursive   as described: generation g + 1 is edited by, and starts from, generation g
   frozen      the same number of copies on the same worlds, but all of them are edits of the first procedure made by the first procedure; the best so far counts. The honest rival:
-              search without recursion at equal computation
+              search without accumulation at equal computation
   drift       a random copy survives: change without selection
   learned     like recursive, but which edits are tried is decided by what earlier edits of this lineage have brought (``Experience``): it learns from the outcomes of its own changes
   carried     the same, with the recorded outcomes of earlier lineages, which lived in other worlds
+  heir        random edits like recursive, but it starts from the procedure the last earlier life ended with: inheriting the result without knowing what brought it
   misled      carried, with the outcomes of the earlier lineages exchanged among the copies of each generation: experience without meaning
 
 Provenance: the settings and their ranges are written by Claude; only the choice among them comes from the learner. "Improves itself" here never means "wrote new code"."""
@@ -23,26 +24,22 @@ from . import ladder as L
 from . import memory as Y
 from . import sources as S
 
-START = dict(null=False, single=0.1, pair=0.1, excess=0.05, turns=3, tools=12, worth=0.1, support=2, wild=1, bold=1.0)      # the procedure of the ladder experiment
-RANGE = dict(single=(0.01, 1.5), pair=(0.01, 1.5), excess=(0.0, 0.5), turns=(1, 4), tools=(2, 24), worth=(0.02, 0.8), support=(1, 3), wild=(1, 4), bold=(0.3, 2.5))
-WHOLE = ("turns", "tools", "support", "wild")
+START = dict(null=False, single=0.1, pair=0.1, excess=0.05, turns=3, tools=12, worth=0.1, support=2)      # the procedure of the ladder experiment
+RANGE = dict(single=(0.01, 1.5), pair=(0.01, 1.5), excess=(0.0, 0.5), turns=(1, 4), tools=(2, 24), worth=(0.02, 0.8), support=(1, 3))
+WHOLE = ("turns", "tools", "support")
 
 
 def edit(p, r):
-    """A copy of the procedure edited by itself."""
-    q = dict(p)
-    for k in r.permutation(list(START))[:p["wild"]]:
-        k = str(k)
-        if k == "null":
-            q[k] = not p[k]
-            continue
-        lo, hi = RANGE[k]
-        v = np.exp(np.log(max(p[k], 0.02)) + p["bold"] * r.normal())
-        if k in WHOLE:
-            v = round(v)
-            v = p[k] + int(r.choice([-1, 1])) if v == p[k] else v
-        q[k] = type(START[k])(min(max(v, lo), hi))
-    return q
+    """A copy with one setting changed: a factor of e (standard deviation) for numbers."""
+    k = str(r.choice(list(START)))
+    if k == "null":
+        return {**p, k: not p[k]}
+    lo, hi = RANGE[k]
+    v = np.exp(np.log(max(p[k], 0.02)) + r.normal())
+    if k in WHOLE:
+        v = round(v)
+        v = p[k] + int(r.choice([-1, 1])) if v == p[k] else v
+    return {**p, k: type(START[k])(min(max(v, lo), hi))}
 
 
 def rule(p):
@@ -90,16 +87,19 @@ def live(p, seed, each=6, n=48, back=80):
 
 
 def several(p, r):
-    """One to three edits in a row, each made by the result of the one before."""
-    for _ in range(int(r.integers(1, 4))):
-        p = edit(p, r)
-    return p
+    """One to three edits in a row; the result differs from ``p``."""
+    while True:
+        q = p
+        for _ in range(int(r.integers(1, 4))):
+            q = edit(q, r)
+        if q != p:
+            return q
 
 
 def where(p):
     """A procedure as a point: every setting on its own scale between 0 and 1."""
     f = lambda k: float(p[k]) if k == "null" else np.log(max(p[k], 0.02) / max(RANGE[k][0], 0.02)) / np.log(RANGE[k][1] / max(RANGE[k][0], 0.02))
-    return np.array([f(k) for k in START if k not in ("wild", "bold")])                      # the two editing settings do nothing inside one life
+    return np.array([f(k) for k in START])
 
 
 class Experience:
@@ -164,9 +164,10 @@ def history(records):
     return out
 
 
-def generations(kind, seed, gens=3, copies=6, live=live, past=()):
-    """-> [{procedure, scores, candidates}] for I0 .. I_gens. Every generation practises in one new world; parent and copies live through the same one. ``past``: see ``history``."""
-    r, p, out = S.rng("procedure", kind if kind == "drift" else "edits", seed), dict(START), [{"procedure": dict(START), "candidates": 0}]
+def generations(kind, seed, gens=3, copies=6, live=live, past=(), start=None):
+    """-> [{procedure, scores, candidates}] for I0 .. I_gens (``start``: another first procedure than START, for the heir). Every generation practises in one new world; parent and copies live through the same one. ``past``: see ``history``."""
+    r, p = S.rng("procedure", kind if kind == "drift" else "edits", seed), dict(start or START)
+    out = [{"procedure": dict(p), "candidates": 0}]
     pool, rows = [], []                                                                      # frozen: everything tried so far, with its scores
     for block in past if kind in ("carried", "misled") else ():
         o = S.rng("misled", seed, len(rows)).permutation(len(block)) if kind == "misled" else range(len(block))

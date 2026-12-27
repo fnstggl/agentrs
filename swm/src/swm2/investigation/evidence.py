@@ -428,7 +428,7 @@ def claim_descendants(other, stages, flat=False):
         d = []
         for x in ladders(runs, seeds):
             (a, ca), (b, cb) = [_found(x, k, stages, "flat" if flat else "lineages") for k in ("recursive", other)]
-            d.append(a - b if flat or cb >= {"ancestor": 1.0, "unrelated": 0.5, "first": 0.0}[other] * ca else min(0.0, a - b))
+            d.append(a - b if flat or cb >= ca else min(0.0, a - b))
         if flat:                                                                             # equivalence: without reusable parts nothing may be gained
             _, s = verdict(d, 0.0)
             return ("SUPPORTED" if s["high"] < 0.25 else "UNSUPPORTED" if s["low"] >= 0.25 else "INCONCLUSIVE"), s
@@ -437,7 +437,7 @@ def claim_descendants(other, stages, flat=False):
 
 
 def claim_learners(others, tasks):
-    """Learners with 48 rows that receive the tools of the last generation, against the best of the others in every world and level."""
+    """Learners with 48 rows that receive the tools of the last generation, against the best of the others in every world; the worst level counts."""
     def f(runs, seeds=LADDER_SEEDS):
         d = []
         for x in ladders(runs, seeds):
@@ -451,7 +451,7 @@ def claim_learners(others, tasks):
                     elif o != "exhaustive" or not t.startswith("new"):
                         raise Missing(f"{x['seed']}: {o} on {t}")
                 v.append(min(m))
-            d.append(float(np.mean(v)))
+            d.append(float(min(v)))
         return verdict(d, MARGIN["memory"])
     return f
 
@@ -506,17 +506,22 @@ HOME, AWAY, SIZES = ("worlds", "few"), ("flat", "physics", "tables"), {"worlds":
 
 
 def lineage_of(x, kind, s):
-    """The chain of procedures of one lineage, rebuilt from what every generation tried, scored and chose. -> (procedures, candidates looked at)"""
-    L = x["lineages"][kind]
-    if len(L) != 4 or L[0]["procedure"] != x["lineages"]["recursive"][0]["procedure"]:
-        raise Contaminated(f"{s} {kind}: not three generations from the common ancestor")
+    """The chain of procedures of one lineage, rebuilt from what every generation tried, scored and chose. -> (procedures, candidates looked at up to every generation)"""
+    L, I0 = x["lineages"][kind], x["lineages"]["recursive"][0]["procedure"]
+    if len(L) != 4 or L[0]["procedure"] != (x["earlier"][-1][-1]["procedure"] if kind == "heir" else I0):
+        raise Contaminated(f"{s} {kind}: not three generations from the right ancestor")
+    apart = lambda p, q: sum(p[k] != q[k] for k in I0)
+    for g in (1, 2, 3):                                                                      # is the arm what its name says? One to three edits of I0 (frozen) or of the survivor (all others)
+        now = L[g - 1]["procedure"]
+        if any(not 1 <= apart({**now, **q}, I0 if kind == "frozen" else now) <= 3 for q in L[g]["tried"][1:]):
+            raise Contaminated(f"{s} {kind} {g}: copies are not edits of the right procedure")
     for g in (1, 2, 3):
         now, k = L[g], L[g]["chosen"]
         if {**L[g - 1]["procedure"], **now["tried"][k]} != now["procedure"] or len(now["tried"]) != len(now["scores"]) or now["tried"][0]:
             raise Contaminated(f"{s} {kind} {g}: the survivor is not the copy that was chosen")
         if kind != "drift" and now["scores"][k] > min(now["scores"]) + 1e-4:
             raise Contaminated(f"{s} {kind} {g}: not the best copy survived")
-    return [q["procedure"] for q in L], sum(q["candidates"] for q in L)
+    return [q["procedure"] for q in L], np.cumsum([q["candidates"] for q in L]).tolist()
 
 
 def claim_edits(worse, better, cells, margin=0.1, harmless=False):
@@ -530,8 +535,12 @@ def claim_edits(worse, better, cells, margin=0.1, harmless=False):
                 raise Contaminated(f"procedures_{s} holds seed {x.get('seed')}")
             cost = {}
             for a in {worse, better} - {"I0"}:
-                P, cost[a] = lineage_of(x, a.split()[0], s)
-                if a.startswith(("carried", "misled")) and len(x["earlier"]) != 4:
+                (kind, g), b = a.split(), x["exam"][a]
+                P, spent = lineage_of(x, kind, s)
+                cost[a] = spent[int(g)]                                                      # up to the generation that is examined; earlier lives are reported, not matched
+                if b["procedure"] != P[int(g)]:
+                    raise Contaminated(f"{s}: another procedure was examined as {a}")
+                if kind in ("carried", "misled", "heir") and len(x["earlier"]) != 4:
                     raise Contaminated(f"{s}: not four earlier lives")
             keys += [json.dumps([x["lineages"]["recursive"][1]["scores"], x["exam"]["I0"]["worlds"]["gain"]]), json.dumps([q[1:] for q in x["earlier"]])]
             m = lambda a, c: float(numbers(x["exam"][a][c]["gain"], f"{s} {a} {c}", SIZES[c]).mean())
@@ -620,14 +629,15 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "invention: seeing where the program fails helps": claim_invention("targetonly", "against seeing the task only"), "invention: needs its own failure": claim_invention("shuffled", "against failures of other problems"),
             "improvers: descendants discover what the frozen ancestor cannot": claim_descendants("ancestor", (2, 3, 4)), "improvers: improvement goes on after the first generation": claim_descendants("first", (3, 4)),
             "improvers: need their own ladder's discoveries": claim_descendants("unrelated", (2, 3, 4)), "improvers: nothing to gain without reusable parts": claim_descendants("ancestor", (2, 3, 4), flat=True),
-            "improvers: every generation makes better tools from the same experience": claim_producers, "improvers: learners with the last tools beat all others on levels 3 and 4": claim_learners(OTHERS, ("level 3", "level 4")),
-            "improvers: tools serve combinations never practised": claim_learners(OTHERS, ("new 3", "new 4")),
+            "improvers: every generation makes better tools from the same experience": claim_producers, "improvers: learners with the last tools beat all others on level 4": claim_learners(OTHERS, ("level 4",)),
+            "improvers: tools serve combinations of level 4 never practised": claim_learners(OTHERS, ("new 4",)),
             "beliefs: a memory from another world harms the usual rule": claim_doubt(["wrong fixed 0"], ["none fixed 0"]), "beliefs: scrambled search rejects that memory without experience": claim_doubt(["wrong null 0"], ["none null 0"], equal=True),
             "beliefs: scrambled search still uses the right memory": claim_doubt(["none null 0"], ["right null 0"], 0.3), "beliefs: learned trust is lost after a move": claim_doubt(["wrong trust moved"], ["wrong trust broad", "wrong null 0"]),
             "beliefs: learned trust beats thresholds tuned on the same rehearsals": claim_trust,
-            "self-editing: the descendant beats its frozen ancestor on new worlds": claim_edits("I0", "recursive 3", HOME), "self-editing: editing the edited beats as many edits of the ancestor": claim_edits("frozen 3", "recursive 3", HOME),
+            "self-editing: the descendant beats its frozen ancestor on new worlds": claim_edits("I0", "recursive 3", HOME), "self-editing: accumulating edits beats as many edits of the ancestor": claim_edits("frozen 3", "recursive 3", HOME),
             "self-editing: choosing by results matters": claim_edits("drift 3", "recursive 3", HOME), "self-editing: learning from the outcomes of its own edits beats blind edits": claim_edits("recursive 3", "learned 3", HOME),
             "self-editing: outcomes of edits in earlier lives help from the first generation": claim_edits("recursive 1", "carried 1", HOME), "self-editing: these outcomes must be true": claim_edits("misled 1", "carried 1", HOME),
+            "self-editing: knowing the outcomes beats inheriting the last procedure": claim_edits("heir 1", "carried 1", HOME),
             "self-editing: the experienced descendant also learns unfamiliar targets better": claim_edits("I0", "carried 3", AWAY), "self-editing: it does no harm on any unfamiliar target": claim_edits("I0", "carried 3", AWAY, harmless=True),
             "delayed value: learned plan beats the best one-step plan": claim_credit("plan"), "delayed value: does not gamble when the sign is missing": claim_credit("careful"),
             "delayed value: needs complete returns": claim_credit("horizon"), "delayed value: one head for exploring and deciding gambles": claim_credit("roles"), "delayed value: needs true outcomes": claim_credit("outcomes"),

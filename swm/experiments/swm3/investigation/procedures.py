@@ -60,7 +60,7 @@ def swap(a, b, seed):
     return out
 
 
-LOOK = {"recursive": (1, 2, 3), "frozen": (3,), "drift": (3,), "learned": (1, 3), "carried": (1, 3), "misled": (1, 3)}      # generations that are examined
+LOOK = {"recursive": (1, 2, 3), "frozen": (3,), "drift": (3,), "learned": (1, 3), "carried": (1, 3), "misled": (1,), "heir": (1, 3)}      # generations that are examined
 
 
 def run(seed=0, gens=3, copies=6, earlier=4):
@@ -79,13 +79,13 @@ def run(seed=0, gens=3, copies=6, earlier=4):
         print(seed, "earlier life", k, {a: b for a, b in L[-1]["procedure"].items() if b != P.START[a]}, round(time.time() - t0), "s", flush=True)
     H = P.history(past)
     for kind in LOOK:
-        out["lineages"][kind] = P.generations(kind, seed, gens, copies, live, H)
+        out["lineages"][kind] = P.generations(kind, seed, gens, copies, live, H, past[-1][-1]["procedure"] if kind == "heir" else None)
         print(seed, kind, [s.get("scores", [None])[s.get("chosen", 0)] for s in out["lineages"][kind]], {a: b for a, b in out["lineages"][kind][-1]["procedure"].items() if b != P.START[a]}, round(time.time() - t0), "s", flush=True)
     look = {"I0": P.START, **{f"{kind} {g}": out["lineages"][kind][g]["procedure"] for kind, G in LOOK.items() for g in G}}
     for a, p in look.items():
         k = repr(p)
         done[k] = done[k] if k in done else examine(p, seed, bank)
-        out["exam"][a] = done[k]
+        out["exam"][a] = {"procedure": p, **done[k]}
         print(seed, a, {c: round(float(np.mean(v["gain"])), 3) for c, v in done[k].items()}, round(time.time() - t0), "s", flush=True)
     out["swap"] = swap(P.START, look["carried 3"], seed)
     print(seed, "swap", {k: round(float(np.mean(v)), 3) for k, v in out["swap"].items()}, flush=True)

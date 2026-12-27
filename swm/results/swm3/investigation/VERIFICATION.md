@@ -26,3 +26,20 @@ Read-only checks by an agent that did not write the code, with its own scripts. 
 | S5 five kinds of wrong records passed the claim functions | should fix | each one is now a test that must be refused |
 
 **Not checked by V1:** joint pair search for sums at 24 rows, the privileged arms, CPU seconds, trained judges other than seed 0.
+
+## V2. Ladder and self-editing experiments, read before registration (2026-12-27 09:51 UTC)
+
+An independent reader (separate context, read-only, own scripts, about 6 CPU minutes) checked `PREREG_LADDER.md`, `PREREG_PROCEDURE.md` and their code before any registered world was run.
+
+| Finding | Weight | What was done |
+|---|---|---|
+| The gap between `recursive` and `frozen` comes from accumulating edits, not from edited editing (toy landscape: 0.50 with, 0.46 without) | high | claim renamed "accumulating edits"; the text no longer calls it a test of recursion |
+| Selection cannot act on "how far an edit goes": copies differing only there tie with the parent | high | the two settings are removed; an edit now always changes something |
+| "Beat all others on levels 3 and 4" could be SUPPORTED while level 3 is lost (development world 1: -0.09 there, +2.73 on level 4) | high | claims concern level 4 only; the decision code counts the worst level |
+| Price of the earlier lives not counted, and first-generation claims were capped by the cost of later generations | medium to high | cost counted up to the examined generation; earlier lives declared as price; rival `heir` added, which inherits the last procedure without knowing the outcomes |
+| `first` and `unrelated` had less computation than `recursive` | medium | equal computation for both |
+| Text said "12 newest"; the code keeps those with the largest gain | medium | text corrected |
+| Units share tables and laws | medium to low | stated |
+| The auditor did not check that an arm is what its name says | low | it does now, with two new damage tests |
+
+**Found in order:** no way for independent rows, hidden mechanisms or examination tasks to reach the search (checked by destroying all independent rows: identical candidates and memories); no colliding seeds; no trivial computation passes as a level 3 or 4 mechanism (100 mechanisms per level against all 89,888 computations of four operations: none; all 30 development discoveries match with correlation 1.0000); equal computation of the ancestor; direction, margins and intervals of the decision code apart from the points above.

@@ -64,10 +64,10 @@ def run(seed=0, count=32, each=16, flat=True, producers=True):
         raise RuntimeError(f"seed {seed} gives no complete ladder")
     new, out, tools = unseen(seed, W), {"seed": seed, "mechanisms": [[str(t) for t in l] for l in W], "lineages": {}, "exam": {}}, {}
     for kind in ("recursive", "ancestor", "first"):
-        out["lineages"][kind], tools[kind] = lineage(kind, (seed,), W, count, match=[s["candidates"] for s in out["lineages"]["recursive"]["stages"]] if kind == "ancestor" else None)
+        out["lineages"][kind], tools[kind] = lineage(kind, (seed,), W, count, match=[s["candidates"] for s in out["lineages"]["recursive"]["stages"]] if kind != "recursive" else None)
         print(seed, kind, [(s["found"], s["at hand"], s["candidates"]) for s in out["lineages"][kind]["stages"]], round(time.time() - t0), "s", flush=True)
     _, theirs = lineage("recursive", (seed + 5000,), other, count)
-    out["lineages"]["unrelated"], tools["unrelated"] = lineage("unrelated", (seed,), W, count, given=[[]] + theirs[:3])
+    out["lineages"]["unrelated"], tools["unrelated"] = lineage("unrelated", (seed,), W, count, given=[[]] + theirs[:3], match=[s["candidates"] for s in out["lineages"]["recursive"]["stages"]])
     print(seed, "unrelated", [(s["found"], s["at hand"], s["candidates"]) for s in out["lineages"]["unrelated"]["stages"]], round(time.time() - t0), "s", flush=True)
     cells = {**{f"level {g + 1}": W[g] for g in range(len(W))}, **{k: v for k, v in new.items() if v}}
     final = {**{k: v[-1] for k, v in tools.items()}, "nothing": [], "I1": tools["recursive"][0], "I2": tools["recursive"][1], "I3": tools["recursive"][2], **({"true": [t for l in W for t in l][:16]} if seed < 1000 else {})}      # privileged ceiling: development worlds only
