@@ -259,7 +259,7 @@ The full search keeps its quality and pays with the square of the memory; every 
 - **Competing explanation tested:** the process sees outcomes only as differences between copy and parent. Rewritten as values of procedures with one offset per world, and with a length scale per setting: 0.60 and 0.56. The form is not the limit; 72 noisy outcomes hold less than four selected end points. (One development lineage; the registered claims decide.)
 - **Lesson:** every equality claim needs a sensitivity condition, every fairness rule needs a look at which verdict it produces when it fires, and every "learned from outcomes" needs the rival "copied the winners".
 
-## V22. Few labels on real tables: three repairs of the choice bring nothing; the labels do not hold the information (2026-12-27 12:05 UTC, development, training tables only)
+## V22. Few labels on real tables: three repairs of the choice bring nothing; the labels do not hold the information (2026-12-27 11:55 UTC, development, training tables only)
 
 - **Observation:** on real tables a choice with independent rows gains 0.20, 0.12, 0.08 log units (32, 64, 128 labels, measured without optimism), while a judge trained on tables, on other domains, or on both adds next to nothing (V21).
 - **Fact measured first:** among all possible first computations the leave-one-out promise is *negatively* correlated with the true gain (-0.18, -0.14, -0.07). What promises much from few rows is mostly noise. A high threshold is the right answer to that, and the ordinary rule has it.
