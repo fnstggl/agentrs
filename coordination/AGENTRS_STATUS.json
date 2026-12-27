@@ -3,17 +3,18 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-20261227-a",
- "updated_utc": "2026-12-27T05:39:12Z",
- "phase": "main arms on the corrected episode pipeline; learned delayed credit (twins)",
+ "updated_utc": "2026-12-27T06:03:20Z",
+ "phase": "nested loop early (owner's execution priorities): researcher arms and frozen-ancestor recursion",
  "last_review_id": "R000004",
  "last_review_blob": "9f699d44d26779c4158730a184de5eb9b8adf01c",
- "evaluated_code_sha": "f3c5357c4b86c9f6d1d43ac83c530a26b0f547e3",
+ "evaluated_code_sha": "e2a5bcc16d8b3d22e5bcac9452d47730abc610f7",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
-  "swm/tests/swm2/investigation/test_episodes.py",
-  "swm/tests/swm2/investigation/test_supervision.py",
-  "swm/experiments/swm3/investigation/twins.py",
-  "swm/results/swm3/investigation/FAILURE_LEDGER.md"
+  "swm/results/swm3/investigation/PREREG_RECURSION.md",
+  "swm/results/swm3/investigation/FAILURE_LEDGER.md",
+  "swm/results/swm3/investigation/RESEARCH_STATE.md",
+  "swm/tests/swm2/investigation/test_nested.py",
+  "swm/tests/swm2/investigation/test_evidence.py"
  ],
  "acknowledged": [
   {
@@ -29,10 +30,15 @@
    "review_id": "R000001",
    "item": "F2",
    "state": "IN_PROGRESS",
-   "reason": "Outside randomness is keyed by task and stream, not call order (tested with reordered jobs and a placebo row); K+L equals K then L. Ledger, no-op rejection and improver edits are not built yet; no recursion claim is made.",
-   "evidence_path": "swm/tests/swm2/investigation/test_lab.py",
-   "evidence_sha": "b780b6094141",
-   "earlier": []
+   "reason": "Every arm of the recursion and researcher experiments gets the same number of gradient steps; a learned editor or researcher pays for its own trials out of that number; processor time is stored per edit. No result yet.",
+   "evidence_path": "swm/src/swm2/investigation/nested.py",
+   "evidence_sha": "f771d4b6ea83",
+   "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Outside randomness is keyed by task and stream, not call order (tested with reordered jobs and a placebo row); K+L equals K then L. Ledger, no-op rejection and improver edits are not built yet; no recursion claim is made."
+    }
+   ]
   },
   {
    "review_id": "R000001",
@@ -75,51 +81,75 @@
    "review_id": "R000002",
    "item": "F6",
    "state": "IN_PROGRESS",
-   "reason": "Paired twins with a sign that reverses the best first action are implemented (decide.Twins); arms full, myopic, noclue, shuffled, with forced first actions and exact Bayes losses. Training starts now; no result yet.",
-   "evidence_path": "swm/src/swm2/investigation/decide.py",
-   "evidence_sha": "6c1d407de96d",
+   "reason": "First result is negative: trained end to end the policy ends in the myopic action (0.690 = ln 2, no reversal between twins), because the evidence at the end of the path cannot be read yet (forced privileged plan 1.391). Ledger V2. Staged arms with myopic, shuffled and no-sign controls are running.",
+   "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
+   "evidence_sha": "889fa2f96e75",
    "earlier": [
     {
      "state": "OPEN",
      "reason": "Not started. Next after the first trained investigator."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Paired twins with a sign that reverses the best first action are implemented (decide.Twins); arms full, myopic, noclue, shuffled, with forced first actions and exact Bayes losses. Training starts now; no result yet."
     }
    ]
   },
   {
    "review_id": "R000002",
    "item": "F7",
-   "state": "OPEN",
-   "reason": "Not started. No recursion claim is made.",
-   "evidence_path": null,
-   "evidence_sha": null,
-   "earlier": []
+   "state": "IN_PROGRESS",
+   "reason": "Preregistered with F9: descendants improve identical copies of fresh R0 of two kinds, editors removed, common unseen targets.",
+   "evidence_path": "swm/results/swm3/investigation/PREREG_RECURSION.md",
+   "evidence_sha": "5b248d73e71a",
+   "earlier": [
+    {
+     "state": "OPEN",
+     "reason": "Not started. No recursion claim is made."
+    }
+   ]
   },
   {
    "review_id": "R000003",
    "item": "F10",
-   "state": "OPEN",
-   "reason": "Accepted. The v2 audit will list exact required cells and keep execution validity, result and review apart.",
-   "evidence_path": null,
-   "evidence_sha": null,
-   "earlier": []
+   "state": "ADDRESSED",
+   "reason": "evidence.py recomputes each claim from raw records over an exact list of cells and separates execution validity from the result. Damage tests: autonomous rows deleted with controls kept, frozen ancestor deleted, evaluator digest changed, artifact replaced by its parent, target results removed, recipient or budget changed; a valid null passes execution only. To be repeated on copies of the real records by an independent verifier.",
+   "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
+   "evidence_sha": "4592f9b9ac0b",
+   "earlier": [
+    {
+     "state": "OPEN",
+     "reason": "Accepted. The v2 audit will list exact required cells and keep execution validity, result and review apart."
+    }
+   ]
   },
   {
    "review_id": "R000003",
    "item": "F8",
-   "state": "OPEN",
-   "reason": "Accepted. The proposal learner of the editor stage will canonicalise the applied artifact, deduplicate before training, charge proposals and give no credit to identities; the v1 lineage table becomes a regression fixture.",
-   "evidence_path": null,
-   "evidence_sha": null,
-   "earlier": []
+   "state": "IN_PROGRESS",
+   "reason": "Parameter edits: digest of the applied artifact, an unchanged descendant blocks credit in the verifier, repeated identical editors are asserted to coincide. Structural proposals with canonical form, deduplication before training, abstention and the v1 lineage fixture come with the inventor stage.",
+   "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
+   "evidence_sha": "4592f9b9ac0b",
+   "earlier": [
+    {
+     "state": "OPEN",
+     "reason": "Accepted. The proposal learner of the editor stage will canonicalise the applied artifact, deduplicate before training, charge proposals and give no credit to identities; the v1 lineage table becomes a regression fixture."
+    }
+   ]
   },
   {
    "review_id": "R000003",
    "item": "F9",
-   "state": "OPEN",
-   "reason": "Accepted. One editor swap (live editor against a frozen copy of the first, identical recipients, equal budgets) is scheduled directly after the first learned fork on real data, before further domains.",
-   "evidence_path": null,
-   "evidence_sha": null,
-   "earlier": []
+   "state": "IN_PROGRESS",
+   "reason": "Implemented and preregistered: live editor against frozen I0 on identical recipients, renamed copy as falsifier, unchanged recipient, ordinary practice, fixed search, random proposals, memory swapped both ways; three generations, six lineages. Development runs now, confirmatory lineages next.",
+   "evidence_path": "swm/results/swm3/investigation/PREREG_RECURSION.md",
+   "evidence_sha": "5b248d73e71a",
+   "earlier": [
+    {
+     "state": "OPEN",
+     "reason": "Accepted. One editor swap (live editor against a frozen copy of the first, identical recipients, equal budgets) is scheduled directly after the first learned fork on real data, before further domains."
+    }
+   ]
   },
   {
    "review_id": "R000004",
@@ -154,5 +184,5 @@
   "usd": 0
  },
  "blocker": null,
- "next_test": "twins: full against myopic, noclue, shuffled; investigator against blind and tuned conventional learners on nested exams"
+ "next_test": "researcher full/blind/notrial/chance on unseen targets at equal steps; recursion lineages 0-5"
 }
