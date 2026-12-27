@@ -346,6 +346,17 @@ def sequence():
     return out
 
 
+def doubt(pre="E4"):
+    """Coverage of the learner's own intervals, also where the evidence cannot decide."""
+    from . import doubt as D
+    out = {}
+    for k in ("basis", "kernel"):
+        R_ = list(have(rf"{re.escape(pre)}\.doubt\.{k}\.s\d").values())
+        if R_:
+            out[k] = dict(D.table([r for x in R_ for r in x["rows"]], R_[0]["ks"]), trainings=len(R_), worlds=len(R_[0]["rows"]), blind=sum("blind" in r for r in R_[0]["rows"]))
+    return out
+
+
 def adequacy():
     """Was training long, big and fast enough? Validation error at every checkpoint of every training of a neural learner."""
     out = {}
@@ -356,7 +367,7 @@ def adequacy():
     return out
 
 
-ALL = {"E1": e1, "E1 revision": revision, "E1 growth": growth, "E2": e2, "E3": e3, "E4": e4, "E5": e5, "E6": e6, "E7": e7, "E8": e8, "E9": e9, "E10": e10, "limits": limits, "sequence": sequence, "adequacy": adequacy}
+ALL = {"E1": e1, "E1 revision": revision, "E1 growth": growth, "E2": e2, "E3": e3, "E4": e4, "E5": e5, "E6": e6, "E7": e7, "E8": e8, "E9": e9, "E10": e10, "limits": limits, "sequence": sequence, "doubt": doubt, "adequacy": adequacy}
 
 
 def write(name="development", which=None):

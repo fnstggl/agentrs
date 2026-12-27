@@ -604,3 +604,19 @@ _define17 = define
 def define(add):
     _define17(add)
     e9b(add)
+
+
+def e4e(add):
+    """Does the learner know what it does not know, also where nobody can know?"""
+    m = GEN + ("nets", "hybrid", "scholar", "kernel", "grown", "doubt")
+    for k in ("basis", "kernel"):
+        for s in range(3):
+            add(f"E4.doubt.{k}.s{s}", "doubt.study", m, dict(net=f"E4.{k}.s{s}", split="dev", per=4), needs=(f"E4.train.{k}.s{s}",), reads=(f"P_E4.{k}.s{s}.pkl",), experiment="E4", prio=7 + s, mem=1, split="dev")
+
+
+_define18 = define
+
+
+def define(add):
+    _define18(add)
+    e4e(add)

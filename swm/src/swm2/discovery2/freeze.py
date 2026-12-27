@@ -59,6 +59,9 @@ def plan(start, dry=False):
     for q, (sp, n) in enumerate(((sur, 3), (con, 2))):                                       # does more evidence still help? 24 experiments
         for t in ("basis", "kernel", "hand"):
             add(f"C1.limits.{t}.{q}", "limits.study", G + ("limits",), dict(tags=(f"E4.{t}.s0",), split=sp, per=few(n), first=start, runs=24, ks=(1, 4, 12, 24), sensors=False), reads=(f"P_E4.{t}.s0.pkl",), prio=2, mem=3)
+    for t in ("basis", "kernel"):                                                             # how well the learner knows what it does not know; one control never touched
+        for s in S3:
+            add(f"C1.doubt.{t}.s{s}", "doubt.study", G + ("hybrid", "scholar", "grown", "doubt"), dict(net=f"E4.{t}.s{s}", split=con, per=few(3), first=start), reads=(f"P_E4.{t}.s{s}.pkl",), prio=2, mem=1)
     qs = [(sur, f) for f in L.families(sur)] + [(con, f) for f in L.families(con)]             # small Transformer and GRU trained from scratch in every world
     for sp, f in qs[::7] if dry else qs:
         add(f"C1.sequence.{f}", "sequence.study", J.LIFE + ("nets", "growth", "sequence"), dict(family=f, split=sp, first=start, n=1, net=J.NET, **(dict(sizes=(2, 8), kinds=("gru",)) if dry else {})), reads=(f"P_{J.NET}.pkl",), category="real training", prio=8)
