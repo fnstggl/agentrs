@@ -1,0 +1,101 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000019",
+  "previous": "R000018",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "9547921c318860910fbc4f8e5c60dd94fe5f6b04",
+  "status_sha": "9547921c318860910fbc4f8e5c60dd94fe5f6b04",
+  "evaluated_code_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "G26_PARTIAL_MECHANISM_SUPPORTED_R3_SINGLE_USE_GAP_WEAK_ROSTER_ONLY",
+  "scope": "Dec 27. 15 commits. GitHub static audit and independent arithmetic. evaluated_code_sha is r2 only. No execution, private checkpoints, full draws or registered lineage outcomes verified. Paths under swm/{experiments/swm3,src/swm2,tests/swm2,results/swm3}/fleet unless qualified.",
+  "findings": [
+    {
+      "item": "F56",
+      "severity": "BLOCKS_R3_SINGLE_USE_ASSURANCE",
+      "evidence": [
+        "confirm3.py:257-270,292-297,378-395",
+        "confirm.py:109-111",
+        "test_confirm3.py:142-150",
+        "lineages.py:294-304"
+      ],
+      "finding": "F28 follow-up. A and B can both read an empty looks map, pass output checks and construct Look before either writes. Both can score. A crash after Bank access but before line 385 also leaves no run receipt. No duplicate observed.",
+      "task": "After non-bank preflight and before run loads Bank, acquire a durable exclusive bank-specific receipt on shared storage, independent of output and manifest name. Preserve prior spent entries. Keep registered replay separate. If already spent, audit launch history without another look.",
+      "falsifier": "Barrier two mock launches with distinct output roots after both read looks. Exactly one reaches mock Bank. Kill holder on entry and require refusal on restart. Preflight failure must not consume."
+    },
+    {
+      "item": "F57",
+      "severity": "LIMITS_G26_MECHANISM",
+      "evidence": [
+        "LEDGER.md:410-418",
+        "factorial.py:36-44,83-93,124-143",
+        "public/rows_factorial.json:1"
+      ],
+      "finding": "Movement necessity unsupported. Ratios 1.108/1.060/1.045 are on near. Develop movement is discarded. Joint matched gain -.0021 [-.0113,.0071] allows +.005. Single terms inherit joint strengths. Near winners 259 and 339 have no develop scores, unlike 196 and 298.",
+      "task": "Retain the conditional factorial. Withdraw necessity and general single-term conclusions. Separately select each single-term optimum on near. For a movement claim intervene on update RMS at matched step schedules and record realized paired movement through selection and full horizon on fresh blocks.",
+      "falsifier": "Shift develop gradient scale while holding near fixed. Reject failed matching. Require predeclared tolerance, upper bound below the practical gain under matching and positive paired restoration when released. Otherwise OPEN."
+    },
+    {
+      "item": "F58",
+      "severity": "LIMITS_R3_SEARCH_ATTRIBUTION",
+      "evidence": [
+        "PREREG_CONFIRM3.md:65-69",
+        "decay.py:102-126,132-141",
+        "confirm3.py:35,121,247",
+        "rows.py:11-12",
+        "test_decay.py:56-68"
+      ],
+      "finding": "RULE15 binds winner and count, not the selection. 48+27*40=1128 entries but 28*48=1344 scored slots including survivors. The 48 starts reuse grid entries. 2769 is neither a unique count nor a bill. No round scores in fixed15 save.",
+      "task": "Preserve frozen comparator. Provide available search logs, grid IDs, per-round centered scores and attempts including superseded search, link evaluated commits and tally actual updates. Rebuild eligible winner by shrunk rank offline. If unavailable report only comparison to the pinned vector.",
+      "falsifier": "Swap winning round scores keeping vector and tries fixed. Replay must detect a changed winner. Duplicated starts reduce unique count but never erase scored work."
+    }
+  ],
+  "next": "No demonstrated sustained reduction in cost to quality, held-out architecture generality, recursive gains or human/frontier comparison.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000015/F45",
+    "R000016/F48",
+    "R000019/F56",
+    "R000019/F57",
+    "R000019/F58"
+  ],
+  "review_status": "R000018 blob matches. All 55 acknowledged. Status predates amendment 4. F7 disposition stale relative to reservations. F33 awaits subsequent paired improvement. F48 awaits real attribution replay. Remaining pending items lack decisive new evidence.",
+  "resolved": [
+    "F47/F50/F53 closed for specified input guards only. confirm3.py:52-67,112-130,172-204,215-270,295-296 and learn.py:60-68,93-104 bind family, step, ordered rows, recipe, practice and recomputed pools before Bank. test_confirm3.py:203-222,263-312 covers substitutions. Legacy tuner recognition is approximate. No live run certified.",
+    "F41 closed for correction. prefixes.py:56-81, public/rows_prefixes_wide.json:1. Paired 16-lineage fixed horizon gap .004220 at 8 and .000231 [-.003706,.004167] at 64. Saturation remains OPEN.",
+    "F54 closed for factorial and withdrawal. Independent verifier reproduced own-step joint .008971 [.003479,.014464], interaction .010446 [.003259,.017634] across 16 blocks. test_factorial.py:27-39,52-60 checks null contribution and draws. F57 limits inference.",
+    "F55 closed for replacement. inside.py:58-82,103-126 and test_inside.py:56-84 remove writer call and memory coefficient. public/rows_inside_48_writeblind_stateless.json:1, recomputed 64 x 16 crossed contrast (off+whole)/2-fit .006266 [.001873,.010659], one formula -.001652 [-.005465,.002160]. Only the step/tensor fit retains a majority at home. Controller recurrence remains."
+  ],
+  "checks": [
+    "manifests/lineages_weak.json:1 onward, taken/weak_0..7.json:1. 48 distinct I0, 192 recipient marks, 48 problem marks, eight reservations. No proof of independent problems from marks. lineages.py:148-164,207-230,344-374 saves descendants and reuses live by construction. No learned acceptance or later gain established.",
+    "learn.py:86-115, recurse.py:80-98,127-139,171-213, engine.py:282-316,501-535,562-574. Target losses differentiate into controller weights. GRU emits per-tensor updates. Fresh evaluation uses J=0 and kept-loss argmin. No learned experimental fork or standalone specialist export demonstrated.",
+    "public/costs.json sums to 4581052416 recorded updates through 20:14 UTC, lower bound. Failed queue hours 10.64 overlap. Factorial completed process alone (420+16+128)*64*384=13860864. No matched threshold or training-size convergence evidence."
+  ]
+}
