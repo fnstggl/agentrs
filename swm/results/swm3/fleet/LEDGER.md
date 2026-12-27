@@ -264,3 +264,16 @@ C. *A lost skill.* The evolved editor has become a worse editor in form, not in 
 
 **Predictions.** (a) Seeing is worth at least 0.01 in changed and in other, intervals above 0. (b) It stays above 0 against the sightless one with its best constant factor. (c) The seeing one beats the best AdamW in hindsight in both unfamiliar conditions.
 **What would refute it.** (b) at or below 0 in both: adaptation is not learned this way even when practice needs it. Then the next suspects are the length of practice (256 steps), the sight itself (what is shown says too little about the right step size), and the capacity to use it, in this order.
+
+**First reading (18:14 UTC, conditions home and changed; other still running).** At home +0.0057 [0.0024, 0.0091]. Changed: +0.0237 [0.0157, 0.0317] as practised, and **+0.0024 [-0.0052, +0.0100] against the sightless one with its best constant factor** (0.18; the seeing one wants 0.3). Prediction (a) holds in changed, (b) does not. With uniform practice the same difference was -0.0126 [-0.0196, -0.0055], so varied practice closed the gap to one tuned number, but did not turn it into a lead.
+
+## G22. Why do written functions fail far from home? (written 2026-12-27 18:24 UTC, before the runs)
+
+**Occasion.** `RESULTS.md`, section 7: researchers that write their own update function lead at home and on longer trainings, and lose to a carried-over fixed rule where everything changes (0.894; 12 numbers: 0.861).
+
+**Two explanations.** *Practice was too uniform:* a free form learns whatever the practised trainings reward, and these were all alike. *The form is too free:* outside the range it has seen a small network with four hidden units and a memory does something arbitrary, whatever the practice.
+
+**Test.** Written functions with varied practice (family `varied`, seeds 0-31, sees and never saw any, recipe as in G21), judged by `why.py` like the others, on the same problems: conditions home, changed, other. Compared with 12 numbers and varied practice (`why_varied`) and written functions with uniform practice (`why_written`), researchers as they are, no factor, intervals over researchers and blocks of problems.
+
+**Rule.** Uniform practice explains it if in `changed` (i) varied practice lowers the loss of written functions by at least 0.02 (interval above 0) and (ii) they are then not behind 12 numbers with varied practice (interval of the lead not wholly below 0). Freedom of form explains it if (ii) fails, that is if they stay behind with an interval below 0. (i) without a gain, but (ii) met: neither. **Prediction:** (i) holds (0.75), (ii) holds (0.6). **If uniform practice explains it,** a registered look at written functions with varied practice is worth its costs; if not, the next step is a bounded form (inputs clipped to the practised range, output limited relative to the step).
+
