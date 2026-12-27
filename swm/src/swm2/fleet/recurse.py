@@ -1,0 +1,136 @@
+"""Level 3 on the batched engine: editors that train researchers, and editors that train editors.
+
+``Pupils`` are G researchers in training, one row each. A practice step is one meta-gradient on B fresh problems, or (``deep``) one meta-gradient through the editing of a
+sub-recipient, which is how a pupil learns to improve researchers. For the editor above, the pupil's gradient is a constant (first order), as in ``nested``.
+Editor and recipient are separate arguments; the editor is frozen while it edits. What is drawn depends on (stream, step) only, never on who edits."""
+from __future__ import annotations
+
+import dataclasses
+import time
+
+import numpy as np
+import torch
+
+from ..investigation import sources as S
+from . import engine as F
+
+
+@dataclasses.dataclass(frozen=True)
+class World:
+    """Everything about practice that is the same for all arms of an experiment."""
+    family: str = "short"
+    B: int = 16                      # problems per practice step
+    J: int = 0                       # trials before the final training of a network
+    keep: float = 0.25
+    deep: float = 0.0                # share of practice steps spent on improving researchers
+    sub_steps: int = 16              # length of such an edit
+    judge_B: int = 32
+    edit_J: int = 0
+
+
+class Pupils:
+    cut = None
+
+    def __init__(self, ctl, theta, streams, world, pool, T, sub=None, tag="practice", sees=None):
+        """``sub``: list of (Controller, tensor [K, N]) researchers to practise on; the step names the kind for all rows, the stream of a row names which one."""
+        self.ctl, self.start, self.streams, self.w, self.pool, self.T, self.sub, self.tag = ctl, theta.detach(), list(streams), world, pool, T, sub, tag
+        self.layout, self.G = ctl.layout, theta.shape[0]
+        self.targets, self.sees = 0, sees
+
+    def init(self, which=0):
+        return self.start.clone()
+
+    def _s(self, *k):
+        return [(*s, self.tag, *k) if isinstance(s, tuple) else (s, self.tag, *k) for s in self.streams]
+
+    def is_deep(self, *k):
+        return self.w.deep > 0 and S.rng("fleet deep", self.tag, *k).random() < self.w.deep
+
+    def value(self, theta, *k, B=None, deep=None):
+        """Independent loss of what each row constructs, mean over its B problems; differentiable in ``theta``. The kind of step and the horizon are common to all rows."""
+        w, who = self.w, self.ctl.bind(theta, self.sees)
+        graph = theta.requires_grad
+        deep = self.is_deep(*k) if deep is None else deep
+        if deep:
+            c, P = self.sub[int(S.rng("fleet sub kind", self.tag, *k).integers(len(self.sub)))]
+            pick = torch.as_tensor([int(S.rng("fleet sub", *s).integers(len(P))) for s in self._s(*k)], device=P.device)
+            p = Pupils(c, P[pick], self._s("sub", *k), dataclasses.replace(w, deep=0.0), self.pool, w.sub_steps, tag="sub")
+            out, _, _ = edit(who, p, w.sub_steps, w.edit_J, graph)
+            self.targets += p.targets
+            with torch.no_grad():
+                q0 = p.value(p.start, "after", B=w.judge_B)
+            with torch.set_grad_enabled(graph):
+                return F.outcome(p.value(out, "after", B=w.judge_B) / q0)
+        out = []
+        for j in range(max(1, (B or w.B) // w.B)):                                            # always w.B problems at a time: one shape for the compiler, memory bounded
+            e = (*k, j) if j else k
+            t = F.Targets(self.pool, self._s(*e), ("shape", self.tag, *e), w.B, w.family, w.keep)
+            self.targets += t.G * (t.T + 16)
+            out.append(F.research(who, t, w.J, graph).reshape(self.G, -1).mean(1))
+        return torch.stack(out).mean(0)
+
+    def grad(self, P, t, graph, which=0):
+        with torch.enable_grad():
+            q = P.detach().requires_grad_(True)
+            l = self.value(q, which, t)
+            g = torch.autograd.grad(l.sum(), q)[0]
+        return l.detach(), F.clip(g)
+
+    def judge(self, P):
+        return self.value(P, "judge", B=self.w.judge_B)
+
+
+def edit(who, tr, M, J=0, graph=False, seen=None, h=None):
+    """One edit of every row with ``M`` gradient steps in all; experiments of the editor are paid for out of them."""
+    h = F.investigate(who, tr, J, graph, seen, h) if J else h
+    return F.drive(who, tr, tr.init(1), M - J * F.CHUNK, h, False, 1, graph, seen)
+
+
+def course(who, tr, T, state=None, stop=None, after=None):
+    """A long edit without a graph, chunk by chunk: the same numbers as ``edit(..., J=0)`` (tested), but ``state`` holds everything, so that it can be written to disk and
+    continued exactly. ``after(state)`` is called at every chunk boundary. Returns the state; state["P"] is the result."""
+    if state is None:
+        P = tr.init(1)
+        state = dict(a=0, P=P, m=torch.zeros_like(P), v=torch.zeros_like(P), old=None, L=None, l0=None, h=None, loss=[], rules=[])
+    d = tr.start.device                                                                      # a state read from disk: histories stay on the CPU, the rest goes to the device
+    s = {k: ([y.cpu() for y in x] if isinstance(x, list) else x.to(d) if torch.is_tensor(x) else x) for k, x in state.items()}
+    with torch.no_grad():
+        while s["a"] < (stop or T):
+            f = F.look(s["P"], s["m"], s["v"], s["old"], s["L"], s["l0"], s["a"], T, tr.layout, False)
+            z, s["h"] = who(f, s["h"])
+            c, s["old"] = F.decode(z, tr.layout, T), s["m"]
+            s["P"], s["m"], s["v"], s["L"] = F.advance(tr, c, s["P"], s["m"], s["v"], s["a"], min(F.CHUNK, T - s["a"]), False, 1)
+            s["l0"] = s["L"][:, 0] if s["l0"] is None else s["l0"]
+            s["loss"].append(s["L"].cpu())
+            s["rules"].append(z.mean(1).cpu())
+            s["a"] += F.CHUNK
+            if after:
+                after(s)
+    return s
+
+
+@torch.no_grad()
+def evaluate(who, pool, streams, family, sets=4, B=64, J=0, keep=0.25, name="evaluator", seen=None):
+    """Independent loss relative to the start [R, sets] on fixed problems named by (name, stream, set); everybody gets T + 16 steps in all."""
+    out, fast = [], F.FAST["on"]
+    F.FAST["on"] = False                                                                     # judged on the reference path, in whatever batch size
+    try:
+        for i in range(sets):
+            t = F.Targets(pool, [(name, s, i) for s in streams], (name, i), B, family, keep)
+            out.append(F.research(who, t, J, graph=False, seen=seen).reshape(len(streams), -1).mean(1))
+    finally:
+        F.FAST["on"] = fast
+    return torch.stack(out, 1)
+
+
+class Clock:
+    """Wall and device time of a block, for the cost records."""
+
+    def __enter__(self):
+        torch.cuda.synchronize() if torch.cuda.is_available() else None
+        self.t = time.time()
+        return self
+
+    def __exit__(self, *a):
+        torch.cuda.synchronize() if torch.cuda.is_available() else None
+        self.s = time.time() - self.t

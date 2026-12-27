@@ -1,0 +1,29 @@
+# The batched engine (`swm/src/swm2/fleet`)
+
+Infrastructure, not a scientific result. Written by Claude; nothing here is a discovery of a learned system.
+
+**What it is.** The three nested processes of `investigation/nested.py` with a researcher dimension R and a problem dimension B on every tensor. The backward pass of the small networks is written out, so a derivative through a whole training run is one backward pass, and eight update steps can be compiled as one pure function.
+
+**Proofs** (`tests/swm2/fleet/test_engine.py`, 17 tests, CPU and GPU):
+
+| Property | Result |
+|---|---|
+| loss and meta-gradient equal `nested.py` (0, 1, 2 trials; with and without kept-out rows), 64 bits | loss within 1e-9, gradient within 1e-6 relative, on both devices |
+| written-out gradient and its derivative equal autograd | within 1e-11 |
+| level 3 gradient equals a finite difference | within 1e-5 relative with a true clamp. With `rule.hold`, which passes a gradient on purpose where a clamp has none, the two differ by 2 to 14%: this is a bias of the method, not of the port |
+| rows are independent | one row replaced by nan and another problem set: all other rows bit-identical; the same researcher in another row gives identical numbers |
+| CPU against GPU, 64 bits | losses within 1e-8 |
+| kept-out and judging rows reach no gradient | asserted per step |
+| a long edit stopped, written to disk and continued | bit-identical; losing the moments is detected |
+| compiled against reference path, 32 bits | gradient within 3e-7 relative |
+
+**Speed** (per researcher and problem; CPU = one core of this machine, reference code):
+
+| Work | CPU | A40, not compiled | factor |
+|---|---|---|---|
+| ordinary practice step | 16.3 ms | 0.156 ms (256 researchers x 16 problems) | 105 |
+| practice at improving a researcher, per researcher | 2210 ms (8 problems) | 59.6 ms (64 researchers x 8 problems in the edit) | 37 |
+
+One researcher alone is slower on the GPU than on the CPU (0.21 s against 0.13 s): the gain comes only from running many side by side. Compiling gives another factor of 1.6 to 3 and costs about 75 s per shape once (disk cache).
+
+**Data.** `pool.py` draws problems beforehand with the CPU code of `episodes.py`: practice 49,152, near 12,288, develop 12,288, unseen 24,576. The sealed `final` split cannot be built with it. `unseen` has not been read by any experiment yet.

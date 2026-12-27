@@ -1,0 +1,188 @@
+"""The batched engine computes what the reference code computes, and its rows are independent."""
+import numpy as np
+import pytest
+import torch
+
+from swm2.fleet import engine as F
+from swm2.fleet import pool as PO
+from swm2.fleet import recurse as RC
+from swm2.investigation import nested as N
+
+DEV = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
+f64 = torch.float64
+
+
+class Same:
+    """The problems of nested.Targets behind the interface of the batched engine."""
+
+    def __init__(self, t, dev):
+        c = lambda x: x.to(dev, f64) if x.is_floating_point() else x.to(dev)
+        self.t, self.T, self.cut, self.layout = t, t.T, t.cut, F.net_layout(t.lay, t.hid, dev, f64)
+        self.X, self.y, self.Xq, self.yq, self.mask, self.wsc, self.rows = (c(x) for x in (t.ep["X"], t.ep["y"], t.ep["Xq"], t.ep["yq"], t.mask, t.wsc, t.rows))
+        self.ar, self.P0, self.B = torch.arange(t.B, device=dev)[:, None], {w: c(t.init(w)) for w in (0, 1)}, t.B
+
+    def init(self, which=0):
+        return self.P0[which]
+
+    def grad(self, P, t, graph, which=0):
+        i = self.rows[(t + 37 * which) % 80]
+        l, G = F.child_grad(self.layout.split(P * self.wsc), self.X[self.ar, i], self.y[self.ar, i], self.mask)
+        return l, self.layout.join(G) * self.wsc
+
+    def judge(self, P):
+        return F.child_loss(self.layout.split(P * self.wsc), self.Xq, self.yq, self.mask)
+
+    def kept(self, P):
+        return F.child_loss(self.layout.split(P * self.wsc), self.X[:, self.cut:], self.y[:, self.cut:], self.mask)
+
+
+def double(t):
+    """nested.Targets in 64 bits."""
+    t.ep = {k: (v.double() if torch.is_tensor(v) and v.is_floating_point() else v) for k, v in t.ep.items()}
+    k = t.layout.n
+    t.layout.count = t.layout.count.double()
+    t.layout.dep = torch.tensor([2 * (i // 2) / max(1, k - 2) for i in range(k)], dtype=f64)
+    t.wsc = t.wsc.double()
+    i = t.init
+    t.init = lambda w=0: i(w).double()
+    return t
+
+
+def pair(seed, keep, dev, J):
+    torch.manual_seed(seed)
+    r = N.Researcher(16, sight=N.KEPT if keep else 0)
+    torch.nn.init.normal_(r.out.weight, 0, 0.1)
+    r = r.double()
+    r.base = N.R.inverse(lr=r.cfg["lr"], wd=1e-4).double()
+    t = double(N.Targets(("parity", seed), 3, "practice", keep))
+    old = N.research(r, t, J, N.share(t, J))
+    og = torch.cat([g.reshape(-1) for g in torch.autograd.grad(old, list(r.parameters()))])
+    c = F.Controller(16, N.KEPT if keep else 0, dev, f64)
+    th = N.pack(r).to(dev).requires_grad_(True)
+    new = F.research(c.bind(th), Same(t, dev), J).mean()
+    return old, og, new, torch.autograd.grad(new, th)[0][0]
+
+
+@pytest.mark.parametrize("dev", DEV)
+@pytest.mark.parametrize("seed,keep,J", [(0, 0.0, 0), (1, 0.0, 2), (2, 0.25, 0), (3, 0.25, 1)])
+def test_equals_the_reference_in_loss_and_meta_gradient(dev, seed, keep, J):
+    old, og, new, g = pair(seed, keep, dev, J)
+    assert abs(float(old) - float(new)) < 1e-9
+    assert og.norm() > 1e-6 and (og - g.cpu()).norm() / og.norm() < 1e-6
+
+
+@pytest.mark.parametrize("dev", DEV)
+def test_written_out_gradient_equals_autograd_and_so_does_its_derivative(dev):
+    torch.manual_seed(0)
+    lay = F.net_layout(3, 8, dev, f64)
+    P = torch.randn(5, lay.N, dtype=f64, device=dev, requires_grad=True)
+    X, y = torch.randn(5, 9, F.D, dtype=f64, device=dev), torch.randint(0, 3, (5, 9), device=dev)
+    mask, act = (torch.arange(5) < 3)[None].expand(5, -1).to(dev), torch.tensor([1, 0, 1, 0, 0], dtype=torch.bool, device=dev)[:, None, None]
+    hm = (torch.arange(8)[None] < torch.tensor([8, 4, 6, 8, 3])[:, None]).double()[:, None].to(dev)
+    l, G = F.child_grad(lay.split(P), X, y, mask, act, hm)
+    g = torch.autograd.grad(F.child_loss(lay.split(P), X, y, mask, act, hm).sum(), P, create_graph=True)[0]
+    d = torch.randn_like(P)
+    assert torch.allclose(lay.join(G), g, atol=1e-12)
+    a, b = (torch.autograd.grad((q * d).sum(), P, retain_graph=True)[0] for q in (lay.join(G), g))
+    assert b.norm() > 1e-3 and torch.allclose(a, b, atol=1e-11)
+
+
+def world(dev, dtype=torch.float32, kind="develop"):
+    try:
+        return PO.Pool(kind, dev, dtype)
+    except FileNotFoundError:
+        pytest.skip("pools not built")
+
+
+@pytest.mark.parametrize("dev", DEV)
+def test_rows_are_independent_bit_by_bit(dev):
+    p, c = world(dev), F.Controller(16, device=dev)
+    th = c.fresh(0, 1, 2, 1) + 0.03 * torch.randn(1, c.layout.N, generator=torch.Generator().manual_seed(1)).to(dev)
+    st = [("a", 0), ("b", 0), ("c", 0), ("b", 0)]
+
+    def go(th, st):
+        q = th.detach().requires_grad_(True)
+        l = F.research(c.bind(q), F.Targets(p, st, ("s", 0), 4, "wide"), 1).reshape(4, -1).mean(1)
+        return l.detach(), torch.autograd.grad(l.sum(), q)[0]
+    l, g = go(th, st)
+    assert torch.equal(l[1], l[3]) and torch.equal(g[1], g[3])                                # the same researcher under another name
+    t2 = th.clone()
+    t2[2] = float("nan")                                                                     # one row diverges completely
+    l2, g2 = go(t2, st[:2] + [("z", 9)] + st[3:])
+    for i in (0, 1, 3):
+        assert torch.equal(l[i], l2[i]) and torch.equal(g[i], g2[i])
+
+
+@pytest.mark.parametrize("dev", DEV)
+def test_meta_gradient_equals_finite_difference_through_an_edit(dev, monkeypatch):
+    """Level 3: how the edited researcher performs, differentiated in the editor. The pupil's gradient is held constant, so the difference is taken with it held constant too.
+    ``rule.hold`` passes a gradient on purpose where a clamp has none (ledger V3), which no difference can show (1 to 14% here); the comparison therefore uses the true clamp."""
+    monkeypatch.setattr(F, "hold", lambda x, lo=0.0, hi=1.0: x.clamp(lo, hi))
+    p, c = world(dev, f64, "develop"), F.Controller(8, device=dev, dtype=f64)
+    th = c.fresh(0) + 0.05 * torch.randn(1, c.layout.N, generator=torch.Generator().manual_seed(2), dtype=f64).to(dev)
+    rec = c.fresh(5)
+    w = RC.World(B=2, judge_B=2)
+    tape = []
+
+    class Taped(RC.Pupils):
+        def grad(self, P, t, graph, which=0):
+            if self.play:
+                return tape[t]
+            tape.append(super().grad(P, t, graph, which))
+            return tape[-1]
+
+    def f(x, play):
+        q = Taped(c, rec, [("s", 0)], w, p, 8)
+        q.play = play
+        out, _, _ = RC.edit(c.bind(x), q, 8, 0, x.requires_grad)
+        return q.judge(out).sum()
+    q = th.clone().requires_grad_(True)
+    l = f(q, False)
+    g = torch.autograd.grad(l, q)[0]
+    d = torch.randn(th.shape, generator=torch.Generator().manual_seed(3), dtype=f64).to(dev)
+    e = 1e-6
+    with torch.no_grad():
+        num = (f(th + e * d, True) - f(th - e * d, True)) / (2 * e)
+    assert abs(float(num)) > 1e-7 and abs(float((g * d).sum() - num)) < 1e-5 * abs(float(num))
+
+
+@pytest.mark.skipif(len(DEV) < 2, reason="no GPU")
+def test_cpu_and_gpu_agree():
+    out = []
+    for dev in DEV:
+        p, c = world(dev, f64), F.Controller(16, device=dev, dtype=f64)
+        q = (c.fresh(0, 1) + 0.01).requires_grad_(True)
+        l = F.research(c.bind(q), F.Targets(p, [("a", 0), ("b", 0)], ("s", 1), 4, "wide_new"), 1)
+        out.append((l.detach().cpu(), torch.autograd.grad(l.sum(), q)[0].cpu()))
+    assert torch.allclose(out[0][0], out[1][0], atol=1e-8) and (out[0][1] - out[1][1]).norm() / out[0][1].norm() < 1e-5
+
+
+def test_kept_rows_and_judging_rows_never_reach_a_gradient():
+    p, c = world("cpu"), F.Controller(16, device="cpu")
+    t = F.Targets(p, [("a", 0)], ("s", 0), 8, "wide")
+    for s in range(12):
+        X, _ = t.batch(s, 1)
+        for b in range(8):
+            rows = (X[b][:, None] == t.X[b][None]).all(-1).to(int).argmax(1)
+            assert (rows < t.cut_[b]).all()
+    P, _, _ = F.drive(c.bind(c.fresh(0)), t, t.init(1), 16, None)
+    t.yq = (t.yq + 1) % 2
+    t.Xq = t.Xq * 0
+    assert torch.equal(P, F.drive(c.bind(c.fresh(0)), t, t.init(1), 16, None)[0])
+
+
+@pytest.mark.parametrize("dev", DEV[-1:])
+def test_a_long_edit_can_stop_and_continue_exactly(dev, tmp_path):
+    p, c = world(dev), F.Controller(8, device=dev)
+    w = RC.World(B=2, judge_B=2, deep=0.3, sub_steps=8)
+    th, sub = c.fresh(0, 1), [(c, c.fresh(5, 6))]
+    mk = lambda: RC.Pupils(c, th, [("s", 0), ("s", 1)], w, p, 16, sub)
+    who = c.bind(c.fresh(7, 8) + 0.02)
+    full = RC.course(who, mk(), 16)
+    ref, _, _ = RC.edit(who, mk(), 16)
+    half = RC.course(who, mk(), 16, stop=8)
+    torch.save(half, tmp_path / "s.pt")
+    rest = RC.course(who, mk(), 16, state=torch.load(tmp_path / "s.pt", map_location="cpu", weights_only=True))
+    assert torch.equal(full["P"], ref) and torch.equal(full["P"], rest["P"]) and torch.equal(torch.cat(full["loss"], 1), torch.cat(rest["loss"], 1))
+    lost = {k: (torch.zeros_like(x) if k in ("m", "v") else x) for k, x in half.items()}       # forgetting the moments must show
+    assert not torch.equal(full["P"], RC.course(who, mk(), 16, state=lost)["P"])
