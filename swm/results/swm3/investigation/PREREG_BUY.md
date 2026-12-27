@@ -22,6 +22,8 @@ The fixed plan is the best of 68 (number of trials, number of purchases, reading
 
 **Training length.** 200 rounds as in development, or 600 if `buy.long.0` (running while this is written, development problems) is better than `buy.full.0` by more than 0.003 on average over the four development exams. The same length for all rules. The choice is entered here before any confirmatory run starts.
 
+**Entered 2026-12-27 14:13 UTC: 200 rounds.** Mean of the four development exams: 600 rounds -0.0557, 200 rounds -0.0543; the difference 0.0014 is below 0.003 (over sources 0.0008 [-0.0026, 0.0042]). No confirmatory run has started and the fresh problems are still being measured.
+
 **Reported without a test:** trials and purchases per problem, share of problems where the first action is a trial, results per kind of problem, computation.
 
 **Not claimed.** The credit rule, the action set and the costs were written by a person (Claude); the learner finds the plan. Trying groups before buying is an obvious plan for a person. The advantage of the learned policy would be that the same rule finds it in problems with other plans; the registered twin problems test that.
