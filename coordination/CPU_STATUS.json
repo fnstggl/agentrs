@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-27T08:06:31Z",
+ "updated_utc": "2026-12-27T08:38:43Z",
  "phase": "CPU worker: registered inventor test running; credit rule with a distributional critic under test; memory and judge registered, waiting for an independent code check; transfer to real tables being prepared",
- "last_review_id": "R000006",
- "last_review_blob": "264ea4f7d4b00e38b234f2fb01a52348c55b23ef",
+ "last_review_id": "R000007",
+ "last_review_blob": "de444efcde96492eb299679059444aea3e07fc9c",
  "evaluated_code_sha": "3e818d50e9c1b492d91a09b16a0729f824abe7bb",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -368,6 +368,33 @@
    "reason": "Counts of new and of different judging rows now reach the evaluator and never the learner; problems with only repeats are left out of the mean and counted, sources are counted. In the evaluators used so far: at most 1 of 120 problems has only repeats. Learning draws unchanged. The freeze covers every file of package and runners; a changed policy or runner closes the final examination (tested). Clustering by source in the intervals is not needed where the unit is the seed or lineage.",
    "evidence_path": "swm/tests/swm2/investigation/test_episodes.py",
    "evidence_sha": "c946ba011abd",
+   "earlier": []
+  },
+  {
+   "review_id": "R000007",
+   "item": "F20",
+   "state": "OPEN",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: units are training seeds or worlds, never rates or copies; the claim code refuses one run or one world under two numbers (tests).",
+   "evidence_path": null,
+   "evidence_sha": null,
+   "earlier": []
+  },
+  {
+   "review_id": "R000007",
+   "item": "F21",
+   "state": "OPEN",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: registered runs start from an exported commit (freeze.sh) and claims refuse mixed code versions, other examination keys, missing arms and arms that solved different problems. Real-table scores of crossing.py now need at least 128 different rows not met while learning.",
+   "evidence_path": null,
+   "evidence_sha": null,
+   "earlier": []
+  },
+  {
+   "review_id": "R000007",
+   "item": "F22",
+   "state": "OPEN",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. No editor credit is claimed here. The new improver lineages (climbing.py) change what is searched with, not weights; their records keep the tools after every stage and all candidates looked at.",
+   "evidence_path": null,
+   "evidence_sha": null,
    "earlier": []
   }
  ],
