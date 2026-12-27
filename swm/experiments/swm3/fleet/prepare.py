@@ -5,10 +5,11 @@ Judged at marks on development problems: ``networks`` (what its rules do for net
 The practice step size warms up over 5% and falls linearly to 0 (constant step sizes left researchers that jump between good and useless, records learn_wide_*); next to the last
 weights their running mean (rate 1/8 per 8 steps) is judged as well.
 Seeds: 100 and up for choosing the preparation, 0-63 for the editors of lineages 0-55.
-python prepare.py NAME FAMILY WIDTH DEEP STEPS lr,lr,.. FIRST_SEED [CONTINUE_FROM] [end=WEIGHT] [untrained=SHARE] [curved=STEP] [write=1]
+python prepare.py NAME FAMILY WIDTH DEEP STEPS lr,lr,.. FIRST_SEED [CONTINUE_FROM] [end=WEIGHT] [untrained=SHARE] [curved=STEP] [write=1] [each=RECIPIENTS] [length=STEPS]
 end: weight of the final loss in the lesson of an editor (ledger G8). untrained: share of practice recipients without any practice of their own (0.25 = one of the four ages).
 curved: the lesson contains the curvature of the pupil's losses (recurse.Curved).
-write: the editor also writes an update function with a memory for every tensor of its pupil (engine.EXT numbers)."""
+write: the editor also writes an update function with a memory for every tensor of its pupil (engine.EXT numbers).
+each: recipients that an editor practises on in one editing step (64 in all, so 64 / each editors); its lesson is their mean. length: steps of an edit in practice (the test has 32)."""
 import json
 import os
 import sys
@@ -112,11 +113,11 @@ if __name__ == "__main__":
     opt = {k: float(v) for k, v in (x.split("=") for x in sys.argv if "=" in x)}
     sys.argv = [x for x in sys.argv if "=" not in x]
     end, share, curved = opt.pop("end", 1.0), opt.pop("untrained", 0.25), opt.pop("curved", 0.0)
-    write = bool(opt.pop("write", 0))
+    write, each, length = bool(opt.pop("write", 0)), int(opt.pop("each", 1)), int(opt.pop("length", 16))
     assert not opt, opt
     name, fam, width, deep, T, lrs = sys.argv[1], sys.argv[2], int(sys.argv[3]), float(sys.argv[4]), int(sys.argv[5]), [float(x) for x in sys.argv[6].split(",")]
-    F.FAST.update(on=True, unroll=8, again=write)                                            # again: half the memory, the same numbers
-    t0, rows = time.time(), 64
+    F.FAST.update(on=True, unroll=8, again=write or each > 1 or length > 16)                 # again: half the memory, the same numbers
+    t0, rows = time.time(), 64 // each
     seeds = rows // len(lrs)                                                                 # 16, 32 or 64 seeds per step size: every group meets all sets of recipients equally often
     c, pool, dev = editor(width, write), PO.Pool("practice"), PO.Pool("near")
     sub = recipients(fam, share)
@@ -125,17 +126,23 @@ if __name__ == "__main__":
     if len(sys.argv) > 8:
         th = RD.load(sys.argv[8])["mean"].cuda()
     bench = Bench(fam, pool, dev)
-    q = RC.Pupils(c, th, [("prepare", s) for _, s in lab], world(fam, deep=deep, end=end, curved=curved), pool, T, sub)
-    out = {"rows": lab, "deep": deep, "width": width, "family": fam, "planned": T, "before": bench.before.tolist(), "start": START, "along": ALONG, "end": end, "untrained": share, "curved": curved, "write": write, "early": True, "guard": GUARD, "recipient_B": FEW, "marks": {}}
+    q = RC.Pupils(c, th, [("prepare", s) for _, s in lab], world(fam, deep=deep, end=end, curved=curved, sub_Q=each, sub_steps=length), pool, T, sub)
+    out = {"rows": lab, "deep": deep, "width": width, "family": fam, "planned": T, "before": bench.before.tolist(), "start": START, "along": ALONG, "end": end, "untrained": share, "curved": curved, "write": write, "each": each, "length": length, "early": True, "guard": GUARD, "recipient_B": FEW, "marks": {}}
 
     mean = {"P": th.clone()}
+
+    def met(x):
+        """Every editor on ``each`` sets of recipients (64 pairs in all, every set equally often); its mean over them."""
+        i = [e for e in range(rows) for _ in range(each)]
+        r = bench(lambda lo, hi: c.bind(x[i[lo:hi]]), len(i), sets=[(e + j * max(1, SETS // each)) % SETS for e in range(rows) for j in range(each)])
+        return {k: np.reshape(v, (rows, each)).mean(1).round(5).tolist() for k, v in r.items()}
 
     def mark(P, a):
         r = {}
         for tag, x in (("", P), ("mean ", mean["P"])):
             if tag and a == 0:
                 break
-            r.update({tag + k: v for k, v in {"networks": networks(c.bind(x), rows, dev, fam, bench.judging), **bench(lambda lo, hi: c.bind(x[lo:hi]), rows)}.items()})
+            r.update({tag + k: v for k, v in {"networks": networks(c.bind(x), rows, dev, fam, bench.judging), **met(x)}.items()})
         out["marks"][a] = r
         RD.save(f"prepare_{name}", dict(out, wall_s=round(time.time() - t0), target_steps=q.spent, total_updates=q.spent + bench.practice + bench.judging[0], made=F.MADE[0]))
         print(name, a, json.dumps({k: np.mean(np.reshape(v, (len(lrs), -1)), 1).round(4).tolist() for k, v in r.items()}), round(time.time() - t0), "s", flush=True)

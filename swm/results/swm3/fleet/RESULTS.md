@@ -103,3 +103,40 @@ The 64 pairs of the confirmation (seeds 1000-1063: same start, same practice; on
 - **Reading, not yet tested on new problems:** what the confirmation could not show at home may be real where the training goes differently from what was practised. This is the claim for the next registered look, with new seeds and a new bank.
 - **Still true:** 64 tries on the new kind find a fixed rule that beats the frozen researcher there.
 
+## 7. Researchers that write their own update function (development, `learn.py ... write`)
+
+Instead of 12 numbers of a fixed form the researcher writes the weights of a small function with a memory for every tensor and every 8 steps; what the function computes from gradient, moments, memory and weights is its own. 64 seeds, 256 practice steps, same start and same practice for the pair; one saw every training, the other never any. Values are means over the four judged settings of a seed.
+
+| `develop`, median of 64 seeds | Loss |
+|---|---|
+| Written function, sees the training | 0.8134 |
+| Written function, never saw any | 0.8163 |
+| 12 numbers, sees (section 1) | 0.832 to 0.834 |
+| Best searched fixed rule | 0.8468 |
+
+- **The richer form is worth more than anything the 12 numbers can say:** about 0.02 less loss than the 12-number researchers for the same number of network updates (more machine time per update: 2787 s against 523 s for the 64 seeds).
+- **Seeing, all 64 pairs:** +0.0053 [-0.0032, +0.0138] on `develop`, +0.0063 [-0.0036, +0.0161] on `near`. **Not shown.** One failed seed in each arm (loss near 1) makes the interval wide. 47 of 64 pairs are won, median +0.0055, sign-rank p = 0.001; without the two pairs with a failure +0.0054 [+0.0024, +0.0084], but that selection was made after the look.
+- **Failures are real:** 1 of 64 seeds in either arm ends without a working rule. The 12-number form had none. A registered test must count them.
+- **Status:** development. A registered look needs new seeds, a new bank, and a measure fixed beforehand that says what a failed seed counts.
+
+## 8. Investigator: width, reasoning depth, learning steps (development, one seed each, `capacity.py`)
+
+Log loss (nats) on 128 judged problems per row, after 6000 practice steps with 256 problems each; depth 2 and 8 learning steps unless said otherwise. Intervals are over tables or kinds of functions (their number in brackets), because problems of one table are not independent. With one seed per width they say nothing about other seeds. Forest: a random forest with settings chosen on the rows of the problem.
+
+| Exam | Rows | d = 192 (3.4 M numbers) | d = 384 (11.3 M) | 192 - 384 | Gain from depth 1 to 8 (d = 384) | Gain from 0 to 8 learning steps (d = 384) | Forest | d = 384 - forest |
+|---|---|---|---|---|---|---|---|---|
+| known (96) | 16 | 1.044 | 1.043 | -0.000 [-0.003, +0.003] | -0.002 [-0.004, +0.000] | -0.001 [-0.006, +0.005] | 1.101 | -0.055 [-0.079, -0.031] |
+| known (96) | 64 | 0.958 | 0.954 | +0.002 [-0.003, +0.007] | +0.001 [-0.001, +0.003] | +0.013 [+0.002, +0.024] | 0.953 | +0.004 [-0.016, +0.025] |
+| tables (87) | 16 | 1.008 | 1.007 | -0.000 [-0.005, +0.005] | +0.001 [-0.001, +0.003] | -0.001 [-0.008, +0.005] | 1.062 | -0.046 [-0.067, -0.026] |
+| tables (87) | 64 | 0.885 | 0.885 | -0.000 [-0.005, +0.005] | +0.001 [-0.001, +0.004] | +0.026 [+0.012, +0.039] | 0.914 | -0.028 [-0.050, -0.005] |
+| mech (7) | 16 | 1.074 | 1.071 | +0.003 [-0.000, +0.007] | +0.001 [-0.004, +0.005] | +0.011 [+0.001, +0.022] | 1.125 | -0.056 [-0.075, -0.036] |
+| mech (7) | 64 | 0.885 | 0.876 | +0.009 [+0.004, +0.014] | +0.001 [-0.001, +0.003] | +0.098 [+0.057, +0.139] | 0.881 | -0.013 [-0.102, +0.075] |
+| newmech (6) | 16 | 1.122 | 1.122 | +0.000 [-0.004, +0.004] | +0.001 [-0.000, +0.002] | +0.011 [+0.003, +0.018] | 1.163 | -0.042 [-0.068, -0.015] |
+| newmech (6) | 64 | 0.962 | 0.962 | -0.001 [-0.009, +0.007] | -0.001 [-0.008, +0.006] | +0.063 [+0.022, +0.105] | 0.884 | +0.080 [+0.050, +0.109] |
+
+- **Width is not what limits it:** 3.3 times as many numbers change no exam by more than 0.01.
+- **Reasoning longer adds nothing measurable:** eight rounds instead of one change the mean loss by less than 0.005 on every exam. The core is recurrent, its repetition is not used.
+- **Learning by gradient on the problem's own rows** is what helps, clearly with 64 rows of generated functions.
+- **Against a forest, 16 rows:** better on all four exams, 0.04 to 0.06 less loss, new kinds of functions included. It is also better than tuned logistic regression, boosting and a tuned small network there.
+- **Against a forest, 64 rows:** better on new tables, undecided on known tables and known kinds of functions, clearly worse on new kinds of functions (+0.080). It does not use additional rows as well as a forest does.
+- **Open:** training length (18 000 steps), number of hypotheses, slots and a flat control are queued; width 512 is unfinished.
