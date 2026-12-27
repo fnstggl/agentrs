@@ -28,10 +28,13 @@ def invent(d, gain=0.03, seed=0):
                 row["live"] = copy.deepcopy(row["frozen0"])
             before = row["live"]["digest"]
             rows.append(row)
-        json.dump({"lineage": l, "cfg": {"M": 96}, "evaluator": "e1", "I0": {"digest": f"i0-{l}"}, "R0": {"rules": [{"unseen": n(0.9)}], "models": [{"tables": n(0.9), "mech": n(0.9)}]}, "gens": rows}, open(d / f"recursion_{l}.json", "w"))
+        json.dump({"lineage": l, "cfg": {"M": 96}, "evaluator": f"e1:{l}", "I0": {"digest": f"i0-{l}"}, "R0": {"rules": [{"unseen": n(0.9)}], "models": [{"tables": n(0.9), "mech": n(0.9)}]}, "gens": rows}, open(d / f"recursion_{l}.json", "w"))
     for s in V.SEEDS:
         for a, v in {"full": 0.7, "blind": 0.75, "notrial": 0.7, "chance": 0.7}.items():
             json.dump({"arm": a, "seed": s, "evaluator": "e2", "curve": {"960": {"unseen": n(v)}}}, open(d / f"researcher_{a}_{s}.json", "w"))
+    for s in V.INV_SEEDS:
+        for a, v in {"full": -1.0, "random": -0.3, "nofailure": -0.4, "targetonly": -1.0, "shuffled": -0.3}.items():
+            json.dump({"arm": a, "seed": s, "trained": {k: {"log_ratio": [n(v)] * 6, "counts": {"evaluated": 3000}, "truth": [f"{k}{s}"]} for k in ("newpairs", "deeper")}}, open(d / f"inventor_{a}_{s}.json", "w"))
     json.dump({"evaluator": "e2", "scores": {"adamw": {"unseen": n(0.76)}}}, open(d / "researcher_opponents.json", "w"))
 
 
@@ -39,7 +42,7 @@ def invent(d, gain=0.03, seed=0):
 def runs(tmp_path):
     if os.environ.get("AGENTRS_REAL_RECORDS"):
         for f in os.listdir(V.RUNS):
-            if f.startswith(("recursion_", "researcher_")):
+            if f.startswith(("recursion_", "researcher_", "inventor_")):
                 shutil.copy(os.path.join(V.RUNS, f), tmp_path / f)
     else:
         invent(tmp_path)
@@ -69,6 +72,18 @@ def test_deleting_the_frozen_ancestor(runs):
     assert change(runs, lambda d: d["gens"][2].pop("frozen0"))[REC]["execution"] == "NOT_TESTED"
 
 
+def test_invention_claims_can_be_broken(runs):
+    k, t = "invention: failure information is needed", "invention: seeing where the program fails helps"
+    if not os.environ.get("AGENTRS_REAL_RECORDS"):
+        s = V.status(str(runs))
+        assert s[k]["result"] == "SUPPORTED" and s[t]["result"] == "UNSUPPORTED"
+    assert change(runs, lambda d: [x["counts"].update(evaluated=30 * x["counts"]["evaluated"]) for x in d["trained"].values()], "inventor_full_2")[k]["execution"] == "CONTAMINATED"        # a larger search budget
+    assert change(runs, lambda d: d["trained"]["deeper"].update(truth=["other"]), "inventor_nofailure_3")[k]["execution"] == "CONTAMINATED"
+    assert change(runs, lambda d: d["trained"].pop("deeper"), "inventor_full_1")[k]["execution"] == "NOT_TESTED"
+    os.remove(runs / "inventor_nofailure_1.json")
+    assert V.status(str(runs))[k]["execution"] == "NOT_TESTED"
+
+
 def test_deleting_a_whole_lineage_or_generation(runs):
     assert change(runs, lambda d: d["gens"].pop())[REC]["execution"] == "NOT_TESTED"
     os.remove(runs / "recursion_4.json")
@@ -76,7 +91,8 @@ def test_deleting_a_whole_lineage_or_generation(runs):
 
 
 def test_another_evaluator(runs):
-    assert change(runs, lambda d: d.update(evaluator="other"))[REC]["execution"] == "CONTAMINATED"
+    assert change(runs, lambda d: d.update(evaluator="other:" + d["evaluator"].split(":")[1]))[REC]["execution"] == "CONTAMINATED"
+    assert change(runs, lambda d: d.update(evaluator="e1:0" if d["lineage"] else "e1:1"))[REC]["execution"] == "CONTAMINATED"      # judged on the targets of another lineage
     assert change(runs, lambda d: d.update(evaluator="other"), "researcher_full_1")[FULL]["execution"] == "CONTAMINATED"
 
 

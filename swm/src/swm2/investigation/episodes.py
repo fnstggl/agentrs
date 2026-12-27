@@ -102,9 +102,15 @@ class Bank:
             ib = np.flatnonzero(np.isin(t["block"], b[h:]) & there)
             if len(ib) == 0:
                 raise RuntimeError(f"no judging rows in {t['name']}")
-            ib = rq.permutation(ib)[:q] if len(ib) >= q else rq.choice(ib, q)
+            ib = rq.permutation(ib)[:3 * q]
+            take = lambda ix: np.stack([t["cols"][i][1][ix] if x is None else (t["cols"][i][1][ix] == x).astype(float) for i, x in make], 1)
+            row = lambda ix: [a.tobytes() for a in np.nan_to_num(np.column_stack([take(ix), v[ix]]), nan=-9.87e30)]
+            known = set(row(ia))                                                              # a judging row that repeats a learning row exactly tests memory, not learning
+            new = np.array([a not in known for a in row(ib)])
+            ib = ib[new] if new.any() else ib
+            ib = ib[:q] if len(ib) >= q else np.concatenate([ib, rq.choice(ib, q - len(ib))])
             ix = np.concatenate([ia, ib])
-            X = np.stack([t["cols"][i][1][ix] if x is None else (t["cols"][i][1][ix] == x).astype(float) for i, x in make], 1)
+            X = take(ix)
             return {"X": X, "y": f(v[ix]), "k": k, "tag": "real:" + t["name"], "ids": ix, "table": t["name"], "target": j, "judge_blocks": b[h:]}
         raise RuntimeError("no problem found")
 

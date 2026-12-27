@@ -15,24 +15,43 @@ NAMES = ("lr", "beta1", "beta2", "power", "scope", "nesterov", "relative", "tilt
 D = len(NAMES)
 
 
+class _Hold(torch.autograd.Function):
+    """clamp whose gradient still passes when a step along it would bring the number back inside; a number at or beyond its limit is not dead."""
+
+    @staticmethod
+    def forward(ctx, x, lo, hi):
+        ctx.save_for_backward(x)
+        ctx.lim = (lo, hi)
+        return x.clamp(lo, hi)
+
+    @staticmethod
+    def backward(ctx, g):
+        x, = ctx.saved_tensors
+        return g * (((x >= ctx.lim[0]) | (g < 0)) & ((x <= ctx.lim[1]) | (g > 0))).to(g.dtype), None, None
+
+
+def hold(x, lo=0.0, hi=1.0):
+    return _Hold.apply(x, lo, hi)
+
+
 def decode(z, depth, weight, T):
     """Raw numbers in [-1, 1] -> coefficients. Everything is smooth, so gradients reach ``z``. z: [B, D]."""
-    z = z.clamp(-1.25, 1.25)
+    z = hold(z, -1.25, 1.25)
     u = (z + 1) / 2
-    p = 0.5 * u[:, 3].clamp(0, 1)
+    p = 0.5 * hold(u[:, 3])
     dep = torch.tensor(depth, dtype=z.dtype)
     isw = torch.tensor([1.0 if w else 0.0 for w in weight], dtype=z.dtype)
     lr = -6.0 + 2.6 * z[:, 0] + (0.5 - p) * 2 * 3.8                                            # natural log; per unit of gradient at p=0, per unit of normalised gradient at p=1/2
     lrs = lr[:, None] + 1.5 * z[:, 7:8] * (2 * dep[None] - 1) + 1.0 * z[:, 8:9] * (1 - isw[None])
-    return {"lr": lrs, "b1": 1 - torch.exp(-4.0 * u[:, 1]), "b2": 1 - torch.exp(-2.0 - 5.0 * u[:, 2]), "p": p, "s": u[:, 4].clamp(0, 1), "nu": 0.5 * u[:, 5].clamp(0, 1), "q": u[:, 6].clamp(0, 1),
-            "wd": torch.exp(-9.0 + 7.0 * u[:, 9]), "w": 1 + 0.25 * T * u[:, 10].clamp(0, 1), "c": 2.0 * u[:, 11].clamp(0, 1), "isw": isw, "T": T}
+    return {"lr": lrs, "b1": 1 - torch.exp(-4.0 * hold(u[:, 1], 0.0, 2.0)), "b2": 1 - torch.exp(-2.0 - 5.0 * u[:, 2]), "p": p, "s": hold(u[:, 4]), "nu": 0.5 * hold(u[:, 5]), "q": hold(u[:, 6]),
+            "wd": torch.exp(-9.0 + 7.0 * u[:, 9]), "w": 1 + 0.25 * T * hold(u[:, 10]), "c": 2.0 * hold(u[:, 11]), "isw": isw, "T": T}
 
 
 def apply(c, P, G, m, v, step):
     """One update for all tensors. Out of place. step: [B]."""
     t = step.to(P[0].dtype)
     ex = lambda a, p: a.view(-1, *([1] * (p.dim() - 1)))
-    cool = torch.where(c["c"] > 1e-6, (1 - t / c["T"]).clamp(min=1e-3) ** c["c"], torch.ones_like(t))
+    cool = (1 - t / c["T"]).clamp(min=1e-3) ** c["c"]
     sched = torch.minimum((t + 1) / c["w"], torch.ones_like(t)) * cool
     k1, k2 = 1 - c["b1"] ** (t + 1), 1 - c["b2"] ** (t + 1)
     nP, nm, nv = [], [], []

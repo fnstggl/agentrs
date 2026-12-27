@@ -16,4 +16,20 @@ Each entry: what was tried, what happened, at least two explanations, what separ
 Observation: with everything trained at once (309 rounds, 585k branches) the policy ends at 0.690, exactly the value of the immediately useful action (ln 2), while the three-step path is worth 0. It never reverses its first action between twins.
 Binding limitation: the *reading* of evidence, not the credit rule. Forcing the privileged plan and letting the learned answer read the result gives 1.391 (chance is 1.386), so no branch ever showed that the path pays; the measured return of the right key equalled that of the wrong one (0.690 each).
 Test: first learn to read arbitrary evidence from random investigations (no plan shown), then investigate; same credit rule. Alternative explanation to be separated: too short a horizon (arm `myopic`), returns without information (arm `shuffled`).
-Status: open, staged arms running.
+Status: **explanation corrected on 2026-12-27.** An independent verifier showed that the policy's view carried no order of events: (read, key, lens) and (key, lens, read) looked identical to the network although only the second reading is valid. The evidence was unreadable, not merely unlearned; a calibrated reader could reach 0.70 on the right path, no better than the trap. So this run says nothing about cold start or about the credit rule. Repair: a time mark on every event, with a test that histories which look alike are worth alike (`test_decide.py`). The staged arms were stopped before finishing and start again on the repaired problem; a new `scratch` run is needed to test the cold-start explanation.
+
+## V3. Defects found by the independent verifier (2026-12-27), all before any confirmatory run
+
+| Defect | Could have produced | Repair |
+|---|---|---|
+| Six of twelve rule numbers start on a clamp edge and die once outside; the cooling exponent was cut at its start value; beta1 could turn negative | false negative for every generated rule, including the learned editors of the recursion test | gradient passes when it leads back inside (`rule.hold`); limits on beta1; test that all twelve numbers are alive at the usual start |
+| Conventional learners tuned on real tables only, fewer tries at 128 rows, no shrinkage for the network | false positive on invented functions (0.04-0.05 of log loss at n=128) | separate tuning per origin, fixed number of tries, shrinkage for all |
+| Fixed plans in the buying problem had to buy even when every trial looked bad | false positive for the learned policy (0.009) | plans with a threshold, chosen on practice problems |
+| 11% of judging rows of held tables repeated a learning row | favours memorising | exact repeats removed, test |
+| Arms stopped by the clock got different numbers of rounds | works against the slower arm | fixed numbers of rounds |
+
+The parents `lr.*`, `main.gated.0` and `main.blind.0` were trained before these repairs and are developmental.
+
+## V4. The inventor learns slowly from its own few proposals (2026-12-27)
+
+Symptom: practice gain 0.51-0.55 over the first 200 steps with 8 evaluated proposals per turn, no better than untrained. Two explanations were compared: the reader cannot see which node is missing (representation), or 8 of about 129 possible labels are a weak signal. Controlled replacement: same network, every candidate labelled. After 70 steps it proposes clearly better than chance, so the representation is sufficient. The run on own proposals then began to improve as well (300 steps 0.60, 400 steps 0.86; part of this is the falling share of random proposals). **Verdict: training-limited, not blocked.** Full labels reach the same place with fewer steps; whether own proposals reach it too is read from the finished run.

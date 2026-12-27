@@ -60,7 +60,7 @@ def report(net, clue=True, seed=0, B=600):
     return out
 
 
-def run(arm, seed, rounds=250, minutes=16):
+def run(arm, seed, rounds=250, minutes=None):
     clue = arm != "noclue"
     torch.manual_seed(seed)
     net = D.Policy(D.Twins.FT, D.Twins.FA, answers=4, **SIZE)

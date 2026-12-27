@@ -66,23 +66,33 @@ def worth(a):
     return {f"{k}.{q}": round(float(np.mean(v)), 4) for k in ("rules", "models", "targets") for q, v in a[k].items()}
 
 
-def tune(lineages=(100, 101, 102)):
-    """Strong fixed rules for both kinds of researcher and for networks, chosen on development lineages (practice-type evaluation, never the unseen targets)."""
-    res, grid = {}, (1e-4,) + RATES + (2e-2,)
-    for lin in lineages:
-        ev = N.IndependentEvaluator(lin)
-        for kind, mk, steps in (("rules", lambda: N.Researcher(48), CFG["M"]), ("models", lambda: I.Investigator(**MAKER), CFG["R_steps"] + 100)):
-            torch.manual_seed(lin)
-            r = mk()
-            for lr in grid:
-                new, _, rec = N.modify(N.Fixed(adamw(lr)), r, ("tune", lin), steps)
-                res.setdefault(f"{kind}.{lr}", []).append(float(np.mean(ev.measure(new)["near"] if kind == "rules" else ev.measure_researcher(new)["mech"])))
-        for lr in grid:
-            res.setdefault(f"targets.{lr}", []).append(float(np.mean(ev.measure(N.Fixed(adamw(lr)))["near"])))
-        print(lin, {k: round(v[-1], 4) for k, v in res.items()}, flush=True)
-    best = {k: min(grid, key=lambda lr: np.mean(res[f"{k}.{lr}"])) for k in ("rules", "models", "targets")}
-    M.save("recursion_tune", {"best": best, "all": res})
-    print(best, flush=True)
+DEVELOPMENT, GRID = (100, 101, 102), (1e-4,) + RATES + (2e-2,)
+
+
+def tune_part(lin):
+    """Fixed rules for both kinds of researcher and for networks on one development lineage (practice-type evaluation, never the unseen targets)."""
+    res, ev = {}, N.IndependentEvaluator(lin)
+    for kind, mk, steps in (("rules", lambda: N.Researcher(48), CFG["M"]), ("models", lambda: I.Investigator(**MAKER), CFG["R_steps"] + 100)):
+        torch.manual_seed(lin)
+        r = mk()
+        for lr in GRID:
+            new, _, rec = N.modify(N.Fixed(adamw(lr)), r, ("tune", lin), steps)
+            res[f"{kind}.{lr}"] = float(np.mean(ev.measure(new)["near"] if kind == "rules" else ev.measure_researcher(new)["mech"]))
+    for lr in GRID:
+        res[f"targets.{lr}"] = float(np.mean(ev.measure(N.Fixed(adamw(lr)))["near"]))
+    M.save(f"recursion_tune_{lin}", {"evaluator": ev.digest, "loss": res})
+    print(lin, {k: round(v, 4) for k, v in res.items()}, flush=True)
+
+
+def tune():
+    """Strong fixed rules: best mean over all development lineages, which must have been judged by one evaluator."""
+    d = [json.load(open(os.path.join(M.RUNS, f"recursion_tune_{lin}.json"))) for lin in DEVELOPMENT]
+    if len({x["evaluator"].split(":")[0] for x in d}) != 1:
+        raise RuntimeError("parts were judged by different evaluators")
+    mean = {k: float(np.mean([x["loss"][k] for x in d])) for k in d[0]["loss"]}
+    best = {k: min(GRID, key=lambda lr: mean[f"{k}.{lr}"]) for k in ("rules", "models", "targets")}
+    M.save("recursion_tune", {"best": best, "mean": mean, "evaluator": d[0]["evaluator"].split(":")[0]})
+    print(best, {k: round(v, 4) for k, v in mean.items()}, flush=True)
 
 
 def edit(how, cur, mem, I0, lineage, g, best, pool):

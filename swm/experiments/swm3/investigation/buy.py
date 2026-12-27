@@ -17,8 +17,9 @@ SIZE = dict(d=96, blocks=2, depth=2, slots=8)
 G = P.G
 
 
-def plan(p, b, w=None):
-    """Try the first p groups (names are random), then buy the b best by trial result; without a trial a group counts as average. ``w``: regression weights."""
+def plan(p, b, w=None, keep=9e9):
+    """Try the first p groups (names are random), then buy the b best by trial result; without a trial a group counts as average. ``w``: regression weights.
+    ``keep``: a group is bought only if it looked at least this good (lower is better), so the plan may stop early."""
     def f(env):
         i = np.arange(env.B)
         o = np.argsort(env.name, 1)                                                          # neutral order
@@ -32,7 +33,7 @@ def plan(p, b, w=None):
         t = nt < p
         a[t] = o[i[t], np.minimum(nt[t], G - 1)]
         t = ~t & (has.sum(1) < b)
-        a[t] = G + s[t].argmin(1)
+        a[t] = np.where(s[t].min(1) <= keep, G + s[t].argmin(1), 2 * G)
         am = env.view()[3]
         return np.where(am[i, a], a, 2 * G)
     return f
@@ -59,13 +60,16 @@ def best_plan(tab, w):
     for p, b, r in itertools.product(range(7), range(4), (0, 1)):
         if p + 4 * b <= 12:
             res[p, b, r] = float(np.mean([D.play(plan(p, b, w if r else None), D.Pilots(tab, rows, np.random.default_rng(s)))[0].mean() for s in range(3)]))
+    for p, b, r, _ in [(*k, 0) for k in sorted(res, key=res.get)[:4] if k[1]]:               # the best four again with "buy only if the trial looked good enough"
+        for keep in (-0.1, -0.05, -0.02, -0.01, 0.0, 0.02, 0.05):
+            res[p, b, r, keep] = float(np.mean([D.play(plan(p, b, w if r else None, keep), D.Pilots(tab, rows, np.random.default_rng(s)))[0].mean() for s in range(3)]))
     k = min(res, key=res.get)
     return k, res
 
 
 def evaluate(net, tab, best, w, reps=3):
     n = len(tab["tag"])
-    F = {"learned": D.by_policy(net), "best_plan": plan(*best[:2], w if best[2] else None), "random": D.at_random(3), "buy3_blind": plan(0, 3), "looker": looker}
+    F = {"learned": D.by_policy(net), "best_plan": plan(*best[:2], w if best[2] else None, *best[3:]), "random": D.at_random(3), "buy3_blind": plan(0, 3), "looker": looker}
     out = {}
     for nm, f in F.items():
         L, K = [], []
@@ -79,7 +83,7 @@ def evaluate(net, tab, best, w, reps=3):
     return out
 
 
-def run(arm, seed, source="main.gated.0", rounds=250, minutes=12, steps=0):
+def run(arm, seed, source="main.gated.0", rounds=200, minutes=None, steps=0):
     tr = P.join([P.load(source, "train", steps, s) for s in range(3)])
     w = regress(tr)
     k, res = best_plan(tr, w)

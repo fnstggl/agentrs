@@ -3,6 +3,7 @@ from swm2.investigation import classic as K
 from swm2.investigation import meta as M
 
 import buy as BU
+import inventor as IV
 import measure as ME
 import recursion as RE
 import researcher as RS
@@ -25,7 +26,8 @@ J["main.wrong.0"] = (M.train, dict(name="main.wrong.0", core="gated", wrong=True
 J["main.gated_low.0"] = (M.train, dict(name="main.gated_low.0", core="gated", **dict(MAIN, lr=1.2e-4)))
 # conventional learners
 for n in (8, 16, 32, 64, 128):
-    J[f"tune.{n}"] = (K.tune, dict(n=n, seconds=150))
+    for origin in ("tables", "mech"):
+        J[f"tune.{origin}.{n}"] = (K.tune, dict(n=n, origin=origin))
     for kind in ("known", "tables", "mech", "newmech"):
         J[f"cmp.{kind}.{n}"] = (K.compare, dict(kind=kind, n=n))
 # delayed value of a decision (F6)
@@ -33,6 +35,14 @@ for arm in TW.ARMS:
     for seed in range(3):
         J[f"twins.{arm}.{seed}"] = (TW.run, dict(arm=arm, seed=seed))
 J["recursion.tune"] = (RE.tune, {})
+for lin in RE.DEVELOPMENT:
+    J[f"recursion.tune.{lin}"] = (RE.tune_part, dict(lin=lin))
+J["inventor.opponents"] = (IV.opponents, {})
+for arm in ("full", "targetonly", "nofailure", "shuffled"):
+    for seed in range(5):
+        J[f"inventor.{arm}.{seed}"] = (IV.run, dict(arm=arm, seed=seed))
+for seed in range(1, 5):
+    J[f"inventor.random.{seed}"] = (IV.chance, dict(seed=seed))
 J["researcher.opponents"] = (RS.opponents, {})
 for arm in RS.HOW:
     for seed in range(4):

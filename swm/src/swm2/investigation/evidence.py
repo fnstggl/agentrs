@@ -17,7 +17,8 @@ import numpy as np
 RUNS = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "results", "swm3", "investigation", "runs"))
 LINEAGES, GENS, SEEDS = tuple(range(6)), (1, 2, 3), (0, 1, 2)
 REC_ARMS = ("live", "live_nomem", "frozen0", "frozen0_mem", "renamed0", "ordinary", "search", "random", "none")
-MARGIN = {"recursion": 0.005, "researcher": 0.01}                                             # smallest relative gain worth calling an improvement
+INV_SEEDS = (1, 2, 3, 4)
+MARGIN = {"recursion": 0.005, "researcher": 0.01, "invention": 0.05}                                             # smallest relative gain worth calling an improvement
 
 
 class Missing(Exception):
@@ -76,13 +77,15 @@ def value(cell, R0, what):
 
 def recursion(runs, lineages=LINEAGES, gens=GENS):
     """Checks every lineage; returns {arm: [lineage][generation] worth}. Raises if anything needed is absent or not comparable."""
-    V, ev, cfg = {a: [] for a in REC_ARMS}, set(), set()
+    V, ev, own, cfg = {a: [] for a in REC_ARMS}, set(), set(), set()
     for l in lineages:
         d = load(runs, f"recursion_{l}")
         if d.get("lineage") != l:
             raise Contaminated(f"recursion_{l} holds lineage {d.get('lineage')}")
         cfg.add(json.dumps(d["cfg"], sort_keys=True))
-        ev.add(d["evaluator"].split(":")[0])
+        code, targets = d["evaluator"].split(":")
+        ev.add(code)
+        own.add(targets)
         rows, before = d["gens"], d["I0"]["digest"]
         for g in gens:
             if len(rows) < g:
@@ -108,6 +111,8 @@ def recursion(runs, lineages=LINEAGES, gens=GENS):
             V[a].append([value(rows[g - 1][a], d["R0"], f"lineage {l} generation {g} {a}") for g in gens])
     if len(ev) != 1 or len(cfg) != 1:
         raise Contaminated(f"{len(ev)} evaluator versions, {len(cfg)} configurations in one comparison")
+    if len(own) != len(lineages):
+        raise Contaminated(f"{len(lineages)} lineages share {len(own)} sets of targets; they are not independent units")
     return {a: np.array(v) for a, v in V.items()}
 
 
@@ -176,8 +181,35 @@ def claim_choice(runs, seeds=SEEDS):
     return verdict(_against(runs, "full", "chance", seeds), MARGIN["researcher"])
 
 
+# ---- inventor
+def claim_invention(other, note):
+    """Proposals conditioned on the current failure do better than ``other`` at the same number of evaluations on structures never practised. Unit: training seed."""
+    def f(runs, seeds=INV_SEEDS):
+        d = []
+        for s in seeds:
+            v = {}
+            for a in ("full", other):
+                x = load(runs, f"inventor_{a}_{s}")
+                if x.get("arm") != a or x.get("seed") != s:
+                    raise Contaminated(f"inventor_{a}_{s} holds {x.get('arm')} {x.get('seed')}")
+                t = x["trained"]
+                v[a] = np.mean([numbers(t[k]["log_ratio"][-1], f"{a} {s} {k}").mean() for k in ("newpairs", "deeper")])
+                v[a, "n"], v[a, "turns"] = sum(t[k]["counts"]["evaluated"] for k in ("newpairs", "deeper")), len(t["deeper"]["log_ratio"])
+                v[a, "truth"] = t["deeper"]["truth"]
+            if v["full", "truth"] != v[other, "truth"] or v["full", "turns"] != v[other, "turns"]:
+                raise Contaminated(f"seed {s}: the arms were judged on different problems or numbers of turns")
+            if not 0.95 * v["full", "n"] <= v[other, "n"] or v["full", "n"] < 0.95 * v[other, "n"]:
+                raise Contaminated(f"seed {s}: {v['full', 'n']} against {v[other, 'n']} evaluations")
+            d.append(v[other] - v["full"])
+        return verdict(d, MARGIN["invention"])
+    f.__doc__ = note
+    return f
+
+
 MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on unseen targets": claim_loop, "research loop: observation is needed": claim_observation, "research loop: separate trials pay for themselves": claim_trials,
-            "research loop: chosen trials beat random trials": claim_choice, "recursion: descendants improve over generations": claim_lineage_gain, "recursion: evolved editor beats frozen ancestor": claim_recursive}
+            "research loop: chosen trials beat random trials": claim_choice, "recursion: descendants improve over generations": claim_lineage_gain, "recursion: evolved editor beats frozen ancestor": claim_recursive,
+            "invention: beats random programs at equal evaluations": claim_invention("random", "against chance"), "invention: failure information is needed": claim_invention("nofailure", "against architectural bias only"),
+            "invention: seeing where the program fails helps": claim_invention("targetonly", "against seeing the task only"), "invention: needs its own failure": claim_invention("shuffled", "against failures of other problems")}
 
 
 def status(runs=RUNS):

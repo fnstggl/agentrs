@@ -20,7 +20,7 @@ def test_supplied_weights_solve_their_task_and_zeroed_ones_do_not(name, size):
     io = net["cfg"]["io"]
     ok, hurt = [], []
     old = M.loops
-    for i in range(12):
+    for i in range(40):                                                                      # upstream draws its inputs unseeded; at chance (1/2) 32 of 40 has probability 1e-4
         toks = M.prompt(name, io, M.random_input(name, size))
         ok.append(M.answer(name, io, M.generate(net, toks)) == M.truth(name, toks, io))
         M.loops = lambda *a: 1                                                                # one pass instead of as many as the problem needs

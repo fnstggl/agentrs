@@ -105,7 +105,7 @@ def table(m, items, r, steps=0):
 
 
 def join(ts):
-    return {k: (sum((t[k] for t in ts), []) if k == "tag" else np.concatenate([t[k] for t in ts])) for k in ts[0]}
+    return {k: (sum((list(t[k]) for t in ts), []) if k == "tag" else np.concatenate([t[k] for t in ts])) for k in ts[0]}
 
 
 def make(name, part, count, steps=0, salt=0, chunk=16):

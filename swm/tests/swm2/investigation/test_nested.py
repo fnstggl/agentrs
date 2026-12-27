@@ -61,6 +61,7 @@ def test_gradient_through_experiments_and_constructed_algorithm(exact):
     w = N.Researcher(8)
     with torch.no_grad():
         w.out.weight.normal_(0, 0.1)
+        w.base.mul_(0.5)                                                                     # away from the limits, where the passed gradient is the true derivative
     tr = Bowl()
 
     def value():
@@ -120,3 +121,21 @@ def test_blinding_the_researcher_changes_what_it_does():
     t = N.Targets(("blind",), 4)
     hide = lambda f: torch.cat([f[..., :6], f[..., 6:] * 0], -1)
     assert float(N.research(a, t, graph=False)) != float(N.research(a, t, graph=False, seen=hide))
+
+
+def test_a_rule_number_at_its_limit_is_not_dead():
+    x = torch.tensor([-1.2, -1.0, 0.0, 1.0, 1.2], requires_grad=True)
+    for sign, alive in ((1.0, [0, 1, 1, 1, 1]), (-1.0, [1, 1, 1, 1, 0])):                    # descent moves against the gradient: inward passes, outward does not
+        g, = torch.autograd.grad((sign * R.hold(x, -1.0, 1.0)).sum(), x)
+        assert (g != 0).int().tolist() == alive
+    lay = N.Layout([(4, 3), (1, 3)], [0, 1], [1, 0])                                          # the usual starting point has six numbers on a limit: all twelve must have a gradient in one direction
+    z0 = R.inverse(lr=1e-2, wd=1e-3).expand(1, 2, -1)
+    got = torch.zeros(R.D)
+    g = torch.Generator().manual_seed(0)
+    for sign in (1, -1):
+        z = z0.clone().requires_grad_(True)
+        P, m, v = torch.randn(1, 15, generator=g), torch.zeros(1, 15), torch.zeros(1, 15)
+        for t in range(5):
+            P, m, v = N.step(N.decode(z, lay, 6), lay, P, torch.randn(1, 15, generator=g), m, v, t)
+        got += torch.autograd.grad(sign * (P * torch.randn(1, 15, generator=g)).sum(), z)[0].abs().sum((0, 1))
+    assert (got > 0).all(), dict(zip(R.NAMES, got.tolist()))

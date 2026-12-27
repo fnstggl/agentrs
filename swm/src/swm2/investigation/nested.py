@@ -63,12 +63,12 @@ class Layout:
 
 def decode(z, lay, T):
     """rule.decode for all tensors at once: z [B, n, 12] -> coefficients [B, n]."""
-    z = z.clamp(-1.25, 1.25)
+    z = R.hold(z, -1.25, 1.25)
     u = (z + 1) / 2
-    p = 0.5 * u[..., 3].clamp(0, 1)
+    p = 0.5 * R.hold(u[..., 3])
     lr = -6.0 + 2.6 * z[..., 0] + (0.5 - p) * 7.6 + 1.5 * z[..., 7] * (2 * lay.dep - 1) + z[..., 8] * (1 - lay.isw)
-    return {"lr": lr, "b1": 1 - torch.exp(-4.0 * u[..., 1]), "b2": 1 - torch.exp(-2.0 - 5.0 * u[..., 2]), "p": p, "s": u[..., 4].clamp(0, 1), "nu": 0.5 * u[..., 5].clamp(0, 1), "q": u[..., 6].clamp(0, 1),
-            "wd": torch.exp(-9.0 + 7.0 * u[..., 9]) * lay.isw, "w": 1 + 0.25 * T * u[..., 10].clamp(0, 1), "c": 2.0 * u[..., 11].clamp(0, 1), "T": T}
+    return {"lr": lr, "b1": 1 - torch.exp(-4.0 * R.hold(u[..., 1], 0.0, 2.0)), "b2": 1 - torch.exp(-2.0 - 5.0 * u[..., 2]), "p": p, "s": R.hold(u[..., 4]), "nu": 0.5 * R.hold(u[..., 5]), "q": R.hold(u[..., 6]),
+            "wd": torch.exp(-9.0 + 7.0 * u[..., 9]) * lay.isw, "w": 1 + 0.25 * T * R.hold(u[..., 10]), "c": 2.0 * R.hold(u[..., 11]), "T": T}
 
 
 def step(c, lay, P, g, m, v, t):
@@ -77,8 +77,8 @@ def step(c, lay, P, g, m, v, t):
     if "wide" not in c:
         c["wide"] = {k: sp(c[k]) for k in ("b1", "b2", "p", "s", "nu", "wd")}
     w = c["wide"]
-    cool = torch.where(c["c"] > 1e-6, max(1 - t / c["T"], 1e-3) ** c["c"], torch.ones_like(c["c"]))
-    rate = torch.exp(c["lr"]) * ((t + 1) / c["w"]).clamp(max=1) * cool
+    cool = max(1 - t / c["T"], 1e-3) ** c["c"]
+    rate = torch.exp(c["lr"]) * torch.minimum((t + 1) / c["w"], torch.ones_like(c["w"])) * cool
     m = w["b1"] * m + (1 - w["b1"]) * g
     v = w["b2"] * v + (1 - w["b2"]) * g * g
     vh = v / sp(1 - c["b2"] ** (t + 1)) + 1e-12
@@ -122,7 +122,7 @@ class Researcher(nn.Module):
         B, n = f.shape[:2]
         e = self.enc(f)
         h = self.cell(torch.cat([e, e.mean(1, keepdim=True).expand_as(e)], -1).reshape(B * n, -1), h)
-        return (self.base + self.out(h).reshape(B, n, -1)).clamp(-1.25, 1.25), h
+        return R.hold(self.base + self.out(h).reshape(B, n, -1), -1.25, 1.25), h
 
 
 class Fixed:
@@ -363,7 +363,8 @@ def select(rules, recipient, stream, M, **kw):
 
 
 class IndependentEvaluator:
-    """Fixed unseen problems. Researchers go in, losses come out; nothing here is passed to any learned part. ``digest`` names the exact procedure."""
+    """Fixed unseen problems. Researchers go in, losses come out; nothing here is passed to any learned part. ``digest`` = procedure:targets; the
+    first part must agree between lineages, the second must not (each lineage has targets of its own)."""
 
     def __init__(self, salt, count=10, B=12):
         from . import exam as X
@@ -372,7 +373,7 @@ class IndependentEvaluator:
         self.near = [Targets(("evaluator", salt, i), B, "practice") for i in range(count // 2)]
         self.exams = {k: X.Exam(k, 96, salt=700 + salt) for k in ("tables", "mech")}
         src = b"".join(open(os.path.join(os.path.dirname(__file__), f), "rb").read() for f in ("nested.py", "exam.py", "episodes.py", "child.py", "rule.py", "sources.py"))
-        self.digest = hashlib.sha256(src + repr((salt, count, B)).encode()).hexdigest()[:16]
+        self.digest = hashlib.sha256(src + repr((count, B)).encode()).hexdigest()[:16] + ":" + hashlib.sha256(repr(salt).encode()).hexdigest()[:8]
 
     @torch.no_grad()
     def measure(self, who, J=2, sets=("unseen", "near"), **how):

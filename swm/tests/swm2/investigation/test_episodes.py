@@ -44,7 +44,7 @@ def test_changing_raw_judging_rows_changes_only_the_score(bank):
         key = ("leak", i)
         a = E.items(key, 1, 32, 64, 1.0, bank)[0]
         b = E.items(key, 1, 32, 64, 1.0, spoiled(bank, a))[0]
-        assert np.array_equal(a["ids"], b["ids"]) and a["k"] == b["k"] and a["tag"] == b["tag"]
+        assert np.array_equal(a["ids"][:32], b["ids"][:32]) and a["target"] == b["target"] and a["k"] == b["k"] and a["tag"] == b["tag"]
         pa, pb = E.pack([a], 32), E.pack([b], 32)
         assert all(np.array_equal(pa[k], pb[k]) for k in ("X", "y", "d", "k"))
         wa, wb = (m(I.tensors(p)) for p in (pa, pb))
@@ -127,6 +127,7 @@ def test_the_rule_alone_gets_a_gradient_in_every_core(core):
     try:
         m = I.Investigator(core=core, d=64, blocks=2, depth=2, slots=8, K=2, hidden=8, dec=32).double()
         with torch.no_grad():
+            m.rule[-1].bias.mul_(0.5)
             m.rule[-1].weight.normal_(0, 0.05)                                                # away from the all-zero start, where only the last layer could move
         ep = {k: (v.double() if torch.is_tensor(v) and v.is_floating_point() else v) for k, v in I.tensors(E.batch(("rule", 1), 4, 16, 32, 0.0)).items()}
         P0, w0, _ = m(ep)
@@ -156,3 +157,11 @@ def test_the_rule_alone_gets_a_gradient_in_every_core(core):
         assert not I.mixture(I.logp(I.study(P0, z, ep, 3, 2, exact=False), ep["Xq"], ep, 2), w0, ep["yq"]).requires_grad
     finally:
         I.FAST[0] = True
+
+
+def test_no_judging_row_repeats_a_learning_row(bank):
+    for i in range(20):
+        a = E.items(("dup", i), 1, 64, 64, 1.0, bank)[0]
+        row = lambda s: {x.tobytes() for x in np.nan_to_num(np.column_stack([a["X"][s], a["y"][s]]), nan=-1e30)}
+        raw = lambda s: {x.tobytes() for x in np.nan_to_num(np.column_stack([a["X"][s], next(t for t in bank.tabs if t["name"] == a["table"])["cols"][a["target"]][1][a["ids"][s]]]), nan=-1e30)}
+        assert not raw(slice(0, 64)) & raw(slice(64, None))

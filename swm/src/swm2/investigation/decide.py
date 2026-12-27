@@ -54,7 +54,7 @@ class Twins:
     """Paired problems with equal immediate values. A clue tells which of two keys opens the path; the key then tells which lens is right; with both, reading
     shows the hidden answer (of 4). ``peek`` halves the possibilities at once but leaves too little budget for the path (3 units). Order and looks of the actions are random."""
     NAMES = ("keyA", "keyB", "lens0", "lens1", "read", "peek", "stop")
-    A, FT, FA, ANS, BUDGET = 7, 7 + 2 + 2 + 4 + 2 + 4, 7 + 4, 4, 3
+    A, FT, FA, ANS, BUDGET = 7, 7 + 2 + 2 + 4 + 2 + 4 + 3, 7 + 4, 4, 3                              # the last 3 columns: when it happened
 
     def __init__(self, r, B, clue=True):
         self.B, self.clue_on = B, clue
@@ -94,6 +94,7 @@ class Twins:
             def put(m, col, v=1):
                 x[i[m], (col[m] if isinstance(col, np.ndarray) else col)] = v
             put(a >= 0, a)
+            put(a >= 0, 21 + t)                                                                # order of events; without it a reading before and after the key look alike
             k = (a == 0) | (a == 1)
             right = k & (a == self.clue)
             key |= right
@@ -350,7 +351,6 @@ def at_random(seed):
 
     def f(env):
         am = env.view()[3].copy()
-        am[am.sum(1) > 1, -1 if isinstance(env, Pilots) else 0] &= True
         return pick(np.zeros(am.shape), am, r.random(env.B), 0.0, False)
     return f
 

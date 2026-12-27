@@ -1,4 +1,5 @@
-"""Conventional learners on the same rows. Every setting is chosen per number of labelled rows on practice tables, never on the evaluated ones."""
+"""Conventional learners on the same rows. Every setting is chosen per number of labelled rows AND per origin (real tables, invented functions) on practice
+problems, never on the evaluated ones; the investigator gets no such choice. The number of tries is fixed, not the time."""
 from __future__ import annotations
 
 import time
@@ -55,11 +56,24 @@ def learner(kind, a, pub, shrink=0.0):
     return f
 
 
+def network(P, w, pub, shrink):
+    """Forecast of averaged networks, mixed with the class shares like everybody else's."""
+    base, K = learner("shares", {}, pub), w.shape[1]
+    have = I.classes(pub)
+
+    def f(i, Xq):
+        with torch.no_grad():
+            z = I.CH.forward([p[i * K:(i + 1) * K] for p in P], torch.as_tensor(Xq, dtype=torch.float32)[None].expand(K, -1, -1), have[i:i + 1].expand(K, -1))
+            q = (torch.softmax(z, -1) * w[i].exp()[:, None, None]).sum(0).numpy()[:, :int(pub["k"][i])]
+        return (1 - shrink) * q + shrink * base(i, Xq)
+    return f
+
+
 class Practice:
     """Problems for choosing settings: practice rows of practice tables, same interface as an exam."""
 
-    def __init__(self, n, B=64, q=128, salt="tune"):
-        self.e, self.B = I.tensors(E.batch((salt, n), B, n, q, 1.0, _bank(), 0)), B
+    def __init__(self, n, B=64, q=128, salt="tune", mix=1.0):
+        self.e, self.B = I.tensors(E.batch((salt, n), B, n, q, mix, _bank(), 0)), B
 
     def public(self, n):
         return self.e
@@ -88,34 +102,35 @@ def _bank():
     return _TRAIN[0]
 
 
-def tune(n, seconds=200, B=48):
+def tune(n, origin="tables", tries=150, B=48):
     """Best settings at ``n`` rows. Ordinary networks: random search over 5 AdamW settings and the number of updates, for one network and for four averaged ones."""
-    ex, out, t0 = Practice(n, B), {}, time.time()
+    ex, out, t0 = Practice(n, B, mix=float(origin == "tables")), {}, time.time()
     ep = ex.public(n)
     for kind, grid in SK.items():
         best = None
         for a in grid:
-            for x in (0.05, 0.2, 0.4):
+            for x in (0.05, 0.2, 0.4, 0.6):
                 b = float(ex.grade_forecast(n, learner(kind, a, ep, x))[0].mean())
                 if best is None or b < best[0]:
                     best = (b, a, x)
         out[kind] = best
     out["shares"] = (float(ex.grade_forecast(n, learner("shares", {}, ep))[0].mean()), {}, 0.0)
-    r = S.rng("mlp tuning", n)
+    r = S.rng("mlp tuning", n, origin)
     res = []
-    while time.time() - t0 < seconds:
+    for _ in range(tries):
         z = r.uniform(-1, 1, R.D)
         base = R.inverse(lr=1e-3).numpy()
         for i, nm in enumerate(R.NAMES):
             if nm not in ("lr", "beta1", "decay", "warmup", "cool"):
                 z[i] = base[i]
         T, h = int(r.choice([4, 8, 16, 32, 64, 128])), int(r.choice([24, 48, 96]))
-        o = ex.grade(n, *M.ordinary(ep, z, (T,), h, seed=int(r.integers(1000)), members=4)[T])[0].mean()
-        res.append((float(o), z.round(4).tolist(), T, h))
+        P, w = M.ordinary(ep, z, (T,), h, seed=int(r.integers(1000)), members=4)[T]
+        for x in (0.0, 0.2, 0.4):
+            res.append((float(ex.grade_forecast(n, network(P, w, ep, x))[0].mean()), z.round(4).tolist(), T, h, x))
     res.sort(key=lambda x: x[0])
     out["network"], out["network_tried"] = res[0], len(res)
-    M.save(f"classic_{n}", out)
-    print(n, {k: (v if isinstance(v, int) else round(v[0], 4)) for k, v in out.items()}, res[0][2:], flush=True)
+    M.save(f"classic_{origin}_{n}", out)
+    print(n, origin, {k: (v if isinstance(v, int) else round(v[0], 4)) for k, v in out.items()}, res[0][2:], flush=True)
 
 
 def compare(kind, n, B=128, salt=0):
@@ -123,15 +138,15 @@ def compare(kind, n, B=128, salt=0):
     import json
     import os
     ex = X.Exam(kind, B, salt)
-    pub, c = ex.public(n), json.load(open(os.path.join(M.RUNS, f"classic_{n}.json")))
+    pub, c = ex.public(n), json.load(open(os.path.join(M.RUNS, f"classic_{'mech' if 'mech' in kind else 'tables'}_{n}.json")))
     out, t = {"tag": ex.tag, "unit": ex.unit, "ids": ex.ids}, {}
     for k in list(SK) + ["shares"]:
         t0 = time.process_time()
         l, a = ex.grade_forecast(n, learner(k, c[k][1], pub, c[k][2]))
         out[k], out[k + ".acc"], t[k] = l.round(5).tolist(), a.round(4).tolist(), time.process_time() - t0
-    _, z, T, h = c["network"]
+    _, z, T, h, x = c["network"]
     t0 = time.process_time()
-    l, a = ex.grade(n, *M.ordinary(pub, z, (T,), h, members=4)[T])
+    l, a = ex.grade_forecast(n, network(*M.ordinary(pub, z, (T,), h, members=4)[T], pub, x))
     out["network"], out["network.acc"], t["network"] = l.round(5).tolist(), a.round(4).tolist(), time.process_time() - t0
     out["cpu"], out["network.steps"] = {k: round(v, 3) for k, v in t.items()}, T
     M.save(f"cmp_{kind}_{n}_{salt}", out)

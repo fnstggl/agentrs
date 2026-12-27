@@ -1,0 +1,53 @@
+"""The delayed-value problem must be solvable from what the policy sees, and no more than that."""
+import itertools
+
+import numpy as np
+import torch
+
+from swm2.investigation import decide as D
+
+
+def histories(clue=True, B=64):
+    """Every sequence of three named actions on the same twins: (names, environment)."""
+    for seq in itertools.product(range(6), repeat=3):
+        e = D.Twins(np.random.default_rng(3), B, clue)
+        for k in seq:
+            e.step((e.perm == k).argmax(1))
+        yield seq, e
+
+
+def test_the_view_tells_a_valid_reading_from_an_invalid_one():
+    """Histories that look the same must be worth the same to a perfect reader (independent check found this broken: no order of events)."""
+    seen = {}
+    for seq, e in histories():
+        tok, x = e.view()[0], e.exact()
+        for i in range(e.B):
+            k = np.sort(tok[i].view(f"V{tok.shape[2] * 4}").ravel()).tobytes()                 # as a set of tokens: the network has no other notion of order
+            seen.setdefault(k, set()).add(round(float(x[i]), 6))
+    assert all(len(v) == 1 for v in seen.values())
+
+
+def test_twins_differ_in_the_sign_only_and_nothing_hidden_shows():
+    e = D.Twins(np.random.default_rng(0), 64)
+    t, m, a, am = e.view()
+    h = 32
+    assert np.array_equal(a[:h], a[h:]) and np.array_equal(am[:h], am[h:]) and not np.array_equal(t[:h], t[h:])
+    t[:, 0, 15:17] = 0
+    assert np.array_equal(t[:h], t[h:])
+    f = D.Twins(np.random.default_rng(0), 64)
+    f.y, f.lens = (f.y + 1) % 4, 1 - f.lens
+    assert np.array_equal(e.view()[0], f.view()[0])
+
+
+def test_branches_are_the_returns_of_single_rollouts_and_leave_the_state_alone():
+    torch.manual_seed(0)
+    net = D.Policy(D.Twins.FT, D.Twins.FA, d=32, blocks=2, depth=1, slots=2, answers=4)
+    e = D.Twins(np.random.default_rng(1), 8)
+    before = [x.copy() for x in e.view()]
+    R, n = D.branches(net, e, 20)
+    assert n == e.view()[3].sum() and all(np.array_equal(a, b) for a, b in zip(before, e.view()))
+    for a in range(7):
+        c = e.clone(np.arange(8))
+        c.step(np.full(8, a))
+        D.finish(net, c, 20)
+        assert np.allclose(R[:, a], -c.loss(net), atol=1e-5)
