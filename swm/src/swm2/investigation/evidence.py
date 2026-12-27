@@ -633,6 +633,7 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "improvers: tools serve combinations of level 4 never practised": claim_learners(OTHERS, ("new 4",)),
             "beliefs: a memory from another world harms the usual rule": claim_doubt(["wrong fixed 0"], ["none fixed 0"]), "beliefs: scrambled search rejects that memory without experience": claim_doubt(["wrong null 0"], ["none null 0"], equal=True),
             "beliefs: scrambled search still uses the right memory": claim_doubt(["none null 0"], ["right null 0"], 0.3), "beliefs: learned trust is lost after a move": claim_doubt(["wrong trust moved"], ["wrong trust broad", "wrong null 0"]),
+            "beliefs: thresholds tuned on experience elsewhere reject it as well": claim_doubt(("wrong tuned broad",), ("none null 0",), equal=True),
             "beliefs: learned trust beats thresholds tuned on the same rehearsals": claim_trust,
             "self-editing: the descendant beats its frozen ancestor on new worlds": claim_edits("I0", "recursive 3", HOME), "self-editing: accumulating edits beats as many edits of the ancestor": claim_edits("frozen 3", "recursive 3", HOME),
             "self-editing: choosing by results matters": claim_edits("drift 3", "recursive 3", HOME), "self-editing: learning from the outcomes of its own edits beats blind edits": claim_edits("recursive 3", "learned 3", HOME),
