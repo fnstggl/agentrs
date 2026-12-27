@@ -23,11 +23,11 @@ if __name__ == "__main__":
         d = b(lambda lo, hi: F.fixed(on(Z)[lo:hi]), len(Z))
         return np.array([d["young"], d["mature"]]).T
     A = [R.inverse(lr=l, wd=1e-4).numpy() for l in LRS] + [np.array(RD.load(f"opponents_{fam}")["universal"])]
-    A += [r.uniform(-1, 1, R.D) for _ in range(16 - len(A))]
+    A += [r.uniform(-1, 1, R.D) for _ in range(32 - len(A))]
     Z, V = list(A), np.mean([score(A, b) for b in practice], 0)
     for k in range(6):
         top = np.argsort(V.mean(1))[:6]
-        new = [np.clip(Z[top[i % 6]] + r.normal(0, (0.4, 0.3, 0.3, 0.2, 0.15, 0.1)[k], R.D), -1.25, 1.25) for i in range(16)]
+        new = [np.clip(Z[top[i % 6]] + r.normal(0, (0.4, 0.3, 0.3, 0.2, 0.15, 0.1)[k], R.D), -1.25, 1.25) for i in range(32)]
         Z, V = Z + new, np.concatenate([V, np.mean([score(new, b) for b in practice], 0)])
         print(fam, k, "best", round(float(V.mean(1).min()), 4), "adamw", round(float(V[:len(LRS)].mean(1).min()), 4), round(time.time() - t0), "s", flush=True)
     b, lr = int(V.mean(1).argmin()), int(V[:len(LRS)].mean(1).argmin())

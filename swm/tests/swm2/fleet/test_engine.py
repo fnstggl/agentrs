@@ -224,3 +224,42 @@ def test_guard_changes_nothing_in_an_ordinary_training_and_confines_a_diverged_o
     assert not torch.isfinite(bad[0]).all()
     assert torch.isfinite(good).all() and good[0].norm() > 0 and torch.isfinite(lb).all()
     assert torch.equal(grad(F.Guard(0.3, 0.1))[1][1], good[1])
+
+
+@pytest.mark.parametrize("dev", DEV)
+def test_computing_chunks_again_gives_the_same_gradient(dev):
+    c, pool = F.Controller(8, device=dev, dtype=f64), PO.Pool("practice", dev, f64)
+    w = RC.World(family="short", B=2, deep=1.0, sub_steps=16, judge_B=2, guard=(0.3, 0.1))
+    q = RC.Pupils(c, c.fresh("a", "b"), ["a", "b"], w, pool, 16, [(c, c.fresh("p", "q", "r"))])
+    l1, g1 = q.grad(q.start, 0, False)
+    f, old = RC.F.FAST, dict(RC.F.FAST)
+    keep, RC.F.torch.utils.checkpoint.checkpoint = RC.F.torch.utils.checkpoint.checkpoint, lambda g, use_reentrant, preserve_rng_state, determinism_check, **k: g(**k)
+    try:
+        l2, g2 = q.grad(q.start, 0, False)
+    finally:
+        RC.F.torch.utils.checkpoint.checkpoint = keep
+    assert torch.equal(l1, l2) and torch.equal(g1, g2) and g1.norm() > 0
+
+
+@pytest.mark.parametrize("dev", DEV)
+def test_written_update_function(dev, monkeypatch):
+    """A new researcher that may write an update function starts exactly as one that may not; compiled and plain path agree when the function is in use; every written number is learned."""
+    pool, plain, c = PO.Pool("practice", dev, f64), F.Controller(8, device=dev, dtype=f64), F.Controller(8, device=dev, dtype=f64, write=True)
+    assert c.out == F.R.D + F.EXT and c.layout.N == plain.layout.N + 9 * F.EXT
+    a, b = plain.fresh("a"), c.fresh("a")
+    t = lambda: F.Targets(pool, [("w", 0)], ("w",), 6, "wide", 0.25)
+    assert torch.equal(F.research(plain.bind(a), t(), 0, False), F.research(c.bind(b), t(), 0, False))
+    r = np.random.default_rng(0)
+    b = b.clone()
+    b[:, -(8 + 1) * c.out:] = torch.as_tensor(r.normal(0, 0.3, (1, 9 * c.out)), device=dev)
+    out = []
+    monkeypatch.setattr(F.torch, "compile", lambda f, **k: f)                                # the function that gets compiled, without the compiler: the same arithmetic
+    for on in (False, True):
+        monkeypatch.setitem(F.FAST, "on", on)
+        monkeypatch.setitem(F.FAST, "fn", {})
+        q = b.clone().requires_grad_(True)
+        l = F.research(c.bind(q), t(), 0, True).mean()
+        out.append((l.detach(), torch.autograd.grad(l, q)[0]))
+    assert abs(out[0][0] - out[1][0]) < 1e-9 and torch.allclose(out[0][1], out[1][1], rtol=1e-6, atol=1e-10)
+    bias = out[0][1][0, -c.out:]
+    assert (bias[F.R.D:].abs() > 0).all()

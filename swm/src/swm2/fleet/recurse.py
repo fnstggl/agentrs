@@ -27,6 +27,7 @@ class World:
     judge_B: int = 32
     edit_J: int = 0
     sub_Q: int = 1                   # recipients per editor and step
+    sub_B: int = 0                   # problems per practice step of a recipient; 0 = B
     guard: tuple = ()                # (limit, push) of engine.Guard for the learning signal; empty: the plain gradient
 
 
@@ -54,16 +55,11 @@ class Pupils:
         graph = theta.requires_grad
         deep = self.is_deep(*k) if deep is None else deep
         if deep:
-            c, P = self.sub[int(S.rng("fleet sub kind", self.tag, *k).integers(len(self.sub)))]
-            who_ = [(*s, j) for s in self._s(*k) for j in range(w.sub_Q)]
-            pick = torch.as_tensor([int(S.rng("fleet sub", *s).integers(len(P))) for s in who_], device=P.device)
-            p = Pupils(c, P[pick], who_, dataclasses.replace(w, deep=0.0), self.pool, w.sub_steps, tag="sub")
-            out, _, _ = edit(who, p, w.sub_steps, w.edit_J, graph)
-            self.targets += p.targets
-            with torch.no_grad():
-                q0 = p.value(p.start, "after", B=w.judge_B)
-            with torch.set_grad_enabled(graph):
-                return F.outcome(p.value(out, "after", B=w.judge_B) / q0).reshape(self.G, -1).mean(1)
+            again, F.FAST["again"] = F.FAST["again"], graph                                  # several graphs are alive at once: keep only the states between chunks
+            try:
+                return self._improving(who, k, graph)
+            finally:
+                F.FAST["again"] = again
         out = []
         for j in range(max(1, (B or w.B) // w.B)):                                            # always w.B problems at a time: one shape for the compiler, memory bounded
             e = (*k, j) if j else k
@@ -72,6 +68,20 @@ class Pupils:
             self.targets += t.G * (t.T + 16)
             out.append(F.research(who, t, w.J, graph).reshape(self.G, -1).mean(1))
         return torch.stack(out).mean(0)
+
+    def _improving(self, who, k, graph):
+        """What the researchers edited by each row achieve on independent problems, relative to before the edit."""
+        w = self.w
+        c, P = self.sub[int(S.rng("fleet sub kind", self.tag, *k).integers(len(self.sub)))]
+        who_ = [(*s, j) for s in self._s(*k) for j in range(w.sub_Q)]
+        pick = torch.as_tensor([int(S.rng("fleet sub", *s).integers(len(P))) for s in who_], device=P.device)
+        p = Pupils(c, P[pick], who_, dataclasses.replace(w, deep=0.0, B=w.sub_B or w.B), self.pool, w.sub_steps, tag="sub")
+        out, _, _ = edit(who, p, w.sub_steps, w.edit_J, graph)
+        self.targets += p.targets
+        with torch.no_grad():
+            q0 = p.value(p.start, "after", B=w.judge_B)
+        with torch.set_grad_enabled(graph):
+            return F.outcome(p.value(out, "after", B=w.judge_B) / q0).reshape(self.G, -1).mean(1)
 
     def grad(self, P, t, graph, which=0):
         with torch.enable_grad():
@@ -102,8 +112,9 @@ def course(who, tr, T, state=None, stop=None, after=None):
         while s["a"] < (stop or T):
             f = F.look(s["P"], s["m"], s["v"], s["old"], s["L"], s["l0"], s["a"], T, tr.layout, False)
             z, s["h"] = who(f, s["h"])
-            c, s["old"] = F.decode(z, tr.layout, T), s["m"]
-            s["P"], s["m"], s["v"], s["L"] = F.advance(tr, c, s["P"], s["m"], s["v"], s["a"], min(F.CHUNK, T - s["a"]), False, 1)
+            c, s["old"], x = F.decode(z[..., :F.R.D], tr.layout, T), s["m"], z[..., F.R.D:] if z.shape[-1] > F.R.D else None
+            s["mem"] = torch.zeros_like(s["P"]) if x is not None and s.get("mem") is None else s.get("mem")
+            s["P"], s["m"], s["v"], s["mem"], s["L"] = F.advance(tr, c, s["P"], s["m"], s["v"], s["a"], min(F.CHUNK, T - s["a"]), False, 1, x, s["mem"])
             s["l0"] = s["L"][:, 0] if s["l0"] is None else s["l0"]
             s["loss"].append(s["L"].cpu())
             s["rules"].append(z.mean(1).cpu())

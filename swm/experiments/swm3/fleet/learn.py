@@ -2,9 +2,10 @@
 
 Rows: (observing or blind) x two step sizes x seeds. Blind rows know time, horizon and the tensor's kind, so they can learn a schedule but no reaction.
 Judged on 1024 problems common to all rows: ``near`` (new rows of known tables, known mechanisms) and ``develop`` (unknown tables, unknown mechanisms).
-python learn.py WIDTH FAMILY STEPS [NAME LIMIT PUSH]
+python learn.py WIDTH FAMILY STEPS [NAME LIMIT PUSH [write] [blind]]
 With a NAME: only observing rows, 32 seeds per step size (12 for wide researchers), step size with warm-up and linear decay, running mean of the weights judged as well; LIMIT and PUSH of the guarded
-learning signal (engine.Guard), LIMIT 0 = plain gradient."""
+learning signal (engine.Guard), LIMIT 0 = plain gradient. ``write``: the researcher also writes an update function with a memory (engine.EXT numbers per tensor);
+``blind``: nobody observes anything but the schedule."""
 import itertools
 import json
 import sys
@@ -36,8 +37,9 @@ if __name__ == "__main__":
     guard = (float(sys.argv[5]), float(sys.argv[6])) if name and float(sys.argv[5]) else ()
     if name:
         SEEDS = 32 if width < 100 else 12
-    rows = list(itertools.product((True,) if name else (True, False), LR, range(SEEDS)))
-    c, pool, pools = F.Controller(width), PO.Pool("practice"), {k: PO.Pool(k) for k in ("near", "develop")}
+    rows = list(itertools.product(("blind" not in sys.argv,) if name else (True, False), LR, range(SEEDS)))
+    F.FAST["again"] = "write" in sys.argv
+    c, pool, pools = F.Controller(width, write="write" in sys.argv), PO.Pool("practice"), {k: PO.Pool(k) for k in ("near", "develop")}
     sees = F.sight([r[0] for r in rows], c.nf, "cuda")
     th = c.fresh(*[("learn", s) for _, _, s in rows])                                         # same start and same problems for the arms of a seed
     q = RC.Pupils(c, th, [("learn", s) for _, _, s in rows], RC.World(family=family, guard=guard), pool, T, sees=sees)
@@ -51,7 +53,7 @@ if __name__ == "__main__":
             out[s["a"]] = {k: judge_rows(c, x, sees, pools, family) for k, x in (("last", s["P"]), ("mean", mean["P"]))}
             m = {k: {p: np.array(v).mean(1).reshape(len(LR), SEEDS) for p, v in d.items()} for k, d in out[s["a"]].items()}
             print(tag, s["a"], json.dumps({k: {p: {"median": np.median(v, 1).round(4).tolist(), "worst": v.max(1).round(3).tolist()} for p, v in d.items()} for k, d in m.items()}), round(time.time() - t0), "s", flush=True)
-            RD.save(tag, dict(width=width, params=c.layout.N, family=family, rows=rows, guard=guard, curve=out, planned=T, wall_s=round(time.time() - t0), target_steps=q.targets, pools={k: p.digest for k, p in pools.items()}))
+            RD.save(tag, dict(width=width, params=c.layout.N, family=family, rows=rows, guard=guard, write=c.out, curve=out, planned=T, wall_s=round(time.time() - t0), target_steps=q.targets, pools={k: p.digest for k, p in pools.items()}))
             RD.keep(tag, dict({k: v for k, v in s.items() if k != "rules"}, mean=mean["P"]))
         elif s["a"] in MARKS:
             out[s["a"]] = judge(c.bind(s["P"], sees), len(rows), pools, family)

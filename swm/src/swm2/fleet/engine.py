@@ -15,6 +15,7 @@ import math
 
 import numpy as np
 import torch
+import torch.utils.checkpoint
 
 from ..investigation import rule as R
 from ..investigation import sources as S
@@ -66,8 +67,8 @@ def ctl_shapes(width, nf, out=R.D):
 
 
 @functools.lru_cache(maxsize=64)
-def ctl_layout(width, nf, device, dtype=torch.float32):
-    s = ctl_shapes(width, nf)
+def ctl_layout(width, nf, device, dtype=torch.float32, out=R.D):
+    s = ctl_shapes(width, nf, out)
     return Layout(s, [i / (len(s) - 1) for i in range(len(s))], [len(x) > 1 for x in s], device, dtype)
 
 
@@ -125,8 +126,39 @@ def decode(z, lay, T):
     return c
 
 
-def step(c, lay, P, g, m, v, t):
-    """nested.step on vectors [G, N], out of place."""
+# A learned update FUNCTION on top of the 12-number expression: for every tensor the researcher writes the weights of a small network that is applied to every single weight with a
+# private memory s. It sees the normalised gradient, momentum, its memory, the weight and the relative size of the second moment; it adds to the update and rewrites the memory.
+SEES, HID = 5, 4
+EXT = HID * SEES + HID + 2 * HID + 2 + 1
+
+
+def ext_base():
+    """Where a new researcher starts: it adds nothing to the update, and the memory follows the squashed gradient. Hidden units look at one input each, so there is something to connect."""
+    W1 = torch.zeros(HID, SEES)
+    W1[0, 0] = W1[1, 1] = W1[2, 2] = W1[3, 3] = W1[3, 4] = 1.0
+    W2 = torch.zeros(2, HID)
+    W2[1, 0] = 1.0
+    return torch.cat([W1.reshape(-1), torch.zeros(HID), W2.reshape(-1), torch.zeros(2), torch.tensor([-2.0])])
+
+
+def written(x):
+    """x [G, tensors, EXT] -> W1, b1, W2, b2, rate of the memory."""
+    G, n = x.shape[:2]
+    a, b, c, d, e = x.split([HID * SEES, HID, 2 * HID, 2, 1], -1)
+    return a.reshape(G, n, HID, SEES), b, c.reshape(G, n, 2, HID), d, torch.sigmoid(e[..., 0])
+
+
+def apply_written(x, size, spread, g, mh, vh, a, P, scale, s):
+    """-> (what is added to the update, new memory). ``a``: log of the tensor's mean second moment, ``scale``: root mean square of its weights, both spread."""
+    W1, b1, W2, b2, al = written(x)
+    r = torch.sqrt(vh)
+    f = torch.stack([g / r, mh / r, s, P / (scale + 1e-3), 0.3 * (torch.log(vh) - a)], -1).split(size, 1)
+    o = torch.cat([torch.baddbmm(b2[:, i, None], torch.tanh(torch.baddbmm(b1[:, i, None], q, W1[:, i].transpose(1, 2))), W2[:, i].transpose(1, 2)) for i, q in enumerate(f)], 1)
+    return o[..., 0], s + spread(al) * (torch.tanh(o[..., 1]) - s)
+
+
+def step(c, lay, P, g, m, v, t, x=None, s=None):
+    """nested.step on vectors [G, N], out of place. ``x``: a written update function, ``s`` its memory."""
     w = c["wide"]
     cool = max(1 - t / c["T"], 1e-3) ** c["c"]
     rate = torch.exp(c["lr"]) * torch.minimum((t + 1) / c["w"], torch.ones_like(c["w"])) * cool
@@ -137,10 +169,13 @@ def step(c, lay, P, g, m, v, t):
     a, b, k, e = (torch.stack([torch.log(lay.mean(vh)), 1 - c["b1"] ** (t + 1), rate * size, rate], 0) @ lay.Mt).unbind(0)
     den = torch.exp(w["p"] * (w["s"] * torch.log(vh) + (1 - w["s"]) * a))
     u = ((1 - w["nu"]) * m / b + w["nu"] * g) / (den + 1e-8)
-    return P - k * u - e * w["wd"] * P, m, v
+    if x is not None:
+        o, s = apply_written(x, lay.size, lay.spread, g, m / b, vh, a, P, lay.spread((lay.mean(P * P) + 1e-16).sqrt()), s)
+        u = u + o
+    return P - k * u - e * w["wd"] * P, m, v, s
 
 
-def eight(P, m, v, X, y, wsc, mask, act, hm, wide, lr, w, c, q, lb1, lb2, times, T, A, Mt, isw, shapes, size):
+def eight(P, m, v, x, mem, X, y, wsc, mask, act, hm, wide, lr, w, c, q, lb1, lb2, times, T, A, Mt, isw, shapes, size):
     """``CHUNK`` steps of learning as one pure function of tensors (X [steps, G, rows, D]); the same arithmetic as ``Targets.grad`` and ``step``. Compiled per shape."""
     b1, b2, p, s, nu, wd = wide.unbind(0)
     L = []
@@ -158,32 +193,35 @@ def eight(P, m, v, X, y, wsc, mask, act, hm, wide, lr, w, c, q, lb1, lb2, times,
         a, b, r1, r2 = (torch.stack([torch.log(vh @ A), 1 - lb1 ** (t + 1), rate * big, rate], 0) @ Mt).unbind(0)
         den = torch.exp(p * (s * torch.log(vh) + (1 - s) * a))
         u = ((1 - nu) * m / b + nu * g) / (den + 1e-8)
+        if x is not None:
+            o, mem = apply_written(x, size, lambda z: z @ Mt, g, m / b, vh, a, P, ((P * P) @ A + 1e-16).sqrt() @ Mt, mem)
+            u = u + o
         P = P - r1 * u - r2 * wd * P
         L.append(l)
-    return P, m, v, torch.stack(L, 1)
+    return P, m, v, mem, torch.stack(L, 1)
 
 
-FAST = {"on": False, "fn": {}}                                                                # compiled versions per shape; off = the reference path above
+FAST = {"on": False, "fn": {}, "again": False}                                                # compiled versions per shape; off = the reference path above. again: less memory, more work
 
 
-def advance(tr, c, P, m, v, a, steps, graph, which):
-    """``steps`` updates from step ``a``. One compiled call for networks where that is switched on, else step by step."""
+def advance(tr, c, P, m, v, a, steps, graph, which, x=None, s=None):
+    """``steps`` updates from step ``a`` -> (weights, both moments, memory of a written function, losses). One compiled call for networks where that is switched on, else step by step."""
     if FAST["on"] and isinstance(tr, Targets):
         lay = tr.layout
         b = [tr.batch(a + k, which) for k in range(steps)]
         X, y = torch.stack([x for x, _ in b]), torch.stack([x for _, x in b])
-        key = (lay.n, lay.N, P.shape, steps, tr.act is None, graph)
+        key = (lay.n, lay.N, P.shape, steps, tr.act is None, graph, x is None)
         if key not in FAST["fn"]:
             FAST["fn"][key] = torch.compile(functools.partial(eight, shapes=lay.shapes, size=lay.size), dynamic=False)
         t = torch.arange(a, a + steps, device=P.device, dtype=P.dtype)
-        return FAST["fn"][key](P, m, v, X, y, tr.wsc, tr.mask, tr.act, tr.hm, torch.stack([c["wide"][k] for k in ("b1", "b2", "p", "s", "nu", "wd")]), c["lr"], c["w"], c["c"], c["q"], c["b1"], c["b2"], t,
+        return FAST["fn"][key](P, m, v, x, s, X, y, tr.wsc, tr.mask, tr.act, tr.hm, torch.stack([c["wide"][k] for k in ("b1", "b2", "p", "s", "nu", "wd")]), c["lr"], c["w"], c["c"], c["q"], c["b1"], c["b2"], t,
                                torch.tensor(float(c["T"]), device=P.device, dtype=P.dtype), lay.A, lay.Mt, lay.isw)
     L = []
     for t in range(a, a + steps):
         l, G = tr.grad(P, t, graph, which)
-        P, m, v = step(c, tr.layout, P, G, m, v, t)
+        P, m, v, s = step(c, tr.layout, P, G, m, v, t, x, s)
         L.append(l)
-    return P, m, v, torch.stack(L, 1)
+    return P, m, v, s, torch.stack(L, 1)
 
 
 # ------------------------------------------------------------------ what every training shows (nested.look, nested.reading)
@@ -212,17 +250,18 @@ def reading(k, n):
 class Controller:
     """R researchers of one shape. ``theta`` [R, N]; everything a researcher sees or remembers stays in its own row."""
 
-    def __init__(self, width=48, sight=KEPT, device="cuda", dtype=torch.float32, lr=1e-3):
+    def __init__(self, width=48, sight=KEPT, device="cuda", dtype=torch.float32, lr=1e-3, write=False):
+        self.out = R.D + (EXT if write else 0)                                               # write: also writes an update function
         self.width, self.nf, self.sight, self.device, self.dtype = width, NF + sight, sight, device, dtype
-        self.layout = ctl_layout(width, self.nf, device, dtype)
-        self.base = R.inverse(lr=lr, wd=1e-4).to(device, dtype)
+        self.layout = ctl_layout(width, self.nf, device, dtype, self.out)
+        self.base = torch.cat([R.inverse(lr=lr, wd=1e-4)] + ([ext_base()] if write else [])).to(device, dtype)
 
     def fresh(self, *keys):
         """One new researcher per key; the initial weights belong to the key, not to the order of creation. Same distribution as nested.Researcher."""
         out = []
         for k in keys:
             r, W = S.rng("fleet researcher", self.width, self.nf, k), []
-            for i, s in enumerate(ctl_shapes(self.width, self.nf)):
+            for i, s in enumerate(ctl_shapes(self.width, self.nf, self.out)):
                 b = 1 / math.sqrt(self.nf if i < 2 else self.width)                            # enc: 1/sqrt(inputs); GRUCell: 1/sqrt(width); the output starts at zero
                 W.append(np.zeros(s) if i >= 6 else r.uniform(-b, b, s))
             out.append(np.concatenate([w.reshape(-1) for w in W]))
@@ -248,8 +287,9 @@ class Controller:
             r, u = torch.sigmoid(i[0] + j[0]), torch.sigmoid(i[1] + j[1])                     # torch.nn.GRUCell
             new = torch.tanh(i[2] + r * j[2])
             h = (1 - u) * new + u * h
-            z = torch.baddbmm(ob[:, None], h, oW.transpose(1, 2)).reshape(G, n, R.D)
-            return hold(self.base + z, -1.25, 1.25), h
+            z = torch.baddbmm(ob[:, None], h, oW.transpose(1, 2)).reshape(G, n, self.out)
+            z = self.base + z
+            return (hold(z, -1.25, 1.25) if self.out == R.D else torch.cat([hold(z[..., :R.D], -1.25, 1.25), hold(z[..., R.D:], -5.0, 5.0)], -1)), h
         return who
 
 
@@ -408,7 +448,7 @@ class Guard:
 def drive(who, tr, P, T, h=None, probe=False, which=0, graph=False, seen=None, T0=None, state=None):
     """Train every row of ``tr`` from P for ``T`` steps under ``who`` (nested.drive). Returns (P, state of the researcher, record)."""
     m, v = torch.zeros_like(P), torch.zeros_like(P)
-    old, L, l0, rec = None, None, None, {"loss": [], "rules": []}
+    old, L, l0, mem, rec = None, None, None, None, {"loss": [], "rules": []}
     K, points = [] if getattr(tr, "cut", None) else None, []
     guard = getattr(tr, "guard", None) if graph else None
     with torch.set_grad_enabled(graph):
@@ -422,12 +462,21 @@ def drive(who, tr, P, T, h=None, probe=False, which=0, graph=False, seen=None, T
             z, h = who(f if guard is None else torch.nan_to_num(f, nan=5.0, posinf=5.0, neginf=-5.0), h)
             if guard is not None and z.requires_grad:
                 z.register_hook(guard.hook(tr.B, "rules", guard.limit))
-            old, c = m, decode(z, tr.layout, T0 or T)
+            old, c = m, decode(z[..., :R.D], tr.layout, T0 or T)
+            x = z[..., R.D:] if z.shape[-1] > R.D else None
+            mem = torch.zeros_like(P) if x is not None and mem is None else mem
             rec["rules"].append(z.detach().mean(1))
             last = (P, m, v)
-            P, m, v, L = advance(tr, c, P, m, v, a, min(CHUNK, T - a), graph, which)
+            go = functools.partial(advance, tr, c, a=a, steps=min(CHUNK, T - a), graph=graph, which=which, x=x)
+            if graph and FAST["again"] and isinstance(tr, Targets):                           # keep only the state between chunks and compute each chunk again on the way back
+                P, m, v, mem, L = torch.utils.checkpoint.checkpoint(go, P=P, m=m, v=v, s=mem, use_reentrant=False, preserve_rng_state=False, determinism_check="none")
+            else:
+                P, m, v, mem, L = go(P=P, m=m, v=v, s=mem)
             if guard is not None:
                 P, m, v = guard.state((P, m, v), last, tr.B)
+                if mem is not None:
+                    mem = torch.where(torch.isfinite(mem), mem, torch.zeros_like(mem))
+                    mem.register_hook(guard.hook(tr.B, "state")) if mem.requires_grad else None
                 L = torch.nan_to_num(L, nan=10.0, posinf=10.0).clamp(max=1e4)
             l0 = L[:, 0] if l0 is None else l0
             rec["loss"].append(L.detach())

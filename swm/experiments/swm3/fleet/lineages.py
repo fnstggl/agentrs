@@ -19,7 +19,7 @@ import time
 import numpy as np
 import torch
 
-from prepare import GUARD, olds, world
+from prepare import FEW, GUARD, olds, world
 from swm2.fleet import engine as F, pool as PO, records as RD, recurse as RC
 from swm2.investigation import rule as R, sources as S, supervision as SV
 
@@ -72,10 +72,10 @@ class Improving:
     def __call__(self, editor, lin):
         """``editor(rows)`` -> callable for these rows; ``lin``: lineage index per row. Returns losses [rows, 4, problems], the rules applied [rows, 4, chunks, 12] and the fingerprints of the edited."""
         out, rules = [], []
-        for lo in range(0, len(lin), 20):
-            row = list(range(lo, min(lo + 20, len(lin))))
+        for lo in range(0, len(lin), 40):
+            row = list(range(lo, min(lo + 40, len(lin))))
             pick = [4 * lin[i] + j for i in row for j in range(4)]
-            q = RC.Pupils(self.c, self.r[pick], [("develop", *self.key[k][1:]) for k in pick], world(self.fam), self.p, MR)
+            q = RC.Pupils(self.c, self.r[pick], [("develop", *self.key[k][1:]) for k in pick], world(self.fam, B=FEW), self.p, MR)
             s = RC.course(editor(row), q, MR)
             out.append(s["P"])
             rules.append(torch.stack(s["rules"], 1))
@@ -101,7 +101,7 @@ def main(name, fam, first, prepared, lr, deep, M, gens, where):
     z = torch.stack([rule["adamw"] if a == "adamw" else rule["searched"] if a in ("searched", "lineS") else torch.as_tensor(S.rng("random rule", first + l).uniform(-1, 1, 12), dtype=torch.float32) if a == "random" else nan
                      for l in range(LIN) for a in ARMS]).cuda()
     at = lambda a: torch.arange(LIN, device="cuda") * nA + A[a]
-    rec = {"name": name, "family": fam, "lineages": list(range(first, first + LIN)), "arms": ARMS, "M": M, "MR": MR, "deep": deep, "guard": GUARD, "prepared": prepared, "lr": lr, "pool": [where, unseen.digest], "gens": [],
+    rec = {"name": name, "family": fam, "lineages": list(range(first, first + LIN)), "arms": ARMS, "M": M, "MR": MR, "deep": deep, "guard": GUARD, "recipient_B": FEW, "prepared": prepared, "lr": lr, "pool": [where, unseen.digest], "gens": [],
            "R0": {"loss": raw(imp.before.reshape(LIN, 4, -1)), "problems": imp.ids.reshape(LIN, 4, -1).cpu().tolist(), "who": np.reshape(prints(imp.r), (LIN, 4)).tolist()}, "digest": {}}
     nets = lambda th, li: judge(C, th, [("lineage", first + l) for l in li], unseen, fam, "networks")[0].reshape(len(li), -1)
     F.FAST["on"] = False                                                                     # only here: another batch size, not worth a compilation

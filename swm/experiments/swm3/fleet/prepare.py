@@ -21,8 +21,11 @@ M = 32
 GUARD = (0.3, 0.1)                                                                           # learning signal of all level-3 experiments (engine.Guard), the same for every arm; judging never uses it
 
 
+FEW = 8                                                                                      # problems per practice step of a recipient, in practice and in the test alike
+
+
 def world(fam, **k):
-    return RC.World(family=fam, guard=GUARD, **k)
+    return RC.World(family=fam, guard=GUARD, sub_B=FEW, **k)
 
 
 SALTS = ("bench", "search 0", "search 1")
@@ -53,9 +56,9 @@ class Bench:
     def __call__(self, who_of, n, m=M):
         """``who_of(lo, hi)`` -> the editors lo..hi as a callable. Returns {young, mature}: loss of the edited researchers [n]."""
         out = []
-        for lo in range(0, n, 16):
-            k = min(16, n - lo)
-            q = RC.Pupils(self.c, self.rec.repeat(k, 1), [(self.salt, i) for i in range(4)] * k, world(self.fam), self.pool, m)
+        for lo in range(0, n, 32):
+            k = min(32, n - lo)
+            q = RC.Pupils(self.c, self.rec.repeat(k, 1), [(self.salt, i) for i in range(4)] * k, world(self.fam, B=FEW), self.pool, m)
             out.append(RC.course(who_of(lo, lo + k), q, m)["P"])
         a = np.nan_to_num(self.judge(torch.cat(out), n), nan=9.0)
         return {"young": a[:, :3].mean(1).round(5).tolist(), "mature": a[:, 3].round(5).tolist()}
