@@ -32,3 +32,18 @@ The same frozen researchers train the same networks while they are shown the tra
 | cost of seeing only the schedule | +0.0152 [0.0134, 0.0171] | +0.0139 [0.0121, 0.0157] |
 
 Both are as large as the whole lead over the fixed rule. A researcher that never saw anything during its own practice is the other half of this test (arm `blind`, running).
+
+## 3. Is there something to gain by editing researchers? (`opponents3.py`)
+
+32 practice steps on a researcher of width 24, 8 problems per step; judged on 512 problems of `near`. Rules chosen on two other sets of recipients and on practice problems.
+
+| Editor | three untrained recipients | one mature recipient |
+|---|---|---|
+| none | 0.899 | 0.8215 |
+| AdamW, step size chosen on practice recipients (0.005) | 0.831 | 0.825 |
+| searched rule, best of 224 | 0.830 | 0.832 |
+| AdamW, best step size in hindsight | 0.831 (0.005) | 0.817 (0.001) |
+
+- Editing untrained researchers gains 0.068, more than the 0.02 required before any lineage may start (condition proposed by the CPU worker, whose narrower targets gave none).
+- For mature recipients no fixed rule gains more than 0.005 and the usual one does harm. The best step size differs five-fold between the two kinds. An editor that looks can in principle win on both; a fixed one cannot.
+- Searching 224 rules did not beat AdamW on recipients it was not chosen on.

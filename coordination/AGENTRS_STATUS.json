@@ -3,20 +3,23 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-27T07:40:44Z",
- "phase": "Batched nested engine finished and proved against the reference; learning curves by width and the editor preparation are running; the frozen-ancestor experiment and its independent reader are written, not run",
+ "updated_utc": "2026-12-27T08:26:45Z",
+ "phase": "Researchers with a guarded learning signal beat the strongest searched fixed rule with 64 of 64 seeds on development problems, and lose the lead when shown another training; confirmation with new seeds written, not run. Preparation of the first editor running",
  "last_review_id": "R000006",
  "last_review_blob": "264ea4f7d4b00e38b234f2fb01a52348c55b23ef",
- "evaluated_code_sha": "5f40c8e1fdbe14c0d1d91bfd5626e4255f85833d",
+ "evaluated_code_sha": "11270a014",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
+  "swm/results/swm3/fleet/ENGINE.md",
+  "swm/results/swm3/fleet/LEDGER.md",
+  "swm/results/swm3/fleet/RESULTS.md",
+  "swm/results/swm3/investigation/FAILURE_LEDGER.md",
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
   "swm/results/swm3/investigation/HANDOFF_RESULTS.json",
-  "swm/results/swm3/investigation/RESEARCH_STATE.md",
-  "swm/results/swm3/investigation/FAILURE_LEDGER.md",
+  "swm/results/swm3/investigation/PREREG_INVENTOR.md",
   "swm/results/swm3/investigation/PREREG_RECURSION.md",
   "swm/results/swm3/investigation/PREREG_RESEARCHER.md",
-  "swm/results/swm3/investigation/PREREG_INVENTOR.md",
+  "swm/results/swm3/investigation/RESEARCH_STATE.md",
   "swm/results/swm3/investigation/UPSTREAM_IMPLEMENTATIONS.md"
  ],
  "acknowledged": [
@@ -291,13 +294,17 @@
    "review_id": "R000006",
    "item": "F17",
    "state": "IN_PROGRESS",
-   "reason": "The batched recursion experiment stores the loss of every single judging problem of every identified recipient, the problem numbers and every applied update rule, per lineage, generation and arm. A separate reader (numpy and json only, nothing from the engine) rebuilds the worth of each editor from these rows, refuses a record when evolved and frozen editor applied the same updates, when the renamed ancestor is not identical bit by bit, or when a recipient, problem, arm or generation is missing; damaged copies of the real record are part of its run. Not executed on lineages yet; no recursion claim.",
-   "evidence_path": "swm/experiments/swm3/fleet/verify_lineages.py",
-   "evidence_sha": "da505dd3bd14",
+   "reason": "Records carry fingerprints of every recipient before and after the edit, of the edited line and of the editor, the loss of every judging problem and every applied rule. The reader (numpy and json only) rebuilds each worth from these rows and refuses exchanged recipients or editors, idle edits, evolved and frozen editors that acted alike, a renamed ancestor that differs, missing rows, arms, generations or numbers. Tested on made-up records with known truth: finds a planted effect of 0.02, gives a memory-only effect no editor credit, reports no effect in 18 or more of 20 null records. No lineage has been run; no recursion claim.",
+   "evidence_path": "swm/tests/swm2/fleet/test_verify.py",
+   "evidence_sha": "7c195c3db88f",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. The old recursion records will not be used: lineages run on the batched engine, whose records keep every problem of every identified recipient and the decoded, applied coefficients of every edit. The verifier rebuilds worth from those rows only, never from aggregates, and needs a changed applied update for editor credit. Not yet run."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "The batched recursion experiment stores the loss of every single judging problem of every identified recipient, the problem numbers and every applied update rule, per lineage, generation and arm. A separate reader (numpy and json only, nothing from the engine) rebuilds the worth of each editor from these rows, refuses a record when evolved and frozen editor applied the same updates, when the renamed ancestor is not identical bit by bit, or when a recipient, problem, arm or generation is missing; damaged copies of the real record are part of its run. Not executed on lineages yet; no recursion claim."
     }
    ]
   },
@@ -316,8 +323,13 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted, and the same loss of the marker existed in the new pools. Pools now store the number of different judging rows that do not occur among the learning rows; problems with fewer than 32 of 128 do not judge (near 154 of 12288, develop 166, unseen 434 of 24576). Fixtures: all copies count 0, one new row repeated counts 1. Origins are stored per problem for clustering. exam.py of the CPU path is unchanged so far.",
    "evidence_path": "swm/tests/swm2/fleet/test_engine.py",
-   "evidence_sha": "1c281300b126",
-   "earlier": []
+   "evidence_sha": "621194fefe8a",
+   "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Accepted, and the same loss of the marker existed in the new pools. Pools now store the number of different judging rows that do not occur among the learning rows; problems with fewer than 32 of 128 do not judge (near 154 of 12288, develop 166, unseen 434 of 24576). Fixtures: all copies count 0, one new row repeated counts 1. Origins are stored per problem for clustering. exam.py of the CPU path is unchanged so far."
+    }
+   ]
   }
  ],
  "compute": {
@@ -326,5 +338,5 @@
   "usd": 0
  },
  "blocker": null,
- "next_test": "Editor preparation with decaying step size and averaged weights: a first editor must match tuned AdamW and the searched rule on young and mature recipients before any lineage starts (PREREG_RECURSION amendment 5)"
+ "next_test": "Ablations (blind, guard without extra loss), then confirmation with new seeds on untouched problems; first editor must match tuned AdamW on young and mature recipients (0.831 / 0.825) before lineages"
 }

@@ -10,7 +10,7 @@ Own line, i.e. what a whole programme with one constant editor reaches at the sa
   line0         I0 edits its own line for ever                     lineS        the searched rule edits its own line
 Each descendant is frozen and edits four researchers R0 of its lineage (three young, one mature) with 32 steps; editors gone, those are judged on 512 problems of the pool
 ``unseen`` that belong to the lineage, and so are the descendants themselves as trainers of networks. Every single problem is stored, every applied rule too.
-python lineages.py NAME FAMILY FIRST_LINEAGE PREPARED_FILE ROW_LR DEEP M GENERATIONS POOL"""
+python lineages.py NAME FAMILY FIRST_LINEAGE PREPARED_FILE ROW_LR DEEP M GENERATIONS POOL [MR LINEAGES]   (the last two only for trials of the code)"""
 import hashlib
 import json
 import sys
@@ -142,4 +142,7 @@ def main(name, fam, first, prepared, lr, deep, M, gens, where):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if len(a) > 9:
+        MR, LIN = int(a[9]), int(a[10])
+        F.FAST["again"] = True
     main(a[0], a[1], int(a[2]), a[3], float(a[4]), float(a[5]), int(a[6]), int(a[7]), a[8])

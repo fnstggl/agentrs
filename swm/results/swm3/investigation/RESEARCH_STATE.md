@@ -1,6 +1,8 @@
 # State of the v2 track
 
-Updated 2026-12-27 06:55 UTC. Branch `claude/agentrs-rsi-v2`. **Research is paused: the work moves to the owner's A40 machine. Read `GPU_HANDOFF.md` first; it holds the full state, the job list, the open findings and the order of steps for the new session.** The CPU worker has stopped and changes nothing more.
+Updated 2026-12-27 08:20 UTC. Branch `claude/agentrs-rsi-v2`. The A40 worker runs the program since 07:00 UTC with a batched engine (`src/swm2/fleet`, `results/swm3/fleet/ENGINE.md`); a CPU worker does the inventor, the credit rule and memory on `claude/great-ptolemy-vzat1v` (`coordination/WORK_SPLIT.md`). Results of the A40: `results/swm3/fleet/RESULTS.md`, failures: `results/swm3/fleet/LEDGER.md`.
+
+**Newest (development):** researchers with a guarded learning signal beat the strongest searched fixed rule with every one of 64 seeds, also on unfamiliar tables and functions, and the lead disappears when they are shown another problem's training. Next: confirmation with new seeds on untouched problems, preparation of the first editor, lineages (PREREG_RECURSION, amendment 6).
 
 **Order of work (owner):** P0 nested learning loop, P1 learns from the results of its own changes, P2 transfer to unfamiliar targets, P3 frozen-ancestor experiment, then invention, reasoning, memory, scale.
 
