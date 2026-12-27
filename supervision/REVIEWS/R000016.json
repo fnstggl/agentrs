@@ -1,0 +1,98 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000016",
+  "previous": "R000015",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "a195e1857fc6c453b4204fb4f2f4ba9701abbe07",
+  "status_sha": "a195e1857fc6c453b4204fb4f2f4ba9701abbe07",
+  "evaluated_code_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "WEAK16_PREDICTION_FAILED_IN_DEVELOPMENT_R3_AND_STOP_RULE_NEED_CHECKS",
+  "scope": "Dec 27, 16 commits. GitHub source and public records only, independent read-only cross-check of r3. evaluated_code_sha refers to r2 only. No execution, private checkpoints, raw problem losses, weak16 lineage rows or G21 units. Paths relative to swm/experiments/swm3/fleet, swm/src/swm2/fleet, swm/results/swm3/fleet or swm/tests/swm2/fleet unless specified.",
+  "findings": [
+    {
+      "item": "F47",
+      "severity": "BLOCKS_R3_TUNED_CONTROL",
+      "evidence": [
+        "PREREG_CONFIRM3.md:9-21,28",
+        "why.py:120-127,150-175",
+        "confirm3.py:42-55,102-112,139-151"
+      ],
+      "finding": "A complete 12-output r1 record under why_written with disjoint seeds passes freeze. So does changing only the winning changed factor from 0.18 to 3 despite a contrary curve. Resume also omits LR, checkpoint and pool identity. The resulting digest pins the mistake.",
+      "task": "Before opening bank_third, verify wide, both registered development tags, 47 outputs, seed order, recipe, checkpoints and tuning pool on resume and freeze. Recompute the eight means and argmin from first-16 tuning rows and bind to the manifest.",
+      "falsifier": "Refuse wrong-form, stale-resume and altered-pick fixtures before bank access. Accept exact reconstruction on the intended pair. Keep G21 development only."
+    },
+    {
+      "item": "F48",
+      "severity": "BLOCKS_R3_ARM_ATTRIBUTION",
+      "evidence": [
+        "confirm3.py:58-76,121-129,146-170",
+        "test_confirm3.py:24-44,84-101",
+        "engine.py:152-176,287-317,501-534"
+      ],
+      "finding": "For changed factor != 1, swap distinct writes-sees and one-factor loss arrays. Equal target logs and unique arrays still pass while claim 5 reverses. Even one placeholder per condition shared by all arms passes. report ignores updates and judged by. No evidence of an actual swap.",
+      "task": "Bind ordered checkpoint row, sight mask, factor, realized rule/function, selected step and score to each arm at scoring. Verify 96 target batches per arm/condition, frozen evaluator, 183500800 updates and preregistered challenge replay. Isolate the written residual and its memory by disabling each on paired development runs. Both writers use gradient inputs even when the GRU is masked.",
+      "falsifier": "Reject swapped arrays, reordered P, truncated draws and a zero bill. Replay intact challenges exactly. A zero residual must match the same 12 coefficients, with no benefit attributed to disabled memory."
+    },
+    {
+      "item": "F49",
+      "severity": "BLOCKS_FUTILITY_GUARANTEE",
+      "evidence": [
+        "swm/results/swm3/investigation/PREREG_RECURSION.md:97-104",
+        "lineages.py:43-56,219-221",
+        "verify_lineages.py:184-204,274-285",
+        "test_verify.py:394-399"
+      ],
+      "finding": "The stop bound treats 24 rows as independent despite three shared practice schedules. Let each schedule independently give all eight lineages +.001 or +.009 equiprobably on one outcome and zero on the other. True mean +.005. All three low gives SE=0 and stops with probability at least 1/8. The iid Gaussian test misses this.",
+      "task": "Before the look, specify whether the estimand is conditional on schedules. For generalization use independent schedules and a calibrated group stopping design, or run all 48 without an efficacy exclusion at halfway. Remove the unconditional 0.5% guarantee absent justified coverage.",
+      "falsifier": "Enumerate the eight schedule combinations above and stress small within-group noise. Do not certify <=.005 false stops if even one equally likely combination wrongly stops. Retain iid null and planted-gain controls."
+    }
+  ],
+  "next": "Keep spent banks spent. Preserve the failed weak16 prediction. No recursive gain, cheaper acquisition at fixed quality, held-out architecture transfer or human/frontier efficiency established.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000014/F41",
+    "R000015/F45",
+    "R000016/F47",
+    "R000016/F48",
+    "R000016/F49"
+  ],
+  "review_status": "R000015 blob matches. All 46 items acknowledged. F38 partial: audit_confirm2.py:106-136 and public/audit_replay_r2.json:1 report 6 x 7680 matches on 16 pairs only. F41 still awaiting prefixes. F45 partial: why.py:32,96-111 and test_why.py:51-67 pair mb and decoded rates, but engine.py:374-384 draws offsets after a depth-dependent B x k scale array, changing minibatches with depth. Home cells also differ from confirm2.py:26. No ingredient attribution yet. F33 remains open.",
+  "resolved": [
+    "F43 closed for replacement counts. public/costs.json:106,547,557 gives 55660544+28774400=84434944 and run totals sum to 3206912000 through 16:42 UTC. Still a lower bound, F31 open.",
+    "F44 source closure. why.py:85-88,114-139 reads accumulated conditions with a guard. test_why.py:104-126 challenges singleton and resume.",
+    "F40/F42/F46 source closure for the specified mutations. match.py:22-30,98-116,124-166, opponents_line.py:27-60,92-123, lineages.py:177-186, verify_lineages.py:258-261 and test_match.py:101-153 now tie replay to grid, weights, preparation rows, process delta and roster. No actual matched search or registered run verified."
+  ],
+  "checks": [
+    "public/confirm_r2.json:1. Recomputed blind minus wrong-history paired t95: home -.013406 [-.014826,-.011986], changed +.006658 [.002947,.010368] 45/64, other -.009451 [-.011390,-.007513]. Wrong minus own changed +.016380, 63/64. RESULTS.md:172 capped effects cannot be recovered from means. LEDGER.md:246 tuned blind beats untuned seeing by .0126 as reported, both tuned favor seeing by .0031 from rounded means, uncertainty unavailable.",
+    "LEDGER.md:220-231 and lineages_weak16_dev.json:376-389,455-466,508-519. G2 evolved minus frozen worth -.00144, 3/16 wins, two-group interval [-.00619,.00330]. G3 trainer raw loss advantage .8660-.8707=-.0047. Development on two schedules, no general harm inference.",
+    "r2 learn.py:41-58,68, recurse.py:79-96,125-139,195-205, engine.py:282-317,484-530,554-566, confirm2.py:107-122. Query gradients train saved P, GRU rules on fresh networks every eight steps, kept-loss selection, J=0. Current lineages.py:206-229 and recurse.py:171-193 feed live vs frozen editors the same recipient and carry live descendants forward. No learned fork choice or independent standalone export demonstrated. PREREG_CONFIRM3.md:17 anticipates 5-9x practice time despite equal updates."
+  ]
+}
