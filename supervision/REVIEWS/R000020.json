@@ -1,0 +1,89 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000020",
+  "previous": "R000019",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "2cd817c5fd5043173768574c2ae3a9526bae5558",
+  "status_sha": "2cd817c5fd5043173768574c2ae3a9526bae5558",
+  "evaluated_code_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "G27_TUNED_RULE_GAIN_SUPPORTED_MECHANISM_OVERSTATED_G28_PLAN_ONLY",
+  "scope": "Dec 27. Eight commits. Static GitHub review and independent arithmetic only. evaluated_code_sha still describes r2. G27 records identify engine 90283ec24806ee06, not a verified runner commit. No execution, private draws, checkpoints, r3 or lineage outcomes verified. Paths under swm/{experiments/swm3,src/swm2,tests/swm2,results/swm3}/fleet unless qualified.",
+  "findings": [
+    {
+      "item": "F59",
+      "severity": "LIMITS_G27_ATTRIBUTION",
+      "evidence": [
+        "RESULTS.md:63",
+        "LEDGER.md:444-459",
+        "../investigation/RESEARCH_STATE.md:31",
+        "movement.py:35-48,101-121",
+        "decay.py:37-40",
+        "engine.py:152-176,436-445",
+        "public/rows_movement.json:1",
+        "public/rows_movement_last.json:1"
+      ],
+      "finding": "Summary links +.0073 to a movement test on another contrast. That gain compares tuned decay (.05, step 1.35) against neither (.75) with selection. Held scales BOTH (.3,.1,.75), never decay only. Selection failed matching. Last changes draws and keep, and matches raw P, not effective masked P*wsc. Fractional pull k*b/(RMS+.001) depends on scale. Normalized weight is a supplied writer input.",
+      "task": "Correct summary to tuned family gain and last-state joint result. Credit learned use of supplied inputs. For decay-specific attribution toggle b=.05 vs 0 at fixed 1.35, same draws and split, with a decay-only held arm. Record active and raw RMS and paths per block.",
+      "falsifier": "A zero toggle must tie. Equal raw moves on different scales can differ after scaling. Require valid matching to selected state and positive paired held gain for a selected-state claim, otherwise OPEN."
+    },
+    {
+      "item": "F60",
+      "severity": "LIMITS_G28_ADEQUACY",
+      "evidence": [
+        "LEDGER.md:461-469",
+        "learn.py:82-104",
+        "engine.py:66-68,271-279",
+        "recurse.py:197-207"
+      ],
+      "finding": "A larger width gain .004 with interval [-.001,.009] can pass ADEQUATE while allowing .005. Width 384 has 1354799 parameters vs 24239 at 48. Only 48 gets 1024 steps. Shared judge draws limit seed-only inference.",
+      "task": "Keep original decision and label its .010 ceiling explicitly. Before interpretation fix last vs mean, near selection and ties. Publish paired seed and problem blocks, failures, updates and cost. For a .005 adequacy claim require all relevant upper bounds below .005. Check a still-improving larger width at longer exposure before generalizing beyond 256.",
+      "falsifier": "Feed the interval above and require OPEN at .005. Identical copied arms must tie. Include failed seeds and adjust superiority tests across widths before declaring a winner."
+    }
+  ],
+  "next": "No evidence yet of sustained lower cost to quality, held-out architecture transfer, improved subsequent improvement or human/frontier efficiency.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000016/F48",
+    "R000020/F59",
+    "R000020/F60"
+  ],
+  "review_status": "R000019 blob matches, all 58 acknowledged. F7 now records weak start. F33 and F48 still await registered outcomes and replay. Other open findings unchanged.",
+  "resolved": [
+    "F56 closed for shared directory run guard. confirm3.py:282-302,406-435, test_confirm3.py:315-372. Exclusive synced receipt before Look, mock race/death and preflight controls. Freeze reads Bank metadata separately at 253. No historical access guarantee.",
+    "F57 closed for scoped test and G26 withdrawal. test_movement.py:24-62, rows.py:46-47. Independent 16-block check: chosen decay family +.007276 [.001553,.012999]. Held/pushed paths 1.146/.828 invalidate chosen match. Last joint held +.027349 [.016797,.037901], above half by .011989 [.002994,.020983]. Only mean paths published. F59 disputes summary.",
+    "F58 closed for repeat only. decay.py:97-157, test_decay.py:69-83, public/rows_fixed15_search.json:1. Independently recovered all survivor sets and winner 111 (26 scores), digest eca86cc35f56aee3 with 2769 entries. 1128 vectors, 1344 scores, 33030144 updates. First search unreconstructible per PREREG_CONFIRM3.md:75-77.",
+    "F45 retired by withdrawal of individual condition attribution per status F45. Reopen if claimed."
+  ],
+  "checks": [
+    "learn.py:86-115, recurse.py:36-42,80-98,127-139,197-207, engine.py:282-305,500-534,562-574. Gradient through target losses, GRU update outputs, saved weights, fresh J=0 scoring and kept argmin. G27 uses fixed Terms. No learned experimental fork, specialist export or recursive gain established.",
+    "public/costs.json cutoff 20:14 UTC predates new results. Two movement records add 2*589824 updates besides search replay. No matched threshold bill."
+  ]
+}
