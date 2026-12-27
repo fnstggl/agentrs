@@ -66,6 +66,23 @@ def test_the_search_finds_a_better_rule_than_it_was_given_and_repeats_itself():
     assert true(best) - 0.8 < 0.35 * (first - 0.8) and tries == 48 + 27 * 40 and np.array_equal(best, Y.climb(start, score)[0])
 
 
+def test_the_winner_follows_from_the_stored_rounds_alone():
+    """R000019/F58: a reader that knows only the losses of every round finds the same winner, and another one if the winner's losses are exchanged; the bill keeps repeated entries and scores."""
+    import rows as W
+    r, h = np.random.default_rng(2), []
+    start = [(r.normal(0, 0.3, 12), 0.3, 0.1, 0.0) for _ in range(47)]
+    start.append(start[0])                                                                   # one rule entered twice
+    best, entries = Y.climb(start, lambda x, k: [0.8 + 0.01 * float((np.asarray(v) ** 2).sum()) + e for v, e in zip(x, np.random.default_rng(k).normal(0, 0.001, len(x)))], rounds=6, history=h)
+    d = {"rounds": h[:-1], "entries": h[-1][1], "updates": 7}
+    assert W.winner(d["rounds"]) == h[-1][2] == Y.standing(d["rounds"])[0][0] and np.array_equal(d["entries"][h[-1][2]], best)
+    assert W.bill(d) == {"different rules": 48 + 5 * 40 - 1, "entries": 48 + 5 * 40, "scores given": 6 * 48, "updates": 7} and entries == 248
+    for _, now, x in d["rounds"]:
+        if h[-1][2] in now:
+            i, j = now.index(h[-1][2]), int(np.argmax(x))
+            x[i], x[j] = x[j], x[i]
+    assert W.winner(d["rounds"]) != h[-1][2]
+
+
 def test_rules_that_were_not_judged_are_not_missing_silently():
     r = np.random.default_rng(0)
     rows, near = ["AdamW", "AdamW", "searched", "searched + relative decay"], [[0.9], [0.8], [0.7], [0.6]]

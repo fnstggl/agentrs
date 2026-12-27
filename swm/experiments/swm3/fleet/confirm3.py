@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import sys
+import time
 
 import numpy as np
 from scipy import stats
@@ -217,7 +218,7 @@ def tune(fam, tag):
     from swm2.fleet import engine as F, pool as PO, records as RD, recurse as RC
     from learn import contents
     from why import rate
-    who, near = part(tag, fam, False), PO.Pool("near")
+    who, near, files = part(tag, fam, False), PO.Pool("near"), code()
     need(who["write"] == 47 and who["seeds"] == list(range(64)) and near.digest == NEAR, "not the sightless development researchers that write, or other problems")
     old = known(tag, fam)
     recognised(old)
@@ -231,7 +232,8 @@ def tune(fam, tag):
                 loss[k].append(np.concatenate([RC.evaluate(c.bind(x, F.sight([False] * len(x), c.nf, "cuda")), near, ["common"] * len(x), f"confirm3 {k}", B=TUNE, name="confirm3 tune", raw=True, grid=SETS[k])[0].flatten(1).mean(1).cpu().numpy()
                                                for x in P.split(TUNERS)]).round(6).tolist())
         print(k, dict(zip(FACTORS, np.mean(loss[k], 1).round(4).tolist())), flush=True)
-    out = plain(dict(family=fam, who=who, pool=["near", near.digest], each=TUNE, factors=FACTORS, conditions=CONDITIONS, sets=SETS, loss=loss, engine=RD.SOURCE, code=code(), known=old, contents=contents("near")))
+    out = plain(dict(family=fam, who=who, pool=["near", near.digest], each=TUNE, factors=FACTORS, conditions=CONDITIONS, sets=SETS, loss=loss, engine=RD.SOURCE, code=files, known=old, contents=contents("near")))
+    need(files == code(), "the code changed while the factors were picked")
     print(picks(out))
     RD.save(f"confirm3_factors_{fam}", dict(tuning=out, updates=F.MADE[0]))
 
@@ -274,6 +276,32 @@ def code():
     return {f: digest(os.path.join(V.HERE, f)) for f in FILES}
 
 
+TAKEN = None                                                                                 # folder of the receipts; None: beside the banks themselves
+
+
+def receipt(bank):
+    from swm2.fleet import pool as PO
+    return os.path.join(TAKEN or PO.DIR, f"{bank}.taken.json")
+
+
+def take(m):
+    """The one look at a bank, taken before the bank is loaded: a file beside the bank that is made only if it is not there, and is on the disk before anything goes on (R000019/F56). It does not
+    depend on the name of the look, on the manifest or on where results are written, so of two runs at the same time one is refused, and a run that dies later has used the bank up."""
+    p = receipt(BANK)
+    try:
+        f = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o444)
+    except FileExistsError:
+        raise Refused(f"{BANK} is spent: {open(p).read()}") from None
+    with os.fdopen(f, "w") as f:
+        json.dump({"bank": BANK, "manifest": sealed(m), "name": m["name"], "process": os.getpid(), "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, f)
+        f.flush()
+        os.fsync(f.fileno())
+    d = os.open(os.path.dirname(p), os.O_RDONLY)
+    os.fsync(d)
+    os.close(d)
+    json.dump({**V.looks(), BANK: sealed(m)}, open(os.path.join(V.MANIFESTS, "looks.json"), "w"), indent=1)
+
+
 def tracing(F, log):
     """Targets that write down what they drew: everything that decides problem, rows kept out, network, start weights and minibatches (R000013/F38)."""
     class Traced(F.Targets):
@@ -289,10 +317,10 @@ def tracing(F, log):
 class Look:
     """The arms of the look, and one judged batch at a time with everything that belongs to it."""
 
-    def __init__(self, m):
+    def __init__(self, m, checked=False):
         from swm2.fleet import banks as BK, engine as F, records as RD
         from decay import Terms
-        preflight(m)
+        checked or preflight(m)
         self.m, self.P, self.arms, fam = m, BK.Bank(BANK), {}, m["family"]
         need(plain(self.P.about) == m["bank"], "other bank than frozen")
         F.FAMILY.update({f"confirm3 {k}": v for k, v in CONDITIONS.items()})
@@ -381,8 +409,9 @@ def run(name):
     check_manifest(m)
     need(BANK not in seen, f"{BANK} is spent: it was looked at under manifest {seen.get(BANK)}")                # an interrupted look is spent too
     need(not os.path.exists(f"{RD.RUNS}/confirm_{name}.json"), "the look was already taken")
-    look, made = Look(m), F.MADE[0]
-    json.dump({**seen, BANK: sealed(m)}, open(os.path.join(V.MANIFESTS, "looks.json"), "w"), indent=1)
+    preflight(m)                                                                             # what is wrong without the bank does not use it up
+    take(m)
+    look, made = Look(m, checked=True), F.MADE[0]
     loss, bound, ids = {k: {} for k in CONDITIONS}, {k: {} for k in CONDITIONS}, None
     for k in CONDITIONS:
         for a in look.arms:
@@ -401,7 +430,7 @@ def replay(name):
     from swm2.fleet import engine as F, records as RD
     m, d = (json.load(open(p)) for p in (os.path.join(V.MANIFESTS, f"confirm_{name}.json"), f"{RD.RUNS}/confirm_{name}.json"))
     check_manifest(m)
-    need(V.looks().get(BANK) == sealed(m) == d["manifest"], "not the look that spent this bank")
+    need(os.path.exists(receipt(BANK)) and json.load(open(receipt(BANK)))["manifest"] == V.looks().get(BANK) == sealed(m) == d["manifest"], "not the look that spent this bank")
     look, made, b = Look(m), F.MADE[0], challenge(d)
     again = {k: {a: [look(k, a, i)[2] for i in b] for a in look.arms} for k in CONDITIONS}
     RD.save(f"confirm_{name}_replay", dict(record=sealed(d["bound"]), batches=b, bound=plain(again), engine=RD.SOURCE, updates=F.MADE[0] - made))

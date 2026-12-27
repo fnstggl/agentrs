@@ -311,3 +311,63 @@ def test_a_pool_is_read_and_not_believed(tmp_path, monkeypatch):
     torch.save({**d, "origin": d["origin"] + 1}, tmp_path / "near.pt")                       # not covered by the label, but by the digest of everything
     assert contents("near") != good
 
+
+def _launch(folder, runs, barrier, touched, says, die):
+    """One launch of the look in a process of its own, with a bank that only notes that it was touched."""
+    from swm2.fleet import banks as BK, records as RD
+    W.V.MANIFESTS, W.TAKEN, RD.RUNS = folder, folder, runs
+    looks = W.V.looks
+
+    def read():
+        x = looks()
+        if barrier is not None and not waited:
+            waited.append(1)
+            barrier.wait(30)                                                                 # everybody has read that the bank is free before anybody goes on
+        return x
+    waited = []
+
+    def bank(*a):
+        with touched.get_lock():
+            touched.value += 1
+        if die:
+            os._exit(9)
+        raise Touched
+    W.V.looks, BK.Bank = read, bank
+    W.preflight = lambda m: W.need(m["name"] != "bad", "refused before the bank")
+    W.check_manifest = lambda m, bank=True: None
+    try:
+        W.run(runs.split("/")[-1])
+        says.put("ran")
+    except Touched:
+        says.put("touched")
+    except W.Refused as e:
+        says.put(str(e)[:40])
+
+
+def test_of_two_launches_at_the_same_time_one_gets_the_bank_and_a_dead_one_has_used_it_up(tmp_path):
+    """R000019/F56: both have read that nothing is spent; other names, other places for results. Then: killed while it opens the bank, started again. A failed preflight uses nothing up."""
+    import multiprocessing as mp
+    ctx = mp.get_context("fork")
+    for sub in ("race", "dead"):
+        (tmp_path / sub).mkdir()
+        for n in ("a", "b", "bad"):
+            (tmp_path / sub / n).mkdir()
+            json.dump({"name": n}, open(tmp_path / sub / f"confirm_{n}.json", "w"))
+    json.dump({"bank_older": "x"}, open(tmp_path / "race" / "looks.json", "w"))
+
+    def go(sub, names, barrier=None, die=False):
+        touched, says, f = ctx.Value("i", 0), ctx.Queue(), str(tmp_path / sub)
+        ps = [ctx.Process(target=_launch, args=(f, f"{f}/{n}", barrier, touched, says, die)) for n in names]
+        [p.start() for p in ps]
+        [p.join(60) for p in ps]
+        return touched.value, sorted(says.get(timeout=5) for p in ps if p.exitcode == 0), [p.exitcode for p in ps]
+    assert go("race", ["bad"])[0] == 0 and not os.path.exists(tmp_path / "race" / f"{W.BANK}.taken.json")
+    n, said, _ = go("race", ["a", "b"], ctx.Barrier(2))
+    assert n == 1 and said[1] == "touched" and "spent" in said[0]
+    looks = json.load(open(tmp_path / "race" / "looks.json"))
+    assert set(looks) == {"bank_older", W.BANK} and looks[W.BANK] == json.load(open(tmp_path / "race" / f"{W.BANK}.taken.json"))["manifest"]
+    assert go("dead", ["a"], die=True)[0::2] == (1, [9])
+    os.remove(tmp_path / "dead" / "looks.json")                                              # even if the list in the repository were lost
+    n, said, _ = go("dead", ["b"])
+    assert n == 0 and "spent" in said[0]
+

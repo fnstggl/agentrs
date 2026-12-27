@@ -8,7 +8,7 @@ import numpy as np
 
 RUNS = os.environ.get("FLEET_RUNS", "runs")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "results", "swm3", "fleet", "public")
-NAMES = ("why", "why_varied", "why_written", "parts_48_write", "parts_48_writeblind", "inside_48_writeblind", "inside_48_writeblind_stateless", "inside_48_write", "decay", "factorial", "cells", "cells_terms", "prefixes_wide")
+NAMES = ("why", "why_varied", "why_written", "parts_48_write", "parts_48_writeblind", "inside_48_writeblind", "inside_48_writeblind_stateless", "inside_48_write", "decay", "factorial", "cells", "cells_terms", "prefixes_wide", "fixed15_search")
 ABOUT = ("tag", "tags", "practised", "seeds", "conditions", "picked", "curve", "strengths", "pick", "movement", "draws", "cells", "complete", "updates", "process", "process_updates", "replaced", "made_by", "device", "torch")
 
 
@@ -18,8 +18,26 @@ def blocks(x, n=16):
     return x.reshape(len(x), -1, n).mean(1).round(6).tolist()
 
 
+def winner(rounds, keep=8):
+    """The rule a search ends with, from the losses of every round alone (R000019/F58; written again here, not taken from decay.py): lowest sum of the distances to the mean of the round's best
+    eight, plus 0.01, over the number of rounds met plus one, among those who met more than one round."""
+    far = {}
+    for _, now, x in rounds:
+        best = sum(sorted(x)[:keep]) / keep
+        for i, v in zip(now, x):
+            far.setdefault(i, []).append(v - best)
+    return min((i for i in far if len(far[i]) > 1), key=lambda i: (sum(far[i]) + 0.01) / (len(far[i]) + 1))
+
+
+def bill(d):
+    """What a search tried and what it cost are three numbers: different rules, entries (a rule entered twice counts twice), scores given (a survivor is scored again in every round)."""
+    return {"different rules": len({tuple(v) for v in d["entries"]}), "entries": len(d["entries"]), "scores given": sum(len(x) for _, _, x in d["rounds"]), "updates": d.get("updates")}
+
+
 def small(name, d):
     out = {"about": {k: d[k] for k in ABOUT if k in d}, "reading": d.get("reading"), "unit": "mean loss relative to the start over the problems of one block; rows are researchers in the order of `seeds`, columns blocks"}
+    if name == "fixed15_search":
+        return dict(out, unit="rounds: [round, entries scored, their losses on that round's problems]", rounds=d["rounds"], entries=d["entries"], start=d["start"], winner=d["winner"], winner_rebuilt=winner(d["rounds"]), bill=bill(d))
     if name == "decay":
         out["rules"] = d["rules"]
         return dict(out, near={c: np.ravel(v["near"]).tolist() for c, v in d["loss"].items()}, blocks={c: [x and blocks([x])[0] for x in v["develop"]] for c, v in d["loss"].items()})

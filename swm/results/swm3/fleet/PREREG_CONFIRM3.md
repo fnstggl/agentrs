@@ -69,3 +69,10 @@ The sentence for every outcome is fixed in `confirm3.py`. Without claim 1 it say
 3. **`RULE15` in `confirm3.py` is now the digest of this rule** and of the number of rules tried. The bound files do not change from here on; practice of `writes, sees` runs under the same `learn.py`.
 4. **Prediction for claim 2 stays:** supported with probability 0.55.
 
+## Amendment 5 (2026-12-27 20:43 UTC, before the constant factors were picked under the final code, before any practice of this test had finished and before anything read `bank_third`): after review R000019/F56 and F58
+
+1. **One look, also for two launches at the same time.** After all checks without the bank and before the bank is loaded, `run` makes a receipt `bank_third.taken.json` beside the bank itself, exclusively and synced to disk. It does not depend on the name of the look or on where results go. Of two simultaneous launches one is refused; a launch that dies after that has used the bank up; a launch refused by the checks has not. Tested with two processes that both had read "not spent", and with one killed while it opened the bank. The replay needs the receipt of its own manifest.
+2. **What "2,769" in the manifest is:** the number of entries of all searches and grids together, repeats included; not the number of different rules and not a cost. The second search has 1,128 entries, 48 of them repeated from the grids, and gave 1,344 scores (survivors are scored again in every round).
+3. **The search is repeated with every round stored.** It is deterministic; the repetition must end with the same rule, otherwise nothing is frozen. Entries, the losses of every round and the updates are published (`public/rows_fixed15_search.json`); `rows.py` finds the winner again from the losses alone. Of the first search only the best four of every round are known (its log); its scores were not stored.
+4. `confirm3.py` and `decay.py` changed for this. The picking of the constant factors, which was running, was stopped and starts again under the final files.
+
