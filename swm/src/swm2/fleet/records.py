@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import secrets
 
 import torch
 
@@ -17,12 +18,14 @@ def source():
 
 
 SOURCE = source()
+PROCESS = secrets.token_hex(4)                                                              # names this process: several records of one process share one counter of updates
 
 
 def save(name, obj):
     os.makedirs(RUNS, exist_ok=True)
     p = os.path.join(RUNS, name + ".json")
-    json.dump(dict(obj, made_by=SOURCE, device=torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu", torch=torch.__version__), open(p + ".tmp", "w"))
+    from . import engine as F
+    json.dump(dict(obj, process=PROCESS, process_updates=F.MADE[0], made_by=SOURCE, device=torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu", torch=torch.__version__), open(p + ".tmp", "w"))
     os.replace(p + ".tmp", p)
 
 
