@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-27T08:06:31Z",
- "phase": "CPU worker: registered inventor test running; credit rule with a distributional critic under test; memory and judge registered, waiting for an independent code check; transfer to real tables being prepared",
- "last_review_id": "R000006",
- "last_review_blob": "264ea4f7d4b00e38b234f2fb01a52348c55b23ef",
- "evaluated_code_sha": "3e818d50e9c1b492d91a09b16a0729f824abe7bb",
+ "updated_utc": "2026-12-27T08:52:46Z",
+ "phase": "CPU worker: registered runs on frozen commit f756614f0: memory worlds 1001-1012, credit seeds 1-6; registered inventor arms finishing; ladder of improvers and judge on the strongest search in development; rejection of wrong priors in development",
+ "last_review_id": "R000007",
+ "last_review_blob": "de444efcde96492eb299679059444aea3e07fc9c",
+ "evaluated_code_sha": "5e5847c5b80ad411d732f6d2741e681a12c7ca4a",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -17,7 +17,10 @@
   "swm/results/swm3/investigation/PREREG_RECURSION.md",
   "swm/results/swm3/investigation/PREREG_RESEARCHER.md",
   "swm/results/swm3/investigation/PREREG_INVENTOR.md",
-  "swm/results/swm3/investigation/UPSTREAM_IMPLEMENTATIONS.md"
+  "swm/results/swm3/investigation/UPSTREAM_IMPLEMENTATIONS.md",
+  "swm/results/swm3/investigation/PREREG_CREDIT.md",
+  "swm/results/swm3/investigation/PREREG_LADDER.md",
+  "swm/results/swm3/investigation/VERIFICATION.md"
  ],
  "acknowledged": [
   {
@@ -51,9 +54,9 @@
    "review_id": "R000001",
    "item": "F3",
    "state": "IN_PROGRESS",
-   "reason": "Development, one seed. Old rule: finds the delayed value (0.093), gambles without the sign (1.148). Three risk-neutral repairs stop the gambling and lose the plan; the third refuted my explanation (optimism first). Cause found by controlled comparison: their squared-error critic is wrong by up to 1.3 where the true return is -0.16. A critic over a distribution of returns is running (full5, noclue5). No sequential claim is made.",
+   "reason": "One development seed passes both halves for the first time: loss 0.022 with the sign (privileged plan 0.022, twins reversed 100%), 0.707 without it (peeking 0.707, betting 1.15). Needed: a critic over a distribution of returns that decides, and a separate exploring head that only makes practice histories. No claim yet: seeds 1-6 with myopic, shuffled and old-rule controls are registered (PREREG_CREDIT.md) and running on frozen code.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "d359352c5b53",
+   "evidence_sha": "95303d89b441",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -113,9 +116,9 @@
    "review_id": "R000002",
    "item": "F6",
    "state": "IN_PROGRESS",
-   "reason": "Same state as F3. Seeds 1 and 2 and a registration only after one rule passes both halves of the falsifier.",
+   "reason": "Same state as F3. Registration written after both halves were passed and before any seed 1-6 of the new rule was run; claim code refuses one run under two seed numbers.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "d359352c5b53",
+   "evidence_sha": "95303d89b441",
    "earlier": [
     {
      "state": "OPEN",
@@ -167,7 +170,7 @@
    "state": "ADDRESSED",
    "reason": "Inventor comparison is exactly the registered one (F18). New: records of one claim must come from one code version; behavioural gates in gates.py; test_defects.py maps all 20 deliberate defects of the directive to tests that refuse them.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "61a19597548f",
+   "evidence_sha": "00f3627d7f4f",
    "earlier": [
     {
      "state": "OPEN",
@@ -309,7 +312,7 @@
    "state": "ADDRESSED",
    "reason": "Superseded by the stricter criterion of R000006/F17: equal memory, and recipients that really came out different.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "61a19597548f",
+   "evidence_sha": "00f3627d7f4f",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -349,7 +352,7 @@
    "state": "ADDRESSED",
    "reason": "Worth is computed from three identified recipients per kind, paired with the same recipients at the start; stored averages must agree with them. Records now hold recipient and result fingerprints, size of the change and loss of every improvement. Your fixture (only averages improved) and a swapped recipient are rejected; a masked edit is a valid null and earns no credit. Replaces the comparison of logged actions of F15. The A40 worker's recorder needs the same fields; told in PROPOSALS.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "61a19597548f",
+   "evidence_sha": "00f3627d7f4f",
    "earlier": []
   },
   {
@@ -358,7 +361,7 @@
    "state": "ADDRESSED",
    "reason": "Correct: my cap was one-sided in the wrong way. Enforced now per family: 6 turns, 8 validations, 64 problems, 95% to 100% of the inventor's evaluations, no problem bank twice across seeds or families. Your three falsifiers are tests; complete pairs reproduce the direct mean. Handover text corrected to 0.75 (two-family mean). Export is strict JSON with failure flags and all per-problem scores. Repaired before any confirmatory result was read. Greedy screening is a separate claim.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "61a19597548f",
+   "evidence_sha": "00f3627d7f4f",
    "earlier": []
   },
   {
@@ -369,6 +372,33 @@
    "evidence_path": "swm/tests/swm2/investigation/test_episodes.py",
    "evidence_sha": "c946ba011abd",
    "earlier": []
+  },
+  {
+   "review_id": "R000007",
+   "item": "F20",
+   "state": "OPEN",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: units are training seeds or worlds, never rates or copies; the claim code refuses one run or one world under two numbers (tests).",
+   "evidence_path": null,
+   "evidence_sha": null,
+   "earlier": []
+  },
+  {
+   "review_id": "R000007",
+   "item": "F21",
+   "state": "OPEN",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: registered runs start from an exported commit (freeze.sh) and claims refuse mixed code versions, other examination keys, missing arms and arms that solved different problems. Real-table scores of crossing.py now need at least 128 different rows not met while learning.",
+   "evidence_path": null,
+   "evidence_sha": null,
+   "earlier": []
+  },
+  {
+   "review_id": "R000007",
+   "item": "F22",
+   "state": "OPEN",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. No editor credit is claimed here. The new improver lineages (climbing.py) change what is searched with, not weights; their records keep the tools after every stage and all candidates looked at.",
+   "evidence_path": null,
+   "evidence_sha": null,
+   "earlier": []
   }
  ],
  "compute": {
@@ -377,5 +407,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "inventor seeds 1-4 (running); twins full5/noclue5 (running); remembering 1001-1012 and building 1-6 on frozen code after the check; crossing.adequacy, crossing.run"
+ "next_test": "remembering 1001-1012 and twins 1-6 (running, frozen); climbing.1 then registration; building.second.*.0; doubting.0; crossing.run.0"
 }
