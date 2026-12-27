@@ -11,14 +11,15 @@ import time
 import numpy as np
 import torch
 
-from prepare import START, Bench, world
+from prepare import Bench, editor, world
 from swm2.fleet import engine as F, pool as PO, records as RD, recurse as RC
 from swm2.investigation import rule as R, sources as S
 
 if __name__ == "__main__":
     fam, prepared, lr, deep, M = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4]), int(sys.argv[5])
-    F.FAST["on"], t0, r = True, time.time(), S.rng("opponents line", fam)
-    c, pool = F.Controller(48, lr=START), PO.Pool("practice")
+    F.FAST.update(on=True, unroll=8)
+    t0, r = time.time(), S.rng("opponents line", fam)
+    c, pool = editor(), PO.Pool("practice")
     d, info = RD.load(prepared), json.load(open(f"{RD.RUNS}/{prepared}.json"))
     if min(s for _, s in info["rows"]) < 100 or d["a"] != info["planned"]:
         raise SystemExit("only finished development improvers")

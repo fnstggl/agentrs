@@ -30,3 +30,11 @@
 ## G5. The first design could have called harm, or mere practice, recursive improvement (2026-12-27)
 
 Found before any lineage was run, by the supervisor (R000007/F22) and by an independent read-only audit: (1) "evolved beats frozen" would have been SUPPORTED while every edit harmed the line, if the evolved editor only harmed less; (2) I1 and I2 have practised longer than I0, so a better editor through ordinary practice would have looked like self-improvement; (3) the reader accepted the same file six times, files of different settings and identical recipients with different losses. Repairs: the arm ``practised`` (same number of steps under a fixed rule), the claims "live edit against no edit" and "I3 against I0", a fixed order of conclusions, fingerprints of everything written per tensor, and a registered set of exactly 48 lineages with problems of their own (`verify_lineages.py`, `banks.py`).
+
+## G6. Editors compromise between recipients they cannot tell apart in time (2026-12-27)
+
+- **Seen (runs c50 and c100 with the cleaner signal of G4, 16 seeds per step size, 16 sets of recipients):** mature recipients improve (0.810 -> 0.807), untrained ones get worse (0.821 -> 0.829 to 0.842), with half of the practice on editing and also with all of it.
+- **Interference from training networks:** refuted by c100 (editing only, same pattern).
+- **Practised for 16 steps, tested for 32:** refuted; the pattern is there at 16 steps too (`editcheck.py`).
+- **A compromise:** supported. On new tasks of the practised kind, gains by age of the recipient (practice steps it had): 0 steps -0.004 to 0.000, 16 steps -0.001 to +0.002, 64 steps +0.005 to +0.009, 256 steps +0.004 to +0.007 (`deepcheck.py`, 8 seeds per step size; single cells are within noise, the order is the same for all four step sizes). Three quarters of the practice recipients are not untrained, and the step sizes written for untrained and mature recipients differ by less than 5%.
+- **Structural reason:** before the first step an editor saw only the schedule, so the first 8 steps, half of a practised edit, had to suit every recipient. The size of the recipient's weights is known without any training and tells the two apart. Editors now see it from the start (`Controller.early`); researchers in the confirmation do not. Decided by run d50.

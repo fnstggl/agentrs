@@ -25,7 +25,7 @@ import time
 import numpy as np
 import torch
 
-from prepare import ALONG, FEW, GUARD, START, olds, world
+from prepare import ALONG, FEW, GUARD, START, editor, olds, world
 from swm2.fleet import banks as BK, engine as F, pool as PO, records as RD, recurse as RC
 from swm2.investigation import rule as R, supervision as SV
 
@@ -118,9 +118,10 @@ class Improving:
 
 class Experiment:
     def __init__(self, fam, first, prepared, lr, deep, M, where, judge_now=True):
-        self.t0, F.FAST["on"] = time.time(), True
+        self.t0 = time.time()
+        F.FAST.update(on=True, unroll=8)
         self.fam, self.first, self.deep, self.M = fam, first, deep, M
-        self.practice, self.bank, self.C = PO.Pool("practice"), BK.Bank(where), F.Controller(48, lr=START)
+        self.practice, self.bank, self.C = PO.Pool("practice"), BK.Bank(where), editor()
         d, info = RD.load(prepared), json.load(open(f"{RD.RUNS}/{prepared}.json"))
         use = [i for i, (l, s) in enumerate(info["rows"]) if abs(l - lr) < 1e-9 and first <= s - info.get("shift", 0) < first + LIN]
         if len(use) != LIN or d["a"] != info["planned"] or first + LIN > self.bank.units:
@@ -131,7 +132,7 @@ class Experiment:
         self.imp, self.nA = Improving(first, fam, self.practice, self.bank, judge_now), len(ARMS)
         self.lin = [l for l in range(LIN) for _ in ARMS]
         self.z = torch.stack([self.rule[FIXED[a]] if a in FIXED else torch.full((12,), float("nan")) for _ in range(LIN) for a in ARMS]).cuda()
-        self.about = {"family": fam, "lineages": list(range(first, first + LIN)), "arms": ARMS, "M": M, "MR": MR, "deep": deep, "guard": GUARD, "recipient_B": FEW, "start": START, "along": ALONG, "prepared": prepared,
+        self.about = {"family": fam, "lineages": list(range(first, first + LIN)), "arms": ARMS, "M": M, "MR": MR, "deep": deep, "guard": GUARD, "recipient_B": FEW, "start": START, "along": ALONG, "early": True, "prepared": prepared,
                       "prepared_digest": hashlib.sha256(d["mean"].numpy().tobytes()).hexdigest()[:16], "lr": lr, "pool": [where, self.bank.full], "plan": self.bank.about["plan"], "grid": BK.GRID, "rules": {k: prints(v[None])[0] for k, v in self.rule.items()}, "source": RD.SOURCE}
 
     def at(self, a):

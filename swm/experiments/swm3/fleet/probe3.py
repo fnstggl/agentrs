@@ -6,14 +6,14 @@ import sys
 import numpy as np
 from scipy import stats
 
-from prepare import START, Bench
+from prepare import Bench, editor
 from probe import nothing, other
 from swm2.fleet import engine as F, pool as PO, records as RD
 
 if __name__ == "__main__":
     fam, name, F.FAST["on"] = sys.argv[1], sys.argv[2], True
     d, j = RD.load(f"prepare_{name}"), json.load(open(f"{RD.RUNS}/prepare_{name}.json"))
-    th, c, b = d["P" if sys.argv[3:] == ["last"] else "mean"].cuda(), F.Controller(j["width"], lr=START), Bench(fam, PO.Pool("practice"), PO.Pool("develop"))
+    th, c, b = d["P" if sys.argv[3:] == ["last"] else "mean"].cuda(), editor(j["width"]), Bench(fam, PO.Pool("practice"), PO.Pool("develop"))
 
     def who_of(how):
         def f(lo, hi):

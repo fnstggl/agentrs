@@ -18,7 +18,7 @@ ROSTER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".
 NEED = ("live", "frozen0", "renamed0", "practised", "live_mem", "frozen0_mem", "adamw", "searched", "line0", "lineS")
 FIXED = {"adamw": "adamw", "searched": "searched", "lineS": "searched"}
 MARGIN, UNITS, GROUPS, BANK, EACH = 0.005, 48, 6, "bank_lineage", 480
-MANIFEST = ("family", "arms", "M", "MR", "deep", "guard", "recipient_B", "start", "along", "prepared", "prepared_digest", "lr", "pool", "plan", "grid", "rules", "source", "generations")
+MANIFEST = ("family", "arms", "M", "MR", "deep", "guard", "recipient_B", "start", "along", "early", "prepared", "prepared_digest", "lr", "pool", "plan", "grid", "rules", "source", "generations")
 
 
 class Refused(RuntimeError):

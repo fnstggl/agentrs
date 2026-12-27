@@ -28,6 +28,12 @@ FEW = 8                                                                         
 ALONG = 10.0                                                                                 # weight of the losses along an edit in the lesson of an editor: inverse-variance weight measured with gradsize.py (agreement of two tasks 0.148 along, 0.038 at the end)
 
 
+def editor(width=48):
+    """Editors see the size of a recipient's weights before their first step: otherwise the first 8 steps of an edit, a quarter of the tested length, are written blindly and must suit
+    untrained and mature recipients alike (ledger G6)."""
+    return F.Controller(width, lr=START, early=True)
+
+
 def world(fam, **k):
     return RC.World(**{**dict(family=fam, guard=GUARD, sub_B=FEW, along=ALONG), **k})
 
@@ -86,9 +92,10 @@ def networks(who, n, dev, fam):
 
 if __name__ == "__main__":
     name, fam, width, deep, T, lrs = sys.argv[1], sys.argv[2], int(sys.argv[3]), float(sys.argv[4]), int(sys.argv[5]), [float(x) for x in sys.argv[6].split(",")]
-    F.FAST["on"], t0, rows = True, time.time(), 64
+    F.FAST.update(on=True, unroll=8)
+    t0, rows = time.time(), 64
     seeds = rows // len(lrs)                                                                 # 16, 32 or 64 seeds per step size: every group meets all sets of recipients equally often
-    c, pool, dev = F.Controller(width, lr=START), PO.Pool("practice"), PO.Pool("near")
+    c, pool, dev = editor(width), PO.Pool("practice"), PO.Pool("near")
     sub = []
     for w in (24, 48):
         g = RD.load(f"grown_{fam}_{w}")
@@ -99,7 +106,7 @@ if __name__ == "__main__":
         th = RD.load(sys.argv[8])["mean"].cuda()
     bench = Bench(fam, pool, dev)
     q = RC.Pupils(c, th, [("prepare", s) for _, s in lab], world(fam, deep=deep), pool, T, sub)
-    out = {"rows": lab, "deep": deep, "width": width, "family": fam, "planned": T, "before": bench.before.tolist(), "start": START, "along": ALONG, "guard": GUARD, "recipient_B": FEW, "marks": {}}
+    out = {"rows": lab, "deep": deep, "width": width, "family": fam, "planned": T, "before": bench.before.tolist(), "start": START, "along": ALONG, "early": True, "guard": GUARD, "recipient_B": FEW, "marks": {}}
 
     mean = {"P": th.clone()}
 
