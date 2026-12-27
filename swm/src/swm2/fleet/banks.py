@@ -20,10 +20,11 @@ from . import pool as PO
 GRID = [(l, t) for l in (1, 2, 3) for t in (32, 64)]
 SETS = len(GRID)
 EACH = 80 * SETS
-UNITS = {"bank_confirm": 64, "bank_lineage": 48, "bank_trial": 16, "bank_second": 64, "bank_weak": 48}                           # bank_trial: from the development split, to try the machinery and nothing else
+UNITS = {"bank_confirm": 64, "bank_lineage": 48, "bank_trial": 16, "bank_second": 64, "bank_weak": 48, "bank_third": 64}                           # bank_trial: from the development split, to try the machinery and nothing else
 PO.KIND.update({"bank_confirm": dict(split="held", part=1, fams=E.HELD_FAM, count=35840), "bank_lineage": dict(split="held", part=1, fams=E.HELD_FAM, count=26624),
                 "bank_trial": dict(split="held", part=0, fams=E.HELD_FAM, count=9216),
                 "bank_second": dict(split="held", part=1, fams=E.HELD_FAM, count=35840),      # the second registered look at researchers
+                "bank_third": dict(split="held", part=1, fams=E.HELD_FAM, count=35840),       # the third: researchers that write their own update function
                 "bank_weak": dict(split="held", part=1, fams=E.HELD_FAM, count=26624)})       # registered lineages from weak ancestors
 
 

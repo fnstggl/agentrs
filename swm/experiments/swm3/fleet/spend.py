@@ -5,6 +5,8 @@ step size picked wrong for half of the recipients would make every other way loo
  steps x problems     8x32, 16x16, 32x8 (as so far), 64x4, 128x2
  shorter lessons      practice networks of half and of a quarter of the usual length, more of them
  the same again       only 4 or 8 different draws of problems, met in turn (less noise between steps, less variety)
+ losses on the way    the lesson is not only the independent loss at the end of a training, but also w times the mean logarithm of the losses on kept rows at every checkpoint, which are
+                      measured anyway (the recipient sees them). Judging is unchanged
 Rule, fixed before the run: ROOM if a way beats 32x8 by at least 0.005 with a simultaneous interval (Bonferroni over all other ways) above 0, for young or for mature recipients.
 Development.                                     python spend.py FAMILY young|mature"""
 import json
@@ -18,7 +20,8 @@ from scipy import stats
 G, PARTS, LRS, BASE, ROOM = 16, 2, (1e-3, 3e-3, 5e-3, 1e-2, 2e-2, 4e-2), "32 x 8", 0.005     # 32 recipients, 16 at a time
 WAYS = {"8 x 32": dict(M=8, B=32), "16 x 16": dict(M=16, B=16), BASE: dict(M=32, B=8), "64 x 4": dict(M=64, B=4), "128 x 2": dict(M=128, B=2),
         "half length, 32 x 13": dict(M=32, B=13, part=2), "quarter length, 32 x 18": dict(M=32, B=18, part=4), "half length, 64 x 6": dict(M=64, B=6, part=2),
-        "4 draws in turn": dict(M=32, B=8, period=4), "8 draws in turn": dict(M=32, B=8, period=8)}
+        "4 draws in turn": dict(M=32, B=8, period=4), "8 draws in turn": dict(M=32, B=8, period=8),
+        "losses on the way, w = 0.3": dict(M=32, B=8, way=0.3), "losses on the way, w = 1": dict(M=32, B=8, way=1.0), "losses on the way, w = 3": dict(M=32, B=8, way=3.0)}
 
 
 def folds(L):
@@ -58,6 +61,14 @@ if __name__ == "__main__":
 
         def slope(self, P, which, t):
             return super().slope(P, which, t % self.period if self.period else t)
+
+    class OnTheWay(F.Guard):
+        """The guard, and in the same teaching term ``w`` times the mean log of the kept loss relative to the start, over all checkpoints."""
+        w = 0.0
+
+        def loss(self, K):
+            k = torch.stack([torch.where(torch.isfinite(x), x, x.detach() * 0 + K[0].detach()) for x in K[1:]])
+            return super().loss(K) + self.w * torch.log(k.clamp(min=1e-6) / K[0].detach()).clamp(-5, 5).mean(0)
     fam, age, t0 = sys.argv[1], sys.argv[2], time.time()
     F.FAST.update(on=True, unroll=8, again=True)
     W = F.FAMILY[fam]
@@ -73,6 +84,9 @@ if __name__ == "__main__":
         w = WAYS[way]
         q = Turn(c, th, who, world(fam if "part" not in w else f"{fam} / {w['part']}", B=w["B"], sub_B=w["B"]), pool, w["M"], tag="spend")
         q.period = w.get("period", 0)
+        if "way" in w:
+            q.guard = OnTheWay(*q.w.guard)
+            q.guard.w = w["way"]
         P = torch.nan_to_num(RC.course(F.fixed(R.inverse(lr=lr, wd=1e-4).cuda()), q, w["M"])["P"])
         cost[way] = cost.get(way, 0) + q.targets
         return np.nan_to_num(RC.evaluate(c.bind(P), near, who, fam, 4, 64, name="spend").mean(1).cpu().numpy(), nan=9.0)
