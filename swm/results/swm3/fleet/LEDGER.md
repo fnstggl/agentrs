@@ -147,25 +147,27 @@ Reading: with one recipient per step the lessons of two steps agree at 0.148, so
 
 The guard caps the meta-gradient that one network may send back, in units of the mean loss of its row. An editing lesson averages over several recipients above that mean. With Q recipients in one graph every network's gradient was therefore Q times smaller and the cap Q times looser; computed one recipient at a time it was not. `World.slice` claimed "the same lesson (tested)"; the test had no guard. On two editors with the guard of all runs the two ways differed by 1.2% and 10.6% at one step and not at all at another, where nothing reached the cap.
 
-- **Concerned:** the preparations q8 (cap 8 times looser in the last evaluation of an edit) and q4l32 (4 times). Their own marks stand, for editors made that way. A preparation with the corrected unit is a slightly different recipe; the final one is made and judged with it.
+- **Concerned:** the preparations q8 (8 recipients) and q4l32 (4). Their own marks stand, for editors made that way. A preparation with the corrected unit is a different recipe; the final one is made and judged with it.
 - **Not concerned:** everything with one recipient per step (h50, w50, weak ancestors, pilot, rehearsal), training of researchers, every judgement (the guard is never used in judging). Lineages and the rule search computed one recipient at a time.
-- **Corrected** in `Guard.of`: the cap means the same for one recipient and for eight, together or in slices. The test now runs with a cap that is reached; it fails without the correction and passes with it.
+- **Corrected in two steps, the first of which was not enough.** The cap sits at two places of an editing lesson: at the networks of the last evaluation, and at the rules the editor writes for each recipient. The first correction (`Guard.of`, 14:06 UTC) reached only the first place, and these preparations take no lesson from the last evaluation (`end = 0`), so it changed nothing for them. The second (`Pupils.B`, 15:27 UTC) reaches the other. Measured on q8's own setting: with one recipient the gradient at the rules is up to 0.73 for an untrained editor, above the cap of 0.3; with eight it arrived as at most 0.23, so there the cap never worked. The test now has a case for each place in which the cap is reached; both fail without their correction.
 - **How it was found:** `combine.py` separates the lessons of single practice problems and refuses to start unless their mean is the usual lesson. It made the same mistake in the other direction.
 
 ## G16. Longer practice edits did not help; one generation from a weak ancestor, and then nothing (2026-12-27, development)
 
 **Preparation.** q4l32 (16 editors, 4 recipients per step, practice edits of 32 steps as in the test, 256 steps): medians 0.8241 for untrained and 0.8075 for mature recipients, against 0.8213 and 0.807 of AdamW tuned per age and 0.8194 and 0.8062 of q8 (8 recipients, 16 steps). It misses the starting condition. Number of recipients, length and number of editors differ at once, so this does not say which of them did it. Both were made with the looser cap of G15.
 
-**First half of the positive control** (weak_a, 8 lineages from ancestors whose starting rule is five times too slow, 64 steps per generation, one recipient per lesson; the second half is running, nothing here is a conclusion):
+**Positive control** (weak_a, weak_b: 16 lineages from ancestors whose starting rule takes steps five times smaller than usual, 64 steps per generation, one recipient per lesson, bank_trial, development):
 
-| Contrast (worth as improver) | Mean [95%], 8 lineages | better |
+| Contrast (worth as improver) | Mean [95%], 16 lineages | better |
 |---|---|---|
-| I3 against I0 | +0.0101 [0.0080, 0.0122] | 8 |
-| first generation: edit against no edit | +0.0100 [0.0084, 0.0117] | 8 |
-| generations 2 and 3: edit against no edit | +0.0000 [-0.0011, +0.0012] | 3 |
-| evolved against frozen editor | -0.0010 [-0.0036, +0.0017] | 3 |
-| evolved against equally practised editor | -0.0000 [-0.0027, +0.0026] | 5 |
+| I3 against I0 | +0.0088 [0.0067, 0.0108] | 15 |
+| first generation: edit against no edit | +0.0095 [0.0084, 0.0106] | 16 |
+| generations 2 and 3: edit against no edit | -0.0004 [-0.0014, +0.0007] | 7 |
+| evolved against frozen editor, generations 2 and 3 | -0.0012 [-0.0025, +0.0002] | 5 |
+| the same, generation 2 / generation 3 | -0.0000 [-0.0021, +0.0021] / -0.0023 [-0.0042, -0.0003] | 8 / 3 |
+| evolved against equally practised editor | -0.0001 [-0.0016, +0.0015] | 10 |
+| evolved against frozen, descendants as trainers of networks | +0.0034 [0.0001, 0.0068] | 12 |
 
-The weak ancestor makes itself 0.010 better in one generation, and that better editor does not make the next improver better than the weak one does. **The control has not shown that the test can detect recursion.** Improvement of the first generation is not recursion.
+The weak ancestor makes itself 0.009 better in one generation, and that better editor does not make the next improver better than the weak one does; in generation 3 it does it slightly worse (one of many contrasts, not corrected for their number). **The control has not shown that the test can detect recursion.** Improvement of the first generation is not recursion. These are also the paired contrasts of generations 2 and 3 against the frozen and the practised editor that R000011/F33 asked for: 48 lineages would resolve about 0.0008.
 
 **Competing explanations.** (a) The job is saturated: 64 steps bring any improver to the same worth (0.031), whoever edits, so the quality of the editor cannot show. (b) Being a better editor of researchers does not carry over to editing improvers. (c) The gain is one number, the step size, and is used up at once. `saturation.py` separates them: the same improvers edited for 4, 8, 16, 32 and 64 steps by the weak ancestor, its first descendant, prepared editors and AdamW with four step sizes. (a) predicts gaps at short lengths that close at 64; (b) predicts no gap between ancestor and descendant at any length.

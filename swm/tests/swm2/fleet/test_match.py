@@ -48,3 +48,22 @@ def test_the_editors_of_a_search():
                 A.rows(bad, 0.01)
     with pytest.raises(A.Mismatch, match="does not say"):
         A.recipe({k: v for k, v in prep().items() if k != "each"}, 0.01, 64, 0.5, "e")
+
+
+def test_a_registered_bank_never_borrows_rules():
+    def store(**files):
+        def load(n):
+            if n not in files:
+                raise FileNotFoundError(n)
+            return files[n]
+        return load
+    old = dict(adamw=[5.0], searched=[6.0])
+    own = store(**{A.name(WANT): search(WANT), "opponents_line_wide": old})
+    assert A.rules_for(own, WANT, "bank_lineage") == ({"adamw": [0.0], "searched": [1.0]}, search(WANT), True)
+    none = store(opponents_line_wide=old)
+    assert A.rules_for(none, WANT, "bank_trial") == ({"adamw": [5.0], "searched": [6.0]}, old, False)      # and the record says so
+    for bank in ("bank_lineage", "bank_weak"):
+        with pytest.raises(A.Mismatch, match="no search"):
+            A.rules_for(none, WANT, bank)
+    with pytest.raises(A.Mismatch, match="another recipe"):                                   # a file under the right name with other contents
+        A.rules_for(store(**{A.name(WANT): search(A.recipe(prep(each=1), 0.01, 64, 0.5, "e"))}), WANT, "bank_trial")

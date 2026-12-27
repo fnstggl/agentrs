@@ -16,7 +16,7 @@ def recipe(info, lr, M, deep, engine):
     lost = [k for k in KEYS if k not in info]
     if lost:
         raise Mismatch(f"the preparation does not say its {lost}")
-    return json.loads(json.dumps({**{k: info[k] for k in KEYS}, "lr": lr, "M": M, "deep": deep, "engine": engine}))
+    return json.loads(json.dumps({**{k: info[k] for k in KEYS}, "broad": info.get("broad", ()), "lr": lr, "M": M, "deep": deep, "engine": engine}))
 
 
 def name(r):
@@ -37,6 +37,18 @@ def rows(infos, lr):
     if len(seeds) < DISTINCT:
         raise Mismatch(f"{len(seeds)} different development editors, {DISTINCT} needed")
     return out[:DISTINCT]
+
+
+def rules_for(load, want, where):
+    """(rules, whole search, made for this recipe?). A registered bank gets the rules searched for exactly its recipe or none; a trial may borrow those of the family and says so."""
+    try:
+        s = load(name(want))
+    except FileNotFoundError:
+        if where != "bank_trial":
+            raise Mismatch("no search for fixed rules was made for this recipe: " + json.dumps(want)) from None
+        s = load(f"opponents_line_{want['family']}")
+        return {k: s[k] for k in ("adamw", "searched")}, s, False
+    return fits(s, want), s, True
 
 
 def fits(search, want):

@@ -43,6 +43,7 @@ def world(fam, **k):
 
 
 SETS = 16
+BROAD = ((8, 4), (8, 16), (16, 2), (16, 8), (32, 2), (32, 8), (64, 2), (64, 4))             # kinds of practice edits (steps, problems per step); mean product 128, as 16 steps with 8
 
 
 def recipients(fam, untrained=0.25):
@@ -114,9 +115,10 @@ if __name__ == "__main__":
     sys.argv = [x for x in sys.argv if "=" not in x]
     end, share, curved = opt.pop("end", 1.0), opt.pop("untrained", 0.25), opt.pop("curved", 0.0)
     write, each, length = bool(opt.pop("write", 0)), int(opt.pop("each", 1)), int(opt.pop("length", 16))
+    broad = BROAD if opt.pop("broad", 0) else ()
     assert not opt, opt
     name, fam, width, deep, T, lrs = sys.argv[1], sys.argv[2], int(sys.argv[3]), float(sys.argv[4]), int(sys.argv[5]), [float(x) for x in sys.argv[6].split(",")]
-    F.FAST.update(on=True, unroll=8, again=write or each > 1 or length > 16)                 # again: half the memory, the same numbers
+    F.FAST.update(on=True, unroll=8, again=write or each > 1 or length > 16 or bool(broad))                 # again: half the memory, the same numbers
     t0, rows = time.time(), 64 // each
     seeds = rows // len(lrs)                                                                 # 16, 32 or 64 seeds per step size: every group meets all sets of recipients equally often
     c, pool, dev = editor(width, write), PO.Pool("practice"), PO.Pool("near")
@@ -126,8 +128,8 @@ if __name__ == "__main__":
     if len(sys.argv) > 8:
         th = RD.load(sys.argv[8])["mean"].cuda()
     bench = Bench(fam, pool, dev)
-    q = RC.Pupils(c, th, [("prepare", s) for _, s in lab], world(fam, deep=deep, end=end, curved=curved, sub_Q=each, sub_steps=length), pool, T, sub)
-    out = {"rows": lab, "deep": deep, "width": width, "family": fam, "planned": T, "before": bench.before.tolist(), "start": START, "along": ALONG, "end": end, "untrained": share, "curved": curved, "write": write, "each": each, "length": length, "early": True, "guard": GUARD, "recipient_B": FEW, "marks": {}}
+    q = RC.Pupils(c, th, [("prepare", s) for _, s in lab], world(fam, deep=deep, end=end, curved=curved, sub_Q=each, sub_steps=length, broad=broad), pool, T, sub)
+    out = {"rows": lab, "deep": deep, "width": width, "family": fam, "planned": T, "before": bench.before.tolist(), "start": START, "along": ALONG, "end": end, "untrained": share, "curved": curved, "write": write, "each": each, "length": length, "broad": broad, "early": True, "guard": GUARD, "recipient_B": FEW, "marks": {}}
 
     mean = {"P": th.clone()}
 

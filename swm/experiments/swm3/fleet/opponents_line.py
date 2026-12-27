@@ -48,7 +48,7 @@ if __name__ == "__main__":
         pair = [(k, i) for k in who for i in which]
         for lo in range(0, len(pair), 80):
             p = pair[lo:lo + 80]
-            q = RC.Pupils(c, imp[[i for _, i in p]], [("line", i) for _, i in p], world(fam, deep=deep, end=info["end"], curved=info["curved"], sub_Q=info["each"], sub_steps=info["length"], slice=1), pool, M, sub, tag="opponents line")
+            q = RC.Pupils(c, imp[[i for _, i in p]], [("line", i) for _, i in p], world(fam, deep=deep, end=info["end"], curved=info["curved"], sub_Q=info["each"], sub_steps=info["length"], broad=tuple(map(tuple, info.get("broad", ()))), slice=1), pool, M, sub, tag="opponents line")
             was = bench.practice + bench.judging[0]
             D = RC.course(F.fixed(torch.as_tensor(np.stack([Z[k] for k, _ in p]), dtype=torch.float32, device="cuda")), q, M)["P"]
             y = bench(lambda a, b: c.bind(torch.nan_to_num(D[a:b])), len(p), sets=[i % 16 for _, i in p])

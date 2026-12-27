@@ -27,6 +27,7 @@ import time
 import numpy as np
 import torch
 
+import match as MA
 from prepare import ALONG, FEW, GUARD, START, editor, olds, recipients, world
 from swm2.fleet import banks as BK, engine as F, pool as PO, records as RD, recurse as RC
 from swm2.investigation import rule as R, supervision as SV
@@ -115,7 +116,7 @@ def content(x):
 def source():
     """Engine and every script a lineage depends on."""
     here = os.path.dirname(os.path.abspath(__file__))
-    return hashlib.sha256("".join([RD.SOURCE] + [hashlib.sha256(open(os.path.join(here, f), "rb").read()).hexdigest() for f in ("lineages.py", "prepare.py")]).encode()).hexdigest()[:16]
+    return hashlib.sha256("".join([RD.SOURCE] + [hashlib.sha256(open(os.path.join(here, f), "rb").read()).hexdigest() for f in ("lineages.py", "prepare.py", "match.py")]).encode()).hexdigest()[:16]
 
 
 def judge(c, th, streams, pool, fam, name):
@@ -165,17 +166,18 @@ class Experiment:
         self.practice, self.bank, self.C = PO.Pool("practice"), BK.Bank(where), editor()
         d, info = RD.load(prepared), json.load(open(f"{RD.RUNS}/{prepared}.json"))
         use = [i for i, (l, s) in enumerate(info["rows"]) if abs(l - lr) < 1e-9 and first <= s - info.get("shift", 0) < first + LIN]
-        self.lesson = {k: info[k] for k in ("end", "along", "untrained", "curved", "each", "length")}                    # as in the preparation of these very editors
+        self.lesson = {k: info[k] for k in ("end", "along", "untrained", "curved", "each", "length")} | {"broad": [tuple(x) for x in info.get("broad", ())]}                    # as in the preparation of these very editors
         if info["along"] != ALONG or len(use) != LIN or d["a"] != info["planned"] or first + LIN > self.bank.units:
             raise RuntimeError(f"{len(use)} prepared editors for {LIN} lineages, {d['a']} of {info['planned']} steps, bank for {self.bank.units}")
-        self.I0, o = d["P"][use].cuda(), RD.load(f"opponents_line_{fam}")
-        self.rule = {k: torch.tensor(o[k], dtype=torch.float32) for k in ("adamw", "searched")}
+        self.want = MA.recipe(info, lr, M, deep, RD.SOURCE)
+        self.I0, (rules, o, own) = d["P"][use].cuda(), MA.rules_for(RD.load, self.want, where)        # R000013/F40: rules searched for this recipe, not for the family
+        self.rule = {k: torch.tensor(x, dtype=torch.float32) for k, x in rules.items()}
         self.sub = recipients(fam, self.lesson["untrained"])
         self.imp, self.nA = Improving(first, fam, self.practice, self.bank, where), len(ARMS)
         self.lin = [l for l in range(LIN) for _ in ARMS]
         self.z = torch.stack([self.rule[FIXED[a]] if a in FIXED else torch.full((12,), float("nan")) for _ in range(LIN) for a in ARMS]).cuda()
         self.about = {"family": fam, "lineages": list(range(first, first + LIN)), "arms": ARMS, "M": M, "MR": MR, "deep": deep, "guard": GUARD, "recipient_B": FEW, "start": START, **self.lesson, "early": True, "prepared": prepared,
-                      "prepared_digest": hashlib.sha256(d["P"].cpu().numpy().tobytes()).hexdigest()[:16], "lr": lr, "pool": [where, self.bank.full], "plan": self.bank.about["plan"], "grid": BK.GRID, "rules": {k: prints(v[None])[0] for k, v in self.rule.items()}, "source": source(), "judged_updates": [F.updates(T) for _, T in BK.GRID],
+                      "prepared_digest": hashlib.sha256(d["P"].cpu().numpy().tobytes()).hexdigest()[:16], "lr": lr, "pool": [where, self.bank.full], "plan": self.bank.about["plan"], "grid": BK.GRID, "rules_for_this_recipe": own, "recipe": MA.name(self.want), "rules": {k: prints(v[None])[0] for k, v in self.rule.items()}, "source": source(), "judged_updates": [F.updates(T) for _, T in BK.GRID],
                       "prepared_updates": info["target_steps"] / len(info["rows"]), "inputs": inputs(self.practice, self.sub), "draws": content([names(where, f) for f in range(0, self.bank.units, LIN)]), "prepared_total": info["total_updates"], "searched_updates": o["target_steps"]}
 
     def at(self, a):
@@ -207,7 +209,7 @@ class Experiment:
             h = torch.zeros(len(lin), *S["mem"].shape[1:], device="cuda")
             h[at("live_mem")], h[at("frozen0_mem")] = S["mem"], S["mem"]
             given = [x if ARMS[i % self.nA].endswith("_mem") else "none" for i, x in enumerate(prints(h))]
-        q = RC.Pupils(C, P, [(*self.imp.who["edits"][l], g) for l in lin], world(self.fam, deep=self.deep, end=self.lesson["end"], curved=self.lesson["curved"], sub_Q=self.lesson["each"], sub_steps=self.lesson["length"], slice=1), self.practice, self.M, self.sub, tag=f"{self.imp.who['schedules'][0]} {g}")
+        q = RC.Pupils(C, P, [(*self.imp.who["edits"][l], g) for l in lin], world(self.fam, deep=self.deep, end=self.lesson["end"], curved=self.lesson["curved"], sub_Q=self.lesson["each"], sub_steps=self.lesson["length"], broad=tuple(self.lesson["broad"]), slice=1), self.practice, self.M, self.sub, tag=f"{self.imp.who['schedules'][0]} {g}")
         t = Trace(len(lin))
         s = RC.course(Mixed(C, E, self.z), q, self.M, after=t, state=None if h is None else dict(a=0, P=q.init(1), m=P * 0, v=P * 0, old=None, L=None, l0=None, h=h, loss=[], rules=[]))
         D, who = s["P"], prints(E)

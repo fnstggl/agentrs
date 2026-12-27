@@ -46,6 +46,7 @@ class World:
     sub_Q: int = 1                   # recipients per editor and step
     slice: int = 0                   # recipients per editor computed at once, to save memory; the lesson is the same (tested, also where the guard bites). 0: all
     sub_B: int = 0                   # problems per practice step of a recipient; 0 = B
+    broad: tuple = ()                # ((length, problems per step), ..): every editing step draws one kind of edit, the same for all rows; empty: always (sub_steps, sub_B). Judged alike in any case
     along: float = 0.0               # weight of the pupil's losses along the edit in the lesson of an editor, see Pupils.grad
     end: float = 1.0                 # weight of the final loss in the lesson of an editor (its value is reported in any case); 0: no graph through the final evaluation
     curved: float = 0.0              # > 0: the lesson of an editor contains the curvature of its pupil's losses (Curved), with this finite step in the norm of a pupil's weights; 0: first order
@@ -53,7 +54,7 @@ class World:
 
 
 class Pupils:
-    cut, B = None, 1
+    cut, B = None, 1                                                                         # B: how many of these rows one row above averages, as Targets.B; read by the guard only
 
     def __init__(self, ctl, theta, streams, world, pool, T, sub=None, tag="practice", sees=None):
         """``sub``: list of (Controller, tensor [K, N]) researchers to practise on; the step names the kind for all rows, the stream of a row names which one."""
@@ -102,20 +103,21 @@ class Pupils:
         c, P = self.sub[int(S.rng("fleet sub kind", self.tag, *k).integers(len(self.sub)))]
         who_ = [(*s, j) for s in self._s(*k) for j in part]
         pick = torch.as_tensor([int(S.rng("fleet sub", *s).integers(len(P))) for s in who_], device=P.device)
-        p = Pupils(c, P[pick], who_, dataclasses.replace(w, deep=0.0, B=w.sub_B or w.B), self.pool, w.sub_steps, tag="sub")
-        p.lesson = self.lesson
-        out, _, _ = edit(who, p, w.sub_steps, w.edit_J, graph)
+        steps, few = w.broad[int(S.rng("fleet broad", self.tag, *k).integers(len(w.broad)))] if w.broad else (w.sub_steps, w.sub_B or w.B)
+        p = Pupils(c, P[pick], who_, dataclasses.replace(w, deep=0.0, B=few), self.pool, steps, tag="sub")
+        p.lesson, p.B = self.lesson, len(part)                                               # B: the guard on the rules for one recipient counts how many the lesson averages (G15)
+        out, _, _ = edit(who, p, steps, w.edit_J, graph)
+        usual, p.w = (p.w, p.guard), dataclasses.replace(p.w, B=w.sub_B or w.B)              # judged in the usual portions, whatever the edit had
         with torch.no_grad():
             q0 = p.value(p.start, "after", B=w.judge_B)
         teach = graph and w.end > 0
         F.FAST["again"] = F.FAST["again"] or teach                                           # several graphs are alive at once from here on: keep only the states between chunks (value() resets it)
-        usual = p.guard
-        if usual and len(part) > 1:                                                          # for the networks of the last evaluation only: the edit's own lessons are per recipient, also when
+        if p.guard and len(part) > 1:                                                          # for the networks of the last evaluation only: the edit's own lessons are per recipient, also when
             p.guard = F.Guard(*w.guard, of=len(part))                                        # they are computed again on the way back (Curved)
         with torch.set_grad_enabled(teach):
             r = F.outcome(p.value(out if teach else out.detach(), "after", B=w.judge_B) / q0).reshape(self.G, -1).mean(1)
             r = r if w.end == 1.0 else r.detach() + w.end * (r - r.detach())
-        p.guard = usual
+        p.w, p.guard = usual                                                                 # its own again: lessons may be computed once more on the way back
         with torch.set_grad_enabled(graph):
             if p.path:
                 r = r + w.along * (torch.stack(p.path).mean(0) / q0).reshape(self.G, -1).mean(1)

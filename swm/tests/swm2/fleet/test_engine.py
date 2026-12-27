@@ -432,6 +432,24 @@ def test_a_curved_lesson_is_the_true_slope_and_a_first_order_one_is_not():
     assert qe.targets == qf.targets == qf.spent and qe.spent > 1.5 * qe.targets                 # the lesson costs more and says so
 
 
+def test_broad_practice_draws_kinds_of_edits_and_nothing_else(monkeypatch):
+    """World.broad with one kind is the usual lesson with that length and number; with several, steps differ in length and noise, all rows of a step share the kind, and the bill is right."""
+    c, pool = F.Controller(8, device="cpu", dtype=f64), PO.Pool("practice", "cpu", f64)
+    th, sub = c.fresh(("a", 0), ("a", 1)), [(c, c.fresh(*[("s", i) for i in range(3)]))]
+    ask = lambda **k: RC.Pupils(c, th, [("broad", 0), ("broad", 1)], RC.World(**{**dict(family="short", B=2, deep=1.0, sub_steps=16, judge_B=4, sub_B=2, along=1.0, guard=(0.3, 0.1)), **k}), pool, 1, sub)
+    for one, usual in ((dict(broad=((8, 2),)), dict(sub_steps=8)), (dict(broad=((16, 2),), sub_Q=2, slice=1), dict(sub_Q=2))):
+        a, b = ask(**one), ask(**usual)
+        (la, ga), (lb, gb) = a.slope(th, 0, 0), b.slope(th, 0, 0)
+        assert torch.equal(la, lb) and torch.allclose(ga, gb, rtol=1e-9, atol=1e-14) and a.spent == b.spent and float(ga.abs().max()) > 0
+    seen, real = [], RC.edit
+    monkeypatch.setattr(RC, "edit", lambda who, p, M, *a, **k: (seen.append((M, p.w.B)), real(who, p, M, *a, **k))[1])
+    kinds, q, made = ((8, 1), (8, 4), (16, 2)), None, F.MADE[0]
+    q = ask(broad=kinds)
+    for t in range(8):
+        q.slope(th, 0, t)
+    assert set(seen) == set(kinds) and len(seen) == 8 and q.spent == F.MADE[0] - made
+
+
 def test_every_bill_is_the_number_of_updates_made():
     """R000010/F31: practice, lessons with curvature and judging against one counter that sits where updates happen."""
     c, pool = F.Controller(8, device="cpu", dtype=f64), PO.Pool("practice", "cpu", f64)
@@ -444,10 +462,11 @@ def test_every_bill_is_the_number_of_updates_made():
     assert bill[0] == F.MADE[0] - a > 0
 
 
-@pytest.mark.parametrize("guard", [(), (2e-3, 0.1)])
-def test_a_lesson_from_several_recipients_is_the_mean_of_the_single_lessons(monkeypatch, guard):
+@pytest.mark.parametrize("guard,end,along", [((), 1.0, 2.0), ((2e-3, 0.1), 1.0, 2.0), ((0.1, 0.1), 0.0, 40.0)])
+def test_a_lesson_from_several_recipients_is_the_mean_of_the_single_lessons(monkeypatch, guard, end, along):
     """World.sub_Q: value and gradient of an editing step on three recipients against three steps on one each, with the same recipients, practice and problems;
-    also with a guard whose limit is reached (its unit once depended on the number of recipients, ledger G15)."""
+    also with a guard whose limit is reached (its unit once depended on the number of recipients, ledger G15): on networks of the last evaluation (end = 1) and on the rules for each
+    recipient, which is all that is left with end = 0."""
     import builtins
 
     class Only(int):
@@ -458,7 +477,7 @@ def test_a_lesson_from_several_recipients_is_the_mean_of_the_single_lessons(monk
     th, sub = c.fresh(("a", 0), ("a", 1)), [(c, c.fresh(*[("s", i) for i in builtins.range(5)]))]
 
     def lesson(Q, limited=True):
-        q = RC.Pupils(c, th, [("several", 0), ("several", 1)], RC.World(family="short", B=2, deep=1.0, sub_steps=16, judge_B=2, sub_B=2, along=2.0, sub_Q=Q, guard=guard if limited else ()), pool, 1, sub)
+        q = RC.Pupils(c, th, [("several", 0), ("several", 1)], RC.World(family="short", B=2, deep=1.0, sub_steps=16, judge_B=2, sub_B=2, along=along, end=end, sub_Q=Q, guard=guard if limited else ()), pool, 1, sub)
         x = th.clone().requires_grad_(True)
         with torch.enable_grad():
             l = q.value(x, 0, 0)
@@ -473,7 +492,13 @@ def test_a_lesson_from_several_recipients_is_the_mean_of_the_single_lessons(monk
     assert torch.allclose(l, sum(o[0] for o in one) / 3, rtol=1e-10) and torch.allclose(g, sum(o[1] for o in one) / 3, rtol=1e-8, atol=1e-12)
     assert spent == sum(o[2] for o in one)
     assert not guard or float((g - lesson(3, False)[1]).norm() / g.norm()) > 0.05              # the limit was reached
+    if end == 0.0:                                                                           # and at the rules for each recipient, not only inside its lessons
+        large, real = [], F.Guard.hook
+        monkeypatch.setattr(F.Guard, "hook", lambda self, B, what="", limit=None: (lambda f: lambda x: (large.append(what == "rules" and x.shape[0] == 6 and float(x.flatten(1).norm(dim=1).max()) * 3 > limit), f(x))[1])(real(self, B, what, limit)))
+        lesson(3)
+        monkeypatch.setattr(F.Guard, "hook", real)
+        assert any(large)
     for n in (1, 2):                                                                         # in slices: the same lesson and the same bill
-        q = RC.Pupils(c, th, [("several", 0), ("several", 1)], RC.World(family="short", B=2, deep=1.0, sub_steps=16, judge_B=2, sub_B=2, along=2.0, sub_Q=3, slice=n, guard=guard), pool, 1, sub)
+        q = RC.Pupils(c, th, [("several", 0), ("several", 1)], RC.World(family="short", B=2, deep=1.0, sub_steps=16, judge_B=2, sub_B=2, along=along, end=end, sub_Q=3, slice=n, guard=guard), pool, 1, sub)
         a, b = q.slope(th, 0, 0)
         assert torch.allclose(a, l, rtol=1e-10) and torch.allclose(b, g, rtol=1e-8, atol=1e-12) and q.spent == spent
