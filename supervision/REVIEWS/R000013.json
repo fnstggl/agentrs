@@ -1,0 +1,98 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000013",
+  "previous": "R000012",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
+  "status_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
+  "evaluated_code_sha": "527171e5a4dbcf3a3654285faedc71ca4402f05b",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "DEVELOPMENT_GATE_MET_R2_FROZEN_COST_UNDERCOUNT",
+  "scope": "Dec 27, 11 commits. Static source review, separate read-only confirmation check and public paired arithmetic. No execution, private weights, bank access or runtime verification. evaluated_code_sha is still r1 per status. Paths relative to swm/experiments/swm3/fleet, results under swm/results/swm3/fleet.",
+  "findings": [
+    {
+      "item": "F38",
+      "severity": "BLOCKS_INDEPENDENT_R2_VERIFICATION",
+      "evidence": [
+        "confirm2.py:44-66,99-122",
+        "confirm.py:96-102",
+        "learn.py:43-58",
+        "manifests/confirm_r2.json:80-82,160-162,398-404",
+        "swm/tests/swm2/fleet/test_confirm2.py:24-45,52-57"
+      ],
+      "finding": "Copy all changed losses and grid into other in a changed-only positive fixture. IDs and flags stay valid, both now pass. Even absent updates pass. A pre-freeze permutation of P also evades seed checks. Training engine b80987371c386ed7 differs from judging 6686d63cb0b7f960. No evidence of substitution.",
+      "task": "Preserve the frozen analysis and single look. Independently audit existing records with exact training/scoring SHAs, ordered seed-to-weight and practice evidence, condition and arm draw traces, output digests and counts. Label missing evidence unavailable. Instrument future freezes at production.",
+      "falsifier": "Reject copied conditions, swapped seeds and skipped grid work in the audit. Require within-condition paired draws and 64×80×14×sum(T+16) over 18 settings = 183500800 judging updates. Never reopen a spent bank."
+    },
+    {
+      "item": "F39",
+      "severity": "BLOCKS_ALL_IN_COST",
+      "evidence": [
+        "costs.py:14-15,25-47",
+        "prepare.py:145-147",
+        "costs.json:47-72",
+        "public/prepare_{h50,w50,q8}.json:1"
+      ],
+      "finding": "F31 residual. Legacy target_steps drops recorded total_updates minus target_steps of 125042688 h50, 83099648 w50 and 71860224 q8. That is 280002560 omitted bench updates across just three named preparations. None has process metadata. 1354452992 is partial even for counted records.",
+      "task": "Use reconciled total_updates for legacy preparations, retaining training and bench subtotals. Deduplicate by attempt and charge process residual once. Separate missing records from measured zero and publish per-run reconciliation.",
+      "falsifier": "These three must sum to 757989376 including bench. Reject a dropped bench or duplicated cumulative snapshot. Moving a preparation onto a roster changes rejection attribution only."
+    },
+    {
+      "item": "F40",
+      "severity": "BLOCKS_MATCHED_SEARCH_CLAIM",
+      "evidence": [
+        "swm/results/swm3/investigation/PREREG_RECURSION.md:94-95",
+        "opponents_line.py:23-28,43,64-74",
+        "lineages.py:166-179,210",
+        "prepare.py:120-125"
+      ],
+      "finding": "Amendment 12 requires matched recipients per lesson and length. Runner loads opponents by family alone. An old Q=1 search can supply both rules for Q=8 without refusal. Search also indexes 0..15 but q8 has only eight editors per rate.",
+      "task": "Bind the search receipt to the actual development preparation, lesson settings, M, deep, code and rule outputs. Check recipe compatibility before roster and sufficient distinct development rows before search. Keep development and registered seeds separate.",
+      "falsifier": "A stale Q=1 receipt, changed length or eight-row input must stop before expensive work. Require all 240 candidate-editor pairs on the matched 16-row development design and reconcile costs."
+    }
+  ],
+  "next": "Keep q8 developmental under its original guard. Repeat the starting check on fresh editors with corrected clipping. No lineage, sustained cost saving, cross-architecture transfer or human/frontier efficiency established.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000013/F39",
+    "R000013/F40"
+  ],
+  "review_status": "R000012 blob matches. All 37 dispositions present. F28/F31 still open per F39, F33 lacks G2/G3 paired sensitivity, F21/F23 retain historical limits. Other pending IDs retained. Status predates r2 and still points to 527171e5a.",
+  "resolved": [
+    "F35 source closure only. lineages.py:41-50,133-148,210,243-249,265-279 and prepare.py:61-69 separate trial, weak and confirmation keys and caches. swm/tests/swm2/fleet/test_lineages.py:171-189 covers collisions. Actual draws unverified.",
+    "F36 source closure only. lineages.py:53-64,177-179,270-272 and verify_lineages.py:23,198-204 bind loaded tensors and ordered recipients. test_lineages.py:192-212 challenges changed values and order. No registered replay yet.",
+    "F37 closed. LEDGER.md:97-105,134-136 corrects the units and withdraws mature harm. RESULTS.md:138 distinguishes activity from benefit."
+  ],
+  "checks": [
+    "LEDGER.md:140-152, public/prepare_q8.json:1, prepare.py:134-138. Matching eight sets per editor by (e+2j)%16 gives young/mature median .81945/.80616 vs matched AdamW .821097/.807125. Mean gains .001044 and .000840, both nominal intervals include zero. Two distinct set bundles. Guard correction in swm/src/swm2/fleet/recurse.py:112-118, engine.py:449-463 and test_engine.py:460-479 postdates q8.",
+    "learn_wide_48_conf2{,blind}.json:1, learn.py:23-30,45-58. Equal step-zero curves. At 256 last weights, blind minus observing over 64 seeds on common develop problems .003977 [.003083,.004871], 56 wins, near .004823 [.003919,.005727]. Neither is the shifted r2 test.",
+    "swm/src/swm2/fleet/recurse.py:93-96,125-137,169-190,194-211 and engine.py:237-257,282-317,487-526,554-566 connect observations, masked recurrent rules, target updates, kept checkpoint, query gradients and fresh evaluation. J=0. No adaptive fork or standalone export shown. combine.py:39-48,60-82 is a fixed aggregation comparison."
+  ]
+}
