@@ -1,0 +1,104 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000018",
+  "previous": "R000017",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "fd5d93d41eee0f2b57817651db4b9111396bff55",
+  "status_sha": "fd5d93d41eee0f2b57817651db4b9111396bff55",
+  "evaluated_code_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "R3_PREFLIGHT_OPEN_G24_STRONGER_FIXED_CONTROL_G23_LINEAR_READOUT_ONLY",
+  "scope": "Dec 27, seven commits. Static GitHub review and independent arithmetic only. evaluated_code_sha covers r2 only. No execution, private checkpoints or G19/G23/G24 unit rows available here. Paths under swm/{experiments/swm3,src/swm2,tests/swm2,results/swm3}/fleet unless qualified.",
+  "findings": [
+    {
+      "item": "F53",
+      "severity": "BLOCKS_R3_PROVENANCE",
+      "evidence": [
+        "PREREG_CONFIRM3.md:9,51",
+        "confirm3.py:50-57,110-126,168-190,232-243,267-275",
+        "confirm.py:96-102",
+        "pool.py:60-61,81-92",
+        "banks.py:81-90"
+      ],
+      "finding": "Only tuning.family is constrained to wide. Three varied training records with matching recipe, counts and seeds can pass with a wide tuner. part drops j.family. Pool trusts the stored digest and excludes novel from it although novel selects eligible problems. Freeze constructs Bank before checking tuning and run loads it before checking checkpoints. No evidence of actual substitution.",
+      "task": "Preflight before Bank in freeze/run. Require wide for the manifest and every training record, bind practice inputs and training source, recompute near tensor digest and eligibility from loaded data. Check frozen parts first.",
+      "falsifier": "With Bank replaced by a failing sentinel, reject varied arms plus wide tuner, altered near tensor with original digest, stale eligibility and a post-freeze checkpoint swap before touching Bank. An intact development fixture must reach it."
+    },
+    {
+      "item": "F54",
+      "severity": "BLOCKS_DECAY_ATTRIBUTION",
+      "evidence": [
+        "LEDGER.md:328-345",
+        "RESULTS.md:63,69",
+        "decay.py:26-38,63-79,127-142",
+        "engine.py:164-176",
+        "test_decay.py:43-52"
+      ],
+      "finding": "The winning .8359 adds gradient AND relative decay. Relative alone .8401 vs .8413 recovers .0012/.0164 (7%), combined .0054 (33%). No gradient-only arm. Preserve OPEN. The 12-number lead .0020 [-.0049,.0089] establishes neither superiority nor equivalence.",
+      "task": "Add a matched gradient x relative-decay factorial including a=.6,b=0 at identical base and realized rate. Select on near, compare conditional effects on fresh paired blocks. Bind draw IDs across imported arms and publish per-seed block means, picks and costs including interruptions. Freeze the stronger comparator before bank access or restrict r3 to its named controls.",
+      "falsifier": "Base and decay-only .840, gradient-only and both .825, writer .820 gives +.005 above half and current DECAY EXPLAINS IT despite zero incremental decay. Require zero conditional effect and reject permuted problem IDs."
+    },
+    {
+      "item": "F55",
+      "severity": "LIMITS_G23_MECHANISM",
+      "evidence": [
+        "LEDGER.md:312-326",
+        "inside.py:55-69,98-118",
+        "engine.py:152-158",
+        "test_inside.py:14-32"
+      ],
+      "finding": "The linear replacement calls the original nonlinear writer and returns its new memory. A linear coefficient on s can retain an arbitrary nonlinear history. The exact fixture has zero memory coefficient. Rounded table reproduces 73.1% and 55.8% retained, conditional on this path. Cutting memory in the original is a different contrast.",
+      "task": "Call these linear readouts. Refit both variants without s and run with no writer call or memory update. Keep other controller outputs fixed by design, retain failed seeds and publish paired block contrasts to half-worth.",
+      "falsifier": "Use a nonlinear state write and next-step output equal to s. Current fit can be exact. The stateless replacement must lose that signal and be invariant to poisoning the original writer. Require lower bound above half for a majority-retention claim."
+    }
+  ],
+  "next": "No sustained lower all-in cost to fixed quality, held-out architecture generality, recursion or human/frontier comparison established.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000014/F41",
+    "R000015/F45",
+    "R000016/F47",
+    "R000016/F48",
+    "R000017/F50",
+    "R000018/F53",
+    "R000018/F54",
+    "R000018/F55"
+  ],
+  "review_status": "R000017 blob matches, all 52 acknowledged. F47/F50 partial: learn.py:63-65 and test_confirm3.py:169-185,200-218 cover step/order and stale metadata, F53 remains. F48 awaits real replay and paired ablations. F41: prefixes.py:56-81 and LEDGER.md:220-229 withdraw saturation correctly (64-step interval exceeds ±.0025), paired rows missing. F33/F45 remain open. Other pending evidence unchanged.",
+  "resolved": [
+    "F51 closed for instrumentation only. confirm3.py:103-107,290-348,374-382 traces full z, projected residual and movement, selection and replay bill 45875200. test_confirm3.py:221-249 targets equal-loss mutation. Projections do not uniquely identify movement or rate.",
+    "F52 closed for decision rule. cells.py:19-34,42-49 and test_cells.py:20-30 pair seeds and test the -.005 lower bound. Wide negative stays OPEN. No outcome verified."
+  ],
+  "checks": [
+    "learn.py:47-53,75, recurse.py:80-98,127-139,171-213, engine.py:282-317,490-535,562-574. Differentiable target losses train P. Evaluation resets fresh weights, carries GRU state across chunks and picks minimum kept loss with J=0. No learned fork choice or standalone child export demonstrated.",
+    "public/confirm_r2.json:1 recomputed home searched minus sees .011575 (64/64), changed blind minus sees .023038 (60/64). G24 uses other problems. Home grid alone 260*2*64*384=9584640 updates. records.py:27-45 can retain saved counters, not unsaved OOM work. No cost-to-quality inference.",
+    "Independent read-only verifier concurred on G24 confounding. PREREG_RECURSION.md:114-116 changes experiment order. No registered lineage results in delta."
+  ]
+}
