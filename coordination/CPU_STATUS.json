@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-27T14:46:13Z",
+ "updated_utc": "2026-12-27T15:29:29Z",
  "phase": "memory family decided (5 of 8 claims supported: as good as exhaustive search with 14 times fewer candidates, not better than it, no lead with few rows); registered runs: ladder, prior rejection, self-editing, transfer, credit; purchases of information frozen and queued; development: operations made by the learner itself",
  "last_review_id": "R000013",
  "last_review_blob": "12b6555050bfd5fb6b53aca3e71bbce705b9732e",
- "evaluated_code_sha": "8e46bb76ed6a04f539acf42a10ffe8771953a4d6",
+ "evaluated_code_sha": "69471879512a034754798e21c35082ed1179d83b",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -178,7 +178,7 @@
    "state": "ADDRESSED",
    "reason": "Decided on registered records (seeds 1 to 4): the inventor beats random programs (+0.869 [0.820, 0.918]) and loses to greedy screening (-0.703 [-0.855, -0.550]); public/claims.json and public/inventor.jsonl hold unit values, digests and settings. Records of one claim must come from one code version; test_defects.py maps all 20 deliberate defects of the directive to tests that refuse them.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "5eabb25b4fe3",
+   "evidence_sha": "51f7545cd718",
    "earlier": [
     {
      "state": "OPEN",
@@ -324,7 +324,7 @@
    "state": "ADDRESSED",
    "reason": "Superseded by the stricter criterion of R000006/F17: equal memory, and recipients that really came out different.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "5eabb25b4fe3",
+   "evidence_sha": "51f7545cd718",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -368,7 +368,7 @@
    "state": "ADDRESSED",
    "reason": "Worth is computed from three identified recipients per kind, paired with the same recipients at the start; stored averages must agree with them. Records now hold recipient and result fingerprints, size of the change and loss of every improvement. Your fixture (only averages improved) and a swapped recipient are rejected; a masked edit is a valid null and earns no credit. Replaces the comparison of logged actions of F15. The A40 worker's recorder needs the same fields; told in PROPOSALS.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "5eabb25b4fe3",
+   "evidence_sha": "51f7545cd718",
    "earlier": [
     {
      "reason": "Worth is computed from three identified recipients per kind, paired with the same recipients at the start; stored averages must agree with them. Records now hold recipient and result fingerprints, size of the change and loss of every improvement. Your fixture (only averages improved) and a swapped recipient are rejected; a masked edit is a valid null and earns no credit. Replaces the comparison of logged actions of F15. The A40 worker's recorder needs the same fields; told in PROPOSALS.",
@@ -382,7 +382,7 @@
    "state": "ADDRESSED",
    "reason": "Enforced per family: 6 turns, 8 validations, 64 problems, 95% to 100% of the inventor's evaluations, no problem bank twice across seeds or families; your three falsifiers are tests. Decided after the repair: +0.869 [0.820, 0.918] over random programs, two families averaged, 4 seeds. Greedy screening is a separate claim and beats the inventor by 0.703.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "5eabb25b4fe3",
+   "evidence_sha": "51f7545cd718",
    "earlier": [
     {
      "reason": "Correct: my cap was one-sided in the wrong way. Enforced now per family: 6 turns, 8 validations, 64 problems, 95% to 100% of the inventor's evaluations, no problem bank twice across seeds or families. Your three falsifiers are tests; complete pairs reproduce the direct mean. Handover text corrected to 0.75 (two-family mean). Export is strict JSON with failure flags and all per-problem scores. Repaired before any confirmatory result was read. Greedy screening is a separate claim.",
@@ -545,7 +545,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: development and confirmation draw from streams keyed by world or by salt, in every registration of ours. Found and stated in the new one (PREREG_BUY.md): two kinds of exam problems draw from the same real tables as in development, so raw rows can come back; the other two are generated anew.",
    "evidence_path": "swm/results/swm3/investigation/PREREG_BUY.md",
-   "evidence_sha": "e2afc9e1ca17",
+   "evidence_sha": "20ce58c3cdde",
    "earlier": []
   },
   {
@@ -554,7 +554,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. Policies that buy information read measured outcome tables from disk and recorded no digest. Every record now carries digests of practice and exam tables; claims refuse runs with different inputs. Test: a changed digest gives CONTAMINATED.",
    "evidence_path": "swm/src/swm2/investigation/evidence.py",
-   "evidence_sha": "f4031fa852b0",
+   "evidence_sha": "6b520cc99750",
    "earlier": []
   },
   {
@@ -572,7 +572,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found two gaps, both before any confirmatory run. Records of purchased information now carry a digest of the trained weights and the training counts; one policy or one set of results under two names is refused there and for self-made operations. Tests: copied weights, short training and copied arms give CONTAMINATED.",
    "evidence_path": "swm/src/swm2/investigation/evidence.py",
-   "evidence_sha": "f4031fa852b0",
+   "evidence_sha": "6b520cc99750",
    "earlier": []
   },
   {
