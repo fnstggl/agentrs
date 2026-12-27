@@ -6,3 +6,6 @@
 - 01:48: `ml.py`: real training of small networks as a world; agreement with reference SGD, momentum and AdamW within 1e-6.
 - 01:50: `targets.py`, `improve.py`: practice learners whose rules are programs, and the improver whose own rules are programs.
 - 01:55: headroom of the practice learners measured; runaway paths found and repaired (failure ledger).
+- 02:00-02:45: first cycle rebuilt from its records and its old code run on small cases (A0.*): no credit at 1, 9, 10 runs confirmed; revision harmed every held-out law on average (-0.08) and more at 16-32 runs; 14 of 60 improver edits changed nothing; text windows occurred in training and test (7 %), now removed.
+- 02:45-03:05: supervisor, broken implementations, tests. Rules and margins of the 18 conclusions written. Confirmation plan: 24 kinds of mechanisms, 7 real data/architecture pairs and 3 improver targets nobody has looked at; the worlds are drawn after the freeze.
+- 03:00: added baselines without learned features (`fixed.py`), update rules found by E8 in real training (`rules.py`), surprise with only 2 or 4 experiments (`E3.surprise_few`).

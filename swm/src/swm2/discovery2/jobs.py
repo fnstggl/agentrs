@@ -16,7 +16,7 @@ def e1(add):
         add(f"E1.long.eng_{tag}", "fix.measure", m, dict(tag=tag, engineered=True), needs=built, reads=sets, prio=1, **kw)
     arms = {"old": dict(how="old", K=(4, 8), T_query=24, horizon=24), "credit": dict(how="strata", K=(4, 8), T_query=24, horizon=24), "runs": dict(how="strata", K=(1, 16), T_query=24, horizon=24),
             "full": dict(how="strata", K=(1, 16), T_query=None, horizon=36)}
-    for s in (0, 1):
+    for s in (0, 1, 2):
         for a, k in arms.items():
             t = f"E1.{a}.s{s}"
             add(f"E1.train.{a}.s{s}", "fix.train", m, dict(k, tag=t, seed=s, steps=1500), needs=("E1.build.train16",), reads=("h_train16.pkl",), writes=(f"N_{t}.pkl",), category="training", prio=2 + s, mem=3.5, experiment="E1", split="train")
@@ -410,3 +410,75 @@ def define(add):
     _define7(add)
     e1c(add)
     e10(add)
+
+
+def e7b(add):
+    """Rules found by E8 in real training, with every rule's step sizes tuned on the same practice problems."""
+    J = tuple(f"E8.trial.{a}.training.{q}" for a in ("improver", "uniform") for q in range(4))
+    m = MLM + ("targets", "rules")
+    P = {"train": [(f"race_tr{c}", (f"tr{2 * c}", f"tr{2 * c + 1}")) for c in range(4)], "dev": [(f"race_dv{c}", (f"dv{2 * c}", f"dv{2 * c + 1}")) for c in range(4)]}
+    for k, v in P.items():
+        for n, p in v:
+            add(f"E7.race.{n[5:]}", "rules.race", m, dict(name=n, problems=p, jobs=J), needs=J + tuple(f"E7.problems.{k}.{x[2:]}" for x in p), reads=tuple(f"e7_{x}.pkl" for x in p), writes=(f"e7_{n}.pkl",), category="real training", split=k, experiment="E7", prio=9, mem=1)
+    a, b = tuple(n for n, _ in P["train"]), tuple(n for n, _ in P["dev"])
+    add("E7.league.dev", "rules.league", m, dict(train=a, test=b), needs=tuple(f"E7.race.{x[5:]}" for x in a + b), reads=tuple(f"e7_{x}.pkl" for x in a + b), experiment="E7", prio=9, mem=1, split="dev")
+
+
+_define8 = define
+
+
+def define(add):
+    _define8(add)
+    e7b(add)
+
+
+def e4b(add):
+    """Strong fixed baselines for "more knowledge from the same observations": hand-written terms with trained weighing, random terms with trained weighing."""
+    m = GEN + ("nets", "fixed")
+    for s in (0, 1, 2):
+        for k, st in (("hand", 1500), ("frozen", 1500)):
+            t = f"E4.{k}.s{s}"
+            add(f"E4.train.{k}.s{s}", "fixed.fit", m, dict(tag=t, cfg=dict(kind=k), steps=st, seed=s), needs=("G.build.train", "G.build.dev"), reads=("g_train.pkl",), writes=(f"P_{t}.pkl",), category="training", split="train", experiment="E4", prio=6 + s, mem=2)
+            add(f"E4.test.{k}.s{s}", "fixed.measure", m, dict(tag=t, sets=("fresh", "dev")), needs=(f"E4.train.{k}.s{s}", "G.build.fresh", "G.build.dev"), reads=("g_fresh.pkl", "g_dev.pkl", f"P_{t}.pkl"), experiment="E4", prio=6 + s, mem=2, split="dev")
+
+
+_define9 = define
+
+
+def define(add):
+    _define9(add)
+    e4b(add)
+
+
+def e3b(add):
+    """How little evidence is enough for a transferable idea: the first world gives 2 or 4 experiments instead of 12."""
+    for n in (2, 4):
+        for f in ("longecho", "switchyard", "tripwire"):
+            for p in range(8):
+                add(f"E3.surprise_few.{n}.{f}.{p}", "lives.surprise", LIFE, dict(tag="base", family=f, pair=p, net=NET, runs=n), needs=("E4.train.basis.s0",), reads=(f"P_{NET}.pkl",), experiment="E3", prio=7, mem=1, split="dev")
+
+
+_define10 = define
+
+
+def define(add):
+    _define10(add)
+    e3b(add)
+
+
+def traces(add):
+    m = LIFE + ("learner", "probe", "policy", "ml", "transfer", "rules", "trace")
+    for f, s, i in (("longecho", "surprise", 12000), ("tripwire", "surprise", 12000), ("switchyard", "surprise", 12000), ("rootfinder", "dev", 12000)):
+        add(f"TRACE.physical.{f}", "trace.physical", m, dict(split=s, family=f, first=i), needs=("E4.train.basis.s0",), reads=(f"P_{NET}.pkl",), experiment="TRACE", prio=20, mem=1, split="dev")
+    for q in range(2):
+        add(f"TRACE.training.{q}", "trace.training", m, dict(name="dv0", which=q, rules="E8.trial.improver.training.0"), needs=("E7.problems.dev.0", "E6.train.all360.s0", "E8.trial.improver.training.0"), reads=("e7_dv0.pkl", "P_E6.all360.s0.pkl"), experiment="TRACE", prio=20, mem=1, split="dev")
+    for t in ("echo", "training_res"):
+        add(f"TRACE.rework.{t}", "trace.rework", IMP + ("trace", "learner"), dict(target=t, improvers=("I0", "E9.rec1.s0", "E9.rec3.s0", "E9.fix3.s0"), budget=60), needs=TPACK + ("E9.make.rec3.s0", "E9.make.fix3.s0"), reads=("g_train.pkl", "g_fresh.pkl", "g_dev.pkl") + tuple(f"I_E9.{x}.s0.pkl" for x in ("rec1", "rec3", "fix3")), experiment="TRACE", prio=20, mem=1, split="dev")
+
+
+_define11 = define
+
+
+def define(add):
+    _define11(add)
+    traces(add)

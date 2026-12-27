@@ -76,7 +76,7 @@ def exam(kind="lib", tag=None, net=None, sets=(("dev", 3), ("surprise", 8)), fir
     """Worlds of unfamiliar kinds; the same worlds and the same experiments for every learner and checkpoint."""
     prior, rows = H.Prior(net) if net else None, []
     for split, per in sets:
-        for f in (q for q in L.families(split) if q in IDEAS):
+        for f in (q for q in L.families(split) if split != "dev" or q in IDEAS):
             for i in L.usable(split, f, per, first=first)[0][shard[0]::shard[1]]:
                 w, j, _ = L.cached(split, f, i)
                 s = make(kind, tag, prior)

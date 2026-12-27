@@ -146,8 +146,8 @@ class Chooser(Q.Chooser):
 @functools.lru_cache(maxsize=4096)
 def nth(split, f, k, first):
     """Index of the k-th usable world of a family."""
-    q = L.usable(split, f, k + 1, first=first, limit=60 + 8 * k)
-    return q[k % len(q)][0]
+    q = L.usable(split, f, k + 1, first=first, limit=60 + 8 * k)[0]
+    return q[k % len(q)]
 
 
 def minds(kind, purpose, i, net=None, seed=0, split="train"):
