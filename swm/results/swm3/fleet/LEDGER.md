@@ -431,3 +431,13 @@ So the majority claim holds without the memory, for the fit that changes with st
 
 **The search for the opponent of the third look was too weak (found 20:10 UTC).** `decay.py search` ended after 14 rounds and 568 rules on the very rule it had started with (step 1, gradient 0.6, decay 0.2). On the draws of `factorial.py` (pool `near`) that rule stands at 0.8130, place 54 of 420; the best is at 0.8025. Cause: every new rule changed all 15 numbers at once, by steps as wide as the spread of the best eight. The search now changes one to three numbers or crosses two good rules, runs 28 rounds with shrinking steps, and starts from the 24 best of each grid; on test problems with a known optimum it removes 56 to 89% of the distance that the best start leaves. All rules tried are counted. Nothing had been fixed with the weaker rule: the digest in `confirm3.py` was still the placeholder.
 
+## G27. Does the gain of the two terms need larger movement? (written 20:45 UTC, after R000019/F57, before the run of `movement.py`)
+
+**What was wrong in G26.** I read "nothing is left at equal movement" from an interval that still allowed the practical margin, with movement matched on average, on other problems, and never recorded on the judged ones; and I judged the single terms at the strengths of the best pair.
+
+**Test.** Every cell (neither, gradient, decay, both) at its own best strengths and step on `near`. Then an intervention: the rule with both terms gets, for every network and every single update, the length that the rule with neither term had on the same network (*held*); and the other way round (*pushed*). Realised lengths are recorded over all updates and up to the kept state, on the judged problems. New draws, 6 settings x 256 problems, 16 blocks.
+
+**Rules (in the program, before the run).** Nothing is read unless lengths are met within 2% and the way to the kept state within 10%. NEEDS THE MOVEMENT: *held* gains less than 0.005 with its whole interval, keeps less than half, and letting go gains with an interval above 0. DOES NOT NEED IT: *held* gains above 0 and keeps more than half. Else OPEN. Tests: a wide interval around zero reads OPEN; failed matching is not read.
+
+**Prediction.** Needs the movement (0.5), open (0.35); movement alone does not help (0.7); each term helps alone at its own best (gradient 0.5, decay 0.4).
+
