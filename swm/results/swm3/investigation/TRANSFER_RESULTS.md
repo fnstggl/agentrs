@@ -59,10 +59,15 @@ Zero = the linear reader alone, nothing added. Above zero: harm.
 | others 1500 | -0.095 [-0.111, -0.079] | -0.025 [-0.036, -0.013] | 4.7 of 16 |
 | none 1500 | -0.100 [-0.115, -0.084] | -0.034 [-0.044, -0.023] | 7.2 of 16 |
 | others 150 | -0.048 [-0.085, -0.012] | 0.026 [-0.011, 0.063] | 3.2 of 16 |
+| misled 150 | 0.001 [-0.002, 0.004] | 0.002 [-0.001, 0.005] | 4.5 of 16 |
 | none 150 | 0.077 [0.063, 0.091] | 0.141 [0.123, 0.159] | 2.3 of 16 |
 | conventional | -0.072 [-0.085, -0.060] | -0.015 [-0.020, -0.010] | 3.3 of 16 |
 | scrambled | -0.096 [-0.109, -0.083] | -0.030 [-0.038, -0.022] | 5.8 of 16 |
 | privileged | -0.328 [-0.351, -0.305] | -0.246 [-0.265, -0.227] | 16.0 of 16 |
+
+False lessons minus true lessons, both before 150 updates on tables: 0.050 [0.015, 0.085]; without that table -0.024 [-0.059, 0.011]. No lessons minus false lessons: 0.076 [0.064, 0.088]. **Most of the help comes with false lessons too, and what true ones add rests on one table.**
+
+No first practice minus practice elsewhere, both before 150 updates, by number of rows: 32: 0.370 [0.343, 0.396]; 64: 0.060 [0.011, 0.109]; 128: -0.052 [-0.096, -0.009].
 
 Practice elsewhere against practice on tables, by the amount of practice on tables that follows (above zero: tables were better):
 

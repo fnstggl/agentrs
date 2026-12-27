@@ -11,11 +11,15 @@ from swm2.investigation import evidence as V  # noqa: E402
 OUT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "results", "swm3", "investigation"))
 GROUPS = {"research loop": ("Learned researcher of ordinary training", "WS5, 6", "Not run as registered: development showed no lead over a fixed rule with early stopping (ledger V6, V8). Continued by the A40 worker."),
           "recursion": ("Editor of researchers, I0 to I3, on real training", "WS9", "Belongs to the A40 worker; its records are read by another program (fleet/verify_lineages.py)."),
-          "invention": ("Learned inventor of programs", "WS4, 6", ""), "improvers": ("Improvers whose discoveries are the next improver's tools", "WS7, 9", "Only the memory changes between generations."),
-          "transfer": ("A judge trained in one domain and used in another (real tables)", "WS8", ""),
-          "self-editing": ("Improvers that edit their own search procedure", "WS6, 9", "The settings and their ranges are written by Claude; the learner only chooses among them."),
+          "invention": ("Learned inventor of programs", "WS4, 6", ""), "improvers": ("Improvers whose discoveries are the next improver's tools", "WS7, 9", "Only the memory changes between generations. The search (one stored computation inside another) was written by Claude and mirrors how the worlds are built: that an improver without the parts of one level cannot reach the level two above is close to certain by construction. What was tested is whether the chain of own discoveries holds over four levels."),
+          "transfer": ("A judge trained in one domain and used in another (real tables)", "WS8", "All six seeds are examined on the same 16 held-out tables: the intervals hold for new trainings, not for new tables. 'The lessons must be true' rests on one table (datasets/quakes); without it false lessons are as good."),
+          "self-editing": ("Improvers that edit their own search procedure", "WS6, 9", "The settings, their ranges, the permutation test among them and the way of learning from outcomes are written by Claude; the learner only chooses. New worlds: mean of 48 and 24 rows. Nearly all of the gain comes from one setting (store a discovery after one task instead of two)."),
+          "own edits": ("Does learning from its own edits pay? 24 fresh lineages", "WS6, 9", "Same eight settings, written by Claude. Informed by the family above; only fresh lineages count."),
           "beliefs": ("Rejecting knowledge that does not apply", "WS4", ""), "delayed value": ("Experiments whose value shows later", "WS5", ""),
-          "judging computations": ("Learned judge of new computations", "WS4, 6", ""), "memory": ("Memory of discovered computations", "WS7", "")}
+          "judging computations": ("Learned judge of new computations", "WS4, 6", ""),
+          "memory": ("Memory of discovered computations", "WS7", "Every mechanism of these worlds is in the list of 80 computations that the exhaustive search tries, and all worlds share a family of 14 mechanisms (V19): the claims are about new combinations. The learner looks two steps ahead, except in 'selection and combination', where it does not; with lookahead that claim would fail at 24 rows (V25)."),
+          "own operations": ("Operations made by the learner itself", "WS6, 7, 9", "How operations are found, pooled, merged and revised was written by Claude; the operations are the learner's."),
+          "buying information": ("Real purchases of information", "WS1, 5", "Credit rule, actions and costs were written by Claude.")}
 
 
 def word(v):

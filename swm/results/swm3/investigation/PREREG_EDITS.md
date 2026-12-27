@@ -33,3 +33,5 @@ Drafted 2026-12-27 16:28 UTC, final 16:40 UTC, before the first of the lineages 
 ## Freeze (2026-12-27 16:40 UTC)
 
 Code: export a492cc3345d0, queue `queue_edits.txt`, worker 9. No setting was changed after development lineage 0.
+
+After the freeze (2026-12-27 17:33 UTC; lineages 2001 and 2002 had run, nobody had read a score): an independent reader of the earlier family found that nearly all of its gain comes from one setting, `support` 2 to 1 (`VERIFICATION.md`, V6). The claims, margins and units above stay. Reported in addition, without a test: the share of lineages of every arm that end with `support` 1, and every difference among the lineages in which both arms have it. If the arms differ only in how soon they find that switch, the text of the result will say so.

@@ -69,13 +69,16 @@ def by_table(X):
     names = sorted(set(np.concatenate(tag)))
     part = {k: np.mean([v(x, "tables 1500")[g == k].sum() / len(g) for x, g in zip(X, tag)]) for k in names}
     top = min(part, key=part.get)
-    arms = ("tables 1500", "others 1500", "none 1500", "others 150", "none 150", "conventional", "scrambled", "privileged")
+    arms = ("tables 1500", "others 1500", "none 1500", "others 150", "misled 150", "none 150", "conventional", "scrambled", "privileged")
     t = ["", f"### Without the table that contributes most ({top}: {100 * np.mean([np.mean(g == top) for g in tag]):.0f}% of the problems, {part[top]:+.3f} of {np.mean([v(x, 'tables 1500').mean() for x in X]):+.3f})", "",
          "Zero = the linear reader alone, nothing added. Above zero: harm.", "", "| Arm | all tables | without it | tables on which adding computations helps |", "|---|---|---|---|"]
     for a in arms:
         ok = np.mean([[v(x, a)[g == k].mean() < 0 for k in names if (g == k).any()].count(True) for x, g in zip(X, tag)])
         t.append(f"| {a} | {ci([v(x, a).mean() for x in X], 3)} | {ci([v(x, a)[g != top].mean() for x, g in zip(X, tag)], 3)} | {ok:.1f} of {len(names)} |")
     d = lambda a, b, k: ci([v(x, a)[g != top if k else slice(None)].mean() - v(x, b)[g != top if k else slice(None)].mean() for x, g in zip(X, tag)], 3)
+    t += ["", f"False lessons minus true lessons, both before 150 updates on tables: {d('misled 150', 'others 150', 0)}; without that table {d('misled 150', 'others 150', 1)}. No lessons minus false lessons: {d('none 150', 'misled 150', 0)}. "
+          "**Most of the help comes with false lessons too, and what true ones add rests on one table.**"]
+    t += ["", "No first practice minus practice elsewhere, both before 150 updates, by number of rows: " + "; ".join(f"{n}: " + ci([np.mean(x["exam"]["none 150"][str(n)]["gain"]) - np.mean(x["exam"]["others 150"][str(n)]["gain"]) for x in X], 3) for n in (32, 64, 128)) + "."]
     t += ["", "Practice elsewhere against practice on tables, by the amount of practice on tables that follows (above zero: tables were better):", "", "| then | all tables | without that table |", "|---|---|---|",
           *[f"| {n} updates | {d(f'others {n}', f'tables {n}', 0)} | {d(f'others {n}', f'tables {n}', 1)} |" for n in (0, 150, 1500)], "",
           "Update at which practice was stopped by kept-out states: " + "; ".join(f"{a} " + ", ".join(str(x["learning"][a]["taken_at"]) for x in X) for a in ("mixed", "others", "tables") if all(a in x["learning"] for x in X)) + "."]

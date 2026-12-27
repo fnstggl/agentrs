@@ -80,3 +80,23 @@ Repeated by me with the frozen decision code: 15 kinds of damaged records give t
 ## V5. Recount of self-edited lineages (17:04 UTC, after R000015/F46)
 
 `procedures.recount`: for lineages 1002, 1005 and 1008, one generation each of `recursive`, `frozen`, `drift` and `learned`, drawn by a fixed rule, was lived through again from the stored procedures alone. All 12 generations: every score and the number of candidates come out exactly as recorded.
+
+## V6. Results of the five decided families, recomputed (17:14 to 17:27 UTC, 2026-12-27)
+
+An independent verifier with own code computed all 35 verdicts (inventor, memory, ladder without the refused claim, transfer, self-editing) from the per-problem values. **All 35 agree** with `CLAIMS.md`; raw files match the published digests, units are complete, chains and discoveries rebuild. The faults are in the prose. I checked the main ones with own code before correcting them.
+
+| Finding | Done |
+|---|---|
+| "Only with true lessons" was wrong: false lessons give 60% of the help, and what true ones add hangs on one table | ledger V28, H5a, report, `TRANSFER_RESULTS.md` corrected; the verdict stands |
+| The self-editing gain is one setting whose default was poor; the descendant uses memories better and does not make better ones | V27, H12a, report corrected; reported per lineage in the running follow-up |
+| V25 said the registration names one learner for all cells; it does not, and "selection and combination" belongs to another one | corrected, also in `CLAIMS.md` |
+| "Without harm", "three kinds of targets": physics is not better, the bound on harm holds barely (six of eight leave-one-out drops: INCONCLUSIVE) | corrected |
+| Three INCONCLUSIVE claims were missing in V27, one needed to read "predicts" | added |
+| "Inheriting is better" holds in the first generation only | corrected |
+| Caveats asked for by the registrations were missing in the report | added, also in `CLAIMS.md` |
+| Practice elsewhere hurts at 128 rows | added |
+| Ranges, "about 100 times dearer", "not shown to be repeated" | corrected |
+| `PREREG_INVENTOR.md`, amendment 3 was committed minutes after two seeds had finished and does not say so; `PREREG_MEMORY.md` line 66 is false (the unrelated memory holds a needed mechanism in four worlds, which favours the opponent) | stated here; the registrations stay as they were |
+| `claims.json` lacked claims added later | rebuilt |
+
+Not checked by the verifier: whether the records are what the code produces (see V5 for a sample), leakage in data generation, CPU seconds, families still running.
