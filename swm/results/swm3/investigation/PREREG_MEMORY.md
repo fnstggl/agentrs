@@ -24,7 +24,7 @@ Written 2026-12-27. Known at this time: development world 0 only (one seed), inc
 
 **Same threshold everywhere.** 0.2 in the learner's own error for all arms, taken from practice problems of `building.conventional.0`, not from these worlds.
 
-## Amendment 1 (2026-12-27 08:35 UTC, before any of the worlds 1001-1012 was generated)
+## Amendment 1 (2026-12-27 08:32 UTC, committed in e587ecf56, before any of the worlds 1001-1012 was generated)
 
 An independent check of the code (`VERIFICATION.md`, V1) and development worlds 0 and 1 (and 900, 901 of the checker) led to these changes. **They are informed by development results; the confirmatory worlds are untouched.**
 

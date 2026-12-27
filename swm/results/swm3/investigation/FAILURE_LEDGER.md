@@ -161,12 +161,20 @@ A trial leaked into the final training of weight-writing recipients (F14); the p
 - **Limits:** one seed, found by looking at it. The old critic uses the Huber loss, which underrates rare large losses; the margin without the sign is narrow (-0.77 against -0.70).
 - **Next:** `full6`/`noclue6` and `full7`/`noclue7` build this in from the start with the distributional critic (6: the explorer finishes the branches; 7: the critic does). Then fresh seeds with all controls, registered before.
 
+**Result of rule 7, trained from the start (seed 0):** `full7` 0.022 (privileged plan 0.022, twins reversed in 100%), `noclue7` 0.707 (peeking 0.707). **Both halves of the falsifier are passed for the first time.** The exploring head does not gamble any more either (0.713), because its branches are now finished by the careful head. Rule 6 was stopped unfinished; it is not needed. Confirmation on fresh seeds: `PREREG_CREDIT.md`.
+
 ## V14. A search that takes the first small gain never finds a pair (2026-12-27, ladder worlds, development seed 0)
 
 - **Failure:** in ladder worlds (every mechanism applies one mechanism of the level below to another) the self-made memory was used, but discovery faded: 3, 1, 0, 0 of 4 mechanisms in stages 1 to 4 with 16 tasks per stage.
 - **Controlled replacement:** with the true parts in place of the found ones, 1.00, 0.62, 1.00 and 0.94 of the tasks are solved exactly. Every level is learnable, and level 2 fails for another reason than missing parts.
 - **Cause:** the search tried pairs only when no single step promised anything. A single operation often gives a small gain first and blocks the pair. This was read off three failed programs.
 - **Repair, the same for all arms:** on every turn the best pair competes with the best single step. With 24 tasks per stage: 3, 3, 4 found in stages 1 to 3 (the check was cut off before stage 4).
-- **Consequence elsewhere:** `builder.grow_ahead`, used by the registered memory experiment, has the old order. It stays as registered; its result is a lower bound of what pairs can do.
+- **Consequence elsewhere:** `builder.grow_ahead`, used by the memory experiment, had the old order. First decision: leave it as registered. **Changed at 08:32 UTC**, before any confirmatory world existed, together with the repairs of V15 (`PREREG_MEMORY.md`, amendment 1); it applies to all arms.
 
-**Result of rule 7, trained from the start (seed 0):** `full7` 0.022 (privileged plan 0.022, twins reversed in 100%), `noclue7` 0.707 (peeking 0.707). **Both halves of the falsifier are passed for the first time.** The exploring head does not gamble any more either (0.713), because its branches are now finished by the careful head. Rule 6 was stopped unfinished; it is not needed. Confirmation on fresh seeds: `PREREG_CREDIT.md`.
+## V15. Two registered comparisons were unfair to the opponents (2026-12-27, found by an independent reader before confirmation)
+
+- **What was wrong.** (1) In the memory experiment the opponent `direct` solved other problems than everybody else. (2) The registration called the strongest search without memory infeasible; it takes 28 CPU seconds per problem and is as good as the memory on nested tasks. (3) The learned judge was compared with searches over single operations only; a search over computations of one *and* two operations with the same rule reaches -1.10 where the judge reaches -0.62.
+- **Consequence.** Without the check, two claims would have been reported as positive that a stronger ordinary method removes. What remains open for memory is less computation at equal quality, and for the judge whether experience adds anything on top of the strongest search.
+- **Why it happened.** I tuned the opponents' free numbers but not their search space. Rule from now on: before a registration, the opponent gets every operation, depth and unit of computation that the learner uses in any phase, including its experience phase.
+- **Same fault looked for elsewhere:** the ladder experiment had no exhaustive and no conventional opponent; both were added before its registration.
+- **Repair of the judge:** practice states are shortlists of the two-step search, computed once and shared by all arms of a seed (`builder.bank`, `learn_bank`); training on four worlds reaches the best possible gain on those same states, so the network can represent the choice.

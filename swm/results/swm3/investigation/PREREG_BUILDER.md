@@ -13,3 +13,15 @@ Written 2026-12-27 07:52 UTC. Known: development seed 0 on examination 0. Mean l
 **Expectation.** Against the conventional method SUPPORTED (0.1 to 0.2); against `wrong` SUPPORTED; against `summary` open. If `summary` is as good, the judge has learned a better formula from summary numbers and not to read behaviour; this is then said so.
 
 **Not claimed.** Operations, reader, candidate enumeration and the starting criterion are human-made. The privileged choice (by independent rows) reaches about -1.6 and -1.1 at 32 rows, so a positive result would close a small part of the gap.
+
+## Amendment 1 (2026-12-27 08:46 UTC, before any examination 1001-1006 was generated)
+
+An independent check (`VERIFICATION.md`, V1/B3) showed that the opponents were too weak: a greedy search over all computations of one **and** two operations, with the same leave-one-out rule, is better than the judge and all its former opponents. **The comparison above is withdrawn and will not be run.** New comparison:
+
+- **Opponent `two-step loo`:** at every step all candidates of one or two operations (about 5 thousand per problem in the first turn), best leave-one-out error, threshold tuned on practice problems (0.05 to 0.5), four turns.
+- **Judge:** the same search; the 32 candidates with the best leave-one-out error go to the judge, which reads their rows and chooses one or stops. It starts as the conventional rule and is trained on 300 practice worlds of its seed (2000 updates; a tenth of the states is kept out and decides when to stop).
+- **Controls** with the same bank: `wrong` (gains exchanged among the candidates of a problem), `summary` (no rows).
+- **Ceiling:** `best of 32`, chosen by independent rows.
+- Cells, problems, unit, margin and test as above. Code: `building.store`, `building.second`, `building.strong`, `evidence.claim_judge`.
+
+**Expectation:** open. If seed 0 shows no lead, the seeds are still run once, and the result is reported as it is.

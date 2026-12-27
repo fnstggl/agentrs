@@ -56,8 +56,8 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
     for s in V.JUDGE_SEEDS:
         e = lambda v: {c: {"gain": n(v, 48)} for c in V.FEW}
         for a, v in {"all": -0.8, "wrong": -0.4, "summary": -0.7}.items():
-            json.dump({"made_by": "v1", "arm": a, "seed": s, "key": 1000 + s, "steps": 1000, "exam": e(v)}, open(d / f"building_{a}_{s}.json", "w"))
-        json.dump({"made_by": "v1", "key": 1000 + s, "arms": {a: {"exam": e(v)} for a, v in {"loo": -0.5, "fit": -0.45, "loo default": -0.4}.items()}}, open(d / f"building_conventional_{1000 + s}.json", "w"))
+            json.dump({"made_by": "v1", "arm": a, "seed": s, "key": 1000 + s, "steps": 1000, "exam": e(v)}, open(d / f"building_second_{a}_{s}.json", "w"))
+        json.dump({"made_by": "v1", "key": 1000 + s, "arms": {a: {"exam": e(v)} for a, v in {"two-step loo": -0.5, "best of 32": -1.5}.items()}}, open(d / f"building_strong_{1000 + s}.json", "w"))
     for s in V.MEM_SEEDS:
         W = {"learned": -2.2, "learned ahead": -2.5, "none": -0.1, "direct": -0.8, "direct ahead": -2.45, "random": -0.1, "random ahead": -0.2, "unrelated": -0.1, "unrelated ahead": -0.2, "nearest": -1.0, "together": -1.2, "network": -0.3}
         k = lambda v, m=24: [round(v + 0.2 * r.normal(), 4) for _ in range(m)]
@@ -273,19 +273,19 @@ def test_judge_claims_reject_shared_examinations_other_budgets_and_a_judge_that_
     k = "judging computations: learned judge beats tuned greedy search"
     if not os.environ.get("AGENTRS_REAL_RECORDS"):
         assert V.status(str(runs))[k]["result"] == "SUPPORTED"
-    assert change(runs, lambda d: d.update(steps=3000), "building_wrong_2")["judging computations: needs true outcomes"]["execution"] == "CONTAMINATED"
-    assert change(runs, lambda d: d.update(key=1001), "building_all_2")[k]["execution"] == "CONTAMINATED"
+    assert change(runs, lambda d: d.update(steps=3000), "building_second_wrong_2")["judging computations: needs true outcomes"]["execution"] == "CONTAMINATED"
+    assert change(runs, lambda d: d.update(key=1001), "building_second_all_2")[k]["execution"] == "CONTAMINATED"
     if not os.environ.get("AGENTRS_REAL_RECORDS"):
         invent(runs)
         for s in V.JUDGE_SEEDS:                                                              # the development examinations 0 to 5 under registered names
-            change(runs, lambda d: d.update(key=s - 1), f"building_all_{s}")
-            S = change(runs, lambda d: d.update(key=s - 1), f"building_wrong_{s}")
+            change(runs, lambda d: d.update(key=s - 1), f"building_second_all_{s}")
+            S = change(runs, lambda d: d.update(key=s - 1), f"building_second_wrong_{s}")
         assert S["judging computations: needs true outcomes"]["execution"] == "CONTAMINATED"
     if not os.environ.get("AGENTRS_REAL_RECORDS"):
         invent(runs)
     for s in V.JUDGE_SEEDS:
-        c = json.load(open(runs / f"building_conventional_{1000 + s}.json"))["arms"]["loo"]["exam"]
-        S = change(runs, lambda d: d.update(exam=c, key=1000 + s), f"building_all_{s}")
+        c = json.load(open(runs / f"building_strong_{1000 + s}.json"))["arms"]["two-step loo"]["exam"]
+        S = change(runs, lambda d: d.update(exam=c, key=1000 + s), f"building_second_all_{s}")
     assert S[k]["result"] == "UNSUPPORTED"
 
 

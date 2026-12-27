@@ -1,0 +1,35 @@
+# Preregistration (DRAFT until development world 1 has run on this code): do discoveries make later discoveries possible, generation after generation?
+
+Written 2026-12-27 08:50 UTC. Known: development world 0. Confirmatory: worlds 1001 to 1012, none generated.
+
+**World (`swm2.investigation.ladder`).** Four levels with four hidden mechanisms each. A mechanism of level g+1 applies one mechanism of level g to the output of another, so the number of operations doubles: 2, 4, 8, 16. Stage g of the experience holds 32 tasks (128 rows, 25% with something else entirely); every task contains one mechanism of level g. Nobody is told levels, mechanisms or their number.
+
+**Improver.** A fixed search procedure and the memory it searches with. From a stage of tasks it produces the next memory. I0 has no discoveries, I1 to I3 have those of one, two and three stages. *Only the memory changes between generations; the procedure, the storing rule, the levels and their order are written by Claude.*
+
+| Lineage | Searches stage g with | Role |
+|---|---|---|
+| recursive | memory of all earlier stages (12 newest) | the mechanism under test |
+| ancestor | 14 random computations of two operations, new ones at every stage | improvement switched off, same procedure, at least as many candidates |
+| first | memory of stage 1 at every later stage | improvement stopped after one generation |
+| unrelated | memory of another ladder at the same stage | shows that size and depth of the tools are not enough |
+| flat world | every level built from parts nobody met | nothing may be gained; a gain betrays a leak |
+
+**Learners.** After the last stage a learner receives 20 stored computations and solves fresh tasks from 48 rows: levels 1 to 4 (16 tasks each) and `new 3`, `new 4`: mechanisms made of known parts in pairs that no task of the experience held. Opponents without any memory solve the same tasks: `exhaustive` (every pair of all 106 computations of two operations, two turns, first 8 tasks, levels 2 to 4) and `conventional` (ridge, kernel ridge, Gaussian process, nearest neighbours, forest, boosting; method and strength chosen by 5-fold error for every task).
+
+**Improvers as improvers.** I0 to I3 receive the same stage of tasks and an empty store; only what they discover there is counted. Generation g against g-1 on level g+1.
+
+**Unit.** World (12), 95% t interval over worlds. Code: `evidence.claim_descendants`, `claim_producers`, `claim_learners`. SUPPORTED: interval above 0 and mean at least the margin; UNSUPPORTED: upper end below the margin; else INCONCLUSIVE.
+
+| Claim | Measure | Margin | Expectation |
+|---|---|---|---|
+| descendants discover what the frozen ancestor cannot | share of the mechanisms of levels 2 to 4 found, recursive minus ancestor; a world where the ancestor saw fewer candidates counts at most as 0 | 0.25 | SUPPORTED |
+| improvement goes on after the first generation | levels 3 and 4, recursive minus first | 0.25 | SUPPORTED |
+| needs the discoveries of its own ladder | levels 2 to 4, recursive minus unrelated | 0.25 | SUPPORTED |
+| nothing to gain without reusable parts | flat world, levels 2 to 4; whole interval below the margin | 0.25 | SUPPORTED |
+| every generation makes better tools from the same experience | smallest step I1-I0, I2-I1, I3-I2 on its own level | 0.25 | SUPPORTED |
+| learners with the last tools beat all others on levels 3 and 4 | mean log independent loss against the best of the five others in every cell | 0.3 | SUPPORTED |
+| tools serve combinations never practised | the same on `new 3`, `new 4` (four others) | 0.3 | SUPPORTED |
+
+**What a positive result means.** A learner whose later discoveries rest on its earlier ones reaches structure that the same procedure does not reach with more computation. That is improvement over generations *of the memory*. It is close to known library learning (e.g. DreamCoder) and no new principle.
+
+**What it does not mean.** The improver does not change its own procedure. The curriculum (one level per stage, in the right order) is given, and the worlds are built from such ladders on purpose; the flat worlds show what remains without that structure. No network is trained. Nothing here says that generations speed up: cost per stage is reported.

@@ -487,21 +487,21 @@ JUDGE_SEEDS, FEW = (1, 2, 3, 4, 5, 6), tuple(f"{k} {n}" for k in ("newpairs", "d
 
 
 def claim_judge(other):
-    """A learned judge of candidate computations against ``other``; "conventional": the best tuned greedy search of every seed, chosen in its favour."""
+    """A learned judge of candidate computations against ``other``; "conventional": the tuned greedy search over the same computations of one and two operations (PREREG_BUILDER.md, amendment 1)."""
     def f(runs, seeds=JUDGE_SEEDS):
         d, keys = [], set()
-        one_version([load(runs, f"building_{a}_{s}") for s in seeds for a in {"all", other} - {"conventional"}] + ([load(runs, f"building_conventional_{1000 + s}") for s in seeds] if other == "conventional" else []), "judge")
+        one_version([load(runs, f"building_second_{a}_{s}") for s in seeds for a in {"all", other} - {"conventional"}] + ([load(runs, f"building_strong_{1000 + s}") for s in seeds] if other == "conventional" else []), "judge")
         for s in seeds:
-            x = load(runs, f"building_all_{s}")
+            x = load(runs, f"building_second_all_{s}")
             keys.add(x["key"])
             own = np.mean([numbers(x["exam"][c]["gain"], f"judge {s} {c}", 48).mean() for c in FEW])
             if other == "conventional":
-                y = load(runs, f"building_conventional_{x['key']}")
-                arms = [y["arms"][a]["exam"] for a in ("loo", "fit", "loo default")]
+                y = load(runs, f"building_strong_{x['key']}")
+                arms = [y["arms"]["two-step loo"]["exam"]]
             else:
-                y = load(runs, f"building_{other}_{s}")
+                y = load(runs, f"building_second_{other}_{s}")
                 if y.get("arm") != other or y["steps"] != x["steps"]:
-                    raise Contaminated(f"building_{other}_{s} holds {y.get('arm')} with {y['steps']} steps")
+                    raise Contaminated(f"building_second_{other}_{s} holds {y.get('arm')} with {y['steps']} steps")
                 arms = [y["exam"]]
             if y["key"] != x["key"] or x["key"] != 1000 + s or x.get("arm") != "all" or x.get("seed") != s:
                 raise Contaminated(f"seed {s}: other problems or another arm")
