@@ -23,7 +23,7 @@ if __name__ == "__main__":
     d, info = RD.load(prepared), json.load(open(f"{RD.RUNS}/{prepared}.json"))
     if min(s for _, s in info["rows"]) < 100 or d["a"] != info["planned"]:
         raise SystemExit("only finished development improvers")
-    imp = d["mean"][[i for i, (l, _) in enumerate(info["rows"]) if abs(l - lr) < 1e-9]].cuda()
+    imp = d["P"][[i for i, (l, _) in enumerate(info["rows"]) if abs(l - lr) < 1e-9]].cuda()
     sub, bench = recipients(fam, info["untrained"]), Bench(fam, pool, PO.Pool("near"))
     x = bench(lambda lo, hi: c.bind(imp[lo:hi]), len(imp))
     base = np.array([x["young"], x["mature"]]).mean(0)                                       # the improvers before the edit, number i with set i mod 16
@@ -40,7 +40,7 @@ if __name__ == "__main__":
         pair = [(k, i) for k in who for i in which]
         for lo in range(0, len(pair), 80):
             p = pair[lo:lo + 80]
-            q = RC.Pupils(c, imp[[i for _, i in p]], [("line", i) for _, i in p], world(fam, deep=deep, end=info["end"], curved=info["curved"], sub_Q=info.get("each", 1), sub_steps=info.get("length", 16)), pool, M, sub, tag="opponents line")
+            q = RC.Pupils(c, imp[[i for _, i in p]], [("line", i) for _, i in p], world(fam, deep=deep, end=info["end"], curved=info["curved"], sub_Q=info.get("each", 1), sub_steps=info.get("length", 16), slice=1), pool, M, sub, tag="opponents line")
             was = bench.practice + bench.judging[0]
             D = RC.course(F.fixed(torch.as_tensor(np.stack([Z[k] for k, _ in p]), dtype=torch.float32, device="cuda")), q, M)["P"]
             y = bench(lambda a, b: c.bind(torch.nan_to_num(D[a:b])), len(p), sets=[i % 16 for _, i in p])

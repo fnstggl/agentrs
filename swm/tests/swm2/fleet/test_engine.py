@@ -470,3 +470,7 @@ def test_a_lesson_from_several_recipients_is_the_mean_of_the_single_lessons(monk
     assert min(float((one[0][1] - one[k][1]).abs().max()) for k in (1, 2)) > 1e-8            # they do teach different things
     assert torch.allclose(l, sum(o[0] for o in one) / 3, rtol=1e-10) and torch.allclose(g, sum(o[1] for o in one) / 3, rtol=1e-8, atol=1e-12)
     assert spent == sum(o[2] for o in one)
+    for n in (1, 2):                                                                         # in slices: the same lesson and the same bill
+        q = RC.Pupils(c, th, [("several", 0), ("several", 1)], RC.World(family="short", B=2, deep=1.0, sub_steps=16, judge_B=2, sub_B=2, along=2.0, sub_Q=3, slice=n), pool, 1, sub)
+        a, b = q.slope(th, 0, 0)
+        assert torch.allclose(a, l, rtol=1e-10) and torch.allclose(b, g, rtol=1e-8, atol=1e-12) and q.spent == spent

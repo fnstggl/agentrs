@@ -142,14 +142,14 @@ class Experiment:
         self.lesson = {k: info[k] for k in ("end", "along", "untrained", "curved", "each", "length")}                    # as in the preparation of these very editors
         if info["along"] != ALONG or len(use) != LIN or d["a"] != info["planned"] or first + LIN > self.bank.units:
             raise RuntimeError(f"{len(use)} prepared editors for {LIN} lineages, {d['a']} of {info['planned']} steps, bank for {self.bank.units}")
-        self.I0, o = d["mean"][use].cuda(), RD.load(f"opponents_line_{fam}")
+        self.I0, o = d["P"][use].cuda(), RD.load(f"opponents_line_{fam}")
         self.rule = {k: torch.tensor(o[k], dtype=torch.float32) for k in ("adamw", "searched")}
         self.sub = recipients(fam, self.lesson["untrained"])
         self.imp, self.nA = Improving(first, fam, self.practice, self.bank), len(ARMS)
         self.lin = [l for l in range(LIN) for _ in ARMS]
         self.z = torch.stack([self.rule[FIXED[a]] if a in FIXED else torch.full((12,), float("nan")) for _ in range(LIN) for a in ARMS]).cuda()
         self.about = {"family": fam, "lineages": list(range(first, first + LIN)), "arms": ARMS, "M": M, "MR": MR, "deep": deep, "guard": GUARD, "recipient_B": FEW, "start": START, **self.lesson, "early": True, "prepared": prepared,
-                      "prepared_digest": hashlib.sha256(d["mean"].numpy().tobytes()).hexdigest()[:16], "lr": lr, "pool": [where, self.bank.full], "plan": self.bank.about["plan"], "grid": BK.GRID, "rules": {k: prints(v[None])[0] for k, v in self.rule.items()}, "source": source(), "judged_updates": [F.updates(T) for _, T in BK.GRID],
+                      "prepared_digest": hashlib.sha256(d["P"].cpu().numpy().tobytes()).hexdigest()[:16], "lr": lr, "pool": [where, self.bank.full], "plan": self.bank.about["plan"], "grid": BK.GRID, "rules": {k: prints(v[None])[0] for k, v in self.rule.items()}, "source": source(), "judged_updates": [F.updates(T) for _, T in BK.GRID],
                       "prepared_updates": info["target_steps"] / len(info["rows"]), "prepared_total": info["total_updates"], "searched_updates": o["target_steps"]}
 
     def at(self, a):
@@ -181,7 +181,7 @@ class Experiment:
             h = torch.zeros(len(lin), *S["mem"].shape[1:], device="cuda")
             h[at("live_mem")], h[at("frozen0_mem")] = S["mem"], S["mem"]
             given = [x if ARMS[i % self.nA].endswith("_mem") else "none" for i, x in enumerate(prints(h))]
-        q = RC.Pupils(C, P, [("gen", self.first + l, g) for l in lin], world(self.fam, deep=self.deep, end=self.lesson["end"], curved=self.lesson["curved"], sub_Q=self.lesson["each"], sub_steps=self.lesson["length"]), self.practice, self.M, self.sub, tag=f"edit {self.first} {g}")
+        q = RC.Pupils(C, P, [("gen", self.first + l, g) for l in lin], world(self.fam, deep=self.deep, end=self.lesson["end"], curved=self.lesson["curved"], sub_Q=self.lesson["each"], sub_steps=self.lesson["length"], slice=1), self.practice, self.M, self.sub, tag=f"edit {self.first} {g}")
         t = Trace(len(lin))
         s = RC.course(Mixed(C, E, self.z), q, self.M, after=t, state=None if h is None else dict(a=0, P=q.init(1), m=P * 0, v=P * 0, old=None, L=None, l0=None, h=h, loss=[], rules=[]))
         D, who = s["P"], prints(E)

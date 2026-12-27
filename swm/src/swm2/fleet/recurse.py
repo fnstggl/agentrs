@@ -44,6 +44,7 @@ class World:
     judge_B: int = 32
     edit_J: int = 0
     sub_Q: int = 1                   # recipients per editor and step
+    slice: int = 0                   # recipients per editor computed at once, to save memory; the lesson is the same (tested). 0: all
     sub_B: int = 0                   # problems per practice step of a recipient; 0 = B
     along: float = 0.0               # weight of the pupil's losses along the edit in the lesson of an editor, see Pupils.grad
     end: float = 1.0                 # weight of the final loss in the lesson of an editor (its value is reported in any case); 0: no graph through the final evaluation
@@ -75,7 +76,7 @@ class Pupils:
     def is_deep(self, *k):
         return self.w.deep > 0 and S.rng("fleet deep", self.tag, *k).random() < self.w.deep
 
-    def value(self, theta, *k, B=None, deep=None):
+    def value(self, theta, *k, B=None, deep=None, part=None):
         """Independent loss of what each row constructs, mean over its B problems; differentiable in ``theta``. The kind of step and the horizon are common to all rows."""
         w, who = self.w, self.ctl.bind(theta, self.sees)
         graph = theta.requires_grad
@@ -83,7 +84,7 @@ class Pupils:
         if deep:
             again = F.FAST["again"]
             try:
-                return self._improving(who, k, graph)
+                return self._improving(who, k, graph, part or range(w.sub_Q))
             finally:
                 F.FAST["again"] = again
         out = []
@@ -95,11 +96,11 @@ class Pupils:
             out.append(F.research(who, t, w.J, graph).reshape(self.G, -1).mean(1))
         return torch.stack(out).mean(0)
 
-    def _improving(self, who, k, graph):
-        """What the researchers edited by each row achieve on independent problems, relative to before the edit."""
+    def _improving(self, who, k, graph, part):
+        """What the researchers edited by each row achieve on independent problems, relative to before the edit. ``part``: numbers of the recipients of this step."""
         w = self.w
         c, P = self.sub[int(S.rng("fleet sub kind", self.tag, *k).integers(len(self.sub)))]
-        who_ = [(*s, j) for s in self._s(*k) for j in range(w.sub_Q)]
+        who_ = [(*s, j) for s in self._s(*k) for j in part]
         pick = torch.as_tensor([int(S.rng("fleet sub", *s).integers(len(P))) for s in who_], device=P.device)
         p = Pupils(c, P[pick], who_, dataclasses.replace(w, deep=0.0, B=w.sub_B or w.B), self.pool, w.sub_steps, tag="sub")
         p.lesson = self.lesson
@@ -117,25 +118,32 @@ class Pupils:
         self.targets += p.targets                                                            # the edit and both evaluations (R000007/F22)
         return r
 
+    def slope(self, P, *k):
+        """Loss of a practice step and its gradient; recipients of an editing step in slices, weighted by their number."""
+        Q, n = self.w.sub_Q, self.w.slice
+        parts = [range(a, min(a + n, Q)) for a in range(0, Q, n)] if 0 < n < Q and self.is_deep(*k) else [None]
+        loss = grad = 0.0
+        for part in parts:
+            with torch.enable_grad():
+                q = P.detach().requires_grad_(True)
+                l = self.value(q, *k, part=part)
+                g = torch.autograd.grad(l.sum(), q)[0]
+            share = len(part) / Q if part is not None else 1.0
+            loss, grad = loss + share * l.detach(), grad + share * g
+        return loss, grad
+
     def grad(self, P, t, graph, which=0):
-        with torch.enable_grad():
-            q = P.detach().requires_grad_(True)
-            l = self.value(q, which, t)
-            g = torch.autograd.grad(l.sum(), q)[0]
+        l, g = self.slope(P, which, t)
         if graph and self.w.curved and P.requires_grad:
             def again(x):
                 spent = self.targets
-                with torch.enable_grad():
-                    x = x.detach().requires_grad_(True)
-                    y = torch.autograd.grad(self.value(x, which, t).sum(), x)[0]
+                y = self.slope(x, which, t)[1]
                 self.lesson[0] += self.targets - spent
                 self.targets = spent
                 return y
             x = (g * P).sum(1)
             l = l.detach() + x - x.detach()                                                  # the editor sees these losses: their slope is the gradient itself
             g = Curved.apply(P, g, again, self.w.curved)
-        else:
-            l = l.detach()
         g = F.clip(g)
         if graph and self.w.along and P.requires_grad:
             # The pupil's loss at step t is measured on problems it has not met before and its gradient is known already. <g, P> therefore teaches the editor how its earlier

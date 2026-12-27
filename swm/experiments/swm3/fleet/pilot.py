@@ -46,7 +46,7 @@ if __name__ == "__main__":
             use = [i for i, (l, _) in enumerate(j["rows"]) if abs(l - float(lr)) < 1e-9][first:first + L.LIN]
             c = editor(j["width"], j.get("write", False))
             seeds = [j["rows"][i][1] for i in use]
-            jobs[f"{tag} start"], jobs[f"{tag} prepared"] = (c, c.fresh(*[("prepare", s) for s in seeds])), (c, d["mean"][use].cuda())
+            jobs[f"{tag} start"], jobs[f"{tag} prepared"] = (c, c.fresh(*[("prepare", s) for s in seeds])), (c, d["P"][use].cuda())
         lin = [l for _ in range(L.ROWS // L.LIN) for l in range(L.LIN)]                      # five places in one batch
         for name, (c, th) in jobs.items():
             x = np.array(imp(lambda row: c.bind(th[[lin[i] for i in row]]), lin)["as_improver"]).reshape(-1, L.LIN, 4, BK.EACH).mean(-1)
