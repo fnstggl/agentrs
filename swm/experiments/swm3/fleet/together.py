@@ -13,7 +13,8 @@ import traceback
 if __name__ == "__main__":
     jobs, runs, bad = [a.split(":", 1) for a in sys.argv[1:]], os.environ["FLEET_RUNS"], []
     here = os.path.dirname(os.path.abspath(__file__))
-    from swm2.fleet import pool as PO
+    from swm2.fleet import banks, pool as PO                                                 # banks first: its class is built on the plain Pool
+    assert banks.Bank
     PO.Pool = functools.lru_cache(None)(PO.Pool)                                             # read only, so one copy on the device serves all experiments
     for name, cmd in jobs:
         t, argv = time.time(), cmd.split()

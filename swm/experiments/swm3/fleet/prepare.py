@@ -62,15 +62,16 @@ class Bench:
         out = [RC.evaluate(self.c.bind(x), self.dev, name[i:i + 32], self.fam, 4, 64, name="bench").mean(1) for i, x in zip(range(0, len(th), 32), th.split(32))]
         return torch.cat(out).reshape(-1, 4).cpu().numpy()
 
-    def __call__(self, who_of, n, m=M):
-        """``who_of(lo, hi)`` -> the editors lo..hi as a callable. Returns {young, mature}: loss of the edited researchers [n]."""
+    def __call__(self, who_of, n, m=M, sets=None):
+        """``who_of(lo, hi)`` -> the editors lo..hi as a callable. Returns {young, mature}: loss of the edited researchers [n]. ``sets``: another assignment of editors to sets."""
+        sets = [i % SETS for i in range(n)] if sets is None else sets
         out = []
         for lo in range(0, n, 32):
             k = min(32, n - lo)
-            r = [(lo + i) % SETS for i in range(k)]
+            r = sets[lo:lo + k]
             q = RC.Pupils(self.c, self.rec[r].flatten(0, 1), [(self.salt, x, i) for x in r for i in range(4)], world(self.fam, B=FEW), self.pool, m)
             out.append(RC.course(who_of(lo, lo + k), q, m)["P"])
-        a = np.nan_to_num(self.judge(torch.cat(out), [i % SETS for i in range(n)]), nan=9.0)
+        a = np.nan_to_num(self.judge(torch.cat(out), sets), nan=9.0)
         return {"young": a[:, :3].mean(1).round(5).tolist(), "mature": a[:, 3].round(5).tolist()}
 
     def rules(self, Z):

@@ -207,4 +207,5 @@ if __name__ == "__main__":
     if len(a) > 9:
         MR, LIN = int(a[9]), int(a[10])
         ROWS = LIN * 5
+        F.FAST["again"] = True
     main(a[0], int(a[7]), a[1], int(a[2]), a[3], float(a[4]), float(a[5]), int(a[6]), a[8])
