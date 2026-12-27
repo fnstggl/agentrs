@@ -552,3 +552,21 @@ _define14 = define
 def define(add):
     _define14(add)
     e10b(add)
+
+
+def e7c(add):
+    """Costs at three goals and share of problems solved within a budget."""
+    tr, dv = tuple(f"tr{c}" for c in range(8)), tuple(f"dv{c}" for c in range(8))
+    N_ = ("E6.all360.s0", "E6.none360.s0", "E4.basis.s0")
+    for c in range(4):
+        x = dv[2 * c: 2 * c + 2]
+        add(f"E7.quality.{c}", "curves.quality", MLP + ("curves",), dict(train=tr, test=x, nets=N_), needs=tuple(f"E7.problems.train.{q}" for q in range(8)) + tuple(f"E7.problems.dev.{q}" for q in (2 * c, 2 * c + 1)) + ("E6.train.all360.s0", "E6.train.none360.s0", "E4.train.basis.s0"),
+            reads=tuple(f"e7_{y}.pkl" for y in tr + x) + tuple(f"P_{t}.pkl" for t in N_), experiment="E7", prio=10, mem=1, split="dev")
+
+
+_define15 = define
+
+
+def define(add):
+    _define15(add)
+    e7c(add)

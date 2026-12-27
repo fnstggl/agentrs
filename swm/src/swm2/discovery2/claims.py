@@ -279,6 +279,8 @@ def _17(c):
     M, by, _ = money()
     g |= {f"real training, {k}": boot(M["best conventional"] - v, by) for k, v in M.items() if k.startswith("learner")}
     top = max(g, key=lambda k: g[k][0])
+    roof = np.minimum(M["oracle momentum"], M["oracle adamw"])
+    g["ceiling: always the best schedule of the menu at once, against the best conventional list"] = boot(M["best conventional"] - roof, by)
     flat = verdict(list(_8(CLAIMS["8"])["measured"]["net"].values())[-1], CLAIMS["8"]["margin"]) != "SUPPORTED"
     s = "SUPPORTED" if g[top][1] > c["margin"] else "UNSUPPORTED" if g[top][2] < c["margin"] and flat else "INCONCLUSIVE"
     return {"status": s, "best": f"largest measured saving: factor {np.exp(g[top][0]):.2f} [{np.exp(g[top][1]):.2f}, {np.exp(g[top][2]):.2f}] ({top}); gains with more experience {'flatten' if flat else 'continue'}", "measured": g}

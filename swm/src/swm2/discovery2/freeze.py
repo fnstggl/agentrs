@@ -34,7 +34,8 @@ def plan(start, dry=False):
     few = lambda n, m=1: m if dry else n
 
     def add(name, fn, modules, kw, needs=(), reads=(), writes=(), category="evaluation", prio=5, mem=1.0):
-        out[P + name] = dict(fn=fn, modules=tuple(modules), kw=kw, needs=tuple(needs), reads=tuple(reads), writes=tuple(writes), category=category, prio=prio, mem=mem, experiment=(P and "R") + name.split(".")[0], **meta)
+        out[P + name] = dict(fn=fn, modules=tuple(modules), kw=kw, needs=tuple(needs), reads=tuple(reads), writes=tuple(writes), category=category, prio=prio, mem=mem, experiment=(P and "R") + name.split(".")[0].rstrip("g"), **meta)
+    from . import labs as L
     G = J.GEN + ("nets", "fixed", "kernel", "attend", "confirm")
     pack = lambda x: f"{P}{x}"
     # ---- C1
@@ -58,6 +59,9 @@ def plan(start, dry=False):
     for q, (sp, n) in enumerate(((sur, 3), (con, 2))):                                       # does more evidence still help? 24 experiments
         for t in ("basis", "kernel", "hand"):
             add(f"C1.limits.{t}.{q}", "limits.study", G + ("limits",), dict(tags=(f"E4.{t}.s0",), split=sp, per=few(n), first=start, runs=24, ks=(1, 4, 12, 24), sensors=False), reads=(f"P_E4.{t}.s0.pkl",), prio=2, mem=3)
+    qs = [(sur, f) for f in L.families(sur)] + [(con, f) for f in L.families(con)]             # small Transformer and GRU trained from scratch in every world
+    for sp, f in qs[::7] if dry else qs:
+        add(f"C1.sequence.{f}", "sequence.study", J.LIFE + ("nets", "growth", "sequence"), dict(family=f, split=sp, first=start, n=1, net=J.NET, **(dict(sizes=(2, 8), kinds=("gru",)) if dry else {})), reads=(f"P_{J.NET}.pkl",), category="real training", prio=8)
     # ---- C2
     m = J.POL + ("confirm",)
     Q = lambda *t: tuple(f"Q:E2.{x}.s{s}" for x in t for s in S3)
@@ -70,19 +74,24 @@ def plan(start, dry=False):
         add(f"C2.physical.{c}", "confirm.compare", m, dict(start=start, kind="physical", names=names, n=few(7, 2), first=7 * c, net=J.PNET, split=con), reads=rd(names) + (f"P_{J.PNET}.pkl",), prio=3)
     # ---- C3
     m = J.LIFE + ("confirm", "sustain", "probe")
-    from . import labs as L
     fams = [(sur, f, p) for f in L.families(sur) for p in range(8)] + [(con, f, p) for f in L.families(con) for p in range(2)]
     for sp, f, p in fams[::11] if dry else fams:
         b = f"E4.basis.s{p % 3}"
         add(f"C3.{f}.{p}", "confirm.surprise", m, dict(start=start, split=sp, family=f, pair=p, net=b), reads=(f"P_{b}.pkl",), prio=4)
     for sp, f, n in [(sur, f, 4) for f in L.families(sur)] + [(con, f, 1) for f in L.families(con)][::few(1, 5)]:
         add(f"C3.growth.{f}", "growth.study", J.LIFE + ("revise", "growth"), dict(net=J.NET, family=f, split=sp, worlds=few(n), first=start, tries=1000), reads=(f"P_{J.NET}.pkl",), prio=5)
+    m2 = m + ("nets", "growth", "kernel", "grown")
+    for f, p in [(f, p) for f in L.families(sur) for p in range(few(8))][::few(1, 2)]:
+        k = f"E4.kernel.s{p % 3}"
+        add(f"C3g.{f}.{p}", "confirm.grown_surprise", m2, dict(start=start, split=sur, family=f, pair=p, net=k), reads=(f"P_{k}.pkl",), prio=6)
     # ---- C4
     per = dict(sets=((con, 1),) if dry else ((con, 2), (sur, 4)))
     add("C4.base", "confirm.exam", m, dict(per, start=start, kind="base"), prio=4)
     add("C4.rich", "confirm.exam", m, dict(per, start=start, kind="rich"), prio=5)
     for s in S3:
         add(f"C4.quiet.s{s}", "confirm.quiet", m + ("growth", "revise"), dict(per, start=start, net=f"E4.basis.s{s}"), reads=(f"P_E4.basis.s{s}.pkl",), prio=5)
+        for k in ("none", "base"):
+            add(f"C4.grown_{k}.s{s}", "confirm.grown", m2, dict(per, start=start, kind=k, net=f"E4.kernel.s{s}"), reads=(f"P_E4.kernel.s{s}.pkl",), prio=5)
         for n, w in ((15, 1), (60, 2), (None, 7)):
             t = f"E3.full.s{s}" + (f".{n}" if n else "")
             add(f"C4.library.s{s}.w{n or 240}", "confirm.exam", m, dict(per, start=start, tag=t), reads=(f"S_{t}.pkl",), prio=5)
@@ -119,6 +128,8 @@ def plan(start, dry=False):
         for t, net in (("physics", "E4.basis.s0"), ("fresh", "E6.none360.s0"), ("both", "E6.all360.s0"), ("mixed", "E6.mixed.s0")):
             for arm, kw in (("plain", {}), ("list2", dict(lists=2))):
                 add(f"C6.learner.{t}.{arm}.{c}", "transfer.learners", J.MLP, dict(kw, policies=(None,), train=tr, test=(x,), net=net), needs=(f"{P}C6.problems.{c}",), reads=tuple(f"e7_{y}.pkl" for y in tr + (x,)) + (f"P_{net}.pkl",), prio=6)
+        nq = ("E6.all360.s0", "E6.none360.s0", "E4.basis.s0")                                # the same at three goals, with the share solved within every budget
+        add(f"C6.quality.{c}", "curves.quality", J.MLP + ("curves",), dict(train=tr, test=(x,), nets=nq), needs=(f"{P}C6.problems.{c}",), reads=tuple(f"e7_{y}.pkl" for y in tr + (x,)) + tuple(f"P_{t}.pkl" for t in nq), prio=8)
     pn = tuple(f"{P}C6.problems.{c}" for c in range(len(cf)))
     add("C6.base", "transfer.baselines", J.MLM, dict(train=tr, test=cf), needs=pn, reads=tuple(f"e7_{x}.pkl" for x in tr + cf), prio=5)
     rt = tuple(f"race_tr{c}" for c in range(4))

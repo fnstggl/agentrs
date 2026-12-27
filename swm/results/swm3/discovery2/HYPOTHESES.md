@@ -14,6 +14,8 @@ Two histories are kept apart. Nothing in the first may be reported as an idea of
 | C6 | An improver needs targets with headroom; a saturated target makes any improver look useless | E8 headroom measurements | measured, see failure ledger |
 | C8 | Doubting old evidence and inventing a new representation compete for the same surprise; a learner that doubts first never invents | E1 growth, updater `revised` against `law` | pilot agrees |
 | C9 | The learner's own computing outweighs what it saves on networks as small as ours; the saving can only pay above a certain network size | claim 16, cost per choice against cost per run | computed by hand, measurement open |
+| C10 | The learner is held back by the fixed size of its representation, not by noise or evidence; a representation that grows with the evidence removes this | `limits.study`: basis against kernel at 12, 24 and 48 runs, with real and perfect sensors; ablations `kernel_noise`, `kernel_fixed`, `kernel_plain`, `gp_raw` | diagnosis done, trainings running |
+| C11 | With a network that can fit anything smooth, inventing programs loses its value except for memory and hidden state | E3.surprise_grown against E3.surprise | defined |
 | C7 | What an improver learns on cheap learners carries over to learners it never saw | E9 I0-I3 | defined |
 
 ## 2. Generated autonomously by the system

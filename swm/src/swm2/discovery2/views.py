@@ -311,7 +311,52 @@ def e10():
     return out | {"investigation": p}
 
 
-ALL = {"E1": e1, "E1 revision": revision, "E1 growth": growth, "E2": e2, "E3": e3, "E4": e4, "E5": e5, "E6": e6, "E7": e7, "E8": e8, "E9": e9, "E10": e10}
+# ---- diagnosis, bridge to ordinary sequence learning, adequacy ----------------------------------------------------------------------------------------------------------------------------
+def limits(prefix="E4"):
+    """What binds a learner: evidence, sensors or representation. Both halves of the worlds joined."""
+    D, arms = have(re.escape(prefix) + r"\.limits\..*\.\d+"), {}
+    for d in D.values():
+        for t, r in d["arms"].items():
+            arms.setdefault(re.sub(r"\.s\d$", "", t[3:]), []).append((d, r))
+    out, X = {}, {}
+    for a, Q in arms.items():
+        f = sum((d["fam"] for d, _ in Q if True), [])
+        x = np.concatenate([np.array(r["x"]) for _, r in Q])
+        ks = Q[0][0]["ks"]
+        X[a] = (x, f, ks)
+        out[a] = {"error": {str(k): boot(x[:, i], f) for i, k in enumerate(ks)}, f"{ks[-2]} to {ks[-1]} runs": boot(x[:, -2] - x[:, -1], f), "by kind": {g: np.round(x[np.array(f) == g].mean(0), 2).tolist() for g in sorted(set(f))}, "worlds": len(f)}
+        s = [boot([r["perfect sensors at 12"][0]], [0])[0] for d, r in Q if d["sensors measured"]]
+        if s:
+            out[a]["perfect sensors at 12 runs"] = round(float(np.mean(s)), 3)
+    for a, (x, f, ks) in X.items():
+        if "basis" in X and a != "basis" and X["basis"][0].shape == x.shape:
+            out[a]["gain over basis"] = {str(k): boot(X["basis"][0][:, i] - x[:, i], f) for i, k in enumerate(ks)}
+    return out
+
+
+def sequence():
+    """Small Transformer and GRU trained from scratch in each world against the learner that sees the same demonstrations once."""
+    R_ = rows_of(r"E4\.sequence\..*")
+    if not R_:
+        return {}
+    f, out = [r["family"] for r in R_], {}
+    for k in R_[0]["by demonstrations"]:
+        q = R_[0]["by demonstrations"][k]
+        out[k] = {m: {p: boot([r["by demonstrations"][k][m][p] for r in R_], f) for p in ("all", "length seen", "longer")} | {"multiplications": float(np.exp(np.mean([np.log(r["by demonstrations"][k][m]["multiplications"]) for r in R_]))), "seconds": round(float(np.mean([r["by demonstrations"][k][m]["seconds"] for r in R_])), 2)} for m in q}
+    return out
+
+
+def adequacy():
+    """Was training long, big and fast enough? Validation error at every checkpoint of every training of a neural learner."""
+    out = {}
+    for j, r in have(r"(E4|E5|E10)\.train\..*").items():
+        if isinstance(r, dict) and r.get("valid"):
+            v = [(int(a), round(float(b.get("dev", next(iter(b.values())))), 4)) for a, b in r["valid"]]
+            out[j.replace(".train", "")] = {"validation": v, "still improving": bool(len(v) > 1 and v[-2][1] - v[-1][1] > 0.02), "numbers": r.get("numbers")}
+    return out
+
+
+ALL = {"E1": e1, "E1 revision": revision, "E1 growth": growth, "E2": e2, "E3": e3, "E4": e4, "E5": e5, "E6": e6, "E7": e7, "E8": e8, "E9": e9, "E10": e10, "limits": limits, "sequence": sequence, "adequacy": adequacy}
 
 
 def write(name="development", which=None):

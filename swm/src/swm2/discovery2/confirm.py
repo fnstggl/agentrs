@@ -98,6 +98,19 @@ def quiet(start, net, sets=(("confirm", 2), ("surprise_confirm", 4)), shard=(0, 
             Y.make = real
 
 
+def grown(start, kind, net, sets=(("confirm", 2), ("surprise_confirm", 4)), shard=(0, 1)):
+    """The integrated learner on the network that grows with the evidence. kind: "none" (network alone) or "base" (with programs)."""
+    from . import grown as W
+    with later(start):
+        return W.exam("grown", kind, None, net, sets=sets, first=0, shard=shard)
+
+
+def grown_surprise(start, split, family, pair, net):
+    from . import grown as W
+    with later(start):
+        return W.surprise("grown", tag="base", family=family, pair=pair, net=net, split=split, seed=start % 1000003)
+
+
 def compare(start, kind, names, n, net=None, first=0, split="confirm", **kw):
     """Ways of choosing experiments. Physical worlds are moved by ``start``; puzzles and training problems are numbered from it."""
     if kind == "physical":
