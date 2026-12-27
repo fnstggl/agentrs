@@ -1,0 +1,63 @@
+import numpy as np
+
+from swm2.investigation import builder as U
+
+
+def test_closed_form_equals_refitting():
+    w = U.World(("t",), 4, 32, "practice")
+    w.add(*w.candidates(), U.loo()(w, *w.candidates()))
+    P, C = w.candidates()
+    o = w.outcomes(P, C)
+    r = np.random.default_rng(0)
+    for c in r.choice(len(P), 12, replace=False):
+        b = P[c, 0]
+        A = np.concatenate([w.Z[b, :w.m[b]], C[c:c + 1]])
+        T = A[:, :w.n]
+        G = T @ T.T + w.lam[b] * np.eye(len(A))
+        p = np.linalg.solve(G, T @ w.y[b, :w.n]) @ A
+        assert abs(np.log(w.loss()[b]) - np.log(((w.y[b] - p)[w.n:] ** 2).mean()) - o["gain"][c]) < 1e-8
+        e = []
+        for k in range(w.n):                                                                 # leave-one-out by really leaving one out (the mean of y stays: 1/n in h)
+            q = np.arange(w.n) != k
+            G1 = A[:, :w.n][:, q] @ A[:, :w.n][:, q].T + w.lam[b] * np.eye(len(A))
+            e.append(w.y[b, k] - np.linalg.solve(G1, A[:, :w.n][:, q] @ w.y[b, :w.n][q]) @ A[:, k])
+        h0 = o["h"][c] - 1 / w.n
+        e1 = (w.y[b] - p)[:w.n] / (1 - h0)
+        assert np.allclose(e, e1, atol=1e-6)
+
+
+def test_choices_do_not_read_independent_rows():
+    a, b = U.World(("t2",), 6, 24), U.World(("t2",), 6, 24)
+    b.y[:, b.n:] = np.random.default_rng(1).normal(size=b.y[:, b.n:].shape)
+    U.grow(a, U.loo(), 3), U.grow(b, U.loo(), 3)
+    assert a.names == b.names
+
+
+def test_abstractions_are_executed_and_named():
+    t = ("gate", ("mul", 0, 1), 2)
+    w = U.World(("t3",), 2, 24, library=[t])
+    P, C = w.candidates()
+    c = int(np.flatnonzero(P[:, 1] == len(U.OPS))[0])
+    w.add(P, C, np.array([c if P[c, 0] == 0 else -1, -1]))
+    i = [int(v[1:]) for v in w.names[0][-1][0][3:-1].split(",")]
+    x = w.Z[0]
+    assert np.allclose(w.Z[0, U.D], U.std(x[i[0]] * x[i[1]] * (x[i[2]] > 0), w.n)) and w.trees[0][-1] == ("gate", ("mul", i[0], i[1]), i[2])
+
+
+def test_untrained_judge_is_the_conventional_method():
+    a, b = U.World(("t4",), 6, 24), U.World(("t4",), 6, 24)
+    U.grow(a, U.loo(), 4), U.grow(b, U.judged(U.Judge()), 4)
+    assert a.names == b.names
+
+
+def test_description_does_not_read_independent_rows_and_learning_changes_the_judge():
+    import torch
+    a, b = U.World(("t5",), 3, 24), U.World(("t5",), 3, 24)
+    b.y[:, b.n:] += 5
+    b.fit()
+    (P, C), (P2, C2) = a.candidates(), b.candidates()
+    x, y = U.describe(a, P, C, a.outcomes(P, C)), U.describe(b, P2, C2, b.outcomes(P2, C2))
+    assert all(torch.equal(p, q) for p, q in zip(x, y))
+    net = U.Judge()
+    U.learn(net, 3, U.practice(4), turns=2)
+    assert float(net.out.weight.abs().sum()) > 0

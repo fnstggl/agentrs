@@ -1,0 +1,357 @@
+"""Building a representation from few labelled rows: which computation should be added next?
+
+A program is a growing list of nodes with a shrunken linear reader. EVERY possible next node (operation on two existing nodes, or a stored abstraction on inputs) is computed;
+what is learned is the judgement of its behaviour: values of the candidate, residual of the current program, the rows and their number. Experience comes from independent
+outcomes in practice worlds. ``loo`` (greedy selection by exact leave-one-out error, stopping included) is the conventional method; ``Judge`` starts as exactly that method
+and can only differ by what it learned (FAILURE_LEDGER V11)."""
+from __future__ import annotations
+
+import math
+import time
+
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+from . import invent as V
+from . import sources as S
+
+D, OPS, UNARY, COMM = V.D, V.OPS, V.UNARY, V.COMM
+LAMS = np.array([0.3, 1.0, 3.0, 10.0, 30.0])
+NQ = 256                                                                                     # independent rows: labels in practice, the score when judged; no method reads them
+
+
+def std(c, n):
+    return V.std(c, n)
+
+
+class Static:
+    """Description of a family of hidden functions for ``invent.hidden``."""
+    ops, held, seg = OPS, V.HELD_PAIRS, None
+
+    def __init__(self, n):
+        self.ntr = n
+
+
+KINDS = dict(V.KINDS, simple=dict(terms=(1, 1), depth=(1, 1), pairs="seen"))
+
+
+def apply(tree, x):
+    """A stored abstraction on arguments. tree: argument number or (op, left, right); x [arguments, ..., rows]."""
+    if isinstance(tree, int):
+        return x[tree]
+    a = apply(tree[1], x)
+    return V.compute(tree[0], a, a if tree[0] in UNARY else apply(tree[2], x))
+
+
+def size(tree):
+    """(number of arguments, depth)"""
+    if isinstance(tree, int):
+        return tree + 1, 0
+    q = [size(t) for t in tree[1:]]
+    return max(a for a, _ in q), 1 + max(d for _, d in q)
+
+
+class World:
+    """B problems with ``n`` labelled rows each. ``data``: optional (X [B, D, n + NQ], y [B, n + NQ]) from elsewhere, for example real tables."""
+
+    def __init__(self, key, B, n, kind="practice", slots=8, noise=None, data=None, library=(), funcs=None):
+        self.B, self.n, self.M, self.kind, self.library = B, n, D + slots, kind, list(library)
+        R = n + NQ
+        self.Z, self.y, self.truth = np.zeros((B, self.M, R)), np.zeros((B, R)), []
+        k, sp = KINDS.get(kind), Static(n)
+        for i in range(B):
+            r = S.rng("builder", kind, *key, i)
+            if data is not None:
+                X, y = std(np.asarray(data[0][i], float), n), np.asarray(data[1][i], float)
+            else:
+                X = std(r.normal(0, 1, (D, R)) if r.random() < 0.6 else r.uniform(-1.7, 1.7, (D, R)), n)
+                f, d = funcs(r, X, sp) if funcs else V.hidden(r, X, int(r.integers(k["terms"][0], k["terms"][1] + 1)), int(r.integers(k["depth"][0], k["depth"][1] + 1)), k["pairs"], sp)
+                y = f + X.T @ (r.normal(0, 0.4, D) * (r.random(D) < 0.5)) + r.normal(0, noise if noise is not None else r.choice([0.1, 0.3, 0.6]), R)
+                self.truth.append(d)
+            self.Z[i, :D], self.y[i] = X, (y - y[:n].mean()) / (y[:n].std() + 1e-9)
+        self.m, self.stopped = np.full(B, D), np.zeros(B, bool)
+        self.names = [[(f"x{j}", 0) for j in range(D)] for _ in range(B)]                    # text and depth
+        self.trees = [list(range(D)) for _ in range(B)]
+        self.cost = {"candidates": 0, "refits": 0}
+        self.fit()
+
+    def fit(self):
+        n = self.n
+        T, y = self.Z[..., :n], self.y[:, :n]
+        A = T @ T.swapaxes(1, 2)
+        best = None
+        for lam in LAMS:                                                                     # strength of shrinkage by leave-one-out error, per problem
+            Gi = np.linalg.inv(A + lam * np.eye(self.M))
+            w = (Gi @ (T @ y[..., None]))[..., 0]
+            p = np.einsum("bm,bmr->br", w, self.Z)
+            h = np.einsum("bmr,bml,blr->br", T, Gi, T, optimize=True) + 1 / n
+            e = (y - p[:, :n]) / np.maximum(1 - h, 0.02)
+            q = (e ** 2).mean(1)
+            if best is None:
+                best = [q, Gi, p, h, np.full(self.B, lam)]
+            else:
+                b = q < best[0]
+                for k, v in enumerate((q, Gi, p, h, np.full(self.B, lam))):
+                    best[k] = np.where(b.reshape(-1, *[1] * (np.ndim(v) - 1)), v, best[k])
+        self.loo, self.Gi, self.p, self.h, self.lam = best
+        self.cost["refits"] += len(LAMS)
+
+    def loss(self):
+        """Independent squared error, in units of the variance of the learning targets."""
+        return ((self.y - self.p)[:, self.n:] ** 2).mean(1)
+
+    def candidates(self):
+        """Every next node of every problem that has not stopped: arrays (problem, op, i, j), values [N, rows]. Copies of existing nodes are left out."""
+        P, C = [], []
+        M = self.M
+        act = ~self.stopped & (self.m < M)
+        ok = V.canonical(M, OPS)[0].numpy()[None] & (np.arange(M)[None] < self.m[:, None])[:, None, :, None] & (np.arange(M)[None] < self.m[:, None])[:, None, None, :] & act[:, None, None, None]
+        for k, op in enumerate(OPS):
+            b, i, j = np.nonzero(ok[:, k])
+            if len(b):
+                C.append(std(V.compute(op, self.Z[b, i], self.Z[b, i] if op in UNARY else self.Z[b, j]), self.n))
+                P.append(np.stack([b, np.full(len(b), k), i, j], 1))
+        for k, tree in enumerate(self.library):
+            a, _ = size(tree)
+            g = np.array([t for t in np.ndindex(*[D] * a) if len(set(t)) == a])
+            b = np.repeat(np.flatnonzero(act), len(g))
+            if len(b):
+                g = np.tile(g, (int(act.sum()), 1))
+                C.append(std(apply(tree, [self.Z[b, g[:, q]] for q in range(a)]), self.n))
+                P.append(np.stack([b, np.full(len(b), len(OPS) + k), g @ (D ** np.arange(a)), np.zeros(len(b), int)], 1))
+        if not P:
+            return np.zeros((0, 4), int), np.zeros((0, self.n + NQ))
+        P, C = np.concatenate(P), np.concatenate(C)
+        o = np.argsort(P[:, 0], kind="stable")
+        P, C = P[o], C[o]
+        self.cost["candidates"] += len(P)
+        T = C[:, :self.n]
+        big = np.abs(np.einsum("cmr,cr->cm", self.Z[P[:, 0], :, :self.n], T)) / self.n
+        good = (np.abs(T).max(1) > 1e-9) & (big.max(1) < 0.999)
+        return P[good], C[good]
+
+    def outcomes(self, P, C):
+        """Closed form for every candidate: what the reader would be with it. -> dict with learning-row quantities; ``gain`` (independent rows) is for labels only."""
+        n, b = self.n, P[:, 0]
+        T, e = self.Z[..., :n], (self.y - self.p)
+        q = np.einsum("cmr,cr->cm", T[b], C[:, :n])
+        w = np.einsum("cml,cl->cm", self.Gi[b], q)
+        rest = C - np.einsum("cm,cmr->cr", w, self.Z[b])
+        den = (C[:, :n] ** 2).sum(1) + self.lam[b] - (q * w).sum(1)
+        r = (C[:, :n] * e[b, :n]).sum(1) / den
+        new = e[b] - r[:, None] * rest
+        h = self.h[b] + rest[:, :n] ** 2 / den[:, None]
+        loo = ((new[:, :n] / np.maximum(1 - h, 0.02)) ** 2).mean(1)
+        fit0, now = (e[:, :n] ** 2).mean(1)[b], self.loss()[b]
+        return {"loo": np.log(self.loo[b]) - np.log(np.maximum(loo, 1e-6)), "fit": np.log(np.maximum(fit0, 1e-6)) - np.log(np.maximum((new[:, :n] ** 2).mean(1), 1e-6)),
+                "gain": np.log(np.maximum(now, 1e-6)) - np.log(np.maximum((new[:, n:] ** 2).mean(1), 1e-6)), "rest": rest[:, :n] / np.sqrt(den)[:, None], "h": h, "r": r}
+
+    def add(self, P, C, choice):
+        """choice: per problem the index of a candidate, or -1 for stop."""
+        for i, c in enumerate(choice):
+            if self.stopped[i]:
+                continue
+            if c < 0 or self.m[i] >= self.M:
+                self.stopped[i] = True
+                continue
+            _, k, a, b = P[c]
+            k = int(k)
+            self.Z[i, self.m[i]] = C[c]
+            if k >= len(OPS):
+                t = self.library[k - len(OPS)]
+                g = [int(a // D ** q % D) for q in range(size(t)[0])]
+                self.names[i].append((f"M{k - len(OPS)}({','.join(f'x{v}' for v in g)})", size(t)[1]))
+                self.trees[i].append(put(t, g))
+            else:
+                op, x, z = OPS[k], self.names[i][a], self.names[i][b]
+                self.names[i].append((f"{op}({x[0]})" if op in UNARY else f"{op}({x[0]},{z[0]})", 1 + (x[1] if op in UNARY else max(x[1], z[1]))))
+                self.trees[i].append((op, self.trees[i][a], self.trees[i][a] if op in UNARY else self.trees[i][b]))
+            self.m[i] += 1
+        self.fit()
+
+    def clone(self, rows):
+        q = object.__new__(World)
+        q.__dict__.update(self.__dict__)
+        rows = np.asarray(rows)
+        for k in ("Z", "y", "m", "stopped", "loo", "Gi", "p", "h", "lam"):
+            setattr(q, k, getattr(self, k)[rows].copy())
+        q.B, q.names, q.trees, q.cost = len(rows), [list(self.names[i]) for i in rows], [list(self.trees[i]) for i in rows], dict.fromkeys(self.cost, 0)
+        return q
+
+
+def put(tree, g):
+    return g[tree] if isinstance(tree, int) else (tree[0], *[put(t, g) for t in tree[1:]])
+
+
+def best(P, score, B, least=0.0):
+    """Highest score per problem, -1 where none exceeds ``least``."""
+    out = np.full(B, -1)
+    if len(P):
+        o = np.lexsort((-score, P[:, 0]))
+        b, first = np.unique(P[o, 0], return_index=True)
+        c = o[first]
+        out[b] = np.where(score[c] > least, c, -1)
+    return out
+
+
+def grow(w, chooser, turns=6):
+    """Repeat: compute all candidates, choose, refit. Returns the independent loss after every turn [turns + 1, B]."""
+    out = [w.loss()]
+    for _ in range(turns):
+        P, C = w.candidates()
+        if len(P):
+            w.add(P, C, chooser(w, P, C))
+        out.append(w.loss())
+    return np.array(out)
+
+
+def loo(least=0.02):
+    """Conventional: greedy by exact leave-one-out error, stops when no candidate promises more than ``least``."""
+    return lambda w, P, C: best(P, w.outcomes(P, C)["loo"], w.B, least)
+
+
+def fitted(turns):
+    """Greedy by the fit on the learning rows, always ``turns`` nodes."""
+    return lambda w, P, C: best(P, w.outcomes(P, C)["fit"] if w.m.max() < D + turns else np.full(len(P), -1.0), w.B)
+
+
+def oracle(least=0.0):
+    """Privileged: greedy by the independent rows. Not a learner; shows what better judgement of single steps could give."""
+    return lambda w, P, C: best(P, w.outcomes(P, C)["gain"], w.B, least)
+
+
+# ---------------------------------------------------------------- the learned judge
+KOPS = len(OPS) + 1                                                                          # one more: "a stored abstraction"
+NG = KOPS + 13
+
+
+def describe(w, P, C, o):
+    """What the judge may see of every candidate: rows [N, n, 6] and summary [N, NG]. Nothing here reads an independent row (tested)."""
+    n, b = w.n, P[:, 0]
+    e = (w.y - w.p)[b, :n]
+    h = np.clip(w.h[b], 0, 0.98)
+    rows = np.stack([C[:, :n], o["rest"] * math.sqrt(n), e, e / (1 - h), w.y[b, :n], h], -1)
+    dep = np.zeros((len(P), 2))
+    for k, (q, op, i, j) in enumerate(P):
+        if op < len(OPS):
+            dep[k] = w.names[q][i][1], w.names[q][j][1]
+        else:
+            dep[k] = size(w.library[op - len(OPS)])[1], 0
+    top, cnt = np.full(w.B, -9.0), np.bincount(b, minlength=w.B)
+    np.maximum.at(top, b, o["loo"])
+    cor = np.abs((o["rest"] * e).sum(1)) / np.sqrt((o["rest"] ** 2).sum(1) * (e ** 2).sum(1) + 1e-9)
+    G = np.stack([o["loo"], o["fit"], o["loo"] - top[b], np.full(len(P), np.log(n / 32)), np.log(w.lam[b]) / 3, dep[:, 0] / 3, dep[:, 1] / 3, (w.m[b] - D) / 8, np.log(w.loo[b]), np.log((e ** 2).mean(1) + 1e-6),
+                  np.log(cnt[b] / 200), cor, np.clip(np.abs(o["r"]), 0, 3)], 1)
+    kind = np.eye(KOPS)[np.minimum(P[:, 1], KOPS - 1)]
+    f = lambda x: torch.as_tensor(np.clip(np.nan_to_num(x), -6, 6), dtype=torch.float32)
+    return f(rows), f(np.concatenate([kind, G], 1))
+
+
+class Judge(nn.Module):
+    """score = b * (leave-one-out gain) + what experience adds. The last layers start at zero: untrained it IS the conventional greedy method, threshold included.
+    ``see``: "all"; "summary" (no rows); "rows" (no name of the operation)."""
+
+    def __init__(self, d=32, wide=64, see="all"):
+        super().__init__()
+        self.cfg = dict(d=d, wide=wide, see=see)
+        self.see = see
+        self.row = nn.Sequential(nn.Linear(6, d), nn.GELU(), nn.Linear(d, d), nn.GELU())
+        self.mix = nn.Sequential(nn.Linear(2 * d + NG, wide), nn.GELU())
+        self.cmp = nn.Sequential(nn.Linear(2 * wide, wide), nn.GELU(), nn.Linear(wide, wide), nn.GELU())
+        self.out, self.stop, self.beta = nn.Linear(wide, 2), nn.Linear(wide, 1), nn.Parameter(torch.tensor(3.0))
+        for l in (self.out, self.stop):
+            nn.init.zeros_(l.weight), nn.init.zeros_(l.bias)
+
+    def forward(self, rows, G, b, B):
+        """-> choice scores [N], predicted gains [N], score of stopping [B]"""
+        loo = G[:, KOPS]
+        if self.see == "summary":
+            rows = torch.zeros_like(rows)
+        if self.see == "rows":
+            G = torch.cat([torch.zeros_like(G[:, :KOPS]), G[:, KOPS:]], 1)
+        x = self.row(rows)
+        x = self.mix(torch.cat([x.mean(1), x.amax(1), G], 1))
+        a = torch.exp(10 * (loo - torch.full((B,), -9.0).scatter_reduce(0, b, loo, "amax")[b]))[:, None]          # the company of the best candidates of the same problem
+        ctx = x.new_zeros(B, x.shape[1]).index_add(0, b, a * x) / (x.new_zeros(B, 1).index_add(0, b, a) + 1e-9)
+        o = self.out(self.cmp(torch.cat([x, ctx[b]], 1)))
+        k = self.beta.exp()
+        return k * loo + o[:, 0], loo + o[:, 1], k * 0.02 + self.stop(ctx)[:, 0]
+
+
+def judged(net, sample=None):
+    def f(w, P, C):
+        with torch.no_grad():
+            R, G = describe(w, P, C, w.outcomes(P, C))
+            s, _, stop = net(R, G, torch.as_tensor(P[:, 0]), w.B)
+        s, stop = s.numpy().astype(float), stop.numpy().astype(float)
+        if sample is not None:
+            s, stop = s + sample.gumbel(size=s.shape), stop + sample.gumbel(size=stop.shape)
+        c = best(P, s, w.B, -np.inf)
+        return np.where((c >= 0) & (s[c] > stop), c, -1)
+    return f
+
+
+def learn(net, steps, source, B=16, turns=4, lr=1e-3, seed=0, calm=0.01, log=None, minutes=None, wrong=False):
+    """Experience: in practice worlds every candidate's independent gain is computed; the choice probabilities climb the expected gain (exact gradient), a second head predicts it.
+    ``source(rng, key)`` -> World. ``wrong``: gains shuffled among the candidates of a problem (negative control)."""
+    o, hist, t0 = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=1e-3), [], time.time()
+    for s in range(steps):
+        r = S.rng("judge", seed, s)
+        w = source(r, ("learn", seed, s))
+        for g in o.param_groups:
+            g["lr"] = lr * min(1, (s + 1) / 30) * (1 - 0.9 * s / steps)
+        rec = []
+        for t in range(turns):
+            P, C = w.candidates()
+            if not len(P):
+                break
+            q = w.outcomes(P, C)
+            gain = np.clip(q["gain"], -1.5, 3)
+            b = torch.as_tensor(P[:, 0])
+            if wrong:
+                k = np.lexsort((r.random(len(P)), P[:, 0]))
+                gain = gain[k]
+            gt = torch.as_tensor(gain, dtype=torch.float32)
+            sc, pred, stop = net(*describe(w, P, C, q), b, w.B)
+            top = torch.full((w.B,), -1e9).scatter_reduce(0, b, sc, "amax").maximum(stop).detach()
+            Z = torch.exp(stop - top) + torch.zeros(w.B).index_add(0, b, torch.exp(sc - top[b]))
+            pi = torch.exp(sc - top[b]) / Z[b]
+            act = torch.zeros(w.B, dtype=torch.bool).index_fill(0, b, True).float()
+            ps = torch.exp(stop - top) / Z
+            ent = -torch.zeros(w.B).index_add(0, b, pi * torch.log(pi + 1e-9)) - ps * torch.log(ps + 1e-9)
+            got = torch.zeros(w.B).index_add(0, b, pi * gt)
+            n1 = torch.bincount(b, minlength=w.B).clamp(min=1)
+            mse = torch.zeros(w.B).index_add(0, b, (pred - gt) ** 2 * (0.5 / n1[b] + 0.5 * pi.detach())) 
+            loss = (((-got - calm * ent + mse) * act).sum() / act.sum())
+            o.zero_grad(set_to_none=True)
+            loss.backward()
+            nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+            if torch.isfinite(loss):
+                o.step()
+            rec.append([float((got * act).sum() / act.sum()), float((ps * act).sum() / act.sum())])
+            s2, st = sc.detach().numpy().astype(float) + r.gumbel(size=len(P)), stop.detach().numpy().astype(float) + r.gumbel(size=w.B)      # the next state comes from its own choices
+            c = best(P, s2, w.B, -np.inf)
+            w.add(P, C, np.where((c >= 0) & (s2[c] > st), c, -1))
+        hist.append([sum(x[0] for x in rec), rec[0][1] if rec else 0])
+        if log and (s + 1) % log == 0:
+            print(f"  step {s + 1} expected gain {np.mean([h[0] for h in hist[-log:]]):.3f} stop {np.mean([h[1] for h in hist[-log:]]):.2f} beta {float(net.beta):.2f} {time.time() - t0:.0f} s", flush=True)
+        if minutes and time.time() - t0 > 60 * minutes:
+            break
+    return {"hist": np.round(np.array(hist)[::max(1, len(hist) // 100)], 3).tolist(), "steps": s + 1, "wall_s": round(time.time() - t0)}
+
+
+def practice(B=16, kinds=("practice",), rows=(16, 24, 32, 48, 64, 96), slots=8, library=()):
+    return lambda r, key: World(key, B, int(r.choice(rows)), kinds[int(r.integers(len(kinds)))], slots, library=library)
+
+
+def exam(chooser, key, kinds=("practice", "newpairs", "deeper"), rows=(16, 32, 64), count=48, turns=6, library=(), **kw):
+    """Fresh problems, equal for all methods: mean log independent loss relative to the start, after every turn, and the number of nodes."""
+    out = {}
+    for k in kinds:
+        for n in rows:
+            w = World(("exam", key, n), count, n, k, library=library, **kw)
+            L = np.log(grow(w, chooser, turns))
+            out[f"{k} {n}"] = {"gain": np.round(L[-1] - L[0], 4).tolist(), "curve": np.round((L - L[0]).mean(1), 4).tolist(), "nodes": round(float((w.m - D).mean()), 2), "candidates": w.cost["candidates"]}
+    return out

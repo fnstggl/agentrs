@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
-STATUS = os.path.join(ROOT, "coordination", "AGENTRS_STATUS.json")
+STATUS = os.path.join(ROOT, "coordination", "CPU_STATUS.json")            # this worker's file; the A40 worker writes AGENTRS_STATUS.json (coordination/WORK_SPLIT.md)
 REF, REMOTE = "refs/remotes/origin/codex/agentrs-supervisor", "refs/heads/codex/agentrs-supervisor"
 STATES = ("OPEN", "IN_PROGRESS", "ADDRESSED", "DISPUTED", "BLOCKED")
 FIELDS = ("schema", "base_sha", "worker_branch", "run_id", "updated_utc", "phase", "last_review_id", "last_review_blob", "evaluated_code_sha", "config_path", "evidence_paths", "acknowledged", "compute", "blocker", "next_test")

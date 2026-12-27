@@ -257,10 +257,12 @@ def branches(net, env, horizon, answer=None):
     return R, len(i)
 
 
-def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, seed=0, shuffle=False, minutes=None, log=None, thin=1.0, warm=0, wide=512, rich=0.0, starts=0.0):
+def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, seed=0, shuffle=False, minutes=None, log=None, thin=1.0, warm=0, wide=512, rich=0.0, starts=0.0, credit="hindsight", calm=0.03):
     """``make(r, B)`` -> environment. ``thin``: share of the decision points that are labelled by branching (chosen at random). ``warm``: steps in which only the reading of evidence is learned, on histories of ``wide`` random investigations
     (no plan is shown, nothing is imitated); afterwards such histories stay in the mixture. ``rich``: share of actions in these histories that come from ``env.rich`` (excellent evidence first; identical for all arms). ``starts``: share of episodes whose first actions (0 to all but one) come from ``env.rich`` with probability ``rich``, so that
-    late states are visited at all; the policy then acts by itself, and every action is judged by its return only, never imitated. One round: collect histories with the current policy, freeze it, label by branching, fit. Returns the record of training."""
+    late states are visited at all; the policy then acts by itself, and every action is judged by its return only, never imitated. ``credit``: "expected" raises the average measured return of the policy's own choice
+    probabilities (every action's branch is measured, so this is the exact gradient of the expected return; ``calm`` weighs a term that keeps it from committing early); "critic" imitates the choice that the critic, fitted with squared error and therefore predicting the EXPECTED return, would make: every action keeps a target, however rarely the policy takes it; "hindsight" (old, FAILURE_LEDGER V10) imitates what was best
+    in the single problem and gambles when the outcome is uncertain. One round: collect histories with the current policy, freeze it, label by branching, fit. Returns the record of training."""
     torch.manual_seed(seed)
     o = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=1e-3)
     hist, sims, t0 = [], 0, time.time()
@@ -318,8 +320,19 @@ def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, s
                 adv = Rt - (Rt * am).sum(1, keepdim=True) / c
                 target = torch.softmax((adv / temp).masked_fill(~am, -1e9), 1)
                 many = (c[:, 0] > 1).float()
-                actor = -(target * torch.log_softmax(pi, 1).masked_fill(~am, 0)).sum(1)
-                critic = (F.huber_loss(q, Rt, reduction="none") * am).sum(1) / c[:, 0]
+                lp = torch.log_softmax(pi, 1).masked_fill(~am, 0)
+                if credit == "expected":
+                    p = lp.exp() * am
+                    actor = -(p * adv).sum(1) + calm * (p * lp).sum(1)
+                    critic = (F.mse_loss(q, Rt, reduction="none") * am).sum(1) / c[:, 0]
+                elif credit == "critic":
+                    qa = q.detach() * am
+                    qa = qa - qa.sum(1, keepdim=True) / c
+                    actor = -(torch.softmax((qa / temp).masked_fill(~am, -1e9), 1) * lp).sum(1)
+                    critic = (F.mse_loss(q, Rt, reduction="none") * am).sum(1) / c[:, 0]
+                else:
+                    actor = -(target * lp).sum(1)
+                    critic = (F.huber_loss(q, Rt, reduction="none") * am).sum(1) / c[:, 0]
                 loss = loss + ((actor + critic) * many).sum() / many.sum().clamp(min=1) / len(data)
             if final:
                 la = net(*map(torch.as_tensor, final[0]))[2]

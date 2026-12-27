@@ -222,9 +222,10 @@ class Problems:
                 gain[i][j] = math.log(max(self.va[i], 1e-4) / max(x, 1e-4))
         return gain
 
-    def everything(self):
+    def everything(self, rows="validation"):
         """Validated gain of every possible next node [B, ops * M * M]; nan where there is no such node, 0 for copies of existing ones. Same numbers as ``evaluate`` (tested),
-        by the Schur complement of the ridge reader instead of refitting. Used for labels in practice only, never when the inventor is judged."""
+        by the Schur complement of the ridge reader instead of refitting. Used for labels in practice only, never when the inventor is judged.
+        ``rows="learning"``: the gain on the learning rows, which a conventional search may look at for every candidate before it spends validations (opponent ``screen``)."""
         n, M, seg = self.ntr + self.nva, self.M, self.seg and self.seg[:2]
         Z, y, p = self.Z[..., :n], self.y[:, :n], self.p[:, :n]
         T = Z[..., :self.ntr]
@@ -238,8 +239,9 @@ class Problems:
             w = np.einsum("cml,cl->cm", Gi[b], q)
             rest = c - np.einsum("cm,cmn->cn", w, Z[b])                                       # the part of the new node that the existing ones do not predict
             r = (c[:, :self.ntr] * (y - p)[b, :self.ntr]).sum(1) / ((c[:, :self.ntr] ** 2).sum(1) + LAM * self.ntr / 64 - (q * w).sum(1))
-            e = ((y[b] - p[b] - r[:, None] * rest)[:, self.ntr:] ** 2).mean(1)
-            g = np.log(np.maximum(self.va[b], 1e-4) / np.maximum(e, 1e-4))
+            part, now = (slice(self.ntr, n), self.va) if rows == "validation" else (slice(0, self.ntr), ((y - p)[:, :self.ntr] ** 2).mean(1))
+            e = ((y[b] - p[b] - r[:, None] * rest)[:, part] ** 2).mean(1)
+            g = np.log(np.maximum(now[b], 1e-4) / np.maximum(e, 1e-4))
             copy = (np.abs(c[:, :self.ntr]).max(1) < 1e-9) | (np.abs(q / self.ntr) > 0.999).any(1)
             out[b, k, i, j] = np.where(copy, 0.0, g)
         return out.reshape(self.B, -1)
@@ -337,6 +339,10 @@ NOTHING = {"full": lambda X: X,
 
 def propose(net, pb, K, see, r, eps=0.0, greedy=False):
     """K proposals per problem: the best K, or a sample without replacement (Gumbel) with a share ``eps`` of uniform ones."""
+    if isinstance(net, str) and net == "screen":                                             # conventional: fit every candidate on the learning rows, propose the best
+        pi = torch.as_tensor(np.nan_to_num(np.concatenate([pb.everything("learning"), np.full((pb.B, 1), np.nan)], 1), nan=-1e9), dtype=torch.float32)
+        ix = pi.topk(K, 1).indices
+        return ix, [[unindex(int(k), pb.M, pb.ops) for k in row] for row in ix], pi, None
     X, mask = pb.view()
     if net is None:                                                                          # random programs over the same operations
         pi = torch.where(mask[:, None, :, None] & mask[:, None, None, :] & canonical(pb.M, pb.ops), 0.0, -1e9).reshape(pb.B, -1)

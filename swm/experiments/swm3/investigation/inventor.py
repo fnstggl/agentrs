@@ -37,3 +37,12 @@ def opponents():
     out["random8_more_turns"] = {q: V.judge(None, q, turns=10, salt=9) for q in ("longer", "deeper")}
     M.save("inventor_opponents", out)
     print({k: {q: round(float(np.mean(x["log_ratio"][-1])), 3) for q, x in v.items()} for k, v in out.items()}, flush=True)
+
+
+def screened(seed):
+    """The strongest conventional opponent with the same number of validations: all candidates are fitted on the learning rows and the best are validated (greedy search).
+    Added on 2026-12-27 after the seeds 1-4 had been registered, before any of their results was read."""
+    salt = 100 + seed if seed else 9
+    out = {"arm": "screen", "seed": seed, "trained": {q: V.judge("screen", q, salt=salt) for q in V.KINDS}, "one": {q: V.judge("screen", q, K=1, salt=salt) for q in V.KINDS}}
+    M.save(f"inventor_screen_{seed}", out)
+    print("screen", seed, {q: round(float(np.mean(v["log_ratio"][-1])), 3) for q, v in out["trained"].items()}, {q: round(float(np.mean(v["log_ratio"][-1])), 3) for q, v in out["one"].items()}, flush=True)

@@ -76,3 +76,25 @@ A trial leaked into the final training of weight-writing recipients (F14); the p
 - **Alternative:** too little training of the critic or reader. Unlikely to be the main cause, since the policy is confident and exactly at the 50/50 mixture.
 - **Consequences:** the success of `twins.full` is not touched (there the best action is known from what is seen). Any problem with real uncertainty is: buying labels or trials (`buy`), and possibly the inventor, whose actor uses the same kind of target.
 - **Separating experiment:** build the actor's target from the critic's prediction fitted with squared error (expected return), same seeds. `noclue` must reach 0.706 and `full` must stay at 0.093. Do this before any confirmatory run of twins or `buy`.
+
+## V11. A conventional search beats the learned inventor at the same number of validations (2026-12-27, development seed 0, salt 9)
+
+- **Found by:** asking for the strongest cheap opponent instead of random programs. `screen` fits every possible next node on the learning rows (closed form), ranks them and validates the best 8 (or only the best one).
+- **Result, log loss change on new pairs / deeper / longer:** screen with 8 validations -2.178 / -1.304 / -2.842, with 1 validation -1.854 / -1.076 / -2.352; learned inventor with 8 validations -1.165 / -0.883 / -1.476; random programs with 8 -0.307 / -0.244 / -0.376.
+- **What it means:** the registered claim "beats random programs" may well be supported and would still say little. In this world looking at every candidate on the learning rows costs nothing, so a network that guesses which candidate is worth looking at has no job. The inventor learned a worse version of a calculation that is available exactly.
+- **Where learning could have a job (each a prediction to test):** (1) few and noisy rows, where the best fit on the learning rows is often a lucky one and experience about what is plausible helps; (2) structures whose first part shows no gain by itself, where a greedy search stops; (3) candidates whose evaluation is expensive (training a network).
+- **Next:** `screen` becomes a registered opponent (amendment 3 of the inventor's preregistration, written before any confirmatory result was read). The successor scores the *behaviour* of computed candidates, learns from independent outcomes, and is compared with greedy selection by leave-one-out error at equal numbers of labelled rows.
+
+## V10, continued. The first repair of the credit rule stops the gambling and loses the discovery (2026-12-27, seed 0)
+
+| credit rule | `full` (clue readable, key matters) | `noclue` (nothing announces the key) |
+|---|---|---|
+| imitate what was best in the single problem (old) | 0.093 | 1.148 |
+| raise the average return of the policy's own probabilities (`full2`, `noclue2`) | **0.704** | 0.704 |
+| always peek (fixed) | 0.704 | 0.703 |
+| privileged | 0.057 | 0.049 |
+
+- **Stated falsifier:** `noclue` must reach .706 and `full` must stay at .093. The first half holds, the second fails, so this repair is rejected.
+- **Cause, from the formula:** the gradient of an action is multiplied by the probability with which the policy takes it. The two-step plan loses against peeking until both steps are learned, so the policy leaves it and then receives almost no signal about it, although every branch was measured.
+- **Second repair (running, `full3`, `noclue3`):** a critic fitted with squared error predicts the expected return of every action; the policy imitates the choice this critic would make. This was the original plan of V10; the variant above was tried first because it needs no critic. Same falsifier.
+- The arms `shuffled2` and `myopic2` were stopped, because the rule they belong to had been rejected.

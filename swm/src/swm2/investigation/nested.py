@@ -363,7 +363,7 @@ def share(t, J):
     return t.T + 2 * CHUNK - J * CHUNK
 
 
-def research(who, tr, J=2, T=None, graph=True, fresh=1, **kw):
+def research(who, tr, J=2, T=None, graph=True, fresh=1, each=False, **kw):
     """Whole of level 2 on one target: experiments on copies, then the constructed algorithm trains a FRESH target; returns its independent loss relative to the start.
     Differentiable in the researcher, through the experiments too: a probe is good if it leads to a better algorithm."""
     h, _ = investigate(who, tr, J, graph, **kw) if J else (None, None)
@@ -374,7 +374,8 @@ def research(who, tr, J=2, T=None, graph=True, fresh=1, **kw):
         P = P.requires_grad_(True)
     P, _, _ = drive(who, tr, P, T or tr.T, h, False, fresh, graph, kw.get("seen"))
     with torch.set_grad_enabled(graph):
-        return outcome(tr.judge(P) / q0).mean()
+        r = outcome(tr.judge(P) / q0)
+        return r if each else r.mean()
 
 
 # ------------------------------------------------------------------ editor and edited are separate arguments

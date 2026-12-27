@@ -7,6 +7,8 @@ import inventor as IV
 import measure as ME
 import recursion as RE
 import researcher as RS
+import school as SC
+import building as BD
 import sequences as SQ
 import twins as TW
 from swm2.investigation import pilots as P
@@ -41,10 +43,23 @@ for lr in (3e-4, 1e-3, 3e-3):
 J["recursion.pilot"] = (RE.run, dict(lineage=100, generations=2))                              # development, not part of the test
 for lin in RE.DEVELOPMENT:
     J[f"recursion.tune.{lin}"] = (RE.tune_part, dict(lin=lin))
+for key in [0] + [1000 + s for s in range(1, 9)]:
+    J[f"building.conventional.{key}"] = (BD.conventional, dict(key=key))
+for arm in ("all", "summary", "rows", "wrong"):
+    J[f"building.{arm}.0"] = (BD.judge, dict(arm=arm))
+    J[f"building.{arm}.long.0"] = (BD.judge, dict(arm=arm, steps=3000, tag="_long"))
+J["school.ceiling"] = (SC.ceiling, {})
+for start in ("A", "new"):
+    for span in (16, 32, 64):
+        for deep in (0.25, 0.5, 1.0):
+            for lin in RE.DEVELOPMENT:
+                J[f"school.{start}.{span}.{deep}.{lin}"] = (SC.practice, dict(lin=lin, span=span, deep=deep, start=start))
 J["inventor.opponents"] = (IV.opponents, {})
 for arm in ("full", "targetonly", "nofailure", "shuffled"):
     for seed in range(5):
         J[f"inventor.{arm}.{seed}"] = (IV.run, dict(arm=arm, seed=seed))
+for seed in range(5):
+    J[f"inventor.screen.{seed}"] = (IV.screened, dict(seed=seed))
 for seed in range(1, 5):
     J[f"inventor.random.{seed}"] = (IV.chance, dict(seed=seed))
 J["sequences.tune"] = (SQ.tune, {})

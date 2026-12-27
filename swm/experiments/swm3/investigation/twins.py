@@ -14,6 +14,10 @@ from swm2.investigation import meta as M
 
 W = dict(warm=1000, wide=256, rich=0.75, starts=0.5)
 ARMS = {"full": W, "myopic": dict(horizon=0, **W), "noclue": W, "shuffled": dict(shuffle=True, **W), "scratch": {}}
+E = dict(credit="expected", **W)                                                             # repaired credit rule (FAILURE_LEDGER V10)
+ARMS |= {"full2": E, "myopic2": dict(E, horizon=0), "noclue2": E, "shuffled2": dict(E, shuffle=True)}
+C = dict(credit="critic", **W)                                                               # second repair: V10 gambles, "expected" forgets rare actions
+ARMS |= {"full3": C, "myopic3": dict(C, horizon=0), "noclue3": C, "shuffled3": dict(C, shuffle=True)}
 SIZE = dict(d=64, blocks=2, depth=2, slots=6)                                                  # (scratch seed 0 ran at d=96, slots=8)
 
 
@@ -63,7 +67,7 @@ def report(net, clue=True, seed=0, B=600):
 
 
 def run(arm, seed, rounds=250, minutes=None):
-    clue = arm != "noclue"
+    clue = not arm.startswith("noclue")
     torch.manual_seed(seed)
     net = D.Policy(D.Twins.FT, D.Twins.FA, answers=4, **SIZE)
     before = report(net, clue, seed)

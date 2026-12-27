@@ -34,7 +34,7 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
             json.dump({"arm": a, "seed": s, "evaluator": f"e2:{s}", "curve": {"0": {"unseen": n(0.9)}, "960": {"unseen": n(v)}}}, open(d / f"researcher_{a}_{s}.json", "w"))
         json.dump({"seed": s, "evaluator": f"e2:{s}", "scores": {k: {"unseen": n(0.76)} for k in V.OPPONENTS}}, open(d / f"researcher_opponents_{s}.json", "w"))
     for s in V.INV_SEEDS:
-        for a, v in {"full": -1.0, "random": -0.3, "nofailure": -0.4, "targetonly": -1.0, "shuffled": -0.3}.items():
+        for a, v in {"full": -1.0, "random": -0.3, "nofailure": -0.4, "targetonly": -1.0, "shuffled": -0.3, "screen": -0.6}.items():
             json.dump({"arm": a, "seed": s, "trained": {k: {"log_ratio": [n(v)] * 6, "counts": {"evaluated": 3000}, "problems": f"{k}{s}", "budget": 8} for k in ("newpairs", "deeper")}}, open(d / f"inventor_{a}_{s}.json", "w"))
 
 
