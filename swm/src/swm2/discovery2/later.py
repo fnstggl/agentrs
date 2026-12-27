@@ -9,6 +9,7 @@ E13  Beliefs that do not get worse with more evidence (``steady``)
 E14  Second confirmation, on kinds written after everything above was fixed (``second``)
 E15  What does practice teach: numbers, what smooth systems have in common, or more? (``fields``)
 E16  Repair of E15: numbers, textbook functions, or something practice alone gives? (``origins``)
+E17  Upper bound for practice: what would it be worth to know the kind of mechanism? (``known``)
 
 python -m swm2.discovery2.later       writes LATER_CONTRACT.json (exact jobs, sealed) and checks all records of these experiments
 """
@@ -124,6 +125,13 @@ def define(add):
         for f in d["kinds"]:
             for a, T in N.items():
                 add(f"E16.exam.{a}.{f}", "fields.exam", (*M, "ceiling", "newkinds", "fields", "origins"), dict(family=f, nets=T, first=d["first"]), needs=tuple(f"E16.make.{t[4:]}" for t in T.values()), reads=tuple(f"P_{t}.pkl" for t in T.values()), experiment="E16", prio=3, mem=1, split="confirm")
+
+        # E17 (rule in ``known.RULE``, written before its first job): an upper bound for what practice could give. A privileged learner is told the kind of mechanism and searches only its numbers.
+        nets = {"practised": NET, "no practice": "E4.gp_raw", "random worlds": "E15.fields.s0"}
+        for sp, K in (("train", labs.families("train")), ("fresh", d["kinds"])):
+            for f in K:
+                add(f"E17.exam.{sp}.{f}", "known.exam", (*M, "ceiling", "newkinds", "known"), dict(family=f, split=sp, first=12000 if sp == "train" else d["first"], nets=nets), needs=("E4.train.kernel.s0", "E4.train.gp_raw", "E15.train.fields.s0"), reads=tuple(f"P_{t}.pkl" for t in nets.values()),
+                    experiment="E17", prio=2, mem=1, split="dev" if sp == "train" else "confirm")
 
 
 def main():
