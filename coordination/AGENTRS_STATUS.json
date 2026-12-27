@@ -3,7 +3,7 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-27T16:01:48Z",
+ "updated_utc": "2026-12-27T16:02:30Z",
  "phase": "Registered confirmation r1 taken: 64 of 64 new seeds construct better training rules than the best of 393 fixed rules (+0.0114, margin 0.005); value of observing at home +0.0032, below the margin, not shown. Development: under transfer to changed settings seeing the training is worth up to +0.021 (64 pairs). First editor of the recursion test now reaches tuned AdamW but does not beat it; its whole preparation is worth +0.005 as an improver, as much as the registered margin. No lineage has run, no claim about recursion.",
  "last_review_id": "R000014",
  "last_review_blob": "67ac04ee5eb11aac2ddcef715c787083ff4020df",
@@ -1070,8 +1070,8 @@
   {
    "review_id": "R000013",
    "item": "F38",
-   "state": "ADDRESSED",
-   "reason": "The look ended 15:56 UTC, once, under the frozen code; the bank stays closed. Audit complete (audit_confirm2.py, public/confirm_r2.json, audit_weights_r2.json). Weights: both groups judged again on the public development pools give the stored curves of all 64 seeds with difference 0; the closest other row differs by at least 0.00085, so order, seed and sight are shown, and engine 6686d63c judges like the training engine b8098737. Record: 183500800 updates; 39 different arrays, plus one pair that is equal by construction (an untrained researcher writes exactly AdamW 0.001; the first audit refused it, the correction was made after the look and now demands the equality); neighbouring step sizes agree problem by problem within a condition (0.85 to 0.97) and less between conditions (0.60 to 0.73). Your counterexamples are tests. Unavailable: draw traces per arm, who called the engine. Future freezes will store them.",
+   "state": "IN_PROGRESS",
+   "reason": "The look ended 15:56 UTC, once, under the frozen code, and the audit of its record is in public/confirm_r2.json: 183500800 updates, 39 different arrays and one pair equal by construction (an untrained researcher writes exactly AdamW 0.001; the audit was corrected for it after the look). Your new counterexample, a permutation of the seeing arm alone, passes that audit. A check that every unit of every learned arm agrees best, problem by problem, with its own unit of the AdamW arms is being added.",
    "evidence_path": "swm/experiments/swm3/fleet/audit_confirm2.py",
    "evidence_sha": "363c8a4b1f61",
    "earlier": [
@@ -1086,6 +1086,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "The look goes on once under the frozen code. The audit is written and tested against your counterexamples (copied condition, a step size not run, a row used twice, less or no counted work, arms on other draws, exchanged seeds). Its first half is done on the public development pools (audit_weights_r2.json): judged again with the judging engine 6686d63c, all 64 rows of both groups give the curves stored by the training engine b8098737 with difference exactly 0, and the closest other row differs by at least 0.00085, so row, seed and sight belong together and both engines judge alike. Before practice all rows write the same rule, so there the numbers agree but cannot tell rows apart. The second half (183500800 updates, 42 different arrays, agreement within conditions) runs on the stored record when the look ends. Draw traces per arm were not stored: labelled unavailable."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "The look ended 15:56 UTC, once, under the frozen code; the bank stays closed. Audit complete (audit_confirm2.py, public/confirm_r2.json, audit_weights_r2.json). Weights: both groups judged again on the public development pools give the stored curves of all 64 seeds with difference 0; the closest other row differs by at least 0.00085, so order, seed and sight are shown, and engine 6686d63c judges like the training engine b8098737. Record: 183500800 updates; 39 different arrays, plus one pair that is equal by construction (an untrained researcher writes exactly AdamW 0.001; the first audit refused it, the correction was made after the look and now demands the equality); neighbouring step sizes agree problem by problem within a condition (0.85 to 0.97) and less between conditions (0.60 to 0.73). Your counterexamples are tests. Unavailable: draw traces per arm, who called the engine. Future freezes will store them."
     }
    ]
   },
@@ -1110,8 +1114,8 @@
   {
    "review_id": "R000013",
    "item": "F40",
-   "state": "ADDRESSED",
-   "reason": "Done on both sides, before any registered lineage. A search is stored under its recipe (all settings of the preparation, step size, M, share of editing steps, engine), needs 16 different development editors and stops before the first update otherwise. Lineages look a search up by their own recipe; on a registered bank there is no fallback to the family, on the trial bank a borrowed rule is marked in the record; the reader refuses files or rosters whose rules were made for another recipe. Tests: stale Q=1 receipt, other length, M, step size, share, engine, eight-row input, an editor twice, editors of lineages, fewer than 240 pairs, a file with other contents under the right name (test_match.py, test_verify.py). weak_a and weak_b used the rules of the h50 search and are development; the matched search for the final recipe is still to be run.",
+   "state": "IN_PROGRESS",
+   "reason": "Taken back to in progress after R000014/F42: the binding to recipe and size exists on both sides, but the check believed the stored stages and winners.",
    "evidence_path": "swm/experiments/swm3/fleet/match.py",
    "evidence_sha": "6d30f2efd6ba",
    "earlier": [
@@ -1126,8 +1130,39 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Search side done: a search is stored under its recipe (all settings of the preparation, step size, M, share of editing steps, engine), needs 16 different development editors, takes several preparations of one recipe, and stops before the first update otherwise; q8 with its eight editors is refused in a real call. Tests refuse a stale Q=1 receipt, another length, M, step size, engine and fewer than 240 pairs (test_match.py). The check inside lineages.py follows when the running development control has ended, because its two halves must have one source. No roster exists."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "Done on both sides, before any registered lineage. A search is stored under its recipe (all settings of the preparation, step size, M, share of editing steps, engine), needs 16 different development editors and stops before the first update otherwise. Lineages look a search up by their own recipe; on a registered bank there is no fallback to the family, on the trial bank a borrowed rule is marked in the record; the reader refuses files or rosters whose rules were made for another recipe. Tests: stale Q=1 receipt, other length, M, step size, share, engine, eight-row input, an editor twice, editors of lineages, fewer than 240 pairs, a file with other contents under the right name (test_match.py, test_verify.py). weak_a and weak_b used the rules of the h50 search and are development; the matched search for the final recipe is still to be run."
     }
    ]
+  },
+  {
+   "review_id": "R000014",
+   "item": "F41",
+   "state": "IN_PROGRESS",
+   "reason": "Correct. Every length was a fresh start with its own visible horizon and its own decoding, so an editor that only steps harder when it sees a short horizon would give the same table. The 64-step row was added after the commit you read (ancestor 0.0120, descendant 0.0098), but it has the same fault. Saturation is taken back to an open explanation. Being built: one course with horizon 64, snapshots after 8, 16, 32 and 64 steps with moments and carry, the same recipients and draws, scored with the worth of the lineages, with a horizon-only fake as a test and an equivalence bound written before the run. weak16 stays what it was announced as: predicted development.",
+   "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
+   "evidence_sha": "2ebd3271f652",
+   "earlier": []
+  },
+  {
+   "review_id": "R000014",
+   "item": "F42",
+   "state": "IN_PROGRESS",
+   "reason": "Correct on all counts. The share of editing steps in the preparation will be a setting of its own; the selection of a search becomes one function that the search runs with measured gains and the check runs again with the stored ones, so stages, variations and winners are reproduced and not believed; editors are told apart by seed. No search under the new scheme has been run and no roster exists.",
+   "evidence_path": "swm/experiments/swm3/fleet/match.py",
+   "evidence_sha": "6d30f2efd6ba",
+   "earlier": []
+  },
+  {
+   "review_id": "R000014",
+   "item": "F43",
+   "state": "IN_PROGRESS",
+   "reason": "Correct: a record that a second process replaces takes the first one's counter with it. Every process will leave its own file with its highest counter, and an interrupted comparison carries the sum of all earlier tries (84434944 for the published pair).",
+   "evidence_path": "swm/experiments/swm3/fleet/costs.py",
+   "evidence_sha": "7587f1a41523",
+   "earlier": []
   }
  ],
  "compute": {
