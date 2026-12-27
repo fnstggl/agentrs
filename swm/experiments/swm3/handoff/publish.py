@@ -15,7 +15,7 @@ from swm2.investigation import evidence as V  # noqa: E402
 OUT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "results", "swm3", "investigation", "public"))
 FAMILY = {"inventor": [f"inventor_{a}_{s}" for a in ("full", "random", "screen", "nofailure", "targetonly", "shuffled") for s in V.INV_SEEDS],
           "credit": [f"twins_{a}_{s}" for a in ("full7", "myopic7", "noclue7", "shuffled7", "noclue") for s in V.CREDIT_SEEDS], "judge": [f"building_second_{a}_{s}" for a in ("all", "wrong", "summary", "rows") for s in V.JUDGE_SEEDS] + [f"building_strong_{1000 + s}" for s in V.JUDGE_SEEDS],
-          "memory": [f"remembering_{s}" for s in V.MEM_SEEDS], "ladder": [f"climbing_{s}" for s in V.LADDER_SEEDS], "doubt": [f"doubting_{s}" for s in V.LADDER_SEEDS], "procedure": [f"procedures_{s}" for s in V.LADDER_SEEDS]}
+          "memory": [f"remembering_{s}" for s in V.MEM_SEEDS], "ladder": [f"climbing_{s}" for s in V.LADDER_SEEDS], "doubt": [f"doubting_{s}" for s in V.LADDER_SEEDS], "procedure": [f"procedures_{s}" for s in V.LADDER_SEEDS], "transfer": [f"crossing_run_{s}" for s in V.MOVE_SEEDS]}
 
 
 def compact(x):

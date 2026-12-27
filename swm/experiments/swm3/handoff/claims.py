@@ -12,6 +12,7 @@ OUT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "results", "swm3", "i
 GROUPS = {"research loop": ("Learned researcher of ordinary training", "WS5, 6", "Not run as registered: development showed no lead over a fixed rule with early stopping (ledger V6, V8). Continued by the A40 worker."),
           "recursion": ("Editor of researchers, I0 to I3, on real training", "WS9", "Belongs to the A40 worker; its records are read by another program (fleet/verify_lineages.py)."),
           "invention": ("Learned inventor of programs", "WS4, 6", ""), "improvers": ("Improvers whose discoveries are the next improver's tools", "WS7, 9", "Only the memory changes between generations."),
+          "transfer": ("A judge trained in one domain and used in another (real tables)", "WS8", ""),
           "self-editing": ("Improvers that edit their own search procedure", "WS6, 9", "The settings and their ranges are written by Claude; the learner only chooses among them."),
           "beliefs": ("Rejecting knowledge that does not apply", "WS4", ""), "delayed value": ("Experiments whose value shows later", "WS5", ""),
           "judging computations": ("Learned judge of new computations", "WS4, 6", ""), "memory": ("Memory of discovered computations", "WS7", "")}

@@ -593,6 +593,30 @@ def claim_credit(kind):
     return f
 
 
+# ---- transfer between domains (PREREG_TRANSFER.md). Unit: training seed with practice worlds and held-out tables of its own.
+MOVE_SEEDS = (1, 2, 3, 4, 5, 6)
+
+
+def claim_transfer(worse, better, margin=0.02, equal=False):
+    """Mean log loss on held-out real tables (32, 64 and 128 rows) of arm ``worse`` minus ``better``; several names in ``worse``: the best of them counts. ``equal``: ``worse`` loses less
+    than the margin (whole interval below it)."""
+    def f(runs, seeds=MOVE_SEEDS):
+        X, d = [load(runs, f"crossing_run_{s}") for s in seeds], []
+        one_version(X, "transfer")
+        for s, x in zip(seeds, X):
+            if x.get("seed") != s or x.get("key") != 2000 + s:
+                raise Contaminated(f"crossing_run_{s}: seed {x.get('seed')}, examination {x.get('key')}")
+            m = lambda a: float(np.mean([numbers(x["exam"][a][str(n)]["gain"], f"{s} {a} {n}", 192).mean() for n in (32, 64, 128)]))
+            d.append(min(m(a) for a in worse) - m(better))
+        if len({json.dumps(x["exam"]["none 0"]) for x in X}) != len(X):
+            raise Contaminated("one run under two seed numbers")
+        if equal:
+            _, r = verdict(d, 0.0)
+            return ("SUPPORTED" if r["high"] < margin else "UNSUPPORTED" if r["low"] >= margin else "INCONCLUSIVE"), r
+        return verdict(d, margin)
+    return f
+
+
 # ---- judging new computations from few rows (PREREG_BUILDER.md). Unit: training seed with an examination of its own.
 JUDGE_SEEDS, FEW = (1, 2, 3, 4, 5, 6), tuple(f"{k} {n}" for k in ("newpairs", "deeper") for n in (16, 32, 64))
 
@@ -635,6 +659,9 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "beliefs: scrambled search still uses the right memory": claim_doubt(["none null 0"], ["right null 0"], 0.3), "beliefs: learned trust is lost after a move": claim_doubt(["wrong trust moved"], ["wrong trust broad", "wrong null 0"]),
             "beliefs: thresholds tuned on experience elsewhere reject it as well": claim_doubt(("wrong tuned broad",), ("none null 0",), equal=True),
             "beliefs: learned trust beats thresholds tuned on the same rehearsals": claim_trust,
+            "transfer: practice in other domains helps before short practice on tables": claim_transfer(["none 150"], "others 150"), "transfer: it is worth as much as equally long practice on tables": claim_transfer(["others 1500"], "tables 1500", equal=True),
+            "transfer: mixed practice is worth as much as practice on tables alone": claim_transfer(["mixed"], "none 1500", equal=True), "transfer: the lessons must be true": claim_transfer(["shuffled 0"], "others 0"),
+            "transfer: the trained judge beats the best rule without practice": claim_transfer(["conventional", "scrambled"], "tables 1500"),
             "self-editing: the descendant beats its frozen ancestor on new worlds": claim_edits("I0", "recursive 3", HOME), "self-editing: accumulating edits beats as many edits of the ancestor": claim_edits("frozen 3", "recursive 3", HOME),
             "self-editing: choosing by results matters": claim_edits("drift 3", "recursive 3", HOME), "self-editing: learning from the outcomes of its own edits beats blind edits": claim_edits("recursive 3", "learned 3", HOME),
             "self-editing: outcomes of edits in earlier lives help from the first generation": claim_edits("recursive 1", "carried 1", HOME), "self-editing: these outcomes must be true": claim_edits("misled 1", "carried 1", HOME),

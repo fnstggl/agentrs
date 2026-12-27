@@ -57,6 +57,10 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
         json.dump({"made_by": "v1", "seed": s, "mechanisms": W, "flat_mechanisms": W, "lineages": {"recursive": st((4, 4, 4, 3), 1e6), "ancestor": st((4, 1, 0, 0), 2e6), "first": st((4, 4, 0, 0), 2e6), "unrelated": st((4, 0, 0, 0), 2e6)},
                    "flat": {"recursive": st((4, 0, 0, 0), 1e6), "ancestor": st((4, 0, 0, 0), 2e6)}, "exam": {"recursive": e(-2.5), "ancestor": e(0.3), "first": e(-0.8), "unrelated": e(0.4), "conventional": e(-0.3), "exhaustive": e(0.1, 8)},
                    "producers": {f"I{g} on level {h}": {"found": 4 if g >= h - 1 else 0, "store": W[h - 1] if g >= h - 1 else [], "candidates": 9 - g} for g in range(4) for h in (2, 3, 4)}}, open(d / f"climbing_{s}.json", "w"))
+    for s in V.MOVE_SEEDS:
+        e = lambda v: {str(z): {"gain": n(v, 192)} for z in (32, 64, 128)}
+        json.dump({"made_by": "v1", "seed": s, "key": 2000 + s, "exam": {a: e(v) for a, v in {"none 0": 0.1, "none 150": 0.05, "others 150": -0.08, "others 1500": -0.12, "tables 1500": -0.12, "mixed": -0.1, "none 1500": -0.1, "shuffled 0": 0.0,
+                   "others 0": -0.05, "conventional": -0.05, "scrambled": -0.01}.items()}}, open(d / f"crossing_run_{s}.json", "w"))
     for s in V.LADDER_SEEDS:
         P0 = {"turns": 3, "tools": 12, "excess": 0.05, "worth": 0.1}
 
@@ -356,6 +360,20 @@ def test_improver_claims_refuse_cheap_ancestors_missing_stages_and_copied_genera
     for s in V.LADDER_SEEDS:                                                                 # generation 2 is a copy of generation 1; gains without reusable parts betray a leak
         S = change(runs, lambda d: (d["producers"].update({"I2 on level 3": d["producers"]["I1 on level 3"] | {"candidates": 7}}), d["flat"].update(recursive=d["lineages"]["recursive"])), f"climbing_{s}")
     assert S[k + "every generation makes better tools from the same experience"]["result"] == "UNSUPPORTED" and S[k + "nothing to gain without reusable parts"]["result"] == "UNSUPPORTED"
+
+
+def test_transfer_claims_need_own_examinations_and_see_an_untrained_twin(runs):
+    k, one = "transfer: ", f"crossing_run_{V.MOVE_SEEDS[1]}"
+    if not os.environ.get("AGENTRS_REAL_RECORDS"):
+        S = V.status(str(runs))
+        assert [x for x in S if x.startswith(k) and S[x]["result"] != "SUPPORTED"] == []
+    S = change(runs, lambda d: d.update(key=2001), one)                                       # examined on the tables of another seed
+    assert S[k + "the lessons must be true"]["execution"] == "CONTAMINATED"
+    invent(runs)
+    for s in V.MOVE_SEEDS:
+        S = change(runs, lambda d: d["exam"].update({"others 150": d["exam"]["none 150"], "others 1500": d["exam"]["none 0"]}), f"crossing_run_{s}")
+    assert S[k + "practice in other domains helps before short practice on tables"]["result"] == "UNSUPPORTED"
+    assert S[k + "it is worth as much as equally long practice on tables"]["result"] == "UNSUPPORTED"
 
 
 def test_self_editing_claims_rebuild_the_chain_and_count_the_rivals_computation(runs):
