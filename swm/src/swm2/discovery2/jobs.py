@@ -95,7 +95,7 @@ def e3(add):
         for m in ("noinvent", "shuffled", "nomemory", "macros", "flatsearch"):
             life(add, f"{m}.s{s}", seed=s, mode=m, prio=9 + s)
     for p in range(8):
-        for f in ("longecho", "switchyard", "tripwire"):
+        for f in ("longecho", "switchyard", "tripwire")[:: 2 if p > 5 else 1]:              # switchyard: only 14 of the 60 worlds looked at are eligible, enough for six pairs
             add(f"E3.surprise.{f}.{p}", "lives.surprise", LIFE, dict(tag="base", family=f, pair=p, net=NET), needs=("E4.train.basis.s0",), reads=(f"P_{NET}.pkl",), experiment="E3", prio=6, mem=1, split="dev")
             if p < 4:
                 add(f"E3.surprise_after_life.{f}.{p}", "lives.surprise", LIFE, dict(tag="E3.full.s0", family=f, pair=p, net=NET), needs=("E3.life.full.s0",), reads=(f"P_{NET}.pkl", "S_E3.full.s0.pkl"), experiment="E3", prio=8, mem=1, split="dev")
@@ -454,7 +454,7 @@ def e3b(add):
     """How little evidence is enough for a transferable idea: the first world gives 2 or 4 experiments instead of 12."""
     for n in (2, 4):
         for f in ("longecho", "switchyard", "tripwire"):
-            for p in range(8):
+            for p in range(6 if f == "switchyard" else 8):
                 add(f"E3.surprise_few.{n}.{f}.{p}", "lives.surprise", LIFE, dict(tag="base", family=f, pair=p, net=NET, runs=n), needs=("E4.train.basis.s0",), reads=(f"P_{NET}.pkl",), experiment="E3", prio=7, mem=1, split="dev")
 
 

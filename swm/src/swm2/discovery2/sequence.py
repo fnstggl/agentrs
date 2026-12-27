@@ -13,7 +13,9 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from . import graph as G
 from . import hybrid as H
+from . import induce as I
 from . import labs as L
 from . import lives as V
 from .rec import rng, stable_seed
@@ -141,21 +143,31 @@ def study(family, split, first=15000, n=1, sizes=(2, 8, 32, 128), kinds=("transf
         for k in sizes:
             q = {}
             for kind in kinds:
+                t = time.process_time()
                 R_ = [scratch(obs[:k], w, kind, lr) for lr in lrs]
+                t = time.process_time() - t
                 b = min(range(len(lrs)), key=lambda a: R_[a][1])
                 P = roll(R_[b][0], torch.from_numpy((j.y0 / size).astype(np.float32)), torch.from_numpy(j.U.astype(np.float32)), w.dt).numpy() * size
-                q[kind] = dict(judge(j, P), rate=lrs[b], multiplications=float(sum(x[2] for x in R_)), inside=round(math.log(R_[b][3] + 1e-4), 3))
+                q[kind] = dict(judge(j, P), seconds=round(t, 2), rate=lrs[b], multiplications=float(sum(x[2] for x in R_)), inside=round(math.log(R_[b][3] + 1e-4), 3))
             if k <= 32:                                                                      # programs: the full weighing of hypotheses grows with every run
-                for name, lib in (("ours: network", "none"), ("ours: network and programs", library or "base")):
-                    t = time.process_time()
+                for name, lib in (("ours: network", "none"), ("ours: network and programs", library or "base"), ("ours: network, programs and inventing", library or "base")):
+                    t, looked = time.process_time(), 0
                     from .growth import Quiet
                     s = Quiet(pr, V.load_library("none"), seed=0) if lib == "none" else H.learner(pr, V.load_library(lib), seed=0)
                     b = s.begin(w.spec())
                     for o in obs[:k]:
                         b.add(o)
                     s.update(b)
+                    for u in range(2 if "inventing" in name else 0):                     # at most two inventions from what is left unexplained, exactly as the integrated learner does it
+                        z, m = I.invent(s, b, I.Proposer(True), 100 * i + u, 4000)
+                        looked += m
+                        a = s.lib.add(z["program"], "invented", used=0.0, seen=0.0) if z else None
+                        if a is None:
+                            break
+                        s.lib.items[a]["trial"] = True
+                        s.update(b)
                     P = np.asarray(s.predict(b, j.y0, j.U, w.T_long))
-                    q[name] = dict(judge(j, P), seconds=round(time.process_time() - t, 2), multiplications=ours(w, k))
+                    q[name] = dict(judge(j, P), seconds=round(time.process_time() - t, 2), multiplications=ours(w, k), candidates=looked, new=[G.show(z["p"]) for z in s.lib.items if z.get("trial")])
             row["by demonstrations"][str(k)] = q
         rows.append(row)
     return {"rows": rows}

@@ -28,7 +28,7 @@ class _Later:
         return getattr(L, k)
 
     def usable(self, split, family, n, salt="d2", first=0, limit=60):
-        return L.usable(split, family, n, salt, first + self.start, limit)
+        return L.usable(split, family, n, salt, first + self.start, max(limit, 400))                # some kinds are rarely eligible
 
 
 @contextlib.contextmanager

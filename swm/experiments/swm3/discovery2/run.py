@@ -22,8 +22,9 @@ def add(name, fn, modules, kw=None, needs=(), **meta):
 
 
 def table():
-    from swm2.discovery2 import jobs
+    from swm2.discovery2 import freeze, jobs
     jobs.define(add)
+    freeze.define(add)                                                                    # rehearsal R.* always, confirmation C1.*-C7.* only after the draw
     return JOBS
 
 
