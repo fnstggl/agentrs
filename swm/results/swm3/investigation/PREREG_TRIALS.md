@@ -30,3 +30,7 @@ Written 2026-12-27 22:53 UTC. Known: development targets (stocks `x` and `q`; ke
 **What failed in development and is not in the design.** (1) A learned joint Gaussian belief over the outcomes of all 256 rules (mean and covariance, 33 thousand numbers) choosing each experiment by its expected use: worse than a fixed list made from the same records (regret after four experiments 0.21 to 0.33 against 0.07 to 0.09 with all outcomes known). (2) The same belief from 16 random rules per target. (3) Learning which properties of a rule matter (one length per property, by likelihood): no better. (4) Investigators whose *lists* choose the next youth's experiments: too narrow, no better than random choices when judged by fresh trainings. A first look on the outcomes shown had suggested otherwise (0.18 and 0.13 against 0.29 and 0.31).
 
 **What a positive result would mean, and what not.** An investigator with experience needs fewer trainings on networks of kinds it never trained, because good rules are good in many places. It would not be a new update rule (the language is a person's), nor show that it understands a target: a list ignores what is special about it. All networks are small.
+
+## Freeze (2026-12-27 22:53 UTC, before any confirmatory target was generated)
+
+Code: export `75e874b92832`, queue `queue_trials.txt`, worker 13. Order: examination, then youth and judgement one after the other. No scores are printed.
