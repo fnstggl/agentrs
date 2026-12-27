@@ -84,6 +84,7 @@ def execute(job, fn, kw=None, modules=(), reads=(), writes=(), split="dev", expe
     """Runs one job and stores its raw result, also when it crashes. CPU time includes finished child processes."""
     if split not in SPLITS:
         raise ValueError(split)
+    os.makedirs(ART, exist_ok=True)                                                         # not part of a clean checkout
     t, c = time.time(), cpu()
     rec = {"job": job, "experiment": experiment, "split": split, "fn": f"{fn.__module__}.{fn.__name__}", "kw": kw or {}, "code": {m: code_hash(m, True) for m in modules},
            "reads": {}, "category": category, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))}
