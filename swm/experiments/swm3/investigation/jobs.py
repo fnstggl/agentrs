@@ -12,6 +12,7 @@ import school as SC
 import scouting as SK
 import building as BD
 import crossing as CR
+import choosing as CH
 import climbing as CL
 import doubting as DB
 import procedures as PR
@@ -72,6 +73,8 @@ for seed, other in [(0, 1), (1, 0), (2, 3), (3, 2), *[(q, q + 1 if q not in (100
     J[f"doubting.{seed}"] = (DB.run, dict(seed=seed, other=other))
 for seed in [*range(4), *range(1001, 1013)]:
     J[f"procedures.{seed}"] = (PR.run, dict(seed=seed))
+for seed in range(6):
+    J[f"choosing.headroom.{seed}"] = (CH.headroom, dict(seed=seed))
 for seed in range(3):                                                                        # ICPE by its authors' code on the delayed-value problems, published network size
     for lr in (1e-4, 3e-4):
         J[f"published.icpe.{lr}.{seed}"] = (PU.run, dict(seed=seed, lr=lr, d=256, minutes=20, tag=f"_{lr}"))

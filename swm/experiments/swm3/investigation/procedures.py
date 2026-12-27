@@ -56,23 +56,38 @@ def swap(a, b, seed):
         store, _ = P.discover(p, W, (s,))
         for j, q in enumerate((a, b)):
             G, _ = run_tasks(q, store.library(q["tools"], q["support"]), tasks(s, 0))
-            out[f"made by {'I0' if i == 0 else 'I3'}, used by {'I0' if j == 0 else 'I3'}"] = np.round(np.clip(G, -4, 2), 4).tolist()
+            out[f"made by {'ancestor' if i == 0 else 'descendant'}, used by {'ancestor' if j == 0 else 'descendant'}"] = np.round(np.clip(G, -4, 2), 4).tolist()
     return out
 
 
-def run(seed=0, gens=3, copies=6):
-    t0, bank = time.time(), E.Bank("held" if seed > 1000 else "train")
-    out, done = {"seed": seed, "copies": copies, "lineages": {}, "exam": {}}, {}
-    for kind in ("recursive", "frozen", "drift"):
-        out["lineages"][kind] = P.generations(kind, seed, gens, copies)
-        print(seed, kind, [s.get("scores", [None])[s.get("chosen", 0)] for s in out["lineages"][kind]], out["lineages"][kind][-1]["procedure"], round(time.time() - t0), "s", flush=True)
-    look = {**{f"I{g}": s["procedure"] for g, s in enumerate(out["lineages"]["recursive"])}, "frozen": out["lineages"]["frozen"][-1]["procedure"], "drift": out["lineages"]["drift"][-1]["procedure"]}
+LOOK = {"recursive": (1, 2, 3), "frozen": (3,), "drift": (3,), "learned": (1, 3), "carried": (1, 3), "misled": (1, 3)}      # generations that are examined
+
+
+def run(seed=0, gens=3, copies=6, earlier=4):
+    """``earlier``: lives of the same improver in other worlds before this one; each of them already knows the ones before it. Every seed has earlier lives of its own."""
+    t0, bank, memo = time.time(), E.Bank("held" if seed > 1000 else "train"), {}
+    out, done, past = {"seed": seed, "copies": copies, "earlier": [], "lineages": {}, "exam": {}}, {}, []
+
+    def live(p, world):
+        k = (repr(p), world)
+        memo[k] = memo[k] if k in memo else P.live(p, world)                                 # the same procedure in the same world is not computed twice; its cost is counted every time
+        return memo[k]
+    for k in range(earlier):
+        L = P.generations("carried", 20000 + 10 * seed + k, gens, copies, live, P.history(past))
+        past.append(L)
+        out["earlier"].append(L)
+        print(seed, "earlier life", k, {a: b for a, b in L[-1]["procedure"].items() if b != P.START[a]}, round(time.time() - t0), "s", flush=True)
+    H = P.history(past)
+    for kind in LOOK:
+        out["lineages"][kind] = P.generations(kind, seed, gens, copies, live, H)
+        print(seed, kind, [s.get("scores", [None])[s.get("chosen", 0)] for s in out["lineages"][kind]], {a: b for a, b in out["lineages"][kind][-1]["procedure"].items() if b != P.START[a]}, round(time.time() - t0), "s", flush=True)
+    look = {"I0": P.START, **{f"{kind} {g}": out["lineages"][kind][g]["procedure"] for kind, G in LOOK.items() for g in G}}
     for a, p in look.items():
         k = repr(p)
-        done[k] = done[k] if k in done else examine(p, seed, bank)                           # an unchanged procedure is not computed twice
+        done[k] = done[k] if k in done else examine(p, seed, bank)
         out["exam"][a] = done[k]
         print(seed, a, {c: round(float(np.mean(v["gain"])), 3) for c, v in done[k].items()}, round(time.time() - t0), "s", flush=True)
-    out["swap"] = swap(look["I0"], look["I3"], seed)
+    out["swap"] = swap(P.START, look["carried 3"], seed)
     print(seed, "swap", {k: round(float(np.mean(v)), 3) for k, v in out["swap"].items()}, flush=True)
     out["wall_s"] = round(time.time() - t0)
     M.save(f"procedures_{seed}", out)

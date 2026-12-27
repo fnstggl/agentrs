@@ -57,8 +57,8 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
     for s in V.LADDER_SEEDS:
         chain = lambda k: [{"procedure": {"turns": 3, "tools": 12, "excess": 0.05}, "candidates": 0}, *[{"procedure": {"turns": 3, "tools": 12 + g, "excess": 0.05}, "scores": [-1.0, -1.0 - s / 1e4 - g / 10],
                                        "chosen": 1, "candidates": 1000, "tried": [{}, {"tools": 12 + g}]} for g in (1, 2, 3)]]
-        json.dump({"made_by": "v1", "seed": s, "lineages": {q: chain(q) for q in ("recursive", "frozen", "drift")}, "exam": {q: {c: {"gain": n(v, m)} for c, m in V.SIZES.items()} for q, v in
-                   {"I0": 0.0, "I1": -0.5, "I2": -0.8, "I3": -1.0, "frozen": -0.4, "drift": 0.1}.items()}}, open(d / f"procedures_{s}.json", "w"))
+        json.dump({"made_by": "v1", "seed": s, "earlier": [chain(q) for q in range(4)], "lineages": {q: chain(q) for q in ("recursive", "frozen", "drift", "learned", "carried", "misled")}, "exam": {q: {c: {"gain": n(v, m)} for c, m in V.SIZES.items()} for q, v in
+                   {"I0": 0.0, "recursive 1": -0.5, "recursive 3": -1.0, "frozen 3": -0.4, "drift 3": 0.1, "learned 3": -1.3, "carried 1": -1.2, "misled 1": -0.4, "carried 3": -1.5}.items()}}, open(d / f"procedures_{s}.json", "w"))
         B = {"right": {"fixed 0": -2.6, "null 0": -3, "tuned broad": -3, "trust broad": -3.2, "trust moved": -2.9}, "wrong": {"fixed 0": 0.6, "null 0": 0, "tuned broad": 0, "trust broad": -0.2, "trust moved": 0.4}, "none": {"fixed 0": 0.2, "null 0": 0}}
         json.dump({"made_by": "v1", "seed": s, "tools": {"right": [f"r{s}"], "wrong": [f"w{s}"], "none": []}, "arms": {f"{m} {r}": {c: {"gain": n(v, 16)} for c in V.DOUBT} for m, z in B.items() for r, v in z.items()}}, open(d / f"doubting_{s}.json", "w"))
     for s in V.CREDIT_SEEDS:
@@ -362,8 +362,11 @@ def test_self_editing_claims_rebuild_the_chain_and_count_the_rivals_computation(
     assert S[beats]["result"] == "UNSUPPORTED"
     invent(runs)
     for s in V.LADDER_SEEDS:                                                                 # better at home, worse abroad
-        S = change(runs, lambda d: d["exam"]["I3"].update(tables=d["exam"]["drift"]["tables"] | {"gain": [2.0] * 48}), f"procedures_{s}")
+        S = change(runs, lambda d: d["exam"]["carried 3"].update(tables={"gain": [2.0] * 48}), f"procedures_{s}")
     assert S[k + "it does no harm on any unfamiliar target"]["result"] == "UNSUPPORTED"
+    invent(runs)
+    S = change(runs, lambda d: d.update(earlier=json.load(open(runs / f"procedures_{V.LADDER_SEEDS[0]}.json"))["earlier"]), one)      # the same earlier lives behind two lineages (R000008/F25)
+    assert S[k + "outcomes of edits in earlier lives help from the first generation"]["execution"] == "CONTAMINATED"
 
 
 def test_belief_claims_refuse_one_memory_twice_and_see_a_learner_that_never_rejects(runs):

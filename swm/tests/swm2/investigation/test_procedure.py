@@ -8,7 +8,7 @@ def test_edits_stay_in_range_and_follow_the_editing_settings():
     r = np.random.default_rng(0)
     for _ in range(300):
         p = P.edit(P.START, r)
-        assert sum(p[k] != P.START[k] for k in p) <= 1
+        assert sum(p[k] != P.START[k] for k in p) <= 1 and sum(a != b for a, b in zip(P.several(P.START, r).items(), P.START.items())) <= 9
         q = P.edit(dict(p, wild=4, bold=2.5), r)
         assert all(P.RANGE[k][0] <= q[k] <= P.RANGE[k][1] for k in P.RANGE) and all(type(q[k]) is type(P.START[k]) for k in q)
     many = [sum(a[k] != P.START[k] for k in a) for a in (P.edit(dict(P.START, wild=4), r) for _ in range(100))]
@@ -35,3 +35,32 @@ def test_a_procedure_changes_what_is_discovered_and_a_life_is_repeatable():
     s = P.live(P.START, 1, each=2)
     assert s == P.live(P.START, 1, each=2)
     assert P.live(dict(P.START, single=1.5, pair=1.5), 1, each=2) != s
+
+
+def _toy(p, seed):
+    """Two settings matter, the others do nothing; every world has its own level and every score some noise."""
+    r = np.random.default_rng([seed, int(1000 * p["single"]), p["tools"], p["turns"]])
+    return (0.0 if p["null"] else 1.0) + abs(p["turns"] - 1) / 3 + np.random.default_rng(seed).normal(0, 2) + r.normal(0, 0.05), 1
+
+
+def _true(p):
+    return (0.0 if p["null"] else 1.0) + abs(p["turns"] - 1) / 3
+
+
+def test_outcomes_of_earlier_changes_guide_later_ones_and_exchanged_outcomes_do_not():
+    past = P.history([P.generations("recursive", 100 + s, 3, 6, live=_toy) for s in range(6)])
+    after = lambda kind, g: np.mean([_true(P.generations(kind, s, g, 6, live=_toy, past=past)[-1]["procedure"]) for s in range(10)])
+    one = {k: after(k, 1) for k in ("recursive", "learned", "carried", "misled")}
+    assert one["carried"] < one["recursive"] - 0.15 and one["carried"] < one["misled"] - 0.15, one
+    assert abs(one["learned"] - one["recursive"]) < 0.3                                       # nothing learned yet
+    assert after("learned", 4) < after("recursive", 4) + 0.05
+
+
+def test_experience_uses_differences_only_and_history_rebuilds_them():
+    L = P.generations("recursive", 7, 2, 4, live=_toy)
+    h = P.history([L])
+    assert len(h) == 2 and all(len(b) == 4 for b in h) and abs(h[0][1][2] - (L[1]["scores"][2] - L[1]["scores"][0])) < 1e-9
+    e = P.Experience([q for b in h for q in b])
+    (A, B), best = e.fit()
+    assert np.allclose(e.cov((A, B), (A, A), 0.6, 1.0), 0)                                     # no change, no difference
+    assert np.isfinite(best[0])

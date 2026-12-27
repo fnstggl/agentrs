@@ -502,7 +502,7 @@ def claim_trust(runs, seeds=LADDER_SEEDS):
 
 
 # ---- improvers that edit their own procedure (PREREG_PROCEDURE.md). Unit: a lineage with practice and examination worlds of its own.
-AWAY, SIZES = ("flat", "physics", "tables"), {"worlds": 48, "few": 48, "flat": 24, "physics": 24, "tables": 48}
+HOME, AWAY, SIZES = ("worlds", "few"), ("flat", "physics", "tables"), {"worlds": 48, "few": 48, "flat": 24, "physics": 24, "tables": 48}
 
 
 def lineage_of(x, kind, s):
@@ -519,24 +519,26 @@ def lineage_of(x, kind, s):
     return [q["procedure"] for q in L], sum(q["candidates"] for q in L)
 
 
-def claim_edits(worse, cells, margin=0.1, harmless=False):
-    """Mean log loss of learners with procedure ``worse`` minus that of the last self-edited one (I3), mean over cells. ``harmless``: I3 minus ``worse``, largest cell of every
-    lineage, whole interval below the margin."""
+def claim_edits(worse, better, cells, margin=0.1, harmless=False):
+    """Mean log loss of learners with procedure ``worse`` minus that of learners with ``better`` ("kind generation" or I0), mean over cells. ``harmless``: ``better`` minus ``worse``,
+    largest cell of every lineage, whole interval below the margin."""
     def f(runs, seeds=LADDER_SEEDS):
         X, d, keys = [load(runs, f"procedures_{s}") for s in seeds], [], []
         one_version(X, "edits")
         for s, x in zip(seeds, X):
             if x.get("seed") != s:
                 raise Contaminated(f"procedures_{s} holds seed {x.get('seed')}")
-            P, cost = lineage_of(x, "recursive", s)
-            keys.append(json.dumps([x["lineages"]["recursive"][1]["scores"], x["exam"]["I0"]["worlds"]["gain"]]))
+            cost = {}
+            for a in {worse, better} - {"I0"}:
+                P, cost[a] = lineage_of(x, a.split()[0], s)
+                if a.startswith(("carried", "misled")) and len(x["earlier"]) != 4:
+                    raise Contaminated(f"{s}: not four earlier lives")
+            keys += [json.dumps([x["lineages"]["recursive"][1]["scores"], x["exam"]["I0"]["worlds"]["gain"]]), json.dumps([q[1:] for q in x["earlier"]])]
             m = lambda a, c: float(numbers(x["exam"][a][c]["gain"], f"{s} {a} {c}", SIZES[c]).mean())
-            v = [m(worse, c) - m("I3", c) for c in cells]
+            v = [m(worse, c) - m(better, c) for c in cells]
             d.append(-min(v) if harmless else float(np.mean(v)))
-            if worse in ("frozen", "drift"):
-                _, other = lineage_of(x, worse, s)
-                if worse == "frozen" and other < 0.8 * cost:                                 # the rival had less computation: its loss says nothing
-                    d[-1] = min(0.0, d[-1])
+            if worse != "I0" and not harmless and cost[worse] < 0.8 * cost[better]:          # the rival had less computation: its loss says nothing
+                d[-1] = min(0.0, d[-1])
         if len(set(keys)) != len(keys):
             raise Contaminated("one lineage under two seed numbers")
         if harmless:
@@ -623,9 +625,10 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "beliefs: a memory from another world harms the usual rule": claim_doubt(["wrong fixed 0"], ["none fixed 0"]), "beliefs: scrambled search rejects that memory without experience": claim_doubt(["wrong null 0"], ["none null 0"], equal=True),
             "beliefs: scrambled search still uses the right memory": claim_doubt(["none null 0"], ["right null 0"], 0.3), "beliefs: learned trust is lost after a move": claim_doubt(["wrong trust moved"], ["wrong trust broad", "wrong null 0"]),
             "beliefs: learned trust beats thresholds tuned on the same rehearsals": claim_trust,
-            "self-editing: the descendant beats its frozen ancestor on new worlds": claim_edits("I0", ("worlds", "few")), "self-editing: editing the edited beats as many edits of the ancestor": claim_edits("frozen", ("worlds", "few")),
-            "self-editing: choosing by results matters": claim_edits("drift", ("worlds", "few")), "self-editing: gains go on after the first generation": claim_edits("I1", ("worlds", "few")),
-            "self-editing: the descendant also learns unfamiliar targets better": claim_edits("I0", AWAY), "self-editing: it does no harm on any unfamiliar target": claim_edits("I0", AWAY, harmless=True),
+            "self-editing: the descendant beats its frozen ancestor on new worlds": claim_edits("I0", "recursive 3", HOME), "self-editing: editing the edited beats as many edits of the ancestor": claim_edits("frozen 3", "recursive 3", HOME),
+            "self-editing: choosing by results matters": claim_edits("drift 3", "recursive 3", HOME), "self-editing: learning from the outcomes of its own edits beats blind edits": claim_edits("recursive 3", "learned 3", HOME),
+            "self-editing: outcomes of edits in earlier lives help from the first generation": claim_edits("recursive 1", "carried 1", HOME), "self-editing: these outcomes must be true": claim_edits("misled 1", "carried 1", HOME),
+            "self-editing: the experienced descendant also learns unfamiliar targets better": claim_edits("I0", "carried 3", AWAY), "self-editing: it does no harm on any unfamiliar target": claim_edits("I0", "carried 3", AWAY, harmless=True),
             "delayed value: learned plan beats the best one-step plan": claim_credit("plan"), "delayed value: does not gamble when the sign is missing": claim_credit("careful"),
             "delayed value: needs complete returns": claim_credit("horizon"), "delayed value: one head for exploring and deciding gambles": claim_credit("roles"), "delayed value: needs true outcomes": claim_credit("outcomes"),
             "judging computations: learned judge beats tuned greedy search": claim_judge("conventional"), "judging computations: needs true outcomes": claim_judge("wrong"), "judging computations: needs the rows": claim_judge("summary"),
