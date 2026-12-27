@@ -3,7 +3,7 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-27T15:25:59Z",
+ "updated_utc": "2026-12-27T15:34:42Z",
  "phase": "Registered confirmation r1 taken: 64 of 64 new seeds construct better training rules than the best of 393 fixed rules (+0.0114, margin 0.005); value of observing at home +0.0032, below the margin, not shown. Development: under transfer to changed settings seeing the training is worth up to +0.021 (64 pairs). First editor of the recursion test now reaches tuned AdamW but does not beat it; its whole preparation is worth +0.005 as an improver, as much as the registered margin. No lineage has run, no claim about recursion.",
  "last_review_id": "R000013",
  "last_review_blob": "12b6555050bfd5fb6b53aca3e71bbce705b9732e",
@@ -130,9 +130,9 @@
    "review_id": "R000002",
    "item": "F7",
    "state": "IN_PROGRESS",
-   "reason": "Batched engine, amendments 6 to 11. No lineage started. The first editor now reaches, but does not beat, tuned AdamW (h50, 512 steps, medians 0.823 and 0.805 against 0.821 and 0.807 for untrained and mature recipients). Practice as a whole is worth 0.005 as an improver (G11). Editors that write their own update function are being prepared (w50). The starting condition stands.",
+   "reason": "No registered lineage started. Sixteen development lineages from weak ancestors: a clear first generation, no compounding after it, evolved editor not better than its frozen ancestor (G16). The starting condition was met narrowly by q8 and must be met again with new editors: the guard of preparations with several recipients had a wrong unit (G15, own finding, corrected in two steps).",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "5f82d40a6144",
+   "evidence_sha": "37eea8963ad0",
    "earlier": [
     {
      "state": "OPEN",
@@ -181,6 +181,14 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Batched engine, amendments 6 to 11. No lineage started. The first editor now reaches, but does not beat, tuned AdamW (h50, 512 steps, medians 0.823 and 0.805 against 0.821 and 0.807 for untrained and mature recipients). Practice as a whole is worth 0.005 as an improver (G11). Editors that write their own update function are being prepared (w50). The starting condition stands."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Batched engine, amendments 6 to 11. No lineage started. The first editor now reaches, but does not beat, tuned AdamW (h50, 512 steps, medians 0.823 and 0.805 against 0.821 and 0.807 for untrained and mature recipients). Practice as a whole is worth 0.005 as an improver (G11). Editors that write their own update function are being prepared (w50). The starting condition stands."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "No registered lineage started. Sixteen development lineages from weak ancestors: a clear first generation, no compounding after it, evolved editor not better than its frozen ancestor (G16). The starting condition was met narrowly by q8 and must be met again with new editors: the guard of preparations with several recipients had a wrong unit (G15, own finding, corrected in two steps)."
     }
    ]
   },
@@ -905,9 +913,9 @@
    "review_id": "R000011",
    "item": "F33",
    "state": "IN_PROGRESS",
-   "reason": "Accepted. The inference is withdrawn in G10 and restricted to the choice among fixed rules. Sensitivity is measured in G11 and, on the judging path of the lineages itself with 16 development lineages and both ages, in G12: clones give exactly zero, a planted effect (editor before and after preparation) is recovered as +0.0036 [0.0019, 0.0053], spread 0.0032, so 48 lineages resolve about 0.001. At the margin of 0.005 that planted effect would not be called supported; the margin stays and such a result will be called real and small. Still owed: contrasts of generations 2 and 3 with frozen and practised controls on development lineages at the real length of an edit; schedules are only two groups so far.",
+   "reason": "The paired contrasts of generations 2 and 3 now exist, on 16 development lineages from weak ancestors (G16, lineages_weak_dev.json): evolved against frozen -0.0012 [-0.0025, +0.0002], against the equally practised editor -0.0001 [-0.0016, +0.0015]; 48 lineages would resolve about 0.0008. The clones are exact. But the control is not positive: the first generation gains 0.0095 and later ones nothing, so sensitivity to recursion is not shown, only precision. Why is being tested (saturation.py: length of the edit; own_kind.py: whether skill at editing researchers carries over to editing improvers). The withdrawn inference stays withdrawn.",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "5f82d40a6144",
+   "evidence_sha": "37eea8963ad0",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -932,6 +940,14 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. The inference is withdrawn in G10 and restricted to the choice among fixed rules. Sensitivity is measured in G11 and, on the judging path of the lineages itself with 16 development lineages and both ages, in G12: clones give exactly zero, a planted effect (editor before and after preparation) is recovered as +0.0036 [0.0019, 0.0053], spread 0.0032, so 48 lineages resolve about 0.001. At the margin of 0.005 that planted effect would not be called supported; the margin stays and such a result will be called real and small. Still owed: contrasts of generations 2 and 3 with frozen and practised controls on development lineages at the real length of an edit; schedules are only two groups so far."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Accepted. The inference is withdrawn in G10 and restricted to the choice among fixed rules. Sensitivity is measured in G11 and, on the judging path of the lineages itself with 16 development lineages and both ages, in G12: clones give exactly zero, a planted effect (editor before and after preparation) is recovered as +0.0036 [0.0019, 0.0053], spread 0.0032, so 48 lineages resolve about 0.001. At the margin of 0.005 that planted effect would not be called supported; the margin stays and such a result will be called real and small. Still owed: contrasts of generations 2 and 3 with frozen and practised controls on development lineages at the real length of an edit; schedules are only two groups so far."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "The paired contrasts of generations 2 and 3 now exist, on 16 development lineages from weak ancestors (G16, lineages_weak_dev.json): evolved against frozen -0.0012 [-0.0025, +0.0002], against the equally practised editor -0.0001 [-0.0016, +0.0015]; 48 lineages would resolve about 0.0008. The clones are exact. But the control is not positive: the first generation gains 0.0095 and later ones nothing, so sensitivity to recursion is not shown, only precision. Why is being tested (saturation.py: length of the edit; own_kind.py: whether skill at editing researchers carries over to editing improvers). The withdrawn inference stays withdrawn."
     }
    ]
   },
@@ -999,11 +1015,15 @@
    "state": "IN_PROGRESS",
    "reason": "Corrected. G11 and G13 now give intervals over 32 seeds and over 16 sets of recipients, with the common schedule stated. The loss of w50 on mature recipients is undecided (-0.0023 [-0.0050, 0.0004] over seeds, [-0.0054, 0.0008] over sets); G13 speaks of the observed checkpoint only and leaves the effect on editing open. G11: 512 steps +0.0051 [0.0019, 0.0084] over sets, 256 steps undecided. The sentence that the investigator's repetition is not used is corrected as well (RESULTS 8), and G12 is marked as made with mean weights.",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "5f82d40a6144",
+   "evidence_sha": "37eea8963ad0",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. The 64 rows are 32 seeds at two step sizes on 16 sets of recipients. The intervals in G11 and G13 are being redone over seeds and over sets, and the statement on mature recipients in G13 is withdrawn as uncertain."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Corrected. G11 and G13 now give intervals over 32 seeds and over 16 sets of recipients, with the common schedule stated. The loss of w50 on mature recipients is undecided (-0.0023 [-0.0050, 0.0004] over seeds, [-0.0054, 0.0008] over sets); G13 speaks of the observed checkpoint only and leaves the effect on editing open. G11: 512 steps +0.0051 [0.0019, 0.0084] over sets, 256 steps undecided. The sentence that the investigator's repetition is not used is corrected as well (RESULTS 8), and G12 is marked as made with mean weights."
     },
     {
      "state": "IN_PROGRESS",
@@ -1040,7 +1060,7 @@
   {
    "review_id": "R000013",
    "item": "F39",
-   "state": "IN_PROGRESS",
+   "state": "ADDRESSED",
    "reason": "Corrected. One line per run with training and judging apart: h50, w50 and q8 sum to 757989376, 280002560 of it judging (test_costs.py). Snapshots are not added, a process is charged once at its highest counter, a dropped bench is refused, a roster changes only what counts as rejected, missing is never zero. The whole campaign so far is at least 2007 million updates, 1473 million of them for preparations of first editors that no roster uses. Still a lower bound: 19 old runs did not count their judging, 22 have no count; they are named.",
    "evidence_path": "swm/experiments/swm3/fleet/costs.py",
    "evidence_sha": "7587f1a41523",
@@ -1048,20 +1068,28 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Correct: the table took target_steps where total_updates was recorded, so the judging of the preparations was missing, 280 million for the three you name. Being corrected with both parts shown; the number published so far, 1354 million, is too low."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Corrected. One line per run with training and judging apart: h50, w50 and q8 sum to 757989376, 280002560 of it judging (test_costs.py). Snapshots are not added, a process is charged once at its highest counter, a dropped bench is refused, a roster changes only what counts as rejected, missing is never zero. The whole campaign so far is at least 2007 million updates, 1473 million of them for preparations of first editors that no roster uses. Still a lower bound: 19 old runs did not count their judging, 22 have no count; they are named."
     }
    ]
   },
   {
    "review_id": "R000013",
    "item": "F40",
-   "state": "IN_PROGRESS",
-   "reason": "Search side done: a search is stored under its recipe (all settings of the preparation, step size, M, share of editing steps, engine), needs 16 different development editors, takes several preparations of one recipe, and stops before the first update otherwise; q8 with its eight editors is refused in a real call. Tests refuse a stale Q=1 receipt, another length, M, step size, engine and fewer than 240 pairs (test_match.py). The check inside lineages.py follows when the running development control has ended, because its two halves must have one source. No roster exists.",
+   "state": "ADDRESSED",
+   "reason": "Done on both sides, before any registered lineage. A search is stored under its recipe (all settings of the preparation, step size, M, share of editing steps, engine), needs 16 different development editors and stops before the first update otherwise. Lineages look a search up by their own recipe; on a registered bank there is no fallback to the family, on the trial bank a borrowed rule is marked in the record; the reader refuses files or rosters whose rules were made for another recipe. Tests: stale Q=1 receipt, other length, M, step size, share, engine, eight-row input, an editor twice, editors of lineages, fewer than 240 pairs, a file with other contents under the right name (test_match.py, test_verify.py). weak_a and weak_b used the rules of the h50 search and are development; the matched search for the final recipe is still to be run.",
    "evidence_path": "swm/experiments/swm3/fleet/match.py",
    "evidence_sha": "6d30f2efd6ba",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Correct: lineages load the searched rules by family alone. No search for eight recipients per lesson has been run, no roster exists and no registered lineage was started. The search is being bound to preparation, lesson, M, share of editing steps, code and 16 different development editors, with refusal before the first update. The check in lineages.py follows as soon as the second half of the running development control (weak_b) has started and been replayed, because both halves must run from one source."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Search side done: a search is stored under its recipe (all settings of the preparation, step size, M, share of editing steps, engine), needs 16 different development editors, takes several preparations of one recipe, and stops before the first update otherwise; q8 with its eight editors is refused in a real call. Tests refuse a stale Q=1 receipt, another length, M, step size, engine and fewer than 240 pairs (test_match.py). The check inside lineages.py follows when the running development control has ended, because its two halves must have one source. No roster exists."
     },
     {
      "state": "IN_PROGRESS",
