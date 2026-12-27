@@ -66,14 +66,23 @@ def autonomous():
                 x = r["x"]
                 L.append(f"| {j} | {r['family']} | {', '.join(f'`{i}`' for i in r['ideas']) or 'nothing passed'} | {r['looked']} | {np.mean(x['without.same']):.2f}, {np.mean(x['idea.same']):.2f}, {np.mean(x['random.same']):.2f} |")
     L += ["", "## Edits of learners", "", "Every line is one search. `kept` were adopted because practice improved; the gain is measured on worlds the search never saw.", ""]
-    for pre in ("E8", "E9", "C7"):
-        for j, d in V.have(pre + r"\.(?:trial\.)?(?!learner|make).*").items():
+    for pre in ("E8", "E9"):
+        for j, d in V.have(pre + r"\.trial\.(?!search).*").items():
             for r in d.get("rows", []):
                 if "kept" in r:
                     L.append(f"- {j}, replicate {r['rep']}: tried {r['tried']}, kept {len(r['kept'])}, gain {r['gain']:+.3f}: " + ("; ".join(f"{k['slot']} := `{k['program']}`" for k in r["kept"]) or "nothing"))
-    L += ["", "## Edits of improvers", ""]
-    for j, d in V.have(r"E9\.make\..*").items():
-        L.append(f"- {j}: {json.dumps({k: v for k, v in d.items() if k in ('kept', 'tried', 'gain', 'rules', 'accepted', 'rejected')}, default=str)[:1500]}")
+    L += ["", "## Training rules", "", "Long searches that start from the plain gradient. Inputs of `update`: gradient, its running mean, its running size, weight, last change, progress, trend of the loss, size in the layer; of `pace`: progress, steps / 100. After every round the result was checked on new practice problems; `taken` lists the rounds whose result replaced the rule.", "",
+          "| search | measurements | programs tried | gain on problems the search never saw | update | pace | rounds taken |", "|---|---|---|---|---|---|---|"]
+    for j, d in V.have(r"E8\.trial\.search_.*").items():
+        r = d["rows"][0]
+        L.append(f"| {j[9:]} | {r['spent']:.0f} | {r['tried']} | {r['gain']:+.3f} | `{r['programs']['update']}` | `{r['programs']['pace']}` | {', '.join(str(q['round']) for q in d['log'] if q['taken']) or 'none'} of {len(d['log'])} |".replace("|(", "| ("))
+    L += ["", "## Edits of improvers", "", "An improver works on its own six programs. `kept` passed its own rule of acceptance; the independent test (30 new problems, outside its reach) decided whether the next generation uses them.", ""]
+    for j, d in V.have(r"E9\.make\.(?:raw_self|self|rec).*").items():
+        t = d.get("independent test")
+        tried = list(dict.fromkeys((q["slot"], q["program"]) for q in d.get("log", []) if "slot" in q))
+        L.append(f"- **{j}**: {len(tried)} edits measured; kept " + ("; ".join(f"{k['slot']} := `{k['program']}` ({k['gain']:+.2f} +- {k['se']:.2f})" for k in d["kept"]) or "nothing") + (f"; independent test {t['gain']:+.3f} +- {t['se']:.3f}: {'taken' if t['taken'] else 'not taken'}" if t else ""))
+        kept = {(k["slot"], k["program"]) for k in d["kept"]}
+        L.append("  - not kept: " + "; ".join(f"{a} := `{b}`" for a, b in tried if (a, b) not in kept)[:1800])
     return "\n".join(L) + "\n"
 
 
