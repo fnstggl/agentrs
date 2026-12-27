@@ -1,7 +1,9 @@
 """Independent reading of the lineage records: numpy and json only, nothing from the engine, no stored aggregate is used. Every worth is rebuilt from the loss of every single
 judging problem of every identified recipient.
 python verify_lineages.py NAME [NAME ..]          the registered analysis: exactly the lineages 0-47 of the committed roster (settings, first editors, recipients, problems), each once,
-                                                  the start and all generations of every file replayed under the same code; anything else is refused
+                                                  the start and all generations of every file replayed under the same code; anything else is refused.
+                                                  With lineages 0-23 alone: the registered check for futility (amendment 13). Either the experiment ends here, because in both outcomes
+                                                  the lead of the evolved over the frozen editor is below the margin, or it goes on to 48 and no number is shown
 python verify_lineages.py --weak NAME ..          the same for the second registered experiment, lineages from weak first editors (positive control)
 python verify_lineages.py --development NAME ..   the same numbers without any verdict           (--damage: also show that broken records are refused)"""
 import copy
@@ -23,6 +25,7 @@ LINES, PRACTISED = ("live", "line0", "lineS", "lineSN"), {"practised": "lineS", 
 # Two things are asked of a descendant, and each has its own best fixed rules (suffix of the arms) and its own sentence. Two chances, so every interval covers 97.5%.
 OUTCOMES, CHANCES = {"as improver": "", "as trainer of networks": "N"}, 2
 MARGIN, UNITS, GROUPS, BANK, EACH = 0.005, 48, 6, "bank_lineage", 480
+HALF, SURE = 24, 0.99                                                                         # lineages before the check for futility, and what its interval covers
 MANIFEST = ("family", "arms", "M", "MR", "deep", "guard", "recipient_B", "start", "along", "end", "untrained", "curved", "each", "length", "inputs", "draws", "early", "prepared", "prepared_digest", "lr", "pool", "plan", "grid", "rules", "source", "judged_updates", "prepared_updates", "prepared_total", "searched_updates", "generations")
 
 
@@ -190,6 +193,17 @@ def test(d, group=None, margin=MARGIN):
     return out
 
 
+def futile(W, n=HALF):
+    """``W``: outcomes {name: worth by arm, higher is better}. After the first ``n`` lineages: is the lead of the evolved over the frozen editor below the margin in EVERY outcome, by an
+    interval that covers 99%? A stop can only end the search for an effect, never declare one, so it cannot raise the chance of a false success; an outcome with a true lead of at least the
+    margin is given up with a probability of 0.5% at most."""
+    top = []
+    for w in W.values():
+        d = (w["live"] - w["frozen0"])[:n, 1:].mean(1)
+        top.append(d.mean() + stats.t.ppf(1 - (1 - SURE) / 2, n - 1) * d.std(ddof=1) / np.sqrt(n))
+    return max(top) < MARGIN
+
+
 def flip(g):
     """All sign changes of whole groups."""
     r = np.array(list(itertools.product((-1, 1), repeat=len(g))))
@@ -238,8 +252,9 @@ def report(names, registered=True, bank=BANK):
     recs = sorted((json.load(open(f"{RUNS}/lineages_{n}.json")) for n in names), key=lambda r: r["lineages"][0])
     need(all(r[k] == recs[0][k] for r in recs for k in MANIFEST), "files of different experiments")
     lin, again = sorted(l for r in recs for l in r["lineages"]), [(0, 0)]
+    half = registered and lin == list(range(HALF))
     if registered:
-        need(lin == list(range(UNITS)) and recs[0]["pool"][0] == bank and np.shape(recs[0]["R0"]["loss"])[1:] == (4, EACH), f"the registered analysis takes lineages 0-{UNITS - 1} once, on {bank}, with {EACH} problems each")
+        need((half or lin == list(range(UNITS))) and recs[0]["pool"][0] == bank and np.shape(recs[0]["R0"]["loss"])[1:] == (4, EACH), f"the registered analysis takes lineages 0-{UNITS - 1} (or, for the check, 0-{HALF - 1}) once, on {bank}, with {EACH} problems each")
         ro, tries = json.load(open(ROSTER if bank == BANK else os.path.join(os.path.dirname(ROSTER), "lineages_weak.json"))), receipts()
         need(all(recs[0][k] == v for k, v in ro["manifest"].items()) and set(MANIFEST) <= set(ro["manifest"]), "other settings than in the committed roster")
         need(all(x.get("rules_for_this_recipe") is True and x.get("recipe") and x["recipe"] == ro["manifest"].get("recipe") for x in (ro["manifest"], *recs)), "the fixed rules were searched for another recipe")
@@ -257,9 +272,17 @@ def report(names, registered=True, bank=BANK):
     need(len(np.unique(ids)) == ids.size, "a problem is used by two lineages")
     need(len(set(np.concatenate([p["who"].ravel() for p in parts]))) == ids.shape[0] * 4 and len(set(np.concatenate([p["first"] for p in parts]))) == ids.shape[0], "two lineages share a first editor or a recipient")
     group = np.concatenate([np.full(len(p["lin"]), i) for i, p in enumerate(parts)])
-    need(not registered or len(parts) == GROUPS, "other groups than registered")
+    need(not registered or len(parts) == (GROUPS * HALF // UNITS if half else GROUPS), "other groups than registered")
     test_ = lambda x: test(x, group)
-    result = {"as improver": outcome(W, W0, "", test_, registered), "as trainer of networks": outcome({k: 1 - v / N0[:, None] for k, v in N.items()}, N0 * 0, "N", test_, registered)}
+    both = {"as improver": W, "as trainer of networks": {k: 1 - v / N0[:, None] for k, v in N.items()}}
+    if registered:
+        stop = futile(both)
+        need(stop or not half, f"GO ON: after {HALF} lineages a lead of the margin is not excluded in every outcome; the analysis needs all {UNITS}")
+        need(half or not stop, f"the registered check ended this experiment after {HALF} lineages; the others take no part")
+    result = {k: outcome(w, W0 if not n else N0 * 0, n, test_, registered) for (k, w), n in zip(both.items(), OUTCOMES.values())}
+    if half:
+        for x in result.values():
+            x["conclusion"] = f"ENDED AFTER {HALF} LINEAGES BY THE REGISTERED CHECK FOR FUTILITY, the lead of the evolved over the frozen editor is below the margin in both outcomes. " + x["conclusion"]
     out = {"lineages": len(lin), "problems_per_lineage": ids.shape[1], "pairs where live and frozen editor made the same descendant (count as zero effect)": sum(p["idle"] for p in parts), "updates made in the generations": sum(p["cost"] for p in parts),
            "manifest": {k: recs[0][k] for k in MANIFEST}, "updates": bill(recs, *map(sum, zip(*again))), **result, "worth": {"I0": round(W0.mean(), 4), **{k: W[k].mean(0).round(4).tolist() for k in NEED}},
            "networks": {"I0": round(N0.mean(), 4), **{k: N[k].mean(0).round(4).tolist() for k in NEED}}}

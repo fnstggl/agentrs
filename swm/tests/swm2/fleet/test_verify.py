@@ -89,8 +89,16 @@ def test_finds_a_planted_effect_and_its_size(put):
 
 
 def test_no_effect_is_not_reported_as_one(put):
-    v = [V.report(put(seed=s))[G]["claims"][EVOLVED]["verdict"] for s in range(20)]
-    assert v.count("SUPPORTED") <= 2
+    """The whole registered course: the check after 24 lineages, and all 48 where it says go on."""
+    v = []
+    for s in range(20):
+        try:
+            v.append(V.report(put(n=3, seed=s, noise=0.012)))
+        except V.Refused as e:
+            assert "GO ON" in str(e)
+            v.append(V.report(put(seed=s, noise=0.012)))
+    n = [r["lineages"] for r in v]
+    assert 24 in n and 48 in n and sum(r[o]["claims"][EVOLVED]["verdict"] == "SUPPORTED" for r in v for o in (G, NET)) <= 2
 
 
 def test_more_practice_alone_is_not_called_recursion(put):
@@ -105,14 +113,14 @@ def test_a_line_that_gets_worse_is_not_called_improvement(put):
 
 
 def test_memory_alone_gives_the_editor_no_credit(put):
-    c = V.report(put(memory=0.03))[G]["claims"]
+    c = V.report(put(n=3, memory=0.03))[G]["claims"]
     assert c["memory alone, frozen ancestor"]["verdict"] == "SUPPORTED" and c[EVOLVED]["verdict"] != "SUPPORTED"
 
 
 def test_editors_that_act_alike_are_a_null_and_not_an_error(put):
-    r = V.report(put(idle=True))
+    r = V.report(put(n=3, idle=True))
     assert r[G]["claims"][EVOLVED]["mean"] == 0 and r[G]["claims"][EVOLVED]["verdict"] == "UNSUPPORTED"
-    assert r["pairs where live and frozen editor made the same descendant (count as zero effect)"] == 96
+    assert r["pairs where live and frozen editor made the same descendant (count as zero effect)"] == 48
 
 
 def test_every_broken_record_is_refused():
@@ -184,7 +192,7 @@ def test_losses_changed_after_the_replay_are_refused_and_the_clean_null_is_not(p
                 k = l * len(ARMS)
                 d["gens"][g]["as_improver"][k] = (np.array(d["gens"][g]["as_improver"][k]) * 0.97).tolist()
         return d
-    assert not V.report(put(noise=0))[G]["conclusion"].startswith("RECURSIVE")
+    assert V.report(put(n=3, noise=0))[G]["conclusion"].startswith("ENDED")
     names = put(noise=0, after=better)
     assert V.report(names, registered=False)[G]["claims"][EVOLVED]["mean"] > 0.02                 # what it would have shown
     with pytest.raises(V.Refused, match="replay"):
@@ -256,7 +264,7 @@ def test_usefulness_for_other_schedules_needs_its_own_interval(put, monkeypatch)
 
 def test_the_bill_counts_what_each_arm_needed(put):
     """R000010/F31: prefixes generation by generation as they were, shared search, and everything that was made."""
-    r = V.report(put(cost=(100, 100, 400)))["updates"]
+    r = V.report(put(cost=(100, 100, 400), evolved=0.02, grow=0.01))["updates"]
     b, n = r["per lineage and arm"], 48 * len(ARMS)
     assert b["live"] == {"deployment": 600, "to make": 1600} and b["lineS"]["to make"] == 1000 + 600 + 100 and b["practised"]["deployment"] == 600 + 200
     q = r["research"]
@@ -308,7 +316,7 @@ def test_unequal_updates_between_arms_are_refused(put):
 
 def test_recipients_of_the_trials_are_refused(put):
     """R000012/F35, once more by the reader."""
-    names, p = put(), put.path / "roster.json"
+    names, p = put(evolved=0.02, grow=0.01), put.path / "roster.json"
     V.report(names)
     ro = json.load(open(p))
     json.dump(dict(ro, trial=[ro["lineages"]["9"]["R0"][3]]), open(p, "w"))
@@ -363,3 +371,28 @@ def test_rules_of_a_search_that_the_roster_did_not_check_are_refused(put, k):
     if k["search"] is None:
         with pytest.raises(V.Refused, match="another search"):
             V.report(put(change=lambda i, d: {**d, **k}))
+
+
+def test_the_check_after_half_can_end_an_experiment_but_shows_nothing_else(put):
+    """Amendment 13: no lead at all ends it after 24 lineages; a real one goes on, and the refusal contains no number of the result."""
+    r = V.report(put(n=3))
+    assert all(r[o]["conclusion"].startswith("ENDED AFTER 24") and "NO RECURSIVE IMPROVEMENT SHOWN" in r[o]["conclusion"] for o in (G, NET)) and r["lineages"] == 24
+    with pytest.raises(V.Refused, match="GO ON") as e:
+        V.report(put(n=3, evolved=0.02, grow=0.01))
+    assert "0.0" not in str(e.value)
+    assert V.report(put(evolved=0.02, grow=0.01))["lineages"] == 48
+
+
+def test_an_experiment_that_should_have_ended_gets_no_second_half(put):
+    with pytest.raises(V.Refused, match="ended this experiment"):
+        V.report(put(noise=0.001))
+    for n in (2, 4, 5):
+        with pytest.raises(V.Refused, match="0-47"):
+            V.report(put(n=n))
+
+
+def test_how_often_the_check_ends_an_experiment():
+    r, W = np.random.default_rng(0), lambda lead, sd: {"live": r.normal(lead, sd, (24, 1)) * np.ones((1, 3)), "frozen0": np.zeros((24, 3))}
+    ends = lambda a, b, n=2000: np.mean([V.futile({"x": W(*a), "y": W(*b)}) for _ in range(n)])
+    assert ends((0.005, 0.003), (0.0, 0.003)) < 0.01                                          # a true lead of the margin in one outcome is hardly ever given up
+    assert ends((0.0, 0.0025), (0.0, 0.006)) > 0.7                                            # no lead: mostly over after half, at the spread of the trial lineages

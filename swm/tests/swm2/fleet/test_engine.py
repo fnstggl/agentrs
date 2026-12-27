@@ -234,12 +234,26 @@ def test_computing_chunks_again_gives_the_same_gradient(dev):
     q = RC.Pupils(c, c.fresh("a", "b"), ["a", "b"], w, pool, 16, [(c, c.fresh("p", "q", "r"))])
     l1, g1 = q.grad(q.start, 0, False)
     f, old = RC.F.FAST, dict(RC.F.FAST)
-    keep, RC.F.torch.utils.checkpoint.checkpoint = RC.F.torch.utils.checkpoint.checkpoint, lambda g, use_reentrant, preserve_rng_state, determinism_check, **k: g(**k)
+    keep, RC.F.torch.utils.checkpoint.checkpoint = RC.F.torch.utils.checkpoint.checkpoint, lambda g, *a, use_reentrant, preserve_rng_state, determinism_check, **k: g(*a, **k)
     try:
         l2, g2 = q.grad(q.start, 0, False)
     finally:
         RC.F.torch.utils.checkpoint.checkpoint = keep
     assert torch.equal(l1, l2) and torch.equal(g1, g2) and g1.norm() > 0
+
+
+@pytest.mark.parametrize("write", [False, True])
+def test_recomputing_instead_of_storing_changes_no_number_of_a_practice_step(monkeypatch, write):
+    """Networks with kept rows, a guard and a kind of training chosen per step: loss, gradient and count of updates are the same with FAST["again"]."""
+    c, pool, out = F.Controller(8, device="cpu", dtype=f64, write=write), PO.Pool("practice", "cpu", f64), []
+    used, usual = [], F.torch.utils.checkpoint.checkpoint
+    monkeypatch.setattr(F.torch.utils.checkpoint, "checkpoint", lambda f, *a, **k: [used.append(1), usual(f, *a, **k)][1])
+    for again in (False, True):
+        monkeypatch.setitem(F.FAST, "again", again)
+        q = RC.Pupils(c, c.fresh("a", "b"), ["a", "b"], RC.World(family="varied", B=2, guard=(0.3, 0.1)), pool, 16)
+        out.append((*q.grad(q.start, 3, False), q.targets))
+        assert bool(used) == again
+    assert torch.equal(out[0][0], out[1][0]) and torch.equal(out[0][1], out[1][1]) and out[0][2] == out[1][2] and out[0][1].norm() > 0
 
 
 @pytest.mark.parametrize("dev", DEV)

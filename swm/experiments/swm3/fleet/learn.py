@@ -2,7 +2,7 @@
 
 Rows: (observing or blind) x two step sizes x seeds. Blind rows know time, horizon and the tensor's kind, so they can learn a schedule but no reaction.
 Judged on 1024 problems common to all rows: ``near`` (new rows of known tables, known mechanisms) and ``develop`` (unknown tables, unknown mechanisms).
-python learn.py WIDTH FAMILY STEPS [NAME LIMIT PUSH [write] [blind] [seedsFIRST] [lrA,B]]
+python learn.py WIDTH FAMILY STEPS [NAME LIMIT PUSH [write] [blind] [seedsFIRST] [lrA,B] [n=SEEDS]]
 With a NAME: only observing rows, 32 seeds per step size, step size with warm-up and linear decay, running mean of the weights judged as well; LIMIT and PUSH of the guarded
 learning signal (engine.Guard), LIMIT 0 = plain gradient. ``write``: the researcher also writes an update function with a memory (engine.EXT numbers per tensor);
 ``blind``: nobody observes anything but the schedule."""
@@ -37,9 +37,9 @@ if __name__ == "__main__":
     guard = (float(sys.argv[5]), float(sys.argv[6])) if name and float(sys.argv[5]) else ()
     first = next((int(a[5:]) for a in sys.argv if a.startswith("seeds")), 0)                 # "seeds1000": new seeds, for a confirmation
     LR = tuple(float(x) for x in next((a[2:] for a in sys.argv if a.startswith("lr")), "3e-3,1e-2").split(","))
-    SEEDS = 64 // len(LR) if name else SEEDS
+    SEEDS = next((int(a[2:]) for a in sys.argv if a[:2] == "n=" ), 64 // len(LR)) if name else SEEDS
     rows = list(itertools.product(("blind" not in sys.argv,) if name else (True, False), LR, range(first, first + SEEDS)))
-    F.FAST["again"] = "write" in sys.argv
+    F.FAST["again"] = "write" in sys.argv or family == "varied"                              # half the memory, the same numbers (tested)
     c, pool, pools = F.Controller(width, write="write" in sys.argv), PO.Pool("practice"), {k: PO.Pool(k) for k in ("near", "develop")}
     sees = F.sight([r[0] for r in rows], c.nf, "cuda")
     th = c.fresh(*[("learn", s) for _, _, s in rows])                                         # same start and same problems for the arms of a seed

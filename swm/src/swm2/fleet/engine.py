@@ -494,11 +494,13 @@ def drive(who, tr, P, T, h=None, probe=False, which=0, graph=False, seen=None, T
     old, L, l0, mem, rec = None, None, None, None, {"loss": [], "rules": []}
     K, points = [] if getattr(tr, "cut", None) else None, []
     guard = getattr(tr, "guard", None) if graph else None
+    again = functools.partial(torch.utils.checkpoint.checkpoint, use_reentrant=False, preserve_rng_state=False, determinism_check="none") if graph and FAST["again"] and isinstance(tr, Targets) else None
+    kept = None if K is None else tr.kept if again is None else functools.partial(again, tr.kept)      # the passes over the kept rows are a third of the memory
     with torch.set_grad_enabled(graph):
         for a in range(0, T, CHUNK):
             f = look(P, m, v, old, L, l0, a, T0 or T, tr.layout, probe, who.early)
             if K is not None:
-                K.append(tr.kept(P))
+                K.append(kept(P))
                 points.append(P)
                 f = torch.cat([f, reading(K, tr.layout.n)], -1)
             f = f if seen is None else seen(f)
@@ -511,8 +513,8 @@ def drive(who, tr, P, T, h=None, probe=False, which=0, graph=False, seen=None, T
             rec["rules"].append(z.detach().mean(1))
             last = (P, m, v)
             go = functools.partial(advance, tr, c, a=a, steps=min(CHUNK, T - a), graph=graph, which=which, x=x)
-            if graph and FAST["again"] and isinstance(tr, Targets):                           # keep only the state between chunks and compute each chunk again on the way back
-                P, m, v, mem, L = torch.utils.checkpoint.checkpoint(go, P=P, m=m, v=v, s=mem, use_reentrant=False, preserve_rng_state=False, determinism_check="none")
+            if again:                                                                        # keep only the state between chunks and compute each chunk again on the way back
+                P, m, v, mem, L = again(go, P=P, m=m, v=v, s=mem)
             else:
                 P, m, v, mem, L = go(P=P, m=m, v=v, s=mem)
             if guard is not None:
@@ -524,7 +526,7 @@ def drive(who, tr, P, T, h=None, probe=False, which=0, graph=False, seen=None, T
             l0 = L[:, 0] if l0 is None else l0
             rec["loss"].append(L.detach())
         if K is not None:
-            K.append(tr.kept(P))
+            K.append(kept(P))
             points.append(P)
             i = torch.nan_to_num(torch.stack(K).detach(), nan=9e9).argmin(0)
             rec["kept"], rec["chosen"] = K, i
