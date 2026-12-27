@@ -262,6 +262,17 @@ def pack(items, N, n=None):
     return {"X": X[:, :n], "y": y[:, :n], "Xq": X[:, n:], "yq": y[:, n:], "d": d, "k": k, "tag": [t["tag"] for t in items]}
 
 
+def overlap(items, N):
+    """For the evaluator only (R000006/F19): how many judging rows of every problem do not repeat one of its ``N`` learning rows, and how many different ones there are.
+    A problem without any new row tests memory; one new row drawn 64 times is one observation."""
+    out = []
+    for it in items:
+        rows = [a.tobytes() for a in np.nan_to_num(np.column_stack([np.asarray(it["X"], float), np.asarray(it["y"], float)]), nan=-9.87e30)]
+        new = [r for r in rows[N:] if r not in set(rows[:N])]
+        out.append({"judged": len(rows) - N, "novel": len(new), "distinct": len(set(new)), "source": f"{it['table']}|{it['target']}"})
+    return out
+
+
 def shuffle(it, r):
     return dict(it, X=it["X"][:, r.permutation(it["X"].shape[1])], y=r.permutation(it["k"])[it["y"]])
 

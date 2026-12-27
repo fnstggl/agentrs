@@ -21,6 +21,7 @@ import torch.nn.functional as F
 
 from . import core as CO
 from . import sources as S
+from . import supervision as SV
 
 OPS = ("mul", "gate", "max", "step", "abs", "sin", "ratio", "near")
 COMM = {"mul", "max", "near"}
@@ -368,6 +369,8 @@ def practise(net, steps, arm="full", K=8, B=24, turns=3, lr=1e-3, seed=0, temp=0
     see, hist, losses, t0, c0, tot = NOTHING[arm], [], [], time.time(), time.process_time(), {}
     for s in range(steps):
         r = S.rng("inventor", seed, s)
+        if log and s % 50 == 0:
+            SV.breathe()                                                                     # an unread review stops long practice here (R000004/F13, R000006)
         pb = world((key, seed, s), B, kind, slots=turns)
         for g in o.param_groups:
             g["lr"] = lr * min(1, (s + 1) / 30) * (1 - 0.9 * s / steps)

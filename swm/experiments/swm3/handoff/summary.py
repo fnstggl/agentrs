@@ -10,6 +10,19 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..",
 DROP = {"ids", "unit", "per_problem"}
 
 
+FULL = ("inventor_", "remembering_")                                                         # registered comparisons: every score and count of every problem stays (R000006/F18)
+
+
+def strict(x):
+    """Numbers that are not finite become null and are counted, so that the file is JSON everywhere and a failure cannot look like a gap."""
+    if isinstance(x, dict):
+        bad = sorted(k for k, v in x.items() if isinstance(v, float) and not (v == v and abs(v) != float("inf")))
+        return {**{k: None if k in bad else strict(v) for k, v in x.items()}, **({"not_finite": bad} if bad else {})}
+    if isinstance(x, list):
+        return [None if isinstance(v, float) and not (v == v and abs(v) != float("inf")) else strict(v) for v in x]
+    return x
+
+
 def small(x, keep=24):
     if isinstance(x, dict):
         return {k: small(v, keep) for k, v in x.items() if k not in DROP}
@@ -33,9 +46,9 @@ def main():
             if f.endswith(".json"):
                 raw = open(os.path.join(d, f), "rb").read()
                 t = datetime.datetime.fromtimestamp(os.path.getmtime(os.path.join(d, f)), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-                out[f"{sub}/{f[:-5]}"] = {"written": t, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw), "record": small(json.loads(raw))}
+                out[f"{sub}/{f[:-5]}"] = {"written": t, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw), "record": strict(json.loads(raw) if f.startswith(FULL) else small(json.loads(raw)))}
     p = os.path.join(ROOT, "HANDOFF_RESULTS.json")
-    json.dump(out, open(p, "w"), indent=None, separators=(",", ":"), sort_keys=True)
+    json.dump(out, open(p, "w"), indent=None, separators=(",", ":"), sort_keys=True, allow_nan=False)
     print(len(out), "records", os.path.getsize(p), "bytes")
 
 

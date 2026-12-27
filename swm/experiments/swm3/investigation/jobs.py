@@ -6,6 +6,7 @@ import buy as BU
 import inventor as IV
 import measure as ME
 import recursion as RE
+import remembering as RB
 import researcher as RS
 import school as SC
 import building as BD
@@ -48,6 +49,8 @@ for key in [0] + [1000 + s for s in range(1, 9)]:
 for arm in ("all", "summary", "rows", "wrong"):
     J[f"building.{arm}.0"] = (BD.judge, dict(arm=arm))
     J[f"building.{arm}.long.0"] = (BD.judge, dict(arm=arm, steps=3000, tag="_long"))
+for seed in list(range(4)) + list(range(1001, 1013)):
+    J[f"remembering.{seed}"] = (RB.run, dict(seed=seed))
 J["school.ceiling"] = (SC.ceiling, {})
 for start in ("A", "new"):
     for span in (16, 32, 64):

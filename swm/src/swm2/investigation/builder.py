@@ -6,6 +6,7 @@ outcomes in practice worlds. ``loo`` (greedy selection by exact leave-one-out er
 and can only differ by what it learned (FAILURE_LEDGER V11)."""
 from __future__ import annotations
 
+import functools
 import math
 import time
 
@@ -16,6 +17,7 @@ import torch.nn.functional as F
 
 from . import invent as V
 from . import sources as S
+from . import supervision as SV
 
 D, OPS, UNARY, COMM = V.D, V.OPS, V.UNARY, V.COMM
 LAMS = np.array([0.3, 1.0, 3.0, 10.0, 30.0])
@@ -37,12 +39,13 @@ class Static:
 KINDS = dict(V.KINDS, simple=dict(terms=(1, 1), depth=(1, 1), pairs="seen"))
 
 
-def apply(tree, x):
-    """A stored abstraction on arguments. tree: argument number or (op, left, right); x [arguments, ..., rows]."""
+def apply(tree, x, n):
+    """A stored abstraction on arguments. tree: argument number or (op, left, right); x [arguments, ..., rows]. Inner values are standardised on the learning rows
+    exactly as in a program that grows node by node, so a stored computation is the same computation that was found (tested)."""
     if isinstance(tree, int):
         return x[tree]
-    a = apply(tree[1], x)
-    return V.compute(tree[0], a, a if tree[0] in UNARY else apply(tree[2], x))
+    a = apply(tree[1], x, n)
+    return std(V.compute(tree[0], a, a if tree[0] in UNARY else apply(tree[2], x, n)), n)
 
 
 def size(tree):
@@ -51,6 +54,24 @@ def size(tree):
         return tree + 1, 0
     q = [size(t) for t in tree[1:]]
     return max(a for a, _ in q), 1 + max(d for _, d in q)
+
+
+@functools.lru_cache(None)
+def two_steps():
+    """Every computation of two operations on different arguments, once: the library of an exhaustive two-step search."""
+    out = []
+    for i in OPS:
+        a = (i, 0, 0) if i in UNARY else (i, 0, 1)
+        k = 1 if i in UNARY else 2
+        for o in OPS:
+            out += [(o, a, a)] if o in UNARY else [(o, a, k)] if o in COMM else [(o, a, k), (o, k, a)]
+    return out
+
+
+@functools.lru_cache(None)
+def places(a, m):
+    """All argument tuples: distinct nodes, at most one of which is not an input."""
+    return np.array([t for t in np.ndindex(*[int(m)] * a) if len(set(t)) == a and sum(v >= D for v in t) <= 1])
 
 
 class World:
@@ -74,6 +95,7 @@ class World:
         self.m, self.stopped = np.full(B, D), np.zeros(B, bool)
         self.names = [[(f"x{j}", 0) for j in range(D)] for _ in range(B)]                    # text and depth
         self.trees = [list(range(D)) for _ in range(B)]
+        self.used, self.only, self.reach = [[] for _ in range(B)], None, True                                  # abstractions taken; per problem which ones are offered (None: all)
         self.cost = {"candidates": 0, "refits": 0}
         self.fit()
 
@@ -115,12 +137,10 @@ class World:
                 P.append(np.stack([b, np.full(len(b), k), i, j], 1))
         for k, tree in enumerate(self.library):
             a, _ = size(tree)
-            g = np.array([t for t in np.ndindex(*[D] * a) if len(set(t)) == a])
-            b = np.repeat(np.flatnonzero(act), len(g))
-            if len(b):
-                g = np.tile(g, (int(act.sum()), 1))
-                C.append(std(apply(tree, [self.Z[b, g[:, q]] for q in range(a)]), self.n))
-                P.append(np.stack([b, np.full(len(b), len(OPS) + k), g @ (D ** np.arange(a)), np.zeros(len(b), int)], 1))
+            for i in np.flatnonzero(act & (self.only[:, k] if self.only is not None else True)):
+                g = places(a, self.m[i] if self.reach else D)                                                      # arguments: inputs, at most one of them an earlier node (abstractions of abstractions)
+                C.append(apply(tree, [self.Z[i, g[:, q]] for q in range(a)], self.n))
+                P.append(np.stack([np.full(len(g), i), np.full(len(g), len(OPS) + k), g @ (M ** np.arange(a)), np.zeros(len(g), int)], 1))
         if not P:
             return np.zeros((0, 4), int), np.zeros((0, self.n + NQ))
         P, C = np.concatenate(P), np.concatenate(C)
@@ -160,10 +180,7 @@ class World:
             k = int(k)
             self.Z[i, self.m[i]] = C[c]
             if k >= len(OPS):
-                t = self.library[k - len(OPS)]
-                g = [int(a // D ** q % D) for q in range(size(t)[0])]
-                self.names[i].append((f"M{k - len(OPS)}({','.join(f'x{v}' for v in g)})", size(t)[1]))
-                self.trees[i].append(put(t, g))
+                self.note(i, k - len(OPS), [int(a // self.M ** q % self.M) for q in range(size(self.library[k - len(OPS)])[0])])
             else:
                 op, x, z = OPS[k], self.names[i][a], self.names[i][b]
                 self.names[i].append((f"{op}({x[0]})" if op in UNARY else f"{op}({x[0]},{z[0]})", 1 + (x[1] if op in UNARY else max(x[1], z[1]))))
@@ -171,13 +188,77 @@ class World:
             self.m[i] += 1
         self.fit()
 
+    def note(self, i, k, g):
+        """Names of the new node: abstraction k on the nodes g."""
+        t = self.library[k]
+        self.names[i].append((f"M{k}({','.join(self.names[i][v][0] for v in g)})", size(t)[1] + max(self.names[i][v][1] for v in g)))
+        self.trees[i].append(put(t, [self.trees[i][v] for v in g]))
+        self.used[i].append(k)
+
+    def ahead(self, i, least=0.2, chunk=40000):
+        """Two abstractions at once: every stored computation on the inputs as an argument of every stored computation. The first one need not gain anything by itself.
+        Adds both and returns True when the pair lowers the leave-one-out error of problem i by more than ``least``. The caller refits."""
+        if self.m[i] + 2 > self.M or not self.library:
+            return False
+        n, m = self.n, self.m[i]
+        X, Z = self.Z[i, :D], self.Z[i, :, :n]
+        inner, tag = [], []
+        for k, t in enumerate(self.library):
+            g = places(size(t)[0], D)
+            inner.append(apply(t, [X[g[:, q]] for q in range(g.shape[1])], n))
+            tag += [(k, tuple(int(v) for v in x)) for x in g]
+        I = np.concatenate(inner)
+        _, first = np.unique(np.round(I[:, :n], 6), axis=0, return_index=True)               # equal computations once
+        first = first[np.abs(I[first][:, :n]).max(1) > 1e-9]
+        I, tag = I[first], [tag[f] for f in first]
+        e, h, lam, top = (self.y - self.p)[i, :n], self.h[i], self.lam[i], (least, None)
+        for k, t in enumerate(self.library):
+            a = size(t)[0]
+            rest = places(a - 1, D) if a > 1 else np.zeros((1, 0), int)
+            for slot in range(a):
+                per = max(1, chunk // len(rest))
+                for s0 in range(0, len(I), per):
+                    J = I[s0:s0 + per, None, :n]
+                    args, q = [], 0
+                    for v in range(a):
+                        if v == slot:
+                            args.append(np.broadcast_to(J, (len(J), len(rest), n)))
+                        else:
+                            args.append(np.broadcast_to(X[rest[:, q], :n][None], (len(J), len(rest), n)))
+                            q += 1
+                    c = apply(t, args, n).reshape(-1, n)
+                    self.cost["candidates"] += len(c)
+                    qz = c @ Z.T
+                    w = qz @ self.Gi[i]
+                    r1 = c - w @ Z
+                    den = (c ** 2).sum(1) + lam - (qz * w).sum(1)
+                    new = e - ((c @ e) / den)[:, None] * r1
+                    loo = ((new / np.maximum(1 - h - r1 ** 2 / den[:, None], 0.02)) ** 2).mean(1)
+                    loo[np.abs(c).max(1) < 1e-9] = np.inf
+                    b = int(np.argmin(loo))
+                    g = float(np.log(self.loo[i]) - np.log(max(loo[b], 1e-6)))
+                    if g > top[0]:
+                        top = (g, (s0 + b // len(rest), k, slot, rest[b % len(rest)]))
+        if top[1] is None:
+            return False
+        c, k, slot, rest = top[1]
+        self.Z[i, m] = I[c]
+        self.note(i, *tag[c])
+        g = [int(v) for v in rest]
+        g.insert(slot, int(m))
+        self.Z[i, m + 1] = apply(self.library[k], [self.Z[i, v] for v in g], n)
+        self.note(i, k, g)
+        self.m[i] += 2
+        return True
+
     def clone(self, rows):
         q = object.__new__(World)
         q.__dict__.update(self.__dict__)
         rows = np.asarray(rows)
         for k in ("Z", "y", "m", "stopped", "loo", "Gi", "p", "h", "lam"):
             setattr(q, k, getattr(self, k)[rows].copy())
-        q.B, q.names, q.trees, q.cost = len(rows), [list(self.names[i]) for i in rows], [list(self.trees[i]) for i in rows], dict.fromkeys(self.cost, 0)
+        q.B, q.names, q.trees, q.used, q.cost = len(rows), [list(self.names[i]) for i in rows], [list(self.trees[i]) for i in rows], [list(self.used[i]) for i in rows], dict.fromkeys(self.cost, 0)
+        q.only = None if self.only is None else self.only[rows]
         return q
 
 
@@ -203,6 +284,24 @@ def grow(w, chooser, turns=6):
         P, C = w.candidates()
         if len(P):
             w.add(P, C, chooser(w, P, C))
+        out.append(w.loss())
+    return np.array(out)
+
+
+def grow_ahead(w, chooser, turns=6, least=0.2):
+    """Like ``grow``; a problem that would stop first looks for a pair of stored computations of which only the second is useful by itself."""
+    out = [w.loss()]
+    for _ in range(turns):
+        P, C = w.candidates()
+        c = chooser(w, P, C) if len(P) else np.full(w.B, -1)
+        for i in range(w.B):
+            if c[i] < 0 and not w.stopped[i] and w.ahead(i, least):
+                c[i] = -2
+        two = c == -2
+        keep = w.stopped.copy()
+        w.stopped |= two                                                                     # those already have their two nodes
+        w.add(P, C, c)
+        w.stopped = np.where(two, keep, w.stopped)
         out.append(w.loss())
     return np.array(out)
 
@@ -299,6 +398,8 @@ def learn(net, steps, source, B=16, turns=4, lr=1e-3, seed=0, calm=0.01, log=Non
     o, hist, t0 = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=1e-3), [], time.time()
     for s in range(steps):
         r = S.rng("judge", seed, s)
+        if log and s % 50 == 0:
+            SV.breathe()                                                                     # an unread review stops long practice here (R000004/F13, R000006)
         w = source(r, ("learn", seed, s))
         for g in o.param_groups:
             g["lr"] = lr * min(1, (s + 1) / 30) * (1 - 0.9 * s / steps)

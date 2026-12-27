@@ -18,6 +18,8 @@ E = dict(credit="expected", **W)                                                
 ARMS |= {"full2": E, "myopic2": dict(E, horizon=0), "noclue2": E, "shuffled2": dict(E, shuffle=True)}
 C = dict(credit="critic", **W)                                                               # second repair: V10 gambles, "expected" forgets rare actions
 ARMS |= {"full3": C, "myopic3": dict(C, horizon=0), "noclue3": C, "shuffled3": dict(C, shuffle=True)}
+O = dict(credit="cooling", **W)                                                              # third repair: optimism finds the plan, the expectation then corrects it
+ARMS |= {"full4": O, "myopic4": dict(O, horizon=0), "noclue4": O, "shuffled4": dict(O, shuffle=True)}
 SIZE = dict(d=64, blocks=2, depth=2, slots=6)                                                  # (scratch seed 0 ran at d=96, slots=8)
 
 

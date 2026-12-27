@@ -50,13 +50,16 @@ def seeds(lineage, best, steps):
 
 def as_improver(ed, R0, lineage, ev, J=1):
     """What an editor is worth: it improves copies of every R0; editors removed, the results are measured on unseen targets."""
-    out, c = {}, 0.0
+    out, c = {"who": {k: [N.digest(r) for r in v] for k, v in R0.items()}, "developed": {}, "applied": {}}, 0.0
     for kind, rs in R0.items():
-        res = []
+        res, out["developed"][kind], out["applied"][kind] = [], [], []
         for i, r in enumerate(rs):
             new, _, rec = N.modify(ed, r, ("develop", lineage, kind, i), CFG["R_steps"], J)
             c += rec["cpu_s"]
             res.append(ev.measure_researcher(new))
+            a, b = N.pack(r), N.pack(new)
+            out["developed"][kind].append(N.digest(new))                                     # what really happened to it (R000006/F17), next to what the editor logged
+            out["applied"][kind].append({"moved": round(float((b - a).norm() / a.norm()), 5), "loss": rec["loss"]})
         out[kind] = {k: np.round(np.mean([x[k] for x in res], 0), 5).tolist() for k in res[0]}
         out[kind + "_each"] = res                                                            # every recipient by itself
     out["targets"] = ev.measure(ed)                                                          # and its skill one level below, on networks directly
@@ -153,7 +156,7 @@ def run(lineage, generations=3):
     ev, t0 = N.IndependentEvaluator(lineage), time.time()
     pool, I0, rec, R0 = seeds(lineage, best, CFG["first"])
     out = {"lineage": lineage, "cfg": CFG, "best_fixed": best, "evaluator": ev.digest, "I0": {"digest": N.digest(I0), "record": rec}, "gens": [],
-           "R0": {k: [ev.measure_researcher(r) for r in v] for k, v in R0.items()},
+           "R0": {**{k: [ev.measure_researcher(r) for r in v] for k, v in R0.items()}, "who": {k: [N.digest(r) for r in v] for k, v in R0.items()}},
            "fixed_as_improver": {str(lr): as_improver(N.Fixed(adamw(lr)), R0, lineage, ev) for lr in RATES}, "I0_as_improver": as_improver(I0, R0, lineage, ev)}
     print(lineage, "start", round(time.time() - t0), "s; I0", worth(out["I0_as_improver"]), "fixed", {k: worth(v) for k, v in out["fixed_as_improver"].items()}, flush=True)
     cur, mem = I0, None
@@ -165,7 +168,7 @@ def run(lineage, generations=3):
             row[how] = dict(as_improver(N.clone(new), R0, lineage, ev), digest=N.digest(new), recipient=N.digest(cur), identity=N.digest(new) == N.digest(cur), edit=info)
             if how == "live":
                 nxt = (new, h)
-        if any(row["frozen0"][k] != row["renamed0"][k] for k in ("digest", "rules", "models", "targets")):
+        if any(row["frozen0"][k] != row["renamed0"][k] for k in ("digest", "rules", "models", "targets", "developed")):
             raise RuntimeError("a new name changed the result")
         if g == 1 and row["live"]["digest"] != row["frozen0"]["digest"]:
             raise RuntimeError("in generation 1 the live editor is I0")

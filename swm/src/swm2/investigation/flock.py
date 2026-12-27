@@ -65,7 +65,12 @@ def tile(t, C):
 
 def study(who, t, C, J=2, graph=False, **how):
     """Independent loss relative to the start per researcher [C]: each investigates and trains fresh networks on the same problems."""
-    return N.research(who, tile(t, C), J, N.share(t, J), graph, each=True, **how).reshape(C, -1).mean(1)
+    return each(who, t, C, J, graph, **how).mean(1)
+
+
+def each(who, t, C, J=2, graph=False, **how):
+    """Per researcher and problem [C, problems]."""
+    return N.research(who, tile(t, C), J, N.share(t, J), graph, each=True, **how).reshape(C, -1)
 
 
 class Flock:
@@ -130,5 +135,5 @@ def measure(ev, whos, J=2, sets=("unseen", "near"), **how):
     """IndependentEvaluator.measure for many researchers of one width, or many fixed rules, at once -> list of {set: [losses]}."""
     who, C = (Rules([w.rule for w in whos]), len(whos)) if isinstance(whos[0], N.Fixed) else (Many.of(whos), len(whos))
     J = 0 if isinstance(who, Rules) else J
-    out = {k: torch.stack([study(who, t, C, J, **how) for t in {"unseen": ev.new, "near": ev.near}[k]], 1) for k in sets}
+    out = {k: torch.stack([torch.stack([ev.score(r, t) for r in each(who, t, C, J, **how)]) for t in {"unseen": ev.new, "near": ev.near}[k]], 1) for k in sets}
     return [{k: [round(float(x), 5) for x in out[k][i]] for k in sets} for i in range(C)]

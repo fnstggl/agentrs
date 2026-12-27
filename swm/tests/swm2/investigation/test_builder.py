@@ -41,7 +41,22 @@ def test_abstractions_are_executed_and_named():
     w.add(P, C, np.array([c if P[c, 0] == 0 else -1, -1]))
     i = [int(v[1:]) for v in w.names[0][-1][0][3:-1].split(",")]
     x = w.Z[0]
-    assert np.allclose(w.Z[0, U.D], U.std(x[i[0]] * x[i[1]] * (x[i[2]] > 0), w.n)) and w.trees[0][-1] == ("gate", ("mul", i[0], i[1]), i[2])
+    assert np.allclose(w.Z[0, U.D], U.std(U.std(x[i[0]] * x[i[1]], w.n) * (x[i[2]] > 0), w.n)) and w.trees[0][-1] == ("gate", ("mul", i[0], i[1]), i[2])
+
+
+def test_a_program_node_and_its_stored_tree_are_the_same_computation():
+    w = U.World(("t6",), 8, 48, "deeper")
+    U.grow(w, U.loo(0.0), 6)
+    for i in range(w.B):
+        for j in range(U.D, w.m[i]):
+            assert np.allclose(U.apply(w.trees[i][j], w.Z[i, :U.D], w.n), w.Z[i, j], atol=1e-8)
+    t = ("abs", ("mul", 0, 1))
+    v = U.World(("t6",), 2, 48, library=[t, ("max", 0, 1)])
+    for turn in range(3):                                                                    # abstractions on top of abstractions
+        P, C = v.candidates()
+        c = [int(np.flatnonzero((P[:, 0] == b) & (P[:, 1] >= len(U.OPS)))[-1]) for b in range(2)]
+        v.add(P, C, c)
+    assert all(np.allclose(U.apply(v.trees[i][j], v.Z[i, :U.D], v.n), v.Z[i, j], atol=1e-8) for i in range(2) for j in range(U.D, v.m[i])) and v.names[0][-1][1] > 2
 
 
 def test_untrained_judge_is_the_conventional_method():

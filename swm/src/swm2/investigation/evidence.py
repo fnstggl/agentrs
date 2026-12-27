@@ -18,7 +18,8 @@ RUNS = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..",
 LINEAGES, GENS, SEEDS = tuple(range(6)), (1, 2, 3), (1, 2, 3, 4, 5, 6)
 REC_ARMS = ("live", "live_nomem", "frozen0", "frozen0_mem", "renamed0", "ordinary", "search", "random", "none")
 INV_SEEDS = (1, 2, 3, 4)
-MARGIN = {"recursion": 0.005, "researcher": 0.01, "invention": 0.05}                                             # smallest relative gain worth calling an improvement
+MEM_SEEDS = tuple(range(1001, 1013))
+MARGIN = {"recursion": 0.005, "researcher": 0.01, "invention": 0.05, "memory": 0.3}                                             # smallest relative gain worth calling an improvement
 
 
 class Missing(Exception):
@@ -63,16 +64,40 @@ def verdict(d, margin):
 
 
 # ---- recursion
+COPIES = 3
+
+
 def value(cell, R0, what):
-    """Worth of a descendant: relative loss reduction it achieves on fresh researchers of both kinds, on unseen targets."""
-    base = {"rules": np.mean([numbers(r["unseen"], "R0") for r in R0["rules"]], 0), "models": np.mean([(numbers(r["tables"], "R0") + numbers(r["mech"], "R0")) / 2 for r in R0["models"]], 0)}
-    for k in ("rules", "models"):
-        if k not in cell:
-            raise Missing(f"no independent target results: {what} {k}")
-    now = {"rules": numbers(cell["rules"].get("unseen"), what), "models": (numbers(cell["models"].get("tables"), what) + numbers(cell["models"].get("mech"), what)) / 2}
-    if any(len(now[k]) != len(base[k]) for k in now):
-        raise Contaminated(f"{what}: another set of targets")
-    return float(np.mean([1 - now[k].mean() / base[k].mean() for k in now]))
+    """Worth of a descendant: relative loss reduction it achieves on fresh researchers of both kinds, on unseen targets. Computed from the identified recipients one by one
+    (R000006/F17); the averages stored in the record earn nothing and must agree with them."""
+    out = []
+    for kind, sets in (("rules", ("unseen",)), ("models", ("tables", "mech"))):
+        for k in (kind, kind + "_each"):
+            if k not in cell:
+                raise Missing(f"no independent target results: {what} {k}")
+        each, who, who0 = cell[kind + "_each"], (cell.get("who") or {}).get(kind), (R0.get("who") or {}).get(kind)
+        if not who or not who0:
+            raise Missing(f"{what}: the {kind} recipients are not identified")
+        if len(each) != COPIES or len(R0[kind]) != COPIES or len(set(who0)) != COPIES:
+            raise Contaminated(f"{what}: {len(each)} {kind} recipients of {len(set(who0))}, {COPIES} different ones are registered")
+        if who != who0:
+            raise Contaminated(f"{what}: {kind} recipients are not those of the start, in their order")
+        for q in sets:
+            now, base = [numbers(x[q], what) for x in each], [numbers(x[q], "R0") for x in R0[kind]]
+            if len({len(x) for x in now + base}) != 1:
+                raise Contaminated(f"{what}: another set of targets")
+            if np.abs(np.mean(now, 0) - numbers(cell[kind].get(q), what)).max() > 2e-5:
+                raise Contaminated(f"{what}: the stored average of {kind} {q} is not the average of its recipients")
+            out.append((kind, np.mean([1 - a.mean() / b.mean() for a, b in zip(now, base)])))
+    return float(np.mean([np.mean([v for k, v in out if k == kind]) for kind in ("rules", "models")]))
+
+
+def developed(cell, what):
+    """Fingerprints of the recipients after this editor worked on them: what it really did, whatever its log says."""
+    d = cell.get("developed") or {}
+    if set(d) != {"rules", "models"} or any(len(v) != COPIES for v in d.values()):
+        raise Missing(f"{what}: the improved recipients are not identified")
+    return d["rules"] + d["models"]
 
 
 def recursion(runs, lineages=LINEAGES, gens=GENS):
@@ -102,7 +127,7 @@ def recursion(runs, lineages=LINEAGES, gens=GENS):
                         raise Contaminated(f"lineage {l} generation {g} arm {a}: the edit changed nothing; no credit")
                     if c["edit"]["steps"] != d["cfg"]["M"]:
                         raise Contaminated(f"lineage {l} generation {g} arm {a}: budget {c['edit']['steps']} is not {d['cfg']['M']}")
-            if any(row["renamed0"][k] != row["frozen0"][k] for k in ("digest", "rules", "models")):
+            if any(row["renamed0"].get(k) != row["frozen0"].get(k) for k in ("digest", "rules", "models", "rules_each", "models_each", "who", "developed")):
                 raise Contaminated(f"lineage {l} generation {g}: the same editor under another name gave another result")
             if g > 1 and row["live"]["digest"] == row["frozen0"]["digest"]:
                 raise Contaminated(f"lineage {l} generation {g}: live and frozen editor produced the same descendant")
@@ -129,16 +154,19 @@ def claim_recursive(runs, **kw):
 
 def claim_editor(runs, **kw):
     """Credit for the EDITOR alone (R000005/F15): evolved against frozen editor with the same memory, once without any and once with the live editor's memory. Unit: lineage,
-    mean of both contrasts over generations >= 2. Needs different editing actions in every pair and no contrast that points the other way."""
-    V = recursion(runs, **kw)
+    mean of both contrasts over generations >= 2. Needs recipients that really came out different in every pair (R000006/F17: a logged action may be masked) and no contrast that points the other way."""
+    V, same = recursion(runs, **kw), []
     for l in kw.get("lineages", LINEAGES):
         for g, row in enumerate(load(runs, f"recursion_{l}")["gens"], 1):
             for a, b in (("live_nomem", "frozen0"), ("live", "frozen0_mem")):
-                if g > 1 and row[a]["edit"]["rules"] == row[b]["edit"]["rules"]:
-                    raise Contaminated(f"lineage {l} generation {g}: {a} and {b} acted alike; nothing to credit")
+                if g > 1 and developed(row[a], f"{l} {g} {a}") == developed(row[b], f"{l} {g} {b}"):
+                    same.append(f"lineage {l} generation {g}: {a} and {b}")
     no, mem = (V["live_nomem"] - V["frozen0"])[:, 1:].mean(1), (V["live"] - V["frozen0_mem"])[:, 1:].mean(1)
     r, s = verdict((no + mem) / 2, MARGIN["recursion"])
     s["strata"] = {"without memory": verdict(no, MARGIN["recursion"]), "with memory": verdict(mem, MARGIN["recursion"])}
+    s["without_effect"] = same                                                               # pairs whose recipients came out identical: a valid null, never credit
+    if r == "SUPPORTED" and same:
+        r = "UNSUPPORTED"
     if r == "SUPPORTED" and min(no.mean(), mem.mean()) <= 0:
         r = "INCONCLUSIVE"
     return r, s
@@ -230,7 +258,7 @@ def claim_choice(runs, seeds=SEEDS):
 def claim_invention(other, note):
     """Proposals conditioned on the current failure do better than ``other`` at the same number of evaluations on structures never practised. Unit: training seed."""
     def f(runs, seeds=INV_SEEDS):
-        d = []
+        d, banks = [], {}
         for s in seeds:
             v = {}
             for a in ("full", other):
@@ -238,23 +266,89 @@ def claim_invention(other, note):
                 if x.get("arm") != a or x.get("seed") != s:
                     raise Contaminated(f"inventor_{a}_{s} holds {x.get('arm')} {x.get('seed')}")
                 t = x["trained"]
+                for k in ("newpairs", "deeper"):                                             # R000006/F18: exactly the registered comparison
+                    L = t[k]["log_ratio"]
+                    if t[k]["budget"] != 8 or len(L) != 6 or any(len(z) != 64 for z in L):
+                        raise Contaminated(f"{a} {s} {k}: budget {t[k]['budget']}, {len(L)} turns, {sorted({len(z) for z in L})} problems instead of 8, 6, 64")
+                    bank = banks.setdefault(t[k]["problems"], (s, k))
+                    if bank != (s, k):
+                        raise Contaminated(f"{a} {s} {k}: the problems of {bank}; seeds are not independent units")
                 v[a] = np.mean([numbers(t[k]["log_ratio"][-1], f"{a} {s} {k}").mean() for k in ("newpairs", "deeper")])
-                v[a, "n"] = sum(t[k]["counts"]["evaluated"] for k in ("newpairs", "deeper"))
-                v[a, "problems"] = [(t[k]["problems"], t[k]["budget"], len(t[k]["log_ratio"])) for k in ("newpairs", "deeper")]
+                v[a, "n"] = [t[k]["counts"]["evaluated"] for k in ("newpairs", "deeper")]
+                v[a, "problems"] = [t[k]["problems"] for k in ("newpairs", "deeper")]
             if v["full", "problems"] != v[other, "problems"]:
-                raise Contaminated(f"seed {s}: the arms were judged on different problems, budgets or numbers of turns")
-            if not 0.95 * v["full", "n"] <= v[other, "n"] or v["full", "n"] < 0.95 * v[other, "n"]:
-                raise Contaminated(f"seed {s}: {v['full', 'n']} against {v[other, 'n']} evaluations")
+                raise Contaminated(f"seed {s}: the arms were judged on different problems")
+            if any(not 0.95 * n <= m <= n for n, m in zip(v["full", "n"], v[other, "n"])):
+                raise Contaminated(f"seed {s}: {v['full', 'n']} against {v[other, 'n']} evaluations; registered: at most as many, at least 95%")
             d.append(v[other] - v["full"])
         return verdict(d, MARGIN["invention"])
     f.__doc__ = note
     return f
 
 
+# ---- memory of computations (PREREG_MEMORY.md). Unit: a world with mechanisms of its own.
+NEW = ("sum2 48", "nest2 48", "sum3 48")
+
+
+def cells(runs, seed, arms, tasks=NEW):
+    """{arm: {task: gains}} after checking that all arms were judged on the same problems."""
+    x, out, first = load(runs, f"remembering_{seed}"), {}, None
+    if x.get("seed") != seed:
+        raise Contaminated(f"remembering_{seed} holds seed {x.get('seed')}")
+    for a in arms:
+        if a not in x["arms"]:
+            raise Missing(f"remembering_{seed}: arm {a}")
+        out[a] = {t: numbers(x["arms"][a][t]["gain"], f"{seed} {a} {t}", 24) for t in tasks}
+        for t in tasks:
+            k = x["arms"][a][t].get("truth")
+            if k is not None and k != x["arms"][arms[0]][t]["truth"] or len(out[a][t]) != len(out[arms[0]][t]):
+                raise Contaminated(f"{seed} {a} {t}: other problems than {arms[0]}")
+    return x, out
+
+
+def claim_memory(*others, tasks=NEW, own="learned ahead"):
+    """The learner with its own memory against the BEST of ``others`` in every world (chosen in their favour), on combinations that never occurred."""
+    def f(runs, seeds=MEM_SEEDS):
+        d = []
+        for s in seeds:
+            _, c = cells(runs, s, (own, *others), tasks)
+            m = {a: np.mean([v.mean() for v in c[a].values()]) for a in c}
+            d.append(min(m[o] for o in others) - m[own])
+        return verdict(d, MARGIN["memory"])
+    return f
+
+
+def claim_needed(runs, seeds=MEM_SEEDS):
+    """Taking out one stored computation hurts the tasks that hold its mechanism, and more than the tasks that do not."""
+    d = []
+    for s in seeds:
+        w = load(runs, f"remembering_{s}")["without"]
+        a, b = [x for v in w.values() for x in v["needs"]], [x for v in w.values() for x in v["needs_not"]]
+        if not a or not b:
+            raise Missing(f"world {s}: no abstraction could be taken out")
+        d.append(numbers(a, f"{s} needs", 4).mean() - numbers(b, f"{s} needs not", 4).mean())
+    return verdict(d, MARGIN["memory"])
+
+
+def claim_accumulates(runs, seeds=MEM_SEEDS):
+    """More useful experience makes unseen combinations cheaper to solve: 32 tasks of experience against 4."""
+    d = []
+    for s in seeds:
+        c = load(runs, f"remembering_{s}")["curve"]
+        v = {k: np.mean([numbers(c[k][t], f"{s} {k} {t}", 24).mean() for t in ("sum2 48", "nest2 48")]) for k in ("4", "32")}
+        d.append(v["4"] - v["32"])
+    return verdict(d, MARGIN["memory"])
+
+
 MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on unseen targets": claim_loop, "research loop: prior experience transfers to unseen targets": claim_experience, "research loop: observation is needed": claim_observation, "research loop: separate trials pay for themselves": claim_trials,
             "research loop: chosen trials beat random trials": claim_choice, "recursion: descendants improve over generations": claim_lineage_gain, "recursion: evolved editor with its memory beats frozen ancestor without": claim_recursive, "recursion: evolved editor beats frozen ancestor at equal memory": claim_editor,
             "invention: beats random programs at equal evaluations": claim_invention("random", "against chance"), "invention: beats greedy screening at equal validations": claim_invention("screen", "against the strongest conventional search"), "invention: failure information is needed": claim_invention("nofailure", "against architectural bias only"),
-            "invention: seeing where the program fails helps": claim_invention("targetonly", "against seeing the task only"), "invention: needs its own failure": claim_invention("shuffled", "against failures of other problems")}
+            "invention: seeing where the program fails helps": claim_invention("targetonly", "against seeing the task only"), "invention: needs its own failure": claim_invention("shuffled", "against failures of other problems"),
+            "memory: own discoveries beat every search without memory": claim_memory("none", "direct"), "memory: sums of mechanisms from few rows": claim_memory("none", "direct", tasks=("sum2 24", "sum3 24")),
+            "memory: sums of mechanisms from more rows": claim_memory("none", "direct", tasks=("sum2 48", "sum3 48")), "memory: beats memories without the mechanisms": claim_memory("random ahead", "unrelated ahead"),
+            "memory: needs selection and combination": claim_memory("nearest", "together"), "memory: beats a shared network": claim_memory("network"),
+            "memory: one applied to the output of another": claim_memory("none", "direct", "random ahead", "unrelated ahead", tasks=("nest2 48",)),
+            "memory: each stored computation is needed": claim_needed, "memory: experience accumulates": claim_accumulates}
 
 
 def status(runs=RUNS):

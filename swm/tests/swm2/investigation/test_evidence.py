@@ -16,33 +16,44 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
     """Records of a campaign in which the evolved editor is better by ``gain``."""
     r = np.random.default_rng(seed)
     n = lambda m, k=8: (m + r.normal(0, 0.002, k)).round(5).tolist()
+    who = lambda l: {k: [f"{k}{l}{c}" for c in range(3)] for k in ("rules", "models")}
+
+    def cell(v, l, tag):
+        e = {"rules_each": [{"unseen": n(v)} for _ in range(3)], "models_each": [{"tables": n(v), "mech": n(v)} for _ in range(3)]}
+        e |= {k: {q: np.mean([x[q] for x in e[k + "_each"]], 0).round(5).tolist() for q in e[k + "_each"][0]} for k in ("rules", "models")}
+        return e | {"who": who(l), "developed": {k: [f"{x}>{tag}" for x in y] for k, y in who(l).items()}}
     for l in V.LINEAGES:
         rows, before = [], f"i0-{l}"
         for g in V.GENS:
             row = {}
             for a in V.REC_ARMS:
                 v = 0.8 * (1 - (gain * g if a in better and g > 1 else 0.0))
-                row[a] = {"rules": {"unseen": n(v)}, "models": {"tables": n(v), "mech": n(v)}, "digest": f"{l}-{g}-{a}", "recipient": before, "edit": {"identity": a == "none", "steps": 96 if a != "none" else 0, "rules": f"{a}{g}"}}
+                row[a] = {**cell(v, l, f"{a}{g}"), "digest": f"{l}-{g}-{a}", "recipient": before, "edit": {"identity": a == "none", "steps": 96 if a != "none" else 0, "rules": f"{a}{g}"}}
             row["renamed0"] = copy.deepcopy(row["frozen0"])
             if g == 1:
                 row["live"] = copy.deepcopy(row["frozen0"])
             before = row["live"]["digest"]
             rows.append(row)
-        json.dump({"lineage": l, "cfg": {"M": 96}, "evaluator": f"e1:{l}", "I0": {"digest": f"i0-{l}"}, "R0": {"rules": [{"unseen": n(0.9)}], "models": [{"tables": n(0.9), "mech": n(0.9)}]}, "gens": rows}, open(d / f"recursion_{l}.json", "w"))
+        json.dump({"lineage": l, "cfg": {"M": 96}, "evaluator": f"e1:{l}", "I0": {"digest": f"i0-{l}"}, "R0": {"rules": [{"unseen": n(0.9)} for _ in range(3)], "models": [{"tables": n(0.9), "mech": n(0.9)} for _ in range(3)], "who": who(l)}, "gens": rows}, open(d / f"recursion_{l}.json", "w"))
     for s in V.SEEDS:
         for a, v in {"full": 0.7, "blind": 0.75, "notrial": 0.7, "chance": 0.7}.items():
             json.dump({"arm": a, "seed": s, "evaluator": f"e2:{s}", "curve": {"0": {"unseen": n(0.9)}, "960": {"unseen": n(v)}}}, open(d / f"researcher_{a}_{s}.json", "w"))
         json.dump({"seed": s, "evaluator": f"e2:{s}", "scores": {k: {"unseen": n(0.76)} for k in V.OPPONENTS}}, open(d / f"researcher_opponents_{s}.json", "w"))
     for s in V.INV_SEEDS:
         for a, v in {"full": -1.0, "random": -0.3, "nofailure": -0.4, "targetonly": -1.0, "shuffled": -0.3, "screen": -0.6}.items():
-            json.dump({"arm": a, "seed": s, "trained": {k: {"log_ratio": [n(v)] * 6, "counts": {"evaluated": 3000}, "problems": f"{k}{s}", "budget": 8} for k in ("newpairs", "deeper")}}, open(d / f"inventor_{a}_{s}.json", "w"))
+            json.dump({"arm": a, "seed": s, "trained": {k: {"log_ratio": [n(v, 64)] * 6, "counts": {"evaluated": 3000}, "problems": f"{k}{s}", "budget": 8} for k in ("newpairs", "deeper")}}, open(d / f"inventor_{a}_{s}.json", "w"))
+    for s in V.MEM_SEEDS:
+        W = {"learned ahead": -2.5, "none": -0.1, "direct": -0.8, "random ahead": -0.2, "unrelated ahead": -0.2, "nearest": -1.0, "together": -1.2, "network": -0.3}
+        k = lambda v: [round(v + 0.2 * r.normal(), 4) for _ in range(24)]
+        json.dump({"seed": s, "arms": {a: {t: {"gain": k(v), "truth": [[0, 1]] * 24} for t in (*V.NEW, "sum2 24", "sum3 24")} for a, v in W.items()}, "without": {"0 sum2": {"needs": k(1.5), "needs_not": k(0.0)}},
+                   "curve": {c: {t: k(v) for t in ("sum2 48", "nest2 48")} for c, v in (("4", -0.8), ("32", -2.4))}}, open(d / f"remembering_{s}.json", "w"))
 
 
 @pytest.fixture
 def runs(tmp_path):
     if os.environ.get("AGENTRS_REAL_RECORDS"):
         for f in os.listdir(V.RUNS):
-            if f.startswith(("recursion_", "researcher_", "inventor_")):
+            if f.startswith(("recursion_", "researcher_", "inventor_", "remembering_")):
                 shutil.copy(os.path.join(V.RUNS, f), tmp_path / f)
     else:
         invent(tmp_path)
@@ -74,11 +85,65 @@ def test_memory_alone_earns_the_editor_nothing(tmp_path):
     assert s[REC]["result"] == "SUPPORTED" and s[EDITOR]["execution"] == "VALID" and s[EDITOR]["result"] != "SUPPORTED"
 
 
-def test_editor_credit_needs_other_actions(runs):
+def test_editor_credit_needs_an_effect_on_the_recipients(runs):
+    """R000006/F17 (replaces the comparison of logged actions of F15): a masked edit is a valid null and earns nothing."""
     if not os.environ.get("AGENTRS_REAL_RECORDS"):
         assert V.status(str(runs))[EDITOR]["result"] == "SUPPORTED"
-    s = change(runs, lambda d: d["gens"][1]["live_nomem"]["edit"].update(rules=d["gens"][1]["frozen0"]["edit"]["rules"]))
-    assert s[EDITOR]["execution"] == "CONTAMINATED"
+
+    def masked(d):                                                                           # other logged actions, the same recipients come out
+        for row in d["gens"][1:]:
+            for a, b in (("live_nomem", "frozen0"), ("live", "frozen0_mem")):
+                for k in ("developed", "rules", "models", "rules_each", "models_each"):
+                    row[a][k] = copy.deepcopy(row[b][k])
+    for l in V.LINEAGES:
+        s = change(runs, masked, f"recursion_{l}")
+    assert s[EDITOR]["execution"] == "VALID" and s[EDITOR]["result"] == "UNSUPPORTED" and s[EDITOR]["numbers"]["mean"] == 0 and s[EDITOR]["numbers"]["without_effect"]
+
+
+def test_averages_cannot_differ_from_their_recipients(runs):
+    """The reviewer's fixture: every recipient at the same loss, only the stored averages of the live editor improved."""
+    def lift(d):
+        for row in d["gens"][1:]:
+            for a in ("live", "live_nomem"):
+                for k, q in (("rules", "unseen"), ("models", "tables"), ("models", "mech")):
+                    row[a][k][q] = [round(0.98 * x, 5) for x in row[a][k][q]]
+    s = change(runs, lift)
+    assert s[EDITOR]["execution"] == s[REC]["execution"] == "CONTAMINATED"
+
+
+def test_swapped_or_unidentified_recipients_are_rejected(runs):
+    def swap(d):
+        w = d["gens"][1]["live"]["who"]["rules"]
+        w[0], w[1] = w[1], w[0]
+    assert change(runs, swap)[REC]["execution"] == "CONTAMINATED"
+    if not os.environ.get("AGENTRS_REAL_RECORDS"):
+        invent(runs)
+    assert change(runs, lambda d: d["gens"][1]["live"].pop("developed"))[EDITOR]["execution"] == "NOT_TESTED"
+
+
+def test_inventor_comparison_is_exactly_the_registered_one(runs):
+    """R000006/F18: one evaluation more than the inventor, a copied problem bank, shortened rows; complete pairs reproduce the direct mean."""
+    k = "invention: beats random programs at equal evaluations"
+    S = V.status(str(runs))[k]
+    if not os.environ.get("AGENTRS_REAL_RECORDS"):
+        f = lambda a, s: json.load(open(runs / f"inventor_{a}_{s}.json"))["trained"]
+        d = [np.mean([np.mean(f("random", s)[q]["log_ratio"][-1]) - np.mean(f("full", s)[q]["log_ratio"][-1]) for q in ("newpairs", "deeper")]) for s in V.INV_SEEDS]
+        assert abs(S["numbers"]["mean"] - np.mean(d)) < 1e-4
+
+    def again(name, f):
+        old = open(runs / f"{name}.json").read()
+        r = change(runs, f, name)[k]["execution"]
+        open(runs / f"{name}.json", "w").write(old)
+        return r
+    n = json.load(open(runs / "inventor_full_2.json"))["trained"]["deeper"]["counts"]["evaluated"]
+    assert again("inventor_random_2", lambda d: d["trained"]["deeper"]["counts"].update(evaluated=n + 1)) == "CONTAMINATED"
+    assert again("inventor_random_2", lambda d: d["trained"]["deeper"]["counts"].update(evaluated=int(0.94 * n))) == "CONTAMINATED"
+    assert again("inventor_random_2", lambda d: d["trained"]["deeper"]["log_ratio"].__setitem__(-1, d["trained"]["deeper"]["log_ratio"][-1][:60])) == "CONTAMINATED"
+    assert again("inventor_random_2", lambda d: d["trained"]["deeper"].update(budget=16)) == "CONTAMINATED"
+    bank = json.load(open(runs / "inventor_full_1.json"))["trained"]["deeper"]["problems"]
+    for a in ("full", "random"):
+        s = change(runs, lambda d: d["trained"]["deeper"].update(problems=bank), f"inventor_{a}_2")
+    assert s[k]["execution"] == "CONTAMINATED"
 
 
 def test_a_changed_model_score_of_the_renamed_editor(runs):
@@ -154,3 +219,15 @@ def test_controls_alone_support_nothing(tmp_path):
         change(tmp_path, lambda d: [[g.pop(a) for a in ("live", "live_nomem")] for g in d["gens"]], f"recursion_{l}")
     s = V.status(str(tmp_path))
     assert s[REC]["result"] is None and s["recursion: descendants improve over generations"]["result"] is None
+
+
+def test_memory_claims_reject_other_problems_missing_arms_and_memories_that_do_nothing(runs):
+    k, one = "memory: own discoveries beat every search without memory", "remembering_1003"
+    assert V.status(str(runs))[k]["result"] == "SUPPORTED"
+    assert change(runs, lambda d: d["arms"]["none"]["sum2 48"].update(truth=[[2, 3]] * 24), one)[k]["execution"] == "CONTAMINATED"
+    invent(runs)
+    assert change(runs, lambda d: d["arms"].pop("direct"), one)[k]["execution"] == "NOT_TESTED"
+    invent(runs)
+    for s in V.MEM_SEEDS:                                                                    # a memory that is never used: the same results as without it; removal changes nothing
+        S = change(runs, lambda d: (d["arms"].update({"learned ahead": d["arms"]["none"]}), d["without"]["0 sum2"].update(needs=d["without"]["0 sum2"]["needs_not"]), d["curve"].update({"32": d["curve"]["4"]})), f"remembering_{s}")
+    assert S[k]["result"] == S["memory: each stored computation is needed"]["result"] == S["memory: experience accumulates"]["result"] == S["memory: needs selection and combination"]["result"] == "UNSUPPORTED"

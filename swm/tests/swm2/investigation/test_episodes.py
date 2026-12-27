@@ -197,3 +197,38 @@ def test_names_in_judging_rows_cannot_change_the_order_of_other_names(monkeypatc
             assert np.array_equal(x["X"][:32], y["X"][:32], equal_nan=True) and np.array_equal(x["y"][:32], y["y"][:32])
             n += not np.array_equal(x["X"][32:], y["X"][32:], equal_nan=True) or not np.array_equal(x["y"][32:], y["y"][32:])
     assert n >= 10
+
+
+def test_repeated_judging_rows_are_counted_for_the_evaluator_and_nobody_else():
+    """R000006/F19: all judging rows copied, and one new row that fills every position."""
+    r = np.random.default_rng(0)
+    A, y = r.normal(size=(20, 3)), r.integers(0, 2, 20)
+    make = lambda ix: {"X": A[ix], "y": y[ix], "table": "t", "target": 0, "tag": "t", "k": 2}
+    a = E.overlap([make(np.r_[0:16, r.integers(0, 16, 64)]), make(np.r_[0:16, np.full(64, 17)]), make(np.r_[0:16, 16:20])], 16)
+    assert [(o["novel"], o["distinct"]) for o in a] == [(0, 0), (64, 1), (4, 4)]
+    from swm2.investigation import nested as N
+    t = N.Targets(("overlap", 0), 4, "unseen")
+    assert len(t.overlap) == 4 and not {"overlap", "novel", "distinct"} & set(t.ep)
+    x = X.Exam("tables", 6, salt=1)
+    assert len(x.overlap) == 6 and not {"overlap", "novel"} & set(x.public(16))
+
+
+def test_a_changed_policy_or_runner_closes_the_final_examination(tmp_path, monkeypatch):
+    import shutil
+    d = [tmp_path / "package", tmp_path / "runners"]
+    for a, b in zip(X.CODE, d):
+        shutil.copytree(a, b, ignore=shutil.ignore_patterns("__pycache__"))
+    monkeypatch.setattr(X, "CODE", tuple(map(str, d)))
+    monkeypatch.setitem(X.KINDS, "final", ("train", "all", 1.0, E.TRAIN_FAM))                 # never open the real one in a test
+    monkeypatch.setattr(E, "manifest", lambda split: {"t": "1"})
+    p = tmp_path / "freeze.json"
+    X.freeze(str(p))
+    keep = X.digest()
+    for f in (d[0] / "decide.py", d[1] / "run.py"):                                          # neither makes nor judges a problem
+        old = f.read_text()
+        f.write_text(old + "\n")
+        assert X.digest() != keep
+        with pytest.raises(RuntimeError, match="stay closed"):
+            X.Exam("final", 2, freeze_path=str(p))
+        f.write_text(old)
+    assert X.digest() == keep

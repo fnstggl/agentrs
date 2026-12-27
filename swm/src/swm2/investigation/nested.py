@@ -173,7 +173,8 @@ class Targets:
         """``keep``: share of the learning rows that no gradient ever sees; their loss can be read (``kept``) and decides which checkpoint is returned."""
         c, r = FAMILY[kind], S.rng("targets", kind, *key)
         self.n, self.lay, self.hid = int(r.choice(c["n"])), int(r.choice(c["layers"])), int(r.choice(c["hidden"]))
-        self.ep = I.tensors(E.batch(("targets", kind, *key), B, self.n, 64, 0.5, bank(c["split"]), c["part"], c["fams"]))
+        it = E.items(("targets", kind, *key), B, self.n, 64, 0.5, bank(c["split"]), c["part"], c["fams"])
+        self.ep, self.overlap = I.tensors(E.pack(it, self.n)), E.overlap(it, self.n)         # the second one is read by the evaluator only
         self.T, self.mask, self.B = int(r.choice(c["T"])), I.classes(self.ep), B
         self.sc = torch.as_tensor(np.exp(r.uniform(-c["scale"], c["scale"], (2 * (self.lay + 1), B, 1, 1))), dtype=torch.float32)
         mb = min(self.n, int(r.choice([16, 32])))
@@ -423,13 +424,24 @@ class IndependentEvaluator:
         src = b"".join(open(os.path.join(os.path.dirname(__file__), f), "rb").read() for f in ("nested.py", "exam.py", "episodes.py", "child.py", "rule.py", "sources.py"))
         self.digest = hashlib.sha256(src + repr((count, B) + ((keep,) if keep else ())).encode()).hexdigest()[:16] + ":" + hashlib.sha256(repr(salt).encode()).hexdigest()[:8]
 
+    def seen(self):
+        """How much of the judging is new: per set of problems and, for the examinations, per kind (R000006/F19)."""
+        groups = {"unseen": [o for t in self.new for o in t.overlap], "near": [o for t in self.near for o in t.overlap], **{k: x.overlap for k, x in self.exams.items()}}
+        return {k: {"problems": len(v), "only_repeats": sum(o["novel"] == 0 for o in v), "fewest_distinct": min(o["distinct"] for o in v), "under_16_distinct": sum(o["distinct"] < 16 for o in v), "sources": len({o["source"] for o in v})} for k, v in groups.items()}
+
+    @staticmethod
+    def score(r, t):
+        """Mean over the problems with at least one new judging row; the others are reported apart by ``seen``."""
+        ok = torch.tensor([o["novel"] > 0 for o in t.overlap])
+        return r[ok].mean() if ok.any() else r.new_tensor(float("nan"))
+
     @torch.no_grad()
     def measure(self, who, J=2, sets=("unseen", "near"), **how):
         """Independent loss relative to the start on fresh networks with unseen problems, one number per set of 12. Everybody gets T + 16 steps in all;
         a researcher pays for its trials out of them."""
         J = 0 if isinstance(who, Fixed) else J
         pr = how.pop("probes", None)
-        one = lambda t, i: float(research(who, t, J, share(t, J), graph=False, **how, **({"probes": pr((self.salt, i))} if pr and J else {})))
+        one = lambda t, i: float(self.score(research(who, t, J, share(t, J), graph=False, each=True, **how, **({"probes": pr((self.salt, i))} if pr and J else {})), t))
         return {k: [round(one(t, i), 5) for i, t in enumerate({"unseen": self.new, "near": self.near}[k])] for k in sets}
 
     def measure_maker(self, net):

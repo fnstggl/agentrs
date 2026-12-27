@@ -98,3 +98,10 @@ A trial leaked into the final training of weight-writing recipients (F14); the p
 - **Cause, from the formula:** the gradient of an action is multiplied by the probability with which the policy takes it. The two-step plan loses against peeking until both steps are learned, so the policy leaves it and then receives almost no signal about it, although every branch was measured.
 - **Second repair (running, `full3`, `noclue3`):** a critic fitted with squared error predicts the expected return of every action; the policy imitates the choice this critic would make. This was the original plan of V10; the variant above was tried first because it needs no critic. Same falsifier.
 - The arms `shuffled2` and `myopic2` were stopped, because the rule they belong to had been rejected.
+
+## V10, second continuation. The critic alone does not find the plan either (2026-12-27, seed 0)
+
+- `full3` (imitate the choice of a critic fitted with squared error) reaches 0.804; always peeking 0.721, old rule 0.093, privileged 0.177 on the same problems. The falsifier fails in its second half, so `noclue3` was stopped unread.
+- **Comparison of the three rules:** the old one is optimistic (it imitates what was best in the single problem). Optimism finds the plan, whose first step shows no gain on average, and is wrong as soon as the outcome is uncertain. Both rules that aim at the expected return are right in the end, but the policy never reaches the plan whose return they would have to measure.
+- **Competing explanations:** (a) the plan needs optimism to be found at all; (b) the critic is only undertrained at 60 rounds. (a) predicts that optimism first, expectation later solves both arms at the same budget; (b) predicts that this fails and more rounds of `critic` help.
+- **Running, first half passed (`noclue4` 0.706, always peeking 0.706):** `cooling` = old target at first, critic's target after 60% of the rounds, same budget (`full4`, `noclue4`). Same falsifier: `noclue` at .706 and `full` at .093.

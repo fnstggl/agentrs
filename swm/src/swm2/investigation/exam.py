@@ -17,14 +17,18 @@ from . import child as CH
 from . import episodes as E
 from . import sources as S
 
-FILES = ("exam.py", "episodes.py", "child.py", "rule.py", "sources.py")
 FREEZE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "results", "swm3", "investigation", "FREEZE_FINAL.json"))
 KINDS = {"known": ("train", 1, 1.0, E.TRAIN_FAM), "tables": ("held", "all", 1.0, E.TRAIN_FAM), "final": ("final", "all", 1.0, E.TRAIN_FAM), "mech": ("held", "all", 0.0, E.TRAIN_FAM), "newmech": ("held", "all", 0.0, E.HELD_FAM)}
 
 
+_HERE = os.path.dirname(os.path.abspath(__file__))
+CODE = (_HERE, os.path.abspath(os.path.join(_HERE, "..", "..", "..", "experiments", "swm3", "investigation")))
+
+
 def digest(split="final"):
-    d = os.path.dirname(__file__)
-    return {"code": {f: hashlib.sha256(open(os.path.join(d, f), "rb").read()).hexdigest() for f in FILES}, "raw": E.manifest(split)}
+    """Everything that can change a result: the whole package with every policy, and the runners (R000006/F19), not only the files that make and judge problems."""
+    return {"code": {f"{os.path.basename(d)}{i}/{f}": hashlib.sha256(open(os.path.join(d, f), "rb").read()).hexdigest() for i, d in enumerate(CODE) for f in sorted(os.listdir(d)) if f.endswith(".py")},
+            "raw": E.manifest(split)}
 
 
 def freeze(path=FREEZE, **note):
@@ -47,6 +51,7 @@ class Exam:
         self.kind, self.B, self.salt = kind, B, salt
         self.__items = E.items(("eval", kind, salt), B, E.POOL, q, mix, bank, part, fams)
         self.tag = [t["tag"] for t in self.__items]
+        self.overlap = E.overlap(self.__items, E.POOL)                                       # travels with the scores, never with ``public``
         self.unit = [f"{t['table']}|{t['target']}" for t in self.__items]                     # problems of one table are not independent
         self.ids = hashlib.sha1(b"".join(np.asarray(t["ids"][:E.POOL]).tobytes() for t in self.__items)).hexdigest()[:12]
 
