@@ -75,12 +75,13 @@ class Bench:
     def __init__(self, fam, pool, dev, width=24, salt="bench"):
         self.c, self.fam, self.pool, self.dev, self.salt = F.Controller(width), fam, pool, dev, salt
         old = olds(fam, width, "old dev")[{"bench": 0, "search": 16}[salt]:][:SETS]
+        self.practice, self.judging = 0, [0]                                                 # updates of small networks spent on edits and on judging (R000010/F31)
         self.rec = torch.stack([torch.cat([self.c.fresh(*[(salt, r, i) for i in range(3)]), old[r][None]]) for r in range(SETS)])
         self.before = self.judge(self.rec.flatten(0, 1), range(SETS))
 
     def judge(self, th, sets):
         name = [(str(self.salt), r) for r in sets for _ in range(4)]
-        out = [RC.evaluate(self.c.bind(x), self.dev, name[i:i + 32], self.fam, 4, 64, name="bench").mean(1) for i, x in zip(range(0, len(th), 32), th.split(32))]
+        out = [RC.evaluate(self.c.bind(x), self.dev, name[i:i + 32], self.fam, 4, 64, name="bench", bill=self.judging).mean(1) for i, x in zip(range(0, len(th), 32), th.split(32))]
         return torch.cat(out).reshape(-1, 4).cpu().numpy()
 
     def __call__(self, who_of, n, m=M, sets=None):
@@ -92,6 +93,7 @@ class Bench:
             r = sets[lo:lo + k]
             q = RC.Pupils(self.c, self.rec[r].flatten(0, 1), [(self.salt, x, i) for x in r for i in range(4)], world(self.fam, B=FEW), self.pool, m)
             out.append(RC.course(who_of(lo, lo + k), q, m)["P"])
+            self.practice += q.targets
         a = np.nan_to_num(self.judge(torch.cat(out), sets), nan=9.0)
         return {"young": a[:, :3].mean(1).round(5).tolist(), "mature": a[:, 3].round(5).tolist()}
 
@@ -101,8 +103,8 @@ class Bench:
         return {a: np.reshape(v, (-1, SETS)) for a, v in self(lambda lo, hi: F.fixed(Z[lo:hi]), len(Z)).items()}
 
 
-def networks(who, n, dev, fam):
-    return RC.evaluate(who, dev, ["common"] * n, fam, 4, 128, name="bench networks").mean(1).cpu().numpy().round(5).tolist()
+def networks(who, n, dev, fam, bill=None):
+    return RC.evaluate(who, dev, ["common"] * n, fam, 4, 128, name="bench networks", bill=bill).mean(1).cpu().numpy().round(5).tolist()
 
 
 if __name__ == "__main__":
@@ -131,9 +133,9 @@ if __name__ == "__main__":
         for tag, x in (("", P), ("mean ", mean["P"])):
             if tag and a == 0:
                 break
-            r.update({tag + k: v for k, v in {"networks": networks(c.bind(x), rows, dev, fam), **bench(lambda lo, hi: c.bind(x[lo:hi]), rows)}.items()})
+            r.update({tag + k: v for k, v in {"networks": networks(c.bind(x), rows, dev, fam, bench.judging), **bench(lambda lo, hi: c.bind(x[lo:hi]), rows)}.items()})
         out["marks"][a] = r
-        RD.save(f"prepare_{name}", dict(out, wall_s=round(time.time() - t0), target_steps=q.spent))
+        RD.save(f"prepare_{name}", dict(out, wall_s=round(time.time() - t0), target_steps=q.spent, total_updates=q.spent + bench.practice + bench.judging[0], made=F.MADE[0]))
         print(name, a, json.dumps({k: np.mean(np.reshape(v, (len(lrs), -1)), 1).round(4).tolist() for k, v in r.items()}), round(time.time() - t0), "s", flush=True)
 
     def after(s):

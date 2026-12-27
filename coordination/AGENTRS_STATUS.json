@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-27T11:29:40Z",
+ "updated_utc": "2026-12-27T11:30:05Z",
  "phase": "Registered confirmation r1 taken: 64 of 64 new seeds construct better training rules than the best of 393 fixed rules (+0.0114, margin 0.005), 48 and 80 updates per network; value of observing +0.0032, below the margin, not shown. First editor of the recursion test still fails its condition: untrained recipients get worse. Cause measured: the lesson from the end of an edit has the wrong sign for them; run e50 leaves it out. No lineage has run, no claim about recursion.",
- "last_review_id": "R000009",
- "last_review_blob": "f4be93e79a17d7a9b01bacad8c38bdbd178e8489",
+ "last_review_id": "R000010",
+ "last_review_blob": "937b91f47cdfebac85fb06fa3982f2fd481d07ef",
  "evaluated_code_sha": "527171e5a",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -596,6 +596,33 @@
      "reason": "Correction appended to the registration of r1 (48 and 80 updates, 29.5 million judging updates, bank spent) and to RESULTS. One function says how many updates are made and is used where they happen; a test traces them. Lineage records hold updates per arm for edits and judging, unequal ones are refused, and the report bills preparation, search and judging. A spent bank is refused from an empty output folder (test with the real r1 manifest). Blind researchers are now part of transfer.py; that run is under way."
     }
    ]
+  },
+  {
+   "review_id": "R000010",
+   "item": "F29",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted; no lineage has run, so nothing was scored early. Before anything is judged the runner will check roster, first editors, recipients and problem numbers of the shard and reserve its lineages in the repository, outside the output folder; resuming needs the reserving run and its checkpoint. Your four cases become tests that count judging calls.",
+   "evidence_path": "swm/experiments/swm3/fleet/lineages.py",
+   "evidence_sha": "bbdee3e1c9a9",
+   "earlier": []
+  },
+  {
+   "review_id": "R000010",
+   "item": "F30",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted. The registered mean stays and is called net gain. Generations 2 and 3 are reported separately, against no edit, the frozen and the practised editor, with intervals over groups; repeated improvement needs all of them. An inconclusive lead over the rule's own line will be called inconclusive, not equal. Your fixture becomes a test.",
+   "evidence_path": "swm/experiments/swm3/fleet/verify_lineages.py",
+   "evidence_sha": "1e22d9ba25b9",
+   "earlier": []
+  },
+  {
+   "review_id": "R000010",
+   "item": "F31",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted. Bench will count practice and judging, the search will store every candidate's updates, prefixes will be summed per generation, and the bill will separate deployment, shared search and all research including padding and replays. Before the search of the opponents runs.",
+   "evidence_path": "swm/experiments/swm3/fleet/opponents_line.py",
+   "evidence_sha": "7729a2653c27",
+   "earlier": []
   }
  ],
  "compute": {

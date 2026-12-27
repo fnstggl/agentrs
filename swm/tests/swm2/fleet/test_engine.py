@@ -430,3 +430,15 @@ def test_a_curved_lesson_is_the_true_slope_and_a_first_order_one_is_not():
     assert (exact - true).abs().max() < 1e-2 * true.abs().max()
     assert (first - true).abs().max() > 5 * (exact - true).abs().max()
     assert qe.targets == qf.targets == qf.spent and qe.spent > 1.5 * qe.targets                 # the lesson costs more and says so
+
+
+def test_every_bill_is_the_number_of_updates_made():
+    """R000010/F31: practice, lessons with curvature and judging against one counter that sits where updates happen."""
+    c, pool = F.Controller(8, device="cpu", dtype=f64), PO.Pool("practice", "cpu", f64)
+    w = RC.World(family="short", B=2, deep=1.0, sub_steps=16, judge_B=4, sub_B=2, curved=0.1, along=1.0)
+    q, a = RC.Pupils(c, c.fresh("a", "b"), [("a", 0), ("b", 0)], w, pool, 1, [(c, c.fresh("r", "s"))]), F.MADE[0]
+    q.grad(q.start, 0, False)
+    assert q.spent == F.MADE[0] - a > q.targets > 0
+    a, bill = F.MADE[0], [0]
+    RC.evaluate(c.bind(q.start), pool, ["x", "y"], "short", 2, 3, bill=bill)
+    assert bill[0] == F.MADE[0] - a > 0

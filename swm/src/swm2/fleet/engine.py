@@ -476,9 +476,13 @@ class Guard:
         return self.push * torch.relu(torch.log(k.clamp(min=1e-6) / K[0].detach())).clamp(max=5).mean(0)
 
 
+MADE = [0]                                                                                   # updates of small networks really made by this process, counted where they are made; every bill is reconciled with it
+
+
 def drive(who, tr, P, T, h=None, probe=False, which=0, graph=False, seen=None, T0=None, state=None):
     """Train every row of ``tr`` from P for ``T`` steps under ``who`` (nested.drive). Returns (P, state of the researcher, record)."""
     m, v = torch.zeros_like(P), torch.zeros_like(P)
+    MADE[0] += T * P.shape[0] if isinstance(tr, Targets) else 0
     old, L, l0, mem, rec = None, None, None, None, {"loss": [], "rules": []}
     K, points = [] if getattr(tr, "cut", None) else None, []
     guard = getattr(tr, "guard", None) if graph else None

@@ -18,7 +18,7 @@ ROSTER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".
 NEED = ("live", "frozen0", "renamed0", "practised", "live_mem", "frozen0_mem", "adamw", "searched", "line0", "lineS")
 FIXED = {"adamw": "adamw", "searched": "searched", "lineS": "searched"}
 MARGIN, UNITS, GROUPS, BANK, EACH = 0.005, 48, 6, "bank_lineage", 480
-MANIFEST = ("family", "arms", "M", "MR", "deep", "guard", "recipient_B", "start", "along", "end", "untrained", "curved", "early", "prepared", "prepared_digest", "lr", "pool", "plan", "grid", "rules", "source", "judged_updates", "prepared_updates", "searched_updates", "generations")
+MANIFEST = ("family", "arms", "M", "MR", "deep", "guard", "recipient_B", "start", "along", "end", "untrained", "curved", "early", "prepared", "prepared_digest", "lr", "pool", "plan", "grid", "rules", "source", "judged_updates", "prepared_updates", "prepared_total", "searched_updates", "generations")
 
 
 class Refused(RuntimeError):
@@ -55,24 +55,25 @@ def replayed(r):
     for g in range(r["generations"] + 1):
         p = f"{RUNS}/replay_{r['name']}_{g}.json"
         need(os.path.exists(p), f"{r['name']}: generation {g} was not replayed")
-        x, now = json.load(open(p)), {k: r[k] for k in ("R0", "I0")} if g == 0 else {k: v for k, v in r["gens"][g - 1].items() if k != "wall_s"}
+        x, now = json.load(open(p)), {k: r[k] for k in ("updates_start", "R0", "I0")} if g == 0 else {k: v for k, v in r["gens"][g - 1].items() if k != "wall_s"}
         up = "start" if g < 2 else content({k: r["gens"][g - 2][k] for k in ("who", "memory_out")})
         need((x.get("name"), x.get("generation"), x.get("lineages"), x.get("source"), x.get("parent")) == (r["name"], g, r["lineages"], r["source"], up), f"{r['name']} {g}: replay of something else")
         need(set(x["same"]) >= set(now) and all(x["same"].values()) and x["content"] == content(now), f"{r['name']} {g}: came out differently, or the record was changed after its replay")
 
 
-def bill(recs):
-    """Updates of small networks behind one lineage of every arm. ``to make``: everything needed until its last descendant exists (preparing I0, edits, the search of a fixed rule shared
-    out over the lineages, the second line that practised the editor of ``practised``). ``to know``: judging, which no arm learns from."""
+def bill(recs, replays=()):
+    """Updates of small networks. ``per lineage and arm``: "deployment" = the edits up to its last descendant (generation by generation as they were; a branch of the live line needs the
+    live line before it, ``practised`` also the rule's own line that practised its editor); "to make" adds what must exist before: its I0 and its share of the search. ``research``:
+    everything this experiment made, rejected candidates, all prepared editors, judging, padding of batches and replays included."""
     r, n, G = recs[0], sum(len(x["lineages"]) for x in recs), recs[0]["generations"]
-    mean = lambda k: float(np.mean([x[k] for d in recs for x in d["gens"]]))
-    out = {}
+    edit = [float(np.mean([x["gens"][g]["updates_edit"][0] for x in recs])) for g in range(G)]
+    arms = {}
     for a in NEED:
-        rule = a in FIXED or a == "practised"
-        out[a] = {"preparing I0": r["prepared_updates"], "edits": G * mean("updates_edit"), "search of the rule": r["searched_updates"] / n if rule else 0.0,
-                  "line that practised the editor": (G - 1) * mean("updates_edit") if a == "practised" else 0.0}
-        out[a] = {**{k: round(v) for k, v in out[a].items()}, "to make": round(sum(out[a].values())), "to know": round(G * (mean("updates_worth") + mean("updates_networks")))}
-    return out
+        d = sum(edit) + (sum(edit[:-1]) if a == "practised" else 0.0)
+        arms[a] = {"deployment": round(d), "to make": round(d + r["prepared_updates"] + (r["searched_updates"] / n if a in FIXED or a == "practised" else 0.0))}
+    start, made = sum(x["updates_start"]["made"] for x in recs), sum(x["updates_made"] for d in recs for x in d["gens"])
+    res = {"preparing first editors": r["prepared_total"], "search of the fixed rules": r["searched_updates"], "start": start, "generations, all arms, with judging": made, "replays": sum(replays)}
+    return {"per lineage and arm": arms, "research": dict(res, total=round(sum(res.values())))}
 
 
 def read(d, gens=3):
@@ -99,12 +100,16 @@ def read(d, gens=3):
     W, N = {a: np.zeros((L, gens)) for a in arms}, {a: np.zeros((L, gens)) for a in arms}
     at = lambda a: np.arange(L) * A + arms.index(a)
     idle, last = 0, None
+    J = ids.shape[1] // len(d["judged_updates"]) * sum(d["judged_updates"])                  # updates behind one judging of one researcher
+    u = d["updates_start"]
+    need(u["R0"] == L * 4 * J and u["made"] == u["R0"] + u["I0"] + u["padding"] and u["I0"] == L * (d["I0"]["updates_worth"][0] + J), "the bill of the start does not add up")
     for g, x in enumerate(d["gens"]):
         w, n = np.array(x["as_improver"], float), np.array(x["networks"], float)
         need(w.shape == (L * A, *base.shape[1:]) and n.shape == (L * A, base.shape[2]), "missing recipients or problems")
         need(np.isfinite(w).all() and np.isfinite(n).all(), "missing numbers")
         need(all(len(set(x[k])) == 1 and len(x[k]) == L * A and x[k][0] > 0 for k in ("updates_edit", "updates_worth", "updates_networks")), "arms with different numbers of updates, or not counted")
-        need(x["updates_networks"][0] == ids.shape[1] // len(d["judged_updates"]) * sum(d["judged_updates"]), "other updates in judging than registered")
+        need(x["updates_networks"][0] == J and x["updates_worth"][0] > 4 * J, "other updates in judging than registered")
+        need(sum(x["updates_edit"]) == x["target_steps"] and x["updates_made"] == sum(sum(x[k]) for k in ("updates_edit", "updates_worth", "updates_networks")), "the bill of a generation does not add up to the updates that were made")
         need(x["steps"] == d["M"] and np.shape(x["applied"])[2] * 8 == d["MR"] and np.shape(x["edit_rules"])[:2] == (L * A, d["M"] // 8), "other number of steps than registered")
         F = {k: np.array(x[k]) for k in ("recipient", "editor", "who", "edit_all", "memory_in", "memory_out", "developed", "applied_all")}
         need(all(len(v) == L * A for v in F.values()), "missing fingerprints")
@@ -134,7 +139,7 @@ def read(d, gens=3):
             for l, i in enumerate(at(a)):
                 W[a][l, g], N[a][l, g] = worth(w[i], base[l]), n[i].mean()
         last = D
-    return dict(W=W, N=N, W0=np.array([worth(x, b) for x, b in zip(w0, base)]), N0=n0.mean(1), who=who, first=I0, lin=lin, ids=ids, idle=idle, cost=sum(x["target_steps"] for x in d["gens"]))
+    return dict(W=W, N=N, W0=np.array([worth(x, b) for x, b in zip(w0, base)]), N0=n0.mean(1), who=who, first=I0, lin=lin, ids=ids, idle=idle, cost=sum(x["updates_made"] for x in d["gens"]))
 
 
 def interval(d):
@@ -163,7 +168,7 @@ def flip(g):
 def report(names, registered=True):
     recs = sorted((json.load(open(f"{RUNS}/lineages_{n}.json")) for n in names), key=lambda r: r["lineages"][0])
     need(all(r[k] == recs[0][k] for r in recs for k in MANIFEST), "files of different experiments")
-    lin = sorted(l for r in recs for l in r["lineages"])
+    lin, again = sorted(l for r in recs for l in r["lineages"]), []
     if registered:
         need(lin == list(range(UNITS)) and recs[0]["pool"][0] == BANK and np.shape(recs[0]["R0"]["loss"])[1:] == (4, EACH), f"the registered analysis takes lineages 0-{UNITS - 1} once, on {BANK}, with {EACH} problems each")
         ro = json.load(open(ROSTER))
@@ -173,6 +178,7 @@ def report(names, registered=True):
                 x = ro["lineages"][str(l)]
                 need(r["I0"]["who"][i] == x["I0"] and r["R0"]["who"][i] == x["R0"] and same(r["R0"]["problems"][i][0]) == x["problems"], f"lineage {l}: another first editor, recipient or problems than in the roster")
             replayed(r)
+            again += [json.load(open(f"{RUNS}/replay_{r['name']}_{g}.json"))["updates_made"] for g in range(r["generations"] + 1)]
     need(len(set(lin)) == len(lin), "a lineage twice")
     parts = [read(r) for r in recs]
     W, N = ({a: np.concatenate([p[k][a] for p in parts]) for a in NEED} for k in ("W", "N"))
@@ -194,6 +200,10 @@ def report(names, registered=True):
          "evolved against frozen, both with the live editor's memory": test_(late(W["live_mem"] - W["frozen0_mem"])),
          "memory alone, frozen ancestor": test_(late(W["frozen0_mem"] - W["frozen0"])), "memory alone, live editor": test_(late(W["live_mem"] - W["live"])),
          "evolved against frozen editor, descendants as researchers": test_(late(1 - N["live"] / N["frozen0"]))}
+    # one generation at a time (R000010/F30): the mean over two hides that only one of them helped
+    each = {f"generation {g + 1}": {"edit against no edit": test_(W["live"][:, g] - none[:, g]), "against the frozen editor": test_((W["live"] - W["frozen0"])[:, g]),
+                                    "against the equally practised editor": test_((W["live"] - W["practised"])[:, g])} for g in range(1, W["live"].shape[1])}
+    repeated = [x for v in each.values() for x in v.values()]
     a, b, late_, up, use = c["EVOLVED AGAINST FROZEN EDITOR"], c["SELF-EDITED AGAINST EQUALLY PRACTISED EDITOR"], c["live edit against no edit, generations 2 and 3"], c["I3 against I0 as improver"], c["live line against a line edited by the searched rule for ever, last generation"]
     ok = lambda x: x["verdict"] == "SUPPORTED"
     # the sentence the numbers allow, strongest first; fixed before the first lineage
@@ -201,17 +211,19 @@ def report(names, registered=True):
            "NO RECURSIVE IMPROVEMENT: the evolved editor is better than its frozen ancestor, but the line as a whole did not become a better improver" if not ok(up) else
            "GAIN NOT SUSTAINED: I3 is a better improver than I0, but the edits of generations 2 and 3 are not shown to beat no edit" if not late_["low"] > 0 else
            "BETTER EDITOR THROUGH MORE PRACTICE: self-editing is not shown to do more than the same number of ordinary practice steps" if not ok(b) else
-           "RECURSIVE IMPROVEMENT, BUT NOT YET A USEFUL WAY TO SPEND THE COMPUTE: a line edited by the best fixed rule is as good" if not ok(use) else
+           "NET GAIN BY SELF-EDITING, NOT SHOWN TO REPEAT: over generations 2 and 3 together, but not in each of them" if not all(x["low"] > 0 for x in repeated) else
+           "RECURSIVE IMPROVEMENT, BUT NOT A BETTER WAY TO SPEND THE COMPUTE: the lead over a line edited by the best fixed rule is below the margin" if use["verdict"] == "UNSUPPORTED" else
+           "RECURSIVE IMPROVEMENT; whether it beats a line edited by the best fixed rule stays open" if not ok(use) else
            "RECURSIVE IMPROVEMENT, also against a line edited by the best fixed rule")
-    if registered and say.startswith(("RECURSIVE", "BETTER")):
-        need_ = [a, up, late_] + ([b] if say.startswith("RECURSIVE") else []) + ([use] if say.endswith("best fixed rule") else [])   # every contrast the sentence rests on
+    if registered and say.startswith(("RECURSIVE", "BETTER", "NET GAIN")):
+        need_ = [a, up, late_] + ([b] if not say.startswith("BETTER") else []) + (repeated if say.startswith("RECURSIVE") else []) + ([use] if say.endswith("best fixed rule") else [])   # every contrast the sentence rests on
         say += ". Holds for other practice schedules too (groups as units)" if all(x["over groups"]["low"] > 0 for x in need_) else ". Shown only for the practice schedules drawn here: over groups of lineages the interval includes zero"
-    out = {"lineages": len(lin), "problems_per_lineage": ids.shape[1], "pairs where live and frozen editor made the same descendant (count as zero effect)": sum(p["idle"] for p in parts), "target_steps": sum(p["cost"] for p in parts),
-           "manifest": {k: recs[0][k] for k in MANIFEST}, "updates per lineage": bill(recs), "conclusion": say, "claims": c, "worth": {"I0": round(W0.mean(), 4), **{k: W[k].mean(0).round(4).tolist() for k in NEED}},
+    out = {"lineages": len(lin), "problems_per_lineage": ids.shape[1], "pairs where live and frozen editor made the same descendant (count as zero effect)": sum(p["idle"] for p in parts), "updates made in the generations": sum(p["cost"] for p in parts),
+           "manifest": {k: recs[0][k] for k in MANIFEST}, "updates": bill(recs, again), "conclusion": say, "claims": c, "each generation": each, "worth": {"I0": round(W0.mean(), 4), **{k: W[k].mean(0).round(4).tolist() for k in NEED}},
            "networks": {"I0": round(N0.mean(), 4), **{k: N[k].mean(0).round(4).tolist() for k in NEED}}}
     if not registered:
         out["conclusion"] = "DEVELOPMENT, no conclusion"
-        for x in c.values():
+        for x in [*c.values(), *repeated]:
             x.pop("verdict")
     return out
 

@@ -103,15 +103,13 @@ def judge(c, th, streams, pool, fam, name):
 class Improving:
     """The worth of an editor: it edits the R0 of its lineage; every recipient and every problem is kept."""
 
-    def __init__(self, first, fam, practice, bank, judge_now=True):
+    def __init__(self, first, fam, practice, bank):
         self.fam, self.p, self.u, self.first, self.c = fam, practice, bank, first, F.Controller(WR)
         self.key = [("R0", first + l, i) for l in range(LIN) for i in range(4)]
         self.r = self.c.fresh(*self.key)
         for i, tag in ((2, "old"), (3, "old b")):
             self.r[i::4] = olds(fam, WR, tag)[first:first + LIN]
         self.unit = lambda lin: [("lineage", first + l) for l in lin for _ in range(4)]
-        if judge_now:
-            self.before, self.ids = judge(self.c, self.r, self.unit(range(LIN)), bank, fam, "R0")
 
     def __call__(self, editor, lin):
         """``editor(rows)`` -> callable for these rows; ``lin``: lineage index per row."""
@@ -133,7 +131,7 @@ class Improving:
 
 
 class Experiment:
-    def __init__(self, fam, first, prepared, lr, deep, M, where, judge_now=True):
+    def __init__(self, fam, first, prepared, lr, deep, M, where):
         self.t0 = time.time()
         F.FAST.update(on=True, unroll=8)
         self.fam, self.first, self.deep, self.M = fam, first, deep, M
@@ -146,12 +144,12 @@ class Experiment:
         self.I0, o = d["mean"][use].cuda(), RD.load(f"opponents_line_{fam}")
         self.rule = {k: torch.tensor(o[k], dtype=torch.float32) for k in ("adamw", "searched")}
         self.sub = recipients(fam, self.lesson["untrained"])
-        self.imp, self.nA = Improving(first, fam, self.practice, self.bank, judge_now), len(ARMS)
+        self.imp, self.nA = Improving(first, fam, self.practice, self.bank), len(ARMS)
         self.lin = [l for l in range(LIN) for _ in ARMS]
         self.z = torch.stack([self.rule[FIXED[a]] if a in FIXED else torch.full((12,), float("nan")) for _ in range(LIN) for a in ARMS]).cuda()
         self.about = {"family": fam, "lineages": list(range(first, first + LIN)), "arms": ARMS, "M": M, "MR": MR, "deep": deep, "guard": GUARD, "recipient_B": FEW, "start": START, **self.lesson, "early": True, "prepared": prepared,
                       "prepared_digest": hashlib.sha256(d["mean"].numpy().tobytes()).hexdigest()[:16], "lr": lr, "pool": [where, self.bank.full], "plan": self.bank.about["plan"], "grid": BK.GRID, "rules": {k: prints(v[None])[0] for k, v in self.rule.items()}, "source": source(), "judged_updates": [F.updates(T) for _, T in BK.GRID],
-                      "prepared_updates": info["target_steps"] / len(info["rows"]), "searched_updates": o["target_steps"]}
+                      "prepared_updates": info["target_steps"] / len(info["rows"]), "prepared_total": info["total_updates"], "searched_updates": o["target_steps"]}
 
     def at(self, a):
         return torch.arange(LIN, device="cuda") * self.nA + ARMS.index(a)
@@ -160,16 +158,20 @@ class Experiment:
         return raw(judge(self.C, th, [("lineage", self.first + l) for l in lin], self.bank, self.fam, "networks")[0].reshape(len(lin), -1))
 
     def zero(self):
-        """R0 before any edit and I0, judged in the same batch shapes as everybody later."""
+        """R0 before any edit and I0, judged in the same batch shapes as everybody later. The first look at the problems of these lineages; nothing before it judges anything."""
+        made, r = F.MADE[0], self.imp
+        before, ids = judge(r.c, r.r, r.unit(range(LIN)), self.bank, self.fam, "R0")
         n, lin = ROWS // LIN if ROWS % LIN == 0 else 1, None
         lin = [l for _ in range(n) for l in range(LIN)]
         x = self.imp(lambda row: self.C.bind(self.I0[[lin[i] for i in row]]), lin)
-        return {"R0": {"loss": raw(self.imp.before.reshape(LIN, 4, -1)), "problems": self.imp.ids.reshape(LIN, 4, -1).cpu().tolist(), "who": np.reshape(prints(self.imp.r), (LIN, 4)).tolist()},
-                "I0": {**{k: v[:LIN] for k, v in x.items()}, "networks": self.networks(self.I0[lin], lin)[:LIN], "who": prints(self.I0)}}
+        nets = self.networks(self.I0[lin], lin)[:LIN]
+        return {"updates_start": {"R0": LIN * 4 * JUDGED, "I0": LIN * (x["updates_worth"][0] + JUDGED), "padding": (n - 1) * LIN * (x["updates_worth"][0] + JUDGED), "made": F.MADE[0] - made},
+                "R0": {"loss": raw(before.reshape(LIN, 4, -1)), "problems": ids.reshape(LIN, 4, -1).cpu().tolist(), "who": np.reshape(prints(self.imp.r), (LIN, 4)).tolist()},
+                "I0": {**{k: v[:LIN] for k, v in x.items()}, "networks": nets, "who": prints(self.I0)}}
 
     def generation(self, g, S):
         """S: cur, line0, lineS [lineage, weights] and mem (or None). Returns (record of the generation, the next S, all descendants)."""
-        lin, at, C = self.lin, self.at, self.C
+        lin, at, C, made = self.lin, self.at, self.C, F.MADE[0]
         P, E = S["cur"].repeat_interleave(self.nA, 0), self.I0.repeat_interleave(self.nA, 0)
         P[at("line0")], P[at("lineS")] = S["line0"], S["lineS"]
         E[at("live")], E[at("live_mem")], E[at("practised")] = S["cur"], S["cur"], S["lineS"]
@@ -187,6 +189,7 @@ class Experiment:
                 who[i] = "rule " + self.about["rules"][FIXED[a]]
         rec = {"recipient": prints(P), "editor": who, "who": prints(D), "memory_in": given, "memory_out": prints(s["h"]), "edit_all": t.done(), "edit_rules": raw(torch.stack(s["rules"], 1)), "edit_loss": raw(torch.cat(s["loss"], 1)),
                "networks": self.networks(D, lin), "steps": self.M, "updates_edit": [q.spent // len(lin)] * len(lin), "updates_networks": [JUDGED] * len(lin), "target_steps": q.spent, **self.imp(lambda row: C.bind(D[row]), lin)}
+        rec["updates_made"] = F.MADE[0] - made                                               # counted where they were made, not added up from the arms
         return rec, {"cur": D[at("live")].clone(), "line0": D[at("line0")].clone(), "lineS": D[at("lineS")].clone(), "mem": s["h"][at("live")].clone()}, D
 
 
@@ -194,7 +197,7 @@ def roster(fam, prepared, lr, deep, M, gens):
     """What is fixed before the first lineage: one set of settings and, for every lineage, its first editor, its recipients and its problems."""
     out = None
     for first in range(0, 48, LIN):
-        X = Experiment(fam, first, prepared, lr, deep, M, "bank_lineage", judge_now=False)
+        X = Experiment(fam, first, prepared, lr, deep, M, "bank_lineage")
         about = {k: v for k, v in X.about.items() if k != "lineages"}
         out = out or {"manifest": json.loads(json.dumps(dict(about, generations=gens))), "lineages": {}}
         r0, i0 = np.reshape(prints(X.imp.r), (LIN, 4)).tolist(), prints(X.I0)
@@ -208,6 +211,55 @@ def roster(fam, prepared, lr, deep, M, gens):
     print("roster of", len(out["lineages"]), "lineages")
 
 
+TAKEN = os.path.join(os.path.dirname(ROSTER), "taken")
+
+
+def allowed(X, gens):
+    """Before anything is judged: settings, first editors, recipients and problem numbers of these very lineages are those of the committed roster (R000010/F29)."""
+    if not os.path.exists(ROSTER):
+        raise SystemExit("no roster: nothing may be judged on the bank of the lineages")
+    ro, now = json.load(open(ROSTER)), json.loads(json.dumps(dict(X.about, generations=gens)))
+    if set(ro["manifest"]) != set(now) - {"lineages"} or any(now[k] != v for k, v in ro["manifest"].items()):
+        raise SystemExit("other settings than in the roster")
+    r0, i0 = np.reshape(prints(X.imp.r), (LIN, 4)).tolist(), prints(X.I0)
+    for l in range(LIN):
+        if ro["lineages"].get(str(X.first + l)) != {"I0": i0[l], "R0": r0[l], "problems": BK.same(X.bank.plan[X.first + l])}:
+            raise SystemExit(f"lineage {X.first + l}: not the first editor, recipients or problems of the roster")
+
+
+def reserve(name, lineages):
+    """Every lineage of the bank is taken once, by one run, whatever the name and wherever results are written: one file per lineage in the repository, made only if it is not there."""
+    os.makedirs(TAKEN, exist_ok=True)
+    token = os.urandom(8).hex()
+    for l in lineages:
+        try:
+            with open(os.path.join(TAKEN, f"lineage_{l}.json"), "x") as f:
+                json.dump({"lineage": l, "name": name, "token": token, "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, f)
+        except FileExistsError:
+            raise SystemExit(f"lineage {l} is taken: " + open(os.path.join(TAKEN, f"lineage_{l}.json")).read())
+    return token
+
+
+def held(name, x):
+    """A run that goes on is the one that took these lineages, and its weights on disk are those its record speaks of."""
+    for l in x["lineages"]:
+        p = os.path.join(TAKEN, f"lineage_{l}.json")
+        if not os.path.exists(p) or {k: json.load(open(p))[k] for k in ("name", "token")} != {"name": name, "token": x["token"]}:
+            raise SystemExit(f"lineage {l} is not held by this run")
+
+
+def checkpoint(keep, x):
+    """The state after the last stored generation, compared with the record."""
+    g = len(x["gens"])
+    d = RD.load(f"{keep}_{g}")
+    S = {"mem": None, **{k: v.to("cuda" if torch.cuda.is_available() else "cpu") for k, v in d["S"].items()}}
+    at = lambda k, a: [x["gens"][-1][k][l * len(ARMS) + ARMS.index(a)] for l in range(LIN)]
+    want = {k: x["I0"]["who"] for k in ("cur", "line0", "lineS")} if g == 0 else {"cur": at("who", "live"), "line0": at("who", "line0"), "lineS": at("who", "lineS"), "mem": at("memory_out", "live")}
+    if any(prints(S[k]) != v for k, v in want.items()):
+        raise SystemExit(f"{keep}: the weights on disk are not those of the record")
+    return S
+
+
 def main(name, gens, *a):
     keep, x = f"lineages_{name}", None
     p = f"{RD.RUNS}/{keep}.json"
@@ -216,21 +268,20 @@ def main(name, gens, *a):
         if x["complete"]:
             raise SystemExit(f"{keep} is finished and is not made again")
     X = Experiment(*a)
+    registered = X.about["pool"][0] == "bank_lineage"
     if x and any(json.loads(json.dumps(v)) != x[k] for k, v in X.about.items()):
         raise SystemExit(f"{keep} was begun under other settings")
-    if X.bank.kind == "bank_lineage":
-        ro = json.load(open(ROSTER))
-        now = json.loads(json.dumps(dict(X.about, generations=gens)))
-        if any(now[k] != v for k, v in ro["manifest"].items()):
-            raise SystemExit("other settings than in the roster")
+    if registered:
+        allowed(X, gens)
+        held(name, x) if x else None
     if x is None:
-        x = {"name": name, "generations": gens, **X.about, **X.zero(), "gens": [], "complete": False}
-        RD.save(keep, x)
+        token = reserve(name, X.about["lineages"]) if registered else "development"
+        x = {"name": name, "generations": gens, "token": token, **X.about, **X.zero(), "gens": [], "complete": False}
         S = {"cur": X.I0.clone(), "line0": X.I0.clone(), "lineS": X.I0.clone(), "mem": None}
         RD.keep(f"{keep}_0", {"S": {k: v.cpu() for k, v in S.items() if v is not None}})
+        RD.save(keep, x)
     for g in range(len(x["gens"]) + 1, gens + 1):
-        S = {"mem": None, **{k: v.cuda() for k, v in RD.load(f"{keep}_{g - 1}")["S"].items()}}
-        rec, S, D = X.generation(g, S)
+        rec, S, D = X.generation(g, checkpoint(keep, x))
         x["gens"].append(dict(rec, wall_s=round(time.time() - X.t0)))
         RD.keep(f"{keep}_{g}", {"S": {k: v.cpu() for k, v in S.items()}, "D": D.cpu()})
         RD.save(keep, dict(x, complete=g == gens))
@@ -243,10 +294,13 @@ def replay(name, *gens):
     x = json.load(open(f"{RD.RUNS}/lineages_{name}.json"))
     if len(x["lineages"]) != LIN:                                                            # a trial
         MR, LIN, ROWS, F.FAST["again"] = x["MR"], len(x["lineages"]), 5 * len(x["lineages"]), True
+    if x["pool"][0] == "bank_lineage":
+        held(name, x)                                                                        # a replay is of a run that exists; it takes nothing new
     X = Experiment(x["family"], x["lineages"][0], x["prepared"], x["lr"], x["deep"], x["M"], x["pool"][0])
     for g in gens:
+        made0 = F.MADE[0]
         if g == 0:
-            rec, was = json.loads(json.dumps(X.zero())), {k: x[k] for k in ("R0", "I0")}
+            rec, was = json.loads(json.dumps(X.zero())), {k: x[k] for k in ("updates_start", "R0", "I0")}
         else:
             S = {"mem": None, **{k: v.cuda() for k, v in RD.load(f"lineages_{name}_{g - 1}")["S"].items()}}
             rec, was = json.loads(json.dumps(X.generation(g, S)[0])), x["gens"][g - 1]
@@ -255,7 +309,7 @@ def replay(name, *gens):
         out["nothing else in the record"] = set(was) == set(rec)
         out["same source"] = X.about["source"] == x["source"]
         print(name, "generation", g, "again:", all(out.values()), [k for k, v in out.items() if not v], flush=True)
-        RD.save(f"replay_{name}_{g}", {"name": name, "generation": g, "lineages": x["lineages"], "source": X.about["source"], "parent": "start" if g < 2 else content(parent(x["gens"][g - 2])), "same": out, "content": content(rec)})
+        RD.save(f"replay_{name}_{g}", {"name": name, "generation": g, "lineages": x["lineages"], "source": X.about["source"], "parent": "start" if g < 2 else content(parent(x["gens"][g - 2])), "same": out, "content": content(rec), "updates_made": F.MADE[0] - made0})
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ ARMS, L, Q = V.NEED, 8, 16
 EVOLVED, SELF = "EVOLVED AGAINST FROZEN EDITOR", "SELF-EDITED AGAINST EQUALLY PRACTISED EDITOR"
 
 
-def record(first=0, evolved=0.0, practised=0.0, memory=0.0, noise=0.004, seed=0, grow=0.0, idle=False, jump=0.0, shock=None):
+def record(first=0, evolved=0.0, practised=0.0, memory=0.0, noise=0.004, seed=0, grow=0.0, idle=False, jump=0.0, shock=None, cost=(100, 100, 100)):
     """``evolved``: what the weights of I1, I2 add to the worth of what they edit in generations 2 and 3; ``practised``: the same for the ordinarily practised editor;
     ``memory``: what a state handed over adds; ``grow``: what every edit adds to the recipient's worth; ``idle``: live and frozen editor do the very same;
     ``jump``: what the first edit adds once and for all; ``shock``: added to the live editor in one group of lineages (they share a practice schedule)."""
@@ -26,8 +26,8 @@ def record(first=0, evolved=0.0, practised=0.0, memory=0.0, noise=0.004, seed=0,
     tag = lambda *k: "-".join(map(str, (first, *k)))
     who, I0, rules = [[tag("R0", l, i) for i in range(4)] for l in range(L)], [tag("I0", l) for l in range(L)], {"adamw": "a", "searched": "s"}
     d = dict(name=f"t{first // L}", complete=True, generations=3, family="wide", arms=list(ARMS), lineages=list(range(first, first + L)), pool=[V.BANK, "digest"], plan="plan", grid=[[1, 32]], M=16, MR=16, deep=0.5, guard=[0.3, 0.1], recipient_B=8, start=5e-3, along=10.0, end=0.0, untrained=0.25, curved=0.0, early=True,
-             prepared="p", prepared_digest="q", lr=1e-3, rules=rules, source="c", judged_updates=[Q], prepared_updates=1000.0, searched_updates=4800, R0={"loss": base.tolist(), "problems": ids.tolist(), "who": who},
-             I0={"as_improver": (base * 0.95).tolist(), "networks": np.full((L, Q), 0.8).tolist(), "who": I0, "developed": [[f"{x}d{i}" for i in range(4)] for x in I0], "applied_all": [[f"{x}r{i}" for i in range(4)] for x in I0]}, gens=[])
+             prepared="p", prepared_digest="q", lr=1e-3, rules=rules, source="c", judged_updates=[Q], prepared_updates=1000.0, prepared_total=64000, searched_updates=4800, updates_start=dict(R0=L * 4 * Q * Q, I0=L * (5000 + Q * Q), padding=0, made=L * 5 * Q * Q + L * 5000), R0={"loss": base.tolist(), "problems": ids.tolist(), "who": who},
+             I0={"updates_worth": [5000] * L, "as_improver": (base * 0.95).tolist(), "networks": np.full((L, Q), 0.8).tolist(), "who": I0, "developed": [[f"{x}d{i}" for i in range(4)] for x in I0], "applied_all": [[f"{x}r{i}" for i in range(4)] for x in I0]}, gens=[])
     now, mem = {a: I0 for a in ("live", "line0", "lineS")}, None
     for g in range(1, 4):
         x = {k: [] for k in ("as_improver", "networks", "recipient", "editor", "who", "memory_in", "memory_out", "edit_all", "edit_rules", "applied", "applied_all", "developed")}
@@ -46,7 +46,7 @@ def record(first=0, evolved=0.0, practised=0.0, memory=0.0, noise=0.004, seed=0,
                                  edit_rules=[[gain] * 12] * 2, applied=[[[gain] * 12] * 2] * 4, applied_all=[name + "r" + str(i) for i in range(4)], developed=[name + "d" + str(i) for i in range(4)]).items():
                     x[k].append(v)
         n = L * len(ARMS)
-        d["gens"].append(dict(x, steps=16, target_steps=100 * n, updates_edit=[100] * n, updates_worth=[70] * n, updates_networks=[Q * Q] * n, wall_s=1.0 + g))
+        d["gens"].append(dict(x, steps=16, target_steps=cost[g - 1] * n, updates_edit=[cost[g - 1]] * n, updates_worth=[5000] * n, updates_networks=[Q * Q] * n, updates_made=(cost[g - 1] + 5000 + Q * Q) * n, wall_s=1.0 + g))
         at = lambda k, a: [x[k][l * len(ARMS) + ARMS.index(a)] for l in range(L)]
         now, mem = {a: at("who", a) for a in now}, at("memory_out", "live")
     return d
@@ -65,9 +65,9 @@ def put(tmp_path, monkeypatch):
         json.dump({"manifest": {k: D[0][k] for k in V.MANIFEST}, "lineages": {str(l): {"I0": d["I0"]["who"][i], "R0": d["R0"]["who"][i], "problems": V.same(d["R0"]["problems"][i][0])} for d in D for i, l in enumerate(d["lineages"])}}, open(tmp_path / "roster.json", "w"))
         for i, d in enumerate(D):
             for g in range(4):
-                x = json.loads(json.dumps({k: d[k] for k in ("R0", "I0")} if g == 0 else {k: v for k, v in d["gens"][g - 1].items() if k != "wall_s"}))
+                x = json.loads(json.dumps({k: d[k] for k in ("updates_start", "R0", "I0")} if g == 0 else {k: v for k, v in d["gens"][g - 1].items() if k != "wall_s"}))
                 up = "start" if g < 2 else V.content({k: d["gens"][g - 2][k] for k in ("who", "memory_out")})
-                json.dump(dict(name=f"t{i}", generation=g, lineages=d["lineages"], source=d["source"], parent=up, same={k: True for k in x}, content=V.content(x)), open(tmp_path / f"replay_t{i}_{g}.json", "w"))
+                json.dump(dict(name=f"t{i}", generation=g, lineages=d["lineages"], source=d["source"], parent=up, same={k: True for k in x}, content=V.content(x), updates_made=7), open(tmp_path / f"replay_t{i}_{g}.json", "w"))
             json.dump(after(i, copy.deepcopy(d)), open(tmp_path / f"lineages_t{i}.json", "w"))
         return [f"t{i}" for i in range(n)]
     f.path = tmp_path
@@ -216,8 +216,47 @@ def test_usefulness_for_other_schedules_needs_its_own_interval(put, monkeypatch)
 
 
 def test_the_bill_counts_what_each_arm_needed(put):
-    b = V.report(put())["updates per lineage"]
-    assert b["live"]["to make"] == 1000 + 300 and b["lineS"]["to make"] == 1000 + 300 + 100 and b["practised"]["to make"] == 1000 + 300 + 100 + 200
+    """R000010/F31: prefixes generation by generation as they were, shared search, and everything that was made."""
+    r = V.report(put(cost=(100, 100, 400)))["updates"]
+    b, n = r["per lineage and arm"], 48 * len(ARMS)
+    assert b["live"] == {"deployment": 600, "to make": 1600} and b["lineS"]["to make"] == 1000 + 600 + 100 and b["practised"]["deployment"] == 600 + 200
+    q = r["research"]
+    assert q["generations, all arms, with judging"] == n * (600 + 3 * (5000 + Q * Q)) and q["replays"] == 6 * 4 * 7 and q["total"] == sum(v for k, v in q.items() if k != "total")
+
+
+@pytest.mark.parametrize("what", ["all arms halved", "judging left out", "start left out"])
+def test_a_bill_that_does_not_add_up_is_refused(put, what):
+    def less(i, d):
+        if what == "start left out":
+            d["updates_start"]["made"] = 0
+        for x in d["gens"]:
+            if what == "all arms halved":
+                x["updates_edit"] = [v // 2 for v in x["updates_edit"]]
+            if what == "judging left out":
+                x["updates_made"] = x["target_steps"]
+        return d
+    with pytest.raises(V.Refused, match="add up"):
+        V.report(put(change=less))
+
+
+def test_one_helpful_generation_is_a_net_gain_and_not_repeated_improvement(put):
+    """R000010/F30: worth 0.05, 0.04, 0.07, 0.06; only the edit of generation 2 helps."""
+    r = V.report(put(evolved=0.04, grow=-0.01, noise=0))
+    assert r["claims"]["live edit against no edit, generations 2 and 3"]["mean"] == pytest.approx(0.01, abs=1e-6)
+    assert r["conclusion"].startswith("NET GAIN") and r["each generation"]["generation 3"]["edit against no edit"]["mean"] < 0 < r["each generation"]["generation 2"]["edit against no edit"]["mean"]
+    assert V.report(put(evolved=0.02, grow=0.01))["conclusion"].startswith("RECURSIVE IMPROVEMENT")
+
+
+def test_an_open_comparison_is_not_called_equal(put, monkeypatch):
+    names, real, n = put(evolved=0.02, grow=0.01), V.test, []
+    wide = np.tile([0.06, -0.05], 24)
+
+    def test(d, group=None, margin=V.MARGIN):
+        n.append(1)
+        return real(wide if len(n) == 8 else d, group, margin)
+    monkeypatch.setattr(V, "test", test)
+    r = V.report(names)
+    assert r["claims"]["live line against a line edited by the searched rule for ever, last generation"]["verdict"] == "INCONCLUSIVE" and "stays open" in r["conclusion"]
 
 
 def test_unequal_updates_between_arms_are_refused(put):
