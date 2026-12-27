@@ -31,3 +31,17 @@ One researcher alone is slower on the GPU than on the CPU (0.21 s against 0.13 s
 ## Editing steps (2026-12-27 09:59 UTC)
 
 An editing step (editor -> 16 practice steps of a recipient -> independent evaluation) was limited by the processor that launches the kernels, not by the GPU: 6.0 s for 16 editors and about 8 to 12 s for 64. Profile: recomputation switched on where one graph is alive at a time (hooks on 100000 stored tensors), minibatches read step by step. After switching recomputation to the final evaluation only, reading the minibatches of a chunk at once and compiling 8 steps per call: 3.6 s for 16 editors, the same gradient to the last digit. All compiled shapes share one code object, so PyTorch's limit of 8 variants silently left later shapes uncompiled; the limit is now 512.
+
+## Is the card really busy? (measured 19:33 UTC, all own jobs paused for two minutes)
+
+| Judging, written functions, reference path | Networks at once | Network updates per second |
+|---|---|---|
+| 3 layers, 32 wide | 256 | 69,000 |
+| | 512 | 105,000 |
+| | 1024 | 110,000 |
+| | 2048 | 110,000 |
+| 5 layers, 64 wide | 256 | 19,300 |
+| | 512 | 19,300 |
+
+From about 500 networks on, the card and not the launching of small kernels is the limit. One process alone makes 271 steps a second with 384 networks, four processes together 254, four under NVIDIA's MPS 303 (the same numbers bit by bit). MPS was not adopted: 19% is less than the risk that one stopped job takes others with it. CPU: 5 of 7.65 cores in use, no throttling. So several jobs at once keep the card full but do not make any of them faster; what remains is the order of the queue. Stopped for that reason: `why4`, `whyw1`, `whyvw`, `vwblind`, `comb_mature5`, `spendm2` (each answered by a better controlled run or of low value for the open questions).
+
