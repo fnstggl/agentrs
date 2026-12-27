@@ -1,4 +1,37 @@
 {
+ "amendments": [
+  {
+   "after": "3aad6bc0b40047fa67ad6817e4a576546b103644bad5a01678bf5e6dfe82dff5",
+   "at": "2026-12-27T13:54:39Z",
+   "before": "06c43e14f4867afe9e7e3d5c21cb00ddd10f8ee23ccc537690ee45d2908cdba5",
+   "commit": "4e55eb4a47fe4528e30185755fb0f9f3ffd21109",
+   "crashed without a result": {
+    "C5.pack": "RuntimeError('The size of tensor a (32) must match the size of tensor b (10) at non-singleton dimension 1')",
+    "C5.square.fresh.0": "RuntimeError('The size of tensor a (32) must match the size of tensor b (10) at non-singleton dimension 1')",
+    "C5.square.fresh.1": "RuntimeError('The size of tensor a (32) must match the size of tensor b (10) at non-singleton dimension 1')",
+    "C5.square.fresh.2": "RuntimeError('The size of tensor a (16) must match the size of tensor b (10) at non-singleton dimension 1')",
+    "C5.square.fresh20.0": "RuntimeError('The size of tensor a (32) must match the size of tensor b (10) at non-singleton dimension 1')",
+    "C5.square.fresh20.1": "RuntimeError('The size of tensor a (32) must match the size of tensor b (10) at non-singleton dimension 1')",
+    "C5.square.fresh20.2": "RuntimeError('The size of tensor a (16) must match the size of tensor b (10) at non-singleton dimension 1')",
+    "C5.square.physics.0": "RuntimeError('The size of tensor a (32) must match the size of tensor b (10) at non-singleton dimension 1')",
+    "C5.square.physics.1": "RuntimeError('The size of tensor a (32) must match the size of tensor b (10) at non-singleton dimension 1')",
+    "C5.square.physics.2": "RuntimeError('The size of tensor a (16) must match the size of tensor b (10) at non-singleton dimension 1')",
+    "C5.square.physics20.0": "RuntimeError('The size of tensor a (32) must match the size of tensor b (10) at non-singleton dimension 1')",
+    "C5.square.physics20.1": "RuntimeError('The size of tensor a (32) must match the size of tensor b (10) at non-singleton dimension 1')",
+    "C5.square.physics20.2": "RuntimeError('The size of tensor a (16) must match the size of tensor b (10) at non-singleton dimension 1')",
+    "C6.problems.0": "RuntimeError('The size of tensor a (32) must match the size of tensor b (96) at non-singleton dimension 1')",
+    "C6.problems.1": "RuntimeError('The size of tensor a (32) must match the size of tensor b (96) at non-singleton dimension 1')",
+    "C6.problems.2": "RuntimeError('The size of tensor a (32) must match the size of tensor b (96) at non-singleton dimension 1')",
+    "C6.problems.3": "RuntimeError('The size of tensor a (32) must match the size of tensor b (96) at non-singleton dimension 1')",
+    "C6.problems.5": "RuntimeError('The size of tensor a (32) must match the size of tensor b (96) at non-singleton dimension 1')",
+    "C6.problems.6": "RuntimeError('The size of tensor a (16) must match the size of tensor b (96) at non-singleton dimension 1')"
+   },
+   "finished confirmation records, none uses the module": 274,
+   "module": "ml",
+   "reason": "resconv, an architecture only the confirmation uses, crashed whenever several copies are trained together (missing axis in one product); conv had the same line but was never drawn. No ML job of the confirmation had produced a result.",
+   "seal before": "7f7085582aa5289a"
+  }
+ ],
  "artifacts": {
   "I_E9.mixed_up.s0.pkl": "58b2d2d9cc9f6d9695faabe9691044784a4ec0e4bbaab57924fe9f5e5017c9ed",
   "I_E9.mixed_up.s1.pkl": "026d2f44c0e789af3815d2c4ba1e59fc44731e5b2b0f0b218cb665a3059c8c64",
@@ -365,7 +398,7 @@
   "learner": "8b878ff14ce588c331bef83e1b339f7950a8ea01b75c876f013a3598852a80d5",
   "limits": "17fda17a1591ec6e836375204542fb7852092353459c0503d7b6fbb47aec46c2",
   "lives": "703e75f1aae78cfec99c827c001edcde0d338d191546f894ffb817d4a7949c45",
-  "ml": "06c43e14f4867afe9e7e3d5c21cb00ddd10f8ee23ccc537690ee45d2908cdba5",
+  "ml": "3aad6bc0b40047fa67ad6817e4a576546b103644bad5a01678bf5e6dfe82dff5",
   "nets": "c8d50b20b539093c2f6118c55c380a5ec239806a6ce07e2d18490d384f0097cf",
   "packs": "646b2af892eb8f7d25ac3dab580de9f3257440896f398c8ecce3b5d6ed12a464",
   "policy": "ed3984f242068a999667df79010724747701cff14b9133fc153d6361bb10fb0d",
@@ -1242,5 +1275,5 @@
   "E8.trial.uniform.training.2": "dd1edfb82a9e81cd8009bd016c7466a7de011425e738518102632272cd190164",
   "E8.trial.uniform.training.3": "5a1f1534beb7853f6be0fb756acc859d8d0dfcbbe5344c91299fae15e1a5fbf8"
  },
- "seal": "7f7085582aa5289a"
+ "seal": "11cf9a8ba044eee4"
 }
