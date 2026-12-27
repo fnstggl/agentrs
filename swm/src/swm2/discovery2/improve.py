@@ -383,9 +383,9 @@ class Research(T.Target):
     def score(self, P, b, purpose="search"):
         out = []
         T_ = self.targets
-        if T_ == "damaged":                                                                  # new problems for every measurement, each with something to win (``repair``)
+        if isinstance(T_, str):                                                              # new problems for every measurement, each with something to win (``repair``): "damaged" ten, "damaged3" three
             k = stable_seed("problems", purpose, b) % 100000
-            T_ = [(f"damaged.{t}.{1000 + 10 * k + i}", 1) for t, n in (("fast", 4), ("ridge", 3), ("tracer", 3)) for i in range(n)]
+            T_ = [(f"damaged.{t}.{1000 + 10 * k + i}", 1) for t, n in (("fast", 4), ("ridge", 3), ("tracer", 3)) for i in range(1 if T_ == "damaged3" else n)]
         for t, reps in T_:
             for q in range(reps):
                 name = ("research", purpose, b, t, q)
@@ -438,6 +438,9 @@ def next_improver(imp, budget, inner, name, archive=None, practice=None, test=0)
             if gain <= se:
                 new = imp.roles
         info["test evaluations"] = 2 * test * inner if z["kept"] else 0
+        t = imp.table.get("taste")
+        if t:                                                                                # what was measured about its own programs is experience like any other
+            imp.table["taste"] = {"rows": tuple(t["rows"]) + tuple(z["rows"]), "hyper": t["hyper"]}
     return Improver(new, imp.table), info
 
 
@@ -468,7 +471,7 @@ def generation(tag, parent, seed=0, outer=40, inner=40, lives=2, budget=100, pra
         imp, arch = practise(imp, lives, budget, (tag, seed), archive=arch)
         info = {"practice evaluations": lives * budget * len(T.PRACTICE)}
     if outer:
-        imp, more = next_improver(imp, outer, inner, ("next", tag, seed), arch, practice, test)
+        imp, more = next_improver(imp, outer, inner, ("next", tag, seed), arch, practice and practice + "3", test)
         info.update(more)
     info["roles"] = {k: G.show(v) for k, v in imp.roles.items()}
     save(tag, imp, arch, info)

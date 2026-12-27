@@ -1,0 +1,8 @@
+{
+  "_note": "Example, not active. To use it, merge the hooks part into <repository>/.claude/settings.local.json (local to this project, not the global settings). The hook only reads records; it blocks at most twice for the same open work and never for a negative result or an external limit.",
+  "hooks": {
+    "Stop": [
+      {"hooks": [{"type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR/swm\" && PYTHONPATH=src python -m swm2.discovery2.audit --hook", "timeout": 120}]}
+    ]
+  }
+}
