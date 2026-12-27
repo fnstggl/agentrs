@@ -8,7 +8,7 @@ Draft of 2026-12-27 11:30 UTC. Rules: a claim counts only if it was registered b
 
 ## By workstream
 
-**0. Continuity.** Owner's directives stored word for word; nine supervisor reviews answered, unread reviews stop every job; registered runs only on exported commits; one unplanned interim look disclosed (`PREREG_MEMORY.md`, amendment 4). An independent reader before each registration found faults that would have produced false positive claims twice (ledger V15, V18).
+**0. Continuity.** Owner's directives stored word for word; nine supervisor reviews answered, unread reviews stop every job; registered runs only on exported commits; one unplanned interim look disclosed (`PREREG_MEMORY.md`, amendment 4). An independent reader before each registration found faults that would have produced false positive claims three times (ledger V15, V18, V21).
 
 **1. Experiments with real branches.** Networks, programs and purchases of real information are forked from the same state and every branch is finished and scored (`nested.py`, `twins.py`, `pilots.py`). *Open: learned purchases on real tables (`buy`).*
 
@@ -34,6 +34,6 @@ Draft of 2026-12-27 11:30 UTC. Rules: a claim counts only if it was registered b
 
 The full list with causes and controlled replacements is `FAILURE_LEDGER.md`. Patterns so far:
 
-1. **The strongest simple opponent was missing at first in almost every comparison** (V8, V11, V15, V18, V20). Each time it removed or shrank the lead of the learned method.
+1. **The strongest simple opponent was missing at first in almost every comparison** (V8, V11, V15, V18, V20, V21). Each time it removed or shrank the lead of the learned method.
 2. **Learned choice has room only where trying everything is impossible.** Where all candidates can be scored in closed form, screening wins (V17).
 3. **"New" was less new than believed** (V19): a generator must be measured before the word is used.
