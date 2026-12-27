@@ -1,6 +1,6 @@
-# Preregistration (DRAFT until crossing.run.0 has been read): does practice in one domain help in another?
+# Preregistration: does practice in one domain help in another?
 
-Draft of 2026-12-27 10:11 UTC. Known: parts of development seed 0. Confirmatory: seeds 1 to 6, none started.
+Registered 2026-12-27 10:34 UTC, before any seed 1 to 6 was started. Known: development seed 0 in full (table at the end). The control `misled` was added after that run and has never been seen.
 
 **Learner.** A neural judge of candidate computations (what to add next, when to stop) that starts from the same random weights in every arm of a seed. **Target:** columns of held-out real tables to be predicted from 32, 64 or 128 rows; 192 problems per size and seed, rows of other blocks for the score. **Domains of practice:** real tables of the training split, functions composed of the learner's own operations ("mathematics"), 24 laws of physics.
 
@@ -9,7 +9,8 @@ Draft of 2026-12-27 10:11 UTC. Known: parts of development seed 0. Confirmatory:
 | A target only | `none 1500` | 1500 on tables |
 | B, D other domains first | `physics N`, `invented N`, `others N` (both) | 1500 elsewhere, then N = 0, 150 or 1500 on tables |
 | C mixed | `mixed` | 1500, half tables, half others |
-| E shuffled | `shuffled 0` | 1500 on tables whose answers are exchanged between rows |
+| E shuffled | `misled N` | 1500 on the states of `others` whose outcomes are exchanged among the candidates of a problem, then N = 0 or 150 on tables: same domain, amount and distribution, false lessons |
+| E, second form | `shuffled 0` | 1500 on tables whose answers are exchanged between rows; reported only, because it also changes the domain |
 | F longer target only | `tables N` | 1500 on other tables, then N |
 | G untrained | `none 0` | none |
 | transplants | `rank X, stop Y` | choosing from one practice, stopping from the other |
@@ -20,10 +21,25 @@ Rules without practice: best of five thresholds chosen on training tables (`conv
 
 | Claim | Difference | Decision | Expectation |
 |---|---|---|---|
-| practice in other domains helps before short practice on tables | none 150 minus others 150 | above 0, mean at least 0.02 | open |
-| it is worth as much as equally long practice on tables | others 1500 minus tables 1500 | whole interval below 0.02 | open |
-| mixed practice is worth as much as practice on tables alone | mixed minus none 1500 | whole interval below 0.02 | open |
-| the lessons must be true | shuffled 0 minus others 0 | above 0, mean at least 0.02 | open |
-| the trained judge beats the best rule without practice | better of conventional and scrambled minus tables 1500 | above 0, mean at least 0.02 | open |
+| practice in other domains helps before short practice on tables | none 150 minus others 150 | above 0, mean at least 0.02 | SUPPORTED |
+| it is worth as much as equally long practice on tables | others 1500 minus tables 1500 | whole interval below 0.02 | SUPPORTED |
+| mixed practice is worth as much as practice on tables alone | mixed minus none 1500 | whole interval below 0.02 | UNSUPPORTED |
+| the lessons must be true | misled 150 minus others 150 | above 0, mean at least 0.02 | open: practice may only teach when to stop, and false lessons teach that too |
+| the trained judge beats the best rule without practice | better of conventional and scrambled minus tables 1500 | above 0, mean at least 0.02 | **UNSUPPORTED** |
 
 Reported without a test: every single domain, all sizes, transplants, number of computations added, distance to the privileged choice.
+
+**What the expected result would mean.** The untrained judge adds computations blindly and does harm (+0.14 against doing nothing). Practice anywhere removes most of that harm, so "helps before short practice" is a low bar. It counts as knowledge about computations only together with "the lessons must be true". If the last claim fails, no arm of this experiment is a better method than a tuned threshold; transfer is then a statement about learning speed, not about a better learner.
+
+**Development seed 0** (mean log loss over 32, 64, 128 rows against doing nothing; lower is better):
+
+| First practice | then 0 | then 150 | then 1500 updates on tables |
+|---|---|---|---|
+| none | +0.139 | +0.069 | -0.105 |
+| tables | -0.103 | -0.099 | -0.097 |
+| mathematics | +0.027 | -0.063 | -0.103 |
+| physics | -0.009 | -0.068 | -0.081 |
+| both others | +0.037 | -0.053 | -0.088 |
+| tables with exchanged rows | +0.025 | | |
+
+Mixed -0.054; tuned threshold -0.088; permutation test -0.100; choice by independent rows -0.353. Judging from tables and stopping from physics, mathematics or both: -0.077, -0.084, -0.079; the other way round -0.092, -0.073, -0.075.

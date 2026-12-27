@@ -67,6 +67,8 @@ for arm in ("all", "summary", "rows", "wrong"):
 for seed in list(range(4)) + list(range(1001, 1013)):
     J[f"remembering.{seed}"] = (RB.run, dict(seed=seed))
 J["scouting.ordinary.0"] = (SK.conventional, {})
+for seed in range(0, 9):                                                                      # a growing memory made searchable by practising on itself
+    J[f"scouting.alone.{seed}"] = (SK.alone, dict(seed=seed))
 for seed in [*range(4), *range(1001, 1013)]:
     J[f"climbing.{seed}"] = (CL.run, dict(seed=seed))
 for seed, other in [(0, 1), (1, 0), (2, 3), (3, 2), *[(q, q + 1 if q not in (1008, 1012) else 1001) for q in range(1001, 1013)]]:

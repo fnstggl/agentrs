@@ -59,7 +59,7 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
                    "producers": {f"I{g} on level {h}": {"found": 4 if g >= h - 1 else 0, "store": W[h - 1] if g >= h - 1 else [], "candidates": 9 - g} for g in range(4) for h in (2, 3, 4)}}, open(d / f"climbing_{s}.json", "w"))
     for s in V.MOVE_SEEDS:
         e = lambda v: {str(z): {"gain": n(v, 192)} for z in (32, 64, 128)}
-        json.dump({"made_by": "v1", "seed": s, "key": 2000 + s, "exam": {a: e(v) for a, v in {"none 0": 0.1, "none 150": 0.05, "others 150": -0.08, "others 1500": -0.12, "tables 1500": -0.12, "mixed": -0.1, "none 1500": -0.1, "shuffled 0": 0.0,
+        json.dump({"made_by": "v1", "seed": s, "key": 2000 + s, "exam": {a: e(v) for a, v in {"none 0": 0.1, "none 150": 0.05, "others 150": -0.08, "others 1500": -0.12, "tables 1500": -0.12, "mixed": -0.1, "none 1500": -0.1, "misled 150": 0.04,
                    "others 0": -0.05, "conventional": -0.05, "scrambled": -0.01}.items()}}, open(d / f"crossing_run_{s}.json", "w"))
     for s in V.LADDER_SEEDS:
         P0 = {"turns": 3, "tools": 12, "excess": 0.05, "worth": 0.1}

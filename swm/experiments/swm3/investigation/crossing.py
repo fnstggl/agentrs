@@ -210,7 +210,7 @@ def composed(rank, stop):
     return f
 
 
-FIRST = ("tables", "invented", "physics", "others", "shuffled")
+FIRST = ("tables", "invented", "physics", "others", "shuffled", "misled")
 
 
 def banks(seed, worlds, train):
@@ -230,7 +230,8 @@ def run(seed=0, worlds=250, steps=1500, short=150, count=192, lr=1e-3, key=None)
     C  "mixed"                 both kinds at once, as many updates as A
     F  "tables N"              more tables first: the same computation as B
     E  "shuffled 0"            tables without meaning in the first part
-    G  "none 0"                untrained"""
+    G  "none 0"                untrained
+    "misled N"                 the states of "others" with the outcomes exchanged among the candidates of a problem: same domain, same amount, same distribution, false lessons"""
     t0, train, held, key = time.time(), E.Bank("train"), E.Bank("held"), 2000 + seed if key is None else key
     out, nets, meta = {}, {}, {}
     look = lambda name, net=None, **kw: out.__setitem__(name, examine(net, held, key, count, **kw))
@@ -256,11 +257,11 @@ def run(seed=0, worlds=250, steps=1500, short=150, count=192, lr=1e-3, key=None)
             look("mixed", net)
             continue
         if first != "none":
-            meta[first] = U.learn_bank(net, B["more tables" if first == "tables" else first], steps, lr=lr, seed=("first", seed))
+            meta[first] = U.learn_bank(net, B[{"tables": "more tables", "misled": "others"}.get(first, first)], steps, lr=lr, seed=("first", seed), wrong=first == "misled")
         look(f"{first} 0", net)
         nets[first] = copy.deepcopy(net)
         if first != "shuffled":
-            for n in (short, steps):                                                         # two separate continuations of the same network
+            for n in (short, steps)[:1 if first == "misled" else 2]:                                                         # two separate continuations of the same network
                 m = copy.deepcopy(net)
                 meta[f"{first} {n}"] = U.learn_bank(m, B["tables"], n, lr=lr, seed=("then", seed))
                 look(f"{first} {n}", m)

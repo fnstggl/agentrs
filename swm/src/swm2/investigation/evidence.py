@@ -660,7 +660,7 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "beliefs: thresholds tuned on experience elsewhere reject it as well": claim_doubt(("wrong tuned broad",), ("none null 0",), equal=True),
             "beliefs: learned trust beats thresholds tuned on the same rehearsals": claim_trust,
             "transfer: practice in other domains helps before short practice on tables": claim_transfer(["none 150"], "others 150"), "transfer: it is worth as much as equally long practice on tables": claim_transfer(["others 1500"], "tables 1500", equal=True),
-            "transfer: mixed practice is worth as much as practice on tables alone": claim_transfer(["mixed"], "none 1500", equal=True), "transfer: the lessons must be true": claim_transfer(["shuffled 0"], "others 0"),
+            "transfer: mixed practice is worth as much as practice on tables alone": claim_transfer(["mixed"], "none 1500", equal=True), "transfer: the lessons must be true": claim_transfer(["misled 150"], "others 150"),
             "transfer: the trained judge beats the best rule without practice": claim_transfer(["conventional", "scrambled"], "tables 1500"),
             "self-editing: the descendant beats its frozen ancestor on new worlds": claim_edits("I0", "recursive 3", HOME), "self-editing: accumulating edits beats as many edits of the ancestor": claim_edits("frozen 3", "recursive 3", HOME),
             "self-editing: choosing by results matters": claim_edits("drift 3", "recursive 3", HOME), "self-editing: learning from the outcomes of its own edits beats blind edits": claim_edits("recursive 3", "learned 3", HOME),

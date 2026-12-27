@@ -85,6 +85,109 @@ def train(arm="full", seed=0, steps=2000, key=0, count=48, d=32, lr=3e-3, tag=""
         print("scout", arm, seed, n, short(r), flush=True)
 
 
+def judge(w, I, pairs, own, lib, least=0.2):
+    """What the pair that the learner's own error prefers is worth on independent rows."""
+    c = int(np.argmax(own)) if len(own) else -1
+    if c < 0 or not own[c] > least:
+        return 0.0
+    k, slot = K.heads(lib)[pairs[2][c]]
+    a = [w.Z[0, v] for v in K.PLACES[pairs[1][c]][:U.size(lib[k])[0] - 1]]
+    a.insert(slot, I[pairs[0][c]])
+    return round(float(w.outcomes(np.array([[0, 0, 0, 0]]), U.apply(lib[k], a, w.n)[None])["gain"][0]), 4)
+
+
+def alternate(w, I, many, seed=0):
+    """Conventional search over pairs at a given number of candidates: from a random pair change one half at a time to the best choice, start again when nothing improves."""
+    ok, r, got, spent = K.allowed(w.library), S.rng("alternate", seed, len(I), many), [], 0
+    P_, Q_ = np.nonzero(ok)
+    while spent < many:
+        c, last = int(r.integers(len(I))), -np.inf
+        while spent < many:
+            a = (np.full(len(P_), c), P_, Q_)                                                # best use of this inner computation
+            v = K.exact(w, 0, I, a)
+            j = int(np.argmax(v))
+            p, q = P_[j], Q_[j]
+            b = (np.arange(len(I)), np.full(len(I), p), np.full(len(I), q))                  # best inner computation for this use
+            u = K.exact(w, 0, I, b)
+            c, spent = int(np.argmax(u)), spent + len(P_) + len(I)
+            got.append((c, p, q, float(u[c])))
+            if u[c] <= last + 1e-9:
+                break
+            last = u[c]
+    z = np.array(got)
+    return tuple(z[:, k].astype(int) for k in range(3)), z[:, 3]
+
+
+def alone(seed=0, sizes=(16, 48, 96), n=48, count=24, steps=3500, rank=128, many=(256, 1024, 4096), full=(24, 24, 8), kind="nest2", noise=0.2, least=0.2):
+    """One lasting memory that grows (mechanisms of the examination half of the stock), many tasks per size. The learner makes its memory searchable by practising on it alone; no task is
+    needed for that. Every arm proposes pairs, the learner's own exact error chooses among them, independent rows judge the choice.
+      full       all pairs (the first ``full`` tasks of a size)
+      filters    network trained from new weights on this memory;   grown: the network of the smaller memory, with new heads, a third of the practice
+      other      filters of a memory with other computations (same number and shapes of heads): what is known must be about this memory
+      random, alternate      conventional proposals with the largest number of candidates of the filters; ``time``: random pairs for the CPU time the filters needed
+      screen     best 8 inner computations by single operations, then every outer one"""
+    out, t0, old = {}, time.time(), None
+    stock = P.pick(1, ("alone", seed), 10 ** 6)                                              # the whole examination half in the order of this seed
+    for size, nf in zip(sizes, full):
+        lib, foreign, nets, meta = stock[:size], [], {}, {}
+        for t in lib:                                                                        # the same number of arguments, another computation
+            foreign.append(next(q for q in stock[max(sizes):] if U.size(q)[0] == U.size(t)[0] and q not in foreign))
+        for a in ("filters", "grown", "other"):
+            if a == "grown" and old is None:
+                continue
+            torch.manual_seed(seed + 1000 * (a == "other"))
+            net, t = K.Filters(len(K.heads(lib)), rank=rank), time.process_time()
+            if a == "grown":
+                with torch.no_grad():
+                    net.one.load_state_dict(old.one.state_dict())
+                    net.W[:len(old.W)] = old.W
+            h = K.distil(net, foreign if a == "other" else lib, steps // 3 if a == "grown" else steps, seed)
+            meta[a], nets[a] = {"practice_cpu_s": round(time.process_time() - t, 1), "learning": h}, net.eval()
+            torch.save({"state": net.state_dict(), "cfg": net.cfg}, f"{M.ART}/filters_{a}_{size}_{seed}.pt")
+        old = nets.get("grown", nets["filters"])
+        names = [f"{a} {m}" for a in nets for m in many] + ["random", "alternate", "time", "screen", "full"]
+        R = {a: {"gain": [], "own": [], "cost": [], "cpu_s": []} for a in names}
+
+        def note(a, w, I, pairs, own, c0, t):
+            R[a]["cpu_s"].append(round(time.process_time() - t, 4)), R[a]["cost"].append(int(w.cost["candidates"] - c0))
+            R[a]["own"].append(round(float(own.max()), 4)), R[a]["gain"].append(judge(w, I, pairs, own, lib, least))
+        for q in range(count):
+            w = Y.tasks(("alone", seed, size, q), 1, n, lib, kind, library=lib, noise=noise)
+            I, _ = w.inner(0)
+            for a, net in nets.items():
+                for m in many:
+                    c0, t = w.cost["candidates"], time.process_time()
+                    pr = K.propose(net, w, 0, I, m)
+                    note(f"{a} {m}", w, I, pr, K.exact(w, 0, I, pr), c0, t)
+            spent = R[f"filters {many[-1]}"]["cpu_s"][-1]
+            c0, t = w.cost["candidates"], time.process_time()
+            pr = K.random_pairs(seed)(w, 0, I, many[-1])
+            note("random", w, I, pr, K.exact(w, 0, I, pr), c0, t)
+            c0, t = w.cost["candidates"], time.process_time()
+            pr, v = alternate(w, I, many[-1], seed)
+            note("alternate", w, I, pr, v, c0, t)
+            c0, t, got = w.cost["candidates"], time.process_time(), []
+            while time.process_time() - t < spent:
+                pr = K.random_pairs((seed, len(got)))(w, 0, I, 20000)
+                v = K.exact(w, 0, I, pr)
+                j = int(np.argmax(v))
+                got.append((*[int(x[j]) for x in pr], v[j]))
+            z = np.array(got)
+            note("time", w, I, tuple(z[:, k].astype(int) for k in range(3)), z[:, 3], c0, t)
+            for a in ("screen", "full")[:1 + (q < nf)]:
+                c0, t = w.cost["candidates"], time.process_time()
+                ix = np.arange(len(I)) if a == "full" else np.argsort(-K.screen(w, 0, I), kind="stable")[:8]
+                g, what = w.outer(0, I[ix])
+                j = int(np.argmax(g))
+                k, slot, rest = what[j]
+                pl = next(z for z, x in enumerate(K.PLACES) if x[:len(rest)] == tuple(int(v) for v in rest) and K.allowed(lib)[z, K.heads(lib).index((k, slot))])
+                note(a, w, I, ([ix[j]], [pl], [K.heads(lib).index((k, slot))]), np.array([g[j]]), c0, t)
+        out[size] = {"arms": R, "meta": meta, "library": [str(t) for t in lib]}
+        print("alone", seed, size, {a: (round(float(np.mean(v["gain"])), 2), f'{np.mean(v["cost"]):.2g}', round(float(np.mean(v["cpu_s"])), 2)) for a, v in R.items()},
+              "| first", nf, {a: round(float(np.mean(R[a]["gain"][:nf])), 2) for a in names if a.startswith("filters")}, {a: m["practice_cpu_s"] for a, m in meta.items()}, round(time.time() - t0), "s", flush=True)
+    M.save(f"scouting_alone_{seed}", {"seed": seed, "n": n, "sizes": list(sizes), "many": list(many), "full": list(full), "steps": steps, "rank": rank, "exam": out, "wall_s": round(time.time() - t0)})
+
+
 def growth(seed=0, sizes=(4, 16, 48), n=48, count=24, nets=None, keeps=(8, 32), noise=0.2):
     """A memory that grows over a life: ``size`` stored mechanisms, a task that needs two of them, one inside the other. Trying every pair costs size squared, and the best of ever more
     wrong pairs looks ever better. For every scout: independent gain of the pair that the learner's own error prefers among the scout's first ``keep`` inner computations, and its price.
@@ -94,7 +197,7 @@ def growth(seed=0, sizes=(4, 16, 48), n=48, count=24, nets=None, keeps=(8, 32), 
         z = torch.load(p, weights_only=False)
         net = K.Scout(**z["cfg"])
         net.load_state_dict(z["state"])
-        scouts[name] = learned(net.eval())
+        scouts[name] = K.learned(net.eval())
     for size in sizes:
         R = {s: {str(k): [] for k in keeps} | {"cost": [], "rank": []} for s in scouts} | {"full": {"gain": [], "cost": [], "inner": [], "cpu_s": []}}
         for q in range(count):
