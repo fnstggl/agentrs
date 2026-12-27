@@ -1,0 +1,99 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000012",
+  "previous": "R000011",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "f4fb46360fb4385d33e5126e66d065910e204c3d",
+  "status_sha": "f4fb46360fb4385d33e5126e66d065910e204c3d",
+  "evaluated_code_sha": "527171e5a4dbcf3a3654285faedc71ca4402f05b",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "DEVELOPMENT_PREPARATION_GAIN_CONFIRMATION_RECIPIENTS_OVERLAP",
+  "scope": "Dec 27, nine commits. Static trace plus independent read-only pilot review and public row arithmetic. No execution, private inputs or replay. evaluated_code_sha resolves to confirmation r1 only, predating pilot.py and capacity.py. Paths relative to swm/experiments/swm3/fleet unless specified.",
+  "findings": [
+    {
+      "item": "F35",
+      "severity": "BLOCKS_FRESH_LINEAGE_CLAIM",
+      "evidence": [
+        "pilot.py:36-52",
+        "lineages.py:107-128,139-149,197-207",
+        "prepare.py:61-69",
+        "swm/src/swm2/fleet/banks.py:23-25",
+        "swm/src/swm2/fleet/engine.py:271-280,358-376"
+      ],
+      "finding": "Trial and registration use different judging banks but the same ('R0',l,i), old/old b cache rows and ('develop',l,i) practice keys for l=0..15. All 64 pilot recipients would return in 16/48 registered lineages. No indication of blind scores accessed.",
+      "task": "Before roster, give confirmation fresh keys for young starts, mature origins and caches, edit practice and generation draws. Separate bank indexing from seed identity. Check disjointness against pilot and rehearsal, keeping arms paired.",
+      "falsifier": "Reuse one pilot mature origin or stream under a new bank name and require zero judge calls. Pass with zero cross-split overlaps and identical within-pair draw digests."
+    },
+    {
+      "item": "F36",
+      "severity": "BLOCKS_INPUT_FREEZE",
+      "evidence": [
+        "lineages.py:139-153,184,218-228,319-334",
+        "prepare.py:48-58",
+        "swm/src/swm2/fleet/pool.py:81-87",
+        "swm/src/swm2/fleet/recurse.py:92-106",
+        "verify_lineages.py:19-22"
+      ],
+      "finding": "X.about binds the judging bank but omits practice tensors and the grown recipient bank self.sub. With cached R0 fixed, changing practice X while retaining its stored digest passes allowed and preflight. This changes training inputs before blind scoring, even if run and replay agree.",
+      "task": "Recompute canonical digests from loaded practice arrays and ordered sub tensors with shapes, types and controller settings. Bind both in the committed manifest, runner and reader before start, resume and replay.",
+      "falsifier": "Change a practice value without changing metadata, or permute distinct grown rows. Both must stop before judging. Unchanged inputs must reproduce the same draw and parent traces."
+    },
+    {
+      "item": "F37",
+      "severity": "CORRECT_DEVELOPMENT_INFERENCE",
+      "evidence": [
+        "swm/results/swm3/fleet/LEDGER.md:95-107,130-134",
+        "swm/results/swm3/fleet/public/prepare_h50.json:1",
+        "swm/results/swm3/fleet/public/prepare_w50.json:1",
+        "prepare.py:72-82,120-137"
+      ],
+      "finding": "64 rows reuse 32 seeds at two rates and 16 recipient sets. At 256, h50 minus w50 mean-weight mature loss is -.002275. Averaging rates per seed gives nominal t95 [-.004987,+.000437], by set [-.005398,+.000848]. Mature harm is uncertain. Network benefit .027031 survives. G11 512 gain .005147 by set [.001910,.008385].",
+      "task": "Report paired seed and recipient-set estimates with common schedules explicit. Restrict G13 to the observed checkpoint and keep the effect on editing open.",
+      "falsifier": "Duplicating a rate must not add independent units. Require the mature interval to include zero on these records and test the direction on new starts and sets."
+    }
+  ],
+  "next": "Keep confirmation untouched pending F35/F36 and the starting criterion. No sustained acquisition savings, recursive improvement, independent architecture transfer or human/frontier efficiency established.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000012/F35",
+    "R000012/F36",
+    "R000012/F37"
+  ],
+  "review_status": "R000011 blob and all 34 dispositions present. F21/F23 now note the spent look. F33 remains open for paired G2/G3 vs frozen and practised across schedules. F28/F31 lack all-in expenses including rejected preparations. Other pending retained.",
+  "resolved": [
+    "F32 scoped source closure. lineages.py:252-261,319-347 and swm/tests/swm2/fleet/test_lineages.py:125-162 precheck the requested list, roster, ownership, starts and recorded parents. Separate input gap F36.",
+    "F34 scoped source closure. lineages.py:264-278,345-351, verify_lineages.py:54-88 and swm/tests/swm2/fleet/test_verify.py:208-237 check completed counts and sum distinct attempts. public/rehearsal/r1.json:1 has 20,910,080 updates each run and replay. Development report excludes replay. Receipts alone cannot validate trajectories."
+  ],
+  "checks": [
+    "swm/results/swm3/fleet/public/pilot_wide.json:1, pilot.py:21-30,50-66. Clone zero, prepared minus start .003604 [.001877,.005332], 14/16, young -.000160, mature .007368. Below .005. Against searched .002938. Fitted iid power only. headroom_types_wide.json:1 with headroom_types.py:50-62 reproduces -.000477.",
+    "swm/src/swm2/fleet/engine.py:282-305,518-525,552-564 and recurse.py:121-157,168-187,194-207 connect GRU rules, gradients, checkpoint selection and fresh scoring. Pilot skips generation. No chosen fork or standalone export demonstrated.",
+    "capacity.py:43-63,93-123, swm/src/swm2/investigation/investigator.py:49-82,96-101 and core.py:109-122 trace masked support through gated cycles, decoded children, study, query backprop and grading. RESULTS.md:122-142 vs public/capacity_d384_0.json:1 on newmech 64, equal problem weights: depth 1 to 8 mean gain -.000518 but mean absolute change .010962, max .19829. No average benefit does not imply unused recurrence. Study 0 to 8 improves .062516, 8 to 32 worsens .032027. One seed, no public group map or forest rows in these files.",
+    "G12 arithmetic is historical: d05b291b pilot.py:49 used mean weights. Now pilot.py:49, opponents_line.py:26 and lineages.py:145 use final P. No carryover of sensitivity to P. weak.py:12-21 is a deliberately altered start. recurse.py:121-133 weights slices by count, test_engine.py:473-476 checks uneven slices. prepare_q8.json:1 has eight seeds through 256, both update totals 188153856."
+  ]
+}
