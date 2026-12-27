@@ -23,14 +23,25 @@ Affected conclusion: "+0.59 on unfamiliar laws" mixed new combinations with new 
 
 Held-out laws, advantage after 0, 1, 2, 3, 6, 8, 10 experiments: 0.33, 0.62, 0.47, 0.46, 0.41, 0.38, 0.32 (claimed 0.33, 0.64, 0.49, 0.48, 0.44, 0.41, 0.35).
 The neural learner's own log error falls from -0.34 to -1.99 over ten experiments; the engineered one falls from 0.02 to -1.69. So both learn, at about the same rate after the first experiment; what training bought is mostly a better start.
-Causes tested so far: missing credit (item 3), more runs in training, revision (item 4). Result after correction: `E1.long.*`.
+Causes tested: missing credit (item 3), more runs in training, revision (item 4). Result after correction (fresh confirmation worlds, three trainings, `C1.old.*`, table in item 3): neither credit nor training on 1-32 runs makes the advantage grow with experiments. The cause is elsewhere: the fixed set of functions. The new learner whose functions grow with the evidence still gains +0.19 [0.07, 0.33] from 12 to 24 runs on 21 new kinds, the one with fixed functions +0.06 [-0.08, 0.16] (`C1.limits.*`).
 
 ## 3. Training horizon and credited prefixes (§10) - confirmed
 
 Source: `neural.train`, line `ask = sorted({int(r.integers(2, n + 1)), n})` with n from 4 to 8. Share of episodes with credit at 1...10 experiments: 0, .22, .22, .36, .30, .26, .23, .20, 0, 0. Solve and Law were trained with different schedules.
 Affected: every comparison of the two updaters, every statement about 1, 9 and 10 experiments.
 Correction: `fix.credited` and `fix.plan`: 1-32 runs, prefixes from strata, one stored plan for all learners. Tests: `test_old_schedule_never_credits_one_nine_ten`, `test_new_schedule_credits_everything_and_is_the_same_for_every_learner`.
-Result after correction: see `E1` in the report. First training: credit at one experiment lowers the error there (held-out laws 0.81 to 0.75, simulators 0.98 to 0.90) and changes nothing at ten.
+Result after correction, gain over the uncorrected learner trained under the same conditions, log units, fresh worlds, three trainings (`C1.old.*`):
+
+| Correction | Worlds | 1 run | 2-4 | 6-10 | 16-32 |
+|---|---|---|---|---|---|
+| credit at every number of runs | familiar laws | +0.12 [0.03, 0.22] | +0.06 [-0.02, 0.17] | +0.02 [-0.06, 0.12] | -0.01 [-0.07, 0.05] |
+| | held-out laws | +0.07 [0.00, 0.13] | +0.04 [-0.02, 0.11] | -0.01 [-0.07, 0.06] | -0.01 [-0.08, 0.05] |
+| | simulators | +0.06 [-0.03, 0.17] | +0.07 [0.01, 0.15] | 0.00 [-0.06, 0.08] | 0.00 [-0.08, 0.06] |
+| training on up to 32 runs | familiar laws | +0.11 [0.02, 0.21] | -0.01 [-0.09, 0.08] | -0.06 [-0.14, 0.02] | -0.07 [-0.14, -0.02] |
+| | held-out laws | +0.07 [0.01, 0.14] | +0.01 [-0.04, 0.06] | -0.06 [-0.11, -0.01] | -0.06 [-0.11, -0.01] |
+| both and all other corrections | held-out laws | +0.09 [0.02, 0.16] | +0.06 [-0.03, 0.15] | -0.02 [-0.09, 0.05] | -0.05 [-0.12, 0.03] |
+
+So the defect was real and cost something at one experiment, exactly where credit was missing; at 9 and 10 runs, also without credit, nothing was lost. More runs in training at equal steps made long histories slightly worse, not better.
 
 ## 4. Revision of old evidence (§11) - confirmed
 
