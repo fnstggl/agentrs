@@ -442,3 +442,31 @@ def test_every_bill_is_the_number_of_updates_made():
     a, bill = F.MADE[0], [0]
     RC.evaluate(c.bind(q.start), pool, ["x", "y"], "short", 2, 3, bill=bill)
     assert bill[0] == F.MADE[0] - a > 0
+
+
+def test_a_lesson_from_several_recipients_is_the_mean_of_the_single_lessons(monkeypatch):
+    """World.sub_Q: value and gradient of an editing step on three recipients against three steps on one each, with the same recipients, practice and problems."""
+    import builtins
+
+    class Only(int):
+        """Counts as one recipient, and it is recipient number j."""
+        j = 0
+    monkeypatch.setattr(RC, "range", lambda *a: [a[0].j] if isinstance(a[0], Only) else builtins.range(*a), raising=False)
+    c, pool = F.Controller(8, device="cpu", dtype=f64), PO.Pool("practice", "cpu", f64)
+    th, sub = c.fresh(("a", 0), ("a", 1)), [(c, c.fresh(*[("s", i) for i in builtins.range(5)]))]
+
+    def lesson(Q):
+        q = RC.Pupils(c, th, [("several", 0), ("several", 1)], RC.World(family="short", B=2, deep=1.0, sub_steps=16, judge_B=2, sub_B=2, along=2.0, sub_Q=Q), pool, 1, sub)
+        x = th.clone().requires_grad_(True)
+        with torch.enable_grad():
+            l = q.value(x, 0, 0)
+            return l.detach(), torch.autograd.grad(l.sum(), x)[0], q.spent
+    one = []
+    for j in builtins.range(3):
+        n = Only(1)
+        n.j = j
+        one.append(lesson(n))
+    l, g, spent = lesson(3)
+    assert min(float((one[0][1] - one[k][1]).abs().max()) for k in (1, 2)) > 1e-8            # they do teach different things
+    assert torch.allclose(l, sum(o[0] for o in one) / 3, rtol=1e-10) and torch.allclose(g, sum(o[1] for o in one) / 3, rtol=1e-8, atol=1e-12)
+    assert spent == sum(o[2] for o in one)

@@ -108,3 +108,27 @@ Question of R000011/F33. Used is the record of h50: 64 editors, each judged befo
 - **Recipients of ten types** (`headroom_types.py`: widths 12 to 64, start weights 0.3 to 3 times as large, noisy lessons, edits of 16 and 64 steps, harder networks; 24 candidate rules, 16 recipients each): the best rule per type instead of the best common one brings -0.0005 [-0.0025, +0.0016]. For fixed rules of 12 numbers there is nothing to adapt to except age (mature recipients +0.010).
 - **Not shown by this:** what an editor could do that changes its rule along the edit, or that writes an update function of its own. The latter took researchers from 0.832 to 0.813 on networks, much further than any 12-number rule. Run w50 (editors with a written function, 512 steps) decides.
 - **Still owed to F33:** the same contrasts in the real lineage code on development lineages (`bank_trial`), with frozen and practised controls, cloned editors (must be zero) and an editor of known greater worth as a planted effect.
+
+## G12. The real judging path sees small effects, and the first editor beats fixed rules on mixed recipients (2026-12-27 13:23 UTC, development, `pilot.py`)
+
+Editors of known origin edit the registered mixture (two untrained, two mature recipients per lineage, 32 steps) on the 16 lineages of `bank_trial`, judged by the code of the lineages with 480 problems each. Contrasts are paired by lineage. h50, step size 0.01, mean weights.
+
+| Prepared editor against | Mean | 95% interval | Spread | Wins | Half width with 48 lineages |
+|---|---|---|---|---|---|
+| its own copy in another place of the batch | 0 exactly | | 0 | | |
+| itself before its preparation (planted effect) | +0.0036 | [+0.0019, +0.0053] | 0.0032 | 14 of 16 | 0.0009 |
+| AdamW 0.01 (best for untrained) | +0.0098 | [+0.0078, +0.0118] | 0.0038 | 16 of 16 | 0.0011 |
+| AdamW 0.001 (best for mature) | +0.0121 | [+0.0107, +0.0135] | 0.0027 | 16 of 16 | 0.0008 |
+| rule searched for editing | +0.0029 | [+0.0006, +0.0053] | 0.0044 | 12 of 16 | 0.0013 |
+| rule searched for editing, untrained recipients only | -0.0017 | [-0.0046, +0.0011] | 0.0054 | 3 of 16 | 0.0015 |
+
+- **Sensitive enough:** clones give zero, the planted effect is recovered, 48 lineages would resolve about 0.001 (groups that share a schedule can widen this). G11's estimate from the preparation bench was twice as wide.
+- **Why it beats the fixed rules:** no fixed rule suits both ages; the editor writes different rules for them. On untrained recipients alone it is not better than the searched rule or tuned AdamW. The searched rule was chosen on another mixture (three untrained, one mature); `opponents_line.py` searches on the registered job and may take this lead away.
+- **Margin.** The planted effect, 512 steps of preparation, would have a chance of 0.001 to be called SUPPORTED at the registered margin of 0.005, although its interval would always lie above 0. The margin is kept. A result below it but above zero will be called what it is: real and small.
+- **The starting condition** (median not worse than tuned AdamW for each age) is still missed for untrained recipients by 0.0014 in h50.
+
+## G13. Editors that write an update function (w50, stopped at 256 of 512 steps, 64 editors)
+
+Same seeds, same practice as h50, paired at 256 steps (mean weights): networks 0.027 [0.025, 0.029] better, untrained recipients 0.0013 [0.0002, 0.0024] better, mature recipients 0.0023 [0.0002, 0.0044] worse. **The form of the rule limits a researcher, not an editor.** Stopped because the machine was needed for the next question; the first half is complete and public.
+
+**Remaining explanation under test:** too little evidence per step. An editor practises on one recipient per step, and lessons from two recipients agree only at 0.148. q8: 8 editors with 8 recipients each per step, same machine time. q4l32: 16 editors, 4 recipients, practice edits of 32 steps as in the test instead of 16.
