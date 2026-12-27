@@ -1,0 +1,98 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000022",
+  "previous": "R000021",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "a6605dc4e856559a0311c488748522697793ecb5",
+  "status_sha": "a6605dc4e856559a0311c488748522697793ecb5",
+  "evaluated_code_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "G23_BLIND_ABLATION_SUPPORTED_R3_FROZEN_OUTCOME_PENDING",
+  "scope": "Dec 27. Four commits. Static GitHub review and independent public row arithmetic. evaluated_code_sha refers to r2 only (confirm2.py identical). r3 manifest 2ac11c374285b43fc0c94d29c96bdf24b834f299 precedes looks.json:4 in fd824205. No proof of first access, execution, private data, weights, replay or registered scores. Paths under swm/{experiments/swm3,src/swm2,tests/swm2,results/swm3}/fleet.",
+  "findings": [
+    {
+      "item": "F64",
+      "severity": "R3_REPORTING",
+      "evidence": [
+        "PREREG_CONFIRM3.md:23-32",
+        "confirm3.py:46-50,152-154,168-169",
+        "test_confirm3.py:86-91"
+      ],
+      "finding": "The warning tests capped low > 0 alone. Across 64 identical pairs with half the problems at losses (opponent, writer)=(1.010,1) and half (.806,.800), full gain .008 is SUPPORTED. Capped gain .003 is UNSUPPORTED yet no warning appears. A positive residual can miss the registered margin.",
+      "task": "Preserve the frozen code and output. In the separate reader flag every full SUPPORTED claim whose capped verdict loses support. Report raw, capped and excess above 1 separately without inferring causality.",
+      "falsifier": "The .008 to .003 fixture must flag margin loss. All problems at (.808,.800) must retain support without a warning. No new look."
+    },
+    {
+      "item": "F65",
+      "severity": "G30_PAIRING",
+      "evidence": [
+        "size.py:169-205",
+        "prepare.py:109-110,124-149",
+        "test_size.py:96-115",
+        "rows.py:50-51"
+      ],
+      "finding": "Recipient separation is implemented. Editor identity rests on one rounded network mean per row. Exchanging two editors with .81000 and .81008 passes atol=.0001 even if their editing outcomes differ. Equal recipes across widths also allow all four with end=1 instead of registered 0. Sorted recipient hashes lose set order.",
+      "task": "Bind ordered editor weight marks to seed/rate at preparation. Validate against G30 constants and publish ordered recipient sets and draw keys for both benches. Keep the network replay as an additional check.",
+      "falsifier": "Reject swapped near-equal rows, uniform wrong end and repeated selection draw keys. Consistent row and label reordering must preserve paired contrasts."
+    },
+    {
+      "item": "F66",
+      "severity": "G28_PUBLIC_RECONSTRUCTION",
+      "evidence": [
+        "learn.py:27-34",
+        "size.py:49-53,90-92,107-111,119",
+        "rows.py:48-49"
+      ],
+      "finding": "Picking uses four stored scores per seed but the export rounds their mean again. Give every .003 seed [.80001,.8,.8,.8] and every .01 seed four .8s. Internal pick .01, published tie picks .003.",
+      "task": "Export the four input scores or integer five-decimal sums per seed at both marks and rebuild picks and growth from the public representation.",
+      "falsifier": "Recover .01 in this example and .003 for an exact tie, including after joint permutation."
+    }
+  ],
+  "next": "No registered recursion outcome, all-in cost to quality, held-out architecture advantage, accelerated improvement or human/frontier efficiency established.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000016/F48",
+    "R000020/F60",
+    "R000021/F61",
+    "R000021/F62",
+    "R000022/F64",
+    "R000022/F65",
+    "R000022/F66"
+  ],
+  "review_status": "R000021 blob matches. F1–63 all acknowledged. F60/F62: size.py:81-115 and test_size.py:61-74 address rate coverage and ordered last weights in source. Public recovery pending F66 and results. F61: two benches and crossed second scoring now wired, pending F65 and rows. F48 awaits r3 replay. F33 weak_16..23 receipts are starts only. Other pending unchanged.",
+  "resolved": [
+    "F63 closed. LEDGER.md:494,505 and RESULTS.md:63 distinguish full .95, own stop 1.05, failed held 1.10 and imposed 1.00."
+  ],
+  "checks": [
+    "learn.py:86-115, recurse.py:80-98,127-139,171-213, engine.py:152-158,282-317,490-534,562-574, confirm3.py:317-350,406-436. Practice gradients through GRU updates, stored last weights, fresh J=0 scoring and kept argmin. Blind masks observations, written function still consumes gradients. No chosen experimental fork or recursive credit.",
+    "manifest confirm_r3.json:964-2705,2737-2815. Rebuilt 8x16 tuning minima home 1, changed .1, other .3. Rule matches public/rows_fixed15_search.json:1 entry 111. Planned 64x80x15x2560=196608000 updates plus 49152000 replay. No execution credit.",
+    "parts.py:26-58, public/rows_parts_48_writeblind.json:1, LEDGER.md:340-348. Rebuilt 64x16 crossed removal costs. Other function +.024543 [.010775,.038311], changed +.018656 [-.001473,.038784]. Changed memory -.004175 [-.006501,-.001849]. No memory gain reaches .005. 31457280 updates plus 4718592 replaced. public/costs.json unchanged."
+  ]
+}
