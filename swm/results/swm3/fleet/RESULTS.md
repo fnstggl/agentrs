@@ -159,7 +159,7 @@ Log loss (nats) on 128 judged problems per row, after 6000 practice steps with 2
 - **Against fixed rules away from home:** better than AdamW with the best of nine step sizes picked in hindsight by 0.021 (changed) and 0.042 (other); better than the carried-over searched rule by 0.032 [0.028, 0.036] (changed), and by 0.0041 [0.0023, 0.0058] (other: inconclusive). In development, 64 tries on the changed condition itself found a fixed rule that was better than the frozen researcher by 0.011. This look did not repeat that comparison, and nothing here contradicts it.
 - **Worst units** (with sight, without, seeing another training): changed 0.906, 0.935, 0.914; other 0.856, 0.866, 0.867; home 0.870, 0.866, 0.878. No unit ends above the start.
 
-**Added after an independent check of the raw record (2026-12-27 17:30 UTC; own code of a separate reader, all numbers above reproduced; the points below were missing here and were recomputed).**
+**Added after an independent check of the raw record (2026-12-27 17:26 UTC; own code of a separate reader, all numbers above reproduced; the points below were missing here and were recomputed).**
 
 | | home | changed | other |
 |---|---|---|---|

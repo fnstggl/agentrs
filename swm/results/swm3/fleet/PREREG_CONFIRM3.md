@@ -1,6 +1,6 @@
 # Third registration: are update functions that a researcher writes itself better than twelve numbers of a given form, and what of it carries over?
 
-Written 2026-12-27 17:40 UTC, before the seeds of this test were trained and before anything read the bank `bank_third`. No job with these seeds has been started.
+Written 2026-12-27 17:32 UTC, before the seeds of this test were trained and before anything read the bank `bank_third`. No job with these seeds has been started.
 
 **Why.** Until now a researcher filled in 12 numbers of an update rule whose form was given by people (`rule.py`). In development (64 seeds, 0-63, pool `develop`, `RESULTS.md` section 7) researchers that instead write the weights of a small function with a memory, for every tensor and every 8 steps, stood at 0.8168 on average (median 0.8134) against 0.8322 of the older form and 0.8468 of the best of 393 searched fixed rules; one of 64 did not work at all (0.991). What such a function computes from gradient, moments, memory and weights is found by practice alone. This is the program's best candidate for a means that was invented and not given, so it gets its own test, with new seeds and new problems. The second look has shown how easily "seeing" is credited for what one tuned number does (ledger G18, G21); that control is built in here.
 
