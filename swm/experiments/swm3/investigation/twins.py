@@ -21,6 +21,11 @@ ARMS |= {"full3": C, "myopic3": dict(C, horizon=0), "noclue3": C, "shuffled3": d
 O = dict(credit="cooling", **W)                                                              # third repair: optimism finds the plan, the expectation then corrects it
 ARMS |= {"full4": O, "myopic4": dict(O, horizon=0), "noclue4": O, "shuffled4": dict(O, shuffle=True)}
 ARMS |= {a[:-1] + "5": v for a, v in ARMS.items() if a.endswith("3")}                          # like 3, but the critic predicts a distribution over returns (its squared error never learned them)
+T = dict(credit="hindsight", **W)                                                             # two roles: the hopeful rule only explores, the expected return decides (found on seed 0 with finished networks: V10, 4th continuation)
+for q, follow in (("6", "policy"), ("7", "critic")):                                          # who finishes the branches while learning: the explorer or the one that decides
+    ARMS |= {"full" + q: dict(T, follow=follow), "myopic" + q: dict(T, follow=follow, horizon=0), "noclue" + q: dict(T, follow=follow), "shuffled" + q: dict(T, follow=follow, shuffle=True)}
+    ARMS |= {a + q: dict(T, follow=follow) for a in ("once", "untied", "fourfold")}
+SHAPE = {"once": dict(depth=1), "untied": dict(depth=1, blocks=4), "fourfold": dict(depth=4)}    # is it the repeated pass? one pass with the same weights; one pass through twice as many different layers (equal computation, twice the numbers); four passes
 SIZE = dict(d=64, blocks=2, depth=2, slots=6)                                                  # (scratch seed 0 ran at d=96, slots=8)
 
 
@@ -42,16 +47,18 @@ def report(net, clue=True, seed=0, B=600):
     env = lambda k=0: D.Twins(np.random.default_rng([77, seed, k]), B, clue)
     e = env()
     out = {}
-    for nm, f in {"learned": D.by_policy(net), "random": D.at_random(5), "myopic_exact": D.myopic_exact(net), "fixed_peek": fixed(["peek", "stop"]), "fixed_path": fixed(["keyA", "lens0", "read"]), "privileged": privileged}.items():
+    for nm, f in {"learned": D.by_policy(net), "explorer": D.by_policy(net, by="policy"), "random": D.at_random(5), "myopic_exact": D.myopic_exact(net), "fixed_peek": fixed(["peek", "stop"]), "fixed_path": fixed(["keyA", "lens0", "read"]), "privileged": privileged}.items():
         x = env()
         l, k = D.play(f, x, net)
+        each = l.round(4).tolist()
         k = k[:, :3]
         out[nm] = {"loss": float(l.mean()), "exact_loss": float(x.exact().mean()) if clue else None, "right_key_first": float((k[:, 0] == x.clue).mean()), "key_first": float((k[:, 0] < 2).mean()), "peek_first": float((k[:, 0] == 5).mean()),
                    "stop_first": float((k[:, 0] == 6).mean()), "right_lens_second": float((k[:, 1] == 2 + x.lens).mean()) if k.shape[1] > 1 else 0.0}
+        if nm in ("learned", "explorer", "myopic_exact", "fixed_peek"):
+            out[nm]["per_problem"] = each
         if nm == "learned":                                                                  # the two halves are twins: do opposite signs reverse the first choice?
             h = B // 2
             out[nm]["twins_reversed"] = float(((k[:h, 0] == 0) & (k[h:, 0] == 1)).mean())
-            out[nm]["per_problem"] = l.round(4).tolist()
     # forced interventions on the first action, every branch finished by the learned policy
     R, _ = D.branches(net, env(), 20)
     R0, _ = D.branches(net, env(), 0)
@@ -72,7 +79,7 @@ def report(net, clue=True, seed=0, B=600):
 def run(arm, seed, rounds=250, minutes=None):
     clue = not arm.startswith("noclue")
     torch.manual_seed(seed)
-    net = D.Policy(D.Twins.FT, D.Twins.FA, answers=4, bins=31 if arm.endswith("5") else 0, **SIZE)
+    net = D.Policy(D.Twins.FT, D.Twins.FA, answers=4, bins=31 if arm[-1] in "567" else 0, by="critic" if arm[-1] in "67" else "policy", **dict(SIZE, **SHAPE.get(arm.rstrip("67"), {})))
     before = report(net, clue, seed)
     t = time.process_time()
     rec = D.learn(lambda r, B: D.Twins(r, B, clue), net, rounds=rounds, B=96, seed=seed, minutes=minutes, log=50, **ARMS[arm])

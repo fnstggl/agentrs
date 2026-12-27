@@ -12,8 +12,9 @@ independent rows. Arms:
   together   the best placement of every stored computation at once, without choosing or composing
   network    an ordinary shared network trained on the same experience, then fitted to the target
   true       privileged: the real mechanisms
-  .. ahead   the same library, and where one step finds nothing two stored computations are tried at once (learned, random, unrelated, true). Without memory this search
-             would range over pairs of all 80 two-step computations, about 10^8 candidates per step; ``direct`` is the largest search that is feasible without memory
+  .. ahead   the same library; two stored computations, one inside the other, compete with every single step (learned, random, unrelated, true)
+  direct ahead  the strongest search without memory: all pairs of the 80 two-step computations, about 14 million candidates per problem. (An earlier version of this text called
+             it infeasible; the independent check of 2026-12-27 ran it in 28 CPU seconds per problem.)
 and ``without``: the learned memory minus one abstraction, on tasks that need it and tasks that do not."""
 import time
 
@@ -28,34 +29,37 @@ TARGETS = ("single", "sum2", "nest2", "sum3", "nest3")
 LEVEL = {"learned": 0.2, "none": 0.2, "direct": 0.2, "random": 0.2, "unrelated": 0.2, "nearest": 0.2, "true": 0.2}       # threshold of the learner's own error, one value for all
 
 
-def solve(key, kind, n, mechs, lib, count=24, turns=6, level=0.2, mode=None, group=8, reach=True, ahead=False):
-    """-> (log independent loss relative to the start [count], mechanisms of every task, abstractions used, candidates looked at, CPU seconds)"""
+def solve(key, kind, n, mechs, lib, count=24, turns=6, level=0.2, mode=None, split=1, reach=True, ahead=False, pairs=99):
+    """-> (log independent loss relative to the start [count], mechanisms of every task, abstractions used, candidates looked at, CPU seconds). Problems are made in worlds of 8 for
+    every arm; ``split`` only divides the work of large searches (until 2026-12-27 a smaller world was made instead, which gave that arm other problems)."""
     G, T, used, cand, t0 = [], [], [], 0, time.process_time()
-    for g in range(0, count, group):
-        w = Y.tasks(("target", *key, n, g), min(group, count - g), n, mechs, kind, library=tuple(lib))
-        w.reach = reach
-        start, k = w.loss(), len(lib)
-        choose = U.loo(level)
-        if mode == "nearest" and k:
-            P, C = w.candidates()
-            s = np.where(P[:, 1] >= len(U.OPS), w.outcomes(P, C)["loo"], -9)
-            c = U.best(P, s, w.B, -8)
-            w.only = np.array([[P[c[i], 1] - len(U.OPS) == j for j in range(k)] for i in range(w.B)])
-        if mode == "together":
-            turn = iter(range(k))
+    for g in range(0, count, 8):
+        whole = Y.tasks(("target", *key, n, g), min(8, count - g), n, mechs, kind, library=tuple(lib))
+        T += whole.truth
+        for part in np.array_split(np.arange(whole.B), split):
+            w = whole.clone(part) if split > 1 else whole
+            w.reach = reach
+            start, k = w.loss(), len(lib)
+            choose = U.loo(level)
+            if mode == "nearest" and k:
+                P, C = w.candidates()
+                s = np.where(P[:, 1] >= len(U.OPS), w.outcomes(P, C)["loo"], -9)
+                c = U.best(P, s, w.B, -8)
+                w.only = np.array([[P[c[i], 1] - len(U.OPS) == j for j in range(k)] for i in range(w.B)])
+            if mode == "together":
+                turn = iter(range(k))
 
-            def choose(w, P, C, turn=turn):
-                j = next(turn, None)
-                return np.full(w.B, -1) if j is None else U.best(P, np.where(P[:, 1] == len(U.OPS) + j, w.outcomes(P, C)["loo"], -9), w.B, -8)
-        if ahead:
-            U.grow_ahead(w, choose, turns, level)
-        else:
-            U.grow(w, choose, k if mode == "together" else turns)
-        G += np.log(w.loss() / start).tolist()
-        T += w.truth
-        used += w.used
-        cand += w.cost["candidates"]
-    return {"gain": np.round(G, 4).tolist(), "truth": T, "used": used, "candidates": cand, "cpu_s": round(time.process_time() - t0, 2)}
+                def choose(w, P, C, turn=turn):
+                    j = next(turn, None)
+                    return np.full(w.B, -1) if j is None else U.best(P, np.where(P[:, 1] == len(U.OPS) + j, w.outcomes(P, C)["loo"], -9), w.B, -8)
+            if ahead:
+                U.grow_ahead(w, choose, turns, level, pairs=pairs)
+            else:
+                U.grow(w, choose, k if mode == "together" else turns)
+            G += np.log(w.loss() / start).tolist()
+            used += w.used
+            cand += w.cost["candidates"]
+    return {"gain": np.round(G, 4).tolist(), "truth": T, "used": used, "candidates": cand, "per_problem": round(cand / count), "cpu_s": round(time.process_time() - t0, 2)}
 
 
 def shared_network(seed, mechs, count, targets, rows, tn=24, steps=1500, wide=128):
@@ -117,7 +121,12 @@ def shared_network(seed, mechs, count, targets, rows, tn=24, steps=1500, wide=12
     return out, meta
 
 
-def run(seed=0, count=48, rows=(24, 48), targets=TARGETS, tn=24, curve=(4, 8, 16, 32), arms=("learned", "none", "direct", "random", "unrelated", "nearest", "together", "network", "true", "learned ahead", "random ahead", "unrelated ahead", "true ahead")):
+CELLS = ("sum2 24", "sum3 24", "nest2 24", "sum2 48", "sum3 48", "nest2 48")
+ARMS = ("learned", "none", "direct", "random", "unrelated", "nearest", "together", "true", "learned ahead", "random ahead", "unrelated ahead", "true ahead", "direct ahead")
+
+
+def run(seed=0, count=48, tn=24, curve=((4, 1), (8, 1), (16, 2), (32, 2)), arms=ARMS, network=True, exhaustive=16):
+    """``exhaustive``: number of targets for "direct ahead", all pairs of the 80 two-step computations without any memory (about 14 million candidates per problem)."""
     t0, mechs = time.time(), Y.mechanisms(seed)
     c0 = time.process_time()
     mem = Y.learn(Y.Memory(), ("w", seed), count, mechs)
@@ -130,22 +139,22 @@ def run(seed=0, count=48, rows=(24, 48), targets=TARGETS, tn=24, curve=(4, 8, 16
     L = {"learned": lib, "none": [], "direct": U.two_steps(), "random": Y.mechanisms(seed, max(4, len(lib)), avoid=mechs), "unrelated": other, "nearest": lib, "together": lib, "true": mechs}
     out = {"seed": seed, "experience": meta, "mechanisms": [str(m) for m in mechs], "library": [str(t) for t in lib], "which": who, "found": len({j for w in who for j in w}), "unrelated_library": [str(t) for t in other], "arms": {}, "without": {}, "curve": {}}
     for a in arms:
-        if a == "network":
-            out["arms"][a], out["network_meta_cpu_s"] = shared_network(seed, mechs, count, targets, rows, tn)
-            continue
-        b = a.split()[0]
-        out["arms"][a] = {f"{k} {n}": solve(("w", seed), k, n, mechs, L[b], tn, mode=a, level=LEVEL.get(b, 0.2), group=4 if a == "direct" else 8, reach=a != "direct", ahead=a.endswith("ahead")) for k in targets for n in rows}
-        print(seed, a, {k: round(float(np.mean(v["gain"])), 2) for k, v in out["arms"][a].items()}, round(time.time() - t0), "s", flush=True)
-    n = rows[-1]
+        b, full = a.split()[0], a == "direct ahead"
+        out["arms"][a] = {c: solve(("w", seed), *c.split()[:1], int(c.split()[1]), mechs, L[b], exhaustive if full else tn, mode=a, split=8 if full else 2 if b == "direct" else 1, reach=b != "direct",
+                                   ahead=a.endswith("ahead"), pairs=1 if full else 99) for c in (("nest2 48",) if full else CELLS)}
+        print(seed, a, {k: (round(float(np.mean(v["gain"])), 2), v["per_problem"]) for k, v in out["arms"][a].items()}, round(time.time() - t0), "s", flush=True)
+    if network:
+        out["arms"]["network"], out["network_meta_cpu_s"] = shared_network(seed, mechs, count, ("sum2", "nest2", "sum3"), (24, 48), tn)
+    n = 48
     for i, t in enumerate(lib):                                                              # remove one abstraction that corresponds to a mechanism
         if who[i]:
             for k in ("sum2", "nest2"):
                 r, full = solve(("w", seed), k, n, mechs, [x for j, x in enumerate(lib) if not set(who[j]) & set(who[i])], tn, ahead=True), out["arms"]["learned ahead"][f"{k} {n}"]
                 d, need = np.array(r["gain"]) - np.array(full["gain"]), np.array([bool(set(who[i]) & set(q)) for q in full["truth"]])
-                out["without"][f"{i} {k}"] = {"needs": d[need].round(4).tolist(), "needs_not": d[~need].round(4).tolist()}
-    for c in curve:                                                                          # how much experience is needed
-        l = Y.learn(Y.Memory(), ("w", seed), c, mechs).library()
-        out["curve"][c] = {"library": len(l), **{f"{k} {n}": solve(("w", seed), k, n, mechs, l, tn, ahead=True)["gain"] for k in ("sum2", "nest2")}}
+                out["without"][f"{i} {k}"] = {"mechanisms": who[i], "needs": d[need].round(4).tolist(), "needs_not": d[~need].round(4).tolist()}
+    for c, support in curve:                                                                 # how much experience is needed. After few tasks nothing can have been found twice: once must do there
+        l = Y.learn(Y.Memory(), ("w", seed), c, mechs).library(support=support)
+        out["curve"][str(c)] = {"library": len(l), "support": support, **{f"{k} {n}": solve(("w", seed), k, n, mechs, l, tn, ahead=True)["gain"] for k in ("sum2", "nest2")}}
     out["wall_s"] = round(time.time() - t0)
     M.save(f"remembering_{seed}", out)
-    print(seed, "found", out["found"], "without", {k: (round(float(np.mean(v["needs"] or [0])), 2), round(float(np.mean(v["needs_not"] or [0])), 2)) for k, v in out["without"].items()}, "curve", {c: round(float(np.mean(v[f"sum2 {n}"])), 2) for c, v in out["curve"].items()}, out["wall_s"], "s", flush=True)
+    print(seed, "found", out["found"], "without", {k: (round(float(np.mean(v["needs"] or [0])), 2), round(float(np.mean(v["needs_not"] or [0])), 2)) for k, v in out["without"].items()}, "curve", {c: (round(float(np.mean(v[f"sum2 {n}"])), 2), round(float(np.mean(v[f"nest2 {n}"])), 2)) for c, v in out["curve"].items()}, out["wall_s"], "s", flush=True)

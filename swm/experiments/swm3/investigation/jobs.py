@@ -12,6 +12,7 @@ import school as SC
 import scouting as SK
 import building as BD
 import crossing as CR
+import climbing as CL
 import sequences as SQ
 import twins as TW
 from swm2.investigation import pilots as P
@@ -48,6 +49,11 @@ for lin in RE.DEVELOPMENT:
     J[f"recursion.tune.{lin}"] = (RE.tune_part, dict(lin=lin))
 for key in [0] + [1000 + s for s in range(1, 9)]:
     J[f"building.conventional.{key}"] = (BD.conventional, dict(key=key))
+for seed in range(7):
+    J[f"building.strong.{seed and 1000 + seed}"] = (BD.strong, dict(key=seed and 1000 + seed))
+    J[f"building.store.{seed}"] = (BD.store, dict(seed=seed))
+    for arm in ("all", "wrong", "summary", "rows"):
+        J[f"building.second.{arm}.{seed}"] = (BD.second, dict(arm=arm, seed=seed, key=seed and 1000 + seed))
 for seed in range(1, 7):
     for arm in ("all", "wrong", "summary"):
         J[f"building.{arm}.{seed}"] = (BD.judge, dict(arm=arm, seed=seed, key=1000 + seed))
@@ -57,6 +63,8 @@ for arm in ("all", "summary", "rows", "wrong"):
 for seed in list(range(4)) + list(range(1001, 1013)):
     J[f"remembering.{seed}"] = (RB.run, dict(seed=seed))
 J["scouting.conventional.0"] = (SK.conventional, {})
+for seed in [*range(4), *range(1001, 1013)]:
+    J[f"climbing.{seed}"] = (CL.run, dict(seed=seed))
 for a in ("tables", "invented", "physics", "others", "mixed", "shuffled"):
     J[f"crossing.adequacy.{a}.0"] = (CR.adequacy, dict(arm=a, seed=0))
 for seed in range(7):

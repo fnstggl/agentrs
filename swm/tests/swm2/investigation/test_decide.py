@@ -67,9 +67,24 @@ def test_every_credit_rule_and_critic_trains_and_changes_the_network():
     import torch
 
     from swm2.investigation import decide as D
-    for kw, bins in (({}, 0), ({"credit": "critic"}, 0), ({"credit": "critic"}, 11)):
+    for kw, bins in (({}, 0), ({"credit": "critic"}, 0), ({"credit": "critic"}, 11), ({"follow": "policy"}, 11), ({}, 11)):
         torch.manual_seed(0)
-        net = D.Policy(D.Twins.FT, D.Twins.FA, answers=4, d=16, bins=bins)
+        net = D.Policy(D.Twins.FT, D.Twins.FA, answers=4, d=16, bins=bins, by="critic" if bins and "credit" not in kw else "policy")
         old = [p.clone() for p in net.parameters()]
         D.learn(lambda r, B: D.Twins(r, B, True), net, rounds=3, B=8, seed=0, minutes=1, **kw)
         assert any(not torch.equal(a, b) for a, b in zip(old, net.parameters())) and all(torch.isfinite(p).all() for p in net.parameters())
+
+
+def test_the_critic_decides_where_it_is_asked_to():
+    import torch
+
+    from swm2.investigation import decide as D
+    torch.manual_seed(1)
+    net = D.Policy(D.Twins.FT, D.Twins.FA, answers=4, d=16, bins=11, by="critic").eval()
+    e = D.Twins(np.random.default_rng(3), 50, True)
+    q, pi, am = D.ask(net, e)
+    _, own, _ = D.ask(net, e, by="policy")
+    assert (D.pick(pi, am) == np.where(am, q, -1e9).argmax(1)).all() and not (pi == own).all()
+    again = D.Policy(**net.cfg)
+    again.load_state_dict(net.state_dict())
+    assert (D.ask(again.eval(), e)[1] == pi).all()

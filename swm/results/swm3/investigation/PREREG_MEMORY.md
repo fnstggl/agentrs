@@ -23,3 +23,31 @@ Written 2026-12-27. Known at this time: development world 0 only (one seed), inc
 **What a positive result would mean, and what it would not.** The stored computations are found by the learner from data (provenance class: autonomous within a given set of eight operations). The search, the leave-one-out criterion, the merging rule, the two-step lookahead and the worlds are written by a human or by Claude and are not discoveries. No network is trained here: this is reuse of discovered structure, not evidence for a learned policy. Worlds are synthetic and share the operations with the learner.
 
 **Same threshold everywhere.** 0.2 in the learner's own error for all arms, taken from practice problems of `building.conventional.0`, not from these worlds.
+
+## Amendment 1 (2026-12-27 08:35 UTC, before any of the worlds 1001-1012 was generated)
+
+An independent check of the code (`VERIFICATION.md`, V1) and development worlds 0 and 1 (and 900, 901 of the checker) led to these changes. **They are informed by development results; the confirmatory worlds are untouched.**
+
+1. **`direct` was judged on other problems than the rest** (smaller worlds have other random numbers). Repaired: every arm solves the same problems. The four claims with `direct` could not have been decided.
+2. **The text called the strongest search without memory infeasible. That was wrong.** All pairs of the 80 two-step computations cost about 14 million candidates and 25 CPU seconds per problem, and reach the quality of the memory on nested tasks. It is now the opponent `direct ahead` (first 16 problems of the cell; all arms are then compared on these 16).
+3. **What memory can still show on nested tasks is less computation, not better quality.** New claim: not worse than `direct ahead` by 0.3 (whole interval) and at least 5 times fewer candidates per problem (lower end), the cost of the experience spread over the 24 problems included.
+4. **Pairs compete with single steps on every turn** instead of waiting until no single step helps (ledger V14). Same for all arms with lookahead.
+5. "Needs selection and combination" is tested on sums only and without lookahead on both sides; before, only the learner had it.
+6. "Each stored computation is needed": the least needed one counts in every world.
+7. "Experience accumulates": after 4 tasks a computation counts as found when it helped once. Under the old rule (twice) that memory was empty.
+8. The shared network gains nothing on this experience, also in two stronger versions tried by the checker. It is reported and supports no claim.
+9. Memories without the mechanisms are compared with and without lookahead; the better one counts.
+10. Cells `single` and `nest3` are dropped to save time.
+
+| Claim now | Opponents | Cells | Expectation |
+|---|---|---|---|
+| nested, better than every search without memory | none, direct, direct ahead | nest2 48 | **UNSUPPORTED** |
+| nested, as good as the exhaustive pair search with at least 5 times fewer computations | direct ahead | nest2 48 | SUPPORTED |
+| sums from few rows | none, direct | sum2, sum3 at 24 | SUPPORTED |
+| sums from more rows | none, direct | sum2, sum3 at 48 | UNSUPPORTED |
+| beats memories without the mechanisms | random, unrelated, each with and without lookahead | sum2, sum3, nest2 at 48 | SUPPORTED |
+| sums need selection and combination | nearest, together (against `learned` without lookahead) | sum2, sum3 at 24 and 48 | open (0.3 to 0.6 in development) |
+| each stored computation is needed | itself without one | sum2, nest2 at 48 | SUPPORTED |
+| experience accumulates | 4 tasks against 32 | sum2, nest2 at 48 | open |
+
+**Also to be said with any result:** all mechanisms of these worlds are among the 80 two-step computations that the experience phase tries exhaustively. "Discovered" means: selected from data out of a complete list that contains the answer. Mechanisms that are in no list are the subject of the ladder experiment (`PREREG_LADDER.md`).

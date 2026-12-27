@@ -95,6 +95,7 @@ class World:
         self.m, self.stopped = np.full(B, D), np.zeros(B, bool)
         self.names = [[(f"x{j}", 0) for j in range(D)] for _ in range(B)]                    # text and depth
         self.trees = [list(range(D)) for _ in range(B)]
+        self.short = None                                                                    # only so many candidates per problem, the best by leave-one-out error, are handed on
         self.used, self.only, self.reach = [[] for _ in range(B)], None, True                                  # abstractions taken; per problem which ones are offered (None: all)
         self.cost = {"candidates": 0, "refits": 0}
         self.fit()
@@ -150,7 +151,14 @@ class World:
         T = C[:, :self.n]
         big = np.abs(np.einsum("cmr,cr->cm", self.Z[P[:, 0], :, :self.n], T)) / self.n
         good = (np.abs(T).max(1) > 1e-9) & (big.max(1) < 0.999)
-        return P[good], C[good]
+        P, C = P[good], C[good]
+        if self.short and len(P):
+            q = self.outcomes(P, C)["loo"]
+            o = np.lexsort((-q, P[:, 0]))
+            rank = np.arange(len(o)) - np.searchsorted(P[o, 0], P[o, 0])
+            o = np.sort(o[rank < self.short])
+            P, C = P[o], C[o]
+        return P, C
 
     def outcomes(self, P, C):
         """Closed form for every candidate: what the reader would be with it. -> dict with learning-row quantities; ``gain`` (independent rows) is for labels only."""
@@ -209,8 +217,9 @@ class World:
 
     def outer(self, i, I, library=None, chunk=40000):
         """For every row of ``I``: the best stored computation that takes it as one argument and inputs as the others. -> (gain in leave-one-out error [N], [(abstraction, slot, inputs)])"""
-        n, m, X = self.n, self.m[i], self.Z[i, :D]
-        Z, e, h, lam = self.Z[i, :, :n], (self.y - self.p)[i, :n], self.h[i], self.lam[i]
+        n, X, f = self.n, self.Z[i, :D], np.float32                                          # single precision: this is where nearly all time goes; what is chosen is computed again exactly
+        m = self.m[i]
+        Z, e, h, lam, G = self.Z[i, :m, :n].astype(f), (self.y - self.p)[i, :n].astype(f), self.h[i].astype(f), f(self.lam[i]), self.Gi[i][:m, :m].astype(f)
         best, what = np.full(len(I), np.inf), [None] * len(I)
         for k, t in enumerate(self.library if library is None else library):
             a = size(t)[0]
@@ -222,10 +231,10 @@ class World:
                     for v in range(a):
                         args.append(np.broadcast_to(J if v == slot else X[rest[:, q], :n][None], (len(J), len(rest), n)))
                         q += v != slot
-                    c = apply(t, args, n).reshape(-1, n)
+                    c = apply(t, args, n).reshape(-1, n).astype(f)
                     self.cost["candidates"] += len(c)
                     qz = c @ Z.T
-                    w = qz @ self.Gi[i]
+                    w = qz @ G
                     r1 = c - w @ Z
                     den = (c ** 2).sum(1) + lam - (qz * w).sum(1)
                     new = e - ((c @ e) / den)[:, None] * r1
@@ -300,20 +309,22 @@ def grow(w, chooser, turns=6):
     return np.array(out)
 
 
-def grow_ahead(w, chooser, turns=6, least=0.2, scout=None, keep=8):
-    """Like ``grow``; a problem that would stop first looks for a pair of stored computations of which only the second is useful by itself."""
+def grow_ahead(w, chooser, turns=6, least=0.2, scout=None, keep=8, pairs=99):
+    """Like ``grow``, but in the first ``pairs`` turns the best pair of stored computations, one inside the other, competes with the chosen single step and is taken when it promises
+    more than ``least`` above it. (Trying pairs only when nothing else helps is a trap: a small first gain blocks them, FAILURE_LEDGER V14.)"""
     out = [w.loss()]
-    for _ in range(turns):
+    for t in range(turns):
         P, C = w.candidates()
-        c = chooser(w, P, C) if len(P) else np.full(w.B, -1)
-        for i in range(w.B):
-            if c[i] < 0 and not w.stopped[i] and w.ahead(i, least, scout, keep):
-                c[i] = -2
-        two = c == -2
-        keep = w.stopped.copy()
+        c, two = np.full(w.B, -1), np.zeros(w.B, bool)
+        if len(P):
+            s, c = w.outcomes(P, C)["loo"], chooser(w, P, C)
+        if t < pairs:
+            for i in np.flatnonzero(~w.stopped):
+                two[i] = w.ahead(i, least + (max(0.0, s[c[i]]) if c[i] >= 0 else 0.0), scout, keep)
+        was = w.stopped.copy()
         w.stopped |= two                                                                     # those already have their two nodes
-        w.add(P, C, c)
-        w.stopped = np.where(two, keep, w.stopped)
+        w.add(P, C, np.where(two, -2, c))
+        w.stopped = np.where(two, was, w.stopped)
         out.append(w.loss())
     return np.array(out)
 
@@ -404,6 +415,84 @@ def judged(net, sample=None):
     return f
 
 
+def objective(net, rows, G, b, B, gt, calm):
+    """Expected independent gain of the net's own choice (exact, over all candidates and stopping), and the error of its predicted gains."""
+    sc, pred, stop = net(rows, G, b, B)
+    top = torch.full((B,), -1e9).scatter_reduce(0, b, sc, "amax").maximum(stop).detach()
+    Z = torch.exp(stop - top) + torch.zeros(B).index_add(0, b, torch.exp(sc - top[b]))
+    pi = torch.exp(sc - top[b]) / Z[b]
+    act = torch.zeros(B, dtype=torch.bool).index_fill(0, b, True).float()
+    ps = torch.exp(stop - top) / Z
+    ent = -torch.zeros(B).index_add(0, b, pi * torch.log(pi + 1e-9)) - ps * torch.log(ps + 1e-9)
+    got = torch.zeros(B).index_add(0, b, pi * gt)
+    n1 = torch.bincount(b, minlength=B).clamp(min=1)
+    mse = torch.zeros(B).index_add(0, b, (pred - gt) ** 2 * (0.5 / n1[b] + 0.5 * pi.detach()))
+    return ((-got - calm * ent + mse) * act).sum() / act.sum(), sc, stop, got, ps, act
+
+
+def bank(key, worlds, B=8, turns=3, rows=(16, 24, 32, 48, 64), short=32, kind="practice", log=None, source=None):
+    """Practice states computed once: shortlists of the search over all computations of one and two operations, with the independent gain of every candidate. The states are met by a
+    greedy search that sometimes takes another good candidate. List of (rows, summary, problem, gain, B). ``source(rng, key)`` -> World: practice from elsewhere, single operations only."""
+    out, lib, t0 = [], [] if source else two_steps(), time.time()
+    for q in range(worlds):
+        if q % 50 == 0:
+            SV.breathe()
+        r = S.rng("judge bank", key, q)
+        w = source(r, ("bank", key, q)) if source else World(("bank", key, q), B, int(r.choice(rows)), kind, library=lib)
+        w.short = short
+        for _ in range(turns):
+            P, C = w.candidates()
+            if not len(P):
+                break
+            o = w.outcomes(P, C)
+            a, g = describe(w, P, C, o)
+            out.append((a.half(), g, torch.as_tensor(P[:, 0]), torch.as_tensor(np.clip(o["gain"], -1.5, 3), dtype=torch.float32), B))
+            w.add(P, C, best(P, o["loo"] + 0.05 * r.gumbel(size=len(P)), w.B, 0.05))
+        if log and (q + 1) % log == 0:
+            print("bank", key, q + 1, len(out), round(time.time() - t0), "s", flush=True)
+    return out
+
+
+def learn_bank(net, states, steps, group=2, lr=1e-3, seed=0, calm=0.01, wrong=False, log=None, keep=0.1):
+    """Like ``learn`` on stored states. A tenth of them only chooses when to stop learning. ``wrong``: the gains of a problem are exchanged among its candidates, the same way every time."""
+    r = S.rng("judge learns", seed)
+    if wrong:
+        new = []
+        for a, g, b, y, B in states:
+            k = np.lexsort((r.random(len(y)), b.numpy()))
+            new.append((a, g, b, y[torch.as_tensor(k)], B))
+        states = new
+    n = max(4, int(keep * len(states)))
+    held, states = states[-n:], states[:-n]
+    o, todo, hist, best_, t0 = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=1e-3), [], [], (1e9, None, 0), time.time()
+
+    def check():
+        with torch.no_grad():
+            z = [objective(net, a.float(), g, b, B, y, 0.0) for a, g, b, y, B in held]
+        return float(np.mean([-float((x[3] * x[5]).sum() / x[5].sum()) for x in z]))
+    for s in range(steps):
+        if s % max(1, steps // 20) == 0:
+            v = check()
+            hist.append(round(-v, 4))
+            if v < best_[0]:
+                best_ = (v, {k: x.clone() for k, x in net.state_dict().items()}, s)
+        for g_ in o.param_groups:
+            g_["lr"] = lr * min(1, (s + 1) / 30) * (1 - 0.9 * s / steps)
+        o.zero_grad(set_to_none=True)
+        for _ in range(group):
+            todo = todo or r.permutation(len(states)).tolist()
+            a, g, b, y, B = states[todo.pop()]
+            (objective(net, a.float(), g, b, B, y, calm)[0] / group).backward()
+        nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+        o.step()
+    v = check()
+    hist.append(round(-v, 4))
+    if v < best_[0]:
+        best_ = (v, {k: x.clone() for k, x in net.state_dict().items()}, steps)
+    net.load_state_dict(best_[1])
+    return {"kept_out_gain": hist, "taken_at": best_[2], "states": len(states), "wall_s": round(time.time() - t0)}
+
+
 def learn(net, steps, source, B=16, turns=4, lr=1e-3, seed=0, calm=0.01, log=None, minutes=None, wrong=False):
     """Experience: in practice worlds every candidate's independent gain is computed; the choice probabilities climb the expected gain (exact gradient), a second head predicts it.
     ``source(rng, key)`` -> World. ``wrong``: gains shuffled among the candidates of a problem (negative control)."""
@@ -427,17 +516,7 @@ def learn(net, steps, source, B=16, turns=4, lr=1e-3, seed=0, calm=0.01, log=Non
                 k = np.lexsort((r.random(len(P)), P[:, 0]))
                 gain = gain[k]
             gt = torch.as_tensor(gain, dtype=torch.float32)
-            sc, pred, stop = net(*describe(w, P, C, q), b, w.B)
-            top = torch.full((w.B,), -1e9).scatter_reduce(0, b, sc, "amax").maximum(stop).detach()
-            Z = torch.exp(stop - top) + torch.zeros(w.B).index_add(0, b, torch.exp(sc - top[b]))
-            pi = torch.exp(sc - top[b]) / Z[b]
-            act = torch.zeros(w.B, dtype=torch.bool).index_fill(0, b, True).float()
-            ps = torch.exp(stop - top) / Z
-            ent = -torch.zeros(w.B).index_add(0, b, pi * torch.log(pi + 1e-9)) - ps * torch.log(ps + 1e-9)
-            got = torch.zeros(w.B).index_add(0, b, pi * gt)
-            n1 = torch.bincount(b, minlength=w.B).clamp(min=1)
-            mse = torch.zeros(w.B).index_add(0, b, (pred - gt) ** 2 * (0.5 / n1[b] + 0.5 * pi.detach())) 
-            loss = (((-got - calm * ent + mse) * act).sum() / act.sum())
+            loss, sc, stop, got, ps, act = objective(net, *describe(w, P, C, q), b, w.B, gt, calm)
             o.zero_grad(set_to_none=True)
             loss.backward()
             nn.utils.clip_grad_norm_(net.parameters(), 1.0)
@@ -459,12 +538,19 @@ def practice(B=16, kinds=("practice",), rows=(16, 24, 32, 48, 64, 96), slots=8, 
     return lambda r, key: World(key, B, int(r.choice(rows)), kinds[int(r.integers(len(kinds)))], slots, library=library)
 
 
-def exam(chooser, key, kinds=("practice", "newpairs", "deeper"), rows=(16, 32, 64), count=48, turns=6, library=(), **kw):
+def exam(chooser, key, kinds=("practice", "newpairs", "deeper"), rows=(16, 32, 64), count=48, turns=6, library=(), short=None, group=None, **kw):
     """Fresh problems, equal for all methods: mean log independent loss relative to the start, after every turn, and the number of nodes."""
     out = {}
     for k in kinds:
         for n in rows:
             w = World(("exam", key, n), count, n, k, library=library, **kw)
+            if group:                                                                        # large searches in parts; the problems stay the same
+                parts, cost = [w.clone(q) for q in np.array_split(np.arange(count), max(1, count // group))], 0
+                for q in parts:
+                    q.short = short
+                L = np.concatenate([np.log(grow(q, chooser, turns)) for q in parts], 1)
+                out[f"{k} {n}"] = {"gain": np.round(L[-1] - L[0], 4).tolist(), "curve": np.round((L - L[0]).mean(1), 4).tolist(), "nodes": round(float(np.mean([(q.m - D).mean() for q in parts])), 2), "candidates": sum(q.cost["candidates"] for q in parts)}
+                continue
             L = np.log(grow(w, chooser, turns))
             out[f"{k} {n}"] = {"gain": np.round(L[-1] - L[0], 4).tolist(), "curve": np.round((L - L[0]).mean(1), 4).tolist(), "nodes": round(float((w.m - D).mean()), 2), "candidates": w.cost["candidates"]}
     return out

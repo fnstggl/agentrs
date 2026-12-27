@@ -144,3 +144,27 @@ A trial leaked into the final training of weight-writing recipients (F14); the p
 - **Adequacy test (12 fixed problems, 60 steps):** at the learning rate used (0.001) the network does not even fit these 12 (loss 5.21; first 8 contain the right one in 33%). At 0.003 it does better (4.64; 67%). A network that multiplies learned functions of single quantities and averages over rows fits faster (4.39; 67%). New problems stay at 0.08 to 0.12, as expected after 12 problems.
 - **Conclusion:** the failure says nothing about the idea. Two limits are shown: the learning rate, and an architecture that must discover products of three quantities by itself. A third is only suspected: every practice problem was new and expensive (0.8 s), so 600 steps meant 600 problems.
 - **Next:** a bank of 3000 practice problems computed once and used by every arm; both architectures; learning rates 0.001, 0.003, 0.01; 1000 steps for choosing, then full length.
+
+## V10, fourth continuation. Explore with optimism, decide by expectation (2026-12-27, seed 0)
+
+- **Result of `full5` / `noclue5`** (critic over a distribution of returns, imitated by the policy): 0.707 / 0.710. Both peek, so the plan is lost again.
+- **The critic is now right in every state examined except the decisive one.** With right key and right lens in place it values reading at -0.69; the truth is -0.04. It has learned the average over right and wrong keys and does not tell them apart. The prediction "an accurate critic solves both halves" is therefore **not tested by this run**, because the critic is not accurate where it matters.
+- **Why there:** the policy that imitates the critic peeks, and hardly visits the states in which the difference shows. The old rule visits them, and its critic is right there (-0.19 against -0.09).
+- **Consequence tried on the finished networks of the old rule, without any training:** let the critic decide and use the hopeful policy head only for exploring.
+
+| network, 3000 new problems | policy head decides | critic decides | best without the plan |
+|---|---|---|---|
+| `full` (sign visible) | 0.093 | **0.093** | 0.698 |
+| `noclue` (sign missing) | 1.155 | **0.699** | 0.698 |
+
+- **So** the defect was one network head with two jobs. Hindsight is a good explorer and a bad judge; the expected return is a good judge and, imitated from the start, a bad explorer.
+- **Limits:** one seed, found by looking at it. The old critic uses the Huber loss, which underrates rare large losses; the margin without the sign is narrow (-0.77 against -0.70).
+- **Next:** `full6`/`noclue6` and `full7`/`noclue7` build this in from the start with the distributional critic (6: the explorer finishes the branches; 7: the critic does). Then fresh seeds with all controls, registered before.
+
+## V14. A search that takes the first small gain never finds a pair (2026-12-27, ladder worlds, development seed 0)
+
+- **Failure:** in ladder worlds (every mechanism applies one mechanism of the level below to another) the self-made memory was used, but discovery faded: 3, 1, 0, 0 of 4 mechanisms in stages 1 to 4 with 16 tasks per stage.
+- **Controlled replacement:** with the true parts in place of the found ones, 1.00, 0.62, 1.00 and 0.94 of the tasks are solved exactly. Every level is learnable, and level 2 fails for another reason than missing parts.
+- **Cause:** the search tried pairs only when no single step promised anything. A single operation often gives a small gain first and blocks the pair. This was read off three failed programs.
+- **Repair, the same for all arms:** on every turn the best pair competes with the best single step. With 24 tasks per stage: 3, 3, 4 found in stages 1 to 3 (the check was cut off before stage 4).
+- **Consequence elsewhere:** `builder.grow_ahead`, used by the registered memory experiment, has the old order. It stays as registered; its result is a lower bound of what pairs can do.

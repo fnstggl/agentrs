@@ -42,23 +42,29 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
     for s in V.INV_SEEDS:
         for a, v in {"full": -1.0, "random": -0.3, "nofailure": -0.4, "targetonly": -1.0, "shuffled": -0.3, "screen": -0.6}.items():
             json.dump({"arm": a, "seed": s, "trained": {k: {"log_ratio": [n(v, 64)] * 6, "counts": {"evaluated": 3000}, "problems": f"{k}{s}", "budget": 8} for k in ("newpairs", "deeper")}}, open(d / f"inventor_{a}_{s}.json", "w"))
+    for s in V.CREDIT_SEEDS:
+        for a, v in {"full": (0.1, 0.1), "noclue": (0.70, 1.15), "myopic": (0.71, 0.71)}.items():
+            t = {k: {"loss": q, "per_problem": n(q, 600)} for k, q in (("learned", v[0]), ("explorer", v[1]), ("myopic_exact", 0.7), ("fixed_peek", 0.7))}
+            json.dump({"made_by": "v1", "arm": a + V.RULE, "seed": s, "train": {"rounds": 250}, "trained": t}, open(d / f"twins_{a}{V.RULE}_{s}.json", "w"))
     for s in V.JUDGE_SEEDS:
         e = lambda v: {c: {"gain": n(v, 48)} for c in V.FEW}
         for a, v in {"all": -0.8, "wrong": -0.4, "summary": -0.7}.items():
             json.dump({"made_by": "v1", "arm": a, "seed": s, "key": 1000 + s, "steps": 1000, "exam": e(v)}, open(d / f"building_{a}_{s}.json", "w"))
         json.dump({"made_by": "v1", "key": 1000 + s, "arms": {a: {"exam": e(v)} for a, v in {"loo": -0.5, "fit": -0.45, "loo default": -0.4}.items()}}, open(d / f"building_conventional_{1000 + s}.json", "w"))
     for s in V.MEM_SEEDS:
-        W = {"learned ahead": -2.5, "none": -0.1, "direct": -0.8, "random ahead": -0.2, "unrelated ahead": -0.2, "nearest": -1.0, "together": -1.2, "network": -0.3}
-        k = lambda v: [round(v + 0.2 * r.normal(), 4) for _ in range(24)]
-        json.dump({"made_by": "v1", "seed": s, "arms": {a: {t: {"gain": k(v), "truth": [[0, 1]] * 24} for t in (*V.NEW, "sum2 24", "sum3 24")} for a, v in W.items()}, "without": {"0 sum2": {"needs": k(1.5), "needs_not": k(0.0)}},
-                   "curve": {c: {t: k(v) for t in ("sum2 48", "nest2 48")} for c, v in (("4", -0.8), ("32", -2.4))}}, open(d / f"remembering_{s}.json", "w"))
+        W = {"learned": -2.2, "learned ahead": -2.5, "none": -0.1, "direct": -0.8, "direct ahead": -2.45, "random": -0.1, "random ahead": -0.2, "unrelated": -0.1, "unrelated ahead": -0.2, "nearest": -1.0, "together": -1.2, "network": -0.3}
+        k = lambda v, m=24: [round(v + 0.2 * r.normal(), 4) for _ in range(m)]
+        cell = lambda a, v: {"gain": k(v, 16 if a == "direct ahead" else 24), "truth": [[0, 1]] * (16 if a == "direct ahead" else 24), "candidates": 14e6 * 16 if a == "direct ahead" else 3e5 * 24}
+        json.dump({"made_by": "v1", "seed": s, "mechanisms": [f"m{s}"], "experience": {"candidates": 7e5}, "arms": {a: {t: cell(a, v) for t in (*V.SUMS, *V.FEWROWS, *V.NEST)} for a, v in W.items()},
+                   "without": {f"{q} sum2": {"needs": k(1.5, 9), "needs_not": k(0.0, 15)} for q in range(3)},
+                   "curve": {c: {"support": u, **{t: k(v) for t in ("sum2 48", "nest2 48")}} for c, u, v in (("4", 1, -0.8), ("32", 2, -2.4))}}, open(d / f"remembering_{s}.json", "w"))
 
 
 @pytest.fixture
 def runs(tmp_path):
     if os.environ.get("AGENTRS_REAL_RECORDS"):
         for f in os.listdir(V.RUNS):
-            if f.startswith(("recursion_", "researcher_", "inventor_", "remembering_", "building_")):
+            if f.startswith(("recursion_", "researcher_", "inventor_", "remembering_", "building_", "twins_")):
                 shutil.copy(os.path.join(V.RUNS, f), tmp_path / f)
     else:
         invent(tmp_path)
@@ -227,17 +233,33 @@ def test_controls_alone_support_nothing(tmp_path):
 
 
 def test_memory_claims_reject_other_problems_missing_arms_and_memories_that_do_nothing(runs):
-    k, one = "memory: own discoveries beat every search without memory", "remembering_1003"
-    assert V.status(str(runs))[k]["result"] == "SUPPORTED"
-    assert change(runs, lambda d: d["arms"]["none"]["sum2 48"].update(truth=[[2, 3]] * 24), one)[k]["execution"] == "CONTAMINATED"
+    k, one, c = "memory: nested, better than every search without memory", f"remembering_{V.MEM_SEEDS[3]}", "memory: nested, as good as the exhaustive pair search with fewer computations"
+    if not os.environ.get("AGENTRS_REAL_RECORDS"):
+        S = V.status(str(runs))
+        assert S[k]["result"] == "UNSUPPORTED" and S[c]["result"] == "SUPPORTED" and S["memory: sums of mechanisms from few rows"]["result"] == "SUPPORTED"      # equal quality is not better quality
+    assert change(runs, lambda d: d["arms"]["direct"]["nest2 48"].update(truth=[[2, 3]] * 24), one)[k]["execution"] == "CONTAMINATED"
+    invent(runs)
+    assert change(runs, lambda d: d["arms"]["direct"]["nest2 48"].pop("truth"), one)[k]["execution"] == "CONTAMINATED"          # not saying is not agreeing
     invent(runs)
     assert change(runs, lambda d: d.update(made_by="v0"), one)[k]["execution"] == "CONTAMINATED"                 # an obsolete development record under a registered name
     invent(runs)
+    S = change(runs, lambda d: d.update(mechanisms=[f"m{V.MEM_SEEDS[0]}"]), one)                                 # one world under two numbers
+    assert {S[n]["execution"] for n in S if n.startswith("memory: ")} == {"CONTAMINATED"}
+    invent(runs)
+    S = change(runs, lambda d: d.update(seed=7), one)
+    assert {S[n]["execution"] for n in S if n.startswith("memory: ")} == {"CONTAMINATED"}
+    invent(runs)
     assert change(runs, lambda d: d["arms"].pop("direct"), one)[k]["execution"] == "NOT_TESTED"
     invent(runs)
-    for s in V.MEM_SEEDS:                                                                    # a memory that is never used: the same results as without it; removal changes nothing
-        S = change(runs, lambda d: (d["arms"].update({"learned ahead": d["arms"]["none"]}), d["without"]["0 sum2"].update(needs=d["without"]["0 sum2"]["needs_not"]), d["curve"].update({"32": d["curve"]["4"]})), f"remembering_{s}")
-    assert S[k]["result"] == S["memory: each stored computation is needed"]["result"] == S["memory: experience accumulates"]["result"] == S["memory: needs selection and combination"]["result"] == "UNSUPPORTED"
+    assert change(runs, lambda d: d["arms"]["learned ahead"]["nest2 48"]["gain"].pop(), one)[k]["execution"] != "VALID"
+    invent(runs)
+    for s in V.MEM_SEEDS:                                                                    # a memory that is never used: the same results as without it; ONE stored computation is not needed; four times the candidates
+        S = change(runs, lambda d: (d["arms"].update({"learned ahead": d["arms"]["none"], "learned": d["arms"]["none"]}), d["without"]["0 sum2"].update(needs=d["without"]["0 sum2"]["needs_not"][:9]), d["curve"]["32"].update({t: d["curve"]["4"][t] for t in ("sum2 48", "nest2 48")})), f"remembering_{s}")
+    assert S["memory: each stored computation is needed"]["result"] == S["memory: experience accumulates"]["result"] == S["memory: sums need selection and combination"]["result"] == S[c]["result"] == "UNSUPPORTED"
+    invent(runs)
+    for s in V.MEM_SEEDS:
+        S = change(runs, lambda d: d["experience"].update(candidates=24 * 14e6), f"remembering_{s}")             # the cost of the experience counts
+    assert S[c]["result"] == "UNSUPPORTED"
 
 
 def test_judge_claims_reject_shared_examinations_other_budgets_and_a_judge_that_learned_nothing(runs):
@@ -248,7 +270,28 @@ def test_judge_claims_reject_shared_examinations_other_budgets_and_a_judge_that_
     assert change(runs, lambda d: d.update(key=1001), "building_all_2")[k]["execution"] == "CONTAMINATED"
     if not os.environ.get("AGENTRS_REAL_RECORDS"):
         invent(runs)
+        for s in V.JUDGE_SEEDS:                                                              # the development examinations 0 to 5 under registered names
+            change(runs, lambda d: d.update(key=s - 1), f"building_all_{s}")
+            S = change(runs, lambda d: d.update(key=s - 1), f"building_wrong_{s}")
+        assert S["judging computations: needs true outcomes"]["execution"] == "CONTAMINATED"
+    if not os.environ.get("AGENTRS_REAL_RECORDS"):
+        invent(runs)
     for s in V.JUDGE_SEEDS:
         c = json.load(open(runs / f"building_conventional_{1000 + s}.json"))["arms"]["loo"]["exam"]
         S = change(runs, lambda d: d.update(exam=c, key=1000 + s), f"building_all_{s}")
     assert S[k]["result"] == "UNSUPPORTED"
+
+
+def test_delayed_value_claims_refuse_a_gambler_a_short_run_and_a_mixed_record(runs):
+    k = "delayed value: "
+    if not os.environ.get("AGENTRS_REAL_RECORDS"):
+        S = V.status(str(runs))
+        assert all(S[n]["result"] == "SUPPORTED" for n in S if n.startswith(k))
+    S = change(runs, lambda d: d["train"].update(rounds=120), f"twins_full{V.RULE}_2")
+    assert S[k + "learned plan beats the best one-step plan"]["execution"] == "CONTAMINATED"
+    invent(runs)
+    assert change(runs, lambda d: d.update(arm="full5"), f"twins_full{V.RULE}_2")[k + "needs complete returns"]["execution"] == "CONTAMINATED"
+    invent(runs)
+    for s in V.CREDIT_SEEDS:                                                                 # the explorer decides everywhere: it bets
+        S = change(runs, lambda d: d["trained"].update(learned=d["trained"]["explorer"]), f"twins_noclue{V.RULE}_{s}")
+    assert S[k + "does not gamble when the sign is missing"]["result"] == "UNSUPPORTED" and S[k + "exploring head alone would gamble"]["result"] == "UNSUPPORTED"

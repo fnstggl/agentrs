@@ -208,33 +208,61 @@ def composed(rank, stop):
 FIRST = ("tables", "invented", "physics", "others", "shuffled")
 
 
-def run(seed=0, steps=400, short=100, B=8, count=64, lr=1e-3, key=None):
-    """First experience (none, or ``steps`` updates in one domain), then the same tables for everybody (``short``, then ``steps`` updates in all). Examined on held-out tables after each part."""
+def banks(seed, worlds, train):
+    """Practice states of every domain, the same amount of each. "more tables" is a second, separate bank of the target domain; "others" is half invented and half physics."""
+    B = {d: U.bank((d, seed), worlds, short=64, source=source(d if d != "more tables" else "tables", train)) for d in ("tables", "more tables", "invented", "physics", "shuffled")}
+    h = len(B["invented"]) // 2
+    B["others"] = B["invented"][:h] + B["physics"][:h]
+    B["mixed"] = B["tables"][:h] + B["others"][:h // 2] + B["others"][h:h + h // 2]         # half target domain, half others, in one go
+    return B
+
+
+def run(seed=0, worlds=250, steps=1500, short=150, count=192, lr=1e-3, key=None):
+    """First experience in one domain, then the same bank of tables for everybody: ``short`` and ``steps`` updates. Examined on held-out tables after each part.
+
+    A  "none N"                only the tables of the second part
+    B  "physics N", "invented N", "others N"    other domains first
+    C  "mixed"                 both kinds at once, as many updates as A
+    F  "tables N"              more tables first: the same computation as B
+    E  "shuffled 0"            tables without meaning in the first part
+    G  "none 0"                untrained"""
     t0, train, held, key = time.time(), E.Bank("train"), E.Bank("held"), 2000 + seed if key is None else key
     out, nets, meta = {}, {}, {}
     look = lambda name, net=None, **kw: out.__setitem__(name, examine(net, held, key, count, **kw))
-    tune = {x: np.mean([np.mean(np.log(U.grow(w, U.loo(x), 6)[-1]) - np.log(w0)) for n in ROWS for w in [table_world(train, ("tune", seed, n), 64, n)] for w0 in [w.loss()]]) for x in (0.02, 0.05, 0.1, 0.2, 0.4)}
+    levels, tune = (0.02, 0.05, 0.1, 0.2, 0.4), {}
+    for x in levels:
+        v = []
+        for n in ROWS:
+            w = table_world(train, ("tune", seed, n), 128, n)
+            L = np.log(U.grow(w, U.loo(x), 6))
+            v.append(float((L[-1] - L[0]).mean()))
+        tune[x] = float(np.mean(v))
     level = min(tune, key=tune.get)
     look("conventional", chooser=U.loo(level))
     look("privileged", chooser=U.oracle())
-    for first in ("none", *FIRST):
+    B = banks(seed, worlds, train)
+    print("banks", seed, {k: len(v) for k, v in B.items()}, round(time.time() - t0), "s", flush=True)
+    for first in ("none", "mixed", *FIRST):
         torch.manual_seed(seed)                                                              # the same initial network everywhere
         net, t = U.Judge(), time.time()
+        if first == "mixed":
+            meta[first] = U.learn_bank(net, B["mixed"], steps, lr=lr, seed=("first", seed))
+            look("mixed", net)
+            continue
         if first != "none":
-            U.learn(net, steps, source(first, train, B), B=B, lr=lr, seed=("first", seed))
+            meta[first] = U.learn_bank(net, B["more tables" if first == "tables" else first], steps, lr=lr, seed=("first", seed))
         look(f"{first} 0", net)
         nets[first] = copy.deepcopy(net)
         if first != "shuffled":
-            U.learn(net, short, source("tables", train, B), B=B, lr=lr, seed=("then", seed))
-            look(f"{first} {short}", net)
-            U.learn(net, steps - short, source("tables", train, B), B=B, lr=lr, seed=("later", seed))
-            look(f"{first} {steps}", net)
-        meta[first] = round(time.time() - t)
-        torch.save({"state": net.state_dict(), "cfg": net.cfg, "first": nets[first].state_dict()}, f"{M.ART}/crossing_{first}_{seed}.pt")
-        print("crossing", seed, first, {k: brief(v) for k, v in out.items() if k.startswith(first)}, meta[first], "s", flush=True)
+            for n in (short, steps):                                                         # two separate continuations of the same network
+                m = copy.deepcopy(net)
+                meta[f"{first} {n}"] = U.learn_bank(m, B["tables"], n, lr=lr, seed=("then", seed))
+                look(f"{first} {n}", m)
+        torch.save({"state": net.state_dict(), "cfg": net.cfg}, f"{M.ART}/crossing_{first}_{seed}.pt")
+        print("crossing", seed, first, {k: brief(v) for k, v in out.items() if k.startswith(first)}, round(time.time() - t), "s", flush=True)
     for a in ("invented", "physics", "others"):                                              # the two abilities transplanted separately
         look(f"rank {a}, stop tables", chooser=composed(nets[a], nets["tables"]))
         look(f"rank tables, stop {a}", chooser=composed(nets["tables"], nets[a]))
-    M.save(f"crossing_run_{seed}", {"seed": seed, "key": key, "steps": steps, "short": short, "level": level, "tune": {str(k): round(float(v), 4) for k, v in tune.items()}, "exam": out, "seconds": meta, "wall_s": round(time.time() - t0)})
+    M.save(f"crossing_run_{seed}", {"seed": seed, "key": key, "steps": steps, "short": short, "worlds": worlds, "level": level, "tune": {str(k): round(v, 4) for k, v in tune.items()}, "learning": meta, "exam": out, "wall_s": round(time.time() - t0)})
     for a, e in out.items():
         print(a, brief(e), flush=True)

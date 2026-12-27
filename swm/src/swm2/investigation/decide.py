@@ -25,10 +25,10 @@ from . import supervision as SV
 class Policy(nn.Module):
     """Recurrent core over history and candidates; one value and one preference per candidate; optionally an answer of its own."""
 
-    def __init__(self, ftok, fact, d=96, blocks=2, depth=2, slots=8, answers=0, core="gated", bins=0):
+    def __init__(self, ftok, fact, d=96, blocks=2, depth=2, slots=8, answers=0, core="gated", bins=0, by="policy"):
         super().__init__()
-        self.cfg = dict(ftok=ftok, fact=fact, d=d, blocks=blocks, depth=depth, slots=slots, answers=answers, core=core, **({"bins": bins} if bins else {}))
-        self.bins, self.logits = bins, None
+        self.cfg = dict(ftok=ftok, fact=fact, d=d, blocks=blocks, depth=depth, slots=slots, answers=answers, core=core, **({"bins": bins} if bins else {}), **({"by": by} if by != "policy" else {}))
+        self.bins, self.logits, self.by = bins, None, by                                      # by "critic": the action with the highest predicted return is taken; the policy head then only explores while learning
         self.tok, self.act = nn.Linear(ftok, d), nn.Linear(fact, d)
         self.S0 = nn.Parameter(torch.randn(slots, d))
         self.core = CO.Core(core, d, blocks, depth, 1, heads=max(1, d // 48))
@@ -234,10 +234,12 @@ class Pilots:
 
 
 # ---------------------------------------------------------------- rolling out and learning
-def ask(net, env, **kw):
+def ask(net, env, by=None, **kw):
     v = [torch.as_tensor(x) for x in env.view()]
     with torch.no_grad():
         q, pi, _ = net(*v, **kw)
+    if (by or net.by) == "critic":
+        pi = (q / 0.05).masked_fill(~v[3], -1e9)
     return q.numpy(), pi.numpy(), v[3].numpy()
 
 
@@ -273,8 +275,8 @@ def branches(net, env, horizon, answer=None):
     return R, len(i)
 
 
-def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, seed=0, shuffle=False, minutes=None, log=None, thin=1.0, warm=0, wide=512, rich=0.0, starts=0.0, credit="hindsight", calm=0.03):
-    """``make(r, B)`` -> environment. ``thin``: share of the decision points that are labelled by branching (chosen at random). ``warm``: steps in which only the reading of evidence is learned, on histories of ``wide`` random investigations
+def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, seed=0, shuffle=False, minutes=None, log=None, thin=1.0, warm=0, wide=512, rich=0.0, starts=0.0, credit="hindsight", calm=0.03, follow=None):
+    """``follow``: who finishes a branch, "policy" (the exploring head) or "critic" (default: whoever decides in this network). Histories always come from the policy head. ``make(r, B)`` -> environment. ``thin``: share of the decision points that are labelled by branching (chosen at random). ``warm``: steps in which only the reading of evidence is learned, on histories of ``wide`` random investigations
     (no plan is shown, nothing is imitated); afterwards such histories stay in the mixture. ``rich``: share of actions in these histories that come from ``env.rich`` (excellent evidence first; identical for all arms). ``starts``: share of episodes whose first actions (0 to all but one) come from ``env.rich`` with probability ``rich``, so that
     late states are visited at all; the policy then acts by itself, and every action is judged by its return only, never imitated. ``credit``: "expected" raises the average measured return of the policy's own choice
     probabilities (every action's branch is measured, so this is the exact gradient of the expected return; ``calm`` weighs a term that keeps it from committing early); "critic" imitates the choice that the critic, fitted with squared error and therefore predicting the EXPECTED return, would make: every action keeps a target, however rarely the policy takes it; "cooling" starts as "hindsight", which is optimistic and finds plans, and has moved to "critic", which is right under uncertainty, after 60% of the rounds; "hindsight" (old, FAILURE_LEDGER V10) imitates what was best
@@ -308,6 +310,7 @@ def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, s
         r = np.random.default_rng([seed, k])
         net.logits = None                                                                    # belongs to the last pass, not to the network
         frozen = copy.deepcopy(net).eval()
+        frozen.by = follow or net.by
         env = make(r, B)
         data, eps, t = [], max(0.1, 1 - 2 * k / rounds), 0
         led = np.where(r.random(env.B) < starts, r.integers(0, getattr(env, "BUDGET", 1), env.B), 0) if starts else np.zeros(env.B, int)
@@ -318,7 +321,7 @@ def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, s
                 R, n = branches(frozen, e, horizon)
                 sims += n
                 data.append((e.view(), R, None))
-            _, pi, am = ask(frozen, env)
+            _, pi, am = ask(frozen, env, by="policy")
             a = pick(pi, am, r.random(env.B), eps, False)
             env.step(np.where((t < led) & (r.random(env.B) < rich), env.rich(), a) if starts else a)
             t += 1
@@ -352,11 +355,11 @@ def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, s
                         qa = (1 - u) * adv + u * qa
                     actor = -(torch.softmax((qa / temp).masked_fill(~am, -1e9), 1) * lp).sum(1)
                     critic = (F.mse_loss(q, Rt, reduction="none") * am).sum(1) / c[:, 0]
-                    if net.bins:
-                        critic = (-(two_hot(Rt, net.support()) * torch.log_softmax(net.logits, -1)).sum(-1) * am).sum(1) / c[:, 0]
                 else:
                     actor = -(target * lp).sum(1)
                     critic = (F.huber_loss(q, Rt, reduction="none") * am).sum(1) / c[:, 0]
+                if net.bins:
+                    critic = (-(two_hot(Rt, net.support()) * torch.log_softmax(net.logits, -1)).sum(-1) * am).sum(1) / c[:, 0]
                 loss = loss + ((actor + critic) * many).sum() / many.sum().clamp(min=1) / len(data)
             if final:
                 la = net(*map(torch.as_tensor, final[0]))[2]

@@ -19,7 +19,7 @@ LINEAGES, GENS, SEEDS = tuple(range(6)), (1, 2, 3), (1, 2, 3, 4, 5, 6)
 REC_ARMS = ("live", "live_nomem", "frozen0", "frozen0_mem", "renamed0", "ordinary", "search", "random", "none")
 INV_SEEDS = (1, 2, 3, 4)
 MEM_SEEDS = tuple(range(1001, 1013))
-MARGIN = {"recursion": 0.005, "researcher": 0.01, "invention": 0.05, "memory": 0.3, "judge": 0.05}                                             # smallest relative gain worth calling an improvement
+MARGIN = {"recursion": 0.005, "researcher": 0.01, "invention": 0.05, "memory": 0.3, "judge": 0.05, "delayed": 0.3, "gamble": 0.05}                                             # smallest relative gain worth calling an improvement
 
 
 class Missing(Exception):
@@ -295,61 +295,124 @@ def one_version(ds, what):
         raise Contaminated(f"{what}: records of {len(v)} code versions")
 
 
-# ---- memory of computations (PREREG_MEMORY.md). Unit: a world with mechanisms of its own.
-NEW = ("sum2 48", "nest2 48", "sum3 48")
+# ---- memory of computations (PREREG_MEMORY.md with amendment 1). Unit: a world with mechanisms of its own.
+SUMS, FEWROWS, NEST = ("sum2 48", "sum3 48"), ("sum2 24", "sum3 24"), ("nest2 48",)
 
 
-def cells(runs, seed, arms, tasks=NEW):
-    """{arm: {task: gains}} after checking that all arms were judged on the same problems."""
-    x, out, first = load(runs, f"remembering_{seed}"), {}, None
-    if x.get("seed") != seed:
-        raise Contaminated(f"remembering_{seed} holds seed {x.get('seed')}")
+def worlds(runs, seeds):
+    """The records of the registered worlds: one code version, the right numbers, mechanisms that differ from world to world."""
+    X = [load(runs, f"remembering_{s}") for s in seeds]
+    one_version(X, "memory")
+    for s, x in zip(seeds, X):
+        if x.get("seed") != s:
+            raise Contaminated(f"remembering_{s} holds seed {x.get('seed')}")
+    if len({json.dumps(x["mechanisms"]) for x in X}) != len(X):
+        raise Contaminated("two worlds with the same mechanisms are not independent units")
+    return X
+
+
+def cells(x, arms, tasks):
+    """{arm: {task: gains}} on the problems all arms share. "direct ahead" is judged on the first 16 of 24 problems: then all arms are."""
+    out, seed = {}, x["seed"]
     for a in arms:
         if a not in x["arms"]:
             raise Missing(f"remembering_{seed}: arm {a}")
-        out[a] = {t: numbers(x["arms"][a][t]["gain"], f"{seed} {a} {t}", 24) for t in tasks}
-        for t in tasks:
-            k = x["arms"][a][t].get("truth")
-            if k is not None and k != x["arms"][arms[0]][t]["truth"] or len(out[a][t]) != len(out[arms[0]][t]):
-                raise Contaminated(f"{seed} {a} {t}: other problems than {arms[0]}")
-    return x, out
+    for t in tasks:
+        T = [x["arms"][a][t].get("truth") for a in arms]
+        if any(q is None for q in T):
+            raise Contaminated(f"{seed} {t}: an arm does not say which problems it solved")
+        k = min(map(len, T))
+        if k < 16 or any(q[:k] != T[0][:k] for q in T):
+            raise Contaminated(f"{seed} {t}: the arms solved different problems")
+        for a, q in zip(arms, T):
+            out.setdefault(a, {})[t] = numbers(x["arms"][a][t]["gain"], f"{seed} {a} {t}", len(q))[:k]
+    return out
 
 
-def claim_memory(*others, tasks=NEW, own="learned ahead"):
+def claim_memory(*others, tasks, own="learned ahead"):
     """The learner with its own memory against the BEST of ``others`` in every world (chosen in their favour), on combinations that never occurred."""
     def f(runs, seeds=MEM_SEEDS):
         d = []
-        one_version([load(runs, f"remembering_{s}") for s in seeds], "memory")
-        for s in seeds:
-            _, c = cells(runs, s, (own, *others), tasks)
+        for x in worlds(runs, seeds):
+            c = cells(x, (own, *others), tasks)
             m = {a: np.mean([v.mean() for v in c[a].values()]) for a in c}
             d.append(min(m[o] for o in others) - m[own])
         return verdict(d, MARGIN["memory"])
     return f
 
 
+def claim_cheaper(runs, seeds=MEM_SEEDS, least=5.0):
+    """Equal quality with fewer computations: not worse than the exhaustive pair search by the margin (whole interval), and candidates per problem, the experience included and
+    spread over the 24 problems of the cell, at least ``least`` times fewer (lower end)."""
+    d, q = [], []
+    for x in worlds(runs, seeds):
+        c = cells(x, ("learned ahead", "direct ahead"), NEST)
+        d.append(c["learned ahead"][NEST[0]].mean() - c["direct ahead"][NEST[0]].mean())
+        a, b = [x["arms"][k][NEST[0]] for k in ("learned ahead", "direct ahead")]
+        own = a["candidates"] / len(a["truth"]) + x["experience"]["candidates"] / 24
+        q.append(np.log(b["candidates"] / len(b["truth"]) / own))
+    worse, less = interval(d), interval(q)
+    r = "SUPPORTED" if worse[2] < MARGIN["memory"] and less[1] > np.log(least) else "UNSUPPORTED" if worse[1] >= MARGIN["memory"] or less[2] < np.log(least) else "INCONCLUSIVE"
+    return r, {"loss of quality": [round(float(v), 4) for v in worse], "times fewer candidates": [round(float(np.exp(v)), 2) for v in less], "units": len(d)}
+
+
 def claim_needed(runs, seeds=MEM_SEEDS):
-    """Taking out one stored computation hurts the tasks that hold its mechanism, and more than the tasks that do not."""
+    """Taking out one stored computation hurts the tasks that hold its mechanism, and more than the tasks that do not. The LEAST needed one counts in every world."""
     d = []
-    one_version([load(runs, f"remembering_{s}") for s in seeds], "memory")
-    for s in seeds:
-        w = load(runs, f"remembering_{s}")["without"]
-        a, b = [x for v in w.values() for x in v["needs"]], [x for v in w.values() for x in v["needs_not"]]
-        if not a or not b:
-            raise Missing(f"world {s}: no abstraction could be taken out")
-        d.append(numbers(a, f"{s} needs", 4).mean() - numbers(b, f"{s} needs not", 4).mean())
+    for x in worlds(runs, seeds):
+        g = {}
+        for k, v in x["without"].items():
+            if len(v["needs"]) and len(v["needs_not"]):
+                g.setdefault(k.split()[0], []).append(numbers(v["needs"], f"{k} needs", len(v["needs"])).mean() - numbers(v["needs_not"], f"{k} needs not", len(v["needs_not"])).mean())
+        if not g:
+            raise Missing(f"world {x['seed']}: no abstraction could be taken out")
+        d.append(min(float(np.mean(v)) for v in g.values()))
     return verdict(d, MARGIN["memory"])
 
 
 def claim_accumulates(runs, seeds=MEM_SEEDS):
-    """More useful experience makes unseen combinations cheaper to solve: 32 tasks of experience against 4."""
+    """32 tasks of experience against 4. After 4 tasks a computation counts as found when it helped once (support 1), which favours the small memory."""
     d = []
-    one_version([load(runs, f"remembering_{s}") for s in seeds], "memory")
-    for s in seeds:
-        c = load(runs, f"remembering_{s}")["curve"]
-        v = {k: np.mean([numbers(c[k][t], f"{s} {k} {t}", 24).mean() for t in ("sum2 48", "nest2 48")]) for k in ("4", "32")}
+    for x in worlds(runs, seeds):
+        c = x["curve"]
+        if c["4"].get("support") != 1:
+            raise Contaminated("the small memory was held to the rule of the large one")
+        v = {k: np.mean([numbers(c[k][t], f"{x['seed']} {k} {t}", 24).mean() for t in ("sum2 48", "nest2 48")]) for k in ("4", "32")}
         d.append(v["4"] - v["32"])
     return verdict(d, MARGIN["memory"])
+
+
+# ---- delayed value of an experiment (PREREG_CREDIT.md). Unit: training seed; every seed has 600 problems of its own.
+CREDIT_SEEDS, RULE = (1, 2, 3, 4, 5, 6), "7"
+
+
+def _twins(runs, arm, s):
+    x = load(runs, f"twins_{arm}{RULE}_{s}")
+    if x.get("arm") != arm + RULE or x.get("seed") != s or x["train"]["rounds"] != 250:
+        raise Contaminated(f"twins {arm} {s}: another arm, seed or length")
+    return {k: float(numbers(x["trained"][k]["per_problem"], f"twins {arm} {s} {k}", 600).mean()) for k in ("learned", "explorer", "myopic_exact", "fixed_peek")}
+
+
+def claim_credit(kind):
+    def f(runs, seeds=CREDIT_SEEDS):
+        arms = {"plan": ("full",), "careful": ("noclue",), "horizon": ("full", "myopic"), "roles": ("noclue",)}[kind]
+        one_version([load(runs, f"twins_{a}{RULE}_{s}") for a in arms for s in seeds], "credit")
+        d = []
+        for s in seeds:
+            x = {a: _twins(runs, a, s) for a in arms}
+            if kind == "plan":                                                               # better than the best plan that looks one step ahead, exact knowledge of immediate values included
+                d.append(min(x["full"]["myopic_exact"], x["full"]["fixed_peek"]) - x["full"]["learned"])
+            elif kind == "horizon":
+                d.append(x["myopic"]["learned"] - x["full"]["learned"])
+            elif kind == "roles":                                                            # the exploring head of the same network, left to decide
+                d.append(x["noclue"]["explorer"] - x["noclue"]["learned"])
+            else:                                                                            # loss above the best safe plan when the sign is missing
+                d.append(x["noclue"]["learned"] - x["noclue"]["fixed_peek"])
+        if kind == "careful":                                                                # equivalence: the whole interval must stay below the margin
+            _, s = verdict(d, 0.0)
+            return ("SUPPORTED" if s["high"] < MARGIN["gamble"] else "UNSUPPORTED" if s["low"] >= MARGIN["gamble"] else "INCONCLUSIVE"), s
+        return verdict(d, MARGIN["delayed"])
+    return f
 
 
 # ---- judging new computations from few rows (PREREG_BUILDER.md). Unit: training seed with an examination of its own.
@@ -373,7 +436,7 @@ def claim_judge(other):
                 if y.get("arm") != other or y["steps"] != x["steps"]:
                     raise Contaminated(f"building_{other}_{s} holds {y.get('arm')} with {y['steps']} steps")
                 arms = [y["exam"]]
-            if y["key"] != x["key"] or x.get("arm") != "all" or x.get("seed") != s:
+            if y["key"] != x["key"] or x["key"] != 1000 + s or x.get("arm") != "all" or x.get("seed") != s:
                 raise Contaminated(f"seed {s}: other problems or another arm")
             d.append(min(np.mean([numbers(e[c]["gain"], f"{other} {s} {c}", 48).mean() for c in FEW]) for e in arms) - own)
         if len(keys) != len(seeds):
@@ -386,11 +449,13 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "research loop: chosen trials beat random trials": claim_choice, "recursion: descendants improve over generations": claim_lineage_gain, "recursion: evolved editor with its memory beats frozen ancestor without": claim_recursive, "recursion: evolved editor beats frozen ancestor at equal memory": claim_editor,
             "invention: beats random programs at equal evaluations": claim_invention("random", "against chance"), "invention: beats greedy screening at equal validations": claim_invention("screen", "against the strongest conventional search"), "invention: failure information is needed": claim_invention("nofailure", "against architectural bias only"),
             "invention: seeing where the program fails helps": claim_invention("targetonly", "against seeing the task only"), "invention: needs its own failure": claim_invention("shuffled", "against failures of other problems"),
+            "delayed value: learned plan beats the best one-step plan": claim_credit("plan"), "delayed value: does not gamble when the sign is missing": claim_credit("careful"),
+            "delayed value: needs complete returns": claim_credit("horizon"), "delayed value: exploring head alone would gamble": claim_credit("roles"),
             "judging computations: learned judge beats tuned greedy search": claim_judge("conventional"), "judging computations: needs true outcomes": claim_judge("wrong"), "judging computations: needs the rows": claim_judge("summary"),
-            "memory: own discoveries beat every search without memory": claim_memory("none", "direct"), "memory: sums of mechanisms from few rows": claim_memory("none", "direct", tasks=("sum2 24", "sum3 24")),
-            "memory: sums of mechanisms from more rows": claim_memory("none", "direct", tasks=("sum2 48", "sum3 48")), "memory: beats memories without the mechanisms": claim_memory("random ahead", "unrelated ahead"),
-            "memory: needs selection and combination": claim_memory("nearest", "together"), "memory: beats a shared network": claim_memory("network"),
-            "memory: one applied to the output of another": claim_memory("none", "direct", "random ahead", "unrelated ahead", tasks=("nest2 48",)),
+            "memory: nested, better than every search without memory": claim_memory("none", "direct", "direct ahead", tasks=NEST), "memory: nested, as good as the exhaustive pair search with fewer computations": claim_cheaper,
+            "memory: sums of mechanisms from few rows": claim_memory("none", "direct", tasks=FEWROWS), "memory: sums of mechanisms from more rows": claim_memory("none", "direct", tasks=SUMS),
+            "memory: beats memories without the mechanisms": claim_memory("random", "random ahead", "unrelated", "unrelated ahead", tasks=SUMS + NEST),
+            "memory: sums need selection and combination": claim_memory("nearest", "together", tasks=FEWROWS + SUMS, own="learned"),
             "memory: each stored computation is needed": claim_needed, "memory: experience accumulates": claim_accumulates}
 
 

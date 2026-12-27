@@ -2,7 +2,7 @@
 
 Written by `experiments/swm3/handoff/registry.py` from `runs/`. Do not edit by hand.
 
-71 finished jobs, 3 failed attempts, 16 versions of the code.
+81 finished jobs, 3 failed attempts, 20 versions of the code.
 
 ## researcher
 
@@ -42,6 +42,7 @@ writes programs of new computations conditioned on its own failure; random, targ
 | inventor.full.0 | 591 | b3bdc3e9 |
 | inventor.full.1 | 690 | 59ef450a |
 | inventor.full.2 | 663 | 59ef450a |
+| inventor.full.3 | 5315 | 59ef450a |
 | inventor.nofailure.1 | 1060 | 59ef450a |
 | inventor.nofailure.2 | 1094 | 59ef450a |
 | inventor.opponents | 43 | b3bdc3e9 |
@@ -49,6 +50,8 @@ writes programs of new computations conditioned on its own failure; random, targ
 | inventor.random.2 | 1 | 59ef450a |
 | inventor.random.3 | 1 | 59ef450a |
 | inventor.screen.0 | 6 | d93a921c |
+| inventor.shuffled.1 | 1281 | 59ef450a |
+| inventor.shuffled.2 | 1496 | 59ef450a |
 | inventor.targetonly.1 | 1289 | 59ef450a |
 | inventor.targetonly.2 | 1302 | 59ef450a |
 
@@ -62,10 +65,13 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.full2.0 | 454 | 4d033deb |
 | twins.full3.0 | 460 | 8cad678f |
 | twins.full4.0 | 598 | c18346ed |
+| twins.full5.0 | 566 | 164caff6 |
+| twins.full7.0 | 479 | c1eae1df |
 | twins.myopic.0 | 374 | 625acf8b |
 | twins.noclue.0 | 417 | 625acf8b |
 | twins.noclue2.0 | 411 | 4d033deb |
 | twins.noclue4.0 | 541 | c18346ed |
+| twins.noclue5.0 | 550 | 164caff6 |
 | twins.full.0 | 899 | not reco |
 | twins.shuffled.0 | 383 | 625acf8b |
 | twins.full5.0 **failed** | 0+ | log_crew1.txt |
@@ -106,6 +112,17 @@ learning rates of the investigator
 | lr.gated.0.002 | 495 | not reco |
 | lr.gated.0.004 | 488 | not reco |
 
+## scouting
+
+delayed value of inner computations (WS5)
+
+| job | seconds | code |
+|---|---|---|
+| scouting.bank.0 | 142 | e052b073 |
+| scouting.bank.1 | 174 | e052b073 |
+| scouting.conventional.0 | 41 | 2fcfbe8c |
+| scouting.full.0 **failed** | 505+ | log_g5.txt |
+
 ## sequences
 
 programs with state for sequences (V9)
@@ -134,6 +151,15 @@ main investigator and its blind control (WS2, 3)
 | main.blind.0 | 1729 | not reco |
 | main.gated.0 | 1743 | not reco |
 
+## remembering
+
+memory of discovered computations in new combinations (WS7)
+
+| job | seconds | code |
+|---|---|---|
+| remembering.0 | 693 | fcb76af6 |
+| remembering.1 | 1427 | d99913a1 |
+
 ## spec
 
 generated specialists against ordinary training (WS3)
@@ -143,13 +169,13 @@ generated specialists against ordinary training (WS3)
 | spec.main.blind.0 | 45 | b3bdc3e9 |
 | spec.main.gated.0 | 40 | b3bdc3e9 |
 
-## remembering
+## crossing
 
-memory of discovered computations in new combinations (WS7)
+no purpose recorded
 
 | job | seconds | code |
 |---|---|---|
-| remembering.0 | 693 | fcb76af6 |
+| crossing.adequacy.tables.0 | 1232 | e052b073 |
 
 ## school
 
@@ -158,15 +184,6 @@ headroom of a fixed editor (V12)
 | job | seconds | code |
 |---|---|---|
 | school.ceiling | 2297 | 820590ab |
-
-## scouting
-
-delayed value of inner computations (WS5)
-
-| job | seconds | code |
-|---|---|---|
-| scouting.conventional.0 | 41 | 2fcfbe8c |
-| scouting.full.0 **failed** | 505+ | log_g5.txt |
 
 ## think
 

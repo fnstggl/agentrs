@@ -1,0 +1,83 @@
+"""Improvers I0 to I3 on ladder worlds (swm2.investigation.ladder): the output of every generation is the tool of the next one. Arms and controls are described there.
+
+A record holds, per lineage: what every stage found, candidates looked at, tools after every stage; and the examination of learners that receive the tools: fresh tasks of every
+level from 48 rows, and ``new``: mechanisms composed of the same parts in pairs that no task of the experience ever held. ``producers``: every generation gets the SAME stage of
+experience and an empty store; the learner is given only what this improver made of it (matched comparison of improvers as improvers)."""
+import time
+
+import numpy as np
+
+from swm2.investigation import ladder as L
+from swm2.investigation import memory as Y
+from swm2.investigation import meta as M
+from swm2.investigation import sources as S
+
+SIZE = 12                                                                                    # tools at hand at any time
+
+
+def lineage(kind, key, W, count, given=None):
+    """``given``: tools per stage that come from elsewhere (unrelated). -> (record, tools after every stage)"""
+    store, after, rec = Y.Memory(), [], []
+    for g, mechs in enumerate(W):
+        tools = {"recursive": after[-1] if after else [], "first": after[0] if after else [], "ancestor": L.chance((*key, g), SIZE) if g else [], "unrelated": (given or [None] * 9)[g] or []}[kind]
+        t = time.process_time()
+        c = L.improve(tools, store, (*key, g), mechs, count)
+        after.append(store.library(SIZE))
+        rec.append({"stage": g + 1, "tools": len(tools), "found": L.found(store, mechs, 99), "at hand": L.found(store, mechs, SIZE), "candidates": c, "cpu_s": round(time.process_time() - t, 1)})
+    return {"stages": rec, "after": [[str(t) for t in a] for a in after]}, after
+
+
+def unseen(seed, W):
+    """New mechanisms from known parts: pairs of level g parts that the ladder did not use. {level: trees}"""
+    r, out = S.rng("ladder new", seed), {}
+    known = [t for l in W for t in l]
+    for g in (1, 2):
+        got = []
+        for _ in range(4000):
+            i, j = r.permutation(len(W[g]))[:2]
+            t = L.U.put(W[g][i], [W[g][j], 1] if r.random() < 0.5 else [1, W[g][j]])
+            v = Y.behaviour(t)[0]
+            if np.isfinite(v).all() and v.std() > 0.5 and np.abs(v - v.mean()).max() < 6 * v.std() and L.explained(v, [*W[g], *got]) < 0.6 and not any(Y.alike(t, q, 0.8) for q in [*known, *got]):
+                got.append(t)
+                if len(got) == 3:
+                    break
+        out[f"new {g + 2}"] = got
+    return out
+
+
+def run(seed=0, count=32, each=16, flat=True, producers=True):
+    t0 = time.time()
+    W, other = L.ladder(seed), L.ladder(seed + 5000)
+    if W is None or other is None:
+        raise RuntimeError(f"seed {seed} gives no complete ladder")
+    new, out, tools = unseen(seed, W), {"seed": seed, "mechanisms": [[str(t) for t in l] for l in W], "lineages": {}, "exam": {}}, {}
+    for kind in ("recursive", "ancestor", "first"):
+        out["lineages"][kind], tools[kind] = lineage(kind, (seed,), W, count)
+        print(seed, kind, [(s["found"], s["at hand"], s["candidates"]) for s in out["lineages"][kind]["stages"]], round(time.time() - t0), "s", flush=True)
+    _, theirs = lineage("recursive", (seed + 5000,), other, count)
+    out["lineages"]["unrelated"], tools["unrelated"] = lineage("unrelated", (seed,), W, count, given=[[]] + theirs[:-1])
+    print(seed, "unrelated", [(s["found"], s["at hand"], s["candidates"]) for s in out["lineages"]["unrelated"]["stages"]], round(time.time() - t0), "s", flush=True)
+    cells = {**{f"level {g + 1}": W[g] for g in range(len(W))}, **{k: v for k, v in new.items() if v}}
+    final = {**{k: v[-1] for k, v in tools.items()}, "nothing": [], "I1": tools["recursive"][0], "I2": tools["recursive"][1], "I3": tools["recursive"][2], "true": [t for l in W for t in l][:16]}
+    for k, t in final.items():
+        out["exam"][k] = {c: L.examine(t, (seed, c), m, each) for c, m in cells.items()}
+        print(seed, "exam", k, {c: round(float(np.mean(v["gain"])), 2) for c, v in out["exam"][k].items()}, round(time.time() - t0), "s", flush=True)
+    if producers:
+        out["producers"] = {}
+        for h in range(1, len(W)):
+            for g in range(0, 4):
+                use = [] if g == 0 else tools["recursive"][g - 1]
+                use = L.chance((seed, "p", h), SIZE) if g == 0 else use                      # I0 has the same number of candidates and no discoveries
+                store = Y.Memory()
+                c = L.improve(use, store, (seed, h, "again"), W[h], count)
+                made = store.library(SIZE)
+                out["producers"][f"I{g} on level {h + 1}"] = {"found": L.found(store, W[h], 99), "candidates": c, **L.examine(made, (seed, "made", h), W[h], each)}
+            print(seed, "producers", h + 1, {g: (out["producers"][f"I{g} on level {h + 1}"]["found"], round(float(np.mean(out["producers"][f"I{g} on level {h + 1}"]["gain"])), 2)) for g in range(4)}, round(time.time() - t0), "s", flush=True)
+    if flat:
+        F, out["flat"] = L.ladder(seed, flat=True), {}
+        for kind in ("recursive", "ancestor") if F else ():
+            r, t = lineage(kind, (seed, "flat"), F, count)
+            out["flat"][kind] = {**r, "exam": {f"level {g + 1}": L.examine(t[-1], (seed, "flat", g), F[g], each) for g in range(len(F))}}
+            print(seed, "flat", kind, [(s["found"], s["candidates"]) for s in r["stages"]], {c: round(float(np.mean(v["gain"])), 2) for c, v in out["flat"][kind]["exam"].items()}, round(time.time() - t0), "s", flush=True)
+    out["wall_s"] = round(time.time() - t0)
+    M.save(f"climbing_{seed}", out)
