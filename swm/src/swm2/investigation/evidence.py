@@ -695,11 +695,20 @@ def _gain(x, arm, cells, rows="48"):
 def claim_forms(kind):
     def f(runs, seeds=FORMS_SEEDS):
         if kind == "no reuse":                                                               # negative control: worlds in which nothing found earlier can help
-            d = [_gain(x, "ancestor", FORMS_LEVELS[1:]) - _gain(x, "recursive", FORMS_LEVELS[1:]) for x in forms(runs, seeds, "forming_flat")]
+            ds = forms(runs, seeds, "forming_flat")
+            if any(x["exam"]["ancestor"] == x["exam"]["recursive"] for x in ds):
+                raise Contaminated("one learner under two names")
+            d = [_gain(x, "ancestor", FORMS_LEVELS[1:]) - _gain(x, "recursive", FORMS_LEVELS[1:]) for x in ds]
             _, s = verdict(d, 0.0)
             return ("SUPPORTED" if s["high"] < MARGIN["memory"] else "UNSUPPORTED" if s["low"] >= MARGIN["memory"] else "INCONCLUSIVE"), s
         d = []
         for x in forms(runs, seeds):
+            seen = {}
+            for w, e in [*x["exam"].items(), *[(k, v["gain"]) for k, v in x["further"].items()]]:      # results of one learner under two names (R000013/F38)
+                if np.any(e if isinstance(e, list) else list(e.values())):                   # a learner that found nothing answers with the start everywhere: honest zeros
+                    seen.setdefault(json.dumps(e, sort_keys=True), []).append(w)
+            if any(len(w) > 1 for w in seen.values()):
+                raise Contaminated(f"{x['seed']}: equal results of {max(seen.values(), key=len)}")
             if kind in ("levels", "combinations"):                                           # against the best rival of this world, on the cell where the lead is smallest
                 cells = FORMS_LEVELS[1:] if kind == "levels" else ("new 2", "new 3")
                 d.append(min(_gain(x, r, [c]) - _gain(x, "build", [c]) for c in cells for r in RIVALS))
@@ -768,9 +777,10 @@ def claim_buy(kind):
             raise Contaminated("a problem without a source")
         if len({x["rounds"] for x, _ in R.values()}) != 1 or len({tuple(x["plan"]) for x, _ in R.values()}) != 1:
             raise Contaminated("runs of different length or with different practice")
-        for a in arms:
-            if len({R[a, s][1]["learned"].tobytes() for s in seeds}) != len(seeds):
-                raise Contaminated("one run under two seed numbers")
+        if len({x["weights"] for x, _ in R.values()}) != len(R) or len({p["learned"].tobytes() for _, p in R.values()}) != len(R):
+            raise Contaminated("one policy, or the results of one, under two names")
+        if any(x["train"]["rounds"] != x["rounds"] or not x["train"]["branches"] for x, _ in R.values()):
+            raise Contaminated("a policy that was not trained as stated")
         own = np.stack([R["full", s][1]["learned"] for s in seeds])
         if kind in arms:
             d = np.stack([R[kind, s][1]["learned"] for s in seeds]) - own

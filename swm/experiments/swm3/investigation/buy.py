@@ -94,7 +94,8 @@ def run(arm, seed, source="main.gated.0", rounds=200, minutes=None, steps=0, tag
     net = D.Policy(probe.FT, probe.FA, bins=31, by=by, span=(-1.5, 1.0), **SIZE)
     t, n = time.process_time(), len(tr["tag"])
     rec = D.learn(lambda r, B: D.Pilots(tr, r.integers(0, n, B), r), net, rounds=rounds, B=96, seed=seed, minutes=minutes, log=50, temp=0.02, thin=0.35, follow=by, **ARMS[arm])
-    out = {"arm": arm, "seed": seed, "source": source, "train": rec, "cpu_s": round(time.process_time() - t, 1), "practice_problems": n, "exam_salt": salt, "inputs": {"train": P.digest(tr)}, "sources": {}, "rounds": rounds, "plan": list(k), "plans": {str(a): b for a, b in res.items()}, "eval": {}}
+    weights = P.digest({a: b.numpy() for a, b in net.state_dict().items()})                  # which policy these results belong to (R000013/F38)
+    out = {"arm": arm, "seed": seed, "weights": weights, "source": source, "train": rec, "cpu_s": round(time.process_time() - t, 1), "practice_problems": n, "exam_salt": salt, "inputs": {"train": P.digest(tr)}, "sources": {}, "rounds": rounds, "plan": list(k), "plans": {str(a): b for a, b in res.items()}, "eval": {}}
     for part in ("train", "known", "tables", "mech", "newmech"):
         tab = {a: b[:300] for a, b in tr.items()} if part == "train" else P.load(source, part, steps, salt)
         out["eval"][part], out["inputs"][part], out["sources"][part] = evaluate(net, tab, k, w), P.digest(tab), [str(t) for t in tab["tag"]]

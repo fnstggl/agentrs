@@ -100,7 +100,7 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
     for s in V.BUY_SEEDS:
         for a, v in {"full": -0.055, "myopic": -0.035, "shuffled": -0.03}.items():
             e = {p: {w: {"per_problem": [round(q + 0.03 * r.normal(), 5) for _ in range(192)]} for w, q in (("learned", v), ("best_plan", -0.06), ("buy3_blind", -0.035), ("looker", -0.025))} for p in V.BUY_PARTS}
-            json.dump({"made_by": "v1", "arm": a, "seed": s, "exam_salt": 1, "rounds": 200, "plan": [6, 1, 1, 0.0], "eval": e, "inputs": {p: "d" + p for p in ("train", *V.BUY_PARTS)}, "sources": {p: [f"t{i % 12}" for i in range(192)] for p in V.BUY_PARTS}}, open(d / f"buy_{a}_confirm_{s}.json", "w"))
+            json.dump({"made_by": "v1", "arm": a, "seed": s, "weights": f"{a}{s}", "train": {"rounds": 200, "branches": 9000}, "exam_salt": 1, "rounds": 200, "plan": [6, 1, 1, 0.0], "eval": e, "inputs": {p: "d" + p for p in ("train", *V.BUY_PARTS)}, "sources": {p: [f"t{i % 12}" for i in range(192)] for p in V.BUY_PARTS}}, open(d / f"buy_{a}_confirm_{s}.json", "w"))
     for s in V.JUDGE_SEEDS:
         e = lambda v: {c: {"gain": n(v, 48)} for c in V.FEW}
         for a, v in {"all": -0.8, "wrong": -0.4, "summary": -0.7}.items():
@@ -367,13 +367,19 @@ def test_claims_on_own_operations_catch_learners_that_only_seem_to_build(runs):
             S = change(runs, f, f"{name}_{s}")
         invent(runs)
         return S
-    S = everywhere(lambda d: d["exam"].update(build=d["exam"]["keep"]))                      # keeps what it finds but never builds on it
+    zero = {f"nothing, level 3, {z} tasks": {"gain": [0.0] * 24} for z in (8, 16)}
+    assert change(runs, lambda d: d["further"].update(zero), "forming_pool_1002")[k + "later levels need them"]["execution"] == "VALID"
+    invent(runs)
+    alike = lambda e: {c: [round(v + 1e-3, 4) for v in g] for c, g in e.items()}
+    assert change(runs, lambda d: d["exam"].update(build=d["exam"]["keep"]), "forming_pool_1002")[k + "later levels need them"]["execution"] == "CONTAMINATED"      # R000013/F38
+    invent(runs)
+    S = everywhere(lambda d: d["exam"].update(build=alike(d["exam"]["keep"])))                      # keeps what it finds but never builds on it
     assert S[k + "later levels need them"]["result"] == S[k + "serve combinations never practised"]["result"] == "UNSUPPORTED"
-    S = everywhere(lambda d: d["exam"].update({"day 2": d["exam"]["day 1"]}))                # one improvement, then none: net gain is not repeated gain (R000010/F30)
+    S = everywhere(lambda d: d["exam"].update({"day 2": alike(d["exam"]["day 1"])}))                # one improvement, then none: net gain is not repeated gain (R000010/F30)
     assert S[k + "every day makes a better learner"]["result"] == "UNSUPPORTED" and S[k + "later levels need them"]["result"] == "SUPPORTED"
-    S = everywhere(lambda d: d["exam"].update(flat=d["exam"]["build"]))                      # a rival that learns whole operations is as good
+    S = everywhere(lambda d: d["exam"].update(flat=alike(d["exam"]["build"])))                      # a rival that learns whole operations is as good
     assert S[k + "later levels need them"]["result"] == "UNSUPPORTED"
-    S = everywhere(lambda d: d["further"].update({a.replace("day 1", "foreign"): v for a, v in d["further"].items() if a.startswith("day 1")}))      # any memory would do
+    S = everywhere(lambda d: d["further"].update({a.replace("day 1", "foreign"): alike(v) for a, v in d["further"].items() if a.startswith("day 1")}))      # any memory would do
     assert S[k + "later learners find new functions from fewer tasks"]["result"] == "UNSUPPORTED"
     S = everywhere(lambda d: d["exam"].update(ancestor={c: [v + 2 for v in g] for c, g in d["exam"]["ancestor"].items()}), "forming_flat")            # a gain where none is possible
     assert S[k + "nothing to gain without reusable functions"]["result"] == "UNSUPPORTED"
@@ -399,6 +405,10 @@ def test_buying_claims_need_both_kinds_of_units_and_fresh_problems(runs):
     assert change(runs, lambda d: d.update(eval=copy), "buy_full_confirm_2")[plan]["execution"] == "CONTAMINATED"
     invent(runs)
 
+    assert change(runs, lambda d: d.update(weights="full1"), "buy_full_confirm_2")[plan]["execution"] == "CONTAMINATED"
+    invent(runs)
+    assert change(runs, lambda d: d["train"].update(rounds=20), "buy_full_confirm_2")[plan]["execution"] == "CONTAMINATED"
+    invent(runs)
     assert change(runs, lambda d: d["inputs"].update(train="changed"), "buy_full_confirm_2")[plan]["execution"] == "CONTAMINATED"
     invent(runs)
 
