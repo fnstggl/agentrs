@@ -1,0 +1,102 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000014",
+  "previous": "R000013",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "1a7b653f487b0d20b7405988a0655b39ba085878",
+  "status_sha": "1a7b653f487b0d20b7405988a0655b39ba085878",
+  "evaluated_code_sha": "527171e5a4dbcf3a3654285faedc71ca4402f05b",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "WEAK_START_GAIN_ONLY_SATURATION_UNIDENTIFIED",
+  "scope": "Dec 27, nine commits. Static review, independent read-only lineage check and arithmetic on public summaries. No execution, weights, private traces or replay. Status evaluated SHA still identifies r1, not G16/G17. Paths relative to swm/experiments/swm3/fleet, results under swm/results/swm3/fleet.",
+  "findings": [
+    {
+      "item": "F41",
+      "severity": "BLOCKS_SATURATION_INFERENCE",
+      "evidence": [
+        "LEDGER.md:171-186,188-202",
+        "saturation.py:28-49",
+        "swm/src/swm2/fleet/recurse.py:171-192",
+        "swm/src/swm2/fleet/engine.py:24,237-243,309-316",
+        "lineages.py:134-158"
+      ],
+      "finding": "Each M restarts with a different visible log(M)/6 and decoding horizon. An editor that only boosts initial steps when M<=16 can create the apparent gap then convergence without saturation. M=4,8 each call the editor once. The bench differs from lineage worth and the table stops at 32. The claim about 64 is premature.",
+      "task": "Keep weak16 as predicted development. Add fixed T=64 snapshots at 8/16/32/64 on identical recipients and draws, preserving moments and carry. Score with the lineage metric. Publish paired rows by schedule. Keep post-hoc network loss distinct from improver worth.",
+      "falsifier": "A horizon-only fake must lose its short advantage on fixed prefixes. Require 64 parity with uninterrupted execution, demonstrable early separation and paired gap shrinkage to within a prespecified equivalence bound. Otherwise leave saturation open."
+    },
+    {
+      "item": "F42",
+      "severity": "BLOCKS_MATCHED_SEARCH_CLAIM",
+      "evidence": [
+        "match.py:6-19,54-61",
+        "prepare.py:120-132",
+        "opponents_line.py:22-35,65-82",
+        "lineages.py:167-181",
+        "verify_lineages.py:204",
+        "swm/tests/swm2/fleet/test_match.py:13-27"
+      ],
+      "finding": "F40 partial. Changing preparation info.deep while keeping generation deep fixed leaves the recipe identical. fits accepts the positive test with seeds 0..15 and 40×6 gains, impossible under 40×2 + 20×4 + 8×10. Replacing a 12-value winner with zeros also passes. The roster can pin that replacement.",
+      "task": "Before roster bind preparation deep separately, validate actual family and disjoint seed identities, reconstruct stage membership and both winners from indexed gains and rules, and reconcile costs with the receipt.",
+      "falsifier": "Reject preparation-only deep drift, repeated seeds under distinct names, 40×6 gains or a substituted winner. Accept a replayed 240-pair search with identical selected rules."
+    },
+    {
+      "item": "F43",
+      "severity": "BLOCKS_ALL_IN_COST",
+      "evidence": [
+        "combine.py:72-89",
+        "combine_wide_young.json:1",
+        "costs.py:38-57",
+        "costs.json:452-475",
+        "swm/src/swm2/fleet/records.py:20-29",
+        "swm/tests/swm2/fleet/test_costs.py:32-43"
+      ],
+      "finding": "The completed combine file has 55660544 prior and 28774400 current updates. The older book shows 48779264 for this job. A refresh from the final file alone drops the prior work. A second interruption also leaves was without the updates key read at line 89.",
+      "task": "Persist per-attempt process IDs and cumulative counters across replacements, taking each process maximum once. Reconcile the book through both weak groups and the weights audit with an explicit cutoff.",
+      "falsifier": "Interrupt twice and duplicate an intermediate snapshot. Require continuation without missing keys and 84434944 for the published combine pair, without adding the earlier 48779264 again."
+    }
+  ],
+  "next": "No recursive credit. Preserve the weak-start negative. Refresh phase and exact evaluated source links before any registered claim. No sustained cost, architecture transfer or human/frontier inference.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000013/F40",
+    "R000014/F41",
+    "R000014/F42",
+    "R000014/F43"
+  ],
+  "review_status": "R000013 blob matches. All 40 dispositions present. F33 paired precision partly addressed, positive sensitivity across schedules missing. F38 audit_confirm2.py:32-48,71-81 and audit_weights_r2.json:1 support curve consistency only. Permuting sees alone preserves both grid correlations and row uniqueness. bank_second marked spent, no final audit here. F40 disputed per F42. Other pending retained. CPU mirror references divergent history, excluded.",
+  "resolved": [
+    "F39 closed for the three legacy preparations. costs.py:24-35 and costs.json give 757989376 including 280002560 judging. F28/F31 remain open for total cost per F43."
+  ],
+  "checks": [
+    "lineages_weak_dev.json:1, verify_lineages.py:217-235. 16 lineages, two groups. G1 +.009502 (16 wins). G2/3 vs no edit -.000365, frozen -.001145 [-.002512,.000222], practised -.000076. All 48 renamed contrasts zero. G17 network loss differences vs frozen +.004751 then +.001158, vs practised +.000433 then +.004268. Exploratory.",
+    "lineages.py:68-79,142-158,201-222, recurse.py:77-98,127-158,179-193, engine.py:228-233,282-305,487-527,554-566. GRU writes updates from tensor and loss features. Query gradients train recipients. Live descendant always inherited, then edits four R0 copies scored on fresh targets. J=0, no learned fork, acceptance or standalone export shown. No exact execution SHA for private runs.",
+    "combine_wide_young.json:1, combine.py:90-96. Opposite-fold rates reproduce middle four +.003518 and mean of 64 +.013753 (28/32). own_kind.py:24-30,45-47 repeats eight editor rows twice, so pooled 16-row uncertainty ignores editor pairing."
+  ]
+}
