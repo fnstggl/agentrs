@@ -26,6 +26,7 @@ class World:
     sub_steps: int = 16              # length of such an edit
     judge_B: int = 32
     edit_J: int = 0
+    sub_Q: int = 1                   # recipients per editor and step
 
 
 class Pupils:
@@ -53,14 +54,15 @@ class Pupils:
         deep = self.is_deep(*k) if deep is None else deep
         if deep:
             c, P = self.sub[int(S.rng("fleet sub kind", self.tag, *k).integers(len(self.sub)))]
-            pick = torch.as_tensor([int(S.rng("fleet sub", *s).integers(len(P))) for s in self._s(*k)], device=P.device)
-            p = Pupils(c, P[pick], self._s("sub", *k), dataclasses.replace(w, deep=0.0), self.pool, w.sub_steps, tag="sub")
+            who_ = [(*s, j) for s in self._s(*k) for j in range(w.sub_Q)]
+            pick = torch.as_tensor([int(S.rng("fleet sub", *s).integers(len(P))) for s in who_], device=P.device)
+            p = Pupils(c, P[pick], who_, dataclasses.replace(w, deep=0.0), self.pool, w.sub_steps, tag="sub")
             out, _, _ = edit(who, p, w.sub_steps, w.edit_J, graph)
             self.targets += p.targets
             with torch.no_grad():
                 q0 = p.value(p.start, "after", B=w.judge_B)
             with torch.set_grad_enabled(graph):
-                return F.outcome(p.value(out, "after", B=w.judge_B) / q0)
+                return F.outcome(p.value(out, "after", B=w.judge_B) / q0).reshape(self.G, -1).mean(1)
         out = []
         for j in range(max(1, (B or w.B) // w.B)):                                            # always w.B problems at a time: one shape for the compiler, memory bounded
             e = (*k, j) if j else k

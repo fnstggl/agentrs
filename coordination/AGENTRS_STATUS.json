@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-27T07:33:03Z",
- "phase": "A40 worker started by the owner's goal message: state restored bit-identical, batched nested engine being built; division of work in coordination/WORK_SPLIT.md",
+ "updated_utc": "2026-12-27T07:40:44Z",
+ "phase": "Batched nested engine finished and proved against the reference; learning curves by width and the editor preparation are running; the frozen-ancestor experiment and its independent reader are written, not run",
  "last_review_id": "R000006",
  "last_review_blob": "264ea4f7d4b00e38b234f2fb01a52348c55b23ef",
- "evaluated_code_sha": "7f388db98cdb8b00de1218b3ca1c612931cd8cfb",
+ "evaluated_code_sha": "5f40c8e1fdbe14c0d1d91bfd5626e4255f85833d",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -291,10 +291,15 @@
    "review_id": "R000006",
    "item": "F17",
    "state": "IN_PROGRESS",
-   "reason": "Accepted. The old recursion records will not be used: lineages run on the batched engine, whose records keep every problem of every identified recipient and the decoded, applied coefficients of every edit. The verifier rebuilds worth from those rows only, never from aggregates, and needs a changed applied update for editor credit. Not yet run.",
-   "evidence_path": "swm/src/swm2/fleet/recurse.py",
-   "evidence_sha": "38919752a0c5",
-   "earlier": []
+   "reason": "The batched recursion experiment stores the loss of every single judging problem of every identified recipient, the problem numbers and every applied update rule, per lineage, generation and arm. A separate reader (numpy and json only, nothing from the engine) rebuilds the worth of each editor from these rows, refuses a record when evolved and frozen editor applied the same updates, when the renamed ancestor is not identical bit by bit, or when a recipient, problem, arm or generation is missing; damaged copies of the real record are part of its run. Not executed on lineages yet; no recursion claim.",
+   "evidence_path": "swm/experiments/swm3/fleet/verify_lineages.py",
+   "evidence_sha": "da505dd3bd14",
+   "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Accepted. The old recursion records will not be used: lineages run on the batched engine, whose records keep every problem of every identified recipient and the decoded, applied coefficients of every edit. The verifier rebuilds worth from those rows only, never from aggregates, and needs a changed applied update for editor credit. Not yet run."
+    }
+   ]
   },
   {
    "review_id": "R000006",
@@ -321,5 +326,5 @@
   "usd": 0
  },
  "blocker": null,
- "next_test": "parity and speed of the batched engine; headroom of target families; preparation of the first editor"
+ "next_test": "Editor preparation with decaying step size and averaged weights: a first editor must match tuned AdamW and the searched rule on young and mature recipients before any lineage starts (PREREG_RECURSION amendment 5)"
 }

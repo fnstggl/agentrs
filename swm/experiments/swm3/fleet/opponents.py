@@ -1,5 +1,4 @@
-"""Strong rules that look at nothing, chosen on practice problems only: AdamW grid, the best of many random and refined rules, and the best one per depth and horizon
-(both are known before training starts). Then judged on the common problems of learn.py. python opponents.py FAMILY"""
+"""Strong rules that look at nothing, chosen on practice problems only: AdamW grid and the best of many random and refined rules. Then judged on the common problems of learn.py. python opponents.py FAMILY"""
 import json
 import sys
 import time
@@ -24,7 +23,6 @@ if __name__ == "__main__":
         Z, M = Z + new, np.concatenate([M, score(new)])
         print(fam, k, "best", round(float(M.mean(1).min()), 4), "adamw", round(float(M[:len(A)].mean(1).min()), 4), round(time.time() - t0), "s", flush=True)
     best, lr = int(M.mean(1).argmin()), int(M[:len(A)].mean(1).argmin())
-    kind = [(int(S.rng("fleet shape", fam, "opponents", i).choice(F.FAMILY[fam]["layers"])),) for i in range(sets)]
     pools = {k: PO.Pool(k) for k in ("near", "develop")}
     j = judge(F.fixed(torch.as_tensor(np.stack([Z[lr], Z[best]] + A), dtype=torch.float32, device="cuda")), 2 + len(A), pools, fam)
     out = {"adamw": LRS[lr], "universal": np.asarray(Z[best], float).tolist(), "tries": len(Z), "practice": {"adamw": float(M[lr].mean()), "universal": float(M[best].mean())},

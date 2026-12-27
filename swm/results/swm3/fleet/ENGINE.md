@@ -4,7 +4,7 @@ Infrastructure, not a scientific result. Written by Claude; nothing here is a di
 
 **What it is.** The three nested processes of `investigation/nested.py` with a researcher dimension R and a problem dimension B on every tensor. The backward pass of the small networks is written out, so a derivative through a whole training run is one backward pass, and eight update steps can be compiled as one pure function.
 
-**Proofs** (`tests/swm2/fleet/test_engine.py`, 17 tests, CPU and GPU):
+**Proofs** (`tests/swm2/fleet/test_engine.py`, 19 tests, CPU and GPU):
 
 | Property | Result |
 |---|---|
@@ -17,13 +17,13 @@ Infrastructure, not a scientific result. Written by Claude; nothing here is a di
 | a long edit stopped, written to disk and continued | bit-identical; losing the moments is detected |
 | compiled against reference path, 32 bits | gradient within 3e-7 relative |
 
-**Speed** (per researcher and problem; CPU = one core of this machine, reference code):
+**Speed** (CPU = the same batched engine on one core of this machine; the reference code needs 0.121 s for an ordinary step with 8 problems and 2.86 s for a deep one, so it is about as fast there):
 
 | Work | CPU | A40, not compiled | factor |
 |---|---|---|---|
-| ordinary practice step | 16.3 ms | 0.156 ms (256 researchers x 16 problems) | 105 |
+| ordinary practice step, per researcher and problem | 16.3 ms | 0.156 ms (256 researchers x 16 problems) | 105 |
 | practice at improving a researcher, per researcher | 2210 ms (8 problems) | 59.6 ms (64 researchers x 8 problems in the edit) | 37 |
 
 One researcher alone is slower on the GPU than on the CPU (0.21 s against 0.13 s): the gain comes only from running many side by side. Compiling gives another factor of 1.6 to 3 and costs about 75 s per shape once (disk cache).
 
-**Data.** `pool.py` draws problems beforehand with the CPU code of `episodes.py`: practice 49,152, near 12,288, develop 12,288, unseen 24,576. The sealed `final` split cannot be built with it. `unseen` has not been read by any experiment yet.
+**Data.** `pool.py` draws problems beforehand with the CPU code of `episodes.py`: practice 49,152, near 12,288, develop 12,288, unseen 24,576. The sealed `final` split cannot be built with it. `unseen` has not been read by any experiment yet. Problems whose 128 judging rows hold fewer than 32 different new ones never judge (1.3%, R000006/F19).
