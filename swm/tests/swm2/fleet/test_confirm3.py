@@ -32,12 +32,12 @@ def made(form, seeing, failed=0, seed=0, tuned=0.0, blown=0.0):
     ``tuned``: what one factor gives the sightless one in the changed condition; ``blown``: share of problems whose training blows up unless it was seen, and nothing else is won by seeing."""
     r, U, E = np.random.default_rng(seed), W.UNITS, W.EACH
     ids, org = np.random.default_rng(1).permutation(U * E + 500)[:U * E].reshape(U, E), np.arange(U * E).reshape(U, E) % 22
-    who = {k: dict(tag=f"t{i}", **W.V.RECIPE, seeds=list(W.SEEDS), sees=s, write=w, made_by="x", target_steps=5, checkpoint=f"c{i}", rows=[f"{i}w{u}" for u in range(U)]) for i, (k, (s, w)) in enumerate(W.WHO.items())}
+    who = {k: dict(tag=f"t{i}", **W.V.RECIPE, seeds=list(W.SEEDS), sees=s, write=w, made_by="x", target_steps=5, checkpoint=f"c{i}", rows=[f"{i}w{u}" for u in range(U)], family="wide", practice="pp", learned_by="f") for i, (k, (s, w)) in enumerate(W.WHO.items())}
     best = dict(home=5, changed=3, other=4)                                                  # places of the factors 1.0, 0.3, 0.55
-    t = dict(family="wide", who=dict(tag=W.TUNER, **W.V.RECIPE, seeds=list(range(64)), sees=False, write=47, checkpoint="d", rows=[f"d{u}" for u in range(64)], made_by="x", target_steps=5), pool=["near", W.NEAR], each=W.TUNE, code=dict.fromkeys(W.FILES, "f"), known=KNOWN,
+    t = dict(family="wide", who=dict(tag=W.TUNER, **W.V.RECIPE, seeds=list(range(64)), sees=False, write=47, checkpoint="d", rows=[f"d{u}" for u in range(64)], made_by="x", target_steps=5), pool=["near", W.NEAR], each=W.TUNE, code=dict.fromkeys(W.FILES, "f"), known=KNOWN, contents="nn",
              factors=W.FACTORS, conditions=W.CONDITIONS, sets=W.SETS, engine="e", loss={c: [[0.9 + 0.01 * abs(i - best[c]) + 0.001 * j for j in range(W.TUNERS)] for i in range(len(W.FACTORS))] for c in W.CONDITIONS})
     bank = {"kind": W.BANK, "digest": "d", "plan": W.same(ids), "origins": W.same(org), "tables and kinds": 22, "units": U, "each": E}
-    m = W.plain(dict(rules=RULES, rule15=FIFTEEN, bank=bank, files=dict.fromkeys(W.FILES, "f"), engine="e", who=who, arms=W.ARMS, grid=W.GRID, conditions=W.CONDITIONS, sets=W.SETS, claims=W.CLAIMS, tuning=t, factors=W.picks(W.plain(t)), fixed={k: "rule " + k for k in ("searched rule", W.RULE, *(f"grid {x}" for x in W.GRID))}))
+    m = W.plain(dict(family="wide", rules=RULES, rule15=FIFTEEN, bank=bank, files=dict.fromkeys(W.FILES, "f"), engine="e", who=who, arms=W.ARMS, grid=W.GRID, conditions=W.CONDITIONS, sets=W.SETS, claims=W.CLAIMS, tuning=t, factors=W.picks(W.plain(t)), fixed={k: "rule " + k for k in ("searched rule", W.RULE, *(f"grid {x}" for x in W.GRID))}))
     loss, draws = {}, {}
     for c in W.CONDITIONS:
         base, unit = r.uniform(0.6, 0.95, (U, E)), lambda: r.normal(0, 0.006, (U, 1))
@@ -209,12 +209,12 @@ def test_weights_and_record_of_different_steps_or_orders_are_refused(tmp_path, m
     monkeypatch.setattr(W.V, "part", lambda tag, fam, sees: dict(tag=tag))
     P = torch.randn(4, 7)
 
-    def write(a=256, weights=P, digests=True, tag="t"):
+    def write(a=256, weights=P, digests=True, tag="t", family="wide"):
         torch.save({"a": a, "P": weights}, tmp_path / f"learn_wide_{tag}.pt")
-        json.dump({"planned": 256, "write": 47, "curve": {"0": 0, "128": 0, "256": 0}, **({"weights": {"step": 256, "rows": [mark(x) for x in P]}} if digests else {})}, open(tmp_path / f"learn_wide_{tag}.json", "w"))
+        json.dump({"planned": 256, "write": 47, "family": family, "curve": {"0": 0, "128": 0, "256": 0}, **({"weights": {"step": 256, "rows": [mark(x) for x in P]}} if digests else {})}, open(tmp_path / f"learn_wide_{tag}.json", "w"))
         return W.part(tag, "wide", True)
     assert write()["rows"] == [mark(x) for x in P]
-    for bad in (dict(a=128), dict(weights=P.flip(0)), dict(weights=P + 1e-6), dict(digests=False)):
+    for bad in (dict(a=128), dict(weights=P.flip(0)), dict(weights=P + 1e-6), dict(digests=False), dict(family="varied")):
         with pytest.raises(W.Refused):
             write(**bad)
     write(digests=False, tag=W.TUNER)                                                        # the one older record; its weights are recognised by their losses instead
@@ -249,3 +249,65 @@ def test_the_trace_of_rules_hears_all_that_is_applied():
     assert (F.decode, F.step, F.apply_written, F.research) == usual
     plain = RC.evaluate(c.bind(P), pool, [("a", 0), ("a", 1)], "short", B=2, name="t", raw=True, grid=[(1, 32)])[0]
     assert torch.equal(plain, go(0.0, blow=False)[0])                                        # listening changes nothing
+
+
+class Touched(Exception):
+    pass
+
+
+BEFORE = {"nothing": lambda m, e: None, "arms that practised on varied trainings": lambda m, e: [x.update(family="varied") for x in m["who"].values()], "a checkpoint exchanged after freezing": lambda m, e: e.update(disk="z"),
+          "another pool under the old label": lambda m, e: e.update(near="z"), "a pool that contradicts its label": lambda m, e: e.update(broken=True), "other practice problems": lambda m, e: e.update(practice="z"),
+          "one arm with other practice problems": lambda m, e: m["who"][A].update(practice="z"), "learned by another program": lambda m, e: [x.update(learned_by="z") for x in m["who"].values()], "code changed": lambda m, e: e.update(code="z")}
+
+
+@pytest.mark.parametrize("what", list(BEFORE))
+def test_nothing_touches_the_bank_before_all_other_inputs_are_checked(what, monkeypatch):
+    """R000018/F53: the bank is replaced by something that cannot be constructed; only intact inputs get that far."""
+    import learn
+
+    from swm2.fleet import banks as BK, records as RD
+    m, e = json.loads(json.dumps(GOOD.setdefault("x", made(SAME, SAME))[1])), dict(near="nn", practice="pp", disk="", broken=False, code="f")
+    frozen = {x["tag"]: x for x in json.loads(json.dumps([*m["who"].values(), m["tuning"]["who"]]))}
+    BEFORE[what](m, e)
+    if what.startswith(("arms that", "one arm", "learned by")):
+        frozen = {x["tag"]: x for x in [*m["who"].values(), m["tuning"]["who"]]}
+
+    def contents(kind):
+        if e["broken"]:
+            raise RuntimeError("other problems than its digest says")
+        return e[kind]
+
+    def bank(*a):
+        raise Touched
+    monkeypatch.setattr(learn, "contents", contents)
+    monkeypatch.setattr(BK, "Bank", bank)
+    monkeypatch.setattr(RD, "SOURCE", "e")
+    monkeypatch.setattr(W, "code", lambda: dict.fromkeys(W.FILES, e["code"]))
+    monkeypatch.setattr(W, "part", lambda tag, fam, sees: dict(frozen[tag], **({"checkpoint": e["disk"]} if e["disk"] else {})))
+    with pytest.raises(Touched if what == "nothing" else W.Refused):
+        W.Look(m)
+
+
+def test_a_pool_is_read_and_not_believed(tmp_path, monkeypatch):
+    import hashlib
+
+    from learn import contents
+
+    from swm2.fleet import pool as PO
+    monkeypatch.setattr(PO, "DIR", str(tmp_path))
+    r = np.random.default_rng(0)
+    d = {"X": r.normal(size=(5, 8, 3)).astype(np.float32), "y": r.integers(0, 3, (5, 8)), "Xq": r.normal(size=(5, 6, 3)).astype(np.float32), "yq": r.integers(0, 3, (5, 6)), "n": np.full(5, 8), "k": np.full(5, 3)}
+    d["Xq"][0, :2], d["yq"][0, :2] = d["X"][0, :2], d["y"][0, :2]
+    d = {k: torch.as_tensor(v) for k, v in d.items()} | {"origin": torch.zeros(5, dtype=torch.long), "names": ["t"]}
+    d["digest"] = hashlib.sha256(b"".join(d[k].numpy().tobytes() for k in ("X", "y", "Xq", "yq", "n", "k"))).hexdigest()[:16]
+    d["novel"] = torch.as_tensor(PO.novelty(d))
+    assert d["novel"].tolist() == [4, 6, 6, 6, 6]
+    torch.save(d, tmp_path / "near.pt")
+    good = contents("near")
+    for k, v in {"yq": d["yq"].flip(0), "novel": d["novel"] + 1}.items():
+        torch.save({**d, k: v}, tmp_path / "near.pt")
+        with pytest.raises(RuntimeError):
+            contents("near")
+    torch.save({**d, "origin": d["origin"] + 1}, tmp_path / "near.pt")                       # not covered by the label, but by the digest of everything
+    assert contents("near") != good
+

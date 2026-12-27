@@ -109,7 +109,9 @@ def replayed(d, r):
     need(r["bound"] == {c: {a: [b[i] for i in r["batches"]] for a, b in x.items()} for c, x in d["bound"].items()}, "the replay came out differently")
 
 
-def check_manifest(m):
+def check_manifest(m, bank=True):
+    need(m["family"] == "wide" and all(x.get("family") == "wide" for x in m["who"].values()), "practised on another family than registered")
+    need(len({(x.get("practice"), x.get("learned_by")) for x in m["who"].values()}) == 1 and all(x["practice"] and x["learned_by"] == m["files"]["learn.py"] for x in m["who"].values()), "other practice problems or another way of learning between the arms, or unknown ones")
     need(set(m["who"]) == set(WHO), "other researchers than registered")
     parts = [m["who"][k] for k in WHO]
     need(all(x["seeds"] == SEEDS for x in parts), "other seeds than registered")
@@ -118,7 +120,7 @@ def check_manifest(m):
     need(len({x["checkpoint"] for x in parts}) == len({x["tag"] for x in parts}) == 3 and len({(x["made_by"], x["target_steps"]) for x in parts}) == 1, "the same researchers twice, or practised differently")
     need(sealed(m.get("rules")) == V.RULES and sealed(m.get("rule15")) == RULE15, "other fixed rules than registered")
     k = m.get("bank") or {}
-    need(k.get("kind") == BANK and k.get("units") == UNITS and k.get("each") == EACH and all(k.get(x) for x in ("digest", "plan", "origins", "tables and kinds")), "bank missing or not the registered one")
+    need(not bank or k.get("kind") == BANK and k.get("units") == UNITS and k.get("each") == EACH and all(k.get(x) for x in ("digest", "plan", "origins", "tables and kinds")), "bank missing or not the registered one")
     f = m.get("factors") or {}
     need(f == picks(m.get("tuning") or {}), "other constant factors than the numbers behind them pick")
     need(TUNER not in {x["tag"] for x in parts}, "factors picked on the registered researchers")
@@ -175,11 +177,12 @@ def part(tag, fam, sees):
     rows = [mark(x) for x in w["P"]]
     need(w["a"] == j["planned"] == int(max(j["curve"], key=int)), f"{tag}: weights of step {w['a']}, planned {j['planned']}")
     need(j.get("form") != "terms", f"{tag}: writes strengths of given terms, not a function")
+    need(j["family"] == fam, f"{tag}: practised on {j['family']}, not on {fam}")
     if "weights" in j:
         need(j["weights"] == {"step": w["a"], "rows": rows}, f"{tag}: weights and record are not of the same researchers")
     else:
         need(tag == TUNER, f"{tag}: the record does not say which weights it speaks of")
-    return dict(V.part(tag, fam, sees), write=int(j.get("write", 12)), rows=rows)
+    return dict(V.part(tag, fam, sees), write=int(j.get("write", 12)), rows=rows, family=j["family"], practice=j.get("practice"), learned_by=j.get("learned_by"))
 
 
 def known(tag, fam):
@@ -212,6 +215,7 @@ def constant(m):
 def tune(fam, tag):
     """The numbers behind the constant factors, on development researchers and the pool ``near``."""
     from swm2.fleet import engine as F, pool as PO, records as RD, recurse as RC
+    from learn import contents
     from why import rate
     who, near = part(tag, fam, False), PO.Pool("near")
     need(who["write"] == 47 and who["seeds"] == list(range(64)) and near.digest == NEAR, "not the sightless development researchers that write, or other problems")
@@ -227,7 +231,7 @@ def tune(fam, tag):
                 loss[k].append(np.concatenate([RC.evaluate(c.bind(x, F.sight([False] * len(x), c.nf, "cuda")), near, ["common"] * len(x), f"confirm3 {k}", B=TUNE, name="confirm3 tune", raw=True, grid=SETS[k])[0].flatten(1).mean(1).cpu().numpy()
                                                for x in P.split(TUNERS)]).round(6).tolist())
         print(k, dict(zip(FACTORS, np.mean(loss[k], 1).round(4).tolist())), flush=True)
-    out = plain(dict(family=fam, who=who, pool=["near", near.digest], each=TUNE, factors=FACTORS, conditions=CONDITIONS, sets=SETS, loss=loss, engine=RD.SOURCE, code=code(), known=old))
+    out = plain(dict(family=fam, who=who, pool=["near", near.digest], each=TUNE, factors=FACTORS, conditions=CONDITIONS, sets=SETS, loss=loss, engine=RD.SOURCE, code=code(), known=old, contents=contents("near")))
     print(picks(out))
     RD.save(f"confirm3_factors_{fam}", dict(tuning=out, updates=F.MADE[0]))
 
@@ -239,13 +243,31 @@ def freeze(name, fam, *tags):
     need(not os.path.exists(p), "already frozen")
     t = json.load(open(f"{RD.RUNS}/confirm3_factors_{fam}.json"))["tuning"]
     need(t["who"] == plain(part(t["who"]["tag"], fam, False)), "the researchers behind the factors are not those on disk")
-    m = plain(dict(name=name, family=fam, who={k: part(t_, fam, WHO[k][0]) for k, t_ in zip(WHO, tags)}, weights="last", bank=BK.Bank(BANK, "cpu").about, units=UNITS, each=EACH, arms=ARMS, grid=GRID, conditions=CONDITIONS, sets=SETS, claims=CLAIMS,
+    m = plain(dict(name=name, family=fam, who={k: part(t_, fam, WHO[k][0]) for k, t_ in zip(WHO, tags)}, weights="last", units=UNITS, each=EACH, arms=ARMS, grid=GRID, conditions=CONDITIONS, sets=SETS, claims=CLAIMS,
                    tuning=t, factors=picks(t), rules={"tuned AdamW": R.inverse(lr=o["adamw"], wd=1e-4).tolist(), "searched rule": list(o["universal"])}, tries=o["tries"], rule15={k: json.load(open(f"{RD.RUNS}/fixed15.json"))[k] for k in ("rule", "tries")}, margin=MARGIN, engine=RD.SOURCE, files=code(), rows="only judging rows that are new"))
     from learn import mark
     m["fixed"] = {k: mark(x) for k, x in constant(m).items()}
+    preflight(m)
+    m["bank"] = plain(BK.Bank(BANK, "cpu").about)
     check_manifest(m)
     json.dump(m, open(p, "w"), indent=1)
     print("frozen", p, m["factors"])
+
+
+def preflight(m):
+    """Everything that can be checked without the bank is checked before the bank is loaded (R000018/F53): code, settings, researchers on disk, the problems that picked the factors and the
+    problems of practice, both computed from their tensors."""
+    from learn import contents
+    from swm2.fleet import records as RD
+    need(m["engine"] == RD.SOURCE and m["files"] == code(), "the code changed after freezing")
+    check_manifest(m, bank=False)
+    for k, x in [*m["who"].items(), ("factors", m["tuning"]["who"])]:
+        need(plain(part(x["tag"], m["family"], x["sees"])) == x, f"{k}: not the frozen checkpoint")
+    try:
+        need(contents("near") == m["tuning"]["contents"], "other problems picked the factors than are in the pool")
+        need(contents("practice") == m["who"]["writes, sees"]["practice"], "other practice problems than are in the pool")
+    except RuntimeError as e:
+        raise Refused(str(e)) from None
 
 
 def code():
@@ -270,12 +292,11 @@ class Look:
     def __init__(self, m):
         from swm2.fleet import banks as BK, engine as F, records as RD
         from decay import Terms
-        need(m["engine"] == RD.SOURCE and m["files"] == code(), "the code changed after freezing")
+        preflight(m)
         self.m, self.P, self.arms, fam = m, BK.Bank(BANK), {}, m["family"]
         need(plain(self.P.about) == m["bank"], "other bank than frozen")
         F.FAMILY.update({f"confirm3 {k}": v for k, v in CONDITIONS.items()})
         for k, x in m["who"].items():
-            need(plain(part(x["tag"], fam, x["sees"])) == x, f"{k}: not the frozen checkpoint")
             c, th = F.Controller(x["width"], write=x["write"] > 12), RD.load(f"learn_{fam}_{x['tag']}")["P"].cuda()
             self.arms[k] = (x["sees"], th, lambda w, c=c, dark=None if x["sees"] else F.sight([False] * BATCH, c.nf, "cuda"): c.bind(w, dark))
         self.arms[ONE] = self.arms["writes, never saw any"]

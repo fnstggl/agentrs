@@ -11,13 +11,14 @@ import contextlib
 import hashlib
 import itertools
 import json
+import os
 import sys
 import time
 
 import numpy as np
 import torch
 
-from swm2.fleet import engine as F, pool as PO, records as RD, recurse as RC
+from swm2.fleet import banks as BK, engine as F, pool as PO, records as RD, recurse as RC
 from swm2.investigation import rule as R, supervision as SV
 
 LR, SEEDS, MARKS = (3e-3, 1e-2), 6, (0, 32, 64, 128, 256, 512, 1024, 2048)
@@ -56,6 +57,17 @@ def form(name):
             F.FAST["fn"].update(old)
 
 
+def contents(kind):
+    """What a pool really holds, computed from its tensors and not read from its label (R000018/F53): digest of everything, after the digest it carries and, for judging pools, the count of new rows
+    that decides which problems may be used have been recomputed."""
+    d = torch.load(os.path.join(PO.DIR, kind + ".pt"), map_location="cpu", weights_only=True)
+    if hashlib.sha256(b"".join(d[k].numpy().tobytes() for k in ("X", "y", "Xq", "yq", "n", "k"))).hexdigest()[:16] != d["digest"]:
+        raise RuntimeError(f"{kind}: other problems than its digest says")
+    if kind != "practice" and not np.array_equal(PO.novelty(d), d["novel"].numpy()):
+        raise RuntimeError(f"{kind}: other problems may be used than its rows allow")
+    return BK.full(d)
+
+
 def mark(x):
     """Digest of one researcher's weights, or of one fixed rule."""
     return hashlib.sha256(x.detach().cpu().contiguous().numpy().astype(np.float32).tobytes()).hexdigest()[:16]
@@ -78,6 +90,7 @@ if __name__ == "__main__":
     q = RC.Pupils(c, th, [("learn", s) for _, _, s in rows], RC.World(family=family, guard=guard), pool, T, sees=sees)
     Z, t0, out = torch.stack([R.inverse(lr=l, wd=1e-4, **(dict(warmup=0.05, cool=1.0) if name else {})) for _, l, _ in rows]).cuda(), time.time(), {}
 
+    inputs, me = contents("practice"), hashlib.sha256(open(os.path.abspath(__file__), "rb").read()).hexdigest()[:16]
     mean, tag = {"P": th.clone()}, f"learn_{family}_{width}" + (f"_{name}" if name else "")
 
     def after(s):
@@ -88,7 +101,7 @@ if __name__ == "__main__":
             print(tag, s["a"], json.dumps({k: {p: {"median": np.median(v, 1).round(4).tolist(), "worst": v.max(1).round(3).tolist()} for p, v in d.items()} for k, d in m.items()}), round(time.time() - t0), "s", flush=True)
             RD.keep(tag, dict({k: v for k, v in s.items() if k != "rules"}, mean=mean["P"]))     # weights first: a record never speaks of weights that are not there (R000017/F50)
             RD.save(tag, dict(width=width, params=c.layout.N, family=family, rows=rows, guard=guard, write=c.out, curve=out, planned=T, wall_s=round(time.time() - t0), target_steps=q.targets, pools={k: p.digest for k, p in pools.items()},
-                              weights={"step": s["a"], "rows": [mark(x) for x in s["P"]]}, form=kind))
+                              weights={"step": s["a"], "rows": [mark(x) for x in s["P"]]}, form=kind, practice=inputs, learned_by=me))
         elif s["a"] in MARKS:
             out[s["a"]] = judge(c.bind(s["P"], sees), len(rows), pools, family)
             m = {k: np.array(v).mean(1).reshape(2, len(LR), SEEDS).mean(2).round(4).tolist() for k, v in out[s["a"]].items()}
