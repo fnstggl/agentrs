@@ -27,3 +27,7 @@ Infrastructure, not a scientific result. Written by Claude; nothing here is a di
 One researcher alone is slower on the GPU than on the CPU (0.21 s against 0.13 s): the gain comes only from running many side by side. Compiling gives another factor of 1.6 to 3 and costs about 75 s per shape once (disk cache).
 
 **Data.** `pool.py` draws problems beforehand with the CPU code of `episodes.py`: practice 49,152, near 12,288, develop 12,288, unseen 24,576. The sealed `final` split cannot be built with it. `unseen` has not been read by any experiment yet. Problems whose 128 judging rows hold fewer than 32 different new ones never judge (1.3%, R000006/F19).
+
+## Editing steps (2026-12-27 10:10 UTC)
+
+An editing step (editor -> 16 practice steps of a recipient -> independent evaluation) was limited by the processor that launches the kernels, not by the GPU: 6.0 s for 16 editors and about 8 to 12 s for 64. Profile: recomputation switched on where one graph is alive at a time (hooks on 100000 stored tensors), minibatches read step by step. After switching recomputation to the final evaluation only, reading the minibatches of a chunk at once and compiling 8 steps per call: 3.6 s for 16 editors, the same gradient to the last digit. All compiled shapes share one code object, so PyTorch's limit of 8 variants silently left later shapes uncompiled; the limit is now 512.

@@ -305,11 +305,11 @@ def test_banks_give_every_unit_its_own_problems():
     from swm2.fleet import banks as BK
     novel = np.r_[np.full(700, 5), np.full(4200, 100)]
     x = BK.allot(novel, "bank_trial", 8)
-    assert x.shape == (8, 4, 128) and len(np.unique(x)) == x.size and (novel[x] >= PO.LEAST).all()
+    assert x.shape == (8, 6, 80) and len(np.unique(x)) == x.size and (novel[x] >= PO.LEAST).all()
     with pytest.raises(RuntimeError):
-        BK.allot(novel, "bank_trial", 9)
+        BK.allot(novel, "bank_trial", 11)
     b = BK.Bank("bank_trial", "cpu")
-    assert np.array_equal(b.index("wide", "R0", ("lineage", 3), 2, shape=128), b.plan[3, 2])
+    assert np.array_equal(b.index("wide", "R0", ("lineage", 3), 2, shape=80), b.plan[3, 2])
     with pytest.raises(ValueError):
         b.index("wide", "R0", ("lineage", 3), 2, shape=64)
     d = torch.load(PO.DIR + "/bank_trial.pt", weights_only=True)
@@ -320,3 +320,11 @@ def test_banks_give_every_unit_its_own_problems():
         want.append(r not in have)
         have.add(r)
     assert d["fresh"][i].tolist() == want
+
+
+def test_minibatches_of_many_steps_are_those_of_single_steps():
+    t = F.Targets(PO.Pool("practice", "cpu"), [("b", 0), ("b", 1)], ("b",), 3, "wide")
+    X, y = t.batches(5, 8, 1)
+    for k in range(8):
+        x, z = t.batch(5 + k, 1)
+        assert torch.equal(X[k], x) and torch.equal(y[k], z)

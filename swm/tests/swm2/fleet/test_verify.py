@@ -15,17 +15,19 @@ ARMS, L, Q = V.NEED, 8, 16
 EVOLVED, SELF = "EVOLVED AGAINST FROZEN EDITOR", "SELF-EDITED AGAINST EQUALLY PRACTISED EDITOR"
 
 
-def record(first=0, evolved=0.0, practised=0.0, memory=0.0, noise=0.004, seed=0, grow=0.0, idle=False):
+def record(first=0, evolved=0.0, practised=0.0, memory=0.0, noise=0.004, seed=0, grow=0.0, idle=False, jump=0.0, shock=None):
     """``evolved``: what the weights of I1, I2 add to the worth of what they edit in generations 2 and 3; ``practised``: the same for the ordinarily practised editor;
-    ``memory``: what a state handed over adds; ``grow``: what every edit adds to the recipient's worth; ``idle``: live and frozen editor do the very same."""
+    ``memory``: what a state handed over adds; ``grow``: what every edit adds to the recipient's worth; ``idle``: live and frozen editor do the very same;
+    ``jump``: what the first edit adds once and for all; ``shock``: added to the live editor in one group of lineages (they share a practice schedule)."""
     r = np.random.default_rng([seed, first])
+    evolved = evolved + (shock[first // L] if shock else 0)
     base = r.uniform(0.7, 1.0, (L, 4, Q))
     ids = np.repeat((np.arange(L * Q) + first * Q).reshape(L, 1, Q), 4, 1)
     tag = lambda *k: "-".join(map(str, (first, *k)))
     who, I0, rules = [[tag("R0", l, i) for i in range(4)] for l in range(L)], [tag("I0", l) for l in range(L)], {"adamw": "a", "searched": "s"}
-    d = dict(name="x", complete=True, generations=3, family="wide", arms=list(ARMS), lineages=list(range(first, first + L)), pool=[V.BANK, "digest"], M=16, MR=16, deep=0.5, guard=[0.3, 0.1], recipient_B=8, start=5e-3, along=10.0,
+    d = dict(name=f"t{first // L}", complete=True, generations=3, family="wide", arms=list(ARMS), lineages=list(range(first, first + L)), pool=[V.BANK, "digest"], plan="plan", grid=[[1, 32]], M=16, MR=16, deep=0.5, guard=[0.3, 0.1], recipient_B=8, start=5e-3, along=10.0,
              prepared="p", prepared_digest="q", lr=1e-3, rules=rules, source="c", R0={"loss": base.tolist(), "problems": ids.tolist(), "who": who},
-             I0={"as_improver": (base * 0.95).tolist(), "networks": np.full((L, Q), 0.8).tolist(), "who": I0}, gens=[])
+             I0={"as_improver": (base * 0.95).tolist(), "networks": np.full((L, Q), 0.8).tolist(), "who": I0, "developed": [[f"{x}d{i}" for i in range(4)] for x in I0], "applied_all": [[f"{x}r{i}" for i in range(4)] for x in I0]}, gens=[])
     now, mem = {a: I0 for a in ("live", "line0", "lineS")}, None
     for g in range(1, 4):
         x = {k: [] for k in ("as_improver", "networks", "recipient", "editor", "who", "memory_in", "memory_out", "edit_all", "edit_rules", "applied", "applied_all", "developed")}
@@ -37,7 +39,7 @@ def record(first=0, evolved=0.0, practised=0.0, memory=0.0, noise=0.004, seed=0,
                 m = mem[l] if mem and a.endswith("_mem") else "none"
                 cause = (rec, I0[l] if idle and a == "live" else ed, m)
                 if cause not in done:
-                    gain = 0.05 + grow * g + evolved * (g > 1 and cause[1] == now["live"][l]) + practised * (g > 1 and a == "practised") + memory * (m != "none") + r.normal(0, noise)
+                    gain = 0.05 + jump + grow * g + evolved * (g > 1 and cause[1] == now["live"][l]) + practised * (g > 1 and a == "practised") + memory * (m != "none") + r.normal(0, noise)
                     done[cause] = (gain, tag("D", g, l, len(done)))
                 gain, name = done[cause]
                 for k, v in dict(as_improver=(base[l] * (1 - gain)).tolist(), networks=[0.8 - gain / 10] * Q, recipient=rec, editor=ed, who=name, memory_in=m, memory_out="m" + name, edit_all="e" + name,
@@ -54,10 +56,18 @@ def put(tmp_path, monkeypatch):
     monkeypatch.setattr(V, "RUNS", str(tmp_path))
     monkeypatch.setattr(V, "EACH", Q)
 
-    def f(n=6, change=lambda i, d: d, **kw):
-        for i in range(n):
-            json.dump(change(i, record(first=8 * i, **kw)), open(tmp_path / f"lineages_t{i}.json", "w"))
+    monkeypatch.setattr(V, "ROSTER", str(tmp_path / "roster.json"))
+
+    def f(n=6, change=lambda i, d: d, after=lambda i, d: d, **kw):
+        """``change`` before the roster is written (it is part of the plan), ``after``: a record that differs from what was planned or replayed."""
+        D = [change(i, record(first=8 * i, **kw)) for i in range(n)]
+        json.dump({"manifest": {k: D[0][k] for k in V.MANIFEST}, "lineages": {str(l): {"I0": d["I0"]["who"][i], "R0": d["R0"]["who"][i], "problems": V.same(d["R0"]["problems"][i][0])} for d in D for i, l in enumerate(d["lineages"])}}, open(tmp_path / "roster.json", "w"))
+        for i, d in enumerate(D):
+            json.dump({"same": {"I0": True}, "content": V.content(json.loads(json.dumps({k: d[k] for k in ("R0", "I0")})))}, open(tmp_path / f"replay_t{i}_0.json", "w"))
+            json.dump(after(i, copy.deepcopy(d)), open(tmp_path / f"lineages_t{i}.json", "w"))
+        json.dump({"same": {"who": True}, "content": ""}, open(tmp_path / "replay_t0_2.json", "w"))
         return [f"t{i}" for i in range(n)]
+    f.path = tmp_path
     return f
 
 
@@ -65,7 +75,7 @@ def test_finds_a_planted_effect_and_its_size(put):
     r = V.report(put(evolved=0.02, grow=0.01))
     c = r["claims"]
     assert c[EVOLVED]["verdict"] == c[SELF]["verdict"] == "SUPPORTED" and abs(c[EVOLVED]["mean"] - 0.02) < 0.003 and c[EVOLVED]["units"] == 48
-    assert r["conclusion"].startswith("RECURSIVE IMPROVEMENT")
+    assert r["conclusion"].startswith("RECURSIVE IMPROVEMENT") and "other practice schedules too" in r["conclusion"]
 
 
 def test_no_effect_is_not_reported_as_one(put):
@@ -102,9 +112,9 @@ def test_every_broken_record_is_refused():
     assert len(out) >= 18 and all(x.startswith("refused") for x in out.values()), out
 
 
-@pytest.mark.parametrize("what", ["one file six times", "a file missing", "development bank", "other settings", "other source", "problems shared by two files"])
+@pytest.mark.parametrize("what", ["one file six times", "a file missing", "development bank", "other settings", "other source", "problems shared by two files", "relabelled copy of a file", "losses of the first editor changed", "start not replayed", "later generation came out differently"])
 def test_only_the_registered_set_gets_a_verdict(put, what):
-    def change(i, d):
+    def after(i, d):
         if what == "development bank":
             d["pool"] = ["bank_trial", "digest"]
         if i == 3 and what == "other settings":
@@ -113,11 +123,40 @@ def test_only_the_registered_set_gets_a_verdict(put, what):
             d["source"] = "d"
         if i == 3 and what == "problems shared by two files":
             d["R0"]["problems"] = record(first=0)["R0"]["problems"]
+        if i == 1 and what == "relabelled copy of a file":                                   # R000008/F25: other numbers and problems, the same lineages
+            new, d = d, record(first=0)
+            d.update(lineages=new["lineages"], name=new["name"])
+            d["R0"]["problems"] = new["R0"]["problems"]
+        if what == "losses of the first editor changed":                                     # R000008/F24
+            d["I0"]["as_improver"] = (np.array(d["R0"]["loss"]) * 1.1).tolist()
         return d
-    names = put(change=change)
+    names = put(after=after)
     names = [names[0]] * 6 if what == "one file six times" else names[:5] if what == "a file missing" else names
+    if what == "start not replayed":
+        os.remove(put.path / "replay_t4_0.json")
+    if what == "later generation came out differently":
+        json.dump({"same": {"who": False}, "content": ""}, open(put.path / "replay_t3_3.json", "w"))
     with pytest.raises(V.Refused):
         V.report(names)
+
+
+def test_a_gain_that_decays_is_not_called_sustained(put):
+    """R000008/F24: I1 is much better than I0, everything after it goes down, the evolved editor only harms less."""
+    r = V.report(put(evolved=0.012, grow=-0.02, jump=0.12))
+    assert r["claims"]["I3 against I0 as improver"]["verdict"] == "SUPPORTED" and r["conclusion"].startswith("GAIN NOT SUSTAINED")
+
+
+def test_a_shock_shared_by_a_group_is_not_48_units_for_other_schedules(put):
+    """R000008/F25: three groups +0.03, three groups -0.01."""
+    r = V.report(put(shock=[0.03, 0.03, 0.03, -0.01, -0.01, -0.01], grow=0.02))
+    c = r["claims"][EVOLVED]
+    assert c["verdict"] == "SUPPORTED" and not c["over groups"]["holds"] and c["over groups"]["low"] < 0 and c["over groups"]["units"] == 6
+    assert "Shown only for the practice schedules drawn here" in r["conclusion"]
+
+
+def test_the_order_of_the_files_does_not_matter(put):
+    n = put(evolved=0.01, noise=0.02)
+    assert V.report(n) == V.report(n[::-1])
 
 
 def test_development_gives_numbers_without_a_verdict(put):

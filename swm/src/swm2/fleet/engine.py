@@ -15,6 +15,7 @@ import math
 
 import numpy as np
 import torch
+import torch._dynamo
 import torch.utils.checkpoint
 
 from ..investigation import rule as R
@@ -201,6 +202,12 @@ def eight(P, m, v, x, mem, X, y, wsc, mask, act, hm, wide, lr, w, c, q, lb1, lb2
     return P, m, v, mem, torch.stack(L, 1)
 
 
+@functools.lru_cache(maxsize=None)
+def number(x, device, dtype):
+    return torch.tensor(x, device=device, dtype=dtype)
+
+
+torch._dynamo.config.recompile_limit, torch._dynamo.config.accumulated_recompile_limit = 512, 4096   # all shapes share one code object; the default of 8 leaves later shapes uncompiled
 FAST = {"on": False, "fn": {}, "again": False, "unroll": 1}                                                # compiled versions per shape; off = the reference path above. again: less memory, more work
 
 
@@ -209,10 +216,9 @@ def advance(tr, c, P, m, v, a, steps, graph, which, x=None, s=None):
     if FAST["on"] and isinstance(tr, Targets):
         lay, u, L = tr.layout, FAST["unroll"] or steps, []
         co = (torch.stack([c["wide"][k] for k in ("b1", "b2", "p", "s", "nu", "wd")]), c["lr"], c["w"], c["c"], c["q"], c["b1"], c["b2"])
-        T = torch.tensor(float(c["T"]), device=P.device, dtype=P.dtype)
+        T = number(float(c["T"]), str(P.device), P.dtype)
         for i in range(a, a + steps, u):
-            b = [tr.batch(i + k, which) for k in range(u)]
-            X, y = torch.stack([x for x, _ in b]), torch.stack([x for _, x in b])
+            X, y = tr.batches(i, u, which)
             key = (lay.n, lay.N, P.shape, u, tr.act is None, graph, x is None)
             if key not in FAST["fn"]:
                 FAST["fn"][key] = torch.compile(functools.partial(eight, shapes=lay.shapes, size=lay.size), dynamic=False)
@@ -399,6 +405,13 @@ class Targets:
         at = (self.off[:, 1:] + 7919 * which + self.mb * t) % (len(self.uniform) - self.mb) + self.r_mb
         i = (self.uniform[at] * self.cut_[:, None]).long().clamp(max=self.X.shape[1] - 1)
         return self.X[self.ar, i], self.y[self.ar, i]
+
+    def batches(self, t, u, which=0):
+        """``batch`` for the steps t .. t + u - 1 in one read [u, G, rows, ..]."""
+        k = self.mb * torch.arange(t, t + u, device=self.off.device)[:, None, None]
+        at = (self.off[None, :, 1:] + 7919 * which + k) % (len(self.uniform) - self.mb) + self.r_mb[None]
+        i = (self.uniform[at] * self.cut_[None, :, None]).long().clamp(max=self.X.shape[1] - 1)
+        return self.X[self.ar[None], i], self.y[self.ar[None], i]
 
     def grad(self, P, t, graph, which=0):
         X, y = self.batch(t, which)

@@ -1,8 +1,11 @@
 """Independent reading of the lineage records: numpy and json only, nothing from the engine, no stored aggregate is used. Every worth is rebuilt from the loss of every single
 judging problem of every identified recipient.
-python verify_lineages.py NAME [NAME ..]          the registered analysis: exactly lineages 0-47, each once, one manifest, bank ``bank_lineage``; anything else is refused
+python verify_lineages.py NAME [NAME ..]          the registered analysis: exactly the lineages 0-47 of the committed roster (settings, first editors, recipients, problems), each once,
+                                                  the start of every file and at least one later generation replayed; anything else is refused
 python verify_lineages.py --development NAME ..   the same numbers without any verdict           (--damage: also show that broken records are refused)"""
 import copy
+import hashlib
+import itertools
 import json
 import os
 import sys
@@ -11,10 +14,11 @@ import numpy as np
 from scipy import stats
 
 RUNS = os.environ.get("FLEET_RUNS", "runs")
+ROSTER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "results", "swm3", "fleet", "manifests", "lineages.json")
 NEED = ("live", "frozen0", "renamed0", "practised", "live_mem", "frozen0_mem", "adamw", "searched", "line0", "lineS")
 FIXED = {"adamw": "adamw", "searched": "searched", "lineS": "searched"}
-MARGIN, UNITS, BANK, EACH = 0.005, 48, "bank_lineage", 512
-MANIFEST = ("family", "arms", "M", "MR", "deep", "guard", "recipient_B", "start", "along", "prepared", "prepared_digest", "lr", "pool", "rules", "source", "generations")
+MARGIN, UNITS, GROUPS, BANK, EACH = 0.005, 48, 6, "bank_lineage", 480
+MANIFEST = ("family", "arms", "M", "MR", "deep", "guard", "recipient_B", "start", "along", "prepared", "prepared_digest", "lr", "pool", "plan", "grid", "rules", "source", "generations")
 
 
 class Refused(RuntimeError):
@@ -31,12 +35,19 @@ def worth(loss, base):
     return float(np.mean(1 - loss.mean(-1) / base.mean(-1)))
 
 
-def one_result(prints, loss, what):
-    """The same recipient on the same problems has one loss, whoever is said to have made it."""
-    seen = {}
-    for p, x in zip(prints, loss):
-        need(p not in seen or np.array_equal(seen[p], x), f"{what}: one recipient, two results")
-        seen[p] = x
+def one(seen, keys, values, what):
+    """One cause has one result, in all generations and arms: whoever is said to have made a recipient, it has one loss."""
+    for k, v in zip(keys, values):
+        v = v.tobytes() if isinstance(v, np.ndarray) else v
+        need(seen.setdefault(k, v) == v, what)
+
+
+def same(x):
+    return hashlib.sha256(",".join(str(int(i)) for i in np.ravel(x)).encode()).hexdigest()[:16]
+
+
+def content(x):
+    return hashlib.sha256(json.dumps(x, sort_keys=True).encode()).hexdigest()[:16]
 
 
 def read(d, gens=3):
@@ -52,6 +63,14 @@ def read(d, gens=3):
     need(len(np.unique(ids)) == ids.size, "a problem is used twice")
     who, I0 = np.array(d["R0"]["who"]), np.array(d["I0"]["who"])
     need(len(set(who.ravel())) == L * 4 and len(set(I0)) == L, "recipients or first editors are not all different")
+    w0, n0 = np.array(d["I0"]["as_improver"], float), np.array(d["I0"]["networks"], float)
+    need(w0.shape == base.shape and n0.shape == base[:, 0].shape and np.isfinite(w0).all() and np.isfinite(n0).all(), "the first editor's numbers are missing")
+    know = [{k: {} for k in ("edit", "descendant", "R0 updates", "R0 result", "R0 loss", "networks")} for _ in lin]
+    for l, m in enumerate(know):                                                             # the start: recipients before any edit, and what I0 makes of them
+        one(m["R0 loss"], [*who[l], *d["I0"]["developed"][l]], [*base[l], *w0[l]], "R0: one recipient, two results")
+        one(m["R0 updates"], [(I0[l], r) for r in who[l]], d["I0"]["applied_all"][l], "same editor and R0, other updates")
+        one(m["R0 result"], zip(who[l], d["I0"]["applied_all"][l]), d["I0"]["developed"][l], "same R0 and updates, other result")
+        one(m["networks"], [I0[l]], [n0[l]], "one descendant, two results as a trainer of networks")
     W, N = {a: np.zeros((L, gens)) for a in arms}, {a: np.zeros((L, gens)) for a in arms}
     at = lambda a: np.arange(L) * A + arms.index(a)
     idle, last = 0, None
@@ -71,17 +90,16 @@ def read(d, gens=3):
             mem = d["gens"][g - 1]["memory_out"] if g and a.endswith("_mem") else None
             need((F["memory_in"][at(a)] == (np.array(mem)[at("live")] if mem else "none")).all(), f"{a}: another memory than it should have")
         need((made != np.repeat(who, A, 0)).all() and (D != rec).all(), "an edit changed nothing")
-        # one cause, one result: same editor, recipient and memory -> same edit; same edit -> same descendant; same recipient -> same losses
-        for l in range(L):
+        # one cause, one result: editor, recipient, memory (and the practice of this generation) -> updates -> descendant -> updates of R0 -> edited R0 -> losses
+        for l, m in enumerate(know):
             r = range(l * A, (l + 1) * A)
-            for key, val, what in (([(ed[i], rec[i], F["memory_in"][i]) for i in r], [(F["edit_all"][i], D[i]) for i in r], "same editor and recipient, other edit"),
-                                   ([(rec[i], F["edit_all"][i]) for i in r], [D[i] for i in r], "same recipient and updates, other descendant"),
-                                   ([D[i] for i in r], [tuple(made[i]) for i in r], "same descendant, other development of R0")):
-                got = {}
-                for k, v in zip(key, val):
-                    need(got.setdefault(k, v) == v, what)
-            one_result(D[list(r)], n[list(r)], "descendant")
-            one_result(np.concatenate([who[l], made[list(r)].ravel()]), np.concatenate([base[l], w[list(r)].reshape(-1, base.shape[2])]), "R0")
+            one(m["edit"], [(g, ed[i], rec[i], F["memory_in"][i]) for i in r], [F["edit_all"][i] for i in r], "same editor and recipient, other edit")
+            one(m["descendant"], [(g, rec[i], F["edit_all"][i]) for i in r], [D[i] for i in r], "same recipient and updates, other descendant")
+            for i in r:
+                one(m["R0 updates"], [(D[i], x) for x in who[l]], F["applied_all"][i], "same editor and R0, other updates")
+                one(m["R0 result"], zip(who[l], F["applied_all"][i]), made[i], "same R0 and updates, other result")
+                one(m["R0 loss"], made[i], w[i], "R0: one recipient, two results")
+            one(m["networks"], [D[i] for i in r], [n[i] for i in r], "one descendant, two results as a trainer of networks")
         need((D[at("renamed0")] == D[at("frozen0")]).all() and (w[at("renamed0")] == w[at("frozen0")]).all(), "a new name changed the result")
         need(g > 0 or (D[at("live")] == D[at("frozen0")]).all(), "in generation 1 the live editor is I0")
         idle += int(g > 0) * int((D[at("live")] == D[at("frozen0")]).sum())
@@ -89,53 +107,81 @@ def read(d, gens=3):
             for l, i in enumerate(at(a)):
                 W[a][l, g], N[a][l, g] = worth(w[i], base[l]), n[i].mean()
         last = D
-    i0 = np.array([worth(x, b) for x, b in zip(np.array(d["I0"]["as_improver"], float), base)]), np.array(d["I0"]["networks"], float).mean(1)
-    return dict(W=W, N=N, W0=i0[0], N0=i0[1], ids=ids, idle=idle, cost=sum(x["target_steps"] for x in d["gens"]))
+    return dict(W=W, N=N, W0=np.array([worth(x, b) for x, b in zip(w0, base)]), N0=n0.mean(1), who=who, first=I0, lin=lin, ids=ids, idle=idle, cost=sum(x["target_steps"] for x in d["gens"]))
 
 
-def test(d, margin=MARGIN):
+def interval(d):
+    h = stats.t.ppf(0.975, len(d) - 1) * d.std(ddof=1) / np.sqrt(len(d)) if len(d) > 1 else float("nan")
+    return d.mean() - h, d.mean() + h
+
+
+def test(d, group=None, margin=MARGIN):
+    """Over lineages: true for the practice schedules that were drawn. Over groups (lineages of a group share a schedule): also for other schedules."""
     d = np.asarray(d, float)
-    m, h = d.mean(), stats.t.ppf(0.975, len(d) - 1) * d.std(ddof=1) / np.sqrt(len(d))
-    return {"verdict": "SUPPORTED" if m - h > 0 and m >= margin else "UNSUPPORTED" if m + h < margin else "INCONCLUSIVE",
-            "mean": round(m, 5), "low": round(m - h, 5), "high": round(m + h, 5), "wins": int((d > 0).sum()), "units": len(d), "signflip_p": round(flip(d), 4)}
+    m, (lo, hi) = d.mean(), interval(d)
+    out = {"verdict": "SUPPORTED" if lo > 0 and m >= margin else "UNSUPPORTED" if hi < margin else "INCONCLUSIVE", "mean": round(m, 5), "low": round(lo, 5), "high": round(hi, 5), "wins": int((d > 0).sum()), "units": len(d)}
+    if group is not None and len(set(group)) > 1:
+        g = np.array([d[group == x].mean() for x in sorted(set(group))])
+        lo, hi = interval(g)
+        out["over groups"] = {"low": round(lo, 5), "high": round(hi, 5), "wins": int((g > 0).sum()), "units": len(g), "signflip_p": round(flip(g), 4), "holds": bool(lo > 0 and m >= margin)}
+    return out
 
 
-def flip(d, n=20000):
-    r = np.random.default_rng(0).choice([-1, 1], (n, len(d)))
-    return float((np.abs((r * d).mean(1)) >= abs(d.mean()) - 1e-15).mean())
+def flip(g):
+    """All sign changes of whole groups."""
+    r = np.array(list(itertools.product((-1, 1), repeat=len(g))))
+    return float((np.abs((r * g).mean(1)) >= abs(g.mean()) - 1e-15).mean())
 
 
 def report(names, registered=True):
-    recs = [json.load(open(f"{RUNS}/lineages_{n}.json")) for n in names]
+    recs = sorted((json.load(open(f"{RUNS}/lineages_{n}.json")) for n in names), key=lambda r: r["lineages"][0])
     need(all(r[k] == recs[0][k] for r in recs for k in MANIFEST), "files of different experiments")
     lin = sorted(l for r in recs for l in r["lineages"])
     if registered:
         need(lin == list(range(UNITS)) and recs[0]["pool"][0] == BANK and np.shape(recs[0]["R0"]["loss"])[1:] == (4, EACH), f"the registered analysis takes lineages 0-{UNITS - 1} once, on {BANK}, with {EACH} problems each")
+        ro = json.load(open(ROSTER))
+        need(all(recs[0][k] == v for k, v in ro["manifest"].items()) and set(MANIFEST) <= set(ro["manifest"]), "other settings than in the committed roster")
+        for r in recs:
+            for i, l in enumerate(r["lineages"]):
+                x = ro["lineages"][str(l)]
+                need(r["I0"]["who"][i] == x["I0"] and r["R0"]["who"][i] == x["R0"] and same(r["R0"]["problems"][i][0]) == x["problems"], f"lineage {l}: another first editor, recipient or problems than in the roster")
+            p = f"{RUNS}/replay_{r['name']}_0.json"
+            need(os.path.exists(p) and json.load(open(p))["content"] == content({k: r[k] for k in ("R0", "I0")}), f"{r['name']}: the start was not replayed or came out differently")
+        later = [json.load(open(f"{RUNS}/{f}")) for f in os.listdir(RUNS) if f.startswith("replay_") and f[:-5].rsplit("_", 1)[0][7:] in {r["name"] for r in recs} and not f.endswith("_0.json")]
+        need(later and all(all(x["same"].values()) for x in later), "no later generation was replayed, or one came out differently")
     need(len(set(lin)) == len(lin), "a lineage twice")
     parts = [read(r) for r in recs]
     W, N = ({a: np.concatenate([p[k][a] for p in parts]) for a in NEED} for k in ("W", "N"))
     W0, N0, ids = (np.concatenate([p[k] for p in parts]) for k in ("W0", "N0", "ids"))
     need(len(np.unique(ids)) == ids.size, "a problem is used by two lineages")
+    need(len(set(np.concatenate([p["who"].ravel() for p in parts]))) == ids.shape[0] * 4 and len(set(np.concatenate([p["first"] for p in parts]))) == ids.shape[0], "two lineages share a first editor or a recipient")
+    group = np.concatenate([np.full(len(p["lin"]), i) for i, p in enumerate(parts)])
+    need(not registered or len(parts) == GROUPS, "other groups than registered")
+    test_ = lambda x: test(x, group)
     late = lambda x: x[:, 1:].mean(1)
     none = np.concatenate([W0[:, None], W["live"][:, :-1]], 1)                               # what the recipient was worth before the edit
-    c = {"EVOLVED AGAINST FROZEN EDITOR": test(late(W["live"] - W["frozen0"])),
-         "SELF-EDITED AGAINST EQUALLY PRACTISED EDITOR": test(late(W["live"] - W["practised"])),
-         "live edit against no edit": test(late(W["live"] - none)),
-         "I3 against I0 as improver": test(W["live"][:, -1] - W0), "I3 against I0 as researcher (relative loss)": test(1 - N["live"][:, -1] / N0),
-         "live line against a line edited by I0 for ever, last generation": test(W["live"][:, -1] - W["line0"][:, -1]),
-         "live line against a line edited by the searched rule for ever, last generation": test(W["live"][:, -1] - W["lineS"][:, -1]),
-         "live against adamw": test(late(W["live"] - W["adamw"])), "live against searched": test(late(W["live"] - W["searched"])),
-         "evolved against frozen, both with the live editor's memory": test(late(W["live_mem"] - W["frozen0_mem"])),
-         "memory alone, frozen ancestor": test(late(W["frozen0_mem"] - W["frozen0"])), "memory alone, live editor": test(late(W["live_mem"] - W["live"])),
-         "evolved against frozen editor, descendants as researchers": test(late(1 - N["live"] / N["frozen0"]))}
-    a, b, up, use = c["EVOLVED AGAINST FROZEN EDITOR"], c["SELF-EDITED AGAINST EQUALLY PRACTISED EDITOR"], c["I3 against I0 as improver"], c["live line against a line edited by the searched rule for ever, last generation"]
+    c = {"EVOLVED AGAINST FROZEN EDITOR": test_(late(W["live"] - W["frozen0"])),
+         "SELF-EDITED AGAINST EQUALLY PRACTISED EDITOR": test_(late(W["live"] - W["practised"])),
+         "live edit against no edit, generations 2 and 3": test_(late(W["live"] - none)), "live edit against no edit, generation 1": test_(W["live"][:, 0] - none[:, 0]),
+         "I3 against I0 as improver": test_(W["live"][:, -1] - W0), "I3 against I0 as researcher (relative loss)": test_(1 - N["live"][:, -1] / N0),
+         "live line against a line edited by I0 for ever, last generation": test_(W["live"][:, -1] - W["line0"][:, -1]),
+         "live line against a line edited by the searched rule for ever, last generation": test_(W["live"][:, -1] - W["lineS"][:, -1]),
+         "live against adamw": test_(late(W["live"] - W["adamw"])), "live against searched": test_(late(W["live"] - W["searched"])),
+         "evolved against frozen, both with the live editor's memory": test_(late(W["live_mem"] - W["frozen0_mem"])),
+         "memory alone, frozen ancestor": test_(late(W["frozen0_mem"] - W["frozen0"])), "memory alone, live editor": test_(late(W["live_mem"] - W["live"])),
+         "evolved against frozen editor, descendants as researchers": test_(late(1 - N["live"] / N["frozen0"]))}
+    a, b, late_, up, use = c["EVOLVED AGAINST FROZEN EDITOR"], c["SELF-EDITED AGAINST EQUALLY PRACTISED EDITOR"], c["live edit against no edit, generations 2 and 3"], c["I3 against I0 as improver"], c["live line against a line edited by the searched rule for ever, last generation"]
     ok = lambda x: x["verdict"] == "SUPPORTED"
     # the sentence the numbers allow, strongest first; fixed before the first lineage
     say = ("NO RECURSIVE IMPROVEMENT SHOWN: the evolved editor is not shown to be better than its frozen ancestor" if not ok(a) else
            "NO RECURSIVE IMPROVEMENT: the evolved editor is better than its frozen ancestor, but the line as a whole did not become a better improver" if not ok(up) else
+           "GAIN NOT SUSTAINED: I3 is a better improver than I0, but the edits of generations 2 and 3 are not shown to beat no edit" if not late_["low"] > 0 else
            "BETTER EDITOR THROUGH MORE PRACTICE: self-editing is not shown to do more than the same number of ordinary practice steps" if not ok(b) else
            "RECURSIVE IMPROVEMENT, BUT NOT YET A USEFUL WAY TO SPEND THE COMPUTE: a line edited by the best fixed rule is as good" if not ok(use) else
            "RECURSIVE IMPROVEMENT, also against a line edited by the best fixed rule")
+    if registered and say.startswith(("RECURSIVE", "BETTER")):
+        need_ = [a, up, late_] + ([b] if say.startswith("RECURSIVE") else [])
+        say += ". Holds for other practice schedules too (groups as units)" if all(x["over groups"]["low"] > 0 for x in need_) else ". Shown only for the practice schedules drawn here: over groups of lineages the interval includes zero"
     out = {"lineages": len(lin), "problems_per_lineage": ids.shape[1], "pairs where live and frozen editor made the same descendant (count as zero effect)": sum(p["idle"] for p in parts), "target_steps": sum(p["cost"] for p in parts),
            "manifest": {k: recs[0][k] for k in MANIFEST}, "conclusion": say, "claims": c, "worth": {"I0": round(W0.mean(), 4), **{k: W[k].mean(0).round(4).tolist() for k in NEED}},
            "networks": {"I0": round(N0.mean(), 4), **{k: N[k].mean(0).round(4).tolist() for k in NEED}}}
@@ -155,12 +201,15 @@ def damage(d):
         f(x)
         return x
 
+    def frozen_updates(x):                                                                   # R000008/F24: frozen updates of R0 under differing developments
+        x["gens"][2]["applied_all"][A.index("live")] = copy.deepcopy(x["gens"][2]["applied_all"][A.index("frozen0")])
+
     def alias(x):                                                                            # the review's counterexample: the same edited recipients, the old losses
         for g in (1, 2):
             for k in ("developed", "applied", "applied_all"):
                 x["gens"][g][k][A.index("live")] = copy.deepcopy(x["gens"][g][k][A.index("frozen0")])
     i = {a: A.index(a) for a in A}
-    cases = {"recipients of the frozen editor under the losses of the live one": alias,
+    cases = {"updates of the frozen editor under the recipients of the live one": frozen_updates, "recipients of the frozen editor under the losses of the live one": alias,
              "same descendant, other losses": lambda x: x["gens"][1]["who"].__setitem__(i["live"], x["gens"][1]["who"][i["frozen0"]]),
              "same updates, other descendant": lambda x: x["gens"][1]["edit_all"].__setitem__(i["live"], x["gens"][1]["edit_all"][i["frozen0"]]),
              "renamed editor differs": lambda x: x["gens"][1]["as_improver"][i["renamed0"]][0].__setitem__(0, 9.0),

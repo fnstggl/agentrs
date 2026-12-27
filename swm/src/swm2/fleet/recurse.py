@@ -56,7 +56,7 @@ class Pupils:
         graph = theta.requires_grad
         deep = self.is_deep(*k) if deep is None else deep
         if deep:
-            again, F.FAST["again"] = F.FAST["again"], graph                                  # several graphs are alive at once: keep only the states between chunks
+            again = F.FAST["again"]
             try:
                 return self._improving(who, k, graph)
             finally:
@@ -80,6 +80,7 @@ class Pupils:
         out, _, _ = edit(who, p, w.sub_steps, w.edit_J, graph)
         with torch.no_grad():
             q0 = p.value(p.start, "after", B=w.judge_B)
+        F.FAST["again"] = F.FAST["again"] or graph                                           # several graphs are alive at once from here on: keep only the states between chunks (value() resets it)
         with torch.set_grad_enabled(graph):
             r = F.outcome(p.value(out, "after", B=w.judge_B) / q0).reshape(self.G, -1).mean(1)
             if p.path:
@@ -136,14 +137,15 @@ def course(who, tr, T, state=None, stop=None, after=None):
 
 
 @torch.no_grad()
-def evaluate(who, pool, streams, family, sets=4, B=64, J=0, keep=0.25, name="evaluator", seen=None, raw=False):
+def evaluate(who, pool, streams, family, sets=4, B=64, J=0, keep=0.25, name="evaluator", seen=None, raw=False, grid=None):
     """Independent loss relative to the start [R, sets] on fixed problems named by (name, stream, set); everybody gets T + 16 steps in all.
+    ``grid``: [(layers, T)], one set for each; otherwise depth and length of a set are drawn from the family by (name, set).
     ``raw``: every single problem [R, sets, B] and which problem it was, so that a verifier can rebuild and cluster everything."""
     out, ids, fast = [], [], F.FAST["on"]
     F.FAST["on"] = False                                                                     # judged on the reference path, in whatever batch size
     try:
-        for i in range(sets):
-            t = F.Targets(pool, [(name, s, i) for s in streams], (name, i), B, family, keep)
+        for i in range(len(grid) if grid else sets):
+            t = F.Targets(pool, [(name, s, i) for s in streams], (name, i), B, family, keep, dict(F.FAMILY[family], layers=grid[i][:1], T=grid[i][1:]) if grid else None)
             out.append(F.research(who, t, J, graph=False, seen=seen).reshape(len(streams), -1))
             ids.append(t.ix.reshape(len(streams), -1))
     finally:
