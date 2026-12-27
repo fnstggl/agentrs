@@ -16,6 +16,7 @@ python lineages.py run NAME FAMILY FIRST_LINEAGE PREPARED ROW_LR DEEP M GENERATI
 python lineages.py roster FAMILY PREPARED ROW_LR DEEP M GENERATIONS      before the first lineage: settings, first editors, recipients and problems of lineages 0-47, to be committed;
                                                 the runner refuses anything else on the bank of the lineages, and so does the reader
 python lineages.py replay NAME GENERATION..     does the start (0) or a generation again from the stored weights and compares every number and fingerprint;
+                                                everything it starts from is compared with the record before anything is judged;
                                                 the registered reading needs all of 0 1 2 3 for every file"""
 import hashlib
 import json
@@ -260,6 +261,23 @@ def checkpoint(keep, x):
     return S
 
 
+class Attempt:
+    """Receipt of one try at one generation, by a run or a replay: written before its first update, closed whatever happens, never overwritten (R000011/F34). A try that was killed stays
+    open; the reader charges it in full."""
+
+    def __init__(self, kind, name, g, lineages):
+        self.x = {"kind": kind, "name": name, "generation": g, "lineages": lineages, "attempt": os.urandom(6).hex(), "begun": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "finished": False, "updates_made": None}
+        self.file, self.made = "attempt_{kind}_{name}_{generation}_{attempt}".format(**self.x), F.MADE[0]
+        RD.save(self.file, self.x)
+
+    def __enter__(self):
+        return self.x
+
+    def __exit__(self, kind, *_):
+        self.x.update(finished=kind is None, updates_made=F.MADE[0] - self.made, ended=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+        RD.save(self.file, self.x)
+
+
 def main(name, gens, *a):
     keep, x = f"lineages_{name}", None
     p = f"{RD.RUNS}/{keep}.json"
@@ -275,17 +293,45 @@ def main(name, gens, *a):
         allowed(X, gens)
         held(name, x) if x else None
     if x is None:
-        token = reserve(name, X.about["lineages"]) if registered else "development"
-        x = {"name": name, "generations": gens, "token": token, **X.about, **X.zero(), "gens": [], "complete": False}
-        S = {"cur": X.I0.clone(), "line0": X.I0.clone(), "lineS": X.I0.clone(), "mem": None}
-        RD.keep(f"{keep}_0", {"S": {k: v.cpu() for k, v in S.items() if v is not None}})
-        RD.save(keep, x)
+        x = {"name": name, "generations": gens, "token": reserve(name, X.about["lineages"]) if registered else "development", **X.about, "attempts": [], "gens": [], "complete": False}
+        RD.save(keep, x)                                                                     # from here on this run holds its lineages, also if the start is interrupted
+    if "R0" not in x:
+        with Attempt("run", name, 0, x["lineages"]) as t:
+            x.update(X.zero())
+            RD.keep(f"{keep}_0", {"S": {k: X.I0.cpu() for k in ("cur", "line0", "lineS")}})
+            x["attempts"].append(t["attempt"])
+            RD.save(keep, x)
     for g in range(len(x["gens"]) + 1, gens + 1):
-        rec, S, D = X.generation(g, checkpoint(keep, x))
-        x["gens"].append(dict(rec, wall_s=round(time.time() - X.t0)))
-        RD.keep(f"{keep}_{g}", {"S": {k: v.cpu() for k, v in S.items()}, "D": D.cpu()})
-        RD.save(keep, dict(x, complete=g == gens))
+        S = checkpoint(keep, x)
+        with Attempt("run", name, g, x["lineages"]) as t:
+            rec, S, D = X.generation(g, S)
+            x["gens"].append(dict(rec, wall_s=round(time.time() - X.t0)))
+            x["attempts"].append(t["attempt"])
+            RD.keep(f"{keep}_{g}", {"S": {k: v.cpu() for k, v in S.items()}, "D": D.cpu()})
+            RD.save(keep, dict(x, complete=g == gens))
         print(name, "generation", g, "stored", round(time.time() - X.t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 1), "GB", flush=True)
+
+
+def rebuilt(x):
+    return Experiment(x["family"], x["lineages"][0], x["prepared"], x["lr"], x["deep"], x["M"], x["pool"][0])
+
+
+def preflight(X, x, name, gens):
+    """All of a replay's inputs against the record, before anything is computed (R000011/F32): only generations that are recorded, the same settings and source, for registered runs the
+    roster and the reservation, the same first editors, recipients and problems, and for every generation asked for the stored parents the record speaks of. -> parents by generation"""
+    if not gens or len(set(gens)) != len(gens) or not set(gens) <= set(range(len(x["gens"]) + 1)) or "R0" not in x:
+        raise SystemExit(f"{name}: recorded are the start and {len(x['gens'])} generations; only these can be replayed, each once per call")
+    other = [k for k, v in json.loads(json.dumps(X.about)).items() if x.get(k) != v]
+    if other:
+        raise SystemExit(f"{name} was made under other settings: {other}")
+    if x["pool"][0] == "bank_lineage":
+        allowed(X, x["generations"])
+        held(name, x)
+    if prints(X.I0) != x["I0"]["who"] or np.reshape(prints(X.imp.r), (LIN, 4)).tolist() != x["R0"]["who"]:
+        raise SystemExit(f"{name}: other first editors or recipients than in the record")
+    if any(BK.same(p) != BK.same(X.bank.plan[l]) for l, r in zip(x["lineages"], x["R0"]["problems"]) for p in r):
+        raise SystemExit(f"{name}: other problems than in the record")
+    return {g: checkpoint(f"lineages_{name}", dict(x, gens=x["gens"][:g - 1])) for g in gens if g}
 
 
 def replay(name, *gens):
@@ -294,22 +340,16 @@ def replay(name, *gens):
     x = json.load(open(f"{RD.RUNS}/lineages_{name}.json"))
     if len(x["lineages"]) != LIN:                                                            # a trial
         MR, LIN, ROWS, F.FAST["again"] = x["MR"], len(x["lineages"]), 5 * len(x["lineages"]), True
-    if x["pool"][0] == "bank_lineage":
-        held(name, x)                                                                        # a replay is of a run that exists; it takes nothing new
-    X = Experiment(x["family"], x["lineages"][0], x["prepared"], x["lr"], x["deep"], x["M"], x["pool"][0])
+    X = rebuilt(x)
+    S = preflight(X, x, name, gens)
     for g in gens:
-        made0 = F.MADE[0]
-        if g == 0:
-            rec, was = json.loads(json.dumps(X.zero())), {k: x[k] for k in ("updates_start", "R0", "I0")}
-        else:
-            S = {"mem": None, **{k: v.cuda() for k, v in RD.load(f"lineages_{name}_{g - 1}")["S"].items()}}
-            rec, was = json.loads(json.dumps(X.generation(g, S)[0])), x["gens"][g - 1]
-        was = {k: v for k, v in was.items() if k != "wall_s"}
-        out = {k: v == was.get(k) for k, v in rec.items()}
-        out["nothing else in the record"] = set(was) == set(rec)
-        out["same source"] = X.about["source"] == x["source"]
+        with Attempt("replay", name, g, x["lineages"]) as t:
+            rec = json.loads(json.dumps(X.generation(g, S.pop(g))[0] if g else X.zero()))
+            was = {k: v for k, v in x["gens"][g - 1].items() if k != "wall_s"} if g else {k: x[k] for k in ("updates_start", "R0", "I0")}
+            out = {k: v == was.get(k) for k, v in rec.items()}
+            out["nothing else in the record"] = set(was) == set(rec)
+            t.update(source=X.about["source"], parent="start" if g < 2 else content(parent(x["gens"][g - 2])), same=out, content=content(rec))
         print(name, "generation", g, "again:", all(out.values()), [k for k, v in out.items() if not v], flush=True)
-        RD.save(f"replay_{name}_{g}", {"name": name, "generation": g, "lineages": x["lineages"], "source": X.about["source"], "parent": "start" if g < 2 else content(parent(x["gens"][g - 2])), "same": out, "content": content(rec), "updates_made": F.MADE[0] - made0})
 
 
 if __name__ == "__main__":

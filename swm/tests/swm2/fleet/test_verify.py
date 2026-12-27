@@ -67,10 +67,16 @@ def put(tmp_path, monkeypatch):
             for g in range(4):
                 x = json.loads(json.dumps({k: d[k] for k in ("updates_start", "R0", "I0")} if g == 0 else {k: v for k, v in d["gens"][g - 1].items() if k != "wall_s"}))
                 up = "start" if g < 2 else V.content({k: d["gens"][g - 2][k] for k in ("who", "memory_out")})
-                json.dump(dict(name=f"t{i}", generation=g, lineages=d["lineages"], source=d["source"], parent=up, same={k: True for k in x}, content=V.content(x), updates_made=7), open(tmp_path / f"replay_t{i}_{g}.json", "w"))
+                u = d["updates_start"]["made"] if g == 0 else x["updates_made"]
+                f.receipt("run", i, g, "a", lineages=d["lineages"], finished=True, updates_made=u)
+                f.receipt("replay", i, g, "r", lineages=d["lineages"], finished=True, updates_made=u, source=d["source"], parent=up, same={k: True for k in x}, content=V.content(x))
+            d["attempts"] = ["a"] * 4
             json.dump(after(i, copy.deepcopy(d)), open(tmp_path / f"lineages_t{i}.json", "w"))
         return [f"t{i}" for i in range(n)]
-    f.path = tmp_path
+
+    def receipt(kind, i, g, attempt, **kw):
+        json.dump(dict(kind=kind, name=f"t{i}", generation=g, attempt=attempt, **kw), open(tmp_path / f"attempt_{kind}_t{i}_{g}_{attempt}.json", "w"))
+    f.path, f.receipt = tmp_path, receipt
     return f
 
 
@@ -136,11 +142,11 @@ def test_only_the_registered_set_gets_a_verdict(put, what):
     names = put(after=after)
     names = [names[0]] * 6 if what == "one file six times" else names[:5] if what == "a file missing" else names
     if what == "start not replayed":
-        os.remove(put.path / "replay_t4_0.json")
+        os.remove(put.path / "attempt_replay_t4_0_r.json")
     if what == "later generation came out differently":
-        x = json.load(open(put.path / "replay_t3_3.json"))
+        x = json.load(open(put.path / "attempt_replay_t3_3_r.json"))
         x["same"]["who"] = False
-        json.dump(x, open(put.path / "replay_t3_3.json", "w"))
+        json.dump(x, open(put.path / "attempt_replay_t3_3_r.json", "w"))
     with pytest.raises(V.Refused):
         V.report(names)
 
@@ -187,15 +193,47 @@ def test_losses_changed_after_the_replay_are_refused_and_the_clean_null_is_not(p
 @pytest.mark.parametrize("g", [0, 1, 2, 3])
 @pytest.mark.parametrize("how", ["missing", "of another file", "other source", "other parent", "fields left out"])
 def test_every_generation_needs_its_own_complete_replay(put, g, how):
-    names, p = put(), put.path / f"replay_t2_{g}.json"
+    names, p = put(), put.path / f"attempt_replay_t2_{g}_r.json"
     x = json.load(open(p))
     if how == "missing":
         os.remove(p)
     else:
-        y = json.load(open(put.path / f"replay_t3_{g}.json"))
+        y = json.load(open(put.path / f"attempt_replay_t3_{g}_r.json"))
         x = y if how == "of another file" else dict(x, **{"other source": {"source": "z"}, "other parent": {"parent": "z"}, "fields left out": {"same": {"who": True}}}[how])
         json.dump(x, open(p, "w"))
-    with pytest.raises(V.Refused, match="replay|came out"):
+    with pytest.raises(V.Refused, match="replay|came out|receipt"):
+        V.report(names)
+
+
+@pytest.mark.parametrize("share", [0, 0.5])
+@pytest.mark.parametrize("g", [0, 3])
+def test_a_replay_whose_updates_are_left_out_is_refused(put, g, share):
+    """R000011/F34: parent, content and comparison all agree, only the count of the replay is smaller."""
+    names, p = put(), put.path / f"attempt_replay_t2_{g}_r.json"
+    x = json.load(open(p))
+    json.dump(dict(x, updates_made=int(x["updates_made"] * share)), open(p, "w"))
+    with pytest.raises(V.Refused, match="add up"):
+        V.report(names)
+
+
+def test_every_try_is_charged_once(put):
+    names = put(evolved=0.02, grow=0.01)
+    one, x = V.report(names), json.load(open(put.path / "attempt_replay_t2_2_r.json"))
+    u, bill = x["updates_made"], one["updates"]["research"]
+    x = {k: v for k, v in x.items() if k not in ("kind", "name", "generation", "attempt")}
+    put.receipt("replay", 2, 2, "s", **x)                                                    # a second valid replay costs as much again and is no further evidence
+    two = V.report(names)
+    assert two["updates"]["research"]["replays"] == bill["replays"] + u and two["claims"] == one["claims"] and two["conclusion"] == one["conclusion"]
+    put.receipt("run", 2, 2, "b", lineages=x["lineages"], finished=False, updates_made=None)     # killed: in full
+    put.receipt("run", 2, 3, "c", lineages=x["lineages"], finished=False, updates_made=11)       # stopped after 11 updates
+    r = V.report(names)["updates"]["research"]
+    assert r["interrupted tries"] == u + 11 and r["total"] == bill["total"] + 2 * u + 11
+    put.receipt("run", 2, 2, "d", lineages=x["lineages"], finished=True, updates_made=u)         # finished twice, one of the two stored: a choice
+    with pytest.raises(V.Refused, match="exactly one stored try"):
+        V.report(names)
+    os.remove(put.path / "attempt_run_t2_2_d.json")
+    put.receipt("replay", 2, 2, "e", **dict(x, same={**x["same"], "who": False}))                # not outvoted by the two that agreed
+    with pytest.raises(V.Refused, match="came out differently"):
         V.report(names)
 
 
@@ -221,7 +259,7 @@ def test_the_bill_counts_what_each_arm_needed(put):
     b, n = r["per lineage and arm"], 48 * len(ARMS)
     assert b["live"] == {"deployment": 600, "to make": 1600} and b["lineS"]["to make"] == 1000 + 600 + 100 and b["practised"]["deployment"] == 600 + 200
     q = r["research"]
-    assert q["generations, all arms, with judging"] == n * (600 + 3 * (5000 + Q * Q)) and q["replays"] == 6 * 4 * 7 and q["total"] == sum(v for k, v in q.items() if k != "total")
+    assert q["generations, all arms, with judging"] == n * (600 + 3 * (5000 + Q * Q)) and q["replays"] == q["start"] + q["generations, all arms, with judging"] and q["interrupted tries"] == 0 and q["total"] == sum(v for k, v in q.items() if k != "total")
 
 
 @pytest.mark.parametrize("what", ["all arms halved", "judging left out", "start left out"])

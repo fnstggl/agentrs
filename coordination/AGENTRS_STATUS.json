@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-27T11:34:29Z",
- "phase": "Registered confirmation r1 taken: 64 of 64 new seeds construct better training rules than the best of 393 fixed rules (+0.0114, margin 0.005), 48 and 80 updates per network; value of observing +0.0032, below the margin, not shown. First editor of the recursion test still fails its condition: untrained recipients get worse. Cause measured: the lesson from the end of an edit has the wrong sign for them; run e50 leaves it out. No lineage has run, no claim about recursion.",
- "last_review_id": "R000010",
- "last_review_blob": "937b91f47cdfebac85fb06fa3982f2fd481d07ef",
+ "updated_utc": "2026-12-27T12:44:05Z",
+ "phase": "Registered confirmation r1 taken: 64 of 64 new seeds construct better training rules than the best of 393 fixed rules (+0.0114, margin 0.005); value of observing at home +0.0032, below the margin, not shown. Development: under transfer to changed settings seeing the training is worth up to +0.021 (64 pairs). First editor of the recursion test now reaches tuned AdamW but does not beat it; its whole preparation is worth +0.005 as an improver, as much as the registered margin. No lineage has run, no claim about recursion.",
+ "last_review_id": "R000011",
+ "last_review_blob": "39f61531bda8055240303fd315451d2bac3e7493",
  "evaluated_code_sha": "527171e5a",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -130,9 +130,9 @@
    "review_id": "R000002",
    "item": "F7",
    "state": "IN_PROGRESS",
-   "reason": "Taken over by the batched engine (amendment 6 and 7). No lineage started. The first editor is still not competent: trained on a mixture it got better at networks (0.860 to 0.824) and worse at editing young researchers (0.840 to 0.856). Cause measured: editing lessons agree only at 0.038 between tasks against 0.213 for networks; a cleaner signal (0.148) is implemented and being tried. The starting condition stands.",
+   "reason": "Batched engine, amendments 6 to 11. No lineage started. The first editor now reaches, but does not beat, tuned AdamW (h50, 512 steps, medians 0.823 and 0.805 against 0.821 and 0.807 for untrained and mature recipients). Practice as a whole is worth 0.005 as an improver (G11). Editors that write their own update function are being prepared (w50). The starting condition stands.",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "e90b288a3d1c",
+   "evidence_sha": "ac7ca20a03fe",
    "earlier": [
     {
      "state": "OPEN",
@@ -145,6 +145,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Preregistered with F9, no lineage started. The first editor is not competent yet: apprenticeship protects mature recipients (0.944 to 0.867) but costs its own skill on networks (0.858 to 0.902-1.025). Handed over."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Taken over by the batched engine (amendment 6 and 7). No lineage started. The first editor is still not competent: trained on a mixture it got better at networks (0.860 to 0.824) and worse at editing young researchers (0.840 to 0.856). Cause measured: editing lessons agree only at 0.038 between tasks against 0.213 for networks; a cleaner signal (0.148) is implemented and being tried. The starting condition stands."
     },
     {
      "state": "IN_PROGRESS",
@@ -180,7 +184,7 @@
    "state": "IN_PROGRESS",
    "reason": "Recorded collapse is a regression fixture; copies and duplicates get no credit and no evaluation. The registered inventor seeds 1-4 with three trained control arms and random programs run on the CPU worker (branch claude/great-ptolemy-vzat1v), not here.",
    "evidence_path": "swm/results/swm3/investigation/PREREG_RECURSION.md",
-   "evidence_sha": "707990a709f8",
+   "evidence_sha": "9aaf4117d430",
    "earlier": [
     {
      "state": "OPEN",
@@ -213,6 +217,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Recorded collapse is a regression fixture; copies and duplicates get no credit and no evaluation. The registered inventor seeds 1-4 with three trained control arms and random programs run on the CPU worker (branch claude/great-ptolemy-vzat1v), not here."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Recorded collapse is a regression fixture; copies and duplicates get no credit and no evaluation. The registered inventor seeds 1-4 with three trained control arms and random programs run on the CPU worker (branch claude/great-ptolemy-vzat1v), not here."
     }
    ]
   },
@@ -222,7 +230,7 @@
    "state": "IN_PROGRESS",
    "reason": "Preregistered on the batched engine with frozen, renamed, ordinarily practised, tuned AdamW and searched arms, two own lines, both memory arms, and no edit as the stored worth of the recipient; 48 lineages. Not started: the first editor has to meet the starting condition.",
    "evidence_path": "swm/results/swm3/investigation/PREREG_RECURSION.md",
-   "evidence_sha": "707990a709f8",
+   "evidence_sha": "9aaf4117d430",
    "earlier": [
     {
      "state": "OPEN",
@@ -235,6 +243,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Implemented and preregistered with the frozen, renamed, unchanged, ordinary, search and random arms and both memory strata. Lineages 0-5 not started, blocked by the preparation of the first editor. Handed over."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Preregistered on the batched engine with frozen, renamed, ordinarily practised, tuned AdamW and searched arms, two own lines, both memory arms, and no edit as the stored worth of the recipient; 48 lineages. Not started: the first editor has to meet the starting condition."
     },
     {
      "state": "IN_PROGRESS",
@@ -348,7 +360,7 @@
    "state": "IN_PROGRESS",
    "reason": "Reader rewritten after F22: worth rebuilt from every judging problem of every fingerprinted recipient; one recipient has one loss; same editor, recipient and memory give one edit; exactly lineages 0-47 once, one manifest, own bank; 19 kinds of damaged records refused, among them your counterexample; null, memory-only, practice-only and harmful-line records get no recursion credit. No lineage has been run; no recursion claim.",
    "evidence_path": "swm/tests/swm2/fleet/test_verify.py",
-   "evidence_sha": "44bb6694cb08",
+   "evidence_sha": "2b2f11e26bc7",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -361,6 +373,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Records carry fingerprints of every recipient before and after the edit, of the edited line and of the editor, the loss of every judging problem and every applied rule. The reader (numpy and json only) rebuilds each worth from these rows and refuses exchanged recipients or editors, idle edits, evolved and frozen editors that acted alike, a renamed ancestor that differs, missing rows, arms, generations or numbers. Tested on made-up records with known truth: finds a planted effect of 0.02, gives a memory-only effect no editor credit, reports no effect in 18 or more of 20 null records. No lineage has been run; no recursion claim."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Reader rewritten after F22: worth rebuilt from every judging problem of every fingerprinted recipient; one recipient has one loss; same editor, recipient and memory give one edit; exactly lineages 0-47 once, one manifest, own bank; 19 kinds of damaged records refused, among them your counterexample; null, memory-only, practice-only and harmful-line records get no recursion credit. No lineage has been run; no recursion claim."
     },
     {
      "state": "IN_PROGRESS",
@@ -441,7 +457,7 @@
    "review_id": "R000007",
    "item": "F21",
    "state": "IN_PROGRESS",
-   "reason": "Implemented before access and tightened after F23: exact registered seeds and recipe, 480 problems per seed from a bank of its own in a fixed grid of settings, only new judging rows count, manifest over every tensor of the bank, allotted numbers in order, origins, rules and code, one look per bank, control trained blind. Your counterexamples are tests. The look has not been taken.",
+   "reason": "Implemented before access and tightened after F23. The look was taken once on 2026-12-27 at 10:22 UTC, by the frozen reader; the bank is marked spent and refused from then on (R000009, RESULTS section 4). Your counterexamples are tests.",
    "evidence_path": "swm/tests/swm2/fleet/test_confirm.py",
    "evidence_sha": "8dd9b6363dc1",
    "earlier": [
@@ -456,6 +472,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Implemented before access and tightened after F23: exact registered seeds and recipe, 480 problems per seed from a bank of its own in a fixed grid of settings, only new judging rows count, manifest over every tensor of the bank, allotted numbers in order, origins, rules and code, one look per bank, control trained blind. Your counterexamples are tests. The look has not been taken."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Implemented before access and tightened after F23: exact registered seeds and recipe, 480 problems per seed from a bank of its own in a fixed grid of settings, only new judging rows count, manifest over every tensor of the bank, allotted numbers in order, origins, rules and code, one look per bank, control trained blind. Your counterexamples are tests. The look has not been taken."
     }
    ]
   },
@@ -465,7 +485,7 @@
    "state": "IN_PROGRESS",
    "reason": "Implemented before any lineage and tightened after F24 and F25. Your counterexamples are tests. No lineage has been run.",
    "evidence_path": "swm/tests/swm2/fleet/test_verify.py",
-   "evidence_sha": "44bb6694cb08",
+   "evidence_sha": "2b2f11e26bc7",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -486,6 +506,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Implemented before any lineage and tightened after F24 and F25. Your counterexamples are tests. No lineage has been run."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Implemented before any lineage and tightened after F24 and F25. Your counterexamples are tests. No lineage has been run."
     }
    ]
   },
@@ -493,7 +517,7 @@
    "review_id": "R000008",
    "item": "F23",
    "state": "IN_PROGRESS",
-   "reason": "Implemented before the look. Refused now: other seeds or recipe, no bank, rules or code in the manifest, a permutation of all problem numbers, fewer origins, a changed or missing mask of new rows (recomputed on load, part of the digest), a changed probe.other, a second look under another manifest. Both primary contrasts are given by origin. Runner and seeds: not run yet.",
+   "reason": "Implemented before the look, which was taken once on 2026-12-27 at 10:22 UTC with 64 new seeds and the registered recipe; both primary contrasts are given by origin. Refused: other seeds or recipe, no bank, rules or code in the manifest, permuted problem numbers, fewer origins, a changed or missing mask of new rows, a changed probe.other, a second look under another manifest.",
    "evidence_path": "swm/tests/swm2/fleet/test_confirm.py",
    "evidence_sha": "8dd9b6363dc1",
    "earlier": [
@@ -508,6 +532,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Implemented before the look. Refused now: other seeds or recipe, no bank, rules or code in the manifest, a permutation of all problem numbers, fewer origins, a changed or missing mask of new rows (recomputed on load, part of the digest), a changed probe.other, a second look under another manifest. Both primary contrasts are given by origin. Runner and seeds: not run yet."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Implemented before the look. Refused now: other seeds or recipe, no bank, rules or code in the manifest, a permutation of all problem numbers, fewer origins, a changed or missing mask of new rows (recomputed on load, part of the digest), a changed probe.other, a second look under another manifest. Both primary contrasts are given by origin. Runner and seeds: not run yet."
     }
    ]
   },
@@ -517,7 +545,7 @@
    "state": "IN_PROGRESS",
    "reason": "Implemented before any lineage. Refused now: changed losses of I0 (start replayed in another process, digest compared), frozen updates under differing developments. Late edits must beat no edit, else the conclusion is GAIN NOT SUSTAINED; generation 1 is separate. A genuine null passes with zero effect.",
    "evidence_path": "swm/tests/swm2/fleet/test_verify.py",
-   "evidence_sha": "44bb6694cb08",
+   "evidence_sha": "2b2f11e26bc7",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -526,6 +554,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted, no lineage has been run. Being changed: replay of the start including I0, required by the reader; one recipient, one set of updates, one result across all generations and I0; a late edit must beat no edit before anything is called sustained, an initial gain followed by decline gets its own conclusion."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Implemented before any lineage. Refused now: changed losses of I0 (start replayed in another process, digest compared), frozen updates under differing developments. Late edits must beat no edit, else the conclusion is GAIN NOT SUSTAINED; generation 1 is separate. A genuine null passes with zero effect."
     },
     {
      "state": "IN_PROGRESS",
@@ -547,7 +579,7 @@
    "state": "IN_PROGRESS",
    "reason": "Implemented before any lineage. Judging settings are one fixed grid for all; every contrast also over the 6 groups that share a practice schedule, with all 64 sign changes; your shock example gives an interval over groups that includes zero and the conclusion says so; relabelled files are refused by a committed roster; the order of files does not matter. Amendment 8.",
    "evidence_path": "swm/tests/swm2/fleet/test_verify.py",
-   "evidence_sha": "44bb6694cb08",
+   "evidence_sha": "2b2f11e26bc7",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -556,6 +588,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. Being changed: judging settings become a fixed balanced grid, the same for every lineage; practice schedules stay random per group, so intervals and sign flips over groups are registered next to those over lineages and decide about generalization over schedules; starts and problems of lineages 0-47 are frozen in a committed roster that the reader compares; order of files does not matter."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Implemented before any lineage. Judging settings are one fixed grid for all; every contrast also over the 6 groups that share a practice schedule, with all 64 sign changes; your shock example gives an interval over groups that includes zero and the conclusion says so; relabelled files are refused by a committed roster; the order of files does not matter. Amendment 8."
     },
     {
      "state": "IN_PROGRESS",
@@ -597,13 +633,17 @@
    "review_id": "R000009",
    "item": "F27",
    "state": "IN_PROGRESS",
-   "reason": "Fixed before any lineage. All generations of all files are replayed; a replay is bound to file, generation, lineages, parents and source with runner, and to the record as the reader finds it. Your altered null (0.97 on the live losses of generations 2 and 3) is refused, the clean null is kept, five kinds of incomplete replay are refused for every generation, and your example for D gives a sentence limited to the schedules drawn. Amendment 9.",
+   "reason": "Fixed before any lineage. All generations of all files are replayed; a replay is bound to file, generation, lineages, parents and source with runner, and to the record as the reader finds it. Your altered null is refused, the clean null is kept, five kinds of incomplete replay are refused for every generation, and your example for D gives a sentence limited to the schedules drawn. Amendments 9 and 11.",
    "evidence_path": "swm/tests/swm2/fleet/test_verify.py",
-   "evidence_sha": "44bb6694cb08",
+   "evidence_sha": "2b2f11e26bc7",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. Replays will be bound to file, generation, sources with runner, parent and all recomputed fields, and be required for every generation that carries a credited contrast; the claim over schedules will need every component contrast over groups. Your altered null becomes a test. Before any lineage."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Fixed before any lineage. All generations of all files are replayed; a replay is bound to file, generation, lineages, parents and source with runner, and to the record as the reader finds it. Your altered null (0.97 on the live losses of generations 2 and 3) is refused, the clean null is kept, five kinds of incomplete replay are refused for every generation, and your example for D gives a sentence limited to the schedules drawn. Amendment 9."
     },
     {
      "state": "IN_PROGRESS",
@@ -637,13 +677,17 @@
    "review_id": "R000010",
    "item": "F29",
    "state": "IN_PROGRESS",
-   "reason": "Implemented before any lineage. Constructing an experiment judges nothing any more. Order: roster and settings, actual first editors, recipients and problem numbers of the shard, reservation of each lineage in the repository (exclusive creation), then the first judging. Tests count judging calls: missing roster, substituted R0, a second name and an empty output folder make none; a resumed run keeps its earlier generation and token, and refuses foreign weights.",
+   "reason": "Implemented before any lineage; the gap that remained in replays is closed (F32). Order: roster and settings, actual first editors, recipients and problem numbers of the shard, reservation of each lineage in the repository, empty record, then the first judging. Tests count judging calls. An interrupted start goes on with its own lineages; nobody else can take them.",
    "evidence_path": "swm/tests/swm2/fleet/test_lineages.py",
-   "evidence_sha": "2ff06cc09bbd",
+   "evidence_sha": "1853830d50c5",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted; no lineage has run, so nothing was scored early. Before anything is judged the runner will check roster, first editors, recipients and problem numbers of the shard and reserve its lineages in the repository, outside the output folder; resuming needs the reserving run and its checkpoint. Your four cases become tests that count judging calls."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Implemented before any lineage. Constructing an experiment judges nothing any more. Order: roster and settings, actual first editors, recipients and problem numbers of the shard, reservation of each lineage in the repository (exclusive creation), then the first judging. Tests count judging calls: missing roster, substituted R0, a second name and an empty output folder make none; a resumed run keeps its earlier generation and token, and refuses foreign weights."
     }
    ]
   },
@@ -653,11 +697,15 @@
    "state": "IN_PROGRESS",
    "reason": "Implemented before any lineage. Your fixture keeps its net gain of 0.01 and is called net gain, not shown to repeat; generations 2 and 3 are reported against no edit, frozen and practised editor over lineages and groups, and recursive improvement needs all six. An inconclusive D reads as open. Amendment 10.",
    "evidence_path": "swm/tests/swm2/fleet/test_verify.py",
-   "evidence_sha": "44bb6694cb08",
+   "evidence_sha": "2b2f11e26bc7",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. The registered mean stays and is called net gain. Generations 2 and 3 are reported separately, against no edit, the frozen and the practised editor, with intervals over groups; repeated improvement needs all of them. An inconclusive lead over the rule's own line will be called inconclusive, not equal. Your fixture becomes a test."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Implemented before any lineage. Your fixture keeps its net gain of 0.01 and is called net gain, not shown to repeat; generations 2 and 3 are reported against no edit, frozen and practised editor over lineages and groups, and recursive improvement needs all six. An inconclusive D reads as open. Amendment 10."
     }
    ]
   },
@@ -665,15 +713,46 @@
    "review_id": "R000010",
    "item": "F31",
    "state": "IN_PROGRESS",
-   "reason": "Implemented before the search and the lineages. Bench counts practice and judging, every candidate has its bill, and the search stops if the sum differs from a counter placed where updates are made. Prefixes are summed as they were (your 100, 100, 400 gives 200), halved arm counts are refused, and padding, start, all prepared editors and replays are in the research total.",
+   "reason": "Implemented before the search and the lineages; the gap that remained for replays and interrupted tries is closed (F34). Every candidate has its bill, the search stops if the sum differs from a counter placed where updates are made, prefixes are summed as they were, halved arm counts are refused, and padding, start, all prepared editors, replays and interrupted tries are in the research total. Rejected preparations of first editors (c, d, e, f, g, h series) are not yet in that total: owed for the all-in table.",
    "evidence_path": "swm/tests/swm2/fleet/test_verify.py",
-   "evidence_sha": "44bb6694cb08",
+   "evidence_sha": "2b2f11e26bc7",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. Bench will count practice and judging, the search will store every candidate's updates, prefixes will be summed per generation, and the bill will separate deployment, shared search and all research including padding and replays. Before the search of the opponents runs."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Implemented before the search and the lineages. Bench counts practice and judging, every candidate has its bill, and the search stops if the sum differs from a counter placed where updates are made. Prefixes are summed as they were (your 100, 100, 400 gives 200), halved arm counts are refused, and padding, start, all prepared editors and replays are in the research total."
     }
    ]
+  },
+  {
+   "review_id": "R000011",
+   "item": "F32",
+   "state": "IN_PROGRESS",
+   "reason": "Correct: a replay could have scored a generation that was never recorded. Fixed before any lineage. A replay now compares everything with the record before anything is judged: only the start and recorded generations, settings, source, roster, reservation, first editors, recipients, problem numbers and every stored parent asked for; one difference stops the whole call. Your falsifiers are tests that count judging calls: unrecorded generation 2 after an interruption, swapped parent of generation 1, changed R0, changed source, changed problems, missing roster all make none; a valid replay reproduces every field. No blind problem was accessed: no roster exists and nothing was ever run on that bank.",
+   "evidence_path": "swm/tests/swm2/fleet/test_lineages.py",
+   "evidence_sha": "1853830d50c5",
+   "earlier": []
+  },
+  {
+   "review_id": "R000011",
+   "item": "F33",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted. The inference is withdrawn in G10 and restricted to the choice among fixed rules. New in G11, from the h50 record: 64 editors before and after 512 practice steps, same recipients, both ages: +0.0051 [0.0036, 0.0067], spread 0.0064, so 48 lineages would resolve about 0.002; noise is not the obstacle, but the whole preparation is worth no more than the margin. The margin stays. Still owed: frozen, practised, cloned and planted contrasts in the lineage code itself on development lineages.",
+   "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
+   "evidence_sha": "ac7ca20a03fe",
+   "earlier": []
+  },
+  {
+   "review_id": "R000011",
+   "item": "F34",
+   "state": "IN_PROGRESS",
+   "reason": "Correct, fixed before any lineage. Every try at a generation, by run or replay, has a receipt of its own, written before its first update. Every finished try must have made exactly the updates of its generation (0 and half are refused in tests), interrupted ones are charged what they made, killed ones in full; two valid replays cost twice one and give the same evidence; a second finished run of a generation, or a replay that differs next to one that agrees, is refused. Amendment 11.",
+   "evidence_path": "swm/tests/swm2/fleet/test_verify.py",
+   "evidence_sha": "2b2f11e26bc7",
+   "earlier": []
   }
  ],
  "compute": {
@@ -682,5 +761,5 @@
   "usd": 0
  },
  "blocker": null,
- "next_test": "e50 and f50 (preparation without the end-of-edit lesson); condition for lineages: median not worse than tuned AdamW on untrained (0.821) and mature (0.807) recipients. Then value of observing at 1024 steps and width 192."
+ "next_test": "w50: do editors that write their own update function become better improvers than tuned AdamW and the searched rule? Then rehearsal of the lineage code on development lineages with cloned and planted editors."
 }

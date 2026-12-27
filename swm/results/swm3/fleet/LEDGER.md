@@ -81,11 +81,30 @@ Found before any lineage was run, by the supervisor (R000007/F22) and by an inde
 - **Half of the practice recipients untrained, as in the test (f50):** 0.823 to 0.829 after 64 steps against 0.828 to 0.833 (e50) and 0.831 to 0.840 (d50). Better each time, not yet better than the start.
 - **Running:** editing only, without the end (e100, g100): is practice on networks the other source?
 
-## G10. Little to win: the arena of the recursion test is almost flat (2026-12-27, before any lineage)
+## G10. Little to win with a better fixed rule (2026-12-27, before any lineage; heading and one inference corrected after R000011/F33, see G11)
 
 - **Networks are not the source of the harm (e100, 128 steps, editing only, no lesson from the end):** untrained recipients 0.826 to 0.831 as in e50. Together with f50: the older recipients were.
 - **Four times the practice (h50, 512 steps, half of the recipients untrained):** untrained 0.828, 0.829, 0.826, 0.825 at 64, 128, 256, 384 steps, start 0.823. Mature 0.806 to 0.808, start 0.815. The same editors keep getting better at training networks (0.860 -> 0.810). So practice works; for untrained recipients there is hardly anything left to learn.
-- **Headroom of a fixed editing rule** (`headroom_edit.py`, 24 candidates, 16 untrained recipients, chosen on one half, scored on the other): +0.0029 [-0.0015, +0.0073] of the starting loss over tuned AdamW. The registered margin of the recursion test is 0.005. **An excellent editor could hardly pass this test, and a null result would have said nothing about recursion.**
+- **Headroom of a fixed editing rule** (`headroom_edit.py`, 24 candidates, 16 untrained recipients, chosen on one half, scored on the other): +0.0029 [-0.0015, +0.0073] of the starting loss over tuned AdamW. The registered margin of the recursion test is 0.005. **Withdrawn:** "an excellent editor could hardly pass this test". Two selected fixed rules on untrained recipients bound neither an editor that adapts nor the gain of an evolved over a frozen editor, and half of the registered recipients are mature.
 - **Recipients that write an update function:** +0.0108 [-0.0025, +0.0241]; more room, not established.
 - **Researchers that only ever trained networks, as editors** (`editors_from_networks.py`, no editing practice): untrained recipients 0.850 (12 numbers), 0.852 (blind), 0.840 (written function) against 0.823 (AdamW 0.005) and 0.817 (rule searched for editing); mature ones 0.808, 0.808, 0.826. Skill at training networks does not carry over to improving untrained researchers.
 - **Next:** what adapting could bring when recipients differ (`headroom_types.py`). The place of the test, its recipients and margin have to be settled before the roster, on development seeds, and written down as an amendment with these numbers.
+
+## G11. What the recursion test can see (2026-12-27 12:43 UTC, development, before any lineage)
+
+Question of R000011/F33. Used is the record of h50: 64 editors, each judged before and after its preparation on the same four recipients (three untrained, one mature; here both ages count one half). Worth = relative loss reduction of the recipient, as registered.
+
+| Contrast (same editor, same recipients) | Mean | 95% interval | Spread between editors |
+|---|---|---|---|
+| after 128 steps - unprepared | +0.0002 | [-0.0019, +0.0023] | 0.0082 |
+| after 256 steps - unprepared | +0.0023 | [+0.0003, +0.0043] | 0.0079 |
+| after 512 steps - unprepared | +0.0051 | [+0.0036, +0.0067] | 0.0064 |
+| after 512 steps, mean weights - unprepared | +0.0053 | [+0.0036, +0.0070] | 0.0069 |
+| after 512 - after 384 steps | +0.0014 | [+0.0003, +0.0025] | 0.0044 |
+| rule searched for editing - unprepared | +0.0047 | [+0.0028, +0.0065] | 0.0074 |
+
+- **Noise is not the obstacle.** With a spread of 0.0065 the mean over 48 lineages is known to about +-0.002 (independent lineages; groups that share a schedule can only widen this). A true gain of 0.005 would almost always be told from zero. It would pass the registered rule (interval above 0 AND mean at least 0.005) only half of the time, because it sits on the margin.
+- **The size is.** The whole preparation from the start weights is worth 0.005 as an improver. An edit of 16 to 128 steps cannot be expected to add as much again, so with these editors the registered answer would most likely be "below the margin", for the evolved editor as for any other.
+- **Recipients of ten types** (`headroom_types.py`: widths 12 to 64, start weights 0.3 to 3 times as large, noisy lessons, edits of 16 and 64 steps, harder networks; 24 candidate rules, 16 recipients each): the best rule per type instead of the best common one brings -0.0005 [-0.0025, +0.0016]. For fixed rules of 12 numbers there is nothing to adapt to except age (mature recipients +0.010).
+- **Not shown by this:** what an editor could do that changes its rule along the edit, or that writes an update function of its own. The latter took researchers from 0.832 to 0.813 on networks, much further than any 12-number rule. Run w50 (editors with a written function, 512 steps) decides.
+- **Still owed to F33:** the same contrasts in the real lineage code on development lineages (`bank_trial`), with frozen and practised controls, cloned editors (must be zero) and an editor of known greater worth as a planted effect.

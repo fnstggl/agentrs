@@ -4,6 +4,7 @@ python verify_lineages.py NAME [NAME ..]          the registered analysis: exact
                                                   the start and all generations of every file replayed under the same code; anything else is refused
 python verify_lineages.py --development NAME ..   the same numbers without any verdict           (--damage: also show that broken records are refused)"""
 import copy
+import glob
 import hashlib
 import itertools
 import json
@@ -50,21 +51,47 @@ def content(x):
     return hashlib.sha256(json.dumps(x, sort_keys=True).encode()).hexdigest()[:16]
 
 
-def replayed(r):
-    """R000009/F27: every number of every generation came out again in another process, from the same parents, under the same code; the digest is taken from the record as it is now."""
+def receipts():
+    """Every try at a generation, by runs and replays: {name: [receipt ..]}. A receipt's file is named after its content."""
+    out = {}
+    for p in sorted(glob.glob(f"{RUNS}/attempt_*.json")):
+        x = json.load(open(p))
+        need(os.path.basename(p) == "attempt_{kind}_{name}_{generation}_{attempt}.json".format(**x), f"{os.path.basename(p)}: receipt of something else")
+        out.setdefault(x["name"], []).append(x)
+    return out
+
+
+def replayed(r, tries):
+    """R000009/F27: every number of every generation came out again in another process, from the same parents, under the same code; the digest is taken from the record as it is now.
+    R000011/F34: every try has its own receipt with the updates it made: a finished one exactly as many as the generation, an interrupted one not more, one that was killed without
+    saying counts in full. A replay that came out differently is never outvoted by another. -> updates of (replays, interrupted tries of the run)"""
+    again = lost = 0
+    need(len(r.get("attempts", ())) == r["generations"] + 1, f"{r['name']}: a generation without a receipt")
     for g in range(r["generations"] + 1):
-        p = f"{RUNS}/replay_{r['name']}_{g}.json"
-        need(os.path.exists(p), f"{r['name']}: generation {g} was not replayed")
-        x, now = json.load(open(p)), {k: r[k] for k in ("updates_start", "R0", "I0")} if g == 0 else {k: v for k, v in r["gens"][g - 1].items() if k != "wall_s"}
-        up = "start" if g < 2 else content({k: r["gens"][g - 2][k] for k in ("who", "memory_out")})
-        need((x.get("name"), x.get("generation"), x.get("lineages"), x.get("source"), x.get("parent")) == (r["name"], g, r["lineages"], r["source"], up), f"{r['name']} {g}: replay of something else")
-        need(set(x["same"]) >= set(now) and all(x["same"].values()) and x["content"] == content(now), f"{r['name']} {g}: came out differently, or the record was changed after its replay")
+        now = {k: r[k] for k in ("updates_start", "R0", "I0")} if g == 0 else {k: v for k, v in r["gens"][g - 1].items() if k != "wall_s"}
+        full, up = now["updates_start"]["made"] if g == 0 else now["updates_made"], "start" if g < 2 else content({k: r["gens"][g - 2][k] for k in ("who", "memory_out")})
+        mine = [x for x in tries if x["generation"] == g]
+        for x in mine:
+            need(x["lineages"] == r["lineages"] and x["kind"] in ("run", "replay"), f"{r['name']} {g}: receipt of something else")
+            m = x["updates_made"]
+            need(m == full if x["finished"] else m is None or 0 <= m <= full, f"{r['name']} {g}: the updates of a {x['kind']} do not add up to those of the generation")
+        cost = lambda xs: sum(full if x["updates_made"] is None else x["updates_made"] for x in xs)
+        run, rep = ([x for x in mine if x["kind"] == k] for k in ("run", "replay"))
+        rest = [x for x in run if x["attempt"] != r["attempts"][g]]
+        need(len(run) == len(rest) + 1 and not any(x["finished"] for x in rest), f"{r['name']} {g}: not exactly one stored try")
+        done = [x for x in rep if x["finished"]]
+        need(done, f"{r['name']}: generation {g} was not replayed")
+        for x in done:
+            need((x.get("source"), x.get("parent")) == (r["source"], up), f"{r['name']} {g}: replay of something else")
+            need(set(x["same"]) >= set(now) and all(x["same"].values()) and x["content"] == content(now), f"{r['name']} {g}: came out differently, or the record was changed after its replay")
+        again, lost = again + cost(rep), lost + cost(rest)
+    return again, lost
 
 
-def bill(recs, replays=()):
+def bill(recs, replays=0, lost=0):
     """Updates of small networks. ``per lineage and arm``: "deployment" = the edits up to its last descendant (generation by generation as they were; a branch of the live line needs the
     live line before it, ``practised`` also the rule's own line that practised its editor); "to make" adds what must exist before: its I0 and its share of the search. ``research``:
-    everything this experiment made, rejected candidates, all prepared editors, judging, padding of batches and replays included."""
+    everything this experiment made, rejected candidates, all prepared editors, judging, padding of batches, replays and interrupted tries included."""
     r, n, G = recs[0], sum(len(x["lineages"]) for x in recs), recs[0]["generations"]
     edit = [float(np.mean([x["gens"][g]["updates_edit"][0] for x in recs])) for g in range(G)]
     arms = {}
@@ -72,7 +99,7 @@ def bill(recs, replays=()):
         d = sum(edit) + (sum(edit[:-1]) if a == "practised" else 0.0)
         arms[a] = {"deployment": round(d), "to make": round(d + r["prepared_updates"] + (r["searched_updates"] / n if a in FIXED or a == "practised" else 0.0))}
     start, made = sum(x["updates_start"]["made"] for x in recs), sum(x["updates_made"] for d in recs for x in d["gens"])
-    res = {"preparing first editors": r["prepared_total"], "search of the fixed rules": r["searched_updates"], "start": start, "generations, all arms, with judging": made, "replays": sum(replays)}
+    res = {"preparing first editors": r["prepared_total"], "search of the fixed rules": r["searched_updates"], "start": start, "generations, all arms, with judging": made, "replays": replays, "interrupted tries": lost}
     return {"per lineage and arm": arms, "research": dict(res, total=round(sum(res.values())))}
 
 
@@ -168,17 +195,16 @@ def flip(g):
 def report(names, registered=True):
     recs = sorted((json.load(open(f"{RUNS}/lineages_{n}.json")) for n in names), key=lambda r: r["lineages"][0])
     need(all(r[k] == recs[0][k] for r in recs for k in MANIFEST), "files of different experiments")
-    lin, again = sorted(l for r in recs for l in r["lineages"]), []
+    lin, again = sorted(l for r in recs for l in r["lineages"]), [(0, 0)]
     if registered:
         need(lin == list(range(UNITS)) and recs[0]["pool"][0] == BANK and np.shape(recs[0]["R0"]["loss"])[1:] == (4, EACH), f"the registered analysis takes lineages 0-{UNITS - 1} once, on {BANK}, with {EACH} problems each")
-        ro = json.load(open(ROSTER))
+        ro, tries = json.load(open(ROSTER)), receipts()
         need(all(recs[0][k] == v for k, v in ro["manifest"].items()) and set(MANIFEST) <= set(ro["manifest"]), "other settings than in the committed roster")
         for r in recs:
             for i, l in enumerate(r["lineages"]):
                 x = ro["lineages"][str(l)]
                 need(r["I0"]["who"][i] == x["I0"] and r["R0"]["who"][i] == x["R0"] and same(r["R0"]["problems"][i][0]) == x["problems"], f"lineage {l}: another first editor, recipient or problems than in the roster")
-            replayed(r)
-            again += [json.load(open(f"{RUNS}/replay_{r['name']}_{g}.json"))["updates_made"] for g in range(r["generations"] + 1)]
+            again.append(replayed(r, tries.get(r["name"], [])))
     need(len(set(lin)) == len(lin), "a lineage twice")
     parts = [read(r) for r in recs]
     W, N = ({a: np.concatenate([p[k][a] for p in parts]) for a in NEED} for k in ("W", "N"))
@@ -219,7 +245,7 @@ def report(names, registered=True):
         need_ = [a, up, late_] + ([b] if not say.startswith("BETTER") else []) + (repeated if say.startswith("RECURSIVE") else []) + ([use] if say.endswith("best fixed rule") else [])   # every contrast the sentence rests on
         say += ". Holds for other practice schedules too (groups as units)" if all(x["over groups"]["low"] > 0 for x in need_) else ". Shown only for the practice schedules drawn here: over groups of lineages the interval includes zero"
     out = {"lineages": len(lin), "problems_per_lineage": ids.shape[1], "pairs where live and frozen editor made the same descendant (count as zero effect)": sum(p["idle"] for p in parts), "updates made in the generations": sum(p["cost"] for p in parts),
-           "manifest": {k: recs[0][k] for k in MANIFEST}, "updates": bill(recs, again), "conclusion": say, "claims": c, "each generation": each, "worth": {"I0": round(W0.mean(), 4), **{k: W[k].mean(0).round(4).tolist() for k in NEED}},
+           "manifest": {k: recs[0][k] for k in MANIFEST}, "updates": bill(recs, *map(sum, zip(*again))), "conclusion": say, "claims": c, "each generation": each, "worth": {"I0": round(W0.mean(), 4), **{k: W[k].mean(0).round(4).tolist() for k in NEED}},
            "networks": {"I0": round(N0.mean(), 4), **{k: N[k].mean(0).round(4).tolist() for k in NEED}}}
     if not registered:
         out["conclusion"] = "DEVELOPMENT, no conclusion"
