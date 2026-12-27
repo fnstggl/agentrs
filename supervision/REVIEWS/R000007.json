@@ -1,0 +1,83 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000007",
+  "previous": "R000006",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "9dc417c8b3e037dc38c28eac1551e06e308d6dcc",
+  "status_sha": "9dc417c8b3e037dc38c28eac1551e06e308d6dcc",
+  "evaluated_code_sha": "11270a014610cb5108057a74bd2aaf187e742aca",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "DEVELOPMENTAL_ADAPTIVE_UPDATE_SIGNAL_CONFIRMATION_AND_EDITOR_CREDIT_BLOCKED",
+  "scope": "Dec 27. 11 commits. Static trace plus independent read-only review and constructed counterexamples. No execution or public fleet per-unit rows. confirm.py and revised learn.py/lineages.py at head postdate evaluated SHA. At evaluated SHA learn.py:38-45, recurse.py:19-24,52-69,86-91,110-120,128-140 and engine.py:228-239,270-292,448-489,512-523 link loss/moments and kept readings to GRU, decoded updates, fresh targets, query meta-gradient and checkpoint selection. J=0, no chosen experimental fork or standalone replay shown.",
+  "findings": [
+    {
+      "item": "F20",
+      "severity": "CORRECT_DEVELOPMENT_CLAIM",
+      "evidence": [
+        "swm/results/swm3/fleet/RESULTS.md:16-34",
+        "swm/results/swm3/investigation/RESEARCH_STATE.md:5",
+        "swm/experiments/swm3/fleet/learn.py:23-24,38-46,52-58",
+        "swm/experiments/swm3/fleet/probe.py:34-45",
+        "swm/experiments/swm3/fleet/summary.py:21-30"
+      ],
+      "finding": "32 starts x 2 rates reuse seed and practice stream. Retain reported 32/32 per rate (develop -.0105, -.0148). Probe uses mean weights, filters on near <.86 and changes 4x256 learn draws to 4x128 probe draws without a fixed opponent. A .0116 swap penalty cannot establish erasure of the .01265 average lead.",
+      "task": "Correct seed count and attribution. Publish safe per-seed paired losses for own, swapped, schedule-only and searched rule on identical targets and one checkpoint choice, all failures retained. Cluster rates by seed.",
+      "falsifier": "Duplicate a rate: n stays 32. Reject mismatched draws. Report residual advantage directly and require a prespecified equivalence bound for disappearance."
+    },
+    {
+      "item": "F21",
+      "severity": "BLOCKS_CONFIRMATION",
+      "evidence": [
+        "swm/experiments/swm3/fleet/confirm.py:20-34,51-76",
+        "swm/src/swm2/fleet/pool.py:68-92",
+        "swm/src/swm2/fleet/engine.py:88-92,349-355,404-405",
+        "swm/src/swm2/fleet/records.py:11-25",
+        "coordination/AGENTRS_STATUS.json:324",
+        "swm/results/swm3/investigation/PREREG_RECURSION.md:35-38"
+      ],
+      "finding": "TAG=BLIND_TAG passes seed equality and masks an observing model only at test. report accepts two copies of a seed with IDs [1,2],[2,1], researcher .80, searched and one grid row .82, no blind: SUPPORTED +.02. Both campaigns draw unseen with replacement. 48x512 alone exceeds reported eligible IDs by 434. Even 96 support copies plus 32 novel rows pass and all 128 score.",
+      "task": "Before access freeze runner, pools, new seed roster, sight flags, checkpoints and arms. Allocate disjoint eligible banks across tests and units (expand or amend prospectively), score unique novel rows separately. Bind every arm to matching draws and origins.",
+      "falsifier": "Reject alias, recycled bank, missing control, runner mutation or truncated grid. Require 9 rates and 512 aligned problems per unit. Repeating support must not move novel-only scores."
+    },
+    {
+      "item": "F22",
+      "severity": "BLOCKS_EDITOR_CREDIT",
+      "evidence": [
+        "swm/results/swm3/investigation/PREREG_RECURSION.md:38",
+        "swm/experiments/swm3/fleet/lineages.py:78-85,108-112,124-140",
+        "swm/experiments/swm3/fleet/verify_lineages.py:32-66,86-97",
+        "swm/src/swm2/fleet/recurse.py:75-84,113-120",
+        "swm/tests/swm2/fleet/test_verify.py:51-63"
+      ],
+      "finding": "report([same eight-lineage file]*6) counts 48. dev names bypass pool check. Runner prints unseen outcomes before all finish. In the planted +.02 fixture, copy frozen applied and developed arrays to their live counterparts at g2-3 while leaving edit_rules and losses intact: verdict unchanged despite identical downstream artifacts. Rules are tensor means. Deep target counts omit both after evaluations.",
+      "task": "Gate registered analysis on exactly 0-47 once, one frozen unseen manifest and complete rows. Suppress interim scores. Bind actual per-tensor updates, memory, post-edit recipients and scores to paired replay. Count targets after both evaluations.",
+      "falsifier": "Reject duplicated shards, dev substitution and conflicting losses for identical recipients on identical draws. Preserve a consistent behavioral null without credit. Rebuild costs including both after calls."
+    }
+  ],
+  "next": "Preserve adverse mature-recipient result (.8215 to .825 with tuned AdamW). No evidence yet of held-out architecture transfer, adequate scale, lower all-in cost to fixed quality, recursive gains or human/frontier efficiency.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F20",
+    "R000007/F21",
+    "R000007/F22"
+  ],
+  "review_status": "F1-19 acknowledged, cited non-null blobs match. F14/F16 prior closures stand. F17 now rebuilds worth, causal check disputed F22. F18 .749 acknowledged but GPU_HANDOFF.md:9 still .86 on primary, verifier pending. F19 partial novelty filter only. F13 checkpoint polling in learn/prepare, jobs.py:81-85 lacks preflight. Other open IDs unchanged. No new closures.",
+  "resolved": []
+}
