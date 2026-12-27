@@ -20,3 +20,7 @@ Unit: training seed (8). UNSUPPORTED if the upper end is below the margin, else 
 **Knowledge given by a person (Claude):** the rule, the network and its repair, the reading practice with partly privileged histories. **Learned:** the plan.
 
 **What a positive result would mean, and what not.** A learner can find an experiment whose value shows only two steps later from complete returns, if its network can represent what the value depends on. The problem is small and made for this question.
+
+## Freeze (2026-12-27 23:51 UTC, before the first confirmatory run)
+
+Code: export `7887796c9d0c`, queue `queue_bound.txt`, worker 14.
