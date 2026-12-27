@@ -34,7 +34,7 @@ def plan(start, dry=False):
     few = lambda n, m=1: m if dry else n
 
     def add(name, fn, modules, kw, needs=(), reads=(), writes=(), category="evaluation", prio=5, mem=1.0):
-        out[P + name] = dict(fn=fn, modules=tuple(modules), kw=kw, needs=tuple(needs), reads=tuple(reads), writes=tuple(writes), category=category, prio=prio, mem=mem, experiment=(P and "R") + name.split(".")[0].rstrip("g"), **meta)
+        out[P + name] = dict(fn=fn, modules=tuple(modules), kw=kw, needs=tuple(needs), reads=tuple(reads), writes=tuple(writes), category=category, prio=prio, mem=mem, experiment=(P and "R") + name.split(".")[0].rstrip("gh"), **meta)
     from . import labs as L
     G = J.GEN + ("nets", "fixed", "kernel", "attend", "confirm")
     pack = lambda x: f"{P}{x}"
@@ -218,10 +218,13 @@ def draw():
 
 
 def contract():
-    f, d = R.read_json(FREEZE), R.read_json(DRAW)
-    ex = {}
-    for k, v in {**table(), **plan(d["start"])}.items():
-        ex.setdefault(v["experiment"], []).append({"job": k, "fn": v["fn"], "kw": v["kw"], "split": v["split"], "modules": list(v["modules"])})
+    """Exact jobs, sealed. Before the draw only the development jobs are known: the confirmation is then open by definition and no conclusion can be tested."""
+    from . import claims
+    drawn = os.path.exists(DRAW)
+    f, d = (R.read_json(FREEZE), R.read_json(DRAW)) if drawn else ({"claims": claims.CLAIMS, "at": None, "code": {}, "artifacts": {}, "packages": packages()}, {"start": None, "at": None})
+    ex = {k: [] for k in QUESTIONS}
+    for k, v in {**table(), **(plan(d["start"]) if drawn else {})}.items():
+        ex.setdefault(v["experiment"], []).append({"job": k, "fn": v["fn"], "kw": v["kw"], "split": v.get("split", "dev"), "modules": list(v["modules"])})
     c = {"experiments": {e: {"question": QUESTIONS.get(e, e), "jobs": j} for e, j in ex.items()}, "claims": f["claims"], "frozen": {"at": f["at"], "code": f["code"], "artifacts": f["artifacts"], "packages": f["packages"], "start": d["start"], "drawn": d["at"]},
          "repeat": REPEAT, "tolerance": 1e-4, "matrix": {"policy": "E2.p.boot1.s0"}}
     c["seal"] = R.digest(c)

@@ -1,0 +1,92 @@
+{
+ "written": "2026-12-27, before any confirmation data were opened",
+ "rule": "execution status and scientific status are separate; a missing record can never become a scientific verdict; thresholds below may change only with a dated entry in 'changes'",
+ "unit": "log(mean unexplained share + 0.01) per world, averaged over prefix lengths; clusters are families (worlds inside families, seeds of training crossed)",
+ "min_effect": 0.1,
+ "changes": [],
+ "experiments": {
+  "E1": {
+   "question": "How much of the first cycle's limits was implementation?",
+   "records": [
+    "E1.long.*"
+   ],
+   "criterion": "corrected minus old on the same histories, by prefix 1..32",
+   "controls": "old schedule retrained from the same start"
+  },
+  "E2": {
+   "question": "Does a policy trained by counterfactual branching beat fixed and information rules?",
+   "records": [
+    "E2.*"
+   ],
+   "criterion": "score per price against random, cheap, information and information per price, on delayed-information puzzles and physical worlds",
+   "controls": "privileged planner, one-step privileged rule, stale targets"
+  },
+  "E3": {
+   "question": "Does one surprise yield an abstraction that transfers to another world?",
+   "records": [
+    "E3.surprise.*",
+    "E3.life.*",
+    "E3.exam.*"
+   ],
+   "criterion": "gain on the next world of the kind over no idea, and over random and wrong ideas",
+   "controls": "oracle idea; worlds of another kind (harm)"
+  },
+  "E4": {
+   "question": "Does a recurrent predictive learner beat the corrected law learner at equal evidence?",
+   "records": [
+    "E4.train.*",
+    "E4.test.*"
+   ],
+   "criterion": "paired difference by prefix on dev families",
+   "controls": "shuffled evidence; three budgets, capacities, two rates"
+  },
+  "E5": {
+   "question": "Does structural variety help independently of data volume and steps?",
+   "records": [
+    "E5.*"
+   ],
+   "criterion": "slope over number of kinds at equal worlds and steps",
+   "controls": "same number of kinds, other numbers"
+  },
+  "E6": {
+   "question": "Do policy and evidence updater transfer from physics to training of networks?",
+   "records": [
+    "E6.*"
+   ],
+   "criterion": "2x2 fresh/physics predictor x fresh/physics policy",
+   "controls": "ML-only learner with the same extra compute"
+  },
+  "E7": {
+   "question": "Is a fixed quality of real networks reached with less total compute?",
+   "records": [
+    "E7.*"
+   ],
+   "criterion": "multiplications to target quality, tuning cost charged",
+   "controls": "tuned SGD, momentum, AdamW, random search, successive halving"
+  },
+  "E8": {
+   "question": "Can bounded graph edits improve learners, including one that already has the learned law?",
+   "records": [
+    "E8.*"
+   ],
+   "criterion": "gain on worlds no search saw, equal budgets",
+   "controls": "identity edits, shuffled results, random search, old menu"
+  },
+  "E9": {
+   "question": "Are later improvers better on matched fresh targets?",
+   "records": [
+    "E9.*"
+   ],
+   "criterion": "I0..I3 on the same fresh targets, same budgets",
+   "controls": "frozen improver, trained fixed improver, swap and revert"
+  },
+  "E10": {
+   "question": "Does the cost of learning an unfamiliar mechanism fall with experience?",
+   "records": [
+    "E10.*"
+   ],
+   "criterion": "runs and price to a fixed error against number of worlds lived",
+   "controls": "no memory, shuffled life"
+  }
+ }
+}

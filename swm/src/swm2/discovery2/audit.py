@@ -41,6 +41,17 @@ def producers():
     return _made["map"]
 
 
+def where(fn):
+    """Full name of a function under the module that defines it: ``kernel.measure`` may be the very function of ``nets``."""
+    fn = fn if fn.startswith("swm2.") else "swm2.discovery2." + fn
+    m, f = fn.rsplit(".", 1)
+    try:
+        q = getattr(importlib.import_module(m), f)
+        return f"{q.__module__}.{q.__name__}"
+    except (ImportError, AttributeError):
+        return fn
+
+
 def verify(job, frozen=None):
     """Everything that is wrong with the record of a required job. ``job``: its entry in the contract. Empty list = it counts."""
     p = R.path(job["job"])
@@ -53,7 +64,7 @@ def verify(job, frozen=None):
     out = R.problems(rec, job["job"])
     if out == ["empty or crashed"]:
         return out
-    fn = job["fn"] if job["fn"].startswith("swm2.") else "swm2.discovery2." + job["fn"]
+    fn = where(job["fn"])
     if rec.get("fn") != fn:
         out.append(f"another function ran ({rec.get('fn')})")
     if json.loads(R.dumps(rec.get("kw"))) != json.loads(R.dumps(job.get("kw", {}))):
