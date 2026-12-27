@@ -80,7 +80,7 @@ def test_inventions_must_beat_their_controls(monkeypatch, own, other, want):
         if "growth" in pat and "(?!growth)" not in pat:
             return {f: {"rows": [{"updater": "law", "family": f, "x": {"none": [0 + R.normal(0, .1)], "own": [-own + R.normal(0, .1)], "shuffled": [-other + R.normal(0, .1)], "unrelated": [0.0], "noise": [0.0]}, "made": {}} for _ in range(6)]} for f in sorted(set(FAM))}
         x = lambda v: [float(-v + R.normal(0, .1))] * 7
-        return {(f, str(p)): {"family": f, "ideas": ["x"], "x": {"without.same": x(0), "idea.same": x(own), "random.same": x(other), "wrong.same": x(other), "oracle.same": x(own), "without.other": x(0), "idea.other": x(0)}} for f in kinds for p in range(12)}
+        return {(f, str(p)): {"family": f, "ideas": ["x"], "x": {"without.same": x(0), "idea.same": x(own), "random.same": x(other), "wrong.same": x(other), "oracle.same": x(own), "without.other": x(0), "idea.other": x(0)}} for f in kinds for p in range(60)}
     monkeypatch.setattr(C, "many", many)
     for n in ("5", "6"):
         s = C.judge(n, C.CLAIMS[n])["status"]

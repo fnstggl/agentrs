@@ -226,6 +226,13 @@ def _6(c):
     A, fa, ea = surprises()
     g["all unfamiliar kinds"] = boot(ea("without.same") - ea("idea.same"), fa)
     n = float(np.mean([bool(r["ideas"]) for r in R_]))
+    G_ = {k: many(rf"3{x}\.(\w+)\.(\d+)") for k, x in (("programs before capacity", "g"), ("capacity before programs", "h"))}
+    S_ = sorted(set.intersection(*[set(v) for v in G_.values()]))
+    fs, z = np.array([q[0] for q in S_]), {k: {a: np.array([np.mean(v[q]["x"][a]) for q in S_]) for a in ("without.same", "idea.same")} for k, v in G_.items()}
+    for k, v in z.items():
+        g[f"network that grows, {k}"] = boot(v["without.same"] - v["idea.same"], fs)
+    a, b = z.values()
+    g["network that grows: error with the invention, programs first against capacity first"] = boot(b["idea.same"] - a["idea.same"], fs)
     return {"status": worst(verdict(g["against no program"], c["margin"]), verdict(g["against a random program"], 0.0), verdict(g["against an invention from another kind"], 0.0)),
             "best": f"kinds with a missing primitive: {fmt(g['against no program'])} in the next world ({n:.0%} of {len(R_)} pairs invented something; a person's program gives {fmt(g['written by a person'])})", "measured": g}
 

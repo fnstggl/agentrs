@@ -65,13 +65,14 @@ class Base(H.Prior):
 class Evident(Base):
     """``Base`` with functions made from the evidence of one belief; looks like an ordinary ``Prior`` to ``Hybrid``."""
 
-    def __init__(self, base, b):
+    def __init__(self, base, b, less=None):
+        """less [rows, channels]: what an explanation already accounts for; the functions are then made for the rest only."""
         self.__dict__.update(base.__dict__)
         self.base, C, V = base, b.N, b.N + b.M
         P = [base.traces(q["y"], q["U"], b.dt) for q in b.runs]
         x, m = np.concatenate([p[0] for p in P]), np.concatenate([p[1] for p in P])
         X = base.feats(x, m, C).astype(float)
-        r = np.concatenate([q["r"] for q in b.runs]).astype(float)
+        r = np.concatenate([q["r"] for q in b.runs]).astype(float) - (0.0 if less is None else less)
         sens = np.concatenate([np.repeat((2 * q["sigma"] ** 2 / b.dt ** 2)[None], q["T"], 0) for q in b.runs])
         n, node = len(x), x * np.exp(-self.g["lall"]) / np.sqrt(V)
         DJ, lv = self.dist(node, node), np.log(H.Prior.variances(self, V))
@@ -180,6 +181,51 @@ class Grown(Steady, H.Hybrid):
         return super().rollout(b, h, y0, U, T, own)
 
 
+class After(Grown):
+    """Explanation first, capacity afterwards.
+
+    ``Grown`` sizes its flexible part on the raw evidence, before any program is considered. A strong effect that the practised functions cannot say then makes it as flexible as it can be, and it stays so when
+    the right program is found: with a correct idea the error after twelve runs was -2.12 instead of -2.79 for the network of fixed size. Here programs are chosen against the practised functions alone, the
+    flexible part is made for what those programs leave over, and the learner without programs stays in the race; runs left out decide."""
+
+    def one(self, b, prior, extra):
+        b.own_prior, b.nx = prior, []
+        self.prior = prior
+        H.Hybrid.update(self, b, None, extra)
+        for h in b.hyps:
+            h["prior"] = prior
+        return b.hyps
+
+    def update(self, b, ob=None, extra=()):
+        if ob is not None:
+            b.add(ob)
+        if not b.runs:
+            return b
+        first = self.one(b, self.root, extra)[0]
+        less = None
+        if any(q["terms"] for q in first["eq"]):
+            F, meta = self.matrix(b, "map", list(extra) + b.extra)
+            at = {(m[1], m[2]): c for c, m in enumerate(meta)}
+            less = np.stack([F[:, [at[m[1], m[2]] for m in q["terms"]]] @ np.asarray(q["w"])[1:] if q["terms"] else np.zeros(len(F)) for q in first["eq"]], 1)
+        plain = self.one(b, Evident(self.root, b), extra)
+        if less is None:
+            return b
+        plain = [h for i, h in enumerate(plain) if h.get("net") is not None and not h.get("draw") and (i == 0 or not any(q["terms"] for q in h["eq"]))]
+        hyps = self.one(b, Evident(self.root, b, less), extra) + plain
+        e, nt = np.array([h["replay"] for h in hyps]), np.array([sum(len(q["terms"]) for q in h["eq"]) for h in hyps], float)
+        t = np.broadcast_to(self.rule("trust", np.log(e + 0.02), np.zeros(len(e)), np.full(len(e), float(len(b.runs))), nt), e.shape)
+        p = np.exp(np.clip(t - t.max(), -50, 0))
+        for h, q in zip(hyps, p / p.sum()):
+            h["weight"] = float(q)
+        b.hyps = hyps
+        b.log.append({"runs": len(b.runs), "replay": e.round(4).tolist(), "weight": (p / p.sum()).round(4).tolist(), "terms": nt.tolist()})
+        return b
+
+    def rollout(self, b, h, y0, U, T, own=None):
+        b.own_prior = h.get("prior", b.own_prior)
+        return super().rollout(b, h, y0, U, T, own)
+
+
 class Quiet(Grown):
     """Programs that are switched off (``seen`` >= 1e12) can never be used."""
 
@@ -207,19 +253,19 @@ class _H:
         return getattr(H, k)
 
     def Prior(self, tag):
-        return Base(tag) if self.how == "grown" else H.Prior(tag)
+        return Base(tag) if self.how in ("grown", "after") else H.Prior(tag)
 
     def learner(self, prior, library, habits=None, knobs=None, seed=0):
         if prior is None:
             return Z.Scholar(library, habits, knobs, seed)
         off = all(q["seen"] >= 1e12 for q in library.items)
-        cls = {"grown": Quiet if off else Grown, "steady": SteadyHybrid}[self.how]
+        cls = {"grown": Quiet if off else Grown, "after": Quiet if off else After, "steady": SteadyHybrid}[self.how]
         return cls(self.Prior(prior) if isinstance(prior, str) else prior, library, habits, knobs, seed)
 
 
 @contextlib.contextmanager
 def inside(how):
-    """how: "grown" (functions grow with the evidence) or "steady" (fixed functions, only the prior on the constant)."""
+    """how: "grown" (functions grow with the evidence), "after" (they grow only for what programs leave over) or "steady" (fixed functions, only the prior on the constant)."""
     from . import induce, lives, sustain
     old, first, h = (lives.H, sustain.H), induce.learner, _H(how)
     try:

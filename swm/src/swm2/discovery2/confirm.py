@@ -98,17 +98,17 @@ def quiet(start, net, sets=(("confirm", 2), ("surprise_confirm", 4)), shard=(0, 
             Y.make = real
 
 
-def grown(start, kind, net, sets=(("confirm", 2), ("surprise_confirm", 4)), shard=(0, 1)):
-    """The integrated learner on the network that grows with the evidence. kind: "none" (network alone) or "base" (with programs)."""
+def grown(start, kind, net, sets=(("confirm", 2), ("surprise_confirm", 4)), shard=(0, 1), how="after"):
+    """The integrated learner on the network that grows with the evidence. kind: "none" (network alone) or "base" (with programs; how="after": they come before the capacity)."""
     from . import grown as W
     with later(start):
-        return W.exam("grown", kind, None, net, sets=sets, first=0, shard=shard)
+        return W.exam(how, kind, None, net, sets=sets, first=0, shard=shard)
 
 
-def grown_surprise(start, split, family, pair, net):
+def grown_surprise(start, split, family, pair, net, how="after"):
     from . import grown as W
     with later(start):
-        return W.surprise("grown", tag="base", family=family, pair=pair, net=net, split=split, seed=start % 1000003)
+        return W.surprise(how, tag="base", family=family, pair=pair, net=net, split=split, seed=start % 1000003)
 
 
 def compare(start, kind, names, n, net=None, first=0, split="confirm", **kw):

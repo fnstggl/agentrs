@@ -83,7 +83,8 @@ def plan(start, dry=False):
     m2 = m + ("nets", "growth", "kernel", "grown")
     for f, p in [(f, p) for f in L.families(sur) for p in range(few(8))][::few(1, 2)]:
         k = f"E4.kernel.s{p % 3}"
-        add(f"C3g.{f}.{p}", "confirm.grown_surprise", m2, dict(start=start, split=sur, family=f, pair=p, net=k), reads=(f"P_{k}.pkl",), prio=6)
+        for g, how in (("C3g", "after"), ("C3h", "grown")):
+            add(f"{g}.{f}.{p}", "confirm.grown_surprise", m2, dict(start=start, split=sur, family=f, pair=p, net=k, how=how), reads=(f"P_{k}.pkl",), prio=6)
     # ---- C4
     per = dict(sets=((con, 1),) if dry else ((con, 2), (sur, 4)))
     add("C4.base", "confirm.exam", m, dict(per, start=start, kind="base"), prio=4)

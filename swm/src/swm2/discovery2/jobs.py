@@ -570,3 +570,22 @@ _define15 = define
 def define(add):
     _define15(add)
     e7c(add)
+
+
+def e10c(add):
+    """The same learner with the order turned round: programs first, flexible functions only for what they leave over (``grown.After``)."""
+    m = LIFE + ("nets", "sustain", "growth", "kernel", "grown")
+    for s in range(3):
+        n = f"E4.kernel.s{s}"
+        add(f"E10.exam.after_base.s{s}", "grown.exam", m, dict(how="after", kind="base", net=n), needs=(f"E4.train.kernel.s{s}",), reads=(f"P_{n}.pkl",), experiment="E10", prio=6 + s, mem=1, split="dev")
+    for f in ("longecho", "switchyard", "tripwire"):
+        for p in range(6 if f == "switchyard" else 8):
+            add(f"E3.surprise_later.{f}.{p}", "grown.surprise", m, dict(how="after", tag="base", family=f, pair=p, net="E4.kernel.s0"), needs=("E4.train.kernel.s0",), reads=("P_E4.kernel.s0.pkl",), experiment="E3", prio=7, mem=1, split="dev")
+
+
+_define16 = define
+
+
+def define(add):
+    _define16(add)
+    e10c(add)
