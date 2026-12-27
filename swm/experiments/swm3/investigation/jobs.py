@@ -51,6 +51,7 @@ for n in (8, 16, 32, 64, 128):
 for arm in TW.ARMS:
     for seed in range(7):
         J[f"twins.{arm}.{seed}"] = (TW.run, dict(arm=arm, seed=seed))
+        J[f"twins.{arm}.{seed}.long"] = (TW.run, dict(arm=arm, seed=seed, rounds=1000, tag="long"))      # V30: limited by training?
 J["recursion.tune"] = (RE.tune, {})
 for lr in (3e-4, 1e-3, 3e-3):
     J[f"recursion.apprentice.{lr}"] = (RE.apprenticeship, dict(lin=100, lr=lr))

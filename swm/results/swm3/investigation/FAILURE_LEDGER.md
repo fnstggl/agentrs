@@ -188,6 +188,7 @@ A trial leaked into the final training of weight-writing recipients (F14); the p
 - **On real tables** (96 development problems per size, no memory): fixed thresholds below 0.2 do harm up to +0.48; (c) ends between -0.03 and +0.01 at every size and with both sizes of the search. It protects, but there is nothing to gain on these tables.
 - **Not a discovery of the learner:** (c) is the known permutation test of the maximum statistic, put in by Claude.
 - **Consequence for results so far:** all arms of the memory and ladder experiments use the old rule, so the comparisons are fair, but all their losses are higher than necessary, and the arms with wrong or random memories are punished by a defect of the rule and not only by a lack of knowledge. The claims "beats memories without the mechanisms" must be read with that.
+- **Registered result (8 worlds, 21:13 UTC):** a memory from another world costs the usual rule 0.15 [0.09, 0.21]; the scrambled search removes that without experience (0.02 [-0.02, 0.06]) and keeps the right memory's worth (2.98 [2.85, 3.10]); so do thresholds tuned on rehearsals elsewhere (0.02 [-0.02, 0.05]). **Not supported:** the learned trust is no better than a tuned threshold or the scrambled search (-0.02 [-0.07, 0.02]) and is not lost after a move (-0.02 [-0.05, 0.01]). The learner's own experience adds nothing to a known test here.
 
 ## V17. Registered result: the inventor reads failures and still loses to greedy screening (2026-12-27, seeds 1 to 4)
 
@@ -322,3 +323,41 @@ The full search keeps its quality and pays with the square of the memory; every 
 - **Binding limitation:** choice by independent rows reaches -0.33, the judge -0.10, the permutation test -0.10. Without the one table that contributes most the judge stays at -0.03. The room is in recognising good computations from few rows of one table, and three attempts to learn that failed (V22).
 - **What transfers is mostly restraint:** without practice the judge adds computations blindly (+0.15); most of the gain is that it stops doing harm. On this problem transfer is a statement about learning speed, not about a better learner.
 
+
+## V29. Experience added parts but never changed how the learner learns (2026-12-27, found by the architecture challenger 18:53 UTC, repaired in development 19:00 to 21:10 UTC)
+
+- **Failure:** in every experiment on this track with stored computations, a learner with much experience is exactly as good as one with none when a new task shares no part with the old ones. What it expects of an unknown function (121 coefficients, alike and independent) was written by Claude and never changes.
+- **Is there room?** On the smooth functions used so far hardly: the true covariance gains 0.1 to 0.3. In domains whose functions the given guess does not expect (waves, rings, plaids, stripes) it gains 1.2 log units on average.
+- **Repair:** the learner estimates the covariance of the coefficients from its own tasks, although no function ever returns (`prior.py`). Development, seed 0, mean of four domains and of 24, 48, 96 rows: ancestor -1.29, experience of 8 / 32 / 128 tasks -1.57 / -1.83 / -2.14, ceiling -2.44. With experience in another domain -1.15, with exchanged answers -1.40.
+- **A rival that would have been missed:** choosing the most likely of 31 usual kernels for every task, without experience, reaches -1.89. The gain over the ancestor (0.84) is mostly reached by that; what experience adds to a strong learner is 0.24. It is a registered claim of its own.
+- **First version too weak, my error:** 30 rounds of the estimation are far from converged (stripes -1.75 instead of -2.14); the experiment would have underrated the idea. Found by looking at the likelihood, repaired by acceleration and a stopping rule.
+- **Reading its own experience better:** with 16 rows per task the ancestor finds the right two inputs in half of its tasks; the learner made from them reads the same rows again (0.50 to 0.74 right on average) and learns more from them (+0.18), a third time +0.05, then nothing. Better reading of 256 tasks is worth about as much as 512 tasks read by the ancestor. With 48 rows a second reading adds nothing. So the gain repeats, and saturates at the ceiling set by perfect reading.
+- **Registered:** `PREREG_EXPECT.md`, 12 fresh seeds.
+
+## V30. The rule for delayed value worked on the seed it was found on and on none of six fresh ones (2026-12-27 21:13 UTC, registered)
+
+| Registered claim (`PREREG_CREDIT.md`) | Result | Difference, 95% interval |
+|---|---|---|
+| learned plan beats the best one-step plan | **UNSUPPORTED** (expected: supported) | -0.016 [-0.026, -0.007] |
+| needs complete returns | UNSUPPORTED | 0.001 [-0.002, 0.004] |
+| does not gamble when the sign is missing | SUPPORTED | -0.001 [-0.003, 0.000] |
+| one head for exploring and deciding gambles | SUPPORTED | 0.467 [0.423, 0.511] |
+| needs true outcomes | SUPPORTED | 0.433 [0.215, 0.652] |
+
+- **Symptom:** all six networks take the safe small reading (loss 0.70) and never the key that opens the large one (0.02 to 0.09). On seed 0 the same rule found it in every problem.
+- **What the supported claims are worth now:** a learner that always peeks also "does not gamble". The two that remain show that the old rule was worse and that false outcomes hurt.
+- **My error:** a rule found by diagnosis on one seed was registered on the strength of that seed. A second development seed would have shown it for 7 CPU minutes.
+- **Where they stand:** seeds 3 and 6 have learned half of the way back (if the right key is forced, they end at 0.36 and 0.49 instead of 0.70); in seeds 1, 3 and 6 the exploring head already plays the path in half of the problems and the deciding head does not believe it. Seeds 2, 4, 5 show nothing of the path.
+- **Explanations under test (development, these seeds are used up):** (a) too little training: 1000 instead of 250 rounds; (b) the exploring head collapses to peeking and stops producing the states in which the path pays: random histories instead (`wander7`, the simpler rival the challenger named). Results below when they are in.
+- **Consequence:** WS5 has no confirmed learned plan with delayed value on this problem. Real purchases (`PREREG_BUY.md`) use the same rule and are judged on their own registered seeds.
+
+## V31. False operations: judged by the tasks they were made from (2026-12-27 19:05 UTC, development, found by the architecture challenger)
+
+- **Failure:** in the world without reuse 4 of 8 tasks whose function occurs once were "explained" by operations shaped from pairs of unrelated tasks; two tasks and 121 coefficients always find something in common. I had written "no false operation". And a fixed threshold of 0.1 made the learner 0.26 to 0.67 worse than doing nothing on tasks it cannot solve.
+- **Repair:** an operation counts only for tasks it was shaped without; answers must beat 19 scrambled searches (V16). In development 0 of 32 false explanations, harm 0.00 to 0.04, and nothing lost on the solvable tasks.
+
+## V32. The hierarchical core does not train through its full recurrence here (2026-12-27, development, one seed)
+
+- **Symptom:** in a control problem that needs k steps of thought (following k links), the gated core trained with 8 passes solves k up to 5 and only with all its passes; the hierarchical core with 8 segments stays at chance (loss 2.77 = ln 16) at learning rates 0.001 and 0.0003, with gradients through all 24 calls and with upstream's truncated gradients.
+- **In upstream's shape** (2 segments of 3 fast steps and one slow, truncated gradients) it trains and solves k = 2; with one segment k = 2 as well. One pass of any core solves k = 1 only.
+- **So** the cores can use recurrence, and the finding "more passes change nothing" on the investigator's problems (H8) is a finding about those problems. A ranking of cores is not established: longer training and more seeds are queued.

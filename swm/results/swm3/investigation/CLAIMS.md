@@ -1,8 +1,8 @@
 # Claims
 
-Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-27 17:35 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
+Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-27 21:13 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
 
-1 CONTAMINATED, 7 INCONCLUSIVE, 41 NOT TESTED, 21 SUPPORTED, 7 UNSUPPORTED.
+7 INCONCLUSIVE, 46 NOT TESTED, 29 SUPPORTED, 11 UNSUPPORTED.
 
 ## Learned researcher of ordinary training (WS5, 6)
 
@@ -46,7 +46,7 @@ Only the memory changes between generations. The search (one stored computation 
 | improvement goes on after the first generation | SUPPORTED | +0.984 [+0.947, +1.021] | 8 |
 | need their own ladder's discoveries | SUPPORTED | +0.938 [+0.888, +0.987] | 8 |
 | nothing to gain without reusable parts | SUPPORTED | +0.000 [+0.000, +0.000] | 8 |
-| every generation makes better tools from the same experience | CONTAMINATED | Contaminated: 1005: an improver looked at more candidates than the one before it |  |
+| every generation makes better tools from the same experience | SUPPORTED | +0.781 [+0.647, +0.915] | 8 |
 | learners with the last tools beat all others on level 4 | SUPPORTED | +2.598 [+2.474, +2.722] | 8 |
 | tools serve combinations of level 4 never practised | SUPPORTED | +2.560 [+2.379, +2.742] | 8 |
 
@@ -86,39 +86,39 @@ Same eight settings, written by Claude. Informed by the family above; only fresh
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| learning from their outcomes beats blind edits | NOT TESTED | outcomes_2002 does not exist |  |
-| the outcomes must be true | NOT TESTED | outcomes_2002 does not exist |  |
-| choosing by results matters | NOT TESTED | outcomes_2002 does not exist |  |
-| accumulating beats as many edits of the ancestor | NOT TESTED | outcomes_2002 does not exist |  |
-| every generation improves on the one before | NOT TESTED | outcomes_2002 does not exist |  |
+| learning from their outcomes beats blind edits | NOT TESTED | outcomes_2011 does not exist |  |
+| the outcomes must be true | NOT TESTED | outcomes_2011 does not exist |  |
+| choosing by results matters | NOT TESTED | outcomes_2011 does not exist |  |
+| accumulating beats as many edits of the ancestor | NOT TESTED | outcomes_2011 does not exist |  |
+| every generation improves on the one before | NOT TESTED | outcomes_2011 does not exist |  |
 
 ## Rejecting knowledge that does not apply (WS4)
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| a memory from another world harms the usual rule | NOT TESTED | doubting_1005 does not exist |  |
-| scrambled search rejects that memory without experience | NOT TESTED | doubting_1005 does not exist |  |
-| scrambled search still uses the right memory | NOT TESTED | doubting_1005 does not exist |  |
-| learned trust is lost after a move | NOT TESTED | doubting_1005 does not exist |  |
-| thresholds tuned on experience elsewhere reject it as well | NOT TESTED | doubting_1005 does not exist |  |
-| learned trust beats thresholds tuned on the same rehearsals | NOT TESTED | doubting_1005 does not exist |  |
+| a memory from another world harms the usual rule | SUPPORTED | +0.152 [+0.091, +0.214] | 8 |
+| scrambled search rejects that memory without experience | SUPPORTED | +0.024 [-0.015, +0.064] | 8 |
+| scrambled search still uses the right memory | SUPPORTED | +2.975 [+2.854, +3.097] | 8 |
+| learned trust is lost after a move | UNSUPPORTED | -0.024 [-0.053, +0.005] | 8 |
+| thresholds tuned on experience elsewhere reject it as well | SUPPORTED | +0.015 [-0.020, +0.050] | 8 |
+| learned trust beats thresholds tuned on the same rehearsals | UNSUPPORTED | -0.025 [-0.073, +0.024] | 8 |
 
 ## Experiments whose value shows later (WS5)
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| learned plan beats the best one-step plan | NOT TESTED | twins_full7_6 does not exist |  |
-| does not gamble when the sign is missing | NOT TESTED | twins_noclue7_6 does not exist |  |
-| needs complete returns | NOT TESTED | twins_full7_6 does not exist |  |
-| one head for exploring and deciding gambles | NOT TESTED | twins_noclue7_6 does not exist |  |
-| needs true outcomes | NOT TESTED | twins_full7_6 does not exist |  |
+| learned plan beats the best one-step plan | UNSUPPORTED | -0.016 [-0.026, -0.007] | 6 |
+| does not gamble when the sign is missing | SUPPORTED | -0.001 [-0.003, +0.000] | 6 |
+| needs complete returns | UNSUPPORTED | +0.001 [-0.002, +0.004] | 6 |
+| one head for exploring and deciding gambles | SUPPORTED | +0.467 [+0.423, +0.511] | 6 |
+| needs true outcomes | SUPPORTED | +0.433 [+0.215, +0.652] | 6 |
 
 ## Learned judge of new computations (WS4, 6)
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
 | learned judge beats tuned greedy search | NOT TESTED | building_second_all_1 does not exist |  |
-| needs true outcomes | NOT TESTED | building_second_wrong_1 does not exist |  |
+| needs true outcomes | NOT TESTED | building_second_all_1 does not exist |  |
 | needs the rows | NOT TESTED | building_second_summary_1 does not exist |  |
 
 ## Memory of discovered computations (WS7)
@@ -145,8 +145,11 @@ How operations are found, pooled, merged and revised was written by Claude; the 
 | later levels need them | NOT TESTED | forming_pool_1001 does not exist |  |
 | serve combinations never practised | NOT TESTED | forming_pool_1001 does not exist |  |
 | solves more every day | NOT TESTED | forming_pool_1001 does not exist |  |
-| learns new functions better every day | NOT TESTED | forming_pool_1001 does not exist |  |
-| the last learner learns what the first and any other memory cannot | NOT TESTED | forming_pool_1001 does not exist |  |
+| each day opens functions the learner of the day before cannot learn | NOT TESTED | forming_pool_1001 does not exist |  |
+| later experience still improves how new functions are learned | NOT TESTED | forming_pool_1001 does not exist |  |
+| learns on as well as by living through everything again, five times cheaper | NOT TESTED | forming_pool_1001 does not exist |  |
+| the operations matter, not only the stored quantities | NOT TESTED | forming_pool_1001 does not exist |  |
+| leaves tasks alone that it cannot solve | NOT TESTED | forming_pool_1001 does not exist |  |
 | no harm where nothing earlier helps | NOT TESTED | forming_pool_1001 does not exist |  |
 | nothing to gain without reusable functions | NOT TESTED | forming_pool_1001 does not exist |  |
 | revising old ones by later evidence helps | NOT TESTED | forming_pool_1001 does not exist |  |
@@ -158,9 +161,9 @@ Credit rule, actions and costs were written by Claude.
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| later returns teach it to try first | NOT TESTED | buy_full_confirm_3 does not exist |  |
-| the outcomes must be true | NOT TESTED | buy_full_confirm_3 does not exist |  |
-| beats plans without trials | NOT TESTED | buy_full_confirm_3 does not exist |  |
-| as good as the best fixed plan with trials | NOT TESTED | buy_full_confirm_3 does not exist |  |
-| better than the best fixed plan with trials | NOT TESTED | buy_full_confirm_3 does not exist |  |
+| later returns teach it to try first | NOT TESTED | replay_buy_full_confirm_1 does not exist |  |
+| the outcomes must be true | NOT TESTED | replay_buy_full_confirm_1 does not exist |  |
+| beats plans without trials | NOT TESTED | replay_buy_full_confirm_1 does not exist |  |
+| as good as the best fixed plan with trials | NOT TESTED | replay_buy_full_confirm_1 does not exist |  |
+| better than the best fixed plan with trials | NOT TESTED | replay_buy_full_confirm_1 does not exist |  |
 

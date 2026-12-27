@@ -12,7 +12,7 @@ Written by `experiments/swm3/handoff/results.py`. Recursion on the training of n
 | improvement goes on after the first generation | SUPPORTED | +0.984 [+0.947, +1.021] |
 | need their own ladder's discoveries | SUPPORTED | +0.938 [+0.888, +0.987] |
 | nothing to gain without reusable parts | SUPPORTED | +0.000 [+0.000, +0.000] |
-| every generation makes better tools from the same experience | CONTAMINATED | Contaminated: 1005: an improver looked at more candidates than the one before it |
+| every generation makes better tools from the same experience | SUPPORTED | +0.781 [+0.647, +0.915] |
 | learners with the last tools beat all others on level 4 | SUPPORTED | +2.598 [+2.474, +2.722] |
 | tools serve combinations of level 4 never practised | SUPPORTED | +2.560 [+2.379, +2.742] |
 
@@ -143,11 +143,11 @@ Computation (candidates looked at while improving):
 
 | Claim | Result | Difference |
 |---|---|---|
-| a memory from another world harms the usual rule | NOT TESTED | registered runs not complete |
-| scrambled search rejects that memory without experience | NOT TESTED | registered runs not complete |
-| scrambled search still uses the right memory | NOT TESTED | registered runs not complete |
-| learned trust is lost after a move | NOT TESTED | registered runs not complete |
-| thresholds tuned on experience elsewhere reject it as well | NOT TESTED | registered runs not complete |
-| learned trust beats thresholds tuned on the same rehearsals | NOT TESTED | registered runs not complete |
+| a memory from another world harms the usual rule | SUPPORTED | +0.152 [+0.091, +0.214] |
+| scrambled search rejects that memory without experience | SUPPORTED | +0.024 [-0.015, +0.064] |
+| scrambled search still uses the right memory | SUPPORTED | +2.975 [+2.854, +3.097] |
+| learned trust is lost after a move | UNSUPPORTED | -0.024 [-0.053, +0.005] |
+| thresholds tuned on experience elsewhere reject it as well | SUPPORTED | +0.015 [-0.020, +0.050] |
+| learned trust beats thresholds tuned on the same rehearsals | UNSUPPORTED | -0.025 [-0.073, +0.024] |
 
-*Development only (2 worlds); the registered runs are not complete. No claim rests on these numbers.*
+*8 registered worlds, mean and 95% interval over them.*

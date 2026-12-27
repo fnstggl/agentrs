@@ -217,10 +217,25 @@
 "why": null
 },
 "improvers: every generation makes better tools from the same experience": {
-"execution": "CONTAMINATED",
-"result": null,
-"numbers": null,
-"why": "Contaminated: 1005: an improver looked at more candidates than the one before it"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": 0.78125,
+"low": 0.6473,
+"high": 0.9152,
+"units": 8,
+"per_unit": [
+1.0,
+1.0,
+0.75,
+0.75,
+0.75,
+0.5,
+0.75,
+0.75
+]
+},
+"why": null
 },
 "improvers: learners with the last tools beat all others on level 4": {
 "execution": "VALID",
@@ -265,40 +280,130 @@
 "why": null
 },
 "beliefs: a memory from another world harms the usual rule": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "doubting_1005 does not exist"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": 0.1523,
+"low": 0.0908,
+"high": 0.2138,
+"units": 8,
+"per_unit": [
+0.13824,
+0.1848,
+0.20641,
+0.13578,
+0.21829,
+0.15461,
+-0.01316,
+0.19341
+]
+},
+"why": null
 },
 "beliefs: scrambled search rejects that memory without experience": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "doubting_1005 does not exist"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": 0.02445,
+"low": -0.01537,
+"high": 0.06427,
+"units": 8,
+"per_unit": [
+-0.07481,
+0.02097,
+0.04837,
+0.01095,
+0.00604,
+0.07277,
+0.07355,
+0.03779
+]
+},
+"why": null
 },
 "beliefs: scrambled search still uses the right memory": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "doubting_1005 does not exist"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": 2.97538,
+"low": 2.85353,
+"high": 3.09723,
+"units": 8,
+"per_unit": [
+3.03984,
+3.08755,
+2.97521,
+2.97701,
+3.11368,
+2.94719,
+2.64352,
+3.01905
+]
+},
+"why": null
 },
 "beliefs: learned trust is lost after a move": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "doubting_1005 does not exist"
+"execution": "VALID",
+"result": "UNSUPPORTED",
+"numbers": {
+"mean": -0.02433,
+"low": -0.05344,
+"high": 0.00478,
+"units": 8,
+"per_unit": [
+-0.00283,
+-0.01404,
+-0.02228,
+-0.01289,
+-0.00468,
+-0.10237,
+-0.04248,
+0.00693
+]
+},
+"why": null
 },
 "beliefs: thresholds tuned on experience elsewhere reject it as well": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "doubting_1005 does not exist"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": 0.01499,
+"low": -0.02028,
+"high": 0.05025,
+"units": 8,
+"per_unit": [
+-0.00612,
+0.00942,
+0.08544,
+0.02971,
+0.01571,
+0.0244,
+-0.06599,
+0.02733
+]
+},
+"why": null
 },
 "beliefs: learned trust beats thresholds tuned on the same rehearsals": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "doubting_1005 does not exist"
+"execution": "VALID",
+"result": "UNSUPPORTED",
+"numbers": {
+"mean": -0.02457,
+"low": -0.07325,
+"high": 0.0241,
+"units": 8,
+"per_unit": [
+0.00495,
+-0.05582,
+-0.01328,
+0.00958,
+-0.01933,
+0.03171,
+-0.15417,
+-0.00024
+]
+},
+"why": null
 },
 "transfer: practice in other domains helps before short practice on tables": {
 "execution": "VALID",
@@ -685,31 +790,31 @@
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
-"why": "outcomes_2002 does not exist"
+"why": "outcomes_2011 does not exist"
 },
 "own edits: the outcomes must be true": {
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
-"why": "outcomes_2002 does not exist"
+"why": "outcomes_2011 does not exist"
 },
 "own edits: choosing by results matters": {
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
-"why": "outcomes_2002 does not exist"
+"why": "outcomes_2011 does not exist"
 },
 "own edits: accumulating beats as many edits of the ancestor": {
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
-"why": "outcomes_2002 does not exist"
+"why": "outcomes_2011 does not exist"
 },
 "own edits: every generation improves on the one before": {
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
-"why": "outcomes_2002 does not exist"
+"why": "outcomes_2011 does not exist"
 },
 "self-editing: the experienced descendant also learns unfamiliar targets better": {
 "execution": "VALID",
@@ -754,34 +859,99 @@
 "why": null
 },
 "delayed value: learned plan beats the best one-step plan": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "twins_full7_6 does not exist"
+"execution": "VALID",
+"result": "UNSUPPORTED",
+"numbers": {
+"mean": -0.01628,
+"low": -0.02569,
+"high": -0.00686,
+"units": 6,
+"per_unit": [
+-0.01962,
+-0.01918,
+-0.03055,
+-0.00787,
+-0.00604,
+-0.0144
+]
+},
+"why": null
 },
 "delayed value: does not gamble when the sign is missing": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "twins_noclue7_6 does not exist"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": -0.00138,
+"low": -0.00296,
+"high": 0.0002,
+"units": 6,
+"per_unit": [
+-0.00167,
+-0.00218,
+-0.00254,
+-0.00111,
+0.00151,
+-0.00229
+]
+},
+"why": null
 },
 "delayed value: needs complete returns": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "twins_full7_6 does not exist"
+"execution": "VALID",
+"result": "UNSUPPORTED",
+"numbers": {
+"mean": 0.00114,
+"low": -0.00178,
+"high": 0.00407,
+"units": 6,
+"per_unit": [
+-0.00074,
+0.00113,
+0.00623,
+0.0016,
+-0.00178,
+0.00043
+]
+},
+"why": null
 },
 "delayed value: one head for exploring and deciding gambles": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "twins_noclue7_6 does not exist"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": 0.46716,
+"low": 0.42342,
+"high": 0.5109,
+"units": 6,
+"per_unit": [
+0.51286,
+0.44043,
+0.48697,
+0.39896,
+0.46761,
+0.49614
+]
+},
+"why": null
 },
 "delayed value: needs true outcomes": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "twins_full7_6 does not exist"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": 0.43327,
+"low": 0.21455,
+"high": 0.65199,
+"units": 6,
+"per_unit": [
+0.62076,
+0.2182,
+0.6203,
+0.41625,
+0.14949,
+0.5746
+]
+},
+"why": null
 },
 "own operations: later levels need them": {
 "execution": "NOT_TESTED",
@@ -801,13 +971,31 @@
 "numbers": null,
 "why": "forming_pool_1001 does not exist"
 },
-"own operations: learns new functions better every day": {
+"own operations: each day opens functions the learner of the day before cannot learn": {
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
 "why": "forming_pool_1001 does not exist"
 },
-"own operations: the last learner learns what the first and any other memory cannot": {
+"own operations: later experience still improves how new functions are learned": {
+"execution": "NOT_TESTED",
+"result": null,
+"numbers": null,
+"why": "forming_pool_1001 does not exist"
+},
+"own operations: learns on as well as by living through everything again, five times cheaper": {
+"execution": "NOT_TESTED",
+"result": null,
+"numbers": null,
+"why": "forming_pool_1001 does not exist"
+},
+"own operations: the operations matter, not only the stored quantities": {
+"execution": "NOT_TESTED",
+"result": null,
+"numbers": null,
+"why": "forming_pool_1001 does not exist"
+},
+"own operations: leaves tasks alone that it cannot solve": {
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
@@ -837,35 +1025,113 @@
 "numbers": null,
 "why": "forming_pool_1001 does not exist"
 },
+"expectations: experience with functions that never return makes a better learner": {
+"execution": "NOT_TESTED",
+"result": null,
+"numbers": null,
+"why": "priors_plaids_1001 does not exist"
+},
+"expectations: more experience, better learner": {
+"execution": "NOT_TESTED",
+"result": null,
+"numbers": null,
+"why": "priors_plaids_1001 does not exist"
+},
+"expectations: it is knowledge of this domain": {
+"execution": "NOT_TESTED",
+"result": null,
+"numbers": null,
+"why": "priors_plaids_1001 does not exist"
+},
+"expectations: the answers must be true": {
+"execution": "NOT_TESTED",
+"result": null,
+"numbers": null,
+"why": "priors_plaids_1001 does not exist"
+},
+"expectations: beats the best of 31 usual kernels": {
+"execution": "NOT_TESTED",
+"result": null,
+"numbers": null,
+"why": "priors_plaids_1001 does not exist"
+},
+"expectations: learning improves on the best usual kernel": {
+"execution": "NOT_TESTED",
+"result": null,
+"numbers": null,
+"why": "priors_plaids_1001 does not exist"
+},
+"expectations: beats the best usual kernel picked for each task": {
+"execution": "NOT_TESTED",
+"result": null,
+"numbers": null,
+"why": "priors_plaids_1001 does not exist"
+},
+"expectations: experience in four other domains helps in a new one": {
+"execution": "NOT_TESTED",
+"result": null,
+"numbers": null,
+"why": "priors_plaids_1001 does not exist"
+},
+"expectations: no harm where the given ones were right": {
+"execution": "NOT_TESTED",
+"result": null,
+"numbers": null,
+"why": "priors_smooth_1001 does not exist"
+},
+"expectations: a better learner learns more from the same experience": {
+"execution": "NOT_TESTED",
+"result": null,
+"numbers": null,
+"why": "priors_thin_waves_1001 does not exist"
+},
+"expectations: and once more": {
+"execution": "NOT_TESTED",
+"result": null,
+"numbers": null,
+"why": "priors_thin_waves_1001 does not exist"
+},
+"expectations: a second reading is worth more than twice the experience": {
+"execution": "NOT_TESTED",
+"result": null,
+"numbers": null,
+"why": "priors_thin_waves_1001 does not exist"
+},
+"expectations: the reader must know the domain": {
+"execution": "NOT_TESTED",
+"result": null,
+"numbers": null,
+"why": "priors_thin_waves_1001 does not exist"
+},
 "buying information: later returns teach it to try first": {
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
-"why": "buy_full_confirm_3 does not exist"
+"why": "replay_buy_full_confirm_1 does not exist"
 },
 "buying information: the outcomes must be true": {
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
-"why": "buy_full_confirm_3 does not exist"
+"why": "replay_buy_full_confirm_1 does not exist"
 },
 "buying information: beats plans without trials": {
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
-"why": "buy_full_confirm_3 does not exist"
+"why": "replay_buy_full_confirm_1 does not exist"
 },
 "buying information: as good as the best fixed plan with trials": {
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
-"why": "buy_full_confirm_3 does not exist"
+"why": "replay_buy_full_confirm_1 does not exist"
 },
 "buying information: better than the best fixed plan with trials": {
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
-"why": "buy_full_confirm_3 does not exist"
+"why": "replay_buy_full_confirm_1 does not exist"
 },
 "judging computations: learned judge beats tuned greedy search": {
 "execution": "NOT_TESTED",
@@ -877,13 +1143,13 @@
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
-"why": "building_second_wrong_1 does not exist"
+"why": "building_second_all_1 does not exist"
 },
 "judging computations: needs the rows": {
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
-"why": "building_second_summary_1 does not exist"
+"why": "building_second_all_1 does not exist"
 },
 "memory: nested, better than every search without memory": {
 "execution": "VALID",

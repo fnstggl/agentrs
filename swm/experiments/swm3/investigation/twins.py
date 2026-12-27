@@ -25,6 +25,7 @@ T = dict(credit="hindsight", **W)                                               
 for q, follow in (("6", "policy"), ("7", "critic")):                                          # who finishes the branches while learning: the explorer or the one that decides
     ARMS |= {"full" + q: dict(T, follow=follow), "myopic" + q: dict(T, follow=follow, horizon=0), "noclue" + q: dict(T, follow=follow), "shuffled" + q: dict(T, follow=follow, shuffle=True)}
     ARMS |= {a + q: dict(T, follow=follow) for a in ("once", "untied", "fourfold")}
+ARMS |= {"wander7": dict(T, follow="critic", wander=True), "nocluewander7": dict(T, follow="critic", wander=True)}      # the simpler rival named by the architecture challenger (V7)
 SHAPE = {"once": dict(depth=1), "untied": dict(depth=1, blocks=4), "fourfold": dict(depth=4)}    # is it the repeated pass? one pass with the same weights; one pass through twice as many different layers (equal computation, twice the numbers); four passes
 SIZE = dict(d=64, blocks=2, depth=2, slots=6)                                                  # (scratch seed 0 ran at d=96, slots=8)
 
@@ -76,14 +77,14 @@ def report(net, clue=True, seed=0, B=600):
     return out
 
 
-def run(arm, seed, rounds=250, minutes=None):
+def run(arm, seed, rounds=250, minutes=None, tag=""):
     clue = not arm.startswith("noclue")
     torch.manual_seed(seed)
     net = D.Policy(D.Twins.FT, D.Twins.FA, answers=4, bins=31 if arm[-1] in "567" else 0, by="critic" if arm[-1] in "67" else "policy", **dict(SIZE, **SHAPE.get(arm.rstrip("67"), {})))
     before = report(net, clue, seed)
     t = time.process_time()
     rec = D.learn(lambda r, B: D.Twins(r, B, clue), net, rounds=rounds, B=96, seed=seed, minutes=minutes, log=50, **ARMS[arm])
-    M.save(f"twins_{arm}_{seed}", {"arm": arm, "seed": seed, "train": rec, "cpu_s": round(time.process_time() - t, 1), "params": sum(p.numel() for p in net.parameters()), "untrained": before, "trained": report(net, clue, seed)})
+    M.save(f"twins_{arm}{tag}_{seed}", {"arm": arm, "seed": seed, "train": rec, "cpu_s": round(time.process_time() - t, 1), "params": sum(p.numel() for p in net.parameters()), "untrained": before, "trained": report(net, clue, seed)})
     r = report(net, clue, seed)
     print(arm, seed, {k: round(v["loss"], 3) for k, v in r.items() if isinstance(v, dict) and "loss" in v}, r["learned"]["twins_reversed"], r["forced_final_loss"], flush=True)
-    torch.save({"state": net.state_dict(), "cfg": net.cfg}, f"{M.ART}/twins_{arm}_{seed}.pt")
+    torch.save({"state": net.state_dict(), "cfg": net.cfg}, f"{M.ART}/twins_{arm}{tag}_{seed}.pt")
