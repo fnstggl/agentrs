@@ -322,49 +322,6 @@ def together(E):
     return [(ix, np.array(y)) for ix, y in G.values()]
 
 
-def matters(R, E, steps=80, most=1024, lr=0.08):
-    """Learns from experience WHICH PROPERTIES OF A RULE MATTER. Model: outcome = level + common part g(rule) + part of the target h_t(rule) + noise; g and h_t are smooth in the coordinates of the
-    rule, with one length per coordinate for g and one for h; these 26 lengths, three amplitudes, a shared level per target and the noise are fitted by likelihood on at most ``most`` outcomes, then all
-    records are taken in. -> Belief about all rules on a new target"""
-    z = torch.as_tensor(coordinates(R))
-    A = z.shape[1]
-    p = torch.cat([torch.full((2 * A,), math.log(3.0)), torch.tensor([math.log(0.5), math.log(0.3), math.log(0.2), math.log(0.05)])]).double().requires_grad_()
-    ix, y, t = np.concatenate([i for i, _ in E]), np.concatenate([v for _, v in E]), np.concatenate([[k] * len(i) for k, (i, _) in enumerate(E)])
-    c, few = y.mean(), t <= t[min(len(t), most) - 1]
-
-    def kernels(p, a, b):
-        k = lambda l: torch.exp(-0.5 * ((a[:, None] / l - b[None] / l) ** 2).sum(-1))
-        return p[2 * A].exp() * k(p[:A].exp()), p[2 * A + 1].exp() * k(p[A:2 * A].exp()) + p[2 * A + 2].exp()
-
-    def both(p, m):
-        g, h = kernels(p, z[ix[m]], z[ix[m]])
-        return g + h * torch.as_tensor(t[m][:, None] == t[m][None]) + (p[2 * A + 3].exp() + 1e-4) * torch.eye(int(m.sum()), dtype=torch.double)
-    o, v = torch.optim.Adam([p], lr), torch.as_tensor(y[few] - c)
-    for _ in range(steps):
-        L = torch.linalg.cholesky(both(p, few))
-        like = (torch.linalg.solve_triangular(L, v[:, None], upper=False) ** 2).sum() + 2 * torch.log(torch.diagonal(L)).sum()
-        like = like + 0.5 * ((p[:2 * A] - math.log(3.0)) ** 2).sum()                         # lengths stay near 3 unless the experience says otherwise
-        o.zero_grad(), like.backward(), o.step()
-    with torch.no_grad():
-        every = np.ones(len(y), bool)
-        L = torch.linalg.cholesky(both(p, every))
-        g, _ = kernels(p, z, z[ix])
-        gg, h = kernels(p, z, z)
-        W = torch.linalg.solve_triangular(L, g.T, upper=False)
-        m = c + (W.T @ torch.linalg.solve_triangular(L, torch.as_tensor(y - c)[:, None], upper=False))[:, 0]
-        b = Belief(m.numpy(), (gg - W.T @ W + h).numpy(), float(p[2 * A + 3].exp()) + 1e-4)
-    b.lengths = {k: np.round(p[i * A:(i + 1) * A].exp().detach().numpy(), 2).tolist() for i, k in enumerate(("common", "own"))}
-    b.numbers = np.round(p[2 * A:].exp().detach().numpy(), 4).tolist()
-    return b
-
-
-def imagined(b, count=512, seed=0):
-    """The list an investigator makes from its belief: it imagines ``count`` targets and looks for the rules that, tried in order, would do best on them. This is how thin experience (a few rules
-    tried on every target) becomes a plan for all rules"""
-    e, U = np.linalg.eigh(b.K)
-    return portfolio(b.m + (S.rng("trials", "imagined", seed).normal(size=(count, len(b.m))) * np.sqrt(np.maximum(e, 0))) @ U.T)
-
-
 def person(R):
     """The list a person would try (Claude, before any result of this experiment on unfamiliar targets): Adam at five step sizes, momentum descent at five, sign and length-normalised descent, all
     with a decaying schedule; for each the nearest of the 256 rules"""
@@ -380,43 +337,83 @@ def person(R):
     return Fixed(out)
 
 
-def usual(R, E):
-    """The most likely of the usual kernels on the experience E [(rules, outcomes)], with the mean outcome as level"""
-    c, G = float(np.mean(np.concatenate([y for _, y in E]))), together(E)
-
-    def f(b):
-        o = 0.0
-        for ix, Y in G:
-            L = np.linalg.cholesky(b.K[np.ix_(ix, ix)] + b.s2 * np.eye(len(ix)))
-            o += (np.linalg.solve(L, (Y - b.m[ix]).T) ** 2).sum() + 2 * len(Y) * np.log(np.diag(L)).sum()
-        return o
-    return min((Belief(np.full(len(R["norm"]), c), given_kernel(R, a, l), s) for a, l, s in GRID), key=f)
+CAP = 0.3                                                                                   # outcomes worse than this are all "bad"
 
 
-def learn(R, E, pull=16.0, rounds=200, tolerance=1e-3, start=None):
-    """Mean and covariance of the outcomes of all rules that make the experience most likely (expectation-maximisation, as in prior.py, pulled towards the best usual kernel with the
-    worth of ``pull`` targets). The variance of a repetition stays that of the usual kernel: single trials cannot tell it from differences between targets. E: [(rules tried on a target,
-    their outcomes)], a few or all rules. -> Belief"""
-    b = usual(R, E) if start is None else start
-    m0, K0, T, G, past = b.m, b.K, len(E), together(E), []
+def effects(E, rule=1.0, target=0.2, rounds=30):
+    """What thin records say about every rule: outcome = c + (how hard the target is) + (how good the rule is) + rest, both parts shrunk towards nothing. E: [(rules tried on a target, outcomes)].
+    -> effect of every rule, how often it was tried, effect of every target, c, variance of the rest"""
+    n = np.zeros(C)
+    for ix, _ in E:
+        n[ix] += 1
+    c, m = float(np.mean(np.concatenate([y for _, y in E]))), np.zeros(C)
     for _ in range(rounds):
-        S1, S2, like, post = np.zeros_like(b.m), np.zeros_like(b.K), 0.0, []
-        for ix, Y in G:
-            Q = b.K[np.ix_(ix, ix)] + b.s2 * np.eye(len(ix))
-            A, r = np.linalg.solve(Q, b.K[ix]), Y - b.m[ix]
-            like += (r * np.linalg.solve(Q, r.T).T).sum() + len(Y) * np.linalg.slogdet(Q)[1]
-            post.append(b.m + r @ A)
-            S2 += len(Y) * (b.K - b.K[:, ix] @ A)
-        post = np.concatenate(post)
-        m = (pull * m0 + post.sum(0)) / (pull + T)
-        d = post - m
-        K = (pull * (K0 + np.outer(m0 - m, m0 - m)) + S2 + d.T @ d) / (pull + T)
-        b = Belief(m, (K + K.T) / 2, b.s2)
-        past.append(-0.5 * like / T)
-        if len(past) > 9 and past[-1] - past[-6] < 5 * tolerance:
-            break
-    b.past = past
-    return b
+        a, s = [(y - c - m[ix]).sum() / (len(ix) + target) for ix, y in E], np.zeros(C)
+        for (ix, y), q in zip(E, a):
+            s[ix] += y - c - q
+        m = s / (n + rule)
+    return m, n, np.array(a), c, float(np.concatenate([y - c - q - m[ix] for (ix, y), q in zip(E, a)]).var())
+
+
+def collect(youth, tries=16, how="own", r=None, frozen=None):
+    """Goes through the targets one after the other and tries ``tries`` rules on each. ``own``: the rules that look best when every rule's quality is drawn at random from what the investigator
+    still holds possible, given all it has seen so far (Thompson's rule for a set of rules); ``random``: any. ``frozen``: from this target on what it has learned no longer changes its choices.
+    youth [targets, C]: outcomes; only the chosen ones are read. -> records"""
+    E = []
+    for k, y in enumerate(youth):
+        if how == "random" or k < 2:
+            ix = r.permutation(C)[:tries]
+        else:
+            m, n, _, _, v = effects(E if frozen is None else E[:frozen])
+            ix = np.argsort(m + np.sqrt(v / (n + 1.0)) * r.normal(size=C))[:tries]
+        ix = np.sort(ix)
+        E.append((ix, np.minimum(y[ix], CAP)))
+    return E
+
+
+def filled(E, least=3, seed=0):
+    """Thin records -> a full table: what was not tried is guessed from the two effects, with the size of the rest as noise; rules tried less than ``least`` times count as bad"""
+    m, n, a, c, v = effects(E)
+    V = c + a[:, None] + m[None] + S.rng("trials", "filled", seed).normal(size=(len(E), C)) * np.sqrt(v)
+    for i, (ix, y) in enumerate(E):
+        V[i, ix] = y
+    V[:, n < least] = CAP
+    return V
+
+
+def elimination(youth, budget, first=3, least=16):
+    """The strong plan written by a person for spending ``budget`` trainings: all rules on the first targets, then the worse half is dropped after every target until ``least`` are left. -> (Fixed, trainings)"""
+    alive, seen, used, t = np.arange(C), np.full(youth.shape, np.nan), 0, 0
+    while t < len(youth) and used + len(alive) <= budget:
+        seen[t, alive] = np.minimum(youth[t, alive], CAP)
+        used, t = used + len(alive), t + 1
+        if t >= first and len(alive) > least:
+            V = seen[:t][:, alive]
+            alive = alive[np.argsort((V - V.min(1, keepdims=True)).mean(0))[:max(least, len(alive) // 2)]]
+    return Fixed([alive[i] for i in portfolio(seen[:t][:, alive]).order]), used
+
+
+class Neighbours:
+    """Uses the outcomes on the new target to choose the next experiment: old targets count by how well they agree with what was seen; next comes the rule that lowers the best outcome most on them"""
+
+    def __init__(self, V, spread=0.4):
+        self.V, self.spread = V, spread
+
+    def weights(self, ix, y):
+        if not len(ix):
+            return np.full(len(self.V), 1 / len(self.V))
+        q = -0.5 * ((self.V[:, ix] - np.minimum(y, CAP)) ** 2).sum(1) / self.spread ** 2
+        w = np.exp(q - q.max())
+        return 0.95 * w / w.sum() + 0.05 / len(w)
+
+    def next(self, ix, y):
+        b = self.V[:, ix].min(1) if len(ix) else np.full(len(self.V), np.inf)
+        g = self.weights(ix, y) @ np.minimum(b[:, None], self.V)
+        g[ix] = np.inf
+        return int(g.argmin())
+
+    def name(self, ix, y):
+        return int(ix[int(np.argmin(y))]) if len(ix) else int(self.V.mean(0).argmin())
 
 
 def investigate(who, outcome, most=16):

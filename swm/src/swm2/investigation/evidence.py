@@ -910,6 +910,52 @@ def claim_grow(kind, rival, margin):
     return f
 
 
+# ---- investigations of real network training (PREREG_TRIALS.md). Units: 12 youths with their own targets, and the targets of the examination averaged over youths; a claim needs both.
+TRY_SEEDS, TRY_AWAY, TRY_MARKS = tuple(range(1001, 1013)), {"table": 40, "digits": 24, "sequence": 24}, ("0", "1", "2", "4", "8", "16")
+TRY_ARMS = {"own": 2304, "own small": 768, "random": 2304, "frozen": 2304, "exchanged": 2304, "own, adapting": 2304, "elimination": 2304, "everything": 36864}
+TRY_NONE = ("no experience: random", "no experience: usual list", "no experience: Gaussian process")
+
+
+def tried(runs, seeds):
+    """-> {arm: [youths, targets]} mean regret after 1, 2, 4 and 8 experiments on targets of unfamiliar kinds; and the kind of every target"""
+    X, out = [load(runs, f"tryouts_{s}") for s in seeds], {a: [] for a in (*TRY_ARMS, *TRY_NONE)}
+    one_version(X, "tryouts")
+    if len({json.dumps([x["exam"], x["exam_seed"]], sort_keys=True) for x in X}) != 1 or X[0]["exam_seed"] != 2000 or any(X[0]["exam"].get(k, {}).get("targets") != n for k, n in TRY_AWAY.items()):
+        raise Contaminated("tryouts: another examination than registered, or not the same for all")
+    if len({x["youth"] for x in X}) != len(X) or [x["seed"] for x in X] != list(seeds):
+        raise Contaminated("tryouts: one youth under two names")
+    for x in X:
+        if any(x["trainings"].get(a, 0) > n or x["trainings"].get(a, 0) < 0.9 * n for a, n in TRY_ARMS.items()):
+            raise Contaminated("tryouts: experience of another size than registered")
+        if len({json.dumps(p) for p in x["plans"].values()}) != len(x["plans"]) or not set(TRY_ARMS) - {"own, adapting"} <= set(x["plans"]):
+            raise Contaminated("tryouts: a plan is missing or stands under two names")
+        for a in out:
+            if a not in x["arms"]:
+                raise Missing(f"tryouts: no arm {a}")
+            out[a].append(np.concatenate([np.mean([numbers(x["arms"][a][k][m], f"tryouts {a} {k} {m}", n) for m in ("1", "2", "4", "8")], 0) for k, n in TRY_AWAY.items()]))
+            if len(out[a][-1]) != sum(TRY_AWAY.values()) or (out[a][-1] < 0).any():
+                raise Contaminated(f"tryouts {a}: another set of targets, or better than the best rule")
+    return {a: np.array(v) for a, v in out.items()}, np.concatenate([[k] * n for k, n in TRY_AWAY.items()])
+
+
+def claim_tryouts(rivals, arm, margin, equal=False):
+    """Every kind of network counts the same. The rival is the best of ``rivals`` on average. ``equal``: ``arm`` is not worse than the rival by ``margin`` or more"""
+    def f(runs, seeds=TRY_SEEDS):
+        V, kind = tried(runs, seeds)
+        w = np.array([len(kind) / (len(TRY_AWAY) * (kind == k).sum()) for k in kind])          # weights with mean one: kinds with fewer targets are not outvoted
+        rival = min(rivals, key=lambda a: float((V[a] * w).mean()))
+        d = (V[rival] - V[arm]) * w
+        res = [verdict(v, margin) for v in (d.mean(1), d.mean(0))]
+        n = {"mean": res[0][1]["mean"], "rival": rival, "over_youths": {k: v for k, v in res[0][1].items() if k != "mean"}, "over_targets": {k: res[1][1][k] for k in ("mean", "low", "high", "units")},
+             "by_kind": {k: round(float((V[rival] - V[arm])[:, kind == k].mean()), 4) for k in TRY_AWAY}}
+        if equal:
+            low, high = [q["low"] for _, q in res], [q["high"] for _, q in res]
+            return ("SUPPORTED" if min(low) > -margin else "UNSUPPORTED" if min(high) <= -margin else "INCONCLUSIVE"), n
+        r = {a for a, _ in res}
+        return ("SUPPORTED" if r == {"SUPPORTED"} else "UNSUPPORTED" if "UNSUPPORTED" in r else "INCONCLUSIVE"), n
+    return f
+
+
 # ---- real purchases of information (PREREG_BUY.md). Units: training seeds, and sources of problems (a real table, a family of mechanisms) averaged over seeds; a claim needs both.
 # Problems from one table are not independent of each other (R000012/F37).
 BUY_SEEDS, BUY_PARTS, BUY_EACH = (1, 2, 3, 4, 5, 6), ("known", "tables", "mech", "newmech"), 192
@@ -1075,6 +1121,13 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "discovery: and solve new tasks its ancestor cannot": claim_grow("solve", "given", 0.3),
             "discovery: experience in another domain does not": claim_grow("found", "other", 0.15), "discovery: experience with false answers does not": claim_grow("found", "exchanged", 0.15),
             "discovery: it finds more than with the best usual kernel": claim_grow("found", "chosen", 0.05),
+            "real training: experience with made-up problems makes investigations of unfamiliar networks cheaper": claim_tryouts(TRY_NONE, "own", 0.05),
+            "real training: choosing its own experiments teaches it more than random ones": claim_tryouts(["random"], "own", 0.05),
+            "real training: the outcomes must be true": claim_tryouts(["exchanged"], "own", 0.1),
+            "real training: it still improves after 48 targets": claim_tryouts(["own small"], "own", 0.02),
+            "real training: what it learns improves how it investigates": claim_tryouts(["frozen"], "own", 0.02),
+            "real training: as good as a person's plan for the same number of trainings": claim_tryouts(["elimination"], "own", 0.05, equal=True),
+            "real training: adapting to the outcomes on the target beats its fixed list": claim_tryouts(["own"], "own, adapting", 0.02),
             "expectations: the reader must know the domain": claim_guess(["stranger"], "generation 2", 0.05, thin=True),
             "buying information: later returns teach it to try first": claim_buy("myopic"), "buying information: the outcomes must be true": claim_buy("shuffled"),
             "buying information: beats plans without trials": claim_buy("blind"), "buying information: as good as the best fixed plan with trials": claim_buy("equal"),

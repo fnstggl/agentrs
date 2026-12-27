@@ -118,6 +118,11 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
             json.dump({"made_by": "v1", "seed": s, "domain": dom, "rows": 32, "youth": 256, "days": 5, "arms": {a: {
                 "evenings": [{"found": np.array([0.95] * (n + int(r.integers(2))) + [0.3] * 12)[:12].reshape(3, 4).tolist()}], "guess": "given" if a == "given" else f"{a}{s}{dom}",
                 "exam": {c: [round(v + 0.05 * r.normal(), 4) for _ in range(24)] for c in V.GROW_EXAM}} for a, (n, v) in have.items()}}, open(d / f"growing_{dom}_{s}.json", "w"))
+    for s in V.TRY_SEEDS:
+        level = {"own": 0.15, "own small": 0.25, "random": 0.3, "frozen": 0.2, "exchanged": 0.7, "own, adapting": 0.1, "elimination": 0.14, "everything": 0.08} | {a: 0.5 + 0.1 * i for i, a in enumerate(V.TRY_NONE)}
+        json.dump({"made_by": "v1", "seed": s, "youth": f"y{s}", "exam_seed": 2000, "exam": {k: {"targets": m, "outcomes": k} for k, m in V.TRY_AWAY.items()}, "trainings": V.TRY_ARMS,
+                   "plans": {a: [i, s] for i, a in enumerate(level) if a not in ("own, adapting", V.TRY_NONE[0], V.TRY_NONE[2])},
+                   "arms": {a: {k: {q: [round(abs(v + 0.02 * r.normal()), 4) for _ in range(m)] for q in V.TRY_MARKS} for k, m in V.TRY_AWAY.items()} for a, v in level.items()}}, open(d / f"tryouts_{s}.json", "w"))
     for x in [q.stem for q in d.iterdir() if q.name.startswith(("buy_", "forming_pool_"))]:
         sign(d, x)
     for s in V.JUDGE_SEEDS:
@@ -777,3 +782,39 @@ def test_claims_on_discoveries_by_learned_expectations(runs):
     assert after(lambda d: d["arms"]["second"].update(guess=d["arms"]["true"]["guess"]), seeds=(1001,), domains=("rings",))[find] == "Contaminated"
     assert after(lambda d: d.update(rows=128), seeds=(1001,), domains=("rings",))[find] == "Contaminated"
     assert after(lambda d: d["arms"].pop("other"), seeds=(1001,), domains=("rings",))[find] == "Missing"
+
+
+def test_claims_on_investigations_of_real_training(runs):
+    k = "real training: "
+    names = [n for n in V.MANIFEST if n.startswith(k)]
+    text = {n: open(runs / n).read() for n in os.listdir(runs) if n.startswith("tryouts_")}
+
+    def after(f=lambda d: None, seeds=V.TRY_SEEDS):
+        for s in seeds:
+            d = json.load(open(runs / f"tryouts_{s}.json"))
+            f(d)
+            json.dump(d, open(runs / f"tryouts_{s}.json", "w"))
+        out = []
+        for n in names:
+            try:
+                out.append(V.MANIFEST[n](str(runs))[0])
+            except (V.Missing, V.Contaminated) as e:
+                out.append(type(e).__name__)
+        for n, t in text.items():
+            open(runs / n, "w").write(t)
+        return out
+    assert after() == ["SUPPORTED"] * 7
+    same = lambda a, b: lambda d: d["arms"].update({a: d["arms"][b]})
+    assert after(same("own", V.TRY_NONE[0]))[0] == "UNSUPPORTED"                             # experience is worth nothing
+    assert after(same("random", "own"))[1] == "UNSUPPORTED" and after(same("exchanged", "own"))[2] == "UNSUPPORTED" and after(same("frozen", "own"))[4] == "UNSUPPORTED"
+    assert after(same("own", "exchanged"))[5] == "UNSUPPORTED" and after(same("own, adapting", "own"))[6] == "UNSUPPORTED"
+
+    def lucky(d):                                                                            # good on one kind of network only: 40 of the 88 targets, a third of the claim
+        d["arms"]["random"] = {q: v if q == "table" else d["arms"]["own"][q] for q, v in d["arms"]["random"].items()}
+        d["arms"]["random"]["table"] = {m: [x - 0.02 for x in v] for m, v in d["arms"]["random"]["table"].items()}
+    assert after(lucky)[1] == "UNSUPPORTED"
+    assert set(after(lambda d: d["plans"].update(random=d["plans"]["own"]), seeds=(1001,))) == {"Contaminated"}
+    assert set(after(lambda d: d.update(youth="y1002"), seeds=(1001,))) == {"Contaminated"}
+    assert set(after(lambda d: d.update(trainings=V.TRY_ARMS | {"own": 36864}), seeds=(1003,))) == {"Contaminated"}
+    assert set(after(lambda d: d["exam"]["digits"].update(outcomes="easier"), seeds=(1002,))) == {"Contaminated"}
+    assert set(after(lambda d: d["arms"].pop("elimination"), seeds=(1002,))) == {"Missing"}

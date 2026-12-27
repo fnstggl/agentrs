@@ -14,6 +14,7 @@ import building as BD
 import crossing as CR
 import depth as DP
 import growing as GR
+import tryouts as TY
 import priors as PI
 import choosing as CH
 import climbing as CL
@@ -123,6 +124,10 @@ for name in PI.FAMILIES:
 for name in [q for q in PI.FAMILIES if q != "smooth"]:
     for seed in (0, 1, 2, *range(1001, 1013)):
         J[f"growing.{name}.{seed}"] = (GR.grow, dict(name=name, seed=seed))
+for seed in range(1001, 1013):                                                               # PREREG_TRIALS.md
+    J[f"tryouts.youth.{seed}"], J[f"tryouts.judge.{seed}"] = (TY.youth, dict(seed=seed)), (TY.judge, dict(seed=seed))
+for kind, count in (("teacher", 16), ("waves", 16), ("clusters", 16), ("logic", 16), ("table", 40), ("digits", 24), ("sequence", 24)):
+    J[f"tryouts.exam.{kind}"] = (TY.stock, dict(kind=kind, seed=2000, count=count))
 for part in range(8):
     J[f"scouting.stock.{part}"] = (SK.make, dict(name="b", part=part))
 for kind in ("mlp", "product"):

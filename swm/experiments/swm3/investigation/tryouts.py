@@ -38,68 +38,72 @@ def worth(V, named):
     return {str(k): np.round([V[i, n[k]] - V[i].min() for i, n in enumerate(named)], 4).tolist() for k in MARKS}
 
 
-def look(who, shown, truth, most=16):
-    """One investigator on every target. -> regret by number of experiments, what it tried"""
-    tried, named = [], []
-    for i in range(len(shown)):
-        w = who(i) if callable(who) else who
-        ix, y, n = T.investigate(w, lambda c, k, i=i: shown[i, c], most)
-        tried.append((np.array(ix), np.array(y))), named.append(n)
-    return worth(truth, named), tried
+def look(who, shown, truth):
+    """One investigator on every target -> regret by number of experiments"""
+    return worth(truth, [T.investigate(who(i) if callable(who) else who, lambda c, k, i=i: shown[i, c], MARKS[-1])[2] for i in range(len(shown))])
 
 
 def at_random(i, seed=0):
     return T.Fixed(E.S.rng("tryouts", "random", seed, i).permutation(T.C))
 
 
-CAP, PART, TRIES = 0.3, 48, 16                                                                # outcomes worse than this are all "bad"; targets per generation; experiments per target
+SMALL, TRIES = 48, 16                                                                         # targets of the small experience; experiments per target
 
 
-def cap(y):
-    return np.minimum(y, CAP)
+def arms(youth, seed):
+    """Investigators by what they learned from ``youth`` [144, C] (made-up targets in random order, outcomes of real trainings). Everyone but ``everything`` pays for 2304 trainings or 768 (``small``).
+
+      own            chooses its experiments by what it has learned so far          own small   the same after 48 targets
+      random         the same learner, experiments chosen at random                 frozen      what it learned from 48 targets chooses the other 96 x 16; learns from all
+      exchanged      ``own`` with the outcomes of every target dealt to other rules
+      elimination    a person's plan for the same number of trainings               everything  all 36864 outcomes (ceiling for a list)
+      own, adapting  same records as ``own``; at the new target the next experiment depends on the outcomes so far
+    -> {name: investigator}, {name: trainings}"""
+    r, n = lambda k: E.S.rng("tryouts", k, seed), len(youth)
+    plan = lambda D: T.portfolio(T.filled(D))
+    D = T.collect(youth, TRIES, r=r("own"))
+    q = r("exchanged")
+    deal = np.array([q.permutation(y) for y in youth])
+    A = {"own": plan(D), "own small": plan(D[:SMALL]), "random": plan(T.collect(youth, TRIES, "random", r("random"))), "frozen": plan(T.collect(youth, TRIES, r=r("own"), frozen=SMALL)),
+         "exchanged": plan(T.collect(deal, TRIES, r=r("own"))), "own, adapting": T.Neighbours(T.filled(D)), "everything": T.portfolio(np.minimum(youth, T.CAP))}
+    A["elimination"], used = T.elimination(youth, n * TRIES)
+    A["elimination small"], few = T.elimination(youth, SMALL * TRIES)
+    cost = dict.fromkeys(A, n * TRIES) | {"own small": SMALL * TRIES, "everything": youth.size, "elimination": used, "elimination small": few}
+    return A, cost
 
 
-def lineage(youth, seed):
-    """Investigators that learn from investigations. ``youth`` [144, C]: outcomes of real trainings on 144 made-up targets in random order, 48 per generation; an investigator sees 16 of 256 per target.
+def digest(*A):
+    import hashlib
+    return hashlib.sha256(b"".join(np.ascontiguousarray(a).tobytes() for a in A)).hexdigest()[:16]
 
-      I0            tries rules at random; no experience
-      I1            learns from what I0 saw on the first 48 targets
-      I2, I3        learn from all records so far, the later ones collected by I1 and by I2
-      random 2, 3   same number of trainings, all collected at random
-      frozen 3      same number, collected by I0, then twice by I1, which does not change
-      exchanged     I1 with the outcomes dealt to other rules of the same target
-    -> {name: investigator}, {name: number of trainings it learned from}"""
+
+def youth(seed):
+    """36 new targets of each made-up kind, all rules measured once"""
+    for k in T.HOME:
+        stock(k, seed, 36, 0, 0)
+
+
+def judge(seed, youth_tag="", exam_seed=2000, tag="", kinds=(*T.HOME, *T.AWAY), save=True):
+    """Examination of the arms of one youth on new targets of familiar and of unfamiliar kinds -> tryouts_{seed}.json"""
+    t0, Y = time.process_time(), np.concatenate([load(k, seed, youth_tag)[0] for k in T.HOME])
+    Y = Y[E.S.rng("tryouts", "order", seed).permutation(len(Y))[:3 * SMALL]]
+    A, cost = arms(Y, seed)
     R = T.rules()
-    P = [youth[i * PART:(i + 1) * PART] for i in range(3)]
-
-    def rand(k):
-        r, out = E.S.rng("tryouts", "collect", seed, k), []
-        for y in P[k]:
-            i = np.sort(r.permutation(T.C)[:TRIES])
-            out.append((i, cap(y[i])))
-        return out
-
-    def by(who, k):
-        out = []
-        for y in P[k]:
-            i, v, _ = T.investigate(who, lambda c, _, y=y: y[c], TRIES)
-            o = np.argsort(i)
-            out.append((np.array(i)[o], cap(np.array(v)[o])))
-        return out
-
-    make = lambda D: T.imagined(T.learn(R, D))
-    D0, A = rand(0), {}
-    A["I1"] = make(D0)
-    D1 = by(A["I1"], 1)
-    A["I2"] = make(D0 + D1)
-    A["I3"] = make(D0 + D1 + by(A["I2"], 2))
-    A["random 2"], A["random 3"] = make(D0 + rand(1)), make(D0 + rand(1) + rand(2))
-    A["frozen 3"] = make(D0 + D1 + by(A["I1"], 2))
-    r = E.S.rng("tryouts", "exchanged", seed)
-    A["exchanged"] = make([(i, r.permutation(y)) for i, y in D0])
-    return A, {k: PART * TRIES * n for k, n in (("I1", 1), ("I2", 2), ("I3", 3), ("random 2", 2), ("random 3", 3), ("frozen 3", 3), ("exchanged", 1))}
+    A |= {"no experience: random": lambda i: at_random(i, seed), "no experience: usual list": T.person(R), "no experience: Gaussian process": T.Alone(R)}
+    out = {"seed": seed, "youth": digest(Y), "exam_seed": exam_seed, "trainings": cost, "arms": {}, "plans": {k: [int(x) for x in a.order] for k, a in A.items() if isinstance(a, T.Fixed)}, "exam": {}}
+    for k in kinds:
+        s, t = load(k, exam_seed, tag)
+        out["exam"][k] = {"targets": len(s), "outcomes": digest(s, t)}
+        for a, w in A.items():
+            out["arms"].setdefault(a, {})[k] = look(w, s, t)
+    out["cpu_s"] = round(time.process_time() - t0, 1)
+    if save:                                                                                 # no scores are printed: registered runs are read when all are there
+        M.save(f"tryouts_{seed}", out)
+        print("tryouts", seed, "saved", out["cpu_s"], "cpu s", flush=True)
+    return out
 
 
-def everything(youth):
-    """Ceiling for this kind of list: all 256 outcomes of all 144 targets known (12 times the experience of I3)"""
-    return T.portfolio(cap(youth))
+def report(out, home=T.HOME):
+    for a, x in out["arms"].items():
+        f = lambda K: [round(float(np.mean([np.mean(x[k][str(m)]) for k in K if k in x])), 3) for m in MARKS]
+        print(a.ljust(34), "familiar", f(home), "unfamiliar", f([k for k in x if k not in home]), {k: round(float(np.mean([np.mean(x[k][str(m)]) for m in (1, 2, 4, 8)])), 3) for k in x if k not in home}, flush=True)
