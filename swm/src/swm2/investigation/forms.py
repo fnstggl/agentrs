@@ -367,6 +367,65 @@ def without_memory(w):
     return np.log(out)
 
 
+def live(tasks, name, days=6, clear=1.0, done=1.5, support=2, build=True, retune=True, watch=None):
+    """One pool of tasks [(X, y)], nobody sorts them and nobody says which can be solved now. Every day the learner goes through all tasks it cannot explain well yet, with everything it has;
+    operations that explain at least ``support`` tasks clearly (median drop of the leave-one-out error, log units) become building material; then old operations are revised. It stops when a
+    day brings nothing new. ``build`` = False: found operations are kept, but nothing is built on them. -> Forms; m.gain = how well every task is explained"""
+    m = Forms(name=name)
+    m.gain, m.trees = np.zeros(len(tasks)), [None] * len(tasks)
+    for day in range(days):
+        m.rows, m.fits, m.ops = [], [], {}
+        todo = [t for t in range(len(tasks)) if m.gain[t] < done]
+        for c, t in enumerate(todo):
+            m.meet(*tasks[t])
+            if c % 32 == 31:
+                m.sleep(1)
+        m.sleep(3)
+        drop = {}
+        for t, f, (X, y, Q, tags) in zip(todo, m.fits, m.rows):
+            if f:
+                g = ground(X, y)
+                e = ones(*g, U.std({**m.fixed, **m.ops}[f[0]](Q[f[1]], Q[f[2]]), len(y))[None], y)[0]
+                drop.setdefault(f[0], []).append((float(np.log(((g[1] / np.diag(g[0])) ** 2).mean() / e)), t, (f[0], tags[f[1]], tags[f[2]])))
+        V.LEARNED.update(m.ops)
+        new = []
+        for k, L_ in drop.items():
+            if k in m.fixed or (len(L_) >= support and np.median([g for g, *_ in L_]) >= clear):
+                if k not in m.fixed:
+                    m.fixed[k] = m.ops[k]
+                    new.append(k)
+                for g, t, tree in L_:
+                    if g > max(m.gain[t], clear):
+                        m.gain[t], m.trees[t] = g, tree
+        m.past = [(*tasks[t], q) for t, q in enumerate(m.trees) if q is not None]
+        used = set().union(set(), *[_ops(q) for *_, q in m.past])
+        m.fixed = {k: f for k, f in m.fixed.items() if k in used}                             # what no explanation needs any more is forgotten
+        count = {}
+        for *_, q in m.past:
+            q = Y.strip(q)[0]
+            count[q] = count.get(q, 0) + 1
+        m.known_programs = [q for q, c in sorted(count.items(), key=lambda z: -z[1]) if c >= support]
+        if build:
+            m.old = [q for q in m.known_programs if U.size(q)[0] < 4]                         # a computation of four inputs is not used as a part: too many places
+        if retune and m.past:
+            revise(m)
+            for t, q in enumerate(m.trees):
+                if q is not None:
+                    X, y = tasks[t]
+                    g = ground(X, y)
+                    m.gain[t] = float(np.log(((g[1] / np.diag(g[0])) ** 2).mean() / ones(*g, U.apply(q, [x for x in X], len(y))[None], y)[0]))
+        m.log.append({"day": day, "open": len(todo), "new": len(new), "programs": [str(q) for q in m.known_programs], "explained": int((m.gain > clear).sum()), "cost": dict(m.cost)})
+        if watch:
+            watch(m)
+        if not new:
+            break
+    return m
+
+
+def _ops(t):
+    return set() if isinstance(t, int) else {t[0]}.union(*[_ops(q) for q in t[1:]])
+
+
 # ---------------------------------------------------------------- rivals
 class Flat:
     """The same way of learning WITHOUT composition: operations of two, three or four inputs, learned whole. Surfaces are smooth functions of any two to four inputs; tasks with the same one
@@ -375,18 +434,19 @@ class Flat:
     def __init__(self, least=0.2, better=0.1, width=600):
         self.least, self.better, self.ops, self.rows, self.support = least, better, [], [], []
         r = S.rng("forms", "flat")
-        self.F = {a: (r.normal(0, 1, (a, width)), r.uniform(0, 2 * np.pi, width)) for a in (2, 3, 4)}
+        self.F = {a: (r.normal(0, 1, (a, width)).astype(np.float32), r.uniform(0, 2 * np.pi, width).astype(np.float32)) for a in (2, 3, 4)}
         self.sub = {a: np.array([p for p in np.ndindex(*[D] * a) if list(p) == sorted(set(p))]) for a in (2, 3, 4)}
 
     def feature(self, x, a, l):
         """x [a, ..., rows] -> random features of a smooth kernel of width l"""
         w, b = self.F[a]
-        return np.cos(np.moveaxis(x, 0, -1) @ (w / l) + b) * np.sqrt(2 / len(b))
+        return np.cos(np.moveaxis(x, 0, -1).astype(np.float32) @ (w / np.float32(l)) + b) * np.float32(np.sqrt(2 / len(b)))
 
     def free(self, X, y):
         best, K0, n = (np.inf,), np.eye(X.shape[1]) + 100.0 + 3.0 * X.T @ X, X.shape[1]
         for a, P in self.sub.items():
-            d = ((X[P][:, :, :, None] - X[P][:, :, None, :]) ** 2).sum(1)
+            d = ((X[P][:, :, :, None] - X[P][:, :, None, :]) ** 2).sum(1).astype(np.float32)
+            K0 = K0.astype(np.float32)
             for l in (1.0, 2.0):
                 for tau in (1.0, 10.0, 100.0):
                     G = np.linalg.inv(K0 + tau * np.exp(-d / (2 * l * l)))
@@ -400,7 +460,8 @@ class Flat:
         """Values of an operation at all places. -> [places, rows]"""
         a, l, w = op
         P = U.places(a, D)
-        return U.std(np.concatenate([self.feature(X[P[s:s + 60]].swapaxes(0, 1), a, l) @ w for s in range(0, len(P), 60)]), n), P
+        w = w.astype(np.float32)
+        return U.std(np.concatenate([self.feature(X[P[s:s + 30]].swapaxes(0, 1), a, l) @ w for s in range(0, len(P), 30)]).astype(float), n), P
 
     def known(self, X, y, G):
         best = (np.inf, None, None)
@@ -414,7 +475,7 @@ class Flat:
 
     def shape(self, a, l, data, tau=30.0, rounds=3):
         N = [np.linalg.inv(np.eye(len(y)) + 100.0 + 3.0 * X.T @ X) for X, y, _, _ in data]
-        F, w = [self.feature(X[list(p)], a, l) for X, _, p, _ in data], [s for *_, s in data]
+        F, w = [self.feature(X[list(p)], a, l).astype(float) for X, _, p, _ in data], [s for *_, s in data]
         Q, q = [f.T @ g @ f for f, g in zip(F, N)], [f.T @ (g @ y) for f, g, (_, y, *_) in zip(F, N, data)]
         for _ in range(1 if len(data) == 1 else rounds):
             W = np.linalg.solve(np.eye(len(q[0])) / tau + sum(v * v * b for v, b in zip(w, Q)), sum(v * b for v, b in zip(w, q)))
@@ -509,7 +570,7 @@ def network(worlds, steps=1500, d=96, layers=3, seed=0, batch=32, lr=1e-3, rows=
         opt.zero_grad(), l.backward()
         nn.utils.clip_grad_norm_(net.parameters(), 1.0)
         opt.step()
-        if s % 100 == 99:
+        if s % 100 == 99 or s == steps - 1:
             with torch.no_grad():
                 g = torch.Generator().manual_seed(1)
                 v = float(np.mean([float(torch.log(((net(a, b, n) - b)[:, n:] ** 2).mean(1)).mean()) for n in rows for a, b in [deal(keep.repeat(3), g)]]))

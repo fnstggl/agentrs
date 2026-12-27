@@ -1,0 +1,98 @@
+"""Operations the learner makes itself: the hidden functions are outside the language, exact shortcuts equal brute force, pooling finds the functions, building on them needs memory, and no
+answer looks at labels it was not given."""
+import copy
+
+import numpy as np
+
+from swm2.investigation import forms as F
+from swm2.investigation import invent as V
+
+
+def rows(w):
+    return [(w.Z[i, :F.D, :w.n].copy(), w.y[i, :w.n].copy()) for i in range(w.B)]
+
+
+def test_hidden_functions_are_outside_the_language_and_repeatable():
+    a = F.unknown("tst_", 5, 2)
+    u = F._probe()
+    v = [V.LEARNED[t[0]](*u) for t in a]
+    b = F.unknown("tst_", 5, 2)
+    assert a == b and np.allclose(v, [V.LEARNED[t[0]](*u) for t in b])
+    for t, q in zip(a, v):
+        assert F.additive((q - q.mean()) / q.std(), u) <= 0.5
+        assert F.L.explained(F.U.apply(t, [F.Y.PROBE[0], F.Y.PROBE[1]], F.Y.PROBE.shape[1]), F.L.short()) <= 0.6
+
+
+def test_leave_one_out_shortcuts_equal_refitting():
+    r = np.random.default_rng(0)
+    X, y, C = r.normal(0, 1, (F.D, 20)), r.normal(0, 1, 20), r.normal(0, 1, (3, 20))
+    K0 = 100.0 + 3.0 * X.T @ X
+
+    def brute(K):
+        e = []
+        for i in range(20):
+            o = np.arange(20) != i
+            e.append(y[i] - K[i, o] @ np.linalg.solve(K[np.ix_(o, o)] + np.eye(19), y[o]))
+        return np.mean(np.square(e))
+    assert np.allclose(F.ones(*F.ground(X, y), C, y), [brute(K0 + F.RHO * np.outer(c, c)) for c in C], rtol=1e-6)
+    a, b = F.phi(X[0]), F.phi(X[1])
+    assert np.allclose(F.surfaces(X, y, X[[0]], X[[1]])[0], [brute(K0 + t * (a @ a.T) * (b @ b.T)) for t in F.TAU], rtol=1e-6)
+
+
+def test_the_same_computation_is_recognised_whatever_its_order_sign_and_linear_part():
+    a, b = F.unknown("sam_", 3, 2)
+    V.LEARNED["sam_turned"] = lambda u, v, f=V.LEARNED[a[0]]: 2 * u - 3 * f(v, u)
+    assert F.same(a, ("sam_turned", 0, 1)) > 0.99 and F.same(a, b) < 0.8
+
+
+def test_pooled_evidence_finds_the_functions_and_noise_gives_none():
+    M = F.unknown("poo_", 1, 3)
+    m = F.learn(F.Forms(name="tp_"), F.world(("t", 1), 30, 96, M))
+    new = m.advance()
+    assert len(new) == 3 and min(F.found(new, M)) > 0.9
+    q = lambda: F.world(("e", 1), 12, 24, M)
+    own, none = F.answer(q(), m.old).mean(), F.without_memory(q()).mean()
+    assert own < none - 0.5                                                                  # few rows are enough for somebody who knows the function
+    z = F.learn(F.Forms(name="tz_"), F.world(("t", 2), 30, 96, M, share=0.0))
+    assert not z.advance()
+
+
+def test_the_second_level_needs_the_first():
+    W = F.ladder(11, 2, k=2)
+    assert all(t[1] in W[0] for t in W[1])
+    m = F.learn(F.Forms(name="tl_"), F.world(("t", 3), 20, 128, W[0]))
+    m.advance()
+    old = copy.copy(m.old)
+    F.learn(m, F.world(("t", 4), 16, 128, W[1]))
+    new = m.advance()
+    assert min(F.found(new, W[1])) > 0.85 and len(m.old) > len(old)
+    a = F.learn(F.Forms(name="ta_"), F.world(("t", 4), 16, 128, W[1]))
+    assert max(F.found(a.advance(), W[1])) == 0.0
+
+
+def test_revision_improves_the_fit_and_keeps_the_names():
+    M = F.unknown("rev_", 2, 2)
+    m = F.learn(F.Forms(name="tr_"), F.world(("t", 5), 16, 64, M))
+    m.advance()
+    before, names = F.found(m.old, M), set(m.fixed)
+    a, b = F.revise(m, 150)
+    assert b < a and set(m.fixed) == names and min(F.found(m.old, M)) > min(before) - 0.02
+
+
+def test_answers_do_not_depend_on_hidden_labels():
+    """Every learner gives the same prediction whatever the labels of the rows it is asked about: their loss against two sets of hidden labels differs exactly as one fixed prediction would."""
+    M = F.unknown("hid_", 4, 2)
+    m = F.learn(F.Forms(name="th_"), F.world(("t", 6), 16, 96, M))
+    m.advance()
+    net = F.network([F.world(("t", 6), 16, 48, M)], steps=3, rows=(16, 24))
+    flat = F.Flat()
+    for X, y in rows(F.world(("t", 6), 6, 96, M)):
+        flat.meet(X, y)
+    flat.support = [2] * len(flat.ops)
+    for f in (lambda w: F.answer(w, m.old), F.without_memory, net, flat.answer):
+        def squared(shift):
+            w = F.world(("e", 6), 3, 24, M)
+            w.y[:, w.n:] += shift
+            return np.exp(f(w)) * w.loss()
+        a, b, c = squared(0.0), squared(1.0), squared(-1.0)                                  # mean (p - y - s)^2 is a parabola in s with second difference 2 only if p stays the same
+        assert np.allclose(b + c - 2 * a, 2.0, atol=1e-4)
