@@ -54,8 +54,13 @@ def fold(op, a, b, seg):
     return out
 
 
+LEARNED = {}                                                                                 # operations made by a learner (forms.py): name -> function of two arrays
+
+
 def compute(op, a, b, seg=None):
     """One node from two arrays [..., rows]."""
+    if op in LEARNED:
+        return LEARNED[op](a, b)
     if op in FOLDS:
         return fold(op, a, b, seg)
     if op == "mul":
