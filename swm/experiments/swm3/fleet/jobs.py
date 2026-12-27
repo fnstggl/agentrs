@@ -1,7 +1,8 @@
 """Experiment queue for one GPU. A job starts when its predecessors ended well and its declared memory is free; it cannot take more than it declared (swm2.fleet reads
-FLEET_GB), so a mistake kills the job that made it and no other. Jobs whose predecessor failed are marked, not run. A stopped queue continues where it was.
+FLEET_GB), so a mistake kills the job that made it and no other. Jobs whose predecessor failed are marked, not run. A stopped queue continues where it was. Fillers are
+put to sleep while another job computes on the GPU and go on while the others compile, load or judge on the processor.
 
-python jobs.py add NAME GB [--after a,b] -- script.py args ..      python jobs.py run      python jobs.py show      python jobs.py stop NAME ..
+python jobs.py add NAME GB [--after a,b] [--filler] -- script.py args ..      python jobs.py run      python jobs.py show      python jobs.py stop NAME ..
 
 Compiled shapes are reused between jobs: networks per call G = rows x problems should be 384, 1024 or 1280 (warm.py), a new shape costs minutes of processor time."""
 import fcntl
@@ -42,6 +43,24 @@ def alive(pid):
         return False
 
 
+def share(on):
+    """Fillers sleep while any other job of the queue keeps the GPU busy."""
+    low = [j for j in on if j.get("filler")]
+    if not low:
+        return
+    sm = {}
+    for x in subprocess.run(["nvidia-smi", "pmon", "-c", "2", "-s", "u"], capture_output=True, text=True).stdout.splitlines():
+        w = x.split()
+        if w and w[0] != "#" and len(w) > 3 and w[3].isdigit():
+            sm[int(w[1])] = max(sm.get(int(w[1]), 0), int(w[3]))
+    busy = any(sm.get(j["pid"], 0) >= 10 for j in on if not j.get("filler"))
+    for j in low:
+        try:
+            os.killpg(j["pid"], signal.SIGSTOP if busy else signal.SIGCONT)
+        except ProcessLookupError:
+            pass
+
+
 def run():
     live, use = {}, []
     while True:
@@ -71,6 +90,7 @@ def run():
             mem = {int(a): float(b) / 1024 for a, b in (x.split(",") for x in smi("compute-apps=pid,used_memory") if "," in x and "N/A" not in x)}
             for j in on:
                 j["seen"] = round(max(j.get("seen", 0), mem.get(j["pid"], 0)), 2)
+        share(on)
         use.append([round(time.time()), *(float(x) for x in smi("gpu=utilization.gpu,memory.used,power.draw")[0].split(","))])
         if len(use) >= 12:
             with open(f"{RUNS}/gpu_use.csv", "a") as f:
@@ -88,6 +108,7 @@ if __name__ == "__main__":
             for n in a[1:]:
                 if J[n]["state"] == "running":
                     os.killpg(J[n]["pid"], signal.SIGTERM)
+                    os.killpg(J[n]["pid"], signal.SIGCONT)
                 elif J[n]["state"] == "waiting":
                     J[n]["state"] = "failed"
     elif a[0] == "add":
@@ -95,7 +116,7 @@ if __name__ == "__main__":
         with Book() as J:
             if J.get(a[1], {}).get("state") == "running":
                 raise SystemExit("runs already")
-            J[a[1]] = {"gb": float(a[2]), "after": a[a.index("--after") + 1].split(",") if "--after" in a[:i] else [], "cmd": a[i + 1:], "state": "waiting"}
+            J[a[1]] = {"gb": float(a[2]), "after": a[a.index("--after") + 1].split(",") if "--after" in a[:i] else [], "cmd": a[i + 1:], "state": "waiting", "filler": "--filler" in a[:i]}
     else:
         with Book() as J:
             for n, j in J.items():

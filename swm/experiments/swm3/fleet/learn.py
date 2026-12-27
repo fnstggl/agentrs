@@ -3,7 +3,7 @@
 Rows: (observing or blind) x two step sizes x seeds. Blind rows know time, horizon and the tensor's kind, so they can learn a schedule but no reaction.
 Judged on 1024 problems common to all rows: ``near`` (new rows of known tables, known mechanisms) and ``develop`` (unknown tables, unknown mechanisms).
 python learn.py WIDTH FAMILY STEPS [NAME LIMIT PUSH [write] [blind]]
-With a NAME: only observing rows, 32 seeds per step size (12 for wide researchers), step size with warm-up and linear decay, running mean of the weights judged as well; LIMIT and PUSH of the guarded
+With a NAME: only observing rows, 32 seeds per step size, step size with warm-up and linear decay, running mean of the weights judged as well; LIMIT and PUSH of the guarded
 learning signal (engine.Guard), LIMIT 0 = plain gradient. ``write``: the researcher also writes an update function with a memory (engine.EXT numbers per tensor);
 ``blind``: nobody observes anything but the schedule."""
 import itertools
@@ -36,7 +36,7 @@ if __name__ == "__main__":
     name = sys.argv[4] if len(sys.argv) > 4 else ""
     guard = (float(sys.argv[5]), float(sys.argv[6])) if name and float(sys.argv[5]) else ()
     if name:
-        SEEDS = 32 if width < 100 else 12
+        SEEDS = 32
     rows = list(itertools.product(("blind" not in sys.argv,) if name else (True, False), LR, range(SEEDS)))
     F.FAST["again"] = "write" in sys.argv
     c, pool, pools = F.Controller(width, write="write" in sys.argv), PO.Pool("practice"), {k: PO.Pool(k) for k in ("near", "develop")}

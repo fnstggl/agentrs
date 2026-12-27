@@ -2,6 +2,7 @@
 log and its own randomness (all streams are named); one that fails does not stop the next. The process ends badly if any of them failed.
 python together.py "NAME: script.py args" "NAME: script.py args" .."""
 import contextlib
+import functools
 import gc
 import os
 import runpy
@@ -12,6 +13,8 @@ import traceback
 if __name__ == "__main__":
     jobs, runs, bad = [a.split(":", 1) for a in sys.argv[1:]], os.environ["FLEET_RUNS"], []
     here = os.path.dirname(os.path.abspath(__file__))
+    from swm2.fleet import pool as PO
+    PO.Pool = functools.lru_cache(None)(PO.Pool)                                             # read only, so one copy on the device serves all experiments
     for name, cmd in jobs:
         t, argv = time.time(), cmd.split()
         with open(f"{runs}/log_{name.strip()}.txt", "w", buffering=1) as f, contextlib.redirect_stdout(f), contextlib.redirect_stderr(f):
