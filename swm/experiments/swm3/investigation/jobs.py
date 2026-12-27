@@ -84,6 +84,7 @@ for a in ("tables", "invented", "physics", "others", "mixed", "shuffled"):
     J[f"crossing.adequacy.{a}.0"] = (CR.adequacy, dict(arm=a, seed=0))
 for seed in range(7):
     J[f"crossing.run.{seed}"] = (CR.run, dict(seed=seed))
+    J[f"crossing.transplants.{seed}"] = (CR.transplants, dict(seed=seed))
 for part in range(8):
     J[f"scouting.stock.{part}"] = (SK.make, dict(name="b", part=part))
 for kind in ("mlp", "product"):

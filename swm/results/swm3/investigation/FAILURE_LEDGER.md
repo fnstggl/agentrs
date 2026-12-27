@@ -244,9 +244,10 @@ The full search keeps its quality and pays with the square of the memory; every 
 |---|---|---|---|---|---|---|
 | 16 | 1.94 in 0.12 s | 1.85 in 0.41 s | 0.80 | 1.73 | 1.28 | 2.02 (0.45) |
 | 48 | **1.74 in 0.29 s** | 1.46 in 0.49 s | 0.74 | 1.54 | 0.86 | 2.14 (2.31) |
+| 96 | **1.90 in 0.76 s** | 1.42 in 0.89 s (119 s practice) | 0.28 | 1.14 | 0.44 | 2.55 (10.96) |
 
 - **Why:** imitation leaves 0.27 to 0.42 of a computation unexplained (0.42 at rank 128, 0.32 at rank 512), a table with 65 points misses only the standardisation of the actual inner value. Both cost one matrix product per task. A learned approximation has room only where the exact thing cannot be written down, and stored computations are written down.
-- **Decision:** no claim about learned filters is registered. `tabled` stays as an ordinary tool: 80% of the gain of the full search in an eighth of its time at 48 stored computations.
+- **Decision:** no claim about learned filters is registered. `tabled` stays as an ordinary tool: 75 to 80% of the gain of the full search in an eighth (48 stored) to a fourteenth (96 stored) of its time. The longer the memory, the larger its lead over screening and alternating search.
 - **Lesson, third time (V8, V15):** my first comparison ran a slow rival. A learned method must meet the fastest conventional form somebody could write in an hour, not the one that lies around.
 
 ## V21. Two registered families could have been decided for the wrong reason (2026-12-27 11:38 UTC, found by an independent reader, before any result was read)

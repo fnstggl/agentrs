@@ -273,3 +273,31 @@ def run(seed=0, worlds=250, steps=1500, short=150, count=192, lr=1e-3, key=None)
     M.save(f"crossing_run_{seed}", {"seed": seed, "key": key, "steps": steps, "short": short, "worlds": worlds, "level": level, "tune": {str(k): round(v, 4) for k, v in tune.items()}, "learning": meta, "exam": out, "wall_s": round(time.time() - t0)})
     for a, e in out.items():
         print(a, brief(e), flush=True)
+
+
+def transplants(seed=0, count=192):
+    """Which of the two abilities is worth something? Ranking by the untrained judge or by exact leave-one-out error, stopping as the judge of tables does, and the other way round: the
+    baselines that the transplants of ``run`` lacked (independent review of 2026-12-27). Same problems as ``run``, networks loaded from there. Descriptive."""
+    held, key, nets = E.Bank("held"), 2000 + seed, {}
+    for a in ("none", "tables", "others"):
+        z = torch.load(f"{M.ART}/crossing_{a}_{seed}.pt")
+        nets[a] = U.Judge(**z["cfg"])
+        nets[a].load_state_dict(z["state"])
+        nets[a].eval()
+
+    def by_loo(stop):
+        def f(w, P, C):
+            with torch.no_grad():
+                s, _, z = stop(*U.describe(w, P, C, w.outcomes(P, C)), torch.as_tensor(P[:, 0]), w.B)
+            s, z = s.numpy().astype(float), z.numpy().astype(float)
+            c, c2 = U.best(P, w.promise(P, C), w.B, -np.inf), U.best(P, s, w.B, -np.inf)
+            return np.where((c2 >= 0) & (s[c2] > z), c, -1)
+        return f
+    arms = {"rank tables, stop tables": composed(nets["tables"], nets["tables"]), "rank none, stop tables": composed(nets["none"], nets["tables"]), "rank others, stop tables": composed(nets["others"], nets["tables"]),
+            "rank loo, stop tables": by_loo(nets["tables"]), "rank loo, stop others": by_loo(nets["others"]), "rank loo, stop none": by_loo(nets["none"])}
+    out = {}
+    for a, f in arms.items():
+        out[a] = examine(None, held, key, count, chooser=f)
+    M.save(f"crossing_transplants_{seed}", {"seed": seed, "key": key, "exam": out})
+    if seed == 0:                                                                            # registered seeds are read by the tables only when the family is complete
+        print("transplants", seed, {a: brief(v) for a, v in out.items()}, flush=True)
