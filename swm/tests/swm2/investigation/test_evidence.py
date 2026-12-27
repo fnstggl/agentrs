@@ -121,7 +121,7 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
 def runs(tmp_path):
     if os.environ.get("AGENTRS_REAL_RECORDS"):
         for f in os.listdir(V.RUNS):
-            if f.startswith(("recursion_", "researcher_", "inventor_", "remembering_", "building_", "twins_", "climbing_", "doubting_")):
+            if f.startswith(("recursion_", "researcher_", "inventor_", "remembering_", "building_", "twins_", "climbing_", "doubting_", "outcomes_")):
                 shutil.copy(os.path.join(V.RUNS, f), tmp_path / f)
     else:
         invent(tmp_path)
@@ -480,6 +480,65 @@ def test_improver_claims_refuse_cheap_ancestors_missing_stages_and_copied_genera
     for s in V.LADDER_SEEDS:                                                                 # generation 2 is a copy of generation 1; gains without reusable parts betray a leak
         S = change(runs, lambda d: (d["producers"].update({"I2 on level 3": d["producers"]["I1 on level 3"] | {"candidates": 7}}), d["flat"].update(recursive=d["lineages"]["recursive"])), f"climbing_{s}")
     assert S[k + "every generation makes better tools from the same experience"]["result"] == "UNSUPPORTED" and S[k + "nothing to gain without reusable parts"]["result"] == "UNSUPPORTED"
+
+
+def test_replayed_improvers_must_be_those_of_the_record(runs):
+    """The count of the improvers had been overwritten by that of the examination; the replay brings the right one (ledger V26)."""
+    k, seed = "improvers: every generation makes better tools from the same experience", V.LADDER_SEEDS[2]
+    old = json.load(open(runs / f"climbing_{seed}.json"))
+    bad = json.loads(json.dumps(old))
+    [q.update(candidates=100 + i) for i, q in enumerate(bad["producers"].values())]
+    json.dump(bad, open(runs / f"climbing_{seed}.json", "w"))
+    again = {"made_by": "v2", "seed": seed, "producers": {a: q | {"went on": 0, "gain": q.get("gain", [0.0])} for a, q in old["producers"].items()}}
+    [q.update(gain=[0.0]) for q in bad["producers"].values()]
+    json.dump(bad, open(runs / f"climbing_{seed}.json", "w"))
+    p = runs / f"climbing_matched_{seed}.json"
+    see = lambda f=lambda d: None: (d := json.loads(json.dumps(again)), f(d), json.dump(d, open(p, "w")), V.status(str(runs))[k])[-1]
+    assert V.status(str(runs))[k]["execution"] == "CONTAMINATED"
+    assert see()["result"] == "SUPPORTED"
+    assert see(lambda d: d["producers"]["I0 on level 2"].update(store=old["producers"]["I3 on level 2"]["store"], found=4))["execution"] == "CONTAMINATED"      # other discoveries than in the record
+    assert see(lambda d: d["producers"]["I0 on level 2"].update(candidates=1))["execution"] == "CONTAMINATED"      # still less computation than its successor
+    assert see(lambda d: d["producers"].pop("I0 on level 2"))["execution"] == "CONTAMINATED"
+    p.unlink()
+
+
+def test_claims_on_own_edits_catch_false_memories_and_cheap_rivals(runs):
+    k = "own edits: "
+    from swm2.investigation import procedure as P
+    m = {"I0": 0.0, "learned 1": -0.6, "learned 2": -1.0, "learned 3": -1.4, "recursive 3": -1.0, "fooled 3": -1.0, "frozen 3": -0.7, "drift 3": 0.1}
+    r = np.random.default_rng(3)
+    for s in V.OWN_SEEDS:
+        def score(q, w, s=s):
+            return float(np.abs(P.where(q) - 0.6).sum() + 0.01 * w % 1), 1000
+        L = {a: P.generations(a, s, live=score, match=[7000] * 3 if a in ("frozen", "drift") else None) for a in ("recursive", "learned", "fooled", "frozen", "drift")}
+        L = json.loads(json.dumps(L))
+        at = lambda q, L=L: P.START if q == "I0" else L[q.split()[0]][int(q.split()[1])]["procedure"]
+        json.dump({"made_by": "v1", "seed": s, "copies": 6, "lineages": L, "exam": {q: {"procedure": at(q)} | {c: {"gain": np.round(r.normal(v + 0.05 * r.normal(), 0.1, 48), 4).tolist()} for c in V.HOME} for q, v in m.items()}},
+                  open(runs / f"outcomes_{s}.json", "w"))
+    names = [q for q in V.MANIFEST if q.startswith(k)]
+    S = V.status(str(runs))
+    assert len(names) == 5 and all(S[q]["result"] == "SUPPORTED" for q in names), {q: S[q] for q in names}
+    text = {s: open(runs / f"outcomes_{s}.json").read() for s in V.OWN_SEEDS}
+
+    def after(f, seeds=V.OWN_SEEDS):
+        for s in seeds:
+            d = json.loads(text[s])
+            f(d)
+            json.dump(d, open(runs / f"outcomes_{s}.json", "w"))
+        S = V.status(str(runs))
+        for s in seeds:
+            open(runs / f"outcomes_{s}.json", "w").write(text[s])
+        return {q[len(k):]: S[q]["result"] or S[q]["execution"] for q in names}
+    learn, true, gen, pick = "learning from their outcomes beats blind edits", "the outcomes must be true", "every generation improves on the one before", "choosing by results matters"
+    near = lambda d, a, b: d["exam"][a].update({c: {"gain": [round(v + 1e-3, 4) for v in d["exam"][b][c]["gain"]]} for c in V.HOME})
+    assert after(lambda d: near(d, "learned 3", "recursive 3"))[learn] == "UNSUPPORTED"
+    assert after(lambda d: near(d, "fooled 3", "learned 3"))[true] == "UNSUPPORTED"          # false outcomes would do as well
+    a = after(lambda d: near(d, "learned 2", "learned 1"))                                   # one large step does not make every step (R000010/F30)
+    assert a[gen] == "UNSUPPORTED" and a[learn] == "SUPPORTED"
+    assert after(lambda d: [q.update(candidates=100) for q in d["lineages"]["drift"][1:]])[pick] == "CONTAMINATED"      # a rival with less computation
+    assert after(lambda d: [q.update(candidates=100) for q in d["lineages"]["recursive"][1:]])[learn] == "INCONCLUSIVE"
+    assert after(lambda d: d["exam"]["learned 3"].update(procedure=P.START), V.OWN_SEEDS[:1])[learn] == "CONTAMINATED"
+    assert after(lambda d: (d.clear(), d.update(json.loads(text[2002]) | {"seed": 2003})), (2003,))[learn] == "CONTAMINATED"      # one lineage twice
 
 
 def test_transfer_claims_need_own_examinations_and_see_an_untrained_twin(runs):

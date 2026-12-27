@@ -6,12 +6,12 @@ All work ran on 4 CPU cores with one thread per job. Money spent: $0. Failed and
 
 | family | finished | failed | CPU hours |
 |---|---|---|---|
+| climbing | 10 | 0 | 6.84 |
 | crossing | 9 | 0 | 6.22 |
 | inventor | 27 | 0 | 6.13 |
-| climbing | 9 | 0 | 6.12 |
 | remembering | 14 | 0 | 5.23 |
 | procedures | 10 | 0 | 5.65 |
-| twins | 31 | 2 | 4.74 |
+| twins | 32 | 2 | 5.12 |
 | main | 4 | 0 | 2.34 |
 | buy | 5 | 0 | 1.89 |
 | choosing | 1 | 0 | 1.45 |
@@ -30,9 +30,9 @@ All work ran on 4 CPU cores with one thread per job. Money spent: $0. Failed and
 | selfset | 2 | 0 | 0.05 |
 | spec | 2 | 0 | 0.02 |
 | think | 1 | 0 | 0.01 |
-| **sum** | 188 | 5 | **48.75** |
+| **sum** | 190 | 5 | **49.85** |
 
-Starts that never reported an end: 14, together at most 3.25 hours (until the same worker started again); not in the table: building.wrong.0 (9 min), twins.full6.0 (2 min), building.all.0 (0 min), school.A.16.0.5.100 (0 min), school.A.64.0.5.100 (0 min), school.A.16.0.5.100 (2 min), school.A.64.0.5.100 (0 min), climbing.1 (9 min), scouting.alone.0 (4 min), main.untied.0 (0 min), remembering.1001 (113 min), twins.myopic7.4 (14 min), climbing.1008 (42 min), buy.confirm.full.1 (0 min).
+Starts that never reported an end: 14, together at most 2.73 hours (until the same worker started again); not in the table: building.wrong.0 (9 min), twins.full6.0 (2 min), building.all.0 (0 min), school.A.16.0.5.100 (0 min), school.A.64.0.5.100 (0 min), school.A.16.0.5.100 (2 min), school.A.64.0.5.100 (0 min), climbing.1 (9 min), scouting.alone.0 (4 min), main.untied.0 (9 min), remembering.1001 (113 min), twins.shuffled7.4 (4 min), doubting.1001 (1 min), buy.confirm.full.1 (12 min).
 
 Jobs that ran more than once, earlier runs included in the table: procedures.0 (1666 s more), researcher.headroom (109 s more).
 

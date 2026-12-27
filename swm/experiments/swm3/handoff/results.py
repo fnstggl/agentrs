@@ -40,7 +40,8 @@ def verdicts(S, start):
         if k.startswith(start):
             r = v.get("numbers") or {}
             if not v["result"]:
-                t.append(f"| {k.split(': ', 1)[1]} | NOT TESTED | registered runs not complete |")
+                bad = v.get("execution") == "CONTAMINATED"
+                t.append(f"| {k.split(': ', 1)[1]} | {'CONTAMINATED' if bad else 'NOT TESTED'} | {v.get('why', 'records refused') if bad else 'registered runs not complete'} |")
                 continue
             t.append(f"| {k.split(': ', 1)[1]} | {v['result']} | " + (f"{r['mean']:+.3f} [{r['low']:+.3f}, {r['high']:+.3f}]" if "mean" in r else (v.get("why") or "")[:120]) + " |")
     return t + [""]

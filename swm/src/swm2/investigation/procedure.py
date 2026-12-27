@@ -164,8 +164,10 @@ def history(records):
     return out
 
 
-def generations(kind, seed, gens=3, copies=6, live=live, past=(), start=None):
-    """-> [{procedure, scores, candidates}] for I0 .. I_gens (``start``: another first procedure than START, for the heir). Every generation practises in one new world; parent and copies live through the same one. ``past``: see ``history``."""
+def generations(kind, seed, gens=3, copies=6, live=live, past=(), start=None, match=None):
+    """-> [{procedure, scores, candidates}] for I0 .. I_gens (``start``: another first procedure than START, for the heir). Every generation practises in one new world; parent and copies live through the same one. ``past``: see ``history``.
+    ``match``: candidates per generation; whoever has looked at fewer tries further copies until equal (the rivals ``frozen`` and ``drift``). ``fooled``: learns from its own outcomes, but
+    they are exchanged among the copies of every generation before it remembers them (choosing the survivor still uses the true ones)."""
     r, p = S.rng("procedure", kind if kind == "drift" else "edits", seed), dict(start or START)
     out = [{"procedure": dict(p), "candidates": 0}]
     pool, rows = [], []                                                                      # frozen: everything tried so far, with its scores
@@ -175,15 +177,19 @@ def generations(kind, seed, gens=3, copies=6, live=live, past=(), start=None):
     know = Experience(rows)
     for g in range(gens):
         maker = p if kind != "frozen" else START
-        E = [several(maker, r) for _ in range(100 if kind in ("learned", "carried", "misled") else copies)]
+        E = [several(maker, r) for _ in range(100 if kind in ("learned", "carried", "misled", "fooled") else copies)]
         C = [dict(p)] + (know.draw(p, E, copies, r) if len(E) > copies else E)
-        s, c = zip(*[live(q, 3000 + 10 * seed + g) for q in C])
+        s, c = map(list, zip(*[live(q, 3000 + 10 * seed + g) for q in C]))
+        while match and sum(c) < match[g]:
+            C.append(several(maker, r))
+            a, b = live(C[-1], 3000 + 10 * seed + g)
+            s.append(a), c.append(b)
         if kind == "drift":
-            k = 1 + int(r.integers(copies))
+            k = 1 + int(r.integers(len(C) - 1))
         else:
             k = int(np.argmin(s))
         pool.append([round(float(v), 4) for v in s])
-        know.add(p, C, s)
+        know.add(p, C, s if kind != "fooled" else [s[0], *[s[1 + j] for j in S.rng("fooled", seed, g).permutation(len(s) - 1)]])
         p = dict(C[k])
         out.append({"procedure": dict(p), "scores": pool[-1], "chosen": k, "candidates": int(sum(c)), "tried": [{a: b for a, b in q.items() if b != C[0][a]} for q in C]})
     return out

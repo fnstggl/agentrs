@@ -1,8 +1,8 @@
 # Claims
 
-Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-27 13:55 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
+Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-27 16:32 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
 
-58 NOT TESTED, 9 SUPPORTED, 4 UNSUPPORTED.
+1 CONTAMINATED, 7 INCONCLUSIVE, 41 NOT TESTED, 21 SUPPORTED, 7 UNSUPPORTED.
 
 ## Learned researcher of ordinary training (WS5, 6)
 
@@ -42,23 +42,23 @@ Only the memory changes between generations.
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| descendants discover what the frozen ancestor cannot | NOT TESTED | climbing_1006 does not exist |  |
-| improvement goes on after the first generation | NOT TESTED | climbing_1006 does not exist |  |
-| need their own ladder's discoveries | NOT TESTED | climbing_1006 does not exist |  |
-| nothing to gain without reusable parts | NOT TESTED | climbing_1006 does not exist |  |
-| every generation makes better tools from the same experience | NOT TESTED | climbing_1006 does not exist |  |
-| learners with the last tools beat all others on level 4 | NOT TESTED | climbing_1006 does not exist |  |
-| tools serve combinations of level 4 never practised | NOT TESTED | climbing_1006 does not exist |  |
+| descendants discover what the frozen ancestor cannot | SUPPORTED | +0.938 [+0.865, +1.010] | 8 |
+| improvement goes on after the first generation | SUPPORTED | +0.984 [+0.947, +1.021] | 8 |
+| need their own ladder's discoveries | SUPPORTED | +0.938 [+0.888, +0.987] | 8 |
+| nothing to gain without reusable parts | SUPPORTED | +0.000 [+0.000, +0.000] | 8 |
+| every generation makes better tools from the same experience | CONTAMINATED | Contaminated: 1001: an improver looked at more candidates than the one before it |  |
+| learners with the last tools beat all others on level 4 | SUPPORTED | +2.598 [+2.474, +2.722] | 8 |
+| tools serve combinations of level 4 never practised | SUPPORTED | +2.560 [+2.379, +2.742] | 8 |
 
 ## A judge trained in one domain and used in another (real tables) (WS8)
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| practice in other domains helps before short practice on tables | NOT TESTED | crossing_run_4 does not exist |  |
-| it is worth as much as equally long practice on tables | NOT TESTED | crossing_run_4 does not exist |  |
-| mixed practice is worth as much as practice on tables alone | NOT TESTED | crossing_run_4 does not exist |  |
-| the lessons must be true | NOT TESTED | crossing_run_4 does not exist |  |
-| the trained judge beats the best rule without practice | NOT TESTED | crossing_run_4 does not exist |  |
+| practice in other domains helps before short practice on tables | SUPPORTED | +0.126 [+0.093, +0.159] | 6 |
+| it is worth as much as equally long practice on tables | INCONCLUSIVE | +0.003 [-0.007, +0.014] | 6 |
+| mixed practice is worth as much as practice on tables alone | UNSUPPORTED | +0.077 [+0.045, +0.109] | 6 |
+| the lessons must be true | SUPPORTED | +0.050 [+0.015, +0.085] | 6 |
+| the trained judge beats the best rule without practice | UNSUPPORTED | +0.002 [-0.007, +0.012] | 6 |
 
 ## Improvers that edit their own search procedure (WS6, 9)
 
@@ -66,45 +66,45 @@ The settings and their ranges are written by Claude; the learner only chooses am
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| the descendant beats its frozen ancestor on new worlds | NOT TESTED | procedures_1005 does not exist |  |
-| accumulating edits beats as many edits of the ancestor | NOT TESTED | procedures_1005 does not exist |  |
-| choosing by results matters | NOT TESTED | procedures_1005 does not exist |  |
-| learning from the outcomes of its own edits beats blind edits | NOT TESTED | procedures_1005 does not exist |  |
-| outcomes of earlier lives predict which edits help in a new world | NOT TESTED | procedures_1005 does not exist |  |
-| they tell more than the places where earlier lives ended | NOT TESTED | procedures_1005 does not exist |  |
-| outcomes of edits in earlier lives help from the first generation | NOT TESTED | procedures_1005 does not exist |  |
-| these outcomes must be true | NOT TESTED | procedures_1005 does not exist |  |
-| knowing the outcomes beats inheriting the last procedure | NOT TESTED | procedures_1005 does not exist |  |
-| the experienced descendant also learns unfamiliar targets better | NOT TESTED | procedures_1005 does not exist |  |
-| it does no harm on any unfamiliar target | NOT TESTED | procedures_1005 does not exist |  |
+| the descendant beats its frozen ancestor on new worlds | SUPPORTED | +0.907 [+0.404, +1.409] | 8 |
+| accumulating edits beats as many edits of the ancestor | INCONCLUSIVE | +0.056 [-0.035, +0.148] | 8 |
+| choosing by results matters | INCONCLUSIVE | +0.221 [-0.153, +0.595] | 8 |
+| learning from the outcomes of its own edits beats blind edits | INCONCLUSIVE | +0.273 [-0.032, +0.577] | 8 |
+| outcomes of earlier lives predict which edits help in a new world | SUPPORTED | +0.190 [+0.070, +0.309] | 8 |
+| they tell more than the places where earlier lives ended | INCONCLUSIVE | +0.145 [-0.090, +0.381] | 8 |
+| outcomes of edits in earlier lives help from the first generation | INCONCLUSIVE | +0.055 [-0.122, +0.233] | 8 |
+| these outcomes must be true | INCONCLUSIVE | +0.020 [-0.029, +0.068] | 8 |
+| knowing the outcomes beats inheriting the last procedure | UNSUPPORTED | -0.251 [-0.411, -0.092] | 8 |
+| the experienced descendant also learns unfamiliar targets better | SUPPORTED | +0.125 [+0.100, +0.149] | 8 |
+| it does no harm on any unfamiliar target | SUPPORTED | +0.041 [-0.015, +0.097] | 8 |
 
 ## Rejecting knowledge that does not apply (WS4)
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| a memory from another world harms the usual rule | NOT TESTED | doubting_1001 does not exist |  |
-| scrambled search rejects that memory without experience | NOT TESTED | doubting_1001 does not exist |  |
-| scrambled search still uses the right memory | NOT TESTED | doubting_1001 does not exist |  |
-| learned trust is lost after a move | NOT TESTED | doubting_1001 does not exist |  |
-| thresholds tuned on experience elsewhere reject it as well | NOT TESTED | doubting_1001 does not exist |  |
-| learned trust beats thresholds tuned on the same rehearsals | NOT TESTED | doubting_1001 does not exist |  |
+| a memory from another world harms the usual rule | NOT TESTED | doubting_1002 does not exist |  |
+| scrambled search rejects that memory without experience | NOT TESTED | doubting_1002 does not exist |  |
+| scrambled search still uses the right memory | NOT TESTED | doubting_1002 does not exist |  |
+| learned trust is lost after a move | NOT TESTED | doubting_1002 does not exist |  |
+| thresholds tuned on experience elsewhere reject it as well | NOT TESTED | doubting_1002 does not exist |  |
+| learned trust beats thresholds tuned on the same rehearsals | NOT TESTED | doubting_1002 does not exist |  |
 
 ## Experiments whose value shows later (WS5)
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| learned plan beats the best one-step plan | NOT TESTED | twins_full7_3 does not exist |  |
-| does not gamble when the sign is missing | NOT TESTED | twins_noclue7_3 does not exist |  |
-| needs complete returns | NOT TESTED | twins_full7_3 does not exist |  |
-| one head for exploring and deciding gambles | NOT TESTED | twins_noclue7_3 does not exist |  |
-| needs true outcomes | NOT TESTED | twins_full7_3 does not exist |  |
+| learned plan beats the best one-step plan | NOT TESTED | twins_full7_5 does not exist |  |
+| does not gamble when the sign is missing | NOT TESTED | twins_noclue7_5 does not exist |  |
+| needs complete returns | NOT TESTED | twins_full7_5 does not exist |  |
+| one head for exploring and deciding gambles | NOT TESTED | twins_noclue7_5 does not exist |  |
+| needs true outcomes | NOT TESTED | twins_full7_5 does not exist |  |
 
 ## Learned judge of new computations (WS4, 6)
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
 | learned judge beats tuned greedy search | NOT TESTED | building_second_all_1 does not exist |  |
-| needs true outcomes | NOT TESTED | building_second_all_1 does not exist |  |
+| needs true outcomes | NOT TESTED | building_second_wrong_1 does not exist |  |
 | needs the rows | NOT TESTED | building_second_all_1 does not exist |  |
 
 ## Memory of discovered computations (WS7)

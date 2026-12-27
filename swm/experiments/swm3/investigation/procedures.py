@@ -28,7 +28,7 @@ def run_tasks(p, tools, T):
     return G, c
 
 
-def examine(p, seed, bank, worlds=(0, 1)):
+def examine(p, seed, bank, worlds=(0, 1), away=True):
     out = {}
     for k in worlds:
         s = 60000 + 10 * seed + k
@@ -39,13 +39,16 @@ def examine(p, seed, bank, worlds=(0, 1)):
             q = out.setdefault(name, {"gain": [], "candidates": 0})
             q["gain"] += G
             q["candidates"] += c + d
+    short = lambda: {k: {"gain": np.round(np.clip(v["gain"], -4, 2), 4).tolist(), "candidates": v["candidates"]} for k, v in out.items()}
+    if not away:
+        return short()
     s = 60005 + 10 * seed
     store, c = P.discover(p, L.ladder(s, levels=3, flat=True), (s, "flat"))
     G, d = run_tasks(p, store.library(p["tools"], p["support"]), tasks(s, 0, flat=True))
     out["flat"] = {"gain": G, "candidates": c + d}
     out["physics"] = dict(zip(("gain", "candidates"), run_tasks(p, [], [(("ph", seed), X.physics_world(("procedure", seed), 24, 48))])))
     out["tables"] = dict(zip(("gain", "candidates"), run_tasks(p, [], [(("tb", seed), X.table_world(bank, ("procedure", seed), 48, 48))])))
-    return {k: {"gain": np.round(np.clip(v["gain"], -4, 2), 4).tolist(), "candidates": v["candidates"]} for k, v in out.items()}
+    return short()
 
 
 def swap(a, b, seed):
@@ -91,3 +94,29 @@ def run(seed=0, gens=3, copies=6, earlier=4):
     print(seed, "swap", {k: round(float(np.mean(v)), 3) for k, v in out["swap"].items()}, flush=True)
     out["wall_s"] = round(time.time() - t0)
     M.save(f"procedures_{seed}", out)
+
+
+OWN = {"recursive": (3,), "learned": (1, 2, 3), "fooled": (3,), "frozen": (3,), "drift": (3,)}
+
+
+def outcomes(seed, gens=3, copies=6):
+    """PREREG_EDITS.md: does learning from the outcomes of its own edits pay? One short lineage per arm, no earlier lives, rivals with at least the computation of ``recursive``."""
+    t0, memo, done = time.time(), {}, {}
+    out = {"seed": seed, "copies": copies, "lineages": {}, "exam": {}}
+
+    def live(p, world):
+        k = (repr(p), world)
+        memo[k] = memo[k] if k in memo else P.live(p, world)
+        return memo[k]
+    for kind in OWN:
+        need = [s["candidates"] for s in out["lineages"]["recursive"][1:]] if kind in ("frozen", "drift") else None
+        out["lineages"][kind] = P.generations(kind, seed, gens, copies, live, match=need)
+        print(seed, kind, "copies", [len(s.get("tried", [])) for s in out["lineages"][kind]], round(time.time() - t0), "s", flush=True)
+    for a, p in {"I0": P.START, **{f"{k} {g}": out["lineages"][k][g]["procedure"] for k, G in OWN.items() for g in G}}.items():
+        done[repr(p)] = done[repr(p)] if repr(p) in done else examine(p, seed, None, away=False)
+        out["exam"][a] = {"procedure": p, **done[repr(p)]}
+        if seed < 1000:
+            print(seed, a, {c: round(float(np.mean(v["gain"])), 3) for c, v in done[repr(p)].items()}, flush=True)
+    out["wall_s"] = round(time.time() - t0)
+    print(seed, "done", out["wall_s"], "s", flush=True)
+    M.save(f"outcomes_{seed}", out)

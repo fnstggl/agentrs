@@ -460,6 +460,12 @@ def claim_producers(runs, seeds=LADDER_SEEDS):
     """Improvers compared as improvers: the same stage of experience, an empty store. Generation g against generation g - 1 on level g + 1; the smallest step counts in every world."""
     d = []
     for x in ladders(runs, seeds):
+        if os.path.exists(os.path.join(runs, f"climbing_matched_{x['seed']}.json")):         # the count of the examination had overwritten that of the improver: replayed (climbing.matched)
+            y = load(runs, f"climbing_matched_{x['seed']}")
+            if y["seed"] != x["seed"] or set(y["producers"]) != set(x["producers"]) or any(not c["went on"] and any(c[k] != x["producers"][a][k] for k in ("store", "found", "gain"))
+                                                                                           or c["went on"] and not c["found"] >= x["producers"][a]["found"] for a, c in y["producers"].items()):
+                raise Contaminated(f"{x['seed']}: the replay belongs to another record")
+            x["producers"] = y["producers"]
         n = lambda g, h: recount(x["producers"][f"I{g} on level {h}"], x["mechanisms"][h - 1], f"{x['seed']} I{g} level {h}")
         if any(x["producers"][f"I{g} on level {g + 1}"]["candidates"] > x["producers"][f"I{g - 1} on level {g + 1}"]["candidates"] for g in (1, 2, 3)):
             raise Contaminated(f"{x['seed']}: an improver looked at more candidates than the one before it")
@@ -563,6 +569,46 @@ def claim_edits(worse, better, cells, margin=0.1, harmless=False):
             if v == "UNSUPPORTED" and q != "UNSUPPORTED":                                    # amendment 1: a missing match can stop a claim, it cannot refute it
                 v, r["why"] = "INCONCLUSIVE", "not matched in computation"
         return v, r
+    return f
+
+
+# ---- the same question with 24 fresh lineages (PREREG_EDITS.md). Unit: a lineage; mean of new worlds at 48 and 24 rows.
+OWN_SEEDS = tuple(range(2001, 2025))
+
+
+def claim_own(pairs, margin=0.1):
+    """``pairs``: (worse, better) procedures by "kind generation" or I0. All of them must hold (every step of a chain); the weakest one is reported."""
+    def f(runs, seeds=OWN_SEEDS):
+        X = [load(runs, f"outcomes_{s}") for s in seeds]
+        one_version(X, "own outcomes")
+        res, spent = [], {}
+        for s, x in zip(seeds, X):
+            if x["seed"] != s or x["copies"] != 6:
+                raise Contaminated(f"outcomes_{s}: seed {x['seed']}, {x['copies']} copies")
+            chain = {k: lineage_of(x, k, s) for k in x["lineages"]}
+            spent[s] = {k: c[1][3] for k, c in chain.items()}
+            for a, e in x["exam"].items():
+                if a != "I0" and e["procedure"] != chain[a.split()[0]][0][int(a.split()[1])]:
+                    raise Contaminated(f"{s}: another procedure was examined as {a}")
+            if any(b < a for k in ("frozen", "drift") for a, b in zip(chain["recursive"][1], chain[k][1])):
+                raise Contaminated(f"{s}: a rival had less computation")
+            if x["lineages"]["learned"][1]["tried"] == x["lineages"]["learned"][2]["tried"]:
+                raise Contaminated(f"{s}: the same copies in two generations")
+        if len({json.dumps([x["lineages"]["recursive"][1]["scores"], x["exam"]["I0"]["worlds"]["gain"]]) for x in X}) != len(X):
+            raise Contaminated("one lineage under two seed numbers")
+        m = lambda x, a: float(np.mean([numbers(x["exam"][a][c]["gain"], f"{x['seed']} {a} {c}", SIZES[c]).mean() for c in HOME]))
+        for worse, better in pairs:
+            d, (a, b) = [m(x, worse) - m(x, better) for x in X], (worse.split()[0], better.split()[0])
+            raw = verdict(d, margin)
+            if a in ("recursive", "fooled") and a != b:                                      # not matched by construction: a rival with less than 80% of the computation cannot lose
+                d = [v if spent[x["seed"]][a] >= 0.8 * spent[x["seed"]][b] else min(v, 0.0) for v, x in zip(d, X)]
+            v, r = verdict(d, margin)
+            if v == "UNSUPPORTED" and raw[0] != "UNSUPPORTED":
+                v, r["why"] = "INCONCLUSIVE", "not matched in computation"
+            res.append((v, r | {"raw": raw[1]["mean"]}, f"{worse} - {better}"))
+        order = ("UNSUPPORTED", "INCONCLUSIVE", "SUPPORTED")
+        v, r, name = min(res, key=lambda q: (order.index(q[0]), q[1]["mean"]))
+        return v, r | {**({"weakest": name, "all": {n: [q["mean"], q["low"], q["high"]] for _, q, n in res}} if len(res) > 1 else {})}
     return f
 
 
@@ -890,6 +936,9 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "self-editing: they tell more than the places where earlier lives ended": claim_beyond,
             "self-editing: outcomes of edits in earlier lives help from the first generation": claim_edits("recursive 1", "carried 1", HOME), "self-editing: these outcomes must be true": claim_edits("misled 1", "carried 1", HOME),
             "self-editing: knowing the outcomes beats inheriting the last procedure": claim_edits("heir 1", "carried 1", HOME),
+            "own edits: learning from their outcomes beats blind edits": claim_own([("recursive 3", "learned 3")]), "own edits: the outcomes must be true": claim_own([("fooled 3", "learned 3")]),
+            "own edits: choosing by results matters": claim_own([("drift 3", "recursive 3")]), "own edits: accumulating beats as many edits of the ancestor": claim_own([("frozen 3", "recursive 3")]),
+            "own edits: every generation improves on the one before": claim_own([("I0", "learned 1"), ("learned 1", "learned 2"), ("learned 2", "learned 3")], 0.05),
             "self-editing: the experienced descendant also learns unfamiliar targets better": claim_edits("I0", "carried 3", AWAY), "self-editing: it does no harm on any unfamiliar target": claim_edits("I0", "carried 3", AWAY, harmless=True),
             "delayed value: learned plan beats the best one-step plan": claim_credit("plan"), "delayed value: does not gamble when the sign is missing": claim_credit("careful"),
             "delayed value: needs complete returns": claim_credit("horizon"), "delayed value: one head for exploring and deciding gambles": claim_credit("roles"), "delayed value: needs true outcomes": claim_credit("outcomes"),

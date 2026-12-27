@@ -2,7 +2,7 @@
 
 Written by `experiments/swm3/handoff/registry.py` from `runs/`. Do not edit by hand.
 
-188 finished jobs, 5 failed attempts, 52 versions of the code.
+190 finished jobs, 5 failed attempts, 52 versions of the code.
 
 ## twins
 
@@ -24,6 +24,7 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.myopic7.1 | 461 | 1bfcd029 |
 | twins.myopic7.2 | 522 | 1bfcd029 |
 | twins.myopic7.3 | 600 | 1bfcd029 |
+| twins.myopic7.4 | 1338 | 1bfcd029 |
 | twins.noclue.0 | 417 | 625acf8b |
 | twins.noclue.1 | 515 | 1bfcd029 |
 | twins.noclue.2 | 610 | 1bfcd029 |
@@ -146,6 +147,23 @@ measured outcomes of real purchases of inputs
 | trees.main.gated.0.train.1 | 588 | 31be17c6 |
 | trees.main.gated.0.train.2 | 581 | 31be17c6 |
 
+## climbing
+
+improvers whose discoveries are the next improver's tools (WS7, 9)
+
+| job | seconds | code |
+|---|---|---|
+| climbing.0 | 2553 | 66282c78 |
+| climbing.1 | 1236 | 6fdb7d03 |
+| climbing.1001 | 2484 | ec088989 |
+| climbing.1002 | 2365 | ec088989 |
+| climbing.1003 | 2675 | ec088989 |
+| climbing.1004 | 3126 | ec088989 |
+| climbing.1005 | 2501 | ec088989 |
+| climbing.1006 | 2275 | ec088989 |
+| climbing.1007 | 2814 | ec088989 |
+| climbing.1008 | 2589 | ec088989 |
+
 ## procedures
 
 improvers that edit their own search settings and learn from the outcomes (WS6, 9)
@@ -180,22 +198,6 @@ delayed value of inner computations (WS5)
 | scouting.stock.1 | 122 | 0a34f4b1 |
 | scouting.stock.2 | 88 | 554c2df7 |
 | scouting.full.0 **failed** | 505+ | log_g5.txt |
-
-## climbing
-
-improvers whose discoveries are the next improver's tools (WS7, 9)
-
-| job | seconds | code |
-|---|---|---|
-| climbing.0 | 2553 | 66282c78 |
-| climbing.1 | 1236 | 6fdb7d03 |
-| climbing.1001 | 2484 | ec088989 |
-| climbing.1002 | 2365 | ec088989 |
-| climbing.1003 | 2675 | ec088989 |
-| climbing.1004 | 3126 | ec088989 |
-| climbing.1005 | 2501 | ec088989 |
-| climbing.1006 | 2275 | ec088989 |
-| climbing.1007 | 2814 | ec088989 |
 
 ## crossing
 

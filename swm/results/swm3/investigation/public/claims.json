@@ -133,46 +133,136 @@
 "why": null
 },
 "improvers: descendants discover what the frozen ancestor cannot": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "climbing_1006 does not exist"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": 0.9375,
+"low": 0.86539,
+"high": 1.00961,
+"units": 8,
+"per_unit": [
+1.0,
+1.0,
+0.91667,
+0.91667,
+1.0,
+0.91667,
+0.75,
+1.0
+]
+},
+"why": null
 },
 "improvers: improvement goes on after the first generation": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "climbing_1006 does not exist"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": 0.98438,
+"low": 0.94743,
+"high": 1.02132,
+"units": 8,
+"per_unit": [
+1.0,
+1.0,
+1.0,
+0.875,
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+"why": null
 },
 "improvers: need their own ladder's discoveries": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "climbing_1006 does not exist"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": 0.9375,
+"low": 0.88824,
+"high": 0.98676,
+"units": 8,
+"per_unit": [
+1.0,
+1.0,
+0.91667,
+0.91667,
+0.83333,
+0.91667,
+0.91667,
+1.0
+]
+},
+"why": null
 },
 "improvers: nothing to gain without reusable parts": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "climbing_1006 does not exist"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": 0.0,
+"low": 0.0,
+"high": 0.0,
+"units": 8,
+"per_unit": [
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+]
+},
+"why": null
 },
 "improvers: every generation makes better tools from the same experience": {
-"execution": "NOT_TESTED",
+"execution": "CONTAMINATED",
 "result": null,
 "numbers": null,
-"why": "climbing_1006 does not exist"
+"why": "Contaminated: 1001: an improver looked at more candidates than the one before it"
 },
 "improvers: learners with the last tools beat all others on level 4": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "climbing_1006 does not exist"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": 2.59788,
+"low": 2.47392,
+"high": 2.72184,
+"units": 8,
+"per_unit": [
+2.72002,
+2.70724,
+2.39558,
+2.72571,
+2.76282,
+2.5092,
+2.42016,
+2.54231
+]
+},
+"why": null
 },
 "improvers: tools serve combinations of level 4 never practised": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "climbing_1006 does not exist"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": 2.56045,
+"low": 2.37924,
+"high": 2.74165,
+"units": 8,
+"per_unit": [
+2.63636,
+2.70227,
+2.07765,
+2.73223,
+2.71559,
+2.60753,
+2.44211,
+2.56984
+]
+},
+"why": null
 },
 "beliefs: a memory from another world harms the usual rule": {
 "execution": "NOT_TESTED",
@@ -211,130 +301,457 @@
 "why": "doubting_1001 does not exist"
 },
 "transfer: practice in other domains helps before short practice on tables": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "crossing_run_4 does not exist"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": 0.1258,
+"low": 0.09288,
+"high": 0.15872,
+"units": 6,
+"per_unit": [
+0.11408,
+0.15631,
+0.16219,
+0.09952,
+0.13801,
+0.08471
+]
+},
+"why": null
 },
 "transfer: it is worth as much as equally long practice on tables": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "crossing_run_4 does not exist"
+"execution": "VALID",
+"result": "INCONCLUSIVE",
+"numbers": {
+"mean": 0.00334,
+"low": -0.00721,
+"high": 0.01389,
+"units": 6,
+"per_unit": [
+0.00896,
+-0.01408,
+0.01229,
+0.00781,
+-0.00335,
+0.00841
+],
+"yardstick": {
+"mean": -0.00156,
+"low": -0.00854,
+"high": 0.00542
+},
+"why": "no sensitivity: the yardstick itself brings nothing"
+},
+"why": null
 },
 "transfer: mixed practice is worth as much as practice on tables alone": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "crossing_run_4 does not exist"
+"execution": "VALID",
+"result": "UNSUPPORTED",
+"numbers": {
+"mean": 0.07704,
+"low": 0.04542,
+"high": 0.10866,
+"units": 6,
+"per_unit": [
+0.11784,
+0.0329,
+0.06444,
+0.08341,
+0.10029,
+0.06336
+]
+},
+"why": null
 },
 "transfer: the lessons must be true": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "crossing_run_4 does not exist"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": 0.04985,
+"low": 0.01471,
+"high": 0.085,
+"units": 6,
+"per_unit": [
+0.03202,
+0.07079,
+0.09648,
+0.04085,
+0.0592,
+-0.00023
+]
+},
+"why": null
 },
 "transfer: the trained judge beats the best rule without practice": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "crossing_run_4 does not exist"
+"execution": "VALID",
+"result": "UNSUPPORTED",
+"numbers": {
+"mean": 0.00249,
+"low": -0.00683,
+"high": 0.01181,
+"units": 6,
+"per_unit": [
+0.00264,
+-0.0142,
+0.00274,
+0.00899,
+0.01096,
+0.00384
+]
+},
+"why": null
 },
 "self-editing: the descendant beats its frozen ancestor on new worlds": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "procedures_1005 does not exist"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": 0.90653,
+"low": 0.40429,
+"high": 1.40876,
+"units": 8,
+"per_unit": [
+0.92386,
+0.08818,
+0.87197,
+0.46819,
+1.39262,
+1.38732,
+0.30229,
+1.81779
+]
+},
+"why": null
 },
 "self-editing: accumulating edits beats as many edits of the ancestor": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "procedures_1005 does not exist"
+"execution": "VALID",
+"result": "INCONCLUSIVE",
+"numbers": {
+"mean": 0.05623,
+"low": -0.03537,
+"high": 0.14782,
+"units": 8,
+"per_unit": [
+0.0,
+-0.00403,
+0.0077,
+0.30531,
+0.01516,
+0.0,
+0.1257,
+0.0
+],
+"raw": {
+"mean": 0.33382,
+"low": -0.0005,
+"high": 0.66813
+},
+"computation_of_rival": [
+0.666,
+1.108,
+0.911,
+0.91,
+0.888,
+0.733,
+1.489,
+0.615
+]
+},
+"why": null
 },
 "self-editing: choosing by results matters": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "procedures_1005 does not exist"
+"execution": "VALID",
+"result": "INCONCLUSIVE",
+"numbers": {
+"mean": 0.22105,
+"low": -0.15316,
+"high": 0.59525,
+"units": 8,
+"per_unit": [
+0.31532,
+0.0,
+-0.26837,
+0.59593,
+0.0,
+0.0,
+1.1255,
+0.0
+],
+"raw": {
+"mean": 0.88594,
+"low": 0.27345,
+"high": 1.49844
+},
+"computation_of_rival": [
+1.269,
+0.595,
+1.552,
+0.825,
+0.664,
+0.503,
+1.344,
+0.413
+]
+},
+"why": null
 },
 "self-editing: learning from the outcomes of its own edits beats blind edits": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "procedures_1005 does not exist"
+"execution": "VALID",
+"result": "INCONCLUSIVE",
+"numbers": {
+"mean": 0.2725,
+"low": -0.03232,
+"high": 0.57732,
+"units": 8,
+"per_unit": [
+0.09193,
+0.31206,
+0.33076,
+0.09219,
+0.13204,
+0.08218,
+1.12987,
+0.00895
+],
+"raw": {
+"mean": 0.2725,
+"low": -0.03232,
+"high": 0.57732
+},
+"computation_of_rival": [
+1.36,
+0.986,
+1.395,
+0.99,
+1.523,
+1.267,
+1.145,
+2.072
+]
+},
+"why": null
 },
 "self-editing: outcomes of earlier lives predict which edits help in a new world": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "procedures_1005 does not exist"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": 0.18964,
+"low": 0.07028,
+"high": 0.30901,
+"units": 8,
+"per_unit": [
+0.29876,
+0.06595,
+0.18511,
+0.3546,
+0.12866,
+0.37787,
+-0.02382,
+0.13002
+]
+},
+"why": null
 },
 "self-editing: they tell more than the places where earlier lives ended": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "procedures_1005 does not exist"
+"execution": "VALID",
+"result": "INCONCLUSIVE",
+"numbers": {
+"mean": 0.14535,
+"low": -0.09007,
+"high": 0.38077,
+"units": 8,
+"per_unit": [
+0.04538,
+-0.03898,
+0.09121,
+0.3294,
+-0.05031,
+-0.03753,
+0.77275,
+0.05089
+]
+},
+"why": null
 },
 "self-editing: outcomes of edits in earlier lives help from the first generation": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "procedures_1005 does not exist"
+"execution": "VALID",
+"result": "INCONCLUSIVE",
+"numbers": {
+"mean": 0.05541,
+"low": -0.12176,
+"high": 0.23258,
+"units": 8,
+"per_unit": [
+-0.05576,
+0.0,
+0.0,
+0.57616,
+-0.01725,
+-0.05986,
+0.0,
+0.0
+],
+"raw": {
+"mean": 0.43869,
+"low": -0.12899,
+"high": 1.00637
+},
+"computation_of_rival": [
+0.517,
+0.676,
+0.493,
+1.221,
+0.831,
+1.198,
+0.269,
+0.432
+]
+},
+"why": null
 },
 "self-editing: these outcomes must be true": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "procedures_1005 does not exist"
+"execution": "VALID",
+"result": "INCONCLUSIVE",
+"numbers": {
+"mean": 0.01983,
+"low": -0.0288,
+"high": 0.06845,
+"units": 8,
+"per_unit": [
+0.0,
+-0.00508,
+0.1637,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+],
+"raw": {
+"mean": 0.36572,
+"low": -0.04874,
+"high": 0.78019
+},
+"computation_of_rival": [
+0.711,
+0.86,
+1.054,
+0.782,
+0.934,
+0.635,
+0.235,
+0.673
+],
+"why": "not matched in computation"
+},
+"why": null
 },
 "self-editing: knowing the outcomes beats inheriting the last procedure": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "procedures_1005 does not exist"
+"execution": "VALID",
+"result": "UNSUPPORTED",
+"numbers": {
+"mean": -0.25144,
+"low": -0.41132,
+"high": -0.09156,
+"units": 8,
+"per_unit": [
+-0.43665,
+-0.61403,
+0.0,
+-0.12575,
+-0.16227,
+-0.21274,
+-0.20945,
+-0.25065
+],
+"raw": {
+"mean": -0.22543,
+"low": -0.42491,
+"high": -0.02595
+},
+"computation_of_rival": [
+0.21,
+0.978,
+0.364,
+0.743,
+0.447,
+0.382,
+0.197,
+0.331
+]
+},
+"why": null
 },
 "self-editing: the experienced descendant also learns unfamiliar targets better": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "procedures_1005 does not exist"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": 0.12451,
+"low": 0.10015,
+"high": 0.14888,
+"units": 8,
+"per_unit": [
+0.1192,
+0.15226,
+0.1066,
+0.08921,
+0.17195,
+0.11252,
+0.14643,
+0.09792
+]
+},
+"why": null
 },
 "self-editing: it does no harm on any unfamiliar target": {
-"execution": "NOT_TESTED",
-"result": null,
-"numbers": null,
-"why": "procedures_1005 does not exist"
+"execution": "VALID",
+"result": "SUPPORTED",
+"numbers": {
+"mean": 0.04118,
+"low": -0.0146,
+"high": 0.09695,
+"units": 8,
+"per_unit": [
+-0.04173,
+0.10597,
+-0.04609,
+0.08028,
+-0.00258,
+0.03603,
+0.13312,
+0.06439
+]
+},
+"why": null
 },
 "delayed value: learned plan beats the best one-step plan": {
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
-"why": "twins_full7_3 does not exist"
+"why": "twins_full7_5 does not exist"
 },
 "delayed value: does not gamble when the sign is missing": {
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
-"why": "twins_noclue7_3 does not exist"
+"why": "twins_noclue7_5 does not exist"
 },
 "delayed value: needs complete returns": {
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
-"why": "twins_full7_3 does not exist"
+"why": "twins_full7_5 does not exist"
 },
 "delayed value: one head for exploring and deciding gambles": {
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
-"why": "twins_noclue7_3 does not exist"
+"why": "twins_noclue7_5 does not exist"
 },
 "delayed value: needs true outcomes": {
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
-"why": "twins_full7_3 does not exist"
+"why": "twins_full7_5 does not exist"
 },
 "own operations: later levels need them": {
 "execution": "NOT_TESTED",
@@ -348,13 +765,19 @@
 "numbers": null,
 "why": "forming_pool_1001 does not exist"
 },
-"own operations: every day makes a better learner": {
+"own operations: solves more every day": {
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
 "why": "forming_pool_1001 does not exist"
 },
-"own operations: later learners find new functions from fewer tasks": {
+"own operations: learns new functions better every day": {
+"execution": "NOT_TESTED",
+"result": null,
+"numbers": null,
+"why": "forming_pool_1001 does not exist"
+},
+"own operations: the last learner learns what the first and any other memory cannot": {
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
@@ -370,7 +793,7 @@
 "execution": "NOT_TESTED",
 "result": null,
 "numbers": null,
-"why": "forming_flat_1001 does not exist"
+"why": "forming_pool_1001 does not exist"
 },
 "own operations: revising old ones by later evidence helps": {
 "execution": "NOT_TESTED",

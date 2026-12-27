@@ -15,6 +15,38 @@ from swm2.investigation import sources as S
 SIZE, HAND, EXTRA = 12, 20, 2                                                                                    # tools at hand at any time
 
 
+def matched(seed, count=32, each=16):
+    """The comparison of improvers once more, with the right count of what they looked at. In the records of ``run`` made before 2026-12-27 16:30 UTC the count of the examination had
+    overwritten the count of the improver (same field name). Every improver is replayed: discoveries, their number, the learners' results and the count of the examination must be those of the
+    record. One that stopped after 12 repeats with less computation than a later one goes on with the next fresh tools until it has as much, as registered."""
+    import ast
+    import json
+    import os
+    x, W, t0 = json.load(open(os.path.join(M.RUNS, f"climbing_{seed}.json"))), L.ladder(seed), time.time()
+    if [[str(t) for t in l] for l in W] != x["mechanisms"]:
+        raise RuntimeError("another ladder than in the record")
+    tools, out = [[ast.literal_eval(t) for t in a] for a in x["lineages"]["recursive"]["after"]], {"seed": seed, "producers": {}}
+    for h in range(1, len(W)):
+        most = 0
+        for g in (3, 2, 1, 0):
+            name, key, t = f"I{g} on level {h + 1}", (seed, h, "again"), time.process_time()
+            use, store = tools[g - 1] if g else L.chance((seed, "p", h), SIZE + EXTRA), Y.Memory()
+            state = lambda: {"store": [str(t) for t in store.library(99)], "found": L.found(store, W[h], 99), **L.examine(store.library(HAND), (seed, "made", h), W[h], each)}
+            c = search_on(use, store, key, W[h], count, most)
+            now = state()
+            if now != x["producers"][name]:
+                raise RuntimeError(f"{name}: the replay differs from the record in {[k for k in now if now[k] != x['producers'][name].get(k)]}")
+            k = 12
+            while c < most:
+                store.log["tasks"] = 0
+                c, k = c + L.improve([*use, *L.chance((*key, "again", k), SIZE + EXTRA)], store, key, W[h], count), k + 1
+            e = state() if k > 12 else now
+            out["producers"][name] = {**e, "examination": e["candidates"], "candidates": c, "went on": k - 12, "cpu_s": round(time.process_time() - t, 1)}
+            most = max(most, c)
+            print(seed, name, "looked at", c, "of at least", most, "went on", k - 12, round(time.time() - t0), "s", flush=True)
+    M.save(f"climbing_matched_{seed}", out)
+
+
 def search_on(tools, store, key, mechs, count, match, most=12):
     """One stage; whoever has looked at fewer than ``match`` candidates goes through the same tasks again with fresh random tools added, until it has. (Without that a search that finds
     nothing stops early and has had less computation than a successful one.)"""
@@ -86,7 +118,7 @@ def run(seed=0, count=32, each=16, flat=True, producers=True):
                 c = search_on(use, store, (seed, h, "again"), W[h], count, most)
                 most = max(most, c)
                 made = store.library(HAND)
-                out["producers"][f"I{g} on level {h + 1}"] = {"store": [str(t) for t in store.library(99)], "found": L.found(store, W[h], 99), "candidates": c, **L.examine(made, (seed, "made", h), W[h], each)}
+                out["producers"][f"I{g} on level {h + 1}"] = {"store": [str(t) for t in store.library(99)], "found": L.found(store, W[h], 99), **L.examine(made, (seed, "made", h), W[h], each), "candidates": c}
             print(seed, "producers", h + 1, {g: (out["producers"][f"I{g} on level {h + 1}"]["found"], round(float(np.mean(out["producers"][f"I{g} on level {h + 1}"]["gain"])), 2)) for g in range(4)}, round(time.time() - t0), "s", flush=True)
     if flat:
         F, out["flat"] = L.ladder(seed, flat=True), {}

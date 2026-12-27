@@ -294,3 +294,28 @@ The full search keeps its quality and pays with the square of the memory; every 
 - **After the fact:** without lookahead the memory beats the exhaustive search in all 12 worlds (0.09 to 1.35 per cell). This was not the registered learner and earns no claim. The registered text named one learner for all cells, rightly: choosing the search per cell with hindsight is not something a learner can do.
 - **What would remove it:** a learner that decides from its own data whether looking ahead is worth the risk, for example by the scrambled search of `PREREG_DOUBT.md` (threshold from the same search on scrambled answers). To be tested on fresh worlds if it is pursued.
 - The other seven claims of the family came out as registered: better than memories without the mechanisms (2.86), each stored part needed (1.88), experience accumulates (2.04), selection and combination needed (0.45), as good as the pair search with 14 times fewer candidates (loss 0.11), not better than it, no lead on sums from 48 rows.
+
+## V26. The computation of the improvers was overwritten in the records (2026-12-27 16:30 UTC, registered ladder worlds)
+
+- **Seen:** all eight ladder worlds are complete; the claim "every generation makes better tools from the same experience" came out CONTAMINATED: a later improver seemed to have looked at more candidates than the one before it.
+- **First explanation, wrong:** the loop that gives earlier improvers more computation stops after 12 repeats. A replay excluded that: it counted 7 million candidates in the first pass where the record says 2.3 million in all.
+- **Cause:** a recording error of mine. The record is built as `candidates of the improver, then results of the examination`, and the examination returns a field of the same name. What was saved is the cost of the examination. Only the twelve `producers` cells of each world are affected; the counts per stage of the four lineages are stored elsewhere and are right.
+- **Repair:** field order corrected; `climbing.matched` replays every improver of all eight worlds. It must reproduce the stored discoveries, the learners' results and the examination's count exactly, and stores the true count; where an earlier improver really had less, it goes on until it has as much, as registered. The claim code uses the replay and refuses one that does not match. The comparison, margin and units are unchanged. The number of discoveries was known when this was decided.
+- **Why the audit caught it:** the claim checks computation between neighbours in every world. The generated table called the refusal "registered runs not complete"; it now says CONTAMINATED and why.
+
+## V27. Editing its own search: large gain, but no proof that memory of the edits pays (2026-12-27 16:30 UTC, eight registered lineages)
+
+- **Supported:** the descendant beats its frozen ancestor on new worlds (0.91 [0.40, 1.41]) and on targets it never practised on (0.12 [0.10, 0.15]), without harm there; outcomes of earlier lives predict which random edits help in a new world (0.19 [0.07, 0.31] above exchanged outcomes).
+- **Not supported:** knowing the outcomes is **worse** than inheriting the procedure the last life ended with (-0.25 [-0.41, -0.09]).
+- **Open:** learning from the outcomes of its own edits against blind edits (0.27 [-0.03, 0.58]); accumulating edits against as many edits of the ancestor (0.33 [0.00, 0.67] raw, 0.06 after the rule about equal computation); choosing by results (0.89 [0.27, 1.50] raw, 0.22 after the rule). Gains are not repeated: 0.54, 0.31, 0.06 per generation, no single interval above zero.
+- **Why open, two explanations.** *Too few lineages:* the learner that remembers its edits was better in all eight, but one difference was 1.13 and the others 0.01 to 0.33. *Design:* rivals whose bad settings make searches short look at fewer candidates and then count as "no loss" at most. Both are removed in `PREREG_EDITS.md` (24 fresh lineages, rivals go on until equal, a control that remembers false outcomes).
+- **Limit of the whole kind of experiment:** eight given settings with a ceiling near -2.6 that one or two good edits reach. What improves is a choice of settings, not a way of learning.
+
+## V28. Practice elsewhere speeds up a judge of computations, but the judge is no better than a permutation test (2026-12-27 16:30 UTC, six registered seeds)
+
+- **Supported:** practice on mathematics and physics helps before short practice on real tables (0.13 [0.09, 0.16]) and the lessons must be true (0.05 [0.01, 0.09]).
+- **Not supported, as expected:** the trained judge does not beat the best rule without practice (0.002 [-0.007, 0.012]); mixed practice is worse than practice on tables alone (0.08).
+- **Open, as expected after amendment 1:** equal worth after long practice on tables has no sensitivity, because first practice of any kind no longer matters then.
+- **Binding limitation:** choice by independent rows reaches -0.33, the judge -0.10, the permutation test -0.10. Without the one table that contributes most the judge stays at -0.03. The room is in recognising good computations from few rows of one table, and three attempts to learn that failed (V22).
+- **What transfers is mostly restraint:** without practice the judge adds computations blindly (+0.15); most of the gain is that it stops doing harm. On this problem transfer is a statement about learning speed, not about a better learner.
+
