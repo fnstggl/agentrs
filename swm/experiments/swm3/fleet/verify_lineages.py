@@ -2,6 +2,7 @@
 judging problem of every identified recipient.
 python verify_lineages.py NAME [NAME ..]          the registered analysis: exactly the lineages 0-47 of the committed roster (settings, first editors, recipients, problems), each once,
                                                   the start and all generations of every file replayed under the same code; anything else is refused
+python verify_lineages.py --weak NAME ..          the same for the second registered experiment, lineages from weak first editors (positive control)
 python verify_lineages.py --development NAME ..   the same numbers without any verdict           (--damage: also show that broken records are refused)"""
 import copy
 import glob
@@ -192,13 +193,13 @@ def flip(g):
     return float((np.abs((r * g).mean(1)) >= abs(g.mean()) - 1e-15).mean())
 
 
-def report(names, registered=True):
+def report(names, registered=True, bank=BANK):
     recs = sorted((json.load(open(f"{RUNS}/lineages_{n}.json")) for n in names), key=lambda r: r["lineages"][0])
     need(all(r[k] == recs[0][k] for r in recs for k in MANIFEST), "files of different experiments")
     lin, again = sorted(l for r in recs for l in r["lineages"]), [(0, 0)]
     if registered:
-        need(lin == list(range(UNITS)) and recs[0]["pool"][0] == BANK and np.shape(recs[0]["R0"]["loss"])[1:] == (4, EACH), f"the registered analysis takes lineages 0-{UNITS - 1} once, on {BANK}, with {EACH} problems each")
-        ro, tries = json.load(open(ROSTER)), receipts()
+        need(lin == list(range(UNITS)) and recs[0]["pool"][0] == bank and np.shape(recs[0]["R0"]["loss"])[1:] == (4, EACH), f"the registered analysis takes lineages 0-{UNITS - 1} once, on {bank}, with {EACH} problems each")
+        ro, tries = json.load(open(ROSTER if bank == BANK else os.path.join(os.path.dirname(ROSTER), "lineages_weak.json"))), receipts()
         need(all(recs[0][k] == v for k, v in ro["manifest"].items()) and set(MANIFEST) <= set(ro["manifest"]), "other settings than in the committed roster")
         need(not set(ro["trial"]) & {x for r in recs for four in r["R0"]["who"] for x in four}, "recipients that were used before the registered lineages")
         for r in recs:
@@ -296,7 +297,7 @@ def damage(d):
 
 if __name__ == "__main__":
     names, dev = [a for a in sys.argv[1:] if a[:2] != "--"], "--development" in sys.argv
-    r = report(names, not dev)
+    r = report(names, not dev, "bank_weak" if "--weak" in sys.argv else BANK)
     if "--damage" in sys.argv:
         r["damage"] = damage(json.load(open(f"{RUNS}/lineages_{names[0]}.json")))
     print(json.dumps(r, indent=1))

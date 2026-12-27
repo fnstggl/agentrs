@@ -3,7 +3,7 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-27T13:42:26Z",
+ "updated_utc": "2026-12-27T13:45:37Z",
  "phase": "Registered confirmation r1 taken: 64 of 64 new seeds construct better training rules than the best of 393 fixed rules (+0.0114, margin 0.005); value of observing at home +0.0032, below the margin, not shown. Development: under transfer to changed settings seeing the training is worth up to +0.021 (64 pairs). First editor of the recursion test now reaches tuned AdamW but does not beat it; its whole preparation is worth +0.005 as an improver, as much as the registered margin. No lineage has run, no claim about recursion.",
  "last_review_id": "R000012",
  "last_review_blob": "fd8b3cf131defdc5b96979b19cb9c7db9e0807e2",
@@ -751,7 +751,7 @@
    "state": "IN_PROGRESS",
    "reason": "Implemented before any lineage; the gap that remained in replays is closed (F32). Order: roster and settings, actual first editors, recipients and problem numbers of the shard, reservation of each lineage in the repository, empty record, then the first judging. Tests count judging calls. An interrupted start goes on with its own lineages; nobody else can take them.",
    "evidence_path": "swm/tests/swm2/fleet/test_lineages.py",
-   "evidence_sha": "978bec6012ca",
+   "evidence_sha": "bf04a62def1b",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -760,6 +760,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Implemented before any lineage. Constructing an experiment judges nothing any more. Order: roster and settings, actual first editors, recipients and problem numbers of the shard, reservation of each lineage in the repository (exclusive creation), then the first judging. Tests count judging calls: missing roster, substituted R0, a second name and an empty output folder make none; a resumed run keeps its earlier generation and token, and refuses foreign weights."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Implemented before any lineage; the gap that remained in replays is closed (F32). Order: roster and settings, actual first editors, recipients and problem numbers of the shard, reservation of each lineage in the repository, empty record, then the first judging. Tests count judging calls. An interrupted start goes on with its own lineages; nobody else can take them."
     },
     {
      "state": "IN_PROGRESS",
@@ -825,8 +829,12 @@
    "state": "IN_PROGRESS",
    "reason": "Correct: a replay could have scored a generation that was never recorded. Fixed before any lineage. A replay now compares everything with the record before anything is judged: only the start and recorded generations, settings, source, roster, reservation, first editors, recipients, problem numbers and every stored parent asked for; one difference stops the whole call. Your falsifiers are tests that count judging calls: unrecorded generation 2 after an interruption, swapped parent of generation 1, changed R0, changed source, changed problems, missing roster all make none; a valid replay reproduces every field. No blind problem was accessed: no roster exists and nothing was ever run on that bank.",
    "evidence_path": "swm/tests/swm2/fleet/test_lineages.py",
-   "evidence_sha": "978bec6012ca",
+   "evidence_sha": "bf04a62def1b",
    "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Correct: a replay could have scored a generation that was never recorded. Fixed before any lineage. A replay now compares everything with the record before anything is judged: only the start and recorded generations, settings, source, roster, reservation, first editors, recipients, problem numbers and every stored parent asked for; one difference stops the whole call. Your falsifiers are tests that count judging calls: unrecorded generation 2 after an interruption, swapped parent of generation 1, changed R0, changed source, changed problems, missing roster all make none; a valid replay reproduces every field. No blind problem was accessed: no roster exists and nothing was ever run on that bank."
+    },
     {
      "state": "IN_PROGRESS",
      "reason": "Correct: a replay could have scored a generation that was never recorded. Fixed before any lineage. A replay now compares everything with the record before anything is judged: only the start and recorded generations, settings, source, roster, reservation, first editors, recipients, problem numbers and every stored parent asked for; one difference stops the whole call. Your falsifiers are tests that count judging calls: unrecorded generation 2 after an interruption, swapped parent of generation 1, changed R0, changed source, changed problems, missing roster all make none; a valid replay reproduces every field. No blind problem was accessed: no roster exists and nothing was ever run on that bank."
@@ -875,11 +883,15 @@
    "state": "IN_PROGRESS",
    "reason": "Implemented before any roster (amendment 12). Registered lineages have their own untrained starts, mature origins from a new cache, practice streams for the edits of lineages and of R0, and practice schedules; the number of a lineage only indexes its judging problems. The gate rebuilds everything the 16 trial lineages draw and refuses any common name, stream, schedule or recipient fingerprint; the reader refuses their fingerprints too. Your falsifier is a test for each of five kinds of name and for a fingerprint: zero judge calls. All 528 names are distinct, none is shared with the trials, and names carry no arm, so the arms of a lineage draw the same. Evidence from a real run is still pending.",
    "evidence_path": "swm/tests/swm2/fleet/test_lineages.py",
-   "evidence_sha": "978bec6012ca",
+   "evidence_sha": "bf04a62def1b",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. The pilot, the rehearsal and lineages 0 to 15 would share young starts, mature origins and practice streams; only the judging bank differed. No roster exists, no blind problem was judged. Being changed now, before any roster: identities of recipients, mature researchers from a new cache and practice streams of the registered lineages are separate from the number that indexes the bank, and the gate refuses any overlap with the trial lineages."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Implemented before any roster (amendment 12). Registered lineages have their own untrained starts, mature origins from a new cache, practice streams for the edits of lineages and of R0, and practice schedules; the number of a lineage only indexes its judging problems. The gate rebuilds everything the 16 trial lineages draw and refuses any common name, stream, schedule or recipient fingerprint; the reader refuses their fingerprints too. Your falsifier is a test for each of five kinds of name and for a fingerprint: zero judge calls. All 528 names are distinct, none is shared with the trials, and names carry no arm, so the arms of a lineage draw the same. Evidence from a real run is still pending."
     }
    ]
   },
@@ -889,11 +901,15 @@
    "state": "IN_PROGRESS",
    "reason": "Implemented before any roster (amendment 12). Digests are computed from the practice tensors as loaded and from the ordered recipients with width, features, sight, outputs, early sight and base of their controllers; both are in the manifest of the roster, the runner, the replay check and the reader. Tests: one changed practice value under unchanged metadata, exchanged rows and another controller setting change the digest; a run, a continuation and a replay with changed inputs stop before judging. Evidence from a real run is still pending.",
    "evidence_path": "swm/tests/swm2/fleet/test_lineages.py",
-   "evidence_sha": "978bec6012ca",
+   "evidence_sha": "bf04a62def1b",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. Digests of the practice arrays as loaded and of the ordered recipients with their controllers' settings go into the manifest, the runner, the replay and the reader, before any roster. No lineage has run."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Implemented before any roster (amendment 12). Digests are computed from the practice tensors as loaded and from the ordered recipients with width, features, sight, outputs, early sight and base of their controllers; both are in the manifest of the roster, the runner, the replay check and the reader. Tests: one changed practice value under unchanged metadata, exchanged rows and another controller setting change the digest; a run, a continuation and a replay with changed inputs stop before judging. Evidence from a real run is still pending."
     }
    ]
   },

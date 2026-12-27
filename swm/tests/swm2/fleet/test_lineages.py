@@ -183,8 +183,8 @@ def test_registered_and_trial_lineages_draw_nothing_in_common():
     """... and lineages of one kind nothing from each other except the schedules of their group. No arm is named, so all arms of a lineage draw the same."""
     flat = lambda where, first, k: [json.dumps(v) for v in L.names(where, first)[k]]
     kinds = ("young", "mature", "edits of R0", "edits")
-    mine, theirs = ([v for f in range(0, n, N) for k in kinds for v in flat(w, f, k)] for w, n in (("bank_lineage", 48), ("bank_trial", 16)))
-    assert len(set(mine)) == len(mine) == 48 * (4 + 2 + 4 + 1) and not set(mine) & set(theirs)
+    mine, theirs, weak = ([v for f in range(0, n, N) for k in (*kinds, "schedules") for v in flat(w, f, k)] for w, n in (("bank_lineage", 48), ("bank_trial", 16), ("bank_weak", 48)))
+    assert len(set(mine)) == len(mine) == len(set(weak)) == 48 * (4 + 2 + 4 + 1) + 12 and not set(mine) & set(theirs) and not set(weak) & (set(mine) | set(theirs))
     s = [v for f in range(0, 48, N) for v in flat("bank_lineage", f, "schedules")]
     assert len(set(s)) == 12 and not set(s) & {v for f in (0, 8) for v in flat("bank_trial", f, "schedules")}
 
@@ -210,3 +210,23 @@ def test_practice_inputs_are_measured_and_not_quoted(lab):
         L.main("a", 3, 0)
     n = Fake.judged
     assert "other settings" in refused("a", 3, 0, "inputs") and Fake.judged == n
+
+
+def test_the_two_registered_experiments_have_their_own_roster_and_reservations(lab):
+    lab.roster()
+    lab.patch.setattr(L, "Experiment", lambda first: Weak(first))
+
+    class Weak(Fake):
+        def __init__(self, first):
+            super().__init__(first)
+            self.about["pool"] = ["bank_weak", "d"]
+            self.imp.who.update(L.names("bank_weak", first))
+    assert "no roster" in refused("w", 3, 0) and Fake.judged == 0                            # the other experiment's roster does not count
+    ro = json.load(open(L.ROSTER))
+    ro["manifest"]["pool"] = ["bank_weak", "d"]
+    json.dump(ro, open(L.roster_of("bank_weak"), "w"))
+    L.main("w", 3, 0)
+    assert "taken" in refused("v", 3, 0) and sorted(os.listdir(L.TAKEN)) == [f"weak_{l}.json" for l in range(N)]
+    lab.patch.setattr(L, "Experiment", Fake)
+    L.main("a", 3, 0)                                                                        # its lineages are still free
+    assert len(os.listdir(L.TAKEN)) == 2 * N

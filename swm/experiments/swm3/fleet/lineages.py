@@ -13,7 +13,7 @@ Each descendant is frozen and edits four researchers R0 of its lineage (two youn
 belong to the lineage alone (80 for every depth and length of the networks), and so are the descendants themselves as trainers of networks. Every problem, every applied rule and a fingerprint of everything written per tensor is
 stored. No score is printed before the reader (verify_lineages.py) has all lineages. A finished record is never overwritten; an interrupted one is continued.
 python lineages.py run NAME FAMILY FIRST_LINEAGE PREPARED ROW_LR DEEP M GENERATIONS BANK [MR LINEAGES]   (the last two only for trials of the code)
-python lineages.py roster FAMILY PREPARED ROW_LR DEEP M GENERATIONS      before the first lineage: settings, first editors, recipients and problems of lineages 0-47, to be committed;
+python lineages.py roster FAMILY PREPARED ROW_LR DEEP M GENERATIONS [BANK]      before the first lineage: settings, first editors, recipients and problems of lineages 0-47, to be committed;
                                                 the runner refuses anything else on the bank of the lineages, and so does the reader
 python lineages.py replay NAME GENERATION..     does the start (0) or a generation again from the stored weights and compares every number and fingerprint;
                                                 everything it starts from is compared with the record before anything is judged;
@@ -38,7 +38,7 @@ JUDGED = BK.EACH // BK.SETS * sum(F.updates(T) for _, T in BK.GRID)             
 LIN, MR, WR, ROWS = 8, 32, 24, 40                                                            # ROWS: editors, recipients or descendants per call, the same everywhere
 
 
-OWN = {"bank_trial": ("", "old", "old b"), "bank_lineage": ("confirm", "old confirm", "old confirm b")}
+OWN = {"bank_trial": ("", "old", "old b"), "bank_lineage": ("confirm", "old confirm", "old confirm b"), "bank_weak": ("weak", "old weak", "old weak b")}
 
 
 def names(where, first):
@@ -220,11 +220,11 @@ class Experiment:
         return rec, {"cur": D[at("live")].clone(), "line0": D[at("line0")].clone(), "lineS": D[at("lineS")].clone(), "mem": s["h"][at("live")].clone()}, D
 
 
-def roster(fam, prepared, lr, deep, M, gens):
+def roster(fam, prepared, lr, deep, M, gens, where="bank_lineage"):
     """What is fixed before the first lineage: one set of settings and, for every lineage, its first editor, its recipients and its problems."""
     out = None
     for first in range(0, 48, LIN):
-        X = Experiment(fam, first, prepared, lr, deep, M, "bank_lineage")
+        X = Experiment(fam, first, prepared, lr, deep, M, where)
         about = {k: v for k, v in X.about.items() if k != "lineages"}
         out = out or {"manifest": json.loads(json.dumps(dict(about, generations=gens))), "lineages": {}}
         r0, i0 = np.reshape(prints(X.imp.r), (LIN, 4)).tolist(), prints(X.I0)
@@ -232,10 +232,11 @@ def roster(fam, prepared, lr, deep, M, gens):
             out["lineages"][str(first + l)] = {"I0": i0[l], "R0": r0[l], "problems": BK.same(X.bank.plan[first + l])}
         del X
     out["trial"] = sorted(trial(fam)[1])                                                     # recipients that a registered lineage must not have, for the reader
-    if os.path.exists(ROSTER):
+    p = roster_of(where)
+    if os.path.exists(p):
         raise SystemExit("the roster exists and is not made again")
-    os.makedirs(os.path.dirname(ROSTER), exist_ok=True)
-    json.dump(out, open(ROSTER, "w"), indent=1)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    json.dump(out, open(p, "w"), indent=1)
     print("roster of", len(out["lineages"]), "lineages")
 
 
@@ -250,13 +251,23 @@ def trial(fam):
 
 
 TAKEN = os.path.join(os.path.dirname(ROSTER), "taken")
+REGISTERED = {"bank_lineage": ("lineages.json", "lineage"), "bank_weak": ("lineages_weak.json", "weak")}      # two registered experiments: a competent and a weak first editor
+
+
+def roster_of(where):
+    return os.path.join(os.path.dirname(ROSTER), REGISTERED[where][0])
+
+
+def place(where, l):
+    return os.path.join(TAKEN, f"{REGISTERED[where][1]}_{l}.json")
 
 
 def allowed(X, gens):
     """Before anything is judged: settings, first editors, recipients and problem numbers of these very lineages are those of the committed roster (R000010/F29)."""
-    if not os.path.exists(ROSTER):
+    p = roster_of(X.about["pool"][0])
+    if not os.path.exists(p):
         raise SystemExit("no roster: nothing may be judged on the bank of the lineages")
-    ro, now = json.load(open(ROSTER)), json.loads(json.dumps(dict(X.about, generations=gens)))
+    ro, now = json.load(open(p)), json.loads(json.dumps(dict(X.about, generations=gens)))
     if set(ro["manifest"]) != set(now) - {"lineages"} or any(now[k] != v for k, v in ro["manifest"].items()):
         raise SystemExit("other settings than in the roster")
     r0, i0 = np.reshape(prints(X.imp.r), (LIN, 4)).tolist(), prints(X.I0)
@@ -268,23 +279,23 @@ def allowed(X, gens):
             raise SystemExit(f"lineage {X.first + l}: not the first editor, recipients or problems of the roster")
 
 
-def reserve(name, lineages):
+def reserve(name, lineages, where="bank_lineage"):
     """Every lineage of the bank is taken once, by one run, whatever the name and wherever results are written: one file per lineage in the repository, made only if it is not there."""
     os.makedirs(TAKEN, exist_ok=True)
     token = os.urandom(8).hex()
     for l in lineages:
         try:
-            with open(os.path.join(TAKEN, f"lineage_{l}.json"), "x") as f:
+            with open(place(where, l), "x") as f:
                 json.dump({"lineage": l, "name": name, "token": token, "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, f)
         except FileExistsError:
-            raise SystemExit(f"lineage {l} is taken: " + open(os.path.join(TAKEN, f"lineage_{l}.json")).read())
+            raise SystemExit(f"lineage {l} is taken: " + open(place(where, l)).read())
     return token
 
 
 def held(name, x):
     """A run that goes on is the one that took these lineages, and its weights on disk are those its record speaks of."""
     for l in x["lineages"]:
-        p = os.path.join(TAKEN, f"lineage_{l}.json")
+        p = place(x["pool"][0], l)
         if not os.path.exists(p) or {k: json.load(open(p))[k] for k in ("name", "token")} != {"name": name, "token": x["token"]}:
             raise SystemExit(f"lineage {l} is not held by this run")
 
@@ -326,14 +337,14 @@ def main(name, gens, *a):
         if x["complete"]:
             raise SystemExit(f"{keep} is finished and is not made again")
     X = Experiment(*a)
-    registered = X.about["pool"][0] == "bank_lineage"
+    registered = X.about["pool"][0] in REGISTERED
     if x and any(json.loads(json.dumps(v)) != x[k] for k, v in X.about.items()):
         raise SystemExit(f"{keep} was begun under other settings")
     if registered:
         allowed(X, gens)
         held(name, x) if x else None
     if x is None:
-        x = {"name": name, "generations": gens, "token": reserve(name, X.about["lineages"]) if registered else "development", **X.about, "attempts": [], "gens": [], "complete": False}
+        x = {"name": name, "generations": gens, "token": reserve(name, X.about["lineages"], X.about["pool"][0]) if registered else "development", **X.about, "attempts": [], "gens": [], "complete": False}
         RD.save(keep, x)                                                                     # from here on this run holds its lineages, also if the start is interrupted
     if "R0" not in x:
         with Attempt("run", name, 0, x["lineages"]) as t:
@@ -364,7 +375,7 @@ def preflight(X, x, name, gens):
     other = [k for k, v in json.loads(json.dumps(X.about)).items() if x.get(k) != v]
     if other:
         raise SystemExit(f"{name} was made under other settings: {other}")
-    if x["pool"][0] == "bank_lineage":
+    if x["pool"][0] in REGISTERED:
         allowed(X, x["generations"])
         held(name, x)
     if prints(X.I0) != x["I0"]["who"] or np.reshape(prints(X.imp.r), (LIN, 4)).tolist() != x["R0"]["who"]:
@@ -398,7 +409,7 @@ if __name__ == "__main__":
         replay(a[0], *map(int, a[1:]))
         sys.exit()
     if sys.argv[1] == "roster":
-        roster(a[0], a[1], float(a[2]), float(a[3]), int(a[4]), int(a[5]))
+        roster(a[0], a[1], float(a[2]), float(a[3]), int(a[4]), int(a[5]), *a[6:])
         sys.exit()
     if len(a) > 9:
         MR, LIN = int(a[9]), int(a[10])
