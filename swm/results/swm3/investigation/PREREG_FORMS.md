@@ -1,40 +1,45 @@
 # Preregistration: does a learner that makes its own operations become a better learner by building on them, day after day?
 
-Draft of 2026-12-27 13:50 UTC, rewritten 16:40 UTC after an independent reading (`VERIFICATION.md`, V4). Known: development worlds 0, 1, 2 and 900. Confirmatory: worlds 1001 to 1006 with hidden functions, tasks and exam problems of their own; none has been generated. **Not final until the freeze is entered below.**
+Draft of 2026-12-27 13:50 UTC, rewritten 16:40 UTC after an independent reading (`VERIFICATION.md`, V4) and again 20:06 UTC after an architecture challenge (V7). Known: development worlds 0, 1, 2 and 900. Confirmatory: worlds 1001 to 1006 with hidden functions, tasks and exam problems of their own; none has been generated. **Not final until the freeze is entered below.**
 
 **Why.** Every earlier inventor in this project recombined eight operations given by a person (ledger V19). Here the hidden functions are random smooth functions of two quantities that are *outside* that language: single quantities explain at most half of them, the best computation of two given operations at most 60%. A learner can only have them by making them from data.
 
-**Problem (`forming.pool`).** 124 tasks of 128 labelled rows and six inputs in random order: 36 of each of three levels, 8 whose function hardly ever comes back, 8 without any function. Level 1: one of four hidden functions of two inputs. Level 2: one of four *new* functions of a level 1 value and another input. Level 3 likewise on level 2. Every hidden function has a shift and a scale of its own, so a whole computation is **one fixed function of its inputs in every task**. Every task has a linear part and noise of its own; which inputs go where, sign and size differ. Nobody tells the learner the level of a task, the number of functions, or what can be solved when.
+**Problem (`forming.pool`).** 140 tasks of 128 labelled rows and six inputs in random order: 36 of each of three levels, 8 whose function never comes back, 8 without any function, 16 with exchanged answers. Level 1: one of four hidden functions of two inputs. Level 2: one of four *new* functions of a level 1 value and another input. Level 3 likewise on level 2. Every hidden function has a shift and a scale of its own, so a whole computation is **one fixed function of its inputs in every task**. Every task has a linear part and noise of its own; which inputs go where, sign and size differ. Nobody tells the learner the level of a task, the number of functions, or what can be solved when.
 
-**Learner (`forms.live`).** Each day, at most six, it goes through all tasks it cannot explain well yet: tries its operations at all places; if none does it, fits a free surface over every pair of quantities (inputs, and stored computations; at most one of the two is a stored computation) and keeps the best as a new operation. It pools the rows of all tasks that seem to use the same operation, merges doubles, keeps what explains at least two tasks clearly (median drop of the leave-one-out error of 1.0 log units), revises all own operations together through the whole computations, and uses what it has as quantities on the next day. It stops when a day brings nothing new. Decisions use the exact leave-one-out error of the 128 rows; no test rows, no truth.
+**Learner (`forms.live`).** Each day, at most six, it goes through all tasks it cannot explain well yet: tries its operations at all places; if none does it, fits a free surface over every pair of quantities (inputs, and stored computations; at most one of the two is a stored computation) (all pairs with one strength, the best 32 with three) and keeps the best as a new operation. It pools the rows of all tasks that seem to use the same operation, merges doubles, and keeps an operation only if it explains at least two tasks, and at least half of those that use it, clearly (drop of the leave-one-out error of 1.0 log units) **when it is shaped without them** (`forms.tested`), revises all own operations together through the whole computations, and uses what it has as quantities on the next day. It stops when a day brings nothing new. Decisions use the exact leave-one-out error of the 128 rows; no test rows, no truth.
 
 **Knowledge given by a person (Claude):** the way of finding, pooling, merging, composing and revising; that functions take two quantities of which one is an input (this is how the worlds are built); the size of the noise assumed for a known function (close to the true one); the thresholds.
 
-**Arms on the same tasks.** `build`; `keep` (finds and keeps operations, never builds on them: the frozen first improver); `foreign` (as `keep`, but has four true two-input computations of another world from the start and in the exam); `unrevised`; `exchanged` (answers permuted within every task); `flat` (pooled operations of two, three or four inputs learned whole; six widths, chosen again from the pooled tasks); `network` (a transformer that reads the rows of a task); per task without memory: `surface` (best free surface), `conventional` (ridge, kernels, Gaussian process, neighbours, forest, boosting, chosen by 5-fold error). `true`: ceiling with the hidden functions.
+**Arms on the same tasks.** `build`; `keep` (finds and keeps operations, never builds on them: the frozen first improver); `foreign` (as `keep`, but has four true two-input computations of another world from the start and in the exam); `fresh` (every new operation is revised on its own day, never again by later evidence); `parts` (the stored computations of `build` as quantities, with a free surface on top instead of its own operations); `flat` (pooled operations of two, three or four inputs learned whole, over up to three days, doubles merged, six widths chosen again from the pooled tasks, the same proof for a new operation); `network` (a transformer that reads the rows of a task); per task without memory: `surface` (best free surface), `conventional` (ridge, kernels, Gaussian process, neighbours, forest, boosting, chosen by 5-fold error). `true`: ceiling with the hidden functions.
 
-**The network rival is weak.** In development it learned nothing (about -0.03) from 124 tasks, also at its last step. It stays in as reported; no claim rests on having beaten it. The strong rivals are `flat`, `keep` and `conventional`.
+**The network rival is weak.** In development it learned nothing (about -0.03) from the pool; it now gets 4000 steps instead of 1500. It stays in as reported; no claim rests on having beaten it. The strong rivals are `flat`, `keep` and `conventional`.
 
-**Exam.** 24 fresh tasks per cell, 48 (and 24) labelled rows; loss on independent rows relative to the linear start, in log units. Cells: levels 1 to 3; `new 2`, `new 3`: hidden functions of the last step on another inner computation than in any task of the experience. One answering procedure for all arms with own operations: any of them on any two quantities, stored computations with either sign.
+**Exam.** 24 fresh tasks per cell, 48 (and 24) labelled rows; loss on independent rows relative to the linear start, in log units. Cells: levels 1 to 3; `new 2`, `new 3`: hidden functions of the last step on another inner computation than in any task of the experience. One answering procedure for all arms with own operations: any of them on any two quantities, stored computations with either sign. Whatever is found must beat the best of 19 searches on scrambled answers by 0.05 (the rule of `doubt.py`), also for `surface`, `parts` and `flat`; otherwise the task is left alone.
 
-**Frozen learners.** The memory is frozen every evening; a life that ends earlier leaves its last learner for the evenings that do not come. Each evening's learner takes the same exam, and learns *new* hidden functions of inputs, of level 1 values and of level 2 values (correlation below 0.7 with every function of the pool) from 8 or 16 fresh tasks: one stage of learning (`forms.learn`: every operation that serves two tasks, no revision), then 24 fresh tasks with 48 rows. `last` is the learner of the last evening; `foreign` holds eight true computations of two levels of another world.
+**Frozen learners.** The memory is frozen every evening; a life that ends earlier leaves its last learner for the evenings that do not come. Each evening's learner takes the same exam, and learns *new* hidden functions of inputs, of level 1 values and of level 2 values (correlation below 0.7 with every function of the pool) from 8 or 16 fresh tasks: one stage of learning (`forms.learn`, the same proof for new operations, no revision), then 24 fresh tasks with 48 rows. `last` is the learner of the last evening; `foreign` holds eight true computations of two levels of another world (level 3 only); `again` lives through the whole pool anew with 16 tasks of new functions in it.
 
 | Claim | Comparison per world, 48 rows | Decision | Expectation |
 |---|---|---|---|
 | later levels need them | best of keep, foreign, surface, conventional, network, flat minus `build`; the worse of levels 2 and 3 | mean at least 0.3, 95% interval above 0 | SUPPORTED |
 | serve combinations never practised | same on `new 2`, `new 3` | same | SUPPORTED |
-| solves more every day | the evening learner against the one before it (first: `surface`), each on the level that day opens; the **smallest** of three steps | same | SUPPORTED |
-| learns new functions better every day | mean of 8 and 16 tasks: nothing minus day 0 on functions of level 1 values; day 0 minus day 1 on functions of level 2 values; the **smaller** step | same | SUPPORTED |
-| the last learner learns what the first and any other memory cannot | new functions of level 2 values: best of nothing, day 0, foreign, minus `last` | same | SUPPORTED |
+| solves more every day | the evening learner against the better of the one before it (first: `surface`) and doing nothing, each on the level that day opens; the **smallest** of three steps | same | SUPPORTED |
+| each day opens functions the learner of the day before cannot learn | mean of 8 and 16 tasks: nothing minus day 0 on functions of level 1 values; day 0 minus day 1 on functions of level 2 values; the **smaller** step | same | SUPPORTED; close to certain by construction once the inner computations are found |
+| later experience still improves how new functions are learned | new functions of level 2 values: day 1 minus `last` | mean at least 0.1, interval above 0 | uncertain (0.21 in development) |
+| learns on as well as by living through everything again, five times cheaper | new functions of level 2 values, 16 tasks: `last` minus `again`; CPU seconds | upper end below 0.3, `again` itself gains at least 0.3 over nothing, and the ratio of CPU seconds above 5 with its whole interval | SUPPORTED |
+| the operations matter, not only the stored quantities | `parts` minus `build`, mean of levels 2, 3, new 2, new 3 | mean at least 0.3, interval above 0 | SUPPORTED |
+| leaves tasks alone that it cannot solve | worlds without reuse: `build` on levels 2 and 3 against doing nothing (0) | equivalence: upper end below 0.1 | SUPPORTED |
 | no harm where nothing earlier helps | new functions of plain inputs: `last` minus nothing | equivalence: upper end below 0.3 | SUPPORTED |
 | nothing to gain without reusable functions | worlds in which the inner functions occur nowhere else (`forming.poolflat`, same procedure): `keep` minus `build`, levels 2 and 3 | equivalence: upper end below 0.3 | SUPPORTED |
-| revising old operations by later evidence helps | `unrevised` minus `build`, mean of all five cells | mean at least 0.1, interval above 0 | uncertain |
-| nothing is made of nothing | tasks explained among the 48 without a function, and among the 744 with exchanged answers: two rates | one-sided 95% bounds below 10% and 2% | SUPPORTED |
+| revising old operations by later evidence helps | `fresh` minus `build`, mean of all five cells | mean at least 0.1, interval above 0 | uncertain |
+| nothing is made of nothing | tasks explained at the end of `build` among the 48 without a function, the 96 with exchanged answers and the 48 whose function never comes back: three rates | one-sided 95% bounds below 15%, 8% and 15% | SUPPORTED |
 
 The two equalities need a yardstick that can differ (ledger V21): "no harm" also requires that learning without experience gains at least 0.3 on these functions; "nothing to gain" also requires that the same difference is at least 0.3 in the worlds with reuse. Otherwise they are INCONCLUSIVE.
 
-Unit: world (6). Code: `evidence.claim_forms`, `claim_silence`. UNSUPPORTED if the upper end is below the margin (superiority) or the lower end above it (equivalence); else INCONCLUSIVE. Refused: other settings than stated, results or memories of one learner under two names, missing evenings.
+Unit: world (6). Code: `evidence.claim_forms`, `claim_silence`. UNSUPPORTED if the upper end is below the margin (superiority) or the lower end above it (equivalence); else INCONCLUSIVE. Refused: other settings than stated, results or memories of one learner under two names, missing evenings, records whose stored memories do not give the recorded losses when they take the exam again (`forming.replay`).
 
 **Reported without a test:** how well every hidden function was found, tasks explained per day, 24 rows, computation of every arm, cost per task with and without the experience, `recall` (stored computations only).
+
+**By construction.** `keep` and `foreign` have no quantity on which a level 2 function could be seen as a function of two quantities; that they fail there says that the chain is needed, not that they learn badly. The test is whether `build` gets the chain from an unsorted pool.
 
 **What a positive result would mean, and what not.** The operations are functions found by the learner; no list given by a person contains them. Repeated improvement here means repeated passes over one fixed pool; that there are three levels to climb was chosen by a person. "Solves more" shows more knowledge; only the claims on *new* functions concern learning ability, and they measure loss after a fixed number of tasks. The worlds are built from functions of two quantities applied to each other, which suits this learner. The result would not show that real problems have such structure, and not that the learner improved its own method. On real tables with few labels no such gain was found (ledger V22).
 
@@ -51,7 +56,18 @@ Unit: world (6). Code: `evidence.claim_forms`, `claim_silence`. UNSUPPORTED if t
 9. Stored computations are tried with either sign: a sign is an accident of how an operation was found.
 10. The check "equal results under two names" refused honest twins (a memory that neither helps nor hurts); it now compares only arms that must differ, and digests of their memories.
 
-## Development results with the final design (world 0, seen before the freeze)
+## Changes after the architecture challenge (20:06 UTC, before any confirmatory world was generated; `VERIFICATION.md`, V7)
+
+1. **Found operations were judged by the tasks they were shaped from.** In the world without reuse three operations "explained" 4 of 8 tasks whose functions occur once: two unrelated tasks fitted together by 121 coefficients. Now every operation is judged by tasks it was shaped without. In development: 0 of 8 instead of 4 and 1.
+2. The fixed threshold of 0.1 took chance hits: on unsolvable levels `build` was 0.26 to 0.67 **worse** than doing nothing. Now the scrambled search decides, in all arms: 0.00 to 0.04. New claim, tested against 0; a day no longer gets credit for ending harm done the evening before.
+3. "Learns better every day" and "what any other memory cannot" hold nearly by construction: renamed, `later experience` and `again` added.
+4. `unrevised` lost more than later evidence: replaced by `fresh`.
+5. `flat` never merged doubles and saw the pool once: repaired.
+6. `exchanged` as a life of its own ended on its first day and could not fail: exchanged tasks are now in the learner's own pool.
+7. Missing rival `parts` added.
+8. An end-to-end nested fit over the whole pool is still missing as a rival.
+
+## Development results of the design before this challenge (world 0)
 
 Mean log loss relative to the linear start, 48 rows, 24 tasks per cell:
 
@@ -71,3 +87,15 @@ Mean log loss relative to the linear start, 48 rows, 24 tasks per cell:
 
 Pool: 36 of 36 tasks explained on every level after three days, 1 of the 8 tasks with functions that hardly come back, 0 of 8 without a function, 0 of 124 with exchanged answers. Learning new functions (loss after 8 / 16 tasks): of inputs, all learners alike (-1.61 to -1.75 / -2.43); of level 1 values, nothing 0.00 / 0.00, day 0 -1.19 / -1.55, day 1 -1.52 / -1.99, last -1.66 / -2.09, foreign 0.36 / 0.35; of level 2 values, nothing 0.00 / 0.21, day 0 0.22 / 0.22, day 1 -0.80 / -1.23, last -0.99 / -1.47, foreign 0.32 / 0.32.
 
+## Development results of the final design (world 0; build only, 24 and 48 rows)
+
+| Learner | level 1 | level 2 | level 3 | new 2 | new 3 |
+|---|---|---|---|---|---|
+| build, 24 rows | -2.81 | -2.60 | -2.66 | -2.76 | -2.50 |
+| parts, 24 rows | -1.05 | -1.11 | -0.31 | -0.68 | -0.45 |
+| true functions, 24 rows | -2.57 | -2.63 | -2.73 | -2.61 | -2.57 |
+| build, 48 rows | -2.95 | -2.94 | -2.81 | -2.75 | |
+| parts, 48 rows | -2.01 | -2.07 | -1.75 | -1.93 | |
+| build in the world without reuse, 24 / 48 rows | -2.61 / -2.84 | 0.00 / 0.04 | 0.02 / 0.03 | | |
+
+Explained at the end: 36 of 36 on every level, 0 of 8, 0 of 8, 0 of 16.

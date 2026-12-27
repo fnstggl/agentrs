@@ -194,7 +194,7 @@ A trial leaked into the final training of weight-writing recipients (F14); the p
 | Registered claim (`PREREG_INVENTOR.md`) | Result | Log loss difference, 95% interval |
 |---|---|---|
 | beats random programs at equal evaluations | SUPPORTED | +0.869 [0.820, 0.918] |
-| failure information is needed | SUPPORTED | +0.852 [0.812, 0.893] |
+| failure information is needed *(this arm hides the target as well, so it repeats the lead over random; what seeing the failure adds beyond the task is the next line but one, 0.32; V7)* | SUPPORTED | +0.852 [0.812, 0.893] |
 | needs its own failure, not that of another problem | SUPPORTED | +0.840 [0.791, 0.889] |
 | seeing where the program fails helps, beyond the task | SUPPORTED | +0.324 [0.300, 0.348] |
 | beats greedy screening at equal validations | **UNSUPPORTED** | **-0.703 [-0.855, -0.550]** |

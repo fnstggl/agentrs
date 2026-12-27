@@ -106,14 +106,14 @@ def choose(T):
     return next(g for g in K if g.name == best), {"best": best, "table": {k: round(v, 4) for k, v in table.items()}}
 
 
-def experience(tasks, guess=None, seen=None):
-    """The learner's own tasks: which two inputs matter it decides itself, with the guess it has. -> [(features, inverse kernel of the linear part, y)]"""
+def experience(tasks, guess=None, seen=None, told=None):
+    """The learner's own tasks: which two inputs matter it decides itself, with the guess it has. -> [(features, covariance of linear part and noise, y)]"""
     guess, out = guess or Guess(), []
-    for X, y in tasks:
-        _, (a, b), _ = guess.look(X, y, len(y))
+    for i, (X, y) in enumerate(tasks):
+        a, b = told[i] if told else guess.look(X, y, len(y))[1]
         if seen is not None:
             seen.append([a, b])
-        out.append((features(X[a], X[b]), np.linalg.inv(np.eye(len(y)) + 100.0 + 3.0 * X.T @ X), y))
+        out.append((features(X[a], X[b]), np.eye(len(y)) + 100.0 + 3.0 * X.T @ X, y))
     return out
 
 
@@ -125,27 +125,58 @@ def as_coefficients(g):
     return H @ g.kernel(u[0], u[1], u.shape[1]) @ H.T
 
 
-def learn(E, pull=16.0, rounds=30, start=3.0, swap=True, guess=None):
-    """Covariance of the coefficients and noise that make the experience most likely (expectation-maximisation); ``pull``: how many functions the given guess is worth. ``swap``: the names of
-    the two inputs mean nothing, so every function counts in both orders. ``guess``: another covariance to start from and to be pulled to. -> Guess (in units of the noise), noise"""
+def learn(E, pull=16.0, cycles=400, start=3.0, guess=None, tolerance=1e-3, record=None):
+    """Covariance of the coefficients and noise that make the experience most likely (expectation-maximisation); ``pull``: how many functions the given guess is worth. The names of the two
+    inputs mean nothing, so every function counts in both orders. ``guess``: another covariance to start from and to be pulled to.
+
+    Plain rounds creep (after 30 of them the first version had half of the gain, V29), so after every two rounds the step is prolonged as far as their directions agree (SQUAREM) and taken back if the
+    experience becomes less likely. It ends when five cycles add less than five times ``tolerance`` per task to the log likelihood. ``record``: list that receives the likelihood of every cycle.
+    -> Guess (in units of the noise), noise"""
     k = len(F.CEN)
-    A = [(f.T @ N @ f, f.T @ (N @ y), float(y @ N @ y), len(y)) for f, N, y in E]            # everything the coefficients need to know of a task
-    s2 = float(np.mean([c / n for *_, c, n in A])) / 2
-    C0 = C = (np.eye(M) if guess is None else guess + 0.01 * np.eye(M)) * start * s2
-    ix = np.arange(M).reshape(k, k).T.ravel()
-    for _ in range(rounds):
-        I, T, r = np.linalg.inv(C + 1e-8 * np.trace(C) / M * np.eye(M)), np.zeros((M, M)), []
-        for a, b, c, n in A:
-            V = np.linalg.inv(I + a / s2)                                                    # what remains unknown of this function
-            m = V @ b / s2
-            T += np.outer(m, m) + V
-            r.append((c - 2 * m @ b + m @ a @ m + np.trace(a @ V)) / n)
-        C = (pull * C0 * (np.mean(r) / s2) + T) / (pull + len(A))
-        C0 = C0 * (np.mean(r) / s2)
-        s2 = float(np.mean(r))
-        if swap:
-            C = (C + C[np.ix_(ix, ix)]) / 2
-    return Guess(C / s2), s2
+    f, y = np.stack([a for a, _, _ in E]), np.stack([c for *_, c in E])
+    B, ix, (T, n) = np.stack([b for _, b, _ in E]), np.arange(M).reshape(k, k).T.ravel(), y.shape
+    first = (np.eye(M) if guess is None else guess + 0.01 * np.eye(M)) * start
+    flat = f.reshape(T * n, M)
+
+    def once(C):
+        """One round, everything in units of the noise. -> new covariance, noise that fits the old one best (exactly), what the old one was worth (log likelihood and pull)"""
+        fC = (flat @ C).reshape(T, n, M)
+        K = fC @ f.swapaxes(1, 2) + B
+        sign, det = np.linalg.slogdet(K)
+        if (sign <= 0).any():
+            return C, 1.0, -np.inf
+        I = np.linalg.inv(K)
+        a = (I @ y[..., None])[..., 0]
+        s2 = float(np.einsum("tn,tn->", y, a)) / (T * n)
+        m = np.einsum("tnm,tn->tm", fC, a)
+        S = m.T @ m / s2 + T * C - (I @ fC).reshape(T * n, M).T @ fC.reshape(T * n, M)       # sum over functions: estimate squared + what remains unknown
+        like = -0.5 * (T * n * np.log(s2) + det.sum() + pull * (np.linalg.slogdet(C)[1] + np.trace(np.linalg.solve(C, first))))
+        D_ = (pull * first + S) / (pull + T)
+        D_ = (D_ + D_[np.ix_(ix, ix)]) / 2
+        return (D_ + D_.T) / 2, s2, float(like) / T
+    C, past = first, []
+    for c in range(cycles):
+        C1, _, like = once(C)
+        C2, _, mid = once(C1)
+        r, v = C1 - C, C2 - 2 * C1 + C
+        far = max(1.0, float(np.sqrt((r ** 2).sum() / ((v ** 2).sum() + 1e-300))))
+        while True:                                                                          # as far as it stays a covariance and does not make the experience less likely
+            if far <= 1.0 + 1e-6:
+                C = C2
+                break
+            X = C + 2 * far * r + far ** 2 * v
+            if np.linalg.eigvalsh(X)[0] > 0:
+                X1, _, now = once(X)
+                if now >= mid:
+                    C = X1
+                    break
+            far = 1.0 if far < 1.5 else 1 + (far - 1) / 4
+        past.append(like)
+        if c > 9 and like - past[-6] < 5 * tolerance:
+            break
+    if record is not None:
+        record += past
+    return Guess(C), once(C)[1]
 
 
 def true_covariance(functions):

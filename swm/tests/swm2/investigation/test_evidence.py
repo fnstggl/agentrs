@@ -90,19 +90,28 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
     for s in V.FORMS_SEEDS:
         lv, e = lambda *v: dict(zip(V.FORMS_LEVELS, v)), lambda c: {f"{k} {z}": n(v, 24) for k, v in c.items() for z in (24, 48)}
         new = lambda v: {"new 2": v, "new 3": v}
-        X = {a: e(lv(*v) | new(w)) for a, (*v, w) in {"build": (-2.9, -2.8, -2.7, -1.5), "unrevised": (-2.8, -2.4, -1.9, -1.2), "keep": (-2.8, 0.1, 0.1, 0.1), "foreign": (-2.5, 0.2, 0.2, 0.3), "surface": (-1.6, 0.1, 0.1, 0.1),
+        X = {a: e(lv(*v) | new(w)) for a, (*v, w) in {"build": (-2.9, -2.8, -2.7, -1.5), "fresh": (-2.8, -2.4, -1.9, -1.2), "parts": (-1.6, -1.6, -1.1, -0.7), "keep": (-2.8, 0.1, 0.1, 0.1), "foreign": (-2.5, 0.2, 0.2, 0.3), "surface": (-1.6, 0.1, 0.1, 0.1),
                                                       "conventional": (-1.3, 0.0, 0.0, 0.0), "network": (-0.3, 0.0, 0.0, 0.0), "flat": (-2.5, -0.4, 0.2, 0.0), "true": (-2.9, -2.9, -2.9, -2.9)}.items()}
         X |= {"day 0": e(lv(-2.8, 0.1, 0.1)), "day 1": e(lv(-2.9, -2.7, 0.0)), "day 2": e(lv(-2.9, -2.8, -2.7)), "day 3": e(lv(-2.9, -2.8, -2.7))}
         far = {f"{w}, level {g}, {z} tasks": {"gain": n(v[g - 1], 24)} for w, v in {"nothing": (-2.5, 0.1, 0.1), "day 0": (-2.5, -1.4, 0.1), "day 1": (-2.5, -1.8, -1.5), "last": (-2.5, -2.0, -1.8), "foreign": (-2.4, 0.1, 0.2)}.items()
                for g in (1, 2, 3) for z in (8, 16)}
-        life = {"build": [{"explained_by_kind": {"-1": 0}}] * 4, "exchanged": [{"explained": 0}]}
-        head = lambda flat, X: {"made_by": "v1", "seed": s, "flat": flat, "count": 36, "tasks": 124, "lives": life, "exam": X, "memories": {a: f"{a}{s}{flat}" for a in X if a not in ("true", "surface", "conventional", "network", "flat")}}
+        far["last, level 3, 16 tasks"]["cpu_s"], far["again, level 3, 16 tasks"] = 50.0, {"gain": n(-1.85, 24), "cpu_s": 700.0}
+        life = {"build": [{"explained_by_kind": {"-2": 0, "-1": 0, "0": 0}}] * 4}
+        head = lambda flat, X: {"made_by": "v1", "seed": s, "flat": flat, "count": 36, "tasks": 140, "lives": life, "exam": X, "memories": {a: f"{a}{s}{flat}" for a in X if a not in ("true", "surface", "conventional", "network", "flat", "parts")}}
         json.dump(head(False, X) | {"further": far}, open(d / f"forming_pool_{s}.json", "w"))
-        json.dump(head(True, {a: e(lv(-2.6, 0.2, 0.2)) for a in ("build", "keep", "true", *[f"day {q}" for q in range(4)])}), open(d / f"forming_pool_flat_{s}.json", "w"))
+        json.dump(head(True, {a: e(lv(-2.6, 0.0, 0.0)) for a in ("build", "keep", "true", *[f"day {q}" for q in range(4)])}), open(d / f"forming_pool_flat_{s}.json", "w"))
     for s in V.BUY_SEEDS:
         for a, v in {"full": -0.055, "myopic": -0.035, "shuffled": -0.03}.items():
             e = {p: {w: {"per_problem": [round(q + 0.03 * r.normal(), 5) for _ in range(192)]} for w, q in (("learned", v), ("best_plan", -0.06), ("buy3_blind", -0.035), ("looker", -0.025))} for p in V.BUY_PARTS}
             json.dump({"made_by": "v1", "arm": a, "seed": s, "weights": f"{a}{s}", "train": {"rounds": 200, "branches": 9000}, "exam_salt": 1, "rounds": 200, "plan": [6, 1, 1, 0.0], "plans": {"(6, 1, 1, 0.0)": -0.07} | {f"({q}, 0, 0)": -0.01 for q in range(67)}, "eval": e, "inputs": {p: "d" + p for p in ("train", *V.BUY_PARTS)}, "sources": {p: [f"t{i % 12}" for i in range(192)] for p in V.BUY_PARTS}}, open(d / f"buy_{a}_confirm_{s}.json", "w"))
+    for s in V.GUESS_SEEDS:
+        for i, dom in enumerate((*V.GUESS_DOMAINS, "smooth")):
+            e = lambda v: {z: [round(q + 0.05 * r.normal(), 4) for _ in range(48)] for z, q in (("24", v + 0.5), ("48", v), ("96", v - 0.5))}
+            arms = {"given": -1.2, "chosen": -1.6, "learned 8": -1.4, "learned 32": -1.7, "learned 128": -2.0, "both": -2.2, "other": -1.1, "broad": -1.4, "exchanged": -1.2, "true": -2.4} if dom != "smooth" else {
+                "given": -1.7, "chosen": -1.72, "learned 8": -1.7, "learned 32": -1.7, "learned 128": -1.71, "both": -1.7, "other": -1.3, "broad": -1.6, "exchanged": -1.7, "true": -1.8}
+            deep = {"generation 1": -1.5, "generation 2": -1.7, "generation 3": -1.71, "generation 4": -1.71, "longer": -1.5, "stranger": -1.55, "told": -1.72}
+            for tag, A, z in (("", arms, (128, 48)), *([("thin_", deep, (256, 24))] if dom != "smooth" else [])):
+                json.dump({"made_by": "v1", "seed": s, "domain": dom, "each": 48, "amount": z[0], "rows": z[1], "exam": {a: e(v) for a, v in A.items()}, "guesses": {a: f"{a}{s}{dom}" for a in A}}, open(d / f"priors_{tag}{dom}_{s}.json", "w"))
     for x in [q.stem for q in d.iterdir() if q.name.startswith(("buy_", "forming_pool_"))]:
         sign(d, x)
     for s in V.JUDGE_SEEDS:
@@ -147,7 +156,7 @@ def change(runs, f, name="recursion_2"):
 
 def test_untouched_records_are_valid(runs):
     s = V.status(str(runs))
-    assert all(v["execution"] == "VALID" for v in s.values()), s
+    assert all(v["execution"] == "VALID" for k, v in s.items() if not k.startswith("own edits: ")), s      # their records are made in a test of their own
     if not os.environ.get("AGENTRS_REAL_RECORDS"):
         assert s[REC]["result"] == "SUPPORTED" and s["research loop: separate trials pay for themselves"]["result"] == "UNSUPPORTED"
 
@@ -395,7 +404,7 @@ def test_claims_on_own_operations_catch_learners_that_only_seem_to_build(runs):
         return out
     alike = lambda e: {c: [round(v + 1e-3, 4) for v in g] for c, g in e.items()}
     far = lambda d, a, b: d["further"].update({q.replace(b, a, 1): {"gain": [round(v + 1e-3, 4) for v in g["gain"]]} for q, g in list(d["further"].items()) if q.startswith(b + ",")})
-    lvl, day, learn, last = "later levels need them", "solves more every day", "learns new functions better every day", "the last learner learns what the first and any other memory cannot"
+    lvl, day, learn, last = "later levels need them", "solves more every day", "each day opens functions the learner of the day before cannot learn", "later experience still improves how new functions are learned"
     r = after(lambda d: d["exam"].update(build=d["exam"]["keep"]), worlds=(1002,))           # one learner under two names
     assert r[lvl] == "Contaminated"
     r = after(lambda d: d["exam"].update(build=alike(d["exam"]["keep"])))                    # keeps what it finds but never builds on it
@@ -412,8 +421,20 @@ def test_claims_on_own_operations_catch_learners_that_only_seem_to_build(runs):
     assert r[day] == "Missing"
     r = after(lambda d: d["exam"].update(flat=alike(d["exam"]["build"])))                    # a rival that learns whole operations is as good
     assert r[lvl] == "UNSUPPORTED"
-    r = after(lambda d: far(d, "foreign", "last"))                                           # any memory would do
-    assert r[last] == "UNSUPPORTED"
+    r = after(lambda d: far(d, "last", "day 1"))                                             # the third day taught nothing about learning
+    assert r[last] == "UNSUPPORTED" and r[learn] == "SUPPORTED"
+    r = after(lambda d: d["exam"].update(parts=alike(d["exam"]["build"])))                   # a free surface on the stored quantities would do: features, not operations
+    assert r["the operations matter, not only the stored quantities"] == "UNSUPPORTED"
+    again = "learns on as well as by living through everything again, five times cheaper"
+    r = after(lambda d: d["further"]["again, level 3, 16 tasks"].update(cpu_s=200.0))        # as good, but not cheaper
+    assert r[again] == "UNSUPPORTED"
+    r = after(lambda d: d["further"]["again, level 3, 16 tasks"].update(gain=[-2.5] * 24))   # cheaper, but worse
+    assert r[again] == "UNSUPPORTED"
+    r = after(lambda d: d["exam"].update(build={c: [v + 0.3 if "level 1" not in c else v for v in g] for c, g in d["exam"]["build"].items()}), flat=True)      # chance hits on tasks it cannot solve
+    assert r["leaves tasks alone that it cannot solve"] == "UNSUPPORTED"
+    r = after(lambda d: d["exam"].update({"day 0": {c: [v + 0.8 if "level 1" not in c else v for v in g] for c, g in d["exam"]["day 0"].items()},
+                                          "day 1": {c: [v + 2.6 if "level 2" in c else v for v in g] for c, g in d["exam"]["day 1"].items()}}))      # the second day only repairs harm of the first
+    assert r[day] == "UNSUPPORTED"
     r = after(lambda d: far(d, "day 1", "day 0"))                                            # knows more after the second day but does not learn better
     assert r[learn] == "UNSUPPORTED" and r[day] == "SUPPORTED"
     r = after(lambda d: d["exam"].update(keep={c: [v + 2 for v in g] for c, g in d["exam"]["keep"].items()}), flat=True)      # a gain where none is possible
@@ -424,10 +445,11 @@ def test_claims_on_own_operations_catch_learners_that_only_seem_to_build(runs):
     assert r["no harm where nothing earlier helps"] == "INCONCLUSIVE"
     r = after(lambda d: d["further"].update({f"{w}, level 1, 16 tasks": d["further"]["nothing, level 1, 16 tasks"] for w in ("day 0", "last")}))    # honest twins: a memory that neither helps nor hurts
     assert r["no harm where nothing earlier helps"] == "SUPPORTED"
-    r = after(lambda d: d["lives"]["build"][-1].update(explained_by_kind={"-1": 8}))         # explains every task that holds nothing; 744 exchanged ones must not hide it
+    r = after(lambda d: d["lives"]["build"][-1].update(explained_by_kind={"-1": 8, "-2": 0, "0": 0}))      # explains every task that holds nothing; the exchanged ones must not hide it
     assert r["nothing is made of nothing"] == "UNSUPPORTED"
-    r = after(lambda d: d["lives"]["exchanged"][-1].update(explained=9))
-    assert r["nothing is made of nothing"] == "UNSUPPORTED"
+    for q in ("-2", "0"):                                                                    # also for exchanged answers and for functions that never come back
+        r = after(lambda d: d["lives"]["build"][-1].update(explained_by_kind={"-1": 0, "-2": 0, "0": 0, q: 2}))
+        assert r["nothing is made of nothing"] == "UNSUPPORTED"
     r = after(lambda d: (d["exam"].update(true=json.loads(text["forming_pool_1001.json"])["exam"]["true"])), worlds=(1002,))
     assert r[lvl] == "Contaminated"
 
@@ -667,3 +689,47 @@ def test_results_must_come_from_the_stored_learner(runs, claim, one, two):
         assert look() == "CONTAMINATED"
     (runs / f"replay_{one}.json").unlink()
     assert look() == "NOT_TESTED"
+
+
+@pytest.mark.skipif(bool(os.environ.get("AGENTRS_REAL_RECORDS")), reason="invented records")
+def test_claims_on_learned_expectations(runs):
+    k = "expectations: "
+    names = [n for n in V.MANIFEST if n.startswith(k)]
+    text = {n: open(runs / n).read() for n in os.listdir(runs) if n.startswith("priors_")}
+
+    def after(f=lambda d: None, thin=False, domains=V.GUESS_DOMAINS, seeds=V.GUESS_SEEDS):
+        for s in seeds:
+            for q in domains:
+                p = runs / f"priors_{'thin_' if thin else ''}{q}_{s}.json"
+                d = json.load(open(p))
+                f(d)
+                json.dump(d, open(p, "w"))
+        out = {}
+        for n in names:
+            try:
+                out[n[len(k):]] = V.MANIFEST[n](str(runs))[0]
+            except (V.Missing, V.Contaminated) as e:
+                out[n[len(k):]] = type(e).__name__
+        for n, t in text.items():
+            open(runs / n, "w").write(t)
+        return out
+    like = lambda e: {c: [round(v + 1e-3, 4) for v in g] for c, g in e.items()}
+    learns, more, own, true, best, harm, reads, once = [n[len(k):] for n in names if any(q in n for q in ("never return", "more experience", "this domain", "must be true", "best of 31", "no harm", "learns more", "once more"))]
+    r = after()
+    assert {n for n, v in r.items() if v != "SUPPORTED"} == {once}, r
+    assert after(lambda d: d["exam"].update({"learned 128": like(d["exam"]["given"])}))[learns] == "UNSUPPORTED"
+    r = after(lambda d: d["exam"].update(other=like(d["exam"]["learned 128"]), exchanged=like(d["exam"]["learned 128"])))      # any experience, true or not, would do: smoothing, not knowledge
+    assert r[own] == r[true] == "UNSUPPORTED" and r[learns] == "SUPPORTED"
+    assert after(lambda d: d["exam"].update({"learned 32": like(d["exam"]["learned 128"])}))[more] == "UNSUPPORTED"
+    r = after(lambda d: d["exam"].update({"learned 128": {c: [v + 0.6 for v in g] for c, g in d["exam"]["given"].items()}}), domains=("smooth",))
+    assert r[harm] == "UNSUPPORTED"
+    r = after(lambda d: d["exam"].update(other=like(d["exam"]["given"])), domains=("smooth",))                               # harm could not have been seen (V21)
+    assert r[harm] == "INCONCLUSIVE"
+    r = after(lambda d: d["exam"].update(longer=like(d["exam"]["generation 2"])), thin=True)                                 # more estimation does it, not better reading
+    assert r[reads] == "UNSUPPORTED"
+    r = after(lambda d: d["guesses"].update({"generation 2": d["guesses"]["generation 1"]}), thin=True, seeds=(1002,))
+    assert r[reads] == "Contaminated"
+    assert after(lambda d: d.update(domain="waves"), domains=("rings",), seeds=(1001,))[learns] == "Contaminated"
+    copy = json.loads(text["priors_waves_1001.json"])["exam"]
+    assert after(lambda d: d.update(exam=copy), domains=("waves",), seeds=(1002,))[learns] == "Contaminated"
+    assert after(lambda d: d["exam"].pop("chosen"), domains=("rings",), seeds=(1001,))[best] == "Missing"

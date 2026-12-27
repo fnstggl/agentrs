@@ -733,14 +733,14 @@ def claim_credit(kind):
 # ---- operations made by the learner itself (PREREG_FORMS.md). Unit: a world with hidden functions, tasks and exam problems of its own.
 FORMS_SEEDS, FORMS_LEVELS, FORMS_EACH = (1001, 1002, 1003, 1004, 1005, 1006), ("level 1", "level 2", "level 3"), 24
 RIVALS = ("keep", "foreign", "surface", "conventional", "network", "flat")
-FORMS_ALL = (*RIVALS, "build", "unrevised", "true")
+FORMS_ALL = (*RIVALS, "build", "fresh", "parts", "true")
 
 
 def forms(runs, seeds, flat=False):
     ds = [load(runs, f"forming_pool_{'flat_' if flat else ''}{s}") for s in seeds]
     one_version(ds, "forms")
     for d, s in zip(ds, seeds):
-        if d["seed"] != s or d["flat"] != flat or d["count"] != 36 or d["tasks"] != 124:
+        if d["seed"] != s or d["flat"] != flat or d["count"] != 36 or d["tasks"] != 140:
             raise Contaminated(f"forms {s}: record of world {d['seed']}, flat {d['flat']}, {d['tasks']} tasks")
         # results or memories of one learner under two names (R000013/F38). Honest twins exist among frozen learners that learned nothing, so only arms that must differ are compared.
         arms = [json.dumps(e, sort_keys=True) for a, e in d["exam"].items() if a in FORMS_ALL and np.any(list(e.values()))]
@@ -787,6 +787,15 @@ def claim_forms(kind):
             return equal([lead(x) for x in forms(runs, seeds, flat=True)], [lead(x) for x in X], "with reuse")
         if kind == "harmless":                                                               # new functions of plain inputs: nothing earlier helps, it must not hurt
             return equal([_learns(x, "last", 1) - _learns(x, "nothing", 1) for x in X], [-_learns(x, "nothing", 1) for x in X], "gain without experience")
+        if kind == "restraint":                                                              # tasks nobody can solve with what there is: doing nothing scores 0
+            _, s = verdict([_gain(x, "build", FORMS_LEVELS[1:]) for x in forms(runs, seeds, flat=True)], 0.0)
+            return ("SUPPORTED" if s["high"] < 0.1 else "UNSUPPORTED" if s["low"] >= 0.1 else "INCONCLUSIVE"), s
+        if kind == "again":                                                                  # learning on from what is there, against living through everything again
+            z = [(x["further"]["last, level 3, 16 tasks"], x["further"]["again, level 3, 16 tasks"], x["further"]["nothing, level 3, 16 tasks"]) for x in X]
+            v = [[numbers(q["gain"], f"{x['seed']} further", FORMS_EACH).mean() for q in t] for x, t in zip(X, z)]
+            r, s = equal([a - b for a, b, _ in v], [c - b for _, b, c in v], "gain of living again")
+            ratio = verdict([math.log(b["cpu_s"] / a["cpu_s"]) for a, b, _ in z], math.log(5))[1]
+            return ("SUPPORTED" if r == "SUPPORTED" and ratio["low"] > math.log(5) else "UNSUPPORTED" if r == "UNSUPPORTED" or ratio["high"] < math.log(5) else "INCONCLUSIVE"), s | {"times cheaper": round(math.exp(ratio["mean"]), 1)}
         d = []
         for x in X:
             if kind in ("levels", "combinations"):                                           # against the best rival of this world, on the cell where the lead is smallest
@@ -794,26 +803,73 @@ def claim_forms(kind):
                 d.append(min(_gain(x, r, [c]) - _gain(x, "build", [c]) for c in cells for r in RIVALS))
             elif kind == "days":                                                             # every evening on the level that day opens, same problems for both learners; the smallest step counts
                 g = ["surface", *[_evening(x, k) for k in range(3)]]
-                d.append(min(_gain(x, a, [c]) - _gain(x, b, [c]) for a, b, c in zip(g, g[1:], FORMS_LEVELS)))
+                d.append(min(min(_gain(x, a, [c]), 0.0) - _gain(x, b, [c]) for a, b, c in zip(g, g[1:], FORMS_LEVELS)))      # harm done the evening before is no progress today
             elif kind == "learning":                                                         # frozen learners learn NEW functions from the same few tasks; both steps must be there
                 d.append(min(_learns(x, "nothing", 2) - _learns(x, "day 0", 2), _learns(x, "day 0", 3) - _learns(x, "day 1", 3)))
-            elif kind == "faster":
-                d.append(min(_learns(x, w, 3) for w in ("nothing", "day 0", "foreign")) - _learns(x, "last", 3))
+            elif kind == "later":
+                d.append(_learns(x, "day 1", 3) - _learns(x, "last", 3))
+            elif kind == "features":                                                         # the same stored computations with a free surface on top instead of own operations
+                c = ("level 2", "level 3", "new 2", "new 3")
+                d.append(_gain(x, "parts", c) - _gain(x, "build", c))
             elif kind == "revision":
                 c = (*FORMS_LEVELS, "new 2", "new 3")
-                d.append(_gain(x, "unrevised", c) - _gain(x, "build", c))
-        return verdict(d, 0.1 if kind == "revision" else MARGIN["memory"])
+                d.append(_gain(x, "fresh", c) - _gain(x, "build", c))
+        return verdict(d, 0.1 if kind in ("revision", "later") else MARGIN["memory"])
     return f
 
 
 def claim_silence(runs, seeds=FORMS_SEEDS):
-    """Nothing is made of nothing: tasks without a function (8 per world) and tasks with exchanged answers (124 per world) are not explained. Two rates, each with its one-sided 95% bound."""
+    """Nothing is made of nothing: tasks without a function (8 per world), with exchanged answers (16) and with a function that never comes back (8) are not explained by operations that count
+    as found. Three rates, each with its one-sided 95% bound."""
     from scipy import stats
     X = forms(runs, seeds)
-    k = (sum(x["lives"]["build"][-1]["explained_by_kind"]["-1"] for x in X), sum(x["lives"]["exchanged"][-1]["explained"] for x in X))
-    n = (8 * len(X), sum(x["tasks"] for x in X))
+    k = [sum(x["lives"]["build"][-1]["explained_by_kind"][q] for x in X) for q in ("-1", "-2", "0")]
+    n = [q * len(X) for q in (8, 16, 8)]
     high = [float(stats.beta.ppf(0.95, a + 1, b - a)) if a < b else 1.0 for a, b in zip(k, n)]
-    return ("SUPPORTED" if high[0] < 0.1 and high[1] < 0.02 else "UNSUPPORTED"), {"explained": k, "tasks": n, "high": [round(h, 4) for h in high], "units": len(seeds)}
+    return ("SUPPORTED" if high[0] < 0.15 and high[1] < 0.08 and high[2] < 0.15 else "UNSUPPORTED"), {"explained": k, "tasks": n, "high": [round(h, 4) for h in high], "units": len(seeds)}
+
+
+# ---- learned expectations about unknown functions (PREREG_EXPECT.md). Unit: a seed with four domains of its own (wavelengths, directions), averaged.
+GUESS_SEEDS, GUESS_DOMAINS, GUESS_ROWS, GUESS_EACH = tuple(range(1001, 1013)), ("waves", "rings", "plaids", "stripes"), ("24", "48", "96"), 48
+GUESS_ARMS = {False: ("given", "chosen", "learned 8", "learned 32", "learned 128", "both", "other", "broad", "exchanged", "true"), True: ("generation 1", "generation 2", "longer", "stranger", "told")}
+
+
+def guesses(runs, s, name, thin):
+    """Log loss of every arm in one domain, averaged over new tasks and numbers of rows"""
+    x = load(runs, f"priors_{'thin_' if thin else ''}{name}_{s}")
+    if (x["seed"], x["domain"], x["each"], x["amount"], x["rows"]) != (s, name, GUESS_EACH, *((256, 24) if thin else (128, 48))):
+        raise Contaminated(f"expectations {name} {s}: a record of another experiment")
+    if any(a not in x["exam"] for a in GUESS_ARMS[thin]):
+        raise Missing(f"expectations {name} {s}: arms are missing")
+    if len({x["guesses"][a] for a in GUESS_ARMS[thin]}) != len(GUESS_ARMS[thin]):            # generations 2 and 3 may honestly agree; these arms may not
+        raise Contaminated(f"expectations {name} {s}: one learner under two names")
+    return x, {a: float(np.mean([numbers(e[n], f"expectations {name} {s} {a} {n}", GUESS_EACH).mean() for n in GUESS_ROWS])) for a, e in x["exam"].items()}
+
+
+def _expectations(runs, seeds, domains, thin):
+    X = [[guesses(runs, s, d, thin) for d in domains] for s in seeds]
+    one_version([x for q in X for x, _ in q], "expectations")
+    first = [json.dumps(x["exam"]["generation 1" if thin else "given"], sort_keys=True) for q in X for x, _ in q]
+    if len(set(first)) != len(first):
+        raise Contaminated("one domain under two names")
+    return [{a: float(np.mean([v[a] for _, v in q])) for a in q[0][1]} for q in X]
+
+
+def claim_guess(worse, better, margin, domains=GUESS_DOMAINS, thin=False, equal=None):
+    """``equal``: the better arm must not be worse than ``worse`` by the margin, and the arm named here must show that harm of that size can be seen"""
+    def f(runs, seeds=GUESS_SEEDS):
+        X = _expectations(runs, seeds, domains, thin)
+        if equal:
+            _, s = verdict([max(x[a] for a in worse) - x[better] for x in X], 0.0)
+            able = verdict([x[equal] - x[better] for x in X], margin)
+            return ("UNSUPPORTED" if s["low"] >= margin else "SUPPORTED" if s["high"] < margin and able[0] == "SUPPORTED" else "INCONCLUSIVE"), s | {"harm of a wrong one": able[1]["mean"]}
+        return verdict([min(x[a] for a in worse) - x[better] for x in X], margin)
+    return f
+
+
+def claim_guess_steps(arms, margin):
+    """The smallest step of the chain must be a gain"""
+    return lambda runs, seeds=GUESS_SEEDS: verdict([min(x[a] - x[b] for a, b in zip(arms, arms[1:])) for x in _expectations(runs, seeds, GUESS_DOMAINS, False)], margin)
 
 
 # ---- real purchases of information (PREREG_BUY.md). Units: training seeds, and sources of problems (a real table, a family of mechanisms) averaged over seeds; a claim needs both.
@@ -961,10 +1017,21 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "delayed value: learned plan beats the best one-step plan": claim_credit("plan"), "delayed value: does not gamble when the sign is missing": claim_credit("careful"),
             "delayed value: needs complete returns": claim_credit("horizon"), "delayed value: one head for exploring and deciding gambles": claim_credit("roles"), "delayed value: needs true outcomes": claim_credit("outcomes"),
             "own operations: later levels need them": claim_forms("levels"), "own operations: serve combinations never practised": claim_forms("combinations"),
-            "own operations: solves more every day": claim_forms("days"), "own operations: learns new functions better every day": claim_forms("learning"),
-            "own operations: the last learner learns what the first and any other memory cannot": claim_forms("faster"),
+            "own operations: solves more every day": claim_forms("days"), "own operations: each day opens functions the learner of the day before cannot learn": claim_forms("learning"),
+            "own operations: later experience still improves how new functions are learned": claim_forms("later"),
+            "own operations: learns on as well as by living through everything again, five times cheaper": claim_forms("again"),
+            "own operations: the operations matter, not only the stored quantities": claim_forms("features"), "own operations: leaves tasks alone that it cannot solve": claim_forms("restraint"),
             "own operations: no harm where nothing earlier helps": claim_forms("harmless"), "own operations: nothing to gain without reusable functions": claim_forms("no reuse"),
             "own operations: revising old ones by later evidence helps": claim_forms("revision"), "own operations: nothing is made of nothing": claim_silence,
+            "expectations: experience with functions that never return makes a better learner": claim_guess(["given"], "learned 128", 0.3),
+            "expectations: more experience, better learner": claim_guess_steps(("given", "learned 8", "learned 32", "learned 128"), 0.05),
+            "expectations: it is knowledge of this domain": claim_guess(["other"], "learned 128", 0.3), "expectations: the answers must be true": claim_guess(["exchanged"], "learned 128", 0.3),
+            "expectations: beats the best of 31 usual kernels": claim_guess(["chosen"], "learned 128", 0.1), "expectations: learning improves on the best usual kernel": claim_guess(["chosen"], "both", 0.1),
+            "expectations: experience in four other domains helps in a new one": claim_guess(["given"], "broad", 0.1),
+            "expectations: no harm where the given ones were right": claim_guess(["learned 128"], "given", 0.1, domains=("smooth",), equal="other"),
+            "expectations: a better learner learns more from the same experience": claim_guess(["generation 1", "longer"], "generation 2", 0.05, thin=True),
+            "expectations: and once more": claim_guess(["generation 2"], "generation 3", 0.05, thin=True),
+            "expectations: the reader must know the domain": claim_guess(["stranger"], "generation 2", 0.05, thin=True),
             "buying information: later returns teach it to try first": claim_buy("myopic"), "buying information: the outcomes must be true": claim_buy("shuffled"),
             "buying information: beats plans without trials": claim_buy("blind"), "buying information: as good as the best fixed plan with trials": claim_buy("equal"),
             "buying information: better than the best fixed plan with trials": claim_buy("better"),

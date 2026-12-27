@@ -100,3 +100,19 @@ An independent verifier with own code computed all 35 verdicts (inventor, memory
 | `claims.json` lacked claims added later | rebuilt |
 
 Not checked by the verifier: whether the records are what the code produces (see V5 for a sample), leakage in data generation, CPU seconds, families still running.
+
+## V7. Architecture challenger (18:46 to 18:53 UTC, 2026-12-27)
+
+Read-only, by an independent agent asked whether the mechanisms are the right ones and what the designs cannot show. I checked its facts in the records before acting.
+
+| Finding | Done |
+|---|---|
+| Self-made operations judged in-sample; false ones on record (4 of 8 one-off tasks "explained" in the world without reuse) | learner repaired (`forms.tested`), third rate in the claim; my sentence "no false one" was wrong |
+| Fixed threshold does harm on unsolvable tasks; weak controls; claims by construction; confounded revision arm; missing rival | all repaired in `PREREG_FORMS.md` before its freeze |
+| **Main limitation: experience adds stored parts and never changes how an unknown function is learned** | taken up: `prior.py`, `PREREG_EXPECT.md` |
+| Its proposed test world has no room (true covariance gains 0.1 to 0.3) | confirmed; domains whose functions differ from what was built in have 1 to 2 log units of room |
+| Hierarchical core trained with gradients through all 24 calls, unlike upstream; learning rate swept for one core only | `depth.hrm.*` with lower rate and the upstream recipe queued; the ranking of cores is not established |
+| Judge of computations starts with a stopping threshold far from the tuned one; much of its transfer may be repair of that default | control to be run (starts at 0.4) |
+| Credit rule: led starts are privileged practice; a random explorer with the same critic is missing | control to be run; limits stated in the report |
+| Buying policy: bins of its critic wider than the plan's whole gain | development run with a narrower span after the registered runs |
+| Inventor: "failure information needed" removes the target as well; the failure-specific effect is 0.32 | wording corrected |

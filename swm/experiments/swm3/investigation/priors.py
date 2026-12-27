@@ -102,11 +102,13 @@ def functions(name, seed, key, B):
     return out
 
 
-def tasks(name, seed, key, B, n):
+def tasks(name, seed, key, B, n, seen=None):
     H = iter(functions(name, seed, key, B))
 
     def f(r, X, sp):
         a, b = r.permutation(P.D)[:2]
+        if seen is not None:
+            seen.append([int(a), int(b)])
         return next(H)(X[a], X[b]) * r.choice([-1, 1]) * r.uniform(0.8, 1.2), []
     return F.U.World(("priors", name, seed, *key), B, n, noise=0.2, funcs=f)
 
@@ -119,7 +121,7 @@ def domain(name, seed=0, each=48, amount=128, rows=48, sizes=(8, 32, 128)):
     t0 = time.time()
     W = {n: tasks(name, seed, ("exam", n), each, n) for n in (*ROWS, *MORE)}
     T, others = rows_of(tasks(name, seed, ("experience",), amount, rows)), [q for q in FAMILIES if q != name]
-    out = {"seed": seed, "domain": name, "each": each, "amount": amount, "rows": rows, "exam": {}, "cpu_s": {}, "noise": {}, "pairs": {}, "guesses": {}}
+    out = {"seed": seed, "domain": name, "each": each, "amount": amount, "rows": rows, "exam": {}, "cpu_s": {}, "noise": {}, "pairs": {}, "guesses": {}, "cycles": {}}
 
     def exam(arm, g, more=False):
         t = time.process_time()
@@ -128,14 +130,15 @@ def domain(name, seed=0, each=48, amount=128, rows=48, sizes=(8, 32, 128)):
         print("prior", name, seed, arm, {n: round(float(np.mean(v)), 3) for n, v in out["exam"][arm].items()}, round(time.time() - t0), "s", flush=True)
 
     def learned(arm, T, g=None, **kw):
-        t, seen = time.process_time(), []
+        t, seen, rec = time.process_time(), [], []
         E = P.experience(T, g, seen)
-        g, s2 = P.learn(E, **kw)
+        g, s2 = P.learn(E, record=rec, **kw)
+        out["cycles"][arm] = [len(rec), round(rec[-1] - rec[-6], 5)]                          # did it converge?
         out["cpu_s"][arm], out["noise"][arm], out["pairs"][arm] = round(time.process_time() - t, 1), round(s2 ** 0.5, 3), seen
         return g
     exam("given", P.Guess(), True)
     t = time.process_time()
-    g, out["choice"] = P.choose(T[:64])
+    g, out["choice"] = P.choose(T)
     out["cpu_s"]["chosen"] = round(time.process_time() - t, 1)
     exam("chosen", g)
     for k in sizes:
@@ -151,3 +154,44 @@ def domain(name, seed=0, each=48, amount=128, rows=48, sizes=(8, 32, 128)):
     exam("true", P.true_covariance(functions(name, seed, ("many",), 1000)))
     out["wall_s"] = round(time.time() - t0)
     M.save(f"priors_{name}_{seed}", out)
+
+
+def thin(name, seed=0, each=48, amount=256, rows=24, generations=4):
+    """Does a better learner learn MORE from the same experience? 256 tasks with only 24 rows: which two inputs matter is hard to see for the ancestor. Generation 1 learns from the tasks as the
+    ancestor reads them, generation 2 from the same tasks as generation 1 reads them, and so on. Nothing else changes: same rows, same estimation, always from the given guess.
+    Controls: ``longer`` = the ancestor's reading, estimated until a hundred times smaller gains; ``stranger`` = read by the learner of another domain; ``told`` = the true pairs (ceiling of better reading)."""
+    t0, true = time.time(), []
+    W, w = {n: tasks(name, seed, ("exam", n), each, n) for n in ROWS}, tasks(name, seed, ("thin",), amount, rows, true)
+    T, others = rows_of(w), [q for q in FAMILIES if q != name]
+    out = {"seed": seed, "domain": name, "each": each, "amount": amount, "rows": rows, "exam": {}, "cpu_s": {}, "noise": {}, "read right": {}, "guesses": {}, "cycles": {}}
+
+    def one(arm, reader=None, told=None, **kw):
+        t, seen, rec = time.process_time(), [], []
+        g, s2 = P.learn(P.experience(T, reader, seen, told), record=rec, **kw)
+        out["cycles"][arm] = [len(rec), round(rec[-1] - rec[-6], 5)]
+        out["cpu_s"][arm], out["noise"][arm], out["guesses"][arm] = round(time.process_time() - t, 1), round(s2 ** 0.5, 3), g.digest()
+        out["read right"][arm] = round(float(np.mean([sorted(a) == sorted(b) for a, b in zip(seen, true)])), 4)
+        out["exam"][arm] = {str(n): np.round(g.answer(x), 4).tolist() for n, x in W.items()}
+        print("thin", name, seed, arm, out["read right"][arm], {n: round(float(np.mean(v)), 3) for n, v in out["exam"][arm].items()}, round(time.time() - t0), "s", flush=True)
+        return g
+    g = None
+    for i in range(generations):
+        g = one(f"generation {i + 1}", g)
+    one("longer", None, tolerance=1e-5, cycles=600)
+    o = others[seed % len(others)]
+    one("stranger", P.learn(P.experience(rows_of(tasks(o, seed, ("thin",), amount, rows))))[0])
+    one("told", told=true)
+    out["wall_s"] = round(time.time() - t0)
+    M.save(f"priors_thin_{name}_{seed}", out)
+
+
+def network(name, seed=0, each=48, amounts=(128, 1024), rows=48, steps=3000):
+    """The usual neural way to learn how to learn: a network that reads the labelled rows of a task and answers for new ones, trained on the same experience, and on eight times as much."""
+    out, W = {"seed": seed, "domain": name, "steps": steps, "exam": {}, "cpu_s": {}, "taken_at": {}}, {n: tasks(name, seed, ("exam", n), each, n) for n in ROWS}
+    for a in amounts:
+        t, w = time.process_time(), tasks(name, seed, ("experience",) if a == 128 else ("experience", a), a, rows)
+        net = F.network([w], steps, seed=seed, rows=(12, 24, 36))
+        out["cpu_s"][str(a)], out["taken_at"][str(a)] = round(time.process_time() - t, 1), net.taken
+        out["exam"][str(a)] = {str(n): np.round(net(x), 4).tolist() for n, x in W.items()}
+        print("prior network", name, seed, a, {n: round(float(np.mean(v)), 3) for n, v in out["exam"][str(a)].items()}, net.taken, out["cpu_s"][str(a)], flush=True)
+    M.save(f"priors_network_{name}_{seed}", out)
