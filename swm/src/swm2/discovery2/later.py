@@ -7,6 +7,7 @@ E11  Why does invention from one surprise fail so often, and does learned recogn
 E12  Is there anything to win by choosing experiments? (``ceiling``)
 E13  Beliefs that do not get worse with more evidence (``steady``)
 E14  Second confirmation, on kinds written after everything above was fixed (``second``)
+E15  What does practice teach: numbers, what smooth systems have in common, or more? (``fields``)
 
 python -m swm2.discovery2.later       writes LATER_CONTRACT.json (exact jobs, sealed) and checks all records of these experiments
 """
@@ -83,6 +84,29 @@ def define(add):
 
     from . import second
     second.define(lambda *a, **k: add(*a, **{**k, "split": "confirm"}), M)                  # E14, only after its draw. ``rec`` knows no split "fresh"; ``second`` is frozen, so the label of the record is set here
+
+    # E15 (rules in ``fields.RULE``, written before its first job). E14 and conclusion 9 compare with a learner that never saw data. Is the advantage more than about 50 well-chosen numbers, and does it need mechanisms at all?
+    if os.path.exists(second.DRAWN):
+        from . import fields                                                                 # noqa: F401
+        G = ("families", "engines", "extras", "labs", "packs", "nets", "kernel", "fields")
+        add("E15.build", "fields.build", G, dict(name="fields"), writes=("g_fields.pkl",), experiment="E15", prio=0, mem=3, split="train", category="data")
+        ker = dict(steps=800, bs=6, lr=2e-3)
+        arms = {"full": {f"s{s}": f"E4.kernel.s{s}" for s in (1, 2)}, "plain": {"s0": "E4.kernel_plain.s0"}, "fields": {}, "plain_fields": {}}
+        for s in range(3):
+            add(f"E15.train.basis.s{s}", "nets.fit", G, dict(tag=f"E15.basis.s{s}", dataset="fields", cfg=dict(kind="basis"), steps=1500, seed=s), needs=("E15.build",), reads=("g_fields.pkl",), writes=(f"P_E15.basis.s{s}.pkl",), experiment="E15", prio=1, mem=1.5, split="train", category="training")
+            add(f"E15.train.fields.s{s}", "kernel.fit", G, dict(tag=f"E15.fields.s{s}", donor=f"E15.basis.s{s}", cfg=dict(kind="kernel"), dataset="fields", seed=10 + s, **ker), needs=(f"E15.train.basis.s{s}",), reads=("g_fields.pkl", f"P_E15.basis.s{s}.pkl"), writes=(f"P_E15.fields.s{s}.pkl",),
+                experiment="E15", prio=1, mem=3, split="train", category="training")
+            add(f"E15.train.plain_fields.s{s}", "kernel.fit", G, dict(tag=f"E15.plain_fields.s{s}", cfg=dict(kind="kernel", plain=True), dataset="fields", seed=10 + s, **ker), needs=("E15.build",), reads=("g_fields.pkl",), writes=(f"P_E15.plain_fields.s{s}.pkl",), experiment="E15", prio=2, mem=3,
+                split="train", category="training")
+            if s:
+                add(f"E15.train.plain.s{s}", "kernel.fit", G, dict(tag=f"E15.plain.s{s}", cfg=dict(kind="kernel", plain=True), seed=10 + s, **ker), needs=("G.build.train",), reads=("g_train.pkl",), writes=(f"P_E15.plain.s{s}.pkl",), experiment="E15", prio=2, mem=3, split="train", category="training")
+                arms["plain"][f"s{s}"] = f"E15.plain.s{s}"
+            arms["fields"][f"s{s}"], arms["plain_fields"][f"s{s}"] = f"E15.fields.s{s}", f"E15.plain_fields.s{s}"
+        d = R.read_json(second.DRAWN)
+        for f in d["kinds"]:
+            for a, N in arms.items():
+                add(f"E15.exam.{a}.{f}", "fields.exam", (*M, "ceiling", "newkinds", "fields"), dict(family=f, nets=N, first=d["first"]), needs=tuple((f"E15.train.{t[4:]}" if t[:3] == "E15" else f"E4.train.{t[3:]}") for t in N.values()), reads=tuple(f"P_{t}.pkl" for t in N.values()),
+                    experiment="E15", prio=3, mem=1, split="confirm")
 
 
 def main():
