@@ -444,8 +444,10 @@ def test_every_bill_is_the_number_of_updates_made():
     assert bill[0] == F.MADE[0] - a > 0
 
 
-def test_a_lesson_from_several_recipients_is_the_mean_of_the_single_lessons(monkeypatch):
-    """World.sub_Q: value and gradient of an editing step on three recipients against three steps on one each, with the same recipients, practice and problems."""
+@pytest.mark.parametrize("guard", [(), (2e-3, 0.1)])
+def test_a_lesson_from_several_recipients_is_the_mean_of_the_single_lessons(monkeypatch, guard):
+    """World.sub_Q: value and gradient of an editing step on three recipients against three steps on one each, with the same recipients, practice and problems;
+    also with a guard whose limit is reached (its unit once depended on the number of recipients, ledger G15)."""
     import builtins
 
     class Only(int):
@@ -455,8 +457,8 @@ def test_a_lesson_from_several_recipients_is_the_mean_of_the_single_lessons(monk
     c, pool = F.Controller(8, device="cpu", dtype=f64), PO.Pool("practice", "cpu", f64)
     th, sub = c.fresh(("a", 0), ("a", 1)), [(c, c.fresh(*[("s", i) for i in builtins.range(5)]))]
 
-    def lesson(Q):
-        q = RC.Pupils(c, th, [("several", 0), ("several", 1)], RC.World(family="short", B=2, deep=1.0, sub_steps=16, judge_B=2, sub_B=2, along=2.0, sub_Q=Q), pool, 1, sub)
+    def lesson(Q, limited=True):
+        q = RC.Pupils(c, th, [("several", 0), ("several", 1)], RC.World(family="short", B=2, deep=1.0, sub_steps=16, judge_B=2, sub_B=2, along=2.0, sub_Q=Q, guard=guard if limited else ()), pool, 1, sub)
         x = th.clone().requires_grad_(True)
         with torch.enable_grad():
             l = q.value(x, 0, 0)
@@ -470,7 +472,8 @@ def test_a_lesson_from_several_recipients_is_the_mean_of_the_single_lessons(monk
     assert min(float((one[0][1] - one[k][1]).abs().max()) for k in (1, 2)) > 1e-8            # they do teach different things
     assert torch.allclose(l, sum(o[0] for o in one) / 3, rtol=1e-10) and torch.allclose(g, sum(o[1] for o in one) / 3, rtol=1e-8, atol=1e-12)
     assert spent == sum(o[2] for o in one)
+    assert not guard or float((g - lesson(3, False)[1]).norm() / g.norm()) > 0.05              # the limit was reached
     for n in (1, 2):                                                                         # in slices: the same lesson and the same bill
-        q = RC.Pupils(c, th, [("several", 0), ("several", 1)], RC.World(family="short", B=2, deep=1.0, sub_steps=16, judge_B=2, sub_B=2, along=2.0, sub_Q=3, slice=n), pool, 1, sub)
+        q = RC.Pupils(c, th, [("several", 0), ("several", 1)], RC.World(family="short", B=2, deep=1.0, sub_steps=16, judge_B=2, sub_B=2, along=2.0, sub_Q=3, slice=n, guard=guard), pool, 1, sub)
         a, b = q.slope(th, 0, 0)
         assert torch.allclose(a, l, rtol=1e-10) and torch.allclose(b, g, rtol=1e-8, atol=1e-12) and q.spent == spent

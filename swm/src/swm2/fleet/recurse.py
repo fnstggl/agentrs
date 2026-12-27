@@ -44,7 +44,7 @@ class World:
     judge_B: int = 32
     edit_J: int = 0
     sub_Q: int = 1                   # recipients per editor and step
-    slice: int = 0                   # recipients per editor computed at once, to save memory; the lesson is the same (tested). 0: all
+    slice: int = 0                   # recipients per editor computed at once, to save memory; the lesson is the same (tested, also where the guard bites). 0: all
     sub_B: int = 0                   # problems per practice step of a recipient; 0 = B
     along: float = 0.0               # weight of the pupil's losses along the edit in the lesson of an editor, see Pupils.grad
     end: float = 1.0                 # weight of the final loss in the lesson of an editor (its value is reported in any case); 0: no graph through the final evaluation
@@ -109,9 +109,13 @@ class Pupils:
             q0 = p.value(p.start, "after", B=w.judge_B)
         teach = graph and w.end > 0
         F.FAST["again"] = F.FAST["again"] or teach                                           # several graphs are alive at once from here on: keep only the states between chunks (value() resets it)
+        usual = p.guard
+        if usual and len(part) > 1:                                                          # for the networks of the last evaluation only: the edit's own lessons are per recipient, also when
+            p.guard = F.Guard(*w.guard, of=len(part))                                        # they are computed again on the way back (Curved)
         with torch.set_grad_enabled(teach):
             r = F.outcome(p.value(out if teach else out.detach(), "after", B=w.judge_B) / q0).reshape(self.G, -1).mean(1)
             r = r if w.end == 1.0 else r.detach() + w.end * (r - r.detach())
+        p.guard = usual
         with torch.set_grad_enabled(graph):
             if p.path:
                 r = r + w.along * (torch.stack(p.path).mean(0) / q0).reshape(self.G, -1).mean(1)

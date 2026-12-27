@@ -446,10 +446,12 @@ class Guard:
     the state that is handed from chunk to chunk. ``push``: weight of a loss on kept rows that got
     worse than at the start, because a training whose every later state is rejected gives no gradient at all."""
 
-    def __init__(self, limit=0.3, push=0.1, log=None):
-        self.limit, self.push, self.log = limit, push, log
+    def __init__(self, limit=0.3, push=0.1, log=None, of=1):
+        """``of``: how many recipients' losses are averaged above the researcher's mean loss, so that the limit means the same for one recipient and for eight."""
+        self.limit, self.push, self.log, self.of = limit, push, log, of
 
     def hook(self, B, what="", limit=None):
+        B = B * self.of
         def f(g):
             n = g.flatten(1).norm(dim=1) * B
             if self.log is not None:
