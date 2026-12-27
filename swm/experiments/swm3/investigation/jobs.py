@@ -56,6 +56,11 @@ for arm in ("all", "summary", "rows", "wrong"):
 for seed in list(range(4)) + list(range(1001, 1013)):
     J[f"remembering.{seed}"] = (RB.run, dict(seed=seed))
 J["scouting.conventional.0"] = (SK.conventional, {})
+for part in range(8):
+    J[f"scouting.bank.{part}"] = (SK.make, dict(name="a", part=part))
+for kind in ("mlp", "product"):
+    for lr in (1e-3, 3e-3, 1e-2):
+        J[f"scouting.try.{kind}.{lr}"] = (SK.train, dict(kind=kind, lr=lr, steps=1000, tag=f"_{kind}_{lr}", parts=(0, 1)))
 for arm in ("full", "wrong"):
     for seed in range(7):
         J[f"scouting.{arm}.{seed}"] = (SK.train, dict(arm=arm, seed=seed, key=0 if seed == 0 else 1000 + seed))

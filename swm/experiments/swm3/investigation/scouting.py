@@ -61,13 +61,24 @@ def conventional(key=0, count=48):
         print(n, short(r), flush=True)
 
 
-def train(arm="full", seed=0, steps=600, key=0, count=48, d=32, lr=1e-3, tag=""):
+def make(name, part, count=750):
+    """One part of the bank of practice problems (several workers can make different parts)."""
+    L, info = K.bank(name, count, start=part * count)
+    torch.save({"lessons": L, "info": info}, f"{M.ART}/scout_bank_{name}_{part}.pt")
+    print("bank", name, part, info, flush=True)
+
+
+def lessons(name="a", parts=(0, 1, 2, 3)):
+    return [l for p in parts for l in torch.load(f"{M.ART}/scout_bank_{name}_{p}.pt", weights_only=False)["lessons"]]
+
+
+def train(arm="full", seed=0, steps=2000, key=0, count=48, d=32, lr=3e-3, tag="", kind="product", parts=(0, 1, 2, 3)):
     t0 = time.time()
     torch.manual_seed(seed)
-    net = K.Scout(d)
-    h = K.learn(net, steps, seed, wrong=arm == "wrong", lr=lr, log=50)
-    out = {n: ranks({arm: K.learned(net), **({} if tag else CONVENTIONAL)}, key, n, count) for n in ROWS}
-    M.save(f"scouting_{arm}{tag}_{seed}", {"arm": arm, "seed": seed, "key": key, "steps": steps, "cfg": net.cfg, "lr": lr, "learning": h, "exam": out, "wall_s": round(time.time() - t0)})
+    net, L = K.Scout(d, 2 * d, kind), lessons(parts=parts)
+    h = K.learn(net, steps, L, seed, wrong=arm == "wrong", lr=lr, log=100)
+    out = {n: ranks({"learned": K.learned(net), **({} if tag else CONVENTIONAL)}, key, n, count) for n in ROWS}
+    M.save(f"scouting_{arm}{tag}_{seed}", {"arm": arm, "seed": seed, "key": key, "steps": steps, "cfg": net.cfg, "lr": lr, "lessons": len(L), "learning": h, "exam": out, "wall_s": round(time.time() - t0)})
     torch.save({"state": net.state_dict(), "cfg": net.cfg}, f"{M.ART}/scouting_{arm}{tag}_{seed}.pt")
     for n, r in out.items():
         print("scout", arm, seed, n, short(r), flush=True)

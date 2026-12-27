@@ -45,12 +45,12 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
     for s in V.JUDGE_SEEDS:
         e = lambda v: {c: {"gain": n(v, 48)} for c in V.FEW}
         for a, v in {"all": -0.8, "wrong": -0.4, "summary": -0.7}.items():
-            json.dump({"arm": a, "seed": s, "key": 1000 + s, "steps": 1000, "exam": e(v)}, open(d / f"building_{a}_{s}.json", "w"))
-        json.dump({"key": 1000 + s, "arms": {a: {"exam": e(v)} for a, v in {"loo": -0.5, "fit": -0.45, "loo default": -0.4}.items()}}, open(d / f"building_conventional_{1000 + s}.json", "w"))
+            json.dump({"made_by": "v1", "arm": a, "seed": s, "key": 1000 + s, "steps": 1000, "exam": e(v)}, open(d / f"building_{a}_{s}.json", "w"))
+        json.dump({"made_by": "v1", "key": 1000 + s, "arms": {a: {"exam": e(v)} for a, v in {"loo": -0.5, "fit": -0.45, "loo default": -0.4}.items()}}, open(d / f"building_conventional_{1000 + s}.json", "w"))
     for s in V.MEM_SEEDS:
         W = {"learned ahead": -2.5, "none": -0.1, "direct": -0.8, "random ahead": -0.2, "unrelated ahead": -0.2, "nearest": -1.0, "together": -1.2, "network": -0.3}
         k = lambda v: [round(v + 0.2 * r.normal(), 4) for _ in range(24)]
-        json.dump({"seed": s, "arms": {a: {t: {"gain": k(v), "truth": [[0, 1]] * 24} for t in (*V.NEW, "sum2 24", "sum3 24")} for a, v in W.items()}, "without": {"0 sum2": {"needs": k(1.5), "needs_not": k(0.0)}},
+        json.dump({"made_by": "v1", "seed": s, "arms": {a: {t: {"gain": k(v), "truth": [[0, 1]] * 24} for t in (*V.NEW, "sum2 24", "sum3 24")} for a, v in W.items()}, "without": {"0 sum2": {"needs": k(1.5), "needs_not": k(0.0)}},
                    "curve": {c: {t: k(v) for t in ("sum2 48", "nest2 48")} for c, v in (("4", -0.8), ("32", -2.4))}}, open(d / f"remembering_{s}.json", "w"))
 
 
@@ -230,6 +230,8 @@ def test_memory_claims_reject_other_problems_missing_arms_and_memories_that_do_n
     k, one = "memory: own discoveries beat every search without memory", "remembering_1003"
     assert V.status(str(runs))[k]["result"] == "SUPPORTED"
     assert change(runs, lambda d: d["arms"]["none"]["sum2 48"].update(truth=[[2, 3]] * 24), one)[k]["execution"] == "CONTAMINATED"
+    invent(runs)
+    assert change(runs, lambda d: d.update(made_by="v0"), one)[k]["execution"] == "CONTAMINATED"                 # an obsolete development record under a registered name
     invent(runs)
     assert change(runs, lambda d: d["arms"].pop("direct"), one)[k]["execution"] == "NOT_TESTED"
     invent(runs)

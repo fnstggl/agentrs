@@ -61,3 +61,15 @@ def test_a_number_on_the_grid_keeps_its_mean():
     x = torch.tensor([[-6.9, -1.148, 0.0], [-0.09, -0.706, 0.49]])
     w = D.two_hot(x, g)
     assert torch.allclose(w.sum(-1), torch.ones(2, 3)) and torch.allclose((w * g).sum(-1), x, atol=1e-5) and (w > 0).sum(-1).max() <= 2
+
+
+def test_every_credit_rule_and_critic_trains_and_changes_the_network():
+    import torch
+
+    from swm2.investigation import decide as D
+    for kw, bins in (({}, 0), ({"credit": "critic"}, 0), ({"credit": "critic"}, 11)):
+        torch.manual_seed(0)
+        net = D.Policy(D.Twins.FT, D.Twins.FA, answers=4, d=16, bins=bins)
+        old = [p.clone() for p in net.parameters()]
+        D.learn(lambda r, B: D.Twins(r, B, True), net, rounds=3, B=8, seed=0, minutes=1, **kw)
+        assert any(not torch.equal(a, b) for a, b in zip(old, net.parameters())) and all(torch.isfinite(p).all() for p in net.parameters())

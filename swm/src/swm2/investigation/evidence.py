@@ -286,6 +286,15 @@ def claim_invention(other, note):
     return f
 
 
+def one_version(ds, what):
+    """Records of one claim come from one version of the code: older development records under the same name do not count (defect 17)."""
+    v = {d.get("made_by") for d in ds}
+    if None in v:
+        raise Contaminated(f"{what}: a record does not say which code made it")
+    if len(v) != 1:
+        raise Contaminated(f"{what}: records of {len(v)} code versions")
+
+
 # ---- memory of computations (PREREG_MEMORY.md). Unit: a world with mechanisms of its own.
 NEW = ("sum2 48", "nest2 48", "sum3 48")
 
@@ -310,6 +319,7 @@ def claim_memory(*others, tasks=NEW, own="learned ahead"):
     """The learner with its own memory against the BEST of ``others`` in every world (chosen in their favour), on combinations that never occurred."""
     def f(runs, seeds=MEM_SEEDS):
         d = []
+        one_version([load(runs, f"remembering_{s}") for s in seeds], "memory")
         for s in seeds:
             _, c = cells(runs, s, (own, *others), tasks)
             m = {a: np.mean([v.mean() for v in c[a].values()]) for a in c}
@@ -321,6 +331,7 @@ def claim_memory(*others, tasks=NEW, own="learned ahead"):
 def claim_needed(runs, seeds=MEM_SEEDS):
     """Taking out one stored computation hurts the tasks that hold its mechanism, and more than the tasks that do not."""
     d = []
+    one_version([load(runs, f"remembering_{s}") for s in seeds], "memory")
     for s in seeds:
         w = load(runs, f"remembering_{s}")["without"]
         a, b = [x for v in w.values() for x in v["needs"]], [x for v in w.values() for x in v["needs_not"]]
@@ -333,6 +344,7 @@ def claim_needed(runs, seeds=MEM_SEEDS):
 def claim_accumulates(runs, seeds=MEM_SEEDS):
     """More useful experience makes unseen combinations cheaper to solve: 32 tasks of experience against 4."""
     d = []
+    one_version([load(runs, f"remembering_{s}") for s in seeds], "memory")
     for s in seeds:
         c = load(runs, f"remembering_{s}")["curve"]
         v = {k: np.mean([numbers(c[k][t], f"{s} {k} {t}", 24).mean() for t in ("sum2 48", "nest2 48")]) for k in ("4", "32")}
@@ -348,6 +360,7 @@ def claim_judge(other):
     """A learned judge of candidate computations against ``other``; "conventional": the best tuned greedy search of every seed, chosen in its favour."""
     def f(runs, seeds=JUDGE_SEEDS):
         d, keys = [], set()
+        one_version([load(runs, f"building_{a}_{s}") for s in seeds for a in {"all", other} - {"conventional"}] + ([load(runs, f"building_conventional_{1000 + s}") for s in seeds] if other == "conventional" else []), "judge")
         for s in seeds:
             x = load(runs, f"building_all_{s}")
             keys.add(x["key"])

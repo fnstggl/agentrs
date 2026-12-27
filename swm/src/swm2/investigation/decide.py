@@ -28,7 +28,7 @@ class Policy(nn.Module):
     def __init__(self, ftok, fact, d=96, blocks=2, depth=2, slots=8, answers=0, core="gated", bins=0):
         super().__init__()
         self.cfg = dict(ftok=ftok, fact=fact, d=d, blocks=blocks, depth=depth, slots=slots, answers=answers, core=core, **({"bins": bins} if bins else {}))
-        self.bins = bins
+        self.bins, self.logits = bins, None
         self.tok, self.act = nn.Linear(ftok, d), nn.Linear(fact, d)
         self.S0 = nn.Parameter(torch.randn(slots, d))
         self.core = CO.Core(core, d, blocks, depth, 1, heads=max(1, d // 48))
@@ -306,6 +306,7 @@ def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, s
         if log:
             SV.breathe()                                                                     # an unread review stops long practice here (R000004/F13, R000006)
         r = np.random.default_rng([seed, k])
+        net.logits = None                                                                    # belongs to the last pass, not to the network
         frozen = copy.deepcopy(net).eval()
         env = make(r, B)
         data, eps, t = [], max(0.1, 1 - 2 * k / rounds), 0
