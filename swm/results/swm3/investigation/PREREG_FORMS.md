@@ -1,6 +1,6 @@
 # Preregistration: does a learner that makes its own operations become a better learner by building on them, day after day?
 
-Draft of 2026-12-27 13:50 UTC, rewritten 16:40 UTC after an independent reading (`VERIFICATION.md`, V4) and again 20:06 UTC after an architecture challenge (V7). Known: development worlds 0, 1, 2 and 900. Confirmatory: worlds 1001 to 1006 with hidden functions, tasks and exam problems of their own; none has been generated. **Not final until the freeze is entered below.**
+Draft of 2026-12-27 13:50 UTC, rewritten 16:40 UTC after an independent reading (`VERIFICATION.md`, V4) and again 20:06 UTC after an architecture challenge (V7). Known: development worlds 0, 1, 2 and 900. Confirmatory: worlds 1001 to 1006 with hidden functions, tasks and exam problems of their own; none has been generated. **Freeze: see the last section.**
 
 **Why.** Every earlier inventor in this project recombined eight operations given by a person (ledger V19). Here the hidden functions are random smooth functions of two quantities that are *outside* that language: single quantities explain at most half of them, the best computation of two given operations at most 60%. A learner can only have them by making them from data.
 
@@ -87,15 +87,26 @@ Mean log loss relative to the linear start, 48 rows, 24 tasks per cell:
 
 Pool: 36 of 36 tasks explained on every level after three days, 1 of the 8 tasks with functions that hardly come back, 0 of 8 without a function, 0 of 124 with exchanged answers. Learning new functions (loss after 8 / 16 tasks): of inputs, all learners alike (-1.61 to -1.75 / -2.43); of level 1 values, nothing 0.00 / 0.00, day 0 -1.19 / -1.55, day 1 -1.52 / -1.99, last -1.66 / -2.09, foreign 0.36 / 0.35; of level 2 values, nothing 0.00 / 0.21, day 0 0.22 / 0.22, day 1 -0.80 / -1.23, last -0.99 / -1.47, foreign 0.32 / 0.32.
 
-## Development results of the final design (world 0; build only, 24 and 48 rows)
+## Development results of the final design (world 0; 24 / 48 rows)
 
 | Learner | level 1 | level 2 | level 3 | new 2 | new 3 |
 |---|---|---|---|---|---|
-| build, 24 rows | -2.81 | -2.60 | -2.66 | -2.76 | -2.50 |
-| parts, 24 rows | -1.05 | -1.11 | -0.31 | -0.68 | -0.45 |
-| true functions, 24 rows | -2.57 | -2.63 | -2.73 | -2.61 | -2.57 |
-| build, 48 rows | -2.95 | -2.94 | -2.81 | -2.75 | |
-| parts, 48 rows | -2.01 | -2.07 | -1.75 | -1.93 | |
-| build in the world without reuse, 24 / 48 rows | -2.61 / -2.84 | 0.00 / 0.04 | 0.02 / 0.03 | | |
+| build | -2.81 / -2.95 | -2.60 / -2.94 | -2.66 / -2.81 | -2.76 / -2.75 | -2.50 / -2.65 |
+| fresh | -2.63 / -2.85 | -1.62 / -2.13 | -1.50 / -1.88 | -1.52 / -1.58 | -1.23 / -1.75 |
+| keep | -2.62 / -2.84 | 0.04 / -0.05 | 0.00 / 0.01 | 0.05 / -0.04 | 0.05 / 0.00 |
+| foreign | -2.62 / -2.84 | 0.04 / -0.06 | 0.03 / -0.01 | 0.03 / -0.12 | 0.05 / 0.02 |
+| parts | -1.05 / -2.01 | -1.11 / -2.07 | -0.31 / -1.75 | -0.68 / -1.93 | -0.45 / -1.94 |
+| flat | -2.62 / -2.84 | -0.61 / -0.93 | 0.04 / 0.03 | 0.19 / 0.05 | 0.09 / 0.04 |
+| recall | -2.45 / -2.68 | -2.27 / -2.71 | -2.30 / -2.57 | 0.45 / 0.16 | 0.42 / 0.19 |
+| surface | -0.58 / -1.58 | 0.02 / 0.03 | 0.00 / 0.01 | 0.07 / 0.04 | -0.01 / -0.04 |
+| conventional | -0.33 / -1.29 | 0.05 / 0.02 | 0.10 / 0.05 | 0.05 / -0.03 | 0.08 / -0.02 |
+| network | -0.02 / -0.07 | -0.04 / -0.03 | -0.01 / -0.03 | -0.06 / -0.04 | 0.00 / -0.05 |
+| evening 0 | -2.63 / -2.85 | 0.04 / -0.07 | 0.00 / 0.01 | | |
+| evening 1 | -2.71 / -2.89 | -2.11 / -2.69 | 0.06 / -0.42 | | |
+| evening 2 | -2.80 / -2.95 | -2.59 / -2.93 | -2.65 / -2.81 | | |
+| true functions | -2.57 / -2.82 | -2.63 / -2.97 | -2.73 / -2.95 | -2.61 / -2.90 | -2.57 / -2.90 |
+| build in the world without reuse | -2.61 / -2.84 | 0.00 / 0.04 | 0.02 / 0.03 | | |
 
-Explained at the end: 36 of 36 on every level, 0 of 8, 0 of 8, 0 of 16.
+Explained at the end by `build`: 36 of 36 on every level, 1 of 8 whose function never comes back, 0 of 8 without a function, 0 of 16 with exchanged answers. `flat` chose three-input tables and explains 24 of 36 on level 2, none on level 3. New functions of level 2 values from 8 tasks: nothing 0.00, `last` -1.03, `foreign` 0.02. The arms `again` and 16 tasks were still being computed when this was frozen.
+
+**Expected weak point.** One world only: with six worlds, a single world in which one of four functions of a level is missed lowers "solves more every day", which takes the smallest of three steps.
