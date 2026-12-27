@@ -57,7 +57,7 @@ It replaces amendment 6 where they differ. Code: `lineages.py`, `verify_lineages
 9. **One analysis.** The runner prints no scores; a finished file is never made again; the reader gives a verdict only for exactly lineages 0-47, each once, from files with one manifest. One generation of one file is replayed from the stored weights.
 10. **Still to be filled in before lineage 0:** preparation of I0 (share of editing, step size, steps, digest), M, digest of the bank and of the chosen rules. Recipients R0 practise 32 steps with 8 problems each; three generations.
 
-## Amendment 8 (A40 worker, 2026-12-27 10:10 UTC, before any lineage): after review R000008/F24 and F25
+## Amendment 8 (A40 worker, 2026-12-27 09:59 UTC, before any lineage): after review R000008/F24 and F25
 
 1. **Settings.** The judging networks have a fixed balanced grid, the same for every lineage: 80 problems for each depth (1, 2, 3 hidden layers) and length (32, 64 steps), 480 per lineage (replaces the drawn settings and the 512 of amendment 7, items 5 and 6). The order of practice tasks is still drawn anew for every group of eight lineages and every generation.
 2. **Two kinds of units.** Every contrast is given over 48 lineages (true for the practice schedules drawn here) and over the 6 groups (t interval and all 64 sign changes of whole groups; also for other schedules). The conclusion says which of the two it rests on.
@@ -65,7 +65,7 @@ It replaces amendment 6 where they differ. Code: `lineages.py`, `verify_lineages
 4. **The start is checked like everything else.** Every file's start (R0 and I0 with all losses) is computed a second time from the stored weights in another process; the reader compares the digest. At least one later generation is replayed. One editor and one recipient have one set of updates, one result and one loss in all generations.
 5. **Roster.** Settings, the first editors, recipients and problem numbers of lineages 0-47 are written to `manifests/lineages.json` and committed before lineage 0; runner and reader refuse anything else.
 
-## Amendment 9 (A40 worker, 2026-12-27 11:20 UTC, before any lineage): after review R000009
+## Amendment 9 (A40 worker, 2026-12-27 10:58 UTC, before any lineage): after review R000009
 
 1. **First sight (F26).** What an editor sees before its first step belongs to the editor and passes through every wrapper; a wrapper without the flag stops with an error. The mixed rows of the lineages and the probe had lost it. No lineage had run.
 2. **Replays (F27).** Replaces the last sentence of amendment 8, item 4: the start AND every generation of every file are computed again in another process. A replay is bound to its file, generation, lineages, parents and code (engine, runner, preparation), and its digest is taken from the record as the reader finds it. Losses changed after the replay are refused.

@@ -41,7 +41,7 @@ Found by practice, not written by hand; the starting point was plain AdamW with 
 - **Constant traits of all seeds, decoded:** less momentum than AdamW (0.70 instead of 0.9); weaker division by the gradient's size (exponent 0.43 at the start, 0.39 to 0.40 at the end, Adam has 0.5); later layers slower than early ones; biases about 2.4 times faster than weights; hardly any warm-up.
 - **Early stopping is used:** in 38% of the trainings of 32 steps the last state is the chosen one, in 8% the start.
 
-## 4. Registered confirmation r1 (2026-12-27 10:27 UTC, one look, `PREREG_CONFIRM.md`, manifest `manifests/confirm_r1.json`)
+## 4. Registered confirmation r1 (2026-12-27 10:22 UTC, one look, `PREREG_CONFIRM.md`, manifest `manifests/confirm_r1.json`)
 
 64 new seeds, each judged on 480 problems of its own (tables and kinds of functions nobody practised on, new judging rows only). Loss relative to the start; positive = the researcher is better; 95% t interval over seeds, margin 0.005.
 
