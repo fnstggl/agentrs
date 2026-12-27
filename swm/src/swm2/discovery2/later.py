@@ -39,6 +39,16 @@ def define(add):
                     Y = {"real": f"E11.s{s}", "exchanged": f"E11.exchanged.s{s}"}
                     add(f"E11.pair.{how or 'fixed'}.{f}.{p}", "seer.pair", M, dict(family=f, pair=p, net=net, how=how, seers=Y, split=sp, tries=2000), needs=(f"E11.wake.s{s}", f"E11.wake.exchanged.s{s}"),
                         reads=(f"P_{net}.pkl", f"Y_E11.s{s}.pkl", f"Y_E11.exchanged.s{s}.pkl"), experiment="E11", prio=3, mem=1, split="dev")
+    # Second step (17:00, after the first 99 pairs): neither more search nor recognition helps, and in 31 of 60 worlds even a person's program, offered as the only candidate, finds too little evidence.
+    # Two replacements: three times the evidence; the same number of experiments, chosen to test the learner's own suspicions.
+    for sp, f in DEV:
+        for p in range(6):
+            s = p % 3
+            Y = {"real": f"E11.s{s}", "exchanged": f"E11.exchanged.s{s}"}
+            if p < 4:
+                add(f"E11.more.{f}.{p}", "seer.pair", M, dict(family=f, pair=p, net=NET, how="after", seers=Y, split=sp, tries=2000, runs=36, arms=("as confirmed", "three inputs", "seer", "seer, climbing", "offered")), needs=(f"E11.wake.s{s}", f"E11.wake.exchanged.s{s}"),
+                    reads=(f"P_{NET}.pkl", f"Y_E11.s{s}.pkl", f"Y_E11.exchanged.s{s}.pkl"), experiment="E11", prio=3, mem=1, split="dev")
+            add(f"E11.testing.{f}.{p}", "seer.testing", M, dict(family=f, pair=p, net=NET, seers=Y, split=sp, tries=2000), needs=(f"E11.wake.s{s}",), reads=(f"P_{NET}.pkl", f"Y_E11.s{s}.pkl"), experiment="E11", prio=3, mem=1, split="dev")
 
 
 def main():

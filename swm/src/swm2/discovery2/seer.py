@@ -432,3 +432,132 @@ def contest(family, pair, net, seers=None, split="surprise", tries=2000, runs=12
         res[a] = {"x": res["without"]["x"] if same else next_world(got), "programs": [G.show(q) for q in got], "looked": z.work["candidates"], "cpu_s": round(time.process_time() - t0, 1), "search": note,
                   "agrees with a person's": max([float(G.same(G.signature(p), G.signature(q))) for p in got for q in ideas], default=0.0)}
     return {"family": family, "pair": pair, "ks": ks, "tries": tries, "arms": res}
+
+
+# ---- experiments that test ideas --------------------------------------------------------------------------------------------------------------------------------------------
+def leaders(sch, b, prop, seed, tries=400, slots=3, k=3):
+    """The ideas that would explain most of what is left over in all runs so far. They are only suspicions: nothing is tested here, nothing enters the library."""
+    r, s, out, seen = rng("suspicion", seed), Scene(sch, b), [], set()
+    if not s.usable:
+        return []
+    known, marks = [q["p"] for q in sch.lib.items], [q["mark"] for q in sch.lib.items]
+    for _ in range(tries):
+        p = prop.draw(r, known, slots)[0]
+        if p in seen or G.size(p) > 12:
+            continue
+        seen.add(p)
+        B = s.binds(p)
+        g = s.gain(p, B, 0)[0] + s.gain(p, B, 1)[0]
+        out.append((float(np.sort(g.max(1))[-2:].sum() - 0.4 * G.size(p)), p))
+    pick = []
+    for v, p in sorted(out, key=lambda q: -q[0]):
+        m = G.signature(p)
+        if G.expressible(marks, m) < I.NEW and all(G.same(q, m) < 0.9 for _, _, q in pick):
+            pick.append((v, p, m))
+        if len(pick) == k:
+            break
+    return [p for _, p, _ in pick]
+
+
+RULES = ("random", "doubt", "suspicion", "random ideas", "a person's idea")
+
+
+def choose(rule, sch, b, acts, net, tag, ideas, seed, tries):
+    """How much each possible experiment would tell. doubt: disagreement of the present explanations. The others: how far the course would differ if an idea were true."""
+    spec = b.spec
+    T = spec["T"]
+    y0, U = np.array([a["y0"] for a in acts]), np.stack([L.schedule(a, T, spec["M"]) for a in acts])
+    on = np.arange(T + 1)[None] <= np.array([a["T"] for a in acts])[:, None]                  # only what would really be measured
+    if rule == "doubt":
+        P, w = sch.predict_all(b, y0, U, T)
+        P = np.clip(np.nan_to_num(P / b.scale, nan=3.0), -3, 3)
+        m = np.einsum("h,hbtn->btn", w, P)
+        return np.einsum("h,hbtn,bt->b", w, (P - m) ** 2, on)
+    if rule == "suspicion":
+        ideas = leaders(sch, b, I.Proposer(False), seed, tries)
+    elif rule == "random ideas":
+        r, p, ideas = rng("random ideas", seed), I.Proposer(False), []
+        while len(ideas) < 3:
+            q = p.draw(r, [], 3)[0]
+            if G.expressible([z["mark"] for z in sch.lib.items], G.signature(q)) < I.NEW:
+                ideas.append(q)
+    out = np.zeros(len(acts))
+    base = np.clip(np.nan_to_num(sch.predict(b, y0, U, T) / b.scale, nan=3.0), -3, 3)
+    for q in ideas:                                                                          # suppose it were true
+        lib = V.load_library(tag)
+        k = lib.add(q, "supposed")
+        if k is None:
+            continue
+        lib.items[k].update(used=30.0, seen=30.0)
+        s2 = V.H.learner(net, lib, seed=0)
+        b2 = s2.begin(spec)
+        for o in b.obs:
+            b2.add(o)
+        s2.update(b2)
+        d = np.clip(np.nan_to_num(s2.predict(b2, y0, U, T) / b.scale, nan=3.0), -3, 3) - base
+        out += ((d ** 2).mean(2) * on).sum(1)
+    return out
+
+
+def gather(rule, world, net, tag, ideas, seed, runs=12, blind=4, step=2, menu=24, tries=400):
+    """``runs`` experiments in one world, the first ``blind`` of them by the ordinary random rule, the same for every way of choosing."""
+    lab, r = L.Lab(world, 1e9), rng("gather", seed, *world.key)
+    obs = [lab.run(L.sample_action(lab.spec, r)) for _ in range(blind)]
+    sch = V.H.learner(net, V.load_library(tag), seed=0)
+    while len(obs) < runs:
+        acts = [L.sample_action(lab.spec, r) for _ in range(menu)]
+        if rule == "random":
+            take = range(step)
+        else:
+            b = sch.begin(lab.spec)
+            for o in obs:
+                b.add(o)
+            sch.update(b)
+            b.obs = obs
+            v = choose(rule, sch, b, acts, net, tag, ideas, stable_seed("choose", seed, len(obs)), tries)
+            take = np.argsort(-v)[:step]
+        obs += [lab.run(acts[i]) for i in take]
+    return obs[:runs]
+
+
+def testing(family, pair, net, how="after", split="surprise", tag="base", runs=12, seed=0, tries=2000, ks=(1, 2, 3, 4, 6, 8, 12), rules=RULES, seers=None, finals=("three inputs", "seer, climbing")):
+    """World A with experiments chosen in different ways, the same search afterwards, the value in world B; and how clearly the evidence of A speaks for a person's program."""
+    from . import grown
+    with grown.inside(how) if how else contextlib.nullcontext():
+        A, B = worlds(split, family, pair)
+        ideas, res = V.IDEAS[family], {}
+
+        def next_world(programs):
+            lib = V.load_library(tag)
+            for q in programs:
+                k = lib.add(q, "surprise")
+                if k is not None:
+                    lib.items[k].update(used=1.0, seen=1.0)
+            return V.learn(V.H.learner(net, lib, seed=0), B[0], B[1], seed, ks)[0]
+        none = next_world([])
+        res["without"] = {"x": none}
+        res["a person's program"] = {"x": next_world(ideas)}
+        for rule in rules:
+            t0 = time.process_time()
+            obs = gather(rule, A[0], net, tag, ideas, seed, runs)
+            t1 = time.process_time()
+            sch = V.H.learner(net, V.load_library(tag), seed=0)
+            b = sch.begin(L.Lab(A[0], 1e9).spec)
+            for o in obs:
+                b.add(o)
+            sch.update(b)
+            proof = []
+            invent(sch, b, I.Proposer(False), 0, offer=tuple(ideas), note=proof)
+            for name in finals:                                                              # who searches afterwards, on the same evidence
+                o = dict(ARMS[name])
+                z = I.Student(V.load_library(tag), net=net)
+                z.seed, z.opt["tries"], z.opt["rounds"] = stable_seed("surprise", seed, (family, pair)) % 2 ** 31, tries, 2
+                if "seer" in o:
+                    z.prop = Seeing(Seer.load(seers[o.pop("seer")]))
+                n0, note = {q["id"] for q in z.sch.lib.items}, []
+                with instead(lambda sch, b, prop, s, n, _o=o, _n=note: invent(sch, b, prop, s, n, note=_n, **_o)):
+                    z.study(A[0], ("surprise", (family, pair)), runs, source=lambda lab, a, k, _x=obs: _x[k - 1], after=(runs,))
+                got = [q["p"] for q in z.sch.lib.items if q["id"] not in n0]
+                res[f"{rule} | {name}"] = {"x": none if not got else next_world(got), "programs": [G.show(q) for q in got], "search": note, "a person's program on this evidence": proof[0] if proof else None,
+                                           "agrees with a person's": max([float(G.same(G.signature(p), G.signature(q))) for p in got for q in ideas], default=0.0), "cpu_s choosing": round(t1 - t0, 1)}
+    return {"family": family, "pair": pair, "ks": ks, "how": how or "fixed noise", "runs": runs, "arms": res}

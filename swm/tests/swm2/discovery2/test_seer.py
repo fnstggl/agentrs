@@ -73,3 +73,24 @@ def test_offered_program_is_judged_like_any_other():
 @pytest.mark.parametrize("arm", list(Y.ARMS))
 def test_arms_are_known(arm):
     assert set(Y.ARMS[arm]) <= {"slots", "tries", "climb", "seer", "offer"}
+
+
+def test_every_way_of_choosing_starts_from_the_same_experiments_and_sees_the_same_menu(monkeypatch):
+    seen = {}
+
+    def choose(rule, sch, b, acts, *a):
+        seen.setdefault(rule, []).append(R.dumps(acts))
+        return -np.arange(len(acts), dtype=float)                                             # takes the first ones, as the random rule does
+    monkeypatch.setattr(Y, "choose", choose)
+    w = L.cached("surprise", "longecho", L.usable("surprise", "longecho", 1, first=3000, limit=400)[0][0])[0]
+    monkeypatch.setattr(V.H, "learner", lambda net, lib, seed=0: Z.Scholar(lib, seed=seed))
+    a, b = (Y.gather(r, w, None, "base", (), 0, runs=8, blind=4) for r in ("random", "suspicion"))
+    assert len(a) == len(b) == 8 and all(np.array_equal(p["y"], q["y"]) for p, q in zip(a, b))
+
+
+def test_a_supposed_idea_that_changes_nothing_makes_no_experiment_attractive(monkeypatch):
+    sch, b = scene()
+    b.obs = []
+    r = R.rng("menu")
+    acts = [L.sample_action(b.spec, r) for _ in range(4)]
+    assert (Y.choose("a person's idea", sch, b, acts, None, "base", (("s", 0),), 1, 10) == 0).all()          # already in the library
