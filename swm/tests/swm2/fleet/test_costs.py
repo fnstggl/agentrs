@@ -1,0 +1,43 @@
+"""The book of costs: R000013/F39."""
+import importlib.util
+import os
+
+import pytest
+
+P = os.path.join(os.path.dirname(__file__), "..", "..", "..", "experiments", "swm3", "fleet", "costs.py")
+spec = importlib.util.spec_from_file_location("costs", P)
+C = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(C)
+THREE = {"prepare_h50": dict(target_steps=238518272, total_updates=363560960, made=363560960), "prepare_w50": dict(target_steps=123174912, total_updates=206274560, made=206274560), "prepare_q8": dict(target_steps=116293632, total_updates=188153856, made=188153856)}
+
+
+def test_the_three_preparations_with_their_judging():
+    r = C.report(THREE)
+    b = r["books"]["preparing first editors"]
+    assert r["total"] == b["updates"] == b["for_rejected"] == 757989376 and not b["training_only"]
+    assert sum(x["judging"] for x in r["runs"].values()) == 280002560
+
+
+def test_a_roster_changes_what_is_rejected_and_nothing_else():
+    a, b = C.report(THREE), C.report(THREE, ["prepare_q8"])
+    assert a["total"] == b["total"] and a["runs"] == b["runs"] and a["books"]["preparing first editors"]["for_rejected"] - b["books"]["preparing first editors"]["for_rejected"] == 188153856
+
+
+def test_a_dropped_bench_is_refused_and_snapshots_are_not_added():
+    with pytest.raises(C.Wrong):
+        C.report({"prepare_q8": dict(THREE["prepare_q8"], total_updates=116293632)})
+    assert C.report({**THREE, "prepare_h50at64": dict(target_steps=30000000)})["total"] == 757989376
+
+
+def test_a_process_is_charged_once():
+    f = {"attempt_run_a_0": dict(process="p", process_updates=10), "attempt_run_a_1": dict(process="p", process_updates=60), "lineages_a": dict(process="p", process_updates=110), "combine_x": dict(process="q", process_updates=40, updates=40)}
+    r = C.report(f)
+    assert r["total"] == 150 and r["books"]["lineages"]["updates"] == 110 and r["books"]["lineages"]["runs"] == 1
+    with pytest.raises(C.Wrong):
+        C.report({"combine_x": dict(process="q", process_updates=40, updates=41)})
+
+
+def test_missing_is_not_zero():
+    r = C.report({"prepare_old": dict(target_steps=5), "headroom_x": dict(loss=[1]), "prepare_none": dict(target_steps=0, total_updates=0)})
+    assert r["runs"]["headroom_x"]["total"] is None and r["books"]["checks and headroom"]["no_count"] == ["headroom_x"]
+    assert r["runs"]["prepare_none"]["total"] == 0 and r["books"]["preparing first editors"]["training_only"] == ["prepare_old"]

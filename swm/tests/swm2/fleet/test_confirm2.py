@@ -82,3 +82,44 @@ def test_a_spent_bank_is_refused_before_anything_else(tmp_path, monkeypatch):
     json.dump({W.BANK: "earlier"}, open(tmp_path / "looks.json", "w"))
     with pytest.raises(W.Refused, match="spent"):
         W.run("z")
+
+
+# the audit asks what the frozen reader does not (R000013/F38)
+spec = importlib.util.spec_from_file_location("audit_confirm2", os.path.join(HERE, "audit_confirm2.py"))
+Q = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(Q)
+
+
+def look():
+    if "audit" not in GOOD:
+        d, m = made(dict(home=0.003, changed=0.02, other=0.02))
+        GOOD["audit"] = (dict(d, updates=183500800), m)
+    return copy.deepcopy(GOOD["audit"])
+
+
+def test_the_audit_takes_a_clean_record_and_counts_the_registered_work():
+    d, m = look()
+    r = Q.records(d, m)
+    assert Q.UPDATES == r["updates"] == 183500800 and len(r["digests"]) == 42 and len(r["unavailable"]) == 2
+
+
+FAKES = {"one condition's results used for another": lambda d: (d["loss"].__setitem__("other", d["loss"]["changed"]), d["grid"].__setitem__("other", d["grid"]["changed"])), "one step size not run": lambda d: d["grid"]["home"].__setitem__(4, d["grid"]["home"][3]),
+         "one unit's row used twice": lambda d: d["loss"]["other"]["sees"].__setitem__(5, d["loss"]["other"]["sees"][6]), "less work": lambda d: d.__setitem__("updates", 183500800 - 80 * 48), "no count": lambda d: d.pop("updates"),
+         "arms of a condition on other draws": lambda d: d["grid"]["changed"].__setitem__(4, d["grid"]["changed"][4][::-1])}
+
+
+@pytest.mark.parametrize("what", list(FAKES))
+def test_the_audit_refuses(what):
+    d, m = look()
+    FAKES[what](d)
+    with pytest.raises(Q.Failed):
+        Q.records(d, m)
+
+
+def test_the_audit_notices_exchanged_seeds():
+    x = np.random.default_rng(0).uniform(0.7, 0.9, (64, 4)).round(5)
+    assert Q.compare(x, x, "")["rows"] == 64
+    with pytest.raises(Q.Failed, match="differs"):
+        Q.compare(x[[1, 0, *range(2, 64)]], x, "")
+    with pytest.raises(Q.Failed, match="told apart"):
+        Q.compare(x[[0, 0, *range(2, 64)]], x[[0, 0, *range(2, 64)]], "")

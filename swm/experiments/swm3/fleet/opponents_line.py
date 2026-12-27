@@ -3,7 +3,9 @@
 Every candidate edits the same development improvers (seeds from 100, never those of a lineage) on the same practice; the descendants edit recipients of the development bench, judged
 on ``near``. Successive halving: 40 candidates on 2 improvers, the best 10 and 10 variations of them on 4 others, the best 8 on 10 others. The rule is chosen by the mean gain over the
 unedited improver, over all improvers it met, shrunk for their number; AdamW is chosen among its own step sizes (with and without warm-up and decay) in the same way.
-python opponents_line.py FAMILY PREPARED ROW_LR DEEP M"""
+The result belongs to one recipe (match.py) and is stored under it; lineages of another recipe refuse it (R000013/F40).
+python opponents_line.py FAMILY PREPARED[,PREPARED ..] ROW_LR DEEP M        several preparations of one recipe together give the 16 different editors"""
+import hashlib
 import json
 import sys
 import time
@@ -11,19 +13,25 @@ import time
 import numpy as np
 import torch
 
+import match as MA
 from prepare import Bench, editor, recipients, world
 from swm2.fleet import engine as F, pool as PO, records as RD, recurse as RC
 from swm2.investigation import rule as R, sources as S
 
 if __name__ == "__main__":
     fam, prepared, lr, deep, M = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4]), int(sys.argv[5])
+    prepared = prepared.split(",")
+    infos = [json.load(open(f"{RD.RUNS}/{p}.json")) for p in prepared]
+    recipes, chosen = [MA.recipe(i, lr, M, deep, RD.SOURCE) for i in infos], MA.rows(infos, lr)
+    if any(x != recipes[0] for x in recipes):
+        raise SystemExit("preparations of different recipes")
     F.FAST.update(on=True, unroll=8, again=True)                                            # again: half the memory, the same numbers
     t0, r = time.time(), S.rng("opponents line", fam)
     c, pool = editor(), PO.Pool("practice")
-    d, info = RD.load(prepared), json.load(open(f"{RD.RUNS}/{prepared}.json"))
-    if min(s for _, s in info["rows"]) < 100 or d["a"] != info["planned"]:
+    ds, info = [RD.load(p) for p in prepared], infos[0]
+    if any(d["a"] != i["planned"] for d, i in zip(ds, infos)):
         raise SystemExit("only finished development improvers")
-    imp = d["P"][[i for i, (l, _) in enumerate(info["rows"]) if abs(l - lr) < 1e-9]].cuda()
+    imp = torch.stack([ds[n]["P"][k] for n, k in chosen]).cuda()
     sub, bench = recipients(fam, info["untrained"]), Bench(fam, pool, PO.Pool("near"))
     x = bench(lambda lo, hi: c.bind(imp[lo:hi]), len(imp))
     base = np.array([x["young"], x["mature"]]).mean(0)                                       # the improvers before the edit, number i with set i mod 16
@@ -40,7 +48,7 @@ if __name__ == "__main__":
         pair = [(k, i) for k in who for i in which]
         for lo in range(0, len(pair), 80):
             p = pair[lo:lo + 80]
-            q = RC.Pupils(c, imp[[i for _, i in p]], [("line", i) for _, i in p], world(fam, deep=deep, end=info["end"], curved=info["curved"], sub_Q=info.get("each", 1), sub_steps=info.get("length", 16), slice=1), pool, M, sub, tag="opponents line")
+            q = RC.Pupils(c, imp[[i for _, i in p]], [("line", i) for _, i in p], world(fam, deep=deep, end=info["end"], curved=info["curved"], sub_Q=info["each"], sub_steps=info["length"], slice=1), pool, M, sub, tag="opponents line")
             was = bench.practice + bench.judging[0]
             D = RC.course(F.fixed(torch.as_tensor(np.stack([Z[k] for k, _ in p]), dtype=torch.float32, device="cuda")), q, M)["P"]
             y = bench(lambda a, b: c.bind(torch.nan_to_num(D[a:b])), len(p), sets=[i % 16 for _, i in p])
@@ -71,5 +79,5 @@ if __name__ == "__main__":
     if start + sum(cost) != F.MADE[0]:
         raise SystemExit(f"the bill {start + sum(cost)} is not what was made {F.MADE[0]}")
     a, b = rank([k for k in last if k < 16])[0], rank(last)[0]
-    RD.save(f"opponents_line_{fam}", dict(adamw=Z[a].tolist(), adamw_is=grid[a], searched=np.asarray(Z[b], float).tolist(), searched_number=b, tries=len(Z), M=M, deep=deep, prepared=prepared, lr=lr, gains=gain, rules=[np.asarray(z, float).tolist() for z in Z], before=base.tolist(), target_steps=start + sum(cost), updates_before=start, updates_of_each=cost, wall_s=round(time.time() - t0)))
+    RD.save(MA.name(recipes[0]), dict(recipe=recipes[0], pairs=sum(map(len, gain)), editors=[[prepared[n], infos[n]["rows"][k][1]] for n, k in chosen], preparations={p: hashlib.sha256(d["P"].cpu().numpy().tobytes()).hexdigest()[:16] for p, d in zip(prepared, ds)}, adamw=Z[a].tolist(), adamw_is=grid[a], searched=np.asarray(Z[b], float).tolist(), searched_number=b, tries=len(Z), M=M, deep=deep, prepared=prepared, lr=lr, gains=gain, rules=[np.asarray(z, float).tolist() for z in Z], before=base.tolist(), target_steps=start + sum(cost), updates_before=start, updates_of_each=cost, wall_s=round(time.time() - t0)))
     print("adamw", grid[a], "searched", b, round(time.time() - t0), "s", flush=True)

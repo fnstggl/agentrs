@@ -3,6 +3,7 @@ gradients are averaged. Here fixed ways of combining the same 8 gradients are co
 other; ``mean of 64`` has eight times as many problems and is no fair rival but shows what less noise would be worth. Development.
 python combine.py FAMILY [young|mature]"""
 import json
+import os
 import sys
 import time
 
@@ -48,6 +49,14 @@ class Single(RC.Pupils):
         return l.detach().reshape(self.G, n).mean(1), F.clip(self.way(torch.nan_to_num(g).reshape(self.G, n, -1)))
 
 
+class Many(RC.Pupils):
+    """Eight lessons of FEW problems averaged, one after the other: memory only."""
+
+    def slope(self, P, *k):
+        x = [super(Many, self).slope(P, *k, j) for j in range(8)]
+        return sum(a for a, _ in x) / 8, sum(b for _, b in x) / 8
+
+
 if __name__ == "__main__":
     fam, age, t0 = sys.argv[1], (sys.argv[2:] or ["young"])[0], time.time()
     F.FAST.update(on=True, unroll=8)
@@ -60,18 +69,24 @@ if __name__ == "__main__":
     a, b = (k(c, start[parts[0]], names[parts[0]], world(fam, B=FEW), practice, M).grad(start[parts[0]], 0, False)[1] for k in (Single, RC.Pupils))
     assert ((a - b).norm(dim=1) / b.norm(dim=1)).max() < 0.02                                # kept apart and averaged = the usual lesson
     before, L = judge(start), {}
+    old = f"{RD.RUNS}/combine_{fam}_{age}.json"
+    was = json.load(open(old)) if os.path.exists(old) else {"loss": {}, "updates": 0}
+    if was["loss"] and (was["before"] != before.tolist() or was["rates"] != list(LRS)):
+        raise SystemExit("the stored ways were measured on other recipients, problems or settings")
     for name in [*WAYS, "mean of 64"]:
+        if name in was["loss"]:                                                              # finished before an interruption
+            L[name] = was["loss"][name]
+            continue
         big, L[name] = name == "mean of 64", []
-        F.FAST["again"] = big                                                                # memory only
         for lr in LRS:
             end = []
             for p in parts:
-                q = (RC.Pupils if big else Single)(c, start[p], names[p], world(fam, B=FEW * 8 if big else FEW), practice, M)
+                q = (Many if big else Single)(c, start[p], names[p], world(fam, B=FEW), practice, M)
                 q.way = WAYS.get(name)
                 end.append(torch.nan_to_num(RC.course(F.fixed(R.inverse(lr=lr, wd=1e-4).cuda()), q, M)["P"]))
             L[name].append(np.minimum(np.nan_to_num(judge(torch.cat(end)), nan=2.0), 2.0))
         print(f"{name:28s}", dict(zip(LRS, np.stack(L[name]).mean(1).round(4).tolist())), round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 1), "GB", flush=True)
-        RD.save(f"combine_{fam}_{age}", dict(before=before.tolist(), rates=LRS, complete=big, updates=F.MADE[0], loss={k: np.stack(v).tolist() for k, v in L.items()}))
+        RD.save(f"combine_{fam}_{age}", dict(before=before.tolist(), rates=LRS, complete=big, updates_before_interruption=was["updates"], loss={k: np.stack(v).tolist() for k, v in L.items()}))
     half, base, n = np.arange(len(names)) % 2, None, len(names)
     for name, x in L.items():
         x, own = np.stack(x), np.zeros(n)
