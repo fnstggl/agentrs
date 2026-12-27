@@ -135,8 +135,8 @@ Log loss (nats) on 128 judged problems per row, after 6000 practice steps with 2
 | newmech (6) | 64 | 0.962 | 0.962 | -0.001 [-0.009, +0.007] | -0.001 [-0.008, +0.006] | +0.063 [+0.022, +0.105] | 0.884 | +0.080 [+0.050, +0.109] |
 
 - **Width is not what limits it:** 3.3 times as many numbers change no exam by more than 0.01.
-- **Reasoning longer adds nothing measurable:** eight rounds instead of one change the mean loss by less than 0.005 on every exam. The core is recurrent, its repetition is not used.
-- **Learning by gradient on the problem's own rows** is what helps, clearly with 64 rows of generated functions.
+- **Reasoning longer brings no average gain:** eight rounds instead of one change the mean loss by less than 0.005 on every exam. The rounds do change single answers (new kinds of functions, 64 rows: 0.011 on average, up to 0.2), about as often for the worse as for the better. So the repetition is active and not useful; that it is unused is not shown (corrected after R000012).
+- **Learning by gradient on the problem's own rows** is what helps, clearly with 64 rows of generated functions. More is not better: 32 steps instead of 8 lose 0.032 on new kinds of functions with 64 rows.
 - **Against a forest, 16 rows:** better on all four exams, 0.04 to 0.06 less loss, new kinds of functions included. It is also better than tuned logistic regression, boosting and a tuned small network there.
 - **Against a forest, 64 rows:** better on new tables, undecided on known tables and known kinds of functions, clearly worse on new kinds of functions (+0.080). It does not use additional rows as well as a forest does.
 - **Open:** training length (18 000 steps), number of hypotheses, slots and a flat control are queued; width 512 is unfinished.

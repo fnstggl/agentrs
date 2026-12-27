@@ -20,9 +20,12 @@ class Fake:
     def __init__(self, first, swap=False):
         g = torch.Generator().manual_seed(first)
         self.t0, self.first, self.I0 = 0.0, first, torch.randn(N, 5, generator=g)
-        self.imp = type("I", (), {"r": torch.randn(N * 4, 5, generator=g) + (1.0 if swap is True else 0.0)})()
+        self.fam, who = "wide", L.names("bank_lineage", first)
+        if swap in ("young", "mature", "edits of R0", "edits", "schedules"):
+            who[swap][0] = L.names("bank_trial", 0)[swap][0]
+        self.imp = type("I", (), {"r": torch.randn(N * 4, 5, generator=g) + (1.0 if swap is True else 0.0), "who": who})()
         self.bank = type("B", (), {"plan": {l: np.arange(l * 10, l * 10 + 6) + (1 if swap == "problems" else 0) for l in range(48)}})()
-        self.about = {"lineages": list(range(first, first + N)), "pool": ["bank_lineage", "d"], "M": 16, "source": "other" if swap == "source" else "s"}
+        self.about = {"lineages": list(range(first, first + N)), "pool": ["bank_lineage", "d"], "M": 16, "inputs": "changed" if swap == "inputs" else "i", "source": "other" if swap == "source" else "s"}
 
     def zero(self):
         Fake.judged += 1
@@ -47,17 +50,19 @@ def lab(tmp_path, monkeypatch):
     monkeypatch.setattr(L, "TAKEN", str(tmp_path / "manifests" / "taken"))
     monkeypatch.setattr(RD, "RUNS", str(tmp_path / "a"))
     monkeypatch.setattr(L, "Experiment", Fake)
+    used = [set()]
+    monkeypatch.setattr(L, "trial", lambda fam: ({json.dumps(v) for f in (0, 8) for k in L.names("bank_trial", f).values() for v in k}, used[0]))
     Fake.judged, Fake.stop = 0, 99
     os.makedirs(tmp_path / "manifests")
 
     def roster():
-        out = {"manifest": {"pool": ["bank_lineage", "d"], "M": 16, "source": "s", "generations": 3}, "lineages": {}}
+        out = {"manifest": {"pool": ["bank_lineage", "d"], "M": 16, "inputs": "i", "source": "s", "generations": 3}, "lineages": {}}
         for first in range(0, 48, N):
             X = Fake(first)
             r0, i0 = np.reshape(L.prints(X.imp.r), (N, 4)).tolist(), L.prints(X.I0)
             out["lineages"].update({str(first + l): {"I0": i0[l], "R0": r0[l], "problems": BK.same(X.bank.plan[first + l])} for l in range(N)})
         json.dump(out, open(L.ROSTER, "w"))
-    return type("Lab", (), {"roster": staticmethod(roster), "path": tmp_path, "patch": monkeypatch})
+    return type("Lab", (), {"roster": staticmethod(roster), "path": tmp_path, "patch": monkeypatch, "used": used})
 
 
 def refused(*a):
@@ -140,7 +145,7 @@ def test_a_replay_reaches_no_judge_unless_everything_it_starts_from_is_the_recor
     no("recorded", 0, 1, 2)
     no("recorded", 1, 1)
     no("recorded")
-    for what, why in ((True, "recipients"), ("problems", "problems"), ("source", "source")):
+    for what, why in ((True, "recipients"), ("problems", "problems"), ("source", "source"), ("inputs", "inputs"), ("mature", "trial lineages")):
         swap[0] = what
         no(why, 0, 1)
     swap[0] = False
@@ -160,3 +165,48 @@ def test_a_replay_reaches_no_judge_unless_everything_it_starts_from_is_the_recor
     x = json.load(open(f"{RD.RUNS}/lineages_a.json"))
     assert Fake.judged == n + 5 and [r["generation"] for r in t] == [0, 1, 2, 2, 3] and [r["updates_made"] for r in t] == [5, 7, 7, 7, 7]
     assert all(all(r["same"].values()) and r["content"] == L.content({k: v for k, v in x["gens"][r["generation"] - 1].items() if k != "wall_s"}) for r in t if r["generation"])
+
+
+@pytest.mark.parametrize("what", ["young", "mature", "edits of R0", "edits", "schedules", "fingerprint"])
+def test_nothing_of_the_trial_lineages_comes_back_under_the_name_of_the_blind_bank(lab, what):
+    """R000012/F35: one origin, stream or schedule of the pilot, or one of its recipients, whatever it is called now."""
+    lab.roster()
+    if what == "fingerprint":
+        lab.used[0] = {L.prints(Fake(0).imp.r)[5]}
+    assert "trial lineages" in refused("a", 3, 0, what) and Fake.judged == 0 and not os.path.exists(L.TAKEN)
+    lab.used[0] = set()
+    L.main("a", 3, 0)
+    assert Fake.judged == 4
+
+
+def test_registered_and_trial_lineages_draw_nothing_in_common():
+    """... and lineages of one kind nothing from each other except the schedules of their group. No arm is named, so all arms of a lineage draw the same."""
+    flat = lambda where, first, k: [json.dumps(v) for v in L.names(where, first)[k]]
+    kinds = ("young", "mature", "edits of R0", "edits")
+    mine, theirs = ([v for f in range(0, n, N) for k in kinds for v in flat(w, f, k)] for w, n in (("bank_lineage", 48), ("bank_trial", 16)))
+    assert len(set(mine)) == len(mine) == 48 * (4 + 2 + 4 + 1) and not set(mine) & set(theirs)
+    s = [v for f in range(0, 48, N) for v in flat("bank_lineage", f, "schedules")]
+    assert len(set(s)) == 12 and not set(s) & {v for f in (0, 8) for v in flat("bank_trial", f, "schedules")}
+
+
+def test_practice_inputs_are_measured_and_not_quoted(lab):
+    """R000012/F36: a changed value under unchanged metadata, exchanged rows of the researchers one practises on, or other settings of their controllers give another digest, and the
+    gate stops on it: at the start, when a run goes on, and in a replay (above)."""
+    class P:
+        names, digest = ["a", "b"], "quoted"
+        t = {"X": torch.arange(6.0).reshape(2, 3), "y": torch.arange(2)}
+    c = type("C", (), dict(width=24, nf=11, sight=1, out=12, early=False, base=torch.zeros(12)))()
+    d = type("C", (), dict(width=24, nf=11, sight=1, out=12, early=True, base=torch.zeros(12)))()
+    rows = torch.arange(8.0).reshape(4, 2)
+    good = L.inputs(P, [(c, rows)])
+    assert good == L.inputs(P, [(c, rows.clone())])
+    assert L.inputs(P, [(c, rows[[1, 0, 2, 3]])])["recipients"] != good["recipients"] != L.inputs(P, [(d, rows)])["recipients"]
+    P.t["X"][1, 2] += 1e-3
+    assert L.inputs(P, [(c, rows)])["practice"] != good["practice"] and P.digest == "quoted"
+    lab.roster()
+    assert "settings" in refused("a", 3, 0, "inputs") and Fake.judged == 0
+    Fake.stop = 2
+    with pytest.raises(KeyboardInterrupt):
+        L.main("a", 3, 0)
+    n = Fake.judged
+    assert "other settings" in refused("a", 3, 0, "inputs") and Fake.judged == n

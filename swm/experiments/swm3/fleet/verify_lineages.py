@@ -19,7 +19,7 @@ ROSTER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".
 NEED = ("live", "frozen0", "renamed0", "practised", "live_mem", "frozen0_mem", "adamw", "searched", "line0", "lineS")
 FIXED = {"adamw": "adamw", "searched": "searched", "lineS": "searched"}
 MARGIN, UNITS, GROUPS, BANK, EACH = 0.005, 48, 6, "bank_lineage", 480
-MANIFEST = ("family", "arms", "M", "MR", "deep", "guard", "recipient_B", "start", "along", "end", "untrained", "curved", "each", "length", "early", "prepared", "prepared_digest", "lr", "pool", "plan", "grid", "rules", "source", "judged_updates", "prepared_updates", "prepared_total", "searched_updates", "generations")
+MANIFEST = ("family", "arms", "M", "MR", "deep", "guard", "recipient_B", "start", "along", "end", "untrained", "curved", "each", "length", "inputs", "draws", "early", "prepared", "prepared_digest", "lr", "pool", "plan", "grid", "rules", "source", "judged_updates", "prepared_updates", "prepared_total", "searched_updates", "generations")
 
 
 class Refused(RuntimeError):
@@ -200,6 +200,7 @@ def report(names, registered=True):
         need(lin == list(range(UNITS)) and recs[0]["pool"][0] == BANK and np.shape(recs[0]["R0"]["loss"])[1:] == (4, EACH), f"the registered analysis takes lineages 0-{UNITS - 1} once, on {BANK}, with {EACH} problems each")
         ro, tries = json.load(open(ROSTER)), receipts()
         need(all(recs[0][k] == v for k, v in ro["manifest"].items()) and set(MANIFEST) <= set(ro["manifest"]), "other settings than in the committed roster")
+        need(not set(ro["trial"]) & {x for r in recs for four in r["R0"]["who"] for x in four}, "recipients that were used before the registered lineages")
         for r in recs:
             for i, l in enumerate(r["lineages"]):
                 x = ro["lineages"][str(l)]

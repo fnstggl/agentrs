@@ -59,12 +59,12 @@ def recipients(fam, untrained=0.25):
 
 
 def olds(fam, width=24, tag="old"):
-    """64 mature researchers (128 practice steps under tuned AdamW), one origin each; made once, side by side. tag "old": number l belongs to lineage l only; "old dev": for development."""
+    """64 mature researchers (128 practice steps under tuned AdamW), one origin each; made once, side by side. tag "old": number l belongs to lineage l only; "old dev": for development. Later tags have a practice schedule of their own."""
     keep = f"olds_{fam}_{width}_{tag}".replace(" ", "_")
     if not os.path.exists(f"{RD.RUNS}/{keep}.pt"):
         fast, F.FAST["on"] = F.FAST["on"], True
         c, who = F.Controller(width), [(tag, i) for i in range(64)]
-        RD.keep(keep, {"P": RC.course(F.fixed(R.inverse(lr=3e-3, wd=1e-4).cuda()), RC.Pupils(c, c.fresh(*who), who, world(fam), PO.Pool("practice"), 128), 128)["P"].cpu()})
+        RD.keep(keep, {"P": RC.course(F.fixed(R.inverse(lr=3e-3, wd=1e-4).cuda()), RC.Pupils(c, c.fresh(*who), who, world(fam), PO.Pool("practice"), 128, tag="practice" if tag in ("old", "old b", "old dev") else tag), 128)["P"].cpu()})
         F.FAST["on"] = fast
     return RD.load(keep)["P"].cuda()
 

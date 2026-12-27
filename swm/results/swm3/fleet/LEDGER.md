@@ -94,16 +94,18 @@ Found before any lineage was run, by the supervisor (R000007/F22) and by an inde
 
 Question of R000011/F33. Used is the record of h50: 64 editors, each judged before and after its preparation on the same four recipients (three untrained, one mature; here both ages count one half). Worth = relative loss reduction of the recipient, as registered.
 
-| Contrast (same editor, same recipients) | Mean | 95% interval | Spread between editors |
-|---|---|---|---|
-| after 128 steps - unprepared | +0.0002 | [-0.0019, +0.0023] | 0.0082 |
-| after 256 steps - unprepared | +0.0023 | [+0.0003, +0.0043] | 0.0079 |
-| after 512 steps - unprepared | +0.0051 | [+0.0036, +0.0067] | 0.0064 |
-| after 512 steps, mean weights - unprepared | +0.0053 | [+0.0036, +0.0070] | 0.0069 |
-| after 512 - after 384 steps | +0.0014 | [+0.0003, +0.0025] | 0.0044 |
-| rule searched for editing - unprepared | +0.0047 | [+0.0028, +0.0065] | 0.0074 |
+Units (corrected after R000012/F37, 13:42 UTC): the 64 rows are 32 seeds at two step sizes, and 16 sets of recipients serve four rows each. The first version counted 64 independent rows; its intervals were too narrow. All rows share one practice schedule, so none of this speaks for other schedules.
 
-- **Noise is not the obstacle.** With a spread of 0.0065 the mean over 48 lineages is known to about +-0.002 (independent lineages; groups that share a schedule can only widen this). A true gain of 0.005 would almost always be told from zero. It would pass the registered rule (interval above 0 AND mean at least 0.005) only half of the time, because it sits on the margin.
+| Contrast (same editor, same recipients) | Mean, interval over 32 seeds | Interval over 16 sets of recipients |
+|---|---|---|
+| after 128 steps - unprepared | +0.0002 [-0.0025, +0.0029] | [-0.0033, +0.0037] |
+| after 256 steps - unprepared | +0.0023 [-0.0003, +0.0049] | [-0.0014, +0.0060] |
+| after 512 steps - unprepared | +0.0051 [+0.0029, +0.0074] | [+0.0019, +0.0084] |
+| after 512 steps, mean weights - unprepared | +0.0053 [+0.0029, +0.0077] | [+0.0018, +0.0088] |
+| after 512 - after 384 steps | +0.0014 [+0.0002, +0.0026] | [+0.0002, +0.0025] |
+| rule searched for editing - unprepared | +0.0047 [+0.0020, +0.0074] | [+0.0006, +0.0087] |
+
+- **Noise is not the obstacle.** With the spread seen here the mean over 48 lineages is known to about +-0.002 (independent lineages; groups that share a schedule can only widen this); measured directly in G12. A true gain of 0.005 would almost always be told from zero. It would pass the registered rule (interval above 0 AND mean at least 0.005) only half of the time, because it sits on the margin.
 - **The size is.** The whole preparation from the start weights is worth 0.005 as an improver. An edit of 16 to 128 steps cannot be expected to add as much again, so with these editors the registered answer would most likely be "below the margin", for the evolved editor as for any other.
 - **Recipients of ten types** (`headroom_types.py`: widths 12 to 64, start weights 0.3 to 3 times as large, noisy lessons, edits of 16 and 64 steps, harder networks; 24 candidate rules, 16 recipients each): the best rule per type instead of the best common one brings -0.0005 [-0.0025, +0.0016]. For fixed rules of 12 numbers there is nothing to adapt to except age (mature recipients +0.010).
 - **Not shown by this:** what an editor could do that changes its rule along the edit, or that writes an update function of its own. The latter took researchers from 0.832 to 0.813 on networks, much further than any 12-number rule. Run w50 (editors with a written function, 512 steps) decides.
@@ -122,6 +124,8 @@ Editors of known origin edit the registered mixture (two untrained, two mature r
 | rule searched for editing | +0.0029 | [+0.0006, +0.0053] | 0.0044 | 12 of 16 | 0.0013 |
 | rule searched for editing, untrained recipients only | -0.0017 | [-0.0046, +0.0011] | 0.0054 | 3 of 16 | 0.0015 |
 
+- **Weights:** the running mean of the weights, as lineages used it then. They now start from the last weights of a cooled preparation; the pilot has to be repeated for those, and the numbers here do not carry over (R000012).
+- **Recipients:** lineages 0 to 15 of the trial. Registered lineages now have other recipients, origins and practice streams (R000012/F35).
 - **Sensitive enough:** clones give zero, the planted effect is recovered, 48 lineages would resolve about 0.001 (groups that share a schedule can widen this). G11's estimate from the preparation bench was twice as wide.
 - **Why it beats the fixed rules:** no fixed rule suits both ages; the editor writes different rules for them. On untrained recipients alone it is not better than the searched rule or tuned AdamW. The searched rule was chosen on another mixture (three untrained, one mature); `opponents_line.py` searches on the registered job and may take this lead away.
 - **Margin.** The planted effect, 512 steps of preparation, would have a chance of 0.001 to be called SUPPORTED at the registered margin of 0.005, although its interval would always lie above 0. The margin is kept. A result below it but above zero will be called what it is: real and small.
@@ -129,6 +133,12 @@ Editors of known origin edit the registered mixture (two untrained, two mature r
 
 ## G13. Editors that write an update function (w50, stopped at 256 of 512 steps, 64 editors)
 
-Same seeds, same practice as h50, paired at 256 steps (mean weights): networks 0.027 [0.025, 0.029] better, untrained recipients 0.0013 [0.0002, 0.0024] better, mature recipients 0.0023 [0.0002, 0.0044] worse. **The form of the rule limits a researcher, not an editor.** Stopped because the machine was needed for the next question; the first half is complete and public.
+Same seeds, same practice as h50, paired at 256 steps (mean weights): networks 0.027 [0.025, 0.029] better, untrained recipients 0.0013 [0.0002, 0.0024] better, mature recipients -0.0023 [-0.0050, +0.0004] over seeds, [-0.0054, +0.0008] over sets of recipients: undecided. (Corrected after R000012/F37: the first version treated the two step sizes of a seed as independent and called the last one a loss.) **At this checkpoint a written function makes much better trainers of networks and has no clear effect on editing.** What it does to editing with more practice is open. Stopped because the machine was needed for the next question; the first half is complete and public.
 
-**Remaining explanation under test:** too little evidence per step. An editor practises on one recipient per step, and lessons from two recipients agree only at 0.148. q8: 8 editors with 8 recipients each per step, same machine time. q4l32: 16 editors, 4 recipients, practice edits of 32 steps as in the test instead of 16.
+**Explanation under test:** too little evidence per step. An editor practises on one recipient per step, and lessons from two recipients agree only at 0.148. q8: 8 editors with 8 recipients each per step, same machine time. q4l32: 16 editors, 4 recipients, practice edits of 32 steps as in the test instead of 16.
+
+## G14. An editor needs several recipients per lesson (q8, 2026-12-27, development)
+
+8 editors, 8 recipients each per editing step, 256 steps, the machine time of h50's first half (64 editors with one recipient each). Last weights, medians over editors against AdamW tuned for each age: untrained 0.8194 against 0.8213, mature 0.8062 against 0.807. **The starting condition of the recursion test is met for the first time**, narrowly and with 8 editors on one schedule. Paired on the same recipients: +0.0010 [-0.0014, +0.0035] and +0.0008 [-0.0001, +0.0018]: not worse, not shown to be better. The searched rule is still better on untrained recipients (0.0042 [0.0016, 0.0067]) and worse on mature ones (0.0072 [0.0050, 0.0094]).
+
+Reading: with one recipient per step the lessons of two steps agree at 0.148, so most of a step was noise. h50 needed 512 steps for the same. Whether 16-step practice edits are too short for a test with 32 steps is being tried (q4l32). The final preparation has to meet the condition again with new editors.

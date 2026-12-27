@@ -38,6 +38,32 @@ JUDGED = BK.EACH // BK.SETS * sum(F.updates(T) for _, T in BK.GRID)             
 LIN, MR, WR, ROWS = 8, 32, 24, 40                                                            # ROWS: editors, recipients or descendants per call, the same everywhere
 
 
+OWN = {"bank_trial": ("", "old", "old b"), "bank_lineage": ("confirm", "old confirm", "old confirm b")}
+
+
+def names(where, first):
+    """Who and what the lineages first .. first + LIN - 1 draw, apart from judging problems: the number of a lineage indexes its bank, but trial lineage 3 and registered lineage 3 share no
+    recipient, no origin of a mature one, no practice stream and no practice schedule (R000012/F35). No arm appears here: all arms of a lineage draw the same."""
+    own, a, b = OWN[where]
+    s, L = (own,) if own else (), range(first, first + LIN)
+    return {"young": [("R0", *s, l, i) for l in L for i in range(4)], "mature": [(tag, l) for l in L for tag in (a, b)], "edits of R0": [("develop", *s, l, i) for l in L for i in range(4)],
+            "edits": [("gen", *s, l) for l in L], "schedules": [f"edit {own} {first}" if own else f"edit {first}", f"develop {own} {first}" if own else "practice"]}
+
+
+def digest(*xs):
+    """Digest of tensors as they are in memory, in their order, with type and shape, and of settings."""
+    h = hashlib.sha256()
+    for x in xs:
+        h.update(f"{x.dtype} {tuple(x.shape)}".encode() + x.detach().cpu().contiguous().numpy().tobytes() if torch.is_tensor(x) else json.dumps(x, sort_keys=True).encode())
+    return h.hexdigest()[:16]
+
+
+def inputs(practice, sub):
+    """What editors practise on, taken from what was loaded and not from a stored digest (R000012/F36): the problems, and the researchers with the settings of their controllers."""
+    return {"practice": digest(practice.names, *[y for k in sorted(practice.t) for y in (k, practice.t[k])]),
+            "recipients": digest(*[y for c, P in sub for y in ({"width": c.width, "features": c.nf, "sight": c.sight, "out": c.out, "early": c.early}, c.base, P)])}
+
+
 class Mixed:
     """One editor per row: learned rows read their own weights, fixed rows a constant rule."""
 
@@ -104,12 +130,12 @@ def judge(c, th, streams, pool, fam, name):
 class Improving:
     """The worth of an editor: it edits the R0 of its lineage; every recipient and every problem is kept."""
 
-    def __init__(self, first, fam, practice, bank):
+    def __init__(self, first, fam, practice, bank, where="bank_trial"):
+        self.who = names(where, first)
         self.fam, self.p, self.u, self.first, self.c = fam, practice, bank, first, F.Controller(WR)
-        self.key = [("R0", first + l, i) for l in range(LIN) for i in range(4)]
-        self.r = self.c.fresh(*self.key)
-        for i, tag in ((2, "old"), (3, "old b")):
-            self.r[i::4] = olds(fam, WR, tag)[first:first + LIN]
+        self.r = self.c.fresh(*self.who["young"])
+        for i in (0, 1):
+            self.r[2 + i::4] = torch.stack([olds(fam, WR, tag)[l] for tag, l in self.who["mature"][i::2]])
         self.unit = lambda lin: [("lineage", first + l) for l in lin for _ in range(4)]
 
     def __call__(self, editor, lin):
@@ -118,7 +144,7 @@ class Improving:
         for lo in range(0, len(lin), ROWS):
             row = list(range(lo, lo + ROWS)) if lo + ROWS <= len(lin) else list(range(lo, len(lin)))
             pick = [4 * lin[i] + j for i in row for j in range(4)]
-            q, t = RC.Pupils(self.c, self.r[pick], [("develop", *self.key[k][1:]) for k in pick], world(self.fam, B=FEW), self.p, MR), Trace(len(pick))
+            q, t = RC.Pupils(self.c, self.r[pick], [self.who["edits of R0"][k] for k in pick], world(self.fam, B=FEW), self.p, MR, tag=self.who["schedules"][1]), Trace(len(pick))
             s = RC.course(editor(row), q, MR, after=t)
             spent += q.targets
             out.append(s["P"])
@@ -145,12 +171,12 @@ class Experiment:
         self.I0, o = d["P"][use].cuda(), RD.load(f"opponents_line_{fam}")
         self.rule = {k: torch.tensor(o[k], dtype=torch.float32) for k in ("adamw", "searched")}
         self.sub = recipients(fam, self.lesson["untrained"])
-        self.imp, self.nA = Improving(first, fam, self.practice, self.bank), len(ARMS)
+        self.imp, self.nA = Improving(first, fam, self.practice, self.bank, where), len(ARMS)
         self.lin = [l for l in range(LIN) for _ in ARMS]
         self.z = torch.stack([self.rule[FIXED[a]] if a in FIXED else torch.full((12,), float("nan")) for _ in range(LIN) for a in ARMS]).cuda()
         self.about = {"family": fam, "lineages": list(range(first, first + LIN)), "arms": ARMS, "M": M, "MR": MR, "deep": deep, "guard": GUARD, "recipient_B": FEW, "start": START, **self.lesson, "early": True, "prepared": prepared,
                       "prepared_digest": hashlib.sha256(d["P"].cpu().numpy().tobytes()).hexdigest()[:16], "lr": lr, "pool": [where, self.bank.full], "plan": self.bank.about["plan"], "grid": BK.GRID, "rules": {k: prints(v[None])[0] for k, v in self.rule.items()}, "source": source(), "judged_updates": [F.updates(T) for _, T in BK.GRID],
-                      "prepared_updates": info["target_steps"] / len(info["rows"]), "prepared_total": info["total_updates"], "searched_updates": o["target_steps"]}
+                      "prepared_updates": info["target_steps"] / len(info["rows"]), "inputs": inputs(self.practice, self.sub), "draws": content([names(where, f) for f in range(0, self.bank.units, LIN)]), "prepared_total": info["total_updates"], "searched_updates": o["target_steps"]}
 
     def at(self, a):
         return torch.arange(LIN, device="cuda") * self.nA + ARMS.index(a)
@@ -181,7 +207,7 @@ class Experiment:
             h = torch.zeros(len(lin), *S["mem"].shape[1:], device="cuda")
             h[at("live_mem")], h[at("frozen0_mem")] = S["mem"], S["mem"]
             given = [x if ARMS[i % self.nA].endswith("_mem") else "none" for i, x in enumerate(prints(h))]
-        q = RC.Pupils(C, P, [("gen", self.first + l, g) for l in lin], world(self.fam, deep=self.deep, end=self.lesson["end"], curved=self.lesson["curved"], sub_Q=self.lesson["each"], sub_steps=self.lesson["length"], slice=1), self.practice, self.M, self.sub, tag=f"edit {self.first} {g}")
+        q = RC.Pupils(C, P, [(*self.imp.who["edits"][l], g) for l in lin], world(self.fam, deep=self.deep, end=self.lesson["end"], curved=self.lesson["curved"], sub_Q=self.lesson["each"], sub_steps=self.lesson["length"], slice=1), self.practice, self.M, self.sub, tag=f"{self.imp.who['schedules'][0]} {g}")
         t = Trace(len(lin))
         s = RC.course(Mixed(C, E, self.z), q, self.M, after=t, state=None if h is None else dict(a=0, P=q.init(1), m=P * 0, v=P * 0, old=None, L=None, l0=None, h=h, loss=[], rules=[]))
         D, who = s["P"], prints(E)
@@ -205,11 +231,22 @@ def roster(fam, prepared, lr, deep, M, gens):
         for l in range(LIN):
             out["lineages"][str(first + l)] = {"I0": i0[l], "R0": r0[l], "problems": BK.same(X.bank.plan[first + l])}
         del X
+    out["trial"] = sorted(trial(fam)[1])                                                     # recipients that a registered lineage must not have, for the reader
     if os.path.exists(ROSTER):
         raise SystemExit("the roster exists and is not made again")
     os.makedirs(os.path.dirname(ROSTER), exist_ok=True)
     json.dump(out, open(ROSTER, "w"), indent=1)
     print("roster of", len(out["lineages"]), "lineages")
+
+
+def trial(fam):
+    """Everything the trial lineages (pilot, rehearsals, positive controls) draw: names and fingerprints of recipients."""
+    a, p = set(), set()
+    for f in range(0, BK.UNITS["bank_trial"], LIN):
+        x = Improving(f, fam, None, None, "bank_trial")
+        a |= {json.dumps(v) for k, l in x.who.items() for v in l}
+        p |= set(prints(x.r))
+    return a, p
 
 
 TAKEN = os.path.join(os.path.dirname(ROSTER), "taken")
@@ -223,6 +260,9 @@ def allowed(X, gens):
     if set(ro["manifest"]) != set(now) - {"lineages"} or any(now[k] != v for k, v in ro["manifest"].items()):
         raise SystemExit("other settings than in the roster")
     r0, i0 = np.reshape(prints(X.imp.r), (LIN, 4)).tolist(), prints(X.I0)
+    seen, known = trial(X.fam)
+    if seen & {json.dumps(v) for l in X.imp.who.values() for v in l} or known & {x for r in r0 for x in r}:
+        raise SystemExit("recipients, origins or practice streams of the trial lineages (R000012/F35)")
     for l in range(LIN):
         if ro["lineages"].get(str(X.first + l)) != {"I0": i0[l], "R0": r0[l], "problems": BK.same(X.bank.plan[X.first + l])}:
             raise SystemExit(f"lineage {X.first + l}: not the first editor, recipients or problems of the roster")
