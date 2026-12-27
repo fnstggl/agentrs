@@ -56,3 +56,27 @@ An independent reader (separate context, read-only, own scripts, development rec
 | Predictions of edits are beaten by "closer to where an earlier life ended" | meaning | new claim against that rule |
 
 Both amendments were entered before any confirmatory result was read. Every repair has a test.
+
+## V4. Registration of self-made operations (reader, read-only, 13:48 to 15:33 UTC, 2026-12-27; repairs until 16:40 UTC)
+
+The reader saw code, draft and development records, ran development worlds 0 and 900 only, and never generated a confirmatory world. Verdict: **do not freeze yet**. No leakage found.
+
+| Finding | Serious? | What was done |
+|---|---|---|
+| Hidden functions of levels 2 and 3 were standardised on the rows of each task, exactly as the learner does it, so no whole function can represent them; the gap (0.5 to 2.0 log units) exceeds the margin | yes, against the rivals | every hidden function and every learned operation has a shift and a scale of its own; a computation is one function of its inputs in every task (test) |
+| The new check "equal results under two names" refuses honest frozen learners that learned nothing | yes | compares only arms that must differ, and digests of memories |
+| `flat` had only two, too large, widths; with better ones level 2 improves from -0.30 to -0.94 | yes, weak rival | six widths, chosen again from the pooled tasks |
+| "Every day makes a better learner" averages over levels a day cannot touch and shows knowledge, not learning | yes, wording | two claims: solves more (own level of each day), learns *new* functions better |
+| A life that ends early was "not tested" | yes | its last learner stands for the missing evenings |
+| "Nothing is made of nothing" could pass with every functionless task explained | yes | two rates |
+| The world without reuse was lived through by another procedure | yes | same procedure, settings checked |
+| `foreign` lost its material in the exam; revision crashed on foreign operations | yes | repaired, test |
+| The network rival has learned nothing | yes, wording | said in the registration; no claim rests on it |
+| New functions correlated up to 0.9 with old ones | medium | must differ (below 0.7) |
+| Signs of stored computations | suspicion | both signs tried; a test with a turned operation passes |
+
+Repeated by me with the frozen decision code: 15 kinds of damaged records give the intended verdicts (`test_evidence.py`).
+
+## V5. Recount of self-edited lineages (17:04 UTC, after R000015/F46)
+
+`procedures.recount`: for lineages 1002, 1005 and 1008, one generation each of `recursive`, `frozen`, `drift` and `learned`, drawn by a fixed rule, was lived through again from the stored procedures alone. All 12 generations: every score and the number of candidates come out exactly as recorded.

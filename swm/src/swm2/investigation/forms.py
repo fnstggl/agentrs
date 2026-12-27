@@ -543,8 +543,9 @@ class Flat:
                 self.ops.append(self.shape(a, l, [(X, y, p, 1.0)], tau))
         self.rows.append((X, y))
 
-    def sleep(self, rounds=3):
-        for _ in range(rounds):
+    def sleep(self, rounds=3, widths=False):
+        """``widths``: in the first round every operation chooses its width again from all of its tasks."""
+        for t in range(rounds):
             use = {}
             for X, y in self.rows:
                 if not self.ops:
@@ -554,7 +555,7 @@ class Flat:
                 if np.log(float(((G[1] / np.diag(G[0])) ** 2).mean()) / e) > self.least:
                     a, l, W = self.ops[k]
                     use.setdefault(k, []).append((X, y, p, float(np.sign(U.std(self.feature(X[list(p)], a, l) @ W, len(y)) @ G[1]))))
-            self.ops, self.support = [self.shape(self.ops[k][0], self.width(*self.ops[k][:2], v), v) for k, v in use.items()], [len(v) for v in use.values()]
+            self.ops, self.support = [self.shape(self.ops[k][0], self.width(*self.ops[k][:2], v) if widths and not t else self.ops[k][1], v) for k, v in use.items()], [len(v) for v in use.values()]
 
     def answer(self, w, turns=2, least=0.1):
         out, ops = [], [o for o, s in zip(self.ops, self.support) if s >= 2]

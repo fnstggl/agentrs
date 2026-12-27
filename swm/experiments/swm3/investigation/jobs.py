@@ -12,6 +12,7 @@ import school as SC
 import scouting as SK
 import building as BD
 import crossing as CR
+import depth as DP
 import choosing as CH
 import climbing as CL
 import doubting as DB
@@ -98,6 +99,11 @@ for seed in (*range(4), *range(2001, 2025)):                                    
     J[f"procedures.recount.outcomes.{seed}"] = (PR.recount, dict(record="outcomes", seed=seed))
 for seed in range(1001, 1009):
     J[f"procedures.recount.{seed}"] = (PR.recount, dict(record="procedures", seed=seed))
+for core in ("gated", "hrm", "flat", "untied"):
+    for lr in (3e-4, 1e-3, 3e-3):
+        for seed in range(3):
+            J[f"depth.{core}.{lr}.{seed}"] = (DP.run, dict(kind=core, lr=lr, seed=seed))
+            J[f"depth.{core}.{lr}.{seed}.one"] = (DP.run, dict(kind=core, lr=lr, seed=seed, depth=1))
 for part in range(8):
     J[f"scouting.stock.{part}"] = (SK.make, dict(name="b", part=part))
 for kind in ("mlp", "product"):

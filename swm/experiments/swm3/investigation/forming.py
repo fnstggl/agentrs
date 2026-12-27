@@ -233,7 +233,7 @@ def pool(seed=0, levels=3, count=36, each=24, steps=1500, k=(8, 16), flat=False)
             fl.meet(x, y)
             if i % 32 == 31:
                 fl.sleep(1)
-        fl.sleep(3)
+        fl.sleep(3, widths=True)
         out["flat rival"] = {"arity, width, support": [(o[0], o[1], z) for o, z in zip(fl.ops, fl.support)], "cpu_s": round(time.process_time() - t, 1)}
         say("flat", out["flat rival"], "network", out["network"])
         who += [("recall", recall, cells), ("surface", lambda w, x: F.without_memory(w), cells), ("conventional", lambda w, x: np.array(L.conventional(w)[0]), cells), ("network", lambda w, x: net(w), cells),
