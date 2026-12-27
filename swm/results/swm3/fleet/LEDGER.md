@@ -480,3 +480,19 @@ So the majority claim holds without the memory, for the fit that changes with st
 **Rules.** In the program. DECAY HELPS AT A FIXED STEP: interval above 0 at step 1.35. DOES NOT NEED LONGER MOVEMENT: matching valid (2%), *held* gains above 0 and keeps more than half. NEEDS IT: gains less than 0.005 and keeps less than half. Else OPEN.
 
 **Prediction.** Helps at a fixed step (0.85), and more there than the 0.007 of the tuned families (0.6), because 1.35 is too large without decay. Last state: does not need longer movement (0.7). Kept state: does not need it (0.45), open (0.4).
+
+**Readings (21:39 UTC, one run; 1,536 fresh problems of `develop`, 16 blocks, home; positive = lower loss than b = 0 at the same step size).** Strength 0 equalled the plain rule number by number; all matchings valid (lengths met to 5 digits, way to the kept state 1.000).
+
+| | step 1.35 (decides) | step 0.75 |
+|---|---|---|
+| kept state: decay over none | **+0.0160 [0.0106, 0.0214]** | +0.0050 [0.0027, 0.0073] |
+| kept state: held to the lengths of b = 0, state after the same update | **+0.0140 [0.0090, 0.0190]** | +0.0065 [0.0041, 0.0089] |
+| ... minus half of the gain | +0.0060 [0.0029, 0.0091] | +0.0040 [0.0023, 0.0057] |
+| kept state: only the state after the same update | +0.0148 [0.0093, 0.0202] | +0.0040 [0.0012, 0.0068] |
+| last state: decay over none | +0.1008 [0.0904, 0.1113] | +0.0388 [0.0330, 0.0446] |
+| last state: held | +0.1025 [0.0917, 0.1133] | +0.0385 [0.0331, 0.0438] |
+
+- **DECAY HELPS AT A FIXED STEP, and DOES NOT NEED LONGER MOVEMENT**, now also for the kept state, for decay alone, and with the lengths of the weights the network uses. The decay rule even moves less (0.95 of the way of b = 0).
+- **The two parts of the tuned family.** On these draws the family (step 1.35 with decay against 0.75 without) gains +0.0083 [0.0050, 0.0115]. At step 0.75 decay alone gives +0.0050; at 1.35 it gives +0.0110 [0.0073, 0.0147] more than at 0.75. Without decay the larger step is worse (0.8552 against 0.8475). So the larger step pays only because of the decay. (Computed from the published blocks, not among the rules fixed before.)
+- **Predictions:** helps at a fixed step (0.85): right. More than 0.007 (0.6): right. Last state does not need movement (0.7): right. Kept state does not need it (0.45): right.
+- **Limits.** One searched rule, one strength, home. What decay does instead (smaller weights, hence larger relative steps, or less overfitting) is not separated.
