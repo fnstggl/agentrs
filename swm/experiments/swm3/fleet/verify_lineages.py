@@ -17,8 +17,11 @@ from scipy import stats
 
 RUNS = os.environ.get("FLEET_RUNS", "runs")
 ROSTER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "results", "swm3", "fleet", "manifests", "lineages.json")
-NEED = ("live", "frozen0", "renamed0", "practised", "live_mem", "frozen0_mem", "adamw", "searched", "line0", "lineS")
-FIXED = {"adamw": "adamw", "searched": "searched", "lineS": "searched"}
+NEED = ("live", "frozen0", "renamed0", "practised", "live_mem", "frozen0_mem", "adamw", "searched", "line0", "lineS", "adamwN", "searchedN", "practisedN", "lineSN")
+FIXED = {"adamw": "worth adamw", "searched": "worth searched", "lineS": "worth searched", "adamwN": "networks adamw", "searchedN": "networks searched", "lineSN": "networks searched"}
+LINES, PRACTISED = ("live", "line0", "lineS", "lineSN"), {"practised": "lineS", "practisedN": "lineSN"}
+# Two things are asked of a descendant, and each has its own best fixed rules (suffix of the arms) and its own sentence. Two chances, so every interval covers 97.5%.
+OUTCOMES, CHANCES = {"as improver": "", "as trainer of networks": "N"}, 2
 MARGIN, UNITS, GROUPS, BANK, EACH = 0.005, 48, 6, "bank_lineage", 480
 MANIFEST = ("family", "arms", "M", "MR", "deep", "guard", "recipient_B", "start", "along", "end", "untrained", "curved", "each", "length", "inputs", "draws", "early", "prepared", "prepared_digest", "lr", "pool", "plan", "grid", "rules", "source", "judged_updates", "prepared_updates", "prepared_total", "searched_updates", "generations")
 
@@ -97,8 +100,8 @@ def bill(recs, replays=0, lost=0):
     edit = [float(np.mean([x["gens"][g]["updates_edit"][0] for x in recs])) for g in range(G)]
     arms = {}
     for a in NEED:
-        d = sum(edit) + (sum(edit[:-1]) if a == "practised" else 0.0)
-        arms[a] = {"deployment": round(d), "to make": round(d + r["prepared_updates"] + (r["searched_updates"] / n if a in FIXED or a == "practised" else 0.0))}
+        d = sum(edit) + (sum(edit[:-1]) if a in PRACTISED else 0.0)
+        arms[a] = {"deployment": round(d), "to make": round(d + r["prepared_updates"] + (r["searched_updates"] / n if a in FIXED or a in PRACTISED else 0.0))}
     start, made = sum(x["updates_start"]["made"] for x in recs), sum(x["updates_made"] for d in recs for x in d["gens"])
     res = {"preparing first editors": r["prepared_total"], "search of the fixed rules": r["searched_updates"], "start": start, "generations, all arms, with judging": made, "replays": replays, "interrupted tries": lost}
     return {"per lineage and arm": arms, "research": dict(res, total=round(sum(res.values())))}
@@ -142,10 +145,10 @@ def read(d, gens=3):
         F = {k: np.array(x[k]) for k in ("recipient", "editor", "who", "edit_all", "memory_in", "memory_out", "developed", "applied_all")}
         need(all(len(v) == L * A for v in F.values()), "missing fingerprints")
         rec, ed, D, made = F["recipient"], F["editor"], F["who"], F["developed"]
-        now = {a: I0 if last is None else last[at(a)] for a in ("live", "line0", "lineS")}
+        now = {a: I0 if last is None else last[at(a)] for a in LINES}
         for a in arms:
             need((rec[at(a)] == now[a if a in now else "live"]).all(), f"{a} edited another recipient")
-            want = np.array(["rule " + d["rules"][FIXED[a]]] * L) if a in FIXED else now["live"] if a in ("live", "live_mem") else now["lineS"] if a == "practised" else I0
+            want = np.array(["rule " + d["rules"][FIXED[a]]] * L) if a in FIXED else now["live"] if a in ("live", "live_mem") else now[PRACTISED[a]] if a in PRACTISED else I0
             need((ed[at(a)] == want).all(), f"{a}: another editor than it should be")
             mem = d["gens"][g - 1]["memory_out"] if g and a.endswith("_mem") else None
             need((F["memory_in"][at(a)] == (np.array(mem)[at("live")] if mem else "none")).all(), f"{a}: another memory than it should have")
@@ -171,7 +174,7 @@ def read(d, gens=3):
 
 
 def interval(d):
-    h = stats.t.ppf(0.975, len(d) - 1) * d.std(ddof=1) / np.sqrt(len(d)) if len(d) > 1 else float("nan")
+    h = stats.t.ppf(1 - 0.025 / CHANCES, len(d) - 1) * d.std(ddof=1) / np.sqrt(len(d)) if len(d) > 1 else float("nan")
     return d.mean() - h, d.mean() + h
 
 
@@ -191,6 +194,44 @@ def flip(g):
     """All sign changes of whole groups."""
     r = np.array(list(itertools.product((-1, 1), repeat=len(g))))
     return float((np.abs((r * g).mean(1)) >= abs(g.mean()) - 1e-15).mean())
+
+
+def outcome(W, W0, n, test_, registered):
+    """One outcome, higher is better: W[arm][lineages, generations], W0 the same of I0; ``n``: suffix of the arms with the fixed rules that were searched for this outcome."""
+    late = lambda x: x[:, 1:].mean(1)
+    none = np.concatenate([W0[:, None], W["live"][:, :-1]], 1)                               # what the recipient was worth before the edit
+    c = {"EVOLVED AGAINST FROZEN EDITOR": test_(late(W["live"] - W["frozen0"])),
+         "SELF-EDITED AGAINST EQUALLY PRACTISED EDITOR": test_(late(W["live"] - W["practised" + n])),
+         "live edit against no edit, generations 2 and 3": test_(late(W["live"] - none)), "live edit against no edit, generation 1": test_(W["live"][:, 0] - none[:, 0]),
+         "I3 against I0": test_(W["live"][:, -1] - W0),
+         "live line against a line edited by I0 for ever, last generation": test_(W["live"][:, -1] - W["line0"][:, -1]),
+         "live line against a line edited by the searched rule for ever, last generation": test_(W["live"][:, -1] - W["lineS" + n][:, -1]),
+         "live against adamw": test_(late(W["live"] - W["adamw" + n])), "live against searched": test_(late(W["live"] - W["searched" + n])),
+         "evolved against frozen, both with the live editor's memory": test_(late(W["live_mem"] - W["frozen0_mem"])),
+         "memory alone, frozen ancestor": test_(late(W["frozen0_mem"] - W["frozen0"])), "memory alone, live editor": test_(late(W["live_mem"] - W["live"]))}
+    # one generation at a time (R000010/F30): the mean over two hides that only one of them helped
+    each = {f"generation {g + 1}": {"edit against no edit": test_(W["live"][:, g] - none[:, g]), "against the frozen editor": test_((W["live"] - W["frozen0"])[:, g]),
+                                    "against the equally practised editor": test_((W["live"] - W["practised" + n])[:, g])} for g in range(1, W["live"].shape[1])}
+    repeated = [x for v in each.values() for x in v.values()]
+    a, b, late_, up, use = c["EVOLVED AGAINST FROZEN EDITOR"], c["SELF-EDITED AGAINST EQUALLY PRACTISED EDITOR"], c["live edit against no edit, generations 2 and 3"], c["I3 against I0"], c["live line against a line edited by the searched rule for ever, last generation"]
+    ok = lambda x: x["verdict"] == "SUPPORTED"
+    # the sentence the numbers allow, strongest first; fixed before the first lineage
+    say = ("NO RECURSIVE IMPROVEMENT SHOWN: the evolved editor is not shown to be better than its frozen ancestor" if not ok(a) else
+           "NO RECURSIVE IMPROVEMENT: the evolved editor is better than its frozen ancestor, but the line as a whole did not become a better improver" if not ok(up) else
+           "GAIN NOT SUSTAINED: I3 is a better improver than I0, but the edits of generations 2 and 3 are not shown to beat no edit" if not late_["low"] > 0 else
+           "BETTER EDITOR THROUGH MORE PRACTICE: self-editing is not shown to do more than the same number of ordinary practice steps" if not ok(b) else
+           "NET GAIN BY SELF-EDITING, NOT SHOWN TO REPEAT: over generations 2 and 3 together, but not in each of them" if not all(x["low"] > 0 for x in repeated) else
+           "RECURSIVE IMPROVEMENT, BUT NOT A BETTER WAY TO SPEND THE COMPUTE: the lead over a line edited by the best fixed rule is below the margin" if use["verdict"] == "UNSUPPORTED" else
+           "RECURSIVE IMPROVEMENT; whether it beats a line edited by the best fixed rule stays open" if not ok(use) else
+           "RECURSIVE IMPROVEMENT, also against a line edited by the best fixed rule")
+    if registered and say.startswith(("RECURSIVE", "BETTER", "NET GAIN")):
+        need_ = [a, up, late_] + ([b] if not say.startswith("BETTER") else []) + (repeated if say.startswith("RECURSIVE") else []) + ([use] if say.endswith("best fixed rule") else [])   # every contrast the sentence rests on
+        say += ". Holds for other practice schedules too (groups as units)" if all(x["over groups"]["low"] > 0 for x in need_) else ". Shown only for the practice schedules drawn here: over groups of lineages the interval includes zero"
+    if not registered:
+        say = "DEVELOPMENT, no conclusion"
+        for x in [*c.values(), *repeated]:
+            x.pop("verdict")
+    return {"conclusion": say, "claims": c, "each generation": each}
 
 
 def report(names, registered=True, bank=BANK):
@@ -217,43 +258,10 @@ def report(names, registered=True, bank=BANK):
     group = np.concatenate([np.full(len(p["lin"]), i) for i, p in enumerate(parts)])
     need(not registered or len(parts) == GROUPS, "other groups than registered")
     test_ = lambda x: test(x, group)
-    late = lambda x: x[:, 1:].mean(1)
-    none = np.concatenate([W0[:, None], W["live"][:, :-1]], 1)                               # what the recipient was worth before the edit
-    c = {"EVOLVED AGAINST FROZEN EDITOR": test_(late(W["live"] - W["frozen0"])),
-         "SELF-EDITED AGAINST EQUALLY PRACTISED EDITOR": test_(late(W["live"] - W["practised"])),
-         "live edit against no edit, generations 2 and 3": test_(late(W["live"] - none)), "live edit against no edit, generation 1": test_(W["live"][:, 0] - none[:, 0]),
-         "I3 against I0 as improver": test_(W["live"][:, -1] - W0), "I3 against I0 as researcher (relative loss)": test_(1 - N["live"][:, -1] / N0),
-         "live line against a line edited by I0 for ever, last generation": test_(W["live"][:, -1] - W["line0"][:, -1]),
-         "live line against a line edited by the searched rule for ever, last generation": test_(W["live"][:, -1] - W["lineS"][:, -1]),
-         "live against adamw": test_(late(W["live"] - W["adamw"])), "live against searched": test_(late(W["live"] - W["searched"])),
-         "evolved against frozen, both with the live editor's memory": test_(late(W["live_mem"] - W["frozen0_mem"])),
-         "memory alone, frozen ancestor": test_(late(W["frozen0_mem"] - W["frozen0"])), "memory alone, live editor": test_(late(W["live_mem"] - W["live"])),
-         "evolved against frozen editor, descendants as researchers": test_(late(1 - N["live"] / N["frozen0"]))}
-    # one generation at a time (R000010/F30): the mean over two hides that only one of them helped
-    each = {f"generation {g + 1}": {"edit against no edit": test_(W["live"][:, g] - none[:, g]), "against the frozen editor": test_((W["live"] - W["frozen0"])[:, g]),
-                                    "against the equally practised editor": test_((W["live"] - W["practised"])[:, g])} for g in range(1, W["live"].shape[1])}
-    repeated = [x for v in each.values() for x in v.values()]
-    a, b, late_, up, use = c["EVOLVED AGAINST FROZEN EDITOR"], c["SELF-EDITED AGAINST EQUALLY PRACTISED EDITOR"], c["live edit against no edit, generations 2 and 3"], c["I3 against I0 as improver"], c["live line against a line edited by the searched rule for ever, last generation"]
-    ok = lambda x: x["verdict"] == "SUPPORTED"
-    # the sentence the numbers allow, strongest first; fixed before the first lineage
-    say = ("NO RECURSIVE IMPROVEMENT SHOWN: the evolved editor is not shown to be better than its frozen ancestor" if not ok(a) else
-           "NO RECURSIVE IMPROVEMENT: the evolved editor is better than its frozen ancestor, but the line as a whole did not become a better improver" if not ok(up) else
-           "GAIN NOT SUSTAINED: I3 is a better improver than I0, but the edits of generations 2 and 3 are not shown to beat no edit" if not late_["low"] > 0 else
-           "BETTER EDITOR THROUGH MORE PRACTICE: self-editing is not shown to do more than the same number of ordinary practice steps" if not ok(b) else
-           "NET GAIN BY SELF-EDITING, NOT SHOWN TO REPEAT: over generations 2 and 3 together, but not in each of them" if not all(x["low"] > 0 for x in repeated) else
-           "RECURSIVE IMPROVEMENT, BUT NOT A BETTER WAY TO SPEND THE COMPUTE: the lead over a line edited by the best fixed rule is below the margin" if use["verdict"] == "UNSUPPORTED" else
-           "RECURSIVE IMPROVEMENT; whether it beats a line edited by the best fixed rule stays open" if not ok(use) else
-           "RECURSIVE IMPROVEMENT, also against a line edited by the best fixed rule")
-    if registered and say.startswith(("RECURSIVE", "BETTER", "NET GAIN")):
-        need_ = [a, up, late_] + ([b] if not say.startswith("BETTER") else []) + (repeated if say.startswith("RECURSIVE") else []) + ([use] if say.endswith("best fixed rule") else [])   # every contrast the sentence rests on
-        say += ". Holds for other practice schedules too (groups as units)" if all(x["over groups"]["low"] > 0 for x in need_) else ". Shown only for the practice schedules drawn here: over groups of lineages the interval includes zero"
+    result = {"as improver": outcome(W, W0, "", test_, registered), "as trainer of networks": outcome({k: 1 - v / N0[:, None] for k, v in N.items()}, N0 * 0, "N", test_, registered)}
     out = {"lineages": len(lin), "problems_per_lineage": ids.shape[1], "pairs where live and frozen editor made the same descendant (count as zero effect)": sum(p["idle"] for p in parts), "updates made in the generations": sum(p["cost"] for p in parts),
-           "manifest": {k: recs[0][k] for k in MANIFEST}, "updates": bill(recs, *map(sum, zip(*again))), "conclusion": say, "claims": c, "each generation": each, "worth": {"I0": round(W0.mean(), 4), **{k: W[k].mean(0).round(4).tolist() for k in NEED}},
+           "manifest": {k: recs[0][k] for k in MANIFEST}, "updates": bill(recs, *map(sum, zip(*again))), **result, "worth": {"I0": round(W0.mean(), 4), **{k: W[k].mean(0).round(4).tolist() for k in NEED}},
            "networks": {"I0": round(N0.mean(), 4), **{k: N[k].mean(0).round(4).tolist() for k in NEED}}}
-    if not registered:
-        out["conclusion"] = "DEVELOPMENT, no conclusion"
-        for x in [*c.values(), *repeated]:
-            x.pop("verdict")
     return out
 
 

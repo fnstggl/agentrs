@@ -70,7 +70,7 @@ if __name__ == "__main__":
     assert ((a - b).norm(dim=1) / b.norm(dim=1)).max() < 0.02                                # kept apart and averaged = the usual lesson
     before, L = judge(start), {}
     old = f"{RD.RUNS}/combine_{fam}_{age}.json"
-    was = json.load(open(old)) if os.path.exists(old) else {"loss": {}, "updates": 0}
+    was = json.load(open(old)) if os.path.exists(old) else {"loss": {}}                              # what earlier processes made is carried on by records.save (R000014/F43)
     if was["loss"] and (was["before"] != before.tolist() or was["rates"] != list(LRS)):
         raise SystemExit("the stored ways were measured on other recipients, problems or settings")
     for name in [*WAYS, "mean of 64"]:
@@ -86,7 +86,7 @@ if __name__ == "__main__":
                 end.append(torch.nan_to_num(RC.course(F.fixed(R.inverse(lr=lr, wd=1e-4).cuda()), q, M)["P"]))
             L[name].append(np.minimum(np.nan_to_num(judge(torch.cat(end)), nan=2.0), 2.0))
         print(f"{name:28s}", dict(zip(LRS, np.stack(L[name]).mean(1).round(4).tolist())), round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 1), "GB", flush=True)
-        RD.save(f"combine_{fam}_{age}", dict(before=before.tolist(), rates=LRS, complete=big, updates_before_interruption=was["updates"], loss={k: np.stack(v).tolist() for k, v in L.items()}))
+        RD.save(f"combine_{fam}_{age}", dict(before=before.tolist(), rates=LRS, complete=big, loss={k: np.stack(v).tolist() for k, v in L.items()}))
     half, base, n = np.arange(len(names)) % 2, None, len(names)
     for name, x in L.items():
         x, own = np.stack(x), np.zeros(n)

@@ -2,13 +2,15 @@
 networks, and hours of the queue on the one GPU (jobs that ran side by side share them, so their hours overlap). One line per run, never per file:
   counted whole         total_updates or updates, reconciled with the counter that sits where updates are made; training and judging apart where the run kept them apart
   training only         an old record that did not count its judging; the total is a lower bound
-  by process            since 2026-12-27 14:08 every record has the counter of its process; a process is charged once, at its highest value, whatever number of records it wrote
+  by process            since 2026-12-27 14:08 every record has the counter of its process, and those of all processes whose version of it was replaced (`replaced`, R000014/F43); a process is
+                        charged once, at its highest value, whatever number of records it wrote
   no count              named, never set to zero
 python costs.py          writes RUNS/costs.json"""
 import glob
 import json
 import os
 import re
+import time
 
 RUNS = os.environ.get("FLEET_RUNS", "runs")
 MANIFESTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "results", "swm3", "fleet", "manifests")
@@ -35,6 +37,12 @@ def line(n, d):
     return dict(how="training only", training=t, judging=None, total=t) if t is not None else dict(how="no count", training=None, judging=None, total=None)
 
 
+def earlier(d):
+    """Processes that wrote this record before the last one did, with their highest counters. One old record knows only their sum."""
+    old = {f"before {d['process']}": d["updates_before_interruption"]} if d.get("updates_before_interruption") else {}
+    return {**old, **d.get("replaced", {})}
+
+
 def report(files, rosters=(), log=""):
     """``files``: {name: record}. ``rosters``: names of preparations a registered roster uses; they change what counts as rejected and nothing else."""
     runs, process = {}, {}
@@ -44,11 +52,13 @@ def report(files, rosters=(), log=""):
             continue
         what = IS.get(kind, "checks and headroom")
         if "process" in d:
-            p = process.setdefault(d["process"], dict(what=what, records=[], total=0, counted=0))
-            p["records"].append(n)
-            p["total"], p["counted"] = max(p["total"], d["process_updates"]), p["counted"] + (line(n, d)["total"] or 0 if kind != "attempt" else 0)
-            if kind != "attempt":
-                p["what"] = what
+            for k, made in {**earlier(d), d["process"]: d["process_updates"]}.items():
+                p = process.setdefault(k, dict(what=what, records=[], total=0, counted=0))
+                p["records"].append(n)
+                p["total"] = max(p["total"], made)
+                if kind != "attempt":
+                    p["what"] = what
+            process[d["process"]]["counted"] += line(n, d)["total"] or 0 if kind != "attempt" else 0
         else:
             runs[n] = dict(what=what, **line(n, d))
     for k, p in process.items():
@@ -68,7 +78,7 @@ def report(files, rosters=(), log=""):
         hours[m[2]] += float(m[3])
         count[m[2]] += 1
     return dict(books=book, total=sum(b["updates"] for b in book.values()), total_is="a lower bound: runs without a count and the judging of those marked training only are missing", runs=runs, queue_hours={k: round(v, 2) for k, v in hours.items()}, queue_jobs=count,
-                note="a preparation counts as rejected until a roster names it; failed includes jobs stopped on purpose; hours of jobs that ran side by side overlap; runs started by hand are missing in the hours")
+                cutoff=time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), note="a preparation counts as rejected until a roster names it; failed includes jobs stopped on purpose; hours of jobs that ran side by side overlap; runs started by hand are missing in the hours")
 
 
 if __name__ == "__main__":

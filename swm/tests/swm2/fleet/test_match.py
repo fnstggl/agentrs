@@ -1,53 +1,82 @@
-"""A search for fixed rules serves only the recipe it was made for: R000013/F40."""
+"""A search for fixed rules serves only the recipe it was made for, and its winners are reproduced: R000013/F40, R000014/F42."""
+import copy
 import importlib.util
+import json
 import os
 
+import numpy as np
 import pytest
 
-P = os.path.join(os.path.dirname(__file__), "..", "..", "..", "experiments", "swm3", "fleet", "match.py")
+P = os.environ.get("MATCH_PY") or os.path.join(os.path.dirname(__file__), "..", "..", "..", "experiments", "swm3", "fleet", "match.py")
 spec = importlib.util.spec_from_file_location("match", P)
 A = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(A)
 
 
 def prep(first=200, n=8, **k):
-    return {**dict(family="wide", width=48, write=False, early=True, planned=256, end=0.0, along=10.0, curved=0.0, untrained=0.5, each=8, length=16, guard=[0.3, 0.1], recipient_B=8, rows=[[0.01, first + i] for i in range(n)]), **k}
+    return {**dict(family="wide", width=48, write=False, early=True, planned=256, end=0.0, along=10.0, curved=0.0, untrained=0.5, each=8, length=16, guard=[0.3, 0.1], recipient_B=8, deep=0.5, rows=[[0.01, first + i] for i in range(n)]), **k}
 
 
-def search(want, **k):
-    return {**dict(recipe=want, pairs=240, editors=[["p", i] for i in range(16)], gains=[[0.0] * 6 for _ in range(40)], adamw=[0.0], searched=[1.0]), **k}
+WANT, rng = A.recipe(prep(), 0.01, 64, 0.5, "e"), lambda: np.random.default_rng(5)
 
 
-WANT = A.recipe(prep(), 0.01, 64, 0.5, "e")
+def search(want=WANT, noise=0.002):
+    """A search with made-up gains: AdamW 3 is best for worth, candidate 17 for networks, everything measured with noise."""
+    r, n = np.random.default_rng(1), np.random.default_rng(2)
+    given = [r.uniform(-1, 1, 12).tolist() for _ in range(18)]
+    true = {"worth": lambda k: 0.01 if k == 3 else 0.0, "networks": lambda k: 0.02 if k == 17 else 0.012 * (k == 5)}
+    Z, met, gain, win = A.select(rng(), given, lambda Z, who, which: {w: np.array([[true[w](k) + n.normal(0, noise) for _ in which] for k in who]) for w in A.WANTED})
+    at, flat = {w: [0] * len(Z) for w in A.WANTED}, {w: [] for w in A.WANTED}
+    for k, _ in met:
+        for w in A.WANTED:
+            flat[w].append(gain[w][k][at[w][k]])
+            at[w][k] += 1
+    return json.loads(json.dumps(dict(recipe=want, given=given, rules=[list(z) for z in Z], met=met, gains=flat, winners=win, editors=[["p", 200 + i] for i in range(16)], cost=[2] * len(Z), updates_before=7, target_steps=107)))
 
 
-def test_the_matching_search_is_taken():
-    assert A.fits(search(WANT), WANT) == {"adamw": [0.0], "searched": [1.0]}
-    assert A.recipe(prep(first=0, n=8), 0.01, 64, 0.5, "e") == WANT                          # the editors differ, the recipe does not
-    assert A.name(WANT) != A.name(A.recipe(prep(each=1), 0.01, 64, 0.5, "e"))
+GOOD = search()
+
+
+def test_a_replayed_search_gives_the_same_rules():
+    got = A.fits(GOOD, WANT, rng())
+    assert GOOD["winners"] == {"worth": {"adamw": 3, "searched": 3}, "networks": {"adamw": 5, "searched": 17}} and got["networks"]["searched"] == GOOD["rules"][17] and got["worth"]["adamw"] == GOOD["rules"][3]
+    assert len(GOOD["met"]) == 240 and len({e for _, e in GOOD["met"]}) == 16
+    assert A.recipe(prep(first=0), 0.01, 64, 0.5, "e") == WANT                               # the editors differ, the recipe does not
 
 
 @pytest.mark.parametrize("made", [A.recipe(prep(each=1), 0.01, 64, 0.5, "e"), A.recipe(prep(length=32), 0.01, 64, 0.5, "e"), A.recipe(prep(), 0.01, 32, 0.5, "e"), A.recipe(prep(), 0.003, 64, 0.5, "e"), A.recipe(prep(), 0.01, 64, 0.25, "e"),
-                                  A.recipe(prep(), 0.01, 64, 0.5, "older engine"), A.recipe(prep(planned=512), 0.01, 64, 0.5, "e"), None])
+                                  A.recipe(prep(), 0.01, 64, 0.5, "older engine"), A.recipe(prep(planned=512), 0.01, 64, 0.5, "e"), A.recipe(prep(deep=0.25), 0.01, 64, 0.5, "e"), A.recipe(prep(broad=[[8, 4]]), 0.01, 64, 0.5, "e"), None])
 def test_a_search_for_another_recipe_is_refused(made):
     with pytest.raises(A.Mismatch, match="another recipe"):
-        A.fits(search(made), WANT)
+        A.fits(dict(GOOD, recipe=made), WANT, rng())
+    assert made is None or A.name(made) != A.name(WANT)
 
 
-@pytest.mark.parametrize("k", [dict(pairs=239), dict(editors=[["p", i % 8] for i in range(16)]), dict(gains=[[0.0] * 5 for _ in range(40)])])
-def test_an_incomplete_search_is_refused(k):
-    with pytest.raises(A.Mismatch, match="not complete"):
-        A.fits(search(WANT, **k), WANT)
+def forty_by_six(s):
+    s["met"], s["gains"] = [[k, e] for k in range(40) for e in range(6)], {w: [0.0] * 240 for w in A.WANTED}
+
+
+BROKEN = {"forty candidates on six editors": (forty_by_six, "never met"), "a winner's numbers replaced by zeros": (lambda s: s["rules"].__setitem__(17, [0.0] * 12), "other rules"), "another winner": (lambda s: s["winners"]["networks"].__setitem__("searched", 16), "other winners"),
+          "a gain changed so that another wins": (lambda s: [s["gains"]["networks"].__setitem__(i, -1.0) for i, (k, _) in enumerate(s["met"]) if k == 17 and i > 160], "other winners"), "one seed under two names": (lambda s: s["editors"].__setitem__(9, ["q", 200]), "16 different"),
+          "seeds of lineages": (lambda s: s.__setitem__("editors", [["p", i] for i in range(16)]), "16 different"), "a pair missing": (lambda s: (s["met"].pop(), [g.pop() for g in s["gains"].values()]), "240"), "a pair twice": (lambda s: s["met"].__setitem__(5, s["met"][4]), "240"),
+          "a variation nobody made": (lambda s: s["rules"].__setitem__(44, [0.1] * 12), "other rules"), "cheaper than it was": (lambda s: s["cost"].__setitem__(3, 1), "bill")}
+
+
+@pytest.mark.parametrize("what", list(BROKEN))
+def test_a_broken_search_is_refused(what):
+    s, (f, why) = copy.deepcopy(GOOD), BROKEN[what]
+    f(s)
+    with pytest.raises(A.Mismatch, match=why):
+        A.fits(s, WANT, rng())
 
 
 def test_the_editors_of_a_search():
     assert len(A.rows([prep(200), prep(208)], 0.01)) == 16
-    for bad, why in (([prep(200)], "8 different"), ([prep(200), prep(200)], "twice"), ([prep(0), prep(208)], "lineages"), ([prep(200), prep(208)], None)):
-        if why:
-            with pytest.raises(A.Mismatch, match=why):
-                A.rows(bad, 0.01)
+    for bad, why in (([prep(200)], "8 different"), ([prep(200), prep(200)], "twice"), ([prep(0), prep(208)], "lineages")):
+        with pytest.raises(A.Mismatch, match=why):
+            A.rows(bad, 0.01)
     with pytest.raises(A.Mismatch, match="does not say"):
-        A.recipe({k: v for k, v in prep().items() if k != "each"}, 0.01, 64, 0.5, "e")
+        A.recipe({k: v for k, v in prep().items() if k != "deep"}, 0.01, 64, 0.5, "e")
 
 
 def test_a_registered_bank_never_borrows_rules():
@@ -58,12 +87,12 @@ def test_a_registered_bank_never_borrows_rules():
             return files[n]
         return load
     old = dict(adamw=[5.0], searched=[6.0])
-    own = store(**{A.name(WANT): search(WANT), "opponents_line_wide": old})
-    assert A.rules_for(own, WANT, "bank_lineage") == ({"adamw": [0.0], "searched": [1.0]}, search(WANT), True)
+    rules, s, own = A.rules_for(store(**{A.name(WANT): GOOD, "opponents_line_wide": old}), WANT, "bank_lineage", rng())
+    assert own and s is GOOD and rules == A.rules_of(GOOD)
     none = store(opponents_line_wide=old)
-    assert A.rules_for(none, WANT, "bank_trial") == ({"adamw": [5.0], "searched": [6.0]}, old, False)      # and the record says so
+    assert A.rules_for(none, WANT, "bank_trial", rng()) == ({w: old for w in A.WANTED}, old, False)      # and the record says so
     for bank in ("bank_lineage", "bank_weak"):
         with pytest.raises(A.Mismatch, match="no search"):
-            A.rules_for(none, WANT, bank)
+            A.rules_for(none, WANT, bank, rng())
     with pytest.raises(A.Mismatch, match="another recipe"):                                   # a file under the right name with other contents
-        A.rules_for(store(**{A.name(WANT): search(A.recipe(prep(each=1), 0.01, 64, 0.5, "e"))}), WANT, "bank_trial")
+        A.rules_for(store(**{A.name(WANT): dict(GOOD, recipe=A.recipe(prep(each=1), 0.01, 64, 0.5, "e"))}), WANT, "bank_trial", rng())

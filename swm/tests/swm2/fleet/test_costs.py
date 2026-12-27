@@ -41,3 +41,34 @@ def test_missing_is_not_zero():
     r = C.report({"prepare_old": dict(target_steps=5), "headroom_x": dict(loss=[1]), "prepare_none": dict(target_steps=0, total_updates=0)})
     assert r["runs"]["headroom_x"]["total"] is None and r["books"]["checks and headroom"]["no_count"] == ["headroom_x"]
     assert r["runs"]["prepare_none"]["total"] == 0 and r["books"]["preparing first editors"]["training_only"] == ["prepare_old"]
+
+
+PAIR = dict(process="b", process_updates=28774400, updates=28774400, updates_before_interruption=55660544)
+
+
+def test_the_published_comparison_is_charged_with_both_tries():
+    """R000014/F43"""
+    r = C.report({"combine_wide_young": PAIR})
+    assert r["total"] == 84434944
+    snapshot = dict(process="a", process_updates=48779264, updates=48779264)                  # an older copy of the same job is not added again once its process is known by name
+    later = dict(process="b", process_updates=28774400, replaced={"a": 55660544})
+    assert C.report({"combine_wide_young": later, "combine_wide_young_copy": snapshot})["total"] == 84434944
+
+
+def test_records_carry_every_process_that_wrote_them(tmp_path, monkeypatch):
+    from swm2.fleet import engine as F, records as RD
+    monkeypatch.setattr(RD, "RUNS", str(tmp_path))
+    for name, made in (("p1", 5), ("p2", 7), ("p3", 2)):                                     # interrupted twice; every process saves several times
+        monkeypatch.setattr(RD, "PROCESS", name)
+        monkeypatch.setattr(RD, "BEFORE", {})
+        for x in range(1, made + 1):
+            monkeypatch.setattr(F, "MADE", [x])
+            RD.save("combine_x", dict(loss={}))
+    d = RD.load("combine_x")
+    assert d["replaced"] == {"p1": 5, "p2": 7} and d["process"] == "p3" and C.report({"combine_x": d})["total"] == 14
+    monkeypatch.setattr(RD, "PROCESS", "p4")                                                  # after the old record that knew only a sum
+    monkeypatch.setattr(RD, "BEFORE", {})
+    import json
+    json.dump(PAIR, open(tmp_path / "combine_y.json", "w"))
+    RD.save("combine_y", dict(loss={}))
+    assert C.report({"combine_y": RD.load("combine_y")})["total"] == 84434944 + 2
