@@ -47,6 +47,10 @@ class Kernel(N.Basis):
         xi, xj = x[..., :C, None].expand(s + (C, V)), x[..., None, :].expand(s + (C, V))
         return torch.stack([xi * l[0], xj * l[1], m[..., None, :, 0].expand(s + (C, V)) * l[2], m[..., None, :, 1].expand(s + (C, V)) * l[3], m[..., :C, None, 0].expand(s + (C, V)) * l[4]], -1)
 
+    def point(self, x, ev):
+        """Scaled inputs of the joint part; the scale follows the number of nodes of this world, not of the batch it happens to be in."""
+        return x * torch.exp(-self.lall) / ev.node.float().sum(1).sqrt()[:, None, None]
+
     @staticmethod
     def dist(a, b):
         """a [...,n,d], b [...,q,d] -> squared distances [...,n,q]"""
@@ -69,7 +73,7 @@ class Kernel(N.Basis):
         x, m = x.flatten(1, 2), m.flatten(1, 2)
         Z = self.geo(x, m, C).permute(0, 2, 3, 1, 4)                                         # [W,C,V,n,5]
         D = self.dist(Z, Z)
-        node = x * torch.exp(-self.lall) / math.sqrt(V)
+        node = self.point(x, ev)
         DJ = self.dist(node, node)[:, None]
         X, r = X * live[..., None], r * live
         mask, S = live[..., None] * live[:, :, None], self.senders(ev)
@@ -102,7 +106,7 @@ class Kernel(N.Basis):
         W, B, T, V = x.shape
         z = self.geo(x, m, ev.C).flatten(1, 2).permute(0, 2, 3, 1, 4)                         # [W,C,V,q,5]
         D, extra = self.dist(z, b["Z"]), 0.0
-        DJ = self.dist((x * torch.exp(-self.lall) / math.sqrt(V)).flatten(1, 2), b["node"])[:, None]
+        DJ = self.dist(self.point(x.flatten(1, 2), ev), b["node"])[:, None]
         for q in range(self.ways):
             f = torch.exp(-2 * self.short[q])
             K = (torch.exp(-0.5 * f * D) * b["S"][..., None, None]).sum(2) * torch.exp(self.pair[q])          # [W,C,q,n]

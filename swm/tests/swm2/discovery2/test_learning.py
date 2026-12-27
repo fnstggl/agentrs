@@ -69,3 +69,48 @@ def test_views_never_count_an_invalid_record(tmp_path, monkeypatch):
     monkeypatch.setattr(rec, "RUNS", str(tmp_path))
     (tmp_path / "E3.exam.x.json").write_text("{}")
     assert views.have(r"E3\..*") == {}
+
+
+@pytest.mark.parametrize("kind", ["basis", "slots", "both", "kernel", "hand", "frozen", "attend"])
+def test_a_world_is_judged_alone(kind):
+    """The answer about a world must not depend on which other worlds share its batch (first version of ``kernel`` scaled its inputs by the largest world of the batch)."""
+    import torch
+
+    from swm2.discovery2 import attend, fixed, kernel, nets as N, packs                       # noqa: F401
+    D = packs.load("dev")
+    torch.manual_seed(1)
+    net = N.KIND[kind]().eval()
+    small, big = int(np.argmin(D["N"] + D["M"])), int(np.argmax(D["N"] + D["M"]))
+    a = N.table(net, D, (3,), idx=np.array([small]))
+    b = N.table(net, D, (3,), idx=np.array([small, big]))
+    assert abs(a[0, 0] - b[0, 0]) < 2e-3
+
+
+def test_the_grown_learner_is_the_trained_network():
+    """``grown`` rebuilds ``kernel`` in numpy (best alternative instead of the average, 64 functions instead of all): on a world without programs both must say nearly the same."""
+    import pickle
+
+    import torch
+
+    from swm2.discovery2 import grown, kernel, limits, nets as N
+    torch.manual_seed(0)
+    net = kernel.Kernel(only=(3,)).eval()
+    pickle.dump({"cfg": net.cfg, "state": net.state_dict(), "steps": 0, "seed": 0}, open(rec.art("P_test_grown.pkl"), "wb"), 4)
+    try:
+        s = grown.quiet("test_grown")
+        i = L.usable("dev", "controller", 1, first=21000)[0][0]
+        w = L.cached("dev", "controller", i, "d2")[0]
+        D = limits.stack("dev", ("controller",), 1, 21000, 6, 1.0)
+        n, m, z, T = w.N, w.M, w.spec()["size"], int(D["TL"][0])
+        b = s.begin(w.spec())
+        for k in range(6):
+            t = int(D["n"][0, k])
+            b.add({"y": D["y"][0, k, :t + 1, :n] * z, "U": D["U"][0, k, :t, :m], "T": t, "sigma": D["sig"][0, k, :n] * z})
+        s.update(b)
+        a = s.rollout(b, [h for h in b.hyps if h["net"] is not None and not h["draw"] and not any(q["w"][0] for q in h["eq"])][0], D["q"][0, :, 0, :n], D["V"][0, :, :T, :m], T)
+        ev = N.Ev(D, np.array([0]), 6, np.arange(D["q"].shape[1]))
+        with torch.no_grad():
+            c = net.rollout(net.infer(ev, 6), ev, ev.q[:, :, 0], ev.QU, T)[0].numpy()
+        assert np.sqrt(np.mean((a - c) ** 2)) < 0.03
+    finally:
+        os.remove(rec.art("P_test_grown.pkl"))

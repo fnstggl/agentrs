@@ -530,3 +530,25 @@ _define13 = define
 def define(add):
     _define13(add)
     e4d(add)
+
+
+def e10b(add):
+    """The integrated learner with functions that grow with the evidence, in the same exams as every other learner (its network alone; with programs) and in the experiment of one surprise."""
+    m = LIFE + ("nets", "sustain", "growth", "kernel", "grown")
+    for s in range(3):
+        n = f"E4.kernel.s{s}"
+        for kind in ("none", "base"):
+            add(f"E10.exam.grown_{kind}.s{s}", "grown.exam", m, dict(how="grown", kind=kind, net=n), needs=(f"E4.train.kernel.s{s}",), reads=(f"P_{n}.pkl",), experiment="E10", prio=6 + s, mem=1, split="dev")
+            if s == 0:
+                add(f"E10.exam.fixed_{kind}.s{s}", "grown.exam", m, dict(how="steady", kind=kind, net=NET), needs=("E4.train.basis.s0",), reads=(f"P_{NET}.pkl",), experiment="E10", prio=6, mem=1, split="dev")
+    for f in ("longecho", "switchyard", "tripwire"):
+        for p in range(6 if f == "switchyard" else 8):
+            add(f"E3.surprise_grown.{f}.{p}", "grown.surprise", m, dict(tag="base", family=f, pair=p, net="E4.kernel.s0"), needs=("E4.train.kernel.s0",), reads=("P_E4.kernel.s0.pkl",), experiment="E3", prio=7, mem=1, split="dev")
+
+
+_define14 = define
+
+
+def define(add):
+    _define14(add)
+    e10b(add)
