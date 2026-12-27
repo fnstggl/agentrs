@@ -39,7 +39,7 @@ for n in (8, 16, 32, 64, 128):
         J[f"cmp.{kind}.{n}"] = (K.compare, dict(kind=kind, n=n))
 # delayed value of a decision (F6)
 for arm in TW.ARMS:
-    for seed in range(3):
+    for seed in range(7):
         J[f"twins.{arm}.{seed}"] = (TW.run, dict(arm=arm, seed=seed))
 J["recursion.tune"] = (RE.tune, {})
 for lr in (3e-4, 1e-3, 3e-3):
