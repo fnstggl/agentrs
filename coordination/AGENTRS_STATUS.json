@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-27T16:17:14Z",
- "phase": "Registered confirmation r1 taken: 64 of 64 new seeds construct better training rules than the best of 393 fixed rules (+0.0114, margin 0.005); value of observing at home +0.0032, below the margin, not shown. Development: under transfer to changed settings seeing the training is worth up to +0.021 (64 pairs). First editor of the recursion test now reaches tuned AdamW but does not beat it; its whole preparation is worth +0.005 as an improver, as much as the registered margin. No lineage has run, no claim about recursion.",
+ "updated_utc": "2026-12-27T16:23:48Z",
+ "phase": "Second registered look r2 taken 14:20-15:56 UTC on code 3fd045a08 (64 new pairs, three conditions): what seeing the training is worth is +0.0230 [0.0194, 0.0267] where depth, width, length, scaling and minibatch all changed (supported), +0.0046 [0.0027, 0.0065] in another unfamiliar combination (inconclusive), +0.0036 at home (below the margin 0.005). r1: +0.0114 over the best of 393 fixed rules. Frozen-ancestor experiment: development only; from a weak ancestor one generation of gain and no compounding at 64 steps; 16 steps per generation being read against a prediction written beforehand. No recursive improvement is claimed. The saturation claim is withdrawn until one course is watched (prefixes.py).",
  "last_review_id": "R000014",
  "last_review_blob": "67ac04ee5eb11aac2ddcef715c787083ff4020df",
- "evaluated_code_sha": "527171e5a",
+ "evaluated_code_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/fleet/ENGINE.md",
@@ -1258,5 +1258,5 @@
   "usd": 0
  },
  "blocker": null,
- "next_test": "w50: do editors that write their own update function become better improvers than tuned AdamW and the searched rule? Then rehearsal of the lineage code on development lineages with cloned and planted editors."
+ "next_test": "weak16 (16 lineages, 16 steps per generation) for two outcomes; prefixes.py; why.py (three explanations of r2); then searched rules for both outcomes, roster, registered lineages."
 }
