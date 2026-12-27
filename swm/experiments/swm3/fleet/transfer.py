@@ -4,6 +4,7 @@ AdamW re-tuned for the new kind (nine tries on practice problems of that kind), 
 (a third, one and three times its re-tuned step size) and keeps the one with the lowest kept loss, at three times the cost. Unit: seed. Development.
 python transfer.py FAMILY TAG STEP_SIZE [KIND ..] [blind=TAG]
 blind: researchers of the same seeds that practised as long without ever seeing a training; what is left of the lead against them is what observing carries over (R000009)."""
+import hashlib
 import json
 import os
 import sys
@@ -63,7 +64,12 @@ if __name__ == "__main__":
         unseeing = RD.load(f"learn_{base}_{blind}")["P"].cuda()[[at[s] for s in seeds]]
     c, th, practice, dev = F.Controller(j["width"], write=j.get("write", 12) > 12), d["P"][use].cuda(), PO.Pool("practice"), PO.Pool("develop")
     old = f"{RD.RUNS}/transfer_{base}_{tag}.json"
-    out = json.load(open(old))["result"] if sys.argv[4:] and os.path.exists(old) else {}            # named kinds are added to what is there
+    about, out = dict(seeds=seeds, blind=blind, step_size=lr, pool=dev.digest, runner=hashlib.sha256(open(__file__, "rb").read()).hexdigest()[:16]), {}
+    if sys.argv[4:] and os.path.exists(old):                                                 # named kinds are added to what is there, never to results of other researchers or problems
+        was = json.load(open(old))
+        if any(was[k] != v for k, v in about.items() if k != "runner") or any(was["kinds"][k] != json.loads(json.dumps(KINDS[k])) for k in was["result"]):
+            raise SystemExit("the stored kinds were measured on other researchers, problems or settings")
+        out = was["result"]
     for kind in sys.argv[4:] or KINDS:
         AT_ONCE = 4 if kind == "all of it" else 16
         fam, r = "new " + kind, S.rng("transfer", kind)
@@ -84,6 +90,6 @@ if __name__ == "__main__":
         f = fixed([o["universal"], R.inverse(lr=o["adamw"], wd=1e-4).numpy(), R.inverse(lr=lr_new, wd=1e-4).numpy(), Z[int(v.argmin())]], dev, fam, "transfer").mean(1)
         three = float(chosen_by_kept([R.inverse(lr=lr_new * x, wd=1e-4).numpy() for x in (1 / 3, 1, 3)], dev, fam, "transfer").mean())
         opp = dict(zip(("searched rule, carried over", "AdamW, carried over", "AdamW re-tuned", "rule searched anew"), map(float, f)), **{"best of three AdamW by kept loss": three})
-        out[kind] = dict(researcher=own.tolist(), exchanged=swap.tolist(), opponents=opp, retuned=lr_new, tries=len(Z), lead={k: test(x - own) for k, x in opp.items()}, exchange_costs=test(swap - own), **(dict(blind=dark.tolist(), lead_over_blind=test(dark - own)) if blind else {}))
+        out[kind] = dict(made_by=RD.SOURCE, runner=about["runner"], researcher=own.tolist(), exchanged=swap.tolist(), opponents=opp, retuned=lr_new, tries=len(Z), lead={k: test(x - own) for k, x in opp.items()}, exchange_costs=test(swap - own), **(dict(blind=dark.tolist(), lead_over_blind=test(dark - own)) if blind else {}))
         print(f"{kind:14s} researcher {own.mean():.4f} worst {own.max():.3f}  " + "  ".join(f"{k} {x:.4f}, lead {test(x - own)}" for k, x in opp.items()), " seeing another training costs", test(swap - own), *(("  never saw any", round(float(dark.mean()), 4), "lead", test(dark - own)) if blind else ()), round(time.time() - t0), "s", flush=True)
-        RD.save(f"transfer_{base}_{tag}", dict(seeds=seeds, blind=blind, step_size=lr, pool=dev.digest, kinds={k: KINDS[k] for k in out}, result=out))
+        RD.save(f"transfer_{base}_{tag}", dict(about, kinds={k: KINDS[k] for k in out}, result=out))

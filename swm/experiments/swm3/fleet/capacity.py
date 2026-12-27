@@ -4,6 +4,7 @@ Loss, exact derivatives through the specialist's own learning, depths per step a
 bfloat16 inside the reasoning core. Judged on the development exams (tables never seen, known mechanisms, new mechanisms), by depth and by number of learning steps.
 python capacity.py NAME SEED key=value ..   (d, blocks, depth, low, slots, K, hidden, layers, dec, core, blind; steps, B, lr, depths=1/2/4, compile)"""
 import json
+import os
 import math
 import sys
 import time
@@ -79,8 +80,17 @@ if __name__ == "__main__":
     o = torch.optim.AdamW(par, lr=lr, betas=(0.9, 0.98), weight_decay=0.01, fused=True)
     info = dict(name=name, seed=seed, cfg=m.cfg, steps=steps, B=B, lr=lr, depths=depths, params=sum(p.numel() for p in par), parts={k: sum(p.numel() for p in q.parameters()) for k, q in m.named_children()})
     print(name, seed, info["params"], info["parts"], flush=True)
-    hist, bad = [], 0
-    for s in range(steps):
+    hist, bad, first, spent, half = [], 0, 0, 0.0, f"capacity_{name}_{seed}_half"
+    if os.path.exists(f"{RD.RUNS}/{half}.pt"):                                               # interrupted: goes on with the same weights, optimiser, draws and losses
+        d = RD.load(half)
+        if d["info"] != json.loads(json.dumps(info)):
+            raise SystemExit("the unfinished run had other settings")
+        m.load_state_dict(d["m"])
+        o.load_state_dict(d["o"])
+        gen.set_state(d["gen"])
+        hist, bad, first, spent = list(d["hist"].cuda()), d["bad"], d["s"], d["spent"]
+        print(name, "goes on at", first, flush=True)
+    for s in range(first, steps):
         r = S.rng("fleet investigator", seed, s)
         n, T, dep = int(r.choice(SIZES)), int(r.choice(INNER)), int(r.choice(depths))
         ep = pool.draw(n, B, gen)
@@ -102,11 +112,15 @@ if __name__ == "__main__":
         hist.append(loss.detach())
         if s % 500 == 499 or s == 20:
             h = torch.stack(hist[-500:]).mean().item()
-            print(name, s + 1, round(h, 4), round(time.time() - t0, 1), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB", flush=True)
+            print(name, s + 1, round(h, 4), round(spent + time.time() - t0, 1), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB", flush=True)
+        if s % 500 == 499:
+            RD.keep(half, dict(info=json.loads(json.dumps(info)), m=m.state_dict(), o=o.state_dict(), gen=gen.get_state(), hist=torch.stack(hist).cpu(), bad=bad, s=s + 1, spent=spent + time.time() - t0))
     c = torch.stack(hist).float().cpu().numpy()
-    train_s = time.time() - t0
+    train_s = spent + time.time() - t0
     m.eval()
     j = judge(m, (1, 2, 4, 8))
     RD.save(f"capacity_{name}_{seed}", dict(info, train_s=round(train_s), curve=[round(float(x.mean()), 4) for x in np.array_split(c, 40)], bad=bad, exam=j, problems=steps * B, summary=short(j)))
     RD.keep(f"capacity_{name}_{seed}", {k: v.cpu() for k, v in m.state_dict().items()})
+    if os.path.exists(f"{RD.RUNS}/{half}.pt"):
+        os.remove(f"{RD.RUNS}/{half}.pt")
     print(name, seed, json.dumps(short(j)), round(time.time() - t0), "s", flush=True)

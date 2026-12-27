@@ -80,5 +80,26 @@ Budget: nominal lengths 32 and 64 are 48 and 80 updates per network, the same fo
 
 - **Holds:** on every kind the frozen researchers beat the rule carried over with them and AdamW tuned for the new kind.
 - **Does not hold:** where the kind is far away (deeper; everything at once) 64 tries on the new kind find a fixed rule that is better than the frozen researcher. The researcher needs no tries there; whether that saves anything depends on how its practice is paid for, which is not shown here.
-- **Not shown:** that seeing the training is what carries over. A researcher trained without sight was not part of this test (review R000009); `develop` was used many times before, and all networks are small dense ones.
+- **Limits:** `develop` was used many times before, and all networks are small dense ones. Whether seeing the training is what carries over: section 6.
+
+## 6. What seeing is worth away from home (development, `transfer.py ... blind=`)
+
+The 64 pairs of the confirmation (seeds 1000-1063: same start, same practice; one saw every training, the other never any), frozen, on the kinds of section 5. All pairs share the problems, so the intervals are over researchers only.
+
+| Kind | Sees | Never saw any | Worth of seeing | Pairs won | Lead over a rule searched there |
+|---|---|---|---|---|---|
+| as practised | 0.8191 | 0.8247 | +0.0055 [+0.0049, +0.0062] | 62 of 64 | +0.0132 [+0.0127, +0.0137] |
+| deeper | 0.8652 | 0.8674 | +0.0022 [+0.0003, +0.0041] | 41 of 64 | -0.0012 [-0.0025, +0.0002] |
+| wider | 0.8346 | 0.8379 | +0.0033 [+0.0024, +0.0042] | 52 of 64 | +0.0078 [+0.0071, +0.0085] |
+| longer | 0.8192 | 0.8228 | +0.0036 [+0.0021, +0.0052] | 47 of 64 | +0.0087 [+0.0078, +0.0095] |
+| much shorter | 0.8497 | 0.8591 | +0.0094 [+0.0076, +0.0111] | 58 of 64 | +0.0068 [+0.0058, +0.0077] |
+| worse scaled | 0.8443 | 0.8506 | +0.0063 [+0.0048, +0.0078] | 59 of 64 | +0.0125 [+0.0114, +0.0136] |
+| noisier steps | 0.8455 | 0.8449 | -0.0006 [-0.0020, +0.0009] | 25 of 64 | +0.0027 [+0.0018, +0.0036] |
+| few rows | 0.9115 | 0.9109 | -0.0005 [-0.0021, +0.0010] | 33 of 64 | +0.0062 [+0.0050, +0.0075] |
+| all of it | 0.8611 | 0.8817 | +0.0206 [+0.0162, +0.0250] | 57 of 64 | -0.0113 [-0.0145, -0.0082] |
+
+- **Everything changed at once:** seeing is worth 0.021, about four times what it is worth on the practised kind and far above the margin of 0.005. The schedule of a sightless researcher does not fit there any more.
+- **Noisier steps, few rows:** worth nothing.
+- **Reading, not yet tested on new problems:** what the confirmation could not show at home may be real where the training goes differently from what was practised. This is the claim for the next registered look, with new seeds and a new bank.
+- **Still true:** 64 tries on the new kind find a fixed rule that beats the frozen researcher there.
 
