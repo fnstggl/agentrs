@@ -1,0 +1,239 @@
+# Report, cycle 2: can a system learn to discover?
+
+Numbers come from sealed records. Verdicts follow rules that were frozen before the confirmation worlds were drawn (`claims.py`, `FREEZE.json`, `DRAW.json`) and are recomputed by `python -m swm2.discovery2.audit --full`. All details, with every number behind a verdict, are in `CONCLUSIONS.md`.
+
+How to read the numbers: the error is the logarithm of the unexplained share of the variance in a world, so +0.1 is about 10 % less error and +0.69 is half the error. Brackets are 95 % intervals over kinds of worlds, worlds and trainings. The goal "12.5 %" means that at most 12.5 % of the variance stays unexplained.
+
+## 1. Short answer
+
+**The system learns unfamiliar mechanisms from its own experiments, and practice makes it better at that, also for mechanisms unlike anything it practised on. It does not do so dramatically more cheaply, the ability does not carry over to the training of neural networks, and self-improvement is not shown.**
+
+- **Two of 18 conclusions are supported:** practice lowers the error on unfamiliar kinds of mechanisms by +0.39 [0.22, 0.57] (conclusion 9), and a policy learned from simulated branches prepares experiments whose value comes later, in puzzle tasks (conclusion 4).
+- **Three are not supported:** transfer from physics to real training (10), lower cost than conventional training when everything is charged (16), any sign of savings by orders of magnitude (17). The largest measured saving is a factor of 1.5.
+- **Thirteen are inconclusive.** Most point in the hoped-for direction, but their interval touches the margin that was fixed beforehand, or the effect holds only in part of the lines.
+- **What holds the system back most, as far as it could be shown:** laws that its functions cannot express. A missing building block written by a person is worth +0.68 [0.10, 1.12] in the next world, the system's own invention +0.24 [-0.01, 0.55].
+- **One cause of that was found after the confirmation:** a learner with a noise level fixed in training takes structured errors for noise and is therefore not surprised. A learner that estimates its noise from the evidence is. Five other explanations were tested and not confirmed (section 4).
+
+## 2. The 18 conclusions
+
+| # | Question | Verdict | Best measurement |
+|---|---|---|---|
+| 1 | Learns genuinely unfamiliar laws? | INCONCLUSIVE | own against foreign evidence +2.17 [1.81, 2.52]; 58 % of 24 unfamiliar kinds reach the goal after 12 experiments, two thirds were required |
+| 2 | More knowledge from the same observations? | INCONCLUSIVE | against the best strong baseline +0.21 [0.04, 0.45], margin 0.1 |
+| 3 | Chooses more informative experiments by itself? | INCONCLUSIVE | against the best fixed rule +0.01 [-0.19, 0.24], against random +0.31 [-0.07, 0.74] |
+| 4 | Recognises delayed value? | **SUPPORTED** | +2.23 [2.05, 2.40] against the best one-step choice that knows the truth |
+| 5 | Builds representations it did not have? | INCONCLUSIVE | +0.10 [0.00, 0.27] over 24 kinds; adopts something in 21 % of worlds, 3 % with shuffled evidence |
+| 6 | One discovery carried to another world? | INCONCLUSIVE | +0.24 [-0.01, 0.55] on kinds with a missing building block |
+| 7 | Practice makes acquisition cheaper? | INCONCLUSIVE | 11.6 instead of 13.4 experiments to the goal, log ratio +0.28 [-0.03, 0.63] |
+| 8 | Does the advantage keep growing? | INCONCLUSIVE | last step of experience: network -0.01 [-0.05, 0.04], library +0.04 [-0.08, 0.18] |
+| 9 | Generalises to structurally unfamiliar kinds? | **SUPPORTED** | +0.39 [0.22, 0.57], better on 83 % of 24 kinds |
+| 10 | Transfers between environments? | **UNSUPPORTED** | physics to real training: -0.07 [-0.16, 0.02] with 20 real problems, +0.06 [-0.03, 0.17] with 360 |
+| 11 | Simulated learning improves real AI research? | INCONCLUSIVE | log cost ratio +0.09 [-0.03, 0.22] when added to real practice, -0.01 [-0.10, 0.07] alone |
+| 12 | Finds a cheaper training algorithm? | INCONCLUSIVE | against tuned AdamW -0.05 [-0.62, 0.53] |
+| 13 | Improves its own learner? | INCONCLUSIVE | +0.10 [0.00, 0.20] on unfamiliar mechanisms; random programs +0.07 |
+| 14 | Improves its own improvement procedure? | INCONCLUSIVE | +0.09 [0.00, 0.22] against equal practice without self-editing, in two of three lines |
+| 15 | Gains over successive generations? | INCONCLUSIVE | +0.03, +0.01, +0.04, every interval touches zero |
+| 16 | Cheaper than conventional training, all costs included? | **UNSUPPORTED** | -1.90 [-2.06, -1.74], about 7 times as expensive |
+| 17 | Evidence for orders of magnitude? | **UNSUPPORTED** | largest saving factor 1.5 [1.1, 2.3] |
+| 18 | Most important obstacle? | INCONCLUSIVE | the missing building block, +0.68 [0.10, 1.12]; three times the evidence gives +0.34 [0.13, 0.53] |
+
+### 1. Does the system learn genuinely unfamiliar laws? INCONCLUSIVE
+
+- **Measurement.** With its own evidence the error is far lower than with evidence from another world, +2.17 [1.81, 2.52]. After twelve experiments 58 % of the 24 unfamiliar kinds reach the goal.
+- **Strongest alternative explanation.** Many of the kinds are smooth functions of a few channels, and any flexible regression would learn those. The unpractised version of the same learner gets there with 13.4 instead of 11.6 experiments.
+- **Limitations.** It fails where the state is hidden, delayed or chance-driven: `phases` (+0.20), `crucible_scm_delay` (-0.01), `confidence` (-0.18), `crucible_scm_delay_gate` (-0.59), `pendulum2` (-0.66).
+- **Next decisive experiment.** The five failed kinds with a learner that keeps hidden states of its own, against the present one, on equal evidence.
+
+### 2. Does it extract more useful knowledge from identical observations? INCONCLUSIVE
+
+- **Measurement.** Against hand-written terms with trained weighing +0.21 [0.04, 0.45], against random functions with trained weighing +0.21 [0.08, 0.35], against the same learner without practice +0.39 [0.22, 0.57]. All three trainings agree (0.19, 0.23, 0.20). The advantage grows with evidence: +0.13 after one experiment, +0.32 after twelve.
+- **Strongest alternative explanation.** The interval against the strongest baseline includes the margin, so a small number of kinds could carry the effect.
+- **Limitations.** Baselines were tuned by the same person who built the learner. A Transformer that reads all measurements and a recurrent learner were clearly worse (+0.74 and +0.72), which may say more about their training budget than about the idea.
+- **Next decisive experiment.** Twice as many kinds of mechanisms, same frozen learners.
+
+### 3. Does it independently choose more informative experiments? INCONCLUSIVE
+
+- **Measurement.** The learned chooser ends as well as the best fixed rule (+0.01) and better than random (+0.31, interval touches zero). Trained on the immediate gain only it is equally good (-0.04 [-0.23, 0.16]).
+- **Strongest alternative explanation.** In these worlds nearly every experiment is informative, so there is little to win by choosing.
+- **Limitations.** Few worlds per kind, twelve experiments at most.
+- **Next decisive experiment.** Worlds in which only a small part of the possible experiments shows the mechanism, so that random choice must fail.
+
+### 4. Does it recognise experiments with delayed value? SUPPORTED
+
+- **Measurement.** On chains of three steps with more instruments than it ever practised with: +2.23 [2.05, 2.40] against the best one-step choice that knows the truth, and as good as the written solution. It prepares first in every task. The same network trained on immediate gains fails (+2.5 worse).
+- **Strongest alternative explanation.** The puzzles were built so that preparation is necessary. The network may have learned the pattern "instrument first" rather than a general sense of delayed value.
+- **Limitations.** Shown in puzzles, not in physical worlds; there delayed value added nothing (conclusion 3).
+- **Next decisive experiment.** Tasks in which preparing is sometimes worth it and sometimes a waste, with the difference visible only in the evidence.
+
+### 5. Does it construct representations that were absent from its initial architecture? INCONCLUSIVE
+
+- **Measurement.** Programs invented from the world's own evidence +0.10 [0.00, 0.27]. Something is adopted in 21 % of worlds; with shuffled evidence in 3 %, and those gain nothing.
+- **Strongest alternative explanation.** On most of the 24 kinds the network already says what is needed. The average is carried by few kinds.
+- **Limitations.** Programs come from a fixed language of 26 operations written by Claude. "Absent" means absent from the learner, not from the language.
+- **Next decisive experiment.** A language from which the needed operation was removed, to see whether it is rebuilt from others.
+
+### 6. Can a discovery from one experiment transfer to another world? INCONCLUSIVE
+
+- **Measurement.** With the invention from world A the error in world B is lower by +0.24 [-0.01, 0.55]; random programs and inventions from other kinds give nothing. `highwater` was invented in 6 of 8 pairs (as `peak(abs(x0))` and equivalents), `lateproduct` in 7 of 8 (as delays), `crossgate` never.
+- **Strongest alternative explanation.** Failure is partly built in: the search proposes programs of two inputs only, `crossgate` needs three. The learner used here also has the fixed noise level described in section 4.
+- **Limitations.** "One surprise" means one surprising world with twelve experiments. Three kinds carry the main comparison.
+- **Next decisive experiment.** The same comparison with the learner that estimates its own noise, on kinds written after its method is fixed. With that learner the three kinds gave +0.37 [0.00, 0.84].
+
+### 7. Does previous experience improve acquisition efficiency after controlling for prior knowledge? INCONCLUSIVE
+
+- **Measurement.** All learners predict the same before the first experiment. The practised one needs 11.6 experiments to the goal, the unpractised 13.4, the one with a generous library written by a person 13.6. Log ratio +0.28 [-0.03, 0.63] and +0.34 [0.01, 0.70]. Over the whole curve the error is lower by +0.35 [0.13, 0.60].
+- **Strongest alternative explanation.** Practice may have tuned smoothness and noise level to this family of simulators rather than taught anything about acquiring mechanisms.
+- **Limitations.** What was learned as explicit programs in earlier worlds makes the learner worse on average (-0.13 [-0.22, -0.04]), because it trusts them too early. Learned trust in explanations repairs part of it (+0.08 [0.02, 0.14]).
+- **Next decisive experiment.** Learn trust only on kinds the library has never seen.
+
+### 8. Does that advantage persist as previous experience increases? INCONCLUSIVE
+
+- **Measurement.** From 280 to 600 practice worlds the network gains -0.01 [-0.05, 0.04]. The library first harms (15 to 60 worlds -0.15) and then gains a little (+0.04).
+- **Strongest alternative explanation.** The curve is flat because the kinds of practice worlds are used up, not because experience is worthless.
+- **Limitations.** At most 600 worlds.
+- **Next decisive experiment.** More kinds instead of more worlds, see E5 in section 5.
+
+### 9. Does it generalise to structurally unfamiliar mathematical families? SUPPORTED
+
+- **Measurement.** Practised against unpractised, same learner: +0.39 [0.22, 0.57], better on 83 % of 24 kinds, among them simulators written by others.
+- **Strongest alternative explanation.** As in 7: a better prior about smoothness and noise is enough to explain it. The gain need not come from knowledge about mechanisms.
+- **Limitations.** Worse on `crucible_scm_delay_gate` (-0.24), `confidence` (-0.14), `phases` (-0.11).
+- **Next decisive experiment.** Practise on worlds with the same smoothness and noise but without any mechanism (random smooth fields), and compare.
+
+### 10. Does it transfer between independent environments? UNSUPPORTED
+
+- **Measurement.** Starting from physics practice instead of from nothing changes the prediction of real training curves by -0.07 with 20 and +0.06 with 360 real problems. The same numbers in shuffled order do as well with 20 (-0.05).
+- **Strongest alternative explanation.** The parts that learned something in physics (functions of pairs of channels) have no counterpart in training curves.
+- **Limitations.** One direction, small networks, curves of short trainings.
+- **Next decisive experiment.** Carry over how evidence is weighed and trusted, not the functions, and test it where evidence is scarce.
+
+### 11. Does simulated learning improve real AI research? INCONCLUSIVE
+
+- **Measurement.** Cost to a fixed quality in real training: with physics practice added to real practice +0.09 [-0.03, 0.22] in log cost, with physics alone -0.01.
+- **Strongest alternative explanation.** The +0.09 may come from longer training in total; physics alone gives nothing.
+- **Limitations.** The choice is among training settings, not among ideas.
+- **Next decisive experiment.** None in this form until conclusion 10 changes.
+
+### 12. Can the system discover a training algorithm that reduces actual neural training cost? INCONCLUSIVE
+
+- **Measurement.** The best rule found by the improver costs as much as tuned AdamW on unseen data and architectures (-0.05 [-0.62, 0.53]) and less than tuned momentum (+0.36 [0.04, 0.73]). The searches guided by measurements rediscovered rules that use only the sign of the gradient or a compressed form of its size, for example `sign(-g)` and `tanh(-2.2 g / sqrt|g|)`.
+- **Strongest alternative explanation.** Choice among a few finalists on practice problems is noisy; the difference between the three searches may be luck.
+- **Limitations.** Six pairs of data and architecture, very small networks.
+- **Next decisive experiment.** Choose among finalists with ten times the practice problems, confirm on thirty pairs.
+
+### 13. Can the system autonomously improve its own learner? INCONCLUSIVE
+
+- **Measurement.** Rules it wrote for the integrated learner: +0.10 [0.00, 0.20] on unfamiliar mechanisms. The same search without any practice +0.12 [0.03, 0.23], random programs of the same language +0.07 [-0.01, 0.15].
+- **Strongest alternative explanation.** The gain comes from search and measurement, not from anything the improver has learned.
+- **Limitations.** Four searches per kind of improver.
+- **Next decisive experiment.** Many more independent searches at the same total cost.
+
+### 14. Can it autonomously improve its own improvement procedure? INCONCLUSIVE
+
+- **Measurement.** Starting from an improver that ignores its own expectations, the third self-edited generation beats equal practice without self-editing by +0.09 [0.00, 0.22] on three kinds of learners it had never met. The lines give +0.16, 0.00, +0.11; all three were required to gain. Starting from the best improver a person wrote: +0.03 [-0.02, 0.11].
+- **What it found by itself.** In two lines it started to use its expectations when choosing, for example `screen = relu(x3) + x0` (independent test +0.44 ± 0.13). A person had known this edit to help; the system had not been told.
+- **Strongest alternative explanation.** It closes a gap that was left open on purpose. Where a person had already closed it, self-editing finds nothing.
+- **Limitations.** Three lines. Ordinary learning with a fixed structure is as good (+0.12 [0.03, 0.23] over the untrained improver).
+- **Next decisive experiment.** Ten lines from the same start, and a start in which several different gaps are open at once.
+
+### 15. Do gains continue across successive generations? INCONCLUSIVE
+
+- **Measurement.** +0.03, +0.01, +0.04 for the three steps; every interval touches zero.
+- **Strongest alternative explanation.** One useful edit per line, found at a random generation, looks like slow progress.
+- **Next decisive experiment.** As in 14.
+
+### 16. Does the system outperform conventional training after all costs are included? UNSUPPORTED
+
+- **Measurement.** Counting only the training runs +0.27 [-0.14, 0.79] in log cost; with the learner's own thinking -0.98 [-1.76, -0.11]; with practice and tuning shared over 46 trainings -1.90 [-2.06, -1.74]. One choice costs 1.3 billion multiplications, one real run 0.17 billion.
+- **Strongest alternative explanation.** The networks are so small that thinking can never pay. The cost of thinking does not grow with the size of the trained network, so the balance would turn above a certain size. This is arithmetic, not a measurement.
+- **Limitations.** Smallest networks only.
+- **Next decisive experiment.** The same comparison with runs that cost at least a hundred times more.
+
+### 17. What speaks for or against eventual gains of orders of magnitude? UNSUPPORTED
+
+- **Measurement.** Largest saving a factor 1.53 [1.09, 2.25]. Gains flatten with experience. Even a chooser that always picked the best of the available training schedules at once would save a factor of 2.4 [1.4, 4.2] against the best conventional list.
+- **Meaning.** In this setting the ceiling itself is below ten. Nothing here speaks for orders of magnitude; the setting could not have shown them in real training.
+- **Next decisive experiment.** A setting whose measured ceiling is far above ten.
+
+### 18. What is the most important obstacle? INCONCLUSIVE
+
+- **Measurement.** Gains when one part is replaced by a privileged one: missing building block +0.68 [0.10, 1.12]; three times the evidence +0.34 [0.13, 0.53]; better choice of experiments +0.31 [-0.07, 0.74]; twice the training +0.01 [-0.01, 0.02].
+- **Strongest alternative explanation.** The first number comes from three kinds that were selected because a building block is missing. For ordinary unfamiliar kinds scarce evidence may matter more.
+- **Next decisive experiment.** See section 8.
+
+## 3. The six capabilities
+
+| | Capability | State |
+|---|---|---|
+| A | Learning a world | works on most unfamiliar kinds, fails on hidden, delayed and chance-driven state |
+| B | Learning to investigate | delayed value learned in puzzles; in physical worlds as good as the best fixed rule |
+| C | Learning to learn | practice helps on unfamiliar kinds (supported), fewer experiments not yet shown, gains flatten |
+| D | Inventing representations | real inventions in a minority of worlds, useful where a building block is missing |
+| E | Improving the learner | gains, but no more than search without practice |
+| F | Improving the improver | two of three lines closed a gap by themselves; no advantage over the best improver a person wrote |
+
+## 4. What prevents it: the diagnosis
+
+The confirmation named the missing building block as the largest measured limit. Experiment E11, registered afterwards (`later.py`, `seer.py`, 300 jobs on 11 development kinds), asks why the system's own inventions are worth less than a person's program. It cannot change any verdict above.
+
+| Explanation | Test | Result |
+|---|---|---|
+| The search is too small | four times the candidates | +0.01 [-0.03, 0.03] |
+| Only programs of two inputs are proposed | three inputs | -0.01 [-0.10, 0.05] |
+| Proposals are blind | a recogniser that learns from errors it dreams up which operation is missing | learned well (2.1 bits on kinds left out, 0.0 with exchanged dreams), but no better inventions: +0.02 [-0.06, 0.12] |
+| Too little evidence | experiments chosen to test the system's own suspicions; three times the experiments | evidence for the right program rises from 3.8 to 16.2 (threshold 7.6), adoption from 39 to 80 %, value in the next world unchanged |
+| One world cannot show what is general | carry eight suspicions, let the next world decide, measure in a third | -0.01 [-0.11, 0.10] against one tested invention |
+| **The learner does not notice the surprise** | offer the right program as the only candidate to a learner with fixed noise and to one that estimates its noise | **shown**: with fixed noise it counts for nothing although it explains 40 to 75 log units on both halves of the evidence; on the same 44 worlds it is accepted 13 against 20 times |
+
+With the strongest learner, which estimates its noise, the distance between its own inventions and a person's program is only 0.03 to 0.13 on these kinds. Repairing the invention step alone can therefore not bring much more there. What remains large for every learner is the error during the first four experiments.
+
+Three principles came out of the development and hold in several experiments:
+
+- **Explain first, grow afterwards.** A flexible part that is sized before an explanation is sought swallows what the explanation should say. Reversing the order was worth +0.38 [0.15, 0.71] on development pairs; on the confirmation pairs +0.12 [-0.08, 0.35].
+- **Surprise needs a noise level of one's own.** See the table.
+- **An improver can only learn where something can be won.** On finished learners there was nothing to find; on deliberately damaged ones it learned what a change is worth, and that carried over to learners it had never met (+0.11 [0.02, 0.22] over the same practice with exchanged results).
+
+## 5. Development studies
+
+_Filled in when the open development jobs are finished._
+
+## 6. Cost
+
+_Filled in with the final ledger; see `COSTS.md`._
+
+## 7. What the system found and what Claude built
+
+- **Found by the system** (extracted from the records without selection, `AUTONOMOUS.md`): the programs invented in worlds (delays, latches, running peaks, gates), the libraries of its lives, the training rules, the edits of its own improver, all with the rejected candidates.
+- **Built by Claude:** the learners, the language of programs, the order "explain first", the practice on damaged learners, the starting programs of the improver, the experiments, the diagnosis in section 4. None of this is an achievement of the autonomous learner. `HYPOTHESES.md` keeps the two histories apart.
+- **Known ideas used:** Gaussian processes, learned kernels, program induction with a growing library, recognition models trained on dreamt programs, successive halving, sign-based optimisers. No novelty is claimed for them.
+
+## 8. The next decisive experiment
+
+**Can a learner acquire what the first experiments should be, and what to believe after them?**
+
+- **Why.** The missing building block is now largely an effect of not being surprised, which has a repair. Behind it stands the scarcity of evidence: three times the experiments are worth +0.34 [0.13, 0.53], and at one to four experiments all learners are close together.
+- **Test.** Worlds in which only a small part of the possible experiments shows the mechanism, so that random choice must fail and choice has something to win. The present learner with its fixed rule, with random choice, with a learned policy, and with a privileged planner that knows the truth.
+- **First check.** The privileged planner must beat random choice by at least a factor of three in experiments. If it does not, the worlds are unsuitable, and the test is not run.
+- **Given up if** the learned policy, after practice on other kinds, does not close a quarter of that distance.
+
+## 9. Deviations, defects and negative results
+
+- **Amendment of the freeze.** 19 jobs crashed at the start of the third block, because an architecture used only in the confirmation had never been run with several copies. Fixed before any result of that block existed; no finished record used the module; the draw was kept (`FREEZE_1.json`, `FREEZE.json` key `amendments`, `superseded/amendment_1/`).
+- **Looked at incomplete results.** Claims 13 to 15 were computed once by hand with two of three new learners. Rules were frozen and nothing was changed.
+- **Changed before the freeze.** The arms of claim 7 were replaced by the strongest learner after a rehearsal had shown that an older one was being judged. The margins stayed.
+- **Defects of the first cycle** with evidence and results after correction: `PREVIOUS_EXPERIMENT_AUDIT.md`.
+- **Failures and what was learned from each:** `FAILURE_LEDGER.md`.
+- **Human comparison:** not tested. No human reference number is given.
+
+## 10. Deliverables and reproduction
+
+`DELIVERABLES.md` says for each of the 30 deliverables whether it exists, which records prove it, and what is missing. Traces of real investigations are in `TRACES.md`.
+
+```
+PYTHONPATH=src python experiments/swm3/discovery2/run.py go "A0.*,E*,G.*,C[0-9]*,TRACE.*" 4   # runs whatever is missing
+PYTHONPATH=src python -m swm2.discovery2.audit --full                                          # verdicts, repeated jobs, broken implementations
+PYTHONPATH=src python -m swm2.discovery2.later                                                 # jobs registered after the freeze
+PYTHONPATH=src python -m swm2.discovery2.report                                                # tables, figures, traces, costs
+```
+
+The archive with all records and checkpoints is outside git; `MANIFEST.json` lists every file with size and hash, `CLEAN_CHECKOUT.md` the test of the archive in an empty folder.
