@@ -118,8 +118,8 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
                 json.dump({"made_by": "v1", "seed": s, "domain": dom, "each": 48, "amount": z[0], "rows": z[1], "exam": {a: e(v) for a, v in A.items()}, "guesses": {a: f"{a}{s}{dom}" for a in A}}, open(d / f"priors_{tag}{dom}_{s}.json", "w"))
     for s in V.GROW_SEEDS:
         for dom in V.GUESS_DOMAINS:
-            have = {"given": (2, -0.4), "second": (7, -1.6), "chosen": (5, -1.2), "other": (1, -0.3), "exchanged": (2, -0.4), "true": (9, -2.0)}
-            json.dump({"made_by": "v1", "seed": s, "domain": dom, "rows": 32, "youth": 256, "days": 5, "arms": {a: {
+            have = {"given": (2, -0.4), "second": (7, -1.6), "chosen": (5, -1.2), "other": (1, -0.3), "exchanged": (2, -0.4)}
+            json.dump({"made_by": "v1", "seed": s, "domain": dom, "rows": 32, "youth": 256, "days": 5, "exam_true": [s, dom], "arms": {a: {
                 "evenings": [{"found": np.array([0.95] * (n + int(r.integers(2))) + [0.3] * 12)[:12].reshape(3, 4).tolist()}], "guess": "given" if a == "given" else f"{a}{s}{dom}",
                 "exam": {c: [round(v + 0.05 * r.normal(), 4) for _ in range(24)] for c in V.GROW_EXAM}} for a, (n, v) in have.items()}}, open(d / f"growing_{dom}_{s}.json", "w"))
     for s in V.TRY_SEEDS:
@@ -783,7 +783,7 @@ def test_claims_on_discoveries_by_learned_expectations(runs):
     assert after(copy("chosen", "second"))[kernel] == "UNSUPPORTED"
     r = after(lambda d: d["arms"]["second"]["evenings"].append({"found": [[0.89] * 4] * 3}))  # near misses do not count as found
     assert r[find] == "UNSUPPORTED"
-    assert after(lambda d: d["arms"]["second"].update(guess=d["arms"]["true"]["guess"]), seeds=(1001,), domains=("rings",))[find] == "Contaminated"
+    assert after(lambda d: d["arms"]["second"].update(guess=d["arms"]["chosen"]["guess"]), seeds=(1001,), domains=("rings",))[find] == "Contaminated"
     assert after(lambda d: d.update(rows=128), seeds=(1001,), domains=("rings",))[find] == "Contaminated"
     assert after(lambda d: d["arms"].pop("other"), seeds=(1001,), domains=("rings",))[find] == "Missing"
 

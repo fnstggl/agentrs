@@ -898,7 +898,7 @@ def claim_guess_steps(arms, margin):
 
 
 # ---- learned expectations put to work: discoveries the ancestor cannot make (PREREG_GROW.md). Unit: a seed with four domains, averaged.
-GROW_SEEDS, GROW_ARMS, GROW_EACH = tuple(range(1001, 1007)), ("given", "second", "chosen", "other", "exchanged", "true"), 24
+GROW_SEEDS, GROW_ARMS, GROW_EACH = tuple(range(1001, 1007)), ("given", "second", "chosen", "other", "exchanged"), 24
 GROW_EXAM = tuple(f"level {g} {n}" for g in (1, 2, 3) for n in (32, 64))
 
 
@@ -926,7 +926,7 @@ def claim_grow(kind, rival, margin):
     def f(runs, seeds=GROW_SEEDS):
         X = [[grown(runs, s, d) for d in GUESS_DOMAINS] for s in seeds]
         one_version([x for q in X for x, _ in q], "growing")
-        first = [json.dumps(x["arms"]["true"]["exam"], sort_keys=True) for q in X for x, _ in q]
+        first = [json.dumps(x["exam_true"], sort_keys=True) for q in X for x, _ in q]
         if len(set(first)) != len(first):
             raise Contaminated("one domain under two names")
         i = 0 if kind == "found" else 1
