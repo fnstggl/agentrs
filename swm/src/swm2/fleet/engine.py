@@ -353,6 +353,11 @@ FAMILY = {"short": dict(layers=(1, 2), hidden=(12, 24), T=(16, 24, 32), scale=1.
           "short_new": dict(layers=(1, 2, 3), hidden=(16, 40), T=(24, 48), scale=1.6, mb=32, tanh=0.0, n=(48, 128)),
           "wide": dict(layers=(1, 2, 3), hidden=(8, 32), T=(32, 64), scale=2.0, mb=16, tanh=0.5, n=(32, 256)),
           "wide_new": dict(layers=(2, 3, 4), hidden=(16, 48), T=(48, 96), scale=2.5, mb=16, tanh=0.5, n=(32, 256))}
+# Practice on many kinds of trainings (ledger G21): every call draws one member, the same for all rows. No member is deep, wide, long, badly scaled and noisy at once (condition ``changed`` of
+# the second look), and none is wider than 64 (condition ``other``).
+FAMILY["varied"] = dict(mix=(FAMILY["wide"], dict(layers=(1, 2), hidden=(32, 64), T=(64, 128), scale=1.0, mb=8, tanh=1.0, n=(32, 256)), dict(layers=(3, 4), hidden=(8, 32), T=(32, 64), scale=3.0, mb=32, tanh=0.0, n=(32, 256)),
+                             dict(layers=(2, 3), hidden=(32, 64), T=(96, 128), scale=2.5, mb=4, tanh=0.5, n=(32, 256)), dict(layers=(4, 5), hidden=(16, 32), T=(48, 96), scale=1.5, mb=8, tanh=0.5, n=(32, 256)),
+                             dict(layers=(1, 2), hidden=(8, 16), T=(16, 32), scale=2.0, mb=4, tanh=0.0, n=(32, 256))))
 
 
 class Targets:
@@ -361,6 +366,7 @@ class Targets:
 
     def __init__(self, pool, streams, shape, B=16, family="short", keep=0.25, cfg=None):
         c, r = cfg or FAMILY[family], S.rng("fleet shape", family, *shape)
+        c = c["mix"][int(r.integers(len(c["mix"])))] if "mix" in c else c
         dev, dt = pool.t["X"].device, pool.t["X"].dtype
         self.layers, self.T, self.hmax, self.mb = int(r.choice(c["layers"])), int(r.choice(c["T"])), max(c["hidden"]), c["mb"]
         self.B, self.R, self.G = B, len(streams), B * len(streams)

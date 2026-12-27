@@ -7,6 +7,7 @@ from swm2.fleet import engine as F
 from swm2.fleet import pool as PO
 from swm2.fleet import recurse as RC
 from swm2.investigation import nested as N
+from swm2.investigation import sources as S
 
 DEV = ["cpu"] + (["cuda"] if torch.cuda.is_available() else [])
 f64 = torch.float64
@@ -502,3 +503,20 @@ def test_a_lesson_from_several_recipients_is_the_mean_of_the_single_lessons(monk
         q = RC.Pupils(c, th, [("several", 0), ("several", 1)], RC.World(family="short", B=2, deep=1.0, sub_steps=16, judge_B=2, sub_B=2, along=along, end=end, sub_Q=3, slice=n, guard=guard), pool, 1, sub)
         a, b = q.slope(th, 0, 0)
         assert torch.allclose(a, l, rtol=1e-10) and torch.allclose(b, g, rtol=1e-8, atol=1e-12) and q.spent == spent
+
+
+def test_varied_practice_draws_every_kind_and_changes_no_other_family():
+    """One member per call, the same for all rows, by name; the families without members draw what they always drew."""
+    pool = PO.Pool("practice", "cpu", torch.float64)
+    seen, kinds = set(), F.FAMILY["varied"]["mix"]
+    for i in range(60):
+        t = F.Targets(pool, [("a", i), ("b", i)], ("shape", i), 2, "varied")
+        hit = [j for j, m in enumerate(kinds) if t.mb == m["mb"] and t.layers in m["layers"] and t.T in m["T"] and t.hmax == max(m["hidden"])]
+        assert hit and (t.hid >= min(kinds[hit[0]]["hidden"])).all()
+        seen |= set(hit) if len(hit) == 1 else set()
+    assert seen == set(range(len(kinds)))
+    new = [m for m in kinds if max(m["hidden"]) > 64 or min(m["layers"]) > 3 and max(m["hidden"]) > 32 and m["scale"] > 2]
+    assert not new                                                                           # the conditions of the registered looks stay unpractised
+    t = F.Targets(pool, [("a", 0)], ("shape", 0), 4, "wide")
+    r = S.rng("fleet shape", "wide", "shape", 0)
+    assert (t.layers, t.T) == (int(r.choice((1, 2, 3))), int(r.choice((32, 64))))
