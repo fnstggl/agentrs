@@ -1,0 +1,92 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000011",
+  "previous": "R000010",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "fc182feb70546fa138acfaf8897fc6419da16fdb",
+  "status_sha": "fc182feb70546fa138acfaf8897fc6419da16fdb",
+  "evaluated_code_sha": "527171e5a4dbcf3a3654285faedc71ca4402f05b",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "DEVELOPMENT_TRANSFER_SIGNAL_REPLAY_UNSAFE_RECURSION_UNTESTED",
+  "scope": "Dec 27, nine commits. Status code SHA resolves to r1 only. Static review, independent read-only verifier and public row arithmetic. No execution, private weights or runtime replay. Paths below relative to swm/experiments/swm3/fleet unless specified.",
+  "findings": [
+    {
+      "item": "F32",
+      "severity": "BLOCKS_BLIND_LINEAGE_RUN",
+      "evidence": [
+        "lineages.py:217-228,251-259,271-286,291-312",
+        "swm/tests/swm2/fleet/test_lineages.py:65-105"
+      ],
+      "finding": "F29 residual. Main now gates scoring. Replay checks ownership alone. Interrupt after G1 and request replay 2. The G1 parent exists, so X.generation scores G2 before x['gens'][1] fails. Changed R0, source or parent can also reach scoring. No evidence of actual access.",
+      "task": "Preflight the full generation list against recorded generations. Check roster, source, actual starts, plan, held shard and each checkpoint against its recorded prefix before X.zero or generation.",
+      "falsifier": "Unrecorded G2, swapped G1 parent, changed R0 or missing roster must make zero judge calls. Valid replay must reproduce every field."
+    },
+    {
+      "item": "F33",
+      "severity": "BLOCKS_HEADROOM_CONCLUSION",
+      "evidence": [
+        "swm/results/swm3/fleet/LEDGER.md:84-91",
+        "headroom_edit.py:33-59",
+        "headroom_types.py:50-62",
+        "swm/results/swm3/investigation/PREREG_RECURSION.md:46-52,62,79",
+        "swm/results/swm3/fleet/public/headroom_edit_wide_24_32_numbers.json:1"
+      ],
+      "finding": "Both folds choose AdamW #3 and fixed #23 (zero based). Rebuilt relative gain .002930, nominal interval [-.001464,.007323], 9/16 wins. This cannot bound adaptive editors or evolved vs frozen improvement. Even a hindsight per-recipient minimum of those 24 beats #3 by .008219 and #23 by .005289 on these rows. It uses answers and earns no credit. The registered mix also includes mature recipients.",
+      "task": "Before changing the margin, pilot actual paired G2/G3 contrasts on disjoint development groups with both ages, frozen and practised controls and a known effective edit. Estimate detection power at .005 across schedules. Keep type labels and hindsight outside the policy.",
+      "falsifier": "Cloned editors must yield zero. A planted measurable downstream effect should be recovered. If insensitive, report underpowered. Restrict the current negative to fixed-rule selection."
+    },
+    {
+      "item": "F34",
+      "severity": "BLOCKS_ALL_IN_COST",
+      "evidence": [
+        "lineages.py:160-168,190-192,301-312",
+        "verify_lineages.py:53-76,180-181",
+        "swm/tests/swm2/fleet/test_verify.py:229-239"
+      ],
+      "finding": "F31 residual. Set only replay top-level updates_made to zero. Parent, same and content still match, yet the bill loses all replay work. A second replay also overwrites the first receipt.",
+      "task": "Validate each replay count against updates_start.made or the original generation updates_made. Keep unique attempt receipts, including retries and failures, and sum once per attempt.",
+      "falsifier": "Zero or halve only a replay count and require rejection. Two valid attempts must cost twice one while providing one reproduction."
+    }
+  ],
+  "next": "Keep the blind bank untouched pending F32. No repeated improvement, fixed-quality savings, independent architecture transfer or human/frontier efficiency established.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F32",
+    "R000011/F33",
+    "R000011/F34"
+  ],
+  "review_status": "R000010 blob verified and all 31 dispositions present. F29 main path and F31 candidate charges, padding and practised prefix improved (opponents_line.py:36-49,57-74, verify_lineages.py:64-76,103-112). F28/F29/F31 remain open. F21/F23 still say pre-look. Earlier pending unchanged.",
+  "resolved": [
+    "R000010/F30 scoped source closure. verify_lineages.py:203-220 and swm/tests/swm2/fleet/test_verify.py:242-259 now require six positive lower bounds, qualify by groups and leave uncertain D open. Prior .01 net fixture fails repeated credit. No lineage evidence."
+  ],
+  "checks": [
+    "learn.py:41-58,68, transfer.py:57-93, swm/src/swm2/fleet/engine.py:282-305,482-525,552-564 and recurse.py:78-95,120-145,157-175,183-199 connect paired starts, masked observations, GRU carry, tensor rules, kept checkpoint, query gradients and fresh scoring. J=0. No chosen experimental fork or independent export trace.",
+    "swm/results/swm3/fleet/public/transfer_wide_48_conf.json:1 vs RESULTS.md:87-104. Recomputed all nine shared-problem settings. Combined blind minus observing .020615 [.016201,.025029], 57/64. Searched minus observing -.011309, 9/64. Paired extra observation benefit vs home .015087 [.010699,.019474]. Seed intervals only. First five kinds lack per-kind runner and source. No checkpoint or draw linkage.",
+    "swm/results/swm3/fleet/public/editors_from_networks_wide.json:1 and headroom_edit_wide_24_32.json:1. Young conf mean .84966 vs AdamW .005 at .82275. Written-recipient fixed gain .010785 (10/16). G9 slopes12_wide_16.json:1 and slopes12c_wide_0.json:1 reproduce five reversed mean signs and four restored at step .5. Age 256 path[2][11][0] is NaN. slopes12.py:34-49 uses finite differences, swm/src/swm2/fleet/recurse.py:18-32,125-144 also changes loss feedback. Curvature alone not isolated."
+  ]
+}
