@@ -3,18 +3,21 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-20261227-a",
- "updated_utc": "2026-12-27T06:41:10Z",
- "phase": "nested loop: repairs of R000005 done, preparing a competent first editor; researcher with kept-out readings in development",
+ "updated_utc": "2026-12-27T06:56:21Z",
+ "phase": "MIGRATION: CPU worker finished and stopped; research paused until the A40 session has restored the state",
  "last_review_id": "R000005",
  "last_review_blob": "8a4f53cfb6831728fc793ec69e0d3f97d26a7b63",
- "evaluated_code_sha": "bea4c7478babddd39a6aa572d4d179612ca1287a",
+ "evaluated_code_sha": "7f388db98cdb8b00de1218b3ca1c612931cd8cfb",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
+  "swm/results/swm3/investigation/GPU_HANDOFF.md",
+  "swm/results/swm3/investigation/HANDOFF_RESULTS.json",
+  "swm/results/swm3/investigation/RESEARCH_STATE.md",
+  "swm/results/swm3/investigation/FAILURE_LEDGER.md",
   "swm/results/swm3/investigation/PREREG_RECURSION.md",
   "swm/results/swm3/investigation/PREREG_RESEARCHER.md",
   "swm/results/swm3/investigation/PREREG_INVENTOR.md",
-  "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-  "swm/results/swm3/investigation/RESEARCH_STATE.md"
+  "swm/results/swm3/investigation/UPSTREAM_IMPLEMENTATIONS.md"
  ],
  "acknowledged": [
   {
@@ -48,10 +51,15 @@
    "review_id": "R000001",
    "item": "F3",
    "state": "IN_PROGRESS",
-   "reason": "Engine ready, no learned policy trained yet. No sequential claim is made.",
-   "evidence_path": null,
-   "evidence_sha": null,
-   "earlier": []
+   "reason": "Development, one seed: the learned policy pays for an experiment without immediate value; judged at once it stays in the trap, with returns of other actions it learns nothing. Without the sign it bets instead of peeking: the credit rule prefers what was best in hindsight (ledger V10). To be repaired before seeds and real purchases. No sequential claim is made.",
+   "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
+   "evidence_sha": "2d2ca5f6db01",
+   "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Engine ready, no learned policy trained yet. No sequential claim is made."
+    }
+   ]
   },
   {
    "review_id": "R000001",
@@ -93,9 +101,9 @@
    "review_id": "R000002",
    "item": "F6",
    "state": "IN_PROGRESS",
-   "reason": "Seed 0 now succeeds: loss 0.093 = privileged plan, first action has the immediate value of doing nothing, twins reverse in 100%. Needed: order of events in the view, reading stage with informative histories, episodes that start in late states (all arms alike). Controls (myopic, shuffled, no sign) and more seeds are running; no claim yet.",
+   "reason": "Seed 0, all four arms finished: full 0.093 (privileged 0.093, twins reversed in 100%), myopic 0.707, shuffled 1.383, no sign 1.148 where peeking gives 0.706. The last one is a failure of the rule under uncertainty, ledger V10. Seeds 1 and 2 only after its repair and a registration.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "358346ed1da2",
+   "evidence_sha": "2d2ca5f6db01",
    "earlier": [
     {
      "state": "OPEN",
@@ -108,6 +116,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "First result is negative: trained end to end the policy ends in the myopic action (0.690 = ln 2, no reversal between twins), because the evidence at the end of the path cannot be read yet (forced privileged plan 1.391). Ledger V2. Staged arms with myopic, shuffled and no-sign controls are running."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Seed 0 now succeeds: loss 0.093 = privileged plan, first action has the immediate value of doing nothing, twins reverse in 100%. Needed: order of events in the view, reading stage with informative histories, episodes that start in late states (all arms alike). Controls (myopic, shuffled, no sign) and more seeds are running; no claim yet."
     }
    ]
   },
@@ -115,13 +127,17 @@
    "review_id": "R000002",
    "item": "F7",
    "state": "IN_PROGRESS",
-   "reason": "Preregistered with F9: descendants improve identical copies of fresh R0 of two kinds, editors removed, common unseen targets.",
-   "evidence_path": "swm/results/swm3/investigation/PREREG_RECURSION.md",
-   "evidence_sha": "5b248d73e71a",
+   "reason": "Preregistered with F9, no lineage started. The first editor is not competent yet: apprenticeship protects mature recipients (0.944 to 0.867) but costs its own skill on networks (0.858 to 0.902-1.025). Handed over.",
+   "evidence_path": "swm/results/swm3/investigation/GPU_HANDOFF.md",
+   "evidence_sha": "63a2e49b2965",
    "earlier": [
     {
      "state": "OPEN",
      "reason": "Not started. No recursion claim is made."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Preregistered with F9: descendants improve identical copies of fresh R0 of two kinds, editors removed, common unseen targets."
     }
    ]
   },
@@ -147,9 +163,9 @@
    "review_id": "R000003",
    "item": "F8",
    "state": "IN_PROGRESS",
-   "reason": "The recorded collapse is a regression fixture: 18 proposals, 5 parent copies, 5 duplicates, 8 distinct; copies and duplicates get no credit and no evaluation; abstaining is possible. A new failure-conditioned inventor uses it; its four arms are preregistered on seeds 1-4.",
-   "evidence_path": "swm/tests/swm2/investigation/test_provenance.py",
-   "evidence_sha": "ca09e2cea13a",
+   "reason": "Recorded collapse is a regression fixture; copies and duplicates get no credit and no evaluation. Seed 0 of the failure-conditioned inventor finished; the registered seeds 1-4 with three trained control arms and random programs are the first job of the new worker.",
+   "evidence_path": "swm/results/swm3/investigation/GPU_HANDOFF.md",
+   "evidence_sha": "63a2e49b2965",
    "earlier": [
     {
      "state": "OPEN",
@@ -158,6 +174,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Parameter edits: digest of the applied artifact, an unchanged descendant blocks credit in the verifier, repeated identical editors are asserted to coincide. Structural proposals with canonical form, deduplication before training, abstention and the v1 lineage fixture come with the inventor stage."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "The recorded collapse is a regression fixture: 18 proposals, 5 parent copies, 5 duplicates, 8 distinct; copies and duplicates get no credit and no evaluation; abstaining is possible. A new failure-conditioned inventor uses it; its four arms are preregistered on seeds 1-4."
     }
    ]
   },
@@ -165,13 +185,17 @@
    "review_id": "R000003",
    "item": "F9",
    "state": "IN_PROGRESS",
-   "reason": "Implemented and preregistered: live editor against frozen I0 on identical recipients, renamed copy as falsifier, unchanged recipient, ordinary practice, fixed search, random proposals, memory swapped both ways; three generations, six lineages. Development runs now, confirmatory lineages next.",
-   "evidence_path": "swm/results/swm3/investigation/PREREG_RECURSION.md",
-   "evidence_sha": "5b248d73e71a",
+   "reason": "Implemented and preregistered with the frozen, renamed, unchanged, ordinary, search and random arms and both memory strata. Lineages 0-5 not started, blocked by the preparation of the first editor. Handed over.",
+   "evidence_path": "swm/results/swm3/investigation/GPU_HANDOFF.md",
+   "evidence_sha": "63a2e49b2965",
    "earlier": [
     {
      "state": "OPEN",
      "reason": "Accepted. One editor swap (live editor against a frozen copy of the first, identical recipients, equal budgets) is scheduled directly after the first learned fork on real data, before further domains."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Implemented and preregistered: live editor against frozen I0 on identical recipients, renamed copy as falsifier, unchanged recipient, ordinary practice, fixed search, random proposals, memory swapped both ways; three generations, six lineages. Development runs now, confirmatory lineages next."
     }
    ]
   },
@@ -249,21 +273,26 @@
    "review_id": "R000005",
    "item": "F16",
    "state": "ADDRESSED",
-   "reason": "One function gives every arm T+16 steps in practice and when judged; a test counts calls for T=16/24/32 and 0, 1, 2 trials. Affected arms were stopped and are developmental; the next test uses fresh seeds and targets. Cost-to-quality table still missing. Awaiting independent check.",
+   "reason": "One function gives every arm T+16 steps in practice and when judged; a test counts calls. Affected runs retired. Version two of the researcher was then compared with a fixed rule that also has early stopping: 0.872 against 0.869, no advantage, not registered (ledger V8). Cost-to-quality table still missing. Awaiting independent check.",
    "evidence_path": "swm/tests/swm2/investigation/test_nested.py",
    "evidence_sha": "8444e2ead772",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Confirmed. Practice of the arm without trials is 16 steps shorter per target. The running arms (seeds 1-2) were stopped and are developmental; common totals and call counts are being added, fresh seeds will be used."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "One function gives every arm T+16 steps in practice and when judged; a test counts calls for T=16/24/32 and 0, 1, 2 trials. Affected arms were stopped and are developmental; the next test uses fresh seeds and targets. Cost-to-quality table still missing. Awaiting independent check."
     }
    ]
   }
  ],
  "compute": {
   "cpu_cores": 4,
-  "usd": 0
+  "usd": 0,
+  "next": "owner's A40 48 GB, not used yet"
  },
- "blocker": null,
- "next_test": "twins controls; inventor seeds 1-4 with four arms; researcher version two on fresh seeds; recursion lineages 0-5 after the first editor is shown to be competent"
+ "blocker": "migration to the owner's A40 machine; the new session becomes the only worker and changes run_id",
+ "next_test": "after restoration: registered inventor seeds 1-4; preparation of the first editor on lineages 100-102; repair of the credit rule (V10); headroom on more varied targets"
 }
