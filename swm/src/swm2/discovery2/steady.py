@@ -24,7 +24,7 @@ import numpy as np
 from . import grown
 from . import labs as L
 from . import lives as V
-from .ceiling import believe
+from .ceiling import believe, sequence
 from .rec import art, rng
 
 KS, PARTS, BACK, RUNS, LATER = (2, 3, 4, 6, 8, 12), 5, 2, 12, 12
@@ -191,14 +191,16 @@ def answers(P, kinds, e, S, inner, trusts):
     return out
 
 
-def exam(family, net, split="dev", n=8, first=7000, how="after", tag="base", trusts=None, ks=KS, parts=PARTS, share=0.7):
+def exam(family, net, split="dev", n=8, first=7000, how="after", tag="base", trusts=None, ks=KS, parts=PARTS, share=0.7, rule="random"):
+    """rule: how the experiments are chosen, "random" or "doubt" (where the present explanations disagree most, first one random; ``ceiling.sequence``)."""
     T = {k: Trust(v) for k, v in (trusts or {}).items()}
     rows = []
     with grown.inside(how) if how else contextlib.nullcontext():
         for i in L.usable(split, family, n, first=first, limit=400)[0]:
             w, j, _ = L.cached(split, family, i)
             lab, r = L.Lab(w, 1e9), rng("steady exam", 0, *w.key)
-            obs, old, x, lost = [lab.run(L.sample_action(lab.spec, r)) for _ in range(max(ks))], {}, {}, {}
+            acts = [L.sample_action(lab.spec, r) for _ in range(max(ks))] if rule == "random" else sequence(rule, w, None, net, tag, 0, max(ks), 16, max(ks))[0]
+            obs, old, x, lost = [lab.run(a) for a in acts], {}, {}, {}
             for k in ks:
                 P, kinds, e, inner = pool(net, tag, lab.spec, obs, k, (j.y0, j.U, w.T_long), (family, i), old, parts, share)
                 A = answers(P, kinds, e, signs(P, kinds, e, k, obs), inner, T)
@@ -209,4 +211,4 @@ def exam(family, net, split="dev", n=8, first=7000, how="after", tag="base", tru
                 x.setdefault("best belief (knows the truth)", []).append(round(float(np.log((E ** 2).mean(1).min() + 0.01)), 4))
                 x.setdefault("best belief per question (knows the truth)", []).append(round(float(np.log((E.min(0) ** 2).mean() + 0.01)), 4))
             rows.append({"family": family, "world": i, "x": x, "questions worse than a constant": lost})
-    return {"family": family, "ks": list(ks), "how": how or "fixed noise", "net": net, "parts": parts, "share": share, "rows": rows}
+    return {"family": family, "ks": list(ks), "how": how or "fixed noise", "net": net, "parts": parts, "share": share, "rule": rule, "rows": rows}

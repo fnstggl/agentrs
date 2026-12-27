@@ -1,0 +1,37 @@
+{
+ "modules": {
+  "ceiling": "a2e9c82587650219f1e5baf81f622e92bf4c4955d25f596a85cc6350d66e1a8b",
+  "engines": "03d9c3cf68b344f5c929a3d792f016dd4d495a071e3383f1843bac7b3604df4d",
+  "extras": "e65603e8fcad09595d321c5dcd0a53bb2bc33f5299ede20b18a32a9ef46bad98",
+  "families": "d22c24d3d0ab83562ae46e88919a3c3ff70c35ec3c837fdc53693512eb3732c0",
+  "graph": "c41c81ef66bcdbc948275933cae122ee25e369b8026572d4a2b8ad0f359ddec7",
+  "grown": "96d3b601e080a33ce4442bcf17183682882b4894be88019c4d5d8c2d0922b83d",
+  "hybrid": "bc96d2fcf196228d5ecae2f3cbda3337b6c65096dabafc5cfe1cae4e1aa39a05",
+  "kernel": "31eb6d4ec7277b385e12ba19b271e744131626bf58b89d05ff0e9326ad416c49",
+  "labs": "0fc3860fdae615636782bad01d61eb20db6165650a4fbc876e03548631db371c",
+  "lives": "703e75f1aae78cfec99c827c001edcde0d338d191546f894ffb817d4a7949c45",
+  "scholar": "38982ab9025ed5fb05be32b1ce60f405e5caa70d723291197e9ab66ba86becb5",
+  "second": "6260e382c4d7bb8aa50e02339a3a54ff1cc5db71a1d717584f2931a13f3826e8",
+  "seer": "e9cd673f7416687f159b6c39d3bf1f730bdac631c8c100463db81bba2463360f",
+  "steady": "ea984030104d888ca4b235a18a5b253766c1bc062972b31fad344f420e60da92"
+ },
+ "rules": {
+  "S1": "Trust learned from own experiments makes beliefs better: mean error over 4, 6, 8 and 12 random experiments, trust 'cut' (three trainings) against the present belief. SUPPORTED if the interval lies above 0 and the interval against the same training with exchanged signs lies above 0. UNSUPPORTED if the upper end against the present belief is below 0.05. Otherwise INCONCLUSIVE.",
+  "S2": "The learned trust is better than the median of the beliefs (known technique), same measure. SUPPORTED if the interval lies above 0, UNSUPPORTED if its upper end is below 0.03.",
+  "S3": "Experiments made where the present explanations disagree most are better than random ones: present belief, mean over 2 to 12 experiments. SUPPORTED if the interval lies above 0, UNSUPPORTED if its upper end is below 0.05.",
+  "S4": "Both together against the present belief from random experiments, mean over 2 to 12 experiments. SUPPORTED if the interval lies above 0.1, UNSUPPORTED if its upper end is below 0.1.",
+  "S5": "Repetition of conclusion 9 on new kinds: practised against unpractised learner, random experiments, mean over 2 to 12. SUPPORTED if the interval lies above 0.1 and at least 80 % of the kinds are better, UNSUPPORTED if its upper end is below 0.1."
+ },
+ "seal": "53c7fd48603a3863",
+ "weights": {
+  "P_E4.gp_raw.pkl": "9e0c2781a4fe8ad35e69d4aa0ba684cdf5b72c0e44f7f75c0a6476701dba34c7",
+  "P_E4.kernel.s0.pkl": "67f2f33d4832b33744ded2fac4971980798cb39e0390e8e476744477ccf5f6ce",
+  "T_E13.cut.s0.pkl": "69ebd6157fedda85260524a0afb379bfb145904c75c14d82c71e160619073bb0",
+  "T_E13.cut.s1.pkl": "ed5d43b81b7c72533e08a58a4779d15620efac8db51e51cb3cbedca3aa276570",
+  "T_E13.cut.s2.pkl": "09f66c8fbed5e2ea18b691d1c6c68f58c323e9af302a15092ac91f2985312c2d",
+  "T_E13.exchanged.s0.pkl": "69bd364830dd9702db348f19d2500d2a7d6adf6a6c4e92844c0da6755e483f2a",
+  "T_E13.exchanged.s1.pkl": "14c457211e09c1062500766206a315a75982e83b8de196e00ed12b077166ae90",
+  "T_E13.exchanged.s2.pkl": "121ce0141da583f1f11b2b3a05b32cbb1039b1ad3054dd835e89943db79354ec"
+ },
+ "worlds per kind": 8
+}

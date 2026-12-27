@@ -6,6 +6,7 @@ E11  Why does invention from one surprise fail so often, and does learned recogn
 
 E12  Is there anything to win by choosing experiments? (``ceiling``)
 E13  Beliefs that do not get worse with more evidence (``steady``)
+E14  Second confirmation, on kinds written after everything above was fixed (``second``)
 
 python -m swm2.discovery2.later       writes LATER_CONTRACT.json (exact jobs, sealed) and checks all records of these experiments
 """
@@ -79,6 +80,9 @@ def define(add):
     for sp, f in [*DEV, *(("dev", f) for f in ("old_nlperm", "old_store", "old_power"))]:
         for n, kw, tr in (("main", dict(net=NET), T), ("half", dict(net=NET, share=0.5, parts=9), {}), ("fixed", dict(net=OLD, how=None), {}), ("raw", dict(net="E4.gp_raw"), {})):
             add(f"E13.exam.{n}.{f}", "steady.exam", (*M, "ceiling", "steady"), dict(family=f, split=sp, trusts=tr, **kw), needs=(*(f"E13.fit.{q}" for q in tr), "E4.train.kernel.s0"), reads=(f"P_{kw['net']}.pkl", *tr.values()), experiment="E13", prio=3, mem=1, split="dev")
+
+    from . import second
+    second.define(add, M)                                                                    # E14, only after its draw
 
 
 def main():
