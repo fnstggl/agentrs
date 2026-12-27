@@ -30,8 +30,9 @@ FILES = ("confirm3.py", "confirm2.py", "confirm.py", "learn.py", "why.py")
 WHO = {"writes, sees": (True, 47), "writes, never saw any": (False, 47), "12 numbers, sees": (True, 12)}                  # sight, numbers written per tensor
 ONE = "one factor, never saw any"
 ARMS = (*WHO, ONE, "searched rule")
+TUNER, NEAR = "48_writeblind", "59c2efb4b76b4a1c"                                                    # who picks the constant factors, and on which problems
 FACTORS, TUNERS, TUNE = (0.06, 0.1, 0.18, 0.3, 0.55, 1.0, 1.8, 3.0), 16, 32         # factors tried, researchers (seeds 0-15) and problems per setting (pool ``near``) that pick one
-BATCH, CHALLENGE = 4, 4                                                                      # units judged at a time; batches that are done again
+BATCH, CHALLENGE = 8, 2                                                                      # units judged at a time; batches that are done again
 UPDATES = UNITS * (EACH // 6) * (len(ARMS) + len(GRID)) * sum(t + 16 for x in SETS.values() for _, t in x)
 # the claims, in fixed order: (condition, whose loss, minus whose). Five chances, so every interval of a claim covers 99%
 CLAIMS = {"home: writing against 12 numbers": ("home", "12 numbers, sees", "writes, sees"), "home: writing against the searched rule": ("home", "searched rule", "writes, sees"),
@@ -51,7 +52,9 @@ def picks(t):
     w = t.get("who") or {}
     need((w.get("sees"), w.get("write")) == WHO["writes, never saw any"] and all(w.get(k) == v for k, v in V.RECIPE.items()) and w.get("seeds") == list(range(64)), "factors were not picked on the sightless development researchers that write, seeds 0 to 63 in order")
     need(len(w.get("rows") or ()) == 64 == len(set(w["rows"])) and w.get("checkpoint") and t.get("engine") and t.get("family") == "wide", "the researchers behind the factors are not bound")
-    need(t["pool"][0] == "near" and t["pool"][1] and t["each"] == TUNE and t["factors"] == list(FACTORS) and t["conditions"] == plain(CONDITIONS) and t["sets"] == plain(SETS), "factors picked on other problems, settings or candidates")
+    need(w["tag"] == TUNER and t.get("code") and set(t["code"]) == set(FILES), "factors picked by other researchers, or by unknown code")
+    recognised(t.get("known") or {"again": [], "stored": []})
+    need(t["pool"] == ["near", NEAR] and t["each"] == TUNE and t["factors"] == list(FACTORS) and t["conditions"] == plain(CONDITIONS) and t["sets"] == plain(SETS), "factors picked on other problems, settings or candidates")
     need(set(t["loss"]) == set(CONDITIONS), "a condition without a factor")
     out = {}
     for c in CONDITIONS:
@@ -89,7 +92,7 @@ def attributed(d, m, L):
                 need(x["units"] == list(range(i * BATCH, (i + 1) * BATCH)) and x["arm"] == a and x["condition"] == c, f"{c}, {a}: a batch of something else")
                 need(x["weights"] == (w["rows"][i * BATCH:(i + 1) * BATCH] if w else [m["fixed"][a]] * BATCH), f"{c}, {a}: other weights than this arm has")
                 need(x["sees"] == (w["sees"] if w else False) and x["factor"] == (m["factors"][c] if a == ONE else 1.0), f"{c}, {a}: other sight or factor than this arm has")
-                need(len(x["draws"]) == 6 and x["losses"] == lost(L[c][a][i * BATCH:(i + 1) * BATCH]), f"{c}, {a}: the losses are not those that were scored for this arm")
+                need(len(x["draws"]) == 6 and x["rules"] and x["losses"] == lost(L[c][a][i * BATCH:(i + 1) * BATCH]), f"{c}, {a}: the losses are not those that were scored for this arm")
         draws = {a: [y for x in b for y in x["draws"]] for a, b in d["bound"][c].items()}
         need(len({json.dumps(x) for x in draws.values()}) == 1 and len(set(draws[ONE])) == 6 * n, f"{c}: arms of a condition were judged on different problems, start weights or minibatches, or draws are missing")
         rules = {a: tuple(x["rules"] for x in b) for a, b in d["bound"][c].items() if a != ONE or m["factors"][c] != 1.0}
@@ -99,6 +102,7 @@ def attributed(d, m, L):
 
 def replayed(d, r):
     """The batches that the record itself asks for came out again, number by number, in another process."""
+    need(r["updates"] == UPDATES * CHALLENGE * BATCH // UNITS, "another number of updates than the replayed batches need")
     need(r.get("record") == sealed(d["bound"]) and r["batches"] == challenge(d) and r["process"] != d["process"] and r["engine"] == d["judged by"]["engine"], "no replay of this record, or of other batches than it asks for")
     need(r["bound"] == {c: {a: [b[i] for i in r["batches"]] for a, b in x.items()} for c, x in d["bound"].items()}, "the replay came out differently")
 
@@ -115,7 +119,8 @@ def check_manifest(m):
     need(k.get("kind") == BANK and k.get("units") == UNITS and k.get("each") == EACH and all(k.get(x) for x in ("digest", "plan", "origins", "tables and kinds")), "bank missing or not the registered one")
     f = m.get("factors") or {}
     need(f == picks(m.get("tuning") or {}), "other constant factors than the numbers behind them pick")
-    need(m["tuning"]["who"]["tag"] not in {x["tag"] for x in parts}, "factors picked on the registered researchers")
+    need(TUNER not in {x["tag"] for x in parts}, "factors picked on the registered researchers")
+    need(m["tuning"]["engine"] == m["engine"] and m["tuning"]["code"] == m["files"], "factors picked under other code than the look")
     need(all(len(x["rows"]) == UNITS == len(set(x["rows"])) for x in parts) and set(m.get("fixed") or {}) == {"searched rule", *(f"grid {x}" for x in GRID)}, "weights or fixed rules are not bound one by one")
     need(set(m.get("files") or {}) == set(FILES) and m.get("engine"), "code not bound")
     need(m["conditions"] == plain(CONDITIONS) and m["sets"] == plain(SETS) and m["arms"] == list(ARMS) and m["grid"] == list(GRID) and m["claims"] == plain(CLAIMS), "other conditions, arms, step sizes or claims than registered")
@@ -161,14 +166,36 @@ def report(d, m, again):
 
 
 def part(tag, fam, sees):
+    """One arm's researchers. Weights and record must be of the same, last step, and of the same researchers in the same order (R000017/F50)."""
+    from learn import mark
     from swm2.fleet import records as RD
-    j, w = json.load(open(f"{RD.RUNS}/learn_{fam}_{tag}.json")), RD.load(f"learn_{fam}_{tag}")["P"]
-    return dict(V.part(tag, fam, sees), write=int(j.get("write", 12)), rows=[mark(x) for x in w])
+    j, w = json.load(open(f"{RD.RUNS}/learn_{fam}_{tag}.json")), RD.load(f"learn_{fam}_{tag}")
+    rows = [mark(x) for x in w["P"]]
+    need(w["a"] == j["planned"] == int(max(j["curve"], key=int)), f"{tag}: weights of step {w['a']}, planned {j['planned']}")
+    if "weights" in j:
+        need(j["weights"] == {"step": w["a"], "rows": rows}, f"{tag}: weights and record are not of the same researchers")
+    else:
+        need(tag == TUNER, f"{tag}: the record does not say which weights it speaks of")
+    return dict(V.part(tag, fam, sees), write=int(j.get("write", 12)), rows=rows)
 
 
-def mark(x):
-    """Digest of one researcher's weights, or of one fixed rule."""
-    return hashlib.sha256(x.detach().cpu().contiguous().numpy().astype(np.float32).tobytes()).hexdigest()[:16]
+def known(tag, fam):
+    """For researchers whose record is older than its digest of weights: their development losses, judged again, against those in the record: {again, stored} [researchers, 2 pools x 4 settings]."""
+    from learn import judge_rows
+    from swm2.fleet import engine as F, pool as PO, records as RD
+    j, P = json.load(open(f"{RD.RUNS}/learn_{fam}_{tag}.json")), RD.load(f"learn_{fam}_{tag}")["P"].cuda()
+    c, pools = F.Controller(j["width"], write=j["write"] > 12), {k: PO.Pool(k) for k in ("near", "develop")}
+    need(all(pools[k].digest == j["pools"][k] for k in pools), "other development problems than in the record")
+    flat = lambda d: np.concatenate([np.asarray(d[k], float).reshape(len(P), -1) for k in pools], 1).round(5).tolist()
+    return {"again": flat(judge_rows(c, P, F.sight([r[0] for r in j["rows"]], c.nf, "cuda"), pools, fam)), "stored": flat(j["curve"][str(j["planned"])]["last"])}
+
+
+def recognised(k):
+    """Every researcher repeats its own stored losses (within 0.002, another version of the engine wrote them) and is closest to itself among all."""
+    a, b = np.asarray(k["again"], float), np.asarray(k["stored"], float)
+    need(a.shape == b.shape == (64, 8) and np.isfinite(a).all(), "development losses missing")
+    d = np.abs(a[:, None] - b[None]).max(2)
+    need(d.diagonal().max() < 0.002 and (d.argmin(1) == np.arange(64)).all(), "the weights are not those of the record, or in another order")
 
 
 def constant(m):
@@ -184,7 +211,10 @@ def tune(fam, tag):
     from swm2.fleet import engine as F, pool as PO, records as RD, recurse as RC
     from why import rate
     who, near = part(tag, fam, False), PO.Pool("near")
-    need(who["write"] == 47 and who["seeds"] == list(range(64)), "not the sightless development researchers that write")
+    need(who["write"] == 47 and who["seeds"] == list(range(64)) and near.digest == NEAR, "not the sightless development researchers that write, or other problems")
+    old = known(tag, fam)
+    recognised(old)
+    print("every researcher recognised by its stored losses, largest difference", np.abs(np.subtract(old["again"], old["stored"])).max(), flush=True)
     c, P, loss = F.Controller(who["width"], write=True), RD.load(f"learn_{fam}_{tag}")["P"][:TUNERS].cuda(), {}
     F.FAMILY.update({f"confirm3 {k}": v for k, v in CONDITIONS.items()})
     for k in CONDITIONS:
@@ -192,9 +222,9 @@ def tune(fam, tag):
         for f in FACTORS:
             with rate(f):
                 loss[k].append(np.concatenate([RC.evaluate(c.bind(x, F.sight([False] * len(x), c.nf, "cuda")), near, ["common"] * len(x), f"confirm3 {k}", B=TUNE, name="confirm3 tune", raw=True, grid=SETS[k])[0].flatten(1).mean(1).cpu().numpy()
-                                               for x in P.split(BATCH)]).round(6).tolist())
+                                               for x in P.split(TUNERS)]).round(6).tolist())
         print(k, dict(zip(FACTORS, np.mean(loss[k], 1).round(4).tolist())), flush=True)
-    out = plain(dict(family=fam, who=who, pool=["near", near.digest], each=TUNE, factors=FACTORS, conditions=CONDITIONS, sets=SETS, loss=loss, engine=RD.SOURCE))
+    out = plain(dict(family=fam, who=who, pool=["near", near.digest], each=TUNE, factors=FACTORS, conditions=CONDITIONS, sets=SETS, loss=loss, engine=RD.SOURCE, code=code(), known=old))
     print(picks(out))
     RD.save(f"confirm3_factors_{fam}", dict(tuning=out, updates=F.MADE[0]))
 
@@ -208,6 +238,7 @@ def freeze(name, fam, *tags):
     need(t["who"] == plain(part(t["who"]["tag"], fam, False)), "the researchers behind the factors are not those on disk")
     m = plain(dict(name=name, family=fam, who={k: part(t_, fam, WHO[k][0]) for k, t_ in zip(WHO, tags)}, weights="last", bank=BK.Bank(BANK, "cpu").about, units=UNITS, each=EACH, arms=ARMS, grid=GRID, conditions=CONDITIONS, sets=SETS, claims=CLAIMS,
                    tuning=t, factors=picks(t), rules={"tuned AdamW": R.inverse(lr=o["adamw"], wd=1e-4).tolist(), "searched rule": list(o["universal"])}, tries=o["tries"], margin=MARGIN, engine=RD.SOURCE, files=code(), rows="only judging rows that are new"))
+    from learn import mark
     m["fixed"] = {k: mark(x) for k, x in constant(m).items()}
     check_manifest(m)
     json.dump(m, open(p, "w"), indent=1)
@@ -249,14 +280,15 @@ class Look:
 
     def __call__(self, cond, arm, i):
         """Batch ``i`` -> (losses, problems, what it is bound to)."""
+        from learn import mark
         from swm2.fleet import engine as F, recurse as RC
         from why import rate
         (sees, W, who), u, factor, log, said = self.arms[arm], list(range(i * BATCH, (i + 1) * BATCH)), self.m["factors"][cond] if arm == ONE else 1.0, [], hashlib.sha256()
         w, usual = W[u], F.Targets
         F.Targets = tracing(F, log)
         try:
-            with rate(factor), heard(F, said):
-                l, ids = RC.evaluate(who(w), self.P, [("confirm3", x) for x in u], f"confirm3 {cond}", B=EACH // len(SETS[cond]), name="confirm3", raw=True, grid=SETS[cond])
+            with rate(factor), heard(F, said) as listen:
+                l, ids = RC.evaluate(listen(who(w)), self.P, [("confirm3", x) for x in u], f"confirm3 {cond}", B=EACH // len(SETS[cond]), name="confirm3", raw=True, grid=SETS[cond])
         finally:
             F.Targets = usual
         l = np.round(l.reshape(BATCH, -1).cpu().numpy().astype(float), 5)
@@ -266,18 +298,55 @@ class Look:
 
 @contextlib.contextmanager
 def heard(F, said):
-    """Every rule that is applied inside goes into the digest: what was written, and the step size that came out of it."""
-    usual = F.decode
+    """Everything that is applied inside goes into the digest (R000017/F51): all numbers a researcher writes (12 or 47), as they leave it; the decoded step sizes; for every step what the written
+    function adds and how far every network moves, after warm-up, cooling and scaling, each as one projection on a fixed random vector; and which kept state every network ended with."""
+    import torch
+    usual, moved, sums = {k: getattr(F, k) for k in ("decode", "step", "apply_written", "research")}, [], {}
+    put = lambda x: said.update(x.detach().cpu().contiguous().numpy().tobytes())
+
+    def on(x):
+        """[networks]: projection of [networks, N]."""
+        n = x.shape[1]
+        if n not in sums:
+            sums[n] = torch.randn(n, generator=torch.Generator().manual_seed(n), dtype=torch.float64).to(x.device)
+        return x.to(torch.float64) @ sums[n]
 
     def decode(z, lay, T):
-        c = usual(z, lay, T)
-        said.update(z.detach().cpu().contiguous().numpy().tobytes() + c["lr"].detach().cpu().contiguous().numpy().tobytes())
+        c = usual["decode"](z, lay, T)
+        put(c["lr"])
         return c
-    F.decode = decode
+
+    def step(c, lay, P, *a, **k):
+        r = usual["step"](c, lay, P, *a, **k)
+        moved.append(on(r[0] - P))
+        return r
+
+    def apply_written(*a):
+        o, s = usual["apply_written"](*a)
+        moved.append(on(o))
+        return o, s
+
+    def research(who, tr, J=0, graph=True, fresh=1, seen=None, record=False):
+        o, rec = usual["research"](who, tr, J, graph, fresh, seen, True)
+        put(torch.stack(moved))
+        put(rec["chosen"])
+        moved.clear()
+        return (o, rec) if record else o
+
+    def listen(who):
+        def f(x, h=None):
+            z, h = who(x, h)
+            put(z)
+            return z, h
+        f.early = who.early
+        return f
+    for k, f in dict(decode=decode, step=step, apply_written=apply_written, research=research).items():
+        setattr(F, k, f)
     try:
-        yield
+        yield listen
     finally:
-        F.decode = usual
+        for k, f in usual.items():
+            setattr(F, k, f)
 
 
 def run(name):

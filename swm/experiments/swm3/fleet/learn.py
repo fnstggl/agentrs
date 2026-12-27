@@ -6,6 +6,7 @@ python learn.py WIDTH FAMILY STEPS [NAME LIMIT PUSH [write] [blind] [seedsFIRST]
 With a NAME: only observing rows, 32 seeds per step size, step size with warm-up and linear decay, running mean of the weights judged as well; LIMIT and PUSH of the guarded
 learning signal (engine.Guard), LIMIT 0 = plain gradient. ``write``: the researcher also writes an update function with a memory (engine.EXT numbers per tensor);
 ``blind``: nobody observes anything but the schedule."""
+import hashlib
 import itertools
 import json
 import sys
@@ -28,6 +29,11 @@ def judge_rows(c, th, sees, pools, family, n=16):
     """The same numbers for many rows, a few at a time."""
     d = [judge(c.bind(th[i:i + n], sees[i:i + n]), len(th[i:i + n]), pools, family) for i in range(0, len(th), n)]
     return {k: sum((x[k] for x in d), []) for k in pools}
+
+
+def mark(x):
+    """Digest of one researcher's weights, or of one fixed rule."""
+    return hashlib.sha256(x.detach().cpu().contiguous().numpy().astype(np.float32).tobytes()).hexdigest()[:16]
 
 
 if __name__ == "__main__":
@@ -54,8 +60,9 @@ if __name__ == "__main__":
             out[s["a"]] = {k: judge_rows(c, x, sees, pools, family) for k, x in (("last", s["P"]), ("mean", mean["P"]))}
             m = {k: {p: np.array(v).mean(1).reshape(len(LR), SEEDS) for p, v in d.items()} for k, d in out[s["a"]].items()}
             print(tag, s["a"], json.dumps({k: {p: {"median": np.median(v, 1).round(4).tolist(), "worst": v.max(1).round(3).tolist()} for p, v in d.items()} for k, d in m.items()}), round(time.time() - t0), "s", flush=True)
-            RD.save(tag, dict(width=width, params=c.layout.N, family=family, rows=rows, guard=guard, write=c.out, curve=out, planned=T, wall_s=round(time.time() - t0), target_steps=q.targets, pools={k: p.digest for k, p in pools.items()}))
-            RD.keep(tag, dict({k: v for k, v in s.items() if k != "rules"}, mean=mean["P"]))
+            RD.keep(tag, dict({k: v for k, v in s.items() if k != "rules"}, mean=mean["P"]))     # weights first: a record never speaks of weights that are not there (R000017/F50)
+            RD.save(tag, dict(width=width, params=c.layout.N, family=family, rows=rows, guard=guard, write=c.out, curve=out, planned=T, wall_s=round(time.time() - t0), target_steps=q.targets, pools={k: p.digest for k, p in pools.items()},
+                              weights={"step": s["a"], "rows": [mark(x) for x in s["P"]]}))
         elif s["a"] in MARKS:
             out[s["a"]] = judge(c.bind(s["P"], sees), len(rows), pools, family)
             m = {k: np.array(v).mean(1).reshape(2, len(LR), SEEDS).mean(2).round(4).tolist() for k, v in out[s["a"]].items()}

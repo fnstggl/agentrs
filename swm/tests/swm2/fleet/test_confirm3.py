@@ -21,6 +21,10 @@ def rules(monkeypatch):
     monkeypatch.setattr(W.V, "RULES", W.sealed(RULES))
 
 
+_k = np.random.default_rng(5).uniform(0.75, 0.9, (64, 8)).round(5)
+KNOWN = {"again": (_k + 0.0004).round(5).tolist(), "stored": _k.tolist()}
+
+
 def made(form, seeing, failed=0, seed=0, tuned=0.0, blown=0.0):
     """``form``: {condition: what writing is worth}; ``seeing``: the same for seeing; ``failed``: units whose writing researcher does not work at all;
     ``tuned``: what one factor gives the sightless one in the changed condition; ``blown``: share of problems whose training blows up unless it was seen, and nothing else is won by seeing."""
@@ -28,7 +32,7 @@ def made(form, seeing, failed=0, seed=0, tuned=0.0, blown=0.0):
     ids, org = np.random.default_rng(1).permutation(U * E + 500)[:U * E].reshape(U, E), np.arange(U * E).reshape(U, E) % 22
     who = {k: dict(tag=f"t{i}", **W.V.RECIPE, seeds=list(W.SEEDS), sees=s, write=w, made_by="x", target_steps=5, checkpoint=f"c{i}", rows=[f"{i}w{u}" for u in range(U)]) for i, (k, (s, w)) in enumerate(W.WHO.items())}
     best = dict(home=5, changed=3, other=4)                                                  # places of the factors 1.0, 0.3, 0.55
-    t = dict(family="wide", who=dict(tag="dev", **W.V.RECIPE, seeds=list(range(64)), sees=False, write=47, checkpoint="d", rows=[f"d{u}" for u in range(64)], made_by="x", target_steps=5), pool=["near", "p"], each=W.TUNE,
+    t = dict(family="wide", who=dict(tag=W.TUNER, **W.V.RECIPE, seeds=list(range(64)), sees=False, write=47, checkpoint="d", rows=[f"d{u}" for u in range(64)], made_by="x", target_steps=5), pool=["near", W.NEAR], each=W.TUNE, code=dict.fromkeys(W.FILES, "f"), known=KNOWN,
              factors=W.FACTORS, conditions=W.CONDITIONS, sets=W.SETS, engine="e", loss={c: [[0.9 + 0.01 * abs(i - best[c]) + 0.001 * j for j in range(W.TUNERS)] for i in range(len(W.FACTORS))] for c in W.CONDITIONS})
     bank = {"kind": W.BANK, "digest": "d", "plan": W.same(ids), "origins": W.same(org), "tables and kinds": 22, "units": U, "each": E}
     m = W.plain(dict(rules=RULES, bank=bank, files=dict.fromkeys(W.FILES, "f"), engine="e", who=who, arms=W.ARMS, grid=W.GRID, conditions=W.CONDITIONS, sets=W.SETS, claims=W.CLAIMS, tuning=t, factors=W.picks(W.plain(t)), fixed={k: "rule " + k for k in ("searched rule", *(f"grid {x}" for x in W.GRID))}))
@@ -50,14 +54,14 @@ def made(form, seeing, failed=0, seed=0, tuned=0.0, blown=0.0):
 
 def scored(m, c, k, x):
     """What the look writes down for every batch of an arm."""
-    w = m["who"].get(k if k != O else B)
-    e = [dict(condition=c, arm=k, units=list(range(i, i + 4)), weights=w["rows"][i:i + 4] if w else [m["fixed"][k]] * 4, sees=w["sees"] if w else False, factor=m["factors"][c] if k == O else 1.0,
-              draws=[f"{c}{i}{j}" for j in range(6)], rules=f"{c} {k if k != O or m['factors'][c] != 1.0 else B} {i}", losses=W.lost(x[i:i + 4])) for i in range(0, W.UNITS, 4)]
+    w, n = m["who"].get(k if k != O else B), W.BATCH
+    e = [dict(condition=c, arm=k, units=list(range(i, i + n)), weights=w["rows"][i:i + n] if w else [m["fixed"][k]] * n, sees=w["sees"] if w else False, factor=m["factors"][c] if k == O else 1.0,
+              draws=[f"{c}{i}{j}" for j in range(6)], rules=f"{c} {k if k != O or m['factors'][c] != 1.0 else B} {i}", losses=W.lost(x[i:i + n])) for i in range(0, W.UNITS, n)]
     return [dict(y, seal=W.bind(y)) for y in e]
 
 
 def again(d):
-    return dict(record=W.sealed(d["bound"]), batches=W.challenge(d), bound={c: {a: [b[i] for i in W.challenge(d) if i < len(b)] for a, b in x.items()} for c, x in d["bound"].items()}, engine="e", process="p2")
+    return dict(record=W.sealed(d["bound"]), batches=W.challenge(d), bound={c: {a: [b[i] for i in W.challenge(d) if i < len(b)] for a, b in x.items()} for c, x in d["bound"].items()}, engine="e", process="p2", updates=W.UPDATES // 4)
 
 
 SAME = dict.fromkeys(W.CONDITIONS, 0.02)
@@ -111,9 +115,9 @@ def batch(d, a, i, f):
 
 BROKEN = {"no factor for a condition": lambda d, m: m["factors"].pop("other"), "a factor that was not applied": lambda d, m: d["loss"]["changed"].__setitem__(O, copy.deepcopy(d["loss"]["changed"][B])),
           "a factor nobody registered": lambda d, m: m["factors"].__setitem__("home", 0.3), "losses of two arms exchanged": lambda d, m: swap(d, A, O, "loss"), "two arms exchanged with all that is bound to them": lambda d, m: swap(d, A, O, "loss", "bound"),
-          "researchers in another order": lambda d, m: batch(d, A, 0, lambda x: x["weights"].reverse()), "one placeholder for the draws of all arms": lambda d, m: [batch(d, a, i, lambda x: x.update(draws=["x"] * 6)) for a in d["bound"]["changed"] for i in range(16)],
+          "researchers in another order": lambda d, m: batch(d, A, 0, lambda x: x["weights"].reverse()), "one placeholder for the draws of all arms": lambda d, m: [batch(d, a, i, lambda x: x.update(draws=["x"] * 6)) for a in d["bound"]["changed"] for i in range(W.UNITS // W.BATCH)],
           "draws cut short": lambda d, m: [batch(d, a, 3, lambda x: x["draws"].pop()) for a in d["bound"]["changed"]], "a bill of zero": lambda d, m: d.__setitem__("updates", 0), "judged by another engine": lambda d, m: d["judged by"].__setitem__("engine", "z"),
-          "the seeing one judged in the dark": lambda d, m: batch(d, A, 2, lambda x: x.update(sees=False)), "a batch changed after scoring": lambda d, m: d["bound"]["changed"][A][1].__setitem__("rules", "z"), "two arms with the same rules": lambda d, m: [batch(d, O, i, lambda x: x.update(rules=d["bound"]["changed"][B][i]["rules"])) for i in range(16)],
+          "the seeing one judged in the dark": lambda d, m: batch(d, A, 2, lambda x: x.update(sees=False)), "a batch changed after scoring": lambda d, m: d["bound"]["changed"][A][1].__setitem__("rules", "z"), "two arms with the same rules": lambda d, m: [batch(d, O, i, lambda x: x.update(rules=d["bound"]["changed"][B][i]["rules"])) for i in range(W.UNITS // W.BATCH)],
           "a batch missing": lambda d, m: d["bound"]["changed"][A].pop(), "seeds of an earlier look": lambda d, m: [x.__setitem__("seeds", list(range(3000, 3064))) for x in m["who"].values()], "the control observed": lambda d, m: m["who"][B].__setitem__("sees", True), "the older form writes too": lambda d, m: m["who"][Z].__setitem__("write", 47),
           "the control is the researcher": lambda d, m: m["who"][B].__setitem__("checkpoint", "c0"), "one practised less": lambda d, m: m["who"][Z].__setitem__("target_steps", 4), "a spent bank": lambda d, m: m["bank"].__setitem__("kind", "bank_second"),
           "an easier condition": lambda d, m: m["conditions"]["other"].__setitem__("scale", 0.5), "another claim": lambda d, m: m["claims"].popitem(), "another rule": lambda d, m: m["rules"].__setitem__("searched rule", [0.2] * 12), "a condition missing": lambda d, m: d["loss"].pop("other"),
@@ -165,7 +169,9 @@ def test_the_trace_sees_problem_start_and_minibatches_and_not_the_researcher():
 FACTORS_FROM = {"12 numbers instead of 47": lambda t: t["who"].update(write=12), "researchers that see": lambda t: t["who"].update(sees=True), "other seeds": lambda t: t["who"].update(seeds=list(range(1, 65))),
                 "seeds in another order": lambda t: t["who"]["seeds"].reverse(), "another recipe": lambda t: t["who"].update(steps=7), "one researcher twice": lambda t: t["who"]["rows"].__setitem__(1, t["who"]["rows"][0]),
                 "another pool": lambda t: t.update(pool=["bank_third", "p"]), "other candidates": lambda t: t["factors"].pop(), "a condition missing": lambda t: t["loss"].pop("other"), "a researcher missing": lambda t: t["loss"]["changed"][0].pop(),
-                "numbers that pick another factor": lambda t: t["loss"]["changed"].reverse(), "another family": lambda t: t.update(family="narrow"), "a checkpoint nobody knows": lambda t: t["who"].pop("checkpoint")}
+                "numbers that pick another factor": lambda t: t["loss"]["changed"].reverse(), "another family": lambda t: t.update(family="narrow"), "a checkpoint nobody knows": lambda t: t["who"].pop("checkpoint"),
+                "older problems under the same name": lambda t: t.update(pool=["near", "stale"]), "another development tag": lambda t: t["who"].update(tag="48_other"), "other code": lambda t: t["code"].update({"confirm3.py": "z"}), "another engine": lambda t: t.update(engine="z"),
+                "weights that do not repeat their losses": lambda t: t["known"]["again"][5].__setitem__(2, 0.5), "weights in another order": lambda t: t["known"]["again"].reverse(), "weights never judged again": lambda t: t.pop("known")}
 
 
 @pytest.mark.parametrize("what", list(FACTORS_FROM))
@@ -180,7 +186,7 @@ def test_factors_stand_or_fall_with_the_numbers_behind_them(what):
 
 
 REPLAY = {"none": lambda r: r.clear(), "of another record": lambda r: r.update(record="z"), "of batches somebody liked": lambda r: r.update(batches=[0, 1, 2, 3]), "in the same process": lambda r: r.update(process="p1"),
-          "with other losses": lambda r: r["bound"]["home"][A][0].update(losses="z"), "by another engine": lambda r: r.update(engine="z"), "without an arm": lambda r: r["bound"]["other"].pop(O)}
+          "with other losses": lambda r: r["bound"]["home"][A][0].update(losses="z"), "by another engine": lambda r: r.update(engine="z"), "without an arm": lambda r: r["bound"]["other"].pop(O), "without a bill": lambda r: r.update(updates=0)}
 
 
 @pytest.mark.parametrize("what", list(REPLAY))
@@ -190,3 +196,54 @@ def test_no_reading_without_the_replay_the_record_asks_for(what):
     REPLAY[what](g)
     with pytest.raises((W.Refused, KeyError)):
         W.report(d, m, g)
+
+
+def test_weights_and_record_of_different_steps_or_orders_are_refused(tmp_path, monkeypatch):
+    """R000017/F50: a run that dies between its two files leaves a finished record beside older weights."""
+    from learn import mark
+
+    from swm2.fleet import records as RD
+    monkeypatch.setattr(RD, "RUNS", str(tmp_path))
+    monkeypatch.setattr(W.V, "part", lambda tag, fam, sees: dict(tag=tag))
+    P = torch.randn(4, 7)
+
+    def write(a=256, weights=P, digests=True, tag="t"):
+        torch.save({"a": a, "P": weights}, tmp_path / f"learn_wide_{tag}.pt")
+        json.dump({"planned": 256, "write": 47, "curve": {"0": 0, "128": 0, "256": 0}, **({"weights": {"step": 256, "rows": [mark(x) for x in P]}} if digests else {})}, open(tmp_path / f"learn_wide_{tag}.json", "w"))
+        return W.part(tag, "wide", True)
+    assert write()["rows"] == [mark(x) for x in P]
+    for bad in (dict(a=128), dict(weights=P.flip(0)), dict(weights=P + 1e-6), dict(digests=False)):
+        with pytest.raises(W.Refused):
+            write(**bad)
+    write(digests=False, tag=W.TUNER)                                                        # the one older record; its weights are recognised by their losses instead
+
+
+def test_the_trace_of_rules_hears_all_that_is_applied():
+    """R000017/F51: a change in the very last chunk that touches only what the written function adds, while an earlier state wins, leaves every loss as it was and must still be heard."""
+    import hashlib
+
+    from swm2.fleet import engine as F, pool as PO, recurse as RC
+    pool, c = PO.Pool("practice", "cpu", torch.float64), F.Controller(8, device="cpu", dtype=torch.float64, write=True)
+    P, usual = c.fresh(0, 1), (F.decode, F.step, F.apply_written, F.research)
+
+    def go(change, blow=True):
+        said, w, n, got = hashlib.sha256(), c.bind(P), [0], []
+
+        def who(x, h=None):
+            z, h = w(x, h)
+            n[0], z = n[0] + 1, z.clone()
+            if n[0] >= 6 and blow:
+                z[..., 0] = 1.25                                                             # the last chunk of 48 updates takes the largest steps there are: an earlier state is kept
+            if n[0] == 6:
+                z[..., 12 + 20 + 4 + 8] += change                                            # offset of what is added to the update
+            return z, h
+        who.early = w.early
+        with W.heard(F, said) as listen:
+            o, i = RC.evaluate(listen(who), pool, [("a", 0), ("a", 1)], "short", B=2, name="t", raw=True, grid=[(1, 32)])
+        return o, said.hexdigest()
+    a, b, x = go(0.0), go(0.0), go(0.01)
+    assert torch.equal(a[0], b[0]) and a[1] == b[1]
+    assert torch.equal(a[0], x[0]) and a[1] != x[1]
+    assert (F.decode, F.step, F.apply_written, F.research) == usual
+    plain = RC.evaluate(c.bind(P), pool, [("a", 0), ("a", 1)], "short", B=2, name="t", raw=True, grid=[(1, 32)])[0]
+    assert torch.equal(plain, go(0.0, blow=False)[0])                                        # listening changes nothing
