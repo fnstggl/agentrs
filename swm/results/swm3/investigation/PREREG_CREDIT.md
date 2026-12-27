@@ -19,3 +19,5 @@ Unit: training seed (6). Code: `evidence.claim_credit`. All runs: 250 rounds, sa
 **Reported without a test:** 1, 2 and 4 recurrent passes at test time; networks trained with one pass (`once7`), with one pass through twice as many layers (`untied7`, equal computation) and with four passes (`fourfold7`), seed 0 to 2.
 
 **Not claimed.** The problem is small and built for this question; reading practice uses partly privileged histories; the principle of separating exploration from evaluation is known in reinforcement learning and is not a discovery of the learner. No transfer to real purchases of data is implied; that is a separate experiment.
+
+**Continued** in `PREREG_BOUND.md` (new seeds) after the cause of the failure was found (ledger V36). The decisions above stand.
