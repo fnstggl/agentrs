@@ -1,0 +1,99 @@
+"""Is what practice invented only a stronger pull of the weights to zero? (ledger G24.) Researchers that write their own function add about 0.6 gradient/sqrt(v) + 0.4 weight/rms(weights) to the
+update (inside.py). People gave AdamW a decay of 1e-4 as opponent, and the 12 numbers one of at most 0.325. Here fixed rules get the same two terms with constant strengths:
+ u = rule + a g/sqrt(v) + b P/rms(P) + c P       (added inside the update, so times the rule's step size, on weight matrices only, like the decay of the 12 numbers)
+Bases: AdamW with nine step sizes, and the searched rule with its step sizes times 0.3, 0.55, 1, 1.8. Every base meets every strength of one term, and both terms together. Chosen on pool ``near``,
+judged on pool ``develop``, on the very problems, start weights and minibatches on which why_written and why3 judged researchers. Three conditions. Development.
+RULES, fixed before the run (home): DECAY EXPLAINS IT if the best fixed rule with decay (chosen on near) wins back more than half of the lead that written functions (48_writeblind, never saw any)
+have over the searched rule: interval of (lead won back minus half of the lead) above 0, crossed over researchers and blocks of problems; NOT if below 0; else open.
+python decay.py"""
+import json
+import os
+import time
+
+import numpy as np
+import torch
+from why import B, GRID, conditions, cross, judged
+from why import blocks as in_blocks
+
+from swm2.fleet import engine as F, pool as PO, records as RD
+from swm2.investigation import rule as R
+
+PULL = (0.03, 0.1, 0.2, 0.4, 0.8, 1.6, 3.2)
+AT_ONCE = 24
+
+
+def candidates(searched):
+    """[(name of the family, 12 numbers, a, b, c)]. Families: base alone, with plain decay, with decay relative to the size of the weights, and with the gradient term as well."""
+    base = [("AdamW", R.inverse(lr=x, wd=1e-4)) for x in GRID] + [("searched", torch.tensor(searched, dtype=torch.float32) + torch.eye(12)[0] * (np.log(f) / 2.6)) for f in (0.3, 0.55, 1.0, 1.8)]
+    out = [(n, z, 0.0, 0.0, 0.0) for n, z in base]
+    out += [(f"{n} + plain decay", z, 0.0, 0.0, 3 * x) for n, z in base for x in PULL]
+    out += [(f"{n} + relative decay", z, 0.0, x, 0.0) for n, z in base for x in PULL]
+    return out + [(f"{n} + gradient + relative decay", z, 0.6, x, 0.0) for n, z in base for x in PULL[1:6]]
+
+
+def added(x, size, spread, g, mh, vh, a, P, scale, s):
+    """In place of a written function: x holds the three strengths."""
+    w = spread(x[..., 0]), spread(x[..., 1]), spread(x[..., 2])
+    return w[0] * g / torch.sqrt(vh) + w[1] * P / (scale + 1e-3) + w[2] * P, s
+
+
+class Terms:
+    """Rules of 12 numbers with three more strengths [R, 15]; the terms act on weights and leave biases alone."""
+
+    early = False
+
+    def __init__(self, z):
+        self.z = z
+
+    def __call__(self, f, h=None):
+        x = self.z.repeat_interleave(f.shape[0] // len(self.z), 0)[:, None].expand(-1, f.shape[1], -1)
+        return torch.cat([x[..., :12], x[..., 12:] * f[..., 2:3]], -1), h                    # feature 2: is this tensor a weight matrix
+
+
+def losses(rules, cond, pool, name):
+    usual, F.apply_written = F.apply_written, added
+    try:
+        z = torch.stack([torch.cat([z, torch.tensor([a, b, c])]) for _, z, a, b, c in rules]).cuda()
+        return np.concatenate([judged(Terms(x), cond, pool, ["common"] * len(x), B, name) for x in z.split(AT_ONCE)])
+    finally:
+        F.apply_written = usual
+
+
+def read(rows, near, dev, others):
+    """``rows``: family of every candidate; near, dev: its losses [candidates, problems]; others: {name: [researchers, problems]}."""
+    out, near, dev, rows = {}, np.asarray(near, float), np.asarray(dev, float), np.array(rows)
+    pick = {}
+    for f in dict.fromkeys(rows):
+        i = np.flatnonzero(rows == f)
+        pick[f] = i[near[i].mean(1).argmin()]
+        out[f] = dict(candidate=int(pick[f]), near=round(float(near[pick[f]].mean()), 4), develop=round(float(dev[pick[f]].mean()), 4), best_in_hindsight=round(float(dev[i].mean(1).min()), 4))
+    plain = pick["searched"] if near[pick["searched"]].mean() < near[pick["AdamW"]].mean() else pick["AdamW"]
+    pulled = min((pick[f] for f in pick if "decay" in f), key=lambda i: near[i].mean())
+    out["chosen without decay"], out["chosen with decay"] = str(rows[plain]), str(rows[pulled])
+    for k, x in others.items():
+        x = np.asarray(x, float)
+        lead, back = dev[plain][None] - x, (dev[plain] - dev[pulled])[None].repeat(len(x), 0)
+        d = cross(in_blocks(back - lead / 2))
+        out[f"against {k}"] = {"its lead over the best rule without decay": cross(in_blocks(lead)), "its lead over the best rule with decay": cross(in_blocks(lead - back)), "won back minus half of the lead": d,
+                               "reading": "DECAY EXPLAINS IT" if d[1] > 0 else "DECAY DOES NOT EXPLAIN IT" if d[2] < 0 else "OPEN"}
+    return out
+
+
+if __name__ == "__main__":
+    t0, fam, near, dev = time.time(), conditions()[0], PO.Pool("near"), PO.Pool("develop")
+    rules = candidates(json.load(open(f"{RD.RUNS}/opponents_wide.json"))["universal"])
+    rows, store, out = [r[0] for r in rules], {}, {}
+    for c in ("home", "changed", "other"):
+        store[c] = {"near": losses(rules, fam[c], near, "decay pick").mean(1, keepdims=True).round(6).tolist(), "develop": losses(rules, fam[c], dev, "why").round(5).tolist()}
+        others = {}
+        for name, arms in (("why_written", "written"), ("why", "12 numbers"), ("why_varied", "12 numbers, varied practice")):
+            j = json.load(open(f"{RD.RUNS}/{name}.json"))
+            if c in j["loss"] and list(j["conditions"][c][1]) == [list(x) for x in fam[c][1]]:
+                others |= {f"{arms}, {a}": j["loss"][c][a] for a in ("sees", "never saw any")}
+        for tag, arm in (("48_write", "sees"), ("48_writeblind", "never saw any")):             # the same researchers in parts.py, which has all three conditions
+            p = f"{RD.RUNS}/parts_{tag}.json"
+            if f"written, {arm}" not in others and os.path.exists(p) and c in (x := json.load(open(p)))["loss"] and "whole" in x["loss"][c]:
+                others[f"written, {arm}"] = x["loss"][c]["whole"]
+        out[c] = read(rows, store[c]["near"], store[c]["develop"], others)
+        print(c, json.dumps(out[c], indent=1), round(time.time() - t0), "s", flush=True)
+        RD.save("decay", dict(rules=[[n, z.tolist(), a, b, k] for n, z, a, b, k in rules], loss=store, reading=out, updates=F.MADE[0], complete=c == "other"))

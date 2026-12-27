@@ -1,0 +1,52 @@
+import os
+import sys
+
+import numpy as np
+import torch
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "experiments", "swm3", "fleet"))
+import decay as Y  # noqa: E402
+
+from swm2.fleet import engine as F  # noqa: E402
+from swm2.fleet import pool as PO  # noqa: E402
+from swm2.investigation import rule as R  # noqa: E402
+
+F64 = torch.float64
+
+
+def run(who, n=2):
+    t = F.Targets(PO.Pool("practice", "cpu", F64), [("decay", 0)] * n, ("decay", 0), 3, "short", 0.25)
+    with torch.no_grad():
+        return F.research(who, t, 0, graph=False)
+
+
+def rows(*x):
+    return torch.stack([torch.cat([z.to(F64), torch.tensor(k, dtype=F64)]) for z, *k in x])
+
+
+def test_strengths_of_zero_are_the_rule_itself_and_plain_decay_is_the_decay_of_the_form(monkeypatch):
+    z, d = R.inverse(lr=3e-3, wd=1e-12), 0.05
+    a = run(F.fixed(torch.stack([z, R.inverse(lr=3e-3, wd=d)]).to(F64)))
+    monkeypatch.setattr(F, "apply_written", Y.added)
+    b = run(Y.Terms(rows((z, 0.0, 0.0, 0.0), (z, 0.0, 0.0, d - np.exp(-9.0)))))
+    assert torch.allclose(a, b, atol=1e-7) and not torch.allclose(a[:3], a[3:], atol=1e-5)
+
+
+def test_relative_decay_shrinks_every_tensor_by_the_same_share_whatever_its_size(monkeypatch):
+    P, lay = torch.randn(2, 6, dtype=F64) * torch.tensor([[1.0], [100.0]]), None
+    x = torch.zeros(2, 1, 3, dtype=F64)
+    x[..., 1] = 0.4
+    o, _ = Y.added(x, [6], lambda v: v.expand(-1, 6), P * 0, P, torch.ones_like(P), None, P, (P * P).mean(1, keepdim=True).sqrt().expand(-1, 6), None)
+    assert torch.allclose(o / P * (P * P).mean(1, keepdim=True).sqrt(), torch.full_like(P, 0.4), rtol=2e-3) and lay is None
+
+
+def test_the_reading_tells_a_lead_that_is_decay_from_one_that_is_not():
+    r = np.random.default_rng(0)
+    base = r.uniform(0.7, 0.9, 384)
+    n = lambda x, k=1: base[None] + x + r.normal(0, 0.003, (k, 384))
+    fam = ["AdamW", "searched", "AdamW + relative decay", "searched + relative decay"]
+    dev = np.concatenate([n(0.05), n(0.03), n(0.02), n(0.004)])
+    out = Y.read(fam, dev.mean(1, keepdims=True), dev, {"written": n(0.0, 16)})
+    assert out["against written"]["reading"] == "DECAY EXPLAINS IT" and out["chosen without decay"] == "searched" and out["chosen with decay"] == "searched + relative decay"
+    dev[3], dev[2] = n(0.026)[0], n(0.04)[0]
+    assert Y.read(fam, dev.mean(1, keepdims=True), dev, {"written": n(0.0, 16)})["against written"]["reading"] == "DECAY DOES NOT EXPLAIN IT"
