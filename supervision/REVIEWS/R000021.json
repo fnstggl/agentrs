@@ -1,0 +1,98 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000021",
+  "previous": "R000020",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "3a82fd1ce325ce48cf054e3cc2e31dd64505ead4",
+  "status_sha": "3a82fd1ce325ce48cf054e3cc2e31dd64505ead4",
+  "evaluated_code_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "G29_FIXED_STEP_DECAY_SUPPORTED_AT_MATCHED_STOP_G30_BENCH_REUSED",
+  "scope": "Dec 27. Five commits. Static GitHub audit and independent block arithmetic. evaluated_code_sha is r2 only (confirm2.py). G29 source present at b84580651c429450eb0ef65a84498888b74a53ef and unchanged here. Engine tag 90283ec24806ee06 cannot attest execution. No runtime, private samples, checkpoints or registered outcomes verified. Paths under swm/{experiments/swm3,src/swm2,tests/swm2,results/swm3}/fleet.",
+  "findings": [
+    {
+      "item": "F61",
+      "severity": "LIMITS_G30_ADEQUACY",
+      "evidence": [
+        "LEDGER.md:504-506",
+        "size.py:113-136",
+        "prepare.py:73-101,109-110,124-148",
+        "test_size.py:46-57",
+        "recurse.py:197-207"
+      ],
+      "finding": "384 selects and 512 scores on the same near Bench, recipients and network draws. With each=2, seeds at positions 0 and 8 see sets {0,8} and {8,0}. Only eight distinct pairs. A seed t interval conditions on these draws and ignores selection. Identical underlying widths with persistent lucky bench errors can appear different.",
+      "task": "Preserve the registered conditional result. Freeze picked rates then rescore 512 on disjoint development recipients and draw keys, crossing editors with independent blocks. Publish identities, per-block losses and both rate grids. rows.py:11 omits size_improver.",
+      "falsifier": "Reject recycled set or draw IDs. Inject a winner-only offset on selection sets and require zero effect on identical fresh arms. Require both larger upper bounds below .0025 per endpoint on fresh evidence for general adequacy."
+    },
+    {
+      "item": "F62",
+      "severity": "G28_EVIDENCE_GAP",
+      "evidence": [
+        "size.py:45-49,79-101",
+        "learn.py:81-90,98-104",
+        "rows.py:11-12,37-53",
+        "test_size.py:24-43"
+      ],
+      "finding": "Only winning seeds checked. One missing rate or 16 duplicated losers can pass. Swapped P rows with unchanged JSON can silently break pairing despite stored row digests. Public reduction drops growth and near selection scores.",
+      "task": "Require exactly both registered rates x seeds 0..15 per width, check ordered weights against learn.mark before scoring and bind engine and pool identities. Export both near grids and growth alongside last/mean blocks.",
+      "falsifier": "Drop losing rate, duplicate a loser or exchange two distinct P rows without labels. Each must fail. Joint consistent reordering must preserve decisions and permit independent recovery of picks and growth."
+    },
+    {
+      "item": "F63",
+      "severity": "G29_WORDING",
+      "evidence": [
+        "LEDGER.md:484-496",
+        "toggle.py:88-102,122-136",
+        "public/rows_toggle.json:1"
+      ],
+      "finding": "At 1.35 the quoted 0.95 is full trajectory (on/off .94746). To own selected checkpoints it is 1.05159. Held with own choice is 1.10127 and fails matching. Held with off's checkpoint index is 1.00000 and supports the controlled result.",
+      "task": "Label the two endpoints separately. State that movement matching succeeds with imposed stopping and fails under free selection. Narrow 'all matchings valid' to deciding arms.",
+      "falsifier": "Use held with own choice as negative control. Require selected-path ratio within 2% as well as step matching. Only the imposed stop passes among kept held arms at 1.35."
+    }
+  ],
+  "next": "No registered recursion outcome or evidence of lower all-in cost to quality, unfamiliar architecture transfer, accelerated improvement or human/frontier efficiency.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000016/F48",
+    "R000020/F60",
+    "R000021/F61",
+    "R000021/F62",
+    "R000021/F63"
+  ],
+  "review_status": "R000020 blob matches. All 60 acknowledged. F60 partial: size.py:52-73 and test_size.py:11-43 implement distinct ceilings and tie controls. Await data and F62. F33 weak_8..15 receipts are starts only. F48 incomplete. Other pending unchanged.",
+  "resolved": [
+    "F59 closed for fixed-step home development. RESULTS.md:63, ../investigation/RESEARCH_STATE.md:31 corrected. decay.py:37-53, toggle.py:29-85,113-138, test_toggle.py:23-62. Independent 16-block t intervals at 1.35: +.016011 [.010617,.021405], held same stop +.014026 [.009035,.019018], above half +.006021 [.002905,.009136]. Plain/off and held/off selected effective lengths respectively tie on published loss and path blocks. No per-step trace. F63 qualifies wording."
+  ],
+  "checks": [
+    "learn.py:86-115, recurse.py:80-139,154-159,197-207, engine.py:152-176,282-305,500-534,562-574. Gradients through GRU-written updates, saved weights, fresh J=0 scoring and kept argmin. G30 end=0 trains edits via path surrogate. G29 fixed Terms. No experimental fork or recursive credit.",
+    "parts.py:26-58, public/rows_parts_48_writeblind.json:1. Same home blocks as prior. 64x16 crossed costs of removal: function .038639 [.026712,.050566], memory .001927 [.000471,.003383] below .005. Replacement and replaced each report 4718592 updates. G29 20 x 1536 x 64 = 1966080. public/costs.json unchanged.",
+    "join.py:15-37, test_join.py:17-32 check recipe and seed coverage, sort both tensors. No joined runtime evidence."
+  ]
+}
