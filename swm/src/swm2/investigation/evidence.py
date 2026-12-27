@@ -730,6 +730,30 @@ def claim_credit(kind):
     return f
 
 
+# ---- the same problem after the diagnosis of V36: a policy that multiplies action and situation (PREREG_BOUND.md)
+BOUND_SEEDS = tuple(range(11, 19))
+BOUND_ARMS = {"plan": ("bound7",), "sums": ("bound7", "full7"), "size": ("bound7", "summed7"), "horizon": ("bound7", "myopicbound7"), "outcomes": ("bound7", "shuffledbound7"), "careful": ("nocluebound7",)}
+
+
+def claim_bound(kind):
+    def f(runs, seeds=BOUND_SEEDS):
+        arms = BOUND_ARMS[kind]
+        raw = {(a, s): load(runs, f"twins_{a}_{s}") for a in arms for s in seeds}
+        one_version(list(raw.values()), "bound")
+        x = {(a, s): _twins(runs, a, s) for a in arms for s in seeds}
+        if len({v["print"] for v in x.values()}) != len(x) or len({r["weights"] for r in raw.values()}) != len(raw):
+            raise Contaminated("one run under two names")
+        size = {a: {raw[a, s]["params"] for s in seeds} for a in arms}
+        if any(len(v) != 1 for v in size.values()) or (kind == "size" and size["bound7"] != size["summed7"]) or (kind == "sums" and size["bound7"] == size["full7"]):
+            raise Contaminated("networks of another size than registered")
+        me = [x[arms[0], s] for s in seeds]
+        if kind == "careful":
+            _, n = verdict([v["learned"] - v["fixed_peek"] for v in me], 0.0)
+            return ("SUPPORTED" if n["high"] < MARGIN["gamble"] else "UNSUPPORTED" if n["low"] >= MARGIN["gamble"] else "INCONCLUSIVE"), n
+        return verdict([(min(v["myopic_exact"], v["fixed_peek"]) if kind == "plan" else x[arms[1], s]["learned"]) - v["learned"] for v, s in zip(me, seeds)], MARGIN["delayed"])
+    return f
+
+
 # ---- operations made by the learner itself (PREREG_FORMS.md). Unit: a world with hidden functions, tasks and exam problems of its own.
 FORMS_SEEDS, FORMS_LEVELS, FORMS_EACH = (1001, 1002, 1003, 1004, 1005, 1006), ("level 1", "level 2", "level 3"), 24
 RIVALS = ("keep", "foreign", "surface", "conventional", "network", "flat")
@@ -1099,6 +1123,9 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "own edits: every generation improves on the one before": claim_own([("I0", "learned 1"), ("learned 1", "learned 2"), ("learned 2", "learned 3")], 0.05),
             "self-editing: the experienced descendant also learns unfamiliar targets better": claim_edits("I0", "carried 3", AWAY), "self-editing: it does no harm on any unfamiliar target": claim_edits("I0", "carried 3", AWAY, harmless=True),
             "delayed value: learned plan beats the best one-step plan": claim_credit("plan"), "delayed value: does not gamble when the sign is missing": claim_credit("careful"),
+            "delayed value, repaired: learned plan beats the best one-step plan": claim_bound("plan"), "delayed value, repaired: products of action and situation are what it took": claim_bound("sums"),
+            "delayed value, repaired: as many weights with sums do not do it": claim_bound("size"), "delayed value, repaired: needs complete returns": claim_bound("horizon"),
+            "delayed value, repaired: needs true outcomes": claim_bound("outcomes"), "delayed value, repaired: does not gamble when the sign is missing": claim_bound("careful"),
             "delayed value: needs complete returns": claim_credit("horizon"), "delayed value: one head for exploring and deciding gambles": claim_credit("roles"), "delayed value: needs true outcomes": claim_credit("outcomes"),
             "own operations: later levels need them": claim_forms("levels"), "own operations: serve combinations never practised": claim_forms("combinations"),
             "own operations: solves more every day": claim_forms("days"), "own operations: each day opens functions the learner of the day before cannot learn": claim_forms("learning"),

@@ -97,3 +97,25 @@ def test_range_of_returns_travels_with_the_network():
     assert torch.equal(m.support(), torch.linspace(-1.5, 1.0, 31)) and "span" not in D.Policy(5, 5, d=48, bins=31).cfg
     x = torch.tensor([[-0.213, 0.4]])
     assert torch.allclose((D.two_hot(x, m.support()) * m.support()).sum(-1), x, atol=1e-6)
+
+
+def test_products_of_action_and_situation():
+    """The two ways of joining have the same number of weights, start as the same kind of learner (no preference), and only the product can tell "this action IF this sign" with linear parts"""
+    import torch
+    from swm2.investigation import decide as D
+    e = D.Twins(np.random.default_rng(0), 40)
+    v, n, out = [torch.as_tensor(x) for x in e.view()], [], []
+    for how in (True, "sum"):
+        torch.manual_seed(0)
+        net = D.Policy(D.Twins.FT, D.Twins.FA, d=32, answers=4, bins=31, by="critic", bind=how)
+        q, pi, _ = net(*v)
+        assert torch.allclose(pi[v[3]], torch.zeros(1))
+        n.append(sum(p.numel() for p in net.parameters()))
+        c = dict(net.cfg)
+        again = D.Policy(c.pop("ftok"), c.pop("fact"), **c)
+        again.load_state_dict(net.state_dict())
+        torch.nn.init.normal_(net.pi.weight)
+        again.pi.weight.data.copy_(net.pi.weight)
+        assert torch.allclose(net(*v)[1][v[3]], again(*v)[1][v[3]])                         # stored and built again: the same network
+        out.append(net(*v)[1][v[3]])
+    assert n[0] == n[1] and not torch.allclose(out[0], out[1])

@@ -87,6 +87,10 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
         for a, v in {"full7": (0.1, 0.1), "noclue7": (0.70, 0.71), "myopic7": (0.71, 0.71), "shuffled7": (1.3, 1.3), "noclue": (1.15, 1.15)}.items():
             t = {k: {"loss": q, "per_problem": n(q, 600)} for k, q in (("learned", v[0]), ("explorer", v[1]), ("myopic_exact", 0.7), ("fixed_peek", 0.7))}
             json.dump({"made_by": "v1", "arm": a, "seed": s, "train": {"rounds": 250}, "trained": t}, open(d / f"twins_{a}_{s}.json", "w"))
+    for s in V.BOUND_SEEDS:
+        for a, v in {"bound7": 0.05, "full7": 0.7, "summed7": 0.71, "myopicbound7": 0.71, "shuffledbound7": 1.3, "nocluebound7": 0.705}.items():
+            t = {k: {"loss": q, "per_problem": n(q, 600)} for k, q in (("learned", v), ("explorer", v), ("myopic_exact", 0.7), ("fixed_peek", 0.7))}
+            json.dump({"made_by": "v1", "arm": a, "seed": s, "weights": f"{a}{s}", "params": 197796 if a == "full7" else 263000, "train": {"rounds": 250}, "trained": t}, open(d / f"twins_{a}_{s}.json", "w"))
     for s in V.FORMS_SEEDS:
         lv, e = lambda *v: dict(zip(V.FORMS_LEVELS, v)), lambda c: {f"{k} {z}": n(v, 24) for k, v in c.items() for z in (24, 48)}
         new = lambda v: {"new 2": v, "new 3": v}
@@ -818,3 +822,35 @@ def test_claims_on_investigations_of_real_training(runs):
     assert set(after(lambda d: d.update(trainings=V.TRY_ARMS | {"own": 36864}), seeds=(1003,))) == {"Contaminated"}
     assert set(after(lambda d: d["exam"]["digits"].update(outcomes="easier"), seeds=(1002,))) == {"Contaminated"}
     assert set(after(lambda d: d["arms"].pop("elimination"), seeds=(1002,))) == {"Missing"}
+
+
+def test_repaired_delayed_value_claims_catch_luck_size_and_gamblers(runs):
+    k = "delayed value, repaired: "
+    names = [n for n in V.MANIFEST if n.startswith(k)]
+    text = {q: open(runs / q).read() for q in os.listdir(runs) if q.startswith("twins_")}
+
+    def after(arm, f, seeds=V.BOUND_SEEDS):
+        for s in seeds:
+            d = json.load(open(runs / f"twins_{arm}_{s}.json"))
+            f(d, s)
+            json.dump(d, open(runs / f"twins_{arm}_{s}.json", "w"))
+        out = {}
+        for n in names:
+            try:
+                out[n[len(k):]] = V.MANIFEST[n](str(runs))[0]
+            except (V.Missing, V.Contaminated) as e:
+                out[n[len(k):]] = type(e).__name__
+        for q, t in text.items():
+            open(runs / q, "w").write(t)
+        return out
+    plan, sums, size, horizon, true, careful = [n[len(k):] for n in names]
+    assert set(after("bound7", lambda d, s: None).values()) == {"SUPPORTED"} and len(names) == 6
+    learned = lambda v: lambda d, s: d["trained"]["learned"].update(per_problem=[round(v + 0.3 * x, 4) for x in np.random.default_rng([s, 1]).normal(size=600)])
+    assert after("bound7", learned(0.7))[plan] == "UNSUPPORTED"                              # never finds the plan
+    r = after("bound7", learned(0.7), V.BOUND_SEEDS[:4])                                     # finds it in half of the trainings: luck, as before the repair
+    assert r[plan] != "UNSUPPORTED" and after("bound7", learned(0.7), V.BOUND_SEEDS[:6])[plan] != "SUPPORTED"
+    assert after("summed7", learned(0.05))[size] == "UNSUPPORTED"                            # it was the number of weights
+    assert after("full7", learned(0.05))[sums] == "UNSUPPORTED" and after("nocluebound7", learned(1.15))[careful] == "UNSUPPORTED"
+    assert after("summed7", lambda d, s: d.update(params=197796))[size] == "Contaminated"
+    assert after("bound7", lambda d, s: d.update(weights="same"), V.BOUND_SEEDS[:2])[plan] == "Contaminated"
+    assert after("bound7", lambda d, s: d["train"].update(rounds=1000), (11,))[plan] == "Contaminated"

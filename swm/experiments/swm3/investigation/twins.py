@@ -11,6 +11,7 @@ import torch
 
 from swm2.investigation import decide as D
 from swm2.investigation import meta as M
+from swm2.investigation import pilots as P
 
 W = dict(warm=1000, wide=256, rich=0.75, starts=0.5)
 ARMS = {"full": W, "myopic": dict(horizon=0, **W), "noclue": W, "shuffled": dict(shuffle=True, **W), "scratch": {}}
@@ -26,8 +27,9 @@ for q, follow in (("6", "policy"), ("7", "critic")):                            
     ARMS |= {"full" + q: dict(T, follow=follow), "myopic" + q: dict(T, follow=follow, horizon=0), "noclue" + q: dict(T, follow=follow), "shuffled" + q: dict(T, follow=follow, shuffle=True)}
     ARMS |= {a + q: dict(T, follow=follow) for a in ("once", "untied", "fourfold")}
 ARMS |= {"wander7": dict(T, follow="critic", wander=True), "nocluewander7": dict(T, follow="critic", wander=True)}      # the simpler rival named by the architecture challenger (V7)
+ARMS["summed7"] = dict(T, follow="critic")                                                    # control: as many weights as "bound", sums instead of products
 ARMS |= {a + "bound7": dict(T, follow="critic", **({"horizon": 0} if a == "myopic" else {"shuffle": True} if a == "shuffled" else {})) for a in ("", "myopic", "noclue", "shuffled")}      # actions and situation are multiplied
-SHAPE = {**{a + "bound": dict(bind=True) for a in ("", "myopic", "noclue", "shuffled")}, "once": dict(depth=1), "untied": dict(depth=1, blocks=4), "fourfold": dict(depth=4)}    # is it the repeated pass? one pass with the same weights; one pass through twice as many different layers (equal computation, twice the numbers); four passes
+SHAPE = {**{a + "bound": dict(bind=True) for a in ("", "myopic", "noclue", "shuffled")}, "summed": dict(bind="sum"), "once": dict(depth=1), "untied": dict(depth=1, blocks=4), "fourfold": dict(depth=4)}    # is it the repeated pass? one pass with the same weights; one pass through twice as many different layers (equal computation, twice the numbers); four passes
 SIZE = dict(d=64, blocks=2, depth=2, slots=6)                                                  # (scratch seed 0 ran at d=96, slots=8)
 
 
@@ -85,7 +87,7 @@ def run(arm, seed, rounds=250, minutes=None, tag=""):
     before = report(net, clue, seed)
     t = time.process_time()
     rec = D.learn(lambda r, B: D.Twins(r, B, clue), net, rounds=rounds, B=96, seed=seed, minutes=minutes, log=50, **ARMS[arm])
-    M.save(f"twins_{arm}{tag}_{seed}", {"arm": arm, "seed": seed, "train": rec, "cpu_s": round(time.process_time() - t, 1), "params": sum(p.numel() for p in net.parameters()), "untrained": before, "trained": report(net, clue, seed)})
+    M.save(f"twins_{arm}{tag}_{seed}", {"arm": arm, "seed": seed, "train": rec, "cpu_s": round(time.process_time() - t, 1), "params": sum(p.numel() for p in net.parameters()), "weights": P.digest({a: b.numpy() for a, b in net.state_dict().items()}), "untrained": before, "trained": report(net, clue, seed)})
     r = report(net, clue, seed)
     print(arm, seed, {k: round(v["loss"], 3) for k, v in r.items() if isinstance(v, dict) and "loss" in v}, r["learned"]["twins_reversed"], r["forced_final_loss"], flush=True)
     torch.save({"state": net.state_dict(), "cfg": net.cfg}, f"{M.ART}/twins_{arm}{tag}_{seed}.pt")

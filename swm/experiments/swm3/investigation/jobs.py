@@ -50,7 +50,7 @@ for n in (8, 16, 32, 64, 128):
         J[f"cmp.{kind}.{n}"] = (K.compare, dict(kind=kind, n=n))
 # delayed value of a decision (F6)
 for arm in TW.ARMS:
-    for seed in range(7):
+    for seed in (*range(7), *range(11, 19)):                                                 # PREREG_BOUND.md: 11 to 18
         J[f"twins.{arm}.{seed}"] = (TW.run, dict(arm=arm, seed=seed))
         J[f"twins.{arm}.{seed}.long"] = (TW.run, dict(arm=arm, seed=seed, rounds=1000, tag="long"))      # V30: limited by training?
 J["recursion.tune"] = (RE.tune, {})
@@ -184,6 +184,9 @@ for arm in BU.ARMS:
 for arm in ("full", "myopic", "shuffled"):                                                  # PREREG_BUY.md; the number of rounds is entered there before the first of them starts
     for seed in range(1, 7):
         J[f"buy.confirm.{arm}.{seed}"], J[f"buy.replay.{arm}.{seed}"] = (BU.run, dict(arm=arm, seed=seed, rounds=BUY_ROUNDS, tag="_confirm", salt=1)), (BU.replay, dict(arm=arm, seed=seed))
+for arm in ("relative", "bound", "both", "full"):                                            # after the registered runs: what kept the learner behind the best fixed plan? (development exams)
+    for seed in (0, 7, 8):
+        J[f"buy.{arm}.{seed}"] = (BU.run, dict(arm=arm, seed=seed))
 J["buy.long.0"] = (BU.run, dict(arm="full", seed=0, rounds=600, tag="_long"))
 
 

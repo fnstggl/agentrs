@@ -27,7 +27,7 @@ class Policy(nn.Module):
 
     def __init__(self, ftok, fact, d=96, blocks=2, depth=2, slots=8, answers=0, core="gated", bins=0, by="policy", span=(-7, 0.5), bind=False):
         super().__init__()
-        self.cfg = dict(ftok=ftok, fact=fact, d=d, blocks=blocks, depth=depth, slots=slots, answers=answers, core=core, **({"bins": bins} if bins else {}), **({"by": by} if by != "policy" else {}), **({"bind": True} if bind else {}), **({"span": tuple(span)} if tuple(span) != (-7, 0.5) else {}))
+        self.cfg = dict(ftok=ftok, fact=fact, d=d, blocks=blocks, depth=depth, slots=slots, answers=answers, core=core, **({"bins": bins} if bins else {}), **({"by": by} if by != "policy" else {}), **({"bind": bind} if bind else {}), **({"span": tuple(span)} if tuple(span) != (-7, 0.5) else {}))
         self.span = span                                                                     # returns the bins cover
         self.bins, self.logits, self.by = bins, None, by                                      # by "critic": the action with the highest predicted return is taken; the policy head then only explores while learning
         self.tok, self.act = nn.Linear(ftok, d), nn.Linear(fact, d)
@@ -36,6 +36,7 @@ class Policy(nn.Module):
         self.read = CO.Block(d, max(1, d // 48))
         self.q, self.pi = nn.Linear(d, bins or 1), nn.Linear(d, 1)
         self.ans = nn.Linear(d, answers) if answers else None
+        self.how = bind                                                                      # "sum": control with the same number of weights
         self.bind = nn.ModuleList([nn.Linear(d, 4 * d, bias=False), nn.Linear(2 * d, 4 * d, bias=False), nn.Linear(4 * d, d)]) if bind else None      # products of what an action is and what the situation is (FAILURE_LEDGER V30: "this key IF this sign" was never learned by sums)
         for l in (self.q, self.pi):
             nn.init.zeros_(l.weight)
@@ -54,7 +55,8 @@ class Policy(nn.Module):
         h = CO.norm(self.read(A, c, m))
         if self.bind:
             u, v, w = self.bind
-            h = h + w(u(h) * v(torch.cat([CO.norm(S.mean(1)), CO.norm((CO.norm(T) * tmask[..., None]).sum(1))], -1))[:, None])
+            a, b = u(h), v(torch.cat([CO.norm(S.mean(1)), CO.norm((CO.norm(T) * tmask[..., None]).sum(1))], -1))[:, None]
+            h = h + w(nn.functional.gelu(a + b) if self.how == "sum" else a * b)
         pi = self.pi(h)[..., 0].masked_fill(~amask, -1e9)
         q = self.q(h)
         if self.bins:                                                                        # a distribution over returns; its mean is the value (gradients stay bounded, the mean is not biased by rare large losses)
