@@ -33,12 +33,24 @@ def edits(n, first=0, slots=1, seed=0):
     return out[first:]
 
 
+S, K = I.S, I.K
+BY_HAND = {                                                                                  # positive control: what a person would try; never shown to the improver
+    "accept: two standard errors": {"accept": ("sub", ("sub", S(0), ("mul", K(2.0), S(1))), ("mul", K(0.002), S(3)))},
+    "accept: three standard errors": {"accept": ("sub", ("sub", S(0), ("mul", K(3.0), S(1))), ("mul", K(0.002), S(3)))},
+    "accept: only after four measurements": {"accept": ("min", ("sub", S(0), S(1)), ("sub", S(2), K(3.5)))},
+    "accept: after four measurements and two standard errors": {"accept": ("min", ("sub", S(0), ("mul", K(2.0), S(1))), ("sub", S(2), K(3.5)))},
+    "grant: the best mean first": {"grant": S(0)},
+    "grant: more optimism": {"grant": ("add", S(0), ("mul", K(2.0), S(1)))},
+    "pick: any slot": {"pick": K(0.0)},
+    "move: any kind of change": {"move": K(0.0)}}
+
+
 def survey(n=10, first=0, slots=1, reps=12, inner=40, seed=0):
-    """[edits, replicates]: score of the edited improver minus score of the unedited one on the same practice problems."""
+    """[edits, replicates]: score of the edited improver minus score of the unedited one on the same practice problems. slots=0: the edits written by hand."""
     tg = I.Research(inner)
     base = [tg.score(I.I0, b, "terrain") for b in range(reps)]
     rows = []
-    for P, what in edits(n, first, slots, seed):
+    for P, what in ([({**I.I0, **v}, k) for k, v in BY_HAND.items()][first:first + n] if slots == 0 else edits(n, first, slots, seed)):
         rows.append({"edit": what, "gain": [float((tg.score(P, b, "terrain") - base[b]).mean()) for b in range(reps)]})
     return {"rows": rows, "slots": slots, "reps": reps, "inner": inner, "evaluations": tg.spent, "base": [float(b.mean()) for b in base]}
 

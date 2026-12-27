@@ -357,6 +357,19 @@ def doubt(pre="E4"):
     return out
 
 
+def terrain():
+    """The surroundings of the first improver: is there anything to find, and how many measurements does it take?"""
+    from . import terrain as T
+    out = {}
+    for k, n in (("0", "written by hand"), ("1", "one random edit"), ("3", "three random edits")):
+        r = [x for d in have(rf"E9\.terrain\.{k}\.\d+").values() for x in d["rows"]]
+        if len(r) > 2:
+            out[n] = T.judge(r)
+            m = sorted(((float(np.mean(x["gain"])), float(np.std(x["gain"], ddof=1) / np.sqrt(len(x["gain"]))), x["edit"]) for x in r), key=lambda q: -q[0])
+            out[n]["best and worst"] = [[round(a, 3), round(b, 3), c] for a, b, c in (m if k == "0" else m[:4] + m[-2:])]
+    return out
+
+
 def adequacy():
     """Was training long, big and fast enough? Validation error at every checkpoint of every training of a neural learner."""
     out = {}
@@ -367,7 +380,7 @@ def adequacy():
     return out
 
 
-ALL = {"E1": e1, "E1 revision": revision, "E1 growth": growth, "E2": e2, "E3": e3, "E4": e4, "E5": e5, "E6": e6, "E7": e7, "E8": e8, "E9": e9, "E10": e10, "limits": limits, "sequence": sequence, "doubt": doubt, "adequacy": adequacy}
+ALL = {"E1": e1, "E1 revision": revision, "E1 growth": growth, "E2": e2, "E3": e3, "E4": e4, "E5": e5, "E6": e6, "E7": e7, "E8": e8, "E9": e9, "E10": e10, "limits": limits, "sequence": sequence, "doubt": doubt, "terrain": terrain, "adequacy": adequacy}
 
 
 def write(name="development", which=None):

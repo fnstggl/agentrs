@@ -593,9 +593,10 @@ def define(add):
 
 def e9b(add):
     """Failure diagnosis of self-editing: is there a better improver within one or three edits, and how many measurements would show it?"""
-    for slots in (1, 3):
-        for q in range(4 if slots == 1 else 2):
-            add(f"E9.terrain.{slots}.{q}", "terrain.survey", IMP + ("terrain",), dict(n=8, first=8 * q, slots=slots), reads=("g_train.pkl", "g_fresh.pkl", "g_dev.pkl"), experiment="E9", category="search", prio=6, mem=1, split="dev")
+    for slots in (0, 1, 3):
+        for q in range({0: 2, 1: 3, 3: 1}[slots]):
+            m = 4 if slots == 0 else 8
+            add(f"E9.terrain.{slots}.{q}", "terrain.survey", IMP + ("terrain",), dict(n=m, first=m * q, slots=slots), reads=("g_train.pkl", "g_fresh.pkl", "g_dev.pkl"), experiment="E9", category="search", prio=6, mem=1, split="dev")
 
 
 _define17 = define
