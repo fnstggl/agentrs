@@ -6,22 +6,25 @@ All work ran on 4 CPU cores with one thread per job. Money spent: $0. Failed and
 
 | family | finished | failed | CPU hours |
 |---|---|---|---|
-| inventor | 15 | 0 | 4.12 |
-| twins | 13 | 2 | 1.82 |
+| inventor | 27 | 0 | 6.13 |
+| twins | 23 | 2 | 3.19 |
+| remembering | 7 | 0 | 2.14 |
+| climbing | 3 | 0 | 1.74 |
+| crossing | 2 | 0 | 0.98 |
 | main | 2 | 0 | 0.96 |
+| building | 4 | 0 | 0.90 |
 | school | 1 | 0 | 0.64 |
-| remembering | 2 | 0 | 0.59 |
 | lr | 4 | 0 | 0.55 |
 | researcher | 22 | 0 | 0.45 |
-| crossing | 1 | 0 | 0.34 |
+| doubting | 2 | 1 | 0.44 |
+| scouting | 9 | 1 | 0.57 |
 | recursion | 5 | 0 | 0.32 |
-| building | 2 | 0 | 0.31 |
 | sequences | 3 | 0 | 0.20 |
+| procedures | 1 | 0 | 0.16 |
 | researcher2 | 5 | 0 | 0.13 |
-| scouting | 3 | 1 | 0.24 |
 | spec | 2 | 0 | 0.02 |
 | think | 1 | 0 | 0.01 |
-| **sum** | 81 | 3 | **10.72** |
+| **sum** | 123 | 4 | **19.56** |
 
 Not counted: tests, scratch checks, the time of the assistant that wrote the code, work of the A40 worker (its own records are under `results/swm3/fleet`).
 

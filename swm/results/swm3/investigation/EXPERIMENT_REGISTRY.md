@@ -2,7 +2,73 @@
 
 Written by `experiments/swm3/handoff/registry.py` from `runs/`. Do not edit by hand.
 
-81 finished jobs, 3 failed attempts, 20 versions of the code.
+123 finished jobs, 4 failed attempts, 35 versions of the code.
+
+## inventor
+
+writes programs of new computations conditioned on its own failure; random, target-only, no-failure, shuffled and screening opponents (WS4, 6)
+
+| job | seconds | code |
+|---|---|---|
+| inventor.full.0 | 591 | b3bdc3e9 |
+| inventor.full.1 | 690 | 59ef450a |
+| inventor.full.2 | 663 | 59ef450a |
+| inventor.full.3 | 5315 | 59ef450a |
+| inventor.full.4 | 1315 | 59ef450a |
+| inventor.nofailure.1 | 1060 | 59ef450a |
+| inventor.nofailure.2 | 1094 | 59ef450a |
+| inventor.nofailure.3 | 1183 | 59ef450a |
+| inventor.nofailure.4 | 1064 | 59ef450a |
+| inventor.opponents | 43 | b3bdc3e9 |
+| inventor.random.1 | 1 | 59ef450a |
+| inventor.random.2 | 1 | 59ef450a |
+| inventor.random.3 | 1 | 59ef450a |
+| inventor.random.4 | 1 | 59ef450a |
+| inventor.screen.0 | 6 | d93a921c |
+| inventor.screen.1 | 5 | 6fdb7d03 |
+| inventor.screen.2 | 7 | 6fdb7d03 |
+| inventor.screen.3 | 7 | 6fdb7d03 |
+| inventor.screen.4 | 6 | 6fdb7d03 |
+| inventor.shuffled.1 | 1281 | 59ef450a |
+| inventor.shuffled.2 | 1496 | 59ef450a |
+| inventor.shuffled.3 | 727 | 59ef450a |
+| inventor.shuffled.4 | 649 | 59ef450a |
+| inventor.targetonly.1 | 1289 | 59ef450a |
+| inventor.targetonly.2 | 1302 | 59ef450a |
+| inventor.targetonly.3 | 989 | 59ef450a |
+| inventor.targetonly.4 | 1272 | 59ef450a |
+
+## twins
+
+delayed value of an experiment; credit rules and their falsifier (WS5)
+
+| job | seconds | code |
+|---|---|---|
+| twins.full.0 | 424 | 625acf8b |
+| twins.full2.0 | 454 | 4d033deb |
+| twins.full3.0 | 460 | 8cad678f |
+| twins.full4.0 | 598 | c18346ed |
+| twins.full5.0 | 566 | 164caff6 |
+| twins.full7.0 | 479 | c1eae1df |
+| twins.full7.1 | 585 | 1bfcd029 |
+| twins.full7.2 | 504 | 1bfcd029 |
+| twins.myopic.0 | 374 | 625acf8b |
+| twins.myopic7.1 | 461 | 1bfcd029 |
+| twins.myopic7.2 | 522 | 1bfcd029 |
+| twins.noclue.0 | 417 | 625acf8b |
+| twins.noclue.1 | 515 | 1bfcd029 |
+| twins.noclue2.0 | 411 | 4d033deb |
+| twins.noclue4.0 | 541 | c18346ed |
+| twins.noclue5.0 | 550 | 164caff6 |
+| twins.noclue7.0 | 412 | 9594d151 |
+| twins.noclue7.1 | 507 | 1bfcd029 |
+| twins.noclue7.2 | 495 | 1bfcd029 |
+| twins.full.0 | 899 | not reco |
+| twins.shuffled.0 | 383 | 625acf8b |
+| twins.shuffled7.1 | 411 | 1bfcd029 |
+| twins.shuffled7.2 | 528 | 1bfcd029 |
+| twins.full5.0 **failed** | 0+ | log_crew1.txt |
+| twins.noclue5.0 **failed** | 0+ | log_crew1.txt |
 
 ## researcher
 
@@ -33,49 +99,36 @@ constructs a learning algorithm for a fresh network; blind, chance and no-trial 
 | researcher.notrial.2 | 60 | cae8d38f |
 | researcher.opponents | 211 | edb267a5 |
 
-## inventor
+## scouting
 
-writes programs of new computations conditioned on its own failure; random, target-only, no-failure, shuffled and screening opponents (WS4, 6)
-
-| job | seconds | code |
-|---|---|---|
-| inventor.full.0 | 591 | b3bdc3e9 |
-| inventor.full.1 | 690 | 59ef450a |
-| inventor.full.2 | 663 | 59ef450a |
-| inventor.full.3 | 5315 | 59ef450a |
-| inventor.nofailure.1 | 1060 | 59ef450a |
-| inventor.nofailure.2 | 1094 | 59ef450a |
-| inventor.opponents | 43 | b3bdc3e9 |
-| inventor.random.1 | 1 | 59ef450a |
-| inventor.random.2 | 1 | 59ef450a |
-| inventor.random.3 | 1 | 59ef450a |
-| inventor.screen.0 | 6 | d93a921c |
-| inventor.shuffled.1 | 1281 | 59ef450a |
-| inventor.shuffled.2 | 1496 | 59ef450a |
-| inventor.targetonly.1 | 1289 | 59ef450a |
-| inventor.targetonly.2 | 1302 | 59ef450a |
-
-## twins
-
-delayed value of an experiment; credit rules and their falsifier (WS5)
+delayed value of inner computations (WS5)
 
 | job | seconds | code |
 |---|---|---|
-| twins.full.0 | 424 | 625acf8b |
-| twins.full2.0 | 454 | 4d033deb |
-| twins.full3.0 | 460 | 8cad678f |
-| twins.full4.0 | 598 | c18346ed |
-| twins.full5.0 | 566 | 164caff6 |
-| twins.full7.0 | 479 | c1eae1df |
-| twins.myopic.0 | 374 | 625acf8b |
-| twins.noclue.0 | 417 | 625acf8b |
-| twins.noclue2.0 | 411 | 4d033deb |
-| twins.noclue4.0 | 541 | c18346ed |
-| twins.noclue5.0 | 550 | 164caff6 |
-| twins.full.0 | 899 | not reco |
-| twins.shuffled.0 | 383 | 625acf8b |
-| twins.full5.0 **failed** | 0+ | log_crew1.txt |
-| twins.noclue5.0 **failed** | 0+ | log_crew1.txt |
+| scouting.bank.0 | 142 | e052b073 |
+| scouting.bank.1 | 174 | e052b073 |
+| scouting.conventional.0 | 41 | 2fcfbe8c |
+| scouting.new.mlp.0.003 | 204 | 20fd1e46 |
+| scouting.new.product.0.003 | 654 | 0a34f4b1 |
+| scouting.ordinary.0 | 16 | a108d3f9 |
+| scouting.stock.0 | 113 | c006cbe0 |
+| scouting.stock.1 | 122 | 0a34f4b1 |
+| scouting.stock.2 | 88 | 554c2df7 |
+| scouting.full.0 **failed** | 505+ | log_g5.txt |
+
+## remembering
+
+memory of discovered computations in new combinations (WS7)
+
+| job | seconds | code |
+|---|---|---|
+| remembering.0 | 693 | fcb76af6 |
+| remembering.1 | 1427 | d99913a1 |
+| remembering.1001 | 1284 | 6fdb7d03 |
+| remembering.1002 | 1049 | 6fdb7d03 |
+| remembering.1003 | 952 | 6fdb7d03 |
+| remembering.1004 | 1142 | 6fdb7d03 |
+| remembering.1005 | 1139 | 6fdb7d03 |
 
 ## recursion
 
@@ -101,6 +154,17 @@ the same on wider targets with hidden, dark and trial arms (V8)
 | researcher2.seen.0 | 99 | 59ef450a |
 | researcher2.trials.0 | 104 | 59ef450a |
 
+## building
+
+judge of new computations from few rows (WS4, 6)
+
+| job | seconds | code |
+|---|---|---|
+| building.all.0 | 1035 | 4939b461 |
+| building.conventional.0 | 81 | 4939b461 |
+| building.store.0 | 1789 | 077047f3 |
+| building.strong.0 | 346 | 106da934 |
+
 ## lr
 
 learning rates of the investigator
@@ -112,16 +176,15 @@ learning rates of the investigator
 | lr.gated.0.002 | 495 | not reco |
 | lr.gated.0.004 | 488 | not reco |
 
-## scouting
+## climbing
 
-delayed value of inner computations (WS5)
+improvers whose discoveries are the next improver's tools (WS7, 9)
 
 | job | seconds | code |
 |---|---|---|
-| scouting.bank.0 | 142 | e052b073 |
-| scouting.bank.1 | 174 | e052b073 |
-| scouting.conventional.0 | 41 | 2fcfbe8c |
-| scouting.full.0 **failed** | 505+ | log_g5.txt |
+| climbing.0 | 2553 | 66282c78 |
+| climbing.1 | 1236 | 6fdb7d03 |
+| climbing.1001 | 2484 | ec088989 |
 
 ## sequences
 
@@ -133,14 +196,24 @@ programs with state for sequences (V9)
 | sequences.opponents.0 | 57 | e115f621 |
 | sequences.tune | 26 | e115f621 |
 
-## building
+## crossing
 
-judge of new computations from few rows (WS4, 6)
+judge trained in one domain, used in another (WS8)
 
 | job | seconds | code |
 |---|---|---|
-| building.all.0 | 1035 | 4939b461 |
-| building.conventional.0 | 81 | 4939b461 |
+| crossing.adequacy.tables.0 | 1232 | e052b073 |
+| crossing.run.0 | 2300 | 32eb22bc |
+
+## doubting
+
+rejecting a memory that does not apply (WS4)
+
+| job | seconds | code |
+|---|---|---|
+| doubting.0 | 775 | 31aaa207 |
+| doubting.1 | 825 | 31aaa207 |
+| doubting.0 **failed** | 0+ | log_crew1.txt |
 
 ## main
 
@@ -151,15 +224,6 @@ main investigator and its blind control (WS2, 3)
 | main.blind.0 | 1729 | not reco |
 | main.gated.0 | 1743 | not reco |
 
-## remembering
-
-memory of discovered computations in new combinations (WS7)
-
-| job | seconds | code |
-|---|---|---|
-| remembering.0 | 693 | fcb76af6 |
-| remembering.1 | 1427 | d99913a1 |
-
 ## spec
 
 generated specialists against ordinary training (WS3)
@@ -169,13 +233,13 @@ generated specialists against ordinary training (WS3)
 | spec.main.blind.0 | 45 | b3bdc3e9 |
 | spec.main.gated.0 | 40 | b3bdc3e9 |
 
-## crossing
+## procedures
 
-no purpose recorded
+improvers that edit their own search settings and learn from the outcomes (WS6, 9)
 
 | job | seconds | code |
 |---|---|---|
-| crossing.adequacy.tables.0 | 1232 | e052b073 |
+| procedures.0 | 591 | d11b12ad |
 
 ## school
 

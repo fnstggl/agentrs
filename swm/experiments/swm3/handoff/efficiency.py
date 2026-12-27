@@ -8,6 +8,8 @@ import sys
 
 import numpy as np
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "src"))
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "results", "swm3", "investigation"))
 
@@ -47,8 +49,11 @@ def memory(runs, seeds):
 
 
 def main(runs=os.path.join(OUT, "runs")):
-    have = sorted(int(re.search(r"_(\d+)\.json", f).group(1)) for f in glob.glob(f"{runs}/remembering_[0-9]*.json"))
-    have = [s for s in have if s > 1000 and "direct ahead" in json.load(open(f"{runs}/remembering_{s}.json"))["arms"]]
+    from swm2.investigation import evidence as V
+    have = [q for q in V.MEM_SEEDS if os.path.exists(f"{runs}/remembering_{q}.json")]
+    if len(have) < len(V.MEM_SEEDS):                                                         # no interim look at a registered family (it happened once: PREREG_MEMORY, amendment 4)
+        print("registered worlds incomplete:", len(have), "of", len(V.MEM_SEEDS), "- development worlds instead")
+        have = [q for q in (0, 1) if os.path.exists(f"{runs}/remembering_{q}.json") and "direct ahead" in json.load(open(f"{runs}/remembering_{q}.json"))["arms"]]
     t = ["# Efficiency", "", "Written by `experiments/swm3/handoff/efficiency.py` from saved records.", ""]
     if have:
         t += memory(runs, have)

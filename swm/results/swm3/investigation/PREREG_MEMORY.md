@@ -65,3 +65,7 @@ The generator of these mechanisms (two operations on two or three inputs, clearl
 - The unit stays the world, with its own experience, tasks and combinations. The intervals hold for **new combinations and new data from this family of 14 mechanisms**, which the twelve worlds nearly exhaust. They say nothing about mechanisms outside it.
 - Memories of other worlds are not used as an opponent here (`unrelated` comes from experience without mechanisms, `random` leaves out the mechanisms of the world), so no opponent holds a needed mechanism by accident.
 - Variety is the subject of the ladder experiment: 30 development ladders held 30 different mechanisms on level 1, 118 of 120 on level 2 and 120 of 120 on levels 3 and 4.
+
+## Amendment 4 (2026-12-27 10:55 UTC): an unplanned interim look
+
+At 10:53 UTC I regenerated the efficiency table and it took the registered worlds that existed (1001 to 1005 of 12). I saw, for the cell "one mechanism inside another, 48 rows": own memory -2.64 [-2.80, -2.47], exhaustive pairs without memory -2.76 [-2.88, -2.64], 0.92 against 13.9 million candidates per task, break-even after about one task. No other cell and no claim was computed. **Nothing changes:** the worlds run on frozen code, their number stays 12, arms, cells, margins and claims stay as registered, and no claim is decided before the twelfth world. The tool now refuses incomplete registered families.
