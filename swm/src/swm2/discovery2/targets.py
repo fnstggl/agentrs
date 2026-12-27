@@ -341,6 +341,9 @@ class Training(Target):
 
 
 def target(name):
+    if name.startswith("damaged."):
+        from . import repair
+        return repair.damaged(name.split(".")[1], int(name.split(".")[2]))
     return _made(name)
 
 

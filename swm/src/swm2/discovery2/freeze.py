@@ -141,19 +141,14 @@ def plan(start, dry=False):
     # ---- C7
     g = ("g_train.pkl", "g_fresh.pkl", "g_dev.pkl")
     from .targets import CONFIRM
-    for t, b, n in (("echo", 8, 2), ("tracer", 8, 2), ("training_res", 6, 1)) if dry else ((CONFIRM[0], 60, 12), (CONFIRM[1], 60, 12), (CONFIRM[2], 40, 6)):
-        def trial(tag, q, reads=(), **kw):
-            add(f"C7.{tag}.{t}.{q}", "improve.trial", J.IMP, dict(kw, target=t, budget=b, n=n, name=f"C7 {start}", reps=(0,) if dry else (3 * q, 3 * q + 1, 3 * q + 2)), reads=g + tuple(f"I_{x}.pkl" for x in reads), category="search", prio=7)
-        for q in range(few(2)):
-            trial("I0", q)
-            trial("uniform", q, style="uniform")
-            trial("shuffled", q, shuffled=True)
-            for s in S3:
-                for a in ("rec1", "rec2", "rec3", "fix1", "fix3"):
-                    trial(f"{a}.s{s}", q, (f"E9.{a}.s{s}",), improver=f"E9.{a}.s{s}")
-                trial(f"rec3_empty.s{s}", q, (f"E9.rec3.s{s}",), improver=f"E9.rec3.s{s}", archive="empty")
+    arms = ("prac1", "prac3", "self1", "self2", "self3", "mixed_up")                          # practice only | practice and work on its own programs | experience with exchanged results (control)
+    for t, n in (("echo", 2), ("tracer", 2)) if dry else ((CONFIRM[0], 14), (CONFIRM[1], 14), (CONFIRM[2], 8)):
+        for s in S3:
+            for kind in ("damaged", "healthy"):                                              # the same learners with something to repair, and as a person left them
+                kw = dict(problems=n, budget=8 if dry else 40) if kind == "damaged" else dict(problems=2 if dry else 6, budget=8 if dry else 60, undamaged=True)
+                add(f"C7.{kind}.{t}.s{s}", "repair.exam", J.IMP + ("repair",), dict(kw, improvers={"I0": "I0"} | {a: f"E9.{a}.s{s}" for a in arms}, bases=(t,), first=1000000 + start * 100 + 50 * s, n=2 if dry else 8, tag=f"C7 {start} {s}"), reads=g + tuple(f"I_E9.{a}.s{s}.pkl" for a in arms), category="search", prio=7)
     for q in range(few(4, 2)):                                                               # learners the improver changed, on mechanisms neither it nor its search has met
-        for a in ("improver", "uniform"):
+        for a in ("taught", "improver", "uniform"):
             for t in ("programs", "hybrid"):
                 j = f"E8.trial.{a}.{t}.{q}"
                 add(f"C7.learner.{a}.{t}.{q}", "confirm.improved", J.IMP + ("confirm", "sustain", "probe"), dict(per, start=start, job=j, net=J.NET if t == "hybrid" else None, tag="E3.full.s0" if t == "hybrid" else None), reads=(f"P_{J.NET}.pkl", "S_E3.full.s0.pkl") if t == "hybrid" else (), prio=6)

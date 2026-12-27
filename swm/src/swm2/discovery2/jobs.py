@@ -594,9 +594,52 @@ def define(add):
 def e9b(add):
     """Failure diagnosis of self-editing: is there a better improver within one or three edits, and how many measurements would show it?"""
     for slots in (0, 1, 3):
-        for q in range({0: 2, 1: 3, 3: 1}[slots]):
+        for q in range({0: 3, 1: 3, 3: 1}[slots]):
             m = 4 if slots == 0 else 8
+            if slots < 3:
+                add(f"E9.terrain.damaged.{slots}.{q}", "terrain.survey", IMP + ("terrain", "repair"), dict(n=m, first=m * q, slots=slots, practice="damaged"), reads=("g_train.pkl", "g_fresh.pkl", "g_dev.pkl"), experiment="E9", category="search", prio=6, mem=1, split="dev")
             add(f"E9.terrain.{slots}.{q}", "terrain.survey", IMP + ("terrain",), dict(n=m, first=m * q, slots=slots), reads=("g_train.pkl", "g_fresh.pkl", "g_dev.pkl"), experiment="E9", category="search", prio=6, mem=1, split="dev")
+    for q in range(3):                                                                       # the same edits by hand for an improver that has learned what changes are worth
+        add(f"E9.terrain.taught.0.{q}", "terrain.survey", IMP + ("terrain", "repair"), dict(n=4, first=4 * q, slots=0, practice="damaged", improver="E9.prac1.s0"), needs=("E9.make.prac1.s0",), reads=("g_train.pkl", "g_fresh.pkl", "g_dev.pkl", "I_E9.prac1.s0.pkl"), experiment="E9", category="search", prio=6, mem=1, split="dev")
+    for t in ("fast", "ridge", "tracer", "training"):
+        add(f"E9.ceiling.damaged.{t}", "repair.ceiling", IMP + ("repair",), dict(base=t, budgets=(20, 40, 80, 160) if t != "training" else (20, 40, 80)), reads=("g_train.pkl", "g_fresh.pkl", "g_dev.pkl"), experiment="E9", category="search", prio=6, mem=1, split="dev")
+    for t, big in (("fast", 640), ("tracer", 640), ("training", 160)):
+        for st in ("improver", "uniform", "menu"):
+            add(f"E9.ceiling.{t}.{st}", "terrain.ceiling", IMP + ("terrain",), dict(target=t, budgets=[b for b in (20, 40, 80, 160, 320, 640) if b <= big], styles=(st,), reps=8 if t != "training" else 6), reads=("g_train.pkl", "g_fresh.pkl", "g_dev.pkl"), experiment="E9", category="search", prio=6, mem=1, split="dev")
+
+
+def e9c(add):
+    """Improvers that practise on damaged learners, where there is something to win, and learn what a change is worth. prac: ordinary learning, fixed structure; self: the same loop with work on the improver's own programs;
+    prac practises with the evaluations self spends on itself."""
+    g = ("g_train.pkl", "g_fresh.pkl", "g_dev.pkl")
+    m = IMP + ("repair",)
+
+    def make(tag, parent, prio, s, **kw):
+        add(f"E9.make.{tag}.s{s}", "improve.generation", m, dict(kw, tag=f"E9.{tag}.s{s}", parent=parent, seed=s, practice="damaged"), needs=TPACK + (() if parent == "I0" else ("E9.make." + parent[3:],)), reads=g + (() if parent == "I0" else (f"I_{parent}.pkl",)), writes=(f"I_E9.{tag}.s{s}.pkl",),
+            category="search", split="train", experiment="E9", prio=prio, mem=1)
+    for s in (0, 1, 2):
+        for k in (1, 2, 3):
+            make(f"prac{k}", "I0" if k == 1 else f"E9.prac{k - 1}.s{s}", 6 + k, s, outer=0, lives=360)
+            make(f"self{k}", "I0" if k == 1 else f"E9.self{k - 1}.s{s}", 6 + k, s, outer=30, lives=60)
+        make("n15", "I0", 7, s, outer=0, lives=15)
+        make("n60", "I0", 7, s, outer=0, lives=60)
+        make("mix", "I0", 8, s, outer=0, lives=360, mix=True)
+        make("mixed_up", "I0", 7, s, outer=0, lives=360, shuffle=True)
+        for name, arms in (("learn", ("n15", "n60", "prac1", "mix", "mixed_up")), ("lines", ("prac1", "prac2", "prac3", "self1", "self2", "self3"))):
+            for b, n in (("fast", 14), ("ridge", 14), ("tracer", 14), ("echo", 14), ("training", 8), ("training_res", 8)):
+                add(f"E9.exam.{name}.{b}.s{s}", "repair.exam", m, dict(improvers={"I0": "I0"} | {a: f"E9.{a}.s{s}" for a in arms}, bases=(b,), problems=n, first=500000 + 1000 * s), needs=TPACK + tuple(f"E9.make.{a}.s{s}" for a in arms), reads=g + tuple(f"I_E9.{a}.s{s}.pkl" for a in arms), category="search", experiment="E9", prio=9, mem=1, split="dev")
+            for b in ("echo", "training_res"):                                                # healthy learners never practised on: is there anything left to win, and is it found?
+                add(f"E9.exam.{name}.healthy.{b}.s{s}", "repair.exam", m, dict(improvers={"I0": "I0"} | {a: f"E9.{a}.s{s}" for a in arms}, bases=(b,), problems=8, budget=60, n=8, undamaged=True, tag=f"healthy {s}"), needs=TPACK + tuple(f"E9.make.{a}.s{s}" for a in arms), reads=g + tuple(f"I_E9.{a}.s{s}.pkl" for a in arms), category="search", experiment="E9", prio=9, mem=1, split="dev")
+
+
+def e8t(add):
+    """E8 with an improver that has learned from practice what a change is worth (``repair``), next to the untrained one."""
+    rd = ("g_train.pkl", "g_fresh.pkl", "g_dev.pkl", "I_E9.prac1.s0.pkl")
+    for t, b, n, k in (("echo", 150, 12, 4), ("training_res", 60, 6, 4), ("programs", 40, 4, 4), ("hybrid", 60, 6, 4)):
+        for q in range(k):
+            hy = t == "hybrid"
+            add(f"E8.trial.taught.{t}.{q}", "improve.trial", IMP + ("repair",), dict(target=t, reps=(q,), budget=b, n=n, name="E8", improver="E9.prac1.s0"), needs=TPACK + ("E9.make.prac1.s0",) + (("E4.train.basis.s0", "E3.life.full.s0") if hy else ()), reads=rd + ((f"P_{NET}.pkl", "S_E3.full.s0.pkl") if hy else ()),
+                category="search", experiment="E8", prio=9, mem=1, split="dev")
 
 
 _define17 = define
@@ -604,6 +647,8 @@ _define17 = define
 
 def define(add):
     _define17(add)
+    e9c(add)
+    e8t(add)
     e9b(add)
 
 

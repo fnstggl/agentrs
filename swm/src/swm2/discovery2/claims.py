@@ -28,9 +28,9 @@ CLAIMS = {
     "10": {"question": "Does it transfer between independent environments?", "experiments": ["C5"], "margin": 0.05, "rule": "start from physics practice against fresh start with the same real-training experience, at 20 and at 360 problems, both above 0.05; and above a start from the same numbers in shuffled order"},
     "11": {"question": "Does simulated learning improve real AI research?", "experiments": ["C6"], "margin": 0.05, "rule": "cost until the goal in real training (log ratio): learner with physics practice cheaper than the same learner without, by more than 5 %"},
     "12": {"question": "Can the system discover a training algorithm that reduces actual neural training cost?", "experiments": ["C6"], "margin": 0.05, "rule": "update rule built by the improver, chosen on practice problems, cheaper than the best of tuned gradient descent, momentum and AdamW (chosen on the same practice problems) by more than 5 % in multiplications"},
-    "13": {"question": "Can the system autonomously improve its own learner?", "experiments": ["C7"], "margin": 0.02, "rule": "learning rules written by the improver for the learner that already has the learned law lower its error on unfamiliar mechanisms by more than 0.02"},
-    "14": {"question": "Can it autonomously improve its own improvement procedure?", "experiments": ["C7"], "margin": 0.02, "rule": "third self-edited improver against an equally practised improver with fixed structure on three fresh targets: better by more than 0.02, and better in each of the three lineages"},
-    "15": {"question": "Do gains continue across successive generations?", "experiments": ["C7"], "margin": 0.0, "rule": "each generation of the self-edited line better than the one before (first against the beginning, second against first, third against second), every interval above zero"},
+    "13": {"question": "Can the system autonomously improve its own learner?", "experiments": ["C7"], "margin": 0.02, "rule": "learning rules written by the improver after its practice (without a person's help) for the learner that already has the learned law lower its error on unfamiliar mechanisms by more than 0.02"},
+    "14": {"question": "Can it autonomously improve its own improvement procedure?", "experiments": ["C7"], "margin": 0.02, "rule": "third self-edited improver against an improver with fixed structure that practised with the same number of evaluations, on damaged versions of three kinds of learners never met before: better by more than 0.02, and better in each of the three lineages"},
+    "15": {"question": "Do gains continue across successive generations?", "experiments": ["C7"], "margin": 0.0, "rule": "on the same problems each generation of the self-edited line better than the one before (first against the beginning, second against first, third against second), every interval above zero"},
     "16": {"question": "Does the system outperform conventional training after all computational costs are included?", "experiments": ["C6"], "margin": 0.05, "rule": "multiplications until the goal including the learner's own thinking, its practice and its tuning shared over the confirmation problems, against tuned AdamW with its tuning shared the same way"},
     "17": {"question": "What evidence supports or contradicts the possibility of eventual orders-of-magnitude efficiency gains?", "experiments": ["C4", "C6"], "margin": 2.302585, "rule": "supported only if a tenfold saving is measured somewhere (interval above log 10); unsupported if the largest measured saving is below tenfold and gains flatten with experience; otherwise inconclusive"},
     "18": {"question": "What is currently the most important obstacle to developing a substantially more efficient general learning algorithm?", "experiments": ["C1", "C2", "C3"], "margin": 0.0, "rule": "replace one part at a time by a privileged one (missing primitive given; best choice of experiment; three times the evidence; three times the training) and rank the gains; supported if the largest gain's interval lies above the mean of the second"},
@@ -412,63 +412,59 @@ def _13(c):
     g = {f"{t}, {a}": boot(np.stack(v), f) for (a, t), v in out.items()}
     each = {f"{t}, {a}": [round(float(x.mean()), 3) for x in v] for (a, t), v in out.items()}
     T = tried()
-    fresh = {k: T[k] for k in T if k in ("I0", "uniform", "shuffled")}
-    m = g["hybrid, improver"]
-    return {"status": verdict(m, c["margin"]), "best": f"rules written for the learner that has the learned law: {fmt(m)} on unfamiliar mechanisms; for the learner without it {fmt(g['programs, improver'])}; three other fresh learners {fmt(fresh['I0'])}", "measured": {**g, "every search": each, "fresh targets": fresh}}
+    healthy = tried("healthy")
+    m = g["hybrid, taught"]
+    return {"status": verdict(m, c["margin"]), "best": f"rules written for the learner that has the learned law: {fmt(m)} on unfamiliar mechanisms (untrained improver {fmt(g['hybrid, improver'])}, random programs {fmt(g['hybrid, uniform'])}); for the learner without it {fmt(g['programs, taught'])}; three other new learners as a person left them {fmt(healthy['prac1'])}",
+            "measured": {**g, "every search": each, "new learners, healthy": healthy, "new learners, damaged": T}}
 
 
-def raw_trials():
-    """{(arm, lineage or None, target, replicate): gain}"""
+def raw_trials(kind="damaged"):
+    """{(arm, lineage or None, learner, problem): gain}; the untrained improver is the same in every lineage, but every lineage has its own problems."""
     out = {}
-    for (a, t, _), d in many(r"7\.(?!learner)([\w.]+)\.([a-z_]+)\.(\d+)").items():
-        m = re.fullmatch(r"(.*)\.s(\d)", a)
+    for (t, s), d in many(rf"7\.{kind}\.([a-z_]+)\.s(\d)").items():
         for r in d["rows"]:
-            out[(m.group(1) if m else a), (m.group(2) if m else None), t, r["rep"]] = r["gain"]
+            for a, v in r["arms"].items():
+                out[a, s, t, r["problem"]] = v["gain"]
     return out
 
 
-def tried():
-    D, out = raw_trials(), {}
+def tried(kind="damaged"):
+    D, out = raw_trials(kind), {}
     for a in sorted({k[0] for k in D}):
         k = [q for q in D if q[0] == a]
         out[a] = boot([[D[q] for q in k]], [f"{q[2]}" for q in k])
     return out
 
 
-def against(a, b):
-    """Paired by target and replicate (and lineage where both have one). Returns interval over target-lineage cells and the mean of every lineage."""
-    D = raw_trials()
-    d, by, line = [], [], []
-    for (x, s, t, q), v in D.items():
-        if x == a:
-            o = D.get((b, s, t, q), D.get((b, None, t, q)))
-            if o is not None:
-                d.append(v - o), by.append(f"{s}.{t}"), line.append(s)
-    L_ = {s: round(float(np.mean([v for v, z in zip(d, line) if z == s])), 4) for s in sorted(set(line))}
-    lines_ = np.array(line)
-    X, r = np.array(d), np.random.default_rng(0)
-    out = []
-    S, T = sorted(set(line)), sorted({b_.split(".")[1] for b_ in by})
-    cell = {(s, t): X[(lines_ == s) & (np.array([b_.split(".")[1] for b_ in by]) == t)] for s in S for t in T}
-    for _ in range(4000):                                                                    # lineages, targets and replicates resampled
-        out.append(np.mean([r.choice(cell[s, t], len(cell[s, t])).mean() for s in r.choice(S, len(S)) for t in r.choice(T, len(T))]))
-    return [round(float(v), 4) for v in (np.mean([v.mean() for v in cell.values()]), np.quantile(out, 0.025), np.quantile(out, 0.975))], L_
+def against(a, b, kind="damaged"):
+    """Paired by learner, problem and lineage. Returns the interval over learner-lineage cells and the mean of every lineage."""
+    D = raw_trials(kind)
+    X = {(s, t): np.array([v - D[b, s, t, q] for (x, s_, t_, q), v in D.items() if x == a and (s_, t_) == (s, t)]) for _, s, t, _ in {(0, k[1], k[2], 0) for k in D}}
+    S, T = sorted({k[0] for k in X}), sorted({k[1] for k in X})
+    L_ = {s: round(float(np.mean([X[s, t].mean() for t in T])), 4) for s in S}
+    r, out = np.random.default_rng(0), []
+    for _ in range(4000):                                                                    # lineages, learners and problems resampled
+        out.append(np.mean([r.choice(X[s, t], len(X[s, t])).mean() for s in r.choice(S, len(S)) for t in r.choice(T, len(T))]))
+    return [round(float(v), 4) for v in (np.mean([v.mean() for v in X.values()]), np.quantile(out, 0.025), np.quantile(out, 0.975))], L_
 
 
 @rule("14")
 def _14(c):
-    m, L_ = against("rec3", "fix3")
-    more = {"third against the beginning": against("rec3", "I0")[0], "fixed structure against the beginning": against("fix3", "I0")[0], "third without its archive against the beginning": against("rec3_empty", "I0")[0]}
+    m, L_ = against("self3", "prac3")
+    pairs_ = {"third against the beginning": ("self3", "I0"), "ordinary learning, fixed structure, against the beginning": ("prac3", "I0"), "ordinary learning with exchanged results against the beginning (control)": ("mixed_up", "I0"), "real against exchanged results": ("prac1", "mixed_up")}
+    more = {k: against(*v)[0] for k, v in pairs_.items()}
+    healthy = {k: against(*v, "healthy")[0] for k, v in {"third against fixed structure": ("self3", "prac3"), **pairs_}.items()}
     s = verdict(m, c["margin"])
     if s == "SUPPORTED" and min(L_.values()) <= 0:
         s = "INCONCLUSIVE"
-    return {"status": s, "best": f"third self-edited improver against equally practised fixed structure: {fmt(m)}; lineages {L_}", "measured": {"main": m, "lineages": L_, **more}}
+    return {"status": s, "best": f"third self-edited improver against equally practised fixed structure: {fmt(m)}; lineages {L_}. Ordinary learning of the fixed improver against its beginning: {fmt(more['ordinary learning, fixed structure, against the beginning'])}", "measured": {"main": m, "lineages": L_, **more, "learners as a person left them": healthy}}
 
 
 @rule("15")
 def _15(c):
-    out = {f"{a} against {b}": against(a, b) for a, b in (("rec1", "I0"), ("rec2", "rec1"), ("rec3", "rec2"))}
-    return {"status": worst(*[verdict(v[0], c["margin"]) for v in out.values()]), "best": "; ".join(f"{k} {fmt(v[0])}" for k, v in out.items()), "measured": out}
+    out = {f"{a} against {b}": against(a, b) for a, b in (("self1", "I0"), ("self2", "self1"), ("self3", "self2"))}
+    also = {f"{a} against {b}": against(a, b) for a, b in (("prac1", "I0"), ("prac3", "prac1"))}
+    return {"status": worst(*[verdict(v[0], c["margin"]) for v in out.values()]), "best": "; ".join(f"{k} {fmt(v[0])}" for k, v in out.items()), "measured": {**out, **also}}
 
 
 # ---- 18 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

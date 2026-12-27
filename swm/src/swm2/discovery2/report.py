@@ -337,19 +337,20 @@ def fig_training():
 
 
 def fig_improvers():
+    """Mean over the three kinds of learners nobody practised on, damaged."""
     D = C.raw_trials()
-    S = sorted({k[1] for k in D if k[0] == "rec3"})
+    m = lambda g, s=None: np.mean([v for k, v in D.items() if k[0] == g and (s is None or k[1] == s)])
+    S = sorted({k[1] for k in D})
     fig, (ax,) = axes(h=4.2)
-    G = ("I0", "rec1", "rec2", "rec3")
+    G = ("I0", "self1", "self2", "self3")
     for i, s in enumerate(S):
-        y = [np.mean([v for k, v in D.items() if k[0] == g and k[1] in (None, s)]) for g in G]
-        ax.plot(range(4), y, color=COL[i], lw=2, label=f"line {int(s) + 1}"), ax.plot(range(4), y, "o", ms=8, color=COL[i], mec="white", mew=2)
-    z = [np.mean([v for k, v in D.items() if k[0] == g]) for g in ("fix1", "fix3")]
-    ax.plot([1, 3], z, color=MUTED, lw=2, ls=(0, (4, 3)), label="same practice, own rules not editable")
-    ax.set_xticks(range(4), ["start", "generation 1", "generation 2", "generation 3"]), ax.set_ylabel("gain of a fresh learner (log error)")
+        y = [m(g, s) for g in G]
+        ax.plot(range(4), y, color=COL[i], lw=2, label=f"line {int(s) + 1}, works on itself too"), ax.plot(range(4), y, "o", ms=8, color=COL[i], mec="white", mew=2)
+    ax.plot([0, 1, 3], [m("I0"), m("prac1"), m("prac3")], color=MUTED, lw=2, ls=(0, (4, 3)), label="practice only, all lines")
+    ax.set_xticks(range(4), ["start", "generation 1", "generation 2", "generation 3"]), ax.set_ylabel("repaired (log error, higher is better)")
     fig.legend(loc="lower center", ncol=4, fontsize=9)
     fig.subplots_adjust(left=0.1, right=0.97, top=0.84, bottom=0.2)
-    title(fig, "Do improvers that edit themselves get better?", "Three independent lines, three fresh target learners, equal compute")
+    title(fig, "Do improvers get better?", "Three independent lines, three kinds of learners never practised on, equal numbers of measurements")
     save(fig, "improvers")
 
 

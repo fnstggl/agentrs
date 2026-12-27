@@ -8,6 +8,7 @@ import numpy as np
 
 from . import graph as G
 from . import improve as I
+from . import targets as T
 from .rec import rng
 
 
@@ -42,12 +43,16 @@ BY_HAND = {                                                                     
     "grant: the best mean first": {"grant": S(0)},
     "grant: more optimism": {"grant": ("add", S(0), ("mul", K(2.0), S(1)))},
     "pick: any slot": {"pick": K(0.0)},
-    "move: any kind of change": {"move": K(0.0)}}
+    "move: any kind of change": {"move": K(0.0)},
+    "screen: highest expectation": {"screen": S(0)},
+    "screen: expectation and doubt": {"screen": ("add", S(0), S(1))},
+    "screen: expectation, doubt, small programs": {"screen": ("sub", ("add", S(0), S(1)), ("mul", K(0.02), S(2)))},
+    "screen: unlike everything measured": {"screen": S(1)}}
 
 
-def survey(n=10, first=0, slots=1, reps=12, inner=40, seed=0):
+def survey(n=10, first=0, slots=1, reps=12, inner=40, seed=0, practice=None, improver=None):
     """[edits, replicates]: score of the edited improver minus score of the unedited one on the same practice problems. slots=0: the edits written by hand."""
-    tg = I.Research(inner)
+    tg = I.Research(inner, I.load(improver)[0].table if improver else None, **({"targets": practice} if practice else {}))
     base = [tg.score(I.I0, b, "terrain") for b in range(reps)]
     rows = []
     for P, what in ([({**I.I0, **v}, k) for k, v in BY_HAND.items()][first:first + n] if slots == 0 else edits(n, first, slots, seed)):
@@ -71,3 +76,13 @@ def judge(rows, n=2000, seed=0):
     return {"edits": len(X), "replicates": m, "mean edit": round(float(X.mean()), 4), "spread of true effects (sd)": round(true, 4), "noise of one measurement (sd)": round(noise, 4), "chosen on one half, judged on the other": [round(float(np.mean(win)), 4)] + [round(float(q), 4) for q in np.quantile(win, [0.025, 0.975])],
             "clearly better (over 2 standard errors)": int((X.mean(1) > 2 * se).sum()), "clearly worse": int((X.mean(1) < -2 * se).sum()),
             "measurements needed to see one true standard deviation (2 se, pair)": round(4 * (noise / true) ** 2, 1) if true > 0 else None}
+
+
+def ceiling(target="fast", budgets=(20, 40, 80, 160, 320), reps=8, styles=("improver",)):
+    """What is there to win on the practice learners? The unedited improver with more and more evaluations, judged on worlds the search did not see. Budget 40 is what self-editing is judged with."""
+    out = {}
+    for st in styles:
+        for b in budgets:
+            z = [I.improve(T.target(target), I.Improver(), b, ("ceiling", target, q), style=None if st == "improver" else st) for q in range(reps)]
+            out[f"{st} {b}"] = [I.worth(target, x["programs"], ("ceiling", target, q), 6, "practice end") for q, x in enumerate(z)]
+    return {"target": target, "gain": out}

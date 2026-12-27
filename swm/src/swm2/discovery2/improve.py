@@ -1,16 +1,18 @@
 """E8/E9: an improver of learning programs whose own way of doing research consists of programs that it can rewrite.
 
-System S = (learner programs, improver I, archive). An improver is five programs (``ROLES``) and a proposal table (``induce.Proposer`` counts):
+System S = (learner programs, improver I, archive). An improver is six programs (``ROLES``) and a proposal table (``induce.Proposer`` counts):
   pick     which slot of the learner to work on            move   how to make the next candidate
   grant    which candidate deserves the next measurement   accept when a candidate replaces the learner
   credit   how much a result changes the proposal table
+  screen   which of several candidates is measured at all, from what a model of earlier results expects of it (``Taste``). Without experience about such a slot nothing is screened: ``I0`` measures the first candidate
 ``improve`` spends a budget of evaluations (every measurement of any candidate is charged, including failed ones and those of the parent) and returns new learner programs.
-``next_improver`` lets an improver work on an improver: the target is then the five programs, their score is what the edited improver achieves on practice targets. Nested evaluations are charged too.
+``next_improver`` lets an improver work on an improver: the target is then the six programs, their score is what the edited improver achieves on practice targets. Nested evaluations are charged too.
 Every random number is derived from (target, purpose, replicate), never from a counter or from who is asking.
 """
 from __future__ import annotations
 
 import copy
+import functools
 import pickle
 
 import numpy as np
@@ -22,14 +24,16 @@ from .rec import art, rng, stable_seed
 
 S, K = lambda i: ("s", i), lambda v: ("k", float(v))
 ROLES = {
-    "pick": (5, "mean_gain tries successes size left"), "move": (4, "tries successes best left"), "grant": (4, "mean se n left"), "accept": (4, "mean se n growth"), "credit": (3, "gain se size")}
+    "pick": (5, "mean_gain tries successes size left"), "move": (4, "tries successes best left"), "grant": (4, "mean se n left"), "accept": (4, "mean se n growth"), "credit": (3, "gain se size"), "screen": (4, "expected doubt size left")}
 I0 = {
     "pick": ("sub", S(0), ("mul", K(0.05), S(1))),                                            # look where it paid, and where little was tried
     "move": ("mul", K(0.5), S(1)),
     "grant": ("add", S(0), S(1)),                                                            # optimism: mean + one standard error
     "accept": ("sub", ("sub", S(0), S(1)), ("mul", K(0.002), S(3))),                          # better by more than one standard error, a little against growth
     "credit": ("relu", S(0)),
+    "screen": S(0),
 }
+POOL = 60
 MOVES = ("fresh", "edit", "join", "number", "borrow", "simpler")
 PLAIN = tuple(o for o in ALL if o not in G.MEMORY)
 MIN_N = 2                                                                                   # trusted floor: no replacement on fewer than two paired measurements (16 worlds)
@@ -51,13 +55,128 @@ def same_behaviour(p, q, n, memory):
     return bool(np.allclose(a, b, rtol=1e-6, atol=1e-9))
 
 
+@functools.lru_cache(maxsize=60000)
+def act(p, n):
+    """What a program does, as a point in a space: its values on fixed probes."""
+    r = np.random.default_rng(5)
+    x = [r.normal(0, 1.2, (3, 40)) * (1.0 if i % 2 == 0 else 3.0) for i in range(n)]
+    with np.errstate(all="ignore"):
+        v = np.nan_to_num(np.broadcast_to(np.asarray(G.series(p, x, 0.25), float), (3, 40)), nan=0.0, posinf=1e6, neginf=-1e6).ravel()
+    return np.arcsinh(2 * v)
+
+
+def tokens(slot):
+    """A slot as the improver sees it: how many inputs it has and what they are called."""
+    return frozenset(enumerate(slot[1].split()))
+
+
+class Taste:
+    """What a change of a program is worth, learned from every change measured so far (Gaussian process over what programs do, ``act``).
+
+    A program p in a slot of a learner has a worth V = general(slot by names, p) + here(this learner, slot, p); a measured gain is V(new) - V(old) + noise. The general part is what carries over to learners never seen.
+    Row: (learner, tokens of the slot, number of inputs, old program, new program, mean gain, standard error)."""
+    HYPER = {"l": 0.3, "general": 0.0, "here": 0.5, "extra": 0.05}                              # without past experience: only what is measured on this learner
+
+    def __init__(self, rows=(), hyper=None, most=1000):
+        self.rows, self.h, self.most, self.memo = list(rows), dict(hyper or self.HYPER), most, {}
+
+    @staticmethod
+    def like(a, b):
+        return len(a & b) / max(len(a | b), 1)
+
+    def cov(self, X, Y, h=None):
+        """Covariance of the gains of two lists of rows."""
+        h = h or self.h
+        n = sorted({x[1:3] for x in X} | {y[1:3] for y in Y}, key=str)
+        at = {t: i for i, t in enumerate(n)}
+        L = np.array([[self.like(a[0], b[0]) if a[1] == b[1] else 0.0 for b in n] for a in n])
+        g = h["general"] ** 2 * L[np.ix_([at[x[1:3]] for x in X], [at[y[1:3]] for y in Y])] + h["here"] ** 2 * np.array([[x[0] == y[0] and x[1] == y[1] for y in Y] for x in X], float)
+        E = lambda R, k: np.stack([act(r[k], r[2]) for r in R])
+        xo, xn, yo, yn = E(X, 3), E(X, 4), E(Y, 3), E(Y, 4)
+
+        def k(u, v):
+            d = np.maximum((u ** 2).mean(1)[:, None] + (v ** 2).mean(1)[None] - 2 * u @ v.T / u.shape[1], 0)
+            return np.exp(-0.5 * d / h["l"])
+        return g * (k(xn, yn) - k(xn, yo) - k(xo, yn) + k(xo, yo))
+
+    def noise(self, X, h=None):
+        return np.array([x[6] ** 2 for x in X]) + (h or self.h)["extra"] ** 2
+
+    def fit(self, most=400, seed=0):
+        """Chooses its few numbers by the likelihood of the experience."""
+        R = self.rows
+        if len(R) > most:
+            keep = set(np.random.default_rng(seed).permutation(sorted({r[0] for r in R})).tolist())
+            order = [r for q in keep for r in R if r[0] == q]
+            R = order[:most]
+        y, best = np.array([r[5] for r in R]), None
+        for l in (0.05, 0.2, 0.8, 3.0):
+            for ge in (0.0, 0.3, 0.8):
+                for he in (0.1, 0.3, 0.8):
+                    for ex in (0.03, 0.1, 0.3):
+                        h = {"l": l, "general": ge, "here": he, "extra": ex}
+                        Lc = np.linalg.cholesky(self.cov(R, R, h) + np.diag(self.noise(R, h)) + 1e-6 * np.eye(len(R)))
+                        z = np.linalg.solve(Lc, y)
+                        ml = float(-0.5 * z @ z - np.log(np.diag(Lc)).sum())
+                        if best is None or ml > best[0]:
+                            best = ml, h
+        self.h = best[1]
+        return best
+
+    def past(self, slot, n):
+        """The part of the experience that says something about this slot, with the inverse of its factor; a random part if there is too much."""
+        if (slot, n) not in self.memo:
+            R = [r for r in self.rows if r[2] == n and self.like(r[1], slot) > 0.2] if self.h["general"] > 0 else []
+            if len(R) > self.most:
+                R = [R[i] for i in np.sort(np.random.default_rng(len(R)).choice(len(R), self.most, replace=False))]
+            self.memo[slot, n] = (R, np.linalg.inv(np.linalg.cholesky(self.cov(R, R) + np.diag(self.noise(R)) + 1e-6 * np.eye(len(R))))) if R else (R, None)
+        return self.memo[slot, n]
+
+    def __call__(self, pool, here):
+        """Expected gain and doubt of every row of the pool (one slot; mean and error are ignored); ``here``: rows measured on this learner."""
+        R, L = self.past(*pool[0][1:3])
+        here = [h for h in here if h[1:3] == pool[0][1:3]]
+        A = R + here
+        prior = np.diag(self.cov(pool, pool))
+        if not A:
+            return np.zeros(len(pool)), np.sqrt(np.maximum(prior, 1e-9))
+        y, C = np.array([r[5] for r in A]), self.cov(A, pool)
+        if here:                                                                             # the factor of the past stays, the new rows are added below it
+            H = self.cov(here, here) + np.diag(self.noise(here)) + 1e-6 * np.eye(len(here))
+            if R:
+                B = L @ self.cov(R, here)
+                S_ = np.linalg.cholesky(H - B.T @ B)
+                f = lambda v: (lambda a: np.concatenate([a, np.linalg.solve(S_, v[len(R):] - B.T @ a)]))(L @ v[: len(R)])
+            else:
+                S_ = np.linalg.cholesky(H)
+                f = lambda v: np.linalg.solve(S_, v)
+        else:
+            f = lambda v: L @ v
+        w, z = f(C), f(y)
+        return w.T @ z, np.sqrt(np.maximum(prior - (w ** 2).sum(0), 1e-9))
+
+
+TASTES = {}
+
+
 class Improver:
     def __init__(self, roles=None, table=None, learned=True):
         self.roles = {**I0, **(roles or {})}
         for k, p in self.roles.items():
             G.check(p, ROLES[k][0], memory=False)
-        self.table = copy.deepcopy(table) if table else {"count": {}, "moves": {m: [0.0, 0.0, 0.0] for m in MOVES}}         # what practice taught: ordinary learning with a fixed structure
+        self.table = {k: v if k == "taste" else copy.deepcopy(v) for k, v in table.items()} if table else {"count": {}, "moves": {m: [0.0, 0.0, 0.0] for m in MOVES}}         # what practice taught: ordinary learning with a fixed structure
         self.learned = learned
+
+    def taste(self):
+        """The learned expectation of what changes are worth; empty before any practice. Its rows are a tuple that is never changed, so its factorisation can be kept."""
+        t = self.table.get("taste")
+        if not t:
+            return Taste()
+        k = (id(t["rows"]), len(t["rows"]), str(t["hyper"]))
+        if k not in TASTES:
+            TASTES.clear()
+            TASTES[k] = Taste(t["rows"], t["hyper"])
+        return TASTES[k]
 
     def proposer(self, memory):
         z = Proposer(True, ALL if memory else PLAIN)
@@ -109,6 +228,8 @@ def improve(target, imp, budget, name, replicate=0, archive=None, start=None, sh
     pend, seen, kept, log, archive = [], {}, [], [], list(archive or [])
     credit = []
     idle = 0
+    screen = G.numbers(imp.roles["screen"]) if imp.roles["screen"][0] == "k" else None      # a constant: nothing to screen by
+    taste, known = imp.taste(), []                                                             # known: (slot, program then, candidate record)
 
     def stats(c):
         d = np.concatenate(c["d"])
@@ -126,6 +247,26 @@ def improve(target, imp, budget, name, replicate=0, archive=None, start=None, sh
         q[0] += 1
         q[1] += final
         q[2] = max(q[2], m)
+
+    def rows():
+        return [(target.name, tokens(target.slots[s]), target.slots[s][0], a, c["p"], *stats(c)[:2]) for s, a, c in known if c["d"]]
+
+    def shortlist(s, mv, left):
+        """Several candidates of the same kind of change; the improver's own program says which one is worth a measurement. Without experience about such a slot: the first."""
+        if not taste.past(tokens(target.slots[s]), target.slots[s][0])[0]:
+            return propose(props[s], mv, P[s], [a[1] for a in archive if a[0] <= target.slots[s][0]] + [c["p"] for c in pend if c["slot"] == s], target.slots[s], r)
+        old = [a[1] for a in archive if a[0] <= target.slots[s][0]] + [c["p"] for c in pend if c["slot"] == s]
+        pool = []
+        for _ in range(POOL):
+            q = propose(props[s], mv, P[s], old, target.slots[s], r)
+            if q is not None and q != P[s] and (s, q) not in seen and q not in pool:
+                pool.append(q)
+        if len(pool) < 2:
+            return pool[0] if pool else None
+        m, d = taste([(target.name, tokens(target.slots[s]), target.slots[s][0], P[s], q, 0.0, 0.0) for q in pool], rows())
+        w = [call(imp.roles["screen"], float(a), float(b), float(G.size(q)), left) for q, a, b in zip(pool, m, d)]
+        return pool[int(np.argmax(w))]
+
     while B.left >= 2 and idle < 200:
         left = B.left / B.budget
         # 1. another measurement for a pending candidate, or a new one?
@@ -141,12 +282,13 @@ def improve(target, imp, budget, name, replicate=0, archive=None, start=None, sh
             if style:
                 s = names[int(r.integers(len(names)))]
                 mv = "fresh" if style in ("uniform", "menu") else ("edit", "join", "number")[int(r.integers(3))]
-            q = menu_item(target.slots[s][0], r) if style == "menu" else propose(props[s], mv, P[s], [a[1] for a in archive if a[0] <= target.slots[s][0]] + [c["p"] for c in pend if c["slot"] == s], target.slots[s], r)
+            q = menu_item(target.slots[s][0], r) if style == "menu" else shortlist(s, mv, left) if screen is None and not style else propose(props[s], mv, P[s], [a[1] for a in archive if a[0] <= target.slots[s][0]] + [c["p"] for c in pend if c["slot"] == s], target.slots[s], r)
             if q is None or q == P[s] or (s, q) in seen or same_behaviour(q, P[s], target.slots[s][0], target.slots[s][2]):          # no edit, or known already: costs nothing, counts nothing
                 idle += 1
                 continue
             seen[s, q] = 1
             c = {"slot": s, "p": q, "move": mv, "d": []}
+            known.append((s, P[s], c))
         else:
             c = pend.pop(int(np.argmax(pr)))
         idle = 0
@@ -173,7 +315,7 @@ def improve(target, imp, budget, name, replicate=0, archive=None, start=None, sh
             pend.append(c)
     for c in pend:
         learn(c, 0)
-    return {"programs": P, "kept": kept, "spent": B.budget - B.left, "tried": len(seen), "log": log, "credit": credit, "moves": moves}
+    return {"programs": P, "kept": kept, "spent": B.budget - B.left, "tried": len(seen), "log": log, "credit": credit, "moves": moves, "rows": rows()}
 
 
 A, B_, C_ = S(0), S(1), S(2)
@@ -223,7 +365,7 @@ def propose(prop, mv, p, known, slot, r):
 
 # ---- improvers of improvers ---------------------------------------------------------------------------------------------------------------------------------------------------
 class Research(T.Target):
-    """An improver as a target: its five programs are the slots; its score on a measurement is what it makes of practice learners with a small budget, on worlds the search did not see."""
+    """An improver as a target: its six programs are the slots; its score on a measurement is what it makes of practice learners with a small budget, on worlds the search did not see."""
     name = "research"
     slots = {k: (v[0], v[1], False) for k, v in ROLES.items()}
     start = I0
@@ -236,7 +378,11 @@ class Research(T.Target):
 
     def score(self, P, b, purpose="search"):
         out = []
-        for t, reps in self.targets:
+        T_ = self.targets
+        if T_ == "damaged":                                                                  # new problems for every measurement, each with something to win (``repair``)
+            k = stable_seed("problems", purpose, b) % 100000
+            T_ = [(f"damaged.{t}.{1000 + 10 * k + i}", 1) for t, n in (("fast", 4), ("ridge", 3), ("tracer", 3)) for i in range(n)]
+        for t, reps in T_:
             for q in range(reps):
                 name = ("research", purpose, b, t, q)
                 z = improve(T.target(t), Improver(P, self.table), self.inner, name, archive=self.archive)
@@ -271,9 +417,9 @@ def practise(imp, lives, budget, tag, targets=T.PRACTICE, archive=None):
     return imp, arch[-40:]
 
 
-def next_improver(imp, budget, inner, name, archive=None):
+def next_improver(imp, budget, inner, name, archive=None, practice=None):
     """I_g works on I_g: returns the edited improver, what was kept and all inner evaluations spent."""
-    tg = Research(inner, imp.table, start=imp.roles, archive=archive)
+    tg = Research(inner, imp.table, start=imp.roles, archive=archive, **({"targets": practice} if practice else {}))
     z = improve(tg, imp, budget, name, start=imp.roles, trace=True)
     return Improver(z["programs"], imp.table), {"kept": [dict(k, program=G.show(k["program"]), before=G.show(k["before"])) for k in z["kept"]], "log": z["log"], "outer": z["spent"], "inner": tg.spent, "roles": {k: G.show(v) for k, v in z["programs"].items()}}
 
@@ -291,13 +437,19 @@ def load(tag):
     return Improver(st["roles"], st["table"]), st["archive"]
 
 
-def generation(tag, parent, seed=0, outer=40, inner=40, lives=2, budget=100):
-    """One step of the loop: ordinary practice (table and archive), then work on its own five programs. outer=0: practice only (a trained improver whose structure stays fixed)."""
+def generation(tag, parent, seed=0, outer=40, inner=40, lives=2, budget=100, practice=None, **how):
+    """One step of the loop: ordinary practice (table and archive), then work on its own six programs. outer=0: practice only (a trained improver whose structure stays fixed).
+    practice="damaged": ``lives`` damaged learners instead of the four healthy ones, and what changes are worth is learned as well (``repair``)."""
     imp, arch = load(parent)
-    imp, arch = practise(imp, lives, budget, (tag, seed), archive=arch)
-    info = {"practice evaluations": lives * budget * len(T.PRACTICE)}
+    if practice == "damaged":
+        from . import repair
+        imp, info = repair.practise(imp, lives, inner, (tag, seed), **how)
+        info["practice evaluations"] = info.pop("evaluations")
+    else:
+        imp, arch = practise(imp, lives, budget, (tag, seed), archive=arch)
+        info = {"practice evaluations": lives * budget * len(T.PRACTICE)}
     if outer:
-        imp, more = next_improver(imp, outer, inner, ("next", tag, seed), arch)
+        imp, more = next_improver(imp, outer, inner, ("next", tag, seed), arch, practice)
         info.update(more)
     info["roles"] = {k: G.show(v) for k, v in imp.roles.items()}
     save(tag, imp, arch, info)

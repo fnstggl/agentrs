@@ -278,6 +278,19 @@ def e9():
     return out
 
 
+def repaired(part="learn"):
+    """Improvers on damaged and on healthy learners: gain over the untrained one, paired by problem; clusters = lineage and learner."""
+    out = {}
+    for kind in ("damaged", "healthy"):
+        D = {k: r for k, r in have(rf"E9\.exam\.{part}\.{'healthy' + chr(92) + '.' if kind == 'healthy' else ''}[a-z_]+\.s\d").items() if (".healthy." in k) == (kind == "healthy")}
+        rows = [(k.rsplit(".s", 1)[1], x["base"], a, v["gain"] - x["arms"]["I0"]["gain"], x["arms"]["I0"]["gain"], x["lost"]) for k, r in D.items() for x in r["rows"] for a, v in x["arms"].items()]
+        for a in dict.fromkeys(x[2] for x in rows):
+            z = [x for x in rows if x[2] == a]
+            q = {"minus I0": boot([x[3] for x in z], [x[0] + x[1] for x in z]), "by learner": {b: round(float(np.mean([x[3] for x in z if x[1] == b])), 3) for b in dict.fromkeys(x[1] for x in z)}, "problems": len(z)}
+            out[f"{kind}: {a}"] = q if a != "I0" else {"gain": boot([x[4] for x in z], [x[0] + x[1] for x in z]), "damage": round(float(np.mean([x[5] for x in z])), 3), "problems": len(z)}
+    return out
+
+
 # ---- E10 ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 def e10():
     from . import sustain as Y
@@ -380,7 +393,7 @@ def adequacy():
     return out
 
 
-ALL = {"E1": e1, "E1 revision": revision, "E1 growth": growth, "E2": e2, "E3": e3, "E4": e4, "E5": e5, "E6": e6, "E7": e7, "E8": e8, "E9": e9, "E10": e10, "limits": limits, "sequence": sequence, "doubt": doubt, "terrain": terrain, "adequacy": adequacy}
+ALL = {"E1": e1, "E1 revision": revision, "E1 growth": growth, "E2": e2, "E3": e3, "E4": e4, "E5": e5, "E6": e6, "E7": e7, "E8": e8, "E9": e9, "E9 learning": repaired, "E9 lines": lambda: repaired("lines"), "E10": e10, "limits": limits, "sequence": sequence, "doubt": doubt, "terrain": terrain, "adequacy": adequacy}
 
 
 def write(name="development", which=None):

@@ -73,7 +73,7 @@ def test(archive, folder):
             d = A.close(R.read_json(os.path.join(root, "runs", R.path(n).rsplit("/", 1)[1]))["result"], R.get(n)["result"])
         except (OSError, KeyError, ValueError) as e:
             d = repr(e)[:80]
-        good = c == 0 and isinstance(d, float) and d <= 1e-4
+        good = c == 0 and not isinstance(d, str) and d <= 1e-4
         ok &= good
         L.append(f"| {n} | {'yes' if c == 0 else 'NO: ' + o[-200:]} | {d} | {s} |")
     c, o, s = sh([py, "-m", "pytest", "-q", "tests/swm2/discovery2/test_claims.py", "tests/swm2/discovery2/test_freeze.py", "tests/swm2/discovery2/test_audit.py"], swm, env)

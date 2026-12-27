@@ -119,16 +119,16 @@ def test_transfer(monkeypatch, g, want):
 
 @pytest.mark.parametrize("up, want14, want15", [((0.1, 0.3, 0.5), "SUPPORTED", "SUPPORTED"), ((0.1, 0.1, 0.1), "NOT", "NOT")])
 def test_improvers(monkeypatch, up, want14, want15):
-    def raw():
+    def raw(kind="damaged"):
         out = {}
         for t in ("neighbour", "twospeed", "training_seq"):
             for q in range(6):
-                out["I0", None, t, q] = 0.0
                 for s in "012":
+                    out["I0", s, t, q] = 0.0
                     for g in range(3):
-                        out[f"rec{g + 1}", s, t, q] = up[g] + float(R.normal(0, 0.02))
-                    out["fix3", s, t, q] = 0.1 + float(R.normal(0, 0.02))
-                    out["rec3_empty", s, t, q] = 0.0
+                        out[f"self{g + 1}", s, t, q] = up[g] + float(R.normal(0, 0.02))
+                    for a in ("prac1", "prac3", "mixed_up"):
+                        out[a, s, t, q] = 0.1 + float(R.normal(0, 0.02))
         return out
     monkeypatch.setattr(C, "raw_trials", raw)
     for n, w in (("14", want14), ("15", want15)):
