@@ -8,6 +8,7 @@ Paired draws: all conditions go by one name, so a condition changes only what it
 each (two depths, three lengths), cell by cell matched: a change taken back takes the practised depths or lengths in the same places. Uncertainty: researchers and blocks of problems
 together (``cross``), because all researchers meet the same problems. The factor multiplies the decoded step size, also where the coordinate is at its limit.
 python why.py [BLIND_TAG SEEING_TAG STEP_SIZE [family=FAMILY_PRACTISED] [name=NAME] [only=CONDITION,..] [grid=1]]
+Researchers that write their own update function are recognised by their record; the factor multiplies their whole update.
 grid: nine AdamW step sizes on the same problems, too, for the comparison with the best of them in hindsight."""
 import contextlib
 import json
@@ -142,18 +143,21 @@ if __name__ == "__main__":
     blind, tag, lr = sys.argv[1:4] if len(sys.argv) > 3 else ("48_confblind", "48_conf", "1e-2")
     t0, (fam, parts) = time.time(), conditions()
     fam = {k: v for k, v in fam.items() if k in opt.get("only", ",".join(fam)).split(",")}
-    who = {}
+    who, forms = {}, {}
     for arm, t, sees in (("sees", tag, True), ("never saw any", blind, False)):
         j, d = json.load(open(f"{RD.RUNS}/learn_{practised}_{t}.json")), RD.load(f"learn_{practised}_{t}")
         rows = sorted((r[2], i) for i, r in enumerate(j["rows"]) if abs(r[1] - float(lr)) < 1e-9 and bool(r[0]) == sees)
+        forms[arm] = F.Controller(j["width"], write=int(j.get("write") or 12) > 12)
         who[arm] = ([s for s, _ in rows], d["P"][[i for _, i in rows]].cuda())
     if who["sees"][0] != who["never saw any"][0]:
         raise SystemExit("not pairs of the same seeds")
-    c, near, dev = F.Controller(48), PO.Pool("near"), PO.Pool("develop")
+    near, dev, at_once = PO.Pool("near"), PO.Pool("develop"), AT_ONCE if forms["sees"].out == 12 else AT_ONCE // 2
+    if forms["sees"].out != forms["never saw any"].out:
+        raise SystemExit("one writes an update function and the other does not")
 
     def judge(arm, factor, cond, picking):
-        out = []
-        for x in who[arm][1][:TUNED_ON if picking else None].split(AT_ONCE):
+        out, c = [], forms[arm]
+        for x in who[arm][1][:TUNED_ON if picking else None].split(at_once):
             w = c.bind(x, F.sight([False] * len(x), c.nf, "cuda") if arm != "sees" else None)
             out.append(judged(w, fam[cond], near if picking else dev, ["common"] * len(x), TUNE if picking else B, "why pick" if picking else "why", factor))
         return np.concatenate(out)

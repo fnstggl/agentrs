@@ -3,7 +3,7 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-27T17:10:10Z",
+ "updated_utc": "2026-12-27T17:11:39Z",
  "phase": "Second registered look r2 taken 14:20-15:56 UTC on code 3fd045a08 (64 new pairs, three conditions): what seeing the training is worth is +0.0230 [0.0194, 0.0267] where depth, width, length, scaling and minibatch all changed (supported), +0.0046 [0.0027, 0.0065] in another unfamiliar combination (inconclusive), +0.0036 at home (below the margin 0.005). r1: +0.0114 over the best of 393 fixed rules. Frozen-ancestor experiment: development only; from a weak ancestor one generation of gain and no compounding at 64 steps; 16 steps per generation being read against a prediction written beforehand. No recursive improvement is claimed. The saturation claim is withdrawn until one course is watched (prefixes.py).",
  "last_review_id": "R000015",
  "last_review_blob": "a57d3b26047fc0a2de0af415438cc3801843e976",
@@ -1373,11 +1373,15 @@
    "state": "IN_PROGRESS",
    "reason": "The loop reads what has accumulated and is tested with a stub judge through all nine conditions (nine partial saves, one complete, the same five ingredient readings as one final read; the old singleton reading raises). The run itself (why3) is under way; the interrupted first one is kept as why_interrupted and counted.",
    "evidence_path": "swm/experiments/swm3/fleet/why.py",
-   "evidence_sha": "c20f7a2cafd9",
+   "evidence_sha": "857a75b0265b",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Correct, and it had not reached that point: the job was stopped after two conditions (home, changed) and its record is kept as an interrupted attempt. The streaming loop is being changed to read what has accumulated, and tested with a stub judge through all nine conditions."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "The loop reads what has accumulated and is tested with a stub judge through all nine conditions (nine partial saves, one complete, the same five ingredient readings as one final read; the old singleton reading raises). The run itself (why3) is under way; the interrupted first one is kept as why_interrupted and counted."
     }
    ]
   },
@@ -1387,11 +1391,15 @@
    "state": "IN_PROGRESS",
    "reason": "All conditions go by one random key; tests show that a renamed null treatment gives identical draw traces and losses, that taking back mb changes nothing but mb, and that hidden widths come from the same uniforms. Six settings per condition, matched cell by cell; crossed random effects for researchers and 16 blocks of problems (a test shows that the interval over researchers alone calls a shared shock certain in more than half of 200 null draws, the crossed one in less than a tenth); the factor multiplies the decoded rate, tested beyond both limits. The first corrected number already matters: at home the interval now includes zero. Closed when the run is complete.",
    "evidence_path": "swm/experiments/swm3/fleet/why.py",
-   "evidence_sha": "c20f7a2cafd9",
+   "evidence_sha": "857a75b0265b",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Correct in every part. The two finished conditions compare arms on common draws within a condition and stay usable for that; no ablation has been read. Being changed: one random key for all conditions, so that a treatment changes only what it names; the six settings of the look with paired cells; uncertainty over researchers and over blocks of problems together; the factor applied to the decoded rate. Tests: a renamed null treatment gives identical draws and zero contrast, changing only mb keeps every other draw, rate ratios at both limits of the coordinate."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "All conditions go by one random key; tests show that a renamed null treatment gives identical draw traces and losses, that taking back mb changes nothing but mb, and that hidden widths come from the same uniforms. Six settings per condition, matched cell by cell; crossed random effects for researchers and 16 blocks of problems (a test shows that the interval over researchers alone calls a shared shock certain in more than half of 200 null draws, the crossed one in less than a tenth); the factor multiplies the decoded rate, tested beyond both limits. The first corrected number already matters: at home the interval now includes zero. Closed when the run is complete."
     }
    ]
   },
