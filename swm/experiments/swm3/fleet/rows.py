@@ -8,7 +8,7 @@ import numpy as np
 
 RUNS = os.environ.get("FLEET_RUNS", "runs")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "results", "swm3", "fleet", "public")
-NAMES = ("why", "why_varied", "why_written", "parts_48_write", "parts_48_writeblind", "inside_48_writeblind", "inside_48_writeblind_stateless", "inside_48_write", "decay", "factorial", "cells", "cells_terms", "prefixes_wide", "fixed15_search")
+NAMES = ("why", "why_varied", "why_written", "parts_48_write", "parts_48_writeblind", "inside_48_writeblind", "inside_48_writeblind_stateless", "inside_48_write", "decay", "factorial", "cells", "cells_terms", "prefixes_wide", "fixed15_search", "movement", "movement_last")
 ABOUT = ("tag", "tags", "practised", "seeds", "conditions", "picked", "curve", "strengths", "pick", "movement", "draws", "cells", "complete", "updates", "process", "process_updates", "replaced", "made_by", "device", "torch")
 
 
@@ -43,6 +43,8 @@ def small(name, d):
         return dict(out, near={c: np.ravel(v["near"]).tolist() for c, v in d["loss"].items()}, blocks={c: [x and blocks([x])[0] for x in v["develop"]] for c, v in d["loss"].items()})
     if name == "factorial":
         return dict(out, rules=d["rules"], near=d["near"], moved=d["moved"], blocks={"rules": {k: blocks([v])[0] for k, v in d["develop"].items()}, **{k: blocks(v) for k, v in d["writers"].items()}})
+    if name.startswith("movement"):
+        return dict(out, rules=d["rules"], draws=d["draws"], blocks={k: blocks([v])[0] for k, v in d["loss"].items()}, way={k: [round(float(np.mean(x)), 6) for x in v] for k, v in d["way"].items()})
     if name.startswith("prefixes"):
         return dict(out, rows=d["rows"], marks=d["marks"], lineages=d["lineages"], unit="as in prefixes.py")
     one = isinstance(next(iter(d["loss"].values())), list)                                   # {arm: losses} or {condition: {arm: losses}}

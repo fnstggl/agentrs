@@ -441,3 +441,20 @@ So the majority claim holds without the memory, for the fit that changes with st
 
 **Prediction.** Needs the movement (0.5), open (0.35); movement alone does not help (0.7); each term helps alone at its own best (gradient 0.5, decay 0.4).
 
+**Readings (20:56 UTC; 1,536 problems of `develop`, 16 blocks, home; positive = lower loss than the rule with neither term).** Own best on `near`: gradient 0.03 (step 0.75), decay 0.05 (step 1.35), both 0.3 and 0.1 (step 0.75).
+
+| | with a chosen state, as everywhere | last state, nothing chosen (`movement.py last`) |
+|---|---|---|
+| gradient alone | +0.0015 [0.0001, 0.0029] | -0.0077 [-0.0096, -0.0058] |
+| **decay alone** | **+0.0073 [0.0016, 0.0130]** | **+0.0311 [0.0255, 0.0367]** |
+| both | +0.0095 [0.0041, 0.0149] | +0.0307 [0.0260, 0.0355] |
+| both over decay alone | +0.0022 [-0.0007, 0.0051] | -0.0004 [-0.0030, 0.0022] |
+| both, held to the movement of neither | -0.0061 [-0.0111, -0.0010] | +0.0273 [0.0168, 0.0379] |
+| neither, pushed to the movement of both | -0.0205 [-0.0282, -0.0128] | -0.1430 [-0.1600, -0.1261] |
+
+- First run: update by update the lengths were met exactly, but the way to the chosen state was 1.15 times (held) and 0.83 times (pushed) the wanted one, outside the tolerance fixed before. **Not read**, by the rule. The second run was added for this reason, before it was seen: without choosing a state all of the way is matched.
+- **Second run: THE GAIN DOES NOT NEED THE MOVEMENT.** Held to the same length of every update, the rule with both terms keeps +0.0273 of +0.0307. Larger movement without the terms does great harm. This holds for the last state; with a chosen state the question stays unanswered.
+- **Decay alone helps, and nothing shows that the gradient term adds to it.** That reverses the reading of G26 ("neither term alone"), which came from judging each term at the strengths of the best pair. The first suspicion of G24 was nearer the truth: relative decay, a pull of every weight matrix towards zero by a share that does not depend on the size of its weights, is what the fixed rules had lacked.
+- **Predictions:** needs the movement (0.5): wrong. Movement alone does not help (0.7): right. Gradient helps alone (0.5): +0.0015 with a chosen state, harm without. Decay helps alone (0.4): right.
+- **What this says about the researchers.** 31 of 31 working researchers had put weight/rms(weights) with a positive sign into their functions (G23), without being told of decay. Practice found a term that people had left out of the given form. Its worth for a fixed rule is about 0.007 at home; the written functions stay 0.011 to 0.016 ahead of the best fixed rule with it.
+

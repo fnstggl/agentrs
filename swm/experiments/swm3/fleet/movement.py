@@ -7,9 +7,12 @@ Length = root mean square over a network's numbers.
 RULES, fixed before the run. Matching is VALID if the mean over networks of |log(realised / wanted)|, over all updates, is at most 0.02, and the way to the state that is kept differs by at most a
 tenth on average; else nothing is read. THE GAIN NEEDS THE MOVEMENT if what ``held`` gains over ``neither`` lies below 0.005 with its whole interval, it keeps less than half of the gain
 (interval), AND letting go (held against both) gains, with an interval above 0. THE GAIN DOES NOT NEED IT if ``held`` gains with an interval above 0 and keeps more than half. Else OPEN. MOVEMENT ALONE HELPS if ``pushed`` gains over ``neither``, above 0.
-A single term HELPS ALONE if its cell gains over ``neither``, above 0. Intervals over 16 blocks of problems (6 settings x 256).          python movement.py"""
+A single term HELPS ALONE if its cell gains over ``neither``, above 0. Intervals over 16 blocks of problems (6 settings x 256).          python movement.py
+python movement.py last     the same with every network judged as it stands after its last update, no state chosen and no rows held out for choosing: then all of the way is matched. Added after the
+                            first run, whose way to the kept state missed the tolerance (1.15 times), and before this one."""
 import contextlib
 import json
+import sys
 import time
 
 import numpy as np
@@ -42,7 +45,7 @@ def lengths(log, wanted=None):
 
     def research(who, tr, J=0, graph=True, fresh=1, seen=None, record=False):
         o, rec = usual["research"](who, tr, J, graph, fresh, seen, True)
-        log.append({"moved": torch.stack(now).cpu(), "chosen": rec["chosen"].reshape(-1).cpu()})
+        log.append({"moved": torch.stack(now).cpu(), "chosen": rec["chosen"].reshape(-1).cpu() if "chosen" in rec else torch.full(now[0].shape, len(now))})
         now.clear()
         return (o, rec) if record else o
     F.step, F.research = step, research
@@ -52,14 +55,14 @@ def lengths(log, wanted=None):
         F.step, F.research = usual["step"], usual["research"]
 
 
-def judged(rule, cond, pool, name, b=EACH, wanted=None):
+def judged(rule, cond, pool, name, b=EACH, wanted=None, keep=0.25):
     """One rule [15] -> losses [settings x problems], what moved, digests of the draws."""
     F.FAMILY["movement"], grid = cond
     draws, log, usual = [], [], F.Targets
     F.Targets = tracing(F, draws)
     try:
         with lengths(log, wanted), terms():
-            l, _ = RC.evaluate(Terms(rule[None]), pool, ["common"], "movement", B=b, name=name, raw=True, grid=grid)
+            l, _ = RC.evaluate(Terms(rule[None]), pool, ["common"], "movement", B=b, name=name, raw=True, grid=grid, keep=keep)
     finally:
         F.Targets = usual
     return l.flatten().cpu().numpy(), log, draws
@@ -106,13 +109,13 @@ if __name__ == "__main__":
     base, pick = torch.tensor(json.load(open(f"{RD.RUNS}/opponents_wide.json"))["universal"], dtype=torch.float32), cells(d)
     rule = {k: torch.cat([base + torch.eye(12)[0] * (np.log(d["rules"][i][0]) / 2.6), torch.tensor([*d["rules"][i][1:], 0.0])]).cuda() for k, i in pick.items()}
     print({k: d["rules"][i] for k, i in pick.items()}, flush=True)
-    loss, log, draws = {}, {}, {}
+    loss, log, draws, last = {}, {}, {}, "last" in sys.argv
     for k, (r, want) in {**{k: (k, None) for k in rule}, "held": ("both", "neither"), "pushed": ("neither", "both")}.items():
-        l, log[k], draws[k] = judged(rule[r], home, develop, "movement", wanted=log[want] if want else None)
+        l, log[k], draws[k] = judged(rule[r], home, develop, "movement last" if last else "movement", wanted=log[want] if want else None, keep=0.0 if last else 0.25)
         loss[k] = l.round(5).tolist()
     if len({json.dumps(x) for x in draws.values()}) != 1:
         raise SystemExit("arms judged on different draws")
     out = read(loss, {"held": matching(log["held"], log["neither"]), "pushed": matching(log["pushed"], log["both"])})
     out["way, over that of neither"] = {k: [round(float(a.mean() / b.mean()), 3) for a, b in zip(way(v), way(log["neither"]))] for k, v in log.items()}
     print(json.dumps(out, indent=1), round(time.time() - t0), "s")
-    RD.save("movement", dict(rules={k: d["rules"][i] for k, i in pick.items()}, loss=loss, way={k: [x.round(6).tolist() for x in way(v)] for k, v in log.items()}, draws=draws["neither"], reading=out, updates=F.MADE[0], complete=True))
+    RD.save("movement_last" if last else "movement", dict(rules={k: d["rules"][i] for k, i in pick.items()}, loss=loss, way={k: [x.round(6).tolist() for x in way(v)] for k, v in log.items()}, draws=draws["neither"], reading=out, updates=F.MADE[0], complete=True))

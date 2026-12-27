@@ -49,3 +49,14 @@ def test_lengths_are_met_update_by_update_for_every_network_and_a_shift_is_notic
     assert np.allclose(M.judged(rule(1e-3, 0.0, 0.0), cond, pool, "t", b=4, wanted=want)[0], l, atol=1e-5)      # its own lengths change nothing
     whole, kept = M.way(want)
     assert whole.shape == (8,) and (kept <= whole + 1e-9).all() and np.allclose(whole[:4], want[0]["moved"].sum(0).numpy(), rtol=1e-5)
+
+
+def test_without_a_chosen_state_the_whole_way_is_matched():
+    pool, cond = PO.Pool("practice", "cpu", torch.float32), (dict(F.FAMILY["short"]), [(2, 32), (1, 24)])
+    rule = lambda lr, a, b: torch.cat([R.inverse(lr=lr, wd=1e-4).to(torch.float32), torch.tensor([a, b, 0.0])])
+    _, want, d = M.judged(rule(1e-3, 0.0, 0.0), cond, pool, "t", b=4, keep=0.0)
+    _, held, d2 = M.judged(rule(3e-3, 0.3, 0.1), cond, pool, "t", b=4, wanted=want, keep=0.0)
+    whole, kept = M.way(held)
+    fit = M.matching(held, want)
+    assert d == d2 and np.allclose(whole, kept) and fit["valid"] and abs(fit["way to the kept state, realised / wanted"] - 1) < 1e-3
+
