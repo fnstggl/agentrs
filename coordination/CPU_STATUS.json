@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-27T17:48:59Z",
+ "updated_utc": "2026-12-27T18:54:38Z",
  "phase": "five families decided and recomputed by an independent verifier (35 of 35 verdicts agree, prose corrected); registered runs: prior rejection, credit, purchases of information, learning from own edits; development: self-made operations, positive control for recurrent depth",
- "last_review_id": "R000016",
- "last_review_blob": "9550fff7b3dd743b3da50625999103642cbf2be6",
+ "last_review_id": "R000017",
+ "last_review_blob": "1d348615fbc04eb705cf45144787ea93a39e2c01",
  "evaluated_code_sha": "85b152091cf865f1a2400007651db70b3249666d",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -672,6 +672,33 @@
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: no registration of ours stops early on interim results, and units do not share practice worlds. Where units share held-out tables (transfer, self-editing) registration, claims file and report say that intervals hold for new trainings only.",
    "evidence_path": "swm/results/swm3/investigation/CLAIMS.md",
    "evidence_sha": "8d4291371d13",
+   "earlier": []
+  },
+  {
+   "review_id": "R000017",
+   "item": "F50",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: purchase records hold the digest of the final weights and the replay loads the stored weights, compares the digest and repeats the examination; self-made operations are stored inside the record itself; claims refuse records without such a replay since R000016. The older credit runs on twin problems do not carry a weight digest; stated as a limit in REPORT when they are decided.",
+   "evidence_path": "swm/src/swm2/investigation/evidence.py",
+   "evidence_sha": "265d5366100a",
+   "earlier": []
+  },
+  {
+   "review_id": "R000017",
+   "item": "F51",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: replays here run the stored learner through the whole examination again and compare every loss; nothing is copied from the record. No learned update functions are examined by this worker.",
+   "evidence_path": "swm/experiments/swm3/investigation/buy.py",
+   "evidence_sha": "1cbaaf9d20b5",
+   "earlier": []
+  },
+  {
+   "review_id": "R000017",
+   "item": "F52",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: decision code asks for a margin and a yardstick for every equality (V21), but the prose of V27 called two undetected differences 'equal' and 'worth the same'. Corrected to 'no difference seen' with the intervals in ledger, hypotheses and report.",
+   "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
+   "evidence_sha": "0b220898859a",
    "earlier": []
   }
  ],
