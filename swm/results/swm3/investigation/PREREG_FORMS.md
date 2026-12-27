@@ -50,3 +50,24 @@ Unit: world (6). Code: `evidence.claim_forms`, `claim_silence`. UNSUPPORTED if t
 8. New functions are unlike the old ones.
 9. Stored computations are tried with either sign: a sign is an accident of how an operation was found.
 10. The check "equal results under two names" refused honest twins (a memory that neither helps nor hurts); it now compares only arms that must differ, and digests of their memories.
+
+## Development results with the final design (world 0, seen before the freeze)
+
+Mean log loss relative to the linear start, 48 rows, 24 tasks per cell:
+
+| Learner | level 1 | level 2 | level 3 | new 2 | new 3 |
+|---|---|---|---|---|---|
+| build | -2.95 | -2.94 | -2.81 | -2.77 | -2.66 |
+| keep | -2.84 | 0.07 | 0.27 | -0.02 | 0.30 |
+| foreign | -2.84 | -0.03 | 0.22 | -0.20 | 0.24 |
+| unrevised | -2.78 | -1.96 | -1.93 | -2.06 | -1.60 |
+| after day 0 / 1 / 2 | -2.85 / -2.89 / -2.95 | 0.05 / -2.69 / -2.93 | 0.27 / -0.39 / -2.81 | | |
+| recall of whole computations | -2.68 | -2.72 | -2.57 | 0.16 | 0.19 |
+| surface | -1.64 | 0.15 | 0.10 | 0.05 | -0.08 |
+| conventional | -1.29 | 0.02 | 0.05 | -0.03 | -0.02 |
+| flat | -2.56 | -0.90 | 0.12 | 0.28 | 0.25 |
+| network | -0.06 | -0.04 | -0.01 | -0.04 | -0.04 |
+| true functions | -2.82 | -2.97 | -2.95 | -2.90 | -2.90 |
+
+Pool: 36 of 36 tasks explained on every level after three days, 1 of the 8 tasks with functions that hardly come back, 0 of 8 without a function, 0 of 124 with exchanged answers. Learning new functions (loss after 8 / 16 tasks): of inputs, all learners alike (-1.61 to -1.75 / -2.43); of level 1 values, nothing 0.00 / 0.00, day 0 -1.19 / -1.55, day 1 -1.52 / -1.99, last -1.66 / -2.09, foreign 0.36 / 0.35; of level 2 values, nothing 0.00 / 0.21, day 0 0.22 / 0.22, day 1 -0.80 / -1.23, last -0.99 / -1.47, foreign 0.32 / 0.32.
+

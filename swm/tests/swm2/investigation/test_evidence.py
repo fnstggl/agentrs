@@ -103,6 +103,8 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
         for a, v in {"full": -0.055, "myopic": -0.035, "shuffled": -0.03}.items():
             e = {p: {w: {"per_problem": [round(q + 0.03 * r.normal(), 5) for _ in range(192)]} for w, q in (("learned", v), ("best_plan", -0.06), ("buy3_blind", -0.035), ("looker", -0.025))} for p in V.BUY_PARTS}
             json.dump({"made_by": "v1", "arm": a, "seed": s, "weights": f"{a}{s}", "train": {"rounds": 200, "branches": 9000}, "exam_salt": 1, "rounds": 200, "plan": [6, 1, 1, 0.0], "plans": {"(6, 1, 1, 0.0)": -0.07} | {f"({q}, 0, 0)": -0.01 for q in range(67)}, "eval": e, "inputs": {p: "d" + p for p in ("train", *V.BUY_PARTS)}, "sources": {p: [f"t{i % 12}" for i in range(192)] for p in V.BUY_PARTS}}, open(d / f"buy_{a}_confirm_{s}.json", "w"))
+    for x in [q.stem for q in d.iterdir() if q.name.startswith(("buy_", "forming_pool_"))]:
+        sign(d, x)
     for s in V.JUDGE_SEEDS:
         e = lambda v: {c: {"gain": n(v, 48)} for c in V.FEW}
         for a, v in {"all": -0.8, "wrong": -0.4, "summary": -0.7}.items():
@@ -128,10 +130,18 @@ def runs(tmp_path):
     return tmp_path
 
 
+def sign(runs, name, **kw):
+    """An honest replay of this record, unless ``kw`` says otherwise."""
+    d = json.load(open(runs / f"{name}.json"))
+    json.dump({"record": V.digest_of(str(runs), name), "agree": True, "arms": {a: {} for a in d.get("memories", ())}} | kw, open(runs / f"replay_{name}.json", "w"))
+
+
 def change(runs, f, name="recursion_2"):
     d = json.load(open(runs / f"{name}.json"))
     f(d)
     json.dump(d, open(runs / f"{name}.json", "w"))
+    if (runs / f"replay_{name}.json").exists():
+        sign(runs, name)
     return V.status(str(runs))
 
 
@@ -363,7 +373,7 @@ def test_claims_on_own_operations_catch_learners_that_only_seem_to_build(runs):
     k = "own operations: "
     S = V.status(str(runs))
     assert all(S[n]["result"] == "SUPPORTED" for n in S if n.startswith(k)), {n: S[n] for n in S if n.startswith(k)}
-    text = {n: open(runs / n).read() for n in os.listdir(runs) if n.startswith("forming_")}
+    text = {n: open(runs / n).read() for n in os.listdir(runs) if n.startswith(("forming_", "replay_forming_"))}
     names = [n for n in V.MANIFEST if n.startswith(k)]
 
     def after(f, flat=False, worlds=V.FORMS_SEEDS):
@@ -373,6 +383,7 @@ def test_claims_on_own_operations_catch_learners_that_only_seem_to_build(runs):
             d = json.load(open(p))
             f(d)
             json.dump(d, open(p, "w"))
+            sign(runs, p.stem)
         out = {}
         for n in names:
             try:
@@ -628,3 +639,31 @@ def test_belief_claims_refuse_one_memory_twice_and_see_a_learner_that_never_reje
     for s in V.LADDER_SEEDS:                                                                 # rejecting everything is not a solution either
         S = change(runs, lambda d: d["arms"].update({"right null 0": d["arms"]["none null 0"], "right trust broad": d["arms"]["none null 0"]}), f"doubting_{s}")
     assert S[k + "scrambled search still uses the right memory"]["result"] == "UNSUPPORTED" and S[k + "learned trust beats thresholds tuned on the same rehearsals"]["result"] == "UNSUPPORTED"
+
+
+@pytest.mark.skipif(bool(os.environ.get("AGENTRS_REAL_RECORDS")), reason="invented records")
+@pytest.mark.parametrize("claim, one, two", [("buying information: later returns teach it to try first", "buy_full_confirm_1", "buy_myopic_confirm_1"),
+                                             ("own operations: later levels need them", "forming_pool_1001", None)])
+def test_results_must_come_from_the_stored_learner(runs, claim, one, two):
+    """Results exchanged between two arms look like honest data; only a replay from the stored weights tells (R000016/F48)."""
+    assert claim in V.MANIFEST, [k for k in V.MANIFEST if k.startswith(claim.split(":")[0])]
+    look = lambda: V.status(str(runs))[claim]["execution"]
+    a = json.load(open(runs / f"{one}.json"))
+    if two:
+        b = json.load(open(runs / f"{two}.json"))
+        a["eval"], b["eval"] = b["eval"], a["eval"]
+        json.dump(b, open(runs / f"{two}.json", "w"))
+        sign(runs, two)
+    else:
+        a["exam"]["build"], a["exam"]["keep"] = a["exam"]["keep"], a["exam"]["build"]
+    json.dump(a, open(runs / f"{one}.json", "w"))
+    assert look() == "CONTAMINATED"                                                          # the old replay belongs to the untouched record
+    sign(runs, one, agree=False)
+    assert look() == "CONTAMINATED"                                                          # an honest replay of the exchanged record
+    invent(runs)
+    assert look() == "VALID"
+    if not two:
+        sign(runs, one, arms={"build": {}})
+        assert look() == "CONTAMINATED"
+    (runs / f"replay_{one}.json").unlink()
+    assert look() == "NOT_TESTED"

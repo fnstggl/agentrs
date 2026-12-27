@@ -12,6 +12,7 @@ import time
 
 import numpy as np
 
+from swm2.investigation import evidence as E
 from swm2.investigation import forms as F
 from swm2.investigation import ladder as L
 from swm2.investigation import meta as M
@@ -267,7 +268,7 @@ def replay(seed, flat=False):
     cells = {f"level {g + 1}": w for g, w in enumerate(W)}
     cells |= {} if flat else mixed(W, seed)
     F.ladder((seed, "other"), 2)                                                             # the foreign operations are made again from their keys
-    out = {"seed": seed, "flat": flat, "arms": {}}
+    out = {"seed": seed, "flat": flat, "record": E.digest_of(M.RUNS, name), "arms": {}}
     for a, m in x["memory"].items():
         F.V.LEARNED.update({k: F.Grid(np.array(w)) for k, w in m["operations"].items()})
         q, off = Snap(programs=[ast.literal_eval(t) for t in m["programs"]]), []

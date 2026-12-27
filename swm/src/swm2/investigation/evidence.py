@@ -41,6 +41,21 @@ def load(runs, name):
     return json.load(open(p))
 
 
+def digest_of(runs, name):
+    import hashlib
+    return hashlib.sha256(open(os.path.join(runs, name + ".json"), "rb").read()).hexdigest()
+
+
+def replayed(runs, name):
+    """The stored policy or memory, examined again from its weights alone, gave the losses of exactly this record (R000016/F48)."""
+    x = load(runs, f"replay_{name}")
+    if x.get("record") != digest_of(runs, name):
+        raise Contaminated(f"{name}: the replay belongs to another record")
+    if x.get("agree") is not True:
+        raise Contaminated(f"{name}: the stored learner does not give the recorded results")
+    return x
+
+
 def numbers(x, what, least=4):
     """Independent target results: a list of finite numbers."""
     if not isinstance(x, list) or len(x) < least:
@@ -731,6 +746,8 @@ def forms(runs, seeds, flat=False):
         arms = [json.dumps(e, sort_keys=True) for a, e in d["exam"].items() if a in FORMS_ALL and np.any(list(e.values()))]
         if len(set(arms)) != len(arms) or len(set(d["memories"].values())) != len(d["memories"]):
             raise Contaminated(f"forms {s}: one learner under two names")
+        if set(replayed(runs, f"forming_pool_{'flat_' if flat else ''}{s}")["arms"]) != set(d["memories"]):
+            raise Contaminated(f"forms {s}: not every memory was examined again")
     if len({json.dumps(d["exam"]["true"], sort_keys=True) for d in ds}) != len(seeds):
         raise Contaminated("one world under two numbers")
     return ds
@@ -814,6 +831,7 @@ def _bought(runs, arm, s):
         out[who] = np.concatenate([numbers(x["eval"][p][who]["per_problem"], f"buy {arm} {s} {p} {who}", BUY_EACH) for p in BUY_PARTS])
         if len(out[who]) != BUY_EACH * len(BUY_PARTS):
             raise Contaminated(f"buy {arm} {s}: {len(out[who])} problems")
+    replayed(runs, f"buy_{arm}_confirm_{s}")
     return x, out
 
 

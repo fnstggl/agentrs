@@ -9,6 +9,7 @@ import numpy as np
 import torch
 
 from swm2.investigation import decide as D
+from swm2.investigation import evidence as E
 from swm2.investigation import meta as M
 from swm2.investigation import pilots as P
 
@@ -113,7 +114,7 @@ def replay(arm, seed, tag="_confirm", source="main.gated.0", steps=0, salt=1):
     c = dict(z["cfg"])
     net = D.Policy(c.pop("ftok"), c.pop("fact"), **{"by": "critic", "span": (-1.5, 1.0), **c})
     net.load_state_dict(z["state"])
-    out = {"arm": arm, "seed": seed, "weights": P.digest({a: b.numpy() for a, b in net.state_dict().items()}) == x["weights"], "parts": {}}
+    out = {"arm": arm, "seed": seed, "record": E.digest_of(M.RUNS, f"buy_{arm}{tag}_{seed}"), "weights": P.digest({a: b.numpy() for a, b in net.state_dict().items()}) == x["weights"], "parts": {}}
     for part in ("known", "tables", "mech", "newmech"):
         tab, L = P.load(source, part, steps, salt), []
         for s in range(3):
