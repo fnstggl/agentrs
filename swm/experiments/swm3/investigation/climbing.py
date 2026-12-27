@@ -12,18 +12,19 @@ from swm2.investigation import memory as Y
 from swm2.investigation import meta as M
 from swm2.investigation import sources as S
 
-SIZE = 12                                                                                    # tools at hand at any time
+SIZE, HAND, EXTRA = 12, 20, 2                                                                                    # tools at hand at any time
 
 
 def lineage(kind, key, W, count, given=None):
     """``given``: tools per stage that come from elsewhere (unrelated). -> (record, tools after every stage)"""
     store, after, rec = Y.Memory(), [], []
     for g, mechs in enumerate(W):
-        tools = {"recursive": after[-1] if after else [], "first": after[0] if after else [], "ancestor": L.chance((*key, g), SIZE) if g else [], "unrelated": (given or [None] * 9)[g] or []}[kind]
+        tools = {"recursive": after[-1] if after else [], "first": after[0] if after else [], "ancestor": L.chance((*key, g), SIZE + EXTRA) if g else [], "unrelated": (given or [None] * 9)[g] or []}[kind]
         t = time.process_time()
         c = L.improve(tools, store, (*key, g), mechs, count)
         after.append(store.library(SIZE))
         rec.append({"stage": g + 1, "tools": len(tools), "found": L.found(store, mechs, 99), "at hand": L.found(store, mechs, SIZE), "candidates": c, "cpu_s": round(time.process_time() - t, 1)})
+    after.append(store.library(HAND))                                                        # what a learner is given in the end: more than an improver searches with
     return {"stages": rec, "after": [[str(t) for t in a] for a in after]}, after
 
 
@@ -55,22 +56,25 @@ def run(seed=0, count=32, each=16, flat=True, producers=True):
         out["lineages"][kind], tools[kind] = lineage(kind, (seed,), W, count)
         print(seed, kind, [(s["found"], s["at hand"], s["candidates"]) for s in out["lineages"][kind]["stages"]], round(time.time() - t0), "s", flush=True)
     _, theirs = lineage("recursive", (seed + 5000,), other, count)
-    out["lineages"]["unrelated"], tools["unrelated"] = lineage("unrelated", (seed,), W, count, given=[[]] + theirs[:-1])
+    out["lineages"]["unrelated"], tools["unrelated"] = lineage("unrelated", (seed,), W, count, given=[[]] + theirs[:3])
     print(seed, "unrelated", [(s["found"], s["at hand"], s["candidates"]) for s in out["lineages"]["unrelated"]["stages"]], round(time.time() - t0), "s", flush=True)
     cells = {**{f"level {g + 1}": W[g] for g in range(len(W))}, **{k: v for k, v in new.items() if v}}
     final = {**{k: v[-1] for k, v in tools.items()}, "nothing": [], "I1": tools["recursive"][0], "I2": tools["recursive"][1], "I3": tools["recursive"][2], "true": [t for l in W for t in l][:16]}
     for k, t in final.items():
         out["exam"][k] = {c: L.examine(t, (seed, c), m, each) for c, m in cells.items()}
         print(seed, "exam", k, {c: round(float(np.mean(v["gain"])), 2) for c, v in out["exam"][k].items()}, round(time.time() - t0), "s", flush=True)
+    for k, f in (("conventional", L.examine_conventional), ("exhaustive", L.examine_exhaustive)):      # without any memory, on the same tasks
+        out["exam"][k] = {c: f((seed, c), m, each if k == "conventional" else 8) for c, m in cells.items() if k == "conventional" or c in ("level 2", "level 3", "level 4")}
+        print(seed, "exam", k, {c: round(float(np.mean(v["gain"])), 2) for c, v in out["exam"][k].items()}, round(time.time() - t0), "s", flush=True)
     if producers:
         out["producers"] = {}
         for h in range(1, len(W)):
             for g in range(0, 4):
                 use = [] if g == 0 else tools["recursive"][g - 1]
-                use = L.chance((seed, "p", h), SIZE) if g == 0 else use                      # I0 has the same number of candidates and no discoveries
+                use = L.chance((seed, "p", h), SIZE + EXTRA) if g == 0 else use                      # I0 has the same number of candidates and no discoveries
                 store = Y.Memory()
                 c = L.improve(use, store, (seed, h, "again"), W[h], count)
-                made = store.library(SIZE)
+                made = store.library(HAND)
                 out["producers"][f"I{g} on level {h + 1}"] = {"found": L.found(store, W[h], 99), "candidates": c, **L.examine(made, (seed, "made", h), W[h], each)}
             print(seed, "producers", h + 1, {g: (out["producers"][f"I{g} on level {h + 1}"]["found"], round(float(np.mean(out["producers"][f"I{g} on level {h + 1}"]["gain"])), 2)) for g in range(4)}, round(time.time() - t0), "s", flush=True)
     if flat:

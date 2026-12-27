@@ -70,7 +70,7 @@ def table_world(bank, key, B, n, part="all", shuffle=False, table=None):
             seen = {a.tobytes() for a in np.nan_to_num(np.vstack([take(ia), v[ia]]).T, nan=-9.9e30)}
             fresh = np.array([a.tobytes() not in seen for a in np.nan_to_num(np.vstack([take(ib), v[ib]]).T, nan=-9.9e30)])
             ib = ib[fresh]
-            if len(ib) < 32:
+            if len(np.unique(ib)) < 128:                                                     # a score must rest on at least 128 different rows that were not met while learning (R000006/F19, R000007/F21)
                 continue
             ib = ib[:q] if len(ib) >= q else np.concatenate([ib, r.choice(ib, q - len(ib))])
             ix = np.concatenate([ia, ib])

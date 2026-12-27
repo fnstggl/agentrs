@@ -168,3 +168,5 @@ A trial leaked into the final training of weight-writing recipients (F14); the p
 - **Cause:** the search tried pairs only when no single step promised anything. A single operation often gives a small gain first and blocks the pair. This was read off three failed programs.
 - **Repair, the same for all arms:** on every turn the best pair competes with the best single step. With 24 tasks per stage: 3, 3, 4 found in stages 1 to 3 (the check was cut off before stage 4).
 - **Consequence elsewhere:** `builder.grow_ahead`, used by the registered memory experiment, has the old order. It stays as registered; its result is a lower bound of what pairs can do.
+
+**Result of rule 7, trained from the start (seed 0):** `full7` 0.022 (privileged plan 0.022, twins reversed in 100%), `noclue7` 0.707 (peeking 0.707). **Both halves of the falsifier are passed for the first time.** The exploring head does not gamble any more either (0.713), because its branches are now finished by the careful head. Rule 6 was stopped unfinished; it is not needed. Confirmation on fresh seeds: `PREREG_CREDIT.md`.

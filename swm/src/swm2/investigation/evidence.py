@@ -382,32 +382,99 @@ def claim_accumulates(runs, seeds=MEM_SEEDS):
     return verdict(d, MARGIN["memory"])
 
 
+# ---- improvers on ladder worlds (PREREG_LADDER.md). Unit: a world with a ladder of mechanisms of its own.
+LADDER_SEEDS, OTHERS = tuple(range(1001, 1013)), ("ancestor", "first", "unrelated", "exhaustive", "conventional")
+
+
+def ladders(runs, seeds):
+    X = [load(runs, f"climbing_{s}") for s in seeds]
+    one_version(X, "ladder")
+    for s, x in zip(seeds, X):
+        if x.get("seed") != s:
+            raise Contaminated(f"climbing_{s} holds seed {x.get('seed')}")
+    if len({json.dumps(x["mechanisms"]) for x in X}) != len(X):
+        raise Contaminated("two worlds with the same mechanisms are not independent units")
+    return X
+
+
+def _found(x, kind, stages, where="lineages"):
+    S = {s["stage"]: s for s in (x[where][kind]["stages"])}
+    if set(S) != {1, 2, 3, 4}:
+        raise Contaminated(f"{x['seed']} {kind}: stages {sorted(S)}")
+    return float(np.mean([S[g]["found"] / 4 for g in stages])), sum(S[g]["candidates"] for g in S)
+
+
+def claim_descendants(other, stages, flat=False):
+    """Share of the mechanisms of the later stages that is found: search with own discoveries minus ``other``. A world in which the other one looked at fewer candidates counts as no difference."""
+    def f(runs, seeds=LADDER_SEEDS):
+        d = []
+        for x in ladders(runs, seeds):
+            (a, ca), (b, cb) = [_found(x, k, stages, "flat" if flat else "lineages") for k in ("recursive", other)]
+            d.append(a - b if flat or other == "first" or cb >= ca else min(0.0, a - b))
+        if flat:                                                                             # equivalence: without reusable parts nothing may be gained
+            _, s = verdict(d, 0.0)
+            return ("SUPPORTED" if s["high"] < 0.25 else "UNSUPPORTED" if s["low"] >= 0.25 else "INCONCLUSIVE"), s
+        return verdict(d, 0.25)
+    return f
+
+
+def claim_learners(others, tasks):
+    """Learners with 48 rows that receive the tools of the last generation, against the best of the others in every world and level."""
+    def f(runs, seeds=LADDER_SEEDS):
+        d = []
+        for x in ladders(runs, seeds):
+            v = []
+            for t in tasks:
+                own, m = numbers(x["exam"]["recursive"][t]["gain"], f"{x['seed']} {t}", 16), []
+                for o in others:
+                    if o in x["exam"] and t in x["exam"][o]:
+                        g = numbers(x["exam"][o][t]["gain"], f"{x['seed']} {o} {t}", 8)
+                        m.append(g.mean() - own[:len(g)].mean())                             # the same first problems
+                    elif o != "exhaustive" or not t.startswith("new"):
+                        raise Missing(f"{x['seed']}: {o} on {t}")
+                v.append(min(m))
+            d.append(float(np.mean(v)))
+        return verdict(d, MARGIN["memory"])
+    return f
+
+
+def claim_producers(runs, seeds=LADDER_SEEDS):
+    """Improvers compared as improvers: the same stage of experience, an empty store. Generation g against generation g - 1 on level g + 1; the smallest step counts in every world."""
+    d = []
+    for x in ladders(runs, seeds):
+        d.append(min((x["producers"][f"I{g} on level {g + 1}"]["found"] - x["producers"][f"I{g - 1} on level {g + 1}"]["found"]) / 4 for g in (1, 2, 3)))
+    return verdict(d, 0.25)
+
+
 # ---- delayed value of an experiment (PREREG_CREDIT.md). Unit: training seed; every seed has 600 problems of its own.
 CREDIT_SEEDS, RULE = (1, 2, 3, 4, 5, 6), "7"
 
 
 def _twins(runs, arm, s):
-    x = load(runs, f"twins_{arm}{RULE}_{s}")
-    if x.get("arm") != arm + RULE or x.get("seed") != s or x["train"]["rounds"] != 250:
+    x = load(runs, f"twins_{arm}_{s}")
+    if x.get("arm") != arm or x.get("seed") != s or x["train"]["rounds"] != 250:
         raise Contaminated(f"twins {arm} {s}: another arm, seed or length")
-    return {k: float(numbers(x["trained"][k]["per_problem"], f"twins {arm} {s} {k}", 600).mean()) for k in ("learned", "explorer", "myopic_exact", "fixed_peek")}
+    return {"print": json.dumps(x["trained"]["learned"]["per_problem"])} | {k: float(numbers(x["trained"][k]["per_problem"], f"twins {arm} {s} {k}", 600).mean()) for k in ("learned", "explorer", "myopic_exact", "fixed_peek")}
 
 
 def claim_credit(kind):
     def f(runs, seeds=CREDIT_SEEDS):
-        arms = {"plan": ("full",), "careful": ("noclue",), "horizon": ("full", "myopic"), "roles": ("noclue",)}[kind]
-        one_version([load(runs, f"twins_{a}{RULE}_{s}") for a in arms for s in seeds], "credit")
+        arms = {"plan": ("full",), "careful": ("noclue",), "horizon": ("full", "myopic"), "roles": ("noclue", "old"), "outcomes": ("full", "shuffled")}[kind]
+        name = lambda a: "noclue" if a == "old" else a + RULE
+        one_version([load(runs, f"twins_{name(a)}_{s}") for a in arms for s in seeds], "credit")
         d = []
         for s in seeds:
-            x = {a: _twins(runs, a, s) for a in arms}
+            x = {a: _twins(runs, name(a), s) for a in arms}
             if kind == "plan":                                                               # better than the best plan that looks one step ahead, exact knowledge of immediate values included
                 d.append(min(x["full"]["myopic_exact"], x["full"]["fixed_peek"]) - x["full"]["learned"])
-            elif kind == "horizon":
-                d.append(x["myopic"]["learned"] - x["full"]["learned"])
-            elif kind == "roles":                                                            # the exploring head of the same network, left to decide
-                d.append(x["noclue"]["explorer"] - x["noclue"]["learned"])
+            elif kind in ("horizon", "outcomes"):
+                d.append(x["myopic" if kind == "horizon" else "shuffled"]["learned"] - x["full"]["learned"])
+            elif kind == "roles":                                                            # one head for both jobs: the rule this one replaced
+                d.append(x["old"]["learned"] - x["noclue"]["learned"])
             else:                                                                            # loss above the best safe plan when the sign is missing
                 d.append(x["noclue"]["learned"] - x["noclue"]["fixed_peek"])
+        if any(len({_twins(runs, name(a), s)["print"] for s in seeds}) != len(seeds) for a in arms):
+            raise Contaminated("one run under two seed numbers")
         if kind == "careful":                                                                # equivalence: the whole interval must stay below the margin
             _, s = verdict(d, 0.0)
             return ("SUPPORTED" if s["high"] < MARGIN["gamble"] else "UNSUPPORTED" if s["low"] >= MARGIN["gamble"] else "INCONCLUSIVE"), s
@@ -449,8 +516,12 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "research loop: chosen trials beat random trials": claim_choice, "recursion: descendants improve over generations": claim_lineage_gain, "recursion: evolved editor with its memory beats frozen ancestor without": claim_recursive, "recursion: evolved editor beats frozen ancestor at equal memory": claim_editor,
             "invention: beats random programs at equal evaluations": claim_invention("random", "against chance"), "invention: beats greedy screening at equal validations": claim_invention("screen", "against the strongest conventional search"), "invention: failure information is needed": claim_invention("nofailure", "against architectural bias only"),
             "invention: seeing where the program fails helps": claim_invention("targetonly", "against seeing the task only"), "invention: needs its own failure": claim_invention("shuffled", "against failures of other problems"),
+            "improvers: descendants discover what the frozen ancestor cannot": claim_descendants("ancestor", (2, 3, 4)), "improvers: improvement goes on after the first generation": claim_descendants("first", (3, 4)),
+            "improvers: need their own ladder's discoveries": claim_descendants("unrelated", (2, 3, 4)), "improvers: nothing to gain without reusable parts": claim_descendants("ancestor", (2, 3, 4), flat=True),
+            "improvers: every generation makes better tools from the same experience": claim_producers, "improvers: learners with the last tools beat all others on levels 3 and 4": claim_learners(OTHERS, ("level 3", "level 4")),
+            "improvers: tools serve combinations never practised": claim_learners(OTHERS, ("new 3", "new 4")),
             "delayed value: learned plan beats the best one-step plan": claim_credit("plan"), "delayed value: does not gamble when the sign is missing": claim_credit("careful"),
-            "delayed value: needs complete returns": claim_credit("horizon"), "delayed value: exploring head alone would gamble": claim_credit("roles"),
+            "delayed value: needs complete returns": claim_credit("horizon"), "delayed value: one head for exploring and deciding gambles": claim_credit("roles"), "delayed value: needs true outcomes": claim_credit("outcomes"),
             "judging computations: learned judge beats tuned greedy search": claim_judge("conventional"), "judging computations: needs true outcomes": claim_judge("wrong"), "judging computations: needs the rows": claim_judge("summary"),
             "memory: nested, better than every search without memory": claim_memory("none", "direct", "direct ahead", tasks=NEST), "memory: nested, as good as the exhaustive pair search with fewer computations": claim_cheaper,
             "memory: sums of mechanisms from few rows": claim_memory("none", "direct", tasks=FEWROWS), "memory: sums of mechanisms from more rows": claim_memory("none", "direct", tasks=SUMS),

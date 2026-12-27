@@ -23,7 +23,22 @@ def take(path=QUEUE):
     return L[0] if L else None
 
 
-if __name__ == "__main__":
+def put(jobs, first=False, drop=(), path=QUEUE):
+    """Change the queue under the same lock the workers use (writing the file directly lost the list once: 2026-12-27 08:40)."""
+    with open(path, "a+") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        f.seek(0)
+        L = [x.strip() for x in f if x.strip() and x.strip() not in drop]
+        L = [*jobs, *L] if first else [*L, *jobs]
+        f.seek(0)
+        f.truncate()
+        f.write("".join(x + "\n" for x in L))
+    return L
+
+
+if __name__ == "__main__" and sys.argv[1] in ("add", "first", "drop", "show"):               # crew.py add|first|drop JOB...
+    print(" ".join(put([] if sys.argv[1] in ("drop", "show") else sys.argv[2:], sys.argv[1] == "first", sys.argv[2:] if sys.argv[1] == "drop" else ())))
+elif __name__ == "__main__":
     log = open(os.path.join(RUNS, f"log_crew{sys.argv[1]}.txt"), "a", buffering=1)
     while not os.path.exists(os.path.join(RUNS, "crew.stop")):
         job = take()

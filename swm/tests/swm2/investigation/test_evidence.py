@@ -42,10 +42,17 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
     for s in V.INV_SEEDS:
         for a, v in {"full": -1.0, "random": -0.3, "nofailure": -0.4, "targetonly": -1.0, "shuffled": -0.3, "screen": -0.6}.items():
             json.dump({"arm": a, "seed": s, "trained": {k: {"log_ratio": [n(v, 64)] * 6, "counts": {"evaluated": 3000}, "problems": f"{k}{s}", "budget": 8} for k in ("newpairs", "deeper")}}, open(d / f"inventor_{a}_{s}.json", "w"))
+    for s in V.LADDER_SEEDS:
+        st = lambda F, c: {"stages": [{"stage": g + 1, "found": f, "candidates": c} for g, f in enumerate(F)]}
+        T = {"level 3": 1, "level 4": 1, "new 3": 1, "new 4": 1}
+        e = lambda v, m=16: {t: {"gain": n(v, m)} for t in T if m == 16 or t[0] == "l"}
+        json.dump({"made_by": "v1", "seed": s, "mechanisms": [[f"m{s}"]], "lineages": {"recursive": st((4, 4, 4, 3), 1e6), "ancestor": st((4, 1, 0, 0), 2e6), "first": st((4, 4, 0, 0), 5e5), "unrelated": st((4, 0, 0, 0), 1.1e6)},
+                   "flat": {"recursive": st((4, 0, 0, 0), 1e6), "ancestor": st((4, 0, 0, 0), 2e6)}, "exam": {"recursive": e(-2.5), "ancestor": e(0.3), "first": e(-0.8), "unrelated": e(0.4), "conventional": e(-0.3), "exhaustive": e(0.1, 8)},
+                   "producers": {f"I{g} on level {h}": {"found": 4 if g >= h - 1 else 0} for g in range(4) for h in (2, 3, 4)}}, open(d / f"climbing_{s}.json", "w"))
     for s in V.CREDIT_SEEDS:
-        for a, v in {"full": (0.1, 0.1), "noclue": (0.70, 1.15), "myopic": (0.71, 0.71)}.items():
+        for a, v in {"full7": (0.1, 0.1), "noclue7": (0.70, 0.71), "myopic7": (0.71, 0.71), "shuffled7": (1.3, 1.3), "noclue": (1.15, 1.15)}.items():
             t = {k: {"loss": q, "per_problem": n(q, 600)} for k, q in (("learned", v[0]), ("explorer", v[1]), ("myopic_exact", 0.7), ("fixed_peek", 0.7))}
-            json.dump({"made_by": "v1", "arm": a + V.RULE, "seed": s, "train": {"rounds": 250}, "trained": t}, open(d / f"twins_{a}{V.RULE}_{s}.json", "w"))
+            json.dump({"made_by": "v1", "arm": a, "seed": s, "train": {"rounds": 250}, "trained": t}, open(d / f"twins_{a}_{s}.json", "w"))
     for s in V.JUDGE_SEEDS:
         e = lambda v: {c: {"gain": n(v, 48)} for c in V.FEW}
         for a, v in {"all": -0.8, "wrong": -0.4, "summary": -0.7}.items():
@@ -64,7 +71,7 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
 def runs(tmp_path):
     if os.environ.get("AGENTRS_REAL_RECORDS"):
         for f in os.listdir(V.RUNS):
-            if f.startswith(("recursion_", "researcher_", "inventor_", "remembering_", "building_", "twins_")):
+            if f.startswith(("recursion_", "researcher_", "inventor_", "remembering_", "building_", "twins_", "climbing_")):
                 shutil.copy(os.path.join(V.RUNS, f), tmp_path / f)
     else:
         invent(tmp_path)
@@ -292,6 +299,29 @@ def test_delayed_value_claims_refuse_a_gambler_a_short_run_and_a_mixed_record(ru
     invent(runs)
     assert change(runs, lambda d: d.update(arm="full5"), f"twins_full{V.RULE}_2")[k + "needs complete returns"]["execution"] == "CONTAMINATED"
     invent(runs)
-    for s in V.CREDIT_SEEDS:                                                                 # the explorer decides everywhere: it bets
-        S = change(runs, lambda d: d["trained"].update(learned=d["trained"]["explorer"]), f"twins_noclue{V.RULE}_{s}")
-    assert S[k + "does not gamble when the sign is missing"]["result"] == "UNSUPPORTED" and S[k + "exploring head alone would gamble"]["result"] == "UNSUPPORTED"
+    copy = json.load(open(runs / f"twins_full{V.RULE}_1.json"))["trained"]
+    assert change(runs, lambda d: d.update(trained=copy), f"twins_full{V.RULE}_2")[k + "needs complete returns"]["execution"] == "CONTAMINATED"      # R000007: one run counted twice
+    invent(runs)
+    for s in V.CREDIT_SEEDS:                                                                 # a learner that bets
+        bet = json.load(open(runs / f"twins_noclue_{s}.json"))["trained"]["learned"]
+        S = change(runs, lambda d: d["trained"].update(learned=bet), f"twins_noclue{V.RULE}_{s}")
+    assert S[k + "does not gamble when the sign is missing"]["result"] == "UNSUPPORTED" and S[k + "one head for exploring and deciding gambles"]["result"] == "UNSUPPORTED"
+
+
+def test_improver_claims_refuse_cheap_ancestors_missing_stages_and_copied_generations(runs):
+    k, one = "improvers: ", f"climbing_{V.LADDER_SEEDS[2]}"
+    if not os.environ.get("AGENTRS_REAL_RECORDS"):
+        S = V.status(str(runs))
+        assert [n for n in S if n.startswith(k) and S[n]["result"] != "SUPPORTED"] == []
+    S = change(runs, lambda d: d["lineages"]["recursive"]["stages"].pop(), one)
+    assert S[k + "descendants discover what the frozen ancestor cannot"]["execution"] == "CONTAMINATED"
+    invent(runs)
+    assert change(runs, lambda d: d["exam"].pop("exhaustive"), one)[k + "learners with the last tools beat all others on levels 3 and 4"]["execution"] == "NOT_TESTED"
+    invent(runs)
+    for s in V.LADDER_SEEDS:                                                                 # an ancestor that was given less to look at proves nothing
+        S = change(runs, lambda d: [q.update(candidates=1e5) for q in d["lineages"]["ancestor"]["stages"]], f"climbing_{s}")
+    assert S[k + "descendants discover what the frozen ancestor cannot"]["result"] == "UNSUPPORTED"
+    invent(runs)
+    for s in V.LADDER_SEEDS:                                                                 # generation 2 is a copy of generation 1; gains without reusable parts betray a leak
+        S = change(runs, lambda d: (d["producers"]["I2 on level 3"].update(found=d["producers"]["I1 on level 3"]["found"]), d["flat"].update(recursive=d["lineages"]["recursive"])), f"climbing_{s}")
+    assert S[k + "every generation makes better tools from the same experience"]["result"] == "UNSUPPORTED" and S[k + "nothing to gain without reusable parts"]["result"] == "UNSUPPORTED"

@@ -164,3 +164,44 @@ def examine(tools, key, mechs, count=24, n=48, group=8, least=0.2):
         G += search(w, tools, least=least).tolist()
         cost += w.cost["candidates"]
     return {"gain": np.round(G, 4).tolist(), "candidates": cost}
+
+
+def examine_exhaustive(key, mechs, count=24, n=48, least=0.2):
+    """The strongest search without memory that a CPU can run: every pair of the 106 computations of two operations, one inside the other, competes with every single step on each of
+    two turns. Same problems as ``examine``."""
+    G, cost, tools = [], 0, list(short())
+    for g in range(0, count, 8):
+        w = world(("exam", *key, g), 8, n, mechs)
+        for i in range(w.B):                                                                 # one at a time: a pair search looks at some three million candidates
+            q = w.clone([i])
+            G += search(q, tools, turns=2, least=least, base=False).tolist()
+            cost += q.cost["candidates"]
+    return {"gain": np.round(G[:count], 4).tolist(), "candidates": cost}
+
+
+def examine_conventional(key, mechs, count=24, n=48):
+    """Ordinary regression on the same rows: the method and its strength chosen by 5-fold error for every problem (ridge, kernel ridge, Gaussian process, nearest neighbours, forest, boosting)."""
+    from sklearn.ensemble import ExtraTreesRegressor, GradientBoostingRegressor
+    from sklearn.gaussian_process import GaussianProcessRegressor
+    from sklearn.gaussian_process.kernels import RBF, ConstantKernel, WhiteKernel
+    from sklearn.kernel_ridge import KernelRidge
+    from sklearn.linear_model import Ridge
+    from sklearn.model_selection import KFold, cross_val_score
+    from sklearn.neighbors import KNeighborsRegressor
+    import warnings
+    G, names = [], []
+    for g in range(0, count, 8):
+        w = world(("exam", *key, g), 8, n, mechs)
+        for i in range(w.B):
+            X, y, start = w.Z[i, :D].T, w.y[i], w.loss()[i]
+            M = {**{f"ridge {a}": Ridge(a) for a in (0.3, 3, 30)}, **{f"kernel {g_} {a}": KernelRidge(kernel="rbf", gamma=g_, alpha=a) for g_ in (0.03, 0.1, 0.3, 1.0) for a in (0.03, 0.3)},
+                 "process": GaussianProcessRegressor(ConstantKernel(1.0) * RBF([1.0] * D) + WhiteKernel(0.1), normalize_y=True, random_state=0), "near 5": KNeighborsRegressor(5),
+                 "forest": ExtraTreesRegressor(200, min_samples_leaf=2, random_state=0), "boosting": GradientBoostingRegressor(n_estimators=100, max_depth=3, learning_rate=0.1, random_state=0)}
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                s = {k: cross_val_score(m, X[:n], y[:n], cv=KFold(5, shuffle=True, random_state=0), scoring="neg_mean_squared_error").mean() for k, m in M.items()}
+                b = max(s, key=s.get)
+                e = ((M[b].fit(X[:n], y[:n]).predict(X[n:]) - y[n:]) ** 2).mean()
+            G.append(float(np.log(e / start)))
+            names.append(b)
+    return {"gain": np.round(G[:count], 4).tolist(), "chosen": names[:count]}
