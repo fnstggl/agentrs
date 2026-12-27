@@ -11,8 +11,9 @@ How to read the numbers: the error is the logarithm of the unexplained share of 
 - **Two of 18 conclusions are supported:** practice lowers the error on unfamiliar kinds of mechanisms by +0.39 [0.22, 0.57] (conclusion 9), and a policy learned from simulated branches prepares experiments whose value comes later, in puzzle tasks (conclusion 4).
 - **Three are not supported:** transfer from physics to real training (10), lower cost than conventional training when everything is charged (16), any sign of savings by orders of magnitude (17). The largest measured saving is a factor of 1.5.
 - **Thirteen are inconclusive.** Most point in the hoped-for direction, but their interval touches the margin that was fixed beforehand, or the effect holds only in part of the lines. In three of them (2, 5, 6) about half of the mean or more comes from a single kind of mechanism.
+- **A second confirmation** on 18 kinds of mechanisms, written only after methods and rules had been fixed, repeated the advantage of practice (+0.72 [0.47, 1.00], on all 18 kinds) and showed that experiments made where the system's own explanations disagree are worth +0.35 [0.23, 0.47] over random ones. That rule is known and hand-written, not learned (section 5).
 - **What holds the system back most, as far as it could be shown:** laws that its functions cannot express. A missing building block written by a person is worth +0.68 [0.10, 1.12] in the next world, the system's own invention +0.24 [-0.01, 0.55].
-- **One cause of that was found after the confirmation:** a learner with a noise level fixed in training takes structured errors for noise and is therefore not surprised. A learner that estimates its noise from the evidence is. Five other explanations were tested and not confirmed (section 4).
+- **Two causes were found after the confirmation** (section 4). A learner with a noise level fixed in training takes structured errors for noise and is therefore not surprised. And beliefs are fragile: every further experiment makes the prediction clearly worse in a quarter of the worlds, often because of one single experiment that the learner cannot recognise as harmful.
 
 ## 2. The 18 conclusions
 
@@ -54,9 +55,10 @@ How to read the numbers: the error is the logarithm of the unexplained share of 
 ### 3. Does it independently choose more informative experiments? INCONCLUSIVE
 
 - **Measurement.** The learned chooser ends as well as the best fixed rule (+0.01) and better than random (+0.31, interval touches zero). Trained on the immediate gain only it is equally good (-0.04 [-0.23, 0.16]).
-- **Strongest alternative explanation.** In these worlds nearly every experiment is informative, so there is little to win by choosing.
+- **Strongest alternative explanation.** In these worlds nearly every experiment is informative, so there is little to win by choosing. E12 speaks for this: even a planner that knows the truth needs only 1.6 times fewer experiments.
 - **Limitations.** Few worlds per kind, twelve experiments at most.
-- **Next decisive experiment.** Worlds in which only a small part of the possible experiments shows the mechanism, so that random choice must fail.
+- **Since then.** Choosing where the present explanations disagree beats random choice clearly on newer kinds with the stronger learner (+0.35 [0.23, 0.47], section 5). So there is something to win, and a hand-written rule wins it.
+- **Next decisive experiment.** The learned chooser against that rule, with the stronger learner, in worlds where only a small part of the possible experiments shows the mechanism.
 
 ### 4. Does it recognise experiments with delayed value? SUPPORTED
 
@@ -187,7 +189,20 @@ The confirmation named the missing building block as the largest measured limit.
 | One world cannot show what is general | carry eight suspicions, let the next world decide, measure in a third | -0.01 [-0.11, 0.10] against one tested invention |
 | **The learner does not notice the surprise** | offer the right program as the only candidate to a learner with fixed noise and to one that estimates its noise | **shown**: with fixed noise it counts for nothing although it explains 40 to 75 log units on both halves of the evidence; on the same 44 worlds it is accepted 13 against 20 times |
 
-With the strongest learner, which estimates its noise, the distance between its own inventions and a person's program is only 0.03 to 0.13 on these kinds. Repairing the invention step alone can therefore not bring much more there. What remains large for every learner is the error during the first four experiments.
+With the strongest learner, which estimates its noise, the distance between its own inventions and a person's program is only 0.03 to 0.13 on these kinds. Repairing the invention step alone can therefore not bring much more there.
+
+**Would better experiments help? (E12, 88 development worlds.)** A planner that tries every candidate experiment in the real world and keeps the best knows after one experiment as much as random choice after four. Counted in experiments to the goal the factor is only 1.6; before the test 3 had been required for training a policy on these worlds. The planner's lead shrinks as soon as ordinary experiments follow.
+
+**Why does a lead shrink? Because beliefs do not only get better with evidence.**
+
+| Explanation | Test | Result |
+|---|---|---|
+| Each new belief is just a noisy estimate | mean of the last beliefs | +0.04 [-0.04, 0.12] |
+| The learner weighs its explanations wrongly | take the best explanation, chosen with knowledge of the truth | +0.23 [0.10, 0.41] |
+| **Single experiments spoil the belief** | leave out the right one, chosen with knowledge of the truth | **+0.37 [0.23, 0.55]**; the learner's own test, whether an experiment helps to predict the others, does not find it |
+| **It checks itself only where it is good** | error by length of the prediction | experiments last 24 steps, questions 36: -2.80 in steps 1 to 12, -1.96 in 13 to 24, -1.35 in 25 to 36 |
+
+**The repair (E13).** In practice worlds the system forms several beliefs from experiments whose last third was cut off, predicts its own later, uncut experiments with each of them, and learns from the errors which belief deserves trust for which question. No answer key is used. On 112 fresh development worlds this gave +0.10 [0.04, 0.16] over the present belief, of +0.25 that the best of the same beliefs would give. More signs, larger networks and longer training did not raise it. Section 5 has the independent test.
 
 Three principles came out of the development and hold in several experiments:
 
@@ -195,7 +210,28 @@ Three principles came out of the development and hold in several experiments:
 - **Surprise needs a noise level of one's own.** See the table.
 - **An improver can only learn where something can be won.** On finished learners there was nothing to find; on deliberately damaged ones it learned what a change is worth, and that carried over to learners it had never met (+0.11 [0.02, 0.22] over the same practice with exchanged results).
 
-## 5. Development studies
+## 5. The second confirmation (E14)
+
+Methods, weights, five rules and the judging code were frozen first (commit `a631689`), then 18 new kinds of mechanisms were written (`newkinds.py`: a gear with play, a sandpile, a blackout that spreads, a laser, a voter and others), then the worlds were drawn from the hash of that commit. 144 worlds, no learner had run on any of them. It decides these five questions and changes none of the 18 verdicts.
+
+| | Question | Verdict | Measurement |
+|---|---|---|---|
+| S1 | Does trust learned from own experiments make beliefs better? | **SUPPORTED** | +0.10 [0.04, 0.19]; against the same training with exchanged signs +0.07 [0.02, 0.11] |
+| S2 | More than the median of the beliefs, a known technique? | INCONCLUSIVE | +0.04 [-0.0004, 0.08] |
+| S3 | Are experiments better where the present explanations disagree? | **SUPPORTED** | +0.35 [0.23, 0.47], on all 18 kinds |
+| S4 | Both together, more than +0.1? | **SUPPORTED** | +0.41 [0.27, 0.55] |
+| S5 | Does practice help on kinds that did not exist when it took place? | **SUPPORTED** | +0.72 [0.47, 1.00], on all 18 kinds |
+
+- **In experiments** (looked at afterwards; geometric mean until 12.5 % is reached, 24 if never): 8.5 without practice, 4.6 with practice, 3.4 with practice, chosen experiments and learned trust. That is a factor of 2.5 [1.9, 3.3], of which practice gives 1.8 [1.4, 2.5].
+- **What S1 is worth.** The gain comes mostly from three of 18 kinds; the median kind gains +0.03. The learned part has no secured advantage over simply taking the median.
+- **What S3 is not.** Choosing where explanations disagree is an old idea written down by Claude. The system supplies the disagreeing explanations, not the rule.
+- **What none of it changes.** After twelve experiments 72 % of the kinds reach the goal, with or without choice and trust.
+
+### What does practice teach? (E15)
+
+_Running._
+
+### Development studies
 
 _Filled in when the open development jobs are finished._
 
@@ -211,12 +247,7 @@ _Filled in with the final ledger; see `COSTS.md`._
 
 ## 8. The next decisive experiment
 
-**Can a learner acquire what the first experiments should be, and what to believe after them?**
-
-- **Why.** The missing building block is now largely an effect of not being surprised, which has a repair. Behind it stands the scarcity of evidence: three times the experiments are worth +0.34 [0.13, 0.53], and at one to four experiments all learners are close together.
-- **Test.** Worlds in which only a small part of the possible experiments shows the mechanism, so that random choice must fail and choice has something to win. The present learner with its fixed rule, with random choice, with a learned policy, and with a privileged planner that knows the truth.
-- **First check.** The privileged planner must beat random choice by at least a factor of three in experiments. If it does not, the worlds are unsuitable, and the test is not run.
-- **Given up if** the learned policy, after practice on other kinds, does not close a quarter of that distance.
+_Rewritten after E15._
 
 ## 9. Deviations, defects and negative results
 
@@ -224,6 +255,8 @@ _Filled in with the final ledger; see `COSTS.md`._
 - **Looked at incomplete results.** Claims 13 to 15 were computed once by hand with two of three new learners. Rules were frozen and nothing was changed.
 - **Changed before the freeze.** The arms of claim 7 were replaced by the strongest learner after a rehearsal had shown that an older one was being judged. The margins stayed.
 - **Defects of the first cycle** with evidence and results after correction: `PREVIOUS_EXPERIMENT_AUDIT.md`.
+- **Second confirmation.** Its jobs were first refused by the recorder because of an unknown label, before any world was made; the label was set outside the frozen files. In one new kind the defining event hardly ever happened; its threshold was corrected before the draw, without any learner having run.
+- **An abandoned plan.** Section 8 once proposed to train a policy for the first experiments, provided a privileged planner needed at most a third of the experiments. It needed 1/1.6 (E12). The policy was not trained.
 - **Failures and what was learned from each:** `FAILURE_LEDGER.md`.
 - **Human comparison:** not tested. No human reference number is given.
 
