@@ -16,6 +16,7 @@ import numpy as np
 import torch
 
 from swm2.investigation import builder as U
+from swm2.investigation import doubt as Q
 from swm2.investigation import episodes as E
 from swm2.investigation import meta as M
 from swm2.investigation import sources as S
@@ -166,7 +167,11 @@ def examine(net, bank, key, count=64, chooser=None):
     out = {}
     for n in ROWS:
         w = table_world(bank, ("exam", key, n), count, n)
-        L = np.log(U.grow(w, chooser or U.judged(net), 6))
+        if chooser == "scrambled":                                                           # no experience at all: the permutation test of swm2.investigation.doubt
+            start = np.log(w.loss())
+            L = np.stack([start, start + Q.grow(w, [], Q.null(), 6, key=("cross", *np.atleast_1d(key), n), full=[])])
+        else:
+            L = np.log(U.grow(w, chooser or U.judged(net), 6))
         out[str(n)] = {"gain": np.round(L[-1] - L[0], 4).tolist(), "start": np.round(L[0], 4).tolist(), "tables": w.truth, "nodes": round(float((w.m - U.D).mean()), 2)}
     return out
 
@@ -240,6 +245,7 @@ def run(seed=0, worlds=250, steps=1500, short=150, count=192, lr=1e-3, key=None)
     level = min(tune, key=tune.get)
     look("conventional", chooser=U.loo(level))
     look("privileged", chooser=U.oracle())
+    look("scrambled", chooser="scrambled")
     B = banks(seed, worlds, train)
     print("banks", seed, {k: len(v) for k, v in B.items()}, round(time.time() - t0), "s", flush=True)
     for first in ("none", "mixed", *FIRST):
