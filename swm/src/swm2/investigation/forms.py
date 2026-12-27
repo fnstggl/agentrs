@@ -161,6 +161,8 @@ class Forms:
         self.name, self.least, self.better, self.pool = name, least, better, pool
         self.ops, self.made, self.rows, self.fits, self.cost, self.old = {}, 0, [], [], {"known": 0, "surfaces": 0}, []
         self.support, self.fixed, self.log, self.past = {}, {}, [], []
+        if name != "f" and any(k.startswith(name) and k[len(name):].isdigit() for k in V.LEARNED):
+            raise ValueError(f"operations named {name}.. exist already: a second learner would overwrite them")
 
     def values(self, X):
         """Quantities: the inputs, and the stored computations of earlier levels at all places. -> (values, trees)"""

@@ -101,3 +101,13 @@ def test_answers_do_not_depend_on_hidden_labels():
         assert np.allclose(bend(f), 2.0, atol=1e-4)
     peeks = lambda w: np.log(((0.5 * w.y[:, w.n:].mean(1, keepdims=True) - w.y[:, w.n:]) ** 2).mean(1) / w.loss())
     assert not np.allclose(bend(peeks), 2.0, atol=0.1)                                       # the test notices a learner that uses them
+
+
+def test_two_learners_cannot_share_names():
+    """Found in the first run of forming.py: two lineages with one name overwrote each other's operations."""
+    V.LEARNED["twice_0"] = lambda u, v: u * v
+    try:
+        F.Forms(name="twice_")
+    except ValueError:
+        return
+    raise AssertionError("a second learner of the same name was accepted")

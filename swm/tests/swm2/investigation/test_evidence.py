@@ -87,6 +87,10 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
         for a, v in {"full7": (0.1, 0.1), "noclue7": (0.70, 0.71), "myopic7": (0.71, 0.71), "shuffled7": (1.3, 1.3), "noclue": (1.15, 1.15)}.items():
             t = {k: {"loss": q, "per_problem": n(q, 600)} for k, q in (("learned", v[0]), ("explorer", v[1]), ("myopic_exact", 0.7), ("fixed_peek", 0.7))}
             json.dump({"made_by": "v1", "arm": a, "seed": s, "train": {"rounds": 250}, "trained": t}, open(d / f"twins_{a}_{s}.json", "w"))
+    for s in V.BUY_SEEDS:
+        for a, v in {"full": -0.055, "myopic": -0.035, "shuffled": -0.03}.items():
+            e = {p: {w: {"per_problem": [round(q + 0.03 * r.normal(), 5) for _ in range(192)]} for w, q in (("learned", v), ("best_plan", -0.06), ("buy3_blind", -0.035), ("looker", -0.025))} for p in V.BUY_PARTS}
+            json.dump({"made_by": "v1", "arm": a, "seed": s, "exam_salt": 1, "rounds": 200, "plan": [6, 1, 1, 0.0], "eval": e, "inputs": {p: "d" + p for p in ("train", *V.BUY_PARTS)}, "sources": {p: [f"t{i % 12}" for i in range(192)] for p in V.BUY_PARTS}}, open(d / f"buy_{a}_confirm_{s}.json", "w"))
     for s in V.JUDGE_SEEDS:
         e = lambda v: {c: {"gain": n(v, 48)} for c in V.FEW}
         for a, v in {"all": -0.8, "wrong": -0.4, "summary": -0.7}.items():
@@ -340,6 +344,37 @@ def test_delayed_value_claims_refuse_a_gambler_a_short_run_and_a_mixed_record(ru
         bet = json.load(open(runs / f"twins_noclue_{s}.json"))["trained"]["learned"]
         S = change(runs, lambda d: d["trained"].update(learned=bet), f"twins_noclue{V.RULE}_{s}")
     assert S[k + "does not gamble when the sign is missing"]["result"] == "UNSUPPORTED" and S[k + "one head for exploring and deciding gambles"]["result"] == "UNSUPPORTED"
+
+
+@pytest.mark.skipif(bool(os.environ.get("AGENTRS_REAL_RECORDS")), reason="invented records")
+def test_buying_claims_need_both_kinds_of_units_and_fresh_problems(runs):
+    k = "buying information: "
+    S = V.status(str(runs))
+    first, plan = k + "later returns teach it to try first", k + "as good as the best fixed plan with trials"
+    assert S[first]["result"] == S[k + "the outcomes must be true"]["result"] == S[k + "beats plans without trials"]["result"] == S[plan]["result"] == "SUPPORTED"
+    assert S[k + "better than the best fixed plan with trials"]["result"] == "UNSUPPORTED"
+    assert change(runs, lambda d: d.update(exam_salt=0), "buy_full_confirm_2")[first]["execution"] == "CONTAMINATED"
+    invent(runs)
+    assert change(runs, lambda d: d.update(rounds=600), "buy_myopic_confirm_2")[first]["execution"] == "CONTAMINATED"
+    invent(runs)
+    copy = json.load(open(runs / "buy_full_confirm_1.json"))["eval"]
+    assert change(runs, lambda d: d.update(eval=copy), "buy_full_confirm_2")[plan]["execution"] == "CONTAMINATED"
+    invent(runs)
+
+    assert change(runs, lambda d: d["inputs"].update(train="changed"), "buy_full_confirm_2")[plan]["execution"] == "CONTAMINATED"
+    invent(runs)
+
+    def one(d):                                                                              # all of the lead comes from one of the 48 sources, the same in every seed
+        for p in V.BUY_PARTS:
+            x = d["eval"][p]["learned"]["per_problem"]
+            d["eval"][p]["learned"]["per_problem"] = [round(-0.035 + 0.01 * v - (1.3 if i % 12 == 7 and p == "mech" else 0), 5) for i, v in enumerate(x)]
+    for s in V.BUY_SEEDS:
+        S = change(runs, one, f"buy_full_confirm_{s}")
+    assert S[first]["result"] == "INCONCLUSIVE"
+    invent(runs)
+    for s in V.BUY_SEEDS:                                                                    # a policy clearly worse than the plan
+        S = change(runs, lambda d: [d["eval"][p]["learned"].update(per_problem=[round(v + 0.03, 5) for v in d["eval"][p]["learned"]["per_problem"]]) for p in V.BUY_PARTS], f"buy_full_confirm_{s}")
+    assert S[plan]["result"] == "UNSUPPORTED"
 
 
 def test_improver_claims_refuse_cheap_ancestors_missing_stages_and_copied_generations(runs):

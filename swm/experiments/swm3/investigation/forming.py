@@ -21,11 +21,11 @@ ROWS = (24, 48)
 
 def lineage(kind, seed, E, W, count):
     """-> (Forms, record per stage)"""
-    m, rec = F.Forms(name=f"{kind[0]}{kind[3]}{seed}_"), []
+    m, rec = F.Forms(name=f"{kind}{seed}_"), []
     for g, w in enumerate(E):
         t = time.process_time()
         if kind == "ancestor":
-            m = F.Forms(name=f"a{seed}_{g}_")
+            m = F.Forms(name=f"{kind}{seed}_{g}_")
         if kind == "unrelated" and g:                                                        # what this lineage found is taken away, somebody else's is put in its place
             m.old = foreign(seed, g)
             m.fixed = {k: F.V.LEARNED[k] for k in {o for t_ in m.old for o in ops(t_)}}
@@ -95,7 +95,7 @@ def run(seed=0, levels=3, count=48, each=24, flat=False, rivals=True, steps=1500
     look = lambda f: {f"{c} {n}": np.round(f(F.world(("exam", seed, c, n), each, n, x), c), 4).tolist() for c, x in cells.items() for n in ROWS}
     last = {}                                                                                # the ancestor keeps what it found at every level, though it could never build on it
     for g, w in enumerate(E):
-        a = F.Forms(name=f"b{seed}_{g}_")
+        a = F.Forms(name=f"kept{seed}_{g}_")
         last[g] = [t for t in F.learn(a, w).advance()] if "ancestor" in m else []
     old = [t for g in last for t in last[g]]
     arms = {"recursive": lambda w, c: F.answer(w, m["recursive"].old), "ancestor": lambda w, c: F.answer(w, old), "true": lambda w, c: F.answer(w, [t for x in W for t in x]), "surface": lambda w, c: F.without_memory(w),
@@ -148,16 +148,27 @@ class Snap:
         F.V.LEARNED.update(self.ops)
         return self.programs
 
+    def __exit__(self, *_):
+        pass
+
+    def answer(self, w, _=None):
+        """One procedure for every kind of task: any own operation on inputs and stored computations at all places, chosen by leave-one-out error. What was found whole is among them."""
+        with self as P:
+            m = F.Forms()
+            m.fixed, m.old = dict(self.ops), [q for q in P if F.U.size(q)[0] < 4]
+            return combined(w, m)
+
 
 def further(snap, seed, level, hidden, k, each, tag):
     """What a frozen learner makes of ``k`` new tasks with NEW functions: one stage of learning, then the exam. -> how well every function was found, loss, CPU seconds"""
     t = time.process_time()
     with snap as P:
-        m = F.Forms(name=f"{tag}{seed}_")
+        m = F.Forms(name=f"further-{tag}-{seed}_")
         m.fixed, m.old = dict(snap.ops), [q for q in P if F.U.size(q)[0] < 4]
         F.learn(m, F.world(("further", seed, level), k, 128, hidden))
         new = m.advance()
-        g = F.answer(F.world(("further exam", seed, level), each, 48, hidden), [*new, *P])
+        after = Snap(programs=[*P, *[q for q in new if q not in P]], names={*snap.ops, *set().union(set(), *[ops(q) for q in new])})
+    g = after.answer(F.world(("further exam", seed, level), each, 48, hidden))
     return {"found": F.found(new, hidden), "gain": np.round(g, 4).tolist(), "cpu_s": round(time.process_time() - t, 1)}
 
 
@@ -179,7 +190,7 @@ def pool(seed=0, levels=3, count=36, each=24, steps=1500, k=(8, 16)):
             if a == "build":
                 snaps.append(Snap(m))
             say(a, "day", len(days) - 1, {x: days[-1][x] for x in ("open", "new", "programs", "explained_by_kind")})
-        m = F.live([(X, r.permutation(y)) for X, y in T] if a == "exchanged" else T, f"{a[0]}{a[-2]}{seed}_", watch=watch, **kw)
+        m = F.live([(X, r.permutation(y)) for X, y in T] if a == "exchanged" else T, f"pool-{a}{seed}_", watch=watch, **kw)
         out["lives"][a], end[a] = days, Snap(m)
     X, Y_ = [np.stack(z) for z in zip(*T)]
 
@@ -199,12 +210,10 @@ def pool(seed=0, levels=3, count=36, each=24, steps=1500, k=(8, 16)):
     exam = lambda f, C=cells: {f"{c} {n}": np.round(f(F.world(("exam", seed, c, n), each, n, x), x), 4).tolist() for c, x in C.items() for n in ROWS}
     own = {c: x for c, x in cells.items() if c.startswith("level")}
 
-    def with_(snap):
-        def f(w, x):
-            with snap as P:
-                return F.answer(w, P)
-        return f
-    for a, f, C in [*[(a, with_(end[a]), cells) for a in lives], *[(f"day {d}", with_(q), own) for d, q in enumerate(snaps[:-1])], ("true", lambda w, x: F.answer(w, x), cells), ("surface", lambda w, x: F.without_memory(w), cells),
+    def recall(w, x):
+        with end["build"] as P:
+            return F.answer(w, P)
+    for a, f, C in [*[(a, end[a].answer, cells) for a in lives], *[(f"day {d}", q.answer, own) for d, q in enumerate(snaps[:-1])], ("recall", recall, cells), ("true", lambda w, x: F.answer(w, x), cells), ("surface", lambda w, x: F.without_memory(w), cells),
                     ("conventional", lambda w, x: np.array(L.conventional(w)[0]), cells), ("network", lambda w, x: net(w), cells), ("flat", lambda w, x: fl.answer(w), cells)]:
         out["exam"][a] = exam(f, C)
         say("exam", a, {c: round(float(np.mean(v)), 2) for c, v in out["exam"][a].items()})
@@ -214,7 +223,19 @@ def pool(seed=0, levels=3, count=36, each=24, steps=1500, k=(8, 16)):
         hidden = new if g == 1 else [(q[0], W[g - 2][i], g) for i, q in enumerate(new)]
         for n in k:
             for a, q in who.items():
-                z = out["further"][f"{a}, level {g}, {n} tasks"] = further(q, seed, g, hidden, n, each, f"w{a[-1]}{g}{n}")
+                z = out["further"][f"{a}, level {g}, {n} tasks"] = further(q, seed, g, hidden, n, each, f"{a}-{g}-{n}")
                 say("further", a, "level", g, n, "tasks", z["found"], round(float(np.mean(z["gain"])), 2), z["cpu_s"])
     out["wall_s"] = round(time.time() - t0)
     M.save(f"forming_pool_{seed}", out)
+
+
+def adequacy(seed=0, levels=3, each=24):
+    """Is the network rival trained well enough? The same network with four times the steps and with ten times the tasks; a rival that cannot learn even then would prove nothing."""
+    W, out = F.ladder(seed, levels), {"seed": seed, "cells": {}}
+    for name, only, count, steps in (("level 1 only, 48 tasks", 1, 48, 6000), ("level 1 only, 2000 tasks", 1, 2000, 6000), ("all levels, 48 tasks each", levels, 48, 6000), ("all levels, 700 tasks each", levels, 700, 6000)):
+        t = time.process_time()
+        net = F.network([F.world(("stage" if count == 48 else "many", seed, g), count, 128, x) for g, x in enumerate(W[:only])], steps, seed=seed)
+        r = {f"level {g + 1} {n}": round(float(np.mean(net(F.world(("exam", seed, f"level {g + 1}", n), each, n, x)))), 3) for g, x in enumerate(W[:only]) for n in ROWS}
+        out["cells"][name] = {"gain": r, "taken_at": net.taken, "steps": steps, "cpu_s": round(time.process_time() - t, 1)}
+        print("network adequacy", seed, name, out["cells"][name], flush=True)
+    M.save(f"forming_adequacy_{seed}", out)

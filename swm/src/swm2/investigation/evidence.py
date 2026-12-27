@@ -669,6 +669,58 @@ def claim_credit(kind):
     return f
 
 
+# ---- real purchases of information (PREREG_BUY.md). Units: training seeds, and sources of problems (a real table, a family of mechanisms) averaged over seeds; a claim needs both.
+# Problems from one table are not independent of each other (R000012/F37).
+BUY_SEEDS, BUY_PARTS, BUY_EACH = (1, 2, 3, 4, 5, 6), ("known", "tables", "mech", "newmech"), 192
+
+
+def _bought(runs, arm, s):
+    """Record of one trained policy -> per plan the losses of the 768 fresh problems."""
+    x = load(runs, f"buy_{arm}_confirm_{s}")
+    if x["arm"] != arm or x["seed"] != s or x["exam_salt"] != 1:
+        raise Contaminated(f"buy {arm} {s}: another run or development problems")
+    out = {}
+    for who in ("learned", "best_plan", "buy3_blind", "looker"):
+        out[who] = np.concatenate([numbers(x["eval"][p][who]["per_problem"], f"buy {arm} {s} {p} {who}", BUY_EACH) for p in BUY_PARTS])
+        if len(out[who]) != BUY_EACH * len(BUY_PARTS):
+            raise Contaminated(f"buy {arm} {s}: {len(out[who])} problems")
+    return x, out
+
+
+def claim_buy(kind):
+    def f(runs, seeds=BUY_SEEDS):
+        arms = ("full", kind) if kind in ("myopic", "shuffled") else ("full",)
+        R = {(a, s): _bought(runs, a, s) for a in arms for s in seeds}
+        one_version([x for x, _ in R.values()], "buy")
+        if any(len({json.dumps(x[k], sort_keys=True) for x, _ in R.values()}) != 1 for k in ("inputs", "sources")) or len({x["inputs"][p] for x, _ in R.values() for p in ("train", *BUY_PARTS)}) != 1 + len(BUY_PARTS):
+            raise Contaminated("runs read different or repeated tables of measured outcomes")
+        src = np.concatenate([[f"{p} {t}" for t in R["full", seeds[0]][0]["sources"][p]] for p in BUY_PARTS])
+        if len(src) != BUY_EACH * len(BUY_PARTS):
+            raise Contaminated("a problem without a source")
+        if len({x["rounds"] for x, _ in R.values()}) != 1 or len({tuple(x["plan"]) for x, _ in R.values()}) != 1:
+            raise Contaminated("runs of different length or with different practice")
+        for a in arms:
+            if len({R[a, s][1]["learned"].tobytes() for s in seeds}) != len(seeds):
+                raise Contaminated("one run under two seed numbers")
+        own = np.stack([R["full", s][1]["learned"] for s in seeds])
+        if kind in arms:
+            d = np.stack([R[kind, s][1]["learned"] for s in seeds]) - own
+        elif kind == "blind":                                                                # the better of the two plans without trials
+            two = [np.stack([R["full", s][1][w] for s in seeds]) for w in ("buy3_blind", "looker")]
+            d = min(two, key=lambda v: v.mean()) - own
+        else:
+            d = np.stack([R["full", s][1]["best_plan"] for s in seeds]) - own
+        equal, margin = kind == "equal", 0.005 if kind == "better" else 0.01
+        res = [verdict(v, margin) for v in (d.mean(1), [d[:, src == t].mean() for t in sorted(set(src))])]
+        n = {"mean": res[0][1]["mean"], "over_seeds": {k: v for k, v in res[0][1].items() if k != "mean"}, "over_sources": {k: res[1][1][k] for k in ("mean", "low", "high", "units")}}
+        if equal:                                                                            # not worse by 0.01 or more
+            low, high = [s["low"] for _, s in res], [s["high"] for _, s in res]
+            return ("SUPPORTED" if min(low) > -margin else "UNSUPPORTED" if min(high) <= -margin else "INCONCLUSIVE"), n
+        r = {a for a, _ in res}
+        return ("SUPPORTED" if r == {"SUPPORTED"} else "UNSUPPORTED" if "UNSUPPORTED" in r else "INCONCLUSIVE"), n
+    return f
+
+
 # ---- transfer between domains (PREREG_TRANSFER.md). Unit: training seed with practice worlds and held-out tables of its own.
 MOVE_SEEDS = (1, 2, 3, 4, 5, 6)
 
@@ -754,6 +806,9 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "self-editing: the experienced descendant also learns unfamiliar targets better": claim_edits("I0", "carried 3", AWAY), "self-editing: it does no harm on any unfamiliar target": claim_edits("I0", "carried 3", AWAY, harmless=True),
             "delayed value: learned plan beats the best one-step plan": claim_credit("plan"), "delayed value: does not gamble when the sign is missing": claim_credit("careful"),
             "delayed value: needs complete returns": claim_credit("horizon"), "delayed value: one head for exploring and deciding gambles": claim_credit("roles"), "delayed value: needs true outcomes": claim_credit("outcomes"),
+            "buying information: later returns teach it to try first": claim_buy("myopic"), "buying information: the outcomes must be true": claim_buy("shuffled"),
+            "buying information: beats plans without trials": claim_buy("blind"), "buying information: as good as the best fixed plan with trials": claim_buy("equal"),
+            "buying information: better than the best fixed plan with trials": claim_buy("better"),
             "judging computations: learned judge beats tuned greedy search": claim_judge("conventional"), "judging computations: needs true outcomes": claim_judge("wrong"), "judging computations: needs the rows": claim_judge("summary"),
             "memory: nested, better than every search without memory": claim_memory("none", "direct", "direct ahead", tasks=NEST), "memory: nested, as good as the exhaustive pair search with fewer computations": claim_cheaper,
             "memory: sums of mechanisms from few rows": claim_memory("none", "direct", tasks=FEWROWS), "memory: sums of mechanisms from more rows": claim_memory("none", "direct", tasks=SUMS),

@@ -24,6 +24,7 @@ import twins as TW
 from swm2.investigation import pilots as P
 
 SMALL = dict(d=192, blocks=4, slots=32, K=4)
+BUY_ROUNDS = 200
 J = {}
 # stage 1: learning rate (old table pipeline, before R000004/F11; developmental only)
 for lr in (3e-4, 1e-3, 2e-3, 4e-3):
@@ -88,6 +89,7 @@ for seed in range(7):
     J[f"crossing.run.{seed}"] = (CR.run, dict(seed=seed))
     J[f"forming.run.{seed}"], J[f"forming.flat.{seed}"] = (FO.run, dict(seed=seed)), (FO.run, dict(seed=seed, flat=True, rivals=False))
     J[f"forming.pool.{seed}"] = (FO.pool, dict(seed=seed))
+    J[f"forming.adequacy.{seed}"] = (FO.adequacy, dict(seed=seed))
     J["selfset.onestep.0"], J["selfset.averaging.0"] = (SS.onestep, {}), (SS.averaging, {})
     J[f"crossing.transplants.{seed}"] = (CR.transplants, dict(seed=seed))
 for part in range(8):
@@ -143,6 +145,9 @@ for src in ("main.gated.0",):
 for arm in BU.ARMS:
     for seed in range(3):
         J[f"buy.{arm}.{seed}"] = (BU.run, dict(arm=arm, seed=seed))
+for arm in ("full", "myopic", "shuffled"):                                                  # PREREG_BUY.md; the number of rounds is entered there before the first of them starts
+    for seed in range(1, 7):
+        J[f"buy.confirm.{arm}.{seed}"] = (BU.run, dict(arm=arm, seed=seed, rounds=BUY_ROUNDS, tag="_confirm", salt=1))
 J["buy.long.0"] = (BU.run, dict(arm="full", seed=0, rounds=600, tag="_long"))
 
 

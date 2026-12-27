@@ -126,6 +126,17 @@ def make(name, part, count, steps=0, salt=0, chunk=16):
     print(part, len(t["tag"]), round(time.time() - t0), "s", flush=True)
 
 
+def digest(t):
+    """Of a table of measured outcomes: names, types, shapes and values, so that a changed input cannot pass for the old one (R000012/F36)."""
+    import hashlib
+    h = hashlib.sha256()
+    for k in sorted(t):
+        a = np.ascontiguousarray(t[k])
+        h.update(f"{k} {a.dtype.str} {a.shape}".encode())
+        h.update(a.tobytes())
+    return h.hexdigest()
+
+
 def load(name, part, steps=0, salt=0):
     z = np.load(os.path.join(M.ART, f"pilots_{name}_{part}_{steps}_{salt}.npz"))
     return {k: z[k] for k in z.files}
