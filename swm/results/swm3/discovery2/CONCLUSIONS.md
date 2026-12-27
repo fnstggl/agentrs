@@ -16,9 +16,9 @@ Verdicts follow the rules frozen before the confirmation worlds were drawn (`cla
 | 10 | Does it transfer between independent environments? | **UNSUPPORTED** | physics start against fresh start: -0.067 [-0.155, +0.020] with 20 real problems, +0.060 [-0.031, +0.171] with 360 |
 | 11 | Does simulated learning improve real AI research? | **INCONCLUSIVE** | learner prepared by physics and real training against real training only: log cost ratio +0.091 [-0.026, +0.218]; physics only -0.011 [-0.095, +0.074] |
 | 12 | Can the system discover a training algorithm that reduces actual neural training cost? | **INCONCLUSIVE** | rule search_taught.tuned.1#1 against tuned adamw: log cost ratio -0.048 [-0.624, +0.527] over 6 data/architecture pairs |
-| 13 | Can the system autonomously improve its own learner? | **INCONCLUSIVE** | rules written for the learner that has the learned law: +0.098 [-0.004, +0.204] on unfamiliar mechanisms (untrained improver +0.121 [+0.027, +0.231], random programs +0.071 [-0.005, +0.149]); for the learner without it +0.014 [-0.062, +0.131]; three other new learners as a person left them +0.144 [+0.014, +0.261] |
-| 14 | Can it autonomously improve its own improvement procedure? | **NOT TESTED** | missing records: ('2', 'training_seq') |
-| 15 | Do gains continue across successive generations? | **NOT TESTED** | missing records: ('2', 'training_seq') |
+| 13 | Can the system autonomously improve its own learner? | **INCONCLUSIVE** | rules written for the learner that has the learned law: +0.098 [-0.004, +0.204] on unfamiliar mechanisms (untrained improver +0.121 [+0.027, +0.231], random programs +0.071 [-0.005, +0.149]); for the learner without it +0.014 [-0.062, +0.131]; three other new learners as a person left them +0.143 [+0.011, +0.261] |
+| 14 | Can it autonomously improve its own improvement procedure? | **INCONCLUSIVE** | from a beginning that ignores its own expectations: third self-edited improver against equally practised fixed structure +0.087 [+0.000, +0.215], lineages {'0': 0.1553, '1': 0.0, '2': 0.105}; from the best beginning a person wrote +0.029 [-0.023, +0.112]. Ordinary learning with fixed structure against the untrained beginning: +0.119 [+0.028, +0.231] |
+| 15 | Do gains continue across successive generations? | **INCONCLUSIVE** | raw_self1 against I0 +0.033 [-0.008, +0.134]; raw_self2 against raw_self1 +0.011 [-0.010, +0.052]; raw_self3 against raw_self2 +0.042 [-0.004, +0.140] |
 | 16 | Does the system outperform conventional training after all computational costs are included? | **UNSUPPORTED** | all costs shared over 46 trainings: log ratio -1.902 [-2.063, -1.737]; experiments alone +0.268 [-0.135, +0.787] |
 | 17 | What evidence supports or contradicts the possibility of eventual orders-of-magnitude efficiency gains? | **UNSUPPORTED** | largest measured saving: factor 1.53 [1.09, 2.25] (experience, goal -1.0); gains with more experience flatten |
 | 18 | What is currently the most important obstacle to developing a substantially more efficient general learning algorithm? | **INCONCLUSIVE** | largest gain from replacing one part: the missing primitive written by a person +0.683 [+0.096, +1.123]; next: three times the evidence (4 to 12 experiments) +0.341 [+0.132, +0.526] |
@@ -192,7 +192,7 @@ Rule: update rule built by the improver, chosen on practice problems, cheaper th
 
 ## 13. Can the system autonomously improve its own learner?
 
-**INCONCLUSIVE**. rules written for the learner that has the learned law: +0.098 [-0.004, +0.204] on unfamiliar mechanisms (untrained improver +0.121 [+0.027, +0.231], random programs +0.071 [-0.005, +0.149]); for the learner without it +0.014 [-0.062, +0.131]; three other new learners as a person left them +0.144 [+0.014, +0.261]
+**INCONCLUSIVE**. rules written for the learner that has the learned law: +0.098 [-0.004, +0.204] on unfamiliar mechanisms (untrained improver +0.121 [+0.027, +0.231], random programs +0.071 [-0.005, +0.149]); for the learner without it +0.014 [-0.062, +0.131]; three other new learners as a person left them +0.143 [+0.011, +0.261]
 
 Rule: learning rules written by the improver after its practice (without a person's help) for the learner that already has the learned law lower its error on unfamiliar mechanisms by more than 0.02.
 
@@ -203,22 +203,41 @@ Rule: learning rules written by the improver after its practice (without a perso
 - hybrid, uniform: +0.071 [-0.005, +0.149]
 - programs, uniform: +0.042 [-0.091, +0.218]
 - every search: hybrid, improver: [0.033, 0.149, 0.153, 0.163]; programs, improver: [-0.022, 0.083, 0.0, -0.061]; hybrid, taught: [0.057, 0.148, 0.057, 0.149]; programs, taught: [0.0, 0.083, 0.0, -0.061]; hybrid, uniform: [0.064, 0.066, 0.071, 0.074]; programs, uniform: [0.0, 0.081, -0.073, 0.074]
-- new learners, healthy: I0: +0.134 [+0.015, +0.235]; mixed_up: +0.113 [+0.024, +0.183]; prac1: +0.144 [+0.014, +0.261]; prac3: +0.145 [+0.012, +0.267]; raw_prac1: +0.134 [+0.015, +0.235]; raw_prac3: +0.134 [+0.015, +0.235]; raw_self1: +0.124 [+0.013, +0.228]; raw_self2: +0.135 [+0.021, +0.249]; raw_self3: +0.146 [+0.033, +0.273]; self1: +0.143 [+0.011, +0.261]; self2: +0.144 [+0.018, +0.259]; self3: +0.141 [+0.012, +0.256]
-- new learners, damaged: I0: +0.780 [+0.343, +1.194]; mixed_up: +0.820 [+0.343, +1.296]; prac1: +0.945 [+0.346, +1.518]; prac3: +0.900 [+0.344, +1.436]; raw_prac1: +0.780 [+0.343, +1.194]; raw_prac3: +0.780 [+0.343, +1.194]; raw_self1: +0.815 [+0.348, +1.266]; raw_self2: +0.832 [+0.348, +1.280]; raw_self3: +0.866 [+0.348, +1.358]; self1: +0.896 [+0.343, +1.475]; self2: +0.933 [+0.344, +1.500]; self3: +0.920 [+0.343, +1.500]
+- new learners, healthy: I0: +0.133 [+0.012, +0.235]; mixed_up: +0.113 [+0.023, +0.183]; prac1: +0.143 [+0.011, +0.261]; prac3: +0.145 [+0.010, +0.267]; raw_prac1: +0.133 [+0.012, +0.235]; raw_prac3: +0.133 [+0.012, +0.235]; raw_self1: +0.123 [+0.011, +0.228]; raw_self2: +0.133 [+0.016, +0.249]; raw_self3: +0.144 [+0.025, +0.273]; self1: +0.142 [+0.007, +0.261]; self2: +0.144 [+0.018, +0.259]; self3: +0.140 [+0.009, +0.256]
+- new learners, damaged: I0: +0.716 [+0.339, +1.151]; mixed_up: +0.757 [+0.339, +1.258]; prac1: +0.869 [+0.343, +1.493]; prac3: +0.835 [+0.343, +1.405]; raw_prac1: +0.716 [+0.339, +1.151]; raw_prac3: +0.716 [+0.339, +1.151]; raw_self1: +0.749 [+0.344, +1.225]; raw_self2: +0.760 [+0.346, +1.231]; raw_self3: +0.803 [+0.348, +1.322]; self1: +0.831 [+0.340, +1.464]; self2: +0.863 [+0.343, +1.474]; self3: +0.864 [+0.343, +1.484]
 
 ## 14. Can it autonomously improve its own improvement procedure?
 
-**NOT TESTED**. missing records: ('2', 'training_seq')
+**INCONCLUSIVE**. from a beginning that ignores its own expectations: third self-edited improver against equally practised fixed structure +0.087 [+0.000, +0.215], lineages {'0': 0.1553, '1': 0.0, '2': 0.105}; from the best beginning a person wrote +0.029 [-0.023, +0.112]. Ordinary learning with fixed structure against the untrained beginning: +0.119 [+0.028, +0.231]
 
 Rule: two lines of improvers start from programs that learn what changes are worth but do not use it; on damaged versions of three kinds of learners never met before the third generation that also works on its own programs is better than the third generation with fixed programs and the same number of evaluations by more than 0.02, in each of the three lineages. Reported next to it and not decisive: the same comparison from the best beginning a person wrote.
 
+- main: +0.087 [+0.000, +0.215]
+- lineages: 0: 0.155; 1: 0; 2: 0.105
+- from the best beginning of a person: third against fixed structure: +0.029 [-0.023, +0.112]
+- third against the best fixed structure of a person: -0.032 [-0.142, +0.062]
+- third against the untrained beginning: +0.087 [+0.000, +0.215]
+- ordinary learning, best fixed structure, against the untrained beginning: +0.119 [+0.028, +0.231]
+- ordinary learning with exchanged results against the untrained beginning (control): +0.041 [-0.058, +0.172]
+- real against exchanged results: +0.113 [+0.023, +0.216]
+- learners as a person left them: third against fixed structure: +0.011 [-0.027, +0.050]; from the best beginning of a person: third against fixed structure: -0.005 [-0.045, +0.035]; third against the best fixed structure of a person: -0.001 [-0.055, +0.049]; third against the untrained beginning: +0.011 [-0.027, +0.050]; ordinary learning, best fixed structure, against the untrained beginning: +0.011 [-0.018, +0.052]; ordinary learning with exchanged results against the untrained beginning (control): -0.020 [-0.073, +0.009]; real against exchanged results: +0.030 [-0.007, +0.082]
 
 ## 15. Do gains continue across successive generations?
 
-**NOT TESTED**. missing records: ('2', 'training_seq')
+**INCONCLUSIVE**. raw_self1 against I0 +0.033 [-0.008, +0.134]; raw_self2 against raw_self1 +0.011 [-0.010, +0.052]; raw_self3 against raw_self2 +0.042 [-0.004, +0.140]
 
 Rule: on the same problems each generation of the self-edited line (from the beginning that does not use its expectations) better than the one before (first against the beginning, second against first, third against second), every interval above zero.
 
+- raw_self1 against I0: ([0.0331, -0.0082, 0.1343], {'0': 0.0993, '1': 0.0, '2': 0.0})
+- raw_self2 against raw_self1: ([0.0114, -0.0096, 0.0525], {'0': 0.0343, '1': 0.0, '2': 0.0})
+- raw_self3 against raw_self2: ([0.0422, -0.0042, 0.1395], {'0': 0.0217, '1': 0.0, '2': 0.105})
+- self1 against I0: ([0.1149, -0.0, 0.2535], {'0': 0.0676, '1': 0.1779, '2': 0.0991})
+- self2 against self1: ([0.0318, -0.016, 0.0968], {'0': 0.0777, '1': -0.001, '2': 0.0186})
+- self3 against self2: ([0.0016, -0.0472, 0.045], {'0': -0.0273, '1': 0.0161, '2': 0.016})
+- prac1 against I0: ([0.1534, 0.0285, 0.329], {'0': 0.078, '1': 0.2636, '2': 0.1186})
+- prac3 against prac1: ([-0.0345, -0.169, 0.0501], {'0': 0.0375, '1': -0.1455, '2': 0.0047})
+- raw_prac1 against I0: ([0.0, 0.0, 0.0], {'0': 0.0, '1': 0.0, '2': 0.0})
+- raw_prac3 against raw_prac1: ([0.0, 0.0, 0.0], {'0': 0.0, '1': 0.0, '2': 0.0})
 
 ## 16. Does the system outperform conventional training after all computational costs are included?
 

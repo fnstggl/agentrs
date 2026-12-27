@@ -4,14 +4,14 @@ One core of the machine of this session, no GPU, no money. Failed and repeated r
 
 | Category | Runs | Failed | CPU hours |
 |---|---|---|---|
-| search | 211 | 10 | 19.47 |
-| training | 147 | 0 | 17.25 |
-| evaluation | 788 | 25 | 10.10 |
+| search | 213 | 10 | 20.77 |
+| training | 151 | 0 | 17.59 |
+| evaluation | 1051 | 25 | 13.20 |
 | real training | 84 | 6 | 2.27 |
 | counterfactual | 18 | 4 | 2.24 |
 | data | 58 | 1 | 0.78 |
 | practice | 4 | 0 | 0.06 |
-| all | 1310 | 46 | 52.18 |
+| all | 1579 | 46 | 56.91 |
 
 | Experiment | CPU hours |
 |---|---|
@@ -24,13 +24,14 @@ One core of the machine of this session, no GPU, no money. Failed and repeated r
 | C4 | 2.34 |
 | C5 | 1.01 |
 | C6 | 2.92 |
-| C7 | 3.29 |
+| C7 | 4.59 |
 | E1 | 4.75 |
 | E10 | 2.92 |
-| E11 | 0.36 |
+| E11 | 3.44 |
 | E2 | 2.38 |
 | E3 | 0.80 |
 | E4 | 9.01 |
+| E5 | 0.36 |
 | E6 | 2.17 |
 | E7 | 0.39 |
 | E8 | 2.99 |

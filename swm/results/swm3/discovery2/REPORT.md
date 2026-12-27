@@ -1,6 +1,6 @@
 # Report, cycle 2: can a system learn to discover?
 
-Numbers come from sealed records. Verdicts follow rules that were frozen before the confirmation worlds were drawn (`claims.py`, `FREEZE.json`, `DRAW.json`) and are recomputed by `python -m swm2.discovery2.audit --full`. All details, with every number behind a verdict, are in `CONCLUSIONS.md`.
+Numbers come from sealed records. Verdicts follow rules that were frozen before the confirmation worlds were drawn (`claims.py`, `FREEZE.json`, `DRAW.json`) and are recomputed by `python -m swm2.discovery2.audit --full`. All details, with every number behind a verdict, are in `CONCLUSIONS.md`. `SINGLE_KINDS.md` shows how much each mean rests on one kind of mechanism; it was computed afterwards and changes no verdict.
 
 How to read the numbers: the error is the logarithm of the unexplained share of the variance in a world, so +0.1 is about 10 % less error and +0.69 is half the error. Brackets are 95 % intervals over kinds of worlds, worlds and trainings. The goal "12.5 %" means that at most 12.5 % of the variance stays unexplained.
 
@@ -10,7 +10,7 @@ How to read the numbers: the error is the logarithm of the unexplained share of 
 
 - **Two of 18 conclusions are supported:** practice lowers the error on unfamiliar kinds of mechanisms by +0.39 [0.22, 0.57] (conclusion 9), and a policy learned from simulated branches prepares experiments whose value comes later, in puzzle tasks (conclusion 4).
 - **Three are not supported:** transfer from physics to real training (10), lower cost than conventional training when everything is charged (16), any sign of savings by orders of magnitude (17). The largest measured saving is a factor of 1.5.
-- **Thirteen are inconclusive.** Most point in the hoped-for direction, but their interval touches the margin that was fixed beforehand, or the effect holds only in part of the lines.
+- **Thirteen are inconclusive.** Most point in the hoped-for direction, but their interval touches the margin that was fixed beforehand, or the effect holds only in part of the lines. In three of them (2, 5, 6) about half of the mean or more comes from a single kind of mechanism.
 - **What holds the system back most, as far as it could be shown:** laws that its functions cannot express. A missing building block written by a person is worth +0.68 [0.10, 1.12] in the next world, the system's own invention +0.24 [-0.01, 0.55].
 - **One cause of that was found after the confirmation:** a learner with a noise level fixed in training takes structured errors for noise and is therefore not surprised. A learner that estimates its noise from the evidence is. Five other explanations were tested and not confirmed (section 4).
 
@@ -47,8 +47,8 @@ How to read the numbers: the error is the logarithm of the unexplained share of 
 ### 2. Does it extract more useful knowledge from identical observations? INCONCLUSIVE
 
 - **Measurement.** Against hand-written terms with trained weighing +0.21 [0.04, 0.45], against random functions with trained weighing +0.21 [0.08, 0.35], against the same learner without practice +0.39 [0.22, 0.57]. All three trainings agree (0.19, 0.23, 0.20). The advantage grows with evidence: +0.13 after one experiment, +0.32 after twelve.
-- **Strongest alternative explanation.** The interval against the strongest baseline includes the margin, so a small number of kinds could carry the effect.
-- **Limitations.** Baselines were tuned by the same person who built the learner. A Transformer that reads all measurements and a recurrent learner were clearly worse (+0.74 and +0.72), which may say more about their training budget than about the idea.
+- **Strongest alternative explanation.** Half of the mean comes from one kind. On `glycolysis` the hand-written terms end worse than a constant prediction (+2.51 in favour of the system). Without it the lead is +0.11 [0.02, 0.20], and the median kind gains +0.07.
+- **Limitations.** Growing with the evidence, the part of the learner that is new here, is worth only +0.04 [-0.02, 0.11] over fixed learned functions once `glycolysis` is left out. Baselines were tuned by the builder of the learner. A Transformer that reads all measurements and a recurrent learner were clearly worse (+0.74 and +0.72), which may say more about their training budget than about the idea.
 - **Next decisive experiment.** Twice as many kinds of mechanisms, same frozen learners.
 
 ### 3. Does it independently choose more informative experiments? INCONCLUSIVE
@@ -68,13 +68,14 @@ How to read the numbers: the error is the logarithm of the unexplained share of 
 ### 5. Does it construct representations that were absent from its initial architecture? INCONCLUSIVE
 
 - **Measurement.** Programs invented from the world's own evidence +0.10 [0.00, 0.27]. Something is adopted in 21 % of worlds; with shuffled evidence in 3 %, and those gain nothing.
-- **Strongest alternative explanation.** On most of the 24 kinds the network already says what is needed. The average is carried by few kinds.
+- **Strongest alternative explanation.** On most of the 24 kinds the network already says what is needed. The average is carried by few kinds: five of 24 gain, and without `scar` (+1.59) the mean is +0.04 [-0.01, 0.12].
 - **Limitations.** Programs come from a fixed language of 26 operations written by Claude. "Absent" means absent from the learner, not from the language.
 - **Next decisive experiment.** A language from which the needed operation was removed, to see whether it is rebuilt from others.
 
 ### 6. Can a discovery from one experiment transfer to another world? INCONCLUSIVE
 
 - **Measurement.** With the invention from world A the error in world B is lower by +0.24 [-0.01, 0.55]; random programs and inventions from other kinds give nothing. `highwater` was invented in 6 of 8 pairs (as `peak(abs(x0))` and equivalents), `lateproduct` in 7 of 8 (as delays), `crossgate` never.
+- **Over all 24 unfamiliar kinds** an invention from one world is worth +0.07 [0.00, 0.16] in the next, on 17 % of the kinds.
 - **Strongest alternative explanation.** Failure is partly built in: the search proposes programs of two inputs only, `crossgate` needs three. The learner used here also has the fixed noise level described in section 4.
 - **Limitations.** "One surprise" means one surprising world with twelve experiments. Three kinds carry the main comparison.
 - **Next decisive experiment.** The same comparison with the learner that estimates its own noise, on kinds written after its method is fixed. With that learner the three kinds gave +0.37 [0.00, 0.84].
@@ -96,6 +97,7 @@ How to read the numbers: the error is the logarithm of the unexplained share of 
 ### 9. Does it generalise to structurally unfamiliar mathematical families? SUPPORTED
 
 - **Measurement.** Practised against unpractised, same learner: +0.39 [0.22, 0.57], better on 83 % of 24 kinds, among them simulators written by others.
+- **Not the work of one kind.** Without its best kind +0.35 [0.19, 0.53], median kind +0.27.
 - **Strongest alternative explanation.** As in 7: a better prior about smoothness and noise is enough to explain it. The gain need not come from knowledge about mechanisms.
 - **Limitations.** Worse on `crucible_scm_delay_gate` (-0.24), `confidence` (-0.14), `phases` (-0.11).
 - **Next decisive experiment.** Practise on worlds with the same smoothness and noise but without any mechanism (random smooth fields), and compare.
@@ -130,10 +132,10 @@ How to read the numbers: the error is the logarithm of the unexplained share of 
 
 ### 14. Can it autonomously improve its own improvement procedure? INCONCLUSIVE
 
-- **Measurement.** Starting from an improver that ignores its own expectations, the third self-edited generation beats equal practice without self-editing by +0.09 [0.00, 0.22] on three kinds of learners it had never met. The lines give +0.16, 0.00, +0.11; all three were required to gain. Starting from the best improver a person wrote: +0.03 [-0.02, 0.11].
+- **Measurement.** Starting from an improver that ignores its own expectations, the third self-edited generation beats equal practice without self-editing by +0.09 [0.00, 0.22]. Measured on damaged versions of three kinds of learners it had never met; on the undamaged ones there is no difference (+0.01 [-0.03, 0.05]). The three lines give +0.16, 0.00 and +0.11, and all three were required to gain. Starting from the best improver a person wrote: +0.03 [-0.02, 0.11].
 - **What it found by itself.** In two lines it started to use its expectations when choosing, for example `screen = relu(x3) + x0` (independent test +0.44 ± 0.13). A person had known this edit to help; the system had not been told.
 - **Strongest alternative explanation.** It closes a gap that was left open on purpose. Where a person had already closed it, self-editing finds nothing.
-- **Limitations.** Three lines. Ordinary learning with a fixed structure is as good (+0.12 [0.03, 0.23] over the untrained improver).
+- **Limitations.** Three lines. A fixed structure written by a person, with ordinary practice, is at least as good: the self-edited improver is at -0.03 [-0.14, 0.06] against it.
 - **Next decisive experiment.** Ten lines from the same start, and a start in which several different gaps are open at once.
 
 ### 15. Do gains continue across successive generations? INCONCLUSIVE
@@ -181,7 +183,7 @@ The confirmation named the missing building block as the largest measured limit.
 | The search is too small | four times the candidates | +0.01 [-0.03, 0.03] |
 | Only programs of two inputs are proposed | three inputs | -0.01 [-0.10, 0.05] |
 | Proposals are blind | a recogniser that learns from errors it dreams up which operation is missing | learned well (2.1 bits on kinds left out, 0.0 with exchanged dreams), but no better inventions: +0.02 [-0.06, 0.12] |
-| Too little evidence | experiments chosen to test the system's own suspicions; three times the experiments | evidence for the right program rises from 3.8 to 16.2 (threshold 7.6), adoption from 39 to 80 %, value in the next world unchanged |
+| Too little evidence | experiments chosen to test the system's own suspicions; three times the experiments | evidence for the right program rises from 3.8 to 16.2 (threshold 7.6), three times the experiments raise adoption from 43 to 82 %; value in the next world unchanged in both cases (-0.01 [-0.13, 0.13] with three times the experiments) |
 | One world cannot show what is general | carry eight suspicions, let the next world decide, measure in a third | -0.01 [-0.11, 0.10] against one tested invention |
 | **The learner does not notice the surprise** | offer the right program as the only candidate to a learner with fixed noise and to one that estimates its noise | **shown**: with fixed noise it counts for nothing although it explains 40 to 75 log units on both halves of the evidence; on the same 44 worlds it is accepted 13 against 20 times |
 

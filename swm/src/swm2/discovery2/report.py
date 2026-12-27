@@ -278,16 +278,17 @@ def fig_kinds():
     for i, k in enumerate(K):
         v = [z[:, f == k, -1].mean() for z in (a, b, o)]
         ax.plot(v[:2], [i, i], color=GRID, lw=3, zorder=1)
-        for x, c in zip(v, (COL[0], COL[1], COL[2])):
-            ax.plot(x, i, "o", ms=8, color=c, mec="white", mew=1.5, zorder=3)
+        for x, c, dy in zip(v, (COL[0], COL[1], COL[2]), (0.17, -0.17, 0) if abs(v[0] - v[1]) < 0.2 else (0, 0, 0)):   # equal results next to each other, not on top of each other
+            ax.plot(x, i + dy, "o", ms=8, color=c, mec="white", mew=1.5, zorder=3)
     ax.axvline(-2, color=MUTED, lw=1.5, ls=(0, (4, 3)))
-    ax.text(-2, len(K) - 0.2, "12.5 % unexplained", fontsize=9, color=MUTED, ha="center")
+    ax.set_ylim(-0.8, len(K) + 0.4)
+    ax.text(-1.95, len(K) - 0.1, "12.5 % unexplained", fontsize=9, color=MUTED, ha="left")
     ax.set_yticks(range(len(K)), K)
     ax.set_xlabel("log(unexplained share + 0.01) after 12 experiments, lower is better")
     for x, t in zip((COL[0], COL[1], COL[2]), ("system", "hand-written terms", "system with evidence of another world")):
         ax.plot([], [], "o", ms=8, color=x, label=t)
     fig.legend(loc="lower center", ncol=3, fontsize=9)
-    fig.subplots_adjust(left=0.2, right=0.97, top=0.88, bottom=0.14)
+    fig.subplots_adjust(left=0.25, right=0.97, top=0.88, bottom=0.14)
     title(fig, "Every unfamiliar kind of mechanism", "Error after 12 experiments, mean of three trainings")
     save(fig, "by_kind")
 
@@ -312,7 +313,7 @@ def fig_experience():
     ax.set_xlabel("worlds met before"), ax.set_ylabel("experiments to 12.5 % unexplained")
     fig.legend(loc="lower center", ncol=4, fontsize=8.5)
     fig.subplots_adjust(left=0.09, right=0.84, top=0.84, bottom=0.22)
-    title(fig, "Does earlier experience make learning cheaper?", "Unfamiliar kinds of mechanisms; 24 = goal not reached; mean of three lives")
+    title(fig, "Does earlier experience make learning cheaper?", "Unfamiliar kinds of mechanisms; 24 = goal not reached; mean of three lives; learner with a fixed noise level")
     save(fig, "experience")
 
 
@@ -322,7 +323,7 @@ def fig_surprise():
     ks = R_[0]["ks"]
     m = lambda a: mean_by(np.array([r["x"][a] for r in R_]), f)
     lines("one_surprise", "One surprising world, one invention, the next world", "Kinds with a missing primitive; the invention comes from world A, the error is measured in world B", [("written by a person", ks, m("oracle.same"), 1), ("own invention", ks, m("idea.same"), 0), ("random program", ks, m("random.same"), 2), ("no program", ks, m("without.same"), 3)],
-          "experiments in world B", YLAB, room=0.78)
+          "experiments in world B", YLAB, room=0.78, least=0.14)
 
 
 def fig_training():
@@ -390,6 +391,42 @@ def fig_adequacy():
 FIG = [fig_histories, fig_kinds, fig_experience, fig_surprise, fig_training, fig_improvers, fig_diversity, fig_adequacy]
 
 
+def dependence():
+    """How much of a mean over kinds rests on one kind. Computed after the confirmation, decides nothing."""
+    rows = []
+
+    def add(claim, what, d, f):
+        d, f = np.atleast_2d(d), np.asarray(f)
+        K = np.unique(f)
+        m = {k: float(d[:, f == k].mean()) for k in K}
+        top = max(m, key=lambda k: m[k])
+        rest = C.boot(d[:, f != top], f[f != top]) if len(K) > 3 else None
+        rows.append(f"| {claim} | {what} | {C.fmt(C.boot(d, f))} | {np.median(list(m.values())):+.2f} | {np.mean([v > 0 for v in m.values()]):.0%} of {len(K)} | {top} ({m[top]:+.2f}) | {C.fmt(rest) if rest else 'too few kinds'} |")
+
+    a, f, _ = C.histories(C.SYSTEM)
+    o = C.histories(C.SYSTEM, "other")[0]
+    add("1", "own against foreign evidence, 12 experiments", (o - a)[:, :, -1], f)
+    for k in C.FIXED:
+        add("2", f"against {NAMES.get(k, k)}", (C.histories(k)[0] - a).mean(2), f)
+    add("2", "against learned functions, fixed", (C.histories("basis")[0] - a).mean(2), f)
+    E, w = C.ends([r for d in C.many(r"2\.physical\.(\d+)").values() for r in d["rows"]], "cluster")
+    A = C.lines(E, "Q:E2.w.boot1")
+    add("3", "learned choice against random", A - E["random"], w)
+    add("3", "learned choice against the best fixed rule", A - E["info"], w)
+    G_ = [r for d in C.many(r"3\.growth\.(\w+)").values() for r in d["rows"] if r["updater"] == "law"]
+    add("5", "own programs against none", np.array([np.mean(r["x"]["none"]) - np.mean(r["x"]["own"]) for r in G_]), [r["family"] for r in G_])
+    _, g, e = C.surprises()
+    add("6", "own invention against none, all kinds", e("without.same") - e("idea.same"), g)
+    area = lambda n: C.experience(n)[0][:, :, 1:].mean(2)
+    h = C.experience("after_raw_base")[1]
+    l = lambda n: np.log(np.maximum(C.costs(n)[0], 0.5))
+    add("7", "practised against unpractised, log experiments to the goal", l("after_raw_base") - l("grown_base"), h)
+    add("7", "practised against unpractised, error over 1-16 experiments", area("after_raw_base") - area("grown_base"), h)
+    return "\n".join(["# How much rests on single kinds of mechanisms", "",
+                      "Computed after the confirmation and therefore without influence on any verdict. The verdicts use the mean over all kinds, as registered. A mean that shrinks a lot without its best kind describes that kind more than the average one.", "",
+                      "| conclusion | comparison | mean, all kinds | median kind | better on | kind with the largest gain | mean without it |", "|---|---|---|---|---|---|---|", *rows, ""])
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     global OUT
@@ -402,6 +439,10 @@ def main(argv=None):
     put = lambda n, t: open(os.path.join(OUT, n), "w").write(t)
     t, res = conclusions()
     put("CONCLUSIONS.md", t), put("AUTONOMOUS.md", autonomous()), put("COSTS.md", costs()), put("TRACES.md", traces())
+    try:
+        put("SINGLE_KINDS.md", dependence())
+    except LookupError as e:
+        print("missing SINGLE_KINDS.md", str(e)[:100])
     R.write_json(os.path.join(OUT, "MANIFEST.json"), manifest())
     for f in FIG:
         try:
