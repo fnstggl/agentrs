@@ -8,6 +8,7 @@ E12  Is there anything to win by choosing experiments? (``ceiling``)
 E13  Beliefs that do not get worse with more evidence (``steady``)
 E14  Second confirmation, on kinds written after everything above was fixed (``second``)
 E15  What does practice teach: numbers, what smooth systems have in common, or more? (``fields``)
+E16  Repair of E15: numbers, textbook functions, or something practice alone gives? (``origins``)
 
 python -m swm2.discovery2.later       writes LATER_CONTRACT.json (exact jobs, sealed) and checks all records of these experiments
 """
@@ -107,6 +108,22 @@ def define(add):
             for a, N in arms.items():
                 add(f"E15.exam.{a}.{f}", "fields.exam", (*M, "ceiling", "newkinds", "fields"), dict(family=f, nets=N, first=d["first"]), needs=tuple((f"E15.train.{t[4:]}" if t[:3] == "E15" else f"E4.train.{t[3:]}") for t in N.values()), reads=tuple(f"P_{t}.pkl" for t in N.values()),
                     experiment="E15", prio=3, mem=1, split="confirm")
+
+        # E16 (rules in ``origins.RULE``, written before its first job): repair of E15. Its arm "plain" had learned functions after all.
+        from . import origins                                                                # noqa: F401
+        O = (*G, "origins")
+        N = {a: {} for a in origins.ARMS}
+        for s in range(3):
+            for a, fn, kw, need, rd in (("numbers", "numbers", dict(seed=10 + s), ("G.build.train",), ("g_train.pkl",)), ("textbook", "textbook", dict(seed=s), (), ()),
+                                        *((f"moved_{w}", "moved", dict(source=f"E4.kernel.s{s}", what=w), (f"E4.train.kernel.s{s}", "E4.train.gp_raw"), (f"P_E4.kernel.s{s}.pkl", "P_E4.gp_raw.pkl")) for w in ("numbers", "functions"))):
+                t = f"E16.{a}.s{s}"
+                add(f"E16.make.{a}.s{s}", f"origins.{fn}", O, dict(tag=t, **kw), needs=need, reads=rd, writes=(f"P_{t}.pkl",), experiment="E16", prio=0 if a != "numbers" else 1, mem=3 if a == "numbers" else 1, split="train", category="training")
+                N[a][f"s{s}"] = t
+        # Written before the first job: if the slow rate is better on the development pack (validation error at the end), the arm "numbers" is repeated with it before the exam is judged.
+        add("E16.make.numbers_slow", "origins.numbers", O, dict(tag="E16.numbers_slow", seed=10, lr=2e-3), needs=("G.build.train",), reads=("g_train.pkl",), writes=("P_E16.numbers_slow.pkl",), experiment="E16", prio=1, mem=3, split="train", category="training")
+        for f in d["kinds"]:
+            for a, T in N.items():
+                add(f"E16.exam.{a}.{f}", "fields.exam", (*M, "ceiling", "newkinds", "fields", "origins"), dict(family=f, nets=T, first=d["first"]), needs=tuple(f"E16.make.{t[4:]}" for t in T.values()), reads=tuple(f"P_{t}.pkl" for t in T.values()), experiment="E16", prio=3, mem=1, split="confirm")
 
 
 def main():
