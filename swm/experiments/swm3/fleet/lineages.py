@@ -188,7 +188,10 @@ def main(name, gens, *a):
 
 def replay(name, g):
     """The stored parents, the same code: does everything come out again?"""
+    global MR, LIN, ROWS
     x = json.load(open(f"{RD.RUNS}/lineages_{name}.json"))
+    if len(x["lineages"]) != LIN:                                                            # a trial
+        MR, LIN, ROWS, F.FAST["again"] = x["MR"], len(x["lineages"]), 5 * len(x["lineages"]), True
     X = Experiment(x["family"], x["lineages"][0], x["prepared"], x["lr"], x["deep"], x["M"], x["pool"][0])
     S = {"mem": None, **{k: v.cuda() for k, v in RD.load(f"lineages_{name}_{g - 1}")["S"].items()}}
     rec, _, _ = X.generation(g, S)
