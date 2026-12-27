@@ -79,9 +79,10 @@ class Core(nn.Module):
         self.carry = nn.Linear(d, d, bias=False)                                             # how much of the state of the previous decision enters
         nn.init.zeros_(self.carry.weight)
 
-    def forward(self, S, E, mask, depth=None, carry=None, every=False, tamper=None):
+    def forward(self, S, E, mask, depth=None, carry=None, every=False, tamper=None, bp=None):
         """S [B,s,d] slots, E [B,n,d] evidence, mask [B,n] True = present. Returns (slots, states after each pass).
-        ``tamper``: function (pass number, state) -> state, for interventions on the computation itself."""
+        ``tamper``: function (pass number, state) -> state, for interventions on the computation itself.
+        ``bp`` (hrm): how many of the last module calls carry gradients, as in the upstream training recipe; None = all."""
         depth = depth or self.depth
         s, B = S.shape[1], S.shape[0]
         if carry is not None:
@@ -95,7 +96,7 @@ class Core(nn.Module):
             try:
                 with U.reading(full):
                     if not (every or tamper):
-                        z = n(None, torch.cat([S, E], 1), bp_steps=10 ** 6)[1]                # upstream forward, gradients through all cycles
+                        z = n(None, torch.cat([S, E], 1), bp_steps=bp or 10 ** 6)[1]          # upstream forward
                     else:                                                                    # the same computation cycle by cycle, to look at or change the state in between
                         z, l = torch.cat([S, E], 1), n.zL_init
                         for i in range(depth):

@@ -105,6 +105,9 @@ for core in ("gated", "hrm", "flat", "untied"):
         for seed in range(3):
             J[f"depth.{core}.{lr}.{seed}"] = (DP.run, dict(kind=core, lr=lr, seed=seed))
             J[f"depth.{core}.{lr}.{seed}.one"] = (DP.run, dict(kind=core, lr=lr, seed=seed, depth=1))
+            if core == "hrm":                                                                # why it fails: gradients through all calls, or its shape? (upstream: 2 x 3 calls, the last 2 to 5 carry gradients)
+                J[f"depth.hrm.{lr}.{seed}.recipe"] = (DP.run, dict(kind=core, lr=lr, seed=seed, recipe=True, tag="_recipe"))
+                J[f"depth.hrm.{lr}.{seed}.upstream"] = (DP.run, dict(kind=core, lr=lr, seed=seed, depth=2, low=3, recipe=True, tag="_upstream"))
 for part in range(8):
     J[f"scouting.stock.{part}"] = (SK.make, dict(name="b", part=part))
 for kind in ("mlp", "product"):

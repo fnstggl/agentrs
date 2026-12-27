@@ -17,10 +17,10 @@ N, Q = 16, 4
 
 
 class Chain(nn.Module):
-    def __init__(self, kind, d=64, blocks=4, depth=8, most=12):
+    def __init__(self, kind, d=64, blocks=4, depth=8, most=12, low=2):
         super().__init__()
         self.key, self.val, self.start, self.count = nn.Embedding(N, d), nn.Embedding(N, d), nn.Embedding(N, d), nn.Embedding(most + 1, d)
-        self.core, self.out = C.Core(kind, d, blocks, depth), nn.Linear(d, N)
+        self.core, self.out = C.Core(kind, d, blocks, depth, low), nn.Linear(d, N)
 
     def forward(self, p, a, k, **kw):
         """p [B, N] permutation, a [B, Q] starts, k [B, Q] steps -> logits [B, Q, N], states"""
@@ -39,16 +39,17 @@ def batch(r, B, ks):
     return tuple(torch.as_tensor(v) for v in (p, a, k, y))
 
 
-def run(kind, lr=1e-3, seed=0, steps=4000, B=32, depth=8, train=tuple(range(1, 9))):
+def run(kind, lr=1e-3, seed=0, steps=4000, B=32, depth=8, train=tuple(range(1, 9)), low=2, recipe=False, tag=""):
+    """``recipe`` (hrm): gradients through the last 2, later 5 module calls only, growing over the first fifth of training, as upstream trains it."""
     torch.manual_seed(seed)
-    net, r, t = Chain(kind, depth=depth), np.random.default_rng([7, seed]), time.process_time()
+    net, r, t = Chain(kind, depth=depth, low=low), np.random.default_rng([7, seed]), time.process_time()
     o = torch.optim.AdamW(net.parameters(), lr, weight_decay=0.01, betas=(0.9, 0.95))
     curve = []
     for s in range(steps):
         for g in o.param_groups:
             g["lr"] = lr * min(1, (s + 1) / 200, (steps - s) / (0.4 * steps))
         p, a, k, y = batch(r, B, train)
-        l = F.cross_entropy(net(p, a, k)[0].flatten(0, 1), y.flatten())
+        l = F.cross_entropy(net(p, a, k, **({"bp": 2 + int(min(1, s / (0.2 * steps)) * 3)} if recipe else {}))[0].flatten(0, 1), y.flatten())
         o.zero_grad(), l.backward()
         nn.utils.clip_grad_norm_(net.parameters(), 1.0)
         o.step()
@@ -61,7 +62,7 @@ def run(kind, lr=1e-3, seed=0, steps=4000, B=32, depth=8, train=tuple(range(1, 9
         with torch.no_grad():
             return round(float(np.mean([(net(p, a, c, **kw)[0].argmax(-1) == y).float().mean().item() for p, a, c, y in (batch(q, 256, (k,)) for _ in range(1))])), 4)
     again = kind in ("gated", "hrm")
-    out = {"kind": kind, "lr": lr, "seed": seed, "steps": steps, "depth": depth, "params": sum(x.numel() for x in net.parameters()), "cpu_s": round(time.process_time() - t, 1), "loss": np.round(np.array(curve).reshape(-1, 100).mean(1), 4).tolist(),
+    out = {"kind": kind, "lr": lr, "seed": seed, "steps": steps, "depth": depth, "low": low, "recipe": recipe, "params": sum(x.numel() for x in net.parameters()), "cpu_s": round(time.process_time() - t, 1), "loss": np.round(np.array(curve).reshape(-1, 100).mean(1), 4).tolist(),
            "exam": {str(d): {k: right(k, depth=d) for k in train} for d in ((1, 2, 4, 8, 16) if again else (depth,))}}
     if again:
         kept = {}
@@ -80,4 +81,4 @@ def run(kind, lr=1e-3, seed=0, steps=4000, B=32, depth=8, train=tuple(range(1, 9
             res[k] = round(float(np.mean(ok)), 4)
         out["still"] = res
     print(kind, lr, seed, "exam", out["exam"], out.get("still"), out["cpu_s"], flush=True)
-    M.save(f"depth_{kind}_{lr}_{depth}_{seed}", out)
+    M.save(f"depth_{kind}{tag}_{lr}_{depth}_{seed}", out)
