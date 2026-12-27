@@ -17,6 +17,7 @@ import climbing as CL
 import doubting as DB
 import procedures as PR
 import published as PU
+import selfset as SS
 import sequences as SQ
 import twins as TW
 from swm2.investigation import pilots as P
@@ -84,6 +85,7 @@ for a in ("tables", "invented", "physics", "others", "mixed", "shuffled"):
     J[f"crossing.adequacy.{a}.0"] = (CR.adequacy, dict(arm=a, seed=0))
 for seed in range(7):
     J[f"crossing.run.{seed}"] = (CR.run, dict(seed=seed))
+    J["selfset.onestep.0"], J["selfset.averaging.0"] = (SS.onestep, {}), (SS.averaging, {})
     J[f"crossing.transplants.{seed}"] = (CR.transplants, dict(seed=seed))
 for part in range(8):
     J[f"scouting.stock.{part}"] = (SK.make, dict(name="b", part=part))
