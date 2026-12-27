@@ -1,8 +1,8 @@
 # Claims
 
-Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-27 09:17 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
+Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-27 09:29 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
 
-38 NOT TESTED, 2 SUPPORTED, 1 UNSUPPORTED.
+36 NOT TESTED, 4 SUPPORTED, 1 UNSUPPORTED.
 
 ## Learned researcher of ordinary training (WS5, 6)
 
@@ -30,11 +30,11 @@ Belongs to the A40 worker; its records are read by another program (fleet/verify
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| beats random programs at equal evaluations | NOT TESTED | inventor_random_4 does not exist |  |
+| beats random programs at equal evaluations | SUPPORTED | +0.869 [+0.820, +0.918] | 4 |
 | beats greedy screening at equal validations | UNSUPPORTED | -0.703 [-0.855, -0.550] | 4 |
 | failure information is needed | SUPPORTED | +0.852 [+0.812, +0.893] | 4 |
 | seeing where the program fails helps | SUPPORTED | +0.324 [+0.300, +0.348] | 4 |
-| needs its own failure | NOT TESTED | inventor_shuffled_4 does not exist |  |
+| needs its own failure | SUPPORTED | +0.840 [+0.791, +0.889] | 4 |
 
 ## Improvers whose discoveries are the next improver's tools (WS7, 9)
 
@@ -65,9 +65,9 @@ Only the memory changes between generations.
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
 | learned plan beats the best one-step plan | NOT TESTED | twins_full7_2 does not exist |  |
-| does not gamble when the sign is missing | NOT TESTED | twins_noclue7_1 does not exist |  |
+| does not gamble when the sign is missing | NOT TESTED | twins_noclue7_2 does not exist |  |
 | needs complete returns | NOT TESTED | twins_full7_2 does not exist |  |
-| one head for exploring and deciding gambles | NOT TESTED | twins_noclue7_1 does not exist |  |
+| one head for exploring and deciding gambles | NOT TESTED | twins_noclue7_2 does not exist |  |
 | needs true outcomes | NOT TESTED | twins_full7_2 does not exist |  |
 
 ## Learned judge of new computations (WS4, 6)
@@ -75,7 +75,7 @@ Only the memory changes between generations.
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
 | learned judge beats tuned greedy search | NOT TESTED | building_second_all_1 does not exist |  |
-| needs true outcomes | NOT TESTED | building_second_wrong_1 does not exist |  |
+| needs true outcomes | NOT TESTED | building_second_all_1 does not exist |  |
 | needs the rows | NOT TESTED | building_second_summary_1 does not exist |  |
 
 ## Memory of discovered computations (WS7)

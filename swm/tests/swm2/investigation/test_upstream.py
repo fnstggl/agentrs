@@ -108,3 +108,25 @@ def test_mothernet_decoder_is_upstreams_and_sizes_match():
     w = d(torch.randn(1, 6, 32), None)
     assert [tuple(b.shape) + tuple(a.shape) for b, a in w] == [(6, 7, 6, 20, 7), (6, 7, 6, 7, 7), (6, 5, 6, 7, 5)]
     assert U.PINS["microsoft/ticl"] and U.where("microsoft/ticl") in d.__class__.forward.__code__.co_filename
+
+
+def test_icpe_runs_from_its_own_code_learns_and_reports_nowhere():
+    import os
+    import sys
+
+    import numpy as np
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "experiments", "swm3", "investigation"))
+    import published as P
+
+    from swm2.investigation import decide as D
+    m = U.icpe()
+    assert m.__file__.startswith(U.where("rssalessio/icpe")) and "wandb" not in sys.modules and m.ICEDQN._train_rl_nets.__module__.startswith("ice.")
+    torch.manual_seed(0), np.random.seed(0)
+    a = P.agent(P.config(32, 1))
+    a.agent_cfg["e_network_bootstrap_num_batches"] = a.agent_cfg["initial_buffer_bootstrap_num_batches"] = 1
+    before, r = [p.clone() for p in a.critic.parameters()], np.random.default_rng(0)
+    for _ in range(6):
+        P.play(a, D.Twins(r, 40))
+    assert a.gradient_step > 3 and any((x != y).any() for x, y in zip(before, a.critic.parameters()))
+    b = a.buffer
+    assert (b.optimal_actions[:b.pos] < 4).all() and b.dones[:b.pos].sum() == 240                      # every problem ends exactly once

@@ -188,3 +188,18 @@ A trial leaked into the final training of weight-writing recipients (F14); the p
 - **On real tables** (96 development problems per size, no memory): fixed thresholds below 0.2 do harm up to +0.48; (c) ends between -0.03 and +0.01 at every size and with both sizes of the search. It protects, but there is nothing to gain on these tables.
 - **Not a discovery of the learner:** (c) is the known permutation test of the maximum statistic, put in by Claude.
 - **Consequence for results so far:** all arms of the memory and ladder experiments use the old rule, so the comparisons are fair, but all their losses are higher than necessary, and the arms with wrong or random memories are punished by a defect of the rule and not only by a lack of knowledge. The claims "beats memories without the mechanisms" must be read with that.
+
+## V17. Registered result: the inventor reads failures and still loses to greedy screening (2026-12-27, seeds 1 to 4)
+
+| Registered claim (`PREREG_INVENTOR.md`) | Result | Log loss difference, 95% interval |
+|---|---|---|
+| beats random programs at equal evaluations | SUPPORTED | +0.869 [0.820, 0.918] |
+| failure information is needed | SUPPORTED | +0.852 [0.812, 0.893] |
+| needs its own failure, not that of another problem | SUPPORTED | +0.840 [0.791, 0.889] |
+| seeing where the program fails helps, beyond the task | SUPPORTED | +0.324 [0.300, 0.348] |
+| beats greedy screening at equal validations | **UNSUPPORTED** | **-0.703 [-0.855, -0.550]** |
+
+- **What this means.** The network learned to turn a failure into a useful next computation on structures it never practised. As a way to solve the problem it is not worth its price: fitting every possible next step in closed form and validating the best eight is far better, needs no training and takes 5 to 7 seconds per seed instead of 15 to 90 minutes.
+- **Binding limitation:** the space of single next steps is small enough to try completely. A learned proposer can only pay where trying is expensive or the space is too large. In this track that is the pair search (14 million candidates), where stored computations cut the cost (`PREREG_MEMORY.md`), and real training runs (A40 worker).
+- **Not repaired:** a larger or longer trained inventor was not tried; the training curves were flat after 900 of 1200 steps. With 0.70 to close, and a rival without training cost, this path is closed here.
+

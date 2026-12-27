@@ -106,6 +106,39 @@ def mothernet():
     return _file("ticl_decoders", os.path.join(d, "ticl", "models", "decoders.py"))
 
 
+class _Silent(types.ModuleType):
+    """Stands in for a package that reports to a web service, prints tables or solves convex programs; any use of it is an error."""
+
+    def __getattr__(self, k):
+        if k.startswith("__"):
+            raise AttributeError(k)
+        return _unavailable
+
+
+def icpe():
+    """In-context pure exploration (rssalessio/icpe): module with the class ``ICEDQN``, unmodified. Trackers and solvers it imports are inert stand-ins."""
+    d, name = where("rssalessio/icpe"), "ice.agents.bandit.sequential.icedqn"
+    if name in sys.modules:
+        return sys.modules[name]
+    fake = {k: _Silent(k) for k in ("wandb", "tabulate", "cvxpy", "omegaconf", "hydra", "gymnasium")}      # also when a real one is installed: nothing is reported anywhere
+    fake["gymnasium"].Env = type("Env", (), {})                                                           # base class of their bandits, which are not used
+    saved = {k: sys.modules.pop(k) for k in fake if k in sys.modules}
+    import torch._dynamo  # noqa: F401  (these look for optional packages themselves: load them before the stand-ins exist)
+    from transformers import GPT2Config, GPT2Model  # noqa: F401
+    sys.modules.update(fake)
+    sys.path.insert(0, d)
+    try:
+        m = importlib.import_module(name)
+    finally:
+        sys.path.remove(d)
+        for k in fake:
+            sys.modules.pop(k, None)
+        sys.modules.update(saved)
+    if not m.__file__.startswith(d):
+        raise RuntimeError("another package was imported")
+    return m
+
+
 def loopedwsp():
     return _file("loopedwsp_run", os.path.join(where("mbzuai-oryx/loopedwsp"), "weights", "run.py"))
 
