@@ -71,6 +71,8 @@ def main():
     ds, info = [RD.load(p) for p in prepared], infos[0]
     with Receipt(recipes[0]) as receipt:
         search(fam, prepared, infos, ds, chosen, recipes[0], M, deep, lr, c, pool, near, receipt, t0)
+    stored = json.load(open(f"{RD.RUNS}/{MA.name(recipes[0])}.json"))                        # from disk, as the lineages will read it, against receipts and preparations
+    print("checked against receipts, preparations and the initial grid; all tries together made", MA.matches(stored, facts(fam, stored)), "updates", flush=True)
 
 
 def search(fam, prepared, infos, ds, chosen, recipe, M, deep, lr, c, pool, near, receipt, t0):
