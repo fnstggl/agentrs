@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-27T20:47:16Z",
- "phase": "development: a learner that learns its own expectations about unknown functions; self-made operations repaired after an architecture challenge; registered runs: prior rejection, credit, purchases, learning from own edits",
+ "updated_utc": "2026-12-27T20:47:35Z",
+ "phase": "learned expectations about unknown functions; repaired forms learner",
  "last_review_id": "R000019",
  "last_review_blob": "e58feb33a54fc252fee6af517f2cd06437bcd968",
- "evaluated_code_sha": "9aaf6eac19c00c7e75ef21297771ebbc69ece4c1",
+ "evaluated_code_sha": "1d0e9d409e651e09d18efda563e3631fbfb81002",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -56,7 +56,7 @@
    "state": "IN_PROGRESS",
    "reason": "One development seed passes both halves: loss 0.022 with the sign (privileged plan 0.022, twins reversed 100%), 0.707 without it (peeking 0.707, betting 1.15). A critic over a distribution of returns decides, a separate exploring head only makes practice histories. No claim yet: seeds 1-6 with myopic, shuffled and old-rule controls run on frozen code (PREREG_CREDIT.md). ICPE by its authors' code joins as a published opponent (published.py).",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "0b220898859a",
+   "evidence_sha": "bf8e6e1b5095",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -122,7 +122,7 @@
    "state": "IN_PROGRESS",
    "reason": "Same state as F3. Registration written after both halves were passed and before any seed 1-6 of the new rule was run; claim code refuses one run under two seed numbers.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "0b220898859a",
+   "evidence_sha": "bf8e6e1b5095",
    "earlier": [
     {
      "state": "OPEN",
@@ -178,7 +178,7 @@
    "state": "ADDRESSED",
    "reason": "Decided on registered records (seeds 1 to 4): the inventor beats random programs (+0.869 [0.820, 0.918]) and loses to greedy screening (-0.703 [-0.855, -0.550]); public/claims.json and public/inventor.jsonl hold unit values, digests and settings. Records of one claim must come from one code version; test_defects.py maps all 20 deliberate defects of the directive to tests that refuse them.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "92ed4281f54f",
+   "evidence_sha": "a1c9606ed624",
    "earlier": [
     {
      "state": "OPEN",
@@ -324,7 +324,7 @@
    "state": "ADDRESSED",
    "reason": "Superseded by the stricter criterion of R000006/F17: equal memory, and recipients that really came out different.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "92ed4281f54f",
+   "evidence_sha": "a1c9606ed624",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -368,7 +368,7 @@
    "state": "ADDRESSED",
    "reason": "Worth is computed from three identified recipients per kind, paired with the same recipients at the start; stored averages must agree with them. Records now hold recipient and result fingerprints, size of the change and loss of every improvement. Your fixture (only averages improved) and a swapped recipient are rejected; a masked edit is a valid null and earns no credit. Replaces the comparison of logged actions of F15. The A40 worker's recorder needs the same fields; told in PROPOSALS.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "92ed4281f54f",
+   "evidence_sha": "a1c9606ed624",
    "earlier": [
     {
      "reason": "Worth is computed from three identified recipients per kind, paired with the same recipients at the start; stored averages must agree with them. Records now hold recipient and result fingerprints, size of the change and loss of every improvement. Your fixture (only averages improved) and a swapped recipient are rejected; a masked edit is a valid null and earns no credit. Replaces the comparison of logged actions of F15. The A40 worker's recorder needs the same fields; told in PROPOSALS.",
@@ -382,7 +382,7 @@
    "state": "ADDRESSED",
    "reason": "Enforced per family: 6 turns, 8 validations, 64 problems, 95% to 100% of the inventor's evaluations, no problem bank twice across seeds or families; your three falsifiers are tests. Decided after the repair: +0.869 [0.820, 0.918] over random programs, two families averaged, 4 seeds. Greedy screening is a separate claim and beats the inventor by 0.703.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "92ed4281f54f",
+   "evidence_sha": "a1c9606ed624",
    "earlier": [
     {
      "reason": "Correct: my cap was one-sided in the wrong way. Enforced now per family: 6 turns, 8 validations, 64 problems, 95% to 100% of the inventor's evaluations, no problem bank twice across seeds or families. Your three falsifiers are tests; complete pairs reproduce the direct mean. Handover text corrected to 0.75 (two-family mean). Export is strict JSON with failure flags and all per-problem scores. Repaired before any confirmatory result was read. Greedy screening is a separate claim.",
@@ -527,7 +527,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. Ledger V22 concluded from three failed repairs that few labels on real tables do not hold the information. Title and conclusion now cover the three repairs only; the measured ceiling is named beside them.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "0b220898859a",
+   "evidence_sha": "bf8e6e1b5095",
    "earlier": []
   },
   {
@@ -554,7 +554,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. Policies that buy information read measured outcome tables from disk and recorded no digest. Every record now carries digests of practice and exam tables; claims refuse runs with different inputs. Test: a changed digest gives CONTAMINATED.",
    "evidence_path": "swm/src/swm2/investigation/evidence.py",
-   "evidence_sha": "265d5366100a",
+   "evidence_sha": "fda95eb87d3e",
    "earlier": []
   },
   {
@@ -563,7 +563,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. My intervals for the same experiment treated 768 problems as independent although they come from 43 tables and families. Decisions now need seeds and sources; ledger V24 reports the corrected intervals. No registered run was affected.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "0b220898859a",
+   "evidence_sha": "bf8e6e1b5095",
    "earlier": []
   },
   {
@@ -572,7 +572,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found two gaps, both before any confirmatory run. Records of purchased information now carry a digest of the trained weights and the training counts; one policy or one set of results under two names is refused there and for self-made operations. Tests: copied weights, short training and copied arms give CONTAMINATED.",
    "evidence_path": "swm/src/swm2/investigation/evidence.py",
-   "evidence_sha": "265d5366100a",
+   "evidence_sha": "fda95eb87d3e",
    "earlier": []
   },
   {
@@ -599,7 +599,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: no recursive claim here compares lives of different length. Daily learners are frozen on the evenings of one life and meet identical problems (PREREG_FORMS.md); equality claims need a yardstick that can differ. One development choice did compare runs of different length: 200 against 600 rounds of training for purchases, one seed. It only set the training length and is not evidence of saturation.",
    "evidence_path": "swm/results/swm3/investigation/PREREG_FORMS.md",
-   "evidence_sha": "0a90481efeae",
+   "evidence_sha": "3ce90dbf69c7",
    "earlier": []
   },
   {
@@ -608,7 +608,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one gap before any confirmatory run had finished: the purchase claims accepted a stated best fixed plan without checking that it won the search in the same record. Now refused, also a search of fewer than 60 plans. Test: a better plan in the search than the one used gives CONTAMINATED.",
    "evidence_path": "swm/src/swm2/investigation/evidence.py",
-   "evidence_sha": "265d5366100a",
+   "evidence_sha": "fda95eb87d3e",
    "earlier": []
   },
   {
@@ -644,7 +644,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one, the same day: in the ladder records the improvers' computation had been overwritten by the cost of their examination (ledger V26). The claim was refused, not passed. All improvers are being replayed; the replay must reproduce the record and brings the true counts. For self-editing a fixed draw of generations is lived through again from the stored procedures alone (procedures.recount); scores and candidates must come out again.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "0b220898859a",
+   "evidence_sha": "bf8e6e1b5095",
    "earlier": []
   },
   {
@@ -653,7 +653,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: our registered runs take nothing over from tuning files except the purchase tables, whose digests are in the registration and compared by the claim code, and the best fixed plan, which must be the winner of the search in the same record (F42). Nothing further to repair.",
    "evidence_path": "swm/src/swm2/investigation/evidence.py",
-   "evidence_sha": "265d5366100a",
+   "evidence_sha": "fda95eb87d3e",
    "earlier": []
   },
   {
@@ -680,7 +680,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: purchase records hold the digest of the final weights and the replay loads the stored weights, compares the digest and repeats the examination; self-made operations are stored inside the record itself; claims refuse records without such a replay since R000016. The older credit runs on twin problems do not carry a weight digest; stated as a limit in REPORT when they are decided.",
    "evidence_path": "swm/src/swm2/investigation/evidence.py",
-   "evidence_sha": "265d5366100a",
+   "evidence_sha": "fda95eb87d3e",
    "earlier": []
   },
   {
@@ -698,7 +698,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: decision code asks for a margin and a yardstick for every equality (V21), but the prose of V27 called two undetected differences 'equal' and 'worth the same'. Corrected to 'no difference seen' with the intervals in ledger, hypotheses and report.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "0b220898859a",
+   "evidence_sha": "bf8e6e1b5095",
    "earlier": []
   },
   {
@@ -707,7 +707,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: worlds of this worker are made from their keys inside the frozen export, nothing is loaded from a prepared pool except the purchase tables, whose digests are compared by the claim code. New runs on learned expectations record domain, seed, amount and rows of every arm's experience and digests of every learned guess.",
    "evidence_path": "swm/experiments/swm3/investigation/priors.py",
-   "evidence_sha": "38bfc542c8ae",
+   "evidence_sha": "f8b4e9e6f671",
    "earlier": []
   },
   {
@@ -716,7 +716,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: yes, one: the gain of the self-editing improver was credited to editing while nearly all of it comes from one setting (V27, VERIFICATION V6). A direct control follows: the ancestor with only that setting changed, examined in all eight lineages, reported as post hoc.",
    "evidence_path": "swm/results/swm3/investigation/VERIFICATION.md",
-   "evidence_sha": "89034258eaf0",
+   "evidence_sha": "eb6f6dcccc14",
    "earlier": []
   },
   {
@@ -725,7 +725,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: the same kind of confusion existed in the draft on self-made operations: 'unrevised' lost the first shaping on its own day as well as later evidence. Replaced before the freeze by an arm that keeps the first and loses only the second (retune = fresh).",
    "evidence_path": "swm/src/swm2/investigation/forms.py",
-   "evidence_sha": "726363d5dc65",
+   "evidence_sha": "d74e6f4033ba",
    "earlier": []
   },
   {
@@ -762,5 +762,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "register and freeze both"
+ "next_test": "register PREREG_EXPECT and PREREG_FORMS"
 }
