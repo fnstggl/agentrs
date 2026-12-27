@@ -557,6 +557,47 @@ def claim_edits(worse, better, cells, margin=0.1, harmless=False):
     return f
 
 
+@functools.lru_cache(64)
+def _foresight(text, s, twins=20):
+    """Can outcomes of the earlier lives tell which RANDOM edits (made by lineages that do not know them) help in a world never met? -> (rank correlation with what these edits brought,
+    the same with outcomes exchanged among the copies of a generation, mean of ``twins`` exchanges, number of edits)"""
+    from scipy.stats import spearmanr
+
+    from . import procedure as P
+    from . import sources as S
+    x, T = json.loads(text), {}
+    for k in ("recursive", "frozen", "drift"):
+        lineage_of(x, k, s)
+        for g, (a, b) in enumerate(zip(x["lineages"][k], x["lineages"][k][1:])):
+            for q, v in zip(b["tried"][1:], b["scores"][1:]):
+                q = {**(a["procedure"]), **q}
+                T[(g, repr(sorted(a["procedure"].items())), repr(sorted(q.items())))] = (P.where(a["procedure"]), P.where(q), v - b["scores"][0])
+    y, Q, H = np.array([v[2] for v in T.values()]), tuple(np.stack([v[i] for v in T.values()]) for i in (0, 1)), P.history(x["earlier"])
+    if len(y) < 20 or len(H) != 12:
+        raise Contaminated(f"{s}: {len(y)} edits and {len(H)} earlier generations")
+    r, out = S.rng("foresight", s), []
+    for t in range(twins + 1):
+        rows = [(a, b, block[j][2]) for block in H for (a, b, _), j in zip(block, r.permutation(len(block)) if t else range(len(block)))]
+        e = P.Experience(rows)
+        R, (_, l, v, _, w) = e.fit()
+        c = spearmanr(e.cov(Q, R, l, v) @ w, y)[0]
+        out.append(0.0 if not np.isfinite(c) else float(c))                                  # says the same about every edit: knows nothing
+    return out[0], float(np.mean(out[1:])), len(y)
+
+
+def claim_foresight(runs, seeds=LADDER_SEEDS, margin=0.1):
+    X, d = [load(runs, f"procedures_{s}") for s in seeds], []
+    one_version(X, "edits")
+    if len({json.dumps(x["earlier"]) for x in X}) != len(X):
+        raise Contaminated("one set of earlier lives under two seed numbers")
+    for s, x in zip(seeds, X):
+        if x.get("seed") != s:
+            raise Contaminated(f"procedures_{s} holds seed {x.get('seed')}")
+        a, b, _ = _foresight(json.dumps({k: x[k] for k in ("lineages", "earlier")}), s)
+        d.append(min(a, a - b))                                                              # better than false outcomes AND better than nothing
+    return verdict(d, margin)
+
+
 # ---- delayed value of an experiment (PREREG_CREDIT.md). Unit: training seed; every seed has 600 problems of its own.
 CREDIT_SEEDS, RULE = (1, 2, 3, 4, 5, 6), "7"
 
@@ -664,6 +705,7 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "transfer: the trained judge beats the best rule without practice": claim_transfer(["conventional", "scrambled"], "tables 1500"),
             "self-editing: the descendant beats its frozen ancestor on new worlds": claim_edits("I0", "recursive 3", HOME), "self-editing: accumulating edits beats as many edits of the ancestor": claim_edits("frozen 3", "recursive 3", HOME),
             "self-editing: choosing by results matters": claim_edits("drift 3", "recursive 3", HOME), "self-editing: learning from the outcomes of its own edits beats blind edits": claim_edits("recursive 3", "learned 3", HOME),
+            "self-editing: outcomes of earlier lives predict which edits help in a new world": claim_foresight,
             "self-editing: outcomes of edits in earlier lives help from the first generation": claim_edits("recursive 1", "carried 1", HOME), "self-editing: these outcomes must be true": claim_edits("misled 1", "carried 1", HOME),
             "self-editing: knowing the outcomes beats inheriting the last procedure": claim_edits("heir 1", "carried 1", HOME),
             "self-editing: the experienced descendant also learns unfamiliar targets better": claim_edits("I0", "carried 3", AWAY), "self-editing: it does no harm on any unfamiliar target": claim_edits("I0", "carried 3", AWAY, harmless=True),

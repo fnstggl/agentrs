@@ -1,18 +1,33 @@
 """EXECUTION_PRIORITIES 10: copies of the records are damaged in the ways that must not pass. Runs on invented records; ``AGENTRS_REAL_RECORDS=1`` runs the same damage on copies of the real ones."""
 import copy
+import functools
 import json
 import os
 import shutil
+import zlib
 
 import numpy as np
 import pytest
 
 from swm2.investigation import evidence as V
+from swm2.investigation import procedure as P
 
 REC, EDITOR, FULL = "recursion: evolved editor with its memory beats frozen ancestor without", "recursion: evolved editor beats frozen ancestor at equal memory", "research loop: constructed algorithms beat the best fixed rule on unseen targets"
 
 
-V_KINDS = ("recursive", "frozen", "drift", "learned", "carried", "misled", "heir")
+@functools.lru_cache(None)
+def _lives(s):
+    """Lineages made by the real code in invented worlds in which two settings matter."""
+    def live(p, world):
+        z = np.random.default_rng(zlib.crc32(repr((p, world)).encode())).normal(0, 0.03)
+        return round(float(-1 - 0.6 * (p["support"] == 1) - 0.4 * p["null"] + 0.2 * abs(np.log(p["worth"] / 0.03)) + 0.1 * (world % 7) + z), 4), 1000
+    past = []
+    for k in range(4):
+        past.append(P.generations("carried", 20000 + 10 * s + k, live=live, past=P.history(past)))
+    return json.dumps(({k: P.generations(k, s, live=live, past=P.history(past), start=past[-1][-1]["procedure"] if k == "heir" else None) for k in V_KINDS}, past))
+
+
+lives, V_KINDS = lambda s: json.loads(_lives(s)), ("recursive", "frozen", "drift", "learned", "carried", "misled", "heir")
 
 
 def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
@@ -62,18 +77,8 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
         json.dump({"made_by": "v1", "seed": s, "key": 2000 + s, "exam": {a: e(v) for a, v in {"none 0": 0.1, "none 150": 0.05, "others 150": -0.08, "others 1500": -0.12, "tables 1500": -0.12, "mixed": -0.1, "none 1500": -0.1, "misled 150": 0.04,
                    "others 0": -0.05, "conventional": -0.05, "scrambled": -0.01}.items()}}, open(d / f"crossing_run_{s}.json", "w"))
     for s in V.LADDER_SEEDS:
-        P0 = {"turns": 3, "tools": 12, "excess": 0.05, "worth": 0.1}
-
-        def chain(kind, start=P0, s=s):                                                      # the rival edits the ancestor: it can only move one setting away from it
-            q, C = dict(start), [{"procedure": dict(start), "candidates": 0}]
-            for g in (1, 2, 3):
-                e = {"tools": 12 + g} if kind != "heir" else {"worth": 0.1 + g / 100}
-                q = {**q, **e}
-                C.append({"procedure": dict(q), "scores": [-1.0, -1.0 - s / 1e4 - g / 10], "chosen": 1, "candidates": 1000, "tried": [{}, e]})
-            return C
-        L, early = {q: chain(q) for q in V_KINDS if q != "heir"}, [chain(q) for q in range(4)]
-        L["heir"] = chain("heir", early[-1][-1]["procedure"])
-        done = lambda q: P0 if q == "I0" else L[q.split()[0]][int(q.split()[1])]["procedure"]
+        L, early = lives(s)
+        done = lambda q, L=L: P.START if q == "I0" else L[q.split()[0]][int(q.split()[1])]["procedure"]
         json.dump({"made_by": "v1", "seed": s, "earlier": early, "lineages": L, "exam": {q: {"procedure": done(q)} | {c: {"gain": n(v, m)} for c, m in V.SIZES.items()} for q, v in
                    {"I0": 0.0, "recursive 1": -0.5, "recursive 3": -1.0, "frozen 3": -0.4, "drift 3": 0.1, "learned 3": -1.3, "carried 1": -1.2, "misled 1": -0.4, "carried 3": -1.5, "heir 1": -0.9}.items()}}, open(d / f"procedures_{s}.json", "w"))
         B = {"right": {"fixed 0": -2.6, "null 0": -3, "tuned broad": -3, "trust broad": -3.2, "trust moved": -2.9}, "wrong": {"fixed 0": 0.6, "null 0": 0, "tuned broad": 0, "trust broad": -0.2, "trust moved": 0.4}, "none": {"fixed 0": 0.2, "null 0": 0}}
@@ -400,12 +405,22 @@ def test_self_editing_claims_rebuild_the_chain_and_count_the_rivals_computation(
     S = change(runs, copied, one)
     assert S[beats]["execution"] == "CONTAMINATED"
     invent(runs)
-    S = change(runs, lambda d: d["lineages"]["frozen"][2].update(chosen=0, procedure=d["lineages"]["frozen"][1]["procedure"]), one)      # a rival that keeps the worse copy
+
+    def worse(d):                                                                            # a rival that keeps the worst copy
+        a, b = d["lineages"]["frozen"][1:3]
+        k = int(np.argmax(b["scores"]))
+        b.update(chosen=k, procedure={**a["procedure"], **b["tried"][k]})
+    S = change(runs, worse, one)
     assert S[beats]["execution"] == "CONTAMINATED"
     invent(runs)
     for s in V.LADDER_SEEDS:
         S = change(runs, lambda d: [q.update(candidates=q["candidates"] // 2) for q in d["lineages"]["frozen"]], f"procedures_{s}")
     assert S[beats]["result"] == "UNSUPPORTED"
+    invent(runs)
+    r = np.random.default_rng(0)
+    for s in V.LADDER_SEEDS:                                                                 # earlier outcomes that belong to other edits predict nothing
+        S = change(runs, lambda d: [q.update(scores=[q["scores"][0], *r.permutation(q["scores"][1:]).tolist()]) for L in d["earlier"] for q in L[1:]], f"procedures_{s}")
+    assert S[k + "outcomes of earlier lives predict which edits help in a new world"]["result"] in ("UNSUPPORTED", "INCONCLUSIVE")
     invent(runs)
     for s in V.LADDER_SEEDS:                                                                 # better at home, worse abroad
         S = change(runs, lambda d: d["exam"]["carried 3"].update(tables={"gain": [2.0] * 48}), f"procedures_{s}")

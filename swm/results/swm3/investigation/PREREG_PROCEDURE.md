@@ -1,6 +1,6 @@
-# Preregistration (DRAFT until procedures.0 has run in full on this design): an improver that edits its own search procedure and learns from what its edits bring
+# Preregistration: an improver that edits its own search procedure and learns from what its edits bring
 
-Draft of 2026-12-27 09:45 UTC. Known: one development lineage of an earlier design (seed 0, `procedures_first_0.json`). Confirmatory: lineages 1001 to 1008, none started.
+Registered 2026-12-27 11:04 UTC, before any of the lineages 1001 to 1008 was started. Known: one development lineage of an earlier design (`procedures_first_0.json`) and one of this design (seed 0, table at the end).
 
 **What is edited (`swm2.investigation.procedure`).** Eight settings: when a hypothesis is believed (three thresholds, or a permutation test), how many steps a search takes, how many own discoveries are at hand, what is stored and after how much support. How far an edit goes is **not** among them: inside one life it has no effect, so selection could not act on it. *The settings and their ranges are written by Claude. The learner only chooses among them. This is selection of settings by own results, not invention of an algorithm.*
 
@@ -29,9 +29,29 @@ What learns from outcomes is a Gaussian process over differences between copy an
 | choosing by results matters | drift 3 minus recursive 3 | same | open |
 | learning from the outcomes of its own edits beats blind edits | recursive 3 minus learned 3 | same | open; 12 outcomes are few |
 | outcomes of edits in earlier lives help from the first generation | recursive 1 minus carried 1 | same | SUPPORTED |
-| these outcomes must be true | misled 1 minus carried 1 | same | SUPPORTED |
+| these outcomes must be true | misled 1 minus carried 1 | same | open: in the development lineage both chose the same edit |
+| outcomes of earlier lives predict which edits help in a new world | see below | above 0, mean at least 0.1 | SUPPORTED |
 | knowing the outcomes beats inheriting the last procedure | heir 1 minus carried 1 | same | open: inheriting is the simple rival |
 | the experienced descendant also learns unfamiliar targets better | I0 minus carried 3, mean of `flat`, `physics`, `tables` | same | SUPPORTED |
 | it does no harm on any unfamiliar target | carried 3 minus I0, worst target of every lineage | whole interval below 0.1 | open |
 
-**What none of this shows:** that a tuned procedure beats an untuned one is ordinary selection of settings, and the second claim is ordinary hill climbing. Nothing here edits how it edits. **What decides about learning to improve** are the claims on `learned`, `carried`, `misled` and `heir`. **Price:** the four earlier lives cost four times the computation of one lineage; `RSI_RESULTS.md` reports after how many lineages that pays.
+**Prediction** (added after the development lineage, because one generation can hardly tell true from false outcomes when both propose the same strong edits). The model learned from the four earlier lives is asked about edits it did not choose: all random edits of `recursive`, `frozen` and `drift` (about 45 per seed, in worlds it never met). Value of a seed: rank correlation between what it predicts and what these edits brought, minus the mean of 20 models whose outcomes were exchanged among the copies of a generation; or the correlation itself where that is smaller. No additional computation.
+
+**What none of this shows:** that a tuned procedure beats an untuned one is ordinary selection of settings, and the second claim is ordinary hill climbing. Nothing here edits how it edits. **What decides about learning to improve** are the claims on `learned`, `carried`, `misled`, `heir` and prediction. **Price:** the four earlier lives cost four times the computation of one lineage; `RSI_RESULTS.md` reports after how many lineages that pays.
+
+**Development lineage 0** (mean log loss, lower is better):
+
+| Procedure | worlds | few | flat | physics | tables |
+|---|---|---|---|---|---|
+| I0 | -1.10 | -0.64 | -1.04 | -0.21 | +0.21 |
+| recursive 1 | -1.25 | -1.01 | -1.16 | -0.26 | 0.00 |
+| recursive 3 | -3.19 | -2.91 | -1.94 | -0.26 | 0.00 |
+| frozen 3 | -2.76 | -2.46 | -1.04 | -0.21 | +0.21 |
+| drift 3 | -1.07 | -0.56 | -0.95 | -0.16 | +0.29 |
+| learned 3 | -3.19 | -2.91 | -1.16 | -0.26 | 0.00 |
+| carried 1 = misled 1 | -3.08 | -2.54 | -1.31 | -0.38 | -0.10 |
+| carried 3 | -3.18 | -2.41 | -1.33 | -0.27 | -0.10 |
+| heir 1 | -3.19 | -2.41 | -1.73 | -0.18 | -0.09 |
+| heir 3 | -3.19 | -2.91 | -1.94 | -0.26 | 0.00 |
+
+Prediction of 45 random edits: 0.61 with true outcomes, 0.44 with exchanged ones. The exchange keeps the average of every generation, and these averages are informative (survivors live in a good region), so the control is strict on purpose. Memory made and used by the ancestor -1.25, used by the descendant -2.02; made by the descendant -1.13 and -3.13: the two halves of the improvement need each other.
