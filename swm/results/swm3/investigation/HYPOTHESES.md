@@ -1,0 +1,25 @@
+# Hypotheses
+
+One line per idea: what it predicted, what would refute it, what happened. "Development" = one seed or world, chosen with sight of the results; it supports no claim. Only `python -m swm2.investigation.evidence` turns registered records into claims.
+
+| # | Hypothesis | Falsifier written before | State | Where |
+|---|---|---|---|---|
+| H1 | Choosing an update rule per task leaves much to gain | best rule per task against one tuned rule | **refuted**: 0.02 to 0.05 log units | V1 |
+| H2 | A learned researcher that observes its training beats one that does not | blind and `dark` arms equal | **refuted in development** for both versions; a fixed rule with early stopping is as good | V6, V8 |
+| H3 | Delayed value of an experiment can be learned from full forked returns | stays at the one-step plan (0.70) | supported in development (0.093), but only by a rule that also gambles | V2, V10 |
+| H3a | The rule gambles because it aims at the best outcome in hindsight | without the sign, a risk-neutral rule stops gambling | supported: three risk-neutral rules stop it | V10 |
+| H3b | Risk-neutral rules lose the plan because early learning needs optimism | optimism first, expectation later solves both halves | **refuted** | V10, 3rd continuation |
+| H3c | They lose it because the squared-error critic never learns the values | an accurate critic solves both halves | in test (`full5`, `noclue5`) | V10 |
+| H4 | A program inventor that sees where the program fails beats blind search | no gain over random programs; no loss when failure is hidden | supported in development against random programs and controls | GPU_HANDOFF 4 |
+| H4a | It also beats the strongest conventional search | greedy screening at equal validations | **contradicted in development**: screening is 0.3 to 1.0 log units better; registered seeds running | V11, `PREREG_INVENTOR.md` |
+| H5 | With few rows, experience makes a better judge of candidates than leave-one-out error | tuned greedy search as good; equal with shuffled lessons | supported in development; registered | `PREREG_BUILDER.md` |
+| H5a | That judge transfers from other domains to real tables | first experience elsewhere no better than none, or than equally long practice on tables | in test | `crossing.py` |
+| H6 | Computations found in single tasks are reusable in combinations never met | memories without the mechanisms as good; removing a stored part hurts all tasks equally | supported in two development worlds; registered | `PREREG_MEMORY.md` |
+| H6a | Greedy reuse is enough for one mechanism applied to another | one-step search with the memory finds nothing | **refuted**: two stored parts must be tried at once | `memory.py` |
+| H7 | The delayed value of an inner computation can be read from few rows | a trained network no better than cheap screening | first attempt training-limited | V13 |
+| H8 | More recurrent passes improve the investigator | 1 against 16 passes | **not supported**: the state changes (44%), the result does not (0.0025) | `gates.passes`, GPU_HANDOFF 4 |
+| H9 | Generated weights use the evidence | exchanged answers, blind network | supported in development: exchanged answers cost 0.06 to 0.07; the blind network loses nothing | `gates.observations` |
+| H10 | Specialists from generated weights beat ordinary training | tuned forest and trained network | **contradicted at 128 rows** (0.894 against about 0.773) | GPU_HANDOFF 4 |
+| H11 | A fixed editing rule has room above tuned AdamW | 512 rules on fresh steps | **refuted on these targets**: at most 0.005 on young recipients, none on mature ones | V12 |
+| H12 | An evolved editor makes better descendants than its frozen ancestor | swaps, equal cost, six lineages | not tested; A40 worker | `PREREG_RECURSION.md` |
+| H13 | Programs with state built on short sequences hold on long ones | quality at 8 times the length | supported in development | V9 |

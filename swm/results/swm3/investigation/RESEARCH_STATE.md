@@ -1,23 +1,40 @@
 # State of the v2 track
 
-Updated 2026-12-27 06:55 UTC. Branch `claude/agentrs-rsi-v2`. **Research is paused: the work moves to the owner's A40 machine. Read `GPU_HANDOFF.md` first; it holds the full state, the job list, the open findings and the order of steps for the new session.** The CPU worker has stopped and changes nothing more.
+Updated 2026-12-27 08:01 UTC. **Research is running again** (owner's goal of 07:00 UTC): local CPU only, $0, until every workstream has a clear conclusion.
 
-**Order of work (owner):** P0 nested learning loop, P1 learns from the results of its own changes, P2 transfer to unfamiliar targets, P3 frozen-ancestor experiment, then invention, reasoning, memory, scale.
+**Two workers** (`coordination/WORK_SPLIT.md`):
 
-| Level | Object | Code | Learns from |
+| Worker | Branch | Files | Work |
 |---|---|---|---|
-| 1 TargetLearner | small networks on real tables and invented functions | `nested.Targets` | its training rows |
-| 2 Researcher | constructs a stateful learning algorithm for a fresh network, may run trials | `nested.Researcher`, `research` | independent loss of the fresh network, through the trials (second derivatives) |
-| 3 Improver | the same network, editing a researcher or an improver | `nested.modify`, `Pupil(deep=...)` | research performance of the edited researcher (first order through its practice) |
-| ModelGenerator | recurrent transformer writing specialists' weights and rule | `investigator.py`, `nested.Maker` | independent loss of the specialists |
-| IndependentEvaluator | unseen targets, digest of its own code | `nested.IndependentEvaluator`, `exam.py` | nothing |
+| CPU (this one) | `claude/great-ptolemy-vzat1v` (documented fallback: new files of this worker on the shared branch would change the source digest of the other's records) | `swm/src/swm2/investigation`, `swm/experiments/swm3/investigation`, `coordination/CPU_STATUS.json` | registered inventor test, credit for delayed experiments, judge of computations, memory of computations, scout, conventional learners, audit |
+| A40 | `claude/agentrs-rsi-v2` | `*/fleet/`, `coordination/AGENTRS_STATUS.json` | batched nested engine, headroom, first editor, lineages I0 to I3, wider investigators |
 
-**Strongest development results (one seed each, no claim):** failure-conditioned inventor beats random programs at equal evaluations by 0.86 log units on unseen structures; a policy pays for an experiment without immediate value (0.093, the privileged plan); programs with state keep their quality at eight times the length.
+This worker starts no `recursion.*` job. It writes to the shared branch only `coordination/PROPOSALS.md` and `CPU_STATUS.json`.
 
-**Main negatives:** the researcher shows no investigation and ties with a fixed rule with early stopping (ledger V8); the sequence inventor ignores failure on unseen structures (V9); I0 is not yet a competent editor; reasoning depth is idle; the credit rule prefers what was best in hindsight when outcomes are uncertain (V10).
+**Read next:** `EXECUTION_PRIORITIES.md` (order of work), `FAILURE_LEDGER.md` (V8 to V13), the `PREREG_*.md`, `coordination/PROPOSALS.md`.
 
-**Binding limits now:** (1) competence of the first editor, for the recursion test; (2) targets on which investigating is worth something, for the researcher.
+## Where each question stands
 
-**Next:** registered inventor seeds 1 to 4; preparation of I0 on lineages 100 to 102; headroom on more varied targets. Details and commands: `GPU_HANDOFF.md`, sections 5, 9, 13, 14.
+| Question | Evidence so far | Next |
+|---|---|---|
+| Does the learned inventor beat other searches? (WS4, 6) | seed 0: beats random programs; greedy screening by the learner's own validation beats **it** (V11). Seeds 1 to 4 running, registered, not read | finish `inventor.{random,full,targetonly,nofailure,shuffled,screen}.{1-4}`, then `evidence` |
+| Can delayed value of an experiment be learned without gambling? (WS5) | old rule finds the plan and gambles without the sign; three repairs stop the gambling and lose the plan; cause found: the squared-error critic never learned the values (V10) | `twins.full5.0`, `twins.noclue5.0` with a critic over a distribution of returns |
+| Does experience give a better judge of new computations than tuned leave-one-out? (WS4, 6) | seed 0: yes, by about 0.2 on unseen structures | registered in `PREREG_BUILDER.md`: `building.{conventional,all,wrong,summary}`, seeds 1 to 6, on frozen code |
+| Are computations the learner discovered reused in new combinations? (WS7) | world 0 and 1: yes, also one inside the other when two are tried at once | registered in `PREREG_MEMORY.md`: `remembering.{1001..1012}` on frozen code |
+| Can a network see that an inner computation will pay off later? (WS5) | first scout training-limited (V13) | bank of practice problems, two architectures, three learning rates |
+| Do descendants of a self-editing improver beat the frozen ancestor? (WS9) | no headroom for a fixed editor on these targets (V12); no competent first editor yet | A40 worker |
+| Investigator writing specialists (WS2, 3) | beats blind; ordinary training from a learned rule is as good or better in most cells (`GPU_HANDOFF.md`, 4); extra passes change the state and not the result | wrong-label control, conventional learners at equal cost |
+| Transfer between domains (WS8) | nothing yet | judge trained on synthetic, mixed, shuffled or no sources, examined on real tables |
 
-**Resume:** `python experiments/swm3/handoff/verify.py UNPACKED_DIR`, then `run.py JOB...`. Claims are decided only by `python -m swm2.investigation.evidence`.
+## Resume
+
+```
+cd swm; export PYTHONPATH=src OMP_NUM_THREADS=1
+python -m swm2.investigation.supervision            # unread reviews stop every job
+python -m swm2.investigation.evidence               # the only place that decides claims
+cat results/swm3/investigation/runs/queue.txt        # jobs waiting; one name per line, first is next
+nohup python -u experiments/swm3/investigation/crew.py 1 &      # a worker on that queue (at most 4 busy processes in all)
+experiments/swm3/investigation/freeze.sh DIR NUMBER QUEUEFILE   # a worker on an exported commit: use this for every registered run
+python experiments/swm3/handoff/registry.py          # registry and costs from the records
+```
+Checkpoints are in `artifacts/` (not in git). `coordination/AGENTRS_STATUS.json` in this checkout is a local mirror for older processes: never commit it, restore it with `git checkout --` when `inventor.*.{1,2,3}` have finished.

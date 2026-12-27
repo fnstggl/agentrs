@@ -11,6 +11,7 @@ import researcher as RS
 import school as SC
 import scouting as SK
 import building as BD
+import crossing as CR
 import sequences as SQ
 import twins as TW
 from swm2.investigation import pilots as P
@@ -56,6 +57,10 @@ for arm in ("all", "summary", "rows", "wrong"):
 for seed in list(range(4)) + list(range(1001, 1013)):
     J[f"remembering.{seed}"] = (RB.run, dict(seed=seed))
 J["scouting.conventional.0"] = (SK.conventional, {})
+for a in ("tables", "invented", "physics", "others", "mixed", "shuffled"):
+    J[f"crossing.adequacy.{a}.0"] = (CR.adequacy, dict(arm=a, seed=0))
+for seed in range(7):
+    J[f"crossing.run.{seed}"] = (CR.run, dict(seed=seed))
 for part in range(8):
     J[f"scouting.bank.{part}"] = (SK.make, dict(name="a", part=part))
 for kind in ("mlp", "product"):

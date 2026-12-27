@@ -1,0 +1,86 @@
+"""EXPERIMENT_REGISTRY.md and COST_ACCOUNTING.md from the saved records (nothing here is typed in by hand except the purpose of a family).
+
+    python experiments/swm3/handoff/registry.py          rewrites both files
+Counted: every finished job, and every failed or stopped one that left a trace in a log. Time of failed jobs is not known exactly; the last time they reported is used."""
+import glob
+import json
+import os
+import re
+import sys
+from collections import defaultdict
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "results", "swm3", "investigation"))
+RUNS = os.path.join(OUT, "runs")
+WHAT = {"researcher": "constructs a learning algorithm for a fresh network; blind, chance and no-trial controls (WS1, 5, 6)", "researcher2": "the same on wider targets with hidden, dark and trial arms (V8)", "inventor": "writes programs of new computations conditioned on its own failure; random, target-only, no-failure, shuffled and screening opponents (WS4, 6)",
+        "twins": "delayed value of an experiment; credit rules and their falsifier (WS5)", "recursion": "editors applied to researchers and to editors (WS9)", "sequences": "programs with state for sequences (V9)", "train": "investigator pretraining pilots (WS2, 3)", "spec": "generated specialists against ordinary training (WS3)",
+        "lr": "learning rates of the investigator", "building": "judge of new computations from few rows (WS4, 6)", "scouting": "delayed value of inner computations (WS5)", "school": "headroom of a fixed editor (V12)", "remembering": "memory of discovered computations in new combinations (WS7)", "think": "depth of recurrent passes (WS2)",
+        "memory": "earlier memory of the editor", "main": "main investigator and its blind control (WS2, 3)", "pilots": "pilot problems", "before": "state before the first repair", "trees": "real delayed purchases", "buy": "real delayed purchases"}
+
+
+def read(p):
+    try:
+        return json.load(open(p))
+    except ValueError:
+        return None
+
+
+def finished():
+    out = []
+    for p in sorted(glob.glob(os.path.join(RUNS, "done_*.json"))):
+        d = read(p) or {}
+        out.append({"job": d.get("job", os.path.basename(p)[5:-5]), "s": float(d.get("seconds") or 0), "code": d.get("source", "not recorded")})
+    return out
+
+
+def failed():
+    """Failed attempts from the logs: job name and the last time the job reported before it stopped."""
+    out = []
+    for p in sorted(glob.glob(os.path.join(RUNS, "log_*.txt"))):
+        last = 0.0
+        for l in open(p, errors="replace"):
+            t = re.search(r"\b(\d+) s\s*$", l)
+            if l.startswith(("supervisor:", "finished", "---", "done already")):
+                last = 0.0
+            elif l.startswith("FAILED"):
+                out.append({"job": l.split()[1], "s": last, "log": os.path.basename(p)})
+                last = 0.0
+            elif t:
+                last = float(t.group(1))
+    return out
+
+
+def main():
+    F, X = finished(), failed()
+    fam = lambda j: j.split(".")[0]
+    G = defaultdict(lambda: {"done": [], "failed": []})
+    for f in F:
+        G[fam(f["job"])]["done"].append(f)
+    for x in X:
+        G[fam(x["job"])]["failed"].append(x)
+    head = ["Written by `experiments/swm3/handoff/registry.py` from `runs/`. Do not edit by hand.", ""]
+    L = ["# Experiment registry", "", *head, f"{len(F)} finished jobs, {len(X)} failed attempts, {len(set(f['code'] for f in F))} versions of the code.", ""]
+    for g in sorted(G, key=lambda g: -len(G[g]["done"])):
+        d, x = G[g]["done"], G[g]["failed"]
+        L += [f"## {g}", "", WHAT.get(g, "no purpose recorded"), "", "| job | seconds | code |", "|---|---|---|"]
+        L += [f"| {f['job']} | {f['s']:.0f} | {f['code'][:8]} |" for f in d] + [f"| {f['job']} **failed** | {f['s']:.0f}+ | {f['log']} |" for f in x] + [""]
+    open(os.path.join(OUT, "EXPERIMENT_REGISTRY.md"), "w").write("\n".join(L))
+    C = ["# Cost accounting", "", *head, "All work ran on 4 CPU cores with one thread per job. Money spent: $0. Failed and rejected runs are included; times of failed runs are lower bounds.", "", "| family | finished | failed | CPU hours |", "|---|---|---|---|"]
+    tot = [0, 0, 0.0]
+    for g in sorted(G, key=lambda g: -sum(f["s"] for f in G[g]["done"])):
+        d, x = G[g]["done"], G[g]["failed"]
+        h = (sum(f["s"] for f in d) + sum(f["s"] for f in x)) / 3600
+        tot = [tot[0] + len(d), tot[1] + len(x), tot[2] + h]
+        C.append(f"| {g} | {len(d)} | {len(x)} | {h:.2f} |")
+    C += [f"| **sum** | {tot[0]} | {tot[1]} | **{tot[2]:.2f}** |", "", "Not counted: tests, scratch checks, the time of the assistant that wrote the code, work of the A40 worker (its own records are under `results/swm3/fleet`).", ""]
+    C += ["## Meta-cost and break-even", "", "`C_average(N) = C_meta / N + C_adaptation`. Filled per mechanism from its own record; a mechanism without a confirmed advantage has no break-even.", ""]
+    p = os.path.join(RUNS, "remembering_0.json")
+    d = read(p) if os.path.exists(p) else None
+    if d and d.get("experience"):
+        C += ["| mechanism | record | what is stored about cost |", "|---|---|---|", f"| memory of computations | remembering_0 | {json.dumps(d['experience'])[:200]} |", ""]
+    open(os.path.join(OUT, "COST_ACCOUNTING.md"), "w").write("\n".join(C))
+    print(tot)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
