@@ -19,7 +19,7 @@ LINEAGES, GENS, SEEDS = tuple(range(6)), (1, 2, 3), (1, 2, 3, 4, 5, 6)
 REC_ARMS = ("live", "live_nomem", "frozen0", "frozen0_mem", "renamed0", "ordinary", "search", "random", "none")
 INV_SEEDS = (1, 2, 3, 4)
 MEM_SEEDS = tuple(range(1001, 1013))
-MARGIN = {"recursion": 0.005, "researcher": 0.01, "invention": 0.05, "memory": 0.3}                                             # smallest relative gain worth calling an improvement
+MARGIN = {"recursion": 0.005, "researcher": 0.01, "invention": 0.05, "memory": 0.3, "judge": 0.05}                                             # smallest relative gain worth calling an improvement
 
 
 class Missing(Exception):
@@ -340,10 +340,40 @@ def claim_accumulates(runs, seeds=MEM_SEEDS):
     return verdict(d, MARGIN["memory"])
 
 
+# ---- judging new computations from few rows (PREREG_BUILDER.md). Unit: training seed with an examination of its own.
+JUDGE_SEEDS, FEW = (1, 2, 3, 4, 5, 6), tuple(f"{k} {n}" for k in ("newpairs", "deeper") for n in (16, 32, 64))
+
+
+def claim_judge(other):
+    """A learned judge of candidate computations against ``other``; "conventional": the best tuned greedy search of every seed, chosen in its favour."""
+    def f(runs, seeds=JUDGE_SEEDS):
+        d, keys = [], set()
+        for s in seeds:
+            x = load(runs, f"building_all_{s}")
+            keys.add(x["key"])
+            own = np.mean([numbers(x["exam"][c]["gain"], f"judge {s} {c}", 48).mean() for c in FEW])
+            if other == "conventional":
+                y = load(runs, f"building_conventional_{x['key']}")
+                arms = [y["arms"][a]["exam"] for a in ("loo", "fit", "loo default")]
+            else:
+                y = load(runs, f"building_{other}_{s}")
+                if y.get("arm") != other or y["steps"] != x["steps"]:
+                    raise Contaminated(f"building_{other}_{s} holds {y.get('arm')} with {y['steps']} steps")
+                arms = [y["exam"]]
+            if y["key"] != x["key"] or x.get("arm") != "all" or x.get("seed") != s:
+                raise Contaminated(f"seed {s}: other problems or another arm")
+            d.append(min(np.mean([numbers(e[c]["gain"], f"{other} {s} {c}", 48).mean() for c in FEW]) for e in arms) - own)
+        if len(keys) != len(seeds):
+            raise Contaminated("seeds share an examination; they are not independent units")
+        return verdict(d, MARGIN["judge"])
+    return f
+
+
 MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on unseen targets": claim_loop, "research loop: prior experience transfers to unseen targets": claim_experience, "research loop: observation is needed": claim_observation, "research loop: separate trials pay for themselves": claim_trials,
             "research loop: chosen trials beat random trials": claim_choice, "recursion: descendants improve over generations": claim_lineage_gain, "recursion: evolved editor with its memory beats frozen ancestor without": claim_recursive, "recursion: evolved editor beats frozen ancestor at equal memory": claim_editor,
             "invention: beats random programs at equal evaluations": claim_invention("random", "against chance"), "invention: beats greedy screening at equal validations": claim_invention("screen", "against the strongest conventional search"), "invention: failure information is needed": claim_invention("nofailure", "against architectural bias only"),
             "invention: seeing where the program fails helps": claim_invention("targetonly", "against seeing the task only"), "invention: needs its own failure": claim_invention("shuffled", "against failures of other problems"),
+            "judging computations: learned judge beats tuned greedy search": claim_judge("conventional"), "judging computations: needs true outcomes": claim_judge("wrong"), "judging computations: needs the rows": claim_judge("summary"),
             "memory: own discoveries beat every search without memory": claim_memory("none", "direct"), "memory: sums of mechanisms from few rows": claim_memory("none", "direct", tasks=("sum2 24", "sum3 24")),
             "memory: sums of mechanisms from more rows": claim_memory("none", "direct", tasks=("sum2 48", "sum3 48")), "memory: beats memories without the mechanisms": claim_memory("random ahead", "unrelated ahead"),
             "memory: needs selection and combination": claim_memory("nearest", "together"), "memory: beats a shared network": claim_memory("network"),

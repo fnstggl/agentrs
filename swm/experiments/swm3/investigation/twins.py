@@ -20,6 +20,7 @@ C = dict(credit="critic", **W)                                                  
 ARMS |= {"full3": C, "myopic3": dict(C, horizon=0), "noclue3": C, "shuffled3": dict(C, shuffle=True)}
 O = dict(credit="cooling", **W)                                                              # third repair: optimism finds the plan, the expectation then corrects it
 ARMS |= {"full4": O, "myopic4": dict(O, horizon=0), "noclue4": O, "shuffled4": dict(O, shuffle=True)}
+ARMS |= {a[:-1] + "5": v for a, v in ARMS.items() if a.endswith("3")}                          # like 3, but the critic predicts a distribution over returns (its squared error never learned them)
 SIZE = dict(d=64, blocks=2, depth=2, slots=6)                                                  # (scratch seed 0 ran at d=96, slots=8)
 
 
@@ -71,7 +72,7 @@ def report(net, clue=True, seed=0, B=600):
 def run(arm, seed, rounds=250, minutes=None):
     clue = not arm.startswith("noclue")
     torch.manual_seed(seed)
-    net = D.Policy(D.Twins.FT, D.Twins.FA, answers=4, **SIZE)
+    net = D.Policy(D.Twins.FT, D.Twins.FA, answers=4, bins=31 if arm.endswith("5") else 0, **SIZE)
     before = report(net, clue, seed)
     t = time.process_time()
     rec = D.learn(lambda r, B: D.Twins(r, B, clue), net, rounds=rounds, B=96, seed=seed, minutes=minutes, log=50, **ARMS[arm])

@@ -9,6 +9,7 @@ import recursion as RE
 import remembering as RB
 import researcher as RS
 import school as SC
+import scouting as SK
 import building as BD
 import sequences as SQ
 import twins as TW
@@ -46,11 +47,18 @@ for lin in RE.DEVELOPMENT:
     J[f"recursion.tune.{lin}"] = (RE.tune_part, dict(lin=lin))
 for key in [0] + [1000 + s for s in range(1, 9)]:
     J[f"building.conventional.{key}"] = (BD.conventional, dict(key=key))
+for seed in range(1, 7):
+    for arm in ("all", "wrong", "summary"):
+        J[f"building.{arm}.{seed}"] = (BD.judge, dict(arm=arm, seed=seed, key=1000 + seed))
 for arm in ("all", "summary", "rows", "wrong"):
     J[f"building.{arm}.0"] = (BD.judge, dict(arm=arm))
     J[f"building.{arm}.long.0"] = (BD.judge, dict(arm=arm, steps=3000, tag="_long"))
 for seed in list(range(4)) + list(range(1001, 1013)):
     J[f"remembering.{seed}"] = (RB.run, dict(seed=seed))
+J["scouting.conventional.0"] = (SK.conventional, {})
+for arm in ("full", "wrong"):
+    for seed in range(7):
+        J[f"scouting.{arm}.{seed}"] = (SK.train, dict(arm=arm, seed=seed, key=0 if seed == 0 else 1000 + seed))
 J["school.ceiling"] = (SC.ceiling, {})
 for start in ("A", "new"):
     for span in (16, 32, 64):

@@ -25,18 +25,22 @@ from . import supervision as SV
 class Policy(nn.Module):
     """Recurrent core over history and candidates; one value and one preference per candidate; optionally an answer of its own."""
 
-    def __init__(self, ftok, fact, d=96, blocks=2, depth=2, slots=8, answers=0, core="gated"):
+    def __init__(self, ftok, fact, d=96, blocks=2, depth=2, slots=8, answers=0, core="gated", bins=0):
         super().__init__()
-        self.cfg = dict(ftok=ftok, fact=fact, d=d, blocks=blocks, depth=depth, slots=slots, answers=answers, core=core)
+        self.cfg = dict(ftok=ftok, fact=fact, d=d, blocks=blocks, depth=depth, slots=slots, answers=answers, core=core, **({"bins": bins} if bins else {}))
+        self.bins = bins
         self.tok, self.act = nn.Linear(ftok, d), nn.Linear(fact, d)
         self.S0 = nn.Parameter(torch.randn(slots, d))
         self.core = CO.Core(core, d, blocks, depth, 1, heads=max(1, d // 48))
         self.read = CO.Block(d, max(1, d // 48))
-        self.q, self.pi = nn.Linear(d, 1), nn.Linear(d, 1)
+        self.q, self.pi = nn.Linear(d, bins or 1), nn.Linear(d, 1)
         self.ans = nn.Linear(d, answers) if answers else None
         for l in (self.q, self.pi):
             nn.init.zeros_(l.weight)
             nn.init.zeros_(l.bias)
+
+    def support(self):
+        return torch.linspace(-7, 0.5, self.bins)
 
     def forward(self, tok, tmask, act, amask, depth=None, tamper=None):
         T, A = self.tok(tok), self.act(act)
@@ -47,7 +51,18 @@ class Policy(nn.Module):
         m = torch.cat([amask, m[:, 0, 0, a:]], 1)[:, None, None]
         h = CO.norm(self.read(A, c, m))
         pi = self.pi(h)[..., 0].masked_fill(~amask, -1e9)
-        return self.q(h)[..., 0], pi, (torch.log_softmax(self.ans(S.mean(1)), -1) if self.ans else None)
+        q = self.q(h)
+        if self.bins:                                                                        # a distribution over returns; its mean is the value (gradients stay bounded, the mean is not biased by rare large losses)
+            self.logits, q = q, (torch.softmax(q, -1) * self.support()).sum(-1, keepdim=True)
+        return q[..., 0], pi, (torch.log_softmax(self.ans(S.mean(1)), -1) if self.ans else None)
+
+
+def two_hot(x, support):
+    """A number as weights of its two neighbours on the grid; the mean of the weights is the number (inside the grid)."""
+    x = x.clamp(support[0], support[-1])
+    k = torch.searchsorted(support, x.contiguous(), right=True).clamp(1, len(support) - 1)
+    u = (x - support[k - 1]) / (support[k] - support[k - 1])
+    return torch.zeros(*x.shape, len(support)).scatter(-1, k[..., None] - 1, 1 - u[..., None]).scatter(-1, k[..., None], u[..., None])
 
 
 # ---------------------------------------------------------------- environments: all outcomes are drawn before the first decision
@@ -336,6 +351,8 @@ def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, s
                         qa = (1 - u) * adv + u * qa
                     actor = -(torch.softmax((qa / temp).masked_fill(~am, -1e9), 1) * lp).sum(1)
                     critic = (F.mse_loss(q, Rt, reduction="none") * am).sum(1) / c[:, 0]
+                    if net.bins:
+                        critic = (-(two_hot(Rt, net.support()) * torch.log_softmax(net.logits, -1)).sum(-1) * am).sum(1) / c[:, 0]
                 else:
                     actor = -(target * lp).sum(1)
                     critic = (F.huber_loss(q, Rt, reduction="none") * am).sum(1) / c[:, 0]

@@ -11,7 +11,7 @@ import os
 import subprocess
 import sys
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
+ROOT = os.environ.get("AGENTRS_ROOT", os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..")))      # set for frozen copies of the code, which are no repositories
 STATUS = os.path.join(ROOT, "coordination", "CPU_STATUS.json")            # this worker's file; the A40 worker writes AGENTRS_STATUS.json (coordination/WORK_SPLIT.md)
 REF, REMOTE = "refs/remotes/origin/codex/agentrs-supervisor", "refs/heads/codex/agentrs-supervisor"
 STATES = ("OPEN", "IN_PROGRESS", "ADDRESSED", "DISPUTED", "BLOCKED")

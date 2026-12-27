@@ -1,5 +1,6 @@
 """Workers on one queue. ``runs/queue.txt`` holds one job name per line; the first line is taken next, so the order can be changed at any time. Every job is a fresh process with
-the code as it is then (``run.py`` checks the reviews before it starts). Usage: crew.py NUMBER   (one process per worker; stops when ``runs/crew.stop`` exists)."""
+the code as it is then (``run.py`` checks the reviews before it starts). Registered runs start this file from an exported copy of one commit (``freeze.sh``) with a queue of
+their own, so that later edits cannot reach them. Usage: crew.py NUMBER   (one process per worker; stops when ``runs/crew.stop`` exists)."""
 import fcntl
 import os
 import subprocess
@@ -7,8 +8,8 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RUNS = os.path.abspath(os.path.join(HERE, "..", "..", "..", "results", "swm3", "investigation", "runs"))
-QUEUE = os.path.join(RUNS, "queue.txt")
+RUNS = os.path.join(os.path.dirname(os.environ["AGENTRS_ART"]), "runs") if "AGENTRS_ART" in os.environ else os.path.abspath(os.path.join(HERE, "..", "..", "..", "results", "swm3", "investigation", "runs"))
+QUEUE = os.path.join(RUNS, os.environ.get("AGENTRS_QUEUE", "queue.txt"))
 
 
 def take(path=QUEUE):
@@ -30,4 +31,4 @@ if __name__ == "__main__":
             time.sleep(5)
             continue
         log.write(f"--- {time.strftime('%H:%M:%S')} {job}\n")
-        subprocess.run([sys.executable, "-u", os.path.join(HERE, "run.py"), job], stdout=log, stderr=subprocess.STDOUT, env=dict(os.environ, OMP_NUM_THREADS="1"))
+        subprocess.run([sys.executable, "-u", os.path.join(HERE, "run.py"), job], stdout=log, stderr=subprocess.STDOUT, env=dict(os.environ, OMP_NUM_THREADS="1", PYTHONPATH=os.path.abspath(os.path.join(HERE, "..", "..", "..", "src"))))

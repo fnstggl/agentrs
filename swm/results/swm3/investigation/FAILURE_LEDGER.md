@@ -105,3 +105,34 @@ A trial leaked into the final training of weight-writing recipients (F14); the p
 - **Comparison of the three rules:** the old one is optimistic (it imitates what was best in the single problem). Optimism finds the plan, whose first step shows no gain on average, and is wrong as soon as the outcome is uncertain. Both rules that aim at the expected return are right in the end, but the policy never reaches the plan whose return they would have to measure.
 - **Competing explanations:** (a) the plan needs optimism to be found at all; (b) the critic is only undertrained at 60 rounds. (a) predicts that optimism first, expectation later solves both arms at the same budget; (b) predicts that this fails and more rounds of `critic` help.
 - **Running, first half passed (`noclue4` 0.706, always peeking 0.706):** `cooling` = old target at first, critic's target after 60% of the rounds, same budget (`full4`, `noclue4`). Same falsifier: `noclue` at .706 and `full` at .093.
+
+## V12. No fixed editing rule gains measurably over tuned AdamW, and none beats leaving mature recipients alone (2026-12-27, development lineages 100-102)
+
+- **Question:** is there anything an editor of researchers could learn? 72 rules (random, then refined around the best four) were searched on lineages 100 and 101 with practice-type targets, the winner was judged on unseen targets, also of lineage 102 that the search never saw. Young recipients are edited for 64 steps, mature ones for 96.
+- **Independent loss, lower is better, mean of young and mature:**
+
+| lineage | not edited | searched rule | best AdamW (3e-4) | one random rule |
+|---|---|---|---|---|
+| 100 (searched on) | 0.912 | 0.925 | 0.918 | 0.927 |
+| 101 (searched on) | 0.933 | 0.887 | 0.923 | 0.905 |
+| 102 (never searched) | 0.900 | 0.909 | 0.903 | **0.894** |
+
+- **Stated falsifier:** the searched rule beats the best AdamW by at least 0.02 on the unseen lineage. It is worse by 0.005: **fails**.
+- **What it means:** on lineage 102 mature recipients become worse under every rule (0.847 before, 0.863 to 0.884 after), and a random rule is as good as the searched one. The effects are not larger than the differences between lineages. In this form an editor has little to learn, and an ancestor comparison would mostly compare noise.
+- **Not shown:** that adaptive editing has no value. The search saw 72 rules and two lineages, 2 to 3 recipients per kind.
+- **What would have to change before lineages are worth their cost:** a longer or more demanding improvement task in which tuned editing gains at least 0.02 over unedited recipients on unseen lineages, more recipients per kind, and practice targets that vary more.
+
+## V10, third continuation. The binding limit was the critic's training, not the assignment of credit (2026-12-27, seed 0)
+
+- **Result:** `cooling` (optimism first, expectation later) reaches 0.706 without the sign and 0.708 with it, both equal to always peeking. Explanation (a) of the previous entry predicted that it would solve both: **refuted**.
+- **Direct test of the critics** in the state in which key and lens are already right and only the reading is missing. True return of reading against what the critic says:
+
+| run | loss of the critic | true return | critic |
+|---|---|---|---|
+| `full` (old rule) | Huber | -0.09 | -0.19 |
+| `full3` | squared error | -0.18 | **-0.93** |
+| `full4` | squared error | -0.16 | **-1.43** |
+
+- **So** the later rules imitated a critic that had not learned the values at all. Forced first actions show the same: whatever is done first, these policies then only peek.
+- **Mechanism (inferred from the formulas, not yet isolated by an experiment):** a wrong confident answer costs many nats. These rare returns dominate the squared error, the gradient is clipped to length one, and little of it is left for everything else. The Huber critic learns, but it underrates rare large losses: without the sign it values the gamble at -0.77 where the average is -1.15 (peeking: -0.70).
+- **Next (`full5`, `noclue5`):** the critic predicts a distribution over 31 return bins; its mean is not biased by rare losses and its gradient is bounded. **Prediction:** the critic becomes accurate in the state above, and then imitating it passes both halves of the falsifier. If the critic is accurate and `full5` still peeks, the missing part is exploration.

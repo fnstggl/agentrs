@@ -42,6 +42,11 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
     for s in V.INV_SEEDS:
         for a, v in {"full": -1.0, "random": -0.3, "nofailure": -0.4, "targetonly": -1.0, "shuffled": -0.3, "screen": -0.6}.items():
             json.dump({"arm": a, "seed": s, "trained": {k: {"log_ratio": [n(v, 64)] * 6, "counts": {"evaluated": 3000}, "problems": f"{k}{s}", "budget": 8} for k in ("newpairs", "deeper")}}, open(d / f"inventor_{a}_{s}.json", "w"))
+    for s in V.JUDGE_SEEDS:
+        e = lambda v: {c: {"gain": n(v, 48)} for c in V.FEW}
+        for a, v in {"all": -0.8, "wrong": -0.4, "summary": -0.7}.items():
+            json.dump({"arm": a, "seed": s, "key": 1000 + s, "steps": 1000, "exam": e(v)}, open(d / f"building_{a}_{s}.json", "w"))
+        json.dump({"key": 1000 + s, "arms": {a: {"exam": e(v)} for a, v in {"loo": -0.5, "fit": -0.45, "loo default": -0.4}.items()}}, open(d / f"building_conventional_{1000 + s}.json", "w"))
     for s in V.MEM_SEEDS:
         W = {"learned ahead": -2.5, "none": -0.1, "direct": -0.8, "random ahead": -0.2, "unrelated ahead": -0.2, "nearest": -1.0, "together": -1.2, "network": -0.3}
         k = lambda v: [round(v + 0.2 * r.normal(), 4) for _ in range(24)]
@@ -53,7 +58,7 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
 def runs(tmp_path):
     if os.environ.get("AGENTRS_REAL_RECORDS"):
         for f in os.listdir(V.RUNS):
-            if f.startswith(("recursion_", "researcher_", "inventor_", "remembering_")):
+            if f.startswith(("recursion_", "researcher_", "inventor_", "remembering_", "building_")):
                 shutil.copy(os.path.join(V.RUNS, f), tmp_path / f)
     else:
         invent(tmp_path)
@@ -231,3 +236,17 @@ def test_memory_claims_reject_other_problems_missing_arms_and_memories_that_do_n
     for s in V.MEM_SEEDS:                                                                    # a memory that is never used: the same results as without it; removal changes nothing
         S = change(runs, lambda d: (d["arms"].update({"learned ahead": d["arms"]["none"]}), d["without"]["0 sum2"].update(needs=d["without"]["0 sum2"]["needs_not"]), d["curve"].update({"32": d["curve"]["4"]})), f"remembering_{s}")
     assert S[k]["result"] == S["memory: each stored computation is needed"]["result"] == S["memory: experience accumulates"]["result"] == S["memory: needs selection and combination"]["result"] == "UNSUPPORTED"
+
+
+def test_judge_claims_reject_shared_examinations_other_budgets_and_a_judge_that_learned_nothing(runs):
+    k = "judging computations: learned judge beats tuned greedy search"
+    if not os.environ.get("AGENTRS_REAL_RECORDS"):
+        assert V.status(str(runs))[k]["result"] == "SUPPORTED"
+    assert change(runs, lambda d: d.update(steps=3000), "building_wrong_2")["judging computations: needs true outcomes"]["execution"] == "CONTAMINATED"
+    assert change(runs, lambda d: d.update(key=1001), "building_all_2")[k]["execution"] == "CONTAMINATED"
+    if not os.environ.get("AGENTRS_REAL_RECORDS"):
+        invent(runs)
+    for s in V.JUDGE_SEEDS:
+        c = json.load(open(runs / f"building_conventional_{1000 + s}.json"))["arms"]["loo"]["exam"]
+        S = change(runs, lambda d: d.update(exam=c, key=1000 + s), f"building_all_{s}")
+    assert S[k]["result"] == "UNSUPPORTED"

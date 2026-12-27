@@ -195,37 +195,33 @@ class World:
         self.trees[i].append(put(t, [self.trees[i][v] for v in g]))
         self.used[i].append(k)
 
-    def ahead(self, i, least=0.2, chunk=40000):
-        """Two abstractions at once: every stored computation on the inputs as an argument of every stored computation. The first one need not gain anything by itself.
-        Adds both and returns True when the pair lowers the leave-one-out error of problem i by more than ``least``. The caller refits."""
-        if self.m[i] + 2 > self.M or not self.library:
-            return False
-        n, m = self.n, self.m[i]
-        X, Z = self.Z[i, :D], self.Z[i, :, :n]
-        inner, tag = [], []
+    def inner(self, i):
+        """Every stored computation on the inputs of problem i, equal ones once: (values [N, rows], [(abstraction, arguments)])."""
+        n, X, I, tag = self.n, self.Z[i, :D], [], []
         for k, t in enumerate(self.library):
             g = places(size(t)[0], D)
-            inner.append(apply(t, [X[g[:, q]] for q in range(g.shape[1])], n))
+            I.append(apply(t, [X[g[:, q]] for q in range(g.shape[1])], n))
             tag += [(k, tuple(int(v) for v in x)) for x in g]
-        I = np.concatenate(inner)
-        _, first = np.unique(np.round(I[:, :n], 6), axis=0, return_index=True)               # equal computations once
+        I = np.concatenate(I)
+        _, first = np.unique(np.round(I[:, :n], 6), axis=0, return_index=True)
         first = first[np.abs(I[first][:, :n]).max(1) > 1e-9]
-        I, tag = I[first], [tag[f] for f in first]
-        e, h, lam, top = (self.y - self.p)[i, :n], self.h[i], self.lam[i], (least, None)
-        for k, t in enumerate(self.library):
+        return I[first], [tag[f] for f in first]
+
+    def outer(self, i, I, library=None, chunk=40000):
+        """For every row of ``I``: the best stored computation that takes it as one argument and inputs as the others. -> (gain in leave-one-out error [N], [(abstraction, slot, inputs)])"""
+        n, m, X = self.n, self.m[i], self.Z[i, :D]
+        Z, e, h, lam = self.Z[i, :, :n], (self.y - self.p)[i, :n], self.h[i], self.lam[i]
+        best, what = np.full(len(I), np.inf), [None] * len(I)
+        for k, t in enumerate(self.library if library is None else library):
             a = size(t)[0]
             rest = places(a - 1, D) if a > 1 else np.zeros((1, 0), int)
             for slot in range(a):
                 per = max(1, chunk // len(rest))
                 for s0 in range(0, len(I), per):
-                    J = I[s0:s0 + per, None, :n]
-                    args, q = [], 0
+                    J, args, q = I[s0:s0 + per, None, :n], [], 0
                     for v in range(a):
-                        if v == slot:
-                            args.append(np.broadcast_to(J, (len(J), len(rest), n)))
-                        else:
-                            args.append(np.broadcast_to(X[rest[:, q], :n][None], (len(J), len(rest), n)))
-                            q += 1
+                        args.append(np.broadcast_to(J if v == slot else X[rest[:, q], :n][None], (len(J), len(rest), n)))
+                        q += v != slot
                     c = apply(t, args, n).reshape(-1, n)
                     self.cost["candidates"] += len(c)
                     qz = c @ Z.T
@@ -235,19 +231,35 @@ class World:
                     new = e - ((c @ e) / den)[:, None] * r1
                     loo = ((new / np.maximum(1 - h - r1 ** 2 / den[:, None], 0.02)) ** 2).mean(1)
                     loo[np.abs(c).max(1) < 1e-9] = np.inf
-                    b = int(np.argmin(loo))
-                    g = float(np.log(self.loo[i]) - np.log(max(loo[b], 1e-6)))
-                    if g > top[0]:
-                        top = (g, (s0 + b // len(rest), k, slot, rest[b % len(rest)]))
-        if top[1] is None:
+                    loo = loo.reshape(len(J), len(rest))
+                    b = loo.argmin(1)
+                    v = loo[np.arange(len(J)), b]
+                    for u in np.flatnonzero(v < best[s0:s0 + per]):
+                        best[s0 + u], what[s0 + u] = v[u], (k, slot, rest[b[u]])
+        return np.log(self.loo[i]) - np.log(np.maximum(best, 1e-6)), what
+
+    def ahead(self, i, least=0.2, scout=None, keep=8):
+        """Two abstractions at once; the first one need not gain anything by itself. Adds both and returns True when the pair lowers the leave-one-out error of problem i by more
+        than ``least``. The caller refits. ``scout(world, i, values)`` -> score of every inner computation: only the ``keep`` best are then tried with every outer one."""
+        if self.m[i] + 2 > self.M or not self.library:
             return False
-        c, k, slot, rest = top[1]
+        I, tag = self.inner(i)
+        self.cost["inner"] = self.cost.get("inner", 0) + len(I)
+        if scout is not None:
+            o = np.argsort(-scout(self, i, I), kind="stable")[:keep]
+            I, tag = I[o], [tag[c] for c in o]
+        g, what = self.outer(i, I)
+        c = int(np.argmax(g))
+        if not g[c] > least:
+            return False
+        k, slot, rest = what[c]
+        m = self.m[i]
         self.Z[i, m] = I[c]
         self.note(i, *tag[c])
-        g = [int(v) for v in rest]
-        g.insert(slot, int(m))
-        self.Z[i, m + 1] = apply(self.library[k], [self.Z[i, v] for v in g], n)
-        self.note(i, k, g)
+        a = [int(v) for v in rest]
+        a.insert(slot, int(m))
+        self.Z[i, m + 1] = apply(self.library[k], [self.Z[i, v] for v in a], self.n)
+        self.note(i, k, a)
         self.m[i] += 2
         return True
 
@@ -288,14 +300,14 @@ def grow(w, chooser, turns=6):
     return np.array(out)
 
 
-def grow_ahead(w, chooser, turns=6, least=0.2):
+def grow_ahead(w, chooser, turns=6, least=0.2, scout=None, keep=8):
     """Like ``grow``; a problem that would stop first looks for a pair of stored computations of which only the second is useful by itself."""
     out = [w.loss()]
     for _ in range(turns):
         P, C = w.candidates()
         c = chooser(w, P, C) if len(P) else np.full(w.B, -1)
         for i in range(w.B):
-            if c[i] < 0 and not w.stopped[i] and w.ahead(i, least):
+            if c[i] < 0 and not w.stopped[i] and w.ahead(i, least, scout, keep):
                 c[i] = -2
         two = c == -2
         keep = w.stopped.copy()

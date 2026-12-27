@@ -51,3 +51,13 @@ def test_branches_are_the_returns_of_single_rollouts_and_leave_the_state_alone()
         c.step(np.full(8, a))
         D.finish(net, c, 20)
         assert np.allclose(R[:, a], -c.loss(net), atol=1e-5)
+
+
+def test_a_number_on_the_grid_keeps_its_mean():
+    import torch
+
+    from swm2.investigation import decide as D
+    g = torch.linspace(-7, 0.5, 31)
+    x = torch.tensor([[-6.9, -1.148, 0.0], [-0.09, -0.706, 0.49]])
+    w = D.two_hot(x, g)
+    assert torch.allclose(w.sum(-1), torch.ones(2, 3)) and torch.allclose((w * g).sum(-1), x, atol=1e-5) and (w > 0).sum(-1).max() <= 2
