@@ -298,6 +298,9 @@ def improve(target, imp, budget, name, replicate=0, archive=None, start=None, sh
             break
         c["d"].append(d)
         m, se, n = stats(c)
+        if target.same_means_same and not d.any():                                           # it did everything as before: no other improver, no further measurement
+            learn(c, 0)
+            continue
         ok = n >= MIN_N and call(imp.roles["accept"], m, se, float(n), float(G.size(c["p"]) - G.size(P[c["slot"]]))) > 0
         if trace:
             log.append({"slot": c["slot"], "program": G.show(c["p"]), "move": c["move"], "n": n, "mean": round(m, 4), "se": round(se, 4), "accepted": bool(ok), "left": B.left})
@@ -367,6 +370,7 @@ def propose(prop, mv, p, known, slot, r):
 class Research(T.Target):
     """An improver as a target: its six programs are the slots; its score on a measurement is what it makes of practice learners with a small budget, on worlds the search did not see."""
     name = "research"
+    same_means_same = True
     slots = {k: (v[0], v[1], False) for k, v in ROLES.items()}
     start = I0
 
@@ -417,11 +421,24 @@ def practise(imp, lives, budget, tag, targets=T.PRACTICE, archive=None):
     return imp, arch[-40:]
 
 
-def next_improver(imp, budget, inner, name, archive=None, practice=None):
-    """I_g works on I_g: returns the edited improver, what was kept and all inner evaluations spent."""
+def next_improver(imp, budget, inner, name, archive=None, practice=None, test=0):
+    """I_g works on I_g: returns the edited improver, what was kept and all inner evaluations spent.
+    test: so many new problems decide, outside the reach of the edited programs, whether the edited improver takes over (its gain over its parent larger than the standard error); otherwise the parent's programs stay."""
     tg = Research(inner, imp.table, start=imp.roles, archive=archive, **({"targets": practice} if practice else {}))
     z = improve(tg, imp, budget, name, start=imp.roles, trace=True)
-    return Improver(z["programs"], imp.table), {"kept": [dict(k, program=G.show(k["program"]), before=G.show(k["before"])) for k in z["kept"]], "log": z["log"], "outer": z["spent"], "inner": tg.spent, "roles": {k: G.show(v) for k, v in z["programs"].items()}}
+    new, info = z["programs"], {"kept": [dict(k, program=G.show(k["program"]), before=G.show(k["before"])) for k in z["kept"]], "log": z["log"], "outer": z["spent"], "inner": tg.spent, "roles": {k: G.show(v) for k, v in z["programs"].items()}}
+    if test:
+        gain = 0.0
+        if z["kept"]:
+            from . import repair
+            r = repair.exam({"old": (imp.roles, imp.table, archive), "new": (new, imp.table, archive)}, repair.BASES[:3], test // 3, inner, 700000 + stable_seed("independent", name) % 100000, tag=("independent", name), purpose="practice end")["rows"]
+            d = np.array([x["arms"]["new"]["gain"] - x["arms"]["old"]["gain"] for x in r])
+            gain, se = float(d.mean()), float(d.std(ddof=1) / np.sqrt(len(d)))
+            info.update({"independent test": {"gain": gain, "se": se, "problems": len(d), "taken": gain > se}})
+            if gain <= se:
+                new = imp.roles
+        info["test evaluations"] = 2 * test * inner if z["kept"] else 0
+    return Improver(new, imp.table), info
 
 
 # ---- jobs ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -437,7 +454,7 @@ def load(tag):
     return Improver(st["roles"], st["table"]), st["archive"]
 
 
-def generation(tag, parent, seed=0, outer=40, inner=40, lives=2, budget=100, practice=None, without=None, **how):
+def generation(tag, parent, seed=0, outer=40, inner=40, lives=2, budget=100, practice=None, without=None, test=0, **how):
     """One step of the loop: ordinary practice (table and archive), then work on its own six programs. outer=0: practice only (a trained improver whose structure stays fixed).
     practice="damaged": ``lives`` damaged learners instead of the four healthy ones, and what changes are worth is learned as well (``repair``). without: this program of the beginning is replaced by a constant."""
     imp, arch = load(parent)
@@ -451,7 +468,7 @@ def generation(tag, parent, seed=0, outer=40, inner=40, lives=2, budget=100, pra
         imp, arch = practise(imp, lives, budget, (tag, seed), archive=arch)
         info = {"practice evaluations": lives * budget * len(T.PRACTICE)}
     if outer:
-        imp, more = next_improver(imp, outer, inner, ("next", tag, seed), arch, practice)
+        imp, more = next_improver(imp, outer, inner, ("next", tag, seed), arch, practice, test)
         info.update(more)
     info["roles"] = {k: G.show(v) for k, v in imp.roles.items()}
     save(tag, imp, arch, info)

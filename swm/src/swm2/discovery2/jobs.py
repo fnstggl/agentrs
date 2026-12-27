@@ -617,7 +617,7 @@ def e9b(add):
 
 def e9c(add):
     """Improvers that practise on damaged learners, where there is something to win, and learn what a change is worth. prac: ordinary learning, fixed structure; self: the same loop with work on the improver's own programs;
-    prac practises with the evaluations self spends on itself."""
+    prac practises with the evaluations self spends on itself (24 measurements of 10 problems and an independent test of 30 problems, 40 evaluations each: 12000 = 300 problems)."""
     g = ("g_train.pkl", "g_fresh.pkl", "g_dev.pkl")
     m = IMP + ("repair",)
 
@@ -627,9 +627,9 @@ def e9c(add):
     for s in (0, 1, 2):
         for k in (1, 2, 3):
             make(f"prac{k}", "I0" if k == 1 else f"E9.prac{k - 1}.s{s}", 6 + k, s, outer=0, lives=360)
-            make(f"self{k}", "I0" if k == 1 else f"E9.self{k - 1}.s{s}", 6 + k, s, outer=30, lives=60)
+            make(f"self{k}", "I0" if k == 1 else f"E9.self{k - 1}.s{s}", 6 + k, s, outer=24, test=30, lives=60)
         for k in (1, 2, 3):                                                                  # the same two lines from a beginning that learns what changes are worth but does not use it: can the improver find that out about itself?
-            for line, kw in (("raw_prac", dict(outer=0, lives=360)), ("raw_self", dict(outer=30, lives=60))):
+            for line, kw in (("raw_prac", dict(outer=0, lives=360)), ("raw_self", dict(outer=24, test=30, lives=60))):
                 make(f"{line}{k}", "I0" if k == 1 else f"E9.{line}{k - 1}.s{s}", 6 + k, s, **kw, **(dict(without="screen") if k == 1 else {}))
         make("n15", "I0", 7, s, outer=0, lives=15)
         make("n60", "I0", 7, s, outer=0, lives=60)

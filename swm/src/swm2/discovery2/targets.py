@@ -99,6 +99,7 @@ def linear(A, b):
 class Target:
     name, slots, start = "", {}, {}                                                          # slots: name -> (number of inputs, names of the inputs, may it use memory)
     cost = 1.0                                                                              # relative price of one evaluation of UNIT worlds
+    same_means_same = False                                                                 # improvers: an edit without any difference on one measurement is no edit
 
     def score(self, P, b, purpose="search"):
         raise NotImplementedError

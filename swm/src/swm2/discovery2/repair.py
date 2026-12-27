@@ -130,7 +130,7 @@ def forecast(rows, train=0.6, seed=0):
     return out
 
 
-def exam(improvers, bases=("fast", "ridge", "tracer"), problems=12, budget=40, first=500000, n=4, tag="exam", undamaged=False):
+def exam(improvers, bases=("fast", "ridge", "tracer"), problems=12, budget=40, first=500000, n=4, tag="exam", undamaged=False, purpose="final"):
     """Every improver on the same problems with the same evaluations; what each made is measured on worlds no search saw. improvers: {name: tag or (roles, table, archive)}."""
     imps = {k: I.load(v) if isinstance(v, str) else (I.Improver(v[0], v[1]), v[2]) for k, v in improvers.items()}
     rows = []
@@ -140,7 +140,7 @@ def exam(improvers, bases=("fast", "ridge", "tracer"), problems=12, budget=40, f
             e = {}
             for k, (imp, arch) in imps.items():
                 z = I.improve(t, imp, budget, (tag, b, q), archive=arch)
-                e[k] = {"gain": I.worth(t.name, z["programs"], (tag, b, q), n, "final"), "tried": z["tried"], "kept": len(z["kept"]), "programs": {s: G.show(p) for s, p in z["programs"].items()}}
+                e[k] = {"gain": I.worth(t.name, z["programs"], (tag, b, q), n, purpose), "tried": z["tried"], "kept": len(z["kept"]), "programs": {s: G.show(p) for s, p in z["programs"].items()}}
             rows.append({"base": b, "problem": q, "lost": getattr(t, "lost", 0.0), "arms": e})
     return {"rows": rows, "budget": budget, "undamaged": undamaged}
 
