@@ -2,6 +2,8 @@ import os
 import sys
 
 import numpy as np
+import pytest
+import torch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "experiments", "swm3", "fleet"))
 import size as Z  # noqa: E402
@@ -43,15 +45,71 @@ def test_identical_arms_tie_failed_seeds_count_and_the_largest_may_still_improve
     assert Z.cross(base - bad, .9833)[1] < Z.cross(base - bad)[1]
 
 
+def record(planned=256):
+    P = torch.randn(32, 7)
+    rows = [[True, l, s] for l in Z.RATES for s in range(16)]
+    curve = {str(a): {"last": {"near": [[.8 + .001 * i + 1 / a] * 4 for i in range(32)]}} for a in (planned // 2, planned)}
+    j = dict(rows=rows, planned=planned, guard=[.3, .1], form="function", weights={"step": planned, "rows": [Z.mark(x) for x in P]}, curve=curve)
+    return j, {"a": planned, "P": P}
+
+
+def turned(j, d, o):
+    c = {a: {"last": {"near": [x["last"]["near"][i] for i in o]}} for a, x in j["curve"].items()}
+    return dict(j, rows=[j["rows"][i] for i in o], curve=c, weights=dict(j["weights"], rows=[j["weights"]["rows"][i] for i in o])), dict(d, P=d["P"][o])
+
+
+def test_a_record_must_have_both_step_sizes_all_seeds_and_its_own_weights():
+    """The three breaks of R000021/F62, and a reordering of everything together, which must change nothing."""
+    j, d = record()
+    lr, at, near = Z.checked(j, d, 256)
+    good = [Z.mark(d["P"][i]) for i in at[lr]]
+    j2, d2 = turned(j, d, list(np.random.default_rng(0).permutation(32)))
+    lr2, at2, near2 = Z.checked(j2, d2, 256)
+    assert lr2 == lr == 3e-3 and [Z.mark(d2["P"][i]) for i in at2[lr2]] == good and [near2[128][i] for i in at2[lr]] == [near[128][i] for i in at[lr]]
+    swapped = d["P"].clone()
+    swapped[[20, 21]] = d["P"][[21, 20]]
+    twice = turned(j, d, [*range(31), 30])
+    for a, b in ((turned(j, d, list(range(16)))), twice, (j, dict(d, P=swapped)), (j, dict(d, a=128)), (dict(j, form="terms"), d)):
+        with pytest.raises(SystemExit):
+            Z.checked(a, b, 256)
+
+
+def marks(gain, r, offset=0.0, late=0.0):
+    base = np.random.default_rng(1).normal(.81, .004, 16)
+    good, bad = base - gain - offset + r.normal(0, .0005, 16), base + .01
+    at = lambda v: dict(young=(v + .01).tolist(), mature=(v - .01).tolist(), networks=v.tolist())
+    return dict(rows=[[l, s] for l in Z.RATES for s in range(300, 316)], marks={"384": at(np.concatenate([bad, good])), "512": at(np.concatenate([bad - .02, good - late]))})
+
+
 def test_improvers_are_paired_by_seed_and_judged_after_the_step_they_were_picked_at():
     r = np.random.default_rng(1)
-    base = r.normal(.81, .004, 16)
-
-    def rec(gain, late=0.0):
-        good, bad = base - gain + r.normal(0, .0005, 16), base + .01
-        at = lambda v: dict(young=(v + .01).tolist(), mature=(v - .01).tolist(), networks=v.tolist())
-        return dict(rows=[[l, s] for l in (3e-3, 1e-2) for s in range(300, 316)], marks={"384": at(np.concatenate([bad, good])), "512": at(np.concatenate([bad - .02, good - late]))})
-    x = Z.improvers({16: rec(-.004), 48: rec(0), 128: rec(0), 256: rec(.001)})
+    x = Z.improvers({16: marks(-.004, r), 48: marks(0, r), 128: marks(0, r), 256: marks(.001, r)})
     assert x["step size"] == dict.fromkeys((16, 48, 128, 256), 1e-2)                         # what happens at step 512 does not pick
     assert x["as improver"]["width 48"] == "ADEQUATE" and x["as trainer"]["better"] == [256] and x["as improver"]["gain over width 48"][16][2] < 0
-    assert Z.improvers({16: rec(0), 48: rec(0), 128: rec(0), 256: rec(.004)})["as trainer"]["width 48"] == "NOT ADEQUATE"
+    assert Z.improvers({16: marks(0, r), 48: marks(0, r), 128: marks(0, r), 256: marks(.004, r)})["as trainer"]["width 48"] == "NOT ADEQUATE"
+    bad = marks(0, r)
+    bad["rows"][3] = bad["rows"][4]
+    with pytest.raises(SystemExit):
+        Z.picked({48: bad})
+
+
+def test_luck_on_the_bench_that_picks_does_not_reach_the_second_one():
+    r = np.random.default_rng(2)
+    lucky = Z.improvers({16: marks(0, r), 48: marks(0, r), 128: marks(0, r), 256: marks(0, r, offset=.004)})
+    assert lucky["as improver"]["better"] == [256] and lucky["as improver"]["width 48"] == "NOT ADEQUATE"
+    same = .81 + r.normal(0, .004, (16, 1)) + r.normal(0, .004, (1, 16))
+    f = lambda g=0.0: {k: same - g for k in ("as improver", "as trainer")}
+    x = Z.again({16: f(), 48: f(), 128: f(), 256: f()})
+    assert x["as improver"]["gain over width 48"][256] == [0, 0, 0] and x["width 48 in general"] == "ADEQUATE" and x["as improver"]["better"] == []
+    y = Z.again({16: f(), 48: f(), 128: f(), 256: dict(f(), **{"as trainer": same - .004})})
+    assert y["as improver"]["width 48"] == "ADEQUATE" and y["width 48 in general"] == "NOT ADEQUATE"
+
+
+def test_the_two_benches_share_no_recipient():
+    a, b = torch.randn(3, 4, 5), torch.randn(3, 4, 5)
+    assert len(Z.apart(a, b)) == 12
+    c = b.clone()
+    c[2, 1] = a[0, 3]
+    for bad in (c, a, torch.cat([b[:2], b[:1]])):
+        with pytest.raises(SystemExit):
+            Z.apart(a, bad)
