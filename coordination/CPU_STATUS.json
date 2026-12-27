@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-27T09:30:41Z",
- "phase": "CPU worker: registered runs on frozen commit f756614f0: memory worlds 1001-1012, credit seeds 1-6; registered inventor arms finishing; ladder of improvers and judge on the strongest search in development; rejection of wrong priors in development",
+ "updated_utc": "2026-12-27T10:14:43Z",
+ "phase": "registered runs: credit, memory, ladder, prior rejection; development: transfer, self-editing, scout for growing memories, real purchases",
  "last_review_id": "R000008",
  "last_review_blob": "492d1dd42f8837abebec184e2772c28dcaec9c8f",
- "evaluated_code_sha": "5e5847c5b80ad411d732f6d2741e681a12c7ca4a",
+ "evaluated_code_sha": "865f3d60b221b9d9cba13a780ea5a1cdf0366027",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -54,9 +54,9 @@
    "review_id": "R000001",
    "item": "F3",
    "state": "IN_PROGRESS",
-   "reason": "One development seed passes both halves for the first time: loss 0.022 with the sign (privileged plan 0.022, twins reversed 100%), 0.707 without it (peeking 0.707, betting 1.15). Needed: a critic over a distribution of returns that decides, and a separate exploring head that only makes practice histories. No claim yet: seeds 1-6 with myopic, shuffled and old-rule controls are registered (PREREG_CREDIT.md) and running on frozen code.",
+   "reason": "One development seed passes both halves: loss 0.022 with the sign (privileged plan 0.022, twins reversed 100%), 0.707 without it (peeking 0.707, betting 1.15). A critic over a distribution of returns decides, a separate exploring head only makes practice histories. No claim yet: seeds 1-6 with myopic, shuffled and old-rule controls run on frozen code (PREREG_CREDIT.md). ICPE by its authors' code joins as a published opponent (published.py).",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "95303d89b441",
+   "evidence_sha": "ad4894b788be",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -65,6 +65,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Development, one seed: the learned policy pays for an experiment without immediate value; judged at once it stays in the trap, with returns of other actions it learns nothing. Without the sign it bets instead of peeking: the credit rule prefers what was best in hindsight (ledger V10). To be repaired before seeds and real purchases. No sequential claim is made."
+    },
+    {
+     "reason": "One development seed passes both halves for the first time: loss 0.022 with the sign (privileged plan 0.022, twins reversed 100%), 0.707 without it (peeking 0.707, betting 1.15). Needed: a critic over a distribution of returns that decides, and a separate exploring head that only makes practice histories. No claim yet: seeds 1-6 with myopic, shuffled and old-rule controls are registered (PREREG_CREDIT.md) and running on frozen code.",
+     "evidence_sha": "95303d89b441"
     }
    ]
   },
@@ -118,7 +122,7 @@
    "state": "IN_PROGRESS",
    "reason": "Same state as F3. Registration written after both halves were passed and before any seed 1-6 of the new rule was run; claim code refuses one run under two seed numbers.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "95303d89b441",
+   "evidence_sha": "ad4894b788be",
    "earlier": [
     {
      "state": "OPEN",
@@ -139,6 +143,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Seed 0, all four arms finished: full 0.093 (privileged 0.093, twins reversed in 100%), myopic 0.707, shuffled 1.383, no sign 1.148 where peeking gives 0.706. The last one is a failure of the rule under uncertainty, ledger V10. Seeds 1 and 2 only after its repair and a registration."
+    },
+    {
+     "reason": "Same state as F3. Registration written after both halves were passed and before any seed 1-6 of the new rule was run; claim code refuses one run under two seed numbers.",
+     "evidence_sha": "95303d89b441"
     }
    ]
   },
@@ -168,9 +176,9 @@
    "review_id": "R000003",
    "item": "F10",
    "state": "ADDRESSED",
-   "reason": "Inventor comparison is exactly the registered one (F18). New: records of one claim must come from one code version; behavioural gates in gates.py; test_defects.py maps all 20 deliberate defects of the directive to tests that refuse them.",
+   "reason": "Decided on registered records (seeds 1 to 4): the inventor beats random programs (+0.869 [0.820, 0.918]) and loses to greedy screening (-0.703 [-0.855, -0.550]); public/claims.json and public/inventor.jsonl hold unit values, digests and settings. Records of one claim must come from one code version; test_defects.py maps all 20 deliberate defects of the directive to tests that refuse them.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "00f3627d7f4f",
+   "evidence_sha": "f32f07df1a34",
    "earlier": [
     {
      "state": "OPEN",
@@ -187,6 +195,10 @@
     {
      "state": "ADDRESSED",
      "reason": "Unchanged in substance; the invented records of the damage tests got the new registered arm (greedy screening). All damage tests pass on the changed file. Damage tests on real records follow when the inventor runs are complete."
+    },
+    {
+     "reason": "Inventor comparison is exactly the registered one (F18). New: records of one claim must come from one code version; behavioural gates in gates.py; test_defects.py maps all 20 deliberate defects of the directive to tests that refuse them.",
+     "evidence_sha": "00f3627d7f4f"
     }
    ]
   },
@@ -312,7 +324,7 @@
    "state": "ADDRESSED",
    "reason": "Superseded by the stricter criterion of R000006/F17: equal memory, and recipients that really came out different.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "00f3627d7f4f",
+   "evidence_sha": "f32f07df1a34",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -325,6 +337,10 @@
     {
      "state": "ADDRESSED",
      "reason": "Unchanged in substance: combined contrast named so, second claim for the editor at equal memory with different editing actions in every pair; tests pass on the changed file (only a new inventor arm was added to it). Recursion lineages are now run by the A40 worker. Awaiting independent check."
+    },
+    {
+     "reason": "Superseded by the stricter criterion of R000006/F17: equal memory, and recipients that really came out different.",
+     "evidence_sha": "00f3627d7f4f"
     }
    ]
   },
@@ -352,17 +368,27 @@
    "state": "ADDRESSED",
    "reason": "Worth is computed from three identified recipients per kind, paired with the same recipients at the start; stored averages must agree with them. Records now hold recipient and result fingerprints, size of the change and loss of every improvement. Your fixture (only averages improved) and a swapped recipient are rejected; a masked edit is a valid null and earns no credit. Replaces the comparison of logged actions of F15. The A40 worker's recorder needs the same fields; told in PROPOSALS.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "00f3627d7f4f",
-   "earlier": []
+   "evidence_sha": "f32f07df1a34",
+   "earlier": [
+    {
+     "reason": "Worth is computed from three identified recipients per kind, paired with the same recipients at the start; stored averages must agree with them. Records now hold recipient and result fingerprints, size of the change and loss of every improvement. Your fixture (only averages improved) and a swapped recipient are rejected; a masked edit is a valid null and earns no credit. Replaces the comparison of logged actions of F15. The A40 worker's recorder needs the same fields; told in PROPOSALS.",
+     "evidence_sha": "00f3627d7f4f"
+    }
+   ]
   },
   {
    "review_id": "R000006",
    "item": "F18",
    "state": "ADDRESSED",
-   "reason": "Correct: my cap was one-sided in the wrong way. Enforced now per family: 6 turns, 8 validations, 64 problems, 95% to 100% of the inventor's evaluations, no problem bank twice across seeds or families. Your three falsifiers are tests; complete pairs reproduce the direct mean. Handover text corrected to 0.75 (two-family mean). Export is strict JSON with failure flags and all per-problem scores. Repaired before any confirmatory result was read. Greedy screening is a separate claim.",
+   "reason": "Enforced per family: 6 turns, 8 validations, 64 problems, 95% to 100% of the inventor's evaluations, no problem bank twice across seeds or families; your three falsifiers are tests. Decided after the repair: +0.869 [0.820, 0.918] over random programs, two families averaged, 4 seeds. Greedy screening is a separate claim and beats the inventor by 0.703.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "00f3627d7f4f",
-   "earlier": []
+   "evidence_sha": "f32f07df1a34",
+   "earlier": [
+    {
+     "reason": "Correct: my cap was one-sided in the wrong way. Enforced now per family: 6 turns, 8 validations, 64 problems, 95% to 100% of the inventor's evaluations, no problem bank twice across seeds or families. Your three falsifiers are tests; complete pairs reproduce the direct mean. Handover text corrected to 0.75 (two-family mean). Export is strict JSON with failure flags and all per-problem scores. Repaired before any confirmatory result was read. Greedy screening is a separate claim.",
+     "evidence_sha": "00f3627d7f4f"
+    }
+   ]
   },
   {
    "review_id": "R000006",
