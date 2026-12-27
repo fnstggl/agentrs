@@ -275,6 +275,23 @@ def run(seed=0, worlds=250, steps=1500, short=150, count=192, lr=1e-3, key=None)
         print(a, brief(e), flush=True)
 
 
+def careful(seed=0, worlds=250, steps=1500, short=150, count=192, lr=1e-3, bar=0.4):
+    """Is first practice elsewhere more than the repair of a badly chosen default? (architecture challenger, V7; after the fact, descriptive.) The untrained judge of ``run`` accepts every
+    promised gain above 0.02, while the best fixed threshold on training tables is 0.4. Here every judge starts at 0.4; same banks, same updates, same examination problems as ``run``."""
+    t0, train, held, key, out = time.time(), E.Bank("train"), E.Bank("held"), 2000 + seed, {}
+    B = banks(seed, worlds, train)
+    for first in ("none", "others", "misled"):
+        torch.manual_seed(seed)
+        net = U.Judge(bar=bar)
+        if first != "none":
+            U.learn_bank(net, B["others"], steps, lr=lr, seed=("first", seed), wrong=first == "misled")
+        out[f"{first} 0"] = examine(net, held, key, count)
+        U.learn_bank(net, B["tables"], short, lr=lr, seed=("then", seed))
+        out[f"{first} {short}"] = examine(net, held, key, count)
+        print("careful", seed, first, {k: brief(v) for k, v in out.items() if k.startswith(first)}, round(time.time() - t0), "s", flush=True)
+    M.save(f"crossing_careful_{seed}", {"seed": seed, "key": key, "bar": bar, "exam": out, "wall_s": round(time.time() - t0)})
+
+
 def transplants(seed=0, count=192):
     """Which of the two abilities is worth something? Ranking by the untrained judge or by exact leave-one-out error, stopping as the judge of tables does, and the other way round: the
     baselines that the transplants of ``run`` lacked (independent review of 2026-12-27). Same problems as ``run``, networks loaded from there. Descriptive."""

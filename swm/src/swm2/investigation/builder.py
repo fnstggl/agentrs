@@ -417,12 +417,12 @@ def describe(w, P, C, o):
 
 class Judge(nn.Module):
     """score = b * (leave-one-out gain) + what experience adds. The last layers start at zero: untrained it IS the conventional greedy method, threshold included.
-    ``see``: "all"; "summary" (no rows); "rows" (no name of the operation)."""
+    ``see``: "all"; "summary" (no rows); "rows" (no name of the operation). ``bar``: the gain below which the untrained judge stops."""
 
-    def __init__(self, d=32, wide=64, see="all"):
+    def __init__(self, d=32, wide=64, see="all", bar=0.02):
         super().__init__()
-        self.cfg = dict(d=d, wide=wide, see=see)
-        self.see = see
+        self.cfg = dict(d=d, wide=wide, see=see, bar=bar)
+        self.see, self.bar = see, bar
         self.row = nn.Sequential(nn.Linear(6, d), nn.GELU(), nn.Linear(d, d), nn.GELU())
         self.mix = nn.Sequential(nn.Linear(2 * d + NG, wide), nn.GELU())
         self.cmp = nn.Sequential(nn.Linear(2 * wide, wide), nn.GELU(), nn.Linear(wide, wide), nn.GELU())
@@ -443,7 +443,7 @@ class Judge(nn.Module):
         ctx = x.new_zeros(B, x.shape[1]).index_add(0, b, a * x) / (x.new_zeros(B, 1).index_add(0, b, a) + 1e-9)
         o = self.out(self.cmp(torch.cat([x, ctx[b]], 1)))
         k = self.beta.exp()
-        return k * loo + o[:, 0], loo + o[:, 1], k * 0.02 + self.stop(ctx)[:, 0]
+        return k * loo + o[:, 0], loo + o[:, 1], k * self.bar + self.stop(ctx)[:, 0]
 
 
 def judged(net, sample=None):

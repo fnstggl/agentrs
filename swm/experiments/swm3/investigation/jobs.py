@@ -95,6 +95,7 @@ for seed in range(7):
     J[f"forming.adequacy.{seed}"] = (FO.adequacy, dict(seed=seed))
     J["selfset.onestep.0"], J["selfset.averaging.0"] = (SS.onestep, {}), (SS.averaging, {})
     J[f"crossing.transplants.{seed}"] = (CR.transplants, dict(seed=seed))
+    J[f"crossing.careful.{seed}"] = (CR.careful, dict(seed=seed))
 for seed in (*range(4), *range(1001, 1007)):                                                 # PREREG_FORMS.md: 1001 to 1006
     J[f"forming.pool.{seed}"], J[f"forming.poolflat.{seed}"] = (FO.pool, dict(seed=seed)), (FO.pool, dict(seed=seed, flat=True))
     J[f"forming.replay.{seed}"], J[f"forming.replayflat.{seed}"] = (FO.replay, dict(seed=seed)), (FO.replay, dict(seed=seed, flat=True))
@@ -103,6 +104,8 @@ for seed in (*range(4), *range(2001, 2025)):                                    
     J[f"procedures.recount.outcomes.{seed}"] = (PR.recount, dict(record="outcomes", seed=seed))
 for seed in range(1001, 1009):
     J[f"procedures.recount.{seed}"] = (PR.recount, dict(record="procedures", seed=seed))
+for seed in (*range(1001, 1009), *range(2001, 2025)):
+    J[f"procedures.switch.{seed}"] = (PR.switch, dict(seed=seed))
 for core in ("gated", "hrm", "flat", "untied"):
     for lr in (3e-4, 1e-3, 3e-3):
         for seed in range(3):

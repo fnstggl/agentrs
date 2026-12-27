@@ -122,6 +122,16 @@ def outcomes(seed, gens=3, copies=6):
     M.save(f"outcomes_{seed}", out)
 
 
+def switch(seed):
+    """Is a lineage of self-edits worth more than its one lucky switch? The ancestor with ``support`` 1 (a discovery is stored after one task instead of two) and nothing else changed, in the same
+    examination as the lineage of this seed. After the fact (V27): the switch was found by reading the lineages, so this is a control for their gain and no result of a learner."""
+    away = seed < 2000
+    out = examine({**P.START, "support": 1}, seed, E.Bank("held" if seed > 1000 else "train") if away else None, away=away)
+    if seed < 1000 or away:                                                                  # the family of seeds above 2000 is not complete yet: nothing of it is shown
+        print("switch", seed, {c: round(float(np.mean(v["gain"])), 3) for c, v in out.items()}, flush=True)
+    M.save(f"switch_{seed}", {"seed": seed, "exam": out})
+
+
 def recount(record, seed, kinds=("recursive", "frozen", "drift", "learned")):
     """Scores and candidates in a record are the producer's own statement (R000015/F46). Here one generation per lineage, chosen by a fixed draw, is lived through once more from the stored
     procedures alone: every score and the sum of candidates must come out again."""
