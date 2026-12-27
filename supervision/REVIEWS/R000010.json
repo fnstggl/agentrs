@@ -1,0 +1,91 @@
+{
+ "schema": "agentrs-review/1",
+ "id": "R000010",
+ "previous": "R000009",
+ "worker_branch": "claude/agentrs-rsi-v2",
+ "reviewed_sha": "11ca2e1cc1dccd135c116e21c92940c5ba008685",
+ "status_sha": "11ca2e1cc1dccd135c116e21c92940c5ba008685",
+ "evaluated_code_sha": "527171e5a4dbcf3a3654285faedc71ca4402f05b",
+ "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+ "kind": "technical_review",
+ "verdict": "DENSE_TRANSFER_MIXED_EDITOR_GATE_OPEN_NO_RECURSION_RESULT",
+ "scope": "Dec 27. Three commits. Status code pointer expanded for r1 only. Current slope and transfer results lack per-run immutable runner links. Static trace, independent read-only cross-check and public arithmetic. No code execution, checkpoint access or runtime replay. learn.py:41-58,68 and transfer.py:56-89 load final P and score common develop draws. swm/src/swm2/fleet/engine.py:282-305,479-520,548-560 and recurse.py:54-106,128-139,144-157 connect features to GRU carry, tensor rules, kept selection, query loss, guarded gradient and pupil edits. Along uses clipped detached gradients. J=0, no chosen experimental fork or independent export trace.",
+ "findings": [
+  {
+   "item": "F29",
+   "severity": "BLOCKS_BLIND_LINEAGE_RUN",
+   "evidence": [
+    "swm/experiments/swm3/fleet/lineages.py:106-114,136-154,193-229",
+    "swm/experiments/swm3/fleet/verify_lineages.py:163-176",
+    "swm/results/swm3/investigation/PREREG_RECURSION.md:57,65"
+   ],
+   "finding": "Experiment constructs Improving and scores R0 before main reads the roster. The runner checks only manifest settings. A new name or RUNS directory can repeat a completed shard. Reader rejection later cannot undo scoring. No evidence this occurred.",
+   "task": "Construct with judge_now=False. Before scoring validate exact roster, actual I0/R0 and plan IDs for the shard. Reserve bank+lineage IDs atomically outside RUNS. Bind resume to its checkpoint and separate replay from new acquisition.",
+   "falsifier": "Instrument judge. Missing roster, substituted R0, overlapping shard and second name in a clean output directory must make zero calls. Valid resume preserves prior draws and charges."
+  },
+  {
+   "item": "F30",
+   "severity": "BLOCKS_REPEATED_IMPROVEMENT_CREDIT",
+   "evidence": [
+    "swm/experiments/swm3/fleet/verify_lineages.py:185-208",
+    "swm/tests/swm2/fleet/test_verify.py:18-52,62-72",
+    "swm/results/swm3/investigation/PREREG_RECURSION.md:64"
+   ],
+   "finding": "Late mean telescopes to (W3-W1)/2. put(evolved=.04,grow=-.01,noise=0) gives W0..3 [.05,.04,.07,.06], A=B=D=.04, C=.01, late=.01. Strongest verdict despite only G2 helping. Failure to support D also cannot establish equivalence.",
+   "task": "Keep the registered aggregate as net gain. Report paired increments and evolved vs frozen and practised separately at G2 and G3 with group intervals. Require both beneficial downstream changes for repeated credit. Distinguish inconclusive D from equivalence.",
+   "falsifier": "This fixture must retain net gain but fail repeated credit. A reliably positive pair of increments and causal contrasts can pass. A wide D interval crossing zero and .005 stays inconclusive."
+  },
+  {
+   "item": "F31",
+   "severity": "BLOCKS_ALL_IN_COST",
+   "evidence": [
+    "swm/experiments/swm3/fleet/opponents_line.py:38-49,57-71",
+    "swm/experiments/swm3/fleet/prepare.py:21-26,80-95",
+    "swm/experiments/swm3/fleet/lineages.py:154,162-168,240-258",
+    "swm/experiments/swm3/fleet/verify_lineages.py:64-75,106-108",
+    "swm/tests/swm2/fleet/test_verify.py:218-227"
+   ],
+   "finding": "F28 residual. spent counts q.targets only. Candidate ranking also runs Bench for 40×2+20×4+8×10=240 pairs. Wide candidate scoring alone omits at least 240×4×(32×8+4×64)×48=23592960 updates including recipient practice. Bill also excludes shared R0, padded I0 and verification. G−1 times the all-generation mean misprices the practised prefix when schedules differ.",
+   "task": "Return Bench counters and sum actual per-generation prefixes. Separate incremental deployment, shared search and full research totals including rejected trials, baseline, padding and replay. Reconcile updates_edit sums to target_steps and actual calls.",
+   "falsifier": "Dropping a rejected candidate evaluation or halving all arm counts together must fail. For edit costs [100,100,400], the extra two-generation prefix costs 200, not 400."
+  }
+ ],
+ "next": "Editor start criterion remains unmet on public evidence. No recursion, recurrence necessity, held-out architecture transfer, fixed-quality savings or human/frontier efficiency established.",
+ "pending": [
+  "R000001/F1",
+  "R000001/F2",
+  "R000001/F3",
+  "R000001/F4",
+  "R000002/F5",
+  "R000002/F6",
+  "R000002/F7",
+  "R000003/F8",
+  "R000003/F9",
+  "R000003/F10",
+  "R000004/F11",
+  "R000004/F12",
+  "R000004/F13",
+  "R000005/F15",
+  "R000006/F17",
+  "R000006/F18",
+  "R000006/F19",
+  "R000007/F21",
+  "R000007/F22",
+  "R000008/F23",
+  "R000008/F24",
+  "R000008/F25",
+  "R000009/F28",
+  "R000010/F29",
+  "R000010/F30",
+  "R000010/F31"
+ ],
+ "review_status": "R000009 blob verified, all 28 dispositions present. F28 r1 correction and spent-bank guard verified in source (PREREG_CONFIRM.md:23-27, confirm.py:133-141, test_confirm.py:106-119, test_engine.py:384-403). F21/F23 status still says pre-look. F22/F24/F25 runtime evidence pending. Earlier open items unchanged.",
+ "resolved": [
+  "R000009/F26 scoped source fix. Mixed and through preserve early, course requires it (lineages.py:43-51, probe3.py:18-22, engine.py:320-326, recurse.py:128, test_engine.py:363-381). Test compares mean rules, carry and recipients, no live trace.",
+  "R000009/F27 scoped source fix. Per-generation replay content and D group gate cover the prior mutants (lineages.py:240-258, verify_lineages.py:53-61,206-208, test_verify.py:172-215). No lineage run verified."
+ ],
+ "checks": [
+  "swm/results/swm3/fleet/public/transfer_wide_48_push.json:1 vs RESULTS.md:65-83. Recomputed 32 seed means across nine settings. Beats carried rule and retuned AdamW on average throughout. Versus newly searched rule, deeper −.002258 [−.004403,−.000113] 12/32 wins, combined −.010556 [−.015673,−.005439] 5/32. Shared problems, seed-only intervals, no blind rows or per-problem IDs. transfer.py:65-66,87-89 can relabel old kinds with new metadata on partial runs.",
+  "swm/results/swm3/fleet/public/slopecheck_wide.json:1 vs LEDGER.md:49-64, slopecheck.py:27-49. Age 0, 32 steps, .0015, four blocks of 16. Mean central difference −.021897, terminal +.062528, along −.018516. Sign agreement 22/64 vs 50/64. Shared sub-kind per block and finite log step ±.35. Diagnostic for a fixed direction, not causal proof for learned editors."
+ ]
+}
