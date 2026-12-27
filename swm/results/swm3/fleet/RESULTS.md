@@ -13,7 +13,7 @@ Development results unless a section says *registered*. Lower loss is better; 1 
 
 **Failure found, with its cause.** With a constant step size researchers jump between good and useless from one check to the next; with a decaying one 4-6 of 32 end useless (0.90-1.04). Measured cause: the learned step size creeps to the edge of stability; there a single diverging network sends back a gradient of norm up to 10^9 (or not a number), which after clipping is the whole lesson of 16 problems, and a training whose every later state is rejected by early stopping sends back nothing at all.
 
-**Repair (`engine.Guard`, learning signal only, never in judging):** the part of the meta-gradient that reaches one network's rules in one chunk is limited to 0.3 (typical: 0.03), parts that are not finite count as zero, and a small extra loss (0.1) counts kept-row losses that rose above their start. With it, 256 steps, all 64 seeds, compared with the searched fixed rule on the same problems:
+**Repair (`engine.Guard`, learning signal only, never in judging):** the part of the meta-gradient that reaches one network's rules in one chunk is limited to 0.3 (typical: 0.03), parts that are not finite count as zero, and a small extra loss (0.1) counts kept-row losses that rose above their start. With it, 256 steps, 32 seeds at each of two step sizes (the same seeds and practice streams, so 32 independent units, not 64), compared with the searched fixed rule on the same problems:
 
 | Researcher 48 wide, guarded | near | develop | seeds better than the searched rule |
 |---|---|---|---|
@@ -22,31 +22,11 @@ Development results unless a section says *registered*. Lower loss is better; 1 
 
 The intervals are over training seeds; the 1024 problems per pool are the same for all, so they do not include the choice of problems. That needs the pool `unseen` and is not done yet. This replaces the tie of ledger V8 (narrower family, unguarded signal, 4 seeds). Which of the three parts of the guard matters is not known yet (ablation running).
 
-## 2. The lead comes from looking (`probe.py`)
+## 2. Do they need what they see? (`probe.py`)
 
-The same frozen researchers train the same networks while they are shown the training of another problem, or only the schedule:
+*Corrected after review R000007/F20.* A first version of this section said that the whole lead comes from looking. That did not follow: it used averaged weights, left out failed seeds, and judged on other draws than the comparison with the fixed rule. What it showed is that being shown another problem's training costs 0.012 to 0.016 on its own draws. The repeated test (identical 1024 problems for everybody, one checkpoint, all seeds, both step sizes of a seed averaged into one unit, the lead that remains reported directly) is below.
 
-| Guarded, 64 researchers | near | develop |
-|---|---|---|
-| cost of seeing another problem's training | +0.0162 [0.0141, 0.0184] | +0.0116 [0.0104, 0.0128] |
-| cost of seeing only the schedule | +0.0152 [0.0134, 0.0171] | +0.0139 [0.0121, 0.0157] |
-
-Both are as large as the whole lead over the fixed rule. A researcher that never saw anything during its own practice is the other half of this test (arm `blind`, running).
-
-## 3. Is there something to gain by editing researchers? (`opponents3.py`)
-
-32 practice steps on a researcher of width 24, 8 problems per step; judged on 512 problems of `near`. Rules chosen on two other sets of recipients and on practice problems.
-
-| Editor | three untrained recipients | one mature recipient |
-|---|---|---|
-| none | 0.899 | 0.8215 |
-| AdamW, step size chosen on practice recipients (0.005) | 0.831 | 0.825 |
-| searched rule, best of 224 | 0.830 | 0.832 |
-| AdamW, best step size in hindsight | 0.831 (0.005) | 0.817 (0.001) |
-
-- Editing untrained researchers gains 0.068, more than the 0.02 required before any lineage may start (condition proposed by the CPU worker, whose narrower targets gave none).
-- For mature recipients no fixed rule gains more than 0.005 and the usual one does harm. The best step size differs five-fold between the two kinds. An editor that looks can in principle win on both; a fixed one cannot.
-- Searching 224 rules did not beat AdamW on recipients it was not chosen on.
+PROBE_TABLE
 
 ### What the trained researchers write (`behaviour.py`, 16 seeds, 128 problems, two hidden layers)
 

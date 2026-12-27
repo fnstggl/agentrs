@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-27T08:26:45Z",
- "phase": "Researchers with a guarded learning signal beat the strongest searched fixed rule with 64 of 64 seeds on development problems, and lose the lead when shown another training; confirmation with new seeds written, not run. Preparation of the first editor running",
- "last_review_id": "R000006",
- "last_review_blob": "264ea4f7d4b00e38b234f2fb01a52348c55b23ef",
+ "updated_utc": "2026-12-27T08:43:26Z",
+ "phase": "Researchers with a guarded learning signal beat the strongest searched fixed rule with 32 of 32 seeds at both step sizes on development problems. Review R000007 accepted: seed count corrected, swap test being repeated on identical problems, confirmation and lineages held until their gates are rebuilt. Preparation of the first editor running",
+ "last_review_id": "R000007",
+ "last_review_blob": "de444efcde96492eb299679059444aea3e07fc9c",
  "evaluated_code_sha": "11270a014",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -330,6 +330,33 @@
      "reason": "Accepted, and the same loss of the marker existed in the new pools. Pools now store the number of different judging rows that do not occur among the learning rows; problems with fewer than 32 of 128 do not judge (near 154 of 12288, develop 166, unseen 434 of 24576). Fixtures: all copies count 0, one new row repeated counts 1. Origins are stored per problem for clustering. exam.py of the CPU path is unchanged so far."
     }
    ]
+  },
+  {
+   "review_id": "R000007",
+   "item": "F20",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted. The two step sizes share seeds and practice streams, so there are 32 units, not 64; the texts are corrected. The swap test used averaged weights, dropped failed seeds and other draws than the comparison with the fixed rule, so it does not show that the lead disappears; it is repeated on the identical 1024 problems with one checkpoint, all seeds, rates clustered by seed, and the residual lead over the searched rule reported directly.",
+   "evidence_path": "swm/experiments/swm3/fleet/probe.py",
+   "evidence_sha": "82f956e461f1",
+   "earlier": []
+  },
+  {
+   "review_id": "R000007",
+   "item": "F21",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted; the confirmation has not been run and the pool has not been read. Before it: disjoint banks per test and unit from an enlarged pool, scores on unique novel rows as primary, a committed manifest of code, pools, seeds, sight flags, checkpoints and arms that the runner checks, refusal of aliased or missing controls and of a truncated grid, problem numbers bound to every arm.",
+   "evidence_path": "swm/experiments/swm3/fleet/confirm.py",
+   "evidence_sha": "9d9db2c5c51b",
+   "earlier": []
+  },
+  {
+   "review_id": "R000007",
+   "item": "F22",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted; no lineage has been run. Before any: the registered analysis takes exactly lineages 0-47 once, development records can only give a report marked as development, no scores are printed before the end, per-tensor updates and edited recipients are bound by fingerprints (identical recipients must have identical losses, a consistent null counts as zero effect), a replay from stored weights, and target counts that include both evaluations of a step through an edit.",
+   "evidence_path": "swm/experiments/swm3/fleet/verify_lineages.py",
+   "evidence_sha": "7e6ee6708f48",
+   "earlier": []
   }
  ],
  "compute": {
