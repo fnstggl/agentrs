@@ -337,6 +337,16 @@ C. *A lost skill.* The evolved editor has become a worse editor in form, not in 
 
 The function carries its lead only where it was practised. Its memory carries nothing that counts in any condition, so no text here may call it a function "with a memory" as if the memory did something.
 
+**`parts.py` complete for the researchers that never saw any training (64 seeds, read 22:41 UTC).**
+
+| Condition | whole | function off costs | memory off costs |
+|---|---|---|---|
+| home (practised) | 0.8249 | **+0.0386 [0.0267, 0.0506]** | +0.0019 [0.0005, 0.0034] |
+| changed | 0.9067 | +0.0187 [-0.0015, 0.0388] | -0.0042 [-0.0065, -0.0018] |
+| other | 0.8334 | **+0.0245 [0.0108, 0.0383]** | +0.0010 [-0.0009, 0.0028] |
+
+Without sight the function carries a lead in `other` too, where it was never practised; in `changed` that is not shown. So "only where it was practised" holds for the researchers that see and not for these; whether the two kinds differ was not tested here. The memory is worth less than the margin of 0.005 everywhere, and in `changed` it does a little harm. Switching a part off shows what a practised researcher leans on, not how one would do that was practised without it.
+
 ## G24. Is the invention only a stronger decay of the weights? (written 18:59 UTC, before the run of `decay.py`)
 
 **Occasion.** What is added is roughly 0.6 g/sqrt(v) + 0.4 P/rms(P): a pull of the weights to zero, relative to the size of the tensor (the gradient of its norm, not of its square). I gave the 12 numbers a decay of at most 0.325 times the step size, relative to the weight itself; the searched rule uses 0.011. **The opponent called AdamW in all my comparisons has a decay of 0.0001 and only its step size is tuned.** So some of the lead of the written functions, and perhaps of all researchers over "AdamW", may be decay that nobody had offered to the fixed rules.

@@ -135,6 +135,8 @@ Positive = the written function that sees is better; intervals over researchers,
 
 **What was invented for the practised trainings does not carry far.** On longer trainings the lead stays. Where depth, width, scale, minibatch and data all change at once the written functions lose to everything that is allowed to tune there, even to the fixed rule that was carried over with them, and are 0.033 behind researchers that write only 12 numbers. More freedom of form gave more fit to the practised kind, not more generality. Two explanations with different consequences: practice was too uniform (then written functions with varied practice, G21, close the gap), or the form is too free for signals outside the practised range (then they do not).
 
+**Which part carries it** (`parts.py`, 64 seeds, the same researchers with one part switched off; ledger G23). Function off costs at home +0.0293 [0.0189, 0.0396] (sees) and +0.0386 [0.0267, 0.0506] (never saw any); in `changed` -0.0129 [-0.0294, 0.0035] and +0.0187 [-0.0015, 0.0388]; in `other` +0.0070 [-0.0034, 0.0173] and +0.0245 [0.0108, 0.0383]. Memory off costs less than 0.005 in all six cells (upper bounds at most 0.0034): the memory is not part of what practice invented.
+
 ## 8. Investigator: width, reasoning depth, learning steps (development, one seed each, `capacity.py`)
 
 Log loss (nats) on 128 judged problems per row, after 6000 practice steps with 256 problems each; depth 2 and 8 learning steps unless said otherwise. Intervals are over tables or kinds of functions (their number in brackets), because problems of one table are not independent. With one seed per width they say nothing about other seeds. Forest: a random forest with settings chosen on the rows of the problem.
