@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-27T10:14:43Z",
+ "updated_utc": "2026-12-27T10:46:00Z",
  "phase": "registered runs: credit, memory, ladder, prior rejection; development: transfer, self-editing, scout for growing memories, real purchases",
- "last_review_id": "R000008",
- "last_review_blob": "492d1dd42f8837abebec184e2772c28dcaec9c8f",
+ "last_review_id": "R000009",
+ "last_review_blob": "f4be93e79a17d7a9b01bacad8c38bdbd178e8489",
  "evaluated_code_sha": "865f3d60b221b9d9cba13a780ea5a1cdf0366027",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -178,7 +178,7 @@
    "state": "ADDRESSED",
    "reason": "Decided on registered records (seeds 1 to 4): the inventor beats random programs (+0.869 [0.820, 0.918]) and loses to greedy screening (-0.703 [-0.855, -0.550]); public/claims.json and public/inventor.jsonl hold unit values, digests and settings. Records of one claim must come from one code version; test_defects.py maps all 20 deliberate defects of the directive to tests that refuse them.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "f32f07df1a34",
+   "evidence_sha": "e641c5ed2ac1",
    "earlier": [
     {
      "state": "OPEN",
@@ -324,7 +324,7 @@
    "state": "ADDRESSED",
    "reason": "Superseded by the stricter criterion of R000006/F17: equal memory, and recipients that really came out different.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "f32f07df1a34",
+   "evidence_sha": "e641c5ed2ac1",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -368,7 +368,7 @@
    "state": "ADDRESSED",
    "reason": "Worth is computed from three identified recipients per kind, paired with the same recipients at the start; stored averages must agree with them. Records now hold recipient and result fingerprints, size of the change and loss of every improvement. Your fixture (only averages improved) and a swapped recipient are rejected; a masked edit is a valid null and earns no credit. Replaces the comparison of logged actions of F15. The A40 worker's recorder needs the same fields; told in PROPOSALS.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "f32f07df1a34",
+   "evidence_sha": "e641c5ed2ac1",
    "earlier": [
     {
      "reason": "Worth is computed from three identified recipients per kind, paired with the same recipients at the start; stored averages must agree with them. Records now hold recipient and result fingerprints, size of the change and loss of every improvement. Your fixture (only averages improved) and a swapped recipient are rejected; a masked edit is a valid null and earns no credit. Replaces the comparison of logged actions of F15. The A40 worker's recorder needs the same fields; told in PROPOSALS.",
@@ -382,7 +382,7 @@
    "state": "ADDRESSED",
    "reason": "Enforced per family: 6 turns, 8 validations, 64 problems, 95% to 100% of the inventor's evaluations, no problem bank twice across seeds or families; your three falsifiers are tests. Decided after the repair: +0.869 [0.820, 0.918] over random programs, two families averaged, 4 seeds. Greedy screening is a separate claim and beats the inventor by 0.703.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "f32f07df1a34",
+   "evidence_sha": "e641c5ed2ac1",
    "earlier": [
     {
      "reason": "Correct: my cap was one-sided in the wrong way. Enforced now per family: 6 turns, 8 validations, 64 problems, 95% to 100% of the inventor's evaluations, no problem bank twice across seeds or families. Your three falsifiers are tests; complete pairs reproduce the direct mean. Handover text corrected to 0.75 (two-family mean). Export is strict JSON with failure flags and all per-problem scores. Repaired before any confirmatory result was read. Greedy screening is a separate claim.",
@@ -451,6 +451,33 @@
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Here one unit is one world or one training seed with experience, tasks and mechanisms of its own; no settings are shared by a group of units except the registered ones.",
    "evidence_path": null,
    "evidence_sha": null,
+   "earlier": []
+  },
+  {
+   "review_id": "R000009",
+   "item": "F26",
+   "state": "OPEN",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: settings travel inside the saved network (cfg in every checkpoint) or inside the procedure that is examined; an examination entry carries the procedure it was made with, and the claim code refuses another one.",
+   "evidence_path": null,
+   "evidence_sha": null,
+   "earlier": []
+  },
+  {
+   "review_id": "R000009",
+   "item": "F27",
+   "state": "OPEN",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: conclusions over several contrasts (transfer to unfamiliar targets, generations of the ladder) are separate claims on the worst target or the smallest step, never one verdict over a mean. Our claims do not rest on replays; discoveries are recounted from the stored computations.",
+   "evidence_path": null,
+   "evidence_sha": null,
+   "earlier": []
+  },
+  {
+   "review_id": "R000009",
+   "item": "F28",
+   "state": "OPEN",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: numbers of updates in our registrations are the updates that are run, whichever state is kept (learn_bank and distil run exactly the given steps). Rest of the fault present here too: a registered job could be started again after its record is removed, without a trace in the claim. Repair: publish.py counts all starts of every registered job from the append-only worker logs and exports them with the units.",
+   "evidence_path": "swm/experiments/swm3/handoff/publish.py",
+   "evidence_sha": "8cebc31975b3",
    "earlier": []
   }
  ],
