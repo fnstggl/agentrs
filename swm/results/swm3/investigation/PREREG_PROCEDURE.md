@@ -55,3 +55,14 @@ What learns from outcomes is a Gaussian process over differences between copy an
 | heir 3 | -3.19 | -2.91 | -1.94 | -0.26 | 0.00 |
 
 Prediction of 45 random edits: 0.61 with true outcomes, 0.44 with exchanged ones. The exchange keeps the average of every generation, and these averages are informative (survivors live in a good region), so the control is strict on purpose. Memory made and used by the ancestor -1.25, used by the descendant -2.02; made by the descendant -1.13 and -3.13: the two halves of the improvement need each other.
+
+## Amendment 1 (2026-12-27 11:43 UTC, after an independent reader)
+
+At this time lineage 1001 was running and no record of a registered lineage existed. The reader and I used development lineage 0 only. The experiment is unchanged.
+
+1. **Missing match in computation cannot refute a claim.** The 80% rule sets a lineage to at most 0 when the rival looked at fewer candidates. In lineage 0 `recursive 1` looked at 46% and `heir 1` at 55% of the candidates of `carried 1`, although all tried six copies: the edits chosen with experience lead to longer searches. As written, the rule would have returned UNSUPPORTED for reasons of cost. New: the rule stays and still blocks SUPPORTED; where only the rule stands in the way, the result is INCONCLUSIVE, "not matched in computation". Raw differences and shares are printed beside every verdict. I now expect INCONCLUSIVE for the claims on `carried 1` against `recursive 1` and `heir 1`.
+2. **New claim: the outcomes tell more than the places where earlier lives ended.** Rank correlation as in "Prediction", minus that of the simplest use of earlier lives: an edit is good if it brings the procedure closer to the nearest end point of an earlier life. Above 0, mean at least 0.1. In lineage 0 the simple rule wins, 0.78 against 0.61. **Expected: UNSUPPORTED.** Without this claim the older one ("predict which edits help") must be read as: earlier lives help, by whatever route.
+3. **The exchange inside a generation leaves much of the truth in place** (64% of the variance of the 72 outcomes lies between generations). Reported in addition: outcomes exchanged among all 72 (lineage 0: 0.01), and correlations among edits of one parent. If "these outcomes must be true" fails, it does not show that truth is unnecessary.
+4. **Room.** In lineage 0 `recursive 3`, `learned 3` and `heir 3` gave identical answers on new worlds, near the noise floor (-3.19 against -3.39 for a reader that knows the answer). Lineages without a difference are counted and reported.
+5. **Every generation on its own** (R000010/F30): a net gain over three generations is called repeated only if each step has an interval above zero.
+6. Unfamiliar targets are also compared with harm on tables counted as zero, because part of the gain is that the descendant leaves tables alone.

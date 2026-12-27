@@ -47,6 +47,31 @@ Mean log loss against doing nothing; lower is better.
 | rank others, stop tables | 0.017 | -0.112 | -0.130 | -0.075 |
 | rank tables, stop others | -0.051 | -0.093 | -0.095 | -0.079 |
 
+### Without the table that contributes most (datasets/quakes: 13% of the problems, -0.084 of -0.096)
+
+Zero = the linear reader alone, nothing added. Above zero: harm.
+
+| Arm | all tables | without it | tables on which adding computations helps |
+|---|---|---|---|
+| tables 1500 | -0.096 | -0.014 | 4.0 of 16 |
+| others 1500 | -0.088 | -0.006 | 3.0 of 16 |
+| none 1500 | -0.105 | -0.027 | 5.0 of 16 |
+| others 150 | -0.053 | 0.034 | 3.0 of 16 |
+| none 150 | 0.069 | 0.151 | 2.0 of 16 |
+| conventional | -0.088 | -0.012 | 3.0 of 16 |
+| scrambled | -0.100 | -0.024 | 4.0 of 16 |
+| privileged | -0.353 | -0.258 | 16.0 of 16 |
+
+Practice elsewhere against practice on tables, by the amount of practice on tables that follows (above zero: tables were better):
+
+| then | all tables | without that table |
+|---|---|---|
+| 0 updates | 0.140 | 0.157 |
+| 150 updates | 0.046 | 0.057 |
+| 1500 updates | 0.008 | 0.009 |
+
+Update at which practice was stopped by kept-out states: mixed 1500; others 1350; tables 1275.
+
 ## A search procedure edited in ladder worlds, used on targets it never practised on
 
 *Development only (1 lineages); the registered runs are not complete. No claim rests on these numbers.*

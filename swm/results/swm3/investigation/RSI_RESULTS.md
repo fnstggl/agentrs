@@ -61,6 +61,7 @@ Learners that solve new tasks from 48 rows with what an improver hands over (mea
 | choosing by results matters | NOT TESTED | registered runs not complete |
 | learning from the outcomes of its own edits beats blind edits | NOT TESTED | registered runs not complete |
 | outcomes of earlier lives predict which edits help in a new world | NOT TESTED | registered runs not complete |
+| they tell more than the places where earlier lives ended | NOT TESTED | registered runs not complete |
 | outcomes of edits in earlier lives help from the first generation | NOT TESTED | registered runs not complete |
 | these outcomes must be true | NOT TESTED | registered runs not complete |
 | knowing the outcomes beats inheriting the last procedure | NOT TESTED | registered runs not complete |
@@ -92,6 +93,18 @@ Every generation on its own (loss of the generation before minus its own, new wo
 | I0 to recursive 1 | 0.26 | 1 of 1 |
 | recursive 1 to recursive 2 | 1.92 | 1 of 1 |
 | recursive 2 to recursive 3 | 0.00 | 0 of 1 |
+
+What the experience knows about edits it never saw (rank correlation with what they brought):
+
+| Prediction from | pooled | among edits of one parent |
+|---|---|---|
+| true outcomes of 72 earlier edits | 0.61 | 0.67 |
+| outcomes exchanged inside every generation | 0.48 | 0.32 |
+| outcomes exchanged among all 72 | 0.01 | -0.21 |
+| no outcomes: closer to the nearest end point of an earlier life | 0.78 | 0.77 |
+| no knowledge: number of settings changed | 0.31 | 0.16 |
+
+Unfamiliar targets, I0 minus carried 3 with harm on tables counted as zero: 0.11. Same score on every problem of new worlds as recursive 3 (nothing left to tell them apart): learned 3 in 1, heir 3 in 1 of 1 lineages.
 
 Who made the memory and who uses it (one more world):
 

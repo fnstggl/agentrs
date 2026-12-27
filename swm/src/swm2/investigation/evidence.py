@@ -528,7 +528,7 @@ def claim_edits(worse, better, cells, margin=0.1, harmless=False):
     """Mean log loss of learners with procedure ``worse`` minus that of learners with ``better`` ("kind generation" or I0), mean over cells. ``harmless``: ``better`` minus ``worse``,
     largest cell of every lineage, whole interval below the margin."""
     def f(runs, seeds=LADDER_SEEDS):
-        X, d, keys = [load(runs, f"procedures_{s}") for s in seeds], [], []
+        X, d, keys, raw, share = [load(runs, f"procedures_{s}") for s in seeds], [], [], [], []
         one_version(X, "edits")
         for s, x in zip(seeds, X):
             if x.get("seed") != s:
@@ -546,15 +546,49 @@ def claim_edits(worse, better, cells, margin=0.1, harmless=False):
             m = lambda a, c: float(numbers(x["exam"][a][c]["gain"], f"{s} {a} {c}", SIZES[c]).mean())
             v = [m(worse, c) - m(better, c) for c in cells]
             d.append(-min(v) if harmless else float(np.mean(v)))
-            if worse != "I0" and not harmless and cost[worse] < 0.8 * cost[better]:          # the rival had less computation: its loss says nothing
-                d[-1] = min(0.0, d[-1])
+            raw.append(d[-1])
+            if worse != "I0" and not harmless:
+                share.append(round(cost[worse] / cost[better], 3))
+                if share[-1] < 0.8:                                                          # the rival had less computation: its loss says nothing
+                    d[-1] = min(0.0, d[-1])
         if len(set(keys)) != len(keys):
             raise Contaminated("one lineage under two seed numbers")
         if harmless:
             _, r = verdict(d, 0.0)
             return ("SUPPORTED" if r["high"] < margin else "UNSUPPORTED" if r["low"] >= margin else "INCONCLUSIVE"), r
-        return verdict(d, margin)
+        v, r = verdict(d, margin)
+        if share:
+            q, z = verdict(raw, margin)
+            r.update(raw={"mean": z["mean"], "low": z["low"], "high": z["high"]}, computation_of_rival=share)
+            if v == "UNSUPPORTED" and q != "UNSUPPORTED":                                    # amendment 1: a missing match can stop a claim, it cannot refute it
+                v, r["why"] = "INCONCLUSIVE", "not matched in computation"
+        return v, r
     return f
+
+
+def edits_seen(x, s):
+    """All random edits of the lineages that know nothing of earlier lives: [(parent, copy, what it brought, generation)]."""
+    T = {}
+    for k in ("recursive", "frozen", "drift"):
+        lineage_of(x, k, s)
+        for g, (a, b) in enumerate(zip(x["lineages"][k], x["lineages"][k][1:])):
+            for q, v in zip(b["tried"][1:], b["scores"][1:]):
+                q = {**(a["procedure"]), **q}
+                T[(g, repr(sorted(a["procedure"].items())), repr(sorted(q.items())))] = (a["procedure"], q, v - b["scores"][0], g)
+    return list(T.values())
+
+
+def nearest(x, s):
+    """The simplest use of earlier lives: an edit is good if it brings a procedure closer to the nearest one an earlier life ended with. No outcome of any edit is needed. -> rank correlation"""
+    from scipy.stats import spearmanr
+
+    from . import procedure as P
+    E = edits_seen(x, s)
+    A, B = (np.stack([P.where(e[k]) for e in E]) for k in (0, 1))
+    Z = np.stack([P.where(L[-1]["procedure"]) for L in x["earlier"]])
+    far = lambda Q: np.linalg.norm(Q[:, None] - Z[None], axis=2).min(1)
+    c = spearmanr(far(B) - far(A), [e[2] for e in E])[0]
+    return float(c) if np.isfinite(c) else 0.0
 
 
 @functools.lru_cache(64)
@@ -565,14 +599,9 @@ def _foresight(text, s, twins=20):
 
     from . import procedure as P
     from . import sources as S
-    x, T = json.loads(text), {}
-    for k in ("recursive", "frozen", "drift"):
-        lineage_of(x, k, s)
-        for g, (a, b) in enumerate(zip(x["lineages"][k], x["lineages"][k][1:])):
-            for q, v in zip(b["tried"][1:], b["scores"][1:]):
-                q = {**(a["procedure"]), **q}
-                T[(g, repr(sorted(a["procedure"].items())), repr(sorted(q.items())))] = (P.where(a["procedure"]), P.where(q), v - b["scores"][0])
-    y, Q, H = np.array([v[2] for v in T.values()]), tuple(np.stack([v[i] for v in T.values()]) for i in (0, 1)), P.history(x["earlier"])
+    x = json.loads(text)
+    T, H = edits_seen(x, s), P.history(x["earlier"])
+    y, Q = np.array([v[2] for v in T]), tuple(np.stack([P.where(v[i]) for v in T]) for i in (0, 1))
     if len(y) < 20 or len(H) != 12:
         raise Contaminated(f"{s}: {len(y)} edits and {len(H)} earlier generations")
     r, out = S.rng("foresight", s), []
@@ -585,7 +614,8 @@ def _foresight(text, s, twins=20):
     return out[0], float(np.mean(out[1:])), len(y)
 
 
-def claim_foresight(runs, seeds=LADDER_SEEDS, margin=0.1):
+def claim_foresight(runs, seeds=LADDER_SEEDS, margin=0.1, rival=False):
+    """``rival``: against ``nearest`` instead of against exchanged outcomes."""
     X, d = [load(runs, f"procedures_{s}") for s in seeds], []
     one_version(X, "edits")
     if len({json.dumps(x["earlier"]) for x in X}) != len(X):
@@ -594,8 +624,13 @@ def claim_foresight(runs, seeds=LADDER_SEEDS, margin=0.1):
         if x.get("seed") != s:
             raise Contaminated(f"procedures_{s} holds seed {x.get('seed')}")
         a, b, _ = _foresight(json.dumps({k: x[k] for k in ("lineages", "earlier")}), s)
-        d.append(min(a, a - b))                                                              # better than false outcomes AND better than nothing
+        d.append(min(a, a - (max(0.0, nearest(x, s)) if rival else b)))                      # better than false outcomes (or the rival) AND better than nothing
     return verdict(d, margin)
+
+
+def claim_beyond(runs, seeds=LADDER_SEEDS):
+    """Outcomes of single edits tell more than the places where earlier lives ended."""
+    return claim_foresight(runs, seeds, rival=True)
 
 
 # ---- delayed value of an experiment (PREREG_CREDIT.md). Unit: training seed; every seed has 600 problems of its own.
@@ -638,22 +673,29 @@ def claim_credit(kind):
 MOVE_SEEDS = (1, 2, 3, 4, 5, 6)
 
 
-def claim_transfer(worse, better, margin=0.02, equal=False):
+def claim_transfer(worse, better, margin=0.02, equal=False, bare=None):
     """Mean log loss on held-out real tables (32, 64 and 128 rows) of arm ``worse`` minus ``better``; several names in ``worse``: the best of them counts. ``equal``: ``worse`` loses less
-    than the margin (whole interval below it)."""
+    than the margin (whole interval below it). ``bare``: the arm without what is compared; where ``better`` does not beat it, equality says nothing (amendment 1)."""
     def f(runs, seeds=MOVE_SEEDS):
-        X, d = [load(runs, f"crossing_run_{s}") for s in seeds], []
+        X, d, e = [load(runs, f"crossing_run_{s}") for s in seeds], [], []
         one_version(X, "transfer")
         for s, x in zip(seeds, X):
             if x.get("seed") != s or x.get("key") != 2000 + s:
                 raise Contaminated(f"crossing_run_{s}: seed {x.get('seed')}, examination {x.get('key')}")
             m = lambda a: float(np.mean([numbers(x["exam"][a][str(n)]["gain"], f"{s} {a} {n}", 192).mean() for n in (32, 64, 128)]))
             d.append(min(m(a) for a in worse) - m(better))
+            e.append(m(bare) - m(better) if bare else 0.0)
         if len({json.dumps(x["exam"]["none 0"]) for x in X}) != len(X):
             raise Contaminated("one run under two seed numbers")
         if equal:
             _, r = verdict(d, 0.0)
-            return ("SUPPORTED" if r["high"] < margin else "UNSUPPORTED" if r["low"] >= margin else "INCONCLUSIVE"), r
+            v = "SUPPORTED" if r["high"] < margin else "UNSUPPORTED" if r["low"] >= margin else "INCONCLUSIVE"
+            if bare:
+                q, z = verdict(e, margin)
+                r["yardstick"] = {"mean": z["mean"], "low": z["low"], "high": z["high"]}
+                if v == "SUPPORTED" and q != "SUPPORTED":
+                    v, r["why"] = "INCONCLUSIVE", "no sensitivity: the yardstick itself brings nothing"
+            return v, r
         return verdict(d, margin)
     return f
 
@@ -700,12 +742,13 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "beliefs: scrambled search still uses the right memory": claim_doubt(["none null 0"], ["right null 0"], 0.3), "beliefs: learned trust is lost after a move": claim_doubt(["wrong trust moved"], ["wrong trust broad", "wrong null 0"]),
             "beliefs: thresholds tuned on experience elsewhere reject it as well": claim_doubt(("wrong tuned broad",), ("none null 0",), equal=True),
             "beliefs: learned trust beats thresholds tuned on the same rehearsals": claim_trust,
-            "transfer: practice in other domains helps before short practice on tables": claim_transfer(["none 150"], "others 150"), "transfer: it is worth as much as equally long practice on tables": claim_transfer(["others 1500"], "tables 1500", equal=True),
+            "transfer: practice in other domains helps before short practice on tables": claim_transfer(["none 150"], "others 150"), "transfer: it is worth as much as equally long practice on tables": claim_transfer(["others 1500"], "tables 1500", equal=True, bare="none 1500"),
             "transfer: mixed practice is worth as much as practice on tables alone": claim_transfer(["mixed"], "none 1500", equal=True), "transfer: the lessons must be true": claim_transfer(["misled 150"], "others 150"),
             "transfer: the trained judge beats the best rule without practice": claim_transfer(["conventional", "scrambled"], "tables 1500"),
             "self-editing: the descendant beats its frozen ancestor on new worlds": claim_edits("I0", "recursive 3", HOME), "self-editing: accumulating edits beats as many edits of the ancestor": claim_edits("frozen 3", "recursive 3", HOME),
             "self-editing: choosing by results matters": claim_edits("drift 3", "recursive 3", HOME), "self-editing: learning from the outcomes of its own edits beats blind edits": claim_edits("recursive 3", "learned 3", HOME),
             "self-editing: outcomes of earlier lives predict which edits help in a new world": claim_foresight,
+            "self-editing: they tell more than the places where earlier lives ended": claim_beyond,
             "self-editing: outcomes of edits in earlier lives help from the first generation": claim_edits("recursive 1", "carried 1", HOME), "self-editing: these outcomes must be true": claim_edits("misled 1", "carried 1", HOME),
             "self-editing: knowing the outcomes beats inheriting the last procedure": claim_edits("heir 1", "carried 1", HOME),
             "self-editing: the experienced descendant also learns unfamiliar targets better": claim_edits("I0", "carried 3", AWAY), "self-editing: it does no harm on any unfamiliar target": claim_edits("I0", "carried 3", AWAY, harmless=True),

@@ -55,9 +55,86 @@ def transfer(S):
             if all(a in x["exam"] for x in X):
                 m = np.array([[np.mean(x["exam"][a][str(n)]["gain"]) for n in (32, 64, 128)] for x in X])
                 t.append(f"| {a} | " + " | ".join(ci(m[:, k], 3) for k in range(3)) + f" | {ci(m.mean(1), 3)} |")
+    t += by_table(X) if X else []
     X, ok = family("procedures", V.LADDER_SEEDS, (0,))
     t += ["", "## A search procedure edited in ladder worlds, used on targets it never practised on", "", origin(X, ok, "lineages"), "", *([exams(X, ("flat", "physics", "tables"))] if X else [])]
     return t
+
+
+def by_table(X):
+    """Does the result hang on one table? (independent review of 2026-12-27) Descriptive; the training seeds share the 16 held-out tables."""
+    v = lambda x, a: np.concatenate([x["exam"][a][str(n)]["gain"] for n in (32, 64, 128)])
+    tag = [np.concatenate([x["exam"]["none 0"][str(n)]["tables"] for n in (32, 64, 128)]) for x in X]
+    names = sorted(set(np.concatenate(tag)))
+    part = {k: np.mean([v(x, "tables 1500")[g == k].sum() / len(g) for x, g in zip(X, tag)]) for k in names}
+    top = min(part, key=part.get)
+    arms = ("tables 1500", "others 1500", "none 1500", "others 150", "none 150", "conventional", "scrambled", "privileged")
+    t = ["", f"### Without the table that contributes most ({top}: {100 * np.mean([np.mean(g == top) for g in tag]):.0f}% of the problems, {part[top]:+.3f} of {np.mean([v(x, 'tables 1500').mean() for x in X]):+.3f})", "",
+         "Zero = the linear reader alone, nothing added. Above zero: harm.", "", "| Arm | all tables | without it | tables on which adding computations helps |", "|---|---|---|---|"]
+    for a in arms:
+        ok = np.mean([[v(x, a)[g == k].mean() < 0 for k in names if (g == k).any()].count(True) for x, g in zip(X, tag)])
+        t.append(f"| {a} | {ci([v(x, a).mean() for x in X], 3)} | {ci([v(x, a)[g != top].mean() for x, g in zip(X, tag)], 3)} | {ok:.1f} of {len(names)} |")
+    d = lambda a, b, k: ci([v(x, a)[g != top if k else slice(None)].mean() - v(x, b)[g != top if k else slice(None)].mean() for x, g in zip(X, tag)], 3)
+    t += ["", "Practice elsewhere against practice on tables, by the amount of practice on tables that follows (above zero: tables were better):", "", "| then | all tables | without that table |", "|---|---|---|",
+          *[f"| {n} updates | {d(f'others {n}', f'tables {n}', 0)} | {d(f'others {n}', f'tables {n}', 1)} |" for n in (0, 150, 1500)], "",
+          "Update at which practice was stopped by kept-out states: " + "; ".join(f"{a} " + ", ".join(str(x["learning"][a]["taken_at"]) for x in X) for a in ("mixed", "others", "tables") if all(a in x["learning"] for x in X)) + "."]
+    return t
+
+
+def knowledge(X):
+    """What do the outcomes of earlier lives add? Rank correlation between the promise of a random edit and what it brought (about 45 edits per lineage), pooled and inside one parent."""
+    from scipy.stats import rankdata, spearmanr
+    from swm2.investigation import procedure as P
+    from swm2.investigation import sources as S
+    R = {}
+    for x in X:
+        s = x["seed"]
+        E, H = V.edits_seen(x, s), P.history(x["earlier"])
+        A, B = (np.stack([P.where(e[k]) for e in E]) for k in (0, 1))
+        y, own = np.array([e[2] for e in E]), np.array([hash((e[3], repr(sorted(e[0].items())))) for e in E])
+        flat = [r for h in H for r in h]
+        Z = np.stack([P.where(L[-1]["procedure"]) for L in x["earlier"]])
+        far = lambda q: np.linalg.norm(q[:, None] - Z[None], axis=2).min(1)
+
+        def both(f):
+            a, b = rankdata(f).astype(float), rankdata(y).astype(float)
+            for g in set(own):
+                a[own == g] -= a[own == g].mean()
+                b[own == g] -= b[own == g].mean()
+            c = spearmanr(f, y)[0]
+            return 0.0 if not np.isfinite(c) else float(c), float(a @ b / np.sqrt((a @ a) * (b @ b) + 1e-9))
+
+        def model(rows):
+            e = P.Experience(rows)
+            q, (_, l, v, _, w) = e.fit()
+            return both(e.cov((A, B), q, l, v) @ w)
+        r = S.rng("foresight, secondary", s)
+        R.setdefault("true outcomes of 72 earlier edits", []).append(model(flat))
+        R.setdefault("outcomes exchanged inside every generation", []).append(np.mean([model([(a, b, h[j][2]) for h in H for (a, b, _), j in zip(h, r.permutation(len(h)))]) for _ in range(10)], 0))
+        R.setdefault("outcomes exchanged among all 72", []).append(np.mean([model([(a, b, flat[j][2]) for (a, b, _), j in zip(flat, r.permutation(len(flat)))]) for _ in range(10)], 0))
+        R.setdefault("no outcomes: closer to the nearest end point of an earlier life", []).append(both(far(B) - far(A)))
+        R.setdefault("no knowledge: number of settings changed", []).append(both((np.abs(A - B) > 1e-9).sum(1)))
+    return ["What the experience knows about edits it never saw (rank correlation with what they brought):", "", "| Prediction from | pooled | among edits of one parent |", "|---|---|---|",
+            *[f"| {k} | {ci([a for a, _ in v])} | {ci([b for _, b in v])} |" for k, v in R.items()], ""]
+
+
+def fairness(S):
+    """Raw differences and the computation of the rival, for claims that need equal computation (amendment 1 of PREREG_PROCEDURE.md)."""
+    t = ["Differences before the rule about equal computation, and the rival's share of candidates looked at:", "", "| Claim | raw difference | rival's share, mean (lowest) | reason |", "|---|---|---|---|"]
+    for k, v in S.items():
+        r = v.get("numbers") or {}
+        if k.startswith("self-editing: ") and "computation_of_rival" in r:
+            q = r["computation_of_rival"]
+            t.append(f"| {k.split(': ', 1)[1]} | {r['raw']['mean']:+.3f} [{r['raw']['low']:+.3f}, {r['raw']['high']:+.3f}] | {np.mean(q):.2f} ({min(q):.2f}) | {r.get('why', '')} |")
+    return [*t, ""] if len(t) > 4 else []
+
+
+def room(X):
+    """Improvement can end because nothing is left to improve; learning a target better is more than doing less harm."""
+    cap = lambda x, a: np.mean([np.minimum(x["exam"][a][c]["gain"], 0).mean() if c == "tables" else np.mean(x["exam"][a][c]["gain"]) for c in V.AWAY])
+    same = lambda a, b: sum(x["exam"][a]["worlds"]["gain"] == x["exam"][b]["worlds"]["gain"] for x in X)
+    return [f"Unfamiliar targets, I0 minus carried 3 with harm on tables counted as zero: {ci([cap(x, 'I0') - cap(x, 'carried 3') for x in X])}. "
+            f"Same score on every problem of new worlds as recursive 3 (nothing left to tell them apart): learned 3 in {same('recursive 3', 'learned 3')}, heir 3 in {same('recursive 3', 'heir 3') if all('heir 3' in x['exam'] for x in X) else 0} of {len(X)} lineages.", ""]
 
 
 def exams(X, cells):
@@ -88,7 +165,7 @@ def improvers(S):
     X, ok = family("procedures", V.LADDER_SEEDS, (0,))
     t += ["", "## Improvers that edit their own search", "", *verdicts(S, "self-editing: "), origin(X, ok, "lineages"), ""]
     if X:
-        t += [exams(X, ("worlds", "few", "flat", "physics", "tables")), "", *steps(X), "Who made the memory and who uses it (one more world):", "", "| | mean log loss |", "|---|---|", *[f"| {k} | {ci([np.mean(x['swap'][k]) for x in X])} |" for k in X[-1]["swap"]], "", *price(X)]
+        t += [exams(X, ("worlds", "few", "flat", "physics", "tables")), "", *steps(X), *fairness(S), *knowledge(X), *room(X), "Who made the memory and who uses it (one more world):", "", "| | mean log loss |", "|---|---|", *[f"| {k} | {ci([np.mean(x['swap'][k]) for x in X])} |" for k in X[-1]["swap"]], "", *price(X)]
     X, ok = family("doubting", V.LADDER_SEEDS, (0, 1))
     t += ["## When an inherited memory does not apply", "", *verdicts(S, "beliefs: "), origin(X, ok, "worlds"), ""]
     return t

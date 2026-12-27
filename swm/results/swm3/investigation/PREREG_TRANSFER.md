@@ -43,3 +43,13 @@ Reported without a test: every single domain, all sizes, transplants, number of 
 | tables with exchanged rows | +0.025 | | |
 
 Mixed -0.054; tuned threshold -0.088; permutation test -0.100; choice by independent rows -0.353. Judging from tables and stopping from physics, mathematics or both: -0.077, -0.084, -0.079; the other way round -0.092, -0.073, -0.075.
+
+## Amendment 1 (2026-12-27 11:43 UTC, after an independent reader)
+
+At this time `crossing_run_1` existed and seed 2 was running; no number of either had been read. The reader and I used development seed 0 only. The experiment is unchanged.
+
+1. **An equality needs a yardstick that does something.** In seed 0 the network without any first practice reached -0.105 after 1500 updates on tables, no worse than with first practice on tables (-0.096). "Others are worth as much as tables" would then pass because first practice no longer matters. New rule: SUPPORTED only if `none 1500` minus `tables 1500` is itself above 0 with mean at least 0.02; otherwise INCONCLUSIVE, "no sensitivity". This makes the claim harder; I now expect INCONCLUSIVE.
+2. **Reported beside it without a test:** the same comparison after 0 and 150 updates (seed 0: tables better by 0.140 and 0.046).
+3. **One table carries the gain.** `datasets/quakes` holds 13% of the problems and -0.084 of the -0.096 in seed 0. All arms are now also shown without the table that contributes most, against adding nothing, with the number of tables helped. Without it, practice made the judge do *less harm* in seed 0, not good. The six seeds are independent in training and drawing of problems, not in tables; the intervals do not cover other tables.
+4. The point at which practice stops is chosen on kept-out states; for `mixed`, `others` and `misled` these all come from physics. `taken_at` is reported for every seed.
+5. A transplant without its baseline says little: the ranking of an untrained judge with the stopping of the tables judge will be computed from the saved networks when all seeds are done.

@@ -74,7 +74,7 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
                    "producers": {f"I{g} on level {h}": {"found": 4 if g >= h - 1 else 0, "store": W[h - 1] if g >= h - 1 else [], "candidates": 9 - g} for g in range(4) for h in (2, 3, 4)}}, open(d / f"climbing_{s}.json", "w"))
     for s in V.MOVE_SEEDS:
         e = lambda v: {str(z): {"gain": n(v, 192)} for z in (32, 64, 128)}
-        json.dump({"made_by": "v1", "seed": s, "key": 2000 + s, "exam": {a: e(v) for a, v in {"none 0": 0.1, "none 150": 0.05, "others 150": -0.08, "others 1500": -0.12, "tables 1500": -0.12, "mixed": -0.1, "none 1500": -0.1, "misled 150": 0.04,
+        json.dump({"made_by": "v1", "seed": s, "key": 2000 + s, "exam": {a: e(v) for a, v in {"none 0": 0.1, "none 150": 0.05, "others 150": -0.08, "others 1500": -0.12, "tables 1500": -0.12, "mixed": -0.1, "none 1500": -0.06, "misled 150": 0.04,
                    "others 0": -0.05, "conventional": -0.05, "scrambled": -0.01}.items()}}, open(d / f"crossing_run_{s}.json", "w"))
     for s in V.LADDER_SEEDS:
         L, early = lives(s)
@@ -379,6 +379,11 @@ def test_transfer_claims_need_own_examinations_and_see_an_untrained_twin(runs):
         S = change(runs, lambda d: d["exam"].update({"others 150": d["exam"]["none 150"], "others 1500": d["exam"]["none 0"]}), f"crossing_run_{s}")
     assert S[k + "practice in other domains helps before short practice on tables"]["result"] == "UNSUPPORTED"
     assert S[k + "it is worth as much as equally long practice on tables"]["result"] == "UNSUPPORTED"
+    invent(runs)
+    for s in V.MOVE_SEEDS:                                                                   # first practice of any kind no longer matters: equality with it says nothing
+        S = change(runs, lambda d: d["exam"].update({"none 1500": d["exam"]["tables 1500"]}), f"crossing_run_{s}")
+    z = S[k + "it is worth as much as equally long practice on tables"]
+    assert z["result"] == "INCONCLUSIVE" and "sensitivity" in z["numbers"]["why"]
 
 
 def test_self_editing_claims_rebuild_the_chain_and_count_the_rivals_computation(runs):
@@ -415,6 +420,10 @@ def test_self_editing_claims_rebuild_the_chain_and_count_the_rivals_computation(
     invent(runs)
     for s in V.LADDER_SEEDS:
         S = change(runs, lambda d: [q.update(candidates=q["candidates"] // 2) for q in d["lineages"]["frozen"]], f"procedures_{s}")
+    assert S[beats]["result"] == "INCONCLUSIVE" and "computation" in S[beats]["numbers"]["why"] and max(S[beats]["numbers"]["computation_of_rival"]) < 0.8      # stops the claim, does not refute it
+    invent(runs)
+    for s in V.LADDER_SEEDS:                                                                 # no better AND not matched: refuted all the same, the shortage was the rival's
+        S = change(runs, lambda d: [q.update(candidates=q["candidates"] // 2) for q in d["lineages"]["frozen"]] + [d["exam"]["frozen 3"].update({c: d["exam"]["recursive 3"][c] for c in V.HOME})], f"procedures_{s}")
     assert S[beats]["result"] == "UNSUPPORTED"
     invent(runs)
     r = np.random.default_rng(0)
