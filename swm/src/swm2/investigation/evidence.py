@@ -700,8 +700,9 @@ def claim_forms(kind):
                 raise Contaminated("one learner under two names")
             d = [_gain(x, "ancestor", FORMS_LEVELS[1:]) - _gain(x, "recursive", FORMS_LEVELS[1:]) for x in ds]
             _, s = verdict(d, 0.0)
-            return ("SUPPORTED" if s["high"] < MARGIN["memory"] else "UNSUPPORTED" if s["low"] >= MARGIN["memory"] else "INCONCLUSIVE"), s
-        d = []
+            able = verdict([_gain(x, "keep", FORMS_LEVELS[1:]) - _gain(x, "build", FORMS_LEVELS[1:]) for x in forms(runs, seeds)], MARGIN["memory"])      # an equality means something only if the same measure can differ
+            return ("UNSUPPORTED" if s["low"] >= MARGIN["memory"] else "SUPPORTED" if s["high"] < MARGIN["memory"] and able[0] == "SUPPORTED" else "INCONCLUSIVE"), s | {"with reuse": able[1]["mean"]}
+        d, able = [], []
         for x in forms(runs, seeds):
             seen = {}
             for w, e in [*x["exam"].items(), *[(k, v["gain"]) for k, v in x["further"].items()]]:      # results of one learner under two names (R000013/F38)
@@ -728,9 +729,11 @@ def claim_forms(kind):
                     d.append(min(z(w, 3) for w in ("nothing", "day 0", "foreign")) - z(last, 3))
                 elif kind == "harmless":                                                     # new functions of plain inputs: nothing earlier helps, it must not hurt
                     d.append(z(last, 1) - z("nothing", 1))
+                    able.append(-z("nothing", 1))                                            # there must be something to lose
         if kind == "harmless":
             _, s = verdict(d, 0.0)
-            return ("SUPPORTED" if s["high"] < MARGIN["memory"] else "UNSUPPORTED" if s["low"] >= MARGIN["memory"] else "INCONCLUSIVE"), s
+            sure = verdict(able, MARGIN["memory"])
+            return ("UNSUPPORTED" if s["low"] >= MARGIN["memory"] else "SUPPORTED" if s["high"] < MARGIN["memory"] and sure[0] == "SUPPORTED" else "INCONCLUSIVE"), s | {"gain without experience": sure[1]["mean"]}
         return verdict(d, 0.1 if kind == "revision" else MARGIN["memory"])
     return f
 

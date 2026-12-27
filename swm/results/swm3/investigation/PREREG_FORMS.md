@@ -25,6 +25,8 @@ Draft of 2026-12-27 13:50 UTC. Known: development worlds 0, 1, 2 and 900 (small)
 | revising old operations by later evidence helps | `unrevised` minus `build`, mean of all five cells | mean at least 0.1, interval above 0 | uncertain |
 | nothing is made of nothing | tasks explained among those without a function and among all with exchanged answers | one-sided 95% bound of the rate below 10% | SUPPORTED |
 
+The two equalities need a yardstick that can differ (lesson of ledger V21): "no harm" also requires that learning without experience gains at least 0.3 on these functions; "nothing to gain" also requires that the same difference is at least 0.3 in the worlds with reuse. Otherwise they are INCONCLUSIVE.
+
 Unit: world (6). Code: `evidence.claim_forms`, `claim_silence`. UNSUPPORTED if the upper end is below the margin (superiority) or the lower end above it (equivalence); else INCONCLUSIVE.
 
 **Reported without a test:** how well every hidden function was found (correlation after removal of linear parts), tasks explained per day, 24 rows, computation of every arm, cost per task with and without the experience, `recall` (stored computations only).

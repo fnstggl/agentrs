@@ -383,6 +383,9 @@ def test_claims_on_own_operations_catch_learners_that_only_seem_to_build(runs):
     assert S[k + "later learners find new functions from fewer tasks"]["result"] == "UNSUPPORTED"
     S = everywhere(lambda d: d["exam"].update(ancestor={c: [v + 2 for v in g] for c, g in d["exam"]["ancestor"].items()}), "forming_flat")            # a gain where none is possible
     assert S[k + "nothing to gain without reusable functions"]["result"] == "UNSUPPORTED"
+    far = lambda w: {f"{w}, level 1, {z} tasks": {"gain": [round(0.001 * i + (0.01 if w[0] == "d" else 0) + z * 1e-4, 4) for i in range(24)]} for z in (8, 16)}
+    S = everywhere(lambda d: d["further"].update(far("nothing") | far("day 2")))             # nobody learns anything: "no harm" is empty (V21)
+    assert S[k + "no harm where nothing earlier helps"]["result"] == "INCONCLUSIVE"
     S = everywhere(lambda d: d["lives"]["exchanged"][-1].update(explained=30))               # explains answers that mean nothing
     assert S[k + "nothing is made of nothing"]["result"] == "UNSUPPORTED"
     copy = json.load(open(runs / "forming_pool_1001.json"))

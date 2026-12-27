@@ -9,11 +9,12 @@ What exists, what learns, and from what. States: *built* (code and tests), *trai
 | Investigator (`investigator.py`, `core.py`) | labelled rows as tokens | weights of 4 competing networks, a probability for each, an update rule of 12 numbers per tensor | independent loss of these networks, before and after their own training | reasoning core (own gated one or upstream HRM-Text), upstream MotherNet decoder, rule family | trained, 1 seed |
 | Researcher (`nested.py`, `rule.py`) | readings of a fresh network in training | the next 8 steps' update rule; may run trials | independent loss of the finished network, through the training | rule family, what can be read | trained; no advantage (V8) |
 | Improver | a researcher or an improver, and memory | an edit of its weights | performance of the edited one after practice | the edit is a learned step on gradients | built; A40 worker |
-| Decision learner (`decide.py`, `twins.py`) | everything seen so far, all possible next experiments | which experiment, when to answer, what to answer | complete returns of forked branches of every action | problems, credit rule | trained; under repair (V10) |
+| Decision learner (`decide.py`, `twins.py`) | everything seen so far, all possible next experiments | which experiment, when to answer, what to answer | complete returns of forked branches of every action | problems, credit rule | trained; registered on the twin problems and on real purchases (V10, V24) |
 | Inventor (`invent.py`) | the program so far, where it fails (kept-out rows), candidates | next computation, stop | independent gain | 8 operations, reader, acceptance rule | trained; seeds registered |
 | Judge (`builder.Judge`) | rows of every candidate computation, residual, summary numbers | which candidate, stop | independent gain in practice worlds | enumeration of candidates, closed-form refit; starts as leave-one-out greedy | trained, 1 seed; registered |
 | Scout (`scout.py`) | rows of an inner computation, inputs, residual | how much the best computation built on it would gain | full search in practice worlds | two network shapes | first attempt training-limited (V13) |
-| Memory (`memory.py`) | the learner's own finished programs | stored computations, merged by behaviour, offered in new problems | nothing is trained; contents are found by search on data | search, removal test, merging rule, search over pairs | built; registered |
+| Memory (`memory.py`) | the learner's own finished programs | stored computations, merged by behaviour, offered in new problems | nothing is trained; contents are found by search on data | search, removal test, merging rule, search over pairs | decided for 14 mechanisms (V25) |
+| Operations of its own (`forms.py`) | labelled rows of many unsorted tasks | functions of two quantities (121 coefficients each), stored as new operations; computations built from them | leave-one-out error of the rows; answers of all tasks that share a function, pooled | free surfaces over pairs, pooling, merging, composing, revision by gradient | development; registration being read |
 
 ## Judges, never changed by a learner
 
@@ -36,6 +37,6 @@ What exists, what learns, and from what. States: *built* (code and tests), *trai
 
 ## Limits by construction
 
-- Eight fixed operations. A mechanism outside their closure cannot be found.
+- Eight fixed operations. A mechanism outside their closure cannot be found by the inventor, the judge, the memory and the ladder. `forms.py` removes this limit for smooth functions of two quantities, and only for them.
 - Problems are small (6 inputs, at most 128 rows), chosen so that a CPU can run thousands of complete investigations.
 - Judge, memory and scout add computations to a linear reader; they do not write weights of deep networks. The investigator does, and is weaker than tuned conventional learners from 128 rows on.

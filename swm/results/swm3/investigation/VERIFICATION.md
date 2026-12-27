@@ -43,3 +43,16 @@ An independent reader (separate context, read-only, own scripts, about 6 CPU min
 | The auditor did not check that an arm is what its name says | low | it does now, with two new damage tests |
 
 **Found in order:** no way for independent rows, hidden mechanisms or examination tasks to reach the search (checked by destroying all independent rows: identical candidates and memories); no colliding seeds; no trivial computation passes as a level 3 or 4 mechanism (100 mechanisms per level against all 89,888 computations of four operations: none; all 30 development discoveries match with correlation 1.0000); equal computation of the ancestor; direction, margins and intervals of the decision code apart from the points above.
+
+## V3. Transfer and self-editing decisions, read while the runs were going on and before any result (2026-12-27 11:38 UTC)
+
+An independent reader (separate context, read-only, own scripts, development records only) checked the decision code and its meaning. Details and numbers: ledger V21.
+
+| Finding | Weight | What was done |
+|---|---|---|
+| "Worth as much as practice on tables" compared two arms after so much further practice that first practice of any kind no longer matters | verdict could be wrong | the yardstick must beat its own absence, else INCONCLUSIVE (amendment 1 of `PREREG_TRANSFER.md`) |
+| The rule for equal computation would have refuted the claim about experience instead of leaving it open | verdict could be wrong | the rule can stop a claim, not refute it (amendment 1 of `PREREG_PROCEDURE.md`) |
+| One table carries 87% of the gain on real tables | meaning | reported per table |
+| Predictions of edits are beaten by "closer to where an earlier life ended" | meaning | new claim against that rule |
+
+Both amendments were entered before any confirmatory result was read. Every repair has a test.
