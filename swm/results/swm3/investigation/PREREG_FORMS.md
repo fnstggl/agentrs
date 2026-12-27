@@ -110,3 +110,7 @@ Pool: 36 of 36 tasks explained on every level after three days, 1 of the 8 tasks
 Explained at the end by `build`: 36 of 36 on every level, 1 of 8 whose function never comes back, 0 of 8 without a function, 0 of 16 with exchanged answers. `flat` chose three-input tables and explains 24 of 36 on level 2, none on level 3. New functions of level 2 values from 8 tasks: nothing 0.00, `last` -1.03, `foreign` 0.02. The arms `again` and 16 tasks were still being computed when this was frozen.
 
 **Expected weak point.** One world only: with six worlds, a single world in which one of four functions of a level is missed lowers "solves more every day", which takes the smallest of three steps.
+
+## Freeze (2026-12-27 22:32 UTC, before any confirmatory world was generated)
+
+Code: export `8c26cf4fc5d7`, queue `queue_forms.txt`, worker 12. Jobs: `forming.pool`, `forming.poolflat`, `forming.replay`, `forming.replayflat` for worlds 1001 to 1006.
