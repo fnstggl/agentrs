@@ -89,10 +89,15 @@ def test_answers_do_not_depend_on_hidden_labels():
     for X, y in rows(F.world(("t", 6), 6, 96, M)):
         flat.meet(X, y)
     flat.support = [2] * len(flat.ops)
-    for f in (lambda w: F.answer(w, m.old), F.without_memory, net, flat.answer):
+
+    def bend(f):
         def squared(shift):
             w = F.world(("e", 6), 3, 24, M)
             w.y[:, w.n:] += shift
-            return np.exp(f(w)) * w.loss()
-        a, b, c = squared(0.0), squared(1.0), squared(-1.0)                                  # mean (p - y - s)^2 is a parabola in s with second difference 2 only if p stays the same
-        assert np.allclose(b + c - 2 * a, 2.0, atol=1e-4)
+            start = w.loss().copy()                                                          # before the learner works: it changes the World
+            return np.exp(f(w)) * start
+        return squared(1.0) + squared(-1.0) - 2 * squared(0.0)                               # mean (p - y - s)^2 is a parabola in s; its second difference is 2 only if p stays the same
+    for f in (lambda w: F.answer(w, m.old), F.without_memory, net, flat.answer):
+        assert np.allclose(bend(f), 2.0, atol=1e-4)
+    peeks = lambda w: np.log(((0.5 * w.y[:, w.n:].mean(1, keepdims=True) - w.y[:, w.n:]) ** 2).mean(1) / w.loss())
+    assert not np.allclose(bend(peeks), 2.0, atol=0.1)                                       # the test notices a learner that uses them
