@@ -5,6 +5,7 @@ E11  Why does invention from one surprise fail so often, and does learned recogn
      Rule for choosing the method that goes on to E12: the arm without a person's help with the lowest mean error in the next world over all development pairs, strongest learner (``how`` = after).
 
 E12  Is there anything to win by choosing experiments? (``ceiling``)
+E13  Beliefs that do not get worse with more evidence (``steady``)
 
 python -m swm2.discovery2.later       writes LATER_CONTRACT.json (exact jobs, sealed) and checks all records of these experiments
 """
@@ -59,6 +60,25 @@ def define(add):
         # "plan elsewhere" better than "random elsewhere" (interval above 0) is needed for the claim that something about good experiments can be known before a world is seen.
         for q in range(2):
             add(f"E12.room.{f}.{q}", "ceiling.room", (*M, "ceiling"), dict(family=f, net=NET, split=sp, first=5000 + 500 * q), needs=("E4.train.kernel.s0",), reads=(f"P_{NET}.pkl",), experiment="E12", prio=1, mem=1, split="dev")
+
+    # E13 (18:05). E12 failed its precondition (factor 1.7 instead of 3), and the planner's lead is lost again when random experiments follow. Beliefs get worse with more evidence (``steady``). Rule, written before the first job of the
+    # series: mean over 4 to 12 experiments, fresh worlds of the 14 development kinds. The learned trust ("cut", mean of three trainings) goes on to a confirmation on newly written kinds if it beats the present belief and the
+    # median of the beliefs, both intervals above 0. If only the median beats the present belief, the median goes on, as a known technique, and the learned trust is given up. If neither does, nothing goes on.
+    from . import labs
+    F, Q = labs.families("train"), 4
+    for t in ("cut", "same", "world"):
+        for q in range(Q):
+            add(f"E13.harvest.{t}.{q}", "steady.harvest", (*M, "ceiling", "steady"), dict(families=list(F[q::Q]), net=NET, name=f"D_E13.{t}.{q}.pkl", teacher=t), needs=("E4.train.kernel.s0",), reads=(f"P_{NET}.pkl",), writes=(f"D_E13.{t}.{q}.pkl",),
+                experiment="E13", prio=1, mem=1, split="train", category="practice")
+    fits = {f"{t}.s{s}": (t, dict(seed=s)) for t in ("cut", "same", "world") for s in range(3)} | {f"exchanged.s{s}": ("cut", dict(seed=s, exchanged=True)) for s in range(3)}
+    fits |= {"cut_w4": ("cut", dict(width=4)), "cut_w64": ("cut", dict(width=64)), "cut_long": ("cut", dict(epochs=240)), "cut_slow": ("cut", dict(rate=6e-4)), "cut_half": ("cut", dict(half=True))}
+    for n, (t, kw) in fits.items():
+        D = tuple(f"D_E13.{t}.{q}.pkl" for q in range(Q))
+        add(f"E13.fit.{n}", "steady.fit", (*M, "ceiling", "steady"), dict(parts=D, name=f"T_E13.{n}.pkl", **kw), needs=tuple(f"E13.harvest.{t}.{q}" for q in range(Q)), reads=D, writes=(f"T_E13.{n}.pkl",), experiment="E13", prio=2, mem=2, split="train", category="training")
+    T = {n: f"T_E13.{n}.pkl" for n in fits}
+    for sp, f in [*DEV, *(("dev", f) for f in ("old_nlperm", "old_store", "old_power"))]:
+        for n, kw, tr in (("main", dict(net=NET), T), ("half", dict(net=NET, share=0.5, parts=9), {}), ("fixed", dict(net=OLD, how=None), {}), ("raw", dict(net="E4.gp_raw"), {})):
+            add(f"E13.exam.{n}.{f}", "steady.exam", (*M, "ceiling", "steady"), dict(family=f, split=sp, trusts=tr, **kw), needs=(*(f"E13.fit.{q}" for q in tr), "E4.train.kernel.s0"), reads=(f"P_{kw['net']}.pkl", *tr.values()), experiment="E13", prio=3, mem=1, split="dev")
 
 
 def main():
