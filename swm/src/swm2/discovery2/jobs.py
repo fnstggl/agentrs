@@ -293,26 +293,18 @@ def e8(add):
             if t in ("programs", "hybrid") and tag in ("evolve", "menu"):
                 continue
             trial("E8", tag, t, prio=9 if tag in ("improver", "uniform") else 11, budget=b, n=n, name="E8", **kw)
-    # E9: improvers of improvers. Three lineages; the fixed-structure lineage practises with the evaluations the others spend on their own programs
-    for s in (0, 1, 2):
+    # E9, first attempt: improvers of improvers that practise on healthy learners. Kept as the documented failure (two lineages, last generation); ``e9b`` says why it failed, ``e9c`` holds the lineages that replace it
+    for s in (0, 1):
         for g in (1, 2, 3):
             for line, kw in (("rec", dict(outer=40, lives=2)), ("fix", dict(outer=0, lives=12))):
                 tag, par = f"E9.{line}{g}.s{s}", "I0" if g == 1 else f"E9.{line}{g - 1}.s{s}"
                 add(f"E9.make.{line}{g}.s{s}", "improve.generation", IMP, dict(kw, tag=tag, parent=par, seed=s), needs=TPACK + (() if g == 1 else (f"E9.make.{line}{g - 1}.s{s}",)), reads=rd + (() if g == 1 else (f"I_{par}.pkl",)), writes=(f"I_{tag}.pkl",), category="search", split="train", experiment="E9", prio=7 + g, mem=1)
-    for t, b, n in (("echo", 60, 12), ("training_res", 40, 6), ("hybrid", 40, 6)):
+    for t, b, n in (("echo", 60, 12), ("training_res", 40, 6)):
         trial("E9", "I0", t, prio=11, budget=b, n=n, name="E9", reps=(0, 1, 2, 3, 4, 5), split_reps=3)
-        for s in (0, 1, 2):
+        for s in (0, 1):
             for line in ("rec", "fix"):
-                for g in (1, 2, 3):
-                    x = f"E9.{line}{g}.s{s}"
-                    for arch in ("native", "empty") + ((f"E9.fix1.s{s}",) if g == 3 else ()):
-                        if g != 3 and arch != "native":
-                            continue
-                        trial("E9", f"{line}{g}.s{s}.{'shared' if arch.startswith('E9') else arch}", t, needs=(f"E9.make.{line}{g}.s{s}",) + ((f"E9.make.fix1.s{s}",) if arch.startswith("E9") else ()), reads=(f"I_{x}.pkl",) + ((f"I_{arch}.pkl",) if arch.startswith("E9") and arch != x else ()),
-                              prio=12, budget=b, n=n, name="E9", reps=(0, 1, 2, 3, 4, 5), split_reps=3, improver=x, archive=arch)
-            x = f"E9.rec3.s{s}"
-            for tag, kw in (("roles_back", dict(roles="I0")), ("table_back", dict(table="I0"))):                      # revert one part of the last improver
-                trial("E9", f"{tag}.s{s}", t, needs=(f"E9.make.rec3.s{s}",), reads=(f"I_{x}.pkl",), prio=13, budget=b, n=n, name="E9", reps=(0, 1, 2, 3, 4, 5), split_reps=3, improver=x, **kw)
+                x = f"E9.{line}3.s{s}"
+                trial("E9", f"{line}3.s{s}.native", t, needs=(f"E9.make.{line}3.s{s}",), reads=(f"I_{x}.pkl",), prio=12, budget=b, n=n, name="E9", reps=(0, 1, 2, 3, 4, 5), split_reps=3, improver=x, archive="native")
 
 
 _define4 = define
@@ -488,7 +480,7 @@ def traces(add):
     for q in range(2):
         add(f"TRACE.training.{q}", "trace.training", m, dict(name="dv0", which=q, rules="E8.trial.improver.training.0"), needs=("E7.problems.dev.0", "E6.train.all360.s0", "E8.trial.improver.training.0"), reads=("e7_dv0.pkl", "P_E6.all360.s0.pkl"), experiment="TRACE", prio=20, mem=1, split="dev")
     for t in ("echo", "training_res"):
-        add(f"TRACE.rework.{t}", "trace.rework", IMP + ("trace", "learner"), dict(target=t, improvers=("I0", "E9.rec1.s0", "E9.rec3.s0", "E9.fix3.s0"), budget=60), needs=TPACK + ("E9.make.rec3.s0", "E9.make.fix3.s0"), reads=("g_train.pkl", "g_fresh.pkl", "g_dev.pkl") + tuple(f"I_E9.{x}.s0.pkl" for x in ("rec1", "rec3", "fix3")), experiment="TRACE", prio=20, mem=1, split="dev")
+        add(f"TRACE.rework.{t}", "trace.rework", IMP + ("trace", "learner"), dict(target=t, improvers=("I0", "E9.self1.s0", "E9.self3.s0", "E9.prac3.s0"), budget=60), needs=TPACK + ("E9.make.self3.s0", "E9.make.prac3.s0"), reads=("g_train.pkl", "g_fresh.pkl", "g_dev.pkl") + tuple(f"I_E9.{x}.s0.pkl" for x in ("self1", "self3", "prac3")), experiment="TRACE", prio=20, mem=1, split="dev")
 
 
 _define11 = define

@@ -87,6 +87,15 @@ def limited(p, B, d, y, top):
     return run(p, [d, y, np.broadcast_to(top[:, None], d.shape), beyond(B, y)], d.shape)
 
 
+def linear(A, b):
+    """Programs under search may make a system that has no solution: that learner then gets a poor solution, not a crash."""
+    try:
+        return np.linalg.solve(A, b)
+    except np.linalg.LinAlgError:
+        n = A.shape[-1]
+        return np.linalg.solve(A + (1e-6 * np.trace(A, axis1=-2, axis2=-1)[..., None, None] + 1e-6) * np.eye(n), b)
+
+
 class Target:
     name, slots, start = "", {}, {}                                                          # slots: name -> (number of inputs, names of the inputs, may it use memory)
     cost = 1.0                                                                              # relative price of one evaluation of UNIT worlds
@@ -121,9 +130,9 @@ class Ridge(Target):
         I = np.eye(A.shape[-1])
         kind = (np.arange(A.shape[-1]) >= A.shape[-1] // 2).astype(float)                     # the second half of the columns: invented terms and the constant
         kind[-1] = 0.0
-        c = np.linalg.solve(A + I * (0.1 * sz[..., None, :] + 1e-3), g[..., None])[..., 0]
+        c = linear(A + I * (0.1 * sz[..., None, :] + 1e-3), g[..., None])[..., 0]
         lam = np.clip(run(P["shrink"], [c, sz, np.broadcast_to(np.log(w.sum(2) + 1.0)[..., None], c.shape), np.broadcast_to(kind, c.shape)], c.shape), 1e-4, 1e4)
-        return np.linalg.solve(A + I * lam[..., None, :], g[..., None])[..., 0]
+        return linear(A + I * lam[..., None, :], g[..., None])[..., 0]
 
     def score(self, P, b, purpose="search"):
         B = batch(purpose, b)
@@ -161,7 +170,7 @@ class Tracer(Target):
 
         def fit(w):
             A = np.einsum("wnf,wn,wng->wfg", X, w, X) + 0.1 * np.eye(X.shape[-1])
-            return np.linalg.solve(A, np.einsum("wnf,wn,wnc->wfc", X, w, r))
+            return linear(A, np.einsum("wnf,wn,wnc->wfc", X, w, r))
         c = fit(m[..., 0])
         e = np.sqrt(((r - X @ c) ** 2).mean(-1))
         age = np.broadcast_to((R - 1 - np.arange(R)).repeat(T)[None], e.shape).astype(float)
@@ -259,7 +268,7 @@ class Echo(Target):
         lam = np.concatenate([np.full(V, 0.1), np.full(h, 1.0), [0.1]])
 
         def fit(w):
-            return np.linalg.solve(np.einsum("wnf,wn,wng->wfg", X, w, X) + np.diag(lam), np.einsum("wnf,wn,wnc->wfc", X, w, r))
+            return linear(np.einsum("wnf,wn,wng->wfg", X, w, X) + np.diag(lam), np.einsum("wnf,wn,wnc->wfc", X, w, r))
         c = fit(m[..., 0])
         e = np.sqrt(((r - X @ c) ** 2).mean(-1))
         age = np.broadcast_to((R - 1 - np.arange(R)).repeat(T)[None], e.shape).astype(float)

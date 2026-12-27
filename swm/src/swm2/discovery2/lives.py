@@ -123,8 +123,8 @@ def surprise(tag, family, pair, net=None, split="surprise", tries=4000, runs=12,
     """World A (one, new kind) -> at most two inventions -> world B (same kind, other law, other units and order of channels) and world C (another kind)."""
     fams = [f for f in L.families(split) if f in IDEAS]
     other = fams[(fams.index(family) + 1 + pair % (len(fams) - 1)) % len(fams)]
-    g = L.usable(split, family, 2 * pair + 2, first=3000)[0]
-    c = L.usable(split, other, pair + 1, first=4000)[0]
+    g = L.usable(split, family, 2 * pair + 2, first=3000, limit=400)[0]                       # some kinds are rarely eligible
+    c = L.usable(split, other, pair + 1, first=4000, limit=400)[0]
     A, B, C = L.cached(split, family, g[2 * pair]), L.cached(split, family, g[2 * pair + 1]), L.cached(split, other, c[pair])
 
     def discover(world, name):
