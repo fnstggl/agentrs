@@ -117,7 +117,7 @@ def search(w, tools, turns=3, least=0.1, base=True):
     for _ in range(turns):
         w.library, w.reach = full, False
         P, C = w.candidates()
-        s = w.outcomes(P, C)["loo"]
+        s = w.promise(P, C)
         c, two = U.best(P, s, w.B, least), np.zeros(w.B, bool)
         for i in np.flatnonzero(~w.stopped) if tools else ():
             w.library = tools

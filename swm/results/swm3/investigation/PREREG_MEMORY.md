@@ -51,3 +51,9 @@ An independent check of the code (`VERIFICATION.md`, V1) and development worlds 
 | experience accumulates | 4 tasks against 32 | sum2, nest2 at 48 | open |
 
 **Also to be said with any result:** all mechanisms of these worlds are among the 80 two-step computations that the experience phase tries exhaustively. "Discovered" means: selected from data out of a complete list that contains the answer. Mechanisms that are in no list are the subject of the ladder experiment (`PREREG_LADDER.md`).
+
+## Amendment 2 (2026-12-27 09:15 UTC): restart on faster code, nothing else
+
+World 1001 had been running for 30 minutes on commit f756614f0 when the search was made about twice as fast (single precision inside the pair search, independent rows no longer touched while searching; the chosen candidate is computed exactly as before). The run was stopped before it wrote a record, and all twelve worlds start again on one new commit. **Disclosure:** the log had already shown the mean losses of most arms of world 1001. They led to no change of arms, cells, thresholds, claims or number of worlds.
+
+Check on development world 0: all arms, candidates, removals and the accumulation curve are identical to the old code to every printed digit, except the memory `unrelated` (ties between equally good computations on tasks without anything to find are broken by rounding): 0.10 / 0.50 before, -0.01 / 0.45 after.

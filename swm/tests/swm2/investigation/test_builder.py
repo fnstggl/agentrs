@@ -8,6 +8,7 @@ def test_closed_form_equals_refitting():
     w.add(*w.candidates(), U.loo()(w, *w.candidates()))
     P, C = w.candidates()
     o = w.outcomes(P, C)
+    assert np.abs(w.promise(P, C) - o["loo"]).max() < 1e-9
     r = np.random.default_rng(0)
     for c in r.choice(len(P), 12, replace=False):
         b = P[c, 0]
@@ -76,3 +77,12 @@ def test_description_does_not_read_independent_rows_and_learning_changes_the_jud
     net = U.Judge()
     U.learn(net, 3, U.practice(4), turns=2)
     assert float(net.out.weight.abs().sum()) > 0
+
+
+def test_fast_evaluation_in_a_search_equals_the_exact_one():
+    from swm2.investigation import ladder as L
+    r, n = np.random.default_rng(0), 48
+    x = r.normal(size=(3, 200, n))
+    for t in [*L.short()[::7], *[q for l in L.ladder(0)[1:3] for q in l]]:
+        a, b = U.apply(t, x, n), U.swift(t, x.astype(np.float32), n)
+        assert b.dtype == np.float32 and np.quantile(np.abs(a - b), 0.999) < 1e-3

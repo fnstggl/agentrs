@@ -48,6 +48,21 @@ def apply(tree, x, n):
     return std(V.compute(tree[0], a, a if tree[0] in UNARY else apply(tree[2], x, n)), n)
 
 
+def swift(tree, x, n, memo=None):
+    """``apply`` in single precision without spare copies, for searches over many candidates whose winner is computed again with ``apply`` (tested equal to 1e-4)."""
+    if isinstance(tree, int):
+        return x[tree]
+    a = swift(tree[1], x, n)
+    c = V.compute(tree[0], a, a if tree[0] in UNARY else swift(tree[2], x, n))
+    t = c[..., :n]
+    m = np.einsum("...i->...", t)[..., None] / np.float32(n)
+    c = c - m
+    t = c[..., :n]
+    s = np.sqrt(np.einsum("...i,...i->...", t, t) / np.float32(n))[..., None]
+    c *= np.where(s < 1e-6, np.float32(0), 1 / np.maximum(s, np.float32(1e-6)))
+    return np.clip(c, -6, 6, out=c)
+
+
 def size(tree):
     """(number of arguments, depth)"""
     if isinstance(tree, int):
@@ -153,7 +168,7 @@ class World:
         good = (np.abs(T).max(1) > 1e-9) & (big.max(1) < 0.999)
         P, C = P[good], C[good]
         if self.short and len(P):
-            q = self.outcomes(P, C)["loo"]
+            q = self.promise(P, C)
             o = np.lexsort((-q, P[:, 0]))
             rank = np.arange(len(o)) - np.searchsorted(P[o, 0], P[o, 0])
             o = np.sort(o[rank < self.short])
@@ -175,6 +190,26 @@ class World:
         fit0, now = (e[:, :n] ** 2).mean(1)[b], self.loss()[b]
         return {"loo": np.log(self.loo[b]) - np.log(np.maximum(loo, 1e-6)), "fit": np.log(np.maximum(fit0, 1e-6)) - np.log(np.maximum((new[:, :n] ** 2).mean(1), 1e-6)),
                 "gain": np.log(np.maximum(now, 1e-6)) - np.log(np.maximum((new[:, n:] ** 2).mean(1), 1e-6)), "rest": rest[:, :n] / np.sqrt(den)[:, None], "h": h, "r": r}
+
+    def promise(self, P, C, chunk=4000):
+        """``outcomes(P, C)["loo"]`` alone, without touching the independent rows; in blocks that stay in the cache."""
+        n, out = self.n, np.zeros(len(P))
+        for s in range(0, len(P), chunk):
+            b, c = P[s:s + chunk, 0], C[s:s + chunk, :n]
+            for i in np.unique(b):
+                k = np.flatnonzero(b == i)
+                k = slice(k[0], k[-1] + 1) if k[-1] - k[0] + 1 == len(k) else k
+                m = self.m[i]
+                T, x = self.Z[i, :m, :n], c[k]
+                q = x @ T.T
+                w = q @ self.Gi[i][:m, :m]
+                rest = x - w @ T
+                den = (x ** 2).sum(1) + self.lam[i] - (q * w).sum(1)
+                e = (self.y - self.p)[i, :n]
+                new = e - ((x @ e) / den)[:, None] * rest
+                h = self.h[i] + rest ** 2 / den[:, None]
+                out[np.arange(s, min(s + chunk, len(P)))[k]] = np.log(self.loo[i]) - np.log(np.maximum(((new / np.maximum(1 - h, 0.02)) ** 2).mean(1), 1e-6))
+        return out
 
     def add(self, P, C, choice):
         """choice: per problem the index of a candidate, or -1 for stop."""
@@ -220,7 +255,7 @@ class World:
         n, X, f = self.n, self.Z[i, :D], np.float32                                          # single precision: this is where nearly all time goes; what is chosen is computed again exactly
         m = self.m[i]
         Z, e, h, lam, G = self.Z[i, :m, :n].astype(f), (self.y - self.p)[i, :n].astype(f), self.h[i].astype(f), f(self.lam[i]), self.Gi[i][:m, :m].astype(f)
-        best, what = np.full(len(I), np.inf), [None] * len(I)
+        best, what, I, X = np.full(len(I), np.inf), [None] * len(I), I[:, :n].astype(f), X[:, :n].astype(f)
         for k, t in enumerate(self.library if library is None else library):
             a = size(t)[0]
             rest = places(a - 1, D) if a > 1 else np.zeros((1, 0), int)
@@ -231,7 +266,7 @@ class World:
                     for v in range(a):
                         args.append(np.broadcast_to(J if v == slot else X[rest[:, q], :n][None], (len(J), len(rest), n)))
                         q += v != slot
-                    c = apply(t, args, n).reshape(-1, n).astype(f)
+                    c = swift(t, args, n).reshape(-1, n)
                     self.cost["candidates"] += len(c)
                     qz = c @ Z.T
                     w = qz @ G
@@ -317,7 +352,7 @@ def grow_ahead(w, chooser, turns=6, least=0.2, scout=None, keep=8, pairs=99):
         P, C = w.candidates()
         c, two = np.full(w.B, -1), np.zeros(w.B, bool)
         if len(P):
-            s, c = w.outcomes(P, C)["loo"], chooser(w, P, C)
+            s, c = w.promise(P, C), chooser(w, P, C)
         if t < pairs:
             for i in np.flatnonzero(~w.stopped):
                 two[i] = w.ahead(i, least + (max(0.0, s[c[i]]) if c[i] >= 0 else 0.0), scout, keep)
@@ -331,7 +366,7 @@ def grow_ahead(w, chooser, turns=6, least=0.2, scout=None, keep=8, pairs=99):
 
 def loo(least=0.02):
     """Conventional: greedy by exact leave-one-out error, stops when no candidate promises more than ``least``."""
-    return lambda w, P, C: best(P, w.outcomes(P, C)["loo"], w.B, least)
+    return lambda w, P, C: best(P, w.promise(P, C), w.B, least)
 
 
 def fitted(turns):

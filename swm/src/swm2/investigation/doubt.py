@@ -70,18 +70,18 @@ def pair(w, i, tools, E, chunk=20000):
     """Best pair of tools, one inside the other: (gains [K + 1], (value, tag, k, slot, inputs))"""
     was, w.library = w.library, list(tools)
     I, tag = w.inner(i)
-    g, n, X = Gains(w, i, E), w.n, w.Z[i, :U.D]
+    g, n, X, J_ = Gains(w, i, E), w.n, w.Z[i, :U.D, :w.n].astype(np.float32), I[:, :w.n].astype(np.float32)
     for k, t in enumerate(tools):
         a = U.size(t)[0]
         rest = U.places(a - 1, U.D) if a > 1 else np.zeros((1, 0), int)
         for slot in range(a):
             per = max(1, chunk // len(rest))
             for s0 in range(0, len(I), per):
-                J, args, q = I[s0:s0 + per, None, :n], [], 0
+                J, args, q = J_[s0:s0 + per, None], [], 0
                 for v in range(a):
-                    args.append(np.broadcast_to(J if v == slot else X[rest[:, q], :n][None], (len(J), len(rest), n)))
+                    args.append(np.broadcast_to(J if v == slot else X[rest[:, q]][None], (len(J), len(rest), n)))
                     q += v != slot
-                c = U.apply(t, args, n).reshape(-1, n)
+                c = U.swift(t, args, n).reshape(-1, n)
                 w.cost["candidates"] += len(c)
                 g.look(c, lambda c, s0=s0, k=k, slot=slot, rest=rest: (I[s0 + c // len(rest)], tag[s0 + c // len(rest)], k, slot, rest[c % len(rest)]))
     w.library = was
