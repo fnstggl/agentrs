@@ -1,0 +1,89 @@
+{
+ "schema": "agentrs-rsi-v2/1",
+ "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
+ "worker_branch": "claude/agentrs-rsi-v2",
+ "run_id": "v2-20261227-a",
+ "updated_utc": "2026-12-27T05:26:59Z",
+ "phase": "first vertical: lab, exact meta-gradient, generated specialists; learning-rate screen running",
+ "last_review_id": "R000002",
+ "last_review_blob": "77c4051eeee580cc41d44e9918e0645e010a1c00",
+ "evaluated_code_sha": "147b27b5703c284280daa074c1708528c1da1536",
+ "config_path": "swm/experiments/swm3/investigation/jobs.py",
+ "evidence_paths": [
+  "swm/tests/swm2/investigation/test_lab.py",
+  "swm/tests/swm2/investigation/test_gradients.py",
+  "swm/tests/swm2/investigation/test_supervision.py",
+  "swm/results/swm3/investigation/FAILURE_LEDGER.md"
+ ],
+ "acknowledged": [
+  {
+   "review_id": "R000001",
+   "item": "F1",
+   "state": "ADDRESSED",
+   "reason": "fork(rows) copies any row with both moments, step, streams and lineage. Continuing row one equals sequential replay on five architectures; the row-zero mutant, reset moments, reset step and changed minibatch order all fail. Proposed fix, waiting for an independent check.",
+   "evidence_path": "swm/tests/swm2/investigation/test_lab.py",
+   "evidence_sha": "b780b6094141",
+   "earlier": []
+  },
+  {
+   "review_id": "R000001",
+   "item": "F2",
+   "state": "IN_PROGRESS",
+   "reason": "Outside randomness is keyed by task and stream, not call order (tested with reordered jobs and a placebo row); K+L equals K then L. Ledger, no-op rejection and improver edits are not built yet; no recursion claim is made.",
+   "evidence_path": "swm/tests/swm2/investigation/test_lab.py",
+   "evidence_sha": "b780b6094141",
+   "earlier": []
+  },
+  {
+   "review_id": "R000001",
+   "item": "F3",
+   "state": "IN_PROGRESS",
+   "reason": "Engine ready, no learned policy trained yet. No sequential claim is made.",
+   "evidence_path": null,
+   "evidence_sha": null,
+   "earlier": []
+  },
+  {
+   "review_id": "R000001",
+   "item": "F4",
+   "state": "ADDRESSED",
+   "reason": "Raw rows, files and image tiles are split before scaling, class cuts and windows. Flipped private answers leave training states and observations bitwise equal. A changed scorer is refused. Overlapping windows are rejected. Proposed fix, waiting for an independent check.",
+   "evidence_path": "swm/tests/swm2/investigation/test_lab.py",
+   "evidence_sha": "b780b6094141",
+   "earlier": []
+  },
+  {
+   "review_id": "R000002",
+   "item": "F5",
+   "state": "ADDRESSED",
+   "reason": "Scalar witness, central differences in 64 bits through 1 and 5 generated updates, gradient of the independent loss in every part of the parent without another loss. The test found a detached term in our own rule, since repaired and kept as a mutant.",
+   "evidence_path": "swm/tests/swm2/investigation/test_gradients.py",
+   "evidence_sha": "572c4dd6fae8",
+   "earlier": []
+  },
+  {
+   "review_id": "R000002",
+   "item": "F6",
+   "state": "OPEN",
+   "reason": "Not started. Next after the first trained investigator.",
+   "evidence_path": null,
+   "evidence_sha": null,
+   "earlier": []
+  },
+  {
+   "review_id": "R000002",
+   "item": "F7",
+   "state": "OPEN",
+   "reason": "Not started. No recursion claim is made.",
+   "evidence_path": null,
+   "evidence_sha": null,
+   "earlier": []
+  }
+ ],
+ "compute": {
+  "cpu_cores": 4,
+  "usd": 0
+ },
+ "blocker": null,
+ "next_test": "Does recurrence help a parent that writes specialists? Upstream HRM core, gated core and flat control on identical episodes, against tuned ordinary training on unpractised real tables."
+}
