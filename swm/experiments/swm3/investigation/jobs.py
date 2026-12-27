@@ -87,6 +87,7 @@ for a in ("tables", "invented", "physics", "others", "mixed", "shuffled"):
 for seed in range(7):
     J[f"crossing.run.{seed}"] = (CR.run, dict(seed=seed))
     J[f"forming.run.{seed}"], J[f"forming.flat.{seed}"] = (FO.run, dict(seed=seed)), (FO.run, dict(seed=seed, flat=True, rivals=False))
+    J[f"forming.pool.{seed}"] = (FO.pool, dict(seed=seed))
     J["selfset.onestep.0"], J["selfset.averaging.0"] = (SS.onestep, {}), (SS.averaging, {})
     J[f"crossing.transplants.{seed}"] = (CR.transplants, dict(seed=seed))
 for part in range(8):
@@ -138,9 +139,11 @@ for src in ("main.gated.0",):
         J[f"trees.{src}.train.{salt}"] = (P.make, dict(name=src, part="train", count=400, salt=salt))
     for part in ("known", "tables", "mech", "newmech"):
         J[f"trees.{src}.{part}"] = (P.make, dict(name=src, part=part, count=192))
+        J[f"trees.{src}.{part}.fresh"] = (P.make, dict(name=src, part=part, count=192, salt=1))      # for confirmation
 for arm in BU.ARMS:
     for seed in range(3):
         J[f"buy.{arm}.{seed}"] = (BU.run, dict(arm=arm, seed=seed))
+J["buy.long.0"] = (BU.run, dict(arm="full", seed=0, rounds=600, tag="_long"))
 
 
 def find(name):

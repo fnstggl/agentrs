@@ -367,11 +367,13 @@ def without_memory(w):
     return np.log(out)
 
 
-def live(tasks, name, days=6, clear=1.0, done=1.5, support=2, build=True, retune=True, watch=None):
+def live(tasks, name, days=6, clear=1.0, done=1.5, support=2, build=True, retune=True, watch=None, material=()):
     """One pool of tasks [(X, y)], nobody sorts them and nobody says which can be solved now. Every day the learner goes through all tasks it cannot explain well yet, with everything it has;
     operations that explain at least ``support`` tasks clearly (median drop of the leave-one-out error, log units) become building material; then old operations are revised. It stops when a
-    day brings nothing new. ``build`` = False: found operations are kept, but nothing is built on them. -> Forms; m.gain = how well every task is explained"""
+    day brings nothing new. ``build`` = False: found operations are kept, but nothing is built on them. ``material``: computations of somebody else, there from the start.
+    -> Forms; m.gain = how well every task is explained"""
     m = Forms(name=name)
+    m.old = list(material)
     m.gain, m.trees = np.zeros(len(tasks)), [None] * len(tasks)
     for day in range(days):
         m.rows, m.fits, m.ops = [], [], {}
@@ -399,14 +401,14 @@ def live(tasks, name, days=6, clear=1.0, done=1.5, support=2, build=True, retune
                         m.gain[t], m.trees[t] = g, tree
         m.past = [(*tasks[t], q) for t, q in enumerate(m.trees) if q is not None]
         used = set().union(set(), *[_ops(q) for *_, q in m.past])
-        m.fixed = {k: f for k, f in m.fixed.items() if k in used}                             # what no explanation needs any more is forgotten
+        m.fixed = {k: V.LEARNED[k] for k in used}                             # what no explanation needs any more is forgotten
         count = {}
         for *_, q in m.past:
             q = Y.strip(q)[0]
             count[q] = count.get(q, 0) + 1
         m.known_programs = [q for q, c in sorted(count.items(), key=lambda z: -z[1]) if c >= support]
         if build:
-            m.old = [q for q in m.known_programs if U.size(q)[0] < 4]                         # a computation of four inputs is not used as a part: too many places
+            m.old = [*material, *[q for q in m.known_programs if U.size(q)[0] < 4]]                         # a computation of four inputs is not used as a part: too many places
         if retune and m.past:
             revise(m)
             for t, q in enumerate(m.trees):
