@@ -276,8 +276,8 @@ def branches(net, env, horizon, answer=None):
     return R, len(i)
 
 
-def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, seed=0, shuffle=False, minutes=None, log=None, thin=1.0, warm=0, wide=512, rich=0.0, starts=0.0, credit="hindsight", calm=0.03, follow=None, wander=False):
-    """``wander``: histories are made by random choices instead of the exploring head (is a learned explorer needed at all?). ``follow``: who finishes a branch, "policy" (the exploring head) or "critic" (default: whoever decides in this network). Histories always come from the policy head. ``make(r, B)`` -> environment. ``thin``: share of the decision points that are labelled by branching (chosen at random). ``warm``: steps in which only the reading of evidence is learned, on histories of ``wide`` random investigations
+def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, seed=0, shuffle=False, minutes=None, log=None, thin=1.0, warm=0, wide=512, rich=0.0, starts=0.0, credit="hindsight", calm=0.03, follow=None, wander=False, relative=False):
+    """``relative``: values are differences to the mean return of all actions of the state (same choice, less to represent). ``wander``: histories are made by random choices instead of the exploring head (is a learned explorer needed at all?). ``follow``: who finishes a branch, "policy" (the exploring head) or "critic" (default: whoever decides in this network). Histories always come from the policy head. ``make(r, B)`` -> environment. ``thin``: share of the decision points that are labelled by branching (chosen at random). ``warm``: steps in which only the reading of evidence is learned, on histories of ``wide`` random investigations
     (no plan is shown, nothing is imitated); afterwards such histories stay in the mixture. ``rich``: share of actions in these histories that come from ``env.rich`` (excellent evidence first; identical for all arms). ``starts``: share of episodes whose first actions (0 to all but one) come from ``env.rich`` with probability ``rich``, so that
     late states are visited at all; the policy then acts by itself, and every action is judged by its return only, never imitated. ``credit``: "expected" raises the average measured return of the policy's own choice
     probabilities (every action's branch is measured, so this is the exact gradient of the expected return; ``calm`` weighs a term that keeps it from committing early); "critic" imitates the choice that the critic, fitted with squared error and therefore predicting the EXPECTED return, would make: every action keeps a target, however rarely the policy takes it; "cooling" starts as "hindsight", which is optimistic and finds plans, and has moved to "critic", which is right under uncertainty, after 60% of the rounds; "hindsight" (old, FAILURE_LEDGER V10) imitates what was best
@@ -341,6 +341,8 @@ def learn(make, net, rounds=60, B=128, inner=6, horizon=20, temp=0.1, lr=1e-3, s
                     Rt = srt.gather(1, g).masked_fill(~am, 0)
                 c = am.sum(1, keepdim=True)
                 adv = Rt - (Rt * am).sum(1, keepdim=True) / c
+                if relative:                                                                 # the deciding head learns how much better than the other actions, not how hard the problem is
+                    Rt = adv
                 target = torch.softmax((adv / temp).masked_fill(~am, -1e9), 1)
                 many = (c[:, 0] > 1).float()
                 lp = torch.log_softmax(pi, 1).masked_fill(~am, 0)

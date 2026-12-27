@@ -13,7 +13,7 @@ from swm2.investigation import evidence as E
 from swm2.investigation import meta as M
 from swm2.investigation import pilots as P
 
-ARMS = {"full": {}, "myopic": dict(horizon=0), "shuffled": dict(shuffle=True), "hopeful": {}}      # rule 7 of twins.py; "hopeful" = the old rule, where the head that explores also decides
+ARMS = {"full": {}, "myopic": dict(horizon=0), "shuffled": dict(shuffle=True), "hopeful": {}, "relative": dict(relative=True)}      # rule 7 of twins.py; "hopeful" = the old rule, where the head that explores also decides
 SIZE = dict(d=96, blocks=2, depth=2, slots=8)
 G = P.G
 
@@ -92,7 +92,7 @@ def run(arm, seed, source="main.gated.0", rounds=200, minutes=None, steps=0, tag
     torch.manual_seed(seed)
     probe = D.Pilots(tr, [0])
     by = "policy" if arm == "hopeful" else "critic"
-    net = D.Policy(probe.FT, probe.FA, bins=31, by=by, span=(-1.5, 1.0), **SIZE)
+    net = D.Policy(probe.FT, probe.FA, bins=31, by=by, span=(-0.4, 0.4) if arm == "relative" else (-1.5, 1.0), **SIZE)      # one bin: 0.027 instead of 0.083; plans differ by hundredths
     t, n = time.process_time(), len(tr["tag"])
     rec = D.learn(lambda r, B: D.Pilots(tr, r.integers(0, n, B), r), net, rounds=rounds, B=96, seed=seed, minutes=minutes, log=50, temp=0.02, thin=0.35, follow=by, **ARMS[arm])
     weights = P.digest({a: b.numpy() for a, b in net.state_dict().items()})                  # which policy these results belong to (R000013/F38)
