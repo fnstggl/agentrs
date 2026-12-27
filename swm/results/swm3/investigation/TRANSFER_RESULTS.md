@@ -49,4 +49,20 @@ Mean log loss against doing nothing; lower is better.
 
 ## A search procedure edited in ladder worlds, used on targets it never practised on
 
-*Development only (0 lineages); the registered runs are not complete. No claim rests on these numbers.*
+*Development only (1 lineages); the registered runs are not complete. No claim rests on these numbers.*
+
+| Procedure | flat | physics | tables |
+|---|---|---|---|
+| I0 | -1.04 | -0.21 | 0.21 |
+| recursive 1 | -1.16 | -0.26 | 0.00 |
+| recursive 2 | -1.94 | -0.26 | 0.00 |
+| recursive 3 | -1.94 | -0.26 | 0.00 |
+| frozen 3 | -1.04 | -0.21 | 0.21 |
+| drift 3 | -0.95 | -0.16 | 0.29 |
+| learned 1 | -1.16 | -0.26 | 0.00 |
+| learned 3 | -1.16 | -0.26 | 0.00 |
+| carried 1 | -1.31 | -0.38 | -0.10 |
+| carried 3 | -1.33 | -0.27 | -0.10 |
+| misled 1 | -1.31 | -0.38 | -0.10 |
+| heir 1 | -1.73 | -0.18 | -0.09 |
+| heir 3 | -1.94 | -0.26 | 0.00 |

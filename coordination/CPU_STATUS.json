@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-27T11:11:40Z",
+ "updated_utc": "2026-12-27T11:34:35Z",
  "phase": "registered runs: memory, ladder, prior rejection, self-editing, transfer (credit paused half way); development: searchable memory, task choice, real purchases, conventional specialists",
- "last_review_id": "R000009",
- "last_review_blob": "f4be93e79a17d7a9b01bacad8c38bdbd178e8489",
+ "last_review_id": "R000010",
+ "last_review_blob": "937b91f47cdfebac85fb06fa3982f2fd481d07ef",
  "evaluated_code_sha": "865f3d60b221b9d9cba13a780ea5a1cdf0366027",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -479,6 +479,38 @@
    "evidence_path": "swm/experiments/swm3/handoff/publish.py",
    "evidence_sha": "8cebc31975b3",
    "earlier": []
+  },
+  {
+   "review_id": "R000010",
+   "item": "F29",
+   "state": "OPEN",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: a registered job of ours could also be started again in another directory. Everything it draws is fixed by its seed, so a repeat brings no new draw to choose from; all starts found in the append-only worker logs are exported with every unit. A repeat outside these logs would stay invisible: limit stated.",
+   "evidence_path": "swm/experiments/swm3/handoff/publish.py",
+   "evidence_sha": "8cebc31975b3",
+   "earlier": []
+  },
+  {
+   "review_id": "R000010",
+   "item": "F30",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: ladder and improver claims decide on the smallest step in every world, so one good generation cannot carry them. The self-editing claim 'descendant beats ancestor' IS a net gain. It keeps its registered meaning; every step is now reported on its own and the word repeated needs an interval above zero for each. Frozen lineages were examined after the last generation only, so a causal contrast per generation does not exist and will not be claimed.",
+   "evidence_path": "swm/experiments/swm3/handoff/results.py",
+   "evidence_sha": "f742bfd607d9",
+   "earlier": []
+  },
+  {
+   "review_id": "R000010",
+   "item": "F31",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: computation of a lineage is summed over its own generations up to the one examined, not a mean. Missing before: a separate total for research. EFFICIENCY.md now names three totals (per task, experience of the learner, research with rejected designs and controls) and claims a break-even for the second only.",
+   "evidence_path": "swm/experiments/swm3/handoff/efficiency.py",
+   "evidence_sha": "16d01c12410b",
+   "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: computation of a lineage is summed over its own generations up to the one examined, not a mean. Missing before: a separate total for research. EFFICIENCY.md now names three totals (per task, experience of the learner, research with rejected designs and controls) and claims a break-even for the second only."
+    }
+   ]
   }
  ],
  "compute": {

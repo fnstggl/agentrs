@@ -60,13 +60,59 @@ Learners that solve new tasks from 48 rows with what an improver hands over (mea
 | accumulating edits beats as many edits of the ancestor | NOT TESTED | registered runs not complete |
 | choosing by results matters | NOT TESTED | registered runs not complete |
 | learning from the outcomes of its own edits beats blind edits | NOT TESTED | registered runs not complete |
+| outcomes of earlier lives predict which edits help in a new world | NOT TESTED | registered runs not complete |
 | outcomes of edits in earlier lives help from the first generation | NOT TESTED | registered runs not complete |
 | these outcomes must be true | NOT TESTED | registered runs not complete |
 | knowing the outcomes beats inheriting the last procedure | NOT TESTED | registered runs not complete |
 | the experienced descendant also learns unfamiliar targets better | NOT TESTED | registered runs not complete |
 | it does no harm on any unfamiliar target | NOT TESTED | registered runs not complete |
 
-*Development only (0 lineages); the registered runs are not complete. No claim rests on these numbers.*
+*Development only (1 lineages); the registered runs are not complete. No claim rests on these numbers.*
+
+| Procedure | worlds | few | flat | physics | tables |
+|---|---|---|---|---|---|
+| I0 | -1.10 | -0.64 | -1.04 | -0.21 | 0.21 |
+| recursive 1 | -1.25 | -1.01 | -1.16 | -0.26 | 0.00 |
+| recursive 2 | -3.19 | -2.91 | -1.94 | -0.26 | 0.00 |
+| recursive 3 | -3.19 | -2.91 | -1.94 | -0.26 | 0.00 |
+| frozen 3 | -2.76 | -2.46 | -1.04 | -0.21 | 0.21 |
+| drift 3 | -1.07 | -0.56 | -0.95 | -0.16 | 0.29 |
+| learned 1 | -1.25 | -1.01 | -1.16 | -0.26 | 0.00 |
+| learned 3 | -3.19 | -2.91 | -1.16 | -0.26 | 0.00 |
+| carried 1 | -3.08 | -2.54 | -1.31 | -0.38 | -0.10 |
+| carried 3 | -3.18 | -2.40 | -1.33 | -0.27 | -0.10 |
+| misled 1 | -3.08 | -2.54 | -1.31 | -0.38 | -0.10 |
+| heir 1 | -3.19 | -2.41 | -1.73 | -0.18 | -0.09 |
+| heir 3 | -3.19 | -2.91 | -1.94 | -0.26 | 0.00 |
+
+Every generation on its own (loss of the generation before minus its own, new worlds, mean of 48 and 24 rows):
+
+| Step | gain | lineages with a gain above 0.05 |
+|---|---|---|
+| I0 to recursive 1 | 0.26 | 1 of 1 |
+| recursive 1 to recursive 2 | 1.92 | 1 of 1 |
+| recursive 2 to recursive 3 | 0.00 | 0 of 1 |
+
+Who made the memory and who uses it (one more world):
+
+| | mean log loss |
+|---|---|
+| made by ancestor, used by ancestor | -1.25 |
+| made by ancestor, used by descendant | -2.02 |
+| made by descendant, used by ancestor | -1.13 |
+| made by descendant, used by descendant | -3.13 |
+
+Computation (candidates looked at while improving):
+
+| Lineage | own three generations | earlier lives |
+|---|---|---|
+| recursive | 24,318,766 | 0 |
+| frozen | 39,807,944 | 0 |
+| drift | 28,292,884 | 0 |
+| learned | 21,983,267 | 0 |
+| carried | 45,118,224 | 138,705,917 |
+| misled | 41,262,241 | 138,705,917 |
+| heir | 24,559,508 | 138,705,917 |
 
 ## When an inherited memory does not apply
 

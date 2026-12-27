@@ -48,6 +48,14 @@ def memory(runs, seeds):
     return t
 
 
+def research(runs):
+    """What the finding of the method cost, which no break-even above contains: every job ever finished here, rejected designs and controls included (R000010/F31)."""
+    sec = [json.load(open(p)).get("seconds", 0) for p in glob.glob(f"{runs}/done_*.json")]
+    return ["## Three different totals", "", "1. *Per task:* the search for one new problem, with memory or without. 2. *Experience of the learner:* everything it looked at before the first new task, its own dead ends included; the break-even above counts this. "
+            f"3. *Research:* development, rejected designs, controls, rivals and examinations; {len(sec)} finished jobs, {sum(sec) / 3600:.1f} CPU hours at the time of writing (failed runs: `COST_ACCOUNTING.md`; the assistant's own time and tests are in neither). "
+            "No break-even is claimed for the third.", ""]
+
+
 def main(runs=os.path.join(OUT, "runs")):
     from swm2.investigation import evidence as V
     have = [q for q in V.MEM_SEEDS if os.path.exists(f"{runs}/remembering_{q}.json")]
@@ -57,6 +65,7 @@ def main(runs=os.path.join(OUT, "runs")):
     t = ["# Efficiency", "", "Written by `experiments/swm3/handoff/efficiency.py` from saved records.", ""]
     if have:
         t += memory(runs, have)
+    t += research(runs)
     open(os.path.join(OUT, "EFFICIENCY.md"), "w").write("\n".join(t) + "\n")
     print("\n".join(t))
 
