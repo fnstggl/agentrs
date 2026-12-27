@@ -2,28 +2,29 @@
 
 Read `RESEARCH_DIRECTIVE.md` (the owner's words, binding) first, then this file. Update after every substantial iteration.
 
-_Last update: 2026-12-27 16:45 UTC, iteration 8. Frozen 12:24:52, worlds drawn 12:24:53 (`FREEZE.json`, `DRAW.json`), amendment 1 at 13:54, **confirmation complete** 16:36 (458 of 458 jobs). Full audit: 8 repeated jobs, largest difference 0; 31 of 31 broken implementations caught, no false alarm._
+_Last update: 2026-12-27 20:35 UTC, iteration 10. First confirmation complete (458 of 458, frozen 12:24, `CONCLUSIONS.md`). Second confirmation E14 complete (54 of 54, frozen 19:01, `SECOND.json`). E15 running._
 
 ## Where things stand
 
 | Question | State |
 |---|---|
-| Confirmed (18 conclusions, `CONCLUSIONS.md`) | 2 supported: 4 (delayed value of experiments, puzzles), 9 (practice helps on unfamiliar kinds of mechanisms, +0.39 [0.22, 0.57]). 3 unsupported: 10 (transfer to real training), 16 (cheaper than conventional training with all costs), 17 (orders of magnitude). 13 inconclusive, most of them positive with an interval that touches the margin |
-| Strongest learner | `grown.After` with the practised network `E4.kernel.s*` and four building blocks (`grown_base`). Practised programs harm on average (-0.13), learned trust takes back part of it (+0.08) |
-| Strongest remaining baseline | `E4.hand` (hand-written pair terms, trained weighing); for real training tuned AdamW |
-| Most important unresolved limitation | what the learner cannot say: a missing primitive written by a person is worth +0.68 [0.10, 1.12] in the next world, the learner's own invention +0.24 [-0.01, 0.55] |
-| Evidence about its cause (E11, development worlds, after the confirmation) | not the search: four times the candidates +0.00, three inputs +0.00, learned recognition of what is missing (`seer.py`) +0.01 over its control. A person's program offered as the only candidate gives no more than the learner's own; in 31 of 60 worlds twelve random experiments hold too little evidence for it. Learners with a noise level fixed in training do not see the surprise at all |
-| Running | E11.testing, E11.more: are experiments that test the learner's own suspicions, or simply more experiments, the way out? Then the open development jobs |
-| Most informative next experiment | see E11 result; if tested suspicions help: confirmation on kinds of mechanisms written after its method is fixed (E12) |
+| Confirmed (18 conclusions) | 2 supported: 4 (delayed value, puzzles), 9 (practice helps on unfamiliar kinds). 3 unsupported: 10 (physics to real training), 16 (cheaper with all costs), 17 (orders of magnitude). 13 inconclusive |
+| Second confirmation (E14, 18 kinds written after the freeze) | S1 learned trust +0.10 [0.04, 0.19]; S2 trust against the median +0.04 [-0.0004, 0.08] undecided; S3 experiments where explanations disagree +0.35 [0.23, 0.47]; S4 both +0.41 [0.27, 0.55]; S5 practice +0.72 [0.47, 1.00] |
+| Strongest learner | `grown.After` with `E4.kernel.s*`, experiments chosen by `ceiling.sequence("doubt")`, trust `steady.Trust` (`T_E13.cut.s*`) |
+| Strongest remaining baseline | median of the same beliefs; `E4.hand`; for real training tuned AdamW |
+| Diagnosis | inventions fail because a fixed noise level hides the surprise (E11). A better choice of experiments saves at most a factor of 1.6 here (E12). Beliefs get worse with evidence: single experiments spoil them, and the learner cannot check itself beyond the length of its experiments (E13) |
+| Open: what does practice teach? | E15 (`fields.py`): only about 50 numbers? only what all smooth systems share? Rules in `fields.RULE`. Variety is used up at about 20 kinds (E5) |
+| Then | section 8 of `REPORT.md` depends on E15 |
 
 ## Resume
 
 ```
 . <env>                                                                  # one thread per process, PYTHONPATH=src
 python experiments/swm3/discovery2/run.py list | sort | cut -c1-4 | uniq -c   # how much is open
-python experiments/swm3/discovery2/run.py go "E11.*,TRACE.*,E*,G.*,A0.*" 4    # at most four processes on the machine; finished jobs are skipped, failed and interrupted ones start again
+python experiments/swm3/discovery2/run.py go "E15.*,TRACE.*,E*,G.*,A0.*" 4    # at most four processes on the machine; finished jobs are skipped, failed and interrupted ones start again
 python -m swm2.discovery2.audit --full                                   # verdicts, repeated jobs, broken implementations
-python -m swm2.discovery2.later                                          # jobs registered after the freeze
+python -m swm2.discovery2.later                                          # jobs registered after the freeze (E11 to E15)
+python -m swm2.discovery2.second                                         # verdicts S1 to S5 of the second confirmation
 python -m swm2.discovery2.report                                         # tables, figures, traces, costs, deliverables, manifest
 python experiments/swm3/discovery2/clean_checkout.py pack <archive.tar.xz> ; python ... test <archive> <empty folder>
 ```
@@ -34,4 +35,4 @@ Checkpoints and packs: `results/swm3/discovery2/artifacts/` (not in git, rebuilt
 
 ## Not finished
 
-Development queue (adequacy, diversity, ablations, longer histories, remaining improver trials; about 30 CPU hours at 16:45); E11 second step; `REPORT.md`; final audit, archive, clean-checkout test.
+E15; development queue (about 700 jobs, 40 CPU hours at 19:55, first one part of every study, repeats later); sections 5 (end), 6 and 8 of `REPORT.md`; final audit, archive, clean-checkout test.

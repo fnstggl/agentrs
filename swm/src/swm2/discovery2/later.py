@@ -94,7 +94,7 @@ def define(add):
         arms = {"full": {f"s{s}": f"E4.kernel.s{s}" for s in (1, 2)}, "plain": {"s0": "E4.kernel_plain.s0"}, "fields": {}, "plain_fields": {}}
         for s in range(3):
             add(f"E15.train.basis.s{s}", "nets.fit", G, dict(tag=f"E15.basis.s{s}", dataset="fields", cfg=dict(kind="basis"), steps=1500, seed=s), needs=("E15.build",), reads=("g_fields.pkl",), writes=(f"P_E15.basis.s{s}.pkl",), experiment="E15", prio=1, mem=1.5, split="train", category="training")
-            add(f"E15.train.fields.s{s}", "kernel.fit", G, dict(tag=f"E15.fields.s{s}", donor=f"E15.basis.s{s}", cfg=dict(kind="kernel"), dataset="fields", seed=10 + s, **ker), needs=(f"E15.train.basis.s{s}",), reads=("g_fields.pkl", f"P_E15.basis.s{s}.pkl"), writes=(f"P_E15.fields.s{s}.pkl",),
+            add(f"E15.train.fields.s{s}", "fields.fit", G, dict(tag=f"E15.fields.s{s}", donor=f"E15.basis.s{s}", cfg=dict(kind="kernel"), dataset="fields", seed=10 + s, **ker), needs=(f"E15.train.basis.s{s}",), reads=("g_fields.pkl", f"P_E15.basis.s{s}.pkl"), writes=(f"P_E15.fields.s{s}.pkl",),
                 experiment="E15", prio=1, mem=3, split="train", category="training")
             add(f"E15.train.plain_fields.s{s}", "kernel.fit", G, dict(tag=f"E15.plain_fields.s{s}", cfg=dict(kind="kernel", plain=True), dataset="fields", seed=10 + s, **ker), needs=("E15.build",), reads=("g_fields.pkl",), writes=(f"P_E15.plain_fields.s{s}.pkl",), experiment="E15", prio=2, mem=3,
                 split="train", category="training")

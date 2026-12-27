@@ -8,6 +8,8 @@ The random worlds are made to be a strong rival, not a weak one: numbers of chan
 """
 from __future__ import annotations
 
+import contextlib
+
 import numpy as np
 
 from . import grown
@@ -61,6 +63,36 @@ FIELD = {f"field{q:02d}": kind(q) for q in range(len(PRACTICE))}
 L.REG.update(FIELD)
 
 
+@contextlib.contextmanager
+def rounding():
+    """``kernel`` (frozen) builds its matrices in single precision. With large values and a very small noise level among the alternatives, rounding makes some of them not positive definite, and the training stops. Only for these matrices a
+    10-millionth of the mean diagonal is added, more only if that is not enough. Where nothing fails the result is the same to the last bit."""
+    import torch
+    one, ex = torch.linalg.cholesky, torch.linalg.cholesky_ex
+
+    def careful(a, **k):
+        L_, bad = ex(a)
+        if not bad.any():
+            return one(a, **k)
+        d, eye = torch.diagonal(a, dim1=-2, dim2=-1).mean(-1).detach(), torch.eye(a.shape[-1], dtype=a.dtype)
+        for p in (1e-7, 1e-6, 1e-5, 1e-4):
+            L_, still = ex(a + (torch.where(bad > 0, p * d, torch.zeros_like(d)))[..., None, None] * eye)
+            if not still.any():
+                return L_
+        return one(a, **k)
+    torch.linalg.cholesky = careful
+    try:
+        yield
+    finally:
+        torch.linalg.cholesky = one
+
+
+def fit(**kw):
+    from . import kernel
+    with rounding():
+        return kernel.fit(**kw)
+
+
 def build(name="fields", per=60):
     from . import packs
     return packs.build(name, "field", tuple(FIELD), per)
@@ -70,7 +102,7 @@ def exam(family, nets, first, split="fresh", n=8, ks=KS):
     """Present belief after every number of random experiments: the worlds and experiments of ``steady.exam``. nets {name: tag}."""
     from . import newkinds                                                                   # noqa: F401  (registers the kinds)
     rows = []
-    with grown.inside("after"):
+    with grown.inside("after"), rounding():
         for i in L.usable(split, family, n, first=first, limit=400)[0]:
             w, j, _ = L.cached(split, family, i)
             lab, r = L.Lab(w, 1e9), rng("steady exam", 0, *w.key)
