@@ -62,3 +62,10 @@ The sentence for every outcome is fixed in `confirm3.py`. Without claim 1 it say
 4. **Prediction for the new claim 2:** supported with probability 0.55 (expected lead +0.010; margin 0.005, interval of 99%). The original registration expected about +0.03 against the weaker rule and gave no probability.
 5. **What a supported claim 2 would say:** better than the best fixed rule *that this search found in this form*. Not: better than every fixed rule.
 
+## Amendment 4 (2026-12-27 20:19 UTC, before the constant factors were picked, before any practice of this test had finished and before anything read `bank_third`): how the opponent of claim 2 was found
+
+1. **The first search was too weak and was replaced.** As described in Amendment 3 it ended after 14 rounds on a rule it had started with; on other draws of `near` that rule was only 54th of 420 (ledger G26). The new search changes one to three of the 15 numbers or crosses two good rules, runs 28 rounds of 48 rules, and starts from the 24 best rules of each of two grids (260 and 420 rules). It tried 1,128 rules; with both grids, the first search (568) and the older search for 12 numbers (393) the count is 2,769 and goes into the manifest.
+2. **The result:** gradient 0.30, relative decay 0.10, plain decay 0.05, and four of the 12 numbers changed. The four best rules, two of them from the start, stood within 0.0005 of each other after 26 to 28 rounds, so this form seems to offer little more on these problems. On `develop` at home it reaches 0.8352; the first search's rule 0.8359; the searched rule of 12 numbers 0.8413.
+3. **`RULE15` in `confirm3.py` is now the digest of this rule** and of the number of rules tried. The bound files do not change from here on; practice of `writes, sees` runs under the same `learn.py`.
+4. **Prediction for claim 2 stays:** supported with probability 0.55.
+
