@@ -4,6 +4,8 @@ E11  Why does invention from one surprise fail so often, and does learned recogn
      Registered 2026-12-27, before its first job; informed by the confirmation of claim 6, so anything it claims needs worlds of kinds that did not exist when its method was fixed (E12).
      Rule for choosing the method that goes on to E12: the arm without a person's help with the lowest mean error in the next world over all development pairs, strongest learner (``how`` = after).
 
+E12  Is there anything to win by choosing experiments? (``ceiling``)
+
 python -m swm2.discovery2.later       writes LATER_CONTRACT.json (exact jobs, sealed) and checks all records of these experiments
 """
 from __future__ import annotations
@@ -51,6 +53,12 @@ def define(add):
             add(f"E11.testing.{f}.{p}", "seer.testing", M, dict(family=f, pair=p, net=NET, seers=Y, split=sp, tries=2000), needs=(f"E11.wake.s{s}",), reads=(f"P_{NET}.pkl", f"Y_E11.s{s}.pkl"), experiment="E11", prio=3, mem=1, split="dev")
             # Third step: with 36 experiments the learner adopts something in 80 % of worlds instead of 39 %, worth nothing more in the next world. One world cannot tell a general idea from an explanation of that world.
             add(f"E11.carry.{f}.{p}", "seer.carry", M, dict(family=f, pair=p, net=NET, split=sp), needs=("E4.train.kernel.s0",), reads=(f"P_{NET}.pkl",), experiment="E11", prio=3, mem=1, split="dev")
+
+        # E12 (17:35): precondition of the next decisive experiment proposed in REPORT.md, section 8. Rule, written before the first job: the privileged planner needs at most a third of the experiments of random choice for the
+        # goal of 12.5 % (mean over kinds of the log ratio, capped at 24 experiments, at least log 3). Otherwise these worlds cannot show the value of learned choice, and no policy is trained for them.
+        # "plan elsewhere" better than "random elsewhere" (interval above 0) is needed for the claim that something about good experiments can be known before a world is seen.
+        for q in range(2):
+            add(f"E12.room.{f}.{q}", "ceiling.room", (*M, "ceiling"), dict(family=f, net=NET, split=sp, first=5000 + 500 * q), needs=("E4.train.kernel.s0",), reads=(f"P_{NET}.pkl",), experiment="E12", prio=1, mem=1, split="dev")
 
 
 def main():
