@@ -55,13 +55,13 @@ def define(add):
             # Third step: with 36 experiments the learner adopts something in 80 % of worlds instead of 39 %, worth nothing more in the next world. One world cannot tell a general idea from an explanation of that world.
             add(f"E11.carry.{f}.{p}", "seer.carry", M, dict(family=f, pair=p, net=NET, split=sp), needs=("E4.train.kernel.s0",), reads=(f"P_{NET}.pkl",), experiment="E11", prio=3, mem=1, split="dev")
 
-        # E12 (17:35): precondition of the next decisive experiment proposed in REPORT.md, section 8. Rule, written before the first job: the privileged planner needs at most a third of the experiments of random choice for the
+        # E12 (17:25): precondition of the next decisive experiment proposed in REPORT.md, section 8. Rule, written before the first job: the privileged planner needs at most a third of the experiments of random choice for the
         # goal of 12.5 % (mean over kinds of the log ratio, capped at 24 experiments, at least log 3). Otherwise these worlds cannot show the value of learned choice, and no policy is trained for them.
         # "plan elsewhere" better than "random elsewhere" (interval above 0) is needed for the claim that something about good experiments can be known before a world is seen.
         for q in range(2):
             add(f"E12.room.{f}.{q}", "ceiling.room", (*M, "ceiling"), dict(family=f, net=NET, split=sp, first=5000 + 500 * q), needs=("E4.train.kernel.s0",), reads=(f"P_{NET}.pkl",), experiment="E12", prio=1, mem=1, split="dev")
 
-    # E13 (18:05). E12 failed its precondition (factor 1.7 instead of 3), and the planner's lead is lost again when random experiments follow. Beliefs get worse with more evidence (``steady``). Rule, written before the first job of the
+    # E13 (17:53). E12 failed its precondition (factor 1.7 instead of 3), and the planner's lead is lost again when random experiments follow. Beliefs get worse with more evidence (``steady``). Rule, written before the first job of the
     # series: mean over 4 to 12 experiments, fresh worlds of the 14 development kinds. The learned trust ("cut", mean of three trainings) goes on to a confirmation on newly written kinds if it beats the present belief and the
     # median of the beliefs, both intervals above 0. If only the median beats the present belief, the median goes on, as a known technique, and the learned trust is given up. If neither does, nothing goes on.
     from . import labs

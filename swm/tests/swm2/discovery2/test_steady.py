@@ -44,12 +44,12 @@ def test_cut_experiments_keep_their_beginning(scene):
 
 
 def made(r, n):
-    """Belief worlds in which most beliefs are wrong (so the median is too) and the unseen error tells which are right."""
+    """Belief worlds in which most beliefs are wrong in the same direction (so the median is too) and the unseen error tells which are right."""
     out = []
     for i in range(n):
         Z, bad = r.normal(size=(12, 9, 2)).astype(np.float32), (r.random(8) < 0.7).astype(int)
         bad[r.integers(8)] = 0
-        P = np.stack([Z + b * 2 * r.normal(size=(1, 1, 2)) + 0.05 * r.normal(size=Z.shape) for b in bad]).astype(np.float32)
+        P = np.stack([Z + b * 2 * np.abs(r.normal(size=(1, 1, 2))) + 0.05 * r.normal(size=Z.shape) for b in bad]).astype(np.float32)
         S = r.normal(size=(8, 12, len(Y.SIGNS))).astype(np.float32)
         S[..., 0] = bad[:, None]
         out.append({"family": f"f{i % 10}", "world": i, "k": 4, "P": P, "Y": Z, "S": S})
