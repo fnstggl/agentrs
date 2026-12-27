@@ -19,6 +19,7 @@ python lineages.py roster FAMILY PREPARED ROW_LR DEEP M GENERATIONS [BANK]      
 python lineages.py replay NAME GENERATION..     does the start (0) or a generation again from the stored weights and compares every number and fingerprint;
                                                 everything it starts from is compared with the record before anything is judged;
                                                 the registered reading needs all of 0 1 2 3 for every file"""
+import gc
 import hashlib
 import json
 import os
@@ -240,6 +241,8 @@ def roster(fam, prepared, lr, deep, M, gens, where="bank_lineage"):
         for l in range(LIN):
             out["lineages"][str(first + l)] = {"I0": i0[l], "R0": r0[l], "problems": BK.same(X.bank.plan[first + l])}
         del X
+        gc.collect()                                                                         # pools of 2 GB each hang in cycles
+        torch.cuda.empty_cache()
     out["trial"] = sorted(trial(fam)[1])                                                     # recipients that a registered lineage must not have, for the reader
     p = roster_of(where)
     if os.path.exists(p):

@@ -60,9 +60,13 @@ Budget: nominal lengths 32 and 64 are 48 and 80 updates per network, the same fo
 
 **Registered conclusion: a better schedule or rule; use of observation not shown.** Meta-learning found training rules that beat the best fixed rule of the same form, on unfamiliar data, with every seed. About three quarters of that lead is available to a controller that never looks at the training: a schedule per kind of tensor and time. What observing adds is above zero and smaller than the margin fixed beforehand.
 
+**Limits found later (ledger G24, development, 2026-12-27 19:04 UTC).** (1) "Tuned AdamW" here has a weight decay of 0.0001; only its step size was tuned. With tuned decay it gains 0.013 to 0.018 on development problems of this kind. (2) The best fixed rule is the best *of the given form of 12 numbers*. With two more terms (gradient/sqrt(v) and weight/rms(weights)) the best fixed rule is level with these researchers: lead +0.0020 [-0.0049, 0.0089]. The registered sentence, "better than the best fixed rule of the same form", stands. "Better than any fixed rule" was never tested and is now unlikely.
+
 **Correction of section 2.** There, researchers trained with sight lost their whole lead when shown another problem's training. That measures how much they rely on what they see, not how much seeing is worth: a researcher trained without sight does better (0.840) than a seeing one with wrong sight (0.853). Section 2 must not be cited for the value of observation.
 
 ## 5. Transfer to other kinds of training problems (development, `transfer.py`)
+
+*All columns named AdamW in sections 5 to 9 have a weight decay of 0.0001 and a tuned step size only; ledger G24 shows that this opponent is too weak.*
 
 32 researchers of section 2, frozen, no further learning. Each kind changes the networks or their training, on the same held-out tables and functions for everybody. The searched rule is carried over like the researchers (no tries on the new kind); the last three columns were allowed to tune on practice problems of the NEW kind (64 tries, 9 step sizes, and three networks trained instead of one). Positive = the researcher is better; intervals over researchers, so they do not cover other tables.
 

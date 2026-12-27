@@ -50,3 +50,15 @@ def test_the_reading_tells_a_lead_that_is_decay_from_one_that_is_not():
     assert out["against written"]["reading"] == "DECAY EXPLAINS IT" and out["chosen without decay"] == "searched" and out["chosen with decay"] == "searched + relative decay"
     dev[3], dev[2] = n(0.026)[0], n(0.04)[0]
     assert Y.read(fam, dev.mean(1, keepdims=True), dev, {"written": n(0.0, 16)})["against written"]["reading"] == "DECAY DOES NOT EXPLAIN IT"
+
+
+def test_the_search_finds_a_better_rule_than_it_was_given_and_repeats_itself():
+    """Loss = distance to a rule that is not among the first, plus noise that belongs to the round."""
+    aim = np.array([0.5, -0.4, 0.2, 0.0, 0.3, -0.2, 0.1, 0.0, -0.5, 0.4, 0.0, 0.2, 0.6, 0.35, 0.0])
+    r = np.random.default_rng(1)
+    start = [(aim[:12] + r.normal(0, 0.5, 12), 0.6, 0.2, 0.1) for _ in range(20)]
+    true = lambda v: 0.8 + 0.02 * float(((np.asarray(v) - aim) ** 2).sum())
+    score = lambda x, k: [true(v) + e for v, e in zip(x, np.random.default_rng(k).normal(0, 0.001, len(x)))]
+    best, tries = Y.climb(start, score)
+    first = min(true([*z, a, b, c]) for z, a, b, c in start)
+    assert true(best) - 0.8 < 0.35 * (first - 0.8) and tries == 20 + 13 * 40 and np.array_equal(best, Y.climb(start, score)[0])

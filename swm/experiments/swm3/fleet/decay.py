@@ -5,9 +5,10 @@ Bases: AdamW with nine step sizes, and the searched rule with its step sizes tim
 judged on pool ``develop``, on the very problems, start weights and minibatches on which why_written and why3 judged researchers. Three conditions. Development.
 RULES, fixed before the run (home): DECAY EXPLAINS IT if the best fixed rule with decay (chosen on near) wins back more than half of the lead that written functions (48_writeblind, never saw any)
 have over the searched rule: interval of (lead won back minus half of the lead) above 0, crossed over researchers and blocks of problems; NOT if below 0; else open.
-python decay.py"""
+python decay.py            python decay.py search    (afterwards: a search over all 15 numbers, the opponent of the third look)"""
 import json
 import os
+import sys
 import time
 
 import numpy as np
@@ -19,7 +20,7 @@ from swm2.fleet import engine as F, pool as PO, records as RD
 from swm2.investigation import rule as R
 
 PULL = (0.03, 0.1, 0.2, 0.4, 0.8, 1.6, 3.2)
-AT_ONCE = 24
+AT_ONCE = 16
 
 
 def candidates(searched):
@@ -79,12 +80,54 @@ def read(rows, near, dev, others):
     return out
 
 
-if __name__ == "__main__":
+def climb(start, score, rounds=14, width=48, keep=8, seed=0, say=lambda *a: None):
+    """A search for the best fixed rule of 15 numbers. ``start``: [(12 numbers, a, b, c)], ``score(rules, round)`` -> [rules] losses on problems of that round's own. Every round meets the best so
+    far again beside new ones: mixtures of two of them, moved by steps that shrink from round to round. A rule is ranked by its mean over all rounds it met, shrunk towards the middle of its round
+    as if it had met one more average round. -> (rule, tries)."""
+    r, all_, met = np.random.default_rng(seed), [np.array([*z, a, b, c], float) for z, a, b, c in start], {}
+    rank = lambda: sorted(met, key=lambda i: sum(met[i]) / (len(met[i]) + 1))
+    now, low, high = list(range(len(all_))), np.array([-1.25] * 12 + [-1.0] * 3), np.array([1.25] * 12 + [10.0] * 3)
+    for k in range(rounds):
+        x = np.asarray(score([all_[i] for i in now], k), float)
+        for i, v in zip(now, x - np.median(x)):
+            met.setdefault(i, []).append(float(v))
+        top = rank()[:keep]
+        say(k, len(all_), [(i, len(met[i]), round(sum(met[i]) / len(met[i]), 4)) for i in top[:4]])
+        if k == rounds - 1:
+            break
+        spread = np.std([all_[i] for i in top], 0) + 0.02 * (1 - k / rounds)
+        new = []
+        for j in range(width - keep):
+            a, b = r.choice(keep, 2, replace=False, p=np.arange(keep, 0, -1) / (keep * (keep + 1) / 2))
+            v = all_[top[a]] + r.uniform(-0.25, 1.25) * (all_[top[b]] - all_[top[a]]) + r.normal(0, 1, 15) * spread * (0.5, 1.0)[j % 2]
+            all_.append(np.clip(v, low, high))
+            new.append(len(all_) - 1)
+        now = [*top, *new]
+    best = [i for i in rank() if len(met[i]) > 1][0]
+    return all_[best], len(all_)
+
+
+def search():
+    """The best fixed rule with these terms, for condition home, on problems of pool ``near``; then judged like everything else on ``develop``. Stored for the third look."""
+    t0, fam, near, dev, d = time.time(), conditions()[0], PO.Pool("near"), PO.Pool("develop"), json.load(open(f"{RD.RUNS}/decay.json"))
+    first = np.array(d["loss"]["home"]["near"])[:, 0].argsort()[:48]
+    split = lambda v: ("", torch.tensor(v[:12], dtype=torch.float32), *map(float, v[12:]))
+    best, tries = climb([(d["rules"][i][1], *d["rules"][i][2:]) for i in first], lambda x, k: losses([split(v) for v in x], fam["home"], near, f"climb {k}").mean(1), say=lambda *a: print(*a, round(time.time() - t0), "s", flush=True))
+    out = {c: losses([split(best)], fam[c], dev, "why").round(5).tolist() for c in ("home", "changed", "other")}
+    print({c: round(float(np.mean(v)), 4) for c, v in out.items()}, best.round(3).tolist(), "tries", tries + len(d["rules"]))
+    RD.save("fixed15", dict(rule=best.tolist(), tries=tries + len(d["rules"]) + 393, develop=out, updates=F.MADE[0]))
+
+
+if __name__ == "__main__" and "search" in sys.argv:
+    search()
+elif __name__ == "__main__":
     t0, fam, near, dev = time.time(), conditions()[0], PO.Pool("near"), PO.Pool("develop")
     rules = candidates(json.load(open(f"{RD.RUNS}/opponents_wide.json"))["universal"])
-    rows, store, out = [r[0] for r in rules], {}, {}
+    rows, store, out, about = [r[0] for r in rules], {}, {}, json.loads(json.dumps([[n, z.tolist(), a, b, k] for n, z, a, b, k in rules]))
+    if os.path.exists(p := f"{RD.RUNS}/decay.json") and (old := json.load(open(p)))["rules"] == about and old["made_by"] == RD.SOURCE:
+        store = old["loss"]                                                                  # conditions that an interrupted run has finished
     for c in ("home", "changed", "other"):
-        store[c] = {"near": losses(rules, fam[c], near, "decay pick").mean(1, keepdims=True).round(6).tolist(), "develop": losses(rules, fam[c], dev, "why").round(5).tolist()}
+        store[c] = store.get(c) or {"near": losses(rules, fam[c], near, "decay pick").mean(1, keepdims=True).round(6).tolist(), "develop": losses(rules, fam[c], dev, "why").round(5).tolist()}
         others = {}
         for name, arms in (("why_written", "written"), ("why", "12 numbers"), ("why_varied", "12 numbers, varied practice")):
             j = json.load(open(f"{RD.RUNS}/{name}.json"))
@@ -96,4 +139,4 @@ if __name__ == "__main__":
                 others[f"written, {arm}"] = x["loss"][c]["whole"]
         out[c] = read(rows, store[c]["near"], store[c]["develop"], others)
         print(c, json.dumps(out[c], indent=1), round(time.time() - t0), "s", flush=True)
-        RD.save("decay", dict(rules=[[n, z.tolist(), a, b, k] for n, z, a, b, k in rules], loss=store, reading=out, updates=F.MADE[0], complete=c == "other"))
+        RD.save("decay", dict(rules=about, loss=store, reading=out, updates=F.MADE[0], complete=c == "other"))

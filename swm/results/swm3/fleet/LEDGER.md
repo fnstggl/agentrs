@@ -309,7 +309,21 @@ C. *A lost skill.* The evolved editor has become a worse editor in form, not in 
 
 **Test (`inside.py`, 32 seeds, home).** One input cut at a time; the output replaced by its best linear fit for every step and tensor; replaced by one single linear formula per researcher. Fits on other problems than judging. **Rules:** an input matters if cutting it costs at least 0.005 with an interval above 0; the function is linear in effect if the fit keeps more than half of its worth, one fixed formula if the single one does; if the fine fit keeps less than half, the nonlinearity is the invention. **Prediction:** gradient and weight matter, memory does not; the fine linear fit keeps more than half (0.65), the single formula does not (0.6). **Use:** a single formula would be a fixed rule that anybody can apply and that belongs into the search of the opponents.
 
-**Partial reading (16 of 32 sightless researchers, 18:57 UTC).** The function carries +0.0456 [0.0312, 0.0599] here. Cutting an input costs: **weight 0.0838 [0.0590, 0.1086]**, gradient 0.0096 [0.0047, 0.0145], momentum 0.0063 [0.0030, 0.0096], memory 0.0015, second moment 0.0011. The fine linear fit keeps more than half (0.8300, whole 0.8188, no function 0.8644); one single formula per researcher 0.8379, open. In all 16 the single formula has a positive weight on the gradient (median 0.64) and on the weight itself (median 0.36, quartiles 0.23 and 0.53).
+**Reading of `inside.py` (19:03 UTC, 32 sightless researchers, seeds 0-31, home; one of them, seed 18, does not work at all and has no formula; it counts with its loss of 1.0 everywhere).**
+
+| Changed | Loss | Costs | Rule |
+|---|---|---|---|
+| nothing | 0.8242 | | |
+| output off | 0.8654 | +0.0412 [0.0282, 0.0542] | the function carries the lead |
+| without gradient | 0.8336 | +0.0093 [0.0048, 0.0139] | matters |
+| without momentum | 0.8306 | +0.0064 [0.0033, 0.0096] | matters |
+| without memory | 0.8267 | +0.0025 [0.0006, 0.0044] | does not |
+| **without weight** | 0.9026 | **+0.0784 [0.0600, 0.0969]** | matters most by far |
+| without second moment | 0.8254 | +0.0012 [-0.0003, 0.0027] | does not |
+| linear fit for every step and tensor | 0.8353 | +0.0111 [0.0075, 0.0147] | keeps more than half (73% of the worth) |
+| one linear formula per researcher | 0.8424 | +0.0182 [0.0129, 0.0235] | keeps 56%, not shown to be more than half |
+
+**The function is, in the main, linear:** 0.68 g/sqrt(v) + 0.21 m/sqrt(v) + 0.33 P/rms(P) (medians of 31; gradient and weight positive in all 31). The predictions hold for gradient, memory and the fine linear fit; that the weight would matter most I had not expected. About a quarter of the worth is in what the fine linear fit leaves out. Cutting an input shows what a practised function leans on; it does not say what a function practised without that input would reach.
 
 ## G24. Is the invention only a stronger decay of the weights? (written 18:59 UTC, before the run of `decay.py`)
 
@@ -319,3 +333,13 @@ C. *A lost skill.* The evolved editor has become a worse editor in form, not in 
 
 **Rule (home).** Decay explains it if the best fixed rule with decay wins back more than half of the lead that written functions without sight have over the best rule without decay (interval above 0); it does not if the interval lies below 0. **Prediction:** it explains it (0.65). **Consequences either way:** every table against "AdamW" gets the tuned decay as an additional opponent; if decay explains it, the third look (`PREREG_CONFIRM3.md`) needs this opponent among its arms before its bank is opened, and "the researcher invents a better algorithm" shrinks to "practice found a regulariser that I had left out, without being told", which is a real but smaller finding.
 
+**Reading for home (19:04 UTC; the other two conditions were interrupted by lack of memory and run again).** Losses on `develop` of the rules chosen on `near`:
+
+| Base | alone | + plain decay | + relative decay | + gradient and relative decay |
+|---|---|---|---|---|
+| AdamW, step size and strength tuned | 0.8678 | 0.8552 | 0.8505 | 0.8499 |
+| searched rule | 0.8413 | 0.8427 | 0.8401 | **0.8359** |
+
+- **OPEN by the rule.** Decay wins back a third of the lead of the sightless written functions (0.0054 of 0.0164): won back minus half of the lead -0.0028 [-0.0105, +0.0049]. Written functions still lead the best fixed rule with decay by +0.0110 [0.0015, 0.0205] (sightless) and +0.0135 [0.0048, 0.0223] (seeing).
+- **The older result is hit harder.** Researchers with 12 numbers (r1's, 64 seeds) lead the best rule without decay by +0.0074 [0.0011, 0.0137] on these problems, and the best rule with the two terms by **+0.0020 [-0.0049, 0.0089]: no lead shown.** r1 stands as registered (against the best of 393 rules *of the same form*), but it must not be read as "better than what a fixed rule can do".
+- **"AdamW" was a weak opponent in all my tables.** With its decay tuned it gains 0.0126 to 0.0179 at home. Leads over "tuned AdamW" shrink by that much.
