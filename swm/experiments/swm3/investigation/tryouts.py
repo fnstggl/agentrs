@@ -50,3 +50,56 @@ def look(who, shown, truth, most=16):
 
 def at_random(i, seed=0):
     return T.Fixed(E.S.rng("tryouts", "random", seed, i).permutation(T.C))
+
+
+CAP, PART, TRIES = 0.3, 48, 16                                                                # outcomes worse than this are all "bad"; targets per generation; experiments per target
+
+
+def cap(y):
+    return np.minimum(y, CAP)
+
+
+def lineage(youth, seed):
+    """Investigators that learn from investigations. ``youth`` [144, C]: outcomes of real trainings on 144 made-up targets in random order, 48 per generation; an investigator sees 16 of 256 per target.
+
+      I0            tries rules at random; no experience
+      I1            learns from what I0 saw on the first 48 targets
+      I2, I3        learn from all records so far, the later ones collected by I1 and by I2
+      random 2, 3   same number of trainings, all collected at random
+      frozen 3      same number, collected by I0, then twice by I1, which does not change
+      exchanged     I1 with the outcomes dealt to other rules of the same target
+    -> {name: investigator}, {name: number of trainings it learned from}"""
+    R = T.rules()
+    P = [youth[i * PART:(i + 1) * PART] for i in range(3)]
+
+    def rand(k):
+        r, out = E.S.rng("tryouts", "collect", seed, k), []
+        for y in P[k]:
+            i = np.sort(r.permutation(T.C)[:TRIES])
+            out.append((i, cap(y[i])))
+        return out
+
+    def by(who, k):
+        out = []
+        for y in P[k]:
+            i, v, _ = T.investigate(who, lambda c, _, y=y: y[c], TRIES)
+            o = np.argsort(i)
+            out.append((np.array(i)[o], cap(np.array(v)[o])))
+        return out
+
+    make = lambda D: T.imagined(T.learn(R, D))
+    D0, A = rand(0), {}
+    A["I1"] = make(D0)
+    D1 = by(A["I1"], 1)
+    A["I2"] = make(D0 + D1)
+    A["I3"] = make(D0 + D1 + by(A["I2"], 2))
+    A["random 2"], A["random 3"] = make(D0 + rand(1)), make(D0 + rand(1) + rand(2))
+    A["frozen 3"] = make(D0 + D1 + by(A["I1"], 2))
+    r = E.S.rng("tryouts", "exchanged", seed)
+    A["exchanged"] = make([(i, r.permutation(y)) for i, y in D0])
+    return A, {k: PART * TRIES * n for k, n in (("I1", 1), ("I2", 2), ("I3", 3), ("random 2", 2), ("random 3", 3), ("frozen 3", 3), ("exchanged", 1))}
+
+
+def everything(youth):
+    """Ceiling for this kind of list: all 256 outcomes of all 144 targets known (12 times the experience of I3)"""
+    return T.portfolio(cap(youth))

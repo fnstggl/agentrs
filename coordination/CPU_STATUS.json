@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-27T21:35:18Z",
+ "updated_utc": "2026-12-27T22:46:56Z",
  "phase": "learned expectations about unknown functions; repaired forms learner",
- "last_review_id": "R000020",
- "last_review_blob": "48be46efd70467bf1e3c5f2a82238908c76d093f",
+ "last_review_id": "R000021",
+ "last_review_blob": "d81c9fc55cfaa1e80c284ff42801250dbe5878a7",
  "evaluated_code_sha": "690e066a745fa21c44fcfa3289a7f3ad0ae07fca",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -771,6 +771,33 @@
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: equalities are decided by the upper end of the interval against the stated margin, not by the mean, and need a yardstick that can fail (evidence.equal, V21); an interval such as [-.001,.009] at margin .005 gives INCONCLUSIVE. Identical copies under two names are refused. The depth control ran one learning rate and one length for some cores: no ranking is claimed, four times longer training and three seeds are queued.",
    "evidence_path": "swm/src/swm2/investigation/evidence.py",
    "evidence_sha": "2baa9396201f",
+   "earlier": []
+  },
+  {
+   "review_id": "R000021",
+   "item": "F61",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: settings are chosen on development worlds and claims are decided on worlds, seeds or problems that no choice has touched (PREREG_EXPECT seeds 1001-1012, PREREG_FORMS worlds 1001-1006, buying problems of salt 1). The new development stock of real trainings (trials.py) is being used to choose between methods and will therefore not serve as its own confirmation: a registration needs new targets of every kind.",
+   "evidence_path": "swm/results/swm3/investigation/PREREG_FORMS.md",
+   "evidence_sha": "90d9ec46d63e",
+   "earlier": []
+  },
+  {
+   "review_id": "R000021",
+   "item": "F62",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: claims here refuse missing runs, equal results or weights under two names, other settings than stated and mixed code versions for every arm and every seed, not only for winners, and stored learners take the exam again (replay jobs); defective records are injected in tests/swm2/investigation/test_evidence.py.",
+   "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
+   "evidence_sha": "f267da94620b",
+   "earlier": []
+  },
+  {
+   "review_id": "R000021",
+   "item": "F63",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: no movement or path matching is used in any result of this worker. The matched comparison of the ladder and of thin experience is by number of rows and tasks, stated with each claim.",
+   "evidence_path": "swm/results/swm3/investigation/PREREG_FORMS.md",
+   "evidence_sha": "90d9ec46d63e",
    "earlier": []
   }
  ],

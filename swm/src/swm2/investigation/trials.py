@@ -322,6 +322,64 @@ def together(E):
     return [(ix, np.array(y)) for ix, y in G.values()]
 
 
+def matters(R, E, steps=80, most=1024, lr=0.08):
+    """Learns from experience WHICH PROPERTIES OF A RULE MATTER. Model: outcome = level + common part g(rule) + part of the target h_t(rule) + noise; g and h_t are smooth in the coordinates of the
+    rule, with one length per coordinate for g and one for h; these 26 lengths, three amplitudes, a shared level per target and the noise are fitted by likelihood on at most ``most`` outcomes, then all
+    records are taken in. -> Belief about all rules on a new target"""
+    z = torch.as_tensor(coordinates(R))
+    A = z.shape[1]
+    p = torch.cat([torch.full((2 * A,), math.log(3.0)), torch.tensor([math.log(0.5), math.log(0.3), math.log(0.2), math.log(0.05)])]).double().requires_grad_()
+    ix, y, t = np.concatenate([i for i, _ in E]), np.concatenate([v for _, v in E]), np.concatenate([[k] * len(i) for k, (i, _) in enumerate(E)])
+    c, few = y.mean(), t <= t[min(len(t), most) - 1]
+
+    def kernels(p, a, b):
+        k = lambda l: torch.exp(-0.5 * ((a[:, None] / l - b[None] / l) ** 2).sum(-1))
+        return p[2 * A].exp() * k(p[:A].exp()), p[2 * A + 1].exp() * k(p[A:2 * A].exp()) + p[2 * A + 2].exp()
+
+    def both(p, m):
+        g, h = kernels(p, z[ix[m]], z[ix[m]])
+        return g + h * torch.as_tensor(t[m][:, None] == t[m][None]) + (p[2 * A + 3].exp() + 1e-4) * torch.eye(int(m.sum()), dtype=torch.double)
+    o, v = torch.optim.Adam([p], lr), torch.as_tensor(y[few] - c)
+    for _ in range(steps):
+        L = torch.linalg.cholesky(both(p, few))
+        like = (torch.linalg.solve_triangular(L, v[:, None], upper=False) ** 2).sum() + 2 * torch.log(torch.diagonal(L)).sum()
+        like = like + 0.5 * ((p[:2 * A] - math.log(3.0)) ** 2).sum()                         # lengths stay near 3 unless the experience says otherwise
+        o.zero_grad(), like.backward(), o.step()
+    with torch.no_grad():
+        every = np.ones(len(y), bool)
+        L = torch.linalg.cholesky(both(p, every))
+        g, _ = kernels(p, z, z[ix])
+        gg, h = kernels(p, z, z)
+        W = torch.linalg.solve_triangular(L, g.T, upper=False)
+        m = c + (W.T @ torch.linalg.solve_triangular(L, torch.as_tensor(y - c)[:, None], upper=False))[:, 0]
+        b = Belief(m.numpy(), (gg - W.T @ W + h).numpy(), float(p[2 * A + 3].exp()) + 1e-4)
+    b.lengths = {k: np.round(p[i * A:(i + 1) * A].exp().detach().numpy(), 2).tolist() for i, k in enumerate(("common", "own"))}
+    b.numbers = np.round(p[2 * A:].exp().detach().numpy(), 4).tolist()
+    return b
+
+
+def imagined(b, count=512, seed=0):
+    """The list an investigator makes from its belief: it imagines ``count`` targets and looks for the rules that, tried in order, would do best on them. This is how thin experience (a few rules
+    tried on every target) becomes a plan for all rules"""
+    e, U = np.linalg.eigh(b.K)
+    return portfolio(b.m + (S.rng("trials", "imagined", seed).normal(size=(count, len(b.m))) * np.sqrt(np.maximum(e, 0))) @ U.T)
+
+
+def person(R):
+    """The list a person would try (Claude, before any result of this experiment on unfamiliar targets): Adam at five step sizes, momentum descent at five, sign and length-normalised descent, all
+    with a decaying schedule; for each the nearest of the 256 rules"""
+    want = [("rms", -2.5, .9), ("rms", -2.0, .9), ("rms", -3.0, .9), ("plain", -1.0, .9), ("rms", -1.5, .9), ("plain", -0.5, .9), ("plain", -1.5, .9), ("sign", -2.5, .9), ("rms", -3.5, .9),
+            ("sign", -3.0, .9), ("plain", 0.0, .9), ("length", -1.0, .9), ("plain", -2.0, .9), ("sign", -2.0, .9), ("length", -0.5, .9), ("length", -1.5, .9)]
+    Q = {"norm": np.array([NORMS.index(a) for a, _, _ in want]), "lr": np.array([b for _, b, _ in want]), "momentum": np.array([c for _, _, c in want]), "nesterov": np.zeros(16), "decay": np.full(16, -9.0),
+         "warm": np.full(16, 0.1), "end": np.zeros(16), "gain": np.zeros(16), "average": np.zeros(16)}
+    d, out = ((coordinates(Q)[:, None] - coordinates(R)[None]) ** 2).sum(-1), []
+    for row in d:
+        row = row.copy()
+        row[out] = np.inf
+        out.append(int(row.argmin()))
+    return Fixed(out)
+
+
 def usual(R, E):
     """The most likely of the usual kernels on the experience E [(rules, outcomes)], with the mean outcome as level"""
     c, G = float(np.mean(np.concatenate([y for _, y in E]))), together(E)
