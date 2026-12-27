@@ -2,7 +2,7 @@
 
 Written by `experiments/swm3/handoff/registry.py` from `runs/`. Do not edit by hand.
 
-190 finished jobs, 5 failed attempts, 52 versions of the code.
+344 finished jobs, 5 failed attempts, 77 versions of the code.
 
 ## twins
 
@@ -10,6 +10,9 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 
 | job | seconds | code |
 |---|---|---|
+| twins.fourfold7.0 | 1424 | 1bfcd029 |
+| twins.fourfold7.1 | 1668 | 1bfcd029 |
+| twins.fourfold7.2 | 1621 | 1bfcd029 |
 | twins.full.0 | 424 | 625acf8b |
 | twins.full2.0 | 454 | 4d033deb |
 | twins.full3.0 | 460 | 8cad678f |
@@ -20,15 +23,22 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.full7.2 | 504 | 1bfcd029 |
 | twins.full7.3 | 608 | 1bfcd029 |
 | twins.full7.4 | 903 | 1bfcd029 |
+| twins.full7.5 | 815 | 1bfcd029 |
+| twins.full7.6 | 1164 | 1bfcd029 |
 | twins.myopic.0 | 374 | 625acf8b |
 | twins.myopic7.1 | 461 | 1bfcd029 |
 | twins.myopic7.2 | 522 | 1bfcd029 |
 | twins.myopic7.3 | 600 | 1bfcd029 |
 | twins.myopic7.4 | 1338 | 1bfcd029 |
+| twins.myopic7.5 | 1028 | 1bfcd029 |
+| twins.myopic7.6 | 857 | 1bfcd029 |
 | twins.noclue.0 | 417 | 625acf8b |
 | twins.noclue.1 | 515 | 1bfcd029 |
 | twins.noclue.2 | 610 | 1bfcd029 |
 | twins.noclue.3 | 765 | 1bfcd029 |
+| twins.noclue.4 | 733 | 1bfcd029 |
+| twins.noclue.5 | 1000 | 1bfcd029 |
+| twins.noclue.6 | 1017 | 1bfcd029 |
 | twins.noclue2.0 | 411 | 4d033deb |
 | twins.noclue4.0 | 541 | c18346ed |
 | twins.noclue5.0 | 550 | 164caff6 |
@@ -37,13 +47,155 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.noclue7.2 | 495 | 1bfcd029 |
 | twins.noclue7.3 | 650 | 1bfcd029 |
 | twins.noclue7.4 | 725 | 1bfcd029 |
+| twins.noclue7.5 | 1473 | 1bfcd029 |
+| twins.noclue7.6 | 1008 | 1bfcd029 |
+| twins.once7.0 | 547 | 1bfcd029 |
+| twins.once7.1 | 592 | 1bfcd029 |
+| twins.once7.2 | 629 | 1bfcd029 |
 | twins.full.0 | 899 | not reco |
 | twins.shuffled.0 | 383 | 625acf8b |
 | twins.shuffled7.1 | 411 | 1bfcd029 |
 | twins.shuffled7.2 | 528 | 1bfcd029 |
 | twins.shuffled7.3 | 723 | 1bfcd029 |
+| twins.shuffled7.4 | 680 | 1bfcd029 |
+| twins.shuffled7.5 | 1011 | 1bfcd029 |
+| twins.shuffled7.6 | 989 | 1bfcd029 |
+| twins.untied7.0 | 659 | 1bfcd029 |
+| twins.untied7.1 | 767 | 1bfcd029 |
+| twins.untied7.2 | 929 | 1bfcd029 |
 | twins.full5.0 **failed** | 0+ | log_crew1.txt |
 | twins.noclue5.0 **failed** | 0+ | log_crew1.txt |
+
+## buy
+
+policies for real purchases with delayed value (WS5)
+
+| job | seconds | code |
+|---|---|---|
+| buy.confirm.full.1 | 952 | 319fccf4 |
+| buy.confirm.full.2 | 1478 | 319fccf4 |
+| buy.confirm.full.3 | 1649 | 319fccf4 |
+| buy.confirm.full.4 | 1476 | 319fccf4 |
+| buy.confirm.full.5 | 1167 | 319fccf4 |
+| buy.confirm.full.6 | 1147 | 319fccf4 |
+| buy.confirm.myopic.1 | 449 | 319fccf4 |
+| buy.confirm.myopic.2 | 753 | 319fccf4 |
+| buy.confirm.myopic.3 | 618 | 319fccf4 |
+| buy.confirm.myopic.4 | 593 | 319fccf4 |
+| buy.confirm.myopic.5 | 459 | 319fccf4 |
+| buy.confirm.myopic.6 | 524 | 319fccf4 |
+| buy.confirm.shuffled.1 | 1185 | 319fccf4 |
+| buy.confirm.shuffled.2 | 1430 | 319fccf4 |
+| buy.confirm.shuffled.3 | 1191 | 319fccf4 |
+| buy.confirm.shuffled.4 | 1508 | 319fccf4 |
+| buy.confirm.shuffled.5 | 1234 | 319fccf4 |
+| buy.confirm.shuffled.6 | 1594 | 319fccf4 |
+| buy.full.0 | 1359 | 4f09992a |
+| buy.hopeful.0 | 1115 | 4f09992a |
+| buy.long.0 | 2971 | 6acfb167 |
+| buy.myopic.0 | 352 | 7c819041 |
+| buy.replay.full.1 | 11 | 38108385 |
+| buy.replay.full.2 | 10 | 38108385 |
+| buy.replay.full.3 | 12 | 38108385 |
+| buy.replay.full.4 | 13 | 38108385 |
+| buy.replay.full.5 | 12 | 38108385 |
+| buy.replay.full.6 | 12 | 38108385 |
+| buy.replay.myopic.1 | 11 | 38108385 |
+| buy.replay.myopic.2 | 9 | 38108385 |
+| buy.replay.myopic.3 | 10 | 38108385 |
+| buy.replay.myopic.4 | 10 | 38108385 |
+| buy.replay.myopic.5 | 13 | 38108385 |
+| buy.replay.myopic.6 | 10 | 38108385 |
+| buy.replay.shuffled.1 | 9 | 38108385 |
+| buy.replay.shuffled.2 | 8 | 38108385 |
+| buy.replay.shuffled.3 | 9 | 38108385 |
+| buy.replay.shuffled.4 | 11 | 38108385 |
+| buy.replay.shuffled.5 | 12 | 38108385 |
+| buy.replay.shuffled.6 | 7 | 38108385 |
+| buy.shuffled.0 | 1021 | 7c819041 |
+
+## priors
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| priors.plaids.0 | 161 | b7d3f273 |
+| priors.plaids.1001 | 194 | 38108385 |
+| priors.plaids.1002 | 167 | 38108385 |
+| priors.plaids.1003 | 169 | 38108385 |
+| priors.plaids.1004 | 192 | 38108385 |
+| priors.rings.0 | 164 | b7d3f273 |
+| priors.rings.1001 | 165 | 38108385 |
+| priors.rings.1002 | 202 | 38108385 |
+| priors.rings.1003 | 148 | 38108385 |
+| priors.rings.1004 | 145 | 38108385 |
+| priors.smooth.0 | 144 | 1df759ae |
+| priors.smooth.1001 | 213 | 38108385 |
+| priors.smooth.1002 | 224 | 38108385 |
+| priors.smooth.1003 | 172 | 38108385 |
+| priors.stripes.0 | 200 | b7d3f273 |
+| priors.stripes.1001 | 238 | 38108385 |
+| priors.stripes.1002 | 193 | 38108385 |
+| priors.stripes.1003 | 239 | 38108385 |
+| priors.stripes.1004 | 225 | 38108385 |
+| priors.thin.plaids.0 | 86 | 1df759ae |
+| priors.thin.plaids.1001 | 138 | 38108385 |
+| priors.thin.plaids.1002 | 99 | 38108385 |
+| priors.thin.plaids.1003 | 133 | 38108385 |
+| priors.thin.rings.0 | 98 | 1df759ae |
+| priors.thin.rings.1001 | 126 | 38108385 |
+| priors.thin.rings.1002 | 152 | 38108385 |
+| priors.thin.rings.1003 | 142 | 38108385 |
+| priors.thin.stripes.0 | 202 | 38108385 |
+| priors.thin.stripes.1001 | 268 | 38108385 |
+| priors.thin.stripes.1002 | 197 | 38108385 |
+| priors.thin.stripes.1003 | 266 | 38108385 |
+| priors.thin.waves.0 | 104 | 1df759ae |
+| priors.thin.waves.1001 | 100 | 38108385 |
+| priors.thin.waves.1002 | 130 | 38108385 |
+| priors.thin.waves.1003 | 125 | 38108385 |
+| priors.waves.0 | 170 | 84fdb34a |
+| priors.waves.1001 | 161 | 38108385 |
+| priors.waves.1002 | 202 | 38108385 |
+| priors.waves.1003 | 160 | 38108385 |
+| priors.waves.1004 | 147 | 38108385 |
+
+## procedures
+
+improvers that edit their own search settings and learn from the outcomes (WS6, 9)
+
+| job | seconds | code |
+|---|---|---|
+| procedures.0 | 1666 | ee46574e |
+| procedures.1001 | 2144 | 2eba284d |
+| procedures.1002 | 1975 | 2eba284d |
+| procedures.1003 | 2652 | 2eba284d |
+| procedures.1004 | 2152 | 2eba284d |
+| procedures.1005 | 1820 | 2eba284d |
+| procedures.1006 | 1808 | 2eba284d |
+| procedures.1007 | 2011 | 2eba284d |
+| procedures.1008 | 1850 | 2eba284d |
+| procedures.outcomes.0 | 884 | 71369c12 |
+| procedures.outcomes.2001 | 1963 | 969c191e |
+| procedures.outcomes.2002 | 1618 | 969c191e |
+| procedures.outcomes.2003 | 1553 | 969c191e |
+| procedures.outcomes.2004 | 1622 | 969c191e |
+| procedures.outcomes.2005 | 1515 | 969c191e |
+| procedures.outcomes.2006 | 1562 | 969c191e |
+| procedures.outcomes.2007 | 1056 | 969c191e |
+| procedures.outcomes.2008 | 1470 | 969c191e |
+| procedures.outcomes.2009 | 931 | 969c191e |
+| procedures.outcomes.2010 | 982 | 969c191e |
+| procedures.outcomes.2011 | 1059 | 969c191e |
+| procedures.outcomes.2012 | 1255 | 969c191e |
+| procedures.outcomes.2013 | 1461 | 969c191e |
+| procedures.outcomes.2014 | 1298 | 969c191e |
+| procedures.outcomes.2015 | 1192 | 969c191e |
+| procedures.recount.1002 | 257 | 84159a24 |
+| procedures.recount.1005 | 409 | 84159a24 |
+| procedures.recount.1008 | 479 | 84159a24 |
+| procedures.0 | 591 | d11b12ad |
 
 ## inventor
 
@@ -108,6 +260,52 @@ constructs a learning algorithm for a fresh network; blind, chance and no-trial 
 | researcher.notrial.2 | 60 | cae8d38f |
 | researcher.opponents | 211 | edb267a5 |
 
+## climbing
+
+improvers whose discoveries are the next improver's tools (WS7, 9)
+
+| job | seconds | code |
+|---|---|---|
+| climbing.0 | 2553 | 66282c78 |
+| climbing.1 | 1236 | 6fdb7d03 |
+| climbing.1001 | 2484 | ec088989 |
+| climbing.1002 | 2365 | ec088989 |
+| climbing.1003 | 2675 | ec088989 |
+| climbing.1004 | 3126 | ec088989 |
+| climbing.1005 | 2501 | ec088989 |
+| climbing.1006 | 2275 | ec088989 |
+| climbing.1007 | 2814 | ec088989 |
+| climbing.1008 | 2589 | ec088989 |
+| climbing.matched.1001 | 1796 | 23bfd37e |
+| climbing.matched.1002 | 1443 | 84159a24 |
+| climbing.matched.1003 | 1465 | 3284c4fa |
+| climbing.matched.1004 | 1751 | 3284c4fa |
+| climbing.matched.1005 | 1501 | 6a196917 |
+| climbing.matched.1006 | 804 | 216ffd8b |
+| climbing.matched.1007 | 1859 | f3b39107 |
+| climbing.matched.1008 | 1120 | 9cf307e5 |
+
+## depth
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| depth.flat.0.0003.0 | 181 | 3284c4fa |
+| depth.flat.0.001.0 | 238 | 3284c4fa |
+| depth.flat.0.003.0 | 193 | 3284c4fa |
+| depth.gated.0.001.0 | 938 | 3284c4fa |
+| depth.gated.0.001.0.one | 130 | 3284c4fa |
+| depth.gated.0.003.0 | 1376 | 46987e2d |
+| depth.hrm.0.0003.0 | 2316 | 17a68dcc |
+| depth.hrm.0.0003.0.recipe | 719 | 8a8eec12 |
+| depth.hrm.0.001.0 | 2347 | 6a196917 |
+| depth.hrm.0.001.0.one | 311 | 46987e2d |
+| depth.hrm.0.001.0.recipe | 893 | 9cf307e5 |
+| depth.hrm.0.001.0.upstream | 430 | 24493165 |
+| depth.hrm.0.001.0.upstreamlong | 1923 | ef37360d |
+| depth.untied.0.001.0 | 1401 | 216ffd8b |
+
 ## remembering
 
 memory of discovered computations in new combinations (WS7)
@@ -129,6 +327,24 @@ memory of discovered computations in new combinations (WS7)
 | remembering.1011 | 1474 | 6fdb7d03 |
 | remembering.1012 | 1211 | 6fdb7d03 |
 
+## crossing
+
+judge trained in one domain, used in another (WS8)
+
+| job | seconds | code |
+|---|---|---|
+| crossing.adequacy.tables.0 | 1232 | e052b073 |
+| crossing.run.0 | 2300 | 32eb22bc |
+| crossing.run.1 | 3419 | a108d3f9 |
+| crossing.run.2 | 3446 | a108d3f9 |
+| crossing.run.3 | 3094 | a108d3f9 |
+| crossing.run.4 | 2794 | a108d3f9 |
+| crossing.run.5 | 2884 | a108d3f9 |
+| crossing.run.6 | 2971 | a108d3f9 |
+| crossing.transplants.0 | 264 | 98c6d50e |
+| crossing.transplants.1 | 506 | 84159a24 |
+| crossing.transplants.2 | 827 | 27069ad2 |
+
 ## trees
 
 measured outcomes of real purchases of inputs
@@ -147,39 +363,23 @@ measured outcomes of real purchases of inputs
 | trees.main.gated.0.train.1 | 588 | 31be17c6 |
 | trees.main.gated.0.train.2 | 581 | 31be17c6 |
 
-## climbing
+## doubting
 
-improvers whose discoveries are the next improver's tools (WS7, 9)
-
-| job | seconds | code |
-|---|---|---|
-| climbing.0 | 2553 | 66282c78 |
-| climbing.1 | 1236 | 6fdb7d03 |
-| climbing.1001 | 2484 | ec088989 |
-| climbing.1002 | 2365 | ec088989 |
-| climbing.1003 | 2675 | ec088989 |
-| climbing.1004 | 3126 | ec088989 |
-| climbing.1005 | 2501 | ec088989 |
-| climbing.1006 | 2275 | ec088989 |
-| climbing.1007 | 2814 | ec088989 |
-| climbing.1008 | 2589 | ec088989 |
-
-## procedures
-
-improvers that edit their own search settings and learn from the outcomes (WS6, 9)
+rejecting a memory that does not apply (WS4)
 
 | job | seconds | code |
 |---|---|---|
-| procedures.0 | 1666 | ee46574e |
-| procedures.1001 | 2144 | 2eba284d |
-| procedures.1002 | 1975 | 2eba284d |
-| procedures.1003 | 2652 | 2eba284d |
-| procedures.1004 | 2152 | 2eba284d |
-| procedures.1005 | 1820 | 2eba284d |
-| procedures.1006 | 1808 | 2eba284d |
-| procedures.1007 | 2011 | 2eba284d |
-| procedures.1008 | 1850 | 2eba284d |
-| procedures.0 | 591 | d11b12ad |
+| doubting.0 | 775 | 31aaa207 |
+| doubting.1 | 825 | 31aaa207 |
+| doubting.1001 | 1323 | ec088989 |
+| doubting.1002 | 1213 | ec088989 |
+| doubting.1003 | 1735 | ec088989 |
+| doubting.1004 | 1711 | ec088989 |
+| doubting.1005 | 769 | ec088989 |
+| doubting.1006 | 1897 | ec088989 |
+| doubting.1007 | 1978 | ec088989 |
+| doubting.1008 | 2586 | ec088989 |
+| doubting.0 **failed** | 0+ | log_crew1.txt |
 
 ## scouting
 
@@ -199,33 +399,17 @@ delayed value of inner computations (WS5)
 | scouting.stock.2 | 88 | 554c2df7 |
 | scouting.full.0 **failed** | 505+ | log_g5.txt |
 
-## crossing
+## main
 
-judge trained in one domain, used in another (WS8)
-
-| job | seconds | code |
-|---|---|---|
-| crossing.adequacy.tables.0 | 1232 | e052b073 |
-| crossing.run.0 | 2300 | 32eb22bc |
-| crossing.run.1 | 3419 | a108d3f9 |
-| crossing.run.2 | 3446 | a108d3f9 |
-| crossing.run.3 | 3094 | a108d3f9 |
-| crossing.run.4 | 2794 | a108d3f9 |
-| crossing.run.5 | 2884 | a108d3f9 |
-| crossing.run.6 | 2971 | a108d3f9 |
-| crossing.transplants.0 | 264 | 98c6d50e |
-
-## buy
-
-policies for real purchases with delayed value (WS5)
+main investigator and its blind control (WS2, 3)
 
 | job | seconds | code |
 |---|---|---|
-| buy.full.0 | 1359 | 4f09992a |
-| buy.hopeful.0 | 1115 | 4f09992a |
-| buy.long.0 | 2971 | 6acfb167 |
-| buy.myopic.0 | 352 | 7c819041 |
-| buy.shuffled.0 | 1021 | 7c819041 |
+| main.blind.0 | 1729 | not reco |
+| main.flat.0 | 1104 | 4c7e1daa |
+| main.gated.0 | 1743 | not reco |
+| main.hrm.0 | 3847 | 448aa2fc |
+| main.untied.0 | 3286 | a5a2c833 |
 
 ## recursion
 
@@ -273,17 +457,6 @@ learning rates of the investigator
 | lr.gated.0.002 | 495 | not reco |
 | lr.gated.0.004 | 488 | not reco |
 
-## main
-
-main investigator and its blind control (WS2, 3)
-
-| job | seconds | code |
-|---|---|---|
-| main.blind.0 | 1729 | not reco |
-| main.flat.0 | 1104 | 4c7e1daa |
-| main.gated.0 | 1743 | not reco |
-| main.hrm.0 | 3847 | 448aa2fc |
-
 ## tune
 
 no purpose recorded
@@ -295,6 +468,17 @@ no purpose recorded
 | tune.tables.32 | 287 | 2eba284d |
 | tune.tables.8 | 221 | 2c26697e |
 
+## forming
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| forming.flat.0 | 697 | b5b36a6c |
+| forming.pool.0 | 9361 | a616a0e6 |
+| forming.run.0 | 2968 | b5b36a6c |
+| forming.pool.0 **failed** | 6543+ | log_forming1.txt |
+
 ## sequences
 
 programs with state for sequences (V9)
@@ -305,25 +489,14 @@ programs with state for sequences (V9)
 | sequences.opponents.0 | 57 | e115f621 |
 | sequences.tune | 26 | e115f621 |
 
-## doubting
-
-rejecting a memory that does not apply (WS4)
-
-| job | seconds | code |
-|---|---|---|
-| doubting.0 | 775 | 31aaa207 |
-| doubting.1 | 825 | 31aaa207 |
-| doubting.0 **failed** | 0+ | log_crew1.txt |
-
-## forming
+## growing
 
 no purpose recorded
 
 | job | seconds | code |
 |---|---|---|
-| forming.flat.0 | 697 | b5b36a6c |
-| forming.run.0 | 2968 | b5b36a6c |
-| forming.pool.0 **failed** | 6543+ | log_forming1.txt |
+| growing.stripes.0 | 1702 | 7c06b953 |
+| growing.waves.0 | 2397 | a62f1698 |
 
 ## selfset
 
@@ -342,6 +515,15 @@ generated specialists against ordinary training (WS3)
 |---|---|---|
 | spec.main.blind.0 | 45 | b3bdc3e9 |
 | spec.main.gated.0 | 40 | b3bdc3e9 |
+
+## tryouts
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| tryouts.exam.teacher | 118 | f8292bc1 |
+| tryouts.exam.waves | 229 | f8292bc1 |
 
 ## choosing
 

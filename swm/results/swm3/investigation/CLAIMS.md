@@ -1,8 +1,8 @@
 # Claims
 
-Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-27 21:13 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
+Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-27 22:56 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
 
-7 INCONCLUSIVE, 46 NOT TESTED, 29 SUPPORTED, 11 UNSUPPORTED.
+9 INCONCLUSIVE, 53 NOT TESTED, 31 SUPPORTED, 12 UNSUPPORTED.
 
 ## Learned researcher of ordinary training (WS5, 6)
 
@@ -86,11 +86,11 @@ Same eight settings, written by Claude. Informed by the family above; only fresh
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| learning from their outcomes beats blind edits | NOT TESTED | outcomes_2011 does not exist |  |
-| the outcomes must be true | NOT TESTED | outcomes_2011 does not exist |  |
-| choosing by results matters | NOT TESTED | outcomes_2011 does not exist |  |
-| accumulating beats as many edits of the ancestor | NOT TESTED | outcomes_2011 does not exist |  |
-| every generation improves on the one before | NOT TESTED | outcomes_2011 does not exist |  |
+| learning from their outcomes beats blind edits | NOT TESTED | outcomes_2016 does not exist |  |
+| the outcomes must be true | NOT TESTED | outcomes_2016 does not exist |  |
+| choosing by results matters | NOT TESTED | outcomes_2016 does not exist |  |
+| accumulating beats as many edits of the ancestor | NOT TESTED | outcomes_2016 does not exist |  |
+| every generation improves on the one before | NOT TESTED | outcomes_2016 does not exist |  |
 
 ## Rejecting knowledge that does not apply (WS4)
 
@@ -118,7 +118,7 @@ Same eight settings, written by Claude. Informed by the family above; only fresh
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
 | learned judge beats tuned greedy search | NOT TESTED | building_second_all_1 does not exist |  |
-| needs true outcomes | NOT TESTED | building_second_all_1 does not exist |  |
+| needs true outcomes | NOT TESTED | building_second_wrong_1 does not exist |  |
 | needs the rows | NOT TESTED | building_second_summary_1 does not exist |  |
 
 ## Memory of discovered computations (WS7)
@@ -161,9 +161,9 @@ Credit rule, actions and costs were written by Claude.
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| later returns teach it to try first | NOT TESTED | replay_buy_full_confirm_1 does not exist |  |
-| the outcomes must be true | NOT TESTED | replay_buy_full_confirm_1 does not exist |  |
-| beats plans without trials | NOT TESTED | replay_buy_full_confirm_1 does not exist |  |
-| as good as the best fixed plan with trials | NOT TESTED | replay_buy_full_confirm_1 does not exist |  |
-| better than the best fixed plan with trials | NOT TESTED | replay_buy_full_confirm_1 does not exist |  |
+| later returns teach it to try first | INCONCLUSIVE |  |  |
+| the outcomes must be true | SUPPORTED |  |  |
+| beats plans without trials | SUPPORTED |  |  |
+| as good as the best fixed plan with trials | INCONCLUSIVE |  |  |
+| better than the best fixed plan with trials | UNSUPPORTED |  |  |
 

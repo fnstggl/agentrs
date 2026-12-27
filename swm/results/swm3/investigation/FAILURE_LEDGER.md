@@ -361,3 +361,37 @@ The full search keeps its quality and pays with the square of the memory; every 
 - **Symptom:** in a control problem that needs k steps of thought (following k links), the gated core trained with 8 passes solves k up to 5 and only with all its passes; the hierarchical core with 8 segments stays at chance (loss 2.77 = ln 16) at learning rates 0.001 and 0.0003, with gradients through all 24 calls and with upstream's truncated gradients.
 - **In upstream's shape** (2 segments of 3 fast steps and one slow, truncated gradients) it trains and solves k = 2; with one segment k = 2 as well. One pass of any core solves k = 1 only.
 - **So** the cores can use recurrence, and the finding "more passes change nothing" on the investigator's problems (H8) is a finding about those problems. A ranking of cores is not established: longer training and more seeds are queued.
+
+## V33. Thin experience did not transfer until the learner chose its own experiments (2026-12-27 22:00 to 22:55 UTC, development)
+
+Real training of small networks with one of 256 update rules; 144 made-up targets as experience; examined on real tables, convolutional networks on digits, recurrent networks on sequences (`trials.py`, `tryouts.py`). Regret = log loss above the best rule of the target.
+
+- **First failure: the learned belief.** Mean and covariance of the outcomes of all 256 rules, learned from complete outcomes on 192 targets, each next experiment chosen by its expected use: regret after four experiments 0.10 to 0.15. A fixed list made from the same outcomes: 0.055. Trying noise levels, pulls, sampling instead of formulas, and old targets as hypotheses (weights by agreement) did not reverse it (leave one kind out: 0.13 to 0.24 against 0.07).
+- **Why:** outcomes have heavy tails (a rule works or fails), which a Gaussian belief smears; and a few rules are good almost everywhere, so that a list of complements leaves little for adapting to earn (own list of the kind examined: 0.03).
+- **Second failure: thin experience.** With 16 random rules on each target (2304 trainings) nothing of the transfer to convolutional networks is left (regret before any experiment 0.80, all outcomes known 0.11). Learning which *properties* of a rule matter did not help.
+- **Binding limitation found by replacement:** same number of trainings, other choice of experiments. A person's plan (all rules on three targets, then halving) recovers it (0.11). So the learner lacked neither capacity nor data but **the right data**.
+- **Repair by the learner:** it draws one possible quality for every rule from what it still holds possible and tries the 16 that look best then. 0.11 to 0.21 with the same 2304 trainings.
+- **Wrong first look, my error:** on the outcomes shown (one training each) investigators choosing for their successors by their lists seemed better than random choices (0.18 and 0.13 against 0.29 and 0.31 after four experiments); judged by three fresh trainings on new targets they were not. The best of noisy outcomes is not a judge of itself.
+- **Does not transfer:** recurrent networks. A usual list (Adam at several step sizes first) is better there (0.15 against 0.19), and even complete outcomes of the made-up targets give 0.21.
+- **Registered:** `PREREG_TRIALS.md`, 12 youths, new targets of all kinds.
+
+## V34. Discovery by learned expectations is strong in one domain and absent in another (2026-12-27, development, seed 0)
+
+Twelve hidden functions in three levels, tasks of 32 rows. Loss on new tasks, mean of six cells, ancestor / experienced / best usual kernel: stripes 0.00 / -1.08 / -0.86; waves -0.63 / -0.95 / -1.01; rings -1.05 / -1.03 / -0.99.
+
+- **So** the large gain in learning single tasks (V29) carries over to discovery only where the ancestor finds nothing at all. Pooling many tasks of one function replaces a good expectation: the ancestor needs only a foothold.
+- **Consequence:** the claims stay as written before the other domains were seen; the expectations in the registration are lowered.
+
+## V35. Trying before buying, with outcomes of real learning: found, worth less than the margin (2026-12-27 23:00 UTC, registered, 6 seeds, 768 fresh problems, 43 sources)
+
+| Registered claim (`PREREG_BUY.md`) | Result | Difference, 95% interval over seeds; over sources |
+|---|---|---|
+| later returns are what teaches it to try first | **INCONCLUSIVE** (expected: supported; margin 0.01) | 0.008 [0.003, 0.013]; 0.008 [0.002, 0.013] |
+| the outcomes must be true | SUPPORTED | 0.025 [0.018, 0.033]; 0.026 [0.020, 0.032] |
+| beats every plan without trials | SUPPORTED | 0.015 [0.010, 0.020]; 0.015 [0.008, 0.022] |
+| as good as the best fixed plan with trials | INCONCLUSIVE | worse by 0.011 [0.006, 0.016] |
+| better than the best fixed plan with trials | UNSUPPORTED (expected) | |
+
+- **Behaviour:** with complete returns all six policies try first (in 65 to 100% of the problems, 2.4 to 5.6 trials, one or two purchases); with the credit of the next state only, none does (0 of 6; under one trial per problem). A trial brings no gain by itself, so this is delayed value learned from real training outcomes. The plan is worth little here: 0.008 in log loss, less than the margin set beforehand.
+- **What limits it:** the gap to the best of 68 fixed plans (six trials, one purchase, always) is larger than the gain over myopia. Seed 2 learned a weaker plan (2.4 trials). The practice return of a plan differs by hundredths while single outcomes spread by tenths; the deciding head has to tell values apart that hardly differ. A narrower range of values (challenger, V7) is the next controlled replacement.
+- **The 18 stored policies**, examined again from their weights alone, gave the recorded losses exactly.
