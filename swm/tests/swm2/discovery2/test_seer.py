@@ -94,3 +94,12 @@ def test_a_supposed_idea_that_changes_nothing_makes_no_experiment_attractive(mon
     r = R.rng("menu")
     acts = [L.sample_action(b.spec, r) for _ in range(4)]
     assert (Y.choose("a person's idea", sch, b, acts, None, "base", (("s", 0),), 1, 10) == 0).all()          # already in the library
+
+
+def test_suspicions_are_different_and_not_yet_expressible():
+    sch, b = scene()
+    P = Y.leaders(sch, b, I.Proposer(False), 3, tries=300, k=4)
+    m = [G.signature(p) for p in P]
+    assert len(P) == 4 and any(p[0] == "delay" for p in P)
+    assert all(G.same(m[i], m[j]) < 0.9 for i in range(4) for j in range(i))
+    assert all(G.expressible([q["mark"] for q in sch.lib.items], q) < I.NEW for q in m)

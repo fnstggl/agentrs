@@ -561,3 +561,71 @@ def testing(family, pair, net, how="after", split="surprise", tag="base", runs=1
                 res[f"{rule} | {name}"] = {"x": none if not got else next_world(got), "programs": [G.show(q) for q in got], "search": note, "a person's program on this evidence": proof[0] if proof else None,
                                            "agrees with a person's": max([float(G.same(G.signature(p), G.signature(q))) for p in got for q in ideas], default=0.0), "cpu_s choosing": round(t1 - t0, 1)}
     return {"family": family, "pair": pair, "ks": ks, "how": how or "fixed noise", "runs": runs, "arms": res}
+
+
+# ---- the next world decides ----------------------------------------------------------------------------------------------------------------------------------------------------
+def carry(family, pair, net, how="after", split="surprise", tag="base", runs=12, seed=0, tries=2000, many=8, ks=(1, 2, 3, 4, 6, 8, 12)):
+    """World A gives suspicions, world B (same kind) decides which of them were more than an explanation of A, world C shows what the survivors are worth.
+
+    one idea      the invention of A by the usual test, dropped if the explanation of B does not use it
+    suspicions    the ``many`` best different ideas of A without any test in A; those that the explanation of B uses stay
+    random ideas  as many random programs, treated the same way
+    invented in B the usual invention, from B alone"""
+    from . import grown
+    with grown.inside(how) if how else contextlib.nullcontext():
+        A, B = worlds(split, family, pair)
+        g = L.usable(split, family, pair + 1, first=3700, limit=400)[0][pair]
+        C = L.cached(split, family, g)
+        ideas = V.IDEAS[family]
+
+        def lib_with(programs):
+            lib, ids = V.load_library(tag), []
+            for q in programs:
+                k = lib.add(q, "surprise")
+                if k is not None:
+                    lib.items[k].update(used=1.0, seen=1.0)
+                    ids.append(lib.items[k]["id"])
+            return lib, ids
+
+        def live(world, programs):
+            """Error along the way, and the programs that the explanation at the end uses."""
+            lib, ids = lib_with(programs)
+            sch = V.H.learner(net, lib, seed=0)
+            x, b = V.learn(sch, world[0], world[1], seed, ks)
+            used = {i for s in sch.used(b) for i in s}
+            return x, [q["p"] for q in sch.lib.items if q["id"] in ids and q["id"] in used], (sch, b)
+
+        def invented(sch, b, name):
+            """The usual invention on evidence that is already there: two rounds, kept if the explanation uses it."""
+            got, prop = [], I.Proposer(True)
+            for q in range(2):
+                z, _ = invent(sch, b, prop, stable_seed(seed, name, q), tries, slots=3)
+                j = None if z is None else sch.lib.add(z["program"], "invented", used=0.0, seen=0.0)
+                if j is None:
+                    break
+                got.append(sch.lib.items[j]["id"])
+                sch.update(b)
+            used = {i for s in sch.used(b) for i in s}
+            return [q["p"] for q in sch.lib.items if q["id"] in got and q["id"] in used]
+        t0 = time.process_time()
+        _, _, (sch, b) = live(A, [])
+        susp = leaders(sch, b, I.Proposer(False), stable_seed("suspicion", seed, family, pair), tries, k=many)
+        mine = invented(sch, b, ("A", family, pair))
+        r, p, rand = rng("carried at random", family, pair, seed), I.Proposer(False), []
+        marks = [q["mark"] for q in V.load_library(tag).items]
+        while len(rand) < many:
+            q = p.draw(r, [], 3)[0]
+            if G.expressible(marks, G.signature(q)) < I.NEW:
+                rand.append(q)
+        t1 = time.process_time()
+        xb, _, (sch, b) = live(B, [])
+        res = {"without": {"in B": xb, "in C": live(C, [])[0]}}
+        fromb = invented(sch, b, ("B", family, pair))
+        for name, P in (("one idea", mine), ("suspicions", susp), ("random ideas", rand), ("a person's program", list(ideas))):
+            x, stay, _ = live(B, P)
+            res[name] = {"in B": x, "carried": [G.show(q) for q in P], "survivors": [G.show(q) for q in stay], "in C": live(C, stay)[0] if stay else res["without"]["in C"],
+                         "right among them": max([float(G.same(G.signature(a), G.signature(q))) for a in P for q in ideas], default=0.0), "right among survivors": max([float(G.same(G.signature(a), G.signature(q))) for a in stay for q in ideas], default=0.0)}
+        res["invented in B"] = {"in B": xb, "survivors": [G.show(q) for q in fromb], "in C": live(C, fromb)[0] if fromb else res["without"]["in C"],
+                                "right among survivors": max([float(G.same(G.signature(a), G.signature(q))) for a in fromb for q in ideas], default=0.0)}
+        res["a person's program, not dropped"] = {"in C": live(C, list(ideas))[0]}
+    return {"family": family, "pair": pair, "ks": ks, "how": how or "fixed noise", "many": many, "cpu_s in A": round(t1 - t0, 1), "arms": res}

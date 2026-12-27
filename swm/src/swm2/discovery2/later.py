@@ -49,6 +49,8 @@ def define(add):
                 add(f"E11.more.{f}.{p}", "seer.pair", M, dict(family=f, pair=p, net=NET, how="after", seers=Y, split=sp, tries=2000, runs=36, arms=("as confirmed", "three inputs", "seer", "seer, climbing", "offered")), needs=(f"E11.wake.s{s}", f"E11.wake.exchanged.s{s}"),
                     reads=(f"P_{NET}.pkl", f"Y_E11.s{s}.pkl", f"Y_E11.exchanged.s{s}.pkl"), experiment="E11", prio=3, mem=1, split="dev")
             add(f"E11.testing.{f}.{p}", "seer.testing", M, dict(family=f, pair=p, net=NET, seers=Y, split=sp, tries=2000), needs=(f"E11.wake.s{s}",), reads=(f"P_{NET}.pkl", f"Y_E11.s{s}.pkl"), experiment="E11", prio=3, mem=1, split="dev")
+            # Third step: with 36 experiments the learner adopts something in 80 % of worlds instead of 39 %, worth nothing more in the next world. One world cannot tell a general idea from an explanation of that world.
+            add(f"E11.carry.{f}.{p}", "seer.carry", M, dict(family=f, pair=p, net=NET, split=sp), needs=("E4.train.kernel.s0",), reads=(f"P_{NET}.pkl",), experiment="E11", prio=3, mem=1, split="dev")
 
 
 def main():
