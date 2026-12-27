@@ -127,8 +127,7 @@ def plan(start, dry=False):
     cf = tuple(pack(f"cf{c}") for c in range(few(8, 2)))
     for c, x in enumerate(cf):
         add(f"C6.problems.{c}", "transfer.problems", J.MLM, dict(name=x, split=con, first=start + 4 * c, n=few(4, 2)), writes=(f"e7_{x}.pkl",), category="real training", prio=3)
-        race = tuple(f"E8.trial.{a}.training.{q}" for a in ("improver", "uniform") for q in range(4))
-        add(f"C6.race.{c}", "rules.race", m, dict(name="race_" + x, problems=(x,), jobs=race), needs=(f"{P}C6.problems.{c}",), reads=(f"e7_{x}.pkl",), writes=(f"e7_race_{x}.pkl",), category="real training", prio=6)
+        add(f"C6.race.{c}", "rules.race", m, dict(name="race_" + x, problems=(x,), jobs=J.RACERS), needs=(f"{P}C6.problems.{c}",), reads=(f"e7_{x}.pkl",), writes=(f"e7_race_{x}.pkl",), category="real training", prio=6)
         for t, net in (("physics", "E4.basis.s0"), ("fresh", "E6.none360.s0"), ("both", "E6.all360.s0"), ("mixed", "E6.mixed.s0")):
             for arm, kw in (("plain", {}), ("list2", dict(lists=2))):
                 add(f"C6.learner.{t}.{arm}.{c}", "transfer.learners", J.MLP, dict(kw, policies=(None,), train=tr, test=(x,), net=net), needs=(f"{P}C6.problems.{c}",), reads=tuple(f"e7_{y}.pkl" for y in tr + (x,)) + (f"P_{net}.pkl",), prio=6)
@@ -136,7 +135,7 @@ def plan(start, dry=False):
         add(f"C6.quality.{c}", "curves.quality", J.MLP + ("curves",), dict(train=tr, test=(x,), nets=nq), needs=(f"{P}C6.problems.{c}",), reads=tuple(f"e7_{y}.pkl" for y in tr + (x,)) + tuple(f"P_{t}.pkl" for t in nq), prio=8)
     pn = tuple(f"{P}C6.problems.{c}" for c in range(len(cf)))
     add("C6.base", "transfer.baselines", J.MLM, dict(train=tr, test=cf), needs=pn, reads=tuple(f"e7_{x}.pkl" for x in tr + cf), prio=5)
-    rt = tuple(f"race_tr{c}" for c in range(4))
+    rt = tuple(f"race2_tr{c}" for c in range(4))
     add("C6.league", "rules.league", m, dict(train=rt, test=tuple("race_" + x for x in cf)), needs=tuple(f"{P}C6.race.{c}" for c in range(len(cf))), reads=tuple(f"e7_{x}.pkl" for x in rt) + tuple(f"e7_race_{x}.pkl" for x in cf), prio=7)
     # ---- C7
     g = ("g_train.pkl", "g_fresh.pkl", "g_dev.pkl")

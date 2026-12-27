@@ -143,3 +143,26 @@ def exam(improvers, bases=("fast", "ridge", "tracer"), problems=12, budget=40, f
                 e[k] = {"gain": I.worth(t.name, z["programs"], (tag, b, q), n, "final"), "tried": z["tried"], "kept": len(z["kept"]), "programs": {s: G.show(p) for s, p in z["programs"].items()}}
             rows.append({"base": b, "problem": q, "lost": getattr(t, "lost", 0.0), "arms": e})
     return {"rows": rows, "budget": budget, "undamaged": undamaged}
+
+
+def discover(target="tuned", rounds=10, budget=80, seed=0, learn=True, style=None, improver="I0", n=8, check=6):
+    """A longer search on one learner: rounds that start from the best program so far; what changes are worth is learned across the rounds (``learn``). After every round its result is compared with the best on fresh
+    practice measurements, which are charged. Same evaluations for every arm. Result in the form of ``improve.trial``, so that ``rules`` can race what was found."""
+    imp, arch = I.load(improver)
+    t = T.target(target)
+    best, rows, log = {k: G.canon(v) for k, v in t.start.items()}, list((imp.table.get("taste") or {"rows": ()})["rows"]), []
+    spent = tried = 0
+    for k in range(rounds):
+        z = I.improve(t, imp, budget, ("discover", target, seed, k), archive=arch, start=best, style=style)
+        d = np.concatenate([np.asarray(t.score(z["programs"], I.stable_seed("check", seed, k, b) % 100000 + 300000)) - np.asarray(t.score(best, I.stable_seed("check", seed, k, b) % 100000 + 300000)) for b in range(check)]) if z["programs"] != best else np.zeros(2)
+        up = float(d.mean() - d.std(ddof=1) / np.sqrt(len(d)))
+        spent, tried = spent + z["spent"] + (2 * check if z["programs"] != best else 0), tried + z["tried"]
+        log.append({"round": k, "found": {s: G.show(p) for s, p in z["programs"].items()}, "checked": round(float(d.mean()), 3), "taken": up > 0})
+        if up > 0:
+            best = z["programs"]
+        rows += z["rows"]
+        if learn and not style:
+            t_ = I.Taste(rows)
+            t_.fit()
+            imp.table["taste"] = {"rows": tuple(rows), "hyper": t_.h}
+    return {"target": target, "improver": improver, "budget": rounds * budget, "log": log, "rows": [{"rep": seed, "gain": I.worth(target, best, ("discover", seed), n, "final"), "spent": spent, "tried": tried, "kept": [], "programs": {s: G.show(p) for s, p in best.items()}, "raw": best}]}

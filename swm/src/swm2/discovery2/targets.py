@@ -340,6 +340,27 @@ class Training(Target):
         return np.clip(out, -5, 5)
 
 
+class Tuned(Training):
+    """The same, but every rule at its own best of several step sizes (every one is paid for): what is left is the rule, not the size of the step."""
+    cost = 20.0
+    rates = 0.03 * 10.0 ** np.array([-1.0, -0.5, 0.0, 0.5, 1.0])
+
+    def many(self, Ps, b, purpose="search"):
+        from . import ml
+        r, k = rng("training target", self.name, purpose, b), len(self.rates)
+        out = np.zeros((len(Ps), k, UNIT))
+        for q in range(UNIT // 2):
+            tk = self.task(self.splits[int(r.integers(len(self.splits)))], int(r.integers(0, 60)) + (0 if purpose == "search" else 1000))
+            f = np.arange(self.steps) / self.steps
+            pace = np.stack([np.clip(run(P["pace"], [f, np.arange(self.steps) / 100.0], f.shape), 0, 100) for P in Ps], 1).repeat(k, 1)
+            rule = ml.Rule(tk, k * len(Ps), "program", [P["update"] for P in Ps for _ in range(k)], lr=np.tile(self.rates, len(Ps)))
+            _, rec = ml.train(tk, rule, self.steps, ("target", purpose, b, q), schedule=lambda s, pace=pace: pace[s], every=self.steps // 2)
+            v = -np.log(np.nan_to_num(rec["val"], nan=1e6, posinf=1e6) / tk.floor() + 0.01)
+            out[..., 2 * q], out[..., 2 * q + 1] = v[0].reshape(len(Ps), k), v[1].reshape(len(Ps), k)
+        out = np.clip(out, -5, 5)
+        return np.stack([o[int(np.argmax(o.mean(1)))] for o in out])
+
+
 def target(name):
     if name.startswith("damaged."):
         from . import repair
@@ -350,7 +371,7 @@ def target(name):
 @functools.lru_cache(maxsize=None)
 def _made(name):
     return {"ridge": Ridge, "tracer": Tracer, "fast": Fast, "neighbour": Neighbour, "twospeed": TwoSpeed, "echo": Echo}[name]() if name in ("ridge", "tracer", "fast", "neighbour", "twospeed", "echo") else {
-        "programs": lambda: Learner("programs"), "hybrid": lambda: Learner("hybrid", "E4.basis.s0", library="E3.full.s0"), "training": lambda: Training(), "training_seq": lambda: Training("training_seq", ("dev",), arch="rnn", source="parity"),
+        "programs": lambda: Learner("programs"), "hybrid": lambda: Learner("hybrid", "E4.basis.s0", library="E3.full.s0"), "training": lambda: Training(), "tuned": lambda: Tuned("tuned"), "training_seq": lambda: Training("training_seq", ("dev",), arch="rnn", source="parity"),
         "training_res": lambda: Training("training_res", ("dev",), arch="resnorm")}[name]()
 
 

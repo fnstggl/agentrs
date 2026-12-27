@@ -422,6 +422,21 @@ def e7b(add):
             add(f"E7.race.{n[5:]}", "rules.race", m, dict(name=n, problems=p, jobs=J), needs=J + tuple(f"E7.problems.{k}.{x[2:]}" for x in p), reads=tuple(f"e7_{x}.pkl" for x in p), writes=(f"e7_{n}.pkl",), category="real training", split=k, experiment="E7", prio=9, mem=1)
     a, b = tuple(n for n, _ in P["train"]), tuple(n for n, _ in P["dev"])
     add("E7.league.dev", "rules.league", m, dict(train=a, test=b), needs=tuple(f"E7.race.{x[5:]}" for x in a + b), reads=tuple(f"e7_{x}.pkl" for x in a + b), experiment="E7", prio=9, mem=1, split="dev")
+    # second race: rules scored at their own best step size while they are searched, and a search that keeps learning over its rounds
+    rd = ("g_train.pkl", "g_fresh.pkl", "g_dev.pkl")
+    for q in range(4):
+        for arm, kw in (("learn", {}), ("fixed", dict(learn=False)), ("uniform", dict(style="uniform")), ("taught", dict(improver="E9.prac1.s0"))):
+            tg = arm == "taught"
+            add(f"E8.trial.search_{arm}.tuned.{q}", "repair.discover", IMP + ("repair",), dict(kw, rounds=20, budget=60, seed=q), needs=TPACK + (("E9.make.prac1.s0",) if tg else ()), reads=rd + (("I_E9.prac1.s0.pkl",) if tg else ()), category="search", experiment="E8", prio=8, mem=1, split="dev")
+    for k, v in P.items():
+        for n, p in v:
+            n = n.replace("race", "race2")
+            add(f"E7.{n.replace('_', '.')}", "rules.race", m, dict(name=n, problems=p, jobs=RACERS), needs=RACERS + tuple(f"E7.problems.{k}.{x[2:]}" for x in p), reads=tuple(f"e7_{x}.pkl" for x in p), writes=(f"e7_{n}.pkl",), category="real training", split=k, experiment="E7", prio=9, mem=1)
+    a, b = tuple(x.replace("race", "race2") for x in a), tuple(x.replace("race", "race2") for x in b)
+    add("E7.league2.dev", "rules.league", m, dict(train=a, test=b), needs=tuple(f"E7.{x.replace('_', '.')}" for x in a + b), reads=tuple(f"e7_{x}.pkl" for x in a + b), experiment="E7", prio=9, mem=1, split="dev")
+
+
+RACERS = tuple(f"E8.trial.{a}.training.{q}" for a in ("improver", "uniform") for q in range(4)) + tuple(f"E8.trial.search_{a}.tuned.{q}" for a in ("learn", "taught", "fixed", "uniform") for q in range(4))
 
 
 _define8 = define

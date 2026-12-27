@@ -225,12 +225,19 @@ def test_every_editable_operation_reaches_the_measured_result(name):
         assert any(moved), s
 
 
+@pytest.fixture(scope="module")
+def little_practice():
+    from swm2.discovery2 import repair as Q
+    return Q.practise(V.Improver(), 4, 20, tag="test", bases=("fast", "ridge"))[0].table
+
+
 @pytest.mark.parametrize("role", list(V.ROLES))
-def test_every_operation_of_the_improver_changes_what_it_does(role):
-    t, n = T.target("fast"), V.ROLES[role][0]
-    a = V.improve(t, V.Improver(), 30, ("path",), trace=True)
+def test_every_operation_of_the_improver_changes_what_it_does(role, little_practice):
+    """After some practice: ``screen`` has nothing to judge by before that."""
+    t, n, table = T.target("fast"), V.ROLES[role][0], little_practice
+    a = V.improve(t, V.Improver(None, table), 30, ("path",), trace=True)
     alt = [K(-1.0), K(1.0), ("neg", S(0))] + [("mul", K(5.0), S(n - 1))]
-    assert any((z := V.improve(t, V.Improver({role: q}), 30, ("path",), trace=True))["log"] != a["log"] or z["credit"] != a["credit"] for q in alt)
+    assert any((z := V.improve(t, V.Improver({role: q}, table), 30, ("path",), trace=True))["log"] != a["log"] or z["credit"] != a["credit"] for q in alt)
 
 
 def test_training_in_pieces_equals_training_in_one_piece():
@@ -241,3 +248,24 @@ def test_training_in_pieces_equals_training_in_one_piece():
 def test_old_depth_is_stored_but_never_used_for_a_choice():
     from swm2.discovery import planner as P
     assert ".depth" not in inspect.getsource(P.Planner.choose)
+
+
+def test_damaged_learners_have_something_to_win_and_experience_is_used():
+    from swm2.discovery2 import repair as Q
+    d = [Q.Damaged("fast", s) for s in range(3)]
+    for t, s in zip(d, range(3)):
+        assert Q.LOST[0] <= t.lost <= Q.LOST[1] and t.start == Q.Damaged("fast", s).start and t.start != {k: G.canon(v) for k, v in t.base.start.items()}
+    r = np.random.default_rng(0)
+    slot, rows = ("fast", V.tokens(T.target("fast").slots["write"]), 6), []
+    old, good = G.canon(("mul", K(0.0), S(0))), G.canon(("mul", K(0.1), ("mul", S(0), S(1))))
+    for i in range(40):                                                                      # made-up experience: products of error and input help, everything else hurts
+        q = G.canon(("mul", K(float(r.uniform(0.05, 0.3))), ("mul", S(0), S(1)))) if i % 2 else G.canon(("mul", K(float(r.uniform(0.05, 0.3))), S(int(r.integers(2, 6)))))
+        rows.append((f"l{i}", *slot[1:], old, q, 1.0 if i % 2 else -1.0, 0.1))
+    z = V.Taste(rows)
+    z.fit()
+    m, sd = z([("new", *slot[1:], old, good, 0, 0), ("new", *slot[1:], old, G.canon(("mul", K(0.1), S(3))), 0, 0)], [])
+    assert m[0] > 0.5 > -0.5 > m[1] and (sd < 0.8).all()
+    other = z([("new", V.tokens((2, "distance rank", False)), 2, S(0), S(1), 0, 0)], [])
+    assert other[0][0] == 0                                                                  # nothing is claimed about slots of a kind never seen
+    here = ("new", *slot[1:], old, good, -1.0, 0.05)
+    assert z([here], [here] * 3)[0][0] < m[0] - 0.2                                          # what is measured here counts against what was learned elsewhere
