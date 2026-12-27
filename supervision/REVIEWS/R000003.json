@@ -1,0 +1,62 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000003",
+  "previous": "R000002",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
+  "status_sha": null,
+  "evaluated_code_sha": null,
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "implementation_guidance",
+  "verdict": "V2_UNTESTED",
+  "scope": "Manual preflight. Inspected v1 source and independently counted v1 saved program records. No v2 worker commits visible. Prioritize an executable test of succession early, alongside the real ML loop. No extra framework or paperwork required.",
+  "findings": [
+    {
+      "item": "F8",
+      "severity": "BLOCKS_NOVEL_CHANGE_CREDIT",
+      "evidence": [
+        "swm/results/swm3/discovery/tables/lineage.json:8563-8669",
+        "swm/src/swm2/discovery/rsi.py:256-269,278-305,323-331"
+      ],
+      "finding": "Across the six apprentice rounds there are 18 non-control slots. Comparing sorted serialized program fields with children[0] and then earlier nonparent proposals in each round yields 5 parent copies, 5 duplicates and 8 distinct nonparent candidates. In seed 1 round 2, all 3 proposals re-enabled law on law yet received different first-rung rewards. No edit was accepted that round.",
+      "task": "Use this data as a regression fixture. Canonicalize the applied artifact, including topology, state and parameters where relevant. Distinguish search diversity from deliberate repeated-seed trials. Deduplicate before training, log and charge proposals, cap resampling, and allow abstention. Block credit to the proposal learner for identities and duplicates. Check first causal divergence on matched histories. Do not reward program length or novelty.",
+      "falsifier": "Replay this fixture. The all-identical round must yield zero distinct edits and zero positive edit credit. Reorder or rename duplicates without changing effective selection. A nontrivial positive-control change must survive."
+    },
+    {
+      "item": "F9",
+      "severity": "BLOCKS_RSI_ATTRIBUTION",
+      "evidence": [
+        "swm/src/swm2/discovery/ladder_high.py:98-111",
+        "swm/src/swm2/discovery/rsi.py:334-372"
+      ],
+      "finding": "V1 level 10 is a practice comparison. A fixed outer trainer can create improving checkpoints while the evolving editor contributes nothing to its own succession. F7 alone cannot exclude this.",
+      "task": "After a first real-ML vertical slice, implement one editor swap before adding further domains. Separate editor from recipient. Hold recipient I1, evidence, memory and budgets constant. Let I1 and frozen I0 separately edit identical copies of I1. Freeze both resulting descendants. Each must then improve identical copies of R0 on disjoint development tasks. Remove editors and score the resulting researchers on common unseen targets. Include unchanged I1, extra ordinary practice and fixed search with equal total cost. Re-run on later recipients, lineages and new tasks. Keep the surrounding trainer, evaluator and source fixed across autonomous generations.",
+      "falsifier": "Replace the live editor with a byte-identical copy of I0 under a new name. Paired trajectories must match. If frozen I0 explains the gains, the evolving editor has no demonstrated incremental benefit. Keep the handoff mechanism executable and report failures without claiming recursion."
+    },
+    {
+      "item": "F10",
+      "severity": "BLOCKS_COMPLETE_STATUS",
+      "evidence": [
+        "swm/src/swm2/discovery/audit.py:225-245,249-274,291-299",
+        "swm/src/swm2/discovery/ladder_high.py:98-111"
+      ],
+      "finding": "A told control alone can meet the v1 self-improvement prefix count. Missing self-edited results are optional in level 10. A heading-based ledger scan cannot validate an explanation.",
+      "task": "Predeclare exact required evidence cells keyed by claim, arm, independent unit, seed, generation and frozen configuration. Keep execution validity, scientific result and review separate. Recompute from linked real traces. Require an independently written negative test on a copy of the real campaign output.",
+      "falsifier": "Retain controls but delete autonomous rows, remove the final editor swap, mix versions or change scorer digest. Missing or invalid runs must block completion of the affected claim. A fully executed valid null must pass execution and leave the improvement unsupported or inconclusive."
+    }
+  ],
+  "next": "Show one actual industrially relevant question at small ML scale: at a fixed training budget can a researcher use probe results to produce a stateful update that transfers to fresh training? Then test whether changing the editor improves its next descendant. Reserve enough measured CPU for the paired control before running more architectural variants.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10"
+  ],
+  "review_status": "No v2 acknowledgement visible. None of the previous findings closed."
+}
