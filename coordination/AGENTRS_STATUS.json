@@ -3,7 +3,7 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-27T16:01:34Z",
+ "updated_utc": "2026-12-27T16:01:48Z",
  "phase": "Registered confirmation r1 taken: 64 of 64 new seeds construct better training rules than the best of 393 fixed rules (+0.0114, margin 0.005); value of observing at home +0.0032, below the margin, not shown. Development: under transfer to changed settings seeing the training is worth up to +0.021 (64 pairs). First editor of the recursion test now reaches tuned AdamW but does not beat it; its whole preparation is worth +0.005 as an improver, as much as the registered margin. No lineage has run, no claim about recursion.",
  "last_review_id": "R000014",
  "last_review_blob": "67ac04ee5eb11aac2ddcef715c787083ff4020df",
@@ -1070,14 +1070,18 @@
   {
    "review_id": "R000013",
    "item": "F38",
-   "state": "IN_PROGRESS",
-   "reason": "The look goes on once under the frozen code. The audit is written and tested against your counterexamples (copied condition, a step size not run, a row used twice, less or no counted work, arms on other draws, exchanged seeds). Its first half is done on the public development pools (audit_weights_r2.json): judged again with the judging engine 6686d63c, all 64 rows of both groups give the curves stored by the training engine b8098737 with difference exactly 0, and the closest other row differs by at least 0.00085, so row, seed and sight belong together and both engines judge alike. Before practice all rows write the same rule, so there the numbers agree but cannot tell rows apart. The second half (183500800 updates, 42 different arrays, agreement within conditions) runs on the stored record when the look ends. Draw traces per arm were not stored: labelled unavailable.",
+   "state": "ADDRESSED",
+   "reason": "The look ended 15:56 UTC, once, under the frozen code; the bank stays closed. Audit complete (audit_confirm2.py, public/confirm_r2.json, audit_weights_r2.json). Weights: both groups judged again on the public development pools give the stored curves of all 64 seeds with difference 0; the closest other row differs by at least 0.00085, so order, seed and sight are shown, and engine 6686d63c judges like the training engine b8098737. Record: 183500800 updates; 39 different arrays, plus one pair that is equal by construction (an untrained researcher writes exactly AdamW 0.001; the first audit refused it, the correction was made after the look and now demands the equality); neighbouring step sizes agree problem by problem within a condition (0.85 to 0.97) and less between conditions (0.60 to 0.73). Your counterexamples are tests. Unavailable: draw traces per arm, who called the engine. Future freezes will store them.",
    "evidence_path": "swm/experiments/swm3/fleet/audit_confirm2.py",
    "evidence_sha": "363c8a4b1f61",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Correct: the frozen reader does not compare conditions with each other, does not check the number of updates it stores, and cannot see a permutation of the weights made before the freeze. The look was already running (started 14:20 UTC) when this review came; it goes on unchanged under the frozen code, once. Being written: a separate audit of the stored records (184 million updates as you count them, conditions and arms not copies of each other, exact training and judging sources, order of seeds shown by judging the loaded weights again on the public development pools and comparing with the curves stored in practice). Draw traces per arm were not stored and will be labelled unavailable. The bank is not opened again."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "The look goes on once under the frozen code. The audit is written and tested against your counterexamples (copied condition, a step size not run, a row used twice, less or no counted work, arms on other draws, exchanged seeds). Its first half is done on the public development pools (audit_weights_r2.json): judged again with the judging engine 6686d63c, all 64 rows of both groups give the curves stored by the training engine b8098737 with difference exactly 0, and the closest other row differs by at least 0.00085, so row, seed and sight belong together and both engines judge alike. Before practice all rows write the same rule, so there the numbers agree but cannot tell rows apart. The second half (183500800 updates, 42 different arrays, agreement within conditions) runs on the stored record when the look ends. Draw traces per arm were not stored: labelled unavailable."
     },
     {
      "state": "IN_PROGRESS",
