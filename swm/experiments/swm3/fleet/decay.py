@@ -90,30 +90,35 @@ def read(rows, near, dev, others):
         lead, back = dev[plain][None] - x, (dev[plain] - dev[pulled])[None].repeat(len(x), 0)
         d = cross(in_blocks(back - lead / 2))
         out[f"against {k}"] = {"its lead over the best rule without decay": cross(in_blocks(lead)), "its lead over the best rule with decay": cross(in_blocks(lead - back)), "won back minus half of the lead": d,
-                               "reading": "THE TERMS EXPLAIN IT" if d[1] > 0 else "THE TERMS DO NOT EXPLAIN IT" if d[2] < 0 else "OPEN"}
+                               "reading": "NO LEAD SHOWN, NOTHING TO EXPLAIN" if cross(in_blocks(lead))[1] <= 0 else "THE TERMS EXPLAIN IT" if d[1] > 0 else "THE TERMS DO NOT EXPLAIN IT" if d[2] < 0 else "OPEN"}
     return out
 
 
-def climb(start, score, rounds=14, width=48, keep=8, seed=0, say=lambda *a: None):
+def climb(start, score, rounds=28, width=48, keep=8, seed=0, say=lambda *a: None):
     """A search for the best fixed rule of 15 numbers. ``start``: [(12 numbers, a, b, c)], ``score(rules, round)`` -> [rules] losses on problems of that round's own. Every round meets the best so
-    far again beside new ones: mixtures of two of them, moved by steps that shrink from round to round. A rule is ranked by its mean over all rounds it met, shrunk towards the middle of its round
-    as if it had met one more average round. -> (rule, tries)."""
+    far again beside new ones, half of them one of the best with one to three numbers changed, the others number by number from two of the best, all with steps that shrink from round to round.
+    A rule is ranked by its mean over all rounds it met, shrunk towards the middle of the best of its round as if it had met one more average round. -> (rule, tries).
+    (A first version moved all 15 numbers at once and found nothing better than its start in 14 rounds; ledger G26.)"""
     r, all_, met = np.random.default_rng(seed), [np.array([*z, a, b, c], float) for z, a, b, c in start], {}
-    rank = lambda: sorted(met, key=lambda i: sum(met[i]) / (len(met[i]) + 1))
+    rank = lambda: sorted(met, key=lambda i: (sum(met[i]) + 0.01) / (len(met[i]) + 1))        # one more round, 0.01 behind the best
     now, low, high = list(range(len(all_))), np.array([-1.25] * 12 + [-1.0] * 3), np.array([1.25] * 12 + [10.0] * 3)
     for k in range(rounds):
         x = np.asarray(score([all_[i] for i in now], k), float)
-        for i, v in zip(now, x - np.median(x)):
+        for i, v in zip(now, x - np.sort(x)[:keep].mean()):                                  # against the best of the round: the middle of all depends on how wild the new ones are
             met.setdefault(i, []).append(float(v))
         top = rank()[:keep]
         say(k, len(all_), [(i, len(met[i]), round(sum(met[i]) / len(met[i]), 4)) for i in top[:4]])
         if k == rounds - 1:
             break
-        spread = np.std([all_[i] for i in top], 0) + 0.02 * (1 - k / rounds)
-        new = []
+        size, new = 0.35 * 0.1 ** (k / rounds), []
         for j in range(width - keep):
             a, b = r.choice(keep, 2, replace=False, p=np.arange(keep, 0, -1) / (keep * (keep + 1) / 2))
-            v = all_[top[a]] + r.uniform(-0.25, 1.25) * (all_[top[b]] - all_[top[a]]) + r.normal(0, 1, 15) * spread * (0.5, 1.0)[j % 2]
+            v = all_[top[a]].copy()
+            if j % 2:
+                few = r.choice(15, r.integers(1, 4), replace=False)
+                v[few] += r.normal(0, size, len(few)) * np.where(few < 12, 1.0, np.abs(v[few]) + 0.1)      # strengths change by shares of themselves
+            else:
+                v = np.where(r.random(15) < 0.5, v, all_[top[b]]) + r.normal(0, size / 10, 15) * np.where(np.arange(15) < 12, 1.0, np.abs(v) + 0.1)
             all_.append(np.clip(v, low, high))
             new.append(len(all_) - 1)
         now = [*top, *new]
@@ -122,14 +127,18 @@ def climb(start, score, rounds=14, width=48, keep=8, seed=0, say=lambda *a: None
 
 
 def search():
-    """The best fixed rule with these terms, for condition home, on problems of pool ``near``; then judged like everything else on ``develop``. Stored for the third look."""
-    t0, fam, near, dev, d = time.time(), conditions()[0], PO.Pool("near"), PO.Pool("develop"), json.load(open(f"{RD.RUNS}/decay.json"))
-    first = np.array(d["loss"]["home"]["near"])[:, 0].argsort()[:48]
+    """The best fixed rule with these terms, for condition home, on problems of pool ``near``; starts from the best half of 48 of each grid (above, factorial.py). Then judged like everything else
+    on ``develop``. Stored for the third look."""
+    t0, fam, near, dev, d, e = time.time(), conditions()[0], PO.Pool("near"), PO.Pool("develop"), json.load(open(f"{RD.RUNS}/decay.json")), json.load(open(f"{RD.RUNS}/factorial.json"))
+    base = np.array(json.load(open(f"{RD.RUNS}/opponents_wide.json"))["universal"], float)
+    first = [(d["rules"][i][1], *d["rules"][i][2:]) for i in np.array(d["loss"]["home"]["near"])[:, 0].argsort()[:24]]
+    first += [(base + np.eye(12)[0] * (np.log(f) / 2.6), a, b, 0.0) for f, a, b in (e["rules"][i] for i in np.argsort(e["near"])[:24])]
+    old = [d["rules"], e["rules"]]
     split = lambda v: ("", torch.tensor(v[:12], dtype=torch.float32), *map(float, v[12:]))
-    best, tries = climb([(d["rules"][i][1], *d["rules"][i][2:]) for i in first], lambda x, k: losses([split(v) for v in x], fam["home"], near, f"climb {k}").mean(1), say=lambda *a: print(*a, round(time.time() - t0), "s", flush=True))
+    best, tries = climb(first, lambda x, k: losses([split(v) for v in x], fam["home"], near, f"climb2 {k}").mean(1), say=lambda *a: print(*a, round(time.time() - t0), "s", flush=True))
     out = {c: losses([split(best)], fam[c], dev, "why").round(5).tolist() for c in ("home", "changed", "other")}
-    print({c: round(float(np.mean(v)), 4) for c, v in out.items()}, best.round(3).tolist(), "tries", tries + len(d["rules"]))
-    RD.save("fixed15", dict(rule=best.tolist(), tries=tries + len(d["rules"]) + 393, develop=out, updates=F.MADE[0]))
+    print({c: round(float(np.mean(v)), 4) for c, v in out.items()}, best.round(3).tolist(), "tries", tries + sum(map(len, old)))
+    RD.save("fixed15", dict(rule=best.tolist(), tries=tries + sum(map(len, old)) + 393 + 568, develop=out, updates=F.MADE[0]))
 
 
 if __name__ == "__main__" and "search" in sys.argv:

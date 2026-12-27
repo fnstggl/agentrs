@@ -327,6 +327,16 @@ C. *A lost skill.* The evolved editor has become a worse editor in form, not in 
 
 **What the function puts out is, in the main, linear in what it reads:** 0.68 g/sqrt(v) + 0.21 m/sqrt(v) + 0.33 P/rms(P) (medians of 31; gradient and weight positive in all 31). The predictions hold for gradient, memory and the fine linear fit; that the weight would matter most I had not expected. About a quarter of the worth is in what the fine linear fit leaves out. Cutting an input shows what a practised function leans on; it does not say what a function practised without that input would reach.
 
+**`parts.py` complete for the researchers that see (64 seeds, read 20:05 UTC).** Loss with the function switched off minus loss of the whole; positive means the function helps:
+
+| Condition | whole | function off costs | memory off costs |
+|---|---|---|---|
+| home (practised) | 0.8223 | **+0.0293 [0.0189, 0.0396]** | +0.0013 [0.0000, 0.0025] |
+| changed | 0.8931 | -0.0129 [-0.0294, 0.0035] | -0.0014 [-0.0030, 0.0002] |
+| other | 0.8325 | +0.0070 [-0.0034, 0.0173] | +0.0004 [0.0000, 0.0009] |
+
+The function carries its lead only where it was practised. Its memory carries nothing that counts in any condition, so no text here may call it a function "with a memory" as if the memory did something.
+
 ## G24. Is the invention only a stronger decay of the weights? (written 18:59 UTC, before the run of `decay.py`)
 
 **Occasion.** What is added is roughly 0.6 g/sqrt(v) + 0.4 P/rms(P): a pull of the weights to zero, relative to the size of the tensor (the gradient of its norm, not of its square). I gave the 12 numbers a decay of at most 0.325 times the step size, relative to the weight itself; the searched rule uses 0.011. **The opponent called AdamW in all my comparisons has a decay of 0.0001 and only its step size is tuned.** So some of the lead of the written functions, and perhaps of all researchers over "AdamW", may be decay that nobody had offered to the fixed rules.
@@ -349,6 +359,30 @@ C. *A lost skill.* The evolved editor has become a worse editor in form, not in 
 
 **Written functions under the changed condition (`parts.py`, 64 seeds, 19:27 UTC):** with the function switched off the same researchers do no worse (0.8802 against 0.8931; -0.0129 [-0.0294, +0.0035]). What carries the lead at home (+0.0293) carries nothing there.
 
+**The unfamiliar conditions (`decay.py`, 20:10 UTC; a quarter of the problems picks, only picked rules are judged on `develop`).** The fixed rules are tuned for each condition on `near`: step size and strengths. The researchers get no such tuning.
+
+| Loss on `develop` | changed | other |
+|---|---|---|
+| AdamW, step size tuned | 0.8767 | 0.8800 |
+| AdamW + plain decay | 0.8746 | 0.8480 |
+| searched rule, step size tuned | 0.8632 | 0.8345 |
+| best fixed rule with terms, picked on `near` | **0.8565** (relative decay) | **0.8293** (plain decay) |
+| researchers that write functions, see | 0.8931 | 0.8325 |
+
+Lead of the researchers over the best fixed rule with terms (positive = researchers better):
+
+| | changed | other |
+|---|---|---|
+| 12 numbers, see | -0.0067 [-0.0136, 0.0002] | not judged on these draws |
+| 12 numbers, never saw any | -0.0315 [-0.0418, -0.0211] | not judged |
+| 12 numbers, varied practice, see | +0.0051 [-0.0009, 0.0111] | +0.0025 [-0.0038, 0.0088] |
+| 12 numbers, varied practice, never saw any | -0.0186 [-0.0283, -0.0089] | +0.0005 [-0.0034, 0.0044] |
+| written functions, see | **-0.0366 [-0.0508, -0.0224]** | -0.0032 [-0.0145, 0.0082] |
+
+- **No researcher of any kind is shown to beat a fixed rule that somebody tunes for the unfamiliar condition.** Written functions lose clearly in `changed`. The best case is varied practice with sight: positive on average in both conditions, neither a lead nor equality shown, and without having been tuned for the condition.
+- What seeing is worth in `changed` (r2, G21) stands as a comparison between researchers. It is not an advantage over a tuned fixed rule.
+- The script printed "the terms explain it" for groups that had no lead at all; that reading was meaningless and is now called "no lead shown".
+
 ## G25. Can what practice found be given back as a form? (written 19:36 UTC, before the runs)
 
 **Occasion.** A free function was needed to find the two terms, but most of the 35 numbers may be dead weight, and far from home the function helps nothing. A researcher that writes the 12 numbers and only the strengths of the three terms (gradient/sqrt(v), weight/rms(weights), weight) has the finding built in and little room for anything else.
@@ -368,4 +402,20 @@ C. *A lost skill.* The evolved editor has become a worse editor in form, not in 
 **Test 2 (`inside.py 48_writeblind n=64 stateless=1`).** Rules as in G23. **Prediction:** the fine fit without memory keeps more than half (0.65); the single formula stays open (0.6).
 
 **Published for recomputation:** `public/rows_*.json` has the 16 block means of every researcher, rule, arm and condition behind G18, G19, G21, G23 and G24, with picks, updates and replaced processes (`rows.py`). Work of processes that died before storing is known in queue hours only (`costs.json`), not in updates.
+
+**Reading of test 1 (20:08 UTC; chosen on `near` again: gradient 0.3, decay 0.1, step factor 0.75; new draws of `develop`, home).** Positive = lower loss.
+
+| Way of comparing | gradient alone | gradient beside decay | decay alone | decay beside gradient | both together | more together than one by one |
+|---|---|---|---|---|---|---|
+| own best step (main) | +0.0030 [-0.0009, 0.0069] | +0.0135 [0.0073, 0.0197] | -0.0045 [-0.0102, 0.0012] | +0.0060 [0.0009, 0.0110] | **+0.0090 [0.0035, 0.0145]** | **+0.0104 [0.0033, 0.0176]** |
+| same nominal step | -0.0045 [-0.0140, 0.0050] | +0.0121 [0.0045, 0.0197] | -0.0031 [-0.0101, 0.0039] | +0.0135 [0.0055, 0.0214] | +0.0090 [0.0035, 0.0145] | +0.0166 [0.0071, 0.0260] |
+| same movement | -0.0010 [-0.0083, 0.0063] | +0.0039 [0.0017, 0.0062] | -0.0060 [-0.0150, 0.0029] | -0.0011 [-0.0041, 0.0019] | -0.0021 [-0.0113, 0.0071] | +0.0049 [-0.0023, 0.0121] |
+
+- **Neither term alone is shown to add anything; together they add 0.009, and the two are worth more together than one by one.** "Decay explains it" is refuted as a sentence about decay alone. The review was right that the old table could not tell.
+- **The gain needs larger movement.** The best rule with both terms moves the networks 2.6 times as far per update as the best rule without them; held to the same movement, nothing is left of the gain. A plausible account, not tested as such: the decay keeps the weights from growing, which makes larger steps affordable.
+- **The lead of the written functions stays.** Over the rule with neither term +0.0198 [0.0098, 0.0298] (sightless) and +0.0251 [0.0156, 0.0346] (seeing); over the rule with both +0.0108 [0.0025, 0.0191] and +0.0161 [0.0089, 0.0233]. Whether both terms together earn half the lead is open (-0.0009 [-0.0058, 0.0040] and -0.0036 [-0.0078, 0.0007]).
+- **Predictions:** gradient adds something (0.5): wrong by the rule. Decay beside it nothing shown (0.6): the reading is right, since decay alone does nothing, but beside the gradient it does help, which I had not expected. Both earn half (0.25): not shown.
+- *Limits.* Same pool as before, new draws, not new tables. One base rule. Chosen strengths are the best of a coarse grid.
+
+**The search for the opponent of the third look was too weak (found 20:10 UTC).** `decay.py search` ended after 14 rounds and 568 rules on the very rule it had started with (step 1, gradient 0.6, decay 0.2). On the draws of `factorial.py` (pool `near`) that rule stands at 0.8130, place 54 of 420; the best is at 0.8025. Cause: every new rule changed all 15 numbers at once, by steps as wide as the spread of the best eight. The search now changes one to three numbers or crosses two good rules, runs 28 rounds with shrinking steps, and starts from the 24 best of each grid; on test problems with a known optimum it removes 56 to 89% of the distance that the best start leaves. All rules tried are counted. Nothing had been fixed with the weaker rule: the digest in `confirm3.py` was still the placeholder.
 
