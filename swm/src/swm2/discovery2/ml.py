@@ -82,9 +82,9 @@ def raw(name):
 class Task:
     """``key`` = (split, index, salt): source and architecture are drawn from the split's own lists, so whole sources and whole architectures are new at confirmation."""
 
-    def __init__(self, split, index, salt="ml", source=None, arch=None):
+    def __init__(self, split, index, salt="ml", source=None, arch=None, width=None):
         t = torch_()
-        self.key = (split, index, salt, source, arch)
+        self.key = (split, index, salt, source, arch) + ((width,) if width else ())
         r = rng("task", split, index, salt)
         self.source = source or str(r.choice(SOURCES[split]))
         ar = [a for a in ARCH[split] if (a in ("attention", "rnn")) == (self.source in SEQ and split == "confirm") or split != "confirm"]
@@ -93,6 +93,7 @@ class Task:
         if self.arch in ("conv",) and self.source not in IMAGES:
             self.arch = "resnorm"
         self.width, self.act = int(r.choice([16, 24, 32])), str(r.choice(["tanh", "relu"]))
+        self.width = width or self.width
         self.batch, self.gain = int(r.choice([16, 32])), float(np.exp(r.normal(0, 0.4)))
         self.cond, self.flip = float(r.choice([0, 0, 0.5, 1.0])), float(r.choice([0, 0, 0.1]))
         X, y, k = raw(self.source)
@@ -102,6 +103,8 @@ class Task:
             a, b = int(0.7 * n), int(0.85 * n)
             tr, va, te = np.arange(0, a - 5), np.arange(a, b - 5), np.arange(b, n)
             tr = r.permutation(tr)[:3000]
+            known = {X[i].tobytes() for i in tr}                                             # licences repeat themselves: a window that also stands in the training part is no test
+            va, te = (np.array([i for i in q if X[i].tobytes() not in known]) for q in (va, te))
         else:
             p = r.permutation(len(X))[:3000]
             n = len(p)
@@ -109,10 +112,11 @@ class Task:
         self.parts = (tr, va, te)
         if not seq:
             mu, sd = X[tr].mean(0), X[tr].std(0) + 1e-6                                       # from the training part alone
-            X = np.clip((X - mu) / sd, -5, 5) * np.exp(self.cond * r.normal(0, 1, X.shape[1]))
+            self.units = float(np.exp(r.normal(0, 1.0)))                                     # nobody promises that inputs come in convenient units
+            X = np.clip((X - mu) / sd, -5, 5) * np.exp(self.cond * r.normal(0, 1, X.shape[1])) * self.units
         y = y.astype(float) if k == 0 else y.copy()
         if k == 0:
-            y = (y - y[tr].mean()) / (y[tr].std() + 1e-9)
+            y = (y - y[tr].mean()) / (y[tr].std() + 1e-9) * float(np.exp(r.normal(0, 0.5)))
         elif self.flip:
             f = tr[r.random(len(tr)) < self.flip]
             y[f] = r.integers(0, k, len(f))
@@ -321,45 +325,55 @@ def test_loss(task, th):
 
 
 # ---- the laboratory view ----------------------------------------------------------------------------------------------------------------------------------------------------------------
+CENTER = {"momentum": 0.05, "adamw": 0.01}
+
+
 class MLWorld:
     """An unfamiliar training problem as a world: 4 channels (changes since the start of log train loss, log validation loss, log gradient norm, log relative step), 2 controls (step size, momentum).
     Time: 24 blocks of ``K`` real steps; questions run over 36 blocks. The data order of a run comes from its tape, so repeating an experiment gives a slightly different curve, as in reality."""
     K = 3
 
-    def __init__(self, split, index, salt="ml", center=0.05, source=None, arch=None):
-        self.task = Task(split, index, salt, source, arch)
-        self.key, self.family = ("ml", split, index, salt), f"{self.task.source}/{self.task.arch}"
+    def __init__(self, split, index, salt="ml", center=None, source=None, arch=None, width=None, kind=None):
+        self.task = Task(split, index, salt, source, arch, width)
+        self.key, self.family = ("ml", split, index, salt) + ((width,) if width else ()) + ((kind,) if kind else ()), f"{self.task.source}/{self.task.arch}"
         self.N, self.M, self.T, self.T_long, self.dt = 4, 2, 24, 36, 0.25
+        self.kind = kind or ("momentum", "adamw")[index % 2]                                 # two kinds of training process; the learner is not told which
+        center = center or CENTER[self.kind]
         self.center, self.fixed, self.chance, self.own, self.p = center, True, True, True, {}
         self.lo = self.hi = np.zeros(4)
         self.size, self.sigma, self.noise = np.array([1.0, 1.0, 1.0, 1.0]), np.array([0.02, 0.02, 0.05, 0.05]), 0.02
         self.unit, self.cost = np.ones(4), 0.0
-        self._base = None
+        self._base = {}
 
-    def simulate(self, y0, U, T, tape, **_):
-        B, seed = len(U), int(tape.integers(1 << 30))
-        lr = self.center * 10 ** (1.25 * U[:, :, 0])
-        rule = Rule(self.task, B, "momentum", lr=1.0, mom=0.0)
-        th = self.task.init(0, B)
-        t = torch_()
-        if self._base is None:
-            with t.no_grad():
-                a = self.task
-                w = th[:1].detach().requires_grad_(True)
+    def base(self, init):
+        """Log diagnostics before the first step; every channel is the change since then."""
+        if init not in self._base:
+            t, a = torch_(), self.task
+            w = a.init(init, 1).requires_grad_(True)
             l = a.loss(w, a.X[0][:256], a.y[0][:256])
             g, = t.autograd.grad(l.sum(), w)
             with t.no_grad():
-                self._base = np.log(np.array([float(l), float(a.loss(w, a.X[1], a.y[1])), float(g.norm()), self.center * float(g.norm()) / float(w.norm())]) + 1e-6)
-        out = [np.zeros((B, 4))]
-        mom = 0.475 * (1 + U[:, :, 1])
+                self._base[init] = np.log(np.array([float(l), float(a.loss(w, a.X[1], a.y[1])), float(g.norm()), self.center * float(g.norm()) / float(w.norm())]) + 1e-6)
+        return self._base[init]
+
+    def course(self, U, T, order, init=0, test=False):
+        """Real training of B copies under B schedules: channels [B,T+1,4], multiplications of one copy per block, final test loss."""
+        t, B = torch_(), len(U)
+        lr, kind = self.center * 10 ** (1.25 * U[:, :, 0]), self.kind
+        rule = Rule(self.task, B, kind, lr=1.0, mom=0.0)
+        th, base, out, mom, cost = self.task.init(init, B), self.base(init), [np.zeros((B, 4))], 0.475 * (1 + U[:, :, 1]), 0.0
         for b in range(T):
             rule.mom = t.as_tensor(mom[:, b].astype(np.float32))[:, None]
-            f = lr[:, b] * (1 - mom[:, b])                                                  # the size of a step does not change with the momentum
-            th, rec = train(self.task, rule, self.K, 0, schedule=lambda s: f, every=self.K, th=th, start=b * self.K, order=seed, probe=True)
-            self.cost += rec["cost"] * B
+            f = lr[:, b] * ((1 - mom[:, b]) if kind == "momentum" else 1.0)                 # the size of a step does not change with the momentum
+            th, rec = train(self.task, rule, self.K, 0, schedule=lambda s: f, every=self.K, th=th, start=b * self.K, order=order, probe=True)
+            cost += rec["cost"]
             d = np.nan_to_num(rec["diag"][-1], nan=1e3, posinf=1e3)
-            out.append(np.clip(np.log(np.clip(d, 1e-6, 1e6)) - self._base, -5, 5))
-        return np.stack(out, 1)
+            out.append(np.clip(np.log(np.clip(d, 1e-6, 1e6)) - base, -5, 5))
+        self.cost += cost * B
+        return np.stack(out, 1), cost / T, test_loss(self.task, th) if test else None
+
+    def simulate(self, y0, U, T, tape, **_):
+        return self.course(U, T, int(tape.integers(1 << 30)))[0]
 
     def spec(self):
         return {"N": 4, "M": 2, "dt": self.dt, "T": 24, "T_long": 36, "sigma": self.sigma.copy(), "lo": self.lo, "hi": self.hi, "size": self.size.copy(), "fixed": True, "budget": L.BUDGET}

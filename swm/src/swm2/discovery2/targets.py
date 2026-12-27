@@ -234,6 +234,44 @@ class Neighbour(Target):
         return value(rolled(B, rate), B)
 
 
+class Echo(Target):
+    """A fixed random recurrent net with a trained readout. unit: next activity of a unit from (its input, its activity, its bias); weigh: how much a row counts; bound: as in ``Ridge``."""
+    name = "echo"
+    slots = {"unit": (3, "input activity bias", False), "weigh": (3, "miss age size", False), "bound": (4, "rate state largest_rate_seen beyond_range", False)}
+    start = {"unit": S(0), "weigh": K(1.0), "bound": S(0)}
+    cost, width = 2.0, 24
+
+    def score(self, P, b, purpose="search"):
+        B = batch(purpose, b)
+        W, R, T, V = B["x"].shape
+        C, h = B["C"], self.width
+        r0 = np.random.default_rng(11)
+        In, Re, bi = r0.normal(0, 1.0, (V, h)), r0.normal(0, 0.5 / np.sqrt(h), (h, h)), r0.uniform(-1, 1, h)
+
+        def step(x, z):
+            return run(P["unit"], [x @ In + z @ Re, z, np.broadcast_to(bi, z.shape)], z.shape).clip(-10, 10)
+        z, Z = np.zeros((W, R, h)), []
+        for t in range(T):
+            z = step(B["x"][:, :, t], z)
+            Z.append(z)
+        X = np.concatenate([B["x"], np.stack(Z, 2), np.ones(B["x"].shape[:-1] + (1,))], -1).reshape(W, R * T, -1)
+        r, m = B["r"].reshape(W, R * T, C), B["m"].reshape(W, R * T, 1).astype(float)
+        lam = np.concatenate([np.full(V, 0.1), np.full(h, 1.0), [0.1]])
+
+        def fit(w):
+            return np.linalg.solve(np.einsum("wnf,wn,wng->wfg", X, w, X) + np.diag(lam), np.einsum("wnf,wn,wnc->wfc", X, w, r))
+        c = fit(m[..., 0])
+        e = np.sqrt(((r - X @ c) ** 2).mean(-1))
+        age = np.broadcast_to((R - 1 - np.arange(R)).repeat(T)[None], e.shape).astype(float)
+        w = np.clip(run(P["weigh"], [e / (np.sqrt((e ** 2 * m[..., 0]).sum(1, keepdims=True) / m[..., 0].sum(1, keepdims=True)) + 1e-9), age, np.sqrt((r ** 2).mean(-1))], e.shape), 0, 100) * m[..., 0] + 1e-6 * m[..., 0]
+        c, top = fit(w), (np.abs(r) * m).max(1)
+
+        def rate(x, s):
+            s = step(x, np.zeros(x.shape[:-1] + (h,)) if s is None else s)
+            return limited(P["bound"], B, np.concatenate([x, s, np.ones(x.shape[:-1] + (1,))], -1) @ c, x[..., :C], top) * B["c"][:, None], s
+        return value(rolled(B, rate), B)
+
+
 class TwoSpeed(Fast):
     """Fast weights with a slowly following second set (confirmation only)."""
     name, slow = "twospeed", 0.02
@@ -244,9 +282,9 @@ class Learner(Target):
     slots = {k: (n, d, False) for k, n, d in (("score", 6, "fit rows odds terms size share"), ("row", 3, "miss age size"), ("trust", 4, "replay fit runs terms"), ("odds", 5, "used seen size together ways"))}
     cost = 20.0
 
-    def __init__(self, name, net=None, runs=4, split="train"):
+    def __init__(self, name, net=None, runs=(1, 4), library="base"):
         from .scholar import HABITS
-        self.name, self.net, self.runs = name, net, runs
+        self.name, self.net, self.runs, self.library = name, net, runs, library
         self.start = {k: HABITS[k] for k in self.slots}
         self._prior = None
 
@@ -264,8 +302,8 @@ class Learner(Target):
             sp = L.REG[f]["split"]
             i = L.usable(sp, f, 1, first=int(r.integers(0, 40)) + (7000 if purpose == "search" else 8000))[0][0]
             w, j, _ = L.cached(sp, f, i)
-            s = H.learner(self._prior, V.load_library("base"), P, {"hypotheses": 4, "tune": 0}, seed=0)
-            out.append(-V.learn(s, w, j, ("t", purpose, b), (self.runs,))[0][0])
+            s = H.learner(self._prior, V.load_library(self.library), P, {"hypotheses": 4, "tune": 0}, seed=0)
+            out.append(-float(np.mean(V.learn(s, w, j, ("t", purpose, b), self.runs)[0])))
         return np.array(out)
 
 
@@ -275,7 +313,7 @@ class Training(Target):
     start = {"update": ("neg", S(0)), "pace": K(1.0)}
     cost = 4.0
 
-    def __init__(self, name="training", splits=("train",), arch=None, source=None, steps=80, tasks=4, rate=0.03):
+    def __init__(self, name="training", splits=("train",), arch=None, source=None, steps=60, tasks=4, rate=0.03):
         self.name, self.splits, self.arch, self.source, self.steps, self.tasks, self.rate = name, splits, arch, source, steps, tasks, rate
 
     @functools.lru_cache(maxsize=512)
@@ -308,11 +346,11 @@ def target(name):
 
 @functools.lru_cache(maxsize=None)
 def _made(name):
-    return {"ridge": Ridge, "tracer": Tracer, "fast": Fast, "neighbour": Neighbour, "twospeed": TwoSpeed}[name]() if name in ("ridge", "tracer", "fast", "neighbour", "twospeed") else {
-        "programs": lambda: Learner("programs"), "hybrid": lambda: Learner("hybrid", "E4.basis.s0"), "training": lambda: Training(), "training_seq": lambda: Training("training_seq", ("dev",), arch="rnn", source="parity"),
+    return {"ridge": Ridge, "tracer": Tracer, "fast": Fast, "neighbour": Neighbour, "twospeed": TwoSpeed, "echo": Echo}[name]() if name in ("ridge", "tracer", "fast", "neighbour", "twospeed", "echo") else {
+        "programs": lambda: Learner("programs"), "hybrid": lambda: Learner("hybrid", "E4.basis.s0", library="E3.full.s0"), "training": lambda: Training(), "training_seq": lambda: Training("training_seq", ("dev",), arch="rnn", source="parity"),
         "training_res": lambda: Training("training_res", ("dev",), arch="resnorm")}[name]()
 
 
 PRACTICE = ("ridge", "tracer", "fast", "training")                                           # cheap ones the improver learns on
-FRESH = ("programs", "hybrid", "training_res")                                               # development examination of improvers
+FRESH = ("programs", "hybrid", "training_res", "echo")                                               # development examination of improvers
 CONFIRM = ("neighbour", "twospeed", "training_seq")                                          # new architectures, opened after the freeze

@@ -11,13 +11,14 @@ Every random number is derived from (target, purpose, replicate), never from a c
 from __future__ import annotations
 
 import copy
+import pickle
 
 import numpy as np
 
 from . import graph as G
 from . import targets as T
 from .induce import ALL, Proposer
-from .rec import rng, stable_seed
+from .rec import art, rng, stable_seed
 
 S, K = lambda i: ("s", i), lambda v: ("k", float(v))
 ROLES = {
@@ -96,8 +97,9 @@ class Bench:
         return d
 
 
-def improve(target, imp, budget, name, replicate=0, archive=None, start=None, shuffled=False, trace=False):
-    """Returns {"programs", "log", "kept", "spent", ...}. ``archive``: programs that helped elsewhere, [(inputs, program, gain)]."""
+def improve(target, imp, budget, name, replicate=0, archive=None, start=None, shuffled=False, trace=False, style=None):
+    """Returns {"programs", "log", "kept", "spent", ...}. ``archive``: programs that helped elsewhere, [(inputs, program, gain)].
+    ``style`` (baselines): "uniform" new random programs only, nothing learned; "evolve" random changes of the current program, nothing learned; "menu" a fixed list of finished edits."""
     B = Bench(target, budget, name, replicate, shuffled)
     r = rng("improve", name, replicate)
     P = {k: G.canon(v) for k, v in (start or target.start).items()}
@@ -117,7 +119,7 @@ def improve(target, imp, budget, name, replicate=0, archive=None, start=None, sh
         m, se, n = stats(c)
         v = float(np.clip(call(imp.roles["credit"], m, se, float(G.size(c["p"]))), -5, 5))
         credit.append((c["slot"], c["p"], c["move"], v, m))
-        if imp.learned and v > 0:
+        if imp.learned and v > 0 and not style:
             props[c["slot"]].credit(c["p"], v)
         slots[c["slot"]]["g"].append(m)
         q = moves[c["move"]]
@@ -136,7 +138,10 @@ def improve(target, imp, budget, name, replicate=0, archive=None, start=None, sh
             s = names[int(np.argmax(w + 0.2 * r.gumbel(size=len(w))))]
             w = np.array([call(imp.roles["move"], *moves[m], left) for m in MOVES])
             mv = MOVES[int(np.argmax(np.clip(w, -50, 50) + r.gumbel(size=len(w))))]
-            q = propose(props[s], mv, P[s], [a[1] for a in archive if a[0] <= target.slots[s][0]] + [c["p"] for c in pend if c["slot"] == s], target.slots[s], r)
+            if style:
+                s = names[int(r.integers(len(names)))]
+                mv = "fresh" if style in ("uniform", "menu") else ("edit", "join", "number")[int(r.integers(3))]
+            q = menu_item(target.slots[s][0], r) if style == "menu" else propose(props[s], mv, P[s], [a[1] for a in archive if a[0] <= target.slots[s][0]] + [c["p"] for c in pend if c["slot"] == s], target.slots[s], r)
             if q is None or q == P[s] or (s, q) in seen or same_behaviour(q, P[s], target.slots[s][0], target.slots[s][2]):          # no edit, or known already: costs nothing, counts nothing
                 idle += 1
                 continue
@@ -169,6 +174,17 @@ def improve(target, imp, budget, name, replicate=0, archive=None, start=None, sh
     for c in pend:
         learn(c, 0)
     return {"programs": P, "kept": kept, "spent": B.budget - B.left, "tried": len(seen), "log": log, "credit": credit, "moves": moves}
+
+
+A, B_, C_ = S(0), S(1), S(2)
+MENU = [K(0.0), K(0.1), K(1.0), K(3.0), A, ("neg", A), ("mul", K(0.5), A), ("mul", K(2.0), A), ("tanh", A), ("sq", A), ("exp", ("neg", A)), ("inv", ("add", K(1.0), ("abs", A))),
+        B_, ("neg", B_), ("mul", A, B_), ("sub", A, B_), ("add", A, B_), ("tanh", B_), ("sq", B_), ("exp", ("neg", B_)), ("neg", ("div", A, ("add", ("abs", B_), K(0.1)))), ("neg", ("sign", A)), ("neg", ("add", A, B_)), ("div", A, ("add", C_, K(0.01)))]
+
+
+def menu_item(n, r):
+    """The first cycle's way: 24 finished edits, written by hand."""
+    ok = [G.canon(q) for q in MENU if G.ok(G.canon(q), n, memory=False)]
+    return ok[int(r.integers(len(ok)))]
 
 
 def propose(prop, mv, p, known, slot, r):
@@ -212,19 +228,19 @@ class Research(T.Target):
     slots = {k: (v[0], v[1], False) for k, v in ROLES.items()}
     start = I0
 
-    def __init__(self, inner=60, table=None, targets=T.PRACTICE, start=None):
-        self.inner, self.table, self.targets = inner, table, targets
+    def __init__(self, inner=40, table=None, targets=(("fast", 3), ("tracer", 3), ("training", 1)), start=None, archive=None):
+        self.inner, self.table, self.targets, self.archive = inner, table, targets, archive
         if start:
             self.start = start
         self.spent = 0.0
 
     def score(self, P, b, purpose="search"):
         out = []
-        for i, t in enumerate(self.targets):
-            for q in range(2):                                                              # two numbers per practice learner
+        for t, reps in self.targets:
+            for q in range(reps):
                 name = ("research", purpose, b, t, q)
-                z = improve(T.target(t), Improver(P, self.table), self.inner, name)
-                self.spent += z["spent"]
+                z = improve(T.target(t), Improver(P, self.table), self.inner, name, archive=self.archive)
+                self.spent += z["spent"] + 6
                 out.append(worth(t, z["programs"], name, 3, "practice end"))
         return np.array(out)
 
@@ -257,6 +273,65 @@ def practise(imp, lives, budget, tag, targets=T.PRACTICE, archive=None):
 
 def next_improver(imp, budget, inner, name, archive=None):
     """I_g works on I_g: returns the edited improver, what was kept and all inner evaluations spent."""
-    tg = Research(inner, imp.table, start=imp.roles)
-    z = improve(tg, imp, budget, name, archive=archive, start=imp.roles, trace=True)
+    tg = Research(inner, imp.table, start=imp.roles, archive=archive)
+    z = improve(tg, imp, budget, name, start=imp.roles, trace=True)
     return Improver(z["programs"], imp.table), {"kept": [dict(k, program=G.show(k["program"]), before=G.show(k["before"])) for k in z["kept"]], "log": z["log"], "outer": z["spent"], "inner": tg.spent, "roles": {k: G.show(v) for k, v in z["programs"].items()}}
+
+
+# ---- jobs ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+def save(tag, imp, archive, info=None):
+    pickle.dump({"roles": imp.roles, "table": imp.table, "archive": archive, "info": info}, open(art(f"I_{tag}.pkl"), "wb"), 4)
+
+
+def load(tag):
+    """"I0" = the hand-written beginning."""
+    if tag == "I0":
+        return Improver(), []
+    st = pickle.load(open(art(f"I_{tag}.pkl"), "rb"))
+    return Improver(st["roles"], st["table"]), st["archive"]
+
+
+def generation(tag, parent, seed=0, outer=40, inner=40, lives=2, budget=100):
+    """One step of the loop: ordinary practice (table and archive), then work on its own five programs. outer=0: practice only (a trained improver whose structure stays fixed)."""
+    imp, arch = load(parent)
+    imp, arch = practise(imp, lives, budget, (tag, seed), archive=arch)
+    info = {"practice evaluations": lives * budget * len(T.PRACTICE)}
+    if outer:
+        imp, more = next_improver(imp, outer, inner, ("next", tag, seed), arch)
+        info.update(more)
+    info["roles"] = {k: G.show(v) for k, v in imp.roles.items()}
+    save(tag, imp, arch, info)
+    return dict(info, archive=[(n, G.show(p), round(g, 3)) for n, p, g in arch], moves=imp.table["moves"], parent=parent)
+
+
+def trial(target, improver="I0", budget=60, reps=(0, 1), archive="native", style=None, shuffled=False, roles=None, table=None, n=8, name="trial"):
+    """An improver works on a target; what it made is measured on worlds no search saw. archive: native | empty | the tag of another improver. roles/table: tag of an improver whose part is put in instead."""
+    imp, arch = load(improver)
+    if archive != "native":
+        arch = [] if archive == "empty" else load(archive)[1]
+    if roles:
+        imp.roles = load(roles)[0].roles
+    if table:
+        imp.table = load(table)[0].table
+    out, t = [], T.target(target)
+    for q in reps:
+        z = improve(t, imp, budget, (name, target, q), archive=arch, style=style, shuffled=shuffled)
+        out.append({"rep": q, "gain": worth(target, z["programs"], (name, target, q), n, "final"), "spent": z["spent"], "tried": z["tried"], "kept": [{"slot": k["slot"], "program": G.show(k["program"]), "before": G.show(k["before"]), "gain": round(k["gain"], 3), "n": k["n"], "left": k["left"]} for k in z["kept"]],
+                    "programs": {k: G.show(v) for k, v in z["programs"].items()}, "raw": z["programs"]})
+    return {"target": target, "improver": improver, "rows": out, "budget": budget}
+
+
+def identity(target="fast", budget=30):
+    """Edits that change nothing must neither be accepted nor counted, and results must not depend on the order in which things are asked."""
+    t = T.target(target)
+    P = {k: G.canon(v) for k, v in t.start.items()}
+    B1, B2 = Bench(t, 99, ("id", target)), Bench(t, 99, ("id", target))
+    s = next(iter(P))
+    Q = {**P, s: G.canon(("add", P[s], K(0.0))) if G.ok(G.canon(("add", P[s], K(0.0))), t.slots[s][0]) else P[s]}
+    R = {**P, s: ("mul", K(0.7), P[s])}
+    a = [B1.gain(P, Q, 0), B1.gain(P, R, 1), B1.gain(P, R, 0)]
+    b = [B2.gain(P, R, 0), B2.gain(P, Q, 0), B2.gain(P, R, 1)]
+    z1 = improve(t, Improver(), budget, ("twice", target))
+    z2 = improve(t, Improver(), budget, ("twice", target))
+    return {"identity gain": float(np.abs(a[0]).max()), "order": float(max(np.abs(a[0] - b[1]).max(), np.abs(a[1] - b[2]).max(), np.abs(a[2] - b[0]).max())), "same behaviour found": same_behaviour(Q[s], P[s], t.slots[s][0], t.slots[s][2]),
+            "repeatable": z1["programs"] == z2["programs"] and z1["spent"] == z2["spent"]}

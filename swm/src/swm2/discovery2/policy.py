@@ -22,6 +22,7 @@ from .rec import art, rng, stable_seed
 
 PT = 8                                                                                      # points of a path the network sees
 SPEND = 5.0                                                                                 # budget of an investigation (about six ordinary runs)
+PAIRS = 60
 FAST = {"hypotheses": 5, "tune": 0}
 
 
@@ -183,14 +184,20 @@ class Value(nn.Module):
         P, w, s, past, ctx = t(v["P"]), t(v["w"]), t(v["s"]), t(v["past"]), t(v["ctx"])
         A, H, N, _ = P.shape
         z = torch.asinh(P / (3 * s[:, None, :, None]))
-        D = torch.asinh((P[:, :, None] - P[:, None]) / (3 * s[:, None, None, :, None])).abs()        # [A,H,H,N,PT]: how well this experiment tells two explanations apart
-        if "ask" in v:                                                                     # ... and whether these two disagree about what is asked
+        i, j = torch.triu_indices(H, H, 1) if H > 1 else (torch.zeros(1, dtype=torch.long),) * 2
+        ww = 2 * w[i] * w[j]
+        if len(i) > PAIRS:                                                                  # the pairs that count most stand for all
+            top = torch.topk(ww, PAIRS).indices
+            i, j, ww = i[top], j[top], ww[top] * ww.sum() / (ww[top].sum() + 1e-12)
+        D = torch.asinh((P[:, i] - P[:, j]) / (3 * s[:, None, :, None])).abs()               # [A,pairs,N,PT]: how well this experiment tells two explanations apart
+        if "askd" in v:                                                                    # ... and whether these two disagree about what is asked
+            K = torch.asinh(t(v["askd"])[i, j] / 0.15)[None].expand(D.shape)
+        elif "ask" in v:
             q = t(v["ask"])
-            K = torch.asinh((q[:, None] - q[None]) / 0.15).abs().expand(A, H, H, 1, PT).expand(A, H, H, N, PT)
+            K = torch.asinh((q[i] - q[j]) / 0.15).abs()[None].expand(D.shape)
         else:
             K = torch.zeros_like(D)
-        ww = (w[:, None] * w[None])[None, :, :, None, None]
-        e = (self.pair(torch.cat([D, K], -1)) * ww).sum((1, 2))                             # [A,N,d]
+        e = (self.pair(torch.cat([D, K], -1)) * ww[None, :, None, None]).sum(1)              # [A,N,d]
         m = (z * w[None, :, None, None]).sum(1)
         sd = torch.sqrt(((z - m[:, None]) ** 2 * w[None, :, None, None]).sum(1) + 1e-6)
         p = self.path(torch.cat([m, sd], -1))

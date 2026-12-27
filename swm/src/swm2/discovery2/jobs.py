@@ -122,3 +122,291 @@ def define(add):
     _define(add)
     e3(add)
     e5(add)
+
+
+POL = GEN + ("graph", "scholar", "hybrid", "policy", "probe")
+PNET = "E4.basis.s0"
+
+
+def e2(add):
+    def harvest(tag, kind, n, needs=(), q=(), chunks=1, prio=6, **kw):
+        """States and counterfactual returns; ``q``: value networks used while collecting."""
+        ph = kind == "physical"
+        for c in range(chunks):
+            t = f"E2.{tag}.{c}"
+            add(f"E2.harvest.{tag}.{c}", "probe.harvest", POL, dict(kw, tag=t, kind=kind, first=c * n, n=n, net=PNET if ph else None), needs=tuple(needs) + (("E4.train.basis.s0",) if ph else ()),
+                reads=((f"P_{PNET}.pkl",) if ph else ()) + tuple(f"Q_{x}.pkl" for x in q), writes=(f"q_{t}.pkl",), category="counterfactual", split="train", experiment="E2", prio=prio, mem=1)
+        return tuple(f"E2.{tag}.{c}" for c in range(chunks)), tuple(f"E2.harvest.{tag}.{c}" for c in range(chunks))
+
+    def fit(tag, src, jobs, init=None, prio=7, **kw):
+        t = f"E2.{tag}"
+        kw.setdefault("epochs", 12 if tag.startswith("p.") else 30)
+        add(f"E2.fit.{tag}", "probe.fit", POL, dict(kw, tag=t, sources=src, init=f"E2.{init}" if init else None), needs=tuple(jobs) + ((f"E2.fit.{init}",) if init else ()), reads=tuple(f"q_{s}.pkl" for s in src) + ((f"Q_E2.{init}.pkl",) if init else ()),
+            writes=(f"Q_{t}.pkl",), category="training", split="train", experiment="E2", prio=prio, mem=1)
+    done = {}
+    for kind, short, n, m, ch in (("puzzle", "p", 3000, 3000, 1), ("physical", "w", 140, 110, 4)):
+        base = 6 if short == "p" else 7
+        s0, j0 = harvest(f"{short}.r0", kind, n, chunks=ch, behave=("random",), follow=("random", "focus") if short == "w" else ("random", "plan1"), prio=base)      # stage one: competent follow-up; last entry = the follow-up normally learned from
+        for s in (0, 1, 2):
+            fit(f"{short}.boot0.s{s}", s0, j0, seed=s, prio=base)
+            fit(f"{short}.one.s{s}", s0, j0, seed=s, target=0, prio=base)                      # the same states, but only the immediate gain
+            fit(f"{short}.scratch0.s{s}", s0, j0, seed=s, follow=0, prio=base)                 # from scratch: value of an action when everything after it is chosen blindly
+        for line in ("boot", "scratch"):
+            for rd in (1, 2):
+                if short == "w" and (line == "scratch" or rd == 2):
+                    continue
+                prev = f"{line}{rd - 1}.s0"
+                q = f"E2.{short}.{prev}"
+                s1, j1 = harvest(f"{short}.{line}{rd}", kind, m, needs=(f"E2.fit.{short}.{prev}",), q=(q,), chunks=ch, behave=("random", f"Q:{q}", f"Q:{q}"), follow=("focus" if short == "w" else "random", f"Q:{q}"), seed=rd, prio=base + rd)
+                for s in (0, 1, 2):
+                    fit(f"{short}.{line}{rd}.s{s}", s1, j1, init=f"{short}.{line}{rd - 1}.s{s}", seed=10 + s, prio=base + rd)
+                    if line == "boot" and rd == 1:
+                        fit(f"{short}.stale1.s{s}", s1, j1, init=f"{short}.{line}{rd - 1}.s{s}", seed=10 + s, follow=0, prio=base + rd)      # the same new states with returns of an outdated follow-up policy
+                done[short, line, rd] = (s1, j1)
+    both = done["p", "boot", 1], done["w", "boot", 1]
+    for s in (0, 1, 2):
+        fit(f"joint.s{s}", both[0][0] + both[1][0], both[0][1] + both[1][1], seed=s, prio=9)
+
+    def ev(name, kind, names, n, chunks=1, prio=9, **kw):
+        ph = kind == "physical"
+        tags = [q[2:] for q in names if q.startswith("Q:")]
+        for c in range(chunks):
+            add(f"E2.eval.{name}.{c}", "probe.compare", POL, dict(kw, kind=kind, names=names, n=n, first=c * n, net=PNET if ph else None), needs=tuple("E2.fit." + t[3:] for t in tags) + (("E4.train.basis.s0",) if ph else ()),
+                reads=((f"P_{PNET}.pkl",) if ph else ()) + tuple(f"Q_{t}.pkl" for t in tags), experiment="E2", prio=prio, mem=1, split="dev")
+    rules = ("focus", "random", "cheap", "info", "info_price", "focus_price")
+    Q3 = lambda *t: tuple(f"Q:E2.{x}.s{s}" for x in t for s in (0, 1, 2))
+    for k in ("puzzle2", "puzzle3", "puzzle2g5", "puzzle3g5"):
+        ev(k, k, rules + ("script", "plan1") + Q3("p.boot0", "p.boot1", "p.boot2", "p.one", "p.stale1", "p.scratch0", "p.scratch1", "p.scratch2", "joint", "w.boot1"), 300, prio=9)
+    w = tuple(x for x in rules if x != "cheap") + ("fill",)
+    ev("physical", "physical", w + ("plan1",) + Q3("w.boot0", "w.boot1", "w.one", "w.stale1", "w.scratch0"), 11, chunks=8, prio=9)
+    ev("physical_far", "physical", ("focus",) + Q3("joint", "p.boot2"), 11, chunks=8, prio=10)
+    ev("physical_planN", "physical", ("focus", "planN"), 11, chunks=4, prio=10)
+    ev("own", "physical", ("focus",) + Q3("w.boot1"), 11, chunks=8, prio=10, propose=3)
+    ev("wide", "physical", ("focus",) + Q3("w.boot1"), 11, chunks=8, prio=10, cand=32)
+
+
+_define2 = define
+
+
+def define(add):
+    _define2(add)
+    e2(add)
+
+
+MLM = GEN + ("ml", "nets", "transfer")
+MLP = POL + ("ml", "nets", "transfer")
+
+
+def e6(add):
+    for c in range(6):
+        add(f"E6.pack.train.{c}", "transfer.build", MLM, dict(name=f"ml_tr{c}", split="train", first=60 * c, n=60), writes=(f"g_ml_tr{c}.pkl",), category="data", split="train", experiment="E6", prio=6, mem=1)
+    for c in range(2):
+        add(f"E6.pack.dev.{c}", "transfer.build", MLM, dict(name=f"ml_dv{c}", split="dev", first=30 * c, n=30), writes=(f"g_ml_dv{c}.pkl",), category="data", split="dev", experiment="E6", prio=6, mem=1)
+    tr, nt = tuple(f"ml_tr{c}" for c in range(6)), tuple(f"E6.pack.train.{c}" for c in range(6))
+    gp = lambda *n: tuple(f"g_{x}.pkl" for x in n)
+    add("E6.join.dev", "transfer.join", MLM, dict(name="ml_dev", parts=("ml_dv0", "ml_dv1")), needs=("E6.pack.dev.0", "E6.pack.dev.1"), reads=gp("ml_dv0", "ml_dv1"), writes=gp("ml_dev"), category="data", split="dev", experiment="E6", prio=6, mem=1)
+    for n in (20, 360):
+        add(f"E6.join.{n}", "transfer.join", MLM, dict(name=f"ml{n}", parts=tr, limit=n), needs=nt, reads=gp(*tr), writes=gp(f"ml{n}"), category="data", split="train", experiment="E6", prio=6, mem=1)
+    add("E6.join.mixed", "transfer.join", MLM, dict(name="mixed", parts=tr, extra=("train",)), needs=nt + ("G.build.train",), reads=gp("train", *tr), writes=gp("mixed"), category="data", split="train", experiment="E6", prio=6, mem=2)
+
+    def fitm(tag, data, init=None, need=(), **kw):
+        t = f"E6.{tag}"
+        add(f"E6.train.{tag}", "nets.fit", MLM, dict(kw, tag=t, dataset=data, init=init, valid="ml_dev"), needs=(f"E6.join.{data[2:] if data != 'mixed' else 'mixed'}", "E6.join.dev") + tuple(need), reads=gp(data) + ((f"P_{init}.pkl",) if init else ()), writes=(f"P_{t}.pkl",),
+            category="training", split="train", experiment="E6", prio=8, mem=2)
+        add(f"E6.test.{tag}", "nets.measure", MLM, dict(tag=t, sets=("ml_dev", "dev")), needs=(f"E6.train.{tag}", "E6.join.dev", "G.build.dev"), reads=gp("ml_dev", "dev") + (f"P_{t}.pkl",), experiment="E6", prio=8, mem=1, split="dev")
+    for s in (0, 1, 2):
+        add(f"E6.test.physics.s{s}", "nets.measure", MLM, dict(tag=f"E4.basis.s{s}", sets=("ml_dev",)), needs=(f"E4.train.basis.s{s}", "E6.join.dev"), reads=gp("ml_dev") + (f"P_E4.basis.s{s}.pkl",), experiment="E6", prio=8, mem=1, split="dev")
+        for part in ("none", "all", "updater", "features", "shuffled"):
+            g = f"E6.start.{part}.s{s}"
+            add(f"E6.graft.{part}.s{s}", "transfer.graft", MLM, dict(tag=g, donor=f"E4.basis.s{s}", part=part, seed=s), needs=(f"E4.train.basis.s{s}",), reads=(f"P_E4.basis.s{s}.pkl",), writes=(f"P_{g}.pkl",), category="data", split="train", experiment="E6", prio=7, mem=1)
+            for n in (20, 360):
+                fitm(f"{part}{n}.s{s}", f"ml{n}", init=g, need=(f"E6.graft.{part}.s{s}",), steps=600, seed=s)
+        fitm(f"matched.s{s}", "ml360", cfg=dict(kind="basis"), steps=2100, seed=s)             # ML only, with the steps the physics practice cost added
+        fitm(f"mixed.s{s}", "mixed", cfg=dict(kind="basis"), steps=2100, seed=s)
+
+    # experiment policies: harvested on ML problems with an ML-only predictor
+    h = []
+    for c in range(3):
+        h.append(f"E6.harvest.{c}")
+        add(h[-1], "probe.harvest", MLP, dict(tag=f"E6.ml.{c}", kind="ml", first=60 * c, n=60, behave=("random",), follow=("random", "focus"), net="E6.none360.s0"), needs=("E6.train.none360.s0",), reads=("P_E6.none360.s0.pkl",), writes=(f"q_E6.ml.{c}.pkl",),
+            category="counterfactual", split="train", experiment="E6", prio=9, mem=1)
+    src = tuple(f"E6.ml.{c}" for c in range(3))
+    for s in (0, 1, 2):
+        add(f"E6.fit.policy.s{s}", "probe.fit", MLP, dict(tag=f"E6.pol.s{s}", sources=src, seed=s), needs=tuple(h), reads=tuple(f"q_{x}.pkl" for x in src), writes=(f"Q_E6.pol.s{s}.pkl",), category="training", split="train", experiment="E6", prio=9, mem=1)
+        add(f"E6.fit.adapted.s{s}", "probe.fit", MLP, dict(tag=f"E6.adapted.s{s}", sources=src[:1], seed=s, limit=60, init=f"E2.w.boot1.s{s}", lr=3e-4), needs=tuple(h) + (f"E2.fit.w.boot1.s{s}",), reads=(f"q_{src[0]}.pkl", f"Q_E2.w.boot1.s{s}.pkl"), writes=(f"Q_E6.adapted.s{s}.pkl",),
+            category="training", split="train", experiment="E6", prio=9, mem=1)
+    pol = tuple(f"{x}.s{s}" for x in ("E6.pol", "E2.w.boot1", "E6.adapted") for s in (0, 1, 2))
+    for tag, net_ in (("fresh", "E6.none360.s0"), ("physics", "E6.all360.s0"), ("fresh20", "E6.none20.s0"), ("physics20", "E6.all20.s0"), ("zero", "E4.basis.s0")):
+        for c in range(3):
+            add(f"E6.square.{tag}.{c}", "probe.compare", MLP, dict(kind="ml", names=("focus", "random", "info", "plan1") + tuple(f"Q:{t}" for t in pol), n=20, first=20 * c, net=net_),
+                needs=((f"E6.train.{net_[3:]}",) if net_.startswith("E6") else ("E4.train.basis.s0",)) + tuple(f"E6.fit.policy.s{s}" for s in (0, 1, 2)) + tuple(f"E6.fit.adapted.s{s}" for s in (0, 1, 2)) + tuple(f"E2.fit.w.boot1.s{s}" for s in (0, 1, 2)),
+                reads=(f"P_{net_}.pkl",) + tuple(f"Q_{t}.pkl" for t in pol), experiment="E6", prio=10, mem=1, split="dev")
+    for c in range(3):
+        add(f"E6.library.{c}", "transfer.library_exam", MLP + ("induce", "lives"), dict(net="E6.all360.s0", libs=("none", "base", "E3.full.s0"), n=20, first=20 * c), needs=("E6.train.all360.s0", "E3.life.full.s0"), reads=("P_E6.all360.s0.pkl", "S_E3.full.s0.pkl"), experiment="E6", prio=10, mem=1, split="dev")
+
+
+def e7(add):
+    W = {"train": [f"tr{c}" for c in range(8)], "dev": [f"dv{c}" for c in range(8)], "wide": ["wide0", "wide1"]}
+    for c in range(8):
+        add(f"E7.problems.train.{c}", "transfer.problems", MLM, dict(name=f"tr{c}", split="train", first=6 * c, n=6), writes=(f"e7_tr{c}.pkl",), category="real training", split="train", experiment="E7", prio=6, mem=1)
+        add(f"E7.problems.dev.{c}", "transfer.problems", MLM, dict(name=f"dv{c}", split="dev", first=4 * c, n=4), writes=(f"e7_dv{c}.pkl",), category="real training", split="dev", experiment="E7", prio=6, mem=1)
+    for c in range(2):
+        add(f"E7.problems.wide.{c}", "transfer.problems", MLM, dict(name=f"wide{c}", split="dev", first=100 + 3 * c, n=3, width=192), writes=(f"e7_wide{c}.pkl",), category="real training", split="dev", experiment="E7", prio=8, mem=1)
+    need = {k: tuple(f"E7.problems.{k}.{c}" for c in range(len(v))) for k, v in W.items()}
+    rd = {k: tuple(f"e7_{x}.pkl" for x in v) for k, v in W.items()}
+    for k in ("dev", "wide"):
+        add(f"E7.base.{k}", "transfer.baselines", MLM, dict(train=W["train"], test=W[k]), needs=need["train"] + need[k], reads=rd["train"] + rd[k], experiment="E7", prio=8, mem=1, split="dev")
+    pols = (None, "focus", "Q:E2.w.boot1.s0", "Q:E6.pol.s0")
+    for tag, net_ in (("physics", "E4.basis.s0"), ("fresh", "E6.none360.s0"), ("both", "E6.all360.s0"), ("mixed", "E6.mixed.s0")):
+        for c in range(4):
+            for arm, kw in (("plain", dict(policies=(None,))), ("probes", dict(policies=pols, probes=2)), ("list1", dict(policies=(None,), lists=1)), ("list2", dict(policies=(None,), lists=2))):
+                q = [x[2:] for x in kw["policies"] if x and x.startswith("Q:")]
+                add(f"E7.learner.{tag}.{arm}.{c}", "transfer.learners", MLP, dict(kw, train=W["train"], test=W["dev"][2 * c: 2 * c + 2], net=net_),
+                    needs=need["train"] + need["dev"] + ((f"E6.train.{net_[3:]}",) if net_.startswith("E6") else ("E4.train.basis.s0",)) + (("E2.fit.w.boot1.s0", "E6.fit.policy.s0") if q else ()),
+                    reads=rd["train"] + rd["dev"][2 * c: 2 * c + 2] + (f"P_{net_}.pkl",) + tuple(f"Q_{x}.pkl" for x in q), experiment="E7", prio=10, mem=1, split="dev")
+
+
+_define3 = define
+
+
+def define(add):
+    _define3(add)
+    e6(add)
+    e7(add)
+
+
+IMP = LIFE + ("packs", "ml", "targets", "improve")
+TPACK = ("G.build.train", "G.build.fresh", "G.build.dev")
+
+
+def e8(add):
+    rd = ("g_train.pkl", "g_fresh.pkl", "g_dev.pkl")
+    add("E8.identity", "improve.identity", IMP, {}, needs=TPACK, reads=rd, experiment="E8", prio=5, mem=1)
+
+    def trial(exp, tag, target, needs=(), reads=(), prio=9, reps=(0, 1, 2, 3), split_reps=1, **kw):
+        for q in reps[::split_reps]:
+            hy = target == "hybrid"
+            add(f"{exp}.trial.{tag}.{target}.{q}", "improve.trial", IMP, dict(kw, target=target, reps=tuple(range(q, q + split_reps))), needs=TPACK + tuple(needs) + (("E4.train.basis.s0", "E3.life.full.s0") if hy else ()), reads=rd + tuple(reads) + ((f"P_{NET}.pkl", "S_E3.full.s0.pkl") if hy else ()), category="search", experiment=exp, prio=prio, mem=1, split="dev")
+    # E8: can an improver change learners at all? the third already contains the learned law
+    for t, b, n in (("fast", 150, 12), ("tracer", 150, 12), ("echo", 150, 12), ("training", 100, 8), ("training_res", 60, 6), ("programs", 40, 4), ("hybrid", 60, 6)):
+        for tag, kw in (("improver", {}), ("shuffled", dict(shuffled=True)), ("uniform", dict(style="uniform")), ("evolve", dict(style="evolve")), ("menu", dict(style="menu"))):
+            if t in ("programs", "hybrid") and tag in ("evolve", "menu"):
+                continue
+            trial("E8", tag, t, prio=9 if tag in ("improver", "uniform") else 11, budget=b, n=n, name="E8", **kw)
+    # E9: improvers of improvers. Three lineages; the fixed-structure lineage practises with the evaluations the others spend on their own programs
+    for s in (0, 1, 2):
+        for g in (1, 2, 3):
+            for line, kw in (("rec", dict(outer=40, lives=2)), ("fix", dict(outer=0, lives=12))):
+                tag, par = f"E9.{line}{g}.s{s}", "I0" if g == 1 else f"E9.{line}{g - 1}.s{s}"
+                add(f"E9.make.{line}{g}.s{s}", "improve.generation", IMP, dict(kw, tag=tag, parent=par, seed=s), needs=TPACK + (() if g == 1 else (f"E9.make.{line}{g - 1}.s{s}",)), reads=rd + (() if g == 1 else (f"I_{par}.pkl",)), writes=(f"I_{tag}.pkl",), category="search", split="train", experiment="E9", prio=7 + g, mem=1)
+    for t, b, n in (("echo", 60, 12), ("training_res", 40, 6), ("hybrid", 40, 6)):
+        trial("E9", "I0", t, prio=11, budget=b, n=n, name="E9", reps=(0, 1, 2, 3, 4, 5), split_reps=3)
+        for s in (0, 1, 2):
+            for line in ("rec", "fix"):
+                for g in (1, 2, 3):
+                    x = f"E9.{line}{g}.s{s}"
+                    for arch in ("native", "empty") + ((f"E9.fix1.s{s}",) if g == 3 else ()):
+                        if g != 3 and arch != "native":
+                            continue
+                        trial("E9", f"{line}{g}.s{s}.{'shared' if arch.startswith('E9') else arch}", t, needs=(f"E9.make.{line}{g}.s{s}",) + ((f"E9.make.fix1.s{s}",) if arch.startswith("E9") else ()), reads=(f"I_{x}.pkl",) + ((f"I_{arch}.pkl",) if arch.startswith("E9") and arch != x else ()),
+                              prio=12, budget=b, n=n, name="E9", reps=(0, 1, 2, 3, 4, 5), split_reps=3, improver=x, archive=arch)
+            x = f"E9.rec3.s{s}"
+            for tag, kw in (("roles_back", dict(roles="I0")), ("table_back", dict(table="I0"))):                      # revert one part of the last improver
+                trial("E9", f"{tag}.s{s}", t, needs=(f"E9.make.rec3.s{s}",), reads=(f"I_{x}.pkl",), prio=13, budget=b, n=n, name="E9", reps=(0, 1, 2, 3, 4, 5), split_reps=3, improver=x, **kw)
+
+
+_define4 = define
+
+
+def define(add):
+    _define4(add)
+    e8(add)
+
+
+def a0(add):
+    old = ("review", "d1.neural", "d1.planner", "d1.grow", "d1.compare", "d1.confirm", "d1.records", "d1.rsi", "d1.engine_train")
+    for f in ("advantage", "revision", "improvement_per_run", "prefixes", "planner", "growth", "comparison", "eligibility", "text_overlap", "cost_of_batch", "rsi_seeds", "optimizer"):
+        add(f"A0.{f}", f"review.{f}", old + (("ml",) if f == "text_overlap" else ()), {}, needs=tuple(f"E1.build.{s}" for s in ("train16", "known", "combos", "laws", "simulators", "crucible")) if f == "eligibility" else (), experiment="A0", prio=1, mem=2, split="diagnostic")
+    for c in range(3):
+        add(f"A0.eligibility_again.{c}", "review.eligibility_again", old + ("fix", "d1.worlds"), dict(n=200, first=200 * c), experiment="A0", prio=2, mem=2, split="diagnostic")
+
+
+_define5 = define
+
+
+def define(add):
+    _define5(add)
+    a0(add)
+
+
+def e1b(add):
+    m = GEN + ("hybrid", "revise")
+    for c in range(3):
+        add(f"E1.revision.tune.{c}", "revise.tune", m, dict(net=NET, seed=c), needs=("E4.train.basis.s0",), reads=(f"P_{NET}.pkl",), category="training", split="train", experiment="E1", prio=6, mem=1)
+        for q in range(3):
+            add(f"E1.revision.study.{c}.{q}", "revise.study", m, dict(net=NET, numbers=f"E1.revision.tune.{c}", per=1, first=q), needs=(f"E1.revision.tune.{c}",), reads=(f"P_{NET}.pkl",), experiment="E1", prio=7, mem=1, split="dev")
+
+
+_define6 = define
+
+
+def define(add):
+    _define6(add)
+    e1b(add)
+
+
+def e1c(add):
+    """§12 growth without touching the learner; and the control "no programs" made strict."""
+    m = LIFE + ("revise", "growth")
+    n = (("dev", "gate3"), ("dev", "vardelay"), ("dev", "fuse"), ("dev", "burst"), ("dev", "melt"), ("surprise", "longecho"), ("surprise", "tripwire"), ("surprise", "switchyard"))
+    for s, f in n:
+        for c in range(3):
+            add(f"E1.growth.{f}.{c}", "growth.study", m, dict(net=NET, family=f, split=s, worlds=2, first=6000 + 40 * c, tries=1000), needs=("E1.revision.tune.0",), reads=(f"P_{NET}.pkl",), experiment="E1", prio=7 + c, mem=1, split="dev")
+    add("E3.exam.quiet", "growth.exam_quiet", m, dict(net=NET), needs=("E4.train.basis.s0",), reads=(f"P_{NET}.pkl",), experiment="E3", prio=6, mem=1, split="dev")
+
+
+def e10(add):
+    m = LIFE + ("sustain",)
+
+    def exam(name, kind, tag=None, net=None, needs=(), prio=8, shards=1, **kw):
+        rd = ((f"S_{tag}.pkl",) if tag else ()) + ((f"P_{net}.pkl",) if net else ())
+        for c in range(shards):
+            add(f"E10.exam.{name}.{c}", "sustain.exam", m, dict(kw, kind=kind, tag=tag, net=net, shard=(c, shards)), needs=tuple(needs), reads=rd, experiment="E10", prio=prio, mem=1, split="dev")
+    exam("base", "base", prio=6)
+    exam("rich", "rich", prio=7)
+    for s in (0, 1, 2):
+        # D executable abstractions: the lives of E3, and longer ones
+        for n in (15, 60, 120, None):
+            t = f"E3.full.s{s}" + (f".{n}" if n else "")
+            exam(f"library.s{s}.w{n or 240}", "lib", t, needs=(f"E3.life.full.s{s}",), prio=8 + s)
+            exam(f"both.s{s}.w{n or 240}", "lib", t, net=f"E10.data.w{ {15: 1, 60: 2, 120: 3, None: 7}[n]}.s{s}", needs=(f"E3.life.full.s{s}", f"E10.train.data.w{ {15: 1, 60: 2, 120: 3, None: 7}[n]}.s{s}"), prio=9 + s)
+        # A ordinary training on the same number of worlds: so many laws of each of 40 kinds
+        for w in (1, 2, 3, 7, 15):
+            net(add, f"data.w{w}.s{s}", exp="E10", cfg=dict(kind="basis"), steps=1000, seed=s, worlds=w, prio=8 + s)
+            exam(f"net.s{s}.w{w * 40}", "base", None, net=f"E10.data.w{w}.s{s}", needs=(f"E10.train.data.w{w}.s{s}",), prio=8 + s)
+        # B raw episodes and C counts, from one and the same life
+        sn = (0, 15, 60, 240, 960)
+        add(f"E10.remember.s{s}", "sustain.remember", m, dict(tag=f"E10.mem.s{s}", seed=s, snap=sn), writes=tuple(f"S_E10.mem.s{s}.{n}.pkl" for n in sn), category="training", split="train", experiment="E10", prio=8 + s, mem=1)
+        for n in sn:
+            for k, kind in (("counts", "lib"), ("episodes", "episodes")):
+                if n or k == "counts":
+                    exam(f"{k}.s{s}.w{n}", kind, f"E10.mem.s{s}.{n}", needs=(f"E10.remember.s{s}",), prio=9 + s)
+        # E learned investigation: the same value network after more and more recorded investigations
+        for n in (100, 400, 1600):
+            add(f"E10.policy.fit.n{n}.s{s}", "probe.fit", POL, dict(tag=f"E10.p{n}.s{s}", sources=("E2.p.r0.0",), seed=s, epochs=max(12, 20000 // n // 4), limit=n), needs=("E2.harvest.p.r0.0",), reads=("q_E2.p.r0.0.pkl",), writes=(f"Q_E10.p{n}.s{s}.pkl",), category="training", split="train", experiment="E10", prio=9 + s, mem=1)
+        for st in ("uniform", "difficulty", "error", "progress", "transfer", "counter"):
+            add(f"E10.life.{st}.s{s}", "sustain.curriculum", m, dict(tag=f"E10.{st}.s{s}", style=st, seed=s), writes=(f"S_E10.{st}.s{s}.pkl",), category="training", split="train", experiment="E10", prio=10 + s, mem=1)
+            exam(f"{st}.s{s}", "lib", f"E10.{st}.s{s}", needs=(f"E10.life.{st}.s{s}",), prio=10 + s)
+    names = ("focus",) + tuple(f"Q:E10.p{n}.s{s}" for n in (100, 400, 1600) for s in (0, 1, 2)) + tuple(f"Q:E2.p.boot0.s{s}" for s in (0, 1, 2))
+    for k in ("puzzle2", "puzzle3g5"):
+        add(f"E10.policy.eval.{k}", "probe.compare", POL, dict(kind=k, names=names, n=300, net=None), needs=tuple(f"E10.policy.fit.n{n}.s{s}" for n in (100, 400, 1600) for s in (0, 1, 2)) + tuple(f"E2.fit.p.boot0.s{s}" for s in (0, 1, 2)),
+            reads=tuple(f"Q_{q[2:]}.pkl" for q in names if q[:2] == "Q:"), experiment="E10", prio=11, mem=1, split="dev")
+
+
+_define7 = define
+
+
+def define(add):
+    _define7(add)
+    e1c(add)
+    e10(add)

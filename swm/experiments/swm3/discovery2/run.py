@@ -47,28 +47,49 @@ def run_one(name):
     return ok
 
 
+def running():
+    """Names of all jobs that run on this machine now, whoever started them."""
+    out = set()
+    for q in os.listdir("/proc"):
+        if q.isdigit():
+            try:
+                c = open(f"/proc/{q}/cmdline").read().split("\0")
+            except OSError:
+                continue
+            if len(c) > 3 and c[1].endswith("run.py") and c[2] == "one":
+                out.add(c[3])
+    return out
+
+
 def go(pats, n):
+    """At most ``n`` jobs on the whole machine, also counting those started by an earlier driver. Order: first matching pattern, then priority."""
     from swm2.discovery2 import rec as R
-    t = table()
-    todo = [k for k in t if any(fnmatch.fnmatchcase(k, p) for p in pats) and not R.done(k)]
-    todo.sort(key=lambda k: t[k].get("prio", 5))
+    t, good = table(), set()
+
+    def done(k):
+        if k not in good and R.done(k):
+            good.add(k)
+        return k in good
+    rank = {k: next((i for i, p in enumerate(pats) if fnmatch.fnmatchcase(k, p)), None) for k in t}
+    todo = sorted((k for k in t if rank[k] is not None and not done(k)), key=lambda k: (rank[k], t[k].get("prio", 5)))
     print(len(todo), "jobs", flush=True)
-    live, tried = {}, set()
+    live = {}
     while todo or live:
         for p in [p for p in live if p.poll() is not None]:
             live.pop(p)
+        now = running()
+        todo = [k for k in todo if k in now or not (os.path.exists(R.path(k)) and done(k))]
         free = int(next(l for l in open("/proc/meminfo") if l.startswith("MemAvailable")).split()[1]) / 1e6
-        ready = next((k for k in todo if all(R.done(q) for q in t[k]["needs"])), None)
-        if ready and len(live) < n and (free > t[ready].get("mem", 1.5) + 1.0 or not live):
+        ready = next((k for k in todo if k not in now and all(done(q) for q in t[k]["needs"])), None) if len(now) < n else None
+        if ready and (free > t[ready].get("mem", 1.5) + 1.0 or not now):
             todo.remove(ready)
-            tried.add(ready)
             live[subprocess.Popen([sys.executable, os.path.abspath(__file__), "one", ready])] = ready
-            time.sleep(0.3)
+            time.sleep(0.5)
             continue
-        if not live and not ready:
-            print("blocked:", {k: [q for q in t[k]["needs"] if not R.done(q)] for k in todo}, flush=True)
+        if not live and not now and not ready:
+            print("blocked:", {k: [q for q in t[k]["needs"] if not done(q)] for k in todo}, flush=True)
             return
-        time.sleep(1.0)
+        time.sleep(2.0)
 
 
 if __name__ == "__main__":
