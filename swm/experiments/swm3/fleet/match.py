@@ -1,7 +1,9 @@
 """Which search for fixed rules belongs to which preparation (reviews R000013/F40, R000014/F42). A search answers: which rule develops THIS kind of editor best, on THIS practice, in M
 steps? Its rules are opponents in lineages only if every setting is the same; the editors themselves must be others (seeds from 100, never those of a lineage).
 Two things can be wanted of a developed editor, and each gets its own best rules: its worth as improver of researchers, and the loss of the networks it trains itself.
-``select`` is the whole selection. The search runs it with gains it measures; ``fits`` runs it again with the stored gains, so stages, variations and winners are reproduced, not believed."""
+``select`` is the whole selection. The search runs it with gains it measures; ``fits`` runs it again with the stored gains, so stages, variations and winners are reproduced, not believed.
+What a search says about itself is compared with ``facts`` from elsewhere (R000015/F46): the initial grid as rebuilt now, the preparations on disk, and the receipt that the searching
+process wrote into a file of its own."""
 import hashlib
 import json
 
@@ -87,6 +89,33 @@ def select(r, given, meet, say=lambda *a: None):
     return Z, met, gain, win
 
 
+def content(x):
+    """Digest of a record as it is on disk, without what records.save adds."""
+    x = {k: v for k, v in json.loads(json.dumps(x)).items() if k not in ("process", "process_updates", "replaced", "made_by", "device", "torch")}
+    return hashlib.sha256(json.dumps(x, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def matches(search, facts):
+    """``facts``: given (the initial rules, rebuilt), preparations {name: (rows, digest of the weights)}, receipts of searches of this name."""
+    if not np.array_equal(np.array(search["given"], float), np.array(facts["given"], float)):
+        raise Mismatch("another initial grid than the frozen one")
+    for p, s in search["editors"]:
+        rows, digest = facts["preparations"].get(p, ((), None))
+        if [search["recipe"]["lr"], s] not in [list(r) for r in rows] or search["preparations"].get(p) != digest:
+            raise Mismatch(f"the preparation {p} on disk has no editor {s}, or other weights")
+    pairs = [0] * len(search["rules"])
+    for k, _ in search["met"]:
+        pairs[k] += 1
+    one = search["cost"][0] / pairs[0] if pairs[0] else 0
+    if not one > 0 or len(search["cost"]) != len(pairs) or any(c != one * n for c, n in zip(search["cost"], pairs)):
+        raise Mismatch("pairs of a candidate and an editor that cost different amounts, or nothing")
+    done = [r for r in facts["receipts"] if r["finished"]]
+    if len(done) != 1 or done[0]["content"] != content(search) or done[0]["updates_made"] != search["target_steps"] or done[0]["pairs"] != len(search["met"]):
+        raise Mismatch(f"{len(done)} finished receipts, or one that says something else than the search")
+    full = done[0]["updates_made"]
+    return sum(full if r["updates_made"] is None else r["updates_made"] for r in facts["receipts"])      # interrupted tries included; one that was killed without saying counts in full
+
+
 def rules_of(search):
     """{wanted: {adamw, searched}} from a complete search."""
     return {w: {k: search["rules"][i] for k, i in x.items()} for w, x in search["winners"].items()}
@@ -123,8 +152,9 @@ def fits(search, want, rng):
     return rules_of(search)
 
 
-def rules_for(load, want, where, rng):
-    """(rules, whole search, made for this recipe?). A registered bank gets the rules searched for exactly its recipe or none; a trial may borrow the old ones of the family and says so."""
+def rules_for(load, want, where, rng, facts=None):
+    """(rules, whole search, made for this recipe?). A registered bank gets the rules searched for exactly its recipe or none; a trial may borrow the old ones of the family and says so.
+    ``facts``: function of the search that brings what it is compared with; the total bill then is that of the receipts."""
     try:
         s = load(name(want))
     except FileNotFoundError:
@@ -132,4 +162,5 @@ def rules_for(load, want, where, rng):
             raise Mismatch("no search for fixed rules was made for this recipe: " + json.dumps(want)) from None
         s = load(f"opponents_line_{want['family']}")
         return {w: {k: s[k] for k in ("adamw", "searched")} for w in WANTED}, s, False
-    return fits(s, want, rng), s, True
+    rules = fits(s, want, rng)
+    return rules, dict(s, target_steps=matches(s, facts(s))) if facts else s, True

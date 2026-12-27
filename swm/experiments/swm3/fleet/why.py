@@ -1,12 +1,15 @@
-"""Why was seeing the training worth 0.023 in one unfamiliar condition and not in the other? (ledger G18) Development: the 64 pairs of the first confirmation (one saw every training, the
-other none), frozen, on tables and kinds of functions of the development pool. Three explanations that exclude parts of each other, with rules written before the run:
- 1 ingredients   the changed condition with one of its five changes taken back at a time, and with noise and bad scaling alone. An ingredient CARRIES the worth if taking it back halves it
-                 at least (interval of the loss of worth, over pairs, above half of the whole).
- 2 one number    whoever never saw a training gets the best constant factor on its step size for the condition (of FACTORS, picked on other problems, for all pairs together); the seeing
-                 one too. ONE NUMBER EXPLAINS IT if what seeing is worth against the factored sightless is below half of the original worth (interval over pairs); refuted if above half.
+"""Why was seeing the training worth 0.023 in one unfamiliar condition and not in the other? (ledger G18, G21; design corrected after R000015) Development: pairs of frozen researchers (one saw
+every training, the other none) on tables and kinds of functions of the development pool. Three explanations that exclude parts of each other, with rules written before the run:
+ 1 ingredients   the changed condition with one of its five changes taken back at a time. An ingredient CARRIES the worth if taking it back leaves less than half (interval).
+ 2 one number    whoever never saw a training gets the best constant factor on its step size for the condition (of FACTORS, picked on other problems, one for all pairs); the seeing one too.
+                 ONE NUMBER EXPLAINS IT if what seeing is worth against the factored sightless is below half of the original worth (interval); refuted if above half.
  3 rescue        share of the worth that comes from problems where the sightless one ends above the start (loss > 1). RESCUE EXPLAINS IT if the worth on all other problems is below half.
+Paired draws: all conditions go by one name, so a condition changes only what it names: same problems, rows, networks and start scales wherever the number of layers allows it. Six settings
+each (two depths, three lengths), cell by cell matched: a change taken back takes the practised depths or lengths in the same places. Uncertainty: researchers and blocks of problems
+together (``cross``), because all researchers meet the same problems. The factor multiplies the decoded step size, also where the coordinate is at its limit.
 python why.py [BLIND_TAG SEEING_TAG STEP_SIZE [family=FAMILY_PRACTISED] [name=NAME] [only=CONDITION,..] [grid=1]]
 grid: nine AdamW step sizes on the same problems, too, for the comparison with the best of them in hindsight."""
+import contextlib
 import json
 import math
 import sys
@@ -21,58 +24,115 @@ from swm2.fleet import engine as F, pool as PO, records as RD, recurse as RC
 from swm2.investigation import rule as R
 
 FACTORS = (0.06, 0.1, 0.18, 0.3, 0.55, 1.0, 1.8, 3.0)
-SETS, B, TUNE, TUNED_ON = 4, 64, 32, 16                                                      # problems per set in judging and in picking factors; pairs that pick factors
+B, BLOCKS, TUNE, TUNED_ON = 64, 16, 32, 16                                                   # problems per setting in judging, blocks they form, problems per setting and pairs that pick factors
 AT_ONCE = 12
 GRID = (1e-4, 3e-4, 1e-3, 2e-3, 3e-3, 5e-3, 1e-2, 2e-2, 5e-2)
+DEPTHS, LENGTHS = {"home": (2, 3), "changed": (4, 5), "other": (1, 2)}, {"home": (32, 48, 64), "changed": (128, 160, 192), "other": (96, 160, 256)}
 
 
-class Scaled:
-    """The same researcher with all its step sizes times ``factor`` (coordinate 0 of a rule is the natural logarithm of the step size / 2.6)."""
+@contextlib.contextmanager
+def rate(factor):
+    """All step sizes that are decoded inside are ``factor`` times what the researcher wrote."""
+    usual = F.decode
 
-    def __init__(self, who, factor):
-        self.who, self.d = who, math.log(factor) / 2.6
-        self.early = getattr(who, "early", False)
+    def decode(z, lay, T):
+        c = usual(z, lay, T)
+        c["lr"] = c["lr"] + math.log(factor)                                                 # decoded as a natural logarithm
+        return c
+    F.decode = decode
+    try:
+        yield
+    finally:
+        F.decode = usual
 
-    def __call__(self, f, h=None):
-        r, h = self.who(f, h)
-        return torch.cat([r[..., :1] + self.d, r[..., 1:]], -1), h
+
+def cross(D):
+    """[researchers, blocks of problems] -> mean and 95% interval for other researchers AND other problems: crossed random effects, degrees of freedom of the smaller side."""
+    D = np.asarray(D, float)
+    s, k = D.shape
+    m, r, c = D.mean(), D.mean(1), D.mean(0)
+    e = ((D - r[:, None] - c[None] + m) ** 2).sum() / ((s - 1) * (k - 1))
+    v = max(r.var(ddof=1) / s + c.var(ddof=1) / k - e / (s * k), r.var(ddof=1) / s, c.var(ddof=1) / k)
+    h = stats.t.ppf(0.975, min(s, k) - 1) * v ** 0.5
+    return [round(float(x), 4) for x in (m, m - h, m + h)]
 
 
 def interval(d):
+    """Over units alone."""
     d = np.asarray(d, float)
     h = stats.t.ppf(0.975, len(d) - 1) * d.std(ddof=1) / np.sqrt(len(d))
     return [round(float(x), 4) for x in (d.mean(), d.mean() - h, d.mean() + h)]
 
 
+def blocks(x):
+    """[researchers, settings x problems] -> [researchers, BLOCKS]; a block has the same places in every setting, hence the same problems in every condition."""
+    x = np.asarray(x, float)
+    return x.reshape(len(x), -1, BLOCKS).mean(1)
+
+
 def half(rest, whole):
-    """Is what is left below or above half of the whole? Paired over units."""
-    m, lo, hi = interval(np.asarray(rest) - np.asarray(whole) / 2)
-    return {"left": interval(rest), "whole": interval(whole), "left minus half of the whole": [m, lo, hi], "reading": "below half" if hi < 0 else "above half" if lo > 0 else "open"}
+    """Is what is left below or above half of the whole?"""
+    d = cross(np.asarray(rest) - np.asarray(whole) / 2)
+    return {"left": cross(rest), "whole": cross(whole), "left minus half of the whole": d, "reading": "below half" if d[2] < 0 else "above half" if d[1] > 0 else "open"}
 
 
 def read(loss):
-    """``loss``: {condition: {arm: [pairs, problems]}} -> the three answers."""
-    w = {c: np.array(x["never saw any"]) - np.array(x["sees"]) for c, x in loss.items()}
-    out = {"worth of seeing": {c: interval(v.mean(1)) for c, v in w.items()}, "ingredients": {}, "one number": {}, "rescue": {}}
+    """``loss``: {condition: {arm: [researchers, problems]}} -> the three answers, as far as the conditions are there."""
+    A = {c: {k: np.array(v, float) for k, v in x.items()} for c, x in loss.items()}
+    w = {c: x["never saw any"] - x["sees"] for c, x in A.items()}
+    out = {"worth of seeing": {c: cross(blocks(v)) for c, v in w.items()}, "ingredients": {}, "one number": {}, "rescue": {}}
     for c in w:
-        if c.startswith("without "):
-            out["ingredients"][c] = half(w[c].mean(1), w["changed"].mean(1))
-    for c, x in loss.items():
-        rest = np.array(x["never saw any, factored"]) - np.array(x["sees"])
-        out["one number"][c] = {**half(rest.mean(1), w[c].mean(1)), "both factored": interval((np.array(x["never saw any, factored"]) - np.array(x["sees, factored"])).mean(1))}
-        bad = np.array(x["never saw any"]) > 1
-        out["rescue"][c] = {**half((w[c] * ~bad).mean(1), w[c].mean(1)), "problems where the sightless ends above the start": round(float(bad.mean()), 4), "... the seeing": round(float((np.array(x["sees"]) > 1).mean()), 4)}
+        if c.startswith("without ") and "changed" in w:
+            out["ingredients"][c] = half(blocks(w[c]), blocks(w["changed"]))
+    for c, x in A.items():
+        rest, bad = x["never saw any, factored"] - x["sees"], x["never saw any"] > 1
+        out["one number"][c] = {**half(blocks(rest), blocks(w[c])), "both factored": cross(blocks(x["never saw any, factored"] - x["sees, factored"]))}
+        out["rescue"][c] = {**half(blocks(w[c] * ~bad), blocks(w[c])), "problems where the sightless ends above the start": round(float(bad.mean()), 4), "... the seeing": round(float((x["sees"] > 1).mean()), 4)}
     return out
 
 
 def conditions():
-    """The families of the registered look, and the changed one with one change taken back."""
-    fam = {c: dict(v) for c, v in LOOK.items()}
-    home, new = fam["home"], fam["changed"]
-    parts = [k for k in new if new[k] != home.get(k)]
-    fam.update({f"without {k}": dict(new, **{k: home[k]}) for k in parts})
-    fam["noise and scaling alone"] = dict(home, mb=new["mb"], scale=new["scale"])
+    """{name: (family, six settings)} and the names of the five changes."""
+    home, new = dict(LOOK["home"]), dict(LOOK["changed"])
+    cells = lambda d, t: [(l, n) for l in DEPTHS[d] for n in LENGTHS[t]]
+    fam, parts = {c: (dict(LOOK[c]), cells(c, c)) for c in ("home", "changed", "other")}, [k for k in new if new[k] != home[k]]
+    for k in parts:
+        fam[f"without {k}"] = (dict(new, **{k: home[k]}), cells("home" if k == "layers" else "changed", "home" if k == "T" else "changed"))
+    fam["noise and scaling alone"] = (dict(home, mb=new["mb"], scale=new["scale"]), cells("home", "home"))
     return fam, parts
+
+
+def judged(who, cond, pool, streams, b, name, factor=1.0):
+    """[rows, settings x problems]. Every condition goes by the name ``why``; the settings come from ``cond``."""
+    F.FAMILY["why"], grid = cond
+    with rate(factor):
+        return RC.evaluate(who, pool, streams, "why", B=b, name=name, raw=True, grid=grid)[0].flatten(1).cpu().numpy()
+
+
+def course(fam, judge, adamw, save, say=print):
+    """All conditions, one after the other. ``judge(arm, factor, condition, for picking?)`` -> [researchers, problems]."""
+    loss, picked, curve, grid = {}, {}, {}, {}
+    for cond in fam:
+        for arm in ("sees", "never saw any"):
+            curve[f"{cond}: {arm}"] = [float(judge(arm, f, cond, True).mean()) for f in FACTORS]
+            picked[f"{cond}: {arm}"] = FACTORS[int(np.argmin(curve[f"{cond}: {arm}"]))]
+        now = {}
+        for arm in ("sees", "never saw any"):
+            f = picked[f"{cond}: {arm}"]
+            now[arm] = judge(arm, 1.0, cond, False).round(5).tolist()
+            now[arm + ", factored"] = now[arm] if f == 1.0 else judge(arm, f, cond, False).round(5).tolist()
+        loss[cond] = now
+        if adamw:
+            grid[cond] = {str(x): adamw(x, cond) for x in GRID}
+        r = read(loss)
+        say(cond, {k: round(float(np.mean(v)), 4) for k, v in now.items()}, "factors", [picked[f"{cond}: {a}"] for a in ("sees", "never saw any")], "worth", r["worth of seeing"][cond], "with one number", r["one number"][cond]["left"], "of the ingredient", r["ingredients"].get(cond, {}).get("reading"))
+        save(dict(curve=curve, picked=picked, loss=loss, adamw=grid, complete=False))
+    out = read(loss)
+    if grid:
+        best = {c: min((float(np.mean(v)), x) for x, v in g.items()) for c, g in grid.items()}
+        out["lead over the best AdamW in hindsight"] = {c: dict(step_size=best[c][1], loss=round(best[c][0], 4), **{a: cross(blocks(np.array(grid[c][best[c][1]])[None] - np.array(x))) for a, x in loss[c].items()}) for c in loss}
+    save(dict(curve=curve, picked=picked, loss=loss, adamw=grid, reading=out, complete=True))
+    return out
 
 
 if __name__ == "__main__":
@@ -80,10 +140,8 @@ if __name__ == "__main__":
     sys.argv = [x for x in sys.argv if "=" not in x]
     practised, name = opt.get("family", "wide"), opt.get("name", "why")
     blind, tag, lr = sys.argv[1:4] if len(sys.argv) > 3 else ("48_confblind", "48_conf", "1e-2")
-    t0, made = time.time(), F.MADE[0]
-    fam, parts = conditions()
+    t0, (fam, parts) = time.time(), conditions()
     fam = {k: v for k, v in fam.items() if k in opt.get("only", ",".join(fam)).split(",")}
-    F.FAMILY.update({"why " + k: v for k, v in fam.items()})
     who = {}
     for arm, t, sees in (("sees", tag, True), ("never saw any", blind, False)):
         j, d = json.load(open(f"{RD.RUNS}/learn_{practised}_{t}.json")), RD.load(f"learn_{practised}_{t}")
@@ -91,32 +149,16 @@ if __name__ == "__main__":
         who[arm] = ([s for s, _ in rows], d["P"][[i for _, i in rows]].cuda())
     if who["sees"][0] != who["never saw any"][0]:
         raise SystemExit("not pairs of the same seeds")
-    c, near, dev, n = F.Controller(48), PO.Pool("near"), PO.Pool("develop"), len(who["sees"][0])
+    c, near, dev = F.Controller(48), PO.Pool("near"), PO.Pool("develop")
 
-    def judge(arm, factor, cond, pool, rows, b, name):
-        th, out = who[arm][1][rows], []
-        for x in th.split(AT_ONCE):
+    def judge(arm, factor, cond, picking):
+        out = []
+        for x in who[arm][1][:TUNED_ON if picking else None].split(AT_ONCE):
             w = c.bind(x, F.sight([False] * len(x), c.nf, "cuda") if arm != "sees" else None)
-            out.append(RC.evaluate(Scaled(w, factor), pool, ["common"] * len(x), "why " + cond, SETS, b, name=name, raw=True)[0].flatten(1).cpu().numpy())
+            out.append(judged(w, fam[cond], near if picking else dev, ["common"] * len(x), TUNE if picking else B, "why pick" if picking else "why", factor))
         return np.concatenate(out)
-    loss, picked, curve, adamw = {}, {}, {}, {}
-    for cond in fam:
-        if opt.get("grid"):
-            z = lambda x: F.fixed(R.inverse(lr=x, wd=1e-4).cuda()[None].expand(2, -1))
-            adamw[cond] = {str(x): RC.evaluate(z(x), dev, ["common"] * 2, "why " + cond, SETS, B, name="why", raw=True)[0][0].flatten().cpu().numpy().round(5).tolist() for x in GRID}
-        for arm in who:
-            curve[f"{cond}: {arm}"] = [float(judge(arm, f, cond, near, slice(0, TUNED_ON), TUNE, "why pick").mean()) for f in FACTORS]
-            picked[f"{cond}: {arm}"] = FACTORS[int(np.argmin(curve[f"{cond}: {arm}"]))]
-        loss[cond] = {}
-        for arm in who:
-            for label, f in ((arm, 1.0), (arm + ", factored", picked[f"{cond}: {arm}"])):
-                loss[cond][label] = loss[cond][arm] if f == 1.0 and label != arm else judge(arm, f, cond, dev, slice(0, n), B, "why").round(5).tolist()
-        now = read({k: v for k, v in loss.items() if k == cond})
-        print(cond, {k: round(float(np.mean(v)), 4) for k, v in loss[cond].items()}, "factors", [picked[f"{cond}: {a}"] for a in who], "worth", now["worth of seeing"][cond], "with one number", now["one number"][cond]["left"], round(time.time() - t0), "s", flush=True)
-        RD.save(name, dict(practised=practised, tags=[blind, tag], adamw=adamw, seeds=who["sees"][0], families=fam, changed=parts, factors=FACTORS, curve=curve, picked=picked, loss=loss, updates=F.MADE[0] - made, complete=False))
-    out = read(loss)
-    if adamw:
-        best = {c: min(((float(np.mean(v)), x) for x, v in g.items())) for c, g in adamw.items()}
-        out["lead over the best AdamW in hindsight"] = {c: dict(step_size=best[c][1], loss=round(best[c][0], 4), **{a: interval(best[c][0] - np.mean(x, 1)) for a, x in loss[c].items()}) for c in loss}
-    RD.save(name, dict(practised=practised, tags=[blind, tag], adamw=adamw, seeds=who["sees"][0], families=fam, changed=parts, factors=FACTORS, curve=curve, picked=picked, loss=loss, reading=out, updates=F.MADE[0] - made, complete=True, wall_s=round(time.time() - t0)))
-    print(json.dumps(out, indent=1), flush=True)
+
+    def adamw(x, cond):
+        return judged(F.fixed(R.inverse(lr=x, wd=1e-4).cuda()[None].expand(2, -1)), fam[cond], dev, ["common"] * 2, B, "why")[0].round(5).tolist()
+    about = dict(practised=practised, tags=[blind, tag], seeds=who["sees"][0], conditions={k: list(v) for k, v in fam.items()}, changed=parts, factors=FACTORS, blocks=BLOCKS)
+    print(json.dumps(course(fam, judge, adamw if opt.get("grid") else None, lambda x: RD.save(name, dict(about, **x, updates=F.MADE[0], wall_s=round(time.time() - t0))), lambda *a: print(*a, round(time.time() - t0), "s", flush=True)), indent=1), flush=True)

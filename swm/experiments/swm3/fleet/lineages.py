@@ -175,7 +175,7 @@ class Experiment:
         if info["along"] != ALONG or len(use) != LIN or d["a"] != info["planned"] or first + LIN > self.bank.units:
             raise RuntimeError(f"{len(use)} prepared editors for {LIN} lineages, {d['a']} of {info['planned']} steps, bank for {self.bank.units}")
         self.want = MA.recipe(info, lr, M, deep, RD.SOURCE)
-        self.I0, (rules, o, own) = d["P"][use].cuda(), MA.rules_for(RD.load, self.want, where, OL.stream(fam))        # R000013/F40: rules searched for this recipe, not for the family
+        self.I0, (rules, o, own) = d["P"][use].cuda(), MA.rules_for(RD.load, self.want, where, OL.stream(fam), lambda s: OL.facts(fam, s))        # R000013/F40: rules searched for this recipe, not for the family
         self.rule = {f"{w} {k}": torch.tensor(x, dtype=torch.float32) for w, r in rules.items() for k, x in r.items()}
         self.sub = recipients(fam, self.lesson["untrained"])
         self.imp, self.nA = Improving(first, fam, self.practice, self.bank, where), len(ARMS)
@@ -183,7 +183,7 @@ class Experiment:
         self.z = torch.stack([self.rule[FIXED[a]] if a in FIXED else torch.full((12,), float("nan")) for _ in range(LIN) for a in ARMS]).cuda()
         self.about = {"family": fam, "lineages": list(range(first, first + LIN)), "arms": ARMS, "M": M, "MR": MR, "deep": deep, "guard": GUARD, "recipient_B": FEW, "start": START, **self.lesson, "early": True, "prepared": prepared,
                       "prepared_digest": hashlib.sha256(d["P"].cpu().numpy().tobytes()).hexdigest()[:16], "lr": lr, "pool": [where, self.bank.full], "plan": self.bank.about["plan"], "grid": BK.GRID, "rules_for_this_recipe": own, "recipe": MA.name(self.want), "rules": {k: prints(v[None])[0] for k, v in self.rule.items()}, "source": source(), "judged_updates": [F.updates(T) for _, T in BK.GRID],
-                      "prepared_updates": info["target_steps"] / len(info["rows"]), "inputs": inputs(self.practice, self.sub), "draws": content([names(where, f) for f in range(0, self.bank.units, LIN)]), "prepared_total": info["total_updates"], "searched_updates": o["target_steps"]}
+                      "prepared_updates": info["target_steps"] / len(info["rows"]), "inputs": inputs(self.practice, self.sub), "draws": content([names(where, f) for f in range(0, self.bank.units, LIN)]), "prepared_total": info["total_updates"], "searched_updates": o["target_steps"], "search": MA.content({k: v for k, v in o.items() if k != "target_steps"})}
 
     def at(self, a):
         return torch.arange(LIN, device="cuda") * self.nA + ARMS.index(a)

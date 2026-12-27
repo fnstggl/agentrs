@@ -5,8 +5,10 @@ Every candidate edits the same development improvers (seeds from 100, never thos
 networks of the pool ``near``. Successive halving (match.select): 40 candidates on 2 improvers, the best 10 and 10 variations of them on 4 others, the best 8 on 10 others; gains over the
 unedited improver, shrunk for the number of improvers met. The result belongs to one recipe (match.py), is stored under it, and is checked by running the selection again on the stored gains.
 python opponents_line.py FAMILY PREPARED[,PREPARED ..] ROW_LR DEEP M        several preparations of one recipe together give the 16 different editors"""
+import glob
 import hashlib
 import json
+import os
 import sys
 import time
 
@@ -27,7 +29,38 @@ def given(fam):
     return grid, [R.inverse(lr=l, wd=1e-4, **(dict(warmup=0.05, cool=1.0) if w else {})).tolist() for l, w in grid] + [list(RD.load(f"opponents_{fam}")["universal"]), list(RD.load(f"opponents3_{fam}")["searched"])]
 
 
-if __name__ == "__main__":
+def facts(fam, search):
+    """What a stored search is compared with, from other files than its own (R000015/F46)."""
+    prep = {}
+    for p in {p for p, _ in search["editors"]}:
+        try:
+            prep[p] = (json.load(open(f"{RD.RUNS}/{p}.json"))["rows"], weights(RD.load(p)))
+        except FileNotFoundError:
+            pass
+    return {"given": given(fam)[1], "preparations": prep, "receipts": [json.load(open(x)) for x in sorted(glob.glob(f"{RD.RUNS}/attempt_search_{MA.name(search['recipe'])}_*.json"))]}
+
+
+def weights(d):
+    return hashlib.sha256(d["P"].cpu().numpy().tobytes()).hexdigest()[:16]
+
+
+class Receipt:
+    """A file of its own for every try at a search: written before its first update, closed with the counter of the process whatever happens."""
+
+    def __init__(self, recipe):
+        self.x = {"kind": "search", "name": MA.name(recipe), "generation": 0, "attempt": os.urandom(6).hex(), "finished": False, "updates_made": None, "pairs": 0, "content": None, "begun": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        self.file, self.made = "attempt_{kind}_{name}_{generation}_{attempt}".format(**self.x), F.MADE[0]
+        RD.save(self.file, self.x)
+
+    def __enter__(self):
+        return self.x
+
+    def __exit__(self, kind, *_):
+        self.x.update(finished=kind is None, updates_made=F.MADE[0] - self.made, ended=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+        RD.save(self.file, self.x)
+
+
+def main():
     fam, prepared, lr, deep, M, t0 = sys.argv[1], sys.argv[2].split(","), float(sys.argv[3]), float(sys.argv[4]), int(sys.argv[5]), time.time()
     infos = [json.load(open(f"{RD.RUNS}/{p}.json")) for p in prepared]
     recipes, chosen = [MA.recipe(i, lr, M, deep, RD.SOURCE) for i in infos], MA.rows(infos, lr)
@@ -36,6 +69,12 @@ if __name__ == "__main__":
     F.FAST.update(on=True, unroll=8, again=True)                                            # again: half the memory, the same numbers
     c, pool, near = editor(), PO.Pool("practice"), PO.Pool("near")
     ds, info = [RD.load(p) for p in prepared], infos[0]
+    with Receipt(recipes[0]) as receipt:
+        search(fam, prepared, infos, ds, chosen, recipes[0], M, deep, lr, c, pool, near, receipt, t0)
+
+
+def search(fam, prepared, infos, ds, chosen, recipe, M, deep, lr, c, pool, near, receipt, t0):
+    info = infos[0]
     if any(d["a"] != i["planned"] for d, i in zip(ds, infos)):
         raise SystemExit("only finished development improvers")
     imp = torch.stack([ds[n]["P"][k] for n, k in chosen]).cuda()
@@ -76,9 +115,14 @@ if __name__ == "__main__":
         for w in MA.WANTED:
             flat[w].append(gain[w][k][at[w][k]])
             at[w][k] += 1
-    out = dict(recipe=recipes[0], given=base_rules, rules=[np.asarray(z, float).tolist() for z in Z], met=met, gains=flat, winners=win, editors=[[prepared[n], infos[n]["rows"][k][1]] for n, k in chosen], before={k: v.tolist() for k, v in base.items()},
-               preparations={p: hashlib.sha256(d["P"].cpu().numpy().tobytes()).hexdigest()[:16] for p, d in zip(prepared, ds)}, adamw_is={w: grid[x["adamw"]] for w, x in win.items()}, tries=len(Z), cost=[cost.get(k, 0) for k in range(len(Z))], updates_before=before,
+    out = dict(recipe=recipe, given=base_rules, rules=[np.asarray(z, float).tolist() for z in Z], met=met, gains=flat, winners=win, editors=[[prepared[n], infos[n]["rows"][k][1]] for n, k in chosen], before={k: v.tolist() for k, v in base.items()},
+               preparations={p: weights(d) for p, d in zip(prepared, ds)}, adamw_is={w: grid[x["adamw"]] for w, x in win.items()}, tries=len(Z), cost=[cost.get(k, 0) for k in range(len(Z))], updates_before=before,
                target_steps=before + sum(cost.values()), wall_s=round(time.time() - t0))
-    MA.fits(json.loads(json.dumps(out)), recipes[0], stream(fam))                            # what is stored passes the check that lineages will make
-    RD.save(MA.name(recipes[0]), out)
-    print(MA.name(recipes[0]), {w: (x, out["adamw_is"][w]) for w, x in win.items()}, round(time.time() - t0), "s", flush=True)
+    MA.fits(json.loads(json.dumps(out)), recipe, stream(fam))                            # what is stored passes the check that lineages will make
+    RD.save(MA.name(recipe), out)
+    receipt.update(pairs=len(met), content=MA.content(out))
+    print(MA.name(recipe), {w: (x, out["adamw_is"][w]) for w, x in win.items()}, round(time.time() - t0), "s", flush=True)
+
+
+if __name__ == "__main__":
+    main()

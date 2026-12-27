@@ -1,7 +1,9 @@
-"""Audit of the second registered look (review R000013/F38). The frozen analysis stays as it is and the bank is not opened again; this adds what the frozen reader did not ask.
+"""Audit of the second registered look (review R000013/F38). The frozen analysis stays as it is; this adds what the frozen reader did not ask.
 python audit_confirm2.py weights NAME     on the GPU: the frozen checkpoints, judged again on the PUBLIC development pools with the judging engine, against the curves that the training run
                                           stored: row by row the same numbers = this row is this seed, sees or not as said, and training and judging engine judge alike. Also: start weights
                                           drawn anew from the seeds give the stored curve before practice
+python audit_confirm2.py replay NAME      on the GPU: the frozen researchers of 16 pairs, both arms, all conditions, judged again on their own problems of the spent bank and compared number by
+                                          number with either arm of the record: exchanged arrays would show here and nowhere else (R000014). Identity only; no decision uses this bank again
 python audit_confirm2.py records NAME     numpy and json: number of updates, conditions and arms no copies of each other, paired draws within a condition as far as the numbers can show"""
 import hashlib
 import json
@@ -98,9 +100,46 @@ def weights(name):
     RD.save(f"audit_weights_{name}", dict(out, engine_of_the_look=m["engine"], same_engine=m["engine"] == RD.SOURCE))
 
 
+REPLAYED = (0, 20, 40, 60)                                                                   # first of four units each: the look's own batch shape
+
+
+def identity(new, d, units):
+    """``new``: {condition: {arm: [units, problems]}} against the record: every number must be that of the same arm, and the two arms must differ."""
+    out = {}
+    for c, x in new.items():
+        for a, v in x.items():
+            v, own, other = np.round(np.array(v, float), 5), *(np.array(d["loss"][c][k], float)[units] for k in (a, next(k for k in x if k != a)))
+            need(v.shape == own.shape and np.array_equal(v, own), f"{c}, {a}: {int((v != own).sum())} of {v.size} numbers are not those of the record, largest difference {np.abs(v - own).max():.5f}")
+            out[f"{c}: {a}"] = {"numbers": int(v.size), "equal to the record": 1.0, "equal to the other arm of the record": round(float((v == other).mean()), 4)}
+            need(out[f"{c}: {a}"]["equal to the other arm of the record"] < 0.5, f"{c}: the two arms cannot be told apart")
+    return out
+
+
+def replay(name):
+    import torch
+
+    from swm2.fleet import banks as BK, engine as F, records as RD, recurse as RC
+    m, d = json.load(open(os.path.join(V.MANIFESTS, f"confirm_{name}.json"))), json.load(open(f"{RD.RUNS}/confirm_{name}.json"))
+    need(V.looks().get(W.BANK) == V.sealed(m) == d["manifest"], "not the look that spent this bank")
+    P, fam, c = BK.Bank(W.BANK), m["family"], F.Controller(m["observing"]["width"])
+    need(json.loads(json.dumps(P.about)) == m["bank"], "another bank than frozen")
+    F.FAMILY.update({f"confirm2 {k}": v for k, v in W.CONDITIONS.items()})
+    new, dark, made = {}, F.sight([False] * 4, c.nf, "cuda"), F.MADE[0]
+    for k, arm, sight in (("observing", "sees", None), ("blind", "never saw any", dark)):
+        need(V.part(m[k]["tag"], fam, m[k]["sees"]) == m[k], f"{k}: not the frozen checkpoint")
+        th = RD.load(f"learn_{fam}_{m[k]['tag']}")["P"].cuda()
+        for cond in W.CONDITIONS:
+            x = [RC.evaluate(c.bind(th[i:i + 4], sight), P, [("confirm2", u) for u in range(i, i + 4)], f"confirm2 {cond}", B=W.EACH // len(W.SETS[cond]), name="confirm2", raw=True, grid=W.SETS[cond])[0] for i in REPLAYED]
+            new.setdefault(cond, {})[arm] = torch.cat(x).flatten(1).cpu().numpy()
+    units = [u for i in REPLAYED for u in range(i, i + 4)]
+    out = dict(units=units, arms=identity(new, d, units), engine_of_the_look=m["engine"], engine_now=RD.SOURCE, note="identity of the arms only; no decision uses this bank again")
+    RD.save(f"audit_replay_{name}", dict(out, updates=F.MADE[0] - made))
+    print(json.dumps(out, indent=1))
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "weights":
-        weights(sys.argv[2])
+    if sys.argv[1] in ("weights", "replay"):
+        {"weights": weights, "replay": replay}[sys.argv[1]](sys.argv[2])
     else:
         r = records(json.load(open(f"{V.RUNS}/confirm_{sys.argv[2]}.json")), json.load(open(os.path.join(V.MANIFESTS, f"confirm_{sys.argv[2]}.json"))))
         json.dump(r, open(f"{V.RUNS}/audit_records_{sys.argv[2]}.json", "w"), indent=1)

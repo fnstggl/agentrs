@@ -34,3 +34,16 @@ def test_the_factor_is_picked_on_the_other_half():
     g[0::2, 4], g[1::2, 0] = 1.0, 1.0
     got, picked = S.folds({"x": g})
     assert picked["x"] == [0.1, 10.0] and got["x"].tolist() == [0, 0, 0, 0]
+
+
+def test_a_factor_that_the_coordinate_cannot_express_is_reported():
+    import torch
+    from swm2.investigation import rule as R
+    z = R.inverse(lr=1e-3, wd=1e-4)[None]
+    e = S.Scaled(lambda f, h=None: (z, h), 0.1)
+    a, b = (R.decode(x, [0.0, 1.0], [True, False], 32)["lr"] for x in (z, e(None)[0]))
+    assert torch.allclose(b - a, torch.full_like(a, float(np.log(0.1))), atol=1e-5) and e.clipped == 0
+    low = R.inverse(lr=1e-4, wd=1e-4)[None]
+    e = S.Scaled(lambda f, h=None: (low, h), 0.1)
+    e(None)
+    assert e.clipped == 1

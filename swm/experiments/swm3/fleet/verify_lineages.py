@@ -243,6 +243,7 @@ def report(names, registered=True, bank=BANK):
         ro, tries = json.load(open(ROSTER if bank == BANK else os.path.join(os.path.dirname(ROSTER), "lineages_weak.json"))), receipts()
         need(all(recs[0][k] == v for k, v in ro["manifest"].items()) and set(MANIFEST) <= set(ro["manifest"]), "other settings than in the committed roster")
         need(all(x.get("rules_for_this_recipe") is True and x.get("recipe") and x["recipe"] == ro["manifest"].get("recipe") for x in (ro["manifest"], *recs)), "the fixed rules were searched for another recipe")
+        need(all(x.get("search") and x["search"] == ro["manifest"].get("search") for x in recs), "the rules come from another search than the one checked for the roster")
         need(not set(ro["trial"]) & {x for r in recs for four in r["R0"]["who"] for x in four}, "recipients that were used before the registered lineages")
         for r in recs:
             for i, l in enumerate(r["lineages"]):

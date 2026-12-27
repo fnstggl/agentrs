@@ -31,7 +31,7 @@ def search(want=WANT, noise=0.002):
         for w in A.WANTED:
             flat[w].append(gain[w][k][at[w][k]])
             at[w][k] += 1
-    return json.loads(json.dumps(dict(recipe=want, given=given, rules=[list(z) for z in Z], met=met, gains=flat, winners=win, editors=[["p", 200 + i] for i in range(16)], cost=[2] * len(Z), updates_before=7, target_steps=107)))
+    return json.loads(json.dumps(dict(recipe=want, given=given, rules=[list(z) for z in Z], met=met, gains=flat, winners=win, editors=[["p", 200 + i] for i in range(16)], cost=[2 * sum(k == i for k, _ in met) for i in range(len(Z))], preparations={"p": "weights"}, updates_before=0, target_steps=480)))
 
 
 GOOD = search()
@@ -96,3 +96,58 @@ def test_a_registered_bank_never_borrows_rules():
             A.rules_for(none, WANT, bank, rng())
     with pytest.raises(A.Mismatch, match="another recipe"):                                   # a file under the right name with other contents
         A.rules_for(store(**{A.name(WANT): dict(GOOD, recipe=A.recipe(prep(each=1), 0.01, 64, 0.5, "e"))}), WANT, "bank_trial", rng())
+
+
+def facts(s, **k):
+    """What other files say about the good search."""
+    return {"given": GOOD["given"], "preparations": {"p": ([[0.01, 200 + i] for i in range(16)], "weights")},
+            "receipts": [dict(finished=False, updates_made=30, pairs=0, content=None), dict(finished=True, updates_made=480, pairs=240, content=A.content(GOOD))], **k}
+
+
+def test_the_bill_is_that_of_the_receipts():
+    assert A.matches(GOOD, facts(GOOD)) == 510                                               # the interrupted try counts
+    killed = facts(GOOD)
+    killed["receipts"][0]["updates_made"] = None
+    assert A.matches(GOOD, killed) == 960                                                    # killed without a word: in full
+    assert A.content(dict(GOOD, process="x", process_updates=3, made_by="y")) == A.content(GOOD)
+    _, s, own = A.rules_for(lambda n: GOOD, WANT, "bank_lineage", rng(), facts)
+    assert own and s["target_steps"] == 510 and GOOD["target_steps"] == 480
+
+
+def free(s):
+    s["cost"], s["target_steps"] = [0] * len(s["cost"]), s["updates_before"]
+
+
+def halved(s):
+    s["cost"], s["target_steps"] = [c // 2 for c in s["cost"]], 240
+
+
+def relabelled(s):
+    s["editors"], s["preparations"] = [["q", e] for _, e in s["editors"]], {"q": "weights"}
+
+
+LIES = {"nothing cost anything": (free, "cost different amounts, or nothing"), "everything cost half": (halved, "something else"), "editors under another preparation": (relabelled, "no editor"),
+        "other weights": (lambda s: s["preparations"].update(p="others"), "no editor")}
+
+
+@pytest.mark.parametrize("what", list(LIES))
+def test_a_consistent_lie_passes_the_replay_and_is_refused_by_the_facts(what):
+    """R000015/F46: the selection replays, the bill adds up, and still it is not what happened."""
+    s, (f, why) = copy.deepcopy(GOOD), LIES[what]
+    f(s)
+    A.fits(s, WANT, rng())
+    with pytest.raises(A.Mismatch, match=why):
+        A.matches(s, facts(s))
+
+
+def test_another_initial_grid_is_refused_even_if_all_else_replays():
+    other = facts(GOOD, given=[*GOOD["given"][:4], [0.1] * 12, *GOOD["given"][5:]])
+    with pytest.raises(A.Mismatch, match="initial grid"):
+        A.matches(GOOD, other)
+
+
+@pytest.mark.parametrize("receipts", [[], [dict(finished=True, updates_made=480, pairs=240, content="0")], [dict(finished=False, updates_made=480, pairs=240, content=None)],
+                                      [dict(finished=True, updates_made=480, pairs=200, content=A.content(GOOD))], 2 * [dict(finished=True, updates_made=480, pairs=240, content=A.content(GOOD))]])
+def test_a_search_without_exactly_its_receipt_is_refused(receipts):
+    with pytest.raises(A.Mismatch, match="finished receipts"):
+        A.matches(GOOD, facts(GOOD, receipts=receipts))

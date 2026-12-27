@@ -7,16 +7,32 @@ of an editor is picked on one half of the lineages and used on the other, both w
  D BETTER FORM   the same difference is above 0 (interval): the evolved editor is a better one and only its scale is off
 python scale.py RUN,RUN [each=1] [steps=16]"""
 import json
+import math
 import sys
 import time
 
 import numpy as np
 import torch
 
-from why import Scaled, interval
+from why import interval
 
 FACTORS = (0.1, 0.3, 1.0, 3.0, 10.0)
 OUT = ("worth", "networks")
+
+
+class Scaled:
+    """The same editor with all its step sizes times ``factor`` (coordinate 0 of a rule is the natural logarithm of the step size / 2.6). Its recipients decode rules, too, so the decoder
+    is left alone; ``clipped``: share of written numbers that the factor pushed beyond the limits of the coordinate, where it has no effect (R000015/F45)."""
+
+    def __init__(self, who, factor):
+        self.who, self.d, self.clipped, self.n = who, math.log(factor) / 2.6, 0.0, 0
+        self.early = getattr(who, "early", False)
+
+    def __call__(self, f, h=None):
+        r, h = self.who(f, h)
+        x = r[..., :1] + self.d
+        self.clipped, self.n = self.clipped + ((x.abs() > 1.25) & (x.abs() > r[..., :1].abs())).float().mean(), self.n + 1
+        return torch.cat([x, r[..., 1:]], -1), h
 
 
 def folds(gain):
@@ -67,9 +83,10 @@ if __name__ == "__main__":
             for who, E in (("frozen", W[0]), ("evolved", W[g])):
                 for f in FACTORS:
                     q = RC.Pupils(c, W[g], [("scale", first + l, g) for l in range(n)], world(fam, deep=0.5, end=0.0, sub_Q=each, sub_steps=16), practice, steps, sub, tag=f"scale {first} {g}")
-                    s = RC.course(Scaled(c.bind(E), f), q, steps)
+                    e = Scaled(c.bind(E), f)
+                    s = RC.course(e, q, steps)
                     now = score(torch.nan_to_num(s["P"]), list(range(n)))
-                    rows += [dict(lineage=first + l, stage=g, editor=who, factor=f, worth=now[0][l] - was[0][l], networks=1 - now[1][l] / was[1][l]) for l in range(n)]
+                    rows += [dict(lineage=first + l, stage=g, editor=who, factor=f, worth=now[0][l] - was[0][l], networks=1 - now[1][l] / was[1][l], clipped=round(float(e.clipped / e.n), 4)) for l in range(n)]
                 mine = [r for r in rows if r["stage"] == g and r["editor"] == who and r["lineage"] >= first]
                 print(name, "stage", g, who, {f: [round(float(np.mean([r[o] for r in mine if r["factor"] == f])), 4) for o in OUT] for f in FACTORS}, round(time.time() - t0), "s", flush=True)
                 RD.save(tag, dict(rows=rows, runs=names, each=each, steps=steps, factors=FACTORS, updates=F.MADE[0], complete=False))

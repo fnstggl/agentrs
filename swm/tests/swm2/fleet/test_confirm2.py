@@ -126,3 +126,16 @@ def test_the_audit_notices_exchanged_seeds():
         Q.compare(x[[1, 0, *range(2, 64)]], x, "")
     with pytest.raises(Q.Failed, match="told apart"):
         Q.compare(x[[0, 0, *range(2, 64)]], x[[0, 0, *range(2, 64)]], "")
+
+
+def test_the_replay_notices_whole_arms_that_were_exchanged():
+    """R000014: the arrays of the two arms exchanged pass every check of the record alone and turn the result round."""
+    d, m = look()
+    units = [0, 1, 2, 3]
+    new = {c: {a: np.array(d["loss"][c][a])[units] for a in ("sees", "never saw any")} for c in W.CONDITIONS}
+    assert all(x["equal to the record"] == 1 for x in Q.identity(new, d, units).values())
+    x = d["loss"]["changed"]
+    x["sees"], x["never saw any"] = x["never saw any"], x["sees"]
+    Q.records(d, m)
+    with pytest.raises(Q.Failed, match="not those of the record"):
+        Q.identity(new, d, units)
