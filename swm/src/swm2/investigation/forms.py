@@ -141,14 +141,20 @@ def many(G, A, C):
     return (i2 @ (A ** 2).T - 2 * s * ((u * i2) @ A.T) + s ** 2 * (u ** 2 * i2).sum(1)[:, None]) / C.shape[1]
 
 
-def surfaces(X, y, A, B, chunk=48, taus=TAU):
-    """Leave-one-out error with a free surface over the quantities A[k], B[k]. y [n] or several answers [q, n]. -> [m, len(TAU)] or [m, len(TAU), q]"""
+def surfaces(X, y, A, B, chunk=48, taus=TAU, R=None):
+    """Leave-one-out error with a free surface over the quantities A[k], B[k]. y [n] or several answers [q, n]. -> [m, len(TAU)] or [m, len(TAU), q]
+    ``R`` [121, r]: what the learner expects of an unknown function (prior.py); None: the given guess, all coefficients alike and independent."""
+    def product(a, b):                                                                       # a surface over two quantities: product of the two kernels
+        if R is None:
+            return (a @ a.swapaxes(1, 2)) * (b @ b.swapaxes(1, 2))
+        f = np.einsum("mna,mnb->mnab", a, b).reshape(*a.shape[:2], -1) @ R
+        return f @ f.swapaxes(1, 2)
     if np.ndim(y) == 2:
         n, out = y.shape[1], np.zeros((len(A), len(TAU), len(y)))
         K0 = np.eye(n) + 100.0 + 3.0 * X.T @ X
         for s in range(0, len(A), chunk):
             a, b = phi(A[s:s + chunk]), phi(B[s:s + chunk])
-            Q = (a @ a.swapaxes(1, 2)) * (b @ b.swapaxes(1, 2))
+            Q = product(a, b)
             for k, tau in enumerate(TAU):
                 G = np.linalg.inv(K0 + tau * Q)
                 out[s:s + chunk, k] = (((G @ y.T) / np.maximum(np.diagonal(G, axis1=1, axis2=2), 1e-3)[..., None]) ** 2).mean(1)
@@ -157,7 +163,7 @@ def surfaces(X, y, A, B, chunk=48, taus=TAU):
     K0 = np.eye(n) + 100.0 + 3.0 * X.T @ X
     for s in range(0, len(A), chunk):
         a, b = phi(A[s:s + chunk]), phi(B[s:s + chunk])
-        Q = (a @ a.swapaxes(1, 2)) * (b @ b.swapaxes(1, 2))                                  # a surface over two quantities: product of the two kernels
+        Q = product(a, b)
         for k, tau in enumerate(taus):
             G = np.linalg.inv(K0 + tau * Q)
             out[s:s + chunk, k] = (((G @ y) / np.maximum(np.diagonal(G, axis1=1, axis2=2), 1e-3)) ** 2).mean(1)
@@ -201,12 +207,19 @@ class Grid:
 class Forms:
     """Memory of own operations. ``rows``: the learner's experience (inputs and answers of tasks it met). ``fits[t]``: (operation, first quantity, second quantity) or None."""
 
-    def __init__(self, name="f", least=0.2, better=0.1, pool=True):
+    def __init__(self, name="f", least=0.2, better=0.1, pool=True, guess=None):
         self.name, self.least, self.better, self.pool = name, least, better, pool
+        self.expects(guess)
         self.ops, self.made, self.rows, self.fits, self.cost, self.old = {}, 0, [], [], {"known": 0, "surfaces": 0}, []
         self.support, self.fixed, self.log, self.past = {}, {}, [], []
         if name != "f" and any(k.startswith(name) and k[len(name):].isdigit() for k in V.LEARNED):
             raise ValueError(f"operations named {name}.. exist already: a second learner would overwrite them")
+
+    def expects(self, cov):
+        """``cov`` [121, 121]: covariance of the coefficients of an unknown function in units of the noise (prior.py), None: the given guess"""
+        self.guess, self.R, self.P = cov, None, np.eye(len(CEN) ** 2)
+        if cov is not None:                                                                  # / 3: the middle strength of TAU then is the guess as it was learned
+            self.R, self.P = np.linalg.cholesky(cov / 3 + 1e-9 * np.eye(len(cov))), np.linalg.inv(cov / 3 + 1e-9 * np.eye(len(cov)))
 
     def values(self, X):
         """Quantities: the inputs, and the stored computations of earlier levels at all places. -> (values, trees)"""
@@ -232,10 +245,10 @@ class Forms:
     def free(self, X, y, Q, tags):
         P = pairs(tags, False)
         if len(P) > 64:                                                                      # all pairs with the middle size, then all sizes for the best 32
-            e = surfaces(X, y, Q[P[:, 0]], Q[P[:, 1]], taus=TAU[1:2])
+            e = surfaces(X, y, Q[P[:, 0]], Q[P[:, 1]], taus=TAU[1:2], R=self.R)
             self.cost["surfaces"] += e.size
             P = P[np.argsort(e[:, 0], kind="stable")[:32]]
-        e = surfaces(X, y, Q[P[:, 0]], Q[P[:, 1]])
+        e = surfaces(X, y, Q[P[:, 0]], Q[P[:, 1]], R=self.R)
         self.cost["surfaces"] += e.size
         j, k = np.unravel_index(int(e.argmin()), e.shape)
         return float(e[j, k]), TAU[k], int(P[j, 0]), int(P[j, 1])
@@ -263,7 +276,7 @@ class Forms:
         N, w = [np.linalg.inv(np.eye(len(y)) + 100.0 + 3.0 * X.T @ X) for X, y, *_ in data], [s for *_, s in data]
         Q, q = [f.T @ g @ f for f, g in zip(F, N)], [f.T @ (g @ y) for f, g, (_, y, *_) in zip(F, N, data)]
         for _ in range(1 if one else rounds):
-            W = np.linalg.solve(np.eye(n0 * n0) / tau + sum(v * v * a for v, a in zip(w, Q)), sum(v * b for v, b in zip(w, q)))
+            W = np.linalg.solve(self.P / tau + sum(v * v * a for v, a in zip(w, Q)), sum(v * b for v, b in zip(w, q)))
             w = [float((W @ b) / (W @ a @ W + 1e-3 * np.abs(W @ b) + 1e-9)) for a, b in zip(Q, q)]
         return Grid(W.reshape(n0, n0))
 
@@ -358,7 +371,7 @@ def revise(m, steps=300, lr=0.01, tasks=None, only=None):
         return 0.0, 0.0
     W = {k: torch.tensor(m.fixed[k].W, dtype=torch.float32, requires_grad=True) for k in names}
     cen, X, y = torch.tensor(CEN, dtype=torch.float32), [torch.tensor(x, dtype=torch.float32) for x, _, _ in past], torch.tensor(np.stack([y for _, y, _ in past]), dtype=torch.float32)
-    G = torch.tensor(np.stack([ground(x, z)[0] for x, z, _ in past]), dtype=torch.float32)
+    G, prec = torch.tensor(np.stack([ground(x, z)[0] for x, z, _ in past]), dtype=torch.float32), torch.tensor(m.P, dtype=torch.float32)
     a0, n = (G @ y[..., None])[..., 0], y.shape[1]
     yy = (a0 * y).sum(1)
     f = lambda u: torch.exp(-0.5 * ((u.clamp(-4, 4)[..., None] - cen) / 0.7) ** 2)
@@ -392,7 +405,7 @@ def revise(m, steps=300, lr=0.01, tasks=None, only=None):
         c = torch.stack([value(t, x, i, True) for i, ((_, _, t), x) in enumerate(zip(past, X))])
         q = (torch.bmm(G, c[..., None])[..., 0] * c).sum(1)
         e = yy - (c * a0).sum(1) ** 2 / (1 / RHO + q)
-        return (n / 2 * torch.log(e.clamp(min=1e-3)) + 0.5 * torch.log(1 + RHO * q)).sum() + 0.5 * sum((w ** 2).sum() for w in W.values())
+        return (n / 2 * torch.log(e.clamp(min=1e-3)) + 0.5 * torch.log(1 + RHO * q)).sum() + 0.5 * sum((w ** 2).sum() if m.guess is None else w.reshape(-1) @ prec @ w.reshape(-1) for w in W.values())
     o, out = torch.optim.Adam(W.values(), lr=lr), []
     for s in range(steps):
         for g in o.param_groups:
@@ -466,12 +479,12 @@ def by_surface(w, quantities):
     return np.log(out)
 
 
-def live(tasks, name, days=6, clear=1.0, done=1.5, support=2, build=True, retune=True, watch=None, material=()):
+def live(tasks, name, days=6, clear=1.0, done=1.5, support=2, build=True, retune=True, watch=None, material=(), guess=None):
     """One pool of tasks [(X, y)], nobody sorts them and nobody says which can be solved now. Every day the learner goes through all tasks it cannot explain well yet, with everything it has;
     operations that explain at least ``support`` tasks clearly (drop of the leave-one-out error, log units) when shaped without them become building material; then old operations are revised
     (``retune`` = "fresh": only those of this day, never again later). It stops when a day brings nothing new. ``build`` = False: found operations are kept, but nothing is built on them. ``material``: computations of somebody else, there from the start.
     -> Forms; m.gain = how well every task is explained"""
-    m = Forms(name=name)
+    m = Forms(name=name, guess=guess)
     m.old = list(material)
     m.gain, m.trees = np.zeros(len(tasks)), [None] * len(tasks)
     for day in range(days):

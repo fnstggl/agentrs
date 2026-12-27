@@ -13,6 +13,7 @@ import scouting as SK
 import building as BD
 import crossing as CR
 import depth as DP
+import growing as GR
 import priors as PI
 import choosing as CH
 import climbing as CL
@@ -115,6 +116,9 @@ for core in ("gated", "hrm", "flat", "untied"):
 for name in PI.FAMILIES:
     for seed in (0, 1, 2, *range(1001, 1013)):
         J[f"priors.{name}.{seed}"], J[f"priors.thin.{name}.{seed}"], J[f"priors.network.{name}.{seed}"] = (PI.domain, dict(name=name, seed=seed)), (PI.thin, dict(name=name, seed=seed)), (PI.network, dict(name=name, seed=seed))
+for name in [q for q in PI.FAMILIES if q != "smooth"]:
+    for seed in (0, 1, 2, *range(1001, 1013)):
+        J[f"growing.{name}.{seed}"] = (GR.grow, dict(name=name, seed=seed))
 for part in range(8):
     J[f"scouting.stock.{part}"] = (SK.make, dict(name="b", part=part))
 for kind in ("mlp", "product"):

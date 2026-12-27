@@ -841,7 +841,8 @@ def guesses(runs, s, name, thin):
         raise Contaminated(f"expectations {name} {s}: a record of another experiment")
     if any(a not in x["exam"] for a in GUESS_ARMS[thin]):
         raise Missing(f"expectations {name} {s}: arms are missing")
-    if len({x["guesses"][a] for a in GUESS_ARMS[thin]}) != len(GUESS_ARMS[thin]):            # generations 2 and 3 may honestly agree; these arms may not
+    own = [x["guesses"][a] for a in GUESS_ARMS[thin] if a != "told"]                         # generations 2 and 3 may honestly agree, a perfect reader with ``told``; the others may not
+    if len(set(own)) != len(own):
         raise Contaminated(f"expectations {name} {s}: one learner under two names")
     return x, {a: float(np.mean([numbers(e[n], f"expectations {name} {s} {a} {n}", GUESS_EACH).mean() for n in GUESS_ROWS])) for a, e in x["exam"].items()}
 
