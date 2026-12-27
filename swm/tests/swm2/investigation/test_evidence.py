@@ -112,6 +112,12 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
             deep = {"generation 1": -1.5, "generation 2": -1.7, "generation 3": -1.71, "generation 4": -1.71, "longer": -1.5, "half": -1.6, "stranger": -1.55, "told": -1.72}
             for tag, A, z in (("", arms, (128, 48)), *([("thin_", deep, (512, 16))] if dom != "smooth" else [])):
                 json.dump({"made_by": "v1", "seed": s, "domain": dom, "each": 48, "amount": z[0], "rows": z[1], "exam": {a: e(v) for a, v in A.items()}, "guesses": {a: f"{a}{s}{dom}" for a in A}}, open(d / f"priors_{tag}{dom}_{s}.json", "w"))
+    for s in V.GROW_SEEDS:
+        for dom in V.GUESS_DOMAINS:
+            have = {"given": (2, -0.4), "second": (7, -1.6), "chosen": (5, -1.2), "other": (1, -0.3), "exchanged": (2, -0.4), "true": (9, -2.0)}
+            json.dump({"made_by": "v1", "seed": s, "domain": dom, "rows": 32, "youth": 256, "days": 5, "arms": {a: {
+                "evenings": [{"found": np.array([0.95] * (n + int(r.integers(2))) + [0.3] * 12)[:12].reshape(3, 4).tolist()}], "guess": "given" if a == "given" else f"{a}{s}{dom}",
+                "exam": {c: [round(v + 0.05 * r.normal(), 4) for _ in range(24)] for c in V.GROW_EXAM}} for a, (n, v) in have.items()}}, open(d / f"growing_{dom}_{s}.json", "w"))
     for x in [q.stem for q in d.iterdir() if q.name.startswith(("buy_", "forming_pool_"))]:
         sign(d, x)
     for s in V.JUDGE_SEEDS:
@@ -735,3 +741,39 @@ def test_claims_on_learned_expectations(runs):
     copy = json.loads(text["priors_waves_1001.json"])["exam"]
     assert after(lambda d: d.update(exam=copy), domains=("waves",), seeds=(1002,))[learns] == "Contaminated"
     assert after(lambda d: d["exam"].pop("chosen"), domains=("rings",), seeds=(1001,))[best] == "Missing"
+
+
+@pytest.mark.skipif(bool(os.environ.get("AGENTRS_REAL_RECORDS")), reason="invented records")
+def test_claims_on_discoveries_by_learned_expectations(runs):
+    k = "discovery: "
+    names = [n for n in V.MANIFEST if n.startswith(k)]
+    text = {n: open(runs / n).read() for n in os.listdir(runs) if n.startswith("growing_")}
+
+    def after(f=lambda d: None, seeds=V.GROW_SEEDS, domains=V.GUESS_DOMAINS):
+        for s in seeds:
+            for q in domains:
+                d = json.load(open(runs / f"growing_{q}_{s}.json"))
+                f(d)
+                json.dump(d, open(runs / f"growing_{q}_{s}.json", "w"))
+        out = {}
+        for n in names:
+            try:
+                out[n[len(k):]] = V.MANIFEST[n](str(runs))[0]
+            except (V.Missing, V.Contaminated) as e:
+                out[n[len(k):]] = type(e).__name__
+        for n, t in text.items():
+            open(runs / n, "w").write(t)
+        return out
+    find, solve, own, true, kernel = [n[len(k):] for n in names]
+    assert set(after().values()) == {"SUPPORTED"} and len(names) == 5
+    copy = lambda a, b: lambda d: d["arms"][a].update(evenings=d["arms"][b]["evenings"], exam={c: [v + 1e-3 for v in g] for c, g in d["arms"][b]["exam"].items()})
+    r = after(copy("second", "given"))                                                       # experience changes nothing
+    assert r[find] == r[solve] == "UNSUPPORTED"
+    r = after(copy("exchanged", "second"))                                                   # false experience would do: not knowledge
+    assert r[true] == "UNSUPPORTED" and r[find] == "SUPPORTED"
+    assert after(copy("chosen", "second"))[kernel] == "UNSUPPORTED"
+    r = after(lambda d: d["arms"]["second"]["evenings"].append({"found": [[0.89] * 4] * 3}))  # near misses do not count as found
+    assert r[find] == "UNSUPPORTED"
+    assert after(lambda d: d["arms"]["second"].update(guess=d["arms"]["true"]["guess"]), seeds=(1001,), domains=("rings",))[find] == "Contaminated"
+    assert after(lambda d: d.update(rows=128), seeds=(1001,), domains=("rings",))[find] == "Contaminated"
+    assert after(lambda d: d["arms"].pop("other"), seeds=(1001,), domains=("rings",))[find] == "Missing"

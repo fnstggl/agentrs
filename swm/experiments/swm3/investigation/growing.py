@@ -22,7 +22,7 @@ from swm2.investigation import forms as F
 from swm2.investigation import meta as M
 from swm2.investigation import prior as P
 
-ARMS = ("given", "learned", "second", "other", "exchanged", "chosen", "true", "keep")
+ARMS = ("given", "second", "chosen", "other", "exchanged", "true")                            # also possible: "learned", "keep"
 
 
 def levels(name, seed, k=4, depth=3):

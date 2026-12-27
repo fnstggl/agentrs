@@ -873,6 +873,43 @@ def claim_guess_steps(arms, margin):
     return lambda runs, seeds=GUESS_SEEDS: verdict([min(x[a] - x[b] for a, b in zip(arms, arms[1:])) for x in _expectations(runs, seeds, GUESS_DOMAINS, False)], margin)
 
 
+# ---- learned expectations put to work: discoveries the ancestor cannot make (PREREG_GROW.md). Unit: a seed with four domains, averaged.
+GROW_SEEDS, GROW_ARMS, GROW_EACH = tuple(range(1001, 1007)), ("given", "second", "chosen", "other", "exchanged", "true"), 24
+GROW_EXAM = tuple(f"level {g} {n}" for g in (1, 2, 3) for n in (32, 64))
+
+
+def grown(runs, s, name):
+    """-> {arm: (share of the 12 hidden functions found, mean log loss on new tasks of all levels)}"""
+    x = load(runs, f"growing_{name}_{s}")
+    if (x["seed"], x["domain"], x["rows"], x["youth"], x["days"]) != (s, name, 32, 256, 5):
+        raise Contaminated(f"growing {name} {s}: a record of another experiment")
+    if any(a not in x["arms"] for a in GROW_ARMS):
+        raise Missing(f"growing {name} {s}: arms are missing")
+    A = x["arms"]
+    if len({A[a]["guess"] for a in GROW_ARMS}) != len(GROW_ARMS) or A["given"]["guess"] != "given":
+        raise Contaminated(f"growing {name} {s}: one learner under two names")
+    out = {}
+    for a in GROW_ARMS:
+        f = A[a]["evenings"][-1]["found"]
+        if [len(q) for q in f] != [4, 4, 4]:
+            raise Contaminated(f"growing {name} {s} {a}: twelve hidden functions expected")
+        out[a] = float(np.mean([v > 0.9 for q in f for v in q])), float(np.mean([numbers(A[a]["exam"][c], f"growing {name} {s} {a} {c}", GROW_EACH).mean() for c in GROW_EXAM]))
+    return x, out
+
+
+def claim_grow(kind, rival, margin):
+    """``kind`` found: share of the hidden functions (more is better); solve: loss on new tasks (less is better)"""
+    def f(runs, seeds=GROW_SEEDS):
+        X = [[grown(runs, s, d) for d in GUESS_DOMAINS] for s in seeds]
+        one_version([x for q in X for x, _ in q], "growing")
+        first = [json.dumps(x["arms"]["true"]["exam"], sort_keys=True) for q in X for x, _ in q]
+        if len(set(first)) != len(first):
+            raise Contaminated("one domain under two names")
+        i = 0 if kind == "found" else 1
+        return verdict([float(np.mean([(v["second"][i] - v[rival][i]) * (1 if i == 0 else -1) for _, v in q])) for q in X], margin)
+    return f
+
+
 # ---- real purchases of information (PREREG_BUY.md). Units: training seeds, and sources of problems (a real table, a family of mechanisms) averaged over seeds; a claim needs both.
 # Problems from one table are not independent of each other (R000012/F37).
 BUY_SEEDS, BUY_PARTS, BUY_EACH = (1, 2, 3, 4, 5, 6), ("known", "tables", "mech", "newmech"), 192
@@ -1034,6 +1071,10 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "expectations: a better learner learns more from the same experience": claim_guess(["generation 1", "longer"], "generation 2", 0.05, thin=True),
             "expectations: and once more": claim_guess(["generation 2"], "generation 3", 0.05, thin=True),
             "expectations: a second reading is worth more than twice the experience": claim_guess(["generation 1"], "half", 0.0, thin=True),
+            "discovery: experience without any returning function lets it find what its ancestor cannot": claim_grow("found", "given", 0.15),
+            "discovery: and solve new tasks its ancestor cannot": claim_grow("solve", "given", 0.3),
+            "discovery: experience in another domain does not": claim_grow("found", "other", 0.15), "discovery: experience with false answers does not": claim_grow("found", "exchanged", 0.15),
+            "discovery: it finds more than with the best usual kernel": claim_grow("found", "chosen", 0.05),
             "expectations: the reader must know the domain": claim_guess(["stranger"], "generation 2", 0.05, thin=True),
             "buying information: later returns teach it to try first": claim_buy("myopic"), "buying information: the outcomes must be true": claim_buy("shuffled"),
             "buying information: beats plans without trials": claim_buy("blind"), "buying information: as good as the best fixed plan with trials": claim_buy("equal"),
