@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-27T07:07:56Z",
+ "updated_utc": "2026-12-27T07:33:03Z",
  "phase": "A40 worker started by the owner's goal message: state restored bit-identical, batched nested engine being built; division of work in coordination/WORK_SPLIT.md",
- "last_review_id": "R000005",
- "last_review_blob": "8a4f53cfb6831728fc793ec69e0d3f97d26a7b63",
+ "last_review_id": "R000006",
+ "last_review_blob": "264ea4f7d4b00e38b234f2fb01a52348c55b23ef",
  "evaluated_code_sha": "7f388db98cdb8b00de1218b3ca1c612931cd8cfb",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -286,6 +286,33 @@
      "reason": "One function gives every arm T+16 steps in practice and when judged; a test counts calls for T=16/24/32 and 0, 1, 2 trials. Affected arms were stopped and are developmental; the next test uses fresh seeds and targets. Cost-to-quality table still missing. Awaiting independent check."
     }
    ]
+  },
+  {
+   "review_id": "R000006",
+   "item": "F17",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted. The old recursion records will not be used: lineages run on the batched engine, whose records keep every problem of every identified recipient and the decoded, applied coefficients of every edit. The verifier rebuilds worth from those rows only, never from aggregates, and needs a changed applied update for editor credit. Not yet run.",
+   "evidence_path": "swm/src/swm2/fleet/recurse.py",
+   "evidence_sha": "38919752a0c5",
+   "earlier": []
+  },
+  {
+   "review_id": "R000006",
+   "item": "F18",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted. The inventor belongs to the CPU worker (coordination/WORK_SPLIT.md); its repairs of the verifier and of the summary are expected there. The mean of the two registered families, .749, replaces .86 for seed 0.",
+   "evidence_path": "coordination/WORK_SPLIT.md",
+   "evidence_sha": "6f2e480bc488",
+   "earlier": []
+  },
+  {
+   "review_id": "R000006",
+   "item": "F19",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted, and the same loss of the marker existed in the new pools. Pools now store the number of different judging rows that do not occur among the learning rows; problems with fewer than 32 of 128 do not judge (near 154 of 12288, develop 166, unseen 434 of 24576). Fixtures: all copies count 0, one new row repeated counts 1. Origins are stored per problem for clustering. exam.py of the CPU path is unchanged so far.",
+   "evidence_path": "swm/tests/swm2/fleet/test_engine.py",
+   "evidence_sha": "1c281300b126",
+   "earlier": []
   }
  ],
  "compute": {

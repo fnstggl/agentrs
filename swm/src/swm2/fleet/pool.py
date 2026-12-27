@@ -58,22 +58,37 @@ def build(kind, procs=6, chunk=512):
     names = sorted(set(tags))
     d["origin"], d["names"] = torch.tensor([names.index(t) for t in tags]), names
     d["digest"] = hashlib.sha256(b"".join(d[k].numpy().tobytes() for k in ("X", "y", "Xq", "yq", "n", "k"))).hexdigest()[:16]
+    d["novel"] = torch.as_tensor(novelty(d))
     os.makedirs(DIR, exist_ok=True)
     torch.save(d, os.path.join(DIR, kind + ".pt.tmp"))
     os.replace(os.path.join(DIR, kind + ".pt.tmp"), os.path.join(DIR, kind + ".pt"))
     return d
 
 
+def novelty(d):
+    """Per problem: how many DIFFERENT judging rows (inputs and answer) do not occur among its learning rows. Known to the evaluator only (R000006/F19)."""
+    out = np.zeros(len(d["n"]), np.int64)
+    X, y, Xq, yq, n = (d[k].numpy() for k in ("X", "y", "Xq", "yq", "n"))
+    for i in range(len(out)):
+        row = lambda A, b: {r.tobytes() for r in np.column_stack([A, b.astype(np.float32)]) + 0.0}
+        out[i] = len(row(Xq[i], yq[i]) - row(X[i, :n[i]], y[i, :n[i]]))
+    return out
+
+
+LEAST = 32                                                                                   # problems with fewer novel judging rows are not used for judging; their number is reported
+
+
 class Pool:
     def __init__(self, kind, device="cuda", dtype=torch.float32):
         d = torch.load(os.path.join(DIR, kind + ".pt"), map_location="cpu", weights_only=True)
         self.kind, self.names, self.digest, self.size = kind, d["names"], d["digest"], len(d["n"])
-        self.cpu_n = d["n"].numpy()
+        self.cpu_n, self.origin, self.novel = d["n"].numpy(), d["origin"].numpy(), d["novel"].numpy()
+        self.judging = kind != "practice"
         self.t = {k: v.to(device, dtype if v.is_floating_point() else None) for k, v in d.items() if torch.is_tensor(v)}
 
     def index(self, *key, shape, least=0, most=10 ** 9):
         """Problems for one named stream; ``least``/``most`` restrict the number of learning rows."""
-        ok = np.flatnonzero((self.cpu_n >= least) & (self.cpu_n <= most))
+        ok = np.flatnonzero((self.cpu_n >= least) & (self.cpu_n <= most) & (not self.judging or self.novel >= LEAST))
         return ok[S.rng("pool index", self.kind, *key).integers(len(ok), size=shape)]
 
 

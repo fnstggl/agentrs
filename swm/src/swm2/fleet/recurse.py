@@ -110,17 +110,19 @@ def course(who, tr, T, state=None, stop=None, after=None):
 
 
 @torch.no_grad()
-def evaluate(who, pool, streams, family, sets=4, B=64, J=0, keep=0.25, name="evaluator", seen=None):
-    """Independent loss relative to the start [R, sets] on fixed problems named by (name, stream, set); everybody gets T + 16 steps in all."""
-    out, fast = [], F.FAST["on"]
+def evaluate(who, pool, streams, family, sets=4, B=64, J=0, keep=0.25, name="evaluator", seen=None, raw=False):
+    """Independent loss relative to the start [R, sets] on fixed problems named by (name, stream, set); everybody gets T + 16 steps in all.
+    ``raw``: every single problem [R, sets, B] and which problem it was, so that a verifier can rebuild and cluster everything."""
+    out, ids, fast = [], [], F.FAST["on"]
     F.FAST["on"] = False                                                                     # judged on the reference path, in whatever batch size
     try:
         for i in range(sets):
             t = F.Targets(pool, [(name, s, i) for s in streams], (name, i), B, family, keep)
-            out.append(F.research(who, t, J, graph=False, seen=seen).reshape(len(streams), -1).mean(1))
+            out.append(F.research(who, t, J, graph=False, seen=seen).reshape(len(streams), -1))
+            ids.append(t.ix.reshape(len(streams), -1))
     finally:
         F.FAST["on"] = fast
-    return torch.stack(out, 1)
+    return (torch.stack(out, 1), torch.stack(ids, 1)) if raw else torch.stack(out, 1).mean(2)
 
 
 class Clock:

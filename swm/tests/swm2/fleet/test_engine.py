@@ -186,3 +186,17 @@ def test_a_long_edit_can_stop_and_continue_exactly(dev, tmp_path):
     assert torch.equal(full["P"], ref) and torch.equal(full["P"], rest["P"]) and torch.equal(torch.cat(full["loss"], 1), torch.cat(rest["loss"], 1))
     lost = {k: (torch.zeros_like(x) if k in ("m", "v") else x) for k, x in half.items()}       # forgetting the moments must show
     assert not torch.equal(full["P"], RC.course(who, mk(), 16, state=lost)["P"])
+
+
+def test_repeated_judging_rows_count_as_nothing_new():
+    X, y = torch.randn(3, 4, 2), torch.tensor([[0, 1, 0, 1]] * 3)
+    Xq, yq = X[:, [0, 1, 0, 1]].clone(), y[:, [0, 1, 0, 1]].clone()                            # all copies
+    Xq[1, 2:] = 7.0                                                                          # one new row, twice
+    yq[1, 2:] = 1
+    Xq[2] = torch.arange(8.0).reshape(4, 2) + 50
+    assert PO.novelty(dict(X=X, y=y, Xq=Xq, yq=yq, n=torch.tensor([4, 4, 4]))).tolist() == [0, 1, 4]
+
+
+def test_only_problems_with_enough_new_rows_judge():
+    p = world("cpu")
+    assert (p.novel[p.index("x", shape=4096)] >= PO.LEAST).all() and (p.novel < PO.LEAST).any()
