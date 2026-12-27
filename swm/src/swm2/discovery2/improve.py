@@ -437,10 +437,12 @@ def load(tag):
     return Improver(st["roles"], st["table"]), st["archive"]
 
 
-def generation(tag, parent, seed=0, outer=40, inner=40, lives=2, budget=100, practice=None, **how):
+def generation(tag, parent, seed=0, outer=40, inner=40, lives=2, budget=100, practice=None, without=None, **how):
     """One step of the loop: ordinary practice (table and archive), then work on its own six programs. outer=0: practice only (a trained improver whose structure stays fixed).
-    practice="damaged": ``lives`` damaged learners instead of the four healthy ones, and what changes are worth is learned as well (``repair``)."""
+    practice="damaged": ``lives`` damaged learners instead of the four healthy ones, and what changes are worth is learned as well (``repair``). without: this program of the beginning is replaced by a constant."""
     imp, arch = load(parent)
+    if without:                                                                              # a start whose programs ignore something they are given
+        imp.roles[without] = K(0.0)
     if practice == "damaged":
         from . import repair
         imp, info = repair.practise(imp, lives, inner, (tag, seed), **how)

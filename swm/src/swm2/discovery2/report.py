@@ -342,11 +342,12 @@ def fig_improvers():
     m = lambda g, s=None: np.mean([v for k, v in D.items() if k[0] == g and (s is None or k[1] == s)])
     S = sorted({k[1] for k in D})
     fig, (ax,) = axes(h=4.2)
-    G = ("I0", "self1", "self2", "self3")
+    G = ("I0", "raw_self1", "raw_self2", "raw_self3")
     for i, s in enumerate(S):
         y = [m(g, s) for g in G]
         ax.plot(range(4), y, color=COL[i], lw=2, label=f"line {int(s) + 1}, works on itself too"), ax.plot(range(4), y, "o", ms=8, color=COL[i], mec="white", mew=2)
-    ax.plot([0, 1, 3], [m("I0"), m("prac1"), m("prac3")], color=MUTED, lw=2, ls=(0, (4, 3)), label="practice only, all lines")
+    ax.plot([0, 1, 3], [m("I0"), m("raw_prac1"), m("raw_prac3")], color=MUTED, lw=2, ls=(0, (4, 3)), label="practice only, all lines")
+    ax.plot([0, 1, 3], [m("I0"), m("prac1"), m("prac3")], color=INK, lw=2, ls=(0, (1, 2)), label="practice only, best programs of a person")
     ax.set_xticks(range(4), ["start", "generation 1", "generation 2", "generation 3"]), ax.set_ylabel("repaired (log error, higher is better)")
     fig.legend(loc="lower center", ncol=4, fontsize=9)
     fig.subplots_adjust(left=0.1, right=0.97, top=0.84, bottom=0.2)

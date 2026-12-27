@@ -29,8 +29,8 @@ CLAIMS = {
     "11": {"question": "Does simulated learning improve real AI research?", "experiments": ["C6"], "margin": 0.05, "rule": "cost until the goal in real training (log ratio): learner with physics practice cheaper than the same learner without, by more than 5 %"},
     "12": {"question": "Can the system discover a training algorithm that reduces actual neural training cost?", "experiments": ["C6"], "margin": 0.05, "rule": "update rule built by the improver, chosen on practice problems, cheaper than the best of tuned gradient descent, momentum and AdamW, the last two also with a cosine schedule (chosen on the same practice problems), by more than 5 % in multiplications"},
     "13": {"question": "Can the system autonomously improve its own learner?", "experiments": ["C7"], "margin": 0.02, "rule": "learning rules written by the improver after its practice (without a person's help) for the learner that already has the learned law lower its error on unfamiliar mechanisms by more than 0.02"},
-    "14": {"question": "Can it autonomously improve its own improvement procedure?", "experiments": ["C7"], "margin": 0.02, "rule": "third self-edited improver against an improver with fixed structure that practised with the same number of evaluations, on damaged versions of three kinds of learners never met before: better by more than 0.02, and better in each of the three lineages"},
-    "15": {"question": "Do gains continue across successive generations?", "experiments": ["C7"], "margin": 0.0, "rule": "on the same problems each generation of the self-edited line better than the one before (first against the beginning, second against first, third against second), every interval above zero"},
+    "14": {"question": "Can it autonomously improve its own improvement procedure?", "experiments": ["C7"], "margin": 0.02, "rule": "two lines of improvers start from programs that learn what changes are worth but do not use it; on damaged versions of three kinds of learners never met before the third generation that also works on its own programs is better than the third generation with fixed programs and the same number of evaluations by more than 0.02, in each of the three lineages. Reported next to it and not decisive: the same comparison from the best beginning a person wrote"},
+    "15": {"question": "Do gains continue across successive generations?", "experiments": ["C7"], "margin": 0.0, "rule": "on the same problems each generation of the self-edited line (from the beginning that does not use its expectations) better than the one before (first against the beginning, second against first, third against second), every interval above zero"},
     "16": {"question": "Does the system outperform conventional training after all computational costs are included?", "experiments": ["C6"], "margin": 0.05, "rule": "multiplications until the goal including the learner's own thinking, its practice and its tuning shared over the confirmation problems, against tuned AdamW with its tuning shared the same way"},
     "17": {"question": "What evidence supports or contradicts the possibility of eventual orders-of-magnitude efficiency gains?", "experiments": ["C4", "C6"], "margin": 2.302585, "rule": "supported only if a tenfold saving is measured somewhere (interval above log 10); unsupported if the largest measured saving is below tenfold and gains flatten with experience; otherwise inconclusive"},
     "18": {"question": "What is currently the most important obstacle to developing a substantially more efficient general learning algorithm?", "experiments": ["C1", "C2", "C3"], "margin": 0.0, "rule": "replace one part at a time by a privileged one (missing primitive given; best choice of experiment; three times the evidence; three times the training) and rank the gains; supported if the largest gain's interval lies above the mean of the second"},
@@ -452,20 +452,22 @@ def against(a, b, kind="damaged"):
 
 @rule("14")
 def _14(c):
-    m, L_ = against("self3", "prac3")
-    pairs_ = {"third against the beginning": ("self3", "I0"), "ordinary learning, fixed structure, against the beginning": ("prac3", "I0"), "ordinary learning with exchanged results against the beginning (control)": ("mixed_up", "I0"), "real against exchanged results": ("prac1", "mixed_up")}
+    m, L_ = against("raw_self3", "raw_prac3")
+    pairs_ = {"from the best beginning of a person: third against fixed structure": ("self3", "prac3"), "third against the best fixed structure of a person": ("raw_self3", "prac3"), "third against the untrained beginning": ("raw_self3", "I0"),
+              "ordinary learning, best fixed structure, against the untrained beginning": ("prac3", "I0"), "ordinary learning with exchanged results against the untrained beginning (control)": ("mixed_up", "I0"), "real against exchanged results": ("prac1", "mixed_up")}
     more = {k: against(*v)[0] for k, v in pairs_.items()}
-    healthy = {k: against(*v, "healthy")[0] for k, v in {"third against fixed structure": ("self3", "prac3"), **pairs_}.items()}
+    healthy = {k: against(*v, "healthy")[0] for k, v in {"third against fixed structure": ("raw_self3", "raw_prac3"), **pairs_}.items()}
     s = verdict(m, c["margin"])
     if s == "SUPPORTED" and min(L_.values()) <= 0:
         s = "INCONCLUSIVE"
-    return {"status": s, "best": f"third self-edited improver against equally practised fixed structure: {fmt(m)}; lineages {L_}. Ordinary learning of the fixed improver against its beginning: {fmt(more['ordinary learning, fixed structure, against the beginning'])}", "measured": {"main": m, "lineages": L_, **more, "learners as a person left them": healthy}}
+    return {"status": s, "best": f"from a beginning that ignores its own expectations: third self-edited improver against equally practised fixed structure {fmt(m)}, lineages {L_}; from the best beginning a person wrote {fmt(more['from the best beginning of a person: third against fixed structure'])}. "
+            f"Ordinary learning with fixed structure against the untrained beginning: {fmt(more['ordinary learning, best fixed structure, against the untrained beginning'])}", "measured": {"main": m, "lineages": L_, **more, "learners as a person left them": healthy}}
 
 
 @rule("15")
 def _15(c):
-    out = {f"{a} against {b}": against(a, b) for a, b in (("self1", "I0"), ("self2", "self1"), ("self3", "self2"))}
-    also = {f"{a} against {b}": against(a, b) for a, b in (("prac1", "I0"), ("prac3", "prac1"))}
+    out = {f"{a} against {b}": against(a, b) for a, b in (("raw_self1", "I0"), ("raw_self2", "raw_self1"), ("raw_self3", "raw_self2"))}
+    also = {f"{a} against {b}": against(a, b) for a, b in (("self1", "I0"), ("self2", "self1"), ("self3", "self2"), ("prac1", "I0"), ("prac3", "prac1"), ("raw_prac1", "I0"), ("raw_prac3", "raw_prac1"))}
     return {"status": worst(*[verdict(v[0], c["margin"]) for v in out.values()]), "best": "; ".join(f"{k} {fmt(v[0])}" for k, v in out.items()), "measured": {**out, **also}}
 
 

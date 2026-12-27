@@ -140,7 +140,8 @@ def plan(start, dry=False):
     # ---- C7
     g = ("g_train.pkl", "g_fresh.pkl", "g_dev.pkl")
     from .targets import CONFIRM
-    arms = ("prac1", "prac3", "self1", "self2", "self3", "mixed_up")                          # practice only | practice and work on its own programs | experience with exchanged results (control)
+    # practice only | practice and work on its own programs | the same two from a beginning that ignores its own expectations | experience with exchanged results (control)
+    arms = ("prac1", "prac3", "self1", "self2", "self3", "raw_prac1", "raw_prac3", "raw_self1", "raw_self2", "raw_self3", "mixed_up")
     for t, n in (("echo", 2), ("tracer", 2)) if dry else ((CONFIRM[0], 14), (CONFIRM[1], 14), (CONFIRM[2], 8)):
         for s in S3:
             for kind in ("damaged", "healthy"):                                              # the same learners with something to repair, and as a person left them

@@ -628,11 +628,14 @@ def e9c(add):
         for k in (1, 2, 3):
             make(f"prac{k}", "I0" if k == 1 else f"E9.prac{k - 1}.s{s}", 6 + k, s, outer=0, lives=360)
             make(f"self{k}", "I0" if k == 1 else f"E9.self{k - 1}.s{s}", 6 + k, s, outer=30, lives=60)
+        for k in (1, 2, 3):                                                                  # the same two lines from a beginning that learns what changes are worth but does not use it: can the improver find that out about itself?
+            for line, kw in (("raw_prac", dict(outer=0, lives=360)), ("raw_self", dict(outer=30, lives=60))):
+                make(f"{line}{k}", "I0" if k == 1 else f"E9.{line}{k - 1}.s{s}", 6 + k, s, **kw, **(dict(without="screen") if k == 1 else {}))
         make("n15", "I0", 7, s, outer=0, lives=15)
         make("n60", "I0", 7, s, outer=0, lives=60)
         make("mix", "I0", 8, s, outer=0, lives=360, mix=True)
         make("mixed_up", "I0", 7, s, outer=0, lives=360, shuffle=True)
-        for name, arms in (("learn", ("n15", "n60", "prac1", "mix", "mixed_up")), ("lines", ("prac1", "prac2", "prac3", "self1", "self2", "self3"))):
+        for name, arms in (("learn", ("n15", "n60", "prac1", "mix", "mixed_up")), ("lines", ("prac1", "prac2", "prac3", "self1", "self2", "self3")), ("raw", ("raw_prac1", "raw_prac3", "raw_self1", "raw_self2", "raw_self3"))):
             for b, n in (("fast", 14), ("ridge", 14), ("tracer", 14), ("echo", 14), ("training", 8), ("training_res", 8)):
                 add(f"E9.exam.{name}.{b}.s{s}", "repair.exam", m, dict(improvers={"I0": "I0"} | {a: f"E9.{a}.s{s}" for a in arms}, bases=(b,), problems=n, first=500000 + 1000 * s), needs=TPACK + tuple(f"E9.make.{a}.s{s}" for a in arms), reads=g + tuple(f"I_E9.{a}.s{s}.pkl" for a in arms), category="search", experiment="E9", prio=9, mem=1, split="dev")
             for b in ("echo", "training_res"):                                                # healthy learners never practised on: is there anything left to win, and is it found?

@@ -393,7 +393,7 @@ def adequacy():
     return out
 
 
-ALL = {"E1": e1, "E1 revision": revision, "E1 growth": growth, "E2": e2, "E3": e3, "E4": e4, "E5": e5, "E6": e6, "E7": e7, "E8": e8, "E9": e9, "E9 learning": repaired, "E9 lines": lambda: repaired("lines"), "E10": e10, "limits": limits, "sequence": sequence, "doubt": doubt, "terrain": terrain, "adequacy": adequacy}
+ALL = {"E1": e1, "E1 revision": revision, "E1 growth": growth, "E2": e2, "E3": e3, "E4": e4, "E5": e5, "E6": e6, "E7": e7, "E8": e8, "E9": e9, "E9 learning": repaired, "E9 lines": lambda: repaired("lines"), "E9 raw lines": lambda: repaired("raw"), "E10": e10, "limits": limits, "sequence": sequence, "doubt": doubt, "terrain": terrain, "adequacy": adequacy}
 
 
 def write(name="development", which=None):

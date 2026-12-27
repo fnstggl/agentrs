@@ -126,8 +126,9 @@ def test_improvers(monkeypatch, up, want14, want15):
                 for s in "012":
                     out["I0", s, t, q] = 0.0
                     for g in range(3):
-                        out[f"self{g + 1}", s, t, q] = up[g] + float(R.normal(0, 0.02))
-                    for a in ("prac1", "prac3", "mixed_up"):
+                        for a in ("self", "raw_self"):
+                            out[f"{a}{g + 1}", s, t, q] = up[g] + float(R.normal(0, 0.02))
+                    for a in ("prac1", "prac3", "raw_prac1", "raw_prac3", "mixed_up"):
                         out[a, s, t, q] = 0.1 + float(R.normal(0, 0.02))
         return out
     monkeypatch.setattr(C, "raw_trials", raw)
