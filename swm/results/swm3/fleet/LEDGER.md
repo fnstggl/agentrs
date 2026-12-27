@@ -458,3 +458,13 @@ So the majority claim holds without the memory, for the fit that changes with st
 - **Predictions:** needs the movement (0.5): wrong. Movement alone does not help (0.7): right. Gradient helps alone (0.5): +0.0015 with a chosen state, harm without. Decay helps alone (0.4): right.
 - **What this says about the researchers.** 31 of 31 working researchers had put weight/rms(weights) with a positive sign into their functions (G23), without being told of decay. Practice found a term that people had left out of the given form. Its worth for a fixed rule is about 0.007 at home; the written functions stay 0.011 to 0.016 ahead of the best fixed rule with it.
 
+## G28. Is a researcher of width 48 large enough for writing update functions? (written 21:22 UTC, before the runs)
+
+**Why.** All researchers of the last rounds have width 48 (24,239 numbers when they write functions). The only study of size (G1) is from the first hours: 12 numbers, constant step size, widths 48, 192, 512, all unstable. Writing 47 numbers per tensor could need more.
+
+**Test.** `learn.py WIDTH wide 256 ... write`, widths 12, 24, 48, 96, 192, 384, the present recipe, two practice step sizes (0.003, 0.01), seeds 0-15, all with sight; the same start seeds and practice problems. For every width the better step size is chosen on `near`; compared on `develop` in pairs of seeds. Separately: 1,024 practice steps instead of 256 at width 48 (`rcaplong`).
+
+**Rules.** Width 48 is ADEQUATE if no larger width is better by 0.005 or more with an interval above 0, and none of the upper bounds exceeds 0.01; TOO SMALL if one is; else OPEN. The same for four times the practice. Failed seeds count.
+
+**Prediction.** Adequate in width (0.7); width 12 worse by more than 0.005 (0.6); four times the practice better by at least 0.005 (0.5).
+
