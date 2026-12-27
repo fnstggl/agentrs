@@ -28,7 +28,7 @@ def put(jobs, first=False, drop=(), path=QUEUE):
     with open(path, "a+") as f:
         fcntl.flock(f, fcntl.LOCK_EX)
         f.seek(0)
-        L = [x.strip() for x in f if x.strip() and x.strip() not in drop]
+        L = [x.strip() for x in f if x.strip() and x.strip() not in (*drop, *jobs)]        # a job that waits already is moved, not doubled
         L = [*jobs, *L] if first else [*L, *jobs]
         f.seek(0)
         f.truncate()

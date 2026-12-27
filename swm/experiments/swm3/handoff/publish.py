@@ -1,0 +1,50 @@
+"""Writes results/swm3/investigation/public/: what an outsider needs to recompute the decided claims without the raw records (which stay out of git).
+
+  claims.json        every claim with its result and the value of every unit (world or seed), and which records it rests on
+  <family>.jsonl     one line per registered record: digest of the raw file, commit, source digest, and the record itself with long lists of numbers replaced by n, mean and sd"""
+import hashlib
+import json
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "..", "..", "src")))
+from swm2.investigation import evidence as V  # noqa: E402
+
+OUT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "results", "swm3", "investigation", "public"))
+FAMILY = {"inventor": [f"inventor_{a}_{s}" for a in ("full", "random", "screen", "nofailure", "targetonly", "shuffled") for s in V.INV_SEEDS],
+          "credit": [f"twins_{a}_{s}" for a in ("full7", "myopic7", "noclue7", "shuffled7", "noclue") for s in V.CREDIT_SEEDS], "judge": [f"building_second_{a}_{s}" for a in ("all", "wrong", "summary", "rows") for s in V.JUDGE_SEEDS] + [f"building_strong_{1000 + s}" for s in V.JUDGE_SEEDS],
+          "memory": [f"remembering_{s}" for s in V.MEM_SEEDS], "ladder": [f"climbing_{s}" for s in V.LADDER_SEEDS], "doubt": [f"doubting_{s}" for s in V.LADDER_SEEDS], "procedure": [f"procedures_{s}" for s in V.LADDER_SEEDS]}
+
+
+def compact(x):
+    if isinstance(x, dict):
+        return {str(k): compact(v) for k, v in x.items()}
+    if isinstance(x, list):
+        if len(x) >= 8 and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in x):
+            m = sum(x) / len(x)
+            return {"n": len(x), "mean": round(m, 5), "sd": round(math.sqrt(sum((v - m) ** 2 for v in x) / max(1, len(x) - 1)), 5)}
+        if len(x) >= 8 and all(isinstance(v, str) for v in x):
+            return {"n": len(x), "sha": hashlib.sha256("\n".join(x).encode()).hexdigest()[:12]}
+        return [compact(v) for v in x]
+    return round(x, 5) if isinstance(x, float) else x
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    json.dump({k: {"execution": v["execution"], "result": v["result"], "numbers": v.get("numbers"), "why": v.get("why")} for k, v in V.status().items()}, open(os.path.join(OUT, "claims.json"), "w"), indent=0)
+    for f, names in FAMILY.items():
+        have = [n for n in names if os.path.exists(os.path.join(V.RUNS, n + ".json"))]
+        if len(have) < len(names):                                                           # a family is published when it is complete, never in part
+            print(f, len(have), "of", len(names))
+            continue
+        with open(os.path.join(OUT, f + ".jsonl"), "w") as g:
+            for n in have:
+                raw = open(os.path.join(V.RUNS, n + ".json"), "rb").read()
+                g.write(json.dumps({"record": n, "sha256": hashlib.sha256(raw).hexdigest(), **compact(json.loads(raw))}, separators=(",", ":")) + "\n")
+        print(f, "published", os.path.getsize(os.path.join(OUT, f + ".jsonl")) // 1024, "kB")
+
+
+if __name__ == "__main__":
+    main()
