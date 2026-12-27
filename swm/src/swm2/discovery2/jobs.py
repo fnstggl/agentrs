@@ -325,7 +325,7 @@ def define(add):
 
 def a0(add):
     old = ("review", "d1.neural", "d1.planner", "d1.grow", "d1.compare", "d1.confirm", "d1.records", "d1.rsi", "d1.engine_train")
-    for f in ("advantage", "revision", "improvement_per_run", "prefixes", "planner", "growth", "comparison", "eligibility", "text_overlap", "cost_of_batch", "rsi_seeds", "optimizer"):
+    for f in ("advantage", "revision", "improvement_per_run", "prefixes", "planner", "growth", "comparison", "eligibility", "text_overlap", "cost_of_batch", "rsi_seeds", "optimizer", "no_ops"):
         add(f"A0.{f}", f"review.{f}", old + (("ml",) if f == "text_overlap" else ()), {}, needs=tuple(f"E1.build.{s}" for s in ("train16", "known", "combos", "laws", "simulators", "crucible")) if f == "eligibility" else (), experiment="A0", prio=1, mem=2, split="diagnostic")
     for c in range(3):
         add(f"A0.eligibility_again.{c}", "review.eligibility_again", old + ("fix", "d1.worlds"), dict(n=200, first=200 * c), experiment="A0", prio=2, mem=2, split="diagnostic")

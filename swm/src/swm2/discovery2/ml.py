@@ -104,7 +104,9 @@ class Task:
             tr, va, te = np.arange(0, a - 5), np.arange(a, b - 5), np.arange(b, n)
             tr = r.permutation(tr)[:3000]
             known = {X[i].tobytes() for i in tr}                                             # licences repeat themselves: a window that also stands in the training part is no test
-            va, te = (np.array([i for i in q if X[i].tobytes() not in known]) for q in (va, te))
+            va = np.array([i for i in va if X[i].tobytes() not in known])
+            known |= {X[i].tobytes() for i in va}                                            # and nothing used for selection may come back in the final test
+            te = np.array([i for i in te if X[i].tobytes() not in known])
         else:
             p = r.permutation(len(X))[:3000]
             n = len(p)

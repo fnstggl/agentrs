@@ -231,3 +231,29 @@ def optimizer():
     s = inspect.getsource(rsi._train) + inspect.getsource(rsi.N.train)
     return {"trainer builds a new optimizer on every call": "torch.optim.AdamW(" in s and "state_dict" not in inspect.getsource(rsi._train), "warmup restarts": "warmup=20" in s, "difference one piece / two pieces with carried state": float((run((10, 10), True) - a).abs().max()),
             "difference one piece / two pieces with new optimizer": float((run((10, 10), False) - a).abs().max())}
+
+
+def no_ops():
+    """§53 A, C, E in the recorded lineages: edits whose program is the parent's own, the gain they were credited with, whether one was chosen, and edits of one round that lead to the same program."""
+    import json
+    L = json.load(open(os.path.join(OLD, "tables/lineage.json")))
+    n = {"edits measured": 0, "no-ops": 0, "no-ops with positive gain": 0, "no-ops chosen": 0, "no-ops accepted as progress": 0, "same program measured again in the round": 0}
+    G, names = [], {}
+    for l in L:
+        for q in l["rounds"]:
+            C = q["learner"]["children"]
+            p0, seen = C[0]["program"], []
+            for i, c in enumerate(C[1:], 1):
+                n["edits measured"] += 1
+                if c["program"] == p0:
+                    n["no-ops"] += 1
+                    n["no-ops with positive gain"] += c.get("gain", 0) > 0
+                    n["no-ops chosen"] += q["learner"].get("chosen") == i
+                    n["no-ops accepted as progress"] += bool(q["learner"].get("chosen") == i and q["learner"].get("accepted"))
+                    G.append(round(c.get("gain", 0), 4))
+                    for e in c["edit"]:
+                        names[e] = names.get(e, 0) + 1
+                elif c["program"] in seen:
+                    n["same program measured again in the round"] += 1
+                seen.append(c["program"])
+    return {"lineages": len(L), **n, "gains credited to no-ops": G, "which": names}
