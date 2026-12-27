@@ -3,16 +3,16 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-20261227-a",
- "updated_utc": "2026-12-27T05:26:59Z",
- "phase": "first vertical: lab, exact meta-gradient, generated specialists; learning-rate screen running",
- "last_review_id": "R000002",
- "last_review_blob": "77c4051eeee580cc41d44e9918e0645e010a1c00",
- "evaluated_code_sha": "147b27b5703c284280daa074c1708528c1da1536",
+ "updated_utc": "2026-12-27T05:39:12Z",
+ "phase": "main arms on the corrected episode pipeline; learned delayed credit (twins)",
+ "last_review_id": "R000004",
+ "last_review_blob": "9f699d44d26779c4158730a184de5eb9b8adf01c",
+ "evaluated_code_sha": "f3c5357c4b86c9f6d1d43ac83c530a26b0f547e3",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
-  "swm/tests/swm2/investigation/test_lab.py",
-  "swm/tests/swm2/investigation/test_gradients.py",
+  "swm/tests/swm2/investigation/test_episodes.py",
   "swm/tests/swm2/investigation/test_supervision.py",
+  "swm/experiments/swm3/investigation/twins.py",
   "swm/results/swm3/investigation/FAILURE_LEDGER.md"
  ],
  "acknowledged": [
@@ -47,28 +47,43 @@
    "review_id": "R000001",
    "item": "F4",
    "state": "ADDRESSED",
-   "reason": "Raw rows, files and image tiles are split before scaling, class cuts and windows. Flipped private answers leave training states and observations bitwise equal. A changed scorer is refused. Overlapping windows are rejected. Proposed fix, waiting for an independent check.",
-   "evidence_path": "swm/tests/swm2/investigation/test_lab.py",
-   "evidence_sha": "b780b6094141",
-   "earlier": []
+   "reason": "The dispute was right: the table bank fitted imputation, clipping and vocabularies on all rows and judging labels decided acceptance. Rewritten: raw rows are split first, everything else is a function of the learning rows, judging rows come from other blocks by their own stream. Awaiting independent check.",
+   "evidence_path": "swm/tests/swm2/investigation/test_episodes.py",
+   "evidence_sha": "dcc5b7cc6cfe",
+   "earlier": [
+    {
+     "state": "ADDRESSED",
+     "reason": "Raw rows, files and image tiles are split before scaling, class cuts and windows. Flipped private answers leave training states and observations bitwise equal. A changed scorer is refused. Overlapping windows are rejected. Proposed fix, waiting for an independent check."
+    }
+   ]
   },
   {
    "review_id": "R000002",
    "item": "F5",
    "state": "ADDRESSED",
-   "reason": "Scalar witness, central differences in 64 bits through 1 and 5 generated updates, gradient of the independent loss in every part of the parent without another loss. The test found a detached term in our own rule, since repaired and kept as a mutant.",
-   "evidence_path": "swm/tests/swm2/investigation/test_gradients.py",
-   "evidence_sha": "572c4dd6fae8",
-   "earlier": []
+   "reason": "Added: for gated, hrm and flat cores the starting weights and beliefs are held fixed and only the generated rule carries the gradient over three updates; autodiff matches a central difference along the gradient in 64 bits, a step along it lowers the loss, and a detached rule leaves nothing. Awaiting independent check.",
+   "evidence_path": "swm/tests/swm2/investigation/test_episodes.py",
+   "evidence_sha": "dcc5b7cc6cfe",
+   "earlier": [
+    {
+     "state": "ADDRESSED",
+     "reason": "Scalar witness, central differences in 64 bits through 1 and 5 generated updates, gradient of the independent loss in every part of the parent without another loss. The test found a detached term in our own rule, since repaired and kept as a mutant."
+    }
+   ]
   },
   {
    "review_id": "R000002",
    "item": "F6",
-   "state": "OPEN",
-   "reason": "Not started. Next after the first trained investigator.",
-   "evidence_path": null,
-   "evidence_sha": null,
-   "earlier": []
+   "state": "IN_PROGRESS",
+   "reason": "Paired twins with a sign that reverses the best first action are implemented (decide.Twins); arms full, myopic, noclue, shuffled, with forced first actions and exact Bayes losses. Training starts now; no result yet.",
+   "evidence_path": "swm/src/swm2/investigation/decide.py",
+   "evidence_sha": "6c1d407de96d",
+   "earlier": [
+    {
+     "state": "OPEN",
+     "reason": "Not started. Next after the first trained investigator."
+    }
+   ]
   },
   {
    "review_id": "R000002",
@@ -78,6 +93,60 @@
    "evidence_path": null,
    "evidence_sha": null,
    "earlier": []
+  },
+  {
+   "review_id": "R000003",
+   "item": "F10",
+   "state": "OPEN",
+   "reason": "Accepted. The v2 audit will list exact required cells and keep execution validity, result and review apart.",
+   "evidence_path": null,
+   "evidence_sha": null,
+   "earlier": []
+  },
+  {
+   "review_id": "R000003",
+   "item": "F8",
+   "state": "OPEN",
+   "reason": "Accepted. The proposal learner of the editor stage will canonicalise the applied artifact, deduplicate before training, charge proposals and give no credit to identities; the v1 lineage table becomes a regression fixture.",
+   "evidence_path": null,
+   "evidence_sha": null,
+   "earlier": []
+  },
+  {
+   "review_id": "R000003",
+   "item": "F9",
+   "state": "OPEN",
+   "reason": "Accepted. One editor swap (live editor against a frozen copy of the first, identical recipients, equal budgets) is scheduled directly after the first learned fork on real data, before further domains.",
+   "evidence_path": null,
+   "evidence_sha": null,
+   "earlier": []
+  },
+  {
+   "review_id": "R000004",
+   "item": "F11",
+   "state": "ADDRESSED",
+   "reason": "Confirmed and fixed. Falsifier implemented as asked: raw judging rows changed in every column before episodes are built; accepted ids, learning rows, actions and exported weights stay bit-identical, scores change; a mutant with joint quantiles is caught. exam.Exam owns the judging rows; final problems open only while the digests of code and raw files equal a freeze. The learning-rate screen trained on the old pipeline and is developmental only.",
+   "evidence_path": "swm/tests/swm2/investigation/test_episodes.py",
+   "evidence_sha": "dcc5b7cc6cfe",
+   "earlier": []
+  },
+  {
+   "review_id": "R000004",
+   "item": "F12",
+   "state": "ADDRESSED",
+   "reason": "Confirmed and fixed. Exams are nested: one common task and judging set, first n rows. Curves are snapshots of one run with a fixed horizon; 4+4 with kept state equals 8 bit for bit, without state or with another horizon it does not. Separate budgets are labelled as such.",
+   "evidence_path": "swm/tests/swm2/investigation/test_episodes.py",
+   "evidence_sha": "dcc5b7cc6cfe",
+   "earlier": []
+  },
+  {
+   "review_id": "R000004",
+   "item": "F13",
+   "state": "ADDRESSED",
+   "reason": "Confirmed and fixed. The runner checks reviews before every job; the test drives the actual runner with a stub job: no call until a disposition exists. A blocker stays listed until a later review closes it, stale evidence is reported separately, a failed fetch shows OFFLINE.",
+   "evidence_path": "swm/tests/swm2/investigation/test_supervision.py",
+   "evidence_sha": "1e2af79a8820",
+   "earlier": []
   }
  ],
  "compute": {
@@ -85,5 +154,5 @@
   "usd": 0
  },
  "blocker": null,
- "next_test": "Does recurrence help a parent that writes specialists? Upstream HRM core, gated core and flat control on identical episodes, against tuned ordinary training on unpractised real tables."
+ "next_test": "twins: full against myopic, noclue, shuffled; investigator against blind and tuned conventional learners on nested exams"
 }
