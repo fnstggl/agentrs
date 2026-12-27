@@ -482,3 +482,51 @@ _define11 = define
 def define(add):
     _define11(add)
     traces(add)
+
+
+def e4c(add):
+    """The conventional in-context learner (a Transformer over the raw evidence) on the same worlds, prefixes, questions and loss; and conventional training from scratch on one world's demonstrations."""
+    m = GEN + ("nets", "attend")
+    for t, st, s, lr, c in (("attend.s0", 4000, 0, 1e-3, {}), ("attend.s1", 4000, 1, 1e-3, {}), ("attend.s2", 4000, 2, 1e-3, {}), ("attend_long", 12000, 0, 1e-3, {}), ("attend_lr", 4000, 0, 3e-3, {}), ("attend_big", 4000, 0, 1e-3, dict(d=128))):
+        g = f"E4.{t}"
+        add(f"E4.train.{t}", "attend.fit", m, dict(tag=g, cfg=dict(kind="attend", **c), steps=st, seed=s, lr=lr), needs=("G.build.train", "G.build.dev"), reads=("g_train.pkl",), writes=(f"P_{g}.pkl",), category="training", split="train", experiment="E4", prio=7 + s, mem=2)
+        add(f"E4.test.{t}", "attend.measure", m, dict(tag=g, sets=("fresh", "dev")), needs=(f"E4.train.{t}", "G.build.fresh", "G.build.dev"), reads=("g_fresh.pkl", "g_dev.pkl", f"P_{g}.pkl"), experiment="E4", prio=7 + s, mem=2, split="dev")
+    m = LIFE + ("revise", "growth", "sequence")
+    for sp, F in (("dev", ("gate3", "allee", "vardelay", "fuse", "melt", "burst", "rootfinder", "controller")), ("surprise", ("longecho", "switchyard", "tripwire"))):
+        for f in F:
+            add(f"E4.sequence.{f}", "sequence.study", m, dict(family=f, split=sp), needs=("E4.train.basis.s0",), reads=(f"P_{NET}.pkl",), experiment="E4", prio=9, mem=1, split="dev", category="real training")
+
+
+_define12 = define
+
+
+def define(add):
+    _define12(add)
+    e4c(add)
+
+
+def e4d(add):
+    """What binds the learner, and the answer to it: a belief whose capacity grows with the evidence (``kernel``). Ablations: only the noise is adapted; one fixed alternative; no practised functions; no practice at all."""
+    m = GEN + ("nets", "kernel")
+
+    def test(tag, need):
+        add(f"E4.test.{tag}", "kernel.measure", m, dict(tag=f"E4.{tag}", sets=("fresh", "dev")), needs=(need, "G.build.fresh", "G.build.dev"), reads=("g_fresh.pkl", "g_dev.pkl", f"P_E4.{tag}.pkl"), experiment="E4", prio=6, mem=2, split="dev")
+    arms = [(f"kernel.s{s}", f"E4.basis.s{s}", {}, s) for s in (0, 1, 2)] + [("kernel_noise.s0", "E4.basis.s0", dict(only=(0, 1)), 0), ("kernel_fixed.s0", "E4.basis.s0", dict(only=(3,)), 0), ("kernel_plain.s0", None, dict(plain=True), 0), ("kernel_scratch.s0", None, {}, 0)]
+    for t, d, c, s in arms:
+        add(f"E4.train.{t}", "kernel.fit", m, dict(tag=f"E4.{t}", donor=d, cfg=dict(kind="kernel", **c), steps=800, bs=6, lr=2e-3, seed=10 + s), needs=("G.build.train", "G.build.dev") + ((f"E4.train.{d[3:]}",) if d else ()), reads=("g_train.pkl",) + ((f"P_{d}.pkl",) if d else ()),
+            writes=(f"P_E4.{t}.pkl",), category="training", split="train", experiment="E4", prio=5 + s, mem=3)
+        test(t, f"E4.train.{t}")
+    add("E4.train.gp_raw", "kernel.raw", m, dict(tag="E4.gp_raw"), writes=("P_E4.gp_raw.pkl",), category="data", split="train", experiment="E4", prio=5, mem=1)
+    test("gp_raw", "E4.train.gp_raw")
+    m = m + ("attend", "fixed", "limits")
+    for t in ("basis.s0", "hand.s0", "cont.s0", "slots.s0", "attend.s0", "gp_raw", "kernel_noise.s0", "kernel_fixed.s0", "kernel_plain.s0") + tuple(f"kernel.s{s}" for s in (0, 1, 2)):
+        for p in range(2):
+            add(f"E4.limits.{t}.{p}", "limits.study", m, dict(tags=(f"E4.{t}",), per=2, first=21000 + 500 * p, sensors=t in ("basis.s0", "hand.s0", "kernel.s0")), needs=(f"E4.train.{t}",), reads=(f"P_E4.{t}.pkl",), experiment="E4", prio=8, mem=3, split="dev")
+
+
+_define13 = define
+
+
+def define(add):
+    _define13(add)
+    e4d(add)

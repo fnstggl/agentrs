@@ -13,17 +13,18 @@ from . import views as V
 
 PRE = "C"                                                                                    # "R.C" for the rehearsal on development worlds
 JUDGES = {}
+SYSTEM, FIXED = "kernel", ("hand", "frozen", "gp_raw")                                       # the learner under test (chosen on development worlds, before the freeze) and what it has to beat
 CLAIMS = {
     "1": {"question": "Does the system learn genuinely unfamiliar laws?", "experiments": ["C1"], "margin": 0.5, "share": 2 / 3, "goal": -2.0,
           "rule": "after 12 experiments the error with its own evidence is lower than with the evidence of another world by more than the margin (log units), and at least two thirds of the 24 unfamiliar kinds reach 12.5 % unexplained variance or less; unsupported if the first fails or fewer than one third get there"},
-    "2": {"question": "Does it extract more useful knowledge from identical observations?", "experiments": ["C1"], "margin": 0.1, "rule": "mean error over 1-12 experiments lower than the best fixed library with trained evidence weighing by more than 0.1 log units, on the same histories"},
+    "2": {"question": "Does it extract more useful knowledge from identical observations?", "experiments": ["C1"], "margin": 0.1, "rule": "mean error over 1-12 experiments lower than the best strong baseline without learned representation (hand-written terms with trained weighing, random features with trained weighing, Gaussian process) by more than 0.1 log units, on the same histories"},
     "3": {"question": "Does it independently choose more informative experiments?", "experiments": ["C2"], "margin": 0.05, "rule": "on unfamiliar physical worlds the learned chooser ends better than the best fixed rule (chosen among random, information, filling, focus by their own results, which favours them) by more than 0.05"},
     "4": {"question": "Does it recognize experiments with delayed value?", "experiments": ["C2"], "margin": 0.1, "rule": "on fresh tasks with prerequisites, also with more instruments than ever practised, better than the best one-step chooser that knows the truth and better than the same network trained on immediate gains, each by more than 0.1"},
     "5": {"question": "Does it construct computational representations that were absent from its initial architecture?", "experiments": ["C3"], "margin": 0.05, "rule": "programs invented from the world's own evidence lower the error on later experiments by more than 0.05 with the same updater, and by more than programs invented from shuffled evidence"},
     "6": {"question": "Can a discovery from one experiment transfer to another world?", "experiments": ["C3"], "margin": 0.05, "rule": "kinds with a missing primitive: with the invention from world A the error in world B is lower by more than 0.05, and lower than with a random program and with an invention from another kind"},
     "7": {"question": "Does previous experience improve acquisition efficiency after controlling for prior knowledge?", "experiments": ["C4"], "margin": 0.1, "rule": "all learners predict the same before the first experiment; the practised learner needs at least 10 % fewer experiments (log ratio of cost to 12.5 % unexplained variance) than the unpractised one and than the one with a generous hand-written library"},
     "8": {"question": "Does that advantage persist as previous experience increases?", "experiments": ["C4"], "margin": 0.02, "rule": "error over 1-16 experiments still falls by more than 0.02 between the last two amounts of experience for the network and for the library"},
-    "9": {"question": "Does it generalize to structurally unfamiliar mathematical families?", "experiments": ["C1", "C4"], "margin": 0.1, "share": 0.8, "rule": "practised features beat unpractised ones of the same size (evidence weighing trained in both) by more than 0.1 on average over 24 unfamiliar kinds, and on at least 80 % of the kinds"},
+    "9": {"question": "Does it generalize to structurally unfamiliar mathematical families?", "experiments": ["C1", "C4"], "margin": 0.1, "share": 0.8, "rule": "the practised learner beats the same learner before any practice by more than 0.1 on average over 24 unfamiliar kinds, and on at least 80 % of the kinds"},
     "10": {"question": "Does it transfer between independent environments?", "experiments": ["C5"], "margin": 0.05, "rule": "start from physics practice against fresh start with the same real-training experience, at 20 and at 360 problems, both above 0.05; and above a start from the same numbers in shuffled order"},
     "11": {"question": "Does simulated learning improve real AI research?", "experiments": ["C6"], "margin": 0.05, "rule": "cost until the goal in real training (log ratio): learner with physics practice cheaper than the same learner without, by more than 5 %"},
     "12": {"question": "Can the system discover a training algorithm that reduces actual neural training cost?", "experiments": ["C6"], "margin": 0.05, "rule": "update rule built by the improver, chosen on practice problems, cheaper than the best of tuned gradient descent, momentum and AdamW (chosen on the same practice problems) by more than 5 % in multiplications"},
@@ -111,8 +112,8 @@ def histories(kind, ev="own"):
 
 @rule("1")
 def _1(c):
-    a, f, ks = histories("basis")
-    b, _, _ = histories("basis", "other")
+    a, f, ks = histories(SYSTEM)
+    b, _, _ = histories(SYSTEM, "other")
     g = boot((b - a)[:, :, -1], f)
     kinds = {k: float(a[:, f == k, -1].mean()) for k in np.unique(f)}
     ok = np.mean([v <= c["goal"] for v in kinds.values()])
@@ -124,8 +125,8 @@ def _1(c):
 
 @rule("2")
 def _2(c):
-    a, f, ks = histories("basis")
-    m = {k: histories(k)[0] for k in ("hand", "frozen")}
+    a, f, ks = histories(SYSTEM)
+    m = {k: histories(k)[0] for k in FIXED}
     best = min(m, key=lambda k: m[k].mean())
     g = {k: boot((v - a).mean(2), f) for k, v in m.items()}
     g |= {f"{best} at {k} experiments": boot((m[best] - a)[:, :, i], f) for i, k in enumerate(ks) if k in (1, 4, 12)}
@@ -134,7 +135,7 @@ def _2(c):
         old = corrected()
     except LookupError:
         pass
-    return {"status": verdict(g[best], c["margin"]), "best": f"learned features against the best fixed library ({best}), same evidence: {fmt(g[best])} log units", "measured": {**g, "corrected against old first-cycle learner": old}}
+    return {"status": verdict(g[best], c["margin"]), "best": f"against the best strong baseline ({best}), same evidence: {fmt(g[best])} log units", "measured": {**g, "corrected against old first-cycle learner": old}}
 
 
 def corrected():
@@ -151,8 +152,8 @@ def corrected():
 
 @rule("9")
 def _9(c):
-    a, f, _ = histories("basis")
-    b = histories("frozen")[0]
+    a, f, _ = histories(SYSTEM)
+    b = histories("gp_raw" if SYSTEM == "kernel" else "frozen")[0]
     d = (b - a).mean(2)
     g, kinds = boot(d, f), {k: round(float(d[:, f == k].mean()), 3) for k in np.unique(f)}
     share = float(np.mean([v > 0 for v in kinds.values()]))
@@ -160,7 +161,7 @@ def _9(c):
     if s == "SUPPORTED" and share < c["share"]:
         s = "INCONCLUSIVE"
     w = min(kinds, key=kinds.get)
-    return {"status": s, "best": f"practised against unpractised features {fmt(g)}; better on {share:.0%} of {len(kinds)} kinds, worst {w} {kinds[w]:+.2f}", "measured": {"gain": g, "by kind": kinds}}
+    return {"status": s, "best": f"the learner with practice against the same learner without {fmt(g)}; better on {share:.0%} of {len(kinds)} kinds, worst {w} {kinds[w]:+.2f}", "measured": {"gain": g, "by kind": kinds}}
 
 
 # ---- 3, 4: choosing experiments --------------------------------------------------------------------------------------------------------------------------------------------------------------

@@ -54,7 +54,7 @@ def pack(name, start, per, split="confirm"):
 
 def errors(tags, sets, evidence="own", ks=(1, 2, 3, 4, 6, 8, 10, 12)):
     """Neural learners on the same histories. evidence: own | other (the experiments of another world of the same shape) | none is the prediction "nothing moves"."""
-    from . import fixed, nets as N                                                            # noqa: F401  (fixed adds the baselines without learned features)
+    from . import attend, fixed, kernel, nets as N                                            # noqa: F401  (they add their kinds of learners)
 
     def alter(ev):
         idx = [1 + q if q + 1 < ev.W else 0 for q in range(ev.W)]

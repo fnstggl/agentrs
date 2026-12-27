@@ -35,17 +35,17 @@ def plan(start, dry=False):
 
     def add(name, fn, modules, kw, needs=(), reads=(), writes=(), category="evaluation", prio=5, mem=1.0):
         out[P + name] = dict(fn=fn, modules=tuple(modules), kw=kw, needs=tuple(needs), reads=tuple(reads), writes=tuple(writes), category=category, prio=prio, mem=mem, experiment=(P and "R") + name.split(".")[0], **meta)
-    G = J.GEN + ("nets", "fixed", "confirm")
+    G = J.GEN + ("nets", "fixed", "kernel", "attend", "confirm")
     pack = lambda x: f"{P}{x}"
     # ---- C1
     add("C1.pack.new", "confirm.pack", G, dict(name=pack("c_new"), start=start, per=few(6), split=con), writes=(f"g_{pack('c_new')}.pkl",), category="data", prio=0, mem=2)
     add("C1.pack.missing", "confirm.pack", G, dict(name=pack("c_missing"), start=start, per=few(8), split=sur), writes=(f"g_{pack('c_missing')}.pkl",), category="data", prio=0, mem=2)
     sets = (pack("c_new"), pack("c_missing"))
     n1 = (P + "C1.pack.new", P + "C1.pack.missing")
-    kinds = ("basis", "slots", "both", "cont", "hand", "frozen")
+    kinds = ("basis", "kernel", "slots", "attend", "both", "cont", "hand", "frozen", "gp_raw")
     for k in kinds:
-        T = tuple(f"E4.{k}.s{s}" for s in S3)
-        for ev in ("own", "other") if k in ("basis", "slots") else ("own",):
+        T = ("E4.gp_raw",) if k == "gp_raw" else tuple(f"E4.{k}.s{s}" for s in S3)
+        for ev in ("own", "other") if k in ("basis", "kernel", "slots", "attend") else ("own",):
             add(f"C1.{k}.{ev}", "confirm.errors", G, dict(tags=T, sets=sets, evidence=ev), needs=n1, reads=tuple(f"P_{t}.pkl" for t in T) + tuple(f"g_{s}.pkl" for s in sets), prio=1, mem=2)
     old = ("fix",) + J.OLD
     W = ("known", "laws", "simulators")
@@ -55,6 +55,9 @@ def plan(start, dry=False):
         for s in S3:
             t = f"E1.{a}.s{s}"
             add(f"C1.old.{a}.s{s}", "fix.measure", old, dict(tag=t, sets=tuple(pack(f"c_{w}") for w in W), futures=()), needs=tuple(f"{P}C1.build.{w}" for w in W), reads=(f"N_{t}.pkl",) + tuple(f"h_{pack(f'c_{w}')}.pkl" for w in W), prio=2, mem=2)
+    for q, (sp, n) in enumerate(((sur, 3), (con, 2))):                                       # does more evidence still help? 24 experiments
+        for t in ("basis", "kernel", "hand"):
+            add(f"C1.limits.{t}.{q}", "limits.study", G + ("limits",), dict(tags=(f"E4.{t}.s0",), split=sp, per=few(n), first=start, runs=24, ks=(1, 4, 12, 24), sensors=False), reads=(f"P_E4.{t}.s0.pkl",), prio=2, mem=3)
     # ---- C2
     m = J.POL + ("confirm",)
     Q = lambda *t: tuple(f"Q:E2.{x}.s{s}" for x in t for s in S3)
