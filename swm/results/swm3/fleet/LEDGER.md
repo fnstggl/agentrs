@@ -265,7 +265,20 @@ C. *A lost skill.* The evolved editor has become a worse editor in form, not in 
 **Predictions.** (a) Seeing is worth at least 0.01 in changed and in other, intervals above 0. (b) It stays above 0 against the sightless one with its best constant factor. (c) The seeing one beats the best AdamW in hindsight in both unfamiliar conditions.
 **What would refute it.** (b) at or below 0 in both: adaptation is not learned this way even when practice needs it. Then the next suspects are the length of practice (256 steps), the sight itself (what is shown says too little about the right step size), and the capacity to use it, in this order.
 
-**First reading (18:14 UTC, conditions home and changed; other still running).** At home +0.0057 [0.0024, 0.0091]. Changed: +0.0237 [0.0157, 0.0317] as practised, and **+0.0024 [-0.0052, +0.0100] against the sightless one with its best constant factor** (0.18; the seeing one wants 0.3). Prediction (a) holds in changed, (b) does not. With uniform practice the same difference was -0.0126 [-0.0196, -0.0055], so varied practice closed the gap to one tuned number, but did not turn it into a lead.
+**Reading (`why_varied`, complete 18:26 UTC, 32 pairs, development, intervals over researchers and blocks of problems).**
+
+| Condition | Sees | Never saw any | Worth of seeing | Sightless with its best constant factor | Seeing against that | Both with their best factor | Seeing against the best of nine AdamW in hindsight |
+|---|---|---|---|---|---|---|---|
+| home | 0.8326 | 0.8384 | +0.0057 [0.0024, 0.0091] | 0.8384 (1.0) | +0.0057 [0.0024, 0.0091] | the same | +0.0351 [0.0253, 0.0449] |
+| changed | 0.8514 | 0.8751 | +0.0237 [0.0157, 0.0317] | 0.8538 (0.18) | +0.0024 [-0.0052, 0.0100] | +0.0120 [0.0077, 0.0163] | +0.0254 [0.0174, 0.0333] |
+| other | 0.8268 | 0.8288 | +0.0020 [-0.0030, 0.0070] | 0.8288 (1.0) | +0.0020 [-0.0030, 0.0070] | the same | +0.0401 [0.0324, 0.0477] |
+
+- **(a) holds in changed, not in other. (b) is not shown in either condition. (c) holds in both.** The hypothesis is not confirmed. It is not refuted by the rule above either: that asked for (b) at or below 0 in both, and both means are slightly above.
+- **What varied practice did change:** all four losses in `changed` fell (seeing 0.8632 to 0.8514, sightless 0.8880 to 0.8751; other seeds, same problems), and the seeing one no longer loses to one tuned number (-0.0126 with uniform practice, now +0.0024).
+- **Found after looking, not predicted:** if both get one tuned number, seeing is worth +0.0120 there; with uniform practice it was +0.0031. So there may be something in sight that a constant cannot give. This needs its own test before it may be claimed.
+- **Still wrong:** the seeing one, too, steps about three times too hard in `changed`. It does not read off the right step size of a training that lies outside its practice.
+
+**Next suspect, in the order fixed above: length of practice** (written 18:27 UTC, before the runs). The same with 1024 instead of 256 steps (`vl`, `vlblind`, 32 pairs, step size falling over the whole length). If length is the cause: (d) seeing beats the sightless one with its best factor in `changed` by at least 0.005, interval above 0, and (e) the best factor of the seeing one there moves from 0.3 to 0.55 or 1. If neither, length is not the cause and the next suspect is what is shown. Prediction: (d) 0.35, (e) 0.4.
 
 ## G22. Why do written functions fail far from home? (written 2026-12-27 18:24 UTC, before the runs)
 
