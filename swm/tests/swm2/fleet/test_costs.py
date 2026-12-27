@@ -72,3 +72,9 @@ def test_records_carry_every_process_that_wrote_them(tmp_path, monkeypatch):
     json.dump(PAIR, open(tmp_path / "combine_y.json", "w"))
     RD.save("combine_y", dict(loss={}))
     assert C.report({"combine_y": RD.load("combine_y")})["total"] == 84434944 + 2
+
+
+def test_an_audit_that_repeats_the_count_of_a_look_is_not_a_second_look():
+    look, audit = dict(updates=183500800), dict(updates=183500800, digests={})
+    assert C.report({"confirm_r2": look, "audit_records_r2": audit, "verdict_confirm_r2": audit})["total"] == 183500800
+    assert C.report({"confirm_r2": look, "audit_weights_r2": dict(process="p", process_updates=35651584)})["total"] == 183500800 + 35651584      # that one trained networks

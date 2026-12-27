@@ -3,7 +3,7 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-27T16:37:25Z",
+ "updated_utc": "2026-12-27T16:42:52Z",
  "phase": "Second registered look r2 taken 14:20-15:56 UTC on code 3fd045a08 (64 new pairs, three conditions): what seeing the training is worth is +0.0230 [0.0194, 0.0267] where depth, width, length, scaling and minibatch all changed (supported), +0.0046 [0.0027, 0.0065] in another unfamiliar combination (inconclusive), +0.0036 at home (below the margin 0.005). r1: +0.0114 over the best of 393 fixed rules. Frozen-ancestor experiment: development only; from a weak ancestor one generation of gain and no compounding at 64 steps; 16 steps per generation being read against a prediction written beforehand. No recursive improvement is claimed. The saturation claim is withdrawn until one course is watched (prefixes.py).",
  "last_review_id": "R000014",
  "last_review_blob": "67ac04ee5eb11aac2ddcef715c787083ff4020df",
@@ -1175,7 +1175,7 @@
    "state": "ADDRESSED",
    "reason": "Corrected. One line per run with training and judging apart: h50, w50 and q8 sum to 757989376, 280002560 of it judging (test_costs.py). Snapshots are not added, a process is charged once at its highest counter, a dropped bench is refused, a roster changes only what counts as rejected, missing is never zero. The whole campaign so far is at least 2007 million updates, 1473 million of them for preparations of first editors that no roster uses. Still a lower bound: 19 old runs did not count their judging, 22 have no count; they are named.",
    "evidence_path": "swm/experiments/swm3/fleet/costs.py",
-   "evidence_sha": "855a8a63f249",
+   "evidence_sha": "5179a7418932",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -1183,6 +1183,10 @@
     },
     {
      "state": "IN_PROGRESS",
+     "reason": "Corrected. One line per run with training and judging apart: h50, w50 and q8 sum to 757989376, 280002560 of it judging (test_costs.py). Snapshots are not added, a process is charged once at its highest counter, a dropped bench is refused, a roster changes only what counts as rejected, missing is never zero. The whole campaign so far is at least 2007 million updates, 1473 million of them for preparations of first editors that no roster uses. Still a lower bound: 19 old runs did not count their judging, 22 have no count; they are named."
+    },
+    {
+     "state": "ADDRESSED",
      "reason": "Corrected. One line per run with training and judging apart: h50, w50 and q8 sum to 757989376, 280002560 of it judging (test_costs.py). Snapshots are not added, a process is charged once at its highest counter, a dropped bench is refused, a roster changes only what counts as rejected, missing is never zero. The whole campaign so far is at least 2007 million updates, 1473 million of them for preparations of first editors that no roster uses. Still a lower bound: 19 old runs did not count their judging, 22 have no count; they are named."
     },
     {
@@ -1256,14 +1260,18 @@
   {
    "review_id": "R000014",
    "item": "F43",
-   "state": "IN_PROGRESS",
-   "reason": "Every record now carries the highest counter of each process whose version of it was replaced (`replaced`), through any number of interruptions, and the cost table takes every process once at its maximum. Tests: two interruptions with many saves, an older snapshot of the same job, and 84434944 for the published pair. The table itself is refreshed with a cutoff when both weak groups are finished.",
+   "state": "ADDRESSED",
+   "reason": "Every record carries the highest counter of each process whose version of it was replaced, through any number of interruptions; the book takes every process once at its maximum. Tests: two interruptions with many saves, an older snapshot of the same job beside the final file, 84434944 for the published pair and nothing added to it. costs.json is refreshed with a cutoff (its field `cutoff`), through both weak groups at 64 and at 16 steps and the audit of the weights (35651584); while doing so a look that was charged twice was found (the audit of its record repeats the count) and is now charged once. Runs before the counters existed keep the note 'training only' or 'no count', so the total is a lower bound and says so.",
    "evidence_path": "swm/experiments/swm3/fleet/costs.py",
-   "evidence_sha": "855a8a63f249",
+   "evidence_sha": "5179a7418932",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Correct: a record that a second process replaces takes the first one's counter with it. Every process will leave its own file with its highest counter, and an interrupted comparison carries the sum of all earlier tries (84434944 for the published pair)."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Every record now carries the highest counter of each process whose version of it was replaced (`replaced`), through any number of interruptions, and the cost table takes every process once at its maximum. Tests: two interruptions with many saves, an older snapshot of the same job, and 84434944 for the published pair. The table itself is refreshed with a cutoff when both weak groups are finished."
     }
    ]
   }

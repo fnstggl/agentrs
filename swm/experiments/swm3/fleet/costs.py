@@ -16,7 +16,7 @@ RUNS = os.environ.get("FLEET_RUNS", "runs")
 MANIFESTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "results", "swm3", "fleet", "manifests")
 IS = {"learn": "training researchers", "prepare": "preparing first editors", "pilot": "what the lineage test can detect", "lineages": "lineages", "attempt": "lineages", "replay": "lineages", "opponents": "searching fixed rules",
       "combine": "ways of combining lessons", "confirm": "registered looks"}
-READINGS = ("queue", "costs", "prepare_fake", "lineages_devfake")                            # not runs; "verdict": what a reader said; "capacity": investigators, whose problems are tables (hours only)
+READINGS = ("queue", "costs", "prepare_fake", "lineages_devfake")                            # not runs; "verdict" and "audit_records": what a reader said, with the counts of the run it read; "capacity": investigators, whose problems are tables (hours only)
 
 
 class Wrong(RuntimeError):
@@ -48,7 +48,7 @@ def report(files, rosters=(), log=""):
     runs, process = {}, {}
     for n, d in sorted(files.items()):
         kind = n.split("_")[0]
-        if not isinstance(d, dict) or n in READINGS or kind in ("verdict", "capacity") or re.search(r"at\d+(_|$)", n) and kind == "prepare":      # c100at64 is a snapshot of c100
+        if not isinstance(d, dict) or n in READINGS or kind in ("verdict", "capacity") or n.startswith("audit_records") or re.search(r"at\d+(_|$)", n) and kind == "prepare":      # c100at64 is a snapshot of c100
             continue
         what = IS.get(kind, "checks and headroom")
         if "process" in d:
