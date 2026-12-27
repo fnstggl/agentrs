@@ -120,14 +120,45 @@ def ones(G, a, C, y):
     return ((w / np.maximum(d, 1e-3)) ** 2).mean(1)
 
 
-def surfaces(X, y, A, B, chunk=48):
-    """Leave-one-out error with a free surface over the quantities A[k], B[k]. -> [m, len(TAU)]"""
-    n, out = len(y), np.zeros((len(A), len(TAU)))
+def scrambled(y, a, r, K=19):
+    """The answers, and ``K`` versions in which the rest that the linear part leaves is dealt out to other rows: whatever is found there is chance. ``a`` = inverse kernel times y, which is
+    exactly that rest. -> [K + 1, n]"""
+    return np.stack([y, *[y - a + a[r.permutation(len(y))] for _ in range(K)]])
+
+
+def chance(e, zero, least=0.05):
+    """Is a search believed? ``e`` [K + 1] smallest error in the true and the scrambled answers, ``zero`` errors without anything. The gain must beat the best scrambled gain by ``least``
+    (the rule of doubt.py; a fixed threshold accepts chance hits when many candidates are tried on few rows, V16)."""
+    g = np.log(zero / e)
+    return g[0] - g[1:].max() > least
+
+
+def many(G, A, C):
+    """``ones`` for several answers at once. A [q, n] = answers times G. -> [m, q]"""
+    u = C @ G
+    den = 1 / RHO + (u * C).sum(1)
+    s, i2 = (C @ A.T) / den[:, None], 1 / np.maximum(np.diag(G)[None] - u ** 2 / den[:, None], 1e-3) ** 2
+    return (i2 @ (A ** 2).T - 2 * s * ((u * i2) @ A.T) + s ** 2 * (u ** 2 * i2).sum(1)[:, None]) / C.shape[1]
+
+
+def surfaces(X, y, A, B, chunk=48, taus=TAU):
+    """Leave-one-out error with a free surface over the quantities A[k], B[k]. y [n] or several answers [q, n]. -> [m, len(TAU)] or [m, len(TAU), q]"""
+    if np.ndim(y) == 2:
+        n, out = y.shape[1], np.zeros((len(A), len(TAU), len(y)))
+        K0 = np.eye(n) + 100.0 + 3.0 * X.T @ X
+        for s in range(0, len(A), chunk):
+            a, b = phi(A[s:s + chunk]), phi(B[s:s + chunk])
+            Q = (a @ a.swapaxes(1, 2)) * (b @ b.swapaxes(1, 2))
+            for k, tau in enumerate(TAU):
+                G = np.linalg.inv(K0 + tau * Q)
+                out[s:s + chunk, k] = (((G @ y.T) / np.maximum(np.diagonal(G, axis1=1, axis2=2), 1e-3)[..., None]) ** 2).mean(1)
+        return out
+    n, out = len(y), np.zeros((len(A), len(taus)))
     K0 = np.eye(n) + 100.0 + 3.0 * X.T @ X
     for s in range(0, len(A), chunk):
         a, b = phi(A[s:s + chunk]), phi(B[s:s + chunk])
         Q = (a @ a.swapaxes(1, 2)) * (b @ b.swapaxes(1, 2))                                  # a surface over two quantities: product of the two kernels
-        for k, tau in enumerate(TAU):
+        for k, tau in enumerate(taus):
             G = np.linalg.inv(K0 + tau * Q)
             out[s:s + chunk, k] = (((G @ y) / np.maximum(np.diagonal(G, axis1=1, axis2=2), 1e-3)) ** 2).mean(1)
     return out
@@ -200,6 +231,10 @@ class Forms:
 
     def free(self, X, y, Q, tags):
         P = pairs(tags, False)
+        if len(P) > 64:                                                                      # all pairs with the middle size, then all sizes for the best 32
+            e = surfaces(X, y, Q[P[:, 0]], Q[P[:, 1]], taus=TAU[1:2])
+            self.cost["surfaces"] += e.size
+            P = P[np.argsort(e[:, 0], kind="stable")[:32]]
         e = surfaces(X, y, Q[P[:, 0]], Q[P[:, 1]])
         self.cost["surfaces"] += e.size
         j, k = np.unravel_index(int(e.argmin()), e.shape)
@@ -245,6 +280,21 @@ class Forms:
             del self.ops[k]
         return len(out)
 
+    def tested(self, folds=5):
+        """What is an operation worth for a task it was NOT shaped from? Its tasks are dealt into parts; for every part it is shaped from the others. With 121 free coefficients two tasks that
+        have nothing in common can be "explained" together by an operation shaped from both. -> {operation: [(index of the task, drop of the error there)]}"""
+        out = {}
+        for k in self.ops:
+            own = [(i, X, y, Q[f[1]], Q[f[2]]) for i, (f, (X, y, Q, _)) in enumerate(zip(self.fits, self.rows)) if f and f[0] == k]
+            data = [(X, y, a, b, float(np.sign(U.std(self.ops[k](a, b), len(y)) @ ground(X, y)[1]))) for _, X, y, a, b in own]
+            n, out[k] = min(folds, len(own)), []
+            for h in range(n if len(own) > 1 else 0):
+                f = self.shape([d for j, d in enumerate(data) if j % n != h])
+                for (i, X, y, a, b) in own[h::n]:
+                    g = ground(X, y)
+                    out[k].append((i, float(np.log(((g[1] / np.diag(g[0])) ** 2).mean() / ones(*g, U.std(f(a, b), len(y))[None], y)[0]))))
+        return out
+
     def sleep(self, rounds=4):
         """Consolidation. Every remembered task: which operation, where? Then every operation from all of its tasks. Operations nobody uses any more are forgotten."""
         for _ in range(rounds if self.pool else 0):
@@ -282,8 +332,12 @@ class Forms:
                 out[t] = out.get(t, 0) + 1
         return [t for t, c in sorted(out.items(), key=lambda q: -q[1]) if c >= support]
 
-    def advance(self, support=2):
-        """End of a stage. What was found at least ``support`` times becomes building material of the next one and is no longer changed."""
+    def advance(self, support=2, clear=1.0):
+        """End of a stage. An operation that explains at least ``support`` tasks it was not shaped from, and most of those that use it, becomes building material and is no longer changed."""
+        worth = {k: [g for _, g in v] for k, v in self.tested().items()}
+        bad = {k for k, v in worth.items() if sum(g >= clear for g in v) < support or np.median(v) < clear}
+        self.ops, self.fits = {k: f for k, f in self.ops.items() if k not in bad}, [None if f and f[0] in bad else f for f in self.fits]
+        self.support = {k: c for k, c in self.support.items() if k not in bad}
         new = self.programs(support)
         self.log.append({"tasks": len(self.rows), "explained": sum(f is not None for f in self.fits), "programs": [str(t) for t in new], "cost": dict(self.cost)})
         self.fixed.update({k: f for k, f in self.ops.items() if self.support.get(k, 0) >= support})
@@ -293,13 +347,14 @@ class Forms:
         return new
 
 
-def revise(m, steps=300, lr=0.01, tasks=None):
+def revise(m, steps=300, lr=0.01, tasks=None, only=None):
     """Old operations in the light of later evidence: all of them together, from all explained tasks of all stages, by gradient through the whole computation of every task (linear part,
-    weight and noise of a task integrated or maximised in closed form). -> objective before and after"""
+    weight and noise of a task integrated or maximised in closed form). ``only``: these operations, from the tasks they explain themselves. -> objective before and after"""
     import torch
     past = m.past if tasks is None else tasks
-    names = sorted(k for k, f in m.fixed.items() if isinstance(f, Grid))                     # somebody else's operations stay as they are
-    if not names:
+    names = sorted(k for k, f in m.fixed.items() if isinstance(f, Grid) and (only is None or k in only))      # somebody else's operations stay as they are
+    past = past if only is None else [q for q in past if q[2][0] in names]
+    if not names or not past:
         return 0.0, 0.0
     W = {k: torch.tensor(m.fixed[k].W, dtype=torch.float32, requires_grad=True) for k in names}
     cen, X, y = torch.tensor(CEN, dtype=torch.float32), [torch.tensor(x, dtype=torch.float32) for x, _, _ in past], torch.tensor(np.stack([y for _, y, _ in past]), dtype=torch.float32)
@@ -388,12 +443,23 @@ def answer(w, tools, turns=2, least=0.1):
 
 def without_memory(w):
     """The same idea without any memory: linear part plus the best free surface over two inputs."""
-    P, out, n = pairs(tuple(range(D)), False), [], w.n
+    return by_surface(w, lambda X, n: (X, tuple(range(D))))
+
+
+def by_surface(w, quantities):
+    """Linear part plus the best free surface over two of the ``quantities``, if it is better than chance."""
+    out, n, r = [], w.n, S.rng("forms", "surface", "scramble", w.B, w.n)
     for i in range(w.B):
         X, y = w.Z[i, :D], w.y[i]
-        e = surfaces(X[:, :n], y[:n], X[P[:, 0], :n], X[P[:, 1], :n])
-        j, k = np.unravel_index(int(e.argmin()), e.shape)
-        a, b = phi(X[P[j, 0]]), phi(X[P[j, 1]])
+        Q, tags = quantities(X, n)
+        P, (G, z) = pairs(tags, False), ground(X[:, :n], y[:n])
+        Y_ = scrambled(y[:n], z, r)
+        e = surfaces(X[:, :n], Y_, Q[P[:, 0], :n], Q[P[:, 1], :n])
+        if not chance(e.min((0, 1)), ((Y_ @ G / np.diag(G)) ** 2).mean(1)):
+            out.append(1.0)
+            continue
+        j, k = np.unravel_index(int(e[..., 0].argmin()), e.shape[:2])
+        a, b = phi(Q[P[j, 0]]), phi(Q[P[j, 1]])
         K = 100.0 + 3.0 * X[:, :n].T @ X + TAU[k] * (a[:n] @ a.T) * (b[:n] @ b.T)
         p = np.linalg.solve(K[:, :n] + np.eye(n), y[:n]) @ K
         out.append(((p - y)[n:] ** 2).mean() / w.loss()[i])
@@ -402,8 +468,8 @@ def without_memory(w):
 
 def live(tasks, name, days=6, clear=1.0, done=1.5, support=2, build=True, retune=True, watch=None, material=()):
     """One pool of tasks [(X, y)], nobody sorts them and nobody says which can be solved now. Every day the learner goes through all tasks it cannot explain well yet, with everything it has;
-    operations that explain at least ``support`` tasks clearly (median drop of the leave-one-out error, log units) become building material; then old operations are revised. It stops when a
-    day brings nothing new. ``build`` = False: found operations are kept, but nothing is built on them. ``material``: computations of somebody else, there from the start.
+    operations that explain at least ``support`` tasks clearly (drop of the leave-one-out error, log units) when shaped without them become building material; then old operations are revised
+    (``retune`` = "fresh": only those of this day, never again later). It stops when a day brings nothing new. ``build`` = False: found operations are kept, but nothing is built on them. ``material``: computations of somebody else, there from the start.
     -> Forms; m.gain = how well every task is explained"""
     m = Forms(name=name)
     m.old = list(material)
@@ -416,16 +482,18 @@ def live(tasks, name, days=6, clear=1.0, done=1.5, support=2, build=True, retune
             if c % 32 == 31:
                 m.sleep(1)
         m.sleep(3)
-        drop = {}
-        for t, f, (X, y, Q, tags) in zip(todo, m.fits, m.rows):
-            if f:
+        drop, apart = {}, {(k, i): g for k, v in m.tested().items() for i, g in v}
+        for i, (t, f, (X, y, Q, tags)) in enumerate(zip(todo, m.fits, m.rows)):
+            if f and f[0] in m.ops:                                                          # a new operation: judged by tasks it was not shaped from
+                drop.setdefault(f[0], []).append((apart.get((f[0], i), -np.inf), t, (f[0], tags[f[1]], tags[f[2]])))
+            elif f:
                 g = ground(X, y)
                 e = ones(*g, U.std({**m.fixed, **m.ops}[f[0]](Q[f[1]], Q[f[2]]), len(y))[None], y)[0]
                 drop.setdefault(f[0], []).append((float(np.log(((g[1] / np.diag(g[0])) ** 2).mean() / e)), t, (f[0], tags[f[1]], tags[f[2]])))
         V.LEARNED.update(m.ops)
         new = []
         for k, L_ in drop.items():
-            if k in m.fixed or (len(L_) >= support and np.median([g for g, *_ in L_]) >= clear):
+            if k in m.fixed or (sum(g >= clear for g, *_ in L_) >= support and np.median([g for g, *_ in L_]) >= clear):
                 if k not in m.fixed:
                     m.fixed[k] = m.ops[k]
                     new.append(k)
@@ -443,7 +511,7 @@ def live(tasks, name, days=6, clear=1.0, done=1.5, support=2, build=True, retune
         if build:
             m.old = [*material, *[q for q in m.known_programs if U.size(q)[0] < 4]]                         # a computation of four inputs is not used as a part: too many places
         if retune and m.past:
-            revise(m)
+            revise(m, only=[k for k in new if k in m.fixed] if retune == "fresh" else None)
             for t, q in enumerate(m.trees):
                 if q is not None:
                     X, y = tasks[t]
@@ -533,7 +601,7 @@ class Flat:
             w = [float((W @ b) / (W @ c @ W + 1e-3 * abs(W @ b) + 1e-9)) for c, b in zip(Q, q)]
         return a, l, W
 
-    def meet(self, X, y):
+    def meet(self, X, y, remember=True):
         G = ground(X, y)
         zero = float(((G[1] / np.diag(G[0])) ** 2).mean())
         e, _, _ = self.known(X, y, G)
@@ -541,7 +609,64 @@ class Flat:
             s, a, l, tau, p = self.free(X, y)
             if np.log(zero / s) > self.least and np.log(min(e, zero) / s) > self.better:
                 self.ops.append(self.shape(a, l, [(X, y, p, 1.0)], tau))
-        self.rows.append((X, y))
+        if remember:
+            self.rows.append((X, y))
+
+    def doubles(self, level=0.9):
+        """Two operations of as many inputs that differ only by order of the inputs, sign, size and a linear part are one; the one with less support goes."""
+        r, seen, keep = S.rng("forms", "flat probe"), {2: [], 3: [], 4: []}, []
+        u = {a: r.normal(0, 1, (a, 500)) for a in (2, 3, 4)}
+        P = {a: (lambda Z: np.eye(500) - Z @ np.linalg.pinv(Z))(np.vstack([x, np.ones(500)]).T) for a, x in u.items()}
+        for i in sorted(range(len(self.ops)), key=lambda i: -self.support[i]):
+            a, l, W = self.ops[i]
+            v = np.stack([P[a] @ (self.feature(u[a][list(p)], a, l) @ W) for p in np.ndindex(*[a] * a) if len(set(p)) == a])
+            v /= np.linalg.norm(v, axis=1, keepdims=True) + 1e-12
+            if not any(np.abs(v @ q).max() > level for q in seen[a]):
+                seen[a].append(v[0]), keep.append(i)
+        self.ops, self.support = [self.ops[i] for i in keep], [self.support[i] for i in keep]
+
+    def tested(self, folds=5):
+        """As ``Forms.tested``. -> [[(index of the task, drop)]] per operation"""
+        own, out = [[] for _ in self.ops], []
+        for i, (X, y) in enumerate(self.rows):
+            G = ground(X, y)
+            e, k, p = self.known(X, y, G)
+            if k is not None and np.log(float(((G[1] / np.diag(G[0])) ** 2).mean()) / e) > self.least:
+                a, l, W = self.ops[k]
+                own[k].append((i, X, y, p, float(np.sign(U.std(self.feature(X[list(p)], a, l) @ W, len(y)) @ G[1]))))
+        for (a, l, _), T in zip(self.ops, own):
+            n, v = min(folds, len(T)), []
+            for h in range(n if len(T) > 1 else 0):
+                W = self.shape(a, l, [d[1:] for j, d in enumerate(T) if j % n != h])[2]
+                for i, X, y, p, _ in T[h::n]:
+                    g = ground(X, y)
+                    v.append((i, float(np.log(((g[1] / np.diag(g[0])) ** 2).mean() / ones(*g, U.std(self.feature(X[list(p)], a, l) @ W, len(y))[None], y)[0]))))
+            out.append(v)
+        return out
+
+    def live(self, tasks, days=3, clear=1.0, done=1.5, support=2, watch=None):
+        """The pool as ``live`` sees it: several days over the tasks that are not explained well, all remembered tasks pooled, the same proof for a new operation."""
+        gain, had = np.zeros(len(tasks)), 0
+        for day in range(days):
+            todo = [t for t in range(len(tasks)) if gain[t] < done]
+            for c, t in enumerate(todo):
+                self.meet(*tasks[t], remember=not day)
+                if c % 32 == 31:
+                    self.sleep(1)
+            self.sleep(3, widths=True)
+            v = self.tested()
+            good = [sum(g >= clear for _, g in q) >= support and np.median([g for _, g in q]) >= clear for q in v]
+            self.ops, self.support = [o for o, g in zip(self.ops, good) if g], [len(q) for q, g in zip(v, good) if g]
+            gain[:] = 0
+            for q, g in zip(v, good):
+                for i, x in q if g else ():
+                    gain[i] = x                                                              # the tasks were remembered in their order
+            if watch:
+                watch(self, day, len(todo), gain)
+            if len(self.ops) <= had:
+                break
+            had = len(self.ops)
+        return gain
 
     def sleep(self, rounds=3, widths=False):
         """``widths``: in the first round every operation chooses its width again from all of its tasks."""
@@ -556,9 +681,10 @@ class Flat:
                     a, l, W = self.ops[k]
                     use.setdefault(k, []).append((X, y, p, float(np.sign(U.std(self.feature(X[list(p)], a, l) @ W, len(y)) @ G[1]))))
             self.ops, self.support = [self.shape(self.ops[k][0], self.width(*self.ops[k][:2], v) if widths and not t else self.ops[k][1], v) for k, v in use.items()], [len(v) for v in use.values()]
+        self.doubles()
 
-    def answer(self, w, turns=2, least=0.1):
-        out, ops = [], [o for o, s in zip(self.ops, self.support) if s >= 2]
+    def answer(self, w, turns=2):
+        out, ops, r = [], [o for o, s in zip(self.ops, self.support) if s >= 2], S.rng("forms", "flat", "scramble", w.B, w.n)
         for i in range(w.B):
             n, X, y = w.n, w.Z[i, :D], w.y[i]
             Z, C = X, [self.at(o, X, n)[0] for o in ops]
@@ -566,9 +692,10 @@ class Flat:
             for _ in range(turns if len(C) else 0):
                 K = np.eye(n) + 100.0 + 3.0 * Z[:, :n].T @ Z[:, :n]
                 G = np.linalg.inv(K)
-                e, a = ones(G, G @ y[:n], C[:, :n], y[:n]), G @ y[:n]
-                j = int(e.argmin())
-                if np.log(float(((a / np.diag(G)) ** 2).mean()) / e[j]) < least:
+                A = scrambled(y[:n], G @ y[:n], r) @ G
+                e = many(G, A, C[:, :n])
+                j = int(e[:, 0].argmin())
+                if not chance(e.min(0), ((A / np.diag(G)) ** 2).mean(1)):
                     break
                 Z = np.vstack([Z, C[j] * np.sqrt(RHO / 3.0)])
             K = 100.0 + 3.0 * Z[:, :n].T @ Z
