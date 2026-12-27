@@ -363,6 +363,7 @@ class Targets:
         self.ix, self.n, self.cut_ = T(ix), T(n), T(n - ho)
         t = pool.t
         self.X, self.y, self.Xq, self.yq = t["X"][self.ix], t["y"][self.ix], t["Xq"][self.ix], t["yq"][self.ix]
+        self.new = t["fresh"][self.ix].to(dt) if "fresh" in t else None                        # judging banks: only rows that are new count (banks.py)
         self.mask = torch.arange(C, device=dev)[None] < t["k"][self.ix][:, None]
         self.act = None if c["tanh"] == 0 else ~T(np.concatenate(tanh))[:, None, None]          # True = relu
         self.hm = (torch.arange(self.hmax, device=dev)[None] < T(np.concatenate(hid))[:, None])[:, None].to(dt)
@@ -405,7 +406,7 @@ class Targets:
         return l, self.layout.join(G) * self.wsc
 
     def judge(self, P):
-        return child_loss(self.layout.split(P * self.wsc), self.Xq, self.yq, self.mask, self.act, self.hm)
+        return child_loss(self.layout.split(P * self.wsc), self.Xq, self.yq, self.mask, self.act, self.hm, self.new)
 
     def kept(self, P):
         return child_loss(self.layout.split(P * self.wsc), self.X, self.y, self.mask, self.act, self.hm, self.kw)
@@ -522,7 +523,8 @@ def research(who, tr, J=0, graph=True, fresh=1, seen=None, record=False):
     with torch.set_grad_enabled(graph):
         o = outcome(tr.judge(P) / q0)
         if graph and getattr(tr, "guard", None) is not None and "kept" in rec:
-            o = o + tr.guard.loss(rec["kept"])
+            x = tr.guard.loss(rec["kept"])
+            o = o + x - x.detach()                                                           # teaches, but does not enter the loss that is reported or compared (audit 12)
     return (o, rec) if record else o
 
 

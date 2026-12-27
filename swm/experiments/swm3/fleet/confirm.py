@@ -1,14 +1,35 @@
-"""One look at the pool ``unseen`` with researchers trained from new seeds. Every seed (= unit) is judged on 512 problems of its own, everybody of that seed on the same ones:
-the trained researcher, itself before practice, itself shown another problem's training, a researcher of the same seed that never observed, tuned AdamW, the searched fixed rule, and
-the best of nine AdamW step sizes picked for each unit WITH knowledge of the result (in the opponent's favour). Raw losses of every problem are stored; ``report`` reads only those.
-python confirm.py run NAME FAMILY TAG BLIND_TAG STEP_SIZE      python confirm.py report NAME"""
+"""One look at the bank ``bank_confirm`` with researchers trained from 64 new seeds. Every seed (= unit) owns 512 problems nobody else gets; everybody of that seed is judged on the
+same ones: the trained researcher, itself before practice, itself shown another problem's training, a researcher of the same seed that never observed (trained that way), tuned AdamW,
+the searched fixed rule, and nine AdamW step sizes, of which the best is picked for each unit WITH knowledge of the result (in the opponent's favour).
+python confirm.py freeze NAME FAMILY TAG BLIND_TAG [BANK]   writes the manifest: checkpoints, seeds, sight, bank, rules, code. To be committed before the look.
+python confirm.py run NAME        refuses if anything differs from the manifest or if the look was already taken
+python confirm.py report NAME     numpy and json only; reads the raw losses and the manifest"""
+import hashlib
 import json
+import os
 import sys
 
 import numpy as np
 from scipy import stats
 
-MARGIN = 0.005
+RUNS, HERE = os.environ.get("FLEET_RUNS", "runs"), os.path.dirname(os.path.abspath(__file__))
+MANIFESTS = os.path.join(HERE, "..", "..", "..", "results", "swm3", "fleet", "manifests")
+MARGIN, UNITS, EACH = 0.005, 64, 512
+ARMS = ("researcher", "itself before practice", "itself seeing another training", "one that never observed", "tuned AdamW", "searched rule")
+GRID = (1e-4, 3e-4, 1e-3, 2e-3, 3e-3, 5e-3, 1e-2, 2e-2, 5e-2)
+
+
+class Refused(RuntimeError):
+    pass
+
+
+def need(ok, why):
+    if not ok:
+        raise Refused(why)
+
+
+def digest(path):
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()[:16]
 
 
 def test(d):
@@ -17,60 +38,104 @@ def test(d):
     return dict(verdict="SUPPORTED" if lo > 0 and m >= MARGIN else "UNSUPPORTED" if hi < MARGIN else "INCONCLUSIVE", mean=round(m, 5), low=round(lo, 5), high=round(hi, 5), wins=int((d > 0).sum()), units=len(d))
 
 
-def report(d):
-    L = {k: np.array(v, float) for k, v in d["loss"].items()}                                # [unit, problem]; the grid [rule, unit, problem]
-    ids, org, n = np.array(d["problems"]), np.array(d["origin"]), len(L["researcher"])
-    if any(v.shape[-2:] != ids.shape or not np.isfinite(v).all() for v in L.values()) or len({tuple(x) for x in ids}) != n:
-        raise RuntimeError("incomplete record or shared problems")
-    grid, me = L.pop("grid"), L["researcher"].mean(1)
+def check_manifest(m):
+    need(m["observing"]["seeds"] == m["blind"]["seeds"] and len(set(m["observing"]["seeds"])) == UNITS, "other or repeated seeds")
+    need(m["observing"]["checkpoint"] != m["blind"]["checkpoint"] and m["observing"]["tag"] != m["blind"]["tag"], "the control is the researcher itself")
+    need(m["observing"]["sees"] is True and m["blind"]["sees"] is False, "the control was allowed to observe, or the researcher was not")
+    need(all(m["observing"][k] == m["blind"][k] for k in ("width", "steps", "guard", "step_size", "made_by", "target_steps")), "researcher and control practised differently")
+    need(m["grid"] == list(GRID) and m["arms"] == list(ARMS) and m["units"] == UNITS and m["each"] == EACH, "other arms, grid or numbers than registered")
+
+
+def report(d, m):
+    check_manifest(m)
+    need(d["manifest"] == hashlib.sha256(json.dumps(m, sort_keys=True).encode()).hexdigest()[:16], "judged under another manifest")
+    ids = np.array(d["problems"]["researcher"])
+    need(ids.shape == (UNITS, EACH) and len(np.unique(ids)) == ids.size, "problems missing or used twice")
+    need(set(d["loss"]) == set(ARMS) and d["grid_rates"] == list(GRID), "arms or step sizes missing")
+    need(set(d["problems"]) == set(ARMS) | {f"grid {x}" for x in GRID} and all(np.array_equal(ids, v) for v in d["problems"].values()), "arms judged on different problems")
+    L, grid = {k: np.array(v, float) for k, v in d["loss"].items()}, np.array(d["grid"], float)
+    need(all(v.shape == ids.shape and np.isfinite(v).all() for v in L.values()) and grid.shape == (len(GRID), *ids.shape) and np.isfinite(grid).all(), "numbers missing")
+    need(all(not np.array_equal(L["researcher"], v) for k, v in L.items() if k != "researcher"), "a control has the researcher's results")
+    me = L["researcher"].mean(1)
     opp = {k: v.mean(1) for k, v in L.items() if k != "researcher"}
     opp["best AdamW in hindsight"] = grid.mean(2).min(0)
-    out = {"loss": {k: round(float(v.mean()), 4) for k, v in {"researcher": me, **opp}.items()}, "claims": {f"researcher against {k}": test(v - me) for k, v in opp.items()}}
+    c = {f"researcher against {k}": test(v - me) for k, v in opp.items()}
+    left = test(opp["searched rule"] - opp["itself seeing another training"])
+    out = {"loss": {k: round(float(v.mean()), 4) for k, v in {"researcher": me, **opp}.items()}, "claims": c,
+           "lead over the searched rule that remains when it sees another training": dict(left, nothing_left=left["low"] > -MARGIN and left["high"] < MARGIN)}
+    out["conclusion"] = ("SUPPORTED: learned to construct training rules that beat the best fixed one, and observing is part of it" if all(c[f"researcher against {k}"]["verdict"] == "SUPPORTED" for k in ("searched rule", "one that never observed"))
+                         else "a better schedule or rule, use of observation not shown" if c["researcher against searched rule"]["verdict"] == "SUPPORTED" else "NOT SUPPORTED: no lead over the best fixed rule shown")
     # the same contrast with the table or kind of function as unit: is it carried by a few origins?
-    x, by = (L["searched rule"] - L["researcher"]).ravel(), {}
-    for o in np.unique(org):
-        by[d["names"][o]] = float(x[(org == o).ravel()].mean())
-    v = np.array(list(by.values()))
-    out["by origin, against the searched rule"] = dict(test(v), worst=sorted((round(b, 4), a) for a, b in by.items())[:3])
+    x, org = (L["searched rule"] - L["researcher"]).ravel(), np.array(d["origin"]).ravel()
+    by = {d["names"][o]: float(x[org == o].mean()) for o in np.unique(org)}
+    out["by origin, against the searched rule"] = dict(test(np.array(list(by.values()))), worst=sorted((round(b, 4), a) for a, b in by.items())[:3])
     return out
 
 
-if __name__ == "__main__":
-    if sys.argv[1] == "report":
-        import os
-        r = report(json.load(open(f"{os.environ['FLEET_RUNS']}/confirm_{sys.argv[2]}.json")))
-        print(json.dumps(r, indent=1))
-        sys.exit()
+def part(t, fam, sees):
+    from swm2.fleet import records as RD
+    j = json.load(open(f"{RD.RUNS}/learn_{fam}_{t}.json"))
+    need(max(int(a) for a in j["curve"]) == j["planned"], f"{t} is not finished")
+    need({r[0] for r in j["rows"]} == {sees}, f"{t}: other sight than its part in the test")
+    need(len({r[1] for r in j["rows"]}) == 1, f"{t}: several step sizes")
+    return dict(tag=t, width=j["width"], seeds=[r[2] for r in j["rows"]], step_size=j["rows"][0][1], sees=sees, steps=j["planned"], guard=j["guard"], made_by=j["made_by"], target_steps=j["target_steps"], checkpoint=digest(f"{RD.RUNS}/learn_{fam}_{t}.pt"))
+
+
+def freeze(name, fam, tag, blind, bank="bank_confirm"):
     import torch
 
-    from headroom import LRS
-    from probe import other
-    from swm2.fleet import engine as F, pool as PO, records as RD, recurse as RC
+    from swm2.fleet import banks as BK, pool as PO, records as RD
     from swm2.investigation import rule as R
-    _, _, name, fam, tag, blind, lr = sys.argv
-    o, P = json.load(open(f"{RD.RUNS}/opponents_{fam}.json")), PO.Pool(sys.argv[7] if len(sys.argv) > 7 else "unseen")
+    p, o = os.path.join(MANIFESTS, f"confirm_{name}.json"), json.load(open(f"{RD.RUNS}/opponents_{fam}.json"))
+    need(not os.path.exists(p), "already frozen")
+    m = dict(name=name, family=fam, observing=part(tag, fam, True), blind=part(blind, fam, False), weights="last", bank=[bank, torch.load(f"{PO.DIR}/{bank}.pt", weights_only=True)["digest"]], units=UNITS, each=EACH, arms=list(ARMS), grid=list(GRID),
+             rules={"tuned AdamW": R.inverse(lr=o["adamw"], wd=1e-4).tolist(), "searched rule": list(o["universal"])}, tries=o["tries"], margin=MARGIN, engine=RD.SOURCE, runner=digest(os.path.abspath(__file__)), rows="only judging rows that are new")
+    check_manifest(m)
+    os.makedirs(MANIFESTS, exist_ok=True)
+    json.dump(m, open(p, "w"), indent=1)
+    print("frozen", p)
 
-    def get(t):
-        j, d = json.load(open(f"{RD.RUNS}/learn_{fam}_{t}.json")), RD.load(f"learn_{fam}_{t}")
-        i = [k for k, r in enumerate(j["rows"]) if abs(r[1] - float(lr)) < 1e-9]
-        if max(int(a) for a in j["curve"]) != j["planned"]:
-            raise SystemExit(f"{t} is not finished")
-        return F.Controller(j["width"], write=j.get("write", 12) > 12), d["P"][i].cuda(), [j["rows"][k][2] for k in i]
-    (c, th, seeds), (cb, tb, sb) = get(tag), get(blind)
-    if seeds != sb:
-        raise SystemExit("other seeds")
-    streams = [("confirm", s) for s in seeds]
-    see = F.sight([False] * len(sb), cb.nf, "cuda")
 
-    def run(who_of, seen=None):
-        a = [RC.evaluate(who_of(slice(i, i + 16)), P, streams[i:i + 16], fam, 4, 128, name="confirm", raw=True, seen=seen) for i in range(0, len(seeds), 16)]
-        return [torch.cat([x[k] for x in a]).reshape(len(seeds), -1).cpu().numpy() for k in (0, 1)]
-    rule = lambda z: (lambda i: F.fixed(torch.as_tensor(np.asarray(z), dtype=torch.float32, device="cuda")[None].expand(len(seeds[i]), -1)))
-    me, ids = run(lambda i: c.bind(th[i]))
+def run(name):
+    import torch
+
+    from probe import other
+    from swm2.fleet import banks as BK, engine as F, records as RD, recurse as RC
+    from swm2.investigation import rule as R
+    m = json.load(open(os.path.join(MANIFESTS, f"confirm_{name}.json")))
+    fam = m["family"]
+    check_manifest(m)
+    need(not os.path.exists(f"{RD.RUNS}/confirm_{name}.json"), "the look was already taken")
+    need(m["engine"] == RD.SOURCE and m["runner"] == digest(os.path.abspath(__file__)), "the code changed after freezing")
+    P = BK.Bank(m["bank"][0])
+    need([P.kind, P.digest] == m["bank"] and P.units == UNITS, "other bank")
+    who = {}
+    for k in ("observing", "blind"):
+        x = m[k]
+        need(part(x["tag"], fam, x["sees"]) == x, f"{k}: not the frozen checkpoint")
+        who[k] = RD.load(f"learn_{fam}_{x['tag']}")["P"].cuda()
+    c, seeds = F.Controller(m["observing"]["width"]), m["observing"]["seeds"]
+    streams, see = [("confirm", u) for u in range(UNITS)], F.sight([False] * UNITS, c.nf, "cuda")
+
+    def judge(who_of, seen=None):
+        a = [RC.evaluate(who_of(slice(i, i + 16)), P, streams[i:i + 16], fam, 4, EACH // 4, name="confirm", raw=True, seen=seen) for i in range(0, UNITS, 16)]
+        return [torch.cat([x[k] for x in a]).reshape(UNITS, -1).cpu().numpy() for k in (0, 1)]
+    rule = lambda z: (lambda i: F.fixed(torch.as_tensor(np.asarray(z), dtype=torch.float32, device="cuda")[None].expand(16, -1)))
     new = c.fresh(*[("learn", s) for s in seeds])
-    L = {"researcher": me, "itself before practice": run(lambda i: c.bind(new[i]))[0], "itself seeing another training": run(lambda i: c.bind(th[i]), other(16))[0],
-         "one that never observed": run(lambda i: cb.bind(tb[i], see[i]))[0], "tuned AdamW": run(rule(R.inverse(lr=o["adamw"], wd=1e-4)))[0], "searched rule": run(rule(o["universal"]))[0]}
-    L["grid"] = np.stack([run(rule(R.inverse(lr=x, wd=1e-4)))[0] for x in LRS])
-    d = dict(tag=tag, blind=blind, lr=lr, seeds=seeds, family=fam, pool=[P.kind, P.digest], problems=ids.tolist(), origin=P.origin[ids].tolist(), names=P.names, loss={k: np.round(v, 5).tolist() for k, v in L.items()})
-    RD.save(f"confirm_{name}", d)
-    print(json.dumps(report(d), indent=1))
+    got = {"researcher": judge(lambda i: c.bind(who["observing"][i])), "itself before practice": judge(lambda i: c.bind(new[i])), "itself seeing another training": judge(lambda i: c.bind(who["observing"][i]), other(16)),
+           "one that never observed": judge(lambda i: c.bind(who["blind"][i], see[i])), **{k: judge(rule(z)) for k, z in m["rules"].items()}, **{f"grid {x}": judge(rule(R.inverse(lr=x, wd=1e-4))) for x in GRID}}
+    ids = got["researcher"][1]
+    RD.save(f"confirm_{name}", dict(manifest=hashlib.sha256(json.dumps(m, sort_keys=True).encode()).hexdigest()[:16], problems={k: v[1].tolist() for k, v in got.items()}, origin=P.origin[ids].tolist(), names=P.names,
+                                    loss={k: np.round(got[k][0].astype(float), 5).tolist() for k in ARMS}, grid=[np.round(got[f"grid {x}"][0].astype(float), 5).tolist() for x in GRID], grid_rates=list(GRID)))
+    print("stored; read it with: confirm.py report", name)
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "freeze":
+        freeze(*sys.argv[2:])
+    elif sys.argv[1] == "run":
+        run(sys.argv[2])
+    else:
+        r = report(json.load(open(f"{RUNS}/confirm_{sys.argv[2]}.json")), json.load(open(os.path.join(MANIFESTS, f"confirm_{sys.argv[2]}.json"))))
+        print(json.dumps(r, indent=1))
+        json.dump(r, open(f"{RUNS}/verdict_confirm_{sys.argv[2]}.json", "w"), indent=1)

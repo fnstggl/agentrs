@@ -26,7 +26,12 @@ The intervals are over training seeds; the 1024 problems per pool are the same f
 
 *Corrected after review R000007/F20.* A first version of this section said that the whole lead comes from looking. That did not follow: it used averaged weights, left out failed seeds, and judged on other draws than the comparison with the fixed rule. What it showed is that being shown another problem's training costs 0.012 to 0.016 on its own draws. The repeated test (identical 1024 problems for everybody, one checkpoint, all seeds, both step sizes of a seed averaged into one unit, the lead that remains reported directly) is below.
 
-PROBE_TABLE
+| Pool | Lead of the researcher over the searched rule | Lead that remains when it sees another problem's training | ... when it sees only the schedule |
+|---|---|---|---|
+| near | 0.0139 [0.0133, 0.0146] | -0.0002 [-0.0016, 0.0012] | 0.0006 [-0.0015, 0.0027] |
+| develop | 0.0127 [0.0119, 0.0135] | -0.0010 [-0.0022, 0.0002] | 0.0014 [0.0002, 0.0027] |
+
+32 seeds, last weights, none left out, both step sizes averaged per seed, development problems, record `probe_wide_48_push`. On `develop` the remaining lead lies wholly within +-0.005, the margin fixed in the script before the run.
 
 ### What the trained researchers write (`behaviour.py`, 16 seeds, 128 problems, two hidden layers)
 

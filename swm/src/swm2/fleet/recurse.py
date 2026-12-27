@@ -28,6 +28,7 @@ class World:
     edit_J: int = 0
     sub_Q: int = 1                   # recipients per editor and step
     sub_B: int = 0                   # problems per practice step of a recipient; 0 = B
+    along: float = 0.0               # weight of the pupil's losses along the edit in the lesson of an editor, see Pupils.grad
     guard: tuple = ()                # (limit, push) of engine.Guard for the learning signal; empty: the plain gradient
 
 
@@ -38,7 +39,7 @@ class Pupils:
         """``sub``: list of (Controller, tensor [K, N]) researchers to practise on; the step names the kind for all rows, the stream of a row names which one."""
         self.ctl, self.start, self.streams, self.w, self.pool, self.T, self.sub, self.tag = ctl, theta.detach(), list(streams), world, pool, T, sub, tag
         self.layout, self.G = ctl.layout, theta.shape[0]
-        self.targets, self.sees, self.guard = 0, sees, F.Guard(*world.guard) if world.guard else None
+        self.targets, self.sees, self.path, self.guard = 0, sees, [], F.Guard(*world.guard) if world.guard else None
 
     def init(self, which=0):
         return self.start.clone()
@@ -77,18 +78,27 @@ class Pupils:
         pick = torch.as_tensor([int(S.rng("fleet sub", *s).integers(len(P))) for s in who_], device=P.device)
         p = Pupils(c, P[pick], who_, dataclasses.replace(w, deep=0.0, B=w.sub_B or w.B), self.pool, w.sub_steps, tag="sub")
         out, _, _ = edit(who, p, w.sub_steps, w.edit_J, graph)
-        self.targets += p.targets
         with torch.no_grad():
             q0 = p.value(p.start, "after", B=w.judge_B)
         with torch.set_grad_enabled(graph):
-            return F.outcome(p.value(out, "after", B=w.judge_B) / q0).reshape(self.G, -1).mean(1)
+            r = F.outcome(p.value(out, "after", B=w.judge_B) / q0).reshape(self.G, -1).mean(1)
+            if p.path:
+                r = r + w.along * (torch.stack(p.path).mean(0) / q0).reshape(self.G, -1).mean(1)
+        self.targets += p.targets                                                            # the edit and both evaluations (R000007/F22)
+        return r
 
     def grad(self, P, t, graph, which=0):
         with torch.enable_grad():
             q = P.detach().requires_grad_(True)
             l = self.value(q, which, t)
             g = torch.autograd.grad(l.sum(), q)[0]
-        return l.detach(), F.clip(g)
+        g = F.clip(g)
+        if graph and self.w.along and P.requires_grad:
+            # The pupil's loss at step t is measured on problems it has not met before and its gradient is known already. <g, P> therefore teaches the editor how its earlier
+            # rules changed this loss, without training one more network. Only the gradient is used, the value is zero.
+            x = (g * P).sum(1)
+            self.path.append(x - x.detach())
+        return l.detach(), g
 
     def judge(self, P):
         return self.value(P, "judge", B=self.w.judge_B)
@@ -118,6 +128,7 @@ def course(who, tr, T, state=None, stop=None, after=None):
             s["l0"] = s["L"][:, 0] if s["l0"] is None else s["l0"]
             s["loss"].append(s["L"].cpu())
             s["rules"].append(z.mean(1).cpu())
+            s["z"] = z                                                                       # what was written for every tensor, for ``after``
             s["a"] += F.CHUNK
             if after:
                 after(s)

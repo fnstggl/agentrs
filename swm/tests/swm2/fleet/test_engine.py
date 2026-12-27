@@ -263,3 +263,60 @@ def test_written_update_function(dev, monkeypatch):
     assert abs(out[0][0] - out[1][0]) < 1e-9 and torch.allclose(out[0][1], out[1][1], rtol=1e-6, atol=1e-10)
     bias = out[0][1][0, -c.out:]
     assert (bias[F.R.D:].abs() > 0).all()
+
+
+@pytest.mark.parametrize("dev", DEV)
+def test_the_signal_along_an_edit_is_the_gradient_of_the_losses_on_the_way(dev):
+    """World.along: <gradient, weights> summed over the steps teaches the editor what the pupil's own losses at the visited weights teach, computed here the long way."""
+    c, pool = F.Controller(8, device=dev, dtype=f64), PO.Pool("practice", dev, f64)
+    w, seen = RC.World(family="short", B=2, along=1.0), []
+
+    class Kept(RC.Pupils):
+        def grad(self, P, t, graph, which=0):
+            seen.append((P, t, which))
+            return super().grad(P, t, graph, which)
+    th = c.fresh("e") + 0.05 * torch.randn(1, c.layout.N, generator=torch.Generator().manual_seed(2), dtype=f64).to(dev)
+    q = th.requires_grad_(True)
+    p = Kept(c, c.fresh("r"), [("s", 0)], w, pool, 16)
+    RC.edit(c.bind(q), p, 16, 0, True)
+    assert len(p.path) == 15 and all(float(x.detach().abs().max()) == 0 for x in p.path)     # step 0 does not depend on the editor; the value is zero
+    a = torch.autograd.grad(torch.stack(p.path).sum(), q, retain_graph=True)[0]
+    b = torch.autograd.grad(sum(p.value(P, which, t).sum() for P, t, which in seen if P.requires_grad), q)[0]
+    assert a.norm() > 0 and torch.allclose(a, b, rtol=1e-6, atol=1e-12)
+
+
+@pytest.mark.parametrize("dev", DEV)
+def test_only_new_rows_score_and_copies_do_not_move_a_score(dev):
+    """R000007/F21: repeating learning rows among the judging rows must not change the loss."""
+    pool = PO.Pool("develop", dev, f64)
+    pool.t["fresh"] = torch.ones_like(pool.t["yq"], dtype=torch.bool)
+    pool.t["fresh"][:, 64:] = False
+    t = F.Targets(pool, [("n", 0)], ("n",), 4, "short", 0.25)
+    P = t.init(1)
+    a = t.judge(P)
+    t.Xq, t.yq = t.Xq.clone(), t.yq.clone()
+    t.Xq[:, 64:], t.yq[:, 64:] = t.X[:, :1], t.y[:, :1]
+    assert torch.equal(a, t.judge(P))
+    t.Xq[:, 0] += 1
+    assert not torch.equal(a, t.judge(P))
+
+
+def test_banks_give_every_unit_its_own_problems():
+    from swm2.fleet import banks as BK
+    novel = np.r_[np.full(700, 5), np.full(4200, 100)]
+    x = BK.allot(novel, "bank_trial", 8)
+    assert x.shape == (8, 4, 128) and len(np.unique(x)) == x.size and (novel[x] >= PO.LEAST).all()
+    with pytest.raises(RuntimeError):
+        BK.allot(novel, "bank_trial", 9)
+    b = BK.Bank("bank_trial", "cpu")
+    assert np.array_equal(b.index("wide", "R0", ("lineage", 3), 2, shape=128), b.plan[3, 2])
+    with pytest.raises(ValueError):
+        b.index("wide", "R0", ("lineage", 3), 2, shape=64)
+    d = torch.load(PO.DIR + "/bank_trial.pt", weights_only=True)
+    i = int(torch.nonzero(~d["fresh"].all(1))[0])                                            # a problem with copies: check the mask row by row
+    row = lambda A, y: [(*a, float(b)) for a, b in zip(A.tolist(), y.tolist())]
+    have, want = set(row(d["X"][i, :d["n"][i]], d["y"][i, :d["n"][i]])), []
+    for r in row(d["Xq"][i], d["yq"][i]):
+        want.append(r not in have)
+        have.add(r)
+    assert d["fresh"][i].tolist() == want

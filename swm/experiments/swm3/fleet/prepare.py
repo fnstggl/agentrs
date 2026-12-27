@@ -25,8 +25,11 @@ START = 5e-3                                                                    
 FEW = 8                                                                                      # problems per practice step of a recipient, in practice and in the test alike
 
 
+ALONG = 10.0                                                                                 # weight of the losses along an edit in the lesson of an editor: inverse-variance weight measured with gradsize.py (agreement of two tasks 0.148 along, 0.038 at the end)
+
+
 def world(fam, **k):
-    return RC.World(family=fam, guard=GUARD, sub_B=FEW, **k)
+    return RC.World(**{**dict(family=fam, guard=GUARD, sub_B=FEW, along=ALONG), **k})
 
 
 SETS = 16
@@ -95,7 +98,7 @@ if __name__ == "__main__":
         th = RD.load(sys.argv[8])["mean"].cuda()
     bench = Bench(fam, pool, dev)
     q = RC.Pupils(c, th, [("prepare", s) for _, s in lab], world(fam, deep=deep), pool, T, sub)
-    out = {"rows": lab, "deep": deep, "width": width, "family": fam, "planned": T, "before": bench.before.tolist(), "start": START, "marks": {}}
+    out = {"rows": lab, "deep": deep, "width": width, "family": fam, "planned": T, "before": bench.before.tolist(), "start": START, "along": ALONG, "guard": GUARD, "recipient_B": FEW, "marks": {}}
 
     mean = {"P": th.clone()}
 
@@ -113,7 +116,7 @@ if __name__ == "__main__":
         if s["a"] < 64:
             print(name, s["a"], "of", T, round(time.time() - t0), "s", "loss", round(float(s["L"].mean()), 4), round(torch.cuda.max_memory_allocated() / 2 ** 30, 1), "GB", flush=True)
         mean["P"] = mean["P"] + (s["P"] - mean["P"]) / min(8, s["a"] / 8)
-        if s["a"] in (32, 64, 128, 256, 384, 512, 768, 1024) or s["a"] == T:
+        if s["a"] in (64, 128, 256, 384, 512, 768, 1024) or s["a"] == T:
             RD.keep(f"prepare_{name}", dict({k: v for k, v in s.items() if k != "rules"}, mean=mean["P"]))
             mark(s["P"], s["a"])
         SV.breathe()

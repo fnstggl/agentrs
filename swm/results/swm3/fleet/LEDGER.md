@@ -17,3 +17,16 @@
 - **Seen:** the same fixed rule (AdamW 0.005) on the same recipients, streams and problems gave 0.8307 in a batch of 44 recipients and 0.8399 in a batch of 128; AdamW 0.001 gave 0.8619 both times (difference below 0.0001).
 - **Cause:** batch shapes change the last bits of matrix products; 32 practice steps near the edge of stability amplify them. Rows inside one batch stay bit-identical (the renamed-ancestor check is not affected), and arms of a lineage share a batch.
 - **Consequence:** a single edit has a spread of the size of the effects of interest. The table in RESULTS section 3 is one draw per rule. Repair: every editor group and every fixed rule is judged on 16 sets of recipients with their own streams and problems; lineages are the unit and there are 48 of them.
+
+## G4. Practice made an editor better at training networks and worse at editing researchers (2026-12-27)
+
+- **Seen (run b50, half of the practice on editing, 64 steps, 16 seeds per step size):** loss on networks 0.860 -> 0.824 at the largest useful step size, researchers edited from scratch 0.840 -> 0.856 (worse), mature ones 0.819 -> 0.824.
+- **Explanation A, the editing lesson is drowned because its gradient is small:** refuted. Its size per task is 0.21, that of a network lesson 0.15.
+- **Explanation B, the editing lesson is too noisy:** supported. Two editing tasks agree with a cosine of 0.038, two network tasks with 0.213 (`gradsize.py`, 16 researchers x 8 tasks): about seven times less signal per noise power, for a step that costs more.
+- **Explanation C, the two lessons contradict each other:** not supported; corrected for noise their cosine is between 0.0 and 0.4.
+- **Repair (`World.along`):** the pupil's loss at every practice step is measured on problems it has not met before, and its gradient is computed anyway. The product of gradient and weights teaches the editor how its earlier rules changed that loss, without training one more network. Agreement of two tasks 0.148; it points the same way as the final loss (cosine corrected for noise not below 1). Weight 10 = inverse variance. This is a human engineering decision, not a discovery of the system.
+- **Whether it repairs the editors** is decided by runs c50 and c100, judged on 16 sets of recipients.
+
+## G5. The first design could have called harm, or mere practice, recursive improvement (2026-12-27)
+
+Found before any lineage was run, by the supervisor (R000007/F22) and by an independent read-only audit: (1) "evolved beats frozen" would have been SUPPORTED while every edit harmed the line, if the evolved editor only harmed less; (2) I1 and I2 have practised longer than I0, so a better editor through ordinary practice would have looked like self-improvement; (3) the reader accepted the same file six times, files of different settings and identical recipients with different losses. Repairs: the arm ``practised`` (same number of steps under a fixed rule), the claims "live edit against no edit" and "I3 against I0", a fixed order of conclusions, fingerprints of everything written per tensor, and a registered set of exactly 48 lineages with problems of their own (`verify_lineages.py`, `banks.py`).

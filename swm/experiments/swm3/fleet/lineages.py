@@ -1,30 +1,35 @@
 """Frozen-ancestor experiment on the batched engine: 8 lineages x 10 arms in one batch, generations I0 -> I1 -> I2 -> I3.
 
-Same recipient I(g-1) of the live line, same practice stream, same number of gradient steps, different editor:
-  live          I(g-1) with the memory of its earlier edits        live_nomem   I(g-1) without memory
-  frozen0       I0 without memory                                  frozen0_mem  I0 with the live editor's memory
+Same recipient I(g-1) of the live line, same practice stream, same number of gradient steps, different editor. Nobody has memory unless it is said:
+  live          I(g-1); its descendant carries the line on         frozen0      I0
   renamed0      a copy of I0 in another row: must equal frozen0 bit by bit
-  adamw         tuned AdamW (ordinary extra training)              searched     the best of 112 fixed editing rules, found on practice recipients
-  random        one random rule of the same space
+  practised     as many further practice steps as I(g-1) had, but given by the searched fixed rule, never by an improver: is SELF-editing the reason, or just more practice?
+  live_mem      I(g-1) with the state it had after its last edit   frozen0_mem  I0 with that same state (nobody ever practised with a state handed over)
+  adamw, searched   tuned AdamW and the best fixed editing rule, both chosen for this very job (opponents_line.py)
 Own line, i.e. what a whole programme with one constant editor reaches at the same total cost:
-  line0         I0 edits its own line for ever                     lineS        the searched rule edits its own line
-Each descendant is frozen and edits four researchers R0 of its lineage (three young, one mature) with 32 steps; editors gone, those are judged on 512 problems of the pool
-``unseen`` that belong to the lineage, and so are the descendants themselves as trainers of networks. Every single problem is stored, every applied rule too.
-python lineages.py NAME FAMILY FIRST_LINEAGE PREPARED_FILE ROW_LR DEEP M GENERATIONS POOL [MR LINEAGES]   (the last two only for trials of the code)"""
+  line0         I0 edits its own line for ever                     lineS        the searched rule edits its own line; its members are the editors of ``practised``
+"No edit" needs no row: it is the worth of I(g-1), which the previous generation has stored.
+Each descendant is frozen and edits four researchers R0 of its lineage (two young, two mature) with 32 steps; editors gone, those are judged on the 512 problems of the bank that
+belong to the lineage alone, and so are the descendants themselves as trainers of networks. Every problem, every applied rule and a fingerprint of everything written per tensor is
+stored. No score is printed before the reader (verify_lineages.py) has all lineages. A finished record is never overwritten; an interrupted one is continued.
+python lineages.py run NAME FAMILY FIRST_LINEAGE PREPARED ROW_LR DEEP M GENERATIONS BANK [MR LINEAGES]   (the last two only for trials of the code)
+python lineages.py replay NAME GENERATION       does one generation again from the stored weights and compares every number and fingerprint"""
 import hashlib
 import json
+import os
 import sys
 import time
 
 import numpy as np
 import torch
 
-from prepare import FEW, GUARD, START, olds, world
-from swm2.fleet import engine as F, pool as PO, records as RD, recurse as RC
-from swm2.investigation import rule as R, sources as S, supervision as SV
+from prepare import ALONG, FEW, GUARD, START, olds, world
+from swm2.fleet import banks as BK, engine as F, pool as PO, records as RD, recurse as RC
+from swm2.investigation import rule as R, supervision as SV
 
-ARMS = ("live", "live_nomem", "frozen0", "frozen0_mem", "renamed0", "adamw", "searched", "random", "line0", "lineS")
-LIN, MR, WR = 8, 32, 24
+ARMS = ("live", "frozen0", "renamed0", "practised", "live_mem", "frozen0_mem", "adamw", "searched", "line0", "lineS")
+FIXED = {"adamw": "adamw", "searched": "searched", "lineS": "searched"}
+LIN, MR, WR, ROWS = 8, 32, 24, 40                                                            # ROWS: editors, recipients or descendants per call, the same everywhere
 
 
 class Mixed:
@@ -45,14 +50,29 @@ def raw(x):
 
 
 def prints(P):
-    """A fingerprint per row, so that a reader can tell who was edited and what came out."""
-    return [hashlib.sha1(x.tobytes()).hexdigest()[:12] for x in P.cpu().numpy()]
+    """A fingerprint per row, so that a reader can tell who was edited, by whom, and what came out."""
+    return [hashlib.sha1(x.tobytes()).hexdigest()[:12] for x in P.detach().cpu().numpy()]
+
+
+class Trace:
+    """Fingerprint of everything an editor wrote, for every tensor and chunk."""
+
+    def __init__(self, n):
+        self.h = [hashlib.sha1() for _ in range(n)]
+
+    def __call__(self, s):
+        for h, x in zip(self.h, s["z"].cpu().numpy()):
+            h.update(x.tobytes())
+        SV.breathe()
+
+    def done(self):
+        return [h.hexdigest()[:12] for h in self.h]
 
 
 def judge(c, th, streams, pool, fam, name):
     a, b = [], []
-    for i in range(0, len(th), 32):
-        x, k = RC.evaluate(c.bind(th[i:i + 32]), pool, streams[i:i + 32], fam, 4, 128, name=name, raw=True)
+    for i in range(0, len(th), ROWS):
+        x, k = RC.evaluate(c.bind(th[i:i + ROWS]), pool, streams[i:i + ROWS], fam, 4, 128, name=name, raw=True)
         a.append(x)
         b.append(k)
     return torch.cat(a), torch.cat(b)
@@ -61,88 +81,130 @@ def judge(c, th, streams, pool, fam, name):
 class Improving:
     """The worth of an editor: it edits the R0 of its lineage; every recipient and every problem is kept."""
 
-    def __init__(self, first, fam, practice, unseen):
-        self.fam, self.p, self.u, self.first, self.c = fam, practice, unseen, first, F.Controller(WR)
-        key = [("R0", first + l, i) for l in range(LIN) for i in range(4)]
-        self.r = self.c.fresh(*key)
-        self.r[3::4] = olds(fam, WR)[first:first + LIN]
-        self.key = key
-        self.before, self.ids = judge(self.c, self.r, [("lineage", first + l) for l in range(LIN) for _ in range(4)], unseen, fam, "R0")
+    def __init__(self, first, fam, practice, bank):
+        self.fam, self.p, self.u, self.first, self.c = fam, practice, bank, first, F.Controller(WR)
+        self.key = [("R0", first + l, i) for l in range(LIN) for i in range(4)]
+        self.r = self.c.fresh(*self.key)
+        for i, tag in ((2, "old"), (3, "old b")):
+            self.r[i::4] = olds(fam, WR, tag)[first:first + LIN]
+        self.unit = lambda lin: [("lineage", first + l) for l in lin for _ in range(4)]
+        self.before, self.ids = judge(self.c, self.r, self.unit(range(LIN)), bank, fam, f"R0 {first}")
 
     def __call__(self, editor, lin):
-        """``editor(rows)`` -> callable for these rows; ``lin``: lineage index per row. Returns losses [rows, 4, problems], the rules applied [rows, 4, chunks, 12] and the fingerprints of the edited."""
-        out, rules = [], []
-        for lo in range(0, len(lin), 40):
-            row = list(range(lo, min(lo + 40, len(lin))))
+        """``editor(rows)`` -> callable for these rows; ``lin``: lineage index per row."""
+        out, rules, acts = [], [], []
+        for lo in range(0, len(lin), ROWS):
+            row = list(range(lo, lo + ROWS)) if lo + ROWS <= len(lin) else list(range(lo, len(lin)))
             pick = [4 * lin[i] + j for i in row for j in range(4)]
-            q = RC.Pupils(self.c, self.r[pick], [("develop", *self.key[k][1:]) for k in pick], world(self.fam, B=FEW), self.p, MR)
-            s = RC.course(editor(row), q, MR)
+            q, t = RC.Pupils(self.c, self.r[pick], [("develop", *self.key[k][1:]) for k in pick], world(self.fam, B=FEW), self.p, MR), Trace(len(pick))
+            s = RC.course(editor(row), q, MR, after=t)
             out.append(s["P"])
             rules.append(torch.stack(s["rules"], 1))
-        done = torch.cat(out)
-        x, _ = judge(self.c, done, [("lineage", self.first + lin[i]) for i in range(len(lin)) for _ in range(4)], self.u, self.fam, "R0")
-        n = len(lin)
-        return x.reshape(n, 4, -1), torch.cat(rules).reshape(n, 4, -1, 12), np.reshape(prints(done), (n, 4)).tolist()
+            acts += t.done()
+        done, n = torch.cat(out), len(lin)
+        x, _ = judge(self.c, done, self.unit(lin), self.u, self.fam, f"R0 {self.first}")
+        four = lambda v: np.reshape(v, (n, 4)).tolist()
+        return {"as_improver": raw(x.reshape(n, 4, -1)), "applied": raw(torch.cat(rules).reshape(n, 4, -1, 12)), "developed": four(prints(done)), "applied_all": four(acts)}
 
 
-def main(name, fam, first, prepared, lr, deep, M, gens, where):
-    t0, F.FAST["on"] = time.time(), True
-    practice, unseen, C = PO.Pool("practice"), PO.Pool(where), F.Controller(48, lr=START)
-    d, info = RD.load(prepared), json.load(open(f"{RD.RUNS}/{prepared}.json"))
-    use = [i for i, (l, s) in enumerate(info["rows"]) if abs(l - lr) < 1e-9 and first <= s < first + LIN]
-    if len(use) != LIN:
-        raise RuntimeError(f"{len(use)} prepared editors for {LIN} lineages")
-    I0 = d["mean"][use].cuda()
-    rule = {"adamw": R.inverse(lr=RD.load(f"opponents3_{fam}")["adamw"], wd=1e-4), "searched": torch.tensor(RD.load(f"opponents3_{fam}")["searched"], dtype=torch.float32)}
-    sub = [(F.Controller(w), RD.load(f"grown_{fam}_{w}")["theta"].cuda()) for w in (24, 48)]
-    imp, A, nA = Improving(first, fam, practice, unseen), {a: i for i, a in enumerate(ARMS)}, len(ARMS)
-    lin = [l for l in range(LIN) for _ in ARMS]
-    nan = torch.full((12,), float("nan"))
-    z = torch.stack([rule["adamw"] if a == "adamw" else rule["searched"] if a in ("searched", "lineS") else torch.as_tensor(S.rng("random rule", first + l).uniform(-1, 1, 12), dtype=torch.float32) if a == "random" else nan
-                     for l in range(LIN) for a in ARMS]).cuda()
-    at = lambda a: torch.arange(LIN, device="cuda") * nA + A[a]
-    rec = {"name": name, "family": fam, "lineages": list(range(first, first + LIN)), "arms": ARMS, "M": M, "MR": MR, "deep": deep, "guard": GUARD, "recipient_B": FEW, "start": START, "prepared": prepared, "lr": lr, "pool": [where, unseen.digest], "gens": [],
-           "R0": {"loss": raw(imp.before.reshape(LIN, 4, -1)), "problems": imp.ids.reshape(LIN, 4, -1).cpu().tolist(), "who": np.reshape(prints(imp.r), (LIN, 4)).tolist()}, "digest": {}}
-    nets = lambda th, li: judge(C, th, [("lineage", first + l) for l in li], unseen, fam, "networks")[0].reshape(len(li), -1)
-    F.FAST["on"] = False                                                                     # only here: another batch size, not worth a compilation
-    w0, r0, made = imp(lambda row: C.bind(I0[row]), list(range(LIN)))
-    rec["I0"] = {"as_improver": raw(w0), "networks": raw(nets(I0, list(range(LIN)))), "rules": raw(r0), "who": prints(I0), "developed": made}
-    F.FAST["on"] = True
-    say = lambda x: round(float(np.mean(1 - np.array(x).mean(-1) / imp.before.reshape(LIN, 4, -1).mean(-1).cpu().numpy())), 4)
-    print(name, "I0 worth", say(rec["I0"]["as_improver"]), "networks", round(float(np.mean(rec["I0"]["networks"])), 4), round(time.time() - t0), "s", flush=True)
-    cur, line, mem = I0.clone(), {"line0": I0.clone(), "lineS": I0.clone()}, None
-    for g in range(1, gens + 1):
-        P = cur.repeat_interleave(nA, 0)
-        for a in line:
-            P[at(a)] = line[a]
-        E = I0.repeat_interleave(nA, 0)
-        E[at("live")], E[at("live_nomem")] = cur, cur
-        h = None
-        if mem is not None:                                                                  # memory: the editor's state after its last edit, for the rows that may use it
-            h = torch.zeros(LIN * nA, *mem.shape[1:], device="cuda")
-            h[at("live")], h[at("frozen0_mem")] = mem, mem
-        q = RC.Pupils(C, P, [("gen", first + l, g) for l in lin], world(fam, deep=deep), practice, M, sub, tag="edit")
-        s = RC.course(Mixed(C, E, z), q, M, state=None if h is None else dict(a=0, P=q.init(1), m=P * 0, v=P * 0, old=None, L=None, l0=None, h=h, loss=[], rules=[]), after=lambda _: SV.breathe())
-        D = s["P"]
-        if not torch.equal(D[at("frozen0")], D[at("renamed0")]):
-            raise RuntimeError("a new name changed the result")
-        if g == 1 and not torch.equal(D[at("live")], D[at("frozen0")]):
-            raise RuntimeError("in generation 1 the live editor is I0")
-        w, rl, made = imp(lambda row: C.bind(D[row]), lin)
-        n = nets(D, lin)
-        rec["gens"].append({"as_improver": raw(w), "applied": raw(rl), "networks": raw(n), "changed": (D != P).any(1).cpu().tolist(), "recipient": prints(P), "editor": prints(E), "who": prints(D), "developed": made, "edit_rules": raw(torch.stack(s["rules"], 1)), "edit_loss": raw(torch.cat(s["loss"], 1)), "steps": M,
-                            "memory": [a in ("live", "frozen0_mem") and mem is not None for a in ARMS] * LIN, "target_steps": q.targets, "wall_s": round(time.time() - t0)})
-        mem = s["h"][at("live")].clone()
-        cur, line = D[at("live")].clone(), {a: D[at(a)].clone() for a in line}
-        RD.save(f"lineages_{name}", dict(rec, complete=g == gens))
-        RD.keep(f"lineages_{name}_{g}", {"D": D.cpu(), "mem": mem.cpu(), "g": g})
-        W = 1 - w.mean(-1).cpu().numpy() / imp.before.reshape(LIN, 4, -1).mean(-1).cpu().numpy()[lin]
-        print(name, "gen", g, {a: [round(float(W[i::nA].mean()), 4), round(float(n[i::nA].mean()), 4)] for a, i in A.items()}, round(time.time() - t0), "s", flush=True)
+class Experiment:
+    def __init__(self, fam, first, prepared, lr, deep, M, where):
+        self.t0, F.FAST["on"] = time.time(), True
+        self.fam, self.first, self.deep, self.M = fam, first, deep, M
+        self.practice, self.bank, self.C = PO.Pool("practice"), BK.Bank(where), F.Controller(48, lr=START)
+        d, info = RD.load(prepared), json.load(open(f"{RD.RUNS}/{prepared}.json"))
+        use = [i for i, (l, s) in enumerate(info["rows"]) if abs(l - lr) < 1e-9 and first <= s - info.get("shift", 0) < first + LIN]
+        if len(use) != LIN or d["a"] != info["planned"] or first + LIN > self.bank.units:
+            raise RuntimeError(f"{len(use)} prepared editors for {LIN} lineages, {d['a']} of {info['planned']} steps, bank for {self.bank.units}")
+        self.I0, o = d["mean"][use].cuda(), RD.load(f"opponents_line_{fam}")
+        self.rule = {k: torch.tensor(o[k], dtype=torch.float32) for k in ("adamw", "searched")}
+        self.sub = [(F.Controller(w), RD.load(f"grown_{fam}_{w}")["theta"].cuda()) for w in (24, 48)]
+        self.imp, self.nA = Improving(first, fam, self.practice, self.bank), len(ARMS)
+        self.lin = [l for l in range(LIN) for _ in ARMS]
+        self.z = torch.stack([self.rule[FIXED[a]] if a in FIXED else torch.full((12,), float("nan")) for _ in range(LIN) for a in ARMS]).cuda()
+        self.about = {"family": fam, "lineages": list(range(first, first + LIN)), "arms": ARMS, "M": M, "MR": MR, "deep": deep, "guard": GUARD, "recipient_B": FEW, "start": START, "along": ALONG, "prepared": prepared,
+                      "prepared_digest": hashlib.sha256(d["mean"].numpy().tobytes()).hexdigest()[:16], "lr": lr, "pool": [where, self.bank.digest], "rules": {k: prints(v[None])[0] for k, v in self.rule.items()}, "source": RD.SOURCE}
+
+    def at(self, a):
+        return torch.arange(LIN, device="cuda") * self.nA + ARMS.index(a)
+
+    def networks(self, th, lin):
+        return raw(judge(self.C, th, [("lineage", self.first + l) for l in lin], self.bank, self.fam, f"networks {self.first}")[0].reshape(len(lin), -1))
+
+    def zero(self):
+        """R0 before any edit and I0, judged in the same batch shapes as everybody later."""
+        n, lin = ROWS // LIN if ROWS % LIN == 0 else 1, None
+        lin = [l for _ in range(n) for l in range(LIN)]
+        x = self.imp(lambda row: self.C.bind(self.I0[[lin[i] for i in row]]), lin)
+        return {"R0": {"loss": raw(self.imp.before.reshape(LIN, 4, -1)), "problems": self.imp.ids.reshape(LIN, 4, -1).cpu().tolist(), "who": np.reshape(prints(self.imp.r), (LIN, 4)).tolist()},
+                "I0": {**{k: v[:LIN] for k, v in x.items()}, "networks": self.networks(self.I0[lin], lin)[:LIN], "who": prints(self.I0)}}
+
+    def generation(self, g, S):
+        """S: cur, line0, lineS [lineage, weights] and mem (or None). Returns (record of the generation, the next S, all descendants)."""
+        lin, at, C = self.lin, self.at, self.C
+        P, E = S["cur"].repeat_interleave(self.nA, 0), self.I0.repeat_interleave(self.nA, 0)
+        P[at("line0")], P[at("lineS")] = S["line0"], S["lineS"]
+        E[at("live")], E[at("live_mem")], E[at("practised")] = S["cur"], S["cur"], S["lineS"]
+        h, given = None, ["none"] * len(lin)
+        if S["mem"] is not None:
+            h = torch.zeros(len(lin), *S["mem"].shape[1:], device="cuda")
+            h[at("live_mem")], h[at("frozen0_mem")] = S["mem"], S["mem"]
+            given = [x if ARMS[i % self.nA].endswith("_mem") else "none" for i, x in enumerate(prints(h))]
+        q = RC.Pupils(C, P, [("gen", self.first + l, g) for l in lin], world(self.fam, deep=self.deep), self.practice, self.M, self.sub, tag=f"edit {self.first} {g}")
+        t = Trace(len(lin))
+        s = RC.course(Mixed(C, E, self.z), q, self.M, after=t, state=None if h is None else dict(a=0, P=q.init(1), m=P * 0, v=P * 0, old=None, L=None, l0=None, h=h, loss=[], rules=[]))
+        D, who = s["P"], prints(E)
+        for a in FIXED:
+            for i in at(a).tolist():
+                who[i] = "rule " + self.about["rules"][FIXED[a]]
+        rec = {"recipient": prints(P), "editor": who, "who": prints(D), "memory_in": given, "memory_out": prints(s["h"]), "edit_all": t.done(), "edit_rules": raw(torch.stack(s["rules"], 1)), "edit_loss": raw(torch.cat(s["loss"], 1)),
+               "networks": self.networks(D, lin), "steps": self.M, "target_steps": q.targets, **self.imp(lambda row: C.bind(D[row]), lin)}
+        return rec, {"cur": D[at("live")].clone(), "line0": D[at("line0")].clone(), "lineS": D[at("lineS")].clone(), "mem": s["h"][at("live")].clone()}, D
+
+
+def main(name, gens, *a):
+    keep, x = f"lineages_{name}", None
+    p = f"{RD.RUNS}/{keep}.json"
+    if os.path.exists(p):
+        x = json.load(open(p))
+        if x["complete"]:
+            raise SystemExit(f"{keep} is finished and is not made again")
+    X = Experiment(*a)
+    if x and any(json.loads(json.dumps(v)) != x[k] for k, v in X.about.items()):
+        raise SystemExit(f"{keep} was begun under other settings")
+    if x is None:
+        x = {"name": name, "generations": gens, **X.about, **X.zero(), "gens": [], "complete": False}
+        RD.save(keep, x)
+        S = {"cur": X.I0.clone(), "line0": X.I0.clone(), "lineS": X.I0.clone(), "mem": None}
+        RD.keep(f"{keep}_0", {"S": {k: v.cpu() for k, v in S.items() if v is not None}})
+    for g in range(len(x["gens"]) + 1, gens + 1):
+        S = {"mem": None, **{k: v.cuda() for k, v in RD.load(f"{keep}_{g - 1}")["S"].items()}}
+        rec, S, D = X.generation(g, S)
+        x["gens"].append(dict(rec, wall_s=round(time.time() - X.t0)))
+        RD.keep(f"{keep}_{g}", {"S": {k: v.cpu() for k, v in S.items()}, "D": D.cpu()})
+        RD.save(keep, dict(x, complete=g == gens))
+        print(name, "generation", g, "stored", round(time.time() - X.t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 1), "GB", flush=True)
+
+
+def replay(name, g):
+    """The stored parents, the same code: does everything come out again?"""
+    x = json.load(open(f"{RD.RUNS}/lineages_{name}.json"))
+    X = Experiment(x["family"], x["lineages"][0], x["prepared"], x["lr"], x["deep"], x["M"], x["pool"][0])
+    S = {"mem": None, **{k: v.cuda() for k, v in RD.load(f"lineages_{name}_{g - 1}")["S"].items()}}
+    rec, _, _ = X.generation(g, S)
+    rec = json.loads(json.dumps(rec))
+    out = {k: v == x["gens"][g - 1][k] for k, v in rec.items()}
+    out["same source"] = X.about["source"] == x["source"]
+    print(name, "generation", g, "again:", out, flush=True)
+    RD.save(f"replay_{name}_{g}", {"same": out, "largest difference of a loss": float(np.abs(np.array(rec["as_improver"]) - np.array(x["gens"][g - 1]["as_improver"])).max())})
 
 
 if __name__ == "__main__":
-    a = sys.argv[1:]
+    a = sys.argv[2:]
+    if sys.argv[1] == "replay":
+        replay(a[0], int(a[1]))
+        sys.exit()
     if len(a) > 9:
         MR, LIN = int(a[9]), int(a[10])
-        F.FAST["again"] = True
-    main(a[0], a[1], int(a[2]), a[3], float(a[4]), float(a[5]), int(a[6]), int(a[7]), a[8])
+        ROWS = LIN * 5
+    main(a[0], int(a[7]), a[1], int(a[2]), a[3], float(a[4]), float(a[5]), int(a[6]), a[8])
