@@ -1,6 +1,6 @@
 # Preregistration: does experience change HOW the learner learns, when nothing it met ever comes back?
 
-Draft of 2026-12-27 21:10 UTC. Known: development seeds 0, 1, 2 (four domains each) and the probes in ledger V29. Confirmatory: seeds 1001 to 1012; none of their functions, traits or tasks has been generated. **Not final until the freeze is entered below.**
+Written 2026-12-27 21:10 UTC. Known: development seeds 0, 1, 2 (four domains each) and the probes in ledger V29. Confirmatory: seeds 1001 to 1012; none of their functions, traits or tasks has been generated. **Frozen at commit `5f652853f54c`, 21:11 UTC, before the first confirmatory run (worker 10, `queue_expect.txt`).**
 
 **Why.** An independent challenger found the main limitation of this whole track (`VERIFICATION.md`, V7): experience adds stored PARTS. Where a new task shares no part with old ones, a learner with much experience is exactly as good as one with none, because its guess about functions it does not know is written by a person and never changes. Here that guess is learned.
 
