@@ -240,7 +240,7 @@ def _6(c):
 # ---- 7, 8, 17: experience ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
 def experience(arm):
     """[lives, worlds, numbers of runs 0..16]"""
-    if arm in ("base", "rich"):
+    if arm in ("base", "rich", "after_raw_base", "after_raw_rich"):
         T = {"0": rec("4." + arm)}
     else:
         a, w = (arm.split(".") + [None])[:2]
@@ -255,17 +255,29 @@ def costs(arm, goal=-2.0):
     return np.array([[Y.cost(w, ks, goal) for w in s] for s in e]), f
 
 
+ARMS7 = {"grown_base": "practised network", "after_lived": "practised network and practised programs", "believe": "practised network, programs and trust in explanations", "both.w240": "first network and practised programs", "net.w600": "first network",
+         "library.w240": "practised programs only", "counts.w960": "counts of fixed programs only", "episodes.w960": "remembered worlds only"}
+
+
 @rule("7")
 def _7(c):
+    """The strongest learner with and without practice; everything else about it is the same. The other arms are reported, they decide nothing."""
     l = lambda a: np.log(np.maximum(costs(a)[0], 0.5))
-    f = costs("base")[1]
-    e0 = [experience(a)[0][:, :, 0] for a in ("base", "rich", "both.w240", "net.w600", "library.w240")]
+    f = costs("after_raw_base")[1]
+    e0 = [experience(a)[0][:, :, 0] for a in ("after_raw_base", "after_raw_rich", "base", "rich", *ARMS7)]
     same = max(float(np.abs(e0[0].mean(0) - x.mean(0)).max()) for x in e0)
-    out = {a: {"against no practice": boot(l("base") - l(a), f), "against a hand-written library": boot(l("rich") - l(a), f)} for a in ("both.w240", "net.w600", "library.w240", "counts.w960", "episodes.w960")}
-    g = out["both.w240"]
-    n = {a: float(costs(a)[0].mean()) for a in ("base", "rich", "both.w240", "net.w600", "library.w240")}
+    out = {}
+    for a, t in ARMS7.items():
+        raw, rich = ("after_raw_base", "after_raw_rich") if a in ("grown_base", "after_lived", "believe") else ("base", "rich")
+        out[t] = {"against the same learner without practice": boot(l(raw) - l(a), f), "against it with a generous library written by a person": boot(l(rich) - l(a), f)}
+    area = lambda a: experience(a)[0][:, :, 1:].mean(2)
+    out["error over 1-16 experiments"] = {"practised network against none": boot(area("after_raw_base") - area("grown_base"), f), "practised programs added": boot(area("grown_base") - area("after_lived"), f),
+                                          "learned trust in explanations added": boot(area("after_lived") - area("believe"), f)}
+    g = out[ARMS7["grown_base"]]
+    n = {a: float(costs(a)[0].mean()) for a in ("after_raw_base", "after_raw_rich", *ARMS7, "base", "rich")}
     s = worst(*[verdict(v, c["margin"]) for v in g.values()]) if same < 1e-6 else "INCONCLUSIVE"
-    return {"status": s, "best": f"experiments to 12.5 % unexplained: {n['base']:.1f} without practice, {n['rich']:.1f} with a hand-written library, {n['both.w240']:.1f} with practice; log ratio {fmt(g['against no practice'])}", "measured": {**out, "experiments": n, "largest difference before the first experiment": same}}
+    return {"status": s, "best": f"experiments to 12.5 % unexplained: {n['after_raw_base']:.1f} without practice, {n['after_raw_rich']:.1f} with a hand-written library, {n['grown_base']:.1f} with practice; log ratio {fmt(g['against the same learner without practice'])}",
+            "measured": {**out, "experiments": n, "largest difference before the first experiment": same}}
 
 
 @rule("8")
@@ -282,7 +294,7 @@ def _8(c):
 def _17(c):
     l = lambda a, g=-2.0: np.log(np.maximum(costs(a, g)[0], 0.5))
     f = costs("base")[1]
-    g = {f"experience, goal {q}": boot(l("base", q) - l("both.w240", q), f) for q in (-1.0, -2.0, -3.0)}
+    g = {f"experience, goal {q}": boot(l("after_raw_base", q) - l("grown_base", q), f) for q in (-1.0, -2.0, -3.0)}
     M, by, _ = money()
     g |= {f"real training, {k}": boot(M["best conventional"] - v, by) for k, v in M.items() if k.startswith("learner")}
     top = max(g, key=lambda k: g[k][0])

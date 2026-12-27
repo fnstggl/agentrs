@@ -87,16 +87,19 @@ def test_inventions_must_beat_their_controls(monkeypatch, own, other, want):
         assert s == want if want != "NOT" else s != "SUPPORTED"
 
 
+RAW = ("base", "rich", "after_raw_base", "after_raw_rich")
+
+
 @pytest.mark.parametrize("drift, step, want7, want8", [(0.6, 0.1, "SUPPORTED", "SUPPORTED"), (0.0, 0.0, "UNSUPPORTED", "UNSUPPORTED")])
 def test_experience(monkeypatch, drift, step, want7, want8):
     ks = list(range(17))
     w0 = np.random.default_rng(5).normal(0, 0.2, 144)
 
     def experience(arm):
-        n = {"15": 0, "60": 1, "240": 2, "40": 0, "120": 1, "280": 2, "600": 3, "960": 3}.get(arm.split(".w")[-1], -9)
-        up = 0.0 if arm in ("base", "rich") else drift + step * n
+        n = {"15": 0, "60": 1, "240": 2, "40": 0, "120": 1, "280": 2, "600": 3, "960": 3}.get(arm.split(".w")[-1], 3)
+        up = 0.0 if arm in RAW else drift + step * n
         x = -0.25 * np.arange(17)[None, None] * np.exp(up) + w0[None, :, None] * 0.2 - step * max(n, 0) * (np.arange(17) > 0)
-        return np.repeat(np.maximum(x, -4), 1 if arm in ("base", "rich") else 3, 0), FAM, ks
+        return np.repeat(np.maximum(x, -4), 1 if arm in RAW else 3, 0), FAM, ks
     monkeypatch.setattr(C, "experience", experience)
     assert C.judge("7", C.CLAIMS["7"])["status"] == want7
     assert C.judge("8", C.CLAIMS["8"])["status"] == want8
@@ -105,7 +108,7 @@ def test_experience(monkeypatch, drift, step, want7, want8):
 def test_no_advantage_before_the_first_experiment(monkeypatch):
     """A learner that is better before it has seen anything knows the worlds; claim 7 must not count that."""
     def experience(arm):
-        x = np.tile(-0.3 * np.arange(17), (1, 144, 1)) - (0.0 if arm in ("base", "rich") else 0.5)
+        x = np.tile(-0.3 * np.arange(17), (1, 144, 1)) - (0.0 if arm in RAW else 0.5)
         return x, FAM, list(range(17))
     monkeypatch.setattr(C, "experience", experience)
     assert C.judge("7", C.CLAIMS["7"])["status"] != "SUPPORTED"

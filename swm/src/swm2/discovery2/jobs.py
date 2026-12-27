@@ -585,6 +585,19 @@ def e10c(add):
     m = LIFE + ("nets", "sustain", "growth", "kernel", "grown")
     for s in range(3):
         n = f"E4.kernel.s{s}"
+        add(f"E10.exam.after_lived.s{s}", "grown.exam", m, dict(how="after", kind="lib", tag=f"E3.full.s{s}", net=n), needs=(f"E4.train.kernel.s{s}", f"E3.life.full.s{s}"), reads=(f"P_{n}.pkl", f"S_E3.full.s{s}.pkl"), experiment="E10", prio=6 + s, mem=1, split="dev")          # practised network and practised programs
+        c = m + ("credence",)
+        life = dict(needs=(f"E4.train.kernel.s{s}", f"E3.life.full.s{s}"), reads=(f"P_{n}.pkl", f"S_E3.full.s{s}.pkl"))
+        for x in ("", ".exchanged") if not s else ("",):                                     # how far an explanation may be believed, learned from the experiments that followed it
+            w = f"E10.credence.s{s}{x}"
+            add(w, "credence.learn", c, dict(name=w, net=n, tag=f"E3.full.s{s}", exchanged=bool(x)), needs=life["needs"], reads=life["reads"], writes=(f"K_{w}.pkl",), category="training", split="train", experiment="E10", prio=6 + s, mem=2)
+        for x in (f"E10.credence.s{s}", "person") + ((f"E10.credence.s{s}.exchanged",) if not s else ()):
+            a = "learned" if x[-1] == str(s) else x.split(".")[-1]
+            add(f"E10.exam.believe_{a}.s{s}", "grown.exam", c, dict(how="after", kind="lib", tag=f"E3.full.s{s}", net=n, weights=x), needs=life["needs"] + ((x,) if x != "person" else ()), reads=life["reads"] + ((f"K_{x}.pkl",) if x != "person" else ()),
+                experiment="E10", prio=6 + s, mem=1, split="dev")
+        if not s:
+            for k in ("base", "rich"):                                                       # the same learner without any practice, also with a generous library written by a person
+                add(f"E10.exam.after_raw_{k}", "grown.exam", m, dict(how="after", kind=k, net="E4.gp_raw"), needs=("E4.train.gp_raw",), reads=("P_E4.gp_raw.pkl",), experiment="E10", prio=6, mem=1, split="dev")
         add(f"E10.exam.after_base.s{s}", "grown.exam", m, dict(how="after", kind="base", net=n), needs=(f"E4.train.kernel.s{s}",), reads=(f"P_{n}.pkl",), experiment="E10", prio=6 + s, mem=1, split="dev")
     for f in ("longecho", "switchyard", "tripwire"):
         for p in range(6 if f == "switchyard" else 8):

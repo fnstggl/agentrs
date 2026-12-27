@@ -92,7 +92,11 @@ def plan(start, dry=False):
     per = dict(sets=((con, 1),) if dry else ((con, 2), (sur, 4)))
     add("C4.base", "confirm.exam", m, dict(per, start=start, kind="base"), prio=4)
     add("C4.rich", "confirm.exam", m, dict(per, start=start, kind="rich"), prio=5)
+    for k in ("base", "rich"):                                                               # the strongest learner before any practice, with four building blocks or with a generous library written by a person
+        add(f"C4.after_raw_{k}", "confirm.grown", m2, dict(per, start=start, kind=k, net="E4.gp_raw"), reads=("P_E4.gp_raw.pkl",), prio=5)
     for s in S3:
+        add(f"C4.after_lived.s{s}", "confirm.grown", m2, dict(per, start=start, kind="lib", tag=f"E3.full.s{s}", net=f"E4.kernel.s{s}"), reads=(f"P_E4.kernel.s{s}.pkl", f"S_E3.full.s{s}.pkl"), prio=5)
+        add(f"C4.believe.s{s}", "confirm.grown", m2 + ("credence",), dict(per, start=start, kind="lib", tag=f"E3.full.s{s}", net=f"E4.kernel.s{s}", weights=f"E10.credence.s{s}"), reads=(f"P_E4.kernel.s{s}.pkl", f"S_E3.full.s{s}.pkl", f"K_E10.credence.s{s}.pkl"), prio=5)
         add(f"C4.quiet.s{s}", "confirm.quiet", m + ("growth", "revise"), dict(per, start=start, net=f"E4.basis.s{s}"), reads=(f"P_E4.basis.s{s}.pkl",), prio=5)
         for k in ("none", "base"):
             add(f"C4.grown_{k}.s{s}", "confirm.grown", m2, dict(per, start=start, kind=k, net=f"E4.kernel.s{s}"), reads=(f"P_E4.kernel.s{s}.pkl",), prio=5)

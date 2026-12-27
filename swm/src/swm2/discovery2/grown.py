@@ -206,6 +206,11 @@ class After(Grown):
         if any(q["terms"] for q in first["eq"]):
             F, meta = self.matrix(b, "map", list(extra) + b.extra)
             at = {(m[1], m[2]): c for c, m in enumerate(meta)}
+            gone = {m[1]: m[0] for q in first["eq"] for m in q["terms"] if (m[1], m[2]) not in at}     # only eight variants are carried on; an explanation may use more
+            if gone:
+                every = {j: B for j, _, B in self.lib.table(b.N, b.M)}
+                F, meta = self.matrix(b, "map", list(extra) + b.extra + [(i, p, every[i]) for p, i in gone.items()])
+                at = {(m[1], m[2]): c for c, m in enumerate(meta)}
             less = np.stack([F[:, [at[m[1], m[2]] for m in q["terms"]]] @ np.asarray(q["w"])[1:] if q["terms"] else np.zeros(len(F)) for q in first["eq"]], 1)
         plain = self.one(b, Evident(self.root, b), extra)
         if less is None:
@@ -246,8 +251,8 @@ def quiet(prior, seed=0):
 class _H:
     """``hybrid`` as the exam modules see it, with another learner behind the same two names."""
 
-    def __init__(self, how):
-        self.how = how
+    def __init__(self, how, weights=None):
+        self.how, self.weights = how, weights
 
     def __getattr__(self, k):
         return getattr(H, k)
@@ -260,14 +265,18 @@ class _H:
             return Z.Scholar(library, habits, knobs, seed)
         off = all(q["seen"] >= 1e12 for q in library.items)
         cls = {"grown": Quiet if off else Grown, "after": Quiet if off else After, "steady": SteadyHybrid}[self.how]
-        return cls(self.Prior(prior) if isinstance(prior, str) else prior, library, habits, knobs, seed)
+        out = cls(self.Prior(prior) if isinstance(prior, str) else prior, library, habits, knobs, seed)
+        if self.weights and not off:                                                         # how far explanations are believed was learned (``credence``)
+            from . import credence
+            out.__class__, out.how = credence.Believer, credence.load(self.weights)
+        return out
 
 
 @contextlib.contextmanager
-def inside(how):
-    """how: "grown" (functions grow with the evidence), "after" (they grow only for what programs leave over) or "steady" (fixed functions, only the prior on the constant)."""
+def inside(how, weights=None):
+    """weights: name of learned credences (``credence.learn``), only with "after". how: "grown" (functions grow with the evidence), "after" (they grow only for what programs leave over) or "steady" (fixed functions, only the prior on the constant)."""
     from . import induce, lives, sustain
-    old, first, h = (lives.H, sustain.H), induce.learner, _H(how)
+    old, first, h = (lives.H, sustain.H), induce.learner, _H(how, weights)
     try:
         lives.H = sustain.H = h
         induce.learner = h.learner
@@ -276,9 +285,9 @@ def inside(how):
         (lives.H, sustain.H), induce.learner = old, first
 
 
-def exam(how="grown", kind="lib", tag=None, net=None, **kw):
+def exam(how="grown", kind="lib", tag=None, net=None, weights=None, **kw):
     from . import sustain
-    with inside(how):
+    with inside(how, weights):
         if kind == "none":                                                                   # the network alone
             z = sustain.load
             sustain.load = lambda *_: (__import__("swm2.discovery2.lives", fromlist=["x"]).load_library("none"), [])
@@ -289,7 +298,7 @@ def exam(how="grown", kind="lib", tag=None, net=None, **kw):
         return {**sustain.exam(kind, tag, net, **kw), "how": how}
 
 
-def surprise(how="grown", **kw):
+def surprise(how="grown", weights=None, **kw):
     from . import lives
-    with inside(how):
+    with inside(how, weights):
         return {**lives.surprise(**kw), "how": how}

@@ -217,8 +217,10 @@ def ends(ax, items, least):
             if y[i] - y[i - 1] < least:
                 m = (y[i] + y[i - 1]) / 2
                 y[i - 1], y[i] = m - least / 2, m + least / 2
+    lo, hi = ax.get_xlim()
+    at = max(q[0] for q in items) + (hi - lo) * 0.045                                        # all names in one column, with a thin line back to their curve
     for (x, y0, t, c), v in zip(items, y):
-        ax.annotate(t, (x, y0), (10, 0), textcoords="offset points", xytext=(12, 0) if abs(v - y0) < 1e-9 else None, va="center", fontsize=9, color=INK) if abs(v - y0) < least * 0.02 else ax.annotate(t, xy=(x, y0), xytext=(x + (ax.get_xlim()[1] - ax.get_xlim()[0]) * 0.03, v), va="center", fontsize=9, color=INK, arrowprops=dict(arrowstyle="-", color=c, lw=0.8, shrinkA=0, shrinkB=4), annotation_clip=False)
+        ax.annotate(t, xy=(x, y0), xytext=(at, v), va="center", fontsize=9, color=INK, annotation_clip=False, arrowprops=dict(arrowstyle="-", color=c, lw=0.8, shrinkA=0, shrinkB=5))
 
 
 def lines(name, head, sub, curves, xlabel, ylabel, ticks=None, log=False, least=0.09, room=0.80, h=4.4):
@@ -304,13 +306,12 @@ def fig_experience():
     fig, (ax,) = axes(h=4.4)
     for t, x, y, i in c:
         ax.plot(x, y, color=COL[i], lw=2, label=t), ax.plot(x, y, "o", ms=8, color=COL[i], mec="white", mew=2)
-        ax.annotate(t, (x[-1], y[-1]), (10, 0), textcoords="offset points", va="center", fontsize=9)
     ax.axhline(base, color=MUTED, lw=1.5, ls=(0, (4, 3)))
-    ax.text(15, base, f"no practice: {base:.1f}", va="bottom", fontsize=9, color=MUTED)
-    ax.set_xscale("log"), ax.set_xticks([15, 60, 240, 960], ["15", "60", "240", "960"]), ax.minorticks_off(), ax.set_ylim(0)
+    ax.annotate(f"no practice: {base:.1f}", (1, base), (6, 0), xycoords=("axes fraction", "data"), textcoords="offset points", va="center", fontsize=9, color=MUTED)
+    ax.set_xscale("log"), ax.set_xticks([15, 60, 240, 960], ["15", "60", "240", "960"]), ax.minorticks_off(), ax.set_ylim(0, 1.08 * max(max(y) for _, _, y, _ in c))
     ax.set_xlabel("worlds met before"), ax.set_ylabel("experiments to 12.5 % unexplained")
     fig.legend(loc="lower center", ncol=4, fontsize=8.5)
-    fig.subplots_adjust(left=0.09, right=0.78, top=0.84, bottom=0.22)
+    fig.subplots_adjust(left=0.09, right=0.84, top=0.84, bottom=0.22)
     title(fig, "Does earlier experience make learning cheaper?", "Unfamiliar kinds of mechanisms; 24 = goal not reached; mean of three lives")
     save(fig, "experience")
 
@@ -329,7 +330,7 @@ def fig_training():
     rows = list(C.many(r"6\.quality\.(\d+)").values())
     T = curves.table(rows)
     want = [("learner E6.all360.s0 2 adamw", "learner, physics and real practice"), ("learner E6.none360.s0 2 adamw", "learner, real practice only"), ("best list adamw", "fixed list of schedules"), ("halving adamw", "successive halving"), ("oracle adamw", "always the best schedule")]
-    fig, ax = axes(8.6, 4.0, n=3, sharey=True)
+    fig, ax = axes(9.2, 4.0, n=3, sharey=True)
     for a, (g, q) in zip(ax, T.items()):
         a.grid(axis="y", visible=False), a.grid(axis="x", visible=True)
         for i, (k, t) in enumerate(want[::-1]):
@@ -340,7 +341,7 @@ def fig_training():
         a.set_title(f"goal: {float(g):.0%} from the best", fontsize=9.5, color=MUTED, loc="left")
         a.set_yticks(range(len(want)), [t for _, t in want[::-1]])
     ax[1].set_xlabel("cost of training runs, tuned AdamW = 1 (lower is better)")
-    fig.subplots_adjust(left=0.27, right=0.98, top=0.79, bottom=0.14, wspace=0.12)
+    fig.subplots_adjust(left=0.3, right=0.98, top=0.79, bottom=0.14, wspace=0.12)
     title(fig, "Real training: cost until the goal", "Unfamiliar data and architectures; the learner's own computing is not included here")
     save(fig, "real_training")
 
@@ -358,8 +359,8 @@ def fig_improvers():
     ax.plot([0, 1, 3], [m("I0"), m("raw_prac1"), m("raw_prac3")], color=MUTED, lw=2, ls=(0, (4, 3)), label="practice only, all lines")
     ax.plot([0, 1, 3], [m("I0"), m("prac1"), m("prac3")], color=INK, lw=2, ls=(0, (1, 2)), label="practice only, best programs of a person")
     ax.set_xticks(range(4), ["start", "generation 1", "generation 2", "generation 3"]), ax.set_ylabel("repaired (log error, higher is better)")
-    fig.legend(loc="lower center", ncol=4, fontsize=9)
-    fig.subplots_adjust(left=0.1, right=0.97, top=0.84, bottom=0.2)
+    ax.set_xlim(-0.15, 3.3), fig.legend(loc="lower center", ncol=3, fontsize=8.5)
+    fig.subplots_adjust(left=0.1, right=0.97, top=0.84, bottom=0.26)
     title(fig, "Do improvers get better?", "Three independent lines, three kinds of learners never practised on, equal numbers of measurements")
     save(fig, "improvers")
 
