@@ -22,7 +22,7 @@ def small(name, d):
     out = {"about": {k: d[k] for k in ABOUT if k in d}, "reading": d.get("reading"), "unit": "mean loss relative to the start over the problems of one block; rows are researchers in the order of `seeds`, columns blocks"}
     if name == "decay":
         out["rules"] = d["rules"]
-        return dict(out, near={c: np.ravel(v["near"]).tolist() for c, v in d["loss"].items()}, blocks={c: blocks(v["develop"]) for c, v in d["loss"].items()})
+        return dict(out, near={c: np.ravel(v["near"]).tolist() for c, v in d["loss"].items()}, blocks={c: [x and blocks([x])[0] for x in v["develop"]] for c, v in d["loss"].items()})
     if name == "factorial":
         return dict(out, rules=d["rules"], near=d["near"], moved=d["moved"], blocks={"rules": {k: blocks([v])[0] for k, v in d["develop"].items()}, **{k: blocks(v) for k, v in d["writers"].items()}})
     if name.startswith("prefixes"):

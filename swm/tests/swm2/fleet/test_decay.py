@@ -62,3 +62,14 @@ def test_the_search_finds_a_better_rule_than_it_was_given_and_repeats_itself():
     best, tries = Y.climb(start, score)
     first = min(true([*z, a, b, c]) for z, a, b, c in start)
     assert true(best) - 0.8 < 0.35 * (first - 0.8) and tries == 20 + 13 * 40 and np.array_equal(best, Y.climb(start, score)[0])
+
+
+def test_rules_that_were_not_judged_are_not_missing_silently():
+    r = np.random.default_rng(0)
+    rows, near = ["AdamW", "AdamW", "searched", "searched + relative decay"], [[0.9], [0.8], [0.7], [0.6]]
+    dev = r.uniform(0.7, 0.9, (4, 384))
+    dev[0] = np.nan
+    assert Y.picked(rows, near) == {"AdamW": 1, "searched": 2, "searched + relative decay": 3}
+    out = Y.read(rows, near, dev, {"w": r.uniform(0.7, 0.9, (8, 384))})
+    assert out["AdamW"]["best_in_hindsight"] is None and out["AdamW"]["candidate"] == 1 and out["searched"]["best_in_hindsight"] is not None and np.isfinite(out["against w"]["won back minus half of the lead"]).all()
+

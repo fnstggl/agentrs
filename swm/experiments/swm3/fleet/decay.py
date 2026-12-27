@@ -2,7 +2,8 @@
 update (inside.py). People gave AdamW a decay of 1e-4 as opponent, and the 12 numbers one of at most 0.325. Here fixed rules get the same two terms with constant strengths:
  u = rule + a g/sqrt(v) + b P/rms(P) + c P       (added inside the update, so times the rule's step size, on weight matrices only, like the decay of the 12 numbers)
 Bases: AdamW with nine step sizes, and the searched rule with its step sizes times 0.3, 0.55, 1, 1.8. Every base meets every strength of one term, and both terms together. Chosen on pool ``near``,
-judged on pool ``develop``, on the very problems, start weights and minibatches on which why_written and why3 judged researchers. Three conditions. Development.
+judged on pool ``develop``, on the very problems, start weights and minibatches on which why_written and why3 judged researchers. Three conditions. Development. In the two conditions with longer
+trainings, a quarter of the problems picks and only the picked rules are judged on ``develop`` (since 20:03 UTC, before a number of theirs was seen: a seventh of the cost).
 RULES, fixed before the run (home): THE TERMS EXPLAIN IT (called DECAY EXPLAINS IT until R000018/F54; the best rule may have the gradient term too, factorial.py separates them) if the best fixed rule with decay (chosen on near) wins back more than half of the lead that written functions (48_writeblind, never saw any)
 have over the searched rule: interval of (lead won back minus half of the lead) above 0, crossed over researchers and blocks of problems; NOT if below 0; else open.
 python decay.py            python decay.py search    (afterwards: a search over all 15 numbers, the opponent of the third look)"""
@@ -62,20 +63,25 @@ def terms():
         F.apply_written = usual
 
 
-def losses(rules, cond, pool, name):
+def losses(rules, cond, pool, name, b=B):
     z = torch.stack([torch.cat([z, torch.tensor([a, b, c])]) for _, z, a, b, c in rules]).cuda()
     with terms():
-        return np.concatenate([judged(Terms(x), cond, pool, ["common"] * len(x), B, name) for x in z.split(AT_ONCE)])
+        return np.concatenate([judged(Terms(x), cond, pool, ["common"] * len(x), b, name) for x in z.split(AT_ONCE)])
+
+
+def picked(rows, near):
+    """{family: its best candidate on near}."""
+    near, rows = np.asarray(near, float).mean(1), np.array(rows)
+    return {f: int((i := np.flatnonzero(rows == f))[near[i].argmin()]) for f in dict.fromkeys(rows.tolist())}
 
 
 def read(rows, near, dev, others):
-    """``rows``: family of every candidate; near, dev: its losses [candidates, problems]; others: {name: [researchers, problems]}."""
+    """``rows``: family of every candidate; near, dev: its losses [candidates, problems], not a number where a candidate was not judged; others: {name: [researchers, problems]}."""
     out, near, dev, rows = {}, np.asarray(near, float), np.asarray(dev, float), np.array(rows)
-    pick = {}
-    for f in dict.fromkeys(rows):
-        i = np.flatnonzero(rows == f)
-        pick[f] = i[near[i].mean(1).argmin()]
-        out[f] = dict(candidate=int(pick[f]), near=round(float(near[pick[f]].mean()), 4), develop=round(float(dev[pick[f]].mean()), 4), best_in_hindsight=round(float(dev[i].mean(1).min()), 4))
+    pick = picked(rows, near)
+    for f, k in pick.items():
+        all_ = dev[rows == f].mean(1)
+        out[f] = dict(candidate=k, near=round(float(near[k].mean()), 4), develop=round(float(dev[k].mean()), 4), best_in_hindsight=None if np.isnan(all_).any() else round(float(all_.min()), 4))
     plain = pick["searched"] if near[pick["searched"]].mean() < near[pick["AdamW"]].mean() else pick["AdamW"]
     pulled = min((pick[f] for f in pick if "decay" in f), key=lambda i: near[i].mean())
     out["chosen without decay"], out["chosen with decay"] = str(rows[plain]), str(rows[pulled])
@@ -135,7 +141,11 @@ elif __name__ == "__main__":
     if os.path.exists(p := f"{RD.RUNS}/decay.json") and (old := json.load(open(p)))["rules"] == about and old["made_by"] == RD.SOURCE:
         store = old["loss"]                                                                  # conditions that an interrupted run has finished
     for c in ("home", "changed", "other"):
-        store[c] = store.get(c) or {"near": losses(rules, fam[c], near, "decay pick").mean(1, keepdims=True).round(6).tolist(), "develop": losses(rules, fam[c], dev, "why").round(5).tolist()}
+        if c not in store:
+            n = losses(rules, fam[c], near, "decay pick", B // 4).mean(1, keepdims=True)
+            use, d = sorted({*picked(rows, n).values()}), np.full((len(rules), 6 * B), np.nan)
+            d[use] = losses([rules[i] for i in use], fam[c], dev, "why").round(5)
+            store[c] = {"near": n.round(6).tolist(), "develop": [None if np.isnan(x).any() else x.tolist() for x in d]}
         others = {}
         for name, arms in (("why_written", "written"), ("why", "12 numbers"), ("why_varied", "12 numbers, varied practice")):
             j = json.load(open(f"{RD.RUNS}/{name}.json"))
@@ -145,6 +155,6 @@ elif __name__ == "__main__":
             p = f"{RD.RUNS}/parts_{tag}.json"
             if f"written, {arm}" not in others and os.path.exists(p) and c in (x := json.load(open(p)))["loss"] and "whole" in x["loss"][c]:
                 others[f"written, {arm}"] = x["loss"][c]["whole"]
-        out[c] = read(rows, store[c]["near"], store[c]["develop"], others)
+        out[c] = read(rows, store[c]["near"], [x or [np.nan] * 6 * B for x in store[c]["develop"]], others)
         print(c, json.dumps(out[c], indent=1), round(time.time() - t0), "s", flush=True)
         RD.save("decay", dict(rules=about, loss=store, reading=out, updates=F.MADE[0], complete=c == "other"))
