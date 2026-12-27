@@ -417,5 +417,16 @@ Lead of the researchers over the best fixed rule with terms (positive = research
 - **Predictions:** gradient adds something (0.5): wrong by the rule. Decay beside it nothing shown (0.6): the reading is right, since decay alone does nothing, but beside the gradient it does help, which I had not expected. Both earn half (0.25): not shown.
 - *Limits.* Same pool as before, new draws, not new tables. One base rule. Chosen strengths are the best of a coarse grid.
 
+**Reading of test 2 (20:13 UTC; 64 sightless researchers, seed 18, which does not work at all, included; home; written function never called while the replacements are judged, no memory kept).**
+
+| | Loss | Costs against the whole | Kept, minus half of the worth |
+|---|---|---|---|
+| whole | 0.8249 | | |
+| function off | 0.8635 | +0.0386 [0.0267, 0.0505] | |
+| linear in gradient, momentum, weight, second moment, fitted for every step and tensor | 0.8379 | +0.0130 [0.0092, 0.0169] | **+0.0063 [0.0019, 0.0107]: keeps more than half** (66%) |
+| one such formula per researcher | 0.8458 | +0.0210 [0.0156, 0.0263] | -0.0017 [-0.0055, 0.0022]: open (46%) |
+
+So the majority claim holds without the memory, for the fit that changes with step and tensor. One constant formula is not shown to keep half. Both predictions hold. About a third of the worth is in neither.
+
 **The search for the opponent of the third look was too weak (found 20:10 UTC).** `decay.py search` ended after 14 rounds and 568 rules on the very rule it had started with (step 1, gradient 0.6, decay 0.2). On the draws of `factorial.py` (pool `near`) that rule stands at 0.8130, place 54 of 420; the best is at 0.8025. Cause: every new rule changed all 15 numbers at once, by steps as wide as the spread of the best eight. The search now changes one to three numbers or crosses two good rules, runs 28 rounds with shrinking steps, and starts from the 24 best of each grid; on test problems with a known optimum it removes 56 to 89% of the distance that the best start leaves. All rules tried are counted. Nothing had been fixed with the weaker rule: the digest in `confirm3.py` was still the placeholder.
 
