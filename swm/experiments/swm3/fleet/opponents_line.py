@@ -17,7 +17,7 @@ from swm2.investigation import rule as R, sources as S
 
 if __name__ == "__main__":
     fam, prepared, lr, deep, M = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4]), int(sys.argv[5])
-    F.FAST.update(on=True, unroll=8)
+    F.FAST.update(on=True, unroll=8, again=True)                                            # again: half the memory, the same numbers
     t0, r = time.time(), S.rng("opponents line", fam)
     c, pool = editor(), PO.Pool("practice")
     d, info = RD.load(prepared), json.load(open(f"{RD.RUNS}/{prepared}.json"))
@@ -40,7 +40,7 @@ if __name__ == "__main__":
         pair = [(k, i) for k in who for i in which]
         for lo in range(0, len(pair), 80):
             p = pair[lo:lo + 80]
-            q = RC.Pupils(c, imp[[i for _, i in p]], [("line", i) for _, i in p], world(fam, deep=deep, end=info["end"], curved=info["curved"]), pool, M, sub, tag="opponents line")
+            q = RC.Pupils(c, imp[[i for _, i in p]], [("line", i) for _, i in p], world(fam, deep=deep, end=info["end"], curved=info["curved"], sub_Q=info.get("each", 1), sub_steps=info.get("length", 16)), pool, M, sub, tag="opponents line")
             was = bench.practice + bench.judging[0]
             D = RC.course(F.fixed(torch.as_tensor(np.stack([Z[k] for k, _ in p]), dtype=torch.float32, device="cuda")), q, M)["P"]
             y = bench(lambda a, b: c.bind(torch.nan_to_num(D[a:b])), len(p), sets=[i % 16 for _, i in p])

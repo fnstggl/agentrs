@@ -139,7 +139,7 @@ class Experiment:
         self.practice, self.bank, self.C = PO.Pool("practice"), BK.Bank(where), editor()
         d, info = RD.load(prepared), json.load(open(f"{RD.RUNS}/{prepared}.json"))
         use = [i for i, (l, s) in enumerate(info["rows"]) if abs(l - lr) < 1e-9 and first <= s - info.get("shift", 0) < first + LIN]
-        self.lesson = {k: info[k] for k in ("end", "along", "untrained", "curved")}                    # as in the preparation of these very editors
+        self.lesson = {k: info[k] for k in ("end", "along", "untrained", "curved", "each", "length")}                    # as in the preparation of these very editors
         if info["along"] != ALONG or len(use) != LIN or d["a"] != info["planned"] or first + LIN > self.bank.units:
             raise RuntimeError(f"{len(use)} prepared editors for {LIN} lineages, {d['a']} of {info['planned']} steps, bank for {self.bank.units}")
         self.I0, o = d["mean"][use].cuda(), RD.load(f"opponents_line_{fam}")
@@ -181,7 +181,7 @@ class Experiment:
             h = torch.zeros(len(lin), *S["mem"].shape[1:], device="cuda")
             h[at("live_mem")], h[at("frozen0_mem")] = S["mem"], S["mem"]
             given = [x if ARMS[i % self.nA].endswith("_mem") else "none" for i, x in enumerate(prints(h))]
-        q = RC.Pupils(C, P, [("gen", self.first + l, g) for l in lin], world(self.fam, deep=self.deep, end=self.lesson["end"], curved=self.lesson["curved"]), self.practice, self.M, self.sub, tag=f"edit {self.first} {g}")
+        q = RC.Pupils(C, P, [("gen", self.first + l, g) for l in lin], world(self.fam, deep=self.deep, end=self.lesson["end"], curved=self.lesson["curved"], sub_Q=self.lesson["each"], sub_steps=self.lesson["length"]), self.practice, self.M, self.sub, tag=f"edit {self.first} {g}")
         t = Trace(len(lin))
         s = RC.course(Mixed(C, E, self.z), q, self.M, after=t, state=None if h is None else dict(a=0, P=q.init(1), m=P * 0, v=P * 0, old=None, L=None, l0=None, h=h, loss=[], rules=[]))
         D, who = s["P"], prints(E)

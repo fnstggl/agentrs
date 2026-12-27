@@ -25,7 +25,7 @@ def record(first=0, evolved=0.0, practised=0.0, memory=0.0, noise=0.004, seed=0,
     ids = np.repeat((np.arange(L * Q) + first * Q).reshape(L, 1, Q), 4, 1)
     tag = lambda *k: "-".join(map(str, (first, *k)))
     who, I0, rules = [[tag("R0", l, i) for i in range(4)] for l in range(L)], [tag("I0", l) for l in range(L)], {"adamw": "a", "searched": "s"}
-    d = dict(name=f"t{first // L}", complete=True, generations=3, family="wide", arms=list(ARMS), lineages=list(range(first, first + L)), pool=[V.BANK, "digest"], plan="plan", grid=[[1, 32]], M=16, MR=16, deep=0.5, guard=[0.3, 0.1], recipient_B=8, start=5e-3, along=10.0, end=0.0, untrained=0.25, curved=0.0, early=True,
+    d = dict(name=f"t{first // L}", complete=True, generations=3, family="wide", arms=list(ARMS), lineages=list(range(first, first + L)), pool=[V.BANK, "digest"], plan="plan", grid=[[1, 32]], M=16, MR=16, deep=0.5, guard=[0.3, 0.1], recipient_B=8, start=5e-3, along=10.0, end=0.0, untrained=0.25, curved=0.0, each=1, length=16, early=True,
              prepared="p", prepared_digest="q", lr=1e-3, rules=rules, source="c", judged_updates=[Q], prepared_updates=1000.0, prepared_total=64000, searched_updates=4800, updates_start=dict(R0=L * 4 * Q * Q, I0=L * (5000 + Q * Q), padding=0, made=L * 5 * Q * Q + L * 5000), R0={"loss": base.tolist(), "problems": ids.tolist(), "who": who},
              I0={"updates_worth": [5000] * L, "as_improver": (base * 0.95).tolist(), "networks": np.full((L, Q), 0.8).tolist(), "who": I0, "developed": [[f"{x}d{i}" for i in range(4)] for x in I0], "applied_all": [[f"{x}r{i}" for i in range(4)] for x in I0]}, gens=[])
     now, mem = {a: I0 for a in ("live", "line0", "lineS")}, None
