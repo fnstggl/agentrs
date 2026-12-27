@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-27T15:57:40Z",
+ "updated_utc": "2026-12-27T16:41:13Z",
  "phase": "transfer family complete, being decided; registered runs: ladder, prior rejection, self-editing, credit, purchases of information (started); development: self-made operations after repairs from an independent reading",
- "last_review_id": "R000014",
- "last_review_blob": "67ac04ee5eb11aac2ddcef715c787083ff4020df",
+ "last_review_id": "R000015",
+ "last_review_blob": "a57d3b26047fc0a2de0af415438cc3801843e976",
  "evaluated_code_sha": "787f96a1d127d8a92049a42cfdd322f681454975",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -618,6 +618,33 @@
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. A job that ran again overwrote its record, so earlier runs of two jobs (about 0.5 hours) were missing from the bill, and a job cut off at the end of a dead worker's log was not listed. Both are counted now, each run once; test_registry.py covers repeated, failed, stopped and cut-off jobs.",
    "evidence_path": "swm/results/swm3/investigation/COST_ACCOUNTING.md",
    "evidence_sha": "6d40f6892750",
+   "earlier": []
+  },
+  {
+   "review_id": "R000015",
+   "item": "F44",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: progress prints of our jobs read only what is already stored; every new experiment runs once in full at small size before it is registered, and an interrupted job is on the bill (F43). Nothing to repair.",
+   "evidence_path": "swm/experiments/swm3/investigation/forming.py",
+   "evidence_sha": "15a7ce864427",
+   "earlier": []
+  },
+  {
+   "review_id": "R000015",
+   "item": "F45",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: arms of one unit meet identical worlds, problems and draws in all our registered families: random streams are keyed by unit and problem, never by arm, except the random survivor of the drift arm. In purchases the only draw after training is the order of neutral group names, fixed before the first action. Edits are redrawn until a setting really differs, so none is lost by clipping. Each of the 24 new lineages has worlds of its own; tables shared by units are declared in PREREG_TRANSFER.md and PREREG_PROCEDURE.md.",
+   "evidence_path": "swm/results/swm3/investigation/PREREG_EDITS.md",
+   "evidence_sha": "11d882a06927",
+   "earlier": []
+  },
+  {
+   "review_id": "R000015",
+   "item": "F46",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one, the same day: in the ladder records the improvers' computation had been overwritten by the cost of their examination (ledger V26). The claim was refused, not passed. All improvers are being replayed; the replay must reproduce the record and brings the true counts. For self-editing a fixed draw of generations is lived through again from the stored procedures alone (procedures.recount); scores and candidates must come out again.",
+   "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
+   "evidence_sha": "2234cd8cb937",
    "earlier": []
   }
  ],

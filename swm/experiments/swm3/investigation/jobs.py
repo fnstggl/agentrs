@@ -95,6 +95,9 @@ for seed in (*range(4), *range(1001, 1007)):                                    
     J[f"forming.pool.{seed}"], J[f"forming.poolflat.{seed}"] = (FO.pool, dict(seed=seed)), (FO.pool, dict(seed=seed, flat=True))
 for seed in (*range(4), *range(2001, 2025)):                                                 # PREREG_EDITS.md: 2001 to 2024
     J[f"procedures.outcomes.{seed}"] = (PR.outcomes, dict(seed=seed))
+    J[f"procedures.recount.outcomes.{seed}"] = (PR.recount, dict(record="outcomes", seed=seed))
+for seed in range(1001, 1009):
+    J[f"procedures.recount.{seed}"] = (PR.recount, dict(record="procedures", seed=seed))
 for part in range(8):
     J[f"scouting.stock.{part}"] = (SK.make, dict(name="b", part=part))
 for kind in ("mlp", "product"):

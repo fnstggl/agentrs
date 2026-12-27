@@ -120,3 +120,18 @@ def outcomes(seed, gens=3, copies=6):
     out["wall_s"] = round(time.time() - t0)
     print(seed, "done", out["wall_s"], "s", flush=True)
     M.save(f"outcomes_{seed}", out)
+
+
+def recount(record, seed, kinds=("recursive", "frozen", "drift", "learned")):
+    """Scores and candidates in a record are the producer's own statement (R000015/F46). Here one generation per lineage, chosen by a fixed draw, is lived through once more from the stored
+    procedures alone: every score and the sum of candidates must come out again."""
+    import json
+    import os
+    x, out, t0 = json.load(open(os.path.join(M.RUNS, f"{record}_{seed}.json"))), {}, time.time()
+    for kind in kinds:
+        L, g = x["lineages"][kind], 1 + int(P.S.rng("recount", record, seed, kind).integers(3))
+        s, c = zip(*[P.live({**L[g - 1]["procedure"], **q}, 3000 + 10 * seed + g - 1) for q in L[g]["tried"]])
+        out[kind] = {"generation": g, "scores": [round(float(v), 4) for v in s] == L[g]["scores"], "candidates": [int(sum(c)), L[g]["candidates"]]}
+        print(record, seed, kind, out[kind], round(time.time() - t0), "s", flush=True)
+    M.save(f"recount_{record}_{seed}", {"seed": seed, "of": record, "checks": out, "agree": all(v["scores"] and v["candidates"][0] == v["candidates"][1] for v in out.values())})
+
