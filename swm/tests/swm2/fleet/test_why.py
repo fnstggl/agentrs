@@ -1,4 +1,5 @@
 """The three explanations of ledger G18: can the reading tell them apart when the truth is known, is a treatment only what it names, does the loop run through? (R000015/F44, F45)"""
+import json
 import os
 import sys
 
@@ -110,6 +111,19 @@ def test_the_loop_runs_through_all_conditions_and_reads_what_it_has(monkeypatch)
     assert out["ingredients"] == Y.read(Y_loss(L))["ingredients"] and len(out["ingredients"]) == 5 and set(out["lead over the best AdamW in hindsight"]) == set(fam)
     with pytest.raises(KeyError):
         old_reading({"without layers": L["without layers"]})
+
+
+def test_an_interrupted_loop_goes_on_and_ends_with_the_same_reading():
+    fam, _ = Y.conditions()
+    L, asked = made(ingredient="mb"), []
+
+    def judge(arm, f, cond, picking):
+        asked.append(cond)
+        return np.array(L[cond][arm if f == 1.0 else arm + ", factored"]) + (0.001 * abs(np.log(f / 0.3)) if picking else 0)
+    saved = []
+    whole = Y.course(fam, judge, None, lambda x: saved.append(json.loads(json.dumps(x))), lambda *a: None)
+    asked.clear()
+    assert Y.course(fam, judge, None, lambda x: None, lambda *a: None, old=saved[3]) == whole and set(asked) == set(list(fam)[4:])
 
 
 def Y_loss(L):

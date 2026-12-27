@@ -13,6 +13,7 @@ grid: nine AdamW step sizes on the same problems, too, for the comparison with t
 import contextlib
 import json
 import math
+import os
 import sys
 import time
 
@@ -110,10 +111,12 @@ def judged(who, cond, pool, streams, b, name, factor=1.0):
         return RC.evaluate(who, pool, streams, "why", B=b, name=name, raw=True, grid=grid)[0].flatten(1).cpu().numpy()
 
 
-def course(fam, judge, adamw, save, say=print):
-    """All conditions, one after the other. ``judge(arm, factor, condition, for picking?)`` -> [researchers, problems]."""
-    loss, picked, curve, grid = {}, {}, {}, {}
+def course(fam, judge, adamw, save, say=print, old=None):
+    """All conditions, one after the other; those of ``old``, an unfinished record of the same comparison, are taken over. ``judge(arm, factor, condition, for picking?)`` -> [researchers, problems]."""
+    loss, picked, curve, grid = ({c: v for c, v in (old or {}).get(k, {}).items() if c.split(": ")[0] in fam} for k in ("loss", "picked", "curve", "adamw"))
     for cond in fam:
+        if cond in loss:
+            continue
         for arm in ("sees", "never saw any"):
             curve[f"{cond}: {arm}"] = [float(judge(arm, f, cond, True).mean()) for f in FACTORS]
             picked[f"{cond}: {arm}"] = FACTORS[int(np.argmin(curve[f"{cond}: {arm}"]))]
@@ -165,4 +168,10 @@ if __name__ == "__main__":
     def adamw(x, cond):
         return judged(F.fixed(R.inverse(lr=x, wd=1e-4).cuda()[None].expand(2, -1)), fam[cond], dev, ["common"] * 2, B, "why")[0].round(5).tolist()
     about = dict(practised=practised, tags=[blind, tag], seeds=who["sees"][0], conditions={k: list(v) for k, v in fam.items()}, changed=parts, factors=FACTORS, blocks=BLOCKS)
-    print(json.dumps(course(fam, judge, adamw if opt.get("grid") else None, lambda x: RD.save(name, dict(about, **x, updates=F.MADE[0], wall_s=round(time.time() - t0))), lambda *a: print(*a, round(time.time() - t0), "s", flush=True)), indent=1), flush=True)
+    old = None
+    if os.path.exists(p := f"{RD.RUNS}/{name}.json"):
+        d, me = json.load(open(p)), json.loads(json.dumps(about))
+        if not d.get("complete") and all(d.get(k) == me[k] for k in ("practised", "tags", "seeds", "factors", "blocks")) and all(me["conditions"].get(c) == d["conditions"][c] for c in d["loss"]) and bool(d["adamw"]) == bool(opt.get("grid")):
+            old = d
+            print("goes on after", list(d["loss"]), flush=True)
+    print(json.dumps(course(fam, judge, adamw if opt.get("grid") else None, old=old, save=lambda x: RD.save(name, dict(about, **x, updates=F.MADE[0], wall_s=round(time.time() - t0))), say=lambda *a: print(*a, round(time.time() - t0), "s", flush=True)), indent=1), flush=True)
