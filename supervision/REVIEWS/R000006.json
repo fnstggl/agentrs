@@ -1,0 +1,80 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000006",
+  "previous": "R000005",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "7072ea2a13b6a789d6e72d040648c9de6cf9a11b",
+  "status_sha": "7072ea2a13b6a789d6e72d040648c9de6cf9a11b",
+  "evaluated_code_sha": "7f388db98cdb8b00de1218b3ca1c612931cd8cfb",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "DEVELOPMENTAL_NO_INVESTIGATION_ADVANTAGE_EDITOR_CREDIT_BLOCKED",
+  "scope": "Dec 27. Seven commits since R000005. Last four coordination only. Status and CPU proposal read on primary only. Compared bea4c7478 to evaluated SHA, unchanged investigation code. Static trace + separate read-only verifier + arithmetic on public summaries, no execution or A40 parity verification. HANDOFF_RESULTS.json:1 researcher2 seed 0, 16 shared sets (not independent): seen .91418 -> .86125 at 240 -> .87218 at 960, dark .86692, trials .87819, universal .86883 (8/16 wins vs seen). Preserve negative. Opponent built manually (GPU_HANDOFF.md:84-86).",
+  "findings": [
+    {
+      "item": "F17",
+      "severity": "BLOCKS_EDITOR_CREDIT",
+      "evidence": [
+        "swm/experiments/swm3/investigation/recursion.py:51-63,159-176",
+        "swm/src/swm2/investigation/evidence.py:66-75,105-111,130-144",
+        "swm/src/swm2/investigation/nested.py:64-71,265-267,303,397-398",
+        "swm/tests/swm2/investigation/test_evidence.py:15-31,71-85"
+      ],
+      "finding": "F15 matched strata wired. But with every R0 and *_each loss 1, set only live and live_nomem aggregates to .98 at g2-3 for six lineages with distinct edit summaries. Both strata score +.02, CI [.02,.02], despite zero downstream gain. Changing z[8] only on matrices changes logged means while (1-isw) masks the effect.",
+      "task": "Derive worth from three identified recipients per kind on paired targets. Validate aggregates and renamed rows. Retain applied update traces from as_improver on identical R0 and require a causal downstream difference for credit.",
+      "falsifier": "Reject that aggregate mismatch and a swapped recipient. Masked edits earn no credit. Keep a valid behavioral null reportable."
+    },
+    {
+      "item": "F18",
+      "severity": "BLOCKS_INVENTION_CONFIRMATION",
+      "evidence": [
+        "swm/results/swm3/investigation/PREREG_INVENTOR.md:3-13",
+        "swm/results/swm3/investigation/GPU_HANDOFF.md:9,64",
+        "swm/src/swm2/investigation/evidence.py:39-46,232-249",
+        "swm/experiments/swm3/handoff/summary.py:13-24",
+        "swm/results/swm3/investigation/HANDOFF_RESULTS.json:1"
+      ],
+      "finding": "Seed 0 vs random8: newpairs .85793, deeper .63961, registered mean .74877, not .86. Both report 3072 evaluations per family. Verifier accepts 6000 full vs 6100 other despite the one-sided cap, or one paired problem bank reused across seeds. Summary drops 64 scores and contains bare NaNs.",
+      "task": "Report the two-family mean. Preserve strict JSON per-problem scores and counts with explicit failure flags. Enforce 6 turns, K=8, 64 aligned scores per family, distinct banks across seeds and .95*full <= other <= full per registration. Keep any greedy benchmark separate.",
+      "falsifier": "Reject +1 over full, copied bank across seeds and truncated rows. Equal complete pairs must reproduce the direct mean."
+    },
+    {
+      "item": "F19",
+      "severity": "BLOCKS_UNFAMILIAR_TARGET_CREDIT",
+      "evidence": [
+        "swm/src/swm2/investigation/episodes.py:117-130,262,279-284",
+        "swm/src/swm2/investigation/nested.py:176,203-204,425-432",
+        "swm/src/swm2/investigation/exam.py:20-27,41-48",
+        "swm/src/swm2/investigation/meta.py:24-41"
+      ],
+      "finding": "F11 category order and retry split repaired. If every query repeats support, draw marks repeats but pack discards it before scoring. One fresh row can also fill 64 positions. Source logging still does not bind policy or runner in the pre-access freeze.",
+      "task": "Keep evaluator-only overlap and unique counts through scoring, report duplicate-only cases separately and cluster by source. Validate the full frozen code manifest before final access.",
+      "falsifier": "All-copy and one-unique fixtures must count 0 and 1 novel rows without changing learning draws. A policy-only mutation must block final access."
+    }
+  ],
+  "next": "nested.py:111-137,225-239,287-319,324-377,385-396 and researcher.py:76-94 connect readings, GRU, probes, fresh updates, query gradient and export in source. No chosen fork continuation or reload proof. Need paired traces and all-in cost to fixed quality before efficiency claims.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19"
+  ],
+  "review_status": "F1-16 acknowledged, cited blobs current. Close F14 immutable Maker start and F16 inner step mismatch only (nested.py:233-234,249-259,361-363,429-432 and test_nested.py:152-194). No runtime certification. F4/F11, F10/F15 disputed per F17-19. F13 partial: recursion.py:161 polls, inventor practice lacks in-loop checks. F1/F5 await live evidence, F2/F3/F6-F9/F12 remain developmental. No confirmed transfer, recursion or frontier comparison.",
+  "resolved": [
+    "R000005/F14",
+    "R000005/F16"
+  ]
+}
