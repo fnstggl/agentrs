@@ -13,7 +13,7 @@ p, t0 = PO.Pool("practice"), time.time()
 for i in range(2):
     t = F.Targets(p, [("warm", i)], ("w", i), G, "warm", 0.25)
     z = torch.zeros(12, device="cuda", requires_grad=graph)
-    P, _, _ = F.drive(F.fixed(z - 0.2), t, t.init(0), 8, graph=graph)
+    P, _, _ = F.drive(F.fixed(z - 0.2), t, t.init(0), 16, graph=graph)
     if graph:
         torch.autograd.grad(t.judge(P).sum(), z)
     torch.cuda.synchronize()

@@ -4,7 +4,8 @@ Judged at marks on development problems: ``networks`` (what its rules do for net
 1 with 256 steps of other origin) with 32 steps; the edited ones are judged on 512 common problems. Every fixed rule of ``opponents3`` edits the same recipients.
 The practice step size warms up over 5% and falls linearly to 0 (constant step sizes left researchers that jump between good and useless, records learn_wide_*); next to the last
 weights their running mean (rate 1/8 per 8 steps) is judged as well.
-python prepare.py NAME FAMILY WIDTH DEEP STEPS lr,lr,.. [CONTINUE_FROM]"""
+Seeds: 100 and up for choosing the preparation, 0-63 for the editors of lineages 0-55.
+python prepare.py NAME FAMILY WIDTH DEEP STEPS lr,lr,.. FIRST_SEED [CONTINUE_FROM]"""
 import json
 import os
 import sys
@@ -17,6 +18,25 @@ from swm2.fleet import engine as F, pool as PO, records as RD, recurse as RC
 from swm2.investigation import rule as R, supervision as SV
 
 M = 32
+GUARD = (0.3, 0.1)                                                                           # learning signal of all level-3 experiments (engine.Guard), the same for every arm; judging never uses it
+
+
+def world(fam, **k):
+    return RC.World(family=fam, guard=GUARD, **k)
+
+
+SALTS = ("bench", "search 0", "search 1")
+
+
+def olds(fam, width=24):
+    """64 mature researchers (128 practice steps under tuned AdamW), one origin each; made once, side by side. 0-7 are for development, 8 + l belongs to lineage l only."""
+    keep = f"olds_{fam}_{width}"
+    if not os.path.exists(f"{RD.RUNS}/{keep}.pt"):
+        fast, F.FAST["on"] = F.FAST["on"], True
+        c, who = F.Controller(width), [("old", i) for i in range(64)]
+        RD.keep(keep, {"P": RC.course(F.fixed(R.inverse(lr=3e-3, wd=1e-4).cuda()), RC.Pupils(c, c.fresh(*who), who, world(fam), PO.Pool("practice"), 128), 128)["P"].cpu()})
+        F.FAST["on"] = fast
+    return RD.load(keep)["P"].cuda()
 
 
 class Bench:
@@ -24,28 +44,25 @@ class Bench:
 
     def __init__(self, fam, pool, dev, width=24, salt="bench"):
         self.c, self.fam, self.pool, self.dev, self.salt = F.Controller(width), fam, pool, dev, salt
-        fast, F.FAST["on"] = F.FAST["on"], False                                             # a single row: not worth a compilation
-        old = RC.course(F.fixed(R.inverse(lr=3e-3, wd=1e-4).cuda()), RC.Pupils(self.c, self.c.fresh((salt, "old")), [(salt, "old")], RC.World(family=fam), pool, 128), 128)["P"]
-        F.FAST["on"] = fast
-        self.rec = torch.cat([self.c.fresh(*[(salt, i) for i in range(3)]), old])
+        self.rec = torch.cat([self.c.fresh(*[(salt, i) for i in range(3)]), olds(fam, width)[SALTS.index(salt)][None]])
         self.before = self.judge(self.rec, 1)[0]
 
     def judge(self, th, n):
-        return torch.cat([RC.evaluate(self.c.bind(x), self.dev, ["common"] * len(x), self.fam, 2, 256, name="bench " + str(self.salt)).mean(1) for x in th.split(32)]).reshape(n, -1).cpu().numpy()
+        return torch.cat([RC.evaluate(self.c.bind(x), self.dev, ["common"] * len(x), self.fam, 4, 128, name="bench " + str(self.salt)).mean(1) for x in th.split(32)]).reshape(n, -1).cpu().numpy()
 
     def __call__(self, who_of, n, m=M):
         """``who_of(lo, hi)`` -> the editors lo..hi as a callable. Returns {young, mature}: loss of the edited researchers [n]."""
         out = []
         for lo in range(0, n, 16):
             k = min(16, n - lo)
-            q = RC.Pupils(self.c, self.rec.repeat(k, 1), [(self.salt, i) for i in range(4)] * k, RC.World(family=self.fam), self.pool, m)
+            q = RC.Pupils(self.c, self.rec.repeat(k, 1), [(self.salt, i) for i in range(4)] * k, world(self.fam), self.pool, m)
             out.append(RC.course(who_of(lo, lo + k), q, m)["P"])
         a = np.nan_to_num(self.judge(torch.cat(out), n), nan=9.0)
         return {"young": a[:, :3].mean(1).round(5).tolist(), "mature": a[:, 3].round(5).tolist()}
 
 
 def networks(who, n, dev, fam):
-    return RC.evaluate(who, dev, ["common"] * n, fam, 2, 256, name="bench networks").mean(1).cpu().numpy().round(5).tolist()
+    return RC.evaluate(who, dev, ["common"] * n, fam, 4, 128, name="bench networks").mean(1).cpu().numpy().round(5).tolist()
 
 
 if __name__ == "__main__":
@@ -57,12 +74,12 @@ if __name__ == "__main__":
     for w in (24, 48):
         g = RD.load(f"grown_{fam}_{w}")
         sub.append((F.Controller(w), g["theta"].cuda()))
-    lab = [(l, s) for l in lrs for s in range(seeds)]
+    lab = [(l, int(sys.argv[7]) + s) for l in lrs for s in range(seeds)]
     th = c.fresh(*[("prepare", s) for _, s in lab])
-    if len(sys.argv) > 7:
-        th = RD.load(sys.argv[7])["mean"].cuda()
+    if len(sys.argv) > 8:
+        th = RD.load(sys.argv[8])["mean"].cuda()
     bench = Bench(fam, pool, dev)
-    q = RC.Pupils(c, th, [("prepare", s) for _, s in lab], RC.World(family=fam, deep=deep), pool, T, sub)
+    q = RC.Pupils(c, th, [("prepare", s) for _, s in lab], world(fam, deep=deep), pool, T, sub)
     out = {"rows": lab, "deep": deep, "width": width, "family": fam, "planned": T, "before": bench.before.tolist(), "marks": {}}
 
     mean = {"P": th.clone()}

@@ -1,0 +1,103 @@
+"""Experiment queue for one GPU. A job starts when its predecessors ended well and its declared memory is free; it cannot take more than it declared (swm2.fleet reads
+FLEET_GB), so a mistake kills the job that made it and no other. Jobs whose predecessor failed are marked, not run. A stopped queue continues where it was.
+
+python jobs.py add NAME GB [--after a,b] -- script.py args ..      python jobs.py run      python jobs.py show      python jobs.py stop NAME ..
+
+Compiled shapes are reused between jobs: networks per call G = rows x problems should be 384, 1024 or 1280 (warm.py), a new shape costs minutes of processor time."""
+import fcntl
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+
+HERE, RUNS = os.path.dirname(os.path.abspath(__file__)), os.environ["FLEET_RUNS"]
+FILE, BUDGET, MOST = f"{RUNS}/queue.json", 43.0, 6
+
+
+class Book:
+    """The list of jobs, changed under a lock because adding and running are separate processes."""
+
+    def __enter__(self):
+        self.lock = open(FILE + ".lock", "w")
+        fcntl.flock(self.lock, fcntl.LOCK_EX)
+        self.jobs = json.load(open(FILE)) if os.path.exists(FILE) else {}
+        return self.jobs
+
+    def __exit__(self, *a):
+        json.dump(self.jobs, open(FILE + ".tmp", "w"), indent=1)
+        os.replace(FILE + ".tmp", FILE)
+        self.lock.close()
+
+
+def smi(q):
+    return subprocess.run(["nvidia-smi", f"--query-{q}", "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout.strip().splitlines()
+
+
+def alive(pid):
+    try:
+        return open(f"/proc/{pid}/stat").read().split()[2] != "Z"
+    except OSError:
+        return False
+
+
+def run():
+    live, use = {}, []
+    while True:
+        with Book() as J:
+            for n, j in J.items():
+                if j["state"] == "running":
+                    code = live[n].poll() if n in live else (None if alive(j["pid"]) else -1)   # after a restart of the queue the exit code is unknown: judged by the log
+                    if code is not None:
+                        if n not in live:
+                            code = 0 if "Traceback" not in open(j["log"]).read()[-4000:] else 1
+                        j.update(state="done" if code == 0 else "failed", code=code, end=time.time(), hours=round((time.time() - j["start"]) / 3600, 3))
+                        print(time.strftime("%H:%M:%S"), n, j["state"], j["hours"], "h", flush=True)
+            for n, j in J.items():
+                if j["state"] == "waiting" and any(J.get(a, {}).get("state") in ("failed", "blocked", None) for a in j["after"]):
+                    j["state"] = "blocked"
+            on = [j for j in J.values() if j["state"] == "running"]
+            free = min(BUDGET - sum(j["gb"] for j in on), float(smi("gpu=memory.free")[0]) / 1024 - 1.0 - sum(max(0, j["gb"] - j.get("seen", 0)) for j in on))
+            for n, j in J.items():
+                if j["state"] == "waiting" and len(on) < MOST and j["gb"] <= free and all(J[a]["state"] == "done" for a in j["after"]):
+                    j["log"] = f"{RUNS}/log_{n}.txt"
+                    p = subprocess.Popen([sys.executable, "-u", *j["cmd"]], cwd=HERE, stdout=open(j["log"], "w"), stderr=subprocess.STDOUT, env=dict(os.environ, FLEET_GB=str(j["gb"])), start_new_session=True)
+                    live[n] = p
+                    j.update(state="running", pid=p.pid, start=time.time(), seen=0)
+                    on.append(j)
+                    free -= j["gb"]
+                    print(time.strftime("%H:%M:%S"), n, "started", j["gb"], "GB", flush=True)
+            mem = {int(a): float(b) / 1024 for a, b in (x.split(",") for x in smi("compute-apps=pid,used_memory") if "," in x and "N/A" not in x)}
+            for j in on:
+                j["seen"] = round(max(j.get("seen", 0), mem.get(j["pid"], 0)), 2)
+        use.append([round(time.time()), *(float(x) for x in smi("gpu=utilization.gpu,memory.used,power.draw")[0].split(","))])
+        if len(use) >= 12:
+            with open(f"{RUNS}/gpu_use.csv", "a") as f:
+                f.writelines(",".join(map(str, u)) + "\n" for u in use)
+            use = []
+        time.sleep(5)
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a[0] == "run":
+        run()
+    elif a[0] == "stop":                                                                     # only jobs this queue started: it leads their process group
+        with Book() as J:
+            for n in a[1:]:
+                if J[n]["state"] == "running":
+                    os.killpg(J[n]["pid"], signal.SIGTERM)
+                elif J[n]["state"] == "waiting":
+                    J[n]["state"] = "failed"
+    elif a[0] == "add":
+        i = a.index("--")
+        with Book() as J:
+            if J.get(a[1], {}).get("state") == "running":
+                raise SystemExit("runs already")
+            J[a[1]] = {"gb": float(a[2]), "after": a[a.index("--after") + 1].split(",") if "--after" in a[:i] else [], "cmd": a[i + 1:], "state": "waiting"}
+    else:
+        with Book() as J:
+            for n, j in J.items():
+                last = open(j["log"]).read().strip().splitlines()[-1:] if j.get("log") and os.path.exists(j["log"]) else [""]
+                print(f"{n:28s}{j['state']:9s}{j['gb']:5.0f} GB (seen {j.get('seen', 0)}) {(last or [''])[0][:int(a[1]) if len(a) > 1 else 170]}")

@@ -39,6 +39,8 @@ def read(d, gens=3):
     need(base.shape[:2] == (L, 4) and ids.shape == base.shape, "R0 has another shape than the problems")
     need(np.isfinite(base).all() and (ids == ids[:, :1]).all(), "recipients of a lineage judged on different problems")
     need(all(len(set(map(tuple, ids[:, 0]))) == L for _ in (0,)), "two lineages share their problems")
+    who = np.array(d["R0"]["who"])
+    need(len(set(who.ravel())) == L * 4, "recipients are not all different")
     W, N = {a: np.zeros((L, gens)) for a in arms}, {a: np.zeros((L, gens)) for a in arms}
     at = lambda a: np.arange(L) * A + arms.index(a)
     for g, x in enumerate(d["gens"][:gens]):
@@ -46,6 +48,14 @@ def read(d, gens=3):
         need(w.shape == (L * A, *base.shape[1:]) and n.shape[0] == L * A, "missing recipients or problems")
         need(np.isfinite(w).all() and np.isfinite(n).all(), "missing numbers")
         need(x["steps"] == d["M"] and ap.shape[2] * 8 == d["MR"], "other number of steps than registered")
+        rec, ed, D, made = (np.array(x[k]) for k in ("recipient", "editor", "who", "developed"))
+        for a in set(NEED) - {"line0", "lineS"}:
+            need((rec[at(a)] == rec[at("live")]).all(), f"{a} edited another recipient")
+        parent = np.array(d["I0"]["who"]) if g == 0 else np.array(d["gens"][g - 1]["who"])[at("live")]
+        need((rec[at("live")] == parent).all() and (ed[at("live")] == parent).all() and (ed[at("live_nomem")] == parent).all(), "the live editor or recipient is not the last descendant")
+        need((ed[at("frozen0")] == np.array(d["I0"]["who"])).all() and (ed[at("frozen0_mem")] == ed[at("frozen0")]).all(), "the frozen editor is not I0")
+        need(made.shape == (L * A, 4) and (made != np.repeat(who, A, 0)).all(), "a judged researcher was not edited")
+        need((D[at("renamed0")] == D[at("frozen0")]).all(), "a new name changed the descendant")
         for r in (w, n, e, ap):
             need((r[at("renamed0")] == r[at("frozen0")]).all(), "a new name changed the result")
         same = {(a, b): (np.abs(e[at(a)] - e[at(b)]).reshape(L, -1).max(1) == 0) for a, b in (("live_nomem", "frozen0"), ("live", "frozen0_mem"))}
@@ -109,7 +119,9 @@ def damage(d):
              "arm missing": lambda x: x["arms"].__setitem__(A.index("random"), "nothing"), "generation missing": lambda x: x["gens"].pop(),
              "recipient missing": lambda x: x["gens"][2]["as_improver"].pop(), "number missing": lambda x: x["gens"][2]["as_improver"][0][0].__setitem__(3, float("nan")),
              "other problems": lambda x: x["R0"]["problems"][0][1].__setitem__(0, -1), "unfinished": lambda x: x.__setitem__("complete", False),
-             "edit without effect": lambda x: x["gens"][0]["changed"].__setitem__(A.index("live"), False), "fewer steps": lambda x: x["gens"][1].__setitem__("steps", 8)}
+             "edit without effect": lambda x: x["gens"][0]["changed"].__setitem__(A.index("live"), False), "exchanged recipient": lambda x: x["gens"][1]["recipient"].__setitem__(A.index("frozen0"), "other"),
+             "frozen editor exchanged": lambda x: x["gens"][1]["editor"].__setitem__(A.index("frozen0"), "other"), "recipient never edited": lambda x: x["gens"][1]["developed"][2].__setitem__(0, x["R0"]["who"][0][0]),
+             "fewer steps": lambda x: x["gens"][1].__setitem__("steps", 8)}
     out = {}
     for k, f in cases.items():
         try:

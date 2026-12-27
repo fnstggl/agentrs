@@ -27,16 +27,17 @@ class World:
     judge_B: int = 32
     edit_J: int = 0
     sub_Q: int = 1                   # recipients per editor and step
+    guard: tuple = ()                # (limit, push) of engine.Guard for the learning signal; empty: the plain gradient
 
 
 class Pupils:
-    cut = None
+    cut, B = None, 1
 
     def __init__(self, ctl, theta, streams, world, pool, T, sub=None, tag="practice", sees=None):
         """``sub``: list of (Controller, tensor [K, N]) researchers to practise on; the step names the kind for all rows, the stream of a row names which one."""
         self.ctl, self.start, self.streams, self.w, self.pool, self.T, self.sub, self.tag = ctl, theta.detach(), list(streams), world, pool, T, sub, tag
         self.layout, self.G = ctl.layout, theta.shape[0]
-        self.targets, self.sees = 0, sees
+        self.targets, self.sees, self.guard = 0, sees, F.Guard(*world.guard) if world.guard else None
 
     def init(self, which=0):
         return self.start.clone()
@@ -67,6 +68,7 @@ class Pupils:
         for j in range(max(1, (B or w.B) // w.B)):                                            # always w.B problems at a time: one shape for the compiler, memory bounded
             e = (*k, j) if j else k
             t = F.Targets(self.pool, self._s(*e), ("shape", self.tag, *e), w.B, w.family, w.keep)
+            t.guard = self.guard
             self.targets += t.G * (t.T + 16)
             out.append(F.research(who, t, w.J, graph).reshape(self.G, -1).mean(1))
         return torch.stack(out).mean(0)

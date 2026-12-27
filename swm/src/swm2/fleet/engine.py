@@ -327,7 +327,7 @@ class Targets:
         self.sc = T(np.concatenate(sc), dt)
         self.wsc = self.layout.spread(self.sc)
         self.off = T(np.concatenate(off))
-        self.keep, self.cut = keep, (True if keep else None)
+        self.keep, self.cut, self.guard = keep, (True if keep else None), None
         if keep:
             r_ = torch.arange(self.X.shape[1], device=dev)[None]
             self.kw = ((r_ >= self.cut_[:, None]) & (r_ < self.n[:, None])).to(dt)
@@ -369,11 +369,48 @@ class Targets:
 
 
 # ------------------------------------------------------------------ the one mechanism
+class Guard:
+    """Keeps one bad training from ruining the lesson of all others; for learning signals only, never used in judging. ``limit``: the meta-gradient that reaches the rules of one network
+    in one chunk has at most this norm (in units of the researcher's mean loss; the median is about 0.03, the largest of a fresh researcher 0.2); non-finite parts count as zero, also in
+    the state that is handed from chunk to chunk. ``push``: weight of a loss on kept rows that got
+    worse than at the start, because a training whose every later state is rejected gives no gradient at all."""
+
+    def __init__(self, limit=0.3, push=0.1, log=None):
+        self.limit, self.push, self.log = limit, push, log
+
+    def hook(self, B, what="", limit=None):
+        def f(g):
+            n = g.flatten(1).norm(dim=1) * B
+            if self.log is not None:
+                self.log.append((what, n.detach().cpu()))
+            g = torch.nan_to_num(g, nan=0.0, posinf=0.0, neginf=0.0)
+            if limit is None:
+                return g
+            n = g.flatten(1).norm(dim=1) * B
+            return g * torch.clamp(limit / (n + 1e-12), max=1.0).reshape(-1, *[1] * (g.dim() - 1))
+        return f
+
+    def state(self, new, last, B):
+        """A network whose state is no longer finite stays at its last finite state and is out of the graph from there on."""
+        ok = torch.stack([torch.isfinite(x).all(1) for x in new]).all(0)[:, None]
+        out = [torch.where(ok, x, y.detach()) for x, y in zip(new, last)]
+        for x in out:
+            if x.requires_grad:
+                x.register_hook(self.hook(B, "state"))
+        return out
+
+    def loss(self, K):
+        """[G] how far the kept loss rose above its start, mean over the checkpoints; finite ones only."""
+        k = torch.stack([torch.where(torch.isfinite(x), x, x.detach() * 0 + K[0].detach()) for x in K[1:]])
+        return self.push * torch.relu(torch.log(k.clamp(min=1e-6) / K[0].detach())).clamp(max=5).mean(0)
+
+
 def drive(who, tr, P, T, h=None, probe=False, which=0, graph=False, seen=None, T0=None, state=None):
     """Train every row of ``tr`` from P for ``T`` steps under ``who`` (nested.drive). Returns (P, state of the researcher, record)."""
     m, v = torch.zeros_like(P), torch.zeros_like(P)
     old, L, l0, rec = None, None, None, {"loss": [], "rules": []}
     K, points = [] if getattr(tr, "cut", None) else None, []
+    guard = getattr(tr, "guard", None) if graph else None
     with torch.set_grad_enabled(graph):
         for a in range(0, T, CHUNK):
             f = look(P, m, v, old, L, l0, a, T0 or T, tr.layout, probe)
@@ -382,10 +419,16 @@ def drive(who, tr, P, T, h=None, probe=False, which=0, graph=False, seen=None, T
                 points.append(P)
                 f = torch.cat([f, reading(K, tr.layout.n)], -1)
             f = f if seen is None else seen(f)
-            z, h = who(f, h)
+            z, h = who(f if guard is None else torch.nan_to_num(f, nan=5.0, posinf=5.0, neginf=-5.0), h)
+            if guard is not None and z.requires_grad:
+                z.register_hook(guard.hook(tr.B, "rules", guard.limit))
             old, c = m, decode(z, tr.layout, T0 or T)
             rec["rules"].append(z.detach().mean(1))
+            last = (P, m, v)
             P, m, v, L = advance(tr, c, P, m, v, a, min(CHUNK, T - a), graph, which)
+            if guard is not None:
+                P, m, v = guard.state((P, m, v), last, tr.B)
+                L = torch.nan_to_num(L, nan=10.0, posinf=10.0).clamp(max=1e4)
             l0 = L[:, 0] if l0 is None else l0
             rec["loss"].append(L.detach())
         if K is not None:
@@ -426,6 +469,8 @@ def research(who, tr, J=0, graph=True, fresh=1, seen=None, record=False):
     P, _, rec = drive(who, tr, P, tr.T + 2 * CHUNK - J * CHUNK, h, False, fresh, graph, seen)
     with torch.set_grad_enabled(graph):
         o = outcome(tr.judge(P) / q0)
+        if graph and getattr(tr, "guard", None) is not None and "kept" in rec:
+            o = o + tr.guard.loss(rec["kept"])
     return (o, rec) if record else o
 
 

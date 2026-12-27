@@ -200,3 +200,27 @@ def test_repeated_judging_rows_count_as_nothing_new():
 def test_only_problems_with_enough_new_rows_judge():
     p = world("cpu")
     assert (p.novel[p.index("x", shape=4096)] >= PO.LEAST).all() and (p.novel < PO.LEAST).any()
+
+
+@pytest.mark.parametrize("dev", DEV)
+def test_guard_changes_nothing_in_an_ordinary_training_and_confines_a_diverged_one(dev):
+    """engine.Guard: with a limit nobody reaches the learning signal is the plain one bit by bit. One network driven to infinity costs its researcher the plain gradient (not finite)
+    but not the guarded one, and the other researcher in the batch notices nothing. Judging never uses a guard."""
+    c, pool = F.Controller(8, device=dev, dtype=f64), PO.Pool("practice", dev, f64)
+    th = c.fresh("a", "b")
+
+    def grad(guard, blow=False):
+        t = F.Targets(pool, [("g", 0), ("g", 1)], ("g",), 4, "short", 0.25)
+        t.guard = guard
+        if blow:
+            t.X = t.X.clone()
+            t.X[1] = 1e200
+        q = th.clone().requires_grad_(True)
+        l = F.research(c.bind(q), t, 0, True).reshape(2, 4).mean(1)
+        return l.detach(), torch.autograd.grad(l.sum(), q)[0]
+    (l0, g0), (l1, g1) = grad(None), grad(F.Guard(1e30, 0.0))
+    assert torch.equal(l0, l1) and torch.equal(g0, g1)
+    (_, bad), (lb, good) = grad(None, True), grad(F.Guard(0.3, 0.1), True)
+    assert not torch.isfinite(bad[0]).all()
+    assert torch.isfinite(good).all() and good[0].norm() > 0 and torch.isfinite(lb).all()
+    assert torch.equal(grad(F.Guard(0.3, 0.1))[1][1], good[1])

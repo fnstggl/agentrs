@@ -2,7 +2,9 @@
 
 Rows: (observing or blind) x two step sizes x seeds. Blind rows know time, horizon and the tensor's kind, so they can learn a schedule but no reaction.
 Judged on 1024 problems common to all rows: ``near`` (new rows of known tables, known mechanisms) and ``develop`` (unknown tables, unknown mechanisms).
-python learn.py WIDTH FAMILY STEPS"""
+python learn.py WIDTH FAMILY STEPS [NAME LIMIT PUSH]
+With a NAME: only observing rows, 32 seeds per step size (12 for wide researchers), step size with warm-up and linear decay, running mean of the weights judged as well; LIMIT and PUSH of the guarded
+learning signal (engine.Guard), LIMIT 0 = plain gradient."""
 import itertools
 import json
 import sys
@@ -21,24 +23,43 @@ def judge(who, rows, pools, family):
     return {k: RC.evaluate(who, p, ["common"] * rows, family, 4, 256, name="learn " + k).cpu().numpy().round(5).tolist() for k, p in pools.items()}
 
 
+def judge_rows(c, th, sees, pools, family, n=16):
+    """The same numbers for many rows, a few at a time."""
+    d = [judge(c.bind(th[i:i + n], sees[i:i + n]), len(th[i:i + n]), pools, family) for i in range(0, len(th), n)]
+    return {k: sum((x[k] for x in d), []) for k in pools}
+
+
 if __name__ == "__main__":
     width, family, T = int(sys.argv[1]), sys.argv[2], int(sys.argv[3])
     F.FAST["on"] = True
-    rows = list(itertools.product((True, False), LR, range(SEEDS)))
+    name = sys.argv[4] if len(sys.argv) > 4 else ""
+    guard = (float(sys.argv[5]), float(sys.argv[6])) if name and float(sys.argv[5]) else ()
+    if name:
+        SEEDS = 32 if width < 100 else 12
+    rows = list(itertools.product((True,) if name else (True, False), LR, range(SEEDS)))
     c, pool, pools = F.Controller(width), PO.Pool("practice"), {k: PO.Pool(k) for k in ("near", "develop")}
     sees = F.sight([r[0] for r in rows], c.nf, "cuda")
     th = c.fresh(*[("learn", s) for _, _, s in rows])                                         # same start and same problems for the arms of a seed
-    q = RC.Pupils(c, th, [("learn", s) for _, _, s in rows], RC.World(family=family), pool, T, sees=sees)
-    Z, t0, out = torch.stack([R.inverse(lr=l, wd=1e-4) for _, l, _ in rows]).cuda(), time.time(), {}
+    q = RC.Pupils(c, th, [("learn", s) for _, _, s in rows], RC.World(family=family, guard=guard), pool, T, sees=sees)
+    Z, t0, out = torch.stack([R.inverse(lr=l, wd=1e-4, **(dict(warmup=0.05, cool=1.0) if name else {})) for _, l, _ in rows]).cuda(), time.time(), {}
+
+    mean, tag = {"P": th.clone()}, f"learn_{family}_{width}" + (f"_{name}" if name else "")
 
     def after(s):
-        if s["a"] in MARKS:
+        mean["P"] = mean["P"] + (s["P"] - mean["P"]) / min(8, s["a"] / 8)
+        if s["a"] in MARKS and name:
+            out[s["a"]] = {k: judge_rows(c, x, sees, pools, family) for k, x in (("last", s["P"]), ("mean", mean["P"]))}
+            m = {k: {p: np.array(v).mean(1).reshape(len(LR), SEEDS) for p, v in d.items()} for k, d in out[s["a"]].items()}
+            print(tag, s["a"], json.dumps({k: {p: {"median": np.median(v, 1).round(4).tolist(), "worst": v.max(1).round(3).tolist()} for p, v in d.items()} for k, d in m.items()}), round(time.time() - t0), "s", flush=True)
+            RD.save(tag, dict(width=width, params=c.layout.N, family=family, rows=rows, guard=guard, curve=out, planned=T, wall_s=round(time.time() - t0), target_steps=q.targets, pools={k: p.digest for k, p in pools.items()}))
+            RD.keep(tag, dict({k: v for k, v in s.items() if k != "rules"}, mean=mean["P"]))
+        elif s["a"] in MARKS:
             out[s["a"]] = judge(c.bind(s["P"], sees), len(rows), pools, family)
             m = {k: np.array(v).mean(1).reshape(2, len(LR), SEEDS).mean(2).round(4).tolist() for k, v in out[s["a"]].items()}
             print(width, family, s["a"], json.dumps(m), round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 1), "GB", flush=True)
             RD.save(f"learn_{family}_{width}", dict(width=width, params=c.layout.N, family=family, rows=rows, curve=out, planned=T, wall_s=round(time.time() - t0), target_steps=q.targets, pools={k: p.digest for k, p in pools.items()}))
             RD.keep(f"learn_{family}_{width}", {k: v for k, v in s.items() if k != "rules"})
         SV.breathe()
-    out[0] = judge(c.bind(th, sees), len(rows), pools, family)
+    out[0] = judge_rows(c, th, sees, pools, family)
     print(width, family, 0, {k: round(float(np.mean(v)), 4) for k, v in out[0].items()}, flush=True)
     RC.course(F.fixed(Z), q, T, after=after)
