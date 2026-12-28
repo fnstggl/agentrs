@@ -88,6 +88,14 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
         for a, v in {"full7": (0.1, 0.1), "noclue7": (0.70, 0.71), "myopic7": (0.71, 0.71), "shuffled7": (1.3, 1.3), "noclue": (1.15, 1.15)}.items():
             t = {k: {"loss": q, "per_problem": n(q, 600)} for k, q in (("learned", v[0]), ("explorer", v[1]), ("myopic_exact", 0.7), ("fixed_peek", 0.7))}
             json.dump({"made_by": "v1", "arm": a, "seed": s, "train": {"rounds": 250}, "trained": t}, open(d / f"twins_{a}_{s}.json", "w"))
+    fam = {"scratch": (-1.0, -1.0, -1.0, -1.1, -1.2, -1.4, -1.8), "average": (-1.4, -1.4, -1.4, -1.45, -1.5, -1.6, -1.8), "mixture": (-1.4, -1.55, -1.6, -1.65, -1.7, -1.75, -1.85), "one of each kind": (-1.2, -1.3, -1.35, -1.4, -1.5, -1.6, -1.8),
+           "false lives": (-1.0, -1.1, -1.1, -1.2, -1.25, -1.4, -1.8), "usual kernels": (-1.3, -1.7, -1.8, -1.9, -2.0, -2.0, -2.0), "chosen kernel": (-1.7, -1.8, -1.85, -1.9), "alone": (-1.6,), "true": (-2.2,)}
+    for s in V.FAM_SEEDS:
+        for k in V.GUESS_DOMAINS:
+            e = 0.05 * r.normal()
+            json.dump({"made_by": "v1", "seed": s, "kind": k, "each": 48, "lives": 12, "seen": [0, 1, 2, 4, 8, 16, 64], "names": [f"{o} {i}" for o in (*V.GUESS_DOMAINS, "smooth") if o != k for i in range(12)],
+                       "life": {"true": f"t{k}{s}", "false": f"f{k}{s}", "one of each": f"o{k}{s}"},
+                       "exam": {a: {t: {n: np.round(fam[a][i] + e + 0.03 * r.normal() + 0.3 * r.normal(size=48), 4).tolist() for n in ("24", "48", "96")} for i, t in enumerate(T)} for a, T in V.FAM_ARMS.items()}}, open(d / f"families_{k}_{s}.json", "w"))
     much = np.concatenate([np.random.default_rng(17).uniform(0.2, 0.4, n) for n in V.TRY_AWAY.values()])
     for s in V.HEIR_SEEDS:
         level = {"random choice": (0.1, 0.1, 0.1), "frozen ancestor": (0.06, 0.06, 0.06), "descendant": (0.06, 0.04, 0.02), "equal ancestor": (0.06, 0.055, 0.05), "random experience": (0.06, 0.055, 0.05), "told": (0, 0, 0)}
@@ -977,6 +985,40 @@ def test_claims_on_generations_of_research_catch_mere_experience_and_a_lucky_fir
     assert set(after(lambda x: x.update(orders=16))) == {"Contaminated"} and set(after(lambda x: x.update(youth="y1101"), (1102,))) == {"Contaminated"}
     assert set(after(lambda x: x["regret"].pop("told"), (1105,))) == {"Missing"}
     assert set(after(lambda x: x["regret"].update({"equal ancestor": x["regret"]["descendant"]}))) == {"Contaminated"}
+    after()
+
+
+def test_claims_on_new_domains_catch_known_kinds_false_lives_and_a_person_s_list(runs):
+    names = [n for n in V.MANIFEST if n.startswith("new domains: ")]
+    text = {(k, s): open(runs / f"families_{k}_{s}.json").read() for k in V.GUESS_DOMAINS for s in V.FAM_SEEDS}
+
+    def after(f=lambda x: None, which=lambda k, s: True):
+        for (k, s), t in text.items():
+            x = json.loads(t)
+            f(x) if which(k, s) else None
+            json.dump(x, open(runs / f"families_{k}_{s}.json", "w"))
+        out = []
+        for n in names:
+            try:
+                out.append(V.MANIFEST[n](str(runs))[0])
+            except (V.Missing, V.Contaminated) as e:
+                out.append(type(e).__name__)
+        return out
+
+    def like(a, b, by=0.001):
+        return lambda x: x["exam"].update({a: {t: {n: [q + by for q in v] for n, v in x["exam"][b][t].items()} for t in V.FAM_ARMS[a]}})
+    base = ["SUPPORTED"] * 6 + ["UNSUPPORTED"]
+    assert after() == base
+    assert after(like("average", "mixture"))[2] == "UNSUPPORTED"                             # nothing is found, the average does it
+    assert after(like("false lives", "mixture"))[3] == "UNSUPPORTED"                         # the form of the experience does it, not its content
+    assert after(like("one of each kind", "mixture"))[4] == "UNSUPPORTED"
+    assert after(like("scratch", "mixture"))[:2] == ["UNSUPPORTED"] * 2
+    assert after(lambda x: x["exam"]["mixture"]["64"].update({n: [q + 0.3 for q in v] for n, v in x["exam"]["mixture"]["64"].items()}))[5] == "UNSUPPORTED"
+    weak = lambda x: [like(a, "mixture", 0.02)(x) if a != "alone" else x["exam"].update(alone={"any": x["exam"]["scratch"]["0"]}) for a in ("usual kernels", "chosen kernel", "alone")]
+    assert after(weak)[6] == "SUPPORTED"
+    for f in (lambda x: x["names"].__setitem__(0, "waves 0"), lambda x: x["life"].update(false=x["life"]["true"]), lambda x: x.update(each=16), lambda x: x.update(made_by="v2"), lambda x: x.update(lives=3)):
+        assert set(after(f, lambda k, s: (k, s) == ("waves", 1003))) == {"Contaminated"}
+    assert set(after(lambda x: x["life"].update(true="twaves1001"), lambda k, s: (k, s) == ("waves", 1002))) == {"Contaminated"}
     after()
 
 

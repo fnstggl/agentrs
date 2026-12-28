@@ -226,14 +226,23 @@ Differences in every domain (positive: the second is better); verdicts above res
 
 | Claim | Result | Difference |
 |---|---|---|
-| the third descendant's experiments teach more than random ones | NOT TESTED | registered runs not complete |
-| more than its frozen ancestor's | NOT TESTED | registered runs not complete |
-| more than an ancestor's with as many trainings | NOT TESTED | registered runs not complete |
-| experience it chose itself makes a better chooser than as much random experience | NOT TESTED | registered runs not complete |
-| every generation is better than the one before | NOT TESTED | registered runs not complete |
-| there is still something to gain | NOT TESTED | registered runs not complete |
+| the third descendant's experiments teach more than random ones | SUPPORTED | +0.047 [+0.034, +0.059] |
+| more than its frozen ancestor's | UNSUPPORTED | +0.005 [-0.004, +0.015] |
+| more than an ancestor's with as many trainings | UNSUPPORTED | -0.003 [-0.009, +0.003] |
+| experience it chose itself makes a better chooser than as much random experience | UNSUPPORTED | -0.004 [-0.017, +0.009] |
+| every generation is better than the one before | UNSUPPORTED | -0.001 [-0.010, +0.007] |
+| there is still something to gain | SUPPORTED | +0.026 [+0.021, +0.031] |
 
-*Registered runs not complete.*
+Regret of a fresh learner that learned from 576 trainings chosen by each of them, 12 youths, lower is better:
+
+| Chooser | generation 1 | generation 2 | generation 3 |
+|---|---|---|---|
+| random choice | 0.309 [0.302, 0.316] | 0.307 [0.299, 0.314] | 0.313 [0.304, 0.322] |
+| frozen ancestor | 0.271 [0.265, 0.277] | 0.271 [0.266, 0.276] | 0.271 [0.264, 0.278] |
+| descendant | 0.270 [0.264, 0.277] | 0.265 [0.259, 0.271] | 0.266 [0.259, 0.272] |
+| equal ancestor | 0.274 [0.269, 0.280] | 0.266 [0.259, 0.272] | 0.263 [0.259, 0.267] |
+| random experience | 0.273 [0.263, 0.283] | 0.263 [0.257, 0.268] | 0.262 [0.252, 0.271] |
+| told | 0.256 [0.249, 0.264] | 0.247 [0.240, 0.253] | 0.240 [0.233, 0.246] |
 
 ## When an inherited memory does not apply
 

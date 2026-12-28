@@ -186,6 +186,10 @@ for seed in (0, 1, 2):                                                          
     for kind in ("waves", "rings", "plaids", "stripes"):
         J[f"families.thin.{kind}.{seed}"] = (FA.again, dict(kind=kind, seed=seed, amount=8))
         J[f"families.run.{kind}.{seed}"], J[f"families.again.{kind}.{seed}"] = (FA.run, dict(kind=kind, seed=seed)), (FA.again, dict(kind=kind, seed=seed))
+for seed in range(1001, 1009):                                                              # PREREG_FAMILIES.md
+    J[f"families.life.{seed}"], J[f"families.false.{seed}"] = (FA.life, dict(seed=seed)), (FA.life, dict(seed=seed, false=True))
+    for kind in ("waves", "rings", "plaids", "stripes"):
+        J[f"families.run.{kind}.{seed}"] = (FA.run, dict(kind=kind, seed=seed, seen=(0, 1, 2, 4, 8, 16, 64), registered=True))
 J["shapes.check"] = (SH.check, {})
 J["spec.common"] = (ME.common, {})
 for salt in (1001, 1002, 1003):                                                             # PREREG_SPEC.md: fresh problems

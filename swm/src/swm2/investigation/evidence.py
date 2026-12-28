@@ -1042,6 +1042,47 @@ def claim_heirs(steps, margin):
     return f
 
 
+# ---- a third level of learning: new kinds of domains after a life in others (PREREG_FAMILIES.md). Unit: a seed (a life of its own and one new domain of every kind).
+FAM_SEEDS, FAM_EACH, FAM_FEW = tuple(range(1001, 1009)), 48, ("1", "2", "4", "8")
+FAM_ARMS = {**dict.fromkeys(("scratch", "average", "mixture", "one of each kind", "false lives", "usual kernels"), ("0", "1", "2", "4", "8", "16", "64")), "chosen kernel": FAM_FEW, "alone": ("any",), "true": ("any",)}
+
+
+def families(runs, seeds=FAM_SEEDS):
+    """-> {arm: {tasks seen: [seeds, kinds]}} mean log loss on new tasks of 24, 48 and 96 rows"""
+    X = [[load(runs, f"families_{k}_{s}") for k in GUESS_DOMAINS] for s in seeds]
+    one_version([x for q in X for x in q], "families")
+    lives = []
+    for q, s in zip(X, seeds):
+        for x, k in zip(q, GUESS_DOMAINS):
+            old = [n.split()[0] for n in x["names"]]
+            if (x["seed"], x["kind"], x["each"], x["lives"], x["seen"]) != (s, k, FAM_EACH, 12, [0, 1, 2, 4, 8, 16, 64]):
+                raise Contaminated(f"families {k} {s}: not the registered experiment")
+            if k in old or sorted(set(old)) != sorted({*GUESS_DOMAINS, "smooth"} - {k}) or len(old) != 48:
+                raise Contaminated(f"families {k} {s}: the new kind was among the old domains, or a kind is missing")
+            if len(set(x["life"].values())) != 3:
+                raise Contaminated(f"families {k} {s}: one life under two names")
+            lives.append(x["life"]["true"])
+    if len(set(lives)) != len(lives):
+        raise Contaminated("families: one life under two seeds or kinds")
+    out = {a: {t: np.array([[np.mean([numbers(x["exam"][a][t][n], f"families {x['kind']} {x['seed']} {a} {t} {n}", FAM_EACH).mean() for n in ("24", "48", "96")]) for x in q] for q in X]) for t in T} for a, T in FAM_ARMS.items()}
+    if len({np.concatenate(list(v.values())).tobytes() for v in out.values()}) != len(out):
+        raise Contaminated("families: one arm under two names")
+    return out
+
+
+def claim_families(worse, better, margin, at=(FAM_FEW, FAM_FEW), within=False):
+    """``worse`` may be several rivals: the one that is best on this very examination counts. ``within``: ``worse`` must not lead by as much as the margin."""
+    def f(runs):
+        D = families(runs)
+        m = lambda a, T: np.mean([D[a][t if t in D[a] else "any"] for t in T], 0)            # [seeds, kinds]
+        a = min(worse, key=lambda a: m(a, at[0]).mean())
+        d = m(a, at[0]) - m(better, at[1])
+        r, n = verdict((-d if within else d).mean(1), margin)
+        n |= {"rival": a, "kinds": dict(zip(GUESS_DOMAINS, np.round(d.mean(0), 4).tolist()))}
+        return (("UNSUPPORTED" if n["low"] >= margin else "SUPPORTED" if n["high"] < margin else "INCONCLUSIVE") if within else r), n
+    return f
+
+
 # ---- networks written by a network (PREREG_SPEC.md). Units: training seeds of the writer, and sources of problems (a real table, a family of mechanisms); a claim needs both.
 SPEC_SEEDS, SPEC_BLIND, SPEC_SALTS, SPEC_KINDS, SPEC_EACH = (1, 2, 3, 4), (1, 2), (1001, 1002, 1003), ("tables", "mech", "newmech"), 128
 SPEC_STEPS, SPEC_USE = 3000, {"8": "own_4", "32": "own_8"}                                    # updates of the written networks, chosen on salt 0
@@ -1312,6 +1353,13 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "research generations: experience it chose itself makes a better chooser than as much random experience": claim_heirs([(("random experience", 3), ("descendant", 3))], 0.01),
             "research generations: every generation is better than the one before": claim_heirs([(("random choice", 1), ("descendant", 1)), (("descendant", 1), ("descendant", 2)), (("descendant", 2), ("descendant", 3))], 0.01),
             "research generations: there is still something to gain": claim_heirs([(("descendant", 3), ("told", 3))], 0.01),
+            "new domains: experience with other kinds of domains makes a new kind cheaper to learn": claim_families(["scratch"], "mixture", 0.2),
+            "new domains: two tasks are worth more than sixteen without that experience": claim_families(["scratch"], "mixture", 0.05, (("16",), ("2",))),
+            "new domains: finding the mixture beats expecting the average": claim_families(["average"], "mixture", 0.05),
+            "new domains: the old answers must be true": claim_families(["false lives"], "mixture", 0.1),
+            "new domains: more old domains, better learner of new ones": claim_families(["one of each kind"], "mixture", 0.05),
+            "new domains: no harm after 64 tasks": claim_families(["scratch"], "mixture", 0.05, (("64",), ("64",)), within=True),
+            "new domains: as good as a person's 99 kernels": claim_families(["usual kernels", "chosen kernel", "alone"], "mixture", 0.05, within=True),
             "written networks: at 8 rows as good as the strongest conventional learner": claim_written("equal"), "written networks: at 8 rows better than the strongest conventional learner": claim_written("better"),
             "written networks: at 32 rows as good as the strongest conventional learner": claim_written("equal", "32"), "written networks: reading the evidence matters": claim_written("blind"),
             "written networks: a new problem costs 20 times less computation": claim_written_cost(20),

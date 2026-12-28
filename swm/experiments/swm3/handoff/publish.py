@@ -19,6 +19,7 @@ FAMILY = {"inventor": [f"inventor_{a}_{s}" for a in ("full", "random", "screen",
           "memory": [f"remembering_{s}" for s in V.MEM_SEEDS], "ladder": [f"climbing_{s}" for s in V.LADDER_SEEDS], "doubt": [f"doubting_{s}" for s in V.LADDER_SEEDS], "procedure": [f"procedures_{s}" for s in V.LADDER_SEEDS], "transfer": [f"crossing_run_{s}" for s in V.MOVE_SEEDS]}
 FAMILY |= {"edits": [f"outcomes_{s}" for s in V.OWN_SEEDS], "buy": [f"buy_{a}_confirm_{s}" for a in ("full", "myopic", "shuffled") for s in V.BUY_SEEDS], "generations": [f"heirs_{s}" for s in V.HEIR_SEEDS], "tryouts": [f"tryouts_{s}" for s in V.TRY_SEEDS],
            "expectations": [f"priors_{d}_{s}" for d in (*V.GUESS_DOMAINS, "smooth") for s in V.GUESS_SEEDS] + [f"priors_thin_{d}_{s}" for d in V.GUESS_DOMAINS for s in V.GUESS_SEEDS],
+           "families": [f"families_{d}_{s}" for d in V.GUESS_DOMAINS for s in V.FAM_SEEDS],
            "bound": [f"twins_{a}_{s}" for a in ("bound7", "full7", "summed7", "nocluebound7", "myopicbound7", "shuffledbound7") for s in V.BOUND_SEEDS],
            "discovery": [f"growing_{d}_{s}" for d in V.GUESS_DOMAINS for s in V.GROW_SEEDS],
            "written": ["spec_common"] + [f"spec_main.{w}.{s}_{q}" for w, S in (("flat", V.SPEC_SEEDS), ("blindflat", V.SPEC_BLIND)) for s in S for q in V.SPEC_SALTS] + [f"cmp_{c}{k}_{n}_{q}" for c in ("", "crowd_") for k in V.SPEC_KINDS for n in V.SPEC_USE for q in V.SPEC_SALTS],

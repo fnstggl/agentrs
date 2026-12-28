@@ -2,7 +2,7 @@
 
 Written by `experiments/swm3/handoff/registry.py` from `runs/`. Do not edit by hand.
 
-574 finished jobs, 5 failed attempts, 90 versions of the code.
+627 finished jobs, 5 failed attempts, 94 versions of the code.
 
 ## priors
 
@@ -137,6 +137,7 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.bound7.11 | 1059 | e38d1f5f |
 | twins.bound7.12 | 979 | e38d1f5f |
 | twins.bound7.13 | 857 | e38d1f5f |
+| twins.bound7.14 | 994 | e38d1f5f |
 | twins.bound7.3.long | 2636 | 0b02fcb4 |
 | twins.fourfold7.0 | 1424 | 1bfcd029 |
 | twins.fourfold7.1 | 1668 | 1bfcd029 |
@@ -151,6 +152,7 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.full7.1.long | 6564 | 7c06b953 |
 | twins.full7.11 | 806 | e38d1f5f |
 | twins.full7.12 | 950 | e38d1f5f |
+| twins.full7.13 | 677 | e38d1f5f |
 | twins.full7.2 | 504 | 1bfcd029 |
 | twins.full7.3 | 608 | 1bfcd029 |
 | twins.full7.4 | 903 | 1bfcd029 |
@@ -165,6 +167,7 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.myopic7.6 | 857 | 1bfcd029 |
 | twins.myopicbound7.11 | 948 | e38d1f5f |
 | twins.myopicbound7.12 | 667 | e38d1f5f |
+| twins.myopicbound7.13 | 759 | e38d1f5f |
 | twins.noclue.0 | 417 | 625acf8b |
 | twins.noclue.1 | 515 | 1bfcd029 |
 | twins.noclue.2 | 610 | 1bfcd029 |
@@ -184,6 +187,7 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.noclue7.6 | 1008 | 1bfcd029 |
 | twins.nocluebound7.11 | 1819 | e38d1f5f |
 | twins.nocluebound7.12 | 600 | e38d1f5f |
+| twins.nocluebound7.13 | 1141 | e38d1f5f |
 | twins.once7.0 | 547 | 1bfcd029 |
 | twins.once7.1 | 592 | 1bfcd029 |
 | twins.once7.2 | 629 | 1bfcd029 |
@@ -197,8 +201,10 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.shuffled7.6 | 989 | 1bfcd029 |
 | twins.shuffledbound7.11 | 724 | e38d1f5f |
 | twins.shuffledbound7.12 | 886 | e38d1f5f |
+| twins.shuffledbound7.13 | 941 | e38d1f5f |
 | twins.summed7.11 | 894 | e38d1f5f |
 | twins.summed7.12 | 1117 | e38d1f5f |
+| twins.summed7.13 | 1028 | e38d1f5f |
 | twins.untied7.0 | 659 | 1bfcd029 |
 | twins.untied7.1 | 767 | 1bfcd029 |
 | twins.untied7.2 | 929 | 1bfcd029 |
@@ -330,6 +336,49 @@ policies for real purchases with delayed value (WS5)
 | buy.replay.shuffled.6 | 7 | 38108385 |
 | buy.shuffled.0 | 1021 | 7c819041 |
 
+## heirs
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| heirs.run.1001 | 30 | 768f30a7 |
+| heirs.run.1002 | 33 | 768f30a7 |
+| heirs.run.1003 | 35 | 768f30a7 |
+| heirs.run.1004 | 47 | 768f30a7 |
+| heirs.run.1005 | 33 | 768f30a7 |
+| heirs.run.1006 | 35 | 768f30a7 |
+| heirs.run.1007 | 38 | 768f30a7 |
+| heirs.run.1008 | 39 | 768f30a7 |
+| heirs.run.1009 | 43 | 768f30a7 |
+| heirs.run.1010 | 30 | 768f30a7 |
+| heirs.run.1011 | 34 | 768f30a7 |
+| heirs.run.1012 | 32 | 768f30a7 |
+| heirs.run.1101 | 31 | 768f30a7 |
+| heirs.run.1102 | 31 | 768f30a7 |
+| heirs.run.1103 | 17 | 768f30a7 |
+| heirs.run.1104 | 35 | 768f30a7 |
+| heirs.run.1105 | 37 | 768f30a7 |
+| heirs.run.1106 | 38 | 768f30a7 |
+| heirs.run.1107 | 32 | 768f30a7 |
+| heirs.run.1108 | 31 | 768f30a7 |
+| heirs.run.1109 | 31 | 768f30a7 |
+| heirs.run.1110 | 31 | 768f30a7 |
+| heirs.run.1111 | 32 | 768f30a7 |
+| heirs.run.1112 | 33 | 768f30a7 |
+| heirs.youth.1101 | 444 | 768f30a7 |
+| heirs.youth.1102 | 340 | 768f30a7 |
+| heirs.youth.1103 | 335 | 768f30a7 |
+| heirs.youth.1104 | 394 | 768f30a7 |
+| heirs.youth.1105 | 420 | 768f30a7 |
+| heirs.youth.1106 | 470 | 768f30a7 |
+| heirs.youth.1107 | 495 | 768f30a7 |
+| heirs.youth.1108 | 489 | 768f30a7 |
+| heirs.youth.1109 | 355 | 768f30a7 |
+| heirs.youth.1110 | 435 | 768f30a7 |
+| heirs.youth.1111 | 476 | 768f30a7 |
+| heirs.youth.1112 | 412 | 768f30a7 |
+
 ## tryouts
 
 no purpose recorded
@@ -402,6 +451,36 @@ writes programs of new computations conditioned on its own failure; random, targ
 | inventor.targetonly.3 | 989 | 59ef450a |
 | inventor.targetonly.4 | 1272 | 59ef450a |
 
+## depth
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| depth.flat.0.0003.0 | 181 | 3284c4fa |
+| depth.flat.0.001.0 | 238 | 3284c4fa |
+| depth.flat.0.001.1 | 132 | 768f30a7 |
+| depth.flat.0.001.2 | 148 | 768f30a7 |
+| depth.flat.0.003.0 | 193 | 3284c4fa |
+| depth.gated.0.001.0 | 938 | 3284c4fa |
+| depth.gated.0.001.0.one | 130 | 3284c4fa |
+| depth.gated.0.001.1 | 844 | f8f04ce4 |
+| depth.gated.0.001.1.one | 155 | b92295de |
+| depth.gated.0.001.2 | 856 | b6ed16d9 |
+| depth.gated.0.001.2.one | 180 | b92295de |
+| depth.gated.0.003.0 | 1376 | 46987e2d |
+| depth.hrm.0.0003.0 | 2316 | 17a68dcc |
+| depth.hrm.0.0003.0.recipe | 719 | 8a8eec12 |
+| depth.hrm.0.001.0.half | 939 | e38d1f5f |
+| depth.hrm.0.001.0 | 2347 | 6a196917 |
+| depth.hrm.0.001.0.one | 311 | 46987e2d |
+| depth.hrm.0.001.0.recipe | 893 | 9cf307e5 |
+| depth.hrm.0.001.0.upstream | 430 | 24493165 |
+| depth.hrm.0.001.0.upstreamlong | 1923 | ef37360d |
+| depth.hrm.0.001.1.upstream | 574 | b6ed16d9 |
+| depth.hrm.0.001.2.upstream | 574 | 0b02fcb4 |
+| depth.untied.0.001.0 | 1401 | 216ffd8b |
+
 ## researcher
 
 constructs a learning algorithm for a fresh network; blind, chance and no-trial controls (WS1, 5, 6)
@@ -431,32 +510,31 @@ constructs a learning algorithm for a fresh network; blind, chance and no-trial 
 | researcher.notrial.2 | 60 | cae8d38f |
 | researcher.opponents | 211 | edb267a5 |
 
-## depth
+## spec
 
-no purpose recorded
+generated specialists against ordinary training (WS3)
 
 | job | seconds | code |
 |---|---|---|
-| depth.flat.0.0003.0 | 181 | 3284c4fa |
-| depth.flat.0.001.0 | 238 | 3284c4fa |
-| depth.flat.0.001.1 | 132 | 768f30a7 |
-| depth.flat.0.003.0 | 193 | 3284c4fa |
-| depth.gated.0.001.0 | 938 | 3284c4fa |
-| depth.gated.0.001.0.one | 130 | 3284c4fa |
-| depth.gated.0.001.1 | 844 | f8f04ce4 |
-| depth.gated.0.001.2 | 856 | b6ed16d9 |
-| depth.gated.0.003.0 | 1376 | 46987e2d |
-| depth.hrm.0.0003.0 | 2316 | 17a68dcc |
-| depth.hrm.0.0003.0.recipe | 719 | 8a8eec12 |
-| depth.hrm.0.001.0.half | 939 | e38d1f5f |
-| depth.hrm.0.001.0 | 2347 | 6a196917 |
-| depth.hrm.0.001.0.one | 311 | 46987e2d |
-| depth.hrm.0.001.0.recipe | 893 | 9cf307e5 |
-| depth.hrm.0.001.0.upstream | 430 | 24493165 |
-| depth.hrm.0.001.0.upstreamlong | 1923 | ef37360d |
-| depth.hrm.0.001.1.upstream | 574 | b6ed16d9 |
-| depth.hrm.0.001.2.upstream | 574 | 0b02fcb4 |
-| depth.untied.0.001.0 | 1401 | 216ffd8b |
+| spec.common | 3 | 248557a0 |
+| spec.main.blind.0 | 61 | a62a7125 |
+| spec.main.blindflat.1.1001 | 21 | 248557a0 |
+| spec.main.blindflat.1.1002 | 23 | 248557a0 |
+| spec.main.blindflat.1.1003 | 19 | 248557a0 |
+| spec.main.blindflat.2.1001 | 21 | 248557a0 |
+| spec.main.blindflat.2.1002 | 23 | 248557a0 |
+| spec.main.blindflat.2.1003 | 19 | 248557a0 |
+| spec.main.flat.0 | 76 | e38d1f5f |
+| spec.main.flat.1.1001 | 17 | 248557a0 |
+| spec.main.flat.1.1002 | 16 | 248557a0 |
+| spec.main.flat.1.1003 | 16 | 248557a0 |
+| spec.main.flat.2.1001 | 17 | 248557a0 |
+| spec.main.flat.2.1002 | 20 | 248557a0 |
+| spec.main.flat.2.1003 | 19 | 248557a0 |
+| spec.main.flatlong.0 | 81 | 0b02fcb4 |
+| spec.main.gated.0 | 74 | a62a7125 |
+| spec.main.hrm.0 | 94 | e38d1f5f |
+| spec.main.untied.0 | 96 | e38d1f5f |
 
 ## climbing
 
@@ -507,28 +585,27 @@ no purpose recorded
 | cmp.tables.32 | 24 | e38d1f5f |
 | cmp.tables.8 | 24 | e38d1f5f |
 
-## heirs
+## forming
 
 no purpose recorded
 
 | job | seconds | code |
 |---|---|---|
-| heirs.run.1001 | 30 | 768f30a7 |
-| heirs.run.1002 | 33 | 768f30a7 |
-| heirs.run.1003 | 35 | 768f30a7 |
-| heirs.run.1004 | 47 | 768f30a7 |
-| heirs.run.1005 | 33 | 768f30a7 |
-| heirs.run.1006 | 35 | 768f30a7 |
-| heirs.run.1007 | 38 | 768f30a7 |
-| heirs.run.1008 | 39 | 768f30a7 |
-| heirs.run.1009 | 43 | 768f30a7 |
-| heirs.run.1010 | 30 | 768f30a7 |
-| heirs.run.1011 | 34 | 768f30a7 |
-| heirs.run.1012 | 32 | 768f30a7 |
-| heirs.run.1101 | 31 | 768f30a7 |
-| heirs.run.1102 | 31 | 768f30a7 |
-| heirs.youth.1101 | 444 | 768f30a7 |
-| heirs.youth.1102 | 340 | 768f30a7 |
+| forming.flat.0 | 697 | b5b36a6c |
+| forming.pool.0 | 9361 | a616a0e6 |
+| forming.pool.1001 | 10219 | 08aa8b3f |
+| forming.pool.1002 | 8110 | 08aa8b3f |
+| forming.poolflat.0 | 388 | 5bfbabec |
+| forming.poolflat.1001 | 779 | 08aa8b3f |
+| forming.poolflat.1002 | 434 | 08aa8b3f |
+| forming.replay.0 | 727 | f8292bc1 |
+| forming.replay.1001 | 623 | 08aa8b3f |
+| forming.replay.1002 | 570 | 08aa8b3f |
+| forming.replayflat.0 | 30 | 8f93a054 |
+| forming.replayflat.1001 | 57 | 08aa8b3f |
+| forming.replayflat.1002 | 23 | 08aa8b3f |
+| forming.run.0 | 2968 | b5b36a6c |
+| forming.pool.0 **failed** | 6543+ | log_forming1.txt |
 
 ## remembering
 
@@ -605,23 +682,22 @@ rejecting a memory that does not apply (WS4)
 | doubting.1008 | 2586 | ec088989 |
 | doubting.0 **failed** | 0+ | log_crew1.txt |
 
-## forming
+## main
 
-no purpose recorded
+main investigator and its blind control (WS2, 3)
 
 | job | seconds | code |
 |---|---|---|
-| forming.flat.0 | 697 | b5b36a6c |
-| forming.pool.0 | 9361 | a616a0e6 |
-| forming.pool.1001 | 10219 | 08aa8b3f |
-| forming.poolflat.0 | 388 | 5bfbabec |
-| forming.poolflat.1001 | 779 | 08aa8b3f |
-| forming.replay.0 | 727 | f8292bc1 |
-| forming.replay.1001 | 623 | 08aa8b3f |
-| forming.replayflat.0 | 30 | 8f93a054 |
-| forming.replayflat.1001 | 57 | 08aa8b3f |
-| forming.run.0 | 2968 | b5b36a6c |
-| forming.pool.0 **failed** | 6543+ | log_forming1.txt |
+| main.blind.0 | 1729 | not reco |
+| main.blindflat.1 | 1220 | 248557a0 |
+| main.blindflat.2 | 1765 | 248557a0 |
+| main.flat.0 | 1104 | 4c7e1daa |
+| main.flat.1 | 1719 | 248557a0 |
+| main.flat.2 | 2154 | 248557a0 |
+| main.flatlong.0 | 6021 | a62a7125 |
+| main.gated.0 | 1743 | not reco |
+| main.hrm.0 | 3847 | 448aa2fc |
+| main.untied.0 | 3286 | a5a2c833 |
 
 ## scouting
 
@@ -641,37 +717,6 @@ delayed value of inner computations (WS5)
 | scouting.stock.2 | 88 | 554c2df7 |
 | scouting.full.0 **failed** | 505+ | log_g5.txt |
 
-## spec
-
-generated specialists against ordinary training (WS3)
-
-| job | seconds | code |
-|---|---|---|
-| spec.common | 3 | 248557a0 |
-| spec.main.blind.0 | 61 | a62a7125 |
-| spec.main.flat.0 | 76 | e38d1f5f |
-| spec.main.flat.1.1001 | 17 | 248557a0 |
-| spec.main.flat.1.1002 | 16 | 248557a0 |
-| spec.main.flat.1.1003 | 16 | 248557a0 |
-| spec.main.flatlong.0 | 81 | 0b02fcb4 |
-| spec.main.gated.0 | 74 | a62a7125 |
-| spec.main.hrm.0 | 94 | e38d1f5f |
-| spec.main.untied.0 | 96 | e38d1f5f |
-
-## main
-
-main investigator and its blind control (WS2, 3)
-
-| job | seconds | code |
-|---|---|---|
-| main.blind.0 | 1729 | not reco |
-| main.flat.0 | 1104 | 4c7e1daa |
-| main.flat.1 | 1719 | 248557a0 |
-| main.flatlong.0 | 6021 | a62a7125 |
-| main.gated.0 | 1743 | not reco |
-| main.hrm.0 | 3847 | 448aa2fc |
-| main.untied.0 | 3286 | a5a2c833 |
-
 ## growing
 
 no purpose recorded
@@ -679,11 +724,27 @@ no purpose recorded
 | job | seconds | code |
 |---|---|---|
 | growing.plaids.0 | 2330 | 5bfbabec |
+| growing.plaids.1001 | 1566 | e38d1f5f |
 | growing.rings.0 | 2649 | 08aa8b3f |
 | growing.rings.1001 | 2040 | e38d1f5f |
 | growing.stripes.0 | 1702 | 7c06b953 |
+| growing.stripes.1001 | 1453 | e38d1f5f |
 | growing.waves.0 | 2397 | a62f1698 |
 | growing.waves.1001 | 2641 | e38d1f5f |
+| growing.waves.1002 | 2608 | e38d1f5f |
+
+## crowd
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| crowd.mech.128 | 788 | b92295de |
+| crowd.mech.16 | 426 | f8f04ce4 |
+| crowd.mech.32 | 605 | f8f04ce4 |
+| crowd.mech.8 | 263 | a62a7125 |
+| crowd.tables.32 | 480 | f7a0a997 |
+| crowd.tables.8 | 329 | f8f04ce4 |
 
 ## tune
 
@@ -697,18 +758,6 @@ no purpose recorded
 | tune.tables.128 | 409 | 2eba284d |
 | tune.tables.32 | 287 | 2eba284d |
 | tune.tables.8 | 221 | 2c26697e |
-
-## crowd
-
-no purpose recorded
-
-| job | seconds | code |
-|---|---|---|
-| crowd.mech.16 | 426 | f8f04ce4 |
-| crowd.mech.32 | 605 | f8f04ce4 |
-| crowd.mech.8 | 263 | a62a7125 |
-| crowd.tables.32 | 480 | f7a0a997 |
-| crowd.tables.8 | 329 | f8f04ce4 |
 
 ## recursion
 
@@ -756,6 +805,16 @@ learning rates of the investigator
 | lr.gated.0.002 | 495 | not reco |
 | lr.gated.0.004 | 488 | not reco |
 
+## families
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| families.run.plaids.0 | 1521 | 775d09e7 |
+| families.run.rings.0 | 1098 | 130e9dc3 |
+| families.run.waves.0 | 1256 | 130e9dc3 |
+
 ## sequences
 
 programs with state for sequences (V9)
@@ -799,3 +858,11 @@ headroom of a fixed editor (V12)
 | job | seconds | code |
 |---|---|---|
 | school.ceiling | 2297 | 820590ab |
+
+## shapes
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| shapes.check | 676 | b8cdd846 |

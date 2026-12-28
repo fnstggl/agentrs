@@ -126,8 +126,14 @@ def more(T, C, pull):
     return P.learn(P.experience(T, P.Guess(C)), guess=C, start=1.0, pull=pull)[0].cov if len(T) else C
 
 
-def run(kind, seed=0, each=48, lives=12, seen=SEEN, wrong=True):
-    """A new domain of a kind that no old domain had -> families_{kind}_{seed}.json"""
+def digest(Cs):
+    import hashlib
+    return hashlib.sha256(np.ascontiguousarray(Cs).astype(np.float32).tobytes()).hexdigest()[:16]
+
+
+def run(kind, seed=0, each=48, lives=12, seen=SEEN, wrong=True, registered=False):
+    """A new domain of a kind that no old domain had -> families_{kind}_{seed}.json. ``registered``: the arms of PREREG_FAMILIES.md; the pull learned from the old domains serves every list; no scores
+    are printed"""
     t0 = time.time()
     W, T = {n: Q.tasks(kind, seed, ("exam", n), each, n) for n in Q.ROWS}, Q.rows_of(Q.tasks(kind, seed, ("experience",), max(seen), 48))
     Cs, names = old(seed, kind, lives)
@@ -142,7 +148,7 @@ def run(kind, seed=0, each=48, lives=12, seen=SEEN, wrong=True):
         for n in seen:
             exam(name, f(T[:n]), n)
         out["cpu_s"][name] = round(time.process_time() - t, 1)
-        print("families", kind, seed, name.ljust(28), {n: round(float(np.mean([np.mean(v) for v in x.values()])), 2) for n, x in out["exam"][name].items()}, round(time.time() - t0), "s", flush=True)
+        print("families", kind, seed, name, "done", round(time.time() - t0), "s", flush=True) if registered else print("families", kind, seed, name.ljust(28), {n: round(float(np.mean([np.mean(v) for v in x.values()])), 2) for n, x in out["exam"][name].items()}, round(time.time() - t0), "s", flush=True)
 
     def mixed(name, Cs, on=16.0, trust=None, names=names):
         if trust is None:
@@ -155,6 +161,22 @@ def run(kind, seed=0, each=48, lives=12, seen=SEEN, wrong=True):
             out["weights"].setdefault(name, {})[str(len(T))] = np.round(w, 4).tolist()
             return more(T, C, on) if on else C
         return f
+    if registered:
+        few, false = old(seed, kind, 1)[0], old(seed, kind, lives, True)[0]
+        out["life"] = {"true": digest(Cs), "false": digest(false), "one of each": digest(few)}
+        arm("scratch", lambda T: P.learn(P.experience(T))[0].cov if len(T) else P.Guess().cov)
+        arm("average", lambda T: more(T, np.mean(Cs, 0), 16.0))
+        arm("mixture", mixed("mixture", Cs))
+        trust, K, a = out["trust"]["mixture"][0], person(), P.Alone()
+        arm("one of each kind", mixed("one of each kind", few, trust=trust))
+        arm("false lives", mixed("false lives", false, trust=trust))
+        arm("usual kernels", mixed("usual kernels", usual()[0], trust=trust))
+        a.kernels, seen = K, (1, 2, 4, 8)
+        arm("chosen kernel", lambda T: chosen(T, K))
+        exam("alone", a)
+        exam("true", P.true_covariance(Q.functions(kind, seed, ("many",), 1000)).cov)
+        out["wall_s"] = round(time.time() - t0)
+        return M.save(f"families_{kind}_{seed}", out)
     arm("scratch", lambda T: P.learn(P.experience(T))[0].cov if len(T) else P.Guess().cov)
     arm("average", lambda T: more(T, np.mean(Cs, 0), 16.0))
     arm("nearest", lambda T: more(T, nearest(T, Cs), 16.0))
