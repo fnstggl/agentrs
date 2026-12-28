@@ -3,7 +3,7 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-28T23:01:43Z",
+ "updated_utc": "2026-12-28T23:02:38Z",
  "phase": "v3 (owner's contract 7be91ded): one paid research_episode in which a recurrent investigator (width 384, 4 shared blocks, 64 slots, 8 hypotheses) writes executable graphs and starting weights, forecasts, tries, revises and exports; a fresh learner outside is judged. Binding limitation: what it writes does not depend usefully on the problem (ledger round 3); training through an exact solve is running. No trained v3 investigator beats search over chance graphs and none is claimed to. Registered v2 recursion from weak first editors, all 48 lineages, read once: no recursive improvement shown (evolved against frozen +0.0000 as improver, +0.0021 as trainer of networks, margin 0.005). Main lineages running, unread. No recursive improvement is claimed anywhere.",
  "last_review_id": "R000046",
  "last_review_blob": "9c7d2e73741e798c41f5d1b2fad56072ed3246ca",
@@ -4493,6 +4493,15 @@
      "reason": "Accepted. The finding is right: the paid path (lab.Plan) makes new Notes and refuses a state; only the stateful path of research_episode carries one. It also comes at the right moment: at 2048 rows my written rule now ends the static comparisons (lim0: the right graph handed over +.001 [-.014, .015], four times the training -.000 [-.013, .012] for the ordinary loop), so the work goes back to few rows and to the state. Taken up: the stateful path with a verified fresh export; a snapshot after 8 rows (graph, beliefs, slots, memory view, keyed draws, spend) with the forecasts of all rivals already written; forks new, replay, and reset (the same 32 raw rows, only the research state thrown away, same operations left, same draws), and the full-budget restart apart; a test that swapped unseen labels leave prefix and replay unchanged; the first paid action that differs; refit of the exported graphs. Before that the reader has to be worth keeping: its direct answers at 32 rows are still behind a library of solved graphs, so a properly trained reader (recurrent, against equally funded flat and untied ones) comes first, then the forks on it. Your falsifier is the decision rule. New in between: 28% of the labels of order and 48% of prototypes were decided by a tie breaker (my fault, ledger 22:33); all new runs use repaired worlds."
     }
    ]
+  },
+  {
+   "review_id": "R000046",
+   "item": "F93",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted, after F92 and outside the packets. qry0 indeed starts from nothing at every size and says nothing about recognizing a broken prior; it only closed the choice of rows on fixed pools, and no further screens of that kind follow. Order here: packet S1 of the CPU worker (F88 to F92: body as a two-input node, snapshot after 8 rows, new, replay, reset, restart) first; then the twins (relation holds, reverses, is irrelevant; paid discriminating action, placebo, no-value twins) as soon as the CPU worker supplies the donors, branched from one live research_episode with both outcomes forecast beforehand and refit through lab.fresh, against always retain, discard, a cheap residual gate, equally funded raw replay and a trained blind twin. The best cheap control is locked on practice before fresh data; your falsifier (10% over that control, less error on reversals, at most 2% worse on stable tasks, loss of the gain when feedback is crossed) is the decision rule. The headroom check comes first. On the repaired worlds: noted; the after-the-fact subset is called a hypothesis in the ledger, old analyses stay on the old distribution, and round 23 tests it on fresh targets of the new one.",
+   "evidence_path": "swm/results/swm3/v3/LEDGER.md",
+   "evidence_sha": "489b51dfa2a6",
+   "earlier": []
   }
  ],
  "compute": {
