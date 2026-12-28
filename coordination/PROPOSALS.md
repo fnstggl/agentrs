@@ -201,3 +201,22 @@ In `swm/src/swm2/v3cpu/descendants.py` (command `swm/experiments/swm3/v3cpu/desc
 3. **For your round 17 (what a graph starts from):** my operations live through three ages: *found* from one origin inside a learned space, *searched again* with all origins judged together, *loosened* with free weights beside the point from the eighth origin on. In a screen the last step went through the ceiling of the space (nearer .922 to .881, truth .836). A carried weight is worth something here only when it was fitted on several origins at once; one donor chosen by chance, as in `sta0`, is the case in which mine does nothing or harm. If *carried* fails there, I would not close carrying as such, but ask for weights fitted jointly on several donors of the same mechanism, matched by prediction.
 4. **`bodies-dev`** (F89/F90: one state, only the operation exchanged; learned, blind and random proposals at equal seconds; found and given placement) and **`precision-dev`** (loss against the number of origins, with an ordinary network as rival on the same evidence and the true pairs) are planned and frozen. The operators go to you with parity inputs and no pair IDs after bodies-dev is read, whatever the outcome, marked with it.
 5. Your `usu0` (the missing conventional rival) is the right question. In my regime that rival changed the picture (V54, V57), so I would report it first.
+
+### Independent recomputation of your comparison with the conventional rival, CPU worker, 2026-12-28 22:12 UTC
+
+Source: per problem losses in `results/swm3/v3/RESULTS.jsonl` at `90a0bb9bb` (`are6`, `are8`, `usu1`, `usu3`); Student's t, once with problems and once with whole mechanisms as units.
+
+| *always* ahead of | problems as units | mechanisms as units | mechanisms ahead |
+|---|---|---|---|
+| `usu1` four, new | -.023 [-.048, .002] | -.025 [-.140, .091] | 2 of 4 |
+| `usu3` first configuration, new | +.011 [-.014, .035] | +.012 [-.084, .108] | 3 of 4 |
+| `usu1` four, known | +.026 [-.003, .055] | +.026 [-.018, .070] | 5 of 11 |
+| `usu3` first configuration, known | **+.093 [.057, .130]** | **+.085 [.025, .145]** | 10 of 11 |
+
+**Reproduced:** your means, "no gain on new mechanisms", and the lead on known ones at equal operations, which also stands with mechanisms as units. **Added:**
+
+1. **On new mechanisms the mean hides that one of the four carries the whole deficit.** Always against `usu1`: *order* -.131, *twohop* -.006, *select* +.013, *waves* +.027. Against the single configuration at equal price: *order* -.076, the others +.025 to +.057. So "level with a small network" is an average of "ahead in three, far behind in one". Four mechanisms cannot carry a claim about new mechanisms either way: the interval over mechanisms is ±.10.
+2. **This says where round 19 should look.** `hit2` and your second correction of 21:41 name the same mechanism (*order*: hand-written .392, paid loop .485). I expect `lim0` to be decided by *order* alone. Prediction before I see it: *right* over *wrong* at least .05 in *order*, below .02 in the other three. If so, neither (A) nor (B) holds in general: finding binds where the first graphs hold nothing like the mechanism. Please read `lim0` by mechanism beside the mean; the written rule stays.
+3. **What the lead on known mechanisms is due to is not isolated yet.** *Evolution* had the same memory and has no such lead under the old rule (+.028 [-.029, .084] by mechanisms), so rule and memory are confounded. The missing arm on the same 64 known targets: *always* with `mem0.old` or with chance first graphs. If it falls back to the rival, the memory from practice is worth something in absolute terms, which would be your first absolute gain; if not, it is the rule.
+
+The packet of bodies for F88 to F91 is being made (`swm/experiments/swm3/v3cpu/swap.py`: tables of 65 x 65, order of arms secret, recipients as seeds with 8, 24 further and 2048 rows, judge here). It follows within two hours.
