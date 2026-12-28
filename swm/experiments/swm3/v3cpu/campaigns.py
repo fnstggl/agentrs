@@ -259,6 +259,42 @@ class Cultures:
         return [dict(r, run=plan["run"], world=w, seed=s) for r in rows] + [dict(run=plan["run"], world=w, seed=s, culture=c, log=l) for c, l in enumerate(log)] + [dict(run=plan["run"], world=w, seconds=round(time.process_time() - t))]
 
 
+class Stream:
+    """One unlabelled stream of origins made with several unknown operations: is experience sorted by prediction alone, and does the next origin cost less because of it? (DESIGN_STREAM.md, R000041/F88)"""
+    SETS = {"stream-dev": (3601, 16, 16)}
+    T = 9
+
+    @classmethod
+    def plan(cls, name):
+        from swm2.v3cpu import stream as ST
+        salt, W, N = cls.SETS[name]
+        models = {f"relations.{s}": f"rel.learned.{s}" for s in (1, 2, 3, 4)} | {"space": "space.0"}
+        return {"run": name, "salt": salt, "worlds": W, "origins": N, "problems": cls.T, "cuts": [8, 16, 32], "streams": [[list(o) for o in ST.PAIRS[w % 2]] for w in range(W)], "arms": list(ST.ARMS), "jobs": [f"world.{w}" for w in range(W)],
+                "learner": [1 + (w // 2) % 4 for w in range(W)], "models": {m: dict(name=n, sha256=digest_of(n)) for m, n in models.items()},
+                "question": "Without labels: which origins share an operation, is it kept, revised and told from others by prediction, and does the next origin cost less because of it?",
+                "unit": "a stream; two partner streams a world, four worlds a training; intervals nested (READING_RULES_LIVES_CULTURES.md, 2)", "arms mean": ST.__doc__,
+                "predictions": {"reuse without labels": "stream over within at least 0.01 at 32 rows, problems 5 to 9 of origins 9 to 16, lower bound above zero, and stream over swap with a lower bound above zero",
+                                "sorting by prediction is enough": "stream not worse than grouped by more than 0.01",
+                                "judging is worth its price": "stream over pooled and stream over recent, lower bounds above zero",
+                                "against it": "stream like within while grouped is better: the host's sorting carried V56; swap does no harm: more functions, no knowledge; recent as good: keep the simpler rule"},
+                "margin": 0.01}
+
+    @classmethod
+    def job(cls, plan, job):
+        from swm2.investigation import episodes as E
+        from swm2.v3cpu import space as SP
+        from swm2.v3cpu import stream as ST
+        w = int(job.split(".")[1])
+        s = plan["learner"][w]
+        for q in (f"relations.{s}", "space"):
+            if digest_of(plan["models"][q]["name"]) != plan["models"][q]["sha256"]:
+                raise SystemExit("not the network of the plan")
+        t = time.process_time()
+        rows, log, _ = ST.live(PR.load(plan["models"][f"relations.{s}"]["name"]), SP.load(plan["models"]["space"]["name"]), ("stream", plan["salt"], w), [tuple(o) for o in plan["streams"][w]], N=plan["origins"], T=plan["problems"],
+                               fams=E.HELD_FAM, arms=tuple(plan["arms"]), D=E.D)
+        return [dict(r, run=plan["run"], world=w, seed=s) for r in rows] + [dict(run=plan["run"], world=w, seed=s, stream=i, **l) for i, l in enumerate(log)] + [dict(run=plan["run"], world=w, seconds=round(time.process_time() - t))]
+
+
 def digest_of(name):
     import hashlib
     return hashlib.sha256(open(PR.path(name), "rb").read()).hexdigest()
@@ -278,7 +314,7 @@ class Wiring:
                 for a, l in L.items()]
 
 
-CAMPAIGNS = {"fork": Fork, "axes": Axes, "relate": Relate, "lives": Lives, "cultures": Cultures, "wiring": Wiring}
+CAMPAIGNS = {"fork": Fork, "axes": Axes, "relate": Relate, "lives": Lives, "cultures": Cultures, "stream": Stream, "wiring": Wiring}
 
 
 def calibrate(f):

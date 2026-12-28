@@ -777,3 +777,37 @@ All four predictions of the plan hold, also with the stricter interval (worlds w
 **What the mean hides.** It is two operations of four. Length: +.094, 95% of what being told is worth. Wave: +.036 of .158. **Angle +.008 of .081 and nearer -.001 of .189: nothing usable was invented**, although 94% of the cultures keep some word at the end. Kept is not the same as right.
 
 **What it does not show.** The worlds were built from quantities made by one operation, and the learner's space was trained on simulated functions of two inputs: the *form* "one operation on two inputs, shared by origins" was given by me, only its content is discovered. The four operations were known to me when the mechanism was built. There is no conventional learner with a memory over origins in this campaign. Next: fresh operations that nobody has tried (`FRESH_OPERATIONS.json`), confirmation seeds, and the learned proposer of V55 as an arm of its own if it earns it.
+
+## V57. lives-dev: memory helps, and it helps a conventional learner about as much (registered development, 8 kinds of life, 4 trainings; read 19:25 UTC 2026-12-28 by the rules fixed at 17:16 UTC)
+
+**Verdicts of the plan** (32 rows, problems 7 to 12 of a life, loss saved, strict intervals):
+
+| Prediction | Verdict | Main numbers |
+|---|---|---|
+| the record of inputs carries over (straight) | SUPPORTED | over no memory +.115 [.082, .149]; over the memory of another life +.117 [.083, .151] |
+| coordinates are found (turned) | SUPPORTED | over the memory of inputs +.062 [.031, .093], growing; over a conventional method for directions (SIR) +.036 [.012, .061] |
+| quantities are found (one, two operations, unknown) | INCONCLUSIVE as a whole | programs over inputs +.158 [.096, .219], +.106 [.058, .153], +.045 [.011, .079], growing; the only open part: the whole memory may be up to .023 behind its own programs with two operations |
+| operations are invented | INCONCLUSIVE as a whole | where the operation is unknown +.030 [.005, .055]; where it is known, inventing costs -.003 [-.014, .008] and -.012 [-.025, .002]: not shown to be harmless |
+| trust is learned | INCONCLUSIVE as a whole | keeping a record of trust +.009 [.004, .014]; where nothing carries over memory does no shown harm: +.013 [-.008, .034] |
+| "it is only more hypotheses" | UNSUPPORTED | memory beats shuffled and misleading memory in all five kinds, by .05 to .21 |
+
+**The question behind it, asked after reading (descriptive, not registered): is the gain by memory larger than what a conventional learner gains by a memory of its own?** For every kind the best of four conventional memories (relevances, directions, programs, all), chosen on these very lives, problems 8 and 12:
+
+| Kind | lead without any memory | gain by memory: mine | theirs | mine minus theirs |
+|---|---|---|---|---|
+| straight | +.080 [.036, .123] | +.122 | +.111 | +.012 [-.054, .077] |
+| turned | +.040 [.012, .068] | +.078 | +.037 | +.041 [-.010, .092] |
+| one operation | +.037 [.012, .061] | +.171 | +.162 | +.009 [-.050, .069] |
+| two operations | +.059 [.032, .087] | +.110 | +.150 | **-.040** [-.106, .026] |
+| unknown operation | +.038 [.018, .059] | +.093 | +.069 | +.024 [-.009, .058] |
+| return | +.088 [.048, .128] | +.043 | +.004 | +.040 [-.000, .080] |
+| same | +.015 [-.021, .052] | +.045 | +.019 | +.027 [-.026, .079] |
+| nothing carries over | +.030 [-.013, .074] | +.011 | -.013 | +.023 [-.003, .050] |
+
+**In no kind is it larger with an interval above zero.** Learning from experience is real, the lead over conventional learners is mostly there before any memory exists. And given the quantities my programs found, a conventional learner is as good as mine (one operation -.002 [-.023, .020]). What carries knowledge between problems is the *quantity*, not the sequential learner. This is reported as positive learning without a relative advantage in learning from experience.
+
+**Consequence.** Worth pursuing is what a conventional memory cannot do: quantities whose operation nobody named (unknown +.030 within an origin, V56 +.035 between origins). There no conventional rival has been given a fair chance yet; the next campaign gets one (a network on pairs of inputs trained by ordinary gradient descent on the pooled origins).
+
+## V55, result: the learned proposer reads the evidence (development, 48 origins, four operations; the rule was fixed before)
+
+One origin, at equal seconds (6.1 against 6.4 s): log posterior **+12.5 [8.3, 17.0]** nats over random starts, on new origins +6.5 [2.5, 10.6]; positive for each of the four operations. Over the controls: +7.7 [3.7, 11.8] over the same network without evidence (a learned prior), +14.7 [8.9, 21.3] over scores of dealt answers. Even against random search with nearly twice the time +4.2 [-0.1, 8.1]. About half of the gain is a better prior, the other half reading. By the rule it is kept; what it is worth in loss is measured in the stream.

@@ -386,11 +386,54 @@ def cultures(plan, rows, receipt):
     return out
 
 
+def stream(plan, rows, receipt):
+    """The unlabelled stream (DESIGN_STREAM.md): streams nested in worlds and trainings"""
+    R = [r for x in rows.values() for r in x]
+    W, N, T, A = plan["worlds"], plan["origins"], plan["problems"], plan["arms"]
+    S = len(plan["streams"][0])
+    L, words = {a: np.full((W * S, N, T - 1, len(plan["cuts"])), np.nan) for a in A}, {a: np.zeros((W * S, N)) for a in A}
+    kind = np.empty((W * S, N), object)
+    for r in R:
+        if "arm" in r:
+            i = r["world"] * S + r["stream"]
+            if not np.isnan(L[r["arm"]][i, r["origin"]]).all():
+                raise Refused("twice")
+            L[r["arm"]][i, r["origin"]], words[r["arm"]][i, r["origin"]], kind[i, r["origin"]] = r["loss"], r["words"], r["operation"]
+    if any(np.isnan(v).any() for v in L.values()):
+        raise Refused("holes")
+    world, training = [w for w in range(W) for _ in range(S)], [plan["learner"][w] for w in range(W) for _ in range(S)]
+    late, c32, c8 = slice(N // 2, N), plan["cuts"].index(32), plan["cuts"].index(8)
+    X = lambda d: nested(d, world, training)
+    g = lambda a, b, o, t, c: (L[b] - L[a])[:, o, t, c].mean((1, 2))
+    pairs = [(a, b) for a, b in (("within", "given"), ("stream", "within"), ("stream", "given"), ("stream", "swap"), ("swap", "within"), ("stream", "grouped"), ("stream", "pooled"), ("stream", "recent"), ("pooled", "within"), ("recent", "within"), ("grouped", "within"), ("told", "stream"),
+                                 ("told", "given")) if a in A and b in A]
+    P = {"first three problems": slice(0, 3), "problems 5 to 9": slice(3, None)}
+    J = {f"{a} over {b}": X(g(a, b, late, P["problems 5 to 9"], c32)) for a, b in pairs}
+    half = N // 2
+    out = {"streams": W * S, "judged by, second half of the origins, problems 5 to 9, 32 rows": J, "first three problems, 32 rows": {f"{a} over {b}": X(g(a, b, late, P["first three problems"], c32)) for a, b in pairs},
+           "problems 5 to 9, 8 rows": {f"{a} over {b}": X(g(a, b, late, P["problems 5 to 9"], c8)) for a, b in pairs},
+           "growth from the first to the second half, 32 rows": {f"{a} over {b}": X(g(a, b, late, P["problems 5 to 9"], c32) - g(a, b, slice(0, half), P["problems 5 to 9"], c32)) for a, b in pairs},
+           "words, by origin": {a: np.round(words[a].mean(0), 2).tolist() for a in A if words[a].any()}}
+    d = (L["within"] - L["stream"])[:, late][:, :, P["problems 5 to 9"], c32].mean(2)
+    t = (L["given"] - L["told"])[:, late][:, :, P["problems 5 to 9"], c32].mean(2) if "told" in A else np.full_like(d, np.nan)
+    out["by operation, second half"] = {o: {"origins": int((kind[:, late] == o).sum()), "stream over within": round(float(d[kind[:, late] == o].mean()), 4), "told over given": round(float(t[kind[:, late] == o].mean()), 4)} for o in sorted(set(kind.ravel()))}
+    logs, G = [r for r in R if "kin" in r], [e for r in R if "log" in r for e in r["log"]]
+    kin = [k for r in logs for k in r["kin"].values()]
+    out["kin of a word that share its commonest operation"] = round(float(sum(max(k.count(o) for o in set(k)) for k in kin) / max(1, sum(len(k) for k in kin))), 3)
+    out["by chance that would be about"] = 0.5
+    out["what became of the proposals"] = {s: {"made": sum(e["stage"] == s for e in G), "kept": sum(e["stage"] == s and e["kept"] for e in G)} for s in ("propose", "promote", "revise")}
+    q = lambda c, m=0.0, behind=False: {"interval": J[c], "verdict": part(J[c], m, behind)}
+    out["predictions"] = {"reuse without labels": whole({"stream over within": q("stream over within", .01), "stream over swap": q("stream over swap")}), "sorting by prediction is enough": whole({"stream not behind grouped": q("stream over grouped", .01, True)}),
+                          "judging is worth its price": whole({"stream over pooled": q("stream over pooled"), "stream over recent": q("stream over recent")})}
+    out["cpu hours"] = round(sum(r["seconds"] for r in R if "seconds" in r) / 3600, 2)
+    return out
+
+
 def main(name):
     receipt = pins.preflight(suite=True)
     plan, rows, code = records(name)
     out = {"campaign": name, "status": "DEVELOPMENT" if "confirm" not in name else "CONFIRMATION", "read_with": receipt, "computed_by_code": code, "code_of_the_plan": plan.get("code"), "written": plan["written"] if "written" in plan else None,
-           "result": {"axes": axes, "lives": lives, "cultures": cultures}.get(plan["campaign"], fork)(plan, rows, receipt)}
+           "result": {"axes": axes, "lives": lives, "cultures": cultures, "stream": stream}.get(plan["campaign"], fork)(plan, rows, receipt)}
     f = path(f"RESULT_{name}.json")
     open(f, "w").write(json.dumps(out, indent=1, sort_keys=True) + "\n")
     return out
