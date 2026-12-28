@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-28T02:47:38Z",
+ "updated_utc": "2026-12-28T03:43:59Z",
  "phase": "self-edits decided; real trainings about to be; registered forms, expectations, discovery, bound, written networks",
- "last_review_id": "R000025",
- "last_review_blob": "f3346ecd942a258fc5efc0ad6797a0e977c3dde6",
+ "last_review_id": "R000026",
+ "last_review_blob": "031a0a8509b1240d93ea06a551adfc6088e583c2",
  "evaluated_code_sha": "28dc46a4b68819efceeb866e9615b5716652a640",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -893,6 +893,24 @@
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: no decision to go on training or to widen an experiment here rests on a replayed choice; lengths and sizes of registered runs are fixed before they start.",
    "evidence_path": "swm/results/swm3/investigation/PREREG_SPEC.md",
    "evidence_sha": "02c0a72b3ad0",
+   "earlier": []
+  },
+  {
+   "review_id": "R000026",
+   "item": "F72",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: yes, in part: the finished marker said that the process returned, not what it wrote. New markers carry the digest of every record the job saved; every claim refuses a missing, cut or earlier record under such a marker (test with all three). Workers already running on frozen exports write markers without digests; their records are bound by code digest, seed and settings only, as before.",
+   "evidence_path": "swm/tests/swm2/investigation/test_run.py",
+   "evidence_sha": "710b6b797d41",
+   "earlier": []
+  },
+  {
+   "review_id": "R000026",
+   "item": "F74",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: outcomes of 256 update rules are trained as one stack. One target of each of seven kinds was trained again: bit-identical to the stored outcomes in permuted order and in stacks of 16; trained alone at most 0.0005 different, against registered differences from 0.04. All rules of a target share one stack size, so no rule sees another shape. The ledger now says that the best of 256 fixed rules bounds lists of these rules, not learners that adapt.",
+   "evidence_path": "swm/experiments/swm3/investigation/shapes.py",
+   "evidence_sha": "81ac25631f67",
    "earlier": []
   }
  ],
