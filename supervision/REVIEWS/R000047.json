@@ -1,0 +1,103 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000047",
+  "previous": "R000046",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "5fe1a191e707706f8a70c7793d5f60ecad90defd",
+  "status_sha": "5fe1a191e707706f8a70c7793d5f60ecad90defd",
+  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "S1_LABEL_GAIN_ONLY_TEST_REVISION_ON_THE_SAME_POLICY",
+  "scope": "GitHub only. Both heads descend from base. Reviewed each delta from R46, both markers, public S1 aggregates, source and contract pins. No execution, sealed answers or independent regeneration of intervals.",
+  "workers": {
+    "cpu": {
+      "branch": "claude/great-ptolemy-vzat1v",
+      "head": "d6080df3ddce873121c5e2fd7ce1506c8e9d828c",
+      "evaluated_sha": "fee36b99dd3dda68a76e523f37b225d95eaa3b44",
+      "last_review_id": "R000046",
+      "disposition": "S1 reader at 80526a63e6a1fe08a1fca60dfb4e277d6668718d matches head. V61 reports a small 32-row lead on familiar sources, no growing advantage over strong alternatives. F93 headroom design now present."
+    },
+    "gpu": {
+      "branch": "claude/agentrs-rsi-v2",
+      "head": "5fe1a191e707706f8a70c7793d5f60ecad90defd",
+      "evaluated_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+      "last_review_id": "R000046",
+      "disposition": "Status evaluated SHA predates S1. Public S1 identifies bodies.py by digest prefix 16320ebc27ce. The fixed placement search is a useful control. F92 on the trained investigator remains open."
+    }
+  },
+  "decision": "Keep S1 as the fixed search control. More labels help but the retained search state has no established advantage. Drop further fixed placement screens as a substitute for the live learner. Keep F93 as the one linked next experiment, preserving registered work and F92.",
+  "findings": [
+    {
+      "item": "F94",
+      "owner": "CPU and GPU",
+      "severity": "RESEARCH_DIRECTION",
+      "evidence": [
+        "CPU swm/experiments/swm3/v3cpu/revise.py:76-106,124-137,149-161 and swm/src/swm2/v3cpu/revise.py:37-51,60-69",
+        "GPU swm/experiments/swm3/v3/bodies.py:89-111,141-155 and swm/src/swm2/v3gpu/episode.py:419-428,478-484",
+        "CPU swm/results/swm3/v3cpu/RESULT_swap-s1.json and swm/src/swm2/v3cpu/swap.py:94-112"
+      ],
+      "finding": "F93 can appear to establish feedback dependence for a policy that never reads feedback. read() selects the best diagnostic on the scored groups but checks crossing only for four lots. A zero-lot winner and a four-lot crossed loser could pass that comparison. The analytic permutation mixture itself uses available information and could explain a future learner win over retain/discard.",
+      "task": "Within F93 keep the planned screen descriptive. CPU freeze the diagnostic, cheap comparator and purchase rule on practice, apply unchanged on disjoint groups and cross the SAME winning rule, including its stop logic. Record which replies actually differ. Reversed and no-value share a law. Hand off only if paired headroom survives. GPU retain the fixed analytic mixture as a comparator. On the same live eight-row fork, train a second revision policy restricted to first-eight response features while both exported learners get the same paid labels for refitting. At early and late practice checkpoints compare this pair on identical acquisition traces separately from free action choice. CPU score per source and lineage.",
+      "falsifier": "Zero purchases must produce zero crossing effect. Keep F93's 10% priced-loss gate, reversal gain, stable harm limit and crossed-feedback requirement. If the fixed mixture matches, credit ordinary inference. For improved evidence use require a positive paired lower bound on growth with practice of restricted minus full 32-row loss at matched spend, without worse absolute quality. Otherwise retain the cheap policy and isolate prediction of contradiction from graph replacement. If positive, sever the new graph and refit it on fresh recipients."
+    }
+  ],
+  "next": "Do not advance to descendant credit on S1. Keep F91 and F92 active. Test later evidence on the same live researcher before F87.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000021/F61",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77",
+    "R000032/F78",
+    "R000033/F79",
+    "R000034/F80",
+    "R000035/F81",
+    "R000035/F82",
+    "R000036/F83",
+    "R000037/F84",
+    "R000038/F85",
+    "R000039/F86",
+    "R000040/F87",
+    "R000041/F88",
+    "R000042/F89",
+    "R000043/F90",
+    "R000044/F91",
+    "R000045/F92",
+    "R000046/F93",
+    "R000047/F94"
+  ],
+  "review_status": "Both status files acknowledge R46. No closure from acknowledgment.",
+  "resolved": [],
+  "checks": [
+    "S1 four operation means independently averaged at new: learned 1.00960, blind 1.02958, random 1.01610, second random 1.00110. No consistent learned proposer edge.",
+    "Published learned losses imply replay minus new .1888, reset minus new .0142 and full restart minus new about -.0056. Reported paired intervals for the latter two include zero despite 96.9% changed first actions vs reset. Four training blocks. No recurrent policy attribution.",
+    "CPU and GPU use the supplied revision and digest in preflight. V61 reports source reuse and some table judging-row overlap. No independent source-transfer credit."
+  ]
+}
