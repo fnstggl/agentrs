@@ -187,3 +187,62 @@ def find(space, origins, seed=0, tries=64, best=3, steps=25, lr=0.1, rest=None, 
         l = torch.logaddexp(_scores(space, z, origins), rest[None]).sum(1) - 0.5 * (z ** 2).sum(1)
     i = int(l.argmax())
     return Point(space, z[i].detach().clone()), float(l[i])
+
+
+@torch.no_grad()
+def posterior(space, op, origins, rest):
+    """The number ``find`` reports for its answer, for any point"""
+    z = op.z[None]
+    return (torch.logaddexp(_scores(space, z, origins), torch.as_tensor(rest, dtype=torch.float32)[None]).sum(1) - 0.5 * (z ** 2).sum(1))[0]
+
+
+@torch.no_grad()
+def _two_pairs(op, o):
+    """The two pairs of inputs, in the better order, on which the operation explains the origin best"""
+    q = IN.both(o.pairs)
+    v = IN.gains(op, o, q)
+    b = int(v.argmax())
+    rest = [i for i in range(len(q)) if set(q[i]) != set(q[b])]
+    return [q[b], q[rest[int(v[rest].argmax())]] if rest else q[b]]
+
+
+def _joint(space, z, X, y, k, most=6000):
+    """Log posterior of points z [S, d] when the pairs are known. X [origins, orders, 2 quantities, problems, rows, 2]: for every origin the best of one quantity or both, in any order of their inputs"""
+    N, Q, _, T, n, _ = X.shape
+    out = []
+    for zz in z.split(max(1, most // (N * Q * T))):
+        S = len(zz)
+        v = space(X.reshape(1, N * Q * 2 * T, n, 2).expand(S, -1, -1, -1), zz[:, None].expand(-1, N * Q * 2 * T, -1)).view(S, N, Q, 2, T, n)
+        yy, kk = y[None, :, None].expand(S, N, Q, T, n).reshape(-1, n), k[None, :, None].expand(S, N, Q, T).reshape(-1)
+        one = IN.evidence(v[:, :, :, 0].reshape(-1, n), yy, kk).view(S, N, Q, T).sum(3)
+        two = IN.evidence(v.permute(0, 1, 2, 4, 5, 3).reshape(-1, n, 2), yy, kk).view(S, N, Q, T).sum(3)
+        out.append((torch.logsumexp(torch.cat([one, two], 2), 2) - math.log(2 * Q)).sum(1))
+    return torch.cat(out) - 0.5 * (z ** 2).sum(1)
+
+
+@torch.enable_grad()
+def refind(space, origins, first, seed=0, tries=300, best=4, rounds=2, steps=25, lr=0.08, look=3, wide=60):
+    """A second search with a better question. The first operation says on which two pairs of inputs every origin sits; candidates (first new points of the prior, then points near the best at all scales) are judged by
+    both quantities together, roughly on ``look`` origins, the ``wide`` best on all, and the gradient starts from the ``best``. The start always stays in the race -> (Point, log posterior in nats)"""
+    g, z0, top = torch.Generator().manual_seed(seed), first.z.detach().clone(), None
+    for r in range(rounds):
+        pairs = [_two_pairs(Point(space, z0), o) for o in origins]
+        X = torch.stack([torch.stack([o.columns([a, b]) for a in (p, p[::-1]) for b in (q, q[::-1])]) for o, (p, q) in zip(origins, pairs)])
+        y, k = torch.stack([o.y for o in origins]), torch.stack([o.k for o in origins])
+        new = torch.randn(tries, space.d, generator=g)
+        z = torch.cat([z0[None], new if r == 0 else z0 + new * torch.exp(-2.5 * torch.rand(tries, 1, generator=g))])
+        with torch.no_grad():
+            z = torch.cat([z0[None], z[_joint(space, z, X[:look], y[:look], k[:look]).topk(min(wide, len(z))).indices]])
+            z = torch.cat([z0[None], z[_joint(space, z, X, y, k).topk(min(best, len(z))).indices]]).clone()
+        z.requires_grad_(True)
+        o = torch.optim.Adam([z], lr=lr)
+        for _ in range(steps):
+            l = _joint(space, z, X, y, k)
+            o.zero_grad()
+            (-l.sum()).backward()
+            o.step()
+        with torch.no_grad():
+            z = torch.cat([z0[None], z.detach()])
+            l = _joint(space, z, X, y, k)
+        z0, top = z[int(l.argmax())].clone(), float(l.max())
+    return Point(space, z0), top

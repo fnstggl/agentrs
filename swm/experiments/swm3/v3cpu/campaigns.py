@@ -295,6 +295,42 @@ class Stream:
         return [dict(r, run=plan["run"], world=w, seed=s) for r in rows] + [dict(run=plan["run"], world=w, seed=s, stream=i, **l) for i, l in enumerate(log)] + [dict(run=plan["run"], world=w, seconds=round(time.process_time() - t))]
 
 
+class Bodies:
+    """One state, only the operation in the slot exchanged: is a learned proposal worth anything to the next problem? (DESIGN_BODIES.md, R000042/F89)"""
+    SETS = {"bodies-dev": 3701}
+    OTHER = {"length": "wave", "wave": "length", "angle": "nearer", "nearer": "angle"}
+
+    @classmethod
+    def plan(cls, name):
+        models = {f"relations.{s}": f"rel.learned.{s}" for s in (1, 2, 3, 4)} | {"space": "space.waves12", "learned": "ask.space.waves12", "blind": "askfree.space.waves12"}
+        return {"run": name, "salt": cls.SETS[name], "operations": list(cls.OTHER), "histories": 3, "origins of a history": 4, "recipients": 6, "problems": [4, 5, 6, 7, 8], "arms": ["learned", "blind", "random", "random, long", "learned, again", "random, again"],
+                "once": ["unchanged", "unchanged, other name", "empty", "true", "wrong operation"], "graphs": ["true pairs", "found"], "jobs": [f"{o}.{s}" for s in (1, 2, 3, 4) for o in cls.OTHER],
+                "models": {m: dict(name=n, sha256=digest_of(n)) for m, n in models.items()},
+                "question": "With state, graph, prices and keys the same: does an operation found by a learned proposer save loss in the next problems, against a blind prior and random starts at the same seconds?",
+                "unit": "a cell (operation x training) of 3 histories crossed with 6 recipient origins; t interval over the 16 cells with the operations as fixed, or over the crossed samples within cells, whichever is wider",
+                "predictions": {"learned proposals serve the next problem": "learned over blind and learned over random at least 0.01 at 32 rows (new), graph with the true pairs, lower bounds above zero",
+                                "searching again is worth its seconds": "random, again over random, long at least 0.01, same measure, lower bound above zero",
+                                "the proposer is still needed then": "learned, again over random, again above zero; if not it is dropped",
+                                "the body matters": "wrong operation over learned below zero, true over learned at least zero; unchanged under two names identical",
+                                "against it": "blind as good as learned (a prior, no reading), or no difference to random (nats of a rough score)"},
+                "margin": 0.01}
+
+    @classmethod
+    def job(cls, plan, job):
+        from swm2.investigation import episodes as E
+        from swm2.v3cpu import bodies as BO
+        from swm2.v3cpu import propose as PO
+        from swm2.v3cpu import space as SP
+        op, s = job.split(".")
+        for q in (f"relations.{s}", "space", "learned", "blind"):
+            if digest_of(plan["models"][q]["name"]) != plan["models"][q]["sha256"]:
+                raise SystemExit("not the network of the plan")
+        n, t = {m: v["name"] for m, v in plan["models"].items()}, time.process_time()
+        rows, log = BO.experiment(PR.load(n[f"relations.{s}"]), SP.load(n["space"]), PO.load(n["learned"]), PO.load(n["blind"]), ("bodies", plan["salt"], int(s)), op, cls.OTHER[op], E.HELD_FAM,
+                                  H=plan["histories"], N=plan["origins of a history"], B=plan["recipients"], T=max(plan["problems"]) + 1, before=min(plan["problems"]), D=E.D)
+        return [dict(r, run=plan["run"], seed=int(s)) for r in rows] + [dict(r, run=plan["run"], seed=int(s), search=True) for r in log] + [dict(run=plan["run"], seconds=round(time.process_time() - t))]
+
+
 def digest_of(name):
     import hashlib
     return hashlib.sha256(open(PR.path(name), "rb").read()).hexdigest()
@@ -314,7 +350,7 @@ class Wiring:
                 for a, l in L.items()]
 
 
-CAMPAIGNS = {"fork": Fork, "axes": Axes, "relate": Relate, "lives": Lives, "cultures": Cultures, "stream": Stream, "wiring": Wiring}
+CAMPAIGNS = {"fork": Fork, "axes": Axes, "relate": Relate, "lives": Lives, "cultures": Cultures, "stream": Stream, "bodies": Bodies, "wiring": Wiring}
 
 
 def calibrate(f):

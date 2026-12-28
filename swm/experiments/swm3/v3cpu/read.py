@@ -429,11 +429,62 @@ def stream(plan, rows, receipt):
     return out
 
 
+def cells(d):
+    """d [operations, trainings, histories, recipients] -> mean and 95% interval: t over the cells with the operations fixed, or over crossed histories and recipients within cells, whichever is wider"""
+    from scipy import stats
+    O, S, H, B = d.shape
+    c, g = d.mean((2, 3)), float(d.mean())
+    v1, df1 = ((c - c.mean(1, keepdims=True)) ** 2).sum() / (O * (S - 1)) / (O * S), O * (S - 1)
+    v2 = 0.0
+    if H > 1:
+        v2 += d.mean(3).var(2, ddof=1).mean() / H / (O * S)
+    v2 += d.mean(2).var(2, ddof=1).mean() / B / (O * S)
+    h = max(float(stats.t.ppf(.975, df1)) * v1 ** .5, float(stats.t.ppf(.975, O * S * (B - 1))) * v2 ** .5)
+    return [round(g, 4), round(g - h, 4), round(g + h, 4)]
+
+
+def bodies(plan, rows, receipt):
+    """Only the body exchanged (DESIGN_BODIES.md)"""
+    R = [r for x in rows.values() for r in x]
+    O, S, H, B, T, G = plan["operations"], [1, 2, 3, 4], plan["histories"], plan["recipients"], plan["problems"], plan["graphs"]
+    ways, L = ("8", "new", "replay", "restart"), {}
+    for r in R:
+        if "arm" in r and "graph" in r:
+            a = L.setdefault((r["graph"], r["arm"]), np.full((len(O), len(S), H if r["history"] >= 0 else 1, B, len(T), 4), np.nan))
+            i = (O.index(r["operation"]), S.index(r["seed"]), max(0, r["history"]), r["recipient"], T.index(r["problem"]))
+            if not np.isnan(a[i]).all():
+                raise Refused("twice")
+            a[i] = [r[w] for w in ways]
+    if set(L) != {(g, a) for g in G for a in plan["arms"] + plan["once"]} or any(np.isnan(v).any() for v in L.values()):
+        raise Refused("holes")
+    if any((L[g, "unchanged"] != L[g, "unchanged, other name"]).any() for g in G):
+        raise Refused("the same body under two names did not give the same numbers")
+    out = {"cells": len(O) * len(S)}
+    for g in G:
+        n = [r["slots"] for r in R if r.get("graph") == g and r.get("arm") == "unchanged"]
+        q = lambda a, b, w="new": cells((L[g, b] - L[g, a])[..., ways.index(w)].mean(4))
+        use = lambda a: (L[g, a][..., 2] - L[g, a][..., 1]).mean(4)
+        out[g] = {"loss at 32 rows": {a: {o: round(float(L[g, a][i, ..., 1].mean()), 4) for i, o in enumerate(O)} | {"mean": round(float(L[g, a][..., 1].mean()), 4)} for a in plan["arms"] + plan["once"]},
+                  "share of problems whose graph has a slot": round(float(np.mean(np.array(n) > 0)), 3),
+                  "at 32 rows (new)": {f"{a} over {b}": q(a, b) for a, b in (("learned", "blind"), ("learned", "random"), ("blind", "random"), ("random, again", "random, long"), ("random, again", "random"), ("random, long", "random"), ("learned, again", "random, again"), ("learned, again", "learned"), ("learned", "unchanged"), ("random, again", "unchanged"), ("random, again", "empty"), ("true", "random, again"), ("learned", "empty"), ("random", "empty"), ("learned", "wrong operation"), ("true", "learned"), ("true", "random"))},
+                  "at 8 rows, right after the exchange": {f"learned over {b}": q("learned", b, "8") for b in ("blind", "random", "unchanged")},
+                  "new over replay": {a: cells(use(a)) for a in plan["arms"] + ["true", "empty"]}, "use of new rows, learned minus": {b: cells(use("learned") - use(b)) for b in ("blind", "random")}, "use of new rows, random again minus random, long": cells(use("random, again") - use("random, long")),
+                  "common state over restart, new rows": {a: cells((L[g, a][..., 3] - L[g, a][..., 1]).mean(4)) for a in plan["arms"]}}
+    J = out["true pairs"]["at 32 rows (new)"]
+    p = lambda c, m=0.0: {"interval": J[c], "verdict": part(J[c], m)}
+    out["predictions"] = {"learned proposals serve the next problem": whole({"over blind": p("learned over blind", .01), "over random": p("learned over random", .01)}), "searching again is worth its seconds": whole({"random, again over random, long": p("random, again over random, long", .01)}),
+                          "the proposer is still needed then": whole({"learned, again over random, again": p("learned, again over random, again")}), "the body matters": whole({"over the wrong operation": p("learned over wrong operation")})}
+    s = [r for r in R if r.get("search")]
+    out["searches"] = {a: {k: round(float(np.mean([r[k] for r in s if r["arm"] == a])), 1) for k in ("seconds", "nats")} for a in plan["arms"]}
+    out["cpu hours"] = round(sum(r["seconds"] for r in R if "run" in r and "arm" not in r and "seconds" in r) / 3600, 2)
+    return out
+
+
 def main(name):
     receipt = pins.preflight(suite=True)
     plan, rows, code = records(name)
     out = {"campaign": name, "status": "DEVELOPMENT" if "confirm" not in name else "CONFIRMATION", "read_with": receipt, "computed_by_code": code, "code_of_the_plan": plan.get("code"), "written": plan["written"] if "written" in plan else None,
-           "result": {"axes": axes, "lives": lives, "cultures": cultures, "stream": stream}.get(plan["campaign"], fork)(plan, rows, receipt)}
+           "result": {"axes": axes, "lives": lives, "cultures": cultures, "stream": stream, "bodies": bodies}.get(plan["campaign"], fork)(plan, rows, receipt)}
     f = path(f"RESULT_{name}.json")
     open(f, "w").write(json.dumps(out, indent=1, sort_keys=True) + "\n")
     return out

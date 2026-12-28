@@ -45,3 +45,17 @@ def test_only_the_body_differs(case):
     late = {k: v.clone() for k, v in seen.items()}
     late["good"][:, 8:32] = 0                                                                # replay never sees the rows after the eighth
     assert BO.fork(m, ep, late, ["good"], "reference")["good"]["replay"] == o["good"]["replay"]
+
+
+def test_searching_again_does_not_lose_the_start_and_finds_more():
+    from swm2.v3cpu import invent as IN
+    from swm2.v3cpu import space as SP
+    from test_stream import Lived
+    torch.manual_seed(0)
+    s = SP.train(0, steps=600, d=5, width=48).eval()
+    O = [IN.Origin(Lived(lambda a, b: np.sqrt(a * a + b * b), 50 + j, T=4, n=32)) for j in range(3)]
+    first = SP.Point(s, torch.randn(5, generator=torch.Generator().manual_seed(1)))
+    a, l = SP.refind(s, O, first, tries=40, steps=8, wide=10)
+    b, _ = SP.refind(s, O, first, tries=40, steps=8, wide=10)
+    X = lambda op: float(SP.posterior(s, op, O, [0.0] * 3))
+    assert torch.equal(a.z, b.z) and X(a) > X(first) + 5 and np.isfinite(l)

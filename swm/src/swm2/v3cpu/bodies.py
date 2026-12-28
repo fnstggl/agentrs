@@ -93,15 +93,71 @@ def fork(m, ep, seen, bodies, reference, cuts=(8, 16, 32)):
     return out
 
 
-def bodies_of(space, origins, learned, blind, seed=0, more=112):
+ARMS = ("learned", "blind", "random", "random, long", "learned, again", "random, again")
+
+
+def bodies_of(space, origins, learned, blind, seed=0, more=340, extra=70, long=dict(tries=850, best=8), arms=ARMS):
     """One body per arm from the origins of a history -> {arm: (body, {"seconds", "nats"})}"""
     import time
 
     from . import propose as PO
     from . import space as SP
     rest, out = [o.best() for o in origins], {}
-    for arm, how in {"learned": dict(tries=16, ask=PO.Asker(space, learned, seed=seed)), "blind": dict(tries=16, ask=PO.Asker(space, blind, mode="free", seed=seed)), "random": dict(tries=more, best=4)}.items():
+    for arm, how in {"learned": dict(tries=16, ask=PO.Asker(space, learned, seed=seed)), "blind": dict(tries=extra, ask=PO.Asker(space, blind, mode="free", seed=seed)), "random": dict(tries=more), "random, long": dict(long)}.items():
+        if arm not in arms:
+            continue
         t = time.process_time()
         op, l = SP.find(space, origins, seed=seed, rest=rest, **how)
-        out[arm] = (op, {"seconds": round(time.process_time() - t, 2), "nats": round(l - sum(rest), 2)})
+        out[arm] = (op, {"seconds": round(time.process_time() - t, 2), "nats": round(l - sum(rest), 2), "from": arm})
+    for arm in ("learned", "random"):
+        if arm + ", again" in arms:
+            t = time.process_time()
+            op, _ = SP.refind(space, origins, out[arm][0], seed=seed)
+            sec = out[arm][1]["seconds"] + time.process_time() - t
+            out[arm + ", again"] = (op, {"seconds": round(sec, 2), "nats": round(float(SP.posterior(space, op, origins, rest)) - sum(rest), 2), "from": arm})
     return out
+
+
+def lived(m, key, B, T, op, fams):
+    """B origins of one operation, each with T problems -> problems, true pairs [B], libraries with the given operations that have seen all problems"""
+    from . import lives as LI
+    P, dom, _ = LI.life(key, B, T, fams=fams, steps=1, unknown=True, taste=(op,))
+    L = [PG.Library(m) for _ in range(B)]
+    for ep in P:
+        for b, l in enumerate(L):
+            l.rest(ep["raw"][b], ep["y"][b].numpy(), int(ep["k"][b]), ep["sd"][b].numpy() > 0)
+    return P, [list(dict.fromkeys(tuple(p[1:]) for p in d["made"])) for d in dom], L
+
+
+def experiment(m, space, learned, blind, key, op, other, fams, H=3, N=4, B=6, T=9, before=4, D=20, say=print):
+    """One operation, one trained learner: H histories of N origins -> bodies of every arm; B recipients. ``other``: an operation of another kind (its bodies must cost)
+    -> rows {history, recipient, problem, graph, arm, 8, new, replay, restart}, log of the searches"""
+    from . import lives as LI
+    _, _, L = lived(m, (*key, "donors"), H * N, 8, op, fams)
+    O = [IN.Origin(l) for l in L]
+    made = [bodies_of(space, O[h * N:(h + 1) * N], learned, blind, seed=h) for h in range(H)]
+    say("bodies", op)
+    _, _, W = lived(m, (*key, "wrong"), N, 8, other, fams)
+    wrong = bodies_of(space, [IN.Origin(l) for l in W], learned, blind, arms=("random",))["random"][0]
+    _, _, F = lived(m, (*key, "reference"), N, 8, op, fams)
+    reference = bodies_of(space, [IN.Origin(l) for l in F], learned, blind, seed=99, arms=("random",))["random"][0]      # belongs to no arm
+    P, dom, _ = LI.life((*key, "recipients"), B, T, fams=fams, steps=1, unknown=True, taste=(op,))
+    rows = []
+    for b in range(B):
+        pairs = list(dict.fromkeys(tuple(p[1:]) for p in dom[b]["made"]))
+        lib = PG.Library(m, words={SLOT: reference})
+        for ep in P[:before]:
+            lib.rest(ep["raw"][b], ep["y"][b].numpy(), int(ep["k"][b]), ep["sd"][b].numpy() > 0)
+        graphs = {"true pairs": [(SLOT, *sorted(p)) for p in pairs], "found": list(lib.kept)}
+        past = list(lib.past)
+        for t in range(before, T):
+            ep = {k: v[b:b + 1] for k, v in P[t].items() if isinstance(v, torch.Tensor)}
+            x = lib.view(np.concatenate([P[t]["raw"][b], P[t]["rawq"][b]]))
+            for g, graph in graphs.items():
+                once = {"unchanged": reference, "unchanged, other name": reference, "empty": None, "true": LI.UNKNOWN[op], "wrong operation": wrong}
+                for h in [None, *range(H)]:
+                    who = once if h is None else {a: v[0] for a, v in made[h].items()}
+                    seen = {a: columns(v, graph, x, past, D) for a, v in who.items()} | {"reference": columns(reference, graph, x, past, D)}
+                    for a, r in fork(m, ep, seen, list(who), "reference").items():
+                        rows.append(dict(operation=op, history=-1 if h is None else h, recipient=b, problem=t, graph=g, arm=a, slots=len(slots(graph)), **{k: round(v, 5) for k, v in r.items()}))
+    return rows, [dict(operation=op, history=h, arm=a, z=[round(float(c), 4) for c in v[0].z], **v[1]) for h, x in enumerate(made) for a, v in x.items()]
