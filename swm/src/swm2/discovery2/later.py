@@ -12,6 +12,7 @@ E16  Repair of E15: numbers, textbook functions, or something practice alone giv
 E17  Upper bound for practice: what would it be worth to know the kind of mechanism? (``known``)
 E18  A learner that keeps mechanisms: spaces of laws, one per kind met, and learned trust in recognition (``laws``, ``recall``); kinds found without names (``sorting``); confirmation ``encounters``
 E19  A new sequence rule learned with little computation: practised closed-form learner against small networks trained from scratch and against itself without practice (``bridge``)
+E20  Kinds never met: cheaper with 69 other kinds in memory than with 0, 10, 20, 40? (``crowd``)
 
 python -m swm2.discovery2.later       writes LATER_CONTRACT.json (exact jobs, sealed) and checks all records of these experiments
 """
@@ -197,6 +198,13 @@ def define(add):
             for f, sp in d["kinds"].items():
                 add(f"E19.study.{f}", "bridge.study", (*M, "ceiling", "fields", "sequence", "newkinds", "newerkinds", "bridge"), dict(family=f, split=sp, first=d["first"] + 3000, learners=bridge.LEARNERS), needs=("E4.train.kernel.s0", "E4.train.gp_raw", "E15.train.fields.s0"),
                     reads=tuple(f"P_{t}.pkl" for t in bridge.LEARNERS.values()), experiment="E19", prio=4, mem=1, split="confirm")
+
+            # E20 (rule in ``crowd.RULE``, written before its first job)
+            from . import crowd
+            mem = (*encounters.SCHOOL, *(f"L_E18.c.school.{q}.pkl" for q in range(10)))
+            for f, sp in d["kinds"].items():
+                add(f"E20.study.{f}", "crowd.study", (*Q, "fields", "newkinds", "newerkinds", "encounters", "crowd"), dict(family=f, split=sp, first=d["first"] + 6000, memory=mem, trusts=encounters.TRUSTS), needs=(*need, *(f"E18.c.school.{q}" for q in range(10))),
+                    reads=(f"P_{NET}.pkl", *mem, *encounters.TRUSTS.values()), experiment="E20", prio=4, mem=1, split="confirm")
 
 
 def main():
