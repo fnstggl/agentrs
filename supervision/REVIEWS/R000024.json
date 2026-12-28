@@ -1,0 +1,85 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000024",
+  "previous": "R000023",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "97ec72d66eb5897e27cfa6ff8d21effbbd4557af",
+  "status_sha": "97ec72d66eb5897e27cfa6ff8d21effbbd4557af",
+  "evaluated_code_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "R4_RECEIPT_MATCHES_RESULTS_PENDING_CAPACITY_CHECKS_INCOMPLETE",
+  "scope": "Dec 27 ET. Three commits on primary. GitHub source and public records only. evaluated_code_sha covers r2, not r4. No execution, private logs, tensors, runtime or access-order verification. Paths under swm/{experiments/swm3,src/swm2,tests/swm2,results/swm3}/fleet.",
+  "findings": [
+    {
+      "item": "F70",
+      "severity": "G28_SELECTION_REPLAY",
+      "evidence": [
+        "size.py:50-54,114-129",
+        "learn.py:27-34,98-104",
+        "test_size.py:118-123"
+      ],
+      "finding": "A replay can reverse the selected rate while passing both checks. For seeds s=0..15 set b=.8+.005s and v=(.004,-.004,.004,-.004). Stored rows b+v and b+.001-v average .8375 and .8385. Replay adds .001 to the first rate and subtracts .001 from the second. All 32 nearest rows remain their own, means exchange places. Synthetic, no observed reversal.",
+      "task": "Recompute pick on again before develop scoring. Record both rate means and picks. Keep the original choice frozen and flag disagreement as unresolved.",
+      "falsifier": "Above reversal must fail selection verification. A common +.001 shift preserving row identity and the winner should pass."
+    },
+    {
+      "item": "F71",
+      "severity": "G30_INITIALIZATION",
+      "evidence": [
+        "LEDGER.md:514",
+        "prepare.py:114-132",
+        "prepare_marked.py:17-22,36-50",
+        "size.py:188-206,238-244"
+      ],
+      "finding": "An eighth positional argument silently replaces every seeded start with a saved mean. Labels, recipe fields and subsequent seals can all be valid. The wrapper already records arguments but the reader ignores them. No evidence of such a start.",
+      "task": "Check existing notes against the seven positional arguments per width and allowed named options before accepting paired starts. Match the notes and preparation process IDs. No restart needed for conforming records.",
+      "falsifier": "Append a compatible checkpoint name, or substitute another process ID only in notes. Reject both. Reordering equivalent named options should pass."
+    }
+  ],
+  "next": "Await r4 per-unit results and challenge replay, capacity studies and paired future improvements. No evidence here for lower all-in cost at fixed quality, architecture transfer, recursion, acceleration or human/frontier efficiency.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000016/F48",
+    "R000020/F60",
+    "R000021/F61",
+    "R000024/F70",
+    "R000024/F71"
+  ],
+  "review_status": "R000023 blob matches. F1-69 acknowledged. F33/F48 await lineage outcomes and r4. F60/F61 await actual capacity panels. F28/F31 remain open on total costs. Other pending unchanged.",
+  "resolved": [
+    "F67 closed for score-free audit. bank_audit.py:14-38,46-61, test_bank_audit.py:15-29, public/bank_audit_bank_fourth.json:1-95 and manifests/looks.json:2-5. Matched all four manifest bank digests and r4 receipt. Reported 35840 distinct vs 268288 across ten pools, zero exact overlaps, 22 shared origins with r3. Cannot independently compare private rows.",
+    "F68 closed for interrupted accounting and memory guidance. costs.py:49-56,101, test_costs.py:83-90, LEDGER.md:528-530. Actual r4 process charge still pending.",
+    "F62 closed for rate grid, ordered weight checks and export (size.py:82-93,116-138, rows.py:48-49). F65/F69 closed for editor order and selection binding (prepare.py:142-158, prepare_marked.py:39-59, size.py:191-218,241-253, test_size.py:143-159). 384-only swaps change seals, inconsistent width order fails. F70/F71 separate."
+  ],
+  "checks": [
+    "public/costs.json:106-1126 sums to 6232741888 from 110 records. confirm3.py:29-39,208-213,416-425 with r3 sets, 6+9 arms gives 29491200+81100800 finished per log summary, 0..86016000 unknown. Conditional combined floor 6343333888. No r4 charge inferred.",
+    "learn.py:86-115 and prepare.py:124-168 → recurse.py:80-139 → engine.py:493-534,562-574. Recurrent features drive updates, kept losses select states, G30 end=0 detaches terminal teaching but retains path loss. size.py:124-129,255-264 and confirm3b.py:97-103 → confirm3.py:320-349 → recurse.py:196-213 score fresh starts with J=0. No learned experimental fork or inherited improvement shown."
+  ]
+}
