@@ -3,10 +3,12 @@ import json
 import time
 
 import numpy as np
+import torch
 
 from swm2.investigation import meta as M
 from swm2.v3cpu import host as H
 from swm2.v3cpu import panel as PA
+from swm2.v3cpu import practice as PR
 from swm2.v3cpu import views as VI
 from swm2.v3cpu import work as WO
 
@@ -85,6 +87,51 @@ class Axes:
         return [dict(r, run=plan["run"]) for r in rows]
 
 
+class Relate:
+    """The sequential learner over relations and its controls on persistent forks. ``relate-dev``: the very problems of ``fork-dev``, whose conventional learners are taken from its checked records."""
+    KINDS = ("tables", "mech", "newmech")
+    CUTS = ("beliefs", "swap", "pool", "flip", "forget", "silent")
+
+    @classmethod
+    def plan(cls, name):
+        salt, B, borrow, seeds = {"relate-dev": (2001, 64, "fork-dev", (1, 2, 3, 4)), "relate-confirm": (2102, 192, None, (1, 2, 3, 4))}[name]
+        models = {f"{r}.{s}": f"rel.{r}.{s}" for r in ("learned", "descent", "none") for s in seeds}
+        units, jobs = {}, []
+        for k in cls.KINDS:
+            h = H.Host(k, B, salt)
+            units[k] = [{"family": h.source[i], "task": f"{k} {i}", "seed": s, "query": h.query[i]} for i in range(B) for s in seeds if not h.repeats[i]]
+            jobs += [f"{k}.{m}" for m in models] + ([] if borrow else [f"{k}.conventional"])
+        return {"run": name, "mode": "acquisition", "units": units, "jobs": jobs, "budget": PA.CAP, "cost_unit": "microseconds of one core from frozen price lists (WORK.json, WORK_RELATE.json)", "margin": 0.01, "salt": salt, "B": B,
+                "models": {m: dict(name=n, sha256=digest_of(n), info={k: v for k, v in torch.load(PR.path(n), weights_only=True)["info"].items()}) for m, n in models.items()}, "borrow": borrow, "cuts": list(cls.CUTS),
+                "transform": "mean, scale, imputation and clipping of rows 1 to 8 in every arm; restart32 refit uses all 32",
+                "question": "Does a learner that revises competing similarities by their own failures gain as much from 24 further rows as conventional learners, and does its trained revision matter beyond trained first expectations?",
+                "predictions": {"representation was the limit": "learned: lead at 32 at least as large as at 8 (extra progress not below -0.01), best mixture of its hypotheses beats baseline32",
+                                "trained revision matters": "learned beats descent and none at 32 rows by at least 0.01; cutting the failure signal (silent) or swapping it between hypotheses costs at least 0.01",
+                                "only the family of similarities matters": "none or descent does as well as learned"}}
+
+    @staticmethod
+    def job(plan, job):
+        kind, who = job.split(".", 1)
+        h, work, rows = H.Host(kind, plan["B"], plan["salt"]), WO.Table(), []
+        ok = [i for i in range(h.B) if not h.repeats[i]]
+        if who == "conventional":
+            for i in ok:
+                rows += PA.ordinary(h, i, work)
+        else:
+            q = plan["models"][who]
+            if digest_of(q["name"]) != q["sha256"]:
+                raise SystemExit(f"{q['name']} is not the network of the plan")
+            m, (rule, s) = PR.load(q["name"]), who.split(".")
+            for i in ok:
+                rows += PA.related(h, i, m, work, int(s), rule, plan["cuts"] if rule == "learned" else ())
+        return [dict(r, run=plan["run"]) for r in rows]
+
+
+def digest_of(name):
+    import hashlib
+    return hashlib.sha256(open(PR.path(name), "rb").read()).hexdigest()
+
+
 class Wiring:
     """Two made-up units, to show that launcher and reader stop when the contract does not hold. Evidence of nothing."""
 
@@ -99,7 +146,7 @@ class Wiring:
                 for a, l in L.items()]
 
 
-CAMPAIGNS = {"fork": Fork, "axes": Axes, "wiring": Wiring}
+CAMPAIGNS = {"fork": Fork, "axes": Axes, "relate": Relate, "wiring": Wiring}
 
 
 def calibrate(f):
@@ -133,5 +180,33 @@ def calibrate(f):
             crowd, net = PA.chosen(origin, n)
             t.setdefault(f"crowd {origin}", {})[n] = clock(lambda i: PA.conventional(h, i, n, "frozen", crowd), 12)
             t.setdefault(f"network {origin}", {})[n] = clock(lambda i: PA.fixed(h, i, n, "frozen", net), 12)
+    json.dump({k: {str(n): max(1, round(v)) for n, v in q.items()} for k, q in t.items()}, open(f, "w"), indent=1, sort_keys=True)
+    print(open(f).read())
+
+
+def calibrate_relate(f):
+    """The operations of the sequential learner, measured like the others; a forecast is priced for 128 questions whatever their number"""
+    import os
+    if os.path.exists(f):
+        raise SystemExit("the price list exists and is not replaced")
+    from swm2.v3cpu import learner as LE
+    from swm2.v3cpu import relations as RE
+    h, t, one = H.Host("mech", 12, 2000), {}, WO.Table({"relate": {"8": 1}, "relate ahead": {"8": 1}})
+
+    def clock(g, times):
+        L = []
+        for i in range(times):
+            c = time.process_time_ns()
+            g(i % h.B)
+            L.append((time.process_time_ns() - c) / 1000)
+        return float(np.quantile(L, 0.1))
+    for K in (6, 32):
+        m = RE.Relations(K=K).eval()
+        a = [LE.Sequential(m, h.k[i], h.d[i], one) for i in range(h.B)]
+        name = "relate" + ("" if K == 6 else f" {K}")
+        for n in (8, 16, 24, 32, 64, 128):
+            b = [a[i].start([(x, y) for _, x, y in h.rows(i, n)], 0, 8, 1)[0] for i in range(h.B)]
+            t.setdefault(name, {})[n] = clock(lambda i: a[i].compute(b[i], 4), 24) / 4 if K == 6 else 1
+            t.setdefault(name + " ahead", {})[n] = clock(lambda i: a[i].predict(b[i], h.questions(i)[1]), 36)
     json.dump({k: {str(n): max(1, round(v)) for n, v in q.items()} for k, q in t.items()}, open(f, "w"), indent=1, sort_keys=True)
     print(open(f).read())

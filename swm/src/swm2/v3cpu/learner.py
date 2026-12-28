@@ -42,13 +42,14 @@ class Sequential:
             f = self.m.revise(f, R, False, DEALS.get(self.cut), t)
         return {q: v.detach() for q, v in f.items()}
 
-    def start(self, xy, seed):
+    def start(self, xy, seed, fit=None, rounds=None):
+        """``fit``: coordinates of the first so many rows (default all given ones); ``rounds`` of revision (default as trained)"""
         X, y = W.Writer._rows(xy)
-        mu, sd = CO.given(self.d) if self.coords == "given" else CO.fit(X)
+        mu, sd = CO.given(self.d) if self.coords == "given" else CO.fit(X[:fit])
         s = dict(mu=mu, sd=sd, raw=X, y=y, rng=np.array([seed, 0], np.int64), changes=np.int64(0))
-        cost = self.work.of(self.op, len(y), self.m.first)
+        cost = self.work.of(self.op, len(y), rounds or self.m.first)
         with torch.no_grad():
-            f = self._revise(self.m.start(1), self._rows(s), self.m.first)
+            f = self._revise(self.m.start(1), self._rows(s), rounds or self.m.first)
         s["left"] = np.int64(self.budget - cost)
         return self._pack(s | {q: v.contiguous() for q, v in f.items()}), cost
 

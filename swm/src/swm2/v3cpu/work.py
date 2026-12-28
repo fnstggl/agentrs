@@ -6,9 +6,16 @@ import os
 PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "results", "swm3", "v3cpu", "WORK.json"))
 
 
+LATER = PATH.replace("WORK.json", "WORK_RELATE.json")
+
+
 class Table:
     def __init__(self, t=None):
-        self.t = t if t is not None else json.load(open(PATH))
+        if t is None:
+            t = json.load(open(PATH))
+            if os.path.exists(LATER):                                                        # operations that did not exist when the first list was frozen
+                t = json.load(open(LATER)) | t
+        self.t = t
 
     def of(self, op, n=0, times=1):
         """Charge of ``times`` operations on ``n`` rows, linear between the measured sizes"""

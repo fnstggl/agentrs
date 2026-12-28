@@ -94,18 +94,49 @@ def matrix(rows, units):
     return L, {k: float(np.mean(v)) for k, v in C.items()}, more, [fam[t] for t in tasks], seeds, tasks
 
 
+def axes(plan, rows, receipt):
+    """R000032/F78: every view is a panel of its own; what counts is how a view changes the distance between two learners on the same problems"""
+    out = {}
+    pooled = {}
+    for kind, units in plan["units"].items():
+        R = [r for j, x in rows.items() if j.split(".")[0] == kind for r in x]
+        L, C, more, fam, seeds, tasks = matrix(R, units)
+        turned = {r["task"]: r["turned"] for r in R}
+        I = lambda x: interval(x, fam)
+        o = out[kind] = {"problems": len(tasks), "sources": len(set(fam)), "turned inputs": round(float(np.mean([turned[t] for t in tasks])), 2), "problems with nothing to turn": sum(turned[t] < 2 for t in tasks),
+                         "loss": {" ".join(k): round(float(v.mean()), 4) for k, v in L.items()}}
+        lead = {(a, v): L[v, a] for v in plan["views"] for a in ("forest32", "baseline32", "fixed32", "logistic32", "process32", "restart32", "active32", "forest8", "restart8")}
+        c = o["contrasts"] = {}
+        for v in ("rotated", "permuted"):
+            for a in ("forest32", "baseline32", "fixed32", "process32", "logistic32", "restart32", "active32"):
+                c[f"{a} harmed by {v}"] = I(lead[a, v] - lead[a, "original"])
+            for a in ("forest32", "baseline32", "process32"):
+                for b in ("restart32", "active32"):
+                    d = (lead[b, "original"] - lead[a, "original"]) - (lead[b, v] - lead[a, v])
+                    c[f"lead of {a} over {b} taken by {v}"] = I(d)
+                    pooled.setdefault(f"lead of {a} over {b} taken by {v}", []).append((d, [f"{kind} {f}" for f in fam]))
+        for v in plan["views"]:
+            c[f"fresh start over carried state, {v}"] = I(lead["active32", v] - lead["restart32", v])
+            pooled.setdefault(f"fresh start over carried state, {v}", []).append((lead["active32", v] - lead["restart32", v], [f"{kind} {f}" for f in fam]))
+    out["all kinds"] = {k: interval(np.concatenate([d for d, _ in v], 1), sum((f for _, f in v), [])) for k, v in pooled.items()}
+    return out
+
+
 def fork(plan, rows, receipt):
     out = {}
     for kind, units in plan["units"].items():
         R = [r for j, x in rows.items() if j.split(".")[0] == kind for r in x]
+        if plan.get("borrow"):
+            R += [dict(r, run=plan["run"]) for r in records(plan["borrow"])[1][f"{kind}.conventional"]]
         L, C, more, fam, seeds, tasks = matrix(R, units)
         o = out[kind] = {"problems": len(tasks), "sources": len(set(fam)), "writers": len(seeds), "loss": {" ".join(k).strip(): round(float(v.mean()), 4) for k, v in L.items()}, "cost": {" ".join(k).strip(): round(v) for k, v in C.items()}}
         per = {}
         for v in sorted({k[0] for k in L if k[0]}):
-            sel = [r for r in R if r["arm"] in ARMS and r["variant"] in ("", v)]
+            have = {r["arm"] for r in R if r["variant"] == v}
+            sel = [r for r in R if r["arm"] in ARMS and (r["variant"] in ("", v) or (r["variant"] == v.split()[0] and r["arm"] not in have))]
             full = [r for r in sel if "seed" in r] + [dict(r, seed=s) for r in sel if "seed" not in r for s in seeds]
             s = owner_score(plan, units, full)
-            g = lambda a: L[v, a] if (v, a) in L else L["", a]
+            g = lambda a: L[v, a] if (v, a) in L else L["", a] if ("", a) in L else L[v.split()[0], a]
             I = lambda x: interval(x, fam)
             a8, a32, b8, b32 = g("active8"), g("active32"), g("baseline8"), g("baseline32")
             c = {"progress of the state 8 to 32": I(a8 - a32), "progress of the conventional learner": I(b8 - b32), "lead at 8": I(b8 - a8), "lead at 32": I(b32 - a32), "extra progress": I((a8 - a32) - (b8 - b32)),
@@ -114,6 +145,16 @@ def fork(plan, rows, receipt):
                 c |= {"new rows over computation alone": I(L[v, "compute32"] - a32), "true over dealt labels": I(L[v, "noise32"] - a32), "replay over computation alone": I(L[v, "compute32"] - g("replay32"))}
             per[v] = {"score.py": s["contrasts_positive_is_better"], "with interval": c}
         o["variants"] = per
+        if ("learned", "active32") in L:
+            D = lambda a, b, n="active32": interval(L[a, n] - L[b, n], fam)
+            o["steps"] = {f"learned revision over {b} at {n[6:]}": D(b, "learned", n) for b in ("descent", "none") for n in ("active8", "active32", "active64", "active128")}
+            o["steps"] |= {f"cost of cutting: {c}": D(f"learned {c}", "learned") for c in plan["cuts"]}
+            o["steps"] |= {f"progress lost by cutting: {c}": interval((L["learned", "active8"] - L["learned", "active32"]) - (L[f"learned {c}", "active8"] - L[f"learned {c}", "active32"]), fam) for c in plan["cuts"]}
+            pick = lambda v, x, q: np.array([[more[v, "active24", x][s, t][q] for t in tasks] for s in seeds]) if (v, "active24", x) in more else None
+            o["privileged"] = {f"{v} {x[4:]}": {q: round(float(pick(v, x, q).mean()), 4) for q in ("mixture", "best_child", "best_mixture", "mean_child")} for v in ("learned", "descent", "none") for x in ("look8", "look32") if pick(v, x, "mixture") is not None}
+            for v in ("learned", "none"):
+                o["privileged"][f"best mixture of the hypotheses over the conventional learner at 32, {v}"] = interval(L["", "baseline32"] - pick(v, "look32", "best_mixture"), fam)
+            o["steps"]["lead at 128"] = interval(L["", "baseline128"] - L["learned", "active128"], fam)
         if ("exact", "active32") in L:
             D = lambda a, b: interval(L[a] - L[b], fam)
             o["steps"] = {"exact beliefs over fixed ones": D(("built", "active32"), ("exact", "active32")), "weights learning over beliefs alone": D(("beliefs", "active32"), ("exact", "active32")),
@@ -134,7 +175,7 @@ def main(name):
     receipt = pins.preflight(suite=True)
     plan, rows, code = records(name)
     out = {"campaign": name, "status": "DEVELOPMENT" if "confirm" not in name else "CONFIRMATION", "read_with": receipt, "computed_by_code": code, "written": plan["written"] if "written" in plan else None,
-           "result": fork(plan, rows, receipt)}
+           "result": {"axes": axes}.get(plan["campaign"], fork)(plan, rows, receipt)}
     f = path(f"RESULT_{name}.json")
     open(f, "w").write(json.dumps(out, indent=1, sort_keys=True) + "\n")
     return out

@@ -11,6 +11,7 @@ from ..investigation import classic as CL
 from ..investigation import episodes as E
 from ..investigation import meta as M
 from . import coords as CO
+from . import learner as LE
 from . import state as ST
 from . import writer as W
 from .pins import ROOT
@@ -185,4 +186,59 @@ def axes_ordinary(host, i, work):
         for kind in (FOREST, "logistic", "process"):
             p = np.clip(CL.learner(kind, c[kind][1], pub, c[kind][2])(0, Xq), 1e-4, 1)
             out.append(dict(base, arm=f"{kind}{n}", loss=host.judge(i, np.log(p / p.sum(1, keepdims=True))), cost=work.of(f"crowd {origin}", n), distinct=n))
+    return out
+
+
+def related(host, i, model, work, seed, name, cuts=()):
+    """The sequential learner over relations on the same forks: the four arms of the driver, computation alone, dealt labels, the curve, fresh starts, and the same process with one part cut out"""
+    op = "relate" + ("" if model.K <= 6 else f" {model.K}")
+    base, out, rows = {"family": host.source[i], "task": f"{host.kind} {i}", "seed": seed, "query": host.query[i], "variant": name}, [], host.rows(i, 128)
+    xy = [(x, y) for _, x, y in rows]
+    for cut in (None, *cuts):
+        a = LE.Sequential(model, host.k[i], host.d[i], work, op, cut)
+        q, xs, grade = grader(host, i, a)
+        r = fork.run(a, rows[:32], seed=0, query_ids=q, grade=grade, cap=CAP)
+        tag = name if cut is None else f"{name} {cut}"
+        out += [dict(base, variant=tag, arm=k, start=x["start"], end=x["end"], loss=x["loss"], cost=x["cost"], distinct=x["distinct"]) for k, x in r.items()]
+        if cut is not None:
+            continue
+        s0, c0 = a.start(xy[:8], 0)
+        if fork._digest(s0) != r["active8"]["start"]:
+            raise RuntimeError("the eight-row state is not the same")
+
+        def add(arm, b, c, n, start=r["active8"]["start"], **more):
+            loss, g = grade(b)
+            out.append(dict(base, arm=arm, start=start, end=fork._digest(b), loss=loss, cost=c + g, distinct=n, **more))
+        b, c = s0, c0
+        for _ in range(3):
+            b, e = a.compute(b, model.again)
+            c += e
+        add("compute32", b, c, 8)
+        z = np.random.default_rng([7, i]).permutation(24)
+        for what, deal in (("curve", None), ("noise32", z)):
+            b, c = s0, c0
+            for k in range(0, 24, 8):
+                now = [(xy[8 + j][0], xy[8 + (j if deal is None else int(deal[j]))][1]) for j in range(k, k + 8)]
+                f, e = a.predict(b, [x for x, _ in now])
+                b, g = a.update(b, f, now, True)
+                c += e + g
+                if what == "curve" and k < 16:
+                    add(f"active{16 + k}", b, c, 16 + k)
+            if what == "noise32":
+                add("noise32", b, c, 32)
+                continue
+            out[-1]["look8"], out[-1]["look32"] = look(host, i, a, s0), look(host, i, a, b)
+            for n in (64, 128):                                                              # the same state goes on
+                now = xy[n // 2:n]
+                f, e = a.predict(b, [x for x, _ in now])
+                b, g = a.update(b, f, now, True)
+                c += e + g
+                add(f"active{n}", b, c, n)
+        for n in (8, 16, 32, 64, 128):
+            b, c = a.start(xy[:n], 0, 8)
+            add(f"restart{n}", b, c, n, f"fresh {host.query[i]}")
+        b, c = a.start(xy[:32], 0, 8, model.first + 3 * model.again)
+        add("restart32 long", b, c, 32, f"fresh {host.query[i]}")
+        b, c = a.start(xy[:32], 0)
+        add("restart32 refit", b, c, 32, f"fresh {host.query[i]}")
     return out

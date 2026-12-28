@@ -1,6 +1,6 @@
 """The only entrance to experiments under the contract v3 on the CPU branch.
 
-  launch.py calibrate                          price list of all operations (once, then frozen)
+  launch.py calibrate [relate]                 price list of all operations (once, then frozen); of the later ones
   launch.py plan NAME                          writes PLAN files of a campaign (before anything of it is computed)
   launch.py run NAME [JOB ...]                 computes the jobs of a planned campaign that are not finished
   launch.py show                               campaigns, finished and open jobs
@@ -74,7 +74,7 @@ def main(argv):
     print("contract checked", receipt["seal"], flush=True)
     import campaigns as C
     if argv[0] == "calibrate":
-        C.calibrate(path("WORK.json"))
+        C.calibrate(path("WORK.json")) if len(argv) == 1 else C.calibrate_relate(path("WORK_RELATE.json"))
     elif argv[0] == "plan":
         p = path("plans", argv[1] + ".json")
         if os.path.exists(p):
