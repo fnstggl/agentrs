@@ -8,7 +8,7 @@
   all         the average of the four forecasts"""
 import numpy as np
 import torch
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier
 
 from ..investigation import classic as CL
 from ..investigation import episodes as E
@@ -18,7 +18,8 @@ from .panel import chosen
 
 
 def importance(X, y):
-    f = RandomForestClassifier(200, min_samples_leaf=1, max_features=0.6, random_state=0, n_jobs=1).fit(X, y)
+    """Up to 20 columns the forest of the mixtures; for hundreds of quantities extremely random trees, which place the true ones as well in half the time"""
+    f = (RandomForestClassifier(200, min_samples_leaf=1, max_features=0.6, random_state=0, n_jobs=1) if X.shape[1] <= 20 else ExtraTreesClassifier(200, max_features=0.3, random_state=0, n_jobs=1)).fit(X, y)
     return f.feature_importances_
 
 

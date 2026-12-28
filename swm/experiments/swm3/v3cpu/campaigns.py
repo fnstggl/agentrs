@@ -136,7 +136,7 @@ class Lives:
     KINDS = {"straight": dict(turned=False), "turned": dict(turned=True), "return": dict(turned=False, order=(0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0)), "same": dict(same=True), "other": dict(same=False),
              "one operation": dict(steps=1), "two operations": dict(steps=2), "unknown operation": dict(steps=1, unknown=True)}
     ARMS = ("none", "memory", "inputs", "directions", "programs", "unwritten", "untracked", "fixed", "shuffled", "misleading", "sir", "told")
-    T, CUTS, AT = 12, (8, 16, 32), (0, 1, 2, 5, 8, 11)
+    T, CUTS, AT = 12, (8, 16, 32), (0, 1, 3, 7, 11)
 
     @classmethod
     def draw(cls, kind, salt, B):
