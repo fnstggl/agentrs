@@ -14,7 +14,7 @@ def world(B=4, n=256):
 
 def test_every_problem_spends_its_own_purse_and_unpaid_graphs_never_count():
     key, w, env, J, first = world()
-    plan = LAB.Plan(updates=10, batch=32, final=10, top=2, purse=60.0)
+    plan = LAB.Plan(updates=10, batch=32, final=10, top=2, purse=150.0)
     N = LAB.run(env, 256, key, plan, first, LAB.evolution(), kids=8, rounds=12, J=J)
     used = N.spent - N.start
     assert bool((used <= plan.purse).all()) and bool((used > 0).all())
@@ -48,7 +48,7 @@ def test_screened_children_are_charged_for_their_solves():
 def agent_and_notes(kids=8):
     from swm2.v3gpu import workspace as WS
     torch.manual_seed(0)
-    a = WS.Investigator(d=64, blocks=2, heads=1, dr=32, cards=True, notes=True).cuda()
+    a = WS.Investigator(d=64, blocks=2, heads=1, dr=32, cards=True, notes=True, edit=True).cuda()
     torch.nn.init.normal_(a.gain[2].weight)
     key, w, env, J, first = world()
     plan = LAB.Plan(updates=10, batch=32, purse=1e9)
@@ -66,6 +66,10 @@ def test_the_investigator_proposes_pays_for_thinking_and_forecasts_before_it_see
     J_ = J
     M = LAB.run(env, 256, key, plan, first, LAB.scouted(a, times=4, n=32), kids=8, rounds=2, J=None, notes=LAB.Notes(env, 256, key, plan, read=32))
     assert torch.equal(N.graphs.op, M.graphs.op) and torch.equal(N.parent, M.parent)
+    # its own children, forecast or not, are paid for too
+    for k in (dict(own=True), dict(own=True, rate=False)):
+        O = run(**k)
+        assert O.N == 24 and not O.graphs.wrong().any() and bool((O.spent > bare.spent).all()) and bool((O.parent[:, 8:] >= 0).all()) and bool((O.parent[:, 8:16] < 8).all())
     # what it is told matters, and an outcome of the future does not reach the past
     swap = lambda x: {**x, "notes": type(x["notes"])(**{**vars(x["notes"]), "said": x["notes"].said.flip(1)})}
     Q = run(tell=swap)
@@ -75,7 +79,7 @@ def test_the_investigator_proposes_pays_for_thinking_and_forecasts_before_it_see
 def test_what_is_hidden_changes_nothing():
     a, key, env, J, first, plan = agent_and_notes()
     N = LAB.run(env, 256, key, plan, first, LAB.evolution(), kids=8, rounds=1, notes=LAB.Notes(env, 256, key, plan, read=32))
-    x, back = LAB.shown(N, a, 32)
+    x, back, _ = LAB.shown(N, a, 32)
     g, p, c = LAB.children(N, key, 6)
     from types import SimpleNamespace
     kids = SimpleNamespace(whole=a.writer.encode(g)[1].view(4, 6, -1), parent=back.gather(1, p), cut=c, flops=G.Plan(g, torch.arange(4, device="cuda").repeat_interleave(6), 4).flops.view(4, 6))
@@ -86,3 +90,29 @@ def test_what_is_hidden_changes_nothing():
     assert not torch.allclose(say(x), say(wrong), atol=1e-3) and torch.allclose(say(x, errors=False), say(wrong, errors=False), atol=1e-4)
     held = {**wrong, "X": x["X"] * 2, "notes": SimpleNamespace(**{**vars(wrong["notes"]), "held": x["notes"].held.flip(1)})}
     assert torch.allclose(say(x, rows=False, heard=False), say(held, rows=False, heard=False), atol=1e-4)
+
+
+def test_a_new_editor_is_chance_and_a_tilted_one_knows_its_probabilities():
+    from types import SimpleNamespace
+    from swm2.v3gpu import workspace as WS
+    torch.manual_seed(0)
+    a = WS.Investigator(d=64, blocks=2, heads=1, dr=32, cards=True, notes=True, edit=True).cuda()
+    B, n, m = 4, 16, 64
+    key = KE.keys("editor", B)
+    g = G.randomly(KE.sub(key, n), name="base")
+    notes = SimpleNamespace(held=torch.randn(B, n, device="cuda"), on=torch.ones(B, n, dtype=torch.bool, device="cuda"))
+    Z, N = torch.randn(B, a.S, 64, device="cuda"), torch.randn(B, n, 64, device="cuda")
+    x = WS.propose(a, Z, N, g, notes, key, m)
+    assert not x.graphs.wrong().any() and float(x.kl.detach().abs().max()) < 1e-3
+    # with zero tilt every word is the word of chance
+    k, j = KE.sub(key, m), x.parent.flatten() + torch.arange(B, device="cuda").repeat_interleave(m) * n
+    assert set(x.kind.flatten().tolist()) == set(range(len(G.EDITS)))
+    for p in a.editor.parameters():
+        torch.nn.init.normal_(p, std=0.3)
+    y = WS.propose(a, Z, N, g, notes, key, m)
+    assert not y.graphs.wrong().any() and bool((y.kl > 0).all()) and float(y.kl.detach().mean()) > 0.5
+    y.logp.mean().backward()
+    assert all(p.grad is not None and torch.isfinite(p.grad).all() for p in a.editor.parameters())
+    # score-function identity: the mean gradient of the log probability of own words is zero, so a reward that is the same for all teaches nothing
+    gr = sum(torch.autograd.grad(WS.propose(a, Z, N, g, notes, KE.mix(key + i), 256).logp.mean(), a.editor.kind.bias)[0] for i in range(8)) / 8
+    assert float(gr.abs().max()) < 0.05

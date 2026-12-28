@@ -7,6 +7,7 @@ trunk, never deployed), and the writer of graphs, starting weights and learning 
 from __future__ import annotations
 
 import math
+from types import SimpleNamespace
 
 import torch
 import torch.nn as nn
@@ -93,10 +94,10 @@ FEED = 1 + C + 1                                                                
 class Investigator(nn.Module):
     """phi. Persistent state: typed slots and a token for every labelled row."""
 
-    def __init__(self, d=384, blocks=4, depth=2, kind="shared", types=None, K=8, heads=None, dr=128, cards=False, notes=False):
+    def __init__(self, d=384, blocks=4, depth=2, kind="shared", types=None, K=8, heads=None, dr=128, cards=False, notes=False, edit=False):
         super().__init__()
         types = {**TYPES, "hypotheses": K, **(types or {})}
-        self.cfg = dict(d=d, blocks=blocks, depth=depth, kind=kind, types=types, K=K, heads=heads or d // 64, dr=dr, **(dict(cards=True) if cards else {}), **(dict(notes=True) if notes else {}))
+        self.cfg = dict(d=d, blocks=blocks, depth=depth, kind=kind, types=types, K=K, heads=heads or d // 64, dr=dr, **(dict(cards=True) if cards else {}), **(dict(notes=True) if notes else {}), **(dict(edit=True) if edit else {}))
         self.d, self.depth, self.kind, self.K, self.types = d, depth, kind, K, types
         at, self.where = 0, {}
         for k, n in types.items():
@@ -132,10 +133,14 @@ class Investigator(nn.Module):
                 nn.init.zeros_(l.weight)
                 nn.init.zeros_(l.bias)
 
-    def study(self, X, y, k, notes, kids, depth=None, rows=True, heard=True, errors=True):
+        if edit:
+            self.editor = Editor(d, self.writer.e)
+
+    def study(self, X, y, k, notes, kids=None, depth=None, rows=True, heard=True, errors=True):
         """What would unpaid children of trained graphs lose on this problem?
         X [B, n, ..], y [B, n]: labelled rows that were held back from all trainings; k [B] classes. ``notes``: whole [B, G, e], held [B, G], said [B, G, n, C] (log probabilities of the trained graphs on these rows), parent [B, G] (-1: none),
         flops [B, G], on [B, G]. ``kids``: whole [B, m, e], parent [B, m], cut [B, m], flops [B, m]. -> [B, m, 2]: forecast of (loss - loss of the graph that is best by held rows) / GAIN, log spread.
+        Without ``kids``: the slots and the tokens of the notes after thinking, from which children are written (``Editor``).
         ``rows``, ``heard``, ``errors`` False: the rows, everything about the outcomes, or only the errors row by row are not shown."""
         B, G_, n = *notes.held.shape, y.shape[1]
         E = self.label(X, y, torch.full(y.shape, torch.nan, device=y.device))
@@ -157,6 +162,14 @@ class Investigator(nn.Module):
         if not errors:
             sig = sig * 0
         N = self.note(torch.cat([notes.whole, st.to(notes.whole.dtype), norm(sig).to(notes.whole.dtype)], -1))
+        q = None
+        info = torch.zeros(B, 6, device=y.device)
+        scene = torch.stack([torch.log(k.float()), torch.full_like(h[:, 0], n).log() / 5, on.sum(1).float().log() / 5 * heard, (best[:, 0] + torch.log(k.float())) * heard], 1)
+        Z = self.slots[None].expand(B, -1, -1) + self.scene(scene)[:, None]
+        see = torch.cat([torch.ones(B, n, dtype=torch.bool, device=y.device) & rows, on & heard], 1)
+        if kids is None:
+            Z, E, _ = self.think(Z, torch.cat([E, N], 1), see, info, None, depth)
+            return Z, E[:, n:]
         j = kids.parent.clamp(min=0)
         has = (kids.parent >= 0).float()
         kst = torch.stack([up(st[..., i], kids.parent) for i in (0, 1, 2, 3)] + [has, kids.cut.float() / G.N, torch.log10(kids.flops.float().clamp(min=1)) - 3, torch.log10(kids.flops.float().clamp(min=1)) - 3 - up(lf, kids.parent)], -1)
@@ -165,10 +178,6 @@ class Investigator(nn.Module):
         q = self.child(kids.whole) + self.kin(torch.cat([notes.whole.gather(1, j[..., None].expand(-1, -1, notes.whole.shape[2])) * has[..., None], kst.to(notes.whole.dtype)], -1))
         if heard:
             q = q + N.gather(1, j[..., None].expand(-1, -1, self.d)) * has[..., None]
-        info = torch.zeros(B, 6, device=y.device)
-        scene = torch.stack([torch.log(k.float()), torch.full_like(h[:, 0], n).log() / 5, on.sum(1).float().log() / 5 * heard, (best[:, 0] + torch.log(k.float())) * heard], 1)
-        Z = self.slots[None].expand(B, -1, -1) + self.scene(scene)[:, None]
-        see = torch.cat([torch.ones(B, n, dtype=torch.bool, device=y.device) & rows, on & heard], 1)
         _, _, q = self.think(Z, torch.cat([E, N], 1), see, info, q, depth)
         return self.gain(norm(q)).float()
 
@@ -423,3 +432,125 @@ class Writer(nn.Module):
     def rules(self, c):
         x = self.r(c).float()
         return torch.stack([BOX[f](x[..., i]) for i, f in enumerate(LE.FIELDS)], -1)
+
+
+# ---------------------------------------------------------------- changing a trained graph
+class Editor(nn.Module):
+    """Decides which trained graph is changed and how, word by word, where ``graph.mutate`` would let chance decide. All its last layers start at zero: then it IS chance. What it learns is a tilt of chance that depends on the
+    state of the investigation, so what it can say is always what chance could have said, and its distance to chance is known exactly (``kl``, in nats)."""
+
+    def __init__(self, d, e=256):
+        super().__init__()
+        self.e = e
+        self.line, self.world, self.which = nn.Linear(d, e), nn.Linear(d, e), nn.Linear(d, 1)
+        self.kinds, self.steps = nn.Embedding(len(G.EDITS), e), nn.Embedding(G.N, e)
+        self.see = nn.Sequential(nn.Linear(4 * e, 2 * e), nn.SiLU(), nn.Linear(2 * e, e))
+        self.kind, self.what, self.rounds, self.op, self.slot = nn.Linear(e, len(G.EDITS)), nn.Linear(2 * e, 5), nn.Linear(e, len(G.ROUNDS)), nn.Linear(e, len(G.NAMES)), nn.Linear(2 * e, max(G.SLOTS.values()))
+        self.at, self.key, self.q = nn.Linear(e, e, bias=False), nn.Linear(e, e, bias=False), nn.ModuleDict({f: nn.Linear(2 * e, e, bias=False) for f in ("a", "b", "c", "nv", "ns")})
+        for l in (self.which, self.kind, self.what, self.rounds, self.op, self.slot, self.at, *self.q.values()):
+            nn.init.zeros_(l.weight)
+            if l.bias is not None:
+                nn.init.zeros_(l.bias)
+
+    def flops(self):
+        """Of writing one child"""
+        n = lambda *ls: sum(p.numel() for l in ls for p in l.parameters())
+        return 2.0 * (G.N * (n(self.see, self.op, self.slot, self.key) + 3 * self.q["a"].weight.numel() + 3 * self.e ** 2) + n(self.line, self.world, self.kind, self.what, self.rounds))
+
+
+class Change:
+    """One use of an ``Editor``: the state ``h`` [M, d] of the graph to be changed and ``z`` [M, d] of the investigation, ``base`` the M graphs. Handed to ``graph.mutate`` as ``by``. ``logp``, ``kl``: of everything it decided."""
+
+    def __init__(self, ed, writer, h, z, base, heat=1.0):
+        self.ed, self.wr, self.heat, self.base, M, dev = ed, writer, heat, base, len(h), h.device
+        with torch.no_grad():
+            self.old = writer.encode(base)[0].float()                                         # [M, REG + N, e] what the nodes of the parent are
+        self.s = ed.line(norm(h)) + ed.world(norm(z))
+        self.logp, self.kl = torch.zeros(M, device=dev), torch.zeros(M, device=dev)
+        self.regs, self.t = [writer.reg[None, i].detach().expand(M, -1).float() for i in range(G.REG)], 0
+        self.keys, self.seen, self.plan = [ed.key(x) for x in self.regs], (-1, None), (-1, None)
+        self.place = torch.zeros(M, ed.e, device=dev)
+        self.every = torch.arange(M, device=dev)
+
+    def here(self):
+        """What the next word depends on: the plan so far, the node that stands here in the parent, the node at the place of the change, what has been written."""
+        t = min(self.t, G.N - 1)
+        n = torch.stack(self.regs[G.REG:], 1).mean(1) if self.t else torch.zeros_like(self.place)
+        return self.ed.see(torch.cat([self.s + self.ed.steps.weight[t], self.old[:, G.REG + t], self.place, n], 1))
+
+    def table(self):
+        """[M, REG + N, e] keys of everything that can be read now; made once a node, not once a word"""
+        if self.seen[0] != self.t:
+            self.seen = (self.t, torch.stack(self.keys + [torch.zeros_like(self.keys[0])] * (G.REG + G.N - len(self.keys)), 1))
+        return self.seen[1]
+
+    def tilt(self, f, p, w, op, ch):
+        ed, s = self.ed, self.s
+        if f == "kind":
+            return ed.kind(s)
+        if f == "place":
+            return torch.einsum("me,mne->mn", ed.at(s), self.old[:, G.REG:]) / ed.e ** 0.5
+        if f == "what":
+            return ed.what(torch.cat([s, self.place], 1))
+        if f == "rounds":
+            was = torch.searchsorted(G.fixed("rounds", p.device), self.base.rounds)
+            return ed.rounds(s).gather(1, (was[:, None] + 1 + torch.arange(p.shape[1], device=p.device)) % len(G.ROUNDS))
+        if self.plan[0] != self.t:                                                           # once a node
+            self.plan = (self.t, self.here())
+        c = self.plan[1]
+        if f == "op":
+            return ed.op(c)
+        if f in ("nv", "ns"):
+            return torch.einsum("me,mre->mr", ed.q[f](torch.cat([c, c], 1)), self.table()) / ed.e ** 0.5
+        with torch.no_grad():
+            o, R = self.wr.op(op).float(), torch.stack(self.regs, 1)
+            for x in ch:
+                o = o + R[self.every, x.clamp(max=R.shape[1] - 1)]
+        return ed.slot(torch.cat([c, o], 1)) if f == "slot" else torch.einsum("me,mre->mr", ed.q[f](torch.cat([c, o], 1)), self.table()) / ed.e ** 0.5
+
+    def __call__(self, p, key, tag, on=None, w=None, op=None, ch=()):
+        f, l0 = tag[-1], torch.log(p / p.sum(1, keepdim=True).clamp(min=1e-30))              # impossible words stay impossible
+        no = p <= 0
+        l = torch.log_softmax(l0.masked_fill(no, -1e9) + (self.tilt(f, p, w, op, ch).float() / self.heat).clamp(-8, 8), 1)
+        x = KE.choose(l.detach().exp().masked_fill(no, 0), key, tag)
+        on = 1.0 if on is None else on.float()
+        self.logp = self.logp + l.gather(1, x[:, None])[:, 0].clamp(min=-50) * on
+        self.kl = self.kl + (l.exp() * (l - l0).masked_fill(no, 0)).sum(1) * on
+        if f == "kind":
+            self.s = self.s + self.ed.kinds(x)
+        elif f == "place":
+            self.place = self.old[self.every, G.REG + x]
+        return x
+
+    def put(self, w):
+        t = self.t
+        with torch.no_grad():
+            g = w.g
+            regs = torch.stack(self.regs + [torch.zeros_like(self.regs[0])] * (G.REG + G.N - len(self.regs)), 1).to(self.wr.reg.dtype)
+            z = self.wr.node(g.op[:, t], (g.a[:, t], g.b[:, t], g.c[:, t]), g.slot[:, t], regs) * (g.op[:, t] > 0)[:, None]
+        self.regs.append(z.float())
+        self.keys.append(self.ed.key(self.regs[-1]))
+        self.t += 1
+
+
+def propose(agent, Z, N, graphs, notes, key, m, name="edit", best=24, power=2.0, heat=1.0):
+    """m children a problem, written from the state ``study`` left (slots Z [B, S, d], tokens N [B, G, d] of the notes). ``graphs`` [B * G]: the trained graphs. Which one is changed is a tilted choice too: chance prefers the best
+    ``best`` by held rows as evolution does. -> graphs [B * m], parent [B, m] among the notes, place [B, m], log probability and distance to chance [B, m]"""
+    B, G_, ed = *notes.held.shape, agent.editor
+    k = KE.sub(key, m)
+    h = notes.held.float().masked_fill(~notes.on, -1e9)
+    rank = h.argsort(1, descending=True).argsort(1).float()
+    n = notes.on.sum(1, keepdim=True).clamp(max=best).float()
+    p = (((rank + 1) / n).clamp(max=1) ** (1 / power) - (rank / n).clamp(max=1) ** (1 / power)) * notes.on
+    l0 = torch.log(p / p.sum(1, keepdim=True)).masked_fill(p <= 0, -1e9)
+    l = torch.log_softmax(l0 + (ed.which(norm(N))[..., 0].float() / heat).clamp(-8, 8), 1)
+    up = lambda v: v[:, None].expand(-1, m, -1).flatten(0, 1)
+    j = KE.choose(up(l.detach().exp() * (p > 0)), k, (name, "parent"))
+    mate = KE.choose(up(p), k, (name, "mate"))
+    at = torch.arange(B, device=Z.device).repeat_interleave(m)
+    lp = l[at, j]
+    kl = (l.exp() * (l - l0).masked_fill(p <= 0, 0)).sum(1)[at]
+    base = graphs.pick(at * G_ + j)
+    c = Change(ed, agent.writer, N[at, j].float(), Z[:, agent.where["hypotheses"]].mean(1)[at].float(), base, heat)
+    g, kind, place = G.mutate(k, base, graphs.pick(at * G_ + mate), name, by=c)
+    return SimpleNamespace(graphs=g, parent=j.view(B, m), cut=place.view(B, m), kind=kind.view(B, m), logp=(lp + c.logp).view(B, m), kl=(kl + c.kl).view(B, m))

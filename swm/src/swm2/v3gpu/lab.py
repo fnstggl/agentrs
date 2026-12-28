@@ -16,6 +16,7 @@ from . import graph as G
 from . import keyed as KE
 from . import learn as LE
 from . import solve as SO
+from . import workspace as WS
 
 M = 1e6
 NEVER = -1e4                                                                                # held score of a graph that nobody could pay for
@@ -188,7 +189,7 @@ def screened(times=8, rows=128, starts=4, best=12):
 
 def shown(notes, agent, n, most=160):
     """What the investigator is told: ``most`` of the trained graphs (the best by held rows and some of the others, parents of both not guaranteed) with their answers to the first n held rows. Private losses are not in it.
-    -> input of ``study`` without the children, [B, N] place of every note in it (-1: not shown)"""
+    -> input of ``study`` without the children, [B, N] place of every note in it (-1: not shown), [B, m] which notes they are"""
     B, N, dev = notes.B, notes.N, notes.X.device
     if getattr(notes, "whole", None) is None or notes.whole.shape[1] < N:                    # what a graph looks like is computed once
         a = 0 if getattr(notes, "whole", None) is None else notes.whole.shape[1]
@@ -204,19 +205,32 @@ def shown(notes, agent, n, most=160):
     back = torch.full((B, N), -1, device=dev).scatter(1, j, torch.where(on, torch.arange(m, device=dev).expand(B, -1), -1))
     p = notes.parent.gather(1, j)
     return dict(X=notes.Xh[:, :n], y=notes.yh[:, :n], k=notes.env.k, notes=SimpleNamespace(whole=notes.whole.gather(1, j[..., None].expand(-1, -1, notes.whole.shape[2])), held=notes.held.gather(1, j), said=notes.said[torch.arange(B, device=dev)[:, None], j, :n],
-                parent=torch.where(p >= 0, back.gather(1, p.clamp(min=0)), -1), flops=notes.flops.gather(1, j), on=on)), back
+                parent=torch.where(p >= 0, back.gather(1, p.clamp(min=0)), -1), flops=notes.flops.gather(1, j), on=on)), back, j
 
 
-def scouted(agent, times=8, n=128, best=12, most=160, tell=None, **hear):
+def scouted(agent, times=8, n=128, best=12, most=160, tell=None, own=False, rate=True, **hear):
     """The investigator names the children: ``times`` as many are written as can be paid for, it forecasts for every one how it will do against the present best, and the most promising are trained. The forecasts are written into
-    ``notes.said_before`` before anything is trained. ``tell``(x) -> x: an experimenter's hand in what it is told. Its operations are charged."""
+    ``notes.said_before`` before anything is trained. ``own``: its editor writes the children (workspace.py: propose) instead of chance; ``rate`` False: they are trained as they come, without a forecast.
+    ``tell``(x) -> x: an experimenter's hand in what it is told. Its operations are charged."""
     @torch.no_grad()
     def f(notes, t, key, m):
-        B, big = notes.B, times * m
-        g, p, c = children(notes, key, big, best)
-        x, back = shown(notes, agent, n, most)
-        fl = G.Plan(g, torch.arange(B, device=key.device).repeat_interleave(big), B, check=False).flops.view(B, big)
+        B, big = notes.B, (times if rate else 1) * m
+        x, back, which = shown(notes, agent, n, most)
+        g, p, c = children(notes, key, big, best) if not own else (None,) * 3
         x = tell(x) if tell else x
+        T = x["notes"].held.shape[1] if hear.get("heard", True) else 0
+        cost = 0.0
+        if own:
+            with torch.autocast("cuda", torch.bfloat16):
+                Z, N = agent.study(x["X"], x["y"], x["k"], x["notes"], **hear)
+            with torch.no_grad():
+                w = WS.propose(agent, Z.float(), N.float(), notes.pick(which), x["notes"], key, big)
+            g, p, c = w.graphs, which.gather(1, w.parent), w.cut
+            notes.kl = getattr(notes, "kl", []) + [w.kl.mean(1).cpu()]
+            cost += (agent.study_flops(n if hear.get("rows", True) else 0, T, 0) + big * agent.editor.flops()) / M
+        if not rate:
+            return g, p, c, torch.full((B,), float(cost), device=key.device)
+        fl = G.Plan(g, torch.arange(B, device=key.device).repeat_interleave(big), B, check=False).flops.view(B, big)
         with torch.autocast("cuda", torch.bfloat16):
             kids = SimpleNamespace(whole=agent.writer.encode(g)[1].view(B, big, -1), parent=back.gather(1, p), cut=c, flops=fl)
             said = agent.study(x["X"], x["y"], x["k"], x["notes"], kids, **hear)
@@ -225,7 +239,7 @@ def scouted(agent, times=8, n=128, best=12, most=160, tell=None, **hear):
             notes.said_before = []
         notes.said_before.append((t, notes.N, said.gather(1, j[..., None].expand(-1, -1, 2)).cpu()))
         at = torch.arange(B, device=key.device)[:, None]
-        cost = agent.study_flops(n if hear.get("rows", True) else 0, x["notes"].held.shape[1] if hear.get("heard", True) else 0, big) / M
+        cost += agent.study_flops(n if hear.get("rows", True) else 0, T, big) / M
         return g.pick((at * big + j).flatten()), p.gather(1, j), c.gather(1, j), torch.full((B,), float(cost), device=key.device)
     return f
 

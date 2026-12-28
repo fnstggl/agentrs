@@ -2,6 +2,7 @@
 Arms: evolution | tails (it only rewrites tails) | few, many (4 or 32 parents instead of 12) | screened | chance | library | WHO@RECORD[@CONTROL], RECORD a network of scout.py (v3_scout_NAME), CONTROL one of
   foreign   it is told the rows and outcomes of another problem with as many classes (its own graphs stay)
   mute      it is told nothing about outcomes (same network)
+WHO: rates (chance writes the children, it forecasts and picks), writes (its own editor writes them, it forecasts and picks), blurts (its editor writes, nothing is forecast)
 The purse pays for proposals and trials after the 64 first graphs; an investigator pays for its own thinking. In the end everybody deploys alike: the four graphs with the best held scores, new weights, 1000 updates on all rows, private judge.
 Reported: private loss after deployment by problem; loss of the best graph so far against operations; how good the forecasts were that were written down before each trial."""
 import json
@@ -49,7 +50,7 @@ def proposer(arm, lib, rest, env, times, nets):
         h["heard"] = False
     elif more[1:]:
         raise ValueError(arm)
-    return LAB.scouted(a, times=times, n=n, tell=tell, **h)
+    return LAB.scouted(a, times=times, n=n, tell=tell, **{**dict(rates={}, writes=dict(own=True), blurts=dict(own=True, rate=False))[who], **h})
 
 
 if __name__ == "__main__":

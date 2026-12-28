@@ -623,17 +623,19 @@ def alive(g):
 EDITS = ("tail", "point", "insert", "delete", "loop", "cross")
 
 
-def mutate(key, base, other=None, name="edit", kinds=(0.2, 0.3, 0.2, 0.12, 0.08, 0.1)):
+def mutate(key, base, other=None, name="edit", kinds=(0.2, 0.3, 0.2, 0.12, 0.08, 0.1), by=None):
     """One small change of every graph ``base``, for every key: its tail written anew | one operation, input or slot | a node put into an edge | a node taken out | rounds and what is carried | the tail of ``other``. Everything else is
-    said again word by word, and where a word no longer fits it is chosen by chance among those that do; so the child is always a sentence of the language. Places are drawn among nodes that matter. -> graphs, kind [G], place [G]"""
+    said again word by word, and where a word no longer fits it is chosen by chance among those that do; so the child is always a sentence of the language. Places are drawn among nodes that matter. -> graphs, kind [G], place [G]
+    ``by``: who decides instead of chance (workspace.py: Editor). It is shown what chance would do, weight by weight, and can only choose what chance could have chosen."""
+    pick = lambda p, tag, **c: KE.choose(p, key, (name, *tag)) if by is None else by(p, key, (name, *tag), **c)
     M, dev = len(key), key.device
     n, pos, every = (base.op > 0).sum(1), torch.arange(N, device=dev)[None], torch.arange(M, device=dev)
     p = torch.tensor(kinds, device=dev).expand(M, -1).clone()
     p[:, 2] *= n < N
     p[:, 3] *= n > 1
     p[:, 5] *= other is not None
-    kind = KE.choose(p, key, (name, "kind"))
-    at = KE.choose(alive(base).float(), key, (name, "place"))
+    kind = pick(p, ("kind",))
+    at = pick(alive(base).float(), ("place",))
     F = {f: getattr(base, f) for f in ("op", "a", "b", "c", "slot")}
     k = lambda i: (kind == i)[:, None]
     # nodes after the place move by one; what they read moves with them
@@ -648,23 +650,24 @@ def mutate(key, base, other=None, name="edit", kinds=(0.2, 0.3, 0.2, 0.12, 0.08,
     if other is not None:
         for f in D:
             D[f] = torch.where(k(5) & (pos >= at[:, None]), getattr(other, f), D[f])
-    what = KE.choose(torch.tensor([0.5, 0.2, 0.12, 0.05, 0.13], device=dev).expand(M, -1), key, (name, "what"))      # of a point: operation, inputs, slot
+    what = pick(torch.tensor([0.5, 0.2, 0.12, 0.05, 0.13], device=dev).expand(M, -1), ("what",), on=kind == 1)      # of a point: operation, inputs, slot
     ar, kn = fixed("arity", dev)[F["op"].gather(1, at[:, None])[:, 0]], fixed("kinds", dev)[F["op"].gather(1, at[:, None])[:, 0]]
     what = torch.where(((what >= 1) & (what <= 3) & (ar < what)) | ((what == 4) & (kn < 0)), 0, what)
     new = (k(0) & (pos >= at[:, None]))
     fresh = {f: new | (k(1) & here & (what[:, None] == i)) for i, f in enumerate(("op", "a", "b", "c", "slot"))}
     fresh["op"] = fresh["op"] | (k(2) & here)
-    loop = 1 + KE.integers(key, (name, "rounds"), len(ROUNDS) - 1)                           # another number of rounds than before
     was = torch.searchsorted(fixed("rounds", dev), base.rounds)
+    loop = 1 + KE.integers(key, (name, "rounds"), len(ROUNDS) - 1) if by is None else 1 + pick(torch.ones(M, len(ROUNDS) - 1, device=dev), ("rounds",), on=kind == 4)      # another number of rounds than before
     w = Grammar(M, dev, torch.where(kind == 4, fixed("rounds", dev)[(was + loop) % len(ROUNDS)], base.rounds))
 
-    def say(f, t, p):
+    def say(f, t, p, op=None, ch=()):
         """The old word where it is to stay and still fits, else one by chance; a word that was to change does change if there is another."""
         o = D[f][:, t].clamp(max=p.shape[1] - 1)
         fits = p.gather(1, o[:, None])[:, 0] > 0
         q = p.scatter(1, o[:, None], 0.0)
         q = torch.where(((q.sum(1) > 0) & (k(1) & here)[:, t] & fresh[f][:, t])[:, None], q, p)
-        return torch.where(fits & ~fresh[f][:, t], o, KE.choose(q, key, (name, t, f)))
+        stay = fits & ~fresh[f][:, t]
+        return torch.where(stay, o, pick(q, (t, f), on=~stay & ~w.done, w=w, op=op, ch=ch))
     for t in range(N):
         m = w.ops()
         p = m.float()
@@ -678,13 +681,15 @@ def mutate(key, base, other=None, name="edit", kinds=(0.2, 0.3, 0.2, 0.12, 0.08,
         for f in "abc":
             q = w.inputs(op, ch).float()
             q[:, REG:] *= 1 + torch.arange(N, device=dev)
-            ch.append(say(f, t, q))
-        w.put(op, *ch, say("slot", t, w.slots(op).float()))
+            ch.append(say(f, t, q, op, ch))
+        w.put(op, *ch, say("slot", t, w.slots(op).float(), op, ch))
+        if by is not None:
+            by.put(w)
     move = lambda r: torch.where(r < REG, r, torch.where((kind == 2) & (r >= gone[:, 0]), r + 1, torch.where((kind == 3) & (r >= gone[:, 0]), r - 1, r)))
     for f, c in (("nv", V), ("ns", S)):
         m, r = w.carried(c).float(), move(getattr(base, f)).clamp(0, REG + N - 1)
         fits = (m.gather(1, r[:, None])[:, 0] > 0) & (kind != 4)
-        setattr(w.g, f, torch.where(fits, r, KE.choose(m, key, (name, f))))
+        setattr(w.g, f, torch.where(fits, r, pick(m, (f,), on=~fits & (w.g.rounds > 1), w=w)))
     return w.g, kind, at
 
 
