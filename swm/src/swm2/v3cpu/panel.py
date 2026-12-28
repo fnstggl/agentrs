@@ -41,7 +41,7 @@ def look(host, i, a, b):
     each, own = host.judge_each(i, f["lp"])
     w = CL.shares_of(np.exp(own)[:, None], 500)
     return {"mixture": host.judge(i, W.mix(f["lp"], f["logw"])), "best_child": float(each.min()), "mean_child": float(each.mean()), "best_mixture": float(-np.log(w @ np.exp(own)).mean()),
-            "children": each.round(4).tolist(), "share": np.exp(f["logw"]).round(4).tolist()}
+            "believed": float(each[int(np.argmax(f["logw"]))]), "uniform": host.judge(i, W.mix(f["lp"], np.full(len(each), -np.log(len(each))))), "children": each.round(4).tolist(), "share": np.exp(f["logw"]).round(4).tolist()}
 
 
 def transform(X, coords):

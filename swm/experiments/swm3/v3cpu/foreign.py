@@ -79,11 +79,14 @@ def examine(KE, W, names, run=0, batches=4):
 
 
 if __name__ == "__main__":
-    pins.preflight()
+    receipt = pins.preflight()
     torch.set_num_threads(1)
     KE, W = worlds(sys.argv[1])
     if sys.argv[2] == "train":
         kw = {k: (v if k == "rule" else float(v) if k == "lr" else int(v)) for k, v in (a.split("=") for a in sys.argv[4:])}
         train(KE, W, sys.argv[3], **kw)
     else:
-        examine(KE, W, sys.argv[3:])
+        rows = examine(KE, W, sys.argv[3:])
+        f = os.path.join(pins.ROOT, "swm", "results", "swm3", "v3cpu", "FOREIGN_headroom.json")
+        json.dump({"status": "DEVELOPMENT", "problems": "headroom 0 of the GPU worker (v3_headroom_a), same rows and judging rows, sealed families closed", "read_with": receipt,
+                   "learners": {n: {k: v for k, v in torch.load(PR.path(n), weights_only=True)["info"].items()} for n in sys.argv[3:]}, "rows": rows}, open(f, "w"), indent=1)

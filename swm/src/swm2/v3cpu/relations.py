@@ -61,7 +61,7 @@ class Relations(nn.Module):
         B, n, m, D = dot.shape
         A = torch.cat([f["a"].exp(), f["s"].exp()], -1).reshape(B, -1, 2 * D)
         g = torch.exp(-(torch.cat(dist, -1).reshape(B, n * m, 2 * D) @ A.transpose(1, 2))).reshape(B, n, m, self.K, self.M)
-        G = (g * f["part"].exp()[:, None, None]).sum(-1) + self.const.exp()
+        G = (g * f["part"].exp()[:, None, None]).sum(-1) + self.const.exp().repeat(self.K // len(self.const))
         L = (dot.reshape(B, n * m, D) @ f["l"].exp().transpose(1, 2)).reshape(B, n, m, self.K)
         return (G + L).permute(0, 3, 1, 2)
 
@@ -93,7 +93,7 @@ class Relations(nn.Module):
         d = R["X"][:, :, None] - Xq[:, None]
         G = self.similar(f, (d.abs(), d * d), R["X"][:, :, None] * Xq[:, None])               # [B, K, n, q]
         W = A @ G
-        own = f["part"].exp().sum(-1) + self.const.exp()
+        own = f["part"].exp().sum(-1) + self.const.exp().repeat(self.K // len(self.const))
         var = own[..., None] + torch.einsum("bqd,bkd->bkq", Xq * Xq, f["l"].exp()) - (G * W).sum(2)
         return self.calibrated(f, R["live"], W.transpose(2, 3) @ R["Y"][:, None], var.clamp(min=1e-4), R["Y"].shape[1], R["mask"])
 
