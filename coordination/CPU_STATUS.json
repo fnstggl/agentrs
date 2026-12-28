@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-28T01:44:15Z",
+ "updated_utc": "2026-12-28T02:47:37Z",
  "phase": "written specialists against a stronger opponent; registered forms, expectations, trainings, bound",
- "last_review_id": "R000024",
- "last_review_blob": "d1ff1ee0de1c77f7385739dbb5dfc198cfc64f88",
+ "last_review_id": "R000025",
+ "last_review_blob": "f3346ecd942a258fc5efc0ad6797a0e977c3dde6",
  "evaluated_code_sha": "a95474c1b8de2c7678e6a6c8dc053bdf549b0545",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -875,6 +875,24 @@
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: policies of the registered credit and purchase runs have no way to start from stored weights. The trainer of the investigator has one (init) and writes it into the training record; the registration of written specialists that is in preparation refuses every network whose record names a start, another seed or other settings.",
    "evidence_path": "swm/src/swm2/investigation/meta.py",
    "evidence_sha": "d3c1a2d699e1",
+   "earlier": []
+  },
+  {
+   "review_id": "R000025",
+   "item": "F72",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: a job counts as finished only when run.py has written its done record as its last act; workers start jobs as their own children and adopt none. A start without an end is listed as stopped with its time and is in no sum of finished hours. Workers that wait for another family wait for such a done record, not for a missing process. A judge without its youth's file fails.",
+   "evidence_path": "swm/experiments/swm3/investigation/run.py",
+   "evidence_sha": "a1b3205e87ee",
+   "earlier": []
+  },
+  {
+   "review_id": "R000025",
+   "item": "F73",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: no decision to go on training or to widen an experiment here rests on a replayed choice; lengths and sizes of registered runs are fixed before they start.",
+   "evidence_path": "swm/results/swm3/investigation/PREREG_SPEC.md",
+   "evidence_sha": "02c0a72b3ad0",
    "earlier": []
   }
  ],
