@@ -433,3 +433,21 @@ At 32 rows, structure from a source of the same mechanism against one of another
 Same recorded pools, paired by problem, 128 problems a part. Private loss after 24 of 96, new mechanisms: chance .6514, closed-form screen .6474, best by the parent's score .6462, **investigator that hears everything .6419, its twin trained the same way and told nothing .6419**, small deciders of `rec0` .6422 and blind .6446, all 96 trained .6404, best possible pick .6393. Hearing over blind: .0000 [-.0016, .0016] new, +.0003 [-.0011, .0018] known; with 12 picks +.0012 [-.0048, .0072] and -.0001 [-.0019, .0018]. The first half of rule (q) holds (+.0040 [.0013, .0066] over half of what everything would give), the second does not. **(r):** what was learned is a general sense of which graphs are good. The harm done by another problem's outcomes (.004 to .006) showed sensitivity, not use.
 
 **Consequence.** The blind twin is the rival of anything that claims to read. It and the informed one are within .0026 [.0010, .0042] of the best possible pick, so choosing among chance children has no room left; this is the second round on that proxy, and it is left. `lean_scores`, `lean_rows` and `wide_all` were stopped half-way (17:19): no result of theirs could change this decision. What remains open-ended is what is *written* and what a problem *starts from*: round 12.
+
+### Round 11 (A): the decider does not help live (`are1`, new mechanisms, 64 problems, read 17:36 UTC; the known part still runs)
+
+Loss after deployment, purse 200000: evolution in rounds of 24 **.5102**, of 96 .5222, decider of generation 1 .5348, with exchanged scores .5185. Decider against the rival: -.0246 [-.0529, .0037]. Not better, rather worse, and it does not lose by exchanged scores. The gain on recorded pools vanishes in the loop, as R000039 expected: it was trained on the first two rounds and meets twenty, it buys larger graphs (442 trainings instead of 582) and chooses more of the same. Dropped.
+
+### Round 12, without search: a memory made by its own research carries over to mechanisms never practised (`mem0`)
+
+From 1024 recorded problems of known mechanisms: 320 graphs that were the best of their problem, 320 tried there and picked by chance; all rated on 96 fresh practice problems; 64 chosen by one greedy rule. The found memory keeps 1 of the 64 old graphs, the kept one 21. Private loss of the graph with the best held score, 128 fresh problems a part, no search:
+
+| memory | known | new | training the 64 costs |
+|---|---|---|---|
+| old | .4168 | .6432 | 32700 |
+| kept (same rule, chance picks) | .3806 | .6082 | 37100 |
+| **found** | **.3528** | **.5714** | 40300 |
+| found over old | +.064 [.046, .082] | **+.072 [.055, .089]** | |
+| found over kept | +.028 [.020, .035] | **+.037 [.024, .050]** | |
+
+The unit is the problem, there is one memory of each kind (one lineage), and the found graphs cost a quarter more to train; the loop decides with a purse that pays for that (`are2`: 230000 for everything, 64 new and 64 known problems nobody used, main comparison on the new ones, against *kept* and *old*, evolution in rounds of 24 for all). Making it cost 1024 problems of recorded research and 704 x 96 rating trainings; both are in the record and will be set against the savings.

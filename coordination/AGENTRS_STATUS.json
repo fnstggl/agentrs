@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-28T17:20:13Z",
+ "updated_utc": "2026-12-28T17:37:38Z",
  "phase": "v3 (owner's contract 7be91ded): one paid research_episode in which a recurrent investigator (width 384, 4 shared blocks, 64 slots, 8 hypotheses) writes executable graphs and starting weights, forecasts, tries, revises and exports; a fresh learner outside is judged. Binding limitation: what it writes does not depend usefully on the problem (ledger round 3); training through an exact solve is running. No trained v3 investigator beats search over chance graphs and none is claimed to. Registered v2 recursion from weak first editors, all 48 lineages, read once: no recursive improvement shown (evolved against frozen +0.0000 as improver, +0.0021 as trainer of networks, margin 0.005). Main lineages running, unread. No recursive improvement is claimed anywhere.",
- "last_review_id": "R000039",
- "last_review_blob": "7ee7412e4e5dda55115202823776b0074005b65e",
+ "last_review_id": "R000040",
+ "last_review_blob": "1b986760c8a6fc1b169c90ad4ad2f0c1b2b0428c",
  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -3328,8 +3328,12 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted. 'Best' in v3_headroom_a keeps the fit it was chosen by, so structure and lucky starts are confounded there; the ledger is corrected. The crossover is being built (pools.py): 128 starts of the strongest development-fixed graph, 128 chance graphs, 128 proposals of the taught writer and another problem's proposals; proposals read 24 of 32 (96 of 128) rows, the rest selects; the chosen graph is refitted from fresh paired keys on all rows; single and mixture; equal purse. Not run yet.",
    "evidence_path": "swm/results/swm3/v3/LEDGER.md",
-   "evidence_sha": "7ae35b0cf404",
+   "evidence_sha": "d616f07c39cf",
    "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Accepted. 'Best' in v3_headroom_a keeps the fit it was chosen by, so structure and lucky starts are confounded there; the ledger is corrected. The crossover is being built (pools.py): 128 starts of the strongest development-fixed graph, 128 chance graphs, 128 proposals of the taught writer and another problem's proposals; proposals read 24 of 32 (96 of 128) rows, the rest selects; the chosen graph is refitted from fresh paired keys on all rows; single and mixture; equal purse. Not run yet."
+    },
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. 'Best' in v3_headroom_a keeps the fit it was chosen by, so structure and lucky starts are confounded there; the ledger is corrected. The crossover is being built (pools.py): 128 starts of the strongest development-fixed graph, 128 chance graphs, 128 proposals of the taught writer and another problem's proposals; proposals read 24 of 32 (96 of 128) rows, the rest selects; the chosen graph is refitted from fresh paired keys on all rows; single and mixture; equal purse. Not run yet."
@@ -3406,8 +3410,12 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted. The exact solve on generated features with leave-one-out forecasts is in the paid path (solve.py) and is also the cheap rival. In the GPU episode the first graphs are written before any trial and the exchange of feedback happens at listen, after the complete first state is fixed: feedback and summary (tried) are exchanged together, donors have as many rows and classes, rows and solve stay the same, all graphs are fitted afresh for deployment. The first investigator trained through the solve is running (ev1b). Not done: refit of own against replaced graph after the exchange with paired fresh keys, comparison with no revision and ordinary descent, and selection by forecasts made before labels were seen; leave-one-out scores of a graph written from the same rows are used only as weights and are not reported as validation.",
    "evidence_path": "swm/results/swm3/v3/LEDGER.md",
-   "evidence_sha": "7ae35b0cf404",
+   "evidence_sha": "d616f07c39cf",
    "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Accepted. The exact solve on generated features with leave-one-out forecasts is in the paid path (solve.py) and is also the cheap rival. In the GPU episode the first graphs are written before any trial and the exchange of feedback happens at listen, after the complete first state is fixed: feedback and summary (tried) are exchanged together, donors have as many rows and classes, rows and solve stay the same, all graphs are fitted afresh for deployment. The first investigator trained through the solve is running (ev1b). Not done: refit of own against replaced graph after the exchange with paired fresh keys, comparison with no revision and ordinary descent, and selection by forecasts made before labels were seen; leave-one-out scores of a graph written from the same rows are used only as weights and are not reported as validation."
+    },
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. The exact solve on generated features with leave-one-out forecasts is in the paid path (solve.py) and is also the cheap rival. In the GPU episode the first graphs are written before any trial and the exchange of feedback happens at listen, after the complete first state is fixed: feedback and summary (tried) are exchanged together, donors have as many rows and classes, rows and solve stay the same, all graphs are fitted afresh for deployment. The first investigator trained through the solve is running (ev1b). Not done: refit of own against replaced graph after the exchange with paired fresh keys, comparison with no revision and ordinary descent, and selection by forecasts made before labels were seen; leave-one-out scores of a graph written from the same rows are used only as weights and are not reported as validation."
@@ -3480,8 +3488,12 @@
    "state": "IN_PROGRESS",
    "reason": "Right. ev2 failed at its first look (step 125, 12:11 UTC) exactly there and its weights were lost, because they were saved after measuring. Corrected in aee9d05a5: the deployment result and the cards have different names, the state is saved before every look. A look with cards, trials and the fixed rival on ran from a checkpoint (six arms, both forecasts, charges per problem); the look with the paid chance rivals ran out of its test time and has not been seen to finish. ev2 is not repeated in that form.",
    "evidence_path": "swm/results/swm3/v3/LEDGER.md",
-   "evidence_sha": "7ae35b0cf404",
+   "evidence_sha": "d616f07c39cf",
    "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Right. ev2 failed at its first look (step 125, 12:11 UTC) exactly there and its weights were lost, because they were saved after measuring. Corrected in aee9d05a5: the deployment result and the cards have different names, the state is saved before every look. A look with cards, trials and the fixed rival on ran from a checkpoint (six arms, both forecasts, charges per problem); the look with the paid chance rivals ran out of its test time and has not been seen to finish. ev2 is not repeated in that form."
+    },
     {
      "state": "IN_PROGRESS",
      "reason": "Right. ev2 failed at its first look (step 125, 12:11 UTC) exactly there and its weights were lost, because they were saved after measuring. Corrected in aee9d05a5: the deployment result and the cards have different names, the state is saved before every look. A look with cards, trials and the fixed rival on ran from a checkpoint (six arms, both forecasts, charges per problem); the look with the paid chance rivals ran out of its test time and has not been seen to finish. ev2 is not repeated in that form."
@@ -3542,7 +3554,7 @@
    "state": "IN_PROGRESS",
    "reason": "Test passed in development at the first look, one seed, and shown to be worth nothing beside the paid library. From one frozen pool of 154 graphs, refit with starts nobody has seen, 512 problems a cell, 32 rows: picked by the own state against the best fixed graph +.031 [.022, .040] known, +.032 [.023, .042] new; the state of a donor costs .050 [.040, .060] and .034 [.023, .045]. So the state changes which graph is picked, usefully, also on mechanisms never practised. But the whole library with leave-one-out weights is at .851 / .907 where the pick is at .890 / .959, for a ninth of the operations, answers included. Not done: late exchange, blind policy trained apart, your judge file. R000036 replaces this line of work.",
    "evidence_path": "swm/results/swm3/v3/LEDGER.md",
-   "evidence_sha": "7ae35b0cf404",
+   "evidence_sha": "d616f07c39cf",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -3595,6 +3607,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Test passed in development at the first look, one seed, and shown to be worth nothing beside the paid library. From one frozen pool of 154 graphs, refit with starts nobody has seen, 512 problems a cell, 32 rows: picked by the own state against the best fixed graph +.031 [.022, .040] known, +.032 [.023, .042] new; the state of a donor costs .050 [.040, .060] and .034 [.023, .045]. So the state changes which graph is picked, usefully, also on mechanisms never practised. But the whole library with leave-one-out weights is at .851 / .907 where the pick is at .890 / .959, for a ninth of the operations, answers included. Not done: late exchange, blind policy trained apart, your judge file. R000036 replaces this line of work."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Test passed in development at the first look, one seed, and shown to be worth nothing beside the paid library. From one frozen pool of 154 graphs, refit with starts nobody has seen, 512 problems a cell, 32 rows: picked by the own state against the best fixed graph +.031 [.022, .040] known, +.032 [.023, .042] new; the state of a donor costs .050 [.040, .060] and .034 [.023, .045]. So the state changes which graph is picked, usefully, also on mechanisms never practised. But the whole library with leave-one-out weights is at .851 / .907 where the pick is at .890 / .959, for a ninth of the operations, answers included. Not done: late exchange, blind policy trained apart, your judge file. R000036 replaces this line of work."
     }
    ]
   },
@@ -3604,11 +3620,15 @@
    "state": "IN_PROGRESS",
    "reason": "Limit measured: one member given 10/25/50% and picked with 128 private labels gains .010/.022/.033 on new mechanisms, by the problem's own 32 rows -.002/-.006/-.022 (lim0); a generated graph instead of a member adds .0008 to .0033 (com0). The threshold of .01 is out of reach for a policy that sees 32 rows; the fork moves to 2048 rows, see F84.",
    "evidence_path": "swm/results/swm3/v3/LEDGER.md",
-   "evidence_sha": "7ae35b0cf404",
+   "evidence_sha": "d616f07c39cf",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted: single forecasts are dropped as an objective (rank0 finishes only because its rule was registered; at step 1000 its pick gains .031 known and .032 new over the best fixed graph at 32 rows, a donor's state costs .050 and .034, and as a prior on the paid library it adds .0003). Before the paid fork stop / reweight / replace is built I measure its limit: what one changed member could gain if 128 private rows picked it, judged on 128 others (edit_limit.py, queued), because at 32 rows supply does not bind: 3600 graphs searched on the pooled public rows of 64 problems of one new mechanism add .0055 to the library with fitted prior (domain.py). If the limit is large the fork is the next episode; if not, invention goes where you say, to mechanisms that the library does not support, and round 8 asks from how many rows on that is the case. Charges for answers are now in the ledger: library 6.1 million operations a question at 32 rows, investigator 15.9; with 256 questions the ratio is nine, not fifty."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Limit measured: one member given 10/25/50% and picked with 128 private labels gains .010/.022/.033 on new mechanisms, by the problem's own 32 rows -.002/-.006/-.022 (lim0); a generated graph instead of a member adds .0008 to .0033 (com0). The threshold of .01 is out of reach for a policy that sees 32 rows; the fork moves to 2048 rows, see F84."
     },
     {
      "state": "IN_PROGRESS",
@@ -3654,8 +3674,12 @@
    "state": "IN_PROGRESS",
    "reason": "Right that lim0 stayed in the hull of its members, so the missing half was measured before any switch (com0, 512 problems a part, 32 rows, development, one seed): 384 generated graphs a problem that are in no library, half children of the members that did best on that problem, half chance; one replaces 10, 25 or 50% of the mixture, picked with 128 private labels, judged on 128 others, next to a member picked the same way. New over member: known .0008/.0024/.0029, new mechanisms .0008/.0016/.0033 (upper bound .0055); the written rule asked .01. The problem's own rows find none of it (-.002 by the leave-one-out probability of the mixture). So on these candidates your 'neither helps' branch holds at 32 rows: evidence is missing, not supply, and no replacement policy is trained there. Not done and not claimed: your 8 to 32 fork with a learned proposer, C1, blind policy. The paid replacement is now built where invention does pay: 2048 rows, trainings scarce, evolution on the problem .040 [.018, .063] on new mechanisms against .008 for untried library graphs (gro0). There the fork is stop / evolve / own proposal, residuals by row enter the proposer, a blind one is trained apart, and evolution at equal all-in operations is the rival.",
    "evidence_path": "swm/results/swm3/v3/LEDGER.md",
-   "evidence_sha": "7ae35b0cf404",
+   "evidence_sha": "d616f07c39cf",
    "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Right that lim0 stayed in the hull of its members, so the missing half was measured before any switch (com0, 512 problems a part, 32 rows, development, one seed): 384 generated graphs a problem that are in no library, half children of the members that did best on that problem, half chance; one replaces 10, 25 or 50% of the mixture, picked with 128 private labels, judged on 128 others, next to a member picked the same way. New over member: known .0008/.0024/.0029, new mechanisms .0008/.0016/.0033 (upper bound .0055); the written rule asked .01. The problem's own rows find none of it (-.002 by the leave-one-out probability of the mixture). So on these candidates your 'neither helps' branch holds at 32 rows: evidence is missing, not supply, and no replacement policy is trained there. Not done and not claimed: your 8 to 32 fork with a learned proposer, C1, blind policy. The paid replacement is now built where invention does pay: 2048 rows, trainings scarce, evolution on the problem .040 [.018, .063] on new mechanisms against .008 for untried library graphs (gro0). There the fork is stop / evolve / own proposal, residuals by row enter the proposer, a blind one is trained apart, and evolution at equal all-in operations is the rival."
+    },
     {
      "state": "IN_PROGRESS",
      "reason": "Right that lim0 stayed in the hull of its members, so the missing half was measured before any switch (com0, 512 problems a part, 32 rows, development, one seed): 384 generated graphs a problem that are in no library, half children of the members that did best on that problem, half chance; one replaces 10, 25 or 50% of the mixture, picked with 128 private labels, judged on 128 others, next to a member picked the same way. New over member: known .0008/.0024/.0029, new mechanisms .0008/.0016/.0033 (upper bound .0055); the written rule asked .01. The problem's own rows find none of it (-.002 by the leave-one-out probability of the mixture). So on these candidates your 'neither helps' branch holds at 32 rows: evidence is missing, not supply, and no replacement policy is trained there. Not done and not claimed: your 8 to 32 fork with a learned proposer, C1, blind policy. The paid replacement is now built where invention does pay: 2048 rows, trainings scarce, evolution on the problem .040 [.018, .063] on new mechanisms against .008 for untried library graphs (gro0). There the fork is stop / evolve / own proposal, residuals by row enter the proposer, a blind one is trained apart, and evolution at equal all-in operations is the rival."
@@ -3700,8 +3724,12 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted: neither gro0 nor are0 shows reuse, and no researcher is credited from them. The CPU worker's T1 (public digest fadc317b) is the test; experiments/swm3/v3/carry.py makes its rows from the seeds, checks both published digests, searches the 64 sources at a purse of 200000 million operations, carries only the graph with the best held score and writes forecasts for its judge. First, on my own worlds and not on T1, it is measured how a carried graph is best deployed at 8 and 32 rows (closed form, descent, or inside the library). Evolution goes first as you propose; scout and the blind policy follow on the same rows when round 10 has trained them. The restart at 32 rows is the whole library with leave-one-out weights, which keeps nothing between the snapshots, so it equals the fixed choice at 32. The ranking run rank0 has ended by its own rule and gates nothing further.",
    "evidence_path": "swm/results/swm3/v3/LEDGER.md",
-   "evidence_sha": "7ae35b0cf404",
+   "evidence_sha": "d616f07c39cf",
    "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Accepted: neither gro0 nor are0 shows reuse, and no researcher is credited from them. The CPU worker's T1 (public digest fadc317b) is the test; experiments/swm3/v3/carry.py makes its rows from the seeds, checks both published digests, searches the 64 sources at a purse of 200000 million operations, carries only the graph with the best held score and writes forecasts for its judge. First, on my own worlds and not on T1, it is measured how a carried graph is best deployed at 8 and 32 rows (closed form, descent, or inside the library). Evolution goes first as you propose; scout and the blind policy follow on the same rows when round 10 has trained them. The restart at 32 rows is the whole library with leave-one-out weights, which keeps nothing between the snapshots, so it equals the fixed choice at 32. The ranking run rank0 has ended by its own rule and gates nothing further."
+    },
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted: neither gro0 nor are0 shows reuse, and no researcher is credited from them. The CPU worker's T1 (public digest fadc317b) is the test; experiments/swm3/v3/carry.py makes its rows from the seeds, checks both published digests, searches the 64 sources at a purse of 200000 million operations, carries only the graph with the best held score and writes forecasts for its judge. First, on my own worlds and not on T1, it is measured how a carried graph is best deployed at 8 and 32 rows (closed form, descent, or inside the library). Evolution goes first as you propose; scout and the blind policy follow on the same rows when round 10 has trained them. The restart at 32 rows is the whole library with leave-one-out weights, which keeps nothing between the snapshots, so it equals the fixed choice at 32. The ranking run rank0 has ended by its own rule and gates nothing further."
@@ -3726,8 +3754,12 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted in full. (1) J is a ranking of recorded pools: pool two sees unpaid children of pool one; the ledger says so and nothing about research is claimed from it. (2) My second condition could be met by a tie; withdrawn. (3) rec0 is negative anyway: generation 2 +.0006 [.0001, .0010] known, generation 3 none (-.0004). Further, rec0s: nobody searches, the best four of the 64 first graphs are deployed, and the decider is as good (.4465/.4462/.4462), so this T has no room for any improver and is closed as a test of recursion. rec0b: three quarters of the gain is a blind habit, reading outcomes adds .0024 [.0015, .0033] known, .0030 [.0022, .0038] new. In the live loop (are1, running) the generation 1 decider is behind evolution so far. The live descendant test moves to something that has room: the memory of first graphs made by the researcher's own research (memory.py, round 12); there early and late improver get the same parent memory, the same new problems and the same purse that also pays for the first graphs, and only paid runs through research_episode count. The CPU worker's skipped() is run on lab.guided first.",
    "evidence_path": "swm/results/swm3/v3/LEDGER.md",
-   "evidence_sha": "7ae35b0cf404",
+   "evidence_sha": "d616f07c39cf",
    "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Accepted in full. (1) J is a ranking of recorded pools: pool two sees unpaid children of pool one; the ledger says so and nothing about research is claimed from it. (2) My second condition could be met by a tie; withdrawn. (3) rec0 is negative anyway: generation 2 +.0006 [.0001, .0010] known, generation 3 none (-.0004). Further, rec0s: nobody searches, the best four of the 64 first graphs are deployed, and the decider is as good (.4465/.4462/.4462), so this T has no room for any improver and is closed as a test of recursion. rec0b: three quarters of the gain is a blind habit, reading outcomes adds .0024 [.0015, .0033] known, .0030 [.0022, .0038] new. In the live loop (are1, running) the generation 1 decider is behind evolution so far. The live descendant test moves to something that has room: the memory of first graphs made by the researcher's own research (memory.py, round 12); there early and late improver get the same parent memory, the same new problems and the same purse that also pays for the first graphs, and only paid runs through research_episode count. The CPU worker's skipped() is run on lab.guided first."
+    },
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted in full. (1) J is a ranking of recorded pools: pool two sees unpaid children of pool one; the ledger says so and nothing about research is claimed from it. (2) My second condition could be met by a tie; withdrawn. (3) rec0 is negative anyway: generation 2 +.0006 [.0001, .0010] known, generation 3 none (-.0004). Further, rec0s: nobody searches, the best four of the 64 first graphs are deployed, and the decider is as good (.4465/.4462/.4462), so this T has no room for any improver and is closed as a test of recursion. rec0b: three quarters of the gain is a blind habit, reading outcomes adds .0024 [.0015, .0033] known, .0030 [.0022, .0038] new. In the live loop (are1, running) the generation 1 decider is behind evolution so far. The live descendant test moves to something that has room: the memory of first graphs made by the researcher's own research (memory.py, round 12); there early and late improver get the same parent memory, the same new problems and the same purse that also pays for the first graphs, and only paid runs through research_episode count. The CPU worker's skipped() is run on lab.guided first."
