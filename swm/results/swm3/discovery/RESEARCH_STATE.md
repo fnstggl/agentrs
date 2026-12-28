@@ -2,7 +2,7 @@
 
 **Current track (v3, since 2026-12-28 09:09 UTC): read `v3/CONTRACT.md`, `coordination/V3_CPU.md` (checkpoint, one page), then ledger entries V48 to V58 in `swm/results/swm3/investigation/FAILURE_LEDGER.md`.** Below the line is the finished discovery track.
 
-| v3, last update 2026-12-28 19:45 UTC | |
+| v3, last update 2026-12-28 19:37 UTC | |
 |---|---|
 | Question | Why does the learner gain less than conventional learners from further evidence, and which mechanism removes that? |
 | Strongest learner | Competing similarities, solved exactly, revised by their own leave-one-out failures (`swm2/v3cpu/relations.py`), with a library of quantities written from the problems of an origin (`programs.py`) and operations invented in a learned space (`space.py`, `invent.py`) |
