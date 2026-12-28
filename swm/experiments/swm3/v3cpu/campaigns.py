@@ -7,6 +7,7 @@ import numpy as np
 from swm2.investigation import meta as M
 from swm2.v3cpu import host as H
 from swm2.v3cpu import panel as PA
+from swm2.v3cpu import views as VI
 from swm2.v3cpu import work as WO
 
 WRITERS = (1, 2, 3, 4)
@@ -52,6 +53,38 @@ class Fork:
         return [dict(r, run=plan["run"]) for r in rows]
 
 
+class Axes:
+    """Review R000032/F78: is the lead of forests at 32 rows owed to the axes of the inputs? The same forks in original, permuted and rotated coordinates."""
+    KINDS = ("tables", "mech", "newmech")
+
+    @classmethod
+    def plan(cls, name):
+        salt, B = {"axes-dev": (2003, 64)}[name]
+        units, jobs = {}, []
+        for k in cls.KINDS:
+            h = H.Host(k, B, salt)
+            units[k] = [{"family": h.source[i], "task": f"{k} {i}", "seed": s, "query": h.query[i]} for i in range(B) for s in WRITERS if not h.repeats[i]]
+            jobs += [f"{k}.{s}" for s in WRITERS] + [f"{k}.conventional"]
+        return {"run": name, "mode": "acquisition", "units": units, "jobs": jobs, "budget": PA.CAP, "cost_unit": "microseconds of one core from a frozen price list (WORK.json)", "margin": 0.01, "salt": salt, "B": B, "views": list(VI.VIEWS),
+                "writers": [f"main.flat.{s}" for s in WRITERS], "transform": "coordinates of rows 1 to 8, then a rotation or permutation of the inputs with at least 6 different values among them; the same for every learner",
+                "question": "Does the lead of the forest over the writer at 32 rows live in the axes of the inputs?",
+                "screen": "If rotation takes at least 0.01 from the lead of the forest over the writer (fresh start, 32 rows) with an interval over sources and writers above zero and permutation does not, coordinate-sensitive structure comes "
+                          "first. A weaker forest alone earns no gain. Else, if a fresh start beats the carried state by 0.01 with a positive lower end, stale beliefs and moments are separated. If neither: room of the best child first.",
+                "predictions": {"missing axis structure": "the forest loses, writer and network do not; the lead of the forest over the writer shrinks by 0.01 or more", "poor updating": "the lead of the forest stays under rotation"}}
+
+    @staticmethod
+    def job(plan, job):
+        kind, who = job.split(".")
+        h, work, rows = H.Host(kind, plan["B"], plan["salt"]), WO.Table(), []
+        m = None if who == "conventional" else M.load(f"main.flat.{who}")
+        for v in plan["views"]:
+            w = VI.View(h, v)
+            for i in range(h.B):
+                if not h.repeats[i]:
+                    rows += PA.axes_ordinary(w, i, work) if m is None else PA.axes(w, i, m, work, int(who))
+        return [dict(r, run=plan["run"]) for r in rows]
+
+
 class Wiring:
     """Two made-up units, to show that launcher and reader stop when the contract does not hold. Evidence of nothing."""
 
@@ -66,7 +99,7 @@ class Wiring:
                 for a, l in L.items()]
 
 
-CAMPAIGNS = {"fork": Fork, "wiring": Wiring}
+CAMPAIGNS = {"fork": Fork, "axes": Axes, "wiring": Wiring}
 
 
 def calibrate(f):

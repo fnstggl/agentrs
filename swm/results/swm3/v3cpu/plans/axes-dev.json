@@ -1,0 +1,4665 @@
+{
+ "B": 64,
+ "budget": 5000000,
+ "campaign": "axes",
+ "code": "a0cc21bdc0ff3db5",
+ "contract": "7be91ded8faa070829967f34deea04cdd273cc73",
+ "cost_unit": "microseconds of one core from a frozen price list (WORK.json)",
+ "jobs": [
+  "tables.1",
+  "tables.2",
+  "tables.3",
+  "tables.4",
+  "tables.conventional",
+  "mech.1",
+  "mech.2",
+  "mech.3",
+  "mech.4",
+  "mech.conventional",
+  "newmech.1",
+  "newmech.2",
+  "newmech.3",
+  "newmech.4",
+  "newmech.conventional"
+ ],
+ "margin": 0.01,
+ "mode": "acquisition",
+ "name": "axes-dev",
+ "predictions": {
+  "missing axis structure": "the forest loses, writer and network do not; the lead of the forest over the writer shrinks by 0.01 or more",
+  "poor updating": "the lead of the forest stays under rotation"
+ },
+ "question": "Does the lead of the forest over the writer at 32 rows live in the axes of the inputs?",
+ "run": "axes-dev",
+ "salt": 2003,
+ "screen": "If rotation takes at least 0.01 from the lead of the forest over the writer (fresh start, 32 rows) with an interval over sources and writers above zero and permutation does not, coordinate-sensitive structure comes first. A weaker forest alone earns no gain. Else, if a fresh start beats the carried state by 0.01 with a positive lower end, stale beliefs and moments are separated. If neither: room of the best child first.",
+ "transform": "coordinates of rows 1 to 8, then a rotation or permutation of the inputs with at least 6 different values among them; the same for every learner",
+ "units": {
+  "mech": [
+   {
+    "family": "additive",
+    "query": "c3259cf2ec20b663",
+    "seed": 1,
+    "task": "mech 0"
+   },
+   {
+    "family": "additive",
+    "query": "c3259cf2ec20b663",
+    "seed": 2,
+    "task": "mech 0"
+   },
+   {
+    "family": "additive",
+    "query": "c3259cf2ec20b663",
+    "seed": 3,
+    "task": "mech 0"
+   },
+   {
+    "family": "additive",
+    "query": "c3259cf2ec20b663",
+    "seed": 4,
+    "task": "mech 0"
+   },
+   {
+    "family": "linear",
+    "query": "beb2b5f30df3385a",
+    "seed": 1,
+    "task": "mech 1"
+   },
+   {
+    "family": "linear",
+    "query": "beb2b5f30df3385a",
+    "seed": 2,
+    "task": "mech 1"
+   },
+   {
+    "family": "linear",
+    "query": "beb2b5f30df3385a",
+    "seed": 3,
+    "task": "mech 1"
+   },
+   {
+    "family": "linear",
+    "query": "beb2b5f30df3385a",
+    "seed": 4,
+    "task": "mech 1"
+   },
+   {
+    "family": "periodic",
+    "query": "88f66045b059530a",
+    "seed": 1,
+    "task": "mech 2"
+   },
+   {
+    "family": "periodic",
+    "query": "88f66045b059530a",
+    "seed": 2,
+    "task": "mech 2"
+   },
+   {
+    "family": "periodic",
+    "query": "88f66045b059530a",
+    "seed": 3,
+    "task": "mech 2"
+   },
+   {
+    "family": "periodic",
+    "query": "88f66045b059530a",
+    "seed": 4,
+    "task": "mech 2"
+   },
+   {
+    "family": "radial",
+    "query": "6699beef1bd7610a",
+    "seed": 1,
+    "task": "mech 3"
+   },
+   {
+    "family": "radial",
+    "query": "6699beef1bd7610a",
+    "seed": 2,
+    "task": "mech 3"
+   },
+   {
+    "family": "radial",
+    "query": "6699beef1bd7610a",
+    "seed": 3,
+    "task": "mech 3"
+   },
+   {
+    "family": "radial",
+    "query": "6699beef1bd7610a",
+    "seed": 4,
+    "task": "mech 3"
+   },
+   {
+    "family": "linear",
+    "query": "649d1b590a2cf534",
+    "seed": 1,
+    "task": "mech 4"
+   },
+   {
+    "family": "linear",
+    "query": "649d1b590a2cf534",
+    "seed": 2,
+    "task": "mech 4"
+   },
+   {
+    "family": "linear",
+    "query": "649d1b590a2cf534",
+    "seed": 3,
+    "task": "mech 4"
+   },
+   {
+    "family": "linear",
+    "query": "649d1b590a2cf534",
+    "seed": 4,
+    "task": "mech 4"
+   },
+   {
+    "family": "additive",
+    "query": "9636e3d957cd13f7",
+    "seed": 1,
+    "task": "mech 5"
+   },
+   {
+    "family": "additive",
+    "query": "9636e3d957cd13f7",
+    "seed": 2,
+    "task": "mech 5"
+   },
+   {
+    "family": "additive",
+    "query": "9636e3d957cd13f7",
+    "seed": 3,
+    "task": "mech 5"
+   },
+   {
+    "family": "additive",
+    "query": "9636e3d957cd13f7",
+    "seed": 4,
+    "task": "mech 5"
+   },
+   {
+    "family": "periodic",
+    "query": "e019b5f211e38ebe",
+    "seed": 1,
+    "task": "mech 6"
+   },
+   {
+    "family": "periodic",
+    "query": "e019b5f211e38ebe",
+    "seed": 2,
+    "task": "mech 6"
+   },
+   {
+    "family": "periodic",
+    "query": "e019b5f211e38ebe",
+    "seed": 3,
+    "task": "mech 6"
+   },
+   {
+    "family": "periodic",
+    "query": "e019b5f211e38ebe",
+    "seed": 4,
+    "task": "mech 6"
+   },
+   {
+    "family": "tree",
+    "query": "36564d7da56ab7b5",
+    "seed": 1,
+    "task": "mech 7"
+   },
+   {
+    "family": "tree",
+    "query": "36564d7da56ab7b5",
+    "seed": 2,
+    "task": "mech 7"
+   },
+   {
+    "family": "tree",
+    "query": "36564d7da56ab7b5",
+    "seed": 3,
+    "task": "mech 7"
+   },
+   {
+    "family": "tree",
+    "query": "36564d7da56ab7b5",
+    "seed": 4,
+    "task": "mech 7"
+   },
+   {
+    "family": "periodic",
+    "query": "d70d1d39a7ea7b79",
+    "seed": 1,
+    "task": "mech 8"
+   },
+   {
+    "family": "periodic",
+    "query": "d70d1d39a7ea7b79",
+    "seed": 2,
+    "task": "mech 8"
+   },
+   {
+    "family": "periodic",
+    "query": "d70d1d39a7ea7b79",
+    "seed": 3,
+    "task": "mech 8"
+   },
+   {
+    "family": "periodic",
+    "query": "d70d1d39a7ea7b79",
+    "seed": 4,
+    "task": "mech 8"
+   },
+   {
+    "family": "linear",
+    "query": "1cebfdf9e593d09c",
+    "seed": 1,
+    "task": "mech 9"
+   },
+   {
+    "family": "linear",
+    "query": "1cebfdf9e593d09c",
+    "seed": 2,
+    "task": "mech 9"
+   },
+   {
+    "family": "linear",
+    "query": "1cebfdf9e593d09c",
+    "seed": 3,
+    "task": "mech 9"
+   },
+   {
+    "family": "linear",
+    "query": "1cebfdf9e593d09c",
+    "seed": 4,
+    "task": "mech 9"
+   },
+   {
+    "family": "linear",
+    "query": "fd56394ea91ded4b",
+    "seed": 1,
+    "task": "mech 10"
+   },
+   {
+    "family": "linear",
+    "query": "fd56394ea91ded4b",
+    "seed": 2,
+    "task": "mech 10"
+   },
+   {
+    "family": "linear",
+    "query": "fd56394ea91ded4b",
+    "seed": 3,
+    "task": "mech 10"
+   },
+   {
+    "family": "linear",
+    "query": "fd56394ea91ded4b",
+    "seed": 4,
+    "task": "mech 10"
+   },
+   {
+    "family": "radial",
+    "query": "c2208704eeafa78f",
+    "seed": 1,
+    "task": "mech 11"
+   },
+   {
+    "family": "radial",
+    "query": "c2208704eeafa78f",
+    "seed": 2,
+    "task": "mech 11"
+   },
+   {
+    "family": "radial",
+    "query": "c2208704eeafa78f",
+    "seed": 3,
+    "task": "mech 11"
+   },
+   {
+    "family": "radial",
+    "query": "c2208704eeafa78f",
+    "seed": 4,
+    "task": "mech 11"
+   },
+   {
+    "family": "pair",
+    "query": "a0336f48c158912b",
+    "seed": 1,
+    "task": "mech 12"
+   },
+   {
+    "family": "pair",
+    "query": "a0336f48c158912b",
+    "seed": 2,
+    "task": "mech 12"
+   },
+   {
+    "family": "pair",
+    "query": "a0336f48c158912b",
+    "seed": 3,
+    "task": "mech 12"
+   },
+   {
+    "family": "pair",
+    "query": "a0336f48c158912b",
+    "seed": 4,
+    "task": "mech 12"
+   },
+   {
+    "family": "radial",
+    "query": "c4f1815686b75a2a",
+    "seed": 1,
+    "task": "mech 13"
+   },
+   {
+    "family": "radial",
+    "query": "c4f1815686b75a2a",
+    "seed": 2,
+    "task": "mech 13"
+   },
+   {
+    "family": "radial",
+    "query": "c4f1815686b75a2a",
+    "seed": 3,
+    "task": "mech 13"
+   },
+   {
+    "family": "radial",
+    "query": "c4f1815686b75a2a",
+    "seed": 4,
+    "task": "mech 13"
+   },
+   {
+    "family": "additive",
+    "query": "66bb3d1a5db73ebb",
+    "seed": 1,
+    "task": "mech 14"
+   },
+   {
+    "family": "additive",
+    "query": "66bb3d1a5db73ebb",
+    "seed": 2,
+    "task": "mech 14"
+   },
+   {
+    "family": "additive",
+    "query": "66bb3d1a5db73ebb",
+    "seed": 3,
+    "task": "mech 14"
+   },
+   {
+    "family": "additive",
+    "query": "66bb3d1a5db73ebb",
+    "seed": 4,
+    "task": "mech 14"
+   },
+   {
+    "family": "mlp",
+    "query": "9fa48d7dab55fdf9",
+    "seed": 1,
+    "task": "mech 15"
+   },
+   {
+    "family": "mlp",
+    "query": "9fa48d7dab55fdf9",
+    "seed": 2,
+    "task": "mech 15"
+   },
+   {
+    "family": "mlp",
+    "query": "9fa48d7dab55fdf9",
+    "seed": 3,
+    "task": "mech 15"
+   },
+   {
+    "family": "mlp",
+    "query": "9fa48d7dab55fdf9",
+    "seed": 4,
+    "task": "mech 15"
+   },
+   {
+    "family": "pair",
+    "query": "877a1bb4abde8aeb",
+    "seed": 1,
+    "task": "mech 16"
+   },
+   {
+    "family": "pair",
+    "query": "877a1bb4abde8aeb",
+    "seed": 2,
+    "task": "mech 16"
+   },
+   {
+    "family": "pair",
+    "query": "877a1bb4abde8aeb",
+    "seed": 3,
+    "task": "mech 16"
+   },
+   {
+    "family": "pair",
+    "query": "877a1bb4abde8aeb",
+    "seed": 4,
+    "task": "mech 16"
+   },
+   {
+    "family": "tree",
+    "query": "189908d3ce0dcdae",
+    "seed": 1,
+    "task": "mech 17"
+   },
+   {
+    "family": "tree",
+    "query": "189908d3ce0dcdae",
+    "seed": 2,
+    "task": "mech 17"
+   },
+   {
+    "family": "tree",
+    "query": "189908d3ce0dcdae",
+    "seed": 3,
+    "task": "mech 17"
+   },
+   {
+    "family": "tree",
+    "query": "189908d3ce0dcdae",
+    "seed": 4,
+    "task": "mech 17"
+   },
+   {
+    "family": "mlp",
+    "query": "f5d80a9fb2920595",
+    "seed": 1,
+    "task": "mech 18"
+   },
+   {
+    "family": "mlp",
+    "query": "f5d80a9fb2920595",
+    "seed": 2,
+    "task": "mech 18"
+   },
+   {
+    "family": "mlp",
+    "query": "f5d80a9fb2920595",
+    "seed": 3,
+    "task": "mech 18"
+   },
+   {
+    "family": "mlp",
+    "query": "f5d80a9fb2920595",
+    "seed": 4,
+    "task": "mech 18"
+   },
+   {
+    "family": "pair",
+    "query": "65b4cdd482f1093d",
+    "seed": 1,
+    "task": "mech 19"
+   },
+   {
+    "family": "pair",
+    "query": "65b4cdd482f1093d",
+    "seed": 2,
+    "task": "mech 19"
+   },
+   {
+    "family": "pair",
+    "query": "65b4cdd482f1093d",
+    "seed": 3,
+    "task": "mech 19"
+   },
+   {
+    "family": "pair",
+    "query": "65b4cdd482f1093d",
+    "seed": 4,
+    "task": "mech 19"
+   },
+   {
+    "family": "mlp",
+    "query": "160eebae28478928",
+    "seed": 1,
+    "task": "mech 20"
+   },
+   {
+    "family": "mlp",
+    "query": "160eebae28478928",
+    "seed": 2,
+    "task": "mech 20"
+   },
+   {
+    "family": "mlp",
+    "query": "160eebae28478928",
+    "seed": 3,
+    "task": "mech 20"
+   },
+   {
+    "family": "mlp",
+    "query": "160eebae28478928",
+    "seed": 4,
+    "task": "mech 20"
+   },
+   {
+    "family": "radial",
+    "query": "c219a89df83d335a",
+    "seed": 1,
+    "task": "mech 21"
+   },
+   {
+    "family": "radial",
+    "query": "c219a89df83d335a",
+    "seed": 2,
+    "task": "mech 21"
+   },
+   {
+    "family": "radial",
+    "query": "c219a89df83d335a",
+    "seed": 3,
+    "task": "mech 21"
+   },
+   {
+    "family": "radial",
+    "query": "c219a89df83d335a",
+    "seed": 4,
+    "task": "mech 21"
+   },
+   {
+    "family": "additive",
+    "query": "0e8c60e2458126a6",
+    "seed": 1,
+    "task": "mech 22"
+   },
+   {
+    "family": "additive",
+    "query": "0e8c60e2458126a6",
+    "seed": 2,
+    "task": "mech 22"
+   },
+   {
+    "family": "additive",
+    "query": "0e8c60e2458126a6",
+    "seed": 3,
+    "task": "mech 22"
+   },
+   {
+    "family": "additive",
+    "query": "0e8c60e2458126a6",
+    "seed": 4,
+    "task": "mech 22"
+   },
+   {
+    "family": "mlp",
+    "query": "8a61659973cbdbb1",
+    "seed": 1,
+    "task": "mech 23"
+   },
+   {
+    "family": "mlp",
+    "query": "8a61659973cbdbb1",
+    "seed": 2,
+    "task": "mech 23"
+   },
+   {
+    "family": "mlp",
+    "query": "8a61659973cbdbb1",
+    "seed": 3,
+    "task": "mech 23"
+   },
+   {
+    "family": "mlp",
+    "query": "8a61659973cbdbb1",
+    "seed": 4,
+    "task": "mech 23"
+   },
+   {
+    "family": "pair",
+    "query": "6a23bbd547172ed0",
+    "seed": 1,
+    "task": "mech 24"
+   },
+   {
+    "family": "pair",
+    "query": "6a23bbd547172ed0",
+    "seed": 2,
+    "task": "mech 24"
+   },
+   {
+    "family": "pair",
+    "query": "6a23bbd547172ed0",
+    "seed": 3,
+    "task": "mech 24"
+   },
+   {
+    "family": "pair",
+    "query": "6a23bbd547172ed0",
+    "seed": 4,
+    "task": "mech 24"
+   },
+   {
+    "family": "pair",
+    "query": "3c61e7b7a31c4d44",
+    "seed": 1,
+    "task": "mech 25"
+   },
+   {
+    "family": "pair",
+    "query": "3c61e7b7a31c4d44",
+    "seed": 2,
+    "task": "mech 25"
+   },
+   {
+    "family": "pair",
+    "query": "3c61e7b7a31c4d44",
+    "seed": 3,
+    "task": "mech 25"
+   },
+   {
+    "family": "pair",
+    "query": "3c61e7b7a31c4d44",
+    "seed": 4,
+    "task": "mech 25"
+   },
+   {
+    "family": "linear",
+    "query": "8a4ec7a5b9c5a323",
+    "seed": 1,
+    "task": "mech 26"
+   },
+   {
+    "family": "linear",
+    "query": "8a4ec7a5b9c5a323",
+    "seed": 2,
+    "task": "mech 26"
+   },
+   {
+    "family": "linear",
+    "query": "8a4ec7a5b9c5a323",
+    "seed": 3,
+    "task": "mech 26"
+   },
+   {
+    "family": "linear",
+    "query": "8a4ec7a5b9c5a323",
+    "seed": 4,
+    "task": "mech 26"
+   },
+   {
+    "family": "tree",
+    "query": "4b0febb3221b2d1d",
+    "seed": 1,
+    "task": "mech 27"
+   },
+   {
+    "family": "tree",
+    "query": "4b0febb3221b2d1d",
+    "seed": 2,
+    "task": "mech 27"
+   },
+   {
+    "family": "tree",
+    "query": "4b0febb3221b2d1d",
+    "seed": 3,
+    "task": "mech 27"
+   },
+   {
+    "family": "tree",
+    "query": "4b0febb3221b2d1d",
+    "seed": 4,
+    "task": "mech 27"
+   },
+   {
+    "family": "linear",
+    "query": "cc59602e9508527d",
+    "seed": 1,
+    "task": "mech 28"
+   },
+   {
+    "family": "linear",
+    "query": "cc59602e9508527d",
+    "seed": 2,
+    "task": "mech 28"
+   },
+   {
+    "family": "linear",
+    "query": "cc59602e9508527d",
+    "seed": 3,
+    "task": "mech 28"
+   },
+   {
+    "family": "linear",
+    "query": "cc59602e9508527d",
+    "seed": 4,
+    "task": "mech 28"
+   },
+   {
+    "family": "mlp",
+    "query": "77917ad9f1310066",
+    "seed": 1,
+    "task": "mech 29"
+   },
+   {
+    "family": "mlp",
+    "query": "77917ad9f1310066",
+    "seed": 2,
+    "task": "mech 29"
+   },
+   {
+    "family": "mlp",
+    "query": "77917ad9f1310066",
+    "seed": 3,
+    "task": "mech 29"
+   },
+   {
+    "family": "mlp",
+    "query": "77917ad9f1310066",
+    "seed": 4,
+    "task": "mech 29"
+   },
+   {
+    "family": "periodic",
+    "query": "a2162c99e270e59c",
+    "seed": 1,
+    "task": "mech 30"
+   },
+   {
+    "family": "periodic",
+    "query": "a2162c99e270e59c",
+    "seed": 2,
+    "task": "mech 30"
+   },
+   {
+    "family": "periodic",
+    "query": "a2162c99e270e59c",
+    "seed": 3,
+    "task": "mech 30"
+   },
+   {
+    "family": "periodic",
+    "query": "a2162c99e270e59c",
+    "seed": 4,
+    "task": "mech 30"
+   },
+   {
+    "family": "mlp",
+    "query": "db838b294710370c",
+    "seed": 1,
+    "task": "mech 31"
+   },
+   {
+    "family": "mlp",
+    "query": "db838b294710370c",
+    "seed": 2,
+    "task": "mech 31"
+   },
+   {
+    "family": "mlp",
+    "query": "db838b294710370c",
+    "seed": 3,
+    "task": "mech 31"
+   },
+   {
+    "family": "mlp",
+    "query": "db838b294710370c",
+    "seed": 4,
+    "task": "mech 31"
+   },
+   {
+    "family": "linear",
+    "query": "4841ab5c4ff1f630",
+    "seed": 1,
+    "task": "mech 32"
+   },
+   {
+    "family": "linear",
+    "query": "4841ab5c4ff1f630",
+    "seed": 2,
+    "task": "mech 32"
+   },
+   {
+    "family": "linear",
+    "query": "4841ab5c4ff1f630",
+    "seed": 3,
+    "task": "mech 32"
+   },
+   {
+    "family": "linear",
+    "query": "4841ab5c4ff1f630",
+    "seed": 4,
+    "task": "mech 32"
+   },
+   {
+    "family": "mlp",
+    "query": "27beddee50cc6352",
+    "seed": 1,
+    "task": "mech 33"
+   },
+   {
+    "family": "mlp",
+    "query": "27beddee50cc6352",
+    "seed": 2,
+    "task": "mech 33"
+   },
+   {
+    "family": "mlp",
+    "query": "27beddee50cc6352",
+    "seed": 3,
+    "task": "mech 33"
+   },
+   {
+    "family": "mlp",
+    "query": "27beddee50cc6352",
+    "seed": 4,
+    "task": "mech 33"
+   },
+   {
+    "family": "pair",
+    "query": "b9e9635bd1cb7d80",
+    "seed": 1,
+    "task": "mech 34"
+   },
+   {
+    "family": "pair",
+    "query": "b9e9635bd1cb7d80",
+    "seed": 2,
+    "task": "mech 34"
+   },
+   {
+    "family": "pair",
+    "query": "b9e9635bd1cb7d80",
+    "seed": 3,
+    "task": "mech 34"
+   },
+   {
+    "family": "pair",
+    "query": "b9e9635bd1cb7d80",
+    "seed": 4,
+    "task": "mech 34"
+   },
+   {
+    "family": "periodic",
+    "query": "37687170c41c2cee",
+    "seed": 1,
+    "task": "mech 35"
+   },
+   {
+    "family": "periodic",
+    "query": "37687170c41c2cee",
+    "seed": 2,
+    "task": "mech 35"
+   },
+   {
+    "family": "periodic",
+    "query": "37687170c41c2cee",
+    "seed": 3,
+    "task": "mech 35"
+   },
+   {
+    "family": "periodic",
+    "query": "37687170c41c2cee",
+    "seed": 4,
+    "task": "mech 35"
+   },
+   {
+    "family": "mlp",
+    "query": "b4f0ea885520f4a7",
+    "seed": 1,
+    "task": "mech 36"
+   },
+   {
+    "family": "mlp",
+    "query": "b4f0ea885520f4a7",
+    "seed": 2,
+    "task": "mech 36"
+   },
+   {
+    "family": "mlp",
+    "query": "b4f0ea885520f4a7",
+    "seed": 3,
+    "task": "mech 36"
+   },
+   {
+    "family": "mlp",
+    "query": "b4f0ea885520f4a7",
+    "seed": 4,
+    "task": "mech 36"
+   },
+   {
+    "family": "linear",
+    "query": "398435af1ea170ca",
+    "seed": 1,
+    "task": "mech 37"
+   },
+   {
+    "family": "linear",
+    "query": "398435af1ea170ca",
+    "seed": 2,
+    "task": "mech 37"
+   },
+   {
+    "family": "linear",
+    "query": "398435af1ea170ca",
+    "seed": 3,
+    "task": "mech 37"
+   },
+   {
+    "family": "linear",
+    "query": "398435af1ea170ca",
+    "seed": 4,
+    "task": "mech 37"
+   },
+   {
+    "family": "pair",
+    "query": "52a663949a0e9789",
+    "seed": 1,
+    "task": "mech 38"
+   },
+   {
+    "family": "pair",
+    "query": "52a663949a0e9789",
+    "seed": 2,
+    "task": "mech 38"
+   },
+   {
+    "family": "pair",
+    "query": "52a663949a0e9789",
+    "seed": 3,
+    "task": "mech 38"
+   },
+   {
+    "family": "pair",
+    "query": "52a663949a0e9789",
+    "seed": 4,
+    "task": "mech 38"
+   },
+   {
+    "family": "mlp",
+    "query": "3f4c9f7c4daff5b3",
+    "seed": 1,
+    "task": "mech 39"
+   },
+   {
+    "family": "mlp",
+    "query": "3f4c9f7c4daff5b3",
+    "seed": 2,
+    "task": "mech 39"
+   },
+   {
+    "family": "mlp",
+    "query": "3f4c9f7c4daff5b3",
+    "seed": 3,
+    "task": "mech 39"
+   },
+   {
+    "family": "mlp",
+    "query": "3f4c9f7c4daff5b3",
+    "seed": 4,
+    "task": "mech 39"
+   },
+   {
+    "family": "linear",
+    "query": "341c4ffc324920c1",
+    "seed": 1,
+    "task": "mech 40"
+   },
+   {
+    "family": "linear",
+    "query": "341c4ffc324920c1",
+    "seed": 2,
+    "task": "mech 40"
+   },
+   {
+    "family": "linear",
+    "query": "341c4ffc324920c1",
+    "seed": 3,
+    "task": "mech 40"
+   },
+   {
+    "family": "linear",
+    "query": "341c4ffc324920c1",
+    "seed": 4,
+    "task": "mech 40"
+   },
+   {
+    "family": "mlp",
+    "query": "f060b680287da435",
+    "seed": 1,
+    "task": "mech 41"
+   },
+   {
+    "family": "mlp",
+    "query": "f060b680287da435",
+    "seed": 2,
+    "task": "mech 41"
+   },
+   {
+    "family": "mlp",
+    "query": "f060b680287da435",
+    "seed": 3,
+    "task": "mech 41"
+   },
+   {
+    "family": "mlp",
+    "query": "f060b680287da435",
+    "seed": 4,
+    "task": "mech 41"
+   },
+   {
+    "family": "mlp",
+    "query": "ad06991c387bfedf",
+    "seed": 1,
+    "task": "mech 42"
+   },
+   {
+    "family": "mlp",
+    "query": "ad06991c387bfedf",
+    "seed": 2,
+    "task": "mech 42"
+   },
+   {
+    "family": "mlp",
+    "query": "ad06991c387bfedf",
+    "seed": 3,
+    "task": "mech 42"
+   },
+   {
+    "family": "mlp",
+    "query": "ad06991c387bfedf",
+    "seed": 4,
+    "task": "mech 42"
+   },
+   {
+    "family": "mlp",
+    "query": "6da64a2bde4d722e",
+    "seed": 1,
+    "task": "mech 43"
+   },
+   {
+    "family": "mlp",
+    "query": "6da64a2bde4d722e",
+    "seed": 2,
+    "task": "mech 43"
+   },
+   {
+    "family": "mlp",
+    "query": "6da64a2bde4d722e",
+    "seed": 3,
+    "task": "mech 43"
+   },
+   {
+    "family": "mlp",
+    "query": "6da64a2bde4d722e",
+    "seed": 4,
+    "task": "mech 43"
+   },
+   {
+    "family": "radial",
+    "query": "0aafbcc03490e7ca",
+    "seed": 1,
+    "task": "mech 44"
+   },
+   {
+    "family": "radial",
+    "query": "0aafbcc03490e7ca",
+    "seed": 2,
+    "task": "mech 44"
+   },
+   {
+    "family": "radial",
+    "query": "0aafbcc03490e7ca",
+    "seed": 3,
+    "task": "mech 44"
+   },
+   {
+    "family": "radial",
+    "query": "0aafbcc03490e7ca",
+    "seed": 4,
+    "task": "mech 44"
+   },
+   {
+    "family": "additive",
+    "query": "75792b213d85a2da",
+    "seed": 1,
+    "task": "mech 45"
+   },
+   {
+    "family": "additive",
+    "query": "75792b213d85a2da",
+    "seed": 2,
+    "task": "mech 45"
+   },
+   {
+    "family": "additive",
+    "query": "75792b213d85a2da",
+    "seed": 3,
+    "task": "mech 45"
+   },
+   {
+    "family": "additive",
+    "query": "75792b213d85a2da",
+    "seed": 4,
+    "task": "mech 45"
+   },
+   {
+    "family": "radial",
+    "query": "6dce586738c4ad2d",
+    "seed": 1,
+    "task": "mech 46"
+   },
+   {
+    "family": "radial",
+    "query": "6dce586738c4ad2d",
+    "seed": 2,
+    "task": "mech 46"
+   },
+   {
+    "family": "radial",
+    "query": "6dce586738c4ad2d",
+    "seed": 3,
+    "task": "mech 46"
+   },
+   {
+    "family": "radial",
+    "query": "6dce586738c4ad2d",
+    "seed": 4,
+    "task": "mech 46"
+   },
+   {
+    "family": "periodic",
+    "query": "4048ad13b15031b3",
+    "seed": 1,
+    "task": "mech 47"
+   },
+   {
+    "family": "periodic",
+    "query": "4048ad13b15031b3",
+    "seed": 2,
+    "task": "mech 47"
+   },
+   {
+    "family": "periodic",
+    "query": "4048ad13b15031b3",
+    "seed": 3,
+    "task": "mech 47"
+   },
+   {
+    "family": "periodic",
+    "query": "4048ad13b15031b3",
+    "seed": 4,
+    "task": "mech 47"
+   },
+   {
+    "family": "pair",
+    "query": "db84ea061ffed699",
+    "seed": 1,
+    "task": "mech 48"
+   },
+   {
+    "family": "pair",
+    "query": "db84ea061ffed699",
+    "seed": 2,
+    "task": "mech 48"
+   },
+   {
+    "family": "pair",
+    "query": "db84ea061ffed699",
+    "seed": 3,
+    "task": "mech 48"
+   },
+   {
+    "family": "pair",
+    "query": "db84ea061ffed699",
+    "seed": 4,
+    "task": "mech 48"
+   },
+   {
+    "family": "tree",
+    "query": "d679c556dd1e7daa",
+    "seed": 1,
+    "task": "mech 49"
+   },
+   {
+    "family": "tree",
+    "query": "d679c556dd1e7daa",
+    "seed": 2,
+    "task": "mech 49"
+   },
+   {
+    "family": "tree",
+    "query": "d679c556dd1e7daa",
+    "seed": 3,
+    "task": "mech 49"
+   },
+   {
+    "family": "tree",
+    "query": "d679c556dd1e7daa",
+    "seed": 4,
+    "task": "mech 49"
+   },
+   {
+    "family": "mlp",
+    "query": "24e9e39ec6d5191a",
+    "seed": 1,
+    "task": "mech 50"
+   },
+   {
+    "family": "mlp",
+    "query": "24e9e39ec6d5191a",
+    "seed": 2,
+    "task": "mech 50"
+   },
+   {
+    "family": "mlp",
+    "query": "24e9e39ec6d5191a",
+    "seed": 3,
+    "task": "mech 50"
+   },
+   {
+    "family": "mlp",
+    "query": "24e9e39ec6d5191a",
+    "seed": 4,
+    "task": "mech 50"
+   },
+   {
+    "family": "pair",
+    "query": "9bddf00cd664fb32",
+    "seed": 1,
+    "task": "mech 51"
+   },
+   {
+    "family": "pair",
+    "query": "9bddf00cd664fb32",
+    "seed": 2,
+    "task": "mech 51"
+   },
+   {
+    "family": "pair",
+    "query": "9bddf00cd664fb32",
+    "seed": 3,
+    "task": "mech 51"
+   },
+   {
+    "family": "pair",
+    "query": "9bddf00cd664fb32",
+    "seed": 4,
+    "task": "mech 51"
+   },
+   {
+    "family": "periodic",
+    "query": "e3453631bf27bc92",
+    "seed": 1,
+    "task": "mech 52"
+   },
+   {
+    "family": "periodic",
+    "query": "e3453631bf27bc92",
+    "seed": 2,
+    "task": "mech 52"
+   },
+   {
+    "family": "periodic",
+    "query": "e3453631bf27bc92",
+    "seed": 3,
+    "task": "mech 52"
+   },
+   {
+    "family": "periodic",
+    "query": "e3453631bf27bc92",
+    "seed": 4,
+    "task": "mech 52"
+   },
+   {
+    "family": "tree",
+    "query": "62da4037e3a4cc49",
+    "seed": 1,
+    "task": "mech 53"
+   },
+   {
+    "family": "tree",
+    "query": "62da4037e3a4cc49",
+    "seed": 2,
+    "task": "mech 53"
+   },
+   {
+    "family": "tree",
+    "query": "62da4037e3a4cc49",
+    "seed": 3,
+    "task": "mech 53"
+   },
+   {
+    "family": "tree",
+    "query": "62da4037e3a4cc49",
+    "seed": 4,
+    "task": "mech 53"
+   },
+   {
+    "family": "additive",
+    "query": "4c953168f26bafa4",
+    "seed": 1,
+    "task": "mech 54"
+   },
+   {
+    "family": "additive",
+    "query": "4c953168f26bafa4",
+    "seed": 2,
+    "task": "mech 54"
+   },
+   {
+    "family": "additive",
+    "query": "4c953168f26bafa4",
+    "seed": 3,
+    "task": "mech 54"
+   },
+   {
+    "family": "additive",
+    "query": "4c953168f26bafa4",
+    "seed": 4,
+    "task": "mech 54"
+   },
+   {
+    "family": "additive",
+    "query": "b40c1688b594fb7e",
+    "seed": 1,
+    "task": "mech 55"
+   },
+   {
+    "family": "additive",
+    "query": "b40c1688b594fb7e",
+    "seed": 2,
+    "task": "mech 55"
+   },
+   {
+    "family": "additive",
+    "query": "b40c1688b594fb7e",
+    "seed": 3,
+    "task": "mech 55"
+   },
+   {
+    "family": "additive",
+    "query": "b40c1688b594fb7e",
+    "seed": 4,
+    "task": "mech 55"
+   },
+   {
+    "family": "tree",
+    "query": "1fdb3d916063b243",
+    "seed": 1,
+    "task": "mech 56"
+   },
+   {
+    "family": "tree",
+    "query": "1fdb3d916063b243",
+    "seed": 2,
+    "task": "mech 56"
+   },
+   {
+    "family": "tree",
+    "query": "1fdb3d916063b243",
+    "seed": 3,
+    "task": "mech 56"
+   },
+   {
+    "family": "tree",
+    "query": "1fdb3d916063b243",
+    "seed": 4,
+    "task": "mech 56"
+   },
+   {
+    "family": "radial",
+    "query": "d2dd943836c6fb9d",
+    "seed": 1,
+    "task": "mech 57"
+   },
+   {
+    "family": "radial",
+    "query": "d2dd943836c6fb9d",
+    "seed": 2,
+    "task": "mech 57"
+   },
+   {
+    "family": "radial",
+    "query": "d2dd943836c6fb9d",
+    "seed": 3,
+    "task": "mech 57"
+   },
+   {
+    "family": "radial",
+    "query": "d2dd943836c6fb9d",
+    "seed": 4,
+    "task": "mech 57"
+   },
+   {
+    "family": "radial",
+    "query": "576b590279bc34b3",
+    "seed": 1,
+    "task": "mech 58"
+   },
+   {
+    "family": "radial",
+    "query": "576b590279bc34b3",
+    "seed": 2,
+    "task": "mech 58"
+   },
+   {
+    "family": "radial",
+    "query": "576b590279bc34b3",
+    "seed": 3,
+    "task": "mech 58"
+   },
+   {
+    "family": "radial",
+    "query": "576b590279bc34b3",
+    "seed": 4,
+    "task": "mech 58"
+   },
+   {
+    "family": "additive",
+    "query": "55a7d49151381cb9",
+    "seed": 1,
+    "task": "mech 59"
+   },
+   {
+    "family": "additive",
+    "query": "55a7d49151381cb9",
+    "seed": 2,
+    "task": "mech 59"
+   },
+   {
+    "family": "additive",
+    "query": "55a7d49151381cb9",
+    "seed": 3,
+    "task": "mech 59"
+   },
+   {
+    "family": "additive",
+    "query": "55a7d49151381cb9",
+    "seed": 4,
+    "task": "mech 59"
+   },
+   {
+    "family": "additive",
+    "query": "8d6b4421db4651a5",
+    "seed": 1,
+    "task": "mech 60"
+   },
+   {
+    "family": "additive",
+    "query": "8d6b4421db4651a5",
+    "seed": 2,
+    "task": "mech 60"
+   },
+   {
+    "family": "additive",
+    "query": "8d6b4421db4651a5",
+    "seed": 3,
+    "task": "mech 60"
+   },
+   {
+    "family": "additive",
+    "query": "8d6b4421db4651a5",
+    "seed": 4,
+    "task": "mech 60"
+   },
+   {
+    "family": "periodic",
+    "query": "f9108fd9f16fb15e",
+    "seed": 1,
+    "task": "mech 61"
+   },
+   {
+    "family": "periodic",
+    "query": "f9108fd9f16fb15e",
+    "seed": 2,
+    "task": "mech 61"
+   },
+   {
+    "family": "periodic",
+    "query": "f9108fd9f16fb15e",
+    "seed": 3,
+    "task": "mech 61"
+   },
+   {
+    "family": "periodic",
+    "query": "f9108fd9f16fb15e",
+    "seed": 4,
+    "task": "mech 61"
+   },
+   {
+    "family": "tree",
+    "query": "c56b8a609a0f119b",
+    "seed": 1,
+    "task": "mech 62"
+   },
+   {
+    "family": "tree",
+    "query": "c56b8a609a0f119b",
+    "seed": 2,
+    "task": "mech 62"
+   },
+   {
+    "family": "tree",
+    "query": "c56b8a609a0f119b",
+    "seed": 3,
+    "task": "mech 62"
+   },
+   {
+    "family": "tree",
+    "query": "c56b8a609a0f119b",
+    "seed": 4,
+    "task": "mech 62"
+   },
+   {
+    "family": "mlp",
+    "query": "2bfc83f8a7312e52",
+    "seed": 1,
+    "task": "mech 63"
+   },
+   {
+    "family": "mlp",
+    "query": "2bfc83f8a7312e52",
+    "seed": 2,
+    "task": "mech 63"
+   },
+   {
+    "family": "mlp",
+    "query": "2bfc83f8a7312e52",
+    "seed": 3,
+    "task": "mech 63"
+   },
+   {
+    "family": "mlp",
+    "query": "2bfc83f8a7312e52",
+    "seed": 4,
+    "task": "mech 63"
+   }
+  ],
+  "newmech": [
+   {
+    "family": "maxplus",
+    "query": "f1045dfb94951075",
+    "seed": 1,
+    "task": "newmech 0"
+   },
+   {
+    "family": "maxplus",
+    "query": "f1045dfb94951075",
+    "seed": 2,
+    "task": "newmech 0"
+   },
+   {
+    "family": "maxplus",
+    "query": "f1045dfb94951075",
+    "seed": 3,
+    "task": "newmech 0"
+   },
+   {
+    "family": "maxplus",
+    "query": "f1045dfb94951075",
+    "seed": 4,
+    "task": "newmech 0"
+   },
+   {
+    "family": "parity3",
+    "query": "0186c0007f85c4dc",
+    "seed": 1,
+    "task": "newmech 1"
+   },
+   {
+    "family": "parity3",
+    "query": "0186c0007f85c4dc",
+    "seed": 2,
+    "task": "newmech 1"
+   },
+   {
+    "family": "parity3",
+    "query": "0186c0007f85c4dc",
+    "seed": 3,
+    "task": "newmech 1"
+   },
+   {
+    "family": "parity3",
+    "query": "0186c0007f85c4dc",
+    "seed": 4,
+    "task": "newmech 1"
+   },
+   {
+    "family": "power",
+    "query": "ba10391a67ae2070",
+    "seed": 1,
+    "task": "newmech 2"
+   },
+   {
+    "family": "power",
+    "query": "ba10391a67ae2070",
+    "seed": 2,
+    "task": "newmech 2"
+   },
+   {
+    "family": "power",
+    "query": "ba10391a67ae2070",
+    "seed": 3,
+    "task": "newmech 2"
+   },
+   {
+    "family": "power",
+    "query": "ba10391a67ae2070",
+    "seed": 4,
+    "task": "newmech 2"
+   },
+   {
+    "family": "maxplus",
+    "query": "71aef0003d812175",
+    "seed": 1,
+    "task": "newmech 3"
+   },
+   {
+    "family": "maxplus",
+    "query": "71aef0003d812175",
+    "seed": 2,
+    "task": "newmech 3"
+   },
+   {
+    "family": "maxplus",
+    "query": "71aef0003d812175",
+    "seed": 3,
+    "task": "newmech 3"
+   },
+   {
+    "family": "maxplus",
+    "query": "71aef0003d812175",
+    "seed": 4,
+    "task": "newmech 3"
+   },
+   {
+    "family": "density",
+    "query": "7dc83ac5d25be4b0",
+    "seed": 1,
+    "task": "newmech 4"
+   },
+   {
+    "family": "density",
+    "query": "7dc83ac5d25be4b0",
+    "seed": 2,
+    "task": "newmech 4"
+   },
+   {
+    "family": "density",
+    "query": "7dc83ac5d25be4b0",
+    "seed": 3,
+    "task": "newmech 4"
+   },
+   {
+    "family": "density",
+    "query": "7dc83ac5d25be4b0",
+    "seed": 4,
+    "task": "newmech 4"
+   },
+   {
+    "family": "rational",
+    "query": "d32f15fccb5feda7",
+    "seed": 1,
+    "task": "newmech 5"
+   },
+   {
+    "family": "rational",
+    "query": "d32f15fccb5feda7",
+    "seed": 2,
+    "task": "newmech 5"
+   },
+   {
+    "family": "rational",
+    "query": "d32f15fccb5feda7",
+    "seed": 3,
+    "task": "newmech 5"
+   },
+   {
+    "family": "rational",
+    "query": "d32f15fccb5feda7",
+    "seed": 4,
+    "task": "newmech 5"
+   },
+   {
+    "family": "parity3",
+    "query": "4bd19b572a7e0744",
+    "seed": 1,
+    "task": "newmech 6"
+   },
+   {
+    "family": "parity3",
+    "query": "4bd19b572a7e0744",
+    "seed": 2,
+    "task": "newmech 6"
+   },
+   {
+    "family": "parity3",
+    "query": "4bd19b572a7e0744",
+    "seed": 3,
+    "task": "newmech 6"
+   },
+   {
+    "family": "parity3",
+    "query": "4bd19b572a7e0744",
+    "seed": 4,
+    "task": "newmech 6"
+   },
+   {
+    "family": "rational",
+    "query": "2a26af8168a7ea19",
+    "seed": 1,
+    "task": "newmech 7"
+   },
+   {
+    "family": "rational",
+    "query": "2a26af8168a7ea19",
+    "seed": 2,
+    "task": "newmech 7"
+   },
+   {
+    "family": "rational",
+    "query": "2a26af8168a7ea19",
+    "seed": 3,
+    "task": "newmech 7"
+   },
+   {
+    "family": "rational",
+    "query": "2a26af8168a7ea19",
+    "seed": 4,
+    "task": "newmech 7"
+   },
+   {
+    "family": "maxplus",
+    "query": "5dac7124fd432f12",
+    "seed": 1,
+    "task": "newmech 8"
+   },
+   {
+    "family": "maxplus",
+    "query": "5dac7124fd432f12",
+    "seed": 2,
+    "task": "newmech 8"
+   },
+   {
+    "family": "maxplus",
+    "query": "5dac7124fd432f12",
+    "seed": 3,
+    "task": "newmech 8"
+   },
+   {
+    "family": "maxplus",
+    "query": "5dac7124fd432f12",
+    "seed": 4,
+    "task": "newmech 8"
+   },
+   {
+    "family": "density",
+    "query": "1bc60bcadd49a715",
+    "seed": 1,
+    "task": "newmech 9"
+   },
+   {
+    "family": "density",
+    "query": "1bc60bcadd49a715",
+    "seed": 2,
+    "task": "newmech 9"
+   },
+   {
+    "family": "density",
+    "query": "1bc60bcadd49a715",
+    "seed": 3,
+    "task": "newmech 9"
+   },
+   {
+    "family": "density",
+    "query": "1bc60bcadd49a715",
+    "seed": 4,
+    "task": "newmech 9"
+   },
+   {
+    "family": "density",
+    "query": "d26b672cebbd63bb",
+    "seed": 1,
+    "task": "newmech 10"
+   },
+   {
+    "family": "density",
+    "query": "d26b672cebbd63bb",
+    "seed": 2,
+    "task": "newmech 10"
+   },
+   {
+    "family": "density",
+    "query": "d26b672cebbd63bb",
+    "seed": 3,
+    "task": "newmech 10"
+   },
+   {
+    "family": "density",
+    "query": "d26b672cebbd63bb",
+    "seed": 4,
+    "task": "newmech 10"
+   },
+   {
+    "family": "power",
+    "query": "ffe0990b74b8f99b",
+    "seed": 1,
+    "task": "newmech 11"
+   },
+   {
+    "family": "power",
+    "query": "ffe0990b74b8f99b",
+    "seed": 2,
+    "task": "newmech 11"
+   },
+   {
+    "family": "power",
+    "query": "ffe0990b74b8f99b",
+    "seed": 3,
+    "task": "newmech 11"
+   },
+   {
+    "family": "power",
+    "query": "ffe0990b74b8f99b",
+    "seed": 4,
+    "task": "newmech 11"
+   },
+   {
+    "family": "maxplus",
+    "query": "acaee56f91710add",
+    "seed": 1,
+    "task": "newmech 12"
+   },
+   {
+    "family": "maxplus",
+    "query": "acaee56f91710add",
+    "seed": 2,
+    "task": "newmech 12"
+   },
+   {
+    "family": "maxplus",
+    "query": "acaee56f91710add",
+    "seed": 3,
+    "task": "newmech 12"
+   },
+   {
+    "family": "maxplus",
+    "query": "acaee56f91710add",
+    "seed": 4,
+    "task": "newmech 12"
+   },
+   {
+    "family": "parity3",
+    "query": "8c0a29009ce22cc0",
+    "seed": 1,
+    "task": "newmech 13"
+   },
+   {
+    "family": "parity3",
+    "query": "8c0a29009ce22cc0",
+    "seed": 2,
+    "task": "newmech 13"
+   },
+   {
+    "family": "parity3",
+    "query": "8c0a29009ce22cc0",
+    "seed": 3,
+    "task": "newmech 13"
+   },
+   {
+    "family": "parity3",
+    "query": "8c0a29009ce22cc0",
+    "seed": 4,
+    "task": "newmech 13"
+   },
+   {
+    "family": "gate3",
+    "query": "d61fbaef666f550e",
+    "seed": 1,
+    "task": "newmech 14"
+   },
+   {
+    "family": "gate3",
+    "query": "d61fbaef666f550e",
+    "seed": 2,
+    "task": "newmech 14"
+   },
+   {
+    "family": "gate3",
+    "query": "d61fbaef666f550e",
+    "seed": 3,
+    "task": "newmech 14"
+   },
+   {
+    "family": "gate3",
+    "query": "d61fbaef666f550e",
+    "seed": 4,
+    "task": "newmech 14"
+   },
+   {
+    "family": "maxplus",
+    "query": "0f93e0eab1ab7d14",
+    "seed": 1,
+    "task": "newmech 15"
+   },
+   {
+    "family": "maxplus",
+    "query": "0f93e0eab1ab7d14",
+    "seed": 2,
+    "task": "newmech 15"
+   },
+   {
+    "family": "maxplus",
+    "query": "0f93e0eab1ab7d14",
+    "seed": 3,
+    "task": "newmech 15"
+   },
+   {
+    "family": "maxplus",
+    "query": "0f93e0eab1ab7d14",
+    "seed": 4,
+    "task": "newmech 15"
+   },
+   {
+    "family": "gate3",
+    "query": "85495da66ac7710c",
+    "seed": 1,
+    "task": "newmech 16"
+   },
+   {
+    "family": "gate3",
+    "query": "85495da66ac7710c",
+    "seed": 2,
+    "task": "newmech 16"
+   },
+   {
+    "family": "gate3",
+    "query": "85495da66ac7710c",
+    "seed": 3,
+    "task": "newmech 16"
+   },
+   {
+    "family": "gate3",
+    "query": "85495da66ac7710c",
+    "seed": 4,
+    "task": "newmech 16"
+   },
+   {
+    "family": "power",
+    "query": "6600337d95e2f3c9",
+    "seed": 1,
+    "task": "newmech 17"
+   },
+   {
+    "family": "power",
+    "query": "6600337d95e2f3c9",
+    "seed": 2,
+    "task": "newmech 17"
+   },
+   {
+    "family": "power",
+    "query": "6600337d95e2f3c9",
+    "seed": 3,
+    "task": "newmech 17"
+   },
+   {
+    "family": "power",
+    "query": "6600337d95e2f3c9",
+    "seed": 4,
+    "task": "newmech 17"
+   },
+   {
+    "family": "parity3",
+    "query": "b5319bd76a253860",
+    "seed": 1,
+    "task": "newmech 18"
+   },
+   {
+    "family": "parity3",
+    "query": "b5319bd76a253860",
+    "seed": 2,
+    "task": "newmech 18"
+   },
+   {
+    "family": "parity3",
+    "query": "b5319bd76a253860",
+    "seed": 3,
+    "task": "newmech 18"
+   },
+   {
+    "family": "parity3",
+    "query": "b5319bd76a253860",
+    "seed": 4,
+    "task": "newmech 18"
+   },
+   {
+    "family": "maxplus",
+    "query": "d5257fdbd5e87e8b",
+    "seed": 1,
+    "task": "newmech 19"
+   },
+   {
+    "family": "maxplus",
+    "query": "d5257fdbd5e87e8b",
+    "seed": 2,
+    "task": "newmech 19"
+   },
+   {
+    "family": "maxplus",
+    "query": "d5257fdbd5e87e8b",
+    "seed": 3,
+    "task": "newmech 19"
+   },
+   {
+    "family": "maxplus",
+    "query": "d5257fdbd5e87e8b",
+    "seed": 4,
+    "task": "newmech 19"
+   },
+   {
+    "family": "density",
+    "query": "315bbbfa277745db",
+    "seed": 1,
+    "task": "newmech 20"
+   },
+   {
+    "family": "density",
+    "query": "315bbbfa277745db",
+    "seed": 2,
+    "task": "newmech 20"
+   },
+   {
+    "family": "density",
+    "query": "315bbbfa277745db",
+    "seed": 3,
+    "task": "newmech 20"
+   },
+   {
+    "family": "density",
+    "query": "315bbbfa277745db",
+    "seed": 4,
+    "task": "newmech 20"
+   },
+   {
+    "family": "rational",
+    "query": "79942e44be9126e4",
+    "seed": 1,
+    "task": "newmech 21"
+   },
+   {
+    "family": "rational",
+    "query": "79942e44be9126e4",
+    "seed": 2,
+    "task": "newmech 21"
+   },
+   {
+    "family": "rational",
+    "query": "79942e44be9126e4",
+    "seed": 3,
+    "task": "newmech 21"
+   },
+   {
+    "family": "rational",
+    "query": "79942e44be9126e4",
+    "seed": 4,
+    "task": "newmech 21"
+   },
+   {
+    "family": "rational",
+    "query": "31fde1cbaf068d6f",
+    "seed": 1,
+    "task": "newmech 22"
+   },
+   {
+    "family": "rational",
+    "query": "31fde1cbaf068d6f",
+    "seed": 2,
+    "task": "newmech 22"
+   },
+   {
+    "family": "rational",
+    "query": "31fde1cbaf068d6f",
+    "seed": 3,
+    "task": "newmech 22"
+   },
+   {
+    "family": "rational",
+    "query": "31fde1cbaf068d6f",
+    "seed": 4,
+    "task": "newmech 22"
+   },
+   {
+    "family": "maxplus",
+    "query": "32ddd28b10f5b6d6",
+    "seed": 1,
+    "task": "newmech 23"
+   },
+   {
+    "family": "maxplus",
+    "query": "32ddd28b10f5b6d6",
+    "seed": 2,
+    "task": "newmech 23"
+   },
+   {
+    "family": "maxplus",
+    "query": "32ddd28b10f5b6d6",
+    "seed": 3,
+    "task": "newmech 23"
+   },
+   {
+    "family": "maxplus",
+    "query": "32ddd28b10f5b6d6",
+    "seed": 4,
+    "task": "newmech 23"
+   },
+   {
+    "family": "rational",
+    "query": "1680f2e8f2bbd06e",
+    "seed": 1,
+    "task": "newmech 24"
+   },
+   {
+    "family": "rational",
+    "query": "1680f2e8f2bbd06e",
+    "seed": 2,
+    "task": "newmech 24"
+   },
+   {
+    "family": "rational",
+    "query": "1680f2e8f2bbd06e",
+    "seed": 3,
+    "task": "newmech 24"
+   },
+   {
+    "family": "rational",
+    "query": "1680f2e8f2bbd06e",
+    "seed": 4,
+    "task": "newmech 24"
+   },
+   {
+    "family": "gate3",
+    "query": "1ba1b5bfecfd320c",
+    "seed": 1,
+    "task": "newmech 25"
+   },
+   {
+    "family": "gate3",
+    "query": "1ba1b5bfecfd320c",
+    "seed": 2,
+    "task": "newmech 25"
+   },
+   {
+    "family": "gate3",
+    "query": "1ba1b5bfecfd320c",
+    "seed": 3,
+    "task": "newmech 25"
+   },
+   {
+    "family": "gate3",
+    "query": "1ba1b5bfecfd320c",
+    "seed": 4,
+    "task": "newmech 25"
+   },
+   {
+    "family": "parity3",
+    "query": "9ed71523ac8f57f5",
+    "seed": 1,
+    "task": "newmech 26"
+   },
+   {
+    "family": "parity3",
+    "query": "9ed71523ac8f57f5",
+    "seed": 2,
+    "task": "newmech 26"
+   },
+   {
+    "family": "parity3",
+    "query": "9ed71523ac8f57f5",
+    "seed": 3,
+    "task": "newmech 26"
+   },
+   {
+    "family": "parity3",
+    "query": "9ed71523ac8f57f5",
+    "seed": 4,
+    "task": "newmech 26"
+   },
+   {
+    "family": "power",
+    "query": "82d1c81d2824b34c",
+    "seed": 1,
+    "task": "newmech 27"
+   },
+   {
+    "family": "power",
+    "query": "82d1c81d2824b34c",
+    "seed": 2,
+    "task": "newmech 27"
+   },
+   {
+    "family": "power",
+    "query": "82d1c81d2824b34c",
+    "seed": 3,
+    "task": "newmech 27"
+   },
+   {
+    "family": "power",
+    "query": "82d1c81d2824b34c",
+    "seed": 4,
+    "task": "newmech 27"
+   },
+   {
+    "family": "rational",
+    "query": "42455ddfdc29dc39",
+    "seed": 1,
+    "task": "newmech 28"
+   },
+   {
+    "family": "rational",
+    "query": "42455ddfdc29dc39",
+    "seed": 2,
+    "task": "newmech 28"
+   },
+   {
+    "family": "rational",
+    "query": "42455ddfdc29dc39",
+    "seed": 3,
+    "task": "newmech 28"
+   },
+   {
+    "family": "rational",
+    "query": "42455ddfdc29dc39",
+    "seed": 4,
+    "task": "newmech 28"
+   },
+   {
+    "family": "power",
+    "query": "9a8792f833fd4d0c",
+    "seed": 1,
+    "task": "newmech 29"
+   },
+   {
+    "family": "power",
+    "query": "9a8792f833fd4d0c",
+    "seed": 2,
+    "task": "newmech 29"
+   },
+   {
+    "family": "power",
+    "query": "9a8792f833fd4d0c",
+    "seed": 3,
+    "task": "newmech 29"
+   },
+   {
+    "family": "power",
+    "query": "9a8792f833fd4d0c",
+    "seed": 4,
+    "task": "newmech 29"
+   },
+   {
+    "family": "power",
+    "query": "17fe82762d57af50",
+    "seed": 1,
+    "task": "newmech 30"
+   },
+   {
+    "family": "power",
+    "query": "17fe82762d57af50",
+    "seed": 2,
+    "task": "newmech 30"
+   },
+   {
+    "family": "power",
+    "query": "17fe82762d57af50",
+    "seed": 3,
+    "task": "newmech 30"
+   },
+   {
+    "family": "power",
+    "query": "17fe82762d57af50",
+    "seed": 4,
+    "task": "newmech 30"
+   },
+   {
+    "family": "gate3",
+    "query": "4aeebcd47bc37ab0",
+    "seed": 1,
+    "task": "newmech 31"
+   },
+   {
+    "family": "gate3",
+    "query": "4aeebcd47bc37ab0",
+    "seed": 2,
+    "task": "newmech 31"
+   },
+   {
+    "family": "gate3",
+    "query": "4aeebcd47bc37ab0",
+    "seed": 3,
+    "task": "newmech 31"
+   },
+   {
+    "family": "gate3",
+    "query": "4aeebcd47bc37ab0",
+    "seed": 4,
+    "task": "newmech 31"
+   },
+   {
+    "family": "parity3",
+    "query": "ebdcaeb08d498bf9",
+    "seed": 1,
+    "task": "newmech 32"
+   },
+   {
+    "family": "parity3",
+    "query": "ebdcaeb08d498bf9",
+    "seed": 2,
+    "task": "newmech 32"
+   },
+   {
+    "family": "parity3",
+    "query": "ebdcaeb08d498bf9",
+    "seed": 3,
+    "task": "newmech 32"
+   },
+   {
+    "family": "parity3",
+    "query": "ebdcaeb08d498bf9",
+    "seed": 4,
+    "task": "newmech 32"
+   },
+   {
+    "family": "rational",
+    "query": "b01915c4b681cb78",
+    "seed": 1,
+    "task": "newmech 33"
+   },
+   {
+    "family": "rational",
+    "query": "b01915c4b681cb78",
+    "seed": 2,
+    "task": "newmech 33"
+   },
+   {
+    "family": "rational",
+    "query": "b01915c4b681cb78",
+    "seed": 3,
+    "task": "newmech 33"
+   },
+   {
+    "family": "rational",
+    "query": "b01915c4b681cb78",
+    "seed": 4,
+    "task": "newmech 33"
+   },
+   {
+    "family": "gate3",
+    "query": "d52a2921d2ffdcc4",
+    "seed": 1,
+    "task": "newmech 34"
+   },
+   {
+    "family": "gate3",
+    "query": "d52a2921d2ffdcc4",
+    "seed": 2,
+    "task": "newmech 34"
+   },
+   {
+    "family": "gate3",
+    "query": "d52a2921d2ffdcc4",
+    "seed": 3,
+    "task": "newmech 34"
+   },
+   {
+    "family": "gate3",
+    "query": "d52a2921d2ffdcc4",
+    "seed": 4,
+    "task": "newmech 34"
+   },
+   {
+    "family": "power",
+    "query": "e41945a73e12f21d",
+    "seed": 1,
+    "task": "newmech 35"
+   },
+   {
+    "family": "power",
+    "query": "e41945a73e12f21d",
+    "seed": 2,
+    "task": "newmech 35"
+   },
+   {
+    "family": "power",
+    "query": "e41945a73e12f21d",
+    "seed": 3,
+    "task": "newmech 35"
+   },
+   {
+    "family": "power",
+    "query": "e41945a73e12f21d",
+    "seed": 4,
+    "task": "newmech 35"
+   },
+   {
+    "family": "rational",
+    "query": "771e3fd67c4856ab",
+    "seed": 1,
+    "task": "newmech 36"
+   },
+   {
+    "family": "rational",
+    "query": "771e3fd67c4856ab",
+    "seed": 2,
+    "task": "newmech 36"
+   },
+   {
+    "family": "rational",
+    "query": "771e3fd67c4856ab",
+    "seed": 3,
+    "task": "newmech 36"
+   },
+   {
+    "family": "rational",
+    "query": "771e3fd67c4856ab",
+    "seed": 4,
+    "task": "newmech 36"
+   },
+   {
+    "family": "power",
+    "query": "0b4e72022ffe3de3",
+    "seed": 1,
+    "task": "newmech 37"
+   },
+   {
+    "family": "power",
+    "query": "0b4e72022ffe3de3",
+    "seed": 2,
+    "task": "newmech 37"
+   },
+   {
+    "family": "power",
+    "query": "0b4e72022ffe3de3",
+    "seed": 3,
+    "task": "newmech 37"
+   },
+   {
+    "family": "power",
+    "query": "0b4e72022ffe3de3",
+    "seed": 4,
+    "task": "newmech 37"
+   },
+   {
+    "family": "parity3",
+    "query": "a6a9dded9ddb57f6",
+    "seed": 1,
+    "task": "newmech 38"
+   },
+   {
+    "family": "parity3",
+    "query": "a6a9dded9ddb57f6",
+    "seed": 2,
+    "task": "newmech 38"
+   },
+   {
+    "family": "parity3",
+    "query": "a6a9dded9ddb57f6",
+    "seed": 3,
+    "task": "newmech 38"
+   },
+   {
+    "family": "parity3",
+    "query": "a6a9dded9ddb57f6",
+    "seed": 4,
+    "task": "newmech 38"
+   },
+   {
+    "family": "parity3",
+    "query": "2d65be34bc8c1155",
+    "seed": 1,
+    "task": "newmech 39"
+   },
+   {
+    "family": "parity3",
+    "query": "2d65be34bc8c1155",
+    "seed": 2,
+    "task": "newmech 39"
+   },
+   {
+    "family": "parity3",
+    "query": "2d65be34bc8c1155",
+    "seed": 3,
+    "task": "newmech 39"
+   },
+   {
+    "family": "parity3",
+    "query": "2d65be34bc8c1155",
+    "seed": 4,
+    "task": "newmech 39"
+   },
+   {
+    "family": "density",
+    "query": "c7448e3cdbc26a44",
+    "seed": 1,
+    "task": "newmech 40"
+   },
+   {
+    "family": "density",
+    "query": "c7448e3cdbc26a44",
+    "seed": 2,
+    "task": "newmech 40"
+   },
+   {
+    "family": "density",
+    "query": "c7448e3cdbc26a44",
+    "seed": 3,
+    "task": "newmech 40"
+   },
+   {
+    "family": "density",
+    "query": "c7448e3cdbc26a44",
+    "seed": 4,
+    "task": "newmech 40"
+   },
+   {
+    "family": "parity3",
+    "query": "a901aba5f142d4e5",
+    "seed": 1,
+    "task": "newmech 41"
+   },
+   {
+    "family": "parity3",
+    "query": "a901aba5f142d4e5",
+    "seed": 2,
+    "task": "newmech 41"
+   },
+   {
+    "family": "parity3",
+    "query": "a901aba5f142d4e5",
+    "seed": 3,
+    "task": "newmech 41"
+   },
+   {
+    "family": "parity3",
+    "query": "a901aba5f142d4e5",
+    "seed": 4,
+    "task": "newmech 41"
+   },
+   {
+    "family": "maxplus",
+    "query": "4636f829f64b1c4f",
+    "seed": 1,
+    "task": "newmech 42"
+   },
+   {
+    "family": "maxplus",
+    "query": "4636f829f64b1c4f",
+    "seed": 2,
+    "task": "newmech 42"
+   },
+   {
+    "family": "maxplus",
+    "query": "4636f829f64b1c4f",
+    "seed": 3,
+    "task": "newmech 42"
+   },
+   {
+    "family": "maxplus",
+    "query": "4636f829f64b1c4f",
+    "seed": 4,
+    "task": "newmech 42"
+   },
+   {
+    "family": "rational",
+    "query": "8dfec17be4ff6ddc",
+    "seed": 1,
+    "task": "newmech 43"
+   },
+   {
+    "family": "rational",
+    "query": "8dfec17be4ff6ddc",
+    "seed": 2,
+    "task": "newmech 43"
+   },
+   {
+    "family": "rational",
+    "query": "8dfec17be4ff6ddc",
+    "seed": 3,
+    "task": "newmech 43"
+   },
+   {
+    "family": "rational",
+    "query": "8dfec17be4ff6ddc",
+    "seed": 4,
+    "task": "newmech 43"
+   },
+   {
+    "family": "maxplus",
+    "query": "36e73dc84ce7ee3d",
+    "seed": 1,
+    "task": "newmech 44"
+   },
+   {
+    "family": "maxplus",
+    "query": "36e73dc84ce7ee3d",
+    "seed": 2,
+    "task": "newmech 44"
+   },
+   {
+    "family": "maxplus",
+    "query": "36e73dc84ce7ee3d",
+    "seed": 3,
+    "task": "newmech 44"
+   },
+   {
+    "family": "maxplus",
+    "query": "36e73dc84ce7ee3d",
+    "seed": 4,
+    "task": "newmech 44"
+   },
+   {
+    "family": "rational",
+    "query": "c684462574c06fd9",
+    "seed": 1,
+    "task": "newmech 45"
+   },
+   {
+    "family": "rational",
+    "query": "c684462574c06fd9",
+    "seed": 2,
+    "task": "newmech 45"
+   },
+   {
+    "family": "rational",
+    "query": "c684462574c06fd9",
+    "seed": 3,
+    "task": "newmech 45"
+   },
+   {
+    "family": "rational",
+    "query": "c684462574c06fd9",
+    "seed": 4,
+    "task": "newmech 45"
+   },
+   {
+    "family": "gate3",
+    "query": "968ff15a95880bc5",
+    "seed": 1,
+    "task": "newmech 46"
+   },
+   {
+    "family": "gate3",
+    "query": "968ff15a95880bc5",
+    "seed": 2,
+    "task": "newmech 46"
+   },
+   {
+    "family": "gate3",
+    "query": "968ff15a95880bc5",
+    "seed": 3,
+    "task": "newmech 46"
+   },
+   {
+    "family": "gate3",
+    "query": "968ff15a95880bc5",
+    "seed": 4,
+    "task": "newmech 46"
+   },
+   {
+    "family": "gate3",
+    "query": "ff473a9a75d27988",
+    "seed": 1,
+    "task": "newmech 47"
+   },
+   {
+    "family": "gate3",
+    "query": "ff473a9a75d27988",
+    "seed": 2,
+    "task": "newmech 47"
+   },
+   {
+    "family": "gate3",
+    "query": "ff473a9a75d27988",
+    "seed": 3,
+    "task": "newmech 47"
+   },
+   {
+    "family": "gate3",
+    "query": "ff473a9a75d27988",
+    "seed": 4,
+    "task": "newmech 47"
+   },
+   {
+    "family": "density",
+    "query": "4ad7061224ad6f6b",
+    "seed": 1,
+    "task": "newmech 48"
+   },
+   {
+    "family": "density",
+    "query": "4ad7061224ad6f6b",
+    "seed": 2,
+    "task": "newmech 48"
+   },
+   {
+    "family": "density",
+    "query": "4ad7061224ad6f6b",
+    "seed": 3,
+    "task": "newmech 48"
+   },
+   {
+    "family": "density",
+    "query": "4ad7061224ad6f6b",
+    "seed": 4,
+    "task": "newmech 48"
+   },
+   {
+    "family": "maxplus",
+    "query": "ca27be7d2cbc533d",
+    "seed": 1,
+    "task": "newmech 49"
+   },
+   {
+    "family": "maxplus",
+    "query": "ca27be7d2cbc533d",
+    "seed": 2,
+    "task": "newmech 49"
+   },
+   {
+    "family": "maxplus",
+    "query": "ca27be7d2cbc533d",
+    "seed": 3,
+    "task": "newmech 49"
+   },
+   {
+    "family": "maxplus",
+    "query": "ca27be7d2cbc533d",
+    "seed": 4,
+    "task": "newmech 49"
+   },
+   {
+    "family": "maxplus",
+    "query": "c877a126fa710c9a",
+    "seed": 1,
+    "task": "newmech 50"
+   },
+   {
+    "family": "maxplus",
+    "query": "c877a126fa710c9a",
+    "seed": 2,
+    "task": "newmech 50"
+   },
+   {
+    "family": "maxplus",
+    "query": "c877a126fa710c9a",
+    "seed": 3,
+    "task": "newmech 50"
+   },
+   {
+    "family": "maxplus",
+    "query": "c877a126fa710c9a",
+    "seed": 4,
+    "task": "newmech 50"
+   },
+   {
+    "family": "rational",
+    "query": "351818633443b2c0",
+    "seed": 1,
+    "task": "newmech 51"
+   },
+   {
+    "family": "rational",
+    "query": "351818633443b2c0",
+    "seed": 2,
+    "task": "newmech 51"
+   },
+   {
+    "family": "rational",
+    "query": "351818633443b2c0",
+    "seed": 3,
+    "task": "newmech 51"
+   },
+   {
+    "family": "rational",
+    "query": "351818633443b2c0",
+    "seed": 4,
+    "task": "newmech 51"
+   },
+   {
+    "family": "density",
+    "query": "5d3f1738baafc86a",
+    "seed": 1,
+    "task": "newmech 52"
+   },
+   {
+    "family": "density",
+    "query": "5d3f1738baafc86a",
+    "seed": 2,
+    "task": "newmech 52"
+   },
+   {
+    "family": "density",
+    "query": "5d3f1738baafc86a",
+    "seed": 3,
+    "task": "newmech 52"
+   },
+   {
+    "family": "density",
+    "query": "5d3f1738baafc86a",
+    "seed": 4,
+    "task": "newmech 52"
+   },
+   {
+    "family": "maxplus",
+    "query": "af631ad9d4cafc2f",
+    "seed": 1,
+    "task": "newmech 53"
+   },
+   {
+    "family": "maxplus",
+    "query": "af631ad9d4cafc2f",
+    "seed": 2,
+    "task": "newmech 53"
+   },
+   {
+    "family": "maxplus",
+    "query": "af631ad9d4cafc2f",
+    "seed": 3,
+    "task": "newmech 53"
+   },
+   {
+    "family": "maxplus",
+    "query": "af631ad9d4cafc2f",
+    "seed": 4,
+    "task": "newmech 53"
+   },
+   {
+    "family": "gate3",
+    "query": "e36e928a59ba89dd",
+    "seed": 1,
+    "task": "newmech 54"
+   },
+   {
+    "family": "gate3",
+    "query": "e36e928a59ba89dd",
+    "seed": 2,
+    "task": "newmech 54"
+   },
+   {
+    "family": "gate3",
+    "query": "e36e928a59ba89dd",
+    "seed": 3,
+    "task": "newmech 54"
+   },
+   {
+    "family": "gate3",
+    "query": "e36e928a59ba89dd",
+    "seed": 4,
+    "task": "newmech 54"
+   },
+   {
+    "family": "power",
+    "query": "830af73f78d8df5b",
+    "seed": 1,
+    "task": "newmech 55"
+   },
+   {
+    "family": "power",
+    "query": "830af73f78d8df5b",
+    "seed": 2,
+    "task": "newmech 55"
+   },
+   {
+    "family": "power",
+    "query": "830af73f78d8df5b",
+    "seed": 3,
+    "task": "newmech 55"
+   },
+   {
+    "family": "power",
+    "query": "830af73f78d8df5b",
+    "seed": 4,
+    "task": "newmech 55"
+   },
+   {
+    "family": "gate3",
+    "query": "50b15159380a9670",
+    "seed": 1,
+    "task": "newmech 56"
+   },
+   {
+    "family": "gate3",
+    "query": "50b15159380a9670",
+    "seed": 2,
+    "task": "newmech 56"
+   },
+   {
+    "family": "gate3",
+    "query": "50b15159380a9670",
+    "seed": 3,
+    "task": "newmech 56"
+   },
+   {
+    "family": "gate3",
+    "query": "50b15159380a9670",
+    "seed": 4,
+    "task": "newmech 56"
+   },
+   {
+    "family": "maxplus",
+    "query": "176107b595b70441",
+    "seed": 1,
+    "task": "newmech 57"
+   },
+   {
+    "family": "maxplus",
+    "query": "176107b595b70441",
+    "seed": 2,
+    "task": "newmech 57"
+   },
+   {
+    "family": "maxplus",
+    "query": "176107b595b70441",
+    "seed": 3,
+    "task": "newmech 57"
+   },
+   {
+    "family": "maxplus",
+    "query": "176107b595b70441",
+    "seed": 4,
+    "task": "newmech 57"
+   },
+   {
+    "family": "maxplus",
+    "query": "eee8fcee46f3dba5",
+    "seed": 1,
+    "task": "newmech 58"
+   },
+   {
+    "family": "maxplus",
+    "query": "eee8fcee46f3dba5",
+    "seed": 2,
+    "task": "newmech 58"
+   },
+   {
+    "family": "maxplus",
+    "query": "eee8fcee46f3dba5",
+    "seed": 3,
+    "task": "newmech 58"
+   },
+   {
+    "family": "maxplus",
+    "query": "eee8fcee46f3dba5",
+    "seed": 4,
+    "task": "newmech 58"
+   },
+   {
+    "family": "power",
+    "query": "1b9d9dd5186dea05",
+    "seed": 1,
+    "task": "newmech 59"
+   },
+   {
+    "family": "power",
+    "query": "1b9d9dd5186dea05",
+    "seed": 2,
+    "task": "newmech 59"
+   },
+   {
+    "family": "power",
+    "query": "1b9d9dd5186dea05",
+    "seed": 3,
+    "task": "newmech 59"
+   },
+   {
+    "family": "power",
+    "query": "1b9d9dd5186dea05",
+    "seed": 4,
+    "task": "newmech 59"
+   },
+   {
+    "family": "parity3",
+    "query": "a27a4d351591d89f",
+    "seed": 1,
+    "task": "newmech 60"
+   },
+   {
+    "family": "parity3",
+    "query": "a27a4d351591d89f",
+    "seed": 2,
+    "task": "newmech 60"
+   },
+   {
+    "family": "parity3",
+    "query": "a27a4d351591d89f",
+    "seed": 3,
+    "task": "newmech 60"
+   },
+   {
+    "family": "parity3",
+    "query": "a27a4d351591d89f",
+    "seed": 4,
+    "task": "newmech 60"
+   },
+   {
+    "family": "maxplus",
+    "query": "f34415156fd1db6b",
+    "seed": 1,
+    "task": "newmech 61"
+   },
+   {
+    "family": "maxplus",
+    "query": "f34415156fd1db6b",
+    "seed": 2,
+    "task": "newmech 61"
+   },
+   {
+    "family": "maxplus",
+    "query": "f34415156fd1db6b",
+    "seed": 3,
+    "task": "newmech 61"
+   },
+   {
+    "family": "maxplus",
+    "query": "f34415156fd1db6b",
+    "seed": 4,
+    "task": "newmech 61"
+   },
+   {
+    "family": "parity3",
+    "query": "14b67ef3396b4fc6",
+    "seed": 1,
+    "task": "newmech 62"
+   },
+   {
+    "family": "parity3",
+    "query": "14b67ef3396b4fc6",
+    "seed": 2,
+    "task": "newmech 62"
+   },
+   {
+    "family": "parity3",
+    "query": "14b67ef3396b4fc6",
+    "seed": 3,
+    "task": "newmech 62"
+   },
+   {
+    "family": "parity3",
+    "query": "14b67ef3396b4fc6",
+    "seed": 4,
+    "task": "newmech 62"
+   },
+   {
+    "family": "density",
+    "query": "f328934199bb9058",
+    "seed": 1,
+    "task": "newmech 63"
+   },
+   {
+    "family": "density",
+    "query": "f328934199bb9058",
+    "seed": 2,
+    "task": "newmech 63"
+   },
+   {
+    "family": "density",
+    "query": "f328934199bb9058",
+    "seed": 3,
+    "task": "newmech 63"
+   },
+   {
+    "family": "density",
+    "query": "f328934199bb9058",
+    "seed": 4,
+    "task": "newmech 63"
+   }
+  ],
+  "tables": [
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "74ffacc9024ece0a",
+    "seed": 1,
+    "task": "tables 0"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "74ffacc9024ece0a",
+    "seed": 2,
+    "task": "tables 0"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "74ffacc9024ece0a",
+    "seed": 3,
+    "task": "tables 0"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "74ffacc9024ece0a",
+    "seed": 4,
+    "task": "tables 0"
+   },
+   {
+    "family": "Ecdat/PatentsRD",
+    "query": "e5552a17b92cbc9f",
+    "seed": 1,
+    "task": "tables 1"
+   },
+   {
+    "family": "Ecdat/PatentsRD",
+    "query": "e5552a17b92cbc9f",
+    "seed": 2,
+    "task": "tables 1"
+   },
+   {
+    "family": "Ecdat/PatentsRD",
+    "query": "e5552a17b92cbc9f",
+    "seed": 3,
+    "task": "tables 1"
+   },
+   {
+    "family": "Ecdat/PatentsRD",
+    "query": "e5552a17b92cbc9f",
+    "seed": 4,
+    "task": "tables 1"
+   },
+   {
+    "family": "psych/msq",
+    "query": "7e30dd8980676ec9",
+    "seed": 1,
+    "task": "tables 2"
+   },
+   {
+    "family": "psych/msq",
+    "query": "7e30dd8980676ec9",
+    "seed": 2,
+    "task": "tables 2"
+   },
+   {
+    "family": "psych/msq",
+    "query": "7e30dd8980676ec9",
+    "seed": 3,
+    "task": "tables 2"
+   },
+   {
+    "family": "psych/msq",
+    "query": "7e30dd8980676ec9",
+    "seed": 4,
+    "task": "tables 2"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "da0bd678591a8ccb",
+    "seed": 1,
+    "task": "tables 3"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "da0bd678591a8ccb",
+    "seed": 2,
+    "task": "tables 3"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "da0bd678591a8ccb",
+    "seed": 3,
+    "task": "tables 3"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "da0bd678591a8ccb",
+    "seed": 4,
+    "task": "tables 3"
+   },
+   {
+    "family": "datasets/quakes",
+    "query": "593f391fffbe0ab1",
+    "seed": 1,
+    "task": "tables 4"
+   },
+   {
+    "family": "datasets/quakes",
+    "query": "593f391fffbe0ab1",
+    "seed": 2,
+    "task": "tables 4"
+   },
+   {
+    "family": "datasets/quakes",
+    "query": "593f391fffbe0ab1",
+    "seed": 3,
+    "task": "tables 4"
+   },
+   {
+    "family": "datasets/quakes",
+    "query": "593f391fffbe0ab1",
+    "seed": 4,
+    "task": "tables 4"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "04faa55068bc21ac",
+    "seed": 1,
+    "task": "tables 5"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "04faa55068bc21ac",
+    "seed": 2,
+    "task": "tables 5"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "04faa55068bc21ac",
+    "seed": 3,
+    "task": "tables 5"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "04faa55068bc21ac",
+    "seed": 4,
+    "task": "tables 5"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "4465949857943375",
+    "seed": 1,
+    "task": "tables 6"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "4465949857943375",
+    "seed": 2,
+    "task": "tables 6"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "4465949857943375",
+    "seed": 3,
+    "task": "tables 6"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "4465949857943375",
+    "seed": 4,
+    "task": "tables 6"
+   },
+   {
+    "family": "Ecdat/Kakadu",
+    "query": "c03d9c22382ad5da",
+    "seed": 1,
+    "task": "tables 7"
+   },
+   {
+    "family": "Ecdat/Kakadu",
+    "query": "c03d9c22382ad5da",
+    "seed": 2,
+    "task": "tables 7"
+   },
+   {
+    "family": "Ecdat/Kakadu",
+    "query": "c03d9c22382ad5da",
+    "seed": 3,
+    "task": "tables 7"
+   },
+   {
+    "family": "Ecdat/Kakadu",
+    "query": "c03d9c22382ad5da",
+    "seed": 4,
+    "task": "tables 7"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "036ef861dad79411",
+    "seed": 1,
+    "task": "tables 8"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "036ef861dad79411",
+    "seed": 2,
+    "task": "tables 8"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "036ef861dad79411",
+    "seed": 3,
+    "task": "tables 8"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "036ef861dad79411",
+    "seed": 4,
+    "task": "tables 8"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "d4786b8b7f926f83",
+    "seed": 1,
+    "task": "tables 9"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "d4786b8b7f926f83",
+    "seed": 2,
+    "task": "tables 9"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "d4786b8b7f926f83",
+    "seed": 3,
+    "task": "tables 9"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "d4786b8b7f926f83",
+    "seed": 4,
+    "task": "tables 9"
+   },
+   {
+    "family": "Ecdat/PatentsRD",
+    "query": "ca3cd8eba2faf110",
+    "seed": 1,
+    "task": "tables 10"
+   },
+   {
+    "family": "Ecdat/PatentsRD",
+    "query": "ca3cd8eba2faf110",
+    "seed": 2,
+    "task": "tables 10"
+   },
+   {
+    "family": "Ecdat/PatentsRD",
+    "query": "ca3cd8eba2faf110",
+    "seed": 3,
+    "task": "tables 10"
+   },
+   {
+    "family": "Ecdat/PatentsRD",
+    "query": "ca3cd8eba2faf110",
+    "seed": 4,
+    "task": "tables 10"
+   },
+   {
+    "family": "datasets/quakes",
+    "query": "d46ccf85af1387a1",
+    "seed": 1,
+    "task": "tables 11"
+   },
+   {
+    "family": "datasets/quakes",
+    "query": "d46ccf85af1387a1",
+    "seed": 2,
+    "task": "tables 11"
+   },
+   {
+    "family": "datasets/quakes",
+    "query": "d46ccf85af1387a1",
+    "seed": 3,
+    "task": "tables 11"
+   },
+   {
+    "family": "datasets/quakes",
+    "query": "d46ccf85af1387a1",
+    "seed": 4,
+    "task": "tables 11"
+   },
+   {
+    "family": "Ecdat/Hdma",
+    "query": "518633fae450cdbf",
+    "seed": 1,
+    "task": "tables 12"
+   },
+   {
+    "family": "Ecdat/Hdma",
+    "query": "518633fae450cdbf",
+    "seed": 2,
+    "task": "tables 12"
+   },
+   {
+    "family": "Ecdat/Hdma",
+    "query": "518633fae450cdbf",
+    "seed": 3,
+    "task": "tables 12"
+   },
+   {
+    "family": "Ecdat/Hdma",
+    "query": "518633fae450cdbf",
+    "seed": 4,
+    "task": "tables 12"
+   },
+   {
+    "family": "COUNT/rwm5yr",
+    "query": "a8904cb9840b9d6b",
+    "seed": 1,
+    "task": "tables 13"
+   },
+   {
+    "family": "COUNT/rwm5yr",
+    "query": "a8904cb9840b9d6b",
+    "seed": 2,
+    "task": "tables 13"
+   },
+   {
+    "family": "COUNT/rwm5yr",
+    "query": "a8904cb9840b9d6b",
+    "seed": 3,
+    "task": "tables 13"
+   },
+   {
+    "family": "COUNT/rwm5yr",
+    "query": "a8904cb9840b9d6b",
+    "seed": 4,
+    "task": "tables 13"
+   },
+   {
+    "family": "survival/colon",
+    "query": "b4da696fcf1fb6cf",
+    "seed": 1,
+    "task": "tables 14"
+   },
+   {
+    "family": "survival/colon",
+    "query": "b4da696fcf1fb6cf",
+    "seed": 2,
+    "task": "tables 14"
+   },
+   {
+    "family": "survival/colon",
+    "query": "b4da696fcf1fb6cf",
+    "seed": 3,
+    "task": "tables 14"
+   },
+   {
+    "family": "survival/colon",
+    "query": "b4da696fcf1fb6cf",
+    "seed": 4,
+    "task": "tables 14"
+   },
+   {
+    "family": "Ecdat/LaborSupply",
+    "query": "61358877ecc618c1",
+    "seed": 1,
+    "task": "tables 15"
+   },
+   {
+    "family": "Ecdat/LaborSupply",
+    "query": "61358877ecc618c1",
+    "seed": 2,
+    "task": "tables 15"
+   },
+   {
+    "family": "Ecdat/LaborSupply",
+    "query": "61358877ecc618c1",
+    "seed": 3,
+    "task": "tables 15"
+   },
+   {
+    "family": "Ecdat/LaborSupply",
+    "query": "61358877ecc618c1",
+    "seed": 4,
+    "task": "tables 15"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "ace93b356d743b8a",
+    "seed": 1,
+    "task": "tables 16"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "ace93b356d743b8a",
+    "seed": 2,
+    "task": "tables 16"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "ace93b356d743b8a",
+    "seed": 3,
+    "task": "tables 16"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "ace93b356d743b8a",
+    "seed": 4,
+    "task": "tables 16"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "eabb96239af88006",
+    "seed": 1,
+    "task": "tables 17"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "eabb96239af88006",
+    "seed": 2,
+    "task": "tables 17"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "eabb96239af88006",
+    "seed": 3,
+    "task": "tables 17"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "eabb96239af88006",
+    "seed": 4,
+    "task": "tables 17"
+   },
+   {
+    "family": "datasets/quakes",
+    "query": "72660148095d7be6",
+    "seed": 1,
+    "task": "tables 18"
+   },
+   {
+    "family": "datasets/quakes",
+    "query": "72660148095d7be6",
+    "seed": 2,
+    "task": "tables 18"
+   },
+   {
+    "family": "datasets/quakes",
+    "query": "72660148095d7be6",
+    "seed": 3,
+    "task": "tables 18"
+   },
+   {
+    "family": "datasets/quakes",
+    "query": "72660148095d7be6",
+    "seed": 4,
+    "task": "tables 18"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "17100bc4d77af206",
+    "seed": 1,
+    "task": "tables 19"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "17100bc4d77af206",
+    "seed": 2,
+    "task": "tables 19"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "17100bc4d77af206",
+    "seed": 3,
+    "task": "tables 19"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "17100bc4d77af206",
+    "seed": 4,
+    "task": "tables 19"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "bb7c9bcd5f98590a",
+    "seed": 1,
+    "task": "tables 20"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "bb7c9bcd5f98590a",
+    "seed": 2,
+    "task": "tables 20"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "bb7c9bcd5f98590a",
+    "seed": 3,
+    "task": "tables 20"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "bb7c9bcd5f98590a",
+    "seed": 4,
+    "task": "tables 20"
+   },
+   {
+    "family": "Ecdat/Hdma",
+    "query": "256ada91da806a13",
+    "seed": 1,
+    "task": "tables 21"
+   },
+   {
+    "family": "Ecdat/Hdma",
+    "query": "256ada91da806a13",
+    "seed": 2,
+    "task": "tables 21"
+   },
+   {
+    "family": "Ecdat/Hdma",
+    "query": "256ada91da806a13",
+    "seed": 3,
+    "task": "tables 21"
+   },
+   {
+    "family": "Ecdat/Hdma",
+    "query": "256ada91da806a13",
+    "seed": 4,
+    "task": "tables 21"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "391dce6e2b25c2c0",
+    "seed": 1,
+    "task": "tables 22"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "391dce6e2b25c2c0",
+    "seed": 2,
+    "task": "tables 22"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "391dce6e2b25c2c0",
+    "seed": 3,
+    "task": "tables 22"
+   },
+   {
+    "family": "Ecdat/Benefits",
+    "query": "391dce6e2b25c2c0",
+    "seed": 4,
+    "task": "tables 22"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "855cb6a78fc44588",
+    "seed": 1,
+    "task": "tables 23"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "855cb6a78fc44588",
+    "seed": 2,
+    "task": "tables 23"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "855cb6a78fc44588",
+    "seed": 3,
+    "task": "tables 23"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "855cb6a78fc44588",
+    "seed": 4,
+    "task": "tables 23"
+   },
+   {
+    "family": "Ecdat/PatentsRD",
+    "query": "4dda702cab6002be",
+    "seed": 1,
+    "task": "tables 24"
+   },
+   {
+    "family": "Ecdat/PatentsRD",
+    "query": "4dda702cab6002be",
+    "seed": 2,
+    "task": "tables 24"
+   },
+   {
+    "family": "Ecdat/PatentsRD",
+    "query": "4dda702cab6002be",
+    "seed": 3,
+    "task": "tables 24"
+   },
+   {
+    "family": "Ecdat/PatentsRD",
+    "query": "4dda702cab6002be",
+    "seed": 4,
+    "task": "tables 24"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "51daf63ddd1513e3",
+    "seed": 1,
+    "task": "tables 25"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "51daf63ddd1513e3",
+    "seed": 2,
+    "task": "tables 25"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "51daf63ddd1513e3",
+    "seed": 3,
+    "task": "tables 25"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "51daf63ddd1513e3",
+    "seed": 4,
+    "task": "tables 25"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "936f73de64177671",
+    "seed": 1,
+    "task": "tables 26"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "936f73de64177671",
+    "seed": 2,
+    "task": "tables 26"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "936f73de64177671",
+    "seed": 3,
+    "task": "tables 26"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "936f73de64177671",
+    "seed": 4,
+    "task": "tables 26"
+   },
+   {
+    "family": "datasets/quakes",
+    "query": "1c0e46157762e88d",
+    "seed": 1,
+    "task": "tables 27"
+   },
+   {
+    "family": "datasets/quakes",
+    "query": "1c0e46157762e88d",
+    "seed": 2,
+    "task": "tables 27"
+   },
+   {
+    "family": "datasets/quakes",
+    "query": "1c0e46157762e88d",
+    "seed": 3,
+    "task": "tables 27"
+   },
+   {
+    "family": "datasets/quakes",
+    "query": "1c0e46157762e88d",
+    "seed": 4,
+    "task": "tables 27"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "8f9333f7468293b8",
+    "seed": 1,
+    "task": "tables 28"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "8f9333f7468293b8",
+    "seed": 2,
+    "task": "tables 28"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "8f9333f7468293b8",
+    "seed": 3,
+    "task": "tables 28"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "8f9333f7468293b8",
+    "seed": 4,
+    "task": "tables 28"
+   },
+   {
+    "family": "COUNT/rwm5yr",
+    "query": "4a1a8a2559646b26",
+    "seed": 1,
+    "task": "tables 29"
+   },
+   {
+    "family": "COUNT/rwm5yr",
+    "query": "4a1a8a2559646b26",
+    "seed": 2,
+    "task": "tables 29"
+   },
+   {
+    "family": "COUNT/rwm5yr",
+    "query": "4a1a8a2559646b26",
+    "seed": 3,
+    "task": "tables 29"
+   },
+   {
+    "family": "COUNT/rwm5yr",
+    "query": "4a1a8a2559646b26",
+    "seed": 4,
+    "task": "tables 29"
+   },
+   {
+    "family": "Ecdat/Hdma",
+    "query": "96edabe35dcba7b9",
+    "seed": 1,
+    "task": "tables 30"
+   },
+   {
+    "family": "Ecdat/Hdma",
+    "query": "96edabe35dcba7b9",
+    "seed": 2,
+    "task": "tables 30"
+   },
+   {
+    "family": "Ecdat/Hdma",
+    "query": "96edabe35dcba7b9",
+    "seed": 3,
+    "task": "tables 30"
+   },
+   {
+    "family": "Ecdat/Hdma",
+    "query": "96edabe35dcba7b9",
+    "seed": 4,
+    "task": "tables 30"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "df4090a63d4426c4",
+    "seed": 1,
+    "task": "tables 31"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "df4090a63d4426c4",
+    "seed": 2,
+    "task": "tables 31"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "df4090a63d4426c4",
+    "seed": 3,
+    "task": "tables 31"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "df4090a63d4426c4",
+    "seed": 4,
+    "task": "tables 31"
+   },
+   {
+    "family": "psych/msq",
+    "query": "5173551055536c0f",
+    "seed": 1,
+    "task": "tables 32"
+   },
+   {
+    "family": "psych/msq",
+    "query": "5173551055536c0f",
+    "seed": 2,
+    "task": "tables 32"
+   },
+   {
+    "family": "psych/msq",
+    "query": "5173551055536c0f",
+    "seed": 3,
+    "task": "tables 32"
+   },
+   {
+    "family": "psych/msq",
+    "query": "5173551055536c0f",
+    "seed": 4,
+    "task": "tables 32"
+   },
+   {
+    "family": "Ecdat/PatentsRD",
+    "query": "fbb7487f3f6a9ceb",
+    "seed": 1,
+    "task": "tables 33"
+   },
+   {
+    "family": "Ecdat/PatentsRD",
+    "query": "fbb7487f3f6a9ceb",
+    "seed": 2,
+    "task": "tables 33"
+   },
+   {
+    "family": "Ecdat/PatentsRD",
+    "query": "fbb7487f3f6a9ceb",
+    "seed": 3,
+    "task": "tables 33"
+   },
+   {
+    "family": "Ecdat/PatentsRD",
+    "query": "fbb7487f3f6a9ceb",
+    "seed": 4,
+    "task": "tables 33"
+   },
+   {
+    "family": "Ecdat/Cracker",
+    "query": "93f6e2f0d45d81cf",
+    "seed": 1,
+    "task": "tables 34"
+   },
+   {
+    "family": "Ecdat/Cracker",
+    "query": "93f6e2f0d45d81cf",
+    "seed": 2,
+    "task": "tables 34"
+   },
+   {
+    "family": "Ecdat/Cracker",
+    "query": "93f6e2f0d45d81cf",
+    "seed": 3,
+    "task": "tables 34"
+   },
+   {
+    "family": "Ecdat/Cracker",
+    "query": "93f6e2f0d45d81cf",
+    "seed": 4,
+    "task": "tables 34"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "bc91598195feba5e",
+    "seed": 1,
+    "task": "tables 35"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "bc91598195feba5e",
+    "seed": 2,
+    "task": "tables 35"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "bc91598195feba5e",
+    "seed": 3,
+    "task": "tables 35"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "bc91598195feba5e",
+    "seed": 4,
+    "task": "tables 35"
+   },
+   {
+    "family": "Ecdat/Car",
+    "query": "5caafc83b4b314d3",
+    "seed": 1,
+    "task": "tables 36"
+   },
+   {
+    "family": "Ecdat/Car",
+    "query": "5caafc83b4b314d3",
+    "seed": 2,
+    "task": "tables 36"
+   },
+   {
+    "family": "Ecdat/Car",
+    "query": "5caafc83b4b314d3",
+    "seed": 3,
+    "task": "tables 36"
+   },
+   {
+    "family": "Ecdat/Car",
+    "query": "5caafc83b4b314d3",
+    "seed": 4,
+    "task": "tables 36"
+   },
+   {
+    "family": "Ecdat/Car",
+    "query": "ca3079932b84bfd4",
+    "seed": 1,
+    "task": "tables 37"
+   },
+   {
+    "family": "Ecdat/Car",
+    "query": "ca3079932b84bfd4",
+    "seed": 2,
+    "task": "tables 37"
+   },
+   {
+    "family": "Ecdat/Car",
+    "query": "ca3079932b84bfd4",
+    "seed": 3,
+    "task": "tables 37"
+   },
+   {
+    "family": "Ecdat/Car",
+    "query": "ca3079932b84bfd4",
+    "seed": 4,
+    "task": "tables 37"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "ff1c68fdebb49e27",
+    "seed": 1,
+    "task": "tables 38"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "ff1c68fdebb49e27",
+    "seed": 2,
+    "task": "tables 38"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "ff1c68fdebb49e27",
+    "seed": 3,
+    "task": "tables 38"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "ff1c68fdebb49e27",
+    "seed": 4,
+    "task": "tables 38"
+   },
+   {
+    "family": "survival/colon",
+    "query": "225fc4182d239948",
+    "seed": 1,
+    "task": "tables 39"
+   },
+   {
+    "family": "survival/colon",
+    "query": "225fc4182d239948",
+    "seed": 2,
+    "task": "tables 39"
+   },
+   {
+    "family": "survival/colon",
+    "query": "225fc4182d239948",
+    "seed": 3,
+    "task": "tables 39"
+   },
+   {
+    "family": "survival/colon",
+    "query": "225fc4182d239948",
+    "seed": 4,
+    "task": "tables 39"
+   },
+   {
+    "family": "Zelig/mid",
+    "query": "a3d5e48dc10ac417",
+    "seed": 1,
+    "task": "tables 40"
+   },
+   {
+    "family": "Zelig/mid",
+    "query": "a3d5e48dc10ac417",
+    "seed": 2,
+    "task": "tables 40"
+   },
+   {
+    "family": "Zelig/mid",
+    "query": "a3d5e48dc10ac417",
+    "seed": 3,
+    "task": "tables 40"
+   },
+   {
+    "family": "Zelig/mid",
+    "query": "a3d5e48dc10ac417",
+    "seed": 4,
+    "task": "tables 40"
+   },
+   {
+    "family": "COUNT/rwm5yr",
+    "query": "f3a9dd168e33ca60",
+    "seed": 1,
+    "task": "tables 41"
+   },
+   {
+    "family": "COUNT/rwm5yr",
+    "query": "f3a9dd168e33ca60",
+    "seed": 2,
+    "task": "tables 41"
+   },
+   {
+    "family": "COUNT/rwm5yr",
+    "query": "f3a9dd168e33ca60",
+    "seed": 3,
+    "task": "tables 41"
+   },
+   {
+    "family": "COUNT/rwm5yr",
+    "query": "f3a9dd168e33ca60",
+    "seed": 4,
+    "task": "tables 41"
+   },
+   {
+    "family": "survival/colon",
+    "query": "2cf3752c2474c9f6",
+    "seed": 1,
+    "task": "tables 42"
+   },
+   {
+    "family": "survival/colon",
+    "query": "2cf3752c2474c9f6",
+    "seed": 2,
+    "task": "tables 42"
+   },
+   {
+    "family": "survival/colon",
+    "query": "2cf3752c2474c9f6",
+    "seed": 3,
+    "task": "tables 42"
+   },
+   {
+    "family": "survival/colon",
+    "query": "2cf3752c2474c9f6",
+    "seed": 4,
+    "task": "tables 42"
+   },
+   {
+    "family": "Ecdat/LaborSupply",
+    "query": "df7a370e55d7f421",
+    "seed": 1,
+    "task": "tables 43"
+   },
+   {
+    "family": "Ecdat/LaborSupply",
+    "query": "df7a370e55d7f421",
+    "seed": 2,
+    "task": "tables 43"
+   },
+   {
+    "family": "Ecdat/LaborSupply",
+    "query": "df7a370e55d7f421",
+    "seed": 3,
+    "task": "tables 43"
+   },
+   {
+    "family": "Ecdat/LaborSupply",
+    "query": "df7a370e55d7f421",
+    "seed": 4,
+    "task": "tables 43"
+   },
+   {
+    "family": "psych/msq",
+    "query": "198e2da358537bda",
+    "seed": 1,
+    "task": "tables 44"
+   },
+   {
+    "family": "psych/msq",
+    "query": "198e2da358537bda",
+    "seed": 2,
+    "task": "tables 44"
+   },
+   {
+    "family": "psych/msq",
+    "query": "198e2da358537bda",
+    "seed": 3,
+    "task": "tables 44"
+   },
+   {
+    "family": "psych/msq",
+    "query": "198e2da358537bda",
+    "seed": 4,
+    "task": "tables 44"
+   },
+   {
+    "family": "Zelig/mid",
+    "query": "762c2a697599eced",
+    "seed": 1,
+    "task": "tables 45"
+   },
+   {
+    "family": "Zelig/mid",
+    "query": "762c2a697599eced",
+    "seed": 2,
+    "task": "tables 45"
+   },
+   {
+    "family": "Zelig/mid",
+    "query": "762c2a697599eced",
+    "seed": 3,
+    "task": "tables 45"
+   },
+   {
+    "family": "Zelig/mid",
+    "query": "762c2a697599eced",
+    "seed": 4,
+    "task": "tables 45"
+   },
+   {
+    "family": "survival/colon",
+    "query": "1b1180fe9626b11c",
+    "seed": 1,
+    "task": "tables 46"
+   },
+   {
+    "family": "survival/colon",
+    "query": "1b1180fe9626b11c",
+    "seed": 2,
+    "task": "tables 46"
+   },
+   {
+    "family": "survival/colon",
+    "query": "1b1180fe9626b11c",
+    "seed": 3,
+    "task": "tables 46"
+   },
+   {
+    "family": "survival/colon",
+    "query": "1b1180fe9626b11c",
+    "seed": 4,
+    "task": "tables 46"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "137bb4a1e6d2f4be",
+    "seed": 1,
+    "task": "tables 47"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "137bb4a1e6d2f4be",
+    "seed": 2,
+    "task": "tables 47"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "137bb4a1e6d2f4be",
+    "seed": 3,
+    "task": "tables 47"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "137bb4a1e6d2f4be",
+    "seed": 4,
+    "task": "tables 47"
+   },
+   {
+    "family": "Ecdat/Cracker",
+    "query": "8dc7af587ac839d5",
+    "seed": 1,
+    "task": "tables 48"
+   },
+   {
+    "family": "Ecdat/Cracker",
+    "query": "8dc7af587ac839d5",
+    "seed": 2,
+    "task": "tables 48"
+   },
+   {
+    "family": "Ecdat/Cracker",
+    "query": "8dc7af587ac839d5",
+    "seed": 3,
+    "task": "tables 48"
+   },
+   {
+    "family": "Ecdat/Cracker",
+    "query": "8dc7af587ac839d5",
+    "seed": 4,
+    "task": "tables 48"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "7c848d072f31426f",
+    "seed": 1,
+    "task": "tables 49"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "7c848d072f31426f",
+    "seed": 2,
+    "task": "tables 49"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "7c848d072f31426f",
+    "seed": 3,
+    "task": "tables 49"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "7c848d072f31426f",
+    "seed": 4,
+    "task": "tables 49"
+   },
+   {
+    "family": "psych/msq",
+    "query": "0b0d49b53827d91f",
+    "seed": 1,
+    "task": "tables 50"
+   },
+   {
+    "family": "psych/msq",
+    "query": "0b0d49b53827d91f",
+    "seed": 2,
+    "task": "tables 50"
+   },
+   {
+    "family": "psych/msq",
+    "query": "0b0d49b53827d91f",
+    "seed": 3,
+    "task": "tables 50"
+   },
+   {
+    "family": "psych/msq",
+    "query": "0b0d49b53827d91f",
+    "seed": 4,
+    "task": "tables 50"
+   },
+   {
+    "family": "Ecdat/Car",
+    "query": "37ec2017d4c214cd",
+    "seed": 1,
+    "task": "tables 51"
+   },
+   {
+    "family": "Ecdat/Car",
+    "query": "37ec2017d4c214cd",
+    "seed": 2,
+    "task": "tables 51"
+   },
+   {
+    "family": "Ecdat/Car",
+    "query": "37ec2017d4c214cd",
+    "seed": 3,
+    "task": "tables 51"
+   },
+   {
+    "family": "Ecdat/Car",
+    "query": "37ec2017d4c214cd",
+    "seed": 4,
+    "task": "tables 51"
+   },
+   {
+    "family": "Ecdat/Kakadu",
+    "query": "ff85e5084ebffd77",
+    "seed": 1,
+    "task": "tables 52"
+   },
+   {
+    "family": "Ecdat/Kakadu",
+    "query": "ff85e5084ebffd77",
+    "seed": 2,
+    "task": "tables 52"
+   },
+   {
+    "family": "Ecdat/Kakadu",
+    "query": "ff85e5084ebffd77",
+    "seed": 3,
+    "task": "tables 52"
+   },
+   {
+    "family": "Ecdat/Kakadu",
+    "query": "ff85e5084ebffd77",
+    "seed": 4,
+    "task": "tables 52"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "73cbfd679305c8f7",
+    "seed": 1,
+    "task": "tables 53"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "73cbfd679305c8f7",
+    "seed": 2,
+    "task": "tables 53"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "73cbfd679305c8f7",
+    "seed": 3,
+    "task": "tables 53"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "73cbfd679305c8f7",
+    "seed": 4,
+    "task": "tables 53"
+   },
+   {
+    "family": "psych/msq",
+    "query": "cf9624502087a2ac",
+    "seed": 1,
+    "task": "tables 54"
+   },
+   {
+    "family": "psych/msq",
+    "query": "cf9624502087a2ac",
+    "seed": 2,
+    "task": "tables 54"
+   },
+   {
+    "family": "psych/msq",
+    "query": "cf9624502087a2ac",
+    "seed": 3,
+    "task": "tables 54"
+   },
+   {
+    "family": "psych/msq",
+    "query": "cf9624502087a2ac",
+    "seed": 4,
+    "task": "tables 54"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "4af3cebaace6879e",
+    "seed": 1,
+    "task": "tables 55"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "4af3cebaace6879e",
+    "seed": 2,
+    "task": "tables 55"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "4af3cebaace6879e",
+    "seed": 3,
+    "task": "tables 55"
+   },
+   {
+    "family": "Ecdat/BudgetUK",
+    "query": "4af3cebaace6879e",
+    "seed": 4,
+    "task": "tables 55"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "33755d9eed056cb3",
+    "seed": 1,
+    "task": "tables 56"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "33755d9eed056cb3",
+    "seed": 2,
+    "task": "tables 56"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "33755d9eed056cb3",
+    "seed": 3,
+    "task": "tables 56"
+   },
+   {
+    "family": "ggplot2/movies",
+    "query": "33755d9eed056cb3",
+    "seed": 4,
+    "task": "tables 56"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "b1b4d1dee58bc440",
+    "seed": 1,
+    "task": "tables 57"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "b1b4d1dee58bc440",
+    "seed": 2,
+    "task": "tables 57"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "b1b4d1dee58bc440",
+    "seed": 3,
+    "task": "tables 57"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "b1b4d1dee58bc440",
+    "seed": 4,
+    "task": "tables 57"
+   },
+   {
+    "family": "Ecdat/Kakadu",
+    "query": "f12e3af448c86edb",
+    "seed": 1,
+    "task": "tables 58"
+   },
+   {
+    "family": "Ecdat/Kakadu",
+    "query": "f12e3af448c86edb",
+    "seed": 2,
+    "task": "tables 58"
+   },
+   {
+    "family": "Ecdat/Kakadu",
+    "query": "f12e3af448c86edb",
+    "seed": 3,
+    "task": "tables 58"
+   },
+   {
+    "family": "Ecdat/Kakadu",
+    "query": "f12e3af448c86edb",
+    "seed": 4,
+    "task": "tables 58"
+   },
+   {
+    "family": "psych/msq",
+    "query": "45c77c54d9a9f395",
+    "seed": 1,
+    "task": "tables 59"
+   },
+   {
+    "family": "psych/msq",
+    "query": "45c77c54d9a9f395",
+    "seed": 2,
+    "task": "tables 59"
+   },
+   {
+    "family": "psych/msq",
+    "query": "45c77c54d9a9f395",
+    "seed": 3,
+    "task": "tables 59"
+   },
+   {
+    "family": "psych/msq",
+    "query": "45c77c54d9a9f395",
+    "seed": 4,
+    "task": "tables 59"
+   },
+   {
+    "family": "Zelig/mid",
+    "query": "78fb7ad8d6ba424f",
+    "seed": 1,
+    "task": "tables 60"
+   },
+   {
+    "family": "Zelig/mid",
+    "query": "78fb7ad8d6ba424f",
+    "seed": 2,
+    "task": "tables 60"
+   },
+   {
+    "family": "Zelig/mid",
+    "query": "78fb7ad8d6ba424f",
+    "seed": 3,
+    "task": "tables 60"
+   },
+   {
+    "family": "Zelig/mid",
+    "query": "78fb7ad8d6ba424f",
+    "seed": 4,
+    "task": "tables 60"
+   },
+   {
+    "family": "Ecdat/Hdma",
+    "query": "09090bdccdbce32c",
+    "seed": 1,
+    "task": "tables 61"
+   },
+   {
+    "family": "Ecdat/Hdma",
+    "query": "09090bdccdbce32c",
+    "seed": 2,
+    "task": "tables 61"
+   },
+   {
+    "family": "Ecdat/Hdma",
+    "query": "09090bdccdbce32c",
+    "seed": 3,
+    "task": "tables 61"
+   },
+   {
+    "family": "Ecdat/Hdma",
+    "query": "09090bdccdbce32c",
+    "seed": 4,
+    "task": "tables 61"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "14fd8d47e99e7ae0",
+    "seed": 1,
+    "task": "tables 62"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "14fd8d47e99e7ae0",
+    "seed": 2,
+    "task": "tables 62"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "14fd8d47e99e7ae0",
+    "seed": 3,
+    "task": "tables 62"
+   },
+   {
+    "family": "Ecdat/Fishing",
+    "query": "14fd8d47e99e7ae0",
+    "seed": 4,
+    "task": "tables 62"
+   },
+   {
+    "family": "COUNT/medpar",
+    "query": "9f2a81155c3a5298",
+    "seed": 1,
+    "task": "tables 63"
+   },
+   {
+    "family": "COUNT/medpar",
+    "query": "9f2a81155c3a5298",
+    "seed": 2,
+    "task": "tables 63"
+   },
+   {
+    "family": "COUNT/medpar",
+    "query": "9f2a81155c3a5298",
+    "seed": 3,
+    "task": "tables 63"
+   },
+   {
+    "family": "COUNT/medpar",
+    "query": "9f2a81155c3a5298",
+    "seed": 4,
+    "task": "tables 63"
+   }
+  ]
+ },
+ "views": [
+  "original",
+  "permuted",
+  "rotated"
+ ],
+ "writers": [
+  "main.flat.1",
+  "main.flat.2",
+  "main.flat.3",
+  "main.flat.4"
+ ],
+ "written": "2026-12-28 09:42"
+}

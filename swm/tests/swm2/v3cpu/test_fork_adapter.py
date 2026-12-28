@@ -13,6 +13,7 @@ from swm2.v3cpu import coords as CO
 from swm2.v3cpu import host as H
 from swm2.v3cpu import panel as PA
 from swm2.v3cpu import state as ST
+from swm2.v3cpu import views as VI
 from swm2.v3cpu import work as WO
 from swm2.v3cpu import writer as W
 
@@ -113,3 +114,20 @@ def test_the_trained_writer_runs_through_the_owners_driver(host):
     assert v["built", "active32"]["loss"] == v["built", "noedit32"]["loss"]                  # this learner has no way to change its structure
     assert {r["distinct"] for r in rows if r["arm"] in ("replay32", "compute32")} == {8}
     assert v["built", "active32"]["cost"] == v["built", "replay32"]["cost"]
+
+
+def test_views_turn_only_the_inputs(host):
+    """Distances between rows stay (rotation and permutation), the forest does not care about a permutation, labels and row numbers are the same"""
+    o, p, r = [VI.View(host, v) for v in VI.VIEWS]
+    moved = 0
+    for i in range(6):
+        A, B, C = [np.stack([x for _, x, _ in w.rows(i, 32)] + w.questions(i)[1]) for w in (o, p, r)]
+        assert [(j, y) for j, _, y in o.rows(i, 32)] == [(j, y) for j, _, y in r.rows(i, 32)]
+        D = lambda X: ((X[:, None] - X[None]) ** 2).sum(-1)
+        assert np.allclose(D(A), D(C), atol=1e-6) and np.allclose(D(A), D(B), atol=1e-6)
+        assert sorted(map(tuple, np.sort(A, 1).round(6))) == sorted(map(tuple, np.sort(B, 1).round(6)))
+        moved += r.turned(i) >= 2 and not np.allclose(A, C)
+        first = host.rows(i, 8)
+        mu, sd = CO.fit(np.stack([x for _, x, _ in first]))
+        assert np.allclose(A[:8], CO.apply(np.stack([x for _, x, _ in first]), mu, sd, E.D)[:, :host.d[i]], atol=1e-6)
+    assert moved >= 4

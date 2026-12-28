@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-28T07:55:53Z",
+ "updated_utc": "2026-12-28T09:42:20Z",
  "phase": "Written networks decided (equal at 8 rows, behind at 32); the learner makes its own parts from the moves that change nothing (development)",
- "last_review_id": "R000030",
- "last_review_blob": "287371051b4f805aa6fb8f79dc7b7b8e565e9c97",
+ "last_review_id": "R000032",
+ "last_review_blob": "8d622f0e92e3ff874911a62373c0d1946008c11e",
  "evaluated_code_sha": "d2c81dd56ffc910988f9fae449d9012e49ad623c",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -1016,6 +1016,42 @@
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: absent. The investigators on real training decide for one target at a time from its own trials; that a training's outcome does not depend on what else is in the stack was measured (shapes.json: 14 targets, other order, stacks of 16 or alone).",
    "evidence_path": "swm/experiments/swm3/investigation/shapes.py",
    "evidence_sha": "81ac25631f67",
+   "earlier": []
+  },
+  {
+   "review_id": "R000031",
+   "item": "F75",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: present in part. The registered ratio of computation (182 times, interval 104 to 321, threshold 20) uses processor time of both sides on a shared machine without a record of load. Load cannot plausibly bridge a factor of five, but the number is now stated as conditional on contention; no claim here rests on wall time.",
+   "evidence_path": "swm/results/swm3/investigation/REPORT.md",
+   "evidence_sha": "76895b9a559f",
+   "earlier": []
+  },
+  {
+   "review_id": "R000031",
+   "item": "F76",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: absent. Exchanged evidence here is a permutation of the answers inside one task, or the evidence of another domain of the same life; every interval is taken over whole independent lives, writers or sources, after averaging inside each, so no exchange links two units. What another problem's evidence does to the written networks is reported without a test.",
+   "evidence_path": "swm/src/swm2/investigation/evidence.py",
+   "evidence_sha": "11234f257801",
+   "earlier": []
+  },
+  {
+   "review_id": "R000031",
+   "item": "F77",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: averages over batches of unequal size are absent (every list must have the registered number of problems, then one mean per independent unit). Lists of unequal length could have been paired silently in the evaluator: every such pairing is now strict and raises.",
+   "evidence_path": "swm/src/swm2/investigation/evidence.py",
+   "evidence_sha": "11234f257801",
+   "earlier": []
+  },
+  {
+   "review_id": "R000032",
+   "item": "F78",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted and planned before the first number (swm/results/swm3/v3cpu/plans/axes-dev.json): the trained writers' eight-row forks in original, permuted and rotated coordinates of the continuous inputs, same support, judging rows and labels; carry, replay, fresh start, tuned forest, tuned mixture and dense refit; the screen of the review is the written decision rule. New development problems (salt 2003). Runs after the first fork campaign (fork-dev), which is computing. Agreed that V45 does not establish why the writer falls behind.",
+   "evidence_path": "swm/results/swm3/v3cpu/plans/axes-dev.json",
+   "evidence_sha": "fe8f32b33307",
    "earlier": []
   }
  ],

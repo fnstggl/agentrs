@@ -6,7 +6,7 @@ is what the variants differ in:
 beliefs   "fixed": as written, before any prediction failed (this is V45); "exact": log w + tau * sum of log p of the revealed labels, repeated rows count once
 weights   "carry": the generated rule goes on over all rows seen, moments kept; "reset": the same with fresh moments; "none"
 revise    None: the learner of V45 cannot change its hypotheses; "rewrite": where structure may change, the writer reads all rows seen again and its most believed child replaces the least believed one
-coords    "frozen": of the first eight rows; "refit": of all rows seen, weights and moments moved along
+coords    "frozen": of the first eight rows; "refit": of all rows seen, weights and moments moved along; "given": the rows come in finished coordinates
 
 The children of this learner always have one hidden layer of 48 units. No variant changes their topology, and none is reported as doing so."""
 import numpy as np
@@ -34,6 +34,10 @@ class Writer:
         self.m, self.k, self.d, self.work = model, int(k), int(d), work
         self.beliefs, self.weights, self.revise, self.coords, self.steps, self.tau, self.budget = beliefs, weights, revise, coords, int(steps), float(tau), int(budget)
         self.K, self.n_t = model.K, model.n_tensors
+
+    def see(self, s, X):
+        """Raw rows in the coordinates of the state"""
+        return CO.apply(X, s["mu"], s["sd"], E.D, np.inf if self.coords == "given" else CO.CLIP)
 
     # ---- the writer and its children, on one problem
     def _ep(self, X, y):
@@ -79,8 +83,8 @@ class Writer:
     # ---- the four calls of v3/fork.py
     def start(self, xy, seed):
         X, y = self._rows(xy)
-        mu, sd = CO.fit(X)
-        Z = CO.apply(X, mu, sd, E.D)
+        mu, sd = CO.given(self.d) if self.coords == "given" else CO.fit(X)
+        Z = self.see(dict(mu=mu, sd=sd), X)
         P, w, r, slots = self.write(Z, y)
         zero = [np.zeros_like(p) for p in P]
         cost = self.work.of("write", len(y)) + self.work.of("study", len(y), self.steps)
@@ -102,7 +106,7 @@ class Writer:
     def predict(self, b, xs):
         """-> per child log probabilities before the labels are shown, with the beliefs held at this moment"""
         s = self._open(b)
-        lp = self.forecast(s["P"], CO.apply(np.stack([np.asarray(x, float) for x in xs]), s["mu"], s["sd"], E.D))
+        lp = self.forecast(s["P"], self.see(s, np.stack([np.asarray(x, float) for x in xs])))
         return ST.pack({"lp": lp[:, :, :self.k], "logw": s["logw"]}), self.work.of("predict", len(xs))
 
     def believe(self, s, f, y, new):
@@ -124,7 +128,7 @@ class Writer:
             new = CO.fit(s["raw"][s["first"]])
             s["P"], s["m"], s["v"] = CO.carry(s["P"], s["m"], s["v"], (s["mu"], s["sd"]), new)
             s["mu"], s["sd"] = new
-        Z = CO.apply(s["raw"], s["mu"], s["sd"], E.D)
+        Z = self.see(s, s["raw"])
         if self.revise == "rewrite" and allow_structure:
             u = s["first"]
             P, w, r, slots = self.write(Z[u], s["y"][u])
@@ -156,6 +160,6 @@ class Writer:
     def compute(self, b, steps):
         """More updates on what is already known: no row, no forecast, no change of belief"""
         s = self._open(b)
-        cost = self._learn(s, CO.apply(s["raw"], s["mu"], s["sd"], E.D), steps)
+        cost = self._learn(s, self.see(s, s["raw"]), steps)
         s["left"] = np.int64(s["left"] - cost)
         return self._pack(s), cost

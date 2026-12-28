@@ -14,12 +14,17 @@ def fit(X):
     return mu, np.where(sd < 1e-9 * np.maximum(1, np.abs(mu)), 0.0, sd)
 
 
-def apply(X, mu, sd, D):
+def apply(X, mu, sd, D, clip=CLIP):
     X = np.asarray(X, float)
     x = np.where(np.isfinite(X), X, mu)
     out = np.zeros((len(X), D), np.float32)
-    out[:, :X.shape[1]] = np.where(sd == 0, 0, np.clip((x - mu) / np.where(sd == 0, 1, sd), -CLIP, CLIP))
+    out[:, :X.shape[1]] = np.where(sd == 0, 0, np.clip((x - mu) / np.where(sd == 0, 1, sd), -clip, clip))
     return out
+
+
+def given(d):
+    """Rows that come in finished coordinates: a transform that does nothing"""
+    return np.zeros(d), np.ones(d)
 
 
 def carry(P, m, v, old, new):

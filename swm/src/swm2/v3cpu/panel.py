@@ -43,13 +43,18 @@ def look(host, i, a, b):
             "children": each.round(4).tolist(), "share": np.exp(f["logw"]).round(4).tolist()}
 
 
+def transform(X, coords):
+    """(mu, sd, D, clip): of the first eight rows, of all rows, or none because the rows come in finished coordinates"""
+    return (*CO.given(X.shape[1]), E.D, np.inf) if coords == "given" else (*CO.fit(X[:8] if coords == "frozen" else X), E.D, CO.CLIP)
+
+
 def packed(host, i, n, coords):
     """The first n rows as the conventional learners read them"""
     R = host.rows(i, n)
     X, y = np.stack([x for _, x, _ in R]), np.array([c for *_, c in R])
-    mu, sd = CO.fit(X[:8] if coords == "frozen" else X)
-    pub = {"X": torch.as_tensor(CO.apply(X, mu, sd, E.D))[None], "y": torch.as_tensor(y)[None], "d": torch.tensor([host.d[i]]), "k": torch.tensor([host.k[i]])}
-    return pub, CO.apply(np.stack(host.questions(i)[1]), mu, sd, E.D)
+    t = transform(X, coords)
+    pub = {"X": torch.as_tensor(CO.apply(X, *t))[None], "y": torch.as_tensor(y)[None], "d": torch.tensor([host.d[i]]), "k": torch.tensor([host.k[i]])}
+    return pub, CO.apply(np.stack(host.questions(i)[1]), *t)
 
 
 def conventional(host, i, n, coords, members):
@@ -77,13 +82,13 @@ def restart(host, i, n, coords, a, updates=8):
     """The writer reads all n rows at once and starts anew -> loss, charge"""
     R = host.rows(i, n)
     X, y = np.stack([x for _, x, _ in R]), np.array([c for *_, c in R], np.int64)
-    mu, sd = CO.fit(X[:8] if coords == "frozen" else X)
-    Z = CO.apply(X, mu, sd, E.D)
+    t = transform(X, coords)
+    Z = CO.apply(X, *t)
     P, w, r, _ = a.write(Z, y)
     zero = [np.zeros_like(p) for p in P]
     P, _, _ = a.study(P, zero, zero, 0, r, Z, y, updates)
     q = host.questions(i)[1]
-    lp = a.forecast(P, CO.apply(np.stack(q), mu, sd, E.D))[:, :, :host.k[i]]
+    lp = a.forecast(P, CO.apply(np.stack(q), *t))[:, :, :host.k[i]]
     return host.judge(i, W.mix(lp, w)), a.work.of("write", n) + a.work.of("study", n, updates) + a.work.of("predict", len(q)), host.judge_each(i, lp)
 
 
@@ -149,4 +154,35 @@ def ordinary(host, i, work):
             x = " refit" * (c == "refit")
             out.append(dict(base, arm=f"baseline{n}{x}", loss=conventional(host, i, n, c, crowd), cost=work.of(f"crowd {origin}", n), distinct=n))
             out.append(dict(base, arm=f"fixed{n}{x}", loss=fixed(host, i, n, c, net), cost=work.of(f"network {origin}", n), distinct=n))
+    return out
+
+
+FOREST = "forest"
+
+
+def axes(host, i, model, work, seed):
+    """One view of a problem (views.View): the writer's fork with exact beliefs, its fresh start, one row per arm"""
+    base, out, rows = {"family": host.source[i], "task": f"{host.kind} {i}", "seed": seed, "query": host.query[i], "variant": host.view}, [], host.rows(i, 32)
+    a = W.Writer(model, host.k[i], host.d[i], work, beliefs="exact", coords="given")
+    q, xs, grade = grader(host, i, a)
+    for k, x in fork.run(a, rows, seed=0, query_ids=q, grade=grade, cap=CAP).items():
+        out.append(dict(base, arm=k, start=x["start"], end=x["end"], loss=x["loss"], cost=x["cost"], distinct=x["distinct"], turned=host.turned(i)))
+    for n in (8, 32):
+        l, cost, _ = restart(host, i, n, "given", a)
+        out.append(dict(base, arm=f"restart{n}", start=f"fresh {host.query[i]}", end="", loss=l, cost=cost, distinct=n, turned=host.turned(i)))
+    return out
+
+
+def axes_ordinary(host, i, work):
+    origin = "mech" if "mech" in host.kind else "tables"
+    base, out = {"family": host.source[i], "task": f"{host.kind} {i}", "query": host.query[i], "variant": host.view, "start": f"fresh {host.query[i]}", "end": "", "turned": host.turned(i)}, []
+    for n in (8, 32):
+        crowd, net = chosen(origin, n)
+        c = json.load(open(os.path.join(M.RUNS, f"classic_{origin}_{n}.json")))
+        out.append(dict(base, arm=f"baseline{n}", loss=conventional(host, i, n, "given", crowd), cost=work.of(f"crowd {origin}", n), distinct=n))
+        out.append(dict(base, arm=f"fixed{n}", loss=fixed(host, i, n, "given", net), cost=work.of(f"network {origin}", n), distinct=n))
+        pub, Xq = packed(host, i, n, "given")
+        for kind in (FOREST, "logistic", "process"):
+            p = np.clip(CL.learner(kind, c[kind][1], pub, c[kind][2])(0, Xq), 1e-4, 1)
+            out.append(dict(base, arm=f"{kind}{n}", loss=host.judge(i, np.log(p / p.sum(1, keepdims=True))), cost=work.of(f"crowd {origin}", n), distinct=n))
     return out
