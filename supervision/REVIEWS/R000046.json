@@ -1,0 +1,101 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000046",
+  "previous": "R000045",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "b326ce3e4db9068fa6b829641ed6eb8472e644f3",
+  "status_sha": "b326ce3e4db9068fa6b829641ed6eb8472e644f3",
+  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "TEST_WHEN_A_DISCOVERY_SHOULD_BE_REVISED",
+  "scope": "Both worker heads checked against R45, base, status revisions and protocol pins. GitHub-only worker review. Separately authorized development pilot on codex/agentrs-engineering at 6ebb12e0356976d34ba735fc31e47e59c6aa277e. Only new pilot code tested locally. No worker execution or sealed evidence.",
+  "workers": {
+    "cpu": {
+      "branch": "claude/great-ptolemy-vzat1v",
+      "head": "dc62e07ff8bacec551f97ba601c8ddec8e4c4e06",
+      "evaluated_sha": "fcd77a0d8a0188fc65fcd111c56bd17f01b11fa3",
+      "last_review_id": "R000044",
+      "disposition": "The reset and action contrasts now exist at head in swap.py:14-17,100-110, after the evaluated SHA. No deployed causal result yet."
+    },
+    "gpu": {
+      "branch": "claude/agentrs-rsi-v2",
+      "head": "b326ce3e4db9068fa6b829641ed6eb8472e644f3",
+      "evaluated_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+      "last_review_id": "R000045",
+      "disposition": "Legacy evaluated SHA. New query diagnostic uses ordinary rules. Keep original tie-affected data and revised worlds separate. Preserve edi0, cnf0 and cnu0. Await F92 execution."
+    }
+  },
+  "decision": "After F92 focus on continual discovery and selective reuse. Engineering is a held-out transfer exam. Drop further disagreement-versus-random screens on fixed pools as a substitute for investigation. Follow the existing integrated researcher. The separate pilot is a diagnostic only.",
+  "findings": [
+    {
+      "item": "F93",
+      "owner": "CPU and GPU",
+      "severity": "RESEARCH_DIRECTION",
+      "evidence": [
+        "GPU swm/experiments/swm3/v3/query.py:37-55, swm/src/swm2/v3gpu/episode.py:419-428 and lab.py:417-421",
+        "CPU swm/src/swm2/v3cpu/swap.py:38-74,100-110",
+        "codex/agentrs-engineering at 6ebb12e0356976d34ba735fc31e47e59c6aa277e, engineering/ROADMAP.md G05-G08, successor.py and evidence.json"
+      ],
+      "finding": "qry0 restarts from the same pool with rounds=0. It cannot test whether a learner uses a paid observation to recognize a broken prior and change an architecture. In a separate synthetic switch pilot, pooled history helps on stable recipients (.889 vs 1.345 target-only MSE) and hurts on reversals (2.306 vs 1.345). Trained blind .894 on stable. Raw pooling alone is a live explanation.",
+      "task": "One new development test after F92, outside registered packets. CPU give the same donor to indistinguishable eight-row recipient twins where the relation holds, reverses or is irrelevant. Include a paid discriminating action, placebo and no-value twins. Check headroom with an allowed diagnostic policy. GPU branch the same live research_episode, forecast both outcomes, act or stop, cross the observed response and log the next edit. Refit exports in lab.fresh. Compare always retain, discard, cheap residual gate, equally funded raw replay and trained blind. CPU score the returned traces and paired losses by source and training lineage.",
+      "falsifier": "Before fresh data lock the best cheap control on practice. For pilot advancement require at least 10% lower later-task MSE vs that control overall with positive paired lower bound, less error on reversals and at most 2% relative deterioration on stable tasks. Require the benefit to fall when feedback is crossed. If the diagnostic has no room, redesign the observation. If it succeeds and the learner fails, separate predicting the contradiction from revising the graph. If both pass, test removal and restoration of the retained operation on a third family."
+    }
+  ],
+  "next": "No adoption or rerun of the separate kernel pilot needed. Preserve F91/F92. Require F87 on the same investigator and fresh parents before any recursion claim.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000021/F61",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77",
+    "R000032/F78",
+    "R000033/F79",
+    "R000034/F80",
+    "R000035/F81",
+    "R000035/F82",
+    "R000036/F83",
+    "R000037/F84",
+    "R000038/F85",
+    "R000039/F86",
+    "R000040/F87",
+    "R000041/F88",
+    "R000042/F89",
+    "R000043/F90",
+    "R000044/F91",
+    "R000045/F92",
+    "R000046/F93"
+  ],
+  "review_status": "GPU marker R45, CPU marker R44. No closure by acknowledgment or wiring.",
+  "resolved": [],
+  "checks": [
+    "Independently averaged 64 public qry0 cases at 2048 labels. Chance .47028, disagreement .47523, half .46711. Only these policies and this regime were tested.",
+    "worlds.py:46-60,88 changes how ties become labels. The post hoc subset cannot confirm a gain. Preserve old registered analyses and distinguish the new task distribution."
+  ]
+}
