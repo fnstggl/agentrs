@@ -1,0 +1,87 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000033",
+  "previous": "R000032",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "b009bf3e18088507b819be3d6dc065f6e98809cf",
+  "status_sha": "b009bf3e18088507b819be3d6dc065f6e98809cf",
+  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "AR31_01_NEW_ROWS_HELP_RESTART_WINS_ON_NEW_MECHANISMS_GRAPH_VALUE_OPEN",
+  "scope": "GitHub only. Both heads descend from 671fcd70, compared separately to R32 and status revisions. Checks against 7be91ded8faa070829967f34deea04cdd273cc73 include pinned files and static launch/read paths. Development aggregates only. No execution, unit replay, interval verification or confirmation.",
+  "workers": {
+    "cpu": {
+      "branch": "claude/great-ptolemy-vzat1v",
+      "head": "ee457ded26b917c8fd3652de1aa90e162df7583b",
+      "evaluated_sha": "9651e372a3d36e38ba2d8abd066a58414a9002f2",
+      "last_review_id": "R000032",
+      "disposition": "F78 in progress. fork-dev computed_by_code 49c228082f700091, reader 9c1e72b3fa948ed8de4757aa0f53e7c97438ccbe. Axes and sequential tests pending evidence."
+    },
+    "gpu": {
+      "branch": "claude/agentrs-rsi-v2",
+      "head": "b009bf3e18088507b819be3d6dc065f6e98809cf",
+      "evaluated_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+      "last_review_id": "R000032",
+      "disposition": "F78 in progress. Status SHA for earlier work. v3_headroom_a made_by e835fa63e1eee2c2. Paid graph path present. First writer collapse reported. Keep archive and blind training, swaps pending."
+    }
+  },
+  "decision": "Retain restart32 as the bar. Test whether topology carries information across fresh fits before scaling graph search or attributing its gains to invention. Preserve F78 and registered campaigns.",
+  "findings": [
+    {
+      "item": "F79",
+      "owner": "CPU and GPU",
+      "severity": "RESEARCH_DIRECTION",
+      "evidence": [
+        "CPU swm/results/swm3/v3cpu/RESULT_fork-dev.json newmech and swm/src/swm2/v3cpu/panel.py:82-104",
+        "GPU swm/results/swm3/v3/RESULTS.jsonl v3_headroom_a and swm/experiments/swm3/v3/{headroom.py:25-45,archive.py:15-25,train.py:20,38-52}",
+        "GPU swm/src/swm2/v3gpu/{rivals.py:51-85,episode.py:55-63,242-258,307-311,learn.py:92-94,graph.py:149-152}"
+      ],
+      "finding": "A pool of identical topologies can win by selecting lucky fits. Each headroom candidate gets a distinct key. Even disjoint oracle queries retain that fit. The 32-row new-family mixture beats the selected single by .2183 while export emits one graph. Architecture, initialization and averaging remain confounded.",
+      "task": "One AR31-01 crossover within planned tests. CPU hand off anchored 8-row snapshot, transforms, matched new/replay and restart32 reference with implementation SHA and paired public losses. GPU in proposed/search add K independent starts of the strongest development-fixed graph versus K diverse proposals. At 32 use two observes then revise, since four observes target 128 and a blocked step deploys. For search reserve 8 of 32 after the initial snapshot, cap proposal input at 24 (8,16,24), then select on those 8. Match total work including failures, common rule, compare single and mixture. In the paid episode cross true vs trained blind and swap only the chosen graph after a probe. Refit from fresh paired keys on all 32, grade independent queries. Separate real sources. CPU verify paired deltas.",
+      "falsifier": "Prospective development screen on new tasks. Require single refitted own graph to reduce loss by >=.01 versus repeated fixed and versus swapped, paired source/seed lower bounds >0, and beat trained blind for feedback credit. If it survives, remove and restore the changed subgraph. If only mixing survives, redirect to residual-based aggregation and single-child distillation. If fixed restarts match both, prioritize the sequential revision test over larger search."
+    }
+  ],
+  "next": "Return one linked paid trace and paired refit results with restart, blind, budget and proposal SHA. No AR31-02 inference from legacy lineages.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000021/F61",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77",
+    "R000032/F78",
+    "R000033/F79"
+  ],
+  "review_status": "Both acknowledged R32. No closure from plans or checks alone.",
+  "resolved": [],
+  "checks": [
+    "CPU task means on new mechanisms: carry loss 1.1525 to 1.0673, gain .0852 vs conventional 1.1439 to .9642, gain .1797. Replay 1.1554, restart 1.0268. Source-equal report separately favors restart by .0380. Real-table restart contrast inconclusive. Unequal cost, no efficiency attribution.",
+    "GPU 96 new synthetic tasks at 32 rows: chosen 1.2756 exceeds uniform 1.1147 by .1609. Mixture 1.0573, privileged selection .9922. These diagnostics cannot establish learned graph generation or feedback value."
+  ]
+}
