@@ -186,7 +186,7 @@ Among lineages in which both have the switch, edits of the ancestor minus accumu
 
 ## A learner that reads its own experience again
 
-The learner made from 256 tasks reads the same 256 tasks again and makes the next learner (domain verdicts: TRANSFER_RESULTS.md).
+The learner made from 512 tasks of 16 rows reads the same tasks again and makes the next learner; `half` has 256 of them (domain verdicts: TRANSFER_RESULTS.md).
 
 | Claim | Result | Difference |
 |---|---|---|

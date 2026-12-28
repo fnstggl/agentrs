@@ -176,7 +176,7 @@ def improvers(S):
         t += [exams(X, ("worlds", "few", "flat", "physics", "tables")), "", *steps(X), *fairness(S), *knowledge(X), *room(X), "Who made the memory and who uses it (one more world):", "", "| | mean log loss |", "|---|---|", *[f"| {k} | {ci([np.mean(x['swap'][k]) for x in X])} |" for k in X[-1]["swap"]], "", *price(X)]
     X, ok = family("outcomes", V.OWN_SEEDS, (0,))
     t += ["## The same improver, 24 fresh lineages without earlier lives: does it learn from its own edits?", "", *verdicts(S, "own edits: "), origin(X, ok, "lineages"), "", *own(X), *(switch(X) if ok else [])]
-    t += ["## A learner that reads its own experience again", "", "The learner made from 256 tasks reads the same 256 tasks again and makes the next learner (domain verdicts: TRANSFER_RESULTS.md).", "", *verdicts({k: v for k, v in S.items() if k.split(": ")[-1] in REREAD}, "expectations: "), *expectations(True)]
+    t += ["## A learner that reads its own experience again", "", "The learner made from 512 tasks of 16 rows reads the same tasks again and makes the next learner; `half` has 256 of them (domain verdicts: TRANSFER_RESULTS.md).", "", *verdicts({k: v for k, v in S.items() if k.split(": ")[-1] in REREAD}, "expectations: "), *expectations(True)]
     t += ["## Research on real training, generation by generation", "", *verdicts(S, "research generations: "), *generations()]
     X, ok = family("doubting", V.LADDER_SEEDS, (0, 1))
     t += ["## When an inherited memory does not apply", "", *verdicts(S, "beliefs: "), origin(X, ok, "worlds"), ""]

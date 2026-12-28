@@ -134,3 +134,21 @@ All 17 verdicts agree with `CLAIMS.md` (own reading of the raw records; for the 
 | Wrong memory "rejected": its tools are still used about 45 times in 48 tasks | not rerun | "costs less than 0.1" stated with the claim |
 
 Not checked by the reader: retraining from seeds, and whether the exports equal their commits.
+
+## V9. Results of self-edits, real training and expectations, recomputed (independent reader with code of its own, 03:45 to 04:18 UTC, 2026-12-28)
+
+All 25 verdicts, means and intervals agree with `CLAIMS.md`. Claim functions, arms, margins and seeds are the same at the three frozen commits as now; one code version per family; first starts follow the freezes; no target of an experience recurs in the examination. One youth's plans and regrets were rebuilt with an own list builder and agree. What the reader found, and what was done:
+
+| Finding | Checked by me | Done |
+|---|---|---|
+| "Cheaper" (real training) rests on convolutional networks; without them 0.030, below the margin | yes | headline changed in ledger, report, hypotheses, claims page |
+| The 31 usual kernels have no direction; with separable and oriented ones the lead over the best chosen kernel is gone (-0.006 [-0.091, 0.079]); learning on top of it keeps one (0.136) | code read, numbers not rerun | limit stated with the claim; later experiments get the longer list |
+| "Gains nothing from exchanged answers" is wrong: 0.091 [0.066, 0.116], 12 of 12 seeds | yes, my error | corrected |
+| The rereading learners read 512 tasks, not 256 | yes, my error | corrected in ledger, report, RSI_RESULTS |
+| "A second reading is worth more than twice the experience" is reversed in two of four domains and nothing against longer estimation (0.005) | yes | second half added to the ledger |
+| "The model does nothing", "were luck" (self-edits) do not follow from inconclusive results | yes, my error | corrected |
+| Self-edit gains are fragile: one switch supplies 77 to 93% of every step; single lineages decide the lower ends | not rerun | stated with the claims |
+| "Improves how it investigates": with other chance draws 5 of 8 repetitions supported, averaged 0.034 [0.024, 0.045]; the better chooser has seen more trainings | second part yes (V40) | stated; `PREREG_HEIRS.md` separates the two |
+| Payback of 192 targets is against random tries; against the Gaussian process about 288; the person's elimination plan is better (0.020 [0.005, 0.035]), not equal | first yes, second not rerun | stated |
+
+Explanations the reader excluded: the usual list is not handicapped by taking the nearest of 256 rules (the 16 intended rules trained exactly on 85 targets: the learner still wins by 0.125 [0.057, 0.193], not on sequences); no other order of that list comes near. Not excluded: that a good default order is all that transfers. Not checked: lineages were not lived again, the Gaussian process was not recomputed.

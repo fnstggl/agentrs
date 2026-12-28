@@ -1,6 +1,6 @@
 # Claims
 
-Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-28 03:37 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
+Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-28 04:21 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
 
 12 INCONCLUSIVE, 45 NOT TESTED, 52 SUPPORTED, 13 UNSUPPORTED.
 
@@ -82,7 +82,7 @@ The settings, their ranges, the permutation test among them and the way of learn
 
 ## Does learning from its own edits pay? 24 fresh lineages (WS6, 9)
 
-Same eight settings, written by Claude. Informed by the family above; only fresh lineages count.
+Same eight settings, written by Claude. Informed by the family above; only fresh lineages count. Most of every step comes from lineages that flip one switch; 'accumulating' loses its lower end when any one of eleven lineages is left out.
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
@@ -123,7 +123,7 @@ All six networks take the safe small reading; such a learner also passes 'does n
 |---|---|---|---|
 | learned judge beats tuned greedy search | NOT TESTED | building_second_all_1 does not exist |  |
 | needs true outcomes | NOT TESTED | building_second_all_1 does not exist |  |
-| needs the rows | NOT TESTED | building_second_all_1 does not exist |  |
+| needs the rows | NOT TESTED | building_second_summary_1 does not exist |  |
 
 ## Memory of discovered computations (WS7)
 
@@ -146,18 +146,18 @@ How operations are found, pooled, merged and revised was written by Claude; the 
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| later levels need them | NOT TESTED | forming_pool_1002 does not exist |  |
-| serve combinations never practised | NOT TESTED | forming_pool_1002 does not exist |  |
-| solves more every day | NOT TESTED | forming_pool_1002 does not exist |  |
-| each day opens functions the learner of the day before cannot learn | NOT TESTED | forming_pool_1002 does not exist |  |
-| later experience still improves how new functions are learned | NOT TESTED | forming_pool_1002 does not exist |  |
-| learns on as well as by living through everything again, five times cheaper | NOT TESTED | forming_pool_1002 does not exist |  |
-| the operations matter, not only the stored quantities | NOT TESTED | forming_pool_1002 does not exist |  |
-| leaves tasks alone that it cannot solve | NOT TESTED | forming_pool_1002 does not exist |  |
-| no harm where nothing earlier helps | NOT TESTED | forming_pool_1002 does not exist |  |
-| nothing to gain without reusable functions | NOT TESTED | forming_pool_1002 does not exist |  |
-| revising old ones by later evidence helps | NOT TESTED | forming_pool_1002 does not exist |  |
-| nothing is made of nothing | NOT TESTED | forming_pool_1002 does not exist |  |
+| later levels need them | NOT TESTED | forming_pool_1003 does not exist |  |
+| serve combinations never practised | NOT TESTED | forming_pool_1003 does not exist |  |
+| solves more every day | NOT TESTED | forming_pool_1003 does not exist |  |
+| each day opens functions the learner of the day before cannot learn | NOT TESTED | forming_pool_1003 does not exist |  |
+| later experience still improves how new functions are learned | NOT TESTED | forming_pool_1003 does not exist |  |
+| learns on as well as by living through everything again, five times cheaper | NOT TESTED | forming_pool_1003 does not exist |  |
+| the operations matter, not only the stored quantities | NOT TESTED | forming_pool_1003 does not exist |  |
+| leaves tasks alone that it cannot solve | NOT TESTED | forming_pool_1003 does not exist |  |
+| no harm where nothing earlier helps | NOT TESTED | forming_pool_1003 does not exist |  |
+| nothing to gain without reusable functions | NOT TESTED | forming_pool_1003 does not exist |  |
+| revising old ones by later evidence helps | NOT TESTED | forming_pool_1003 does not exist |  |
+| nothing is made of nothing | NOT TESTED | forming_pool_1003 does not exist |  |
 
 ## Real purchases of information (WS1, 5)
 
@@ -173,7 +173,7 @@ Credit rule, actions and costs were written by Claude. Interval over training se
 
 ## A learner whose expectations grow with its experience (WS4, 8, 9)
 
-All domains consist of functions of two inputs with one covariance per domain; that form and the way of estimating it were given by Claude. Averages of four domains: the learner loses to the best usual kernel in one of them (waves), and a second reading is worth more than twice the experience in two of four (V41). Rereading converges: 0.13, 0.07, then 0.02 and 0.01.
+All domains consist of functions of two inputs with one covariance per domain; that form and the way of estimating it were given by Claude. Averages of four domains: the learner loses to the best usual kernel in one of them (waves). None of the 31 usual kernels has a direction; with such ones added there is no lead over the best chosen kernel, only of learning on top of it (`VERIFICATION.md` V9). A second reading is worth more than twice the experience in two of four (V41). Rereading converges: 0.13, 0.07, then 0.02 and 0.01.
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
@@ -197,15 +197,15 @@ Same given form of functions as above; how operations are found and stored was w
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| experience without any returning function lets it find what its ancestor cannot | NOT TESTED | growing_plaids_1001 does not exist |  |
-| and solve new tasks its ancestor cannot | NOT TESTED | growing_plaids_1001 does not exist |  |
-| experience in another domain does not | NOT TESTED | growing_plaids_1001 does not exist |  |
-| experience with false answers does not | NOT TESTED | growing_plaids_1001 does not exist |  |
-| it finds more than with the best usual kernel | NOT TESTED | growing_plaids_1001 does not exist |  |
+| experience without any returning function lets it find what its ancestor cannot | NOT TESTED | growing_waves_1002 does not exist |  |
+| and solve new tasks its ancestor cannot | NOT TESTED | growing_waves_1002 does not exist |  |
+| experience in another domain does not | NOT TESTED | growing_waves_1002 does not exist |  |
+| experience with false answers does not | NOT TESTED | growing_waves_1002 does not exist |  |
+| it finds more than with the best usual kernel | NOT TESTED | growing_waves_1002 does not exist |  |
 
 ## Investigations of real network training (WS1, 5, 8, 9)
 
-88 targets; every outcome is a real training from a fresh start, looked up for whoever asks for it. Set of 256 rules, list builder and rule of choice were written by Claude. Most of the first claim comes from convolutional networks (0.40); for real tables (0.03) and recurrent networks (0.03) the interval over targets reaches zero (V39). 'Improves how it investigates' compares equal numbers of trainings, but the better chooser has seen more of them; the family below separates the two.
+88 targets; every outcome is a real training from a fresh start, looked up for whoever asks for it. Set of 256 rules, list builder and rule of choice were written by Claude. The first claim rests on convolutional networks (0.40); without them it would fail (0.030): for real tables and recurrent networks the interval over targets reaches zero (V39). 'Improves how it investigates' compares equal numbers of trainings, but the better chooser has seen more of them; the family below separates the two.
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
@@ -223,12 +223,12 @@ Recursive improvement is claimed only if the second, third and fourth claim hold
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| the third descendant's experiments teach more than random ones | NOT TESTED | heirs_1103 does not exist |  |
-| more than its frozen ancestor's | NOT TESTED | heirs_1103 does not exist |  |
-| more than an ancestor's with as many trainings | NOT TESTED | heirs_1103 does not exist |  |
-| experience it chose itself makes a better chooser than as much random experience | NOT TESTED | heirs_1103 does not exist |  |
-| every generation is better than the one before | NOT TESTED | heirs_1103 does not exist |  |
-| there is still something to gain | NOT TESTED | heirs_1103 does not exist |  |
+| the third descendant's experiments teach more than random ones | NOT TESTED | heirs_1108 does not exist |  |
+| more than its frozen ancestor's | NOT TESTED | heirs_1108 does not exist |  |
+| more than an ancestor's with as many trainings | NOT TESTED | heirs_1108 does not exist |  |
+| experience it chose itself makes a better chooser than as much random experience | NOT TESTED | heirs_1108 does not exist |  |
+| every generation is better than the one before | NOT TESTED | heirs_1108 does not exist |  |
+| there is still something to gain | NOT TESTED | heirs_1108 does not exist |  |
 
 ## Networks written by a network (WS2, 3, 10)
 
@@ -236,11 +236,11 @@ Invented mechanisms and real tables, 8 and 32 labelled rows. The strongest conve
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| at 8 rows as good as the strongest conventional learner | NOT TESTED | train_main.flat.2 does not exist |  |
-| at 8 rows better than the strongest conventional learner | NOT TESTED | train_main.flat.2 does not exist |  |
-| at 32 rows as good as the strongest conventional learner | NOT TESTED | train_main.flat.2 does not exist |  |
-| reading the evidence matters | NOT TESTED | train_main.flat.2 does not exist |  |
-| a new problem costs 20 times less computation | NOT TESTED | train_main.flat.2 does not exist |  |
+| at 8 rows as good as the strongest conventional learner | NOT TESTED | field 'seed' is missing |  |
+| at 8 rows better than the strongest conventional learner | NOT TESTED | field 'seed' is missing |  |
+| at 32 rows as good as the strongest conventional learner | NOT TESTED | field 'seed' is missing |  |
+| reading the evidence matters | NOT TESTED | field 'seed' is missing |  |
+| a new problem costs 20 times less computation | NOT TESTED | field 'seed' is missing |  |
 
 ## Experiments whose value shows later, with products of action and situation (WS5)
 
@@ -253,5 +253,5 @@ The repair was found on development seeds after the family above had failed (V30
 | as many weights with sums do not do it | NOT TESTED | twins_bound7_14 does not exist |  |
 | needs complete returns | NOT TESTED | twins_bound7_14 does not exist |  |
 | needs true outcomes | NOT TESTED | twins_bound7_14 does not exist |  |
-| does not gamble when the sign is missing | NOT TESTED | twins_nocluebound7_13 does not exist |  |
+| does not gamble when the sign is missing | NOT TESTED | twins_nocluebound7_14 does not exist |  |
 

@@ -38,10 +38,23 @@ def old(seed, held=None, each=99, false=False):
     return np.stack([z[k].astype(float) for k in n]), n
 
 
+def person():
+    """A person's list: the 31 usual kernels of prior.py, none of which has a direction, and (after the independent reader showed how much they were missing, V9 of VERIFICATION) 28 products of a wave
+    of each quantity and 40 smooth kernels of one mixture of the two. Written with the held domains in view, so it favours the rival."""
+    K, o = P.kernels(), np.arange(1.5, 3.01, 0.25).round(2)
+    K += [P.Kernel(f"plaid {a} {b}", lambda x, y, a=a, b=b: 0.5 * (np.cos(a * x) * np.cos(b * y) + np.cos(b * x) * np.cos(a * y))) for a in o for b in o if a <= b]
+    return K + [P.Kernel(f"stripe {k} {l}", lambda x, y, k=k, l=l: np.exp(-(np.cos(np.pi * k / 8) * x + np.sin(np.pi * k / 8) * y) ** 2 / (2 * l * l))) for k in range(-3, 5) for l in (0.25, 0.35, 0.5, 0.7, 1.0)]
+
+
 def usual():
-    """A person's list in the place of the old domains: the 31 usual kernels, written in the same coefficients (signal of variance 1, noise 0.2)"""
-    K = P.kernels()
+    """That list in the place of the old domains, written in the same coefficients (signal of variance 1, noise 0.2)"""
+    K = person()
     return np.stack([P.as_coefficients(g) * 25 + 1e-6 * np.eye(P.M) for g in K]), [g.name for g in K]
+
+
+def chosen(T, K):
+    """The one kernel of a person's list, in its exact form, under which the tasks seen so far are most likely (all of a kind of rows, as in prior.choose)"""
+    return K[int(np.argmin([sum(g.look(X, y, n)[0] / n for X, y in T for n in (len(y) // 2, len(y))) for g in K]))]
 
 
 def parts(E, Cs):
@@ -119,7 +132,7 @@ def run(kind, seed=0, each=48, lives=12, seen=SEEN, wrong=True):
     out = {"seed": seed, "kind": kind, "each": each, "lives": lives, "seen": list(seen), "names": names, "exam": {}, "weights": {}, "trust": {}, "cpu_s": {}}
 
     def exam(arm, C, n="any"):
-        g = C if isinstance(C, P.Alone) else P.Guess(C)
+        g = P.Guess(C) if isinstance(C, np.ndarray) else C
         out["exam"].setdefault(arm, {})[str(n)] = {str(k): np.round(g.answer(w), 4).tolist() for k, w in W.items()}
 
     def arm(name, f):
@@ -157,7 +170,12 @@ def run(kind, seed=0, each=48, lives=12, seen=SEEN, wrong=True):
         arm("false lives", mixed("false lives", old(seed, kind, lives, True)[0]))
     C, n = old(seed, None, lives)
     arm("same kind known", mixed("same kind known", C, names=n))
-    exam("alone", P.Alone())
+    K, a = person(), P.Alone()
+    a.kernels = K
+    exam("alone", a)                                                                         # for every task the kernel under which its own rows are most likely; needs no other task
+    out["alone picks"] = {k: a.picks.count(k) for k in sorted(set(a.picks))}
+    seen = [n for n in seen if n]
+    arm("chosen kernel", lambda T: chosen(T, K))
     exam("true", P.true_covariance(Q.functions(kind, seed, ("many",), 1000)).cov)
     print("families", kind, seed, {a: round(float(np.mean([np.mean(v) for v in out["exam"][a]["any"].values()])), 2) for a in ("alone", "true")}, round(time.time() - t0), "s", flush=True)
     out["wall_s"] = round(time.time() - t0)
