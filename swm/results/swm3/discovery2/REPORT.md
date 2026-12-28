@@ -303,7 +303,22 @@ A small Transformer and a small GRU were trained from scratch on eight demonstra
 
 ### Development studies
 
-_Filled in when the open development jobs are finished._
+These studies ran on development worlds. They guided the work and decide no verdict. Several are incomplete; `EXPERIMENT_CONTRACT.json` lists every open job.
+
+| Study | Result |
+|---|---|
+| **Changing laws and bad evidence** (E1, 99 worlds per case) | Detecting outdated evidence channel by channel is worth +0.58 [0.41, 0.76] when the whole law changes and +0.41 [0.27, 0.54] when one part does, and costs nothing when nothing changes (+0.01 [-0.03, 0.05]). Knowing exactly which evidence is outdated would give +1.18 and +0.64. **No single rule works everywhere:** when only one run is faulty, judging whole runs is right (+1.09 [0.60, 1.63]); when the old law returns, keeping separate regimes (+0.32 [0.19, 0.47]) or judging whole runs (+0.31 [0.11, 0.56]) helps, channel by channel hardly (+0.05 [-0.07, 0.20]). All of these rules were written by Claude |
+| **Growing without breaking** (E1) | Attaching new parts changes no earlier prediction by more than 1e-12. What was invented from the world's own evidence helps (+0.28 [0.00, 0.66], +0.49 [0.00, 1.11] and +0.62 [0.11, 1.31] in three learners); from another world's, from shuffled evidence or from noise nothing. 16 worlds of 8 kinds, a third of the study |
+| **Does it know what it does not know?** (E4, 44 worlds) | Learned kernel: its stated 80 % ranges hold 74 to 76 % in worlds drawn from its own model, and in the test worlds 81 % after one experiment, 74 % after twelve. It becomes slightly too sure as evidence grows |
+| **What limits accuracy with plenty of evidence?** (E4, 44 worlds) | From 12 to 48 experiments the learned kernel still improves (+0.49 [0.20, 0.93]); fixed functions much less (+0.18 [0.05, 0.32]). Perfect sensors add only 0.02 to 0.04 |
+| **Variety against volume** (E5, three trainings each) | Same number of worlds, more kinds: -2.02, -2.08, -2.15, -2.16 with 5, 10, 20, 40 kinds. Variety helps and is used up at about 20 kinds, for this learner |
+| **Preparing experiments** (E2, 300 puzzles per size) | The policy trained on simulated branches equals the written solution on puzzles of two and three steps and with more instruments than in training. Trained on immediate gains, it fails (1.1 to 1.8 against 4.1 to 4.4). In physical worlds none of the five trained policies beats the simple rule "look where the least is known" (-0.17 to -0.01, 11 worlds); offered 32 instead of the usual number of candidates +0.23 [-0.07, 0.60], undecided. A one-step planner that knows the truth would be +0.33 [0.10, 0.55] ahead |
+| **One surprise** (E3, 22 pairs) | Delays and latches are invented in 16 of 16 pairs and are worth almost as much as the right program (+1.67 of 1.77, +0.72 of 0.77). A switch between two delayed signals is found in 1 of 6 |
+| **Physics and training curves** (E6, one training each) | Practice in physics alone is worse than nothing (-0.22 [-0.31, -0.14]) and does not help with 20 or 360 real curves. With the same amount of additional *real* curves +0.12 [0.04, 0.21] |
+| **Choosing training settings** (E7, 64 trainings) | Cost to reach the quality, in full AdamW runs: step size tuned on practice problems 1.3; list of step sizes and schedules tuned on the same problems 1.7; random settings 3.8; always picking the right setting at once 0.4. **More options tuned in advance did not help, and perfect choice would save a factor of 3.2 [2.3, 4.7].** That is the ceiling for any chooser here. The system's own runs in this study are not finished; conclusions 12 and 16 rest on the confirmation |
+| **Improving learners** (E8, four searches each) | The improver raises the integrated learner by +0.25 [0.12, 0.37], a search with uniform choice by +0.13 [0.08, 0.20], difference +0.12 [0.00, 0.21]. On the learner of programs nothing is gained |
+| **Can an improver be improved?** (E9) | Not on finished learners: twelve changes written by hand and 24 random ones, each measured 12 times, contain no useful one (spread of true effects 0.00 and 0.03, noise 0.09 and 0.05). On deliberately damaged learners practice is worth +0.40 [0.09, 0.73]; the same practice with exchanged results is worth 0.00 |
+| **Sequences** (E4) | With 8 demonstrations the learner that may invent programs leads (-2.65; GRU -2.14, Transformer -1.92); with 32 it is about as good as the GRU (-3.03 and -2.88) |
 
 ## 6. Cost
 
@@ -326,6 +341,9 @@ _Rewritten after E15._
 - **Changed before the freeze.** The arms of claim 7 were replaced by the strongest learner after a rehearsal had shown that an older one was being judged. The margins stayed.
 - **Defects of the first cycle** with evidence and results after correction: `PREVIOUS_EXPERIMENT_AUDIT.md`.
 - **Second confirmation.** Its jobs were first refused by the recorder because of an unknown label, before any world was made; the label was set outside the frozen files. In one new kind the defining event hardly ever happened; its threshold was corrected before the draw, without any learner having run.
+- **Third confirmation (E18).** One training job of the rival crashed on rounding before any exam had run; it was repeated with a guarded calculation outside the frozen files (`mend.py`). Rules K3 and K5 had been made stricter before the freeze. The kind `old_power` was left out from the start, because its worlds cannot be used.
+- **E20.** My first evaluation averaged control networks into the learner and reported harm. It contradicted K2, which is how the error was found. The rule was not changed; the evaluation was corrected and has a test.
+- **E21.** Three of the thirty new laws were corrected before the draw because they grew without bound; only a test of the laws themselves had run, no learner.
 - **An abandoned plan.** Section 8 once proposed to train a policy for the first experiments, provided a privileged planner needed at most a third of the experiments. It needed 1/1.6 (E12). The policy was not trained.
 - **Failures and what was learned from each:** `FAILURE_LEDGER.md`.
 - **Human comparison:** not tested. No human reference number is given.
