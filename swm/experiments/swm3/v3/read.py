@@ -1,0 +1,137 @@
+"""Reading alone: the trunk of the investigator learns from very many practice problems what evidence says, before it writes anything.
+python read.py NAME SEED [steps=20000 B=256 lr=4e-4 q=64 every=2000 rate=4 M=12 cards=1 d= depth= kind= K= from=..]
+The states are those of episodes: a first portion of rows, thinking, more rows with the own surprise on them, thinking again. Taught are the answers to unlabelled rows after every stage and, every ``rate`` steps, what M chance
+graphs would lose on this problem when they are solved (evidence.py). Nothing here is deployed; judged is what the state knows: its direct answers, and its forecasts from the own state against a donor's."""
+import json
+import math
+import os
+import random
+import sys
+import time
+
+import torch
+
+from swm2.v3gpu import contract, episode as E, graph as G, keyed as KE, records as RD, teach as T, workspace as WS, worlds as W
+from evidence import donors, losses, pair
+
+BUD = E.Budget(work=1e9, labels=128, rounds=8, how="solve")
+
+
+def stages(agent, env, key, ns, asked, cards=0):
+    """Rows bought in portions ``ns``, a stage of thought after each. -> outputs of all stages, the state"""
+    s = E.begin(agent, env, BUD, key)
+    out = []
+    for j, n in enumerate(ns):
+        if j or n != env.first:
+            old, s.n = s.n, torch.full_like(s.n, n)
+            X, y, on = env.rows(s.n)
+            fresh = torch.arange(n, device=env.dev)[None] >= old[:, None]
+            miss = torch.full(y.shape, torch.nan, device=env.dev)
+            with E._amp(s):
+                e = agent.label(X, y, miss)
+                s.E = torch.where(fresh[..., None], e, torch.nn.functional.pad(s.E, (0, 0, 0, n - s.E.shape[1])).to(e.dtype))
+        out.append(E.think(agent, env, BUD, s, E.Intervention(), asked, cards))
+        s.round += 1
+    return out, s
+
+
+@torch.no_grad()
+def look(agent, families, seed, B=128, batches=4, M=32):
+    res = {}
+    for n in (8, 32, 128):
+        r = {}
+        for i in range(batches):
+            key, w, env, _ = T.problems(f"evidence {seed} {i}", B, families)
+            judge, away = W.Judge(w, 256), donors(env.k)
+            with torch.autocast("cuda", torch.bfloat16):
+                q = agent.rows(judge.X)
+            out, s = stages(agent, env, key, [8 * 2 ** j for j in range(int(math.log2(n // 8)) + 1)], q)
+            r.setdefault("direct", []).append(judge.loss(out[-1].direct))
+            r.setdefault("even odds", []).append(torch.log(env.k.float()))
+            r.setdefault("fam", []).append(w.fam)
+            if agent.cfg.get("cards"):
+                c = G.randomly(KE.sub(KE.mix(key + KE.phase("cards")), M), name="cards")
+                t = losses(c, env, s.n, key, judge, M).clamp(max=T.CAP) - torch.log(env.k.float())[:, None]
+                with torch.autocast("cuda", torch.bfloat16):
+                    a = agent.card(agent.writer.encode(c)[1]).view(B, M, -1).float()
+                every = torch.arange(B, device=env.dev)
+                for k, j in (("forecast error", every), ("forecast error, foreign state", away)):
+                    z = s.pick(j)
+                    z.n, z.work, z.alive = s.n, s.work, torch.ones_like(s.alive)
+                    f = E.think(agent, env, BUD, z, E.Intervention(), a, M).cards[..., 0]
+                    r.setdefault(k, []).append(((f - t) ** 2).mean(1))
+                    r.setdefault(k.replace("error", "order"), []).append(torch.stack([torch.corrcoef(torch.stack([x.argsort().argsort().float(), v.argsort().argsort().float()]))[0, 1] for x, v in zip(f, t)]))
+                r.setdefault("spread of losses", []).append((t - t.mean()).square().mean(1))
+        r = {k: torch.cat(v) for k, v in r.items()}
+        o = {k: round(float(v.float().mean()), 4) for k, v in r.items() if k != "fam"}
+        o["below even odds"] = pair(r["even odds"], r["direct"])
+        if "forecast error" in r:
+            o["cost of a foreign state"] = pair(r["forecast error, foreign state"], r["forecast error"])
+        o["by family"] = {f: round(float(r["direct"][r["fam"] == j].mean()), 3) for j, f in enumerate(families) if (r["fam"] == j).any()}
+        res[str(n)] = o
+    return res
+
+
+if __name__ == "__main__":
+    contract.check()
+    name, seed, kw = sys.argv[1], int(sys.argv[2]), dict(a.split("=", 1) for a in sys.argv[3:])
+    num = lambda k, v: type(v)(float(kw.pop(k, v)))
+    steps, B, q, lr, every, warm, rate, M = num("steps", 20000), num("B", 256), num("q", 64), num("lr", 4e-4), num("every", 2000), num("warm", 300), num("rate", 4), num("M", 12)
+    src = kw.pop("from", None)
+    model = {k: v if k == "kind" else int(v) for k, v in {"cards": 1, **kw}.items()}
+    print("card", RD.cap(9), "GB", flush=True)
+    torch.manual_seed(seed)
+    agent = WS.Investigator(**model).cuda()
+    if src:
+        agent.load_state_dict(RD.load(src)["m"])
+    use = ("rows", "net", "slots", "gates", "answer", "now", "surprise", "card", "rate", "writer.op", "writer.slot", "writer.reg", "writer.arg", "writer.round")
+    par, t0 = [p for k, p in agent.named_parameters() if k.startswith(use)], time.time()
+    o = torch.optim.AdamW(par, lr=lr, betas=(0.9, 0.98), weight_decay=0.02, fused=True)
+    conf = json.loads(json.dumps(dict(name=name, seed=seed, model=agent.cfg, steps=steps, B=B, q=q, lr=lr, rate=rate, M=M, start=src, params=sum(p.numel() for p in par))))
+    print(json.dumps(conf), flush=True)
+    half, first, spent, log, hist = f"v3_{name}_half", 0, 0.0, [], []
+    if os.path.exists(f"{RD.RUNS}/{half}.pt"):
+        d = RD.load(half)
+        if d["conf"] != conf:
+            raise SystemExit("the unfinished run had other settings")
+        agent.load_state_dict(d["m"])
+        o.load_state_dict(d["o"])
+        first, spent, log = d["s"], d["spent"], d["log"]
+        print("goes on at", first, flush=True)
+    keep = lambda: RD.keep(half, dict(conf=conf, m=agent.state_dict(), o=o.state_dict(), s=s + 1, spent=spent + time.time() - t0, log=log))
+    for s in range(first, steps):
+        r = random.Random(f"read {name} {seed} {s}")
+        for g in o.param_groups:
+            g["lr"] = lr * min(1, (s + 1) / warm) * (0.05 + 0.95 * (0.5 + 0.5 * math.cos(math.pi * s / steps)))
+        a = r.choice((8, 8, 16, 32, 64, 128))
+        ns = [a * 2 ** j for j in range(r.randint(1, 3)) if a * 2 ** j <= 128]
+        key, w, env, judge = T.problems(f"read {name} {seed} {s}", B, W.TRAIN, q=q)
+        with torch.autocast("cuda", torch.bfloat16):
+            asked, cards = agent.rows(judge.X), 0
+            if rate and s % rate == 0:
+                c = G.randomly(KE.sub(key, M), name="lesson")
+                asked, cards = torch.cat([asked, agent.card(agent.writer.encode(c)[1]).view(B, M, -1)], 1), M
+        out, st = stages(agent, env, key, ns, asked, cards)
+        l = {"direct": torch.stack([-x.direct.gather(2, judge.y[..., None]).mean() for x in out]).mean()}
+        if cards:
+            t = losses(c, env, st.n, key, judge, M, chunk=256).clamp(max=T.CAP) - torch.log(env.k.float())[:, None]
+            l["rating"] = torch.nn.functional.smooth_l1_loss(out[-1].cards[..., 0], t, beta=0.1)
+            err = (out[-1].cards[..., 0].detach() - t).square().mean() / (t - t.mean()).square().mean()
+        o.zero_grad()
+        sum(l.values()).backward()
+        gn = torch.nn.utils.clip_grad_norm_(par, 1.0)
+        if torch.isfinite(gn):
+            o.step()
+        hist.append({f"direct {ns[-1]}": -out[-1].direct.detach().gather(2, judge.y[..., None]).mean(), "norm": gn, **({"error": err} if cards else {})})
+        if s % 250 == 249 or s == first + 19:
+            h = hist[-250:]
+            print(s + 1, {k: round(float(torch.stack([v[k] for v in h if k in v]).mean()), 4) for k in sorted({x for v in h for x in v}, key=lambda x: (len(x), x))}, round(spent + time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB", flush=True)
+            hist = hist[-250:]
+        if s % every == every - 1 or s == steps - 1:
+            keep()
+            log.append(dict(step=s + 1, seconds=round(spent + time.time() - t0), known=look(agent, W.TRAIN, 1), new=look(agent, W.DEVELOP, 1)))
+            print(json.dumps(log[-1]), flush=True)
+            keep()
+    RD.save(f"v3_read_{name}", dict(conf=conf, log=log, seconds=round(spent + time.time() - t0), complete=True))
+    RD.keep(f"v3_read_{name}", dict(m={k: v.cpu() for k, v in agent.state_dict().items()}, cfg=agent.cfg))
+    os.remove(f"{RD.RUNS}/{half}.pt")

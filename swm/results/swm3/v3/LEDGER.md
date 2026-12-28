@@ -117,3 +117,42 @@ At 32 rows the exact solve chooses better (.967 against 1.111) and mixes equally
 **`ev1b` stopped by me at 11:55, after some 125 of 500 steps, none of its measurements read.** It could not have answered the question. (1) The derivative through the solve was 1 to 2% of what moved the trunk (norms on a fresh investigator: .07 against 5 for the draws of graphs, 2 for lessons, 7 for direct answers). (2) *A defect of all earlier trainings with trials or purchases (`v3a`, `ev1b`):* the forecasts of outcomes were taught by a log score that divides by a learned variance, read from states of any size; with slightly disturbed heads their pull on the trunk was 2943 and 403, and the sum is clipped to 1, so everything else was scaled down with it. The norm before clipping in `ev1b` had risen to 39. How much of the failure of `v3a` this explains is not known; `v3l` had no such loss and did not read either. Now the forecasts have a bounded loss (the same two then 2.1 and 1.5) and all heads read normalised states.
 
 **Second setting, `ev2`** (started 11:58 UTC; this was written at 12:00, in its first steps, before any measurement; an error of mine had kept it from being saved before the start): as `ev1b`, with loss weights that give every path about the same pull on the trunk (30 for the solve, .3 for draws and direct answers), and one more source for reading: 48 graphs a problem are asked about at every stage ("what would this one lose here?"), chance graphs and, for half of the problems, those of the archive; the answer is what the solve really loses on private rows. They read the state, nothing reads them. That is 48 numbers a problem instead of a few bits, and it gives the most direct test of reading: the error of these forecasts from the own state against that from the state of a donor with as many classes. Criteria as before; added: *reading exists at all* if a foreign state raises that error with a lower bound above zero. If the forecasts depend on the problem but written graphs do not, the fault is in the writer, not in the reading.
+
+**`ev2` ended at 12:11 by an error of mine in the measurement at step 125** (a name used twice); the weights were saved only after measuring, so they are lost, and nothing was measured. It is not repeated as it was. Its log up to step 100: the forecasts of what candidate graphs would lose were as good as one constant (error 1.007 of the spread).
+
+### Third explanation: too few problems, not a missing path (written 2026-12-28 12:17 UTC, before `read0`)
+
+An episode step costs 5.5 s for 104 problems, nearly all of it for building graphs on one processor core: 20 problems a second. All trainings so far together saw some 200000 problems, `v3l` 77000. Networks that learn to learn from rows usually need hundreds of thousands to millions. Dropping the reading-only run in round 1 was a mistake: its loss was in every training, but at a twentieth of the problems.
+
+**Explanations compared.** (c) *Amount*: the same trunk, states and losses begin to read when they see 1 to 1.5 million problems. (d) *Form*: one token a row, 64 slots and two passes of four blocks cannot do it, whatever the amount.
+
+**Test `read0`** (`read.py`): the states of an episode without writing or trials; 256 problems a step, 190 a second; taught are direct answers after every portion of rows and, every fourth step, what 12 chance graphs would lose. 6000 steps, looks every 1000 on 512 known and 512 new problems. Even odds 1.041 there.
+
+**Decisions.** (c) if on known mechanisms at 32 rows the direct answers fall .05 or more below even odds, and forecasts from a donor's state are worse with a lower bound above zero: this trunk then starts the training of the writer (`evidence.py from=`), and `ev2` is repeated from it. If nothing has moved at step 3000 (768000 problems): (d); then the relational state of AR31-01 becomes the core that reads, as decided above. If answers improve but forecasts about graphs do not depend on the problem: the candidate questions are at fault, not the reading.
+
+**Fixed portfolio, the rival of any claim that evidence is read** (`portfolio.py`, first part, practice problems on which it was also chosen, so flattering): mixtures of the best fixed 8 / 64 graphs .874 / .853 at 32 rows and .664 / .624 at 128. Its judgement on other problems failed for lack of memory and is repeated.
+
+**`port0b`, judged on 256 other problems a cell** (chosen on 192 practice problems of known mechanisms at 8, 32 and 128 rows together, from 9 usual shapes and 631 graphs of the archive; one selection, development):
+
+| mixture, private loss | known 8 | known 32 | known 128 | new 8 | new 32 | new 128 |
+|---|---|---|---|---|---|---|
+| 8 chance graphs | 1.092 | .970 | .841 | 1.098 | 1.010 | .936 |
+| **the same 8 fixed graphs for every problem** | 1.064 | .912 | .750 | 1.082 | .984 | .881 |
+| 64 chance graphs | 1.077 | .925 | .760 | 1.084 | .984 | .885 |
+| **the same 64 fixed graphs** | 1.056 | .901 | .722 | 1.075 | .965 | .854 |
+| the best single one | 1.099 | .967 | .812 | 1.123 | 1.042 | .956 |
+
+Fixed against chance: .009 to .092 better, every lower bound above zero, on mechanisms that were not used for choosing too. A set for one number of rows is no better than the common one. So *a prior alone* is worth .06 to .09 with 8 graphs at 32 and 128 rows of known mechanisms, with nothing read. **From now on 8 written graphs are compared with the 8 fixed ones, and whatever the full purse pays with the 64 fixed ones.** What the investigator writes counts as reading only if it beats them.
+
+**In between (13:00 UTC), not a reading of `read0`.** At step 1000 (256000 problems) nothing had moved: direct answers 1.034 at 32 rows, even odds 1.041, a donor's state as good as the own. Between steps 1000 and 1500 its training loss at 128 rows fell from 1.061 to .844. To see whether form or amount delays it I ran the trunk and a plain in-context transformer (eight of the same blocks once, one token a row, questions reading the rows, no slots, no gates) side by side, 128 rows, one seed each, 128 problems a step:
+
+| below even odds, training problems | after 26000 | 51000 | 128000 | 180000 |
+|---|---|---|---|---|
+| linear problems only, plain | .16 | .37 | | |
+| linear problems only, trunk | .00 | .26 | | |
+| all known mechanisms, plain | .01 | .20 | .273 | .295 |
+| all known mechanisms, trunk (`read0`, its own schedule of 8 to 128 rows) | 0 | 0 | 0 | 0 |
+
+So there is a path from rows to answers in the trunk, and it is found late: the plain form needs about a fifth of the problems. Both (c) and (d) have a part; the decision rule above stays as written and is applied at the look of step 2000 and later.
+
+**A warning from the zero point.** The writer of `read0` is untrained. Of its ten contrasts at 32 rows (128 problems) one excludes zero all the same (foreign before any trial +.020 [+.002, +.037]). Single cells of 128 problems are not evidence; the final look of 384 problems in six cells is.

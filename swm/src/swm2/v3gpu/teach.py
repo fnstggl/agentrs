@@ -202,6 +202,22 @@ def solved(agent, trace, env, s, judge, key, mem=None, share=1.0, single=0.3):
     return L, SimpleNamespace(outs=outs, table=table, pull=torch.stack(N).mean())
 
 
+def roles(said, score, n, K, key, name, heat=0.01):
+    """Complementary graphs for one problem: hypothesis k is given the candidate that lowers the private loss of the mixture of those before it most (drawn by exp(-loss / heat)).
+    said [B, m, q] log probabilities of the truth, score [B, m] leave-one-out scores, n [B] rows, key [B]. -> [B, K] candidates, [B] private loss of the set."""
+    B, m, q = said.shape
+    w = SO.SURE * n[:, None] * score
+    num, den, taken, out = torch.full((B, q), -1e9, device=said.device), torch.full((B,), -1e9, device=said.device), torch.zeros(B, m, dtype=torch.bool, device=said.device), []
+    for k in range(K):
+        cost = -(torch.logaddexp(num[:, None], w[..., None] + said) - torch.logaddexp(den[:, None], w)[..., None]).mean(2)
+        j = KE.choose(torch.softmax((-cost / heat).masked_fill(taken, -1e9), 1), key, ("role", name, k))
+        one = lambda v: v[torch.arange(B, device=v.device), j]
+        num, den = torch.logaddexp(num, one(w)[:, None] + one(said)), torch.logaddexp(den, one(w))
+        taken[torch.arange(B, device=said.device), j] = True
+        out.append(j)
+    return torch.stack(out, 1), -(num - den[:, None]).mean(1)
+
+
 def rating(trace, loss, k):
     """``loss`` [B, m]: private losses of the graphs the investigator was asked about (``candidates``); k [B] classes. -> robust error of its forecasts at every stage; root mean squared error at the last one."""
     t = loss.clamp(max=CAP) - torch.log(k.float())[:, None]
@@ -209,9 +225,9 @@ def rating(trace, loss, k):
     return torch.stack(e).mean(), (trace[-1].out.cards[..., 0].detach() - t).square().mean().sqrt()
 
 
-def lesson(agent, trace, graphs, loss, name, heat=0.05):
+def lesson(agent, trace, graphs, loss, name, heat=0.05, given=None):
     """What search found out on practice problems, told to the writer at every place where it wrote: ``graphs`` [B * M] tried by a searcher on these problems and their private ``loss`` [B, M]. Every
-    hypothesis is asked for one of them, drawn by exp(-loss / heat): the writer learns the distribution of what works given what it has seen so far. Revisions are taught as writing anew."""
+    hypothesis is asked for one of them, drawn by exp(-loss / heat), or for the one that ``given`` [B, K] says (``roles``): the writer learns the distribution of what works given what it has seen so far. Revisions are taught as writing anew."""
     B, M = loss.shape
     out = []
     for t in trace:
@@ -223,8 +239,12 @@ def lesson(agent, trace, graphs, loss, name, heat=0.05):
             continue
         w, kk = f["where"][mine], mine.repeat_interleave(K)
         k = KE.sub(t.key[w], K)
-        p = torch.softmax(-torch.nan_to_num(loss[w], nan=9.0) / heat, 1).repeat_interleave(K, 0)
-        g = graphs.pick(w.repeat_interleave(K) * M + KE.choose(p, k, ("lesson", name, t.round)))
+        if given is None:
+            p = torch.softmax(-torch.nan_to_num(loss[w], nan=9.0) / heat, 1).repeat_interleave(K, 0)
+            j = KE.choose(p, k, ("lesson", name, t.round))
+        else:
+            j = given[w].flatten()
+        g = graphs.pick(w.repeat_interleave(K) * M + j)
         forced = dict(graphs=g, parent=torch.arange(len(g), device=g.op.device), cut=torch.zeros(len(g), dtype=torch.long, device=g.op.device))
         with torch.autocast("cuda", torch.bfloat16, enabled=E.LOW):
             h, Z, key, was, old, stats = f["asked"]
