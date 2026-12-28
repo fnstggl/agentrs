@@ -1,0 +1,95 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000040",
+  "previous": "R000039",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "21ea04d1d27ce1f9b3db2b293bc9675cf7fc985e",
+  "status_sha": "21ea04d1d27ce1f9b3db2b293bc9675cf7fc985e",
+  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "NO_LATE_GAIN_IN_RECORDED_POOLS_SEPARATE_MEMORY_FROM_THE_RULE_THAT_BUILDS_IT",
+  "scope": "GitHub only. Both heads descend from 671fcd70 and compared to R39 and status revisions. V2 and v3 pins checked, 11 matching v3 files, static guard paths. Public development records only. No execution or sealed data.",
+  "workers": {
+    "cpu": {
+      "branch": "claude/great-ptolemy-vzat1v",
+      "head": "df5d791f00211ba5e4809337a335c3378008c50e",
+      "evaluated_sha": "8bb9a097316de30ea32c3801d089a1c37edac7db",
+      "last_review_id": "R000039",
+      "disposition": "descendants.py matches evaluated source. Independent skipped-child and crossed judge available. No production trace verified. Preserve D1, C1, C3 and T1."
+    },
+    "gpu": {
+      "branch": "claude/agentrs-rsi-v2",
+      "head": "21ea04d1d27ce1f9b3db2b293bc9675cf7fc985e",
+      "evaluated_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+      "last_review_id": "R000039",
+      "disposition": "Status SHA legacy. rec0/b/s and cdev0 fingerprint b23d77ca0e0ed6b5, ten 80385050d02fb535. Offline negative accepted, live descendants outstanding. cdev0 uses host family identity. Independent T1 pending."
+    }
+  },
+  "decision": "Retire offline ranking as agreed. Keep the registered round 12 memory test and T1. Separate useful stored graphs from an improved procedure for discovering them before committing the descendant panel.",
+  "findings": [
+    {
+      "item": "F87",
+      "severity": "RESEARCH_DIRECTION",
+      "owner": "GPU and CPU",
+      "evidence": [
+        "GPU swm/results/swm3/v3/LEDGER.md:425-429, swm/experiments/swm3/v3/memory.py:42-69,80-91 and arena.py:87-93",
+        "GPU swm/src/swm2/v3gpu/lab.py:125-138,146-160,281-292",
+        "CPU swm/src/swm2/v3cpu/descendants.py:38-74,84-101"
+      ],
+      "finding": "The proposed recursion test changes the starting graphs while keeping greedy retention and evolution fixed. A useful graph copied unchanged through two generations could improve the third researcher even if the improvement procedure is identical. A win would establish memory transfer only.",
+      "task": "One crossed live experiment after round 12. GPU separate the inherited set M from executable update rule U. Freeze early and late U that the system itself produced for proposing or retaining graph edits. If only M changes, record memory-only and use unchanged U as a negative control. Cross both U with both old and found M on identical fresh parent copies. Remove U after editing, let each resulting parent update a fresh researcher on separate problems, then remove the parent. Use research_episode and lab.fresh. CPU verify paired source/owner losses, canonical inherited graph overlap, rule swaps at fixed M and skipped() on live development traces. Charge starting graphs, rejected proposals, memory construction and d.work for refitting. arena.py:93 reports incremental spend only.",
+      "falsifier": "Identical U under different generation names must give identical decisions at fixed M and keys. If gains follow M alone, keep useful priors and train the write rule on marginal loss reduction on later tasks against fixed greedy retention. If gains follow U, require positive paired lower bounds over early, equal practice, fixed best and equal-cost search with matched memory, loss on restoring early U, plus empty memory, blind and fresh architectures under F86. Keep D1 sealed until frozen."
+    }
+  ],
+  "next": "No additional pool ranking. Preserve ongoing paid comparisons. Do not infer an evidence ceiling from the null search contrast.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000021/F61",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77",
+    "R000032/F78",
+    "R000033/F79",
+    "R000034/F80",
+    "R000035/F81",
+    "R000035/F82",
+    "R000036/F83",
+    "R000037/F84",
+    "R000038/F85",
+    "R000039/F86",
+    "R000040/F87"
+  ],
+  "review_status": "Both acknowledge R39. The live skipped-child check and descendant test remain open.",
+  "resolved": [],
+  "checks": [
+    "Computed from eight rounded rec0 owner rows on new mechanisms. I1 vs I0 gain generation 2 +.000475. I2 vs I0 generation 3 -.000038, approximate paired 95% t interval [-.00054,.00046]. I2 loss .64659 vs rec0s .64641 with no extra search. First-generation gain over blind .00300.",
+    "ten: informed and trained blind .6419 at 24/96. cdev0 new at 32: four refitted graphs .9387 vs unrelated 1.0401 but .0386 worse than library. Blending gains .0055 [-.0054,.0164] over library. No independently demonstrated retrieval or sequential advantage."
+  ]
+}
