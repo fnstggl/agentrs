@@ -54,3 +54,17 @@ def test_deployment_uses_the_rule_of_the_sentence():
     assert not torch.allclose(a, f(art).mix)
     with pytest.raises(ValueError):
         LAB.told_rule('{"learn": [9, 0, 0, 0, 0, 0]}')
+
+
+def test_a_plan_with_another_rule_is_followed_from_the_first_trial_to_the_deployment():
+    global PLAN
+    old, rule = PLAN, (2, 0, 1, 1, 0, 1)
+    a, N, f = research(LAB.always(rule, LAB.evolution()))
+    PLAN = LAB.Plan(updates=20, batch=64, final=40, purse=1e9, learn=rule)
+    try:
+        b, M, g = research(LAB.evolution())
+        c, K, _ = research(LAB.coupled())
+    finally:
+        PLAN = old
+    assert torch.equal(N.held, M.held) and a.texts == b.texts and torch.equal(f(a).mix, g(b).mix)
+    assert LAB.learning("2.0.1.1.0.1") == rule and bool((K.genes[: 4 * 12] == torch.tensor(rule, device="cuda")).all())

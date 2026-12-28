@@ -74,7 +74,7 @@ if __name__ == "__main__":
     name, seed, lib, kw = sys.argv[1], int(sys.argv[2]), Library(sys.argv[3]), dict(a.split("=", 1) for a in sys.argv[4:])
     num = lambda k, v: type(v)(float(kw.get(k, v)))
     n, problems, P, S, kids, times = num("rows", 2048), num("problems", 64), num("P", 16), num("first", 64), num("kids", 96), num("times", 8)
-    plan = LAB.Plan(updates=num("updates", 150), batch=num("batch", 128), purse=num("purse", 200000.0), chunk=num("chunk", 1536), whole=bool(num("whole", 0)))
+    plan = LAB.Plan(updates=num("updates", 150), batch=num("batch", 128), purse=num("purse", 200000.0), chunk=num("chunk", 1536), whole=bool(num("whole", 0)), learn=LAB.learning(kw.get("learn", "1.3.1.1.1.1")))
     print("card", RD.cap(num("gb", 7)), "GB", flush=True)
     o, res, nets, arms = torch.tensor(order(lib), device="cuda"), {}, {}, kw["arms"].split(",")
     for part in kw.get("parts", "known,new").split(","):
@@ -115,4 +115,4 @@ if __name__ == "__main__":
                          against_last={a: pair(x["four"], J_[arms[-1]]["four"], 8) for a, x in J_.items() if a != arms[-1]}, curve={a: {int(g): by(a, g) for g in grid} for a in arms}, forecast={a: L[a]["forecast"][:12] for a in arms if L[a]["forecast"]},
                          families=fam, by_problem={a: [round(float(v), 4) for v in x["four"]] for a, x in J_.items()})
         print(part, json.dumps({k: res[part][k] for k in ("loss", "over", "against_last", "curve")}), flush=True)
-    RD.save(f"v3_arena_{name}", dict(choice=sys.argv[3], rows=n, problems=problems, purse=plan.purse, whole=plan.whole, updates=plan.updates, batch=plan.batch, kids=kids, times=times, arms=arms, results=res, complete=True))
+    RD.save(f"v3_arena_{name}", dict(choice=sys.argv[3], rows=n, problems=problems, purse=plan.purse, whole=plan.whole, learn=list(plan.learn), updates=plan.updates, batch=plan.batch, kids=kids, times=times, arms=arms, results=res, complete=True))

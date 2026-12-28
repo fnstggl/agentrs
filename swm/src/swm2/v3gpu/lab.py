@@ -41,6 +41,11 @@ def ruled(genes):
     return {k: out[k] for k in r}
 
 
+def learning(text):
+    """"2.0.1.1.0.1" -> the steps on the ladders"""
+    return told_rule(json.dumps(dict(learn=[int(x) for x in text.split(".")])))
+
+
 def plain(n, device):
     return torch.tensor(PLAIN, device=device).expand(n, -1)
 
@@ -65,6 +70,7 @@ class Plan:
     top: int = 4
     chunk: int = 1536                                                                        # trainings side by side; changes nothing but memory and time
     whole: bool = False                                                                      # True: the purse also pays for the first graphs (they differ between researchers with different memories)
+    learn: tuple = PLAIN                                                                     # how every graph learns unless a proposer says otherwise (LADDERS); written into the exported sentence
     purse: float = 200000.0                                                                  # millions of operations for proposals and trials; deployment is charged on top and is the same for all
 
 
@@ -131,6 +137,8 @@ def attempt(notes, g, parent, cut, t, J=None, pays=None, genes=None):
     """The host trains the proposed graphs and writes down what came out. ``pays`` [B]: problems that still can; graphs of the others are not trained, cost nothing and never count."""
     B, m, p = notes.B, len(g) // notes.B, notes.plan
     prob = torch.arange(B, device=notes.X.device).repeat_interleave(m)
+    if genes is None and tuple(p.learn) != PLAIN:
+        genes = torch.tensor(p.learn, device=notes.X.device).expand(len(g), -1)
     held, loss, work = (torch.full((len(g),), v, device=notes.X.device) for v in (NEVER, -NEVER, 0.0))
     on = torch.arange(len(g), device=notes.X.device) if pays is None else torch.nonzero(pays[prob])[:, 0]
     said = torch.zeros(len(g), notes.read, notes.env.classes.shape[1], device=notes.X.device, dtype=torch.half) if notes.read else None

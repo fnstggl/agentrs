@@ -48,7 +48,7 @@ if __name__ == "__main__":
     name, seed, lib, kw = sys.argv[1], int(sys.argv[2]), Library(sys.argv[3]), dict(a.split("=", 1) for a in sys.argv[4:])
     num = lambda k, v: int(kw.get(k, v))
     problems, n, kids, rounds, read, P = num("problems", 2048), num("rows", 2048), num("kids", 96), num("rounds", 2), num("read", 256), num("P", 32)
-    plan = LAB.Plan(updates=num("updates", 150), batch=num("batch", 64), chunk=num("chunk", 3072), purse=1e9)
+    plan = LAB.Plan(learn=LAB.learning(kw.get("learn", "1.3.1.1.1.1")), updates=num("updates", 150), batch=num("batch", 64), chunk=num("chunk", 3072), purse=1e9)
     print("card", RD.cap(num("gb", 7)), "GB", flush=True)
     first = lib.graphs.pick(torch.tensor(order(lib)[:64], device="cuda"))
     t0, done = time.time(), {}
@@ -62,4 +62,4 @@ if __name__ == "__main__":
             RD.keep(f, history(f"field {seed if part == 'practice' else 'judged'} {part} {b}", P, W.DEVELOP if part == "new" else W.TRAIN, first, plan, kids, rounds, read, n))
             if b % 4 == 3 or b == 0:
                 print(part, (b + 1) * P, "problems", round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB", flush=True)
-    RD.save(f"v3_field_{name}", dict(choice=sys.argv[3], rows=n, updates=plan.updates, batch=plan.batch, held=plan.held, kids=kids, rounds=rounds, read=read, problems=problems, pieces=done, seconds=round(time.time() - t0), complete=True))
+    RD.save(f"v3_field_{name}", dict(choice=sys.argv[3], learn=list(plan.learn), rows=n, updates=plan.updates, batch=plan.batch, held=plan.held, kids=kids, rounds=rounds, read=read, problems=problems, pieces=done, seconds=round(time.time() - t0), complete=True))

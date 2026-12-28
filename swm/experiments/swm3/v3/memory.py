@@ -83,7 +83,7 @@ if __name__ == "__main__":
     name, seed, lib, field, kw = sys.argv[1], int(sys.argv[2]), Library(sys.argv[3]), sys.argv[4], dict(a.split("=", 1) for a in sys.argv[5:])
     num = lambda k, v: type(v)(float(kw.get(k, v)))
     use, most, rate, judge, size = num("use", 1024), num("most", 320), num("rate", 96), num("judge", 128), num("size", 64)
-    plan, t0 = LAB.Plan(updates=150, batch=128, chunk=num("chunk", 3072)), time.time()
+    plan, t0 = LAB.Plan(updates=150, batch=128, chunk=num("chunk", 3072), learn=LAB.learning(kw.get("learn", "1.3.1.1.1.1"))), time.time()
     print("card", RD.cap(num("gb", 6)), "GB", flush=True)
     old = [lib.graphs.text(i) for i in order(lib)[:size]]
     F = Field(field, "practice")
@@ -113,4 +113,4 @@ if __name__ == "__main__":
                          gain={"found over old": pair(r["old"], r["found"]), "kept over old": pair(r["old"], r["kept"]), "found over kept": pair(r["kept"], r["found"])}, by_problem={k: [round(float(x), 4) for x in v] for k, v in r.items()})
         print(part, {k: v for k, v in res[part].items() if k != "by_problem"}, round(time.time() - t0), "s", flush=True)
     RD.keep(f"v3_memory_{name}", dict(texts=texts, held=held.cpu(), cost=cost.cpu(), sets=sets))
-    RD.save(f"v3_memory_{name}", dict(field=field, use=use, skip=num("skip", 0), candidates=m, rate=rate, size=size, sets={k: [texts[j] for j in s] for k, s in sets.items()}, chosen={k: what(s) for k, s in sets.items()}, paid=paid, results=res, seconds=round(time.time() - t0), complete=True))
+    RD.save(f"v3_memory_{name}", dict(field=field, learn=list(plan.learn), use=use, skip=num("skip", 0), candidates=m, rate=rate, size=size, sets={k: [texts[j] for j in s] for k, s in sets.items()}, chosen={k: what(s) for k, s in sets.items()}, paid=paid, results=res, seconds=round(time.time() - t0), complete=True))

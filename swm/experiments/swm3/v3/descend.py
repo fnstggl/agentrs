@@ -122,7 +122,7 @@ if __name__ == "__main__":
     name, seed, lib, kw = sys.argv[1], int(sys.argv[2]), Library(sys.argv[3]), dict(a.split("=", 1) for a in sys.argv[4:])
     num = lambda k, v: type(v)(float(kw.get(k, v)))
     O, gens, R, Z, targets = num("owners", 6), num("generations", 3), num("research", 48), num("rate", 32), num("targets", 32)
-    plan = LAB.Plan(updates=150, batch=128, purse=num("purse", 100000.0), whole=True, chunk=num("chunk", 1536))
+    plan = LAB.Plan(updates=150, batch=128, purse=num("purse", 100000.0), whole=True, chunk=num("chunk", 1536), learn=LAB.learning(kw.get("learn", "1.3.1.1.1.1")))
     print("card", RD.cap(num("gb", 7)), "GB", flush=True)
     old = [lib.graphs.text(i) for i in order(lib)[:64]]
     D = [lineage(o, seed, old, gens, R, Z, plan, name) for o in range(O)]
@@ -153,4 +153,4 @@ if __name__ == "__main__":
                          by_owner={x: [round(float(z), 4) for z in v.mean(1)] for x, v in V.items()}, losses={x: [[round(float(z), 4) for z in r] for r in v] for x, v in V.items()},
                          spent={x: round(float(torch.stack([L[o, x]["spent"] for o in range(O)]).mean())) for x in V if x != "old"}, refit={x: round(float(torch.stack([L[o, x]["refit"] for o in range(O)]).mean())) for x in V if x != "old"})
         print(part, json.dumps({k: res[part][k] for k in ("loss", "gain", "by_owner", "spent")}), flush=True)
-    RD.save(f"v3_descend_{name}", dict(choice=sys.argv[3], owners=O, generations=gens, research=R, rate=Z, purse=plan.purse, targets=targets, results=res, paid=[x["paid"] for x in D], tried=[x["tried"] for x in D], memories=[dict(line=x["line"][1:], arms=x["arms"][-1]) for x in D], complete=True))
+    RD.save(f"v3_descend_{name}", dict(choice=sys.argv[3], learn=list(plan.learn), owners=O, generations=gens, research=R, rate=Z, purse=plan.purse, targets=targets, results=res, paid=[x["paid"] for x in D], tried=[x["tried"] for x in D], memories=[dict(line=x["line"][1:], arms=x["arms"][-1]) for x in D], complete=True))
