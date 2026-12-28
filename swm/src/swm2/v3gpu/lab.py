@@ -267,6 +267,7 @@ def coupled(graph=2 / 3, rule=0.5, best=12, power=2.0):
 
 def always(genes, propose):
     """One other rule for everything that is tried and deployed"""
+    genes = tuple(genes) + PLAIN[len(genes):]                                                # rules from before a ladder was added
     def f(notes, t, key, m):
         return *propose(notes, t, key, m)[:4], torch.tensor(genes, device=key.device).expand(notes.B * m, -1)
     f.first = genes

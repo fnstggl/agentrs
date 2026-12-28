@@ -23,7 +23,10 @@ STYLES = ("normal", "symbols", "smooth", "heavy")
 class World:
     """Problems held by the host. Everything about problem b follows from its key: its mechanism, its rows in their order, the judge's rows. ``pick`` gives forks that share all of it."""
 
-    def __init__(self, key, families, noise=(0.0, 0.05, 0.1), unseal=False):
+    def __init__(self, key, families, noise=(0.0, 0.05, 0.1), unseal=False, ties=True):
+        """``ties``: as in all records up to 2026-12-28 22:40: a threshold may fall into a heap of equal scores, and which class these get is then decided by 1e-4 times the first number of the example, which has nothing to do with the
+        mechanism (order: 28% of all labels, prototypes: 48%; LEDGER, round 23). False: thresholds lie between different scores, a label depends on the mechanism and on chance only; a problem whose score has few values has fewer classes."""
+        self.ties = ties
         if not unseal and set(families) & set(SEALED):
             raise PermissionError("these families are sealed until the final examination")
         self.key, self.families, self._noise, self.dev, self.B = key, tuple(families), noise, key.device, len(key)
@@ -43,8 +46,23 @@ class World:
         s = self.score(self.examples("reference", REF)).sort(1).values
         cut = torch.stack([s.gather(1, (REF * (q + 1) / self.k.float()).long().clamp(max=REF - 1)[:, None])[:, 0] for q in range(3)], 1)
         self.cut = torch.where(torch.arange(1, 4, device=self.dev)[None] < self.k[:, None], cut, math.inf)
+        if not ties:
+            self._between(s)
         self.classes = torch.arange(4, device=self.dev)[None] < self.k[:, None]
         self.names = (u("names", 4) + 2.0 * ~self.classes).argsort(1)
+
+    def _between(self, s):
+        """Thresholds between different scores s [B, REF], sorted: for each the gap nearest to its share of the examples, one after the other; no gap left: one class less"""
+        gap = s[:, 1:] - s[:, :-1] > 1e-3 * s.std(1, keepdim=True) / REF ** 0.5 + 1e-7
+        at, last, cut = torch.arange(1, REF, device=self.dev)[None], torch.zeros(self.B, 1, device=self.dev), torch.full((self.B, 3), math.inf, device=self.dev)
+        n = torch.zeros(self.B, dtype=torch.long, device=self.dev)
+        for q in range(3):
+            far = (at - REF * (q + 1) / self.k[:, None].float()).abs().masked_fill(~gap | (at <= last), math.inf)
+            best, i = far.min(1)
+            ok = (best < math.inf) & (q + 1 < self.k)
+            cut.scatter_(1, n[:, None].clamp(max=2), torch.where(ok, (s.gather(1, i[:, None])[:, 0] + s.gather(1, i[:, None] + 1)[:, 0]) / 2, cut.gather(1, n[:, None].clamp(max=2))[:, 0])[:, None])
+            last, n = torch.where(ok, i + 1.0, last[:, 0])[:, None], n + ok
+        self.cut, self.k = cut, n + 1
 
     def pick(self, i):
         """The same problems again (forks), or some of them."""
@@ -67,7 +85,7 @@ class World:
             w = (f == j).nonzero()[:, 0]
             if len(w):
                 out[w] = MECH[name](x[w], {k: v[w] for k, v in self.th.items()}).to(out.dtype)
-        return out + 1e-4 * x[:, :, 0, 0]                                                    # so that discrete scores have no ties at the thresholds
+        return out if not self.ties else out + 1e-4 * x[:, :, 0, 0]                                                    # so that discrete scores have no ties at the thresholds
 
     def answer(self, x, name):
         y = self.names.gather(1, (self.score(x)[..., None] > self.cut[:, None]).sum(2))

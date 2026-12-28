@@ -1,4 +1,4 @@
-"""Everybody does research on the same new problems with the same purse; only the proposer differs. python arena.py NAME SEED CHOICE arms=.. [rows=2048 problems=64 P=16 purse=200000 updates=150 batch=128 kids=96 parts=known,new]
+"""Everybody does research on the same new problems with the same purse; only the proposer differs. python arena.py NAME SEED CHOICE arms=.. [rows=2048 problems=64 P=16 purse=200000 updates=150 batch=128 kids=96 parts=known,new ties=1 (0: worlds.py)]
 Arms (NAME, or NAME:KIDS or NAME:KIDS:TIMES for other rounds than ``kids`` and ``times``): evolution | tails (it only rewrites tails) | few, many (4 or 32 parents instead of 12) | screened | chance | library | WHO@RECORD[@CONTROL], RECORD a network of scout.py (v3_scout_NAME), CONTROL one of
   foreign   it is told the rows and outcomes of another problem with as many classes (its own graphs stay)
   mute      it is told nothing about outcomes (same network)
@@ -81,7 +81,7 @@ if __name__ == "__main__":
         L, t0 = {a: {k: [] for k in ("one", "four", "spent", "all in", "thought", "tried", "curve", "forecast")} for a in arms}, time.time()
         fam = []
         for q in range(problems // P):
-            key, w, env, _ = T.problems(f"arena {seed} {part} {q}", P, W.TRAIN if part == "known" else W.DEVELOP, most=n)
+            key, w, env, _ = T.problems(f"arena {seed} {part} {q}", P, W.TRAIN if part == "known" else W.DEVELOP, most=n, ties=bool(num("ties", 1)))
             J = W.Judge(w, 1024)
             fam += [w.name(i) for i in range(P)]
             for arm in arms:
@@ -115,4 +115,4 @@ if __name__ == "__main__":
                          against_last={a: pair(x["four"], J_[arms[-1]]["four"], 8) for a, x in J_.items() if a != arms[-1]}, curve={a: {int(g): by(a, g) for g in grid} for a in arms}, forecast={a: L[a]["forecast"][:12] for a in arms if L[a]["forecast"]},
                          families=fam, by_problem={a: [round(float(v), 4) for v in x["four"]] for a, x in J_.items()})
         print(part, json.dumps({k: res[part][k] for k in ("loss", "over", "against_last", "curve")}), flush=True)
-    RD.save(f"v3_arena_{name}", dict(choice=sys.argv[3], rows=n, problems=problems, purse=plan.purse, whole=plan.whole, learn=list(plan.learn), updates=plan.updates, batch=plan.batch, kids=kids, times=times, arms=arms, results=res, complete=True))
+    RD.save(f"v3_arena_{name}", dict(choice=sys.argv[3], rows=n, problems=problems, purse=plan.purse, whole=plan.whole, learn=list(plan.learn), ties=bool(num("ties", 1)), updates=plan.updates, batch=plan.batch, kids=kids, times=times, arms=arms, results=res, complete=True))

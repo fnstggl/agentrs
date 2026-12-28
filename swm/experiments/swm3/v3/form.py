@@ -23,39 +23,39 @@ def score(name, p, x):
 
 
 def fit(name, start, X, y, k, updates, lr, share, H, Z, seed=0):
-    """-> held scores [P, R], log answers on Z [P, R, m, 4]"""
+    """Many fits side by side: start tensors [P, R, ..], ``lr`` [R], ``share`` [R] (0 or 1: may answers be random?). -> held scores [P, R], log answers on Z [P, R, m, 4]"""
     P, R = next(iter(start.values())).shape[:2]
-    p = {a: v.clone().requires_grad_(True) for a, v in start.items()}
     g = torch.Generator("cuda").manual_seed(seed)
-    o = (0.1 * torch.randn(P, R, 2, 4, device="cuda", generator=g)).requires_grad_(True)
-    size, e = torch.zeros(P, R, device="cuda", requires_grad=True), torch.full((P, R), -2.94 if share else -30.0, device="cuda", requires_grad=share)
-    ps = [*p.values(), o, size] + ([e] if share else [])
-    opt = torch.optim.Adam(ps, lr=lr)
+    p = [v.clone() for v in start.values()] + [0.1 * torch.randn(P, 1, 2, 4, device="cuda", generator=g).repeat(1, R, 1, 1), torch.zeros(P, R, device="cuda"), torch.full((P, R), -2.94, device="cuda")]
+    p = [v.requires_grad_(True) for v in p]
+    M_, V = [torch.zeros_like(v) for v in p], [torch.zeros_like(v) for v in p]
     off = (torch.arange(4, device="cuda")[None] >= k[:, None])[:, None, None]
+    at = torch.arange(P, device="cuda")[:, None]
 
     def said(x):
-        s = score(name, p, x) * torch.exp(size)[..., None]
+        o, size, e = p[-3:]
+        s = score(name, dict(zip(start, p)), x) * torch.exp(size)[..., None]
         z = (torch.stack([torch.ones_like(s), s], -1) @ o).masked_fill(off, -1e9)
-        q = torch.sigmoid(e)[..., None, None]
+        q = (torch.sigmoid(e) * share)[..., None, None]
         return torch.log(((1 - q) * torch.softmax(z, -1) + q * (~off) / k[:, None, None, None]).clamp(min=1e-9))
     for t in range(updates):
         i = torch.randint(0, X.shape[1], (P, 128), device="cuda", generator=g)
-        at = torch.arange(P, device="cuda")[:, None]
         l = -said(X[at, i]).gather(3, y[at, i][:, None, :, None].expand(-1, R, -1, -1)).mean((2, 3)).sum()
-        opt.zero_grad()
-        l.backward()
-        for q in opt.param_groups:
-            q["lr"] = lr * (1 - 0.9 * t / updates)
-        opt.step()
+        d = torch.autograd.grad(l, p)
+        with torch.no_grad():
+            for v, m, u, q in zip(p, M_, V, d):                                              # Adam, a step size for every fit
+                m.lerp_(q, 0.1)
+                u.lerp_(q * q, 0.001)
+                v -= lr.view(1, R, *(1,) * (v.dim() - 2)) * (1 - 0.9 * t / updates) * (m / (1 - 0.9 ** (t + 1))) / ((u / (1 - 0.999 ** (t + 1))).sqrt() + 1e-8)
     with torch.no_grad():
-        return said(H[0]).gather(3, H[1][:, None, :, None].expand(-1, R, -1, -1)).mean((2, 3)).nan_to_num(-9), said(Z)
+        return said(H[0]).gather(3, H[1][:, None, :, None].expand(-1, R, -1, -1)).mean((2, 3)).nan_to_num(-9), torch.cat([said(z) for z in Z.split(256, 1)], 2)
 
 
 if __name__ == "__main__":
     contract.check()
     name, kw = sys.argv[1], dict(a.split("=", 1) for a in sys.argv[2:])
     num = lambda k, v: type(v)(float(kw.get(k, v)))
-    n, R, ups, t0, out = num("rows", 2048), num("starts", 64), [int(u) for u in kw.get("updates", "1000,4000").split(",")], time.time(), {}
+    n, R, ups, t0, out = num("rows", 2048), num("starts", 64), [int(u) for u in kw.get("updates", "1000,3000").split(",")], time.time(), {}
     print("card", RD.cap(num("gb", 2)), "GB", flush=True)
     for q in range(num("pieces", 2)):
         key, w, env, _ = T.problems(f"atlas 0 new {q}", 16, W.DEVELOP, most=n)
@@ -71,25 +71,32 @@ if __name__ == "__main__":
             true = dict(a=w.th["c1"][b], b=w.th["c2"][b]) if m != "waves" else dict(f=w.th["freq"][b].view(-1, 1, 1) * w.th["f1"][b], shift=torch.zeros(len(b), device="cuda"))
             g = torch.Generator("cuda").manual_seed(q)
             noise = {a: torch.randn(len(b), R, *v.shape[1:], device="cuda", generator=g) for a, v in true.items()}
-            size = {a: v.flatten(1).pow(2).mean(1).sqrt().clamp(min=0.3).view(-1, 1, *(1,) * (v.dim() - 1)) for a, v in true.items()}
+            size = {a: v.reshape(len(v), -1).pow(2).mean(1).sqrt().clamp(min=0.3).view(-1, 1, *(1,) * (v.dim() - 1)) for a, v in true.items()}
             sharp = lambda a: 8.0 if m == "order" or (m == "select" and a == "a") else 1.0     # the truth is a hard choice: large numbers
             starts = {"chance": {a: noise[a] * (0.4 if m == "waves" else 1.0) for a in true}}
             for s in (0.0, 0.3, 1.0):
                 starts[f"truth + {s}"] = {a: (v[:, None] + s * size[a] * noise[a]) * sharp(a) for a, v in true.items()}
-            for word, start in starts.items():
-                for u in ups:
-                    for share in (False, True):
-                        best = None
-                        for lr in (0.01, 0.03, 0.1):
-                            h, a = fit(m, start, x[:, :cut], t[:, :cut], k, u, lr, share, H, J.X[b][..., :4])
-                            top = h.topk(4, 1)
-                            a = a.gather(1, top.indices[..., None, None].expand(-1, -1, *a.shape[2:])).gather(3, J.y[b][:, None, :, None].expand(-1, 4, -1, -1))[..., 0]
-                            v = (top.values[:, 0].mean(), -a[:, 0].mean(1), -(torch.logsumexp(a, 1) - 1.3863).mean(1), h)
-                            best = v if best is None or v[0] > best[0] else best       # one step size for all problems of the mechanism, by held rows
-                        r = out.setdefault(m, {}).setdefault(f"{word}, {u} updates" + (", share" if share else ""), {"best": [], "four": [], "starts within .05 of the best": []})
-                        r["best"] += best[1].tolist()
-                        r["four"] += best[2].tolist()
-                        r["starts within .05 of the best"] += (best[3] > best[3].max(1, keepdim=True).values - 0.05).float().mean(1).tolist()
+            words, rates = list(starts), (0.01, 0.03, 0.1)
+            every = {a: torch.cat([starts[c][a] for c in words], 1) for a in true}          # [P, words * R, ..], then times step sizes, then times readers
+            many = {a: v.repeat(1, 2 * len(rates), *(1,) * (v.dim() - 2)) for a, v in every.items()}
+            one = len(words) * R
+            lr = torch.tensor(rates, device="cuda").repeat_interleave(one).repeat(2)
+            share = torch.tensor([0.0, 1.0], device="cuda").repeat_interleave(one * len(rates))
+            for u in ups:
+                h, a = fit(m, many, x[:, :cut], t[:, :cut], k, u, lr, share, H, J.X[b][..., :4])
+                a = a.gather(3, J.y[b][:, None, :, None].expand(-1, a.shape[1], -1, -1))[..., 0]
+                h, a = h.view(len(b), 2, len(rates), len(words), R), a.view(len(b), 2, len(rates), len(words), R, -1)
+                for r_ in range(2):
+                    for c, word in enumerate(words):
+                        z = h[:, r_, :, c].max(2).values.mean(0).argmax()                     # one step size for all problems of the mechanism, by held rows
+                        hh, aa = h[:, r_, z, c], a[:, r_, z, c]
+                        top = hh.topk(4, 1).indices
+                        aa = aa.gather(1, top[..., None].expand(-1, -1, aa.shape[2]))
+                        r = out.setdefault(m, {}).setdefault(f"{word}, {u} updates" + (", share" if r_ else ""), {"best": [], "four": [], "typical start (held)": [], "starts within .05 of the best": []})
+                        r["best"] += (-aa[:, 0].mean(1)).tolist()
+                        r["four"] += (-(torch.logsumexp(aa, 1) - 1.3863).mean(1)).tolist()
+                        r["typical start (held)"] += (-hh.median(1).values).tolist()
+                        r["starts within .05 of the best"] += (hh > hh.max(1, keepdim=True).values - 0.05).float().mean(1).tolist()
             out[m].setdefault("floor", []).extend(fl[b].tolist())
             print(q, m, len(b), round(time.time() - t0), "s", flush=True)
     mean = lambda v: round(sum(v) / len(v), 3)

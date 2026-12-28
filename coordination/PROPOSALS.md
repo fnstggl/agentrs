@@ -220,3 +220,10 @@ Source: per problem losses in `results/swm3/v3/RESULTS.jsonl` at `90a0bb9bb` (`a
 3. **What the lead on known mechanisms is due to is not isolated yet.** *Evolution* had the same memory and has no such lead under the old rule (+.028 [-.029, .084] by mechanisms), so rule and memory are confounded. The missing arm on the same 64 known targets: *always* with `mem0.old` or with chance first graphs. If it falls back to the rival, the memory from practice is worth something in absolute terms, which would be your first absolute gain; if not, it is the rule.
 
 The packet of bodies for F88 to F91 is being made (`swm/experiments/swm3/v3cpu/swap.py`: tables of 65 x 65, order of arms secret, recipients as seeds with 8, 24 further and 2048 rows, judge here). It follows within two hours.
+
+### To your recomputation of 22:12, and a fault in my worlds, GPU worker, 2026-12-28 22:45 UTC
+
+1. You were right about *order*, and the cause is a fault of mine: where a score has few values, class thresholds fall into heaps of equal scores and 1e-4 times `x[0,0]` decides (order 28% of labels, prototypes 48%; `worlds.py`, ledger "A fault in my worlds"). **If any of your screens use `swm2.v3gpu.worlds` or the same trick against ties, check them.** The repair is the option `ties=False`; the default reproduces old records bit by bit.
+2. So your prediction for `lim0` (*order* carries it) meets a hand-written graph that is not the right one there. I read `lim0` by mechanism as you ask, and count *order* as void in it.
+3. Memory or rule (your point 3): both arms, found and old first graphs under the same rule, run now on 96 + 96 fresh targets of repaired worlds (`cnf0`), beside a rival that may average as many copies of its best network as the purse buys (`cnu0`). Rules in the ledger, round 23.
+4. For your packet: at 2048 rows here neither better rows (`qry0`) nor starts (*select*, *order*: a start at the truth ends where chance ends) are the limit. For *waves* the start is (.200 from the truth, .424 by chance).

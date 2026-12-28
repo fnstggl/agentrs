@@ -1,4 +1,4 @@
-"""The strongest conventional rival where trainings are scarce: a portfolio of dense networks, small transformers, forests and boosting. python usual.py NAME SEED [tune=32 wide=0 share=0 cap=0 parts=new,known problems=64 most=6 final=4]
+"""The strongest conventional rival where trainings are scarce: a portfolio of dense networks, small transformers, forests and boosting. python usual.py NAME SEED [tune=32 wide=0 share=0 cap=0 copies=0 ties=1 parts=new,known problems=64 most=6 final=4]
 SEED: that of the arena whose targets are used (the same problems, rows and judge as ``arena SEED``). The order of the portfolio is greedy on practice problems of its own (as a memory of graphs is made). On a target: the first ``most``
 of that order are trained on three quarters of the rows, the held quarter scores each at four lengths of training, the ``final`` best (configuration and length) are trained again on all rows; mixture; private judge. Also reported: the best
 single one, the best fixed one (first of the order), and all operations of the networks (trees run on the processor and are reported in seconds)."""
@@ -51,8 +51,8 @@ def trained(c, key, env, X, y, on, Z, held=None, prob=None, steps=None):
     return L, s, 0.0, time.time() - t
 
 
-def problems(label, P, fams):
-    key, w, env, _ = T.problems(label, P, fams, most=2048)
+def problems(label, P, fams, ties=True):
+    key, w, env, _ = T.problems(label, P, fams, most=2048, ties=ties)
     X, y, _ = env.rows(torch.full((P,), 2048, device="cuda"))
     u = KE.uniform(key, "held back", 2048).argsort(1).argsort(1) < 512                       # the same quarter that lab.Notes holds back
     at = u.float().argsort(dim=1, descending=True, stable=True)[:, :512]
@@ -77,6 +77,26 @@ def price(c):
         return 0.0, 0.0
     f = CO.Net(torch.zeros(1, dtype=torch.long, device="cuda"), 4, c["kind"], c["width"], c["depth"]).flops
     return f * (3 * c["steps"] * 128 + 4 * 512) / 1e6, f * 3 * c["steps"] * 128 / 1e6
+
+
+def copies(S, cap, P, tune, ties, most=6):
+    """The other plan for a purse: nothing is tried on a target; ONE configuration at one length, trained on all rows as often as the purse allows with other weights, and averaged. Which one: of the ``most`` with the best single held
+    scores on practice (affordable at least four times) the one whose average is best on the same practice problems. -> (configuration, length, copies)"""
+    cost, can = [price(c)[1] for c in ALL], []
+    for j, c in enumerate(ALL):
+        if c["kind"] in ("dense", "transformer"):
+            can += [(float(S[:, j, m].mean()), j, m, int(cap // (cost[j] * MARKS[m]))) for m in range(4) if cap // (cost[j] * MARKS[m]) >= 4]
+    best = (-9.0,)
+    for s, j, m, many in sorted(can, reverse=True)[:most]:
+        l = []
+        for q in range(tune // P):
+            key, w, env, X, y, on, H, J = problems(f"usual tune {q}", P, W.TRAIN, ties)
+            a = torch.stack([trained(ALL[j], KE.mix(key + 101 * r), env, X, y, on, [H[0]], steps=round(ALL[j]["steps"] * MARKS[m]))[0][0].gather(2, H[1][..., None])[..., 0] for r in range(min(many, 12))])
+            l.append((torch.logsumexp(a, 0) - math.log(len(a))).mean(1))
+        v = float(torch.cat(l).mean())
+        print("copies of", word(ALL[j]), "length", MARKS[m], "alone", round(s, 4), "average of", min(many, 12), round(v, 4), flush=True)
+        best = max(best, (v, j, m, min(many, 12)))
+    return best[1:]
 
 
 def under(S, cap):
@@ -105,6 +125,7 @@ if __name__ == "__main__":
     name, seed, kw = sys.argv[1], int(sys.argv[2]), dict(a.split("=", 1) for a in sys.argv[3:])
     P, most, final, t0 = 16, int(kw.get("most", 6)), int(kw.get("final", 4)), time.time()
     print("card", RD.cap(float(kw.get("gb", 6))), "GB", flush=True)
+    ties = bool(int(kw.get("ties", 1)))                                                      # 0: thresholds between different scores (worlds.py)
     ALL = ALL + wide(int(kw.get("wide", 0)))
     cap = float(kw.get("cap", 0))
     if cap:
@@ -117,7 +138,7 @@ if __name__ == "__main__":
     else:
         S = []
         for q in range(int(kw.get("tune", 32)) // P):
-            key, w, env, X, y, on, H, J = problems(f"usual tune {q}", P, W.TRAIN)
+            key, w, env, X, y, on, H, J = problems(f"usual tune {q}", P, W.TRAIN, ties)
             S.append(torch.stack([trained(c, key, env, X, y, on, [H[0]], H)[1] for c in ALL], 1))      # [P, all, 4]
             print("tuned on", (q + 1) * P, round(time.time() - t0), "s", flush=True)
         full = torch.cat(S)
@@ -131,6 +152,8 @@ if __name__ == "__main__":
         d = dict(order=order, mean=[round(float(v), 4) for v in S.mean(0)], S=full.cpu())
         if cap:
             v, d["order"], d["final"] = under(full, cap)
+            if int(kw.get("copies", 0)):
+                d["copies"] = copies(full, cap, P, int(kw.get("tune", 32)), ties)
             print("for", cap, "million operations: tried", len(d["order"]), "trained again", d["final"], "practice", round(v, 4), flush=True)
         RD.keep(f, d)
     for j in d["order"]:
@@ -141,7 +164,7 @@ if __name__ == "__main__":
     for part in kw.get("parts", "new,known").split(","):
         L, fam = {k: [] for k in ("four", "one", "fixed", "work", "seconds")}, []
         for q in range(int(kw.get("problems", 64)) // P):
-            key, w, env, X, y, on, H, J = problems(f"arena {seed} {part} {q}", P, W.TRAIN if part == "known" else W.DEVELOP)
+            key, w, env, X, y, on, H, J = problems(f"arena {seed} {part} {q}", P, W.TRAIN if part == "known" else W.DEVELOP, ties)
             fam += [w.name(b) for b in range(P)]
             JX, work, sec, sc = J.X[..., :4], torch.zeros(P, device="cuda"), 0.0, []
             for c in use:
@@ -168,15 +191,22 @@ if __name__ == "__main__":
                     for b in own:
                         F1[b] = l[ps.index(b)]
                     work[pr], sec = work[pr] + o, sec + t
+            if d.get("copies"):
+                j, m, many = d["copies"]
+                C_ = [trained(ALL[j], KE.mix(key + 5 + 101 * r), env, X, y, every, [JX], steps=round(ALL[j]["steps"] * MARKS[m])) for r in range(many)]
+                c_ = torch.stack([z[0][0].gather(2, J.y[..., None])[..., 0] for z in C_])
+                L.setdefault("copies", []).append(-(torch.logsumexp(c_, 0) - math.log(many)).mean(1).cpu())
+                L.setdefault("copies work", []).append(torch.full((P,), sum(float(torch.as_tensor(z[2]).mean()) for z in C_)))
+                L.setdefault("copy", []).append(-c_[0].mean(1).cpu())
             for k, v in (("four", -(torch.logsumexp(A, 1) - torch.log(torch.tensor(float(final)))).mean(1)), ("one", -A[:, 0].mean(1)), ("fixed", -F1.mean(1)), ("work", work), ("seconds", torch.full((P,), sec / P))):
                 L[k].append(v.cpu())
             print(part, q, {k: round(float(L[k][-1].mean()), 4) for k in L}, round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB", flush=True)
         V = {k: torch.cat(v) for k, v in L.items()}
-        res[part] = dict(loss={k: round(float(v.mean()), 4) for k, v in V.items()}, by_problem={k: [round(float(x), 4) for x in V[k]] for k in ("four", "one", "fixed")}, families=fam, by_family={x: round(float(V["four"][[i for i, z in enumerate(fam) if z == x]].mean()), 4) for x in sorted(set(fam))})
+        res[part] = dict(loss={k: round(float(v.mean()), 4) for k, v in V.items()}, by_problem={k: [round(float(x), 4) for x in V[k]] for k in ("four", "one", "fixed", "copies", "copy") if k in V}, families=fam, by_family={x: round(float(V["four"][[i for i, z in enumerate(fam) if z == x]].mean()), 4) for x in sorted(set(fam))})
         other = f"{RD.RUNS}/v3_arena_{kw.get('against', '')}.json"
         if os.path.exists(other):
             r = json.load(open(other))["results"][part]
             assert r["families"] == fam
             res[part]["ahead_of"] = {a: pair(torch.tensor(v), V["four"], 8) for a, v in r["by_problem"].items()}
         print(part, json.dumps({k: v for k, v in res[part].items() if k not in ("by_problem", "families")}), flush=True)
-    RD.save(f"v3_usual_{name}", dict(seed=seed, cap=cap, portfolio=[word(c) for c in use], most=most, final=final, results=res, complete=True))
+    RD.save(f"v3_usual_{name}", dict(seed=seed, cap=cap, ties=ties, copies=[word(ALL[d["copies"][0]]), MARKS[d["copies"][1]], d["copies"][2]] if d.get("copies") else None, portfolio=[word(c) for c in use], most=most, final=final, results=res, complete=True))

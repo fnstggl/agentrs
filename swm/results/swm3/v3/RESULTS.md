@@ -20,6 +20,8 @@ Development results on synthetic problems with 2048 labelled rows. Lower is bett
 - *always* is the best of four arms of `are6`; its learning rule was the best of 40 on 32 practice problems, chosen by the engineer (me). It is not a discovery of the system.
 - The bound from random labels is about .15 to .17 on new mechanisms. Everybody is far from it.
 
+- **Fault in the test problems (found 22:33 UTC):** in *order* (a quarter of "new") 28% and in *prototypes* 48% of the labels are decided by a number that has nothing to do with the mechanism. The comparisons above are still comparisons on equal targets, but "new" is partly not what it says. The worlds are repaired and the main comparison is being repeated on fresh targets with a stronger rival (round 23); until then no claim rests on this table.
+
 ## 2. What the system's own parts add
 
 | Part | Effect, new mechanisms | Measured on | Status |
@@ -36,9 +38,13 @@ Development results on synthetic problems with 2048 labelled rows. Lower is bett
 
 **No trained investigator beats plain evolution in this loop, and no recursive improvement of the integrated investigator has been shown.** The registered weak recursion of v2 ended with "no recursive improvement"; the registered main one is running and unread.
 
-## 3. Open
+## 3. Evidence and starts are not the limit at 2048 rows
 
+- Labels chosen by the disagreement of four learners: -.005 [-.016, .006] and +.003 [-.004, .011] over labels by chance (`qry0`); 8192 rows instead of 2048: +.031.
+- With the mechanism's own formula (privileged, `frm1`), a start at the true numbers ends where a start by chance ends for *select* and *order*; for *waves* it reaches .200 instead of .424.
+
+## 4. Open
+
+- The main comparison on repaired worlds, and whether the memory or my rule carries the lead (`cnf0`, `cnu0`, running)
 - Finding or fitting: would the loop do better with the right graph handed to it? (`lim0`, privileged, running)
 - Edited graphs or mixture? (`edi0`, R000044/F91, running)
-- Is a chosen label worth more than one by chance? (`qry0`, running)
-- The large conventional portfolio with the repaired reader (`usu2`, running)

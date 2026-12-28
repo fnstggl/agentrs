@@ -1,4 +1,4 @@
-"""Is it the edited graphs, or the mixture? (R000044/F91) python edits.py NAME SEEDS MEMORY [problems=64 a seed, P=16 parts=new,known learn=2.0.1.1.0.1 purse=230000 kids=24]
+"""Is it the edited graphs, or the mixture? (R000044/F91) python edits.py NAME SEEDS MEMORY [problems=64 a seed, P=16 parts=new,known learn=2.0.1.1.0.1 purse=230000 kids=24 ties=1]
 One inherited pool of 64 graphs, one learning rule for all, one path: research_episode -> lab.export -> lab.fresh; the same rows, the same order of rows, the same weight keys slot by slot.
   edited      evolution from the pool; the four best by held rows
   repeated    the first of these four in all four slots, each slot with its own weights: a mixture without different structures
@@ -28,7 +28,7 @@ if __name__ == "__main__":
         L, fam = {}, []
         for seed in seeds:
             for q in range(problems // P):
-                key, w, env, _ = T.problems(f"edits {seed} {part} {q}", P, W.TRAIN if part == "known" else W.DEVELOP, most=n)
+                key, w, env, _ = T.problems(f"edits {seed} {part} {q}", P, W.TRAIN if part == "known" else W.DEVELOP, most=n, ties=bool(num("ties", 1)))
                 J = W.Judge(w, 1024)
                 fam += [w.name(i) for i in range(P)]
 
@@ -58,4 +58,4 @@ if __name__ == "__main__":
                          by_seed={s: {a: round(float(r["mixture"].chunk(len(seeds))[i].mean()), 4) for a, r in A.items()} for i, s in enumerate(seeds)},
                          by_problem={a: {k: [round(float(x), 4) for x in v] for k, v in r.items()} for a, r in A.items()})
         print(part, json.dumps({k: res[part][k] for k in ("mean", "results", "by_family", "by_seed")}), flush=True)
-    RD.save(f"v3_edits_{name}", dict(seeds=seeds, memory=memory, problems=problems, learn=list(plan.learn), purse=plan.purse, updates=plan.updates, final=plan.final, kids=kids, results=res, complete=True))
+    RD.save(f"v3_edits_{name}", dict(seeds=seeds, memory=memory, problems=problems, learn=list(plan.learn), ties=bool(num("ties", 1)), purse=plan.purse, updates=plan.updates, final=plan.final, kids=kids, results=res, complete=True))

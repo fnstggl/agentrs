@@ -655,3 +655,32 @@ An agent that had neither my scripts nor my conclusions recomputed RESULTS.md fr
 *always* is ahead of the conventional rivals on known mechanisms, *evolution* from the same memory under the old rule is not (+.029 [-.018, .076] over the small transformer): memory and rule are confounded. **Missing arm** (`are9`): *always* with the same rule on the same 64 + 64 targets, but from the 64 old first graphs (`mem0.old`) instead of the found ones. **Decision** (known, 8 blocks): found over old with a lower bound above zero, and *old* not ahead of the small transformer with a lower bound above zero: the memory from practice carries the lead, my first gain in absolute quality from a part of the system (practice cost named beside it). *old* ahead of it as well: the lead is the rule, that is mine. Anything else stays open. New mechanisms are read the same way and cannot carry a claim (four mechanisms).
 
 **The CPU worker's prediction for `lim0`, on record before its result:** right over wrong at least .05 in *order*, below .02 in *twohop*, *select*, *waves*. `lim0` will be read by mechanism beside its mean; the written rule stays. Its independent recomputation reproduces my means, and with whole mechanisms as units the lead on known ones stands (+.085 [.025, .145], 10 of 11), while on new ones four mechanisms give intervals of ±.10.
+
+### Round 21, outcome: a chosen label is worth no more than one by chance (`qry0`, 64 new targets, read 22:35 UTC)
+
+At 2048 rows *split* over *chance* -.005 [-.016, .006], *half* +.003 [-.004, .011]; at 1024 +.006 [-.001, .013] and +.006 [-.006, .017]. By chance: .732 at 256 rows, .621, .531, .470 at 2048, .454, .439 at 8192. Rule (iii): four times the rows give .031, less than .05. **At this size evidence is not the limit, and choosing rows is closed here.** (Below 1024 rows labels are worth .06 to .11 a doubling, and even there the ordinary method of choosing gains nothing.)
+
+### Fitting the mechanism's own formula, outside my language (`frm1`, privileged, read 22:32)
+
+Formula of the true mechanism, free numbers, soft choice, linear softmax on the score, 2048 rows, best of 64 starts and three step sizes by held rows; 3000 updates:
+
+| | bound | start by chance | start at the truth | the same with a share of random answers: chance / truth |
+|---|---|---|---|---|
+| select (5) | .223 | .577 | .573 | .411 / .404 |
+| order (7) | .146 | .546 | .546 | .474 / .477 |
+| waves (11) | .139 | .493 | .310 | .424 / .200 |
+
+For *select* and *order* the start does not matter at all: with the true numbers in place the loss stays far above the bound. It is not the valley. For *select* the reader is what is left (sharp borders between classes need large weights). For *order* it led to this:
+
+### A fault in my worlds (found 22:33 UTC)
+
+A score gets 1e-4 times the first number of the example, "so that discrete scores have no ties at the thresholds". Where a score has few values, a threshold falls INTO a heap of equal scores, and which class the heap gets is decided by that first number, which has nothing to do with the mechanism. Share of labels that turn when the tie breaker is turned round (4 x 64 fresh problems a group): ***order* .285 (87% of its problems), *prototypes* .478 (all)**, lookup .046, bigram .039, extreme .033, the others below .01. Who knows the mechanism *order* perfectly and does not notice that number cannot go below .441 (bound .136). The sealed mechanisms were not looked at; some of them have few values and will have the same fault.
+**What it touches.** Comparisons between learners on the same targets stay what they are: comparisons on these targets. What falls is the reading of *order* as a mechanism of its own (a quarter of "new"), "the hand-written right graph does not learn it" (`rea0`, `why0`, `hit1`, `hit2`, `lim0`: it is not the right graph), and part of the distance to the bound. It also explains what the CPU worker saw: the deficit against the large portfolio lies in *order* alone; a flat transformer finds the odd number, our graphs do not.
+**After the fact, therefore only a hypothesis:** on the targets of seed 61 with at most 2% such labels (41 new) *always* is ahead of the plan for the same purse by +.042 [.018, .066], of the small transformer by +.039 [.018, .060], and the large portfolio is +.014 [-.002, .029] behind it; on the other 23 it is not ahead of the first two (-.002, -.040) and behind the large one by .089 [.035, .143]. (Single problems as units; I chose the split after seeing that it could help me.)
+**Repair** (`worlds.py`, ties=False; old worlds unchanged bit by bit, tested): thresholds lie between different scores; fewer values, fewer classes. All new rounds use it, and so will the final examination of the sealed mechanisms; that is decided now, unopened.
+
+### Round 23: confirmation on repaired worlds (rule written 22:43 UTC before `cnf0`, `cnu0`)
+
+Fresh targets (seed 101), 96 new and 96 known, 2048 rows, repaired worlds. Ours: *always* 2.0.1.1.0.1, purse 230000, four graphs, from the found first graphs and from the old ones (this answers the CPU worker's question of round 22 on repaired worlds; `are9` failed on a slip of mine and is not repeated). Rivals, tuned on 64 practice problems of the repaired worlds, purse 240000: (1) the plan of `usu3`; (2) **copies**, new, because our mixture of four had an advantage the small network was denied: one configuration, chosen on practice, trained on all rows as often as the purse allows (at most 12) and averaged.
+**Decisions** (8 blocks of 12, new and known apart). C1, absolute gain on new mechanisms at equal operations: found first graphs ahead of BOTH rivals with lower bounds above zero. C2, the same on known ones. C3, the memory: found over old with a lower bound above zero. If C1 fails, the hypothesis above is dropped. A claim on "new" is a claim about these four mechanisms, not about new mechanisms at large.
+`usu2` stopped by me at 22:37 after 1.8 h without a result on any target: it was to give the rival the reader of `are8`, which is not in use. `edi0` runs on the old worlds; it will be read by its written rule, and beside it without the problems that have more than 2% tie labels (written before any of its totals were seen; its first batches were).
