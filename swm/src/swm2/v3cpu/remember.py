@@ -112,8 +112,9 @@ def load_factors(name):
     return f.eval()
 
 
-def train_origins(name, base, ledger, steps=200, B=12, T=(3, 7), lr=5e-3, seed=0, turned=2, foreign=0.1, cuts=(8, 16, 32), log=20, real=3, rest=None):
-    """The record of inputs is trained already and stays; trained here is what the learner makes of the directions it found at rest and how far it trusts the two memories, by the loss in later problems"""
+def train_origins(name, base, ledger, steps=200, B=8, T=(3, 7), lr=5e-3, seed=0, foreign=0.1, cuts=(8, 16, 32), log=20, rest=None):
+    """The record of inputs is trained already and stays; trained here is what the learner makes of the directions it found at rest and how far it trusts its memories, by the loss in later problems. Lessons in turn:
+    a few of the given inputs matter; a few directions; quantities of one or two operations; tables of the training split"""
     import os
     from . import factors as FA
     from . import origins as OR
@@ -122,11 +123,12 @@ def train_origins(name, base, ledger, steps=200, B=12, T=(3, 7), lr=5e-3, seed=0
     o_ = OR.Origins(load(ledger)[0], m.K, m.M)
     for p in list(m.parameters()) + list(o_.ledger.parameters()):
         p.requires_grad_(False)
-    par, hist, t0, c0 = list(o_.turns.parameters()) + [o_.shift, o_.temper, o_.keep], [], time.time(), time.process_time()
+    par, hist, t0, c0 = list(o_.turns.parameters()) + [o_.shift, o_.temper, o_.keep, o_.worth], [], time.time(), time.process_time()
     o = torch.optim.AdamW(par, lr=lr, betas=(0.9, 0.98), weight_decay=1e-4)
     for s in range(steps):
-        t, table = T[0] + s % (T[1] - T[0]), real and s % real == real - 1
-        P, D, home = LI.real_life(("origins", seed, s), B, t) if table else LI.life(("origins", seed, s), B, t, foreign=foreign, turned=turned)
+        t, kind = T[0] + s // 4 % (T[1] - T[0]), ("straight", "turned", "made", "table")[s % 4]
+        how = {"straight": dict(foreign=foreign), "turned": dict(foreign=foreign, turned=True), "made": dict(steps=1 + s // 4 % 2)}
+        P, D, home = LI.real_life(("origins", seed, s), B, t) if kind == "table" else LI.life(("origins", seed, s), B, t, **how[kind])
         L, share, G = OR.live_through(m, o_, P, cuts, graph=True, rest=rest)
         l = torch.stack([x.mean() for y in L[1:] for x in y]).mean()
         o.zero_grad()
@@ -137,16 +139,15 @@ def train_origins(name, base, ledger, steps=200, B=12, T=(3, 7), lr=5e-3, seed=0
         if math.isfinite(gn):
             o.step()
         q = {k: float(v.mean().detach()) for k, v in share[-1][0].items()}
-        kind = "table" if table else "world"
-        hist.append([s, kind, round(float(l.detach()), 4), round(gn, 4), round(q["inputs"], 3), round(q["directions"], 3), None if table else round(float(np.mean(FA.caught(G[-1], D))), 3)])
+        hist.append([s, kind, round(float(l.detach()), 4), round(gn, 4), round(q["inputs"], 3), round(q["directions"], 3), round(q["programs"], 3), round(float(np.mean(FA.caught(G[-1], D))), 3) if kind == "turned" else None])
         if s % log == log - 1:
             h = hist[-log:]
             of = lambda i, k: round(float(np.mean([x[i] for x in h if x[1] == k] or [np.nan])), 3)
-            print(name, s + 1, "loss of later problems: worlds", of(2, "world"), "tables", of(2, "table"), "gradient", round(np.median([x[3] for x in h]), 4), "share of inputs", of(4, "world"), of(4, "table"), "of directions", of(5, "world"), of(5, "table"),
-                  "true directions found", of(6, "world"), round(time.time() - t0), "s", flush=True)
+            print(name, s + 1, "gradient", round(np.median([x[3] for x in h]), 4), "|", " | ".join(f"{k}: loss {of(2, k)} shares {of(4, k)} {of(5, k)} {of(6, k)}" for k in ("straight", "turned", "made", "table")), "| directions found", of(7, "turned"),
+                  round(time.time() - t0), "s", flush=True)
     p = PR.path(name)
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    torch.save({"state": o_.state_dict(), "cfg": dict(K=m.K, M=m.M), "ledger": o_.ledger.cfg, "info": dict(kind="Origins", base=base, from_=ledger, steps=steps, planned=steps, B=B, T=list(T), lr=lr, seed=seed, turned=turned, foreign=foreign, real=real, rest=rest,
+    torch.save({"state": o_.state_dict(), "cfg": dict(K=m.K, M=m.M), "ledger": o_.ledger.cfg, "info": dict(kind="Origins", base=base, from_=ledger, steps=steps, planned=steps, B=B, T=list(T), lr=lr, seed=seed, foreign=foreign, rest=rest,
                                                                                                              cpu_s=round(time.process_time() - c0, 1)), "history": hist}, p)
     return o_
 

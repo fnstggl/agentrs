@@ -1,23 +1,26 @@
-"""One learner over a life of problems from one origin. Every new problem is begun by three populations of the sequential learner (relations.py), which compete by their own forecasts only:
+"""One learner over a life of problems from one origin. Every new problem is begun by up to four populations of the sequential learner (relations.py), which compete by their own forecasts only:
 
   fresh       the first expectations, as if nothing had ever been learned
   inputs      first expectations written by the record of every input (memory.Ledger): evidence about the given axes
   directions  first expectations in coordinates of its own (factors.py): the shared map found at rest from the raw rows of earlier problems, its directions ordered by how much they matter
+  programs    first expectations over quantities of its own (programs.py): small programs, written, tested and kept at rest
 
 Over the life every kind of proposal has a track record: the evidence by which it forecast better or worse than the fresh population in earlier problems (rows were forecast before their labels). The record moves
 its share in the next problem, so a memory that does not apply loses its voice, whatever it says about itself.
 
-What is given: the three kinds of proposal. What the learner does itself: finds the inputs or directions, decides by evidence which proposal to believe, goes on revising all of them, and rewrites both memories."""
+What is given: the kinds of proposal. What the learner does itself: finds the inputs, directions or quantities, decides by evidence which proposal to believe, goes on revising all of them, and rewrites its memories."""
 import math
 
+import numpy as np
 import torch
 import torch.nn as nn
 
 from . import factors as FA
 from . import memory as ME
+from . import programs as PG
 from . import relations as RE
 
-ARMS = ("memory", "none", "inputs", "directions", "untracked", "fixed", "shuffled", "misleading", "sir", "rehearsed", "told")
+ARMS = ("memory", "none", "inputs", "directions", "programs", "unwritten", "untracked", "fixed", "shuffled", "misleading", "sir", "rehearsed", "told")
 
 
 class Origins(nn.Module):
@@ -25,6 +28,7 @@ class Origins(nn.Module):
         super().__init__()
         self.ledger, self.turns = ledger, FA.Factors(K, M)
         self.shift = nn.Parameter(torch.zeros(()))                                           # trust in the record of inputs beside a third proposal; the weight of the first rows stays as trained with the record
+        self.worth = nn.Parameter(torch.zeros(3))                                            # share of the quantities: constant, number of problems, what they gained at rest
         self.temper, self.keep = nn.Parameter(torch.tensor(-1.5)), nn.Parameter(torch.tensor(2.0))      # how much a unit of evidence from an earlier problem counts, how much of the record outlives a problem
 
 
@@ -58,15 +62,17 @@ def exchanged(f, live):
                 else v.gather(3, ix[:, None, None, :, None].expand(-1, v.shape[1], v.shape[2], -1, v.shape[4])) if q == "h" else v) for q, v in f.items()}, ix
 
 
-def live_through(m, o, probs, cuts=(8, 16, 32), graph=False, arm="memory", truth=None, rest=None, maps=None):
-    """``arm``: "none" (fresh population alone), "inputs" and "directions" (one memory only), "memory" (both), "fixed" (both as they were after the first problem), "shuffled" (both of another life), "misleading"
+def live_through(m, o, probs, cuts=(8, 16, 32), graph=False, arm="memory", truth=None, rest=None, maps=None, written=None):
+    """``arm``: "none" (fresh population alone), "inputs", "directions" and "programs" (one memory only), "unwritten" (all but the programs), "memory" (all), "fixed" (as they were after the first problem), "shuffled" (all of another life), "misleading"
     (inputs in another order), "sir" (directions by classical inverse regression, averaged over problems), "rehearsed" (instead of the inputs' record: forms refitted on all raw rows), "told" (privileged: the
-    true directions), "untracked" (both memories, without the track record). ``rest``: settings of the shared map; ``maps``: its results, if they are known already (they depend on the rows and the first
-    expectations only, not on the arm). -> losses [T][cuts] [B], shares of (inputs, directions) [T][cuts], metrics of every rest"""
+    true directions), "untracked" (all memories, without the track record). ``rest``: settings of the shared map; ``maps``: its results, if they are known already (they depend on the rows and the first
+    expectations only, not on the arm); ``written``: the same for the libraries (programs.written). -> losses [T][cuts] [B], shares of (inputs, directions) [T][cuts], metrics of every rest"""
     K, w0 = m.K, torch.log_softmax(m.w0, 0)[None]
     B, D = probs[0]["sd"].shape
     kept, rec, u, G, L, shares, found, past = None, None, None, truth if arm == "told" else None, [], [], [], []
-    shared, track = FA.Shared(B, D, **(rest or {})), {"inputs": torch.zeros(B, 1), "directions": torch.zeros(B, 1)}
+    shared, track = FA.Shared(B, D, **(rest or {})), {n: torch.zeros(B, 1) for n in ("inputs", "directions", "programs")}
+    if written is None and arm not in ("none", "inputs", "directions", "unwritten", "sir", "rehearsed", "told"):
+        written = PG.written(m, probs, D, others=arm in ("shuffled", "misleading"))
     say = lambda n: 0.0 if arm == "untracked" else o.temper.exp() * track[n]
     for t, ep in enumerate(probs):
         live, use, g = (ep["sd"] > 0).float(), kept, G
@@ -77,13 +83,18 @@ def live_through(m, o, probs, cuts=(8, 16, 32), graph=False, arm="memory", truth
             s = scaled(G, ep["sd"])
             g = raw(torch.stack([s[b][ix[b]][:, ix[b]] for b in range(B)]), ep["sd"])
         pops = [("fresh", ep, m.start(B), w0.expand(B, -1))]
-        if use is not None and arm not in ("directions", "sir", "told"):
+        if use is not None and arm not in ("directions", "programs", "sir", "told"):
             p = o.ledger.share(rec).squeeze(-1) + o.shift if arm != "rehearsed" else torch.zeros(B, K)
             pops.append(("inputs", ep, use, w0 + p + say("inputs")))
-        if g is not None and arm not in ("inputs", "rehearsed"):
+        if g is not None and arm not in ("inputs", "programs", "rehearsed"):
             V, l = o.turns.coordinates(g, ep["sd"], t)
             f, few = o.turns.expect(m, l, live.sum(1), t if arm != "told" else 8)
             pops.append(("directions", FA.turned(ep, V), f, w0 + (o.turns.prior[0] + o.turns.prior[1] * math.log(1 + t) + o.turns.prior[2] * few.log())[:, None] + say("directions")))
+        if t and arm not in ("inputs", "directions", "unwritten", "sir", "rehearsed", "told", "none"):
+            w = written[1 if arm == "fixed" else t]
+            z = w[{"shuffled": "shuffled", "misleading": "misleading"}.get(arm, "own")] if arm != "fixed" else first_written(w, ep, D)
+            n = ep["X"].shape[1]
+            pops.append(("programs", dict(ep, X=z[:, :n], Xq=z[:, n:]), m.start(B), w0 + (o.worth[0] + o.worth[1] * math.log(1 + t) + o.worth[2] * w["gain"])[:, None] + say("programs")))
         ran = []
         for name, e, f, _ in pops:
             with torch.set_grad_enabled(graph and name == "directions"):
@@ -104,9 +115,9 @@ def live_through(m, o, probs, cuts=(8, 16, 32), graph=False, arm="memory", truth
             if arm == "sir":
                 x = inverse_regression(ep)
                 G = x if G is None else (G * t + x) / (t + 1)
-            elif arm not in ("inputs", "rehearsed"):
+            elif arm not in ("inputs", "programs", "rehearsed"):
                 G = shared.rest(m, ep) if maps is None else maps[t]
-            if arm not in ("directions", "sir"):
+            if arm not in ("directions", "programs", "sir"):
                 R = ran[0][2]
                 f = {q: v.detach() for q, v in ran[0][1].items()}
                 if len(pops) > 1 and pops[1][0] == "inputs":                                 # of the two populations in the given axes the more believed descendants go on
@@ -125,6 +136,11 @@ def live_through(m, o, probs, cuts=(8, 16, 32), graph=False, arm="memory", truth
         if G is not None:
             found.append(G)
     return L, shares, found
+
+
+def first_written(w, ep, D):
+    """The programs written after the first problem, in the frame of the first problem, on later rows"""
+    return torch.as_tensor(np.stack([l.quantities(np.concatenate([ep["raw"][b], ep["rawq"][b]]), D, k) for b, (l, k) in enumerate(zip(w["frames"], w["kept"]))]))
 
 
 def rests(m, probs, rest=None):

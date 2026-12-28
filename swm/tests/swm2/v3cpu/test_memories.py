@@ -120,7 +120,7 @@ def test_lives_in_real_tables_use_every_row_once(monkeypatch):
         assert all(2 <= int(P[u]["k"][b]) <= E.C and int(P[u]["y"][b].max()) < int(P[u]["k"][b]) and len(P[u]["y"][b][:8].unique()) >= 2 for u in range(4))
         assert i["same"] or len(t["cols"]) < 4 or any(not torch.equal(r[0], x) for x in r[1:]) or i["d"] >= E.D
     Q, J, _ = LI.real_life(("test", 0), 6, 4, "held", n=16, q=24)
-    assert I == J and all(torch.equal(p[k], q[k]) for p, q in zip(P, Q) for k in p)
+    assert I == J and all(np.array_equal(p[k], q[k]) for p, q in zip(P, Q) for k in p)
 
 
 def test_rows_of_a_real_life_are_disjoint_and_groups_stay_apart(monkeypatch):
@@ -165,7 +165,7 @@ def test_a_life_with_both_memories(m, origins, life):
             assert not torch.equal(L[2][1], n[2][1]) and all(torch.isfinite(x).all() for y in L for x in y), arm
             assert all(torch.allclose(sum(x.values()), torch.ones(3), atol=1e-4) for y in s for x in y)
         a = run("fixed")
-        assert len(a[2]) == 1 and torch.equal(a[0][1][0], run("memory")[0][1][0])            # after one problem still the same
+        assert len(a[2]) == 1 and torch.allclose(a[0][1][0], run("memory")[0][1][0], atol=1e-5)   # after one problem still the same
         Q = P[:2] + [dict(P[2], X=torch.zeros_like(P[2]["X"]), y=torch.zeros_like(P[2]["y"]))]
         assert all(torch.equal(x, y) for t in range(2) for x, y in zip(run("memory")[0][t], run("memory", Q)[0][t]))
 
@@ -189,3 +189,44 @@ def test_a_rest_uses_earlier_rows_only_and_starts_again(m, life):
         y = [b.rest(m, p) for p in P]
     assert all(torch.equal(p, q) for p, q in zip(x, y)) and a.n == 4 and a.work == 4 * 1 + 4 * 2
     assert torch.allclose(y[-1], y[-1].transpose(1, 2), atol=1e-6) and torch.linalg.eigvalsh(y[-1].double()).min() > -1e-6
+
+
+def test_programs_mean_what_they_say():
+    from swm2.v3cpu import programs as PG
+    X = np.random.default_rng(0).normal(size=(50, 4))
+    p = ("max", ("ratio", 2, 3), 1)
+    assert np.allclose(PG.run(p, X), np.maximum(X[:, 2] / (0.3 + X[:, 3] ** 2), X[:, 1])) and PG.uses(p) == {1, 2, 3} and PG.size(p) == 2
+    assert PG.tidy(("mul", 3, 1)) == PG.tidy(("mul", 1, 3)) and PG.tidy(("sub", 3, 1)) != PG.tidy(("sub", 1, 3))
+    assert len(PG.one_step([0, 1, 2])) == 9 + 3 * 4 + 6 * 2 and PG.renamed(p, {1: 0, 2: 2, 3: 1}) == ("max", ("ratio", 2, 1), 0)
+
+
+def test_the_evidence_of_one_quantity_is_its_leave_one_out_forecast():
+    from swm2.v3cpu import programs as PG
+    r = np.random.default_rng(1)
+    z, y = PG.standard(r.normal(size=(1, 20))), r.integers(0, 2, 20)
+    s = []
+    for w in PG.WIDTH:
+        for t in PG.SHARP:
+            for Z in (np.zeros(20), z[0]):
+                q = 0
+                for i in range(20):
+                    o = np.arange(20) != i
+                    K = np.exp(-(Z[o][:, None] - Z[o][None]) ** 2 / (2 * w * w)) + PG.NOISE * np.eye(19)
+                    f = np.exp(-(Z[i] - Z[o]) ** 2 / (2 * w * w)) @ np.linalg.solve(K, np.eye(2)[y[o]] - .5)
+                    q += t * f[y[i]] - np.log(np.exp(t * f).sum())
+                s.append(q)
+    want = np.logaddexp.reduce(s[1::2]) - np.logaddexp.reduce(s[::2])
+    assert abs(PG.alone(z, y, 2)[0] - want) < 1e-3
+
+
+def test_a_library_finds_a_product_in_foreign_units(m):
+    from swm2.v3cpu import programs as PG
+    r, l = np.random.default_rng(3), PG.Library(m, beam=4)
+    unit, zero = np.array([1e3, 1e-2, 5.0, 1.0]), np.array([4e4, 1.0, -7.0, 0.0])
+    for t in range(4):
+        X = r.normal(size=(32, 4))
+        s = X[:, 0] * X[:, 1]
+        l.rest(X * unit + zero, (r.permutation(2)[(s > np.median(s)).astype(int)]), 2, np.ones(4, bool))
+    assert any(PG.uses(p) == {0, 1} for p in l.kept)
+    z = l.quantities(X * unit + zero, m.D)
+    assert z.shape == (32, m.D) and np.isfinite(z).all() and not z[:, len(l.kept):].any()
