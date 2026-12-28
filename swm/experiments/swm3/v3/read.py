@@ -1,5 +1,5 @@
 """Reading alone: the trunk of the investigator learns from very many practice problems what evidence says, before it writes anything.
-python read.py NAME SEED [steps=20000 B=256 lr=4e-4 q=64 every=2000 rate=4 M=12 within=0 library=.. early=0 cards=1 d= depth= kind= K= from=..]
+python read.py NAME SEED [steps=20000 B=256 lr=4e-4 q=64 every=2000 rate=4 M=12 within=0 library=.. early=0 cards=1 ties=1 deep= programs=0 split=1 stream=NAME d= depth= kind= K= from=..]
 The states are those of episodes: a first portion of rows, thinking, more rows with the own surprise on them, thinking again. Taught are the answers to unlabelled rows after every stage and, every ``rate`` steps, what M chance
 graphs would lose on this problem when they are solved (evidence.py). ``within``: weight of the errors of these forecasts AFTER the mean of the problem is taken off, the only part that can choose a graph (F82);
 ``library``: record of choice.py; half of the graphs then come from it, a quarter are such graphs rewritten from some node on, and the looks tell what choosing from it by the forecasts is worth. ``early``: so many steps with 128 rows first. Nothing here is deployed; judged is what the state knows: its direct answers, and its forecasts from the own state against a donor's."""
@@ -12,7 +12,7 @@ import time
 
 import torch
 
-from swm2.v3gpu import contract, episode as E, graph as G, keyed as KE, records as RD, teach as T, workspace as WS, worlds as W
+from swm2.v3gpu import contract, episode as E, graph as G, keyed as KE, programs as PR, records as RD, teach as T, workspace as WS, worlds as W
 from evidence import donors, losses, pair
 
 BUD = E.Budget(work=1e9, labels=128, rounds=8, how="solve")
@@ -63,12 +63,12 @@ class Library:
 
 
 @torch.no_grad()
-def look(agent, families, seed, B=128, batches=4, M=32, lib=None):
+def look(agent, families, seed, B=128, batches=4, M=32, lib=None, ties=True):
     res = {}
     for n in (8, 32, 128):
         r = {}
         for i in range(batches):
-            key, w, env, _ = T.problems(f"evidence {seed} {i}", B, families)
+            key, w, env, _ = T.problems(f"evidence {seed} {i}", B, families, ties=ties)
             judge, away = W.Judge(w, 256), donors(env.k)
             with torch.autocast("cuda", torch.bfloat16):
                 q = agent.rows(judge.X)
@@ -118,9 +118,22 @@ if __name__ == "__main__":
     num = lambda k, v: type(v)(float(kw.pop(k, v)))
     steps, B, q, lr, every, warm, rate, M = num("steps", 20000), num("B", 256), num("q", 64), num("lr", 4e-4), num("every", 2000), num("warm", 300), num("rate", 4), num("M", 12)
     within, early, src, libname = num("within", 0.0), num("early", 0), kw.pop("from", None), kw.pop("library", None)
-    lib = Library(libname) if libname else None
+    lib, ties = Library(libname) if libname else None, bool(num("ties", 1))                    # ties=0: repaired worlds (worlds.py)
+    if lib and not ties:
+        raise SystemExit("the library was judged on the old worlds")
+    programs = num("programs", 0.0)                                                          # share of the practice problems whose mechanism is a random program (programs.py); they are always repaired worlds
+    if programs and ties:
+        raise SystemExit("programs need ties=0")
+    stream = kw.pop("stream", name)                                                          # runs with the same stream and seed meet the same problems, portions of rows and depths
+    split = num("split", 1)                                                                  # a step in so many parts, one after the other: the same gradient in less memory
+    if split > 1 and rate:
+        raise SystemExit("split is for reading alone (rate=0)")
+    deep = [int(x) for x in kw.pop("deep", "").split(",") if x]                              # as many passes, drawn anew for every step (only where passes share their weights)
+    gb = num("gb", 9)
     model = {k: v if k == "kind" else int(v) for k, v in {"cards": 1, **kw}.items()}
-    print("card", RD.cap(9), "GB", flush=True)
+    if deep and model.get("kind", "shared") != "shared":
+        raise SystemExit("only a shared core can think longer than it was built for")
+    print("card", RD.cap(gb), "GB", flush=True)
     torch.manual_seed(seed)
     agent = WS.Investigator(**model).cuda()
     if src:
@@ -128,7 +141,7 @@ if __name__ == "__main__":
     use = ("rows", "net", "slots", "gates", "answer", "now", "surprise", "card", "rate", "writer.op", "writer.slot", "writer.reg", "writer.arg", "writer.round")
     par, t0 = [p for k, p in agent.named_parameters() if k.startswith(use)], time.time()
     o = torch.optim.AdamW(par, lr=lr, betas=(0.9, 0.98), weight_decay=0.02, fused=True)
-    conf = json.loads(json.dumps(dict(name=name, seed=seed, model=agent.cfg, steps=steps, B=B, q=q, lr=lr, rate=rate, M=M, **(dict(within=within, early=early, library=libname) if within or early or lib else {}), start=src, params=sum(p.numel() for p in par))))
+    conf = json.loads(json.dumps(dict(name=name, seed=seed, model=agent.cfg, steps=steps, B=B, q=q, lr=lr, rate=rate, M=M, **(dict(within=within, early=early, library=libname) if within or early or lib else {}), **({} if ties else dict(ties=False)), **(dict(deep=deep) if deep else {}), **(dict(stream=stream) if stream != name else {}), **(dict(programs=programs) if programs else {}), start=src, params=sum(p.numel() for p in par))))
     print(json.dumps(conf), flush=True)
     half, first, spent, log, hist = f"v3_{name}_half", 0, 0.0, [], []
     if os.path.exists(f"{RD.RUNS}/{half}.pt"):
@@ -141,19 +154,32 @@ if __name__ == "__main__":
         print("goes on at", first, flush=True)
     keep = lambda: RD.keep(half, dict(conf=conf, m=agent.state_dict(), o=o.state_dict(), s=s + 1, spent=spent + time.time() - t0, log=log))
     for s in range(first, steps):
-        r = random.Random(f"read {name} {seed} {s}")
+        r = random.Random(f"read {stream} {seed} {s}")
         for g in o.param_groups:
             g["lr"] = lr * min(1, (s + 1) / warm) * (0.05 + 0.95 * (0.5 + 0.5 * math.cos(math.pi * s / steps)))
         a = r.choice((8, 8, 16, 32, 64, 128))
+        if deep:
+            agent.depth = r.choice(deep)
         ns = [a * 2 ** j for j in range(r.randint(1, 3)) if a * 2 ** j <= 128] if s >= early else [128]
-        key, w, env, judge = T.problems(f"read {name} {seed} {s}", B, W.TRAIN, q=q)
-        with torch.autocast("cuda", torch.bfloat16):
-            asked, cards = agent.rows(judge.X), 0
-            if rate and s % rate == 0:
-                c = lib.draw(key, M) if lib else G.randomly(KE.sub(key, M), name="lesson")
-                asked, cards = torch.cat([asked, agent.card(agent.writer.encode(c)[1]).view(B, M, -1)], 1), M
-        out, st = stages(agent, env, key, ns, asked, cards)
-        l = {"direct": torch.stack([-x.direct.gather(2, judge.y[..., None]).mean() for x in out]).mean()}
+        key, w, env, judge = T.problems(f"read {stream} {seed} {s}", B, W.TRAIN, q=q, ties=ties) if not programs else PR.problems(f"read {stream} {seed} {s}", B, programs, q=q)
+        o.zero_grad()
+        said = []
+        for i in torch.arange(B, device="cuda").chunk(split) if split > 1 else ():
+            with torch.autocast("cuda", torch.bfloat16):
+                asked = agent.rows(judge.X[i])
+            out, _ = stages(agent, env.pick(i), key[i], ns, asked, 0)
+            (torch.stack([-x.direct.gather(2, judge.y[i][..., None]).mean() for x in out]).mean() * len(i) / B).backward()
+            said.append(-out[-1].direct.detach().gather(2, judge.y[i][..., None])[..., 0].mean(1))
+        if split == 1:
+            with torch.autocast("cuda", torch.bfloat16):
+                asked, cards = agent.rows(judge.X), 0
+                if rate and s % rate == 0:
+                    c = lib.draw(key, M) if lib else G.randomly(KE.sub(key, M), name="lesson")
+                    asked, cards = torch.cat([asked, agent.card(agent.writer.encode(c)[1]).view(B, M, -1)], 1), M
+        else:
+            cards = 0
+        out, st = stages(agent, env, key, ns, asked, cards) if split == 1 else (None, None)
+        l = {} if split > 1 else {"direct": torch.stack([-x.direct.gather(2, judge.y[..., None]).mean() for x in out]).mean()}
         if cards:
             t = losses(c, env, st.n, key, judge, M, chunk=256).clamp(max=T.CAP) - torch.log(env.k.float())[:, None]
             l["rating"] = torch.nn.functional.smooth_l1_loss(out[-1].cards[..., 0], t, beta=0.1)
@@ -162,19 +188,21 @@ if __name__ == "__main__":
                 l["within"] = within * torch.nn.functional.smooth_l1_loss(f_, t_, beta=0.1)
                 inside = (f_.detach() - t_).square().mean() / t_.square().mean()
             err = (out[-1].cards[..., 0].detach() - t).square().mean() / (t - t.mean()).square().mean()
-        o.zero_grad()
-        sum(l.values()).backward()
+        if split == 1:
+            sum(l.values()).backward()
         gn = torch.nn.utils.clip_grad_norm_(par, 1.0)
         if torch.isfinite(gn):
             o.step()
-        hist.append({f"direct {ns[-1]}": -out[-1].direct.detach().gather(2, judge.y[..., None]).mean(), "norm": gn, **({"error": err} if cards else {}), **({f"within {ns[-1]}": inside} if cards and within else {})})
+        at = torch.cat(said) if split > 1 else -out[-1].direct.detach().gather(2, judge.y[..., None])[..., 0].mean(1)
+        hist.append({f"direct {ns[-1]}": at[:B - round(B * programs)].mean(), **({f"program {ns[-1]}": at[B - round(B * programs):].mean()} if programs else {}), "norm": gn, **({"error": err} if cards else {}), **({f"within {ns[-1]}": inside} if cards and within else {})})
         if s % 250 == 249 or s == first + 19:
             h = hist[-250:]
             print(s + 1, {k: round(float(torch.stack([v[k] for v in h if k in v]).mean()), 4) for k in sorted({x for v in h for x in v}, key=lambda x: (len(x), x))}, round(spent + time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB", flush=True)
             hist = hist[-250:]
         if s % every == every - 1 or s == steps - 1:
             keep()
-            log.append(dict(step=s + 1, seconds=round(spent + time.time() - t0), known=look(agent, W.TRAIN, 1, lib=lib), new=look(agent, W.DEVELOP, 1, lib=lib)))
+            agent.depth = agent.cfg["depth"]
+            log.append(dict(step=s + 1, seconds=round(spent + time.time() - t0), known=look(agent, W.TRAIN, 1, lib=lib, ties=ties), new=look(agent, W.DEVELOP, 1, lib=lib, ties=ties)))
             print(json.dumps(log[-1]), flush=True)
             keep()
     RD.save(f"v3_read_{name}", dict(conf=conf, log=log, seconds=round(spent + time.time() - t0), complete=True))
