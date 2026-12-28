@@ -742,3 +742,20 @@ Losses weigh problems alike, the contrasts below weigh sources alike, order tabl
 **Predictions of the plan:** "representation was the limit" fails on tables by its own rule (extra progress below -.01), holds by means elsewhere; "trained revision matters" fails against descent, and holds for its second half (failure signal silenced .039 / .103 / .099, exchanged between hypotheses .006 / .023 / .022).
 
 **What is still missing on a single problem.** Taking away the revision of beliefs costs .003 to .006, so the present revision of beliefs adds little. The best mixture of the learner's own hypotheses, fitted to the judging rows and therefore up to about .02 too good (v), would gain .037 / .039 / .048 at 32 rows. This agrees with what the GPU worker finds with graphs: choosing among what is there needs evidence that one small problem does not have. The next unit of evidence is the origin (V50 to V53).
+
+## V55. Inventing an operation: when the evidence knows it and the search does not find it (development; diagnosis 2026-12-28 16:10 to 17:18 UTC, plan written 17:19 UTC before the mechanism existed)
+
+**Diagnosis by replacement** (operation sin(2a+b), "wave"; origins of eight problems with 32 rows):
+
+| Replaced | Result |
+|---|---|
+| more search in the old space, one origin | loss .962 -> .968: nothing. Length: .724 -> .723 (told .701), so there invention already takes 79% of what can be had |
+| the best point the old space can express | 43% unexplained, loss .924 (told .751): the space could not say it. A decoder that also sees sines of the inputs: 11% unexplained near the middle of the prior (`space.waves12`) |
+| the richer space, one origin | found less well than in the old one (18 against 30 of 68 nats on new origins): the old trade between what can be said and what can be found |
+| more origins (6, 12) | 41 to 51 of 68 nats in both spaces: more evidence does not help |
+| **start from the truth** | log posterior **189 against 79** nats with three origins, **643 against 367** with twelve |
+| 16 times as many tries, 8 times as many starts | one origin 96 and 35 against 37 and 31; three origins 101 and 127 against 79 and 127 (truth 189) |
+
+**So for operations that turn more than once the search binds: the evidence knows the answer and nobody asks it the right question.**
+
+**Before the next cycle.** (1) *Limitation:* random starts miss the narrow basin of the right operation. (2) *Explanations:* (S) what failed says where to look, and that can be learned; (B) it does not, only more starts help. (3) *Mechanism:* a battery of 64 fixed probe operations is judged on the origin's problems; a network trained on simulated origins reads the 64 scores, which add up over problems, and names eight operations; they are judged like every other proposal and improved by gradient. Trained only on random functions and random laws, never on an operation of the worlds. (4) *Cheapest falsifier:* at equal seconds random starts reach the same posterior. (5) *Controls:* the same network fed with scores of dealt labels, and its mean answer without any scores (a learned prior). (6) *Decision:* kept if with one origin and equal seconds its log posterior beats random starts on the mean of the four development operations with a lower bound above zero over origins, and beats both controls; then its effect on the loss is measured. If the controls do as well, it is a better prior and is called that. If nothing is gained, the proposer is dropped and origins are given more seconds instead.

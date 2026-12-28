@@ -162,11 +162,13 @@ def _scores(space, z, origins, most=20000, two=True):
 
 
 @torch.enable_grad()                                                                         # also from within a rest, which keeps no gradients
-def find(space, origins, seed=0, tries=64, best=3, steps=25, lr=0.1, rest=None, look=4, start=None, also=None):
-    """The most probable operation: many points of the prior, a gradient from the best ones (or from ``start``), and from the points ``also`` [n, d]. ``rest`` [origins]: what known operations explain already -> (Point, log posterior in nats)"""
+def find(space, origins, seed=0, tries=64, best=3, steps=25, lr=0.1, rest=None, look=4, start=None, also=None, ask=None):
+    """The most probable operation: many points of the prior, a gradient from the best ones (or from ``start``), and from the points ``also`` [n, d]. ``ask`` (propose.Asker): names further points for the rough look, from what a battery of probes explained on the last origins. ``rest`` [origins]: what known operations explain already -> (Point, log posterior in nats)"""
     z = torch.randn(tries, space.d, generator=torch.Generator().manual_seed(seed)) if start is None else start.clone()[None]
     rest = torch.full((len(origins),), -1e9) if rest is None else torch.as_tensor(rest, dtype=torch.float32)
     if start is None:
+        if ask is not None:
+            z = torch.cat([z] + [ask(o) for o in origins[-look:]])
         with torch.no_grad():
             s = torch.logaddexp(_scores(space, z, origins[-look:], two=False), rest[None, -look:]).sum(1)      # a rough look, one quantity only
         z = z[s.argsort(descending=True)[:best]].clone()
