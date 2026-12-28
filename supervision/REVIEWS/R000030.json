@@ -1,0 +1,99 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000030",
+  "previous": "R000029",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "86eb17f882025078f7c7f8aeefa24b7ae7a0a111",
+  "status_sha": "86eb17f882025078f7c7f8aeefa24b7ae7a0a111",
+  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "G36_FEEDBACK_SENSITIVITY_REPRODUCED_CAUSAL_SPLIT_UNIDENTIFIED",
+  "scope": "Seven commits. Paths under swm/{experiments/swm3,src/swm2,tests/swm2,results/swm3}/fleet except ../investigation/RESEARCH_STATE.md. Development only. Status evaluated SHA covers r4, engine and recurse unchanged there vs head. Exact G36 runner revision not established. Static inspection and independent block arithmetic, no execution, private weights or runtime verification.",
+  "findings": [
+    {
+      "item": "F76",
+      "severity": "BLOCKS_G36_CAUSAL_ATTRIBUTION",
+      "evidence": [
+        "LEDGER.md:625,635-648",
+        "../investigation/RESEARCH_STATE.md:31",
+        "donor.py:77-103,132-149",
+        "why.py:30",
+        "rows.py:11-12,56-57",
+        "public/rows_donor.json:1"
+      ],
+      "finding": "Varied changed: own .8663, donor .8827, blind .8923. A neutral replay at .8663 would mean zero benefit over neutral and .0164 donor harm, preserving every published contrast. Thus .0096 residual cannot identify caution. Blind fidelity compares only losses. Six batches of 6,6,6,6,6,2 per case get equal weights for reaction, tripling each last seed's weight. Only the last case retains checks locally, none publicly.",
+      "task": "Keep donor sensitivity. Label residual descriptive. Join typical and donor by checkpoint and draws, apply amended gate, distinguish average replacement from neutral. Publish seed-weighted changes and all case checks including blind rules and applied updates with a compact challenge trace.",
+      "falsifier": "If typical ties own, withhold detail benefit. A changed blind action with unchanged loss must fail. Only last two seeds reacting by .36 gives .0225 not .06, below .05. Require both paired gains >=.005 with lower bounds >0 for amended credit."
+    },
+    {
+      "item": "F77",
+      "severity": "LIMITS_G35_EXPERIMENT_CHOICE",
+      "evidence": [
+        "trials.py:77-102,163-171,233-259",
+        "engine.py:544-554",
+        "test_trials.py:100-106,112-119"
+      ],
+      "finding": "Original .83/.81/.82/.80 false positive now fails. But fixed probe averages current evaluation outputs, including after trial one. Holding a target fixed and changing 63 peers from 0 to 1 shifts its mean rule by 63/64. The second probe can adapt to batch feedback. Saved habits are aggregate rates and correlations, not the claimed rule sequence.",
+      "task": "Keep this arm as batch mean. Freeze two probes on near per researcher and compatible shape before develop. Save small per-target traces of both emitted and applied rules, responses, first training update, selected checkpoint and query loss.",
+      "falsifier": "Replace peer tasks or first outcomes: frozen probes stay bitwise fixed. Identity replay must preserve the full action trace. Require paired gain >=.005 with lower bound >0 vs frozen probes before crediting choice separately from feedback."
+    },
+    {
+      "item": "F75",
+      "severity": "LIMITS_G34_COST_CLAIM",
+      "evidence": [
+        "orders.py:66-83,118-144,179-186",
+        "learn.py:96-115",
+        "rows.py:12,56-57",
+        "test_orders.py:37-41,74-84"
+      ],
+      "finding": "Ordered shape and weight checks improved. But read consumes ratio alone. A partial pilot with ratio [1,1] and no turns passes equal time. Even valid half-course times of 100s each with remaining halves 100s writer and 150s older give 1.25 overall. The timer omits learn.after judging and saves. Public export drops cost and sequences.",
+      "task": "Label current estimate sampled training time. Rebuild ratios from validated turn records with switches, steps, concurrency, ordered draws and batch size. Publish these and charge full courses including evaluation and rejected work separately for all-in claims.",
+      "falsifier": "Missing turns, a four-row pilot or stale ratio must withhold equal time. Require both full and warm ratios in [.9,1.1] for matched training time, separately report time to fixed quality and failures."
+    }
+  ],
+  "next": "Preserve negative transfer evidence. No demonstrated lower all-in acquisition cost, autonomous trial count, recursion or frontier efficiency. Await paired lineage replays.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000021/F61",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77"
+  ],
+  "review_status": "R000029 blob verified. All pending IDs acknowledged, no bypass. F75/F76/F77 partial. Other open dispositions unchanged.",
+  "resolved": [
+    "F72 closed for exit-only receipt bypass: jobs.py:87-93,107-139 checks the same attempt once and requires command plus complete maps. outputs.py:106-124 checks freshness. test_jobs_book.py:242-263 covers incomplete receipts.",
+    "F60 closed for G28 reporting at 256 steps only. size.py:39-78,131-166 and public/rows_size.json:1 reproduce all six near picks. Width 96 vs 48 +.003054 [-.001525,.007633], 384 -.019441. OPEN within .005. Long cell absent."
+  ],
+  "checks": [
+    "learn.py:84-115 -> recurse.py:80-98,127-139,171-213 -> engine.py:161-176,282-317,436-445,490-574. Meta-gradient through GRU rules and target updates, P checkpoint reload, donor.py:41-56 swaps non-schedule observations, true gradients, kept argmin and fresh query ratio. J=0 here. No chosen experiment or standalone child export demonstrated.",
+    "Rebuilt all 18 G36 crossed contrasts from 32 x 16 blocks. Donor minus own +.009085 to +.016383, all intervals above zero. Varied changed 32/32 positive [.011376,.021391]. 2 forms x 32 x 5 replays x 64 x 2560 updates = 52428800.",
+    "scaled.py:45-74, parts.py:26-37, why.py:96-111, public/rows_scaled.json:1. Rebuilt factor picks. Changed function off minus writes +.022906, tuned fixed minus writes +.002866 [-.005045,.010776], other +.004899 [-.003412,.013210]. No demonstrated away advantage. Older seeds 1000-1063 vs 0-63 are distinct."
+  ]
+}
