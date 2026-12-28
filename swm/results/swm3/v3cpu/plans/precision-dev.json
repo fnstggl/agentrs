@@ -1,0 +1,95 @@
+{
+ "arms": [
+  "climbed",
+  "again",
+  "loosened",
+  "network"
+ ],
+ "campaign": "precision",
+ "code": "71c1766b05df72aa",
+ "contract": "7be91ded8faa070829967f34deea04cdd273cc73",
+ "graphs": [
+  "true pairs",
+  "found"
+ ],
+ "jobs": [
+  "length.1",
+  "angle.1",
+  "wave.1",
+  "nearer.1",
+  "length.2",
+  "angle.2",
+  "wave.2",
+  "nearer.2",
+  "length.3",
+  "angle.3",
+  "wave.3",
+  "nearer.3",
+  "length.4",
+  "angle.4",
+  "wave.4",
+  "nearer.4"
+ ],
+ "margin": 0.01,
+ "models": {
+  "relations.1": {
+   "name": "rel.learned.1",
+   "sha256": "ba1c86d6441ebdb69c61bfad00c1b2c532bfd56f8e9768c44d47a8973b52bb8e"
+  },
+  "relations.2": {
+   "name": "rel.learned.2",
+   "sha256": "fac447a4eced25f059f77ab9aa7999902896ce1c71e3f98e2680f4b3b9c8bd5c"
+  },
+  "relations.3": {
+   "name": "rel.learned.3",
+   "sha256": "897653a5af0dae1cbe14ed51c4e9ba726d0539ac02795d190f525fb37ff193f7"
+  },
+  "relations.4": {
+   "name": "rel.learned.4",
+   "sha256": "1f52e2b2a583ed7e391b06f555e93d3c10dc76c4439d91aa99efd5b0d406f4bf"
+  },
+  "space": {
+   "name": "space.waves12",
+   "sha256": "2b11fceccde1a3b91f924d3c5b1bef7ed0c5707114d58d329e3d8acb0e1274e8"
+  }
+ },
+ "name": "precision-dev",
+ "once": [
+  "unchanged",
+  "unchanged, other name",
+  "empty",
+  "true"
+ ],
+ "operations": [
+  "length",
+  "angle",
+  "wave",
+  "nearer"
+ ],
+ "origins": [
+  1,
+  2,
+  4,
+  8,
+  16
+ ],
+ "predictions": {
+  "against it": "nothing changes after the first origin, or the network is as good from 4 origins on",
+  "better than ordinary training": "loosened over network above zero at 2 and at 4 origins (the network is given the true pairs)",
+  "experience makes the operation better": "loosened at 1 origin minus loosened at 16 at least 0.02 at 32 rows (new), true pairs, lower bound above zero",
+  "searching again and leaving the space beat climbing": "loosened over climbed at 16 origins at least 0.01, lower bound above zero"
+ },
+ "problems": [
+  4,
+  5,
+  6,
+  7,
+  8
+ ],
+ "question": "Does an invented operation become more precise with every further origin, does that lower the loss of the next problems, and is it more than ordinary training of a network on the same evidence?",
+ "recipients": 6,
+ "run": "precision-dev",
+ "salt": 3801,
+ "unit": "a training of the learner with the four operations averaged (t over four); one history an operation and training",
+ "written": "2026-12-28 20:57"
+}
