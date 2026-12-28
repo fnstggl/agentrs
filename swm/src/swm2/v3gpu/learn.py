@@ -4,6 +4,7 @@ from __future__ import annotations
 import torch
 
 from . import graph as G
+from . import keyed as KE
 
 FIELDS = ("lr", "wd", "b1", "b2", "power", "cool", "scale")                                   # step, decay, two memories, how far steps are normalised, how much the step shrinks, size of the starting weights
 LOW = dict(lr=1e-4, wd=1e-6, b1=0.0, b2=0.5, power=0.0, cool=0.0, scale=0.1)
@@ -26,10 +27,12 @@ class Child:
         self.m, self.v, self.t = P.map(torch.zeros_like), P.map(torch.zeros_like), 0
         self.work = torch.zeros(plan.G, device=plan.prob.device)                              # floating point operations spent
 
-    def learn(self, X, y, w, r, steps, until=None, fast=True):
+    def learn(self, X, y, w, r, steps, until=None, fast=True, batch=None, key=None, _fill=None):
         """``steps`` full-batch updates from rows (X, y) with weights ``w`` under rule ``r``. Returns the loss before every update [steps, G]. ``until`` [G]: a child stops earlier and lays its
-        schedule out for that many updates."""
+        schedule out for that many updates. ``batch``: every update sees that many rows, drawn without replacement from a new order of the rows that count (w > 0) after every pass; ``key`` [problems]: of the orders."""
         rows = (w > 0).sum(1).float()[self.plan.prob]
+        if batch is not None and batch < int((w > 0).sum(1).min()):
+            return self._batches(X, y, w, r, steps, batch, key, fast)
         c = {k: {f: r[k][..., i].reshape(*r[k].shape[:2], *(1,) * (self.P[k].dim() - 2)) for i, f in enumerate(FIELDS)} for k in self.P}
         out, at = torch.zeros(steps, self.plan.G, device=X.device), torch.zeros((), device=X.device)
         until = torch.full((self.plan.G,), float(steps), device=X.device) if until is None else until.float()
@@ -63,15 +66,38 @@ class Child:
             s0.copy_(keep[1])
             for s in range(1, steps):
                 at.fill_(s)
+                if _fill:
+                    _fill(s)
                 cg.replay()
                 out[s] = ls
         else:
             for s in range(steps):
                 at.fill_(s)
+                if _fill:
+                    _fill(s)
                 out[s] = one()
         self.t += steps
         self.work += 3 * self.plan.flops * rows * until.clamp(max=steps)                                       # forward once, backward twice
         return out
+
+    def _batches(self, X, y, w, r, steps, b, key, fast):
+        """The same updates on rows that change: a buffer of ``b`` rows a problem is refilled between them."""
+        B, n = y.shape
+        m = int((w > 0).sum(1).min()) // b                                                   # whole batches in one pass
+        at = torch.arange(B, device=y.device)[:, None]
+        order = lambda e: KE.uniform(key, ("order of rows", e), n).masked_fill(w <= 0, 2.0).argsort(1)
+        o = order(0)
+        i = o[:, :b]
+        buf = [X[at, i].clone(), y[at, i].clone(), w[at, i].clone()]
+
+        def fill(s):
+            nonlocal o
+            if s % m == 0 and s:
+                o = order(s // m)
+            i = o[:, s % m * b:(s % m + 1) * b]
+            for t, v in zip(buf, (X, y, w)):
+                t.copy_(v[at, i])
+        return self.learn(*buf, r, steps, fast=fast, _fill=fill)
 
     def logp(self, X):
         """Log probabilities [G, n, classes]; a child whose numbers have left the finite says that all classes are equally likely."""

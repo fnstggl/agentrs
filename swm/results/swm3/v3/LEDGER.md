@@ -289,3 +289,43 @@ The rule asked for .02. So with exact solves on random inner weights no generato
 **Test** (`regime.py`): 24 known and 24 new problems with 128, 512 and 2048 rows; 96 graphs (9 usual, 55 fixed, 32 by chance), each trained by 600 updates and each solved; chosen by an eighth of the rows, judged on 512 private rows, limit found on 512 others.
 
 **Decision.** The programme moves to the smallest number of rows at which (m) holds on new mechanisms: a graph chosen by held rows beats the best fixed graph by .03 or more, lower bound above zero, *and* the trained graphs (chosen or mixed) beat the solved mixture. Else (n), and the world is changed: mechanisms whose structure cannot be had from random features.
+
+**`tau512` (14:18 UTC): with 512 past problems (l) as well.** Taught mixture against the random-weight library with fitted prior: twohop .000 [-.008, .008], select -.024 [-.030, -.017], order +.024 [.013, .035], waves +.003 [-.010, .016]; mean +.001. The rule asked for .02 on the mean and a lower bound above zero in three of four: one of four. The best taught graph beats the best taught usual shape by .002 to .027. Teaching inner weights across problems of 32 rows is dropped (300 steps, one setting; more steps were not tried, `order` was still improving).
+
+**`lim0`: the limit of one change to the paid library at 32 rows (R000036/F83).** One graph is given a share of 10, 25 or 50% of the mixture, picked with 128 private labels and judged on 128 others: gain .013 / .026 / .041 on known and .010 / .022 / .033 [.029, .038] on new mechanisms; free weights fitted to the 128 private labels .063 / .051. Picked by the problem's own 32 rows the same change gains .001 / -.002 / -.013 and loses .002 / .006 / .022 on new ones. So an investigator that replaces one member would have to know about a third of what 128 further labels tell to reach the .01 asked for, from rows that by themselves point the wrong way. The paid fork is not built at 32 rows.
+
+**Descent through the solve on a problem's own rows** (`feat.py`, 24 problems, 64 graphs, 128 rows): the leave-one-out loss falls from .87 to .41, the private loss of the mixture rises from .656 to .884 after 15 updates and is .708 to .741 at best afterwards; new mechanisms .729 to .885 and worse. Rejected for the second time: closed-form leaving-out is no guard once the features have seen the rows.
+
+**First cells of `reg0`, known mechanisms, 24 problems** (its rule is about new ones, which are still running): 
+
+| | 128 rows | 512 rows |
+|---|---|---|
+| solved library, mixture | .662 | .538 |
+| best fixed graph, trained | .826 | .698 |
+| trained, chosen by an eighth of the rows | .673 | **.422** |
+| trained, mixture of 96 | .613 | **.399** |
+| the same of the 9 usual shapes | .676 | .443 |
+| limit | .580 | .401 |
+| spread of trained graphs within a problem | .24 | .32 |
+
+**`reg1`, first cell: new mechanisms, 128 rows, 24 problems (14:34 UTC).** (m) fails there: chosen trained graph .758, best fixed .734 (gain -.024 [-.100, .051]), trained mixture .665, solved library .652, limit .648. So 128 rows are not enough; 512 rows are running.
+
+**What a training costs.** 300 updates of 128 rows drawn from all rows (new: `learn.py`, `batch=`), step .01: 749 million operations, whatever the number of rows; on 512 rows mixtures of 32 graphs reach .605 / .739 (known / new) against .580 for 600 updates of all rows at 5244. A solve costs 26000 at 2048 rows (cubic). One stage of the investigator with 128 rows read: 7281, ten trainings.
+
+### Round 8b: is anything left to invent when evidence is plentiful? (written 14:34 UTC, before `gro0`; I have seen a dry run with 2 new problems, 16 further graphs and 40 updates, in which evolution went from .607 to .469 and library and chance stayed)
+
+**Limitation.** Everything so far says that choosing among given graphs is limited by evidence at small sizes. With many rows and cheap minibatches the scarce thing is trainings. **Explanations.** (o) The 64 fixed graphs are far from what a problem needs, and a graph made from those that did well on *this* problem is better: invention from outcomes pays, and an investigator can be measured by the trainings it saves. (p) They are close already; further graphs of any origin add little.
+
+**Test** (`grow.py`): 16 known and 16 new problems, 2048 rows, a quarter held back; the 64 fixed graphs are trained, then 4 times 48 more: children of the best on this problem (evolution), untried graphs of the library, or chance.
+
+**Decision** on new mechanisms, graph chosen by held rows after 192 further trainings: (o) if evolution gains .03 or more over the start and over the library's further graphs, both lower bounds above zero. Then this is the setting of the integrated investigator: read 128 rows, train, see failures, invent, deploy; it has to beat evolution, chance, the library and a blind investigator at the same all-in operations. (p) else.
+
+**`gro0` (14:48 UTC): (o). With plentiful evidence, inventing from the outcomes on the problem itself pays, and other graphs do not.** 2048 rows, 192 further trainings after the 64 fixed graphs, graph chosen by held rows, private loss: new mechanisms start .547, evolution .507 (gain .040 [.018, .063]), untried graphs of the library .539, chance .547; evolution over the library's further graphs .032 [.010, .054]. Known mechanisms: .040 [.023, .058] over the start, .017 [.008, .026] over the library. 16 problems each, one seed. Private limits move with it (.514 against .546), so this is not only better picking. The rule is met; the setting of the integrated investigator is: many rows, trainings scarce, graphs invented from failures. Evolution is now the rival, not the library.
+
+**R000037/F84 answered with a measurement before the switch.** The review is right that `lim0` stayed inside the convex hull of the members. `complement.py` offers 384 generated graphs a problem that are in no library (half children of the members that did best on the problem, half chance), picks one with 128 private labels and judges it on 128 others, next to a member picked the same way. **Decision written before `com0`:** if a new graph picked by private labels beats a member picked by private labels by .01 or more on new mechanisms with a lower bound above zero, a residual-conditioned replacement at 32 rows is trained as F83/F84 ask (stop, reweight, replace; at least .01). If not, or if the problem's own rows cannot find any of it, the paid replacement runs in the regime of `gro0` instead, and this is kept as the negative.
+
+### Round 9: the strongest rival at equal work (written 14:49 UTC, before `fid0`)
+
+**Question.** `gro0` spent 300 updates of 128 rows on every trial. The rival of the investigator must be the best that evolution can do with the same purse, so the purse is split differently: 300x128, 150x128, 150x64 and 75x64 (48 to 384 children a round), and evolution whose children are first screened eight to one by the closed-form solve on 128 rows. Purse 200000 million operations for proposals and trials after the 64 first graphs, then one deployment for all: four graphs with the best held scores, new weights, 1000 updates on all rows. **Decision.** The arm with the lowest mean loss of the four over known and new mechanisms is the rival from here on, by name, for every later comparison at 2048 rows; its fidelity is also the investigator's. If screening wins by .01 it becomes part of both.
+
+**`com0` (14:51 UTC): at 32 rows a generated complementary graph adds nothing a member could not.** 512 problems, 384 graphs each that are in no library. Best new graph against best member, both picked with 128 private labels and judged on others, at a share of 10 / 25 / 50%: known .0008 / .0024 / .0029, new .0008 [.0002, .0014] / .0016 [.0005, .0028] / .0033 [.0011, .0055]. The rule asked for .01. The gain itself (.023 at 25% on new mechanisms) is there for either, but the problem's 32 rows cannot find it: picked by the leave-one-out probability of the mixture -.002 [-.006, .001], by the candidate's own score -.001. All 384 joining the library: .001 [-.003, .005]. So (F84) a residual-conditioned replacement is not trained at 32 rows: what is missing there is evidence, for members and for new graphs alike. The paid replacement (stop, reweight, replace) is built at 2048 rows, where `gro0` shows .040 for invention.

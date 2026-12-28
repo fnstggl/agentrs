@@ -49,3 +49,20 @@ def test_derivative_is_a_difference_and_learning_lowers_the_loss():
     i = torch.arange(8, device="cuda")
     c = s.learn(d, i, i, KE.keys("learn", 1), steps=50)
     assert (s.judge(d, i) <= c[0] + 1e-5).all() and float((c[0] - s.judge(d, i)).mean()) > 0.02
+
+
+def test_batches_go_through_all_rows_and_replay_is_the_same_as_running():
+    from swm2.v3gpu import learn as LE
+    g, d, judge = setting(M=6, P=3, n=64)
+    key = KE.keys("order", 3)
+    out = []
+    for fast in (True, False):
+        r = LE.rule(18, "cuda", lr=0.01)
+        c = LE.start(g.pick(torch.arange(6, device="cuda").repeat(3)), torch.arange(3, device="cuda").repeat_interleave(6), 3, d.classes, KE.keys("c", 18), r)
+        w = torch.ones(3, 64, device="cuda")
+        w[:, 60:] = 0
+        l = c.learn(d.X, d.y, w, r, 30, fast=fast, batch=16, key=key)
+        out.append((l, c.nll(judge.X, judge.y).mean(1), c.work))
+    assert torch.allclose(out[0][0], out[1][0], atol=2e-3) and torch.allclose(out[0][1], out[1][1], atol=5e-3)
+    f = g.pick(torch.arange(6, device="cuda"))
+    assert torch.allclose(out[0][2][:6], 3 * G.Plan(f, torch.zeros(6, dtype=torch.long, device="cuda"), 1, check=False).flops * 16 * 30 + G.Plan(f, torch.zeros(6, dtype=torch.long, device="cuda"), 1, check=False).flops * judge.X.shape[1])

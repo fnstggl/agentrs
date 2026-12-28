@@ -16,7 +16,7 @@ if __name__ == "__main__":
     name, lib, n, res = sys.argv[1], Library(sys.argv[2]), 32, {}
     print("card", RD.cap(5), "GB", flush=True)
     for part, fams in (("known", W.TRAIN), ("new", W.DEVELOP)):
-        D = outcomes(lib, n, "evidence 1", 512, fams, 256)
+        D = outcomes(lib, n, "evidence 1", 512, fams, 256, block=8)
         own, a, b = D.own.float(), D.said[..., :128].float(), D.said[..., 128:].float()
         w = torch.log_softmax(SO.SURE * n * own.mean(2), 1)
         mix = lambda x: torch.logsumexp(w[..., None] + x, 1)

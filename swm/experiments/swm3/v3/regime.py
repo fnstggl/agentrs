@@ -1,4 +1,4 @@
-"""From how many rows on is a graph something worth discovering? python regime.py NAME SEED CHOICE [problems=24 rows=128,512,2048 updates=400 chance=32]
+"""From how many rows on is a graph something worth discovering? python regime.py NAME SEED CHOICE [problems=24 rows=128,512,2048 updates=400 chance=32 parts=known,new]
 The same graphs for every problem: 9 usual shapes, the fixed set, and graphs by chance. Each is trained by descent (ordinary rule) on seven eighths of the rows, and solved with random inner weights on all of them.
 Private rows are split: one half finds what is best (the limit), the other judges everything. "fixed": best mean over the other half of the problems."""
 import json
@@ -22,7 +22,7 @@ if __name__ == "__main__":
     g = G.Graphs.cat([us, lib.graphs.pick(torch.tensor(order, device="cuda")), G.randomly(KE.keys(f"regime {seed}", ch), name="search")])
     M, U, res = len(g), len(us), {}
     kind = ["usual"] * U + ["fixed set"] * len(order) + ["chance"] * ch
-    for part, fams in (("known", W.TRAIN), ("new", W.DEVELOP)):
+    for part, fams in [x for x in (("known", W.TRAIN), ("new", W.DEVELOP)) if x[0] in kw.get("parts", "known,new").split(",")]:
         key, w, env, _ = T.problems(f"regime {seed} {part}", P, fams, most=max(ns))
         J = W.Judge(w, 1024, "regime judge")
         for n in ns:
