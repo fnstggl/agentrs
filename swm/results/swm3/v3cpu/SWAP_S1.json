@@ -1,0 +1,28 @@
+{
+ "what": "paired exchange of invented operations (R000041/F88 to R000045/F92), development",
+ "public": "SWAP_S1_public.npz",
+ "public_digest": "0025d0b651d1d20f9ed4caa601a5cd8cc775fae7b518dc60d731b7cf0aed5d89",
+ "private_digest": "16c58826ae5d348d69c50af103f8acf332ccd876ff94cedb38e60209236fbfdc",
+ "key_sha256": "30d613cc2b77a6d6424b2ebe0f0fddfcf688d717bb0c1624822b73960387ad16",
+ "histories": 16,
+ "recipients a history": 4,
+ "arms (order secret in every history)": [
+  "learned",
+  "blind",
+  "random",
+  "random, again",
+  "true",
+  "other"
+ ],
+ "states": [
+  "8",
+  "new",
+  "replay",
+  "reset",
+  "restart",
+  "all"
+ ],
+ "questions a recipient": 256,
+ "judge": "src/swm2/v3cpu/swap.py: judge",
+ "rule": "learned over blind and over random at 'new' at least .01, both lower bounds above zero, trainings as units; what the state is worth: new over reset with a lower bound above zero; new over restart for a sequential advantage; fixed before any answer"
+}
