@@ -1,0 +1,39 @@
+"""A memory that keeps several origins apart."""
+import numpy as np
+import torch
+
+from swm2.v3cpu import lives as LI
+from swm2.v3cpu import origins as OR
+from swm2.v3cpu import shelves as SH
+from test_memories import life, m, origins                                                   # noqa: F401
+
+QUICK = dict(steps=3)
+
+
+def test_one_shelf_is_the_old_memory(m, origins, life):                                      # noqa: F811
+    P = life[0]
+    for h in (0.0, 0.3):
+        with torch.no_grad():
+            whole = OR.live_through(m, origins, P, (8, 16), rest=QUICK, hazard=h)[0]
+        for b in range(3):
+            L, put, _ = SH.live(m, origins, [SH.one(p, b) for p in P], (8, 16), hazard=h, arm="one", rest=QUICK)
+            assert put == [0, 0, 0] and np.allclose(L, [[float(c[b]) for c in r] for r in whole], atol=2e-4)
+
+
+def test_shelves_are_told_apart_and_left_alone(m, origins):                                  # noqa: F811
+    P = [SH.one(p, 0) for p in LI.life(("shelves", 1), 1, 4, order=(0, 1, 0, 0))[0]]
+    L, put, belief = SH.live(m, origins, P, (8, 16), arm="told", tags=[0, 1, 0, 0], rest=QUICK)
+    assert put == [0, 1, 0, 0] and all(abs(sum(p) - 1) < 2e-3 and abs(sum(q) - 1) < 2e-3 for p, q in belief) and np.isfinite(L).all()
+    two = SH.live(m, origins, [P[0], P[2], P[3]], (8, 16), arm="one", rest=QUICK)[0]
+    assert np.allclose(L[2], two[1], atol=1e-5) and np.allclose(L[3], two[2], atol=1e-5)     # the foreign problem in between left no trace
+    free, put, _ = SH.live(m, origins, P, (8, 16), rest=QUICK, hazard=1 - 1e-6)
+    assert put[0] == 0 and max(put) >= 1 and np.isfinite(free).all()
+    assert set(SH.live(m, origins, P, (8, 16), rest=QUICK, new=1e-12)[1]) == {0}
+
+
+def test_no_label_of_a_question_is_used(m, origins):                                         # noqa: F811
+    P = [SH.one(p, 0) for p in LI.life(("shelves", 2), 1, 3)[0]]
+    a = SH.live(m, origins, P, (8, 16), rest=QUICK)
+    Q = [dict(p, yq=1 - p["yq"].clamp(max=1)) for p in P]
+    b = SH.live(m, origins, Q, (8, 16), rest=QUICK)
+    assert a[1:] == b[1:] and a[0] != b[0]
