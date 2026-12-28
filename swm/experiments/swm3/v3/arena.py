@@ -45,8 +45,10 @@ def remembered(name, nets):
 
 def proposer(arm, lib, rest, env, times, nets):
     who, *more = arm.split("@")
+    if who == "always":                                                                      # always@1.3.1.1.1.1: evolution of the graph where everything learns by this one rule (lab.LADDERS)
+        return LAB.always(tuple(int(x) for x in more[0].split(".")), LAB.evolution())
     if not more:
-        return dict(evolution=LAB.evolution, tails=lambda: LAB.evolution(edits=False), few=lambda: LAB.evolution(best=4), many=lambda: LAB.evolution(best=32, power=1.5), chance=lambda: LAB.chance, library=lambda: LAB.shelf(lib.graphs.pick(rest)), screened=LAB.screened)[who]()
+        return dict(evolution=LAB.evolution, coupled=LAB.coupled, rules=lambda: LAB.coupled(graph=0.0, rule=1.0), tails=lambda: LAB.evolution(edits=False), few=lambda: LAB.evolution(best=4), many=lambda: LAB.evolution(best=32, power=1.5), chance=lambda: LAB.chance, library=lambda: LAB.shelf(lib.graphs.pick(rest)), screened=LAB.screened)[who]()
     if who == "decides":                                                                     # decides@v3_recur_NAME@GENERATION.IMPROVER.OWNER
         g, i, own = more[1].split(".")
         d = RD.load(more[0])

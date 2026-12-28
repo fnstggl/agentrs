@@ -8,6 +8,7 @@ A proposer is a function (notes, round, key [B], m) -> (graphs [B * m], parent [
 from __future__ import annotations
 
 import dataclasses
+import json
 from types import SimpleNamespace
 
 import torch
@@ -21,6 +22,37 @@ from . import workspace as WS
 M = 1e6
 NEVER = -1e4                                                                                # held score of a graph that nobody could pay for
 RULE = dict(lr=0.01, wd=0.5, cool=0.1)                                                       # grow.py, mb: known mechanisms
+
+# How a graph learns, as six small steps on ladders that a researcher may change with the graph or instead of it: step, decay, size of the starting weights, and the step of three kinds of tensors relative to it
+LADDERS = dict(step=(0.003, 0.01, 0.03, 0.1), decay=(0.0, 0.02, 0.1, 0.5, 1.5), start=(0.5, 1.0, 2.0, 3.0), maps=(1 / 3, 1.0, 3.0), marks=(1 / 3, 1.0, 3.0), reader=(1 / 3, 1.0, 3.0))
+PLAIN = (1, 3, 1, 1, 1, 1)                                                                   # the ordinary rule above
+KINDS = dict(maps=("W", "Wb", "F", "Fb"), marks=("P", "C"), reader=("O", "Ob"))
+
+
+def ruled(genes):
+    """genes [n, 6] -> the update rule of every tensor of n children"""
+    at = {k: torch.tensor(v, device=genes.device)[genes[:, i]] for i, (k, v) in enumerate(LADDERS.items())}
+    r = LE.rule(len(genes), genes.device, **{**RULE, "lr": at["step"], "wd": at["decay"], "scale": at["start"]})
+    out = {}
+    for kind, names in KINDS.items():
+        for k in names:
+            out[k] = r[k].clone()
+            out[k][..., 0] = out[k][..., 0] * at[kind][:, None]
+    return {k: out[k] for k in r}
+
+
+def plain(n, device):
+    return torch.tensor(PLAIN, device=device).expand(n, -1)
+
+
+def told_rule(text):
+    """The rule written into the sentence of a graph; without one, the ordinary rule"""
+    v = json.loads(text).get("learn")
+    if v is None:
+        return PLAIN
+    if len(v) != len(PLAIN) or any(not 0 <= int(x) < len(l) for x, l in zip(v, LADDERS.values())):
+        raise ValueError(f"no such rule: {v}")
+    return tuple(int(x) for x in v)
 
 
 @dataclasses.dataclass
@@ -41,6 +73,7 @@ class Notes:
         self.env, self.key, self.plan, self.B, self.n = env, key, plan, env.B, n
         self.X, self.y, _ = env.rows(torch.full((env.B,), n, device=env.dev))
         self.w = (KE.uniform(key, "held back", n).argsort(1).argsort(1) >= int(n * plan.held)).float() if getattr(env, "back", None) is None else 1 - env.back[:, :n].float()      # ``env.back``: rows that the problem itself holds back
+        self.genes = None                                                                    # [graphs, 6] how each learns, once anybody has asked for more than the ordinary rule
         self.graphs, self.held, self.loss, self.parent, self.cut, self.born, self.spent = None, None, None, None, None, None, torch.zeros(env.B, device=env.dev)
         self.sizes = []
         k = int((1 - self.w).sum(1).max())
@@ -64,8 +97,11 @@ class Notes:
     def pick(self, j):
         return self.graphs.pick(self.at(j).flatten())
 
-    def add(self, g, parent, cut, held, loss, work, t, said=None):
+    def add(self, g, parent, cut, held, loss, work, t, said=None, genes=None):
         m = len(g) // self.B
+        if genes is not None or self.genes is not None:
+            have = self.genes if self.genes is not None else plain(0 if self.graphs is None else len(self.graphs), held.device)
+            self.genes = torch.cat([have, plain(len(g), held.device) if genes is None else genes])
         cat = lambda a, b: b if a is None else torch.cat([a, b], 1)
         self.graphs = g if self.graphs is None else G.Graphs.cat([self.graphs, g])
         self.held, self.loss, self.parent, self.cut = cat(self.held, held.view(self.B, m)), cat(self.loss, loss.view(self.B, m)), cat(self.parent, parent), cat(self.cut, cut)
@@ -76,11 +112,11 @@ class Notes:
         self.sizes.append(m)
 
 
-def train(g, prob, X, y, w, classes, key, name, updates, batch, rule=None, chunk=1536, some=None):
+def train(g, prob, X, y, w, classes, key, name, updates, batch, rule=None, chunk=1536, some=None, genes=None):
     """Children of the graphs g [N], or of the positions ``some``, with fresh weights -> batch after batch (positions, trained child). ``g``: equally many a problem, one problem after the other;
     a child's weights follow from its problem and its place there, not from the neighbours."""
     for i in (torch.arange(len(g), device=X.device) if some is None else some).split(chunk):
-        r = LE.rule(len(i), X.device, **{**RULE, **(rule or {})})
+        r = LE.rule(len(i), X.device, **{**RULE, **(rule or {})}) if genes is None else ruled(genes[i])
         c = LE.start(g.pick(i), prob[i], len(X), classes, KE.mix(key[prob[i]] + KE.phase(name) + 7919 * (i % (len(g) // len(X)))), r, "lab")
         c.learn(X, y, w, r, updates, batch=batch, key=KE.mix(key + KE.phase(name)))
         yield i, c
@@ -91,14 +127,14 @@ def said_by(c, X, rows=512):
     return torch.cat([c.logp(x) for x in X.split(rows, 1)], 1)
 
 
-def attempt(notes, g, parent, cut, t, J=None, pays=None):
+def attempt(notes, g, parent, cut, t, J=None, pays=None, genes=None):
     """The host trains the proposed graphs and writes down what came out. ``pays`` [B]: problems that still can; graphs of the others are not trained, cost nothing and never count."""
     B, m, p = notes.B, len(g) // notes.B, notes.plan
     prob = torch.arange(B, device=notes.X.device).repeat_interleave(m)
     held, loss, work = (torch.full((len(g),), v, device=notes.X.device) for v in (NEVER, -NEVER, 0.0))
     on = torch.arange(len(g), device=notes.X.device) if pays is None else torch.nonzero(pays[prob])[:, 0]
     said = torch.zeros(len(g), notes.read, notes.env.classes.shape[1], device=notes.X.device, dtype=torch.half) if notes.read else None
-    for i, c in train(g, prob, notes.X, notes.y, notes.w, notes.env.classes, notes.key, f"trial {t}", p.updates, p.batch, chunk=p.chunk, some=on):
+    for i, c in train(g, prob, notes.X, notes.y, notes.w, notes.env.classes, notes.key, f"trial {t}", p.updates, p.batch, chunk=p.chunk, some=on, genes=genes):
         a = said_by(c, notes.Xh)                                                                 # only the held rows are answered
         held[i] = a.gather(2, notes.yh[prob[i]][..., None])[..., 0].mean(1)
         if notes.read:
@@ -106,7 +142,9 @@ def attempt(notes, g, parent, cut, t, J=None, pays=None):
         work[i] = c.work
         if J is not None:
             loss[i] = -said_by(c, J.X).gather(2, J.y[prob[i]][..., None])[..., 0].mean(1)
-    notes.add(g, parent, cut, held, loss, work, t, said)
+    if genes is not None:                                                                    # some rules make a training run away: a very bad result, never a missing number
+        held, loss = held.nan_to_num(-30.0, 30.0, -30.0), loss.nan_to_num(30.0, 30.0, -30.0)
+    notes.add(g, parent, cut, held, loss, work, t, said, genes)
     return held.view(B, m)
 
 
@@ -117,7 +155,8 @@ def run(env, n, key, plan, first, propose, kids=48, rounds=99, J=None, notes=Non
     none = lambda m: torch.full((env.B, m), -1, device=env.dev)
     if notes.N == 0:
         m = len(first) // env.B
-        attempt(notes, first, none(m), none(m) * 0, 0, J)
+        own = getattr(propose, "first", None)                                                # a proposer with a rule of its own has the first graphs learn by it too
+        attempt(notes, first, none(m), none(m) * 0, 0, J, genes=None if own is None else torch.tensor(own, device=env.dev).expand(len(first), -1))
         notes.start = notes.spent.clone()
         notes.trained = torch.zeros_like(notes.spent)                                        # of what was spent since: trials alone, without the proposer's own operations
         if watch:
@@ -126,7 +165,7 @@ def run(env, n, key, plan, first, propose, kids=48, rounds=99, J=None, notes=Non
     for t in range(1, rounds + 1):
         private, notes.loss = notes.loss, None                                               # the judge's numbers are out of reach while anybody decides: who reads them, fails
         try:
-            g, parent, cut, cost = propose(notes, t, KE.mix(key + KE.phase(("round", t))), kids)
+            g, parent, cut, cost, *genes = propose(notes, t, KE.mix(key + KE.phase(("round", t))), kids)      # a fifth thing, if there is one: how each child learns
         finally:
             notes.loss = private
         price = G.Plan(g, torch.arange(env.B, device=env.dev).repeat_interleave(kids), env.B, check=False).flops.view(env.B, kids).sum(1) * (3 * plan.updates * plan.batch + int(n * plan.held)) / M      # training and answers to the held rows
@@ -135,7 +174,7 @@ def run(env, n, key, plan, first, propose, kids=48, rounds=99, J=None, notes=Non
             break
         notes.spent = notes.spent + cost * notes.pays
         was = notes.spent
-        attempt(notes, g, parent, cut, t, J, notes.pays)
+        attempt(notes, g, parent, cut, t, J, notes.pays, *genes)
         notes.trained = notes.trained + notes.spent - was
         if watch:
             watch(notes, t)
@@ -160,6 +199,38 @@ def evolution(best=12, power=2.0, edits=True):
     def f(notes, t, key, m):
         g, p, c = children(notes, key, m, best, power, edits=edits)
         return g, p, c, torch.zeros(notes.B, device=key.device)
+    return f
+
+
+def coupled(graph=2 / 3, rule=0.5, best=12, power=2.0):
+    """Evolution of graph and learning rule together: a child inherits both; its graph gets a small change with chance ``graph``, its rule one step on one ladder with chance ``rule``, never neither (then the rule moves, or, where
+    rules are not to change, the graph). graph=1, rule=0 is ``evolution``, graph for graph."""
+    def f(notes, t, key, m):
+        g, p, c = children(notes, key, m, best, power)
+        k = KE.sub(key, m)
+        u, move = KE.uniform(k, ("coupled", "what"), 2), KE.uniform(k, ("coupled", "move"), 2)
+        at = notes.at(p).flatten()
+        have = plain(len(notes.graphs), key.device) if notes.genes is None else notes.genes
+        genes, edit = have[at].clone(), u[:, 0] < graph
+        turn = (u[:, 1] < rule) | (~edit & (rule > 0))
+        edit = edit | ~turn
+        top = torch.tensor([len(v) for v in LADDERS.values()], device=key.device)
+        i = (move[:, :1] * len(top)).long().clamp(max=len(top) - 1)
+        now = genes.gather(1, i)
+        step = torch.where(move[:, 1:] < 0.5, -1, 1)
+        step = torch.where((now + step < 0) | (now + step >= top[i]), -step, step)
+        genes = torch.where(turn[:, None], genes.scatter(1, i, now + step), genes)
+        old = notes.graphs.pick(at)
+        g = G.Graphs(**{q: torch.where(edit.view(-1, *(1,) * (getattr(g, q).dim() - 1)), getattr(g, q), getattr(old, q)) for q in G.Graphs.F})
+        return g, p, c, torch.zeros(notes.B, device=key.device), genes
+    return f
+
+
+def always(genes, propose):
+    """One other rule for everything that is tried and deployed"""
+    def f(notes, t, key, m):
+        return *propose(notes, t, key, m)[:4], torch.tensor(genes, device=key.device).expand(notes.B * m, -1)
+    f.first = genes
     return f
 
 
@@ -275,7 +346,10 @@ def export(notes, top=None):
     k = top or notes.plan.top
     j = notes.held.topk(k, 1).indices
     g = notes.pick(j)
-    return SimpleNamespace(texts=[g.text(i) for i in range(len(g))], top=k, B=notes.B, chosen=j, work=notes.spent.clone(), left=(notes.plan.purse - (notes.spent - notes.start * (not notes.plan.whole))).clamp(min=0))
+    texts = [g.text(i) for i in range(len(g))]
+    if notes.genes is not None:                                                              # how a graph learns is part of its sentence
+        texts = [json.dumps({**json.loads(x), "learn": v}) for x, v in zip(texts, notes.genes[notes.at(j).flatten()].tolist())]
+    return SimpleNamespace(texts=texts, top=k, B=notes.B, chosen=j, work=notes.spent.clone(), left=(notes.plan.purse - (notes.spent - notes.start * (not notes.plan.whole))).clamp(min=0))
 
 
 def fresh(art, env, n, plan, key, J, name="deployment"):
@@ -284,11 +358,14 @@ def fresh(art, env, n, plan, key, J, name="deployment"):
     g, prob = G.parse(art.texts).to(dev), torch.arange(B, device=dev).repeat_interleave(k)
     X, y, _ = env.rows(torch.full((B,), n, device=dev))
     a, work, out = [], [], []
-    for i, c in train(g, prob, X, y, torch.ones_like(y, dtype=torch.float32), env.classes, key, name, plan.final, plan.batch):
+    genes = torch.tensor([told_rule(x) for x in art.texts], device=dev) if any('"learn"' in x for x in art.texts) else None
+    for i, c in train(g, prob, X, y, torch.ones_like(y, dtype=torch.float32), env.classes, key, name, plan.final, plan.batch, genes=genes):
         a.append(said_by(c, J.X).gather(2, J.y[prob[i]][..., None])[..., 0])
         work.append(c.work)
         out.append(c)
     a = torch.cat(a).view(B, k, -1)
+    if genes is not None:
+        a = a.nan_to_num(-30.0, 30.0, -30.0)
     return SimpleNamespace(one=-a[:, 0].mean(1), mix=-(torch.logsumexp(a, 1) - torch.log(torch.tensor(float(k)))).mean(1), each=-a.mean(2), chosen=art.chosen, work=torch.cat(work).view(B, k).sum(1) / M, learners=out)
 
 
