@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-28T06:45:35Z",
- "phase": "The learner finds which moves of the inputs leave its expectations unchanged and makes its own parts from them (development)",
- "last_review_id": "R000029",
- "last_review_blob": "e735f168afa01a3a789eac1b1046c9b49fbca63e",
- "evaluated_code_sha": "51fed96221b7ffbe6cb7ed12c01f17175df47f1c",
+ "updated_utc": "2026-12-28T07:55:53Z",
+ "phase": "Written networks decided (equal at 8 rows, behind at 32); the learner makes its own parts from the moves that change nothing (development)",
+ "last_review_id": "R000030",
+ "last_review_blob": "287371051b4f805aa6fb8f79dc7b7b8e565e9c97",
+ "evaluated_code_sha": "d2c81dd56ffc910988f9fae449d9012e49ad623c",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -56,7 +56,7 @@
    "state": "IN_PROGRESS",
    "reason": "One development seed passes both halves: loss 0.022 with the sign (privileged plan 0.022, twins reversed 100%), 0.707 without it (peeking 0.707, betting 1.15). A critic over a distribution of returns decides, a separate exploring head only makes practice histories. No claim yet: seeds 1-6 with myopic, shuffled and old-rule controls run on frozen code (PREREG_CREDIT.md). ICPE by its authors' code joins as a published opponent (published.py).",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "d2bd95352b67",
+   "evidence_sha": "c1dd664a03a7",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -122,7 +122,7 @@
    "state": "IN_PROGRESS",
    "reason": "Same state as F3. Registration written after both halves were passed and before any seed 1-6 of the new rule was run; claim code refuses one run under two seed numbers.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "d2bd95352b67",
+   "evidence_sha": "c1dd664a03a7",
    "earlier": [
     {
      "state": "OPEN",
@@ -527,7 +527,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. Ledger V22 concluded from three failed repairs that few labels on real tables do not hold the information. Title and conclusion now cover the three repairs only; the measured ceiling is named beside them.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "d2bd95352b67",
+   "evidence_sha": "c1dd664a03a7",
    "earlier": []
   },
   {
@@ -563,7 +563,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. My intervals for the same experiment treated 768 problems as independent although they come from 43 tables and families. Decisions now need seeds and sources; ledger V24 reports the corrected intervals. No registered run was affected.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "d2bd95352b67",
+   "evidence_sha": "c1dd664a03a7",
    "earlier": []
   },
   {
@@ -581,7 +581,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: our bill counts every finished, failed and stopped job by time, so preparations are in. The report on purchased information will name its own preparation (measured outcome tables, training of the investigator, earlier rules that failed).",
    "evidence_path": "swm/results/swm3/investigation/COST_ACCOUNTING.md",
-   "evidence_sha": "59b1edcc5e0b",
+   "evidence_sha": "54983c4307e6",
    "earlier": []
   },
   {
@@ -617,7 +617,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. A job that ran again overwrote its record, so earlier runs of two jobs (about 0.5 hours) were missing from the bill, and a job cut off at the end of a dead worker's log was not listed. Both are counted now, each run once; test_registry.py covers repeated, failed, stopped and cut-off jobs.",
    "evidence_path": "swm/results/swm3/investigation/COST_ACCOUNTING.md",
-   "evidence_sha": "59b1edcc5e0b",
+   "evidence_sha": "54983c4307e6",
    "earlier": []
   },
   {
@@ -644,7 +644,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one, the same day: in the ladder records the improvers' computation had been overwritten by the cost of their examination (ledger V26). The claim was refused, not passed. All improvers are being replayed; the replay must reproduce the record and brings the true counts. For self-editing a fixed draw of generations is lived through again from the stored procedures alone (procedures.recount); scores and candidates must come out again.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "d2bd95352b67",
+   "evidence_sha": "c1dd664a03a7",
    "earlier": []
   },
   {
@@ -671,7 +671,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: no registration of ours stops early on interim results, and units do not share practice worlds. Where units share held-out tables (transfer, self-editing) registration, claims file and report say that intervals hold for new trainings only.",
    "evidence_path": "swm/results/swm3/investigation/CLAIMS.md",
-   "evidence_sha": "191dd6aafd1f",
+   "evidence_sha": "80d02912533a",
    "earlier": []
   },
   {
@@ -698,7 +698,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: decision code asks for a margin and a yardstick for every equality (V21), but the prose of V27 called two undetected differences 'equal' and 'worth the same'. Corrected to 'no difference seen' with the intervals in ledger, hypotheses and report.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "d2bd95352b67",
+   "evidence_sha": "c1dd664a03a7",
    "earlier": []
   },
   {
@@ -707,7 +707,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: worlds of this worker are made from their keys inside the frozen export, nothing is loaded from a prepared pool except the purchase tables, whose digests are compared by the claim code. New runs on learned expectations record domain, seed, amount and rows of every arm's experience and digests of every learned guess.",
    "evidence_path": "swm/experiments/swm3/investigation/priors.py",
-   "evidence_sha": "f8b4e9e6f671",
+   "evidence_sha": "47ec565ebe70",
    "earlier": []
   },
   {
@@ -824,7 +824,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: public records here round to five decimals and give mean and spread of long lists, so a choice between near ties cannot be repeated from them. Choices that decide a claim (best fixed plan) are published with all scores of the search, unit values of every claim are in public/claims.json, and records carry the digest of the full file.",
    "evidence_path": "swm/results/swm3/investigation/public/claims.json",
-   "evidence_sha": "f04337b9bf81",
+   "evidence_sha": "4f40c241986e",
    "earlier": []
   },
   {
@@ -833,7 +833,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: claims here check that no two seeds share an examination and report shared sources, but none counted problems in common between development and confirmation. The registration of written specialists that is in preparation publishes such a count over the learning rows of every problem and is refused without it.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "d2bd95352b67",
+   "evidence_sha": "c1dd664a03a7",
    "earlier": []
   },
   {
@@ -956,7 +956,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: wording corrected: a writer trained without the rows shows what is possible without evidence, not what the seeing one uses; that is measured by exchanged answers.",
    "evidence_path": "swm/results/swm3/investigation/REPORT.md",
-   "evidence_sha": "999d7fd331db",
+   "evidence_sha": "76895b9a559f",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -990,6 +990,33 @@
    "evidence_path": "swm/src/swm2/investigation/evidence.py",
    "evidence_sha": "60f2e22334c5",
    "earlier": []
+  },
+  {
+   "review_id": "R000030",
+   "item": "F75",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: the one claim on time is computed from the seconds of every examination in the records, not from a stored ratio, one-sided with a factor 20; a missing, zero or negative bill gives no verdict. Training of the writer is named as not included.",
+   "evidence_path": "swm/src/swm2/investigation/evidence.py",
+   "evidence_sha": "60f2e22334c5",
+   "earlier": []
+  },
+  {
+   "review_id": "R000030",
+   "item": "F76",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: what exchanged evidence costs is reported as harm only; benefit is measured against a learner without that evidence (blind writer, untaught ancestor, plans without trials). Averages are over equal numbers of problems per examination or weighted by kind as registered.",
+   "evidence_path": "swm/src/swm2/investigation/evidence.py",
+   "evidence_sha": "60f2e22334c5",
+   "earlier": []
+  },
+  {
+   "review_id": "R000030",
+   "item": "F77",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: absent. The investigators on real training decide for one target at a time from its own trials; that a training's outcome does not depend on what else is in the stack was measured (shapes.json: 14 targets, other order, stacks of 16 or alone).",
+   "evidence_path": "swm/experiments/swm3/investigation/shapes.py",
+   "evidence_sha": "81ac25631f67",
+   "earlier": []
   }
  ],
  "compute": {
@@ -998,5 +1025,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "A world with another geometry; then registration on fresh lives"
+ "next_test": "A world of turns and zooms, where the given guess is wrong; second pass over the same life with its own parts"
 }
