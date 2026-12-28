@@ -4,6 +4,7 @@ did better than every shelf, to a new one. Old shelves are not overwritten by fo
 
 Expectation before the first row: with 1 - hazard the origin of the last problem goes on; the rest is divided among the other shelves by the number of their problems and one new origin (weight ``new``).
 With one shelf this is exactly origins.live_through(hazard=...)."""
+import copy
 import math
 
 import numpy as np
@@ -61,16 +62,96 @@ class Shelf:
         self.n += 1
 
 
+class Sorter:
+    """Sorting at rest instead of once for all at the moment of writing. Every problem alone makes a small memory; how much better than the fresh learner it forecasts every other problem, in both directions, says how well
+    two of them go together. The partition with the highest sum over pairs within its parts is looked for anew after every problem, and shelves whose problems have changed are written again from the kept raw problems.
+    ``near``: nats in favour of two neighbours in time belonging together"""
+
+    def __init__(self, m, o, D, cuts, hazard, near=1.0, rest=None):
+        self.m, self.o, self.D, self.cuts, self.h, self.near, self.how = m, o, D, cuts, hazard, near, rest
+        self.eps, self.fresh, self.by, self.e0, self.single, self.A, self.label, self.cache = [], [], [], [], [], torch.zeros(0, 0), [], {}
+
+    def runs(self, shelf, ep):
+        pops = shelf.populations(ep)
+        return pops, [FA.course(self.m, f, e, self.cuts, self.m.tau.exp(), self.o.ledger.sharp.exp()) for _, e, f, _ in pops]
+
+    def helps(self, i, j):
+        pops, r = self.runs(self.single[i], self.eps[j])
+        return float(torch.logsumexp(torch.log_softmax(torch.cat([p[3] for p in pops], 1), 1) + torch.cat([x[0][-1][1] for x in r], 1), 1)) - float(self.by[j])
+
+    def worth(self, label):
+        return sum(float(self.pair[i, j]) for i in range(len(label)) for j in range(i) if label[i] == label[j])
+
+    def sort(self):
+        """Local search: one problem to another part or to one of its own, two parts into one, from the partition so far and from everything together"""
+        n, best = len(self.eps), None
+        for start in (self.label + [max(self.label, default=-1) + 1], [0] * n):
+            l, v = list(start), self.worth(start)
+            while True:
+                tries = [l[:i] + [c] + l[i + 1:] for i in range(n) for c in {*l, max(l) + 1} if c != l[i]] + [[a if x == b else x for x in l] for a in set(l) for b in set(l) if a < b]
+                w = [self.worth(q) for q in tries]
+                if not w or max(w) <= v + 1e-9:
+                    break
+                v = max(w)
+                l = tries[w.index(v)]
+            if best is None or v > best[0] + 1e-9:
+                best = (v, l)
+        names = {}
+        return [names.setdefault(x, len(names)) for x in best[1]]
+
+    def shelf(self, who):
+        """The memory that has lived through these problems, one after the other"""
+        if who not in self.cache:
+            i = who[-1]
+            if len(who) == 1:
+                s = Shelf(self.m, self.o, self.D, self.how)
+                s.rest(self.eps[i], (*self.fresh[i], self.by[i]))
+            else:
+                old = self.shelf(who[:-1])
+                s = copy.deepcopy(old, {id(self.m): self.m, id(self.o): self.o})
+                pops, r = self.runs(old, self.eps[i])
+                s.rest(self.eps[i], (*self.fresh[i], self.by[i]), learned(self.m, pops, r, self.e0[i], self.h))
+            self.cache[who] = s
+        return self.cache[who]
+
+    def add(self, ep, fresh, by):
+        """-> the shelves after this problem, and the place of its own"""
+        n = len(self.eps)
+        self.eps.append(ep)
+        self.fresh.append((fresh[1], fresh[2]))
+        self.by.append(by)
+        self.e0.append(fresh[0][-1][1])
+        self.single.append(self.shelf((n,)))
+        A = torch.zeros(n + 1, n + 1)
+        A[:n, :n] = self.A
+        for i in range(n):
+            A[i, n], A[n, i] = self.helps(i, n), self.helps(n, i)
+        self.A = A
+        self.pair = (A + A.T) / 2 + self.near * torch.tensor([[float(abs(i - j) == 1) for j in range(n + 1)] for i in range(n + 1)])
+        self.label = self.sort()
+        parts = [tuple(i for i, x in enumerate(self.label) if x == c) for c in range(max(self.label) + 1)]
+        return [self.shelf(w) for w in parts], self.label[n]
+
+
+def learned(m, pops, ran, e0, hazard):
+    """What a shelf needs to know about a problem it has just helped with: odds of the descendants of its record of inputs over the fresh ones, their final form, evidence of its populations by themselves"""
+    K, w0 = m.K, torch.log_softmax(m.w0, 0)[None]
+    w = torch.log_softmax(torch.cat([w0] + [q[3] for q in pops], 1), 1)
+    alone = torch.logaddexp(w[:, :K] + ln(1 - hazard), w0 + ln(hazard))
+    return (w[:, K:2 * K] + ln(1 - hazard) + ran[0][0][-1][1]) - (alone + e0), ran[0][1], {q[0]: torch.logsumexp(w0 + x[0][-1][1], 1, keepdim=True) for q, x in zip(pops, ran)}
+
+
 def one(ep, b):
     return {k: v[b:b + 1] for k, v in ep.items()}
 
 
 @torch.no_grad()
-def live(m, o, probs, cuts=(8, 16, 32), hazard=0.2, new=1.0, arm="shelves", tags=None, most=6, rest=None):
-    """One life (problems of batch one). ``arm``: "shelves"; "one" (everything on one shelf); "told" (the shelf of every problem is given for writing and reading: ``tags``); "dealt" (as many shelves as "told", but problems
+def live(m, o, probs, cuts=(8, 16, 32), hazard=0.2, new=1.0, arm="shelves", tags=None, most=6, rest=None, near=1.0):
+    """One life (problems of batch one). ``arm``: "shelves"; "one" (everything on one shelf); "sorted" (Sorter: written again at rest whenever the evidence sorts the problems otherwise); "told" (the shelf of every problem is given for writing and reading: ``tags``); "dealt" (as many shelves as "told", but problems
     are written to them at random: ``tags`` shuffled) -> losses [T][cuts], shelf that each problem was written to, belief in every shelf before its rows and after them"""
     K, D, w0 = m.K, probs[0]["sd"].shape[1], torch.log_softmax(m.w0, 0)[None]
     S, L, put, belief, last, names = [], [], [], [], None, {}
+    sorter = Sorter(m, o, D, cuts, hazard, near, rest) if arm == "sorted" else None
     for t, ep in enumerate(probs):
         fresh = FA.course(m, m.start(1), ep, cuts, m.tau.exp(), o.ledger.sharp.exp())
         if arm in ("told", "dealt"):
@@ -107,6 +188,11 @@ def live(m, o, probs, cuts=(8, 16, 32), hazard=0.2, new=1.0, arm="shelves", tags
         voice.append(float(torch.logsumexp(w0 + e0, 1)))
         post = torch.log_softmax(torch.tensor([p + v for p, v in zip(prior, voice)], dtype=torch.float64), 0)
         belief.append(([round(math.exp(p), 3) for p in prior], [round(float(x), 3) for x in post.exp()]))
+        if sorter:
+            if t < len(probs) - 1:
+                S, last = sorter.add(ep, fresh, torch.logsumexp(w0 + e0, 1, keepdim=True))
+            put = list(sorter.label)
+            continue
         if arm in ("told", "dealt"):
             i = names.setdefault(tags[t], len(S))
         elif arm == "one":
@@ -124,8 +210,6 @@ def live(m, o, probs, cuts=(8, 16, 32), hazard=0.2, new=1.0, arm="shelves", tags
             S.append(Shelf(m, o, D, rest))
             S[i].rest(ep, (fresh[1], fresh[2], by(e0)))
         else:
-            pops, r, w = ran[i]
-            alone = torch.logaddexp(w[:, :K] + ln(1 - hazard), w0 + ln(hazard))
-            odds = (w[:, K:2 * K] + ln(1 - hazard) + r[0][0][-1][1]) - (alone + e0)
-            S[i].rest(ep, (fresh[1], fresh[2], by(e0)), (odds, r[0][1], {q[0]: by(x[0][-1][1]) for q, x in zip(pops, r)}))
+            pops, r, _ = ran[i]
+            S[i].rest(ep, (fresh[1], fresh[2], by(e0)), learned(m, pops, r, e0, hazard))
     return L, put, belief

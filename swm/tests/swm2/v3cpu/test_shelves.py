@@ -37,3 +37,21 @@ def test_no_label_of_a_question_is_used(m, origins):                            
     Q = [dict(p, yq=1 - p["yq"].clamp(max=1)) for p in P]
     b = SH.live(m, origins, Q, (8, 16), rest=QUICK)
     assert a[1:] == b[1:] and a[0] != b[0]
+
+
+def test_sorting_at_rest(m, origins):                                                        # noqa: F811
+    P = [SH.one(p, 0) for p in LI.life(("shelves", 1), 1, 4, order=(0, 1, 0, 0))[0]]
+    a = SH.live(m, origins, P, (8, 16), arm="sorted", rest=QUICK, near=1e6)
+    b = SH.live(m, origins, P, (8, 16), arm="one", rest=QUICK)
+    assert a[1] == [0, 0, 0] and np.allclose(a[0], b[0], atol=1e-5)                          # neighbours always together: one shelf, written again or not
+    c = SH.live(m, origins, P, (8, 16), arm="sorted", rest=QUICK, near=-1e6)
+    assert len(set(c[1][:2])) == 2 and np.isfinite(c[0]).all()
+
+
+def test_the_partition_with_the_best_pairs_is_found(m, origins):                            # noqa: F811
+    s, r = SH.Sorter(m, origins, 20, (8,), 0.2), np.random.default_rng(0)
+    true = [0, 1, 0, 2, 1, 0, 2, 2]
+    s.eps, s.label = [None] * 8, [0, 0, 0, 0, 1, 1, 1]
+    s.pair = torch.tensor([[(1.0 if a == b else -1.0) for b in true] for a in true]) + torch.as_tensor(r.normal(0, 0.1, (8, 8)))
+    got = s.sort()
+    assert all((got[i] == got[j]) == (true[i] == true[j]) for i in range(8) for j in range(i))
