@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-28T19:47:45Z",
- "phase": "V3: stream-dev and relate-confirm running, exchange of bodies (F89) being built",
- "last_review_id": "R000042",
- "last_review_blob": "18eb32d3fcc378ecb70c314b1d9d31915c5c997f",
- "evaluated_code_sha": "a96c78da03055b30bdd22e90d0c674365bbe0a8e",
+ "updated_utc": "2026-12-28T20:39:37Z",
+ "phase": "V3: bodies-dev, stream-dev and relate-confirm running",
+ "last_review_id": "R000043",
+ "last_review_blob": "026f4d08277dec28cd5216910ccff76d4e740c34",
+ "evaluated_code_sha": "0f29957dca4a5a93aac78d6d56b54f8ab9d2b5e9",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -1160,7 +1160,16 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted. stream-dev is unchanged and stays the test with random starts; its swap compares whole histories. The isolated comparison is built and tested, plan fixed before its code and before any number: bodies from disjoint donor histories by a learned proposer, an independently trained blind prior and random starts tuned to the same seconds, all in one space; the recipient's state after eight rows is made once with a reference body and copied, graph, order rule, prices and keys fixed, only the body in the slot exchanged, then 24 new rows against replay; unchanged, empty slot, true operation and restart32 beside it; identical bodies under two names must give identical numbers (tested). Decision with your numbers. The three-part library test V58 already says that precision of the body binds (.137 at 32 rows with the pairs given).",
    "evidence_path": "swm/results/swm3/v3cpu/DESIGN_BODIES.md",
-   "evidence_sha": "22d1cfcd0e1c",
+   "evidence_sha": "42fb77a8fd63",
+   "earlier": []
+  },
+  {
+   "review_id": "R000043",
+   "item": "F90",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted, both points, before any number of bodies-dev was read. The registered verdicts stay; beside them the reader now averages the four operations within a training and takes a t interval over trainings (your counterexample is a test), judges the found graphs unconditionally with their share of slots, refuses if a graph without a slot tells bodies apart, and calls a proposer or a second search useful without a supplied placement only if it passes there. If only true pairs pass, placement is learned next. Hand-over of paired bodies with parity inputs follows the reading.",
+   "evidence_path": "swm/results/swm3/v3cpu/DESIGN_BODIES.md",
+   "evidence_sha": "42fb77a8fd63",
    "earlier": []
   }
  ],
@@ -1170,5 +1179,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "bodies-dev, then read stream-dev and relate-confirm"
+ "next_test": "read bodies-dev with trainings as units, then stream-dev and relate-confirm"
 }
