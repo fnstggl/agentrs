@@ -39,3 +39,7 @@ Functions found of 12, and mean loss on new tasks (log units relative to a linea
 | all true operations given | -2.02 | -2.08 | -2.18 | -2.31 | 1 | -2.15 |
 
 Even the true covariance finds only half: at 32 rows the search is limited by more than the expectation.
+
+## Freeze (2026-12-28 00:12 UTC, before the first confirmatory run)
+
+Code: export `2aa156b9ab9b`, queue `queue_grow.txt`, worker 15; it starts when the last run of `queue_edits.txt` has ended (four cores, six other workers).
