@@ -447,4 +447,11 @@ PYTHONPATH=src python -m swm2.discovery2.later                                  
 PYTHONPATH=src python -m swm2.discovery2.report                                                # tables, figures, traces, costs
 ```
 
+| Archive (outside git) | Bytes | SHA-256 |
+|---|---|---|
+| `discovery2_records.tar.xz` | 174,403,196 | `5bce0cb8f5690b55fe1bd9a278c98eeb73a55fb62c4a47a643cc5b19448f1b97` |
+| `discovery2_records.tar.xz.packs.tar.xz` | 320,521,972 | `51a5076dea326a164cd661e1c4e1cb1cf8621891576d8652b5ef09a4805312f0` |
+
+The first holds every record and all checkpoints below 12 MB, the second the 30 large packs of worlds, which the commands above also rebuild. **Test in an empty folder: passed.** Seven jobs repeated from nothing gave the archived numbers exactly; audit and all four confirmations gave the same verdicts.
+
 The archive with all records and checkpoints is outside git; `MANIFEST.json` lists every file with size and hash, `CLEAN_CHECKOUT.md` the test of the archive in an empty folder.

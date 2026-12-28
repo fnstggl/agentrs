@@ -1,32 +1,27 @@
 # Clean checkout
 
-Commit `a17e4017756c` cloned into an empty folder on 2026-12-27 05:22 UTC; same machine, same Python packages.
+Commit `989466a96eb7` cloned into an empty folder on 2026-12-28 13:10 UTC; same machine, same Python packages.
 
-- quick tests: exit 1, 1 failed, 40 passed, 3 skipped, 1 warning in 15.26s
 
 Repeated from nothing, without any archived file:
 
 | Job | Runs | Largest difference to the archived record | Seconds |
 |---|---|---|---|
-| G.build.fresh | NO:             ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-0/s/491505468972/scratchpad/clone/swm/results/swm3/discovery2/artifacts/g_fresh.pkl'
+| G.build.train | yes | 0 | 169.7 |
+| G.build.fresh | yes | 0 | 11.4 |
+| G.build.dev | yes | 0 | 17.6 |
+| E4.train.gp_raw | yes | 0 | 1.5 |
+| E4.test.gp_raw | yes | 0.0 | 137.2 |
+| E8.identity | yes | 0.0 | 1.0 |
+| A0.prefixes | yes | 0.0 | 1.4 |
+- quick tests: exit 0, 42 passed, 3 skipped, 1 warning in 28.61s
 
- | KeyError('result') | 11.2 |
-| G.build.dev | NO:               ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-0/s/491505468972/scratchpad/clone/swm/results/swm3/discovery2/artifacts/g_dev.pkl'
+- archive: 3875 files, 0 with another hash; 30 large packs from the second archive
+- audit in the clone: exit 0 (working copy: 0); verdicts of all 18 conclusions and states of all 20 experiments identical
+- SECOND.json, computed again from the archived records: identical
+- ENCOUNTERS.json, computed again from the archived records: identical
+- BRIDGE.json, computed again from the archived records: identical
+- CROWD.json, computed again from the archived records: identical
+- ARRANGEMENTS.json, computed again from the archived records: identical
 
- | KeyError('result') | 17.2 |
-| E4.train.gp_raw | NO:          ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-0/s/491505468972/scratchpad/clone/swm/results/swm3/discovery2/artifacts/P_E4.gp_raw.pkl'
-
- | KeyError('result') | 1.1 |
-| E4.test.gp_raw | NO: waiting for ['E4.train.gp_raw', 'G.build.fresh', 'G.build.dev']
- | FileNotFoundError(2, 'No such file or directory') | 0.1 |
-| E8.identity | NO: waiting for ['G.build.train', 'G.build.fresh', 'G.build.dev']
- | FileNotFoundError(2, 'No such file or directory') | 0.1 |
-| A0.prefixes | yes | 0.0 | 1.2 |
-
-- archive: 353 files, 0 with another hash; 8 large packs left out
-- audit in the clone: exit 2 (working copy: 1); verdicts of all 18 conclusions and states of all 20 experiments DIFFERENT
-
-Result: NOT passed.
+Result: passed.
