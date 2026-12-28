@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-28T06:45:35Z",
+ "updated_utc": "2026-12-28T07:45:19Z",
  "phase": "The learner finds which moves of the inputs leave its expectations unchanged and makes its own parts from them (development)",
- "last_review_id": "R000029",
- "last_review_blob": "e735f168afa01a3a789eac1b1046c9b49fbca63e",
+ "last_review_id": "R000030",
+ "last_review_blob": "287371051b4f805aa6fb8f79dc7b7b8e565e9c97",
  "evaluated_code_sha": "51fed96221b7ffbe6cb7ed12c01f17175df47f1c",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -989,6 +989,33 @@
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: absent. Every claim that exchanged or false evidence costs something stands next to one against a learner with none of it (buying information: plans without trials; real training: no experience; expectations and new domains: the untaught ancestor), and only both together are reported as use.",
    "evidence_path": "swm/src/swm2/investigation/evidence.py",
    "evidence_sha": "60f2e22334c5",
+   "earlier": []
+  },
+  {
+   "review_id": "R000030",
+   "item": "F75",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: the one claim on time is computed from the seconds of every examination in the records, not from a stored ratio, one-sided with a factor 20; a missing, zero or negative bill gives no verdict. Training of the writer is named as not included.",
+   "evidence_path": "swm/src/swm2/investigation/evidence.py",
+   "evidence_sha": "60f2e22334c5",
+   "earlier": []
+  },
+  {
+   "review_id": "R000030",
+   "item": "F76",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: what exchanged evidence costs is reported as harm only; benefit is measured against a learner without that evidence (blind writer, untaught ancestor, plans without trials). Averages are over equal numbers of problems per examination or weighted by kind as registered.",
+   "evidence_path": "swm/src/swm2/investigation/evidence.py",
+   "evidence_sha": "60f2e22334c5",
+   "earlier": []
+  },
+  {
+   "review_id": "R000030",
+   "item": "F77",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: absent. The investigators on real training decide for one target at a time from its own trials; that a training's outcome does not depend on what else is in the stack was measured (shapes.json: 14 targets, other order, stacks of 16 or alone).",
+   "evidence_path": "swm/experiments/swm3/investigation/shapes.py",
+   "evidence_sha": "81ac25631f67",
    "earlier": []
   }
  ],

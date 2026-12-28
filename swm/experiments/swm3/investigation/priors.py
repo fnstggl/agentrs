@@ -94,7 +94,11 @@ def functions(name, seed, key, B):
     """B different functions of domain ``name`` of world ``seed`` that single quantities explain by less than half"""
     c, r, out, u = FAMILIES[name], F.S.rng("priors", name, seed, *key), [], F._probe()
     t = c.trait(F.S.rng("priors", "trait", name, seed))
+    drawn = 0
     while len(out) < B:
+        drawn += 1
+        if drawn > 200 * (B + 5):
+            raise RuntimeError(f"{name} {seed}: hardly any function of this domain is admitted, trait {t}")
         f = c(r, t)
         v = f(u[0], u[1])
         if np.abs(v).max() < 5 and np.isfinite(v).all() and F.additive(v, u) < 0.5:

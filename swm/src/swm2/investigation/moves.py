@@ -18,7 +18,6 @@ from . import forms as F
 from . import prior as P
 
 NAMES = ("1>a", "a>a", "b>a", "1>b", "a>b", "b>b")
-CHANGED = 0.4                                                                                # a move that changes less than this share of what an unrelated one changes counts as changing nothing
 
 
 def slopes(x, width=0.7):
@@ -61,16 +60,18 @@ def bracket(u, v):
     return float(np.sqrt((M ** 2).sum() + (t ** 2).sum()) / (np.linalg.norm(u) * np.linalg.norm(v) + 1e-12))
 
 
-def pair(e, U, changed=CHANGED, tries=400):
-    """Two of the moves that change nothing and do not disturb each other -> [6, 2] or None. With more than two, the plane among them that commutes best."""
-    k = int((e < changed).sum())
-    if k < 2:
-        return None
-    if k == 2:
-        return U[:, :2]
+def pair(e, U, starts=8, firm=3.0):
+    """The two moves that change least among those that do not disturb each other (only such a pair has common characters): the sum of what they change plus ``firm`` times the square of their bracket,
+    minimised from the two lowest and from random starts. -> [6, 2]. Whether parts made from them are of any use is not decided here but by foresight (``Life``)."""
+    from scipy.optimize import minimize
     r = np.random.default_rng(0)
-    best = min((np.linalg.qr(r.normal(size=(k, 2)))[0] for _ in range(tries)), key=lambda q: bracket(U[:, :k] @ q[:, 0], U[:, :k] @ q[:, 1]))
-    return U[:, :k] @ best
+
+    def cost(q):
+        Q = np.linalg.qr(q.reshape(6, 2))[0]
+        return float((e @ Q ** 2).sum() + firm * bracket(U @ Q[:, 0], U @ Q[:, 1]) ** 2)
+    first = [np.eye(6)[:, :2] + 1e-3] + [np.diag(1 / (0.1 + e)) @ r.normal(size=(6, 2)) for _ in range(starts)]
+    best = min((minimize(cost, q.ravel(), method="BFGS") for q in first), key=lambda m: m.fun)
+    return U @ np.linalg.qr(best.x.reshape(6, 2))[0]
 
 
 def characters(U, top=4.6, step=0.45, points=1500, size=1.3, ridge=1e-2, worst=0.1, rounds=3):
@@ -133,7 +134,8 @@ class List:
         return f @ (self.Z * np.sqrt(np.repeat(self.p[:self.J], 2))), np.stack(K, 1) if K else None, np.stack([b for _, b, _ in E]), np.stack([c for *_, c in E])
 
     def sizes(self, R, pull, rounds=100):
-        """The sizes under which these tasks are most likely, every one pulled to its expected size (``pull`` each). Majorised rounds: the tasks with the pull never become less likely."""
+        """The sizes under which these tasks are most likely, every one pulled to its expected size (``pull`` each). Majorised rounds: the tasks with the pull never become less likely. (A price for
+        every part that is present at all did not help: development, V44.)"""
         (G, K, B, y), J = R, self.J
         w = np.ones(len(self.p))
         for _ in range(rounds):
@@ -161,7 +163,19 @@ class List:
         return C
 
 
-PULLS, SHARES, COUNTS = (0.01, 0.03, 0.1, 0.3), (0.0, 0.3, 0.7, 1.0), (1, 4)
+def foreseen(C, E, n=24):
+    """How well do tasks turn out as this expectation says? The examination of ``prior.Guess.answer`` on the learner's own tasks: n rows known, the others predicted, log of the error relative to the
+    linear part alone. The two inputs are taken as they were read."""
+    f, B, y = np.stack([a for a, _, _ in E]), np.stack([b for _, b, _ in E]), np.stack([c for *_, c in E])
+    K, one = f @ C @ f.swapaxes(1, 2), np.eye(y.shape[1])
+    guess = lambda V: ((V - one)[:, n:, :n] @ np.linalg.solve(V[:, :n, :n], y[:, :n, None]))[..., 0]
+    V = [B + s * K for s in P.STRENGTH]
+    like = np.array([[P.unlikely(v[None, :n, :n], q[:n])[0] for v, q in zip(W, y)] for W in V])
+    best = np.stack([guess(W) for W in V])[like.argmin(0), np.arange(len(y))]
+    return np.log(((best - y[:, n:]) ** 2).mean(1) / ((guess(B) - y[:, n:]) ** 2).mean(1))
+
+
+PULLS, SHARES, COUNTS = (0.01, 0.03, 0.1, 0.3, 1.0), (0.0, 0.3, 0.7, 1.0), (1, 4, 12)
 
 
 class Life:
@@ -188,8 +202,10 @@ class Life:
                 for r in PULLS:
                     for c in COUNTS:
                         C = L.cov(L.sizes(L.rows(E[:c]), r))
-                        self.table.setdefault((s, r), []).append(float(np.mean([P.unlikely((a @ C @ a.T + b)[None], y)[0] / len(y) for a, b, y in E[-16:]])))
-        self.share, self.pull = min(self.table, key=lambda k: np.mean(self.table[k]))
+                        self.table.setdefault(s, {}).setdefault(c, {}).setdefault(r, []).append(float(foreseen(C, E[-16:]).mean()))
+        best = {s: {c: min(PULLS, key=lambda r: np.mean(v[c][r])) for c in COUNTS} for s, v in self.table.items()}
+        self.share = min(self.table, key=lambda s: np.mean([np.mean(self.table[s][c][best[s][c]]) for c in COUNTS]))
+        self.pulls = best[self.share]
         self.known = self.list(self.share)
 
     def list(self, share, keep=None):
@@ -198,7 +214,11 @@ class Life:
         p = ([(1 - share) * self.p] if share < 1 else []) + ([np.full(len(whole), share / len(whole))] if share > 0 else [])
         return List(Z, whole, np.concatenate(p))
 
+    def pull(self, n):
+        """How hard to hold on after n tasks: as learned after few and after more of them, between these in proportion (on logarithmic scales), beyond the last as after the last"""
+        return float(np.exp(np.interp(np.log(max(n, 1)), np.log(COUNTS), np.log([self.pulls[c] for c in COUNTS]))))
+
     def meet(self, T, on=16.0):
         """Expectation for a new domain after the tasks T: the list first, then learning on without it (``on``: how many functions the list is worth)"""
-        C = self.known.meet(T, self.pull)
+        C = self.known.meet(T, self.pull(len(T)))
         return P.learn(P.experience(T, P.Guess(C)), guess=C, start=1.0, pull=on)[0].cov if on and len(T) else C

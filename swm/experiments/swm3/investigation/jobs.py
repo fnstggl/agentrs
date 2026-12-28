@@ -20,6 +20,7 @@ import choosing as CH
 import climbing as CL
 import heirs as HE
 import families as FA
+import moving as MV
 import shapes as SH
 import doubting as DB
 import procedures as PR
@@ -190,6 +191,12 @@ for seed in range(1001, 1009):                                                  
     J[f"families.life.{seed}"], J[f"families.false.{seed}"] = (FA.life, dict(seed=seed)), (FA.life, dict(seed=seed, false=True))
     for kind in ("waves", "rings", "plaids", "stripes"):
         J[f"families.run.{kind}.{seed}"] = (FA.run, dict(kind=kind, seed=seed, seen=(0, 1, 2, 4, 8, 16, 64), registered=True))
+for seed in range(3):                                                                        # the learner's own parts (moves.py), development
+    J[f"moving.life.{seed}"] = (MV.life, dict(seed=seed))
+    for world, kinds in (("flat", ("waves", "rings", "plaids", "stripes")), ("turned", ("spirals", "petals", "arms"))):
+        for kind in kinds:
+            J[f"moving.run.{kind}.{seed}"] = (MV.run, dict(kind=kind, seed=seed, world=world))
+            J[f"moving.again.{kind}.{seed}"] = (MV.again, dict(kind=kind, seed=seed, world=world))
 J["shapes.check"] = (SH.check, {})
 J["spec.common"] = (ME.common, {})
 for salt in (1001, 1002, 1003):                                                             # PREREG_SPEC.md: fresh problems
