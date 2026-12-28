@@ -564,3 +564,10 @@ Runner of the search: `opponents_line.py` and `match.py` at commit `e0225b139`; 
 
 **Test 2 (`scaled.py`, written 2026-12-28 04:52 UTC, before the run): what works once the steps are corrected?** r4 gave one tuned factor to the sightless writer only. Here everybody gets one, picked by its own losses on other problems (pool `near`, 8 factors): the sightless writers (seeds 0-63), the same with the function switched off, sightless researchers of the older form (seeds 1000-1063), and the fixed rule of 15 numbers. Judged on `develop`, three conditions, crossed intervals, margin 0.005. **Prediction for `changed`:** the function carries something also after the correction (0.55); the writers are better than the older form (0.5) and than the tuned fixed rule (0.35). If the last two fail, "usable after one correction" is true of any reasonable rule and no merit of the invention.
 
+## G34. Does the lead at home hold for other orders of lessons and at equal machine time? (written 2026-12-28 05:06 UTC, before the runs; after the independent check of r4)
+
+**Occasion.** r4 is the one supported registered claim about something that practice wrote itself. A separate reader found two ways in which its interval says less than it seems to: every seed practises the same sequence of depths and lengths, and the written form got about four times the machine time.
+
+**Test (`orders.py`).** Six other orders of lessons, 8 seeds each, both forms; the interval is over the six orders. And 12 numbers with 1024 steps (seeds 0-31) against written functions with 256. Home, `develop`, new draws, margin 0.005. Rules in the file.
+
+**Prediction.** The lead over the 12 numbers holds for other orders (0.85) and so does that over the fixed rule (0.85). At equal machine time it holds (0.7); longer practice adds less than 0.005 to the 12 numbers (0.6).

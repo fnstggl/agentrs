@@ -61,6 +61,8 @@ def expected(cmd):
         return [("size_improver", whole, False)] if "improver" in a else [("size", lambda d: "last weights" in d["reading"] and set(d["cells"]) == set(d["loss"]), False)]
     if p == "cells.py":
         return [("cells_terms" if "terms" in a else "cells", whole, False)]
+    if p == "orders.py":
+        return [("orders", whole, False)] if a[0] == "read" else expected(a[1:])
     if p == "scaled.py":
         return [("scaled", whole, False)]
     if p == "join.py":
