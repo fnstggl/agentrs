@@ -46,6 +46,9 @@ J["main.gated_low.0"] = (M.train, dict(name="main.gated_low.0", core="gated", **
 for n in (8, 16, 32, 64, 128):
     for origin in ("tables", "mech"):
         J[f"tune.{origin}.{n}"] = (K.tune, dict(n=n, origin=origin))
+        J[f"crowd.{origin}.{n}"] = (K.crowd, dict(n=n, origin=origin))
+        for kind in (("tables",) if origin == "tables" else ("mech", "newmech")):
+            J[f"cmp.crowd.{kind}.{n}"] = (K.compare_crowd, dict(kind=kind, n=n))
     for kind in ("known", "tables", "mech", "newmech"):
         J[f"cmp.{kind}.{n}"] = (K.compare, dict(kind=kind, n=n))
 # delayed value of a decision (F6)

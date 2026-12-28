@@ -151,3 +151,68 @@ def compare(kind, n, B=128, salt=0):
     out["cpu"], out["network.steps"] = {k: round(v, 3) for k, v in t.items()}, T
     M.save(f"cmp_{kind}_{n}_{salt}", out)
     print(kind, n, {k: round(float(np.mean(out[k])), 4) for k in list(SK) + ["shares", "network"]}, flush=True)
+
+
+def _right(f, e):
+    """Probability a forecast gives to the right answers [B, q]."""
+    out = []
+    for i in range(len(e["yq"])):
+        y = e["yq"][i].numpy()
+        p = np.clip(f(i, e["Xq"][i].numpy()), 0, 1)
+        out.append(p[np.arange(len(y)), y])
+    return np.array(out)
+
+
+def shares_of(P, rounds=2000):
+    """The convex weights of forecasts P [members, ...] with the least mean log loss (a convex problem; expectation maximisation reaches its optimum)."""
+    P = P.reshape(len(P), -1).clip(1e-12)
+    w = np.full(len(P), 1 / len(P))
+    for _ in range(rounds):
+        new = (w[:, None] * P / (w @ P)).mean(1)
+        if np.abs(new - w).max() < 1e-7:
+            break
+        w = new
+    return w
+
+
+def _member(kind, a, ep):
+    if kind != "network":
+        return learner(kind, a, ep)
+    z, T, h = a
+    return network(*M.ordinary(ep, np.array(z), (T,), h, seed=0, members=4)[T], ep, 0.0)
+
+
+def crowd(n, origin="tables", B=256, nets=30):
+    """The strongest conventional opponent: all settings of all learners, ``nets`` ordinary networks with settings of their own and the class shares, mixed with the best weights on ``B`` practice problems.
+    (``tune`` allowed at most 0.6 of the class shares, and at 8 rows every learner sat at that edge: ledger V37.)"""
+    import json
+    import os
+    t0, ex, r = time.time(), Practice(n, B, salt="crowd", mix=float(origin == "tables")), S.rng("crowd", n, origin)
+    ep, mem = ex.public(n), [(k, a) for k, g in SK.items() for a in g] + [("shares", {})]
+    c = json.load(open(os.path.join(M.RUNS, f"classic_{origin}_{n}.json")))["network"] if os.path.exists(os.path.join(M.RUNS, f"classic_{origin}_{n}.json")) else None
+    mem += [("network", (c[1], c[2], c[3]))] if c else []
+    for _ in range(nets):
+        z, base = r.uniform(-1, 1, R.D), R.inverse(lr=1e-3).numpy()
+        for i, nm in enumerate(R.NAMES):
+            if nm not in ("lr", "beta1", "decay", "warmup", "cool"):
+                z[i] = base[i]
+        mem.append(("network", (z.round(4).tolist(), int(r.choice([4, 8, 16, 32, 64, 128])), int(r.choice([24, 48, 96])))))
+    P = np.array([_right(_member(k, a, ep), ep) for k, a in mem])
+    w = shares_of(P)
+    single = -np.log(P.clip(1e-4)).mean((1, 2))
+    keep = [i for i in np.argsort(-w) if w[i] > 2e-3]
+    out = {"members": [[mem[i][0], mem[i][1], float(w[i] / w[keep].sum())] for i in keep], "practice": round(float(-np.log(w @ P.reshape(len(P), -1)).mean()), 4), "best_single": round(float(single.min()), 4),
+           "shares_alone": round(float(single[[m[0] for m in mem].index("shares")]), 4), "tried": len(mem), "B": B, "seconds": round(time.time() - t0)}
+    M.save(f"crowd_{origin}_{n}", out)
+    print("crowd", origin, n, {k: v for k, v in out.items() if k != "members"}, [(m[0], round(m[2], 3)) for m in out["members"]], flush=True)
+
+
+def compare_crowd(kind, n, B=128, salt=0):
+    import json
+    import os
+    ex = X.Exam(kind, B, salt)
+    pub, c = ex.public(n), json.load(open(os.path.join(M.RUNS, f"crowd_{'mech' if 'mech' in kind else 'tables'}_{n}.json")))
+    t0, F = time.process_time(), [(_member(k, a, pub), w) for k, a, w in c["members"]]
+    l, a = ex.grade_forecast(n, lambda i, Xq: sum(w * f(i, Xq) for f, w in F))
+    M.save(f"cmp_crowd_{kind}_{n}_{salt}", {"ids": ex.ids, "unit": ex.unit, "tag": ex.tag, "crowd": l.round(5).tolist(), "crowd.acc": a.round(4).tolist(), "cpu": round(time.process_time() - t0, 2)})
+    print("crowd", kind, n, salt, round(float(l.mean()), 4), flush=True)
