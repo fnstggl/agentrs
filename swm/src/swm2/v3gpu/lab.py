@@ -219,6 +219,28 @@ def evolution(best=12, power=2.0, edits=True):
     return f
 
 
+def averaged(notes, S):
+    """Held scores of the ``S`` first graphs from all their trainings (``again``) -> mean [B, S], drawn towards the mean of all graphs like one more training, and how many trainings [B, S]"""
+    r = torch.arange(notes.N, device=notes.held.device).expand(notes.B, -1)
+    r = torch.where(notes.parent >= 0, notes.parent, r)
+    ok = (notes.held > NEVER / 2).float()
+    m = torch.zeros(notes.B, S, device=r.device).scatter_add_(1, r, ok)
+    s = torch.zeros(notes.B, S, device=r.device).scatter_add_(1, r, notes.held.nan_to_num(0.0).clamp(min=-30.0) * ok)
+    first = notes.held[:, :S].clamp(min=-30.0)
+    return (s + first.median(1, keepdim=True).values) / (m + 1), m
+
+
+def again(noise=0.05):
+    """No new graph, ever: the whole purse goes into further trainings, with new weights, of the graphs that were there at first; each round those with the best mean score plus ``noise`` / sqrt(trainings)"""
+    def f(notes, t, key, m):
+        S = notes.sizes[0]
+        a, c = averaged(notes, S)
+        j = (a + noise / c.clamp(min=1).sqrt()).topk(min(m, S), 1).indices
+        j = j.repeat(1, -(-m // j.shape[1]))[:, :m]
+        return notes.pick(j), j, torch.zeros_like(j), torch.zeros(notes.B, device=key.device)
+    return f
+
+
 def coupled(graph=2 / 3, rule=0.5, best=12, power=2.0):
     """Evolution of graph and learning rule together: a child inherits both; its graph gets a small change with chance ``graph``, its rule one step on one ladder with chance ``rule``, never neither (then the rule moves, or, where
     rules are not to change, the graph). graph=1, rule=0 is ``evolution``, graph for graph."""
@@ -358,10 +380,10 @@ def guided(decide, times=8, best=12):
 
 
 # ---------------------------------------------------------------- the end
-def export(notes, top=None):
-    """The artifact of an episode: sentences of the language for the graphs with the best held scores, and what it cost. No weight, no score, no state."""
-    k = top or notes.plan.top
-    j = notes.held.topk(k, 1).indices
+def export(notes, top=None, j=None):
+    """The artifact of an episode: sentences of the language for the graphs with the best held scores (or for the notes ``j`` [B, k]), and what it cost. No weight, no score, no state."""
+    k = j.shape[1] if j is not None else top or notes.plan.top
+    j = notes.held.topk(k, 1).indices if j is None else j
     g = notes.pick(j)
     texts = [g.text(i) for i in range(len(g))]
     if notes.genes is not None:                                                              # how a graph learns is part of its sentence

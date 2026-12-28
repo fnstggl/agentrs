@@ -154,3 +154,23 @@ def test_a_memory_is_chosen_greedily_and_a_whole_purse_pays_for_it():
     b = LAB.run(env, 256, key, LAB.Plan(updates=12, batch=32, purse=cap, whole=True), first, LAB.evolution(), kids=8)
     c = LAB.run(env, 256, key, LAB.Plan(updates=12, batch=32, purse=cap), first, LAB.evolution(), kids=8)
     assert bool((b.spent <= cap).all()) and float(c.spent.max()) > cap
+
+
+def test_again_never_writes_a_graph_and_averages_all_trainings():
+    key, w, env, _ = T.problems("again test", 2, W.TRAIN, most=256)
+    first = G.randomly(KE.sub(key, 6), name="pool")
+    plan = LAB.Plan(updates=5, batch=32, purse=1e9)
+    N = LAB.run(env, 256, key, plan, first, LAB.again(), kids=4, rounds=3)
+    assert N.held.shape == (2, 18) and bool((N.parent[:, 6:] < 6).all()) and bool((N.parent[:, 6:] >= 0).all())
+    j = torch.arange(6, 18, device="cuda").expand(2, -1)
+    same = lambda a: [G.canon(a.text(i)) for i in range(len(a))]
+    assert same(N.pick(j)) == same(N.pick(N.parent.gather(1, j)))
+    m, c = LAB.averaged(N, 6)
+    assert bool((c.sum(1) == 18).all())
+    b, s = 1, int(c[1].argmax())
+    mine = [float(N.held[b, i]) for i in range(18) if i == s or int(N.parent[b, i]) == s]
+    assert len(mine) == int(c[b, s]) and abs((sum(mine) + float(N.held[b, :6].median())) / (len(mine) + 1) - float(m[b, s])) < 1e-4
+    e = LAB.export(N, j=torch.zeros(2, 4, dtype=torch.long, device="cuda"))
+    J = W.Judge(w, 128)
+    each = LAB.fresh(e, env, 256, plan, key, J).each
+    assert e.texts[0] == e.texts[3] and float((each[:, 0] - each[:, 1]).abs().min()) > 0          # the same sentence, other weights
