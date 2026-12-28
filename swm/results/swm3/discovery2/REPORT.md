@@ -17,6 +17,7 @@ How to read the numbers: the error is the logarithm of the unexplained share of 
 | 69 other kinds that share nothing | 5.4 | 4.7 | no better than with 10 (E20) |
 
 - **How large the savings are:** about half of the experiments. That it is at least half was a rule in both cases and is undecided (factors 2.4 [1.7, 3.3] and 2.1 [1.6, 2.9]). Nothing here comes near an order of magnitude.
+- **Practice is not included in these numbers.** Charged in full it is paid back after 17 to 70 further worlds of a kind, and after 640 to 2,900 worlds in the case of shared parts (section 6).
 - **Where it still falls short:** its memory has a fixed form, one law per channel, which Claude chose. Where the shared parts are smaller than that, the saving shrinks to a factor of about 1.5 (development study). After a life in two environments it trusts familiar parts also where they mislead.
 - **Of the 18 conclusions** fixed at the start, two are supported: practice lowers the error on unfamiliar kinds by +0.39 [0.22, 0.57] (9), and a policy learned from simulated branches prepares experiments whose value comes later, in puzzles (4). Three are not supported: transfer from physics to real training (10), lower cost than conventional training when everything is charged (16), savings by orders of magnitude (17). Thirteen are inconclusive. The later confirmations change none of these verdicts, because their rules had been fixed for an earlier learner.
 - **About three quarters of what practice taught the network** is what smooth systems have in common (E15). That is why the later learners keep mechanisms and parts instead.
@@ -95,7 +96,7 @@ How to read the numbers: the error is the logarithm of the unexplained share of 
 - **Measurement.** All learners predict the same before the first experiment. The practised one needs 11.6 experiments to the goal, the unpractised 13.4, the one with a generous library written by a person 13.6. Log ratio +0.28 [-0.03, 0.63] and +0.34 [0.01, 0.70]. Over the whole curve the error is lower by +0.35 [0.13, 0.60].
 - **Strongest alternative explanation.** Practice may have tuned smoothness and noise level to this family of simulators rather than taught anything about acquiring mechanisms. This was tested afterwards and is **largely true**: practice on random worlds without any mechanism gives about three quarters of the same advantage (E15, section 5).
 - **Limitations.** What was learned as explicit programs in earlier worlds makes the learner worse on average (-0.13 [-0.22, -0.04]), because it trusts them too early. Learned trust in explanations repairs part of it (+0.08 [0.02, 0.14]).
-- **Since then.** With learners that keep mechanisms or parts the question was answered with yes in three confirmations (E18, E21) where something is shared, and with no where nothing is (E20).
+- **Since then.** With learners that keep mechanisms or parts the question was answered with yes in two confirmations (E18, E21) where something is shared, and with no where nothing is (E20).
 - **Next decisive experiment.** See section 8.
 
 ### 8. Does that advantage persist as previous experience increases? INCONCLUSIVE
@@ -126,6 +127,7 @@ How to read the numbers: the error is the logarithm of the unexplained share of 
 - **Measurement.** Cost to a fixed quality in real training: with physics practice added to real practice +0.09 [-0.03, 0.22] in log cost, with physics alone -0.01.
 - **Strongest alternative explanation.** The +0.09 may come from longer training in total; physics alone gives nothing.
 - **Limitations.** The choice is among training settings, not among ideas.
+- **Development study.** With 64 trainings on other problems the picture is the same: how the learner was prepared makes no difference, and it adds nothing to a tuned list of settings (section 5).
 - **Next decisive experiment.** None in this form until conclusion 10 changes.
 
 ### 12. Can the system discover a training algorithm that reduces actual neural training cost? INCONCLUSIVE
@@ -349,26 +351,52 @@ A small Transformer and a small GRU were trained from scratch on eight demonstra
 
 ### Development studies
 
-These studies ran on development worlds. They guided the work and decide no verdict. Several are incomplete; `EXPERIMENT_CONTRACT.json` lists every open job.
+These studies ran on development worlds. They guided the work and decide no verdict. All 1,304 development jobs are complete. With the last jobs three statements of earlier drafts changed; section 9 names them.
 
 | Study | Result |
 |---|---|
 | **Changing laws and bad evidence** (E1, 99 worlds per case) | Detecting outdated evidence channel by channel is worth +0.58 [0.41, 0.76] when the whole law changes and +0.41 [0.27, 0.54] when one part does, and costs nothing when nothing changes (+0.01 [-0.03, 0.05]). Knowing exactly which evidence is outdated would give +1.18 and +0.64. **No single rule works everywhere:** when only one run is faulty, judging whole runs is right (+1.09 [0.60, 1.63]); when the old law returns, keeping separate regimes (+0.32 [0.19, 0.47]) or judging whole runs (+0.31 [0.11, 0.56]) helps, channel by channel hardly (+0.05 [-0.07, 0.20]). All of these rules were written by Claude |
-| **Growing without breaking** (E1) | Attaching new parts changes no earlier prediction by more than 1e-12. What was invented from the world's own evidence helps (+0.28 [0.00, 0.66], +0.49 [0.00, 1.11] and +0.62 [0.11, 1.31] in three learners); from another world's, from shuffled evidence or from noise nothing. 16 worlds of 8 kinds, a third of the study |
+| **Growing without breaking** (E1, 48 worlds of 8 kinds) | Attaching new parts changes no earlier prediction by more than 1e-12. What was invented from the world's own evidence helps (+0.31 [0.01, 0.82], +0.45 [0.03, 1.07] and +0.50 [0.02, 1.22] in three learners); from another world's evidence -0.03 to +0.01, from shuffled evidence or noise nothing is adopted. The gain comes from `longecho` and `tripwire`; three kinds gain nothing |
 | **Does it know what it does not know?** (E4, 44 worlds) | Learned kernel: its stated 80 % ranges hold 74 to 76 % in worlds drawn from its own model, and in the test worlds 81 % after one experiment, 74 % after twelve. It becomes slightly too sure as evidence grows |
-| **What limits accuracy with plenty of evidence?** (E4, 44 worlds) | From 12 to 48 experiments the learned kernel still improves (+0.49 [0.20, 0.93]); fixed functions much less (+0.18 [0.05, 0.32]). Perfect sensors add only 0.02 to 0.04 |
+| **What limits accuracy with plenty of evidence?** (E4, 44 worlds) | From 12 to 48 experiments the learned kernel still improves (+0.50 [0.21, 0.95]); fixed functions much less (+0.18 [0.05, 0.32]). Perfect sensors add only 0.02 to 0.04 |
 | **Variety against volume** (E5, three trainings each) | Same number of worlds, more kinds: -2.02, -2.08, -2.15, -2.16 with 5, 10, 20, 40 kinds. Variety helps and is used up at about 20 kinds, for this learner |
-| **Preparing experiments** (E2, 300 puzzles per size) | The policy trained on simulated branches equals the written solution on puzzles of two and three steps and with more instruments than in training. Trained on immediate gains, it fails (1.1 to 1.8 against 4.1 to 4.4). In physical worlds none of the five trained policies beats the hand-written rule "take the experiment that is expected to make the answer most certain" (-0.17 to -0.01, 11 worlds); with 32 instead of 8 candidates to choose from +0.23 [-0.07, 0.60], undecided. A one-step planner that knows the truth would be +0.33 [0.10, 0.55] ahead |
-| **One surprise** (E3, 22 pairs) | Delays and latches are invented in 16 of 16 pairs and are worth almost as much as the right program (+1.67 of 1.77, +0.72 of 0.77). A switch between two delayed signals is found in 1 of 6 |
-| **Physics and training curves** (E6, one training each) | Practice in physics alone is worse than nothing (-0.22 [-0.31, -0.14]) and does not help with 20 or 360 real curves. With the same amount of additional *real* curves +0.12 [0.04, 0.21] |
-| **Choosing training settings** (E7, 64 trainings) | Cost to reach the quality, in full AdamW runs: step size tuned on practice problems 1.3; list of step sizes and schedules tuned on the same problems 1.7; random settings 3.8; always picking the right setting at once 0.4. **More options tuned in advance did not help, and perfect choice would save a factor of 3.2 [2.3, 4.7].** That is the ceiling for any chooser here. The system's own runs in this study are not finished; conclusions 12 and 16 rest on the confirmation |
-| **Improving learners** (E8, four searches each) | The improver raises the integrated learner by +0.25 [0.12, 0.37], a search with uniform choice by +0.13 [0.08, 0.20], difference +0.12 [0.00, 0.21]. On the learner of programs nothing is gained |
-| **Can an improver be improved?** (E9) | Not on finished learners: twelve changes written by hand and 24 random ones, each measured 12 times, contain no useful one (spread of true effects 0.00 and 0.03, noise 0.09 and 0.05). On deliberately damaged learners practice is worth +0.40 [0.09, 0.73]; the same practice with exchanged results is worth 0.00 |
+| **Preparing experiments** (E2, 300 puzzles per size, 88 worlds) | The policy trained on simulated branches equals the written solution on puzzles of two and three steps, and with more instruments than in training it reaches 4.1 and 4.0 of 4.1 and 4.2. Trained on immediate gains, it fails (1.1 to 1.8). In physical worlds all five trained policies beat random choice (+0.17 to +0.20, each interval above zero). Against the hand-written rule "take the experiment that is expected to make the answer most certain" they are +0.10 to +0.14 ahead, for three of the five undecided. **Looking several steps ahead adds nothing there:** training on immediate gains is as good. With 32 instead of 8 candidates to choose from +0.17 [0.02, 0.32]. A one-step planner that knows the truth is +0.44 [0.24, 0.63] ahead of the rule |
+| **One surprise** (E3, 22 pairs) | Delays and latches are invented in 16 of 16 pairs and are worth almost as much as the right program (+1.67 of 1.77, +0.72 of 0.77). A switch between two delayed signals is found in 1 of 6. After a life of 240 worlds the learner finds less that is new: something in 5 of 12 pairs, worth +0.16 [-0.02, 0.55] in the next world, the right program +0.30 [-0.07, 0.76] |
+| **A life with programs** (E3, three lives of 240 worlds, 66 worlds of 11 kinds) | **Experience made the learner worse:** -0.15 [-0.26, -0.05] against the library it was born with. The inventions are not to blame, the life without inventing is as bad (-0.15 [-0.24, -0.08]). After a life with shuffled evidence, in which hardly anything seems useful, there is no harm (+0.01 [-0.02, 0.05]). So the harm comes from trusting often-used programs too early. This is what led to learned trust (E13) and to laws kept whole (E18) |
+| **Physics and training curves** (E6, three trainings each) | Practice in physics alone is worse than an untrained start with 20 real curves (-0.13 [-0.25, -0.02]). Added to 20 real curves it harms (-0.09 [-0.14, -0.04]), added to 360 it changes nothing (+0.00 [-0.05, 0.05]). The same amount of additional *real* curves gives +0.10 [0.05, 0.16]. Learning real curves afterwards costs part of the ability in physics (up to -0.41 [-0.50, -0.31]); practising both mixed keeps it |
+| **Choosing training settings** (E7, 64 trainings) | Cost to reach the quality, in full AdamW runs: step size tuned on practice problems 1.3; list of step sizes and schedules tuned on the same problems 1.7; random settings 3.8; always picking the right setting at once 0.4. The system's own choice costs 5.0 to 5.9; when it starts from the first one or two entries of the tuned list, 1.9 to 2.0. **It adds nothing to the list**, and it makes no difference whether it was prepared by physics, by real curves, by both or not at all. Perfect choice would save a factor of 3.2 [2.3, 4.7] over tuned AdamW. That is the ceiling for any chooser here |
+| **Improving learners** (E8, four searches each) | The improver raises the integrated learner by +0.25 [0.12, 0.37], a search with uniform choice by +0.13 [0.08, 0.20], difference +0.12 [0.00, 0.21]. On six simpler learners the difference lies between -0.04 and +0.10 and is always undecided. With exchanged measurements the search makes nearly every learner worse, so the gains do come from what was measured |
+| **Can an improver be improved?** (E9, 216 damaged and 48 finished learners) | Not on finished learners: twelve changes written by hand and 24 random ones, each measured 12 times, contain no useful one (spread of true effects 0.00 and 0.03, noise 0.09 and 0.05). On deliberately damaged learners practice is worth +0.31 [0.14, 0.48], +0.40 [0.25, 0.57] and +0.45 [0.28, 0.62] with 15, 60 and 360 problems. The same practice with exchanged results gives +0.11 [0.02, 0.22], so +0.33 [0.17, 0.50] comes from what was really measured. On finished learners the practised improver is +0.05 [0.01, 0.10] ahead |
+| **Cost against experience** (E10, 48 worlds of 11 kinds, three lives) | Experience lowers the error of the network (+0.54 [0.21, 0.97] after 600 worlds) but not surely the number of experiments (18.0 to 16.9, difference 1.5 [-0.8, 4.1]). From 40 to 600 worlds it gains hardly anything (+0.09 [-0.02, 0.20]), the library of programs from 15 to 240 nothing (-0.01 [-0.13, 0.12]). A learner that picks its practice worlds by its own progress does better than one that takes them as they come (+0.30 [0.12, 0.50]), but no better than one without a life. Remembering single worlds instead of programs: 15.8 experiments after 15 worlds, 14.8 after 960 |
 | **Sequences** (E4) | With 8 demonstrations the learner that may invent programs leads (-2.65; GRU -2.14, Transformer -1.92); with 32 it is about as good as the GRU (-3.03 and -2.88) |
 
 ## 6. Cost
 
-_Filled in with the final ledger; see `COSTS.md`._
+124.4 CPU hours on one ordinary machine, no GPU, no money (`COSTS.md`, by category and experiment). 3,369 runs, of which 94 failed (0.4 hours): they were repeated, or 14 of them withdrawn before any result, because `switchyard` had suitable worlds for six pairs only and twelve jobs were registered again under another name. Not in the ledger: prototypes and tests.
+
+| Part | CPU hours |
+|---|---|
+| training of networks | 53.0 |
+| evaluation | 35.5 |
+| search for programs, rules and edits | 27.0 |
+| real training of small networks | 4.2 |
+| simulated branches, practice, worlds | 4.8 |
+
+**When does practice pay for itself?** Computed afterwards from the tables of section 5. Every practice world costs 12 experiments; they are charged in full, as if the practice had no use of its own.
+
+| What is kept | Practice | Saved per new world | Paid back after |
+|---|---|---|---|
+| a kind, met once | 12 experiments | 0.7 | 17 more worlds of the kind |
+| a kind, met 4 times | 48 | 2.1 | 23 |
+| a kind, met 16 times | 192 | 2.8 | 70 |
+| parts, 5 arrangements | 960 | 1.5 | 640 worlds of new arrangements |
+| parts, 40 arrangements | 7,680 | 2.7 | 2,900 |
+| parts, 40 arrangements, larger worlds | 7,680 | 4.1 | 1,900 |
+
+- **None of the tests here was long enough to earn the practice back.** Experience pays only for a learner that meets many more worlds than it practised on, or whose practice worlds were worth learning anyway.
+- **More practice saves more per world but is paid back later.** Whoever expects few new worlds should practise little.
+- **In computation** the memory is cheap: about 100 CPU seconds for a kind, 610 to 750 for an alphabet of parts, against 960 and 3,600 for further practice of the network on the same worlds.
+- **For real training of neural networks** the balance is negative (conclusion 16).
 
 ## 7. What the system found and what Claude built
 
@@ -403,6 +431,7 @@ _Filled in with the final ledger; see `COSTS.md`._
 - **Third confirmation (E18).** One training job of the rival crashed on rounding before any exam had run; it was repeated with a guarded calculation outside the frozen files (`mend.py`). Rules K3 and K5 had been made stricter before the freeze. The kind `old_power` was left out from the start, because its worlds cannot be used.
 - **E20.** My first evaluation averaged control networks into the learner and reported harm. It contradicted K2, which is how the error was found. The rule was not changed; the evaluation was corrected and has a test.
 - **E21.** Three of the thirty new laws were corrected before the draw because they grew without bound; only a test of the laws themselves had run, no learner.
+- **Statements that changed with the last development jobs.** An earlier draft said that no trained policy beats the hand-written rule in physical worlds (11 worlds; with 88 they are slightly ahead), that practice of improvers with exchanged results is worth exactly nothing (one of three trainings; with all three +0.11), and that practice in physics makes no difference with 20 real curves (one training; with three it harms). No verdict rested on them. They show how little the first tenth of a study says.
 - **An abandoned plan.** Section 8 once proposed to train a policy for the first experiments, provided a privileged planner needed at most a third of the experiments. It needed 1/1.6 (E12). The policy was not trained.
 - **Failures and what was learned from each:** `FAILURE_LEDGER.md`.
 - **Human comparison:** not tested. No human reference number is given.

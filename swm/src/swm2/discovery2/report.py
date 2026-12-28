@@ -313,7 +313,7 @@ def fig_experience():
     ax.set_xlabel("worlds met before"), ax.set_ylabel("experiments to 12.5 % unexplained")
     fig.legend(loc="lower center", ncol=4, fontsize=8.5)
     fig.subplots_adjust(left=0.09, right=0.84, top=0.84, bottom=0.22)
-    title(fig, "Does earlier experience make learning cheaper?", "Unfamiliar kinds of mechanisms; 24 = goal not reached; mean of three lives; learner with a fixed noise level")
+    title(fig, "Does earlier experience make learning cheaper?", "Unfamiliar kinds of mechanisms; 24 = goal not reached; mean of three lives")
     save(fig, "experience")
 
 

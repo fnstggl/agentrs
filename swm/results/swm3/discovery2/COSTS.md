@@ -4,14 +4,15 @@ One core of the machine of this session, no GPU, no money. Failed and repeated r
 
 | Category | Runs | Failed | CPU hours |
 |---|---|---|---|
-| search | 213 | 10 | 20.77 |
-| training | 151 | 0 | 17.59 |
-| evaluation | 1051 | 25 | 13.20 |
-| real training | 84 | 6 | 2.27 |
-| counterfactual | 18 | 4 | 2.24 |
-| data | 58 | 1 | 0.78 |
-| practice | 4 | 0 | 0.06 |
-| all | 1579 | 46 | 56.91 |
+| training | 448 | 48 | 52.97 |
+| evaluation | 2321 | 25 | 35.53 |
+| search | 390 | 10 | 27.00 |
+| real training | 101 | 6 | 4.18 |
+| counterfactual | 20 | 4 | 2.31 |
+| practice | 24 | 0 | 1.43 |
+| data | 59 | 1 | 0.91 |
+| environment | 6 | 0 | 0.12 |
+| all | 3369 | 94 | 124.45 |
 
 | Experiment | CPU hours |
 |---|---|
@@ -25,17 +26,27 @@ One core of the machine of this session, no GPU, no money. Failed and repeated r
 | C5 | 1.01 |
 | C6 | 2.92 |
 | C7 | 4.59 |
-| E1 | 4.75 |
-| E10 | 2.92 |
+| E1 | 6.27 |
+| E10 | 6.57 |
 | E11 | 3.44 |
-| E2 | 2.38 |
-| E3 | 0.80 |
-| E4 | 9.01 |
-| E5 | 0.36 |
-| E6 | 2.17 |
-| E7 | 0.39 |
-| E8 | 2.99 |
-| E9 | 13.62 |
+| E12 | 1.27 |
+| E13 | 2.90 |
+| E14 | 1.65 |
+| E15 | 6.44 |
+| E16 | 3.25 |
+| E17 | 1.98 |
+| E18 | 14.22 |
+| E19 | 1.47 |
+| E2 | 3.49 |
+| E20 | 0.29 |
+| E21 | 7.32 |
+| E3 | 2.09 |
+| E4 | 14.77 |
+| E5 | 2.18 |
+| E6 | 3.38 |
+| E7 | 4.54 |
+| E8 | 3.32 |
+| E9 | 19.52 |
 | G | 0.17 |
 | R | 0.80 |
 | TRACE | 0.03 |

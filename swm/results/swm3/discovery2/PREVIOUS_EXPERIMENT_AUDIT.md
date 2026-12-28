@@ -66,7 +66,7 @@ The harm of the old revision in unchanged worlds is gone. No way of weighing is 
 
 Source: `grow.sprout` sets the updater to `Solve`; `rejoin` restores only recall and revision. Law became Solve, Whole became Solve (`A0.growth`). `grow2` returns without trying below four runs; its features were prepared at the coarse resolution.
 Affected: "growth does not help" compared a new feature **and** a weaker updater with the intact learner. The negative result says nothing about growth.
-Correction: `growth.py`: programs are attached with their use forbidden; belief, 36-step prediction and weights of old runs differ by less than 1e-9 at every number of runs, for all three updaters. Test: `test_new_growth_changes_nothing_before_adoption`. Result: `E1.growth.*`.
+Correction: `growth.py`: programs are attached with their use forbidden; belief, 36-step prediction and weights of old runs differ by less than 1e-9 at every number of runs, for all three updaters. Test: `test_new_growth_changes_nothing_before_adoption`. Result after correction (`E1.growth.*`, 48 worlds of 8 kinds, three learners): attaching new parts changes no earlier prediction by more than 1e-12. What the learner invented from the world's own evidence gains +0.31 [0.01, 0.82], +0.45 [0.03, 1.07] and +0.50 [0.02, 1.22]; what comes from another world's evidence -0.03 to +0.01; from shuffled evidence and from noise nothing is adopted. No kind of world is made clearly worse (`switchyard` -0.14 in one of three learners).
 
 ## 6. Planner depth was stored and never used (§13) - confirmed
 

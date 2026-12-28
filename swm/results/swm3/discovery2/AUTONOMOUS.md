@@ -28,6 +28,62 @@ Extracted from the records without selection by a person. Accepted and rejected 
 | E3.surprise.tripwire.5 | tripwire | `latch(x0, 0.421, -0.203)` | 2824 | -0.83, -1.65, -0.82 |
 | E3.surprise.tripwire.6 | tripwire | `latch(x0, 0.389, -0.00476)` | 2758 | -0.66, -0.57, -0.73 |
 | E3.surprise.tripwire.7 | tripwire | `latch(x0, 0.407, -0.305)` | 2788 | -0.49, -0.80, -0.49 |
+| E3.surprise_after_life.longecho.0 | longecho | `delay(x0, 1.28)` | 449519 | -3.39, -3.37, -3.35 |
+| E3.surprise_after_life.longecho.1 | longecho | nothing passed | 446762 | -2.84, -2.84, -2.84 |
+| E3.surprise_after_life.longecho.2 | longecho | nothing passed | 446852 | -2.46, -2.46, -2.40 |
+| E3.surprise_after_life.longecho.3 | longecho | nothing passed | 449509 | -3.19, -3.19, -3.17 |
+| E3.surprise_after_life.switchyard.0 | switchyard | nothing passed | 446775 | -0.49, -0.49, -0.48 |
+| E3.surprise_after_life.switchyard.1 | switchyard | nothing passed | 446852 | -0.12, -0.12, -0.09 |
+| E3.surprise_after_life.switchyard.2 | switchyard | nothing passed | 446801 | 0.07, 0.07, -0.04 |
+| E3.surprise_after_life.switchyard.3 | switchyard | `(x0 - delay(x0, 0.409))`, `(leak(x0, 3) * sq(x1))` | 449528 | 0.16, 0.22, 0.08 |
+| E3.surprise_after_life.tripwire.0 | tripwire | `latch(x0, 0.474, -0.431)` | 449575 | -0.39, -1.53, -0.28 |
+| E3.surprise_after_life.tripwire.1 | tripwire | `sq(latch(x0, 0.339, -0.357))`, `min(leak(x0, 8.48), (delay(x1, 0.854) - x1))` | 449579 | -0.76, -0.61, -0.48 |
+| E3.surprise_after_life.tripwire.2 | tripwire | `sin(latch(x0, 0.556, -1.77))` | 449564 | -1.11, -2.14, -1.52 |
+| E3.surprise_after_life.tripwire.3 | tripwire | nothing passed | 446857 | 0.18, 0.18, 0.31 |
+| E3.surprise_few.2.longecho.0 | longecho | nothing passed | 1399 | -1.31, -1.31, -1.95 |
+| E3.surprise_few.2.longecho.1 | longecho | nothing passed | 1319 | -2.11, -2.11, -2.11 |
+| E3.surprise_few.2.longecho.2 | longecho | nothing passed | 1349 | -1.06, -1.06, -1.09 |
+| E3.surprise_few.2.longecho.3 | longecho | nothing passed | 1343 | -0.97, -0.97, -1.13 |
+| E3.surprise_few.2.longecho.4 | longecho | nothing passed | 1296 | -1.03, -1.03, -1.55 |
+| E3.surprise_few.2.longecho.5 | longecho | nothing passed | 1248 | -1.22, -1.22, -1.56 |
+| E3.surprise_few.2.longecho.6 | longecho | nothing passed | 1284 | -1.04, -1.04, -1.19 |
+| E3.surprise_few.2.longecho.7 | longecho | nothing passed | 1316 | -0.97, -0.97, -1.11 |
+| E3.surprise_few.2.switchyard.0 | switchyard | nothing passed | 1263 | -0.62, -0.62, -0.59 |
+| E3.surprise_few.2.switchyard.1 | switchyard | nothing passed | 1296 | 0.09, 0.09, 0.08 |
+| E3.surprise_few.2.switchyard.2 | switchyard | nothing passed | 1277 | -0.11, -0.11, -0.03 |
+| E3.surprise_few.2.switchyard.3 | switchyard | nothing passed | 1256 | 0.13, 0.13, 0.09 |
+| E3.surprise_few.2.switchyard.4 | switchyard | nothing passed | 1258 | -0.32, -0.32, -0.32 |
+| E3.surprise_few.2.switchyard.5 | switchyard | nothing passed | 1307 | -0.82, -0.82, -0.82 |
+| E3.surprise_few.2.tripwire.0 | tripwire | nothing passed | 1266 | -0.52, -0.52, -0.40 |
+| E3.surprise_few.2.tripwire.1 | tripwire | nothing passed | 1360 | -0.69, -0.69, -0.74 |
+| E3.surprise_few.2.tripwire.2 | tripwire | nothing passed | 1364 | -1.02, -1.02, -0.98 |
+| E3.surprise_few.2.tripwire.3 | tripwire | nothing passed | 1248 | 0.38, 0.38, 0.36 |
+| E3.surprise_few.2.tripwire.4 | tripwire | nothing passed | 1366 | -0.33, -0.33, -0.34 |
+| E3.surprise_few.2.tripwire.5 | tripwire | nothing passed | 1278 | -0.83, -0.83, -0.82 |
+| E3.surprise_few.2.tripwire.6 | tripwire | nothing passed | 1297 | -0.66, -0.66, -0.73 |
+| E3.surprise_few.2.tripwire.7 | tripwire | nothing passed | 1241 | -0.49, -0.49, -0.49 |
+| E3.surprise_few.4.longecho.0 | longecho | `delay(x0, 1.25)` | 2755 | -1.31, -3.45, -1.95 |
+| E3.surprise_few.4.longecho.1 | longecho | `delay(x0, 1.76)`, `delay(x0, 1.84)` | 2831 | -2.11, -3.19, -1.81 |
+| E3.surprise_few.4.longecho.2 | longecho | `delay(x0, 1.52)` | 2895 | -1.06, -2.58, -1.09 |
+| E3.surprise_few.4.longecho.3 | longecho | nothing passed | 1385 | -0.97, -0.97, -1.13 |
+| E3.surprise_few.4.longecho.4 | longecho | `delay(x0, 1.67)` | 2828 | -1.03, -2.69, -1.55 |
+| E3.surprise_few.4.longecho.5 | longecho | nothing passed | 1381 | -1.22, -1.22, -1.56 |
+| E3.surprise_few.4.longecho.6 | longecho | nothing passed | 1262 | -1.04, -1.04, -1.19 |
+| E3.surprise_few.4.longecho.7 | longecho | nothing passed | 1402 | -0.97, -0.97, -1.11 |
+| E3.surprise_few.4.switchyard.0 | switchyard | nothing passed | 1322 | -0.62, -0.62, -0.59 |
+| E3.surprise_few.4.switchyard.1 | switchyard | nothing passed | 1291 | 0.09, 0.09, 0.08 |
+| E3.surprise_few.4.switchyard.2 | switchyard | nothing passed | 1300 | -0.11, -0.11, -0.03 |
+| E3.surprise_few.4.switchyard.3 | switchyard | nothing passed | 1241 | 0.13, 0.13, 0.09 |
+| E3.surprise_few.4.switchyard.4 | switchyard | nothing passed | 1363 | -0.32, -0.32, -0.32 |
+| E3.surprise_few.4.switchyard.5 | switchyard | nothing passed | 1303 | -0.82, -0.82, -0.82 |
+| E3.surprise_few.4.tripwire.0 | tripwire | nothing passed | 1245 | -0.52, -0.52, -0.40 |
+| E3.surprise_few.4.tripwire.1 | tripwire | `(latch(x0, 0.29, -0.398) * x1)` | 2825 | -0.69, -0.82, -0.74 |
+| E3.surprise_few.4.tripwire.2 | tripwire | `sign((x0 + x1))` | 2761 | -1.02, -0.97, -0.98 |
+| E3.surprise_few.4.tripwire.3 | tripwire | `latch(x0, 0.39, -0.303)`, `(x0 / latch(x1, 0.39, -0.303))` | 2871 | 0.38, -1.36, 0.46 |
+| E3.surprise_few.4.tripwire.4 | tripwire | nothing passed | 1204 | -0.33, -0.33, -0.34 |
+| E3.surprise_few.4.tripwire.5 | tripwire | nothing passed | 1337 | -0.83, -0.83, -0.82 |
+| E3.surprise_few.4.tripwire.6 | tripwire | nothing passed | 1286 | -0.66, -0.66, -0.73 |
+| E3.surprise_few.4.tripwire.7 | tripwire | nothing passed | 1292 | -0.49, -0.49, -0.49 |
 | E3.surprise_grown.longecho.0 | longecho | `delay(x0, 1.3)` | 2826 | -1.35, -2.73, -1.69 |
 | E3.surprise_grown.longecho.1 | longecho | `delay(x0, 1.61)` | 2876 | -1.93, -2.37, -1.93 |
 | E3.surprise_grown.longecho.2 | longecho | `delay(x0, 1.64)` | 2890 | -1.47, -2.03, -1.59 |
@@ -191,6 +247,34 @@ Extracted from the records without selection by a person. Accepted and rejected 
 
 Every line is one search. `kept` were adopted because practice improved; the gain is measured on worlds the search never saw.
 
+- E8.trial.evolve.echo.0, replicate 0: tried 85, kept 1, gain -0.177: weigh := `tanh(x1)`
+- E8.trial.evolve.echo.1, replicate 1: tried 104, kept 3, gain +0.015: unit := `max(2, x0)`; unit := `max(2.67, x0)`; unit := `max(2.67, (-1 * x2))`
+- E8.trial.evolve.echo.2, replicate 2: tried 68, kept 2, gain -0.027: weigh := `2.37`; weigh := `4`
+- E8.trial.evolve.echo.3, replicate 3: tried 110, kept 1, gain -0.022: weigh := `(1 - (-1 * x0))`
+- E8.trial.evolve.fast.0, replicate 0: tried 84, kept 3, gain +0.247: write := `(0.117 * (x0 * x1))`; sense := `max(0, sin(x0))`; write := `(0.0968 * (x0 * x1))`
+- E8.trial.evolve.fast.1, replicate 1: tried 92, kept 2, gain -0.022: write := `(0.175 * (x0 * x1))`; write := `min(if(gt(x1, x2), x5, x3), (0.175 * (x0 * x1)))`
+- E8.trial.evolve.fast.2, replicate 2: tried 97, kept 2, gain +0.037: write := `(0.182 * (x0 * x1))`; write := `(0.192 * (x0 * x1))`
+- E8.trial.evolve.fast.3, replicate 3: tried 62, kept 4, gain +0.159: sense := `x1`; write := `(0.105 * (x0 * x1))`; sense := `(1.71 * x1)`; write := `(-0.0001 + (0.105 * (x0 * x1)))`
+- E8.trial.evolve.tracer.0, replicate 0: tried 70, kept 4, gain +0.013: trace := `-0.0438`; weigh := `9`; weigh := `4.19`; bound := `(0.962 * x0)`
+- E8.trial.evolve.tracer.1, replicate 1: tried 126, kept 2, gain -0.013: weigh := `(1 / tanh(x0))`; weigh := `((1 / tanh(x0)) / abs(x2))`
+- E8.trial.evolve.tracer.2, replicate 2: tried 119, kept 3, gain -0.124: weigh := `(1 / relu(x2))`; weigh := `((1 / relu(x2)) + min(x0, x2))`; weigh := `(((1 / relu(x2)) + min(x0, x2)) - (1 / x1))`
+- E8.trial.evolve.tracer.3, replicate 3: tried 98, kept 3, gain +0.022: weigh := `1`; weigh := `1.47`; weigh := `1.84`
+- E8.trial.evolve.training.0, replicate 0: tried 87, kept 3, gain -0.259: pace := `1.61`; pace := `3.5`; pace := `16`
+- E8.trial.evolve.training.1, replicate 1: tried 58, kept 3, gain +0.272: update := `(-2.39 * x0)`; update := `(-4.19 * x0)`; update := `(-4.39 * x0)`
+- E8.trial.evolve.training.2, replicate 2: tried 54, kept 4, gain +0.293: update := `(-1.9 * x0)`; update := `(-3.1 * x0)`; pace := `1.95`; update := `(-1.62 * x0)`
+- E8.trial.evolve.training.3, replicate 3: tried 68, kept 4, gain -0.055: pace := `(1 - (-1 + x0))`; update := `(-1.12 * x0)`; pace := `(1 - (-1.93 + x0))`; pace := `(1 - (-2.7 + x0))`
+- E8.trial.evolve.training_res.0, replicate 0: tried 43, kept 4, gain +0.180: pace := `1.31`; update := `(-2.86 * x0)`; update := `(-4.59 * x0)`; pace := `1.52`
+- E8.trial.evolve.training_res.1, replicate 1: tried 29, kept 2, gain +0.143: update := `(-1.84 * x0)`; pace := `(1 - (-2 * x1))`
+- E8.trial.evolve.training_res.2, replicate 2: tried 30, kept 4, gain +0.760: update := `min(1, (-1 * x0))`; update := `min(1, (-1 * (x0 + x1)))`; update := `min(1, (-2.07 * (x0 + x1)))`; pace := `2.47`
+- E8.trial.evolve.training_res.3, replicate 3: tried 54, kept 2, gain +0.652: update := `(-1.99 * x0)`; pace := `(1 - log(x0))`
+- E8.trial.improver.echo.0, replicate 0: tried 84, kept 0, gain +0.000: nothing
+- E8.trial.improver.echo.1, replicate 1: tried 126, kept 1, gain +0.015: unit := `exp(x2)`
+- E8.trial.improver.echo.2, replicate 2: tried 65, kept 3, gain -0.023: weigh := `1.02`; weigh := `2.07`; weigh := `3.6`
+- E8.trial.improver.echo.3, replicate 3: tried 111, kept 3, gain -0.057: unit := `(0.566 * x0)`; unit := `min((0.566 * x0), tanh(x2))`; unit := `min((0.426 * x0), tanh(x2))`
+- E8.trial.improver.fast.0, replicate 0: tried 83, kept 4, gain +0.256: write := `(0.103 * (x0 * x1))`; sense := `(-1 * x1)`; write := `(0.087 * (x0 * x1))`; sense := `x1`
+- E8.trial.improver.fast.1, replicate 1: tried 85, kept 4, gain +0.366: sense := `(-1 * x1)`; sense := `x1`; sense := `sin((x1 - x0))`; write := `(0.121 * (x0 * x1))`
+- E8.trial.improver.fast.2, replicate 2: tried 64, kept 5, gain +0.221: sense := `min(0, sin(x0))`; sense := `min(0.353, sin(x0))`; sense := `min(0.353, relu(x0))`; sense := `min(x0, x1)`; sense := `min((1.5 + x0), x1)`
+- E8.trial.improver.fast.3, replicate 3: tried 48, kept 4, gain +0.347: sense := `min(exp(x0), x1)`; sense := `(1.78 * min(exp(x0), x1))`; write := `(0.0715 * (x0 * x1))`; sense := `(1.95 * min(exp(x0), x1))`
 - E8.trial.improver.hybrid.0, replicate 0: tried 30, kept 1, gain +0.053: trust := `(-0.881 * (x0 * x2))`
 - E8.trial.improver.hybrid.1, replicate 1: tried 45, kept 2, gain +0.230: odds := `((x3 + (log(((0.3 + x0) / (6 + x1))) - (0.428 * x2))) - (0.5 * x4))`; score := `(abs(x4) * (x2 + (x0 - (0.5 * log(x1)))))`
 - E8.trial.improver.hybrid.2, replicate 2: tried 34, kept 2, gain +0.410: odds := `(x3 + (log(((0.3 + x0) / (6 + x1))) - (0.15 * x2)))`; odds := `((x3 + (log(((0.3 + x0) / (6 + x1))) - (0.15 * x2))) - (2 * x1))`
@@ -199,10 +283,70 @@ Every line is one search. `kept` were adopted because practice improved; the gai
 - E8.trial.improver.programs.1, replicate 1: tried 35, kept 1, gain -0.065: score := `(-1 * x1)`
 - E8.trial.improver.programs.2, replicate 2: tried 21, kept 0, gain +0.000: nothing
 - E8.trial.improver.programs.3, replicate 3: tried 32, kept 1, gain -0.045: score := `(x2 + (x0 - sin((0.5 * log(x1)))))`
+- E8.trial.improver.tracer.0, replicate 0: tried 66, kept 3, gain -0.018: trace := `x0`; trace := `(x0 / sqrt(x0))`; weigh := `1.22`
+- E8.trial.improver.tracer.1, replicate 1: tried 110, kept 1, gain +0.011: trace := `tanh(x0)`
+- E8.trial.improver.tracer.2, replicate 2: tried 90, kept 2, gain -0.041: trace := `leak(x0, 0.803)`; trace := `leak(x0, 0.569)`
+- E8.trial.improver.tracer.3, replicate 3: tried 70, kept 2, gain -0.070: trace := `sin(x0)`; trace := `(abs(x0) / inv(x0))`
 - E8.trial.improver.training.0, replicate 0: tried 51, kept 3, gain -0.411: pace := `sqrt(x0)`; pace := `(sqrt(x0) - tanh(x0))`; pace := `(1.19 * (sqrt(x0) - tanh(x0)))`
 - E8.trial.improver.training.1, replicate 1: tried 57, kept 4, gain +0.258: pace := `(1 + sin(x0))`; pace := `(1.57 + sin(x0))`; update := `(-1.58 * x0)`; update := `(-2.13 * x0)`
 - E8.trial.improver.training.2, replicate 2: tried 68, kept 4, gain +0.108: pace := `1.3`; pace := `2.38`; pace := `2.97`; update := `(-1.34 * x0)`
 - E8.trial.improver.training.3, replicate 3: tried 58, kept 3, gain +0.099: pace := `2.16`; pace := `3.19`; pace := `3.33`
+- E8.trial.improver.training_res.0, replicate 0: tried 41, kept 2, gain +0.223: pace := `4.24`; update := `(-1.47 * x0)`
+- E8.trial.improver.training_res.1, replicate 1: tried 54, kept 3, gain +0.214: pace := `1.78`; pace := `2.79`; pace := `3.32`
+- E8.trial.improver.training_res.2, replicate 2: tried 36, kept 2, gain +0.531: pace := `2.87`; pace := `6.09`
+- E8.trial.improver.training_res.3, replicate 3: tried 44, kept 2, gain +0.122: pace := `1.22`; pace := `1.43`
+- E8.trial.menu.echo.0, replicate 0: tried 54, kept 1, gain -0.177: weigh := `tanh(x1)`
+- E8.trial.menu.echo.1, replicate 1: tried 68, kept 2, gain +0.013: unit := `3`; unit := `0`
+- E8.trial.menu.echo.2, replicate 2: tried 70, kept 2, gain -0.011: unit := `(-1 * x0)`; weigh := `3`
+- E8.trial.menu.echo.3, replicate 3: tried 70, kept 1, gain -0.001: weigh := `3`
+- E8.trial.menu.fast.0, replicate 0: tried 47, kept 1, gain +0.233: sense := `tanh(x1)`
+- E8.trial.menu.fast.1, replicate 1: tried 47, kept 2, gain +0.127: sense := `tanh(x1)`; sense := `x1`
+- E8.trial.menu.fast.2, replicate 2: tried 47, kept 3, gain +0.215: sense := `tanh(x1)`; sense := `(-1 * x1)`; sense := `x1`
+- E8.trial.menu.fast.3, replicate 3: tried 47, kept 3, gain +0.231: sense := `(-1 * x0)`; sense := `(-1 * x1)`; sense := `x1`
+- E8.trial.menu.tracer.0, replicate 0: tried 60, kept 3, gain +0.048: trace := `tanh(x0)`; weigh := `x1`; weigh := `1`
+- E8.trial.menu.tracer.1, replicate 1: tried 59, kept 1, gain +0.011: trace := `tanh(x0)`
+- E8.trial.menu.tracer.2, replicate 2: tried 60, kept 2, gain -0.163: trace := `tanh(x0)`; weigh := `tanh(x1)`
+- E8.trial.menu.tracer.3, replicate 3: tried 60, kept 2, gain +0.050: trace := `tanh(x0)`; weigh := `3`
+- E8.trial.menu.training.0, replicate 0: tried 47, kept 4, gain +0.910: update := `(-1 * (x0 + x1))`; pace := `(0.5 * x0)`; update := `(-1 * sign(x0))`; pace := `inv((1 + abs(x0)))`
+- E8.trial.menu.training.1, replicate 1: tried 47, kept 2, gain +1.229: update := `(-1 * sign(x0))`; pace := `inv((1 + abs(x0)))`
+- E8.trial.menu.training.2, replicate 2: tried 46, kept 1, gain +0.263: pace := `3`
+- E8.trial.menu.training.3, replicate 3: tried 47, kept 3, gain +0.097: pace := `3`; update := `(-1 * x1)`; update := `(-1 * (x0 + x1))`
+- E8.trial.menu.training_res.0, replicate 0: tried 44, kept 2, gain +0.201: update := `(-1 * (x0 / (0.1 + abs(x1))))`; pace := `exp((-1 * x0))`
+- E8.trial.menu.training_res.1, replicate 1: tried 42, kept 2, gain +0.337: update := `(-1 * (x0 + x1))`; pace := `3`
+- E8.trial.menu.training_res.2, replicate 2: tried 47, kept 3, gain +0.630: pace := `3`; update := `(-1 * x1)`; update := `(-1 * (x0 + x1))`
+- E8.trial.menu.training_res.3, replicate 3: tried 37, kept 2, gain +0.577: update := `(-1 * sign(x0))`; pace := `exp((-1 * x1))`
+- E8.trial.shuffled.echo.0, replicate 0: tried 132, kept 5, gain -1.847: bound := `(2.25 * x0)`; bound := `(2.25 * sign(x0))`; bound := `(2.25 * (sign(x0) * sq(x0)))`; bound := `(2.25 * gate(gt(3, x2), sqrt(abs(x0))))`; bound := `(2.25 * gate(gt(-3.09, x2), sqrt(abs(x0))))`
+- E8.trial.shuffled.echo.1, replicate 1: tried 87, kept 5, gain -3.515: bound := `1`; bound := `relu(x0)`; bound := `cos((3.33 * x2))`; bound := `(max(x0, x1) * x0)`; bound := `gate(gt(x2, x1), -3)`
+- E8.trial.shuffled.echo.2, replicate 2: tried 135, kept 5, gain -3.617: bound := `max(x0, sign(x2))`; bound := `max(-0.3, x0)`; bound := `max(-0.3, log(x0))`; bound := `min(x0, x2)`; bound := `min(-1, x0)`
+- E8.trial.shuffled.echo.3, replicate 3: tried 116, kept 10, gain -2.082: weigh := `inv(x2)`; unit := `sq((2 / x2))`; weigh := `tanh(sqrt(x2))`; weigh := `log((x2 / x1))`; weigh := `min(x1, x2)`; weigh := `abs(gate(gt(-1.5, x1), x1))`; weigh := `max(x0, sign(x0))`; weigh := `gate(gt(x2, x1), 0.5)`; weigh := `gate(gt(2, x2), abs(x0))`; weigh := `0.0001`
+- E8.trial.shuffled.fast.0, replicate 0: tried 137, kept 3, gain -2.289: write := `x0`; write := `(0.366 * x0)`; write := `min(3, exp(x4))`
+- E8.trial.shuffled.fast.1, replicate 1: tried 107, kept 11, gain -0.432: sense := `-0.0166`; sense := `(-0.0166 / sq(x0))`; sense := `tanh(x1)`; sense := `(1 + tanh(x1))`; sense := `1.96`; sense := `tanh(tanh(x0))`; sense := `max(inv(x1), tanh(tanh(x0)))`; sense := `max(x0, x1)`; sense := `(2.79 * max(x0, x1))`; sense := `((2.79 * max(x0, x1)) * x1)`; sense := `((2.79 * max(max(0.5, x1), x0)) * x1)`
+- E8.trial.shuffled.fast.2, replicate 2: tried 116, kept 2, gain -2.340: sense := `cos((0.667 * x1))`; write := `-1`
+- E8.trial.shuffled.fast.3, replicate 3: tried 114, kept 7, gain -2.199: sense := `(exp(x1) + if(gt(x1, x1), 0.5, x1))`; sense := `exp(x1)`; sense := `(-1 * gate(gt(x0, x0), x1))`; sense := `(x0 - x1)`; sense := `(-2 / relu(x1))`; sense := `sq(x0)`; write := `x0`
+- E8.trial.shuffled.hybrid.0, replicate 0: tried 26, kept 3, gain -0.081: row := `(1 + cos(x1))`; trust := `(-3 * log((x0 * x2)))`; trust := `log((x0 * x2))`
+- E8.trial.shuffled.hybrid.1, replicate 1: tried 33, kept 4, gain -0.103: odds := `0.5`; odds := `0.193`; row := `exp(sq(x0))`; row := `sq(x0)`
+- E8.trial.shuffled.hybrid.2, replicate 2: tried 34, kept 2, gain -0.207: score := `sign(x4)`; score := `(gate(gt(x4, x1), 1.5) + sign(x4))`
+- E8.trial.shuffled.hybrid.3, replicate 3: tried 50, kept 2, gain -0.325: odds := `-1.9`; trust := `(max(x0, x1) * (-3 * (x0 * x2)))`
+- E8.trial.shuffled.programs.0, replicate 0: tried 17, kept 4, gain +0.199: score := `(x2 + (x0 - (0.5 * log(cos(x0)))))`; row := `sin(tanh(x0))`; row := `sqrt(x0)`; score := `(-1 * (x2 + (x0 - (0.5 * log(cos(x0))))))`
+- E8.trial.shuffled.programs.1, replicate 1: tried 30, kept 3, gain -0.810: trust := `x0`; trust := `((x2 / x3) * x0)`; row := `min(0.743, x2)`
+- E8.trial.shuffled.programs.2, replicate 2: tried 9, kept 1, gain +0.113: score := `min((x2 + (x0 - (0.5 * log(x1)))), tanh(x0))`
+- E8.trial.shuffled.programs.3, replicate 3: tried 30, kept 2, gain -0.863: trust := `20.1`; trust := `(20.1 * x0)`
+- E8.trial.shuffled.tracer.0, replicate 0: tried 132, kept 5, gain -2.304: bound := `min(0.406, x0)`; bound := `1.73`; bound := `gate(gt(x0, x3), x3)`; bound := `sqrt(x1)`; bound := `gate(gt(-0.5, x2), x3)`
+- E8.trial.shuffled.tracer.1, replicate 1: tried 112, kept 5, gain -2.259: weigh := `0`; weigh := `0.146`; weigh := `(0.146 - x2)`; weigh := `sqrt(abs(x2))`; bound := `min(abs(x0), sqrt(x3))`
+- E8.trial.shuffled.tracer.2, replicate 2: tried 133, kept 6, gain -3.943: bound := `max(log(x1), x0)`; bound := `log(x1)`; bound := `(log(x1) / log(x3))`; bound := `max(cos(x0), (log(x1) / log(x3)))`; bound := `min(max(cos(x0), (log(x1) / log(x3))), (-1 * x3))`; bound := `(max(3, x3) + min(max(cos(x0), (log(x1) / log(min(x1, x2)))), (-1 * x3)))`
+- E8.trial.shuffled.tracer.3, replicate 3: tried 89, kept 9, gain -3.205: trace := `if(gt(x0, -2), cos(x0), sqrt(x0))`; trace := `inv(x0)`; bound := `if(gt(x3, x3), abs(x2), x3)`; bound := `min(x0, x1)`; bound := `if(gt(x2, x0), (1.5 + x3), x2)`; bound := `x3`; bound := `(relu(x0) + sq(x2))`; bound := `log(if(gt(x3, x2), x3, x1))`; bound := `sq(x0)`
+- E8.trial.shuffled.training.0, replicate 0: tried 83, kept 4, gain -2.751: update := `x0`; update := `sq(x0)`; update := `(x3 / sq(x0))`; update := `1.42`
+- E8.trial.shuffled.training.1, replicate 1: tried 74, kept 3, gain -0.436: update := `((-1 * x0) + sin(x3))`; pace := `inv(x0)`; pace := `(inv(x0) * x1)`
+- E8.trial.shuffled.training.2, replicate 2: tried 68, kept 5, gain -2.394: update := `(1.43 * x0)`; update := `x0`; update := `(exp(x1) * (-0.667 * x5))`; update := `cos(x0)`; update := `(1.22 * x7)`
+- E8.trial.shuffled.training.3, replicate 3: tried 73, kept 6, gain -3.008: update := `relu(x6)`; update := `(gate(gt(x2, x5), relu(x6)) - (x0 / x1))`; update := `max((x6 / x4), (gate(gt(x2, x5), relu(x6)) - (x0 / x1)))`; update := `min(max((x6 / x4), (gate(gt(x2, x5), relu(x6)) - (x0 / x1))), max(x0, x5))`; update := `(exp(x6) * min(max((x6 / x4), (gate(gt(x2, x5), relu(x6)) - (x0 / x1))), max(x0, x5)))`; update := `(1.22 * (exp(x6) * min(max((x6 / x4), (gate(gt(x2, x5), relu(x6)) - (x0 / x1))), max(x0, x5))))`
+- E8.trial.shuffled.training_res.0, replicate 0: tried 43, kept 7, gain -2.782: update := `((-0.859 * x0) + sin(x5))`; update := `(((-0.859 * x0) + sin(x5)) + max(x1, x7))`; update := `((inv(x2) + sin(x5)) + max(x1, x7))`; update := `(((inv(x2) + sin(x5)) + max(x1, x7)) * sin(x3))`; update := `min(-1.2, (((inv(x2) + sin(x5)) + max(x1, x7)) * sin(x3)))`; update := `(9 + min(-1.2, (((inv(x2) + sin(x5)) + max(x1, x7)) * sin(x3))))`; update := `min((-2 + x1), (9 + min(-1.2, (((inv(x2) + sin(x5)) + max(x1, x7)) * sin(x3)))))`
+- E8.trial.shuffled.training_res.1, replicate 1: tried 47, kept 2, gain +0.014: update := `x0`; update := `(-1 * x1)`
+- E8.trial.shuffled.training_res.2, replicate 2: tried 33, kept 1, gain -1.092: update := `-1`
+- E8.trial.shuffled.training_res.3, replicate 3: tried 56, kept 1, gain -0.733: pace := `-0.895`
+- E8.trial.taught.echo.0, replicate 0: tried 86, kept 1, gain -0.174: weigh := `sqrt(tanh(x1))`
+- E8.trial.taught.echo.1, replicate 1: tried 139, kept 1, gain +0.015: unit := `sqrt(sign(x0))`
+- E8.trial.taught.echo.2, replicate 2: tried 102, kept 3, gain -0.040: weigh := `2.73`; weigh := `(2.73 + abs(x0))`; weigh := `((2.73 + abs(x0)) / sqrt(x2))`
+- E8.trial.taught.echo.3, replicate 3: tried 103, kept 0, gain +0.000: nothing
 - E8.trial.taught.hybrid.0, replicate 0: tried 36, kept 1, gain +0.098: row := `(1 - log(x2))`
 - E8.trial.taught.hybrid.1, replicate 1: tried 39, kept 3, gain +0.282: trust := `((-3 * (x0 * x2)) - (x2 + x3))`; score := `((x2 + (x0 - (0.5 * log(x1)))) * min(-1.5, x3))`; trust := `((-1.87 * (x0 * x2)) - (x2 + x3))`
 - E8.trial.taught.hybrid.2, replicate 2: tried 38, kept 1, gain +0.183: row := `(1 - log(x2))`
@@ -211,6 +355,18 @@ Every line is one search. `kept` were adopted because practice improved; the gai
 - E8.trial.taught.programs.1, replicate 1: tried 32, kept 1, gain -0.065: score := `(-1 * x1)`
 - E8.trial.taught.programs.2, replicate 2: tried 32, kept 0, gain +0.000: nothing
 - E8.trial.taught.programs.3, replicate 3: tried 18, kept 1, gain -0.045: score := `(x2 + (x0 - sin((0.5 * log(x1)))))`
+- E8.trial.taught.training_res.0, replicate 0: tried 56, kept 1, gain +0.198: pace := `4.38`
+- E8.trial.taught.training_res.1, replicate 1: tried 41, kept 1, gain +0.218: update := `(-3.47 * x0)`
+- E8.trial.taught.training_res.2, replicate 2: tried 49, kept 3, gain +0.661: update := `(-4.72 * x0)`; update := `((-1 * x0) + (-4.72 * x0))`; update := `(((-1 * x0) + (-4.72 * x0)) - (-0.3 * x4))`
+- E8.trial.taught.training_res.3, replicate 3: tried 56, kept 1, gain +0.503: pace := `3.9`
+- E8.trial.uniform.echo.0, replicate 0: tried 71, kept 1, gain -0.170: weigh := `min(0.964, sqrt(x1))`
+- E8.trial.uniform.echo.1, replicate 1: tried 100, kept 3, gain +0.013: unit := `(-1 * x0)`; unit := `sign(x1)`; unit := `x1`
+- E8.trial.uniform.echo.2, replicate 2: tried 81, kept 1, gain -0.001: weigh := `1.41`
+- E8.trial.uniform.echo.3, replicate 3: tried 51, kept 0, gain +0.000: nothing
+- E8.trial.uniform.fast.0, replicate 0: tried 101, kept 1, gain +0.284: sense := `if(gt(x0, -1.5), (-1 * x1), relu(x0))`
+- E8.trial.uniform.fast.1, replicate 1: tried 87, kept 2, gain +0.161: sense := `x1`; sense := `min(x1, sqrt(x1))`
+- E8.trial.uniform.fast.2, replicate 2: tried 101, kept 2, gain +0.215: sense := `max(0, x1)`; sense := `x1`
+- E8.trial.uniform.fast.3, replicate 3: tried 73, kept 3, gain +0.286: sense := `x0`; sense := `(-1 * gate(gt(x0, -1.5), x1))`; sense := `(-1.5 * x1)`
 - E8.trial.uniform.hybrid.0, replicate 0: tried 37, kept 2, gain +0.113: row := `sqrt(x0)`; row := `inv(x0)`
 - E8.trial.uniform.hybrid.1, replicate 1: tried 36, kept 1, gain +0.114: row := `cos(x2)`
 - E8.trial.uniform.hybrid.2, replicate 2: tried 33, kept 2, gain +0.229: score := `tanh(sq(x4))`; row := `sqrt(inv(x2))`
@@ -219,13 +375,78 @@ Every line is one search. `kept` were adopted because practice improved; the gai
 - E8.trial.uniform.programs.1, replicate 1: tried 25, kept 2, gain -0.083: score := `if(gt(x2, x1), x1, sqrt(x2))`; score := `(-1 * (x0 - x5))`
 - E8.trial.uniform.programs.2, replicate 2: tried 20, kept 1, gain -0.048: row := `abs((-0.3 * x0))`
 - E8.trial.uniform.programs.3, replicate 3: tried 21, kept 2, gain +0.147: score := `x2`; odds := `(x1 - abs(x2))`
+- E8.trial.uniform.tracer.0, replicate 0: tried 70, kept 2, gain +0.052: trace := `x0`; trace := `(-1.5 * tanh(x0))`
+- E8.trial.uniform.tracer.1, replicate 1: tried 70, kept 1, gain +0.011: trace := `tanh(x0)`
+- E8.trial.uniform.tracer.2, replicate 2: tried 66, kept 4, gain -0.042: trace := `sin(x0)`; weigh := `20.1`; trace := `1`; weigh := `inv(abs(x2))`
+- E8.trial.uniform.tracer.3, replicate 3: tried 80, kept 1, gain +0.022: trace := `x0`
 - E8.trial.uniform.training.0, replicate 0: tried 53, kept 3, gain -0.733: pace := `(cos(x0) + x0)`; pace := `sq(x0)`; pace := `tanh(sq(x1))`
 - E8.trial.uniform.training.1, replicate 1: tried 86, kept 1, gain +0.007: pace := `(sqrt(x0) / x1)`
 - E8.trial.uniform.training.2, replicate 2: tried 95, kept 2, gain +0.169: pace := `(1 + x1)`; pace := `1.73`
 - E8.trial.uniform.training.3, replicate 3: tried 86, kept 2, gain +0.293: pace := `2`; pace := `(3 + abs(x1))`
+- E8.trial.uniform.training_res.0, replicate 0: tried 39, kept 0, gain +0.000: nothing
+- E8.trial.uniform.training_res.1, replicate 1: tried 44, kept 1, gain +0.244: pace := `9`
+- E8.trial.uniform.training_res.2, replicate 2: tried 48, kept 2, gain +0.350: pace := `exp(relu(x0))`; pace := `(3 + x0)`
+- E8.trial.uniform.training_res.3, replicate 3: tried 33, kept 2, gain +0.096: pace := `exp(min(2, x1))`; pace := `exp(x0)`
 - E9.trial.I0.echo.0, replicate 0: tried 44, kept 0, gain +0.000: nothing
 - E9.trial.I0.echo.0, replicate 1: tried 48, kept 0, gain +0.000: nothing
 - E9.trial.I0.echo.0, replicate 2: tried 48, kept 0, gain +0.000: nothing
+- E9.trial.I0.echo.3, replicate 3: tried 21, kept 0, gain +0.000: nothing
+- E9.trial.I0.echo.3, replicate 4: tried 41, kept 2, gain -0.021: weigh := `0.631`; weigh := `0.387`
+- E9.trial.I0.echo.3, replicate 5: tried 38, kept 1, gain -0.322: unit := `sign(x0)`
+- E9.trial.I0.training_res.0, replicate 0: tried 33, kept 3, gain +0.339: pace := `1.73`; pace := `4.1`; pace := `5.82`
+- E9.trial.I0.training_res.0, replicate 1: tried 32, kept 3, gain +0.306: pace := `exp(x1)`; pace := `2.72`; pace := `4.83`
+- E9.trial.I0.training_res.0, replicate 2: tried 28, kept 0, gain +0.000: nothing
+- E9.trial.I0.training_res.3, replicate 3: tried 25, kept 3, gain +0.507: pace := `(1 + exp(x1))`; pace := `(3.45 + exp(x1))`; pace := `(3.52 + exp(x1))`
+- E9.trial.I0.training_res.3, replicate 4: tried 16, kept 2, gain +0.406: update := `(-2.6 * x0)`; update := `(-4.05 * x0)`
+- E9.trial.I0.training_res.3, replicate 5: tried 34, kept 2, gain +0.173: pace := `2.37`; pace := `7.92`
+- E9.trial.fix3.s0.native.echo.0, replicate 0: tried 37, kept 0, gain +0.000: nothing
+- E9.trial.fix3.s0.native.echo.0, replicate 1: tried 48, kept 0, gain +0.000: nothing
+- E9.trial.fix3.s0.native.echo.0, replicate 2: tried 47, kept 0, gain +0.000: nothing
+- E9.trial.fix3.s0.native.echo.3, replicate 3: tried 45, kept 1, gain +0.002: unit := `(0.599 * x0)`
+- E9.trial.fix3.s0.native.echo.3, replicate 4: tried 29, kept 0, gain +0.000: nothing
+- E9.trial.fix3.s0.native.echo.3, replicate 5: tried 40, kept 0, gain +0.000: nothing
+- E9.trial.fix3.s0.native.training_res.0, replicate 0: tried 33, kept 3, gain +0.326: update := `(-2.72 * x0)`; update := `(-4.96 * x0)`; pace := `1.09`
+- E9.trial.fix3.s0.native.training_res.0, replicate 1: tried 35, kept 2, gain +0.304: pace := `1.83`; pace := `5.64`
+- E9.trial.fix3.s0.native.training_res.0, replicate 2: tried 33, kept 2, gain +0.240: update := `(-3.46 * x0)`; update := `(-2.72 * x0)`
+- E9.trial.fix3.s0.native.training_res.3, replicate 3: tried 27, kept 4, gain +0.496: pace := `4.11`; pace := `5.75`; update := `(-2.32 * x0)`; pace := `4.01`
+- E9.trial.fix3.s0.native.training_res.3, replicate 4: tried 25, kept 1, gain +0.264: pace := `2.57`
+- E9.trial.fix3.s0.native.training_res.3, replicate 5: tried 24, kept 3, gain +0.180: update := `(-1.1 * x0)`; update := `(-3.03 * x0)`; update := `(-8.95 * x0)`
+- E9.trial.fix3.s1.native.echo.0, replicate 0: tried 37, kept 0, gain +0.000: nothing
+- E9.trial.fix3.s1.native.echo.0, replicate 1: tried 48, kept 0, gain +0.000: nothing
+- E9.trial.fix3.s1.native.echo.0, replicate 2: tried 47, kept 0, gain +0.000: nothing
+- E9.trial.fix3.s1.native.echo.3, replicate 3: tried 45, kept 1, gain +0.002: unit := `(0.599 * x0)`
+- E9.trial.fix3.s1.native.echo.3, replicate 4: tried 29, kept 0, gain +0.000: nothing
+- E9.trial.fix3.s1.native.echo.3, replicate 5: tried 40, kept 0, gain +0.000: nothing
+- E9.trial.fix3.s1.native.training_res.0, replicate 0: tried 33, kept 3, gain +0.326: update := `(-2.72 * x0)`; update := `(-4.96 * x0)`; pace := `1.09`
+- E9.trial.fix3.s1.native.training_res.0, replicate 1: tried 35, kept 2, gain +0.304: pace := `1.83`; pace := `5.64`
+- E9.trial.fix3.s1.native.training_res.0, replicate 2: tried 33, kept 2, gain +0.240: update := `(-3.46 * x0)`; update := `(-2.72 * x0)`
+- E9.trial.fix3.s1.native.training_res.3, replicate 3: tried 27, kept 4, gain +0.496: pace := `4.11`; pace := `5.75`; update := `(-2.32 * x0)`; pace := `4.01`
+- E9.trial.fix3.s1.native.training_res.3, replicate 4: tried 25, kept 1, gain +0.264: pace := `2.57`
+- E9.trial.fix3.s1.native.training_res.3, replicate 5: tried 24, kept 3, gain +0.180: update := `(-1.1 * x0)`; update := `(-3.03 * x0)`; update := `(-8.95 * x0)`
+- E9.trial.rec3.s0.native.echo.0, replicate 0: tried 43, kept 1, gain -0.048: unit := `(1.23 * x0)`
+- E9.trial.rec3.s0.native.echo.0, replicate 1: tried 38, kept 0, gain +0.000: nothing
+- E9.trial.rec3.s0.native.echo.0, replicate 2: tried 31, kept 1, gain -0.015: unit := `(0.756 * x0)`
+- E9.trial.rec3.s0.native.echo.3, replicate 3: tried 32, kept 1, gain +0.004: unit := `(0.764 * x0)`
+- E9.trial.rec3.s0.native.echo.3, replicate 4: tried 49, kept 1, gain -0.009: weigh := `0.524`
+- E9.trial.rec3.s0.native.echo.3, replicate 5: tried 27, kept 0, gain +0.000: nothing
+- E9.trial.rec3.s0.native.training_res.0, replicate 0: tried 35, kept 2, gain +0.322: update := `(-2.72 * x0)`; update := `(-4.96 * x0)`
+- E9.trial.rec3.s0.native.training_res.0, replicate 1: tried 27, kept 5, gain +0.324: pace := `1.83`; update := `(-1.54 * x0)`; update := `(-1.87 * x0)`; pace := `2.21`; update := `(-2.73 * x0)`
+- E9.trial.rec3.s0.native.training_res.0, replicate 2: tried 33, kept 1, gain +0.213: pace := `2.53`
+- E9.trial.rec3.s0.native.training_res.3, replicate 3: tried 31, kept 3, gain +0.584: pace := `4.11`; update := `(-1.4 * x0)`; pace := `5.75`
+- E9.trial.rec3.s0.native.training_res.3, replicate 4: tried 21, kept 2, gain +0.346: pace := `2.57`; pace := `3.49`
+- E9.trial.rec3.s0.native.training_res.3, replicate 5: tried 23, kept 3, gain +0.261: pace := `2.04`; pace := `4.18`; pace := `5.5`
+- E9.trial.rec3.s1.native.echo.0, replicate 0: tried 43, kept 0, gain +0.000: nothing
+- E9.trial.rec3.s1.native.echo.0, replicate 1: tried 43, kept 0, gain +0.000: nothing
+- E9.trial.rec3.s1.native.echo.0, replicate 2: tried 43, kept 1, gain +0.006: weigh := `1.85`
+- E9.trial.rec3.s1.native.echo.3, replicate 3: tried 19, kept 0, gain +0.000: nothing
+- E9.trial.rec3.s1.native.echo.3, replicate 4: tried 49, kept 1, gain -0.002: weigh := `0.758`
+- E9.trial.rec3.s1.native.echo.3, replicate 5: tried 34, kept 1, gain -0.166: unit := `exp(min(x2, sign(x0)))`
+- E9.trial.rec3.s1.native.training_res.0, replicate 0: tried 36, kept 2, gain +0.321: pace := `2.72`; pace := `4.96`
+- E9.trial.rec3.s1.native.training_res.0, replicate 1: tried 35, kept 2, gain +0.258: pace := `1.83`; pace := `4.55`
+- E9.trial.rec3.s1.native.training_res.0, replicate 2: tried 20, kept 1, gain +0.182: pace := `2.14`
+- E9.trial.rec3.s1.native.training_res.3, replicate 3: tried 33, kept 2, gain +0.539: pace := `4.11`; pace := `5.75`
+- E9.trial.rec3.s1.native.training_res.3, replicate 4: tried 17, kept 2, gain +0.402: pace := `2.57`; pace := `3.89`
+- E9.trial.rec3.s1.native.training_res.3, replicate 5: tried 22, kept 5, gain +0.223: pace := `1.1`; pace := `3.03`; pace := `4.81`; pace := `6.16`; update := `(-1.17 * x0)`
 
 ## Training rules
 

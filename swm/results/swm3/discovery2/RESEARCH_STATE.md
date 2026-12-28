@@ -2,7 +2,7 @@
 
 Read `RESEARCH_DIRECTIVE.md` (the owner's words, binding) first, then this file. Update after every substantial iteration.
 
-_Last update: 2026-12-28 08:20 UTC, iteration 13. First confirmation complete (458 of 458, `CONCLUSIONS.md`). E14 (`SECOND.json`), E18 (`ENCOUNTERS.json`), E19 (`BRIDGE.json`) and E20 (`CROWD.json`) complete. Fourth confirmation (E21, laws kept part by part) running: frozen in 767e6a46, new alphabets de32c94a, drawn._
+_Last update: 2026-12-28 13:05 UTC, iteration 14. **Everything registered is finished:** 1,762 jobs of the first contract (458 confirmation, 1,304 development) and 1,271 later jobs (E11 to E21), all with valid records. Four confirmations: `CONCLUSIONS.md`, `SECOND.json` (E14), `ENCOUNTERS.json` (E18, with `BRIDGE.json` E19 and `CROWD.json` E20), `ARRANGEMENTS.json` (E21). `audit --full` exit 0. Nothing is running._
 
 ## Where things stand
 
@@ -15,10 +15,13 @@ _Last update: 2026-12-28 08:20 UTC, iteration 13. First confirmation complete (4
 | Memory of kinds (E18, 30 kinds, confirmed) | K1 to K7 supported, K8 (half of the experiments) undecided at 2.4 [1.7, 3.3]. 5.3 to 2.2 experiments after 16 earlier worlds of a kind, 2.1 from an unnamed heap |
 | Kinds never met (E20, confirmed) | more remembered unlike kinds do not make them cheaper: 69 against 10 -0.04 [-0.15, 0.07] |
 | Sequences (E19, confirmed) | less error than a Transformer or GRU at 1/67 of the CPU time with 8 demonstrations; the saving comes from exact calculation, which is known, practice adds accuracy |
-| **Kinds never met, made of familiar parts (E21, rehearsal)** | `parts` keeps laws channel by channel, `openness` learns from the own past how readily to believe in familiar parts. 6.6 to 2.7 experiments with 40 known arrangements; five channels instead of three 5.3 to 2.7. In the unlike kinds of E18 openness closes by itself |
-| Strongest learner before that | `grown.After` with `E4.kernel.s*`, experiments chosen by `ceiling.sequence("doubt")`, trust `steady.Trust` (`T_E13.cut.s*`) |
+| **Kinds never met, made of familiar parts (E21, 30 arrangements, three alphabets of laws, confirmed)** | P1 to P7 supported (P7 trivially: among unlike kinds the learner stops using parts), P8 (half of the experiments) undecided at 2.1 [1.6, 2.9]. 5.1 to 2.4 experiments with 40 known arrangements, 8.0 to 3.9 in larger worlds. `parts` keeps laws channel by channel, `openness` learns from the own past how readily to believe in them |
+| Boundary of that | parts smaller than one law per channel: 4.7 to 3.2 (prototype `blends.py`). A life in two environments leads to blind trust and harm in unlike worlds (-0.35 [-0.54, -0.19]); deciding world by world is no better than a fixed cautious mixture (prototype `repute.py`) |
+| Price of practice | charged in full, paid back after 17 to 70 worlds of a kind, after 640 to 2,900 worlds with shared parts (`REPORT.md`, section 6) |
+| Strongest learner | in environments of kinds or shared parts: `arrangements` with memory of `parts`; without a memory: `grown.After` with `E4.kernel.s*`, experiments chosen by `ceiling.sequence("doubt")`, trust `steady.Trust` (`T_E13.cut.s*`) |
 | Strongest remaining baseline | the practised network trained further on the same kind (`encounters.tune`, 25 CPU minutes per kind); median of beliefs; for real training tuned AdamW |
-| Open now | E21: `python -m swm2.discovery2.arrangements` (rules P1 to P8 frozen in `FREEZE_E21.json`, draw `DRAW_E21.json`, 103 jobs `E21.c*`, `E21.unlike.*`) |
+| Current bottleneck | the learner cannot choose the form of what it keeps (whole kinds, one law per channel, or something smaller); and the present worlds leave too little room (5 experiments without memory, 1.4 if told the kind) |
+| Next experiment | not registered yet: `REPORT.md`, section 8. **First step: measure an environment** that costs at least 50 experiments without experience and fewer than 5 when the parts are known; build no learner before that is shown |
 
 ## Resume
 
@@ -42,4 +45,6 @@ Also frozen: the modules in `FREEZE_E14.json`, `FREEZE_E18.json` and `FREEZE_E21
 
 ## Not finished
 
-E21 confirmation (103 jobs); development queue (497 jobs of the first contract, about 20 CPU hours at 08:13; largest: `E7.learner`, `E10.exam`, `E3.surprise_few`, `E9.exam`, `E8.trial`); in `REPORT.md` the E21 part of section 5, sections 1, 6 and 8, amendments to conclusions 8, 12, 16 to 18; final audit, archive, clean-checkout test.
+Nothing that was registered. Known gaps, all named in `REPORT.md`: 13 of 18 conclusions are inconclusive and need new confirmation worlds; no comparison with people; real training only with very small networks; recognising the environment from the evidence is not shown.
+
+Waiting for the owner's word: pushing this branch, a pull request, the next experiment.
