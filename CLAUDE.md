@@ -1,3 +1,13 @@
+<!-- AgentRS v3.1 owner priority -->
+# Current research instructions for GPU on claude/agentrs-rsi-v2
+
+For new AgentRS work the owner's v3.1 research priorities supersede older conflicting research priorities, including old precedence language below. Preserve existing permissions, constraints, preregistrations, freezes and evidence. Follow current user instructions.
+Use one paid, feedback-conditioned architecture-generating episode for training, deployment and recursive evaluation.
+Read v3/CONTRACT.md and coordination/V3_GPU.md on startup, resume and after compaction. If that sidecar is absent, begin the first paired experiment. Before new v3 campaigns and reports run from repo root
+`python3 -I -B v3/guard.py check gpu b5bc32016ba450da13cde7dbeae70da40f490240ac2e1b4bf5b1c45f70181be7`
+If the package is missing, recover the owner's verified copy. Keep existing registered work separate. Never infer progress from check success. Resume the last unresolved scientific decision. A failed experiment is valid evidence. A detached demo is insufficient.
+<!-- End AgentRS v3.1 owner priority -->
+
 # Standing instructions for research in this repository
 
 These apply to all work on the learning-research track (`swm/`, `crucible/` research code). They come from the project owner (2026-12-25) and survive context resets.
