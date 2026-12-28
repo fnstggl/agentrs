@@ -142,3 +142,50 @@ def test_rows_of_a_real_life_are_disjoint_and_groups_stay_apart(monkeypatch):
     ids = [x[:, at].astype(int) for x in rows if np.any(x[:, at])]                            # where the number itself is asked for (at most twice in six) it is missing
     assert len(ids) >= 4 and len(np.unique(np.concatenate(ids))) == 40 * len(ids)
     assert all(not set(group[i[:16]]) & set(group[i[16:]]) for i in ids)
+
+
+@pytest.fixture(scope="module")
+def origins(m):
+    from swm2.v3cpu import origins as OR
+    torch.manual_seed(2)
+    return OR.Origins(ME.Ledger(8, 2, 2), 2, 2).eval()
+
+
+def test_a_life_with_both_memories(m, origins, life):
+    from swm2.v3cpu import origins as OR
+    P, D, _ = life
+    quick = dict(steps=3)
+    run = lambda arm, p=P, **k: OR.live_through(m, origins, p, (8, 16), arm=arm, rest=quick, **k)
+    with torch.no_grad():
+        n = run("none")[0]
+        for arm in OR.ARMS[1:]:
+            L, s, G = run(arm, truth=FA.true_directions(D, E.D))
+            if arm != "told":
+                assert all(torch.equal(x, y) for x, y in zip(L[0], n[0]))                    # nothing remembered, nothing changed
+            assert not torch.equal(L[2][1], n[2][1]) and all(torch.isfinite(x).all() for y in L for x in y)
+            assert all(torch.allclose(sum(x.values()), torch.ones(3), atol=1e-4) for y in s for x in y)
+        a = run("fixed")
+        assert len(a[2]) == 1 and torch.equal(a[0][1][0], run("memory")[0][1][0])            # after one problem still the same
+        Q = P[:2] + [dict(P[2], X=torch.zeros_like(P[2]["X"]), y=torch.zeros_like(P[2]["y"]))]
+        assert all(torch.equal(x, y) for t in range(2) for x, y in zip(run("memory")[0][t], run("memory", Q)[0][t]))
+
+
+def test_the_track_record_silences_what_forecasts_badly(m, origins, life, monkeypatch):
+    """A memory that is made to forecast badly in every problem loses its share from problem to problem, also before the first label of the next one"""
+    from swm2.v3cpu import origins as OR
+    P, _, _ = LI.life(("test", 9), 4, 6)
+    bad = {q: torch.full_like(v, 3.0) if q in "asl" else v for q, v in m.start(4).items()}
+    monkeypatch.setattr(origins.ledger, "write", lambda *a: (bad, a[-1]))
+    with torch.no_grad():
+        s = {arm: [float(x[0]["inputs"].mean()) for x in OR.live_through(m, origins, P, (8, 16), arm=arm, rest=dict(steps=1))[1][1:]] for arm in ("memory", "untracked")}
+    assert s["memory"][-1] < 0.6 * s["untracked"][-1]
+
+
+def test_a_rest_uses_earlier_rows_only_and_starts_again(m, life):
+    P, D, _ = life
+    a, b = FA.Shared(3, E.D, steps=4), FA.Shared(3, E.D, steps=4)
+    with torch.no_grad():
+        x = [a.rest(m, p) for p in P[:2]]
+        y = [b.rest(m, p) for p in P]
+    assert all(torch.equal(p, q) for p, q in zip(x, y)) and a.n == 4 and a.work == 4 * 1 + 4 * 2
+    assert torch.allclose(y[-1], y[-1].transpose(1, 2), atol=1e-6) and torch.linalg.eigvalsh(y[-1].double()).min() > -1e-6

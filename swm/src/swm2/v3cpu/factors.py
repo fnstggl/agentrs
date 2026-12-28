@@ -92,10 +92,12 @@ class Factors(nn.Module):
 
 
 class Shared:
-    """One linear map of the raw inputs that lives as long as the learner does, revised at rest: after every problem some steps on the summed leave-one-out scores of the newest problem and a sample of earlier
-    ones, each explained from the untouched first expectations. What it became is the memory: a metric of the raw inputs, whose directions are the new coordinates."""
+    """One linear map of the raw inputs for all problems of an origin, found at rest: after every problem some steps on the summed leave-one-out scores of the newest problem and a sample of earlier ones, each
+    explained from the untouched first expectations. ``again``: the map starts from the given axes at every rest (what is kept is the raw rows); otherwise it is carried on, with or without its moments.
+    A map that is carried on also carries the noise of its first problems: 0.57 of the true directions after 12 problems against 0.66 for a new start with the same work."""
 
-    def __init__(self, B, D, steps=6, lr=0.03, chunk=6, seed=0, keep_moments=True):
+    def __init__(self, B, D, steps=24, lr=0.03, chunk=6, seed=0, again=True, keep_moments=True):
+        self.again = again
         self.W, self.size, self.n, self.past = torch.eye(D)[None].repeat(B, 1, 1), None, 0, []
         self.m1, self.m2 = torch.zeros(B, D, D), torch.zeros(B, D, D)
         self.steps, self.lr, self.chunk, self.keep, self.r = steps, lr, chunk, keep_moments, np.random.default_rng((8, seed))
@@ -104,10 +106,12 @@ class Shared:
     def rest(self, m, ep):
         self.past.append(ep)
         T, size = len(self.past), (sum(p["sd"] for p in self.past) / len(self.past)).clamp(min=1e-6)
-        if self.size is not None:
+        if self.again:
+            self.W = torch.eye(size.shape[1])[None].repeat(len(size), 1, 1)
+        elif self.size is not None:
             self.W = self.W * (size / self.size)[:, :, None]                                 # the same map of the raw inputs
         self.size, self.live = size, torch.stack([p["sd"] > 0 for p in self.past]).any(0).float()
-        if not self.keep:
+        if self.again or not self.keep:
             self.m1, self.m2, self.n = torch.zeros_like(self.m1), torch.zeros_like(self.m2), 0
         f = {q: v.detach() for q, v in m.start(len(self.W)).items()}
         for _ in range(self.steps):
