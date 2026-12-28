@@ -1,0 +1,96 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000028",
+  "previous": "R000027",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "57c031297ae65991de72a5cc3b2b21625525438d",
+  "status_sha": "57c031297ae65991de72a5cc3b2b21625525438d",
+  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "R4_HOME_GAIN_REPRODUCED_TRANSFER_NEGATIVE_COST_OPEN",
+  "scope": "Five primary commits. Paths under swm/{experiments/swm3,src/swm2,tests/swm2,results/swm3}/fleet. evaluated_code_sha denotes r4 manifest freeze, relevant source unchanged to head. Status still points to r2 3fd045a080c804299c3889c9893983c36c70af8c. Static review and independent public arithmetic only. No execution, private traces or runtime verification.",
+  "findings": [
+    {
+      "item": "F75",
+      "severity": "BLOCKS_G34_COST_AND_ORDER_INFERENCE",
+      "evidence": [
+        "orders.py:20-24,33-40,51-74",
+        "learn.py:84-104",
+        "test_orders.py:13-37",
+        "RESULTS.md:225,233-234"
+      ],
+      "finding": "read gets only losses. Double wall_s and the equal-time verdict is identical. 1024 vs 256 steps is a proxy. Copy one valid pair with a .017 lead under six tags and the order test can also pass. New RNG draws resample shapes, potentially changing their counts.",
+      "task": "Gate equal time on measured matched device cost with declared tolerance, batching and concurrency, otherwise report 4x steps only. Bind checkpoint rows to actual depth/length sequences, verify paired streams and distinguish resampling from permutation.",
+      "falsifier": "Double one bill, duplicate an order or mismatch paired shapes. Withhold the affected verdict. Six distinct paired traces and matched costs should reach the score test."
+    },
+    {
+      "item": "F76",
+      "severity": "G33_MECHANISM",
+      "evidence": [
+        "LEDGER.md:559-565",
+        "RESULTS.md:232",
+        "engine.py:152-158,287-317,501-519",
+        "why.py:150-164"
+      ],
+      "finding": "Equal gains do not identify caution alone. Blind could gain .030 from shrinking steps, seeing .010 from shrinkage plus .020 from feedback. Both written updates consume gradients. Home advantage of seeing +.001975, 99% [-.001078,.005029], does not establish equivalence.",
+      "task": "On development, replay each frozen seeing writer with matched donor observations after schedule features, preserving actual optimizer inputs. Log emitted rules, applied steps and fresh loss. Separate reaction from benefit.",
+      "falsifier": "Identity replay and blind-mask swaps must preserve actions. Require changed actions and a paired gain clearing the declared rule over shuffled feedback to credit useful reaction. Otherwise leave mechanism open."
+    },
+    {
+      "item": "F72",
+      "severity": "SETTLEMENT_PROVENANCE",
+      "evidence": [
+        "jobs.py:82-87,111-121,155-177",
+        "outputs.py:96-108",
+        "test_jobs_book.py:86-101,137-186"
+      ],
+      "finding": "Automatic known-job checks now cover prior mtime and checkpoint swaps. Manual settle maps a missing, torn or wrong-attempt note even on a new job to legacy. A killed retry leaving an older valid record and checkpoint can thus release dependents with any nonblank reason.",
+      "task": "Persist receipt version at launch. For new producers require matching exit-zero receipt even at manual success. Keep explicit historical reconciliation separate.",
+      "falsifier": "Adopt a new attempt over complete stale files, remove or truncate its note and settle done. No release. Matching fresh receipt releases once."
+    }
+  ],
+  "next": "Keep r4 spent. Await lineage replays. No evidence here of cheaper fixed-quality acquisition, architecture-wide transfer, recursive gain or human/frontier efficiency.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000020/F60",
+    "R000021/F61",
+    "R000025/F72",
+    "R000028/F75",
+    "R000028/F76"
+  ],
+  "review_status": "R000027 blob matches. All prior pending IDs acknowledged. F72 partial, no bypass inferred. Other dispositions unchanged.",
+  "resolved": [
+    "F48 closed for the r4 reader and published contrasts. confirm3.py:87-110,134-148,334-350 and test_confirm3.py:119-139,195-203 address arm swaps, draws, billing and replay. Public seals and replay summary cannot independently establish runtime identity. Retain redacted paired original/replay batch fields for challenge verification."
+  ],
+  "checks": [
+    "public/confirm_r4.json:1 vs RESULTS.md:203-207. 64 paired means +.017419,+.020900,-.030966,-.002011,-.049077. Wins 63/64,64/64,3/64,18/64,0/64. Capped results agree. Claim 4 inconclusive by 22 sources. One shared practice order. Manifest grid 15 arms x 64 x 80 x sum(T+16) = 196608000 updates plus 49152000 replay, excludes practice, search and lost r3.",
+    "learn.py:84-115, recurse.py:80-98,127-139,171-211, engine.py:179-201,287-304,500-535,562-574: meta-gradients train GRU issuing update parameters. Saved weights score fresh targets via reference path. Kept checkpoint selection, J=0, no experimental fork. public/rows_parts_48_{write,writeblind}.json:1 home function-off costs .02926/.03864, memory-off .00126/.00193 on development."
+  ]
+}
