@@ -74,3 +74,53 @@ def test_blind_sees_no_outcome_and_shuffled_scores_are_the_same_scores():
     y = got["X"]
     assert not torch.allclose(x[:, :, 7], y[:, :, 7]) and torch.allclose(x[:, :, 0, :5], y[:, :, 0, :5], atol=1e-4) and torch.equal(x[:, :, 2:5], y[:, :, 2:5])
     N.held = held
+
+
+def test_unpaid_children_say_nothing_in_the_paid_loop(monkeypatch):
+    """R000039/F86: give every child that was offered and not paid the best result there is; what the researcher sees, pays and deploys stays the same. A loop that reads a recorded pool whole fails here."""
+    import hashlib
+
+    from swm2.v3gpu import episode as EP
+    key, w, env, _ = T.problems("skipped", 3, W.TRAIN, most=256)
+    plan, first = LAB.Plan(updates=10, batch=32, final=10, top=2, purse=1e9), G.randomly(KE.sub(key, 16), name="first")
+    changed, bought = {}, []
+
+    def outcome(b, text):
+        return changed.get((b, text), -0.5 - int(hashlib.sha256(f"{b} {text}".encode()).hexdigest()[:6], 16) / 2 ** 24)
+
+    def attempt(notes, g, parent, cut, t, J=None, pays=None):
+        m, dev = len(g) // notes.B, notes.X.device
+        named = [(i // m, g.text(i)) for i in range(len(g))]
+        bought.extend(named)
+        h = torch.tensor([outcome(*x) for x in named], device=dev)
+        notes.add(g, parent, cut, h, h * 0, torch.full((len(g),), 1e6, device=dev), t)
+        return h.view(notes.B, m)
+
+    def go(leaky=False):
+        seen, offered = [], []
+        bought.clear()
+
+        def decide(notes, g, p, c):
+            m = p.shape[1]
+            named = [(i // m, g.text(i)) for i in range(len(g))]
+            offered.extend(named)
+            D = MI.Decide([], None, 1, torch.zeros(3, dtype=torch.long, device="cuda"))
+
+            def scores(X):
+                seen.append(X.clone())
+                peek = torch.tensor([outcome(*x) for x in named], device="cuda").view(3, m) if leaky else 0.0
+                return X[:, :, 7, :3].sum(-1) + X[:, :, 3].sum(-1) + peek, torch.ones(3, device="cuda")
+            D.scores = scores
+            return D(notes, g, p, c)
+        art, trace, N = EP.research_episode(None, env, plan, key, policy=LAB.guided(decide, times=4), memory=first, kids=6, rounds=3)
+        return art.texts, seen, N.held.clone(), set(offered) - set(bought)
+    monkeypatch.setattr(LAB, "attempt", attempt)
+    a, X, h, unpaid = go()
+    assert len(unpaid) > 100
+    changed.update({x: 0.0 for x in unpaid})
+    b, Y, k, _ = go()
+    assert a == b and torch.equal(h, k) and len(X) == 3 and all(torch.equal(u, v) for u, v in zip(X, Y))
+    changed.clear()
+    a, X, h, unpaid = go(leaky=True)                                                         # the test itself has teeth: a decider that peeks is caught
+    changed.update({x: 0.0 for x in unpaid})
+    assert go(leaky=True)[0] != a or not torch.equal(go(leaky=True)[2], h)
