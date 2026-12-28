@@ -48,7 +48,7 @@ Development results on synthetic problems with 2048 labelled rows. Lower is bett
 - With the right graphs handed over (privileged, `lim0`): right over wrong +.001 [-.014, .015]; longer training for the ordinary loop -.000 [-.013, .012]. Without *order*, whose labels were partly random (section 1): -.003 [-.009, .002] on the other 48 problems.
 - **Consequence:** no new investigator work at 2048 rows. The work moved to 8 to 128 rows, where a learned reader and the graphs solved exactly differ by a lot.
 
-- **At few rows too** (privileged, `few0`, 192 new targets, exact solver): the true graphs beside the library of 154 add .000 at 32 and 128 rows, four times as many chance graphs +.002 and +.005. What is missing there is knowledge about the numbers inside a mechanism, not about its wiring.
+- **At few rows too** (privileged, `few0`, 192 new targets, exact solver): the true graphs beside the library of 154 add .000 at 32 and 128 rows, four times as many chance graphs +.002 and +.005. With random numbers inside, the true wiring is no better set of features than the library has. The best graph of the library for each problem, chosen with 128 private answers and solved again, would save .0145 [.005, .025] at 32 rows: little, and only an upper bound.
 
 ## 4. Open
 

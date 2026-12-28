@@ -8,7 +8,7 @@ from . import graph as G, keyed as KE, worlds as W
 
 class Programs(W.World):
     def __init__(self, key, noise=(0.0, 0.05, 0.1), tries=3):
-        """``tries``: programs drawn a problem; the first whose answer is neither constant nor nearly a two-valued rarity counts"""
+        """``tries``: programs drawn a problem; the first whose answer is neither constant nor nearly a two-valued rarity counts; if there is none the first (about 5% of the problems then have one class and teach nothing)"""
         B = len(key)
         k = KE.sub(KE.mix(key + KE.phase("programs")), tries)
         g = G.randomly(k, name="mechanism")
