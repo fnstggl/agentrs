@@ -2,7 +2,7 @@
 problem as further inputs.
 
   propose    programs of one or two operations over the inputs that the record holds for relevant and over programs accepted before; which operations are tried first is learned from origins lived through earlier
-  validate   gain in summed leave-one-out log score over all earlier problems when the quantity joins the inputs, less the price log(number of programs tried)
+  validate   gain in summed leave-one-out log score over all earlier problems when the quantity joins the inputs, less the price of the program (Taste)
   retain     accepted programs with their evidence, rejected ones with theirs (they are not tried again until there is new evidence)
   apply      in the next problem the quantities stand beside the inputs; this population competes with the others and has a track record of its own
   revise     every rest judges the accepted programs anew against all problems; what no longer pays is dropped
@@ -78,12 +78,41 @@ def standard(z, first=8):
     return np.clip((z - a.mean(-1, keepdims=True)) / np.where(s > 1e-6, s, np.maximum(z.std(-1, keepdims=True), 1e-6)), -6, 6)
 
 
+class Taste:
+    """How probable a program is before any evidence from its origin: number of operations, which operations, which inputs (all alike). ``learn`` counts what was kept in an origin that has been lived through,
+    so that later origins need less evidence for programs of the kind that proved right before. Its logarithm is the price of a program."""
+
+    def __init__(self):
+        self.sizes, self.ops = {0: 1.0, 1: 1.0, 2: 1.0}, {o: 0.5 for o in (*UNARY, *BINARY)}
+
+    def learn(self, kept):
+        for p in kept:
+            self.sizes[size(p)] += 1
+            self._count(p)
+
+    def _count(self, p):
+        if not isinstance(p, int):
+            self.ops[p[0]] += 1
+            for q in p[1:]:
+                self._count(q)
+
+    def price(self, p, d):
+        """-log probability of ``p`` for an origin with ``d`` inputs"""
+        return -math.log(self.sizes[size(p)] / sum(self.sizes.values())) + self._price(p, d)
+
+    def _price(self, p, d):
+        if isinstance(p, int):
+            return math.log(d)
+        same = math.log(2) if p[0] in BOTH else 0.0                                           # both orders are the same program
+        return -math.log(self.ops[p[0]] / sum(self.ops.values())) + sum(self._price(q, d) for q in p[1:]) - same
+
+
 class Library:
     """The programs of ONE origin: evidence of every program ever tried, over all its problems. The inputs are read in a frame of the origin, mean and scale of all rows of its problems so far, which is set anew
     (and the evidence with it) whenever the number of problems has doubled: a product of two inputs means nothing without a zero."""
 
-    def __init__(self, m, beam=10, most=4, wide=12):
-        self.m, self.beam, self.most, self.wide = m, beam, most, wide
+    def __init__(self, m, beam=10, most=4, wide=12, taste=None):
+        self.m, self.beam, self.most, self.wide, self.taste = m, beam, most, wide, taste or Taste()
         self.raw, self.past, self.record, self.kept, self.log, self.frame = [], [], {}, [], [], None
 
     def view(self, X):
@@ -109,7 +138,7 @@ class Library:
                 self.record[p].append(float(g))
 
     def _best(self, programs, n):
-        return sorted(programs, key=lambda p: (-sum(self.record[p]) + size(p), repr(p)))[:n]          # a longer program has to earn one nat an operation
+        return sorted(programs, key=lambda p: (-sum(self.record[p]) + self.taste.price(p, self.d), repr(p)))[:n]
 
     def _together(self, sets):
         """Summed leave-one-out score of the sequential learner's first expectations when it sees just the quantities of a set, for every set, over all problems [sets]"""
@@ -139,6 +168,7 @@ class Library:
         else:
             self.past.append((self.view(self.raw[-1][0]), *self.raw[-1][1:]))
         inputs = [int(i) for i in np.flatnonzero(live)]
+        self.d = len(inputs)
         self._weigh(inputs)
         inputs = sorted(self._best(inputs, self.wide))
         first = [tidy(p) for p in one_step(inputs)]
@@ -148,13 +178,14 @@ class Library:
         second = [p for p in second if size(p) == 2]
         self._weigh(second)
         tried = inputs + first + second
-        pool, price = list(dict.fromkeys(self._best(tried, 2 * self.beam) + self._best(inputs, 4))), math.log(len(tried))
+        pool = list(dict.fromkeys(self._best(tried, 2 * self.beam) + self._best(inputs, 4)))
         have, best = [], self._together([()])[0]
         while len(have) < self.most:
             c = [p for p in pool if p not in have]
             s = self._together([(*have, p) for p in c])
-            i = int(np.argmax(s - np.array([size(p) for p in c])))
-            if s[i] - best < price:
+            s, price = np.array(s), np.array([self.taste.price(p, self.d) for p in c])
+            i = int(np.argmax(s - price))
+            if s[i] - best < price[i]:
                 break
             have, best = have + [c[i]], s[i]
         self.kept, self.gain = have, (best - self._together([()])[0]) / T / len(self.past[0][1])      # gain in nats a row

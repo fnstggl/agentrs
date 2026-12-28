@@ -190,7 +190,7 @@ def lives(plan, rows, receipt):
         fam, seeds, B, T = [u["source"] for u in units], plan["seeds"], len(units), plan["problems"]
         L = {}
         for r in R:
-            if "seed" in r:
+            if "loss" in r and "seed" in r:
                 L.setdefault(r["arm"], np.full((len(seeds), B, T, len(plan["cuts"])), np.nan))[seeds.index(r["seed"]), r["life"]] = r["loss"]
         arms = [a for a in plan["arms"] if a != "told" or kind not in ("same", "other")]
         for a in arms:
@@ -201,7 +201,7 @@ def lives(plan, rows, receipt):
             if "seed" not in r:
                 at = r["at"]
                 C.setdefault(r["arm"], np.full((B, len(at)), np.nan))[r["life"]] = r["loss"]
-        if len(C) != 4 or any(np.isnan(v).any() for v in C.values()):
+        if len(C) != 5 or any(np.isnan(v).any() for v in C.values()):
             raise Refused(f"holes in the conventional learners of {kind}")
         spans = SPANS.get(kind, SPANS["straight"])
         I = lambda d: interval(d, fam)
@@ -211,7 +211,7 @@ def lives(plan, rows, receipt):
         o["gain over none"] = {f"{a}, {s}, {n} rows": I((L["none"] - L[a])[:, :, slice(*q), cut[n]].mean(2)) for a in arms if a != "none" for s, q in spans.items() for n in cut}
         last = spans["6 to 11"] if "6 to 11" in spans else spans["A again"]
         d = lambda a, b, n=32, q=last: I((L[b] - L[a])[:, :, slice(*q), cut[n]].mean(2))
-        o["contrasts, last problems"] = {f"{a} over {b}, {n} rows": d(a, b, n) for a, b in (("memory", "shuffled"), ("memory", "misleading"), ("memory", "fixed"), ("memory", "untracked"), ("memory", "inputs"), ("memory", "directions"), ("directions", "sir"),
+        o["contrasts, last problems"] = {f"{a} over {b}, {n} rows": d(a, b, n) for a, b in (("memory", "shuffled"), ("memory", "misleading"), ("memory", "fixed"), ("memory", "untracked"), ("memory", "inputs"), ("memory", "directions"), ("memory", "programs"), ("memory", "unwritten"), ("programs", "inputs"), ("programs", "shuffled"), ("directions", "sir"),
                                                                                                     ("directions", "inputs"), ("told", "memory")) if a in arms for n in cut}
         g = (L["none"] - L["memory"])[..., cut[32]]
         o["growth of the gain from the first to the last problems, 32 rows"] = I(g[:, :, slice(*last)].mean(2) - g[:, :, 1])
@@ -219,11 +219,24 @@ def lives(plan, rows, receipt):
         m = L["memory"][:, :, [at[i] for i in late], cut[32]].mean(2)
         o["against conventional learners at 32 rows, last problems"] = {f"memory over {a}": I(v[None, :, late].mean(2) - m) for a, v in C.items()}
         o["against conventional learners at 32 rows, last problems"]["what they gain by memory of their own"] = {a: interval((C["conventional alone"] - v)[None][:, :, late].mean(2), fam) for a, v in C.items() if not a.endswith("alone")}
-        S = {k: np.mean([r["share"][k] for r in R if r["arm"] == "memory" and "share" in r], 0) for k in ("inputs", "directions")}
+        Q = [r for r in R if r["arm"] == "conventional on the kept quantities"]
+        if Q:
+            v = np.full((len(seeds), B, len(at) - 1), np.nan)
+            for r in Q:
+                v[seeds.index(r["seed"]), r["life"]] = r["late"]
+            if np.isnan(v).any():
+                raise Refused(f"holes in {kind}, conventional on the kept quantities")
+            q = v[:, :, [i - 1 for i in late]].mean(2)
+            p = L["programs"][:, :, [at[i] for i in late], cut[32]].mean(2)
+            o["against conventional learners at 32 rows, last problems"] |= {"programs over conventional on the same quantities": I(q - p), "conventional on the kept quantities over conventional alone": I(C["conventional alone"][None][:, :, late].mean(2) - q)}
+        S = {k: np.mean([r["share"][k] for r in R if r["arm"] == "memory" and "share" in r], 0) for k in ("inputs", "directions", "programs") if any(k in r.get("share", ()) for r in R)}
         o["share of the memories after 8 and after 32 rows, by problem"] = {k: np.round(v, 2).tolist() for k, v in S.items()}
         F = [r["found"] for r in R if "found" in r]
         if F:
             o["true directions found after every problem"] = np.round(np.mean(F, 0), 3).tolist()
+        X = [r["exact"] for r in R if "exact" in r]
+        if X:
+            o["hidden programs written exactly, after every problem"] = np.round(np.mean(X, 0), 3).tolist()
         o["seconds a problem"] = {a: round(float(np.mean([r["seconds"] for r in R if r["arm"] == a and "seconds" in r])), 3) for a in arms}
         o["by kind of function, memory over none, 32 rows, last problems"] = {f: round(float(g[:, [i for i, u in enumerate(units) if u["kind of function"] == f]][:, :, slice(*last)].mean()), 4) for f in sorted({u["kind of function"] for u in units}) if f}
     return out

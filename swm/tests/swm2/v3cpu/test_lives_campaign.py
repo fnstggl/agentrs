@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "ex
 import campaigns as C                                                                        # noqa: E402
 import read as RD                                                                            # noqa: E402
 
+from swm2.v3cpu import programs as PG                                                         # noqa: E402
 from swm2.v3cpu import rivals as RI                                                          # noqa: E402
 
 
@@ -20,7 +21,7 @@ def made(gain):
         rows[f"turned.{s}"] = [dict(life=b, seed=s, arm=a, loss=(base[b] - (gain.get(a, 0) * (np.arange(T) > 0))[:, None] + r.normal(0, .002, (T, 3))).tolist(), share=dict(inputs=np.zeros((T, 2)).tolist(), directions=np.zeros((T, 2)).tolist()), seconds=1.0)
                               for a in plan["arms"] for b in range(B)]
     at = list(C.Lives.AT)
-    rows["turned.conventional"] = [dict(life=b, arm=f"conventional {a}", at=at, loss=base[b][at, 2].tolist()) for b in range(B) for a in ("alone", "inputs", "directions", "all")]
+    rows["turned.conventional"] = [dict(life=b, arm=f"conventional {a}", at=at, loss=base[b][at, 2].tolist()) for b in range(B) for a in ("alone", "inputs", "directions", "programs", "all")]
     return plan, rows
 
 
@@ -47,6 +48,13 @@ def test_conventional_memory_finds_the_inputs():
     P, D, _ = LI.life(("test", 5), 1, 9)
     out = RI.life(P, 0, "mech", (0, 8))
     assert out["alone"][0] == out["inputs"][0] == out["directions"][0] and all(np.isfinite(v) for a in out.values() for v in a.values()) and out["inputs"][8] != out["alone"][8]
+    r = np.random.default_rng(4)
+    e = RI.Engineer(beam=4)
+    for _ in range(3):
+        X = r.normal(size=(32, 5)) * [1, 100, 1, 1, .01] + [0, 5e3, 0, 0, 1]
+        s = X[:, 0] * (X[:, 1] - 5e3)
+        e.see(X, (s > 0).astype(int), np.ones(5, bool))
+    assert any(PG.uses(p) == {0, 1} for p in e.choose())                                      # the rival can make quantities as well
     w = np.array([.4, .05, .3, .05, .2])
     assert set(RI.top(w, np.ones(5, bool))) == {0, 2, 4}
 
