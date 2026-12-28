@@ -18,6 +18,7 @@ import torch
 from . import graph as G
 from . import keyed as KE
 from . import learn as LE
+from . import solve as SO
 from . import workspace as WS
 
 A = {n: i for i, n in enumerate(WS.ACTIONS)}
@@ -31,13 +32,16 @@ class Budget:
     rounds: int = 8                                                                          # most decisions
     trial: int = 24                                                                          # updates of a trial
     final: int = 96                                                                          # most updates of the deployed learner
+    how: str = "descent"                                                                     # how a child learns: "descent" (rules, updates) or "solve" (solve.py: written means and spreads of its weights, exact solve)
+    starts: int = 4                                                                          # independent starts of a solved child
 
 
 class Intervention:
     """What an experimenter does to an episode from outside. The default does nothing. ``feedback``: "own", "none" (a trial says nothing), "swapped" (what the trials of another problem said).
     ``taught``: the draws of the writer carry no gradient, because it is taught with other graphs."""
 
-    def __init__(self, feedback="own", tamper=None, graphs=None, rules=None, depth=None, stop_at=None, taught=False):
+    def __init__(self, feedback="own", tamper=None, graphs=None, rules=None, depth=None, stop_at=None, taught=False, made=None):
+        self.made = made                                                                     # written means of the weights: None as written, "none" zero, or a function
         self.feedback, self.tamper, self.graphs, self.rules, self.depth, self.stop_at, self.taught = feedback, tamper, graphs, rules, depth, stop_at, taught
 
 
@@ -121,7 +125,7 @@ def begin(agent, env, budget, key):
     n = torch.full((B,), env.first, device=dev)
     X, y, on = env.rows(n)
     s = State(key=key, K=K, round=0, n=n, work=torch.zeros(B, device=dev), cap=torch.as_tensor(budget.work, dtype=torch.float, device=dev).expand(B).clone(), Z=agent.slots[None].expand(B, -1, -1), alive=torch.ones(B, dtype=torch.bool, device=dev),
-              pickd=torch.zeros(B, dtype=torch.long, device=dev), graphs=None, rule=None, flops=torch.zeros(B, K, device=dev), tried=torch.zeros(B, K, WS.TRIED, device=dev), E=None)
+              pickd=torch.zeros(B, dtype=torch.long, device=dev), graphs=None, rule=None, flops=torch.zeros(B, K, device=dev), tried=torch.zeros(B, K, WS.TRIED, device=dev), E=None, made=None, how=budget.how, starts=budget.starts)
     with _amp(s):
         s.E = agent.label(X, y, torch.full(y.shape, torch.nan, device=dev))
     return s
@@ -151,9 +155,12 @@ def price(agent, env, budget, s, o):
     p = torch.zeros(len(n), len(A), device=n.device)
     p[:, A["think"]] = th
     p[:, A["observe"]] = agent.flops(more) / M
-    p[:, A["probe"]] = 3 * fl * n * budget.trial / M + th
+    solved = budget.how == "solve"
+    p[:, A["probe"]] = (SO.cost(s.flops, s.n[:, None], budget.starts).sum(1) / M if solved else 3 * fl * n * budget.trial / M) + th
     p[:, A["revise"]] = agent.writer.flops() / M + th
     p[:, A["retrieve"]] = th
+    if solved:                                                                               # all hypotheses are deployed together
+        return p, SO.cost(s.flops, more[:, None], budget.starts).sum(1) / M
     k = o.belief.argmax(1)
     return p, 3 * s.flops.gather(1, k[:, None])[:, 0] * more * 16 / M
 
@@ -170,6 +177,11 @@ def write(agent, env, s, o, name, iv, where=None):
     g = a["graphs"] if iv.graphs is None else iv.graphs(w, s, a["graphs"])
     r = {k: v.detach() for k, v in rule.items()} if iv.rules is None else iv.rules(w, s, {k: v.detach() for k, v in rule.items()})
     plan = G.Plan(g, torch.arange(len(w), device=dev).repeat_interleave(K), len(w), check=False)
+    if iv.made is not None:
+        made = {k: v.detach() * 0 for k, v in made.items()} if iv.made == "none" else iv.made(w, s, {k: v.detach() for k, v in made.items()})
+    if s.how == "solve":
+        d = {k: v.detach() for k, v in made.items()}
+        s.made = d if s.graphs is None else {k: v.index_copy(0, kk, d[k]) for k, v in s.made.items()}
     if s.graphs is None:
         s.graphs, s.rule = g, r
     else:
@@ -199,6 +211,8 @@ def trial(agent, env, budget, s, w, iv, r):
     back = (KE.uniform(s.key[w], ("held back", r), X.shape[1]).masked_fill(~on, 2.0).argsort(1).argsort(1) < (s.n[w] // 3).clamp(min=2)[:, None]) & on
     prob = torch.arange(len(w), device=dev).repeat_interleave(K)
     rule = {k: v[kk] for k, v in s.rule.items()}
+    if s.how == "solve":
+        return solved_trial(s, sub, kk, prob, rule, X, y, on, r)
     c = LE.start(s.graphs.pick(kk), prob, len(w), sub.classes, KE.sub(s.key[w], K), rule, f"trial {r}", check=False)
     cv = c.learn(X, y, (on & ~back).float(), rule, budget.trial)
     lp = c.logp(X)
@@ -214,6 +228,22 @@ def trial(agent, env, budget, s, w, iv, r):
                          torch.log(c.plan.size) / 8, torch.log(c.plan.flops) / 10, torch.ones_like(held)], 1)
     n = X.shape[1]
     return feed.view(len(w), K, n, -1), tried.view(len(w), K, -1), c.work.view(-1, K).sum(1) / M, on
+
+
+def solved_trial(s, sub, kk, prob, rule, X, y, on, r):
+    """The same report from exact solves: every bought row was forecast by the others, none is held back."""
+    K, B, dev = s.K, len(X), X.device
+    f = SO.Fit(s.graphs.pick(kk), prob, X, y, on, sub.classes, KE.sub(s.key[kk[::K] // K], K), f"trial {r}", X[:, :0], {k: v[kk] for k, v in s.made.items()}, rule, s.starts)
+    t, b = y[prob], on[prob].float()
+    l = -f.own.gather(2, t[..., None])[..., 0]
+    feed = torch.cat([l[..., None].clamp(max=7), (torch.nn.functional.one_hot(t, WS.C).float() - f.own.exp()) * sub.classes[prob][:, None], torch.ones_like(l)[..., None]], -1) * b[..., None]
+    n, k = b.sum(1), sub.k[prob].float().log()
+    held = -f.score
+    var = ((l - held[:, None]) ** 2 * b).sum(1) / n
+    share = SO.blend(None, f.score.view(B, K), n.view(B, K)[:, 0]).flatten()
+    worst = (l * b).amax(1)
+    tried = torch.stack([held.clamp(max=7), k, var.sqrt().clamp(max=7), worst.clamp(max=7), (held - k).clamp(-3, 7), share.clamp(min=-10) / 5, torch.log1p(n) / 5, torch.log(f.plan.size) / 8, torch.log(f.plan.flops) / 10, torch.ones_like(held)], 1)
+    return feed.view(B, K, X.shape[1], -1), tried.view(B, K, -1), f.work.view(B, K).sum(1) / M, on
 
 
 def _event(agent, s, w, act, said, seen, cost):
@@ -308,7 +338,8 @@ def export(agent, s):
     """The artifact: for every problem the graph it believes in most and its learning rule. No weight, no memory, no trial."""
     B, dev = len(s.n), s.n.device
     i = torch.arange(B, device=dev) * s.K + s.pickd
-    return SimpleNamespace(graphs=s.graphs.pick(i), rule={k: v[i] for k, v in s.rule.items()}, n=s.n, work=s.work, left=(s.cap - s.work).clamp(min=0))
+    return SimpleNamespace(graphs=s.graphs.pick(i), rule={k: v[i] for k, v in s.rule.items()}, n=s.n, work=s.work, left=(s.cap - s.work).clamp(min=0),
+                           made=None if s.made is None else {k: v[i] for k, v in s.made.items()}, starts=s.starts)
 
 
 def research_episode(investigator, public_env, budget, rng, intervention=None, *, policy, questions=None, state=None):
@@ -327,7 +358,7 @@ def research_episode(investigator, public_env, budget, rng, intervention=None, *
 
 def together(agent, s, belief):
     """The other artifact: all K graphs with their rules, answering as a mixture weighted by the investigator's ``belief`` [B, K] (log). Graphs of the same name count once in work only if they are one."""
-    return SimpleNamespace(graphs=s.graphs, rule=s.rule, n=s.n, work=s.work, left=(s.cap - s.work).clamp(min=0), belief=belief.detach().float())
+    return SimpleNamespace(graphs=s.graphs, rule=s.rule, n=s.n, work=s.work, left=(s.cap - s.work).clamp(min=0), belief=belief.detach().float(), made=s.made, starts=s.starts)
 
 
 def deploy_together(art, env, budget, key, judge, seed="deployment"):
@@ -336,6 +367,12 @@ def deploy_together(art, env, budget, key, judge, seed="deployment"):
     prob = torch.arange(B, device=env.dev).repeat_interleave(K)
     X, y, on = env.rows(art.n)
     plan = G.Plan(art.graphs, prob, B)
+    if getattr(art, "made", None) is not None:
+        f = SO.Fit(art.graphs, prob, X, y, on, env.classes, KE.sub(key, K), seed, judge.X, art.made, art.rule, art.starts, plan)
+        a, sc = f.said.gather(2, judge.y[prob][..., None])[..., 0].view(B, K, -1), f.score.view(B, K)
+        w = SO.blend(a, sc, art.n, art.belief)
+        mix = lambda w: -torch.logsumexp(w[..., None] + a, 1).mean(1)
+        return SimpleNamespace(loss=mix(w), one=-a[torch.arange(B), w.argmax(1)].mean(1), equal=mix(torch.full_like(w, -math.log(K))), scored=mix(SO.blend(a, sc, art.n)), each=-a.mean(2), work=art.work + f.work.view(B, K).sum(1) / M, updates=torch.zeros(B, device=env.dev))
     c = LE.start(art.graphs, prob, B, env.classes, KE.sub(key, K), art.rule, seed, plan=plan)
     each = 3 * plan.flops.view(B, K).sum(1) * art.n
     t = (art.left * M / each.clamp(min=1)).floor().clamp(1, budget.final)
@@ -355,6 +392,11 @@ def deploy(art, env, budget, key, judge, prob=None, train=False, seed="deploymen
     prob = torch.arange(env.B, device=env.dev) if prob is None else prob
     X, y, on = env.rows(art.n if len(art.n) == env.B else torch.zeros(env.B, dtype=torch.long, device=env.dev).scatter_reduce(0, prob, art.n, "amax"))
     plan = G.Plan(art.graphs, prob, env.B)
+    if getattr(art, "made", None) is not None:
+        if train:
+            raise ValueError("solved children are taught by teach.solved")
+        f = SO.Fit(art.graphs, prob, X, y, on, env.classes, key, seed, judge.X, art.made, art.rule, art.starts, plan)
+        return SimpleNamespace(loss=judge.loss(f.said, prob), work=art.work + f.work / M, updates=torch.zeros_like(art.work), child=f)
     c = LE.start(art.graphs, prob, env.B, env.classes, key, art.rule, seed, plan=plan)
     first = c.P.map(torch.clone) if train else None
     t = updates(art, plan, budget)

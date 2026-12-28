@@ -12,8 +12,9 @@ from . import learn as LE
 
 
 def pack(art, b, updates):
-    """Canonical bytes of the artifact of problem ``b``."""
-    return json.dumps(dict(version=1, graph=json.loads(art.graphs.text(b)), rule={k: [[float(x) for x in row] for row in v[b].tolist()] for k, v in sorted(art.rule.items())}, updates=int(updates[b])), sort_keys=True).encode()
+    """Canonical bytes of the artifact of problem ``b``. Version 2: a child that is solved, with written means of its weights."""
+    more = {} if getattr(art, "made", None) is None else dict(version=2, starts=art.starts, made={k: v[b].flatten().tolist() for k, v in sorted(art.made.items()) if k not in ("O", "Ob")})
+    return json.dumps({**dict(version=1, graph=json.loads(art.graphs.text(b)), rule={k: [[float(x) for x in row] for row in v[b].tolist()] for k, v in sorted(art.rule.items())}, updates=int(updates[b])), **more}, sort_keys=True).encode()
 
 
 def unpack(raws, n, device="cuda", work=0.0, left=1e12):
@@ -21,10 +22,14 @@ def unpack(raws, n, device="cuda", work=0.0, left=1e12):
     from types import SimpleNamespace
     d = [json.loads(r) for r in raws]
     B = len(d)
-    if any(x["version"] != 1 for x in d):
+    v = {x["version"] for x in d}
+    if len(v) != 1 or not v <= {1, 2}:
         raise ValueError("unknown version")
+    made = None
+    if v == {2}:
+        made = {k: torch.tensor([x["made"][k] for x in d], device=device).view(B, *s) for k, s in G.shapes(4).items() if k not in ("O", "Ob")}
     return SimpleNamespace(graphs=G.parse([json.dumps(x["graph"]) for x in d]).to(device), rule={k: torch.tensor([x["rule"][k] for x in d], device=device) for k in d[0]["rule"]}, n=n,
-                           work=torch.full((B,), work, device=device), left=torch.full((B,), left, device=device)), torch.tensor([x["updates"] for x in d], device=device)
+                           work=torch.full((B,), work, device=device), left=torch.full((B,), left, device=device), made=made, starts=d[0].get("starts")), torch.tensor([x["updates"] for x in d], device=device)
 
 
 def answer(nodes, d, P, X):
@@ -73,4 +78,52 @@ def fit(raw, X, y, classes, key, seed="deployment", dtype=torch.float64):
     def ask(Q):
         n, w = classes.sum(), 1e-3
         return torch.log(lost(answer(nodes, d["graph"], P, Q.to(dtype))).softmax(-1) * (1 - w) + w * classes / n)
+    return ask
+
+
+def solved(raw, X, y, classes, key, seed="deployment", dtype=torch.float64):
+    """The same for an artifact of version 2, written out from the description and not from solve.py: features of every start one after the other, leaving out done by leaving out, one solve a time."""
+    from . import keyed as KE
+    from . import solve as SO
+    d = json.loads(raw)
+    E, H, n, k = d["starts"], G.H, len(X), int(classes.sum())
+    X = X.to(dtype)
+    keys, nets = KE.sub(key, E), []
+    for e in range(E):
+        P = {k_: v[0].to(dtype) for k_, v in G.fresh(keys[e:e + 1], 4, seed).items() if k_ not in ("O", "Ob")}
+        for k_ in P:
+            spread = torch.tensor([r[LE.FIELDS.index("scale")] for r in d["rule"][k_]], dtype=dtype, device=X.device)
+            P[k_] = P[k_] * spread.view(-1, *(1,) * (P[k_].dim() - 1)) + torch.tensor(d["made"][k_], dtype=dtype, device=X.device).view_as(P[k_])
+        P["O"], P["Ob"] = torch.eye(H, dtype=dtype, device=X.device)[None], torch.zeros(1, H, dtype=dtype, device=X.device)
+        nets.append(P)
+
+    def raws(Q):
+        z = [answer(d["graph"]["nodes"], d["graph"], P, Q) for P in nets]
+        return torch.cat([torch.nan_to_num(v, 0, 0, 0).clamp(-1e3, 1e3) for v in z], 1)
+    F = raws(X)
+    mu = F.mean(0)
+    var = ((F - mu) ** 2).mean(0)
+    s = (var + 1e-4 * mu ** 2 + 1e-6).sqrt()
+    size = (var / s ** 2).sum().clamp(min=1e-3).sqrt()
+    f = lambda Z: ((Z - mu) / s).clamp(-6, 6) / size
+    A = f(F)
+    like = lambda U, V: 0.5 * U @ V.T + 0.5 * torch.exp(-0.5 * torch.stack([((u - V) ** 2).sum(1) for u in U]))
+    Y = torch.eye(4, dtype=dtype, device=X.device)[y] - classes.to(dtype) / k
+    prob = lambda z: z.masked_fill(~classes, -1e9).softmax(-1) * (1 - SO.EPS) + SO.EPS * classes / k
+
+    def ask(Q):
+        B, pr, total = f(raws(Q.to(dtype))), [], []
+        for lam in SO.LAM:
+            alone = []
+            for i in range(n):
+                rest = [j for j in range(n) if j != i]
+                a = torch.linalg.solve(like(A[rest], A[rest]) + lam * torch.eye(n - 1, dtype=dtype, device=X.device), Y[rest])
+                alone.append(like(A[i:i + 1], A[rest]) @ a)
+            a = torch.linalg.solve(like(A, A) + lam * torch.eye(n, dtype=dtype, device=X.device), Y)
+            z, alone = like(B, A) @ a, torch.cat(alone)
+            for tau in SO.TAU:
+                pr.append(prob(z * tau))
+                total.append(SO.SURE * prob(alone * tau)[torch.arange(n), y].log().sum())
+        w = torch.stack(total).softmax(0)
+        return torch.log(sum(a * b for a, b in zip(w, pr)) + 1e-30)
     return ask

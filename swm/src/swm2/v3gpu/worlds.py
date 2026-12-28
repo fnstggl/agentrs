@@ -95,6 +95,12 @@ class Public:
         on = torch.arange(m, device=self.dev)[None] < n[:, None]
         return self._X[:, :m] * on[..., None, None], torch.where(on, self._y[:, :m], 0), on
 
+    def only(self, most):
+        """The same evidence, of which no more than ``most`` rows can be bought: the rest stays unread for a later choice."""
+        o = self.pick(torch.arange(self.B, device=self.dev))
+        o._X, o._y, o.most = o._X[:, :most], o._y[:, :most], most
+        return o
+
     def pick(self, i):
         o = object.__new__(Public)
         o.__dict__.update({k: v[i] if torch.is_tensor(v) else v for k, v in self.__dict__.items()})

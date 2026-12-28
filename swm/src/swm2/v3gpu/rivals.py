@@ -62,9 +62,10 @@ def proposals(agent, env, budget, key, script, times=16):
     return r.first["used"], s.work + (f.work - before).view(env.B, times)[:, 0] + (times - 1) * agent.writer.flops() / E.M      # one state is thought once and written from many times
 
 
-def search(env, budget, key, source="chance", most=128, halving=False, n=None, rule=RULE, given=None, paid=0.0, judge=None):
+def search(env, budget, key, source="chance", most=128, halving=False, n=None, rule=RULE, given=None, paid=0.0, judge=None, last=None):
     """-> (artifact, how many candidates were paid for [B]). ``given``: candidates [B * m] from elsewhere, for which ``paid`` [B] was already spent.
-    ``judge``: no choice, the candidates answer as a mixture; returns (its private loss, how many)."""
+    ``judge``: no choice, the candidates answer as a mixture; returns (its private loss, how many). ``last``: the choice is made
+    on the last so many rows, which who proposed has not read; else on a random third."""
     B, dev = env.B, env.dev
     n = torch.full((B,), min(env.most, budget.labels), device=dev) if n is None else n
     m = len(given) // B if given is not None else most if source == "chance" else len(USUAL)
@@ -72,6 +73,8 @@ def search(env, budget, key, source="chance", most=128, halving=False, n=None, r
     X, y, on = env.rows(n)
     prob = torch.arange(B, device=dev).repeat_interleave(m)
     back = (KE.uniform(key, "held back", X.shape[1]).masked_fill(~on, 2.0).argsort(1).argsort(1) < (n // 3).clamp(min=2)[:, None]) & on
+    if last:
+        back = on & (torch.arange(on.shape[1], device=dev)[None] >= (n - last)[:, None])
     plan = G.Plan(g, prob, B)
     cap = (torch.as_tensor(budget.work, dtype=torch.float, device=dev).expand(B) - paid).clamp(min=0)
     each = (3 * plan.flops * n[prob] * budget.trial / E.M).view(B, m)

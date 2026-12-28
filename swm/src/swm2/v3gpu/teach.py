@@ -8,6 +8,7 @@ actions    forks of one frozen moment: the same problem, state and random number
 trunk      direct answers to unlabelled rows"""
 from __future__ import annotations
 
+import math
 from types import SimpleNamespace
 
 import torch
@@ -16,6 +17,7 @@ from . import episode as E
 from . import graph as G
 from . import keyed as KE
 from . import learn as LE
+from . import solve as SO
 from . import worlds as W
 
 LR, WD = LE.FIELDS.index("lr"), LE.FIELDS.index("wd")
@@ -142,6 +144,66 @@ def graphs_and_belief(agent, trace, env, budget, s, judge, key, final=None, mem=
     return L, SimpleNamespace(outs=outs, fit=d, table=table)
 
 
+def solved(agent, trace, env, s, judge, key, mem=None, share=1.0, single=0.3):
+    """Losses of one episode whose children are solved. After every writing all K graphs are fitted afresh to the rows with which the episode ended.
+    weights   the private loss of the mixture (and ``single`` times the mean loss of its members) differentiated through the solve into the written means and spreads, and so into the states behind them
+    graphs    as in ``graphs_and_belief``: what a graph adds to the mixture times its log probability
+    belief    private loss of the mixture weighted by leave-one-out score and belief together"""
+    K, B, dev = agent.K, env.B, env.dev
+    X, y, on = env.rows(s.n)
+    L, N = {k: [] for k in ("weights", "graphs", "entropy", "belief", "utility", "forecast")}, []
+    table, rows, score, outs = torch.full((B, K), torch.nan, device=dev), torch.zeros(B, K, judge.y.shape[1], device=dev), torch.zeros(B, K, device=dev), []
+    for t in trace:
+        if table is not None and bool(t.alive.any()) and not torch.isnan(table).any():
+            a = t.alive.float()
+            w = SO.blend(None, score, s.n, t.out.belief)
+            L["belief"].append((-torch.logsumexp(w[..., None] + rows, 1).mean(1) * a).sum() / a.sum())
+            m, ls = t.out.trial[..., 2], t.out.trial[..., 3].clamp(-4, 2)
+            L["utility"].append((((table.clamp(max=CAP) - m) ** 2 * torch.exp(-2 * ls) / 2 + ls).mean(1) * a).sum() / a.sum())
+        if hasattr(t, "trial"):
+            q = t.out.trial[t.trial.where][..., :2]
+            ls = q[..., 1].clamp(-4, 2)
+            L["forecast"].append(((t.trial.held.clamp(max=CAP) - q[..., 0]) ** 2 * torch.exp(-2 * ls) / 2 + ls).mean())
+        if hasattr(t, "rows_loss"):
+            w = ~torch.isnan(t.rows_loss)
+            ls = t.out.rows[w, 1].clamp(-4, 2)
+            L["forecast"].append(((t.rows_loss[w].clamp(max=CAP) - t.out.rows[w, 0]) ** 2 * torch.exp(-2 * ls) / 2 + ls).mean())
+        if not hasattr(t, "first"):
+            continue
+        f = t.first
+        w, m = f["where"], len(f["where"])
+        kk = (w[:, None] * K + torch.arange(K, device=dev)[None]).flatten()
+        prob = torch.arange(m, device=dev).repeat_interleave(K)
+        fit = SO.Fit(f["used"], prob, X[w], y[w], on[w], env.classes[w], KE.sub(key, K)[kk], f"practice {t.round}", judge.X[w], f["made"], f["rule"], s.starts, grad=True)
+        want, b = judge.y[w][prob][..., None], t.out.belief.detach()[w]
+
+        def loss(said, sc):
+            a = said.gather(2, want)[..., 0].view(m, K, -1)
+            v = SO.blend(a, sc.view(m, K), s.n[w], b)
+            v = torch.logaddexp(v, v * 0 - math.log(K)) - math.log(2)                        # half of the weight is shared equally: nobody is without an aim
+            return -torch.logsumexp(v[..., None] + a, 1).mean(1).sum() - single * a.mean((1, 2)).sum()
+        _, D = fit.pull(loss)
+        g, norm = fit.written(D, f["made"] if f["made"]["W"].requires_grad else None, f["rule"])
+        L["weights"].append(g / m)
+        N.append(norm.median())
+        a = fit.said.gather(2, want)[..., 0].view(m, K, -1)
+        sc = fit.score.view(m, K)
+        table, rows, score = table.index_copy(0, w, -a.mean(2)), rows.index_copy(0, w, a), score.index_copy(0, w, sc)
+        p = part(a, SO.blend(None, sc, s.n[w], b))
+        adv = share * (p - p.mean()) + (1 - share) * credit(-a.mean(2), torch.ones_like(sc, dtype=torch.bool))
+        z = adv.square().mean().sqrt()
+        if mem is not None:
+            mem["scale"] = z = 0.98 * mem.get("scale", z) + 0.02 * z
+        L["graphs"].append(-((adv / z.clamp(min=1e-3)).clamp(-3, 3).flatten() * f["logp"]).mean())
+        L["entropy"].append(-f["entropy"].mean())
+        outs.append(SimpleNamespace(f=f, round=t.round, loss=-a.mean(2), mix=-torch.logsumexp(SO.blend(a, sc, s.n[w])[..., None] + a, 1).mean(1)))
+    L = {k: torch.stack(v).mean() for k, v in L.items() if v}
+    x = [(-t.out.direct.gather(2, judge.y[..., None])[..., 0].mean(1) * t.alive).sum() / t.alive.sum().clamp(min=1) for t in trace if t.out.direct is not None]
+    if x:
+        L["trunk"] = torch.stack(x).mean()
+    return L, SimpleNamespace(outs=outs, table=table, pull=torch.stack(N).mean())
+
+
 def lesson(agent, trace, graphs, loss, name, heat=0.05):
     """What search found out on practice problems, told to the writer at every place where it wrote: ``graphs`` [B * M] tried by a searcher on these problems and their private ``loss`` [B, M]. Every
     hypothesis is asked for one of them, drawn by exp(-loss / heat): the writer learns the distribution of what works given what it has seen so far. Revisions are taught as writing anew."""
@@ -166,7 +228,7 @@ def lesson(agent, trace, graphs, loss, name, heat=0.05):
     return torch.stack(out).mean()
 
 
-WEIGHT = dict(lesson=0.1, graphs=1.0, entropy=0.003, rules=0.3, belief=0.5, mixture=0.5, utility=0.1, forecast=0.1, trunk=1.0, actions=1.0, values=0.5)
+WEIGHT = dict(lesson=0.1, graphs=1.0, entropy=0.003, rules=0.3, belief=0.5, mixture=0.5, utility=0.1, forecast=0.1, trunk=1.0, actions=1.0, values=0.5, weights=1.0)
 TRY = ("think", "observe", "probe", "revise")
 
 

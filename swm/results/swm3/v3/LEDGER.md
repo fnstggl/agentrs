@@ -67,3 +67,49 @@ Private loss, chance 1.063 on known and 1.115 on new mechanisms. "Chosen": the b
 **Cheapest falsifier.** 128 candidates of the taught writer against 128 chance graphs in the same search, same purse, and each problem's graphs given to another problem. (c) holds if giving them away costs nothing.
 
 **Decisions.** Taught writer beats chance search and foreign graphs cost: go on to trials and revision. It beats chance but foreign graphs cost nothing: it has learned one good prior; the reading of evidence has to be repaired before anything else. It does not beat chance: the writer itself (its size, its order of choices) is the limit.
+
+**Correction to round 1 (review R000033/F79, 2026-12-28 10:45 UTC).** "Best" and "chosen" above keep the very fit by which a candidate was found, and every candidate had its own starting weights. A pool of 137 equal graphs would also show a gap between best and typical. So the table bounds structure *plus* lucky starts, not structure. Also, proposals must not have read the rows that choose among them.
+
+## Round 2b: structure or lucky starts? (written 2026-12-28 10:45 UTC, before `fixed0` and `pools`)
+
+**Pools of 128 candidates, equal purse, same rule, same 96 problems a cell (known and new mechanisms, 32 and 128 rows):** *starts* (one graph, the strongest found on practice problems for that number of rows, 128 times with other starting weights), *chance* (128 chance graphs), *own* (written by the taught writer from the first 24 or 96 rows), *foreign* (what it wrote for another problem). The last 8 or 32 rows choose. The chosen graph is trained afresh, with starting weights that depend on the problem only (the same key in every pool), on all rows. Also the mixture of every pool.
+
+**Explanations and what they predict for the refitted single graph.** Structure: own < starts and own < foreign by .01 or more. Lucky starts: starts equals own and chance once refitted, while all pools gain by mixing. Averaging: only the mixtures differ from single graphs, by the same amount in every pool.
+
+**Screen** (F79): own better than starts and than foreign by .01 with paired lower bounds above zero over batches. **If it fails and mixing survives:** no larger search; aggregation by residuals and one child that carries the mixture. **If starts match both:** the writer's worth is nil at that number of rows, and revision after failure comes first.
+
+**Strongest single graph** (`v3_pools_fixed0b`: 9 usual shapes and 246 graphs found by search, 96 practice problems, two starts): at 32 rows 1.052, no better than chance level (1.06); at 128 rows .901. The usual shapes: 1.18 to 1.96 and .97 to 1.60. So no single graph of these does well everywhere, and at 32 rows a single graph under this rule is of no use at all.
+
+**Operations.** The first main lineages of the registered recursion (`mainreg0`) took their places and stopped after 8 minutes for lack of card memory (11 GB declared, copied from the narrower weak experiment). Nothing was judged. They go on from their saved start with 20 GB.
+
+### Round 2, what came out (development, one training seed, `v3l` measured at step 500 of 3000, 48000 problems; 96 problems a cell; stopped by me after step 800, before the 1000 steps that the rule for (c) named)
+
+Same search, same purse, 128 candidates: own / foreign (written for the next problem) / chance. Known, 128 rows: .799 / .807 / .831, mixed .777 / .783 / .831. New, 128 rows: .960 / .977 / .965, mixed .911 / .922 / .951. Known, 32 rows: 1.328 / 1.326 / 1.281, mixed 1.008 / 1.018 / 1.028. Loss of its direct answers 1.064, chance level 1.066; 1.070 at step 100, between 1.057 and 1.066 from step 200 to 800, while the lesson loss still fell slowly (45.6 to 44.3). A longer run could still have learned to read; this one did not show it. (`v3a`: 497 of 512 graphs were one shape, 1.2 different graphs a problem.)
+
+(a) *Aim* and (b) *signal* were real: taught by search the writer keeps .96 different graphs and has learned a prior that helps at 128 rows. (c) *Reading* is what binds now: giving the graphs away costs nothing. By the rule written before: the reading of evidence is repaired before anything else. `pools.py` waits until there is something to compare.
+
+**Side test: how should a written graph be fitted?** (scratch script, no registered record; the same 48 problems in every row, 49 graphs each: 9 usual and 40 by chance; loss of the chosen one / of the mixture; time relative to descent)
+
+| | known 32 | known 128 | new 32 | new 128 | time |
+|---|---|---|---|---|---|
+| descent, 96 updates, a third held back | 1.111 / .922 | .738 / .709 | 1.314 / 1.109 | .989 / .965 | 1 |
+| exact solve on random features, leave-one-out | .967 / .925 | .802 / .788 | 1.189 / 1.091 | 1.023 / 1.006 | 1/25 to 1/32 |
+| weights trained on leave-one-out failures, 30 steps | 2.142 / .998 | 1.633 / .879 | 2.473 / 1.255 | 2.174 / 1.243 | .4 at 32 rows, 1.0 at 128 |
+
+At 32 rows the exact solve chooses better (.967 against 1.111) and mixes equally well; at 128 rows descent stays better by .04 to .08. So the solve is taken for its speed and its path for gradients, not because it wins everywhere. In a second run (72 problems, the first 48 of them the same, 137 graphs, so not comparable with the table) a linear plus a radial similarity gave .993 / .882, .753 / .730, 1.142 / 1.018, .928 / .904 and the linear one alone 1.046 / .890, .785 / .764, 1.244 / 1.038, .954 / .923. It was picked from six similarities, and the weight of the mixture (half the rows) from three, after seeing these numbers: a development choice, small differences between them mean nothing. Training the weights on the leave-one-out failures destroys their honesty: rejected at this strength. The CPU worker found the exact solve independently (AR31-01, `408ee52f5`): its learner of 10402 numbers reaches .857 / .674 / .983 / .889 on the problems of round 1. That is the number to beat at 32 rows.
+
+## Round 3: a path for the evidence (written 2026-12-28 11:14 UTC, before any run of it)
+
+**Limitation.** The state of the investigator does not depend usefully on the problem.
+
+**Explanations.** (a) *No path*: only the choice of discrete graphs was paid, a signal of a few bits a problem; nothing told the reading what would have helped. Predicts: when the private loss of practice problems flows through an exact solve into written weights, their scale and the states behind them, foreign weights and graphs begin to cost within some hundred steps, also without trials. (b) *Raw reading is too much to ask* for the number of problems that can be paid. Predicts: without trials own and foreign stay equal, also with the new path; what a hypothesis failed at, row by row, carries the information, so own beats foreign only after trials.
+
+**Mechanism** (AR31-01, item 5, accepted). A trial solves every graph exactly on all bought rows from four fresh random starts; no row is held back, the forecast of every row by the others comes with it. The writer gives a graph, and for every parameter tensor a mean and a spread of its starting weights. Practice losses are differentiated through the solve. An artifact is graph, means, spreads and belief; the deployed learner draws its own starts. Written means are a separate factor and can be switched off.
+
+**Cheapest falsifier.** 1000 steps; own against foreign graph, foreign means, ordinary starts; with and without trials; rivals: the same solve on up to thousands of chance graphs at the same purse.
+
+**Decisions.** (a): go on to revision after failure and choice of actions. (b): trials before the first writing, and the raw reading is reduced to what trials cannot say. Neither: the workspace is not the place where this is learned; take the state of AR31-01 as the core.
+
+**How far brute force goes** (scratch, 72 problems a cell; mixture of solved chance graphs, half the rows counted; 8 / 128 / 2048 graphs, and the luckiest of 2048 judged by the private rows themselves): known 32 rows .934 / .883 / .874, luckiest .793; known 128 .773 / .728 / .696, .669; new 32 1.059 / 1.009 / 1.011, .937; new 128 .952 / .899 / .877, .853. At 8 rows more graphs do not help (1.054 / 1.064 / 1.065). At 32 rows the search is exhausted at about 128 graphs: what is missing there is to know which computation this evidence speaks for. "Luckiest" is again a bound that includes luck.
+
+**Setting of the first run, `ev1b`** (written 2026-12-28 11:41 UTC; a first start failed on a wrong option before any step, the run itself started after 11:42): 500 steps of 112 practice problems, two thirds of the episodes with one or two rounds of trial, hearing and revision, the others without; half of the problems with a lesson from the archive solved anew. So one run answers both explanations. Measured on 384 problems a cell at the end: own against foreign (graphs, weights, both, belief along) *before any trial* and after two trials; trials unheard and from another problem; 8, 64, 256 and 1024 chance graphs. **Reading counts as repaired** if foreign costs at least .01 at 32 rows, known mechanisms, with a lower bound (12 groups of problems) above zero. (a) if that holds before any trial, (b) if only after trials. **Hearing counts** only if trials of another problem cost at least .01 likewise. The rival to beat is the mixture of 1024 chance graphs, not that of 8.

@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-28T09:38:03Z",
+ "updated_utc": "2026-12-28T11:44:58Z",
  "phase": "v3 (owner's contract 7be91ded): one paid research_episode in which a recurrent investigator (width 384, 4 shared blocks, 64 slots, 8 hypotheses) writes executable graphs and learning rules, forecasts, tries, revises and exports; a fresh learner outside is judged. The path is built and tested, the first investigator is in training; no result of a trained v3 investigator exists and none is claimed. Beside it the registered v2 recursion goes on under its own rules: 48 weak lineages made, replays run, all unread. v2 results stand as registered (r1 +0.0114, r2 +0.0230 where the training changed, r4 +0.0174 and +0.0209 at home). No recursive improvement is claimed.",
- "last_review_id": "R000032",
- "last_review_blob": "8d622f0e92e3ff874911a62373c0d1946008c11e",
+ "last_review_id": "R000034",
+ "last_review_blob": "fe6872b2d91f19657afd4655f6cc57b6924e9d9d",
  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -3314,7 +3314,35 @@
    "state": "IN_PROGRESS",
    "reason": "The shared paid episode exists (v3gpu/episode.py): graphs are written from low-level operations with projections, products and attention routing, hypotheses read their own row-wise mistakes, everything is paid from one purse, the artifact is refitted by separate code. The owner's intervene.py runs on a frozen real episode in the tests. Own against replaced graph with equal refits, fixed update and a trained blind proposer have not been run: the first investigator is in training. The rotation test waits for the CPU worker's transform.",
    "evidence_path": "swm/tests/swm2/v3gpu/test_episode.py",
-   "evidence_sha": "6e9b20e87e2d",
+   "evidence_sha": "4380d5f96b54",
+   "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "The shared paid episode exists (v3gpu/episode.py): graphs are written from low-level operations with projections, products and attention routing, hypotheses read their own row-wise mistakes, everything is paid from one purse, the artifact is refitted by separate code. The owner's intervene.py runs on a frozen real episode in the tests. Own against replaced graph with equal refits, fixed update and a trained blind proposer have not been run: the first investigator is in training. The rotation test waits for the CPU worker's transform."
+    }
+   ]
+  },
+  {
+   "review_id": "R000033",
+   "item": "F79",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted. 'Best' in v3_headroom_a keeps the fit it was chosen by, so structure and lucky starts are confounded there; the ledger is corrected. The crossover is being built (pools.py): 128 starts of the strongest development-fixed graph, 128 chance graphs, 128 proposals of the taught writer and another problem's proposals; proposals read 24 of 32 (96 of 128) rows, the rest selects; the chosen graph is refitted from fresh paired keys on all rows; single and mixture; equal purse. Not run yet.",
+   "evidence_path": "swm/results/swm3/v3/LEDGER.md",
+   "evidence_sha": "1c0fc67130ca",
+   "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Accepted. 'Best' in v3_headroom_a keeps the fit it was chosen by, so structure and lucky starts are confounded there; the ledger is corrected. The crossover is being built (pools.py): 128 starts of the strongest development-fixed graph, 128 chance graphs, 128 proposals of the taught writer and another problem's proposals; proposals read 24 of 32 (96 of 128) rows, the rest selects; the chosen graph is refitted from fresh paired keys on all rows; single and mixture; equal purse. Not run yet."
+    }
+   ]
+  },
+  {
+   "review_id": "R000034",
+   "item": "F80",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted. The exact solve on generated features with leave-one-out forecasts is in the paid path (solve.py) and is also the cheap rival. In the GPU episode the first graphs are written before any trial and the exchange of feedback happens at listen, after the complete first state is fixed: feedback and summary (tried) are exchanged together, donors have as many rows and classes, rows and solve stay the same, all graphs are fitted afresh for deployment. The first investigator trained through the solve is running (ev1b). Not done: refit of own against replaced graph after the exchange with paired fresh keys, comparison with no revision and ordinary descent, and selection by forecasts made before labels were seen; leave-one-out scores of a graph written from the same rows are used only as weights and are not reported as validation.",
+   "evidence_path": "swm/results/swm3/v3/LEDGER.md",
+   "evidence_sha": "1c0fc67130ca",
    "earlier": []
   }
  ],
