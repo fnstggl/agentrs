@@ -425,3 +425,18 @@ Twelve hidden functions in three levels, tasks of 32 rows. Loss on new tasks, me
 **V37, a blind check:** `Exam.ids` covers row numbers only. For invented problems it is one and the same digest for every kind and salt, so a comparison of different invented exams would have passed. Found by looking at equal digests; repaired (`Exam.content`, tested with a shuffled copy). The scores of the gated core, measured again, are the old ones: nothing compared so far was wrong.
 
 **V37, continued (2026-12-28 01:00 UTC): the lead is gone against the stronger opponent.** 8 rows, mean log loss, written specialists (4 updates) / best tuned single learner / tuned mixture of all: unseen mechanisms 1.126 / 1.178 / **1.122**; unseen families 1.149 / 1.192 / **1.147**. The "advantage" of 0.05 was the missing mixture. What is left to test: whether the investigator is limited by its training (3000 steps, 96 thousand problems; `main.flatlong.0` has four times as many), and what a problem costs once the practice is paid.
+
+## V38. An improver does not visibly gain from remembering what its own edits brought (2026-12-28 02:18 UTC, registered, 24 fresh lineages)
+
+| Registered claim (`PREREG_EDITS.md`) | Result | Expected |
+|---|---|---|
+| learning from their outcomes beats blind edits | **INCONCLUSIVE** 0.035 [-0.085, 0.154]; without the rule about equal computation 0.084 [-0.060, 0.229] | supported |
+| the outcomes must be true | **INCONCLUSIVE** 0.006 [-0.101, 0.113] | supported |
+| choosing the survivor by results matters | SUPPORTED 0.54 [0.24, 0.83] | supported |
+| accumulating beats as many edits of the ancestor | SUPPORTED 0.17 [0.01, 0.33] | open |
+| every generation improves on the one before | SUPPORTED, smallest step 0.23 [0.03, 0.43]: -1.39, -1.70, -2.11, -2.34 | unsupported or inconclusive |
+
+- **So the earlier 8 of 8 lineages (V27) were luck.** What improves this improver is variation and selection over generations. Exchanged outcomes serve its model as well as true ones: the model does nothing.
+- **Why (reported extras):** one setting carries most of the gain (`support` 1 instead of 2): 22, 20 and 22 of 24 lineages of `recursive`, `learned`, `fooled` end with it, 9 of 24 under random survival; with it a lineage reaches -2.4, without it -1.2 to -1.7. Selection finds that switch by itself in one or two generations. Among lineages that have it, knowing the outcomes is worth 0.11 [-0.01, 0.23]. With 6 and 12 noisy outcomes over eight settings there is little to know.
+- **Two explanations left apart:** too few outcomes, or nothing further to find. The first is addressed by `procedures.carried` (72 outcomes of earlier lives, V27: no better than inheriting the last procedure); so a longer memory of outcomes did not help either. The second fits: the best procedures are close to each other.
+- **Consequence for the question of recursive improvement:** in this small space recursion works as evolution, not as learning about change. The learned part of the A40 worker's researchers lies elsewhere (rules of training), and the same question has to be asked there.

@@ -41,6 +41,10 @@ for core in ("gated", "hrm", "flat", "untied"):
 for seed in (0, 1, 2):
     J[f"main.blind.{seed}"] = (M.train, dict(name=f"main.blind.{seed}", core="gated", blind=True, seed=seed, **MAIN))
 J["main.flatlong.0"] = (M.train, dict(name="main.flatlong.0", core="flat", seed=0, **dict(MAIN, steps=12000)))         # is the investigator limited by training? (ledger V37)
+for seed in (3, 4):                                                                          # PREREG_SPEC.md: 1 to 4
+    J[f"main.flat.{seed}"] = (M.train, dict(name=f"main.flat.{seed}", core="flat", seed=seed, **MAIN))
+for seed in (1, 2):
+    J[f"main.blindflat.{seed}"] = (M.train, dict(name=f"main.blindflat.{seed}", core="flat", blind=True, seed=seed, **MAIN))
 J["main.wrong.0"] = (M.train, dict(name="main.wrong.0", core="gated", wrong=True, **MAIN))
 J["main.gated_low.0"] = (M.train, dict(name="main.gated_low.0", core="gated", **dict(MAIN, lr=1.2e-4)))
 # conventional learners
@@ -172,6 +176,13 @@ for arm in RS.HOW:
 for lin in range(12):
     J[f"recursion.{lin}"] = (RE.run, dict(lineage=lin))
 # matched evaluation of trained investigators
+J["spec.common"] = (ME.common, {})
+for salt in (1001, 1002, 1003):                                                             # PREREG_SPEC.md: fresh problems
+    for nm in [*[f"main.flat.{q}" for q in (1, 2, 3, 4)], "main.blindflat.1", "main.blindflat.2"]:
+        J[f"spec.{nm}.{salt}"] = (ME.specialists, dict(name=nm, sizes=(8, 32), salt=salt, kinds=("tables", "mech", "newmech")))
+    for kind in ("tables", "mech", "newmech"):
+        for n in (8, 32):
+            J[f"cmp.{kind}.{n}.{salt}"], J[f"cmp.crowd.{kind}.{n}.{salt}"] = (K.compare, dict(kind=kind, n=n, salt=salt)), (K.compare_crowd, dict(kind=kind, n=n, salt=salt))
 for nm in [k for k in J if k.startswith("main.")]:
     J[f"spec.{nm}"] = (ME.specialists, dict(name=nm))
     J[f"think.{nm}"] = (ME.thinking, dict(name=nm))

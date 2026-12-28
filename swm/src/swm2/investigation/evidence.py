@@ -980,6 +980,86 @@ def claim_tryouts(rivals, arm, margin, equal=False):
     return f
 
 
+# ---- networks written by a network (PREREG_SPEC.md). Units: training seeds of the writer, and sources of problems (a real table, a family of mechanisms); a claim needs both.
+SPEC_SEEDS, SPEC_BLIND, SPEC_SALTS, SPEC_KINDS, SPEC_EACH = (1, 2, 3, 4), (1, 2), (1001, 1002, 1003), ("tables", "mech", "newmech"), 128
+SPEC_STEPS, SPEC_USE = 3000, {"8": "own_4", "32": "own_8"}                                    # updates of the written networks, chosen on salt 0
+SPEC_CONV = ("logistic", "forest", "boosting", "neighbours", "process", "network")
+
+
+def written(runs, n, kind):
+    """-> {"own": [seeds, problems], "blind": [seeds, problems] with its best number of updates in hindsight, every conventional learner: [problems]}, sources, processor time per problem"""
+    com = load(runs, "spec_common")
+    pairs = {k: v for k, v in com.items() if " " in k}
+    if len(pairs) < 66 or any(v["problems"] for v in pairs.values()) or any(com["within"].values()):
+        raise Contaminated("written: problems in common between examinations, or not counted")
+    if (kind, n) not in {(k, m) for k in SPEC_KINDS for m in SPEC_USE}:
+        raise Missing(f"written: {kind} {n} is not registered")
+    out, src, cpu, seen = {}, [], {"own": [], "crowd": []}, []
+    for who, seeds in (("flat", SPEC_SEEDS), ("blindflat", SPEC_BLIND)):
+        L = []
+        for s in seeds:
+            t = load(runs, f"train_main.{who}.{s}")
+            if t["seed"] != s or t["steps"] != SPEC_STEPS or t["planned"] != SPEC_STEPS or t.get("init") or t["wrong"] or t["cfg"]["core"] != "flat" or t["cfg"]["blind"] != (who == "blindflat"):
+                raise Contaminated(f"written: main.{who}.{s} was not trained as registered (R000024/F71)")
+            R = [load(runs, f"spec_main.{who}.{s}_{q}") for q in SPEC_SALTS]
+            seen += [(x, x[kind]["content"], q) for x, q in zip(R, SPEC_SALTS)]
+            K = [SPEC_USE[n]] if who == "flat" else ["own_0", "own_4", "own_8", "own_16"]
+            V = {k: np.concatenate([numbers(x[kind][n][k], f"written {who} {s} {k}", SPEC_EACH) for x in R]) for k in K}
+            L.append(V[min(V, key=lambda k: V[k].mean())])
+            if who == "flat":
+                src, cpu["own"] = [u.split("|")[0] for x in R for u in x[kind]["unit"]], cpu["own"] + [x[kind][n]["own_4_cpu_s"] / SPEC_EACH for x in R]
+        out["own" if who == "flat" else "blind"] = np.array(L)
+        if len({v.tobytes() for v in L}) != len(L):
+            raise Contaminated("written: one network under two names")
+    c = load(runs, f"crowd_{'mech' if 'mech' in kind else 'tables'}_{n}")
+    X, Y = [load(runs, f"cmp_{kind}_{n}_{q}") for q in SPEC_SALTS], [load(runs, f"cmp_crowd_{kind}_{n}_{q}") for q in SPEC_SALTS]
+    from .classic import choice
+    if {y["chosen"] for y in Y} != {choice(c["members"])}:
+        raise Contaminated("written: the examined mixture is not the one chosen on practice problems (R000023/F69)")
+    for x, content, q in [*seen, *[(x, x["content"], q) for x, q in zip([*X, *Y], [*SPEC_SALTS] * 2)]]:
+        if content != com["content"][f"{kind}.{q}"]:
+            raise Contaminated("written: the learners did not get the same problems")
+    one_version([x for x, _, _ in seen] + X + Y, "written")
+    out |= {k: np.concatenate([numbers(x[k], f"{k} {kind} {n}", SPEC_EACH) for x in X]) for k in SPEC_CONV} | {"crowd": np.concatenate([numbers(y["crowd"], "crowd", SPEC_EACH) for y in Y])}
+    if any(v.shape[-1] != SPEC_EACH * len(SPEC_SALTS) for v in out.values()):
+        raise Contaminated("written: another number of problems than registered")
+    return out, np.array(src), {"own": float(np.mean(cpu["own"])), "crowd": float(np.mean([y["cpu"] / SPEC_EACH for y in Y]))}
+
+
+def claim_written(how, n="8", kinds=SPEC_KINDS, margin=0.01):
+    """``how`` better / equal (not worse by ``margin``): against the strongest of seven conventional opponents in hindsight, per kind; blind: against the writer that never sees the evidence."""
+    def f(runs):
+        by_seed, by_source, names, part = [], [], {}, {}
+        for k in kinds:
+            D, src, _ = written(runs, n, k)
+            names[k] = "blind" if how == "blind" else min((*SPEC_CONV, "crowd"), key=lambda a: float(D[a].mean()))
+            rival = D["blind"].mean(0) if how == "blind" else D[names[k]]
+            d = rival[None] - D["own"]
+            by_seed.append(d.mean(1))
+            by_source += [(k, d.mean(0)[src == u].mean()) for u in np.unique(src)]
+            part[k] = round(float(d.mean()), 4)
+        w = {k: 1 / sum(q == k for q, _ in by_source) for k in kinds}                         # every kind counts the same
+        m = np.array([v * w[k] for k, v in by_source]) * len(by_source) / len(kinds)
+        res = [verdict(v, margin) for v in (np.mean(by_seed, 0), m)]
+        out = {"mean": res[0][1]["mean"], "rival": names, "over_seeds": {k: v for k, v in res[0][1].items() if k != "mean"}, "over_sources": {k: res[1][1][k] for k in ("mean", "low", "high", "units")}, "by_kind": part}
+        if how == "equal":
+            low, high = [q["low"] for _, q in res], [q["high"] for _, q in res]
+            return ("SUPPORTED" if min(low) > -margin else "UNSUPPORTED" if min(high) <= -margin else "INCONCLUSIVE"), out
+        r = {a for a, _ in res}
+        return ("SUPPORTED" if r == {"SUPPORTED"} else "UNSUPPORTED" if "UNSUPPORTED" in r else "INCONCLUSIVE"), out
+    return f
+
+
+def claim_written_cost(times, n="8", kinds=SPEC_KINDS):
+    """Processor time for one new problem: the tuned mixture over writing and four updates; every examination is one measurement."""
+    def f(runs):
+        r = [np.log(c["crowd"] / c["own"]) for c in (written(runs, n, k)[2] for k in kinds)]
+        _, out = verdict(r, np.log(times))
+        lo, hi = float(np.exp(out["low"])), float(np.exp(out["high"]))
+        return ("SUPPORTED" if lo > times else "UNSUPPORTED" if hi < times else "INCONCLUSIVE"), {"mean": round(float(np.exp(out["mean"])), 1), "low": round(lo, 1), "high": round(hi, 1), "units": len(r)}
+    return f
+
+
 # ---- real purchases of information (PREREG_BUY.md). Units: training seeds, and sources of problems (a real table, a family of mechanisms) averaged over seeds; a claim needs both.
 # Problems from one table are not independent of each other (R000012/F37).
 BUY_SEEDS, BUY_PARTS, BUY_EACH = (1, 2, 3, 4, 5, 6), ("known", "tables", "mech", "newmech"), 192
@@ -1148,6 +1228,9 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "discovery: and solve new tasks its ancestor cannot": claim_grow("solve", "given", 0.3),
             "discovery: experience in another domain does not": claim_grow("found", "other", 0.15), "discovery: experience with false answers does not": claim_grow("found", "exchanged", 0.15),
             "discovery: it finds more than with the best usual kernel": claim_grow("found", "chosen", 0.05),
+            "written networks: at 8 rows as good as the strongest conventional learner": claim_written("equal"), "written networks: at 8 rows better than the strongest conventional learner": claim_written("better"),
+            "written networks: at 32 rows as good as the strongest conventional learner": claim_written("equal", "32"), "written networks: reading the evidence matters": claim_written("blind"),
+            "written networks: a new problem costs 20 times less computation": claim_written_cost(20),
             "real training: experience with made-up problems makes investigations of unfamiliar networks cheaper": claim_tryouts(TRY_NONE, "own", 0.05),
             "real training: choosing its own experiments teaches it more than random ones": claim_tryouts(["random"], "own", 0.05),
             "real training: the outcomes must be true": claim_tryouts(["exchanged"], "own", 0.1),

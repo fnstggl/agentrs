@@ -1,8 +1,8 @@
 # Claims
 
-Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-27 23:18 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
+Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-28 02:18 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
 
-9 INCONCLUSIVE, 53 NOT TESTED, 31 SUPPORTED, 12 UNSUPPORTED.
+11 INCONCLUSIVE, 54 NOT TESTED, 34 SUPPORTED, 12 UNSUPPORTED.
 
 ## Learned researcher of ordinary training (WS5, 6)
 
@@ -86,11 +86,11 @@ Same eight settings, written by Claude. Informed by the family above; only fresh
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| learning from their outcomes beats blind edits | NOT TESTED | outcomes_2017 does not exist |  |
-| the outcomes must be true | NOT TESTED | outcomes_2017 does not exist |  |
-| choosing by results matters | NOT TESTED | outcomes_2017 does not exist |  |
-| accumulating beats as many edits of the ancestor | NOT TESTED | outcomes_2017 does not exist |  |
-| every generation improves on the one before | NOT TESTED | outcomes_2017 does not exist |  |
+| learning from their outcomes beats blind edits | INCONCLUSIVE | +0.035 [-0.085, +0.154] | 24 |
+| the outcomes must be true | INCONCLUSIVE | +0.006 [-0.101, +0.113] | 24 |
+| choosing by results matters | SUPPORTED | +0.536 [+0.238, +0.834] | 24 |
+| accumulating beats as many edits of the ancestor | SUPPORTED | +0.169 [+0.008, +0.329] | 24 |
+| every generation improves on the one before | SUPPORTED | +0.229 [+0.026, +0.432] | 24 |
 
 ## Rejecting knowledge that does not apply (WS4)
 
@@ -122,7 +122,7 @@ All six networks take the safe small reading; such a learner also passes 'does n
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
 | learned judge beats tuned greedy search | NOT TESTED | building_second_all_1 does not exist |  |
-| needs true outcomes | NOT TESTED | building_second_wrong_1 does not exist |  |
+| needs true outcomes | NOT TESTED | building_second_all_1 does not exist |  |
 | needs the rows | NOT TESTED | building_second_summary_1 does not exist |  |
 
 ## Memory of discovered computations (WS7)
@@ -146,18 +146,18 @@ How operations are found, pooled, merged and revised was written by Claude; the 
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| later levels need them | NOT TESTED | forming_pool_1001 does not exist |  |
-| serve combinations never practised | NOT TESTED | forming_pool_1001 does not exist |  |
-| solves more every day | NOT TESTED | forming_pool_1001 does not exist |  |
-| each day opens functions the learner of the day before cannot learn | NOT TESTED | forming_pool_1001 does not exist |  |
-| later experience still improves how new functions are learned | NOT TESTED | forming_pool_1001 does not exist |  |
-| learns on as well as by living through everything again, five times cheaper | NOT TESTED | forming_pool_1001 does not exist |  |
-| the operations matter, not only the stored quantities | NOT TESTED | forming_pool_1001 does not exist |  |
-| leaves tasks alone that it cannot solve | NOT TESTED | forming_pool_1001 does not exist |  |
-| no harm where nothing earlier helps | NOT TESTED | forming_pool_1001 does not exist |  |
-| nothing to gain without reusable functions | NOT TESTED | forming_pool_1001 does not exist |  |
-| revising old ones by later evidence helps | NOT TESTED | forming_pool_1001 does not exist |  |
-| nothing is made of nothing | NOT TESTED | forming_pool_1001 does not exist |  |
+| later levels need them | NOT TESTED | forming_pool_1002 does not exist |  |
+| serve combinations never practised | NOT TESTED | forming_pool_1002 does not exist |  |
+| solves more every day | NOT TESTED | forming_pool_1002 does not exist |  |
+| each day opens functions the learner of the day before cannot learn | NOT TESTED | forming_pool_1002 does not exist |  |
+| later experience still improves how new functions are learned | NOT TESTED | forming_pool_1002 does not exist |  |
+| learns on as well as by living through everything again, five times cheaper | NOT TESTED | forming_pool_1002 does not exist |  |
+| the operations matter, not only the stored quantities | NOT TESTED | forming_pool_1002 does not exist |  |
+| leaves tasks alone that it cannot solve | NOT TESTED | forming_pool_1002 does not exist |  |
+| no harm where nothing earlier helps | NOT TESTED | forming_pool_1002 does not exist |  |
+| nothing to gain without reusable functions | NOT TESTED | forming_pool_1002 does not exist |  |
+| revising old ones by later evidence helps | NOT TESTED | forming_pool_1002 does not exist |  |
+| nothing is made of nothing | NOT TESTED | forming_pool_1002 does not exist |  |
 
 ## Real purchases of information (WS1, 5)
 

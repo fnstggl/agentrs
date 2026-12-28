@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 from swm2.investigation import evidence as V
+from swm2.investigation.classic import choice as mixture_digest
 from swm2.investigation import procedure as P
 
 REC, EDITOR, FULL = "recursion: evolved editor with its memory beats frozen ancestor without", "recursion: evolved editor beats frozen ancestor at equal memory", "research loop: constructed algorithms beat the best fixed rule on unseen targets"
@@ -87,6 +88,28 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
         for a, v in {"full7": (0.1, 0.1), "noclue7": (0.70, 0.71), "myopic7": (0.71, 0.71), "shuffled7": (1.3, 1.3), "noclue": (1.15, 1.15)}.items():
             t = {k: {"loss": q, "per_problem": n(q, 600)} for k, q in (("learned", v[0]), ("explorer", v[1]), ("myopic_exact", 0.7), ("fixed_peek", 0.7))}
             json.dump({"made_by": "v1", "arm": a, "seed": s, "train": {"rounds": 250}, "trained": t}, open(d / f"twins_{a}_{s}.json", "w"))
+    pairs = [(k, q) for k in V.SPEC_KINDS for q in (0, *V.SPEC_SALTS)]
+    json.dump({**{f"{a[0]}.{a[1]} {b[0]}.{b[1]}": {"problems": 0, "sources": 3} for i, a in enumerate(pairs) for b in pairs[i + 1:]}, "within": {f"{k}.{q}": 0 for k, q in pairs},
+               "content": {f"{k}.{q}": f"{k}{q}" for k, q in pairs}}, open(d / "spec_common.json", "w"))
+    hard = {(k, q): np.random.default_rng([9, i, q]).normal(size=128) * 0.3 for i, k in enumerate(V.SPEC_KINDS) for q in V.SPEC_SALTS}
+    near = lambda v, k, q: [round(float(x), 5) for x in v + hard[k, q] + 0.02 * r.normal(size=128)]
+    unit = [f"source{i % 8}|{i % 3}" for i in range(128)]
+    for who, seeds in (("flat", V.SPEC_SEEDS), ("blindflat", V.SPEC_BLIND)):
+        for s in seeds:
+            json.dump({"made_by": "v0", "seed": s, "steps": V.SPEC_STEPS, "planned": V.SPEC_STEPS, "init": None, "wrong": False, "cfg": {"core": "flat", "blind": who == "blindflat"}}, open(d / f"train_main.{who}.{s}.json", "w"))
+            for q in V.SPEC_SALTS:
+                v = 1.0 if who == "flat" else 1.05
+                json.dump({"made_by": "v1", **{k: {"unit": unit, "content": f"{k}{q}", **{rows: {**{m: near(v - (0.1 if rows == "32" else 0) + e, k, q) for m, e in (("own_0", 0.02), ("own_4", 0), ("own_8", 0), ("own_16", 0.01))}, "own_4_cpu_s": 0.2}
+                                                                                         for rows in ("8", "32")}} for k in V.SPEC_KINDS}}, open(d / f"spec_main.{who}.{s}_{q}.json", "w"))
+    for o in ("mech", "tables"):
+        for rows in ("8", "32"):
+            json.dump({"members": [["forest", {}, 1.0]]}, open(d / f"crowd_{o}_{rows}.json", "w"))
+    for k in V.SPEC_KINDS:
+        for rows in ("8", "32"):
+            for q in V.SPEC_SALTS:
+                v = 1.0 if rows == "8" else 0.85
+                json.dump({"made_by": "v1", "content": f"{k}{q}", **{c: near(v + 0.04, k, q) for c in V.SPEC_CONV}}, open(d / f"cmp_{k}_{rows}_{q}.json", "w"))
+                json.dump({"made_by": "v1", "content": f"{k}{q}", "crowd": near(v, k, q), "chosen": mixture_digest([["forest", {}, 1.0]]), "cpu": 25.0}, open(d / f"cmp_crowd_{k}_{rows}_{q}.json", "w"))
     for s in V.BOUND_SEEDS:
         for a, v in {"bound7": 0.05, "full7": 0.7, "summed7": 0.71, "myopicbound7": 0.71, "shuffledbound7": 1.3, "nocluebound7": 0.705}.items():
             t = {k: {"loss": q, "per_problem": n(q, 600)} for k, q in (("learned", v), ("explorer", v), ("myopic_exact", 0.7), ("fixed_peek", 0.7))}
@@ -854,3 +877,53 @@ def test_repaired_delayed_value_claims_catch_luck_size_and_gamblers(runs):
     assert after("summed7", lambda d, s: d.update(params=197796))[size] == "Contaminated"
     assert after("bound7", lambda d, s: d.update(weights="same"), V.BOUND_SEEDS[:2])[plan] == "Contaminated"
     assert after("bound7", lambda d, s: d["train"].update(rounds=1000), (11,))[plan] == "Contaminated"
+
+
+def test_claims_on_written_networks_catch_weak_opponents_and_other_exams(runs):
+    names = {n.split(": ")[1]: n for n in V.MANIFEST if n.startswith("written networks: ")}
+    equal, better, later, reads, cheap = ("at 8 rows as good as the strongest conventional learner", "at 8 rows better than the strongest conventional learner", "at 32 rows as good as the strongest conventional learner",
+                                          "reading the evidence matters", "a new problem costs 20 times less computation")
+    text = {q: open(runs / q).read() for q in os.listdir(runs) if q.startswith(("spec_", "cmp_", "crowd_", "train_main"))}
+
+    def after(change=lambda q, x: None):
+        for q, t in text.items():
+            x = json.loads(t)
+            change(q, x)
+            json.dump(x, open(runs / q, "w"))
+        out = {}
+        for k, n in names.items():
+            try:
+                out[k] = V.MANIFEST[n](str(runs))[0]
+            except (V.Missing, V.Contaminated) as e:
+                out[k] = type(e).__name__
+        return out
+    assert after() == {equal: "SUPPORTED", better: "UNSUPPORTED", later: "UNSUPPORTED", reads: "SUPPORTED", cheap: "SUPPORTED"}
+
+    def shift(start, by, field):
+        def f(q, x):
+            if q.startswith(start):
+                for k in ([x] if field in x else [v[n] for v in x.values() if isinstance(v, dict) for n in ("8", "32") if n in v]):
+                    k[field] = [v + by for v in k[field]]
+        return f
+    assert after(shift("cmp_crowd", 0.1, "crowd"))[better] == "SUPPORTED"                    # without the mixture the lead comes back: the strongest opponent decides
+    assert after(shift("spec_main.flat", 0.03, "own_4"))[equal] == "UNSUPPORTED"
+    r = after(lambda q, x: [v[n].update(own_4=[y - 0.05 for y in v[n]["own_4"]]) for v in x.values() if isinstance(v, dict) for n in ("8", "32") if n in v] if q.startswith("spec_main.blindflat") else None)
+    assert r[reads] == "UNSUPPORTED"                                                         # a writer that never reads is as good
+    assert after(lambda q, x: x.update(cpu=2.0) if q.startswith("cmp_crowd") else None)[cheap] == "UNSUPPORTED"
+    bad = {"another exam": lambda q, x: x.update(content="z") if q == "cmp_crowd_mech_8_1002.json" else None,
+           "a mixture chosen elsewhere": lambda q, x: x.update(chosen="z") if q.startswith("cmp_crowd_tables_8") else None,
+           "a start from stored weights": lambda q, x: x.update(init="main.flatlong.0") if q == "train_main.flat.3.json" else None,
+           "longer training": lambda q, x: x.update(steps=12000, planned=12000) if q == "train_main.flat.2.json" else None,
+           "one problem in two exams": lambda q, x: x["tables.0 tables.1001"].update(problems=1) if q == "spec_common.json" else None}
+    for what, f in bad.items():
+        assert after(f)[equal] == "Contaminated", what
+    one = json.loads(text["spec_main.flat.1_1001.json"])
+    assert after(lambda q, x: (x.clear(), x.update(json.loads(text[q.replace("flat.2", "flat.1")]))) if q.startswith("spec_main.flat.2_") else None)[equal] == "Contaminated" and one
+    after()
+
+
+def test_no_name_of_the_claim_code_is_defined_twice():
+    """A second function of the same name once replaced the rule of another claim (2026-12-28)."""
+    import ast
+    names = [n for x in ast.parse(open(V.__file__).read()).body for n in ([x.name] if hasattr(x, "name") else [y.id for t in getattr(x, "targets", []) for y in ast.walk(t) if isinstance(y, ast.Name)])]
+    assert len(names) == len(set(names)), {n for n in names if names.count(n) > 1}
