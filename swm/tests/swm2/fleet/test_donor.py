@@ -54,3 +54,10 @@ def test_the_engine_is_asked_for_step_sizes_and_moves(monkeypatch):
         with D.moves(F, tape):
             F.advance(None, {"lr": torch.full((4, 3), lr)}, torch.ones(4, 5))
     assert F.advance is usual and torch.allclose(a.moved[0], torch.full((4,), .5)) and abs(D.change(a, b)[0] - .3) < 1e-6 and D.change(a, b)[1] == 0
+
+
+def test_typical_readings_are_the_mean_of_the_same_researchers_networks():
+    r = [torch.randn(6, 2, 4)]
+    own = follow(D.Tape((0, 1), 3), r, 1.0)
+    m = follow(D.Tape((0, 1), 3, own.shown, "mean"), r, 1.0).shown[0]
+    assert torch.allclose(m[:3, :, 2:], r[0][:3, :, 2:].mean(0, keepdim=True).expand(3, 2, 2)) and torch.equal(m[..., :2], r[0][..., :2]) and not torch.allclose(m[0, :, 2:], m[3, :, 2:])

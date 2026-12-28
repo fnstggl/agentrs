@@ -10,7 +10,10 @@ RULES, fixed before the run; positive = own readings are better; researchers and
  useful         donor minus own: YES if at least 0.005 with an interval above 0; NO if the whole interval is below 0.005; else OPEN
  other steps    sightless minus donor: what remains of the lead over the sightless ones when the readings belong to somebody else (caution, or whatever else practice with readings left behind)
 A gain is credited to seeing only where both ``reacts`` and ``useful`` say YES.
-python donor.py"""
+python donor.py                 the comparison above
+python donor.py typical         the same with a milder replacement, written after the first reading of the one above (ledger G36, amendment): in place of a donor's readings everybody is shown the
+                                mean of the readings of all networks of the same researcher, depth, length and step. They fit nobody exactly but are extreme for nobody. ``donor`` in the record is
+                                then this arm. Same checks, same rules."""
 import contextlib
 import functools
 import json
@@ -24,8 +27,13 @@ CASES = {"writes, usual practice": ("wide", "48_write", "48_writeblind", True), 
 MARGIN, LEAST, NAME = 0.005, 0.05, "donor"
 
 
+def torch_mean(x):
+    return x.nan_to_num(nan=0.0).mean(1, keepdim=True).expand(x.shape)
+
+
 class Tape:
-    """Keeps what is shown and what is written, call by call, or shows kept readings of the network ``shift`` places further among the ``b`` problems of the same researcher."""
+    """Keeps what is shown and what is written, call by call, or shows kept readings of the network ``shift`` places further among the ``b`` problems of the same researcher
+    ("mean": the mean of all b)."""
 
     def __init__(self, schedule, b, kept=None, shift=0):
         self.schedule, self.b, self.kept, self.shift, self.shown, self.wrote, self.moved, self.rates = list(schedule), b, kept, shift, [], [], [], []
@@ -33,7 +41,8 @@ class Tape:
     def see(self, f):
         if self.kept is not None:
             k = self.kept[len(self.shown)]
-            k = k.reshape(-1, self.b, *k.shape[1:]).roll(self.shift, 1).reshape(k.shape).clone()
+            x = k.reshape(-1, self.b, *k.shape[1:])
+            k = (torch_mean(x) if self.shift == "mean" else x.roll(self.shift, 1)).reshape(k.shape).clone()
             k[..., self.schedule] = f[..., self.schedule]
             f = k
         self.shown.append(f)
@@ -94,7 +103,7 @@ def faithful(own, again, lo, la, sightless, donated):
     return {"own readings again": bool(same), "donors for the sightless": bool(np.array_equal(sightless, donated))}
 
 
-def main():
+def main(shift=1, record=NAME):
     import torch
     from why import AT_ONCE, B, blocks, conditions
 
@@ -123,9 +132,9 @@ def main():
                 T = functools.partial(Tape, F.SCHEDULE, B)
                 own = T()
                 lo = run(w, n, cond, own)
-                again, donor, dark = T(own.shown, 0), T(own.shown, 1), T()
+                again, donor, dark = T(own.shown, 0), T(own.shown, shift), T()
                 la, ld, ls = run(w, n, cond, again), run(w, n, cond, donor), run(v, n, cond, dark)
-                good.append(faithful(own, again, lo, la, ls, run(v, n, cond, T(own.shown, 1))))
+                good.append(faithful(own, again, lo, la, ls, run(v, n, cond, T(own.shown, shift))))
                 moved.append(change(own, donor))
                 for k, x in (("own", lo), ("donor", ld), ("sightless", ls)):
                     L[k].append(x)
@@ -134,8 +143,8 @@ def main():
             L = {k: np.concatenate(x) for k, x in L.items()}
             loss[f"{case}: {cond}"], out[f"{case}: {cond}"] = {k: x.round(5).tolist() for k, x in L.items()}, read({k: blocks(x) for k, x in L.items()}, np.mean(moved, 0).tolist())
             print(case, cond, json.dumps(out[f"{case}: {cond}"]), round(time.time() - t0), "s", flush=True)
-            RD.save(NAME, dict(cases=CASES, seeds=list(range(32)), loss=loss, reading=out, faithful=good, updates=F.MADE[0], complete=len(out) == 3 * len(CASES)))
+            RD.save(record, dict(cases=CASES, shown=shift, seeds=list(range(32)), loss=loss, reading=out, faithful=good, updates=F.MADE[0], complete=len(out) == 3 * len(CASES)))
 
 
 if __name__ == "__main__":
-    main()
+    main(*(("mean", "donor_typical") if "typical" in sys.argv else ()))
