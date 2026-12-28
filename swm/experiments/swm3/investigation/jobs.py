@@ -19,6 +19,7 @@ import priors as PI
 import choosing as CH
 import climbing as CL
 import heirs as HE
+import shapes as SH
 import doubting as DB
 import procedures as PR
 import published as PU
@@ -179,6 +180,7 @@ for lin in range(12):
 # matched evaluation of trained investigators
 for seed in (*range(1001, 1013), *range(1101, 1113)):                                         # PREREG_HEIRS.md: 1101 to 1112; 1001 to 1012 are development
     J[f"heirs.youth.{seed}"], J[f"heirs.run.{seed}"] = (TY.youth, dict(seed=seed)), (HE.run, dict(seed=seed))
+J["shapes.check"] = (SH.check, {})
 J["spec.common"] = (ME.common, {})
 for salt in (1001, 1002, 1003):                                                             # PREREG_SPEC.md: fresh problems
     for nm in [*[f"main.flat.{q}" for q in (1, 2, 3, 4)], "main.blindflat.1", "main.blindflat.2"]:

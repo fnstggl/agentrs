@@ -34,11 +34,32 @@ class Contaminated(Exception):
     pass
 
 
+_BOUND = {}
+
+
+def bound(runs):
+    """{record: digests}: what finished jobs say they wrote (since R000026/F72; older markers name nothing). Read again whenever a marker is added or replaced."""
+    import glob
+    marks = sorted(glob.glob(os.path.join(runs, "done_*.json")))
+    key = tuple((m, os.stat(m).st_mtime_ns) for m in marks)
+    if _BOUND.get(runs, (None,))[0] != key:
+        out = {}
+        for m in marks:
+            for n, d in (json.load(open(m)).get("wrote") or {}).items():
+                out.setdefault(n, set()).add(d)
+        _BOUND[runs] = key, out
+    return _BOUND[runs][1]
+
+
 def load(runs, name):
     p = os.path.join(runs, name + ".json")
     if not os.path.exists(p):
         raise Missing(f"{name} does not exist")
-    return json.load(open(p))
+    b = open(p, "rb").read()
+    import hashlib
+    if name in bound(runs) and hashlib.sha256(b).hexdigest() not in bound(runs)[name]:
+        raise Contaminated(f"{name}: not the record its finished job wrote")
+    return json.loads(b)
 
 
 def digest_of(runs, name):

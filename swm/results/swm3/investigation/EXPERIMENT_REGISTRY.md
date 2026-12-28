@@ -2,7 +2,7 @@
 
 Written by `experiments/swm3/handoff/registry.py` from `runs/`. Do not edit by hand.
 
-492 finished jobs, 5 failed attempts, 87 versions of the code.
+574 finished jobs, 5 failed attempts, 90 versions of the code.
 
 ## priors
 
@@ -21,6 +21,8 @@ no purpose recorded
 | priors.plaids.1008 | 246 | 38108385 |
 | priors.plaids.1009 | 176 | 38108385 |
 | priors.plaids.1010 | 176 | 38108385 |
+| priors.plaids.1011 | 142 | 38108385 |
+| priors.plaids.1012 | 183 | 38108385 |
 | priors.rings.0 | 164 | b7d3f273 |
 | priors.rings.1001 | 165 | 38108385 |
 | priors.rings.1002 | 202 | 38108385 |
@@ -32,6 +34,8 @@ no purpose recorded
 | priors.rings.1008 | 230 | 38108385 |
 | priors.rings.1009 | 173 | 38108385 |
 | priors.rings.1010 | 181 | 38108385 |
+| priors.rings.1011 | 182 | 38108385 |
+| priors.rings.1012 | 175 | 38108385 |
 | priors.smooth.0 | 144 | 1df759ae |
 | priors.smooth.1001 | 213 | 38108385 |
 | priors.smooth.1002 | 224 | 38108385 |
@@ -43,6 +47,8 @@ no purpose recorded
 | priors.smooth.1008 | 182 | 38108385 |
 | priors.smooth.1009 | 183 | 38108385 |
 | priors.smooth.1010 | 208 | 38108385 |
+| priors.smooth.1011 | 177 | 38108385 |
+| priors.smooth.1012 | 173 | 38108385 |
 | priors.stripes.0 | 200 | b7d3f273 |
 | priors.stripes.1001 | 238 | 38108385 |
 | priors.stripes.1002 | 193 | 38108385 |
@@ -54,6 +60,8 @@ no purpose recorded
 | priors.stripes.1008 | 253 | 38108385 |
 | priors.stripes.1009 | 201 | 38108385 |
 | priors.stripes.1010 | 209 | 38108385 |
+| priors.stripes.1011 | 165 | 38108385 |
+| priors.stripes.1012 | 205 | 38108385 |
 | priors.thin.plaids.0 | 86 | 1df759ae |
 | priors.thin.plaids.1001 | 138 | 38108385 |
 | priors.thin.plaids.1002 | 99 | 38108385 |
@@ -65,6 +73,8 @@ no purpose recorded
 | priors.thin.plaids.1008 | 156 | 38108385 |
 | priors.thin.plaids.1009 | 194 | 38108385 |
 | priors.thin.plaids.1010 | 110 | 38108385 |
+| priors.thin.plaids.1011 | 112 | 38108385 |
+| priors.thin.plaids.1012 | 84 | 38108385 |
 | priors.thin.rings.0 | 98 | 1df759ae |
 | priors.thin.rings.1001 | 126 | 38108385 |
 | priors.thin.rings.1002 | 152 | 38108385 |
@@ -76,6 +86,8 @@ no purpose recorded
 | priors.thin.rings.1008 | 169 | 38108385 |
 | priors.thin.rings.1009 | 126 | 38108385 |
 | priors.thin.rings.1010 | 125 | 38108385 |
+| priors.thin.rings.1011 | 145 | 38108385 |
+| priors.thin.rings.1012 | 126 | 38108385 |
 | priors.thin.stripes.0 | 202 | 38108385 |
 | priors.thin.stripes.1001 | 268 | 38108385 |
 | priors.thin.stripes.1002 | 197 | 38108385 |
@@ -86,6 +98,9 @@ no purpose recorded
 | priors.thin.stripes.1007 | 196 | 38108385 |
 | priors.thin.stripes.1008 | 208 | 38108385 |
 | priors.thin.stripes.1009 | 195 | 38108385 |
+| priors.thin.stripes.1010 | 224 | 38108385 |
+| priors.thin.stripes.1011 | 208 | 38108385 |
+| priors.thin.stripes.1012 | 182 | 38108385 |
 | priors.thin.waves.0 | 104 | 1df759ae |
 | priors.thin.waves.1001 | 100 | 38108385 |
 | priors.thin.waves.1002 | 130 | 38108385 |
@@ -97,6 +112,8 @@ no purpose recorded
 | priors.thin.waves.1008 | 105 | 38108385 |
 | priors.thin.waves.1009 | 206 | 38108385 |
 | priors.thin.waves.1010 | 78 | 38108385 |
+| priors.thin.waves.1011 | 90 | 38108385 |
+| priors.thin.waves.1012 | 161 | 38108385 |
 | priors.waves.0 | 170 | 84fdb34a |
 | priors.waves.1001 | 161 | 38108385 |
 | priors.waves.1002 | 202 | 38108385 |
@@ -108,6 +125,8 @@ no purpose recorded
 | priors.waves.1008 | 189 | 38108385 |
 | priors.waves.1009 | 206 | 38108385 |
 | priors.waves.1010 | 162 | 38108385 |
+| priors.waves.1011 | 201 | 38108385 |
+| priors.waves.1012 | 150 | 38108385 |
 
 ## twins
 
@@ -117,6 +136,8 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 |---|---|---|
 | twins.bound7.11 | 1059 | e38d1f5f |
 | twins.bound7.12 | 979 | e38d1f5f |
+| twins.bound7.13 | 857 | e38d1f5f |
+| twins.bound7.3.long | 2636 | 0b02fcb4 |
 | twins.fourfold7.0 | 1424 | 1bfcd029 |
 | twins.fourfold7.1 | 1668 | 1bfcd029 |
 | twins.fourfold7.2 | 1621 | 1bfcd029 |
@@ -143,6 +164,7 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.myopic7.5 | 1028 | 1bfcd029 |
 | twins.myopic7.6 | 857 | 1bfcd029 |
 | twins.myopicbound7.11 | 948 | e38d1f5f |
+| twins.myopicbound7.12 | 667 | e38d1f5f |
 | twins.noclue.0 | 417 | 625acf8b |
 | twins.noclue.1 | 515 | 1bfcd029 |
 | twins.noclue.2 | 610 | 1bfcd029 |
@@ -161,6 +183,7 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.noclue7.5 | 1473 | 1bfcd029 |
 | twins.noclue7.6 | 1008 | 1bfcd029 |
 | twins.nocluebound7.11 | 1819 | e38d1f5f |
+| twins.nocluebound7.12 | 600 | e38d1f5f |
 | twins.once7.0 | 547 | 1bfcd029 |
 | twins.once7.1 | 592 | 1bfcd029 |
 | twins.once7.2 | 629 | 1bfcd029 |
@@ -173,7 +196,9 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.shuffled7.5 | 1011 | 1bfcd029 |
 | twins.shuffled7.6 | 989 | 1bfcd029 |
 | twins.shuffledbound7.11 | 724 | e38d1f5f |
+| twins.shuffledbound7.12 | 886 | e38d1f5f |
 | twins.summed7.11 | 894 | e38d1f5f |
+| twins.summed7.12 | 1117 | e38d1f5f |
 | twins.untied7.0 | 659 | 1bfcd029 |
 | twins.untied7.1 | 767 | 1bfcd029 |
 | twins.untied7.2 | 929 | 1bfcd029 |
@@ -181,6 +206,79 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.wander7.2 | 848 | 8f93a054 |
 | twins.full5.0 **failed** | 0+ | log_crew1.txt |
 | twins.noclue5.0 **failed** | 0+ | log_crew1.txt |
+
+## procedures
+
+improvers that edit their own search settings and learn from the outcomes (WS6, 9)
+
+| job | seconds | code |
+|---|---|---|
+| procedures.0 | 1666 | ee46574e |
+| procedures.1001 | 2144 | 2eba284d |
+| procedures.1002 | 1975 | 2eba284d |
+| procedures.1003 | 2652 | 2eba284d |
+| procedures.1004 | 2152 | 2eba284d |
+| procedures.1005 | 1820 | 2eba284d |
+| procedures.1006 | 1808 | 2eba284d |
+| procedures.1007 | 2011 | 2eba284d |
+| procedures.1008 | 1850 | 2eba284d |
+| procedures.outcomes.0 | 884 | 71369c12 |
+| procedures.outcomes.2001 | 1963 | 969c191e |
+| procedures.outcomes.2002 | 1618 | 969c191e |
+| procedures.outcomes.2003 | 1553 | 969c191e |
+| procedures.outcomes.2004 | 1622 | 969c191e |
+| procedures.outcomes.2005 | 1515 | 969c191e |
+| procedures.outcomes.2006 | 1562 | 969c191e |
+| procedures.outcomes.2007 | 1056 | 969c191e |
+| procedures.outcomes.2008 | 1470 | 969c191e |
+| procedures.outcomes.2009 | 931 | 969c191e |
+| procedures.outcomes.2010 | 982 | 969c191e |
+| procedures.outcomes.2011 | 1059 | 969c191e |
+| procedures.outcomes.2012 | 1255 | 969c191e |
+| procedures.outcomes.2013 | 1461 | 969c191e |
+| procedures.outcomes.2014 | 1298 | 969c191e |
+| procedures.outcomes.2015 | 1192 | 969c191e |
+| procedures.outcomes.2016 | 803 | 969c191e |
+| procedures.outcomes.2017 | 948 | 969c191e |
+| procedures.outcomes.2018 | 990 | 969c191e |
+| procedures.outcomes.2019 | 1350 | 969c191e |
+| procedures.outcomes.2020 | 1356 | 969c191e |
+| procedures.outcomes.2021 | 1362 | 969c191e |
+| procedures.outcomes.2022 | 1956 | 969c191e |
+| procedures.outcomes.2023 | 722 | 969c191e |
+| procedures.outcomes.2024 | 1052 | 969c191e |
+| procedures.recount.1002 | 257 | 84159a24 |
+| procedures.recount.1005 | 409 | 84159a24 |
+| procedures.recount.1008 | 479 | 84159a24 |
+| procedures.recount.outcomes.2001 | 569 | 248557a0 |
+| procedures.recount.outcomes.2004 | 371 | 248557a0 |
+| procedures.recount.outcomes.2018 | 291 | 248557a0 |
+| procedures.recount.outcomes.2022 | 342 | 248557a0 |
+| procedures.switch.2001 | 55 | a04721eb |
+| procedures.switch.2002 | 61 | 768f30a7 |
+| procedures.switch.2003 | 59 | 768f30a7 |
+| procedures.switch.2004 | 70 | 768f30a7 |
+| procedures.switch.2005 | 57 | 768f30a7 |
+| procedures.switch.2006 | 57 | 768f30a7 |
+| procedures.switch.2007 | 61 | 768f30a7 |
+| procedures.switch.2008 | 57 | 768f30a7 |
+| procedures.switch.2009 | 51 | 768f30a7 |
+| procedures.switch.2010 | 51 | 768f30a7 |
+| procedures.switch.2011 | 58 | 768f30a7 |
+| procedures.switch.2012 | 52 | 768f30a7 |
+| procedures.switch.2013 | 56 | 768f30a7 |
+| procedures.switch.2014 | 56 | 768f30a7 |
+| procedures.switch.2015 | 58 | 768f30a7 |
+| procedures.switch.2016 | 49 | 768f30a7 |
+| procedures.switch.2017 | 52 | 768f30a7 |
+| procedures.switch.2018 | 55 | 768f30a7 |
+| procedures.switch.2019 | 51 | 768f30a7 |
+| procedures.switch.2020 | 58 | 768f30a7 |
+| procedures.switch.2021 | 54 | 768f30a7 |
+| procedures.switch.2022 | 53 | 768f30a7 |
+| procedures.switch.2023 | 50 | 768f30a7 |
+| procedures.switch.2024 | 48 | 768f30a7 |
+| procedures.0 | 591 | d11b12ad |
 
 ## buy
 
@@ -232,50 +330,43 @@ policies for real purchases with delayed value (WS5)
 | buy.replay.shuffled.6 | 7 | 38108385 |
 | buy.shuffled.0 | 1021 | 7c819041 |
 
-## procedures
+## tryouts
 
-improvers that edit their own search settings and learn from the outcomes (WS6, 9)
+no purpose recorded
 
 | job | seconds | code |
 |---|---|---|
-| procedures.0 | 1666 | ee46574e |
-| procedures.1001 | 2144 | 2eba284d |
-| procedures.1002 | 1975 | 2eba284d |
-| procedures.1003 | 2652 | 2eba284d |
-| procedures.1004 | 2152 | 2eba284d |
-| procedures.1005 | 1820 | 2eba284d |
-| procedures.1006 | 1808 | 2eba284d |
-| procedures.1007 | 2011 | 2eba284d |
-| procedures.1008 | 1850 | 2eba284d |
-| procedures.outcomes.0 | 884 | 71369c12 |
-| procedures.outcomes.2001 | 1963 | 969c191e |
-| procedures.outcomes.2002 | 1618 | 969c191e |
-| procedures.outcomes.2003 | 1553 | 969c191e |
-| procedures.outcomes.2004 | 1622 | 969c191e |
-| procedures.outcomes.2005 | 1515 | 969c191e |
-| procedures.outcomes.2006 | 1562 | 969c191e |
-| procedures.outcomes.2007 | 1056 | 969c191e |
-| procedures.outcomes.2008 | 1470 | 969c191e |
-| procedures.outcomes.2009 | 931 | 969c191e |
-| procedures.outcomes.2010 | 982 | 969c191e |
-| procedures.outcomes.2011 | 1059 | 969c191e |
-| procedures.outcomes.2012 | 1255 | 969c191e |
-| procedures.outcomes.2013 | 1461 | 969c191e |
-| procedures.outcomes.2014 | 1298 | 969c191e |
-| procedures.outcomes.2015 | 1192 | 969c191e |
-| procedures.outcomes.2016 | 803 | 969c191e |
-| procedures.outcomes.2017 | 948 | 969c191e |
-| procedures.outcomes.2018 | 990 | 969c191e |
-| procedures.outcomes.2019 | 1350 | 969c191e |
-| procedures.outcomes.2020 | 1356 | 969c191e |
-| procedures.outcomes.2021 | 1362 | 969c191e |
-| procedures.outcomes.2022 | 1956 | 969c191e |
-| procedures.outcomes.2023 | 722 | 969c191e |
-| procedures.outcomes.2024 | 1052 | 969c191e |
-| procedures.recount.1002 | 257 | 84159a24 |
-| procedures.recount.1005 | 409 | 84159a24 |
-| procedures.recount.1008 | 479 | 84159a24 |
-| procedures.0 | 591 | d11b12ad |
+| tryouts.exam.clusters | 240 | f8292bc1 |
+| tryouts.exam.digits | 2968 | f8292bc1 |
+| tryouts.exam.logic | 291 | f8292bc1 |
+| tryouts.exam.sequence | 2134 | f8292bc1 |
+| tryouts.exam.table | 694 | f8292bc1 |
+| tryouts.exam.teacher | 118 | f8292bc1 |
+| tryouts.exam.waves | 229 | f8292bc1 |
+| tryouts.judge.1001 | 20 | f8292bc1 |
+| tryouts.judge.1002 | 18 | f8292bc1 |
+| tryouts.judge.1003 | 19 | f8292bc1 |
+| tryouts.judge.1004 | 17 | f8292bc1 |
+| tryouts.judge.1005 | 17 | f8292bc1 |
+| tryouts.judge.1006 | 17 | f8292bc1 |
+| tryouts.judge.1007 | 16 | f8292bc1 |
+| tryouts.judge.1008 | 15 | f8292bc1 |
+| tryouts.judge.1009 | 16 | f8292bc1 |
+| tryouts.judge.1010 | 17 | f8292bc1 |
+| tryouts.judge.1011 | 18 | f8292bc1 |
+| tryouts.judge.1012 | 14 | f8292bc1 |
+| tryouts.youth.1001 | 331 | f8292bc1 |
+| tryouts.youth.1002 | 625 | f8292bc1 |
+| tryouts.youth.1003 | 493 | f8292bc1 |
+| tryouts.youth.1004 | 415 | f8292bc1 |
+| tryouts.youth.1005 | 439 | f8292bc1 |
+| tryouts.youth.1006 | 442 | f8292bc1 |
+| tryouts.youth.1007 | 380 | f8292bc1 |
+| tryouts.youth.1008 | 502 | f8292bc1 |
+| tryouts.youth.1009 | 394 | f8292bc1 |
+| tryouts.youth.1010 | 504 | f8292bc1 |
+| tryouts.youth.1011 | 457 | f8292bc1 |
+| tryouts.youth.1012 | 448 | f8292bc1 |
 
 ## inventor
 
@@ -310,40 +401,6 @@ writes programs of new computations conditioned on its own failure; random, targ
 | inventor.targetonly.2 | 1302 | 59ef450a |
 | inventor.targetonly.3 | 989 | 59ef450a |
 | inventor.targetonly.4 | 1272 | 59ef450a |
-
-## tryouts
-
-no purpose recorded
-
-| job | seconds | code |
-|---|---|---|
-| tryouts.exam.clusters | 240 | f8292bc1 |
-| tryouts.exam.digits | 2968 | f8292bc1 |
-| tryouts.exam.logic | 291 | f8292bc1 |
-| tryouts.exam.sequence | 2134 | f8292bc1 |
-| tryouts.exam.table | 694 | f8292bc1 |
-| tryouts.exam.teacher | 118 | f8292bc1 |
-| tryouts.exam.waves | 229 | f8292bc1 |
-| tryouts.judge.1001 | 20 | f8292bc1 |
-| tryouts.judge.1002 | 18 | f8292bc1 |
-| tryouts.judge.1003 | 19 | f8292bc1 |
-| tryouts.judge.1004 | 17 | f8292bc1 |
-| tryouts.judge.1005 | 17 | f8292bc1 |
-| tryouts.judge.1006 | 17 | f8292bc1 |
-| tryouts.judge.1007 | 16 | f8292bc1 |
-| tryouts.judge.1008 | 15 | f8292bc1 |
-| tryouts.judge.1009 | 16 | f8292bc1 |
-| tryouts.judge.1010 | 17 | f8292bc1 |
-| tryouts.youth.1001 | 331 | f8292bc1 |
-| tryouts.youth.1002 | 625 | f8292bc1 |
-| tryouts.youth.1003 | 493 | f8292bc1 |
-| tryouts.youth.1004 | 415 | f8292bc1 |
-| tryouts.youth.1005 | 439 | f8292bc1 |
-| tryouts.youth.1006 | 442 | f8292bc1 |
-| tryouts.youth.1007 | 380 | f8292bc1 |
-| tryouts.youth.1008 | 502 | f8292bc1 |
-| tryouts.youth.1009 | 394 | f8292bc1 |
-| tryouts.youth.1010 | 504 | f8292bc1 |
 
 ## researcher
 
@@ -382,6 +439,7 @@ no purpose recorded
 |---|---|---|
 | depth.flat.0.0003.0 | 181 | 3284c4fa |
 | depth.flat.0.001.0 | 238 | 3284c4fa |
+| depth.flat.0.001.1 | 132 | 768f30a7 |
 | depth.flat.0.003.0 | 193 | 3284c4fa |
 | depth.gated.0.001.0 | 938 | 3284c4fa |
 | depth.gated.0.001.0.one | 130 | 3284c4fa |
@@ -437,6 +495,7 @@ no purpose recorded
 | cmp.crowd.newmech.16 | 59 | f7a0a997 |
 | cmp.crowd.newmech.32 | 58 | f8f04ce4 |
 | cmp.crowd.newmech.8 | 23 | f8f04ce4 |
+| cmp.crowd.tables.32 | 59 | 248557a0 |
 | cmp.crowd.tables.8 | 104 | f8f04ce4 |
 | cmp.mech.128 | 44 | e38d1f5f |
 | cmp.mech.32 | 29 | e38d1f5f |
@@ -447,6 +506,29 @@ no purpose recorded
 | cmp.tables.128 | 33 | e38d1f5f |
 | cmp.tables.32 | 24 | e38d1f5f |
 | cmp.tables.8 | 24 | e38d1f5f |
+
+## heirs
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| heirs.run.1001 | 30 | 768f30a7 |
+| heirs.run.1002 | 33 | 768f30a7 |
+| heirs.run.1003 | 35 | 768f30a7 |
+| heirs.run.1004 | 47 | 768f30a7 |
+| heirs.run.1005 | 33 | 768f30a7 |
+| heirs.run.1006 | 35 | 768f30a7 |
+| heirs.run.1007 | 38 | 768f30a7 |
+| heirs.run.1008 | 39 | 768f30a7 |
+| heirs.run.1009 | 43 | 768f30a7 |
+| heirs.run.1010 | 30 | 768f30a7 |
+| heirs.run.1011 | 34 | 768f30a7 |
+| heirs.run.1012 | 32 | 768f30a7 |
+| heirs.run.1101 | 31 | 768f30a7 |
+| heirs.run.1102 | 31 | 768f30a7 |
+| heirs.youth.1101 | 444 | 768f30a7 |
+| heirs.youth.1102 | 340 | 768f30a7 |
 
 ## remembering
 
@@ -559,6 +641,23 @@ delayed value of inner computations (WS5)
 | scouting.stock.2 | 88 | 554c2df7 |
 | scouting.full.0 **failed** | 505+ | log_g5.txt |
 
+## spec
+
+generated specialists against ordinary training (WS3)
+
+| job | seconds | code |
+|---|---|---|
+| spec.common | 3 | 248557a0 |
+| spec.main.blind.0 | 61 | a62a7125 |
+| spec.main.flat.0 | 76 | e38d1f5f |
+| spec.main.flat.1.1001 | 17 | 248557a0 |
+| spec.main.flat.1.1002 | 16 | 248557a0 |
+| spec.main.flat.1.1003 | 16 | 248557a0 |
+| spec.main.flatlong.0 | 81 | 0b02fcb4 |
+| spec.main.gated.0 | 74 | a62a7125 |
+| spec.main.hrm.0 | 94 | e38d1f5f |
+| spec.main.untied.0 | 96 | e38d1f5f |
+
 ## main
 
 main investigator and its blind control (WS2, 3)
@@ -567,23 +666,24 @@ main investigator and its blind control (WS2, 3)
 |---|---|---|
 | main.blind.0 | 1729 | not reco |
 | main.flat.0 | 1104 | 4c7e1daa |
+| main.flat.1 | 1719 | 248557a0 |
 | main.flatlong.0 | 6021 | a62a7125 |
 | main.gated.0 | 1743 | not reco |
 | main.hrm.0 | 3847 | 448aa2fc |
 | main.untied.0 | 3286 | a5a2c833 |
 
-## spec
+## growing
 
-generated specialists against ordinary training (WS3)
+no purpose recorded
 
 | job | seconds | code |
 |---|---|---|
-| spec.main.blind.0 | 61 | a62a7125 |
-| spec.main.flat.0 | 76 | e38d1f5f |
-| spec.main.flatlong.0 | 81 | 0b02fcb4 |
-| spec.main.gated.0 | 74 | a62a7125 |
-| spec.main.hrm.0 | 94 | e38d1f5f |
-| spec.main.untied.0 | 96 | e38d1f5f |
+| growing.plaids.0 | 2330 | 5bfbabec |
+| growing.rings.0 | 2649 | 08aa8b3f |
+| growing.rings.1001 | 2040 | e38d1f5f |
+| growing.stripes.0 | 1702 | 7c06b953 |
+| growing.waves.0 | 2397 | a62f1698 |
+| growing.waves.1001 | 2641 | e38d1f5f |
 
 ## tune
 
@@ -644,17 +744,6 @@ judge of new computations from few rows (WS4, 6)
 | building.conventional.0 | 81 | 4939b461 |
 | building.store.0 | 1789 | 077047f3 |
 | building.strong.0 | 346 | 106da934 |
-
-## growing
-
-no purpose recorded
-
-| job | seconds | code |
-|---|---|---|
-| growing.plaids.0 | 2330 | 5bfbabec |
-| growing.rings.0 | 2649 | 08aa8b3f |
-| growing.stripes.0 | 1702 | 7c06b953 |
-| growing.waves.0 | 2397 | a62f1698 |
 
 ## lr
 

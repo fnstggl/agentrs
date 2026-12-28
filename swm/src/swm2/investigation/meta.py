@@ -34,13 +34,19 @@ def source():
 _SRC = None
 
 
+WROTE = {}                                                                                   # records saved by the running job -> digest; run.py puts them into its finished marker (R000026/F72)
+
+
 def save(name, obj):
     os.makedirs(RUNS, exist_ok=True)
     if isinstance(obj, dict):
         obj = dict(obj, made_by=source())
     p = os.path.join(RUNS, name + ".json")
-    json.dump(obj, open(p + ".tmp", "w"))
+    text = json.dumps(obj)
+    open(p + ".tmp", "w").write(text)
     os.replace(p + ".tmp", p)
+    if not name.startswith("done_"):
+        WROTE[name] = hashlib.sha256(text.encode()).hexdigest()
 
 
 def train(name, steps=2000, B=32, lr=6e-4, mix=0.5, seed=0, inner=(0, 0, 4, 8), block=1, depths=None, sizes=SIZES, fams=E.TRAIN_FAM, wrong=False, minutes=None, init=None, threads=1, tables=None, opt=None, first_order=False, log=50, **cfg):

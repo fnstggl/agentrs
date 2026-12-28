@@ -19,14 +19,27 @@ GROUPS = {"research loop": ("Learned researcher of ordinary training", "WS5, 6",
           "judging computations": ("Learned judge of new computations", "WS4, 6", ""),
           "memory": ("Memory of discovered computations", "WS7", "Every mechanism of these worlds is in the list of 80 computations that the exhaustive search tries, and all worlds share a family of 14 mechanisms (V19): the claims are about new combinations. The learner looks two steps ahead, except in 'selection and combination', where it does not; with lookahead that claim would fail at 24 rows (V25)."),
           "own operations": ("Operations made by the learner itself", "WS6, 7, 9", "How operations are found, pooled, merged and revised was written by Claude; the operations are the learner's."),
-          "buying information": ("Real purchases of information", "WS1, 5", "Credit rule, actions and costs were written by Claude. Interval over training seeds; a claim also needs the one over 43 sources of problems. The two plans without trials are buying three blind and stopping by the own checked loss; a better one found afterwards is 0.009 [0.004, 0.014] behind the learner (V35).")}
+          "buying information": ("Real purchases of information", "WS1, 5", "Credit rule, actions and costs were written by Claude. Interval over training seeds; a claim also needs the one over 43 sources of problems. The two plans without trials are buying three blind and stopping by the own checked loss; a better one found afterwards is 0.009 [0.004, 0.014] behind the learner (V35)."),
+          "expectations": ("A learner whose expectations grow with its experience", "WS4, 8, 9", "All domains consist of functions of two inputs with one covariance per domain; that form and the way of estimating it were given by Claude. Averages of four domains: the learner loses to the best usual kernel in one of them (waves), and a second reading is worth more than twice the experience in two of four (V41). Rereading converges: 0.13, 0.07, then 0.02 and 0.01."),
+          "discovery": ("Discoveries made possible by learned expectations", "WS4, 6, 7, 9", "Same given form of functions as above; how operations are found and stored was written by Claude."),
+          "real training": ("Investigations of real network training", "WS1, 5, 8, 9", "88 targets; every outcome is a real training from a fresh start, looked up for whoever asks for it. Set of 256 rules, list builder and rule of choice were written by Claude. Most of the first claim comes from convolutional networks (0.40); for real tables (0.03) and recurrent networks (0.03) the interval over targets reaches zero (V39). 'Improves how it investigates' compares equal numbers of trainings, but the better chooser has seen more of them; the family below separates the two."),
+          "research generations": ("Does research on real training improve itself from generation to generation?", "WS9", "Recursive improvement is claimed only if the second, third and fourth claim hold together (`PREREG_HEIRS.md`): a descendant has seen more trainings than its frozen ancestor."),
+          "written networks": ("Networks written by a network", "WS2, 3, 10", "Invented mechanisms and real tables, 8 and 32 labelled rows. The strongest conventional learner is a tuned mixture of all of them (V37)."),
+          "delayed value, repaired": ("Experiments whose value shows later, with products of action and situation", "WS5", "The repair was found on development seeds after the family above had failed (V30, V36); only the fresh seeds count.")}
 
 
 def word(v):
     return {"VALID": v["result"], "NOT_TESTED": "NOT TESTED", "CONTAMINATED": "CONTAMINATED"}[v["execution"]]
 
 
+def ungrouped(names):
+    """Claims that no group lists: they would be counted at the top and shown nowhere (that happened to six families, 2026-12-28)"""
+    return [k for k in names if k.split(":")[0] not in GROUPS]
+
+
 def main():
+    if ungrouped(V.MANIFEST):
+        raise SystemExit(f"claims without a group: {ungrouped(V.MANIFEST)}")
     S, t = V.status(), ["# Claims", "", f"Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, {datetime.datetime.now(datetime.timezone.utc):%Y-%m-%d %H:%M} UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.", ""]
     count = {}
     for v in S.values():

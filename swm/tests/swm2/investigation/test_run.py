@@ -41,3 +41,28 @@ def test_a_crash_frees_the_job_and_stays_on_record(tmp_path):
     assert not os.path.exists(tmp_path / "done_j.json")
     assert len(_race(str(tmp_path), 1)) == 1
     assert len(open(tmp_path / "attempts.jsonl").readlines()) == 2 and os.path.exists(tmp_path / "done_j.json")
+
+
+def test_a_finished_marker_names_what_was_written_and_damage_shows(tmp_path, monkeypatch):
+    """R000026/F72: process success is not a valid record. Missing, cut and earlier results under a finished job are refused by every claim."""
+    import pytest
+    from swm2.investigation import evidence as V, meta as M
+    monkeypatch.setattr(M, "RUNS", str(tmp_path))
+    d, go = str(tmp_path), lambda name, x: R.work([name], lambda n: (lambda: M.save("result", x), {}), lambda: {}, d, M.save, M.WROTE)
+    M.save("result", {"v": 0})                                                               # left over from an earlier attempt that never finished
+    go("a", {"v": 1})
+    f, good = tmp_path / "result.json", open(tmp_path / "result.json").read()
+    assert R.damaged(d, "a") == [] and V.load(d, "result")["v"] == 1
+    for bad in (good[:-4], good.replace("1", "0", 1)):
+        f.write_text(bad)
+        assert R.damaged(d, "a") == ["result"]
+        with pytest.raises(V.Contaminated):
+            V.load(d, "result")
+    f.unlink()
+    assert R.damaged(d, "a") == ["result"]
+    with pytest.raises(V.Missing):
+        V.load(d, "result")
+    go("b", {"v": 2})                                                                        # a second job may write it again; then its digest counts too
+    assert V.load(d, "result")["v"] == 2
+    json.dump({"job": "old"}, open(tmp_path / "done_old.json", "w"))
+    assert R.damaged(d, "old") is None

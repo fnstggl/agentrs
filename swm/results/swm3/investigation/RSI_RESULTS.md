@@ -170,6 +170,71 @@ Among lineages in which both have the switch, exchanged outcomes minus true ones
 
 Among lineages in which both have the switch, edits of the ancestor minus accumulated edits: 0.12 [-0.01, 0.25] (20 lineages).
 
+**Control after the fact** (the switch was found by reading the lineages): the ancestor with `support` 1 and nothing else changed.
+
+| Improver | loss | minus the ancestor with the switch | million candidates |
+|---|---|---|---|
+| ancestor with the switch | -2.12 [-2.28, -1.95] | | 9.8 |
+| I0 | -1.39 [-1.53, -1.24] | 0.73 [0.57, 0.89] | 3.3 |
+| recursive 3 | -2.26 [-2.46, -2.06] | -0.14 [-0.30, 0.02] | 4.0 |
+| learned 1 | -1.70 [-1.93, -1.47] | 0.42 [0.19, 0.65] | 4.5 |
+| learned 2 | -2.11 [-2.37, -1.86] | 0.00 [-0.23, 0.23] | 5.4 |
+| learned 3 | -2.34 [-2.55, -2.14] | -0.23 [-0.38, -0.07] | 3.2 |
+| fooled 3 | -2.34 [-2.54, -2.13] | -0.22 [-0.36, -0.07] | 4.1 |
+| frozen 3 | -2.09 [-2.32, -1.86] | 0.03 [-0.14, 0.19] | 5.8 |
+| drift 3 | -1.72 [-1.98, -1.47] | 0.39 [0.16, 0.63] | 4.6 |
+
+## A learner that reads its own experience again
+
+The learner made from 256 tasks reads the same 256 tasks again and makes the next learner (domain verdicts: TRANSFER_RESULTS.md).
+
+| Claim | Result | Difference |
+|---|---|---|
+| a better learner learns more from the same experience | SUPPORTED | +0.127 [+0.102, +0.152] |
+| and once more | SUPPORTED | +0.071 [+0.043, +0.099] |
+| a second reading is worth more than twice the experience | SUPPORTED | +0.045 [+0.018, +0.073] |
+| the reader must know the domain | SUPPORTED | +0.107 [+0.079, +0.135] |
+
+Mean log loss on new tasks, 12 seeds, lower is better:
+
+|  | waves | rings | plaids | stripes | mean |
+|---|---|---|---|---|---|
+| generation 1 | -1.64 [-2.05, -1.22] | -1.26 [-1.53, -0.99] | -2.05 [-2.38, -1.71] | -1.23 [-1.31, -1.16] | -1.54 [-1.73, -1.36] |
+| generation 2 | -1.72 [-2.11, -1.33] | -1.31 [-1.57, -1.06] | -2.36 [-2.62, -2.10] | -1.46 [-1.57, -1.35] | -1.71 [-1.88, -1.54] |
+| generation 3 | -1.75 [-2.12, -1.38] | -1.34 [-1.59, -1.08] | -2.48 [-2.65, -2.31] | -1.56 [-1.67, -1.45] | -1.78 [-1.93, -1.64] |
+| generation 4 | -1.77 [-2.13, -1.41] | -1.34 [-1.60, -1.09] | -2.52 [-2.66, -2.38] | -1.58 [-1.69, -1.47] | -1.80 [-1.94, -1.67] |
+| generation 5 | -1.77 [-2.13, -1.42] | -1.34 [-1.60, -1.09] | -2.52 [-2.66, -2.39] | -1.60 [-1.71, -1.49] | -1.81 [-1.95, -1.67] |
+| longer | -1.64 [-2.03, -1.25] | -1.26 [-1.51, -1.01] | -2.07 [-2.40, -1.74] | -1.37 [-1.47, -1.27] | -1.59 [-1.77, -1.40] |
+| half, once | -1.54 [-1.98, -1.11] | -1.19 [-1.47, -0.90] | -1.95 [-2.32, -1.58] | -1.16 [-1.24, -1.08] | -1.46 [-1.66, -1.26] |
+| half | -1.60 [-2.02, -1.18] | -1.22 [-1.51, -0.93] | -2.21 [-2.54, -1.87] | -1.33 [-1.45, -1.22] | -1.59 [-1.78, -1.40] |
+| stranger | -1.68 [-2.06, -1.30] | -1.29 [-1.55, -1.03] | -2.17 [-2.46, -1.88] | -1.28 [-1.39, -1.17] | -1.61 [-1.77, -1.44] |
+| told | -1.87 [-2.16, -1.59] | -1.48 [-1.69, -1.27] | -2.56 [-2.67, -2.44] | -1.66 [-1.75, -1.57] | -1.89 [-2.00, -1.78] |
+
+Differences in every domain (positive: the second is better); verdicts above rest on the mean only:
+
+|  | waves | rings | plaids | stripes | mean |
+|---|---|---|---|---|---|
+| generation 1 minus generation 2 | 0.08 [0.05, 0.11] | 0.05 [0.03, 0.07] | 0.31 [0.23, 0.40] | 0.22 [0.16, 0.28] | 0.17 [0.14, 0.19] |
+| generation 2 minus generation 3 | 0.03 [0.01, 0.05] | 0.02 [0.02, 0.03] | 0.12 [0.03, 0.22] | 0.10 [0.07, 0.14] | 0.07 [0.04, 0.10] |
+| generation 3 minus generation 4 | 0.02 [0.00, 0.03] | 0.01 [-0.00, 0.02] | 0.03 [-0.01, 0.08] | 0.02 [-0.01, 0.04] | 0.02 [0.01, 0.03] |
+| generation 4 minus generation 5 | 0.01 [-0.00, 0.01] | 0.00 [-0.00, 0.01] | 0.01 [-0.01, 0.02] | 0.02 [0.01, 0.04] | 0.01 [0.00, 0.01] |
+| longer minus generation 2 | 0.08 [0.05, 0.10] | 0.05 [0.02, 0.09] | 0.29 [0.21, 0.37] | 0.08 [0.05, 0.12] | 0.13 [0.10, 0.15] |
+| stranger minus generation 2 | 0.04 [0.01, 0.07] | 0.02 [0.00, 0.04] | 0.19 [0.12, 0.26] | 0.18 [0.13, 0.23] | 0.11 [0.08, 0.14] |
+| generation 1 minus half | -0.04 [-0.07, -0.01] | -0.04 [-0.08, -0.00] | 0.16 [0.07, 0.25] | 0.10 [0.04, 0.16] | 0.05 [0.02, 0.07] |
+
+## Research on real training, generation by generation
+
+| Claim | Result | Difference |
+|---|---|---|
+| the third descendant's experiments teach more than random ones | NOT TESTED | registered runs not complete |
+| more than its frozen ancestor's | NOT TESTED | registered runs not complete |
+| more than an ancestor's with as many trainings | NOT TESTED | registered runs not complete |
+| experience it chose itself makes a better chooser than as much random experience | NOT TESTED | registered runs not complete |
+| every generation is better than the one before | NOT TESTED | registered runs not complete |
+| there is still something to gain | NOT TESTED | registered runs not complete |
+
+*Registered runs not complete.*
+
 ## When an inherited memory does not apply
 
 | Claim | Result | Difference |

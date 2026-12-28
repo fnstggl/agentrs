@@ -969,3 +969,12 @@ def test_claims_on_generations_of_research_catch_mere_experience_and_a_lucky_fir
     assert set(after(lambda x: x["regret"].pop("told"), (1105,))) == {"Missing"}
     assert set(after(lambda x: x["regret"].update({"equal ancestor": x["regret"]["descendant"]}))) == {"Contaminated"}
     after()
+
+
+def test_every_claim_is_shown_in_the_claims_file():
+    import importlib.util
+    import os
+    f = importlib.util.spec_from_file_location("claims", os.path.join(os.path.dirname(__file__), "..", "..", "..", "experiments", "swm3", "handoff", "claims.py"))
+    C = importlib.util.module_from_spec(f)
+    f.loader.exec_module(C)
+    assert C.ungrouped(V.MANIFEST) == [] and C.ungrouped(["a new family: works"]) == ["a new family: works"]

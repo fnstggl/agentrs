@@ -439,6 +439,8 @@ Twelve hidden functions in three levels, tasks of 32 rows. Loss on new tasks, me
 - **So the earlier 8 of 8 lineages (V27) were luck.** What improves this improver is variation and selection over generations. Exchanged outcomes serve its model as well as true ones: the model does nothing.
 - **Why (reported extras):** one setting carries most of the gain (`support` 1 instead of 2): 22, 20 and 22 of 24 lineages of `recursive`, `learned`, `fooled` end with it, 9 of 24 under random survival; with it a lineage reaches -2.4, without it -1.2 to -1.7. Selection finds that switch by itself in one or two generations. Among lineages that have it, knowing the outcomes is worth 0.11 [-0.01, 0.23]. With 6 and 12 noisy outcomes over eight settings there is little to know.
 - **Two explanations left apart:** too few outcomes, or nothing further to find. The first is addressed by `procedures.carried` (72 outcomes of earlier lives, V27: no better than inheriting the last procedure); so a longer memory of outcomes did not help either. The second fits: the best procedures are close to each other.
+- **Control after the fact (03:30 UTC, not registered: the switch was found by reading lineages):** the ancestor with nothing but `support` 1 repaired reaches -2.12 on the same examinations. That is 0.73 of the 0.96 the full lineages gain (76%). The lineage ends 0.23 [0.07, 0.38] better, one with exchanged outcomes 0.22 [0.07, 0.36], and both search a third as many candidates (3.2 and 4.1 against 9.9 million). Lineages without accumulation are not better than the one switch (-0.03 [-0.19, 0.14]). So three generations of edits find more than one lucky switch, but most of the score is the switch.
+- **Independent recount:** for four lineages (2001, 2004, 2018, 2022) one generation of each of four kinds was lived again from the stored procedures: all scores and candidate counts came out exactly.
 - **Consequence for the question of recursive improvement:** in this small space recursion works as evolution, not as learning about change. The learned part of the A40 worker's researchers lies elsewhere (rules of training), and the same question has to be asked there.
 
 ## V39. Experience with made-up networks pays on real training; one kind of target carries most of it (2026-12-28 02:52 UTC, registered, 12 youths, 88 unfamiliar targets)
@@ -450,7 +452,7 @@ Regret (mean log loss of the named update rule above the best of 256, fresh netw
 | experience makes investigations of unfamiliar networks cheaper (against the best of three without) | SUPPORTED 0.152 | [0.133, 0.171] | [0.064, 0.240] | supported |
 | choosing its own experiments teaches more than random ones | SUPPORTED 0.086 | [0.040, 0.131] | [0.061, 0.111] | uncertain |
 | the outcomes must be true | SUPPORTED 0.263 | [0.163, 0.363] | [0.176, 0.349] | supported |
-| still improves after 48 targets | SUPPORTED 0.047 | [0.023, 0.071] | [0.024, 0.069] | uncertain |
+| still improves after 48 targets | SUPPORTED 0.046 | [0.023, 0.070] | [0.024, 0.069] | uncertain |
 | what it learns improves how it investigates (same number of trainings) | SUPPORTED 0.041 | [0.002, 0.080] | [0.020, 0.061] | rather not |
 | as good as a person's plan for the same number of trainings | SUPPORTED, 0.016 behind | [-0.038, 0.007] | [-0.023, -0.008] | uncertain |
 | adapting to outcomes on the target beats its fixed list | **UNSUPPORTED** 0.003 | [-0.009, 0.016] | [-0.005, 0.012] | uncertain |
@@ -458,6 +460,7 @@ Regret (mean log loss of the named update rule above the best of 256, fresh netw
 - **Where it comes from:** convolutional networks on digits 0.397, networks on real tables 0.032, recurrent networks 0.027. For the last two the interval over targets reaches zero ([-0.015, 0.079], [-0.030, 0.085]); the interval over youths does not. The person's list of usual rules is poor on digits at these short trainings (0.61), and that is most of the average. Against random tries the gain is clear for every kind (0.09, 0.63, 0.13).
 - **V33 is corrected:** in development recurrent networks showed no transfer (-0.04 on 8 targets); over 24 targets a small one.
 - **What the learner does not have:** it does not use what it sees on the target beyond picking the best tried rule. Its advantage is a better order of trying, learned elsewhere. A person's elimination plan does this slightly better.
+- **Checked after R000026/F74:** an outcome does not depend on which rules were trained next to it. One target of every kind trained again: identical to the stored outcomes in another order and in stacks of 16 instead of 256; trained alone at most 0.0005 different (`shapes.py`; two targets per kind follow). The regret is measured from the best of 256 *fixed* rules as measured; it bounds lists of these rules, not what a learner that makes or adapts rules could reach.
 - **Cost:** to be as good as 16 random tries it needs 4 trainings per target; its 2304 trainings are paid back after 192 targets (`EFFICIENCY.md`).
 - **The part that concerns recursion:** at the same number of trainings learners end better the more the chooser knows: random choice 0.305, choices frozen after 48 targets 0.260, choices by growing knowledge 0.219. The lower end over youths (0.002) is close to zero. *First version of this line, corrected 03:15 UTC: "improved knowledge improves the experiments that improve knowledge". The chooser with growing knowledge has also seen more trainings; V40 separates the two.*
 
@@ -478,3 +481,32 @@ A fresh learner learns from 576 trainings; only who chose them differs (`heirs.p
 - **Knowledge of the last generation only is worse than useless:** a learner that has seen only good rules takes untried ones for equally good and is back at random choice (0.30) in the second generation, better in the third, and so on. What was tried and dropped has to be inherited too.
 - **Binding limitation:** not the choice (with complete knowledge there are still 0.027 to gain), and not the learner, but how little 16 trainings per target tell about 256 rules. More evidence helps whoever collected it. In a fixed set of rules there is nothing for better research to open up; compare the ladder (V26), where every discovery makes new ones possible.
 - **Registered** on twelve fresh youths: `PREREG_HEIRS.md`.
+
+## V41. A learner whose expectations grow with experience: supported in twelve of thirteen claims, and where it does not hold (2026-12-28 03:27 UTC, registered, 12 fresh seeds, four domains whose functions never return)
+
+Log loss, difference per seed, mean of four domains (`PREREG_EXPECT.md`):
+
+| Registered claim | Result | 95% interval | expected |
+|---|---|---|---|
+| experience makes a better learner | SUPPORTED 0.84 | [0.73, 0.96] | supported |
+| more experience, better learner (smallest step 0, 8, 32, 128 tasks) | SUPPORTED 0.24 | [0.21, 0.27] | supported |
+| it is knowledge of this domain | SUPPORTED 0.90 | [0.78, 1.02] | supported |
+| the answers must be true | SUPPORTED 0.75 | [0.66, 0.85] | supported |
+| beats the best of 31 usual kernels, chosen on the same experience | SUPPORTED 0.18 | [0.15, 0.22] | uncertain |
+| learning on top of the best usual kernel | SUPPORTED 0.32 | [0.30, 0.34] | supported |
+| beats the best usual kernel picked for each task | SUPPORTED 0.21 | [0.17, 0.25] | supported |
+| **experience in four other domains helps in a new one** | **INCONCLUSIVE** 0.08 | [-0.00, 0.17] | uncertain |
+| no harm where the given expectations were right | SUPPORTED, 0.02 worse | [-0.00, 0.04] | supported |
+| a better learner learns more from the same experience | SUPPORTED 0.13 | [0.10, 0.15] | supported |
+| and once more | SUPPORTED 0.07 | [0.04, 0.10] | uncertain |
+| a second reading is worth more than twice the experience | SUPPORTED 0.05 | [0.02, 0.07] | uncertain |
+| the reader must know the domain | SUPPORTED 0.11 | [0.08, 0.14] | uncertain |
+
+**Read domain by domain (not registered), three averages hide an opposite sign:**
+- Against usual kernels the learner **loses in `waves`** (0.30 behind the chosen one, 0.20 behind the one picked per task) and wins in rings, plaids, stripes (0.16 to 0.55). Learning on top of the usual kernel never loses (waves -0.02 [-0.06, 0.02], elsewhere 0.31 to 0.70).
+- A second reading is worth more than twice the experience in plaids and stripes (0.16, 0.10) and **less in waves and rings** (-0.04, -0.04).
+- Experience in other domains helps in plaids and stripes (0.22, 0.14), not in waves and rings, and is **far behind a usual kernel picked without any experience** (0.55 [0.46, 0.64]). So there is no useful transfer between domains here, whatever becomes of the open claim.
+
+**The recursive part.** The same 256 tasks, read again by the learner they produced: 0.167, 0.071, 0.019, 0.009 per reading. It is real (longer estimation without the better reading brings 0.04 of the first 0.17; a reader improved elsewhere is 0.11 worse), it shrinks by more than half every time and it ends 0.08 short of a learner told which inputs matter. **Self-improvement that converges**: the evidence is finite, and the reading can only lose less of it. The way of learning stays the one Claude wrote; what changes is what it expects.
+
+**Limit:** all four domains consist of functions of two inputs with a common covariance. That form was given.

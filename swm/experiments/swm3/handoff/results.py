@@ -39,6 +39,8 @@ def verdicts(S, start):
     for k, v in S.items():
         if k.startswith(start):
             r = v.get("numbers") or {}
+            many = next((q for q in r if q.startswith("over_") and "low" in r[q]), None)     # a claim that needs two kinds of units shows the first; both are in public/claims.json
+            r = {**r, **r[many]} if many else r
             if not v["result"]:
                 bad = v.get("execution") == "CONTAMINATED"
                 t.append(f"| {k.split(': ', 1)[1]} | {'CONTAMINATED' if bad else 'NOT TESTED'} | {v.get('why', 'records refused') if bad else 'registered runs not complete'} |")
@@ -57,6 +59,8 @@ def transfer(S):
                 m = np.array([[np.mean(x["exam"][a][str(n)]["gain"]) for n in (32, 64, 128)] for x in X])
                 t.append(f"| {a} | " + " | ".join(ci(m[:, k], 3) for k in range(3)) + f" | {ci(m.mean(1), 3)} |")
     t += by_table(X) if X else []
+    t += ["", "## Expectations learned from functions that never return", "", *verdicts(S, "expectations: "), *expectations(False)]
+    t += ["", "## Investigations of real network training, experience from made-up networks", "", *verdicts(S, "real training: "), *trainings()]
     X, ok = family("procedures", V.LADDER_SEEDS, (0,))
     t += ["", "## A search procedure edited in ladder worlds, used on targets it never practised on", "", origin(X, ok, "lineages"), "", *([exams(X, ("flat", "physics", "tables"))] if X else [])]
     return t
@@ -171,10 +175,66 @@ def improvers(S):
     if X:
         t += [exams(X, ("worlds", "few", "flat", "physics", "tables")), "", *steps(X), *fairness(S), *knowledge(X), *room(X), "Who made the memory and who uses it (one more world):", "", "| | mean log loss |", "|---|---|", *[f"| {k} | {ci([np.mean(x['swap'][k]) for x in X])} |" for k in X[-1]["swap"]], "", *price(X)]
     X, ok = family("outcomes", V.OWN_SEEDS, (0,))
-    t += ["## The same improver, 24 fresh lineages without earlier lives: does it learn from its own edits?", "", *verdicts(S, "own edits: "), origin(X, ok, "lineages"), "", *own(X)]
+    t += ["## The same improver, 24 fresh lineages without earlier lives: does it learn from its own edits?", "", *verdicts(S, "own edits: "), origin(X, ok, "lineages"), "", *own(X), *(switch(X) if ok else [])]
+    t += ["## A learner that reads its own experience again", "", "The learner made from 256 tasks reads the same 256 tasks again and makes the next learner (domain verdicts: TRANSFER_RESULTS.md).", "", *verdicts({k: v for k, v in S.items() if k.split(": ")[-1] in REREAD}, "expectations: "), *expectations(True)]
+    t += ["## Research on real training, generation by generation", "", *verdicts(S, "research generations: "), *generations()]
     X, ok = family("doubting", V.LADDER_SEEDS, (0, 1))
     t += ["## When an inherited memory does not apply", "", *verdicts(S, "beliefs: "), origin(X, ok, "worlds"), ""]
     return t
+
+
+def expectations(thin):
+    """Every domain by itself (descriptive): an average of four domains can hide one with the opposite sign (V41)."""
+    try:
+        D = {d: V._expectations(V.RUNS, V.GUESS_SEEDS, (d,), thin) for d in V.GUESS_DOMAINS}
+    except V.Missing:
+        return ["*Registered runs not complete.*", ""]
+    m = lambda f: " | ".join(ci([f(x) for x in X]) for X in D.values()) + " | " + ci(np.mean([[f(x) for x in X] for X in D.values()], 0))
+    pairs = [("generation 1", "generation 2"), ("generation 2", "generation 3"), ("generation 3", "generation 4"), ("generation 4", "generation 5"), ("longer", "generation 2"), ("stranger", "generation 2"), ("generation 1", "half")] if thin else \
+            [("given", "learned 128"), ("chosen", "learned 128"), ("alone", "learned 128"), ("chosen", "both"), ("given", "broad"), ("alone", "broad"), ("other", "learned 128"), ("exchanged", "learned 128")]
+    head = ["| " + " | ".join(["", *D, "mean"]) + " |", "|" + "---|" * (len(D) + 2)]
+    return ["Mean log loss on new tasks, 12 seeds, lower is better:", "", *head, *[f"| {a} | {m(lambda x: x[a])} |" for a in next(iter(D.values()))[0]], "",
+            "Differences in every domain (positive: the second is better); verdicts above rest on the mean only:", "", *head, *[f"| {a} minus {b} | {m(lambda x: x[a] - x[b])} |" for a, b in pairs], ""]
+
+
+def trainings():
+    """Every kind of target by itself, over youths and over targets (descriptive, V39)"""
+    try:
+        D, kind = V.tried(V.RUNS, V.TRY_SEEDS)
+    except V.Missing:
+        return ["*Registered runs not complete.*", ""]
+    head = ["| | " + " | ".join(V.TRY_AWAY) + " |", "|" + "---|" * (len(V.TRY_AWAY) + 1)]
+    t = ["Regret (mean log loss of the named update rule above the best of 256; mean after 1, 2, 4 and 8 experiments), 12 youths, lower is better:", "", *head]
+    t += [f"| {a} | " + " | ".join(f"{v[:, kind == k].mean():.3f}" for k in V.TRY_AWAY) + " |" for a, v in D.items()]
+    t += ["", "Difference to `own`, interval over youths / over targets:", "", *head]
+    return [*t, *[f"| {a} | " + " | ".join(f"{ci((D[a] - D['own'])[:, kind == k].mean(1), 3)} / {ci((D[a] - D['own'])[:, kind == k].mean(0), 3).split(' ', 1)[1]}" for k in V.TRY_AWAY) + " |" for a in D if a != "own"], ""]
+
+
+REREAD = ("a better learner learns more from the same experience", "and once more", "a second reading is worth more than twice the experience", "the reader must know the domain")
+
+
+def generations():
+    try:
+        D, kind = V.heirs(V.RUNS)
+    except V.Missing:
+        return ["*Registered runs not complete.*", ""]
+    m = lambda v, g: np.mean([v[:, g, kind == k].mean(1) for k in V.TRY_AWAY], 0)
+    return ["Regret of a fresh learner that learned from 576 trainings chosen by each of them, 12 youths, lower is better:", "", "| Chooser | generation 1 | generation 2 | generation 3 |", "|---|---|---|---|",
+            *[f"| {a} | " + " | ".join(ci(m(v, g), 3) for g in range(3)) + " |" for a, v in D.items()], ""]
+
+
+def switch(X):
+    """The ancestor with nothing but the one repaired default (procedures.switch), a control thought of after the fact"""
+    try:
+        Y = [json.load(open(os.path.join(V.RUNS, f"switch_{x['seed']}.json"))) for x in X]
+    except FileNotFoundError:
+        return []
+    v = lambda e: np.mean([np.mean(e[w]["gain"]) for w in ("worlds", "few")])
+    c = lambda e: np.mean([e[w]["candidates"] for w in ("worlds", "few")]) / 1e6
+    y = np.array([v(q["exam"]) for q in Y])
+    t = ["**Control after the fact** (the switch was found by reading the lineages): the ancestor with `support` 1 and nothing else changed.", "", "| Improver | loss | minus the ancestor with the switch | million candidates |", "|---|---|---|---|",
+         f"| ancestor with the switch | {ci(y)} | | {np.mean([c(q['exam']) for q in Y]):.1f} |"]
+    return [*t, *[f"| {a} | {ci([v(x['exam'][a]) for x in X])} | {ci([v(x['exam'][a]) for x in X] - y)} | {np.mean([c(x['exam'][a]) for x in X]):.1f} |" for a in X[-1]["exam"]], ""]
 
 
 def own(X):

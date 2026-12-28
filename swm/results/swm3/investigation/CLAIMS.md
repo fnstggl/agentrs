@@ -1,8 +1,8 @@
 # Claims
 
-Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-28 02:18 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
+Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-28 03:37 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
 
-11 INCONCLUSIVE, 54 NOT TESTED, 34 SUPPORTED, 12 UNSUPPORTED.
+12 INCONCLUSIVE, 45 NOT TESTED, 52 SUPPORTED, 13 UNSUPPORTED.
 
 ## Learned researcher of ordinary training (WS5, 6)
 
@@ -123,7 +123,7 @@ All six networks take the safe small reading; such a learner also passes 'does n
 |---|---|---|---|
 | learned judge beats tuned greedy search | NOT TESTED | building_second_all_1 does not exist |  |
 | needs true outcomes | NOT TESTED | building_second_all_1 does not exist |  |
-| needs the rows | NOT TESTED | building_second_summary_1 does not exist |  |
+| needs the rows | NOT TESTED | building_second_all_1 does not exist |  |
 
 ## Memory of discovered computations (WS7)
 
@@ -170,4 +170,88 @@ Credit rule, actions and costs were written by Claude. Interval over training se
 | beats the two registered plans without trials | SUPPORTED | +0.015 [+0.010, +0.020] | 6 seeds |
 | as good as the best fixed plan with trials | INCONCLUSIVE | -0.011 [-0.016, -0.006] | 6 seeds |
 | better than the best fixed plan with trials | UNSUPPORTED | -0.011 [-0.016, -0.006] | 6 seeds |
+
+## A learner whose expectations grow with its experience (WS4, 8, 9)
+
+All domains consist of functions of two inputs with one covariance per domain; that form and the way of estimating it were given by Claude. Averages of four domains: the learner loses to the best usual kernel in one of them (waves), and a second reading is worth more than twice the experience in two of four (V41). Rereading converges: 0.13, 0.07, then 0.02 and 0.01.
+
+| Claim | Result | Mean difference, 95% interval | Units |
+|---|---|---|---|
+| experience with functions that never return makes a better learner | SUPPORTED | +0.843 [+0.726, +0.961] | 12 |
+| more experience, better learner | SUPPORTED | +0.239 [+0.210, +0.268] | 12 |
+| it is knowledge of this domain | SUPPORTED | +0.901 [+0.784, +1.019] | 12 |
+| the answers must be true | SUPPORTED | +0.752 [+0.657, +0.848] | 12 |
+| beats the best of 31 usual kernels | SUPPORTED | +0.183 [+0.146, +0.220] | 12 |
+| learning improves on the best usual kernel | SUPPORTED | +0.325 [+0.305, +0.344] | 12 |
+| beats the best usual kernel picked for each task | SUPPORTED | +0.212 [+0.172, +0.252] | 12 |
+| experience in four other domains helps in a new one | INCONCLUSIVE | +0.083 [-0.004, +0.171] | 12 |
+| no harm where the given ones were right | SUPPORTED | +0.020 [-0.004, +0.044] | 12 |
+| a better learner learns more from the same experience | SUPPORTED | +0.127 [+0.102, +0.152] | 12 |
+| and once more | SUPPORTED | +0.071 [+0.043, +0.099] | 12 |
+| a second reading is worth more than twice the experience | SUPPORTED | +0.045 [+0.018, +0.073] | 12 |
+| the reader must know the domain | SUPPORTED | +0.107 [+0.079, +0.135] | 12 |
+
+## Discoveries made possible by learned expectations (WS4, 6, 7, 9)
+
+Same given form of functions as above; how operations are found and stored was written by Claude.
+
+| Claim | Result | Mean difference, 95% interval | Units |
+|---|---|---|---|
+| experience without any returning function lets it find what its ancestor cannot | NOT TESTED | growing_plaids_1001 does not exist |  |
+| and solve new tasks its ancestor cannot | NOT TESTED | growing_plaids_1001 does not exist |  |
+| experience in another domain does not | NOT TESTED | growing_plaids_1001 does not exist |  |
+| experience with false answers does not | NOT TESTED | growing_plaids_1001 does not exist |  |
+| it finds more than with the best usual kernel | NOT TESTED | growing_plaids_1001 does not exist |  |
+
+## Investigations of real network training (WS1, 5, 8, 9)
+
+88 targets; every outcome is a real training from a fresh start, looked up for whoever asks for it. Set of 256 rules, list builder and rule of choice were written by Claude. Most of the first claim comes from convolutional networks (0.40); for real tables (0.03) and recurrent networks (0.03) the interval over targets reaches zero (V39). 'Improves how it investigates' compares equal numbers of trainings, but the better chooser has seen more of them; the family below separates the two.
+
+| Claim | Result | Mean difference, 95% interval | Units |
+|---|---|---|---|
+| experience with made-up problems makes investigations of unfamiliar networks cheaper | SUPPORTED | +0.152 [+0.133, +0.171] | 12 youths |
+| choosing its own experiments teaches it more than random ones | SUPPORTED | +0.086 [+0.040, +0.131] | 12 youths |
+| the outcomes must be true | SUPPORTED | +0.263 [+0.163, +0.363] | 12 youths |
+| it still improves after 48 targets | SUPPORTED | +0.046 [+0.023, +0.070] | 12 youths |
+| what it learns improves how it investigates | SUPPORTED | +0.041 [+0.002, +0.080] | 12 youths |
+| as good as a person's plan for the same number of trainings | SUPPORTED | -0.016 [-0.038, +0.007] | 12 youths |
+| adapting to the outcomes on the target beats its fixed list | UNSUPPORTED | +0.003 [-0.009, +0.016] | 12 youths |
+
+## Does research on real training improve itself from generation to generation? (WS9)
+
+Recursive improvement is claimed only if the second, third and fourth claim hold together (`PREREG_HEIRS.md`): a descendant has seen more trainings than its frozen ancestor.
+
+| Claim | Result | Mean difference, 95% interval | Units |
+|---|---|---|---|
+| the third descendant's experiments teach more than random ones | NOT TESTED | heirs_1103 does not exist |  |
+| more than its frozen ancestor's | NOT TESTED | heirs_1103 does not exist |  |
+| more than an ancestor's with as many trainings | NOT TESTED | heirs_1103 does not exist |  |
+| experience it chose itself makes a better chooser than as much random experience | NOT TESTED | heirs_1103 does not exist |  |
+| every generation is better than the one before | NOT TESTED | heirs_1103 does not exist |  |
+| there is still something to gain | NOT TESTED | heirs_1103 does not exist |  |
+
+## Networks written by a network (WS2, 3, 10)
+
+Invented mechanisms and real tables, 8 and 32 labelled rows. The strongest conventional learner is a tuned mixture of all of them (V37).
+
+| Claim | Result | Mean difference, 95% interval | Units |
+|---|---|---|---|
+| at 8 rows as good as the strongest conventional learner | NOT TESTED | train_main.flat.2 does not exist |  |
+| at 8 rows better than the strongest conventional learner | NOT TESTED | train_main.flat.2 does not exist |  |
+| at 32 rows as good as the strongest conventional learner | NOT TESTED | train_main.flat.2 does not exist |  |
+| reading the evidence matters | NOT TESTED | train_main.flat.2 does not exist |  |
+| a new problem costs 20 times less computation | NOT TESTED | train_main.flat.2 does not exist |  |
+
+## Experiments whose value shows later, with products of action and situation (WS5)
+
+The repair was found on development seeds after the family above had failed (V30, V36); only the fresh seeds count.
+
+| Claim | Result | Mean difference, 95% interval | Units |
+|---|---|---|---|
+| learned plan beats the best one-step plan | NOT TESTED | twins_bound7_14 does not exist |  |
+| products of action and situation are what it took | NOT TESTED | twins_bound7_14 does not exist |  |
+| as many weights with sums do not do it | NOT TESTED | twins_bound7_14 does not exist |  |
+| needs complete returns | NOT TESTED | twins_bound7_14 does not exist |  |
+| needs true outcomes | NOT TESTED | twins_bound7_14 does not exist |  |
+| does not gamble when the sign is missing | NOT TESTED | twins_nocluebound7_13 does not exist |  |
 
