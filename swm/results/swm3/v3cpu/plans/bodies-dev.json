@@ -1,0 +1,102 @@
+{
+ "arms": [
+  "learned",
+  "blind",
+  "random",
+  "random, long",
+  "learned, again",
+  "random, again"
+ ],
+ "campaign": "bodies",
+ "code": "1be9e503bcea452f",
+ "contract": "7be91ded8faa070829967f34deea04cdd273cc73",
+ "graphs": [
+  "true pairs",
+  "found"
+ ],
+ "histories": 3,
+ "jobs": [
+  "length.1",
+  "wave.1",
+  "angle.1",
+  "nearer.1",
+  "length.2",
+  "wave.2",
+  "angle.2",
+  "nearer.2",
+  "length.3",
+  "wave.3",
+  "angle.3",
+  "nearer.3",
+  "length.4",
+  "wave.4",
+  "angle.4",
+  "nearer.4"
+ ],
+ "margin": 0.01,
+ "models": {
+  "blind": {
+   "name": "askfree.space.waves12",
+   "sha256": "b238f77d7524a11ede76c6045ee84c52c41314e24a8b596efb6ca704b0e99dbc"
+  },
+  "learned": {
+   "name": "ask.space.waves12",
+   "sha256": "9c7fb652a9753e8c5cb91e3b0e279b63b955782073e1d5aa1f0c9c1441885892"
+  },
+  "relations.1": {
+   "name": "rel.learned.1",
+   "sha256": "ba1c86d6441ebdb69c61bfad00c1b2c532bfd56f8e9768c44d47a8973b52bb8e"
+  },
+  "relations.2": {
+   "name": "rel.learned.2",
+   "sha256": "fac447a4eced25f059f77ab9aa7999902896ce1c71e3f98e2680f4b3b9c8bd5c"
+  },
+  "relations.3": {
+   "name": "rel.learned.3",
+   "sha256": "897653a5af0dae1cbe14ed51c4e9ba726d0539ac02795d190f525fb37ff193f7"
+  },
+  "relations.4": {
+   "name": "rel.learned.4",
+   "sha256": "1f52e2b2a583ed7e391b06f555e93d3c10dc76c4439d91aa99efd5b0d406f4bf"
+  },
+  "space": {
+   "name": "space.waves12",
+   "sha256": "2b11fceccde1a3b91f924d3c5b1bef7ed0c5707114d58d329e3d8acb0e1274e8"
+  }
+ },
+ "name": "bodies-dev",
+ "once": [
+  "unchanged",
+  "unchanged, other name",
+  "empty",
+  "true",
+  "wrong operation"
+ ],
+ "operations": [
+  "length",
+  "wave",
+  "angle",
+  "nearer"
+ ],
+ "origins of a history": 4,
+ "predictions": {
+  "against it": "blind as good as learned (a prior, no reading), or no difference to random (nats of a rough score)",
+  "learned proposals serve the next problem": "learned over blind and learned over random at least 0.01 at 32 rows (new), graph with the true pairs, lower bounds above zero",
+  "searching again is worth its seconds": "random, again over random, long at least 0.01, same measure, lower bound above zero",
+  "the body matters": "wrong operation over learned below zero, true over learned at least zero; unchanged under two names identical",
+  "the proposer is still needed then": "learned, again over random, again above zero; if not it is dropped"
+ },
+ "problems": [
+  4,
+  5,
+  6,
+  7,
+  8
+ ],
+ "question": "With state, graph, prices and keys the same: does an operation found by a learned proposer save loss in the next problems, against a blind prior and random starts at the same seconds?",
+ "recipients": 6,
+ "run": "bodies-dev",
+ "salt": 3701,
+ "unit": "a cell (operation x training) of 3 histories crossed with 6 recipient origins; t interval over the 16 cells with the operations as fixed, or over the crossed samples within cells, whichever is wider",
+ "written": "2026-12-28 20:25"
+}
