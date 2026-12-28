@@ -227,9 +227,30 @@ Methods, weights, five rules and the judging code were frozen first (commit `a63
 - **What S3 is not.** Choosing where explanations disagree is an old idea written down by Claude. The system supplies the disagreeing explanations, not the rule.
 - **What none of it changes.** After twelve experiments 72 % of the kinds reach the goal, with or without choice and trust.
 
-### What does practice teach? (E15)
+### What does practice teach? (E15, E16)
 
-_Running._
+The advantage of practice is the best-supported result of this cycle, so its strongest alternative explanation was tested: practice may only teach what smooth systems have in common. The same learner was trained on 40 kinds of random smooth worlds that contain no mechanism, and once more with only the numbers of its prior being trained, no functions. Test: 270 worlds of 39 kinds nobody had practised on.
+
+| Practice | Gain over no practice | Behind real practice by |
+|---|---|---|
+| real mechanisms | +0.66 [0.48, 0.87] | |
+| random smooth worlds | +0.51 [0.34, 0.71] | 0.15 [0.06, 0.25] |
+| only the numbers of the prior | +0.46 [0.27, 0.67] | 0.20 [0.06, 0.34] |
+
+- **About three quarters of what practice gives is knowledge about smooth systems in general.** A quarter comes from mechanisms; that part is real but small. On the first 18 kinds alone both differences were undecided; 126 further worlds, judged by the same rules on their own, decided them (+0.18 [0.06, 0.33] and +0.23 [0.06, 0.43]).
+- One arm of the first version was invalid (a control "without learned functions" had some after all) and was replaced by E16.
+
+### What would knowing the mechanism be worth? (E17)
+
+A privileged learner is told the kind of a world and has to find only the numbers of its law. Experiments to the goal:
+
+| | no practice | random worlds | practised | told the kind |
+|---|---|---|---|---|
+| 40 practice kinds, new laws | 9.6 | 6.5 | 5.3 | 1.4 |
+| 18 kinds of E14 | 8.0 | 4.6 | 4.6 | 0.7 |
+
+- **The practised learner saw 60 worlds of each of these 40 kinds, and the next one still costs it 5.3 experiments.** Knowing the kind would save a factor of 3.8 [2.6, 5.6]. The learner does not keep mechanisms; it has no place for them.
+- Before the test a factor of three had been set as the condition for building a learner that keeps them.
 
 ### Development studies
 

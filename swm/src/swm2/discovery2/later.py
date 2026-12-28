@@ -185,6 +185,10 @@ def define(add):
                 add(f"E18.dev.new.{f}", "recall.exam", Q, dict(family=f, split="dev", net=NET, memory=(*school, *dev), trusts=T, first=7000, n=3, levels=(0, 1, 2, 4, 8, 16)), needs=(*need, *(f"E18.school.dev.{q}" for q in range(5))), reads=(f"P_{NET}.pkl", *dev, *school, *T.values()),
                     experiment="E18", prio=4, mem=1, split="dev")
 
+        # E18, confirmation (rules and freeze in ``encounters``)
+        from . import encounters
+        encounters.define(add, Q, "E4.train.kernel.s0", need[1:])
+
 
 def main():
     from . import audit
