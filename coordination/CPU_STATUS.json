@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-28T10:32:26Z",
- "phase": "AR31-01: two development fork campaigns read (V48, V49); sequential learner with per-input scales in training",
- "last_review_id": "R000032",
- "last_review_blob": "8d622f0e92e3ff874911a62373c0d1946008c11e",
- "evaluated_code_sha": "da8ff0cd252265624bfa8df1e0f85e1091137fa4",
+ "updated_utc": "2026-12-28T10:49:24Z",
+ "phase": "AR31-01 handed over with evidence on the GPU worker's own problems; trainings of the sequential learner and its controls running",
+ "last_review_id": "R000033",
+ "last_review_blob": "761c6075ae77548569845d92d74c475406ec7e0c",
+ "evaluated_code_sha": "39525888a09d3ec5af9fffc1bf138c1b2aa5638d",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -1058,6 +1058,15 @@
      "reason": "Accepted and planned before the first number (swm/results/swm3/v3cpu/plans/axes-dev.json): the trained writers' eight-row forks in original, permuted and rotated coordinates of the continuous inputs, same support, judging rows and labels; carry, replay, fresh start, tuned forest, tuned mixture and dense refit; the screen of the review is the written decision rule. New development problems (salt 2003). Runs after the first fork campaign (fork-dev), which is computing. Agreed that V45 does not establish why the writer falls behind."
     }
    ]
+  },
+  {
+   "review_id": "R000033",
+   "item": "F79",
+   "state": "IN_PROGRESS",
+   "reason": "CPU part accepted: the handoff AR31-01 (coordination/PROPOSALS.md) will carry an anchored eight-row state, its transform, matched new and replayed rows and the fresh start from 32 rows, with the implementation commit and expected losses, on synthetic rows. The paired losses of fork-dev are public as aggregates; carry against fresh start on unseen mechanisms -0.038 [-0.069, -0.009] is taken over as the bar. The same confound is looked for in the next learner here: its hypotheses have no random starting weights, so there are no lucky fits, but averaging is possible; relate-dev therefore reports the single most believed hypothesis beside the mixture. No efficiency is claimed from unequal costs. The crossover of graphs itself belongs to the A40 worker, whose paired deltas this worker will check.",
+   "evidence_path": "swm/results/swm3/v3cpu/RESULT_fork-dev.json",
+   "evidence_sha": "a007d538abe0",
+   "earlier": []
   }
  ],
  "compute": {
