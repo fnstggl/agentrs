@@ -2,7 +2,7 @@
 Arms (NAME, or NAME:KIDS or NAME:KIDS:TIMES for other rounds than ``kids`` and ``times``): evolution | tails (it only rewrites tails) | few, many (4 or 32 parents instead of 12) | screened | chance | library | WHO@RECORD[@CONTROL], RECORD a network of scout.py (v3_scout_NAME), CONTROL one of
   foreign   it is told the rows and outcomes of another problem with as many classes (its own graphs stay)
   mute      it is told nothing about outcomes (same network)
-decides@RECORD@G.I.O: a decider of recur.py (generation, improver, owner) says which of the children written by chance are trained
+decides@RECORD@G.I.O[@shuffled]: a decider of recur.py (generation, improver, owner) says which of the children written by chance are trained
 WHO: rates (chance writes the children, it forecasts and picks), writes (its own editor writes them, it forecasts and picks), blurts (its editor writes, nothing is forecast)
 The purse pays for proposals and trials after the 64 first graphs; an investigator pays for its own thinking. In the end everybody deploys alike: the four graphs with the best held scores, new weights, 1000 updates on all rows, private judge.
 Reported: private loss after deployment by problem; loss of the best graph so far against operations; how good the forecasts were that were written down before each trial."""
@@ -42,7 +42,10 @@ def proposer(arm, lib, rest, env, times, nets):
         return dict(evolution=LAB.evolution, tails=lambda: LAB.evolution(edits=False), few=lambda: LAB.evolution(best=4), many=lambda: LAB.evolution(best=32, power=1.5), chance=lambda: LAB.chance, library=lambda: LAB.shelf(lib.graphs.pick(rest)), screened=LAB.screened)[who]()
     if who == "decides":                                                                     # decides@v3_recur_NAME@GENERATION.IMPROVER.OWNER
         g, i, own = more[1].split(".")
-        return LAB.guided(MI.Decide(MI.unpack(RD.load(more[0])[f"{g} {i}"], owner=int(own)), None, 1, torch.zeros(env.B, dtype=torch.long, device="cuda")), times)
+        d = RD.load(more[0])
+        if more[2:] not in ([], ["shuffled"]):
+            raise ValueError(arm)
+        return LAB.guided(MI.Decide(MI.unpack(d[f"{g} {i}"], owner=int(own)), None, 1, torch.zeros(env.B, dtype=torch.long, device="cuda"), blind=d.get("blind", False), shuffled=bool(more[2:])), times)
     if more[0] not in nets:
         nets[more[0]] = network(more[0])
     a, hear, n = nets[more[0]]

@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import torch
 
 from . import graph as G
+from . import keyed as KE
 from . import learn as LE
 
 BINS = (0.08, 0.25, 0.55)                                                                    # best 8% of a pool: class 3; to 25%: 2; to 55%: 1; the rest: 0
@@ -68,6 +69,13 @@ def rows(held, on, hist, size, gain, child, csize, parent, place, k):
     return out.clamp(-4, 4)
 
 
+def blind(X):
+    """The same rows without anything that came out of a training: only the child, how it differs from its parent, and where it was changed stay. Whoever learns from these learns a general habit of mutation."""
+    X = X.clone()
+    X[:, :, [0, 1, 5, 6, 7]] = 0
+    return X
+
+
 def labels(held):
     """held [B, m] of one pool -> class [B, m]"""
     m = held.shape[1]
@@ -76,10 +84,11 @@ def labels(held):
 
 
 class Decide:
-    """Trained learners (``lab.deploy``) for ``rows``, put into the research loop. ``which`` [B]: whose learners decide for each problem of the loop."""
+    """Trained learners (``lab.deploy``) for ``rows``, put into the research loop. ``which`` [B]: whose learners decide for each problem of the loop. ``blind``: they were trained on, and get, ``blind`` rows.
+    ``shuffled``: an experimenter gives every trained graph the score of another one of the same problem."""
 
-    def __init__(self, learners, k, owners, which):
-        self.learners, self.k, self.owners, self.which = learners, k, owners, which
+    def __init__(self, learners, k, owners, which, blind=False, shuffled=False):
+        self.learners, self.k, self.owners, self.which, self.blind, self.shuffled = learners, k, owners, which, blind, shuffled
 
     def scores(self, X):
         """X [B, m, 8, 16] -> expected worth [B, m], operations [B] in millions"""
@@ -111,11 +120,16 @@ class Decide:
             fl = G.Plan(x, torch.arange(B, device=parent.device).repeat_interleave(N - a), B, check=False).flops
             h, s = (v.view(B, N - a, -1) for v in look(x, fl))
             notes.hist, notes.size = (h, s) if a == 0 else (torch.cat([notes.hist, h], 1), torch.cat([notes.size, s], 1))
-        on = notes.held > -5e3
-        gain = torch.where((notes.parent >= 0) & on, notes.held - notes.held.gather(1, notes.parent.clamp(min=0)), 0.0)
+        on, held = notes.held > -5e3, notes.held
+        if self.shuffled:                                                                    # the paid graphs of a problem change scores among each other; how many there are and how the scores are spread stays
+            u = KE.uniform(notes.key, ("shuffled", N), N)
+            a, b = (u + 9.0 * ~on).argsort(1), (KE.uniform(notes.key, ("shuffled too", N), N) + 9.0 * ~on).argsort(1)
+            held = held.scatter(1, a, held.gather(1, b))
+        gain = torch.where((notes.parent >= 0) & on, held - held.gather(1, notes.parent.clamp(min=0)), 0.0)
         fl = G.Plan(g, torch.arange(B, device=parent.device).repeat_interleave(m), B, check=False).flops
         ch, cs = (v.view(B, m, -1) for v in look(g, fl))
-        s, cost = self.scores(rows(notes.held.masked_fill(~on, 0), on, notes.hist, notes.size, gain, ch, cs, parent, place, notes.env.k))
+        X = rows(held.masked_fill(~on, 0), on, notes.hist, notes.size, gain, ch, cs, parent, place, notes.env.k)
+        s, cost = self.scores(blind(X) if self.blind else X)
         return s, cost + (N * m * 24 * 3 + (N + m) * 200) / 1e6                              # making the rows: distances to everything trained
 
 

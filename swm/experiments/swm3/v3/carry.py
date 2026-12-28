@@ -1,11 +1,12 @@
 """Is a graph found with 2048 rows on one problem of use for another problem with 8 or 32 rows (R000038/F85)? Only the graph is carried: no weights, no optimizer, no score, no state.
-python carry.py NAME dev CHOICE FIELD      development on my own worlds: sources are recorded problems (field.py), recipients new problems; own = a source of the same mechanism (other coefficients), other = of another one.
+python carry.py NAME dev CHOICE FIELD [BATCHES PER]      development on my own worlds: sources are recorded problems (field.py), recipients new problems; own = a source of the same mechanism (other coefficients), other = of another one.
                                            Decides HOW a carried graph is deployed. Printed for 8 and 32 rows.
 python carry.py NAME t1 CHOICE PUBLIC HOW ARM ..   the CPU worker's test T1: research on its 64 sources, the graph with the best held score goes to its recipients, forecasts are written for its judge. ARM as in arena.py.
 Ways to deploy graphs with few rows (all fresh): solve (random inner weights, closed form, 16 starts), train (12 learners by descent with strong decay, equal weights), both (half each); alone, or put into the library of 154 with the share
 ``half`` before the rows are counted (weights then follow the leave-one-out scores of the solves)."""
 import hashlib
 import json
+import os
 import sys
 import time
 from types import SimpleNamespace
@@ -78,13 +79,15 @@ def library(lib, X, y, on, classes, key, Q, block=16):
     return torch.cat(a), torch.cat(s), torch.cat(w)
 
 
-def dev(name, lib, field):
+def dev(name, lib, field, batches=6, per=32):
     from scout import Field
     res = {}
     for part, fams in (("known", W.TRAIN), ("new", W.DEVELOP)):
-        F, per, out, t0 = Field(field, part), 32, {}, time.time()
+        F, out, t0, kept, done = Field(field, part), {}, time.time(), f"{RD.RUNS}/carry_{name}_{part}.pt", 0
+        if os.path.exists(kept):                                                             # what was measured before an interruption
+            done, out = torch.load(kept, weights_only=False)
         best = F.d["held"].topk(4, 1).indices                                                # the four graphs with the best held scores of every recorded problem
-        for b in range(6):
+        for b in range(done, batches):
             print(part, "batch", b, round(time.time() - t0), "s", flush=True)
             key, w, env, _ = T.problems(f"carry {part} {b}", per, fams, most=64)
             J = W.Judge(w, 256)
@@ -99,8 +102,12 @@ def dev(name, lib, field):
                     for m in (1, 4):
                         g = F.graphs(src, best[src][:, :m])
                         for k, (a, wk) in deploy("all", g, m, X, y, on, env.classes, key, J.X, l, n).items():
+                            if k == "library" and (m, who) != (1, "own"):                    # nothing is carried there: once is enough
+                                continue
                             r = out.setdefault((n, k if k == "library" else f"{m} {k}", who), [])
                             r.append(torch.where(have, -a.gather(2, J.y[..., None])[..., 0].mean(1), torch.nan))
+            torch.save((b + 1, out), kept + ".tmp")
+            os.replace(kept + ".tmp", kept)
         L = {k: torch.cat(v) for k, v in out.items()}
         ok = ~torch.isnan(L[(8, "library", "own")])
         res[part] = {}
@@ -231,6 +238,6 @@ if __name__ == "__main__":
     print("card", RD.cap(6), "GB", flush=True)
     name, mode, lib = sys.argv[1], sys.argv[2], Library(sys.argv[3])
     if mode == "dev":
-        dev(name, lib, sys.argv[4])
+        dev(name, lib, sys.argv[4], *map(int, sys.argv[5:]))
     else:
         t1(name, lib, sys.argv[4], sys.argv[5], sys.argv[6:])

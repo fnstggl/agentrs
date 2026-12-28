@@ -51,3 +51,26 @@ def test_guided_children_are_charged():
     D = lambda notes, g, p, c: (torch.arange(p.shape[1], device="cuda").float().expand(len(p), -1), torch.full((len(p),), 5.0, device="cuda"))
     a = LAB.run(env, 256, key, plan, G.randomly(KE.sub(key, 16), name="first"), LAB.guided(D, times=4), kids=8, rounds=1)
     assert a.N == 24 and torch.allclose(a.spent - a.start - a.trained, torch.full((4,), 5.0, device="cuda"), atol=1e-3)
+
+
+def test_blind_sees_no_outcome_and_shuffled_scores_are_the_same_scores():
+    key, env, N, plan = loop()
+    got = {}
+
+    class D(MI.Decide):
+        def scores(self, X):
+            got["X"] = X
+            return X[..., 0].sum(-1), torch.ones(len(X), device=X.device)
+    which = torch.zeros(4, dtype=torch.long, device="cuda")
+    g, p, c = LAB.children(N, key, 32)
+    D([], None, 1, which, blind=True)(N, g, p, c)
+    a, held = got["X"], N.held.clone()
+    N.held = N.held + torch.randn_like(N.held)
+    D([], None, 1, which, blind=True)(N, g, p, c)
+    assert torch.equal(a, got["X"]) and bool((a != 0).any())
+    D([], None, 1, which)(N, g, p, c)
+    x = got["X"]
+    D([], None, 1, which, shuffled=True)(N, g, p, c)
+    y = got["X"]
+    assert not torch.allclose(x[:, :, 7], y[:, :, 7]) and torch.allclose(x[:, :, 0, :5], y[:, :, 0, :5], atol=1e-4) and torch.equal(x[:, :, 2:5], y[:, :, 2:5])
+    N.held = held

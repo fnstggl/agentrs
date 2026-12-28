@@ -1,5 +1,5 @@
 """The researcher improves the part of itself that chooses its next experiment, and the improved one does it again.
-python recur.py NAME SEED CHOICE FIELD [owners=8 per=64 purse=100000 kids=48 times=8 generations=3 rows=.. arms=..]
+python recur.py NAME SEED CHOICE FIELD [owners=8 per=64 purse=100000 kids=48 times=8 generations=3 see=all|blind]
 R   the research loop (lab.py): chance changes the best graphs, a decider D (a graph of the same language with its weights; at first nobody: chance) says which children are trained.
 T   for the improver: the mirror problem (mirror.py), "which child will do well?", made from histories of research on practice problems. Every owner (lineage) has histories of problems nobody else sees, new ones in every generation.
 I_g R with the decider D_g does research on T with a fixed purse and deploys the four best graphs with new weights: that is a new decider. I_0 = R with chance.
@@ -19,7 +19,7 @@ from scout import Field, seen_at
 
 
 @torch.no_grad()
-def prepared(F, kids=96):
+def prepared(F, kids=96, blind=False):
     """[(X [B, kids, 8, 16], class [B, kids])] of every pool of a field, from public numbers alone"""
     B, N = F.B, F.N
     every = torch.arange(B, device="cuda")
@@ -35,7 +35,7 @@ def prepared(F, kids=96):
         m = F.first + (t - 1) * kids
         j = torch.arange(m, m + kids, device="cuda")
         X = torch.cat([MI.rows(held[b, :m], torch.ones(len(b), m, dtype=torch.bool, device="cuda"), h[b, :m], s[b, :m], gain[b, :m], h[b][:, j], s[b][:, j], par[b][:, j], F.d["cut"][b][:, j].long(), F.d["k"][b]) for b in every.split(32)])
-        out.append((X, MI.labels(held[:, j])))
+        out.append((MI.blind(X) if blind else X, MI.labels(held[:, j])))
     return out
 
 
@@ -95,8 +95,9 @@ if __name__ == "__main__":
     plan = LAB.Plan(updates=num("updates", 150), batch=num("batch", 128), purse=num("purse", 100000.0), chunk=num("chunk", 1536), final=num("final", 1500))
     print("card", RD.cap(num("gb", 8)), "GB", flush=True)
     F = Field(field, "practice")
-    P = prepared(F)
-    tests = {p: (f, prepared(f)) for p, f in ((p, Field(field, p)) for p in ("known", "new"))}
+    dark = kw.get("see", "all") == "blind"                                                   # see=blind: improvers and deciders never learn what came out of a training; their gain is a habit, not research
+    P = prepared(F, blind=dark)
+    tests = {p: (f, prepared(f, blind=dark)) for p, f in ((p, Field(field, p)) for p in ("known", "new"))}
     first = lib.graphs.pick(torch.tensor(order(lib)[:S], device="cuda").repeat(O))
     print("research problems", F.B, "rows an owner", per * P[0][1].numel() // F.B * len(P), "limits", limits(tests), flush=True)
     base, t0 = J(None, tests, O), time.time()
@@ -114,7 +115,7 @@ if __name__ == "__main__":
         q = MI.judge(torch.cat([x.flatten(0, 1) for x, _ in far])[:2048].expand(O, -1, -1, -1), torch.cat([y.flatten() for _, y in far])[:2048].expand(O, -1))
         made = {}
         for i, D in enumerate(deciders):
-            prop = LAB.evolution() if D is None else LAB.guided(MI.Decide(D.learners, env.k, O, torch.arange(O, device="cuda")), times)
+            prop = LAB.evolution() if D is None else LAB.guided(MI.Decide(D.learners, env.k, O, torch.arange(O, device="cuda"), blind=dark), times)
             art, _, N = E.research_episode(None, env, plan, key, policy=prop, memory=first, kids=kids, J=q)
             d = LAB.fresh(art, env, env.most, plan, key, q)
             made[i] = (d, J(d, tests, O))
@@ -125,5 +126,5 @@ if __name__ == "__main__":
             kept[f"{g + 1} {i}"] = MI.pack(d)
             print(json.dumps({k: v for k, v in r.items() if k not in ("best", "by_owner")}), round(time.time() - t0), "s", flush=True)
         deciders.append(made[max(made)][0])                                                  # the line goes on with what the newest improver made
-    RD.keep(f"v3_recur_{name}", kept)
-    RD.save(f"v3_recur_{name}", dict(field=field, owners=O, per=per, purse=plan.purse, kids=kids, times=times, chance=show(base), limits=limits(tests), results=res, seconds=round(time.time() - t0), complete=True))
+    RD.keep(f"v3_recur_{name}", dict(kept, blind=dark))
+    RD.save(f"v3_recur_{name}", dict(field=field, see=kw.get("see", "all"), owners=O, per=per, purse=plan.purse, kids=kids, times=times, chance=show(base), limits=limits(tests), results=res, seconds=round(time.time() - t0), complete=True))
