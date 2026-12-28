@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-28T05:53:03Z",
- "phase": "Third level of learning registered and running; reader refuses unvouched and copied records",
- "last_review_id": "R000028",
- "last_review_blob": "93489b5c2496cec82defe7ec5efac447d7749081",
- "evaluated_code_sha": "4442f3756cd6d1f19e05a283935caa20a06fb407",
+ "updated_utc": "2026-12-28T06:45:35Z",
+ "phase": "The learner finds which moves of the inputs leave its expectations unchanged and makes its own parts from them (development)",
+ "last_review_id": "R000029",
+ "last_review_blob": "e735f168afa01a3a789eac1b1046c9b49fbca63e",
+ "evaluated_code_sha": "51fed96221b7ffbe6cb7ed12c01f17175df47f1c",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -963,6 +963,33 @@
      "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: the wording on what a network without sight reaches is being checked: a separately trained blind network says what is possible without evidence, not what the seeing one uses."
     }
    ]
+  },
+  {
+   "review_id": "R000029",
+   "item": "F72",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: absent since R000028: a marker without the digest of a record leaves that record uncounted, whatever else it says (tests/swm2/investigation/test_records.py, silent marker and marker of another attempt).",
+   "evidence_path": "swm/tests/swm2/investigation/test_records.py",
+   "evidence_sha": "6931276e08f3",
+   "earlier": []
+  },
+  {
+   "review_id": "R000029",
+   "item": "F75",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: the one claim on time is one-sided (a factor 20), both sides are processor time of the same program on the same machine, and the limit names batching and sharing; no equality of time is claimed.",
+   "evidence_path": "swm/src/swm2/investigation/evidence.py",
+   "evidence_sha": "60f2e22334c5",
+   "earlier": []
+  },
+  {
+   "review_id": "R000029",
+   "item": "F77",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: absent. Every claim that exchanged or false evidence costs something stands next to one against a learner with none of it (buying information: plans without trials; real training: no experience; expectations and new domains: the untaught ancestor), and only both together are reported as use.",
+   "evidence_path": "swm/src/swm2/investigation/evidence.py",
+   "evidence_sha": "60f2e22334c5",
+   "earlier": []
   }
  ],
  "compute": {
@@ -971,5 +998,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "Eight fresh lives in many domains (PREREG_FAMILIES); forms, bound, discovery and written networks go on"
+ "next_test": "A world with another geometry; then registration on fresh lives"
 }
