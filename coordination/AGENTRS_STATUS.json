@@ -3,8 +3,8 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-28T00:06:00Z",
- "phase": "Registered so far: r1 +0.0114 over the best of 393 fixed rules of the same 12-number form (supported, repeated in r2); r2 worth of seeing +0.0230 where everything about the training changed (supported), +0.0046 elsewhere (inconclusive), below the margin at home. Limits found since (development): most of that worth comes from trainings that end worse than they started; one tuned step-size factor does more than sight; against a fixed rule with two more terms no lead at home is shown; under unfamiliar conditions no researcher beats a fixed rule tuned for the condition (ledger G18, G21, G24, G26). Running: 48 registered lineages of recursion from weak first editors (roster committed before the first), preparations for the main recursion, practice for the third look. No recursive improvement is claimed.",
+ "updated_utc": "2026-12-28T00:08:36Z",
+ "phase": "Third registered look on written update functions runs as r4 on a new bank (r3 lost to an out-of-memory error, nothing seen, bank spent, amendment 6). Registered recursion from weak first editors: 16 of 48 lineages made, unread. Size studies of researcher and improver queued (G28, G30). Decay separated from step size and movement (G29).",
  "last_review_id": "R000022",
  "last_review_blob": "8d17fb7d1b1657c67e373e6b5f95ea3f93026ed9",
  "evaluated_code_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
@@ -1873,13 +1873,17 @@
    "review_id": "R000016",
    "item": "F48",
    "state": "IN_PROGRESS",
-   "reason": "Attribution of the arms is closed in code: every batch is sealed when scored, with the weights of its researchers in order, sight, factor, six draws, a digest of all applied rules and step sizes, and the losses; the reader checks them against the manifest, wants the draws shared by all arms, the exact number of updates and the frozen evaluator, and refuses any reading without a replay in another process of the batches that the digest of the record picks. A full rehearsal on development researchers (freeze, run, replay, report) ended at 22:24 UTC with an identical replay; the registered look r3 was frozen and published in 2ac11c374 and began at 22:41 UTC. The parts of the written function are measured (parts.py, 64 seeds each, ledger G23, public/rows_parts_*.json): function off costs +0.0293 [0.0189, 0.0396] (sees) and +0.0386 [0.0267, 0.0506] (sightless) at home, elsewhere shown only for the sightless in other (+0.0245 [0.0108, 0.0383]); memory off costs less than 0.005 in all six cells, so no text credits the memory. Open until the replay of r3 itself is read.",
+   "reason": "Attribution of the arms is closed in code: every batch is sealed when scored (weights in order, sight, factor, six draws, digest of all applied rules, losses); the reader checks the seals against the manifest and refuses any reading without a replay in another process of the batches that the digest of the record picks. The full rehearsal ended with an identical replay. The registered look r3 (manifest 2ac11c374) began at 22:41 UTC and died at 00:00 UTC of too little memory in its last condition; it printed and stored no number. By the registered rule its bank is spent and stays so. The same plan, equal but for name and bank, is judged once on a new bank as r4 (amendment 6, 7207be11b; manifest bd4cc2435) after a dress rehearsal in the same process. The parts of the written function are measured (parts.py, ledger G23, public/rows_parts_*.json): function off costs +0.0293 (sees) and +0.0386 (sightless) at home, elsewhere shown only for the sightless in other; memory off costs less than 0.005 in all six cells, so no text credits the memory. Open until the replay of r4 is read.",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
    "evidence_sha": "dc3b417c4f71",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Attribution of the arms is closed in code, before the look: every batch of four units is sealed when scored, with the weights of its researchers in order, sight, factor, six draws, a digest of all applied rules and step sizes, and the losses; the reader checks them against the manifest, wants 96 different draws per arm and condition shared by all arms, 183500800 updates and the frozen evaluator, and refuses any reading without a replay in another process of 4 of 16 batches that the digest of the record picks. Refused in tests: arms exchanged with and without their seals, another order of researchers, one placeholder for all, draws cut short, a bill of zero, rules shared by two arms. The parts of the written function: parts.py switches off its output or its memory; a researcher without its output equals the 12 numbers it writes, and memory without output is worth nothing (test_parts.py, double precision). The development run on 48_write and 48_writeblind is queued; open until it is read. That both writers feed gradients to the function they write is now said in the registration."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Attribution of the arms is closed in code: every batch is sealed when scored, with the weights of its researchers in order, sight, factor, six draws, a digest of all applied rules and step sizes, and the losses; the reader checks them against the manifest, wants the draws shared by all arms, the exact number of updates and the frozen evaluator, and refuses any reading without a replay in another process of the batches that the digest of the record picks. A full rehearsal on development researchers (freeze, run, replay, report) ended at 22:24 UTC with an identical replay; the registered look r3 was frozen and published in 2ac11c374 and began at 22:41 UTC. The parts of the written function are measured (parts.py, 64 seeds each, ledger G23, public/rows_parts_*.json): function off costs +0.0293 [0.0189, 0.0396] (sees) and +0.0386 [0.0267, 0.0506] (sightless) at home, elsewhere shown only for the sightless in other (+0.0245 [0.0108, 0.0383]); memory off costs less than 0.005 in all six cells, so no text credits the memory. Open until the replay of r3 itself is read."
     },
     {
      "state": "IN_PROGRESS",
@@ -2278,5 +2282,5 @@
   "usd": 0
  },
  "blocker": null,
- "next_test": "lineages without any halfway look, positive control from weak editors first (PREREG_RECURSION.md, amendments 13 to 15); third look r3 on written update functions against a stronger fixed opponent (PREREG_CONFIRM3.md, amendment 3); written functions and given terms after varied practice (G22, G25)."
+ "next_test": "r4 with replay and separate reading (PREREG_CONFIRM3.md, amendment 6); weak lineages 16 to 47 with replays, then their verdict (PREREG_RECURSION.md, amendments 13 to 15); size of researcher and improver (ledger G28, G30); main roster."
 }
