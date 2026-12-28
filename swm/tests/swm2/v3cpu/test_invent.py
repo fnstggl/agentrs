@@ -6,6 +6,7 @@ from swm2.v3cpu import invent as IN
 from swm2.v3cpu import lives as LI
 from swm2.v3cpu import programs as PG
 from swm2.v3cpu import relations as RE
+from swm2.v3cpu import space as SP
 
 
 def test_evidence_is_that_of_the_programs_and_has_a_gradient():
@@ -38,7 +39,7 @@ def origin(seed, u, T=5, d=4, n=32):
 
 def test_an_operation_is_invented_validated_and_kept_only_where_there_is_one():
     u = LI.UNKNOWN["length"]
-    v = IN.Vocabulary(starts=3)
+    v = IN.Vocabulary(starts=3, back=2)
     v.origins = [origin(s, u) for s in range(8)]
     v.consolidate(most=1)
     assert v.log[-1]["kept"] and list(v.words) == ["new1"]
@@ -46,7 +47,7 @@ def test_an_operation_is_invented_validated_and_kept_only_where_there_is_one():
     assert (IN.worth(v.words["new1"], fresh) > 5).all()                                      # it explains origins it has never seen
     before = [o.best() for o in v.origins]
     r = np.random.default_rng(9)
-    n = IN.Vocabulary(starts=2)
+    n = IN.Vocabulary(starts=2, back=2)
     n.origins = [origin(200 + s, lambda a, b: r.normal(size=len(a))) for s in range(6)]        # labels without any cause
     n.consolidate(most=1)
     assert not n.words and n.log[-1]["stage"] == "propose" and not n.log[-1]["kept"]
@@ -65,3 +66,26 @@ def test_a_word_is_tried_like_every_other_operation():
             l.rest(X, y, 2, np.ones(4, bool))
     assert ("wave", 2, 0) in told.kept and ("wave", 0, 2) in told.record and not any("wave" in str(p) for p in plain.record)
     assert told.quantities(X, 6).shape == (32, 6)
+
+
+def test_a_learned_space_finds_an_operation_from_one_origin():
+    """A tiny space, trained here for seconds; the operation is not among the practice functions"""
+    s = SP.train(0, steps=700, B=64, d=6, width=48)
+    u = LI.UNKNOWN["length"]
+    op, _ = SP.find(s, [origin(1, u, T=8)], tries=64, steps=25)
+    fresh = [origin(300 + i, u) for i in range(3)]
+    free = IN.fit([origin(1, u, T=8)], 0, steps=40)
+    assert IN.worth(op, fresh).mean() > 5 and IN.worth(op, fresh).mean() > IN.worth(free, fresh).mean()
+    a, b = np.random.default_rng(0).normal(size=(2, 7))
+    np.testing.assert_allclose(op(a, b), op(torch.as_tensor(np.stack([a, b], -1), dtype=torch.float32)).numpy(), atol=1e-5)      # as a word and with a gradient the same function
+
+
+def test_the_operation_of_an_origin_pays_for_its_own_fit():
+    torch.manual_seed(0)
+    s = SP.Space(d=4, width=16).requires_grad_(False)                                        # untrained: nothing worth inventing
+    m, r = RE.Relations(D=6, K=2, M=2), np.random.default_rng(3)
+    l = PG.Library(m, space=s, at=(2,))
+    for _ in range(3):
+        l.rest(r.normal(size=(32, 3)), r.integers(0, 2, 32), 2, np.ones(3, bool))
+    assert l.extra >= 2 and any("here" in repr(p) for p in l.record) and not any("here" in repr(p) for p in l.kept)
+    assert PG.Library(m, words={"x": s}).words is not l.words

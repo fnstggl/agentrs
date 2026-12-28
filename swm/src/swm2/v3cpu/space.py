@@ -1,0 +1,136 @@
+"""A learned space of operations of two inputs. In practice the learner sees very many random functions (sums of one to four ridges; none of the operations that worlds are examined with is singled out) and learns
+coordinates for them: ``dec(a, b; z)``, z about standard normal. To invent an operation for a part of the world is then to find a point: a handful of numbers with a prior, not a hundred free weights, so a few
+problems can be enough. The named operations of programs.py are no more than points of this space."""
+import math
+import os
+
+import numpy as np
+import torch
+
+from . import invent as IN
+
+SHAPES = (lambda t: t, torch.abs, torch.square, lambda t: torch.tanh(3 * t), torch.relu)
+G = torch.stack(torch.meshgrid(torch.linspace(-2.2, 2.2, 7), torch.linspace(-2.2, 2.2, 7), indexing="ij"), -1).view(-1, 2)
+
+
+def practice(B, x, g):
+    """B random functions at the points x [n, 2] -> standardized values [B, n]"""
+    J, n = 4, len(x)
+    w, b = torch.randn(B, J, 2, generator=g), torch.randn(B, J, generator=g) * 0.7
+    axis = torch.rand(B, J, generator=g) < 0.3                                              # some ridges look at one input only
+    w = torch.where(axis[..., None], w * torch.nn.functional.one_hot(torch.randint(0, 2, (B, J), generator=g), 2) * 1.4, w)
+    c = torch.randn(B, J, generator=g) * (torch.arange(J)[None] < torch.randint(1, J + 1, (B, 1), generator=g))
+    t, k = torch.einsum("bjd,nd->bjn", w, x) + b[..., None], torch.randint(0, len(SHAPES), (B, J), generator=g)
+    v = sum((k == i)[..., None] * f(t) for i, f in enumerate(SHAPES))
+    return (c[..., None] * v).sum(1)
+
+
+class Space(torch.nn.Module):
+    def __init__(self, d=10, width=96):
+        super().__init__()
+        self.d = d
+        L, a = torch.nn.Linear, torch.nn.SiLU
+        self.enc = torch.nn.Sequential(L(len(G), 128), a(), L(128, 128), a(), L(128, 2 * d))
+        self.one, self.two = torch.nn.Sequential(L(2, width), a(), L(width, width)), torch.nn.Sequential(L(d, width), a(), L(width, width))
+        self.out = torch.nn.Sequential(a(), L(width, width), a(), L(width, 1))
+
+    def forward(self, x, z):
+        """x [.., n, 2], z [.., d] -> [.., n]"""
+        p, q = self.one(x), self.two(z)[..., None, :]
+        return self.out(p * (1 + q) + q)[..., 0]
+
+
+def scaled(v, by):
+    return (v - by.mean(1, keepdim=True)) / (by.std(1, keepdim=True) + 1e-3)
+
+
+def train(seed=0, steps=6000, B=128, lr=2e-3, kl=2e-3, **cfg):
+    torch.manual_seed(seed)
+    s, g = Space(**cfg), torch.Generator().manual_seed(seed)
+    o = torch.optim.Adam(s.parameters(), lr=lr)
+    for i in range(steps):
+        for p in o.param_groups:
+            p["lr"] = lr * min(1, (i + 1) / 100) * (0.5 + 0.5 * math.cos(math.pi * i / steps)) + 1e-6
+        x = torch.randn(48, 2, generator=g) * 1.1
+        v = practice(B, torch.cat([G, x]), g)
+        near = torch.exp(-(G ** 2).sum(1) / 2)                                               # where rows are, values matter
+        m = (v[:, :len(G)] * near).sum(1, keepdim=True) / near.sum()
+        v = (v - m) / (((v[:, :len(G)] - m) ** 2 * near).sum(1, keepdim=True) / near.sum() + 1e-6).sqrt()
+        mu, ls = s.enc(v[:, :len(G)].clamp(-6, 6)).chunk(2, 1)
+        z = mu + torch.randn_like(mu) * torch.exp(ls)
+        e = ((s(x[None].expand(B, -1, -1), z) - v[:, len(G):].clamp(-6, 6)) ** 2).mean()
+        l = e + kl * (0.5 * (mu ** 2 + torch.exp(2 * ls)) - ls - 0.5).sum(1).mean()
+        o.zero_grad()
+        l.backward()
+        torch.nn.utils.clip_grad_norm_(s.parameters(), 1.0)
+        o.step()
+        if (i + 1) % 500 == 0:
+            print(f"space {i + 1} squared error {float(e):.4f} spread of z {float(mu.detach().std()):.2f}", flush=True)
+    return s.requires_grad_(False)
+
+
+def save(s, name):
+    from . import practice as PR
+    torch.save({"d": s.d, "state": s.state_dict()}, PR.path(name))
+
+
+def load(name):
+    from . import practice as PR
+    b = torch.load(PR.path(name), weights_only=True)
+    s = Space(d=b["d"])
+    s.load_state_dict(b["state"])
+    return s.requires_grad_(False).eval()
+
+
+class Point:
+    """An operation of the space, usable like every other word"""
+
+    def __init__(self, space, z):
+        self.space, self.z = space, z
+
+    def __call__(self, a, b=None):
+        if b is None:
+            return self.space(a, self.z.expand(*a.shape[:-2], -1))
+        with torch.no_grad():
+            return self.space(torch.as_tensor(np.stack([a, b], -1), dtype=torch.float32), self.z).double().numpy()
+
+
+def _scores(space, z, origins, most=20000):
+    """log mean over pairs of exp evidence, for points z [S, d] and every origin -> [S, origins]"""
+    out = []
+    for o in origins:
+        q = IN.both(o.pairs)
+        x = o.columns(q)                                                                     # [pairs, problems, rows, 2]
+        P, T, n, _ = x.shape
+        g = []
+        for zz in z.split(max(1, most // (P * T))):
+            S = len(zz)
+            v = space(x.flatten(0, 1)[None].expand(S, -1, -1, -1), zz[:, None].expand(-1, P * T, -1))
+            e = IN.evidence(v.flatten(0, 1), o.y[None, None].expand(S, P, -1, -1).flatten(0, 2), o.k[None, None].expand(S, P, -1).flatten())
+            g.append(torch.logsumexp(e.view(S, P, T).sum(2), 1) - math.log(P))
+        out.append(torch.cat(g))
+    return torch.stack(out, 1)
+
+
+@torch.enable_grad()                                                                         # also from within a rest, which keeps no gradients
+def find(space, origins, seed=0, tries=64, best=3, steps=25, lr=0.1, rest=None, look=4, start=None):
+    """The most probable operation: many points of the prior, a gradient from the best ones (or from ``start``). ``rest`` [origins]: what known operations explain already -> (Point, log posterior in nats)"""
+    z = torch.randn(tries, space.d, generator=torch.Generator().manual_seed(seed)) if start is None else start.clone()[None]
+    rest = torch.full((len(origins),), -1e9) if rest is None else torch.as_tensor(rest, dtype=torch.float32)
+    if start is None:
+        with torch.no_grad():
+            s = torch.logaddexp(_scores(space, z, origins[-look:]), rest[None, -look:]).sum(1)
+        z = z[s.argsort(descending=True)[:best]].clone()
+    z.requires_grad_(True)
+    o = torch.optim.Adam([z], lr=lr)
+    for i in range(steps):
+        for p in o.param_groups:
+            p["lr"] = lr * (0.55 + 0.45 * math.cos(math.pi * i / steps))
+        l = torch.logaddexp(_scores(space, z, origins), rest[None]).sum(1) - 0.5 * (z ** 2).sum(1)
+        o.zero_grad()
+        (-l.sum()).backward()
+        o.step()
+    with torch.no_grad():
+        l = torch.logaddexp(_scores(space, z, origins), rest[None]).sum(1) - 0.5 * (z ** 2).sum(1)
+    i = int(l.argmax())
+    return Point(space, z[i].detach().clone()), float(l[i])

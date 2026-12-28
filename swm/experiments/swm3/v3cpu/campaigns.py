@@ -135,7 +135,7 @@ class Lives:
     """Parts 5 and 6: twelve problems of one origin after another. What does a problem cost less because of the earlier ones, and whose doing is it?"""
     KINDS = {"straight": dict(turned=False), "turned": dict(turned=True), "return": dict(turned=False, order=(0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0)), "same": dict(same=True), "other": dict(same=False),
              "one operation": dict(steps=1), "two operations": dict(steps=2), "unknown operation": dict(steps=1, unknown=True)}
-    ARMS = ("none", "memory", "inputs", "directions", "programs", "unwritten", "untracked", "fixed", "shuffled", "misleading", "sir", "told")
+    ARMS = ("none", "memory", "inputs", "directions", "programs", "invented", "unwritten", "untracked", "fixed", "shuffled", "misleading", "sir", "told")
     T, CUTS, AT = 12, (8, 16, 32), (0, 1, 3, 7, 11)
 
     @classmethod
@@ -147,8 +147,8 @@ class Lives:
 
     @classmethod
     def plan(cls, name):
-        salt, B, seeds = {"lives-dev": (3001, 32, (1, 2, 3, 4)), "lives-confirm": (3102, 64, (1, 2, 3, 4))}[name]
-        models = {f"{q}.{s}": n for s in seeds for q, n in (("relations", f"rel.learned.{s}"), ("origins", f"org.{s}"))}
+        salt, B, seeds = {"lives-dev": (3001, 24, (1, 2, 3, 4)), "lives-confirm": (3102, 64, (1, 2, 3, 4))}[name]
+        models = {f"{q}.{s}": n for s in seeds for q, n in (("relations", f"rel.learned.{s}"), ("origins", f"org.{s}"))} | {"space": "space.0"}
         units = {}
         for k in cls.KINDS:
             _, D, _ = cls.draw(k, salt, B)
@@ -157,10 +157,11 @@ class Lives:
                 "models": {m: dict(name=n, sha256=digest_of(n)) for m, n in models.items()},
                 "question": "Does experience with earlier problems of an origin make the next one cheaper, in inputs and in coordinates the learner had to find itself, and does a memory that does not apply do harm?",
                 "worlds": "kinds of functions never used in any training; new domains; straight: few of the given inputs matter; turned: few directions, no single input; return: a second origin from problem 6 to 9; same and other: tables never "
-                          "used in training, always the same column asked for, or another one every time; one and two operations: problems depend on two hidden quantities computed from the inputs, which come in units of their own; unknown operation: one the learner has no word for",
+                          "used in training, always the same column asked for, or another one every time; one and two operations: problems depend on two hidden quantities computed from the inputs, which come in units of their own; unknown operation: one the learner has no word for. programs: from the operations it was given; invented, memory and its variants: also with an operation of its own for the origin, a point of a space learned from random functions (space.py)",
                 "predictions": {"the record of inputs carries over": "straight: memory over none at least 0.02 at 32 rows in problems 7 to 12, memory over shuffled and misleading above zero",
                                 "coordinates are found": "turned: memory over inputs and over fixed above zero at 32 rows in problems 7 to 12, directions over sir above zero; growing from problem 2 to 12",
                                 "quantities are found": "one and two operations: programs over inputs and over shuffled at least 0.05 at 32 rows in problems 7 to 12, growing; memory not more than 0.02 behind programs; unknown operation: smaller but above zero",
+                                "operations are invented": "unknown operation: invented over programs above zero at 32 rows in problems 7 to 12; one and two operations: invented not more than 0.01 behind programs",
                                 "trust is learned": "memory over untracked above zero in turned; other: memory not worse than none by more than 0.005",
                                 "nothing but more hypotheses": "shuffled and misleading, which cost the same, gain as much as memory"},
                 "margin": 0.01}
@@ -172,6 +173,7 @@ class Lives:
         from swm2.v3cpu import programs as PG
         from swm2.v3cpu import remember as RM
         from swm2.v3cpu import rivals as RI
+        from swm2.v3cpu import space as SP
         from swm2.investigation import episodes as E
         kind, who = job.split(".")
         P, D, home = cls.draw(kind, plan["salt"], plan["B"])
@@ -182,8 +184,8 @@ class Lives:
                 r = RI.life(P, b, "tables" if "same" in cls.KINDS[kind] else "mech", cls.AT)
                 rows += [dict(base[b], arm=f"conventional {a}", at=list(cls.AT), loss=[r[a][t] for t in cls.AT]) for a in r]
             return rows
-        for q in ("relations", "origins"):
-            if digest_of(plan["models"][f"{q}.{who}"]["name"]) != plan["models"][f"{q}.{who}"]["sha256"]:
+        for q in (f"relations.{who}", f"origins.{who}", "space"):
+            if digest_of(plan["models"][q]["name"]) != plan["models"][q]["sha256"]:
                 raise SystemExit("not the network of the plan")
         m, o = PR.load(plan["models"][f"relations.{who}"]["name"]), RM.load_origins(plan["models"][f"origins.{who}"]["name"])
         worlds = "same" not in cls.KINDS[kind]
@@ -191,25 +193,27 @@ class Lives:
         t0 = time.process_time()
         maps = OR.rests(m, P)
         rest_s, t0 = (time.process_time() - t0) / plan["B"] / cls.T, time.process_time()
-        written = PG.written(m, P, E.D)
+        given = PG.written(m, P, E.D, others=False)
+        give_s, t0 = (time.process_time() - t0) / plan["B"] / cls.T, time.process_time()
+        written = PG.written(m, P, E.D, space=SP.load(plan["models"]["space"]["name"]))
         write_s = (time.process_time() - t0) / plan["B"] / cls.T
-        hit = [[[float(np.mean([PG.tidy(p) in w["kept"][b] for p in D[b]["made"]])) for w in written[1:]] for b in range(plan["B"])] if "steps" in cls.KINDS[kind] else None][0]
+        hit = [[[float(np.mean([PG.tidy(p) in w["kept"][b] for p in D[b]["made"]])) for w in given[1:]] for b in range(plan["B"])] if "steps" in cls.KINDS[kind] else None][0]
         found = np.array([FA.caught(g, D) for g in maps]).T if worlds else None              # [B, T - 1]
         for arm in plan["arms"]:
             if arm == "told" and not worlds:
                 continue
             t0 = time.process_time()
             with torch.no_grad():
-                L, S, _ = OR.live_through(m, o, P, cls.CUTS, arm=arm, truth=truth, maps=maps, written=written)
-            cost = (time.process_time() - t0) / plan["B"] / cls.T + rest_s * (arm not in ("none", "inputs", "programs", "sir", "told")) + write_s * (arm not in ("none", "inputs", "directions", "unwritten", "sir", "told"))
+                L, S, _ = OR.live_through(m, o, P, cls.CUTS, arm="programs" if arm == "invented" else arm, truth=truth, maps=maps, written=given if arm == "programs" else written)
+            cost = (time.process_time() - t0) / plan["B"] / cls.T + rest_s * (arm not in ("none", "inputs", "programs", "invented", "sir", "told")) + (give_s if arm == "programs" else write_s) * (arm not in ("none", "inputs", "directions", "unwritten", "sir", "told"))
             L = torch.stack([torch.stack(x, 1) for x in L], 1).numpy()
             share = {k: np.array([[x[0].get(k, torch.zeros(1)).expand(plan["B"]).numpy(), x[-1].get(k, torch.zeros(1)).expand(plan["B"]).numpy()] for x in S]) for k in ("inputs", "directions", "programs")}
             for b in range(plan["B"]):
                 rows.append(dict(base[b], seed=int(who), arm=arm, loss=L[b].round(5).tolist(), share={k: v[:, :, b].round(3).tolist() for k, v in share.items()}, seconds=round(cost, 4),
                                  **({"found": found[b].round(4).tolist()} if arm == "memory" and worlds else {}), **({"exact": hit[b]} if arm == "memory" and hit else {}),
-                                 **({"kept": [[repr(p) for p in w["kept"][b]] for w in written[1:]]} if arm == "programs" else {})))
+                                 **({"kept": [[repr(p) for p in w["kept"][b]] for w in (given if arm == "programs" else written)[1:]]} if arm in ("programs", "invented") else {})))
         for b in range(plan["B"]):
-            r = RI.on_quantities(P, written, b, "mech" if worlds else "tables", cls.AT)
+            r = RI.on_quantities(P, given, b, "mech" if worlds else "tables", cls.AT)
             rows.append(dict(base[b], seed=int(who), arm="conventional on the kept quantities", at=list(cls.AT[1:]), late=[r[t] for t in cls.AT[1:]]))
         return rows
 

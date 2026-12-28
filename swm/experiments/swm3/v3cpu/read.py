@@ -211,7 +211,7 @@ def lives(plan, rows, receipt):
         o["gain over none"] = {f"{a}, {s}, {n} rows": I((L["none"] - L[a])[:, :, slice(*q), cut[n]].mean(2)) for a in arms if a != "none" for s, q in spans.items() for n in cut}
         last = spans["6 to 11"] if "6 to 11" in spans else spans["A again"]
         d = lambda a, b, n=32, q=last: I((L[b] - L[a])[:, :, slice(*q), cut[n]].mean(2))
-        o["contrasts, last problems"] = {f"{a} over {b}, {n} rows": d(a, b, n) for a, b in (("memory", "shuffled"), ("memory", "misleading"), ("memory", "fixed"), ("memory", "untracked"), ("memory", "inputs"), ("memory", "directions"), ("memory", "programs"), ("memory", "unwritten"), ("programs", "inputs"), ("programs", "shuffled"), ("directions", "sir"),
+        o["contrasts, last problems"] = {f"{a} over {b}, {n} rows": d(a, b, n) for a, b in (("memory", "shuffled"), ("memory", "misleading"), ("memory", "fixed"), ("memory", "untracked"), ("memory", "inputs"), ("memory", "directions"), ("memory", "programs"), ("memory", "unwritten"), ("programs", "inputs"), ("programs", "shuffled"), ("invented", "programs"), ("invented", "shuffled"), ("directions", "sir"),
                                                                                                     ("directions", "inputs"), ("told", "memory")) if a in arms for n in cut}
         g = (L["none"] - L["memory"])[..., cut[32]]
         o["growth of the gain from the first to the last problems, 32 rows"] = I(g[:, :, slice(*last)].mean(2) - g[:, :, 1])
@@ -237,6 +237,9 @@ def lives(plan, rows, receipt):
         X = [r["exact"] for r in R if "exact" in r]
         if X:
             o["hidden programs written exactly, after every problem"] = np.round(np.mean(X, 0), 3).tolist()
+        N = [[any("here" in p for p in k) for k in r["kept"]] for r in R if r["arm"] == "invented" and "kept" in r]
+        if N:
+            o["lives whose kept quantities use the invented operation, after every problem"] = np.round(np.mean(N, 0), 2).tolist()
         o["seconds a problem"] = {a: round(float(np.mean([r["seconds"] for r in R if r["arm"] == a and "seconds" in r])), 3) for a in arms}
         o["by kind of function, memory over none, 32 rows, last problems"] = {f: round(float(g[:, [i for i, u in enumerate(units) if u["kind of function"] == f]][:, :, slice(*last)].mean()), 4) for f in sorted({u["kind of function"] for u in units}) if f}
     return out

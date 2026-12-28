@@ -116,42 +116,59 @@ def worth(op, origins):
 
 
 class Vocabulary:
-    """The invented operations of one part of the world, and what happened to every proposal"""
+    """The operations invented over the origins of one part of the world, and what happened to every proposal. ``space`` (space.py): an operation is a point of a learned space; None: a hundred free weights (Operation).
+    A proposal is fitted without the last ``back`` origins and has to explain more there than everything known, by more than the choice among the starts could give"""
 
-    def __init__(self, seed=0, starts=6, back=2):
-        self.words, self.origins, self.log, self.seed, self.starts, self.back = {}, [], [], seed, starts, back
+    def __init__(self, space=None, seed=0, starts=6, back=1, least=2):
+        self.words, self.origins, self.log, self.seed, self.starts, self.back, self.space, self.least = {}, [], [], seed, starts, back, space, least
 
     def live(self, library):
         o = Origin(library)
         with torch.no_grad():
-            o.named = {n: float(gains(w, o, both(o.pairs)).max()) for n, w in self.words.items()}
+            o.named = {n: self._on(w, o) for n, w in self.words.items()}
         self.origins.append(o)
 
+    @staticmethod
+    def _on(op, o):
+        return float(gains(op, o, both(o.pairs)).max())
+
+    @torch.no_grad()
     def _judge(self, op, old=None):
-        """On origins that took no part in the fit; the price is the choice among the proposals"""
-        w = worth(op, self.origins[-self.back:])
-        if old is not None:
-            with torch.no_grad():
-                w = np.array([float(gains(op, o, both(o.pairs)).max()) - o.named[old] for o in self.origins[-self.back:]])
-        return float(w.sum()), float(w.sum()) > (0.0 if old else math.log(self.starts) + 1)
+        held = self.origins[-self.back:]
+        w = float(sum(self._on(op, o) - (o.best() if old is None else o.named[old]) for o in held))
+        return w, w > (0.0 if old else math.log(self.starts) + 1)
+
+    def _propose(self, origins, seed):
+        rest = [o.best() for o in origins]
+        if self.space is not None:
+            from . import space as SP
+            return SP.find(self.space, origins, seed=seed, rest=rest)[0]
+        P = [fit(origins, seed + i, rest=rest) for i in range(self.starts)]
+        with torch.no_grad():
+            v = [np.logaddexp([float(torch.logsumexp(gains(p, o, both(o.pairs)), 0)) - math.log(2 * len(o.pairs)) for o in origins], rest).sum() for p in P]
+        return fit(origins, seed, steps=120, start=P[int(np.argmax(v))], rest=rest, lr=0.02)
+
+    def _again(self, op, origins):
+        if self.space is None:
+            return fit(origins, self.seed, steps=60, start=op, lr=0.01)
+        from . import space as SP
+        return SP.find(self.space, origins, start=op.z, steps=20, lr=0.03)[0]
 
     def consolidate(self, most=2):
         """Revise every word with the origins that have come since, then propose new ones until a proposal fails"""
-        fresh, held = self.origins[:-self.back], self.origins[-self.back:]
+        if len(self.origins) < self.least:
+            return
+        fresh = self.origins[:-self.back]
         for n in list(self.words):
-            op = fit(fresh, self.seed, steps=60, start=self.words[n], lr=0.01)
+            op = self._again(self.words[n], fresh)
             w, ok = self._judge(op, old=n)
             self.log.append(dict(stage="revise", word=n, origins=len(self.origins), worth=round(w, 1), kept=ok))
             if ok:
                 self._take(n, op)
         for _ in range(most):
-            rest = [o.best() for o in fresh]
-            P = [fit(fresh, self.seed * 1000 + 10 * len(self.origins) + 100 * len(self.words) + i, rest=rest) for i in range(self.starts)]
-            with torch.no_grad():
-                v = [np.logaddexp([float(torch.logsumexp(gains(p, o, both(o.pairs)), 0)) - math.log(2 * len(o.pairs)) for o in fresh], rest).sum() for p in P]
-            op = fit(fresh, self.seed, steps=120, start=P[int(np.argmax(v))], rest=rest, lr=0.02)
+            op = self._propose(fresh, self.seed * 1000 + 10 * len(self.origins) + 100 * len(self.words))
             w, ok = self._judge(op)
-            self.log.append(dict(stage="propose", origins=len(self.origins), proposals=self.starts, worth=round(w, 1), kept=ok))
+            self.log.append(dict(stage="propose", origins=len(self.origins), worth=round(w, 1), kept=ok))
             if not ok:
                 break
             self._take(f"new{len(self.words) + 1}", op)
@@ -160,4 +177,4 @@ class Vocabulary:
     def _take(self, name, op):
         self.words[name] = op
         for o in self.origins:
-            o.named[name] = float(gains(op, o, both(o.pairs)).max())
+            o.named[name] = self._on(op, o)

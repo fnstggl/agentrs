@@ -93,7 +93,7 @@ class Taste:
 
     def _count(self, p):
         if not isinstance(p, int):
-            self.ops[p[0]] += 1
+            self.ops[p[0]] = self.ops.get(p[0], 0.5) + 1
             for q in p[1:]:
                 self._count(q)
 
@@ -105,28 +105,28 @@ class Taste:
         if isinstance(p, int):
             return math.log(d)
         same = math.log(2) if p[0] in BOTH else 0.0                                           # both orders are the same program
-        return -math.log(self.ops[p[0]] / sum(self.ops.values())) + sum(self._price(q, d) for q in p[1:]) - same
+        return -math.log(self.ops.get(p[0], 0.5) / sum(self.ops.values())) + sum(self._price(q, d) for q in p[1:]) - same
 
 
 class Library:
     """The programs of ONE origin: evidence of every program ever tried, over all its problems. The inputs are read in a frame of the origin, mean and scale of all rows of its problems so far, which is set anew
     (and the evidence with it) whenever the number of problems has doubled: a product of two inputs means nothing without a zero."""
 
-    def __init__(self, m, beam=10, most=4, wide=12, taste=None, words=None):
+    def __init__(self, m, beam=10, most=4, wide=12, taste=None, words=None, space=None, at=(2, 4, 8)):
+        """``words``: operations invented in earlier origins, name -> function. ``space`` (space.py): the learner also invents one of its own for this origin, after ``at`` problems; its name is "here\""""
         self.m, self.beam, self.most, self.wide, self.taste = m, beam, most, wide, taste or Taste()
-        self.words = words or {}                                                              # name -> invented operation
-        for n in self.words:
-            self.taste.ops.setdefault(n, 0.5)                                                 # a new word is as dear as any other until origins have used it
+        self.space, self.at, self.extra = space, at, 0.0
+        self.words = dict(words or {})                                                             # name -> invented operation
         self.raw, self.past, self.record, self.kept, self.log, self.frame = [], [], {}, [], [], None
 
     def view(self, X):
         return np.clip((X - self.frame[0]) / self.frame[1], -8, 8)
 
-    def quantities(self, X, D, kept=None):
-        """Raw rows (the first eight give mean and scale) -> [rows, D], the kept quantities first, zeros behind them"""
+    def quantities(self, X, D, kept=None, words=None):
+        """Raw rows (the first eight give mean and scale) -> [rows, D], the kept quantities first, zeros behind them. ``words``: those of the library the programs come from"""
         Z, x = np.zeros((len(X), D), np.float32), self.view(X)
         for j, p in enumerate(self.kept if kept is None else kept):
-            Z[:, j] = standard(run(p, x, self.words))
+            Z[:, j] = standard(run(p, x, words or self.words))
         return Z
 
     def _weigh(self, programs):
@@ -142,7 +142,25 @@ class Library:
                 self.record[p].append(float(g))
 
     def _best(self, programs, n):
-        return sorted(programs, key=lambda p: (-sum(self.record[p]) + self.taste.price(p, self.d), repr(p)))[:n]
+        return sorted(programs, key=lambda p: (-sum(self.record[p]) + self._price(p), repr(p)))[:n]
+
+    def _price(self, p):
+        return self.taste.price(p, self.d) + (self.extra if "here" in repr(p) else 0.0)
+
+    def _here(self, inputs):
+        """The operation of this origin: a point of the space found from its own problems. It pays for what it was fitted with: its distance from the middle of the prior and half a nat a coordinate"""
+        if self.space is not None and len(self.raw) in self.at:
+            from . import invent as IN
+            from . import space as SP
+            o = IN.Origin(self)
+            op, _ = SP.find(self.space, [o], seed=len(self.raw), rest=[o.best()])
+            self.words["here"], self.extra = op, 0.5 * float((op.z ** 2).sum()) + 0.5 * self.space.d
+            self.record = {p: v for p, v in self.record.items() if "here" not in repr(p)}
+        if "here" not in self.words:
+            return []
+        new = [("here", a, b) for a, b in itertools.permutations(inputs, 2)]
+        self._weigh(new)
+        return new
 
     def _together(self, sets):
         """Summed leave-one-out score of the sequential learner's first expectations when it sees just the quantities of a set, for every set, over all problems [sets]"""
@@ -175,8 +193,9 @@ class Library:
         self.d = len(inputs)
         self._weigh(inputs)
         inputs = sorted(self._best(inputs, self.wide))
-        first = [tidy(p) for p in one_step(inputs, self.words)]
+        first = [tidy(p) for p in one_step(inputs, [w for w in self.words if w != "here"])]
         self._weigh(first)
+        first += self._here(inputs)
         beam = self._best(first, self.beam)
         second = {tidy(q) for p in beam for i in inputs for o in BINARY for q in ((o, p, i), (o, i, p))} - set(first)
         second = [p for p in second if size(p) == 2]
@@ -187,7 +206,7 @@ class Library:
         while len(have) < self.most:
             c = [p for p in pool if p not in have]
             s = self._together([(*have, p) for p in c])
-            s, price = np.array(s), np.array([self.taste.price(p, self.d) for p in c])
+            s, price = np.array(s), np.array([self._price(p) for p in c])
             i = int(np.argmax(s - price))
             if s[i] - best < price[i]:
                 break
@@ -214,7 +233,7 @@ def written(m, probs, D, others=True, **how):
             x, d = np.concatenate([nx["raw"][b], nx["rawq"][b]]), max(2, int((nx["sd"][b] > 0).numpy().nonzero()[0].max()) + 1)
             z["own"].append(l.quantities(x, D))
             if others:
-                z["shuffled"].append(l.quantities(x, D, [renamed(p, {i: i % d for i in range(D)}) for p in L[(b + 1) % B].kept]))
+                z["shuffled"].append(l.quantities(x, D, [renamed(p, {i: i % d for i in range(D)}) for p in L[(b + 1) % B].kept], L[(b + 1) % B].words))
                 z["misleading"].append(l.quantities(x, D, [renamed(p, {i: (i + 1) % d for i in range(D)}) for p in l.kept]))
         out.append({k: torch.as_tensor(np.stack(v)) for k, v in z.items() if v} | {"gain": torch.tensor([l.gain for l in L], dtype=torch.float32), "kept": [list(l.kept) for l in L]})
         if t == 0:
