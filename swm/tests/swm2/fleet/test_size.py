@@ -127,7 +127,8 @@ def study(w=48, **new):
     r = np.random.default_rng(0)
     P, d = torch.randn(32, 5), dict(marks(0, r), width=w, **{**Z.G30, **new})
     who = {a: [Z.mark(x + int(a)) if a != "512" else Z.mark(x) for x in P] for a in ("384", "512")}
-    return d, {"rows": [list(x) for x in d["rows"]], "marks": who, "seals": {a: Z.seals(d["rows"], who[a], d["marks"][a]) for a in who}}, {"a": 512, "P": P}
+    d["process"] = "p1"
+    return d, {"arguments": f"icap{w} wide {w} 0.5 512 3e-3,1e-2 300 end=0 untrained=0.5 each=2".split(), "process": "p1", "rows": [list(x) for x in d["rows"]], "marks": who, "seals": {a: Z.seals(d["rows"], who[a], d["marks"][a]) for a in who}}, {"a": 512, "P": P}
 
 
 def test_improvers_are_known_by_their_weights_and_the_registered_recipe():
@@ -186,3 +187,26 @@ def test_the_labels_beside_the_preparation_are_those_prepare_makes(tmp_path, mon
     assert m["marks"]["512"] == [Z.mark(x) for x in P + 1] and m["marks"]["64"] == [Z.mark(x) for x in P] and torch.equal(Q.RD.load("prepare_icap48")["P"], P + 1)
     with pytest.raises(SystemExit):
         f("prepare_icap48", {"a": 64, "P": P[:5]})
+
+
+def test_a_start_from_stored_weights_or_notes_of_another_process_are_refused():
+    d, m, P = study()
+    a = m["arguments"]
+    Z.labelled(48, d, dict(m, arguments=[*a[:7], "each=2", "untrained=0.50", "end=0.0"]), P)  # the same in another order
+    for bad in (dict(m, arguments=[*a, "prepare_h50"]), dict(m, process="p2"), dict(m, arguments=a[:-1]), dict(m, arguments=[*a, "curved=1"]), dict(m, arguments=[*a[:6], "100", *a[7:]]), {k: v for k, v in m.items() if k != "process"}):
+        with pytest.raises(SystemExit):
+            Z.labelled(48, d, bad, P)
+
+
+def test_a_pick_that_turns_round_when_scored_again_is_unresolved():
+    """The example of R000024/F70: every row stays its own nearest, the two means exchange places."""
+    b, v = [.8 + .005 * s for s in range(16)], np.array([.004, -.004, .004, -.004])
+    rows, stored = [[True, l, s] for l in Z.RATES for s in range(16)], [x + v for x in b] + [x + .001 - v for x in b]
+    x = Z.same_pick(rows, stored, [r + (.001 if i < 16 else -.001) for i, r in enumerate(stored)])
+    assert not x["verified"] and x["picked"] == 3e-3 and x["would pick now"] == 1e-2 and x["means that picked"] == {"0.003": .8375, "0.01": .8385}
+    assert Z.same_pick(rows, stored, [r + .001 for r in stored])["verified"]
+    with pytest.raises(SystemExit):
+        Z.same_pick(rows, stored, [stored[i] for i in [1, 0, *range(2, 32)]])
+    good = {"width 48": {"within 0.005": "ADEQUATE", "as written first, ceiling 0.010": "ADEQUATE", "better": []}, "256 steps": {"within 0.005": "OPEN", "better": ["1024"]}}
+    y = Z.with_selection(dict(good), {"48": {"verified": True}, "192": x, "12": x})
+    assert y["width 48"]["within 0.005"] == "OPEN" and "192" in y["width 48"]["unresolved"] and "12" not in y["width 48"]["unresolved"].split() and y["256 steps"] == good["256 steps"]

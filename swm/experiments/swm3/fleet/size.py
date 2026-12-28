@@ -93,6 +93,27 @@ def checked(j, d, planned):
     return lr, at, near
 
 
+def same_pick(rows, stored, again):
+    """The scores that picked, given again by the stored weights: each row must be its own nearest one, and the new scores must pick the same step size (R000024/F70: small shifts that leave every row
+    its own nearest can still exchange the two means). The first choice stays; if the second differs, it is called unresolved."""
+    a, b = np.array(again, float), np.array(stored, float)
+    if not np.allclose(a, b, atol=2e-3) or (np.abs(a[:, None] - b[None]).max(2).argmin(1) != np.arange(len(b))).any():
+        raise SystemExit("the scores that pick are not those of these weights")
+    mean = lambda x: {str(l): round(float(np.mean([x[i].mean() for i, r in enumerate(rows) if r[1] == l])), 6) for l in RATES}
+    first, second = pick(rows, stored)[0], pick(rows, again)[0]
+    return {"means that picked": mean(b), "means given again": mean(a), "picked": first, "would pick now": second, "verified": first == second}
+
+
+def with_selection(reading, selection):
+    """No sentence about width 48 or the 256 steps rests on an arm whose step size is not picked again."""
+    bad = [k for k, x in selection.items() if not x["verified"]]
+    for part, arms in (("width 48", ("48", *LARGER)), ("256 steps", ("48", "48, 1024 steps"))):
+        hit = [k for k in bad if k in arms]
+        if part in reading and hit:
+            reading[part] = dict(reading[part], **{k: "OPEN" for k in ("as written first, ceiling 0.010", "within 0.005")}, better=[], unresolved=f"the step size of {', '.join(hit)} is not picked again by the same weights", **{"before this check": reading[part]})
+    return reading
+
+
 def growth_of(near, rows, planned):
     return [float(np.mean(near[planned // 2][i]) - np.mean(near[planned][i])) for i in rows]
 
@@ -104,7 +125,7 @@ def rebuilt(near):
 
 
 def main():
-    home, dev, loss, means, growth, about, grid, t0 = conditions()[0]["home"], PO.Pool("develop"), {}, {}, {}, {}, {}, time.time()
+    home, dev, loss, means, growth, about, grid, selection, t0 = conditions()[0]["home"], PO.Pool("develop"), {}, {}, {}, {}, {}, {}, time.time()
     near_pool = PO.Pool("near")
     near_digest = near_pool.digest
     for k, (w, tag) in ARMS.items():
@@ -123,8 +144,7 @@ def main():
         F.FAST.update(on=True, again=True)                                                   # as when they were scored
         again = judge_rows(c, d["P"].cuda(), F.sight([True] * 32, c.nf, "cuda"), {"near": near_pool}, "wide")["near"]
         F.FAST["on"] = False
-        if not np.allclose(again, near[planned], atol=2e-3) or (np.abs(np.array(again)[:, None] - np.array(near[planned])[None]).max(2).argmin(1) != np.arange(32)).any():
-            raise SystemExit(f"{tag}: the scores that pick are not those of these weights")
+        selection[k] = same_pick(j["rows"], near[planned], again)
         run = lambda x: np.concatenate([judged(c.bind(y), home, dev, ["common"] * len(y), B, "size") for y in x[at[lr]].cuda().split(max(1, AT_ONCE // (1 if w < 192 else 4)))])
         loss[k], means[k] = run(d["P"]), run(d["mean"])
         growth[k] = growth_of(near, at[lr], planned)
@@ -133,7 +153,7 @@ def main():
     if len({(x["practice"], x["learned_by"], x["made_by"]) for x in about.values()}) != 1:
         raise SystemExit("other practice problems, another engine or another learning program among the arms")
     x = {k: in_blocks(v) for k, v in loss.items()}
-    out = {"last weights": read(x, growth), "running means, for information": {"loss": {k: round(float(v.mean()), 4) for k, v in means.items()}, "gain over width 48": {k: cross(in_blocks(means["48"]) - in_blocks(v)) for k, v in means.items() if k != "48"}}}
+    out = {"last weights": with_selection(read(x, growth), selection), "selection": selection, "running means, for information": {"loss": {k: round(float(v.mean()), 4) for k, v in means.items()}, "gain over width 48": {k: cross(in_blocks(means["48"]) - in_blocks(v)) for k, v in means.items() if k != "48"}}}
     print(json.dumps(out, indent=1))
     RD.save("size", dict(cells=about, seeds=list(range(16)), loss={k: v.round(5).tolist() for k, v in loss.items()}, loss_mean={k: v.round(5).tolist() for k, v in means.items()}, growth=growth, near=grid, near_is="[step size, seed, the four scores on near at half of the practice, the four at its end]", reading=out, updates=F.MADE[0], complete=len(loss) == len(ARMS)))
 
@@ -188,12 +208,19 @@ def again(x):
 G30 = {"deep": 0.5, "family": "wide", "planned": 512, "end": 0.0, "untrained": 0.5, "curved": 0.0, "write": False, "each": 2, "length": 16, "broad": [], "early": True, "guard": [0.3, 0.1], "along": 10.0, "start": 5e-3, "recipient_B": 8}
 
 
+def arguments(a):
+    """Positional ones in their order, named ones as numbers in any order."""
+    return [x for x in a if "=" not in x], {k: float(v) for k, v in (x.split("=") for x in a if "=" in x)}
+
+
 def labelled(w, d, m, P):
     """The record of an improver study against the constants of ledger G30, and its weights against the digests that the preparing process wrote down with step size and seed (R000022/F65).
     -> rows of the weights in the order of the record's rows."""
     wrong = {k: d.get(k) for k, v in G30.items() if d.get(k) != v}
     if wrong or d["width"] != w or "512" not in d["marks"]:
         raise SystemExit(f"width {w}: not the registered recipe {wrong}")
+    if arguments(m["arguments"]) != arguments(f"icap{w} wide {w} 0.5 512 3e-3,1e-2 300 end=0 untrained=0.5 each=2".split()) or not m.get("process") or m["process"] != d.get("process"):
+        raise SystemExit(f"width {w}: not prepared with the registered arguments, or the notes are of another process")      # one argument more starts from stored weights (R000024/F71)
     lab = [tuple(r) for r in m["rows"]]
     if P["a"] != 512 or len(set(lab)) != len(lab) or sorted(lab) != sorted(map(tuple, d["rows"])):
         raise SystemExit(f"width {w}: not finished, or other labels than the record")

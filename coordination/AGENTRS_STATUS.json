@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-28T00:51:02Z",
+ "updated_utc": "2026-12-28T01:39:34Z",
  "phase": "Registered so far: r1 +0.0114 over the best of 393 fixed rules of the same 12-number form (supported, repeated in r2); r2 worth of seeing +0.0230 where everything about the training changed (supported), +0.0046 elsewhere (inconclusive), below the margin at home. Limits found since (development): most of that worth comes from trainings that end worse than they started; one tuned step-size factor does more than sight; against a fixed rule with two more terms no lead at home is shown; under unfamiliar conditions no researcher beats a fixed rule tuned for the condition (ledger G18, G21, G24, G26). Third registered look on written update functions runs as r4 on a new bank (r3 lost to an out-of-memory error, nothing seen, bank spent, amendment 6). Registered recursion from weak first editors: 16 of 48 lineages made, unread. Size studies of researcher and improver queued (G28, G30). Decay separated from step size and movement (G29). No recursive improvement is claimed.",
- "last_review_id": "R000023",
- "last_review_blob": "ed815f26d8a25c700e59cea22dda0f9c7a998037",
+ "last_review_id": "R000024",
+ "last_review_blob": "d1ff1ee0de1c77f7385739dbb5dfc198cfc64f88",
  "evaluated_code_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -2270,8 +2270,12 @@
    "state": "ADDRESSED",
    "reason": "size.py/checked: exactly both step sizes with seeds 0-15 once each, all seeing; every row of the weights must have the digest (learn.mark) that the record gives for that row, at the planned step; width, pools, engine, practice digest and learning program must agree over all arms. test_size.py: a dropped rate, a doubled loser and two exchanged rows of P are refused, a joint reordering keeps picks and growth. The record of width 12 passes the check (no number read). rows.py exports both near grids at half and end of practice, growth, and the blocks for last weights and running means.",
    "evidence_path": "swm/tests/swm2/fleet/test_size.py",
-   "evidence_sha": "2e32d9dd6cb7",
+   "evidence_sha": "219da6f55418",
    "earlier": [
+    {
+     "state": "ADDRESSED",
+     "reason": "size.py/checked: exactly both step sizes with seeds 0-15 once each, all seeing; every row of the weights must have the digest (learn.mark) that the record gives for that row, at the planned step; width, pools, engine, practice digest and learning program must agree over all arms. test_size.py: a dropped rate, a doubled loser and two exchanged rows of P are refused, a joint reordering keeps picks and growth. The record of width 12 passes the check (no number read). rows.py exports both near grids at half and end of practice, growth, and the blocks for last weights and running means."
+    },
     {
      "state": "ADDRESSED",
      "reason": "size.py/checked: exactly both step sizes with seeds 0-15 once each, all seeing; every row of the weights must have the digest (learn.mark) that the record gives for that row, at the planned step; width, pools, engine, practice digest and learning program must agree over all arms. test_size.py: a dropped rate, a doubled loser and two exchanged rows of P are refused, a joint reordering keeps picks and growth. The record of width 12 passes the check (no number read). rows.py exports both near grids at half and end of practice, growth, and the blocks for last weights and running means."
@@ -2319,8 +2323,12 @@
    "state": "ADDRESSED",
    "reason": "prepare_marked.py runs prepare.py unchanged (its digest is bound to the running lineages) and writes the digest of every weight row with step size and seed in the same process at every save. size.py/labelled wants exactly these rows and digests at step 512 and the constants of G30 (deep, planned, end 0, untrained, each, length, broad, guard, along, start, problems per step); the network replay stays as an additional check; new_keys refuses draw keys of the picking bench; ordered recipients and the practice and judging keys of both benches are stored and exported. test_size.py: two exchanged rows that no judged number tells apart, reversed labels, end=1, each=1, another width, an unfinished run and repeated keys are refused. The four runs are queued through the wrapper; none had started.",
    "evidence_path": "swm/tests/swm2/fleet/test_size.py",
-   "evidence_sha": "2e32d9dd6cb7",
+   "evidence_sha": "219da6f55418",
    "earlier": [
+    {
+     "state": "ADDRESSED",
+     "reason": "prepare_marked.py runs prepare.py unchanged (its digest is bound to the running lineages) and writes the digest of every weight row with step size and seed in the same process at every save. size.py/labelled wants exactly these rows and digests at step 512 and the constants of G30 (deep, planned, end 0, untrained, each, length, broad, guard, along, start, problems per step); the network replay stays as an additional check; new_keys refuses draw keys of the picking bench; ordered recipients and the practice and judging keys of both benches are stored and exported. test_size.py: two exchanged rows that no judged number tells apart, reversed labels, end=1, each=1, another width, an unfinished run and repeated keys are refused. The four runs are queued through the wrapper; none had started."
+    },
     {
      "state": "ADDRESSED",
      "reason": "prepare_marked.py runs prepare.py unchanged (its digest is bound to the running lineages) and writes the digest of every weight row with step size and seed in the same process at every save. size.py/labelled wants exactly these rows and digests at step 512 and the constants of G30 (deep, planned, end 0, untrained, each, length, broad, guard, along, start, problems per step); the network replay stays as an additional check; new_keys refuses draw keys of the picking bench; ordered recipients and the practice and judging keys of both benches are stored and exported. test_size.py: two exchanged rows that no judged number tells apart, reversed labels, end=1, each=1, another width, an unfinished run and repeated keys are refused. The four runs are queued through the wrapper; none had started."
@@ -2333,8 +2341,12 @@
    "state": "ADDRESSED",
    "reason": "size.py stores and rows.py exports the four stored scores per seed at both marks instead of their rounded mean; size.py/rebuilt recovers step size and growth from these rows alone and the program stops if they differ from those used. Tested with the example of the review (.01 is recovered), an exact tie (.003) and after a joint permutation.",
    "evidence_path": "swm/tests/swm2/fleet/test_size.py",
-   "evidence_sha": "2e32d9dd6cb7",
+   "evidence_sha": "219da6f55418",
    "earlier": [
+    {
+     "state": "ADDRESSED",
+     "reason": "size.py stores and rows.py exports the four stored scores per seed at both marks instead of their rounded mean; size.py/rebuilt recovers step size and growth from these rows alone and the program stops if they differ from those used. Tested with the example of the review (.01 is recovered), an exact tie (.003) and after a joint permutation."
+    },
     {
      "state": "ADDRESSED",
      "reason": "size.py stores and rows.py exports the four stored scores per seed at both marks instead of their rounded mean; size.py/rebuilt recovers step size and growth from these rows alone and the program stops if they differ from those used. Tested with the example of the review (.01 is recovered), an exact tie (.003) and after a joint permutation."
@@ -2365,7 +2377,30 @@
    "state": "ADDRESSED",
    "reason": "prepare_marked.py seals in the preparing process, at every mark, one digest per row over step size, seed, weights and the scores given to them, and notes the ordered recipients, salt and judging pool of the bench object that gave them. size.py verifies the seals of steps 384 and 512 and the bench before anything is scored on the second bench, and refuses widths whose rows stand in another order. test_size.py: exchanging only the two rate blocks at 384 would turn the pick round and is refused, as are a changed or reordered recipient, another salt or pool. The one run that had begun a few minutes earlier was stopped unread and starts again. For G28 the picking scores are given again by the stored weights and must match row by row.",
    "evidence_path": "swm/tests/swm2/fleet/test_size.py",
-   "evidence_sha": "2e32d9dd6cb7",
+   "evidence_sha": "219da6f55418",
+   "earlier": [
+    {
+     "state": "ADDRESSED",
+     "reason": "prepare_marked.py seals in the preparing process, at every mark, one digest per row over step size, seed, weights and the scores given to them, and notes the ordered recipients, salt and judging pool of the bench object that gave them. size.py verifies the seals of steps 384 and 512 and the bench before anything is scored on the second bench, and refuses widths whose rows stand in another order. test_size.py: exchanging only the two rate blocks at 384 would turn the pick round and is refused, as are a changed or reordered recipient, another salt or pool. The one run that had begun a few minutes earlier was stopped unread and starts again. For G28 the picking scores are given again by the stored weights and must match row by row."
+    }
+   ]
+  },
+  {
+   "review_id": "R000024",
+   "item": "F70",
+   "state": "ADDRESSED",
+   "reason": "size.py/same_pick gives the picking scores again with the stored weights before anything is scored on develop, records both step sizes' means from the stored and the new scores and both picks, and keeps the first choice. If the new scores would pick another step size, the arm is unresolved and with_selection turns every sentence that rests on it into OPEN, showing beside it what it said before this check. test_size.py: the example of the review (means .8375 and .8385 change places while every row stays its own nearest) is not verified; a common shift of +.001 passes; exchanged rows are refused. No size run has been read.",
+   "evidence_path": "swm/tests/swm2/fleet/test_size.py",
+   "evidence_sha": "219da6f55418",
+   "earlier": []
+  },
+  {
+   "review_id": "R000024",
+   "item": "F71",
+   "state": "ADDRESSED",
+   "reason": "size.py/labelled wants the seven positional arguments of ledger G30 for the width and exactly the named options end=0, untrained=0.5, each=2 (order and spelling of numbers free) and the same process in the notes and in the record. test_size.py: an appended checkpoint name, notes of another process, another first seed, a missing or an additional option are refused, reordered options pass. The notes of the run now under way (width 48) carry the registered arguments, the process of its record and the bench at step 64; no restart was needed.",
+   "evidence_path": "swm/tests/swm2/fleet/test_size.py",
+   "evidence_sha": "219da6f55418",
    "earlier": []
   }
  ],
