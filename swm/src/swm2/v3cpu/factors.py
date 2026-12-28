@@ -9,6 +9,7 @@
 Nothing says "rotation", names a number of directions, or prefers the given axes. Given by people: that a direction is a linear combination of inputs, and that the change of a forecast shows what it uses."""
 import math
 
+import numpy as np
 import torch
 import torch.nn as nn
 
@@ -88,6 +89,47 @@ class Factors(nn.Module):
         c = lambda z: z.clamp(-9, 3)
         return dict(s, a=c(s["a"] + a), s=c(s["s"] + b), l=c(s["l"] + o[..., -self.K:].transpose(1, 2)), part=(s["part"] + g[:, :self.K * self.M].view(B, self.K, self.M)).clamp(-6, 3),
                     noise=(s["noise"] + g[:, self.K * self.M:]).clamp(-5, 3)), few
+
+
+class Shared:
+    """One linear map of the raw inputs that lives as long as the learner does, revised at rest: after every problem some steps on the summed leave-one-out scores of the newest problem and a sample of earlier
+    ones, each explained from the untouched first expectations. What it became is the memory: a metric of the raw inputs, whose directions are the new coordinates."""
+
+    def __init__(self, B, D, steps=6, lr=0.03, chunk=6, seed=0, keep_moments=True):
+        self.W, self.size, self.n, self.past = torch.eye(D)[None].repeat(B, 1, 1), None, 0, []
+        self.m1, self.m2 = torch.zeros(B, D, D), torch.zeros(B, D, D)
+        self.steps, self.lr, self.chunk, self.keep, self.r = steps, lr, chunk, keep_moments, np.random.default_rng((8, seed))
+        self.work = 0
+
+    def rest(self, m, ep):
+        self.past.append(ep)
+        T, size = len(self.past), (sum(p["sd"] for p in self.past) / len(self.past)).clamp(min=1e-6)
+        if self.size is not None:
+            self.W = self.W * (size / self.size)[:, :, None]                                 # the same map of the raw inputs
+        self.size, self.live = size, torch.stack([p["sd"] > 0 for p in self.past]).any(0).float()
+        if not self.keep:
+            self.m1, self.m2, self.n = torch.zeros_like(self.m1), torch.zeros_like(self.m2), 0
+        f = {q: v.detach() for q, v in m.start(len(self.W)).items()}
+        for _ in range(self.steps):
+            use = [T - 1] + list(self.r.choice(T - 1, min(self.chunk, T) - 1, replace=False)) if T > 1 else [0]
+            W = self.W.clone().requires_grad_(True)
+            with torch.enable_grad():
+                l = 0
+                for i in use:
+                    p = self.past[i]
+                    l = l - ME.score(m, f, m.rows((p["X"] * (p["sd"] / size)[:, None]) @ (W * self.live[:, :, None] * self.live[:, None]), p["y"], p["k"])).sum() / len(use)
+                g = torch.autograd.grad(l, W)[0]
+            self.n, self.work = self.n + 1, self.work + len(use)
+            self.m1, self.m2 = 0.9 * self.m1 + 0.1 * g, 0.999 * self.m2 + 0.001 * g * g
+            self.W = self.W - self.lr * (self.m1 / (1 - 0.9 ** self.n)) / ((self.m2 / (1 - 0.999 ** self.n)).sqrt() + 1e-8)
+        return self.metric(f)
+
+    def metric(self, f):
+        """What the map makes of the raw inputs, weighted by what the first expectations make of its outputs [B, D, D], trace one"""
+        am = ((f["part"].exp()[..., None] * (f["a"].exp() + f["s"].exp())).sum(2) + f["l"].exp()).mean(1)
+        Q = self.W * self.live[:, :, None] * self.live[:, None] / self.size[:, :, None]
+        M = Q @ torch.diag_embed(am) @ Q.transpose(1, 2)
+        return M / M.diagonal(dim1=1, dim2=2).sum(1).clamp(min=1e-12)[:, None, None]
 
 
 def rehearsed(m, past, steps=60, lr=(0.03, 0.1)):

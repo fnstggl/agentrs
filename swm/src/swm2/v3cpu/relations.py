@@ -8,6 +8,7 @@ the revealed rows is computed exactly (a linear solve); what has to be LEARNED i
   memory    h [B, K, M, D, H], one small recurrent state per hypothesis, part and input: what earlier revisions of this scale have seen
 
 ``rule``: "learned" (below), "descent" (ordinary gradient ascent on the same leave-one-out score with trained step sizes) or "none" (trained first expectations and exact beliefs only).
+``late="blind"``: a rival that is trained and used without any message about its failures once more than eight rows are known; new rows still enter the exact solve, the beliefs and the facts about inputs.
 
 ``revise`` is the learned update: every hypothesis looks at how each revealed row would have been forecast without it (leave-one-out, exact), and the failures reach the state of every scale as a
 derivative of its own. The same small network serves every input, part and hypothesis, and classes enter by their residuals only, so neither the order of inputs nor the names of classes can matter.
@@ -25,10 +26,10 @@ FORM = ("a", "s", "l", "part", "noise")
 
 
 class Relations(nn.Module):
-    def __init__(self, K=6, M=3, H=24, first=4, again=2, rule="learned", D=D):
+    def __init__(self, K=6, M=3, H=24, first=4, again=2, rule="learned", D=D, late="full"):
         super().__init__()
-        self.cfg = dict(K=K, M=M, H=H, first=first, again=again, rule=rule, D=D)
-        self.rule, self.D = rule, D
+        self.cfg = dict(K=K, M=M, H=H, first=first, again=again, rule=rule, D=D, late=late)
+        self.rule, self.D, self.late = rule, D, late
         self.K, self.M, self.H, self.first, self.again = K, M, H, first, again
         r = torch.Generator().manual_seed(1)
         self.a0, self.s0 = nn.Parameter(-2.5 + torch.randn(K, M, generator=r) * 0.7), nn.Parameter(-3.0 + torch.randn(K, M, generator=r) * 0.7)
@@ -107,8 +108,8 @@ class Relations(nn.Module):
         return {"X": X, "y": y, "Y": Y, "mask": mask, "dist": (d.abs(), d * d), "dot": X[:, :, None] * X[:, None], "live": (s > 1e-6).to(X.dtype), "facts": facts}
 
     # ---- the learned revision
-    def revise(self, f, R, graph=True, deal=None, round_=0):
-        """One round of revision of every hypothesis by its own failures. ``deal``: function on the derivative signals, for interventions"""
+    def revise(self, f, R, graph=True, deal=None, round_=0, mail=None):
+        """One round of revision of every hypothesis by its own failures. ``deal``: function on the derivative signals; ``mail``: function on the whole message (derivatives, summaries of the failures), for interventions"""
         n = R["Y"].shape[1]
         if self.rule == "none":
             return f
@@ -119,9 +120,16 @@ class Relations(nn.Module):
             g = torch.autograd.grad(own.mean(2).sum(), [f[q] for q in FORM], create_graph=graph)
         if deal is not None:
             g = deal(g)
+        if mail is not None and self.rule == "descent":
+            g = mail(g, None)[0]
         if self.rule == "descent":
             step = self.rate.exp()[:, round_]
             return dict(f, **{q: (f[q] + step[i] * v).clamp(-9, 3) for i, (q, v) in enumerate(zip(FORM, g))})
+        fail = torch.stack([own.mean(2), own.std(2), own.min(2)[0]], -1)
+        if self.late == "blind" and n > 8:
+            g, fail = tuple(torch.zeros_like(t) for t in g), torch.zeros_like(fail)
+        if mail is not None:
+            g, fail = mail(g, fail)
         ga, gs, gl, gp, gn = g
         t = torch.stack([ga, gs, gl[:, :, None].expand_as(ga)], -1)
         size = t.pow(2).mean((2, 3), keepdim=True).add(1e-12).sqrt()
@@ -129,7 +137,7 @@ class Relations(nn.Module):
         x = torch.cat([torch.stack([f["a"], f["s"], f["l"][:, :, None].expand_as(ga)], -1) / 3 + 1, t / size, size.log().expand_as(t) / 5, R["facts"][:, None, None].expand(-1, self.K, self.M, -1, -1),
                        torch.full_like(ga, math.log(n) / 4)[..., None]], -1)
         e = self.look(x)
-        fail = torch.stack([own.mean(2), own.std(2), own.min(2)[0], torch.full_like(own[..., 0], math.log(n) / 4)], -1)
+        fail = torch.cat([fail, torch.full_like(fail[..., :1], math.log(n) / 4)], -1)
         u = torch.cat([(e * live).sum((2, 3)) / (live.sum((2, 3)) * self.M).clamp(min=1), fail], -1)       # what this hypothesis as a whole has failed at
         c = self.pool(u)[:, :, None, None].expand_as(e)
         h = self.cell(torch.cat([e, c], -1).reshape(-1, 2 * self.H), f["h"].reshape(-1, self.H)).reshape(f["h"].shape)

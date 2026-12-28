@@ -4,7 +4,10 @@
 and the beliefs. That is the arm "fixed form, refitted with all rows".
 
 ``cut`` removes one part of the process, for attribution: "beliefs" (no reweighing), "swap" (each hypothesis is revised by the failures of the next one), "pool" (all by the mean failure), "flip" (failures with the wrong
-sign), "forget" (memory reset before every update), "silent" (no failure signal at all)."""
+sign), "forget" (memory reset before every update), "silent" (derivatives set to zero, the summaries of the failures still arrive). These cuts act from the first row on.
+
+``late`` acts on the messages after row 8 only, on a state whose bytes are those of the intact learner (R000034/F80): ("own" | "donor" | "swap" | "none", tape of another problem or None). A message is everything the
+revision learns about its failures: derivatives and summaries. ``lock`` keeps the beliefs of row 8, so that a difference can only come from the revision of the forms."""
 import numpy as np
 import torch
 
@@ -20,8 +23,9 @@ DEALS = {"swap": lambda g: tuple(torch.roll(t, 1, 1) for t in g), "pool": lambda
 
 
 class Sequential:
-    def __init__(self, model, k, d, work, op="relate", cut=None, budget=10 ** 7, coords="frozen"):
-        assert cut in CUTS
+    def __init__(self, model, k, d, work, op="relate", cut=None, budget=10 ** 7, coords="frozen", late=None, tape=None, lock=False):
+        assert cut in CUTS and late in (None, "own", "donor", "swap", "none")
+        self.late, self.tape, self.lock, self.heard, self.at = late, tape, lock, [], 0
         self.m, self.k, self.d, self.work, self.op, self.cut, self.budget, self.coords = model, int(k), int(d), work, op, cut, int(budget), coords
 
     def _pack(self, s):
@@ -37,9 +41,21 @@ class Sequential:
     def _rows(self, s):
         return self.m.rows(self._see(s, s["raw"]), torch.as_tensor(s["y"])[None], torch.tensor([self.k]))
 
-    def _revise(self, f, R, rounds):
+    def _mail(self, g, fail):
+        own = (g, fail)
+        i, self.at = self.at, self.at + 1
+        if self.late == "donor":
+            g, fail = self.tape[i]
+        elif self.late == "swap":
+            g, fail = tuple(torch.roll(t, 1, 1) for t in g), None if fail is None else torch.roll(fail, 1, 1)
+        elif self.late == "none":
+            g, fail = tuple(torch.zeros_like(t) for t in g), None if fail is None else torch.zeros_like(fail)
+        self.heard.append((own, (g, fail)))
+        return g, fail
+
+    def _revise(self, f, R, rounds, late=False):
         for t in range(rounds):
-            f = self.m.revise(f, R, False, DEALS.get(self.cut), t)
+            f = self.m.revise(f, R, False, DEALS.get(self.cut), t, self._mail if late and self.late else None)
         return {q: v.detach() for q, v in f.items()}
 
     def start(self, xy, seed, fit=None, rounds=None):
@@ -65,7 +81,7 @@ class Sequential:
         n0 = len(s["y"])
         s["raw"], s["y"] = np.concatenate([s["raw"], X]), np.concatenate([s["y"], y])
         new, cost = W.Writer._first(s["raw"], s["y"], n0), 1
-        if self.cut != "beliefs":
+        if self.cut != "beliefs" and not self.lock:
             own = np.take_along_axis(ST.unpack(forecast)["lp"], y[None, :, None], 2)[..., 0]
             f["logw"] = torch.log_softmax(f["logw"] + self.m.tau.detach().exp() * torch.as_tensor((own * new[n0:]).sum(1), dtype=torch.float32), 1)
         s["raw"], s["y"] = s["raw"][new], s["y"][new]                                        # a repeated row is not a second observation
@@ -73,7 +89,7 @@ class Sequential:
             f["h"] = self.m.start(1)["h"].detach()
         if allow_structure:
             with torch.no_grad():
-                f = self._revise(f, self._rows(s), self.m.again)
+                f = self._revise(f, self._rows(s), self.m.again, late=True)
             s["changes"] = s["changes"] + 1
             cost += self.work.of(self.op, len(s["y"]), self.m.again)
         s["left"] = np.int64(s["left"] - cost)

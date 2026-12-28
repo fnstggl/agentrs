@@ -241,4 +241,39 @@ def related(host, i, model, work, seed, name, cuts=()):
         add("restart32 long", b, c, 32, f"fresh {host.query[i]}")
         b, c = a.start(xy[:32], 0)
         add("restart32 refit", b, c, 32, f"fresh {host.query[i]}")
+        out += crossed(host, i, model, work, op, base, xy, s0, r["active32"]["end"]) if model.rule != "none" else []
+    return out
+
+
+def donor(host, i):
+    """The problem of another source that is most like problem i in the numbers of inputs and classes, the next one in order among equals"""
+    ok = [j for j in range(host.B) if not host.repeats[j] and host.source[j] != host.source[i]]
+    return min(ok, key=lambda j: (abs(host.d[j] - host.d[i]) + 2 * abs(host.k[j] - host.k[i]), (j - i) % host.B))
+
+
+def crossed(host, i, model, work, op, base, xy, s0, end):
+    """R000034/F80: one intact state after eight rows; from there on own or exchanged messages about failures. Rows, solve and coordinates are the same, beliefs stay locked in every arm but the first"""
+    def go(j, late, tape=None, lock=True, b=None, rows=None):
+        a = LE.Sequential(model, host.k[j], host.d[j], work, op, late=late, tape=tape, lock=lock)
+        b, seen, c = a.start(rows[:8], 0)[0] if b is None else b, [], 0
+        for k in range(8, 32, 8):
+            f, e = a.predict(b, [x for x, _ in rows[k:k + 8]])
+            seen.append(fork._digest(f))
+            b, g = a.update(b, f, rows[k:k + 8], True)
+            c += e + g
+        return a, b, seen, c
+    j = donor(host, i)
+    tape = [own for own, _ in go(j, "own", rows=[(x, y) for _, x, y in host.rows(j, 32)])[0].heard]
+    out, first = [], None
+    for arm, late, t, lock in (("late open", "own", None, False), ("late own", "own", None, True), ("late donor", "donor", tape, True), ("late swap", "swap", None, True), ("late none", "none", None, True)):
+        a, b, seen, c = go(i, late, t, lock, s0, xy)
+        first = first or seen[0]
+        if seen[0] != first or (arm == "late open" and fork._digest(b) != end):
+            raise RuntimeError("the arms do not start alike")                                # same bytes, same forecast of rows 9 to 16, and own messages change nothing
+        size = lambda m: torch.cat([v.reshape(-1) for v in m[0]] + ([] if m[1] is None else [m[1].reshape(-1)]))
+        far = float(np.mean([float((size(x) - size(y)).norm() / size(x).norm().clamp(min=1e-9)) for x, y in a.heard]))
+        q, xs = host.questions(i)
+        f, e = a.predict(b, xs)
+        f = ST.unpack(f)
+        out.append(dict(base, arm=arm, start=fork._digest(s0), end=fork._digest(b), loss=host.judge(i, W.mix(f["lp"], f["logw"])), cost=c + e, distinct=32, donor=f"{host.kind} {j}", exchanged=round(far, 4)))
     return out

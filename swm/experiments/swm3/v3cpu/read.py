@@ -147,9 +147,15 @@ def fork(plan, rows, receipt):
         o["variants"] = per
         if ("learned", "active32") in L:
             D = lambda a, b, n="active32": interval(L[a, n] - L[b, n], fam)
-            o["steps"] = {f"learned revision over {b} at {n[6:]}": D(b, "learned", n) for b in ("descent", "none") for n in ("active8", "active32", "active64", "active128")}
+            o["steps"] = {f"learned revision over {b} at {n[6:]}": D(b, "learned", n) for b in ("descent", "none", "blind") if (b, "active32") in L for n in ("active8", "active32", "active64", "active128")}
             o["steps"] |= {f"cost of cutting: {c}": D(f"learned {c}", "learned") for c in plan["cuts"]}
             o["steps"] |= {f"progress lost by cutting: {c}": interval((L["learned", "active8"] - L["learned", "active32"]) - (L[f"learned {c}", "active8"] - L[f"learned {c}", "active32"]), fam) for c in plan["cuts"]}
+            if ("learned", "late own") in L:                                                 # R000034/F80
+                late = {f"{v}: harm by {a[5:]}": interval(L[v, a] - L[v, "late own"], fam) for v in ("learned", "descent") if (v, "late own") in L for a in ("late donor", "late swap", "late none")}
+                rival = min(("descent", "none"), key=lambda b: interval(L[b, "active32"], fam)[0])
+                gain, harm, blind = D(rival, "learned"), late["learned: harm by donor"], D("blind", "learned")
+                o["late feedback"] = late | {"stronger rival": rival, "learned over it at 32": gain, "learned over the blind rival at 32": blind, "size of the exchange": round(float(np.mean([r["exchanged"] for r in R if r["arm"] == "late donor" and r["variant"] == "learned"])), 3),
+                                             "acquisition": "SUPPORTED" if gain[0] >= 0.01 and gain[1] > 0 and harm[1] > 0 else "UNSUPPORTED" if gain[2] < 0.01 or harm[2] < 0 else "INCONCLUSIVE", "investigation": verdict(blind, 0.0)}
             pick = lambda v, x, q: np.array([[more[v, "active24", x][s, t][q] for t in tasks] for s in seeds]) if (v, "active24", x) in more else None
             o["privileged"] = {f"{v} {x[4:]}": {q: round(float(pick(v, x, q).mean()), 4) for q in ("mixture", "believed", "uniform", "best_child", "best_mixture", "mean_child")} for v in ("learned", "descent", "none") for x in ("look8", "look32") if pick(v, x, "mixture") is not None}
             for v in ("learned", "none"):

@@ -136,3 +136,32 @@ def test_problems_without_any_varying_input_are_survived(ep):
     l, _ = RE.lesson(m, dict(ep, X=X, Xq=torch.where(torch.arange(3)[:, None, None] == 0, 0 * ep["Xq"], ep["Xq"])), CUTS)
     l.backward()
     assert torch.isfinite(l) and all(torch.isfinite(p.grad).all() for p in m.parameters() if p.grad is not None)
+
+
+def test_only_the_messages_after_row_eight_are_exchanged():
+    """R000034/F80: same bytes, same forecast of rows 9 to 16, then other messages; own messages change nothing; a learner without messages does not feel the exchange"""
+    from swm2.v3cpu import host as H
+    from swm2.v3cpu import panel as PA
+    from swm2.v3cpu import work as WO
+    h, work = H.Host("mech", 12, 2000), WO.Table()
+    i = next(i for i in range(12) if not h.repeats[i])
+    torch.manual_seed(3)
+    for late in ("full", "blind"):
+        m = RE.Relations(K=2, M=2, H=8, late=late)
+        with torch.no_grad():
+            for p in (m.out.weight, m.global_[-1].weight):
+                p.normal_(0, 0.3)
+        out = {r["arm"]: r for r in PA.related(h, i, m.eval(), work, 0, "x")}
+        assert out["late open"]["end"] == out["active32"]["end"] and abs(out["late open"]["loss"] - out["active32"]["loss"]) < 1e-9
+        assert len({out[a]["start"] for a in out if a.startswith("late")} | {out["active8"]["start"]}) == 1
+        assert out["late own"]["exchanged"] == 0 and (out["late donor"]["exchanged"] > 0) == (late == "full")
+        assert h.source[int(out["late donor"]["donor"].split()[1])] != h.source[i]
+        assert (out["late donor"]["end"] != out["late own"]["end"]) == (late == "full")          # the rival has no messages to exchange
+    f = m.start(2)
+    ep = dict(X=torch.randn(2, 16, m.D), y=torch.randint(0, 2, (2, 16)), k=torch.tensor([2, 2]))
+    R = m.rows(ep["X"], ep["y"], ep["k"])
+    S = m.rows(ep["X"], 1 - ep["y"], ep["k"])                                                # the blind rival cannot tell right from wrong labels after row 8
+    a, b = m.revise(f, R, False), m.revise(f, S, False)
+    assert torch.equal(a["a"], b["a"]) and torch.equal(a["h"], b["h"])
+    f8 = (m.revise(f, m.rows(ep["X"][:, :8], ep["y"][:, :8], ep["k"]), False), m.revise(f, m.rows(ep["X"][:, :8], torch.tensor([[0, 1] * 4] * 2), ep["k"]), False))
+    assert not torch.equal(f8[0]["a"], f8[1]["a"])

@@ -95,7 +95,7 @@ class Relate:
     @classmethod
     def plan(cls, name):
         salt, B, borrow, seeds = {"relate-dev": (2001, 64, "fork-dev", (1, 2, 3, 4)), "relate-confirm": (2102, 192, None, (1, 2, 3, 4))}[name]
-        models = {f"{r}.{s}": f"rel.{r}.{s}" for r in ("learned", "descent", "none") for s in seeds}
+        models = {f"{r}.{s}": f"rel.{r}.{s}" for r in ("learned", "descent", "none", "blind") for s in seeds}
         units, jobs = {}, []
         for k in cls.KINDS:
             h = H.Host(k, B, salt)
@@ -107,7 +107,11 @@ class Relate:
                 "question": "Does a learner that revises competing similarities by their own failures gain as much from 24 further rows as conventional learners, and does its trained revision matter beyond trained first expectations?",
                 "predictions": {"representation was the limit": "learned: lead at 32 at least as large as at 8 (extra progress not below -0.01), best mixture of its hypotheses beats baseline32",
                                 "trained revision matters": "learned beats descent and none at 32 rows by at least 0.01; cutting the failure signal (silent) or swapping it between hypotheses costs at least 0.01",
-                                "only the family of similarities matters": "none or descent does as well as learned"}}
+                                "only the family of similarities matters": "none or descent does as well as learned"},
+                "late feedback": {"asked by": "R000034/F80", "arms": "one intact state after eight rows, the same bytes in every arm; messages about failures (derivatives and summaries together) after row 8 are its own, those of the most similar "
+                                  "problem of another source, those of the next hypothesis, or none; beliefs locked; rival trained without such messages: blind",
+                                  "passes if": "learned beats the stronger of none and descent at 32 rows by at least 0.01 with the interval above zero, and late donor is worse than late own with the interval above zero",
+                                  "credit for investigation only if": "learned beats blind as well"}}
 
     @staticmethod
     def job(plan, job):
@@ -121,7 +125,7 @@ class Relate:
             q = plan["models"][who]
             if digest_of(q["name"]) != q["sha256"]:
                 raise SystemExit(f"{q['name']} is not the network of the plan")
-            m, (rule, s) = PR.load(q["name"]), who.split(".")
+            m, (rule, s) = PR.load(q["name"]), who.rsplit(".", 1)
             for i in ok:
                 rows += PA.related(h, i, m, work, int(s), rule, plan["cuts"] if rule == "learned" else ())
         return [dict(r, run=plan["run"]) for r in rows]
