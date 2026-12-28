@@ -737,3 +737,16 @@ True over none at 2048 rows +.186 [.090, .282]: the control holds, the search fi
 ### Tried beside round 26: learning from one's own forecasts on one problem (`adapt.py`, development, reader of `rank0`)
 
 A paid step: forecast a quarter of the bought rows from the others and follow the gradient of the error. In the starting slots of the workspace (64 problems each, lr .03): at 128 rows 4 steps +.006 [-.009, .020] new, +.006 [-.002, .014] known, 16 steps +.010 [-.023, .043] and +.003; at 32 rows harm from the first look on (16 steps -.117, -.104). The slots of another problem do nothing, so the change is about the problem, but it learns the few labels by heart. In all weights (24 problems, lr 3e-5, 8 splits a step, 128 rows): new -.025 [-.049, -.000] after 4 steps, -.139 after 12. **Not adopted.** A step of this kind would have to be practised, not added afterwards.
+
+### Round 26, outcome (`few0`, privileged, read 23:40 UTC): (W), no room for graph search at few rows with this solver
+
+192 problems on new mechanisms, repaired worlds, seed 17, t over 8 blocks; positive = better than the library of 154 solved graphs.
+
+| Added to the library | 32 rows (library .862) | 128 rows (.746) | 512 rows (.665) |
+|---|---|---|---|
+| the two hand-written graphs of the TRUE mechanism | .000 [-.000, .000] | .000 [-.000, .001] | +.001 [-.000, .003] |
+| those of another mechanism | .000 | .000 | .000 |
+| 616 chance graphs (four times the work) | +.002 [-.002, .007] | +.005 [-.001, .011] | +.006 [.000, .012] |
+| *instead of the mixture:* the best graph of the library in hindsight | +.035 [.028, .042] | +.004 [-.001, .008] | -.011 [-.016, -.006] |
+
+The true graphs alone, solved from random starts, are worse than the library by .063, .102 and .124: with random numbers inside, a graph is a set of features, and the right wiring is not a better set. **Rule met for (W):** no graph search is started at few rows with this solver. *What this does not say:* that structure is useless for a learner that also knows good numbers for it. The reader's practice (round 24) is the open way to such knowledge.

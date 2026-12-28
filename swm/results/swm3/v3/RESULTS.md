@@ -48,9 +48,10 @@ Development results on synthetic problems with 2048 labelled rows. Lower is bett
 - With the right graphs handed over (privileged, `lim0`): right over wrong +.001 [-.014, .015]; longer training for the ordinary loop -.000 [-.013, .012]. Without *order*, whose labels were partly random (section 1): -.003 [-.009, .002] on the other 48 problems.
 - **Consequence:** no new investigator work at 2048 rows. The work moved to 8 to 128 rows, where a learned reader and the graphs solved exactly differ by a lot.
 
+- **At few rows too** (privileged, `few0`, 192 new targets, exact solver): the true graphs beside the library of 154 add .000 at 32 and 128 rows, four times as many chance graphs +.002 and +.005. What is missing there is knowledge about the numbers inside a mechanism, not about its wiring.
+
 ## 4. Open
 
 - The main comparison on repaired worlds, and whether the memory or my rule carries the lead (`cnf0`, `cnu0`, running)
 - Few rows: does a reader carry over to new mechanisms if it practises on random programs? (`rdA3`, `rdB3`, round 24, running)
-- Few rows: would the right graph help there? (`few0`, privileged, round 26, running)
 - Revision of a broken prior by paid observations (F93, F94): the CPU worker checks the headroom first
