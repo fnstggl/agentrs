@@ -223,3 +223,28 @@ def test_the_contract_stops_the_real_runner_and_reader(tmp_path):
     subprocess.run(["git", "checkout", "-q", "-b", "claude/great-ptolemy-vzat1v"], cwd=c, check=True)
     with pytest.raises(subprocess.CalledProcessError):
         contract.check(str(c))
+
+
+def test_what_a_graph_adds_to_the_mixture():
+    """Against plain recomputation; a graph that repeats another adds less than one that knows what the others do not."""
+    rows = torch.log(torch.rand(3, 4, 50, device="cuda"))
+    rows[:, 1] = rows[:, 0]
+    b = torch.log_softmax(torch.randn(3, 4, device="cuda"), 1)
+    d, w = T.part(rows, b), 0.5 * b.exp() + 0.125
+    for k in range(4):
+        i = [j for j in range(4) if j != k]
+        rest = -torch.log((w[:, i, None] / w[:, i, None].sum(1, keepdim=True) * rows[:, i].exp()).sum(1)).mean(1)
+        full = -torch.log((w[..., None] * rows.exp()).sum(1)).mean(1)
+        assert torch.allclose(d[:, k], rest - full, atol=1e-5)
+
+
+def test_the_mixture_is_deployed_afresh_and_paid():
+    a, (key, w, env, judge) = small(), setup(B=8)
+    art, tr, s = run(a, env, key)
+    m = E.deploy_together(E.together(a, s, tr[-1].out.belief), env, BUD, key, judge)
+    assert ((m.work <= BUD.work * 1.0001) | (m.updates == 1)).all() and (m.loss <= -(tr[-1].out.belief.exp()[..., None]).log().amax(1)[:, 0] + m.one + 1e-4).all()
+    only = torch.full((8, 4), -1e9, device="cuda")
+    only[:, 2] = 0
+    x = E.deploy_together(E.together(a, s, only), env, BUD, key, judge)
+    assert torch.allclose(x.loss, x.one, atol=1e-5)
+

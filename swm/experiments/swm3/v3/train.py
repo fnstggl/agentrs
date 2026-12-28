@@ -2,6 +2,7 @@
 python train.py NAME SEED [steps=.. B=.. lr=.. q=.. phase=lessons|script|own  every=.. from=RECORD  archive=NAME  share=..  d= depth= kind= K= ..]
 phase=lessons: no trials at all; the writer is taught what search over the same language found on practice problems (archive.py), the trunk to read. Its result is also the trained blind proposer.
 phase=script: the kinds of actions follow written sequences (excellent experience first), everything else is learned. phase=own: the investigator chooses, values of actions from forks."""
+import hashlib
 import json
 import math
 import os
@@ -17,7 +18,6 @@ SCRIPTS = (("observe",) * 4 + ("deploy",), ("observe", "observe", "probe", "revi
            ("observe", "observe", "observe", "observe", "probe", "revise", "probe"), ("observe", "observe", "observe", "observe", "revise", "probe", "revise"), ("observe", "observe", "observe", "observe", "probe", "revise", "probe", "revise"))
 FULL = SCRIPTS[4]
 LESSONS = tuple(("observe",) * j + ("revise",) + ("deploy",) for j in range(5)) + (("observe", "revise", "observe", "observe", "revise", "observe", "revise"), ("observe", "observe", "think", "observe", "observe", "revise", "deploy"))
-BLIND = ("observe",) * 4 + ("revise",)
 
 
 class Archive:
@@ -35,21 +35,22 @@ class Archive:
 
 
 @torch.no_grad()
-def proposed(agent, families, seed, B=48, batches=2, budget=None, q=256):
+def proposed(agent, families, seed, B=48, batches=2, n=128, q=256):
     """The writer as a proposer without trials: its candidates against chance graphs in the same search and at the same purse; the same candidates given to the next problem."""
     out = []
     for i in range(batches):
-        b = budget or E.Budget()
+        b = E.Budget(labels=n)
         key, w, env, _ = T.problems(f"proposed {seed} {i}", B, families)
         judge = W.Judge(w, q)
-        g, paid = RV.proposals(agent, env, b, key, BLIND)
+        g, paid = RV.proposals(agent, env, b, key, ("observe",) * int(math.log2(n // 8)) + ("revise",))
         m = len(g) // B
         prob = torch.arange(B, device=env.dev).repeat_interleave(m)
         away = g.pick((torch.arange(B, device=env.dev).roll(1)[:, None] * m + torch.arange(m, device=env.dev)).flatten())
         r = {}
-        for n, (h, p) in {"own": (g, paid), "foreign": (away, paid), "chance": (None, 0.0)}.items():
+        for k, (h, p) in {"own": (g, paid), "foreign": (away, paid), "chance": (None, 0.0)}.items():
             a, c = RV.search(env, b, key, given=h, paid=p)
-            r[n], r[n + " tried"] = E.deploy(a, env, b, key, judge).loss, c.float()
+            r[k], r[k + " tried"] = E.deploy(a, env, b, key, judge).loss, c.float()
+            r[k + " mixed"] = RV.search(env, b, key, given=h, paid=p, judge=judge)[0]
         few = g.pick((torch.arange(B, device=env.dev)[:, None] * m + torch.arange(8, device=env.dev)).flatten())
         p8 = prob.view(B, m)[:, :8].flatten()
         a = RV.fixed(env.pick(p8), few, b, key[p8])
@@ -69,14 +70,20 @@ def measure(agent, policy, families, seed, B=64, batches=3, budget=None, q=256, 
         judge = W.Judge(w, q)
         art, tr, s = E.research_episode(agent, env, b, key, iv, policy=policy, questions=judge.X)
         r = E.deploy(art, env, b, key, judge)
+        m = E.deploy_together(E.together(agent, s, tr[-1].out.belief), env, b, key, judge)
         d = torch.stack([t.out.direct for t in tr])[-1] if tr[-1].out.direct is not None else None
-        out.append(dict(loss=r.loss, work=r.work, n=art.n.float(), rounds=torch.stack([t.alive for t in tr]).sum(0).float(), direct=judge.loss(d), chance=torch.log(env.k.float()), fam=w.fam,
+        out.append(dict(loss=r.loss, mixture=m.loss, equal=m.equal, work=r.work, n=art.n.float(), rounds=torch.stack([t.alive for t in tr]).sum(0).float(), direct=judge.loss(d), chance=torch.log(env.k.float()), fam=w.fam,
                         **{f"act {a}": torch.stack([(t.act == j) & t.alive for t in tr[1:]]).sum(0).float() for a, j in E.A.items()}))
     return {k: torch.cat([o[k] for o in out]) for k in out[0]}
 
 
 @torch.no_grad()
 def rivals(families, seed, B=64, batches=3, budget=None, q=256, unseal=False):
+    """Kept on disk: the same problems, purse and code give the same rivals."""
+    used = "".join(open(os.path.join(RD.HERE, f)).read() for f in ("graph.py", "keyed.py", "learn.py", "rivals.py", "worlds.py"))
+    f = "v3_rivals_" + hashlib.sha256(json.dumps([families, seed, B, batches, vars(budget or E.Budget()), q, used], default=str).encode()).hexdigest()[:16]
+    if os.path.exists(f"{RD.RUNS}/{f}.pt"):
+        return {k: v.cuda() for k, v in RD.load(f).items()}
     out = []
     for i in range(batches):
         b = budget or E.Budget()
@@ -85,8 +92,10 @@ def rivals(families, seed, B=64, batches=3, budget=None, q=256, unseal=False):
         for name, a in (("dense", RV.fixed(env, RV.usual(["dense"]), b, key)), ("linear", RV.fixed(env, RV.usual(["linear"]), b, key)), ("usual", RV.search(env, b, key, "usual")[0]), ("chance graphs", RV.search(env, b, key)[0]),
                         ("chance graphs, halving", RV.search(env, b, key, halving=True)[0])):
             r[name] = E.deploy(a, env, b, key, judge).loss
+        r["usual, mixed"], r["chance graphs, mixed"] = RV.search(env, b, key, "usual", judge=judge)[0], RV.search(env, b, key, judge=judge)[0]
         out.append(r)
-    return {k: torch.cat([o[k] for o in out]) for k in out[0]}
+    RD.keep(f, {k: torch.cat([o[k] for o in out]).cpu() for k in out[0]})
+    return {k: v.cuda() for k, v in RD.load(f).items()}
 
 
 def short(d, fam=None, names=()):
@@ -146,7 +155,7 @@ if __name__ == "__main__":
                 h = hist[-100:]
                 print(s + 1, {k: round(float(torch.stack([v[k] for v in h]).mean()), 3) for k in h[0]}, round(spent + time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB", flush=True)
             if s % every == every - 1 or s == steps - 1:
-                log.append(dict(step=s + 1, seconds=round(spent + time.time() - t0), **{k: short(proposed(agent, f, 1)) for k, f in (("known", W.TRAIN), ("new", W.DEVELOP))}))
+                log.append(dict(step=s + 1, seconds=round(spent + time.time() - t0), **{f"{k} {n}": short(proposed(agent, f, 1, n=n)) for k, f in (("known", W.TRAIN), ("new", W.DEVELOP)) for n in (32, 128)}))
                 print(json.dumps(log[-1]), flush=True)
                 RD.keep(half, dict(conf=conf, m=agent.state_dict(), o=o.state_dict(), s=s + 1, spent=spent + time.time() - t0, log=log, mem={}))
             continue

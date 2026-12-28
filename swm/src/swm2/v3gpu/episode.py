@@ -325,6 +325,25 @@ def research_episode(investigator, public_env, budget, rng, intervention=None, *
     return (export(investigator, s) if s.graphs is not None and iv.stop_at is None else None), trace, s
 
 
+def together(agent, s, belief):
+    """The other artifact: all K graphs with their rules, answering as a mixture weighted by the investigator's ``belief`` [B, K] (log). Graphs of the same name count once in work only if they are one."""
+    return SimpleNamespace(graphs=s.graphs, rule=s.rule, n=s.n, work=s.work, left=(s.cap - s.work).clamp(min=0), belief=belief.detach().float())
+
+
+def deploy_together(art, env, budget, key, judge, seed="deployment"):
+    """Fresh learners for all graphs of a mixture; the purse is divided among them by equal numbers of updates. -> loss [B] of the mixture, of the most believed one, work, updates"""
+    B, K = art.belief.shape
+    prob = torch.arange(B, device=env.dev).repeat_interleave(K)
+    X, y, on = env.rows(art.n)
+    plan = G.Plan(art.graphs, prob, B)
+    c = LE.start(art.graphs, prob, B, env.classes, KE.sub(key, K), art.rule, seed, plan=plan)
+    each = 3 * plan.flops.view(B, K).sum(1) * art.n
+    t = (art.left * M / each.clamp(min=1)).floor().clamp(1, budget.final)
+    c.learn(X, y, on.float(), art.rule, int(t.max()), t.repeat_interleave(K))
+    a = torch.nan_to_num(c.logp(judge.X).gather(2, judge.y[prob][..., None])[..., 0], nan=-9.0).clamp(min=-9).view(B, K, -1)
+    return SimpleNamespace(loss=-torch.logsumexp(art.belief[..., None] + a, 1).mean(1), one=-a[torch.arange(B), art.belief.argmax(1)].mean(1), equal=-torch.logsumexp(a - math.log(K), 1).mean(1), work=art.work + c.work.view(B, K).sum(1) / M, updates=t)
+
+
 def updates(art, plan, budget):
     """How many updates the rest of the budget pays for: [G]"""
     return (art.left * M / (3 * plan.flops * art.n).clamp(min=1)).floor().clamp(1, budget.final)

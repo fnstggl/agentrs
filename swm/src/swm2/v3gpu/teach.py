@@ -1,6 +1,6 @@
 """What the investigator learns from: losses of independent rows in problems made for training, all collected from ``research_episode`` itself.
 
-graphs     every graph written in an episode is deployed afresh with the evidence the episode ended with; its advantage over the other hypotheses of the same problem weights its log probability
+graphs     every graph written in an episode is deployed afresh with the evidence the episode ended with; what it adds to the mixture of the hypotheses weights its log probability
 belief     expected private loss of the hypothesis chosen by the belief, exactly summed
 forecasts  log score of what was said about a trial or about new rows before they were paid
 rules      first-order derivative of the private loss of the deployed learner by log step size and log decay (``slope``); exact derivatives are compared with it in the tests
@@ -40,15 +40,17 @@ def fits(agent, trace, s, env, budget, judge, key, final=None):
     art = SimpleNamespace(graphs=G.Graphs.cat(gs), rule={k: torch.cat([r[k] for r in rs]) for k in rs[0]}, n=s.n[prob], work=s.work[prob], left=(s.cap - s.work).clamp(min=0)[prob])
     d = E.deploy(art, env, SimpleNamespace(final=final or budget.final), torch.cat(ks), judge, prob, train=True)
     loss = torch.nan_to_num(d.loss, nan=CAP).clamp(max=CAP)
-    table, at = torch.full((env.B, K), torch.nan, device=dev), 0
+    said = torch.nan_to_num(d.child.logp(judge.X).gather(2, judge.y[prob][..., None])[..., 0], nan=-9.0).clamp(min=-9)
+    table, rows, at = torch.full((env.B, K), torch.nan, device=dev), torch.zeros(env.B * K, judge.y.shape[1], device=dev), 0
     for o in out:
         m = len(o.new)
-        l = table.flatten().clone()
+        l, q = table.flatten().clone(), rows.clone()
         if "parent" in o.f:                                                                  # a kept graph has the loss of the one it continues
-            l[o.kk] = table.flatten()[o.f["where"].repeat_interleave(K) * K + o.f["parent"] % K]
-        l[o.kk[o.new]] = loss[at:at + m]
-        table = l.view(env.B, K)
-        o.table, o.part = table, slice(at, at + m)
+            p = o.f["where"].repeat_interleave(K) * K + o.f["parent"] % K
+            l[o.kk], q[o.kk] = table.flatten()[p], rows[p]
+        l[o.kk[o.new]], q[o.kk[o.new]] = loss[at:at + m], said[at:at + m]
+        table, rows = l.view(env.B, K), q
+        o.table, o.rows, o.part = table, rows.view(env.B, K, -1), slice(at, at + m)
         at += m
     return out, d
 
@@ -67,17 +69,26 @@ def slope(o, d):
     return out / max(len(o.new), 1)
 
 
-def credit(l, ok, share=0.0, heat=0.1):
-    """[w, K] losses -> advantage of every written graph. 0: against the mean of the others, which gives all hypotheses the same aim. ``share`` 1: what the soft minimum of the set loses without
-    the graph (does not depend on the graph's own draw through anything but its loss, so the gradient of the expected soft minimum is unbiased). What a choice after trials makes of the set lies between."""
-    alone = (torch.where(ok, l, 0.0).sum(1, keepdim=True) - torch.where(ok, l, 0.0)) / (ok.sum(1, keepdim=True) - 1).clamp(min=1) - torch.where(ok, l, 0.0)
-    w = torch.softmax((-l / heat).masked_fill(~ok, -1e9), 1)
-    part = -heat * torch.log1p(-w.clamp(max=1 - 1e-6))
-    return torch.where(ok, (1 - share) * alone + share * (part - part.mean()) * 4, 0.0)      # brought to about the same size
+def part(rows, logw):
+    """[w, K, q] log probabilities of the answers, [w, K] belief -> what every graph adds to the mixture that is deployed: mean loss of the others together minus loss of all. The belief counts half, so that
+    a graph nobody believes in yet can still be paid. The gradient of the expected mixture loss, with the belief held fixed, is unbiased up to the common baseline."""
+    K = rows.shape[1]
+    w = (0.5 * logw.exp() + 0.5 / K).log()
+    a = w[..., None] + rows
+    all_ = torch.logsumexp(a, 1)
+    rest = torch.stack([torch.logsumexp(torch.cat([a[:, :k], a[:, k + 1:]], 1), 1) - torch.log1p(-w[:, k].exp())[:, None] for k in range(K)], 1)
+    return (all_[:, None] - rest).mean(2)
+
+
+def credit(l, ok):
+    """[w, K] losses -> how much better every written graph is than the mean of the others of its problem. Alone it gives all hypotheses the same aim (ledger round 2)."""
+    l = torch.where(ok, l, 0.0)
+    return torch.where(ok, (l.sum(1, keepdim=True) - l) / (ok.sum(1, keepdim=True) - 1).clamp(min=1) - l, 0.0)
 
 
 def graphs_and_belief(agent, trace, env, budget, s, judge, key, final=None, mem=None, share=0.0):
-    """Losses of one episode run with gradients. ``mem``: running scale of the advantages. ``share``: see ``credit``."""
+    """Losses of one episode run with gradients. ``mem``: running scale of the advantages. ``share``: how much of a
+    graph's credit is what it adds to the mixture (``part``) instead of its own rank (``credit``)."""
     L, K = {}, agent.K
     outs, d = fits(agent, trace, s, env, budget, judge, key, final)
     pg, ent, rl, spread = [], [], [], []
@@ -85,7 +96,11 @@ def graphs_and_belief(agent, trace, env, budget, s, judge, key, final=None, mem=
         l = o.table.view(-1)[o.kk].view(-1, K)
         ok = ~torch.isnan(l)
         l0 = torch.nan_to_num(l)
-        o.adv = credit(l0, ok, share)
+        t = next(x for x in trace if x.round == o.round)
+        o.adv = credit(l0, ok)
+        if share:
+            p = part(o.rows[o.f["where"]], t.out.belief.detach()[o.f["where"]])
+            o.adv = (1 - share) * o.adv + share * (p - p.mean())
         spread.append(o.adv.square().mean())
         pg.append(o.f["logp"])
         ent.append(o.f["entropy"].mean())
@@ -99,12 +114,13 @@ def graphs_and_belief(agent, trace, env, budget, s, judge, key, final=None, mem=
     if rl:
         L["rules"] = torch.stack(rl).mean()
     table, bl, ut, fc = None, [], [], []
-    j = {o.round: o.table for o in outs}
+    j, jr, rows, mx = {o.round: o.table for o in outs}, {o.round: o.rows for o in outs}, None, []
     for t in trace:
         if table is not None and bool(t.alive.any()):
             a = t.alive.float()
             p = t.out.belief.exp()
             bl.append(((p * table).sum(1) * a).sum() / a.sum())
+            mx.append((-torch.logsumexp(t.out.belief[..., None] + rows, 1).mean(1) * a).sum() / a.sum())
             m, ls = t.out.trial[..., 2], t.out.trial[..., 3].clamp(-4, 2)
             ut.append(((((table - m) ** 2 * torch.exp(-2 * ls) / 2 + ls).mean(1)) * a).sum() / a.sum())
         if hasattr(t, "trial"):
@@ -115,9 +131,9 @@ def graphs_and_belief(agent, trace, env, budget, s, judge, key, final=None, mem=
             w = ~torch.isnan(t.rows_loss)
             ls = t.out.rows[w, 1].clamp(-4, 2)
             fc.append(((t.rows_loss[w].clamp(max=CAP) - t.out.rows[w, 0]) ** 2 * torch.exp(-2 * ls) / 2 + ls).mean())
-        table = j.get(t.round, table)
+        table, rows = j.get(t.round, table), jr.get(t.round, rows)
     if bl:
-        L["belief"], L["utility"] = torch.stack(bl).mean(), torch.stack(ut).mean()
+        L["belief"], L["mixture"], L["utility"] = torch.stack(bl).mean(), torch.stack(mx).mean(), torch.stack(ut).mean()
     if fc:
         L["forecast"] = torch.stack(fc).mean()
     x = [(-t.out.direct.gather(2, judge.y[..., None])[..., 0].mean(1) * t.alive).sum() / t.alive.sum().clamp(min=1) for t in trace if t.out.direct is not None]
@@ -150,7 +166,7 @@ def lesson(agent, trace, graphs, loss, name, heat=0.05):
     return torch.stack(out).mean()
 
 
-WEIGHT = dict(lesson=0.1, graphs=1.0, entropy=0.003, rules=0.3, belief=1.0, utility=0.1, forecast=0.1, trunk=1.0, actions=1.0, values=0.5)
+WEIGHT = dict(lesson=0.1, graphs=1.0, entropy=0.003, rules=0.3, belief=0.5, mixture=0.5, utility=0.1, forecast=0.1, trunk=1.0, actions=1.0, values=0.5)
 TRY = ("think", "observe", "probe", "revise")
 
 

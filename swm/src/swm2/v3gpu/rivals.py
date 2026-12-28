@@ -62,8 +62,9 @@ def proposals(agent, env, budget, key, script, times=16):
     return r.first["used"], s.work + (f.work - before).view(env.B, times)[:, 0] + (times - 1) * agent.writer.flops() / E.M      # one state is thought once and written from many times
 
 
-def search(env, budget, key, source="chance", most=128, halving=False, n=None, rule=RULE, given=None, paid=0.0):
-    """-> (artifact, how many candidates were paid for [B]). ``given``: candidates [B * m] from elsewhere, for which ``paid`` [B] was already spent."""
+def search(env, budget, key, source="chance", most=128, halving=False, n=None, rule=RULE, given=None, paid=0.0, judge=None):
+    """-> (artifact, how many candidates were paid for [B]). ``given``: candidates [B * m] from elsewhere, for which ``paid`` [B] was already spent.
+    ``judge``: no choice, the candidates answer as a mixture; returns (its private loss, how many)."""
     B, dev = env.B, env.dev
     n = torch.full((B,), min(env.most, budget.labels), device=dev) if n is None else n
     m = len(given) // B if given is not None else most if source == "chance" else len(USUAL)
@@ -94,4 +95,8 @@ def search(env, budget, key, source="chance", most=128, halving=False, n=None, r
             spent = spent + (each * keep * can).sum(1)
     k = h.argmin(1)
     i = torch.arange(B, device=dev) * m + k
+    if judge is not None:                                                                    # all paid candidates answer together, as they are after their trials, weighted by the likelihood of the rows held back
+        w = torch.log_softmax(torch.where(can, -h * back.sum(1)[:, None], -1e9), 1)
+        a = c.logp(judge.X).gather(2, judge.y[prob][..., None])[..., 0].view(B, m, -1)
+        return -torch.logsumexp(w[..., None] + torch.nan_to_num(a, nan=-9.0).clamp(min=-9), 1).mean(1), can.sum(1)
     return SimpleNamespace(graphs=g.pick(i), rule=LE.rule(B, dev, **rule), n=n, work=spent + paid, left=(cap - spent).clamp(min=0), held=h.gather(1, k[:, None])[:, 0]), can.sum(1)
