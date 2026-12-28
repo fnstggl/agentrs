@@ -1,6 +1,6 @@
 # State of the v2 track
 
-Updated 2026-12-28 12:08 UTC (registered results and v3 only; the rest stands as of 04:52). Branch `claude/agentrs-rsi-v2`. The A40 worker runs the program since 07:00 UTC with a batched engine (`src/swm2/fleet`, `results/swm3/fleet/ENGINE.md`); a CPU worker does the inventor, the credit rule and memory on `claude/great-ptolemy-vzat1v` (`coordination/WORK_SPLIT.md`). Results of the A40: `results/swm3/fleet/RESULTS.md`, failures: `results/swm3/fleet/LEDGER.md`.
+Updated 2026-12-28 12:05 UTC (registered results and v3 only; the rest stands as of 04:52). Branch `claude/agentrs-rsi-v2`. The A40 worker runs the program since 07:00 UTC with a batched engine (`src/swm2/fleet`, `results/swm3/fleet/ENGINE.md`); a CPU worker does the inventor, the credit rule and memory on `claude/great-ptolemy-vzat1v` (`coordination/WORK_SPLIT.md`). Results of the A40: `results/swm3/fleet/RESULTS.md`, failures: `results/swm3/fleet/LEDGER.md`.
 
 **Registered result (r1, one look, 64 new seeds):** every seed constructs a better training rule than the best of 393 searched fixed rules *of the same form of 12 numbers* (+0.0114 [0.0103, 0.0124], margin 0.005). Against a fixed rule with two more terms no lead is shown (+0.0020 [-0.0049, 0.0089], development, G24). The value of observing the training at home is +0.0032 [0.0023, 0.0042], below the margin: **not shown**. (RESULTS 4)
 
