@@ -57,7 +57,8 @@ def train(KE, W, name, steps=600, lr=0.003, seed=0, B=32, **cfg):
     PR.keep(name, m, "relations", dict(steps=steps, planned=steps, B=B, lr=lr, seed=seed, cuts=CUTS, worlds="GPU worker, training families", problems=steps * B), hist)
 
 
-def examine(KE, W, names, run=0, batches=4):
+def examine(KE, W, names, run=0, batches=4, single=None):
+    """``single``: list that receives the loss of every single problem"""
     out = []
     for part, fams in (("known", W.TRAIN), ("new", W.DEVELOP)):
         L, tags, chance = {n: [] for n in names}, [], []
@@ -70,6 +71,8 @@ def examine(KE, W, names, run=0, batches=4):
                     o, _ = PR.load(n).acquire(ep["X"], ep["y"], ep["k"], (8, 16, 32, 64, 128), ep["Xq"][:, :256], graph=False)
                 L[n].append(torch.stack([-RE.right(x[0], ep["yq"][:, :256]).mean(1) for x in o], 1))
         c = torch.cat(chance)
+        if single is not None:
+            single += [dict(part=part, batch=f"headroom {run} {part} {j // 24}", place=j % 24, family=t, chance=round(float(c[j]), 5), **{n: [round(float(v), 5) for v in torch.cat(L[n])[j]] for n in names}) for j, t in enumerate(tags)]
         for n in names:
             l = torch.cat(L[n])
             out.append(dict(part=part, learner=n, problems=len(l), chance=round(float(c.mean()), 4), loss={str(k): round(float(v), 4) for k, v in zip((8, 16, 32, 64, 128), l.mean(0))},
@@ -86,7 +89,9 @@ if __name__ == "__main__":
         kw = {k: (v if k == "rule" else float(v) if k == "lr" else int(v)) for k, v in (a.split("=") for a in sys.argv[4:])}
         train(KE, W, sys.argv[3], **kw)
     else:
-        rows = examine(KE, W, sys.argv[3:])
+        single = []
+        rows = examine(KE, W, sys.argv[3:], single=single)
         f = os.path.join(pins.ROOT, "swm", "results", "swm3", "v3cpu", "FOREIGN_headroom.json")
         json.dump({"status": "DEVELOPMENT", "problems": "headroom 0 of the GPU worker (v3_headroom_a), same rows and judging rows, sealed families closed", "read_with": receipt,
                    "learners": {n: {k: v for k, v in torch.load(PR.path(n), weights_only=True)["info"].items()} for n in sys.argv[3:]}, "rows": rows}, open(f, "w"), indent=1)
+        open(f.replace(".json", "_problems.jsonl"), "w").write("".join(json.dumps(r) + "\n" for r in single))       # losses after 8, 16, 32, 64, 128 rows
