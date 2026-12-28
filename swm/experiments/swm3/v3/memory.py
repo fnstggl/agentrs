@@ -1,5 +1,5 @@
 """What research on earlier problems leaves behind for later ones: 64 graphs from which every new problem starts.
-python memory.py NAME SEED CHOICE FIELD [use=1024 skip=0 most=320 rate=96 judge=128 size=64]
+python memory.py NAME SEED CHOICE FIELD [use=1024 skip=0 most=320 rate=96 judge=128 size=64] (judge=0: nothing is judged here)
 Candidates: the 64 graphs everybody starts from now, and from ``use`` recorded problems of known mechanisms (field.py: research by evolution)
     found    the graph with the best held score of every problem that is not one of the 64
     random   one of the graphs tried there, by chance: the same research without its outcomes
@@ -38,14 +38,21 @@ def scores(graphs, label, problems, fams, plan, n=2048, P=16, judge=False):
 
 
 def choose(held, allowed, size):
-    """Greedy: the graph that raises the best held score of the set most, averaged over the problems. -> positions in the order in which they were taken"""
-    best, out = torch.full((len(held),), -3.0, device=held.device), []
-    h, allowed = held.clamp(min=-3.0), allowed.clone()
-    for _ in range(size):
-        gain = (torch.maximum(h, best[:, None]) - best[:, None]).mean(0).masked_fill(~allowed, -1.0)
-        j = int(gain.argmax())
+    """Greedy: the graph that raises the best held score of the set most, averaged over the problems. When nothing left raises it, a second cover of the problems is begun from what is left, then a third: every place is
+    filled by merit. Equal gains: the better average, never the place in the list (until 18:10 on 2026-12-28 the first in the list was taken, which filled up with old graphs). -> positions in the order in which they were taken"""
+    worst = -3.0
+    h, left, out = held.double().clamp(min=worst), allowed.clone(), []
+    mean = h.mean(0)
+    best = torch.full((len(h),), worst, device=h.device, dtype=h.dtype)
+    while len(out) < min(size, int(allowed.sum())):
+        gain = (torch.maximum(h, best[:, None]) - best[:, None]).mean(0).masked_fill(~left, -1.0)
+        top = float(gain.max())
+        if top <= 1e-12 and bool((best > worst).any()):
+            best = torch.full_like(best, worst)
+            continue
+        j = int(mean.masked_fill(gain < top - 1e-12, -torch.inf).argmax())
         out.append(j)
-        allowed[j] = False
+        left[j] = False
         best = torch.maximum(best, h[:, j])
     return out
 
@@ -95,7 +102,7 @@ if __name__ == "__main__":
     print("chosen", {k: what(s) for k, s in sets.items()}, round(time.time() - t0), "s", flush=True)
     paid = dict(rating=round(float(cost.sum())), research=research)
     res = {}
-    for part, fams in (("known", W.TRAIN), ("new", W.DEVELOP)):
+    for part, fams in (("known", W.TRAIN), ("new", W.DEVELOP)) if judge else ():
         every = sorted({j for s in sets.values() for j in s})
         h, l, c = scores(G.parse([texts[j] for j in every]).to("cuda"), f"memory judged {part}", judge, fams, plan, judge=True)
         r = {}
@@ -105,4 +112,5 @@ if __name__ == "__main__":
         res[part] = dict(loss={k: round(float(v.mean()), 4) for k, v in r.items()}, cost={k: round(float(c[:, [every.index(j) for j in s]].sum(1).mean())) for k, s in sets.items()},
                          gain={"found over old": pair(r["old"], r["found"]), "kept over old": pair(r["old"], r["kept"]), "found over kept": pair(r["kept"], r["found"])}, by_problem={k: [round(float(x), 4) for x in v] for k, v in r.items()})
         print(part, {k: v for k, v in res[part].items() if k != "by_problem"}, round(time.time() - t0), "s", flush=True)
-    RD.save(f"v3_memory_{name}", dict(field=field, use=use, candidates=m, rate=rate, size=size, sets={k: [texts[j] for j in s] for k, s in sets.items()}, chosen={k: what(s) for k, s in sets.items()}, paid=paid, results=res, seconds=round(time.time() - t0), complete=True))
+    RD.keep(f"v3_memory_{name}", dict(texts=texts, held=held.cpu(), cost=cost.cpu(), sets=sets))
+    RD.save(f"v3_memory_{name}", dict(field=field, use=use, skip=num("skip", 0), candidates=m, rate=rate, size=size, sets={k: [texts[j] for j in s] for k, s in sets.items()}, chosen={k: what(s) for k, s in sets.items()}, paid=paid, results=res, seconds=round(time.time() - t0), complete=True))

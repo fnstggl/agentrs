@@ -87,7 +87,7 @@ if __name__ == "__main__":
                 bare, _, mem = bare.partition("+")                                           # WHO+RECORD.SET: starts from the graphs of a memory (memory.py) instead of the 64 fixed ones
                 kids_, times_ = int(own[0]) if own else kids, int(own[1]) if len(own) > 1 else times
                 curve = []
-                see = lambda N, t: curve.append(((N.spent - (N.start if t else N.spent)).cpu(), N.loss.gather(1, N.held.argmax(1)[:, None])[:, 0].cpu()))
+                see = lambda N, t: curve.append(((N.spent if plan.whole else N.spent - (N.start if t else N.spent)).cpu(), N.loss.gather(1, N.held.argmax(1)[:, None])[:, 0].cpu()))
                 art, _, N = E.research_episode(None, env, plan, key, policy=proposer(bare, lib, o[S:], env, times_, nets), memory=lib.graphs.pick(o[:S].repeat(P)) if not mem else remembered(mem, nets).pick(torch.arange(S, device="cuda").repeat(P)), kids=kids_, n=n, read=256, J=J, watch=see)
                 d, r = LAB.fresh(art, env, n, plan, key, J), L[arm]
                 for k, v in (("one", d.one), ("four", d.mix), ("spent", N.spent - N.start), ("all in", N.spent + d.work), ("thought", N.spent - N.start - N.trained), ("tried", (N.held > LAB.NEVER / 2).sum(1).float())):

@@ -39,6 +39,18 @@ def test_the_same_improver_under_two_names_does_the_same():
     assert {G.canon(t) for t in out["z"]} <= allowed and len(out["z"]) == 8
 
 
+def test_new_means_a_computation_nobody_handed_down():
+    import descend as DE
+    key, w, env, _ = T.problems("descend copies", 6, W.TRAIN, most=2048)
+    a = texts("one", 8)
+    N = DE.research([a], env, key, LAB.Plan(updates=10, batch=32, final=10, purse=6000.0, whole=True))[1]
+    paid = [{G.canon(N.pick(torch.full((6, 1), j, device="cuda")).text(i)) for j in range(N.N) if float(N.held[i, j]) > LAB.NEVER / 2 and int(N.born[i, j]) > 0} for i in range(6)]
+    known = a + DE.left(N, 0, 6, key, a)["new"]                                              # what was best a moment ago is now handed down too
+    have = {G.canon(t) for t in known}
+    new = DE.left(N, 0, 6, key, known)["new"]
+    assert new and not have & {G.canon(t) for t in new} and all(any(G.canon(t) in p for p in paid) for t in new)
+
+
 def test_union_counts_a_computation_once():
     import descend as DE
     a = texts("one", 6)

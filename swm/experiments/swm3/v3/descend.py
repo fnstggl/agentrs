@@ -6,7 +6,7 @@ Improver    the same researcher at work on ``research`` practice problems. What 
 Generation g of a lineage (owner): new practice problems, the same for every improver, same purse, same random keys; improvers I_0 (the old memory) .. I_(g-1) (the line's memory after g - 1 generations), all frozen.
     line      M_g = M_(g-1) improved by I_(g-1)                      practice  as many generations, but always improved by I_0: equal practice without recursion
     late      a FRESH parent (the old memory) improved by I_(g-1)    mid, early  the same parent improved by I_(g-2), by I_0
-    late new, early new   only graphs invented in this very episode may be left: nothing is handed down, only what better starting points let it invent
+    late new, early new   only computations that neither the improver's memory nor the parent holds may be left: no graph is handed down unchanged. They still are edits of handed-down graphs: this rules out copying, not descent
     blind     late, but it leaves graphs it tried by chance instead of the best ones
 What changes from generation to generation is the memory M alone; the rule by which children are written and graphs are kept (U) is one and the same. So a gain here is memory that makes research better, never a better way of improving (F87).
 Judged after the last generation on targets no lineage has seen, all in the same paid loop with the same purse; private loss after fresh deployment. Owners and targets are both random (``crossed``)."""
@@ -38,14 +38,23 @@ def research(memories, env, key, plan, J=None):
     return art, N, e, k, j
 
 
-def left(N, s, B, key):
-    """What memory number s leaves of its episodes: {"best", "new", "blind"} -> texts, one a problem"""
+def left(N, s, B, key, known=()):
+    """What memory number s leaves of its episodes: {"best", "new", "blind"} -> texts, one a problem. best: the best held score, first graphs included; blind: one of the paid ones by chance, first graphs included; new: the best child
+    whose computation is none of ``known`` (texts: the improver's own memory and the parent's; an edit often gives back a known computation)"""
     rows = torch.arange(s * B, (s + 1) * B, device="cuda")
     h, first = N.held[rows], (N.born[rows] == 0)
     paid = h > LAB.NEVER / 2
-    u = KE.uniform(key, "left by chance", h.shape[1])
-    pick = dict(best=h, new=h.masked_fill(first, -1e9), blind=u.masked_fill(first | ~paid, -1.0))
-    every = torch.zeros(N.B, 1, dtype=torch.long, device="cuda")
+    u, every = KE.uniform(key, "left by chance", h.shape[1]), torch.zeros(N.B, 1, dtype=torch.long, device="cuda")
+    have = {G.canon(t) for t in known}
+    fresh = h.masked_fill(first | ~paid, -1e9)
+    for b in range(B):                                                                       # down from the best child until one is no known computation
+        for j in fresh[b].argsort(descending=True)[:64].tolist():
+            i = every[:, 0].clone()
+            i[rows[b]] = j
+            if G.canon(N.pick(i[:, None]).text(int(rows[b]))) not in have:
+                break
+            fresh[b, j] = -1e9
+    pick = dict(best=h, new=fresh, blind=u.masked_fill(~paid, -1.0))
     out = {}
     for k, v in pick.items():
         j = every.clone()
@@ -89,7 +98,7 @@ def lineage(o, seed, old, gens, R, Z, plan, name):
         key, w, env, _ = T.problems(f"descend {seed} {o} {g} research", R, W.TRAIN, most=2048)
         who = d["line"][:g]                                                                  # I_0 .. I_(g-1)
         N = research(who, env, key, plan)[1]
-        L = [left(N, s, R, key) for s in range(g)]
+        L = [left(N, s, R, key, who[s] + old) for s in range(g)]
         pairs = {"line": (d["line"][-1], L[-1]["best"]), "practice": (d["practice"][-1], L[0]["best"]), "late": (old, L[-1]["best"]), "early": (old, L[0]["best"]),
                  "late new": (old, L[-1]["new"]), "early new": (old, L[0]["new"]), "blind": (old, L[-1]["blind"])}
         if g > 2:
