@@ -624,3 +624,40 @@ One persistent state after eight rows, continued with 24 new rows, with replayed
 
 Revising the form is worth 0.10 and 0.055. Knowing the form beforehand would be worth another 0.07 and 0.03: that is what a memory of forms from earlier problems could give, and the target of the next experiment on abstractions (part 6).
 
+
+## V50. A record per input carries over from problem to problem; keeping the forms of hypotheses does not carry much (development, 2026-12-28 11:07 UTC, one learner `try.rel.0.003` with 600 training steps, 64 lives of 10 problems with 32 rows each)
+
+Every problem of a life has a new function, new rows and new class names; shared are only the few inputs that matter, their dependences and the kind of function. Gain in log loss over the same learner without memory after 8 / 16 / 32 rows (kinds of functions never used in training; standard error 0.002 to 0.012):
+
+| | after 1 problem | after 2 to 4 | after 5 to 9 |
+|---|---|---|---|
+| forms of the hypotheses kept (`Boundary`) | .018 / .031 / .038 | .021 / .026 / .036 | .020 / .025 / .025 |
+| **record of every input over problems (`Ledger`)** | .054 / .073 / .066 | .067 / .083 / .086 | **.079 / .110 / .099** |
+| the record of another life | .001 / .006 / .015 | -.001 / -.002 / .022 | -.002 / .004 / .014 |
+| the own record with the inputs exchanged | -.010 / -.015 / .021 | -.016 / -.009 / .015 | -.007 / -.004 / .013 |
+| every raw row kept, forms refitted on all of them by descent (known kinds) | -.035 / .004 / -.006 | .011 / .026 / .027 | .051 / .072 / .052 |
+
+- **Why the first version failed:** it handed on the form of each hypothesis. What one hypothesis found was lost to the others, and the gain stopped after three problems. Two explanations were open: the forms of one problem say too little, or they are not added up. The second holds: with a record that adds up evidence about an input, whichever hypothesis found it, the gain keeps growing and reaches what a learner gains that is told the relevant inputs (.066 / .101 / .109, measured earlier on other lives, so a comparison of size only).
+- **Two to three hypotheses more do not explain it:** the exchanged and the misleading record cost and add the same number.
+- **Real tables never used in training** (64 lives of 8 problems, 16 tables, record trained in made-up worlds only): the same column asked for every time +.024 / +.024 / +.006 (standard error .011 / .014 / .009), another column every time -.003 / -.004 / **-.012** (.002 / .003 / .004). So there is **negative transfer** where the earlier questions say nothing about the next one. Consequences: training with real training tables among the lives, and a track record that takes a memory's voice when it forecast badly before (`origins.py`).
+
+## V51. Coordinates of its own: found from experience, but one estimate per problem finds them slowly; what finds them is reconsidering the old rows together (development, 2026-12-28 12:12 UTC, one learner, lives in worlds whose inputs are rotated)
+
+In a rotated world no single input matters, only two to four directions. The learner without memory loses about .17 there at 32 rows, and the record of inputs is of no use (.017 / .005 / -.017). *Existence:* told the true directions it gains .06 / .13 / .20. *Discoverability*, share of the true directions among the leading ones found (chance .22), kinds of functions never used in training:
+
+| after ... problems | 3 | 6 | 12 | 24 |
+|---|---|---|---|---|
+| sum over problems of how the believed forecasts change with the inputs | .37 to .39 | .43 to .45 | .54 | .60 |
+| the same, old problems reconsidered six times in the new coordinates | .43 | .50 | .60 | |
+| sliced inverse regression, summed over problems (classical) | .33 | .39 | .47 | .51 |
+| **one linear map of the inputs, fitted at rest on the leave-one-out forecasts of all earlier problems, 20 steps** | .44 | .55 | **.68** | **.79** |
+| the same map with 60 steps | .42 | .52 | .65 | .76 |
+| one map carried on from rest to rest, 6 steps each | .38 | .44 | .57 | .74 |
+
+- **How the evidence is weighted hardly matters** (by gain, by its square, by time: within .02). What matters is that the problems are explained *together*.
+- **Carrying the map loses against starting it again** from the given axes at every rest: it keeps the noise of its first problems. What is worth keeping are the rows, not the half-finished abstraction. Dropping the moments of the optimiser helps a little (.60 against .57). The same finding as V48, one level higher.
+- **Too long at rest harms** (steps 60 against 20): the map begins to explain noise. The number of steps was chosen on these lives, so it is a development choice.
+- **Benefit in the next problem after 12 problems** (loss at 8 / 16 / 32 rows): none 1.216 / 1.199 / 1.156, summed changes 1.183 / 1.145 / 1.104, map 1.159 to 1.162 / 1.093 to 1.107 / 1.024 to 1.050, told 1.166 / 1.076 / .956.
+- **Two memories compete** (`origins.py`): in straight worlds the record of inputs is better (.073 / .104 / .085 against .023 / .003 / -.025), in rotated ones the directions (.052 / .080 / .101 against .017 / .005 / -.017). Eight rows cannot tell which applies; with a track record over problems the learner finds out (share of the record of inputs .96 in straight worlds, .56 in rotated ones, after six problems and before any training of these numbers).
+- **Given by people:** that a direction is a linear combination of inputs and that good directions make good leave-one-out forecasts. Not given: that anything is rotated, how many directions there are, or which kind of world it is. This is the discovery of a shared linear representation, not of an arbitrary one.
+- **Next:** four trained seeds, campaign `lives-dev` (plan before the first number), then fresh lives; rivals: conventional learners with a memory of their own, classical directions, the record of another life.

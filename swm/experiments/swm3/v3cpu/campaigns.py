@@ -131,6 +131,79 @@ class Relate:
         return [dict(r, run=plan["run"]) for r in rows]
 
 
+class Lives:
+    """Parts 5 and 6: twelve problems of one origin after another. What does a problem cost less because of the earlier ones, and whose doing is it?"""
+    KINDS = {"straight": dict(turned=False), "turned": dict(turned=True), "return": dict(turned=False, order=(0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0)), "same": dict(same=True), "other": dict(same=False)}
+    ARMS = ("none", "memory", "inputs", "directions", "untracked", "fixed", "shuffled", "misleading", "sir", "told")
+    T, CUTS, AT = 12, (8, 16, 32), (0, 1, 2, 5, 8, 11)
+
+    @classmethod
+    def draw(cls, kind, salt, B):
+        from swm2.investigation import episodes as E
+        from swm2.v3cpu import lives as LI
+        k = dict(cls.KINDS[kind])
+        return LI.real_life(("lives", salt, kind), B, cls.T, "held", **k) if "same" in k else LI.life(("lives", salt, kind), B, cls.T, fams=E.HELD_FAM, **k)
+
+    @classmethod
+    def plan(cls, name):
+        salt, B, seeds = {"lives-dev": (3001, 48, (1, 2, 3, 4)), "lives-confirm": (3102, 96, (1, 2, 3, 4))}[name]
+        models = {f"{q}.{s}": n for s in seeds for q, n in (("relations", f"rel.learned.{s}"), ("origins", f"org.{s}"))}
+        units = {}
+        for k in cls.KINDS:
+            _, D, _ = cls.draw(k, salt, B)
+            units[k] = [{"life": b, "source": d.get("table") or f"domain {b}", "kind of function": d.get("fam", "")} for b, d in enumerate(D)]
+        return {"run": name, "salt": salt, "B": B, "problems": cls.T, "cuts": list(cls.CUTS), "seeds": list(seeds), "arms": list(cls.ARMS), "units": units, "jobs": [f"{k}.{s}" for k in cls.KINDS for s in seeds] + [f"{k}.conventional" for k in cls.KINDS],
+                "models": {m: dict(name=n, sha256=digest_of(n)) for m, n in models.items()},
+                "question": "Does experience with earlier problems of an origin make the next one cheaper, in inputs and in coordinates the learner had to find itself, and does a memory that does not apply do harm?",
+                "worlds": "kinds of functions never used in any training; new domains; straight: few of the given inputs matter; turned: few directions, no single input; return: a second origin from problem 6 to 9; same and other: tables never "
+                          "used in training, always the same column asked for, or another one every time",
+                "predictions": {"the record of inputs carries over": "straight: memory over none at least 0.02 at 32 rows in problems 7 to 12, memory over shuffled and misleading above zero",
+                                "coordinates are found": "turned: memory over inputs and over fixed above zero at 32 rows in problems 7 to 12, directions over sir above zero; growing from problem 2 to 12",
+                                "trust is learned": "memory over untracked above zero in turned; other: memory not worse than none by more than 0.005",
+                                "nothing but more hypotheses": "shuffled and misleading, which cost the same, gain as much as memory"},
+                "margin": 0.01}
+
+    @classmethod
+    def job(cls, plan, job):
+        from swm2.v3cpu import factors as FA
+        from swm2.v3cpu import origins as OR
+        from swm2.v3cpu import remember as RM
+        from swm2.v3cpu import rivals as RI
+        from swm2.investigation import episodes as E
+        kind, who = job.split(".")
+        P, D, home = cls.draw(kind, plan["salt"], plan["B"])
+        base = [dict(run=plan["run"], kind=kind, life=b) for b in range(plan["B"])]
+        if who == "conventional":
+            rows = []
+            for b in range(plan["B"]):
+                r = RI.life(P, b, "tables" if "same" in cls.KINDS[kind] else "mech", cls.AT)
+                rows += [dict(base[b], arm=f"conventional {a}", at=list(cls.AT), loss=[r[a][t] for t in cls.AT]) for a in r]
+            return rows
+        for q in ("relations", "origins"):
+            if digest_of(plan["models"][f"{q}.{who}"]["name"]) != plan["models"][f"{q}.{who}"]["sha256"]:
+                raise SystemExit("not the network of the plan")
+        m, o = PR.load(plan["models"][f"relations.{who}"]["name"]), RM.load_origins(plan["models"][f"origins.{who}"]["name"])
+        worlds = "same" not in cls.KINDS[kind]
+        truth, rows = FA.true_directions(D, E.D) if worlds else None, []
+        t0 = time.process_time()
+        maps = OR.rests(m, P)
+        rest_s = (time.process_time() - t0) / plan["B"] / cls.T
+        found = np.array([FA.caught(g, D) for g in maps]).T if worlds else None              # [B, T - 1]
+        for arm in plan["arms"]:
+            if arm == "told" and not worlds:
+                continue
+            t0 = time.process_time()
+            with torch.no_grad():
+                L, S, _ = OR.live_through(m, o, P, cls.CUTS, arm=arm, truth=truth, maps=maps)
+            cost = (time.process_time() - t0) / plan["B"] / cls.T + rest_s * (arm not in ("none", "inputs", "sir", "told"))
+            L = torch.stack([torch.stack(x, 1) for x in L], 1).numpy()
+            share = {k: np.array([[x[0].get(k, torch.zeros(1)).expand(plan["B"]).numpy(), x[-1].get(k, torch.zeros(1)).expand(plan["B"]).numpy()] for x in S]) for k in ("inputs", "directions")}
+            for b in range(plan["B"]):
+                rows.append(dict(base[b], seed=int(who), arm=arm, loss=L[b].round(5).tolist(), share={k: v[:, :, b].round(3).tolist() for k, v in share.items()}, seconds=round(cost, 4),
+                                 **({"found": found[b].round(4).tolist()} if arm == "memory" and worlds else {})))
+        return rows
+
+
 def digest_of(name):
     import hashlib
     return hashlib.sha256(open(PR.path(name), "rb").read()).hexdigest()
@@ -150,7 +223,7 @@ class Wiring:
                 for a, l in L.items()]
 
 
-CAMPAIGNS = {"fork": Fork, "axes": Axes, "relate": Relate, "wiring": Wiring}
+CAMPAIGNS = {"fork": Fork, "axes": Axes, "relate": Relate, "lives": Lives, "wiring": Wiring}
 
 
 def calibrate(f):

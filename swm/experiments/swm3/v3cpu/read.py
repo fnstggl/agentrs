@@ -179,11 +179,61 @@ def fork(plan, rows, receipt):
     return out
 
 
+SPANS = {"straight": {"first": (1, 2), "2 to 5": (2, 6), "6 to 11": (6, 12)}, "return": {"origin A": (1, 5), "first of B": (5, 6), "rest of B": (6, 9), "first of A again": (9, 10), "A again": (9, 12)}}
+
+
+def lives(plan, rows, receipt):
+    """Gains over the same learner without memory, problem by problem (counted from 0, so problem 1 is the first with a memory). Units: lives (worlds) or tables; writers are drawn anew as well"""
+    out = {}
+    for kind, units in plan["units"].items():
+        R = [r for j, x in rows.items() if j.split(".")[0] == kind for r in x]
+        fam, seeds, B, T = [u["source"] for u in units], plan["seeds"], len(units), plan["problems"]
+        L = {}
+        for r in R:
+            if "seed" in r:
+                L.setdefault(r["arm"], np.full((len(seeds), B, T, len(plan["cuts"])), np.nan))[seeds.index(r["seed"]), r["life"]] = r["loss"]
+        arms = [a for a in plan["arms"] if a != "told" or kind not in ("same", "other")]
+        for a in arms:
+            if a not in L or np.isnan(L[a]).any():
+                raise Refused(f"holes in {kind} {a}")
+        C, at = {}, None
+        for r in R:
+            if "seed" not in r:
+                at = r["at"]
+                C.setdefault(r["arm"], np.full((B, len(at)), np.nan))[r["life"]] = r["loss"]
+        if len(C) != 4 or any(np.isnan(v).any() for v in C.values()):
+            raise Refused(f"holes in the conventional learners of {kind}")
+        spans = SPANS.get(kind, SPANS["straight"])
+        I = lambda d: interval(d, fam)
+        cut = {8: plan["cuts"].index(8), 32: plan["cuts"].index(32)}
+        o = out[kind] = {"lives": B, "sources": len(set(fam)), "loss of none": np.round(L["none"].mean((0, 1)), 4).tolist(), "loss of memory": np.round(L["memory"].mean((0, 1)), 4).tolist(),
+                         "conventional at 32 rows, problems " + " ".join(map(str, at)): {a: np.round(v.mean(0), 4).tolist() for a, v in C.items()}}
+        o["gain over none"] = {f"{a}, {s}, {n} rows": I((L["none"] - L[a])[:, :, slice(*q), cut[n]].mean(2)) for a in arms if a != "none" for s, q in spans.items() for n in cut}
+        last = spans["6 to 11"] if "6 to 11" in spans else spans["A again"]
+        d = lambda a, b, n=32, q=last: I((L[b] - L[a])[:, :, slice(*q), cut[n]].mean(2))
+        o["contrasts, last problems"] = {f"{a} over {b}, {n} rows": d(a, b, n) for a, b in (("memory", "shuffled"), ("memory", "misleading"), ("memory", "fixed"), ("memory", "untracked"), ("memory", "inputs"), ("memory", "directions"), ("directions", "sir"),
+                                                                                                    ("directions", "inputs"), ("told", "memory")) if a in arms for n in cut}
+        g = (L["none"] - L["memory"])[..., cut[32]]
+        o["growth of the gain from the first to the last problems, 32 rows"] = I(g[:, :, slice(*last)].mean(2) - g[:, :, 1])
+        late = [i for i, t in enumerate(at) if last[0] <= t < last[1]]
+        m = L["memory"][:, :, [at[i] for i in late], cut[32]].mean(2)
+        o["against conventional learners at 32 rows, last problems"] = {f"memory over {a}": I(v[None, :, late].mean(2) - m) for a, v in C.items()}
+        o["against conventional learners at 32 rows, last problems"]["what they gain by memory of their own"] = {a: interval((C["conventional alone"] - v)[None][:, :, late].mean(2), fam) for a, v in C.items() if not a.endswith("alone")}
+        S = {k: np.mean([r["share"][k] for r in R if r["arm"] == "memory" and "share" in r], 0) for k in ("inputs", "directions")}
+        o["share of the memories after 8 and after 32 rows, by problem"] = {k: np.round(v, 2).tolist() for k, v in S.items()}
+        F = [r["found"] for r in R if "found" in r]
+        if F:
+            o["true directions found after every problem"] = np.round(np.mean(F, 0), 3).tolist()
+        o["seconds a problem"] = {a: round(float(np.mean([r["seconds"] for r in R if r["arm"] == a and "seconds" in r])), 3) for a in arms}
+        o["by kind of function, memory over none, 32 rows, last problems"] = {f: round(float(g[:, [i for i, u in enumerate(units) if u["kind of function"] == f]][:, :, slice(*last)].mean()), 4) for f in sorted({u["kind of function"] for u in units}) if f}
+    return out
+
+
 def main(name):
     receipt = pins.preflight(suite=True)
     plan, rows, code = records(name)
     out = {"campaign": name, "status": "DEVELOPMENT" if "confirm" not in name else "CONFIRMATION", "read_with": receipt, "computed_by_code": code, "written": plan["written"] if "written" in plan else None,
-           "result": {"axes": axes}.get(plan["campaign"], fork)(plan, rows, receipt)}
+           "result": {"axes": axes, "lives": lives}.get(plan["campaign"], fork)(plan, rows, receipt)}
     f = path(f"RESULT_{name}.json")
     open(f, "w").write(json.dumps(out, indent=1, sort_keys=True) + "\n")
     return out

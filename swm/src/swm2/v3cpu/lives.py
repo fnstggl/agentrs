@@ -35,8 +35,9 @@ def problem(dom, key, n, q):
     raise RuntimeError(dom["fam"])
 
 
-def life(key, B, T, n=32, q=48, fams=E.TRAIN_FAM, foreign=0.0, turned=False):
-    """-> [T problems, each a batch over B domains], tags; ``home`` [B, T] tells the evaluator which problems belong to the domain"""
+def life(key, B, T, n=32, q=48, fams=E.TRAIN_FAM, foreign=0.0, turned=False, order=None):
+    """-> [T problems, each a batch over B domains], tags; ``home`` [B, T] tells the evaluator which problems belong to the domain. ``order``: number of the origin of every problem, 0 the domain of the tags, others
+    further domains of their own with as many inputs"""
     doms = [domain((*key, b), fams, turned=turned if isinstance(turned, bool) else b % turned == 0) for b in range(B)]
     home, out = np.ones((B, T), bool), []
     for t in range(T):
@@ -46,6 +47,8 @@ def life(key, B, T, n=32, q=48, fams=E.TRAIN_FAM, foreign=0.0, turned=False):
             r, dom = S.rng("v3 foreign", *key, b, t), doms[b]
             if t and r.random() < foreign:
                 dom, home[b, t] = domain((*key, b, t, "foreign"), fams, dom["d"], not np.array_equal(dom["turn"], np.eye(dom["d"]))), False
+            if order is not None and order[t]:
+                dom, home[b, t] = domain((*key, b, "origin", order[t]), fams, dom["d"], not np.array_equal(dom["turn"], np.eye(dom["d"]))), False
             x, c = problem(dom, (*key, b, t), n, q)
             mu, sd = CO.fit(x[:8])
             z, scale[b, :len(sd)] = CO.apply(x, mu, sd, E.D), sd

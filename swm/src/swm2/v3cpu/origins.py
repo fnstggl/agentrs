@@ -58,13 +58,14 @@ def exchanged(f, live):
                 else v.gather(3, ix[:, None, None, :, None].expand(-1, v.shape[1], v.shape[2], -1, v.shape[4])) if q == "h" else v) for q, v in f.items()}, ix
 
 
-def live_through(m, o, probs, cuts=(8, 16, 32), graph=False, arm="memory", truth=None, rest=None, detail=False):
+def live_through(m, o, probs, cuts=(8, 16, 32), graph=False, arm="memory", truth=None, rest=None, maps=None):
     """``arm``: "none" (fresh population alone), "inputs" and "directions" (one memory only), "memory" (both), "fixed" (both as they were after the first problem), "shuffled" (both of another life), "misleading"
     (inputs in another order), "sir" (directions by classical inverse regression, averaged over problems), "rehearsed" (instead of the inputs' record: forms refitted on all raw rows), "told" (privileged: the
-    true directions), "untracked" (both memories, without the track record). ``rest``: settings of the shared map. -> losses [T][cuts] [B], shares of (inputs, directions) [T][cuts], metrics of every rest"""
+    true directions), "untracked" (both memories, without the track record). ``rest``: settings of the shared map; ``maps``: its results, if they are known already (they depend on the rows and the first
+    expectations only, not on the arm). -> losses [T][cuts] [B], shares of (inputs, directions) [T][cuts], metrics of every rest"""
     K, w0 = m.K, torch.log_softmax(m.w0, 0)[None]
     B, D = probs[0]["sd"].shape
-    kept, rec, u, G, L, shares, maps, past = None, None, None, truth if arm == "told" else None, [], [], [], []
+    kept, rec, u, G, L, shares, found, past = None, None, None, truth if arm == "told" else None, [], [], [], []
     shared, track = FA.Shared(B, D, **(rest or {})), {"inputs": torch.zeros(B, 1), "directions": torch.zeros(B, 1)}
     say = lambda n: 0.0 if arm == "untracked" else o.temper.exp() * track[n]
     for t, ep in enumerate(probs):
@@ -104,7 +105,7 @@ def live_through(m, o, probs, cuts=(8, 16, 32), graph=False, arm="memory", truth
                 x = inverse_regression(ep)
                 G = x if G is None else (G * t + x) / (t + 1)
             elif arm not in ("inputs", "rehearsed"):
-                G = shared.rest(m, ep)
+                G = shared.rest(m, ep) if maps is None else maps[t]
             if arm not in ("directions", "sir"):
                 R = ran[0][2]
                 f = {q: v.detach() for q, v in ran[0][1].items()}
@@ -122,5 +123,12 @@ def live_through(m, o, probs, cuts=(8, 16, 32), graph=False, arm="memory", truth
                 else:
                     kept, u = o.ledger.write(m, f, R["live"], rec, u)
         if G is not None:
-            maps.append(G)
-    return L, shares, maps
+            found.append(G)
+    return L, shares, found
+
+
+def rests(m, probs, rest=None):
+    """The shared map after every problem but the last [T - 1] of [B, D, D]"""
+    s = FA.Shared(*probs[0]["sd"].shape, **(rest or {}))
+    with torch.no_grad():
+        return [s.rest(m, ep) for ep in probs[:-1]]
