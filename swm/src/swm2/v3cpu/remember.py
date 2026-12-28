@@ -13,16 +13,16 @@ from . import practice as PR
 ARMS = ("none", "memory", "fixed", "shuffled", "misleading")
 
 
-def train(name, base, steps=400, B=16, T=4, lr=3e-3, seed=0, foreign=0.25, cuts=(8, 16, 32), log=25):
+def train(name, base, steps=400, B=16, T=4, lr=3e-3, seed=0, foreign=0.25, cuts=(8, 16, 32), log=25, kind="Boundary", T_most=None):
     m = PR.load(base, True).eval()
     for p in m.parameters():
         p.requires_grad_(False)
     torch.manual_seed(seed)
-    bd = ME.Boundary(m.H, m.K)
+    bd = ME.Boundary(m.H, m.K) if kind == "Boundary" else ME.Ledger(m.H, m.K, m.M)
     par, hist, t0, c0 = list(bd.parameters()), [], time.time(), time.process_time()
     o = torch.optim.AdamW(par, lr=lr, betas=(0.9, 0.98), weight_decay=1e-4)
     for s in range(steps):
-        P, _, home = LI.life(("practice", seed, s), B, T, foreign=foreign)
+        P, _, home = LI.life(("practice", seed, s), B, T if T_most is None else T + s % (T_most - T + 1), foreign=foreign)
         L, share = ME.live_through(m, bd, P, cuts)
         l = torch.stack([x.mean() for y in L[1:] for x in y]).mean()
         o.zero_grad()
@@ -43,13 +43,13 @@ def train(name, base, steps=400, B=16, T=4, lr=3e-3, seed=0, foreign=0.25, cuts=
     import os
     p = PR.path(name)
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    torch.save({"state": bd.state_dict(), "cfg": bd.cfg, "info": dict(base=base, steps=steps, planned=steps, B=B, T=T, lr=lr, seed=seed, foreign=foreign, cpu_s=round(time.process_time() - c0, 1)), "history": hist}, p)
+    torch.save({"state": bd.state_dict(), "cfg": bd.cfg, "info": dict(kind=kind, base=base, steps=steps, planned=steps, B=B, T=T, lr=lr, seed=seed, foreign=foreign, cpu_s=round(time.process_time() - c0, 1)), "history": hist}, p)
     return bd
 
 
 def load(name):
     d = torch.load(PR.path(name), weights_only=True)
-    b = ME.Boundary(**d["cfg"])
+    b = getattr(ME, d["info"].get("kind", "Boundary"))(**d["cfg"])
     b.load_state_dict(d["state"])
     return b.eval(), d["info"]
 
@@ -65,3 +65,46 @@ def examine(m, bd, key, B=64, T=6, fams=E.TRAIN_FAM, foreign=0.0, cuts=(8, 16, 3
             if s[1] is not None:
                 sh[a] = torch.stack([torch.stack(x, 1) for x in s[1:]], 1).numpy()
     return out, sh, home, [d["fam"] for d in D]
+
+
+def train_factors(name, base, steps=300, B=12, T=(3, 7), lr=5e-3, seed=0, turned=2, foreign=0.0, cuts=(8, 16, 32), log=25):
+    """The numbers that translate discovered directions into first expectations, trained by the loss in later problems; every ``turned``-th life is a rotated one"""
+    from . import factors as FA
+    m = PR.load(base, True).eval()
+    for p in m.parameters():
+        p.requires_grad_(False)
+    torch.manual_seed(seed)
+    fa = FA.Factors(m.K, m.M)
+    par, hist, t0, c0 = list(fa.parameters()), [], time.time(), time.process_time()
+    o = torch.optim.AdamW(par, lr=lr, betas=(0.9, 0.98), weight_decay=1e-4)
+    for s in range(steps):
+        P, D, home = LI.life(("factors", seed, s), B, T[0] + s % (T[1] - T[0]), foreign=foreign, turned=turned)
+        L, share, G = FA.live_through(m, fa, P, cuts, graph=True)
+        l = torch.stack([x.mean() for y in L[1:] for x in y]).mean()
+        o.zero_grad()
+        l.backward()
+        gn = float(torch.nn.utils.clip_grad_norm_(par, 1.0))
+        for g in o.param_groups:
+            g["lr"] = lr * min(1, (s + 1) / 20) * (0.5 + 0.5 * math.cos(math.pi * s / steps)) + 1e-6
+        if math.isfinite(gn):
+            o.step()
+        c = np.array(FA.caught(G[-1], D))
+        tw = np.array([not np.array_equal(d["turn"], np.eye(d["d"])) for d in D])
+        hist.append([s, round(float(l.detach()), 4), round(gn, 4), round(float(share[-1][0].mean().detach()), 3), round(float(c[tw].mean()), 3) if tw.any() else None, round(float(c[~tw].mean()), 3) if (~tw).any() else None])
+        if s % log == log - 1:
+            h = hist[-log:]
+            print(name, s + 1, "loss of later problems", round(np.mean([x[1] for x in h]), 4), "gradient", round(np.median([x[2] for x in h]), 4), "share of own coordinates", round(np.mean([x[3] for x in h]), 3), "true subspace caught: turned",
+                  round(np.mean([x[4] for x in h if x[4] is not None]), 3), "straight", round(np.mean([x[5] for x in h if x[5] is not None]), 3), round(time.time() - t0), "s", flush=True)
+    import os
+    p = PR.path(name)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    torch.save({"state": fa.state_dict(), "cfg": fa.cfg, "info": dict(kind="Factors", base=base, steps=steps, planned=steps, B=B, T=list(T), lr=lr, seed=seed, turned=turned, foreign=foreign, cpu_s=round(time.process_time() - c0, 1)), "history": hist}, p)
+    return fa
+
+
+def load_factors(name):
+    from . import factors as FA
+    d = torch.load(PR.path(name), weights_only=True)
+    f = FA.Factors(**d["cfg"])
+    f.load_state_dict(d["state"])
+    return f.eval()

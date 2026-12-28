@@ -30,7 +30,7 @@ class Boundary(nn.Module):
             nn.init.normal_(n[-1].weight, 0, 0.01)
             nn.init.zeros_(n[-1].bias)
 
-    def write(self, m, f, live, record):
+    def write(self, m, f, live, record, u=None):
         """End of a problem -> the start of its descendants. ``record`` [B, K, 4]: mean leave-one-out score against the fresh forms, belief, problems written so far, rows"""
         s = m.start(len(f["a"]))
         now, new = torch.stack([f["a"], f["s"], f["l"][:, :, None].expand_as(f["a"])], -1), torch.stack([s["a"], s["s"], s["l"][:, :, None].expand_as(s["a"])], -1)
@@ -40,7 +40,62 @@ class Boundary(nn.Module):
         z = new + g * (now - new)
         w = torch.sigmoid(self.whole(torch.cat([(f["h"] * live[:, None, None, :, None]).sum(3) / live.sum(1).clamp(min=1)[:, None, None, None], record[:, :, None].expand(-1, -1, m.M, -1)], -1)) + 1)
         h = s["h"] + torch.sigmoid(o[..., 3:]) * (f["h"] - s["h"])
-        return dict(a=z[..., 0], s=z[..., 1], l=z[..., 2].mean(2), part=s["part"] + w[..., 0] * (f["part"] - s["part"]), noise=s["noise"] + w[..., 1].mean(2) * (f["noise"] - s["noise"]), h=h)
+        return dict(a=z[..., 0], s=z[..., 1], l=z[..., 2].mean(2), part=s["part"] + w[..., 0] * (f["part"] - s["part"]), noise=s["noise"] + w[..., 1].mean(2) * (f["noise"] - s["noise"]), h=h), None
+
+
+class Ledger(nn.Module):
+    """One record per INPUT that lives as long as the learner does. After every problem each input's entry takes in what the believed hypotheses made of it (amounts and recurrent states, weighted by belief);
+    before every problem the entries are translated into first expectations of all hypotheses. Evidence about an input adds up over problems, whichever hypothesis found it."""
+
+    def __init__(self, H=24, K=6, M=3, U=32):
+        super().__init__()
+        self.cfg = dict(H=H, K=K, M=M, U=U)
+        self.U, self.K, self.M, self.H = U, K, M, H
+        self.look = nn.Sequential(nn.Linear(6 + H + 3 + 4, 48), nn.GELU(), nn.Linear(48, U))
+        self.cell = nn.GRUCell(2 * U, U)
+        self.u0 = nn.Parameter(torch.zeros(U))
+        self.start = nn.Sequential(nn.Linear(2 * U, 64), nn.GELU(), nn.Linear(64, K * M * 2 + K + H))
+        self.whole = nn.Linear(U, K * M + K)
+        self.share = nn.Sequential(nn.Linear(4, 16), nn.GELU(), nn.Linear(16, 1))
+        self.sharp = nn.Parameter(torch.zeros(()))
+        for l in (self.start[-1], self.whole, self.share[-1]):
+            nn.init.normal_(l.weight, 0, 0.01)
+            nn.init.zeros_(l.bias)
+
+    def write(self, m, f, live, record, u=None):
+        B, K, M, D = f["a"].shape
+        s, w = m.start(B), torch.softmax(record[..., 1] * 9, 1)                              # belief of every hypothesis on the problem just finished
+        u = self.u0[None, None].expand(B, D, -1) if u is None else u
+        amount = torch.stack([(f["part"].exp()[..., None] * f[q].exp()).sum(2) for q in "as"] + [f["l"].exp()], -1)                                              # [B, K, D, 3]
+        first = torch.stack([(s["part"].exp()[..., None] * s[q].exp()).sum(2) for q in "as"] + [s["l"].exp()], -1)
+        x = torch.einsum("bk,bkdi->bdi", w, torch.cat([amount.clamp(min=1e-6).log(), (amount / first).clamp(min=1e-6).log(), f["h"].mean(2)], -1))
+        x = torch.cat([x, live[..., None], u.new_full((B, D, 1), 1.0), live.mean(1)[:, None, None].expand(B, D, 1), torch.einsum("bk,bki->bi", w, record)[:, None].expand(-1, D, -1)], -1)
+        e = self.look(x)
+        pool = (e * live[..., None]).sum(1) / live.sum(1).clamp(min=1)[:, None]
+        u = torch.where(live[..., None] > 0, self.cell(torch.cat([e, pool[:, None].expand_as(e)], -1).reshape(-1, 2 * self.U), u.reshape(-1, self.U)).view(B, D, -1), u)
+        pool = (u * live[..., None]).sum(1) / live.sum(1).clamp(min=1)[:, None]
+        o, g = self.start(torch.cat([u, pool[:, None].expand_as(u)], -1)) * live[..., None], self.whole(pool)
+        a, b = o[..., :K * M].transpose(1, 2).view(B, K, M, D), o[..., K * M:2 * K * M].transpose(1, 2).view(B, K, M, D)
+        c = lambda t: t.clamp(-9, 3)
+        return dict(a=c(s["a"] + a), s=c(s["s"] + b), l=c(s["l"] + o[..., 2 * K * M:2 * K * M + K].transpose(1, 2)), part=(s["part"] + g[:, :K * M].view(B, K, M)).clamp(-6, 3), noise=(s["noise"] + g[:, K * M:]).clamp(-5, 3),
+                    h=s["h"] + o[..., None, None, -self.H:].permute(0, 2, 3, 1, 4).expand(-1, K, M, -1, -1)), u
+
+
+def rehearsed(m, rows, steps=40, lr=0.15):
+    """The strong rival that keeps every raw row: first expectations refitted by Adam on the summed leave-one-out scores of ALL earlier problems, each solved by itself"""
+    f = m.start(len(rows[0]["X"]))
+    v = {q: f[q].detach().clone().requires_grad_(True) for q in RE.FORM}
+    o = torch.optim.Adam(v.values(), lr=lr)
+    with torch.enable_grad():
+        for _ in range(steps):
+            l = -sum(score(m, dict(f, **v), R).sum() for R in rows)
+            o.zero_grad()
+            l.backward()
+            o.step()
+            with torch.no_grad():
+                for q in "asl":
+                    v[q].clamp_(-9, 3)
+    return dict({q: x.detach() for q, x in v.items()}, h=f["h"])
 
 
 def joined(a, b):
@@ -102,10 +157,10 @@ def solve(m, bd, kept, ep, cuts, record, graph=True, memory=True, trust=True):
     return out, f, lw, share
 
 
-def live_through(m, bd, probs, cuts=(8, 16, 32), graph=True, arm="memory", other=None):
+def live_through(m, bd, probs, cuts=(8, 16, 32), graph=True, arm="memory"):
     """A life. ``arm``: "memory"; "none"; "shuffled" (the memory of another life), "misleading" (kept forms with the inputs exchanged), "fixed" (the forms after the first problem are never revised or
-    rewritten), "believed" (memory without the fresh forms beside it is not offered: the share is not judged by the first rows). -> losses [T, cuts] as tensors [B], shares"""
-    kept, rec, L, shares, K = None, None, [], [], m.K
+    rewritten), "rehearsed" (no writing: the forms are refitted on every raw row of all earlier problems). -> losses [T, cuts] as tensors [B], shares"""
+    kept, rec, L, shares, K, u, past = None, None, [], [], m.K, None, []
     for t, ep in enumerate(probs):
         use = kept
         if use is not None and arm == "shuffled":
@@ -129,5 +184,9 @@ def live_through(m, bd, probs, cuts=(8, 16, 32), graph=True, arm="memory", other
         gain = score(m, f, R) - score(m, m.start(len(ep["X"])), R)
         w = torch.log_softmax(gain * R["y"].shape[1], 1)
         rec = torch.stack([gain, w.clamp(min=-9) / 9, torch.full_like(gain, math.log(1 + t + 1) / 2), torch.full_like(gain, 1.0)], -1)
-        kept = bd.write(m, f, R["live"], rec)
+        if arm == "rehearsed":
+            past.append(R)
+            kept = rehearsed(m, past)
+        else:
+            kept, u = bd.write(m, f, R["live"], rec, u)
     return L, shares
