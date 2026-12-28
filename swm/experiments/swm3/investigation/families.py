@@ -195,6 +195,8 @@ def again(kind, seed=0, each=48, lives=12, seen=(0, 1, 2, 4, 8, 16), generations
     W, T = {n: Q.tasks(kind, seed, ("exam", n), each, n) for n in Q.ROWS}, Q.rows_of(Q.tasks(kind, seed, ("experience",), max(seen), 48))
     first, names = old(seed, kind, lives)
     tasks = [past(n, seed)[:amount] for n in names]
+    if amount != 64:                                                                         # a thin life: the first list is learned from the few tasks of every old domain by itself
+        first = np.stack([P.learn(P.experience(t))[0].cov for t in tasks])
     out = {"seed": seed, "kind": kind, "each": each, "lives": lives, "amount": amount, "trust": trust, "names": names, "exam": {}, "cpu_s": {}}
 
     def exam(arm, Cs):
@@ -216,4 +218,4 @@ def again(kind, seed=0, each=48, lives=12, seen=(0, 1, 2, 4, 8, 16), generations
     over("by itself, longer", lambda d, Cs: Cs[d], first)
     over("average", lambda d, Cs: others(d, Cs).mean(0), first)
     out["wall_s"] = round(time.time() - t0)
-    M.save(f"families_again_{kind}_{seed}", out)
+    M.save(f"families_again{'' if amount == 64 else amount}_{kind}_{seed}", out)

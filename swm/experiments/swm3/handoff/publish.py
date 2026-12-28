@@ -17,7 +17,7 @@ OUT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "results", "swm3", "i
 FAMILY = {"inventor": [f"inventor_{a}_{s}" for a in ("full", "random", "screen", "nofailure", "targetonly", "shuffled") for s in V.INV_SEEDS],
           "credit": [f"twins_{a}_{s}" for a in ("full7", "myopic7", "noclue7", "shuffled7", "noclue") for s in V.CREDIT_SEEDS], "judge": [f"building_second_{a}_{s}" for a in ("all", "wrong", "summary", "rows") for s in V.JUDGE_SEEDS] + [f"building_strong_{1000 + s}" for s in V.JUDGE_SEEDS],
           "memory": [f"remembering_{s}" for s in V.MEM_SEEDS], "ladder": [f"climbing_{s}" for s in V.LADDER_SEEDS], "doubt": [f"doubting_{s}" for s in V.LADDER_SEEDS], "procedure": [f"procedures_{s}" for s in V.LADDER_SEEDS], "transfer": [f"crossing_run_{s}" for s in V.MOVE_SEEDS]}
-FAMILY |= {"edits": [f"outcomes_{s}" for s in V.OWN_SEEDS], "buy": [f"buy_{a}_confirm_{s}" for a in ("full", "myopic", "shuffled") for s in V.BUY_SEEDS], "tryouts": [f"tryouts_{s}" for s in V.TRY_SEEDS],
+FAMILY |= {"edits": [f"outcomes_{s}" for s in V.OWN_SEEDS], "buy": [f"buy_{a}_confirm_{s}" for a in ("full", "myopic", "shuffled") for s in V.BUY_SEEDS], "generations": [f"heirs_{s}" for s in V.HEIR_SEEDS], "tryouts": [f"tryouts_{s}" for s in V.TRY_SEEDS],
            "expectations": [f"priors_{d}_{s}" for d in (*V.GUESS_DOMAINS, "smooth") for s in V.GUESS_SEEDS] + [f"priors_thin_{d}_{s}" for d in V.GUESS_DOMAINS for s in V.GUESS_SEEDS],
            "bound": [f"twins_{a}_{s}" for a in ("bound7", "full7", "summed7", "nocluebound7", "myopicbound7", "shuffledbound7") for s in V.BOUND_SEEDS],
            "discovery": [f"growing_{d}_{s}" for d in V.GUESS_DOMAINS for s in V.GROW_SEEDS],

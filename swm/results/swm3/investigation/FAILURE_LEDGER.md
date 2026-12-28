@@ -514,3 +514,23 @@ Log loss, difference per seed, mean of four domains (`PREREG_EXPECT.md`):
 **The recursive part.** The same 512 tasks of 16 rows, read again by the learner they produced: 0.167, 0.071, 0.019, 0.009 per reading. It is real (longer estimation without the better reading brings 0.04 of the first 0.17; a reader improved elsewhere is 0.11 worse), it shrinks by more than half every time and it ends 0.08 short of a learner told which inputs matter. **Self-improvement that converges**: the evidence is finite, and the reading can only lose less of it. The way of learning stays the one Claude wrote; what changes is what it expects.
 
 **Limit:** all four domains consist of functions of two inputs with a common covariance. That form was given.
+
+## V42. Research on real training does not improve itself from generation to generation (decided 2026-12-28 05:01 UTC, registered, 12 fresh youths, 88 targets)
+
+A fresh learner learns from 576 trainings; only who chose them differs. Regret on unfamiliar networks, third generation (`PREREG_HEIRS.md`):
+
+| Registered claim | Result | over youths | over targets | expected |
+|---|---|---|---|---|
+| the third descendant's experiments teach more than random ones | SUPPORTED 0.047 | [0.034, 0.059] | [0.036, 0.058] | supported |
+| more than its frozen ancestor's | **UNSUPPORTED** 0.005 | [-0.004, 0.015] | [0.001, 0.010] | rather supported |
+| more than an ancestor's with as many trainings | **UNSUPPORTED** -0.003 | [-0.009, 0.003] | [-0.005, -0.001] | unsupported |
+| own experience makes a better chooser than as much random experience | **UNSUPPORTED** -0.004 | [-0.017, 0.009] | [-0.008, -0.001] | unsupported |
+| every generation is better than the one before | **UNSUPPORTED** | smallest step -0.001 | | unsupported |
+| there is still something to gain | SUPPORTED 0.026 | [0.021, 0.031] | [0.013, 0.039] | supported |
+
+- **Choosers by generation** (random 0.313; first 0.270, second 0.265, third 0.266). One generation of random experience gives nearly everything; what is chosen by it teaches the next chooser nothing more.
+- **The development result (0.013 over the frozen ancestor) was optimistic**, as feared in V40.
+- **How this fits V39** (a learner that goes on choosing by what it learns ends 0.041 better than one with frozen choices): there one learner keeps all outcomes, and concentrating its trainings on good rules measures these rules better *for itself*. A fresh learner that gets only the new outcomes gains nothing from the better chooser. So V39 shows learning, not improvement of the way of learning.
+- **What is left as an explanation:** the set of rules is closed. Knowing all outcomes of earlier targets would still help by 0.026, so better knowledge of the same kind has some room; it comes from the number of outcomes, not from who chose them.
+- **Where recursion did hold on this track:** where a finding makes others possible (ladder V26, rereading V41 until the evidence is used up), or where variation accumulates (V38).
+

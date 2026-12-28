@@ -1,8 +1,8 @@
 # Claims
 
-Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-28 04:21 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
+Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-28 05:05 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
 
-12 INCONCLUSIVE, 45 NOT TESTED, 52 SUPPORTED, 13 UNSUPPORTED.
+12 INCONCLUSIVE, 39 NOT TESTED, 54 SUPPORTED, 17 UNSUPPORTED.
 
 ## Learned researcher of ordinary training (WS5, 6)
 
@@ -122,8 +122,8 @@ All six networks take the safe small reading; such a learner also passes 'does n
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
 | learned judge beats tuned greedy search | NOT TESTED | building_second_all_1 does not exist |  |
-| needs true outcomes | NOT TESTED | building_second_all_1 does not exist |  |
-| needs the rows | NOT TESTED | building_second_summary_1 does not exist |  |
+| needs true outcomes | NOT TESTED | building_second_wrong_1 does not exist |  |
+| needs the rows | NOT TESTED | building_second_all_1 does not exist |  |
 
 ## Memory of discovered computations (WS7)
 
@@ -197,11 +197,11 @@ Same given form of functions as above; how operations are found and stored was w
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| experience without any returning function lets it find what its ancestor cannot | NOT TESTED | growing_waves_1002 does not exist |  |
-| and solve new tasks its ancestor cannot | NOT TESTED | growing_waves_1002 does not exist |  |
-| experience in another domain does not | NOT TESTED | growing_waves_1002 does not exist |  |
-| experience with false answers does not | NOT TESTED | growing_waves_1002 does not exist |  |
-| it finds more than with the best usual kernel | NOT TESTED | growing_waves_1002 does not exist |  |
+| experience without any returning function lets it find what its ancestor cannot | NOT TESTED | growing_rings_1002 does not exist |  |
+| and solve new tasks its ancestor cannot | NOT TESTED | growing_rings_1002 does not exist |  |
+| experience in another domain does not | NOT TESTED | growing_rings_1002 does not exist |  |
+| experience with false answers does not | NOT TESTED | growing_rings_1002 does not exist |  |
+| it finds more than with the best usual kernel | NOT TESTED | growing_rings_1002 does not exist |  |
 
 ## Investigations of real network training (WS1, 5, 8, 9)
 
@@ -223,12 +223,12 @@ Recursive improvement is claimed only if the second, third and fourth claim hold
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| the third descendant's experiments teach more than random ones | NOT TESTED | heirs_1108 does not exist |  |
-| more than its frozen ancestor's | NOT TESTED | heirs_1108 does not exist |  |
-| more than an ancestor's with as many trainings | NOT TESTED | heirs_1108 does not exist |  |
-| experience it chose itself makes a better chooser than as much random experience | NOT TESTED | heirs_1108 does not exist |  |
-| every generation is better than the one before | NOT TESTED | heirs_1108 does not exist |  |
-| there is still something to gain | NOT TESTED | heirs_1108 does not exist |  |
+| the third descendant's experiments teach more than random ones | SUPPORTED | +0.047 [+0.034, +0.059] | 12 youths |
+| more than its frozen ancestor's | UNSUPPORTED | +0.005 [-0.004, +0.015] | 12 youths |
+| more than an ancestor's with as many trainings | UNSUPPORTED | -0.003 [-0.009, +0.003] | 12 youths |
+| experience it chose itself makes a better chooser than as much random experience | UNSUPPORTED | -0.004 [-0.017, +0.009] | 12 youths |
+| every generation is better than the one before | UNSUPPORTED | -0.001 [-0.010, +0.007] | 12 youths |
+| there is still something to gain | SUPPORTED | +0.026 [+0.021, +0.031] | 12 youths |
 
 ## Networks written by a network (WS2, 3, 10)
 
