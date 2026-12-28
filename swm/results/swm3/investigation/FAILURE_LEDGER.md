@@ -661,3 +661,20 @@ In a rotated world no single input matters, only two to four directions. The lea
 - **Two memories compete** (`origins.py`): in straight worlds the record of inputs is better (.073 / .104 / .085 against .023 / .003 / -.025), in rotated ones the directions (.052 / .080 / .101 against .017 / .005 / -.017). Eight rows cannot tell which applies; with a track record over problems the learner finds out (share of the record of inputs .96 in straight worlds, .56 in rotated ones, after six problems and before any training of these numbers).
 - **Given by people:** that a direction is a linear combination of inputs and that good directions make good leave-one-out forecasts. Not given: that anything is rotated, how many directions there are, or which kind of world it is. This is the discovery of a shared linear representation, not of an arbitrary one.
 - **Next:** four trained seeds, campaign `lives-dev` (plan before the first number), then fresh lives; rivals: conventional learners with a memory of their own, classical directions, the record of another life.
+
+## V52. Quantities of its own: small programs, written at rest and judged by all earlier problems of an origin, are the largest gain from experience so far (development, 2026-12-28 12:20 to 13:05 UTC, one learner `rel.learned.2`)
+
+- **Existence** (200 origins whose problems depend on two hidden quantities, each computed from two or three inputs; privileged): loss at 32 rows with all inputs .925, with only the relevant inputs .857, with the true quantities .648 (one operation); .953 / .925 / .618 (two operations). Knowing which inputs matter is little; knowing what is computed from them is a lot.
+- **Mechanism** (`programs.py`): at rest every program of one operation over the inputs, and every one that adds an operation to the ten best, gets evidence: how well it alone forecasts every row from the others, summed over ALL problems of the origin (exact, about .25 s of one core a rest). A set of at most four quantities is then built as long as the learner's own leave-one-out score over all problems rises by more than the price of the program, -log of its prior probability. The next problem is seen in these quantities by a population that competes with the others.
+- **Result** (32 origins of 12 problems, kinds of functions never used in training, every input in units and with a zero of its own; gain at 8 / 16 / 32 rows over no memory; standard error .01 to .03):
+
+| | after 1 problem | after 2 to 5 | after 6 to 11 | written exactly after 11 |
+|---|---|---|---|---|
+| one operation | .02 / .02 / -.03 | .11 / .15 / .13 | **.13 / .21 / .21** | 58% of the quantities |
+| two operations | .01 / .05 / -.02 | .06 / .10 / .10 | **.12 / .17 / .18** | 30% |
+| one operation the learner has no word for | -.03 / .00 / -.03 | .05 / .08 / .06 | .06 / .10 / .11 | none, by construction |
+
+- **It is not one-shot.** After a single problem of 32 rows the evidence rarely pays the price of the right program, and what is kept then does no good (at 32 rows harm). In competition with a fresh start this has to be absorbed by the shares.
+- **Cheaper with experience of OTHER origins, a little:** where a part of the world is made of two operations only, the prior probabilities learned from origins lived through before (`Taste`) bring .016 / .021 / .014 / .011 at 32 rows after 1 / 2 / 3 / 4 to 7 problems of a new origin (origins 5 to 10, 12 parts of the world, standard error .003 to .005); the taste of another part of the world costs .003 / .016 / .013 / .005. The exact programs are found 3 to 5 points more often.
+- **Limits, plainly:** the operations are given by people and are the very ones the worlds of the first two rows are made of. The third row is the honest one for an unfamiliar world: half the gain, by approximation. A conventional rival with the same operations, the same memory of all problems and forest importance as judge is part of the campaign; whether the learner's own evidence is needed is therefore open.
+- **Next:** all memories together under one track record (`origins.py`), four seeds, campaign `lives-dev`.
