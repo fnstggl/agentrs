@@ -150,11 +150,20 @@ if __name__ == "__main__":
                 print(json.dumps(log[-1]), flush=True)
                 RD.keep(half, dict(conf=conf, m=agent.state_dict(), o=o.state_dict(), s=s + 1, spent=spent + time.time() - t0, log=log, mem={}))
             continue
-        key, w, env, judge = T.problems(f"train {name} {seed} {s}", B, W.TRAIN, q=q)
+        if A:                                                                                # half of the problems are known to a searcher: the writer is taught there, also when it revises after trials
+            i = torch.tensor(r.sample(range(len(A.key)), B // 2), device="cuda")
+            key = torch.cat([A.key[i], KE.keys(f"train {name} {seed} {s}", B - len(i))])
+            w = W.World(key, W.TRAIN, (0.0, 0.05, 0.1))
+            env, judge, key = W.Public(w, name=f"evidence {s}"), W.Judge(w, q, f"practice {s}"), KE.mix(key + KE.phase(("step", s)))
+        else:
+            key, w, env, judge = T.problems(f"train {name} {seed} {s}", B, W.TRAIN, q=q)
         bud = E.Budget(work=math.exp(r.uniform(math.log(40000), math.log(160000))))
         pol = E.Script(*r.choice(SCRIPTS)) if phase == "script" or r.random() < 0.25 else E.Learned()
         art, tr, st = E.research_episode(agent, env, bud, key, policy=pol, questions=judge.X)
         l, x = T.graphs_and_belief(agent, tr, env, bud, st, judge, key, final, mem, share)
+        if A:
+            g, ls = A.take(i)
+            l["lesson"] = T.lesson(agent, tr, g, ls[..., int(st.n[0] >= 64)], s)
         o.zero_grad()
         sum(T.WEIGHT[k] * v for k, v in l.items()).backward()
         if phase == "own" and s % 2 == 0:
