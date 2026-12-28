@@ -196,3 +196,33 @@ def test_records_of_jobs_that_ended_are_recognised(tmp_path):
     d = dict(planned=256, family="wide", width=24, write=47, form="function", rows=rows, weights={"step": 256, "rows": rows}, curve={"256": {"last": {"near": rows, "develop": rows}}})
     test = O.learnt("24 wide 256 cap24 0.3 0.1 write lr3e-3,1e-2 n=16".split())
     assert test(d) and not test(dict(d, write=12)) and not test(dict(d, rows=rows[1:])) and not test(dict(d, form="terms")) and not test(dict(d, weights={"step": 128, "rows": rows}))
+
+
+def test_only_its_own_receipt_settles_a_new_attempt(J, tmp_path, monkeypatch):
+    """R000028/F72: a killed retry over whole files of an earlier run is not done, whatever reason is given; attempts of before receipts have a way of their own."""
+    note = tmp_path / "end.json"
+    adopted(J, tmp_path, attempt="a@2", end_note=str(note), receipt=J.RECEIPT)
+    assert turn(J, monkeypatch)["a"]["state"] == "unresolved"
+    for text in (None, "{", json.dumps({"attempt": "a@1", "code": 0, "cmd": ["x.py"], "before": {}, "after": {}}), json.dumps({"attempt": "a@2", "code": 1, "cmd": ["x.py"], "before": {}, "after": {}})):
+        if text is not None:
+            note.write_text(text)
+        for historical in (False, True):
+            with J.Book() as b, pytest.raises(SystemExit):
+                J.settle(b, "a", "done", "the files are whole", historical)
+    note.write_text(json.dumps({"attempt": "a@2", "code": 0, "cmd": ["x.py"], "before": {}, "after": {}}))
+    with J.Book() as b:
+        J.settle(b, "a", "done", "its note")
+        assert b["a"]["state"] == "done" and not b["a"]["legacy"]
+    adopted(J, tmp_path, attempt="a@3", end_note=str(tmp_path / "none.json"))
+    assert turn(J, monkeypatch)["a"]["state"] == "unresolved"
+    with J.Book() as b:
+        with pytest.raises(SystemExit):
+            J.settle(b, "a", "done", "the files are whole")
+        J.settle(b, "a", "done", "reader accepts them", historical=True)
+        assert b["a"]["state"] == "done" and b["a"]["legacy"]
+
+
+def test_what_the_queue_starts_carries_the_version(J, tmp_path, monkeypatch):
+    with J.Book() as b:
+        b["n"] = dict(gb=1.0, after=[], cmd=["-c", ""], state="waiting", filler=False)
+    assert turn(J, monkeypatch, 1)["n"]["receipt"] == J.RECEIPT

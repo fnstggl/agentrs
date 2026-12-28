@@ -67,6 +67,9 @@ def change(jobs, name, **new):
         jobs[name]["state"] = "waiting"
 
 
+RECEIPT = 2                                                                                  # version of the note that every attempt started from here on must leave: exit code, command, digests
+
+
 def smi(q):
     return subprocess.run(["nvidia-smi", f"--query-{q}", "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout.strip().splitlines()
 
@@ -108,9 +111,14 @@ def verdict(j, note):
     return "done" if code == 0 else "failed", good, bad
 
 
-def settle(jobs, name, state, why):
-    """By hand, for a job that ended without a note (legacy) or whose files were put right. As done only if its files pass; those of an attempt with a note must be the ones of the note."""
+def settle(jobs, name, state, why, historical=False):
+    """By hand, for a job that ended ``unresolved``. An attempt that was started under receipts (``receipt`` in the book) is done only with its own note and exit code 0, whatever lies in its files:
+    without one it has failed and is run again. ``historical``: the separate way for attempts of before, whose files alone are looked at; it refuses all others (R000028/F72)."""
     j = jobs[name]
+    if historical and j.get("receipt"):
+        raise SystemExit("this attempt was started under receipts: only its note can say done")
+    if state == "done" and j["state"] == "unresolved" and not historical and (ended(j) or {}).get("code") != 0:
+        raise SystemExit("not done: no note of this attempt with exit code 0; if it was started before there were receipts: jobs.py historical NAME done EVIDENCE")
     note = ended(j)
     note = note if note and "cmd" in note else None                                          # notes of before 05:10 UTC hold the exit code only
     good, bad = outputs.made(j["cmd"], RUNS, note) if j["state"] == "unresolved" else ({}, None)
@@ -176,7 +184,7 @@ def run():
                     j["end_note"] = f"{RUNS}/ends/{j['attempt']}.json"
                     p = subprocess.Popen([sys.executable, "-u", os.path.abspath(__file__), "child", j["end_note"], j["attempt"], "--", *j["cmd"]], cwd=HERE, stdout=open(j["log"], "w"), stderr=subprocess.STDOUT, env=dict(os.environ, FLEET_GB=str(j["gb"])), start_new_session=True)
                     live[n] = p
-                    j.update(state="running", pid=p.pid, start=time.time(), seen=0)
+                    j.update(state="running", pid=p.pid, start=time.time(), seen=0, receipt=RECEIPT)
                     on.append(j)
                     free -= j["gb"]
                     print(time.strftime("%H:%M:%S"), n, "started", j["gb"], "GB", flush=True)
@@ -201,11 +209,11 @@ if __name__ == "__main__":
     elif a[0] == "child":
         code = child(a[1], a[2], a[4:])
         sys.exit(code if code >= 0 else 1)
-    elif a[0] == "settle":
+    elif a[0] in ("settle", "historical"):
         with Book() as J:
-            settle(J, *a[1:4])
+            settle(J, *a[1:4], historical=a[0] == "historical")
         with open(f"{RUNS}/queue_log.txt", "a") as f:
-            f.write(f"{time.strftime('%H:%M:%S')} {a[1]} settled {a[2]}: {a[3]}\n")
+            f.write(f"{time.strftime('%H:%M:%S')} {a[1]} {'settled' if a[0] == 'settle' else 'historical, settled'} {a[2]}: {a[3]}\n")
     elif a[0] == "stop":                                                                     # only jobs this queue started: it leads their process group
         with Book() as J:
             for n in a[1:]:

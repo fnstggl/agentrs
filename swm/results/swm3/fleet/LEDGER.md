@@ -481,6 +481,19 @@ So the majority claim holds without the memory, for the fit that changes with st
 
 **Amendment (21:36 UTC, after R000020/F60; `rcap12` had started at 21:31, no number of any of these runs has been read).** The reader is `size.py`, with tests, written now. (1) The rule above has a ceiling of 0.010 and is kept under that name; its ADEQUATE allows a true gain of 0.005 to 0.010. The stronger sentence *adequate within 0.005* needs the upper bounds of ALL larger widths below 0.005; the review's example (+0.004 [-0.001, 0.009]) reads OPEN there. (2) Fixed before reading: last weights decide, running means are reported; step size by the mean over all 16 seeds on `near`, failed seeds as they are, equal means go to the smaller one; intervals crossed over seeds and 16 blocks of problems, because all arms share the judged problems. (3) A larger width is called *better* only at 98.33% (three larger widths). (4) Numbers, failures, updates and wall time of every arm are printed beside the gains. (5) If width 384 still improves faster than width 48 between steps 128 and 256, nothing is said beyond 256 steps before it, too, has had 1,024.
 
+**Outcome for width (read 2026-12-28 05:47 UTC, last weights, width against 48, crossed intervals; `size.json`; the selection of step sizes was recomputed on `near` and agrees).**
+
+| width | numbers | step size | loss on `develop` | gain over width 48 |
+|---|---|---|---|---|
+| 12 | 2,207 | 0.01 | 0.8003 | -0.0053 [-0.0114, 0.0008] |
+| 24 | 6,959 | 0.01 | 0.7968 | -0.0018 [-0.0076, 0.0041] |
+| 48 | 24,239 | 0.003 | 0.7950 | |
+| 96 | 89,903 | 0.003 | 0.7920 | +0.0031 [-0.0015, 0.0076] |
+| 192 | 345,647 | 0.003 | 0.7963 | -0.0013 [-0.0071, 0.0046] |
+| 384 | 1,354,799 | 0.003 | 0.8145 | -0.0194 [-0.0382, -0.0007] |
+
+ADEQUATE under the rule written first (ceiling 0.010); *within 0.005*: OPEN, a gain of up to 0.0076 at width 96 is not excluded. No failures. Running means say the same. Width 384 is not catching up between steps 128 and 256 (-0.001 [-0.024, 0.022], which says little). So size does not limit the writers at this recipe; what wider ones would do with more practice is not known. Prediction: adequate, right; width 12 worse by more than 0.005: the mean is, the interval does not exclude 0. The reader had first stopped at the unfinished long run (`caplong`); it now leaves out a run that still practises and says so. Four times the practice: open until `rcaplong` ends.
+
 ## G29. Relative decay switched on and off at one step size (written 21:36 UTC, before the run; `toggle.py`; R000020/F59)
 
 **Question.** Is it the decay that helps, and does its help need longer movement of the weights the network really uses?
@@ -581,3 +594,18 @@ Runner of the search: `opponents_line.py` and `match.py` at commit `e0225b139`; 
 **Prediction.** `changed`: trying pays (0.35), the outcome is used (0.45), both (0.3); better than the given protocol (0.4). At home trying does not pay (0.85), because 16 of 48 to 80 steps are spent on it. If the outcome is used but trying does not pay, the trials are too expensive or too short; next would be trials whose networks go on into the training. If it is not used, practice does not reward it: next would be practice on trainings that differ more in the step they need.
 
 *Before the run:* the reader was tried with the arm without trials standing in for both (small samples, scratch folder). Trials that nobody practised cost 0.003 to 0.005 and their outcome makes no difference, as it should be.
+
+**Amendment (2026-12-28 06:01 UTC, after R000028/F75; `o1w` had ended, no score of any of these runs has been read).**
+1. *Orders are new draws, not permutations*: how often a depth or length comes varies with them. "Holds for other orders" is to be read as "for other sequences drawn the same way".
+2. *Bound.* The reader computes the sequence of every order again and asks each record for exactly the number of updates that its sequence gives (the usual order: 2,121,728 for 8 seeds, `o1w`: 2,064,384; both agree), both forms of an order for the same updates and practice files, and all weights for being distinct. Otherwise the order test is withheld. Copies of one pair under six names are refused (tested).
+3. *Machine time is measured.* `orders.py cost` runs both practices in turn in one process, 32 researchers each, same steps, same neighbours on the card. "At equal machine time" is said only if 1024 steps of the older form cost at least 0.9 of 256 of the writer (for a YES) or at most 1.1 (for a NO). Otherwise the sentence is "at four times the updates".
+
+**Amendment to G33 (2026-12-28 06:01 UTC, after R000028/F76; no number of `scaled`, `vwsee`, `vwblind` has been read).** The sentence of test 1, "if the sightless twin gains as much, varied practice taught caution and not reading", is withdrawn: 0.030 for the sightless from smaller steps and 0.030 for the seeing from 0.010 of smaller steps plus 0.020 of feedback are the same two numbers. Test 1 says only what each kind of practice gains. The mechanism is read from G36. Also withdrawn: any reading of r4's +0.0020 [-0.0011, 0.0050] at home as "seeing is worth nothing"; it is not shown to be worth the margin, nor to be worth nothing.
+
+## G36. What a researcher sees in this training, or only that it takes other steps? (written 2026-12-28 06:01 UTC, before the run; `donor.py`; R000028/F76)
+
+**Test.** Every training is run once as usual and all readings are kept. Then the same researchers train the same networks again (same start weights and minibatches, true gradients in the optimizer) with readings replaced by the kept ones of another network of the same researcher, depth and length; the schedule stays true. Two checks must hold exactly or nothing is read: replaying the own readings changes nothing, donors change nothing for sightless researchers. Two kinds of researchers, seeds 0-31: writers with the usual practice, and 12 numbers with varied practice, each with its sightless twin; home, `changed`, `other`; `develop`. Limit: donors make the readings foreign and also inconsistent with the actions; a loss through donors shows that own readings are used, not how.
+
+**Rules.** Reacts: step sizes and moves change by at least 5%. Useful: donor minus own at least 0.005 with an interval above 0. The lead over the sightless is split into *other steps* (sightless minus donor) and *own readings* (donor minus own). Seeing gets credit only if both hold.
+
+**Prediction.** All react (0.95). Writers with usual practice: useful at home NO (0.7), in `changed` OPEN or NO (0.7). 12 numbers with varied practice: useful in `changed` YES (0.6), at home NO (0.7).

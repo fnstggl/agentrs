@@ -62,7 +62,9 @@ def expected(cmd):
     if p == "cells.py":
         return [("cells_terms" if "terms" in a else "cells", whole, False)]
     if p == "orders.py":
-        return [("orders", whole, False)] if a[0] == "read" else expected(a[1:])
+        return [("orders", whole, False)] if a[0] == "read" else [("orders_cost", whole, False)] if a[0] == "cost" else expected(a[1:])
+    if p == "donor.py":
+        return [("donor", whole, False)]
     if p == "trials.py":
         if a[0] == "read":
             return [("trials", whole, False)]
