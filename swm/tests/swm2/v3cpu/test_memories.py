@@ -158,11 +158,11 @@ def test_a_life_with_both_memories(m, origins, life):
     run = lambda arm, p=P, **k: OR.live_through(m, origins, p, (8, 16), arm=arm, rest=quick, **k)
     with torch.no_grad():
         n = run("none")[0]
-        for arm in OR.ARMS[1:]:
+        for arm in [a for a in OR.ARMS if a != "none"]:
             L, s, G = run(arm, truth=FA.true_directions(D, E.D))
             if arm != "told":
                 assert all(torch.equal(x, y) for x, y in zip(L[0], n[0]))                    # nothing remembered, nothing changed
-            assert not torch.equal(L[2][1], n[2][1]) and all(torch.isfinite(x).all() for y in L for x in y)
+            assert not torch.equal(L[2][1], n[2][1]) and all(torch.isfinite(x).all() for y in L for x in y), arm
             assert all(torch.allclose(sum(x.values()), torch.ones(3), atol=1e-4) for y in s for x in y)
         a = run("fixed")
         assert len(a[2]) == 1 and torch.equal(a[0][1][0], run("memory")[0][1][0])            # after one problem still the same
