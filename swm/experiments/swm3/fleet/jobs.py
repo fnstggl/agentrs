@@ -165,6 +165,15 @@ def share(on):
             pass
 
 
+def unpinned():
+    """What keeps the v3 contract check from passing, or None."""
+    try:
+        from swm2.v3gpu import contract
+        contract.check()
+    except subprocess.CalledProcessError as e:
+        return str(e)
+
+
 def alone(on):
     """While a job that must have the card to itself runs, all others of this queue sleep; afterwards they go on. What sleeps is noted in the book, so that a new runner wakes it (R000031/F75)."""
     boss = any(j.get("alone") for j in on)
@@ -206,6 +215,10 @@ def run():
                         if j.get("held") != changed:                                         # not the files that were accepted: nothing starts from them
                             print(time.strftime("%H:%M:%S"), n, "unresolved: changed since they were accepted", changed, flush=True)
                         j["held"] = changed
+                        continue
+                    if j["cmd"][0].startswith("../v3/") and (why := unpinned()):                # the owner's contract: checked before every v3 campaign
+                        j["state"] = "blocked"
+                        print(time.strftime("%H:%M:%S"), n, "failed: the v3 contract is not what was pinned:", why, flush=True)
                         continue
                     j["log"] = f"{RUNS}/log_{n}.txt"
                     os.makedirs(f"{RUNS}/ends", exist_ok=True)

@@ -75,6 +75,9 @@ def expected(cmd):
         return t + [(t[0][0] + "_trials", lambda d: d["trials"] == int(a[0]) and d["arguments"] == a[1:], False)]
     if p == "scaled.py":
         return [("scaled", whole, False)]
+    if p.startswith("../v3/"):                                                               # v3: program NAME ..; one record that repeats its arguments, weights from the programs that train
+        k = p[6:-3]
+        return [(f"v3_{k}_{a[0]}", lambda d: whole(d) and d["arguments"] == a, k == "train")]
     if p == "join.py":
         return [(f"prepare_{a[0]}", lambda d: bool(d["rows"]), True)]
     return None

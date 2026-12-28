@@ -3,13 +3,14 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-28T08:35:03Z",
- "phase": "Registered so far: r1 +0.0114 over the best of 393 fixed rules of the same 12-number form (supported, repeated in r2); r2 worth of seeing +0.0230 where everything about the training changed (supported), +0.0046 elsewhere (inconclusive), below the margin at home. Limits found since (development): most of that worth comes from trainings that end worse than they started; one tuned step-size factor does more than sight; against a fixed rule with two more terms no lead at home is shown; under unfamiliar conditions no researcher beats a fixed rule tuned for the condition (ledger G18, G21, G24, G26). r4 (registered, r3 was lost unseen): researchers that write their own update function beat the 12-number form by 0.0174 and the best fixed rule of 15 numbers by 0.0209 at home, and lose by 0.031 where everything about the training changed; one tuned factor repairs that, seeing does not. All 48 lineages from weak first editors are made, replays wait, unread. No recursive improvement is claimed.",
- "last_review_id": "R000031",
- "last_review_blob": "33e974aa740474343a739eac02c7b2f6082bef78",
+ "updated_utc": "2026-12-28T09:38:03Z",
+ "phase": "v3 (owner's contract 7be91ded): one paid research_episode in which a recurrent investigator (width 384, 4 shared blocks, 64 slots, 8 hypotheses) writes executable graphs and learning rules, forecasts, tries, revises and exports; a fresh learner outside is judged. The path is built and tested, the first investigator is in training; no result of a trained v3 investigator exists and none is claimed. Beside it the registered v2 recursion goes on under its own rules: 48 weak lineages made, replays run, all unread. v2 results stand as registered (r1 +0.0114, r2 +0.0230 where the training changed, r4 +0.0174 and +0.0209 at home). No recursive improvement is claimed.",
+ "last_review_id": "R000032",
+ "last_review_blob": "8d622f0e92e3ff874911a62373c0d1946008c11e",
  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
+  "coordination/V3_GPU.md",
   "swm/results/swm3/fleet/ENGINE.md",
   "swm/results/swm3/fleet/LEDGER.md",
   "swm/results/swm3/fleet/PREREG_CONFIRM2.md",
@@ -22,7 +23,8 @@
   "swm/results/swm3/investigation/PREREG_RECURSION.md",
   "swm/results/swm3/investigation/PREREG_RESEARCHER.md",
   "swm/results/swm3/investigation/RESEARCH_STATE.md",
-  "swm/results/swm3/investigation/UPSTREAM_IMPLEMENTATIONS.md"
+  "swm/results/swm3/investigation/UPSTREAM_IMPLEMENTATIONS.md",
+  "swm/results/swm3/v3/LEDGER.md"
  ],
  "acknowledged": [
   {
@@ -3305,6 +3307,15 @@
      "reason": "Agreed. Changes will be averaged per researcher over settings and then over the 32 researchers, exported per researcher; 'develop' is opened only after the probes are frozen; the replay check will ask for equal, nonempty inner lengths. vt2 has not started."
     }
    ]
+  },
+  {
+   "review_id": "R000032",
+   "item": "F78",
+   "state": "IN_PROGRESS",
+   "reason": "The shared paid episode exists (v3gpu/episode.py): graphs are written from low-level operations with projections, products and attention routing, hypotheses read their own row-wise mistakes, everything is paid from one purse, the artifact is refitted by separate code. The owner's intervene.py runs on a frozen real episode in the tests. Own against replaced graph with equal refits, fixed update and a trained blind proposer have not been run: the first investigator is in training. The rotation test waits for the CPU worker's transform.",
+   "evidence_path": "swm/tests/swm2/v3gpu/test_episode.py",
+   "evidence_sha": "6e9b20e87e2d",
+   "earlier": []
   }
  ],
  "compute": {
@@ -3313,5 +3324,5 @@
   "usd": 0
  },
  "blocker": null,
- "next_test": "replays and verdict of the weak lineages (PREREG_RECURSION.md, amendments 13 to 15); varied practice of written functions with and without sight and a tuned factor for every arm (ledger G33); size of researcher and improver (G28, G30); main roster."
+ "next_test": "Freeze the first trained v3 investigator before it hears its first trial, tell it the true or another problem's outcome through v3/intervene.py, exchange graph, rule and action one by one with fresh refits; compare its deployed loss with search over the same language at equal work."
 }

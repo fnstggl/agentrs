@@ -1,0 +1,163 @@
+"""What the investigator learns from: losses of independent rows in problems made for training, all collected from ``research_episode`` itself.
+
+graphs     every graph written in an episode is deployed afresh with the evidence the episode ended with; its advantage over the other hypotheses of the same problem weights its log probability
+belief     expected private loss of the hypothesis chosen by the belief, exactly summed
+forecasts  log score of what was said about a trial or about new rows before they were paid
+rules      first-order derivative of the private loss of the deployed learner by log step size and log decay (``slope``); exact derivatives are compared with it in the tests
+actions    forks of one frozen moment: the same problem, state and random numbers, another next action, then the present policy; the difference of the terminal losses is the value of the action
+trunk      direct answers to unlabelled rows"""
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import torch
+
+from . import episode as E
+from . import graph as G
+from . import keyed as KE
+from . import learn as LE
+from . import worlds as W
+
+LR, WD = LE.FIELDS.index("lr"), LE.FIELDS.index("wd")
+CAP = 3.0                                                                                    # a loss above this counts as this: one exploded child must not drown the others
+
+
+def fits(agent, trace, s, env, budget, judge, key, final=None):
+    """Deploys every new graph of an episode. -> per writing: SimpleNamespace(rec, loss [w, K], new, r)"""
+    K, dev, out, gs, rs, pr, n, left, ks = agent.K, env.dev, [], [], [], [], [], [], []
+    for t in trace:
+        if not hasattr(t, "first"):
+            continue
+        f = t.first
+        kk = (f["where"][:, None] * K + torch.arange(K, device=dev)[None]).flatten()
+        new = (~f["keep"]).nonzero()[:, 0]
+        out.append(SimpleNamespace(f=f, new=new, round=t.round, kk=kk))
+        gs.append(f["used"].pick(new))
+        rs.append({k: v.detach()[new] for k, v in f["rule"].items()})
+        pr.append(kk[new] // K)
+        ks.append(KE.sub(key, K)[kk[new]])
+    prob = torch.cat(pr)
+    art = SimpleNamespace(graphs=G.Graphs.cat(gs), rule={k: torch.cat([r[k] for r in rs]) for k in rs[0]}, n=s.n[prob], work=s.work[prob], left=(s.cap - s.work).clamp(min=0)[prob])
+    d = E.deploy(art, env, SimpleNamespace(final=final or budget.final), torch.cat(ks), judge, prob, train=True)
+    loss = torch.nan_to_num(d.loss, nan=CAP).clamp(max=CAP)
+    table, at = torch.full((env.B, K), torch.nan, device=dev), 0
+    for o in out:
+        m = len(o.new)
+        l = table.flatten().clone()
+        if "parent" in o.f:                                                                  # a kept graph has the loss of the one it continues
+            l[o.kk] = table.flatten()[o.f["where"].repeat_interleave(K) * K + o.f["parent"] % K]
+        l[o.kk[o.new]] = loss[at:at + m]
+        table = l.view(env.B, K)
+        o.table, o.part = table, slice(at, at + m)
+        at += m
+    return out, d
+
+
+def slope(o, d):
+    """Pseudo loss whose gradient by the written rule is the first-order effect of log step size and log decay on the private loss of the deployed learner."""
+    out = 0.0
+    n = sum(v.flatten(1).square().sum(1) for v in d.pull.values()).sqrt()
+    c = torch.where(torch.isfinite(n), (1 / n.clamp(min=1e-6)).clamp(max=1), 0.0)[o.part]
+    for k, r in o.f["rule"].items():
+        g, m, p = (torch.nan_to_num(x[k][o.part], 0, 0, 0).clamp(-1e3, 1e3).flatten(2) for x in (d.pull, d.moved, d.child.P))
+        r = r[o.new]
+        t = d.updates[o.part][:, None]
+        shrink = -(r[..., LR] * r[..., WD] * t).detach().clamp(max=1) * (g * (p - m / 2)).sum(2)
+        out = out + ((g * m).sum(2) * torch.log(r[..., LR]) * c[:, None]).sum() + (shrink * torch.log(r[..., WD]) * c[:, None]).sum()
+    return out / max(len(o.new), 1)
+
+
+def graphs_and_belief(agent, trace, env, budget, s, judge, key, final=None, mem=None):
+    """Losses of one episode run with gradients. ``mem``: running scale of the advantages."""
+    L, K = {}, agent.K
+    outs, d = fits(agent, trace, s, env, budget, judge, key, final)
+    pg, ent, rl, spread = [], [], [], []
+    for o in outs:
+        l = o.table.view(-1)[o.kk].view(-1, K)
+        ok = ~torch.isnan(l)
+        l0 = torch.nan_to_num(l)
+        adv = (l0.sum(1, keepdim=True) - l0) / (ok.sum(1, keepdim=True) - 1).clamp(min=1) - l0
+        o.adv = torch.where(ok, adv, 0.0)
+        spread.append(o.adv.square().mean())
+        pg.append(o.f["logp"])
+        ent.append(o.f["entropy"].mean())
+        if o.f["rule"] is not None and len(o.new):
+            rl.append(slope(o, d))
+    sc = torch.stack(spread).mean().sqrt()
+    if mem is not None:
+        mem["scale"] = sc = 0.98 * mem.get("scale", sc) + 0.02 * sc
+    L["graphs"] = sum(-((o.adv / sc.clamp(min=0.02)).clamp(-3, 3).flatten() * p).mean() for o, p in zip(outs, pg)) / len(outs)
+    L["entropy"] = -torch.stack(ent).mean()
+    if rl:
+        L["rules"] = torch.stack(rl).mean()
+    table, bl, ut, fc = None, [], [], []
+    j = {o.round: o.table for o in outs}
+    for t in trace:
+        if table is not None and bool(t.alive.any()):
+            a = t.alive.float()
+            p = t.out.belief.exp()
+            bl.append(((p * table).sum(1) * a).sum() / a.sum())
+            m, ls = t.out.trial[..., 2], t.out.trial[..., 3].clamp(-4, 2)
+            ut.append(((((table - m) ** 2 * torch.exp(-2 * ls) / 2 + ls).mean(1)) * a).sum() / a.sum())
+        if hasattr(t, "trial"):
+            q = t.out.trial[t.trial.where][..., :2]
+            ls = q[..., 1].clamp(-4, 2)
+            fc.append(((t.trial.held.clamp(max=CAP) - q[..., 0]) ** 2 * torch.exp(-2 * ls) / 2 + ls).mean())
+        if hasattr(t, "rows_loss"):
+            w = ~torch.isnan(t.rows_loss)
+            ls = t.out.rows[w, 1].clamp(-4, 2)
+            fc.append(((t.rows_loss[w].clamp(max=CAP) - t.out.rows[w, 0]) ** 2 * torch.exp(-2 * ls) / 2 + ls).mean())
+        table = j.get(t.round, table)
+    if bl:
+        L["belief"], L["utility"] = torch.stack(bl).mean(), torch.stack(ut).mean()
+    if fc:
+        L["forecast"] = torch.stack(fc).mean()
+    x = [(-t.out.direct.gather(2, judge.y[..., None])[..., 0].mean(1) * t.alive).sum() / t.alive.sum().clamp(min=1) for t in trace if t.out.direct is not None]
+    if x:
+        L["trunk"] = torch.stack(x).mean()
+    return L, SimpleNamespace(outs=outs, fit=d, table=table)
+
+
+WEIGHT = dict(graphs=1.0, entropy=0.003, rules=0.3, belief=1.0, utility=0.1, forecast=0.1, trunk=1.0, actions=1.0, values=0.5)
+TRY = ("think", "observe", "probe", "revise")
+
+
+def forks(agent, env, world, budget, key, judge, at, policy, tries=TRY):
+    """Values of the next action at round ``at``: [B, actions] terminal private loss after deploying now minus after taking the action and going on with the present policy. Same total budget, same
+    random numbers. nan: not open there. -> values, the frozen state, logits and value head at that moment (with gradients)."""
+    with torch.no_grad():
+        _, _, s = E.research_episode(agent, env, budget, key, E.Intervention(stop_at=at), policy=policy)
+    B, dev, m = env.B, env.dev, len(tries) + 1
+    live = s.alive
+    i = torch.arange(B, device=dev).repeat_interleave(m)
+    first = torch.tensor([0] + [E.A[a] for a in tries], device=dev).repeat(B)[:, None]
+    with torch.no_grad():
+        art, tr, e = E.research_episode(agent, env.pick(i), budget, key[i], policy=E.First(at, first, policy), state=s.pick(i))
+        J = SimpleNamespace(X=judge.X[i], y=judge.y[i], loss=lambda lp, prob: -lp.gather(2, judge.y[i][prob][..., None])[..., 0].mean(1))
+        L = torch.nan_to_num(E.deploy(art, env.pick(i), budget, key[i], J).loss, nan=CAP).clamp(max=CAP).view(B, m)
+    took = tr[0].act.view(B, m) == first.view(B, m)
+    v = torch.full((B, len(E.A)), torch.nan, device=dev)
+    v[:, 0] = 0
+    for j, a in enumerate(tries):
+        v[:, E.A[a]] = torch.where(took[:, j + 1] & live, L[:, 0] - L[:, j + 1], torch.nan)
+    o = E.think(agent, env, budget, s.pick(torch.arange(B, device=dev)), E.Intervention())
+    return SimpleNamespace(value=v, live=live, out=o, loss=L, open=~torch.isnan(v))
+
+
+def actions(f, heat=0.02):
+    """Exact expected advantage under the policy (all branches were run), and a robust fit of the value head."""
+    on = f.live & (f.open.sum(1) > 1)
+    if not bool(on.any()):
+        return {}
+    v = torch.nan_to_num(f.value)
+    lp = torch.log_softmax(f.out.act.masked_fill(~f.open, -1e9), 1)
+    p = lp.exp()
+    ent = -(p * lp.clamp(min=-50)).sum(1)
+    fit = torch.nn.functional.smooth_l1_loss(f.out.value, v, reduction="none", beta=0.1) * f.open
+    return dict(actions=(-(p * v).sum(1) - heat * ent)[on].mean() * 4, values=fit[on].sum() / f.open[on].sum() * 4)
+
+
+def problems(seed, B, families, noise=(0.0, 0.05, 0.1), q=64, most=128, first=8, **kw):
+    key = KE.keys(seed, B)
+    w = W.World(key, families, noise, **kw)
+    return key, w, W.Public(w, most, first), W.Judge(w, q, "practice judge")
