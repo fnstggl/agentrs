@@ -180,3 +180,38 @@ def run(kind, seed=0, each=48, lives=12, seen=SEEN, wrong=True):
     print("families", kind, seed, {a: round(float(np.mean([np.mean(v) for v in out["exam"][a]["any"].values()])), 2) for a in ("alone", "true")}, round(time.time() - t0), "s", flush=True)
     out["wall_s"] = round(time.time() - t0)
     M.save(f"families_{kind}_{seed}", out)
+
+
+def again(kind, seed=0, each=48, lives=12, seen=(0, 1, 2, 4, 8, 16), generations=3, trust=0.3, amount=64):
+    """Does knowing many domains make the learner better at learning domains, and does that carry on? Generation 1 learned each of its old domains by itself, from the guess Claude wrote. Generation 2
+    lives through the same tasks once more, now expecting in every old domain the mixture of what generation 1 had learned in the OTHER ones; generation 3 does so with the list of generation 2. No
+    new experience, no word of the new domain's kind. Judged by what the list is worth in a new domain (mixture, then further learning, as in ``run``).
+
+    Controls: ``by itself, longer`` = the same second pass, but every old domain expects only what generation 1 had learned in that same domain (going over it again without the others);
+    ``average`` = the second pass expects the average of the others, not a mixture found by looking."""
+    t0 = time.time()
+    W, T = {n: Q.tasks(kind, seed, ("exam", n), each, n) for n in Q.ROWS}, Q.rows_of(Q.tasks(kind, seed, ("experience",), max(seen), 48))
+    first, names = old(seed, kind, lives)
+    tasks = [past(n, seed)[:amount] for n in names]
+    out = {"seed": seed, "kind": kind, "each": each, "lives": lives, "amount": amount, "trust": trust, "names": names, "exam": {}, "cpu_s": {}}
+
+    def exam(arm, Cs):
+        x = {str(n): {str(k): np.round(P.Guess(more(T[:n], mix(T[:n], Cs, trust)[0], 16.0)).answer(w), 4).tolist() for k, w in W.items()} for n in seen}
+        out["exam"][arm] = x
+        print("families again", kind, seed, arm.ljust(22), {n: round(float(np.mean([np.mean(v) for v in q.values()])), 3) for n, q in x.items()}, round(time.time() - t0), "s", flush=True)
+
+    def over(arm, how, Cs):
+        t = time.process_time()
+        new = np.stack([more(tasks[d], how(d, Cs), 16.0) for d in range(len(names))])
+        out["cpu_s"][arm] = round(time.process_time() - t, 1)
+        exam(arm, new)
+        return new
+    others = lambda d, Cs: np.delete(Cs, d, 0)
+    exam("generation 1", first)
+    Cs = first
+    for g in range(2, generations + 1):
+        Cs = over(f"generation {g}", lambda d, Cs: mix(tasks[d], others(d, Cs), trust)[0], Cs)
+    over("by itself, longer", lambda d, Cs: Cs[d], first)
+    over("average", lambda d, Cs: others(d, Cs).mean(0), first)
+    out["wall_s"] = round(time.time() - t0)
+    M.save(f"families_again_{kind}_{seed}", out)
