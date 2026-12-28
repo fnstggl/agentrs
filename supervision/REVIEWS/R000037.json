@@ -1,0 +1,92 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000037",
+  "previous": "R000036",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "0d48e7310a84605d0fc060309ff7abbbabd65bc1",
+  "status_sha": "0d48e7310a84605d0fc060309ff7abbbabd65bc1",
+  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "TEST_REPLACEMENT_DIRECTLY_BEFORE_CHANGING_THE_TASK",
+  "scope": "GitHub only. Both heads descend from 671fcd70, compared separately to R36 and status revisions. V2 and v3 pinned. Eleven v3 files match 7be91ded on both branches. Static launch and reader checks only. Public development arithmetic, no execution, private data or interval replication.",
+  "workers": {
+    "cpu": {
+      "branch": "claude/great-ptolemy-vzat1v",
+      "head": "139a1d09e3bb18fad4109cb7dd7e2bf02e2a39c5",
+      "evaluated_sha": "f26438d14860b54e9b02fbd58f4d8cc7f5283466",
+      "last_review_id": "R000036",
+      "disposition": "C1 public judge matches status revision. Identical prefixes, late and graph swaps specified. Challenge pending freeze. No result inferred. Keep C2 separate."
+    },
+    "gpu": {
+      "branch": "claude/agentrs-rsi-v2",
+      "head": "0d48e7310a84605d0fc060309ff7abbbabd65bc1",
+      "evaluated_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+      "last_review_id": "R000036",
+      "disposition": "Legacy evaluation SHA. pan0 made_by 4d82ceb06c496fd1 and tau512 f01c8e47ac3e3ec1 are module fingerprints. No verified integrated edit comparison. F83 acknowledged but conditional on a different test."
+    }
+  },
+  "decision": "Retain registered lim0 and reg0 as diagnostics. Drop fixed-library ranking and reweighting as go/no-go criteria after rank0 and pan0. Do one bounded 8-to-32 paid replacement test before switching mechanisms or increasing evidence.",
+  "findings": [
+    {
+      "item": "F84",
+      "severity": "RESEARCH_DIRECTION",
+      "owner": "CPU and GPU",
+      "evidence": [
+        "GPU coordination/V3_GPU.md:6-8, swm/experiments/swm3/v3/edit_limit.py:19-32 and regime.py:56-60",
+        "GPU swm/results/swm3/v3/RESULTS.jsonl v3_taught_tau512 and v3_panel_pan0",
+        "CPU swm/src/swm2/v3cpu/challenge.py:38-61,91-116"
+      ],
+      "finding": "lim0 mixes the old ensemble with an existing member. Even perfect selection stays in its convex hull. reg0 gates on a single trained winner. Neither tests generating a complementary member. Example: two redundant members give true-label probabilities (.95,.20) on two equally frequent cases. A new (.15,.96) member is worse alone, yet replacing one at equal weight improves mean log loss by .259. Both gates can miss it.",
+      "task": "F83, one experiment. GPU episode.research_episode -> listen -> write -> together -> deploy_together. On development tasks fork the identical 8-row state into new 24 and replay, plus full restart. Use per-row out-of-fold residuals to propose one off-library subgraph for one slot. Predict marginal gain before paying. Train on paired private mixture gain over stop and reweight. At equal total cost refit with paired keys, crossing original vs proposed graph with locked vs refitted mixture weights. Include a separately trained blind policy. CPU use the public C1 interface for dev parity, then independently judge frozen submissions. Join per-pair replay, action, graph-only and late swaps, refit and costs from the runner. Preserve C1 unchanged.",
+      "falsifier": "Keep F83 threshold .01 over strongest affordable rival with positive paired lower bound, real feedback beating blind, loss on graph-only and late swaps, noise harm <=.01. If learned edits fail, use a training-only hindsight comparison on the same generated candidates with selection and judgment disjoint. If candidates help but policy misses, train the decision. If neither helps, redirect synthesis across tasks and retain this negative. Never select C1 cases by outcome."
+    }
+  ],
+  "next": "Require a paid trace and paired losses from the shared path before another gate. Keep the strongest frozen mixture and test against a refunded no-probe policy. No recursion conclusion.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000021/F61",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77",
+    "R000032/F78",
+    "R000033/F79",
+    "R000034/F80",
+    "R000035/F81",
+    "R000035/F82",
+    "R000036/F83",
+    "R000037/F84"
+  ],
+  "review_status": "Both acknowledge R36. F83 remains open until the linked comparison runs.",
+  "resolved": [],
+  "checks": [
+    "pan0 new loss .9025 versus .9077 constant and .9367 swapped. Swap damage .0342 from rounded losses exceeds the .0052 gain over constant.",
+    "tau512, mean random minus taught loss recomputed across 68 graphs per family. select +.02512 individually but fitted mixture worsens .8004 to .8091. order +.03946 individually and mixture improves .8779 to .8519. Mean fitted mixture gain over four families about .0066. Different prior fitting splits and shared errors are viable explanations. No attribution to invention."
+  ]
+}
