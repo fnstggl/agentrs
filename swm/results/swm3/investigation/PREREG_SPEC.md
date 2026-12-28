@@ -25,3 +25,7 @@ Written 2026-12-28 02:26 UTC. Known: ledger V37; one trained writer per core (se
 **Reported without a test:** every kind by itself, 0 to 16 updates, an ordinary rule on the written weights, weights of another problem; the longer trained writer; the point at which the training has paid for itself in processor time.
 
 **What a positive result would mean, and what not.** With eight labelled rows, one pass of a trained writer replaces fitting and mixing dozens of conventional learners at a small part of the computation per problem. Not better learning from the same rows: at best equal, and worse from 32 rows on. The training is paid back only after thousands of problems.
+
+## Freeze (2026-12-28 02:26 UTC, before the first confirmatory run)
+
+Code: export `c05e65ea05de`, queue `queue_spec.txt`, worker 16; it starts when development worker 11 has ended its last run. The mixtures for 8 and 32 rows were chosen before (`crowd_*.json`; tables at 32 rows is the last of them and comes from the development queue).
