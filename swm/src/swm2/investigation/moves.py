@@ -60,24 +60,21 @@ def bracket(u, v):
     return float(np.sqrt((M ** 2).sum() + (t ** 2).sum()) / (np.linalg.norm(u) * np.linalg.norm(v) + 1e-12))
 
 
-def pair(e, U, starts=8, firm=3.0):
-    """The two moves that change least among those that do not disturb each other (only such a pair has common characters): the sum of what they change plus ``firm`` times the square of their bracket,
-    minimised from the two lowest and from random starts. -> [6, 2]. Whether parts made from them are of any use is not decided here but by foresight (``Life``)."""
+def together(U, near=1.0, firm=30.0):
+    """The commuting pair of moves nearest to U [6, 2] (only such a pair has common characters)"""
     from scipy.optimize import minimize
-    r = np.random.default_rng(0)
+    T = np.linalg.qr(U)[0]
 
     def cost(q):
         Q = np.linalg.qr(q.reshape(6, 2))[0]
-        return float((e @ Q ** 2).sum() + firm * bracket(U @ Q[:, 0], U @ Q[:, 1]) ** 2)
-    first = [np.eye(6)[:, :2] + 1e-3] + [np.diag(1 / (0.1 + e)) @ r.normal(size=(6, 2)) for _ in range(starts)]
-    best = min((minimize(cost, q.ravel(), method="BFGS") for q in first), key=lambda m: m.fun)
-    return U @ np.linalg.qr(best.x.reshape(6, 2))[0]
+        return float(near * (2 - ((T.T @ Q) ** 2).sum()) + firm * bracket(Q[:, 0], Q[:, 1]) ** 2)
+    return np.linalg.qr(minimize(cost, T.ravel(), method="BFGS").x.reshape(6, 2))[0]
 
 
-def characters(U, top=4.6, step=0.45, points=1500, size=1.3, ridge=1e-2, worst=0.1, rounds=3):
+def characters(U, top=4.6, step=0.45, points=1500, size=1.3, ridge=1e-2, worst=0.1, rounds=3, rough=False):
     """Functions that both moves only turn in phase: v1.grad f = i w1 f, v2.grad f = i w2 f. From a grid of (w1, w2) (each in turns per typical length of the move) every start is refined to the
     nearest pair the plane allows (a turn allows whole numbers only); equal ones are kept once, badly carried ones (relative error above ``worst``) dropped.
-    -> parts [J, 121, 2] of variance 1, their frequencies [J, 2]"""
+    ``rough``: only the 90 best carried directions of the coefficients, for the search (60 lose the difference between geometries, measured). -> parts [J, 121, 2] of variance 1, their frequencies [J, 2]"""
     x = np.random.default_rng(1).normal(size=(2, points)) * size
     f, fa, fb = slopes(x)
     V, L = fields(x), []
@@ -88,10 +85,11 @@ def characters(U, top=4.6, step=0.45, points=1500, size=1.3, ridge=1e-2, worst=0
     G0 = f.T @ f / points
     G = G0 + ridge * np.trace(G0) / P.M * np.eye(P.M)
     l, W = np.linalg.eigh(G)
-    I = (W / np.sqrt(l)) @ W.T
+    I = W[:, -90:] / np.sqrt(l[-90:]) if rough else (W / np.sqrt(l)) @ W.T
     S = [m.T @ m / points for m in L]
-    S0 = S[0] + S[1] + ridge * np.trace(S[0] + S[1]) / P.M * np.eye(P.M)
-    X = [(m.T @ f - f.T @ m) / points for m in L]
+    S0 = I.T @ (S[0] + S[1] + ridge * np.trace(S[0] + S[1]) / P.M * np.eye(P.M)) @ I
+    X = [I.T @ (m.T @ f - f.T @ m) @ I / points for m in L]
+    G0 = I.T @ G0 @ I
     parts, at = [], []
     k = int(top / step)
     for i in range(k + 1):
@@ -100,7 +98,7 @@ def characters(U, top=4.6, step=0.45, points=1500, size=1.3, ridge=1e-2, worst=0
             if (i == 0 and j < 0) or np.hypot(*w) > top:
                 continue
             for _ in range(rounds):
-                e, Y = np.linalg.eigh(I @ (S0 - 1j * (w[0] * X[0] + w[1] * X[1]) + (w ** 2).sum() * G0) @ I)
+                e, Y = np.linalg.eigh(S0 - 1j * (w[0] * X[0] + w[1] * X[1]) + (w ** 2).sum() * G0)
                 y = I @ Y[:, 0]
                 g = f @ y
                 new = np.array([np.imag(np.vdot(g, m @ y)) for m in L]) / (np.abs(g) ** 2).sum()
@@ -114,6 +112,60 @@ def characters(U, top=4.6, step=0.45, points=1500, size=1.3, ridge=1e-2, worst=0
             parts.append(z / np.sqrt((np.abs(g) ** 2).mean()))
             at.append(w)
     return (np.stack(parts), np.stack(at)) if parts else (np.zeros((0, P.M, 2)), np.zeros((0, 2)))
+
+
+def credit(U, E1, E2, top=3.6, step=0.6, rounds=25):
+    """How good is a geometry? Its parts get common sizes from some old tasks; how likely are OTHER old tasks then (-2 log likelihood per row)? The learner's own expectations are not asked: they carry the
+    geometry of the guess they started from, and once they were learned with parts, that of the parts."""
+    Z, _ = characters(U, top=top, step=step, rounds=1, points=500, rough=True)
+    if len(Z) < 10:
+        return np.inf
+    none = np.zeros((0, P.M, P.M))
+    L = List(Z, none, np.full(len(Z), 3.0 / len(Z)))
+    C = List(Z, none, np.maximum(L.p * L.sizes(L.rows(E1), 0.0, rounds), 1e-6)).cov()
+    return float(np.mean([P.unlikely((a @ C @ a.T + b)[None], y)[0] / len(y) for a, b, y in E2]))
+
+
+def search(E1, E2, first=(), random=40, best=3, turns=14, people=10, seed=0):
+    """Which moves change nothing in this world? Random commuting pairs (and ``first``) are judged by old tasks. From the best few an evolution strategy goes on: ``people`` changed copies per turn, the
+    better half decides where to look next and in which directions changes pay (covariance matrix adaptation, 12 numbers). -> the pair, what the trials were worth: [(origin, worth)]"""
+    r, log, pool = np.random.default_rng(seed), [], []
+    for name, U in [(f"given {i}", U) for i, U in enumerate(first)] + [(f"random {i}", r.normal(size=(6, 2))) for i in range(random)]:
+        U = together(U)
+        pool.append((credit(U, E1, E2), name, U))
+    pool = sorted(pool, key=lambda q: q[0])
+    log += [(name, round(c, 4)) for c, name, _ in pool]
+    n, mu = 12, people // 2
+    w = np.log(mu + 0.5) - np.log(np.arange(1, mu + 1))
+    w /= w.sum()
+    me = 1 / (w ** 2).sum()
+    cs, cc, c1 = (me + 2) / (n + me + 5), (4 + me / n) / (n + 4 + 2 * me / n), 2 / ((n + 1.3) ** 2 + me)
+    cm, far = min(1 - c1, 2 * (me - 2 + 1 / me) / ((n + 2) ** 2 + me)), np.sqrt(n) * (1 - 1 / (4 * n) + 1 / (21 * n * n))
+    done = []
+    for c, name, U in pool[:best]:
+        m, size, C, ps, pc, top = U.ravel(), 0.25, np.eye(n), np.zeros(n), np.zeros(n), (c, U)
+        for t in range(turns):
+            v, B = np.linalg.eigh(C)
+            A = B * np.sqrt(np.maximum(v, 1e-12))
+            Y = [A @ r.normal(size=n) for _ in range(people)]
+            tried = []
+            for y in Y:
+                V = together((m + size * y).reshape(6, 2))
+                V = V @ np.linalg.svd(V.T @ m.reshape(6, 2))[0] @ np.linalg.svd(V.T @ m.reshape(6, 2))[2]      # the same plane, written as close to the centre as possible
+                tried.append((credit(V, E1, E2), V))
+            tried.sort(key=lambda q: q[0])
+            top = min(top, tried[0], key=lambda q: q[0])
+            new = sum(a * V.ravel() for a, (_, V) in zip(w, tried))
+            y = (new - m) / size
+            ps = (1 - cs) * ps + np.sqrt(cs * (2 - cs) * me) * (B / np.sqrt(np.maximum(v, 1e-12))) @ B.T @ y
+            on = np.linalg.norm(ps) / np.sqrt(1 - (1 - cs) ** (2 * t + 2)) < (1.4 + 2 / (n + 1)) * far
+            pc = (1 - cc) * pc + on * np.sqrt(cc * (2 - cc) * me) * y
+            C = (1 - c1 - cm) * C + c1 * np.outer(pc, pc) + cm * sum(a * np.outer(d, d) for a, (_, V) in zip(w, tried) for d in [(V.ravel() - m) / size])
+            m, size = new, min(0.6, size * np.exp((cs / (1 + 2 * max(0, np.sqrt((me - 1) / (n + 1)) - 1) + cs)) * (np.linalg.norm(ps) / far - 1)))
+        done.append((*top, name))
+        log.append((name + " changed", round(top[0], 4)))
+    c, U, _ = min(done, key=lambda q: q[0])
+    return U, log
 
 
 class List:
@@ -181,13 +233,17 @@ PULLS, SHARES, COUNTS = (0.01, 0.03, 0.1, 0.3, 1.0), (0.0, 0.3, 0.7, 1.0), (1, 4
 class Life:
     """What a learner takes along from its old domains: their expectations, the moves that change none of them, the parts these imply, how plausible each part is, and how to use all that.
     ``tasks``: {name: its old tasks}. ``share``: how much of what is expected of a new domain comes from whole old expectations, the rest from parts; it and the pull are learned by meeting old domains
-    as if they were new, without the others of their kind. ``U``: moves given from outside (a control)."""
+    as if they were new, without the others of their kind. ``U``: moves given from outside (a control). ``look``: False: the moves that change its own expectations least, without asking the tasks."""
 
-    def __init__(self, Cs, names, tasks, U=None, each=4, most=8, shares=SHARES):
+    def __init__(self, Cs, names, tasks, U=None, each=4, most=8, shares=SHARES, look=True):
         self.Cs, self.kind = np.asarray(Cs), np.array([n.split()[0] for n in names])
         self.change, W = moves(self.Cs)
-        self.moves = pair(self.change, W) if U is None else U
-        self.Z, self.at = characters(self.moves) if self.moves is not None else (np.zeros((0, P.M, 2)), None)
+        self.log, self.moves = [], together(W[:, :2]) if U is None else U
+        if U is None and look and tuple(shares) != (1.0,):
+            G = P.Guess(self.Cs.mean(0))
+            E = [P.experience([t for n in names for t in tasks[n][a:b]], G) for a, b in ((0, 2), (2, 6))]
+            self.moves, self.log = search(*E, first=[self.moves])
+        self.Z, self.at = characters(self.moves)
         if len(self.Z):
             E = P.experience([t for n in names for t in tasks[n][:each]], P.Guess(self.Cs.mean(0)))
             L = List(self.Z, np.zeros((0, P.M, P.M)), np.full(len(self.Z), 3.0 / len(self.Z)))

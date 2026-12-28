@@ -56,8 +56,47 @@ class Arms(Q.Trait):
         return np.sin((self.t[0] * t + self.t[1] * l)[..., None] * np.arange(1, 4) + self.b) @ self.a
 
 
-Q.FAMILIES |= {"spirals": Spirals, "petals": Petals, "arms": Arms}
-WORLDS = {"flat": A.KINDS, "turned": ("spirals", "petals", "arms", "smooth")}
+def bend(seed):
+    """The curvature of a bent world; ``seed`` of a life or of one of its old domains"""
+    r = Q.F.S.rng("moving", "bend", seed if seed < 100000 else (seed - 100000) // 1000)
+    return float(r.choice([-1, 1]) * r.uniform(0.6, 1.0))
+
+
+def bent(kind):
+    """The domains of a flat kind in a plane that is bent along the diagonal: with s = (a+b)/sqrt 2, d = (a-b)/sqrt 2 everything depends on d and s - c (d^2 - 1) / 2. Exchanging the two quantities
+    changes nothing, there is no special point, and what changes nothing is a move along the parabolas."""
+    class Bent(Q.FAMILIES[kind]):
+        bow = 0.0
+
+        def raw(self, u, v):
+            d = (u - v) / np.sqrt(2)
+            w = self.bow * (d ** 2 - 1) / 2 / np.sqrt(2)
+            return super().raw(u - w, v - w)
+    Bent.__name__ = "bent" + kind
+    return Bent
+
+
+def curved(c):
+    """The two moves of a bent world: along s, and along d with s following (d s = c d)"""
+    q = np.sqrt(2)
+    return np.array([[1 / q, 1 / q], [0, c / 2], [0, -c / 2], [1 / q, -1 / q], [0, c / 2], [0, -c / 2]])
+
+
+def truth(world, seed):
+    """The moves that change nothing in the domains of this life; nobody tells the learner"""
+    return {"flat": FLAT, "turned": TURNED, "bent": curved(bend(seed))}[world]
+
+
+def curvature(U):
+    """Which bend do found moves speak of? The c whose moves lie closest to them -> c, degrees"""
+    C = np.linspace(-1.5, 1.5, 301)
+    a = [angle(U, curved(c)) for c in C]
+    return float(C[int(np.argmin(a))]), float(min(a))
+
+
+Q.FAMILIES |= {"spirals": Spirals, "petals": Petals, "arms": Arms} | {"bent" + k: bent(k) for k in ("waves", "rings", "plaids", "stripes")}
+Q.WORLD = lambda c, seed: type(c.__name__, (c,), {"bow": bend(seed)}) if c.__name__.startswith("bent") else c      # the bend belongs to the life, not to the domain
+WORLDS = {"flat": A.KINDS, "turned": ("spirals", "petals", "arms", "smooth"), "bent": ("bentwaves", "bentrings", "bentplaids", "bentstripes", "smooth")}
 FLAT = np.eye(6)[:, [0, 3]]                                                                  # the two shifts, handed over in a control
 TURNED = np.array([[0, 0], [0, 1], [-1, 0], [0, 0], [1, 0], [0, 1.0]])                       # turn and zoom about the origin
 
@@ -111,8 +150,8 @@ def run(kind, seed=0, world="flat", each=48, seen=(0, 1, 2, 4, 8, 16), rivals=Tr
 
     def taken(name, L):
         U = L.moves
-        out.setdefault("found", {})[name] = {"change": np.round(L.change, 3).tolist(), "moves": None if U is None else np.round(U / np.abs(U).max(0), 3).tolist(), "parts": len(L.Z), "share": L.share, "pulls": list(L.pulls.values()),
-                                             "degrees from shifts": None if U is None else round(angle(U, FLAT), 1), "degrees from turn and zoom": None if U is None else round(angle(U, TURNED), 1)}
+        out.setdefault("found", {})[name] = {"change": np.round(L.change, 3).tolist(), "moves": np.round(U / np.abs(U).max(0), 3).tolist(), "parts": len(L.Z), "share": L.share, "pulls": list(L.pulls.values()),
+                                             "degrees from shifts": round(angle(U, FLAT), 1), "degrees from the truth": round(angle(U, truth(world, seed)), 1), "bend": [round(v, 2) for v in curvature(U)]}
         print("moving", world, kind, seed, name, {k: v for k, v in out["found"][name].items() if k != "moves"}, round(time.time() - t0), "s", flush=True)
         return L
     t = time.process_time()
@@ -125,9 +164,9 @@ def run(kind, seed=0, world="flat", each=48, seen=(0, 1, 2, 4, 8, 16), rivals=Tr
     if rivals:
         arm("whole, learning on", whole.meet)
         arm("scratch", lambda T: P.learn(P.experience(T))[0].cov if len(T) else P.Guess().cov)
-        given = taken("given shifts" if world == "turned" else "given turn and zoom", V.Life(Cs, names, tasks, U=FLAT if world == "turned" else TURNED))
+        given = taken("given other moves", V.Life(Cs, names, tasks, U=TURNED if world == "flat" else FLAT))
         arm("parts of the other world", lambda T: given.meet(T, None))                      # as many parts, made from moves that do change something here
-        told = taken("told", V.Life(Cs, names, tasks, U=TURNED if world == "turned" else FLAT))
+        told = taken("told", V.Life(Cs, names, tasks, U=truth(world, seed)))
         arm("parts of the true moves", lambda T: told.meet(T, None))
         U, K = V.List(np.zeros((0, P.M, 2)), A.usual()[0], np.full(99, 1 / 99)), A.person()
         arm("usual kernels", lambda T: U.meet(T, L.pull(len(T))))
@@ -149,12 +188,12 @@ def again(kind, seed=0, world="flat", each=48, amount=8, generations=3, seen=(0,
     names = [f"{k} {i}" for k in WORLDS[world] if k != kind for i in range(12)]
     tasks = {n: A.past(n, seed)[:amount] for n in names}
     first = np.stack([P.learn(P.experience(tasks[n]))[0].cov for n in names])
-    true = TURNED if world == "turned" else FLAT
+    true = truth(world, seed)
     out = {"world": world, "kind": kind, "seed": seed, "each": each, "amount": amount, "seen": list(seen), "names": names, "exam": {}, "found": {}, "cpu_s": {}}
 
     def exam(arm, Cs, **kw):
         L = V.Life(Cs, names, tasks, **kw)
-        out["found"][arm] = {"change": np.round(L.change, 3).tolist(), "off": None if L.moves is None else round(angle(L.moves, true), 1), "parts": len(L.Z), "share": L.share, "pulls": list(L.pulls.values())}
+        out["found"][arm] = {"change": np.round(L.change, 3).tolist(), "off": round(angle(L.moves, true), 1), "bend": [round(v, 2) for v in curvature(L.moves)], "parts": len(L.Z), "share": L.share, "pulls": list(L.pulls.values())}
         x = out["exam"][arm] = {str(n): {str(k): np.round(P.Guess(L.meet(T[:n], None)).answer(w), 4).tolist() for k, w in W.items()} for n in seen}
         print("moving again", world, kind, seed, arm.ljust(28), "done" if quiet else {n: round(float(np.mean([np.mean(v) for v in q.values()])), 3) for n, q in x.items()}, out["found"][arm]["change"][:3], out["found"][arm]["off"],
               L.share, list(L.pulls.values()), round(time.time() - t0), "s", flush=True)

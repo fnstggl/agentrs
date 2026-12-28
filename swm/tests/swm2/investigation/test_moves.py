@@ -22,16 +22,25 @@ def exact():
 
 def test_the_moves_of_each_world_are_found_and_not_confused(exact):
     for kinds, true, other in ((("waves", "plaids"), MV.FLAT, MV.TURNED), (("spirals", "petals"), MV.TURNED, MV.FLAT)):
-        u = V.pair(*V.moves(sum([exact[k] for k in kinds], [])))
+        u = V.together(V.moves(sum([exact[k] for k in kinds], []))[1][:, :2])
         assert MV.angle(u, true) < 15 and MV.angle(u, other) > 60
 
 
 def test_commuting_and_not():
     shift_a, shift_b, turn, zoom = np.eye(6)[0], np.eye(6)[3], MV.TURNED[:, 0], MV.TURNED[:, 1]
     assert V.bracket(shift_a, shift_b) == 0 and V.bracket(turn, zoom) < 1e-12 and V.bracket(shift_a, turn) > 0.3 and V.bracket(shift_a, zoom) > 0.3
-    U = np.stack([turn / np.sqrt(2), shift_a, shift_b, zoom / np.sqrt(2), np.eye(6)[1] - np.eye(6)[5], np.eye(6)[2] + np.eye(6)[4]], 1)
-    u = V.pair(np.array([0.0, 0.01, 0.02, 0.9, 0.9, 0.9]), U)                                 # as in Claude's guess: a turn and both shifts change nothing; the two that go together are taken
-    assert MV.angle(u, MV.FLAT) < 5
+    r = np.random.default_rng(0)
+    for _ in range(5):
+        u = V.together(r.normal(size=(6, 2)))
+        assert V.bracket(u[:, 0], u[:, 1]) < 0.03
+    assert MV.angle(V.together(MV.TURNED), MV.TURNED) < 1 and MV.angle(V.together(np.stack([shift_a, shift_b], 1)), MV.FLAT) < 1
+
+
+def test_old_tasks_name_the_geometry_of_their_world():
+    """... whatever the learner expected: it reads them here with Claude's guess, which is made for shifts"""
+    for kinds, right, wrong in ((("waves", "plaids"), MV.FLAT, MV.TURNED), (("spirals", "petals"), MV.TURNED, MV.FLAT)):
+        E = [P.experience([t for k in kinds for i in range(6) for t in Q.rows_of(Q.tasks(k, 900 + i, (part,), n, 48))]) for part, n in (("a", 3), ("b", 6))]
+        assert V.credit(right, *E) < V.credit(wrong, *E) - 0.01
 
 
 def test_parts_of_two_shifts_are_waves_and_of_turn_and_zoom_are_spirals():
@@ -88,6 +97,29 @@ def test_parts_are_left_alone_when_foresight_says_so():
         tasks[n] = [(r.normal(size=(P.D, 48)), r.normal(size=48)) for _ in range(20)]
         A = r.normal(size=(P.M, 4))
         Cs.append(A @ A.T / 4)
-    L = V.Life(np.stack(Cs), list(tasks), tasks, most=3)
+    L = V.Life(np.stack(Cs), list(tasks), tasks, most=3, look=False)
     C = L.meet(tasks["kind0 0"][:2], None)
     assert np.isfinite(C).all() and np.linalg.eigvalsh(C)[0] > 0 and L.share in V.SHARES
+
+
+def test_the_stated_truth_is_the_truth():
+    """Along the moves given as the truth of a world its domains keep their covariance; along the moves of the other worlds they do not (root mean square change over pairs of points, equal steps)"""
+    r = np.random.default_rng(0)
+    X, I = r.normal(size=(2, 3000)) * 0.8, r.integers(0, 3000, (2, 3000))
+    for world, kind, wrong in (("flat", "plaids", MV.TURNED), ("turned", "spirals", MV.FLAT), ("turned", "petals", MV.FLAT), ("bent", "bentplaids", MV.FLAT), ("bent", "bentplaids", MV.TURNED)):
+        x = X[:, np.hypot(*X) > 0.5] if world == "turned" else X                               # the middle is a special point of the turned world: a step there goes through many periods
+        i = I[:, (I < x.shape[1]).all(0)]
+        i = i[:, np.hypot(*(x[:, i[0]] - x[:, i[1]])) < 1]
+        fs = Q.functions(kind, 3, ("truth",), 400)
+        values = lambda z: np.stack([f(z[0], z[1]) for f in fs])
+        a = values(x)
+
+        def change(U):
+            out = []
+            for u in U.T:
+                step = np.einsum("m,mdn->dn", u, V.fields(x))
+                b = values(x + step * 0.1 / np.sqrt((step ** 2).sum(0).mean()))
+                out.append(((b[:, i[0]] * b[:, i[1]]).mean(0) - (a[:, i[0]] * a[:, i[1]]).mean(0)).std())
+            return float(np.sqrt(np.mean(np.square(out))))
+        right, other = change(MV.truth(world, 3)), change(wrong)
+        assert right < 0.6 * other, (world, kind, right, other)

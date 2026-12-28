@@ -136,7 +136,7 @@ def test_every_family_notices_a_unit_with_borrowed_measurements(tmp_path, monkey
         d = tmp_path / k.replace(" ", "_").replace(",", "")
         d.mkdir()
         for q in os.listdir(V.RUNS):
-            if q.endswith((".json", ".jsonl")) and not q.startswith("done_"):
+            if q.endswith((".json", ".jsonl")) and (not q.startswith("done_") or q.startswith(("done_main.", "done_spec.main."))):      # the markers of the writers say when they were trained
                 os.symlink(os.path.join(V.RUNS, q), d / q)
         whole = V.MANIFEST[n](str(d))[0]                                                      # control: the untouched copy is accepted, so a refusal below is owed to the borrowed unit
         assert whole in ("SUPPORTED", "UNSUPPORTED", "INCONCLUSIVE")

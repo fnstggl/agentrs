@@ -90,9 +90,12 @@ class Smooth(Trait):
 FAMILIES = {c.__name__.lower(): c for c in (Waves, Rings, Plaids, Stripes, Smooth)}
 
 
+WORLD = lambda c, seed: c                                                                    # moving.py gives some kinds a geometry that belongs to a life
+
+
 def functions(name, seed, key, B):
     """B different functions of domain ``name`` of world ``seed`` that single quantities explain by less than half"""
-    c, r, out, u = FAMILIES[name], F.S.rng("priors", name, seed, *key), [], F._probe()
+    c, r, out, u = WORLD(FAMILIES[name], seed), F.S.rng("priors", name, seed, *key), [], F._probe()
     t = c.trait(F.S.rng("priors", "trait", name, seed))
     drawn = 0
     while len(out) < B:

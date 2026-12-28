@@ -192,8 +192,8 @@ for seed in range(1001, 1009):                                                  
     for kind in ("waves", "rings", "plaids", "stripes"):
         J[f"families.run.{kind}.{seed}"] = (FA.run, dict(kind=kind, seed=seed, seen=(0, 1, 2, 4, 8, 16, 64), registered=True))
 for seed in range(3):                                                                        # the learner's own parts (moves.py), development
-    J[f"moving.life.{seed}"] = (MV.life, dict(seed=seed))
-    for world, kinds in (("flat", ("waves", "rings", "plaids", "stripes")), ("turned", ("spirals", "petals", "arms"))):
+    J[f"moving.life.{seed}"], J[f"moving.lifebent.{seed}"] = (MV.life, dict(seed=seed)), (MV.life, dict(seed=seed, world="bent"))
+    for world, kinds in (("flat", ("waves", "rings", "plaids", "stripes")), ("turned", ("spirals", "petals", "arms")), ("bent", ("bentwaves", "bentrings", "bentplaids", "bentstripes"))):
         for kind in kinds:
             J[f"moving.run.{kind}.{seed}"] = (MV.run, dict(kind=kind, seed=seed, world=world))
             J[f"moving.again.{kind}.{seed}"] = (MV.again, dict(kind=kind, seed=seed, world=world))

@@ -174,7 +174,7 @@ def value(cell, R0, what):
                 raise Contaminated(f"{what}: another set of targets")
             if np.abs(np.mean(now, 0) - numbers(cell[kind].get(q), what)).max() > 2e-5:
                 raise Contaminated(f"{what}: the stored average of {kind} {q} is not the average of its recipients")
-            out.append((kind, np.mean([1 - a.mean() / b.mean() for a, b in zip(now, base)])))
+            out.append((kind, np.mean([1 - a.mean() / b.mean() for a, b in zip(now, base, strict=True)])))
     return float(np.mean([np.mean([v for k, v in out if k == kind]) for kind in ("rules", "models")]))
 
 
@@ -364,7 +364,7 @@ def claim_invention(other, note):
                 v[a, "problems"] = [t[k]["problems"] for k in ("newpairs", "deeper")]
             if v["full", "problems"] != v[other, "problems"]:
                 raise Contaminated(f"seed {s}: the arms were judged on different problems")
-            if any(not 0.95 * n <= m <= n for n, m in zip(v["full", "n"], v[other, "n"])):
+            if any(not 0.95 * n <= m <= n for n, m in zip(v["full", "n"], v[other, "n"], strict=True)):
                 raise Contaminated(f"seed {s}: {v['full', 'n']} against {v[other, 'n']} evaluations; registered: at most as many, at least 95%")
             d.append(v[other] - v["full"])
         return verdict(d, MARGIN["invention"])
@@ -389,7 +389,7 @@ def worlds(runs, seeds):
     """The records of the registered worlds: one code version, the right numbers, mechanisms that differ from world to world."""
     X = [load(runs, f"remembering_{s}") for s in seeds]
     one_version(X, "memory")
-    for s, x in zip(seeds, X):
+    for s, x in zip(seeds, X, strict=True):
         if x.get("seed") != s:
             raise Contaminated(f"remembering_{s} holds seed {x.get('seed')}")
     if len({json.dumps(x["mechanisms"]) for x in X}) != len(X):
@@ -410,7 +410,7 @@ def cells(x, arms, tasks):
         k = min(map(len, T))
         if k < 16 or any(q[:k] != T[0][:k] for q in T):
             raise Contaminated(f"{seed} {t}: the arms solved different problems")
-        for a, q in zip(arms, T):
+        for a, q in zip(arms, T, strict=True):
             out.setdefault(a, {})[t] = numbers(x["arms"][a][t]["gain"], f"{seed} {a} {t}", len(q))[:k]
     return out
 
@@ -475,7 +475,7 @@ LADDER_SEEDS, OTHERS = tuple(range(1001, 1009)), ("ancestor", "first", "unrelate
 def ladders(runs, seeds):
     X = [load(runs, f"climbing_{s}") for s in seeds]
     one_version(X, "ladder")
-    for s, x in zip(seeds, X):
+    for s, x in zip(seeds, X, strict=True):
         if x.get("seed") != s:
             raise Contaminated(f"climbing_{s} holds seed {x.get('seed')}")
     if len({json.dumps(x["mechanisms"]) for x in X}) != len(X):
@@ -567,7 +567,7 @@ def claim_doubt(worse, better, margin=0.1, equal=False):
         one_version(X, "doubt")
         if len({json.dumps(x["tools"]["right"]) for x in X}) != len(X):
             raise Contaminated("two worlds with the same memory are not independent units")
-        for s, x in zip(seeds, X):
+        for s, x in zip(seeds, X, strict=True):
             if x.get("seed") != s or x["tools"]["right"] == x["tools"]["wrong"]:
                 raise Contaminated(f"doubting_{s} holds seed {x.get('seed')} or offers the same memory twice")
             m = lambda a: float(np.mean([numbers(x["arms"][a][c]["gain"], f"{s} {a} {c}", 16).mean() for c in DOUBT]))
@@ -583,7 +583,7 @@ def claim_trust(runs, seeds=LADDER_SEEDS):
     """Learned trust against the better of tuned thresholds (same rehearsals) and the scrambled search, mean over right and wrong memory."""
     X, d = [load(runs, f"doubting_{s}") for s in seeds], []
     one_version(X, "doubt")
-    for s, x in zip(seeds, X):
+    for s, x in zip(seeds, X, strict=True):
         m = lambda rule: float(np.mean([numbers(x["arms"][f"{a} {rule}"][c]["gain"], f"{s} {a} {rule} {c}", 16).mean() for a in ("right", "wrong") for c in DOUBT]))
         d.append(min(m("tuned broad"), m("null 0")) - m("trust broad"))
     return verdict(d, 0.1)
@@ -618,7 +618,7 @@ def claim_edits(worse, better, cells, margin=0.1, harmless=False):
     def f(runs, seeds=LADDER_SEEDS):
         X, d, keys, raw, share = [load(runs, f"procedures_{s}") for s in seeds], [], [], [], []
         one_version(X, "edits")
-        for s, x in zip(seeds, X):
+        for s, x in zip(seeds, X, strict=True):
             if x.get("seed") != s:
                 raise Contaminated(f"procedures_{s} holds seed {x.get('seed')}")
             cost = {}
@@ -664,7 +664,7 @@ def claim_own(pairs, margin=0.1):
         X = [load(runs, f"outcomes_{s}") for s in seeds]
         one_version(X, "own outcomes")
         res, spent = [], {}
-        for s, x in zip(seeds, X):
+        for s, x in zip(seeds, X, strict=True):
             if x["seed"] != s or x["copies"] != 6:
                 raise Contaminated(f"outcomes_{s}: seed {x['seed']}, {x['copies']} copies")
             chain = {k: lineage_of(x, k, s) for k in x["lineages"]}
@@ -672,7 +672,7 @@ def claim_own(pairs, margin=0.1):
             for a, e in x["exam"].items():
                 if a != "I0" and e["procedure"] != chain[a.split()[0]][0][int(a.split()[1])]:
                     raise Contaminated(f"{s}: another procedure was examined as {a}")
-            if any(b < a for k in ("frozen", "drift") for a, b in zip(chain["recursive"][1], chain[k][1])):
+            if any(b < a for k in ("frozen", "drift") for a, b in zip(chain["recursive"][1], chain[k][1], strict=True)):
                 raise Contaminated(f"{s}: a rival had less computation")
             if x["lineages"]["learned"][1]["tried"] == x["lineages"]["learned"][2]["tried"]:
                 raise Contaminated(f"{s}: the same copies in two generations")
@@ -683,7 +683,7 @@ def claim_own(pairs, margin=0.1):
             d, (a, b) = [m(x, worse) - m(x, better) for x in X], (worse.split()[0], better.split()[0])
             raw = verdict(d, margin)
             if a in ("recursive", "fooled") and a != b:                                      # not matched by construction: a rival with less than 80% of the computation cannot lose
-                d = [v if spent[x["seed"]][a] >= 0.8 * spent[x["seed"]][b] else min(v, 0.0) for v, x in zip(d, X)]
+                d = [v if spent[x["seed"]][a] >= 0.8 * spent[x["seed"]][b] else min(v, 0.0) for v, x in zip(d, X, strict=True)]
             v, r = verdict(d, margin)
             if v == "UNSUPPORTED" and raw[0] != "UNSUPPORTED":
                 v, r["why"] = "INCONCLUSIVE", "not matched in computation"
@@ -734,7 +734,7 @@ def _foresight(text, s, twins=20):
         raise Contaminated(f"{s}: {len(y)} edits and {len(H)} earlier generations")
     r, out = S.rng("foresight", s), []
     for t in range(twins + 1):
-        rows = [(a, b, block[j][2]) for block in H for (a, b, _), j in zip(block, r.permutation(len(block)) if t else range(len(block)))]
+        rows = [(a, b, block[j][2]) for block in H for (a, b, _), j in zip(block, r.permutation(len(block)) if t else range(len(block)), strict=True)]
         e = P.Experience(rows)
         R, (_, l, v, _, w) = e.fit()
         c = spearmanr(e.cov(Q, R, l, v) @ w, y)[0]
@@ -748,7 +748,7 @@ def claim_foresight(runs, seeds=LADDER_SEEDS, margin=0.1, rival=False):
     one_version(X, "edits")
     if len({json.dumps(x["earlier"]) for x in X}) != len(X):
         raise Contaminated("one set of earlier lives under two seed numbers")
-    for s, x in zip(seeds, X):
+    for s, x in zip(seeds, X, strict=True):
         if x.get("seed") != s:
             raise Contaminated(f"procedures_{s} holds seed {x.get('seed')}")
         a, b, _ = _foresight(json.dumps({k: x[k] for k in ("lineages", "earlier")}), s)
@@ -817,7 +817,7 @@ def claim_bound(kind):
         if kind == "careful":
             _, n = verdict([v["learned"] - v["fixed_peek"] for v in me], 0.0)
             return ("SUPPORTED" if n["high"] < MARGIN["gamble"] else "UNSUPPORTED" if n["low"] >= MARGIN["gamble"] else "INCONCLUSIVE"), n
-        return verdict([(min(v["myopic_exact"], v["fixed_peek"]) if kind == "plan" else x[arms[1], s]["learned"]) - v["learned"] for v, s in zip(me, seeds)], MARGIN["delayed"])
+        return verdict([(min(v["myopic_exact"], v["fixed_peek"]) if kind == "plan" else x[arms[1], s]["learned"]) - v["learned"] for v, s in zip(me, seeds, strict=True)], MARGIN["delayed"])
     return f
 
 
@@ -830,7 +830,7 @@ FORMS_ALL = (*RIVALS, "build", "fresh", "parts", "true")
 def forms(runs, seeds, flat=False):
     ds = [load(runs, f"forming_pool_{'flat_' if flat else ''}{s}") for s in seeds]
     one_version(ds, "forms")
-    for d, s in zip(ds, seeds):
+    for d, s in zip(ds, seeds, strict=True):
         if d["seed"] != s or d["flat"] != flat or d["count"] != 36 or d["tasks"] != 140:
             raise Contaminated(f"forms {s}: record of world {d['seed']}, flat {d['flat']}, {d['tasks']} tasks")
         # results or memories of one learner under two names (R000013/F38). Honest twins exist among frozen learners that learned nothing, so only arms that must differ are compared.
@@ -883,7 +883,7 @@ def claim_forms(kind):
             return ("SUPPORTED" if s["high"] < 0.1 else "UNSUPPORTED" if s["low"] >= 0.1 else "INCONCLUSIVE"), s
         if kind == "again":                                                                  # learning on from what is there, against living through everything again
             z = [(x["further"]["last, level 3, 16 tasks"], x["further"]["again, level 3, 16 tasks"], x["further"]["nothing, level 3, 16 tasks"]) for x in X]
-            v = [[numbers(q["gain"], f"{x['seed']} further", FORMS_EACH).mean() for q in t] for x, t in zip(X, z)]
+            v = [[numbers(q["gain"], f"{x['seed']} further", FORMS_EACH).mean() for q in t] for x, t in zip(X, z, strict=True)]
             r, s = equal([a - b for a, b, _ in v], [c - b for _, b, c in v], "gain of living again")
             ratio = verdict([math.log(b["cpu_s"] / a["cpu_s"]) for a, b, _ in z], math.log(5))[1]
             return ("SUPPORTED" if r == "SUPPORTED" and ratio["low"] > math.log(5) else "UNSUPPORTED" if r == "UNSUPPORTED" or ratio["high"] < math.log(5) else "INCONCLUSIVE"), s | {"times cheaper": round(math.exp(ratio["mean"]), 1)}
@@ -916,7 +916,7 @@ def claim_silence(runs, seeds=FORMS_SEEDS):
     X = forms(runs, seeds)
     k = [sum(x["lives"]["build"][-1]["explained_by_kind"][q] for x in X) for q in ("-1", "-2", "0")]
     n = [q * len(X) for q in (8, 16, 8)]
-    high = [float(stats.beta.ppf(0.95, a + 1, b - a)) if a < b else 1.0 for a, b in zip(k, n)]
+    high = [float(stats.beta.ppf(0.95, a + 1, b - a)) if a < b else 1.0 for a, b in zip(k, n, strict=True)]
     return ("SUPPORTED" if high[0] < 0.15 and high[1] < 0.08 and high[2] < 0.15 else "UNSUPPORTED"), {"explained": k, "tasks": n, "high": [round(h, 4) for h in high], "units": len(seeds)}
 
 
@@ -1055,7 +1055,7 @@ def heirs(runs, seeds=HEIR_SEEDS):
     """-> {chooser: [youths, generations 1 to 3, targets]}, kind of every target"""
     X = [load(runs, f"heirs_{s}") for s in seeds]
     one_version(X, "heirs")
-    for x, s in zip(X, seeds):
+    for x, s in zip(X, seeds, strict=True):
         if x["seed"] != s or any(x[k] != v for k, v in HEIR_SET.items()) or {k: v["targets"] for k, v in x["exam"].items()} != TRY_AWAY:
             raise Contaminated(f"heirs {s}: not the registered experiment")
     if len({json.dumps(x["exam"], sort_keys=True) for x in X}) != 1 or len({x["youth"] for x in X}) != len(X):
@@ -1098,8 +1098,8 @@ def families(runs, seeds=FAM_SEEDS):
     X = [[load(runs, f"families_{k}_{s}") for k in GUESS_DOMAINS] for s in seeds]
     one_version([x for q in X for x in q], "families")
     lives = []
-    for q, s in zip(X, seeds):
-        for x, k in zip(q, GUESS_DOMAINS):
+    for q, s in zip(X, seeds, strict=True):
+        for x, k in zip(q, GUESS_DOMAINS, strict=True):
             old = [n.split()[0] for n in x["names"]]
             if (x["seed"], x["kind"], x["each"], x["lives"], x["seen"]) != (s, k, FAM_EACH, 12, [0, 1, 2, 4, 8, 16, 64]):
                 raise Contaminated(f"families {k} {s}: not the registered experiment")
@@ -1124,7 +1124,7 @@ def claim_families(worse, better, margin, at=(FAM_FEW, FAM_FEW), within=False):
         a = min(worse, key=lambda a: m(a, at[0]).mean())
         d = m(a, at[0]) - m(better, at[1])
         r, n = verdict((-d if within else d).mean(1), margin)
-        n |= {"rival": a, "kinds": dict(zip(GUESS_DOMAINS, np.round(d.mean(0), 4).tolist()))}
+        n |= {"rival": a, "kinds": dict(zip(GUESS_DOMAINS, np.round(d.mean(0), 4).tolist(), strict=True))}
         return (("UNSUPPORTED" if n["low"] >= margin else "SUPPORTED" if n["high"] < margin else "INCONCLUSIVE") if within else r), n
     return f
 
@@ -1167,7 +1167,7 @@ def written(runs, n, kind):
             for q in SPEC_SALTS:
                 in_order(runs, f"main.{who}.{s}", f"spec.main.{who}.{s}.{q}")
             R = [load(runs, f"spec_main.{who}.{s}_{q}") for q in SPEC_SALTS]
-            seen += [(x, x[kind]["content"], q) for x, q in zip(R, SPEC_SALTS)]
+            seen += [(x, x[kind]["content"], q) for x, q in zip(R, SPEC_SALTS, strict=True)]
             K = [SPEC_USE[n]] if who == "flat" else ["own_0", "own_4", "own_8", "own_16"]
             V = {k: np.concatenate([numbers(x[kind][n][k], f"written {who} {s} {k}", SPEC_EACH) for x in R]) for k in K}
             L.append(V[min(V, key=lambda k: V[k].mean())])
@@ -1181,7 +1181,7 @@ def written(runs, n, kind):
     from .classic import choice
     if {y["chosen"] for y in Y} != {choice(c["members"])}:
         raise Contaminated("written: the examined mixture is not the one chosen on practice problems (R000023/F69)")
-    for x, content, q in [*seen, *[(x, x["content"], q) for x, q in zip([*X, *Y], [*SPEC_SALTS] * 2)]]:
+    for x, content, q in [*seen, *[(x, x["content"], q) for x, q in zip([*X, *Y], [*SPEC_SALTS] * 2, strict=True)]]:
         if content != com["content"][f"{kind}.{q}"]:
             raise Contaminated("written: the learners did not get the same problems")
     one_version([x for x, _, _ in seen] + X + Y, "written")
@@ -1294,7 +1294,7 @@ def claim_transfer(worse, better, margin=0.02, equal=False, bare=None):
     def f(runs, seeds=MOVE_SEEDS):
         X, d, e = [load(runs, f"crossing_run_{s}") for s in seeds], [], []
         one_version(X, "transfer")
-        for s, x in zip(seeds, X):
+        for s, x in zip(seeds, X, strict=True):
             if x.get("seed") != s or x.get("key") != 2000 + s:
                 raise Contaminated(f"crossing_run_{s}: seed {x.get('seed')}, examination {x.get('key')}")
             m = lambda a: float(np.mean([numbers(x["exam"][a][str(n)]["gain"], f"{s} {a} {n}", 192).mean() for n in (32, 64, 128)]))
