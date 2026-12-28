@@ -100,7 +100,7 @@ class Relate:
         for k in cls.KINDS:
             h = H.Host(k, B, salt)
             units[k] = [{"family": h.source[i], "task": f"{k} {i}", "seed": s, "query": h.query[i]} for i in range(B) for s in seeds if not h.repeats[i]]
-            jobs += [f"{k}.{m}" for m in models] + ([] if borrow else [f"{k}.conventional"])
+            jobs += [f"{k}.{m}" for m in models] + ([] if borrow else [f"{k}.conventional", f"{k}.scaled"])
         return {"run": name, "mode": "acquisition", "units": units, "jobs": jobs, "budget": PA.CAP, "cost_unit": "microseconds of one core from frozen price lists (WORK.json, WORK_RELATE.json)", "margin": 0.01, "salt": salt, "B": B,
                 "models": {m: dict(name=n, sha256=digest_of(n), info={k: v for k, v in torch.load(PR.path(n), weights_only=True)["info"].items()}) for m, n in models.items()}, "borrow": borrow, "cuts": list(cls.CUTS),
                 "transform": "mean, scale, imputation and clipping of rows 1 to 8 in every arm; restart32 refit uses all 32",
@@ -121,6 +121,9 @@ class Relate:
         if who == "conventional":
             for i in ok:
                 rows += PA.ordinary(h, i, work)
+        elif who == "scaled":
+            for i in ok:
+                rows += PA.opponents(h, i)
         else:
             q = plan["models"][who]
             if digest_of(q["name"]) != q["sha256"]:

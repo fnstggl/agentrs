@@ -67,6 +67,38 @@ def interval(d, family, rounds=4000):
     return [round(float(m.mean()), 4), round(float(np.quantile(b, .025)), 4), round(float(np.quantile(b, .975)), 4)]
 
 
+def strict(d, family):
+    """The same mean with an interval that takes few sources seriously: sources and trainings as crossed random effects, Student's t with Satterthwaite's degrees of freedom (asked for by the results verifier of V54: with 6 or
+    7 sources the bootstrap above is too narrow). Never narrower than sources alone would make it"""
+    from scipy import stats
+    F = sorted(set(family))
+    ix = np.array([F.index(f) for f in family])
+    m = np.stack([d[:, ix == j].mean(1) for j in range(len(F))], 1)
+    w, s = m.shape
+    a, b, g = m.mean(1), m.mean(0), m.mean()
+    ms = w * ((b - g) ** 2).sum() / (s - 1)
+    if w > 1:
+        mw, mr = s * ((a - g) ** 2).sum() / (w - 1), ((m - a[:, None] - b[None] + g) ** 2).sum() / ((w - 1) * (s - 1))
+        v = ms + mw - mr
+        df = v * v / max(ms ** 2 / (s - 1) + mw ** 2 / (w - 1) + mr ** 2 / ((w - 1) * (s - 1)), 1e-30) if v > ms else s - 1
+        v = max(v, ms)
+    else:
+        v, df = ms, s - 1
+    h = float(stats.t.ppf(.975, max(df, 1)) * np.sqrt(v / (w * s)))
+    return [round(float(g), 4), round(float(g) - h, 4), round(float(g) + h, 4)]
+
+
+def claims(L, fam):
+    """What ``PREREG_RELATE_CONFIRM.md`` asks of relate-confirm, each with both intervals"""
+    g = lambda v, a: L[v, a]
+    lead = lambda v, n, b: g("", f"{b}{n}") - g(v, f"active{n}")
+    d = {f"lead of {v} at {n} over {t}": lead(v, n, b) for v in ("learned", "descent", "none") for n in (32, 128) for t, b in (("the mixture", "baseline"), ("the fixed network", "fixed"), ("mixture with fitted scales", "scaled and mixture")) if ("", f"{b}{n}") in L}
+    d |= {f"extra progress of {v} 8 to 32 over {t}": (g(v, "active8") - g(v, "active32")) - (g("", f"{b}8") - g("", f"{b}32")) for v in ("learned", "descent") for t, b in (("the mixture", "baseline"), ("the fixed network", "fixed"), ("mixture with fitted scales", "scaled and mixture")) if ("", f"{b}8") in L}
+    d |= {f"{a} over {b}, {arm}": g(b, arm) - g(a, arm) for a, b in (("descent", "none"), ("learned", "none"), ("learned", "descent"), ("learned", "blind")) for arm in ("active32", "active128", "restart32 long", "restart128")}
+    d |= {f"harm by a donor's messages, {v}": g(v, "late donor") - g(v, "late own") for v in ("learned", "descent")}
+    return {k: {"bootstrap": interval(x, fam), "t": strict(x, fam)} for k, x in d.items()}
+
+
 def verdict(q, margin=0.0):
     return "SUPPORTED" if q[1] > margin else "UNSUPPORTED" if q[2] < max(margin, 1e-9) else "INCONCLUSIVE"
 
@@ -163,6 +195,8 @@ def fork(plan, rows, receipt):
             o["steps"]["mixture over the single most believed hypothesis at 32"] = interval(pick("learned", "look32", "believed") - pick("learned", "look32", "mixture"), fam)      # R000033/F79: averaging or form
             o["steps"]["single most believed hypothesis over the conventional learner at 32"] = interval(L["", "baseline32"] - pick("learned", "look32", "believed"), fam)
             o["steps"]["lead at 128"] = interval(L["", "baseline128"] - L["learned", "active128"], fam)
+            if ("descent", "restart32 long") in L:
+                o["claims"] = claims(L, fam)
         if ("exact", "active32") in L:
             D = lambda a, b: interval(L[a] - L[b], fam)
             o["steps"] = {"exact beliefs over fixed ones": D(("built", "active32"), ("exact", "active32")), "weights learning over beliefs alone": D(("beliefs", "active32"), ("exact", "active32")),

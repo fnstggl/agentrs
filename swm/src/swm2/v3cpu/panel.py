@@ -277,3 +277,35 @@ def crossed(host, i, model, work, op, base, xy, s0, end):
         f = ST.unpack(f)
         out.append(dict(base, arm=arm, start=fork._digest(s0), end=fork._digest(b), loss=host.judge(i, W.mix(f["lp"], f["logw"])), cost=c + e, distinct=32, donor=f"{host.kind} {j}", exchanged=round(far, 4)))
     return out
+
+
+# ---------------------------------------------------------------- the natural conventional opponent of revisable similarities (asked for by the results verifier of V54)
+def scaled(X, y, k, Xq, seed=0):
+    """Gaussian process classification, one scale for every input fitted to the problem's own rows by the evidence, from two starting points -> probabilities [q, k]"""
+    from sklearn.gaussian_process import GaussianProcessClassifier
+    from sklearn.gaussian_process.kernels import RBF, ConstantKernel
+    on = X.std(0) > 0
+    A, B = X[:, on], Xq[:, on]
+    p = np.full((len(Xq), k), 1e-4)
+    if len(set(y.tolist())) < 2 or not on.any():
+        p[:, y[:1]] = 1
+        return p / p.sum(1, keepdims=True)
+    l = np.sqrt(on.sum())
+    g = GaussianProcessClassifier(ConstantKernel(4.0, (.1, 100)) * RBF(np.full(on.sum(), l), (.3, 100)), n_restarts_optimizer=1, random_state=seed, max_iter_predict=50).fit(A, y)
+    p[:, g.classes_] += g.predict_proba(B)
+    return p / p.sum(1, keepdims=True)
+
+
+def opponents(host, i):
+    """``scaled`` alone and, half and half, together with the mixture of all conventional learners, at 8, 32 and 128 rows"""
+    out, base = [], {"family": host.source[i], "task": f"{host.kind} {i}", "query": host.query[i], "variant": ""}
+    for n in (8, 32, 128):
+        crowd, _ = chosen("mech" if "mech" in host.kind else "tables", n)
+        pub, Xq = packed(host, i, n, "frozen")
+        k = host.k[i]
+        a = scaled(pub["X"][0].numpy(), pub["y"][0].numpy(), k, np.asarray(Xq))
+        c = np.clip(sum(w * CL._member(m, s, pub)(0, Xq) for m, s, w in crowd), 1e-4, 1)[:, :k]
+        c = c / c.sum(1, keepdims=True)
+        for name, p in ((f"scaled{n}", a), (f"scaled and mixture{n}", (a + c) / 2)):
+            out.append(dict(base, arm=name, loss=host.judge(i, np.log(p)), cost=1, distinct=n))
+    return out
