@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-28T12:41:00Z",
- "phase": "V3: four seeds of the sequential learner, its controls and memories in training",
- "last_review_id": "R000035",
- "last_review_blob": "ea4293876f703f031bb25e9bdd8c1028090da2d6",
- "evaluated_code_sha": "a6dd64ae772aa72d97e77927948e29885e616942",
+ "updated_utc": "2026-12-28T13:54:39Z",
+ "phase": "V3: four seeds of the sequential learner, controls and memories in training; operations invented over several origins",
+ "last_review_id": "R000036",
+ "last_review_blob": "1d0d6568c691fd3f4e9396459f784051c7060915",
+ "evaluated_code_sha": "f26438d14860b54e9b02fbd58f4d8cc7f5283466",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -56,7 +56,7 @@
    "state": "IN_PROGRESS",
    "reason": "One development seed passes both halves: loss 0.022 with the sign (privileged plan 0.022, twins reversed 100%), 0.707 without it (peeking 0.707, betting 1.15). A critic over a distribution of returns decides, a separate exploring head only makes practice histories. No claim yet: seeds 1-6 with myopic, shuffled and old-rule controls run on frozen code (PREREG_CREDIT.md). ICPE by its authors' code joins as a published opponent (published.py).",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "f03470b22c7a",
+   "evidence_sha": "a0ace7a44d04",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -122,7 +122,7 @@
    "state": "IN_PROGRESS",
    "reason": "Same state as F3. Registration written after both halves were passed and before any seed 1-6 of the new rule was run; claim code refuses one run under two seed numbers.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "f03470b22c7a",
+   "evidence_sha": "a0ace7a44d04",
    "earlier": [
     {
      "state": "OPEN",
@@ -527,7 +527,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. Ledger V22 concluded from three failed repairs that few labels on real tables do not hold the information. Title and conclusion now cover the three repairs only; the measured ceiling is named beside them.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "f03470b22c7a",
+   "evidence_sha": "a0ace7a44d04",
    "earlier": []
   },
   {
@@ -563,7 +563,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. My intervals for the same experiment treated 768 problems as independent although they come from 43 tables and families. Decisions now need seeds and sources; ledger V24 reports the corrected intervals. No registered run was affected.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "f03470b22c7a",
+   "evidence_sha": "a0ace7a44d04",
    "earlier": []
   },
   {
@@ -644,7 +644,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one, the same day: in the ladder records the improvers' computation had been overwritten by the cost of their examination (ledger V26). The claim was refused, not passed. All improvers are being replayed; the replay must reproduce the record and brings the true counts. For self-editing a fixed draw of generations is lived through again from the stored procedures alone (procedures.recount); scores and candidates must come out again.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "f03470b22c7a",
+   "evidence_sha": "a0ace7a44d04",
    "earlier": []
   },
   {
@@ -698,7 +698,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: decision code asks for a margin and a yardstick for every equality (V21), but the prose of V27 called two undetected differences 'equal' and 'worth the same'. Corrected to 'no difference seen' with the intervals in ledger, hypotheses and report.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "f03470b22c7a",
+   "evidence_sha": "a0ace7a44d04",
    "earlier": []
   },
   {
@@ -833,7 +833,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: claims here check that no two seeds share an examination and report shared sources, but none counted problems in common between development and confirmation. The registration of written specialists that is in preparation publishes such a count over the learning rows of every problem and is refused without it.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "f03470b22c7a",
+   "evidence_sha": "a0ace7a44d04",
    "earlier": []
   },
   {
@@ -1094,6 +1094,15 @@
    "evidence_path": "swm/src/swm2/v3cpu/choice.py",
    "evidence_sha": "688faf78be9b",
    "earlier": []
+  },
+  {
+   "review_id": "R000036",
+   "item": "F83",
+   "state": "IN_PROGRESS",
+   "reason": "CPU part ready and sealed: swm2/v3cpu/challenge.py makes twins with identical first eight rows and answers (matched initial loss by construction), different laws afterwards, and unmarked null pairs (one law; no law); challenge C1 of 192 pairs with laws of its own is fixed by hashes in swm/results/swm3/v3cpu/CHALLENGE_C1.json; its judge needs own, restart, stop, reweight, fixed, late exchange, exchange of the graph alone, blind and refunded no-probe, all work in whole units, criterion as in F83. Sent to the GPU worker in coordination/PROPOSALS.md; the public rows go out when their researcher is frozen. Real tables follow as C2, by source; leave-one-family-out needs their training runs. Own direction on this branch follows the same advice: invention for mechanisms the vocabulary does not support, across tasks (invent.py).",
+   "evidence_path": "swm/src/swm2/v3cpu/challenge.py",
+   "evidence_sha": "bfb848e647e5",
+   "earlier": []
   }
  ],
  "compute": {
@@ -1102,5 +1111,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "relate-dev (F80), lives-dev (memories, coordinates and programs of its own)"
+ "next_test": "relate-dev (F80), lives-dev; challenge C1 waits for a frozen researcher"
 }
