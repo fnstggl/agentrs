@@ -774,11 +774,11 @@ All four predictions of the plan hold, also with the stricter interval (worlds w
 | all cultures' words in one bag against the own ones | -.001 [-.005, .004] |
 | **told the true operation over the carried words** | **+.111 [.088, .134]** |
 
-**What the mean hides.** It is two operations of four. Length: +.094, 95% of what being told is worth. Wave: +.036 of .158. **Angle +.008 of .081 and nearer -.001 of .189: nothing usable was invented**, although 94% of the cultures keep some word at the end. Kept is not the same as right.
+**What the mean hides** (corrected 19:45 UTC after an independent recomputation from the raw rows; all numbers of the table were reproduced). Carried over within, problems 5 to 9: length +.088 [.041, .136], wave +.040 [.014, .066], angle +.012 [-.028, .053], nearer -.002 [-.007, .004]. Length recovers about 90% of what being told is worth, wave about 20%; for nearer nothing was gained, for angle it is open. Inventing within an origin helps with length only (+.074 against +.004 for the other three together). 94% of the cultures keep some word at the end: kept is not the same as right. The fair control rests mostly on length and angle (62 of the 78 origins; without length +.021 [-.009, .050]). The "growth" is having a word against having none (none exists in origin 2); from origin 4 to 8 there is no further growth (+.002 +- .010). The intervals take these four operations as given; for operations drawn at random four are too few to say anything (+.035 +- .063).
 
 **What it does not show.** The worlds were built from quantities made by one operation, and the learner's space was trained on simulated functions of two inputs: the *form* "one operation on two inputs, shared by origins" was given by me, only its content is discovered. The four operations were known to me when the mechanism was built. There is no conventional learner with a memory over origins in this campaign. Next: fresh operations that nobody has tried (`FRESH_OPERATIONS.json`), confirmation seeds, and the learned proposer of V55 as an arm of its own if it earns it.
 
-## V57. lives-dev: memory helps, and it helps a conventional learner about as much (registered development, 8 kinds of life, 4 trainings; read 19:25 UTC 2026-12-28 by the rules fixed at 17:16 UTC)
+## V57. lives-dev: memory helps, and no advantage over a conventional memory is shown (registered development, 8 kinds of life, 4 trainings; read 19:25 UTC 2026-12-28 by the rules fixed at 17:16 UTC)
 
 **Verdicts of the plan** (32 rows, problems 7 to 12 of a life, loss saved, strict intervals):
 
@@ -788,8 +788,8 @@ All four predictions of the plan hold, also with the stricter interval (worlds w
 | coordinates are found (turned) | SUPPORTED | over the memory of inputs +.062 [.031, .093], growing; over a conventional method for directions (SIR) +.036 [.012, .061] |
 | quantities are found (one, two operations, unknown) | INCONCLUSIVE as a whole | programs over inputs +.158 [.096, .219], +.106 [.058, .153], +.045 [.011, .079], growing; the only open part: the whole memory may be up to .023 behind its own programs with two operations |
 | operations are invented | INCONCLUSIVE as a whole | where the operation is unknown +.030 [.005, .055]; where it is known, inventing costs -.003 [-.014, .008] and -.012 [-.025, .002]: not shown to be harmless |
-| trust is learned | INCONCLUSIVE as a whole | keeping a record of trust +.009 [.004, .014]; where nothing carries over memory does no shown harm: +.013 [-.008, .034] |
-| "it is only more hypotheses" | UNSUPPORTED | memory beats shuffled and misleading memory in all five kinds, by .05 to .21 |
+| trust is learned | INCONCLUSIVE as a whole | keeping a record of trust +.009 [.004, .014]; where nothing carries over: +.013 [-.008, .034]. **But when the origin changes, memory does harm: first problem of the new origin -.035 [-.063, -.010]** (kind "return"; from the next problems on +.005 [-.017, .024], back in the old origin at once +.075 [.031, .127]) |
+| "it is only more hypotheses" | UNSUPPORTED | memory beats shuffled and misleading memory in the five synthetic kinds with structure, by .05 to .21. On real tables ("same") this is not shown at 32 rows (over no memory +.045 [-.011, .101], three quarters of it from 2 of 16 tables); at 8 rows +.057 [.026, .097] |
 
 **The question behind it, asked after reading (descriptive, not registered): is the gain by memory larger than what a conventional learner gains by a memory of its own?** For every kind the best of four conventional memories (relevances, directions, programs, all), chosen on these very lives, problems 8 and 12:
 
@@ -804,10 +804,24 @@ All four predictions of the plan hold, also with the stricter interval (worlds w
 | same | +.015 [-.021, .052] | +.045 | +.019 | +.027 [-.026, .079] |
 | nothing carries over | +.030 [-.013, .074] | +.011 | -.013 | +.023 [-.003, .050] |
 
-**In no kind is it larger with an interval above zero.** Learning from experience is real, the lead over conventional learners is mostly there before any memory exists. And given the quantities my programs found, a conventional learner is as good as mine (one operation -.002 [-.023, .020]). What carries knowledge between problems is the *quantity*, not the sequential learner. This is reported as positive learning without a relative advantage in learning from experience.
+**In no kind is an advantage shown** (return just misses it). That is absence of evidence, not equality: the intervals reach +.06 to +.10, and choosing the best of four rivals on these very lives favours the rivals. What is established: learning from experience is real, and the lead over conventional learners is to a good part there before any memory exists. A relative advantage in learning from experience is NOT shown. Given the quantities my programs found, a conventional learner is as good as mine with one and two operations (-.002 [-.023, .020]; +.009 [-.022, .039]), not in turned lives (mine +.099 [.047, .151]).
 
-**Consequence.** Worth pursuing is what a conventional memory cannot do: quantities whose operation nobody named (unknown +.030 within an origin, V56 +.035 between origins). There no conventional rival has been given a fair chance yet; the next campaign gets one (a network on pairs of inputs trained by ordinary gradient descent on the pooled origins).
+**What an independent recomputation added** (all registered numbers reproduced; corrected 19:45 UTC): "the record of inputs carries over" was tested with the whole memory; the inputs alone give +.067 [.008, .125], and programs alone +.102. "Operations are invented" (+.030) rests on domains made with length: 14 of 24 contain it and six of them carry the effect, the ten without it give -.001 +- .007. "Memory over fixed" and its growth are the same number by construction.
+
+**Consequence.** Whether invention does something a conventional memory cannot do is open: in the unknown kind the conventional memory gains +.069 against my +.093, difference not above zero. What stands between the two is the quality of the invented operation (next entry), and memory needs to notice a change of origin before it speaks.
 
 ## V55, result: the learned proposer reads the evidence (development, 48 origins, four operations; the rule was fixed before)
 
 One origin, at equal seconds (6.1 against 6.4 s): log posterior **+12.5 [8.3, 17.0]** nats over random starts, on new origins +6.5 [2.5, 10.6]; positive for each of the four operations. Over the controls: +7.7 [3.7, 11.8] over the same network without evidence (a learned prior), +14.7 [8.9, 21.3] over scores of dealt answers. Even against random search with nearly twice the time +4.2 [-0.1, 8.1]. About half of the gain is a better prior, the other half reading. By the rule it is kept; what it is worth in loss is measured in the stream.
+
+## V58. What binds in the use of an invented operation: precision (development, replacement test, four operations, 10 lives each, problems 5 to 9 at 32 rows; 19:45 UTC)
+
+| 32 rows, loss | given operations | library with the found operation | library with the true one | found one on the true pairs | true one on the true pairs |
+|---|---|---|---|---|---|
+| wave | 1.299 | 1.204 | 1.006 | 1.150 | .978 |
+| nearer | 1.092 | 1.079 | .960 | 1.091 | .883 |
+| angle | .968 | .957 | .914 | 1.008 | .859 |
+| length | 1.281 | 1.066 | 1.073 | .993 | .972 |
+| mean | 1.160 | 1.077 | .988 | 1.061 | .923 |
+
+The found operation (space.0, four origins) is what costs most: with the pairs given, the true one would save another .137; with the true operation, knowing the pairs would save another .065. For nearer and angle the found operation is of no use even on the right pairs. **The learned proposer (V55) finds more probable operations but did not lower the loss in the screen of the stream** (.977 against .970 with random starts in the old space; four streams, too few to tell, decided by the rule), so nats of the rough score are not yet a guide to loss.
