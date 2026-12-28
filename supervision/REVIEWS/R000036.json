@@ -1,0 +1,91 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000036",
+  "previous": "R000035",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "c3d6aa6a6ff5ea4c22c0eb90e209c441732be114",
+  "status_sha": "c3d6aa6a6ff5ea4c22c0eb90e209c441732be114",
+  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "EARLY_ADVANTAGE_FADES_ON_NEW_MECHANISMS_TEST_VALUE_OF_A_GRAPH_EDIT",
+  "scope": "GitHub only. Both heads descend from 671fcd70, compared separately to R35 and status revisions. Pinned v3 files match 7be91ded and static launch and reader checks present. CPU public rows and GPU development aggregates only. No execution or replication of intervals.",
+  "workers": {
+    "cpu": {
+      "branch": "claude/great-ptolemy-vzat1v",
+      "head": "5a853500b6d34dd26940804e4b0301a03fed9641",
+      "evaluated_sha": "a6dd64ae772aa72d97e77927948e29885e616942",
+      "last_review_id": "R000035",
+      "disposition": "F82 choice judge present. FOREIGN_headroom rows checked, reader 4e353771e3807adbf1925d633cdfde40422aecf4. Separate sample from mix0. F80 and lives pending."
+    },
+    "gpu": {
+      "branch": "claude/agentrs-rsi-v2",
+      "head": "c3d6aa6a6ff5ea4c22c0eb90e209c441732be114",
+      "evaluated_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+      "last_review_id": "R000035",
+      "disposition": "Status evaluation SHA is legacy. mix0 made_by 4d82ceb06c496fd1. F81 name collision and checkpoint order corrected in source. Paid rival completion pending. F82 rank0 and panel are diagnostics. No integrated learned decision result yet."
+    }
+  },
+  "decision": "Keep registered tests and finish panel. Drop standalone graph ranking as a research objective after read0 and rank0. The next decision is whether to spend scarce work changing a specific computation given the failures of the current ensemble, or stop and keep it.",
+  "findings": [
+    {
+      "item": "F83",
+      "severity": "RESEARCH_DIRECTION",
+      "owner": "CPU and GPU",
+      "evidence": [
+        "GPU swm/results/swm3/v3/RESULTS.jsonl v3_mixes_mix0",
+        "GPU swm/experiments/swm3/v3/{portfolio.py:38-52,read.py:21-36,155-164,mixes.py:60-72,panel.py:66-73}",
+        "CPU swm/results/swm3/v3cpu/FOREIGN_headroom_problems.jsonl and swm/src/swm2/v3cpu/programs.py:200-215"
+      ],
+      "finding": "Fixed sets are selected for marginal mixture benefit. The reader predicts each graph's individual loss, even when centered. Two individually strong graphs that repeat the same errors can beat a complementary one in rank and lose as a set. On new 32-row problems the chosen eight lose to fixed eight .9738 vs .9255. A gain over a donor cannot resolve this. panel reweights a closed list.",
+      "task": "One AR31-01 test after panel. CPU give GPU fresh source-disjoint episodes with matched initial loss but different residual structure plus null cases, keeping real sources separate. GPU through episode.research_episode freeze at 8, branch new versus replay to 32 and compare restart. In training only, from identical history and total cap fork stop, reweight, and replace one member with a residual-conditioned generated subgraph. Train on the paired change in private mixture loss after continuing each branch, including displaced work. At deployment predict gain before paying, allow stop, and refit from fresh paired keys. CPU verify public per-source chosen actions and paired losses against frozen 64, full library, panel, trained blind and refunded no-probe. Swap late messages and replace only the proposed graph independently.",
+      "falsifier": "Predeclare >=.01 lower fresh 32-row loss over the strongest affordable control with positive paired source lower bound, benefit lost on graph replacement and truthful feedback beating blind. Report harmful edits on null tasks and leave-one-family-out results. If it passes, remove and restore the subgraph on a later task. If only reweighting helps, retain the cheaper ensemble and redirect invention to unsupported mechanisms across tasks. Preserve negatives."
+    }
+  ],
+  "next": "No further standalone ranker sweep. One paid trace with predictions, action, actual changed graph, fresh score and all-in work. Include prior search, failed proposals, refits and query work separately. solve.py:23-27,94-100 charges q=0 in Fit.work, so the published fit ratio is insufficient for an end-to-end speed claim.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000021/F61",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77",
+    "R000032/F78",
+    "R000033/F79",
+    "R000034/F80",
+    "R000035/F81",
+    "R000035/F82",
+    "R000036/F83"
+  ],
+  "review_status": "Both acknowledged R35. Keep F78-F82 open until executed comparisons are verifiable.",
+  "resolved": [],
+  "checks": [
+    "GPU new synthetic tasks: fixed 64 improves 1.0339 to .9071, whole library plus direct answers 1.0038 to .9058. Edge +.0301 to +.0013, at 128 -.0007. Separate prefix evaluations, no common-state causal inference. At 32 known +.0210 vs new +.0013 [-.0068,.0094].",
+    "CPU 192 unique batch/place rows. On 96 new tasks, descent loss minus mean of two learned seeds +.00868 at 32. Excluding waves +.00071 across 70 tasks, from +.00318 at 8. Exploratory concentration, not grounds to discard any family. No efficiency or AR31-02 claim."
+  ]
+}
