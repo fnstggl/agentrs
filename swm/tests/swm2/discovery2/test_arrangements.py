@@ -97,3 +97,10 @@ def test_rules():
     assert not {n[k] for k in ("P1", "P2", "P3", "P5", "P8")} & {"SUPPORTED"}
     assert v(gain=1.5, growth=0.0)["P2"] != "SUPPORTED" and v(gain=1.5, whole=1.0)["P3"] != "SUPPORTED" and v(gain=1.5, more=1.0)["P4"] != "SUPPORTED"
     assert v(gain=1.5, alien=1.5)["P6"] != "SUPPORTED" and v(harm=0.3)["P7"] == "UNSUPPORTED"
+
+
+def test_every_kind_is_registered_in_a_fresh_process():
+    import subprocess
+    import sys
+    code = "from swm2.discovery2 import arrangements as A, labs as L; [L.REG[f] for a in A.alphabets() for q in A.kinds(a) for f in q]"
+    assert subprocess.run([sys.executable, "-c", code], capture_output=True).returncode == 0

@@ -40,6 +40,7 @@ RULES = {
 
 def alphabets():
     """{name: (split, split of the larger worlds)} of everything that exists; the new ones appear when ``alphabet.py`` has been written."""
+    from . import mixes                                                                      # noqa: F401  (registers the kinds)
     out = {"dev": ("mix", "big")}
     if os.path.exists(os.path.join(HERE, "alphabet.py")):
         from . import alphabet
