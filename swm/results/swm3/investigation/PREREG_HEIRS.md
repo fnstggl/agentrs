@@ -24,3 +24,7 @@ Decision: mean at least the margin and 95% interval above 0, **over youths (12) 
 **Knowledge given by a person (Claude):** the 256 rules, how outcomes are turned into a list, Thompson's rule, that knowledge is handed on. **Learned:** which rules are worth trying.
 
 **What a negative result would mean.** In a fixed set of update rules, better choices of experiments do not feed on themselves; how much was seen decides. It says nothing about research that creates new kinds of rules.
+
+## Freeze (2026-12-28 03:15 UTC, before the first confirmatory run)
+
+Code: export `0d7dddef5a71`, queue `queue_heirs.txt`, worker 17.
