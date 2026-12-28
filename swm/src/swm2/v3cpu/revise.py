@@ -1,0 +1,88 @@
+"""When should a discovery be revised? Donor with a law, four recipients that cannot be told apart from their first eight rows, paid lots of labels (results/swm3/v3cpu/DESIGN_REVISE.md, R000046/F93)"""
+import hashlib
+
+import numpy as np
+from scipy import stats
+
+from ..investigation import episodes as E
+
+KINDS, FIRST, LOT, LOTS, ASKED, DONOR, PRICE, REF = ("holds", "reversed", "other", "no value"), 8, 4, 6, 256, 1024, 0.01, 1024
+
+
+class Refused(ValueError):
+    pass
+
+
+def inputs(seed, d, n):
+    return np.random.default_rng(int(seed)).normal(0, 1, (n, int(d))).astype(np.float32)
+
+
+def _law(r, X, fams):
+    active = r.permutation(X.shape[1])[:int(r.integers(2, 5))]
+    s = E._score(str(fams[int(r.integers(len(fams)))]), r, X[:, active].astype(float))
+    s = (s - s[-REF:].mean()) / (s[-REF:].std() + 1e-9)
+    return s + r.choice([0, 0.1]) * r.normal(0, 1, len(s))
+
+
+def group(key, fams):
+    """-> what the learner may see, the lots (host), the rest (judge). All rows are numbers of rows of ``inputs(seed, d, ...)``"""
+    for t in range(400):
+        r = np.random.default_rng(int.from_bytes(hashlib.sha256(repr((key, t)).encode()).digest()[:8], "big"))
+        d, k, seed, n = int(r.integers(6, 11)), int(r.integers(2, 5)), int(r.integers(2 ** 62)), DONOR + 2048 + REF
+        X = inputs(seed, d, n)
+        c, side = int(r.integers(d)), int(r.choice([-1, 1]))
+        inside = side * X[:, c] < 0
+        bins = lambda s: np.searchsorted(np.quantile(s[-REF:], np.arange(1, k) / k), s)
+        f, h, names = bins(_law(r, X, fams)), bins(_law(r, X, fams)), r.permutation(k)
+        laws = {"holds": f, "reversed": np.where(inside, f, k - 1 - f), "other": np.where(inside, f, h)}
+        laws["no value"] = laws["reversed"]
+        pool, out = np.arange(DONOR, DONOR + 2048), {}
+        ins, outs = pool[inside[pool]], pool[~inside[pool]]
+        first = ins[:FIRST]
+        if len(np.unique(f[first])) < 2 or np.bincount(f[:DONOR], minlength=k).min() < DONOR / k / 3 or (f[outs] == h[outs]).mean() > (1 / k + 1) / 2:
+            continue
+        lots = {"inside": ins[FIRST:FIRST + LOT * LOTS], "outside": outs[:LOT * LOTS]}
+        swap = bool(r.integers(2))                                                           # which name the telling lot carries
+        both = [lots["inside"], lots["outside"]][::-1 if swap else 1]
+        qi, qo = ins[200:200 + ASKED], outs[200:200 + ASKED]
+        mixed = np.sort(np.concatenate([qi[:ASKED // 4], qo[:3 * ASKED // 4]]))
+        order = r.permutation(4)
+        pub = dict(seed=seed, d=d, k=k, donor_y=names[f[:DONOR]].astype(np.uint8), first=first, first_y=names[f[first]].astype(np.uint8), lots=np.stack(both), asked=np.stack([np.sort(qi) if KINDS[j] == "no value" else mixed for j in order]))
+        host = np.stack([names[laws[KINDS[j]][np.stack(both)]] for j in order]).astype(np.uint8)      # [4, 2, LOT * LOTS]
+        prv = dict(kind=order, telling=np.array(0 if swap else 1), yq=np.stack([names[laws[KINDS[j]][q]] for j, q in zip(order, pub["asked"])]).astype(np.uint8), column=np.array(c), side=np.array(side))
+        return pub, host, prv
+    raise RuntimeError("no group found")
+
+
+class Host:
+    """Sells lots. A learner gets no other access to labels after the first eight rows"""
+
+    def __init__(self, host, crossed=False):
+        """``crossed``: every recipient hears the answers of its neighbour in the group"""
+        self.y, self.bought, self.crossed = host, np.zeros((4, 2), int), crossed
+
+    def buy(self, recipient, lot):
+        n = self.bought[recipient, lot]
+        if n >= LOTS:
+            raise Refused("no more lots of this kind")
+        self.bought[recipient, lot] += 1
+        return self.y[(recipient + 1) % 4 if self.crossed else recipient, lot, n * LOT:(n + 1) * LOT].copy()
+
+
+def loss(p, y):
+    """Probabilities [ASKED, k] -> mean log loss, probabilities below 1e-4 raised"""
+    p = np.clip(np.asarray(p, float), 1e-4, None)
+    return float(-np.log((p / p.sum(1, keepdims=True))[np.arange(len(y)), y]).mean())
+
+
+def interval(x):
+    x = np.asarray(x, float)
+    h = stats.t.ppf(.975, len(x) - 1) * x.std(ddof=1) / len(x) ** .5
+    return [round(float(x.mean()), 4), round(float(x.mean() - h), 4), round(float(x.mean() + h), 4)]
+
+
+def compare(L, lots, a, b):
+    """``L[arm]`` [groups, kinds] losses, ``lots[arm]`` lots bought: a over b with the price, groups as units -> all kinds together, every kind, and the relative gain"""
+    n = {q: L[q] + PRICE * lots[q] for q in (a, b)}
+    d = n[b] - n[a]
+    return {"all": interval(d.mean(1)), "relative": round(float(d.mean() / n[b].mean()), 4), **{k: interval(d[:, i]) for i, k in enumerate(KINDS)}}
