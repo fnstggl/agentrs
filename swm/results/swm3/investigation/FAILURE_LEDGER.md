@@ -825,3 +825,17 @@ One origin, at equal seconds (6.1 against 6.4 s): log posterior **+12.5 [8.3, 17
 | mean | 1.160 | 1.077 | .988 | 1.061 | .923 |
 
 The found operation (space.0, four origins) is what costs most: with the pairs given, the true one would save another .137; with the true operation, knowing the pairs would save another .065. For nearer and angle the found operation is of no use even on the right pairs. **The learned proposer (V55) finds more probable operations but did not lower the loss in the screen of the stream** (.977 against .970 with random starts in the old space; four streams, too few to tell, decided by the rule), so nats of the rough score are not yet a guide to loss.
+
+## V59. A memory that expects its origin to end (development, 3 trainings x 16 lives of three kinds, fresh keys; 20:59 UTC 2026-12-28)
+
+**Harm.** V57: at the first problem of a new origin the memory costs .035. **Cause.** Its share comes from a running record of how well it forecast. After five good problems the record outvotes 32 contrary rows; nothing in it says that origins end. **Replacement.** A share h of the first expectation is kept for the fresh learner whatever the record says (fixed share; classical, not mine).
+
+| memory over none, loss saved | h = 0 | .1 | **.2** | .4 |
+|---|---|---|---|---|
+| first problem of the new origin, 8 / 32 rows | -.032 / -.025 | -.025 / -.016 | **-.019 / -.012** | -.011 / -.007 |
+| rest of the new origin, 32 rows | .000 | +.008 | **+.011** | +.015 |
+| back in the old origin, first problem, 8 / 32 rows | +.053 / +.059 | +.050 / +.061 | +.047 / +.062 | +.039 / +.062 |
+| origin never changes, straight, 8 / 32 rows | +.064 / +.082 | +.062 / +.083 | +.060 / +.082 | +.055 / +.081 |
+| origin never changes, turned, 32 rows | +.054 | +.052 | +.051 | +.048 |
+
+h = .2 halves the harm in every training (+.012 to +.015 at 32 rows) and costs .003 to .006 at 8 rows where nothing changes. It does not remove it: what is retrieved is still the wrong origin's memory, and what is written mixes both origins. **Taken into the confirmation as an arm of its own (h = .2), chosen on these lives.** A memory that keeps several origins apart exists for operations (V58, `stream.Memory`), not yet for records of inputs.
