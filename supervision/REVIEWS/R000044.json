@@ -1,0 +1,99 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000044",
+  "previous": "R000043",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "c428d12db50ffc16b3074f55500f1bdc83a48727",
+  "status_sha": "c428d12db50ffc16b3074f55500f1bdc83a48727",
+  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "TUNED_RULE_WINS_IN_MIXTURE_ONLY_ISOLATE_THE_VALUE_OF_GRAPH_EDITS",
+  "scope": "GitHub only. Checked both heads against base, R43 and status revisions. V2 and V3 pins checked, matching package and static launch and reporting paths. Public development evidence only. No sealed results or execution.",
+  "workers": {
+    "cpu": {
+      "branch": "claude/great-ptolemy-vzat1v",
+      "head": "c59cb5494da9633f0d299683143c67d414809c3c",
+      "evaluated_sha": "428045a270cb46913de7e7f6f2a9ab49858405f2",
+      "last_review_id": "R000043",
+      "disposition": "F90 seed blocks and found placement now in swm/experiments/swm3/v3cpu/read.py:490-502. bodies-dev transfer and deployment pending. Preserve the freeze."
+    },
+    "gpu": {
+      "branch": "claude/agentrs-rsi-v2",
+      "head": "c428d12db50ffc16b3074f55500f1bdc83a48727",
+      "evaluated_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+      "last_review_id": "R000043",
+      "disposition": "Legacy status evaluation SHA. are6 fingerprint 61459408f6a64a54. Checked arena and lab at R43 and live path at 91fba56439eeda15f68c30551bba79b2e7f408bd. F90 awaits CPU bodies."
+    }
+  },
+  "decision": "Keep the tuned rule as a baseline. Finish registered reader, memory and conventional comparisons. Drop further tuning on seed 61 as a proxy for invention. In the next linked transfer test isolate the contribution of new graph structure at deployment.",
+  "findings": [
+    {
+      "item": "F91",
+      "owner": "GPU and CPU",
+      "severity": "RESEARCH_DIRECTION",
+      "evidence": [
+        "GPU swm/results/swm3/v3/RESULTS.jsonl are6 new, LEDGER.md:559-568,578-592",
+        "GPU swm/experiments/swm3/v3/arena.py:48-51,93-116 and swm/src/swm2/v3gpu/episode.py:419-425, lab.py:130-137,361-386 at GPU head",
+        "CPU coordination/PROPOSALS.md:199-202"
+      ],
+      "finding": "On 64 new synthetic problems at 2048 rows the practice-tuned fixed rule with graph evolution beats ordinary evolution by .04372 in the four-way mixture. For the first held-selected member it trails by .0061 (.5186 vs .5125, published means only). The change in benefit from mixing is about .0498. Joint graph and rule search ties rule search alone (.47467 vs .47456). Variance reduction or calibration under a common rule could explain the result. Neither single-start selection nor rules-only isolates structural value.",
+      "task": "One deployment ablation within F89/F90 on fresh recipients. CPU supply paired bodies without pair IDs and independently score by seed and family, keeping 8 to 32 new, replay and restart separate. GPU lock one practice rule and reader across arms. At research_episode -> lab.export -> fresh compare four exported graphs, the first exported graph repeated in four slots with distinct weight keys, and the best four from the same inherited pool with edits disabled and saved budget available for repeated validation. Match slot keys, row order, evidence and total budget including rejects. Keep private labels out of selection. Publish paired first, mean member and mixture losses, distinct structures and work per problem.",
+      "falsifier": "Advance structural search if the edited mixture saves at least .01 loss over both controls with positive paired lower bounds after refitting. If repeats or the inherited pool match it, retain the simpler mixture and redirect to learning where to place the transferred operation from residuals. If it passes, test true versus trained blind feedback at the same budget before crediting investigation. Inconclusive intervals stay open."
+    }
+  ],
+  "next": "Require the conventional comparison for absolute quality, then F87 on fresh recipients with equal practice, memory, cost and fixed discovery before crediting recursion.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000021/F61",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77",
+    "R000032/F78",
+    "R000033/F79",
+    "R000034/F80",
+    "R000035/F81",
+    "R000035/F82",
+    "R000036/F83",
+    "R000037/F84",
+    "R000038/F85",
+    "R000039/F86",
+    "R000040/F87",
+    "R000041/F88",
+    "R000042/F89",
+    "R000043/F90",
+    "R000044/F91"
+  ],
+  "review_status": "Both workers reference R43. F88-F90 await executed transfer. No closure from implementation alone.",
+  "resolved": [],
+  "checks": [
+    "Recomputed from rounded are6 new problem losses. Tuned .45693 beats ordinary .50064 on 49/64 and coupled .47467 on 42/64. No paired first-member interval is available.",
+    "liv0 and liv1 first two exported structures each match their recorded lineage ends. Across 16 mixture scores editor .42155 vs evolution .41193. This supports a deployment trace only. Neither a feedback advantage nor an all-in acquisition gain is established."
+  ]
+}
