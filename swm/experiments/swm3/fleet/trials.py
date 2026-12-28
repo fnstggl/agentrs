@@ -9,13 +9,16 @@ Arms, judged under three conditions on ``develop`` (nobody practised ``changed``
  wrong response      as ``trials``, replayed: everything before a trial's updates is true, also how hard the problem is at the start; only what the updates did (all readings after them, the loss as a
                      change from the own starting loss) is that of another network of the same researcher
  same response       the same replay with the own readings: must give the same losses exactly, otherwise nothing is read
- fixed probe         in the trials all networks of a researcher get the same rule, the mean of what it would write for each: the outcome is true, the experiment is not chosen for the problem
+ batch mean          in the trials all networks of a researcher get the same rule, the mean of what it would write for each just then: still moves with the other problems of the batch and what came
+                     out for them, so it is no fixed probe (R000030/F77); a number for information
+ frozen probes       two rules per researcher, setting and tensor, the mean of what it writes for its first and second trial on ``near``, computed before ``develop`` is opened; the outcome is true, the
+                     experiment depends on nothing that is judged
  one factor          best fixed rule (of three) with the one factor that is best on ``near`` over the three conditions together
  given protocol      what a person would write: the same rule tries two factors for 8 steps, goes on with the one whose kept-out loss is lower; rule and pair of factors picked on ``near`` over the
                      three conditions together; same number of updates
 RULES, fixed before the run (those marked * after review R000029/F77, also before the run); positive = ``trials`` is better; researchers and blocks of problems crossed; margin 0.005:
  trying pays              no trials minus trials                    uses the outcome        wrong outcome minus trials             better than the given protocol    given protocol minus trials
- trials help the same*    trials left out minus trials              uses the response*      wrong response minus trials            chooses its experiments*         fixed probe minus trials
+ trials help the same*    trials left out minus trials              uses the response*      wrong response minus trials            chooses its experiments*         frozen probes minus trials
  YES: mean at least 0.005 and interval above 0; NO: whole interval below 0.005; else OPEN.
  what follows changes*    with the wrong response the step sizes after it (second trial, first stretch of the training proper) differ by at least 5% (mean |log ratio|)
 ``learned to use trials`` in a condition needs trying pays, trials help the same, uses the response and what follows changes. That there are two trials is given and not chosen by anybody.
@@ -56,23 +59,41 @@ class Lab:
     """Stands in for engine.investigate: runs the trials in one of the ways above and writes down, for every network, step size and outcome of each trial and the step size with which the training
     proper begins."""
 
-    def __init__(self, F, b, way="own", kept=None):
+    def __init__(self, F, b, way="own", kept=None, probes=None):
         self.F, self.b, self.way, self.old, self.kept, self.trying, self.rates, self.answers = F, b, way, kept, [], False, [], []
+        self.probes, self.emitted, self.applied, self.moved, self.start, self.chosen = probes, [], [], [], [], []
 
     def __enter__(self):
         F = self.F
-        self.usual = F.investigate, F.advance
+        self.usual = F.investigate, F.advance, F.drive
 
         def advance(tr, c, P, *a, **k):
+            out = self.usual[1](tr, c, P, *a, **k)
             if self.trying or self.first:
                 self.rates[-1].append(c["lr"].mean(1).float().cpu())
+                self.moved[-1].append(((out[0] - P).norm(dim=1) / (P.norm(dim=1) + 1e-12)).float().cpu())
                 self.first = False
-            return self.usual[1](tr, c, P, *a, **k)
-        F.investigate, F.advance, self.first = self.investigate, advance, False
+            return out
+
+        def drive(who, *a, **k):
+            """The training proper: its first rule, and which of its states was kept in the end."""
+            if self.trying or not self.first:
+                return self.usual[2](who, *a, **k)
+
+            def f(x, h=None):
+                z, h = who(x, h)
+                if len(self.start) < len(self.rates):
+                    self.start.append(z)
+                return z, h
+            f.early = who.early
+            out = self.usual[2](f, *a, **k)
+            self.chosen.append(out[2]["chosen"].cpu() if "chosen" in out[2] else None)
+            return out
+        F.investigate, F.advance, F.drive, self.first = self.investigate, advance, drive, False
         return self
 
     def __exit__(self, *_):
-        self.F.investigate, self.F.advance = self.usual
+        self.F.investigate, self.F.advance, self.F.drive = self.usual
 
     def investigate(self, who, tr, J, graph=False, seen=None, h=None):
         F, n, now, old = self.F, [0], [], self.old[len(self.kept)] if self.old else None
@@ -86,20 +107,51 @@ class Lab:
                 return foreign(f, old[i], self.b, int(self.way == "response"), F.NF) if self.way == "same" else foreign(now[i - 1], old[i], self.b, 1, F.NF)
             return f
 
-        def probe(f, h=None):
-            z, h = who(f, h)
-            return z.reshape(-1, self.b, *z.shape[1:]).mean(1, keepdim=True).expand(-1, self.b, *z.shape[1:]).reshape(z.shape), h
-        probe.early = who.early
+        def act(f, h=None):
+            i, (z, h) = len(self.emitted[-1]), who(f, h)                                     # calls 0 and 2 act, 1 and 3 only take in what came out
+            self.emitted[-1].append(z)
+            if self.way == "mean":
+                z = z.reshape(-1, self.b, *z.shape[1:]).mean(1, keepdim=True).expand(-1, self.b, *z.shape[1:]).reshape(z.shape)
+            if self.way == "frozen" and not i % 2:
+                p = self.probes[len(self.kept) - 1][i // 2]
+                if p.shape[1:] != z.shape[1:] or len(p) * self.b != len(z):
+                    raise SystemExit("the frozen probes belong to other networks")
+                z = p.repeat_interleave(self.b, 0)
+            self.applied[-1].append(z)
+            return z, h
+        act.early = who.early
+        for x in (self.rates, self.moved, self.emitted, self.applied):
+            x.append([])
         self.kept.append(now)
-        self.rates.append([])
         self.trying = True
         try:
-            h = self.usual[0](probe if self.way == "probe" else who, tr, J, graph, see, h)
+            h = self.usual[0](act, tr, J, graph, see, h)
         finally:
             self.trying = False
         self.first = True
         self.answers.append([f[:, 0, F.NF].float().cpu() for f in now[1::2]])                # change of the kept-out loss in each trial
         return h
+
+
+def freeze(lab, b):
+    """The probes of ``frozen probes`` from trials on other problems: per setting, for each trial, the mean over the problems of what each researcher wrote [researchers, tensors, numbers]."""
+    return [[x[2 * t].reshape(-1, b, *x[2 * t].shape[1:]).mean(1) for t in range(len(x) // 2)] for x in lab.emitted]
+
+
+def exact(a, b, la, lb):
+    """Whole action trace of two runs, bit by bit."""
+    import torch
+    same = lambda x, y: len(x) == len(y) > 0 and all(torch.equal(p, q) for u, v in zip(x, y) for p, q in zip(u, v))
+    return {"rules": same(a.emitted, b.emitted) and same(a.applied, b.applied), "step sizes": same(a.rates, b.rates), "moves": same(a.moved, b.moved), "first rule of the training": same([a.start], [b.start]),
+            "state kept": same([a.chosen], [b.chosen]), "losses": bool(np.array_equal(la, lb))}
+
+
+def sample(lab, loss, k=4):
+    """The first networks of the first researcher in every setting: rules written and applied, answers, first update of the training, state kept, loss."""
+    r, n = lambda x: [round(float(v), 4) for v in x], len(lab.kept)
+    m = lambda z: [r(v) for v in z[:k].mean(1)]
+    return [{"written for the trials": [m(z) for z in lab.emitted[i][::2]], "applied": [m(z) for z in lab.applied[i][::2]], "change of the loss": [r(x[:k]) for x in lab.answers[i]], "first rule of the training": m(lab.start[i]),
+             "moves of the trials and of the first stretch": [r(x[:k]) for x in lab.moved[i]], "state kept": [int(x) for x in lab.chosen[i][:k]], "loss": r(loss[0].reshape(n, -1)[i][:k])} for i in range(n)]
 
 
 def follows(a, b):
@@ -164,7 +216,7 @@ def read(L, after=None):
     """``L`` {condition: {arm: [rows, blocks]}}, ``after`` {condition: [change of the step size of the second trial, of the training]} when the response was a foreign one"""
     out = {}
     names = {"trying pays": "no trials", "uses the outcome": "wrong outcome", "better than the given protocol": "given protocol", "better than one factor": "one factor", "trials help the same": "trials left out",
-             "uses the response": "wrong response", "chooses its experiments": "fixed probe"}
+             "uses the response": "wrong response", "chooses its experiments": "frozen probes", "against the batch mean, for information": "batch mean"}
     for c, x in L.items():
         o = {"loss": {k: round(float(np.mean(v)), 4) for k, v in x.items()}, **{n: says(np.broadcast_to(x[k], x["trials"].shape) - x["trials"]) for n, k in names.items()}}
         o["what follows changes"] = {"by": after[c], "reading": "YES" if max(after[c]) >= 0.05 else "NO"} if after else {"reading": "NO"}
@@ -228,35 +280,48 @@ def main():
         F.FAMILY["why"], grid = fam[cond]
         c = F.Controller(r["width"])
         for x in d["P"][[row[s] for s in range(32)]].cuda().split(AT_ONCE):
-            yield lambda j, x=x: RC.evaluate(c.bind(x), pools["develop"], ["common"] * len(x), "why", B=B, J=j, name="trials", raw=True, grid=grid)[0].flatten(1).cpu().numpy()
+            yield lambda j, pool="develop", b=B, name="trials", x=x: RC.evaluate(c.bind(x), pools[pool], ["common"] * len(x), "why", B=b, J=j, name=name, raw=True, grid=grid)[0].flatten(1).cpu().numpy()
+
+    frozen = {}
+    for c in CONDS:                                                                          # all probes before the first judged problem
+        frozen[c] = []
+        for go in researchers("48_vt2", c):
+            with Lab(F, TUNE) as lab:
+                go(J, "near", TUNE, "trials probes")
+            frozen[c].append(freeze(lab, TUNE))
 
     def ways(cond):
-        out, rates, answers = {k: [] for k in ("trials", "trials left out", "wrong outcome", "wrong response", "same response", "fixed probe")}, {}, {}
-        for go in researchers("48_vt2", cond):
+        out, rates, answers, trace, good = {k: [] for k in ("trials", "trials left out", "wrong outcome", "wrong response", "batch mean", "frozen probes")}, {}, {}, {}, []
+        for n, go in enumerate(researchers("48_vt2", cond)):
             out["trials left out"].append(go(0))
-            kept = None
-            for name, way in (("trials", "own"), ("same response", "same"), ("wrong response", "response"), ("wrong outcome", "outcome"), ("fixed probe", "probe")):
-                with Lab(F, B, way, kept) as lab:
-                    out[name].append(go(J))
-                kept = kept or lab.kept
+            own = None
+            for name, way in (("trials", "own"), ("same response", "same"), ("wrong response", "response"), ("wrong outcome", "outcome"), ("batch mean", "mean"), ("frozen probes", "frozen")):
+                with Lab(F, B, way, own and own.kept, frozen[cond][n]) as lab:
+                    l = go(J)
+                if own is None:
+                    own, base = lab, l
+                if way == "same":
+                    good.append(exact(own, lab, base, l))
+                    if not all(good[-1].values()):
+                        raise SystemExit(f"{cond}: the replay is not faithful, nothing is read: {good[-1]}")
+                    continue
+                out[name].append(l)
                 rates.setdefault(name, []).extend(lab.rates)
                 answers.setdefault(name, []).extend(lab.answers)
-        out = {k: np.concatenate(v) for k, v in out.items()}
-        if not np.array_equal(out["same response"], out["trials"]) or max(follows(rates["trials"], rates["same response"])) > 0:
-            raise SystemExit(f"{cond}: the replay is not faithful, nothing is read")
-        del out["same response"]
-        return out, follows(rates["trials"], rates["wrong response"]), {k: habits(rates[k], answers[k], B) for k in rates}
-    after, how = {}, {}
+                if not n:
+                    trace[name] = sample(lab, l)
+        return {k: np.concatenate(v) for k, v in out.items()}, follows(rates["trials"], rates["wrong response"]), {k: habits(rates[k], answers[k], B) for k in rates}, trace, good
+    after, how, traces, checks = {}, {}, {}, {}
     for c in CONDS:
         i, p = one[2], two[2]
         full = table(rules[one[1]], c, "develop", B, "trials")[2][i]
         t = table(rules[two[1]], c, "develop", B, "trials")
-        x, after[c], how[c] = ways(c)
+        x, after[c], how[c], traces[c], checks[c] = ways(c)
         loss[c] = {"no trials": np.concatenate([go(0) for go in researchers("48_v", c)]), **x, "one factor": full[None], "given protocol": paired(t[0], t[1], p)[None]}
         now = read({k: {a: blocks(v) for a, v in x.items()} for k, x in loss.items()}, after)
         print(c, json.dumps(now[c]), json.dumps(how[c]["trials"]), round(time.time() - t0), "s", flush=True)
         RD.save("trials", dict(cells=about, seeds=list(range(32)), picked={"one factor": [one[1], FACTORS[one[2]], one[0]], "two to try": [two[1], [FACTORS[x] for x in two[2]], two[0]], "all": {k: [v[0][0], FACTORS[v[0][1]], v[1][0], [FACTORS[x] for x in v[1][1]]] for k, v in picks.items()}},
-                               loss={k: {a: v.round(5).tolist() for a, v in x.items()} for k, x in loss.items()}, behaviour=how, reading=now, updates=F.MADE[0], complete=c == CONDS[-1]))
+                               loss={k: {a: v.round(5).tolist() for a, v in x.items()} for k, x in loss.items()}, behaviour=how, trace=traces, checks=checks, probes={k: [[[p.mean(1).cpu().numpy().round(4).tolist() for p in x] for x in y] for y in v] for k, v in frozen.items()}, reading=now, updates=F.MADE[0], complete=c == CONDS[-1]))
 
 
 if __name__ == "__main__":

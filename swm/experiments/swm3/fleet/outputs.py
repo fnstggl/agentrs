@@ -67,7 +67,7 @@ def expected(cmd):
         t = expected(a[1:])
         return t + [(t[0][0] + "_order", lambda d: d["order"] == int(a[0]) and d["arguments"] == a[1:] and len(d["trace"]) == int(a[4]), False)]
     if p == "donor.py":
-        return [("donor_typical" if "typical" in a else "donor", whole, False)]
+        return [("donor_joint", whole, False)]
     if p == "trials.py":
         if a[0] == "read":
             return [("trials", whole, False)]

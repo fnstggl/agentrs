@@ -31,11 +31,11 @@ def test_the_unit_is_the_order():
         L[f"written {o}"], L[f"12 numbers {o}"] = make(0), make(.017 if o < 4 else -.03)      # reversed in half of the new orders, very sure within each
     L["rule"] = make(.02, 1)
     x = O.read(L)
-    assert x["orders"]["12 numbers"]["holds"] != "YES" and x["orders"]["rule"]["holds"] == "YES" and "equal machine time" not in x
+    assert x["orders"]["12 numbers"]["holds"] != "YES" and x["orders"]["rule"]["holds"] == "YES" and "matched training time" not in x
     L |= {"written, 32 seeds": make(0, 32), "12 numbers, 32 seeds": make(.017, 32), "12 numbers, 1024 steps": make(.001, 32)}
     y = O.read(L)
     assert y["four times the updates"]["holds"] == "NO" and y["four times the updates"]["what longer practice adds to the 12 numbers"][0] > .01
-    assert y["equal machine time"].startswith("not said") and O.read(L, ratio=[1.0, 1.05])["equal machine time"] == "NO" and O.read(L, ratio=[1.5, 1.6])["equal machine time"].startswith("not said")
+    assert y["matched training time"].startswith("not said") and O.read(L, ratio=[1.0, 1.05])["matched training time"] == "NO" and O.read(L, ratio=[1.5, 1.6])["matched training time"].startswith("not said")
     assert O.dear([.45, .5], "YES").startswith("not said") and O.dear([1.0, 1.5], "YES").startswith("one-sided: YES") and O.dear([.45, .9], "NO").startswith("one-sided: NO")
     assert O.dear(None, "YES").startswith("not said") and O.dear([.95, 1.05], "YES") == "YES" and O.dear([.6, 1.5], "YES").startswith("not said") and O.dear([.6, 1.5], "NO").startswith("not said")
     assert "withheld" in O.read(L, bad=["x"])["orders"]
@@ -82,3 +82,32 @@ def test_the_trace_is_what_the_engine_drew(monkeypatch):
         F.Targets(None, [], ("orders", 4))
         F.Targets(None, [], ("shape", "practice", 1, 8))
     assert F.Targets.__init__ is init and [x[:4] for x in t] == [[1, 0, 2, 32], [1, 8, 2, 40]] and t[0][4] == t[1][4]
+
+
+def turns(warm=(4., 1.), first=(9., 3.), **spoil):
+    """Eight turns of both courses; seconds per turn of the writer and of the older form."""
+    out = {}
+    for n, (k, T) in enumerate(O.FORMS.items()):
+        s, part = O.sequence(0, T), T // O.TURNS
+        out[k] = [dict(seconds=(first if i == 0 else warm)[n], steps=part, researchers=32, neighbours=[1, 1], switches={"on": True, "again": k == "written"},
+                       updates=sum(h + 16 for _, h in s[i * part:(i + 1) * part]) * 16 * 32, trace=[[1, a, *s[a], f"d{a}"] for a in range(i * part, (i + 1) * part)]) for i in range(O.TURNS)]
+    return out
+
+
+def test_the_ratio_is_built_from_whole_checked_courses():
+    """R000030/F75: a stated ratio counts for nothing; missing turns, a pilot with few researchers, other switches, other lessons give none."""
+    assert O.priced(turns()) == ([round(10 / 37, 4), .25], []) and O.priced({}) == (None, ["not both forms"])
+    late = turns(warm=(1., 1.), first=(1., 1.))
+    for x in late["12 numbers"][4:]:
+        x["seconds"] = 1.5                                                                   # equal first halves, the second half dearer: 1.25 and not 1
+    assert O.priced(late)[0][0] == 1.25
+
+    def spoiled(change):
+        t = turns()
+        change(t)
+        return O.priced(t)
+    for change in (lambda t: t["written"].pop(), lambda t: t["written"][2].update(researchers=4), lambda t: t["12 numbers"][1]["switches"].update(on=False), lambda t: t["written"][0]["trace"].reverse(),
+                   lambda t: t["12 numbers"][0]["trace"][3].__setitem__(4, "others"), lambda t: t["written"][5].update(updates=1), lambda t: t["written"][0].update(seconds=0)):
+        assert spoiled(change)[0] is None and spoiled(change)[1]
+    q = O.quality(turns(), {"written": {32: [.9, 1.2], 256: [.8, .8]}, "12 numbers": {0: [1, 1], 64: [.9, .9], 1024: [.82, .82]}})
+    assert q["written"] == [[32, 9.0, 1.05, 1], [256, 37.0, .8, 0]] and q["12 numbers"][0][:2] == [64, 1.5] and q["12 numbers"][-1][:2] == [1024, 10.0]

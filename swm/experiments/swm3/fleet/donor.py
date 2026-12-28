@@ -10,10 +10,15 @@ RULES, fixed before the run; positive = own readings are better; researchers and
  useful         donor minus own: YES if at least 0.005 with an interval above 0; NO if the whole interval is below 0.005; else OPEN
  other steps    sightless minus donor: what remains of the lead over the sightless ones when the readings belong to somebody else (caution, or whatever else practice with readings left behind)
 A gain is credited to seeing only where both ``reacts`` and ``useful`` say YES.
-python donor.py                 the comparison above
-python donor.py typical         the same with a milder replacement, written after the first reading of the one above (ledger G36, amendment): in place of a donor's readings everybody is shown the
-                                mean of the readings of all networks of the same researcher, depth, length and step. They fit nobody exactly but are extreme for nobody. ``donor`` in the record is
-                                then this arm. Same checks, same rules."""
+The first run (``donor.json``) was made by this file as of commit 2ba40aeb3.
+
+python donor.py joint     after R000030/F76, written before the run (ledger G36, second amendment): donors and a milder replacement for the same checkpoints and draws, in one run (``donor_joint.json``)
+ typical        everybody is shown the mean of the readings of all networks of the same researcher, depth, length and step. That is an average, not a neutral reading: nothing says what a researcher
+                would do with it
+ own readings help     donor minus own AND typical minus own at least 0.005 with intervals above 0, and step sizes and moves change by at least 5% with both (mean over researchers, each counted once)
+ what remains          sightless minus donor and sightless minus typical are printed as numbers only. They do not tell caution from harm by wrong readings
+Exact, or nothing is read: own readings again give the same rules, step sizes, moves and losses; donors change none of these four for sightless twins; own, donor and sightless losses are those of the
+first run."""
 import contextlib
 import functools
 import json
@@ -74,12 +79,12 @@ def moves(F, tape):
         F.advance = usual
 
 
-def change(a, b):
-    """Mean |log ratio| of the step sizes and of the moves of two tapes."""
+def change(a, b, n):
+    """Mean |log ratio| of the step sizes and of the moves of two tapes for each of the ``n`` researchers."""
     import torch
-    z = torch.stack([(x - y).abs().mean() for x, y in zip(a.rates, b.rates)]).mean()         # logarithms already
-    m = torch.stack([torch.nan_to_num((torch.log(x + 1e-12) - torch.log(y + 1e-12)).abs(), nan=0.0).mean() for x, y in zip(a.moved, b.moved)]).mean()
-    return float(z), float(m)
+    z = torch.stack([(x - y).abs().reshape(n, -1).mean(1) for x, y in zip(a.rates, b.rates)]).mean(0)      # logarithms already
+    m = torch.stack([torch.nan_to_num((torch.log(x + 1e-12) - torch.log(y + 1e-12)).abs(), nan=0.0).reshape(n, -1).mean(1) for x, y in zip(a.moved, b.moved)]).mean(0)
+    return z.cpu().numpy(), m.cpu().numpy()
 
 
 def says(d):
@@ -89,28 +94,39 @@ def says(d):
 
 
 def read(L, moved):
-    """``L`` {arm: [rows, blocks]}, ``moved`` (steps, moves) with donors"""
-    out = {"loss": {k: round(float(np.mean(v)), 4) for k, v in L.items()}, "step sizes and moves change by": [round(x, 4) for x in moved], "reacts": "YES" if min(moved) >= LEAST else "NO",
-           "useful": says(L["donor"] - L["own"]), "other steps": says(L["sightless"] - L["donor"]), "lead over the sightless": says(L["sightless"] - L["own"])}
-    out["credited to seeing"] = "YES" if out["reacts"] == out["useful"]["reading"] == "YES" else "NOT SHOWN"
+    """``L`` {arm: [rows, blocks]}, ``moved`` {arm: (change of the step sizes [rows], of the moves [rows])}"""
+    out = {"loss": {k: round(float(np.mean(v)), 4) for k, v in L.items()}, "lead over the sightless": says(L["sightless"] - L["own"])}
+    for k in ("donor", "typical"):
+        m = [float(np.mean(x)) for x in moved[k]]
+        out[k] = {**says(L[k] - L["own"]), "step sizes and moves change by": [round(x, 4) for x in m], "reacts": "YES" if min(m) >= LEAST else "NO", "remains (a number, no reason)": says(L["sightless"] - L[k])["gain"]}
+    out["own readings help"] = "YES" if all(out[k][w] == "YES" for k in ("donor", "typical") for w in ("reading", "reacts")) else "NOT SHOWN"
     return out
 
 
-def faithful(own, again, lo, la, sightless, donated):
-    """The tool is trusted only if replaying the own readings changes nothing and donors change nothing for researchers that do not look."""
+def identical(a, b, la, lb):
+    """Rules, step sizes, moves and losses of two runs, bit by bit."""
     import torch
-    same = all(torch.equal(a, b) for a, b in zip(own.wrote, again.wrote)) and len(own.wrote) == len(again.wrote) and np.array_equal(lo, la)
-    return {"own readings again": bool(same), "donors for the sightless": bool(np.array_equal(sightless, donated))}
+    same = lambda x, y: len(x) == len(y) > 0 and all(torch.equal(p, q) for p, q in zip(x, y))
+    return {"rules": same(a.wrote, b.wrote), "step sizes": same(a.rates, b.rates), "moves": same(a.moved, b.moved), "losses": bool(np.array_equal(la, lb))}
 
 
-def main(shift=1, record=NAME):
+def sample(tapes, losses, k=4):
+    """What the first networks of the first researcher were shown and did, stretch by stretch, small enough to publish."""
+    r = lambda x: [round(float(v), 5) for v in x]
+    return {a: {"log step size, mean of the tensors": [r(x[:k].mean(1)) for x in t.rates[:24]], "relative move": [r(x[:k]) for x in t.moved[:24]], "change of the kept-out loss shown": [r(x[:k, 0, 13]) for x in t.shown[:24]],
+                "loss": r(losses[a][0, :k])} for a, t in tapes.items()}
+
+
+def main():
     import torch
     from learn import mark
     from why import AT_ONCE, B, blocks, conditions
 
     from swm2.fleet import engine as F, pool as PO, records as RD, recurse as RC
     fam, dev, t0, F.FAST["on"] = conditions()[0], PO.Pool("develop"), time.time(), False
-    out, loss = {}, {}
+    p = f"{RD.RUNS}/{NAME}.json"
+    first = json.load(open(p))["loss"] if os.path.exists(p) else None
+    out, loss, checks, moved, trace, marks = {}, {}, {}, {}, {}, {}
 
     def researchers(family, tag, sees, write):
         j, d = json.load(open(f"{RD.RUNS}/learn_{family}_{tag}.json")), RD.load(f"learn_{family}_{tag}")
@@ -119,8 +135,9 @@ def main(shift=1, record=NAME):
             raise SystemExit(f"{tag}: not the researchers of this comparison")
         if "weights" in j and [mark(x) for x in d["P"]] != j["weights"]["rows"]:
             raise SystemExit(f"{tag}: other weights than its record says")
-        c = F.Controller(48, write=write)
-        return c, d["P"][[row[s] for s in range(32)]].cuda(), F.sight([sees] * 32, c.nf, "cuda")
+        c, P = F.Controller(48, write=write), d["P"][[row[s] for s in range(32)]]
+        marks[tag] = {"weights": [mark(x) for x in P], "named by the record": "weights" in j}
+        return c, P.cuda(), F.sight([sees] * 32, c.nf, "cuda")
 
     def run(who, n, cond, tape):
         F.FAMILY["why"], grid = fam[cond]
@@ -129,25 +146,34 @@ def main(shift=1, record=NAME):
     for case, (family, sees, blind, write) in CASES.items():
         (c, P, s), (_, Q, z) = researchers(family, sees, True, write), researchers(family, blind, False, write)
         for cond in ("home", "changed", "other"):
-            L, moved, good = {k: [] for k in ("own", "donor", "sightless")}, [], []
+            key, L, ch, good = f"{case}: {cond}", {k: [] for k in ("own", "donor", "typical", "sightless")}, {k: [] for k in ("donor", "typical")}, []
             for i in range(0, 32, AT_ONCE // 2):
                 w, v, n = c.bind(P[i:i + AT_ONCE // 2], s[i:i + AT_ONCE // 2]), c.bind(Q[i:i + AT_ONCE // 2], z[i:i + AT_ONCE // 2]), len(P[i:i + AT_ONCE // 2])
-                T = functools.partial(Tape, F.SCHEDULE, B)
-                own = T()
-                lo = run(w, n, cond, own)
-                again, donor, dark = T(own.shown, 0), T(own.shown, shift), T()
-                la, ld, ls = run(w, n, cond, again), run(w, n, cond, donor), run(v, n, cond, dark)
-                good.append(faithful(own, again, lo, la, ls, run(v, n, cond, T(own.shown, shift))))
-                moved.append(change(own, donor))
-                for k, x in (("own", lo), ("donor", ld), ("sightless", ls)):
-                    L[k].append(x)
-            if not all(all(g.values()) for g in good):
-                raise SystemExit(f"{case}, {cond}: the replay is not faithful, nothing is read: {good}")
+                T, l = functools.partial(Tape, F.SCHEDULE, B), {}
+                t = {"own": T()}
+                l["own"] = run(w, n, cond, t["own"])
+                t |= {"again": T(t["own"].shown, 0), "donor": T(t["own"].shown, 1), "typical": T(t["own"].shown, "mean"), "sightless": T(), "sightless, donors": T(t["own"].shown, 1)}
+                for k in ("again", "donor", "typical", "sightless", "sightless, donors"):
+                    l[k] = run(v if k.startswith("sightless") else w, n, cond, t[k])
+                good.append({"own readings again": identical(t["own"], t["again"], l["own"], l["again"]), "donors for the sightless": identical(t["sightless"], t["sightless, donors"], l["sightless"], l["sightless, donors"])})
+                for k in ch:
+                    ch[k].append(change(t["own"], t[k], n))
+                for k in L:
+                    L[k].append(l[k])
+                if not i:
+                    trace[key] = sample(t, l)
             L = {k: np.concatenate(x) for k, x in L.items()}
-            loss[f"{case}: {cond}"], out[f"{case}: {cond}"] = {k: x.round(5).tolist() for k, x in L.items()}, read({k: blocks(x) for k, x in L.items()}, np.mean(moved, 0).tolist())
-            print(case, cond, json.dumps(out[f"{case}: {cond}"]), round(time.time() - t0), "s", flush=True)
-            RD.save(record, dict(cases=CASES, shown=shift, seeds=list(range(32)), loss=loss, reading=out, faithful=good, updates=F.MADE[0], complete=len(out) == 3 * len(CASES)))
+            far = None if first is None else {k: float(np.abs(L[k] - np.array(first[key][k])).max()) for k in ("own", "donor", "sightless")}
+            checks[key] = {"exact": good, "largest difference from the first run": far}
+            if not all(x for g in good for y in g.values() for x in y.values()) or far and max(far.values()) > 1e-4:
+                raise SystemExit(f"{key}: the replay is not faithful, nothing is read: {checks[key]}")
+            moved[key] = {k: [np.concatenate([x[m] for x in v]).round(5).tolist() for m in (0, 1)] for k, v in ch.items()}
+            loss[key], out[key] = {k: x.round(5).tolist() for k, x in L.items()}, read({k: blocks(x) for k, x in L.items()}, moved[key])
+            print(key, json.dumps(out[key]), round(time.time() - t0), "s", flush=True)
+            RD.save("donor_joint", dict(cases=CASES, seeds=list(range(32)), loss=loss, reading=out, checks=checks, changes=moved, trace=trace, checkpoints=marks, updates=F.MADE[0], complete=len(out) == 3 * len(CASES)))
 
 
 if __name__ == "__main__":
-    main(*(("mean", "donor_typical") if "typical" in sys.argv else ()))
+    if sys.argv[1:] != ["joint"]:
+        raise SystemExit("the first run was made by commit 2ba40aeb3; here only: donor.py joint")
+    main()

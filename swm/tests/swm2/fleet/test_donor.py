@@ -28,22 +28,35 @@ def test_readings_come_from_the_donor_and_the_schedule_stays_true():
     assert torch.equal(donor.shown[1][..., :2], r[1][..., :2]) and torch.equal(donor.shown[1][1, :, 2:], r[1][0, :, 2:]) and torch.equal(donor.shown[1][3, :, 2:], r[1][5, :, 2:])
     dark, donated = follow(D.Tape((0, 1), 3), r, 0.0), follow(D.Tape((0, 1), 3, own.shown, 1), r, 0.0)
     l = np.ones(3)
-    assert D.faithful(own, again, l, l, l, l) == {"own readings again": True, "donors for the sightless": True}
-    assert D.change(own, donor)[0] > .1 and D.change(dark, donated)[0] == 0
-    assert not D.faithful(own, donor, l, l, l, l)["own readings again"] and not D.faithful(own, again, l, l, l, l + .1)["donors for the sightless"]
+    assert all(D.identical(own, again, l, l).values()) and all(D.identical(dark, donated, l, l).values())
+    assert min(D.change(own, donor, 2)[0]) > .1 and max(D.change(dark, donated, 2)[0]) == 0
+    assert not D.identical(own, donor, l, l)["rules"] and not D.identical(own, again, l, l + .1)["losses"]
+    donated.rates[1] = donated.rates[1] + 1e-6                                               # R000030/F76: another action with the same loss is a failure
+    assert D.identical(dark, donated, l, l) == {"rules": True, "step sizes": False, "moves": True, "losses": True}
 
 
-def test_caution_and_feedback_are_told_apart():
-    """The review's example: 0.030 of the lead are smaller steps, or 0.010 are and 0.020 are feedback."""
+def test_credit_needs_donor_and_typical():
     r = np.random.default_rng(0)
     block = r.normal(.85, .02, 16)
     x = lambda s: block + s + r.normal(0, .003, (32, 1)) + r.normal(0, .003, (32, 16))
-    a = D.read({"own": x(0), "donor": x(0), "sightless": x(.03)}, (.4, .4))
-    b = D.read({"own": x(0), "donor": x(.02), "sightless": x(.03)}, (.4, .4))
-    c = D.read({"own": x(0), "donor": x(.02), "sightless": x(.03)}, (.01, .4))
-    assert a["credited to seeing"] == "NOT SHOWN" and a["useful"]["reading"] == "NO" and a["other steps"]["reading"] == "YES"
-    assert b["credited to seeing"] == "YES" and abs(b["other steps"]["gain"][0] - .01) < .003
-    assert c["credited to seeing"] == "NOT SHOWN"
+    much, little = [np.full(32, .4)] * 2, [np.full(32, .01), np.full(32, .4)]
+    make = lambda donor, typical: {"own": x(0), "donor": x(donor), "typical": x(typical), "sightless": x(.026)}
+    a = D.read(make(.016, 0), {"donor": much, "typical": much})                              # R000030/F76: donors harm, own readings bring nothing over typical ones
+    assert a["own readings help"] == "NOT SHOWN" and a["donor"]["reading"] == "YES" and a["typical"]["reading"] == "NO" and abs(a["donor"]["remains (a number, no reason)"][0] - .01) < .003
+    assert D.read(make(.016, .012), {"donor": much, "typical": much})["own readings help"] == "YES"
+    assert D.read(make(.016, .012), {"donor": much, "typical": little})["own readings help"] == "NOT SHOWN"
+
+
+def test_every_researcher_counts_once_in_the_reaction():
+    """Batches of 6, 6, 6, 6, 6 and 2 researchers, only the last two react by 0.36: the mean over researchers is 0.0225 and not 0.06."""
+    out = []
+    for n, lr in ((6, 0.), (6, 0.), (6, 0.), (6, 0.), (6, 0.), (2, .36)):
+        a, b = D.Tape((0,), 4), D.Tape((0,), 4)
+        for t, v in ((a, 0.), (b, lr)):
+            t.rates, t.moved = [torch.full((n * 4, 3), v)] * 2, [torch.full((n * 4,), float(np.exp(v)))] * 2
+        out.append(D.change(a, b, n))
+    m = [np.concatenate([o[k] for o in out]) for k in (0, 1)]
+    assert [len(v) for v in m] == [32, 32] and all(abs(v.mean() - .0225) < 1e-5 for v in m)
 
 
 def test_the_engine_is_asked_for_step_sizes_and_moves(monkeypatch):
@@ -53,7 +66,7 @@ def test_the_engine_is_asked_for_step_sizes_and_moves(monkeypatch):
     for tape, lr in ((a, 0.0), (b, .3)):
         with D.moves(F, tape):
             F.advance(None, {"lr": torch.full((4, 3), lr)}, torch.ones(4, 5))
-    assert F.advance is usual and torch.allclose(a.moved[0], torch.full((4,), .5)) and abs(D.change(a, b)[0] - .3) < 1e-6 and D.change(a, b)[1] == 0
+    assert F.advance is usual and torch.allclose(a.moved[0], torch.full((4,), .5)) and np.allclose(D.change(a, b, 2)[0], .3) and not D.change(a, b, 2)[1].any()
 
 
 def test_typical_readings_are_the_mean_of_the_same_researchers_networks():

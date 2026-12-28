@@ -8,7 +8,7 @@ import numpy as np
 
 RUNS = os.environ.get("FLEET_RUNS", "runs")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "results", "swm3", "fleet", "public")
-NAMES = ("why", "why_varied", "why_written", "why_varied_written", "parts_48_write", "parts_48_writeblind", "inside_48_writeblind", "inside_48_writeblind_stateless", "inside_48_write", "decay", "factorial", "cells", "cells_terms", "prefixes_wide", "fixed15_search", "movement", "movement_last", "toggle", "size", "size_improver", "scaled", "orders", "trials", "donor", "donor_typical")
+NAMES = ("why", "why_varied", "why_written", "why_varied_written", "parts_48_write", "parts_48_writeblind", "inside_48_writeblind", "inside_48_writeblind_stateless", "inside_48_write", "decay", "factorial", "cells", "cells_terms", "prefixes_wide", "fixed15_search", "movement", "movement_last", "toggle", "size", "size_improver", "scaled", "orders", "trials", "donor", "donor_joint")
 ABOUT = ("tag", "tags", "practised", "seeds", "conditions", "picked", "curve", "strengths", "pick", "movement", "draws", "cells", "complete", "updates", "process", "process_updates", "replaced", "made_by", "device", "torch")
 
 
@@ -49,6 +49,12 @@ def small(name, d):
         return dict(out, near=d["near"], near_is=d["near_is"], growth=d["growth"], blocks={k: blocks(v) for k, v in d["loss"].items()}, blocks_running_means={k: blocks(v) for k, v in d["loss_mean"].items()})
     if name == "size_improver":
         return dict(out, unit="blocks[width][outcome][improver][set of recipients or block of problems]", rows=d["rows"], picks=d["picks"], marks=d["marks"], weights=d["weights"], benches=d["benches"], blocks=d["blocks"])
+    if name == "donor_joint":
+        out |= {k: d[k] for k in ("checks", "changes", "trace", "checkpoints")}
+    if name == "trials":
+        out |= {k: d[k] for k in ("behaviour", "trace", "checks", "probes")}
+    if name == "orders":
+        out |= {k: d[k] for k in ("cost", "sequences")}
     if name == "toggle":
         return dict(out, steps=d["steps"], pull=d["pull"], draws=d["draws"], way=d["way"], way_is=d["way_is"], blocks={t: {k: blocks([v])[0] for k, v in x.items()} for t, x in d["loss"].items()})
     if name.startswith("prefixes"):
