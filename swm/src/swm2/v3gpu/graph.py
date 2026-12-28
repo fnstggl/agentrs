@@ -9,6 +9,7 @@ example); nodes follow from register 3. The result is the last V node, read by o
 and tested against autograd, so nothing has to be kept but the values themselves."""
 from __future__ import annotations
 
+import functools
 import json
 
 import numpy as np
@@ -33,6 +34,15 @@ for _n, _s in SIG.items():
     for _i, _o in _s.items():
         _TAB[(OP[_n], *_i, *(3,) * (3 - len(_i)))] = _o
 _KINDS = torch.tensor([["W", "F", "P", "C"].index(KIND[n]) if n in KIND else -1 for n in NAMES])
+
+
+@functools.lru_cache(None)
+def fixed(what, device):
+    """Small constants that stay on the card: copying them again and again waits for everybody else's work there."""
+    if what == "carried":
+        return torch.tensor([False, True, True] + [False] * N, device=device)
+    return {"arity": ARITY, "kinds": _KINDS, "table": _TAB, "rounds": torch.tensor(ROUNDS), "limits": torch.tensor([SLOTS[k] for k in "WFPC"])}[what].to(device)
+
 
 
 class Graphs:
@@ -61,7 +71,7 @@ class Graphs:
         G, dev = len(self), self.op.device
         T = torch.full((G, REG + N + 1), 3, device=dev)
         T[:, 0], T[:, 1], T[:, 2] = S, V, S
-        tab, ar, none = _TAB.to(dev), ARITY.to(dev), REG + N
+        tab, ar, none = fixed("table", dev), fixed("arity", dev), REG + N
         for t in range(N):
             o = self.op[:, t]
             q = [torch.where((ar[o] > i) & (x[:, t] < REG + t), T.gather(1, x[:, t:t + 1].clamp(0, none))[:, 0], 3) for i, x in enumerate((self.a, self.b, self.c))]
@@ -74,13 +84,13 @@ class Graphs:
         T, dev = self.types(), self.op.device
         t = torch.arange(N, device=dev)[None]
         real, n = self.op > 0, (self.op > 0).sum(1)
-        lim = torch.tensor([SLOTS[k] for k in "WFPC"] + [1], device=dev)[_KINDS.to(dev)[self.op]]
+        lim = torch.tensor([SLOTS[k] for k in "WFPC"] + [1], device=dev)[fixed("kinds", dev)[self.op]]
         bad = (real != (t < n[:, None])).any(1) | (real & (T[:, REG:] < 0)).any(1) | (real & ((self.slot < 0) | (self.slot >= lim))).any(1) | ~(T[:, REG:] == V).any(1)
-        ar, reg = ARITY.to(dev)[self.op], REG + t
+        ar, reg = fixed("arity", dev)[self.op], REG + t
         for i, x in enumerate((self.a, self.b, self.c)):
             bad |= ((ar > i) & ((x < 0) | (x >= reg) | (((x == 1) | (x == 2)) & (self.rounds[:, None] == 1)))).any(1)
         ok = lambda p, k: (p >= REG) & (p < REG + n) & (T.gather(1, p.clamp(0, REG + N - 1)[:, None])[:, 0] == k) | (p == k + 1)
-        return bad | ~torch.isin(self.rounds, torch.tensor(ROUNDS, device=dev)) | ~ok(self.nv, V) | ~ok(self.ns, S)
+        return bad | ~torch.isin(self.rounds, fixed("rounds", dev)) | ~ok(self.nv, V) | ~ok(self.ns, S)
 
     def out(self):
         T = self.types()[:, REG:]
@@ -498,14 +508,14 @@ class Grammar:
         self.T = torch.full((G, REG + N + 1), 3, device=device)
         self.T[:, 0], self.T[:, 1], self.T[:, 2] = S, V, S
         self.used, self.done = z(4), torch.zeros(G, dtype=torch.bool, device=device)
-        self.tab, self.ar, self.kind = _TAB.to(device), ARITY.to(device), _KINDS.to(device)
-        self.lim = torch.tensor([SLOTS[k] for k in "WFPC"], device=device)
+        self.tab, self.ar, self.kind = fixed("table", device), fixed("arity", device), fixed("kinds", device)
+        self.lim = fixed("limits", device)
         self.fits = [(self.tab >= 0).flatten(2).any(2), (self.tab >= 0).any(3), self.tab >= 0]  # by op and the types so far
 
     def there(self):
         """[G, REG + N] registers that can be read now."""
         r = self.T[:, :REG + N] < 3
-        return r & (torch.arange(REG + N, device=self.dev)[None] < REG + self.t) & ~(((self.g.rounds == 1)[:, None]) & torch.tensor([False, True, True] + [False] * N, device=self.dev)[None])
+        return r & (torch.arange(REG + N, device=self.dev)[None] < REG + self.t) & ~(((self.g.rounds == 1)[:, None]) & fixed("carried", self.dev)[None])
 
     def ops(self):
         has = torch.stack([(self.there() & (self.T[:, :-1] == k)).any(1) for k in (V, S, R)], 1)
@@ -572,23 +582,27 @@ class Grammar:
         return ok
 
 
-def randomly(key, looped=0.4, stop=0.12, name="chance"):
-    """Graphs written by chance, one for every key: the control for every learned writer. All allowed choices alike, except that ending is made rarer so that sizes vary."""
+def randomly(key, looped=0.4, stop=0.12, name="chance", base=None, cut=None):
+    """Graphs written by chance, one for every key: the control for every learned writer. All allowed choices alike, except that ending is made rarer so that sizes vary. ``base``: graphs of
+    which the first ``cut`` [G] nodes stay (their rounds too) and only the rest is written by chance."""
     G, device = len(key), key.device
-    r = torch.where(KE.uniform(key, (name, "loop")) < looped, torch.tensor(ROUNDS, device=device)[1 + KE.integers(key, (name, "rounds"), 3)], 1)
+    r = torch.where(KE.uniform(key, (name, "loop")) < looped, fixed("rounds", device)[1 + KE.integers(key, (name, "rounds"), 3)], 1)
+    if base is not None:
+        r = torch.where(cut > 0, base.rounds, r)
     w = Grammar(G, device, r)
+    old = lambda f, t, x: x if base is None else torch.where(t < cut, getattr(base, f)[:, t], x)
     for t in range(N):
         m = w.ops()
         p = m.float()
         p[:, 1:] /= p[:, 1:].sum(1, keepdim=True).clamp(min=1)
         p[:, 0] *= torch.where(m[:, 1:].any(1), stop / (1 - stop), 1.0)
-        op = KE.choose(p, key, (name, t, "op"))
+        op = old("op", t, KE.choose(p, key, (name, t, "op")))
         ch = []
         for i in range(3):
             q = w.inputs(op, ch).float()
             q[:, REG:] *= 1 + torch.arange(N, device=device)                                 # newer values are used more often
-            ch.append(KE.choose(q, key, (name, t, i)))
-        w.put(op, *ch, KE.choose(w.slots(op).float(), key, (name, t, "slot")))
+            ch.append(old("abc"[i], t, KE.choose(q, key, (name, t, i))))
+        w.put(op, *ch, old("slot", t, KE.choose(w.slots(op).float(), key, (name, t, "slot"))))
     w.g.nv, w.g.ns = KE.choose(w.carried(V).float(), key, (name, "nv")), KE.choose(w.carried(S).float(), key, (name, "ns"))
     return w.g
 

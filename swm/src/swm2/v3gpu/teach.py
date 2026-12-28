@@ -67,8 +67,17 @@ def slope(o, d):
     return out / max(len(o.new), 1)
 
 
-def graphs_and_belief(agent, trace, env, budget, s, judge, key, final=None, mem=None):
-    """Losses of one episode run with gradients. ``mem``: running scale of the advantages."""
+def credit(l, ok, share=0.0, heat=0.1):
+    """[w, K] losses -> advantage of every written graph. 0: against the mean of the others, which gives all hypotheses the same aim. ``share`` 1: what the soft minimum of the set loses without
+    the graph (does not depend on the graph's own draw through anything but its loss, so the gradient of the expected soft minimum is unbiased). What a choice after trials makes of the set lies between."""
+    alone = (torch.where(ok, l, 0.0).sum(1, keepdim=True) - torch.where(ok, l, 0.0)) / (ok.sum(1, keepdim=True) - 1).clamp(min=1) - torch.where(ok, l, 0.0)
+    w = torch.softmax((-l / heat).masked_fill(~ok, -1e9), 1)
+    part = -heat * torch.log1p(-w.clamp(max=1 - 1e-6))
+    return torch.where(ok, (1 - share) * alone + share * (part - part.mean()) * 4, 0.0)      # brought to about the same size
+
+
+def graphs_and_belief(agent, trace, env, budget, s, judge, key, final=None, mem=None, share=0.0):
+    """Losses of one episode run with gradients. ``mem``: running scale of the advantages. ``share``: see ``credit``."""
     L, K = {}, agent.K
     outs, d = fits(agent, trace, s, env, budget, judge, key, final)
     pg, ent, rl, spread = [], [], [], []
@@ -76,8 +85,7 @@ def graphs_and_belief(agent, trace, env, budget, s, judge, key, final=None, mem=
         l = o.table.view(-1)[o.kk].view(-1, K)
         ok = ~torch.isnan(l)
         l0 = torch.nan_to_num(l)
-        adv = (l0.sum(1, keepdim=True) - l0) / (ok.sum(1, keepdim=True) - 1).clamp(min=1) - l0
-        o.adv = torch.where(ok, adv, 0.0)
+        o.adv = credit(l0, ok, share)
         spread.append(o.adv.square().mean())
         pg.append(o.f["logp"])
         ent.append(o.f["entropy"].mean())
@@ -118,7 +126,31 @@ def graphs_and_belief(agent, trace, env, budget, s, judge, key, final=None, mem=
     return L, SimpleNamespace(outs=outs, fit=d, table=table)
 
 
-WEIGHT = dict(graphs=1.0, entropy=0.003, rules=0.3, belief=1.0, utility=0.1, forecast=0.1, trunk=1.0, actions=1.0, values=0.5)
+def lesson(agent, trace, graphs, loss, name, heat=0.05):
+    """What search found out on practice problems, told to the writer at every place where it wrote: ``graphs`` [B * M] tried by a searcher on these problems and their private ``loss`` [B, M]. Every
+    hypothesis is asked for one of them, drawn by exp(-loss / heat): the writer learns the distribution of what works given what it has seen so far. Revisions are taught as writing anew."""
+    B, M = loss.shape
+    out = []
+    for t in trace:
+        if not hasattr(t, "first"):
+            continue
+        f, K = t.first, agent.K
+        mine = f["where"] < B                                                                # problems beyond the first B have no lesson
+        if not bool(mine.any()):
+            continue
+        w, kk = f["where"][mine], mine.repeat_interleave(K)
+        k = KE.sub(t.key[w], K)
+        p = torch.softmax(-torch.nan_to_num(loss[w], nan=9.0) / heat, 1).repeat_interleave(K, 0)
+        g = graphs.pick(w.repeat_interleave(K) * M + KE.choose(p, k, ("lesson", name, t.round)))
+        forced = dict(graphs=g, parent=torch.arange(len(g), device=g.op.device), cut=torch.zeros(len(g), dtype=torch.long, device=g.op.device))
+        with torch.autocast("cuda", torch.bfloat16, enabled=E.LOW):
+            h, Z, key, was, old, stats = f["asked"]
+            a = agent.writer(h[mine], Z[mine], key[kk], was, None if old is None else old.pick(kk.nonzero()[:, 0]), stats[kk], forced=forced)
+        out.append(-a["logp"].mean())
+    return torch.stack(out).mean()
+
+
+WEIGHT = dict(lesson=0.1, graphs=1.0, entropy=0.003, rules=0.3, belief=1.0, utility=0.1, forecast=0.1, trunk=1.0, actions=1.0, values=0.5)
 TRY = ("think", "observe", "probe", "revise")
 
 

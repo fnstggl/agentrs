@@ -1,5 +1,6 @@
 """Trains the integrated investigator through ``research_episode``. Interrupted runs go on exactly.
-python train.py NAME SEED [steps=.. B=.. lr=.. q=.. phase=script|own  every=.. from=RECORD  d= depth= kind= K= ..]
+python train.py NAME SEED [steps=.. B=.. lr=.. q=.. phase=lessons|script|own  every=.. from=RECORD  archive=NAME  share=..  d= depth= kind= K= ..]
+phase=lessons: no trials at all; the writer is taught what search over the same language found on practice problems (archive.py), the trunk to read. Its result is also the trained blind proposer.
 phase=script: the kinds of actions follow written sequences (excellent experience first), everything else is learned. phase=own: the investigator chooses, values of actions from forks."""
 import json
 import math
@@ -10,11 +11,52 @@ import time
 
 import torch
 
-from swm2.v3gpu import contract, episode as E, keyed as KE, records as RD, rivals as RV, teach as T, workspace as WS, worlds as W
+from swm2.v3gpu import contract, episode as E, graph as G, keyed as KE, records as RD, rivals as RV, teach as T, workspace as WS, worlds as W
 
 SCRIPTS = (("observe",) * 4 + ("deploy",), ("observe", "observe", "probe", "revise", "probe"), ("observe", "observe", "observe", "revise", "probe", "revise", "probe"), ("probe", "revise", "observe", "observe", "probe", "revise", "probe"),
            ("observe", "observe", "observe", "observe", "probe", "revise", "probe"), ("observe", "observe", "observe", "observe", "revise", "probe", "revise"), ("observe", "observe", "observe", "observe", "probe", "revise", "probe", "revise"))
 FULL = SCRIPTS[4]
+LESSONS = tuple(("observe",) * j + ("revise",) + ("deploy",) for j in range(5)) + (("observe", "revise", "observe", "observe", "revise", "observe", "revise"), ("observe", "observe", "think", "observe", "observe", "revise", "deploy"))
+BLIND = ("observe",) * 4 + ("revise",)
+
+
+class Archive:
+    """What searchers found on practice problems: all on the card."""
+
+    def __init__(self, name):
+        r = json.load(open(f"{RD.RUNS}/v3_archive_{name}.json"))
+        d = [RD.load(f"v3_archive_{name}_{r['seed']}_{i}") for i in range(r["shards"])]
+        self.key, self.loss, self.work, self.m = torch.cat([KE.keys(x["seed"], r["B"]) for x in d]), torch.cat([x["loss"] for x in d]).cuda(), r["work"], d[0]["loss"].shape[1]
+        self.graphs = {f: torch.cat([x["graphs"][f] for x in d]).cuda() for f in G.Graphs.F}
+
+    def take(self, i):
+        j = (i[:, None] * self.m + torch.arange(self.m, device=i.device)).flatten()
+        return G.Graphs(**{f: v[j].long() for f, v in self.graphs.items()}), self.loss[i]
+
+
+@torch.no_grad()
+def proposed(agent, families, seed, B=48, batches=2, budget=None, q=256):
+    """The writer as a proposer without trials: its candidates against chance graphs in the same search and at the same purse; the same candidates given to the next problem."""
+    out = []
+    for i in range(batches):
+        b = budget or E.Budget()
+        key, w, env, _ = T.problems(f"proposed {seed} {i}", B, families)
+        judge = W.Judge(w, q)
+        g, paid = RV.proposals(agent, env, b, key, BLIND)
+        m = len(g) // B
+        prob = torch.arange(B, device=env.dev).repeat_interleave(m)
+        away = g.pick((torch.arange(B, device=env.dev).roll(1)[:, None] * m + torch.arange(m, device=env.dev)).flatten())
+        r = {}
+        for n, (h, p) in {"own": (g, paid), "foreign": (away, paid), "chance": (None, 0.0)}.items():
+            a, c = RV.search(env, b, key, given=h, paid=p)
+            r[n], r[n + " tried"] = E.deploy(a, env, b, key, judge).loss, c.float()
+        few = g.pick((torch.arange(B, device=env.dev)[:, None] * m + torch.arange(8, device=env.dev)).flatten())
+        p8 = prob.view(B, m)[:, :8].flatten()
+        a = RV.fixed(env.pick(p8), few, b, key[p8])
+        r["mean of written"] = torch.nan_to_num(E.deploy(a, env, b, KE.sub(key, 8), judge, p8).loss, nan=3).clamp(max=3).view(B, 8).mean(1)
+        r["different"] = torch.tensor([len({G.canon(g.text(j * m + x)) for x in range(16)}) / 16 for j in range(B)])
+        out.append(r)
+    return {k: torch.cat([o[k] for o in out]) for k in out[0]}
 
 
 @torch.no_grad()
@@ -59,7 +101,7 @@ if __name__ == "__main__":
     name, seed, kw = sys.argv[1], int(sys.argv[2]), dict(a.split("=", 1) for a in sys.argv[3:])
     num = lambda k, v: type(v)(float(kw.pop(k, v)))
     steps, B, q, lr, every, warm, final = num("steps", 2000), num("B", 48), num("q", 64), num("lr", 3e-4), num("every", 250), num("warm", 200), num("final", 64)
-    phase, src = kw.pop("phase", "script"), kw.pop("from", None)
+    phase, src, arch, share = kw.pop("phase", "script"), kw.pop("from", None), kw.pop("archive", None), num("share", 0.0)
     model = {k: v if k == "kind" else int(v) for k, v in kw.items()}
     print("card", RD.cap(8), "GB", flush=True)
     torch.manual_seed(seed)
@@ -68,7 +110,7 @@ if __name__ == "__main__":
         agent.load_state_dict(RD.load(src)["m"])
     par, t0 = [p for p in agent.parameters() if p.requires_grad], time.time()
     o = torch.optim.AdamW(par, lr=lr, betas=(0.9, 0.98), weight_decay=0.02, fused=True)
-    conf = json.loads(json.dumps(dict(name=name, seed=seed, model=agent.cfg, steps=steps, B=B, q=q, lr=lr, final=final, phase=phase, start=src, params=sum(p.numel() for p in par))))
+    conf = json.loads(json.dumps(dict(name=name, seed=seed, model=agent.cfg, steps=steps, B=B, q=q, lr=lr, final=final, phase=phase, start=src, archive=arch, share=share, params=sum(p.numel() for p in par))))
     print(json.dumps(conf), flush=True)
     half, first, spent, log, mem, hist = f"v3_{name}_half", 0, 0.0, [], {}, []
     if os.path.exists(f"{RD.RUNS}/{half}.pt"):
@@ -79,17 +121,40 @@ if __name__ == "__main__":
         o.load_state_dict(d["o"])
         first, spent, log, mem = d["s"], d["spent"], d["log"], {k: v.cuda() for k, v in d["mem"].items()}
         print("goes on at", first, flush=True)
-    base = {k: rivals(f, 1) for k, f in (("known", W.TRAIN), ("new", W.DEVELOP))}
+    A = Archive(arch) if arch else None
+    base = {k: rivals(f, 1) for k, f in (("known", W.TRAIN), ("new", W.DEVELOP))} if phase != "lessons" else {}
     print("rivals", {k: short(v) for k, v in base.items()}, round(time.time() - t0), "s", flush=True)
     for s in range(first, steps):
         r = random.Random(f"{name} {seed} {s}")
         for g in o.param_groups:
             g["lr"] = lr * min(1, (s + 1) / warm) * (0.05 + 0.95 * (0.5 + 0.5 * math.cos(math.pi * s / steps)))
+        if phase == "lessons":
+            i = torch.tensor(r.sample(range(len(A.key)), B // 2), device="cuda")
+            key = torch.cat([A.key[i], KE.keys(f"train {name} {seed} {s}", B - len(i))])
+            w = W.World(key, W.TRAIN, (0.0, 0.05, 0.1))
+            env, judge = W.Public(w, name=f"evidence {s}"), W.Judge(w, q, f"practice {s}")
+            _, tr, st = E.research_episode(agent, env, E.Budget(), KE.mix(key + KE.phase(("lesson", s))), E.Intervention(taught=True), policy=E.Script(*r.choice(LESSONS)), questions=judge.X)
+            g, ls = A.take(i)
+            l = dict(lesson=T.lesson(agent, tr, g, ls[..., int(st.n[0] >= 64)], s), trunk=torch.stack([-t.out.direct.gather(2, judge.y[..., None]).mean() for t in tr if bool(t.alive.any())]).mean())
+            o.zero_grad()
+            sum(T.WEIGHT[k] * v for k, v in l.items()).backward()
+            gn = torch.nn.utils.clip_grad_norm_(par, 1.0)
+            if torch.isfinite(gn):
+                o.step()
+            hist.append({**{k: v.detach() for k, v in l.items()}, "last": -tr[-1].out.direct.gather(2, judge.y[..., None]).mean().detach(), "norm": gn})
+            if s % 100 == 99 or s == first + 4:
+                h = hist[-100:]
+                print(s + 1, {k: round(float(torch.stack([v[k] for v in h]).mean()), 3) for k in h[0]}, round(spent + time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB", flush=True)
+            if s % every == every - 1 or s == steps - 1:
+                log.append(dict(step=s + 1, seconds=round(spent + time.time() - t0), **{k: short(proposed(agent, f, 1)) for k, f in (("known", W.TRAIN), ("new", W.DEVELOP))}))
+                print(json.dumps(log[-1]), flush=True)
+                RD.keep(half, dict(conf=conf, m=agent.state_dict(), o=o.state_dict(), s=s + 1, spent=spent + time.time() - t0, log=log, mem={}))
+            continue
         key, w, env, judge = T.problems(f"train {name} {seed} {s}", B, W.TRAIN, q=q)
         bud = E.Budget(work=math.exp(r.uniform(math.log(40000), math.log(160000))))
         pol = E.Script(*r.choice(SCRIPTS)) if phase == "script" or r.random() < 0.25 else E.Learned()
         art, tr, st = E.research_episode(agent, env, bud, key, policy=pol, questions=judge.X)
-        l, x = T.graphs_and_belief(agent, tr, env, bud, st, judge, key, final, mem)
+        l, x = T.graphs_and_belief(agent, tr, env, bud, st, judge, key, final, mem, share)
         o.zero_grad()
         sum(T.WEIGHT[k] * v for k, v in l.items()).backward()
         if phase == "own" and s % 2 == 0:

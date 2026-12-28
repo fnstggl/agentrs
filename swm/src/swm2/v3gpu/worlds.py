@@ -85,8 +85,8 @@ class World:
 class Public:
     """What an investigator may touch: labelled rows, one paid portion after the other, and how many classes there are. It holds no judge."""
 
-    def __init__(self, world, most=128, first=8):
-        self._X, self._y = world.rows("evidence", most)
+    def __init__(self, world, most=128, first=8, name="evidence"):
+        self._X, self._y = world.rows(name, most)
         self.most, self.first, self.B, self.dev, self.classes, self.k = most, first, world.B, world.dev, world.classes, world.k
 
     def rows(self, n):

@@ -48,36 +48,50 @@ def candidates(env, key, m, source):
     return G.Graphs.cat([u] * env.B)
 
 
-def search(env, budget, key, source="chance", most=128, halving=False, n=None, rule=RULE):
-    """-> (artifact, how many candidates were paid for [B])"""
+def proposals(agent, env, budget, key, script, times=16):
+    """``times`` * K graphs per problem written by an investigator at the end of a fixed sequence of actions without trials (from one frozen state, other random numbers). -> graphs [B * times * K], work [B]
+    of thinking, reading and writing. The control that proposes from what it has read and never hears of a trial."""
+    _, _, s = E.research_episode(agent, env, budget, key, E.Intervention(stop_at=len(script)), policy=E.Script(*script))
+    i = torch.arange(env.B, device=env.dev).repeat_interleave(times)
+    f = s.pick(i)
+    f.key = KE.sub(key, times)
+    before = f.work.clone()
+    r = E.step(agent, env.pick(i), budget, f, E.Script(*script), E.Intervention())
+    if not hasattr(r, "first") or len(r.first["where"]) != len(i):
+        raise ValueError("the sequence must end with writing and be affordable")
+    return r.first["used"], s.work + (f.work - before).view(env.B, times)[:, 0] + (times - 1) * agent.writer.flops() / E.M      # one state is thought once and written from many times
+
+
+def search(env, budget, key, source="chance", most=128, halving=False, n=None, rule=RULE, given=None, paid=0.0):
+    """-> (artifact, how many candidates were paid for [B]). ``given``: candidates [B * m] from elsewhere, for which ``paid`` [B] was already spent."""
     B, dev = env.B, env.dev
     n = torch.full((B,), min(env.most, budget.labels), device=dev) if n is None else n
-    m = most if source == "chance" else len(USUAL)
-    g = candidates(env, key, m, source)
+    m = len(given) // B if given is not None else most if source == "chance" else len(USUAL)
+    g = given if given is not None else candidates(env, key, m, source)
     X, y, on = env.rows(n)
     prob = torch.arange(B, device=dev).repeat_interleave(m)
     back = (KE.uniform(key, "held back", X.shape[1]).masked_fill(~on, 2.0).argsort(1).argsort(1) < (n // 3).clamp(min=2)[:, None]) & on
     plan = G.Plan(g, prob, B)
-    cap = torch.as_tensor(budget.work, dtype=torch.float, device=dev).expand(B)
+    cap = (torch.as_tensor(budget.work, dtype=torch.float, device=dev).expand(B) - paid).clamp(min=0)
     each = (3 * plan.flops * n[prob] * budget.trial / E.M).view(B, m)
     last = each.amax(1, keepdim=True) * budget.final / budget.trial                           # the most expensive one must still be deployable
-    paid = each.cumsum(1) * (2 if halving else 1) + torch.minimum(last, 0.5 * cap[:, None]) <= cap[:, None]
-    none = ~paid.any(1)                                                                      # not one trial can be paid: the first candidate is deployed untried
+    can = each.cumsum(1) * (2 if halving else 1) + torch.minimum(last, 0.5 * cap[:, None]) <= cap[:, None]
+    none = ~can.any(1)                                                                       # not one trial can be paid: the first candidate is deployed untried
     r = LE.rule(len(g), dev, **rule)
     c = LE.start(g, prob, B, env.classes, KE.sub(key, m), r, "search", plan=plan)
     w = (on & ~back).float()
     held = lambda: (c.nll(X, y) * back[prob]).sum(1).view(B, m) / back.sum(1)[:, None]
     c.learn(X, y, w, r, budget.trial)
-    h = torch.nan_to_num(held(), nan=9.0).masked_fill(~paid, 1e9)
+    h = torch.nan_to_num(held(), nan=9.0).masked_fill(~can, 1e9)
     h[:, 0] = torch.where(none, 0.0, h[:, 0])
-    spent = (each * paid).sum(1)
+    spent = (each * can).sum(1)
     if halving:
         for _ in range(3):
             keep = h <= h.masked_fill(h > 1e8, torch.nan).nanmedian(1, keepdim=True).values
             t = torch.where(keep.flatten(), budget.trial, 0)
             c.learn(X, y, w, r, budget.trial, t)
             h = torch.where(keep, torch.nan_to_num(held(), nan=9.0), 1e9)
-            spent = spent + (each * keep * paid).sum(1)
+            spent = spent + (each * keep * can).sum(1)
     k = h.argmin(1)
     i = torch.arange(B, device=dev) * m + k
-    return SimpleNamespace(graphs=g.pick(i), rule=LE.rule(B, dev, **rule), n=n, work=spent, left=(cap - spent).clamp(min=0), held=h.gather(1, k[:, None])[:, 0]), paid.sum(1)
+    return SimpleNamespace(graphs=g.pick(i), rule=LE.rule(B, dev, **rule), n=n, work=spent + paid, left=(cap - spent).clamp(min=0), held=h.gather(1, k[:, None])[:, 0]), can.sum(1)

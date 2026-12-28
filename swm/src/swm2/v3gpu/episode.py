@@ -34,10 +34,11 @@ class Budget:
 
 
 class Intervention:
-    """What an experimenter does to an episode from outside. The default does nothing. ``feedback``: "own", "none" (a trial says nothing), "swapped" (what the trials of another problem said)."""
+    """What an experimenter does to an episode from outside. The default does nothing. ``feedback``: "own", "none" (a trial says nothing), "swapped" (what the trials of another problem said).
+    ``taught``: the draws of the writer carry no gradient, because it is taught with other graphs."""
 
-    def __init__(self, feedback="own", tamper=None, graphs=None, rules=None, depth=None, keep=False, stop_at=None):
-        self.feedback, self.tamper, self.graphs, self.rules, self.depth, self.keep, self.stop_at = feedback, tamper, graphs, rules, depth, keep, stop_at
+    def __init__(self, feedback="own", tamper=None, graphs=None, rules=None, depth=None, stop_at=None, taught=False):
+        self.feedback, self.tamper, self.graphs, self.rules, self.depth, self.stop_at, self.taught = feedback, tamper, graphs, rules, depth, stop_at, taught
 
 
 class Learned:
@@ -162,8 +163,9 @@ def write(agent, env, s, o, name, iv, where=None):
     K, dev = agent.K, env.dev
     w = torch.arange(env.B, device=dev) if where is None else where
     kk = (w[:, None] * K + torch.arange(K, device=dev)[None]).flatten()
-    with _amp(s):
-        a = agent.writer(o.h[w], s.Z[w], KE.sub(s.key[w], K), name, None if s.graphs is None else s.graphs.pick(kk), s.tried[w].flatten(0, 1))
+    asked = (o.h[w], s.Z[w], KE.sub(s.key[w], K), name, None if s.graphs is None else s.graphs.pick(kk), s.tried[w].flatten(0, 1))      # kept for lessons: the same question can be answered with other graphs
+    with _amp(s), torch.set_grad_enabled(torch.is_grad_enabled() and not iv.taught):
+        a = agent.writer(*asked)
         made, rule = agent.writer.weights(a)
     g = a["graphs"] if iv.graphs is None else iv.graphs(w, s, a["graphs"])
     r = {k: v.detach() for k, v in rule.items()} if iv.rules is None else iv.rules(w, s, {k: v.detach() for k, v in rule.items()})
@@ -185,7 +187,7 @@ def write(agent, env, s, o, name, iv, where=None):
         d[w, c.start:c.start + min(K, c.stop - c.start)] = seen[:, :c.stop - c.start].to(d.dtype)
         s.Z = s.Z + d
     s.work = s.work.index_add(0, w, torch.full((len(w),), agent.writer.flops() / M, device=dev))
-    return dict(a, where=w, rule=rule, made=made, plan=plan, used=g)
+    return dict(a, where=w, rule=rule, made=made, plan=plan, used=g, asked=asked)
 
 
 def trial(agent, env, budget, s, w, iv, r):

@@ -225,8 +225,8 @@ class Writer(nn.Module):
 
     def node(self, op, args, slot, regs):
         """Embedding of a node from the embeddings of what it reads."""
-        ar = G.ARITY.to(op.device)[op]
-        z = self.op(op) + self.slot(slot) * (G._KINDS.to(op.device)[op] >= 0)[:, None]
+        ar = G.fixed("arity", op.device)[op]
+        z = self.op(op) + self.slot(slot) * (G.fixed("kinds", op.device)[op] >= 0)[:, None]
         for i, a in enumerate(args):
             z = z + self.arg[i](regs.gather(1, a[:, None, None].expand(-1, 1, self.e))[:, 0]) * (ar > i)[:, None]
         return norm(z)
@@ -241,7 +241,7 @@ class Writer(nn.Module):
             regs = torch.cat([regs[:, :G.REG + t], z[:, None], regs[:, G.REG + t + 1:]], 1)
             out.append(z)
         live = (g.op > 0).float()[..., None]
-        r = torch.searchsorted(torch.tensor(G.ROUNDS, device=g.op.device), g.rounds)
+        r = torch.searchsorted(G.fixed("rounds", g.op.device), g.rounds)
         return regs, norm((torch.stack(out, 1) * live).sum(1) / live.sum(1).clamp(min=1) + regs.gather(1, g.out()[:, None, None].expand(-1, 1, self.e))[:, 0] + self.round(r))
 
     def forward(self, h, Z, key, name, old=None, stats=None, forced=None, heat=1.0):
@@ -285,12 +285,12 @@ class Writer(nn.Module):
             keep = torch.zeros(M, dtype=torch.bool, device=dev)
         fg = None if forced is None else forced["graphs"]
         fresh = cut == 0
-        r = choose(self.to_round(s), torch.ones(M, len(G.ROUNDS), dtype=torch.bool, device=dev), None if fg is None else torch.searchsorted(torch.tensor(G.ROUNDS, device=dev), fg.rounds), fresh)
-        rounds = torch.tensor(G.ROUNDS, device=dev)[r]
+        r = choose(self.to_round(s), torch.ones(M, len(G.ROUNDS), dtype=torch.bool, device=dev), None if fg is None else torch.searchsorted(G.fixed("rounds", dev), fg.rounds), fresh)
+        rounds = G.fixed("rounds", dev)[r]
         if base is not None:
             rounds = torch.where(fresh, rounds, base.rounds)
         w = G.Grammar(M, dev, rounds)
-        s = s + self.round(torch.searchsorted(torch.tensor(G.ROUNDS, device=dev), rounds))
+        s = s + self.round(torch.searchsorted(G.fixed("rounds", dev), rounds))
         regs = [self.reg[None, i].expand(M, -1) for i in range(G.REG)]
         nodes, sh = [], self.start(hh)
         for t in range(G.N):
@@ -333,7 +333,7 @@ class Writer(nn.Module):
     def weights(self, w):
         """{kind: starting weights [M, slots, ..]} that are written, and {kind: rule [M, slots, fields]}; for each slot from the states of the nodes that use it."""
         g, M = w["graphs"], len(w["graphs"])
-        kinds, dev = G._KINDS.to(g.op.device)[g.op], g.op.device
+        kinds, dev = G.fixed("kinds", g.op.device)[g.op], g.op.device
         P, r = {}, {}
         for i, (k, n) in enumerate(G.SLOTS.items()):
             c = torch.zeros(M, n, self.e, device=dev, dtype=w["nodes"].dtype)
