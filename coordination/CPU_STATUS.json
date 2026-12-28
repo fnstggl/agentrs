@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-28T00:50:55Z",
+ "updated_utc": "2026-12-28T01:43:57Z",
  "phase": "written specialists against a stronger opponent; registered forms, expectations, trainings, bound",
- "last_review_id": "R000023",
- "last_review_blob": "ed815f26d8a25c700e59cea22dda0f9c7a998037",
+ "last_review_id": "R000024",
+ "last_review_blob": "d1ff1ee0de1c77f7385739dbb5dfc198cfc64f88",
  "evaluated_code_sha": "faa52cb5ce70dd237b04b1ce9b6d6150487a75fe",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -852,6 +852,24 @@
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found in new code. The tuned mixture of conventional learners is chosen on practice problems and was not named by the examination that uses it; the record now carries the digest of the choice.",
    "evidence_path": "swm/src/swm2/investigation/classic.py",
    "evidence_sha": "2c977e1ce0a8",
+   "earlier": []
+  },
+  {
+   "review_id": "R000024",
+   "item": "F70",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: replays here repeat the examination of a stored learner and compare every loss of every problem with the record, not a nearest row, and no choice is made from replayed scores. Choices that decide a claim (strongest opponent, best fixed plan) are taken by the claim code from the recorded per-problem losses each time it runs.",
+   "evidence_path": "swm/src/swm2/investigation/evidence.py",
+   "evidence_sha": "432739b1ba6f",
+   "earlier": []
+  },
+  {
+   "review_id": "R000024",
+   "item": "F71",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: policies of the registered credit and purchase runs have no way to start from stored weights. The trainer of the investigator has one (init) and writes it into the training record; the registration of written specialists that is in preparation refuses every network whose record names a start, another seed or other settings.",
+   "evidence_path": "swm/src/swm2/investigation/meta.py",
+   "evidence_sha": "d3c1a2d699e1",
    "earlier": []
   }
  ],
