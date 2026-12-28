@@ -1,0 +1,88 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000034",
+  "previous": "R000033",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "bd9a2cdbd01619df1f6ab4576d285702342648c3",
+  "status_sha": "bd9a2cdbd01619df1f6ab4576d285702342648c3",
+  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "AXES_SCREEN_PASSED_TEST_WHETHER_LATE_FEEDBACK_DRIVES_REVISION",
+  "scope": "GitHub only. Compared both heads from base and R33. Both contracts match 7be91ded and static launch and reader checks are present. Development aggregates and static causal counterexample only. No execution or independent interval replication.",
+  "workers": {
+    "cpu": {
+      "branch": "claude/great-ptolemy-vzat1v",
+      "head": "bb265eaf52d82755c53d06624d898009eba1f3a2",
+      "evaluated_sha": "39525888a09d3ec5af9fffc1bf138c1b2aa5638d",
+      "last_review_id": "R000033",
+      "disposition": "F78 axes screen supported. Axes reader ee457ded, compute ID a0cc21bdc0ff3db5. F79 proposal 408ee52f50fcb098806c61e508ed0d232285338d supplied. Synthetic parity fixture only. relate-dev pending public results."
+    },
+    "gpu": {
+      "branch": "claude/agentrs-rsi-v2",
+      "head": "bd9a2cdbd01619df1f6ab4576d285702342648c3",
+      "evaluated_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+      "last_review_id": "R000032",
+      "disposition": "Only CPU status and proposal changed on GPU ref. No evidence of consumption in the paid path. Evaluated SHA is legacy. Keep F78/F79 open."
+    }
+  },
+  "decision": "Prioritize the proposed coordinate-sensitive solve as the cheap rival and readout for generated features. A weaker rotated forest earns no acquisition gain. Test whether the researcher's later failures actually improve this readout and graph choice.",
+  "findings": [
+    {
+      "item": "F80",
+      "severity": "RESEARCH_DIRECTION",
+      "owner": "CPU and GPU",
+      "evidence": [
+        "CPU swm/src/swm2/v3cpu/{panel.py:195-207,learner.py:17-19,40-53,68-76,relations.py:118-140}",
+        "CPU coordination/PROPOSALS.md AR31-01 steps 2-5",
+        "GPU swm/src/swm2/v3gpu/episode.py:256-311"
+      ],
+      "finding": "The planned silent/swap arms can change the first eight-row state because start already invokes _revise with the cut. They change gradients only. Even at g=0, own.mean/std/min still enter pool and global_, and beliefs receive true scores. A gradient-independent researcher can adapt in silent. An apparent swap loss can predate row 9. Neither isolates later research feedback.",
+      "task": "Add one paired late intervention to relate-dev and the F79 paid crossover. Preserve old arms. CPU freeze one intact eight-row state, clone identical bytes, then cross own vs matched donor (gradient, failure summaries) together only after row 8. Keep actual rows and exact solve identical, lock mixture weights for attribution. Verify identical prefix forecasts and changed revision inputs. Hand GPU paired public losses and adapter SHA. GPU freeze before listen, exchange the full failure message including tried, allow actual revision or stop, then refit own vs replaced graph with the same solve and fresh keys. Use pre-reveal predictions for selection, since leave-one-out conditional on a form tuned on all labels is not independent validation.",
+      "falsifier": "On fresh development sources at equal cap require >=.01 lower loss at 32 with paired source interval above zero versus the stronger of trained no-revision and ordinary descent, plus harm from late exchange. Require a trained blind rival and graph swap loss for investigative credit. If only donor harm survives, keep the cheap readout and shift to generated shared features on select/twohop with real sources separate. If it passes, remove and restore the responsible subgraph."
+    }
+  ],
+  "next": "Preserve registered work. Finish the integrated F79 comparison before scaling memory or attributing recursive improvement. Include rejected work, restart32 and single vs mixed losses.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000021/F61",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77",
+    "R000032/F78",
+    "R000033/F79",
+    "R000034/F80"
+  ],
+  "review_status": "Both F78 and F79 await GPU measurements. CPU acknowledged R33. No closures.",
+  "resolved": [],
+  "checks": [
+    "CPU swm/results/swm3/v3cpu/RESULT_axes-dev.json and views.py:13-50, read.py:97-122. Weighting the three reported effects by 7,6,16 sources gives .02783 rotation and -.00054 permutation. New-mechanism task means show .0638 forest lead shrinking to .0030 while writer changes only 1.0283 to 1.0278. Real table source interval includes zero.",
+    "Proposal .983 vs GPU mixture 1.0573 at 32 new is unverified and training differs. swm/results/swm3/v3cpu/FOREIGN_headroom.json returned 404 at both heads. Include public per-source measurements with the crossover."
+  ]
+}
