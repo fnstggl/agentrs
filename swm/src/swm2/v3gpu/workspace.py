@@ -94,11 +94,11 @@ FEED = 1 + C + 1                                                                
 class Investigator(nn.Module):
     """phi. Persistent state: typed slots and a token for every labelled row."""
 
-    def __init__(self, d=384, blocks=4, depth=2, kind="shared", types=None, K=8, heads=None, dr=128, cards=False, notes=False, edit=False):
+    def __init__(self, d=384, blocks=4, depth=2, kind="shared", types=None, K=8, heads=None, dr=128, cards=False, notes=False, edit=False, e=256, ask=None):
         super().__init__()
         types = {**TYPES, "hypotheses": K, **(types or {})}
-        self.cfg = dict(d=d, blocks=blocks, depth=depth, kind=kind, types=types, K=K, heads=heads or d // 64, dr=dr, **(dict(cards=True) if cards else {}), **(dict(notes=True) if notes else {}), **(dict(edit=True) if edit else {}))
-        self.d, self.depth, self.kind, self.K, self.types = d, depth, kind, K, types
+        self.cfg = dict(d=d, blocks=blocks, depth=depth, kind=kind, types=types, K=K, heads=heads or d // 64, dr=dr, **(dict(cards=True) if cards else {}), **(dict(notes=True) if notes else {}), **(dict(edit=True) if edit else {}), **(dict(e=e) if e != 256 else {}), **(dict(ask=ask) if ask else {}))
+        self.d, self.depth, self.kind, self.K, self.types, self.ask_ = d, depth, kind, K, types, ask or blocks      # ``ask``: how many of the last blocks answer questions
         at, self.where = 0, {}
         for k, n in types.items():
             self.where[k] = slice(at, at + n)
@@ -119,7 +119,7 @@ class Investigator(nn.Module):
         for l in (self.surprise, self.belief, self.act, self.value, self.told, self.tried, self.expect, self.expect_rows):
             nn.init.zeros_(l.weight)
             nn.init.zeros_(l.bias)
-        self.writer = Writer(d, K)
+        self.writer = Writer(d, K, e)
         if cards:                                                                            # what a graph that nobody has paid for would lose on this problem: a question like an unlabelled row
             self.card, self.rate = nn.Linear(self.writer.e, d), nn.Linear(d, 2)
             nn.init.zeros_(self.rate.weight)
@@ -186,7 +186,7 @@ class Investigator(nn.Module):
         T, m = self.S + n + notes, sum(p.numel() for p in self.net[0].parameters())
         enc = 2 * G.N * (sum(p.numel() for p in self.writer.arg.parameters()) + self.writer.e * 4)
         dr = self.mine.out_features
-        return ((T * 2 * m + 4 * T * T * self.d) * self.blocks * (depth or self.depth) + kids * (2 * m + 4 * T * self.d) * self.blocks + n * 2 * G.L * sum(p.numel() for p in self.rows.net.parameters())
+        return ((T * 2 * m + 4 * T * T * self.d) * self.blocks * (depth or self.depth) + kids * (2 * m + 4 * T * self.d) * self.ask_ + n * 2 * G.L * sum(p.numel() for p in self.rows.net.parameters())
                 + (notes + kids) * (enc + 2 * self.note.weight.numel()) + notes * n * 2 * dr * (2 * FEED + 1))
 
     def label(self, X, y, before):
@@ -206,7 +206,7 @@ class Investigator(nn.Module):
             def once(Z, q, p=p, bs=bs):
                 X, last = Z, p == len(passes) - 1
                 for j, b in enumerate(bs):
-                    if q is not None and last and j >= len(bs) - self.blocks:                 # the last ``blocks`` blocks also carry the questions
+                    if q is not None and last and j >= len(bs) - self.ask_:                   # the last blocks also carry the questions
                         q = self.net[b](q, X, m)
                     X = self.net[b](X, None, m)
                 return self.gates[p % len(self.gates)](Z, X), q

@@ -39,7 +39,7 @@ class Notes:
     def __init__(self, env, n, key, plan, read=0):
         self.env, self.key, self.plan, self.B, self.n = env, key, plan, env.B, n
         self.X, self.y, _ = env.rows(torch.full((env.B,), n, device=env.dev))
-        self.w = (KE.uniform(key, "held back", n).argsort(1).argsort(1) >= int(n * plan.held)).float()
+        self.w = (KE.uniform(key, "held back", n).argsort(1).argsort(1) >= int(n * plan.held)).float() if getattr(env, "back", None) is None else 1 - env.back[:, :n].float()      # ``env.back``: rows that the problem itself holds back
         self.graphs, self.held, self.loss, self.parent, self.cut, self.born, self.spent = None, None, None, None, None, None, torch.zeros(env.B, device=env.dev)
         self.sizes = []
         k = int((1 - self.w).sum(1).max())
@@ -85,6 +85,11 @@ def train(g, prob, X, y, w, classes, key, name, updates, batch, rule=None, chunk
         yield i, c
 
 
+def said_by(c, X, rows=512):
+    """Answers of trained children, some rows at a time"""
+    return torch.cat([c.logp(x) for x in X.split(rows, 1)], 1)
+
+
 def attempt(notes, g, parent, cut, t, J=None, pays=None):
     """The host trains the proposed graphs and writes down what came out. ``pays`` [B]: problems that still can; graphs of the others are not trained, cost nothing and never count."""
     B, m, p = notes.B, len(g) // notes.B, notes.plan
@@ -93,13 +98,13 @@ def attempt(notes, g, parent, cut, t, J=None, pays=None):
     on = torch.arange(len(g), device=notes.X.device) if pays is None else torch.nonzero(pays[prob])[:, 0]
     said = torch.zeros(len(g), notes.read, notes.env.classes.shape[1], device=notes.X.device, dtype=torch.half) if notes.read else None
     for i, c in train(g, prob, notes.X, notes.y, notes.w, notes.env.classes, notes.key, f"trial {t}", p.updates, p.batch, chunk=p.chunk, some=on):
-        a = c.logp(notes.Xh)                                                                 # only the held rows are answered
+        a = said_by(c, notes.Xh)                                                                 # only the held rows are answered
         held[i] = a.gather(2, notes.yh[prob[i]][..., None])[..., 0].mean(1)
         if notes.read:
             said[i] = a[:, :notes.read].clamp(min=-20).half()
         work[i] = c.work
         if J is not None:
-            loss[i] = c.nll(J.X, J.y).mean(1)
+            loss[i] = -said_by(c, J.X).gather(2, J.y[prob[i]][..., None])[..., 0].mean(1)
     notes.add(g, parent, cut, held, loss, work, t, said)
     return held.view(B, m)
 
@@ -113,6 +118,7 @@ def run(env, n, key, plan, first, propose, kids=48, rounds=99, J=None, notes=Non
         m = len(first) // env.B
         attempt(notes, first, none(m), none(m) * 0, 0, J)
         notes.start = notes.spent.clone()
+        notes.trained = torch.zeros_like(notes.spent)                                        # of what was spent since: trials alone, without the proposer's own operations
         if watch:
             watch(notes, 0)
     notes.pays = torch.ones(env.B, dtype=torch.bool, device=env.dev)
@@ -123,7 +129,9 @@ def run(env, n, key, plan, first, propose, kids=48, rounds=99, J=None, notes=Non
         if not bool(notes.pays.any()):
             break
         notes.spent = notes.spent + cost * notes.pays
+        was = notes.spent
         attempt(notes, g, parent, cut, t, J, notes.pays)
+        notes.trained = notes.trained + notes.spent - was
         if watch:
             watch(notes, t)
     return notes
@@ -244,15 +252,28 @@ def scouted(agent, times=8, n=128, best=12, most=160, tell=None, own=False, rate
     return f
 
 
+def guided(decide, times=8, best=12):
+    """Chance writes ``times`` as many children as are trained; ``decide``(notes, graphs, parent [B, M], place [B, M]) -> scores [B, M], operations [B]: who is trained (mirror.py)"""
+    @torch.no_grad()
+    def f(notes, t, key, m):
+        g, p, c = children(notes, key, times * m, best)
+        s, cost = decide(notes, g, p, c)
+        j = s.topk(m, 1).indices
+        at = torch.arange(notes.B, device=key.device)[:, None] * times * m
+        return g.pick((at + j).flatten()), p.gather(1, j), c.gather(1, j), cost
+    return f
+
+
 # ---------------------------------------------------------------- the end
 def deploy(notes, J, top=None, name="deployment"):
     """Fresh learners on all rows for the graphs with the best held scores of every problem. -> loss of the first [B], of the mixture [B], operations [B]"""
     p, B = notes.plan, notes.B
     k = top or p.top
     h, j = notes.held.topk(k, 1)
-    prob, a, work = torch.arange(B, device=notes.X.device).repeat_interleave(k), [], []
+    prob, a, work, out = torch.arange(B, device=notes.X.device).repeat_interleave(k), [], [], []
     for i, c in train(notes.pick(j), prob, notes.X, notes.y, torch.ones_like(notes.w), notes.env.classes, notes.key, name, p.final, p.batch):
-        a.append(-c.nll(J.X, J.y))
+        a.append(said_by(c, J.X).gather(2, J.y[prob[i]][..., None])[..., 0])
         work.append(c.work)
+        out.append(c)
     a = torch.cat(a).view(B, k, -1)
-    return SimpleNamespace(one=-a[:, 0].mean(1), mix=-(torch.logsumexp(a, 1) - torch.log(torch.tensor(float(k)))).mean(1), each=-a.mean(2), chosen=j, work=torch.cat(work).view(B, k).sum(1) / M)
+    return SimpleNamespace(one=-a[:, 0].mean(1), mix=-(torch.logsumexp(a, 1) - torch.log(torch.tensor(float(k)))).mean(1), each=-a.mean(2), chosen=j, work=torch.cat(work).view(B, k).sum(1) / M, learners=out)
