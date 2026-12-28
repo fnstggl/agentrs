@@ -506,11 +506,46 @@ def bodies(plan, rows, receipt):
     return out
 
 
+def precision(plan, rows, receipt):
+    """Loss of the next problems against the number of origins an operation has seen (DESIGN_PRECISION.md); trainings are the units"""
+    R = [r for x in rows.values() for r in x]
+    O, S, B, T, G, N = plan["operations"], [1, 2, 3, 4], plan["recipients"], plan["problems"], plan["graphs"], plan["origins"]
+    ways, L = ("8", "new", "replay", "restart"), {}
+    for r in R:
+        if "arm" in r and "graph" in r:
+            a = L.setdefault((r["graph"], r["arm"], r.get("origins", 0)), np.full((len(O), len(S), 1, B, len(T), 4), np.nan))
+            i = (O.index(r["operation"]), S.index(r["seed"]), 0, r["recipient"], T.index(r["problem"]))
+            if not np.isnan(a[i]).all():
+                raise Refused("twice")
+            a[i] = [r[w] for w in ways]
+    if set(L) != {(g, a, n) for g in G for a in plan["arms"] for n in N} | {(g, a, 0) for g in G for a in plan["once"]} or any(np.isnan(v).any() for v in L.values()):
+        raise Refused("holes")
+    if any((L[g, "unchanged", 0] != L[g, "unchanged, other name", 0]).any() for g in G):
+        raise Refused("the same body under two names did not give the same numbers")
+    out, J = {}, {}
+    for g in G:
+        q = lambda a, b, w="new": blocks((L[(g, *b)] - L[(g, *a)])[..., ways.index(w)].mean(4))
+        J[g] = {"loosened, 16 origins over 1": q(("loosened", N[-1]), ("loosened", N[0])), "loosened over climbed, 16 origins": q(("loosened", N[-1]), ("climbed", N[-1]))} | {f"loosened over network, {n} origins": q(("loosened", n), ("network", n)) for n in N}
+        out[g] = {"loss at 32 rows": {a: {str(n): round(float(L[g, a, n][..., 1].mean()), 4) for n in N} for a in plan["arms"]} | {a: round(float(L[g, a, 0][..., 1].mean()), 4) for a in ("unchanged", "empty", "true")},
+                  "by operation": {o: {a: [round(float(L[g, a, n][i, ..., 1].mean()), 4) for n in N] for a in plan["arms"]} | {a: round(float(L[g, a, 0][i, ..., 1].mean()), 4) for a in ("empty", "true")} for i, o in enumerate(O)},
+                  "judged by": J[g], "others": {f"{a} over {b}, {n} origins": q((a, n), (b, n)) for a, b in (("again", "climbed"), ("loosened", "again")) for n in N[1:]} | {f"network, {N[-1]} origins over {N[0]}": q(("network", N[-1]), ("network", N[0])), f"climbed, {N[-1]} origins over {N[0]}": q(("climbed", N[-1]), ("climbed", N[0]))}
+                  | {f"loosened over empty, {n} origins": q(("loosened", n), ("empty", 0)) for n in N} | {f"true over loosened, {n} origins": q(("true", 0), ("loosened", n)) for n in N}}
+    p = lambda g, c, m=0.0: {"interval": J[g][c], "verdict": part(J[g][c], m)}
+    V = lambda g: {"experience makes the operation better": whole({"16 over 1": p(g, "loosened, 16 origins over 1", .02)}), "searching again and leaving the space beat climbing": whole({"at 16": p(g, "loosened over climbed, 16 origins", .01)}),
+                   "better than ordinary training": whole({f"at {n}": p(g, f"loosened over network, {n} origins") for n in (2, 4)})}
+    out["predictions"], out["the same on found graphs"] = V("true pairs"), V("found")
+    s = [r for r in R if r.get("search")]
+    out["seconds of a stage"] = {a: {str(n): round(float(np.mean([r["seconds"] for r in s if r["arm"] == a and r["origins"] == n])), 1) for n in N} for a in plan["arms"]}
+    out["share of found graphs with a slot"] = round(float(np.mean([r["slots"] > 0 for r in R if r.get("graph") == "found" and r.get("arm") == "unchanged"])), 3)
+    out["cpu hours"] = round(sum(r["seconds"] for r in R if "run" in r and "arm" not in r and "seconds" in r) / 3600, 2)
+    return out
+
+
 def main(name):
     receipt = pins.preflight(suite=True)
     plan, rows, code = records(name)
     out = {"campaign": name, "status": "DEVELOPMENT" if "confirm" not in name else "CONFIRMATION", "read_with": receipt, "computed_by_code": code, "code_of_the_plan": plan.get("code"), "written": plan["written"] if "written" in plan else None,
-           "result": {"axes": axes, "lives": lives, "cultures": cultures, "stream": stream, "bodies": bodies}.get(plan["campaign"], fork)(plan, rows, receipt)}
+           "result": {"axes": axes, "lives": lives, "cultures": cultures, "stream": stream, "bodies": bodies, "precision": precision}.get(plan["campaign"], fork)(plan, rows, receipt)}
     f = path(f"RESULT_{name}.json")
     open(f, "w").write(json.dumps(out, indent=1, sort_keys=True) + "\n")
     return out

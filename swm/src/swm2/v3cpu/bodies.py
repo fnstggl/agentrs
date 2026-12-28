@@ -129,19 +129,11 @@ def lived(m, key, B, T, op, fams):
     return P, [list(dict.fromkeys(tuple(p[1:]) for p in d["made"])) for d in dom], L
 
 
-def experiment(m, space, learned, blind, key, op, other, fams, H=3, N=4, B=6, T=9, before=4, D=20, say=print):
-    """One operation, one trained learner: H histories of N origins -> bodies of every arm; B recipients. ``other``: an operation of another kind (its bodies must cost)
-    -> rows {history, recipient, problem, graph, arm, 8, new, replay, restart}, log of the searches"""
+def exchange(m, key, op, fams, reference, sets, B=6, T=9, before=4, D=20):
+    """``sets``: [(labels of the rows, {arm: body})]. Beside them always: unchanged (twice), empty and the true operation -> rows"""
     from . import lives as LI
-    _, _, L = lived(m, (*key, "donors"), H * N, 8, op, fams)
-    O = [IN.Origin(l) for l in L]
-    made = [bodies_of(space, O[h * N:(h + 1) * N], learned, blind, seed=h) for h in range(H)]
-    say("bodies", op)
-    _, _, W = lived(m, (*key, "wrong"), N, 8, other, fams)
-    wrong = bodies_of(space, [IN.Origin(l) for l in W], learned, blind, arms=("random",))["random"][0]
-    _, _, F = lived(m, (*key, "reference"), N, 8, op, fams)
-    reference = bodies_of(space, [IN.Origin(l) for l in F], learned, blind, seed=99, arms=("random",))["random"][0]      # belongs to no arm
     P, dom, _ = LI.life((*key, "recipients"), B, T, fams=fams, steps=1, unknown=True, taste=(op,))
+    sets = [({}, {"unchanged": reference, "unchanged, other name": reference, "empty": None, "true": LI.UNKNOWN[op]}), *sets]
     rows = []
     for b in range(B):
         pairs = list(dict.fromkeys(tuple(p[1:]) for p in dom[b]["made"]))
@@ -154,10 +146,24 @@ def experiment(m, space, learned, blind, key, op, other, fams, H=3, N=4, B=6, T=
             ep = {k: v[b:b + 1] for k, v in P[t].items() if isinstance(v, torch.Tensor)}
             x = lib.view(np.concatenate([P[t]["raw"][b], P[t]["rawq"][b]]))
             for g, graph in graphs.items():
-                once = {"unchanged": reference, "unchanged, other name": reference, "empty": None, "true": LI.UNKNOWN[op], "wrong operation": wrong}
-                for h in [None, *range(H)]:
-                    who = once if h is None else {a: v[0] for a, v in made[h].items()}
-                    seen = {a: columns(v, graph, x, past, D) for a, v in who.items()} | {"reference": columns(reference, graph, x, past, D)}
+                ref = columns(reference, graph, x, past, D)
+                for label, who in sets:
+                    seen = {a: columns(v, graph, x, past, D) for a, v in who.items()} | {"reference": ref}
                     for a, r in fork(m, ep, seen, list(who), "reference").items():
-                        rows.append(dict(operation=op, history=-1 if h is None else h, recipient=b, problem=t, graph=g, arm=a, slots=len(slots(graph)), **{k: round(v, 5) for k, v in r.items()}))
+                        rows.append({"operation": op, "history": -1, **label, "recipient": b, "problem": t, "graph": g, "arm": a, "slots": len(slots(graph)), **{k: round(v, 5) for k, v in r.items()}})
+    return rows
+
+
+def experiment(m, space, learned, blind, key, op, other, fams, H=3, N=4, B=6, T=9, before=4, D=20, say=print):
+    """One operation, one trained learner: H histories of N origins -> bodies of every arm; B recipients. ``other``: an operation of another kind (its bodies must cost)
+    -> rows {history, recipient, problem, graph, arm, 8, new, replay, restart}, log of the searches"""
+    _, _, L = lived(m, (*key, "donors"), H * N, 8, op, fams)
+    O = [IN.Origin(l) for l in L]
+    made = [bodies_of(space, O[h * N:(h + 1) * N], learned, blind, seed=h) for h in range(H)]
+    say("bodies", op)
+    _, _, W = lived(m, (*key, "wrong"), N, 8, other, fams)
+    wrong = bodies_of(space, [IN.Origin(l) for l in W], learned, blind, arms=("random",))["random"][0]
+    _, _, F = lived(m, (*key, "reference"), N, 8, op, fams)
+    reference = bodies_of(space, [IN.Origin(l) for l in F], learned, blind, seed=99, arms=("random",))["random"][0]      # belongs to no arm
+    rows = exchange(m, key, op, fams, reference, [({}, {"wrong operation": wrong}), *(({"history": h}, {a: v[0] for a, v in x.items()}) for h, x in enumerate(made))], B, T, before, D)
     return rows, [dict(operation=op, history=h, arm=a, z=[round(float(c), 4) for c in v[0].z], **v[1]) for h, x in enumerate(made) for a, v in x.items()]

@@ -331,6 +331,40 @@ class Bodies:
         return [dict(r, run=plan["run"], seed=int(s)) for r in rows] + [dict(r, run=plan["run"], seed=int(s), search=True) for r in log] + [dict(run=plan["run"], seconds=round(time.process_time() - t))]
 
 
+class Precision:
+    """Does an invented operation become more precise with every further origin, and faster than an ordinary network would? (DESIGN_PRECISION.md)"""
+    SETS = {"precision-dev": 3801}
+
+    @classmethod
+    def plan(cls, name):
+        from swm2.v3cpu import lives as LI
+        from swm2.v3cpu import loosen as LO
+        models = {f"relations.{s}": f"rel.learned.{s}" for s in (1, 2, 3, 4)} | {"space": "space.waves12"}
+        return {"run": name, "salt": cls.SETS[name], "operations": list(LI.UNKNOWN), "origins": list(LO.AT), "recipients": 6, "problems": [4, 5, 6, 7, 8], "arms": list(LO.ARMS), "once": ["unchanged", "unchanged, other name", "empty", "true"],
+                "graphs": ["true pairs", "found"], "jobs": [f"{o}.{s}" for s in (1, 2, 3, 4) for o in LI.UNKNOWN], "models": {m: dict(name=n, sha256=digest_of(n)) for m, n in models.items()},
+                "question": "Does an invented operation become more precise with every further origin, does that lower the loss of the next problems, and is it more than ordinary training of a network on the same evidence?",
+                "unit": "a training of the learner with the four operations averaged (t over four); one history an operation and training",
+                "predictions": {"experience makes the operation better": "loosened at 1 origin minus loosened at 16 at least 0.02 at 32 rows (new), true pairs, lower bound above zero",
+                                "searching again and leaving the space beat climbing": "loosened over climbed at 16 origins at least 0.01, lower bound above zero",
+                                "better than ordinary training": "loosened over network above zero at 2 and at 4 origins (the network is given the true pairs)",
+                                "against it": "nothing changes after the first origin, or the network is as good from 4 origins on"},
+                "margin": 0.01}
+
+    @classmethod
+    def job(cls, plan, job):
+        from swm2.investigation import episodes as E
+        from swm2.v3cpu import loosen as LO
+        from swm2.v3cpu import space as SP
+        op, s = job.split(".")
+        for q in (f"relations.{s}", "space"):
+            if digest_of(plan["models"][q]["name"]) != plan["models"][q]["sha256"]:
+                raise SystemExit("not the network of the plan")
+        n, t = {m: v["name"] for m, v in plan["models"].items()}, time.process_time()
+        rows, log = LO.experiment(PR.load(n[f"relations.{s}"]), SP.load(n["space"]), ("precision", plan["salt"], int(s)), op, E.HELD_FAM, at=tuple(plan["origins"]), B=plan["recipients"], T=max(plan["problems"]) + 1,
+                                  before=min(plan["problems"]), D=E.D)
+        return [dict(r, run=plan["run"], seed=int(s)) for r in rows] + [dict(r, run=plan["run"], seed=int(s), search=True) for r in log] + [dict(run=plan["run"], seconds=round(time.process_time() - t))]
+
+
 def digest_of(name):
     import hashlib
     return hashlib.sha256(open(PR.path(name), "rb").read()).hexdigest()
@@ -350,7 +384,7 @@ class Wiring:
                 for a, l in L.items()]
 
 
-CAMPAIGNS = {"fork": Fork, "axes": Axes, "relate": Relate, "lives": Lives, "cultures": Cultures, "stream": Stream, "bodies": Bodies, "wiring": Wiring}
+CAMPAIGNS = {"fork": Fork, "axes": Axes, "relate": Relate, "lives": Lives, "cultures": Cultures, "stream": Stream, "bodies": Bodies, "precision": Precision, "wiring": Wiring}
 
 
 def calibrate(f):
