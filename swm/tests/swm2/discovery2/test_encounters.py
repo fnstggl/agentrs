@@ -41,3 +41,19 @@ def test_other_worlds_are_refused():
 
 def test_every_rule_has_a_verdict():
     assert set(Z.judge(*tables())["verdicts"]) == set(Z.RULES)
+
+
+def test_repeated_jobs_are_the_frozen_ones_with_a_guard_against_rounding(monkeypatch):
+    import torch
+
+    from swm2.discovery2 import encounters, mend
+    bad = torch.ones(3, 3, dtype=torch.double) - 1e-9 * torch.eye(3, dtype=torch.double)
+    good = torch.eye(3, dtype=torch.double) * 2
+    seen = {}
+    monkeypatch.setattr(encounters, "tune", lambda **kw: seen.update(kw, bad=torch.linalg.cholesky(bad), good=torch.linalg.cholesky(good)))
+    mend.tune(lr=1)
+    assert seen["lr"] == 1 and torch.isfinite(seen["bad"]).all() and torch.equal(seen["good"], torch.linalg.cholesky(good))
+    got = {}
+    add = mend.through(lambda name, fn, modules, *a, **k: got.__setitem__(name, (fn, modules)))
+    add("E18.c.tune.sorter", "encounters.tune", ("a",)), add("E18.c.tune.flock", "encounters.tune", ("a",))
+    assert got == {"E18.c.tune.sorter": ("mend.tune", ("a", "fields", "mend")), "E18.c.tune.flock": ("encounters.tune", ("a",))}

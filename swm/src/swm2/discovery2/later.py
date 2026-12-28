@@ -187,8 +187,8 @@ def define(add):
                     experiment="E18", prio=4, mem=1, split="dev")
 
         # E18, confirmation (rules and freeze in ``encounters``)
-        from . import encounters
-        encounters.define(add, Q, "E4.train.kernel.s0", need[1:])
+        from . import encounters, mend
+        encounters.define(mend.through(add), Q, "E4.train.kernel.s0", need[1:])
 
         # E19 (rules in ``bridge.RULES``, written before its first job): worlds of the 30 kinds of E18, but others
         if os.path.exists(encounters.DRAWN):
