@@ -12,6 +12,7 @@ E16  Repair of E15: numbers, textbook functions, or something practice alone giv
 E17  Upper bound for practice: what would it be worth to know the kind of mechanism? (``known``)
 E18  A learner that keeps mechanisms: spaces of laws, one per kind met, and learned trust in recognition (``laws``, ``recall``); kinds found without names (``sorting``); confirmation ``encounters``
 E19  A new sequence rule learned with little computation: practised closed-form learner against small networks trained from scratch and against itself without practice (``bridge``)
+E21  Kinds never met that are new arrangements of parts that were met: laws kept channel by channel, openness learned from the own past (``mixes``, ``parts``, ``arrangements``)
 E20  Kinds never met: cheaper with 69 other kinds in memory than with 0, 10, 20, 40? (``crowd``)
 
 python -m swm2.discovery2.later       writes LATER_CONTRACT.json (exact jobs, sealed) and checks all records of these experiments
@@ -205,6 +206,10 @@ def define(add):
             for f, sp in d["kinds"].items():
                 add(f"E20.study.{f}", "crowd.study", (*Q, "fields", "newkinds", "newerkinds", "encounters", "crowd"), dict(family=f, split=sp, first=d["first"] + 6000, memory=mem, trusts=encounters.TRUSTS), needs=(*need, *(f"E18.c.school.{q}" for q in range(10))),
                     reads=(f"P_{NET}.pkl", *mem, *encounters.TRUSTS.values()), experiment="E20", prio=4, mem=1, split="confirm")
+
+            # E21: rehearsal on the alphabet of development, confirmation on alphabets written after FREEZE_E21.json
+            from . import arrangements
+            arrangements.define(add, Q, need, {"a": dict(steps=300, lr=2e-3), "b": dict(steps=1000, lr=2e-3)})
 
 
 def main():

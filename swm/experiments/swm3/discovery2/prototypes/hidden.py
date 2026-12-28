@@ -12,8 +12,8 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-from . import laws as W
-from .rec import rng
+from swm2.discovery2 import laws as W
+from swm2.discovery2.rec import rng
 
 
 class Kind(nn.Module):

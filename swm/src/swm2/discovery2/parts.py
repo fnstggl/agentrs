@@ -1,24 +1,30 @@
 """Familiar parts in unfamiliar wholes: a memory of laws that is asked channel by channel.
 
-``recall`` recognises whole kinds. A mechanism it never met is then hardly cheaper than for a learner without memory (K2 of E18, +0.11), although much of it may be familiar: a tank that drains, a lagging sensor, a position that follows a
-velocity. Here the law of one channel of one remembered kind is a part. For every channel of a new world
+``recall`` recognises whole kinds. A mechanism it never met is then hardly cheaper than for a learner without memory, however many other kinds it knows (E20), although much of it may be familiar: a tank that drains, a lagging sensor. Here the
+law of one channel of one remembered kind is a part. For every channel of a new world
 
     dz_i/dt = f_part(z, u, m; c) + s * g(z, u, m) + noise        c ~ N(0, 1): the numbers of the part,   g: general belief (``grown.Base``, a Gaussian process)
 
 is compared, by the probability of the evidence, with the general belief alone. Every channel of every remembered kind under every assignment of its inputs to channels and actuators of the world is a candidate; their number is charged. The
 answer is the mean over all alternatives, weighted by their probability. Different channels may use parts of different kinds, and kinds with fewer channels or actuators than the world take part as well.
+
+Openness: how far evidence for a familiar part is to be believed depends on what worlds are like. Where kinds share parts it should be believed at once, where every kind is of its own it misleads. Two numbers (a surcharge b and a factor t on
+the difference in log probability) are learned from the learner's own past: every remembered kind is treated as if it had never been met, and its later experiments say which numbers would have predicted them best.
 """
 from __future__ import annotations
 
 import itertools
 import math
+import pickle
+import time
 
 import numpy as np
 import torch
 
 from . import laws as W
+from .rec import art, rng
 
-SCALES = (1.0, 0.3, 0.05)                                                                     # of what the part leaves to the general belief
+SCALES = (1.0, 0.3, 0.05)                                                                     # size of the general belief, with and without a part
 
 
 def places(K, N, M):
@@ -51,7 +57,7 @@ def search(K, y, U, sig, live, dt, chunk=256):
 
 
 class Belief:
-    def __init__(self, memory, base, obs, spec, top=6, whole=False):
+    def __init__(self, memory, base, obs, spec, top=6, whole=False, open_=(0.0, 1.0)):
         """memory {name: Kind}. obs with "sigma". whole: control, all channels must use parts of one kind in one placement (recognition as in ``recall``, same arithmetic)."""
         self.base, self.spec, self.sc = base, spec, np.asarray(spec["size"], float)
         N, M, dt = spec["N"], spec["M"], spec["dt"]
@@ -82,13 +88,13 @@ class Belief:
         self.node = self.x * np.exp(-base.g["lall"]) / np.sqrt(N + M)
         DJ, first, eye = base.dist(self.node, self.node), np.log(base.variances(N + M)), np.eye(n)
         odds = base.g["odds"] - np.log(np.exp(base.g["odds"]).sum())
-        self.memory, self.ways = memory, []
+        self.memory, self.ways, self.options = memory, [], []
         for i in range(N):
             z = np.swapaxes(base.geo(self.x, self.m, i), 0, 1)
             DP, s = base.dist(z, z), base.senders(i, N, N + M)
             C = [base.cov(q, DP, DJ, s) for q in range(base.ways)]
             noise = [np.exp(base.logs + base.g["quiet"][q]) + sens[i] + 1e-6 for q in range(base.ways)]
-            options = [(math.log(0.5), None, 1.0, r[:, i], None)]
+            options = [(math.log(0.5) - math.log(len(SCALES)), None, g, r[:, i], None) for g in SCALES]        # the same freedom without a part
             for lp, name, j, place in sorted(found[i], key=lambda q: -q[0])[:top]:
                 F = self.part(memory[name], j, place, y, U).numpy()[on].astype(float)
                 options += [(math.log(0.5) - math.log(max(count[i], 1)) - math.log(len(SCALES)), (name, j, place), g, r[:, i] - F[:, 0], F[:, 1:]) for g in SCALES]
@@ -104,13 +110,29 @@ class Belief:
                     Lc = np.linalg.cholesky(K0 + S * C[q] + eye * noise[q])
                     a = np.linalg.solve(Lc, t)
                     ml = -0.5 * a @ a - np.log(np.diag(Lc)).sum()
-                    out.append((prior + odds[q] + ml, part, g, q, np.linalg.solve(Lc.T, a), l2, F))
-            e = np.array([o[0] for o in out])
+                    out.append((prior + odds[q] + ml, part, g, q, Lc, a, l2, F))
+            self.ways.append(None), self.options.append((out, X[:, i]))
+        self.weigh(open_)
+
+    def weigh(self, open_):
+        """open_ (b, t): log odds of a part = prior + b + t * (log probability of the evidence with the part - without)."""
+        b, t = open_
+        self.familiar = []
+        for i, (out, X) in enumerate(self.options):
+            e, own = np.array([o[0] for o in out]), np.array([o[1] is not None for o in out])
+            alone = np.logaddexp.reduce(e[~own])
+            e = np.where(own, alone + b + t * (e - alone), e)
             p = np.exp(e - e.max())
             p /= p.sum()
             keep = [z for z in np.argsort(-p) if p[z] > 0.02][:8]
-            self.ways.append([(p[z] / p[keep].sum(), *out[z][1:4], S_ * out[z][4], np.exp(out[z][5]) * (X[:, i].T @ out[z][4]) * S_, None if out[z][6] is None else out[z][6].T @ out[z][4]) for z in keep for S_ in [out[z][2] ** 2]])
-        self.familiar = [float(sum(w[0] for w in q if w[1] is not None)) for q in self.ways]
+            W_ = []
+            for z in keep:
+                _, part, g, q, L_, a, l2, F = out[z]
+                a = np.linalg.solve(L_.T, a)
+                W_.append((p[z] / p[keep].sum(), part, g, q, g * g * a, np.exp(l2) * (X.T @ a) * g * g, None if F is None else F.T @ a))
+            self.ways[i] = W_
+            self.familiar.append(float(sum(w[0] for w in W_ if w[1] is not None)))
+        return self
 
     def part(self, K, j, place, y, U):
         with torch.no_grad():
@@ -152,3 +174,49 @@ class Belief:
             z = np.clip(z + dt * d, -20, 20)
             out.append(z)
         return np.stack(out, 1) * self.sc
+
+
+# ---- openness, learned from the own past -----------------------------------------------------------------------------------------------------------------------------------------------------
+GRID = [(b, t) for t in (1.0, 0.3) for b in (1e9, 12.0, 6.0, 0.0, -6.0)] + [(-1e9, 1.0)]        # first: always believe the best part, last: never believe in one
+
+
+def runs(D, a):
+    """The experiments of a practice world as a laboratory would have reported them, and what the learner knows about it. a: index in a pack (``packs.build``)."""
+    N, M, dt, size = int(D["N"][a]), int(D["M"][a]), float(D["dt"][a]), np.asarray(D["size"][a][: int(D["N"][a])], float)
+    spec = {"N": N, "M": M, "dt": dt, "size": size}
+    out = []
+    for k in range(D["y"].shape[1]):
+        T = int(D["n"][a][k])
+        if T:
+            out.append({"y": D["y"][a][k, : T + 1, :N].astype(float) * size, "U": D["U"][a][k, :T, :M].astype(float), "T": T, "sigma": D["sig"][a][k, :N].astype(float) * size, "noise": D["sig"][a][0, :N].astype(float) * size})
+    return spec, out
+
+
+def shorter(o, T):
+    T = min(T, o["T"])
+    return dict(o, y=o["y"][: T + 1], U=o["U"][:T], T=T)
+
+
+def openness(name, memory, dataset, net="E4.kernel.s0", ks=(1, 2, 4, 8), most=24, per=1, seed=0, grid=GRID, only=None):
+    """memory {space: Kind}, names "kind/size". For ``most`` remembered kinds: believe in a world of theirs without knowing the kind, from experiments whose last third is cut off, and predict its later, uncut experiments. only: spaces whose kinds are used for that."""
+    from . import grown, packs
+    D, base, t0, L_ = packs.load(dataset), grown.Base(net), time.process_time(), []
+    kinds = sorted({n.split("/")[0] for n in memory if only is None or n in only})
+    r = rng("openness", name, seed)
+    for f in [kinds[i] for i in r.permutation(len(kinds))[:most]]:
+        rest = {n: K for n, K in memory.items() if n.split("/")[0] != f}
+        for a in r.permutation(np.where(D["family"] == f)[0])[:per]:
+            spec, O = runs(D, a)
+            late, T = O[max(ks):], max(o["T"] for o in O)
+            y0, U = np.array([o["y"][0] for o in late]), np.stack([np.concatenate([o["U"], np.zeros((T - o["T"], spec["M"]))]) for o in late])
+            size = np.sqrt(np.mean([((o["y"] - o["y"][:1]) ** 2).mean(0) for o in late], 0)) + 2 * late[0]["noise"] + 1e-9
+            for k in ks:
+                B, e = Belief(rest, base, [shorter(o, round(T * 2 / 3)) for o in O[:k]], spec), []
+                for g in grid:
+                    P = B.weigh(g).predict(y0, U, T)
+                    e.append(float(np.log(np.mean([np.minimum(((np.nan_to_num(p[: o["T"] + 1], nan=1e6).clip(-1e6, 1e6) - o["y"]) / size) ** 2, 9).mean() for p, o in zip(P, late)]) + 0.01)))
+                L_.append({"kind": f, "k": k, "loss": e})
+    m = np.mean([q["loss"] for q in L_], 0)
+    best = int(np.argmin(m))
+    pickle.dump({"open": grid[best], "loss": m.round(4).tolist(), "grid": list(grid)}, open(art(name), "wb"))
+    return {"open": list(grid[best]), "loss": m.round(4).tolist(), "examples": len(L_), "cpu_s": round(time.process_time() - t0, 1)}

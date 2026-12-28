@@ -1,6 +1,6 @@
 import sys,time,json,numpy as np,torch
 torch.set_num_threads(1)
-import parts as P
+from swm2.discovery2 import parts as P
 from swm2.discovery2 import recall as C, grown, labs as L, newkinds, rec as R
 from swm2.discovery2.labs import rng
 mem=C.load(*[f"L_E18.school.{q}.pkl" for q in range(12)]); full={n:K for (n,l),(K,_,_) in mem.items() if l==60}
