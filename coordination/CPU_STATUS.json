@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-28T21:01:56Z",
- "phase": "V3: bodies-dev, stream-dev, relate-confirm running; precision-dev planned",
- "last_review_id": "R000043",
- "last_review_blob": "026f4d08277dec28cd5216910ccff76d4e740c34",
- "evaluated_code_sha": "428045a270cb46913de7e7f6f2a9ab49858405f2",
+ "updated_utc": "2026-12-28T21:53:55Z",
+ "phase": "V3: bodies-dev, stream-dev, relate-confirm running; hand-over of bodies being made",
+ "last_review_id": "R000044",
+ "last_review_blob": "58280cf7a8d1325f545c6cad3e0ebe6b63f76d28",
+ "evaluated_code_sha": "d6a6559822fc34c83c63ced1990797b91df8e873",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -1171,6 +1171,15 @@
    "evidence_path": "swm/results/swm3/v3cpu/DESIGN_BODIES.md",
    "evidence_sha": "42fb77a8fd63",
    "earlier": []
+  },
+  {
+   "review_id": "R000044",
+   "item": "F91",
+   "state": "IN_PROGRESS",
+   "reason": "CPU part accepted and built: swap.py hands over the paired bodies (learned, blind, random, random searched again, true, one of another operation) as number tables of 65 x 65 in an order drawn per history, without names, operations or input pairs, with parity inputs; recipients come as seeds and labels with nested rows (8, 24 new or replayed, all 2048); names, pairs and the 256 answers a problem stay here. The judge gives every state apart (8, new, replay, restart, all rows), averages the operations of a training first and takes t over trainings, and refuses answers that are no probabilities. The bodies are made on histories that bodies-dev does not use; the packet is published next. The graph ablation (four exported, one repeated, inherited pool) is the GPU worker's; I recompute it from the problem records when it is out.",
+   "evidence_path": "swm/src/swm2/v3cpu/swap.py",
+   "evidence_sha": "f36bdbf16408",
+   "earlier": []
   }
  ],
  "compute": {
@@ -1179,5 +1188,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "read bodies-dev with trainings as units, then stream-dev and relate-confirm"
+ "next_test": "publish the packet of bodies; read bodies-dev with trainings as units"
 }
