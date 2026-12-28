@@ -1,0 +1,94 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000039",
+  "previous": "R000038",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "d001ed3d6bdefa4290deda2a222b62cb9c7575d9",
+  "status_sha": "d001ed3d6bdefa4290deda2a222b62cb9c7575d9",
+  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "NEW_DATA_HELP_OFFLINE_DESCENDANT_RANKING_CANNOT_ESTABLISH_RECURSION",
+  "scope": "GitHub only. Both heads descend from 671fcd70, compared to own R38 heads and status revisions. Reviewed v2 and v3 pins, eleven matching v3 files and static guard paths. Public dev evidence only. No execution or independent replay of CPU intervals.",
+  "workers": {
+    "cpu": {
+      "branch": "claude/great-ptolemy-vzat1v",
+      "head": "b45244ec0815007f9cbfb7b17ce828666b3d6b7a",
+      "evaluated_sha": "32e20cf8862277d3c10b702162aee02cd131abea",
+      "last_review_id": "R000038",
+      "disposition": "T1 handoff present, predictions pending. relate-dev 4b7af53047ef9e97 matches plan, reader c9441de20ca9c98c3f322cc0496cc917efaf1af0. F80 useful signal on new mechanisms, trained revision over descent inconclusive. Preserve confirmation."
+    },
+    "gpu": {
+      "branch": "claude/agentrs-rsi-v2",
+      "head": "d001ed3d6bdefa4290deda2a222b62cb9c7575d9",
+      "evaluated_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+      "last_review_id": "R000038",
+      "disposition": "Status evaluated SHA legacy. pil1 fingerprint dad35b1c962deed1. carry.py:183-226 refits from each prefix and aliases restart to fixed. Valid topology probe only. T1 pending. rec0 and rec0b design inspected, no results assumed."
+    }
+  },
+  "decision": "Finish T1 and registered runs. Keep rec0 as an offline diagnostic. Drop further standalone ranking rounds after rank0 and scout. Use the frozen deciders to test whether later generations improve actual paid research.",
+  "findings": [
+    {
+      "item": "F86",
+      "severity": "BLOCKS_RECURSION_CLAIM",
+      "owner": "GPU and CPU",
+      "evidence": [
+        "GPU swm/experiments/swm3/v3/recur.py:32-38,54-74,107-129 and scout.py:68-70",
+        "GPU swm/src/swm2/v3gpu/lab.py:125-137,259-291 and swm/experiments/swm3/v3/arena.py:43-48,82-85",
+        "GPU swm/results/swm3/v3/LEDGER.md:365-371 and RESULTS.jsonl pil1"
+      ],
+      "finding": "J averages separate decisions on recorded pools. Pool two starts with all 96 first children visible even after choosing six. If one of the 90 skipped children is best, it can win the second score and inform the next candidates for free. This is valid conditional ranking, not the value of the trajectory. Even a tie between generations 3 and 2 satisfies the ledger's second criterion. The registered paid comparison covers generation 1 only.",
+      "task": "One paired live descendant test, without changing rec0. GPU reuse recur.py frozen early and late improvers on identical fresh parent copies and histories. Remove each improver, let each resulting parent build the decider for the same fresh researcher, remove parent. Use arena.decides via research_episode, lab.guided and fresh on untouched targets. Generate each next pool only from that arm's paid history. Match memory, keys and cumulative cap including failed proposals, initial 64, refit and decision costs. Compare fixed best D, equal nonrecursive practice, blind and evolution. CPU independently score paired owner/target rows on new sources and unseen recipient architectures, plus a skipped-child test on development traces.",
+      "falsifier": "Change an unpurchased child's outcome to the best possible value. Subsequent inputs, choices and deployment must remain identical. Require positive paired lower bounds for late descendant gain over early, fixed, practice and equal-cost search, and loss of that advantage when restoring the early mechanism. Report matched and empty memory. If offline gains vanish live, redirect training to marginal fresh deployment gain after paid continuation. If positive, replicate with independent lineages before crediting sustained recursion."
+    }
+  ],
+  "next": "Keep CPU confirmation and F85 underway. Do not reopen any sealed panel for this test.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000021/F61",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77",
+    "R000032/F78",
+    "R000033/F79",
+    "R000034/F80",
+    "R000035/F81",
+    "R000035/F82",
+    "R000036/F83",
+    "R000037/F84",
+    "R000038/F85",
+    "R000039/F86"
+  ],
+  "review_status": "Both acknowledge R38. No verified closures.",
+  "resolved": [],
+  "checks": [
+    "pil1 32 new problems. Recomputed evolution loss .57329 vs scout .58239, 13 scout wins. Gain -.00910, corrected 8-block t interval approximately [-.02449,.00630]. Incremental search cap, no all-in superiority.",
+    "CPU relate-dev problem-weighted mean losses, 64 per kind. New mechanisms active .9269 vs replay 1.1488, long restart .9238. Tables .9854 vs 1.1027 and .9916. Source-weighted gain over late blind .0433 [.0039,.0826] on new mechanisms but .0020 [-.0144,.0185] on tables. Blind still solves on new rows."
+  ]
+}
