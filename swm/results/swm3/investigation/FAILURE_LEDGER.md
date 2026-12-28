@@ -856,3 +856,31 @@ h = .2 halves the harm in every training (+.012 to +.015 at 32 rows) and costs .
 **Two explanations, one ruled out here.** Not "the evidence does not say who belongs together" (it often does). What remains: a record of inputs is a weak memory, one shelf plus the current rows recovers quickly. For *operations*, where the content is worth .1 and more, sorting may matter; that is `stream-dev`.
 
 **Decision.** Line dropped after one round; the reserved share stays as the cheap repair. The numbers are a screen on one training and carry no claim. `shelves.py` stays as tested code. A share h learned from the life itself is open and small.
+
+## V61. `relate-confirm`, read by its registration (fresh problems, four trainings, 192 problems a kind; 23:18 UTC 2026-12-28)
+
+Losses at 8 / 32 / 128 rows, sources alike:
+
+| | tables | mech | newmech |
+|---|---|---|---|
+| learned revision | 1.085 / .986 / .875 | 1.167 / .964 / .714 | 1.128 / .938 / .702 |
+| descent on the same state | 1.084 / .989 / .877 | 1.167 / .972 / .724 | 1.130 / .942 / .704 |
+| conventional mixture | 1.164 / 1.019 / .918 | 1.178 / 1.003 / .770 | 1.147 / .992 / .751 |
+| mixture with fitted scales | 1.216 / 1.012 / .900 | 1.201 / .982 / .723 | 1.168 / .970 / .721 |
+
+| Claim | Verdict | |
+|---|---|---|
+| R1 leads the stronger rival at 32 rows in all three kinds | **INCONCLUSIVE** | tables +.027 [.011, .043], newmech +.032 [.007, .057], mech +.021 [-.006, .047] |
+| R2 the lead grows from 8 to 32 rows in mech | **INCONCLUSIVE** | over the mixture +.031 [-.008, .070]; over fitted scales -.013 [-.040, .015] |
+| R3 on tables the lead shrinks | **SUPPORTED** | -.052 [-.077, -.026] against the mixture, the rival of the registration; **+.043 [.019, .068] against the fixed network** |
+| R4 revision by own failures worth .01 | **INCONCLUSIVE** | newmech +.053 [.006, .100], mech +.041 [-.001, .083]; tables +.015 [-.003, .032] |
+| R5a the trained rule adds less than .015 to a carried state | **SUPPORTED** | +.010, +.004, +.004; judged on the t bound alone as amended, newmech passes by .0008. **The original R5 (mean below .01 in all three) fails: mech .0103** |
+| R5b from a fresh start it is ahead | **INCONCLUSIVE** | +.025 to +.036, all t bounds just below zero |
+| R6 a donor's messages after row 8 cost | **SUPPORTED** | +.101 [.038, .165], +.107 [.049, .165], +.047 [.010, .084] |
+
+**In plain words, as the owner asked for it: on real tables the learner learns from further rows (1.085 to .986) while its lead over the conventional mixture declines, .079 at 8 rows to .034 at 32 (.043 at 128).** The independent verifier shows where that comes from: with 8 rows the mixture is overconfident, 1.174 by its weighing against 1.130 for even odds. Against the best conventional learner *at each number of rows* (chosen after the fact) the lead is .024 / .027 / .023, change +.003 [-.015, .021]: neither growing nor shrinking. So the sentence "relative performance declines" holds for this rival and must name it.
+
+**What stands:** a small lead at 32 rows on tables and new mechanisms even against fitted scales; its own messages help (.05 to .11); a donor's messages cost no more than no messages at all, so this does not show that wrong ones harm; the trained rule of revision is no better than plain descent on a carried state. **What does not:** that the learner extracts more from additional evidence than a conventional one. By the contract's table the third row applies (exact and simple revision matches the learned one: keep the cheap one), and the search for better use of evidence *within* one problem stays closed. Three of the four inconclusive claims have positive means and few sources (6 or 7 mechanisms); more problems would not narrow them, more mechanisms would.
+
+**Limits (independent results verifier, own code, all 266112 rows; every verdict the same, means within .00005).** New problems, not new sources: all 16 / 7 / 6 sources and all trainings are those of `relate-dev`; on tables 37% of the judging rows were drawn in development already and 48 of 192 problems share table and target. Single sources flip parts of R1, R4 and R5a, none flips R3 or R6. At 128 rows no lead over fitted scales is established in any kind.
+
