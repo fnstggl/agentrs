@@ -32,7 +32,7 @@ def test_order_and_changes(J):
         assert [n for n in b if b[n]["state"] == "waiting"] == ["e", "c", "b"] and len(b) == 6
         J.order(b, ["e"], front=False)
         J.change(b, "d", state="waiting", after="a", gb="2.5")
-        assert b["d"] == {"gb": 2.5, "after": ["a"], "cmd": ["x.py"], "state": "waiting", "filler": False} and [n for n in b if b[n]["state"] == "waiting"][-1] == "e"
+        assert b["d"] == {"gb": 2.5, "after": ["a"], "cmd": ["x.py"], "state": "waiting", "filler": False, "urgent": False} and [n for n in b if b[n]["state"] == "waiting"][-1] == "e"
         for bad in (("r", dict(state="waiting")), ("b", dict(state="done")), ("b", dict(cmd="y"))):
             with pytest.raises(SystemExit):
                 J.change(b, bad[0], **bad[1])
@@ -226,3 +226,14 @@ def test_what_the_queue_starts_carries_the_version(J, tmp_path, monkeypatch):
     with J.Book() as b:
         b["n"] = dict(gb=1.0, after=[], cmd=["-c", ""], state="waiting", filler=False)
     assert turn(J, monkeypatch, 1)["n"]["receipt"] == J.RECEIPT
+
+
+def test_nothing_overtakes_an_urgent_job_that_does_not_fit_yet(J, tmp_path, monkeypatch):
+    for urgent, state in (("0", "running"), ("1", "waiting")):
+        with J.Book() as b:
+            b.clear()
+            b["big"] = dict(gb=60.0, after=[], cmd=["-c", ""], state="waiting", filler=False)
+            b["small"] = dict(gb=1.0, after=[], cmd=["-c", "import time; time.sleep(3)"], state="waiting", filler=False)
+            J.change(b, "big", urgent=urgent)
+        q = turn(J, monkeypatch, 1)
+        assert q["small"]["state"] == state and q["big"]["state"] == "waiting"

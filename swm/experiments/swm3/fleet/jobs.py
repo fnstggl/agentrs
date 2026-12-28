@@ -56,14 +56,16 @@ def order(jobs, names, front=True):
 
 def change(jobs, name, **new):
     j = jobs[name]
-    if set(new) - {"gb", "after", "state"} or new.get("state", "waiting") != "waiting" or ("state" in new or "after" in new) and j["state"] == "running":
-        raise SystemExit("only gb, after and state=waiting; a running job keeps its state and order")
+    if set(new) - {"gb", "after", "state", "urgent"} or new.get("state", "waiting") != "waiting" or ("state" in new or "after" in new) and j["state"] == "running":
+        raise SystemExit("only gb, after, urgent=1/0 and state=waiting; a running job keeps its state and order")
     if "gb" in new:
         j["gb"] = float(new["gb"])
+    if "urgent" in new:
+        j["urgent"] = new["urgent"] == "1"
     if "after" in new:
         j["after"] = [a for a in new["after"].split(",") if a]
     if "state" in new:
-        jobs[name] = {k: j.get(k, False) for k in ("gb", "after", "cmd", "state", "filler")}
+        jobs[name] = {k: j.get(k, False) for k in ("gb", "after", "cmd", "state", "filler", "urgent")}
         jobs[name]["state"] = "waiting"
 
 
@@ -172,6 +174,8 @@ def run():
             on = [j for j in J.values() if j["state"] == "running"]
             free = min(BUDGET - sum(j["gb"] for j in on), float(smi("gpu=memory.free")[0]) / 1024 - 1.0 - sum(max(0, j["gb"] - j.get("seen", 0)) for j in on))
             for n, j in J.items():
+                if j["state"] == "waiting" and j.get("urgent") and not j.get("held") and (j["gb"] > free or len(on) >= MOST) and all(J[a]["state"] == "done" for a in j["after"]):
+                    break                                                                    # smaller ones behind it would take its place again and again
                 if j["state"] == "waiting" and len(on) < MOST and j["gb"] <= free and all(J[a]["state"] == "done" for a in j["after"]):
                     if changed := [f for a in j["after"] for f in outputs.same(J[a].get("records"), RUNS)]:
                         if j.get("held") != changed:                                         # not the files that were accepted: nothing starts from them

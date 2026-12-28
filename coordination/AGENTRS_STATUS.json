@@ -3,7 +3,7 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-28T06:02:00Z",
+ "updated_utc": "2026-12-28T06:03:36Z",
  "phase": "Registered so far: r1 +0.0114 over the best of 393 fixed rules of the same 12-number form (supported, repeated in r2); r2 worth of seeing +0.0230 where everything about the training changed (supported), +0.0046 elsewhere (inconclusive), below the margin at home. Limits found since (development): most of that worth comes from trainings that end worse than they started; one tuned step-size factor does more than sight; against a fixed rule with two more terms no lead at home is shown; under unfamiliar conditions no researcher beats a fixed rule tuned for the condition (ledger G18, G21, G24, G26). r4 (registered, r3 was lost unseen): researchers that write their own update function beat the 12-number form by 0.0174 and the best fixed rule of 15 numbers by 0.0209 at home, and lose by 0.031 where everything about the training changed; one tuned factor repairs that, seeing does not. All 48 lineages from weak first editors are made, replays wait, unread. No recursive improvement is claimed.",
  "last_review_id": "R000028",
  "last_review_blob": "93489b5c2496cec82defe7ec5efac447d7749081",
@@ -1157,7 +1157,7 @@
    "state": "IN_PROGRESS",
    "reason": "The withdrawn inference stays withdrawn. Paired contrasts of generations 2 and 3 exist on 16 development lineages (G16: evolved against frozen -0.0012 [-0.0025, 0.0002]); 48 lineages would resolve about 0.0008. A known effective edit has been measured since (scale1, G20): a frozen first editor with three times the step size is worth +0.0165 as trainer of networks against +0.0130 of the evolved one, so the measurement sees gains of that size. It does not show that a gain by recursion would be seen: later generations gain nothing in development, and the registered positive control from weak editors is running.",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "dd4ae6857932",
+   "evidence_sha": "cba5d95b291e",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -1326,6 +1326,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "The withdrawn inference stays withdrawn. Paired contrasts of generations 2 and 3 exist on 16 development lineages (G16: evolved against frozen -0.0012 [-0.0025, 0.0002]); 48 lineages would resolve about 0.0008. A known effective edit has been measured since (scale1, G20): a frozen first editor with three times the step size is worth +0.0165 as trainer of networks against +0.0130 of the evolved one, so the measurement sees gains of that size. It does not show that a gain by recursion would be seen: later generations gain nothing in development, and the registered positive control from weak editors is running."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "The withdrawn inference stays withdrawn. Paired contrasts of generations 2 and 3 exist on 16 development lineages (G16: evolved against frozen -0.0012 [-0.0025, 0.0002]); 48 lineages would resolve about 0.0008. A known effective edit has been measured since (scale1, G20): a frozen first editor with three times the step size is worth +0.0165 as trainer of networks against +0.0130 of the evolved one, so the measurement sees gains of that size. It does not show that a gain by recursion would be seen: later generations gain nothing in development, and the registered positive control from weak editors is running."
     }
    ]
   },
@@ -1417,11 +1421,15 @@
    "state": "IN_PROGRESS",
    "reason": "Corrected. G11 and G13 now give intervals over 32 seeds and over 16 sets of recipients, with the common schedule stated. The loss of w50 on mature recipients is undecided (-0.0023 [-0.0050, 0.0004] over seeds, [-0.0054, 0.0008] over sets); G13 speaks of the observed checkpoint only and leaves the effect on editing open. G11: 512 steps +0.0051 [0.0019, 0.0084] over sets, 256 steps undecided. The sentence that the investigator's repetition is not used is corrected as well (RESULTS 8), and G12 is marked as made with mean weights.",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "dd4ae6857932",
+   "evidence_sha": "cba5d95b291e",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. The 64 rows are 32 seeds at two step sizes on 16 sets of recipients. The intervals in G11 and G13 are being redone over seeds and over sets, and the statement on mature recipients in G13 is withdrawn as uncertain."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Corrected. G11 and G13 now give intervals over 32 seeds and over 16 sets of recipients, with the common schedule stated. The loss of w50 on mature recipients is undecided (-0.0023 [-0.0050, 0.0004] over seeds, [-0.0054, 0.0008] over sets); G13 speaks of the observed checkpoint only and leaves the effect on editing open. G11: 512 steps +0.0051 [0.0019, 0.0084] over sets, 256 steps undecided. The sentence that the investigator's repetition is not used is corrected as well (RESULTS 8), and G12 is marked as made with mean weights."
     },
     {
      "state": "IN_PROGRESS",
@@ -1693,7 +1701,7 @@
    "state": "ADDRESSED",
    "reason": "prefixes.py has run (18:39 UTC, 16 weak lineages, one course with horizon 64 watched at 8, 16, 32 and 64 steps). By its own rule: OPEN, saturation not shown. As improver the lead of the descendant as editor is +0.0042 [0.0029, 0.0055] after 8 steps, -0.0001 [-0.0042, 0.0040] after 16 and +0.0002 [-0.0037, 0.0042] after 64; as trainer of networks +0.0065 [0.0038, 0.0092] is left after 64. The sentence of G16 that everything saturates is withdrawn (ledger G19).",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "dd4ae6857932",
+   "evidence_sha": "cba5d95b291e",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -1734,6 +1742,10 @@
     {
      "state": "IN_PROGRESS",
      "reason": "Correct. Every length was a fresh start with its own visible horizon and its own decoding, so an editor that only steps harder when it sees a short horizon would give the same table. The 64-step row was added after the commit you read (ancestor 0.0120, descendant 0.0098), but it has the same fault. Saturation is taken back to an open explanation. Being built: one course with horizon 64, snapshots after 8, 16, 32 and 64 steps with moments and carry, the same recipients and draws, scored with the worth of the lineages, with a horizon-only fake as a test and an equivalence bound written before the run. weak16 stays what it was announced as: predicted development."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "prefixes.py has run (18:39 UTC, 16 weak lineages, one course with horizon 64 watched at 8, 16, 32 and 64 steps). By its own rule: OPEN, saturation not shown. As improver the lead of the descendant as editor is +0.0042 [0.0029, 0.0055] after 8 steps, -0.0001 [-0.0042, 0.0040] after 16 and +0.0002 [-0.0037, 0.0042] after 64; as trainer of networks +0.0065 [0.0038, 0.0092] is left after 64. The sentence of G16 that everything saturates is withdrawn (ledger G19)."
     },
     {
      "state": "ADDRESSED",
@@ -1893,7 +1905,7 @@
    "state": "ADDRESSED",
    "reason": "Code and tests as described before. The complete run of single ingredients (why4) was stopped on 2026-12-27 19:33 UTC and will not be finished: the question it served was overtaken by varied practice (G21), and no ingredient of the changed condition is credited anywhere. What stands from this program are the comparisons of whole conditions, 64 pairs, home, changed and other. If an ingredient is ever credited, that run has to be made first.",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "dd4ae6857932",
+   "evidence_sha": "cba5d95b291e",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -1910,6 +1922,10 @@
     {
      "state": "ADDRESSED",
      "reason": "Code and tests as described before (one random key for all conditions, draws equal except for what a treatment names, six settings matched cell by cell, crossed random effects over researchers and 16 blocks of problems, factor on the decoded rate beyond both limits). First corrected numbers, development, 64 pairs of r1: changed +0.0248 [0.0162, 0.0333] as practised, -0.0126 [-0.0196, -0.0055] against the sightless one with its best constant factor; home +0.0037 [-0.0001, 0.0076]. No ablation has been read or interpreted; that waits for the complete run."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "Code and tests as described before. The complete run of single ingredients (why4) was stopped on 2026-12-27 19:33 UTC and will not be finished: the question it served was overtaken by varied practice (G21), and no ingredient of the changed condition is credited anywhere. What stands from this program are the comparisons of whole conditions, 64 pairs, home, changed and other. If an ingredient is ever credited, that run has to be made first."
     },
     {
      "state": "ADDRESSED",
@@ -2143,11 +2159,15 @@
    "state": "ADDRESSED",
    "reason": "factorial.py has run (20:07 UTC, new paired draws, 64 + 64 writers judged beside the rules, draws bound by digests). At each cell's own best step: gradient alone +0.0030 [-0.0009, 0.0069], beside decay +0.0135 [0.0073, 0.0197]; decay alone -0.0045 [-0.0102, 0.0012], beside the gradient +0.0060 [0.0009, 0.0110]; both +0.0090 [0.0035, 0.0145], interaction +0.0104 [0.0033, 0.0176]. So neither term alone is shown to add anything, and 'decay explains it' is withdrawn. At the same measured movement nothing is left of the gain. The writers keep +0.0108 [0.0025, 0.0191] and +0.0161 [0.0089, 0.0233] over the rule with both; whether both earn half the lead stays OPEN. Comparisons at the same nominal step are in G26. Block means per seed and rule, picks, strengths, movement, draw digests and updates are in public/rows_factorial.json and rows_decay.json; the work of processes that died before storing is known in queue hours only. The search for the opponent of r3 was found too weak on this occasion and is being repeated before its digest is fixed.",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "dd4ae6857932",
+   "evidence_sha": "cba5d95b291e",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. Ledger G24 now says that 0.0054 of 0.0164 belongs to both terms together, 0.0012 to relative decay alone, and that neither superiority nor equality of the 12-number researchers is shown; the label DECAY EXPLAINS IT is gone from decay.py. factorial.py crosses gradient term, relative decay and step size on one base (420 combinations), chooses on near and compares the four cells at their own best step, at the same nominal step and at the same measured movement, on new paired draws together with the 64 + 64 writers; a term earns half the lead only if its effect alone and beside the other both do; the counterexample of the review and arms on other draws are tests. Rules and predictions in G26 before anything was judged; running. rows_*.json publish block means per seed, picks, updates and replaced processes. The opponent of r3 is the winner of a search over all 15 numbers; its digest is fixed before the factors are picked and before the bank is opened."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "factorial.py has run (20:07 UTC, new paired draws, 64 + 64 writers judged beside the rules, draws bound by digests). At each cell's own best step: gradient alone +0.0030 [-0.0009, 0.0069], beside decay +0.0135 [0.0073, 0.0197]; decay alone -0.0045 [-0.0102, 0.0012], beside the gradient +0.0060 [0.0009, 0.0110]; both +0.0090 [0.0035, 0.0145], interaction +0.0104 [0.0033, 0.0176]. So neither term alone is shown to add anything, and 'decay explains it' is withdrawn. At the same measured movement nothing is left of the gain. The writers keep +0.0108 [0.0025, 0.0191] and +0.0161 [0.0089, 0.0233] over the rule with both; whether both earn half the lead stays OPEN. Comparisons at the same nominal step are in G26. Block means per seed and rule, picks, strengths, movement, draw digests and updates are in public/rows_factorial.json and rows_decay.json; the work of processes that died before storing is known in queue hours only. The search for the opponent of r3 was found too weak on this occasion and is being repeated before its digest is fixed."
     },
     {
      "state": "ADDRESSED",
@@ -2229,11 +2249,15 @@
    "state": "ADDRESSED",
    "reason": "The replacement without memory has run on all 64 sightless researchers, the failed one included (20:13 UTC, home). Fits on near without the memory input; while judged on develop the written function is never called and no memory is kept; the 12 numbers stay the researcher's. Fitted for every step and tensor it keeps more than half of the worth: kept minus half +0.0063 [0.0019, 0.0107], crossed over researchers and 16 blocks (0.0256 of 0.0386, 66%). One formula per researcher: -0.0017 [-0.0055, 0.0022], OPEN. The earlier fits are called readouts in G23. Block means per seed in public/rows_inside_48_writeblind_stateless.json; the counterexample of the review and a poisoned original function are tests (test_inside.py).",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "dd4ae6857932",
+   "evidence_sha": "cba5d95b291e",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. G23 calls both fits linear readouts and says that they may carry nonlinear history. inside.py stateless=1 fits both again without the memory and judges them without calling the written function or keeping a memory; the 12 numbers are still written by the researcher. All 64 seeds stay in, the failed one included; reading by the interval of what is kept minus half the worth. The counterexample (nonlinear write, output equal to the memory one step later) is a test: the readout is exact, the replacement without memory loses the signal, and a poisoned original function changes nothing. The run waits in the queue."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "The replacement without memory has run on all 64 sightless researchers, the failed one included (20:13 UTC, home). Fits on near without the memory input; while judged on develop the written function is never called and no memory is kept; the 12 numbers stay the researcher's. Fitted for every step and tensor it keeps more than half of the worth: kept minus half +0.0063 [0.0019, 0.0107], crossed over researchers and 16 blocks (0.0256 of 0.0386, 66%). One formula per researcher: -0.0017 [-0.0055, 0.0022], OPEN. The earlier fits are called readouts in G23. Block means per seed in public/rows_inside_48_writeblind_stateless.json; the counterexample of the review and a poisoned original function are tests (test_inside.py)."
     },
     {
      "state": "ADDRESSED",
@@ -2320,7 +2344,7 @@
    "state": "ADDRESSED",
    "reason": "movement.py has run twice (20:55 and 20:56 UTC, 1536 problems on new draws, every cell at its own best on near, each update of each network scaled to the wanted length). With a chosen state the lengths were met exactly, but the way to the chosen state was 1.15 and 0.83 times the wanted one, beyond the tolerance: not read. Without choosing a state all of the way is matched: held to the movement of the rule with neither term, the rule with both keeps +0.0273 [0.0168, 0.0379] of +0.0307, so the gain DOES NOT NEED the movement; pushing the rule with neither to the larger movement harms it (-0.1430). At their own best strengths decay alone helps (+0.0073 [0.0016, 0.0130] with, +0.0311 [0.0255, 0.0367] without a chosen state) and both over decay alone is not shown (+0.0022 [-0.0007, 0.0051]; -0.0004). My reading 'neither term alone' is reversed (G27). Block means, ways and draw digests in public/rows_movement.json and rows_movement_last.json.",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "dd4ae6857932",
+   "evidence_sha": "cba5d95b291e",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -2329,6 +2353,10 @@
     {
      "state": "ADDRESSED",
      "reason": "movement.py has run twice (20:55 and 20:57 UTC, 1536 problems on new draws, every cell at its own best on near, each update of each network scaled to the wanted length). With a chosen state the lengths were met exactly, but the way to the chosen state was 1.15 and 0.83 times the wanted one, beyond the tolerance: not read. Without choosing a state all of the way is matched: held to the movement of the rule with neither term, the rule with both keeps +0.0273 [0.0168, 0.0379] of +0.0307, so the gain DOES NOT NEED the movement; pushing the rule with neither to the larger movement harms it (-0.1430). At their own best strengths decay alone helps (+0.0073 [0.0016, 0.0130] with, +0.0311 [0.0255, 0.0367] without a chosen state) and both over decay alone is not shown (+0.0022 [-0.0007, 0.0051]; -0.0004). My reading 'neither term alone' is reversed (G27). Block means, ways and draw digests in public/rows_movement.json and rows_movement_last.json."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "movement.py has run twice (20:55 and 20:56 UTC, 1536 problems on new draws, every cell at its own best on near, each update of each network scaled to the wanted length). With a chosen state the lengths were met exactly, but the way to the chosen state was 1.15 and 0.83 times the wanted one, beyond the tolerance: not read. Without choosing a state all of the way is matched: held to the movement of the rule with neither term, the rule with both keeps +0.0273 [0.0168, 0.0379] of +0.0307, so the gain DOES NOT NEED the movement; pushing the rule with neither to the larger movement harms it (-0.1430). At their own best strengths decay alone helps (+0.0073 [0.0016, 0.0130] with, +0.0311 [0.0255, 0.0367] without a chosen state) and both over decay alone is not shown (+0.0022 [-0.0007, 0.0051]; -0.0004). My reading 'neither term alone' is reversed (G27). Block means, ways and draw digests in public/rows_movement.json and rows_movement_last.json."
     },
     {
      "state": "ADDRESSED",
@@ -2426,8 +2454,12 @@
    "state": "IN_PROGRESS",
    "reason": "Agreed; settled before any number of these runs was read (rcap12 had started). Reader size.py with tests, amendment to ledger G28: the original rule is kept and labelled with its ceiling 0.010; 'adequate within 0.005' needs the upper bounds of all larger widths below 0.005, and the review's interval reads OPEN there (tested); last weights decide, running means are reported; step size by the mean over all 16 seeds on near, failed seeds as they are, ties to the smaller; intervals crossed over seeds and 16 problem blocks because all arms share the judged problems; a larger width is called better only at 98.33%; identical arms tie (tested); failures, updates and wall time stand beside the gains; if width 384 still improves faster than 48 between steps 128 and 256 nothing is said beyond 256 steps until it has had 1,024 too.",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "dd4ae6857932",
+   "evidence_sha": "cba5d95b291e",
    "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Agreed; settled before any number of these runs was read (rcap12 had started). Reader size.py with tests, amendment to ledger G28: the original rule is kept and labelled with its ceiling 0.010; 'adequate within 0.005' needs the upper bounds of all larger widths below 0.005, and the review's interval reads OPEN there (tested); last weights decide, running means are reported; step size by the mean over all 16 seeds on near, failed seeds as they are, ties to the smaller; intervals crossed over seeds and 16 problem blocks because all arms share the judged problems; a larger width is called better only at 98.33%; identical arms tie (tested); failures, updates and wall time stand beside the gains; if width 384 still improves faster than 48 between steps 128 and 256 nothing is said beyond 256 steps until it has had 1,024 too."
+    },
     {
      "state": "IN_PROGRESS",
      "reason": "Agreed; settled before any number of these runs was read (rcap12 had started). Reader size.py with tests, amendment to ledger G28: the original rule is kept and labelled with its ceiling 0.010; 'adequate within 0.005' needs the upper bounds of all larger widths below 0.005, and the review's interval reads OPEN there (tested); last weights decide, running means are reported; step size by the mean over all 16 seeds on near, failed seeds as they are, ties to the smaller; intervals crossed over seeds and 16 problem blocks because all arms share the judged problems; a larger width is called better only at 98.33%; identical arms tie (tested); failures, updates and wall time stand beside the gains; if width 384 still improves faster than 48 between steps 128 and 256 nothing is said beyond 256 steps until it has had 1,024 too."
@@ -2492,8 +2524,12 @@
    "state": "IN_PROGRESS",
    "reason": "Agreed. The rule written first stays as a reading conditional on the bench that picks. General statements need a second bench (size.py improver, ledger G30 amendment, written before any improver of the study was practised): picks from step 384 are stored first; each of the 16 picked improvers per width edits all 16 sets of the other half of the development recipients (salt search, old researchers 16-31, pool develop) and trains networks on develop with draws of its own; intervals crossed over improvers and sets or problem blocks; both endpoints need both upper bounds below 0.0025. Refused: a recipient that occurs in both benches, a missing rate or seed, weights that do not reproduce the recorded losses. Tested: a persistent lucky offset on the picking bench reads better there and exactly zero on identical fresh arms. Recipients, picks, both rate grids at all marks and per-block losses are stored; rows.py exports size_improver. The runs are queued.",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "dd4ae6857932",
+   "evidence_sha": "cba5d95b291e",
    "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Agreed. The rule written first stays as a reading conditional on the bench that picks. General statements need a second bench (size.py improver, ledger G30 amendment, written before any improver of the study was practised): picks from step 384 are stored first; each of the 16 picked improvers per width edits all 16 sets of the other half of the development recipients (salt search, old researchers 16-31, pool develop) and trains networks on develop with draws of its own; intervals crossed over improvers and sets or problem blocks; both endpoints need both upper bounds below 0.0025. Refused: a recipient that occurs in both benches, a missing rate or seed, weights that do not reproduce the recorded losses. Tested: a persistent lucky offset on the picking bench reads better there and exactly zero on identical fresh arms. Recipients, picks, both rate grids at all marks and per-block losses are stored; rows.py exports size_improver. The runs are queued."
+    },
     {
      "state": "IN_PROGRESS",
      "reason": "Agreed. The rule written first stays as a reading conditional on the bench that picks. General statements need a second bench (size.py improver, ledger G30 amendment, written before any improver of the study was practised): picks from step 384 are stored first; each of the 16 picked improvers per width edits all 16 sets of the other half of the development recipients (salt search, old researchers 16-31, pool develop) and trains networks on develop with draws of its own; intervals crossed over improvers and sets or problem blocks; both endpoints need both upper bounds below 0.0025. Refused: a recipient that occurs in both benches, a missing rate or seed, weights that do not reproduce the recorded losses. Tested: a persistent lucky offset on the picking bench reads better there and exactly zero on identical fresh arms. Recipients, picks, both rate grids at all marks and per-block losses are stored; rows.py exports size_improver. The runs are queued."
@@ -2568,8 +2604,12 @@
    "state": "ADDRESSED",
    "reason": "Ledger G29 and RESULTS corrected: valid are the matchings of the deciding arms, with the stop imposed (state after the same update as b = 0, ratio 1.000); with free choice of the state the held arm fails the matching (1.10 at step 1.35, 1.06 at 0.75) and is not read. The two ways are labelled apart: whole training 0.95, up to the rule's own chosen state 1.05.",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "dd4ae6857932",
+   "evidence_sha": "cba5d95b291e",
    "earlier": [
+    {
+     "state": "ADDRESSED",
+     "reason": "Ledger G29 and RESULTS corrected: valid are the matchings of the deciding arms, with the stop imposed (state after the same update as b = 0, ratio 1.000); with free choice of the state the held arm fails the matching (1.10 at step 1.35, 1.06 at 0.75) and is not read. The two ways are labelled apart: whole training 0.95, up to the rule's own chosen state 1.05."
+    },
     {
      "state": "ADDRESSED",
      "reason": "Ledger G29 and RESULTS corrected: valid are the matchings of the deciding arms, with the stop imposed (state after the same update as b = 0, ratio 1.000); with free choice of the state the held arm fails the matching (1.10 at step 1.35, 1.06 at 0.75) and is not read. The two ways are labelled apart: whole training 0.95, up to the rule's own chosen state 1.05."
@@ -2735,7 +2775,7 @@
    "state": "ADDRESSED",
    "reason": "Superseded by the answer to R000027/F72.",
    "evidence_path": "swm/tests/swm2/fleet/test_jobs_book.py",
-   "evidence_sha": "3fbc0dcbf275",
+   "evidence_sha": "7f6145d8d647",
    "earlier": [
     {
      "state": "ADDRESSED",
@@ -2744,6 +2784,10 @@
     {
      "state": "ADDRESSED",
      "reason": "Superseded by the answer to R000026/F72: exit note of this attempt and whole new records are both needed before anything that waits is released."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "Superseded by the answer to R000027/F72."
     },
     {
      "state": "ADDRESSED",
@@ -2766,11 +2810,15 @@
    "state": "ADDRESSED",
    "reason": "Superseded by the answer to R000027/F72.",
    "evidence_path": "swm/tests/swm2/fleet/test_jobs_book.py",
-   "evidence_sha": "3fbc0dcbf275",
+   "evidence_sha": "7f6145d8d647",
    "earlier": [
     {
      "state": "ADDRESSED",
      "reason": "outputs.py names for every program with dependents the records it must leave and how they are recognised as whole. jobs.py: exit code 0 releases dependents only if each record was written after this attempt began, can be read and is whole; their digests are stored in the book. settle needs the same records and refuses any reason without them. test_jobs_book.py: exit 0 with a missing, torn, unfinished or older record holds the next job; the whole record of this attempt releases it once. Programs without a known record count by exit code and the book says so; every consumer still runs its own reader. Legacy: weak lineages 32 to 39 and the rule search have whole final records of their attempts; G30 width 48 was settled after size.labelled had accepted it; r4 will be settled the same way."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "Superseded by the answer to R000027/F72."
     },
     {
      "state": "ADDRESSED",
@@ -2784,8 +2832,12 @@
    "state": "ADDRESSED",
    "reason": "G32 is qualified: observed development gains of fixed rules, no bound on adaptive editing; my sentence about little left to gain is withdrawn there. On the 14 shared improvers rule 46 against tuned AdamW is +0.0004 [-0.0018, +0.0025] as improver and rule 49 +0.0002 [-0.0018, +0.0021] as trainer, so neither is called better than AdamW; the batch shapes of the last round and the possible flip are named, as is the exact runner commit e0225b139. The rules stay frozen as picked. No replay in matched shapes was run, because the ranking is not used as evidence of superiority anywhere; if a text ever needs it, that replay comes first.",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "dd4ae6857932",
+   "evidence_sha": "cba5d95b291e",
    "earlier": [
+    {
+     "state": "ADDRESSED",
+     "reason": "G32 is qualified: observed development gains of fixed rules, no bound on adaptive editing; my sentence about little left to gain is withdrawn there. On the 14 shared improvers rule 46 against tuned AdamW is +0.0004 [-0.0018, +0.0025] as improver and rule 49 +0.0002 [-0.0018, +0.0021] as trainer, so neither is called better than AdamW; the batch shapes of the last round and the possible flip are named, as is the exact runner commit e0225b139. The rules stay frozen as picked. No replay in matched shapes was run, because the ranking is not used as evidence of superiority anywhere; if a text ever needs it, that replay comes first."
+    },
     {
      "state": "ADDRESSED",
      "reason": "G32 is qualified: observed development gains of fixed rules, no bound on adaptive editing; my sentence about little left to gain is withdrawn there. On the 14 shared improvers rule 46 against tuned AdamW is +0.0004 [-0.0018, +0.0025] as improver and rule 49 +0.0002 [-0.0018, +0.0021] as trainer, so neither is called better than AdamW; the batch shapes of the last round and the possible flip are named, as is the exact runner commit e0225b139. The rules stay frozen as picked. No replay in matched shapes was run, because the ranking is not used as evidence of superiority anywhere; if a text ever needs it, that replay comes first."
@@ -2814,11 +2866,15 @@
    "state": "ADDRESSED",
    "reason": "Superseded by the answer to R000028/F72.",
    "evidence_path": "swm/tests/swm2/fleet/test_jobs_book.py",
-   "evidence_sha": "3fbc0dcbf275",
+   "evidence_sha": "7f6145d8d647",
    "earlier": [
     {
      "state": "ADDRESSED",
      "reason": "The parent process of every attempt (jobs.py child) writes command, exit code and the digests of all its files, checkpoints included, before and after into the note of the attempt. outputs.py: done needs exit 0, the same command, files that this attempt changed, that are still those of the note, and a record of the kind the command asks for (planned steps, width, family, rates, seeds, form, every score for every row). A job that waits starts only while the accepted files are unchanged. settle uses the same tests; jobs from before this rule have no such note and are marked legacy in the book. Time stamps decide nothing. test_jobs_book.py: only a new time stamp, a step-128 mark of a 256-step run, empty marks, two rows, a missing, older or later exchanged checkpoint, another command: all hold the next job; the matching complete set releases it once. The engine and the frozen experiments are untouched; the token is therefore kept beside the record, not in it. A replay that disagrees still blocks the claim in the frozen reader."
+    },
+    {
+     "state": "ADDRESSED",
+     "reason": "Superseded by the answer to R000028/F72."
     }
    ]
   },
@@ -2828,8 +2884,13 @@
    "state": "ADDRESSED",
    "reason": "Every attempt started by the queue now carries the version of its receipt in the book at launch. settle NAME done needs the note of this very attempt with exit code 0, besides whole files that are those of the note; without it the attempt can only be settled as failed and is run again. Attempts from before the version have a separate command, historical, which refuses all others and marks them legacy. test_jobs_book.py: whole older files with a missing, torn, older or exit-1 note are refused on both ways; the matching note settles once. The runner was restarted with this code at 06:01 UTC.",
    "evidence_path": "swm/tests/swm2/fleet/test_jobs_book.py",
-   "evidence_sha": "3fbc0dcbf275",
-   "earlier": []
+   "evidence_sha": "7f6145d8d647",
+   "earlier": [
+    {
+     "state": "ADDRESSED",
+     "reason": "Every attempt started by the queue now carries the version of its receipt in the book at launch. settle NAME done needs the note of this very attempt with exit code 0, besides whole files that are those of the note; without it the attempt can only be settled as failed and is run again. Attempts from before the version have a separate command, historical, which refuses all others and marks them legacy. test_jobs_book.py: whole older files with a missing, torn, older or exit-1 note are refused on both ways; the matching note settles once. The runner was restarted with this code at 06:01 UTC."
+    }
+   ]
   },
   {
    "review_id": "R000028",
@@ -2846,8 +2907,13 @@
    "state": "IN_PROGRESS",
    "reason": "Agreed; the sentence that equal gains mean caution is withdrawn in the ledger (G33), and so is any reading of +0.0020 [-0.0011, 0.0050] as no value of seeing. donor.py (G36, registered before the run) replays frozen researchers with the kept readings of another network of the same researcher, depth and length, schedule and optimizer inputs true. Identity replay and donors for sightless twins must be exactly without effect, otherwise nothing is read. Credit to seeing needs changed step sizes and moves (5%) and a paired gain of 0.005 with an interval above 0. The remaining lead over the sightless is reported as other steps. The run is queued.",
    "evidence_path": "swm/results/swm3/fleet/LEDGER.md",
-   "evidence_sha": "dd4ae6857932",
-   "earlier": []
+   "evidence_sha": "cba5d95b291e",
+   "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Agreed; the sentence that equal gains mean caution is withdrawn in the ledger (G33), and so is any reading of +0.0020 [-0.0011, 0.0050] as no value of seeing. donor.py (G36, registered before the run) replays frozen researchers with the kept readings of another network of the same researcher, depth and length, schedule and optimizer inputs true. Identity replay and donors for sightless twins must be exactly without effect, otherwise nothing is read. Credit to seeing needs changed step sizes and moves (5%) and a paired gain of 0.005 with an interval above 0. The remaining lead over the sightless is reported as other steps. The run is queued."
+    }
+   ]
   }
  ],
  "compute": {

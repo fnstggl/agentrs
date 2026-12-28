@@ -609,3 +609,5 @@ Runner of the search: `opponents_line.py` and `match.py` at commit `e0225b139`; 
 **Rules.** Reacts: step sizes and moves change by at least 5%. Useful: donor minus own at least 0.005 with an interval above 0. The lead over the sightless is split into *other steps* (sightless minus donor) and *own readings* (donor minus own). Seeing gets credit only if both hold.
 
 **Prediction.** All react (0.95). Writers with usual practice: useful at home NO (0.7), in `changed` OPEN or NO (0.7). 12 numbers with varied practice: useful in `changed` YES (0.6), at home NO (0.7).
+
+*Seen before the run:* a trial of the program on 8 problems per setting (the first of those that the run uses, scratch folder) passed both exact checks and showed, for the writers at home, step sizes changed by 55% and donor minus own +0.013 [0.003, 0.023]. That goes against the first prediction, which stays as written.
