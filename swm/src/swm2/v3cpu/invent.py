@@ -122,8 +122,8 @@ class Vocabulary:
     """The operations invented over the origins of one part of the world, and what happened to every proposal. ``space`` (space.py): an operation is a point of a learned space; None: a hundred free weights (Operation).
     A proposal is fitted without the last ``back`` origins and has to explain more there than everything known, by more than the choice among the starts could give"""
 
-    def __init__(self, space=None, seed=0, starts=6, back=1, least=2):
-        self.words, self.origins, self.log, self.seed, self.starts, self.back, self.space, self.least = {}, [], [], seed, starts, back, space, least
+    def __init__(self, space=None, seed=0, starts=6, back=1, least=2, look=4):
+        self.words, self.origins, self.log, self.seed, self.starts, self.back, self.space, self.least, self.look = {}, [], [], seed, starts, back, space, least, look
 
     def live(self, library):
         o = Origin(library)
@@ -161,7 +161,7 @@ class Vocabulary:
         """Revise every word with the origins that have come since, then propose new ones until a proposal fails"""
         if len(self.origins) < self.least:
             return
-        fresh = self.origins[:-self.back]
+        fresh = self.origins[-self.back - self.look:-self.back]                              # the latest ones; older ones are kept in what the word is by now (a revision starts from it)
         for n in list(self.words):
             op = self._again(self.words[n], fresh)
             w, ok = self._judge(op, old=n)

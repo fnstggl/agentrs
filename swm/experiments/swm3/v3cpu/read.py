@@ -245,11 +245,44 @@ def lives(plan, rows, receipt):
     return out
 
 
+def cultures(plan, rows, receipt):
+    """Gains at 32 (and 8) rows, by culture = operation x world"""
+    R = [r for x in rows.values() for r in x]
+    W, C, N, T, A = plan["worlds"], len(plan["operations"]), plan["origins"], plan["problems"], plan["arms"]
+    L = {a: np.full((W * C, N, T - 1, len(plan["cuts"])), np.nan) for a in A}
+    use = {a: np.full((W * C, N), np.nan) for a in A}
+    named = {"within": ("'here'",), "carried": ("'new",), "others": ("'new",), "bank": ("'new",), "told": ("'true'",)}
+    for r in R:
+        if "arm" in r:
+            i = r["world"] * C + r["culture"]
+            L[r["arm"]][i, r["origin"]] = r["loss"]
+            use[r["arm"]][i, r["origin"]] = any(w in k for w in named.get(r["arm"], ()) for k in r["kept"])
+    if any(np.isnan(v).any() for v in L.values()):
+        raise Refused("holes")
+    unit, late, early, c32, c8 = [f"{w}.{c}" for w in range(W) for c in range(C)], slice(4, N), slice(1, 3), plan["cuts"].index(32), plan["cuts"].index(8)
+    I = lambda d: interval(d[None], unit)
+    g = lambda a, b, o, t, c: (L[b] - L[a])[:, o, t, c].mean((1, 2))
+    P = {"first three problems": slice(0, 3), "problems 5 to 9": slice(3, None)}
+    out = {"cultures": W * C, "loss at 32 rows by origin, problems 5 to 9": {a: np.round(L[a][:, :, 3:, c32].mean((0, 2)), 4).tolist() for a in A}}
+    pairs = (("within", "given"), ("carried", "within"), ("carried", "given"), ("carried", "others"), ("others", "within"), ("bank", "carried"), ("bank", "others"), ("told", "carried"), ("told", "given"))
+    out["origins 5 to 8"] = {f"{a} over {b}, {p}, {n} rows": I(g(a, b, late, t, c)) for a, b in pairs for p, t in P.items() for n, c in ((32, c32), (8, c8))}
+    out["origins 2 and 3"] = {f"{a} over {b}, {p}, 32 rows": I(g(a, b, early, t, c32)) for a, b in pairs[:3] for p, t in P.items()}
+    out["all origins, within over given, problems 5 to 9, 32 rows"] = I(g("within", "given", slice(None), P["problems 5 to 9"], c32))
+    out["growth of carried over within, 32 rows, problems 5 to 9"] = I(g("carried", "within", late, P["problems 5 to 9"], c32) - g("carried", "within", early, P["problems 5 to 9"], c32))
+    out["by operation, origins 5 to 8, 32 rows"] = {op: {f"{a} over {b}": round(float(g(a, b, late, slice(None), c32)[i::C].mean()), 4) for a, b in pairs} for i, op in enumerate(plan["operations"])}
+    out["share of origins whose kept quantities use it, by origin"] = {a: np.round(np.nanmean(v, 0), 2).tolist() for a, v in use.items() if a in named}
+    G = [e for r in R if "log" in r for e in r["log"]]
+    out["what became of the proposals"] = {s: {"made": sum(e["stage"] == s for e in G), "kept": sum(e["stage"] == s and e["kept"] for e in G)} for s in ("propose", "revise")}
+    out["cultures with a word at the end"] = round(float(np.mean([any(e["stage"] == "propose" and e["kept"] for e in r["log"]) for r in R if "log" in r])), 3)
+    out["cpu hours"] = round(sum(r["seconds"] for r in R if "seconds" in r) / 3600, 2)
+    return out
+
+
 def main(name):
     receipt = pins.preflight(suite=True)
     plan, rows, code = records(name)
     out = {"campaign": name, "status": "DEVELOPMENT" if "confirm" not in name else "CONFIRMATION", "read_with": receipt, "computed_by_code": code, "written": plan["written"] if "written" in plan else None,
-           "result": {"axes": axes, "lives": lives}.get(plan["campaign"], fork)(plan, rows, receipt)}
+           "result": {"axes": axes, "lives": lives, "cultures": cultures}.get(plan["campaign"], fork)(plan, rows, receipt)}
     f = path(f"RESULT_{name}.json")
     open(f, "w").write(json.dumps(out, indent=1, sort_keys=True) + "\n")
     return out

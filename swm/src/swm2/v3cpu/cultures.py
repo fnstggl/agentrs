@@ -36,7 +36,7 @@ def judged(m, eps, Z):
 
 
 def live(m, space, key, ops, N=8, T=9, fams=None, arms=ARMS, D=20, say=None):
-    """One world of ``len(ops)`` cultures -> rows {origin, culture, arm, loss [T - 1][cuts], used, words} and what became of every proposal"""
+    """``arms`` in the order of ARMS. One world of ``len(ops)`` cultures -> rows {origin, culture, arm, loss [T - 1][cuts], used, words} and what became of every proposal"""
     C, rows = len(ops), []
     voc, taste = [IN.Vocabulary(space=space, seed=c) for c in range(C)], {a: [PG.Taste() for _ in range(C)] for a in arms}
     for g in range(N):
@@ -44,7 +44,10 @@ def live(m, space, key, ops, N=8, T=9, fams=None, arms=ARMS, D=20, say=None):
         words = {"given": lambda c: {}, "within": lambda c: {}, "carried": lambda c: voc[c].words, "others": lambda c: voc[(c + 1) % C].words, "told": lambda c: {"true": LI.UNKNOWN[ops[c]]},
                  "bank": lambda c: {f"{n}:{i}": w for i in range(C) for n, w in voc[i].words.items()}}
         same = {} if any(v.words for v in voc) else {a: "within" for a in ("carried", "others", "bank") if a in arms}      # nothing carried yet: the same learner
-        L = {a: [PG.Library(m, taste=taste[a][c], words=words[a](c), space=None if a in ("given", "told") else space) for c in range(C)] for a in arms if a not in same}
+        L = {}
+        for a in arms:                                                                       # what is proposed for this origin from its own problems is the same for all that carry words
+            if a not in same:
+                L[a] = [PG.Library(m, taste=taste[a][c], words=words[a](c), space=None if a in ("given", "told") else space, like=L["within"][c] if a in ("carried", "others", "bank") and "within" in L else None) for c in range(C)]
         loss = {a: [] for a in L}
         for t in range(T):
             eps = [P[c][t] for c in range(C)]

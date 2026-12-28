@@ -218,6 +218,44 @@ class Lives:
         return rows
 
 
+class Cultures:
+    """Is an operation nobody gave the learner invented, kept, told from others and used, and does the next origin cost less because of it?"""
+    SETS = {"cultures-dev": (3301, 8, 8), "cultures-confirm": (3402, 16, 8)}
+    T = 9
+
+    @classmethod
+    def plan(cls, name):
+        from swm2.v3cpu import cultures as CU
+        from swm2.v3cpu import lives as LI
+        salt, W, N = cls.SETS[name]
+        models = {f"relations.{s}": f"rel.learned.{s}" for s in (1, 2, 3, 4)} | {"space": "space.0"}
+        return {"run": name, "salt": salt, "worlds": W, "origins": N, "problems": cls.T, "cuts": list(CU.CUTS), "operations": list(LI.UNKNOWN), "arms": list(CU.ARMS), "jobs": [f"world.{w}" for w in range(W)], "learner": [1 + w % 4 for w in range(W)],
+                "models": {m: dict(name=n, sha256=digest_of(n)) for m, n in models.items()},
+                "question": "In a part of the world whose origins share one operation the learner has no word for: is it invented, validated, retained, told from others, and does the next origin cost less because of it?",
+                "unit": "a culture (one operation in one world); intervals over cultures, each learner seed serves two worlds",
+                "arms mean": CU.__doc__,
+                "predictions": {"an operation is invented within an origin": "within over given above zero at 32 rows after 4 to 8 problems of an origin",
+                                "experience of other origins makes the next one cheaper": "carried over within at least 0.02 at 32 rows in origins 5 to 8, lower bound above zero, and larger than in origins 2 and 3; also after the first three problems of an origin",
+                                "it is what was invented here": "carried over others above zero in origins 5 to 8; others not worse than within by more than 0.01",
+                                "the right word is found again": "bank not worse than carried by more than 0.01, better than others",
+                                "against it": "carried and others gain alike (more functions, no knowledge), or nothing passes validation"},
+                "margin": 0.02}
+
+    @classmethod
+    def job(cls, plan, job):
+        from swm2.investigation import episodes as E
+        from swm2.v3cpu import cultures as CU
+        from swm2.v3cpu import space as SP
+        w = int(job.split(".")[1])
+        s = plan["learner"][w]
+        for q in (f"relations.{s}", "space"):
+            if digest_of(plan["models"][q]["name"]) != plan["models"][q]["sha256"]:
+                raise SystemExit("not the network of the plan")
+        t = time.process_time()
+        rows, log = CU.live(PR.load(plan["models"][f"relations.{s}"]["name"]), SP.load(plan["models"]["space"]["name"]), ("cultures", plan["salt"], w), plan["operations"], N=plan["origins"], T=plan["problems"], fams=E.HELD_FAM, D=E.D)
+        return [dict(r, run=plan["run"], world=w, seed=s) for r in rows] + [dict(run=plan["run"], world=w, seed=s, culture=c, log=l) for c, l in enumerate(log)] + [dict(run=plan["run"], world=w, seconds=round(time.process_time() - t))]
+
+
 def digest_of(name):
     import hashlib
     return hashlib.sha256(open(PR.path(name), "rb").read()).hexdigest()
@@ -237,7 +275,7 @@ class Wiring:
                 for a, l in L.items()]
 
 
-CAMPAIGNS = {"fork": Fork, "axes": Axes, "relate": Relate, "lives": Lives, "wiring": Wiring}
+CAMPAIGNS = {"fork": Fork, "axes": Axes, "relate": Relate, "lives": Lives, "cultures": Cultures, "wiring": Wiring}
 
 
 def calibrate(f):

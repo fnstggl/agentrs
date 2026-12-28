@@ -112,10 +112,10 @@ class Library:
     """The programs of ONE origin: evidence of every program ever tried, over all its problems. The inputs are read in a frame of the origin, mean and scale of all rows of its problems so far, which is set anew
     (and the evidence with it) whenever the number of problems has doubled: a product of two inputs means nothing without a zero."""
 
-    def __init__(self, m, beam=10, most=4, wide=12, taste=None, words=None, space=None, at=(2, 4, 8)):
-        """``words``: operations invented in earlier origins, name -> function. ``space`` (space.py): the learner also invents one of its own for this origin, after ``at`` problems; its name is "here\""""
+    def __init__(self, m, beam=10, most=4, wide=12, taste=None, words=None, space=None, at=(2, 4, 8), like=None):
+        """``words``: operations invented in earlier origins, name -> function. ``space`` (space.py): the learner also invents one of its own for this origin, after ``at`` problems; its name is "here". ``like``: another library of the same origin that has already made this proposal (saves the search)"""
         self.m, self.beam, self.most, self.wide, self.taste = m, beam, most, wide, taste or Taste()
-        self.space, self.at, self.extra = space, at, 0.0
+        self.space, self.at, self.extra, self.like = space, at, 0.0, like
         self.words = dict(words or {})                                                             # name -> invented operation
         self.raw, self.past, self.record, self.kept, self.log, self.frame = [], [], {}, [], [], None
 
@@ -150,10 +150,13 @@ class Library:
     def _here(self, inputs):
         """The operation of this origin: a point of the space found from its own problems. It pays for what it was fitted with: its distance from the middle of the prior and half a nat a coordinate"""
         if self.space is not None and len(self.raw) in self.at:
-            from . import invent as IN
-            from . import space as SP
-            o = IN.Origin(self)
-            op, _ = SP.find(self.space, [o], seed=len(self.raw), rest=[o.best()])
+            if self.like is not None:
+                op = self.like.words["here"]
+            else:
+                from . import invent as IN
+                from . import space as SP
+                o = IN.Origin(self)
+                op, _ = SP.find(self.space, [o], seed=len(self.raw), rest=[o.best()])
             self.words["here"], self.extra = op, 0.5 * float((op.z ** 2).sum()) + 0.5 * self.space.d
             self.record = {p: v for p, v in self.record.items() if "here" not in repr(p)}
         if "here" not in self.words:
