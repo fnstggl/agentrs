@@ -48,6 +48,29 @@ def memory(runs, seeds):
     return t
 
 
+def trainings(X, away, own="own", home=("teacher", "waves", "clusters", "logic")):
+    """X: records of tryouts.py. Regret after 0 .. 16 trainings on the target, and the average number of trainings per target to be as good as 16 random tries, experience included."""
+    M, none = ("0", "1", "2", "4", "8", "16"), "no experience: random"
+    names = [own, "own small", "random", "frozen", "elimination", "everything", own + ", adapting", "exchanged", none, "no experience: usual list", "no experience: Gaussian process"]
+    g = lambda a, K: np.array([np.mean([[np.mean(x["arms"][a][k][m]) for m in M] for k in K], 0) for x in X])
+    t = ["## Trainings of real networks (investigations with experience)", "", f"{len(X)} youths. Regret: mean log loss of the named update rule above the best of 256, on fresh networks; mean of the unfamiliar kinds ({', '.join(away)}), in brackets familiar kinds.", "",
+         "| investigator | trainings before the first target | " + " | ".join(f"after {m}" for m in M) + " |", "|---|---|" + "---|" * len(M)]
+    for a in names:
+        u, f = g(a, away).mean(0), g(a, home).mean(0)
+        t.append(f"| {a} | {X[0]['trainings'].get(a, 0)} | " + " | ".join(f"{p:.3f} ({q:.3f})" for p, q in zip(u, f)) + " |")
+    aim = g(none, away).mean(0)[-1]
+    t += ["", f"**To be as good as 16 random tries** (regret {aim:.3f}):", "", "| investigator | trainings per target | per target with experience spread over 10 / 100 / 1000 targets | experience paid back after |", "|---|---|---|---|"]
+    for a in names:
+        k = next((int(m) for m, v in zip(M, g(a, away).mean(0)) if v <= aim), None)
+        if k is None:
+            t.append(f"| {a} | not reached with 16 | | |")
+        else:
+            c, n = X[0]["trainings"].get(a, 0), None
+            n = even(c, k, 16) if c else 0
+            t.append(f"| {a} | {k} | " + " / ".join(f"{c / N + k:.1f}" for N in (10, 100, 1000)) + f" | {'never' if n is None else f'{n} targets' if n else 'nothing to pay back'} |")
+    return t + ["", "Trainings on new targets are not smaller or cheaper than those of the experience; both count one each. The outcomes shown to an investigator are single trainings; only the judgement uses three more.", ""]
+
+
 def research(runs):
     """What the finding of the method cost, which no break-even above contains: every job ever finished here, rejected designs and controls included (R000010/F31)."""
     sec = [json.load(open(p)).get("seconds", 0) for p in glob.glob(f"{runs}/done_*.json")]
@@ -65,6 +88,9 @@ def main(runs=os.path.join(OUT, "runs")):
     t = ["# Efficiency", "", "Written by `experiments/swm3/handoff/efficiency.py` from saved records.", ""]
     if have:
         t += memory(runs, have)
+    T = [f"{runs}/tryouts_{q}.json" for q in V.TRY_SEEDS]
+    if all(os.path.exists(q) for q in T):
+        t += trainings([json.load(open(q)) for q in T], tuple(V.TRY_AWAY))
     t += research(runs)
     open(os.path.join(OUT, "EFFICIENCY.md"), "w").write("\n".join(t) + "\n")
     print("\n".join(t))
