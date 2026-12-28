@@ -380,7 +380,9 @@ Real training of small networks with one of 256 update rules; 144 made-up target
 Twelve hidden functions in three levels, tasks of 32 rows. Loss on new tasks, mean of six cells, ancestor / experienced / best usual kernel: stripes 0.00 / -1.08 / -0.86; waves -0.63 / -0.95 / -1.01; rings -1.05 / -1.03 / -0.99.
 
 - **So** the large gain in learning single tasks (V29) carries over to discovery only where the ancestor finds nothing at all. Pooling many tasks of one function replaces a good expectation: the ancestor needs only a foothold.
-- **Consequence:** the claims stay as written before the other domains were seen; the expectations in the registration are lowered.
+- **Fourth domain (plaids, 2026-12-28 00:10 UTC):** -1.21 / -1.42 / -1.49; functions found 4 / 5 / 8 of 12. Over the four domains: share found 0.25 / 0.38 / 0.46, loss -0.72 / -1.12 / -1.11; experience in another domain 0.17 and -0.60, exchanged answers 0.23 and -0.77.
+- **The ceiling is low:** with the true covariance of the domain 0.52 are found (-1.31), with all operations given -2.15. At 32 rows more is lost in the search over computations than in the expectation about functions.
+- **Consequence:** the claims and margins stay as written before the other domains were seen; the expectations in the registration are lowered. In development the gain in functions found (0.125) lies below the registered margin (0.15).
 
 ## V35. Trying before buying, with outcomes of real learning: found, worth less than the margin (2026-12-27 23:00 UTC, registered, 6 seeds, 768 fresh problems, 43 sources)
 
