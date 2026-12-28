@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 
-from swm2.v3gpu import contract, graph as G, keyed as KE, lab as LAB, learn as LE, records as RD, rivals as RV, solve as SO, teach as T, worlds as W
+from swm2.v3gpu import contract, episode as EP, graph as G, keyed as KE, lab as LAB, learn as LE, records as RD, rivals as RV, solve as SO, teach as T, worlds as W
 from evidence import pair
 from fidelity import order
 from read import Library
@@ -189,8 +189,8 @@ def t1(name, lib, public, how, arms, P=16, purse=200000.0):
         for a in range(0, S, P):
             i = torch.arange(a, min(S, a + P), device="cuda")
             e, plan = src.pick(i), LAB.Plan(updates=150, batch=128, purse=purse)
-            N = LAB.run(e, 2048, keyS[i], plan, lib.graphs.pick(o[:first].repeat(len(i))), proposer(bare, lib, o[first:], e, times, nets), kids, notes=LAB.Notes(e, 2048, keyS[i], plan, read=256))
-            G_.append(N.pick(N.held.topk(m, 1).indices))
+            art, _, N = EP.research_episode(None, e, plan, keyS[i], policy=proposer(bare, lib, o[first:], e, times, nets), memory=lib.graphs.pick(o[:first].repeat(len(i))), kids=kids, read=256, top=m)
+            G_.append(G.parse(art.texts).to("cuda"))                                         # only the sentences go on
             spent.append(N.spent)
             print(arm, "sources", a + len(i), "held", round(float(N.held.max(1).values.mean()), 4), "tried", N.N, round(time.time() - t0), "s", flush=True)
         g, tag = G.Graphs.cat(G_), arm.split("@")[0].split(":")[0]

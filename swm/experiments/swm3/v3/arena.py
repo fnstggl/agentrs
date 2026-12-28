@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import torch
 
-from swm2.v3gpu import contract, lab as LAB, mirror as MI, records as RD, teach as T, workspace as WS, worlds as W
+from swm2.v3gpu import contract, episode as E, lab as LAB, mirror as MI, records as RD, teach as T, workspace as WS, worlds as W
 from evidence import donors, pair
 from fidelity import order
 from read import Library
@@ -75,10 +75,10 @@ if __name__ == "__main__":
             for arm in arms:
                 bare, *own = arm.split(":")
                 kids_, times_ = int(own[0]) if own else kids, int(own[1]) if len(own) > 1 else times
-                notes, curve = LAB.Notes(env, n, key, plan, read=256), []
+                curve = []
                 see = lambda N, t: curve.append(((N.spent - (N.start if t else N.spent)).cpu(), N.loss.gather(1, N.held.argmax(1)[:, None])[:, 0].cpu()))
-                N = LAB.run(env, n, key, plan, lib.graphs.pick(o[:S].repeat(P)), proposer(bare, lib, o[S:], env, times_, nets), kids_, J=J, notes=notes, watch=see)
-                d, r = LAB.deploy(N, J), L[arm]
+                art, _, N = E.research_episode(None, env, plan, key, policy=proposer(bare, lib, o[S:], env, times_, nets), memory=lib.graphs.pick(o[:S].repeat(P)), kids=kids_, n=n, read=256, J=J, watch=see)
+                d, r = LAB.fresh(art, env, n, plan, key, J), L[arm]
                 for k, v in (("one", d.one), ("four", d.mix), ("spent", N.spent - N.start), ("thought", N.spent - N.start - N.trained), ("tried", (N.held > LAB.NEVER / 2).sum(1).float())):
                     r[k].append(v.cpu())
                 r["curve"].append(curve)

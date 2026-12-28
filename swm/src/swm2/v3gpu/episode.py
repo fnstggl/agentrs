@@ -17,6 +17,7 @@ import torch
 
 from . import graph as G
 from . import keyed as KE
+from . import lab as LAB
 from . import learn as LE
 from . import solve as SO
 from . import workspace as WS
@@ -415,10 +416,14 @@ def export(agent, s):
                            made=None if s.made is None else {k: v[i] for k, v in s.made.items()}, starts=s.starts)
 
 
-def research_episode(investigator, public_env, budget, rng, intervention=None, *, policy, questions=None, state=None, candidates=None, memory=None):
+def research_episode(investigator, public_env, budget, rng, intervention=None, *, policy, questions=None, state=None, candidates=None, memory=None, **scarce):
     """-> (artifact, trace, state). ``rng``: keys [B]. ``policy``: who chooses the actions; there is no default, nobody can switch the choice off by leaving it out. ``questions``: unlabelled rows for the
     direct answers that train the trunk; they are read by nothing that acts. ``state``: go on from there.
     ``candidates`` [B * m]: graphs about whose loss the investigator is asked at every stage; they read the state and nothing reads them. ``memory``: opens the action "retrieve"."""
+    if isinstance(budget, LAB.Plan):                                                         # many rows, scarce trainings (lab.py): ``policy`` names the graphs that are trained next, ``memory``: the graphs everybody starts from;
+        assert intervention is None and state is None and questions is None and candidates is None      # an experimenter's hand goes into the policy (``scouted``: tell)
+        return LAB.episode(policy, public_env, budget, rng, memory, **scarce)
+    assert not scarce, sorted(scarce)
     iv = intervention or Intervention()
     s = state or begin(investigator, public_env, budget, rng)
     if memory is not None and getattr(s, "had", None) is None:                               # which entries were taken in this episode, and which entry a hypothesis is (-1: written)

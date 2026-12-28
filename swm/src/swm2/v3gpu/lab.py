@@ -123,7 +123,11 @@ def run(env, n, key, plan, first, propose, kids=48, rounds=99, J=None, notes=Non
             watch(notes, 0)
     notes.pays = torch.ones(env.B, dtype=torch.bool, device=env.dev)
     for t in range(1, rounds + 1):
-        g, parent, cut, cost = propose(notes, t, KE.mix(key + KE.phase(("round", t))), kids)
+        private, notes.loss = notes.loss, None                                               # the judge's numbers are out of reach while anybody decides: who reads them, fails
+        try:
+            g, parent, cut, cost = propose(notes, t, KE.mix(key + KE.phase(("round", t))), kids)
+        finally:
+            notes.loss = private
         price = G.Plan(g, torch.arange(env.B, device=env.dev).repeat_interleave(kids), env.B, check=False).flops.view(env.B, kids).sum(1) * (3 * plan.updates * plan.batch + int(n * plan.held)) / M      # training and answers to the held rows
         notes.pays = notes.pays & (notes.spent - notes.start + cost + price <= plan.purse)
         if not bool(notes.pays.any()):
@@ -265,15 +269,47 @@ def guided(decide, times=8, best=12):
 
 
 # ---------------------------------------------------------------- the end
-def deploy(notes, J, top=None, name="deployment"):
-    """Fresh learners on all rows for the graphs with the best held scores of every problem. -> loss of the first [B], of the mixture [B], operations [B]"""
-    p, B = notes.plan, notes.B
-    k = top or p.top
-    h, j = notes.held.topk(k, 1)
-    prob, a, work, out = torch.arange(B, device=notes.X.device).repeat_interleave(k), [], [], []
-    for i, c in train(notes.pick(j), prob, notes.X, notes.y, torch.ones_like(notes.w), notes.env.classes, notes.key, name, p.final, p.batch):
+def export(notes, top=None):
+    """The artifact of an episode: sentences of the language for the graphs with the best held scores, and what it cost. No weight, no score, no state."""
+    k = top or notes.plan.top
+    j = notes.held.topk(k, 1).indices
+    g = notes.pick(j)
+    return SimpleNamespace(texts=[g.text(i) for i in range(len(g))], top=k, B=notes.B, chosen=j, work=notes.spent.clone(), left=(notes.plan.purse - (notes.spent - notes.start)).clamp(min=0))
+
+
+def fresh(art, env, n, plan, key, J, name="deployment"):
+    """Another process's work: reads the sentences, starts new learners, trains them on all rows and hands them to the private judge. -> loss of the first [B], of the mixture [B], operations [B]"""
+    B, k, dev = art.B, art.top, env.dev
+    g, prob = G.parse(art.texts).to(dev), torch.arange(B, device=dev).repeat_interleave(k)
+    X, y, _ = env.rows(torch.full((B,), n, device=dev))
+    a, work, out = [], [], []
+    for i, c in train(g, prob, X, y, torch.ones_like(y, dtype=torch.float32), env.classes, key, name, plan.final, plan.batch):
         a.append(said_by(c, J.X).gather(2, J.y[prob[i]][..., None])[..., 0])
         work.append(c.work)
         out.append(c)
     a = torch.cat(a).view(B, k, -1)
-    return SimpleNamespace(one=-a[:, 0].mean(1), mix=-(torch.logsumexp(a, 1) - torch.log(torch.tensor(float(k)))).mean(1), each=-a.mean(2), chosen=j, work=torch.cat(work).view(B, k).sum(1) / M, learners=out)
+    return SimpleNamespace(one=-a[:, 0].mean(1), mix=-(torch.logsumexp(a, 1) - torch.log(torch.tensor(float(k)))).mean(1), each=-a.mean(2), chosen=art.chosen, work=torch.cat(work).view(B, k).sum(1) / M, learners=out)
+
+
+def deploy(notes, J, top=None, name="deployment"):
+    """``export`` and ``fresh`` in one call"""
+    return fresh(export(notes, top), notes.env, notes.n, notes.plan, notes.key, J, name)
+
+
+def episode(propose, env, plan, key, first, kids, n=None, read=0, rounds=99, J=None, top=None, watch=None):
+    """What ``episode.research_episode`` runs under a ``Plan``. -> (artifact, trace, notes). One entry of the trace for every round: what was forecast before anything was trained (None: the proposer says nothing), what it cost to
+    decide and to try, which graphs (``at``: their places in ``notes.graphs``), whose children, what came out, and all that was spent so far. ``J`` belongs to the host: it fills ``notes.loss``, which no proposer can read."""
+    n, trace, was = n or env.most, [], [0.0, 0.0]
+    notes = Notes(env, n, key, plan, read=read)
+
+    def write(notes, t):
+        m = notes.sizes[-1]
+        said = [q for q in getattr(notes, "said_before", []) if q[0] == t]
+        j = torch.arange(notes.N - m, notes.N, device=env.dev).expand(notes.B, -1)
+        trace.append(dict(round=t, forecast=said[0][2] if said else None, first=notes.N - m, at=notes.at(j).cpu(), parent=notes.parent[:, -m:].cpu(), held=notes.held[:, -m:].cpu(), paid=notes.pays.cpu() if t else None,
+                          tried=(notes.trained - was[1]).cpu() if t else notes.start.cpu(), decided=(notes.spent - notes.start - notes.trained - was[0]).cpu() if t else None, spent=notes.spent.cpu()))
+        was[:] = [notes.spent - notes.start - notes.trained, notes.trained.clone()]
+        if watch:
+            watch(notes, t)
+    run(env, n, key, plan, first, propose, kids, rounds, J, notes, write)
+    return export(notes, top), trace, notes

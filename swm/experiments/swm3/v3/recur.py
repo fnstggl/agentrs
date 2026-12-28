@@ -11,7 +11,7 @@ import time
 
 import torch
 
-from swm2.v3gpu import contract, graph as G, keyed as KE, lab as LAB, mirror as MI, records as RD
+from swm2.v3gpu import contract, episode as E, graph as G, keyed as KE, lab as LAB, mirror as MI, records as RD
 from evidence import pair
 from fidelity import order
 from read import Library
@@ -115,8 +115,8 @@ if __name__ == "__main__":
         made = {}
         for i, D in enumerate(deciders):
             prop = LAB.evolution() if D is None else LAB.guided(MI.Decide(D.learners, env.k, O, torch.arange(O, device="cuda")), times)
-            N = LAB.run(env, env.most, key, plan, first, prop, kids, J=q)
-            d = LAB.deploy(N, q)
+            art, _, N = E.research_episode(None, env, plan, key, policy=prop, memory=first, kids=kids, J=q)
+            d = LAB.fresh(art, env, env.most, plan, key, q)
             made[i] = (d, J(d, tests, O))
             r = dict(generation=g + 1, improver=i, J=show(made[i][1]), rows_loss=round(float(d.mix.mean()), 4), held=round(float(N.held.max(1).values.mean()), 4), tried=round(float((N.held > LAB.NEVER / 2).sum(1).float().mean())), spent=round(float((N.spent - N.start).mean())),
                      by_owner={p: [round(float(x), 4) for x in v.mean(1)] for p, v in made[i][1].items()}, over_chance={p: pair(base[p].mean(0), v.mean(0)) for p, v in made[i][1].items()},

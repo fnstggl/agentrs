@@ -116,3 +116,24 @@ def test_a_new_editor_is_chance_and_a_tilted_one_knows_its_probabilities():
     # score-function identity: the mean gradient of the log probability of own words is zero, so a reward that is the same for all teaches nothing
     gr = sum(torch.autograd.grad(WS.propose(a, Z, N, g, notes, KE.mix(key + i), 256).logp.mean(), a.editor.kind.bias)[0] for i in range(8)) / 8
     assert float(gr.abs().max()) < 0.05
+
+
+def test_the_shared_entry_is_the_same_loop_and_exports_sentences_only():
+    from swm2.v3gpu import episode as EP
+    key, w, env, _ = T.problems("door", 3, W.TRAIN, most=256)
+    J, plan = W.Judge(w, 64), LAB.Plan(updates=12, batch=32, final=12, top=2, purse=1e9)
+    first = G.randomly(KE.sub(key, 8), name="first")
+    a = LAB.run(env, 256, key, plan, first, LAB.evolution(), kids=8, rounds=2, J=J)
+    art, trace, b = EP.research_episode(None, env, plan, key, policy=LAB.evolution(), memory=first, kids=8, rounds=2, J=J)
+    assert torch.equal(a.held, b.held) and torch.equal(a.loss, b.loss) and torch.equal(a.spent, b.spent)
+    assert all(isinstance(t, str) for t in art.texts) and not any(torch.is_tensor(v) and v.is_floating_point() for k, v in vars(art).items() if k not in ("work", "left"))
+    x, y = LAB.deploy(a, J), LAB.fresh(art, env, 256, plan, key, J)
+    assert torch.equal(x.mix, y.mix) and torch.equal(x.one, y.one)
+    assert [t["round"] for t in trace] == [0, 1, 2] and torch.allclose(sum(t["tried"] for t in trace) + sum(t["decided"] for t in trace[1:]), b.spent.cpu(), rtol=1e-4)
+    j = trace[2]["at"].cuda()
+    assert torch.equal(b.graphs.pick(j[1]).op, b.pick(torch.arange(16, 24, device="cuda").expand(3, -1)).op[8:16])
+
+    def peeks(notes, t, key, m):
+        return notes.loss.sum()
+    with pytest.raises(AttributeError):                                                      # the judge's numbers are out of reach
+        EP.research_episode(None, env, plan, key, policy=peeks, memory=first, kids=8, rounds=1, J=J)
