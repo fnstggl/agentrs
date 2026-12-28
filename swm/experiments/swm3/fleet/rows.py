@@ -8,7 +8,7 @@ import numpy as np
 
 RUNS = os.environ.get("FLEET_RUNS", "runs")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "results", "swm3", "fleet", "public")
-NAMES = ("why", "why_varied", "why_written", "parts_48_write", "parts_48_writeblind", "inside_48_writeblind", "inside_48_writeblind_stateless", "inside_48_write", "decay", "factorial", "cells", "cells_terms", "prefixes_wide", "fixed15_search", "movement", "movement_last", "toggle", "size", "size_improver")
+NAMES = ("why", "why_varied", "why_written", "why_varied_written", "parts_48_write", "parts_48_writeblind", "inside_48_writeblind", "inside_48_writeblind_stateless", "inside_48_write", "decay", "factorial", "cells", "cells_terms", "prefixes_wide", "fixed15_search", "movement", "movement_last", "toggle", "size", "size_improver", "scaled")
 ABOUT = ("tag", "tags", "practised", "seeds", "conditions", "picked", "curve", "strengths", "pick", "movement", "draws", "cells", "complete", "updates", "process", "process_updates", "replaced", "made_by", "device", "torch")
 
 

@@ -546,3 +546,21 @@ Between 01:50 and 02:05 UTC no new job could start: a manual edit of the queue f
 I first wrote here that a prepared improver "has little left to gain, by whoever makes it". The search does not show that: a fixed rule's mean gain bounds no editor that writes a different rule for every tensor and moment. What stays is an expectation, not a finding: the registered margin is 0.005 per edit, larger than what any of the 50 fixed rules gained as improver, so the main recursion may well end undecided. The same experiment from weak first improvers (amendment 15) has more room.
 
 Runner of the search: `opponents_line.py` and `match.py` at commit `e0225b139`; `made_by` in the record covers the engine only.
+
+## G33. Why does the written function fail far from home, although one number repairs it? (written 2026-12-28 04:50 UTC, after r4, before the runs named here were read)
+
+**Fact (r4, registered).** In `changed` the seeing writer loses 0.031 to the 12-number form and 0.049 to its own sightless twin whose step sizes are multiplied by 0.1. In development its function did not help there either (G23).
+
+**Explanations that lead to different work.**
+- (a) *Practice was too uniform.* Nobody ever practised a training in which the usual step is ten times too large, so nothing taught the controller to read the signs of it. Then practice on varied trainings (family `varied`, `vwsee`, `cells`, ledger G22) closes most of the gap to the tuned factor, and sight becomes worth more than one constant.
+- (b) *What it is shown does not contain the answer*, or not early enough: with 8 steps per chunk the damage is done before the loss tells. Then varied practice improves the mean mainly by smaller steps everywhere (the sightless twin gains as much), and home gets worse. Then the next step is to let the researcher *try*: short trials on a copy with several step sizes, paid from the same budget, before the training proper.
+- (c) *The form is too free*: the function's own output grows with inputs outside the practised range, whatever the step size says. Against it: one factor on everything repairs 0.06 of loss. For it would be a remaining gap to the 12-number form at every factor.
+
+**Order.** (a) is running next. The reading of G22 decides between (a) and (b). If the sightless twin gains as much as the seeing one, trials (b) are built and compared at equal total cost with the constant factor.
+
+**Prediction.** After varied practice the seeing writer stands at `changed` within 0.015 of the tuned factor (0.6), but is not better than it (0.75), and loses less than 0.01 at home (0.7).
+
+**Test 1 of (a) against (b): practice on varied trainings, with and without sight.** `vwsee` and `vwblind` (same recipe and seeds, the second never sees a training), judged by `cells.py` (G22) and `why.py` (what seeing is worth, and against one tuned factor). If the sightless twin's loss in `changed` falls by at least as much as the seeing one's, varied practice taught caution and not reading.
+
+**Test 2 (`scaled.py`, written 2026-12-28 04:52 UTC, before the run): what works once the steps are corrected?** r4 gave one tuned factor to the sightless writer only. Here everybody gets one, picked by its own losses on other problems (pool `near`, 8 factors): the sightless writers (seeds 0-63), the same with the function switched off, sightless researchers of the older form (seeds 1000-1063), and the fixed rule of 15 numbers. Judged on `develop`, three conditions, crossed intervals, margin 0.005. **Prediction for `changed`:** the function carries something also after the correction (0.55); the writers are better than the older form (0.5) and than the tuned fixed rule (0.35). If the last two fail, "usable after one correction" is true of any reasonable rule and no merit of the invention.
+

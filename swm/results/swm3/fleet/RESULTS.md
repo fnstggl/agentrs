@@ -193,3 +193,36 @@ Log loss (nats) on 128 judged problems per row, after 6000 practice steps with 2
 - **A start before the registration.** A first job with the same command and seeds began at 13:45:45 UTC, three minutes before the registration was committed (13:48:44), and was stopped after 31 seconds, before its first judging. The 64 pairs were practised by a new job from 13:50:47. Nothing could be read from the first; it should have been said.
 
 **Audit (R000013/F38, `audit_confirm2.py`).** Judged again on the public development pools, all 128 frozen researchers reproduce the curves stored in practice with difference 0. The record holds the registered 183,500,800 updates, and no arm or condition is a copy of another, with one exception that is so by construction: an untrained researcher writes exactly AdamW 0.001, so "before practice" is no opponent of its own. The first version of the audit refused the record for that pair; it was corrected after the look and now demands this equality. Draws per arm were not stored. **Replay (R000014, 17:09 UTC, `public/audit_replay_r2.json`):** 16 of the 64 pairs judged again from the frozen checkpoints on their own problems, both arms, all three conditions: 46,080 of 46,080 numbers equal the record of the same arm. The arms were not exchanged.
+
+## 10. Registered confirmation r4: update functions that a researcher writes itself (*registered*, one look, 2026-12-28 00:37 to 03:46 UTC, replay until 04:48, `PREREG_CONFIRM3.md`, manifest `manifests/confirm_r4.json`)
+
+64 new seeds (4000-4063), three researchers each with the same practice problems and number of steps, 480 problems of their own per seed from a bank nobody had read, three conditions. The first attempt (r3) was lost to an out-of-memory error before anything was stored or printed; its bank stays spent, the same plan was judged once on a new one (amendment 6). Loss relative to the start, lower is better; intervals of the claims cover 99%; margin 0.005.
+
+| Claim, in the registered order | Mean and 99% interval | Seeds won | Verdict | Losses capped at the start | 22 tables and kinds as units |
+|---|---|---|---|---|---|
+| 1. home: writes a function against 12 numbers | **+0.0174 [0.0151, 0.0198]** | 63 of 64 | **supported** | +0.0174 | +0.0158 [0.0066, 0.0250] |
+| 2. home: against the best fixed rule of 15 numbers (2,769 entries searched) | **+0.0209 [0.0185, 0.0233]** | 64 of 64 | **supported** | +0.0219 | +0.0174 [0.0060, 0.0289] |
+| 3. changed: against 12 numbers | **-0.0310 [-0.0371, -0.0248]** | 3 of 64 | unsupported, the sign is reversed | -0.0391 | -0.0236 [-0.0421, -0.0051] |
+| 4. other: against 12 numbers | -0.0020 [-0.0044, 0.0004] | 18 of 64 | unsupported | -0.0021 | -0.0009 [-0.0087, 0.0069] |
+| 5. changed: seeing against one tuned factor without sight | **-0.0491 [-0.0545, -0.0437]** | 0 of 64 | unsupported, the sign is reversed | -0.0471 | -0.0443 [-0.0622, -0.0264] |
+
+**The registered sentence:** writing is better at home, also than the best fixed rule; not shown to carry over to unfamiliar conditions; that seeing is worth more than one tuned number is not shown.
+
+| Mean loss | home | changed | other |
+|---|---|---|---|
+| writes, sees | **0.8201** | 0.8913 | 0.8266 |
+| writes, never saw any | 0.8221 | 0.9018 | 0.8257 |
+| the same, all step sizes times one tuned factor (1.0 / 0.1 / 0.3) | 0.8221 | **0.8423** | **0.8206** |
+| 12 numbers, sees | 0.8375 | 0.8604 | 0.8246 |
+| best fixed rule of 15 numbers | 0.8410 | 0.8702 | 0.8358 |
+| searched fixed rule of 12 numbers | 0.8493 | 0.8945 | 0.8288 |
+| best of nine constant AdamW steps, picked for each unit with knowledge of the result | 0.8794 | 0.8812 | 0.8680 |
+
+- **What is confirmed.** On the kind of training it practised, a function that practice wrote itself, from a start that adds nothing to AdamW, trains fresh networks better than anything of the given forms that we could find, on new seeds and new problems. No seed failed (worst 0.842). The gain does not come from avoiding bad endings.
+- **What is refuted.** The invention does not carry over as it stands. Where depth, width, length, scale and minibatch all change it is clearly worse than the less free form, and worse than the carried-over fixed rule (-0.0212 [-0.0250, -0.0173], 95%).
+- **What the third row says, and what it does not.** In both unfamiliar conditions the lowest loss of all arms belongs to the *sightless* writer with one number tuned for the condition on other problems. So what these researchers write is usable there once its steps are made ten times (`changed`) or three times (`other`) smaller. Whether the function itself, or only the 12 numbers beside it, does the work after this correction was not part of the look (ledger G33, test 2). This tuning is help from outside that the fixed rules of this table did not get in these conditions: that the written function is better than a fixed rule tuned for the condition is **not** shown (in development it was not, ledger G24 and G26).
+- **Seeing** adds +0.0020 [-0.0003, 0.0043] at home and nothing shown in `other`; in `changed` +0.0104 [0.0063, 0.0146], against 0.0594 for the tuned factor. These researchers do not find out from what they see that their steps are ten times too large.
+- **What it does not say:** nothing about larger networks, other data than these 22 tables and kinds, or recursion. Practice of the written form takes about four to five times the machine time for the same number of updates (3534 s and 4523 s against 900 s for 64 seeds).
+- **Predictions:** 1 and 2 supported (right; the lead over the strong opponent is twice what was expected), 3 fails with the sign reversed (right), 4 supported with probability 0.4 (it is not), 5 not supported (right).
+
+Published: mean loss of every unit, arm and condition, per table and kind, all seals, the replay and the frozen report in `public/confirm_r4.json`; `test_confirm3_rows.py` computes the five verdicts from these numbers alone. Replay in another process: batches 2 and 3 of every arm and condition, all seals the same. An independent check of the raw record is under way.
