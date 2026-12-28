@@ -6,14 +6,22 @@ How to read the numbers: the error is the logarithm of the unexplained share of 
 
 ## 1. Short answer
 
-**The system learns unfamiliar mechanisms from its own experiments, and practice makes it better at that, also for mechanisms unlike anything it practised on. It does not do so dramatically more cheaply, the ability does not carry over to the training of neural networks, and self-improvement is not shown.**
+**The system learns unfamiliar mechanisms from its own experiments, and with experience it becomes cheaper at them in two cases: when it has met the kind of mechanism before, and when a new kind is made of parts it has met. Kinds that share nothing with earlier ones become hardly cheaper, however many it has met. The ability does not carry over to the training of neural networks, and self-improvement is not shown.**
 
-- **Two of 18 conclusions are supported:** practice lowers the error on unfamiliar kinds of mechanisms by +0.39 [0.22, 0.57] (conclusion 9), and a policy learned from simulated branches prepares experiments whose value comes later, in puzzle tasks (conclusion 4).
-- **Three are not supported:** transfer from physics to real training (10), lower cost than conventional training when everything is charged (16), any sign of savings by orders of magnitude (17). The largest measured saving is a factor of 1.5.
-- **Thirteen are inconclusive.** Most point in the hoped-for direction, but their interval touches the margin that was fixed beforehand, or the effect holds only in part of the lines. In three of them (2, 5, 6) about half of the mean or more comes from a single kind of mechanism.
-- **A second confirmation** on 18 kinds of mechanisms, written only after methods and rules had been fixed, repeated the advantage of practice (+0.72 [0.47, 1.00], on all 18 kinds) and showed that experiments made where the system's own explanations disagree are worth +0.35 [0.23, 0.47] over random ones. That rule is known and hand-written, not learned (section 5).
-- **What holds the system back most, as far as it could be shown:** laws that its functions cannot express. A missing building block written by a person is worth +0.68 [0.10, 1.12] in the next world, the system's own invention +0.24 [-0.01, 0.55].
-- **Two causes were found after the confirmation** (section 4). A learner with a noise level fixed in training takes structured errors for noise and is therefore not surprised. And beliefs are fragile: every further experiment makes the prediction clearly worse in a quarter of the worlds, often because of one single experiment that the learner cannot recognise as harmful.
+- **Cheaper with experience** (experiments until at most 12.5 % stays unexplained; rules and learners frozen beforehand, all laws of E21 and 12 of the 30 kinds of E18 and E20 written after the freeze of the learner):
+
+| What it met before | without | with | |
+|---|---|---|---|
+| 16 worlds of the same kind | 5.0 | 2.2 | also 2.1 from an unnamed heap that it sorts itself (E18) |
+| 40 other kinds that share parts with the new one | 5.1 | 2.4 | also in larger worlds than any it met, 8.0 to 3.9 (E21) |
+| 69 other kinds that share nothing | 5.4 | 4.7 | no better than with 10 (E20) |
+
+- **How large the savings are:** about half of the experiments. That it is at least half was a rule in both cases and is undecided (factors 2.4 [1.7, 3.3] and 2.1 [1.6, 2.9]). Nothing here comes near an order of magnitude.
+- **Where it still falls short:** its memory has a fixed form, one law per channel, which Claude chose. Where the shared parts are smaller than that, the saving shrinks to a factor of about 1.5 (development study). After a life in two environments it trusts familiar parts also where they mislead.
+- **Of the 18 conclusions** fixed at the start, two are supported: practice lowers the error on unfamiliar kinds by +0.39 [0.22, 0.57] (9), and a policy learned from simulated branches prepares experiments whose value comes later, in puzzles (4). Three are not supported: transfer from physics to real training (10), lower cost than conventional training when everything is charged (16), savings by orders of magnitude (17). Thirteen are inconclusive. The later confirmations change none of these verdicts, because their rules had been fixed for an earlier learner.
+- **About three quarters of what practice taught the network** is what smooth systems have in common (E15). That is why the later learners keep mechanisms and parts instead.
+- **Experiments chosen where its own explanations disagree** are worth +0.35 [0.23, 0.47] over random ones. That rule is known and hand-written, not learned (E14).
+- **What holds it back most, as far as it could be shown:** laws its functions cannot express, evidence that spoils a belief without being recognised, and a memory whose form it cannot choose itself (sections 4, 5 and 8).
 
 ## 2. The 18 conclusions
 
@@ -87,14 +95,16 @@ How to read the numbers: the error is the logarithm of the unexplained share of 
 - **Measurement.** All learners predict the same before the first experiment. The practised one needs 11.6 experiments to the goal, the unpractised 13.4, the one with a generous library written by a person 13.6. Log ratio +0.28 [-0.03, 0.63] and +0.34 [0.01, 0.70]. Over the whole curve the error is lower by +0.35 [0.13, 0.60].
 - **Strongest alternative explanation.** Practice may have tuned smoothness and noise level to this family of simulators rather than taught anything about acquiring mechanisms. This was tested afterwards and is **largely true**: practice on random worlds without any mechanism gives about three quarters of the same advantage (E15, section 5).
 - **Limitations.** What was learned as explicit programs in earlier worlds makes the learner worse on average (-0.13 [-0.22, -0.04]), because it trusts them too early. Learned trust in explanations repairs part of it (+0.08 [0.02, 0.14]).
-- **Next decisive experiment.** A learner that keeps whole mechanisms, E18 in section 5.
+- **Since then.** With learners that keep mechanisms or parts the question was answered with yes in three confirmations (E18, E21) where something is shared, and with no where nothing is (E20).
+- **Next decisive experiment.** See section 8.
 
 ### 8. Does that advantage persist as previous experience increases? INCONCLUSIVE
 
 - **Measurement.** From 280 to 600 practice worlds the network gains -0.01 [-0.05, 0.04]. The library first harms (15 to 60 worlds -0.15) and then gains a little (+0.04).
 - **Strongest alternative explanation.** The curve is flat because the kinds of practice worlds are used up, not because experience is worthless.
 - **Limitations.** At most 600 worlds.
-- **Next decisive experiment.** More kinds instead of more worlds, see E5 in section 5.
+- **Since then.** The answer depends on what the experience has in common with the task. Within a kind the advantage grows with every world (E18: 16 against 4 worlds +0.41 [0.26, 0.55]). Across kinds that share parts it grows with every kind (E21: 40 against 5 +0.40 [0.10, 0.70]). Across unlike kinds it does not grow (E20: 69 against 10 -0.04 [-0.15, 0.07]).
+- **Next decisive experiment.** Hundreds instead of tens of arrangements, to see whether the curve reaches the learner that is told the kind.
 
 ### 9. Does it generalise to structurally unfamiliar mathematical families? SUPPORTED
 
@@ -102,7 +112,7 @@ How to read the numbers: the error is the logarithm of the unexplained share of 
 - **Not the work of one kind.** Without its best kind +0.35 [0.19, 0.53], median kind +0.27.
 - **Strongest alternative explanation.** As in 7: a better prior about smoothness and noise. Tested afterwards on 39 kinds (E15, E16): it explains about three quarters of the gain, not all of it. "Generalises to unfamiliar kinds" is therefore true mainly in a modest sense: the learner has learned what smooth systems have in common.
 - **Limitations.** Worse on `crucible_scm_delay_gate` (-0.24), `confidence` (-0.14), `phases` (-0.11).
-- **Next decisive experiment.** Done, see E15 in section 5. Next: practice whose kinds share building blocks with the kinds of the test, against practice whose kinds do not.
+- **Next decisive experiment.** Done: what practice teaches (E15), and practice whose kinds share building blocks with the test against practice whose kinds do not (E20, E21), section 5.
 
 ### 10. Does it transfer between independent environments? UNSUPPORTED
 
@@ -157,12 +167,14 @@ How to read the numbers: the error is the logarithm of the unexplained share of 
 
 - **Measurement.** Largest saving a factor 1.53 [1.09, 2.25]. Gains flatten with experience. Even a chooser that always picked the best of the available training schedules at once would save a factor of 2.4 [1.4, 4.2] against the best conventional list.
 - **Meaning.** In this setting the ceiling itself is below ten. Nothing here speaks for orders of magnitude; the setting could not have shown them in real training.
+- **Since then.** Small sequence rules were learned with less error at 1/67 of the CPU time of a trained Transformer or GRU (E19). This is no evidence for the idea of this project: the learner without any practice saves as much, because it calculates instead of descending gradients. Experience itself saved at most a factor of 2.4 in experiments.
 - **Next decisive experiment.** A setting whose measured ceiling is far above ten.
 
 ### 18. What is the most important obstacle? INCONCLUSIVE
 
 - **Measurement.** Gains when one part is replaced by a privileged one: missing building block +0.68 [0.10, 1.12]; three times the evidence +0.34 [0.13, 0.53]; better choice of experiments +0.31 [-0.07, 0.74]; twice the training +0.01 [-0.01, 0.02].
 - **Strongest alternative explanation.** The first number comes from three kinds that were selected because a building block is missing. For ordinary unfamiliar kinds scarce evidence may matter more.
+- **Since then.** Being told the kind of a world saves a factor of 4 to 7 in experiments (E17, E21), more than any repair of the learner. What is missing is mostly knowledge that could have been kept.
 - **Next decisive experiment.** See section 8.
 
 ## 3. The six capabilities
@@ -171,8 +183,8 @@ How to read the numbers: the error is the logarithm of the unexplained share of 
 |---|---|---|
 | A | Learning a world | works on most unfamiliar kinds, fails on hidden, delayed and chance-driven state |
 | B | Learning to investigate | delayed value learned in puzzles; in physical worlds as good as the best fixed rule |
-| C | Learning to learn | practice helps on unfamiliar kinds (supported), fewer experiments not yet shown, gains flatten |
-| D | Inventing representations | real inventions in a minority of worlds, useful where a building block is missing |
+| C | Learning to learn | experience halves the experiments where the new shares a kind or parts with the old (E18, E21), not where it shares nothing (E20) |
+| D | Inventing representations | real inventions in a minority of worlds, useful where a building block is missing; keeps laws of kinds and of parts, but the form of the memory is given |
 | E | Improving the learner | gains, but no more than search without practice |
 | F | Improving the improver | two of three lines closed a gap by themselves; no advantage over the best improver a person wrote |
 
@@ -318,7 +330,7 @@ Experiments to the goal in kinds never met, by the number of *other* arrangement
 - **This answers a part of the research question with yes.** In an environment whose mechanisms share parts, the learner gets cheaper at mechanisms it has never met, the more so the more it has met. It gains on 25 of 30 kinds, the median kind as much as the mean, and without the best kind the gain is +0.71. The memory costs 610 to 750 CPU seconds per alphabet, the rival's further practice 3,600.
 - **P7 holds only trivially.** In a life among unlike kinds the learner finds out that familiar parts are not to be trusted and stops using them at all, so it behaves exactly as without them.
 - **Its main weakness: it cannot tell the two situations apart from world to world.** After a life in *both* environments it trusts familiar parts everywhere. In worlds of shared parts that costs nothing (+0.70 [0.38, 1.02] against no memory), in unlike worlds it does harm: error -0.35 [-0.54, -0.19], 6.8 instead of 5.2 experiments. A trust learned per world was tried afterwards on development worlds. It removes most of the harm (+0.13 [0.03, 0.23]) without cost elsewhere, but a fixed cautious mixture does that as well (+0.05 [-0.05, 0.14] between them). Recognising the environment from the evidence is therefore **not** shown.
-- **The worlds were made for this.** Each channel obeys exactly one law of a small set, and the learner's memory has the same form: one law per channel. Claude chose both. Parts that are not aligned with channels, or that blend, are not tested.
+- **The worlds were made for this.** Each channel obeys exactly one law of a small set, and the learner's memory has the same form: one law per channel. Claude chose both. A development study afterwards made the shared parts smaller than what the memory keeps: every channel follows the *sum* of two shared laws. With sums that never occurred, only their two laws did, 40 known arrangements still help, but less: 4.7 to 3.2 experiments (error +0.45 [0.23, 0.69]; parts of unlike kinds -0.19 [-0.40, 0.01]; 20 worlds of 10 kinds, not confirmed).
 - **Known ideas used.** Reusing modules in new combinations and choosing between them by Bayesian evidence are known. The parts, their number of uses and the readiness to believe in them were learned; the form "one law per channel" was not.
 
 ### Sequences: accuracy for little computation (E19)
@@ -366,7 +378,20 @@ _Filled in with the final ledger; see `COSTS.md`._
 
 ## 8. The next decisive experiment
 
-_Rewritten after E15._
+**What stands between this system and dramatically cheaper learning?** Two things, as far as the experiments show.
+
+1. **It cannot choose the form of what it keeps.** Experience pays where the memory's form fits the environment: whole kinds (E18), one law per channel (E21). Where the shared parts are smaller, the gain falls from a factor of 2.1 to about 1.5; where nothing in that form is shared, it is gone (E20).
+2. **The worlds leave little room.** A learner without memory needs about 5 experiments, one that is told the kind 1.4. No learner could show a factor of ten here.
+
+**The experiment.** An environment in which a learner without experience needs at least 50 experiments and one that knows the parts fewer than 5. Its mechanisms are built from shared parts on two levels, parts of parts. Practice on 10, 30, 100 and 300 kinds. Four learners get the same evidence: no memory, memory of whole kinds, memory of channel laws, and a new one that splits the laws it has learned into smaller recurring pieces and decides by its own later predictions which size to keep. A learner that is told the parts gives the ceiling. The laws are written after the freeze.
+
+| Result | Meaning |
+|---|---|
+| The self-splitting learner beats the memory of channel laws, and its cost keeps falling up to 300 kinds, by more than a factor of ten in total | experience can make learning dramatically cheaper; the form of the knowledge was the obstacle |
+| It is no better than the memory of channel laws | finding the form is the unsolved part; more experience does not replace it |
+| All stop below a factor of three although the ceiling is above ten | keeping parts is not enough, whatever their size |
+
+**First step.** Check the environment before any learner is built: 50 and 5 experiments must be measured, not assumed. Two earlier plans here failed at exactly such an assumption (E12, conclusion 17).
 
 ## 9. Deviations, defects and negative results
 
