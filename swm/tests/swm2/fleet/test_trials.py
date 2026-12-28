@@ -2,6 +2,7 @@ import os
 import sys
 
 import numpy as np
+import pytest
 import torch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "experiments", "swm3", "fleet"))
@@ -93,8 +94,9 @@ def test_only_the_response_is_foreign_and_a_policy_that_reads_the_start_does_not
         with T.Lab(F, b, "outcome") as swapped:
             d = research()
         assert all(T.exact(own, same, 1, 1).values()) and T.exact(own, other, 1, 1)["rules"] == (name == "start")
-        assert (F.investigate, F.advance, F.drive) == usual and [len(x) for x in own.rates] == [3] and T.follows(own.rates, same.rates) == [0, 0]
-        seen[name] = T.follows(own.rates, other.rates), T.follows(own.rates, swapped.rates)
+        assert (F.investigate, F.advance, F.drive) == usual and [len(x) for x in own.rates] == [3] and not np.any(T.follows([own.rates], [same.rates], b))
+        seen[name] = [np.mean(T.follows([own.rates], [x.rates], b), 1).tolist() for x in (other, swapped)]
+        assert np.shape(T.follows([own.rates], [other.rates], b)) == (2, 2)                  # two researchers
         assert torch.equal(a[0], c[0])                                                       # the first rule cannot know the response
         before, after = own.kept[0][0], own.kept[0][1]
         x = T.foreign(before, after, b, 1, NF)
@@ -139,11 +141,11 @@ ARMS = ("no trials", "trials", "trials left out", "wrong outcome", "wrong respon
 def test_the_reviews_example_shows_nothing():
     """R000029/F77: .83, .81, wrong .82, but without its trials the same researcher reaches .80."""
     same = lambda **k: {a: np.full((32, 16), k.get(a.replace(" ", "_"), .82)) + np.random.default_rng(0).normal(0, 1e-6, (32, 16)) for a in ARMS}
-    x = T.read({"home": same(no_trials=.83, trials=.81, trials_left_out=.80)}, {"home": [.4, .4]})["home"]
+    x = T.read({"home": same(no_trials=.83, trials=.81, trials_left_out=.80)}, {"home": [[.4] * 32] * 2})["home"]
     assert x["trying pays"]["reading"] == x["uses the outcome"]["reading"] == "YES" and x["trials help the same"]["reading"] == "NO" and x["learned to use trials"] == "NOT SHOWN"
     good = {"home": same(no_trials=.83, trials=.81, trials_left_out=.83)}
-    assert T.read(good, {"home": [.4, .4]})["home"]["learned to use trials"] == "SHOWN"
-    assert T.read(good, {"home": [.01, .02]})["home"]["learned to use trials"] == "NOT SHOWN" == T.read(good)["home"]["learned to use trials"]
+    assert T.read(good, {"home": [[.4] * 32] * 2})["home"]["learned to use trials"] == "SHOWN"
+    assert T.read(good, {"home": [[.01] * 32, [.02] * 32]})["home"]["learned to use trials"] == "NOT SHOWN" == T.read(good)["home"]["learned to use trials"]
 
 
 def test_reading_on_known_truth():
@@ -152,7 +154,7 @@ def test_reading_on_known_truth():
     x = lambda s, n=32: block + s + r.normal(0, .004, (n, 1)) + r.normal(0, .004, (n, 16))
     L = {"changed": {"no trials": x(.03), "trials": x(0), "trials left out": x(.02), "wrong outcome": x(.02), "wrong response": x(.02), "batch mean": x(0), "frozen probes": x(0), "one factor": x(.03, 1), "given protocol": x(-.02, 1)},
          "home": {"no trials": x(.03), "trials": x(0), "trials left out": x(.02), "wrong outcome": x(.02), "wrong response": x(0), "batch mean": x(0), "frozen probes": x(0), "one factor": x(0, 1), "given protocol": x(0, 1)}}
-    y = T.read(L, {"changed": [.1, .1], "home": [.1, .1]})
+    y = T.read(L, {"changed": [[.1] * 32] * 2, "home": [[.1] * 32] * 2})
     assert y["changed"]["learned to use trials"] == "SHOWN" and y["changed"]["better than the given protocol"]["reading"] == "NO" and y["changed"]["chooses its experiments"]["reading"] == "NO"
     assert y["home"]["learned to use trials"] == "NOT SHOWN" and y["home"]["uses the outcome"]["reading"] == "YES"
 
@@ -165,3 +167,48 @@ def test_every_network_gets_its_own_factor():
     with T.each_its_factor(F, torch.tensor([1., .1, 3., 1., .1, 3.])):
         b = F.decode(z, lay, 32)["lr"]
     assert F.decode is usual and torch.allclose((b - a).reshape(6, -1)[:, 0], torch.tensor([1., .1, 3., 1., .1, 3.]).log(), atol=1e-5) and abs(float((b - a)[2].mean()) - math.log(3)) < 1e-5
+
+
+def test_researchers_are_counted_and_not_batches():
+    """R000031/F77: batches of 12, 12 and 8 researchers, only the last eight react, by 0.16: the mean is 0.04 and SHOWN is withheld although every other gate passes; any partition gives the same."""
+    def rates(parts, by, settings=6, b=4):
+        out, at = [], 0
+        for n in parts:
+            x = torch.tensor([by if s >= 24 else 0. for s in range(at, at + n)]).repeat_interleave(b)
+            out.append([[torch.zeros(n * b), x, x * .5] for _ in range(settings)])
+            at += n
+        return out
+    base = T.follows(rates((12, 12, 8), .16), rates((12, 12, 8), 0.), 4)
+    assert abs(np.mean(base[0]) - .04) < 1e-6 and abs(np.mean(base[1]) - .02) < 1e-6 and [len(x) for x in base] == [32, 32]
+    for parts in ((32,), (24, 8), (1,) * 32):
+        assert np.allclose(T.follows(rates(parts, .16), rates(parts, 0.), 4), base)
+    same = {a: np.full((32, 16), {"no trials": .83, "trials": .81, "trials left out": .83, "wrong response": .82}.get(a, .82)) + np.random.default_rng(0).normal(0, 1e-6, (32, 16)) for a in ARMS}
+    assert T.read({"home": same}, {"home": base})["home"]["learned to use trials"] == "NOT SHOWN"
+    assert T.read({"home": same}, {"home": T.follows(rates((12, 12, 8), .24), rates((12, 12, 8), 0.), 4)})["home"]["learned to use trials"] == "SHOWN"
+
+
+def test_a_missing_action_is_no_faithful_replay(monkeypatch):
+    research = world(monkeypatch, by_start)
+    with T.Lab(F, b) as own:
+        research()
+    with T.Lab(F, b, "same", own.kept) as same:
+        research()
+    assert all(T.exact(own, same, 1, 1).values())
+    for part in ("emitted", "applied", "rates", "moved"):
+        last = getattr(same, part)[0].pop()
+        assert not all(T.exact(own, same, 1, 1).values()), part
+        getattr(same, part)[0].append(last)
+    same.rates[0].clear(), own.rates[0].clear()
+    assert not T.exact(own, same, 1, 1)["step sizes"]
+
+
+def test_nothing_crosses_from_one_block_to_another():
+    """R000031/F76, for both exchanges."""
+    before, after = torch.rand(2 * 32, 2, NF + F.KEPT) + .5, torch.rand(2 * 32, 2, NF + F.KEPT) + .5
+    for swap in (lambda x: T.shifted(32, 16)(x), lambda x: T.foreign(before, x, 32, 16, NF)):
+        y = after.clone()
+        y[torch.arange(64) % 16 == 5] += 1
+        assert set(((swap(y) != swap(after)).any(-1).any(-1).nonzero().flatten() % 16).tolist()) == {5}
+        assert not torch.equal(swap(after), after)
+    with pytest.raises(ValueError):
+        T.Lab(F, 16, every=16)

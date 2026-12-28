@@ -52,7 +52,7 @@ def small(name, d):
     if name == "donor_joint":
         out |= {k: d[k] for k in ("checks", "changes", "trace", "checkpoints")}
     if name == "trials":
-        out |= {k: d[k] for k in ("behaviour", "trace", "checks", "probes")}
+        out |= {k: d[k] for k in ("behaviour", "changes_per_researcher", "trace", "checks", "probes")}
     if name == "orders":
         out |= {k: d[k] for k in ("cost", "sequences")}
     if name == "toggle":

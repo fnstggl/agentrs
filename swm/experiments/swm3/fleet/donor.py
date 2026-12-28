@@ -13,13 +13,16 @@ A gain is credited to seeing only where both ``reacts`` and ``useful`` say YES.
 The first run (``donor.json``) was made by this file as of commit 2ba40aeb3.
 
 python donor.py joint     after R000030/F76, written before the run (ledger G36, second amendment): donors and a milder replacement for the same checkpoints and draws, in one run (``donor_joint.json``)
- typical        everybody is shown the mean of the readings of all networks of the same researcher, depth, length and step. That is an average, not a neutral reading: nothing says what a researcher
-                would do with it
+ blocks         (R000031/F76) the intervals treat the 16 blocks of problems as independent. In the first run block j took its donors from block j-1, so its intervals hold only for the draws at hand. Here
+                every exchange stays inside a block: of the 64 problems of a setting, those 16, 32 and 48 places further belong to the same block
+ donor          the readings of the network 16 places further
+ typical        the mean of the readings of the other three networks of the block (same researcher, depth, length and step). That is an average, not a neutral reading: nothing says what a researcher would
+                do with it
  own readings help     donor minus own AND typical minus own at least 0.005 with intervals above 0, and step sizes and moves change by at least 5% with both (mean over researchers, each counted once)
  what remains          sightless minus donor and sightless minus typical are printed as numbers only. They do not tell caution from harm by wrong readings
 Exact, or nothing is read: own readings again give the same rules, step sizes, moves and losses; donors change none of these four for sightless twins (rules for networks that a researcher has already
-destroyed are left out and counted); own, donor and sightless losses are those of the
-first run."""
+destroyed are left out and counted); own and sightless losses are those of the first run,
+which must be there."""
 import contextlib
 import functools
 import json
@@ -33,22 +36,25 @@ CASES = {"writes, usual practice": ("wide", "48_write", "48_writeblind", True), 
 MARGIN, LEAST, NAME = 0.005, 0.05, "donor"
 
 
-def torch_mean(x):
-    return x.nan_to_num(nan=0.0).mean(1, keepdim=True).expand(x.shape)
-
-
 class Tape:
-    """Keeps what is shown and what is written, call by call, or shows kept readings of the network ``shift`` places further among the ``b`` problems of the same researcher
-    ("mean": the mean of all b)."""
+    """Keeps what is shown and what is written, call by call, or shows kept readings of other networks of the same researcher. The ``b`` problems of a setting form ``every`` blocks (problem p belongs to
+    block p mod ``every``); ``shift`` 0: the own readings, 1: those of the next network of the block, "mean": the mean of the others of the block."""
 
-    def __init__(self, schedule, b, kept=None, shift=0):
-        self.schedule, self.b, self.kept, self.shift, self.shown, self.wrote, self.moved, self.rates = list(schedule), b, kept, shift, [], [], [], []
+    def __init__(self, schedule, b, kept=None, shift=0, every=1):
+        if b % every or kept is not None and shift and b < 2 * every:
+            raise ValueError("a block needs at least two problems of a setting")
+        self.schedule, self.b, self.kept, self.shift, self.every, self.shown, self.wrote, self.moved, self.rates = list(schedule), b, kept, shift, every, [], [], [], []
+
+    def other(self, k):
+        x = k.reshape(-1, self.b // self.every, self.every, *k.shape[1:])
+        if self.shift == "mean":
+            x = x.nan_to_num(nan=0.0)
+            return ((x.sum(1, keepdim=True) - x) / (x.shape[1] - 1)).reshape(k.shape).clone()
+        return x.roll(self.shift, 1).reshape(k.shape).clone()
 
     def see(self, f):
         if self.kept is not None:
-            k = self.kept[len(self.shown)]
-            x = k.reshape(-1, self.b, *k.shape[1:])
-            k = (torch_mean(x) if self.shift == "mean" else x.roll(self.shift, 1)).reshape(k.shape).clone()
+            k = self.other(self.kept[len(self.shown)]) if self.shift else self.kept[len(self.shown)].clone()
             k[..., self.schedule] = f[..., self.schedule]
             f = k
         self.shown.append(f)
@@ -134,12 +140,14 @@ def sample(tapes, losses, k=4):
 def main():
     import torch
     from learn import mark
-    from why import AT_ONCE, B, blocks, conditions
+    from why import AT_ONCE, B, BLOCKS, blocks, conditions
 
     from swm2.fleet import engine as F, pool as PO, records as RD, recurse as RC
     fam, dev, t0, F.FAST["on"] = conditions()[0], PO.Pool("develop"), time.time(), False
     p = f"{RD.RUNS}/{NAME}.json"
-    first = json.load(open(p))["loss"] if os.path.exists(p) else None
+    if not os.path.exists(p):
+        raise SystemExit("the first run is not there: nothing to be the same as")
+    first = json.load(open(p))["loss"]
     out, loss, checks, moved, trace, marks, dead = {}, {}, {}, {}, {}, {}, {}
 
     def researchers(family, tag, sees, write):
@@ -163,7 +171,7 @@ def main():
             key, L, ch, good = f"{case}: {cond}", {k: [] for k in ("own", "donor", "typical", "sightless")}, {k: [] for k in ("donor", "typical")}, []
             for i in range(0, 32, AT_ONCE // 2):
                 w, v, n = c.bind(P[i:i + AT_ONCE // 2], s[i:i + AT_ONCE // 2]), c.bind(Q[i:i + AT_ONCE // 2], z[i:i + AT_ONCE // 2]), len(P[i:i + AT_ONCE // 2])
-                T, l = functools.partial(Tape, F.SCHEDULE, B), {}
+                T, l = functools.partial(Tape, F.SCHEDULE, B, every=BLOCKS), {}
                 t = {"own": T()}
                 l["own"] = run(w, n, cond, t["own"])
                 t |= {"again": T(t["own"].shown, 0), "donor": T(t["own"].shown, 1), "typical": T(t["own"].shown, "mean"), "sightless": T(), "sightless, donors": T(t["own"].shown, 1)}
@@ -178,14 +186,14 @@ def main():
                 if not i:
                     trace[key] = sample(t, l)
             L = {k: np.concatenate(x) for k, x in L.items()}
-            far = None if first is None else {k: float(np.abs(L[k] - np.array(first[key][k])).max()) for k in ("own", "donor", "sightless")}
+            far = {k: float(np.abs(L[k] - np.array(first[key][k])).max()) for k in ("own", "sightless")}
             checks[key] = {"exact": good, "networks destroyed": dead[key], "largest difference from the first run": far}
-            if not all(x for g in good for y in g.values() for x in y.values()) or far and max(far.values()) > 1e-4:
+            if not all(x for g in good for y in g.values() for x in y.values()) or max(far.values()) > 1e-4:
                 raise SystemExit(f"{key}: the replay is not faithful, nothing is read: {checks[key]}")
             moved[key] = {k: [np.concatenate([x[m] for x in v]).round(5).tolist() for m in (0, 1)] for k, v in ch.items()}
             loss[key], out[key] = {k: x.round(5).tolist() for k, x in L.items()}, read({k: blocks(x) for k, x in L.items()}, moved[key])
             print(key, json.dumps(out[key]), round(time.time() - t0), "s", flush=True)
-            RD.save("donor_joint", dict(cases=CASES, seeds=list(range(32)), loss=loss, reading=out, checks=checks, changes=moved, trace=trace, checkpoints=marks, updates=F.MADE[0], complete=len(out) == 3 * len(CASES)))
+            RD.save("donor_joint", dict(cases=CASES, seeds=list(range(32)), loss=loss, reading=out, blocks="problem p of a setting belongs to block p mod 16; donor p + 16, typical the mean of p + 16, p + 32, p + 48 (mod 64)", checks=checks, changes=moved, trace=trace, checkpoints=marks, updates=F.MADE[0], complete=len(out) == 3 * len(CASES)))
 
 
 if __name__ == "__main__":

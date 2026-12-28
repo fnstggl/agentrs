@@ -89,7 +89,7 @@ def turns(warm=(4., 1.), first=(9., 3.), **spoil):
     out = {}
     for n, (k, T) in enumerate(O.FORMS.items()):
         s, part = O.sequence(0, T), T // O.TURNS
-        out[k] = [dict(seconds=(first if i == 0 else warm)[n], steps=part, researchers=32, neighbours=[1, 1], switches={"on": True, "again": k == "written"},
+        out[k] = [dict(seconds=(first if i == 0 else warm)[n], steps=part, researchers=32, card={"samples": 3, "failed": 0, "use by others": 0}, switches={"on": True, "again": k == "written"},
                        updates=sum(h + 16 for _, h in s[i * part:(i + 1) * part]) * 16 * 32, trace=[[1, a, *s[a], f"d{a}"] for a in range(i * part, (i + 1) * part)]) for i in range(O.TURNS)]
     return out
 
@@ -107,7 +107,23 @@ def test_the_ratio_is_built_from_whole_checked_courses():
         change(t)
         return O.priced(t)
     for change in (lambda t: t["written"].pop(), lambda t: t["written"][2].update(researchers=4), lambda t: t["12 numbers"][1]["switches"].update(on=False), lambda t: t["written"][0]["trace"].reverse(),
-                   lambda t: t["12 numbers"][0]["trace"][3].__setitem__(4, "others"), lambda t: t["written"][5].update(updates=1), lambda t: t["written"][0].update(seconds=0)):
+                   lambda t: t["12 numbers"][0]["trace"][3].__setitem__(4, "others"), lambda t: t["written"][5].update(updates=1), lambda t: t["written"][0].update(seconds=0),
+                   lambda t: [x["card"].update({"use by others": 30}) for x in t["12 numbers"]], lambda t: [x["card"].update(failed=1) for v in t.values() for x in v], lambda t: t["written"][3].pop("card"),
+                   lambda t: t["written"][3]["card"].update(samples=0)):
         assert spoiled(change)[0] is None and spoiled(change)[1]
     q = O.quality(turns(), {"written": {32: [.9, 1.2], 256: [.8, .8]}, "12 numbers": {0: [1, 1], 64: [.9, .9], 1024: [.82, .82]}})
     assert q["written"] == [[32, 9.0, 1.05, 1], [256, 37.0, .8, 0]] and q["12 numbers"][0][:2] == [64, 1.5] and q["12 numbers"][-1][:2] == [1024, 10.0]
+
+
+def test_the_watch_tells_the_own_use_from_that_of_others(monkeypatch):
+    import types
+    out = lambda rows: types.SimpleNamespace(stdout="# gpu pid type sm\n" + "".join(f"    0  {p}  C  {u}  1\n" for p, u in rows))
+    me, group = os.getpid(), {1: 1}
+    monkeypatch.setattr(O.os, "getpgid", lambda p: 7 if p in (0, me) else group[p])
+    for rows, want in (([(me, 90), (1, "-")], {7: 90, 1: 0}), ([(me, "-"), (1, 30)], {7: 0, 1: 30}), ([(1, 30)], None), ([], None)):
+        monkeypatch.setattr(O.subprocess, "run", lambda *a, rows=rows, **k: out(rows))
+        assert O.users() == want
+    monkeypatch.setattr(O.subprocess, "run", lambda *a, **k: out([(me, 90), (1, 30)]))
+    with O.Watch() as w:
+        pass
+    assert w.card == {"samples": 2, "failed": 0, "use by others": 30}

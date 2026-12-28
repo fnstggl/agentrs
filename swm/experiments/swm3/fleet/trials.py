@@ -9,8 +9,8 @@ Arms, judged under three conditions on ``develop`` (nobody practised ``changed``
  wrong response      as ``trials``, replayed: everything before a trial's updates is true, also how hard the problem is at the start; only what the updates did (all readings after them, the loss as a
                      change from the own starting loss) is that of another network of the same researcher
  same response       the same replay with the own readings: must give the same losses exactly, otherwise nothing is read
- batch mean          in the trials all networks of a researcher get the same rule, the mean of what it would write for each just then: still moves with the other problems of the batch and what came
-                     out for them, so it is no fixed probe (R000030/F77); a number for information
+ batch mean          in the trials the networks of a researcher and block get the same rule, the mean of what it would write for each just then: still moves with the other problems and what came out
+                     for them, so it is no fixed probe (R000030/F77); a number for information
  frozen probes       two rules per researcher, setting and tensor, the mean of what it writes for its first and second trial on ``near``, computed before ``develop`` is opened; the outcome is true, the
                      experiment depends on nothing that is judged
  one factor          best fixed rule (of three) with the one factor that is best on ``near`` over the three conditions together
@@ -38,11 +38,12 @@ FACTORS, J, MARGIN = (0.06, 0.1, 0.18, 0.3, 0.55, 1.0, 1.8, 3.0), 2, 0.005
 CONDS = ("home", "changed", "other")
 
 
-def shifted(who_batch):
-    """Every network is shown the readings of its neighbour's trial (same researcher, another problem)."""
+def shifted(b, every=1):
+    """Every network is shown the readings of the trial of the next network of its block (same researcher, another problem). Problem p of the ``b`` of a setting belongs to block p mod ``every``: nothing
+    crosses from one of the blocks that the intervals count to another (R000031/F76)."""
     def seen(f):
-        x = f.reshape(-1, who_batch, *f.shape[1:])
-        return x.roll(1, 1).reshape(f.shape)
+        x = f.reshape(-1, b, *f.shape[1:])
+        return x.roll(every, 1).reshape(f.shape)
     return seen
 
 
@@ -59,7 +60,10 @@ class Lab:
     """Stands in for engine.investigate: runs the trials in one of the ways above and writes down, for every network, step size and outcome of each trial and the step size with which the training
     proper begins."""
 
-    def __init__(self, F, b, way="own", kept=None, probes=None):
+    def __init__(self, F, b, way="own", kept=None, probes=None, every=1):
+        if b % every or b < 2 * every:
+            raise ValueError("a block needs at least two problems of a setting")
+        self.every = every
         self.F, self.b, self.way, self.old, self.kept, self.trying, self.rates, self.answers = F, b, way, kept, [], False, [], []
         self.probes, self.emitted, self.applied, self.moved, self.start, self.chosen = probes, [], [], [], [], []
 
@@ -102,16 +106,17 @@ class Lab:
             i, n[0] = n[0], n[0] + 1
             now.append(f)
             if self.way == "outcome":
-                return shifted(self.b)(f)
+                return shifted(self.b, self.every)(f)
             if self.way in ("response", "same") and i % 2:                                   # calls: before trial 1, after trial 1, before trial 2, after trial 2
-                return foreign(f, old[i], self.b, int(self.way == "response"), F.NF) if self.way == "same" else foreign(now[i - 1], old[i], self.b, 1, F.NF)
+                return foreign(f, old[i], self.b, int(self.way == "response"), F.NF) if self.way == "same" else foreign(now[i - 1], old[i], self.b, self.every, F.NF)
             return f
 
         def act(f, h=None):
             i, (z, h) = len(self.emitted[-1]), who(f, h)                                     # calls 0 and 2 act, 1 and 3 only take in what came out
             self.emitted[-1].append(z)
             if self.way == "mean":
-                z = z.reshape(-1, self.b, *z.shape[1:]).mean(1, keepdim=True).expand(-1, self.b, *z.shape[1:]).reshape(z.shape)
+                x = z.reshape(-1, self.b // self.every, self.every, *z.shape[1:])
+                z = x.mean(1, keepdim=True).expand(x.shape).reshape(z.shape)
             if self.way == "frozen" and not i % 2:
                 p = self.probes[len(self.kept) - 1][i // 2]
                 if p.shape[1:] != z.shape[1:] or len(p) * self.b != len(z):
@@ -141,7 +146,7 @@ def freeze(lab, b):
 def exact(a, b, la, lb):
     """Whole action trace of two runs, bit by bit."""
     from donor import alike
-    same = lambda x, y: len(x) == len(y) > 0 and all(alike(p, q) for u, v in zip(x, y) for p, q in zip(u, v))
+    same = lambda x, y: len(x) == len(y) > 0 and all(len(u) == len(v) > 0 and all(alike(p, q) for p, q in zip(u, v)) for u, v in zip(x, y))
     return {"rules": same(a.emitted, b.emitted) and same(a.applied, b.applied), "step sizes": same(a.rates, b.rates), "moves": same(a.moved, b.moved), "first rule of the training": same([a.start], [b.start]),
             "state kept": same([a.chosen], [b.chosen]), "losses": bool(np.array_equal(la, lb))}
 
@@ -154,10 +159,17 @@ def sample(lab, loss, k=4):
              "moves of the trials and of the first stretch": [r(x[:k]) for x in lab.moved[i]], "state kept": [int(x) for x in lab.chosen[i][:k]], "loss": r(loss[0].reshape(n, -1)[i][:k])} for i in range(n)]
 
 
-def follows(a, b):
-    """How much the step sizes after the first outcome differ between two ways: mean |log ratio| of the second trial and of the start of the training proper."""
+def follows(x, y, b):
+    """How much the step sizes after the first outcome differ between two ways, for every researcher: mean |log ratio| over its problems and the settings, [of the second trial], [of the start of the
+    training proper]. ``x``, ``y``: one list per batch of researchers, in it one per setting (R000031/F77: researchers are counted, not batches)."""
     import torch
-    return [round(float(torch.stack([(x[k] - y[k]).abs().mean() for x, y in zip(a, b)]).mean()), 4) for k in (1, 2)]
+    out = [[], []]
+    for u, v in zip(x, y):
+        if not len(u) == len(v) > 0 or any(len(p) != len(q) for p, q in zip(u, v)):
+            raise SystemExit("the two ways do not have the same actions")
+        for n, k in enumerate((1, 2)):
+            out[n] += torch.stack([torch.nan_to_num((p[k] - q[k]).abs(), nan=0.0).reshape(-1, b).mean(1) for p, q in zip(u, v)]).mean(0).tolist()
+    return out
 
 
 def habits(rates, answers, b):
@@ -219,7 +231,8 @@ def read(L, after=None):
              "uses the response": "wrong response", "chooses its experiments": "frozen probes", "against the batch mean, for information": "batch mean"}
     for c, x in L.items():
         o = {"loss": {k: round(float(np.mean(v)), 4) for k, v in x.items()}, **{n: says(np.broadcast_to(x[k], x["trials"].shape) - x["trials"]) for n, k in names.items()}}
-        o["what follows changes"] = {"by": after[c], "reading": "YES" if max(after[c]) >= 0.05 else "NO"} if after else {"reading": "NO"}
+        by = [float(np.mean(v)) for v in after[c]] if after else [0.0]
+        o["what follows changes"] = {"by": [round(v, 4) for v in by], "reading": "YES" if max(by) >= 0.05 else "NO"}
         o["learned to use trials"] = "SHOWN" if all(o[k]["reading"] == "YES" for k in ("trying pays", "trials help the same", "uses the response", "what follows changes")) else "NOT SHOWN"
         out[c] = o
     return out
@@ -230,10 +243,10 @@ def main():
     from confirm3 import constant
     from decay import Terms, terms
     from learn import mark
-    from why import AT_ONCE, B, TUNE, blocks, conditions
+    from why import AT_ONCE, B, BLOCKS, TUNE, blocks, conditions
 
     from swm2.fleet import engine as F, pool as PO, records as RD, recurse as RC
-    fam, pools, t0 = conditions()[0], {"near": PO.Pool("near"), "develop": PO.Pool("develop")}, time.time()
+    fam, pools, t0 = conditions()[0], {"near": PO.Pool("near")}, time.time()
     man = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "results", "swm3", "fleet", "manifests", "confirm_r4.json")))
     from swm2.investigation import rule as R
     C = constant(man)
@@ -289,6 +302,7 @@ def main():
             with Lab(F, TUNE) as lab:
                 go(J, "near", TUNE, "trials probes")
             frozen[c].append(freeze(lab, TUNE))
+    pools["develop"] = PO.Pool("develop")                                                    # opened only now: rule, factors and probes stand (R000031/F77)
 
     def ways(cond):
         out, rates, answers, trace, good = {k: [] for k in ("trials", "trials left out", "wrong outcome", "wrong response", "batch mean", "frozen probes")}, {}, {}, {}, []
@@ -296,7 +310,7 @@ def main():
             out["trials left out"].append(go(0))
             own = None
             for name, way in (("trials", "own"), ("same response", "same"), ("wrong response", "response"), ("wrong outcome", "outcome"), ("batch mean", "mean"), ("frozen probes", "frozen")):
-                with Lab(F, B, way, own and own.kept, frozen[cond][n]) as lab:
+                with Lab(F, B, way, own and own.kept, frozen[cond][n], BLOCKS) as lab:
                     l = go(J)
                 if own is None:
                     own, base = lab, l
@@ -306,11 +320,11 @@ def main():
                         raise SystemExit(f"{cond}: the replay is not faithful, nothing is read: {good[-1]}")
                     continue
                 out[name].append(l)
-                rates.setdefault(name, []).extend(lab.rates)
+                rates.setdefault(name, []).append(lab.rates)
                 answers.setdefault(name, []).extend(lab.answers)
                 if not n:
                     trace[name] = sample(lab, l)
-        return {k: np.concatenate(v) for k, v in out.items()}, follows(rates["trials"], rates["wrong response"]), {k: habits(rates[k], answers[k], B) for k in rates}, trace, good
+        return {k: np.concatenate(v) for k, v in out.items()}, follows(rates["trials"], rates["wrong response"], B), {k: habits(sum(rates[k], []), answers[k], B) for k in rates}, trace, good
     after, how, traces, checks = {}, {}, {}, {}
     for c in CONDS:
         i, p = one[2], two[2]
@@ -321,7 +335,7 @@ def main():
         now = read({k: {a: blocks(v) for a, v in x.items()} for k, x in loss.items()}, after)
         print(c, json.dumps(now[c]), json.dumps(how[c]["trials"]), round(time.time() - t0), "s", flush=True)
         RD.save("trials", dict(cells=about, seeds=list(range(32)), picked={"one factor": [one[1], FACTORS[one[2]], one[0]], "two to try": [two[1], [FACTORS[x] for x in two[2]], two[0]], "all": {k: [v[0][0], FACTORS[v[0][1]], v[1][0], [FACTORS[x] for x in v[1][1]]] for k, v in picks.items()}},
-                               loss={k: {a: v.round(5).tolist() for a, v in x.items()} for k, x in loss.items()}, behaviour=how, trace=traces, checks=checks, probes={k: [[[p.mean(1).cpu().numpy().round(4).tolist() for p in x] for x in y] for y in v] for k, v in frozen.items()}, reading=now, updates=F.MADE[0], complete=c == CONDS[-1]))
+                               loss={k: {a: v.round(5).tolist() for a, v in x.items()} for k, x in loss.items()}, behaviour=how, changes_per_researcher={k: [np.round(x, 5).tolist() for x in v] for k, v in after.items()}, trace=traces, checks=checks, probes={k: [[[p.mean(1).cpu().numpy().round(4).tolist() for p in x] for x in y] for y in v] for k, v in frozen.items()}, reading=now, updates=F.MADE[0], complete=c == CONDS[-1]))
 
 
 if __name__ == "__main__":

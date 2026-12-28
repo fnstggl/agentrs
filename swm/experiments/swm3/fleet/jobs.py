@@ -65,7 +65,7 @@ def change(jobs, name, **new):
     if "after" in new:
         j["after"] = [a for a in new["after"].split(",") if a]
     if "state" in new:
-        jobs[name] = {k: j.get(k, False) for k in ("gb", "after", "cmd", "state", "filler", "urgent")}
+        jobs[name] = {k: j.get(k, False) for k in ("gb", "after", "cmd", "state", "filler", "urgent", "alone")}
         jobs[name]["state"] = "waiting"
 
 
@@ -165,6 +165,20 @@ def share(on):
             pass
 
 
+def alone(on):
+    """While a job that must have the card to itself runs, all others of this queue sleep; afterwards they go on. What sleeps is noted in the book, so that a new runner wakes it (R000031/F75)."""
+    boss = any(j.get("alone") for j in on)
+    for j in on:
+        if not j.get("alone") and (boss or j.get("asleep")):
+            try:
+                os.killpg(j["pid"], signal.SIGSTOP if boss else signal.SIGCONT)
+            except ProcessLookupError:
+                pass
+            j["slept"] = round(j.get("slept", 0) + (time.time() - j["asleep"] if j.get("asleep") else 0), 1)
+            j["asleep"] = time.time() if boss else 0
+    return boss
+
+
 def run():
     live, use = {}, []
     while True:
@@ -180,8 +194,11 @@ def run():
                 if j["state"] == "waiting" and any(J.get(a, {}).get("state") in ("failed", "blocked", None) for a in j["after"]):
                     j["state"] = "blocked"
             on = [j for j in J.values() if j["state"] == "running"]
+            boss = alone(on)
             free = min(BUDGET - sum(j["gb"] for j in on), float(smi("gpu=memory.free")[0]) / 1024 - 1.0 - sum(max(0, j["gb"] - j.get("seen", 0)) for j in on))
             for n, j in J.items():
+                if boss or any(x.get("alone") for x in on):
+                    break
                 if j["state"] == "waiting" and j.get("urgent") and not j.get("held") and (j["gb"] > free or len(on) >= MOST) and all(J[a]["state"] == "done" for a in j["after"]):
                     break                                                                    # smaller ones behind it would take its place again and again
                 if j["state"] == "waiting" and len(on) < MOST and j["gb"] <= free and all(J[a]["state"] == "done" for a in j["after"]):
@@ -205,7 +222,9 @@ def run():
                 mem[group(a)] = mem.get(group(a), 0) + float(b) / 1024
             for j in on:
                 j["seen"] = round(max(j.get("seen", 0), mem.get(j["pid"], 0)), 2)
-        share(on)
+            boss = alone(on)
+        if not boss:
+            share(on)
         use.append([round(time.time()), *(float(x) for x in smi("gpu=utilization.gpu,memory.used,power.draw")[0].split(","))])
         if len(use) >= 12:
             with open(f"{RUNS}/gpu_use.csv", "a") as f:
@@ -239,7 +258,7 @@ if __name__ == "__main__":
         with Book() as J:
             if J.get(a[1], {}).get("state") == "running":
                 raise SystemExit("runs already")
-            J[a[1]] = {"gb": float(a[2]), "after": a[a.index("--after") + 1].split(",") if "--after" in a[:i] else [], "cmd": a[i + 1:], "state": "waiting", "filler": "--filler" in a[:i]}
+            J[a[1]] = {"gb": float(a[2]), "after": a[a.index("--after") + 1].split(",") if "--after" in a[:i] else [], "cmd": a[i + 1:], "state": "waiting", "filler": "--filler" in a[:i], "alone": "--alone" in a[:i]}
     elif a[0] in ("first", "last"):
         with Book() as J:
             order(J, a[1:], a[0] == "first")

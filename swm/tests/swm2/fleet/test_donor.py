@@ -2,6 +2,7 @@ import os
 import sys
 
 import numpy as np
+import pytest
 import torch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "experiments", "swm3", "fleet"))
@@ -69,11 +70,29 @@ def test_the_engine_is_asked_for_step_sizes_and_moves(monkeypatch):
     assert F.advance is usual and torch.allclose(a.moved[0], torch.full((4,), .5)) and np.allclose(D.change(a, b, 2)[0], .3) and not D.change(a, b, 2)[1].any()
 
 
-def test_typical_readings_are_the_mean_of_the_same_researchers_networks():
+def test_typical_readings_are_the_mean_of_the_others():
     r = [torch.randn(6, 2, 4)]
     own = follow(D.Tape((0, 1), 3), r, 1.0)
     m = follow(D.Tape((0, 1), 3, own.shown, "mean"), r, 1.0).shown[0]
-    assert torch.allclose(m[:3, :, 2:], r[0][:3, :, 2:].mean(0, keepdim=True).expand(3, 2, 2)) and torch.equal(m[..., :2], r[0][..., :2]) and not torch.allclose(m[0, :, 2:], m[3, :, 2:])
+    assert torch.allclose(m[0, :, 2:], r[0][1:3, :, 2:].mean(0)) and torch.allclose(m[4, :, 2:], r[0][[3, 5], :, 2:].mean(0)) and torch.equal(m[..., :2], r[0][..., :2])
+
+
+@pytest.mark.parametrize("shift", (1, "mean"))
+def test_nothing_crosses_from_one_block_of_problems_to_another(shift):
+    """R000031/F76: other networks in one block change what is shown in that block and nowhere else."""
+    k = torch.randn(2 * 64, 3, 5)
+    a = D.Tape((), 64, [k], shift, 16).see(torch.zeros_like(k))
+    for block in (0, 7, 15):
+        x = k.clone()
+        x[torch.arange(128) % 16 == block] += 1
+        hit = (D.Tape((), 64, [x], shift, 16).see(torch.zeros_like(k)) != a).any(-1).any(-1).nonzero().flatten()
+        assert set((hit % 16).tolist()) == {block} and len(hit) == 8
+    b = D.Tape((), 64, [k], shift, 1).see(torch.zeros_like(k))                               # the first run's way: it does cross
+    x = k.clone()
+    x[torch.arange(128) % 16 == 3] += 1
+    assert set(((D.Tape((), 64, [x], shift, 1).see(torch.zeros_like(k)) != b).any(-1).any(-1).nonzero().flatten() % 16).tolist()) != {3}
+    with pytest.raises(ValueError):
+        D.Tape((), 16, [k], shift, 16)
 
 
 def test_only_a_destroyed_network_may_have_other_rules():

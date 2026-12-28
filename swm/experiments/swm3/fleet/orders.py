@@ -12,7 +12,8 @@ After R000028/F75 and R000029/F75, before any score was read:
                   made earlier) are shown for information and marked so
  training time    measured on the compiled path that practice uses (``cost``): both whole courses, 256 steps of the writer and 1024 of the older form, 32 researchers each, in eight turns in one
                   process, compiling included; judging, saving and rejected runs are not in it (R000030/F75). The reader builds the ratios itself from the turns, after checking their number, steps,
-                  researchers, switches, updates and the sequence drawn in each. "At matched training time" is said only if the older form's cost is 0.9 to 1.1 of the writer's, with the first turn
+                  researchers, switches, updates and the sequence drawn in each. The job runs alone (jobs.py --alone: all others sleep) and samples who uses the card before, during and after every
+                  turn; any use by another process, a failed sample or none gives no ratio (R000031/F75). "At matched training time" is said only if the older form's cost is 0.9 to 1.1 of the writer's, with the first turn
                   (most of the compiling) and without it; outside of that a YES against a dearer or a NO against a cheaper one is said as what it is, one-sided; everything else is only "four times the
                   updates". Seconds and loss on ``near`` at every mark are shown side by side, with failed seeds
 python orders.py ORDER learn.py ARGS ..      practice under another order (0: the usual one)          python orders.py cost          python orders.py read"""
@@ -23,6 +24,7 @@ import os
 import runpy
 import subprocess
 import sys
+import threading
 import time
 
 import numpy as np
@@ -119,13 +121,48 @@ def read(L, bad=(), ratio=None):
 FORMS, TURNS, MANY = {"written": 256, "12 numbers": 1024}, 8, 32
 
 
+def users():
+    """{process group: use of the card in percent} of every process that computes on it now, or None if that cannot be told: the own group must be among them."""
+    out = {}
+    try:
+        for x in subprocess.run(["nvidia-smi", "pmon", "-c", "1", "-s", "u"], capture_output=True, text=True, timeout=20, check=True).stdout.splitlines():
+            w = x.split()
+            if w and w[0] != "#" and w[1].isdigit():
+                g = os.getpgid(int(w[1]))
+                out[g] = max(out.get(g, 0), int(w[3]) if w[3].isdigit() else 0)
+    except (OSError, subprocess.SubprocessError, IndexError, ValueError):
+        return None
+    return out if os.getpgid(0) in out else None
+
+
+class Watch:
+    """Samples ``users`` before, during and after a block."""
+
+    def __enter__(self):
+        self.seen, self.end = [users()], threading.Event()
+        self.t = threading.Thread(target=self.go, daemon=True)
+        self.t.start()
+        return self
+
+    def go(self):
+        while not self.end.wait(2):
+            self.seen.append(users())
+
+    def __exit__(self, *_):
+        self.end.set()
+        self.t.join()
+        self.seen.append(users())
+        good = [x for x in self.seen if x is not None]
+        self.card = {"samples": len(self.seen), "failed": len(self.seen) - len(good), "use by others": max((v for x in good for g, v in x.items() if g != os.getpgid(0)), default=0) if good else None}
+
+
 def cost():
     """Seconds of both whole practices, in turn, on the path and with the switches of learn.py."""
     import torch
     from swm2.fleet import engine as F, pool as PO, recurse as RC, records as RD
     from swm2.investigation import rule as R
+    torch.zeros(1).cuda()
     pool, rows, state, note = PO.Pool("practice"), [("learn", s) for s in range(MANY)], {}, {k: [] for k in FORMS}
-    neighbours = lambda: len(subprocess.run(["nvidia-smi", "--query-compute-apps=pid", "--format=csv,noheader"], capture_output=True, text=True).stdout.split()) - 1
     for turn in range(TURNS):
         for k in list(FORMS)[::1 if turn % 2 else -1]:
             T = FORMS[k]
@@ -134,13 +171,13 @@ def cost():
                 c = F.Controller(48, write=k == "written")
                 state[k] = [RC.Pupils(c, c.fresh(*rows), rows, RC.World(family="wide", guard=(0.3, 0.1)), pool, T, sees=F.sight([True] * MANY, c.nf, "cuda")), None]
             q, s = state[k]
-            before, made = neighbours(), q.targets
-            with traced(F) as trace, RC.Clock() as w:
+            made = q.targets
+            with traced(F) as trace, Watch() as card, RC.Clock() as w:
                 state[k][1] = RC.course(F.fixed(torch.stack([R.inverse(lr=1e-2, wd=1e-4, warmup=0.05, cool=1.0)] * MANY).cuda()), q, T, state=s, stop=(turn + 1) * T // TURNS)
-            note[k].append(dict(seconds=round(w.s, 2), steps=T // TURNS, researchers=MANY, neighbours=[before, neighbours()], switches={x: F.FAST[x] for x in ("on", "again")}, updates=q.targets - made, trace=list(trace)))
+            note[k].append(dict(seconds=round(w.s, 2), steps=T // TURNS, researchers=MANY, card=card.card, switches={x: F.FAST[x] for x in ("on", "again")}, updates=q.targets - made, trace=list(trace)))
             print(turn, k, {x: v for x, v in note[k][-1].items() if x != "trace"}, flush=True)
     ratio, bad = priced(note)
-    RD.save("orders_cost", dict(turns=note, ratio=ratio, wrong=bad, of="both whole courses, without judging and saving", complete=not bad))
+    RD.save("orders_cost", dict(turns=note, ratio=ratio, wrong=bad, of="both whole courses, alone on the card, without judging and saving", complete=not bad))
     print("1024 steps of the 12 numbers cost", ratio, "of 256 of the writer (with, without the first turn)", bad)
 
 
@@ -151,10 +188,12 @@ def priced(turns):
         return None, ["not both forms"]
     for k, T in FORMS.items():
         v = turns[k]
-        if len(v) != TURNS or any(x["steps"] != T // TURNS or x["researchers"] != MANY or not x["seconds"] > 0 or len(x["neighbours"]) != 2 for x in v):
+        if len(v) != TURNS or any(x["steps"] != T // TURNS or x["researchers"] != MANY or not x["seconds"] > 0 for x in v):
             bad.append(f"{k}: not {TURNS} turns of {T // TURNS} steps with {MANY} researchers")
         if any(x["switches"] != {"on": True, "again": k == "written"} for x in v):
             bad.append(f"{k}: other switches than in practice")
+        if any(not (x.get("card") and x["card"]["samples"] >= 2 and x["card"]["failed"] == 0 and x["card"]["use by others"] == 0) for x in v):
+            bad.append(f"{k}: not shown to be alone on the card")
         got = [y for x in v for y in x["trace"]]
         want = [[1, a, l, h] for a, (l, h) in enumerate(sequence(0, T))]
         if [y[:4] for y in got] != want or any(x["updates"] != sum(y[3] + 16 for y in x["trace"]) * 16 * MANY for x in v):

@@ -32,7 +32,7 @@ def test_order_and_changes(J):
         assert [n for n in b if b[n]["state"] == "waiting"] == ["e", "c", "b"] and len(b) == 6
         J.order(b, ["e"], front=False)
         J.change(b, "d", state="waiting", after="a", gb="2.5")
-        assert b["d"] == {"gb": 2.5, "after": ["a"], "cmd": ["x.py"], "state": "waiting", "filler": False, "urgent": False} and [n for n in b if b[n]["state"] == "waiting"][-1] == "e"
+        assert b["d"] == {"gb": 2.5, "after": ["a"], "cmd": ["x.py"], "state": "waiting", "filler": False, "urgent": False, "alone": False} and [n for n in b if b[n]["state"] == "waiting"][-1] == "e"
         for bad in (("r", dict(state="waiting")), ("b", dict(state="done")), ("b", dict(cmd="y"))):
             with pytest.raises(SystemExit):
                 J.change(b, bad[0], **bad[1])
@@ -259,3 +259,25 @@ def test_a_note_with_nothing_but_the_exit_code_settles_no_new_attempt(J, tmp_pat
     with J.Book() as b:
         J.settle(b, "a", "done", "its note")
         assert b["a"]["state"] == "done" and b["a"]["records"] == files
+
+
+def test_while_a_job_runs_alone_the_others_sleep_and_nothing_starts(J, tmp_path, monkeypatch):
+    """R000031/F75."""
+    import time as clock
+    state = lambda pid: open(f"/proc/{pid}/stat").read().split()[2]
+    p = [subprocess.Popen([sys.executable, "-c", "while True: pass"], start_new_session=True) for _ in range(2)]
+    try:
+        on = [dict(pid=p[0].pid), dict(pid=p[1].pid, alone=True)]
+        assert J.alone(on) and clock.sleep(.3) is None and state(p[0].pid) == "T" and state(p[1].pid) != "T"
+        clock.sleep(.5)
+        assert not J.alone(on[:1]) and clock.sleep(.3) is None and state(p[0].pid) != "T" and on[0]["slept"] >= .5 and not on[0]["asleep"]
+        assert not J.alone(on[:1]) and on[0]["slept"] < 2
+    finally:
+        for x in p:
+            x.kill()
+            x.wait()
+    with J.Book() as b:
+        b["solo"] = dict(gb=1.0, after=[], cmd=["-c", "import time; time.sleep(2)"], state="waiting", filler=False, alone=True)
+        b["next"] = dict(gb=1.0, after=[], cmd=["-c", ""], state="waiting", filler=False)
+    q = turn(J, monkeypatch, 2)
+    assert q["solo"]["state"] == "running" and q["next"]["state"] == "waiting"
