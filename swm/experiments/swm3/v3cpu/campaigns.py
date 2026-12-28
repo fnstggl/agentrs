@@ -1,0 +1,104 @@
+"""What the campaigns compute. Every campaign: ``plan(name)`` (units, arms, budget, question, predictions, all before the first number) and ``job(plan, job)`` -> rows."""
+import json
+import time
+
+import numpy as np
+
+from swm2.investigation import meta as M
+from swm2.v3cpu import host as H
+from swm2.v3cpu import panel as PA
+from swm2.v3cpu import work as WO
+
+WRITERS = (1, 2, 3, 4)
+
+
+def kind_of(name):
+    return name.split("-")[0]
+
+
+class Fork:
+    """AR31-01: the trained writers of V45 (main.flat.1-4) on persistent eight-to-32 forks. ``fork-dev``: development salt; ``fork-confirm``: fresh salts, planned after development."""
+    KINDS = ("tables", "mech", "newmech")
+
+    @classmethod
+    def plan(cls, name):
+        salt, B = {"fork-dev": (2001, 64), "fork-dev2": (2002, 64), "fork-confirm": (2101, 192)}[name]
+        units, jobs = {}, []
+        for k in cls.KINDS:
+            h = H.Host(k, B, salt)
+            units[k] = [{"family": h.source[i], "task": f"{k} {i}", "seed": s, "query": h.query[i]} for i in range(B) for s in WRITERS if not h.repeats[i]]
+            jobs += [f"{k}.{s}" for s in WRITERS] + [f"{k}.conventional"]
+        return {"run": name, "mode": "acquisition", "units": units, "jobs": jobs, "budget": PA.CAP, "cost_unit": "microseconds of one core from a frozen price list (WORK.json)", "margin": 0.01, "salt": salt, "B": B,
+                "variants": PA.VARIANTS, "writers": [f"main.flat.{s}" for s in WRITERS], "baseline": "mixture of all conventional learners, members and shares chosen on practice problems per number of rows (V45)",
+                "fixed": "tuned ordinary network, settings chosen on practice problems at 32 rows, four members, refitted from scratch",
+                "transform": "mean, scale, imputation and clipping of rows 1 to 8 in every arm; arms named refit use all their rows",
+                "question": "How much does one persistent state gain from 24 further rows, and which part of the process limits it?",
+                "predictions": {"beliefs fixed too early": "variant exact beats variant built at 32 rows by at least 0.01", "one fresh reading is what the writer was trained for": "restart32 beats active32 of every variant by at least 0.01",
+                                "coordinates move the curve": "restart32 refit beats restart32 by at least 0.01, and conventional learners gain as much", "children cannot express it": "even the best mixture of the children on the judging rows "
+                                "does not beat baseline32", "more computation is enough": "compute32 is as good as active32"}}
+
+    @staticmethod
+    def job(plan, job):
+        kind, who = job.split(".")
+        h, work, rows = H.Host(kind, plan["B"], plan["salt"]), WO.Table(), []
+        ok = [i for i in range(h.B) if not h.repeats[i]]
+        if who == "conventional":
+            for i in ok:
+                rows += PA.ordinary(h, i, work)
+        else:
+            m = M.load(f"main.flat.{who}")
+            for i in ok:
+                rows += PA.learned(h, i, m, work, int(who)) + PA.fresh(h, i, m, work, int(who))
+        return [dict(r, run=plan["run"]) for r in rows]
+
+
+class Wiring:
+    """Two made-up units, to show that launcher and reader stop when the contract does not hold. Evidence of nothing."""
+
+    @staticmethod
+    def plan(name):
+        return {"run": name, "mode": "acquisition", "jobs": ["made.1"], "units": {"made": [{"family": f, "task": "made", "seed": 1, "query": "q" + f} for f in "ab"]}, "budget": 100, "cost_unit": "made up", "margin": 0.01}
+
+    @staticmethod
+    def job(plan, job):
+        L = {"active8": .5, "active32": .4, "replay32": .5, "noedit32": .4, "restart32": .45, "fixed32": .45, "baseline8": .5, "baseline32": .45}
+        return [dict(u, run=plan["run"], variant="made", arm=a, loss=l, cost=10 if "8" in a else 20, distinct=8 if a in ("active8", "replay32", "baseline8") else 32, start="s" + u["family"], end="") for u in plan["units"]["made"]
+                for a, l in L.items()]
+
+
+CAMPAIGNS = {"fork": Fork, "wiring": Wiring}
+
+
+def calibrate(f):
+    """Processor time of every operation at batch one, as it is used, in microseconds: the 10% quantile of many repetitions, because other runs share the machine and only ever add time"""
+    import os
+    if os.path.exists(f):
+        raise SystemExit("the price list exists and is not replaced")
+    from swm2.v3cpu import writer as W
+    one = WO.Table({o: {"8": 1} for o in ("write", "study", "predict", "believe")})
+    m, h, t = M.load("main.flat.1"), H.Host("mech", 12, 2000), {}
+
+    def clock(g, times=9):
+        L = []
+        for i in range(times):
+            c = time.process_time_ns()
+            g(i % h.B)
+            L.append((time.process_time_ns() - c) / 1000)
+        return float(np.quantile(L, 0.1))
+    a = [W.Writer(m, h.k[i], h.d[i], one) for i in range(h.B)]
+    pub = {(i, n): PA.packed(h, i, n, "frozen") for i in range(h.B) for n in (8, 16, 24, 32, 64, 128)}
+    X = lambda i, n: (pub[i, n][0]["X"][0].numpy(), pub[i, n][0]["y"][0].numpy())
+    w = [a[i].write(*X(i, 8)) for i in range(h.B)]
+    z = [[np.zeros_like(p) for p in w[i][0]] for i in range(h.B)]
+    S = (8, 16, 24, 32, 64, 128)
+    t["write"] = {n: clock(lambda i: a[i].write(*X(i, n)), 120) for n in S}
+    t["study"] = {n: clock(lambda i: a[i].study(w[i][0], z[i], z[i], 0, w[i][2], *X(i, n), 8), 80) / 8 for n in S}
+    t["predict"] = {n: clock(lambda i: a[i].forecast(w[i][0], pub[i, 128][0]["X"][0].numpy()[:n]), 200) for n in S}
+    t["believe"] = {8: 5.0}
+    for origin in ("tables", "mech"):
+        for n in (8, 32, 128):
+            crowd, net = PA.chosen(origin, n)
+            t.setdefault(f"crowd {origin}", {})[n] = clock(lambda i: PA.conventional(h, i, n, "frozen", crowd), 12)
+            t.setdefault(f"network {origin}", {})[n] = clock(lambda i: PA.fixed(h, i, n, "frozen", net), 12)
+    json.dump({k: {str(n): max(1, round(v)) for n, v in q.items()} for k, q in t.items()}, open(f, "w"), indent=1, sort_keys=True)
+    print(open(f).read())

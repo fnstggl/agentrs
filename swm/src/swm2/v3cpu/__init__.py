@@ -1,0 +1,1 @@
+"""Work of the CPU worker under the contract v3/CONTRACT.md: persistent evidence forks and learners that acquire sequentially. The older package ``swm2.investigation`` is imported, never changed from here."""

@@ -1,0 +1,152 @@
+"""The acquisition panel of AR31-01 for one trained writer and one problem. Four arms come from the unchanged reference driver v3/fork.py; the others share its eight-row state or start afresh from the
+same rows, in the same coordinates (those of the first eight rows) unless their name says ``refit``."""
+import json
+import os
+import sys
+
+import numpy as np
+import torch
+
+from ..investigation import classic as CL
+from ..investigation import episodes as E
+from ..investigation import meta as M
+from . import coords as CO
+from . import state as ST
+from . import writer as W
+from .pins import ROOT
+
+sys.path.insert(0, os.path.join(ROOT, "v3"))
+import fork                                                                                  # noqa: E402  the owner's driver
+
+CAP = 5_000_000                                                                              # charge units (microseconds of one core), one cap for all arms, above the dearest conventional learner
+VARIANTS = {"built": {}, "exact": dict(beliefs="exact"), "beliefs": dict(beliefs="exact", weights="none"), "moments": dict(beliefs="exact", weights="reset"),
+            "rewrite": dict(beliefs="exact", revise="rewrite"), "refit": dict(beliefs="exact", coords="refit")}
+CURVE = (8, 16, 24, 32, 64, 128)
+
+
+def grader(host, i, a):
+    q, xs = host.questions(i)
+
+    def grade(b):
+        f, c = a.predict(b, xs)
+        f = ST.unpack(f)
+        return host.judge(i, W.mix(f["lp"], f["logw"])), c
+    return q, xs, grade
+
+
+def look(host, i, a, b):
+    """Diagnosis with the judging answers: loss of the mixture, of the child that is best on the judging rows, of the best fixed mixture of these children"""
+    f = ST.unpack(a.predict(b, host.questions(i)[1])[0])
+    each, own = host.judge_each(i, f["lp"])
+    w = CL.shares_of(np.exp(own)[:, None], 500)
+    return {"mixture": host.judge(i, W.mix(f["lp"], f["logw"])), "best_child": float(each.min()), "mean_child": float(each.mean()), "best_mixture": float(-np.log(w @ np.exp(own)).mean()),
+            "children": each.round(4).tolist(), "share": np.exp(f["logw"]).round(4).tolist()}
+
+
+def packed(host, i, n, coords):
+    """The first n rows as the conventional learners read them"""
+    R = host.rows(i, n)
+    X, y = np.stack([x for _, x, _ in R]), np.array([c for *_, c in R])
+    mu, sd = CO.fit(X[:8] if coords == "frozen" else X)
+    pub = {"X": torch.as_tensor(CO.apply(X, mu, sd, E.D))[None], "y": torch.as_tensor(y)[None], "d": torch.tensor([host.d[i]]), "k": torch.tensor([host.k[i]])}
+    return pub, CO.apply(np.stack(host.questions(i)[1]), mu, sd, E.D)
+
+
+def conventional(host, i, n, coords, members):
+    pub, Xq = packed(host, i, n, coords)
+    p = sum(w * CL._member(k, a, pub)(0, Xq) for k, a, w in members)
+    p = np.clip(p, 1e-4, 1)
+    return host.judge(i, np.log(p / p.sum(1, keepdims=True)))
+
+
+def chosen(origin, n):
+    """Settings chosen on practice tables and practice mechanisms before any of this (V45): the mixture of all conventional learners, and the tuned network of a fixed shape"""
+    c = json.load(open(os.path.join(M.RUNS, f"crowd_{origin}_{n}.json")))["members"]
+    net = json.load(open(os.path.join(M.RUNS, f"classic_{origin}_{n}.json")))["network"]
+    return c, net
+
+
+def fixed(host, i, n, coords, net):
+    pub, Xq = packed(host, i, n, coords)
+    _, z, T, h, x = net
+    p = np.clip(CL.network(*M.ordinary(pub, z, (T,), h, members=4)[T], pub, x)(0, Xq), 1e-4, 1)
+    return host.judge(i, np.log(p / p.sum(1, keepdims=True)))
+
+
+def restart(host, i, n, coords, a, updates=8):
+    """The writer reads all n rows at once and starts anew -> loss, charge"""
+    R = host.rows(i, n)
+    X, y = np.stack([x for _, x, _ in R]), np.array([c for *_, c in R], np.int64)
+    mu, sd = CO.fit(X[:8] if coords == "frozen" else X)
+    Z = CO.apply(X, mu, sd, E.D)
+    P, w, r, _ = a.write(Z, y)
+    zero = [np.zeros_like(p) for p in P]
+    P, _, _ = a.study(P, zero, zero, 0, r, Z, y, updates)
+    q = host.questions(i)[1]
+    lp = a.forecast(P, CO.apply(np.stack(q), mu, sd, E.D))[:, :, :host.k[i]]
+    return host.judge(i, W.mix(lp, w)), a.work.of("write", n) + a.work.of("study", n, updates) + a.work.of("predict", len(q)), host.judge_each(i, lp)
+
+
+def learned(host, i, model, work, seed, variants=VARIANTS, extra=True):
+    """-> rows without the names of the run"""
+    out, rows = [], host.rows(i, 32)
+    base = {"family": host.source[i], "task": f"{host.kind} {i}", "seed": seed, "query": host.query[i]}
+    for v, cfg in variants.items():
+        a = W.Writer(model, host.k[i], host.d[i], work, **cfg)
+        q, xs, grade = grader(host, i, a)
+        r = fork.run(a, rows, seed=0, query_ids=q, grade=grade, cap=CAP)
+        out += [dict(base, variant=v, arm=k, start=x["start"], end=x["end"], loss=x["loss"], cost=x["cost"], distinct=x["distinct"]) for k, x in r.items()]
+        if not extra or v not in ("built", "exact"):
+            continue
+        s0, c0 = a.start([(x, y) for _, x, y in rows[:8]], 0)
+        if fork._digest(s0) != r["active8"]["start"]:
+            raise RuntimeError("the eight-row state is not the same")
+
+        def add(arm, b, c, n, **more):
+            loss, g = grade(b)
+            out.append(dict(base, variant=v, arm=arm, start=r["active8"]["start"], end=fork._digest(b), loss=loss, cost=c + g, distinct=n, **more))
+        b, c = s0, c0
+        for _ in range(3):
+            b, e = a.compute(b, a.steps)
+            c += e
+        add("compute32", b, c, 8)
+        z = np.random.default_rng([7, i]).permutation(24)                                     # new inputs, labels dealt out among them: rows that say nothing about how labels follow from inputs
+        for name, deal in (("curve", None), ("noise32", z)):
+            b, c = s0, c0
+            for k in range(0, 24, 8):
+                xy = [(rows[8 + j][1], rows[8 + (j if deal is None else int(deal[j]))][2]) for j in range(k, k + 8)]
+                f, e = a.predict(b, [x for x, _ in xy])
+                b, g = a.update(b, f, xy, True)
+                c += e + g
+                if name == "curve" and k < 16:
+                    add(f"active{16 + k}", b, c, 16 + k)
+            if name == "noise32":
+                add("noise32", b, c, 32)
+            else:
+                out[-1]["look8"], out[-1]["look32"] = look(host, i, a, s0), look(host, i, a, b)
+    return out
+
+
+def fresh(host, i, model, work, seed):
+    a = W.Writer(model, host.k[i], host.d[i], work)
+    base, out = {"family": host.source[i], "task": f"{host.kind} {i}", "seed": seed, "query": host.query[i], "variant": "", "start": f"fresh {host.query[i]}", "end": ""}, []
+    for c in ("frozen", "refit"):
+        for n in CURVE:
+            l, cost, (each, own) = restart(host, i, n, c, a)
+            w = CL.shares_of(np.exp(own)[:, None], 500)
+            out.append(dict(base, arm=f"restart{n}" + " refit" * (c == "refit"), loss=l, cost=cost, distinct=n, best_child=float(each.min()), best_mixture=float(-np.log(w @ np.exp(own)).mean())))
+    l, cost, _ = restart(host, i, 32, "frozen", a, 32)
+    return out + [dict(base, arm="restart32 long", loss=l, cost=cost, distinct=32)]
+
+
+def ordinary(host, i, work):
+    """Conventional learners: no writer, hence no seed of a writer"""
+    origin = "mech" if "mech" in host.kind else "tables"
+    base, out = {"family": host.source[i], "task": f"{host.kind} {i}", "query": host.query[i], "variant": "", "start": f"fresh {host.query[i]}", "end": ""}, []
+    for n in (8, 32, 128):
+        crowd, net = chosen(origin, n)
+        for c in ("frozen", "refit"):
+            x = " refit" * (c == "refit")
+            out.append(dict(base, arm=f"baseline{n}{x}", loss=conventional(host, i, n, c, crowd), cost=work.of(f"crowd {origin}", n), distinct=n))
+            out.append(dict(base, arm=f"fixed{n}{x}", loss=fixed(host, i, n, c, net), cost=work.of(f"network {origin}", n), distinct=n))
+    return out
