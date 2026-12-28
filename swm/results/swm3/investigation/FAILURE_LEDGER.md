@@ -583,3 +583,24 @@ A fresh learner learns from 576 trainings; only who chose them differs. Regret o
 - **Second pass with own parts** (flat world, old domains learned again with the parts just found): no consistent gain (plaids after one task -2.47 / -2.45 / -2.60 in generations 1 / 2 / 3, stripes -1.63 / -1.64 / -1.47), though the moves become more exact (5.0, 2.0, 1.6 degrees). Better parts did not make a better learner of parts here.
 - **Consequence:** H24 as a claim of discovery is INCONCLUSIVE. A future test needs a wrong inherited invariance as standard condition, uninformative domains among the informative ones, and a proposal that does not start from the inherited moves.
 
+## V48. AR31-01, first evidence fork: the trained writer learns from new rows, but far less than a conventional learner; what is missing is what its children can express (development, 2026-12-28 10:07 UTC, campaign `fork-dev`, 4 trained writers, 192 new problems, 29 sources)
+
+One persistent state after eight rows, continued with 24 new rows, with replayed ones, with computation alone; everything through the owner's `v3/fork.py` and `v3/score.py`; coordinates of rows 1 to 8 in every arm. Mean log loss, positive differences are gains, 95% intervals over sources and writers. Full table: `swm/results/swm3/v3cpu/RESULT_fork-dev.json`.
+
+| | tables | mechanisms | unseen mechanisms |
+|---|---|---|---|
+| progress of the state from 8 to 32 rows (exact beliefs) | +0.058 [0.039, 0.077] | +0.093 [0.047, 0.171] | +0.088 [0.059, 0.126] |
+| progress of the conventional mixture | +0.155 | +0.149 | +0.178 |
+| **extra progress of the writer** | **-0.097** [-0.152, -0.051] | **-0.057** [-0.093, -0.022] | **-0.090** [-0.143, -0.038] |
+| lead at 8 rows | +0.078 [0.033, 0.133] | 0.000 | -0.009 |
+| lead at 32 rows | -0.020 [-0.041, 0.003] | -0.057 [-0.094, -0.022] | -0.099 [-0.153, -0.048] |
+| new rows over replay (= over computation alone) | +0.067 | +0.096 | +0.092 |
+| carried state over a fresh start from 32 rows | +0.003 [-0.019, 0.023] | -0.035 [-0.081, 0.000] | -0.038 [-0.069, -0.009] |
+
+- **Positive learning with declining relative performance**, in all three kinds. That is the finding, not the gain over replay.
+- **Which part of the state is stale?** Beliefs revised exactly by every forecast instead of kept as written: +0.003 / +0.020 / +0.005, no interval above zero. Fresh moments instead of carried ones: +0.002 / +0.006 / +0.006 (carrying them does harm, but little). One child rewritten from all rows: +0.006 / +0.028 / +0.024, on mechanisms above zero. So the cost of carrying lies in the children themselves, which were formed after eight rows and stay near where they were.
+- **Not coordinates:** refitted mean and scale give +0.009 / +0.011 / 0.000 to a fresh start and nothing to the conventional learner. **Not more computation:** four times as many updates after a fresh start lose 0.05 to 0.07; compute-only loses 0.003 to 0.009.
+- **Privileged selection (diagnosis with the judging answers):** the best mixture of the freshly written children at 32 rows against the conventional learner: +0.005 [-0.010, 0.020], +0.012 [-0.018, 0.041], **-0.030 [-0.053, -0.008]**. Even perfect choice among them would not give a lead. By the decision table of the contract: representation, not routing, not beliefs.
+- **"Locked structure" equals the unlocked arm by construction:** this learner has no operation that changes the structure of a child (one hidden layer of 48 units). Nothing here may be cited as evidence about structural revision, except the variant with a rewritten child.
+- **Decision:** no further work on beliefs, moments or schedules of this writer. The next learner represents hypotheses differently (`relations.py`: competing similarities of rows, each revised by its own leave-one-out failures) and is trained on nested acquisition from 8 to 64 rows.
+
