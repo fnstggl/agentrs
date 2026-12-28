@@ -903,3 +903,21 @@ Their procedure is a fixed search for the body's place without learned parts, no
 
 **A prediction of mine that failed.** For the GPU worker's round 19 I had put on record: right over wrong first graphs at least .05 in *order*. It is .013. The deficit in *order* came from labels decided by a tie breaker, not from graphs that were not found.
 **The same fault looked for in my sealed sets** (share of labels that hang on the tie breaker): C1 1.3% (4.7% of its laws above 2%), T1 .5% (one of eight families 3.7%), C3 and D1 none; in my development problems only the family *tree* has heaps of equal scores. The sets stay as they are; judged tables will name the affected families.
+
+## V63. Two floors: an invented operation does not make the next one findable (screen, one training, 12 origins, 23:29 UTC 2026-12-28)
+
+Hidden quantities U2(U1(a, b), c), four combinations of operations, one origin of eight problems, judged on the ninth at 8 / 32 / 128 rows. Rows: `results/swm3/v3cpu/SCREEN_two_floors.json`, code `experiments/swm3/v3cpu/two_floors.py`. Origins as units.
+
+| | 8 | 32 | 128 |
+|---|---|---|---|
+| no memory | 1.401 | 1.345 | 1.318 |
+| given operations | 1.335 | 1.291 | 1.257 |
+| invent on the inputs | 1.334 | 1.291 | 1.265 |
+| found first word, invent on top | 1.314 | 1.286 | 1.260 |
+| true first word, invent on top | 1.309 | 1.278 | 1.236 |
+| wrong first word, invent on top | 1.332 | 1.302 | 1.277 |
+| first word *and its columns* told, invent on top | 1.270 | 1.231 | 1.176 |
+| both told | 1.139 | 1.004 | .834 |
+
+**Two explanations were open.** (a) The first floor is missing: hand it over and the second is found. (b) The second invention itself has too little evidence in one origin. **Outcome: (b).** Even with the first word and its columns told, inventing the second adds +.004 [-.009, .017], +.003 [-.006, .012], +.001 [-.007, .008], while +.131, +.228 and +.342 (all lower bounds above .09) are left to gain. The true first word is worth +.029 [.006, .052] at 128 rows over inventing on the inputs, the found one +.005 [-.020, .029]: it is not precise enough.
+**So compounding is NOT shown**, and with one origin of eight problems it is out of reach for this search, whatever the first floor. This is the same lack as V53 on one floor (.03 of .15 from one origin); there several origins of one operation helped (V56). **Next test, only after `precision-dev`:** the second operation from several origins with the first told (is evidence over origins enough?), then with the first one loosened.
