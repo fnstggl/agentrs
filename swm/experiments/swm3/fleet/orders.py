@@ -11,7 +11,8 @@ After R000028/F75 and R000029/F75, before any score was read:
                   weights that are really loaded to be those of the record and of the trace, and seven different sequences. Otherwise nothing is said about orders. Runs without a trace (the usual order,
                   made earlier) are shown for information and marked so
  machine time     measured on the compiled path that practice uses (``cost``): half of both practices, 128 steps of the writer and 512 of the older form, 32 researchers each, in four turns in one process,
-                  compiling included. "At equal machine time" is said only if the older form's cost is 0.9 to 1.1 of the writer's; outside of that a YES against a dearer or a NO against a cheaper one
+                  compiling included. "At equal machine time" is said only if the older form's cost is 0.9 to 1.1 of the writer's, with the first turn (which
+                  holds most of the compiling) and without it; outside of that a YES against a dearer or a NO against a cheaper one
                   is said as what it is, one-sided; everything else is only "four times the updates"
 python orders.py ORDER learn.py ARGS ..      practice under another order (0: the usual one)          python orders.py cost          python orders.py read"""
 import contextlib
@@ -83,14 +84,15 @@ def bound(runs):
 
 
 def dear(ratio, holds):
-    """What may be said about machine time. ``ratio``: cost of the older form with 1024 steps over that of the writer with 256; None: not measured."""
+    """What may be said about machine time. ``ratio``: cost of the older form with 1024 steps over that of the writer with 256, with and without the first turn (compiling); None: not measured."""
     if ratio is None:
         return "not said: only four times the updates, cost not measured"
-    if 0.9 <= ratio <= 1.1:
+    lo, hi = min(ratio), max(ratio)
+    if 0.9 <= lo and hi <= 1.1:
         return holds
-    if holds == "YES" and ratio > 1.1 or holds == "NO" and ratio < 0.9:
-        return f"one-sided: {holds}, with {ratio:.2f} times the writer's machine time for the older form"
-    return f"not said: only four times the updates, {ratio:.2f} of the machine time"
+    if holds == "YES" and lo >= 0.9 or holds == "NO" and hi <= 1.1:
+        return f"one-sided: {holds}, with {lo:.2f} to {hi:.2f} times the writer's machine time for the older form"
+    return f"not said: only four times the updates, {lo:.2f} to {hi:.2f} of the machine time"
 
 
 def over(x):
@@ -136,9 +138,10 @@ def cost(turns=4, n=32, part=2):
     total = {k: sum(x["seconds"] for x in v) for k, v in note.items()}
     if any(state[k][1]["a"] != T // part for k, T in (("written", 256), ("12 numbers", 1024))):
         raise SystemExit("not the parts that were to be measured")
-    ratio, each = total["12 numbers"] / total["written"], [round(a["seconds"] / b["seconds"], 3) for a, b in zip(note["12 numbers"], note["written"])]
+    late = {k: sum(x["seconds"] for x in v[1:]) for k, v in note.items()}
+    ratio, each = [total["12 numbers"] / total["written"], late["12 numbers"] / late["written"]], [round(a["seconds"] / b["seconds"], 3) for a, b in zip(note["12 numbers"], note["written"])]
     RD.save("orders_cost", dict(turns=note, seconds=total, ratio=ratio, each_turn=each, researchers=n, part=f"1/{part} of both practices", trace=trace, updates={k: state[k][0].targets for k in state}, complete=True))
-    print("1024 steps of the 12 numbers cost", round(ratio, 3), "of 256 of the writer; turn by turn", each)
+    print("1024 steps of the 12 numbers cost", np.round(ratio, 3).tolist(), "of 256 of the writer (with, without the first turn); turn by turn", each)
 
 
 def main():

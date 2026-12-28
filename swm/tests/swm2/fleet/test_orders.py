@@ -35,8 +35,9 @@ def test_the_unit_is_the_order():
     L |= {"written, 32 seeds": make(0, 32), "12 numbers, 32 seeds": make(.017, 32), "12 numbers, 1024 steps": make(.001, 32)}
     y = O.read(L)
     assert y["four times the updates"]["holds"] == "NO" and y["four times the updates"]["what longer practice adds to the 12 numbers"][0] > .01
-    assert y["equal machine time"].startswith("not said") and O.read(L, ratio=1.0)["equal machine time"] == "NO" and O.read(L, ratio=1.5)["equal machine time"].startswith("not said")
-    assert O.dear(.45, "YES").startswith("not said") and O.dear(1.5, "YES").startswith("one-sided: YES") and O.dear(.45, "NO").startswith("one-sided: NO") and O.dear(None, "YES").startswith("not said") and O.dear(1.05, "YES") == "YES"
+    assert y["equal machine time"].startswith("not said") and O.read(L, ratio=[1.0, 1.05])["equal machine time"] == "NO" and O.read(L, ratio=[1.5, 1.6])["equal machine time"].startswith("not said")
+    assert O.dear([.45, .5], "YES").startswith("not said") and O.dear([1.0, 1.5], "YES").startswith("one-sided: YES") and O.dear([.45, .9], "NO").startswith("one-sided: NO")
+    assert O.dear(None, "YES").startswith("not said") and O.dear([.95, 1.05], "YES") == "YES" and O.dear([.6, 1.5], "YES").startswith("not said") and O.dear([.6, 1.5], "NO").startswith("not said")
     assert "withheld" in O.read(L, bad=["x"])["orders"]
 
 
