@@ -37,6 +37,12 @@ def freeze(path=FREEZE, **note):
     json.dump(dict(digest(), note=note), open(path, "w"), indent=1)
 
 
+def signature(X):
+    """Content of one problem whatever the order of its rows and columns."""
+    A = np.sort(np.nan_to_num(np.asarray(X, float), nan=-9.87e30).round(6), 1)
+    return hashlib.sha1(A[np.lexsort(A.T[::-1])].tobytes()).hexdigest()[:16]
+
+
 class Exam:
     _banks = {}
 
@@ -53,6 +59,8 @@ class Exam:
         self.tag = [t["tag"] for t in self.__items]
         self.overlap = E.overlap(self.__items, E.POOL)                                       # travels with the scores, never with ``public``
         self.unit = [f"{t['table']}|{t['target']}" for t in self.__items]                     # problems of one table are not independent
+        self.each = [signature(t["X"]) for t in self.__items]                                # content; ``ids`` below are row numbers only and say nothing about invented problems (ledger V37)
+        self.content = hashlib.sha1("".join(self.each).encode()).hexdigest()[:16]
         self.ids = hashlib.sha1(b"".join(np.asarray(t["ids"][:E.POOL]).tobytes() for t in self.__items)).hexdigest()[:12]
 
     def _all(self, n):

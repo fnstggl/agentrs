@@ -24,7 +24,7 @@ def specialists(name, sizes=(8, 16, 32, 64, 128), steps=(0, 4, 8, 16), B=128, sa
     adam = R.inverse(lr=3e-3, wd=1e-3)
     for kind in kinds:
         ex = X.Exam(kind, B, salt)
-        out[kind] = {"ids": ex.ids, "unit": ex.unit}
+        out[kind] = {"ids": ex.ids, "unit": ex.unit, "content": ex.content}
         for n in sizes:
             pub = ex.public(n)
             t = time.process_time()
@@ -38,9 +38,25 @@ def specialists(name, sizes=(8, 16, 32, 64, 128), steps=(0, 4, 8, 16), B=128, sa
             for k, v in M.grades(ex, n, M.adapt(m, pub, steps[1:], parent=par, rule=adam)).items():
                 r[f"adam_{k}"] = v[0].round(5).tolist()
             r["parent_cpu_s"] = round(sec, 3)
+            t = time.process_time()
+            M.adapt(m, pub, (4,))
+            r["own_4_cpu_s"] = round(time.process_time() - t, 3)
             out[kind][n] = r
         print(name, kind, {n: round(float(np.mean(out[kind][n]["own_0"])), 4) for n in sizes}, {n: round(float(np.mean(out[kind][n]["own_8"])), 4) for n in sizes if "own_8" in out[kind][n]}, flush=True)
     M.save(f"spec_{name}_{salt}", out)
+
+
+def common(salts=(0, 1001, 1002, 1003), kinds=KINDS[1:], B=128):
+    """Problems that occur in two examinations (R000023/F67): counted by content, for every pair of salts; sources in common apart from that."""
+    E, out = {(k, s): X.Exam(k, B, s) for k in kinds for s in salts}, {}
+    for (k, s), a in E.items():
+        for (q, r), b in E.items():
+            if (k, s) < (q, r):
+                out[f"{k}.{s} {q}.{r}"] = {"problems": len(set(a.each) & set(b.each)), "sources": len(set(a.unit) & set(b.unit))}
+    out["within"] = {f"{k}.{s}": len(a.each) - len(set(a.each)) for (k, s), a in E.items()}
+    out["content"] = {f"{k}.{s}": a.content for (k, s), a in E.items()}
+    M.save("spec_common", out)
+    print("problems in common:", sum(v["problems"] for k, v in out.items() if " " in k), "pairs:", sum(" " in k for k in out), "repeated within one:", sum(out["within"].values()), flush=True)
 
 
 def thinking(name, depths=(1, 2, 3, 4, 6, 8, 16), sizes=(16, 64), B=128, salt=0, kinds=("tables", "mech")):
