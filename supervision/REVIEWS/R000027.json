@@ -1,0 +1,71 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000027",
+  "previous": "R000026",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "93a958b4465615c268ec667bc09bd811cc8ab4f9",
+  "status_sha": "93a958b4465615c268ec667bc09bd811cc8ab4f9",
+  "evaluated_code_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "F74_CLOSED_FOR_LIMITED_CLAIM_F72_PARTIAL",
+  "scope": "Two commits on primary. Paths under swm/{experiments/swm3,tests/swm2,src/swm2,results/swm3}/fleet. Static GitHub checks and independent public arithmetic only. Status evaluated_code_sha is r2, 104 commits behind. No execution, private output or runtime verification. CPU_STATUS references divergent work, excluded.",
+  "findings": [
+    {
+      "item": "F72",
+      "severity": "OUTPUT_PROVENANCE",
+      "evidence": [
+        "test_jobs_book.py:128-152",
+        "outputs.py:16-28,40-59",
+        "jobs.py:91-116,151-169",
+        "prepare.py:120-132,142-149,155-158",
+        "confirm3.py:106-110,134-146,429-437"
+      ],
+      "finding": "Missing, torn and older files now hold known jobs. But the positive test reuses the rejected older file, changing only mtime at L147. Its two rows and lone young metric cannot be the requested default 64-row preparation. Even marks={'128':{}} passes all([]). A 256-step run interrupted at 128 could satisfy settlement for a different 128-step attempt. This demonstrates a release gap only. The separate confirm3 report still rejects mismatched replays.",
+      "task": "For result dependencies, bind the producer attempt and normalized command to the outputs at save time, including checkpoint digest. Require the matching receipt and producer-specific validation on settle and before consumer launch. Keep legacy records separately labelled. Leave frozen experiments intact.",
+      "falsifier": "Change only mtime as at L147, supply a 256-step intermediate mark for 128, remove the checkpoint or swap it after validation. All must hold dependents. A matching complete fixture releases once. A replay disagreement must still block the claim."
+    }
+  ],
+  "next": "Await r4 settlement and challenge evidence, paired later improvement and full cost to fixed quality. No new acquisition, architecture transfer, recursion, acceleration or human/frontier efficiency evidence.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000016/F48",
+    "R000020/F60",
+    "R000021/F61",
+    "R000025/F72"
+  ],
+  "review_status": "R000026 blob matches. All pending IDs acknowledged. G30 settlement reported only. No other pending dispositions changed by verified evidence.",
+  "resolved": [
+    "F74 closed for corrected interpretation only. LEDGER.md:540-548 withdraws the ceiling and superiority inference. opponents_line.py and match.py match e0225b1394a20f06af6eb435cc754b95f516a529. Shape stability remains untested."
+  ],
+  "checks": [
+    "public/opponents_line_wide_700ef4f672.json:1 paired by editor against 12, n=14 each. Worth 46 wins 6, mean +0.00036464, descriptive 95% paired t interval [-0.001773,0.002502]. Networks 49 wins 8, +0.00014856 [-0.001811,0.002108] (round directly to +0.00015). Sum costs plus baseline 875626496 target updates, not all-in cost.",
+    "manifests/taken/weak_{40..47}.json:1 are eight weakreg5 reservations only (lineages.py:294-304,358-374). Lines 148-161,207-230 feed descendants into recipient training, inherit live state by arm. recurse.py:127-159,179-192 and engine.py:282-306,562-574 connect gradients, observations, GRU and decoded updates to fresh scoring. J=0 skips investigation. No new scored generations, independent export or causal fork evidence."
+  ]
+}
