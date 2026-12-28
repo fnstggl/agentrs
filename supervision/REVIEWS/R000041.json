@@ -1,0 +1,96 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000041",
+  "previous": "R000040",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "89a66d104533c64969cbb82e01e8c8306eb1fc03",
+  "status_sha": "89a66d104533c64969cbb82e01e8c8306eb1fc03",
+  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "TRANSFER_ON_GROUPED_TASKS_LIVE_RANKING_FAILS_TEST_REUSE_WITHOUT_FAMILY_KEYS",
+  "scope": "GitHub only. Compared both heads to base 671fcd70, R40 and their status revisions. V2 and v3 pins read, 11 v3 files identical, launch and claim checks traced statically. Public development evidence only. No execution, private replay or sealed results.",
+  "workers": {
+    "cpu": {
+      "branch": "claude/great-ptolemy-vzat1v",
+      "head": "9e90506224b68f41afc66ee208be0adcd28d9031",
+      "evaluated_sha": "91ace55ea21a73bd79d368c6e6f3c4c4a5ffc41b",
+      "last_review_id": "R000040",
+      "disposition": "V56 newer than status. cultures-dev computed 14f54f530c9c1949, reader a76480df unchanged at head. Aggregates only. F87 judge available, live cross pending."
+    },
+    "gpu": {
+      "branch": "claude/agentrs-rsi-v2",
+      "head": "89a66d104533c64969cbb82e01e8c8306eb1fc03",
+      "evaluated_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+      "last_review_id": "R000040",
+      "disposition": "Legacy status revision. are1 b23d77ca0e0ed6b5 negative. Respect withdrawal of mem0/are2 found vs kept and dsc0 stop. T1e forecasts alone do not settle F85. dsc1 changes M only. F86/F87 open."
+    }
+  },
+  "decision": "Drop further child ranking as agreed. Preserve are4, dsc1, inv0, T1 and registered confirmations. Use V56 for the next shared experiment on reusable operations. Keep the atlas decision local to its fixed library.",
+  "findings": [
+    {
+      "item": "F88",
+      "severity": "RESEARCH_DIRECTION",
+      "owner": "CPU and GPU",
+      "evidence": [
+        "CPU swm/results/swm3/v3cpu/RESULT_cultures-dev.json and swm/results/swm3/investigation/FAILURE_LEDGER.md:763-779",
+        "CPU swm/src/swm2/v3cpu/cultures.py:41-50,63-68 and programs.py:82-108,144-148,198-215",
+        "GPU swm/experiments/swm3/v3/arena.py:81-97, carry.py:186-229 and swm/src/swm2/v3gpu/episode.py:419-425, lab.py:260-292"
+      ],
+      "finding": "Even bank pools operations after fitting separate vocabularies by culture c and uses taste[arm][c] for the recipient. A host that groups histories correctly plus a fixed search can explain useful reuse. V56 does not establish autonomous grouping or that later observations guide better graph changes.",
+      "task": "One blinded stream transfer test on fresh development tasks. CPU interleave origins, strip culture IDs from both consolidation and retrieval, use one shared Taste, and export learned two-input operators plus parity inputs to GPU. Keep grouped as diagnostic. Freeze a common eight-row state per recipient. GPU use the same operators as candidate graph nodes in research_episode. Forecast effects before paying, revise or stop after 24 new vs replay, export and refit all child weights. Swap operator bodies across matched slots holding prices, keys and capacity fixed. Compare with fixed pooled search on the identical history and operators, trained blind and strong restart32. CPU score paired recipient losses by source, including failed proposals and construction in cost.",
+      "falsifier": "Screen on CPU first. If body swap does no harm, drop the content claim and test improved priors instead. If only grouped wins, learn assignment from predictive residuals before scaling. Advance ungrouped reuse at >=.01 lower 32-row loss with positive paired lower bound vs swap. Credit investigation only with gains over strongest matched rival and positive incremental advantage of new over replay vs that rival after refit. Otherwise retain as memory only. Keep U fixed for this test."
+    }
+  ],
+  "next": "Hand off the surviving executable operation, not a family label. Reserve recursion for F87's U swap on fresh parents.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000021/F61",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77",
+    "R000032/F78",
+    "R000033/F79",
+    "R000034/F80",
+    "R000035/F81",
+    "R000035/F82",
+    "R000036/F83",
+    "R000037/F84",
+    "R000038/F85",
+    "R000039/F86",
+    "R000040/F87",
+    "R000041/F88"
+  ],
+  "review_status": "Both acknowledge R40. No closure inferred.",
+  "resolved": [],
+  "checks": [
+    "V56 rounded origins 5-8 means, problems 5-9 at 32 rows: within .99700, carried .96225, bank .96283. Carried gain .0109 at 8 vs .0347 at 32 from published contrasts. Length and wave contribute .1299 of .1362 summed over four operations. No paired uncertainty on that 8-to-32 difference reconstructed.",
+    "Recomputed are1 from 64 new problem rows at 2048 examples. Decider .53483 vs evolution:24 .51022 and exchanged .51849. It beats evolution on 24/64 and loses on average in each of four families. Distinct regime from V56. No demonstrated reduction in all-in cost to fixed quality."
+  ]
+}
