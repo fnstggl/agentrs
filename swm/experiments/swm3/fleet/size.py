@@ -92,6 +92,16 @@ def checked(j, d, planned):
     return lr, at, near
 
 
+def growth_of(near, rows, planned):
+    return [float(np.mean(near[planned // 2][i]) - np.mean(near[planned][i])) for i in rows]
+
+
+def rebuilt(near):
+    """(step size, growth in the order of seeds) from the published rows alone."""
+    lr, at = pick([[True, l, s] for l, s, _, _ in near], [end for *_, end in near])
+    return lr, [float(np.mean(near[i][2]) - np.mean(near[i][3])) for i in at[lr]]
+
+
 def main():
     home, dev, loss, means, growth, about, grid, t0 = conditions()[0]["home"], PO.Pool("develop"), {}, {}, {}, {}, {}, time.time()
     near_digest = PO.Pool("near").digest
@@ -104,11 +114,13 @@ def main():
         lr, at, near = checked(j, d, planned)
         if j["width"] != w or j["pools"] != {"near": near_digest, "develop": dev.digest}:
             raise SystemExit(f"{tag}: another width or other pools")
-        grid[k] = [[l, s, *(round(float(np.mean(near[a][i])), 5) for a in (planned // 2, planned))] for i, (_, l, s) in enumerate(j["rows"])]
+        grid[k] = [[l, s, near[planned // 2][i], near[planned][i]] for i, (_, l, s) in enumerate(j["rows"])]      # the stored scores themselves: a rounded mean can pick another step size (R000022/F66)
+        if rebuilt(grid[k]) != (lr, growth_of(near, at[lr], planned)):
+            raise SystemExit(f"{tag}: picks cannot be recovered from what is published")
         c = F.Controller(w, write=True)
         run = lambda x: np.concatenate([judged(c.bind(y), home, dev, ["common"] * len(y), B, "size") for y in x[at[lr]].cuda().split(max(1, AT_ONCE // (1 if w < 192 else 4)))])
         loss[k], means[k] = run(d["P"]), run(d["mean"])
-        growth[k] = [float(np.mean(near[planned // 2][i]) - np.mean(near[planned][i])) for i in at[lr]]
+        growth[k] = growth_of(near, at[lr], planned)
         about[k] = dict(tag=tag, step_size=lr, numbers=j["params"], failed=int((loss[k].mean(1) > 0.9).sum()), practice_updates=j["target_steps"], wall_s=j["wall_s"], made_by=j["made_by"], practice=j["practice"], learned_by=j["learned_by"])
         print(k, about[k], round(float(loss[k].mean()), 4), "running mean", round(float(means[k].mean()), 4), round(time.time() - t0), "s", flush=True)
     if len({(x["practice"], x["learned_by"], x["made_by"]) for x in about.values()}) != 1:
@@ -116,7 +128,7 @@ def main():
     x = {k: in_blocks(v) for k, v in loss.items()}
     out = {"last weights": read(x, growth), "running means, for information": {"loss": {k: round(float(v.mean()), 4) for k, v in means.items()}, "gain over width 48": {k: cross(in_blocks(means["48"]) - in_blocks(v)) for k, v in means.items() if k != "48"}}}
     print(json.dumps(out, indent=1))
-    RD.save("size", dict(cells=about, seeds=list(range(16)), loss={k: v.round(5).tolist() for k, v in loss.items()}, loss_mean={k: v.round(5).tolist() for k, v in means.items()}, growth=growth, near=grid, near_is="[step size, seed, mean loss on near at half of the practice, at its end]", reading=out, updates=F.MADE[0], complete=len(loss) == len(ARMS)))
+    RD.save("size", dict(cells=about, seeds=list(range(16)), loss={k: v.round(5).tolist() for k, v in loss.items()}, loss_mean={k: v.round(5).tolist() for k, v in means.items()}, growth=growth, near=grid, near_is="[step size, seed, the four scores on near at half of the practice, the four at its end]", reading=out, updates=F.MADE[0], complete=len(loss) == len(ARMS)))
 
 
 IMPROVERS, HALF = (16, 48, 128, 256), 0.0025
@@ -166,6 +178,35 @@ def again(x):
     return out
 
 
+G30 = {"deep": 0.5, "family": "wide", "planned": 512, "end": 0.0, "untrained": 0.5, "curved": 0.0, "write": False, "each": 2, "length": 16, "broad": [], "early": True, "guard": [0.3, 0.1], "along": 10.0, "start": 5e-3, "recipient_B": 8}
+
+
+def labelled(w, d, m, P):
+    """The record of an improver study against the constants of ledger G30, and its weights against the digests that the preparing process wrote down with step size and seed (R000022/F65).
+    -> rows of the weights in the order of the record's rows."""
+    wrong = {k: d.get(k) for k, v in G30.items() if d.get(k) != v}
+    if wrong or d["width"] != w or "512" not in d["marks"]:
+        raise SystemExit(f"width {w}: not the registered recipe {wrong}")
+    lab = [tuple(r) for r in m["rows"]]
+    if P["a"] != 512 or len(set(lab)) != len(lab) or sorted(lab) != sorted(map(tuple, d["rows"])):
+        raise SystemExit(f"width {w}: not finished, or other labels than the record")
+    now = [mark(x) for x in P["P"]]
+    if lab != [tuple(r) for r in d["rows"]] or now != m["marks"]["512"]:
+        raise SystemExit(f"width {w}: other weights, or another order of them, than were labelled")
+    return now
+
+
+def identities(bench):
+    """Ordered recipients [set][place] and the keys their practice and judging problems are drawn with."""
+    return {"recipients": [[mark(r) for r in s] for s in bench.rec], "practice keys": [[str(bench.salt), s, i] for s in range(len(bench.rec)) for i in range(4)], "judging keys": [[str(bench.salt), s] for s in range(len(bench.rec))], "judged on": bench.dev.digest}
+
+
+def new_keys(a, b):
+    f = lambda x: {json.dumps(k) for n in ("practice keys", "judging keys") for k in x[n]}
+    if f(a) & f(b):
+        raise SystemExit("draw keys of the bench that picked are used again")
+
+
 def apart(a, b):
     """Two benches [sets, 4, numbers] must not share a recipient."""
     x, y = ({mark(r) for r in z.flatten(0, 1)} for z in (a, b))
@@ -178,19 +219,23 @@ def improver_main():
     from prepare import SETS, Bench, editor, networks
     F.FAST.update(on=True, unroll=8, again=True)
     recs, t0 = {w: json.load(open(f"{RD.RUNS}/prepare_icap{w}.json")) for w in IMPROVERS}, time.time()
-    one = {json.dumps([d[k] for k in ("deep", "family", "planned", "end", "untrained", "each", "length", "broad", "rows", "early", "guard", "made_by")]) for d in recs.values()}
-    if len(one) != 1 or any(d["width"] != w or "512" not in d["marks"] for w, d in recs.items()):
-        raise SystemExit("different recipes or engines, or not finished")
+    weights = {w: RD.load(f"prepare_icap{w}") for w in IMPROVERS}
+    who = {w: labelled(w, d, json.load(open(f"{RD.RUNS}/prepare_icap{w}_marks.json")), weights[w]) for w, d in recs.items()}
+    if len({d["made_by"] for d in recs.values()}) != 1:
+        raise SystemExit("different engines")
     use = picked(recs)
     RD.save("size_improver_picks", {"picks": {w: [l, list(map(int, i))] for w, (l, i) in use.items()}, "made before": "anything of the second bench"})
     first = improvers(recs)
     print("conditional on the first bench", json.dumps(first), flush=True)
     practice, near, dev = PO.Pool("practice"), PO.Pool("near"), PO.Pool("develop")
-    who = apart(Bench("wide", practice, near).rec, (bench := Bench("wide", practice, dev, salt="search")).rec)
+    was, bench = Bench("wide", practice, near), Bench("wide", practice, dev, salt="search")
+    apart(was.rec, bench.rec)
+    ids = {"bench that picked": identities(was), "second bench": identities(bench)}
+    new_keys(*ids.values())
     x = {}
     for w, d in recs.items():
-        c, P = editor(w), RD.load(f"prepare_icap{w}")
-        if P["a"] != 512 or not np.allclose(networks(c.bind(P["P"].cuda()), 32, near, "wide"), d["marks"]["512"]["networks"], atol=1e-4):
+        c, P = editor(w), weights[w]
+        if not np.allclose(networks(c.bind(P["P"].cuda()), 32, near, "wide"), d["marks"]["512"]["networks"], atol=1e-4):
             raise SystemExit(f"width {w}: other weights, or another order of them, than the record says")
         P = P["P"][use[w][1]].cuda()
         e = [i for i in range(16) for _ in range(SETS)]
@@ -202,7 +247,7 @@ def improver_main():
     out = {"on fresh recipients and problems": again(x), "conditional on the bench that picked": first}
     print(json.dumps(out, indent=1))
     RD.save("size_improver", dict(cells={w: {k: d[k] for k in ("width", "total_updates", "wall_s", "made_by")} for w, d in recs.items()}, rows=recs[48]["rows"], picks={w: [l, list(map(int, i))] for w, (l, i) in use.items()},
-                                  marks={w: d["marks"] for w, d in recs.items()}, recipients=who, blocks={w: {k: v.round(5).tolist() for k, v in y.items()} for w, y in x.items()}, reading=out, updates=F.MADE[0], complete=True))
+                                  marks={w: d["marks"] for w, d in recs.items()}, weights=who, benches=ids, blocks={w: {k: v.round(5).tolist() for k, v in y.items()} for w, y in x.items()}, reading=out, updates=F.MADE[0], complete=True))
 
 
 if __name__ == "__main__":

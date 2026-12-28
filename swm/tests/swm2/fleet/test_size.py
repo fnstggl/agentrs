@@ -113,3 +113,48 @@ def test_the_two_benches_share_no_recipient():
     for bad in (c, a, torch.cat([b[:2], b[:1]])):
         with pytest.raises(SystemExit):
             Z.apart(a, bad)
+
+
+def test_picks_and_growth_come_out_of_what_is_published():
+    """The example of R000022/F66: rounded means would tie, the stored scores do not."""
+    near = [[3e-3, s, [.9] * 4, [.80001, .8, .8, .8]] for s in range(16)] + [[1e-2, s, [.9] * 4, [.8] * 4] for s in range(16)]
+    assert Z.rebuilt(near)[0] == 1e-2 and Z.rebuilt([near[i] for i in np.random.default_rng(0).permutation(32)]) == Z.rebuilt(near)
+    tie = [[l, s, a, [.8] * 4] for l, s, a, _ in near]
+    assert Z.rebuilt(tie)[0] == 3e-3 and len(Z.rebuilt(tie)[1]) == 16
+
+
+def study(w=48, **new):
+    r = np.random.default_rng(0)
+    P, d = torch.randn(32, 5), dict(marks(0, r), width=w, **{**Z.G30, **new})
+    return d, {"rows": [list(x) for x in d["rows"]], "marks": {"512": [Z.mark(x) for x in P]}}, {"a": 512, "P": P}
+
+
+def test_improvers_are_known_by_their_weights_and_the_registered_recipe():
+    d, m, P = study()
+    assert Z.labelled(48, d, m, P) == m["marks"]["512"]
+    swap = P["P"].clone()
+    swap[[3, 4]] = P["P"][[4, 3]]                                                            # two editors that no judged number tells apart
+    for a in ((48, d, m, dict(P, P=swap)), (48, d, dict(m, rows=m["rows"][::-1]), P), (128, d, m, P), (48, study(end=1.0)[0], m, P), (48, study(each=1)[0], m, P), (48, d, m, dict(P, a=384))):
+        with pytest.raises(SystemExit):
+            Z.labelled(*a)
+
+
+def test_draw_keys_must_be_new():
+    k = lambda s: {"practice keys": [[s, 0, 1]], "judging keys": [[s, 0]]}
+    Z.new_keys(k("bench"), k("search"))
+    with pytest.raises(SystemExit):
+        Z.new_keys(k("bench"), k("bench"))
+
+
+def test_the_labels_beside_the_preparation_are_those_prepare_makes(tmp_path, monkeypatch):
+    import prepare_marked as Q
+    a = "icap48 wide 48 0.5 512 3e-3,1e-2 300 end=0 untrained=0.5 each=2".split()
+    assert Q.labels(a) == [[l, 300 + s] for l in (3e-3, 1e-2) for s in range(16)] and len(Q.labels("x wide 48 0.5 256 1e-2 16 each=8".split())) == 8
+    monkeypatch.setattr(Q.RD, "RUNS", str(tmp_path))
+    f, P = Q.noted(a), torch.randn(32, 5)
+    f("prepare_icap48", {"a": 64, "P": P})
+    f("prepare_icap48", {"a": 512, "P": P + 1})
+    m = Q.RD.load("prepare_icap48_marks")
+    assert m["marks"]["512"] == [Z.mark(x) for x in P + 1] and m["marks"]["64"] == [Z.mark(x) for x in P] and torch.equal(Q.RD.load("prepare_icap48")["P"], P + 1)
+    with pytest.raises(SystemExit):
+        f("prepare_icap48", {"a": 64, "P": P[:5]})

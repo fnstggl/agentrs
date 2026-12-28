@@ -48,7 +48,7 @@ def small(name, d):
     if name == "size":
         return dict(out, near=d["near"], near_is=d["near_is"], growth=d["growth"], blocks={k: blocks(v) for k, v in d["loss"].items()}, blocks_running_means={k: blocks(v) for k, v in d["loss_mean"].items()})
     if name == "size_improver":
-        return dict(out, unit="blocks[width][outcome][improver][set of recipients or block of problems]", rows=d["rows"], picks=d["picks"], marks=d["marks"], recipients=d["recipients"], blocks=d["blocks"])
+        return dict(out, unit="blocks[width][outcome][improver][set of recipients or block of problems]", rows=d["rows"], picks=d["picks"], marks=d["marks"], weights=d["weights"], benches=d["benches"], blocks=d["blocks"])
     if name == "toggle":
         return dict(out, steps=d["steps"], pull=d["pull"], draws=d["draws"], way=d["way"], way_is=d["way_is"], blocks={t: {k: blocks([v])[0] for k, v in x.items()} for t, x in d["loss"].items()})
     if name.startswith("prefixes"):
