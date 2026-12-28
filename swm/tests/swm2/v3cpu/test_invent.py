@@ -1,0 +1,67 @@
+"""Operations nobody gave the learner (invent.py)."""
+import numpy as np
+import torch
+
+from swm2.v3cpu import invent as IN
+from swm2.v3cpu import lives as LI
+from swm2.v3cpu import programs as PG
+from swm2.v3cpu import relations as RE
+
+
+def test_evidence_is_that_of_the_programs_and_has_a_gradient():
+    r = np.random.default_rng(0)
+    y = r.integers(0, 3, 32)
+    Z = r.normal(size=(5, 32)) + y * [[0], [1], [2], [0], [.5]]
+    Z = (Z - Z.mean(1, keepdims=True)) / Z.std(1, ddof=1, keepdims=True)
+    t = torch.tensor(Z, dtype=torch.float32, requires_grad=True)
+    e = IN.evidence(t, torch.as_tensor(y)[None].expand(5, -1), torch.full((5,), 3))
+    np.testing.assert_allclose(e.detach().numpy(), PG.alone(Z, y, 3), atol=2e-2)
+    e.sum().backward()
+    assert torch.isfinite(t.grad).all() and t.grad.abs().sum() > 0
+
+
+def origin(seed, u, T=5, d=4, n=32):
+    """Labels follow from u(input i, input j); what is on record is that the pair matters a little"""
+    r = np.random.default_rng(seed)
+    i, j = r.permutation(d)[:2]
+    l = type("L", (), {})()
+    l.past, l.record = [], {}
+    for _ in range(T):
+        X = r.normal(size=(n, d))
+        z = u(X[:, i], X[:, j])
+        l.past.append((X, (z > np.median(z)).astype(int), 2))
+    for a in range(d):
+        for b in range(a + 1, d):
+            l.record[("add", a, b)] = [1.0 if {a, b} == {i, j} else 0.0]
+    return IN.Origin(l, pairs=3)
+
+
+def test_an_operation_is_invented_validated_and_kept_only_where_there_is_one():
+    u = LI.UNKNOWN["length"]
+    v = IN.Vocabulary(starts=3)
+    v.origins = [origin(s, u) for s in range(8)]
+    v.consolidate(most=1)
+    assert v.log[-1]["kept"] and list(v.words) == ["new1"]
+    fresh = [origin(100 + s, u) for s in range(4)]
+    assert (IN.worth(v.words["new1"], fresh) > 5).all()                                      # it explains origins it has never seen
+    before = [o.best() for o in v.origins]
+    r = np.random.default_rng(9)
+    n = IN.Vocabulary(starts=2)
+    n.origins = [origin(200 + s, lambda a, b: r.normal(size=len(a))) for s in range(6)]        # labels without any cause
+    n.consolidate(most=1)
+    assert not n.words and n.log[-1]["stage"] == "propose" and not n.log[-1]["kept"]
+    assert before[0] == v.origins[0].best()
+
+
+def test_a_word_is_tried_like_every_other_operation():
+    torch.manual_seed(0)
+    m = RE.Relations(D=6, K=2, M=2)
+    u, r = LI.UNKNOWN["wave"], np.random.default_rng(3)
+    told, plain = PG.Library(m, words={"wave": u}), PG.Library(m)
+    for _ in range(5):
+        X = r.normal(size=(32, 4))
+        y = (u(X[:, 2], X[:, 0]) > 0).astype(int)
+        for l in (told, plain):
+            l.rest(X, y, 2, np.ones(4, bool))
+    assert ("wave", 2, 0) in told.kept and ("wave", 0, 2) in told.record and not any("wave" in str(p) for p in plain.record)
+    assert told.quantities(X, 6).shape == (32, 6)

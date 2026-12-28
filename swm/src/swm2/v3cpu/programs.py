@@ -46,10 +46,11 @@ def tidy(p):
     return (p[0], *(sorted(a, key=repr) if p[0] in BOTH else a))
 
 
-def one_step(parts):
+def one_step(parts, words=()):
+    """``words``: names of operations of two inputs the learner has invented (invent.py)"""
     out = [(o, a) for o in UNARY for a in parts]
     for a, b in itertools.permutations(parts, 2):
-        out += [(o, a, b) for o in BINARY if o not in BOTH or repr(a) < repr(b)]
+        out += [(o, a, b) for o in BINARY if o not in BOTH or repr(a) < repr(b)] + [(o, a, b) for o in words]
     return out
 
 
@@ -111,8 +112,11 @@ class Library:
     """The programs of ONE origin: evidence of every program ever tried, over all its problems. The inputs are read in a frame of the origin, mean and scale of all rows of its problems so far, which is set anew
     (and the evidence with it) whenever the number of problems has doubled: a product of two inputs means nothing without a zero."""
 
-    def __init__(self, m, beam=10, most=4, wide=12, taste=None):
+    def __init__(self, m, beam=10, most=4, wide=12, taste=None, words=None):
         self.m, self.beam, self.most, self.wide, self.taste = m, beam, most, wide, taste or Taste()
+        self.words = words or {}                                                              # name -> invented operation
+        for n in self.words:
+            self.taste.ops.setdefault(n, 0.5)                                                 # a new word is as dear as any other until origins have used it
         self.raw, self.past, self.record, self.kept, self.log, self.frame = [], [], {}, [], [], None
 
     def view(self, X):
@@ -122,7 +126,7 @@ class Library:
         """Raw rows (the first eight give mean and scale) -> [rows, D], the kept quantities first, zeros behind them"""
         Z, x = np.zeros((len(X), D), np.float32), self.view(X)
         for j, p in enumerate(self.kept if kept is None else kept):
-            Z[:, j] = standard(run(p, x))
+            Z[:, j] = standard(run(p, x, self.words))
         return Z
 
     def _weigh(self, programs):
@@ -133,7 +137,7 @@ class Library:
                 todo.setdefault(t, []).append(p)
         for t in sorted(todo):
             X, y, k = self.past[t]
-            Z = standard(np.stack([run(p, X) for p in todo[t]]))
+            Z = standard(np.stack([run(p, X, self.words) for p in todo[t]]))
             for p, g in zip(todo[t], alone(Z, y, k)):
                 self.record[p].append(float(g))
 
@@ -147,7 +151,7 @@ class Library:
             Z = np.zeros((len(sets), len(X), self.m.D), np.float32)
             for i, s in enumerate(sets):
                 for j, p in enumerate(s):
-                    Z[i, :, j] = standard(run(p, X))
+                    Z[i, :, j] = standard(run(p, X, self.words))
             B = len(sets)
             R = self.m.rows(torch.as_tensor(Z), torch.as_tensor(y)[None].expand(B, -1), torch.full((B,), int(k)))
             f = self.m.start(B)
@@ -171,7 +175,7 @@ class Library:
         self.d = len(inputs)
         self._weigh(inputs)
         inputs = sorted(self._best(inputs, self.wide))
-        first = [tidy(p) for p in one_step(inputs)]
+        first = [tidy(p) for p in one_step(inputs, self.words)]
         self._weigh(first)
         beam = self._best(first, self.beam)
         second = {tidy(q) for p in beam for i in inputs for o in BINARY for q in ((o, p, i), (o, i, p))} - set(first)
@@ -222,6 +226,6 @@ class Frame:
     """A frame of an origin that stays as it is"""
 
     def __init__(self, frame):
-        self.frame, self.kept = frame, []
+        self.frame, self.kept, self.words = frame, [], {}
 
     view, quantities = Library.view, Library.quantities

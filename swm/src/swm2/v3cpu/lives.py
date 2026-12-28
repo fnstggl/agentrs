@@ -26,13 +26,14 @@ UNKNOWN = {"length": lambda a, b: np.sqrt(a * a + b * b), "angle": np.arctan2, "
 
 def made(key, fams, steps=1, foreign=False, taste=None):
     """An origin whose problems depend on two hidden quantities only, each computed from two or three of the inputs by a program of ``steps`` operations (programs.py). The inputs come in units of their own.
-    ``foreign``: the first operation of each quantity is one the learner has no word for. ``taste``: the operations this part of the world is made of (default: all alike)"""
+    ``foreign``: the first operation of each quantity is one the learner has no word for. ``taste``: the operations this part of the world is made of (default: all alike), names of UNKNOWN if ``foreign``"""
     r = S.rng("v3 made", *key)
     d, G = int(r.integers(6, 13)), []
     ops = tuple(taste) if taste else tuple(PG.BINARY)
     for _ in range(2):
         a = [int(i) for i in r.permutation(d)[:3]]
-        p = ((list(UNKNOWN) if foreign else ops)[int(r.integers(len(UNKNOWN) if foreign else len(ops)))], a[0], a[1])
+        first = (list(taste) if taste else list(UNKNOWN)) if foreign else ops
+        p = (first[int(r.integers(len(first)))], a[0], a[1])
         G.append((ops[int(r.integers(len(ops)))], p, a[2]) if steps == 2 else p)
     return dict(d=d, made=G, fam=str(fams[int(r.integers(len(fams)))]), k=int(r.integers(2, E.C + 1)), turn=np.eye(d), active=np.array(sorted(set().union(*(PG.uses(p) for p in G)))),
                 unit=np.exp(r.normal(0, 1.5, d)), zero=r.normal(0, 3, d))
