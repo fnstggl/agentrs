@@ -40,6 +40,7 @@ for core in ("gated", "hrm", "flat", "untied"):
         J[f"main.{core}.{seed}"] = (M.train, dict(name=f"main.{core}.{seed}", core=core, seed=seed, **MAIN))
 for seed in (0, 1, 2):
     J[f"main.blind.{seed}"] = (M.train, dict(name=f"main.blind.{seed}", core="gated", blind=True, seed=seed, **MAIN))
+J["main.flatlong.0"] = (M.train, dict(name="main.flatlong.0", core="flat", seed=0, **dict(MAIN, steps=12000)))         # is the investigator limited by training? (ledger V37)
 J["main.wrong.0"] = (M.train, dict(name="main.wrong.0", core="gated", wrong=True, **MAIN))
 J["main.gated_low.0"] = (M.train, dict(name="main.gated_low.0", core="gated", **dict(MAIN, lr=1.2e-4)))
 # conventional learners
