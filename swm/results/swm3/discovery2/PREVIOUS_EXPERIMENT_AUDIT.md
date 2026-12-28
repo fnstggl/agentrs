@@ -49,7 +49,18 @@ Source: `neural.Revise`: weight of a run = cumulative softmax over change points
 Rebuilt, learner without revision minus with it, after ten runs: regime +1.45, cut +0.31, the other nine familiar laws -0.03 to -0.22; all ten held-out laws negative, mean -0.084; combinations -0.135; simulators -0.215 (claimed +1.52, +0.35, -0.092, -0.150, -0.174). Crucible +0.07.
 At 16 to 32 runs, never measured before, the harm is larger: held-out laws 0.22/0.20/0.18 without against 0.30/0.26/0.23 with revision, simulators 0.23/0.20/0.19 against 0.39/0.42/0.34 (`E1.long.main.law.s0`, `E1.long.main.calm.s0`).
 Affected: "revision improves the learner" holds for two laws with real changes only.
-Correction: `revise.py`, nine ways of weighing on six kinds of histories. Test: `test_one_bad_run_is_set_aside_without_losing_older_ones` (disturbed run 0.52 against 0.90 for good ones; recency 0.76 against 0.75, it cannot tell). Result: `E1.revision.*`.
+Correction: `revise.py`, nine ways of weighing on six kinds of histories. Test: `test_one_bad_run_is_set_aside_without_losing_older_ones` (disturbed run 0.52 against 0.90 for good ones; recency 0.76 against 0.75, it cannot tell). Result after correction (`E1.revision.*`, 99 development worlds per kind of history, gain over using all evidence, mean of 6 to 10 experiments):
+
+| History | per channel (new) | recency (as in cycle 1) | whole runs | regimes | outdated evidence known |
+|---|---|---|---|---|---|
+| nothing changes | +0.01 [-0.03, 0.05] | +0.02 [-0.01, 0.06] | +0.01 [-0.03, 0.06] | -0.03 [-0.08, 0.03] | 0.00 |
+| the whole law changes | +0.58 [0.41, 0.76] | +0.64 [0.43, 0.86] | +0.03 [-0.06, 0.12] | +0.39 [0.22, 0.55] | +1.18 [0.82, 1.54] |
+| one part of the law changes | +0.41 [0.27, 0.54] | +0.26 [0.17, 0.36] | +0.05 [-0.01, 0.10] | +0.16 [0.07, 0.25] | +0.64 [0.38, 0.92] |
+| one bad run looks like a change | +0.08 [-0.04, 0.22] | +0.02 [-0.08, 0.14] | +1.09 [0.60, 1.63] | +0.32 [0.12, 0.57] | +1.34 [0.83, 1.85] |
+| the old law returns | +0.05 [-0.07, 0.20] | +0.03 [-0.08, 0.17] | +0.31 [0.11, 0.56] | +0.32 [0.19, 0.47] | +1.13 [0.74, 1.52] |
+| a sensor drifts | +0.10 [-0.03, 0.28] | +0.10 [-0.01, 0.26] | +0.08 [-0.06, 0.31] | +0.15 [-0.01, 0.32] | 0.00 |
+
+The harm of the old revision in unchanged worlds is gone. No way of weighing is good at every kind of change, and all stay far behind knowing which evidence is outdated.
 
 ## 5. Growth replaced the learner it was meant to extend (§12) - confirmed
 
