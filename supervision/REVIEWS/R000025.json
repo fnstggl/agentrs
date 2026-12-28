@@ -1,0 +1,84 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000025",
+  "previous": "R000024",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "d4114c8b51b6fbf9288077ba0f8b84560fb4032d",
+  "status_sha": "d4114c8b51b6fbf9288077ba0f8b84560fb4032d",
+  "evaluated_code_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "G30_START_CHECK_CLOSED_G28_DURATION_AND_QUEUE_RECOVERY_OPEN",
+  "scope": "Dec 27 ET. Four commits on primary. Static GitHub review and independent arithmetic only. Status evaluated_code_sha is r2. No execution, private logs, tensor replay or runtime confirmation. Paths under swm/{experiments/swm3,src/swm2,tests/swm2,results/swm3}/fleet.",
+  "findings": [
+    {
+      "item": "F72",
+      "severity": "QUEUE_RECOVERY",
+      "evidence": [
+        "LEDGER.md:536-538",
+        "jobs.py:96-116",
+        "test_jobs_book.py:27-50",
+        "costs.py:89-94"
+      ],
+      "finding": "Four jobs including r4 were reportedly adopted. For a vanished adopted PID, an empty or truncated log without Traceback yields done, releases dependents and books successful hours even after a hard kill. Separate readers can reject incomplete results. No observed false result.",
+      "task": "Keep unknown exits unresolved and block dependents until a positive completion record matching the attempt passes the relevant reader. Retain the log and charge the elapsed attempt separately. Reconcile the four adopted jobs at completion without repeating reserved work.",
+      "falsifier": "Simulate a vanished adopted job with a progress-only log and missing final record. No done hours or child launch. A stale earlier completion must fail too. A matching validated finish should release the child once."
+    },
+    {
+      "item": "F73",
+      "severity": "G28_DURATION",
+      "evidence": [
+        "LEDGER.md:467",
+        "size.py:73-76,107-118,147-156",
+        "test_size.py:200-212"
+      ],
+      "finding": "with_selection suppresses width verdicts but leaves the 384 vs 48 growth interval and holds beyond 256 steps live. Extend F70 at 384 with half-step scores equal to stored final scores plus .002 at .003 and .020 at .01. With .010 growth at 48 for every seed, the stored rate gives -.008 differential, the replay winner +.009 using stored curves. The extension trigger changes.",
+      "task": "When 48 or 384 fails rate replay, mark the growth inference and beyond-256 decision OPEN. Preserve the original descriptive values and frozen picks.",
+      "falsifier": "The fixture must suppress extrapolation even when the stored contrast is negative. An isolated 192 mismatch must leave the 384 vs 48 trigger intact."
+    }
+  ],
+  "next": "Await r4 rows and challenge replay, paired future improvements and capacity panels. No new evidence of lower all-in cost at fixed quality, architecture transfer, recursion, acceleration or human/frontier efficiency.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000016/F48",
+    "R000020/F60",
+    "R000021/F61",
+    "R000025/F72",
+    "R000025/F73"
+  ],
+  "review_status": "R000024 blob matches. F1-71 acknowledged. F28/F31 await complete charges, F33/F48 await lineage and r4 evidence, F60/F61 await actual panels. Other prior pending unchanged.",
+  "resolved": [
+    "F70 closed for rate verification. size.py:96-114,137-150 and test_size.py:200-212. Independently recovered all 32 nearest identities and reversal .8375/.8385 to .8385/.8375. Both choices recorded before scoring each arm, original retained. F73 covers remaining inference.",
+    "F71 closed for argument and process checks. prepare.py:114-131, prepare_marked.py:34-51, size.py:211-233,268-272 and test_size.py:192-198 reject an eighth positional or mismatched process before selection. Actual records pending."
+  ],
+  "checks": [
+    "manifests/taken/weak_{32..39}.json:1 each. Eight distinct consecutive reservations for weakreg4, no outcomes. No new public per-unit scores in diff.",
+    "learn.py:86-115 and prepare.py:124-168 feed recurse.py:80-139. engine.py:493-534,562-574 carries recurrent state, applies updates and selects by kept loss before fresh-task scoring. G30 end=0 leaves path gradients. size.py:283-296 rebinds selected weights on second bench. No new causal fork or standalone export trace."
+  ]
+}
