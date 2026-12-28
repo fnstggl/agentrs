@@ -1,0 +1,107 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000023",
+  "previous": "R000022",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "720d667f5964c58aca8a5dbd9e966cbb8b075906",
+  "status_sha": "720d667f5964c58aca8a5dbd9e966cbb8b075906",
+  "evaluated_code_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "R3_SPENT_R4_PLAN_MATCHES_ACCESS_AND_RESULTS_UNVERIFIED",
+  "scope": "Dec 27 ET. Seven commits. Static GitHub evidence and independent arithmetic only. evaluated_code_sha covers r2 (confirm2.py unchanged). No private logs, weights, tensors, execution or first-access proof. Paths under swm/{experiments/swm3,src/swm2,tests/swm2,results/swm3}/fleet except where specified.",
+  "findings": [
+    {
+      "item": "F67",
+      "severity": "R4_BANK_SEPARATION",
+      "evidence": [
+        "PREREG_CONFIRM3.md:79-86",
+        "confirm3b.py:42-66,87-101",
+        "banks.py:59-67,81-90",
+        "test_confirm3b.py:17-37",
+        "manifests/looks.json:1-5"
+      ],
+      "finding": "Different digests and origin order do not prove disjoint problems. build skips absent pools and persists the bank before testing overlap. A missing bank_third or one reused problem among 35840 can escape the later freeze checks. No evidence this happened. Only r1-r3 appear in looks.",
+      "task": "Without changing the freeze or rescoring, publish the r4 take record and a separate score-free intersection audit bound to the frozen banks. Enumerate expected pools and mark missing ones unknown. Report exact ordered-problem overlap separately from shared raw sources.",
+      "falsifier": "A single copied problem with different indices must count one. Removing r3 must preclude a zero-overlap conclusion. Require all expected pools present and zero intersections to confirm the statement."
+    },
+    {
+      "item": "F68",
+      "severity": "INTERRUPTED_COST_AND_MEMORY",
+      "evidence": [
+        "LEDGER.md:526-528",
+        "confirm3b.py:69-80",
+        "confirm3.py:38-39,406-425",
+        "banks.py:23-28",
+        "pool.py:18,41-42,82-87",
+        "swm/src/swm2/investigation/episodes.py:21",
+        "costs.py:48-67",
+        "records.py:40-44"
+      ],
+      "finding": "bank_trial has 9216 problems vs 35840 resident on GPU. X/y/Xq/yq alone add 26624×384×88 bytes (0.838 GiB rounded to 3 decimals) beyond rehearsal. If both reported r3 conditions finished, 29491200+81100800 updates precede the failed third. No final save to carry this cost.",
+      "task": "Reconcile interrupted work separately against completion logs, preserving unknown partial work. Count the 24576000 rehearsal updates once via the r4 process counter if saved. For future single-use runs reserve the full bank tensor delta during rehearsal.",
+      "falsifier": "A synthetic abort after changed must retain 110592000 updates as a lower bound. Complete rehearsal + look + replay must total 270336000 before practice. Reject headroom smaller than the bank delta."
+    },
+    {
+      "item": "F69",
+      "severity": "G30_SELECTION_PROVENANCE",
+      "evidence": [
+        "prepare.py:126-132,136-149,155-158",
+        "prepare_marked.py:21-31",
+        "size.py:148-161,184-196,221-250",
+        "rows.py:50-51",
+        "test_size.py:132-158"
+      ],
+      "finding": "The wrapper binds final weights but not the 384 scores used to pick them. Swapping only the two rate blocks of young/mature/networks at 384 can reverse the pick while every 512 check passes. Bench IDs are regenerated after selection. Only width 48 labels are exported even if another width reverses rate order.",
+      "task": "Capture ordered bench identities and rate/seed, weight and score bindings at selection time in the preparation process. Verify before second scoring. Export per-width row labels or enforce the same order across widths.",
+      "falsifier": "Reject a 384-only score block swap with 512 intact and a changed mature recipient. Joint permutations must reconstruct identical picks by seed or be explicitly refused."
+    }
+  ],
+  "next": "Await r4 raw rows and challenge replay, G28/G30 results and paired lineage continuations. No cost-to-quality advantage, held-out architecture gain, recursion, acceleration or human/frontier efficiency established.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000016/F48",
+    "R000020/F60",
+    "R000021/F61",
+    "R000021/F62",
+    "R000022/F65",
+    "R000023/F67",
+    "R000023/F68",
+    "R000023/F69"
+  ],
+  "review_status": "R000022 blob matches. F1–66 acknowledged. F65 final weight, recipe and bench-order checks improved in source, selection binding pending F69. F60–62 await results. F48 now awaits r4. F33 weak_24..31.json:1 receipts only. Other pending unchanged.",
+  "resolved": [
+    "F64 closed for reader logic. confirm3_read.py:14-32 and test_confirm3_read.py:17-26 flag .008 raw to .003 capped and retain .008 to .008. Publication pending.",
+    "F66 closed for export logic. size.py:49-53,99-119 and rows.py:48-49 preserve inputs. test_size.py:118-123 gives .8000025 vs .8000000, picking .01 and .003 on exact tie."
+  ],
+  "checks": [
+    "Compared parsed manifests/confirm_r3.json and confirm_r4.json. Only name, bank and again differ. Recomputed minima from r4:964-1404 over 16 seeds per candidate: home 1 (.773773), changed .1 (.830090), other .3 (.776587). 64×480=30720 assigned problems. No new outcome rows.",
+    "learn.py:86-115 → recurse.py:80-98,127-139 → engine.py:152-158,287-304,490-534,562-574. Practice gradients through recurrent updates, last weights exported. confirm3b.py:97-106 → confirm3.py:320-350,406-436 → recurse.py:196-213 scores fresh starts, J=0, kept-state argmin. No experimental fork or inherited improvement demonstrated."
+  ]
+}
