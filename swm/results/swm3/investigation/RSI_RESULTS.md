@@ -139,6 +139,37 @@ Computation (candidates looked at while improving):
 | misled | 30,131,332 | 140,098,596 |
 | heir | 29,697,459 | 140,098,596 |
 
+## The same improver, 24 fresh lineages without earlier lives: does it learn from its own edits?
+
+| Claim | Result | Difference |
+|---|---|---|
+| learning from their outcomes beats blind edits | INCONCLUSIVE | +0.035 [-0.085, +0.154] |
+| the outcomes must be true | INCONCLUSIVE | +0.006 [-0.101, +0.113] |
+| choosing by results matters | SUPPORTED | +0.536 [+0.238, +0.834] |
+| accumulating beats as many edits of the ancestor | SUPPORTED | +0.169 [+0.008, +0.329] |
+| every generation improves on the one before | SUPPORTED | +0.229 [+0.026, +0.432] |
+
+*24 registered lineages, mean and 95% interval over them.*
+
+Mean log loss on new worlds (48 and 24 rows), lower is better; the switch is `support` 1: store a discovery after one task instead of two.
+
+| Improver | loss | lineages with the switch | with it | without it |
+|---|---|---|---|---|
+| I0 | -1.39 [-1.53, -1.24] | 0 of 24 |  | -1.39 [-1.53, -1.24] |
+| recursive 3 | -2.26 [-2.46, -2.06] | 22 of 24 | -2.35 [-2.51, -2.20] | -1.22 [-3.13, 0.70] |
+| learned 1 | -1.70 [-1.93, -1.47] | 9 of 24 | -2.23 [-2.47, -1.99] | -1.39 [-1.60, -1.17] |
+| learned 2 | -2.11 [-2.37, -1.86] | 17 of 24 | -2.42 [-2.60, -2.24] | -1.37 [-1.71, -1.02] |
+| learned 3 | -2.34 [-2.55, -2.14] | 20 of 24 | -2.48 [-2.66, -2.30] | -1.68 [-2.35, -1.01] |
+| fooled 3 | -2.34 [-2.54, -2.13] | 22 of 24 | -2.42 [-2.60, -2.24] | -1.38 [-3.46, 0.70] |
+| frozen 3 | -2.09 [-2.32, -1.86] | 20 of 24 | -2.21 [-2.43, -2.00] | -1.47 [-2.33, -0.61] |
+| drift 3 | -1.72 [-1.98, -1.47] | 9 of 24 | -2.37 [-2.67, -2.06] | -1.34 [-1.49, -1.18] |
+
+Among lineages in which both have the switch, blind edits minus learning from outcomes: 0.11 [-0.00, 0.23] (19 lineages).
+
+Among lineages in which both have the switch, exchanged outcomes minus true ones: 0.04 [-0.08, 0.15] (20 lineages).
+
+Among lineages in which both have the switch, edits of the ancestor minus accumulated edits: 0.12 [-0.01, 0.25] (20 lineages).
+
 ## When an inherited memory does not apply
 
 | Claim | Result | Difference |

@@ -2,7 +2,7 @@
 
 Written by `experiments/swm3/handoff/registry.py` from `runs/`. Do not edit by hand.
 
-416 finished jobs, 5 failed attempts, 83 versions of the code.
+492 finished jobs, 5 failed attempts, 87 versions of the code.
 
 ## priors
 
@@ -18,6 +18,9 @@ no purpose recorded
 | priors.plaids.1005 | 182 | 38108385 |
 | priors.plaids.1006 | 230 | 38108385 |
 | priors.plaids.1007 | 168 | 38108385 |
+| priors.plaids.1008 | 246 | 38108385 |
+| priors.plaids.1009 | 176 | 38108385 |
+| priors.plaids.1010 | 176 | 38108385 |
 | priors.rings.0 | 164 | b7d3f273 |
 | priors.rings.1001 | 165 | 38108385 |
 | priors.rings.1002 | 202 | 38108385 |
@@ -26,6 +29,9 @@ no purpose recorded
 | priors.rings.1005 | 171 | 38108385 |
 | priors.rings.1006 | 246 | 38108385 |
 | priors.rings.1007 | 168 | 38108385 |
+| priors.rings.1008 | 230 | 38108385 |
+| priors.rings.1009 | 173 | 38108385 |
+| priors.rings.1010 | 181 | 38108385 |
 | priors.smooth.0 | 144 | 1df759ae |
 | priors.smooth.1001 | 213 | 38108385 |
 | priors.smooth.1002 | 224 | 38108385 |
@@ -34,6 +40,9 @@ no purpose recorded
 | priors.smooth.1005 | 192 | 38108385 |
 | priors.smooth.1006 | 193 | 38108385 |
 | priors.smooth.1007 | 192 | 38108385 |
+| priors.smooth.1008 | 182 | 38108385 |
+| priors.smooth.1009 | 183 | 38108385 |
+| priors.smooth.1010 | 208 | 38108385 |
 | priors.stripes.0 | 200 | b7d3f273 |
 | priors.stripes.1001 | 238 | 38108385 |
 | priors.stripes.1002 | 193 | 38108385 |
@@ -42,6 +51,9 @@ no purpose recorded
 | priors.stripes.1005 | 227 | 38108385 |
 | priors.stripes.1006 | 276 | 38108385 |
 | priors.stripes.1007 | 201 | 38108385 |
+| priors.stripes.1008 | 253 | 38108385 |
+| priors.stripes.1009 | 201 | 38108385 |
+| priors.stripes.1010 | 209 | 38108385 |
 | priors.thin.plaids.0 | 86 | 1df759ae |
 | priors.thin.plaids.1001 | 138 | 38108385 |
 | priors.thin.plaids.1002 | 99 | 38108385 |
@@ -50,6 +62,9 @@ no purpose recorded
 | priors.thin.plaids.1005 | 135 | 38108385 |
 | priors.thin.plaids.1006 | 153 | 38108385 |
 | priors.thin.plaids.1007 | 124 | 38108385 |
+| priors.thin.plaids.1008 | 156 | 38108385 |
+| priors.thin.plaids.1009 | 194 | 38108385 |
+| priors.thin.plaids.1010 | 110 | 38108385 |
 | priors.thin.rings.0 | 98 | 1df759ae |
 | priors.thin.rings.1001 | 126 | 38108385 |
 | priors.thin.rings.1002 | 152 | 38108385 |
@@ -58,6 +73,9 @@ no purpose recorded
 | priors.thin.rings.1005 | 132 | 38108385 |
 | priors.thin.rings.1006 | 163 | 38108385 |
 | priors.thin.rings.1007 | 111 | 38108385 |
+| priors.thin.rings.1008 | 169 | 38108385 |
+| priors.thin.rings.1009 | 126 | 38108385 |
+| priors.thin.rings.1010 | 125 | 38108385 |
 | priors.thin.stripes.0 | 202 | 38108385 |
 | priors.thin.stripes.1001 | 268 | 38108385 |
 | priors.thin.stripes.1002 | 197 | 38108385 |
@@ -65,6 +83,9 @@ no purpose recorded
 | priors.thin.stripes.1004 | 230 | 38108385 |
 | priors.thin.stripes.1005 | 262 | 38108385 |
 | priors.thin.stripes.1006 | 196 | 38108385 |
+| priors.thin.stripes.1007 | 196 | 38108385 |
+| priors.thin.stripes.1008 | 208 | 38108385 |
+| priors.thin.stripes.1009 | 195 | 38108385 |
 | priors.thin.waves.0 | 104 | 1df759ae |
 | priors.thin.waves.1001 | 100 | 38108385 |
 | priors.thin.waves.1002 | 130 | 38108385 |
@@ -73,6 +94,9 @@ no purpose recorded
 | priors.thin.waves.1005 | 102 | 38108385 |
 | priors.thin.waves.1006 | 164 | 38108385 |
 | priors.thin.waves.1007 | 106 | 38108385 |
+| priors.thin.waves.1008 | 105 | 38108385 |
+| priors.thin.waves.1009 | 206 | 38108385 |
+| priors.thin.waves.1010 | 78 | 38108385 |
 | priors.waves.0 | 170 | 84fdb34a |
 | priors.waves.1001 | 161 | 38108385 |
 | priors.waves.1002 | 202 | 38108385 |
@@ -81,6 +105,9 @@ no purpose recorded
 | priors.waves.1005 | 206 | 38108385 |
 | priors.waves.1006 | 207 | 38108385 |
 | priors.waves.1007 | 153 | 38108385 |
+| priors.waves.1008 | 189 | 38108385 |
+| priors.waves.1009 | 206 | 38108385 |
+| priors.waves.1010 | 162 | 38108385 |
 
 ## twins
 
@@ -89,6 +116,7 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | job | seconds | code |
 |---|---|---|
 | twins.bound7.11 | 1059 | e38d1f5f |
+| twins.bound7.12 | 979 | e38d1f5f |
 | twins.fourfold7.0 | 1424 | 1bfcd029 |
 | twins.fourfold7.1 | 1668 | 1bfcd029 |
 | twins.fourfold7.2 | 1621 | 1bfcd029 |
@@ -101,6 +129,7 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.full7.1 | 585 | 1bfcd029 |
 | twins.full7.1.long | 6564 | 7c06b953 |
 | twins.full7.11 | 806 | e38d1f5f |
+| twins.full7.12 | 950 | e38d1f5f |
 | twins.full7.2 | 504 | 1bfcd029 |
 | twins.full7.3 | 608 | 1bfcd029 |
 | twins.full7.4 | 903 | 1bfcd029 |
@@ -113,6 +142,7 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.myopic7.4 | 1338 | 1bfcd029 |
 | twins.myopic7.5 | 1028 | 1bfcd029 |
 | twins.myopic7.6 | 857 | 1bfcd029 |
+| twins.myopicbound7.11 | 948 | e38d1f5f |
 | twins.noclue.0 | 417 | 625acf8b |
 | twins.noclue.1 | 515 | 1bfcd029 |
 | twins.noclue.2 | 610 | 1bfcd029 |
@@ -130,6 +160,7 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.noclue7.4 | 725 | 1bfcd029 |
 | twins.noclue7.5 | 1473 | 1bfcd029 |
 | twins.noclue7.6 | 1008 | 1bfcd029 |
+| twins.nocluebound7.11 | 1819 | e38d1f5f |
 | twins.once7.0 | 547 | 1bfcd029 |
 | twins.once7.1 | 592 | 1bfcd029 |
 | twins.once7.2 | 629 | 1bfcd029 |
@@ -141,6 +172,7 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.shuffled7.4 | 680 | 1bfcd029 |
 | twins.shuffled7.5 | 1011 | 1bfcd029 |
 | twins.shuffled7.6 | 989 | 1bfcd029 |
+| twins.shuffledbound7.11 | 724 | e38d1f5f |
 | twins.summed7.11 | 894 | e38d1f5f |
 | twins.untied7.0 | 659 | 1bfcd029 |
 | twins.untied7.1 | 767 | 1bfcd029 |
@@ -237,6 +269,9 @@ improvers that edit their own search settings and learn from the outcomes (WS6, 
 | procedures.outcomes.2019 | 1350 | 969c191e |
 | procedures.outcomes.2020 | 1356 | 969c191e |
 | procedures.outcomes.2021 | 1362 | 969c191e |
+| procedures.outcomes.2022 | 1956 | 969c191e |
+| procedures.outcomes.2023 | 722 | 969c191e |
+| procedures.outcomes.2024 | 1052 | 969c191e |
 | procedures.recount.1002 | 257 | 84159a24 |
 | procedures.recount.1005 | 409 | 84159a24 |
 | procedures.recount.1008 | 479 | 84159a24 |
@@ -276,6 +311,40 @@ writes programs of new computations conditioned on its own failure; random, targ
 | inventor.targetonly.3 | 989 | 59ef450a |
 | inventor.targetonly.4 | 1272 | 59ef450a |
 
+## tryouts
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| tryouts.exam.clusters | 240 | f8292bc1 |
+| tryouts.exam.digits | 2968 | f8292bc1 |
+| tryouts.exam.logic | 291 | f8292bc1 |
+| tryouts.exam.sequence | 2134 | f8292bc1 |
+| tryouts.exam.table | 694 | f8292bc1 |
+| tryouts.exam.teacher | 118 | f8292bc1 |
+| tryouts.exam.waves | 229 | f8292bc1 |
+| tryouts.judge.1001 | 20 | f8292bc1 |
+| tryouts.judge.1002 | 18 | f8292bc1 |
+| tryouts.judge.1003 | 19 | f8292bc1 |
+| tryouts.judge.1004 | 17 | f8292bc1 |
+| tryouts.judge.1005 | 17 | f8292bc1 |
+| tryouts.judge.1006 | 17 | f8292bc1 |
+| tryouts.judge.1007 | 16 | f8292bc1 |
+| tryouts.judge.1008 | 15 | f8292bc1 |
+| tryouts.judge.1009 | 16 | f8292bc1 |
+| tryouts.judge.1010 | 17 | f8292bc1 |
+| tryouts.youth.1001 | 331 | f8292bc1 |
+| tryouts.youth.1002 | 625 | f8292bc1 |
+| tryouts.youth.1003 | 493 | f8292bc1 |
+| tryouts.youth.1004 | 415 | f8292bc1 |
+| tryouts.youth.1005 | 439 | f8292bc1 |
+| tryouts.youth.1006 | 442 | f8292bc1 |
+| tryouts.youth.1007 | 380 | f8292bc1 |
+| tryouts.youth.1008 | 502 | f8292bc1 |
+| tryouts.youth.1009 | 394 | f8292bc1 |
+| tryouts.youth.1010 | 504 | f8292bc1 |
+
 ## researcher
 
 constructs a learning algorithm for a fresh network; blind, chance and no-trial controls (WS1, 5, 6)
@@ -305,6 +374,32 @@ constructs a learning algorithm for a fresh network; blind, chance and no-trial 
 | researcher.notrial.2 | 60 | cae8d38f |
 | researcher.opponents | 211 | edb267a5 |
 
+## depth
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| depth.flat.0.0003.0 | 181 | 3284c4fa |
+| depth.flat.0.001.0 | 238 | 3284c4fa |
+| depth.flat.0.003.0 | 193 | 3284c4fa |
+| depth.gated.0.001.0 | 938 | 3284c4fa |
+| depth.gated.0.001.0.one | 130 | 3284c4fa |
+| depth.gated.0.001.1 | 844 | f8f04ce4 |
+| depth.gated.0.001.2 | 856 | b6ed16d9 |
+| depth.gated.0.003.0 | 1376 | 46987e2d |
+| depth.hrm.0.0003.0 | 2316 | 17a68dcc |
+| depth.hrm.0.0003.0.recipe | 719 | 8a8eec12 |
+| depth.hrm.0.001.0.half | 939 | e38d1f5f |
+| depth.hrm.0.001.0 | 2347 | 6a196917 |
+| depth.hrm.0.001.0.one | 311 | 46987e2d |
+| depth.hrm.0.001.0.recipe | 893 | 9cf307e5 |
+| depth.hrm.0.001.0.upstream | 430 | 24493165 |
+| depth.hrm.0.001.0.upstreamlong | 1923 | ef37360d |
+| depth.hrm.0.001.1.upstream | 574 | b6ed16d9 |
+| depth.hrm.0.001.2.upstream | 574 | 0b02fcb4 |
+| depth.untied.0.001.0 | 1401 | 216ffd8b |
+
 ## climbing
 
 improvers whose discoveries are the next improver's tools (WS7, 9)
@@ -330,27 +425,28 @@ improvers whose discoveries are the next improver's tools (WS7, 9)
 | climbing.matched.1007 | 1859 | f3b39107 |
 | climbing.matched.1008 | 1120 | 9cf307e5 |
 
-## depth
+## cmp
 
 no purpose recorded
 
 | job | seconds | code |
 |---|---|---|
-| depth.flat.0.0003.0 | 181 | 3284c4fa |
-| depth.flat.0.001.0 | 238 | 3284c4fa |
-| depth.flat.0.003.0 | 193 | 3284c4fa |
-| depth.gated.0.001.0 | 938 | 3284c4fa |
-| depth.gated.0.001.0.one | 130 | 3284c4fa |
-| depth.gated.0.003.0 | 1376 | 46987e2d |
-| depth.hrm.0.0003.0 | 2316 | 17a68dcc |
-| depth.hrm.0.0003.0.recipe | 719 | 8a8eec12 |
-| depth.hrm.0.001.0.half | 939 | e38d1f5f |
-| depth.hrm.0.001.0 | 2347 | 6a196917 |
-| depth.hrm.0.001.0.one | 311 | 46987e2d |
-| depth.hrm.0.001.0.recipe | 893 | 9cf307e5 |
-| depth.hrm.0.001.0.upstream | 430 | 24493165 |
-| depth.hrm.0.001.0.upstreamlong | 1923 | ef37360d |
-| depth.untied.0.001.0 | 1401 | 216ffd8b |
+| cmp.crowd.mech.16 | 76 | 0b02fcb4 |
+| cmp.crowd.mech.32 | 90 | f8f04ce4 |
+| cmp.crowd.mech.8 | 24 | a62a7125 |
+| cmp.crowd.newmech.16 | 59 | f7a0a997 |
+| cmp.crowd.newmech.32 | 58 | f8f04ce4 |
+| cmp.crowd.newmech.8 | 23 | f8f04ce4 |
+| cmp.crowd.tables.8 | 104 | f8f04ce4 |
+| cmp.mech.128 | 44 | e38d1f5f |
+| cmp.mech.32 | 29 | e38d1f5f |
+| cmp.mech.8 | 24 | e38d1f5f |
+| cmp.newmech.128 | 40 | e38d1f5f |
+| cmp.newmech.32 | 29 | e38d1f5f |
+| cmp.newmech.8 | 21 | e38d1f5f |
+| cmp.tables.128 | 33 | e38d1f5f |
+| cmp.tables.32 | 24 | e38d1f5f |
+| cmp.tables.8 | 24 | e38d1f5f |
 
 ## remembering
 
@@ -427,6 +523,24 @@ rejecting a memory that does not apply (WS4)
 | doubting.1008 | 2586 | ec088989 |
 | doubting.0 **failed** | 0+ | log_crew1.txt |
 
+## forming
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| forming.flat.0 | 697 | b5b36a6c |
+| forming.pool.0 | 9361 | a616a0e6 |
+| forming.pool.1001 | 10219 | 08aa8b3f |
+| forming.poolflat.0 | 388 | 5bfbabec |
+| forming.poolflat.1001 | 779 | 08aa8b3f |
+| forming.replay.0 | 727 | f8292bc1 |
+| forming.replay.1001 | 623 | 08aa8b3f |
+| forming.replayflat.0 | 30 | 8f93a054 |
+| forming.replayflat.1001 | 57 | 08aa8b3f |
+| forming.run.0 | 2968 | b5b36a6c |
+| forming.pool.0 **failed** | 6543+ | log_forming1.txt |
+
 ## scouting
 
 delayed value of inner computations (WS5)
@@ -445,49 +559,31 @@ delayed value of inner computations (WS5)
 | scouting.stock.2 | 88 | 554c2df7 |
 | scouting.full.0 **failed** | 505+ | log_g5.txt |
 
-## cmp
+## main
 
-no purpose recorded
-
-| job | seconds | code |
-|---|---|---|
-| cmp.mech.128 | 44 | e38d1f5f |
-| cmp.mech.32 | 29 | e38d1f5f |
-| cmp.mech.8 | 24 | e38d1f5f |
-| cmp.newmech.128 | 40 | e38d1f5f |
-| cmp.newmech.32 | 29 | e38d1f5f |
-| cmp.newmech.8 | 21 | e38d1f5f |
-| cmp.tables.128 | 33 | e38d1f5f |
-| cmp.tables.32 | 24 | e38d1f5f |
-| cmp.tables.8 | 24 | e38d1f5f |
-
-## tryouts
-
-no purpose recorded
+main investigator and its blind control (WS2, 3)
 
 | job | seconds | code |
 |---|---|---|
-| tryouts.exam.clusters | 240 | f8292bc1 |
-| tryouts.exam.digits | 2968 | f8292bc1 |
-| tryouts.exam.logic | 291 | f8292bc1 |
-| tryouts.exam.sequence | 2134 | f8292bc1 |
-| tryouts.exam.table | 694 | f8292bc1 |
-| tryouts.exam.teacher | 118 | f8292bc1 |
-| tryouts.exam.waves | 229 | f8292bc1 |
+| main.blind.0 | 1729 | not reco |
+| main.flat.0 | 1104 | 4c7e1daa |
+| main.flatlong.0 | 6021 | a62a7125 |
+| main.gated.0 | 1743 | not reco |
+| main.hrm.0 | 3847 | 448aa2fc |
+| main.untied.0 | 3286 | a5a2c833 |
 
-## forming
+## spec
 
-no purpose recorded
+generated specialists against ordinary training (WS3)
 
 | job | seconds | code |
 |---|---|---|
-| forming.flat.0 | 697 | b5b36a6c |
-| forming.pool.0 | 9361 | a616a0e6 |
-| forming.poolflat.0 | 388 | 5bfbabec |
-| forming.replay.0 | 727 | f8292bc1 |
-| forming.replayflat.0 | 30 | 8f93a054 |
-| forming.run.0 | 2968 | b5b36a6c |
-| forming.pool.0 **failed** | 6543+ | log_forming1.txt |
+| spec.main.blind.0 | 61 | a62a7125 |
+| spec.main.flat.0 | 76 | e38d1f5f |
+| spec.main.flatlong.0 | 81 | 0b02fcb4 |
+| spec.main.gated.0 | 74 | a62a7125 |
+| spec.main.hrm.0 | 94 | e38d1f5f |
+| spec.main.untied.0 | 96 | e38d1f5f |
 
 ## tune
 
@@ -502,17 +598,17 @@ no purpose recorded
 | tune.tables.32 | 287 | 2eba284d |
 | tune.tables.8 | 221 | 2c26697e |
 
-## main
+## crowd
 
-main investigator and its blind control (WS2, 3)
+no purpose recorded
 
 | job | seconds | code |
 |---|---|---|
-| main.blind.0 | 1729 | not reco |
-| main.flat.0 | 1104 | 4c7e1daa |
-| main.gated.0 | 1743 | not reco |
-| main.hrm.0 | 3847 | 448aa2fc |
-| main.untied.0 | 3286 | a5a2c833 |
+| crowd.mech.16 | 426 | f8f04ce4 |
+| crowd.mech.32 | 605 | f8f04ce4 |
+| crowd.mech.8 | 263 | a62a7125 |
+| crowd.tables.32 | 480 | f7a0a997 |
+| crowd.tables.8 | 329 | f8f04ce4 |
 
 ## recursion
 
@@ -537,18 +633,6 @@ the same on wider targets with hidden, dark and trial arms (V8)
 | researcher2.hidden.0 | 94 | 59ef450a |
 | researcher2.seen.0 | 99 | 59ef450a |
 | researcher2.trials.0 | 104 | 59ef450a |
-
-## spec
-
-generated specialists against ordinary training (WS3)
-
-| job | seconds | code |
-|---|---|---|
-| spec.main.blind.0 | 61 | a62a7125 |
-| spec.main.flat.0 | 76 | e38d1f5f |
-| spec.main.gated.0 | 74 | a62a7125 |
-| spec.main.hrm.0 | 94 | e38d1f5f |
-| spec.main.untied.0 | 96 | e38d1f5f |
 
 ## building
 
@@ -618,14 +702,6 @@ which task to attempt next without a given order (WS5)
 | job | seconds | code |
 |---|---|---|
 | choosing.headroom.0 | 5217 | 7595bfd0 |
-
-## crowd
-
-no purpose recorded
-
-| job | seconds | code |
-|---|---|---|
-| crowd.mech.8 | 263 | a62a7125 |
 
 ## school
 

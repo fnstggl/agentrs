@@ -170,9 +170,25 @@ def improvers(S):
     t += ["", "## Improvers that edit their own search", "", *verdicts(S, "self-editing: "), origin(X, ok, "lineages"), ""]
     if X:
         t += [exams(X, ("worlds", "few", "flat", "physics", "tables")), "", *steps(X), *fairness(S), *knowledge(X), *room(X), "Who made the memory and who uses it (one more world):", "", "| | mean log loss |", "|---|---|", *[f"| {k} | {ci([np.mean(x['swap'][k]) for x in X])} |" for k in X[-1]["swap"]], "", *price(X)]
+    X, ok = family("outcomes", V.OWN_SEEDS, (0,))
+    t += ["## The same improver, 24 fresh lineages without earlier lives: does it learn from its own edits?", "", *verdicts(S, "own edits: "), origin(X, ok, "lineages"), "", *own(X)]
     X, ok = family("doubting", V.LADDER_SEEDS, (0, 1))
     t += ["## When an inherited memory does not apply", "", *verdicts(S, "beliefs: "), origin(X, ok, "worlds"), ""]
     return t
+
+
+def own(X):
+    """Descriptive: every arm, and how far its result is the one switch ``support`` 2 to 1 (PREREG_EDITS.md, note after the freeze)."""
+    v = lambda x, a: np.mean([np.mean(x["exam"][a][w]["gain"]) for w in ("worlds", "few")])
+    has = lambda x, a: a != "I0" and x["exam"][a]["procedure"].get("support") == 1
+    t = ["Mean log loss on new worlds (48 and 24 rows), lower is better; the switch is `support` 1: store a discovery after one task instead of two.", "", "| Improver | loss | lineages with the switch | with it | without it |", "|---|---|---|---|---|"]
+    for a in X[-1]["exam"]:
+        w, o = [v(x, a) for x in X if has(x, a)], [v(x, a) for x in X if not has(x, a)]
+        t.append(f"| {a} | {ci([v(x, a) for x in X])} | {len(w)} of {len(X)} | {ci(w) if w else ''} | {ci(o) if o else ''} |")
+    for a, b, k in (("recursive 3", "learned 3", "blind edits minus learning from outcomes"), ("fooled 3", "learned 3", "exchanged outcomes minus true ones"), ("frozen 3", "recursive 3", "edits of the ancestor minus accumulated edits")):
+        d = [v(x, a) - v(x, b) for x in X if has(x, a) and has(x, b)]
+        t += ["", f"Among lineages in which both have the switch, {k}: {ci(d)} ({len(d)} lineages)."] if len(d) > 1 else []
+    return [*t, ""]
 
 
 def steps(X):
