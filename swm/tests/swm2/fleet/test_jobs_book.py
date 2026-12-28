@@ -124,3 +124,38 @@ def test_a_job_writes_its_exit_code_and_a_killed_one_does_not(J, tmp_path):
     p.wait()
     assert J.ended({"end_note": str(tmp_path / "killed"), "attempt": "killed"}) is None
 
+
+def test_exit_code_zero_without_the_new_whole_record_releases_nobody(J, tmp_path, monkeypatch, capsys):
+    """R000026/F72: missing, torn, unfinished and older records hold the next job; the finished one of this attempt lets it go once."""
+    import time
+    note, rec, start = tmp_path / "end.json", tmp_path / "prepare_x.json", time.time() - 100
+    note.write_text(json.dumps({"attempt": "a@2", "code": 0}))
+    whole = json.dumps({"rows": [1, 2], "marks": {"64": {"young": [1, 2]}, "128": {"young": [1, 2]}}})
+    part = json.dumps({"rows": [1, 2], "marks": {"64": {"young": [1, 2]}}})
+    for text, when in ((None, 0), (whole[:-5], 1), (part, 1), (whole, -1)):
+        if text is not None:
+            rec.write_text(text)
+            os.utime(rec, (start + 50 * when,) * 2)
+        adopted(J, tmp_path, attempt="a@2", end_note=str(note))
+        with J.Book() as b:
+            b["a"].update(cmd=["prepare.py", "x", "wide", "48", "0.5", "128", "1e-2", "300"], start=start)
+        q = turn(J, monkeypatch)
+        assert q["a"]["state"] == "unresolved" and q["a"]["wrong"] and q["next"]["state"] == "waiting", (text, q["a"])
+    with J.Book() as b:
+        with pytest.raises(SystemExit):
+            J.settle(b, "a", "done", "looks good")
+    os.utime(rec, (start + 50,) * 2)
+    adopted(J, tmp_path, attempt="a@2", end_note=str(note))
+    with J.Book() as b:
+        b["a"].update(cmd=["prepare.py", "x", "wide", "48", "0.5", "128", "1e-2", "300"], start=start)
+    q = turn(J, monkeypatch, 3)
+    assert q["a"]["state"] == "done" and len(q["a"]["records"]["prepare_x"]) == 16 and capsys.readouterr().out.count("next started") == 1
+
+
+def test_records_of_jobs_that_ended_are_recognised(tmp_path):
+    import outputs as O
+    assert O.expected(["why.py", "a"]) is None and O.made(["why.py", "a"], 0, str(tmp_path)) == ({}, None)
+    two = O.expected(["together.py", "prepare_a: prepare.py a wide 48 0.5 256 1e-2 16", "learn_b: learn.py 48 wide 256 b 0.3 0.1"])
+    assert [n for n, _ in two] == ["prepare_a", "learn_wide_48_b"]
+    assert O.expected(["together.py", "x: why.py a", "prepare_a: prepare.py a wide 48 0.5 256 1e-2 16"]) is None
+

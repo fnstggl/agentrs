@@ -16,6 +16,8 @@ import subprocess
 import sys
 import time
 
+import outputs
+
 HERE, RUNS = os.path.dirname(os.path.abspath(__file__)), os.environ["FLEET_RUNS"]
 FILE, BUDGET, MOST = f"{RUNS}/queue.json", 43.0, 6
 
@@ -95,11 +97,23 @@ def child(note, attempt, cmd):
     return code
 
 
+def verdict(j, code):
+    """(state, digests of the records, what is wrong). Done needs exit code 0 and, for every program known to outputs.py, the whole records of this very attempt (R000026/F72)."""
+    good, bad = outputs.made(j["cmd"], j["start"], RUNS)
+    if code is None or code == 0 and bad:
+        return "unresolved", good, bad
+    return "done" if code == 0 else "failed", good, bad
+
+
 def settle(jobs, name, state, why):
+    """By hand, for a job that ended without a note. As done only if its records are there as for every other job."""
     j = jobs[name]
+    good, bad = outputs.made(j["cmd"], j["start"], RUNS) if j["state"] == "unresolved" else ({}, None)
+    if state == "done" and bad:
+        raise SystemExit(f"not done: {bad}")
     if j["state"] != "unresolved" or state not in ("done", "failed") or not why.strip():
         raise SystemExit("only an unresolved job, as done or failed, with what shows it")
-    j.update(state=state, settled=why)
+    j.update(state=state, settled=why, records=good)
 
 
 def alive(pid):
@@ -136,7 +150,8 @@ def run():
                 if j["state"] == "running":
                     if live[n].poll() is not None if n in live else not alive(j["pid"]):
                         code = live[n].poll() if n in live else ended(j)                     # after a restart of the queue only the note of this attempt counts; a quiet log is no success
-                        j.update(state="unresolved" if code is None else "done" if code == 0 else "failed", code=code, end=time.time(), hours=round((time.time() - j["start"]) / 3600, 3))
+                        state, good, bad = verdict(j, code)
+                        j.update(state=state, records=good, wrong=bad, code=code, end=time.time(), hours=round((time.time() - j["start"]) / 3600, 3))
                         print(time.strftime("%H:%M:%S"), n, j["state"], j["hours"], "h", flush=True)
             for n, j in J.items():
                 if j["state"] == "waiting" and any(J.get(a, {}).get("state") in ("failed", "blocked", None) for a in j["after"]):
