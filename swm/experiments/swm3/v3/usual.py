@@ -1,9 +1,10 @@
-"""The strongest conventional rival where trainings are scarce: a portfolio of dense networks, small transformers, forests and boosting. python usual.py NAME SEED [tune=32 parts=new,known problems=64 most=6 final=4]
+"""The strongest conventional rival where trainings are scarce: a portfolio of dense networks, small transformers, forests and boosting. python usual.py NAME SEED [tune=32 wide=0 parts=new,known problems=64 most=6 final=4]
 SEED: that of the arena whose targets are used (the same problems, rows and judge as ``arena SEED``). The order of the portfolio is greedy on practice problems of its own (as a memory of graphs is made). On a target: the first ``most``
 of that order are trained on three quarters of the rows, the held quarter scores each at four lengths of training, the ``final`` best (configuration and length) are trained again on all rows; mixture; private judge. Also reported: the best
 single one, the best fixed one (first of the order), and all operations of the networks (trees run on the processor and are reported in seconds)."""
 import json
 import os
+import random
 import sys
 import time
 
@@ -16,6 +17,15 @@ NETS = [dict(kind="dense", width=w, depth=d, drop=p, lr=r, wd=v, steps=s) for w,
 NETS += [dict(kind="transformer", width=w, depth=d, drop=p, lr=r, wd=v, steps=s) for w, d, p, r, v, s in ((32, 2, 0.0, 3e-3, 0.1, 2000), (64, 2, 0.1, 2e-3, 0.1, 2000), (64, 4, 0.1, 1e-3, 0.3, 2000), (32, 4, 0.0, 3e-3, 0.3, 3000), (128, 2, 0.2, 1e-3, 0.3, 2000))]
 TREES = [dict(kind="forest"), dict(kind="forest", max_features=0.5), dict(kind="extra", max_features=0.7), dict(kind="boost"), dict(kind="boost", learning_rate=0.04, max_iter=250, max_leaf_nodes=8)]
 ALL, MARKS = NETS + TREES, (0.25, 0.5, 0.75, 1.0)
+
+
+def wide(m):
+    """``m`` further networks drawn by chance over size, step, length and above all regularisation (the ten written by hand overfit)"""
+    r, out = random.Random(0), []
+    while len(out) < m:
+        k = r.choice(("dense", "transformer", "transformer"))
+        out.append(dict(kind=k, width=r.choice((64, 128, 256, 512) if k == "dense" else (16, 32, 64, 128)), depth=r.choice((1, 2, 3) if k == "dense" else (1, 2, 3, 4)), drop=r.choice((0.0, 0.1, 0.3, 0.5)), lr=r.choice((1e-3, 3e-3, 1e-2)), wd=r.choice((0.1, 1.0, 3.0, 10.0)), steps=r.choice((400, 800, 1600))))
+    return out
 word = lambda c: " ".join(str(v) if k == "kind" else f"{k} {v}" for k, v in c.items())
 
 
@@ -54,6 +64,7 @@ if __name__ == "__main__":
     name, seed, kw = sys.argv[1], int(sys.argv[2]), dict(a.split("=", 1) for a in sys.argv[3:])
     P, most, final, t0 = 16, int(kw.get("most", 6)), int(kw.get("final", 4)), time.time()
     print("card", RD.cap(float(kw.get("gb", 6))), "GB", flush=True)
+    ALL = ALL + wide(int(kw.get("wide", 0)))
     f = f"v3_usual_{name}_order"
     if os.path.exists(f"{RD.RUNS}/{f}.pt"):
         d = RD.load(f)
@@ -64,7 +75,7 @@ if __name__ == "__main__":
             S.append(torch.stack([trained(c, key, env, X, y, on, [H[0]], H)[1].max(1).values for c in ALL], 1))
             print("tuned on", (q + 1) * P, round(time.time() - t0), "s", flush=True)
         S, best, order = torch.cat(S), None, []
-        for _ in ALL:                                                                        # greedy: what raises the best score of the set most; afterwards the best average
+        for _ in range(min(16, len(ALL))):                                                                        # greedy: what raises the best score of the set most; afterwards the best average
             b = torch.full((len(S),), -3.0, device="cuda") if best is None else best
             g = (torch.maximum(S, b[:, None]) - b[:, None]).mean(0) + 1e-4 * S.mean(0)
             g[order] = -9.0
@@ -73,7 +84,7 @@ if __name__ == "__main__":
         d = dict(order=order, mean=[round(float(v), 4) for v in S.mean(0)])
         RD.keep(f, d)
     for j in d["order"]:
-        print("portfolio", word(ALL[j]), "held on practice", d["mean"][j], flush=True)
+        print("portfolio" if j < 15 else "portfolio, drawn by chance:", word(ALL[j]), "held on practice", d["mean"][j], flush=True)
     use, res = [ALL[j] for j in d["order"][:most]], {}
     for part in kw.get("parts", "new,known").split(","):
         L, fam = {k: [] for k in ("four", "one", "fixed", "work", "seconds")}, []

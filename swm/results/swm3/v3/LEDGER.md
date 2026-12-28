@@ -547,3 +547,28 @@ Step .03, no decay, marks (P, C) at a third of the step, else ordinary: **.3081 
 ### The missing rival (`usu0`, rule written 19:33 UTC before its run and before any result of `are6` but one arm of one batch)
 
 At 2048 rows every comparison so far was among users of my graph language. What an experienced practitioner gets from the same rows was never measured; that is a gap in the evidence, not a detail. **Rival:** ten networks (dense 64 to 512 wide, transformers 32 to 128 wide), forests, extremely random trees, boosting (`conventional.py`); order of the portfolio greedy on 32 practice problems; on a target the first six are trained on three quarters of the rows, the same held quarter chooses the four best (configuration and length), these are trained again on all rows, mixture, same judge, **same 128 targets as `are6`**. Its operations are counted, not capped. **Reading.** If it is better than *evolution* and *coupled* on new mechanisms with a lower bound above zero, then nothing found so far in this regime is an absolute gain, whatever its gains inside the language, and I say so at the top of the results; the first task is then why (capacity of width 16, optimisation, or ensembling). If it is worse, its margin is the absolute gain at these rows.
+
+**Round 16, stricter by request of R000042/F89 (19:43 UTC; seen so far: one batch of 16 targets, coupled .532, evolution .569, rules .527, always .511).** (p) also needs coupled over *rules*, lower bound above zero, before anything is credited to changes of the graph. Six ladders set by hand are my design in any case: a gain of (p) is joint search, not a discovered way of learning and no recursion.
+
+### Round 17, read (19:51 UTC, `sta0`): weights from unmatched problems do not help, closed
+
+New mechanisms (64): fresh .5655, carried .5752 (-.0096 [-.0372, .0180]), scrambled .5672. Known (64): fresh .3287, carried .3425 (**-.0138 [-.0264, -.0012]**, harm), scrambled .3391. A typical start is worse with carried weights than with scrambled ones (-.015 new, -.026 known), so it is what the weights *say* that misleads, not only their size. Closed as fixed beforehand.
+
+**`usu0`'s portfolio, seen 19:51 UTC before any of its targets:** on practice boosting -.503, dense 512 with dropout -.536, forests -.546, my transformers only -.67 to -.74: they overfit. A rival that is badly regularised is no rival. `usu0` ends as registered; **`usu1`** adds 48 networks drawn by chance over size, step, length and regularisation (`wide=48`), ordered on the same 32 practice problems, else identical. **The better of the two on the practice problems counts as the conventional rival**, whichever does better on the targets.
+
+### Round 16, read on new mechanisms (20:03 UTC, `are6`, 64 targets): outcome (q)
+
+| arm | after deployment | trainings |
+|---|---|---|
+| evolution, ordinary rule | .5006 | 500 |
+| rules alone | .4746 | 378 |
+| coupled (graph and rule) | .4747 | 437 |
+| **always: evolution, one rule tuned on practice** | **.4569** | 536 |
+
+Always over evolution **+.0437 [.0208, .0667]**, over coupled **+.0177 [.0039, .0316]**, over rules +.0176 [.0050, .0302]. Coupled over evolution +.0260 [.0107, .0412]; coupled over rules -.0001 [-.0053, .0051]. So searching graph and rule together gives nothing that changing rules alone does not give, and one better rule for all is better than both. (p) fails, (q) holds: **from now on every arm uses step .03, no decay, marks at a third** (`learn=2.0.1.1.0.1`). This is my tuning on practice problems, not a discovery of the system, and it is the largest single gain at these rows so far, which says how much the earlier rounds were held back by a careless default.
+
+### `hit0` (privileged, rule written before its run): is it luck of the start?
+
+*Select* has about eleven true numbers, 1536 rows are plenty for it, and the graph of its form ends at .42 to .59 (lower bound .25). **Explanations.** (A) Few random starts lie near enough; then the best of 64 or 256 starts by held score gets near the bound. (B) The descent itself fails from everywhere. **Decision.** Hand-written with 256 starts .05 or more below the found graph with 256 starts, in at least two of four mechanisms: starts become something a researcher buys (the number of a random start can be exported, no trained weight), and the purse is shared between graphs and starts by a tested rule. Otherwise (B), and the way of fitting itself has to be another one.
+
+**Round 12 under the tuned rule (`mr0` to `mr3`, `are7`, `mrs7`; fixed 20:04 UTC, replaces `are4`).** As written for `are4`: four memories from four disjoint quarters of the practice records, chosen under the tuned rule, on common new targets (seed 53), memories and targets both random; (v) if kept minus found has a lower bound above zero. 64 targets instead of 128, to keep it near an hour: with four memories the interval is set by the memories, not by the number of targets.
