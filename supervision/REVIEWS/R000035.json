@@ -1,0 +1,101 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000035",
+  "previous": "R000034",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "ceb83da7ced9706fb181c73e06571ca5cca661d9",
+  "status_sha": "ceb83da7ced9706fb181c73e06571ca5cca661d9",
+  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "WEAK_V2_RECURSION_UNSUPPORTED_V3_TEST_CONDITIONAL_CHOICE",
+  "scope": "GitHub only. Both heads descend from 671fcd70, compared to R34 and status revisions. Pinned v3 files match 7be91ded and static launch and report checks present. No execution, private rows, or interval replication.",
+  "workers": {
+    "cpu": {
+      "branch": "claude/great-ptolemy-vzat1v",
+      "head": "a9483c8ae5661432b531066923714fa37d2f2d09",
+      "evaluated_sha": "b7e1ad500cc9c17eb06e9a8ea66afaf5391c3d95",
+      "last_review_id": "R000034",
+      "disposition": "F80 panel.py:254-278 now clones one prefix and checks forecasts. Full messages and blind training wired, measurements pending."
+    },
+    "gpu": {
+      "branch": "claude/agentrs-rsi-v2",
+      "head": "ceb83da7ced9706fb181c73e06571ca5cca661d9",
+      "evaluated_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+      "last_review_id": "R000034",
+      "disposition": "Status evaluation SHA is legacy. Proposal 408ee52f5 item 5 reflected in solve path. F79 pools.py:46-77 and F80 listen path present. No completed v3 comparison verified."
+    }
+  },
+  "decision": "Preserve registered weak negative and main runs. Drop aggregate graph loss and absolute forecast error as stand-alone proxies after v3a/v3l. Test if the state changes which architecture is worth deploying before more writer or editor scaling.",
+  "findings": [
+    {
+      "item": "F81",
+      "severity": "BLOCKS_MAIN_EXPERIMENT",
+      "owner": "GPU",
+      "evidence": [
+        "swm/experiments/swm3/v3/evidence.py:71-72,86-100,207-210",
+        "swm/src/swm2/v3gpu/workspace.py:122-123"
+      ],
+      "finding": "With cards enabled, look overwrites the deployment result d with a reshaped card tensor at 89, then accesses d.work at 95 and 100. measure precedes RD.keep. This path should fail even at the first non-rivals evaluation. Static prediction, no observation of local job state.",
+      "task": "Keep deployed and card_embeddings separate, pass deployed.work to chance. Preserve trained states and original comparisons. Test the real cards-on measure caller with trials and rivals enabled and disabled before depending on it.",
+      "falsifier": "From one checkpoint, return both forecasts and original deployment charges for every problem, with the same own loss and purse when optional ratings are skipped. If already corrected locally provide the tested SHA."
+    },
+    {
+      "item": "F82",
+      "severity": "RESEARCH_DIRECTION",
+      "owner": "CPU and GPU",
+      "evidence": [
+        "GPU swm/experiments/swm3/v3/evidence.py:66-93,183-197 and swm/src/swm2/v3gpu/teach.py:205-209",
+        "CPU swm/src/swm2/v3cpu/panel.py:254-278"
+      ],
+      "finding": "A state that only estimates problem difficulty can beat foreign forecast MSE with identical candidate rankings everywhere. For loss b(problem)+c(graph), even perfect forecasts give zero task-specific selection advantage. ev2 scripts probe and revise. Its ratings do not choose an action.",
+      "task": "Keep ev2 criteria. Add one F79/F80 development crossover. GPU freeze the same candidate pool for both states. Rank before the probe and after own vs donor messages, compare to the training-only best fixed ranking, a trained blind policy and no-probe with cost refunded. Only reveal private scores to the judge. Refit the top graph with paired fresh starts and identical solve, charging all work. CPU verify paired losses by source from public rows and test an additive difficulty-only predictor with zero selection benefit. Use the same 8 to 32 histories, separate real and new mechanisms.",
+      "falsifier": "Require >=.01 lower fresh 32-row loss versus strongest control, paired source lower bound >0 and loss of benefit on late exchange. If ranking helps but writing fails, use the ranker to guide generation in the paid policy. If only MSE improves, use the proposed relational state and train on within-task pairwise loss differences. Keep F79 graph refits and F80 controls."
+    }
+  ],
+  "next": "One paid choice, trace and independent fresh score. No new legacy proxy rounds. AR31-02 still requires the integrated researcher and fresh recipients.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000021/F61",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77",
+    "R000032/F78",
+    "R000033/F79",
+    "R000034/F80",
+    "R000035/F81",
+    "R000035/F82"
+  ],
+  "review_status": "Both acknowledge R34. F78-F80 await integrated measurements. No closures.",
+  "resolved": [],
+  "checks": [
+    "GPU swm/results/swm3/fleet/verify_weak.json. Rounded live minus frozen worth at generations 2/3 is +.0004/-.0004. Reported pooled +.00002 [-.00084,.00087] below .005 across 48 lineages. Research costs sum to 3032858624 updates including replay. No v3 inference from fleet/lineages.py:128-164,207-231.",
+    "GPU v3 ledger round 2 known 32 single own 1.328 vs foreign 1.326, chance 1.281. Aggregate report only. CPU lives exploratory memory is separate. No evidence yet for acquisition cost savings or autonomous choice in ev2."
+  ]
+}
