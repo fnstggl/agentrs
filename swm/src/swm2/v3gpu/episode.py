@@ -38,11 +38,32 @@ class Budget:
 
 class Intervention:
     """What an experimenter does to an episode from outside. The default does nothing. ``feedback``: "own", "none" (a trial says nothing), "swapped" (what the trials of another problem said).
-    ``taught``: the draws of the writer carry no gradient, because it is taught with other graphs."""
+    ``taught``: the draws of the writer carry no gradient, because it is taught with other graphs. ``recall`` (state, ratings [B, L]) -> ratings by which graphs are taken from the memory instead of the investigator's."""
 
-    def __init__(self, feedback="own", tamper=None, graphs=None, rules=None, depth=None, stop_at=None, taught=False, made=None):
+    def __init__(self, feedback="own", tamper=None, graphs=None, rules=None, depth=None, stop_at=None, taught=False, made=None, recall=None):
+        self.recall = recall
         self.made = made                                                                     # written means of the weights: None as written, "none" zero, or a function
         self.feedback, self.tamper, self.graphs, self.rules, self.depth, self.stop_at, self.taught = feedback, tamper, graphs, rules, depth, stop_at, taught
+
+
+class Memory:
+    """Graphs that earlier problems left behind. ``graphs`` [L] for all problems, or [B * L] with ``B``: another pool for every problem. The investigator knows of an entry what it computes, nothing else."""
+
+    def __init__(self, graphs, B=None):
+        self.graphs, self.B, self.L = graphs, B, len(graphs) if B is None else len(graphs) // B
+
+    def cards(self, agent, B):
+        c = agent.card(agent.writer.encode(self.graphs)[1])
+        return c[None].expand(B, -1, -1) if self.B is None else c.view(B, self.L, -1)
+
+    def pick(self, w, j):
+        """Entries j [W, m] for the problems w [W]"""
+        return self.graphs.pick((j if self.B is None else w[:, None] * self.L + j).flatten())
+
+    def flops(self, agent, n):
+        """Of asking about every entry in a state with n [B] rows (forward)."""
+        m = sum(p.numel() for p in agent.net[0].parameters())
+        return self.L * agent.blocks * (2.0 * m + 4 * (agent.S + n.float()) * agent.d)
 
 
 class Learned:
@@ -57,10 +78,10 @@ class Learned:
 
 
 class Script:
-    """A fixed sequence written down beforehand (names of the actions after the first writing, which is round 0); what cannot be paid becomes deployment."""
+    """A fixed sequence written down beforehand (names of the actions after round 0, which is the first writing, or with ``begin`` "retrieve" the first look into the memory); what cannot be paid becomes deployment."""
 
-    def __init__(self, *names):
-        self.names = names
+    def __init__(self, *names, begin="write"):
+        self.names, self.begin = names, begin
 
     def __call__(self, s, logits, open_, r):
         a = A[self.names[r - 1]] if r <= len(self.names) else 0
@@ -149,7 +170,7 @@ def think(agent, env, budget, s, iv, questions=None, cards=0):
     return o
 
 
-def price(agent, env, budget, s, o):
+def price(agent, env, budget, s, o, mem=None):
     """[B, actions] what every action would cost now, thinking about its outcome included, and what must be left for the smallest valid deployment."""
     n, th = s.n.float(), agent.flops(s.n) / M
     more = (2 * s.n).clamp(max=env.most)
@@ -160,7 +181,7 @@ def price(agent, env, budget, s, o):
     solved = budget.how == "solve"
     p[:, A["probe"]] = (SO.cost(s.flops, s.n[:, None], budget.starts).sum(1) / M if solved else 3 * fl * n * budget.trial / M) + th
     p[:, A["revise"]] = agent.writer.flops() / M + th
-    p[:, A["retrieve"]] = th
+    p[:, A["retrieve"]] = th + (0 if mem is None else mem.flops(agent, s.n) / M)
     if solved:                                                                               # all hypotheses are deployed together
         return p, SO.cost(s.flops, more[:, None], budget.starts).sum(1) / M
     k = o.belief.argmax(1)
@@ -190,6 +211,8 @@ def write(agent, env, s, o, name, iv, where=None):
         s.graphs = G.Graphs(**{f: getattr(s.graphs, f).index_copy(0, kk, getattr(g, f)) for f in G.Graphs.F})
         s.rule = {k: v.index_copy(0, kk, r[k]) for k, v in s.rule.items()}
     s.flops = s.flops.index_copy(0, w, plan.flops.view(-1, K))
+    if getattr(s, "at", None) is not None:
+        s.at = s.at.index_fill(0, w, -1)
     par = a["parent"].view(-1, K) % K if "parent" in a else None
     old = s.tried[w].gather(1, par[..., None].expand(-1, -1, WS.TRIED)) * a["keep"].view(-1, K, 1)      # what is known about a graph goes with it; of a new one nothing is known
     s.tried = s.tried.index_copy(0, w, old)
@@ -202,6 +225,45 @@ def write(agent, env, s, o, name, iv, where=None):
         s.Z = s.Z + d
     s.work = s.work.index_add(0, w, torch.full((len(w),), agent.writer.flops() / M, device=dev))
     return dict(a, where=w, rule=rule, made=made, plan=plan, used=g, asked=asked)
+
+
+def recall(agent, env, s, o, mem, iv, where=None):
+    """Hypotheses out of the memory, with ordinary starts: those entries that are rated best (lowest expected loss) and were not taken in this episode yet. At first all K; later they replace the half of the
+    hypotheses that has the least weight by its own trials and the investigator's belief."""
+    K, dev = agent.K, env.dev
+    if s.how != "solve":
+        raise ValueError("remembered graphs are solved")
+    w = torch.arange(env.B, device=dev) if where is None else where
+    said = o.recall.detach().float()
+    if iv.recall is not None:
+        said = iv.recall(s, said)
+    if s.graphs is None:
+        place = torch.arange(K, device=dev).expand(len(w), K)
+    else:
+        known = s.tried[w][..., -1] > 0
+        weight = torch.where(known, SO.blend(None, -s.tried[w][..., 0], s.n[w], o.belief[w].detach().float()), 0.0)        # what was never tried stays
+        place = weight.topk(K // 2, largest=False).indices
+    m = place.shape[1]
+    j = said[w].masked_fill(s.had[w], math.inf).topk(m, largest=False).indices
+    g = mem.pick(w, j)
+    if s.graphs is None:
+        s.graphs, s.rule = g, LE.rule(env.B * K, dev)
+        s.made = {k: torch.zeros(env.B * K, *v, device=dev) for k, v in G.shapes(WS.C).items()}
+    else:
+        kk = (w[:, None] * K + place).flatten()
+        s.graphs = G.Graphs(**{f: getattr(s.graphs, f).index_copy(0, kk, getattr(g, f)) for f in G.Graphs.F})
+        s.rule = {k: v.index_copy(0, kk, LE.rule(len(kk), dev)[k]) for k, v in s.rule.items()}
+        s.made = {k: v.index_fill(0, kk, 0.0) for k, v in s.made.items()}
+    ww = w[:, None].expand(-1, m)
+    s.had, s.at = s.had.index_put((ww, j), torch.ones_like(j, dtype=torch.bool)), s.at.index_put((ww, place), j)
+    s.tried = s.tried.index_put((ww, place), torch.zeros((), device=dev, dtype=s.tried.dtype))
+    s.flops = s.flops.index_put((ww, place), G.Plan(g, torch.arange(len(w), device=dev).repeat_interleave(m), len(w), check=False).flops.view(-1, m).to(s.flops.dtype))
+    with _amp(s):
+        seen = agent.writer.back(agent.writer.encode(g)[1]).view(len(w), m, -1)
+        h = torch.zeros_like(s.Z).index_put((ww, agent.where["hypotheses"].start + place), seen.to(s.Z.dtype))
+        s.Z = s.Z + h
+    s.work = s.work.index_add(0, w, mem.flops(agent, s.n[w]) / M)
+    return SimpleNamespace(where=w, place=place, entry=j, said=said)
 
 
 def trial(agent, env, budget, s, w, iv, r):
@@ -259,20 +321,26 @@ def _event(agent, s, w, act, said, seen, cost):
     s.Z = s.Z + d
 
 
-def step(agent, env, budget, s, policy, iv, questions=None, cards=0):
+def step(agent, env, budget, s, policy, iv, questions=None, cards=0, mem=None):
     """One round. Returns what was thought, foreseen, decided and observed."""
     o = think(agent, env, budget, s, iv, questions, cards)
+    if mem is not None:                                                                      # the first of the cards are the memory
+        o.recall, o.recall_sd, o.cards = o.cards[:, :mem.L, 0], o.cards[:, :mem.L, 1], o.cards[:, mem.L:] if cards > mem.L else None
     rec = SimpleNamespace(round=s.round, alive=s.alive, n=s.n, out=o, key=s.key)
     if s.graphs is None:                                                                     # the first graphs come before the first decision
-        rec.first = write(agent, env, s, o, f"r{s.round}", iv)
-        rec.act = torch.full((env.B,), A["revise"], device=env.dev)
+        a = "retrieve" if mem is not None and getattr(policy, "begin", "write") == "retrieve" else "revise"
+        if a == "retrieve":
+            rec.recalled = recall(agent, env, s, o, mem, iv)
+        else:
+            rec.first = write(agent, env, s, o, f"r{s.round}", iv)
+        rec.act = torch.full((env.B,), A[a], device=env.dev)
         rec.said, rec.seen, rec.work = None, None, s.work
         s.round += 1
         return rec
-    p, reserve = price(agent, env, budget, s, o)
+    p, reserve = price(agent, env, budget, s, o, mem)
     can = (s.work[:, None] + p + reserve[:, None] <= s.cap[:, None]) & (s.round < budget.rounds)
     can[:, A["observe"]] &= s.n < min(env.most, budget.labels)
-    can[:, A["retrieve"]] = False                                                            # opens when a memory is given
+    can[:, A["retrieve"]] &= mem is not None and s.how == "solve" and int(s.had.sum(1).max()) + s.K // 2 <= mem.L      # there is a memory, and something in it that was not tried
     can[:, 0] = True
     act = torch.where(s.alive, policy(s, o.act, can, s.round), 0)
     rec.open, rec.act, rec.logits = can, act, o.act
@@ -321,6 +389,9 @@ def step(agent, env, budget, s, policy, iv, questions=None, cards=0):
     w = (s.alive & (act == A["revise"])).nonzero()[:, 0]
     if len(w):
         rec.first = write(agent, env, s, o, f"r{s.round}", iv, w)
+    w = (s.alive & (act == A["retrieve"])).nonzero()[:, 0]
+    if len(w):
+        rec.recalled = recall(agent, env, s, o, mem, iv, w)
     rec.work = s.work
     s.round += 1
     return rec
@@ -344,23 +415,30 @@ def export(agent, s):
                            made=None if s.made is None else {k: v[i] for k, v in s.made.items()}, starts=s.starts)
 
 
-def research_episode(investigator, public_env, budget, rng, intervention=None, *, policy, questions=None, state=None, candidates=None):
+def research_episode(investigator, public_env, budget, rng, intervention=None, *, policy, questions=None, state=None, candidates=None, memory=None):
     """-> (artifact, trace, state). ``rng``: keys [B]. ``policy``: who chooses the actions; there is no default, nobody can switch the choice off by leaving it out. ``questions``: unlabelled rows for the
     direct answers that train the trunk; they are read by nothing that acts. ``state``: go on from there.
-    ``candidates`` [B * m]: graphs about whose loss the investigator is asked at every stage; they read the state and nothing reads them."""
+    ``candidates`` [B * m]: graphs about whose loss the investigator is asked at every stage; they read the state and nothing reads them. ``memory``: opens the action "retrieve"."""
     iv = intervention or Intervention()
     s = state or begin(investigator, public_env, budget, rng)
+    if memory is not None and getattr(s, "had", None) is None:                               # which entries were taken in this episode, and which entry a hypothesis is (-1: written)
+        s.had, s.at = torch.zeros(public_env.B, memory.L, dtype=torch.bool, device=public_env.dev), torch.full((public_env.B, investigator.K), -1, device=public_env.dev)
     if questions is not None:
         with _amp(s):
             questions = investigator.rows(questions)
-    cards = 0
+    cards, both = 0, []
+    if memory is not None:
+        with _amp(s):
+            both.append(memory.cards(investigator, public_env.B))
     if candidates is not None:
         with _amp(s):
-            c = investigator.card(investigator.writer.encode(candidates)[1]).view(public_env.B, -1, investigator.d)
+            both.append(investigator.card(investigator.writer.encode(candidates)[1]).view(public_env.B, -1, investigator.d))
+    if both:
+        c = torch.cat(both, 1)
         cards, questions = c.shape[1], c if questions is None else torch.cat([questions, c.to(questions.dtype)], 1)
     trace = []
     while bool(s.alive.any()) and s.round <= budget.rounds + 1 and (iv.stop_at is None or s.round < iv.stop_at):
-        trace.append(step(investigator, public_env, budget, s, policy, iv, questions, cards))
+        trace.append(step(investigator, public_env, budget, s, policy, iv, questions, cards, memory))
     return (export(investigator, s) if s.graphs is not None and iv.stop_at is None else None), trace, s
 
 

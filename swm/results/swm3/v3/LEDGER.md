@@ -156,3 +156,60 @@ Fixed against chance: .009 to .092 better, every lower bound above zero, on mech
 So there is a path from rows to answers in the trunk, and it is found late: the plain form needs about a fifth of the problems. Both (c) and (d) have a part; the decision rule above stays as written and is applied at the look of step 2000 and later.
 
 **A warning from the zero point.** The writer of `read0` is untrained. Of its ten contrasts at 32 rows (128 problems) one excludes zero all the same (foreign before any trial +.020 [+.002, +.037]). Single cells of 128 problems are not evidence; the final look of 384 problems in six cells is.
+
+**Correction (13:07 UTC): it is the practice, not the form.** The two trainings in the last table but one differed in more than their form: the plain one always saw 128 rows, `read0` mostly 8 to 32. A slim model with every special part of the trunk (64 slots, gate, two passes of four shared blocks, its encoder of rows, questions only in the last pass), always 128 rows, reaches .205 below even odds after 51000 problems and **.298 after 77000**, the plain form .20 and .24 (`parts.py`, same problems, one seed). My sentence "the plain form needs about a fifth of the problems" compared two practices. What delayed `read0` is that most of its steps showed too few rows to find out how answers follow from rows. New trainings of a trunk begin with 128 rows (`early=`).
+
+### Is there anything to choose? (F82, `choice.py`, 13:07 UTC)
+
+The supervisor's review R000035 says rightly that a state which only knows how hard a problem is lowers the error of forecasts and never chooses better. So the measure becomes choice within a problem. 154 graphs (the four fixed sets), solved twice with independent starts; chosen by the first, judged by the second. First values, 256 problems at 32 rows of known mechanisms: best fixed graph .966; **knowing only the mechanism .899 (gain .067 [.052, .081])**; the limit .863 (.103); paying for all 154 and keeping the best leave-one-out score .945 (.021 [.000, .041]); the best 8 of the fixed ranking by that score .967 (none). At 8 rows: mechanism .045, limit .105, choice by score *worse* than the fixed graph. So a state that has read the mechanism off the rows is worth several times the .01 that F82 asks for, and the usual paid way of choosing gets little of it. The full table with 512 problems and new mechanisms follows as `cho1`.
+
+**`cho1`, one graph of 154 for each problem, chosen with one set of starts and judged with another; 512 problems a cell, private loss (gain over the fixed graph with 95% bounds over 12 blocks of problems):**
+
+| known mechanisms | 8 rows | 32 rows | 128 rows |
+|---|---|---|---|
+| best fixed graph (mean over 1056 practice problems) | 1.044 | .921 | .770 |
+| best for its mechanism on practice problems | 1.005 (+.040 [.026, .054]) | .855 (+.066 [.058, .075]) | .707 (+.062 [.056, .069]) |
+| best leave-one-out score, all 154 paid | 1.182 (-.138) | .902 (+.020 [.011, .029]) | .702 (+.068 [.056, .080]) |
+| the same among the best 8 of the fixed ranking | 1.052 (-.008) | .921 (+.001) | .764 (+.006) |
+| the limit: lowest private loss with the first starts | .944 (+.101) | .818 (+.104) | .677 (+.093) |
+
+### Result of `read0` (13:12 UTC): evidence is read; explanation (c), with the practice as the cause of the delay
+
+At step 2000 (512000 problems), 512 judged problems a cell:
+
+| | known 8 | known 32 | known 128 | new 8 | new 32 | new 128 |
+|---|---|---|---|---|---|---|
+| even odds | 1.041 | 1.041 | 1.041 | 1.041 | 1.041 | 1.041 |
+| direct answers | .976 | **.852** | .726 | 1.010 | **.948** | .881 |
+| rank correlation of forecast and true loss of 32 chance graphs within a problem, own state | .16 | .39 | .54 | .09 | .26 | .37 |
+| the same from a donor's state | .10 | .32 | .48 | .06 | .16 | .24 |
+
+Rule: answers at 32 rows .05 or more below even odds: .190 [.173, .206]; forecasts from a donor's state worse with a lower bound above zero: +.0035 [.0030, .0039]. Both hold. `read0` is stopped here after 2000 of 6000 steps because its question is answered; its state is the start of the next run.
+
+### Round 4: does the state change WHICH graph is worth paying for? (written 13:12 UTC, before `rank0`)
+
+**Limitation.** The investigator now knows something about a problem, but nothing it does depends on that yet. **Explanations.** (e) The state holds what tells graphs apart, and only a loss that asks for differences within a problem was missing. (f) It holds how hard the problem is and what a row's answer is, not which computation fits; then choices from it are no better than the fixed ranking, although answers are good.
+
+**Test `rank0`.** From `read0` at step 2000; practice as before plus, every second step, 24 graphs a problem (12 of the library, 6 of its graphs partly rewritten, 6 by chance) with the error of forecasts after the problem's mean is taken off, weight 5. 5000 steps. Looks every 1000: each state rates all 154 graphs, unpaid; the first of its ranking is judged with starts nobody has seen, against the best fixed graph, and against the choice from the state of a donor (another problem with the same number of classes).
+
+**Decisions**, 512 problems, 32 rows, known mechanisms: (e) if the choice gains .01 or more over the fixed graph with a lower bound above zero and the donor's state loses .01 or more against the own: then this ranking decides what the investigator pays for, and guides what it writes (next: the whole paid episode with failures and late exchange, F80). (f) if the choice gains less than .01 at step 3000: the state of AR31-01 (pairs of rows) is taken as the reader of the cards. If it holds on known but not on new mechanisms, that is reported as such; new mechanisms are what counts for discovery.
+
+### What reading is worth beside graphs that are all paid (`mix0`, 13:22 UTC; the state is `read0` at step 2000, before any practice in ranking)
+
+512 problems a cell, private loss, mixtures weighted by leave-one-out scores; costs at 32 rows in millions of operations:
+
+| | known 8 | known 32 | known 128 | new 8 | new 32 | new 128 | cost |
+|---|---|---|---|---|---|---|---|
+| fixed set of 8 | 1.022 | .863 | .700 | 1.043 | .926 | .818 | 12 |
+| fixed set of 64 | 1.015 | .851 | .673 | 1.034 | .907 | .786 | 98 |
+| the whole library, 154 | 1.015 | .851 | .669 | 1.034 | .907 | .781 | 211 |
+| 8 chosen by the investigator's forecasts | 1.040 | .897 | .752 | 1.067 | .974 | .886 | 14000 |
+| 8 chosen by the forecasts of a donor | 1.034 | .904 | .755 | 1.069 | .978 | .884 | |
+| the investigator's direct answers | .977 | .855 | .746 | 1.010 | .947 | .899 | 11600 |
+| half (a quarter at 128) direct answers, the rest the library | .974 | **.830** | .661 | 1.004 | .906 | .787 | 11800 |
+
+**This changes what is worth learning.** (1) A solved graph costs 1.4 million operations at 32 rows, one episode of thinking 11600. Whoever can pay for a thought can pay for the whole library fifty times. So "which graph is worth paying for" has an easy answer here: all. The rival of everything that follows is **the whole library with its leave-one-out weights**: .851 / .907 at 32 rows, .669 / .781 at 128. My earlier rivals (chance graphs, .87 to .93) were too weak. (2) Eight graphs with the best forecasts are worse than the eight fixed ones: they resemble each other, and the fixed ones were chosen to complement each other. (3) From 64 to 154 graphs nothing is gained at 32 rows, while the best single graph of the library (known only to the judge) is at .818 / .876. More supply does not help; what is missing is **telling from 32 rows which graphs to trust**. A generator that writes more graphs of the same worth would change nothing. (4) The forecasts as a prior on the weights add nothing (best factor zero). The direct answers do on known mechanisms, .021 [.015, .028], and do not on new ones.
+
+`rank0` keeps its rule, but its first decision ("decides what the investigator pays for") is overtaken: a better choice of one graph has to show up in the weights of the whole mixture to count.
+
+**Round 5, question.** The limitation is the noise of a graph's own score on 32 rows. Explanations: (g) the outcomes of all cheap trials *together* (which graphs fail on which rows) identify the mechanism, and practice can turn that into better weights; (h) the scores already hold all that 32 rows say about these graphs. **Cheapest falsifier** (`panel.py`): 16384 practice problems, all 154 outcomes each, a small transformer that adds to the log weights; against the score alone, one learned number a graph (blind), and stacking by EM on the leave-one-out probabilities (the strong usual way). (g) if it lowers the loss at 32 rows by .01 or more against the best of these three with a lower bound above zero, and loses that when it hears another problem's outcomes. If only on known mechanisms, it has learned the mechanisms and not how to weigh evidence.
