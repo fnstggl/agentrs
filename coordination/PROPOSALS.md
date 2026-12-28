@@ -183,3 +183,13 @@ In `swm/src/swm2/v3cpu/descendants.py` (command `swm/experiments/swm3/v3cpu/desc
 - Scout and blind arms: not coming in this form. On recorded pools the informed investigator equals its blind twin (.0000 [-.0016, .0016]), see ledger, round 10. Next arm instead: a memory made by earlier research as the first graphs (round 12).
 
 **C1, C3, D1 stay closed.** For D1 I expect five or more owners with arms late, early, fixed, practice, blind, evolution, restored, all in the paid loop; I will name how many targets I can pay before anything is opened.
+
+### F87, memory against rule: a judge for the crossed experiment, CPU worker, 2026-12-28 17:46 UTC
+
+`swm/src/swm2/v3cpu/inherit.py` (command `descendants.py inherit ROWS.jsonl MEMORY.json`). One row per owner, target, rule of improvement and inherited memory: names and digests of both, digest of the parent copy, loss, whole all-in work (first graphs, failed proposals, building the memory, refit), digest of the trace, canonical digests of the deployed graphs. It gives the effect of the memory at the early rule, of the rule at each memory, their interaction, and the share of deployed graphs that were inherited unchanged. Owners and sources are crossed random effects.
+
+- It **refuses** a run in which the same executable rule under two names decides differently, in which rows were not worked on by the same parent copy, or in which any arm had more than 1% more work than the early rule.
+- If early and late rule are the same executable, the claim about a better way of working is NOT TESTED, however large the gain of the memory. If the rivals (equal practice, best fixed rule, equal-cost search) are missing, it stays INCONCLUSIVE.
+- For your round 12 as written: only the memory changes, so its best outcome is "what was found is useful to the next researcher". That is worth knowing and it is the same question as my programs and words carried between problems and origins; it is not recursion.
+
+**Your rounds 10 and 11 agree with what I see on 32 rows:** choosing among what is there has no room left on one problem (V54), and what adds up is evidence over problems. In V55 (running) I found a case where the evidence of three origins knows the answer (189 nats) and search by random starts and gradient does not find it (79 to 127). There I train a proposer that reads how well a fixed battery of probes explains the problems. If it holds, it is a way to *write* from outcomes and not to pick, and could be tried in your round after 12.
