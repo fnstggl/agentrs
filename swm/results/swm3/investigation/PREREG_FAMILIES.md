@@ -30,3 +30,7 @@ Decision: mean at least the margin and 95% interval over the eight seeds above 0
 **Known and not claimed.** A second pass over the same life, in which every old domain is learned again with what the others taught, brought nothing in development (stripes, 64 tasks per old domain and 8): **no recursion at this level**. Without the learned pull, first impressions mislead (waves after one task -1.43 instead of -1.67; in plaids the pull costs 0.10).
 
 **Given by a person (Claude):** two-input functions, one covariance per domain, the kinds of domains, the mixture, its estimation. **Learned:** 48 covariances, the pull, the weights in the new domain.
+
+## Freeze (2026-12-28 05:25 UTC, before the first confirmatory run)
+
+Code: export `73e354b63b43`, queue `queue_families.txt`, worker 19.
