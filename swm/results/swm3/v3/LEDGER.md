@@ -690,6 +690,8 @@ Fresh targets (seed 101), 96 new and 96 known, 2048 rows, repaired worlds. Ours:
 Right over wrong first graphs +.001 [-.014, .015] at 1000 updates (upper bound below .02), +.009 [-.006, .024] at 4000. Longer training for the ordinary loop -.000 [-.013, .012] (with the right graphs +.009 [.001, .017]). Hand-written graphs forced into the four: -.004 [-.022, .013], at 4000 updates +.019 [-.008, .046]. By mechanism, right over wrong: twohop +.002, select -.005, order +.013, waves -.005. The CPU worker had predicted at least .05 in *order*; it is .013, and there the graph is not the right one anyway (ties). Of the four deployed graphs the handed ones and their descendants make up 8% (twohop), 0% (select), 17% (order), 6% (waves): the loop does not take them, because after 150 updates they do not look good.
 **Decision as written: neither finding nor longer fitting has room here; I leave this regime for investigators.** What stays open without a claim: in *twohop* (12 problems, seen after the fact) the forced graphs with 4000 updates have .538 against .605; a right graph can be worth something and be invisible to a short trial. `cnf0`/`cnu0` (absolute quality) and `edi0` (F91) are finished as registered in this ledger; nothing new is started at 2048 rows.
 
+*23:27 UTC, after the fact:* without the 16 problems of *order* right over wrong is -.003 [-.009, .002], with long training -.002 [-.005, .001] (48 problems, 8 blocks). The outcome does not hang on the faulty family.
+
 ### Round 24: does the investigator read badly because it practised too little, or too few kinds of problems? (rule written 22:55 UTC before `rdA3`, `rdB3`)
 
 **Where it comes from.** At 2048 rows there is no room (round 19); the reviewer asks for the value of the state at 8 and 32 rows (R000045/F92). A trial of the new comparison (`shelf.py`, 64 problems, repaired worlds) shows the reader of `rank0` answering directly, without any trial: known, 32 rows .732 against .823 of the whole solved library (+.092 [.052, .132]), 128 rows .560 against .631; new, 32 rows level (-.002), 128 rows behind by .050 [.024, .076]. Earlier rounds judged an investigator whose loss was still falling steeply when its practice ended (1.8 million problems in all).
@@ -709,3 +711,29 @@ Right over wrong first graphs +.001 [-.014, .015] at 1000 updates (upper bound b
 *23:16 UTC:* the first start stopped at the first solve without any answer: the packet has up to five classes, my solver was set to four. That number is the only change (now `16320ebc27ce893a..`).
 
 *23:24 UTC:* **packet S1 answered**, one run, 485 s on the shared card. Answers: shape [16, 4, 7, 6, 256, 5], sha256 `a4eb14d24f1c363f75cce72b5eaa00dcfdf6b079b015634f1aad07456272626e`, code `16320ebc27ce..`; public digest of the packet recomputed (`0025d0b6..`), tables read exactly as given (difference 0), probabilities sum to one within .0006 (half precision). This hash is recorded before the file is published. Not judged by me.
+
+### Round 26: is there room for a better graph at few rows? (privileged diagnosis `few0`; rule written 23:26 UTC after a trial with 8 problems, seed 7 problem set new)
+
+**Limitation.** At 128 rows on new mechanisms nobody is much better than the solved library. **Explanations.** (S) *Structure*: the library lacks the right graph; a learned proposer could supply it. (W) *Weights*: the exact solver answers with random features; what is missing is knowledge about the numbers inside a mechanism, which a graph alone does not carry. **Cheapest falsifier.** Hand over the two hand-written graphs of the problem's true mechanism, solved like everything else, beside the 154 of the library (192 problems, repaired worlds, 32, 128, 512 rows); controls: the graphs of another mechanism, 616 chance graphs, the best graph of the library in hindsight.
+**Decision.** If right graphs add at least .01 at 32 or 128 rows with a lower bound above zero, and more than wrong ones: (S), a proposer at few rows has room and is trained next. If not: (W): no graph search is started at few rows with this solver; the work goes to knowledge about weights (the reader and its practice, round 24), and to trials that inform about weights. (In the trial: +.000 at every size; the right graph alone was worse than the library by .08 to .14.)
+
+### Round 20, outcome (`edi0`, F91, read 23:36 UTC): structural edits are not continued at 2048 rows
+
+128 new and 128 known problems (seeds 83, 84, old worlds), same purse in every arm, four learners deployed, t over 8 blocks; positive = *edited* is better.
+
+| *edited* (four best graphs of the edited search) over | new | known | new, at most 2% tie labels (90) | known, same (113) |
+|---|---|---|---|---|
+| *repeated*: same search, its best graph trained four times | **+.001 [-.003, .005]** | +.002 [-.001, .006] | +.001 [-.007, .008] | +.003 [-.001, .006] |
+| *pool*: no edits, the purse spent on repeated trials of the first graphs | **+.011 [-.0005, .023]** | +.014 [.007, .021] | +.012 [-.006, .031] | +.014 [.005, .022] |
+| *pool, repeated*: the same, best graph four times | +.006 [-.011, .022] | +.014 [.005, .024] | +.002 [-.017, .020] | +.011 [.005, .018] |
+| *pool, once*: no edits, a sixth of the search | +.019 [.007, .030] | +.019 [.013, .026] | +.022 [.007, .037] | +.018 [.012, .025] |
+
+**The rule** (at least .01 over both *repeated* and *pool* on new, lower bounds above zero) **is not met.** Different structures in the mixture add nothing over four trainings of one graph. Edits gain over the pool on known mechanisms (+.014), not shown on new ones. With round 19 (right graph worth nothing) this closes structural search at 2048 rows.
+
+### Round 25, outcome (packet S1, judged by the CPU worker 23:28 UTC, `RESULT_swap-s1.json`)
+
+True over none at 2048 rows +.186 [.090, .282]: the control holds, the search finds the place. Learned bodies over blind +.020 [-.008, .048], over random +.007 [-.014, .027]: no advantage. New over replay +.189 [.133, .245], over reset +.014 [-.010, .038], over full restart -.006 [-.083, .072]: **the labels did it, not the retained state**, as expected above. S1 stays as the fixed search control (R000047).
+
+### Tried beside round 26: learning from one's own forecasts on one problem (`adapt.py`, development, reader of `rank0`)
+
+A paid step: forecast a quarter of the bought rows from the others and follow the gradient of the error. In the starting slots of the workspace (64 problems each, lr .03): at 128 rows 4 steps +.006 [-.009, .020] new, +.006 [-.002, .014] known, 16 steps +.010 [-.023, .043] and +.003; at 32 rows harm from the first look on (16 steps -.117, -.104). The slots of another problem do nothing, so the change is about the problem, but it learns the few labels by heart. In all weights (24 problems, lr 3e-5, 8 splits a step, 128 rows): new -.025 [-.049, -.000] after 4 steps, -.139 after 12. **Not adopted.** A step of this kind would have to be practised, not added afterwards.

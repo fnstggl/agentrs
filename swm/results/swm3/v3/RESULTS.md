@@ -34,17 +34,23 @@ Development results on synthetic problems with 2048 labelled rows. Lower is bett
 | Editor that writes from errors, taught by forecasts (`are5`) | -.012 [-.024, .001] | paid loop, seed 47; never run on known | closed |
 | Choosing the kind of graph from a few paid outcomes (`chg0`) | -.006 [-.015, .003] | replay of a fixed table, 128 problems | closed |
 | Weights carried from one practice problem chosen by chance (`sta0`) | -.010 [-.037, .018]; **known -.014 [-.026, -.001], harm** | 64 fixed graphs, no search | closed for this way of carrying |
+| Different structures in the mixture, against one graph trained four times (`edi0`, F91) | +.001 [-.003, .005]; known +.002 | paid loop, 128 + 128 targets | no effect: the mixture gains by repeated training |
+| Edits, against the unedited first graphs with the whole purse (`edi0`) | +.011 [-.0005, .023]; known +.014 [.007, .021] | same | rule not met on new |
+| Invented operations put into a slot of a fixed search (packet S1, judged by the CPU worker) | over blind +.020 [-.008, .048], over random +.007 [-.014, .027] | 16 histories, 64 recipients | no advantage; the retained state adds +.014 [-.010, .038] |
 | Reader with a share of random answers, and two other steps of the rule (`are8`) | +.005 [-.006, .016] | paid loop | rule not met |
 
 **No trained investigator beats plain evolution in this loop, and no recursive improvement of the integrated investigator has been shown.** The registered weak recursion of v2 ended with "no recursive improvement"; the registered main one is running and unread.
 
-## 3. Evidence and starts are not the limit at 2048 rows
+## 3. Evidence, starts and finding the graph are not the limit at 2048 rows
 
 - Labels chosen by the disagreement of four learners: -.005 [-.016, .006] and +.003 [-.004, .011] over labels by chance (`qry0`); 8192 rows instead of 2048: +.031.
 - With the mechanism's own formula (privileged, `frm1`), a start at the true numbers ends where a start by chance ends for *select* and *order*; for *waves* it reaches .200 instead of .424.
+- With the right graphs handed over (privileged, `lim0`): right over wrong +.001 [-.014, .015]; longer training for the ordinary loop -.000 [-.013, .012]. Without *order*, whose labels were partly random (section 1): -.003 [-.009, .002] on the other 48 problems.
+- **Consequence:** no new investigator work at 2048 rows. The work moved to 8 to 128 rows, where a learned reader and the graphs solved exactly differ by a lot.
 
 ## 4. Open
 
 - The main comparison on repaired worlds, and whether the memory or my rule carries the lead (`cnf0`, `cnu0`, running)
-- Finding or fitting: would the loop do better with the right graph handed to it? (`lim0`, privileged, running)
-- Edited graphs or mixture? (`edi0`, R000044/F91, running)
+- Few rows: does a reader carry over to new mechanisms if it practises on random programs? (`rdA3`, `rdB3`, round 24, running)
+- Few rows: would the right graph help there? (`few0`, privileged, round 26, running)
+- Revision of a broken prior by paid observations (F93, F94): the CPU worker checks the headroom first
