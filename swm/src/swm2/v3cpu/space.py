@@ -157,14 +157,16 @@ def _scores(space, z, origins, most=20000, two=True):
 
 
 @torch.enable_grad()                                                                         # also from within a rest, which keeps no gradients
-def find(space, origins, seed=0, tries=64, best=3, steps=25, lr=0.1, rest=None, look=4, start=None):
-    """The most probable operation: many points of the prior, a gradient from the best ones (or from ``start``). ``rest`` [origins]: what known operations explain already -> (Point, log posterior in nats)"""
+def find(space, origins, seed=0, tries=64, best=3, steps=25, lr=0.1, rest=None, look=4, start=None, also=None):
+    """The most probable operation: many points of the prior, a gradient from the best ones (or from ``start``), and from the points ``also`` [n, d]. ``rest`` [origins]: what known operations explain already -> (Point, log posterior in nats)"""
     z = torch.randn(tries, space.d, generator=torch.Generator().manual_seed(seed)) if start is None else start.clone()[None]
     rest = torch.full((len(origins),), -1e9) if rest is None else torch.as_tensor(rest, dtype=torch.float32)
     if start is None:
         with torch.no_grad():
             s = torch.logaddexp(_scores(space, z, origins[-look:], two=False), rest[None, -look:]).sum(1)      # a rough look, one quantity only
         z = z[s.argsort(descending=True)[:best]].clone()
+    if also is not None and len(also):
+        z = torch.cat([z, also.detach().clone()])
     z.requires_grad_(True)
     o = torch.optim.Adam([z], lr=lr)
     for i in range(steps):

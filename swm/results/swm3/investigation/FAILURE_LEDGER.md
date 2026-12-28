@@ -712,3 +712,23 @@ So the *quality of the operation* binds, not the choice of the pairs. One cause 
 **In a sequence** (two worlds, four cultures each, seven origins, one learner): an own operation inside an origin is worth .03 at 32 rows, words carried over a little more from the third origin on; words of another culture nothing. Registered as `cultures-dev` (32 cultures, plan committed before computing).
 
 **The conventional rival of V52** (16 origins a row, after 5 and 11 problems, 32 rows): one operation: learner on its programs .905, forest-chosen programs .981, *a conventional learner on the learner's own programs .895*; two operations .964, **.923**, .998; unknown .948, .974 (all together .959), .961; straight .818, .912 (.904), .876. So with one operation the library makes the difference and not the sequential learner that reads it, and with two operations the forest's choice was better here. `lives-dev` decides.
+
+## V54. relate-dev read: competing similarities are the gain, the trained revision rule is not (registered development, 48 jobs, four trainings a rule, read 2026-12-28 16:01 UTC)
+
+192 problems of 29 sources, plan `plans/relate-dev.json` committed before computing. A first start had stopped at its fifth job (ordinary descent asked for more rounds than it has step sizes); its four records were set aside unread and computed again with one code.
+
+| Private loss | tables 8 / 32 / 128 | mechanisms 8 / 32 / 128 | new mechanisms 8 / 32 / 128 |
+|---|---|---|---|
+| learned revision | 1.081 / .985 / .867 | 1.078 / .900 / .658 | 1.132 / .927 / .669 |
+| ordinary descent, same trainings | 1.082 / .996 / .878 | 1.083 / .902 / .664 | 1.131 / .934 / .672 |
+| no revision (32 fixed similarities, reweighted) | 1.092 / 1.003 / .893 | 1.085 / .950 / .780 | 1.142 / .989 / .781 |
+| revision that never hears of failures after row 8 | 1.081 / .985 / .893 | 1.073 / .922 / .744 | 1.131 / .972 / .788 |
+| conventional learner, chosen by cross-validation | 1.172 / 1.014 / .900 | 1.091 / .949 / .722 | 1.144 / .964 / .721 |
+
+**The question of AR31-01, does the learner gain more from 24 further rows than a conventional one?** Lead at 32 rows: .034 [.008, .065], .056 [.024, .088], .035 [.010, .058]. Extra progress from 8 to 32: mechanisms **+.041 [.012, .071]**, new mechanisms +.023 [-.001, .046], tables **-.060 [-.124, -.007]**. So **on tables: positive learning (.096 [.065, .130]) but declining relative performance**; it is still ahead there at 32 and at 128 rows (.030 [.004, .065]). In V48 the decline was seen everywhere.
+
+**Late feedback (R000034/F80), by its rule:** learned over the stronger of descent and no revision at 32 rows .0025 [-.006, .012], .0058 [-.006, .018], .0111 [-.003, .025]: **the .01 asked for is not shown in any of the three: INCONCLUSIVE, and in mechanisms close to excluded.** What is shown: messages about failures after row 8 matter. A donor's messages cost .094 [.048, .150], .115 [.066, .171], .035 [.015, .061]; none at all .109, .105, .038; those of a neighbouring hypothesis .029, .024, .003 (tables: not shown). A rival trained without them is behind by .028 [.006, .049] and .043 [.017, .072], in tables .002 [-.012, .019]. Descent uses the same messages in the same way.
+
+**Decision (contract table: a learned rule no better than the exact or ordinary one -> keep the cheap one).** The trained rule of revision is dropped as a line of work: four trainings, 2400 steps, two campaigns, never more than .011. What carries the gain is the *kind of hypothesis* (a similarity that can be revised, solved exactly) plus *any* gradient of its own leave-one-out failures.
+
+**What is still missing on a single problem.** Beliefs are not the problem: cutting them costs .003 to .006. The best mixture of its own hypotheses, picked with private labels, would gain .038 to .048 more at 32 rows; nothing in 32 rows says which one it is. This agrees with what the GPU worker finds with graphs. So the next unit of evidence is the origin (V50 to V53), not a better rule on one problem.

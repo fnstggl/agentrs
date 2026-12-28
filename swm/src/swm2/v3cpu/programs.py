@@ -112,10 +112,10 @@ class Library:
     """The programs of ONE origin: evidence of every program ever tried, over all its problems. The inputs are read in a frame of the origin, mean and scale of all rows of its problems so far, which is set anew
     (and the evidence with it) whenever the number of problems has doubled: a product of two inputs means nothing without a zero."""
 
-    def __init__(self, m, beam=10, most=4, wide=12, taste=None, words=None, space=None, at=(2, 4, 8), like=None):
-        """``words``: operations invented in earlier origins, name -> function. ``space`` (space.py): the learner also invents one of its own for this origin, after ``at`` problems; its name is "here". ``like``: another library of the same origin that has already made this proposal (saves the search)"""
+    def __init__(self, m, beam=10, most=4, wide=12, taste=None, words=None, space=None, at=(2, 4, 8), like=None, effort=None):
+        """``words``: operations invented in earlier origins, name -> function. ``space`` (space.py): the learner also invents one of its own for this origin, after ``at`` problems; its name is "here". ``like``: another library of the same origin that has already made this proposal (saves the search). ``effort``: settings of the search (space.find: tries, best, steps) and ``warm``: it also goes on from the operation it had"""
         self.m, self.beam, self.most, self.wide, self.taste = m, beam, most, wide, taste or Taste()
-        self.space, self.at, self.extra, self.like = space, at, 0.0, like
+        self.space, self.at, self.extra, self.like, self.effort = space, at, 0.0, like, dict(effort or {})
         self.words = dict(words or {})                                                             # name -> invented operation
         self.raw, self.past, self.record, self.kept, self.log, self.frame = [], [], {}, [], [], None
 
@@ -156,7 +156,8 @@ class Library:
                 from . import invent as IN
                 from . import space as SP
                 o = IN.Origin(self)
-                op, _ = SP.find(self.space, [o], seed=len(self.raw), rest=[o.best()])
+                last = self.words.get("here") if self.effort.get("warm") else None
+                op, _ = SP.find(self.space, [o], seed=len(self.raw), rest=[o.best()], also=None if last is None else last.z[None], **{k: v for k, v in self.effort.items() if k != "warm"})
             self.words["here"], self.extra = op, 0.5 * float((op.z ** 2).sum()) + 0.5 * self.space.d
             self.record = {p: v for p, v in self.record.items() if "here" not in repr(p)}
         if "here" not in self.words:
