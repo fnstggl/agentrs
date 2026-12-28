@@ -11,13 +11,13 @@ import read as RD                                                               
 from swm2.v3cpu import cultures as CU                                                        # noqa: E402
 
 
-def made(gain):
-    r, W, C, N, T = np.random.default_rng(0), 3, 2, 8, 9
+def made(gain, words=lambda a, o, c: 2, W=3):
+    r, C, N, T = np.random.default_rng(0), 2, 8, 9
     plan = {"worlds": W, "operations": ["length", "wave"], "origins": N, "problems": T, "arms": list(CU.ARMS), "cuts": [8, 16, 32]}
     rows = {}
     for w in range(W):
         base = r.normal(1, .1, (C, N, T - 1, 3))
-        rows[f"world.{w}"] = [dict(world=w, culture=c, origin=o, arm=a, loss=(base[c, o] - gain(a, o) + r.normal(0, .002, (T - 1, 3))).tolist(), kept=["('new1', 1, 2)"] if a == "carried" else ["3"]) for c in range(C) for o in range(N) for a in CU.ARMS]
+        rows[f"world.{w}"] = [dict(world=w, culture=c, origin=o, arm=a, loss=(base[c, o] - gain(a, o) + r.normal(0, .002, (T - 1, 3))).tolist(), kept=["('new1', 1, 2)"] if a == "carried" else ["3"], words=words(a, o, c)) for c in range(C) for o in range(N) for a in CU.ARMS]
         rows[f"world.{w}"] += [dict(world=w, culture=c, log=[dict(stage="propose", kept=True, worth=9.0, origins=3)]) for c in range(C)] + [dict(world=w, seconds=10)]
     return plan, rows
 
@@ -36,3 +36,23 @@ def test_holes_are_refused():
     rows["world.1"].pop(3)
     with pytest.raises(RD.Refused):
         RD.cultures(plan, rows, None)
+
+
+def test_verdicts_and_the_fair_control():
+    help = lambda a, o: .05 * (a in ("carried", "bank", "told") and o > 2) + .02 * (a not in ("given",))
+    o = RD.cultures(*made(help, W=8), None)
+    assert {k: v["verdict"] for k, v in o["predictions"].items()} == {k: "SUPPORTED" for k in o["predictions"]} and o["carried over others where both have a word"]["origins"] == 64
+    o = RD.cultures(*made(help, lambda a, o, c: 1 if a == "others" else 2, W=8), None)          # the control never had a word: nothing is known about whose words they were
+    assert o["predictions"]["it is what was invented here"]["verdict"] == "INCONCLUSIVE" and o["carried over others where both have a word"]["origins"] == 0
+    o = RD.cultures(*made(lambda a, o: 0, W=8), None)
+    assert o["predictions"]["experience of other origins makes the next one cheaper"]["verdict"] == "UNSUPPORTED"
+
+
+def test_nested_interval_covers_when_trainings_differ():
+    r, hit = np.random.default_rng(0), 0
+    world, training = [w for w in range(8) for _ in range(4)], [w % 4 for w in range(8) for _ in range(4)]
+    for _ in range(400):
+        d = .02 * r.normal(size=4)[training] + .03 * r.normal(size=32)
+        q = RD.nested(d, world, training)
+        hit += q[1] <= 0 <= q[2]
+    assert hit / 400 > .92

@@ -1,0 +1,13 @@
+# How lives-dev and cultures-dev are read, fixed before any of their scores was opened (2026-12-28 17:11 UTC)
+
+Both are registered development campaigns; their plans and predictions stay as they are. An independent implementation verifier audited the running code (no leak in any arm, nothing that invalidates; paired worlds, 4608 different problems) and found points that would mislead a reader. What follows from them:
+
+1. **What counts.** A part "X above zero": SUPPORTED if the lower bound is above zero, UNSUPPORTED if the upper bound is not, else INCONCLUSIVE. "At least m": SUPPORTED if the mean is at least m and the lower bound above zero, UNSUPPORTED if the upper bound is below m. "Not more than m behind": SUPPORTED if the lower bound is above -m, UNSUPPORTED if the upper bound is below -m. A prediction holds if all its parts hold and fails if one fails.
+2. **Intervals for these verdicts:** lives: sources and trainings as crossed random effects, Student's t (`strict`). cultures: cultures of a world are averaged first, worlds within trainings, the larger of the two spreads counts (`nested`; 8 worlds, 4 trainings, so 3 degrees of freedom if trainings differ). The bootstrap intervals named in the plans are printed beside them; they are too narrow where trainings differ.
+3. **carried over others** is also given for the origins of a culture where *both* arms carry at least one word. Over all origins the control often has no word where the culture has one, and then only repeats "carried over within". The claim "it is what was invented here" is judged on the restricted origins, with their number; fewer than 20 of the 128 late origins: INCONCLUSIVE.
+4. **programs over conventional on the same quantities** is no comparison on the same information in `same` and `other` (the programs arm also keeps its hypotheses on the inputs, the rival gets a constant where nothing was kept): not read there. In the worlds it is read as "the learner with its library against a conventional learner that sees only the library".
+5. **told** in the three kinds made with operations knows which inputs matter, not the quantities: it is no upper bound there.
+6. **misleading** is somewhat weak on tables (a quarter of the inputs keep their own record): conservative for the learner's claims, said when used.
+7. "hidden programs written exactly" describes the library with given operations; "true directions found" is in raw units and reads too low where operations were used.
+8. Many contrasts are printed. Only the predictions of the plans are verdicts; the rest is description.
+9. The predictions "growing" are computed for the arms they name.

@@ -88,6 +88,34 @@ def strict(d, family):
     return [round(float(g), 4), round(float(g) - h, 4), round(float(g) + h, 4)]
 
 
+def nested(d, world, training):
+    """d [cultures]: cultures of a world averaged first; worlds within trainings, trainings drawn from many -> mean, 95% interval (READING_RULES_LIVES_CULTURES.md, 2)"""
+    from scipy import stats
+    w = sorted(set(world))
+    m = np.array([d[[i for i, x in enumerate(world) if x == j]].mean() for j in w])
+    t = np.array([next(training[i] for i, x in enumerate(world) if x == j) for j in w])
+    T = [m[t == k] for k in sorted(set(t))]
+    each, g = np.array([x.mean() for x in T]), m.mean()
+    lower, k = sum(((x - x.mean()) ** 2).sum() for x in T), len(m) - len(T)
+    upper = sum(len(x) * (x.mean() - g) ** 2 for x in T)
+    a, b = (upper / (len(T) - 1) if len(T) > 1 else 0.0), (lower / k if k else 0.0)
+    v, df = (a, len(T) - 1) if a > b else ((upper + lower) / (len(m) - 1), len(m) - 1)       # trainings differ no more than worlds do: all worlds alike
+    h = float(stats.t.ppf(.975, df) * np.sqrt(v / len(m)))
+    return [round(float(g), 4), round(float(g) - h, 4), round(float(g) + h, 4)]
+
+
+def part(q, m=0.0, behind=False):
+    """Verdict of one part of a prediction, rule 1 of READING_RULES_LIVES_CULTURES.md"""
+    if behind:
+        return "SUPPORTED" if q[1] > -m else "UNSUPPORTED" if q[2] < -m else "INCONCLUSIVE"
+    return "SUPPORTED" if q[0] >= m and q[1] > 0 else "UNSUPPORTED" if q[2] < m or q[2] <= 0 else "INCONCLUSIVE"
+
+
+def whole(parts):
+    v = [p["verdict"] for p in parts.values()]
+    return {"verdict": "SUPPORTED" if all(x == "SUPPORTED" for x in v) else "UNSUPPORTED" if "UNSUPPORTED" in v else "INCONCLUSIVE", "parts": parts}
+
+
 def claims(L, fam):
     """What ``PREREG_RELATE_CONFIRM.md`` asks of relate-confirm, each with both intervals"""
     g = lambda v, a: L[v, a]
@@ -249,9 +277,15 @@ def lives(plan, rows, receipt):
                                                                                                     ("directions", "inputs"), ("told", "memory")) if a in arms for n in cut}
         g = (L["none"] - L["memory"])[..., cut[32]]
         o["growth of the gain from the first to the last problems, 32 rows"] = I(g[:, :, slice(*last)].mean(2) - g[:, :, 1])
+        x = lambda a, b, n=32, q=last: strict((L[b] - L[a])[:, :, slice(*q), cut[n]].mean(2), fam)
+        up = lambda a, b: strict((L[b] - L[a])[:, :, slice(*last), cut[32]].mean(2) - (L[b] - L[a])[:, :, 1, cut[32]], fam)
+        o["judged by"] = {f"{a} over {b}": x(a, b) for a, b in (("memory", "none"), ("memory", "shuffled"), ("memory", "misleading"), ("memory", "fixed"), ("memory", "untracked"), ("memory", "inputs"), ("memory", "programs"), ("programs", "none"), ("programs", "inputs"), ("programs", "shuffled"), ("programs", "memory"),
+                                                                              ("invented", "programs"), ("directions", "sir")) if a in arms and b in arms}
+        o["judged by"] |= {f"{a} over {b}, growth": up(a, b) for a, b in (("memory", "none"), ("memory", "inputs"), ("memory", "fixed"), ("programs", "inputs"), ("programs", "shuffled"))}
         late = [i for i, t in enumerate(at) if last[0] <= t < last[1]]
         m = L["memory"][:, :, [at[i] for i in late], cut[32]].mean(2)
         o["against conventional learners at 32 rows, last problems"] = {f"memory over {a}": I(v[None, :, late].mean(2) - m) for a, v in C.items()}
+        o["judged by"] |= {f"memory over {a}": strict(v[None, :, late].mean(2) - m, fam) for a, v in C.items()}
         o["against conventional learners at 32 rows, last problems"]["what they gain by memory of their own"] = {a: interval((C["conventional alone"] - v)[None][:, :, late].mean(2), fam) for a, v in C.items() if not a.endswith("alone")}
         Q = [r for r in R if r["arm"] == "conventional on the kept quantities"]
         if Q:
@@ -262,6 +296,8 @@ def lives(plan, rows, receipt):
                 raise Refused(f"holes in {kind}, conventional on the kept quantities")
             q = v[:, :, [i - 1 for i in late]].mean(2)
             p = L["programs"][:, :, [at[i] for i in late], cut[32]].mean(2)
+            if kind not in ("same", "other"):
+                o["judged by"]["programs over conventional on the same quantities"] = strict(q - p, fam)
             o["against conventional learners at 32 rows, last problems"] |= {"programs over conventional on the same quantities": I(q - p), "conventional on the kept quantities over conventional alone": I(C["conventional alone"][None][:, :, late].mean(2) - q)}
         S = {k: np.mean([r["share"][k] for r in R if r["arm"] == "memory" and "share" in r], 0) for k in ("inputs", "directions", "programs") if any(k in r.get("share", ()) for r in R)}
         o["share of the memories after 8 and after 32 rows, by problem"] = {k: np.round(v, 2).tolist() for k, v in S.items()}
@@ -276,7 +312,25 @@ def lives(plan, rows, receipt):
             o["lives whose kept quantities use the invented operation, after every problem"] = np.round(np.mean(N, 0), 2).tolist()
         o["seconds a problem"] = {a: round(float(np.mean([r["seconds"] for r in R if r["arm"] == a and "seconds" in r])), 3) for a in arms}
         o["by kind of function, memory over none, 32 rows, last problems"] = {f: round(float(g[:, [i for i, u in enumerate(units) if u["kind of function"] == f]][:, :, slice(*last)].mean()), 4) for f in sorted({u["kind of function"] for u in units}) if f}
+    if set(plan["units"]) >= {"straight", "turned", "one operation", "two operations", "unknown operation", "other"}:
+        out["predictions"] = foretold(out)
     return out
+
+
+def foretold(out):
+    """The predictions of the plan of lives, by READING_RULES_LIVES_CULTURES.md"""
+    J = {k: v["judged by"] for k, v in out.items()}
+    p = lambda k, c, m=0.0, behind=False: {"interval": J[k][c], "verdict": part(J[k][c], m, behind)}
+    o = {"the record of inputs carries over": {f"straight, {c}": p("straight", c, m) for c, m in (("memory over none", .02), ("memory over shuffled", 0), ("memory over misleading", 0))},
+         "coordinates are found": {f"turned, {c}": p("turned", c) for c in ("memory over inputs", "memory over fixed", "directions over sir", "memory over inputs, growth", "memory over fixed, growth")},
+         "quantities are found": {f"{k}, {c}": p(k, c, m, b) for k in ("one operation", "two operations") for c, m, b in (("programs over inputs", .05, False), ("programs over shuffled", .05, False), ("programs over inputs, growth", 0, False), ("memory over programs", .02, True))}
+         | {f"unknown operation, {c}": p("unknown operation", c) for c in ("programs over inputs", "programs over shuffled")},
+         "operations are invented": {"unknown operation, invented over programs": p("unknown operation", "invented over programs")} | {f"{k}, invented over programs": p(k, "invented over programs", .01, True) for k in ("one operation", "two operations")},
+         "trust is learned": {"turned, memory over untracked": p("turned", "memory over untracked"), "other, memory over none": p("other", "memory over none", .005, True)}}
+    o = {k: whole(v) for k, v in o.items()}
+    n = {f"{k}, memory over {c}": J[k][f"memory over {c}"] for k in ("straight", "turned", "one operation", "two operations", "unknown operation") for c in ("shuffled", "misleading")}
+    o["nothing but more hypotheses"] = {"verdict": "UNSUPPORTED" if all(v[1] > 0 for v in n.values()) else "SUPPORTED" if all(v[1] <= 0 for v in n.values()) else "INCONCLUSIVE", "parts": n}
+    return o
 
 
 def cultures(plan, rows, receipt):
@@ -285,11 +339,13 @@ def cultures(plan, rows, receipt):
     W, C, N, T, A = plan["worlds"], len(plan["operations"]), plan["origins"], plan["problems"], plan["arms"]
     L = {a: np.full((W * C, N, T - 1, len(plan["cuts"])), np.nan) for a in A}
     use = {a: np.full((W * C, N), np.nan) for a in A}
+    has = {a: np.zeros((W * C, N), int) for a in A}
     named = {"within": ("'here'",), "carried": ("'new",), "others": ("'new",), "bank": ("'new",), "told": ("'true'",)}
     for r in R:
         if "arm" in r:
             i = r["world"] * C + r["culture"]
             L[r["arm"]][i, r["origin"]] = r["loss"]
+            has[r["arm"]][i, r["origin"]] = max(0, r.get("words", 1) - 1)                    # words of other origins; one of them is "here"
             use[r["arm"]][i, r["origin"]] = any(w in k for w in named.get(r["arm"], ()) for k in r["kept"])
     if any(np.isnan(v).any() for v in L.values()):
         raise Refused("holes")
@@ -303,6 +359,24 @@ def cultures(plan, rows, receipt):
     out["origins 2 and 3"] = {f"{a} over {b}, {p}, 32 rows": I(g(a, b, early, t, c32)) for a, b in pairs[:3] for p, t in P.items()}
     out["all origins, within over given, problems 5 to 9, 32 rows"] = I(g("within", "given", slice(None), P["problems 5 to 9"], c32))
     out["growth of carried over within, 32 rows, problems 5 to 9"] = I(g("carried", "within", late, P["problems 5 to 9"], c32) - g("carried", "within", early, P["problems 5 to 9"], c32))
+    world, training = [w for w in range(W) for c in range(C)], [plan["training"][w] if "training" in plan else w % 4 for w in range(W) for c in range(C)]
+    X, p9, p3 = lambda d: nested(d, world, training), P["problems 5 to 9"], P["first three problems"]
+    late32 = {f"{a} over {b}": X(g(a, b, late, p9, c32)) for a, b in pairs}
+    J = out["judged by, origins 5 to 8, problems 5 to 9, 32 rows"] = late32 | {"carried over within, first three problems": X(g("carried", "within", late, p3, c32)), "carried over within, growth": X(g("carried", "within", late, p9, c32) - g("carried", "within", early, p9, c32)),
+                                                                              "within over given, all origins": X(g("within", "given", slice(None), p9, c32))}
+    both = (has["carried"] > 0) & (has["others"] > 0)
+    both[:, :late.start] = False
+    d = np.where(both, (L["others"] - L["carried"])[:, :, p9, c32].mean(2), np.nan)
+    ok = [i for i in range(W * C) if both[i].any()]
+    n = int(both.sum())
+    fair = nested(np.nanmean(d[ok], 1), [world[i] for i in ok], [training[i] for i in ok]) if n >= 20 and len({world[i] for i in ok}) > 2 else None
+    out["words carried over from other origins, by origin"] = {a: np.round(has[a].mean(0), 2).tolist() for a in ("carried", "others", "bank")}
+    out["carried over others where both have a word"] = {"origins": n, "of": W * C * (N - late.start), "interval": fair}
+    q = lambda c, m=0.0, behind=False: {"interval": J[c], "verdict": part(J[c], m, behind)}
+    out["predictions"] = {"an operation is invented within an origin": whole({"within over given": q("within over given, all origins")}),
+                          "experience of other origins makes the next one cheaper": whole({"carried over within": q("carried over within", .02), "larger than in origins 2 and 3": q("carried over within, growth"), "after the first three problems": q("carried over within, first three problems")}),
+                          "it is what was invented here": whole({"carried over others, both with a word": {"interval": fair, "verdict": part(fair) if fair else "INCONCLUSIVE"}, "others not behind within": q("others over within", .01, True)}),
+                          "the right word is found again": whole({"bank not behind carried": q("bank over carried", .01, True), "bank over others": q("bank over others")})}
     out["by operation, origins 5 to 8, 32 rows"] = {op: {f"{a} over {b}": round(float(g(a, b, late, slice(None), c32)[i::C].mean()), 4) for a, b in pairs} for i, op in enumerate(plan["operations"])}
     out["share of origins whose kept quantities use it, by origin"] = {a: np.round(np.nanmean(v, 0), 2).tolist() for a, v in use.items() if a in named}
     G = [e for r in R if "log" in r for e in r["log"]]
@@ -315,7 +389,7 @@ def cultures(plan, rows, receipt):
 def main(name):
     receipt = pins.preflight(suite=True)
     plan, rows, code = records(name)
-    out = {"campaign": name, "status": "DEVELOPMENT" if "confirm" not in name else "CONFIRMATION", "read_with": receipt, "computed_by_code": code, "written": plan["written"] if "written" in plan else None,
+    out = {"campaign": name, "status": "DEVELOPMENT" if "confirm" not in name else "CONFIRMATION", "read_with": receipt, "computed_by_code": code, "code_of_the_plan": plan.get("code"), "written": plan["written"] if "written" in plan else None,
            "result": {"axes": axes, "lives": lives, "cultures": cultures}.get(plan["campaign"], fork)(plan, rows, receipt)}
     f = path(f"RESULT_{name}.json")
     open(f, "w").write(json.dumps(out, indent=1, sort_keys=True) + "\n")

@@ -65,3 +65,20 @@ def test_the_second_origin_comes_when_it_is_said():
     b, F, g = LI.life(("test", 6), 2, 4, order=(0, 0, 1, 0))
     assert h.all() and g[:, [0, 1, 3]].all() and not g[:, 2].any()
     assert all(np.array_equal(a[t]["X"], b[t]["X"]) for t in (0, 1, 3)) and not np.array_equal(a[2]["X"], b[2]["X"])
+
+
+def test_the_predictions_of_the_plan_get_verdicts():
+    def all_kinds(gain):
+        plan, rows = made(gain)
+        for r in rows["turned.1"] + rows["turned.2"]:                                         # memories that go on growing
+            if gain and r["arm"] in ("memory", "programs", "invented"):
+                r["loss"] = [[x - .005 * t for x in l] for t, l in enumerate(r["loss"])]
+        kinds = [k for k in C.Lives.KINDS if k != "return"]
+        plan["units"] = {k: plan["units"]["turned"] for k in kinds}
+        return plan, {f"{k}.{j.split('.')[1]}": v for k in kinds for j, v in rows.items()}
+    good = {a: .1 for a in ("memory", "programs", "invented", "told")} | {"inputs": .02, "directions": .05, "sir": .02, "fixed": .02, "untracked": .05}
+    o = RD.lives(*all_kinds(good), None)["predictions"]
+    v = {k: x["verdict"] for k, x in o.items()}
+    assert v["quantities are found"] == v["the record of inputs carries over"] == v["trust is learned"] == "SUPPORTED" and v["operations are invented"] != "SUPPORTED" and v["nothing but more hypotheses"] == "UNSUPPORTED"
+    o = RD.lives(*all_kinds({}), None)["predictions"]
+    assert o["quantities are found"]["verdict"] == "UNSUPPORTED" and o["the record of inputs carries over"]["verdict"] == "UNSUPPORTED"
