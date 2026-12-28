@@ -93,10 +93,10 @@ FEED = 1 + C + 1                                                                
 class Investigator(nn.Module):
     """phi. Persistent state: typed slots and a token for every labelled row."""
 
-    def __init__(self, d=384, blocks=4, depth=2, kind="shared", types=None, K=8, heads=None, dr=128):
+    def __init__(self, d=384, blocks=4, depth=2, kind="shared", types=None, K=8, heads=None, dr=128, cards=False):
         super().__init__()
         types = {**TYPES, "hypotheses": K, **(types or {})}
-        self.cfg = dict(d=d, blocks=blocks, depth=depth, kind=kind, types=types, K=K, heads=heads or d // 64, dr=dr)
+        self.cfg = dict(d=d, blocks=blocks, depth=depth, kind=kind, types=types, K=K, heads=heads or d // 64, dr=dr, **(dict(cards=True) if cards else {}))
         self.d, self.depth, self.kind, self.K, self.types = d, depth, kind, K, types
         at, self.where = 0, {}
         for k, n in types.items():
@@ -119,6 +119,10 @@ class Investigator(nn.Module):
             nn.init.zeros_(l.weight)
             nn.init.zeros_(l.bias)
         self.writer = Writer(d, K)
+        if cards:                                                                            # what a graph that nobody has paid for would lose on this problem: a question like an unlabelled row
+            self.card, self.rate = nn.Linear(self.writer.e, d), nn.Linear(d, 2)
+            nn.init.zeros_(self.rate.weight)
+            nn.init.zeros_(self.rate.bias)
 
     def label(self, X, y, before):
         """Tokens of new labelled rows; ``before`` [B, n]: what the investigator itself had lost on them when it answered them unlabelled (nan: was not asked)."""
@@ -157,6 +161,10 @@ class Investigator(nn.Module):
 
     def direct(self, q, classes):
         return torch.log_softmax(self.answer(norm(q)).float().masked_fill(~classes[:, None], -1e9), -1)
+
+    def rated(self, q):
+        """[B, m, 2]: expected loss of a graph above even odds, log spread."""
+        return self.rate(norm(q)).float()
 
     def flops(self, n):
         """Of one stage of thinking with n [B] labelled rows, questions left out (forward)."""

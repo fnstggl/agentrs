@@ -1,0 +1,912 @@
+{
+ "lineages": 48,
+ "problems_per_lineage": 480,
+ "pairs where live and frozen editor made the same descendant (count as zero effect)": 0,
+ "updates made in the generations": 1345404928,
+ "manifest": {
+  "family": "wide",
+  "arms": [
+   "live",
+   "frozen0",
+   "renamed0",
+   "practised",
+   "live_mem",
+   "frozen0_mem",
+   "adamw",
+   "searched",
+   "line0",
+   "lineS",
+   "adamwN",
+   "searchedN",
+   "practisedN",
+   "lineSN"
+  ],
+  "M": 64,
+  "MR": 32,
+  "deep": 0.5,
+  "guard": [
+   0.3,
+   0.1
+  ],
+  "recipient_B": 8,
+  "start": 0.005,
+  "along": 10.0,
+  "end": 0.0,
+  "untrained": 0.5,
+  "curved": 0.0,
+  "each": 1,
+  "length": 16,
+  "inputs": {
+   "practice": "06aa54bc0fe17713",
+   "recipients": "c51679f28b68bf70"
+  },
+  "draws": "a3be418493d984dc",
+  "early": true,
+  "prepared": "prepare_weak0",
+  "prepared_digest": "b2ee0d56249c0e16",
+  "lr": 0.001,
+  "pool": [
+   "bank_weak",
+   "3bbf340459431e0d"
+  ],
+  "plan": "4641ae5c3255ed32",
+  "grid": [
+   [
+    1,
+    32
+   ],
+   [
+    1,
+    64
+   ],
+   [
+    2,
+    32
+   ],
+   [
+    2,
+    64
+   ],
+   [
+    3,
+    32
+   ],
+   [
+    3,
+    64
+   ]
+  ],
+  "rules": {
+   "worth adamw": "316ae47c170a",
+   "worth searched": "216fd6ebf111",
+   "networks adamw": "c525f8a6e56f",
+   "networks searched": "c525f8a6e56f"
+  },
+  "source": "ca15d7d55fe54643",
+  "judged_updates": [
+   48,
+   80,
+   48,
+   80,
+   48,
+   80
+  ],
+  "prepared_updates": 0.0,
+  "prepared_total": 0,
+  "searched_updates": 156655616,
+  "generations": 3
+ },
+ "updates": {
+  "per lineage and arm": {
+   "live": {
+    "deployment": 1345195,
+    "to make": 1345195
+   },
+   "frozen0": {
+    "deployment": 1345195,
+    "to make": 1345195
+   },
+   "renamed0": {
+    "deployment": 1345195,
+    "to make": 1345195
+   },
+   "practised": {
+    "deployment": 2212608,
+    "to make": 5476267
+   },
+   "live_mem": {
+    "deployment": 1345195,
+    "to make": 1345195
+   },
+   "frozen0_mem": {
+    "deployment": 1345195,
+    "to make": 1345195
+   },
+   "adamw": {
+    "deployment": 1345195,
+    "to make": 4608853
+   },
+   "searched": {
+    "deployment": 1345195,
+    "to make": 4608853
+   },
+   "line0": {
+    "deployment": 1345195,
+    "to make": 1345195
+   },
+   "lineS": {
+    "deployment": 1345195,
+    "to make": 4608853
+   },
+   "adamwN": {
+    "deployment": 1345195,
+    "to make": 4608853
+   },
+   "searchedN": {
+    "deployment": 1345195,
+    "to make": 4608853
+   },
+   "practisedN": {
+    "deployment": 2212608,
+    "to make": 5476267
+   },
+   "lineSN": {
+    "deployment": 1345195,
+    "to make": 4608853
+   }
+  },
+  "research": {
+   "preparing first editors": 0,
+   "search of the fixed rules": 156655616,
+   "start": 79470592,
+   "generations, all arms, with judging": 1345404928,
+   "replays": 1451327488,
+   "interrupted tries": 0,
+   "total": 3032858624
+  }
+ },
+ "as improver": {
+  "conclusion": "NO RECURSIVE IMPROVEMENT SHOWN: the evolved editor is not shown to be better than its frozen ancestor",
+  "claims": {
+   "EVOLVED AGAINST FROZEN EDITOR": {
+    "verdict": "UNSUPPORTED",
+    "mean": 2e-05,
+    "low": -0.00084,
+    "high": 0.00087,
+    "wins": 28,
+    "units": 48,
+    "over groups": {
+     "low": -0.00149,
+     "high": 0.00152,
+     "wins": 4,
+     "units": 6,
+     "signflip_p": 0.9688,
+     "holds": false
+    }
+   },
+   "SELF-EDITED AGAINST EQUALLY PRACTISED EDITOR": {
+    "verdict": "UNSUPPORTED",
+    "mean": 0.0005,
+    "low": -0.00054,
+    "high": 0.00155,
+    "wins": 26,
+    "units": 48,
+    "over groups": {
+     "low": -0.00125,
+     "high": 0.00225,
+     "wins": 5,
+     "units": 6,
+     "signflip_p": 0.3438,
+     "holds": false
+    }
+   },
+   "live edit against no edit, generations 2 and 3": {
+    "verdict": "UNSUPPORTED",
+    "mean": 0.00046,
+    "low": -0.00066,
+    "high": 0.00158,
+    "wins": 28,
+    "units": 48,
+    "over groups": {
+     "low": -0.00142,
+     "high": 0.00234,
+     "wins": 3,
+     "units": 6,
+     "signflip_p": 0.5312,
+     "holds": false
+    }
+   },
+   "live edit against no edit, generation 1": {
+    "verdict": "SUPPORTED",
+    "mean": 0.00743,
+    "low": 0.00565,
+    "high": 0.00921,
+    "wins": 43,
+    "units": 48,
+    "over groups": {
+     "low": 0.00476,
+     "high": 0.0101,
+     "wins": 6,
+     "units": 6,
+     "signflip_p": 0.0312,
+     "holds": true
+    }
+   },
+   "I3 against I0": {
+    "verdict": "SUPPORTED",
+    "mean": 0.00835,
+    "low": 0.00667,
+    "high": 0.01003,
+    "wins": 46,
+    "units": 48,
+    "over groups": {
+     "low": 0.00671,
+     "high": 0.00999,
+     "wins": 6,
+     "units": 6,
+     "signflip_p": 0.0312,
+     "holds": true
+    }
+   },
+   "live line against a line edited by I0 for ever, last generation": {
+    "verdict": "UNSUPPORTED",
+    "mean": -0.00016,
+    "low": -0.00178,
+    "high": 0.00146,
+    "wins": 22,
+    "units": 48,
+    "over groups": {
+     "low": -0.00248,
+     "high": 0.00217,
+     "wins": 2,
+     "units": 6,
+     "signflip_p": 0.9062,
+     "holds": false
+    }
+   },
+   "live line against a line edited by the searched rule for ever, last generation": {
+    "verdict": "UNSUPPORTED",
+    "mean": -0.0017,
+    "low": -0.00319,
+    "high": -0.00021,
+    "wins": 21,
+    "units": 48,
+    "over groups": {
+     "low": -0.0029,
+     "high": -0.0005,
+     "wins": 0,
+     "units": 6,
+     "signflip_p": 0.0312,
+     "holds": false
+    }
+   },
+   "live against adamw": {
+    "verdict": "UNSUPPORTED",
+    "mean": -0.00028,
+    "low": -0.00135,
+    "high": 0.00078,
+    "wins": 23,
+    "units": 48,
+    "over groups": {
+     "low": -0.00129,
+     "high": 0.00072,
+     "wins": 2,
+     "units": 6,
+     "signflip_p": 0.4688,
+     "holds": false
+    }
+   },
+   "live against searched": {
+    "verdict": "UNSUPPORTED",
+    "mean": -0.00016,
+    "low": -0.00131,
+    "high": 0.00098,
+    "wins": 24,
+    "units": 48,
+    "over groups": {
+     "low": -0.00199,
+     "high": 0.00166,
+     "wins": 3,
+     "units": 6,
+     "signflip_p": 0.8125,
+     "holds": false
+    }
+   },
+   "evolved against frozen, both with the live editor's memory": {
+    "verdict": "UNSUPPORTED",
+    "mean": -0.00011,
+    "low": -0.00123,
+    "high": 0.00101,
+    "wins": 27,
+    "units": 48,
+    "over groups": {
+     "low": -0.00161,
+     "high": 0.00139,
+     "wins": 3,
+     "units": 6,
+     "signflip_p": 0.8125,
+     "holds": false
+    }
+   },
+   "memory alone, frozen ancestor": {
+    "verdict": "UNSUPPORTED",
+    "mean": 0.0,
+    "low": 0.0,
+    "high": 0.0,
+    "wins": 0,
+    "units": 48,
+    "over groups": {
+     "low": 0.0,
+     "high": 0.0,
+     "wins": 0,
+     "units": 6,
+     "signflip_p": 1.0,
+     "holds": false
+    }
+   },
+   "memory alone, live editor": {
+    "verdict": "UNSUPPORTED",
+    "mean": -0.00013,
+    "low": -0.00127,
+    "high": 0.00101,
+    "wins": 21,
+    "units": 48,
+    "over groups": {
+     "low": -0.00213,
+     "high": 0.00188,
+     "wins": 3,
+     "units": 6,
+     "signflip_p": 0.6875,
+     "holds": false
+    }
+   }
+  },
+  "each generation": {
+   "generation 2": {
+    "edit against no edit": {
+     "verdict": "UNSUPPORTED",
+     "mean": 0.00094,
+     "low": -0.00116,
+     "high": 0.00304,
+     "wins": 27,
+     "units": 48,
+     "over groups": {
+      "low": -0.00284,
+      "high": 0.00473,
+      "wins": 4,
+      "units": 6,
+      "signflip_p": 0.4688,
+      "holds": false
+     }
+    },
+    "against the frozen editor": {
+     "verdict": "UNSUPPORTED",
+     "mean": 0.00042,
+     "low": -0.00121,
+     "high": 0.00205,
+     "wins": 24,
+     "units": 48,
+     "over groups": {
+      "low": -0.0021,
+      "high": 0.00294,
+      "wins": 4,
+      "units": 6,
+      "signflip_p": 0.5938,
+      "holds": false
+     }
+    },
+    "against the equally practised editor": {
+     "verdict": "UNSUPPORTED",
+     "mean": 0.00104,
+     "low": -0.00031,
+     "high": 0.00238,
+     "wins": 28,
+     "units": 48,
+     "over groups": {
+      "low": -0.00123,
+      "high": 0.0033,
+      "wins": 5,
+      "units": 6,
+      "signflip_p": 0.25,
+      "holds": false
+     }
+    }
+   },
+   "generation 3": {
+    "edit against no edit": {
+     "verdict": "UNSUPPORTED",
+     "mean": -2e-05,
+     "low": -0.00204,
+     "high": 0.00199,
+     "wins": 27,
+     "units": 48,
+     "over groups": {
+      "low": -0.00233,
+      "high": 0.00228,
+      "wins": 3,
+      "units": 6,
+      "signflip_p": 0.9375,
+      "holds": false
+     }
+    },
+    "against the frozen editor": {
+     "verdict": "UNSUPPORTED",
+     "mean": -0.00038,
+     "low": -0.00188,
+     "high": 0.00112,
+     "wins": 26,
+     "units": 48,
+     "over groups": {
+      "low": -0.00136,
+      "high": 0.00059,
+      "wins": 2,
+      "units": 6,
+      "signflip_p": 0.3125,
+      "holds": false
+     }
+    },
+    "against the equally practised editor": {
+     "verdict": "UNSUPPORTED",
+     "mean": -3e-05,
+     "low": -0.00149,
+     "high": 0.00142,
+     "wins": 22,
+     "units": 48,
+     "over groups": {
+      "low": -0.00227,
+      "high": 0.0022,
+      "wins": 3,
+      "units": 6,
+      "signflip_p": 0.9688,
+      "holds": false
+     }
+    }
+   }
+  }
+ },
+ "as trainer of networks": {
+  "conclusion": "NO RECURSIVE IMPROVEMENT SHOWN: the evolved editor is not shown to be better than its frozen ancestor",
+  "claims": {
+   "EVOLVED AGAINST FROZEN EDITOR": {
+    "verdict": "UNSUPPORTED",
+    "mean": 0.00213,
+    "low": 0.00066,
+    "high": 0.00361,
+    "wins": 36,
+    "units": 48,
+    "over groups": {
+     "low": -0.00122,
+     "high": 0.00549,
+     "wins": 5,
+     "units": 6,
+     "signflip_p": 0.125,
+     "holds": false
+    }
+   },
+   "SELF-EDITED AGAINST EQUALLY PRACTISED EDITOR": {
+    "verdict": "UNSUPPORTED",
+    "mean": 0.00065,
+    "low": -0.00066,
+    "high": 0.00197,
+    "wins": 24,
+    "units": 48,
+    "over groups": {
+     "low": -0.00085,
+     "high": 0.00216,
+     "wins": 5,
+     "units": 6,
+     "signflip_p": 0.25,
+     "holds": false
+    }
+   },
+   "live edit against no edit, generations 2 and 3": {
+    "verdict": "SUPPORTED",
+    "mean": 0.00839,
+    "low": 0.00687,
+    "high": 0.0099,
+    "wins": 47,
+    "units": 48,
+    "over groups": {
+     "low": 0.00471,
+     "high": 0.01207,
+     "wins": 6,
+     "units": 6,
+     "signflip_p": 0.0312,
+     "holds": true
+    }
+   },
+   "live edit against no edit, generation 1": {
+    "verdict": "SUPPORTED",
+    "mean": 0.05108,
+    "low": 0.04773,
+    "high": 0.05444,
+    "wins": 48,
+    "units": 48,
+    "over groups": {
+     "low": 0.04474,
+     "high": 0.05743,
+     "wins": 6,
+     "units": 6,
+     "signflip_p": 0.0312,
+     "holds": true
+    }
+   },
+   "I3 against I0": {
+    "verdict": "SUPPORTED",
+    "mean": 0.06786,
+    "low": 0.0654,
+    "high": 0.07032,
+    "wins": 48,
+    "units": 48,
+    "over groups": {
+     "low": 0.06518,
+     "high": 0.07055,
+     "wins": 6,
+     "units": 6,
+     "signflip_p": 0.0312,
+     "holds": true
+    }
+   },
+   "live line against a line edited by I0 for ever, last generation": {
+    "verdict": "INCONCLUSIVE",
+    "mean": 0.0042,
+    "low": 0.00213,
+    "high": 0.00627,
+    "wins": 34,
+    "units": 48,
+    "over groups": {
+     "low": 0.00138,
+     "high": 0.00702,
+     "wins": 6,
+     "units": 6,
+     "signflip_p": 0.0312,
+     "holds": false
+    }
+   },
+   "live line against a line edited by the searched rule for ever, last generation": {
+    "verdict": "UNSUPPORTED",
+    "mean": 0.0017,
+    "low": -0.0013,
+    "high": 0.00469,
+    "wins": 27,
+    "units": 48,
+    "over groups": {
+     "low": -0.0025,
+     "high": 0.00589,
+     "wins": 4,
+     "units": 6,
+     "signflip_p": 0.2812,
+     "holds": false
+    }
+   },
+   "live against adamw": {
+    "verdict": "INCONCLUSIVE",
+    "mean": 0.00408,
+    "low": 0.00189,
+    "high": 0.00627,
+    "wins": 32,
+    "units": 48,
+    "over groups": {
+     "low": 0.00049,
+     "high": 0.00766,
+     "wins": 6,
+     "units": 6,
+     "signflip_p": 0.0312,
+     "holds": false
+    }
+   },
+   "live against searched": {
+    "verdict": "INCONCLUSIVE",
+    "mean": 0.00408,
+    "low": 0.00189,
+    "high": 0.00627,
+    "wins": 32,
+    "units": 48,
+    "over groups": {
+     "low": 0.00049,
+     "high": 0.00766,
+     "wins": 6,
+     "units": 6,
+     "signflip_p": 0.0312,
+     "holds": false
+    }
+   },
+   "evolved against frozen, both with the live editor's memory": {
+    "verdict": "UNSUPPORTED",
+    "mean": 0.00101,
+    "low": -0.00065,
+    "high": 0.00267,
+    "wins": 32,
+    "units": 48,
+    "over groups": {
+     "low": -0.00221,
+     "high": 0.00423,
+     "wins": 4,
+     "units": 6,
+     "signflip_p": 0.4062,
+     "holds": false
+    }
+   },
+   "memory alone, frozen ancestor": {
+    "verdict": "UNSUPPORTED",
+    "mean": 0.0,
+    "low": 0.0,
+    "high": 0.0,
+    "wins": 0,
+    "units": 48,
+    "over groups": {
+     "low": 0.0,
+     "high": 0.0,
+     "wins": 0,
+     "units": 6,
+     "signflip_p": 1.0,
+     "holds": false
+    }
+   },
+   "memory alone, live editor": {
+    "verdict": "UNSUPPORTED",
+    "mean": -0.00112,
+    "low": -0.00235,
+    "high": 0.0001,
+    "wins": 19,
+    "units": 48,
+    "over groups": {
+     "low": -0.00237,
+     "high": 0.00012,
+     "wins": 0,
+     "units": 6,
+     "signflip_p": 0.0312,
+     "holds": false
+    }
+   }
+  },
+  "each generation": {
+   "generation 2": {
+    "edit against no edit": {
+     "verdict": "SUPPORTED",
+     "mean": 0.01078,
+     "low": 0.0077,
+     "high": 0.01386,
+     "wins": 44,
+     "units": 48,
+     "over groups": {
+      "low": 0.00346,
+      "high": 0.0181,
+      "wins": 6,
+      "units": 6,
+      "signflip_p": 0.0312,
+      "holds": true
+     }
+    },
+    "against the frozen editor": {
+     "verdict": "INCONCLUSIVE",
+     "mean": 0.00408,
+     "low": 0.00179,
+     "high": 0.00636,
+     "wins": 35,
+     "units": 48,
+     "over groups": {
+      "low": -6e-05,
+      "high": 0.00821,
+      "wins": 5,
+      "units": 6,
+      "signflip_p": 0.0625,
+      "holds": false
+     }
+    },
+    "against the equally practised editor": {
+     "verdict": "UNSUPPORTED",
+     "mean": 0.00196,
+     "low": -0.00033,
+     "high": 0.00424,
+     "wins": 28,
+     "units": 48,
+     "over groups": {
+      "low": -0.0011,
+      "high": 0.00502,
+      "wins": 5,
+      "units": 6,
+      "signflip_p": 0.0938,
+      "holds": false
+     }
+    }
+   },
+   "generation 3": {
+    "edit against no edit": {
+     "verdict": "SUPPORTED",
+     "mean": 0.006,
+     "low": 0.00359,
+     "high": 0.0084,
+     "wins": 41,
+     "units": 48,
+     "over groups": {
+      "low": 0.00391,
+      "high": 0.00808,
+      "wins": 6,
+      "units": 6,
+      "signflip_p": 0.0312,
+      "holds": true
+     }
+    },
+    "against the frozen editor": {
+     "verdict": "UNSUPPORTED",
+     "mean": 0.00019,
+     "low": -0.00188,
+     "high": 0.00227,
+     "wins": 23,
+     "units": 48,
+     "over groups": {
+      "low": -0.00261,
+      "high": 0.003,
+      "wins": 3,
+      "units": 6,
+      "signflip_p": 0.8438,
+      "holds": false
+     }
+    },
+    "against the equally practised editor": {
+     "verdict": "UNSUPPORTED",
+     "mean": -0.00065,
+     "low": -0.00234,
+     "high": 0.00104,
+     "wins": 22,
+     "units": 48,
+     "over groups": {
+      "low": -0.00302,
+      "high": 0.00172,
+      "wins": 2,
+      "units": 6,
+      "signflip_p": 0.4375,
+      "holds": false
+     }
+    }
+   }
+  }
+ },
+ "worth": {
+  "I0": 0.0197,
+  "live": [
+   0.0271,
+   0.028,
+   0.028
+  ],
+  "frozen0": [
+   0.0271,
+   0.0276,
+   0.0284
+  ],
+  "renamed0": [
+   0.0271,
+   0.0276,
+   0.0284
+  ],
+  "practised": [
+   0.0271,
+   0.027,
+   0.028
+  ],
+  "live_mem": [
+   0.0271,
+   0.0277,
+   0.0281
+  ],
+  "frozen0_mem": [
+   0.0271,
+   0.0276,
+   0.0284
+  ],
+  "adamw": [
+   0.0264,
+   0.028,
+   0.0287
+  ],
+  "searched": [
+   0.0286,
+   0.0275,
+   0.0289
+  ],
+  "line0": [
+   0.0271,
+   0.0276,
+   0.0282
+  ],
+  "lineS": [
+   0.0286,
+   0.0282,
+   0.0297
+  ],
+  "adamwN": [
+   0.0273,
+   0.0277,
+   0.0281
+  ],
+  "searchedN": [
+   0.0273,
+   0.0277,
+   0.0281
+  ],
+  "practisedN": [
+   0.0271,
+   0.0279,
+   0.0271
+  ],
+  "lineSN": [
+   0.0273,
+   0.0282,
+   0.0301
+  ]
+ },
+ "networks": {
+  "I0": 0.9077,
+  "live": [
+   0.8613,
+   0.8515,
+   0.8461
+  ],
+  "frozen0": [
+   0.8613,
+   0.8552,
+   0.8463
+  ],
+  "renamed0": [
+   0.8613,
+   0.8552,
+   0.8463
+  ],
+  "practised": [
+   0.8613,
+   0.8526,
+   0.8476
+  ],
+  "live_mem": [
+   0.8613,
+   0.8528,
+   0.8468
+  ],
+  "frozen0_mem": [
+   0.8613,
+   0.8552,
+   0.8463
+  ],
+  "adamw": [
+   0.8711,
+   0.8565,
+   0.8474
+  ],
+  "searched": [
+   0.8661,
+   0.8576,
+   0.8498
+  ],
+  "line0": [
+   0.8613,
+   0.8552,
+   0.8499
+  ],
+  "lineS": [
+   0.8661,
+   0.861,
+   0.8565
+  ],
+  "adamwN": [
+   0.8537,
+   0.8558,
+   0.8492
+  ],
+  "searchedN": [
+   0.8537,
+   0.8558,
+   0.8492
+  ],
+  "practisedN": [
+   0.8613,
+   0.8533,
+   0.8455
+  ],
+  "lineSN": [
+   0.8537,
+   0.8492,
+   0.8476
+  ]
+ }
+}

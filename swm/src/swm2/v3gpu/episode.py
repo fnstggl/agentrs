@@ -131,7 +131,7 @@ def begin(agent, env, budget, key):
     return s
 
 
-def think(agent, env, budget, s, iv, questions=None):
+def think(agent, env, budget, s, iv, questions=None, cards=0):
     """One stage of recurrent thought for every problem that is still open, and what can be read off the state afterwards."""
     X, y, on = env.rows(s.n)
     c = agent.flops(s.n) / M * ((iv.depth or agent.depth) / agent.depth)
@@ -141,8 +141,10 @@ def think(agent, env, budget, s, iv, questions=None):
         s.Z, s.E = torch.where(go, Z, s.Z.to(Z.dtype)), torch.where(go, E, s.E.to(E.dtype))
         h = s.Z[:, agent.where["hypotheses"]]
         w = torch.cat([s.Z[:, agent.where["uncertainty"]].mean(1), s.Z[:, agent.where["history"]].mean(1) + h.mean(1)], 1)
-        o = SimpleNamespace(belief=torch.log_softmax(agent.belief(h)[..., 0].float(), 1), act=agent.act(w).float(), value=agent.value(w.detach()).float(), trial=agent.expect(h).float(), rows=agent.expect_rows(s.Z[:, agent.where["uncertainty"]].mean(1)).float(),
-                            direct=None if q is None else agent.direct(q, env.classes), h=h)
+        f = WS.norm(h)                                                                       # heads read directions, not sizes
+        w = WS.norm(w)
+        o = SimpleNamespace(belief=torch.log_softmax(agent.belief(f)[..., 0].float(), 1), act=agent.act(w).float(), value=agent.value(w.detach()).float(), trial=agent.expect(f).float(), rows=agent.expect_rows(WS.norm(s.Z[:, agent.where["uncertainty"]].mean(1))).float(),
+                            direct=None if q is None or q.shape[1] == cards else agent.direct(q[:, :q.shape[1] - cards], env.classes), cards=agent.rated(q[:, q.shape[1] - cards:]) if cards else None, h=h)
     s.work = s.work + c * s.alive
     return o
 
@@ -257,9 +259,9 @@ def _event(agent, s, w, act, said, seen, cost):
     s.Z = s.Z + d
 
 
-def step(agent, env, budget, s, policy, iv, questions=None):
+def step(agent, env, budget, s, policy, iv, questions=None, cards=0):
     """One round. Returns what was thought, foreseen, decided and observed."""
-    o = think(agent, env, budget, s, iv, questions)
+    o = think(agent, env, budget, s, iv, questions, cards)
     rec = SimpleNamespace(round=s.round, alive=s.alive, n=s.n, out=o, key=s.key)
     if s.graphs is None:                                                                     # the first graphs come before the first decision
         rec.first = write(agent, env, s, o, f"r{s.round}", iv)
@@ -342,17 +344,23 @@ def export(agent, s):
                            made=None if s.made is None else {k: v[i] for k, v in s.made.items()}, starts=s.starts)
 
 
-def research_episode(investigator, public_env, budget, rng, intervention=None, *, policy, questions=None, state=None):
+def research_episode(investigator, public_env, budget, rng, intervention=None, *, policy, questions=None, state=None, candidates=None):
     """-> (artifact, trace, state). ``rng``: keys [B]. ``policy``: who chooses the actions; there is no default, nobody can switch the choice off by leaving it out. ``questions``: unlabelled rows for the
-    direct answers that train the trunk; they are read by nothing that acts. ``state``: go on from there."""
+    direct answers that train the trunk; they are read by nothing that acts. ``state``: go on from there.
+    ``candidates`` [B * m]: graphs about whose loss the investigator is asked at every stage; they read the state and nothing reads them."""
     iv = intervention or Intervention()
     s = state or begin(investigator, public_env, budget, rng)
     if questions is not None:
         with _amp(s):
             questions = investigator.rows(questions)
+    cards = 0
+    if candidates is not None:
+        with _amp(s):
+            c = investigator.card(investigator.writer.encode(candidates)[1]).view(public_env.B, -1, investigator.d)
+        cards, questions = c.shape[1], c if questions is None else torch.cat([questions, c.to(questions.dtype)], 1)
     trace = []
     while bool(s.alive.any()) and s.round <= budget.rounds + 1 and (iv.stop_at is None or s.round < iv.stop_at):
-        trace.append(step(investigator, public_env, budget, s, policy, iv, questions))
+        trace.append(step(investigator, public_env, budget, s, policy, iv, questions, cards))
     return (export(investigator, s) if s.graphs is not None and iv.stop_at is None else None), trace, s
 
 

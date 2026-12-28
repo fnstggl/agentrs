@@ -237,3 +237,25 @@ Published: mean loss of every unit, arm and condition, per table and kind, all s
 - **Losses above 2 are compressed** to 2 + log(loss / 2) before averaging, as in r2; the registration did not repeat it. Undone, claims 1 and 2 are +0.0173 and +0.0207.
 - **The factor 0.1 for `changed`** beat 0.18 by only 0.0003 on the problems that picked it. Claim 5 does not hinge on it.
 - **Checked against leaks:** 15 of 12 million practice rows and none of `near` equal a judged row in 4,000 sampled problems of the bank.
+
+## 11. Registered recursion from weak first editors (*registered*, one look, 2026-12-28 12:03 UTC, `PREREG_RECURSION.md` amendments 7 to 15, all 48 lineages, every generation replayed)
+
+**Sentence of the reader, for both outcomes: NO RECURSIVE IMPROVEMENT SHOWN: the evolved editor is not shown to be better than its frozen ancestor.**
+
+Relative loss reduction, 97.5% intervals over 48 lineages (in brackets over the 6 practice schedules), margin .005.
+
+| | as improver | as trainer of networks |
+|---|---|---|
+| **evolved against frozen editor** (generations 2 and 3) | +.0000 [-.0008, +.0009] ([-.0015, +.0015]) unsupported | +.0021 [+.0007, +.0036] ([-.0012, +.0055]) unsupported |
+| generation 2 alone / generation 3 alone | +.0004 / -.0004 | +.0041 [+.0018, +.0064] / +.0002 [-.0019, +.0023] |
+| **self-edited against equally practised editor** | +.0005 [-.0005, +.0016] unsupported | +.0007 [-.0007, +.0020] unsupported |
+| edit against no edit, generation 1 | +.0074 [+.0057, +.0092] supported | +.0511 [+.0477, +.0544] supported |
+| edit against no edit, generations 2 and 3 | +.0005 [-.0007, +.0016] unsupported | +.0084 [+.0069, +.0099] supported |
+| third descendant against first editor | +.0084 [+.0067, +.0100] supported | +.0679 [+.0654, +.0703] supported |
+| against tuned AdamW as the editor | -.0003 [-.0014, +.0008] unsupported | +.0041 [+.0019, +.0063] inconclusive |
+
+- **What it says.** A weak editor makes a much better editor once. The better editor does not make better editors than its ancestor would have made from the same place: in generation 3 the lead is gone. What looks like progress along the line (.068 as trainer) is practice, which the frozen ancestor gives as well, and nearly all of it is the first edit.
+- **What it does not say.** Nothing about other editors, longer generations or the integrated researcher of v3. The small lead as trainer in generation 2 is below the margin, does not hold over schedules and does not last.
+- **As a positive control** it is half a success: the experiment sees improvement where there is some (generation 1) and its intervals are narrow enough to have seen a lead of the margin over these six schedules; but no line improved recursively, so that it would recognise such a line has not been demonstrated.
+- **Predictions** (amendment 13, item 8): evolved against frozen within +-.002 as improver (right), between 0 and .005 and below the margin as trainer (right), no recursive sentence (right); generation 1 about +.009 and +.03 (+.007 and +.051: the second was too low).
+- **Checks.** Start and all generations of all 48 lineages were replayed in other processes and compared before the reading; the reader refuses 20 of 20 kinds of damaged records. All numbers: `verify_weak.json`. No independent person has recomputed them yet. The main experiment (48 lineages from prepared editors) is running and unread.

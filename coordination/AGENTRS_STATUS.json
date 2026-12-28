@@ -3,8 +3,8 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-28T11:44:58Z",
- "phase": "v3 (owner's contract 7be91ded): one paid research_episode in which a recurrent investigator (width 384, 4 shared blocks, 64 slots, 8 hypotheses) writes executable graphs and learning rules, forecasts, tries, revises and exports; a fresh learner outside is judged. The path is built and tested, the first investigator is in training; no result of a trained v3 investigator exists and none is claimed. Beside it the registered v2 recursion goes on under its own rules: 48 weak lineages made, replays run, all unread. v2 results stand as registered (r1 +0.0114, r2 +0.0230 where the training changed, r4 +0.0174 and +0.0209 at home). No recursive improvement is claimed.",
+ "updated_utc": "2026-12-28T12:05:33Z",
+ "phase": "v3 (owner's contract 7be91ded): one paid research_episode in which a recurrent investigator (width 384, 4 shared blocks, 64 slots, 8 hypotheses) writes executable graphs and starting weights, forecasts, tries, revises and exports; a fresh learner outside is judged. Binding limitation: what it writes does not depend usefully on the problem (ledger round 3); training through an exact solve is running. No trained v3 investigator beats search over chance graphs and none is claimed to. Registered v2 recursion from weak first editors, all 48 lineages, read once: no recursive improvement shown (evolved against frozen +0.0000 as improver, +0.0021 as trainer of networks, margin 0.005). Main lineages running, unread. No recursive improvement is claimed anywhere.",
  "last_review_id": "R000034",
  "last_review_blob": "fe6872b2d91f19657afd4655f6cc57b6924e9d9d",
  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
@@ -3328,8 +3328,12 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted. 'Best' in v3_headroom_a keeps the fit it was chosen by, so structure and lucky starts are confounded there; the ledger is corrected. The crossover is being built (pools.py): 128 starts of the strongest development-fixed graph, 128 chance graphs, 128 proposals of the taught writer and another problem's proposals; proposals read 24 of 32 (96 of 128) rows, the rest selects; the chosen graph is refitted from fresh paired keys on all rows; single and mixture; equal purse. Not run yet.",
    "evidence_path": "swm/results/swm3/v3/LEDGER.md",
-   "evidence_sha": "1c0fc67130ca",
+   "evidence_sha": "1f5fd7dd6909",
    "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Accepted. 'Best' in v3_headroom_a keeps the fit it was chosen by, so structure and lucky starts are confounded there; the ledger is corrected. The crossover is being built (pools.py): 128 starts of the strongest development-fixed graph, 128 chance graphs, 128 proposals of the taught writer and another problem's proposals; proposals read 24 of 32 (96 of 128) rows, the rest selects; the chosen graph is refitted from fresh paired keys on all rows; single and mixture; equal purse. Not run yet."
+    },
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. 'Best' in v3_headroom_a keeps the fit it was chosen by, so structure and lucky starts are confounded there; the ledger is corrected. The crossover is being built (pools.py): 128 starts of the strongest development-fixed graph, 128 chance graphs, 128 proposals of the taught writer and another problem's proposals; proposals read 24 of 32 (96 of 128) rows, the rest selects; the chosen graph is refitted from fresh paired keys on all rows; single and mixture; equal purse. Not run yet."
@@ -3342,8 +3346,13 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted. The exact solve on generated features with leave-one-out forecasts is in the paid path (solve.py) and is also the cheap rival. In the GPU episode the first graphs are written before any trial and the exchange of feedback happens at listen, after the complete first state is fixed: feedback and summary (tried) are exchanged together, donors have as many rows and classes, rows and solve stay the same, all graphs are fitted afresh for deployment. The first investigator trained through the solve is running (ev1b). Not done: refit of own against replaced graph after the exchange with paired fresh keys, comparison with no revision and ordinary descent, and selection by forecasts made before labels were seen; leave-one-out scores of a graph written from the same rows are used only as weights and are not reported as validation.",
    "evidence_path": "swm/results/swm3/v3/LEDGER.md",
-   "evidence_sha": "1c0fc67130ca",
-   "earlier": []
+   "evidence_sha": "1f5fd7dd6909",
+   "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Accepted. The exact solve on generated features with leave-one-out forecasts is in the paid path (solve.py) and is also the cheap rival. In the GPU episode the first graphs are written before any trial and the exchange of feedback happens at listen, after the complete first state is fixed: feedback and summary (tried) are exchanged together, donors have as many rows and classes, rows and solve stay the same, all graphs are fitted afresh for deployment. The first investigator trained through the solve is running (ev1b). Not done: refit of own against replaced graph after the exchange with paired fresh keys, comparison with no revision and ordinary descent, and selection by forecasts made before labels were seen; leave-one-out scores of a graph written from the same rows are used only as weights and are not reported as validation."
+    }
+   ]
   }
  ],
  "compute": {
@@ -3352,5 +3361,5 @@
   "usd": 0
  },
  "blocker": null,
- "next_test": "Freeze the first trained v3 investigator before it hears its first trial, tell it the true or another problem's outcome through v3/intervene.py, exchange graph, rule and action one by one with fresh refits; compare its deployed loss with search over the same language at equal work."
+ "next_test": "Own against foreign graphs, weights and state forecasts before any trial and after two trials, donors with as many rows and classes, against mixtures of up to 1024 solved chance graphs at the same purse; then the late exchange of the whole failure message with fresh paired refits (R000034/F80)."
 }

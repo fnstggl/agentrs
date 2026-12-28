@@ -24,6 +24,12 @@ LR, WD = LE.FIELDS.index("lr"), LE.FIELDS.index("wd")
 CAP = 3.0                                                                                    # a loss above this counts as this: one exploded child must not drown the others
 
 
+def foreseen(said, seen):
+    """``said`` [.., 2] mean and log spread, ``seen`` what came out. A bounded pull: the log score itself divides by a learned variance and drowned every other loss in the trunk (ledger round 3)."""
+    e, ls = seen.clamp(max=CAP) - said[..., 0], said[..., 1].clamp(-4, 2)
+    return torch.nn.functional.smooth_l1_loss(said[..., 0], seen.clamp(max=CAP), reduction="none", beta=0.1) + 0.1 * ((e.detach() ** 2 * torch.exp(-2 * ls)).clamp(max=9) / 2 + ls)
+
+
 def fits(agent, trace, s, env, budget, judge, key, final=None):
     """Deploys every new graph of an episode. -> per writing: SimpleNamespace(rec, loss [w, K], new, r)"""
     K, dev, out, gs, rs, pr, n, left, ks = agent.K, env.dev, [], [], [], [], [], [], []
@@ -123,16 +129,12 @@ def graphs_and_belief(agent, trace, env, budget, s, judge, key, final=None, mem=
             p = t.out.belief.exp()
             bl.append(((p * table).sum(1) * a).sum() / a.sum())
             mx.append((-torch.logsumexp(t.out.belief[..., None] + rows, 1).mean(1) * a).sum() / a.sum())
-            m, ls = t.out.trial[..., 2], t.out.trial[..., 3].clamp(-4, 2)
-            ut.append(((((table - m) ** 2 * torch.exp(-2 * ls) / 2 + ls).mean(1)) * a).sum() / a.sum())
+            ut.append((foreseen(t.out.trial[..., 2:], table).mean(1) * a).sum() / a.sum())
         if hasattr(t, "trial"):
-            q = t.out.trial[t.trial.where][..., :2]
-            ls = q[..., 1].clamp(-4, 2)
-            fc.append(((t.trial.held.clamp(max=CAP) - q[..., 0]) ** 2 * torch.exp(-2 * ls) / 2 + ls).mean())
+            fc.append(foreseen(t.out.trial[t.trial.where][..., :2], t.trial.held).mean())
         if hasattr(t, "rows_loss"):
             w = ~torch.isnan(t.rows_loss)
-            ls = t.out.rows[w, 1].clamp(-4, 2)
-            fc.append(((t.rows_loss[w].clamp(max=CAP) - t.out.rows[w, 0]) ** 2 * torch.exp(-2 * ls) / 2 + ls).mean())
+            fc.append(foreseen(t.out.rows[w], t.rows_loss[w]).mean())
         table, rows = j.get(t.round, table), jr.get(t.round, rows)
     if bl:
         L["belief"], L["mixture"], L["utility"] = torch.stack(bl).mean(), torch.stack(mx).mean(), torch.stack(ut).mean()
@@ -158,16 +160,12 @@ def solved(agent, trace, env, s, judge, key, mem=None, share=1.0, single=0.3):
             a = t.alive.float()
             w = SO.blend(None, score, s.n, t.out.belief)
             L["belief"].append((-torch.logsumexp(w[..., None] + rows, 1).mean(1) * a).sum() / a.sum())
-            m, ls = t.out.trial[..., 2], t.out.trial[..., 3].clamp(-4, 2)
-            L["utility"].append((((table.clamp(max=CAP) - m) ** 2 * torch.exp(-2 * ls) / 2 + ls).mean(1) * a).sum() / a.sum())
+            L["utility"].append((foreseen(t.out.trial[..., 2:], table).mean(1) * a).sum() / a.sum())
         if hasattr(t, "trial"):
-            q = t.out.trial[t.trial.where][..., :2]
-            ls = q[..., 1].clamp(-4, 2)
-            L["forecast"].append(((t.trial.held.clamp(max=CAP) - q[..., 0]) ** 2 * torch.exp(-2 * ls) / 2 + ls).mean())
+            L["forecast"].append(foreseen(t.out.trial[t.trial.where][..., :2], t.trial.held).mean())
         if hasattr(t, "rows_loss"):
             w = ~torch.isnan(t.rows_loss)
-            ls = t.out.rows[w, 1].clamp(-4, 2)
-            L["forecast"].append(((t.rows_loss[w].clamp(max=CAP) - t.out.rows[w, 0]) ** 2 * torch.exp(-2 * ls) / 2 + ls).mean())
+            L["forecast"].append(foreseen(t.out.rows[w], t.rows_loss[w]).mean())
         if not hasattr(t, "first"):
             continue
         f = t.first
@@ -204,6 +202,13 @@ def solved(agent, trace, env, s, judge, key, mem=None, share=1.0, single=0.3):
     return L, SimpleNamespace(outs=outs, table=table, pull=torch.stack(N).mean())
 
 
+def rating(trace, loss, k):
+    """``loss`` [B, m]: private losses of the graphs the investigator was asked about (``candidates``); k [B] classes. -> robust error of its forecasts at every stage; root mean squared error at the last one."""
+    t = loss.clamp(max=CAP) - torch.log(k.float())[:, None]
+    e = [(torch.nn.functional.smooth_l1_loss(x.out.cards[..., 0], t, reduction="none", beta=0.1).mean(1) * x.alive).sum() / x.alive.sum().clamp(min=1) for x in trace if x.out.cards is not None and bool(x.alive.any())]
+    return torch.stack(e).mean(), (trace[-1].out.cards[..., 0].detach() - t).square().mean().sqrt()
+
+
 def lesson(agent, trace, graphs, loss, name, heat=0.05):
     """What search found out on practice problems, told to the writer at every place where it wrote: ``graphs`` [B * M] tried by a searcher on these problems and their private ``loss`` [B, M]. Every
     hypothesis is asked for one of them, drawn by exp(-loss / heat): the writer learns the distribution of what works given what it has seen so far. Revisions are taught as writing anew."""
@@ -228,7 +233,7 @@ def lesson(agent, trace, graphs, loss, name, heat=0.05):
     return torch.stack(out).mean()
 
 
-WEIGHT = dict(lesson=0.1, graphs=1.0, entropy=0.003, rules=0.3, belief=0.5, mixture=0.5, utility=0.1, forecast=0.1, trunk=1.0, actions=1.0, values=0.5, weights=1.0)
+WEIGHT = dict(lesson=0.1, graphs=1.0, entropy=0.003, rules=0.3, belief=0.5, mixture=0.5, utility=0.1, forecast=0.1, trunk=1.0, actions=1.0, values=0.5, weights=1.0, rating=1.0)
 TRY = ("think", "observe", "probe", "revise")
 
 
