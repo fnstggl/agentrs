@@ -81,6 +81,18 @@ def stopped():
     return out
 
 
+def machine():
+    """Processor time of everything that ran on this machine since it started, from the kernel's counters: also scripts run by hand, tests, the independent readers' checks and the tools themselves
+    (R000023/F68). Kept in a file: the counter starts again with the machine, and then the highest value of every start is added."""
+    p, tick = os.path.join(RUNS, "machine_time.json"), os.sysconf("SC_CLK_TCK")
+    A = open("/proc/stat").read().split("\n")
+    c, boot = [int(x) for x in A[0].split()[1:]], next(l.split()[1] for l in A if l.startswith("btime"))
+    D = (read(p) if os.path.exists(p) else None) or {}
+    D[boot] = {"hours": round((sum(c[:3]) + sum(c[5:7])) / tick / 3600, 2), "cores": os.cpu_count(), "since_start_h": round(float(open("/proc/uptime").read().split()[0]) / 3600, 2)}
+    json.dump(D, open(p, "w"), indent=1)
+    return D
+
+
 def main():
     F, X, again = finished(), failed(), repeated()
     fam = lambda j: j.split(".")[0]
@@ -96,7 +108,8 @@ def main():
         L += [f"## {g}", "", WHAT.get(g, "no purpose recorded"), "", "| job | seconds | code |", "|---|---|---|"]
         L += [f"| {f['job']} | {f['s']:.0f} | {f['code'][:8]} |" for f in d] + [f"| {f['job']} **failed** | {f['s']:.0f}+ | {f['log']} |" for f in x] + [""]
     open(os.path.join(OUT, "EXPERIMENT_REGISTRY.md"), "w").write("\n".join(L))
-    C = ["# Cost accounting", "", *head, "All work ran on 4 CPU cores with one thread per job. Money spent: $0. Failed and rejected runs are included; times of failed runs are lower bounds.", "", "| family | finished | failed | CPU hours |", "|---|---|---|---|"]
+    C = ["# Cost accounting", "", *head, "All work ran on 4 CPU cores with one thread per job. Money spent: $0. Failed and rejected runs are included; times of failed runs are lower bounds. Hours in the table are hours *of a process*: with more processes than cores they exceed its processor time.", "",
+         "**All processor time of this machine,** scripts run by hand, tests and independent checks included: " + "; ".join(f"{v['hours']:.1f} hours in {v['since_start_h']:.1f} hours since its start ({v['cores']} cores)" for v in machine().values()) + ".", "", "| family | finished | failed | hours |", "|---|---|---|---|"]
     tot = [0, 0, 0.0]
     for g in sorted(G, key=lambda g: -sum(f["s"] for f in G[g]["done"])):
         d, x = G[g]["done"], G[g]["failed"]

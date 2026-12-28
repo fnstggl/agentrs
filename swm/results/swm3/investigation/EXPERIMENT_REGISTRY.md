@@ -2,7 +2,85 @@
 
 Written by `experiments/swm3/handoff/registry.py` from `runs/`. Do not edit by hand.
 
-344 finished jobs, 5 failed attempts, 77 versions of the code.
+416 finished jobs, 5 failed attempts, 83 versions of the code.
+
+## priors
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| priors.plaids.0 | 161 | b7d3f273 |
+| priors.plaids.1001 | 194 | 38108385 |
+| priors.plaids.1002 | 167 | 38108385 |
+| priors.plaids.1003 | 169 | 38108385 |
+| priors.plaids.1004 | 192 | 38108385 |
+| priors.plaids.1005 | 182 | 38108385 |
+| priors.plaids.1006 | 230 | 38108385 |
+| priors.plaids.1007 | 168 | 38108385 |
+| priors.rings.0 | 164 | b7d3f273 |
+| priors.rings.1001 | 165 | 38108385 |
+| priors.rings.1002 | 202 | 38108385 |
+| priors.rings.1003 | 148 | 38108385 |
+| priors.rings.1004 | 145 | 38108385 |
+| priors.rings.1005 | 171 | 38108385 |
+| priors.rings.1006 | 246 | 38108385 |
+| priors.rings.1007 | 168 | 38108385 |
+| priors.smooth.0 | 144 | 1df759ae |
+| priors.smooth.1001 | 213 | 38108385 |
+| priors.smooth.1002 | 224 | 38108385 |
+| priors.smooth.1003 | 172 | 38108385 |
+| priors.smooth.1004 | 209 | 38108385 |
+| priors.smooth.1005 | 192 | 38108385 |
+| priors.smooth.1006 | 193 | 38108385 |
+| priors.smooth.1007 | 192 | 38108385 |
+| priors.stripes.0 | 200 | b7d3f273 |
+| priors.stripes.1001 | 238 | 38108385 |
+| priors.stripes.1002 | 193 | 38108385 |
+| priors.stripes.1003 | 239 | 38108385 |
+| priors.stripes.1004 | 225 | 38108385 |
+| priors.stripes.1005 | 227 | 38108385 |
+| priors.stripes.1006 | 276 | 38108385 |
+| priors.stripes.1007 | 201 | 38108385 |
+| priors.thin.plaids.0 | 86 | 1df759ae |
+| priors.thin.plaids.1001 | 138 | 38108385 |
+| priors.thin.plaids.1002 | 99 | 38108385 |
+| priors.thin.plaids.1003 | 133 | 38108385 |
+| priors.thin.plaids.1004 | 207 | 38108385 |
+| priors.thin.plaids.1005 | 135 | 38108385 |
+| priors.thin.plaids.1006 | 153 | 38108385 |
+| priors.thin.plaids.1007 | 124 | 38108385 |
+| priors.thin.rings.0 | 98 | 1df759ae |
+| priors.thin.rings.1001 | 126 | 38108385 |
+| priors.thin.rings.1002 | 152 | 38108385 |
+| priors.thin.rings.1003 | 142 | 38108385 |
+| priors.thin.rings.1004 | 161 | 38108385 |
+| priors.thin.rings.1005 | 132 | 38108385 |
+| priors.thin.rings.1006 | 163 | 38108385 |
+| priors.thin.rings.1007 | 111 | 38108385 |
+| priors.thin.stripes.0 | 202 | 38108385 |
+| priors.thin.stripes.1001 | 268 | 38108385 |
+| priors.thin.stripes.1002 | 197 | 38108385 |
+| priors.thin.stripes.1003 | 266 | 38108385 |
+| priors.thin.stripes.1004 | 230 | 38108385 |
+| priors.thin.stripes.1005 | 262 | 38108385 |
+| priors.thin.stripes.1006 | 196 | 38108385 |
+| priors.thin.waves.0 | 104 | 1df759ae |
+| priors.thin.waves.1001 | 100 | 38108385 |
+| priors.thin.waves.1002 | 130 | 38108385 |
+| priors.thin.waves.1003 | 125 | 38108385 |
+| priors.thin.waves.1004 | 104 | 38108385 |
+| priors.thin.waves.1005 | 102 | 38108385 |
+| priors.thin.waves.1006 | 164 | 38108385 |
+| priors.thin.waves.1007 | 106 | 38108385 |
+| priors.waves.0 | 170 | 84fdb34a |
+| priors.waves.1001 | 161 | 38108385 |
+| priors.waves.1002 | 202 | 38108385 |
+| priors.waves.1003 | 160 | 38108385 |
+| priors.waves.1004 | 147 | 38108385 |
+| priors.waves.1005 | 206 | 38108385 |
+| priors.waves.1006 | 207 | 38108385 |
+| priors.waves.1007 | 153 | 38108385 |
 
 ## twins
 
@@ -10,6 +88,7 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 
 | job | seconds | code |
 |---|---|---|
+| twins.bound7.11 | 1059 | e38d1f5f |
 | twins.fourfold7.0 | 1424 | 1bfcd029 |
 | twins.fourfold7.1 | 1668 | 1bfcd029 |
 | twins.fourfold7.2 | 1621 | 1bfcd029 |
@@ -20,6 +99,8 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.full5.0 | 566 | 164caff6 |
 | twins.full7.0 | 479 | c1eae1df |
 | twins.full7.1 | 585 | 1bfcd029 |
+| twins.full7.1.long | 6564 | 7c06b953 |
+| twins.full7.11 | 806 | e38d1f5f |
 | twins.full7.2 | 504 | 1bfcd029 |
 | twins.full7.3 | 608 | 1bfcd029 |
 | twins.full7.4 | 903 | 1bfcd029 |
@@ -60,9 +141,12 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.shuffled7.4 | 680 | 1bfcd029 |
 | twins.shuffled7.5 | 1011 | 1bfcd029 |
 | twins.shuffled7.6 | 989 | 1bfcd029 |
+| twins.summed7.11 | 894 | e38d1f5f |
 | twins.untied7.0 | 659 | 1bfcd029 |
 | twins.untied7.1 | 767 | 1bfcd029 |
 | twins.untied7.2 | 929 | 1bfcd029 |
+| twins.wander7.1 | 1100 | 5bfbabec |
+| twins.wander7.2 | 848 | 8f93a054 |
 | twins.full5.0 **failed** | 0+ | log_crew1.txt |
 | twins.noclue5.0 **failed** | 0+ | log_crew1.txt |
 
@@ -72,6 +156,7 @@ policies for real purchases with delayed value (WS5)
 
 | job | seconds | code |
 |---|---|---|
+| buy.bound.0 | 1757 | 3d2aa9c5 |
 | buy.confirm.full.1 | 952 | 319fccf4 |
 | buy.confirm.full.2 | 1478 | 319fccf4 |
 | buy.confirm.full.3 | 1649 | 319fccf4 |
@@ -94,6 +179,7 @@ policies for real purchases with delayed value (WS5)
 | buy.hopeful.0 | 1115 | 4f09992a |
 | buy.long.0 | 2971 | 6acfb167 |
 | buy.myopic.0 | 352 | 7c819041 |
+| buy.relative.0 | 1303 | e38d1f5f |
 | buy.replay.full.1 | 11 | 38108385 |
 | buy.replay.full.2 | 10 | 38108385 |
 | buy.replay.full.3 | 12 | 38108385 |
@@ -113,53 +199,6 @@ policies for real purchases with delayed value (WS5)
 | buy.replay.shuffled.5 | 12 | 38108385 |
 | buy.replay.shuffled.6 | 7 | 38108385 |
 | buy.shuffled.0 | 1021 | 7c819041 |
-
-## priors
-
-no purpose recorded
-
-| job | seconds | code |
-|---|---|---|
-| priors.plaids.0 | 161 | b7d3f273 |
-| priors.plaids.1001 | 194 | 38108385 |
-| priors.plaids.1002 | 167 | 38108385 |
-| priors.plaids.1003 | 169 | 38108385 |
-| priors.plaids.1004 | 192 | 38108385 |
-| priors.rings.0 | 164 | b7d3f273 |
-| priors.rings.1001 | 165 | 38108385 |
-| priors.rings.1002 | 202 | 38108385 |
-| priors.rings.1003 | 148 | 38108385 |
-| priors.rings.1004 | 145 | 38108385 |
-| priors.smooth.0 | 144 | 1df759ae |
-| priors.smooth.1001 | 213 | 38108385 |
-| priors.smooth.1002 | 224 | 38108385 |
-| priors.smooth.1003 | 172 | 38108385 |
-| priors.stripes.0 | 200 | b7d3f273 |
-| priors.stripes.1001 | 238 | 38108385 |
-| priors.stripes.1002 | 193 | 38108385 |
-| priors.stripes.1003 | 239 | 38108385 |
-| priors.stripes.1004 | 225 | 38108385 |
-| priors.thin.plaids.0 | 86 | 1df759ae |
-| priors.thin.plaids.1001 | 138 | 38108385 |
-| priors.thin.plaids.1002 | 99 | 38108385 |
-| priors.thin.plaids.1003 | 133 | 38108385 |
-| priors.thin.rings.0 | 98 | 1df759ae |
-| priors.thin.rings.1001 | 126 | 38108385 |
-| priors.thin.rings.1002 | 152 | 38108385 |
-| priors.thin.rings.1003 | 142 | 38108385 |
-| priors.thin.stripes.0 | 202 | 38108385 |
-| priors.thin.stripes.1001 | 268 | 38108385 |
-| priors.thin.stripes.1002 | 197 | 38108385 |
-| priors.thin.stripes.1003 | 266 | 38108385 |
-| priors.thin.waves.0 | 104 | 1df759ae |
-| priors.thin.waves.1001 | 100 | 38108385 |
-| priors.thin.waves.1002 | 130 | 38108385 |
-| priors.thin.waves.1003 | 125 | 38108385 |
-| priors.waves.0 | 170 | 84fdb34a |
-| priors.waves.1001 | 161 | 38108385 |
-| priors.waves.1002 | 202 | 38108385 |
-| priors.waves.1003 | 160 | 38108385 |
-| priors.waves.1004 | 147 | 38108385 |
 
 ## procedures
 
@@ -192,6 +231,12 @@ improvers that edit their own search settings and learn from the outcomes (WS6, 
 | procedures.outcomes.2013 | 1461 | 969c191e |
 | procedures.outcomes.2014 | 1298 | 969c191e |
 | procedures.outcomes.2015 | 1192 | 969c191e |
+| procedures.outcomes.2016 | 803 | 969c191e |
+| procedures.outcomes.2017 | 948 | 969c191e |
+| procedures.outcomes.2018 | 990 | 969c191e |
+| procedures.outcomes.2019 | 1350 | 969c191e |
+| procedures.outcomes.2020 | 1356 | 969c191e |
+| procedures.outcomes.2021 | 1362 | 969c191e |
 | procedures.recount.1002 | 257 | 84159a24 |
 | procedures.recount.1005 | 409 | 84159a24 |
 | procedures.recount.1008 | 479 | 84159a24 |
@@ -299,6 +344,7 @@ no purpose recorded
 | depth.gated.0.003.0 | 1376 | 46987e2d |
 | depth.hrm.0.0003.0 | 2316 | 17a68dcc |
 | depth.hrm.0.0003.0.recipe | 719 | 8a8eec12 |
+| depth.hrm.0.001.0.half | 939 | e38d1f5f |
 | depth.hrm.0.001.0 | 2347 | 6a196917 |
 | depth.hrm.0.001.0.one | 311 | 46987e2d |
 | depth.hrm.0.001.0.recipe | 893 | 9cf307e5 |
@@ -399,6 +445,63 @@ delayed value of inner computations (WS5)
 | scouting.stock.2 | 88 | 554c2df7 |
 | scouting.full.0 **failed** | 505+ | log_g5.txt |
 
+## cmp
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| cmp.mech.128 | 44 | e38d1f5f |
+| cmp.mech.32 | 29 | e38d1f5f |
+| cmp.mech.8 | 24 | e38d1f5f |
+| cmp.newmech.128 | 40 | e38d1f5f |
+| cmp.newmech.32 | 29 | e38d1f5f |
+| cmp.newmech.8 | 21 | e38d1f5f |
+| cmp.tables.128 | 33 | e38d1f5f |
+| cmp.tables.32 | 24 | e38d1f5f |
+| cmp.tables.8 | 24 | e38d1f5f |
+
+## tryouts
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| tryouts.exam.clusters | 240 | f8292bc1 |
+| tryouts.exam.digits | 2968 | f8292bc1 |
+| tryouts.exam.logic | 291 | f8292bc1 |
+| tryouts.exam.sequence | 2134 | f8292bc1 |
+| tryouts.exam.table | 694 | f8292bc1 |
+| tryouts.exam.teacher | 118 | f8292bc1 |
+| tryouts.exam.waves | 229 | f8292bc1 |
+
+## forming
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| forming.flat.0 | 697 | b5b36a6c |
+| forming.pool.0 | 9361 | a616a0e6 |
+| forming.poolflat.0 | 388 | 5bfbabec |
+| forming.replay.0 | 727 | f8292bc1 |
+| forming.replayflat.0 | 30 | 8f93a054 |
+| forming.run.0 | 2968 | b5b36a6c |
+| forming.pool.0 **failed** | 6543+ | log_forming1.txt |
+
+## tune
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| tune.mech.128 | 459 | e38d1f5f |
+| tune.mech.32 | 358 | e38d1f5f |
+| tune.mech.8 | 219 | 5b5d15d0 |
+| tune.tables.128 | 409 | 2eba284d |
+| tune.tables.32 | 287 | 2eba284d |
+| tune.tables.8 | 221 | 2c26697e |
+
 ## main
 
 main investigator and its blind control (WS2, 3)
@@ -435,6 +538,18 @@ the same on wider targets with hidden, dark and trial arms (V8)
 | researcher2.seen.0 | 99 | 59ef450a |
 | researcher2.trials.0 | 104 | 59ef450a |
 
+## spec
+
+generated specialists against ordinary training (WS3)
+
+| job | seconds | code |
+|---|---|---|
+| spec.main.blind.0 | 61 | a62a7125 |
+| spec.main.flat.0 | 76 | e38d1f5f |
+| spec.main.gated.0 | 74 | a62a7125 |
+| spec.main.hrm.0 | 94 | e38d1f5f |
+| spec.main.untied.0 | 96 | e38d1f5f |
+
 ## building
 
 judge of new computations from few rows (WS4, 6)
@@ -445,6 +560,17 @@ judge of new computations from few rows (WS4, 6)
 | building.conventional.0 | 81 | 4939b461 |
 | building.store.0 | 1789 | 077047f3 |
 | building.strong.0 | 346 | 106da934 |
+
+## growing
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| growing.plaids.0 | 2330 | 5bfbabec |
+| growing.rings.0 | 2649 | 08aa8b3f |
+| growing.stripes.0 | 1702 | 7c06b953 |
+| growing.waves.0 | 2397 | a62f1698 |
 
 ## lr
 
@@ -457,28 +583,6 @@ learning rates of the investigator
 | lr.gated.0.002 | 495 | not reco |
 | lr.gated.0.004 | 488 | not reco |
 
-## tune
-
-no purpose recorded
-
-| job | seconds | code |
-|---|---|---|
-| tune.mech.8 | 219 | 5b5d15d0 |
-| tune.tables.128 | 409 | 2eba284d |
-| tune.tables.32 | 287 | 2eba284d |
-| tune.tables.8 | 221 | 2c26697e |
-
-## forming
-
-no purpose recorded
-
-| job | seconds | code |
-|---|---|---|
-| forming.flat.0 | 697 | b5b36a6c |
-| forming.pool.0 | 9361 | a616a0e6 |
-| forming.run.0 | 2968 | b5b36a6c |
-| forming.pool.0 **failed** | 6543+ | log_forming1.txt |
-
 ## sequences
 
 programs with state for sequences (V9)
@@ -489,15 +593,6 @@ programs with state for sequences (V9)
 | sequences.opponents.0 | 57 | e115f621 |
 | sequences.tune | 26 | e115f621 |
 
-## growing
-
-no purpose recorded
-
-| job | seconds | code |
-|---|---|---|
-| growing.stripes.0 | 1702 | 7c06b953 |
-| growing.waves.0 | 2397 | a62f1698 |
-
 ## selfset
 
 no purpose recorded
@@ -507,23 +602,14 @@ no purpose recorded
 | selfset.averaging.0 | 63 | 98c6d50e |
 | selfset.onestep.0 | 105 | 98c6d50e |
 
-## spec
+## think
 
-generated specialists against ordinary training (WS3)
-
-| job | seconds | code |
-|---|---|---|
-| spec.main.blind.0 | 45 | b3bdc3e9 |
-| spec.main.gated.0 | 40 | b3bdc3e9 |
-
-## tryouts
-
-no purpose recorded
+depth of recurrent passes (WS2)
 
 | job | seconds | code |
 |---|---|---|
-| tryouts.exam.teacher | 118 | f8292bc1 |
-| tryouts.exam.waves | 229 | f8292bc1 |
+| think.main.flat.0 | 27 | e38d1f5f |
+| think.main.hrm.0 | 191 | e38d1f5f |
 
 ## choosing
 
@@ -533,6 +619,14 @@ which task to attempt next without a given order (WS5)
 |---|---|---|
 | choosing.headroom.0 | 5217 | 7595bfd0 |
 
+## crowd
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| crowd.mech.8 | 263 | a62a7125 |
+
 ## school
 
 headroom of a fixed editor (V12)
@@ -540,11 +634,3 @@ headroom of a fixed editor (V12)
 | job | seconds | code |
 |---|---|---|
 | school.ceiling | 2297 | 820590ab |
-
-## think
-
-depth of recurrent passes (WS2)
-
-| job | seconds | code |
-|---|---|---|
-| think.main.gated.0 | 48 | b3bdc3e9 |

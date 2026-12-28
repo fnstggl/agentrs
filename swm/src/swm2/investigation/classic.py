@@ -207,6 +207,13 @@ def crowd(n, origin="tables", B=256, nets=30):
     print("crowd", origin, n, {k: v for k, v in out.items() if k != "members"}, [(m[0], round(m[2], 3)) for m in out["members"]], flush=True)
 
 
+def choice(members):
+    """Digest of the chosen mixture: the examination names the choice it used (R000023/F69)."""
+    import hashlib
+    import json
+    return hashlib.sha256(json.dumps(members, sort_keys=True).encode()).hexdigest()[:16]
+
+
 def compare_crowd(kind, n, B=128, salt=0):
     import json
     import os
@@ -214,5 +221,5 @@ def compare_crowd(kind, n, B=128, salt=0):
     pub, c = ex.public(n), json.load(open(os.path.join(M.RUNS, f"crowd_{'mech' if 'mech' in kind else 'tables'}_{n}.json")))
     t0, F = time.process_time(), [(_member(k, a, pub), w) for k, a, w in c["members"]]
     l, a = ex.grade_forecast(n, lambda i, Xq: sum(w * f(i, Xq) for f, w in F))
-    M.save(f"cmp_crowd_{kind}_{n}_{salt}", {"ids": ex.ids, "unit": ex.unit, "tag": ex.tag, "crowd": l.round(5).tolist(), "crowd.acc": a.round(4).tolist(), "cpu": round(time.process_time() - t0, 2)})
+    M.save(f"cmp_crowd_{kind}_{n}_{salt}", {"ids": ex.ids, "unit": ex.unit, "tag": ex.tag, "crowd": l.round(5).tolist(), "crowd.acc": a.round(4).tolist(), "chosen": choice(c["members"]), "practice": c["practice"], "cpu": round(time.process_time() - t0, 2)})
     print("crowd", kind, n, salt, round(float(l.mean()), 4), flush=True)
