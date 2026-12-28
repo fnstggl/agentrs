@@ -132,11 +132,14 @@ def fixed_set(name, size=64):
     return G.parse(json.load(open(f"{RD.RUNS}/v3_portfolio_{name}.json"))["sets"]["one for all"]["graphs"][:size]).to("cuda")
 
 
+T95 = {n: t for n, t in zip(range(2, 17), (12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131))}      # two-sided 95%, n - 1 degrees of freedom
+
+
 def pair(a, b, blocks=12):
     """Mean difference a - b over problems and the lower and upper bound of 95% from ``blocks`` groups of problems."""
     d = (a - b).double()
     m = torch.stack([x.mean() for x in d.chunk(blocks)])
-    h = 2.201 * float(m.std()) / len(m) ** 0.5
+    h = T95[len(m)] * float(m.std()) / len(m) ** 0.5
     return [round(float(d.mean()), 4), round(float(d.mean()) - h, 4), round(float(d.mean()) + h, 4)]
 
 

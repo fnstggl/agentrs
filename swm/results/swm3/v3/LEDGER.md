@@ -373,3 +373,9 @@ The rule asked for .02. So with exact solves on random inner weights no generato
 ### `rank0`, last look at step 5000 by its rule of round 4 (read 16:09 UTC): outcome (e)
 
 512 problems, 32 rows. The first of the ranking against the best fixed graph: known +.0555 [.0446, .0663], new +.0604 [.0434, .0774]; with the state of a donor the choice loses .0857 [.0734, .0981] known and .0701 [.0545, .0858] new. At 128 rows known +.0587 [.0485, .0688]. At 8 rows nothing: known -.005 [-.017, .006], new +.003 [-.010, .016]. So what is read decides which graph is chosen, and it does so on mechanisms never practised. What it does not show was said before the look: one chosen graph (.931 new at 32 rows) is worse than the whole library with leave-one-out weights (.907, `mix0`), which costs a hundredth. The state carries the information; the regime in which choosing pays is the one where trainings are scarce (rounds 9 to 11).
+
+### Two corrections (16:18 UTC)
+
+**Intervals.** `evidence.py: pair` used the t-value of 12 blocks (2.201) for any number of blocks. Where 8 blocks were asked for (`gro0`, `fid0`, `are0`, `pil1`) the right one is 2.365, so those intervals were 7% too narrow. All 68 published intervals of these programs were recomputed: one changes side, the gain of 384 chance graphs in the mixture on known mechanisms (`gro0`: +.0145 [-.0005, .0295] instead of [.0005, .0285]). No decision used it. Evolution on the problem stays +.040 [.016, .064] and over the library +.032 [.008, .055] on new mechanisms. The program is corrected; the stored records keep what they said when they were made.
+
+**Registered main lineages.** `mainreg1` to `5` stood as *blocked* in the queue since the first start of `mainreg0` failed at 10:43 (memory), and my notes wrongly said they were waiting. Nothing of them had run or been read. Released at 16:17, same commands, same bank; `mainreg1` runs. At 5 hours for eight lineages the other 40 need about a day.
