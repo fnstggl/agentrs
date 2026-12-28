@@ -213,3 +213,79 @@ Rule: answers at 32 rows .05 or more below even odds: .190 [.173, .206]; forecas
 `rank0` keeps its rule, but its first decision ("decides what the investigator pays for") is overtaken: a better choice of one graph has to show up in the weights of the whole mixture to count.
 
 **Round 5, question.** The limitation is the noise of a graph's own score on 32 rows. Explanations: (g) the outcomes of all cheap trials *together* (which graphs fail on which rows) identify the mechanism, and practice can turn that into better weights; (h) the scores already hold all that 32 rows say about these graphs. **Cheapest falsifier** (`panel.py`): 16384 practice problems, all 154 outcomes each, a small transformer that adds to the log weights; against the score alone, one learned number a graph (blind), and stacking by EM on the leave-one-out probabilities (the strong usual way). (g) if it lowers the loss at 32 rows by .01 or more against the best of these three with a lower bound above zero, and loses that when it hears another problem's outcomes. If only on known mechanisms, it has learned the mechanisms and not how to weigh evidence.
+
+### Result of round 5, first test (`pan0`, 13:36 UTC): a panel of outcomes says a little more than scores; below the threshold
+
+512 problems a cell, 32 rows, all 154 graphs paid (211 million operations); gain over the own scores with 95% bounds:
+
+| weights from | known | new |
+|---|---|---|
+| own leave-one-out scores | .8531 | .9081 |
+| the same plus a learned constant a graph (blind) | .8496 (+.004 [.002, .005]) | .9077 (.000) |
+| stacking on the leave-one-out probabilities | .8548 (-.002) | .9109 (-.003) |
+| **learned from all outcomes together** | **.8402** (+.013 [.010, .016]) | **.9025** (+.006 [.002, .009]) |
+| the same, hearing another problem's outcomes | .8765 (-.024) | .9367 (-.029) |
+| even weights | .924 | .965 |
+| best single graph, known to the judge only | .786 | .848 |
+
+Against the best of the three rivals: known +.0094 [.0057, .0130], new +.0052 [.0015, .0089]. **The rule asked for .01: not met**, though narrowly, and the lead is real, holds on mechanisms never practised, and hangs on the problem's own outcomes. The net was best after 1000 of 3000 steps: 15360 practice problems were too few. More practice will add something; I do not expect the .05 that would matter from it. `joint0`: adding the graphs' kernels in one solve instead of mixing their answers is no better (32 rows, new: .930 against .909), so the rival stays.
+
+### Round 6: is there anything to discover? (written 13:36 UTC, before `dom0`)
+
+**Limitation.** On a single problem with 32 rows the evidence cannot tell graphs apart, so neither better choice nor more graphs help much: an investigator of single problems has little to discover, whatever it is. Discovery needs evidence that adds up. **Explanations.** (i) When many problems share a mechanism (different weights, places, thresholds, classes), their leave-one-out scores add, selection stops being the limit, and *new graphs* become the limit: there invention is worth something. (j) The library already spans what this language can say about these mechanisms; then a prior on its graphs is all that the past can give, and a generator has nothing to do in this world.
+
+**Cheapest falsifier** (`domain.py`): for each mechanism 64 past problems with 32 rows each (only their public rows), then 128 other problems. A plain evolutionary search in the graph language by the pooled score (24 generations of 192, some 4600 graphs), beside as many graphs by chance, and the library with weights fitted to the past.
+
+**Decisions**, mean over the four mechanisms that were never used for choosing the library: (i) if "found and library" beats the library with fitted weights by .02 or more, and by a lower bound above zero in three of the four: then the episode becomes a stream of problems of one origin, with memory; the learned generator is measured by the trials it needs to reach what evolution reaches, and by where it ends. (j) if less than .02: no generator will be trained for this world; either the mechanisms or the language are too poor for discovery, and that is changed first.
+
+### `rank0` at its first look (step 1000 of 5000; 13:45 UTC) and what it is worth (`mix1`)
+
+One graph of 154, picked unpaid by the forecasts of the state, judged with starts nobody has seen; 512 problems a cell, 95% bounds:
+
+| | known 8 | known 32 | known 128 | new 8 | new 32 | new 128 |
+|---|---|---|---|---|---|---|
+| best fixed graph | 1.044 | .921 | .770 | 1.074 | .992 | .906 |
+| picked by the own state | 1.060 | **.890** | .744 | 1.088 | **.959** | .880 |
+| gain over the fixed graph | -.016 [-.026, -.005] | +.031 [.022, .040] | +.026 [.021, .031] | -.014 [-.030, .002] | +.032 [.023, .042] | +.026 [.017, .034] |
+| what the state of a donor costs | .011 [-.001, .023] | .050 [.040, .060] | .063 [.049, .077] | .006 [-.006, .018] | .034 [.023, .045] | .036 [.027, .046] |
+
+Before this practice (`read0`, step 2000) the gain was -.004 at 32 rows. So explanation (e) holds as far as it was asked: what the investigator has read changes *which* graph it picks, usefully, also on mechanisms that no practice contained, and the use hangs on its own problem. At 8 rows it does not. (One seed; the final look at step 5000 counts.)
+
+**It does not pay on single problems.** Against the whole library, paid and weighted by leave-one-out scores: known 32 / 128 .851 / .669, new .907 / .781. The pick (.890 / .744, .959 / .880) is far worse, and costs 14000 million operations against 211 (2328 at 128 rows). As a prior on the weights the forecasts add .0003 at most. The direct answers do add something beside the library: known 32 .851 to .812 (+.039 [.034, .044] against the 64), new 32 .907 to .900 (+.007 [-.000, .015]), 128 rows .669 to .650 and .781 to .780. A small part of that is an answer by a network that keeps the rows, not a graph that can be deployed alone.
+
+**Consequence for the programme.** With exact solves a trial on one problem of 32 rows costs 1.4 million operations and a thought some thousands. An investigator that thinks can only be worth its cost where a trial is dear, that is where a graph has to be tried on many problems, and where the result is used many times. On 64 problems a trial costs 90 million and the 4600 trials of the search below 400000: there a thought is cheap. This is another reason for the stream of round 6, besides the evidence that adds up.
+
+**Costs, corrected (13:52 UTC).** The supervisor (R000036) is right that `Fit.work` leaves out the answers. In millions of operations: the library of 154 costs 40 / 211 / 2328 to fit at 8 / 32 / 128 rows and **5.0 / 6.1 / 10.6 for every question**; one stage of the investigator 2331 / 3293 / 7281 and 15.8 to 16.5 a question. With 256 questions at 32 rows: library 1780, investigator's direct answers about 15600 (three stages and the questions). The ratio is about nine, not fifty; the earlier sentences about "fifty times" and "costs 211" hold for fitting alone.
+
+### Result of round 6 (`dom0`, 13:52 UTC): (j), nothing worth discovering while inner weights are random
+
+Means over the four mechanisms never used for choosing the library, 64 past problems, 128 judged, 32 rows, private loss:
+
+| | loss | gain over the library with fitted prior |
+|---|---|---|
+| library, own scores only | .9104 | -.007 |
+| library, prior fitted to the past | .9038 | |
+| the same and 64 graphs found by evolution (about 3600 tried) | .8983 | +.0055 (twohop +.003, select +.008, order +.005, waves +.007) |
+| the same and the best 64 of as many chance graphs | .9018 | +.002 |
+
+The rule asked for .02. So with exact solves on random inner weights no generator is trained: 64 random kernels already span what the language can say this way, and a pooled score of 2048 rows finds little beyond them. I was wrong to expect that evidence that adds up is enough; what a graph *is* hardly matters if its weights are never learned.
+
+### Round 7: weights learned on the past (written 13:52 UTC, before `tau64` and `tau512`)
+
+**Limitation.** The past is used for choosing among random features, not for making features. **Explanations.** (k) A mechanism's problems share a computation up to a few numbers; weights learned on the past make that computation available, a new problem only solves for the rest; then graphs differ much more in worth, and architecture is something to discover. (l) What the problems share is too little for 32 rows each, and learned features overfit the past.
+
+**Test** (`taught.py`, `pooled.py`): 68 graphs (9 usual shapes, the rest from the 64 fixed ones), each with four sets of weights shared by all problems of a mechanism, learned by Adam (300 steps of 16 problems) so that on their features every row of a past problem is forecast by its other rows; stopped by past problems held back. Then 128 new problems are only solved. Past of 64 and of 512 problems.
+
+**Decisions**, mean over the four new mechanisms, against the random-weight library with fitted prior on the same problems: (k) if the taught mixture gains .02 or more and by a lower bound above zero in three of four: teaching across problems is the learning procedure of the stream. Architecture is worth inventing if, among taught graphs, the one that is best on the held past beats the best usual shape by .01 or more *and* the graphs' judged losses spread by .03 or more. (l) if there is no gain even with 512: these mechanisms share nothing learnable in this language, and the world has to change.
+
+**`tau64` (13:59 UTC): with 64 past problems (l).** Taught mixture against the random-weight library with fitted prior: twohop +.003 [-.003, .010], select -.022 [-.032, -.012], order +.006 [-.004, .016], waves +.004 [-.010, .017]; mean -.002. The usual shapes are the worst (-.005 to -.082). The graphs do differ (judged losses spread by .016 to .075, order on held problems against judged ones .79 to .94), but as much with random weights as with taught ones. The rule waits for 512.
+
+**A calibration I should have made earlier.** On known mechanisms at 32 rows, half a million practice problems make the reader .04 better than the library together with it, and that is the most anything has reached. The room at 32 rows is small for *every* method, because the rows say so little. Thresholds of .02 there ask for half of all there is.
+
+### Round 8: from how many rows on is a graph something worth discovering? (written 13:59 UTC, before `reg0`)
+
+**Limitation.** I have looked for the worth of invention where evidence is the limit. **Explanations.** (m) With more rows and weights trained by descent the right structure is worth much more than a library of random kernels, choosing it is reliable, and finding it costs trials: the case for an investigator. (n) The mixture of solved kernels stays as good as any trained graph with 2048 rows too; then neither invention nor choice pays in this world at any size.
+
+**Test** (`regime.py`): 24 known and 24 new problems with 128, 512 and 2048 rows; 96 graphs (9 usual, 55 fixed, 32 by chance), each trained by 600 updates and each solved; chosen by an eighth of the rows, judged on 512 private rows, limit found on 512 others.
+
+**Decision.** The programme moves to the smallest number of rows at which (m) holds on new mechanisms: a graph chosen by held rows beats the best fixed graph by .03 or more, lower bound above zero, *and* the trained graphs (chosen or mixed) beat the solved mixture. Else (n), and the world is changed: mechanisms whose structure cannot be had from random features.

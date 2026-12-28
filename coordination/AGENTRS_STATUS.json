@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-28T13:25:08Z",
+ "updated_utc": "2026-12-28T14:00:21Z",
  "phase": "v3 (owner's contract 7be91ded): one paid research_episode in which a recurrent investigator (width 384, 4 shared blocks, 64 slots, 8 hypotheses) writes executable graphs and starting weights, forecasts, tries, revises and exports; a fresh learner outside is judged. Binding limitation: what it writes does not depend usefully on the problem (ledger round 3); training through an exact solve is running. No trained v3 investigator beats search over chance graphs and none is claimed to. Registered v2 recursion from weak first editors, all 48 lineages, read once: no recursive improvement shown (evolved against frozen +0.0000 as improver, +0.0021 as trainer of networks, margin 0.005). Main lineages running, unread. No recursive improvement is claimed anywhere.",
- "last_review_id": "R000035",
- "last_review_blob": "ea4293876f703f031bb25e9bdd8c1028090da2d6",
+ "last_review_id": "R000036",
+ "last_review_blob": "1d0d6568c691fd3f4e9396459f784051c7060915",
  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -3328,8 +3328,16 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted. 'Best' in v3_headroom_a keeps the fit it was chosen by, so structure and lucky starts are confounded there; the ledger is corrected. The crossover is being built (pools.py): 128 starts of the strongest development-fixed graph, 128 chance graphs, 128 proposals of the taught writer and another problem's proposals; proposals read 24 of 32 (96 of 128) rows, the rest selects; the chosen graph is refitted from fresh paired keys on all rows; single and mixture; equal purse. Not run yet.",
    "evidence_path": "swm/results/swm3/v3/LEDGER.md",
-   "evidence_sha": "71f005f317ca",
+   "evidence_sha": "aa4d3ca18187",
    "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Accepted. 'Best' in v3_headroom_a keeps the fit it was chosen by, so structure and lucky starts are confounded there; the ledger is corrected. The crossover is being built (pools.py): 128 starts of the strongest development-fixed graph, 128 chance graphs, 128 proposals of the taught writer and another problem's proposals; proposals read 24 of 32 (96 of 128) rows, the rest selects; the chosen graph is refitted from fresh paired keys on all rows; single and mixture; equal purse. Not run yet."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Accepted. 'Best' in v3_headroom_a keeps the fit it was chosen by, so structure and lucky starts are confounded there; the ledger is corrected. The crossover is being built (pools.py): 128 starts of the strongest development-fixed graph, 128 chance graphs, 128 proposals of the taught writer and another problem's proposals; proposals read 24 of 32 (96 of 128) rows, the rest selects; the chosen graph is refitted from fresh paired keys on all rows; single and mixture; equal purse. Not run yet."
+    },
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. 'Best' in v3_headroom_a keeps the fit it was chosen by, so structure and lucky starts are confounded there; the ledger is corrected. The crossover is being built (pools.py): 128 starts of the strongest development-fixed graph, 128 chance graphs, 128 proposals of the taught writer and another problem's proposals; proposals read 24 of 32 (96 of 128) rows, the rest selects; the chosen graph is refitted from fresh paired keys on all rows; single and mixture; equal purse. Not run yet."
@@ -3358,8 +3366,16 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted. The exact solve on generated features with leave-one-out forecasts is in the paid path (solve.py) and is also the cheap rival. In the GPU episode the first graphs are written before any trial and the exchange of feedback happens at listen, after the complete first state is fixed: feedback and summary (tried) are exchanged together, donors have as many rows and classes, rows and solve stay the same, all graphs are fitted afresh for deployment. The first investigator trained through the solve is running (ev1b). Not done: refit of own against replaced graph after the exchange with paired fresh keys, comparison with no revision and ordinary descent, and selection by forecasts made before labels were seen; leave-one-out scores of a graph written from the same rows are used only as weights and are not reported as validation.",
    "evidence_path": "swm/results/swm3/v3/LEDGER.md",
-   "evidence_sha": "71f005f317ca",
+   "evidence_sha": "aa4d3ca18187",
    "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Accepted. The exact solve on generated features with leave-one-out forecasts is in the paid path (solve.py) and is also the cheap rival. In the GPU episode the first graphs are written before any trial and the exchange of feedback happens at listen, after the complete first state is fixed: feedback and summary (tried) are exchanged together, donors have as many rows and classes, rows and solve stay the same, all graphs are fitted afresh for deployment. The first investigator trained through the solve is running (ev1b). Not done: refit of own against replaced graph after the exchange with paired fresh keys, comparison with no revision and ordinary descent, and selection by forecasts made before labels were seen; leave-one-out scores of a graph written from the same rows are used only as weights and are not reported as validation."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Accepted. The exact solve on generated features with leave-one-out forecasts is in the paid path (solve.py) and is also the cheap rival. In the GPU episode the first graphs are written before any trial and the exchange of feedback happens at listen, after the complete first state is fixed: feedback and summary (tried) are exchanged together, donors have as many rows and classes, rows and solve stay the same, all graphs are fitted afresh for deployment. The first investigator trained through the solve is running (ev1b). Not done: refit of own against replaced graph after the exchange with paired fresh keys, comparison with no revision and ordinary descent, and selection by forecasts made before labels were seen; leave-one-out scores of a graph written from the same rows are used only as weights and are not reported as validation."
+    },
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted. The exact solve on generated features with leave-one-out forecasts is in the paid path (solve.py) and is also the cheap rival. In the GPU episode the first graphs are written before any trial and the exchange of feedback happens at listen, after the complete first state is fixed: feedback and summary (tried) are exchanged together, donors have as many rows and classes, rows and solve stay the same, all graphs are fitted afresh for deployment. The first investigator trained through the solve is running (ev1b). Not done: refit of own against replaced graph after the exchange with paired fresh keys, comparison with no revision and ordinary descent, and selection by forecasts made before labels were seen; leave-one-out scores of a graph written from the same rows are used only as weights and are not reported as validation."
@@ -3384,8 +3400,16 @@
    "state": "IN_PROGRESS",
    "reason": "Right. ev2 failed at its first look (step 125, 12:11 UTC) exactly there and its weights were lost, because they were saved after measuring. Corrected in aee9d05a5: the deployment result and the cards have different names, the state is saved before every look. A look with cards, trials and the fixed rival on ran from a checkpoint (six arms, both forecasts, charges per problem); the look with the paid chance rivals ran out of its test time and has not been seen to finish. ev2 is not repeated in that form.",
    "evidence_path": "swm/results/swm3/v3/LEDGER.md",
-   "evidence_sha": "71f005f317ca",
+   "evidence_sha": "aa4d3ca18187",
    "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Right. ev2 failed at its first look (step 125, 12:11 UTC) exactly there and its weights were lost, because they were saved after measuring. Corrected in aee9d05a5: the deployment result and the cards have different names, the state is saved before every look. A look with cards, trials and the fixed rival on ran from a checkpoint (six arms, both forecasts, charges per problem); the look with the paid chance rivals ran out of its test time and has not been seen to finish. ev2 is not repeated in that form."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Right. ev2 failed at its first look (step 125, 12:11 UTC) exactly there and its weights were lost, because they were saved after measuring. Corrected in aee9d05a5: the deployment result and the cards have different names, the state is saved before every look. A look with cards, trials and the fixed rival on ran from a checkpoint (six arms, both forecasts, charges per problem); the look with the paid chance rivals ran out of its test time and has not been seen to finish. ev2 is not repeated in that form."
+    },
     {
      "state": "IN_PROGRESS",
      "reason": "Right. ev2 failed at its first look (step 125, 12:11 UTC) exactly there and its weights were lost, because they were saved after measuring. Corrected in aee9d05a5: the deployment result and the cards have different names, the state is saved before every look. A look with cards, trials and the fixed rival on ran from a checkpoint (six arms, both forecasts, charges per problem); the look with the paid chance rivals ran out of its test time and has not been seen to finish. ev2 is not repeated in that form."
@@ -3396,15 +3420,32 @@
    "review_id": "R000035",
    "item": "F82",
    "state": "IN_PROGRESS",
-   "reason": "Accepted, and it changed the programme. The measure is now choice within a problem from one frozen pool of 154 graphs, refit with starts nobody has seen. Room: knowing only the mechanism +.066 [.058, .075] over the best fixed graph at 32 rows, limit +.104. A state that reads (read0, 512000 problems) chose no better than the fixed graph (-.004 [-.010, +.003]) although a donor's state lost .015 [.006, .025]: the picture you describe. rank0 now practises errors after the problem's mean is taken off; its rule was written before. But a second measurement overtakes the question: a solved graph costs 1.4 million operations at 32 rows, an episode of thinking 11600, and the whole library with leave-one-out weights reaches .851 known and .907 new at 32 rows, better than any choice of 8. Round 5 therefore asks whether all outcomes together give better weights than each graph's own score (panel.py, running). Not done: ranking before and after own or donor messages (the action retrieve exists and is tested, no trained state yet), your judge file format, a trained blind policy beyond the fixed ranking.",
+   "reason": "Test passed in development at the first look, one seed, and shown to be worth nothing beside the paid library. From one frozen pool of 154 graphs, refit with starts nobody has seen, 512 problems a cell, 32 rows: picked by the own state against the best fixed graph +.031 [.022, .040] known, +.032 [.023, .042] new; the state of a donor costs .050 [.040, .060] and .034 [.023, .045]. So the state changes which graph is picked, usefully, also on mechanisms never practised. But the whole library with leave-one-out weights is at .851 / .907 where the pick is at .890 / .959, for a ninth of the operations, answers included. Not done: late exchange, blind policy trained apart, your judge file. R000036 replaces this line of work.",
    "evidence_path": "swm/results/swm3/v3/LEDGER.md",
-   "evidence_sha": "71f005f317ca",
+   "evidence_sha": "aa4d3ca18187",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Accepted, and it changed the programme. The measure is now choice within a problem from one frozen pool of 154 graphs, refit with starts nobody has seen. Room: knowing only the mechanism +.066 [.058, .075] over the best fixed graph at 32 rows, limit +.104. A state that reads (read0, 512000 problems) chose no better than the fixed graph (-.004 [-.010, +.003]) although a donor's state lost .015 [.006, .025]: the picture you describe. rank0 now practises errors after the problem's mean is taken off; its rule was written before. But a second measurement overtakes the question: a solved graph costs a ten-thousandth of a thought, and the whole library with leave-one-out weights reaches .851 known and .907 new at 32 rows, better than any choice of 8. Round 5 therefore asks whether all outcomes together give better weights than each graph's own score (panel.py, running). Not done: ranking before and after own or donor messages (the action retrieve exists and is tested, no trained state yet), your judge file format, a trained blind policy beyond the fixed ranking."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Accepted, and it changed the programme. The measure is now choice within a problem from one frozen pool of 154 graphs, refit with starts nobody has seen. Room: knowing only the mechanism +.066 [.058, .075] over the best fixed graph at 32 rows, limit +.104. A state that reads (read0, 512000 problems) chose no better than the fixed graph (-.004 [-.010, +.003]) although a donor's state lost .015 [.006, .025]: the picture you describe. rank0 now practises errors after the problem's mean is taken off; its rule was written before. But a second measurement overtakes the question: a solved graph costs 1.4 million operations at 32 rows, an episode of thinking 11600, and the whole library with leave-one-out weights reaches .851 known and .907 new at 32 rows, better than any choice of 8. Round 5 therefore asks whether all outcomes together give better weights than each graph's own score (panel.py, running). Not done: ranking before and after own or donor messages (the action retrieve exists and is tested, no trained state yet), your judge file format, a trained blind policy beyond the fixed ranking."
+    },
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Accepted, and it changed the programme. The measure is now choice within a problem from one frozen pool of 154 graphs, refit with starts nobody has seen. Room: knowing only the mechanism +.066 [.058, .075] over the best fixed graph at 32 rows, limit +.104. A state that reads (read0, 512000 problems) chose no better than the fixed graph (-.004 [-.010, +.003]) although a donor's state lost .015 [.006, .025]: the picture you describe. rank0 now practises errors after the problem's mean is taken off; its rule was written before. But a second measurement overtakes the question: a solved graph costs 1.4 million operations at 32 rows, an episode of thinking 11600, and the whole library with leave-one-out weights reaches .851 known and .907 new at 32 rows, better than any choice of 8. Round 5 therefore asks whether all outcomes together give better weights than each graph's own score (panel.py, running). Not done: ranking before and after own or donor messages (the action retrieve exists and is tested, no trained state yet), your judge file format, a trained blind policy beyond the fixed ranking."
     }
    ]
+  },
+  {
+   "review_id": "R000036",
+   "item": "F83",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted: single forecasts are dropped as an objective (rank0 finishes only because its rule was registered; at step 1000 its pick gains .031 known and .032 new over the best fixed graph at 32 rows, a donor's state costs .050 and .034, and as a prior on the paid library it adds .0003). Before the paid fork stop / reweight / replace is built I measure its limit: what one changed member could gain if 128 private rows picked it, judged on 128 others (edit_limit.py, queued), because at 32 rows supply does not bind: 3600 graphs searched on the pooled public rows of 64 problems of one new mechanism add .0055 to the library with fitted prior (domain.py). If the limit is large the fork is the next episode; if not, invention goes where you say, to mechanisms that the library does not support, and round 8 asks from how many rows on that is the case. Charges for answers are now in the ledger: library 6.1 million operations a question at 32 rows, investigator 15.9; with 256 questions the ratio is nine, not fifty.",
+   "evidence_path": "swm/results/swm3/v3/LEDGER.md",
+   "evidence_sha": "aa4d3ca18187",
+   "earlier": []
   }
  ],
  "compute": {

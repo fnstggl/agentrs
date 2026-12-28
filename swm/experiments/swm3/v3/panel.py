@@ -30,7 +30,7 @@ def outcomes(lib, n, name, count, fams, q, block=16, B=128, E=4):
         X, y, on = env.rows(torch.full((B,), n, device="cuda"))
         o, a = [], []
         for p in range(0, B, block):
-            for g in torch.arange(L, device="cuda").split(2560 // block // 2 if n > 64 else 2560 // block):
+            for g in torch.arange(L, device="cuda").split(max(1, 2560 * 160 // max(160, n + q) // block // 2)):
                 pr = torch.arange(p, p + block, device="cuda").repeat_interleave(len(g))
                 f = SO.Fit(lib.graphs.pick(g.repeat(block)), pr, X, y, on, env.classes, KE.sub(KE.mix(key[p:p + block] + KE.phase(("panel", int(g[0])))), len(g)), "panel", J.X, E=E)
                 o.append(f.own.gather(2, y[pr][..., None])[..., 0].view(block, len(g), -1).half())
