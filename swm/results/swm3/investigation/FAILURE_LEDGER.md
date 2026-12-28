@@ -884,3 +884,22 @@ Losses at 8 / 32 / 128 rows, sources alike:
 
 **Limits (independent results verifier, own code, all 266112 rows; every verdict the same, means within .00005).** New problems, not new sources: all 16 / 7 / 6 sources and all trainings are those of `relate-dev`; on tables 37% of the judging rows were drawn in development already and 48 of 192 problems share table and target. Single sources flip parts of R1, R4 and R5a, none flips R3 or R6. At 128 rows no lead over fitted scales is established in any kind.
 
+
+## V62. Packet S1: six bodies in one slot, answered by the GPU worker, judged by the rule of 22:50 UTC (development; judged 23:28 UTC 2026-12-28)
+
+Their procedure is a fixed search for the body's place without learned parts, not the trained investigator. 16 histories x 4 recipients, answers hashed before publication (`a4eb14d2...`), arms unnamed to them. Report: `results/swm3/v3cpu/RESULT_swap-s1.json`. Intervals: operations averaged within a training, t over **four** trainings.
+
+| Rule | Outcome | |
+|---|---|---|
+| Positive control: true over none at 2048 rows, at least .03 | **holds** | +.186 [.090, .282] |
+| Learned over blind *and* over random at `new`: at least .01, both lower bounds above zero | **not met** | +.020 [-.008, .048]; +.007 [-.014, .027] |
+| State: `new` over `reset` above zero | **not met** | learned body +.014 [-.010, .038]; no arm has a lower bound above zero |
+| Sequential advantage: `new` over `restart` | **not met** | -.006 [-.083, .072]; all arms between -.020 and +.010 |
+| `new` over `replay` | holds | +.189 [.133, .245]: **the labels did it** |
+
+**What it says.** (1) The learned proposer has no shown advantage over random starts with the same purse; a second search from random starts is as good in the mean. (2) What was learned from eight rows, carried on, is worth about .01 and nothing against starting again with 32 rows: revision of a carried state is not where the gain is, here as in V49 and V61. (3) Seen after the fact, not a claim: a body found by *any* search beats a body of another operation at `new` (mean of the four, +.076 [.024, .128]), against no body +.064 [-.002, .130].
+**Binding limitation:** precision of the found operation once there is evidence enough to use it: true over learned is +.007 at 8 rows, +.047 [-.011, .105] at 32 and +.106 [.048, .164] at 2048, nearly all of it in *nearer* and *wave*; *length* and *angle* are as good as true. This agrees with V58; `precision-dev` tests a remedy.
+**Limits.** Four trainings; four operations; one fixed procedure of placement; development.
+
+**A prediction of mine that failed.** For the GPU worker's round 19 I had put on record: right over wrong first graphs at least .05 in *order*. It is .013. The deficit in *order* came from labels decided by a tie breaker, not from graphs that were not found.
+**The same fault looked for in my sealed sets** (share of labels that hang on the tie breaker): C1 1.3% (4.7% of its laws above 2%), T1 .5% (one of eight families 3.7%), C3 and D1 none; in my development problems only the family *tree* has heaps of equal scores. The sets stay as they are; judged tables will name the affected families.
