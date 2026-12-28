@@ -165,3 +165,14 @@ def test_only_the_messages_after_row_eight_are_exchanged():
     assert torch.equal(a["a"], b["a"]) and torch.equal(a["h"], b["h"])
     f8 = (m.revise(f, m.rows(ep["X"][:, :8], ep["y"][:, :8], ep["k"]), False), m.revise(f, m.rows(ep["X"][:, :8], torch.tensor([[0, 1] * 4] * 2), ep["k"]), False))
     assert not torch.equal(f8[0]["a"], f8[1]["a"])
+
+
+def test_every_rule_can_go_on_longer_than_it_was_trained():
+    """The arm "restart32 long" asks for ten rounds; ordinary descent has step sizes for four (relate-dev stopped there on 2026-12-28)"""
+    for rule in ("learned", "descent"):
+        m = RE.Relations(D=5, K=2, M=2, rule=rule)
+        R = m.rows(torch.randn(1, 12, 5), torch.randint(0, 2, (1, 12)), torch.tensor([2]))
+        f = m.start(1)
+        for t in range(m.first + 3 * m.again):
+            f = m.revise(f, R, False, None, t)
+        assert all(torch.isfinite(v).all() for v in f.values())

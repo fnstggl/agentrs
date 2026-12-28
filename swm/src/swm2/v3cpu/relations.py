@@ -123,7 +123,7 @@ class Relations(nn.Module):
         if mail is not None and self.rule == "descent":
             g = mail(g, None)[0]
         if self.rule == "descent":
-            step = self.rate.exp()[:, round_]
+            step = self.rate.exp()[:, min(round_, self.rate.shape[1] - 1)]                   # more rounds than were trained go on with the last step size
             return dict(f, **{q: (f[q] + step[i] * v).clamp(-9, 3) for i, (q, v) in enumerate(zip(FORM, g))})
         fail = torch.stack([own.mean(2), own.std(2), own.min(2)[0]], -1)
         if self.late == "blind" and n > 8:

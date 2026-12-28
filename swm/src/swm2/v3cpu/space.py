@@ -25,10 +25,46 @@ def practice(B, x, g):
     return (c[..., None] * v).sum(1)
 
 
+def shape(B, t, g, knots=9):
+    """Random functions of one number: straight lines between random heights at places of their own, some of them jumping. t [B, n]"""
+    at = (torch.rand(B, knots, generator=g) * 7 - 3.5).sort(1).values
+    h = torch.randn(B, knots + 1, generator=g)
+    i = torch.searchsorted(at, t.contiguous()).clamp(0, knots)                               # the piece every number falls into
+    lo, hi = (i - 1).clamp(min=0), i.clamp(max=knots - 1)
+    a, b = at.gather(1, lo), at.gather(1, hi)
+    w = ((t - a) / (b - a).clamp(min=0.05)).clamp(0, 1)
+    line = h.gather(1, lo) * (1 - w) + h.gather(1, hi) * w
+    return torch.where(torch.rand(B, 1, generator=g) < 0.25, h.gather(1, i), line)
+
+
+def rich(B, x, g):
+    """A wider practice: sums of ridges as in ``practice``; ridges of any shape; two such functions with a ridge deciding which one counts (soft or sharp); products of two. Written without a look at any operation of the worlds"""
+    n = len(x)
+
+    def ridge():
+        w = torch.randn(B, 2, generator=g)
+        w = torch.where(torch.rand(B, 1, generator=g) < 0.3, w * torch.nn.functional.one_hot(torch.randint(0, 2, (B,), generator=g), 2) * 1.4, w)
+        return w @ x.T + torch.randn(B, 1, generator=g) * 0.5
+
+    def some():
+        v = torch.where(torch.rand(B, 1, generator=g) < 0.5, practice(B, x, g), shape(B, ridge(), g))
+        return (v - v.mean(1, keepdim=True)) / (v.std(1, keepdim=True) + 1e-3)
+    a, b, kind = some(), some(), torch.rand(B, 1, generator=g)
+    far = ridge()
+    split = torch.where(torch.rand(B, 1, generator=g) < 0.4, far * ridge(), far)              # the border may be a pair of lines
+    gate = torch.sigmoid(split * torch.exp(torch.rand(B, 1, generator=g) * 3))
+    v = torch.where(kind < 0.4, a, torch.where(kind < 0.55, a + b, torch.where(kind < 0.7, a * b, gate * a + (1 - gate) * b)))
+    assert v.shape == (B, n)
+    return v
+
+
+PRACTICE = {"ridges": practice, "rich": rich}
+
+
 class Space(torch.nn.Module):
     def __init__(self, d=10, width=96):
         super().__init__()
-        self.d = d
+        self.d, self.width = d, width
         L, a = torch.nn.Linear, torch.nn.SiLU
         self.enc = torch.nn.Sequential(L(len(G), 128), a(), L(128, 128), a(), L(128, 2 * d))
         self.one, self.two = torch.nn.Sequential(L(2, width), a(), L(width, width)), torch.nn.Sequential(L(d, width), a(), L(width, width))
@@ -44,7 +80,7 @@ def scaled(v, by):
     return (v - by.mean(1, keepdim=True)) / (by.std(1, keepdim=True) + 1e-3)
 
 
-def train(seed=0, steps=6000, B=128, lr=2e-3, kl=2e-3, **cfg):
+def train(seed=0, steps=6000, B=128, lr=2e-3, kl=2e-3, world="ridges", **cfg):
     torch.manual_seed(seed)
     s, g = Space(**cfg), torch.Generator().manual_seed(seed)
     o = torch.optim.Adam(s.parameters(), lr=lr)
@@ -52,7 +88,7 @@ def train(seed=0, steps=6000, B=128, lr=2e-3, kl=2e-3, **cfg):
         for p in o.param_groups:
             p["lr"] = lr * min(1, (i + 1) / 100) * (0.5 + 0.5 * math.cos(math.pi * i / steps)) + 1e-6
         x = torch.randn(48, 2, generator=g) * 1.1
-        v = practice(B, torch.cat([G, x]), g)
+        v = PRACTICE[world](B, torch.cat([G, x]), g)
         near = torch.exp(-(G ** 2).sum(1) / 2)                                               # where rows are, values matter
         m = (v[:, :len(G)] * near).sum(1, keepdim=True) / near.sum()
         v = (v - m) / (((v[:, :len(G)] - m) ** 2 * near).sum(1, keepdim=True) / near.sum() + 1e-6).sqrt()
@@ -71,13 +107,13 @@ def train(seed=0, steps=6000, B=128, lr=2e-3, kl=2e-3, **cfg):
 
 def save(s, name):
     from . import practice as PR
-    torch.save({"d": s.d, "state": s.state_dict()}, PR.path(name))
+    torch.save({"d": s.d, "width": s.width, "state": s.state_dict()}, PR.path(name))
 
 
 def load(name):
     from . import practice as PR
     b = torch.load(PR.path(name), weights_only=True)
-    s = Space(d=b["d"])
+    s = Space(d=b["d"], width=b.get("width", 96))
     s.load_state_dict(b["state"])
     return s.requires_grad_(False).eval()
 
