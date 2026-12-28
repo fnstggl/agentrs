@@ -10,7 +10,8 @@ E14  Second confirmation, on kinds written after everything above was fixed (``s
 E15  What does practice teach: numbers, what smooth systems have in common, or more? (``fields``)
 E16  Repair of E15: numbers, textbook functions, or something practice alone gives? (``origins``)
 E17  Upper bound for practice: what would it be worth to know the kind of mechanism? (``known``)
-E18  A learner that keeps mechanisms: spaces of laws, one per kind met, and learned trust in recognition (``laws``, ``recall``)
+E18  A learner that keeps mechanisms: spaces of laws, one per kind met, and learned trust in recognition (``laws``, ``recall``); kinds found without names (``sorting``); confirmation ``encounters``
+E19  A new sequence rule learned with little computation: practised closed-form learner against small networks trained from scratch and against itself without practice (``bridge``)
 
 python -m swm2.discovery2.later       writes LATER_CONTRACT.json (exact jobs, sealed) and checks all records of these experiments
 """
@@ -188,6 +189,14 @@ def define(add):
         # E18, confirmation (rules and freeze in ``encounters``)
         from . import encounters
         encounters.define(add, Q, "E4.train.kernel.s0", need[1:])
+
+        # E19 (rules in ``bridge.RULES``, written before its first job): worlds of the 30 kinds of E18, but others
+        if os.path.exists(encounters.DRAWN):
+            from . import bridge
+            d = R.read_json(encounters.DRAWN)
+            for f, sp in d["kinds"].items():
+                add(f"E19.study.{f}", "bridge.study", (*M, "ceiling", "fields", "sequence", "newkinds", "newerkinds", "bridge"), dict(family=f, split=sp, first=d["first"] + 3000, learners=bridge.LEARNERS), needs=("E4.train.kernel.s0", "E4.train.gp_raw", "E15.train.fields.s0"),
+                    reads=tuple(f"P_{t}.pkl" for t in bridge.LEARNERS.values()), experiment="E19", prio=4, mem=1, split="confirm")
 
 
 def main():
