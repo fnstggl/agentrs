@@ -76,7 +76,7 @@ if __name__ == "__main__":
     print("card", RD.cap(num("gb", 7)), "GB", flush=True)
     o, res, nets, arms = torch.tensor(order(lib), device="cuda"), {}, {}, kw["arms"].split(",")
     for part in kw.get("parts", "known,new").split(","):
-        L, t0 = {a: {k: [] for k in ("one", "four", "spent", "thought", "tried", "curve", "forecast")} for a in arms}, time.time()
+        L, t0 = {a: {k: [] for k in ("one", "four", "spent", "all in", "thought", "tried", "curve", "forecast")} for a in arms}, time.time()
         fam = []
         for q in range(problems // P):
             key, w, env, _ = T.problems(f"arena {seed} {part} {q}", P, W.TRAIN if part == "known" else W.DEVELOP, most=n)
@@ -90,7 +90,7 @@ if __name__ == "__main__":
                 see = lambda N, t: curve.append(((N.spent - (N.start if t else N.spent)).cpu(), N.loss.gather(1, N.held.argmax(1)[:, None])[:, 0].cpu()))
                 art, _, N = E.research_episode(None, env, plan, key, policy=proposer(bare, lib, o[S:], env, times_, nets), memory=lib.graphs.pick(o[:S].repeat(P)) if not mem else remembered(mem, nets).pick(torch.arange(S, device="cuda").repeat(P)), kids=kids_, n=n, read=256, J=J, watch=see)
                 d, r = LAB.fresh(art, env, n, plan, key, J), L[arm]
-                for k, v in (("one", d.one), ("four", d.mix), ("spent", N.spent - N.start), ("thought", N.spent - N.start - N.trained), ("tried", (N.held > LAB.NEVER / 2).sum(1).float())):
+                for k, v in (("one", d.one), ("four", d.mix), ("spent", N.spent - N.start), ("all in", N.spent + d.work), ("thought", N.spent - N.start - N.trained), ("tried", (N.held > LAB.NEVER / 2).sum(1).float())):
                     r[k].append(v.cpu())
                 r["curve"].append(curve)
                 for t, at, f in getattr(N, "said_before", []):                               # forecasts were written before the trials: against what came
@@ -100,7 +100,7 @@ if __name__ == "__main__":
                         ok = real < 1e3
                         r["forecast"].append((t, float(((f[..., 0] - real.clamp(-6, 1.5)) ** 2)[ok].mean()), float(real[ok].mean()), float(f[..., 0][ok].mean())))
                 print(part, q, arm, "one", round(float(d.one.mean()), 4), "four", round(float(d.mix.mean()), 4), "tried", round(float(r["tried"][-1].mean())), "spent", round(float(r["spent"][-1].mean())), round(time.time() - t0), "s", flush=True)
-        J_ = {a: {k: torch.cat(v[k]) for k in ("one", "four", "spent", "thought", "tried")} for a, v in L.items()}
+        J_ = {a: {k: torch.cat(v[k]) for k in ("one", "four", "spent", "all in", "thought", "tried")} for a, v in L.items()}
         grid = [plan.purse * x for x in (0.0, 0.125, 0.25, 0.5, 1.0)]
 
         def by(arm, g):                                                                      # loss of the best graph when at most g had been spent

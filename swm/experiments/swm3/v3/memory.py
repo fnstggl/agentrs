@@ -1,5 +1,5 @@
 """What research on earlier problems leaves behind for later ones: 64 graphs from which every new problem starts.
-python memory.py NAME SEED CHOICE FIELD [use=1024 most=320 rate=96 judge=128 size=64]
+python memory.py NAME SEED CHOICE FIELD [use=1024 skip=0 most=320 rate=96 judge=128 size=64]
 Candidates: the 64 graphs everybody starts from now, and from ``use`` recorded problems of known mechanisms (field.py: research by evolution)
     found    the graph with the best held score of every problem that is not one of the 64
     random   one of the graphs tried there, by chance: the same research without its outcomes
@@ -23,7 +23,9 @@ from scout import Field
 def scores(graphs, label, problems, fams, plan, n=2048, P=16, judge=False):
     """Held scores, operations and, for the judge, private losses of all graphs on fresh problems -> [problems, len(graphs)]"""
     h, l, w_ = [], [], []
-    for q in range(problems // P):
+    each = P
+    for q in range(-(-problems // each)):
+        P = min(each, problems - q * each)
         key, w, env, _ = T.problems(f"{label} {q}", P, fams, most=n)
         N = LAB.Notes(env, n, key, plan)
         prob = torch.arange(P, device="cuda").repeat_interleave(len(graphs))
@@ -48,10 +50,10 @@ def choose(held, allowed, size):
     return out
 
 
-def candidates(F, have, use, most, key):
+def candidates(F, have, use, most, key, skip=0):
     """-> texts of the best and of a chance graph of the recorded problems; every computation once, none that is in ``have``"""
-    i = torch.arange(use, device="cuda")
-    best = F.d["held"][:use].argmax(1)
+    i = torch.arange(skip, skip + use, device="cuda")
+    best = F.d["held"][i].argmax(1)
     any_ = F.first + KE.integers(key, "any of those tried", F.N - F.first, use)[0]
     out = {}
     for name, j in (("found", best), ("random", any_)):
@@ -78,8 +80,8 @@ if __name__ == "__main__":
     print("card", RD.cap(num("gb", 6)), "GB", flush=True)
     old = [lib.graphs.text(i) for i in order(lib)[:size]]
     F = Field(field, "practice")
-    C = candidates(F, {G.canon(t) for t in old}, use, most, KE.keys(f"memory {seed}", 1))
-    research = round(float(F.d["flops"][:use].double().sum() * (3 * 150 * 128 + 512) / 1e6))
+    C = candidates(F, {G.canon(t) for t in old}, use, most, KE.keys(f"memory {seed}", 1), num("skip", 0))
+    research = round(float(F.d["flops"][num("skip", 0):num("skip", 0) + use].double().sum() * (3 * 150 * 128 + 512) / 1e6))
     del F
     torch.cuda.empty_cache()
     m = len(C["found"])

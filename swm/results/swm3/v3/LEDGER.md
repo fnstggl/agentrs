@@ -451,3 +451,23 @@ From 1024 recorded problems of known mechanisms: 320 graphs that were the best o
 | found over kept | +.028 [.020, .035] | **+.037 [.024, .050]** | |
 
 The unit is the problem, there is one memory of each kind (one lineage), and the found graphs cost a quarter more to train; the loop decides with a purse that pays for that (`are2`: 230000 for everything, 64 new and 64 known problems nobody used, main comparison on the new ones, against *kept* and *old*, evolution in rounds of 24 for all). Making it cost 1024 problems of recorded research and 704 x 96 rating trainings; both are in the record and will be set against the savings.
+
+### Round 12 in the paid loop, new mechanisms (`are2`, 64 problems, purse 230000 for everything including the first graphs; read 17:55 UTC)
+
+| memory | after deployment | before search | trainings |
+|---|---|---|---|
+| old | .5754 | .6547 | 565 |
+| kept | .5549 | .6255 | 487 |
+| **found** | **.5378** | .5883 | 477 |
+
+Found over old **+.0375 [.0105, .0646]**; found over kept +.0171 [-.0001, .0343]; kept over old +.0205 [.0009, .0400]. **By the rule (both lower bounds above zero) outcome (v) is NOT reached**: the comparison with *kept* misses by .0001. The found memory reaches at a quarter of the purse what the old one reaches with all of it (.5662 at 57500 against .5861).
+
+**Replication, fixed at 17:56 UTC, decides alone.** `mem1`: a second pair of memories from the other 1024 recorded problems, other rating problems. `are3`: both pairs on 128 new targets (seed 31). Main number: for every target the mean over the two pairs of kept minus found; (v) if its lower bound is above zero. Reported apart: each pair alone.
+
+### Round 13: live descendants on the memory (`dsc0`, rule written 17:56 UTC, before its run)
+
+Six lineages with disjoint practice problems, three generations; in each one the frozen improvers I_0, I_1, I_2 do research on the same new problems with the same purse (100000, first graphs included) and keys; the resulting memories are compared on 64 targets with new mechanisms, all live and paid (`descend.py`). Owners and targets random (`crossed`, covers the truth in 94 to 99% of simulated cases). A test holds that the same improver under two names does the same.
+
+**What it can and cannot show (R000040/F87).** From generation to generation only the memory changes; how children are written and what is kept (U) stays as I wrote it. A gain is *memory that makes research better*, never an improved procedure of improving. The crossed test of M and U comes after there is a U that the system made itself.
+
+**Decisions.** (1) *Research improves the researcher*: line over old. (2) *The improved one improves a fresh parent better*: late over early. (3) *Not by handing down graphs*: late new over early new. (4) *It compounds*: late over mid and mid over early, and line over practice (equal practice without recursion). Each needs a lower bound above zero. (1) alone is learning from practice. (2) without (3) is inheritance. If (2) holds and (4) does not: one step, no compounding. If `blind` (graphs left by chance) does as well as late, outcomes do not matter and none of it counts.

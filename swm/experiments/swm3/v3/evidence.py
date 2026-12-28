@@ -143,6 +143,23 @@ def pair(a, b, blocks=12):
     return [round(float(d.mean()), 4), round(float(d.mean()) - h, 4), round(float(d.mean()) + h, 4)]
 
 
+def crossed(d):
+    """d [owners, targets]: differences. Mean and 95% interval when owners and targets are both a sample of many (two-way random effects without replication; Satterthwaite's degrees of freedom, Student's t). Never narrower than what
+    the owners alone, or the targets alone, allow."""
+    from scipy import stats
+    d = d.double()
+    a, b = d.shape
+    r, c, g = d.mean(1), d.mean(0), d.mean()
+    ma, mb = float(b * (r - g).square().sum() / (a - 1)), float(a * (c - g).square().sum() / (b - 1))
+    me = float((d - r[:, None] - c[None] + g).square().sum() / ((a - 1) * (b - 1)))
+    v = ma + mb - me
+    ways = [(ma / (a * b), a - 1), (mb / (a * b), b - 1)]
+    if v > 0:
+        ways.append((v / (a * b), max(1.0, v * v / (ma ** 2 / (a - 1) + mb ** 2 / (b - 1) + me ** 2 / ((a - 1) * (b - 1))))))
+    h = max(float(stats.t.ppf(0.975, n)) * x ** 0.5 for x, n in ways)
+    return [round(float(g), 4), round(float(g) - h, 4), round(float(g) + h, 4)]
+
+
 def report(r, names):
     o = {k: round(float(v.mean()), 4) for k, v in r.items() if k != "fam"}
     o["costs"] = {k: pair(r[k], r["own"]) for k in r if k.startswith(("own,", "foreign", "trials", "before", "chance", "fixed")) and "forecast" not in k}
