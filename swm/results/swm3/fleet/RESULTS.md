@@ -238,7 +238,7 @@ Published: mean loss of every unit, arm and condition, per table and kind, all s
 - **The factor 0.1 for `changed`** beat 0.18 by only 0.0003 on the problems that picked it. Claim 5 does not hinge on it.
 - **Checked against leaks:** 15 of 12 million practice rows and none of `near` equal a judged row in 4,000 sampled problems of the bank.
 
-## 11. Registered recursion from weak first editors (*registered*, one look, 2026-12-28 12:03 UTC, `PREREG_RECURSION.md` amendments 7 to 15, all 48 lineages, every generation replayed)
+## 11. Registered recursion from weak first editors (*registered*, one look, 2026-12-28 12:04 UTC, `PREREG_RECURSION.md` amendments 7 to 15, all 48 lineages, every generation replayed)
 
 **Sentence of the reader, for both outcomes: NO RECURSIVE IMPROVEMENT SHOWN: the evolved editor is not shown to be better than its frozen ancestor.**
 

@@ -8,7 +8,7 @@ Updated 2026-12-28 12:08 UTC (registered results and v3 only; the rest stands as
 
 **Registered result (r4, one look, 64 further seeds, 2026-12-28):** researchers that write their own update function are better at home than the 12-number form (+0.0174 [0.0151, 0.0198], 99%) and than the best fixed rule of 15 numbers (+0.0209 [0.0185, 0.0233], 64 of 64 seeds). This does not carry over: where everything about the training changes they are worse than the 12-number form (-0.0310 [-0.0371, -0.0248]), and seeing the training is worth much less than one tuned factor on a sightless one (-0.0491 [-0.0545, -0.0437]). (RESULTS 10, ledger G33)
 
-**Registered result (recursion from weak first editors, one look, 48 lineages, 2026-12-28 12:03 UTC): no recursive improvement shown.** Evolved against frozen editor +0.0000 [-0.0008, 0.0009] as improver, +0.0021 [0.0007, 0.0036] as trainer of networks, margin 0.005; the lead of generation 2 (+0.0041) is gone in generation 3 (+0.0002). The first edit gains much (+0.0074, +0.0511). The main experiment is running, unread. (RESULTS 11)
+**Registered result (recursion from weak first editors, one look, 48 lineages, 2026-12-28 12:04 UTC): no recursive improvement shown.** Evolved against frozen editor +0.0000 [-0.0008, 0.0009] as improver, +0.0021 [0.0007, 0.0036] as trainer of networks, margin 0.005; the lead of generation 2 (+0.0041) is gone in generation 3 (+0.0002). The first edit gains much (+0.0074, +0.0511). The main experiment is running, unread. (RESULTS 11)
 
 **v3 (owner's contract, since 2026-12-28):** state in `coordination/V3_GPU.md`, record of rounds in `results/swm3/v3/LEDGER.md`.
 
