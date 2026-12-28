@@ -17,7 +17,8 @@ python donor.py joint     after R000030/F76, written before the run (ledger G36,
                 would do with it
  own readings help     donor minus own AND typical minus own at least 0.005 with intervals above 0, and step sizes and moves change by at least 5% with both (mean over researchers, each counted once)
  what remains          sightless minus donor and sightless minus typical are printed as numbers only. They do not tell caution from harm by wrong readings
-Exact, or nothing is read: own readings again give the same rules, step sizes, moves and losses; donors change none of these four for sightless twins; own, donor and sightless losses are those of the
+Exact, or nothing is read: own readings again give the same rules, step sizes, moves and losses; donors change none of these four for sightless twins (rules for networks that a researcher has already
+destroyed are left out and counted); own, donor and sightless losses are those of the
 first run."""
 import contextlib
 import functools
@@ -82,7 +83,7 @@ def moves(F, tape):
 def change(a, b, n):
     """Mean |log ratio| of the step sizes and of the moves of two tapes for each of the ``n`` researchers."""
     import torch
-    z = torch.stack([(x - y).abs().reshape(n, -1).mean(1) for x, y in zip(a.rates, b.rates)]).mean(0)      # logarithms already
+    z = torch.stack([torch.nan_to_num((x - y).abs(), nan=0.0).reshape(n, -1).mean(1) for x, y in zip(a.rates, b.rates)]).mean(0)      # logarithms already
     m = torch.stack([torch.nan_to_num((torch.log(x + 1e-12) - torch.log(y + 1e-12)).abs(), nan=0.0).reshape(n, -1).mean(1) for x, y in zip(a.moved, b.moved)]).mean(0)
     return z.cpu().numpy(), m.cpu().numpy()
 
@@ -103,11 +104,24 @@ def read(L, moved):
     return out
 
 
-def identical(a, b, la, lb):
-    """Rules, step sizes, moves and losses of two runs, bit by bit."""
+def alike(p, q, dead=False):
+    """Bit by bit the same, not-a-number at the same places included. ``dead``: where the first run has no number any more (a network that its researcher destroyed), the second may have one."""
     import torch
-    same = lambda x, y: len(x) == len(y) > 0 and all(torch.equal(p, q) for p, q in zip(x, y))
+    return p.shape == q.shape and bool(((p == q) | (p.isnan() & (q.isnan() | torch.tensor(dead, device=p.device)))).all())
+
+
+def identical(a, b, la, lb, dead=False):
+    """Rules, step sizes, moves and losses of two runs. ``dead`` as in ``alike``: a sightless researcher multiplies its readings by zero, which gives a number with a donor's readings and none with those of
+    a network that is destroyed. Every action on a living network must be the same."""
+    same = lambda x, y: len(x) == len(y) > 0 and all(alike(p, q, dead) for p, q in zip(x, y))
     return {"rules": same(a.wrote, b.wrote), "step sizes": same(a.rates, b.rates), "moves": same(a.moved, b.moved), "losses": bool(np.array_equal(la, lb))}
+
+
+def destroyed(tape):
+    """How many networks end a stretch without a number."""
+    import torch
+    n = max(len(m) for m in tape.moved)
+    return int(sum(torch.stack([m.isnan() for m in tape.moved if len(m) == n]).any(0)))
 
 
 def sample(tapes, losses, k=4):
@@ -126,7 +140,7 @@ def main():
     fam, dev, t0, F.FAST["on"] = conditions()[0], PO.Pool("develop"), time.time(), False
     p = f"{RD.RUNS}/{NAME}.json"
     first = json.load(open(p))["loss"] if os.path.exists(p) else None
-    out, loss, checks, moved, trace, marks = {}, {}, {}, {}, {}, {}
+    out, loss, checks, moved, trace, marks, dead = {}, {}, {}, {}, {}, {}, {}
 
     def researchers(family, tag, sees, write):
         j, d = json.load(open(f"{RD.RUNS}/learn_{family}_{tag}.json")), RD.load(f"learn_{family}_{tag}")
@@ -155,7 +169,8 @@ def main():
                 t |= {"again": T(t["own"].shown, 0), "donor": T(t["own"].shown, 1), "typical": T(t["own"].shown, "mean"), "sightless": T(), "sightless, donors": T(t["own"].shown, 1)}
                 for k in ("again", "donor", "typical", "sightless", "sightless, donors"):
                     l[k] = run(v if k.startswith("sightless") else w, n, cond, t[k])
-                good.append({"own readings again": identical(t["own"], t["again"], l["own"], l["again"]), "donors for the sightless": identical(t["sightless"], t["sightless, donors"], l["sightless"], l["sightless, donors"])})
+                good.append({"own readings again": identical(t["own"], t["again"], l["own"], l["again"]), "donors for the sightless": identical(t["sightless"], t["sightless, donors"], l["sightless"], l["sightless, donors"], True)})
+                dead[key] = {k: dead.get(key, {}).get(k, 0) + destroyed(x) for k, x in t.items()}
                 for k in ch:
                     ch[k].append(change(t["own"], t[k], n))
                 for k in L:
@@ -164,7 +179,7 @@ def main():
                     trace[key] = sample(t, l)
             L = {k: np.concatenate(x) for k, x in L.items()}
             far = None if first is None else {k: float(np.abs(L[k] - np.array(first[key][k])).max()) for k in ("own", "donor", "sightless")}
-            checks[key] = {"exact": good, "largest difference from the first run": far}
+            checks[key] = {"exact": good, "networks destroyed": dead[key], "largest difference from the first run": far}
             if not all(x for g in good for y in g.values() for x in y.values()) or far and max(far.values()) > 1e-4:
                 raise SystemExit(f"{key}: the replay is not faithful, nothing is read: {checks[key]}")
             moved[key] = {k: [np.concatenate([x[m] for x in v]).round(5).tolist() for m in (0, 1)] for k, v in ch.items()}

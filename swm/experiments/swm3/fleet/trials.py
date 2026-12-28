@@ -140,8 +140,8 @@ def freeze(lab, b):
 
 def exact(a, b, la, lb):
     """Whole action trace of two runs, bit by bit."""
-    import torch
-    same = lambda x, y: len(x) == len(y) > 0 and all(torch.equal(p, q) for u, v in zip(x, y) for p, q in zip(u, v))
+    from donor import alike
+    same = lambda x, y: len(x) == len(y) > 0 and all(alike(p, q) for u, v in zip(x, y) for p, q in zip(u, v))
     return {"rules": same(a.emitted, b.emitted) and same(a.applied, b.applied), "step sizes": same(a.rates, b.rates), "moves": same(a.moved, b.moved), "first rule of the training": same([a.start], [b.start]),
             "state kept": same([a.chosen], [b.chosen]), "losses": bool(np.array_equal(la, lb))}
 

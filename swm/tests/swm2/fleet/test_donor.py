@@ -74,3 +74,13 @@ def test_typical_readings_are_the_mean_of_the_same_researchers_networks():
     own = follow(D.Tape((0, 1), 3), r, 1.0)
     m = follow(D.Tape((0, 1), 3, own.shown, "mean"), r, 1.0).shown[0]
     assert torch.allclose(m[:3, :, 2:], r[0][:3, :, 2:].mean(0, keepdim=True).expand(3, 2, 2)) and torch.equal(m[..., :2], r[0][..., :2]) and not torch.allclose(m[0, :, 2:], m[3, :, 2:])
+
+
+def test_only_a_destroyed_network_may_have_other_rules():
+    n = float("nan")
+    p, q = torch.tensor([1., n, 3.]), torch.tensor([1., 2., 3.])
+    assert D.alike(p, p.clone()) and not D.alike(p, q) and D.alike(p, q, True) and not D.alike(q, p, True) and not D.alike(p, torch.tensor([1., 2., 4.]), True)
+    a = D.Tape((0,), 3)
+    a.moved = [torch.tensor([1., 1., 1.]), torch.tensor([1., n, 1.]), torch.tensor([1., n, 1.])]
+    assert D.destroyed(a) == 1
+
