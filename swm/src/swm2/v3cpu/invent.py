@@ -16,11 +16,13 @@ C = 5
 
 
 def evidence(Z, y, k):
-    """Like programs.alone, for many quantities on many problems at once and with a gradient. Z [Q, n], y [Q, n], k [Q] -> gain in nats, summed over the rows [Q]"""
+    """Like programs.alone, for many quantities on many problems at once and with a gradient. Z [Q, n] or, for several quantities
+    together, [Q, n, q]; y [Q, n], k [Q] -> gain in nats over no quantity, summed over the rows [Q]"""
     n, on = Z.shape[1], torch.arange(C)[None] < k[:, None]
     Z = (Z - Z.mean(1, keepdim=True)) / (Z.std(1, keepdim=True) + 1e-4)
     Y = torch.nn.functional.one_hot(y, C).to(Z.dtype) - on[:, None] / k[:, None, None]
     d, out, eye = (Z[:, :, None] - Z[:, None]) ** 2, [], PG.NOISE * torch.eye(n)
+    d = d if d.dim() == 3 else d.sum(3)
 
     def score(G):
         A = torch.linalg.inv(G + eye)
@@ -59,12 +61,13 @@ class Origin:
     def __init__(self, library, pairs=6):
         self.X = torch.as_tensor(np.stack([x for x, _, _ in library.past]), dtype=torch.float32)      # [problems, rows, inputs]
         self.y, self.k = torch.as_tensor(np.stack([y for _, y, _ in library.past])).long(), torch.as_tensor([k for _, _, k in library.past])
-        best = {}
+        best, self.known = {}, {}                                                           # what an operation fitted to this very origin explains there says which pairs matter, but is no knowledge
         for p, g in library.record.items():
             if PG.size(p) == 1 and len(PG.uses(p)) == 2:
                 q = tuple(sorted(PG.uses(p)))
                 best[q] = max(best.get(q, -1e9), sum(g))
-        self.known = best
+                if p[0] != "here":
+                    self.known[q] = max(self.known.get(q, -1e9), sum(g))
         self.pairs = sorted(best, key=lambda q: -best[q])[:pairs]
         self.named = {}                                                                      # word -> its evidence on its best pair
 

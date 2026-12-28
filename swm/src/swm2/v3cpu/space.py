@@ -95,8 +95,8 @@ class Point:
             return self.space(torch.as_tensor(np.stack([a, b], -1), dtype=torch.float32), self.z).double().numpy()
 
 
-def _scores(space, z, origins, most=20000):
-    """log mean over pairs of exp evidence, for points z [S, d] and every origin -> [S, origins]"""
+def _scores(space, z, origins, most=20000, two=True):
+    """Log evidence for points z [S, d] and every origin -> [S, origins]: one quantity on an unknown pair of inputs, or (``two``) that one and a second made by the same operation from another pair, judged together"""
     out = []
     for o in origins:
         q = IN.both(o.pairs)
@@ -107,7 +107,15 @@ def _scores(space, z, origins, most=20000):
             S = len(zz)
             v = space(x.flatten(0, 1)[None].expand(S, -1, -1, -1), zz[:, None].expand(-1, P * T, -1))
             e = IN.evidence(v.flatten(0, 1), o.y[None, None].expand(S, P, -1, -1).flatten(0, 2), o.k[None, None].expand(S, P, -1).flatten())
-            g.append(torch.logsumexp(e.view(S, P, T).sum(2), 1) - math.log(P))
+            e = e.view(S, P, T).sum(2)
+            l = torch.logsumexp(e, 1) - math.log(P)
+            if two:
+                v = v.view(S, P, T, n)
+                a = v[torch.arange(S), e.detach().argmax(1)]                                 # beside the best pair every other one
+                both = torch.stack([a[:, None].expand(-1, P, -1, -1), v], -1)
+                f = IN.evidence(both.flatten(0, 2), o.y[None, None].expand(S, P, -1, -1).flatten(0, 2), o.k[None, None].expand(S, P, -1).flatten()).view(S, P, T).sum(2)
+                l = torch.logaddexp(l, torch.logsumexp(f, 1) - 2 * math.log(P)) - math.log(2)
+            g.append(l)
         out.append(torch.cat(g))
     return torch.stack(out, 1)
 
@@ -119,7 +127,7 @@ def find(space, origins, seed=0, tries=64, best=3, steps=25, lr=0.1, rest=None, 
     rest = torch.full((len(origins),), -1e9) if rest is None else torch.as_tensor(rest, dtype=torch.float32)
     if start is None:
         with torch.no_grad():
-            s = torch.logaddexp(_scores(space, z, origins[-look:]), rest[None, -look:]).sum(1)
+            s = torch.logaddexp(_scores(space, z, origins[-look:], two=False), rest[None, -look:]).sum(1)      # a rough look, one quantity only
         z = z[s.argsort(descending=True)[:best]].clone()
     z.requires_grad_(True)
     o = torch.optim.Adam([z], lr=lr)

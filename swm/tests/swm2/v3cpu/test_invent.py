@@ -89,3 +89,35 @@ def test_the_operation_of_an_origin_pays_for_its_own_fit():
         l.rest(r.normal(size=(32, 3)), r.integers(0, 2, 32), 2, np.ones(3, bool))
     assert l.extra >= 2 and any("here" in repr(p) for p in l.record) and not any("here" in repr(p) for p in l.kept)
     assert PG.Library(m, words={"x": s}).words is not l.words
+
+
+def test_what_was_fitted_to_an_origin_is_not_counted_as_known_there():
+    l = type("L", (), {})()
+    r = np.random.default_rng(0)
+    l.past = [(r.normal(size=(32, 3)), r.integers(0, 2, 32), 2)]
+    l.record = {("add", 0, 1): [2.0], ("here", 1, 2): [30.0], ("here", 0, 1): [25.0]}
+    o = IN.Origin(l)
+    assert o.best() == 2.0 and o.pairs[0] == (1, 2)
+
+
+def test_a_world_of_cultures_is_lived_through():
+    from swm2.v3cpu import cultures as CU
+    from swm2.investigation import episodes as E
+    torch.manual_seed(0)
+    m, s = RE.Relations(D=E.D, K=2, M=2), SP.Space(d=4, width=16).requires_grad_(False)
+    rows, log = CU.live(m, s, ("test",), ("length", "nearer"), N=2, T=3, fams=E.HELD_FAM, D=E.D)
+    assert len(rows) == 2 * 2 * len(CU.ARMS) and all(np.isfinite(r["loss"]).all() and np.shape(r["loss"]) == (2, 3) for r in rows) and len(log) == 2
+    by = {(r["arm"], r["culture"], r["origin"]): r["loss"] for r in rows}
+    assert by["carried", 0, 0] == by["within", 0, 0] == by["bank", 0, 0] and by["told", 0, 0] != by["given", 0, 0]
+    again, _ = CU.live(m, s, ("test",), ("length", "nearer"), N=1, T=3, fams=E.HELD_FAM, D=E.D)
+    assert [r["loss"] for r in again] == [r["loss"] for r in rows if r["origin"] == 0]
+
+
+def test_two_quantities_are_judged_together():
+    r = np.random.default_rng(0)
+    a, b = r.normal(size=(2, 1, 32))
+    y = torch.as_tensor(((a * b) > 0).astype(int))
+    Z = lambda *z: torch.as_tensor(np.stack(z, -1), dtype=torch.float32)
+    k = torch.tensor([2])
+    one, two = float(IN.evidence(Z(a)[..., 0], y, k)), float(IN.evidence(Z(a, b), y, k))
+    assert two > one + 5 and abs(float(IN.evidence(Z(a), y, k)) - one) < 1e-4
