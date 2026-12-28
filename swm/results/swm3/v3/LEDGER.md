@@ -594,3 +594,32 @@ From 1 to 256 starts, chosen on held rows, hand-written graphs move from .587 to
 ### `hit2` (privileged): with the repaired reader finding is the limit again, in part
 
 64 starts, 1000 updates, hand-written against found graph: *order* .392 to .425 against .740; *twohop* .753 against .980 (single learners overfit badly here); *select* .345 against .377; *waves* .698 against .653. Before the repair it was .43 / .93, .81 / 1.05, .42 / .35, .74 / .65. *Select*'s graph moved from .42 to .345 (bound .247). The found graphs were chosen under the old reader.
+
+### Absolute quality at 2048 rows, new mechanisms (64 targets, seed 61; read 21:30 UTC)
+
+| learner | loss | operations a problem (millions) |
+|---|---|---|
+| `usu1`, tuned transformers, unlimited | **.4336** | 13500000 |
+| *always* (graph search, tuned rule) | .4569 | 241000 |
+| `usu3`, the first configuration alone, trained once | .4674 | below 209000 |
+| *coupled* | .4747 | 239000 |
+| `usu3`, conventional under our purse | .4830 | 209000 |
+| *evolution*, ordinary rule (all earlier v3 rounds) | .5006 | 243000 |
+
+`usu1` over evolution +.067 [.031, .103], over coupled +.041 [.010, .072], over always +.023 [-.010, .057]. Under our purse the conventional portfolio is behind always by .026 [-.005, .057] and level with coupled and evolution. **So: nothing that was found in this regime (memory, evolution, choice, writing) is an absolute gain. The whole search is about level with one small network at the same price, and behind a tuned one at 56 times the price.** What rounds 5 to 17 measured are gains among users of one weak learner. That is the main result of these rounds and stands at the top of RESULTS.
+
+### Round 18, outcome (21:41 UTC): the repaired reader is not an improvement of the loop
+
+`are8` (share of random answers, rule 1.0.0.1.0.1.2 from `tun1`) against the arms of `are6` on the same 64 + 64 targets: over *always* (rule 2.0.1.1.0.1, no share) new **+.0048 [-.0061, .0157]**, known -.0020 [-.0217, .0177]. The rule of 20:50 asked for a lower bound above zero on new mechanisms: **not met**. The privileged look was right about the form (a linear softmax cannot say these answers) and wrong about what follows from it: mixtures of four searched graphs already went around it. The contrast also mixes two changes (the share, and two other steps of the rule), so it would not have shown which one did it. No further tuning of the common learner.
+
+**Rival under our purse** (`usu3`, 209000 of 240000 million operations used; it chose to train one final network): its planned portfolio minus *always* new +.026 [.001, .051], known +.077 [.041, .113]; minus `are8` new +.031 [.004, .058], known +.075 [.040, .110]. **But its best single network, trained once, is better on new mechanisms than its own portfolio (.4674 against .4830), and against that one we are not ahead: *always* +.011 [-.014, .035], `are8` +.015 [-.011, .041].** So on new mechanisms no gain at equal operations. On known mechanisms (the memory comes from practice on these eleven) +.093 [.057, .130] and +.091 [.056, .127]. Intervals by single problems, one seed, two arms of ours looked at.
+
+**Corrections.** (1) 21:29, "nothing that was found in this regime is an absolute gain" holds for new mechanisms; on known ones the search from a memory is ahead of the rival at equal operations, and level or ahead of `usu1` at 56 times the operations in its first three batches (unfinished). (2) 21:02, "finding is the limit again" was too quick: `hit2` compared hand-written graphs with *atlas* graphs. The paid loop reaches .210 on *select*, .618 on *twohop*, .575 on *waves* with its mixtures, the hand-written graphs alone .345, .753, .698, though on other problems. Only on *order* (.485 against .392) do they look better.
+
+### Round 19: is it finding or fitting? (rule written before `lim0`; privileged diagnosis, 64 new targets of seed 61)
+
+**Limitation.** At equal operations the loop is level with one small network on new mechanisms, far above the bound of .15. **Two explanations.** (A) *Finding*: the right computation is not among the graphs that are tried; then an investigator that reads errors and proposes structure has something to win. (B) *Fitting*: the right computation, even if it were there, is not learned from 2048 rows with this deployment; then no proposer can help, and what remains to be learned is how to divide operations between trying and training.
+**Cheapest falsifier** (`limit.py`): the same evolution from the same 64 first graphs, two of them replaced by (*right*) the two hand-written graphs of the problem's true mechanism, (*wrong*) those of another mechanism, (*found*) nothing replaced, a replay of `are8`. Everybody deploys at 1000 updates and, outside the purse, at 4000; for *right* also with the hand-written graphs forced into the four.
+**Decisions.** (r) *right* over *wrong* at 1000 updates with lower bound > 0 and at least .02: (A); that number is the room for a proposer, and the next round trains one that proposes from errors. (s) Upper bound of *right* over *wrong* below .02 and 4000 over 1000 updates with lower bound > 0: (B); next round: the investigator's choice between more trials and longer training, by forks. (t) Neither: this regime has no room for an investigator; I leave it and take tasks on which the information of a paid observation is worth something (contract, first row of the table).
+
+*Before `lim0` a trial of the program on its first 16 problems with a quarter of the purse was seen (right over wrong +.006 [-.010, .021]); the rule above was written before it and stays.*
