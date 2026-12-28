@@ -839,3 +839,20 @@ The found operation (space.0, four origins) is what costs most: with the pairs g
 | origin never changes, turned, 32 rows | +.054 | +.052 | +.051 | +.048 |
 
 h = .2 halves the harm in every training (+.012 to +.015 at 32 rows) and costs .003 to .006 at 8 rows where nothing changes. It does not remove it: what is retrieved is still the wrong origin's memory, and what is written mixes both origins. **Taken into the confirmation as an arm of its own (h = .2), chosen on these lives.** A memory that keeps several origins apart exists for operations (V58, `stream.Memory`), not yet for records of inputs.
+
+## V60. A memory with shelves, and one that is sorted again at rest: little room (screen, ONE training, 12 lives of each kind; 22:08 UTC 2026-12-28)
+
+**Question.** V59 leaves half of the harm: one record mixes the origins. Does keeping them apart help? `shelves.py`: every shelf is a whole memory; problems go to the shelf that forecast them best, or to a new one. Saved over no memory at 32 rows, problems 2 to 12:
+
+| order of origins | one shelf, h .2 | shelves h .2 / .4 | sorted again at rest | written to the right shelf by the host, h .2 / .5 | and told where to look |
+|---|---|---|---|---|---|
+| two, mixed | .046 | .045 / .055 | .048 | .058 / .064 | .071 |
+| away and back | .017 | .019 / .021 | not run | .024 / .024 | .027 |
+| three, mixed | .010 | .011 / .020 | not run | .016 / .019 | .027 |
+| never changes | (one shelf told) .105 | .101 / .097 | not run | .105 / .098 | .105 |
+
+**What the evidence knows.** How well the memory of one problem forecasts another says whether they share an origin with an area of .53 to .99 (mean about .8 over eleven lives; near chance in diffuse and turned ones). Sorting at the moment of writing gets .45 to .72 of the pairs right, sorting again at rest .73 (one kind only). **But that hardly shows in the loss:** even perfect filing is worth .006 to .012 over one shelf with the same share h, and .009 to .018 with h = .5. A large part of the gap to "told" is knowing which origin comes NEXT, which nobody can know.
+
+**Two explanations, one ruled out here.** Not "the evidence does not say who belongs together" (it often does). What remains: a record of inputs is a weak memory, one shelf plus the current rows recovers quickly. For *operations*, where the content is worth .1 and more, sorting may matter; that is `stream-dev`.
+
+**Decision.** Line dropped after one round; the reserved share stays as the cheap repair. The numbers are a screen on one training and carry no claim. `shelves.py` stays as tested code. A share h learned from the life itself is open and small.
