@@ -40,7 +40,7 @@ def damaged(runs, name):
     """Records of a finished job that are missing or no longer what the job wrote. None: the marker is older than this rule and names no records"""
     import hashlib
     wrote = json.load(open(os.path.join(runs, "done_" + name + ".json"))).get("wrote")
-    f = lambda n: os.path.join(runs, n + ".json")
+    f = lambda n: os.path.join(runs, "..", "artifacts", n[5:]) if n.startswith("file:") else os.path.join(runs, n + ".json")
     return None if wrote is None else [n for n, d in wrote.items() if not os.path.exists(f(n)) or hashlib.sha256(open(f(n), "rb").read()).hexdigest() != d]
 
 
@@ -67,7 +67,7 @@ def work(names, find, gate, runs, save, wrote=None):
             if wrote is not None:
                 wrote.clear()
             fn(**args)
-            save("done_" + name, {"wrote": dict(wrote or {}), "job": name, "seconds": round(time.time() - t, 1), "source": src, "supervisor": c})
+            save("done_" + name, {"wrote": dict(wrote or {}), "settings": repr(args), "job": name, "seconds": round(time.time() - t, 1), "source": src, "supervisor": c})
             print("finished", name, round(time.time() - t), "s", flush=True)
         except Exception:
             print("FAILED", name, traceback.format_exc(), flush=True)

@@ -25,11 +25,12 @@ def stock(kind, seed=0, count=32, first=0, again=3, tag=""):
     f = f"{M.ART}/trials_{kind}_{seed}{tag}.npz"
     np.savez_compressed(f + ".part.npz", shown=np.array(shown), truth=np.array(truth), cpu=time.process_time() - t0)
     os.replace(f + ".part.npz", f)
+    M.keep(f)
     print("stock", kind, seed, count, "targets", round(time.process_time() - t0), "cpu s", flush=True)
 
 
 def load(kind, seed=0, tag=""):
-    z = np.load(f"{M.ART}/trials_{kind}_{seed}{tag}.npz")
+    z = np.load(M.trusted(f"{M.ART}/trials_{kind}_{seed}{tag}.npz"))
     return z["shown"], z["truth"]
 
 

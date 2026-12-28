@@ -27,13 +27,15 @@ def life(seed, each=12, kinds=KINDS, false=False):
     """``each`` old domains of every kind -> artifacts/domains_{seed}.npz"""
     t = time.process_time()
     C = {f"{k} {i}": P.learn(P.experience(past(f"{k} {i}", seed, false=false)))[0].cov.astype(np.float32) for k in kinds for i in range(each)}
-    np.savez_compressed(f"{M.ART}/domains_{seed}{'_false' * false}.npz", cpu=time.process_time() - t, **C)
+    f = f"{M.ART}/domains_{seed}{'_false' * false}.npz"
+    np.savez_compressed(f, cpu=time.process_time() - t, **C)
+    M.keep(f)
     print("domains", seed, len(C), "false" * false, round(time.process_time() - t), "cpu s", flush=True)
 
 
 def old(seed, held=None, each=99, false=False):
     """Expectations from the old domains, without those of the kind ``held`` -> [domains, 121, 121], names"""
-    z = np.load(f"{M.ART}/domains_{seed}{'_false' * false}.npz")
+    z = np.load(M.trusted(f"{M.ART}/domains_{seed}{'_false' * false}.npz"))
     n = [k for k in z.files if k != "cpu" and k.split()[0] != held and int(k.split()[1]) < each]
     return np.stack([z[k].astype(float) for k in n]), n
 

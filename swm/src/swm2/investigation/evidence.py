@@ -1048,6 +1048,20 @@ SPEC_STEPS, SPEC_USE = 3000, {"8": "own_4", "32": "own_8"}                      
 SPEC_CONV = ("logistic", "forest", "boosting", "neighbours", "process", "network")
 
 
+def in_order(runs, first, then):
+    """Did ``then`` start only after ``first`` had ended? While a network trains, unfinished states lie under its final name (R000027/F72), so a finished record of the training alone does not say
+    that its examination read the finished network. From the runner's list of starts and the lengths of the finished jobs."""
+    import calendar
+    import time
+    p = os.path.join(runs, "attempts.jsonl")
+    A = [json.loads(q) for q in open(p)] if os.path.exists(p) else []
+    at = lambda j: [calendar.timegm(time.strptime(a["at"], "%Y-%m-%dT%H:%M:%SZ")) for a in A if a["job"] == j]
+    if not at(first) or not at(then):
+        raise Contaminated(f"{then}: no start of it or of {first} is on record")
+    if at(then)[-1] + 1 < at(first)[-1] + load(runs, "done_" + first)["seconds"]:
+        raise Contaminated(f"{then} started before {first} had ended")
+
+
 def written(runs, n, kind):
     """-> {"own": [seeds, problems], "blind": [seeds, problems] with its best number of updates in hindsight, every conventional learner: [problems]}, sources, processor time per problem"""
     com = load(runs, "spec_common")
@@ -1063,6 +1077,8 @@ def written(runs, n, kind):
             t = load(runs, f"train_main.{who}.{s}")
             if t["seed"] != s or t["steps"] != SPEC_STEPS or t["planned"] != SPEC_STEPS or t.get("init") or t["wrong"] or t["cfg"]["core"] != "flat" or t["cfg"]["blind"] != (who == "blindflat"):
                 raise Contaminated(f"written: main.{who}.{s} was not trained as registered (R000024/F71)")
+            for q in SPEC_SALTS:
+                in_order(runs, f"main.{who}.{s}", f"spec.main.{who}.{s}.{q}")
             R = [load(runs, f"spec_main.{who}.{s}_{q}") for q in SPEC_SALTS]
             seen += [(x, x[kind]["content"], q) for x, q in zip(R, SPEC_SALTS)]
             K = [SPEC_USE[n]] if who == "flat" else ["own_0", "own_4", "own_8", "own_16"]

@@ -49,6 +49,24 @@ def save(name, obj):
         WROTE[name] = hashlib.sha256(text.encode()).hexdigest()
 
 
+def keep(path):
+    """Call after writing a large file (artifacts/): its digest goes into the finished marker of the running job, next to those of the records"""
+    WROTE["file:" + os.path.relpath(path, ART)] = hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+
+def trusted(path):
+    """Before a job builds on a large file of another job: the file must be what a finished job says it wrote (R000027/F72). A file that no marker names is older than this rule; it is let through and
+    said so. A cut, older or exchanged file stops the consumer. -> path"""
+    import glob
+    said = [json.load(open(m)).get("wrote", {}).get("file:" + os.path.relpath(path, ART)) for m in glob.glob(os.path.join(RUNS, "done_*.json"))]
+    said = {d for d in said if d}
+    if not said:
+        print("no finished job names", os.path.basename(path), flush=True)
+    elif hashlib.sha256(open(path, "rb").read()).hexdigest() not in said:
+        raise RuntimeError(f"{path} is not what its finished job wrote")
+    return path
+
+
 def train(name, steps=2000, B=32, lr=6e-4, mix=0.5, seed=0, inner=(0, 0, 4, 8), block=1, depths=None, sizes=SIZES, fams=E.TRAIN_FAM, wrong=False, minutes=None, init=None, threads=1, tables=None, opt=None, first_order=False, log=50, **cfg):
     """One investigator. Every random choice of the data depends on (seed, step) only, so arms that share a seed see the same problems."""
     torch.set_num_threads(threads)
@@ -93,11 +111,15 @@ def _keep(name, m, info, hist):
     os.makedirs(ART, exist_ok=True)
     torch.save({"state": m.state_dict(), "cfg": m.cfg, "info": info}, os.path.join(ART, name + ".pt.tmp"))
     os.replace(os.path.join(ART, name + ".pt.tmp"), os.path.join(ART, name + ".pt"))
+    keep(os.path.join(ART, name + ".pt"))
     save("train_" + name, dict(info, cfg=m.cfg, curve=[[int(a), round(float(np.mean([h[3] for h in hist[max(0, a - 100):a]])), 4)] for a in range(100, len(hist) + 1, 100)], grad=[h[4] for h in hist[::50]]))
 
 
-def load(name):
-    d = torch.load(os.path.join(ART, name + ".pt"), weights_only=True)
+def load(name, unfinished=False):
+    """A trained network. While training, unfinished states are kept under the same name: they are refused unless asked for (R000027/F72)"""
+    d = torch.load(trusted(os.path.join(ART, name + ".pt")), weights_only=True)
+    if not unfinished and "planned" not in d["info"]:
+        raise RuntimeError(f"{name}: its training stopped after {d['info'].get('steps')} steps")
     m = I.Investigator(**d["cfg"])
     m.load_state_dict(d["state"])
     return m.eval()

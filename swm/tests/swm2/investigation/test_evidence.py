@@ -104,6 +104,9 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
     for who, seeds in (("flat", V.SPEC_SEEDS), ("blindflat", V.SPEC_BLIND)):
         for s in seeds:
             json.dump({"made_by": "v0", "seed": s, "steps": V.SPEC_STEPS, "planned": V.SPEC_STEPS, "init": None, "wrong": False, "cfg": {"core": "flat", "blind": who == "blindflat"}}, open(d / f"train_main.{who}.{s}.json", "w"))
+            json.dump({"job": f"main.{who}.{s}", "seconds": 1700.0}, open(d / f"done_main.{who}.{s}.json", "w"))
+            with open(d / "attempts.jsonl", "a") as log:
+                log.write(json.dumps({"job": f"main.{who}.{s}", "at": "2026-12-28T02:00:00Z"}) + "\n" + "".join(json.dumps({"job": f"spec.main.{who}.{s}.{q}", "at": "2026-12-28T02:28:21Z"}) + "\n" for q in V.SPEC_SALTS))
             for q in V.SPEC_SALTS:
                 v = 1.0 if who == "flat" else 1.05
                 json.dump({"made_by": "v1", **{k: {"unit": unit, "content": f"{k}{q}", **{rows: {**{m: near(v - (0.1 if rows == "32" else 0) + e, k, q) for m, e in (("own_0", 0.02), ("own_4", 0), ("own_8", 0), ("own_16", 0.01))}, "own_4_cpu_s": 0.2}
@@ -924,6 +927,12 @@ def test_claims_on_written_networks_catch_weak_opponents_and_other_exams(runs):
            "one problem in two exams": lambda q, x: x["tables.0 tables.1001"].update(problems=1) if q == "spec_common.json" else None}
     for what, f in bad.items():
         assert after(f)[equal] == "Contaminated", what
+    log = open(runs / "attempts.jsonl").read()                                               # an examination of an unfinished network, whose training ended later (R000027/F72)
+    open(runs / "attempts.jsonl", "a").write(json.dumps({"job": "main.flat.2", "at": "2026-12-28T02:10:00Z"}) + "\n")
+    assert after()[equal] == "Contaminated"
+    open(runs / "attempts.jsonl", "w").write("".join(q + "\n" for q in log.splitlines() if '"spec.main.flat.3.1002"' not in q))
+    assert after()[equal] == "Contaminated"
+    open(runs / "attempts.jsonl", "w").write(log)
     one = json.loads(text["spec_main.flat.1_1001.json"])
     assert after(lambda q, x: (x.clear(), x.update(json.loads(text[q.replace("flat.2", "flat.1")]))) if q.startswith("spec_main.flat.2_") else None)[equal] == "Contaminated" and one
     after()
