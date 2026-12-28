@@ -152,3 +152,11 @@ All 25 verdicts, means and intervals agree with `CLAIMS.md`. Claim functions, ar
 | Payback of 192 targets is against random tries; against the Gaussian process about 288; the person's elimination plan is better (0.020 [0.005, 0.035]), not equal | first yes, second not rerun | stated |
 
 Explanations the reader excluded: the usual list is not handicapped by taking the nearest of 256 rules (the 16 intended rules trained exactly on 85 targets: the learner still wins by 0.125 [0.057, 0.193], not on sequences); no other order of that list comes near. Not excluded: that a good default order is all that transfers. Not checked: lineages were not lived again, the Gaussian process was not recomputed.
+
+## V10. Who vouches for a record, and can one result stand for two units? (own check after R000028/F72 and F75, 2026-12-28 05:44 UTC)
+
+- **Fault found here as well:** the reader took a finished marker that names no records for an older one, and read records that no finished job had written. **Now** a record counts only if a finished job names it with its digest, or if it stands in `settled.json`, a frozen list of 565 records from code before that rule. An entry needs a finished marker of the same code written after the record; only `handoff/settle.py write`, started by hand, adds entries, and it never replaces one.
+- **Effect:** all 83 decided claims keep verdict and numbers. Not accounted for are 67 records (development, superseded files, stores without a code name); five claims that were untested before stay so.
+- **Copied units:** the measurements of one unit under the name, seed, digests and bills of another. Without the new guard 7 of the 12 decided families accept that (invention, beliefs, transfer, self-editing, research generations, real training, memory); the other five had checks of their own. The reader now refuses two records with nine tenths of their measurements in common; on the real records every one of the 12 decided families refuses, and each accepts the untouched copy (`test_records.py`). In the real records no two units share a result; the runs on buying information share 65% of their lists, all of them fixed plans examined on the common problems.
+- **Costs:** a missing, zero or negative bill gives no verdict on costs.
+

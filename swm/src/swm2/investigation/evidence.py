@@ -51,15 +51,61 @@ def bound(runs):
     return _BOUND[runs][1]
 
 
+SETTLED = os.path.join(os.path.dirname(RUNS), "settled.json")                                 # {record: digest} of jobs from before the rule, written once by handoff/settle.py
+ACCOUNTED = True                                                                             # tests that make their own records without a runner switch this off
+_SETTLED, _RESULTS = {}, {}
+
+
+def settled():
+    if os.path.exists(SETTLED) and _SETTLED.get("at") != (SETTLED, os.stat(SETTLED).st_mtime_ns):
+        _SETTLED.update(at=(SETTLED, os.stat(SETTLED).st_mtime_ns), names=json.load(open(SETTLED)))
+    return _SETTLED.get("names", {}) if os.path.exists(SETTLED) else {}
+
+
+def results_in(x):
+    """Digests of all lists of measured numbers in a record: what remains when names, seeds and bills are exchanged"""
+    import hashlib
+    if isinstance(x, dict):
+        return set().union(*[results_in(v) for v in x.values()]) if x else set()
+    if isinstance(x, list):
+        if len(x) >= 8 and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in x):
+            return {hashlib.sha256(json.dumps(x).encode()).hexdigest()} if len(set(x)) >= 6 and any(isinstance(v, float) for v in x) else set()
+        return set().union(*[results_in(v) for v in x]) if x else set()
+    return set()
+
+
+def once(runs, name, x):
+    """One unit under two names (R000028/F75: a valid record copied under several tags): two records whose names differ in numbers or domains only, with nine tenths of their results in common. Fixed
+    opponents examined on common problems are up to two thirds of a record."""
+    import re
+    group = _RESULTS.setdefault((runs, re.sub(r"\d+|waves|rings|plaids|stripes|smooth|newmech|known|tables|mech", "#", name)), {})
+    group[name] = mine = results_in(x)
+    for other, r in list(group.items()):
+        if other != name and mine and r and len(mine & r) >= 0.9 * min(len(mine), len(r)):
+            p = os.path.join(runs, other + ".json")                                          # may have been replaced since it was read
+            group[other] = results_in(json.load(open(p))) if os.path.exists(p) else set()
+            if group[other] and len(mine & group[other]) >= 0.9 * min(len(mine), len(group[other])):
+                raise Contaminated(f"{name} and {other}: one result under two names")
+
+
 def load(runs, name):
     p = os.path.join(runs, name + ".json")
     if not os.path.exists(p):
         raise Missing(f"{name} does not exist")
     b = open(p, "rb").read()
     import hashlib
-    if name in bound(runs) and hashlib.sha256(b).hexdigest() not in bound(runs)[name]:
-        raise Contaminated(f"{name}: not the record its finished job wrote")
-    return json.loads(b)
+    d = hashlib.sha256(b).hexdigest()
+    if name in bound(runs):
+        if d not in bound(runs)[name]:
+            raise Contaminated(f"{name}: not the record its finished job wrote")
+    elif ACCOUNTED and not name.startswith("done_"):                                         # R000028/F72: silence of a marker is no permission
+        if name not in settled():
+            raise Missing(f"{name}: no finished job names this record, so it does not count")
+        if settled()[name] != d:
+            raise Contaminated(f"{name}: changed since it was settled")
+    x = json.loads(b)
+    once(runs, name, x)
+    return x
 
 
 def digest_of(runs, name):
@@ -1142,6 +1188,9 @@ def written(runs, n, kind):
     out |= {k: np.concatenate([numbers(x[k], f"{k} {kind} {n}", SPEC_EACH) for x in X]) for k in SPEC_CONV} | {"crowd": np.concatenate([numbers(y["crowd"], "crowd", SPEC_EACH) for y in Y])}
     if any(v.shape[-1] != SPEC_EACH * len(SPEC_SALTS) for v in out.values()):
         raise Contaminated("written: another number of problems than registered")
+    bills = [*cpu["own"], *[y["cpu"] / SPEC_EACH for y in Y]]
+    if not all(isinstance(v, float) and math.isfinite(v) and v > 0 for v in bills):
+        raise Contaminated("written: a bill is missing or not a time")
     return out, np.array(src), {"own": float(np.mean(cpu["own"])), "crowd": float(np.mean([y["cpu"] / SPEC_EACH for y in Y]))}
 
 

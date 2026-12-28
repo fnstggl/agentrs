@@ -1,6 +1,6 @@
 # State of the v2 track
 
-Updated 2026-12-28 03:44 UTC. Research runs under the owner's goal of 07:00 UTC: local CPU only, $0, until every workstream has a clear conclusion. Where numbers below and `CLAIMS.md` differ, `CLAIMS.md` counts: it is written by `evidence.py` from the records.
+Updated 2026-12-28 05:44 UTC. Research runs under the owner's goal of 07:00 UTC: local CPU only, $0, until every workstream has a clear conclusion. Where numbers below and `CLAIMS.md` differ, `CLAIMS.md` counts: it is written by `evidence.py` from the records.
 
 **Two workers** (`coordination/WORK_SPLIT.md`):
 
@@ -11,7 +11,7 @@ Updated 2026-12-28 03:44 UTC. Research runs under the owner's goal of 07:00 UTC:
 
 This worker starts no `recursion.*` job. It writes to the shared branch only `coordination/PROPOSALS.md` and `CPU_STATUS.json`.
 
-**Read next:** `EXECUTION_PRIORITIES.md` (order of work), `FAILURE_LEDGER.md` (V8 to V41), `VERIFICATION.md` (V1 to V9), `REPORT.md` (draft), `HYPOTHESES.md`, the `PREREG_*.md`.
+**Read next:** `EXECUTION_PRIORITIES.md` (order of work), `FAILURE_LEDGER.md` (V8 to V43), `VERIFICATION.md` (V1 to V10), `REPORT.md` (draft), `HYPOTHESES.md`, the `PREREG_*.md`.
 
 ## Where each question stands
 
@@ -24,6 +24,7 @@ This worker starts no `recursion.*` job. It writes to the shared branch only `co
 | **Does this research improve itself from generation to generation? (WS9, P3)** | **decided, registered: no** (V42, 12 fresh youths): one generation helps (0.047 over random choice), later ones do not (0.005 over the frozen ancestor, -0.003 over one with as many trainings). In a closed set of rules evidence counts, not who chose it | closed; recursion needs findings that make others possible (ladder, discoveries) |
 | Own discoveries as building blocks (WS7) | **decided, registered** (12 worlds): needed, accumulate, 2.86 better than memories without them; as good as exhaustive pair search with 14 times fewer candidates, not better; no lead at 24 rows because looking ahead picks chance hits (V25) | a search that decides from its own data whether to look ahead; fresh worlds needed |
 | **Learning HOW to learn: expectations about unknown functions (WS3, 4, 9)** | **decided, registered** (V41, 12 seeds, 12 of 13 claims): the learner estimates from its own tasks what functions of a domain are like, although none returns: 0.84 over its ancestor, 0.21 over the best of 31 usual kernels picked per task (none with a direction; with such ones no lead over the best chosen kernel, V9 of VERIFICATION); a corrected learner reads the same experience better (0.13, 0.07, then 0.02, 0.01: it converges). Experience of four other domains: not shown to help | third level (`families.py`, development): keep what every old domain taught, find the mixture that fits a new one |
+| **A third level: does a life in many domains make a new KIND of domain cheaper to learn? (WS4, 8, 9)** | development, one life: keeping what each of 48 old domains taught and finding the mixture that fits makes two tasks worth sixteen; a person's list of 99 kernels, mixed the same way, is better; a second pass over the same life brings little (V43) | registered and running: `queue_families.txt`, worker 19, export 73e354b63b43, `PREREG_FAMILIES.md` |
 | **Do these expectations lead to discoveries the ancestor cannot make? (WS4, 6, 7, 9)** | development, four domains: functions found 0.38 against 0.25, a usual kernel chosen on the same experience 0.46 (V34) | registered and running: `growing.*.1001-1006`, `queue_grow.txt`, worker 15, `PREREG_GROW.md` |
 | **Operations made by the learner itself (WS4, 6, 7, 9)** | hidden functions outside the given language are found, pooled, merged, revised and built upon: all 12 functions of three levels from an unsorted pool; proven on tasks they were not made from, answers must beat scrambled searches (V31) | registered and running: `queue_forms.txt`, worker 12, export 8c26cf4fc5d7, `PREREG_FORMS.md` |
 | Generations: later discoveries need earlier ones (WS9) | **decided, registered** (8 lineages): descendant finds level 4, ancestor does not (+0.94); goes on after the first generation (+0.98); learners with its last tools +2.60; every generation makes better tools from the same experience with at least equal computation (+0.78 [0.65, 0.92]). That rivals fail is close to certain by construction (V6) | closed |
@@ -35,7 +36,7 @@ This worker starts no `recursion.*` job. It writes to the shared branch only `co
 | Does recurrent depth ever pay? (WS2, 10) | on the investigator problem no core uses it after equal training. Positive control (following links): the gated core is right up to 5 links with 8 passes in two of three seeds, flat and untied cores 1 link, the hierarchical core 2 links in the shape of upstream (V32) | `depth.*` seeds 1, 2 and long flat (development queue) |
 | Order of tasks without a curriculum (WS5) | one world: learned order no better than chance; "try again when the tools have changed" is the best simple rule (V23) | closed for the learned order; `choosing.headroom.1` as a second world |
 | Few labels on real tables (WS4) | three repairs of the choice (self-set tasks, averaging, more rows for the choice) bring nothing; independent rows show 0.08 to 0.20 of room (V22) | more or better chosen labels (`buy`) |
-| Written specialists against conventional learners (WS2, 3) | the lead over tuned single learners at 8 rows vanished against a tuned mixture of all of them (V37): equal at 8 rows, behind from 32 on; half of the ability needs no reading of the rows; about 110 times less computation per problem; four times the training gives 0.002 to 0.008 | registered and running: `queue_spec.txt`, worker 16, `PREREG_SPEC.md` |
+| Written specialists against conventional learners (WS2, 3) | the lead over tuned single learners at 8 rows vanished against a tuned mixture of all of them (V37): equal at 8 rows, behind from 32 on; a writer trained without the rows gets half of the way; about 110 times less computation per problem; four times the training gives 0.002 to 0.008 | registered and running: `queue_spec.txt`, worker 16, `PREREG_SPEC.md` |
 | Recursion on real training, capacity (WS9, 10) | A40 worker: guarded researchers beat the searched fixed rule by about 0.011; without observing they are within 0.0032; R000009 asks for repairs before the lineages | their registered confirmation |
 
 **When a registered family is complete:** `python -m swm2.investigation.evidence`, then `handoff/claims.py`, `publish.py`, `results.py` (writes TRANSFER_RESULTS and RSI_RESULTS), `efficiency.py`, `registry.py`; then the independent results verifier, then REPORT.md. The table tools refuse incomplete registered families; never read scores in the logs of registered runs.

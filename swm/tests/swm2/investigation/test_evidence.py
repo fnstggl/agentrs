@@ -928,6 +928,11 @@ def test_claims_on_written_networks_catch_weak_opponents_and_other_exams(runs):
     r = after(lambda q, x: [v[n].update(own_4=[y - 0.05 for y in v[n]["own_4"]]) for v in x.values() if isinstance(v, dict) for n in ("8", "32") if n in v] if q.startswith("spec_main.blindflat") else None)
     assert r[reads] == "UNSUPPORTED"                                                         # a writer that never reads is as good
     assert after(lambda q, x: x.update(cpu=2.0) if q.startswith("cmp_crowd") else None)[cheap] == "UNSUPPORTED"
+    for bill in (0.0, -1.0, float("nan"), None):                                             # R000028/F75: no bill, no verdict on costs
+        try:
+            assert after(lambda q, x: x.update(cpu=bill) if q.startswith("cmp_crowd") else None)[cheap] not in ("SUPPORTED", "UNSUPPORTED")
+        except TypeError:
+            assert bill is None
     bad = {"another exam": lambda q, x: x.update(content="z") if q == "cmp_crowd_mech_8_1002.json" else None,
            "a mixture chosen elsewhere": lambda q, x: x.update(chosen="z") if q.startswith("cmp_crowd_tables_8") else None,
            "a start from stored weights": lambda q, x: x.update(init="main.flatlong.0") if q == "train_main.flat.3.json" else None,
