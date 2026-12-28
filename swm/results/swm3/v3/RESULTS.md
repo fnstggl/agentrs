@@ -1,39 +1,44 @@
 # Results of v3 on the A40: what stands
 
-Development results: synthetic problems with 2048 labelled rows, one training seed for most parts, 64 targets each (seed 61) unless noted. Lower is better. Nothing here is registered; the sealed mechanisms have not been opened. History, rules written before each run and errata: `LEDGER.md`; records: `RESULTS.jsonl`.
+Development results on synthetic problems with 2048 labelled rows. Lower is better. Nothing here is registered; the sealed mechanisms have not been opened. "New" means four families of mechanisms nobody practised on (*twohop, select, order, waves*), "known" the eleven of practice. **All intervals: 95%, t over 8 blocks of consecutive problems** (12 blocks where marked). One training seed of everything that is trained. Recomputed from the raw records by an independent agent at 22:15 UTC on 2026-12-28; its corrections are in this version. History, rules written before each run and errata: `LEDGER.md`; records: `RESULTS.jsonl`.
 
-## 1. Absolute quality
+## 1. Absolute quality (the same 64 + 64 targets, seed 61)
 
-| Learner | new mechanisms | known mechanisms | operations a problem (10^12) |
+| Learner | new | known | operations a target (10^12) |
 |---|---|---|---|
-| Transformers tuned on practice problems, four of them (`usu1`) | **.434** | .308 | 13.5 to 14.3 |
-| Graph search from found first graphs, tuned rule (*always*, `are6`) | .457 | **.282** | .24 |
-| Best single conventional network of a small purse, trained once (`usu3`) | .467 | .375 | below .21 |
-| Graph and learning rule searched together (*coupled*, `are6`) | .475 | .314 | .24 |
-| Conventional portfolio planned for our purse (`usu3`) | .483 | .359 | .21 |
-| Graph search with the ordinary rule of all earlier v3 rounds (`are6`) | .501 | .346 | .24 |
+| Conventional portfolio tuned on practice (transformers and one dense network), its four best picks (`usu1`) | **.434** | .308 | 13.5 / 14.3 |
+| *always* with another rule and a reader that allows random answers (`are8`) | .452 | .284 | .24 |
+| *always*: graph search from found first graphs, tuned rule, four graphs (`are6`) | .457 | **.282** | .24 |
+| One small transformer, first of the plan (`usu3`) | .467 | .375 | **.057** (one trial, one training) |
+| Graph and learning rule searched together, four graphs (`are6`) | .475 | .314 | .24 |
+| Conventional plan for our purse, one learner chosen of several tried (`usu3`) | .483 | .359 | .21 |
+| Graph search with the ordinary rule of all earlier v3 rounds, four graphs (`are6`) | .501 | .346 | .24 |
 
-- **New mechanisms: no gain in absolute quality.** At equal operations *always* is not shown to be ahead of one small conventional network (+.011 [-.014, .035]); a tuned portfolio at 56 times the operations is ahead or level (+.023 [-.010, .057]).
-- **Known mechanisms** (those on which the first graphs were found): ahead at equal operations (+.093 [.057, .130] over the best single network, +.077 [.041, .113] over the portfolio), level with the tuned portfolio at a sixtieth of its operations (+.026 [-.011, .063]).
-- The lower bound from label noise is about .15 on new mechanisms. Everybody is far from it.
-- The learning rule of *always* was tuned by the engineer (me) on practice problems. It is not a discovery of the system.
+- **New mechanisms: no gain in absolute quality.** *always* is not shown to be ahead of the conventional plan for the same purse (+.026 [-.005, .057]), **nor of one small transformer that uses a quarter of its operations** (+.011 [-.013, .034]). The search of all earlier v3 rounds is behind that transformer by .033 [.005, .062]. The large portfolio, at 56 times our operations, is ahead of that earlier search (+.067 [.031, .103]) and ahead of or level with *always* (+.023 [-.010, .057]).
+- **Much of our number is averaging:** *always* deploys four learners, the plan of `usu3` one. The first member of *always* alone has .519, the small transformer .467.
+- **Known mechanisms:** ahead at the same operations a target (+.077 [.028, .125] over the plan, +.093 [.046, .141] over the small transformer), level with the large portfolio at a sixtieth of its operations (+.026 [-.011, .063]). **This counts only what a target costs.** The first graphs came from research on 1024 practice problems and trials on 96 more, about 138 x 10^12 operations; the rival was tuned on 32 practice problems, about 53 x 10^12 (estimate).
+- *always* is the best of four arms of `are6`; its learning rule was the best of 40 on 32 practice problems, chosen by the engineer (me). It is not a discovery of the system.
+- The bound from random labels is about .15 to .17 on new mechanisms. Everybody is far from it.
 
-## 2. What the system's own parts add, measured in the paid loop
+## 2. What the system's own parts add
 
-| Part | Effect | Status |
-|---|---|---|
-| First graphs found by research on other practice problems, against the old 64 (`are2`, old rule) | new +.038 [.011, .065], known +.024 [.007, .041] | holds; not yet repeated under the tuned rule |
-| Found against merely kept graphs | - | withdrawn (fault in the control) |
-| Search of graph and rule together, against rule alone | -.000 | no effect |
-| Choosing among chance children by a trained investigator | .000 [-.002, .002] | closed |
-| Editor that writes from errors, taught by forecasts (`are5`) | -.012 [-.024, .001] | closed |
-| Choosing the kind of graph from a few paid outcomes (`chg0`) | -.006 [-.014, .002] | closed |
-| Weights carried from practice problems (`sta0`) | -.010 [-.037, .018] | closed for one donor chosen by chance |
-| Reader with a share of random answers (`are8`) | +.005 [-.006, .016] | rule not met |
+| Part | Effect, new mechanisms | Measured on | Status |
+|---|---|---|---|
+| First graphs found by research on other practice problems, against the old 64 (`are2`) | +.038 [.011, .065]; known +.024 [.007, .041] | paid loop, 64 targets, seed 21, old rule | seen once, with one memory; never repeated. The rule written before asked for a gain over *kept* graphs too: not met |
+| Found against merely kept graphs | - | paid loop | withdrawn (fault in the control) |
+| Search of graph and rule together, against rule alone (`are6`) | -.000 [-.005, .005] | paid loop | no effect |
+| Investigator that reads outcomes, against its trained blind twin (round 10) | .000 [-.002, .002] | recorded pools, 128 problems, 12 blocks | reading adds nothing. Both are better than chance on these pools (+.010 [.005, .014]) |
+| Decider found by its own loop, against evolution (`are1`) | -.025 [-.053, .004] | paid loop | closed |
+| Editor that writes from errors, taught by forecasts (`are5`) | -.012 [-.024, .001] | paid loop, seed 47; never run on known | closed |
+| Choosing the kind of graph from a few paid outcomes (`chg0`) | -.006 [-.015, .003] | replay of a fixed table, 128 problems | closed |
+| Weights carried from one practice problem chosen by chance (`sta0`) | -.010 [-.037, .018]; **known -.014 [-.026, -.001], harm** | 64 fixed graphs, no search | closed for this way of carrying |
+| Reader with a share of random answers, and two other steps of the rule (`are8`) | +.005 [-.006, .016] | paid loop | rule not met |
 
-**So far no trained investigator beats plain evolution in this loop, and no recursive improvement of the integrated investigator has been shown.** The registered weak recursion of v2 ended with "no recursive improvement"; the registered main one is running and unread.
+**No trained investigator beats plain evolution in this loop, and no recursive improvement of the integrated investigator has been shown.** The registered weak recursion of v2 ended with "no recursive improvement"; the registered main one is running and unread.
 
 ## 3. Open
 
 - Finding or fitting: would the loop do better with the right graph handed to it? (`lim0`, privileged, running)
 - Edited graphs or mixture? (`edi0`, R000044/F91, running)
+- Is a chosen label worth more than one by chance? (`qry0`, running)
+- The large conventional portfolio with the repaired reader (`usu2`, running)
