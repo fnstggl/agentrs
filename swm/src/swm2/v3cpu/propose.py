@@ -92,7 +92,8 @@ def train(space, data, seed=0, steps=6000, B=8, lr=1e-3, blind=False, **cfg):
         T = int(torch.randint(1, s.shape[1] + 1, (1,), generator=g))
         t = torch.randperm(s.shape[1], generator=g)[:T]
         z = P.free.expand(len(j), -1, -1) if blind else P(s[j][:, t].sum(1), T)
-        l = loss(space, z, at, v[j])
+        w = torch.randperm(len(at), generator=g)[:96]
+        l = loss(space, z, at[w], v[j][:, w])
         o.zero_grad()
         l.backward()
         torch.nn.utils.clip_grad_norm_(P.parameters(), 1.0)

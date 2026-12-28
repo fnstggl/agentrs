@@ -759,3 +759,21 @@ Losses weigh problems alike, the contrasts below weigh sources alike, order tabl
 **So for operations that turn more than once the search binds: the evidence knows the answer and nobody asks it the right question.**
 
 **Before the next cycle.** (1) *Limitation:* random starts miss the narrow basin of the right operation. (2) *Explanations:* (S) what failed says where to look, and that can be learned; (B) it does not, only more starts help. (3) *Mechanism:* a battery of 64 fixed probe operations is judged on the origin's problems; a network trained on simulated origins reads the 64 scores, which add up over problems, and names eight operations; they are judged like every other proposal and improved by gradient. Trained only on random functions and random laws, never on an operation of the worlds. (4) *Cheapest falsifier:* at equal seconds random starts reach the same posterior. (5) *Controls:* the same network fed with scores of dealt labels, and its mean answer without any scores (a learned prior). (6) *Decision:* kept if with one origin and equal seconds its log posterior beats random starts on the mean of the four development operations with a lower bound above zero over origins, and beats both controls; then its effect on the loss is measured. If the controls do as well, it is a better prior and is called that. If nothing is gained, the proposer is dropped and origins are given more seconds instead.
+
+## V56. cultures-dev: an operation invented in earlier origins makes the next one cheaper (registered development, 8 worlds x 4 cultures x 8 origins; read 18:28 UTC 2026-12-28 by rules committed at 17:16 UTC, before any score was seen)
+
+All four predictions of the plan hold, also with the stricter interval (worlds within trainings) and with the fair control. 32 rows, problems 5 to 9 of origins 5 to 8, loss saved:
+
+| Contrast | Mean and 95% interval |
+|---|---|
+| an operation invented within the origin over the given operations (all origins) | +.021 [.007, .035] |
+| **words carried from earlier origins over inventing anew** | **+.035 [.019, .050]**; after only three problems +.033 [.018, .048] |
+| the same in origins 2 and 3 | +.004; growth +.031 [.014, .048] |
+| own words over words of another culture, where both have one (78 of 128 origins) | +.049 [.023, .074] |
+| words of another culture over inventing anew | +.001 [-.001, .002] |
+| all cultures' words in one bag against the own ones | -.001 [-.005, .004] |
+| **told the true operation over the carried words** | **+.111 [.088, .134]** |
+
+**What the mean hides.** It is two operations of four. Length: +.094, 95% of what being told is worth. Wave: +.036 of .158. **Angle +.008 of .081 and nearer -.001 of .189: nothing usable was invented**, although 94% of the cultures keep some word at the end. Kept is not the same as right.
+
+**What it does not show.** The worlds were built from quantities made by one operation, and the learner's space was trained on simulated functions of two inputs: the *form* "one operation on two inputs, shared by origins" was given by me, only its content is discovered. The four operations were known to me when the mechanism was built. There is no conventional learner with a memory over origins in this campaign. Next: fresh operations that nobody has tried (`FRESH_OPERATIONS.json`), confirmation seeds, and the learned proposer of V55 as an arm of its own if it earns it.
