@@ -126,7 +126,8 @@ def test_picks_and_growth_come_out_of_what_is_published():
 def study(w=48, **new):
     r = np.random.default_rng(0)
     P, d = torch.randn(32, 5), dict(marks(0, r), width=w, **{**Z.G30, **new})
-    return d, {"rows": [list(x) for x in d["rows"]], "marks": {"512": [Z.mark(x) for x in P]}}, {"a": 512, "P": P}
+    who = {a: [Z.mark(x + int(a)) if a != "512" else Z.mark(x) for x in P] for a in ("384", "512")}
+    return d, {"rows": [list(x) for x in d["rows"]], "marks": who, "seals": {a: Z.seals(d["rows"], who[a], d["marks"][a]) for a in who}}, {"a": 512, "P": P}
 
 
 def test_improvers_are_known_by_their_weights_and_the_registered_recipe():
@@ -137,6 +138,25 @@ def test_improvers_are_known_by_their_weights_and_the_registered_recipe():
     for a in ((48, d, m, dict(P, P=swap)), (48, d, dict(m, rows=m["rows"][::-1]), P), (128, d, m, P), (48, study(end=1.0)[0], m, P), (48, study(each=1)[0], m, P), (48, d, m, dict(P, a=384))):
         with pytest.raises(SystemExit):
             Z.labelled(*a)
+
+
+def test_scores_that_pick_cannot_change_places():
+    """Only the two blocks of step 384 are exchanged, everything at 512 stays: the pick would turn round (R000023/F69)."""
+    d, m, P = study()
+    x = {k: v[16:] + v[:16] for k, v in d["marks"]["384"].items()}
+    turned = dict(d, marks=dict(d["marks"], **{"384": x}))
+    assert Z.picked({48: turned})[48][0] != Z.picked({48: d})[48][0]
+    with pytest.raises(SystemExit):
+        Z.labelled(48, turned, m, P)
+
+
+def test_another_recipient_on_the_bench_that_picked_is_noticed():
+    now = {"recipients": [["a", "b"], ["c", "d"]], "judging keys": [["bench", 0]], "practice keys": [], "judged on": "x"}
+    good = {"salt": "bench", "judged on": "x", "recipients": [["a", "b"], ["c", "d"]]}
+    Z.same_bench(now, [good, good])
+    for bad in (dict(good, recipients=[["a", "b"], ["c", "e"]]), dict(good, recipients=[["c", "d"], ["a", "b"]]), dict(good, salt="search"), dict(good, **{"judged on": "y"}), None):
+        with pytest.raises(SystemExit):
+            Z.same_bench(now, [good, bad])
 
 
 def test_draw_keys_must_be_new():
@@ -151,10 +171,18 @@ def test_the_labels_beside_the_preparation_are_those_prepare_makes(tmp_path, mon
     a = "icap48 wide 48 0.5 512 3e-3,1e-2 300 end=0 untrained=0.5 each=2".split()
     assert Q.labels(a) == [[l, 300 + s] for l in (3e-3, 1e-2) for s in range(16)] and len(Q.labels("x wide 48 0.5 256 1e-2 16 each=8".split())) == 8
     monkeypatch.setattr(Q.RD, "RUNS", str(tmp_path))
-    f, P = Q.noted(a), torch.randn(32, 5)
+    (f, save), P, r = Q.noted(a), torch.randn(32, 5), marks(0, np.random.default_rng(0))
     f("prepare_icap48", {"a": 64, "P": P})
     f("prepare_icap48", {"a": 512, "P": P + 1})
     m = Q.RD.load("prepare_icap48_marks")
+    global bench                                                                             # where prepare.py has it
+    bench = type("B", (), {"salt": "bench", "rec": torch.randn(2, 4, 3), "dev": type("D", (), {"digest": "x"})})
+    out = {"rows": [tuple(x) for x in Q.labels(a)], "marks": {0: r["marks"]["384"], 64: r["marks"]["384"], 512: r["marks"]["512"]}}
+    save("prepare_icap48", out)
+    n = Q.RD.load("prepare_icap48_marks")
+    assert sorted(n["seals"]) == ["512", "64"] and n["seals"]["512"] == Z.seals(Q.labels(a), n["marks"]["512"], r["marks"]["512"]) and n["bench"]["recipients"][1][3] == Z.mark(bench.rec[1, 3]) and n["bench"]["salt"] == "bench"
+    with pytest.raises(SystemExit):
+        save("prepare_icap48", dict(out, rows=out["rows"][::-1]))
     assert m["marks"]["512"] == [Z.mark(x) for x in P + 1] and m["marks"]["64"] == [Z.mark(x) for x in P] and torch.equal(Q.RD.load("prepare_icap48")["P"], P + 1)
     with pytest.raises(SystemExit):
         f("prepare_icap48", {"a": 64, "P": P[:5]})

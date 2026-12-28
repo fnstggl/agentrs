@@ -24,7 +24,8 @@ import sys
 import time
 
 import numpy as np
-from learn import mark
+from learn import judge_rows, mark
+from prepare_marked import seals
 from scipy import stats
 from why import AT_ONCE, B, conditions, judged
 from why import blocks as in_blocks
@@ -104,7 +105,8 @@ def rebuilt(near):
 
 def main():
     home, dev, loss, means, growth, about, grid, t0 = conditions()[0]["home"], PO.Pool("develop"), {}, {}, {}, {}, {}, time.time()
-    near_digest = PO.Pool("near").digest
+    near_pool = PO.Pool("near")
+    near_digest = near_pool.digest
     for k, (w, tag) in ARMS.items():
         p = f"{RD.RUNS}/learn_wide_{w}_{tag}.json"
         if not os.path.exists(p):
@@ -118,6 +120,11 @@ def main():
         if rebuilt(grid[k]) != (lr, growth_of(near, at[lr], planned)):
             raise SystemExit(f"{tag}: picks cannot be recovered from what is published")
         c = F.Controller(w, write=True)
+        F.FAST.update(on=True, again=True)                                                   # as when they were scored
+        again = judge_rows(c, d["P"].cuda(), F.sight([True] * 32, c.nf, "cuda"), {"near": near_pool}, "wide")["near"]
+        F.FAST["on"] = False
+        if not np.allclose(again, near[planned], atol=2e-3) or (np.abs(np.array(again)[:, None] - np.array(near[planned])[None]).max(2).argmin(1) != np.arange(32)).any():
+            raise SystemExit(f"{tag}: the scores that pick are not those of these weights")
         run = lambda x: np.concatenate([judged(c.bind(y), home, dev, ["common"] * len(y), B, "size") for y in x[at[lr]].cuda().split(max(1, AT_ONCE // (1 if w < 192 else 4)))])
         loss[k], means[k] = run(d["P"]), run(d["mean"])
         growth[k] = growth_of(near, at[lr], planned)
@@ -193,12 +200,22 @@ def labelled(w, d, m, P):
     now = [mark(x) for x in P["P"]]
     if lab != [tuple(r) for r in d["rows"]] or now != m["marks"]["512"]:
         raise SystemExit(f"width {w}: other weights, or another order of them, than were labelled")
+    for a in ("384", "512"):                                                                 # the scores that pick and those that are read belong to these very weights (R000023/F69)
+        if m["seals"].get(a) != seals(d["rows"], m["marks"][a], d["marks"][a]):
+            raise SystemExit(f"width {w}: the scores of step {a} are not those that were given to these improvers")
     return now
 
 
 def identities(bench):
     """Ordered recipients [set][place] and the keys their practice and judging problems are drawn with."""
     return {"recipients": [[mark(r) for r in s] for s in bench.rec], "practice keys": [[str(bench.salt), s, i] for s in range(len(bench.rec)) for i in range(4)], "judging keys": [[str(bench.salt), s] for s in range(len(bench.rec))], "judged on": bench.dev.digest}
+
+
+def same_bench(now, noted):
+    """The bench that is rebuilt here is the one every preparing process had when it gave its scores."""
+    want = {"salt": now["judging keys"][0][0], "judged on": now["judged on"], "recipients": now["recipients"]}
+    if any(n != want for n in noted):
+        raise SystemExit("an improver was picked on other recipients or problems than those shown here")
 
 
 def new_keys(a, b):
@@ -220,9 +237,10 @@ def improver_main():
     F.FAST.update(on=True, unroll=8, again=True)
     recs, t0 = {w: json.load(open(f"{RD.RUNS}/prepare_icap{w}.json")) for w in IMPROVERS}, time.time()
     weights = {w: RD.load(f"prepare_icap{w}") for w in IMPROVERS}
-    who = {w: labelled(w, d, json.load(open(f"{RD.RUNS}/prepare_icap{w}_marks.json")), weights[w]) for w, d in recs.items()}
-    if len({d["made_by"] for d in recs.values()}) != 1:
-        raise SystemExit("different engines")
+    notes = {w: json.load(open(f"{RD.RUNS}/prepare_icap{w}_marks.json")) for w in IMPROVERS}
+    who = {w: labelled(w, d, notes[w], weights[w]) for w, d in recs.items()}
+    if len({(d["made_by"], json.dumps(d["rows"])) for d in recs.values()}) != 1:
+        raise SystemExit("different engines, or rows in another order")
     use = picked(recs)
     RD.save("size_improver_picks", {"picks": {w: [l, list(map(int, i))] for w, (l, i) in use.items()}, "made before": "anything of the second bench"})
     first = improvers(recs)
@@ -232,6 +250,7 @@ def improver_main():
     apart(was.rec, bench.rec)
     ids = {"bench that picked": identities(was), "second bench": identities(bench)}
     new_keys(*ids.values())
+    same_bench(ids["bench that picked"], [n["bench"] for n in notes.values()])
     x = {}
     for w, d in recs.items():
         c, P = editor(w), weights[w]

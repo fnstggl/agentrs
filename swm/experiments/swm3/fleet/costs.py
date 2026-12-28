@@ -5,6 +5,8 @@ networks, and hours of the queue on the one GPU (jobs that ran side by side shar
   by process            since 2026-12-27 14:08 every record has the counter of its process, and those of all processes whose version of it was replaced (`replaced`, R000014/F43); a process is
                         charged once, at its highest value, whatever number of records it wrote
   no count              named, never set to zero
+  interrupted looks     a registered look stores nothing before its end; what one that died had made follows from the conditions its log calls finished: a lower bound, with the unfinished
+                        condition as what is unknown (R000023/F68). Told apart and not added to the total
 python costs.py          writes RUNS/costs.json"""
 import glob
 import json
@@ -27,7 +29,8 @@ def line(n, d):
     """One run from its record."""
     t = d.get("target_steps")
     if "total_updates" in d:
-        if d.get("made", d["total_updates"]) != d["total_updates"] or (t or 0) > d["total_updates"]:
+        made = d.get("made", d["total_updates"])                                             # the counter of the process: with several runs in one process it holds the earlier ones too, and the
+        if made < d["total_updates"] or made != d["total_updates"] and made > d.get("process_updates", 0) or (t or 0) > d["total_updates"]:      # books of the process are checked as a whole
             raise Wrong(f"{n}: its bill is not what was made")
         return dict(how="counted whole", training=t, judging=d["total_updates"] - (t or 0), total=d["total_updates"])
     if "updates" in d and isinstance(d["updates"], int):
@@ -41,6 +44,16 @@ def earlier(d):
     """Processes that wrote this record before the last one did, with their highest counters. One old record knows only their sum."""
     old = {f"before {d['process']}": d["updates_before_interruption"]} if d.get("updates_before_interruption") else {}
     return {**old, **d.get("replaced", {})}
+
+
+def lost(log, sets, units=64, each=480, arms=15):
+    """A look that died, from the lines of its log: updates of the finished conditions (at least) and with the one that was under way (at most). None if it stored its record."""
+    if re.search(r"(?m)^stored", log):
+        return None
+    per = {k: units * (each // len(v)) * arms * sum(t + 16 for _, t in v) for k, v in sets.items()}
+    done = [k for k in per if re.search(rf"(?m)^{k} judged", log)]
+    way = [k for k in per if k not in done][:1]
+    return {"finished": done, "at least": sum(per[k] for k in done), "at most": sum(per[k] for k in done + way), "unknown": way}
 
 
 def report(files, rosters=(), log=""):
@@ -85,6 +98,7 @@ if __name__ == "__main__":
     files = {os.path.basename(p)[:-5]: json.load(open(p)) for p in glob.glob(f"{RUNS}/*.json")}
     ro = [json.load(open(p))["manifest"]["prepared"] for p in glob.glob(f"{MANIFESTS}/lineages*.json")]
     r = report(files, ro, open(f"{RUNS}/queue_log.txt").read())
+    r["interrupted looks, not in the total"] = {n: lost(open(f"{RUNS}/log_{j}.txt").read(), json.load(open(f"{MANIFESTS}/confirm_{n}.json"))["sets"]) for n, j in (("r3", "look3"),)}
     json.dump(r, open(f"{RUNS}/costs.json", "w"), indent=1)
     out = [f"{k:35s} {b['runs']:3d} runs {b['updates'] / 1e6:9.1f} million updates" + (f", {b['for_rejected'] / 1e6:.1f} for rejected ones" if b["for_rejected"] else "") + f"; judging missing in {len(b['training_only'])}, no count in {len(b['no_count'])}" for k, b in r["books"].items()]
     print("\n".join([*out, f"at least {r['total'] / 1e6:.1f} million; queue {r['queue_hours']} {r['queue_jobs']}"]))

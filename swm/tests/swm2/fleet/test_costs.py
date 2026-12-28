@@ -78,3 +78,23 @@ def test_an_audit_that_repeats_the_count_of_a_look_is_not_a_second_look():
     look, audit = dict(updates=183500800), dict(updates=183500800, digests={})
     assert C.report({"confirm_r2": look, "audit_records_r2": audit, "verdict_confirm_r2": audit})["total"] == 183500800
     assert C.report({"confirm_r2": look, "audit_weights_r2": dict(process="p", process_updates=35651584)})["total"] == 183500800 + 35651584      # that one trained networks
+
+
+def test_a_look_that_died_keeps_what_its_log_calls_finished():
+    """R000023/F68: after two of three conditions at least 110,592,000 updates; the third is unknown."""
+    sets = {"home": [[l, t] for l in (1, 2, 3) for t in (32, 64)], "changed": [[l, t] for l in (4, 5) for t in (128, 160, 192)], "other": [[l, t] for l in (1, 2) for t in (96, 160, 256)]}
+    x = C.lost("waiting\nhome judged\nchanged judged\nTraceback", sets)
+    assert x["at least"] == 110592000 and x["at most"] == 196608000 and x["unknown"] == ["other"]
+    assert C.lost("home judged\nchanged judged\nother judged\nstored; next", sets) is None and C.lost("", sets)["at least"] == 0
+    whole = C.lost("home judged\nchanged judged\nother judged", sets)["at least"]
+    assert whole + whole // 8 + whole // 4 == 270336000                                      # look, dress rehearsal and replay
+
+
+def test_two_runs_in_one_process_share_its_counter():
+    a = dict(total_updates=100, made=100, target_steps=60, process="p", process_updates=100)
+    b = dict(total_updates=100, made=200, target_steps=60, process="p", process_updates=200)
+    r = C.report({"prepare_x": a, "prepare_y": b})
+    assert r["total"] == 200
+    for bad in (dict(b, made=90), dict(b, made=300), dict(total_updates=100, made=200, target_steps=60)):
+        with pytest.raises(C.Wrong):
+            C.report({"prepare_x": a, "prepare_y": bad})
