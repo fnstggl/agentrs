@@ -1,0 +1,13 @@
+# Is a learned proposal of an operation worth anything to the next problem? One state, only the body exchanged (R000042/F89; written 19:47 UTC 2026-12-28, before the code)
+
+**What is open.** V55: the learned proposer finds more probable operations at equal seconds. In the small screen of the stream the loss did not fall. The stream compares whole histories (own words, own taste), not one operation against another. `stream-dev` stays as registered: random starts.
+
+**Donors.** For every operation histories of four origins, disjoint from everything else. From each history one body per arm, all in the same space (`space.waves12`), fitted on the four origins together: *learned* (proposer reads the battery of probes), *blind* (the same number of points from an independently trained prior that sees no evidence), *random* (more random starts, tuned to the same seconds). Seconds, calls and the origin of the starting point of the retained body are logged.
+
+**Recipients.** Other origins of the same operation. After four problems of an origin a graph is fixed once for all arms: (a) the slot on the true pairs; (b) the programs a library keeps with a reference body that belongs to no arm. In problems 5 to 9 the learner sees eight rows with the reference body: one state, copied. Then **only the body in the slot is exchanged**, and the copy goes on with 24 new rows or with the same number of revisions on its eight rows (replay). Taste, prices, keys and graph are the same, because they are fixed before the exchange. Further conditions: unchanged, no retention (slot empty), the true operation; restart with 32 rows as the reference for the strongest use of evidence. An operation f(b, a) is as good as f(a, b): the order in a slot is the one that explains the origin's four earlier problems better, for every body by the same rule.
+
+**Checks.** The same body under two names must give identical numbers. An exchange with the body of another operation must cost.
+
+**Two explanations.** (P) The proposer's extra nats are what the next problem needs: learned bodies lower the loss against both controls, and the gain is gone with the exchange. (Q) They are nats of the rough score, or of the prior: blind does as well, or nothing changes.
+
+**Decision (F89):** learned bodies advance if they save at least .01 at 32 rows, graph (a), against blind **and** random with paired lower bounds above zero (histories and recipient origins as crossed samples within operations). Otherwise the simpler search is kept and the claim about learned proposals is dropped. Use of evidence is credited apart: new against replay from the common state, compared between bodies.
