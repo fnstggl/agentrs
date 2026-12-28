@@ -353,6 +353,14 @@ class Plan:
         ww = (w / w.sum(1, keepdim=True).clamp(min=1e-6))[self.prob]
         loss = -(lp.gather(2, t[..., None])[..., 0] * ww).sum(1)
         g = lp.exp()
+        if "E" in P:                                                                         # a trained share e of answers that are random: p = (1 - e) softmax + e / k. The gradient is the usual one, every row weighted by the
+            s, k, e = g.gather(2, t[..., None])[..., 0], classes[self.prob].sum(1, keepdim=True).float(), torch.sigmoid(P["E"])      # chance that its answer is not one of them
+            p = ((1 - e) * s + e / k).clamp(min=1e-30)
+            loss, ww_ = -(torch.log(p) * ww).sum(1), ww * (1 - e) * s / p
+            g.scatter_add_(2, t[..., None], torch.full_like(g[..., :1], -1.0))
+            G = self.backward(P, heap, h, g * ww_[..., None])
+            G["E"] = ((s - 1 / k) / p * ww).sum(1, keepdim=True) * e * (1 - e)
+            return loss, G
         g.scatter_add_(2, t[..., None], torch.full_like(g[..., :1], -1.0))
         return loss, self.backward(P, heap, h, g * ww[..., None])
 

@@ -1,4 +1,4 @@
-"""One learning rule for everybody, tuned on practice problems: the strongest simple rival of a search over graph AND rule. python tune.py NAME 0 ATLAS [pieces=2 graphs=16 decide=16]
+"""One learning rule for everybody, tuned on practice problems: the strongest simple rival of a search over graph AND rule. python tune.py NAME 0 ATLAS [pieces=2 graphs=16 sweeps=2 from=2.0.1.1.0.1]
 Every rule goes through what an episode does: the ``graphs`` best graphs of each practice problem of the atlas are tried under it (150 updates), the four with the best held score are deployed under it (1000 updates, all rows), mixture,
 private judge. Step x decay first, then the size of the starting weights and the steps of the three kinds of tensors around the best. Practised mechanisms only."""
 import itertools
@@ -34,10 +34,13 @@ if __name__ == "__main__":
             seen[genes] = torch.cat(out)
             print(genes, round(float(seen[genes].mean()), 4), round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB", flush=True)
         return float(seen[genes].mean())
-    for a, b in itertools.product(range(4), range(5)):
-        whole((a, b, 1, 1, 1, 1))
-    for sweep in range(2):                                                                   # one ladder after the other around the best so far
-        for i in range(6):
+    start = LAB.learning(kw["from"]) if "from" in kw else None
+    for a, b in itertools.product(range(4), range(5)) if start is None else ():
+        whole((a, b, 1, 1, 1, 1, 0))
+    if start is not None:
+        whole(start)
+    for sweep in range(int(kw.get("sweeps", 2))):                                            # one ladder after the other around the best so far
+        for i in range(6) if start is None else (6, 0, 1, 2, 3, 4, 5):                       # from a given rule: first the share of random answers
             best = min(seen, key=lambda g: float(seen[g].mean()))
             for v in range(len(list(LAB.LADDERS.values())[i])):
                 whole(tuple(v if j == i else x for j, x in enumerate(best)))

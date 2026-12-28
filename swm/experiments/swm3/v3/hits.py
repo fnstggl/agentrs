@@ -1,4 +1,4 @@
-"""PRIVILEGED DIAGNOSTIC: does the right graph learn if it may start often enough? python hits.py NAME 0 ATLAS [pieces=2 starts=256]
+"""PRIVILEGED DIAGNOSTIC: does the right graph learn if it may start often enough? python hits.py NAME 0 ATLAS [pieces=2 starts=256 sizes=2 learn=2.0.1.1.0.1]
 The hand-written graphs of reach.py and the best found graph of each new problem of the atlas, from ``starts`` random starts of two sizes (as usual, three times as large), 150 updates under the tuned rule. Of the first 1, 8, 64, .. starts
 the one with the best held score is trained again FROM THE SAME RANDOM START for 1000 updates on the rows that train, private judge. Nothing here reaches a learner or a claim."""
 import json
@@ -16,6 +16,7 @@ if __name__ == "__main__":
     name, atlas, kw = sys.argv[1], sys.argv[3], dict(a.split("=", 1) for a in sys.argv[4:])
     pieces, E, t0, S = int(kw.get("pieces", 2)), int(kw.get("starts", 256)), time.time(), 3
     many, sizes = [e for e in (1, 8, 64, 256, 1024) if e <= E], {"usual size": 1, "three times": 3}
+    sizes = dict(list(sizes.items())[:int(kw.get("sizes", 2))])
     print("card", RD.cap(float(kw.get("gb", 5))), "GB", flush=True)
     found, rows = G.parse(RD.load(f"v3_atlas_{atlas}_graphs")).to("cuda"), []
     for q in range(pieces):
@@ -27,7 +28,8 @@ if __name__ == "__main__":
         which = torch.stack([torch.arange(P) * 2, torch.arange(P) * 2 + 1, torch.arange(P) + 2 * P], 1).cuda()
         fl, out = floor(w, J), {}
         for size, step in sizes.items():
-            genes = torch.tensor((2, 0, step, 1, 0, 1), device="cuda")
+            own = list(LAB.learning(kw.get("learn", "2.0.1.1.0.1")))
+            genes = torch.tensor(own[:2] + [step] + own[3:], device="cuda")
             h = torch.zeros(P * S * E, device="cuda")
 
             def train(i, updates, phase):
@@ -56,4 +58,4 @@ if __name__ == "__main__":
         for k, v in res[f].items():
             if "," in k:
                 print("   ", k.ljust(20), json.dumps(v), flush=True)
-    RD.save(f"v3_hits_{name}", dict(atlas=atlas, starts=E, by_family=res, complete=True))
+    RD.save(f"v3_hits_{name}", dict(atlas=atlas, starts=E, learn=kw.get("learn", "2.0.1.1.0.1"), by_family=res, complete=True))

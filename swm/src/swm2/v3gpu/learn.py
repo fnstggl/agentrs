@@ -9,6 +9,7 @@ from . import keyed as KE
 FIELDS = ("lr", "wd", "b1", "b2", "power", "cool", "scale")                                   # step, decay, two memories, how far steps are normalised, how much the step shrinks, size of the starting weights
 LOW = dict(lr=1e-4, wd=1e-6, b1=0.0, b2=0.5, power=0.0, cool=0.0, scale=0.1)
 HIGH = dict(lr=1.0, wd=3.0, b1=0.98, b2=0.9999, power=0.5, cool=1.0, scale=3.0)
+SHARE = -2.9444                                                                              # logit of .05
 SLOTTED = {k: s[0] for k, s in G.shapes(4).items()}
 
 
@@ -104,6 +105,9 @@ class Child:
         z = self.plan.forward(self.P, X).masked_fill(~self.classes[self.plan.prob][:, None], -1e9)
         lp = torch.log_softmax(z, -1)
         cl = self.classes[self.plan.prob][:, None].float()
+        if "E" in self.P:                                                                    # the share of random answers (graph.py: Plan.grad)
+            e = torch.sigmoid(self.P["E"])[:, None]
+            lp = torch.where(cl > 0, torch.log((1 - e) * lp.exp() + e / cl.sum(-1, keepdim=True)), lp)
         flat = torch.where(cl > 0, -cl.sum(-1, keepdim=True).log(), torch.full_like(lp, -1e9))
         lp = torch.where(torch.isfinite(z).all(-1, keepdim=True), lp, flat)
         self.work += self.plan.flops * X.shape[1]
@@ -119,4 +123,6 @@ def start(g, prob, problems, classes, key, r, name="start", check=True, plan=Non
     """Fresh children for graphs ``g`` with ordinary random weights that depend on ``key`` [G] and ``name`` only; their size is set by the rule."""
     P = G.fresh(key, classes.shape[1], name)
     P = G.Params({k: v * (r[k][..., FIELDS.index("scale")].reshape(*v.shape[:2], *(1,) * (v.dim() - 2)) if k != "O" else 1) for k, v in P.items()})
+    if "E" in r:                                                                             # a reader that may set aside a share of the answers as random; it starts at one in twenty
+        P["E"] = torch.full((len(g), 1), SHARE, device=key.device)
     return Child(plan or G.Plan(g, prob, problems, check), P, classes)

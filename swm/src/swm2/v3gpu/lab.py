@@ -23,14 +23,17 @@ M = 1e6
 NEVER = -1e4                                                                                # held score of a graph that nobody could pay for
 RULE = dict(lr=0.01, wd=0.5, cool=0.1)                                                       # grow.py, mb: known mechanisms
 
-# How a graph learns, as six small steps on ladders that a researcher may change with the graph or instead of it: step, decay, size of the starting weights, and the step of three kinds of tensors relative to it
-LADDERS = dict(step=(0.003, 0.01, 0.03, 0.1), decay=(0.0, 0.02, 0.1, 0.5, 1.5), start=(0.5, 1.0, 2.0, 3.0), maps=(1 / 3, 1.0, 3.0), marks=(1 / 3, 1.0, 3.0), reader=(1 / 3, 1.0, 3.0))
-PLAIN = (1, 3, 1, 1, 1, 1)                                                                   # the ordinary rule above
+# ``share``: the reader may set aside a share of the answers as random and learns it, with that step relative to the others; 0: it has no such thing (LEDGER, 20:45 on 2026-12-28).
+# How a graph learns, as small steps on ladders that a researcher may change with the graph or instead of it: step, decay, size of the starting weights, and the step of three kinds of tensors relative to it
+LADDERS = dict(step=(0.003, 0.01, 0.03, 0.1), decay=(0.0, 0.02, 0.1, 0.5, 1.5), start=(0.5, 1.0, 2.0, 3.0), maps=(1 / 3, 1.0, 3.0), marks=(1 / 3, 1.0, 3.0), reader=(1 / 3, 1.0, 3.0), share=(0.0, 1.0, 3.0, 10.0))
+PLAIN = (1, 3, 1, 1, 1, 1, 0)                                                                   # the ordinary rule above
 KINDS = dict(maps=("W", "Wb", "F", "Fb"), marks=("P", "C"), reader=("O", "Ob"))
 
 
 def ruled(genes):
-    """genes [n, 6] -> the update rule of every tensor of n children"""
+    """genes [n, 7] -> the update rule of every tensor of n children. A reader with a share is an entry "E"; then all n must have one"""
+    if genes.shape[1] < len(PLAIN):                                                          # rules from before a ladder was added
+        genes = torch.cat([genes, plain(len(genes), genes.device)[:, genes.shape[1]:]], 1)
     at = {k: torch.tensor(v, device=genes.device)[genes[:, i]] for i, (k, v) in enumerate(LADDERS.items())}
     r = LE.rule(len(genes), genes.device, **{**RULE, "lr": at["step"], "wd": at["decay"], "scale": at["start"]})
     out = {}
@@ -38,7 +41,12 @@ def ruled(genes):
         for k in names:
             out[k] = r[k].clone()
             out[k][..., 0] = out[k][..., 0] * at[kind][:, None]
-    return {k: out[k] for k in r}
+    out = {k: out[k] for k in r}
+    if bool((genes[:, 6] > 0).any()):
+        if not bool((genes[:, 6] > 0).all()):
+            raise ValueError("graphs with and without a share are trained apart")
+        out["E"] = LE.rule(len(genes), genes.device, lr=at["step"] * at["share"], wd=0.0, cool=RULE["cool"])["Ob"].clone()
+    return out
 
 
 def learning(text):
@@ -55,6 +63,7 @@ def told_rule(text):
     v = json.loads(text).get("learn")
     if v is None:
         return PLAIN
+    v = list(v) + list(PLAIN[len(v):])                                                       # sentences from before a ladder was added
     if len(v) != len(PLAIN) or any(not 0 <= int(x) < len(l) for x, l in zip(v, LADDERS.values())):
         raise ValueError(f"no such rule: {v}")
     return tuple(int(x) for x in v)
@@ -79,7 +88,7 @@ class Notes:
         self.env, self.key, self.plan, self.B, self.n = env, key, plan, env.B, n
         self.X, self.y, _ = env.rows(torch.full((env.B,), n, device=env.dev))
         self.w = (KE.uniform(key, "held back", n).argsort(1).argsort(1) >= int(n * plan.held)).float() if getattr(env, "back", None) is None else 1 - env.back[:, :n].float()      # ``env.back``: rows that the problem itself holds back
-        self.genes = None                                                                    # [graphs, 6] how each learns, once anybody has asked for more than the ordinary rule
+        self.genes = None                                                                    # [graphs, 7] how each learns, once anybody has asked for more than the ordinary rule
         self.graphs, self.held, self.loss, self.parent, self.cut, self.born, self.spent = None, None, None, None, None, None, torch.zeros(env.B, device=env.dev)
         self.sizes = []
         k = int((1 - self.w).sum(1).max())
@@ -222,7 +231,7 @@ def coupled(graph=2 / 3, rule=0.5, best=12, power=2.0):
         genes, edit = have[at].clone(), u[:, 0] < graph
         turn = (u[:, 1] < rule) | (~edit & (rule > 0))
         edit = edit | ~turn
-        top = torch.tensor([len(v) for v in LADDERS.values()], device=key.device)
+        top = torch.tensor([len(v) for v in LADDERS.values()][:6], device=key.device)        # whether there is a share is not changed by chance
         i = (move[:, :1] * len(top)).long().clamp(max=len(top) - 1)
         now = genes.gather(1, i)
         step = torch.where(move[:, 1:] < 0.5, -1, 1)

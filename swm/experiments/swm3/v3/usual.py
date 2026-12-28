@@ -1,8 +1,9 @@
-"""The strongest conventional rival where trainings are scarce: a portfolio of dense networks, small transformers, forests and boosting. python usual.py NAME SEED [tune=32 wide=0 parts=new,known problems=64 most=6 final=4]
+"""The strongest conventional rival where trainings are scarce: a portfolio of dense networks, small transformers, forests and boosting. python usual.py NAME SEED [tune=32 wide=0 share=0 cap=0 parts=new,known problems=64 most=6 final=4]
 SEED: that of the arena whose targets are used (the same problems, rows and judge as ``arena SEED``). The order of the portfolio is greedy on practice problems of its own (as a memory of graphs is made). On a target: the first ``most``
 of that order are trained on three quarters of the rows, the held quarter scores each at four lengths of training, the ``final`` best (configuration and length) are trained again on all rows; mixture; private judge. Also reported: the best
 single one, the best fixed one (first of the order), and all operations of the networks (trees run on the processor and are reported in seconds)."""
 import json
+import math
 import os
 import random
 import sys
@@ -34,7 +35,7 @@ def trained(c, key, env, X, y, on, Z, held=None, prob=None, steps=None):
     P = env.B
     prob = torch.arange(P, device="cuda") if prob is None else prob
     if c["kind"] in ("dense", "transformer"):
-        net = CO.Net(KE.mix(key[prob] + KE.phase(word(c))), 4, c["kind"], c["width"], c["depth"], c["drop"])
+        net = CO.Net(KE.mix(key[prob] + KE.phase(word(c))), 4, c["kind"], c["width"], c["depth"], c["drop"], share=c.get("share", False))
         s, w = CO.fit(net, X, y, on, env.classes, prob, steps or c["steps"], lr=c["lr"], wd=c["wd"], seed=int(key[0]) % 2 ** 31, held=held)
         return [CO.logp(net, z, env.classes, prob) for z in Z], s, w, 0.0
     t, out = time.time(), []
@@ -59,12 +60,57 @@ def problems(label, P, fams):
     return key, w, env, X, y, ~u, (X.gather(1, at[..., None, None].expand(-1, -1, 8, 4)), y.gather(1, at)), W.Judge(w, 1024)
 
 
+def small(m):
+    """``m`` networks for a purse: sizes and lengths that leave room for several trials"""
+    r, out = random.Random(1), []
+    while len(out) < m:
+        k = r.choice(("dense", "transformer"))
+        out.append(dict(kind=k, width=r.choice((32, 64, 128, 256) if k == "dense" else (16, 24, 32, 48)), depth=r.choice((1, 2, 3)), drop=r.choice((0.0, 0.1, 0.3)), lr=r.choice((3e-3, 1e-2, 2e-2)), wd=r.choice((0.1, 1.0, 3.0)), steps=r.choice((100, 200, 400, 800)), share=r.random() < 0.7))
+        if out[-1]["kind"] == "transformer":
+            out[-1]["heads"] = 4
+    return [{k: v for k, v in c.items() if k != "heads"} for c in out]
+
+
+def price(c):
+    """Millions of operations: tried once (with its four looks at the held rows), and trained again on all rows"""
+    if c["kind"] not in ("dense", "transformer"):
+        return 0.0, 0.0
+    f = CO.Net(torch.zeros(1, dtype=torch.long, device="cuda"), 4, c["kind"], c["width"], c["depth"]).flops
+    return f * (3 * c["steps"] * 128 + 4 * 512) / 1e6, f * 3 * c["steps"] * 128 / 1e6
+
+
+def under(S, cap):
+    """The plan for a purse, from held scores [problems, ALL, 4] on practice: which configurations are tried and how many are trained again, so that all of it costs at most ``cap`` whatever is chosen. Greedy for every split; the
+    split with the best mean over practice problems of the best ``final`` held scores, which rewards having several to mix"""
+    cost, best = [price(c) for c in ALL], (-9.0, None, None)
+    top = S.max(2).values
+    for final in (1, 2, 3, 4):
+        for share in (0.15, 0.25, 0.4, 0.55, 0.7):                                           # of the purse, for the final trainings
+            can, take, left = [j for j in range(len(ALL)) if cost[j][1] <= share * cap / final], [], cap * (1 - share)
+            while True:
+                now = top[:, take].topk(min(final, len(take)), 1).values.sum(1) if take else torch.zeros(len(top), device=top.device) - 3.0 * final
+                g = [(float((torch.cat([top[:, take], top[:, [j]]], 1).topk(min(final, len(take) + 1), 1).values.sum(1) - 3.0 * max(0, final - len(take) - 1) - now).mean()), j) for j in can if j not in take and cost[j][0] <= left]
+                if not g or max(g)[0] <= 1e-4 or len(take) >= 12:
+                    break
+                take.append(max(g)[1])
+                left -= cost[take[-1]][0]
+            if len(take) >= final:
+                v = float(top[:, take].topk(final, 1).values.mean()) + 0.02 * math.log2(final)     # mixtures gain about this much a doubling on practice (arena: one against four)
+                best = max(best, (v, take, final), key=lambda z: z[0])
+    return best
+
+
 if __name__ == "__main__":
     contract.check()
     name, seed, kw = sys.argv[1], int(sys.argv[2]), dict(a.split("=", 1) for a in sys.argv[3:])
     P, most, final, t0 = 16, int(kw.get("most", 6)), int(kw.get("final", 4)), time.time()
     print("card", RD.cap(float(kw.get("gb", 6))), "GB", flush=True)
     ALL = ALL + wide(int(kw.get("wide", 0)))
+    cap = float(kw.get("cap", 0))
+    if cap:
+        ALL = small(int(kw.get("pool", 60)))
+    if int(kw.get("share", 0)):                                                              # the same chance for the rival: every network also with a trained share of random answers, every tree method also with more even mass
+        ALL = ALL + [{**c, "share": True} for c in ALL if c["kind"] in ("dense", "transformer")] + [{**c, "even_mass": m} for c in TREES for m in (0.06, 0.12)]
     f = f"v3_usual_{name}_order"
     if os.path.exists(f"{RD.RUNS}/{f}.pt"):
         d = RD.load(f)
@@ -72,19 +118,25 @@ if __name__ == "__main__":
         S = []
         for q in range(int(kw.get("tune", 32)) // P):
             key, w, env, X, y, on, H, J = problems(f"usual tune {q}", P, W.TRAIN)
-            S.append(torch.stack([trained(c, key, env, X, y, on, [H[0]], H)[1].max(1).values for c in ALL], 1))
+            S.append(torch.stack([trained(c, key, env, X, y, on, [H[0]], H)[1] for c in ALL], 1))      # [P, all, 4]
             print("tuned on", (q + 1) * P, round(time.time() - t0), "s", flush=True)
-        S, best, order = torch.cat(S), None, []
+        full = torch.cat(S)
+        S, best, order = full.max(2).values, None, []
         for _ in range(min(16, len(ALL))):                                                                        # greedy: what raises the best score of the set most; afterwards the best average
             b = torch.full((len(S),), -3.0, device="cuda") if best is None else best
             g = (torch.maximum(S, b[:, None]) - b[:, None]).mean(0) + 1e-4 * S.mean(0)
             g[order] = -9.0
             order.append(int(g.argmax()))
             best = torch.maximum(b, S[:, order[-1]])
-        d = dict(order=order, mean=[round(float(v), 4) for v in S.mean(0)])
+        d = dict(order=order, mean=[round(float(v), 4) for v in S.mean(0)], S=full.cpu())
+        if cap:
+            v, d["order"], d["final"] = under(full, cap)
+            print("for", cap, "million operations: tried", len(d["order"]), "trained again", d["final"], "practice", round(v, 4), flush=True)
         RD.keep(f, d)
     for j in d["order"]:
-        print("portfolio" if j < 15 else "portfolio, drawn by chance:", word(ALL[j]), "held on practice", d["mean"][j], flush=True)
+        print("portfolio" if j < 15 and not cap else "portfolio, drawn by chance:", word(ALL[j]), "held on practice", d["mean"][j], flush=True)
+    if cap:
+        most, final = len(d["order"]), d["final"]
     use, res = [ALL[j] for j in d["order"][:most]], {}
     for part in kw.get("parts", "new,known").split(","):
         L, fam = {k: [] for k in ("four", "one", "fixed", "work", "seconds")}, []
@@ -127,4 +179,4 @@ if __name__ == "__main__":
             assert r["families"] == fam
             res[part]["ahead_of"] = {a: pair(torch.tensor(v), V["four"], 8) for a, v in r["by_problem"].items()}
         print(part, json.dumps({k: v for k, v in res[part].items() if k not in ("by_problem", "families")}), flush=True)
-    RD.save(f"v3_usual_{name}", dict(seed=seed, portfolio=[word(c) for c in use], most=most, final=final, results=res, complete=True))
+    RD.save(f"v3_usual_{name}", dict(seed=seed, cap=cap, portfolio=[word(c) for c in use], most=most, final=final, results=res, complete=True))

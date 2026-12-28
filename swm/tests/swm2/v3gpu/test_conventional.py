@@ -52,3 +52,16 @@ def test_rows_that_are_held_back_do_not_train():
 def test_operations_are_those_of_the_products():
     n = CO.Net(torch.arange(2, device="cuda"), 4, "dense", 64, 3)
     assert n.flops == 2.0 * sum(v.shape[1] * v.shape[2] for q, v in n.p.items() if q[0] in "WO")
+
+
+def test_the_share_of_random_answers_rises_with_random_answers():
+    key, w, env, X, y = problem(8, 2048, ("linear",))
+    r = torch.rand(y.shape, device="cuda", generator=torch.Generator("cuda").manual_seed(1))
+    bad = torch.where(r < 0.3, (torch.rand(y.shape, device="cuda", generator=torch.Generator("cuda").manual_seed(2)) * env.k[:, None]).long(), y)
+    p, e = torch.arange(8, device="cuda"), []
+    for v in (y, bad):
+        net = CO.Net(key, 4, "dense", 32, 1, share=True)
+        CO.fit(net, X, v, torch.ones_like(y, dtype=torch.bool), env.classes, p, 1000, lr=1e-2)
+        e.append(torch.sigmoid(net.e.detach()))
+        assert torch.allclose(CO.logp(net, X, env.classes, p).exp().sum(2), torch.ones(8, 2048, device="cuda"), atol=1e-4)
+    assert float((e[1] - e[0]).mean()) > 0.1 and float((e[1] > e[0]).float().mean()) >= 0.75, e

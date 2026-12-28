@@ -16,7 +16,8 @@ T, C = 8, 4                                                                     
 
 
 class Net:
-    def __init__(self, key, k, kind="dense", width=128, depth=2, drop=0.0, heads=4):
+    def __init__(self, key, k, kind="dense", width=128, depth=2, drop=0.0, heads=4, share=False):
+        """``share``: like the graphs' reader it may set aside a trained share of the answers as random"""
         self.kind, self.w, self.depth, self.drop, self.heads, self.M = kind, width, depth, drop, heads, len(key)
         new = lambda name, *s, std=1.0: (KE.normal(key, ("net", name), *s) * std).requires_grad_(True)
         zero = lambda *s, v=0.0: torch.full((self.M, *s), v, device=key.device, requires_grad=True)
@@ -37,7 +38,7 @@ class Net:
             self.width_out = w
             self.flops = 2.0 * ((T + 1) * (C * w + depth * (4 * w * w + 4 * w * w + 2 * (T + 1) * w)) + w * k)
         p["O"], p["bo"] = new("O", w, k, std=0.1 * w ** -0.5), zero(k)
-        self.p = p
+        self.p, self.e = p, torch.full((self.M,), -2.9444, device=key.device, requires_grad=True) if share else None
 
     def __call__(self, X, train=None):
         """X [M, b, 8, 4] -> logits [M, b, k]. ``train``: a generator for dropout"""
@@ -61,16 +62,26 @@ class Net:
         return torch.baddbmm(p["bo"][:, None], h, p["O"])
 
 
+def said(net, z, classes):
+    """logits [M, b, k], classes [M, k] -> log probabilities"""
+    l = torch.log_softmax(z.float().masked_fill(~classes[:, None], -1e9), 2)
+    if net.e is None:
+        return l
+    e = torch.sigmoid(net.e)[:, None, None]
+    return torch.where(classes[:, None], torch.log((1 - e) * l.exp() + e / classes.sum(1)[:, None, None]), l)
+
+
 def logp(net, X, classes, prob, rows=512):
     with torch.no_grad():
         z = torch.cat([net(x[prob]) for x in X.split(rows, 1)], 1)
-    return torch.log_softmax(z.float().masked_fill(~classes[prob][:, None], -1e9), 2)
+        return said(net, z, classes[prob])
 
 
 def fit(net, X, y, on, classes, prob, steps, batch=128, lr=1e-3, wd=0.0, seed=0, held=None, marks=(0.25, 0.5, 0.75, 1.0)):
     """X [P, n, 8, 4], y, ``on`` [P, n] rows that train; ``prob`` [M]. ``held`` (X, y): -> scores [M, len(marks)], operations of each network in millions. Every network draws its own batches, without replacement within a pass"""
     ps, dev, M = list(net.p.values()), X.device, net.M
-    o, g = torch.optim.AdamW(ps, lr=lr, betas=(0.9, 0.99), weight_decay=wd, foreach=True), torch.Generator(dev).manual_seed(seed)
+    groups = [dict(params=ps, weight_decay=wd, by=1.0)] + ([dict(params=[net.e], weight_decay=0.0, by=max(1.0, 0.03 / lr))] if net.e is not None else [])
+    o, g = torch.optim.AdamW(groups, lr=lr, betas=(0.9, 0.99), foreach=True), torch.Generator(dev).manual_seed(seed)
     n, out = int(on.sum(1).min()), []
     rows = (~on).float().argsort(dim=1, stable=True)[:, :n][prob]
     per, stop = max(1, n // batch), {max(1, round(steps * m)) for m in marks}
@@ -79,11 +90,10 @@ def fit(net, X, y, on, classes, prob, steps, batch=128, lr=1e-3, wd=0.0, seed=0,
             mix = rows.gather(1, torch.rand(M, n, device=dev, generator=g).argsort(1))
         i = mix[:, (s % per) * batch:(s % per + 1) * batch]
         for q in o.param_groups:
-            q["lr"] = lr * min(1.0, (s + 1) / (0.05 * steps + 1)) * (0.02 + 0.98 * 0.5 * (1 + math.cos(math.pi * s / steps)))
+            q["lr"] = q["by"] * lr * min(1.0, (s + 1) / (0.05 * steps + 1)) * (0.02 + 0.98 * 0.5 * (1 + math.cos(math.pi * s / steps)))
         with torch.autocast("cuda", torch.bfloat16, enabled=net.kind != "dense"):
             z = net(X[prob[:, None], i], train=g)
-        z = z.float().masked_fill(~classes[prob][:, None], -1e9)
-        l = Fn.cross_entropy(z.flatten(0, 1), y[prob[:, None], i].flatten(), reduction="none").view(M, -1).mean(1).sum()
+        l = -said(net, z, classes[prob]).gather(2, y[prob[:, None], i][..., None])[..., 0].mean(1).sum()
         o.zero_grad(set_to_none=True)
         l.backward()
         with torch.no_grad():
@@ -96,7 +106,7 @@ def fit(net, X, y, on, classes, prob, steps, batch=128, lr=1e-3, wd=0.0, seed=0,
     return torch.stack(out, 1) if held is not None else None, net.flops * (3 * steps * batch + (len(stop) * held[0].shape[1] if held is not None else 0)) / 1e6
 
 
-def trees(kind, X, y, k, Z, seed=0, **kw):
+def trees(kind, X, y, k, Z, seed=0, even_mass=0.02, **kw):
     """One problem on the processor: log probabilities [len(Z), 4] with a little even mass, so that no answer is impossible"""
     import numpy as np
     from sklearn.ensemble import ExtraTreesClassifier, HistGradientBoostingClassifier, RandomForestClassifier
@@ -106,4 +116,4 @@ def trees(kind, X, y, k, Z, seed=0, **kw):
     p = np.zeros((len(Z), 4))
     p[:, m.classes_] = m.predict_proba(Z)
     even = (np.arange(4) < k) / k
-    return np.log(0.98 * p + 0.02 * even + 1e-12)
+    return np.log((1 - even_mass) * p + even_mass * even + 1e-12)
