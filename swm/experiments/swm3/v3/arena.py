@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import torch
 
-from swm2.v3gpu import contract, episode as E, lab as LAB, mirror as MI, records as RD, teach as T, workspace as WS, worlds as W
+from swm2.v3gpu import contract, episode as E, graph as G, lab as LAB, mirror as MI, records as RD, teach as T, workspace as WS, worlds as W
 from evidence import donors, pair
 from fidelity import order
 from read import Library
@@ -34,6 +34,13 @@ def foreign(k):
         n = x["notes"]
         return {**x, "X": x["X"][j], "y": x["y"][j], "notes": SimpleNamespace(**{**vars(n), "held": n.held[j], "said": n.said[j], "on": n.on & n.on[j]})}
     return f
+
+
+def remembered(name, nets):
+    if name not in nets:
+        record, which = name.rsplit(".", 1)
+        nets[name] = G.parse(json.load(open(f"{RD.RUNS}/{record}.json"))["sets"][which]).to("cuda")
+    return nets[name]
 
 
 def proposer(arm, lib, rest, env, times, nets):
@@ -65,7 +72,7 @@ if __name__ == "__main__":
     name, seed, lib, kw = sys.argv[1], int(sys.argv[2]), Library(sys.argv[3]), dict(a.split("=", 1) for a in sys.argv[4:])
     num = lambda k, v: type(v)(float(kw.get(k, v)))
     n, problems, P, S, kids, times = num("rows", 2048), num("problems", 64), num("P", 16), num("first", 64), num("kids", 96), num("times", 8)
-    plan = LAB.Plan(updates=num("updates", 150), batch=num("batch", 128), purse=num("purse", 200000.0), chunk=num("chunk", 1536))
+    plan = LAB.Plan(updates=num("updates", 150), batch=num("batch", 128), purse=num("purse", 200000.0), chunk=num("chunk", 1536), whole=bool(num("whole", 0)))
     print("card", RD.cap(num("gb", 7)), "GB", flush=True)
     o, res, nets, arms = torch.tensor(order(lib), device="cuda"), {}, {}, kw["arms"].split(",")
     for part in kw.get("parts", "known,new").split(","):
@@ -77,10 +84,11 @@ if __name__ == "__main__":
             fam += [w.name(i) for i in range(P)]
             for arm in arms:
                 bare, *own = arm.split(":")
+                bare, _, mem = bare.partition("+")                                           # WHO+RECORD.SET: starts from the graphs of a memory (memory.py) instead of the 64 fixed ones
                 kids_, times_ = int(own[0]) if own else kids, int(own[1]) if len(own) > 1 else times
                 curve = []
                 see = lambda N, t: curve.append(((N.spent - (N.start if t else N.spent)).cpu(), N.loss.gather(1, N.held.argmax(1)[:, None])[:, 0].cpu()))
-                art, _, N = E.research_episode(None, env, plan, key, policy=proposer(bare, lib, o[S:], env, times_, nets), memory=lib.graphs.pick(o[:S].repeat(P)), kids=kids_, n=n, read=256, J=J, watch=see)
+                art, _, N = E.research_episode(None, env, plan, key, policy=proposer(bare, lib, o[S:], env, times_, nets), memory=lib.graphs.pick(o[:S].repeat(P)) if not mem else remembered(mem, nets).pick(torch.arange(S, device="cuda").repeat(P)), kids=kids_, n=n, read=256, J=J, watch=see)
                 d, r = LAB.fresh(art, env, n, plan, key, J), L[arm]
                 for k, v in (("one", d.one), ("four", d.mix), ("spent", N.spent - N.start), ("thought", N.spent - N.start - N.trained), ("tried", (N.held > LAB.NEVER / 2).sum(1).float())):
                     r[k].append(v.cpu())
@@ -93,7 +101,7 @@ if __name__ == "__main__":
                         r["forecast"].append((t, float(((f[..., 0] - real.clamp(-6, 1.5)) ** 2)[ok].mean()), float(real[ok].mean()), float(f[..., 0][ok].mean())))
                 print(part, q, arm, "one", round(float(d.one.mean()), 4), "four", round(float(d.mix.mean()), 4), "tried", round(float(r["tried"][-1].mean())), "spent", round(float(r["spent"][-1].mean())), round(time.time() - t0), "s", flush=True)
         J_ = {a: {k: torch.cat(v[k]) for k in ("one", "four", "spent", "thought", "tried")} for a, v in L.items()}
-        grid = [plan.purse * x for x in (0.125, 0.25, 0.5, 1.0)]
+        grid = [plan.purse * x for x in (0.0, 0.125, 0.25, 0.5, 1.0)]
 
         def by(arm, g):                                                                      # loss of the best graph when at most g had been spent
             out = []
@@ -105,4 +113,4 @@ if __name__ == "__main__":
                          against_last={a: pair(x["four"], J_[arms[-1]]["four"], 8) for a, x in J_.items() if a != arms[-1]}, curve={a: {int(g): by(a, g) for g in grid} for a in arms}, forecast={a: L[a]["forecast"][:12] for a in arms if L[a]["forecast"]},
                          families=fam, by_problem={a: [round(float(v), 4) for v in x["four"]] for a, x in J_.items()})
         print(part, json.dumps({k: res[part][k] for k in ("loss", "over", "against_last", "curve")}), flush=True)
-    RD.save(f"v3_arena_{name}", dict(choice=sys.argv[3], rows=n, problems=problems, purse=plan.purse, updates=plan.updates, batch=plan.batch, kids=kids, times=times, arms=arms, results=res, complete=True))
+    RD.save(f"v3_arena_{name}", dict(choice=sys.argv[3], rows=n, problems=problems, purse=plan.purse, whole=plan.whole, updates=plan.updates, batch=plan.batch, kids=kids, times=times, arms=arms, results=res, complete=True))

@@ -32,6 +32,7 @@ class Plan:
     final: int = 1000
     top: int = 4
     chunk: int = 1536                                                                        # trainings side by side; changes nothing but memory and time
+    whole: bool = False                                                                      # True: the purse also pays for the first graphs (they differ between researchers with different memories)
     purse: float = 200000.0                                                                  # millions of operations for proposals and trials; deployment is charged on top and is the same for all
 
 
@@ -129,7 +130,7 @@ def run(env, n, key, plan, first, propose, kids=48, rounds=99, J=None, notes=Non
         finally:
             notes.loss = private
         price = G.Plan(g, torch.arange(env.B, device=env.dev).repeat_interleave(kids), env.B, check=False).flops.view(env.B, kids).sum(1) * (3 * plan.updates * plan.batch + int(n * plan.held)) / M      # training and answers to the held rows
-        notes.pays = notes.pays & (notes.spent - notes.start + cost + price <= plan.purse)
+        notes.pays = notes.pays & (notes.spent - notes.start * (not plan.whole) + cost + price <= plan.purse)
         if not bool(notes.pays.any()):
             break
         notes.spent = notes.spent + cost * notes.pays
@@ -274,7 +275,7 @@ def export(notes, top=None):
     k = top or notes.plan.top
     j = notes.held.topk(k, 1).indices
     g = notes.pick(j)
-    return SimpleNamespace(texts=[g.text(i) for i in range(len(g))], top=k, B=notes.B, chosen=j, work=notes.spent.clone(), left=(notes.plan.purse - (notes.spent - notes.start)).clamp(min=0))
+    return SimpleNamespace(texts=[g.text(i) for i in range(len(g))], top=k, B=notes.B, chosen=j, work=notes.spent.clone(), left=(notes.plan.purse - (notes.spent - notes.start * (not notes.plan.whole))).clamp(min=0))
 
 
 def fresh(art, env, n, plan, key, J, name="deployment"):

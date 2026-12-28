@@ -137,3 +137,20 @@ def test_the_shared_entry_is_the_same_loop_and_exports_sentences_only():
         return notes.loss.sum()
     with pytest.raises(AttributeError):                                                      # the judge's numbers are out of reach
         EP.research_episode(None, env, plan, key, policy=peeks, memory=first, kids=8, rounds=1, J=J)
+
+
+def test_a_memory_is_chosen_greedily_and_a_whole_purse_pays_for_it():
+    import os
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../../experiments/swm3/v3"))
+    import memory as ME
+    h = torch.tensor([[0., -1., -9., -2.], [-1., 0., -9., -2.], [-1., -1., 0., -2.]])
+    on = torch.ones(4, dtype=torch.bool)
+    assert sorted(ME.choose(h, on, 3)) == [0, 1, 2] and 1 not in ME.choose(h, torch.tensor([True, False, True, True]), 3)
+    key, w, env, _ = T.problems("purse", 3, W.TRAIN, most=256)
+    first = G.randomly(KE.sub(key, 8), name="first")
+    a = LAB.run(env, 256, key, LAB.Plan(updates=12, batch=32, purse=1e9), first, LAB.evolution(), kids=8, rounds=2)
+    cap = float(a.spent.max()) * 1.0001
+    b = LAB.run(env, 256, key, LAB.Plan(updates=12, batch=32, purse=cap, whole=True), first, LAB.evolution(), kids=8)
+    c = LAB.run(env, 256, key, LAB.Plan(updates=12, batch=32, purse=cap), first, LAB.evolution(), kids=8)
+    assert bool((b.spent <= cap).all()) and float(c.spent.max()) > cap

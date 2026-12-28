@@ -1,7 +1,7 @@
 """Is a graph found with 2048 rows on one problem of use for another problem with 8 or 32 rows (R000038/F85)? Only the graph is carried: no weights, no optimizer, no score, no state.
 python carry.py NAME dev CHOICE FIELD [BATCHES PER]      development on my own worlds: sources are recorded problems (field.py), recipients new problems; own = a source of the same mechanism (other coefficients), other = of another one.
                                            Decides HOW a carried graph is deployed. Printed for 8 and 32 rows.
-python carry.py NAME t1 CHOICE PUBLIC HOW ARM ..   the CPU worker's test T1: research on its 64 sources, the graph with the best held score goes to its recipients, forecasts are written for its judge. ARM as in arena.py.
+python carry.py NAME t1 CHOICE PUBLIC HOW8/HOW32 ARM .. [purse=200000]   the CPU worker's test T1: research on its 64 sources, the graph with the best held score goes to its recipients, forecasts are written for its judge. ARM as in arena.py.
 Ways to deploy graphs with few rows (all fresh): solve (random inner weights, closed form, 16 starts), train (12 learners by descent with strong decay, equal weights), both (half each); alone, or put into the library of 154 with the share
 ``half`` before the rows are counted (weights then follow the leave-one-out scores of the solves)."""
 import hashlib
@@ -52,6 +52,8 @@ def deploy(ways, g, m, X, y, on, classes, key, Q, lib, n):
     mix = lambda a, l: torch.logsumexp(torch.log_softmax(l, 1)[..., None, None] + a, 1)
     out["solve"] = mix(s, SO.SURE * n * score), w
     for wd in (2.0, 8.0):
+        if ways != "all" and not any(k.endswith(str(wd)) for k in ways):
+            continue
         t, wt = trained(g, prob, X, y, on, classes, key, Q, wd)
         t, wt = t.view(B, m, *t.shape[1:]), wt.view(B, m).sum(1)
         out[f"train {wd}"] = mix(t, SO.SURE * n * score), wt
@@ -63,6 +65,8 @@ def deploy(ways, g, m, X, y, on, classes, key, Q, lib, n):
         for share in (0.5, 0.9):
             p = torch.cat([torch.full((B, L), np.log((1 - share) / L), device="cuda"), torch.full((B, m), np.log(share / m), device="cuda")], 1) + SO.SURE * n * torch.cat([ls, score], 1)
             for k in ("solve", "both 2.0"):
+                if k not in out:
+                    continue
                 v = s if k == "solve" else out[k][0][:, None].expand(-1, m, -1, -1)
                 out[f"library + {share} {k}"] = mix(torch.cat([a, v], 1), p), lw + out[k][1]
     return {k: v for k, v in out.items() if ways == "all" or k in ways}
@@ -163,7 +167,7 @@ class Rows:
         return o
 
 
-def t1(name, lib, public, how, arms, P=16, purse=200000.0):
+def t1(name, lib, public, how, arms, purse=200000.0, P=16):
     from arena import proposer
     z = np.load(public, allow_pickle=False)
     z = {k: z[k] for k in z.files}
@@ -176,12 +180,12 @@ def t1(name, lib, public, how, arms, P=16, purse=200000.0):
     src, rec = Rows(c(SX[:, :2048], f32), c(z["source_y"]), c(z["source_k"])), Rows(c(RX[:, :32], f32), c(z["y"]), c(z["k"]))
     sq, rq = W.pad(c(SX[:, 2048:], f32)), W.pad(c(RX[:, 32:], f32))
     o, first, nets = torch.tensor(order(lib), device="cuda"), 64, {}
-    ans, graphs, m, way = {}, {}, int(how.split(" ", 1)[0]), how.split(" ", 1)[1]
+    ans, graphs = {}, {}
+    (m, way8), (m2, way32) = ((int(h.split(" ", 1)[0]), h.split(" ", 1)[1]) for h in how.split("/"))
+    assert m == m2                                                                           # as many graphs at 8 as at 32 rows
     keyS, keyR = KE.keys("t1 source", S), KE.keys("t1 recipient", R)
     ints = lambda v: np.maximum(1, np.ceil(v.double().cpu().numpy())).astype(np.int64)
-    rows8 = torch.arange(32, device="cuda") % 8                                              # replay: the same eight rows four times
     cells = {"8": rec.rows(torch.full((R,), 8, device="cuda")), "32": rec.rows(torch.full((R,), 32, device="cuda"))}
-    X8, y8, _ = cells["8"]
     libs = {k: library(lib, *v, rec.classes, keyR, rq) for k, v in cells.items()}
     none = torch.zeros(R, dtype=torch.long, device="cuda")
     norm = lambda a, k: torch.log_softmax(a.masked_fill(~(torch.arange(4, device="cuda")[None] < k[:, None])[:, None], -1e9), 2).clamp(min=-1e9)
@@ -193,7 +197,11 @@ def t1(name, lib, public, how, arms, P=16, purse=200000.0):
         t0, G_, spent = time.time(), [], []
         bare, *own = arm.split(":")
         kids, times = int(own[0]) if own else 96, int(own[1]) if len(own) > 1 else 8
-        for a in range(0, S, P):
+        kept = f"{RD.RUNS}/carry_{name}_{''.join(c if c.isalnum() else '_' for c in arm)}.pt"                          # what was searched before an interruption
+        if os.path.exists(kept):
+            texts, w_ = torch.load(kept, weights_only=False)
+            G_, spent = [G.parse(texts).to("cuda")], [w_.to("cuda")]
+        for a in range(0, S, P) if not G_ else ():
             i = torch.arange(a, min(S, a + P), device="cuda")
             e, plan = src.pick(i), LAB.Plan(updates=150, batch=128, purse=purse)
             art, _, N = EP.research_episode(None, e, plan, keyS[i], policy=proposer(bare, lib, o[first:], e, times, nets), memory=lib.graphs.pick(o[:first].repeat(len(i))), kids=kids, read=256, top=m)
@@ -201,6 +209,7 @@ def t1(name, lib, public, how, arms, P=16, purse=200000.0):
             spent.append(N.spent)
             print(arm, "sources", a + len(i), "held", round(float(N.held.max(1).values.mean()), 4), "tried", N.N, round(time.time() - t0), "s", flush=True)
         g, tag = G.Graphs.cat(G_), arm.split("@")[0].split(":")[0]
+        torch.save(([g.text(j) for j in range(len(g))], torch.cat(spent).cpu()), kept)
         ans[f"{tag}/search"] = ints(torch.cat(spent))
         graphs[arm] = [g.text(j) for j in range(len(g))]
         # the same graph on its own source, new weights
@@ -216,12 +225,12 @@ def t1(name, lib, public, how, arms, P=16, purse=200000.0):
         for w in range(2):
             s = c(z["offers"])[:, w]
             gg = g.pick((s[:, None] * m + torch.arange(m, device="cuda")).flatten())
-            for k, (X, y, on), l, n in (("offer8", cells["8"], libs["8"], 8), ("offer32", cells["32"], libs["32"], 32)):
-                a, wk = deploy([way], gg, m, X, y, on, rec.classes, keyR, rq, l, n)[way] if way != "solve" else deploy(["solve"], gg, m, X, y, on, rec.classes, keyR, rq, l, n)["solve"]
+            # replay: what is done at 32 rows, with the eight. Copies of a row add nothing but wrong confidence: left out one at a time, a copy stays behind. So each counts once, which is the stronger replay
+            for k, c_, way, n in (("offer8", "8", way8, 8), ("replay32", "8", way32, 8), ("offer32", "32", way32, 32)):
+                X, y, on = cells[c_]
+                a, wk = deploy([way], gg, m, X, y, on, rec.classes, keyR, rq, libs[c_], n)[way]
                 out[k].append(a)
             work.append(wk)
-            a, _ = deploy([way], gg, m, X8[:, rows8], y8[:, rows8], cells["32"][2], rec.classes, keyR, rq, None if "library" not in way else library(lib, X8[:, rows8], y8[:, rows8], cells["32"][2], rec.classes, keyR, rq), 8)[way]
-            out["replay32"].append(a)                                                        # eight rows shown four times: the leave-one-out scores count as eight
         for k, v in out.items():
             ans[f"{tag}/{k}"] = torch.stack([norm(x, rec.k) for x in v], 1)
         ans[f"{tag}/work"] = ints(torch.stack(work, 1))
@@ -240,4 +249,4 @@ if __name__ == "__main__":
     if mode == "dev":
         dev(name, lib, sys.argv[4], *map(int, sys.argv[5:]))
     else:
-        t1(name, lib, sys.argv[4], sys.argv[5], sys.argv[6:])
+        t1(name, lib, sys.argv[4], sys.argv[5], [x for x in sys.argv[6:] if "=" not in x], **{k: float(v) for k, v in (x.split("=") for x in sys.argv[6:] if "=" in x)})
